@@ -39,6 +39,10 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   shoot: false,
   launch: false,
   emit: false,
+  killEnemy: false,
+  dropPickup: false,
+  newId: false,
+  random: false,
 };
 
 const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({

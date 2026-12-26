@@ -17,6 +17,9 @@
     {
       "files": ["packages/shared/src/**"],
       "rules": {
+        // The registry loads the content, so content that loads the registry or the World breaks in some orders of
+        // import. It receives the World as an argument instead.
+        "import/no-cycle": ["error", { "ignoreTypes": true }],
         "no-restricted-properties": [
           "error",
           {
@@ -101,7 +104,6 @@
       }
     },
     // Files that were already over the cap when it was set. Split them; do not raise these numbers or add files here.
-    { "files": ["packages/shared/src/world.ts"], "rules": { "max-lines": ["error", { "max": 800 }] } },
     { "files": ["packages/client/src/view.ts"], "rules": { "max-lines": ["error", { "max": 620 }] } },
     { "files": ["packages/client/src/art.ts"], "rules": { "max-lines": ["error", { "max": 580 }] } }
   ]

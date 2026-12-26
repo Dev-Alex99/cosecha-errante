@@ -41,9 +41,9 @@ async function versionWith(name: string, ...changes: Change[]): Promise<Version>
 
 /** The first line of the beast's turn, where a change shows up on its own. */
 const beast = (line: string): Change => [
-  'src/world.ts',
-  'private stepBeast(): void {',
-  `private stepBeast(): void {\n    ${line}`,
+  'src/systems/beast.ts',
+  'stepBeast(w: World): void {',
+  `stepBeast(w: World): void {\n  ${line}`,
 ];
 
 describe('comparing two versions of the code', () => {
@@ -56,7 +56,7 @@ describe('comparing two versions of the code', () => {
   });
 
   it('names the first tick and the field where a rule changed, however little', async () => {
-    const other = await versionWith('food', beast('if (this.tick === 1235) this.food -= 1e-9;'));
+    const other = await versionWith('food', beast('if (w.tick === 1235) w.food -= 1e-9;'));
     const { differences, tick } = compare(here, other, recording);
     expect(tick).toBe(1235);
     expect(differences.map(({ field }) => field)).toEqual(['estado.food']);
@@ -73,7 +73,7 @@ describe('comparing two versions of the code', () => {
   });
 
   it('a failure in only one version is a difference', async () => {
-    const broken = await versionWith('broken', beast("if (this.tick === 99) throw new Error('broken content');"));
+    const broken = await versionWith('broken', beast("if (w.tick === 99) throw new Error('broken content');"));
     const { differences, tick } = compare(here, broken, recording);
     expect(tick).toBe(99);
     expect(differences[0]).toEqual({ field: '(la partida)', base: 'sigue', here: 'lanza Error: broken content' });
@@ -146,7 +146,7 @@ describe('the command', { timeout: 60_000 }, () => {
   afterAll(() => {
     for (const commit of extracted) rmSync(join(OUT, commit), { recursive: true, force: true });
   });
-  const LESS_FOOD = beast('if (this.tick === 1235) this.food -= 1;');
+  const LESS_FOOD = beast('if (w.tick === 1235) w.food -= 1;');
 
   it('--contra says IGUAL against a commit that plays the same', async () => {
     const { ok, text } = await repetir(['--contra', commitWith()], { games: 2 });

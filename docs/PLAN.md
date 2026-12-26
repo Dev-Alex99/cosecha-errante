@@ -57,7 +57,7 @@ Se detallan al cerrar la 4, con lo aprendido. Alcance en [DISENO.md](DISENO.md).
 | Si cambia… | Evidencia obligatoria en el PR |
 |---|---|
 | Cualquier cosa | `pnpm verify` en verde |
-| Estructura, sin cambiar el juego | El mismo hash en las partidas con semilla |
+| Estructura, sin cambiar el juego | `pnpm repetir --contra origin/main` responde `IGUAL` |
 | Reglas o números | `pnpm equilibrio` antes y después |
 | Algo que se ve | Tira de `pnpm ver`, mirada y descrita |
 | Algo que suena | Suceso y sonido en `estado.json`, y medidas de volumen |

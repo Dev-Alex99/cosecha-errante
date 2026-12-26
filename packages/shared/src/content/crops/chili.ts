@@ -20,7 +20,7 @@ export const chili: CropDef = {
   use(w, p) {
     const { x, y } = p.mover;
     w.emit(Ev.Flame, x, y, Math.round(((p.aim + Math.PI) / (Math.PI * 2)) * 255) & 255);
-    for (const e of w.enemies) {
+    for (const e of w.targets()) {
       const dx = e.x - x,
         dy = e.y - y,
         d = Math.hypot(dx, dy);

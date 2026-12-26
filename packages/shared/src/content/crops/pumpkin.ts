@@ -9,7 +9,7 @@ export const bomb: ShotDef = {
   predicted: false,
   land(w, s) {
     w.emit(Ev.Boom, s.x, s.y, 0);
-    for (const e of w.enemies) {
+    for (const e of w.targets()) {
       const dx = e.x - s.x,
         dy = e.y - s.y;
       if (Math.hypot(dx, dy) < BOMB.radius + w.defOf(e).radius) w.hurtEnemy(e, s.damage, dx, dy, 220, s.owner);

@@ -52,6 +52,8 @@ export interface EnemyState {
    * the blow it sees coming will land.
    */
   ticks?: number;
+  /** Nothing hits it nor pushes it, as when it is underground. */
+  untouchable?: true;
 }
 
 interface EnemyBase<State extends string> {

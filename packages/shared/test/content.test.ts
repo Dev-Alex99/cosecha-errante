@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   AWAKENED_MULT,
   Awakened,
@@ -123,6 +123,59 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     });
     expect(w.projectiles.filter((s) => SHOTS[s.kind].predicted).map(({ id: _id, ...shot }) => shot)).toEqual(shown);
     expect(shown.every((s) => SHOTS[s.kind].predicted)).toBe(true);
+  });
+});
+
+describe('a un enemigo intocable', () => {
+  const UNDER = 200 as EnemyKind;
+  beforeAll(() => {
+    const states = { under: { untouchable: true }, out: {} } as const;
+    Object.assign(ENEMIES, { [UNDER]: { ...ENEMIES[EnemyKind.Tick], states, think() {} } });
+  });
+  afterAll(() => Reflect.deleteProperty(ENEMIES, UNDER));
+
+  /** What is left of it after a blow, with another one on top. */
+  function after(state: string, blow: (w: World) => void) {
+    const w = playing();
+    const e = w.spawnEnemy(UNDER, 90, 40)!;
+    e.state = state;
+    Object.assign(w.spawnEnemy(EnemyKind.Tick, 92, 40)!, { cooldown: 99 });
+    act(w, Crop.Corn, 0, { x: 40, y: 40 });
+    blow(w);
+    for (let i = 0; i < sec(1); i++) w.step();
+    const { x, y, hp, burn, hurt } = e;
+    return { x, y, hp, burn, hurt };
+  }
+  const unhurt = { x: 90, y: 40, hp: ENEMIES[EnemyKind.Tick].hp, burn: 0, hurt: 0 };
+  const use = (crop: CropKind) => (w: World) => {
+    w.stock[crop] = 1;
+    act(w, crop, Btn.Use);
+  };
+
+  it.each(crops)('no le hace nada %s', (_, crop) => {
+    expect(after('under', use(crop))).toEqual(unhurt);
+  });
+
+  it('ni la honda, ni lo pisa una planta despierta, ni un golpe que no lo compruebe', () => {
+    expect(after('under', (w) => act(w, Crop.Corn, Btn.Fire))).toEqual(unhurt);
+    const slam = { state: 'raise', age: 99 };
+    expect(after('under', (w) => void Object.assign(w.spawnEnemy(EnemyKind.Pumpkin, 90, 60)!, slam))).toEqual(unhurt);
+    expect(after('under', (w) => w.hurtEnemy(w.enemies[0], 9, 1, 0, 50, 0))).toEqual(unhurt);
+  });
+
+  it('un disparo le pasa por encima y da al de detrás', () => {
+    const w = playing();
+    w.spawnEnemy(UNDER, 70, 0);
+    const behind = w.spawnEnemy(EnemyKind.Tick, 100, 0)!;
+    act(w, Crop.Corn, 0, { x: 40, y: 0 });
+    w.shoot(slingshot(0), 0, 40, 0);
+    for (let i = 0; i < sec(0.5); i++) w.step();
+    expect(behind.hp).toBeLessThan(behind.maxHp);
+  });
+
+  it('pero todo eso hiere al que sí se puede tocar', () => {
+    const hits = [use(Crop.Corn), use(Crop.Chili), use(Crop.Pumpkin), (w: World) => act(w, Crop.Corn, Btn.Fire)];
+    for (const blow of hits) expect(after('out', blow).hp).toBeLessThan(unhurt.hp);
   });
 });
 

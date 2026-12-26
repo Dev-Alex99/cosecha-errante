@@ -12,6 +12,7 @@ import {
   computeStats,
   copyMover,
   createMover,
+  canBeHit,
   decodeSnapshot,
   launchFlight,
   nearestPlot,
@@ -205,7 +206,7 @@ export class Game {
     this.ghosts = this.ghosts.filter((g) => {
       stepFlight(g);
       for (const e of s.enemies.values())
-        if (Math.hypot(e.x - g.x, e.y - g.y) < ENEMIES[e.kind].radius + 4) return false;
+        if (canBeHit(e) && Math.hypot(e.x - g.x, e.y - g.y) < ENEMIES[e.kind].radius + 4) return false;
       return g.life > 0;
     });
   }

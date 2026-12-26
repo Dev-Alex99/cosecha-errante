@@ -25,3 +25,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+      # The runner has no graphics card, so `humo` accepts software WebGL there and says so.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: capturas
+          path: .verify/ver
+          include-hidden-files: true
+          if-no-files-found: ignore

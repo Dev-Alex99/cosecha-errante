@@ -1,6 +1,7 @@
 {
   // Repository tooling only. Each package has its own tsconfig.
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "types": ["node"], "allowJs": true, "checkJs": true },
+  // The DOM is for scripts/ver/page.ts, which runs inside the browser.
+  "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"], "types": ["node"], "allowJs": true, "checkJs": true },
   "include": ["scripts", "vitest.config.ts", "packages/client/vite.config.ts"]
 }

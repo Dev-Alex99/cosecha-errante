@@ -8,7 +8,7 @@ Cooperativo de acción y granja para 1 a 4 jugadores, en el navegador. Cultivas 
 
 ## Empezar
 
-Requiere Node 22.18 o superior y pnpm 11 (`corepack enable` lo activa con la versión fijada en `package.json`).
+Requiere Node 22.18 o superior y pnpm 11 (`corepack enable` lo activa con la versión fijada en `package.json`). `pnpm verify` y `pnpm ver` usan el Chrome instalado; si no está en `/usr/bin/google-chrome-stable`, di dónde con `CHROME_BIN`.
 
 ```sh
 pnpm install
@@ -19,7 +19,8 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas y build. Registro de cada fase en `.verify/` |
+| `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas, build y una partida en el navegador. Registro de cada fase en `.verify/` |
+| `pnpm ver <escenario>` | Juega una situación en un navegador real y deja capturas, estado y registros en `.verify/ver/`. Sin argumentos explica sus opciones |
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
 | `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto; `LISTEN_HOST`, todas las interfaces) |

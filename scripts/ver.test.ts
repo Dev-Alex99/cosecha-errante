@@ -1,0 +1,183 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
+import { SOFTWARE_GPU, isSoftware } from './ver/browser.ts';
+import { parseOptions, parseSteps } from './ver/options.ts';
+import { buildClient, ver, type Lab } from './ver/run.ts';
+import { Wire } from './ver/wire.ts';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const OUT = join(ROOT, '.verify/ver-test');
+
+describe('the command line', () => {
+  it('reads what the audit asked for', () => {
+    const argv = ['noche-48', '--pasos', 'mover:d:500 usar:3 captura', '--red', '120,20', '--navegador', 'firefox'];
+    expect(parseOptions([...argv, '--tam', '800x600'])).toEqual({
+      scenario: 'noche-48',
+      steps: [{ do: 'move', to: 'd', ms: 500 }, { do: 'use', crop: 3 }, { do: 'capture' }],
+      net: { ms: 120, jitter: 20 },
+      browser: 'firefox',
+      size: { width: 800, height: 600 },
+    });
+  });
+
+  it('always ends with a picture', () => {
+    expect(parseSteps('esperar:100')).toEqual([{ do: 'wait', ms: 100 }, { do: 'capture' }]);
+    expect(parseSteps('rafaga:8:50')).toEqual([{ do: 'burst', frames: 8, every: 50, focus: 'jugador' }]);
+  });
+
+  it.each([
+    ['saltar', 'no es un paso'],
+    ['constructor', 'no es un paso'],
+    ['mover', 'no tiene los datos'],
+    ['captura:1', 'no tiene los datos'],
+    ['mover:x:100', '"x" no vale'],
+    ['esperar:1e3', '"1e3" no vale'],
+    ['usar:4', '"4" no vale'],
+    ['rafaga:25:50', '"25" no vale'],
+    ['rafaga:8:50:cielo', '"cielo" no vale'],
+  ])('rejects the step %s', (step, message) => {
+    expect(() => parseSteps(step)).toThrow(message);
+  });
+
+  it.each([
+    [[], 'hace falta un escenario'],
+    [['nada'], 'usa humo, granja'],
+    [['humo', '--red', '20,50'], 'la variación no puede superar'],
+    [['humo', '--navegador', 'safari'], 'usa chrome, firefox'],
+    [['humo', '--tam', '1280'], 'ANCHOxALTO'],
+    [['humo', '--js', 'alert(1)'], "Unknown option '--js'"],
+  ])('rejects %j', (argv, message) => {
+    expect(() => parseOptions(argv)).toThrow(message);
+  });
+});
+
+describe('the simulated network', () => {
+  /** Sends a message every 33 ms for 20 s. Returns when each one left and how long it took, in order of arrival. */
+  function send(net: Wire['net']): { left: number; took: number }[] {
+    const wire = new Wire(1);
+    wire.net = net;
+    const out: { left: number; took: number }[] = [];
+    let now = 0;
+    for (; now < 21_000; now++) {
+      const left = now;
+      if (left < 20_000 && left % 33 === 0) wire.send(now, () => out.push({ left, took: now - left }));
+      wire.release(now);
+    }
+    return out;
+  }
+
+  it('delays every message without reordering, and now and then it stalls', () => {
+    const all = send({ ms: 120, jitter: 20 });
+    expect(all).toHaveLength(607);
+    expect(all.map((m) => m.left)).toEqual(all.map((m) => m.left).toSorted((a, b) => a - b));
+    expect(Math.min(...all.map((m) => m.took))).toBeGreaterThanOrEqual(100);
+    const late = all.filter((m) => m.took > 141);
+    expect(late.length).toBeGreaterThan(10);
+    expect(late.length).toBeLessThan(all.length / 4);
+  });
+
+  it('without --red delivers at once', () => {
+    expect(send(null).every((m) => m.took === 0)).toBe(true);
+  });
+});
+
+describe('in a browser', { timeout: 60_000 }, () => {
+  const dist = join(OUT, 'dist');
+  const lab: Lab = { dist, gpu: SOFTWARE_GPU, acceptSoftware: true };
+  const play = (name: string, steps: string, change: Lab = {}) =>
+    ver(
+      { ...parseOptions(['granja', '--tam', '640x360']), steps: parseSteps(steps) },
+      { ...lab, out: join(OUT, name), ...change },
+    );
+  /** The processes that still use the profile of a run. */
+  const alive = (name: string): string[] =>
+    spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' })
+      .stdout.split('\n')
+      .filter((args) => args.includes(join(OUT, name)));
+
+  beforeAll(async () => {
+    rmSync(OUT, { recursive: true, force: true });
+    await buildClient(dist);
+  });
+  afterAll(() => rmSync(OUT, { recursive: true, force: true }));
+
+  it('the same command gives the same pictures and state, and leaves nothing running', async () => {
+    const steps = 'mover:d rafaga:3:50 mover:alto usar:3 captura';
+    for (const name of ['a', 'b']) {
+      const { ok, text } = await play(name, steps);
+      expect(text).toContain('por SOFTWARE');
+      expect(ok).toBe(true);
+      expect(alive(name)).toEqual([]);
+    }
+    const files = (name: string) =>
+      ['01.png', '02.png', 'estado.json'].map((file) => readFileSync(join(OUT, name, file), 'base64'));
+    expect(files('a')).toEqual(files('b'));
+    const state = JSON.parse(readFileSync(join(OUT, 'a/estado.json'), 'utf8'));
+    expect(state).toMatchObject({ escenario: 'granja', semilla: 7, ms: 400, almacén: { Calabaza: 4 } });
+    expect(state.capturas).toEqual([
+      { archivo: '01.png', ms: 150, fotogramas: 3 },
+      { archivo: '02.png', ms: 400 },
+    ]);
+  });
+
+  it('fails on a console error', async () => {
+    const broken = join(OUT, 'dist-console');
+    cpSync(dist, broken, { recursive: true });
+    const index = join(broken, 'index.html');
+    writeFileSync(
+      index,
+      readFileSync(index, 'utf8').replace('</body>', '<script>console.error("roto")</script></body>'),
+    );
+    const { ok, text } = await play('console', 'captura', { dist: broken });
+    expect(ok).toBe(false);
+    expect(text).toContain('consola: roto');
+    expect(text).toContain('consola.log (1 errores)');
+  });
+
+  it('fails when the server throws, and still leaves a picture and nothing running', async () => {
+    const scenario: Scenario = {
+      ...SCENARIOS.granja,
+      setUp: (w) => {
+        SCENARIOS.granja.setUp(w);
+        w.step = () => {
+          throw new Error('mundo roto');
+        };
+      },
+    };
+    const { ok, text } = await play('server', 'esperar:100', { scenario });
+    expect(ok).toBe(false);
+    expect(text).toContain('servidor: mundo roto');
+    expect(existsSync(join(OUT, 'server/01.png'))).toBe(true);
+    expect(alive('server')).toEqual([]);
+  });
+
+  it('fails when the graphics are not real', async () => {
+    const { ok, text } = await play('software', 'captura', { acceptSoftware: false });
+    expect(ok).toBe(false);
+    expect(text).toContain('dibuja por software');
+  });
+
+  it('without WebGL the game says so instead of drawing something else', async () => {
+    const { ok, text } = await play('no-webgl', 'captura', { gpu: ['--disable-3d-apis'] });
+    expect(ok).toBe(false);
+    expect(text).toContain('El juego necesita WebGL');
+    expect(readdirSync(join(OUT, 'no-webgl'))).toContain('01.png');
+    expect(alive('no-webgl')).toEqual([]);
+  });
+
+  it('its test access is caught if it ever reaches a production build', () => {
+    const { status, stderr } = spawnSync(process.execPath, [join(ROOT, 'scripts/check-build.mjs'), dist], {
+      encoding: 'utf8',
+    });
+    expect(status).toBe(1);
+    expect(stderr).toContain('it contains __ce');
+  });
+});
+
+it('knows the names of software renderers', () => {
+  expect(isSoftware('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))')).toBe(true);
+  expect(isSoftware('ANGLE (Intel, Mesa Intel(R) Graphics (ARL), OpenGL ES 3.2)')).toBe(false);
+});

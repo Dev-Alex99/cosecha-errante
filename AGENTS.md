@@ -30,6 +30,19 @@ Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree
 
 Lo que la máquina no puede juzgar está en [CODING_STANDARDS.md](CODING_STANDARDS.md): léelo antes de escribir o revisar código.
 
+## Mirar el juego
+
+```sh
+pnpm ver granja --pasos "usar:3 rafaga:12:50"     # animación: 12 fotogramas, uno cada 50 ms, en una imagen
+pnpm ver noche-48 --pasos "mover:d:500 captura" --red 120,20
+```
+
+Juega un escenario en un navegador real, en un par de segundos, y deja capturas, `estado.json` y registros en `.verify/ver/<escenario>/`. `pnpm ver` sin argumentos lista escenarios, pasos y opciones. El mismo comando da la misma imagen: ejecútalo antes y después de tu cambio y compara.
+
+**Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
+
+Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` con su prueba.
+
 ## Flujo
 
 `main` es la única rama larga y siempre se puede jugar. Cada ticket lleva su rama, su worktree y su PR con `Closes #N`; se fusiona con CI en verde y revisión.

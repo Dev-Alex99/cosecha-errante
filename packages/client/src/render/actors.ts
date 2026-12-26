@@ -1,16 +1,26 @@
 import type { Sprite } from 'pixi.js';
+import { Figure } from './figure.ts';
 import { addSprite, type Scene } from './layers.ts';
 
 /** What someone who walks around needs to be drawn. */
 export interface Actor {
   id: number;
-  body: Sprite;
+  figure: Figure;
+  /** What goes over any clip of the figure, once it has been needed. */
+  over: Figure | null;
   shadow: Sprite;
   bar: Sprite;
   ring: Sprite;
   seen: number;
-  lastX: number;
+  /** As it was drawn last. */
+  kind: number;
+  x: number;
+  y: number;
+  lift: number;
   flip: 1 | -1;
+  hurt: boolean;
+  /** When it was last hurt, in seconds. */
+  hurtAt: number;
 }
 
 const BAR = 16;
@@ -31,13 +41,19 @@ export class Actors {
       a = {
         id,
         // Its clip changes the picture.
-        body: addSprite(layers.bodies, assets.sprite('px'), 0.5, 1),
+        figure: new Figure(layers, assets.sprite('px')),
+        over: null,
         shadow: addSprite(layers.shadows, assets.sprite('shadow')),
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),
         seen: 0,
-        lastX: 0,
+        kind: -1,
+        x: 0,
+        y: 0,
+        lift: 0,
         flip: 1,
+        hurt: false,
+        hurtAt: -Infinity,
       };
       a.shadow.alpha = 0.35;
       a.ring.visible = false;
@@ -47,11 +63,25 @@ export class Actors {
     return a;
   }
 
+  /** The nearest one of that kind, among those drawn in the last frame. */
+  nearest(kind: number, x: number, y: number): Actor | undefined {
+    let found: Actor | undefined,
+      least = Infinity;
+    for (const a of this.all.values()) {
+      const d = Math.hypot(a.x - x, a.y - y);
+      if (a.kind !== kind || d >= least) continue;
+      found = a;
+      least = d;
+    }
+    return found;
+  }
+
   /** Takes away those who were not drawn in this frame. */
   sweep(): void {
     for (const a of this.all.values()) {
       if (a.seen === this.scene.frame) continue;
-      a.body.destroy();
+      a.figure.destroy();
+      a.over?.destroy();
       a.shadow.destroy();
       a.bar.destroy();
       a.ring.destroy();

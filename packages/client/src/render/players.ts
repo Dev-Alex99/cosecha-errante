@@ -44,10 +44,12 @@ export class Players {
     stance.id = p.id;
     stance.flip = Math.cos(aim) < 0 ? -1 : 1;
     stance.moving = p.moving;
-    pose(assets, s.body, card.clips[bearing], x, y + 6, stance);
-    s.body.zIndex = y;
+    stance.color = card.color;
+    pose(assets, s.figure, card.clips[bearing], x, y + 6, stance);
+    s.figure.depth = y;
     const dashing = p.dashT > 0;
-    s.body.alpha = p.absent ? 0.35 : p.invuln && !dashing && Math.sin(time * 40) > 0 ? 0.45 : 1;
+    s.figure.alpha = p.absent ? 0.35 : p.invuln && !dashing && Math.sin(time * 40) > 0 ? 0.45 : 1;
+    s.shadow.visible = !s.figure.grounded;
     s.shadow.position.set(x, y + 6);
     s.ring.visible = true;
     s.ring.position.set(x, y + 5);

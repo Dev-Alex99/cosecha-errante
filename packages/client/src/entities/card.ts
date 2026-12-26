@@ -1,4 +1,5 @@
 import { Stage, type Did, type PlotView } from '@ce/shared';
+import type { ClipName } from '../art/atlas.ts';
 import type { Clip, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
 import type { Light } from '../render/lights.ts';
@@ -13,6 +14,11 @@ export type Show = (fx: Fx, x: number, y: number, a: number) => void;
 /** Something that happens once. */
 export interface Act {
   show: Show | null;
+  /**
+   * Plays whole at that point, even if whoever did it is gone. Null if something else already shows it or there is
+   * nothing to see. Without it, the drawing is still to be done: `pnpm arte faltan` lists it.
+   */
+  clip?: ClipName | null;
   sound: Cue;
 }
 

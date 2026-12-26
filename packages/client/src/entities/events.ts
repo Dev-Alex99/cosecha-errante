@@ -4,12 +4,13 @@ import { flame } from './crops/chili.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
 import { eaten } from './enemies/locust.ts';
+import { pictureOf } from '../render/clips.ts';
 import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
 import { PLAYER_ACTS } from './player.ts';
 
 type EventKind = (typeof Ev)[keyof typeof Ev];
 
-const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.sprite;
+const fruit = (crop: number) => pictureOf(CROP_CARDS[crop as CropKind].pickup);
 
 /** All of them but the death of an enemy, which is in its card. */
 const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill>, EventCard>> = {
@@ -84,8 +85,8 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill>, EventCard
   [Ev.Eaten]: { atOnce: false, ...eaten },
   [Ev.Slam]: { atOnce: false, ...slam },
   // The sky changes by itself.
-  [Ev.Night]: { atOnce: false, show: null, sound: 'night' },
-  [Ev.Dawn]: { atOnce: false, show: null, sound: 'dawn' },
+  [Ev.Night]: { atOnce: false, show: null, clip: null, sound: 'night' },
+  [Ev.Dawn]: { atOnce: false, show: null, clip: null, sound: 'dawn' },
   [Ev.Pickup]: {
     atOnce: false,
     show: (fx, x, y) => fx.puff(x, y - 4, 0xffe28a, 4, 30),

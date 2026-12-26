@@ -1,15 +1,16 @@
-import { brace, hop, type Clip, type Overlay } from '../../render/clips.ts';
+import type { SpriteName } from '../../art/atlas.ts';
+import { brace, hop, type Overlay, type Still } from '../../render/clips.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
 import type { EventCard } from '../card.ts';
 
 // What several enemies share. What only one has is in its own file.
 
-export const walking = (sprite: Clip['sprite']): Clip => ({ sprite, motion: hop });
-export const warning = (sprite: Clip['sprite']): Clip => ({ sprite, motion: brace, tint: 0xffd0a0 });
+export const walking = (sprite: SpriteName): Still => ({ sprite, motion: hop });
+export const warning = (sprite: SpriteName): Still => ({ sprite, motion: brace, tint: 0xffd0a0 });
 
 /** Of the states every enemy that bites or fires goes through. */
-export const commonClips = (sprite: Clip['sprite']) => ({
+export const commonClips = (sprite: SpriteName) => ({
   walk: walking(sprite),
   warn: warning(sprite),
   strike: walking(sprite),

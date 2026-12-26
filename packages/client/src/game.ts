@@ -20,6 +20,7 @@ import {
   stepFlight,
   stepMover,
   type CropKind,
+  type EnemyKind,
   type GameEvent,
   type PlayerInput,
   type PlayerView,
@@ -35,7 +36,7 @@ import type { Hud } from './hud.ts';
 import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
 import type { Link } from './net.ts';
-import { playerOf, type FrameData, type Ghost } from './render/moment.ts';
+import { happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
 import { play } from './sound/audio.ts';
 import { StateSounds } from './sound/states.ts';
@@ -197,7 +198,8 @@ export class Game {
 
   private trigger(e: GameEvent): void {
     const card = cardOf(e);
-    this.view.show(card, e.x, e.y, e.a);
+    if (e.type === Ev.Kill) this.view.showDeath(e.a as EnemyKind, e.x, e.y);
+    else this.view.show(card, e.x, e.y, e.a);
     play(card.sound);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
     else if (e.type === Ev.Night) this.hud.banner(`Cae la noche ${e.a}`);
@@ -226,7 +228,7 @@ export class Game {
       a = this.buffer[Math.max(0, i - 1)];
     const t = b === a ? 1 : Math.max(0, Math.min(1, (this.renderTick - a.tick) / (b.tick - a.tick)));
 
-    while (this.queued.length && this.queued[0].tick <= this.renderTick + 0.5) this.trigger(this.queued.shift()!.e);
+    while (this.queued.length && happened(this.queued[0].tick, this.renderTick)) this.trigger(this.queued.shift()!.e);
 
     const fade = Math.exp(-dt * 12);
     this.slip.x *= fade;

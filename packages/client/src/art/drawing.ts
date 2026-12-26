@@ -1,0 +1,46 @@
+// What a file of drawings/ says. `pnpm arte` reads it and packs it: the game only gets the result (packed/).
+
+/**
+ * One or several frames, in order:
+ * - Text, one letter for each pixel and a dot where there is nothing. Frames side by side are separated by spaces, and an
+ *   empty line starts another row of frames.
+ * - A PNG sheet of the same folder, cut in frames from left to right and from top to bottom.
+ * - A list of any of them, to repeat a frame without drawing it again.
+ */
+export type Layer = string | { readonly png: string; readonly frames: number } | readonly Layer[];
+
+/** From the ground up. Each one has as many frames as the clip, or one that lasts for all of it. */
+export const LAYERS = ['ground', 'body', 'team', 'glow'] as const;
+export type LayerName = (typeof LAYERS)[number];
+
+export interface ClipDrawing {
+  /** What each frame lasts, in ticks of the simulation (33.3 ms). A single number if all last the same. */
+  readonly ticks: number | readonly number[];
+  readonly loop?: true;
+  /** The frame, from 0, that starts exactly when the blow lands. */
+  readonly impact?: number;
+  /** False for what has no contour, such as a spark. */
+  readonly outline?: false;
+  /** Stuck to the ground: the shadow, roots, cracks. The night darkens it, and it stays there if the body flies. */
+  readonly ground?: Layer;
+  readonly body?: Layer;
+  /** In greys, from white: it takes the colour of the player. */
+  readonly team?: Layer;
+  /** What shines in the dark, such as the eyes. The night does not touch it. */
+  readonly glow?: Layer;
+}
+
+/** Everything that is drawn of an entity. The name of its file is the first half of the name of its clips. */
+export interface EntityDrawing {
+  /** Until the one that stays arrives. `pnpm arte faltan` says so. */
+  readonly provisional?: true;
+  /** Of every frame, in pixels of the world. Empty borders cost nothing: they are not packed. */
+  readonly size: { readonly width: number; readonly height: number };
+  /** The point where it stands, counted in pixels from the left and from the top of the frame. */
+  readonly feet: { readonly x: number; readonly y: number };
+  /** The colour of each letter, as #rrggbb or #rrggbbaa. */
+  readonly palette: Readonly<Record<string, string>>;
+  /** Colour of the contour of one pixel that goes around the body. Without it, the drawing brings its own. */
+  readonly outline?: string;
+  readonly clips: Readonly<Record<string, ClipDrawing>>;
+}

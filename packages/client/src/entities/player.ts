@@ -30,5 +30,6 @@ export const PLAYER_CARDS: readonly PlayerCard[] = PLAYER_COLORS.map((color, id)
 
 export const PLAYER_ACTS: PlayerActs = {
   Fire: { show: null, sound: 'shoot' },
-  Dash: { show: null, sound: 'dash' },
+  // Its clip is that of dashing.
+  Dash: { show: null, clip: null, sound: 'dash' },
 };

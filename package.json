@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "ver": "node scripts/ver.ts",
+    "arte": "node scripts/arte.ts",
+    "arte:check": "node scripts/arte.ts --ci",
     "humo": "node scripts/ver.ts humo",
     "medir": "node scripts/medir.ts",
     "medir:ci": "node scripts/medir.ts --ci",
@@ -25,12 +27,15 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
+    "@jsquash/webp": "1.5.0",
     "@types/node": "^22.20.8",
+    "@types/pngjs": "^6.0.5",
     "@types/ws": "^8.18.2",
     "concurrently": "^10.1.0",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "pngjs": "7.0.0",
     "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

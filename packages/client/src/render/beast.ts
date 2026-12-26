@@ -3,6 +3,7 @@ import { ARENA_RX, ARENA_RY } from '@ce/shared';
 import { SHELL_H, SHELL_W } from '../art/beast.ts';
 import { heart } from '../entities/beast.ts';
 import { createStance, heartbeat, pose } from './clips.ts';
+import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
 import { addSprite, type Scene } from './layers.ts';
 
@@ -20,7 +21,7 @@ export class Beast {
   private walked = 0;
   private readonly ground: TilingSprite;
   private readonly head: Sprite;
-  private readonly heart: Sprite;
+  private readonly heart: Figure;
   private readonly legs: Sprite[];
   private readonly props: Sprite[] = [];
   private readonly stance = createStance();
@@ -46,8 +47,7 @@ export class Beast {
     tail.scale.set(0.8, 0.4);
     tail.position.set(-ARENA_RX - 34, 0);
     addSprite(layers.land, assets.shell, 0, 0).position.set(-SHELL_W / 2, -(SHELL_H - 24) / 2);
-    this.heart = addSprite(layers.bodies, assets.sprite(heart.clip.sprite), 0.5, 0.8);
-    this.heart.zIndex = 4;
+    this.heart = new Figure(layers, assets.sprite('px'), { hold: 0.8 });
   }
 
   /** `speed` is 1 at its usual pace. The rest is the part of the world on the screen. */
@@ -73,6 +73,7 @@ export class Beast {
     }
     this.stance.time = time;
     pose(assets, this.heart, heart.clip, 0, 0, this.stance);
+    this.heart.depth = 4;
     lights.add(0, 0, heart.light, heartbeat(time));
   }
 }

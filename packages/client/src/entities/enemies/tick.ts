@@ -1,11 +1,16 @@
 import type { EnemyKind, StateOf } from '@ce/shared';
+import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { EnemyCard } from '../card.ts';
-import { COMMON_SOUNDS, HURT, PARASITE_DEATH, commonClips } from './common.ts';
+import { COMMON_SOUNDS, HURT, PARASITE_DEATH } from './common.ts';
 
 export const tick: EnemyCard<StateOf<typeof EnemyKind.Tick>> = {
-  clips: commonClips('tick'),
-  hurt: HURT,
-  death: PARASITE_DEATH,
+  clips: {
+    walk: play('tick.walk', 'tick.rest'),
+    warn: toBlow('tick.bite'),
+    strike: fromBlow('tick.bite'),
+  },
+  hurt: { ...HURT, clip: 'tick.hurt' },
+  death: { ...PARASITE_DEATH, clip: 'tick.die' },
   rings: null,
 
   light: null,

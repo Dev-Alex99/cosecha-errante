@@ -2,7 +2,7 @@ import type { ParasiteDef } from '../defs.ts';
 import { COMMON, attackHeart, bite, touching, type Common } from './moves.ts';
 
 /** It goes for the heart, but gets distracted by whoever comes this close. */
-const DISTRACTED = 62;
+export const DISTRACTED = 62;
 
 export const tick: ParasiteDef<Common> = {
   family: 'parasite',

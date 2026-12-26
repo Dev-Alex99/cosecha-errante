@@ -193,6 +193,21 @@ dialog p {
   margin-bottom: 1.2rem;
 }
 
+#volume {
+  width: min(20rem, 92vw);
+}
+#volumes {
+  display: grid;
+  gap: 0.8rem;
+}
+input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
 #hud {
   position: fixed;
   inset: 0;

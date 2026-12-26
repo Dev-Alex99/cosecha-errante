@@ -1,0 +1,158 @@
+import type { Library } from './library.ts';
+import { Mixer } from './mixer.ts';
+import { VOLUMES, type Cue, type Scene, type SoundName, type Volume } from './sounds.ts';
+import { SAMPLE_RATE } from './synth.ts';
+import { Voices, type Ask, type Refusal, type Voice } from './voices.ts';
+
+/** Where something happens and what is known about it. Without a place, it is heard as if it were here. */
+export interface From extends Pick<Ask, 'aimed' | 'maker' | 'late'> {
+  x?: number;
+  y?: number;
+}
+
+/** What the game heard or could not hear, for `pnpm ver`. */
+export type Heard =
+  | { what: 'voice'; name: SoundName; voice: Voice }
+  /** `unmade`: nobody has made it yet. `loading`: its file has not arrived. */
+  | { what: 'refused'; name: SoundName; why: Refusal | 'unmade' | 'loading' }
+  | { what: 'stop'; id: number }
+  | { what: 'scene'; scene: Scene };
+
+const VOLUMES_KEY = 'ce:volumes';
+
+/** Of the page and not of the sound, which `pnpm ver` cannot stop. In seconds. */
+const now = (): number => performance.now() / 1000;
+
+/** What the browser allows of what the game asks to hear. Before the first gesture of the player, that is nothing. */
+export class Player {
+  onHeard: (heard: Heard) => void = () => {};
+  private readonly library: Library;
+  private readonly createMixer: (ctx: AudioContext) => Mixer;
+  private readonly voices = new Voices();
+  private readonly volumes = savedVolumes();
+  private ctx: AudioContext | null = null;
+  private mixer: Mixer | null = null;
+  private scene: Scene | null = null;
+  private muted = false;
+  private x = 0;
+  private y = 0;
+
+  constructor(library: Library, createMixer = (ctx: AudioContext): Mixer => new Mixer(ctx, library.buffers)) {
+    this.library = library;
+    this.createMixer = createMixer;
+    library.onArrive = (file) => {
+      if (library.loops[file]) this.mixer?.addLoop(file, library.loops[file]);
+    };
+    // Browsers only allow sound after a gesture, and not all of them take the same ones: with a finger, the one that
+    // counts is lifting it. They can also take it away later, so it asks every time.
+    for (const gesture of ['pointerdown', 'pointerup', 'click', 'keydown'])
+      addEventListener(gesture, () => this.wake(), true);
+    document.addEventListener('visibilitychange', () => {
+      // The game stops being drawn, and the music alone would make no sense.
+      if (document.hidden) void this.ctx?.suspend();
+      else this.resume();
+    });
+  }
+
+  private wake(): void {
+    if (!this.ctx) {
+      this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE });
+      const { library } = this;
+      const mixer = (this.mixer = this.createMixer(this.ctx));
+      for (const which of VOLUMES) mixer.setVolume(which, this.volumes[which]);
+      mixer.mute(this.muted);
+      for (const [file, loop] of Object.entries(library.loops))
+        if (library.buffers.has(file)) mixer.addLoop(file, loop);
+      if (this.scene) mixer.setScene(this.scene);
+    }
+    if (this.ctx.state !== 'running') this.resume();
+  }
+
+  /** If the browser does not want to yet, the next gesture asks again. */
+  private resume(): void {
+    this.ctx?.resume().catch(() => {});
+  }
+
+  /** Whoever plays is here now. */
+  listenFrom(x: number, y: number): void {
+    this.x = x;
+    this.y = y;
+  }
+
+  play(cue: Cue, { x = this.x, y = this.y, aimed, maker, late }: From): void {
+    const { library, ctx, mixer } = this;
+    if (!ctx || cue === 'silent' || cue === 'missing') return;
+    const sound = library.sounds[cue];
+    if (!sound || !library.buffers.has(sound.pack)) {
+      this.onHeard({ what: 'refused', name: cue, why: sound ? 'loading' : 'unmade' });
+      return;
+    }
+    const answer = this.voices.ask(cue, sound, now(), { dx: x - this.x, dy: y - this.y, aimed, maker, late });
+    if (!answer) return;
+    const { voice, refused, cut } = answer;
+    for (const id of cut) this.stop(id);
+    if (refused) this.onHeard({ what: 'refused', name: cue, why: refused });
+    if (!voice) return;
+    this.onHeard({ what: 'voice', name: cue, voice });
+    // Asleep, everything would wait and come out at once when it wakes up.
+    if (ctx.state === 'running') mixer?.start(voice);
+  }
+
+  private stop(id: number): void {
+    this.onHeard({ what: 'stop', id });
+    this.mixer?.stop(id);
+  }
+
+  /** Whoever made them is gone, and with them the blow they warned about. */
+  silence(maker: number): void {
+    for (const id of this.voices.leave(maker, now())) this.stop(id);
+  }
+
+  /** The music and the ambience follow it. */
+  setScene(scene: Scene): void {
+    if (scene === this.scene) return;
+    this.scene = scene;
+    this.onHeard({ what: 'scene', scene });
+    this.mixer?.setScene(scene);
+  }
+
+  toggleMute(): boolean {
+    this.muted = !this.muted;
+    this.mixer?.mute(this.muted);
+    return this.muted;
+  }
+
+  volumeOf(which: Volume): number {
+    return this.volumes[which];
+  }
+  /** From 0 to 1. It is remembered for the next time. */
+  setVolume(which: Volume, value: number): void {
+    this.volumes[which] = value;
+    this.mixer?.setVolume(which, value);
+    localStorage.setItem(VOLUMES_KEY, JSON.stringify(this.volumes));
+  }
+
+  /** The volumes that change something: those of what there is. */
+  usedVolumes(): Volume[] {
+    const { sounds, loops } = this.library;
+    const groups = [...Object.values(sounds), ...Object.values(loops)].map(({ group }) =>
+      group === 'warnings' || group === 'ambience' ? 'effects' : group,
+    );
+    return VOLUMES.filter((which) => groups.includes(which));
+  }
+}
+
+/** Only what makes sense: it may come from another version, or from whoever played with it. */
+function savedVolumes(): Record<Volume, number> {
+  const volumes: Record<Volume, number> = { music: 1, effects: 1, interface: 1 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(VOLUMES_KEY) ?? '{}') as Partial<Record<string, unknown>> | null;
+    for (const which of VOLUMES) {
+      const value = saved?.[which];
+      if (typeof value === 'number' && value >= 0 && value <= 1) volumes[which] = value;
+    }
+  } catch {
+    // As if there were nothing.
+  }
+  return volumes;
+}

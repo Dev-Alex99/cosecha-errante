@@ -12,7 +12,7 @@ export const corn: CropCard = {
 
   lights: PLANT_LIGHTS,
 
-  sounds: PLANT_SOUNDS,
+  sounds: { ...PLANT_SOUNDS, awaken: 'awakenCorn' },
   use: { show: null, sound: 'burst' },
 };
 

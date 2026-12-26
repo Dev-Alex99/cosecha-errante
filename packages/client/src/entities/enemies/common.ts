@@ -17,8 +17,7 @@ export const commonClips = (sprite: SpriteName) => ({
 });
 export const COMMON_SOUNDS = {
   walk: 'missing',
-  warn: 'missing',
-  // What it hits is what sounds.
+  // What it hits, or the shot that leaves, is what sounds.
   strike: 'silent',
 } as const satisfies Record<string, Cue>;
 

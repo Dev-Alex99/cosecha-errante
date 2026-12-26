@@ -79,7 +79,16 @@
           <dt data-keys="dash"></dt>
           <dd>Esquivar</dd>
         </div>
+        <div>
+          <dt data-keys="mute"></dt>
+          <dd>Silenciar</dd>
+        </div>
+        <div>
+          <dt data-keys="volume"></dt>
+          <dd>Volumen</dd>
+        </div>
       </dl>
+      <button type="button" id="openVolume" class="quiet">Volumen</button>
     </main>
     <dialog id="lobby">
       <h2 id="lobbyTitle"></h2>
@@ -88,6 +97,13 @@
       <div class="row">
         <button type="button" id="go" autofocus></button><button type="button" id="leave" class="quiet">Salir</button>
       </div>
+    </dialog>
+    <dialog id="volume" closedby="any" aria-labelledby="volumeTitle">
+      <h2 id="volumeTitle">Volumen</h2>
+      <form method="dialog">
+        <div id="volumes"></div>
+        <button autofocus>Listo</button>
+      </form>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

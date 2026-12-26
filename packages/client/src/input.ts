@@ -11,6 +11,7 @@ export const KEYS = {
   dash: ['Space'],
   interact: ['KeyE'],
   mute: ['KeyM'],
+  volume: ['KeyV'],
   /** One for each crop, in the order of the store. */
   choose: CROPS.map((_, crop) => `Digit${crop + 1}`),
 } as const satisfies Record<string, readonly string[]>;

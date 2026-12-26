@@ -11,11 +11,12 @@ export const awakenedCorn: EnemyCard<StateOf<typeof EnemyKind.Corn>> = {
 
   light: AWAKENED_LIGHT,
 
-  sounds: COMMON_SOUNDS,
+  sounds: { ...COMMON_SOUNDS, warn: 'cornWarn' },
+  threatens: { warn: Infinity },
 };
 
 export const enemyKernel: ShotCard = {
   clip: { sprite: 'kernel', motion: still, tint: 0xff9070 },
   light: { radius: 20, color: 0xff7050, night: 0.6, halo: 0.5, up: 5 },
-  sound: 'missing',
+  sound: 'cornFire',
 };

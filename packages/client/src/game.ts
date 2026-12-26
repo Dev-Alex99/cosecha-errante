@@ -28,7 +28,7 @@ import {
   type ShotBirth,
   type Snapshot,
 } from '@ce/shared';
-import type { Act } from './entities/card.ts';
+import { soundOf, type Act } from './entities/card.ts';
 import { cardOf } from './entities/events.ts';
 import { CROP_CARDS } from './entities/index.ts';
 import { PLAYER_ACTS } from './entities/player.ts';
@@ -38,7 +38,7 @@ import { onlyKnown, onlyKnownRun } from './known.ts';
 import type { Link } from './net.ts';
 import { happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
-import { play } from './sound/audio.ts';
+import { listenFrom, play } from './sound/audio.ts';
 import { StateSounds } from './sound/states.ts';
 
 const E = keyName('interact');
@@ -57,6 +57,7 @@ export class Game {
   private acc = 0;
   private renderTick = 0;
   private aim = 0;
+  private crop = 0;
   private phase = -1;
   private buffer: Snapshot[] = [];
   private pending: PlayerInput[] = [];
@@ -193,14 +194,14 @@ export class Game {
   /** What this player does: seen and heard without waiting for the server. */
   private act(act: Act): void {
     this.view.show(act, this.mover.x, this.mover.y, 0);
-    play(act.sound);
+    play(soundOf(act, 0), this.mover);
   }
 
   private trigger(e: GameEvent): void {
     const card = cardOf(e);
     if (e.type === Ev.Kill) this.view.showDeath(e.a as EnemyKind, e.x, e.y);
     else this.view.show(card, e.x, e.y, e.a);
-    play(card.sound);
+    play(soundOf(card, e.a), e);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
     else if (e.type === Ev.Night) this.hud.banner(`Cae la noche ${e.a}`);
     else if (e.type === Ev.Dawn) this.hud.banner(`Amanece el día ${e.a}`);
@@ -251,7 +252,10 @@ export class Game {
     f.aim = this.aim;
     f.ghosts = this.ghosts;
     f.hintPlot = atMouth ? -1 : plot;
-    this.states.update(f);
+    listenFrom(x, y);
+    if (this.controls.crop !== this.crop) play('choose');
+    this.crop = this.controls.crop;
+    this.states.update(f, this.me);
     this.view.render(dt, f);
     this.hud.update(last, this.me, this.controls.crop, this.hint(last, me, plot, atMouth));
   }

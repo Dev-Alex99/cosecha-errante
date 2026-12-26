@@ -1,10 +1,13 @@
+import type { Heard } from '../../packages/client/src/sound/player.ts';
+import type { SoundHook } from '../sonidos/page.ts';
+
 /** What main.ts exposes in every build except the production one. */
 interface Hook {
   view: {
     screenToWorld(x: number, y: number): { x: number; y: number };
     app: { renderer: { gl?: WebGLRenderingContext } };
   };
-  onPlay(listen: (sound: string) => void): void;
+  sound: SoundHook;
   game: {
     stats: { speed: number };
     latest: {
@@ -41,8 +44,8 @@ export interface Reply {
   /** Last tick the client knows, or -1. */
   tick: number;
   phase: number;
-  /** Sounds played since the last reply. */
-  sounds: string[];
+  /** What was heard, or could not be, since the last reply. */
+  heard: Heard[];
   /** Milliseconds of real time the game has worked since the last reply. */
   cpu: number;
 }
@@ -74,7 +77,7 @@ export function installBench(): void {
   let wake = (): void => {};
   let target = { x: 200, y: 0 };
   let lastSeen: { x: number; y: number; enemy?: number } = { x: 0, y: 0 };
-  let sounds: string[] = [];
+  let heard: Heard[] = [];
   let hook: Hook | undefined;
   let callbacks = new Map<number, FrameRequestCallback>();
   const timers = new Map<number, { at: number; every: number | null; run: () => void }>();
@@ -167,7 +170,7 @@ export function installBench(): void {
     get: () => hook,
     set(value: Hook) {
       hook = value;
-      value.onPlay((sound) => void sounds.push(sound));
+      value.sound.player.onHeard = (one) => void heard.push(one);
     },
   });
 
@@ -190,8 +193,8 @@ export function installBench(): void {
       bench.drawn(cpu);
       moveAnimations();
       const latest = window.__ce?.game?.latest;
-      const reply = { sent, tick: latest?.tick ?? -1, phase: latest?.phase ?? -1, sounds, cpu };
-      sounds = [];
+      const reply = { sent, tick: latest?.tick ?? -1, phase: latest?.phase ?? -1, heard, cpu };
+      heard = [];
       cpu = 0;
       return reply;
     },

@@ -1,0 +1,212 @@
+import { fromDb, type Group, type Loop, type Scene, type Volume } from './sounds.ts';
+import type { Voice } from './voices.ts';
+
+/** How far everything else goes down, in dB. */
+const DUCK = { soft: 3.5, hard: 7, aimed: 8 } as const;
+/** The rest does not wait for a long sound to end. In seconds. */
+const LONGEST_DUCK = 0.9;
+/** An exponential change is 95% done after three times its constant. */
+const inSeconds = (seconds: number): number => seconds / 3;
+const DOWN = inSeconds(0.02),
+  UP = inSeconds(0.35);
+/** How long a loop takes to come in or go out: danger comes sooner than calm. In seconds. */
+const FADE = { music: { night: 1.5, other: 3 }, ambience: { night: 4, other: 4 } } as const;
+/** A wave that starts or ends halfway clicks. */
+const CUT = 0.008;
+
+/** What nothing goes over, in dB. */
+const CEILING = -1.5;
+const PRESS = { threshold: -4, ratio: 20 } as const;
+
+/**
+ * Leaves alone what is under the threshold and lets nothing over the ceiling. The compressor does the work, but it is
+ * not exact: the curve after it is what never fails.
+ */
+function limiter(ctx: BaseAudioContext): { input: AudioNode; output: AudioNode } {
+  const press = ctx.createDynamicsCompressor();
+  press.threshold.value = PRESS.threshold;
+  press.ratio.value = PRESS.ratio;
+  press.knee.value = 0;
+  press.attack.value = 0.001;
+  press.release.value = 0.12;
+  // The compressor turns up what comes out of it, by an amount the standard fixes. This takes it back.
+  const undo = ctx.createGain();
+  undo.gain.value = fromDb(0.6 * PRESS.threshold * (1 - 1 / PRESS.ratio));
+  const ceiling = ctx.createWaveShaper();
+  const top = fromDb(CEILING),
+    straight = fromDb(PRESS.threshold);
+  ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => {
+    const x = i / 1024 - 1,
+      over = (Math.abs(x) - straight) / (top - straight);
+    return over <= 0 ? x : Math.sign(x) * (straight + (top - straight) * Math.tanh(over));
+  });
+  press.connect(undo).connect(ceiling);
+  return { input: press, output: ceiling };
+}
+
+/** Turns a group down while any of what asked for it is heard: as much as the one that asked for most. */
+class Duck {
+  readonly node: GainNode;
+  private holds: { id: number; db: number; until: number }[] = [];
+
+  constructor(ctx: BaseAudioContext) {
+    this.node = ctx.createGain();
+  }
+
+  private depth(at: number): number {
+    return this.holds.reduce((deepest, { db, until }) => (until > at ? Math.max(deepest, db) : deepest), 0);
+  }
+
+  hold(id: number, db: number, at: number, seconds: number): void {
+    this.change(at, () => this.holds.push({ id, db, until: at + seconds }));
+  }
+  release(id: number, at: number): void {
+    if (this.holds.some((h) => h.id === id && h.until > at))
+      this.change(at, () => (this.holds = this.holds.filter((h) => h.id !== id)));
+  }
+
+  /** Writes down again everything from `at` on. An exponential change starts from wherever the gain is by then. */
+  private change(at: number, apply: () => void): void {
+    const { gain } = this.node;
+    let before = this.depth(at);
+    apply();
+    this.holds = this.holds.filter(({ until }) => until > at);
+    gain.cancelScheduledValues(at);
+    for (const when of [at, ...this.holds.map(({ until }) => until).toSorted((a, b) => a - b)]) {
+      const depth = this.depth(when);
+      // The first one always: what was there from before has just been cancelled.
+      if (when === at || depth !== before) gain.setTargetAtTime(fromDb(-depth), when, depth > before ? DOWN : UP);
+      before = depth;
+    }
+  }
+}
+
+interface Running {
+  loop: Loop;
+  gain: GainNode;
+  on: boolean;
+}
+
+/** Everything that sounds, from the files to the speakers. It does what it is told, at the time it is told. */
+export class Mixer {
+  private readonly ctx: BaseAudioContext;
+  private readonly buffers: ReadonlyMap<string, AudioBuffer>;
+  private readonly master: GainNode;
+  private readonly volumes: Readonly<Record<Volume, GainNode>>;
+  private readonly groups: Readonly<Record<Group, AudioNode>>;
+  /** Everything that happens but a warning against whoever listens, which goes over it. */
+  private readonly effects: Duck;
+  private readonly background: readonly [Duck, Duck];
+  private readonly voices = new Map<number, { source: AudioBufferSourceNode; gain: GainNode; until: number }>();
+  private readonly loops: Running[] = [];
+  /** When the loops started. All of them count from here, whenever their file arrives. */
+  private origin = -1;
+  private scene: Scene | null = null;
+
+  /** `buffers`, by the name of their file, can arrive later. Without the limiter, each part can be measured alone. */
+  constructor(ctx: BaseAudioContext, buffers: ReadonlyMap<string, AudioBuffer>, limited = true) {
+    this.ctx = ctx;
+    this.buffers = buffers;
+    this.master = ctx.createGain();
+    const end = limited ? limiter(ctx) : null;
+    if (end) end.output.connect(ctx.destination);
+    this.master.connect(end?.input ?? ctx.destination);
+    const volume = (): GainNode => {
+      const node = ctx.createGain();
+      node.connect(this.master);
+      return node;
+    };
+    this.volumes = { music: volume(), effects: volume(), interface: volume() };
+    this.effects = new Duck(ctx);
+    const music = new Duck(ctx),
+      ambience = new Duck(ctx);
+    this.background = [music, ambience];
+    const { effects } = this.volumes;
+    this.effects.node.connect(effects);
+    ambience.node.connect(effects);
+    music.node.connect(this.volumes.music);
+    this.groups = {
+      music: music.node,
+      ambience: ambience.node,
+      effects: this.effects.node,
+      warnings: this.effects.node,
+      interface: this.volumes.interface,
+    };
+  }
+
+  /** From 0 to 1, as it is heard: half is half as loud. */
+  setVolume(which: Volume, value: number): void {
+    this.volumes[which].gain.setTargetAtTime(value ** 2, this.ctx.currentTime, CUT);
+  }
+  mute(muted: boolean): void {
+    this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, CUT);
+  }
+
+  start(voice: Voice, at = this.ctx.currentTime): void {
+    const buffer = this.buffers.get(voice.pack);
+    if (!buffer) return;
+    const { ctx } = this;
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      pan = ctx.createStereoPanner();
+    source.buffer = buffer;
+    source.playbackRate.value = voice.rate;
+    gain.gain.value = voice.gain;
+    pan.pan.value = voice.pan;
+    source
+      .connect(gain)
+      .connect(pan)
+      .connect(voice.aimed ? this.volumes.effects : this.groups[voice.group]);
+    source.start(at, voice.from, voice.seconds);
+    // The browser lets go of what has ended by itself.
+    for (const [id, { until }] of this.voices) if (until <= at) this.voices.delete(id);
+    const long = voice.seconds / voice.rate;
+    this.voices.set(voice.id, { source, gain, until: at + long });
+    const seconds = Math.min(long, LONGEST_DUCK);
+    if (voice.ducks) for (const duck of this.background) duck.hold(voice.id, DUCK[voice.ducks], at, seconds);
+    if (voice.aimed) this.effects.hold(voice.id, DUCK.aimed, at, seconds);
+  }
+
+  stop(id: number, at = this.ctx.currentTime): void {
+    const voice = this.voices.get(id);
+    if (!voice) return;
+    voice.gain.gain.setTargetAtTime(0, at, CUT);
+    voice.source.stop(at + CUT * 6);
+    for (const duck of [this.effects, ...this.background]) duck.release(id, at);
+  }
+
+  /** Its file must have arrived. */
+  addLoop(file: string, loop: Loop, at = this.ctx.currentTime): void {
+    const { ctx } = this;
+    if (this.origin < 0) this.origin = at;
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain();
+    source.buffer = this.buffers.get(file)!;
+    source.loop = true;
+    source.loopStart = loop.from;
+    source.loopEnd = loop.to;
+    gain.gain.value = 0;
+    source.connect(gain).connect(this.groups[loop.group]);
+    source.start(at, loop.from + ((at - this.origin) % (loop.to - loop.from)));
+    const running = { loop, gain, on: false };
+    this.loops.push(running);
+    this.follow(running, at);
+  }
+
+  setScene(scene: Scene, at = this.ctx.currentTime): void {
+    this.scene = scene;
+    for (const running of this.loops) this.follow(running, at);
+  }
+
+  private follow(running: Running, at: number): void {
+    const { loop, gain } = running;
+    const on = this.scene !== null && loop.scenes.includes(this.scene);
+    if (on === running.on) return;
+    running.on = on;
+    const { beat } = loop;
+    const when = beat > 0 ? this.origin + Math.ceil((at - this.origin) / beat) * beat : at;
+    const seconds = FADE[loop.group][this.scene === 'night' ? 'night' : 'other'];
+    gain.gain.cancelScheduledValues(at);
+    gain.gain.setTargetAtTime(on ? fromDb(loop.gain) : 0, when, inSeconds(seconds));
+  }
+}

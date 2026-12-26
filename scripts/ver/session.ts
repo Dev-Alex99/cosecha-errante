@@ -3,8 +3,11 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, KeyInput, Page } from 'puppeteer-core';
+import type { Heard } from '../../packages/client/src/sound/player.ts';
 import { CROPS, ENEMIES, EnemyKind, PLOTS, Phase, Stage } from '../../packages/shared/src/index.ts';
 import type { Scenario } from '../../packages/shared/src/scenarios.ts';
+import { channelsOf, loudest, loudness, toDb, truePeak, wav } from '../sonidos/measure.ts';
+import { renderMix } from '../sonidos/page.ts';
 import { isSoftware } from './browser.ts';
 import type { Direction, Focus, Options, Step } from './options.ts';
 import { installBench, joinPictures, readRenderer, type Reply, type Subject } from './page.ts';
@@ -35,16 +38,25 @@ const STAGES = new Map<number, string>([
   [Stage.Restless, 'inquieta'],
 ]);
 
+const REFUSED = {
+  gap: 'repetido',
+  voices: 'sin voz libre',
+  late: 'tarde',
+  loading: 'sin cargar',
+} as const;
+
 /** A page that plays a scenario, in step with the server. */
 export class Session {
   readonly console: string[] = [];
   readonly consoleErrors: string[] = [];
   readonly pictures: { archivo: string; ms: number; fotogramas?: number }[] = [];
-  readonly sounds: { ms: number; sonido: string }[] = [];
+  /** Everything that happened with the sounds, in seconds of the game. */
+  readonly heard: (Heard & { at: number })[] = [];
   renderer = '';
   /** Game time since the first step. */
   time = 0;
-  private last: Reply = { sent: 0, tick: -1, phase: -1, sounds: [], cpu: 0 };
+  private volume: { lufs: number; máximo: number; pico: number } | null = null;
+  private last: Reply = { sent: 0, tick: -1, phase: -1, heard: [], cpu: 0 };
   private walking: Direction | null = null;
   private acted = false;
   private readonly releases: { at: number; keys: KeyInput[] }[] = [];
@@ -85,6 +97,8 @@ export class Session {
       throw new Error(`no hay WebGL. El juego avisa: «${notice}»`);
     }
     this.renderer = renderer;
+    // It downloads them while people play, but here time does not wait for them.
+    await page.evaluate(() => window.__ce!.sound.library.load(true));
     if (isSoftware(renderer) && !acceptSoftware)
       throw new Error(`el navegador dibuja por software (${renderer}): las capturas y tiempos no valdrían`);
 
@@ -101,7 +115,10 @@ export class Session {
     await this.advance(SETTLE_MS, 100);
     server.run(this.options.net);
     this.time = 0;
-    this.sounds.length = 0;
+    // The music was already playing.
+    const scene = this.heard.findLast(({ what }) => what === 'scene');
+    this.heard.length = 0;
+    if (scene) this.heard.push({ ...scene, at: 0 });
   }
 
   /** Puppeteer's own wait uses the timers of the page in Firefox, and those only move with `frame`. */
@@ -121,7 +138,7 @@ export class Session {
       this.time += dt;
       this.server.advance(dt);
       this.last = await this.page.evaluate((d, n) => window.__ver.frame(d, n), dt, this.server.delivered);
-      for (const sonido of this.last.sounds) this.sounds.push({ ms: Math.round(this.time), sonido });
+      for (const one of this.last.heard) this.heard.push({ ...one, at: this.time / 1000 });
       await this.server.receive(this.last.sent);
       while (this.releases.length > 0 && this.releases[0].at <= this.time)
         for (const key of this.releases.shift()!.keys) await this.page.keyboard.up(key);
@@ -253,7 +270,10 @@ export class Session {
       webgl: this.renderer,
       ms: Math.round(this.time),
       capturas: this.pictures,
-      sonidos: this.sounds,
+      volumen: this.volume,
+      sonidos: this.sounds(),
+      descartados: this.refused(),
+      sinHacer: this.unmade(),
       fase: PHASES.get(w.phase),
       día: w.day,
       noche: w.night,
@@ -276,11 +296,59 @@ export class Session {
     };
   }
 
+  /** Mixes again, with the mixer of the game, everything that was heard, and leaves it in a file to listen to it. */
+  async saveSound(): Promise<void> {
+    if (!this.heard.some(({ what }) => what === 'voice')) return;
+    const orders = this.heard.filter((one) => one.what !== 'refused');
+    const wave = await this.page.evaluate(renderMix, orders, this.time / 1000 + 1, { limited: true, loops: true });
+    const channels = channelsOf(wave);
+    writeFileSync(join(this.dir, 'sonido.wav'), wav(channels));
+    this.volume = {
+      lufs: tenth(loudness(channels)),
+      máximo: tenth(loudest(channels)),
+      pico: tenth(truePeak(channels)),
+    };
+  }
+
+  /** What was heard, with its level, before the volume of the settings, and where from: -1 is the left. */
+  private sounds(): { ms: number; sonido: string; db: number; lado: number; cortado?: number }[] {
+    const stops = new Map(this.heard.flatMap((one) => (one.what === 'stop' ? [[one.id, one.at]] : [])));
+    return this.heard.flatMap((one) => {
+      if (one.what !== 'voice') return [];
+      const { id, gain, pan } = one.voice,
+        stop = stops.get(id);
+      return {
+        ms: Math.round(one.at * 1000),
+        sonido: one.name,
+        db: tenth(toDb(gain)),
+        lado: Math.round(pan * 100) / 100,
+        ...(stop === undefined ? {} : { cortado: Math.round(stop * 1000) }),
+      };
+    });
+  }
+
+  private refused(): { ms: number; sonido: string; motivo: string }[] {
+    return this.heard.flatMap((one) =>
+      one.what === 'refused' && one.why !== 'unmade'
+        ? { ms: Math.round(one.at * 1000), sonido: one.name, motivo: REFUSED[one.why] }
+        : [],
+    );
+  }
+
+  /** The sounds that were needed and that nobody has made yet, with how many times. */
+  private unmade(): Record<string, number> {
+    return count(this.heard.flatMap((one) => (one.what === 'refused' && one.why === 'unmade' ? one.name : [])));
+  }
+
   /** Each sound once, with how many times it played. */
-  heard(): string {
-    const count = new Map<string, number>();
-    for (const { sonido } of this.sounds) count.set(sonido, (count.get(sonido) ?? 0) + 1);
-    return [...count].map(([name, n]) => (n > 1 ? `${name}×${n}` : name)).join(' ') || 'ninguno';
+  soundsText(): string {
+    const list = (counted: Record<string, number>): string =>
+      Object.entries(counted)
+        .map(([name, n]) => (n > 1 ? `${name}×${n}` : name))
+        .join(' ');
+    const played = list(count(this.sounds().map(({ sonido }) => sonido))) || 'ninguno',
+      unmade = list(this.unmade());
+    return played + (unmade && ` · sin hacer: ${unmade}`);
   }
 
   summary(): string {
@@ -293,6 +361,14 @@ const kindName = (kind: number): string | undefined =>
   Object.entries(EnemyKind)
     .find(([, id]) => id === kind)?.[0]
     .toLowerCase();
+
+function count(names: readonly string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const name of names) out[name] = (out[name] ?? 0) + 1;
+  return out;
+}
+
+const tenth = (value: number): number => Math.round(value * 10) / 10;
 
 function keysOf(to: Direction | null): KeyInput[] {
   return (to ?? '').split('').map((letter) => `Key${letter.toUpperCase()}` as KeyInput);

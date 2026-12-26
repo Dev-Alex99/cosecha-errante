@@ -29,7 +29,18 @@ import type { Link } from '../src/net.ts';
 import type { View } from '../src/render/view.ts';
 
 const heard = vi.hoisted((): string[] => []);
-vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
+const places = vi.hoisted((): Record<string, { x?: number; y?: number }> => ({}));
+const ears = vi.hoisted(() => ({ x: NaN, y: NaN }));
+vi.mock('../src/sound/audio.ts', () => ({
+  play(cue: string, from: { x?: number; y?: number } = {}) {
+    places[cue] = { x: from.x, y: from.y };
+    // What the beast does goes on by itself.
+    if (!cue.startsWith('beast') && cue !== 'silent') heard.push(cue);
+  },
+  silence() {},
+  setScene() {},
+  listenFrom: (x: number, y: number) => void Object.assign(ears, { x, y }),
+}));
 
 /** The real Game with a real host, and a view that only remembers what it was asked to draw. */
 function table() {
@@ -170,6 +181,33 @@ it('la respuesta a lo que se hace se ve en cuanto llega', () => {
   expect(shown).toContain(cardOf({ type: Ev.Plant, x: 0, y: 0, a: Crop.Corn }));
   expect(heard).toContain('plant');
   expect(drawn.at(-1)!.a.tick).toBeLessThan(host.world.tick - 1);
+});
+
+it('se oye desde donde está el jugador, y cada cosa donde pasa', () => {
+  const { host, game, controls, deliver } = table();
+  game.welcome(0, 2);
+  Object.assign(host.world.players.get(0)!.mover, { x: -120, y: 40 });
+  deliver(20);
+  expect(ears).toEqual({ x: -120, y: 40 });
+  host.world.emit(Ev.Boom, 80, -30, 0);
+  host.world.emit(Ev.Awaken, 10, 20, Crop.Chili);
+  deliver(12);
+  expect(places.boom).toEqual({ x: 80, y: -30 });
+  // Each plant has its own voice.
+  expect(places.awakenChili).toEqual({ x: 10, y: 20 });
+  Object.assign(controls, { buttons: Btn.Fire });
+  game.frame(1 / 30);
+  expect(places.shoot).toEqual({ x: -120, y: 40 });
+});
+
+it('elegir otro cultivo suena una vez', () => {
+  const { game, controls, deliver } = table();
+  game.welcome(0, 2);
+  deliver(4);
+  expect(heard).not.toContain('choose');
+  controls.crop = Crop.Chili;
+  deliver(4);
+  expect(heard.filter((cue) => cue === 'choose')).toHaveLength(1);
 });
 
 it.each([
@@ -317,7 +355,7 @@ describe('los disparos propios', () => {
     const { host, game, controls, drawn, deliver } = table();
     const KIND = 200 as EnemyKind;
     Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { still: state }, think() {} } });
-    Object.assign(ENEMY_CARDS, { [KIND]: ENEMY_CARDS[EnemyKind.Tick] });
+    Object.assign(ENEMY_CARDS, { [KIND]: { ...ENEMY_CARDS[EnemyKind.Tick], sounds: { still: 'silent' } } });
     // Halfway to where they aim.
     const { x, y } = host.world.players.get(0)!.mover;
     host.world.spawnEnemy(KIND, (x + 50) / 2, y / 2);

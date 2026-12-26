@@ -17,7 +17,8 @@ export const awakenedChili: EnemyCard<StateOf<typeof EnemyKind.Chili>> = {
 
   sounds: {
     walk: 'missing',
-    brace: 'missing',
-    charge: 'missing',
+    brace: 'chiliWarn',
+    charge: 'chiliCharge',
   },
+  threatens: { brace: Infinity },
 };

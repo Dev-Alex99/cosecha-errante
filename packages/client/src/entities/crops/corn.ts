@@ -1,6 +1,6 @@
-import { bounce, still, struggle, swell } from '../../render/clips.ts';
+import { recoil, still, struggle, swell } from '../../render/clips.ts';
 import type { CropCard, ShotCard } from '../card.ts';
-import { PLANT_LIGHTS, PLANT_SOUNDS, SPROUTS } from './common.ts';
+import { PLANT_LIGHTS, PLANT_SOUNDS, SPROUTS, lootOf } from './common.ts';
 
 export const corn: CropCard = {
   clips: {
@@ -8,12 +8,12 @@ export const corn: CropCard = {
     ripe: { sprite: 'ripeCorn', motion: swell },
     restless: { sprite: 'ripeCorn', motion: struggle },
   },
-  pickup: { sprite: 'ripeCorn', motion: bounce },
+  pickup: lootOf('ripeCorn'),
 
   lights: PLANT_LIGHTS,
 
   sounds: { ...PLANT_SOUNDS, awaken: 'awakenCorn' },
-  use: { show: null, sound: 'burst' },
+  use: { gesture: { motion: recoil, ticks: 10 }, show: null, sound: 'burst' },
 };
 
 export const kernel: ShotCard = {
@@ -21,4 +21,5 @@ export const kernel: ShotCard = {
   light: null,
   // The whole burst sounds once.
   sound: 'silent',
+  spent: { show: null, sound: 'missing' },
 };

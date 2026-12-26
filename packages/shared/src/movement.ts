@@ -141,8 +141,8 @@ export function launchFlight(
 }
 
 /** The path only depends on how the shot was born: nothing steers it later. */
-export function stepFlight(f: Flight): void {
-  f.x += f.vx * DT;
-  f.y += f.vy * DT;
-  f.life--;
+export function stepFlight(f: Flight, ticks = 1): void {
+  f.x += f.vx * DT * ticks;
+  f.y += f.vy * DT * ticks;
+  f.life -= ticks;
 }

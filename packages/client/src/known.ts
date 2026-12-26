@@ -1,5 +1,6 @@
-import { Crop, ENEMIES, Ev, SHOTS, Stage, isCrop, isUpgrade, type RunState, type Snapshot } from '@ce/shared';
+import { Crop, Deed, ENEMIES, Ev, SHOTS, Stage, isCrop, isUpgrade, type RunState, type Snapshot } from '@ce/shared';
 
+const DEEDS: ReadonlySet<number> = new Set(Object.values(Deed));
 const EVENTS: ReadonlySet<number> = new Set(Object.values(Ev));
 const CROP_EVENTS: ReadonlySet<number> = new Set([
   Ev.Plant,
@@ -20,11 +21,16 @@ export function onlyKnown(s: Snapshot): Snapshot {
     if (!(kind in ENEMIES && state in ENEMIES[kind].states)) s.enemies.delete(id);
   for (const { id, kind } of s.shots.values()) if (!(kind in SHOTS)) s.shots.delete(id);
   for (const { id, crop } of s.pickups.values()) if (!isCrop(crop)) s.pickups.delete(id);
-  for (const p of s.players) if (!isCrop(p.crop)) p.crop = Crop.Corn;
+  for (const p of s.players) {
+    if (!isCrop(p.crop)) p.crop = Crop.Corn;
+    if (!(DEEDS.has(p.deed) && isCrop(p.deedCrop))) Object.assign(p, { deed: Deed.None, deedCrop: Crop.Corn });
+  }
   for (const p of s.plots) if (!isCrop(p.crop)) Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
-  s.events = s.events.filter(({ type, a }) =>
-    type === Ev.Kill ? a in ENEMIES : EVENTS.has(type) && (!CROP_EVENTS.has(type) || isCrop(a)),
-  );
+  s.events = s.events.filter(({ type, a, target }) => {
+    if (type === Ev.Kill) return a in ENEMIES;
+    if (type === Ev.Hit) return target in ENEMIES;
+    return EVENTS.has(type) && (!CROP_EVENTS.has(type) || isCrop(a));
+  });
   return s;
 }
 

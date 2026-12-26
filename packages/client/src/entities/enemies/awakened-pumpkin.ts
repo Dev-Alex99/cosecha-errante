@@ -2,6 +2,7 @@ import { SLAM_RADIUS, type EnemyKind, type StateOf } from '@ce/shared';
 import type { Flash } from '../../render/lights.ts';
 import type { Act, EnemyCard } from '../card.ts';
 import {
+  AWAKENED,
   AWAKENED_DEATH,
   AWAKENED_LIGHT,
   HURT,
@@ -19,6 +20,7 @@ export const awakenedPumpkin: EnemyCard<StateOf<typeof EnemyKind.Pumpkin>> = {
     slam: walking('pumpkin'),
     ...looseClips('pumpkin'),
   },
+  ...AWAKENED,
   hurt: HURT,
   death: AWAKENED_DEATH,
   rings: { raise: SLAM_RADIUS },

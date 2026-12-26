@@ -3,6 +3,7 @@ import {
   Btn,
   CORN_SHOT,
   Crop,
+  Deed,
   Difficulty,
   ENEMIES,
   EnemyKind,
@@ -12,6 +13,7 @@ import {
   PLOTS,
   Shot,
   Stage,
+  TICK_RATE,
   Upgrade,
   computeStats,
   encodeInput,
@@ -21,7 +23,7 @@ import {
 import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS } from '../src/entities/index.ts';
-import { PLAYER_ACTS } from '../src/entities/player.ts';
+import { deedCard } from '../src/entities/player.ts';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
@@ -54,6 +56,8 @@ function table() {
   const deaths: number[][] = [];
   const hints: string[] = [];
   const banners: string[] = [];
+  /** What happens to the crop in the hand. */
+  const marks: string[] = [];
   const link: Link = {
     onMessage() {},
     onSnapshot() {},
@@ -67,6 +71,10 @@ function table() {
     render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
     show: (act: Act) => void shown.push(act),
     showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
+    enemyBorn() {},
+    enemyStruck() {},
+    playerStruck() {},
+    undo() {},
     hurtShake() {},
   };
   const controls = {
@@ -81,6 +89,7 @@ function table() {
     {
       update: (_s: unknown, _me: number, _crop: number, hint: string) => void hints.push(hint),
       banner: (text: string) => void banners.push(text),
+      hand: (moment: string) => void marks.push(moment),
     } as unknown as Hud,
     controls as unknown as Controls,
   );
@@ -95,7 +104,7 @@ function table() {
   const shoot = (): void => {
     host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
   };
-  return { host, game, controls, drawn, shown, deaths, hints, banners, deliver, shoot };
+  return { host, game, controls, drawn, shown, deaths, hints, banners, marks, deliver, shoot };
 }
 
 beforeEach(() => {
@@ -174,15 +183,17 @@ it('un golpe se nota cuando se ve caer, no cuando llega la noticia', () => {
   expect(seen).toBeLessThanOrEqual(hit + 2);
 });
 
-it('la respuesta a lo que se hace se ve en cuanto llega', () => {
+it('lo que hacen los demás se ve cuando la pantalla llega a ese momento, y no antes', () => {
   const { host, game, drawn, shown, deliver } = table();
   game.welcome(0, 2);
   deliver(20);
   host.world.emit(Ev.Plant, 0, 0, Crop.Corn);
-  deliver(2);
-  expect(shown).toContain(cardOf({ type: Ev.Plant, x: 0, y: 0, a: Crop.Corn, target: 0 }));
+  const { tick } = host.world;
+  const card = cardOf({ type: Ev.Plant, x: 0, y: 0, a: Crop.Corn, target: 0 });
+  for (let i = 0; i < 12 && !shown.includes(card); i++) deliver(1);
   expect(heard).toContain('plant');
-  expect(drawn.at(-1)!.a.tick).toBeLessThan(host.world.tick - 1);
+  const { a, b, t } = drawn.at(-1)!;
+  expect(a.tick + t * (b.tick - a.tick)).toBeGreaterThanOrEqual(tick);
 });
 
 it('se oye desde donde está el jugador, y cada cosa donde pasa', () => {
@@ -202,19 +213,19 @@ it('se oye desde donde está el jugador, y cada cosa donde pasa', () => {
   expect(places.shoot).toEqual({ x: -120, y: 40 });
 });
 
-it('elegir otro cultivo suena una vez', () => {
-  const { game, controls, deliver } = table();
+it('elegir otro cultivo se nota una vez', () => {
+  const { game, controls, marks, deliver } = table();
   game.welcome(0, 2);
   deliver(4);
-  expect(heard).not.toContain('choose');
+  expect(marks).toEqual([]);
   controls.crop = Crop.Chili;
   deliver(4);
-  expect(heard.filter((cue) => cue === 'choose')).toHaveLength(1);
+  expect(marks).toEqual(['choose']);
 });
 
 it.each([
-  ['la honda', { buttons: Btn.Fire }, PLAYER_ACTS.Fire],
-  ['esquivar', { buttons: Btn.Dash, mx: 127 }, PLAYER_ACTS.Dash],
+  ['la honda', { buttons: Btn.Fire }, deedCard(Deed.Fire, Crop.Corn)!],
+  ['esquivar', { buttons: Btn.Dash, mx: 127 }, deedCard(Deed.Dash, Crop.Corn)!],
   ['usar maíz', { buttons: Btn.Use, crop: Crop.Corn }, CROP_CARDS[Crop.Corn].use],
 ])('%s se ve y se oye al instante, y no otra vez cuando lo cuenta el servidor', (_, intent, act) => {
   const { host, game, controls, shown, deliver } = table();
@@ -283,7 +294,8 @@ it('lo que empieza a hacer cada uno suena', () => {
   heard.length = 0;
   host.world.spawnEnemy(EnemyKind.Tick, 200, 0);
   deliver(8);
-  expect(heard).toEqual([ENEMY_CARDS[EnemyKind.Tick].sounds.walk]);
+  const { birth, sounds } = ENEMY_CARDS[EnemyKind.Tick];
+  expect(heard).toEqual([birth.sound, sounds.walk]);
 });
 
 it.each([
@@ -391,9 +403,10 @@ describe('los disparos propios', () => {
   });
 
   it.each([
-    ['maíz', Crop.Corn, CORN_SHOT.pellets],
-    ['calabaza', Crop.Pumpkin, 1],
-  ])('al usar %s se ven al instante los que no dependen del servidor', (_, crop, shown) => {
+    ['maíz', Crop.Corn, CORN_SHOT.pellets, CORN_SHOT.life],
+    // It lands when the rest of the screen gets there, and that is later.
+    ['calabaza', Crop.Pumpkin, 1, 2 * TICK_RATE],
+  ])('al usar %s se ven al instante los que no dependen del servidor', (_, crop, shown, life) => {
     const { game, controls, drawn, deliver } = table();
     game.welcome(0, 2);
     deliver(4);
@@ -402,7 +415,7 @@ describe('los disparos propios', () => {
     controls.buttons = 0;
     const frames = drawn.length;
     expect(drawn.at(-1)!.ghosts).toHaveLength(shown);
-    for (let i = 0; i < CORN_SHOT.life; i++) game.frame(1 / 30);
+    for (let i = 0; i < life; i++) game.frame(1 / 30);
     expect(drawn.length).toBeGreaterThan(frames);
     expect(drawn.at(-1)!.ghosts).toHaveLength(0);
   });

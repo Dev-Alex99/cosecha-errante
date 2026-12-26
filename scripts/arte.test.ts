@@ -278,8 +278,20 @@ describe('the table of what is missing', () => {
   it('has a row for each state and each event of the game', () => {
     const all = looks();
     const of = (who: string): string[] => all.filter((l) => l.who === who).map((l) => l.what);
-    expect(of('Langosta')).toEqual(['walk', 'warn', 'strike', 'eat', 'hurt', 'death']);
-    expect(of('Maíz')).toEqual(['dry', 'sprout', 'tall', 'ripe', 'restless', 'pickup', 'use']);
+    expect(of('Langosta')).toEqual(['walk', 'warn', 'strike', 'eat', 'birth', 'struck', 'hurt', 'burning', 'death']);
+    expect(of('Maíz')).toEqual([
+      'dry',
+      'sprout',
+      'tall',
+      'ripe',
+      'restless',
+      'lie',
+      'last',
+      'drop',
+      'expiring',
+      'lost',
+      'use',
+    ]);
     expect(of('Sucesos')).toContain('Boom');
     expect(of('Sucesos')).not.toContain('Kill');
     expect(all.find(({ what }) => what === 'Night')!.clips).toBeNull();

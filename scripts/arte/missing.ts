@@ -1,9 +1,11 @@
 import { CROPS, ENEMIES, EnemyKind, Ev, Shot, Crop } from '../../packages/shared/src/index.ts';
-import { heart } from '../../packages/client/src/entities/beast.ts';
+import { BEAST_CLIPS, BEAST_GESTURES, STEP, beast, heart } from '../../packages/client/src/entities/beast.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
-import { PLAYER_CARDS } from '../../packages/client/src/entities/player.ts';
-import { isDrawn, type Clip } from '../../packages/client/src/render/clips.ts';
+import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
+import { COMINGS, DEED_CARDS, PLAYER_CARDS, PLAYER_HURT } from '../../packages/client/src/entities/player.ts';
+import { SCREEN_CARDS, type ScreenCard } from '../../packages/client/src/entities/screen.ts';
+import { isDrawn, type Clip, type Gesture } from '../../packages/client/src/render/clips.ts';
 
 /** One thing that the game shows. */
 export interface Look {
@@ -14,12 +16,18 @@ export interface Look {
 }
 
 const EVENTS = 'Sucesos';
+/** The interface is not drawn with clips: `css` or the frames of the page are enough. */
+const SCREEN = 'Interfaz';
 
 const ofClip = (clip: Clip): string[] =>
   isDrawn(clip) ? [clip.clip, ...(clip.resting === undefined ? [] : [clip.resting])] : [];
+const ofGesture = (gesture: Gesture | null): string[] | null =>
+  gesture === null ? null : 'clip' in gesture ? [gesture.clip] : [];
 /** What is optional in a card: without it, it is still to be drawn. */
 const ofName = (clip: string | null | undefined): string[] | null =>
   clip === null ? null : clip === undefined ? [] : [clip];
+
+const ofAct = ({ clip }: Act): string[] | null => ofName(clip);
 
 /** Everything that the cards give a look to: each state, each thing that goes over them and each event. */
 export function looks(): Look[] {
@@ -29,26 +37,49 @@ export function looks(): Look[] {
     for (const [state, clip] of Object.entries(clips)) add(who, state, ofClip(clip));
   };
 
+  /** On the body, and what goes with it at the place. */
+  const deed = (who: string, what: string, { gesture, show, clip }: DeedCard): void => {
+    add(who, what, ofGesture(gesture));
+    if (show !== null) add(who, `${what}.effect`, ofName(clip));
+  };
+
   each('Jugador', PLAYER_CARDS[0].clips);
+  add('Jugador', 'hurt', ofName(PLAYER_HURT.clip));
+  for (const [name, card] of Object.entries(DEED_CARDS)) deed('Jugador', name, card);
+  for (const [name, act] of Object.entries(COMINGS)) add('Jugador', name, ofAct(act));
   for (const kind of Object.values(EnemyKind)) {
-    const { clips, hurt, death } = ENEMY_CARDS[kind],
+    const { clips, birth, struck, hurt, burning, death } = ENEMY_CARDS[kind],
       { name } = ENEMIES[kind];
     each(name, clips);
+    add(name, 'birth', ofName(birth.clip));
+    add(name, 'struck', ofAct(struck));
     add(name, 'hurt', ofName(hurt.clip));
+    add(name, 'burning', ofName(burning.clip));
     add(name, 'death', ofName(death.clip));
   }
   for (const crop of Object.values(Crop)) {
     const { clips, pickup, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];
     each(name, clips);
-    add(name, 'pickup', ofClip(pickup));
-    add(name, 'use', ofName(use.clip));
+    add(name, 'lie', ofClip(pickup.lie));
+    add(name, 'last', ofClip(pickup.last));
+    for (const what of ['drop', 'expiring', 'lost'] as const) add(name, what, ofAct(pickup[what]));
+    deed(name, 'use', use);
   }
-  for (const [name, shot] of Object.entries(Shot)) add('Disparos', name, ofClip(SHOT_CARDS[shot].clip));
-  add('Corazón', 'beat', ofClip(heart.clip));
-  // The death of an enemy is in its card. Of the rest, any crop, enemy or player gives the same card.
+  for (const [name, shot] of Object.entries(Shot)) {
+    add('Disparos', name, ofClip(SHOT_CARDS[shot].clip));
+    add('Disparos', `${name}.spent`, ofAct(SHOT_CARDS[shot].spent));
+  }
+  each('Corazón', heart.clips);
+  each('Bestia', BEAST_CLIPS);
+  for (const [name, gesture] of Object.entries(BEAST_GESTURES)) add('Bestia', name, ofGesture(gesture));
+  add('Bestia', 'step', ofAct(STEP));
+  for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
+  for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
+    add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);
+  // The blows an enemy takes are in its card. Of the rest, any crop or player gives the same one.
   for (const [name, type] of Object.entries(Ev))
-    if (type !== Ev.Kill) add(EVENTS, name, ofName(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }).clip));
+    if (type !== Ev.Kill && type !== Ev.Hit) add(EVENTS, name, ofAct(cardOf({ type, x: 0, y: 0, a: 0, target: 0 })));
   return all;
 }
 

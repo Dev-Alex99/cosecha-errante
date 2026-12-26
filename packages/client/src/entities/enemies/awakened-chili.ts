@@ -1,7 +1,7 @@
 import type { EnemyKind, StateOf } from '@ce/shared';
 import { lunge } from '../../render/clips.ts';
 import type { EnemyCard } from '../card.ts';
-import { AWAKENED_DEATH, HURT, LOOSE_ALARMS, LOOSE_SOUNDS, looseClips, walking, warning } from './common.ts';
+import { AWAKENED, AWAKENED_DEATH, HURT, LOOSE_ALARMS, LOOSE_SOUNDS, looseClips, walking, warning } from './common.ts';
 
 export const awakenedChili: EnemyCard<StateOf<typeof EnemyKind.Chili>> = {
   clips: {
@@ -10,6 +10,7 @@ export const awakenedChili: EnemyCard<StateOf<typeof EnemyKind.Chili>> = {
     charge: { sprite: 'chili', motion: lunge },
     ...looseClips('chili'),
   },
+  ...AWAKENED,
   hurt: HURT,
   death: AWAKENED_DEATH,
   rings: null,

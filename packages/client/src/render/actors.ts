@@ -1,4 +1,7 @@
 import type { Sprite } from 'pixi.js';
+import { TICK_RATE } from '@ce/shared';
+import type { ClipName } from '../art/atlas.ts';
+import { playOnce, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, type Scene } from './layers.ts';
 
@@ -8,6 +11,8 @@ export interface Actor {
   figure: Figure;
   /** What goes over any clip of the figure, once it has been needed. */
   over: Figure | null;
+  /** The fire on it, once it has burnt. */
+  fire: Figure | null;
   shadow: Sprite;
   bar: Sprite;
   ring: Sprite;
@@ -21,9 +26,12 @@ export interface Actor {
   lift: number;
   flip: 1 | -1;
   moving: boolean;
-  hurt: boolean;
-  /** When it was last hurt, in seconds. */
+  /** When it was last hurt and when it was born, in seconds. */
   hurtAt: number;
+  bornAt: number;
+  /** What someone goes on doing, and since when. */
+  doing: string;
+  doingSince: number;
 }
 
 const BAR = 16;
@@ -46,6 +54,7 @@ export class Actors {
         // Its clip changes the picture.
         figure: new Figure(layers, assets.sprite('px')),
         over: null,
+        fire: null,
         shadow: addSprite(layers.shadows, assets.sprite('shadow')),
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),
@@ -57,8 +66,10 @@ export class Actors {
         lift: 0,
         flip: 1,
         moving: false,
-        hurt: false,
         hurtAt: -Infinity,
+        bornAt: -Infinity,
+        doing: '',
+        doingSince: 0,
       };
       a.shadow.alpha = 0.35;
       a.ring.visible = a.edge.visible = false;
@@ -87,6 +98,7 @@ export class Actors {
       if (a.seen === this.scene.frame) continue;
       a.figure.destroy();
       a.over?.destroy();
+      a.fire?.destroy();
       a.shadow.destroy();
       a.bar.destroy();
       a.ring.destroy();
@@ -120,6 +132,16 @@ export function showAlarm({ ring }: Actor, x: number, y: number, radius: number,
   ring.position.set(x, y);
   ring.scale.set((radius + 9 + Math.sin(time * 9) * 3) / RING.radius);
   ring.tint = 0xffc040;
+}
+
+/** Over whatever it is doing, so that a blow never hides what it is about to do. */
+export function showHurt({ assets, layers, time }: Scene, s: Actor, clip: ClipName | null | undefined, stance: Stance) {
+  // Most of the time nobody has just been hurt: nothing to draw, not even to hide.
+  if (!clip || s.hurtAt === -Infinity) return;
+  s.over ??= new Figure(layers, assets.sprite('px'));
+  const ticks = (time - s.hurtAt) * TICK_RATE;
+  if (!playOnce(s.over, assets.clip(clip), ticks, s.x, s.y + stance.feet, stance)) s.hurtAt = -Infinity;
+  s.over.depth = s.y + 0.02;
 }
 
 /** Its health, from 0 to 1. */

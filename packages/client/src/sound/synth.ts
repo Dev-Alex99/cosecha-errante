@@ -95,6 +95,30 @@ export const RECIPES: Readonly<Partial<Record<SoundName, Recipe>>> = {
     gap: 45,
     write: ({ tone }) => tone('triangle', 320, 140, 0.06, 0.3),
   },
+  hitPlant: {
+    ...COMMON,
+    gain: 0.5,
+    seconds: 0.08,
+    priority: 1,
+    voices: 4,
+    pitch: 1.2,
+    gap: 45,
+    write({ tone, hiss }) {
+      tone('triangle', 200, 90, 0.08, 0.3);
+      hiss(1400, 0.05, 0.15);
+    },
+  },
+  burn: {
+    ...COMMON,
+    gain: -6,
+    seconds: 0.3,
+    priority: 1,
+    voices: 3,
+    pitch: 1.5,
+    write({ hiss }) {
+      hiss(900, 0.3, 0.4, 2600);
+    },
+  },
   kill: {
     ...COMMON,
     gain: -2.5,

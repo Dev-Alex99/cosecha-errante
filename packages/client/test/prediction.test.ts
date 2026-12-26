@@ -71,9 +71,13 @@ function farAway() {
   const view = {
     render: (_: number, f: FrameData | null) => f && drawn.push({ ...f }),
     show: (act: Act) => void shown.push(act),
+    enemyBorn() {},
+    enemyStruck() {},
+    playerStruck() {},
+    undo() {},
     hurtShake() {},
   };
-  const hud = { update() {}, banner() {} };
+  const hud = { update() {}, banner() {}, hand() {} };
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   /** Where each input left the body on the server. */
   const reached = new Map<number, Spot>();
@@ -287,7 +291,7 @@ describe('con la pestaña oculta', () => {
     pass(1);
     expect(drawn[1].x - x).toBeGreaterThan(3);
     pass(20);
-    expect(shown).not.toContain(cardOf({ type: Ev.Boom, x: 0, y: 0, a: 0 }));
+    expect(shown).not.toContain(cardOf({ type: Ev.Boom, x: 0, y: 0, a: 0, target: 0 }));
     expect(body.mover.x - from.x).toBeGreaterThan(20);
   });
 });

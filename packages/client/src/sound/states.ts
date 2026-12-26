@@ -1,9 +1,21 @@
-import { DT, ENEMIES, PLOTS, Phase, type EnemyView, type Snapshot } from '@ce/shared';
-import { BEAST_SOUNDS, JOURNEY_SOUNDS } from '../entities/beast.ts';
-import { growthOf } from '../entities/card.ts';
+import { DT, ENEMIES, PLOTS, Phase, type EnemyView, type PlotView, type Snapshot } from '@ce/shared';
+import { BEAST_SOUNDS, JOURNEY_SOUNDS, STEP } from '../entities/beast.ts';
+import { growthOf, soundOf } from '../entities/card.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
 import { PLAYER_CARDS, bearingOf } from '../entities/player.ts';
-import { lerp, stateAt, type Moment } from '../render/moment.ts';
+import {
+  arrived,
+  bodyAt,
+  createBody,
+  helpedBy,
+  lerp,
+  moodOf,
+  present,
+  stateAt,
+  stepsAt,
+  type FrameData,
+  type Moment,
+} from '../render/moment.ts';
 import { play, setScene, silence } from './audio.ts';
 
 /** What each one of a kind was doing in the last frame. */
@@ -55,9 +67,9 @@ class Pace {
   }
 }
 
-/** A foot of the farmer, and one of the beast at its usual pace. */
+/** A foot of the farmer, and the crackling of whoever burns. */
 const STRIDE = 0.21,
-  BEAST_STRIDE = 1.85;
+  CRACKLE = 0.35;
 /** Ticks that a warning can be late without anybody noticing. More than that, it starts further on. */
 const LATE = 2;
 
@@ -90,31 +102,64 @@ export class StateSounds {
   private readonly beast = new Known();
   private readonly journey = new Known();
   private readonly strides = new Map<number, Pace>();
-  private readonly beastStride = new Pace(BEAST_STRIDE);
+  private readonly fires = new Map<number, Pace>();
+  private readonly body = createBody();
+  private steps = Infinity;
+  /** Whether what grows is known. What was already there when this player came in does not start now. */
+  private rooted = false;
+  private readonly gone = (id: number): void => {
+    silence(id);
+    this.fires.delete(id);
+  };
   private readonly doing = { state: '', age: 0 };
   private drawn = Infinity;
 
-  update(moment: Moment, me: number): void {
+  /** What comes next has nothing to do with what was seen before. */
+  forget(): void {
+    this.rooted = false;
+  }
+
+  update(moment: Moment & Partial<FrameData>, me: number): void {
     const { a, b, t } = moment;
     const tick = lerp(a.tick, b.tick, t);
     const seconds = Math.max(0, tick - this.drawn) * DT;
     this.drawn = tick;
+    const now = arrived(moment) ? b : a;
 
-    this.updateBeast(b, seconds);
-    for (const p of b.players) {
-      const bearing = bearingOf(p),
+    this.updateBeast(moment, now);
+    this.updatePlayers(moment, me, seconds);
+    this.updateEnemies(moment, now, me, seconds);
+    this.updatePlots(moment.plots ?? now.plots);
+    for (const s of b.shots.values())
+      if (present(moment, a.shots.get(s.id)) && this.shots.starts(s.id, 'flying')) play(SHOT_CARDS[s.kind].sound, s);
+    this.shots.sweep();
+  }
+
+  private updatePlayers(f: Moment & Partial<FrameData>, me: number, seconds: number): void {
+    for (const p of f.b.players) {
+      const x = p.id === me ? (f.x ?? p.x) : p.x,
+        y = p.id === me ? (f.y ?? p.y) : p.y;
+      const body = bodyAt(f, p, this.body);
+      const bearing = bearingOf(body, helpedBy(f, p, x, y) !== undefined, f.b.phase),
         cue = PLAYER_CARDS[p.id].sounds[bearing],
         starts = this.players.starts(p.id, bearing);
       let stride = this.strides.get(p.id);
       if (!stride) this.strides.set(p.id, (stride = new Pace(STRIDE)));
       if (bearing === 'walk') {
-        if (stride.passes(seconds)) play(cue, p);
+        if (stride.passes(seconds)) play(cue, { x, y });
         continue;
       }
       stride.stop();
-      if (starts) play(cue, p);
+      if (starts) play(cue, { x, y });
     }
+    this.players.sweep();
+  }
+
+  private updateEnemies(moment: Moment, now: Snapshot, me: number, seconds: number): void {
+    const { b } = moment;
     for (const e of b.enemies.values()) {
+      if (!present(moment, moment.a.enemies.get(e.id))) continue;
+      this.crackle(e, now.enemies.get(e.id)?.burning ?? false, seconds);
       const { state, age } = stateAt(moment, e, this.doing);
       if (!this.enemies.starts(e.id, state)) continue;
       const timed = ENEMIES[e.kind].states[state].ticks !== undefined;
@@ -127,22 +172,37 @@ export class StateSounds {
         late: timed && age > LATE ? age * DT : 0,
       });
     }
-    for (let i = 0; i < b.plots.length; i++) {
-      const growth = growthOf(b.plots[i]);
-      if (growth !== null && this.plots.starts(i, growth)) play(CROP_CARDS[b.plots[i].crop].sounds[growth], PLOTS[i]);
-    }
-    for (const s of b.shots.values()) if (this.shots.starts(s.id, 'flying')) play(SHOT_CARDS[s.kind].sound, s);
-    this.players.sweep();
-    this.enemies.sweep(silence);
-    this.plots.sweep();
-    this.shots.sweep();
+    this.enemies.sweep(this.gone);
   }
 
-  private updateBeast({ phase, night, food, walk }: Snapshot, seconds: number): void {
+  private crackle(e: EnemyView, burning: boolean, seconds: number): void {
+    let fire = this.fires.get(e.id);
+    if (!burning) {
+      fire?.stop();
+      return;
+    }
+    if (!fire) this.fires.set(e.id, (fire = new Pace(CRACKLE)));
+    if (fire.passes(seconds)) play(ENEMY_CARDS[e.kind].burning.sound, { x: e.x, y: e.y, maker: e.id });
+  }
+
+  private updatePlots(plots: readonly PlotView[]): void {
+    for (let i = 0; i < plots.length; i++) {
+      const growth = growthOf(plots[i]);
+      if (growth === null || !this.plots.starts(i, growth) || !this.rooted) continue;
+      play(CROP_CARDS[plots[i].crop].sounds[growth], PLOTS[i]);
+    }
+    this.plots.sweep();
+    this.rooted = true;
+  }
+
+  private updateBeast(moment: Moment, now: Snapshot): void {
+    const { phase, night } = moment.b;
     setScene(phase === Phase.Won ? 'won' : phase === Phase.Lost ? 'lost' : night ? 'night' : 'day');
     if (this.journey.starts(0, String(phase))) play(JOURNEY_SOUNDS[PHASES[phase]]);
-    const hungry = phase === Phase.Playing && food <= 0;
-    if (this.beast.starts(0, String(hungry)) && hungry) play(BEAST_SOUNDS.hungry);
-    if (walk > 0 && this.beastStride.passes(seconds * walk)) play(BEAST_SOUNDS.step);
+    const mood = moodOf(now);
+    if (this.beast.starts(0, mood)) play(BEAST_SOUNDS[mood]);
+    const steps = Math.floor(stepsAt(moment));
+    if (steps > this.steps) play(soundOf(STEP, 0));
+    this.steps = steps;
   }
 }

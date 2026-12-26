@@ -1,4 +1,4 @@
-import { $ } from './hud.ts';
+import { $, mark } from './hud.ts';
 import { isKey, type Controls } from './input.ts';
 import type { Player } from './sound/player.ts';
 import type { Cue, Volume } from './sound/sounds.ts';
@@ -23,9 +23,15 @@ export function setUpVolume(player: Player, controls: Controls): void {
     label.append(NAMES[which].text, slider);
     $('#volumes').append(label);
   }
-  $('#openVolume').onclick = () => dialog.showModal();
+  const open = (): void => {
+    if (dialog.open) return;
+    dialog.showModal();
+    mark('open', dialog);
+  };
+  dialog.addEventListener('close', () => mark('close', dialog));
+  $('#openVolume').onclick = open;
   addEventListener('keydown', (e) => {
-    if (isKey('volume', e.code) && controls.enabled && !e.repeat) dialog.showModal();
+    if (isKey('volume', e.code) && controls.enabled && !e.repeat) open();
   });
   // The arrows move the slider, not the farmer.
   dialog.addEventListener('keydown', (e) => {

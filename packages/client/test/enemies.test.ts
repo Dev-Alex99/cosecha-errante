@@ -192,7 +192,11 @@ describe('un enemigo', () => {
   });
 
   it('el destello del daño lo tapa a él y no a quien está delante', () => {
-    show(new Enemies(scene), [view({ kind: EnemyKind.Tick, y: 20, hurt: true })]);
+    const enemies = new Enemies(scene),
+      bitten = [view({ kind: EnemyKind.Tick, y: 20, hurt: true })];
+    show(enemies, bitten);
+    enemies.struck(EnemyKind.Tick, 0, 20);
+    show(enemies, bitten);
     const over = visible(scene.layers.bodies).map((s) => s.zIndex);
     expect(Math.min(...over)).toBe(20);
     expect(Math.max(...over)).toBeGreaterThan(20.005);

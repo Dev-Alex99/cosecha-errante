@@ -20,6 +20,8 @@ export const SOUND_NAMES = [
   'awakenChili',
   'awakenPumpkin',
   'hit',
+  'hitPlant',
+  'burn',
   'kill',
   'tickWarn',
   'tickBite',

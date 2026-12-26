@@ -110,7 +110,7 @@ export class View {
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h);
     lights.begin(dt, f?.b.night ?? false);
-    this.beast.draw(dt, f ? f.b.walk : 1, this.camY, w, h);
+    this.beast.draw(dt, f, this.camY, w, h);
     if (f) {
       this.farm.drawPlots(f);
       this.players.draw(f);
@@ -153,9 +153,19 @@ export class View {
   }
 
   /** What is seen of something that happens there. */
-  show({ show, clip }: Act, x: number, y: number, a: number): void {
-    show?.(this.scene.fx, x, y, a);
-    if (clip) this.oneShots.add(this.assets.clip(clip), x, y);
+  show({ show, clip, beast }: Act, x: number, y: number, a: number, guess = 0): void {
+    const { fx } = this.scene;
+    fx.guess = guess;
+    show?.(fx, x, y, a);
+    fx.guess = 0;
+    if (clip) this.oneShots.add(this.assets.clip(clip), x, y, 1, 0, guess);
+    if (beast) this.beast.react(beast);
+  }
+
+  /** Takes away what is left of what was shown for that input: the server says that it did not happen. */
+  undo(guess: number): void {
+    this.scene.fx.undo(guess);
+    this.oneShots.undo(guess);
   }
 
   /** The drawing of a death takes the place of its enemy as it was last seen, on the same frame that takes it away. */
@@ -165,6 +175,20 @@ export class View {
     if (!clip) return;
     const { feet, lift, flip } = this.enemies.last(kind, x, y);
     this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, flip, lift);
+  }
+
+  /** That enemy has just come into the game. It must be drawn in the next frame. */
+  enemyBorn(id: number): void {
+    this.enemies.born(id);
+  }
+
+  /** A blow landed on an enemy of that kind, there. */
+  enemyStruck(kind: EnemyKind, x: number, y: number): void {
+    this.enemies.struck(kind, x, y);
+  }
+
+  playerStruck(id: number): void {
+    this.players.struck(id);
   }
 
   hurtShake(): void {

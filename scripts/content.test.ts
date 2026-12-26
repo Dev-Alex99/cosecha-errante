@@ -139,11 +139,7 @@ describe('an id does not compile', () => {
     ],
     ['an event', [card('events')], [ENTITIES, 'Ev = {', 'Ev = { New: 99,']],
     ['a stage of the plants', [card('card')], ['packages/shared/src/config.ts', 'Stage = {', 'Stage = { New: 99,']],
-    [
-      'what a player does by themselves',
-      [card('player')],
-      ['packages/shared/src/movement.ts', 'Did = {', 'Did = { New: 8,'],
-    ],
+    ['what a player does', [card('player')], [ENTITIES, 'Deed = {', 'Deed = { New: 99,']],
   ])('%s without saying how it looks and sounds', (_, files, ...changes) => {
     expect(broken(...changes)).toEqual(files);
   });
@@ -153,9 +149,11 @@ describe('an id does not compile', () => {
     ['the sound of a state', 'enemies/awakened-chili', "brace: 'chiliWarn',", ''],
     ['the light of an enemy', 'enemies/tick', 'light: null,', ''],
     ['the look of a stage', 'crops/corn', "ripe: { sprite: 'ripeCorn', motion: swell },", ''],
-    ['the sound of using a crop', 'crops/corn', "use: { show: null, sound: 'burst' },", 'use: { show: null },'],
+    ['the sound of using a crop', 'crops/corn', "show: null, sound: 'burst' },", 'show: null },'],
     ['the sound of a shot', 'enemies/wasp', "sound: 'waspSpit',", ''],
     ['what is seen of an event', 'events', "show: null, clip: null, sound: 'night'", "clip: null, sound: 'night'"],
+    ['the gesture of what a player does', 'player', 'gesture: { motion: pour, ticks: 8 }, ', ''],
+    ['what burning is like', 'enemies/common', 'burning: BURNING,', ''],
     ['the sound of what a player does', 'player', "show: null, clip: null, sound: 'dash'", 'show: null'],
   ])('a card without %s', (_, name, from, to) => {
     expect(broken([`packages/${card(name)}`, from, to])).toEqual([card(name)]);

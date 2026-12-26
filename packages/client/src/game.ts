@@ -1,13 +1,17 @@
 import {
+  BEAST,
+  Btn,
   CROPS,
   DT,
+  Deed,
   Did,
   Difficulty,
   ENEMIES,
   Ev,
   MOUTH,
+  PLOTS,
   Phase,
-  RESTLESS_MULT,
+  SHOTS,
   Stage,
   TICK_RATE,
   canUseCrop,
@@ -19,29 +23,35 @@ import {
   launchFlight,
   nearestPlot,
   slingshot,
+  eventOf,
   stepFlight,
   stepMover,
+  unitsOf,
   type CropKind,
   type EnemyKind,
+  type Farm,
   type GameEvent,
+  type Mover,
   type PlayerInput,
   type PlayerView,
+  type PlotView,
   type RunState,
-  type ShotBirth,
+  type Projectile,
   type Snapshot,
 } from '@ce/shared';
 import { spillText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
+import { changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
-import { CROP_CARDS } from './entities/index.ts';
-import { PLAYER_ACTS } from './entities/player.ts';
+import { aimByte, deedCard } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
 import type { Link } from './net.ts';
-import { happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
+import { OwnDeeds } from './own.ts';
+import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
-import { listenFrom, play } from './sound/audio.ts';
+import { listenFrom, play, silence } from './sound/audio.ts';
 import { StateSounds } from './sound/states.ts';
 
 const E = keyName('interact');
@@ -51,6 +61,12 @@ const E = keyName('interact');
  * silence it is given up for lost, and the rest is for the trip.
  */
 const OWED_MAX = 150;
+
+/** Less than this of a flight is nothing: what is left after adding up its parts. */
+const ALMOST = 1e-6;
+
+/** Who makes the sounds of what this player does in an input: a number that no enemy has. */
+const makerOf = (seq: number): number => -seq;
 
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
@@ -67,18 +83,25 @@ export class Game {
   private acc = 0;
   private renderTick = 0;
   private aim = 0;
-  private crop = 0;
   private phase = -1;
   private buffer: Snapshot[] = [];
   private pending: PlayerInput[] = [];
-  private queued: { tick: number; e: GameEvent }[] = [];
+  private queued: { tick: number; e: GameEvent | Change }[] = [];
   private readonly mover = createMover();
   /** Where it was a tick ago. */
   private readonly prev = { x: this.mover.x, y: this.mover.y };
   /** Error de predicción que se disuelve poco a poco en vez de dar un salto. */
   private readonly slip = { x: 0, y: 0 };
   private ghosts: Ghost[] = [];
+  private readonly own = new OwnDeeds();
+  /** When each player started the last thing they were seen doing. */
+  private readonly started = new Map<number, number>();
+  private readonly deed = createDeed();
   private drawn: FrameData | null = null;
+  private readonly plots: PlotView[] = [];
+  private moving = false;
+  private buttons = 0;
+  private crop = 0;
   private readonly states = new StateSounds();
   private readonly link: Link;
   private readonly view: View;
@@ -99,6 +122,7 @@ export class Game {
     this.snapshotEvery = snapshotEvery;
     this.seq = 0;
     this.pending = [];
+    this.own.forget();
     this.fresh = true;
   }
 
@@ -116,8 +140,11 @@ export class Game {
     if (first) {
       this.buffer = [];
       this.queued = [];
+      this.started.clear();
+      this.states.forget();
       this.fresh = false;
     }
+    const before = first ? null : this.latest;
     this.latest = s;
     // While nobody plays, the server repeats the same moment: two of them leave no time between to interpolate.
     if (this.buffer.at(-1)?.tick === s.tick) this.buffer.pop();
@@ -131,16 +158,17 @@ export class Game {
     this.renderTick = unseen || Math.abs(drift) > 15 ? target : this.renderTick + drift * 0.08;
 
     const me = playerOf(s, this.me);
-    if (me) this.reconcile(me, s, unseen);
+    if (me) {
+      this.reconcile(me, s, unseen);
+      for (const seq of this.own.settle(s, me)) this.undo(seq);
+    }
     if (document.hidden) {
       this.queued = [];
       this.ghosts = [];
-    }
-    for (const e of s.events) {
-      if ((e.type === Ev.Shoot || e.type === Ev.Dash) && e.a === this.me) continue;
-      if (document.hidden) continue;
-      if (cardOf(e).atOnce) this.trigger(e);
-      else this.queued.push({ tick: s.tick, e });
+      this.own.forget();
+    } else {
+      for (const e of s.events) this.queued.push({ tick: s.tick, e });
+      if (before) for (const e of changesBetween(before, s)) this.queued.push({ tick: s.tick, e });
     }
     if (s.phase !== this.phase) {
       this.phase = s.phase;
@@ -174,52 +202,124 @@ export class Game {
     if (!s) return;
     const me = playerOf(s, this.me);
     const input: PlayerInput = { seq: ++this.seq, ...this.controls.sample() };
+    this.moving = input.mx !== 0 || input.my !== 0;
+    this.own.tick();
 
     const m = this.mover;
     this.prev.x = m.x;
     this.prev.y = m.y;
     if (me && !me.downed) {
-      const did = stepMover(m, input, this.stats, canUseCrop(s, input.crop));
+      const farm = this.own.farm ?? s;
+      const did = stepMover(m, input, this.stats, canUseCrop(farm, input.crop));
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
-      if (did & Did.Dash) this.act(PLAYER_ACTS.Dash);
+      // In the order of the server, which says only the last one of an input.
+      if (did & Did.Dash) this.act(input, Deed.Dash);
       if (did & Did.Fire) {
-        this.ghost(slingshot(this.aim));
-        this.act(PLAYER_ACTS.Fire);
+        const { kind, damage, ...birth } = slingshot(this.aim);
+        this.ghost(input, { kind, damage, ...launchFlight(birth, m.x, m.y) });
+        this.act(input, Deed.Fire);
       }
       if (did & Did.Use) {
         const crop = CROPS[input.crop];
-        for (const { kind, x, y, vx, vy, life } of crop.volley?.({ x: m.x, y: m.y, aim: this.aim }, input) ?? [])
-          this.ghosts.push({ kind, x, y, vx, vy, life });
-        this.act(CROP_CARDS[input.crop as CropKind].use);
-        if (s.stock[input.crop] === 1) this.hud.banner(`Último ${crop.name.toLowerCase()}`, 1);
+        for (const shot of crop.volley?.({ x: m.x, y: m.y, aim: this.aim }, input) ?? []) this.ghost(input, shot);
+        if (farm.stock[input.crop] === 1) {
+          this.hud.hand('last', input.crop);
+          this.hud.banner(`Último ${crop.name.toLowerCase()}`, 1);
+        }
+        this.act(input, Deed.Use);
       }
+      if (input.buttons & Btn.Interact) {
+        const chore = this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s);
+        if (chore) this.trigger(eventOf(chore), input.seq);
+      }
+      if (this.denied(input, m, farm)) this.hud.hand('denied', input.crop);
     }
     if (this.pending.length < OWED_MAX) this.pending.push(input);
     this.link.sendInput(input);
 
     this.ghosts = this.ghosts.filter((g) => {
-      stepFlight(g);
-      for (const e of s.enemies.values())
-        if (canBeHit(e) && Math.hypot(e.x - g.x, e.y - g.y) < ENEMIES[e.kind].radius + 4) return false;
-      return g.life > 0;
+      stepFlight(g, g.pace);
+      return g.life > ALMOST && (SHOTS[g.kind].land !== undefined || !this.hits(g, s));
     });
   }
 
-  private ghost(shot: ShotBirth): void {
-    this.ghosts.push({ kind: shot.kind, ...launchFlight(shot, this.mover.x, this.mover.y) });
+  /** Whether a key that has just been pressed can do nothing there. Resting from the last time is not that. */
+  private denied({ buttons, crop }: PlayerInput, { x, y }: Mover, farm: Farm): boolean {
+    const pressed = buttons & ~this.buttons;
+    this.buttons = buttons;
+    if (pressed & Btn.Use && farm.stock[crop] === 0) return true;
+    const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
+    return (pressed & Btn.Interact) !== 0 && atMouth && (farm.stock[crop] === 0 || farm.food >= BEAST.foodMax - 1);
+  }
+
+  private hits({ x, y }: Ghost, { enemies }: Snapshot): boolean {
+    for (const e of enemies.values())
+      if (canBeHit(e) && Math.hypot(e.x - x, e.y - y) < ENEMIES[e.kind].radius + 4) return true;
+    return false;
+  }
+
+  /**
+   * What lands does it with an event, which is seen when the rest of the screen gets there: its flight takes as much
+   * longer as the server is far away. What hits whatever it touches goes at its own speed.
+   */
+  private ghost({ seq }: PlayerInput, { kind, x, y, vx, vy, life }: Omit<Projectile, 'id' | 'owner'>): void {
+    const late = SHOTS[kind].land ? this.lateness() : 0;
+    this.ghosts.push({ kind, x, y, vx, vy, life, seq, pace: life / (life + late) });
+  }
+
+  /** Ticks from what this player does until it is seen as the server did it: a second at most. */
+  private lateness(): number {
+    const unread = this.pending.length + 1;
+    return Math.min(TICK_RATE, unread + (this.latest?.tick ?? 0) - this.renderTick);
   }
 
   /** What this player does: seen and heard without waiting for the server. */
-  private act(act: Act): void {
-    this.view.show(act, this.mover.x, this.mover.y, 0);
-    play(soundOf(act, 0), this.mover);
+  private act({ seq, crop }: PlayerInput, deed: Deed): void {
+    this.own.begin(seq, deed, crop as CropKind);
+    this.perform(deedCard(deed, crop as CropKind)!, this.mover.x, this.mover.y, aimByte(this.aim), seq);
   }
 
-  private trigger(e: GameEvent): void {
+  /** `seq`: the input it comes from, while nobody knows whether the server agrees. */
+  private perform(act: Act, x: number, y: number, a: number, seq?: number): void {
+    this.view.show(act, x, y, a, seq);
+    play(soundOf(act, a), seq === undefined ? { x, y } : { x, y, maker: makerOf(seq) });
+  }
+
+  /** The server did not do what this player started in that input. */
+  private undo(seq: number): void {
+    this.view.undo(seq);
+    silence(makerOf(seq));
+    this.ghosts = this.ghosts.filter((g) => g.seq !== seq);
+  }
+
+  /** The others, and this player when the server did something that was not expected, such as getting up. */
+  private showDeeds(f: FrameData): void {
+    for (const p of f.b.players) {
+      const { deed, crop, start } = deedAt(f, p, this.deed);
+      const known = this.started.get(p.id);
+      this.started.set(p.id, start);
+      // Whoever was already here when this player came in did it before.
+      if (known === undefined || start <= known) continue;
+      const card = deedCard(deed, crop);
+      if (card) this.perform(card, p.x, p.y, aimByte(p.aim));
+    }
+  }
+
+  /** What changed without an event. */
+  private reveal({ act, x, y, a, born }: Change): void {
+    if (born !== undefined) this.view.enemyBorn(born);
+    this.view.show(act, x, y, a);
+    play(soundOf(act, a), { x, y, maker: born });
+  }
+
+  private trigger(e: GameEvent, seq?: number): void {
     const card = cardOf(e);
-    if (e.type === Ev.Kill) this.view.showDeath(e.a as EnemyKind, e.x, e.y);
-    else this.view.show(card, e.x, e.y, e.a);
-    play(soundOf(card, e.a), e);
+    if (e.type === Ev.Kill) {
+      this.view.showDeath(e.a as EnemyKind, e.x, e.y);
+      play(soundOf(card, e.a), e);
+    } else this.perform(card, e.x, e.y, e.a, seq);
+    if (e.type === Ev.Hit) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
+    if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
     else if (e.type === Ev.Night) this.hud.banner(`Cae la noche ${e.a}`);
     else if (e.type === Ev.Dawn) this.hud.banner(`Amanece el día ${e.a}`);
@@ -254,7 +354,11 @@ export class Game {
       a = this.buffer[Math.max(0, i - 1)];
     const t = b === a ? 1 : Math.max(0, Math.min(1, (this.renderTick - a.tick) / (b.tick - a.tick)));
 
-    while (this.queued.length && happened(this.queued[0].tick, this.renderTick)) this.trigger(this.queued.shift()!.e);
+    while (this.queued.length && happened(this.queued[0].tick, this.renderTick)) {
+      const { e } = this.queued.shift()!;
+      if ('act' in e) this.reveal(e);
+      else this.trigger(e);
+    }
 
     const fade = Math.exp(-dt * 12);
     this.slip.x *= fade;
@@ -265,9 +369,22 @@ export class Game {
       y = this.prev.y + (m.y - this.prev.y) * k + this.slip.y;
 
     const me = playerOf(last, this.me);
-    const plot = me && !me.downed && last.phase === Phase.Playing ? nearestPlot(last.plots, x, y) : -1;
+    const farm = this.own.farm ?? last;
+    const plot = me && !me.downed && last.phase === Phase.Playing ? nearestPlot(farm.plots, x, y) : -1;
     const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
-    const f = (this.drawn ??= { a, b, t, me: -1, x, y, aim: 0, ghosts: [], hintPlot: -1 });
+    const f = (this.drawn ??= {
+      a,
+      b,
+      t,
+      me: -1,
+      x,
+      y,
+      aim: 0,
+      ghosts: [],
+      hintPlot: -1,
+      mine: { moving: false, dashT: 0, deed: createDeed() },
+      plots: this.plots,
+    });
     f.a = a;
     f.b = b;
     f.t = t;
@@ -276,16 +393,30 @@ export class Game {
     f.y = y;
     f.aim = this.aim;
     f.ghosts = this.ghosts;
+    this.drawOwn(f, k);
     f.hintPlot = atMouth ? -1 : plot;
     listenFrom(x, y);
-    if (this.controls.crop !== this.crop) play('choose');
+    this.showDeeds(f);
+    if (this.controls.crop !== this.crop) this.hud.hand('choose', this.controls.crop);
     this.crop = this.controls.crop;
     this.states.update(f, this.me);
     this.view.render(dt, f);
-    this.hud.update(last, this.me, this.controls.crop, this.hint(last, me, plot, atMouth));
+    this.hud.update(last, this.me, this.controls.crop, this.hint(last, farm, me, plot, atMouth));
   }
 
-  private hint(s: Snapshot, me: PlayerView | undefined, plot: number, atMouth: boolean): string {
+  /** `k`: the part of the next tick that has gone by. */
+  private drawOwn(f: FrameData, k: number): void {
+    const { deed, crop, age } = this.own.now;
+    f.mine.moving = this.moving;
+    f.mine.dashT = this.mover.dashT;
+    f.mine.deed.deed = deed;
+    f.mine.deed.crop = crop;
+    f.mine.deed.age = age + k;
+    const { plots } = arrived(f) ? f.b : f.a;
+    for (let i = 0; i < PLOTS.length; i++) this.plots[i] = this.own.plot(i, this.renderTick) ?? plots[i];
+  }
+
+  private hint(s: Snapshot, farm: Farm, me: PlayerView | undefined, plot: number, atMouth: boolean): string {
     if (s.phase !== Phase.Playing || !me) return '';
     if (me.downed)
       return s.players.some((p) => p.id !== me.id && !p.absent)
@@ -293,18 +424,18 @@ export class Game {
         : 'Caíste: te levantarás en unos segundos';
     const name = CROPS[this.controls.crop].name.toLowerCase();
     if (atMouth)
-      return s.stock[this.controls.crop] === 0
+      return farm.stock[this.controls.crop] === 0
         ? `No queda ${name}`
-        : s.food >= 99
+        : farm.food >= 99
           ? 'La bestia está llena'
           : `${E} · Alimentar con ${name}`;
     if (plot < 0) return '';
-    const p = s.plots[plot],
+    const p = farm.plots[plot],
       crop = CROPS[p.crop].name.toLowerCase();
     if (p.stage === Stage.Empty) return `${E} · Plantar ${name}`;
     if (p.stage === Stage.Dry) return `${E} · Regar ${crop}`;
     const restless = p.stage === Stage.Restless;
-    const spill = spillText(CROPS[p.crop].yield * (restless ? RESTLESS_MULT : 1), s.stock);
+    const spill = spillText(unitsOf(p), farm.stock);
     return `${E} · ${restless ? `¡Arrancar ${crop} ya! (doble)` : `Cosechar ${crop}`}${spill}`;
   }
 }

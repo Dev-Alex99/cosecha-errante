@@ -13,7 +13,17 @@ import type { Assets } from './art/atlas.ts';
 import { alarmText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS } from './entities/index.ts';
+import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
 import { pictureOf } from './render/clips.ts';
+import { play } from './sound/audio.ts';
+
+/** Shows and sounds something of the interface, on whatever it is about. */
+export function mark(moment: ScreenMoment, on?: HTMLElement): void {
+  const { sound, motion }: ScreenCard = SCREEN_CARDS[moment];
+  play(sound);
+  if (on && motion && motion !== 'css' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    on.animate(motion.frames, motion.ms);
+}
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
@@ -29,7 +39,7 @@ export class Hud {
       box.className = 'slot';
       const icon = document.createElement('canvas');
       icon.width = icon.height = 16;
-      const img = assets.image(pictureOf(CROP_CARDS[crop].pickup));
+      const img = assets.image(pictureOf(CROP_CARDS[crop].pickup.lie));
       icon.getContext('2d')!.drawImage(img, Math.floor((16 - img.width) / 2), Math.floor((16 - img.height) / 2));
       const count = document.createElement('b'),
         label = document.createElement('small');
@@ -40,28 +50,33 @@ export class Hud {
     }
   }
 
-  private set<T extends string | number | boolean>(key: string, value: T, apply: (v: T) => void): void {
-    if (this.cache.get(key) === value) return;
+  /** `before` is undefined the first time: then nothing has changed for whoever looks. */
+  private set<T extends string | number | boolean>(key: string, value: T, apply: (v: T, before?: T) => void): void {
+    const before = this.cache.get(key) as T | undefined;
+    if (before === value) return;
     this.cache.set(key, value);
-    apply(value);
+    apply(value, before);
   }
   private text(sel: string, value: string): void {
     this.set(sel, value, (v) => {
       $(sel).textContent = v;
     });
   }
-  private bar(sel: string, ratio: number, low: boolean): void {
+  private bar(sel: string, ratio: number, low: boolean, moment: ScreenMoment): void {
     this.set(`${sel}w`, Math.round(ratio * 200) / 200, (v) => {
       $(`${sel} i`).style.transform = `scaleX(${v})`;
     });
-    this.set(`${sel}l`, low, (v) => $(sel).classList.toggle('low', v));
+    this.set(`${sel}l`, low, (v, before) => {
+      $(sel).classList.toggle('low', v);
+      if (v && before === false) mark(moment, $(sel));
+    });
   }
 
   update(s: Snapshot, me: number, crop: number, hint: string): void {
     const p = s.players.find((q) => q.id === me);
-    this.bar('.bar.heart', s.beastHp / BEAST.hp, s.beastHp < BEAST.hp * 0.3);
-    this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20);
-    this.bar('.bar.me', (p?.hp ?? 0) / 100, (p?.hp ?? 100) < 30);
+    this.bar('.bar.heart', s.beastHp / BEAST.hp, s.beastHp < BEAST.hp * 0.3, 'heartLow');
+    this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20, 'foodLow');
+    this.bar('.bar.me', (p?.hp ?? 0) / 100, (p?.hp ?? 100) < 30, 'lifeLow');
     this.set('route', Math.round(s.progress * 200) / 2, (v) => {
       $('#route i').style.transform = `scaleX(${v / 100})`;
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));
@@ -74,13 +89,21 @@ export class Hud {
         : `${s.night ? 'Noche' : 'Día'} ${s.day} · ${s.night ? 'amanece' : 'anochece'} en ${left}s`,
     );
     this.text('#hint', hint);
-    this.text('#alarm', alarmText(s));
+    const alarm = alarmText(s);
+    this.text('#alarm', alarm);
+    this.set('alarm', alarm !== '', (v, before) => {
+      if (v && before === false) mark('alarm', $('#alarm'));
+    });
     this.text('#store', storeText(s.stock));
-    this.set('full', roomIn(s.stock) === 0, (v) => $('#store').classList.toggle('full', v));
+    this.set('full', roomIn(s.stock) === 0, (v, before) => {
+      $('#store').classList.toggle('full', v);
+      if (v && before === false) mark('full', $('#store'));
+    });
     this.slots.forEach(({ box, count }, i) => {
-      this.set(`c${i}`, s.stock[i], (v) => {
+      this.set(`c${i}`, s.stock[i], (v, before) => {
         count.textContent = String(v);
         box.classList.toggle('none', v === 0);
+        if (before !== undefined) mark(v > before ? 'gain' : 'spend', box);
       });
       this.set(`s${i}`, crop === i, (v) => box.classList.toggle('on', v));
     });
@@ -102,12 +125,20 @@ export class Hud {
     const el = $('#banner');
     el.textContent = text;
     el.classList.add('show');
+    mark('banner', el);
     clearTimeout(this.bannerTimer);
     this.bannerTimer = window.setTimeout(() => el.classList.remove('show'), seconds * 1000);
   }
   /** About the connection. It has its own place, so that only the connection can take it away. */
   notice(text: string): void {
-    this.text('#notice', text);
+    this.set('notice', text, (v, before) => {
+      $('#notice').textContent = v;
+      if (before !== undefined && (v === '') !== (before === '')) mark(v ? 'offline' : 'online', $('#notice'));
+    });
+  }
+  /** On the crop in the hand. */
+  hand(moment: 'choose' | 'denied' | 'last', crop: number): void {
+    mark(moment, this.slots[crop].box);
   }
   stats(text: string): void {
     this.text('#stats', text);

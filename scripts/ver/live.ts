@@ -1,0 +1,214 @@
+import { once } from 'node:events';
+import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { Browser, BrowserContext, Page } from 'puppeteer-core';
+import { createGameServer, type GameServer } from '../../packages/server/src/http.ts';
+import { RoomManager, startClock } from '../../packages/server/src/rooms.ts';
+import {
+  SEAT_GRACE_MS,
+  encodeCommand,
+  encodeInput,
+  type PlayerInput,
+  type ServerMessage,
+  type World,
+} from '../../packages/shared/src/index.ts';
+
+const STILL: PlayerInput = { seq: 0, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 };
+/** Longer than any message of the game stays on the screen, except the ones about the connection. */
+const MESSAGES_GONE_MS = 3000;
+
+export const portOf = (s: { address(): AddressInfo | string | null }): number => (s.address() as AddressInfo).port;
+
+/**
+ * The game as people have it: the real server, a network that can fail and a browser, all of them with the real clock.
+ * `pnpm ver` replaces the three to give the same pictures every time; this is for what happens between them.
+ *
+ *     const live = new Live(browser, dist);   // `dist` comes from buildClient, `browser` from openBrowser
+ *     await live.open();
+ *     const { world } = await live.play(1);   // in a room with one more person
+ *     live.mute();
+ *     await expect.poll(live.notice).toBe('Reconectando…');
+ *     await live.close();
+ */
+export class Live {
+  /** How far ahead of the real one the clock of the rooms is: see `later`. */
+  private ahead = 0;
+  readonly manager = new RoomManager(() => Date.now() + this.ahead);
+  readonly server: GameServer;
+  context!: BrowserContext;
+  page!: Page;
+  private readonly browser: Browser;
+  private readonly stopClock = startClock(() => this.manager.step());
+  private readonly friends: WebSocket[] = [];
+  private readonly wires = new Set<{ near: Socket; far: Socket; mute: boolean }>();
+  private down = false;
+  private readonly proxy = createServer((near) => {
+    if (this.down) {
+      near.destroy();
+      return;
+    }
+    const far = connect(portOf(this.server.http), '127.0.0.1');
+    const wire = { near, far, mute: false };
+    this.wires.add(wire);
+    near.on('data', (d) => {
+      if (wire.mute) return;
+      // What a machine answers about a connection it no longer has.
+      if (far.destroyed) near.resetAndDestroy();
+      else far.write(d);
+    });
+    far.on('data', (d) => wire.mute || near.write(d));
+    near.on('close', () => {
+      this.wires.delete(wire);
+      if (!wire.mute) far.destroy();
+    });
+    far.on('close', () => wire.mute || near.destroy());
+    for (const s of [near, far]) s.on('error', () => {});
+  });
+
+  constructor(browser: Browser, dist: string) {
+    this.browser = browser;
+    this.server = createGameServer(this.manager, dist);
+  }
+
+  async open(): Promise<void> {
+    this.server.http.listen(0, '127.0.0.1');
+    await once(this.server.http, 'listening');
+    this.proxy.listen(0, '127.0.0.1');
+    await once(this.proxy, 'listening');
+    // A window of its own: tabs of the same one would hide each other.
+    this.context = await this.browser.createBrowserContext();
+    this.page = await this.context.newPage();
+    await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}`);
+    await loaded(this.page);
+  }
+
+  async close(): Promise<void> {
+    await this.context?.close();
+    for (const f of this.friends) f.close();
+    this.stopClock();
+    for (const ws of this.server.wss.clients) ws.terminate();
+    this.server.http.close();
+    this.server.http.closeAllConnections();
+    for (const { near } of this.wires) near.destroy();
+    this.proxy.close();
+  }
+
+  /** From then on, the connections open at that time deliver nothing, and nobody is told. New ones work. */
+  mute(): void {
+    for (const wire of this.wires) wire.mute = true;
+  }
+
+  /** Breaks the connections of the page and refuses new ones, until `reconnect`. */
+  cut(): void {
+    this.down = true;
+    for (const { near, far } of this.wires) for (const s of [near, far]) s.destroy();
+  }
+  reconnect(): void {
+    this.down = false;
+  }
+
+  /** The rooms take that time for gone, with what the server does every few seconds. The game does not move. */
+  later(ms: number): void {
+    this.ahead += ms;
+    this.manager.sweep();
+  }
+
+  /**
+   * The computer of the player goes to sleep: the page stops and its connection says nothing more. The server finds out
+   * when two calls in a row get no answer, and then the seat waits its time in vain. Ends with the seat already gone.
+   */
+  async sleepPastTheSeat(): Promise<() => Promise<void>> {
+    this.mute();
+    const wake = await this.freeze();
+    this.server.checkAlive();
+    // Whoever is awake answers.
+    await sleep(100);
+    this.server.checkAlive();
+    await sleep(100);
+    this.later(SEAT_GRACE_MS + 1);
+    return async () => {
+      for (const wire of this.wires) wire.mute = false;
+      await wake();
+    };
+  }
+
+  /**
+   * Stops the page as Chrome does with a tab nobody looks at: no timers, no frames, and its connection closed. Returns
+   * what brings it back. Only in Chrome.
+   */
+  async freeze(): Promise<() => Promise<void>> {
+    // Chrome only freezes what is hidden, and a page hidden in any other way would stay so when it wakes up.
+    const cover = await this.context.newPage();
+    await cover.bringToFront();
+    const session = await this.page.createCDPSession();
+    await session.send('Page.setWebLifecycleState', { state: 'frozen' });
+    return async () => {
+      await session.send('Page.setWebLifecycleState', { state: 'active' });
+      await this.page.bringToFront();
+      await cover.close();
+      await session.detach();
+    };
+  }
+
+  /** What "Duplicate tab" does: another page at the same address that believes it has the same seat. */
+  async duplicate(): Promise<Page> {
+    const opened = once(this.page as unknown as EventTarget, 'popup') as Promise<Page[]>;
+    await this.page.evaluate(() => void window.open(location.href));
+    const [page] = await opened;
+    await loaded(page);
+    return page;
+  }
+
+  /** Joins without a browser and returns the first answer. From then on it is there, playing still. */
+  async joinRoom(code: string): Promise<ServerMessage> {
+    const ws = new WebSocket(`ws://127.0.0.1:${portOf(this.server.http)}/ws`);
+    ws.binaryType = 'arraybuffer';
+    this.friends.push(ws);
+    await once(ws, 'open');
+    const answer = once(ws, 'message') as Promise<[MessageEvent<string>]>;
+    ws.send(encodeCommand({ t: 'join', name: 'Bea', code }));
+    const first = JSON.parse((await answer)[0].data) as ServerMessage;
+    let seq = 0;
+    ws.addEventListener('message', () => ws.send(encodeInput({ ...STILL, seq: ++seq })));
+    return first;
+  }
+
+  /** The page creates a room and starts the game, with as many others as asked. */
+  async play(others: number): Promise<{ code: string; world: World }> {
+    const { page } = this;
+    await page.click('#create');
+    await page.waitForSelector('#lobby[open]');
+    const code = new URL(page.url()).searchParams.get('sala')!;
+    for (let i = 0; i < others; i++) await this.joinRoom(code);
+    await page.click('#go');
+    await page.waitForSelector('#lobby:not([open])');
+    return { code, world: this.manager.rooms.get(code)!.host.world };
+  }
+
+  readonly tick = (): Promise<number> => tickOf(this.page);
+  readonly notice = (): Promise<string> => noticeOf(this.page);
+
+  /** What is left of the notice once the player has pressed what makes the game say something else. */
+  async noticeAfterKeys(): Promise<string> {
+    const { page } = this;
+    await page.mouse.click(200, 200, { button: 'right' });
+    await page.keyboard.press('KeyM');
+    await sleep(MESSAGES_GONE_MS);
+    return this.notice();
+  }
+}
+
+/** Last tick the page knows, or -1. */
+export const tickOf = (page: Page): Promise<number> => page.evaluate(() => window.__ce?.game?.latest?.tick ?? -1);
+
+/** What the player can read about the connection, if it is really on the screen. */
+export const noticeOf = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const el = document.querySelector('#notice');
+    return el?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent : '';
+  });
+
+/** Until the game answers to the player. */
+export async function loaded(page: Page): Promise<void> {
+  await page.waitForFunction(() => !!window.__ce);
+}

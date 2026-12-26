@@ -1,4 +1,4 @@
-import { ARENA_RX, ARENA_RY, HEART_RADIUS, MAX_ENEMIES, PLAYER, Stage, sec } from './config.ts';
+import { ARENA_RX, ARENA_RY, HEART_RADIUS, MAX_ENEMIES, PLAYER, PLOTS, Stage, sec } from './config.ts';
 import { CROPS, Crop, ENEMIES, EnemyKind } from './content/index.ts';
 import { World } from './world.ts';
 
@@ -31,9 +31,17 @@ function plantAll(w: World): void {
     for (const crop of Object.values(Crop)) {
       const def = CROPS[crop];
       const total = stage === Stage.Growing ? def.grow : stage === Stage.Ripe ? def.ripe : def.restless;
-      w.plots[row * CROPS.length + crop] = { stage, crop, t: Math.round(total * age) };
+      const plot = row * CROPS.length + crop;
+      // With more crops than fit, scenarios.test.ts asks for another way to show them.
+      if (plot < PLOTS.length) w.plots[plot] = { stage, crop, t: Math.round(total * age) };
     }
   });
+}
+
+function fillStore(w: World): void {
+  w.stock.fill(5);
+  w.stock[Crop.Corn] = 12;
+  w.stock[Crop.Chili] = 8;
 }
 
 function fallNight(w: World, day: number, elapsed: number): void {
@@ -52,6 +60,9 @@ function surround(w: World, count: number, from: number, to: number, kinds: read
 }
 
 const { Tick, Wasp, Locust, Corn, Chili, Pumpkin } = EnemyKind;
+/** In more or less the proportions of a real night. */
+const HORDE: readonly EnemyKind[] = [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin];
+const EVERY_KIND = [...HORDE, ...Object.values(EnemyKind).filter((kind) => !HORDE.includes(kind))];
 
 export const SCENARIOS = {
   /** A new game, still in the lobby: whoever uses it goes through the real start. */
@@ -64,7 +75,7 @@ export const SCENARIOS = {
     setUp: (w) => {
       w.start();
       w.clock = sec(20);
-      w.stock = [12, 8, 5];
+      fillStore(w);
       plantAll(w);
     },
   },
@@ -77,9 +88,9 @@ export const SCENARIOS = {
       w.start();
       fallNight(w, 2, sec(20));
       w.beastHp = 212;
-      w.stock = [12, 8, 5];
+      fillStore(w);
       plantAll(w);
-      surround(w, MAX_ENEMIES, 0.4, 1, [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin]);
+      surround(w, MAX_ENEMIES, 0.4, 1, EVERY_KIND);
     },
   },
 
@@ -93,7 +104,8 @@ export const SCENARIOS = {
       w.beastHp = ENEMIES[Tick].damage * 3;
       w.food = 12;
       w.distance = 150;
-      w.stock = [1, 0, 0];
+      w.stock.fill(0);
+      w.stock[Crop.Corn] = 1;
       // Beyond the distance at which a tick would leave the heart for the player.
       place(w, 0, 90, 60);
       for (let i = 0; i < 8; i++) {
@@ -111,7 +123,7 @@ export const SCENARIOS = {
     setUp: (w) => {
       w.start();
       fallNight(w, 2, sec(10));
-      w.stock = [12, 8, 5];
+      fillStore(w);
       plantAll(w);
       place(w, 0, 40, 30);
       place(w, 1, -60, -40);
@@ -137,7 +149,7 @@ export const SCENARIOS = {
       w.start();
       fallNight(w, 2, 0);
       w.beastHp = ENDLESS;
-      w.stock = [ENDLESS, ENDLESS, ENDLESS];
+      w.stock.fill(ENDLESS);
       w.plots.forEach((plot, i) => Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0 }));
       surround(w, MAX_ENEMIES, 0.2, 1, [Tick, Wasp, Corn, Tick, Chili, Wasp, Tick, Pumpkin]);
       for (const who of [...w.players.values(), ...w.enemies]) who.hp = ENDLESS;

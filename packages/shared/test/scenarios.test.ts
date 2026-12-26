@@ -4,7 +4,6 @@ import {
   CROPS,
   Crop,
   ENEMIES,
-  EnemyKind,
   MAX_ENEMIES,
   MAX_PLAYERS,
   PLAYER,
@@ -63,8 +62,9 @@ describe('escenarios', () => {
     expect(w.stock[Crop.Corn]).toBe(before + CROPS[Crop.Corn].yield * 2);
 
     for (let i = 0; i < CROPS[Crop.Pumpkin].restless; i++) w.step();
-    const awake = w.enemies.map((e) => e.kind).toSorted((a, b) => a - b);
-    expect(awake).toEqual([EnemyKind.Chili, EnemyKind.Pumpkin]);
+    const sorted = (kinds: number[]): number[] => kinds.toSorted((a, b) => a - b);
+    const others = CROPS.filter((crop) => crop !== CROPS[Crop.Corn]).map((crop) => crop.awakened);
+    expect(sorted(w.enemies.map((e) => e.kind))).toEqual(sorted(others));
   });
 
   it('noche-48 llena el tope con todos los tipos y cabe entera en un snapshot', () => {

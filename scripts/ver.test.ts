@@ -36,7 +36,7 @@ describe('the command line', () => {
     ['captura:1', 'no tiene los datos'],
     ['mover:x:100', '"x" no vale'],
     ['esperar:1e3', '"1e3" no vale'],
-    ['usar:4', '"4" no vale'],
+    ['usar:99', '"99" no vale'],
     ['rafaga:25:50', '"25" no vale'],
     ['rafaga:8:50:cielo', '"cielo" no vale; usa jugador, mira, todo, enemigo, parcela'],
   ])('rejects the step %s', (step, message) => {

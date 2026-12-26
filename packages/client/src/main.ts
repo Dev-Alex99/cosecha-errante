@@ -210,7 +210,7 @@ const seat = savedSeat();
 // An invitation to another room wins over the seat this tab had.
 if (seat && (!invitation || invitation === seat.code)) online({ t: 'resume', ...seat });
 
-// El navegador deja de llamar a requestAnimationFrame con la pestaña oculta: en solitario eso pausa la partida.
+// With the tab hidden, browsers give few frames or none. What that means for the game is decided in `Game.frame`.
 let last = performance.now(),
   frames = 0,
   since = last;

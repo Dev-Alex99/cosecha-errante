@@ -61,6 +61,11 @@ export class Controls {
     });
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', () => this.held.clear());
+    // It comes from the document. A touch that no tick has taken yet would come out on returning, much later.
+    addEventListener('visibilitychange', () => {
+      this.held.clear();
+      this.tapped = 0;
+    });
 
     for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
       addEventListener(type, (e) => this.point(e, surface));

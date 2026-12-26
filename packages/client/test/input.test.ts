@@ -114,6 +114,14 @@ it('mientras no se juega, no se hace nada, y lo pulsado entonces no sale despué
   expect(d.controls.sample()).toMatchObject({ mx: 0, buttons: 0 });
 });
 
+it('lo pulsado antes de ocultar la pestaña no sale al volver', () => {
+  d.key('keydown', 'KeyD');
+  d.key('keydown', 'Space');
+  d.pointer('pointerdown', 0, 1);
+  d.send('visibilitychange', {});
+  expect(d.controls.sample()).toMatchObject({ mx: 0, buttons: 0 });
+});
+
 it('las pistas nombran las teclas de verdad', () => {
   expect(keyName('interact')).toBe('E');
   expect((['fire', 'use', 'dash'] as const).map(keyName)).toEqual(['Clic', 'Clic der.', 'Espacio']);

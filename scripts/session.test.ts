@@ -162,30 +162,29 @@ together('a real browser', { timeout: 60_000 }, () => {
     expect(await live.noticeAfterKeys()).toBe(text);
   });
 
-  // Known fault: Firefox gives a hidden page a frame after 1, 2, 4, 8... seconds, and each one brings the player back
-  // for 3 s, with the game running and nobody looking.
-  const itInChrome = BROWSER === 'chrome' ? it : it.fails;
-  itInChrome(
-    'alone and with the tab hidden, the game waits, still connected, and goes on',
-    async ({ expect, live }) => {
-      const { context, page, server } = live;
-      const { world } = await live.play(0);
-      await expect.poll(() => world.tick).toBeGreaterThan(10);
-      const other = await context.newPage();
-      await other.bringToFront();
-      await expect.poll(() => world.players.get(0)!.absent).toBe(true);
-      const { tick: stopped } = world;
-      const [socket] = server.wss.clients;
-      // Enough to notice if the client took the pause for a mute network.
-      await sleep(3300);
-      expect(world.tick).toBe(stopped);
-      expect([...server.wss.clients]).toEqual([socket]);
-      await page.bringToFront();
-      await other.close();
-      await expect.poll(() => world.players.get(0)!.absent).toBe(false);
-      await expect.poll(live.tick).toBeGreaterThan(stopped);
-    },
-  );
+  // Firefox still gives a hidden page a frame after 1, 2, 4, 8... seconds.
+  it('alone and with the tab hidden, the game waits, still connected, and goes on', async ({ expect, live }) => {
+    const { context, page, server } = live;
+    const { world } = await live.play(0);
+    await expect.poll(() => world.tick).toBeGreaterThan(10);
+    const other = await context.newPage();
+    await other.bringToFront();
+    await expect.poll(() => world.players.get(0)!.absent).toBe(true);
+    const { tick: stopped } = world;
+    const [socket] = server.wss.clients;
+    // Enough to notice if the client took the pause for a mute network.
+    await sleep(3300);
+    expect(world.tick).toBe(stopped);
+    expect([...server.wss.clients]).toEqual([socket]);
+    await page.bringToFront();
+    await other.close();
+    await expect.poll(() => world.players.get(0)!.absent).toBe(false);
+    await expect.poll(live.tick).toBeGreaterThan(stopped);
+    const { x } = world.players.get(0)!.mover;
+    await page.keyboard.down('d');
+    await expect.poll(() => world.players.get(0)!.mover.x).toBeGreaterThan(x + 10);
+    await page.keyboard.up('d');
+  });
 
   it('whoever waits alone in a room can reload without losing it', async ({ expect, live }) => {
     const { manager, page } = live;

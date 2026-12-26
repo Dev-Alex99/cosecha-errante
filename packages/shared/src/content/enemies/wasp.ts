@@ -1,4 +1,6 @@
 import type { ParasiteDef, ShotDef } from '../defs.ts';
+import { Shot } from '../ids.ts';
+import { shootFrom } from './moves.ts';
 
 export const spit: ShotDef = { predicted: false };
 
@@ -12,4 +14,7 @@ export const wasp: ParasiteDef = {
   flies: true,
   cost: 2,
   arrives: { day: 2, over: 0.75 },
+  think(w, e) {
+    shootFrom(w, e, 105, (angle) => [{ kind: Shot.Spit, angle, speed: 125, life: 60, damage: wasp.damage }]);
+  },
 };

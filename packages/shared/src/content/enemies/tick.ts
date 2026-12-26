@@ -1,4 +1,8 @@
 import type { ParasiteDef } from '../defs.ts';
+import { attackHeart, bite, touching } from './moves.ts';
+
+/** It goes for the heart, but gets distracted by whoever comes this close. */
+const DISTRACTED = 62;
 
 export const tick: ParasiteDef = {
   family: 'parasite',
@@ -10,4 +14,9 @@ export const tick: ParasiteDef = {
   flies: false,
   cost: 1,
   arrives: { day: 1, over: 0 },
+  think(w, e) {
+    const { p, d } = w.nearestPlayer(e.x, e.y);
+    if (!p || d >= DISTRACTED) attackHeart(w, e);
+    else if (bite(w, e, p.mover.x, p.mover.y, touching(tick.radius, 4))) w.hurtPlayer(p, tick.damage);
+  },
 };

@@ -64,7 +64,7 @@ describe('comparing two versions of the code', () => {
   });
 
   it('names the enemy and the list when an enemy is missing or different', async () => {
-    const slower = await versionWith('speed', ['src/world.ts', '* DT) / d;\n    e.x', '* DT * 0.5) / d;\n    e.x']);
+    const slower = await versionWith('speed', ['src/content/enemies/tick.ts', 'speed: 44', 'speed: 43']);
     expect(compare(here, slower, recording).differences[0].field).toMatch(/^estado\.enemies\.\d+\.x$/);
     const fewer = await versionWith('none', ['src/world.ts', 'this.enemies.push(e);', '']);
     const { differences, onlyBase } = compare(here, fewer, recording);

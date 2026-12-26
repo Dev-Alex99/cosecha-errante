@@ -87,7 +87,7 @@ function travel(net: Net, rule: QueueRule | null, seconds: number, seed: number,
     onStatus() {},
     send() {},
     update() {},
-    close() {},
+    leave: () => Promise.resolve(),
     sendInput(i) {
       born.set(i.seq, now);
       const bytes = encodeInput(i);

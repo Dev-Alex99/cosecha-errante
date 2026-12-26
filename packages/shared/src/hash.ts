@@ -1,4 +1,5 @@
-import type { GameEvent, World } from './world.ts';
+import type { GameEvent } from './entities.ts';
+import type { World } from './world.ts';
 
 /**
  * Fingerprint of a game: two versions of the code that give the same one played the same game, bit by bit. It reads
@@ -143,6 +144,7 @@ const world = record<World>({
       downT: number,
       revive: number,
       moving: number,
+      absent: number,
       kills: number,
     }),
   ),

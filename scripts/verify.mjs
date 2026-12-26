@@ -82,4 +82,7 @@ for (const lanes of STAGES)
       for (const phase of phases) await run(phase);
     }),
   );
-console.log(`ok    all in ${((performance.now() - start) / 1000).toFixed(1)}s`);
+const seconds = (performance.now() - start) / 1000;
+console.log(`ok    all in ${seconds.toFixed(1)}s`);
+const slowest = /^\s*Slowest\s+(.+)$/m.exec(stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8')))?.[1];
+if (slowest) console.log(`      slowest test files: ${slowest}`);

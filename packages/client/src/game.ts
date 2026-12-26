@@ -221,7 +221,7 @@ export class Game {
       }
       if (did & Did.Use) {
         const crop = CROPS[input.crop];
-        for (const shot of crop.volley?.({ x: m.x, y: m.y, aim: this.aim }, input) ?? []) this.ghost(input, shot);
+        for (const shot of crop.volley?.({ mover: m, aim: this.aim }, input) ?? []) this.ghost(input, shot);
         if (farm.stock[input.crop] === 1) {
           this.hud.hand('last', input.crop);
           this.hud.banner(`Último ${crop.name.toLowerCase()}`, 1);

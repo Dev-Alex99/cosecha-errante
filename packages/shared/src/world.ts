@@ -106,7 +106,7 @@ export class World {
   }
 
   /** Players who are really playing. Whatever depends on the size of the team counts these, not the seats. */
-  get activePlayers(): number {
+  activePlayers(): number {
     let n = 0;
     for (const p of this.players.values()) if (!p.absent) n++;
     return n;
@@ -114,9 +114,9 @@ export class World {
 
   /** What is left of the night adapts to whoever has to survive it. */
   private changeTeam(change: () => void): void {
-    const before = nightBudget(this.day, this.activePlayers);
+    const before = nightBudget(this.day, this.activePlayers());
     change();
-    this.spawnBudget *= nightBudget(this.day, this.activePlayers) / before;
+    this.spawnBudget *= nightBudget(this.day, this.activePlayers()) / before;
   }
 
   start(): void {
@@ -289,7 +289,7 @@ export class World {
     this.clock = 0;
     this.night = !this.night;
     if (this.night) {
-      this.spawnBudget = nightBudget(this.day, this.activePlayers);
+      this.spawnBudget = nightBudget(this.day, this.activePlayers());
       this.spawnTimer = 0;
       this.emit(Ev.Night, 0, 0, this.day);
     } else {
@@ -333,7 +333,7 @@ export class World {
 
   spawnEnemy(kind: number, x: number, y: number, force = false): Enemy | null {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
-    const hp = ENEMIES[kind].hp * (1 + 0.15 * Math.max(0, this.activePlayers - 1));
+    const hp = ENEMIES[kind].hp * (1 + 0.15 * Math.max(0, this.activePlayers() - 1));
     const e: Enemy = {
       id: this.id(),
       kind,

@@ -87,6 +87,7 @@ La comparten varios agentes y `/tmp` es memoria RAM.
 
 - Vitest siempre con `--maxWorkers=2`, y una sola tarea pesada a la vez (pruebas, tipos, build).
 - Worktrees, clones, `node_modules` y builds van en disco, bajo `~/.cache/claude-scratch/`. En `/tmp`, solo archivos pequeños.
+- Los archivos sueltos (cuerpos de PR, capturas, registros) van en `.verify/` de tu worktree. Las carpetas temporales de la sesión se comparten entre agentes, y uno ya publicó el texto de otro.
 
 ## Material de fuera
 

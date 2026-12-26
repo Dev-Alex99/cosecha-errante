@@ -2,6 +2,18 @@
 
 26 dic 2026. Prueba en la rama `spike/night-light` (`0afabe2`), sin PR y no pensada para fusionar. Las imágenes no se subieron.
 
+**Ya está en el juego** (#38), con el diseño de abajo salvo en esto:
+
+- **Donde se juntan dos luces cuenta la más fuerte;** no se suman. Con cuatro jugadores juntos, el suelo que parece de día baja del 53 % al 23 % de lo que les rodea.
+- **El atardecer es malva** (`#84608c`) y las luces se encienden antes, a los 0,45 s. Desde el primer segundo se ve tan bien como de noche.
+- **Los personajes no bajan de `#b8aede`.** Con `#9e92d0` se distinguían algo peor.
+- **La luz del chile es roja** (`#ff4028`): con protanopia destaca más que sobre naranja.
+- **Los avisos** llevan una línea clara de 3 px por fuera de la roja.
+- **Sin faroles,** que son una decisión de arte.
+- **Si la tarjeta no acepta el shader,** un color sobre todo el suelo y luces suaves encima.
+
+Los números actuales los da `pnpm luz`. Lo que sigue es el informe de la prueba, sin cambios.
+
 ## Decisión
 
 **Sí: la luz que supone la dirección de arte funciona en el juego real.** Suelo multiplicado por un mapa de luz en 6 bandas con tramado; personajes teñidos aparte con un mínimo de brillo; avisos, disparos y botín por encima. Se puede dibujar el arte definitivo contando con ella, siguiendo las [reglas](#reglas-para-el-arte).

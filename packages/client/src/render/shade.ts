@@ -38,6 +38,8 @@ export class Shade {
   /** The first `count` are on. The rest wait to be used again. */
   readonly lights: Lit[] = [];
   count = 0;
+  /** What is left of the colour of a body where no light reaches. */
+  private least = WHITE;
   private readonly sky: Sky;
 
   constructor(sky: Sky) {
@@ -48,6 +50,7 @@ export class Shade {
     const step = dt / this.sky.seconds;
     this.dark = clamp(this.dark + (night ? step : -step));
     this.count = 0;
+    this.least = blend(WHITE, this.sky.body, smooth(this.dark));
   }
 
   add(x: number, y: number, radius: number, color: number, strength: number): void {
@@ -87,7 +90,7 @@ export class Shade {
       g = Math.max(g, near * green(lit.color));
       b = Math.max(b, near * blue(lit.color));
     }
-    const least = blend(WHITE, this.sky.body, smooth(this.dark));
+    const { least } = this;
     return (
       (Math.round((red(own) * lerp(red(least), 255, r / 255)) / 255) << 16) |
       (Math.round((green(own) * lerp(green(least), 255, g / 255)) / 255) << 8) |

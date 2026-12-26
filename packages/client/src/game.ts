@@ -126,10 +126,16 @@ export class Game {
 
     const target = s.tick - (this.snapshotEvery === 1 ? 1 : this.snapshotEvery * 2);
     const drift = target - this.renderTick;
-    this.renderTick = first || Math.abs(drift) > 15 ? target : this.renderTick + drift * 0.08;
+    // What nobody sees can jump, so that whoever comes back to the tab finds everything in its place.
+    const unseen = first || document.hidden;
+    this.renderTick = unseen || Math.abs(drift) > 15 ? target : this.renderTick + drift * 0.08;
 
     const me = playerOf(s, this.me);
-    if (me) this.reconcile(me, s, first);
+    if (me) this.reconcile(me, s, unseen);
+    if (document.hidden) {
+      this.queued = [];
+      this.ghosts = [];
+    }
     for (const e of s.events) {
       if ((e.type === Ev.Shoot || e.type === Ev.Dash) && e.a === this.me) continue;
       if (document.hidden) continue;
@@ -142,7 +148,7 @@ export class Game {
     }
   }
 
-  private reconcile(me: PlayerView, s: Snapshot, first: boolean): void {
+  private reconcile(me: PlayerView, s: Snapshot, unseen: boolean): void {
     const m = this.mover,
       bx = m.x,
       by = m.y;
@@ -157,7 +163,7 @@ export class Game {
     this.prev.y += dy;
     this.slip.x -= dx;
     this.slip.y -= dy;
-    if (first || Math.hypot(this.slip.x, this.slip.y) > 48) {
+    if (unseen || Math.hypot(this.slip.x, this.slip.y) > 48) {
       this.slip.x = 0;
       this.slip.y = 0;
     }
@@ -219,7 +225,14 @@ export class Game {
     else if (e.type === Ev.Awaken) this.hud.banner(`¡${CROPS[e.a].name} despierta!`, 1.6);
   }
 
+  /**
+   * With the tab hidden nobody plays: nothing is sent, alone the game stops, and online the server finds the player absent
+   * after 3 s and goes on without them. It is decided here because browsers do not agree: Chrome gives a hidden page no
+   * frames, and Firefox one after 1, 2, 4, 8... seconds. What still arrives is kept up to date in `receive`. `Controls`
+   * lets go of the keys and `Player` stops the sound.
+   */
   frame(dt: number): void {
+    if (document.hidden) return;
     this.acc = Math.min(this.acc + dt, DT * 5);
     while (this.acc >= DT) {
       this.acc -= DT;

@@ -1,10 +1,23 @@
-import { beforeEach, expect, it, vi } from 'vitest';
-import { Btn, DT, GameHost, PLAYER, decodeInput, encodeInput, type Player, type PlayerInput } from '@ce/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  Btn,
+  DT,
+  Ev,
+  GameHost,
+  PLAYER,
+  TICK_RATE,
+  decodeInput,
+  encodeInput,
+  type Player,
+  type PlayerInput,
+} from '@ce/shared';
+import type { Act } from '../src/entities/card.ts';
+import { cardOf } from '../src/entities/events.ts';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
 import type { Link } from '../src/net.ts';
-import type { FrameData } from '../src/render/moment.ts';
+import type { FrameData, Moment } from '../src/render/moment.ts';
 import type { View } from '../src/render/view.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}, listenFrom() {} }));
@@ -20,6 +33,9 @@ interface Spot {
 }
 const distance = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** The tick that is on the screen, with decimals. */
+const momentOf = ({ a, b, t }: Moment): number => a.tick + t * (b.tick - a.tick);
+
 /** The real Game and the real host, with a slow network between them that neither loses nor reorders anything. */
 function farAway() {
   const host = new GameHost(2, () => 7);
@@ -33,12 +49,17 @@ function farAway() {
     wire.splice(0, wire.filter(({ at }) => at <= now).length).map(({ bytes }) => bytes);
   const sent: PlayerInput[] = [];
   const drawn: FrameData[] = [];
+  const shown: Act[] = [];
+  /** How many times the link was given time: alone, that is what moves the game. */
+  const updates = { count: 0 };
   const link: Link = {
     onMessage() {},
     onSnapshot() {},
     onStatus() {},
     send() {},
-    update() {},
+    update() {
+      updates.count++;
+    },
     leave: () => Promise.resolve(),
     sendInput(i) {
       sent.push(i);
@@ -47,7 +68,11 @@ function farAway() {
   };
   const hands = { mx: 0, my: 0, buttons: 0 };
   const controls = { crop: 0, sample: () => ({ ax: 50, ay: 0, crop: 0, ...hands }) };
-  const view = { render: (_: number, f: FrameData | null) => f && drawn.push({ ...f }), show() {}, hurtShake() {} };
+  const view = {
+    render: (_: number, f: FrameData | null) => f && drawn.push({ ...f }),
+    show: (act: Act) => void shown.push(act),
+    hurtShake() {},
+  };
   const hud = { update() {}, banner() {} };
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   /** Where each input left the body on the server. */
@@ -83,7 +108,7 @@ function farAway() {
   connect();
   // Until the first inputs have had their answer.
   pass(4 * DELAY);
-  return { game, link, connect, quiet, body, world, hands, sent, drawn, reached, pass };
+  return { game, link, connect, quiet, body, world, hands, sent, drawn, shown, updates, reached, pass };
 }
 
 beforeEach(() => {
@@ -200,4 +225,69 @@ it('si no contesta nadie nunca más, lo que recuerda no crece sin fin', () => {
   const { length } = pending;
   pass(400);
   expect(pending).toHaveLength(length);
+});
+
+it.each([1, 2, 3])('si las noticias se retrasan %i ticks, lo que se ve no se para ni vuelve atrás', (late) => {
+  const { drawn, quiet, pass } = farAway();
+  // The first news from now on would arrive a tick after the trip.
+  quiet(DELAY + 1 + late);
+  drawn.length = 0;
+  pass(40);
+  const moments = drawn.map(momentOf);
+  expect(Math.min(...moments.slice(1).map((m, i) => m - moments[i]))).toBeGreaterThan(0.5);
+});
+
+it('si se retrasan mucho y llegan juntas, lo que se ve queda a medio segundo de ellas como mucho', () => {
+  const { world, drawn, quiet, pass } = farAway();
+  quiet(80);
+  pass(82);
+  expect(world.tick - DELAY - momentOf(drawn.at(-1)!)).toBeLessThan(TICK_RATE / 2 + 5);
+});
+
+describe('con la pestaña oculta', () => {
+  const hide = (hidden: boolean): void => void vi.stubGlobal('document', { hidden });
+
+  it('no se envía nada ni avanza la partida, aunque el navegador siga dando cuadros', () => {
+    const { hands, sent, drawn, updates, pass } = farAway();
+    hands.mx = 127;
+    pass(5);
+    hide(true);
+    sent.length = drawn.length = updates.count = 0;
+    pass(200);
+    expect([sent.length, drawn.length, updates.count]).toEqual([0, 0, 0]);
+  });
+
+  // One after another, because how far behind the picture is depends on the snapshot it comes back in.
+  it.each([60, 63, 66, 69, 72, 75])('al volver tras %i ticks se juega al instante', (ticks) => {
+    const { body, world, hands, sent, drawn, shown, updates, pass } = farAway();
+    hands.mx = 127;
+    pass(10);
+    // Known, but not yet seen when the tab is hidden.
+    world.emit(Ev.Boom, 0, 0, 0);
+    pass(DELAY + 1);
+    hands.buttons = Btn.Fire;
+    pass(1);
+    hands.buttons = 0;
+    expect(drawn.at(-1)!.ghosts).toHaveLength(1);
+    hide(true);
+    shown.length = 0;
+    pass(ticks);
+    world.emit(Ev.Boom, 0, 0, 0);
+    pass(DELAY + 2);
+    hide(false);
+    sent.length = drawn.length = updates.count = 0;
+    const from = { x: body.mover.x, y: body.mover.y };
+    pass(1);
+    expect([sent.length, updates.count]).toEqual([1, 1]);
+    const [{ a, b, t, x, y, ghosts }] = drawn;
+    expect(ghosts).toEqual([]);
+    expect(distance({ x, y }, from)).toBeLessThan(EXACT);
+    // What it knows of the others is as recent as always.
+    expect(world.tick - momentOf({ a, b, t })).toBeLessThanOrEqual(DELAY + 5);
+    pass(1);
+    expect(drawn[1].x - x).toBeGreaterThan(3);
+    pass(20);
+    expect(shown).not.toContain(cardOf({ type: Ev.Boom, x: 0, y: 0, a: 0 }));
+    expect(body.mover.x - from.x).toBeGreaterThan(20);
+  });
 });

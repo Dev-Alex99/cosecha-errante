@@ -62,6 +62,7 @@ describe('the ways of breaking the code', () => {
       const left = broken(source, undefined, file);
       expect(left).toHaveLength(2);
       expect(without).toEqual(expect.arrayContaining(left));
+      expect(broken('const D = { a: `\n.a.\naaa` };', undefined, file)).toEqual([]);
     }
     // In any other file, a list or an object may be a rule of the game.
     expect(broken(source, undefined, `${art}/atlas.ts`)).toHaveLength(7);

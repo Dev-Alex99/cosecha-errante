@@ -1,0 +1,230 @@
+import { Texture, TextureSource, type Sprite } from 'pixi.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ENEMIES, EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
+import { clipsOf, type Assets, type ClipArt, type Frame } from '../src/art/atlas.ts';
+import packed from '../src/art/packed/common.json' with { type: 'json' };
+import { timelineOf } from '../src/art/timeline.ts';
+import { ENEMY_CARDS } from '../src/entities/index.ts';
+import { createStance, play, ticksInto, toBlow, fromBlow } from '../src/render/clips.ts';
+import { Enemies } from '../src/render/enemies.ts';
+import { Figure } from '../src/render/figure.ts';
+import { Layers, type Scene } from '../src/render/layers.ts';
+import type { FrameData } from '../src/render/moment.ts';
+import { OneShots } from '../src/render/one-shots.ts';
+
+const FEET = 5;
+const source = new TextureSource({ width: 2048, height: 2048 });
+const packedClips = clipsOf(source);
+const images = new Map<string, Texture>();
+/** Another texture for each name, so that a test can tell who is who. */
+const image = (name: string): Texture => {
+  const known = images.get(name) ?? new Texture({ source });
+  images.set(name, known);
+  return known;
+};
+const picture = { texture: new Texture({ source }), ax: 0.25, ay: 0.75 };
+const art = (ticks: number): ClipArt => ({
+  timeline: timelineOf({ ticks: [ticks], loop: false, impact: null }),
+  layers: { body: [picture] },
+  height: 9,
+});
+
+let scene: Scene;
+let lit: unknown[][];
+beforeEach(() => {
+  lit = [];
+  const lights = { add: (...light: unknown[]) => void lit.push(light) };
+  scene = {
+    assets: { sprite: image, clip: (name) => packedClips.get(name)! } as Partial<Assets>,
+    layers: new Layers(),
+    lights,
+    fx: { add() {}, puff() {} },
+    time: 0,
+    frame: 0,
+  } as unknown as Scene;
+});
+
+const visible = (container: { children: unknown[] }, name?: string): Sprite[] =>
+  (container.children as Sprite[]).filter((s) => s.visible && (!name || s.texture === image(name)));
+
+describe('un enemigo', () => {
+  const view = (more: Partial<EnemyView> = {}): EnemyView =>
+    ({
+      id: 1,
+      kind: EnemyKind.Wasp,
+      x: 0,
+      y: 0,
+      hp: 1,
+      state: 'walk',
+      age: 0,
+      hurt: false,
+      burning: false,
+      ...more,
+    }) as EnemyView;
+  const snap = (...list: EnemyView[]): Snapshot =>
+    ({ tick: 2, enemies: new Map(list.map((e) => [e.id, e])) }) as Partial<Snapshot> as Snapshot;
+  const show = (enemies: Enemies, a: EnemyView[], b = a, t = 1): void => {
+    scene.frame++;
+    enemies.draw({ a: { ...snap(...a), tick: 0 }, b: snap(...b), t } as FrameData);
+  };
+
+  it('va de un sitio al otro mirando hacia donde anda, con la sombra a sus pies', () => {
+    const enemies = new Enemies(scene);
+    show(enemies, [view({ x: 40, y: 30 })], [view({ x: 20, y: 50 })], 0.5);
+    const [body] = visible(scene.layers.bodies);
+    const [shadow] = visible(scene.layers.shadows, 'shadow');
+    expect([shadow.x, shadow.y]).toEqual([30, 40 + FEET]);
+    expect(shadow.scale.x).toBeCloseTo(ENEMIES[EnemyKind.Wasp].radius / 9);
+    // It flies: its body is over its shadow, but it covers whoever stands higher.
+    expect(body.x).toBe(30);
+    expect(shadow.y - body.y).toBeGreaterThanOrEqual(11);
+    expect(body.zIndex).toBe(40);
+    show(enemies, [view({ x: 10, y: 40 })]);
+    expect(body.scale.x).toBeLessThan(0);
+    show(enemies, [view({ x: 90, y: 40 })]);
+    expect(body.scale.x).toBeGreaterThan(0);
+  });
+
+  it('el que no vuela pisa el suelo', () => {
+    show(new Enemies(scene), [view({ kind: EnemyKind.Tick, x: 7, y: 8 })]);
+    const [body] = visible(scene.layers.bodies);
+    expect([body.x, body.y]).toEqual([7, 8 + FEET]);
+  });
+
+  it('anda también cuando solo sube o baja', () => {
+    const tick = { kind: EnemyKind.Tick };
+    const bodyOf = (dy: number): Texture => {
+      scene.layers = new Layers();
+      show(new Enemies(scene), [view(tick)], [view({ ...tick, y: dy })]);
+      return visible(scene.layers.bodies)[0].texture;
+    };
+    const drawings = (name: string): Texture[] => packedClips.get(name)!.layers.body!.map((f) => f!.texture);
+    expect(drawings('tick.walk')).toContain(bodyOf(3));
+    expect(drawings('tick.rest')).toContain(bodyOf(0));
+  });
+
+  it('enseña su vida cuando le falta, encima de la cabeza', () => {
+    const enemies = new Enemies(scene);
+    show(enemies, [view()]);
+    expect(visible(scene.layers.fx)).toEqual([]);
+    show(enemies, [view({ hp: 0.5 })]);
+    const [bar] = visible(scene.layers.fx),
+      [body] = visible(scene.layers.bodies);
+    expect(bar.y).toBeLessThan(body.y);
+    const half = bar.scale.x;
+    show(enemies, [view({ hp: 0.25 })]);
+    expect(bar.scale.x).toBeCloseTo(half / 2);
+  });
+
+  it('marca en el suelo hasta dónde llega el golpe, solo mientras lo prepara', () => {
+    const enemies = new Enemies(scene);
+    const pumpkin = { kind: EnemyKind.Pumpkin, x: 9, y: 4 };
+    show(enemies, [view({ ...pumpkin, state: 'raise' })]);
+    const [ring] = visible(scene.layers.marks, 'ring');
+    expect([ring.x, ring.y, ring.scale.x * 50]).toEqual([9, 4, ENEMY_CARDS[pumpkin.kind].rings!.raise]);
+    show(enemies, [view(pumpkin)]);
+    expect(visible(scene.layers.marks, 'ring')).toEqual([]);
+  });
+
+  it('da su luz, y si arde, la del fuego en su lugar', () => {
+    const enemies = new Enemies(scene);
+    const { light } = ENEMY_CARDS[EnemyKind.Pumpkin];
+    const pumpkin = { kind: EnemyKind.Pumpkin, x: 9, y: 4 };
+    show(enemies, [view()]);
+    expect(lit).toEqual([]);
+    show(enemies, [view(pumpkin)]);
+    expect(lit).toEqual([[9, 4, light]]);
+    show(enemies, [view({ ...pumpkin, burning: true })]);
+    expect(lit).toHaveLength(2);
+    expect(lit[1][2]).not.toBe(light);
+  });
+
+  it('del que cae se sabe cómo se veía: el más cercano de su clase', () => {
+    const enemies = new Enemies(scene);
+    show(enemies, [
+      view({ id: 1, x: 50 }),
+      view({ id: 2, x: 11, y: 1 }),
+      view({ id: 3, x: 30 }),
+      view({ id: 4, x: 10, kind: EnemyKind.Tick }),
+    ]);
+    const { feet, lift } = enemies.last(EnemyKind.Wasp, 10, 0);
+    expect(feet).toEqual({ x: 11, y: 1 + FEET });
+    expect(lift).toBeGreaterThanOrEqual(11);
+  });
+
+  it('al irse no deja nada en la pantalla', () => {
+    const enemies = new Enemies(scene);
+    show(enemies, [view({ kind: EnemyKind.Tick, hurt: true })]);
+    expect(scene.layers.bodies.children.length).toBeGreaterThan(1);
+    show(enemies, []);
+    const { bodies, shadows, fx } = scene.layers;
+    expect([bodies, shadows, fx].flatMap((layer) => layer.children)).toEqual([]);
+  });
+
+  it('el destello del daño lo tapa a él y no a quien está delante', () => {
+    show(new Enemies(scene), [view({ kind: EnemyKind.Tick, y: 20, hurt: true })]);
+    const over = visible(scene.layers.bodies).map((s) => s.zIndex);
+    expect(Math.min(...over)).toBe(20);
+    expect(Math.max(...over)).toBeGreaterThan(20.005);
+    expect(Math.max(...over)).toBeLessThan(20.1);
+  });
+});
+
+it('lo que se dibuja una vez va donde se dice, a su altura y hacia su lado, y queda delante de lo que está detrás', () => {
+  const oneShots = new OneShots(scene);
+  const look = (): number[][] =>
+    visible(scene.layers.bodies).map((s) => [s.x, s.y, s.scale.x, s.zIndex, s.anchor.x, s.anchor.y]);
+  oneShots.add(art(3), 4, 50, -1, 12);
+  oneShots.draw();
+  expect(look()).toEqual([[4, 38, -1, 50, 0.25, 0.75]]);
+  scene.time += 1;
+  oneShots.draw();
+  // The same sprite for the next one, and nothing stays from the first.
+  oneShots.add(art(3), 6, 70);
+  oneShots.draw();
+  expect(look()).toEqual([[6, 70, 1, 70, 0.25, 0.75]]);
+});
+
+it('una imagen quieta se sujeta por donde se dice y mide lo que mide', () => {
+  const figure = new Figure(scene.layers, Texture.EMPTY, { hold: 0.5 });
+  expect(figure.body.visible).toBe(false);
+  figure.draw(art(1), 0, 0, 0, createStance());
+  expect(figure.height).toBe(9);
+  figure.body.rotation = 1;
+  figure.hide();
+  figure.still(image('one'), 1, 2, { ...createStance(), flip: -1 }, 0x112233);
+  expect(figure.body).toMatchObject({ visible: true, texture: image('one'), rotation: 0, tint: 0x112233 });
+  expect([figure.body.anchor.x, figure.body.anchor.y, figure.body.scale.x]).toEqual([0.5, 0.5, -1]);
+  expect(figure.height).toBe(figure.body.height);
+});
+
+it('cada clip lleva su tiempo: el que se repite, el de la página; el que no, el de su estado; el del golpe, el del golpe', () => {
+  const stance = { ...createStance(), time: 10, id: 2, age: 4, left: 1 };
+  const once: ClipArt = { ...art(1), timeline: timelineOf({ ticks: [3, 3], loop: false, impact: 1 }) },
+    loop: ClipArt = { ...art(1), timeline: timelineOf({ ticks: [3, 3], loop: true, impact: null }) };
+  expect(ticksInto(play('tick.walk'), once, stance)).toBe(4);
+  expect(ticksInto(play('tick.walk'), loop, stance)).toBe(310);
+  expect(ticksInto(toBlow('tick.bite'), once, stance)).toBe(2);
+  expect(ticksInto(fromBlow('tick.bite'), once, stance)).toBe(7);
+});
+
+it('cada fotograma sale de su trozo del atlas y se sujeta por los pies de la entidad', () => {
+  // What a frame says, back in the numbers of the packer.
+  const said = (frame: Frame | null | undefined): number[] | null => {
+    if (!frame) return null;
+    const { x, y, width, height } = frame.texture.frame;
+    return [x, y, width, height, ...[-frame.ax * width, -frame.ay * height].map((v) => Math.round(v) || 0)];
+  };
+  for (const [name, { layers }] of Object.entries(packed.clips)) {
+    const clip = packedClips.get(name)!;
+    const cut = Object.fromEntries(Object.entries(clip.layers).map(([layer, list]) => [layer, list.map(said)]));
+    const written = Object.entries(layers).map(([layer, list]) => [layer, list.map((n) => packed.frames[n] ?? null)]);
+    expect(cut).toEqual(Object.fromEntries(written));
+  }
+  // As high as it gets while it lives, in every clip: what goes over its head must not jump.
+  const heights = ['tick.walk', 'tick.rest', 'tick.bite', 'tick.hurt', 'tick.die'].map(
+    (n) => packedClips.get(n)!.height,
+  );
+  const tops = [...packed.clips['tick.walk'].layers.body, ...packed.clips['tick.rest'].layers.body];
+  expect(heights).toEqual(Array(5).fill(Math.max(...tops.map((n) => -packed.frames[n][5]))));
+});

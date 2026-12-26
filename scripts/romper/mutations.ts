@@ -58,6 +58,7 @@ const DRAWINGS = /\/art\/drawings(\/|\.ts$)/;
 /** Only text, numbers and lists or objects of them: in a drawing, pixels and colours. */
 const isData = (node: Node): boolean =>
   node.type === 'Literal' ||
+  (node.type === 'TemplateLiteral' && (node.expressions as Node[]).length === 0) ||
   (node.type === 'Property' && isData(node.value as Node)) ||
   ((node.type === 'ObjectExpression' || node.type === 'ArrayExpression') && childrenOf(node).every(isData));
 

@@ -10,7 +10,7 @@ export const tick: EnemyCard<StateOf<typeof EnemyKind.Tick>> = {
     strike: fromBlow('tick.bite'),
   },
   hurt: { ...HURT, clip: 'tick.hurt' },
-  death: { ...PARASITE_DEATH, clip: 'tick.die' },
+  death: { ...PARASITE_DEATH, show: null, clip: 'tick.die' },
   rings: null,
 
   light: null,

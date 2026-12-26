@@ -36,7 +36,7 @@ Vive en dos archivos con el mismo nombre: en `packages/shared/src/content/`, sus
 
 1. **Id:** en `ids.ts`, el primero libre de los reservados para su familia. Un id no cambia ni se reutiliza nunca.
 2. **Archivos:** `crops/<cultivo>.ts` con `enemies/awakened-<cultivo>.ts`, o `enemies/<enemigo>.ts`. Lo que hacen varios enemigos está en `enemies/moves.ts`.
-3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings.ts` o en un archivo de `art/drawings/`: ahí `pnpm romper` no quita píxeles.
+3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings/` ([cómo](#dibujar-un-clip)). `art/drawings.ts` son los de antes, imágenes quietas que mueve el código, y se vacía según llegan clips. `pnpm romper` no quita píxeles de ninguno.
 4. **Registro:** los dos `index.ts`, el de `content/` y el de `entities/`. `pnpm typecheck` nombra lo que falte.
 5. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
 
@@ -71,6 +71,25 @@ El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo,
 - **Dato que cambia pocas veces** (votos, bioma): un campo en `RunState` (`run.ts`). `GameHost` lo envía a cada jugador al entrar, al volver y cuando cambia; no hay que avisarle.
 
 La mejora `Trial` es solo de las pruebas: ninguna partida la ofrece.
+
+## Dibujar un clip
+
+```sh
+pnpm ver clip tick.bite                                        # el clip entero en una tira: cada fotograma y cada capa
+pnpm ver enemigos --pasos "esperar:3000 rafaga:24:67:tick"     # en el juego, siguiendo a la garrapata más cercana
+pnpm arte                                                      # empaqueta; súbelo con tu dibujo
+pnpm arte faltan                                               # qué estados y sucesos no tienen animación
+```
+
+Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus clips; `art/drawing.ts` explica cada campo y `tick.ts` es un ejemplo entero. `pnpm ver` empaqueta antes de mirar, y `pnpm dev` al guardar.
+
+1. **Dibuja** con texto, una letra por píxel, o con una hoja PNG en la misma carpeta (`{ png: 'tick.png', frames: 6 }`). El archivo es código: puede componer fotogramas. El resultado no puede depender del reloj ni del azar.
+2. **Reparte en capas:** `ground` (sombra, raíces: la noche lo oscurece), `body`, `team` (en grises: toma el color del jugador) y `glow` (ojos, farol: la noche no lo toca).
+3. **Mira la tira** hasta que valga.
+4. **Ponlo en la ficha:** `play('tick.walk')`. Un ataque es un solo clip con `impact`, el fotograma del golpe: `toBlow` en el estado que avisa y `fromBlow` en el que empieza al golpear. Así el golpe se ve cuando la simulación golpea, dure lo que dure el clip.
+5. **Daño, muerte y sucesos:** `clip` en `hurt`, en `death` o en la ficha del suceso. Se reproducen enteros. `clip: null` es que no hace falta ninguno.
+
+Los tiempos van en ticks (33,3 ms). `packed/` es un archivo generado: si choca al rebasar, quédate con cualquiera y ejecuta `pnpm arte`. `verify` falla si no es el que sale de los dibujos.
 
 ## Dibujar, iluminar o hacer sonar
 

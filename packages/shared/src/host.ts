@@ -61,7 +61,6 @@ export class GameHost {
     if (seat) {
       seat.queue.length = 0;
       seat.ack = 0;
-      seat.low = QUEUE_MAX;
       seat.slack = 0;
     }
   }

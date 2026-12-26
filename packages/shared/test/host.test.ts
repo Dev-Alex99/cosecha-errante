@@ -70,6 +70,45 @@ describe('cola de inputs', () => {
     }
   });
 
+  it('una ráfaga tras el corte se recupera al momento, sin esperar a la ventana', () => {
+    const cut = { from: 20_000, to: 20_400 };
+    const { waits } = play({ seconds: 25, trip: (at) => 40 + (at >= cut.from && at < cut.to ? cut.to - at : 0) });
+    // 12 inputs wait and one more goes out each tick: 7 ticks later no more than 5 are left.
+    expect(meanWait(waits, 20.7, 20.8)).toBeLessThan(meanWait(waits, 5, 20) + 5 * TICK_MS);
+  });
+
+  it('con 60 ms de variación, menos de un tick de cada mil se queda sin input', () => {
+    const seeds = 10,
+      seconds = 60;
+    let empty = 0;
+    for (let seed = 1; seed <= seeds; seed++) {
+      const random = seeded(seed);
+      empty += play({ seconds, trip: () => 40 + random() * 60 }).emptyTicks;
+    }
+    expect(empty / (seeds * seconds * TICK_RATE)).toBeLessThan(0.001);
+  });
+
+  it('al reconectar no se arrastra lo que sobraba en la cola anterior', () => {
+    const host = new GameHost(1, () => 3);
+    const id = host.join()!;
+    const ack = (): number => decodeSnapshot(host.step()!.get(id)!).ack;
+    // Idle ticks to spend, then a queue that never drops below 4 for a whole window.
+    while (host.world.tick < 30) host.step();
+    let seq = 0,
+      last = 0;
+    for (let k = 0; k < 4; k++) host.input(id, input(++seq));
+    while (host.world.tick < 60) {
+      host.input(id, input(++seq));
+      last = ack();
+    }
+    host.input(id, input(++seq));
+    expect(ack()).toBe(last + 2);
+    host.resetInputs(id);
+    host.input(id, input(1));
+    host.input(id, input(2));
+    expect(ack()).toBe(1);
+  });
+
   it('enviar inputs de más, incluso tras callar a propósito, no pasa de 12 más un 0,5%', () => {
     const host = new GameHost(1, () => 3);
     const id = host.join()!;

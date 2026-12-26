@@ -1,5 +1,6 @@
 import { extname } from 'node:path';
 import type { BrowserContext } from 'puppeteer-core';
+import { unwatched } from '../ver/browser.ts';
 import type { Measures } from './budgets.ts';
 
 const ART = /^\.(png|webp|avif|jpg|svg|json)$/;
@@ -13,7 +14,7 @@ export async function measureDownload(tabs: BrowserContext, url: string): Promis
   const kB = { code: 0, art: 0, audio: 0 };
   const paths = new Map<string, string>();
   const problems: string[] = [];
-  const page = await tabs.newPage();
+  const page = await unwatched(await tabs.newPage());
   page.on('pageerror', (error) => problems.push(String(error)));
   const cdp = await page.createCDPSession();
   cdp.on('Network.responseReceived', ({ requestId, response }) => {

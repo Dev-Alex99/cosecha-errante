@@ -24,12 +24,10 @@ interface Hook {
 export type Subject = 'player' | { x: number; y: number; enemy?: number };
 
 /**
- * How much of a frame reaches the graphics card. The game always works out all of it and asks for the same.
- * - `all`: everything.
- * - `offscreen`: only what it keeps in a texture, which a later frame may use. Nobody will look at the screen.
- * - `none`: nothing, in a page nobody ever looks at.
+ * Whether a frame reaches the graphics card. The game always works out all of it and asks for the same, but what nobody
+ * will look at need not be painted.
  */
-export type Paint = 'all' | 'offscreen' | 'none';
+export type Paint = 'all' | 'none';
 
 interface Bench {
   frame(ms: number, messages: number, paint: Paint): Promise<Reply>;
@@ -90,8 +88,11 @@ export function installBench(): void {
   let heard: Heard[] = [];
   let hook: Hook | undefined;
   let callbacks = new Map<number, FrameRequestCallback>();
-  let paint: Paint = 'all',
-    onScreen = true;
+  let paint: Paint = 'all';
+  /** Where the game is drawing: a texture, or the screen if null. */
+  let surface: WebGLFramebuffer | null = null;
+  /** Textures that were drawn in a frame that was not painted, and not again since. */
+  const unpainted = new Set<WebGLFramebuffer>();
   const timers = new Map<number, { at: number; every: number | null; run: () => void }>();
   const animations = new WeakMap<Animation, number>();
 
@@ -146,10 +147,23 @@ export function installBench(): void {
 
   // Without a graphics card, filling in the pixels is nearly all the time of a frame.
   const gl = WebGL2RenderingContext.prototype;
-  const bind = Reflect.get(gl, 'bindFramebuffer') as (...args: unknown[]) => void;
-  gl.bindFramebuffer = function (target, framebuffer) {
-    if (target !== this.READ_FRAMEBUFFER) onScreen = framebuffer === null;
-    bind.call(this, target, framebuffer);
+  const native = <T extends unknown[]>(name: keyof WebGL2RenderingContext) =>
+    Reflect.get(gl, name) as (this: WebGL2RenderingContext, ...args: T) => void;
+  const bind = native<[number, WebGLFramebuffer | null]>('bindFramebuffer');
+  gl.bindFramebuffer = function (where, framebuffer) {
+    if (where !== this.READ_FRAMEBUFFER) surface = framebuffer;
+    bind.call(this, where, framebuffer);
+  };
+  const forget = native<[WebGLFramebuffer | null]>('deleteFramebuffer');
+  gl.deleteFramebuffer = function (framebuffer) {
+    if (framebuffer) unpainted.delete(framebuffer);
+    forget.call(this, framebuffer);
+  };
+  const clear = native<[number]>('clear');
+  gl.clear = function (mask) {
+    if (paint === 'none') return;
+    if (surface) unpainted.delete(surface);
+    clear.call(this, mask);
   };
   for (const name of [
     'drawArrays',
@@ -158,11 +172,12 @@ export function installBench(): void {
     'drawElementsInstanced',
     'drawRangeElements',
   ] as const) {
-    const draw = gl[name] as (...args: unknown[]) => void;
+    const draw = native(name);
     Object.defineProperty(gl, name, {
       value(this: WebGL2RenderingContext, ...args: unknown[]) {
         bench.draws++;
-        if (paint === 'all' || (paint === 'offscreen' && !onScreen)) draw.apply(this, args);
+        if (paint === 'all') draw.apply(this, args);
+        else if (surface) unpainted.add(surface);
       },
     });
   }
@@ -228,6 +243,8 @@ export function installBench(): void {
       callbacks = new Map();
       for (const callback of run.values()) callback(now);
       cpu += realNow() - start;
+      if (paint === 'all' && unpainted.size > 0)
+        throw new Error('the picture uses a texture drawn in a frame that was not painted: paint that frame too');
       bench.drawn(cpu);
       moveAnimations();
       const latest = window.__ce?.game?.latest;
@@ -261,13 +278,15 @@ export function installBench(): void {
   window.__ver = bench;
 }
 
-/**
- * For pages that move by themselves and nobody looks at. Without a graphics card, painting them takes the whole machine
- * and what is being measured or waited for comes late.
- */
+/** For pages nobody looks at: see `unwatched`. */
 export function stopPainting(): void {
-  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'] as const)
+  // Clearing counts as well: a canvas that changes has to be put on the screen again, 60 times per second.
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear'] as const)
     WebGL2RenderingContext.prototype[name] = () => {};
+  // While a bar slides to its new length the whole page is painted again in each frame, and in a game one always is.
+  const still = new CSSStyleSheet();
+  still.replaceSync('* { transition: none !important; animation: none !important }');
+  document.adoptedStyleSheets.push(still);
 }
 
 /** The graphics driver behind the game, or null when it does not draw with WebGL. */

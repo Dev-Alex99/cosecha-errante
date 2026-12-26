@@ -9,6 +9,7 @@ import { problemsOf, listSet, readManifest } from './sonidos/manifest.ts';
 import { RATE, joinOf, loudest, toDb, truePeak, wav } from './sonidos/measure.ts';
 import type { Order } from './sonidos/page.ts';
 import { rows, table } from './sonidos/table.ts';
+import { unwatched } from './ver/browser.ts';
 import { browserFor, sharedClient } from './ver/shared.ts';
 
 /** `NAVEGADOR=firefox pnpm test scripts/sound.test.ts`: the same in Firefox. `verify` only uses Chrome. */
@@ -357,7 +358,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
   });
 
   it('asks for sound at the first gesture, sleeps with the tab hidden and wakes up with it', async () => {
-    const page = await lab.opened.tabs.newPage();
+    const page = await unwatched(await lab.opened.tabs.newPage());
     try {
       await page.evaluateOnNewDocument(() => {
         const Native = AudioContext;

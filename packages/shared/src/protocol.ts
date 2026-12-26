@@ -1,5 +1,5 @@
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts';
-import { CROPS, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
+import { CROPS, Crop, EnemyKind, Shot, type CropKind, type ShotKind } from './content/index.ts';
 import type { GameEvent } from './entities.ts';
 import type { Mover, PlayerInput } from './movement.ts';
 import type { World } from './world.ts';
@@ -13,10 +13,23 @@ const ACK_OFFSET = 4;
 const INPUT_BYTES = 12;
 
 /**
- * Raise it with any change to the messages, inputs or snapshots: two versions do not fail when they talk, they read
- * garbage. Tabs opened before a deploy are told to reload.
+ * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
+ * they read garbage. New content does not need it.
  */
-export const PROTOCOL_VERSION = 2;
+const FORMAT = 2;
+
+/** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
+function fingerprint(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/**
+ * What client and server compare. It changes by itself with every id, so a tab opened before a deploy is told to
+ * reload instead of receiving content it does not have.
+ */
+export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot]))}`;
 
 /** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
 export const SEAT_GRACE_MS = 45_000;
@@ -305,7 +318,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     return n / POS;
   };
 
-  // Only a server with this same version writes snapshots, so every id in them exists here.
+  // The ids are taken as they come: only a server with the same ones gets here, and the client checks them again.
   const head = u8();
   const s: Snapshot = {
     tick: v.getUint32(0),

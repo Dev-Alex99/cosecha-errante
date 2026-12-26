@@ -26,6 +26,7 @@ import {
 import { play, type SfxName } from './audio.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
+import { onlyKnown } from './known.ts';
 import type { Link } from './net.ts';
 import type { Ghost, View } from './view.ts';
 
@@ -98,7 +99,7 @@ export class Game {
   }
 
   private receive(data: Uint8Array): void {
-    const s = decodeSnapshot(data);
+    const s = onlyKnown(decodeSnapshot(data));
     const first = this.fresh;
     if (first) {
       this.buffer = [];

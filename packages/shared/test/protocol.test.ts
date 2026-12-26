@@ -28,7 +28,7 @@ describe('órdenes de texto', () => {
     'sin la versión actual, %s pide recargar aunque el resto no se entienda',
     (t) => {
       const full = { t, name: 'Ana', code: 'ABCD', token: 'f00d' };
-      for (const v of [undefined, null, PROTOCOL_VERSION - 1, PROTOCOL_VERSION + 1, String(PROTOCOL_VERSION), {}]) {
+      for (const v of [undefined, null, 1, 2, '', `${PROTOCOL_VERSION}0`, [PROTOCOL_VERSION], {}]) {
         expect(parseCommand(JSON.stringify({ ...full, v }))).toBe('outdated');
         expect(parseCommand(JSON.stringify({ t, v }))).toBe('outdated');
       }

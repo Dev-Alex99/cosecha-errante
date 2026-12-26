@@ -1,5 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Btn, CORN_SHOT, Crop, Ev, GameHost, encodeInput, decodeInput, type GameEvent } from '@ce/shared';
+import {
+  Btn,
+  CORN_SHOT,
+  Crop,
+  EnemyKind,
+  Ev,
+  GameHost,
+  PLOTS,
+  Shot,
+  Stage,
+  encodeInput,
+  decodeInput,
+  type GameEvent,
+} from '@ce/shared';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
@@ -57,6 +70,47 @@ function table() {
 }
 
 beforeEach(() => vi.stubGlobal('document', { hidden: false }));
+
+it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
+  const { host, game, drawn, effects, deliver } = table();
+  game.welcome(0, 2);
+  deliver(4);
+  const w = host.world;
+  const NEW = 250 as never;
+  const at = { x: 60, y: 0 };
+  const known = w.spawnEnemy(EnemyKind.Tick, 200, 0)!;
+  const enemy = { ...known, kind: NEW, ...at };
+  const shot = { owner: 1, ...at, vx: 0, vy: 0, life: 99, damage: 0 };
+  // As they come from a server that has them. Its own World is not run: it does not have them either.
+  w.step = () => {
+    w.tick++;
+    w.enemies = [known, { ...enemy, id: 900 }];
+    w.projectiles = [
+      { ...shot, id: 901, kind: NEW },
+      { ...shot, id: 902, kind: Shot.Pebble },
+    ];
+    w.pickups = [
+      { ...at, id: 903, crop: NEW, life: 9 },
+      { ...at, id: 904, crop: Crop.Chili, life: 9 },
+    ];
+    w.plots[0] = { stage: Stage.Dry, crop: NEW, t: 0 };
+    w.players.get(1)!.crop = NEW;
+    Object.assign(w.players.get(0)!.mover, PLOTS[0]);
+    for (const type of Object.values(Ev)) w.events.push({ type, ...at, a: 250 });
+    w.events.push({ type: Ev.Kill, ...at, a: EnemyKind.Tick });
+  };
+  effects.length = 0;
+  deliver(12);
+  const { b, ghosts } = drawn.at(-1)!;
+  expect(ghosts).toEqual([]);
+  expect([...b.enemies.keys()]).toEqual([known.id]);
+  expect([...b.shots.keys()]).toEqual([902]);
+  expect([...b.pickups.keys()]).toEqual([904]);
+  expect(b.plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
+  expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
+  expect(new Set(effects.filter((e) => e.type === Ev.Kill).map((e) => e.a))).toEqual(new Set([EnemyKind.Tick]));
+  expect(effects.some((e) => e.type === Ev.Awaken)).toBe(false);
+});
 
 describe('al volver a la partida', () => {
   it('sigue a la vista lo último que se vio, nunca el menú, y nada se mezcla con lo nuevo', () => {

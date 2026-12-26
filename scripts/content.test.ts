@@ -1,11 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { encodeCommand } from '../packages/shared/src/index.ts';
+import type * as Protocol from '../packages/shared/src/protocol.ts';
 
 // A new id without all its pieces must not compile. Here with the real files, on a copy with one more id.
 const ROOT = resolve(import.meta.dirname, '..');
 const LAB = join(ROOT, '.verify/content-test');
+const VERSIONS = join(ROOT, '.verify/content-versions');
 const IDS = 'packages/shared/src/content/ids.ts';
 
 beforeAll(() => {
@@ -21,7 +25,9 @@ beforeAll(() => {
   Object.assign(config.compilerOptions, { paths: { '@ce/shared': ['../shared/src/index.ts'] } });
   writeFileSync(join(LAB, 'packages/client/tsconfig.json'), JSON.stringify({ ...config, include: ['src'] }));
 });
-afterAll(() => rmSync(LAB, { recursive: true, force: true }));
+afterAll(() => {
+  for (const dir of [LAB, VERSIONS]) rmSync(dir, { recursive: true, force: true });
+});
 
 type Change = [file: string, from: string, to: string];
 
@@ -40,6 +46,44 @@ function broken(...changes: Change[]): string[] {
 
 const LOOKS = 'client/src/looks.ts';
 const REGISTRY = 'shared/src/content/index.ts';
+
+/** The protocol of a copy of shared with those changes. */
+async function protocolWith(name: string, ...changes: Change[]): Promise<typeof Protocol> {
+  const copy = join(VERSIONS, name);
+  cpSync(join(ROOT, 'packages/shared/src'), join(copy, 'packages/shared/src'), { recursive: true });
+  for (const [file, from, to] of changes) {
+    const text = readFileSync(join(copy, file), 'utf8');
+    if (!text.includes(from)) throw new Error(`${file} no longer contains "${from}": update this test`);
+    writeFileSync(join(copy, file), text.replace(from, to));
+  }
+  return (await import(pathToFileURL(join(copy, 'packages/shared/src/protocol.ts')).href)) as typeof Protocol;
+}
+
+describe('a tab that was open before a deploy', () => {
+  const JOIN = { t: 'join', name: 'Ana', code: 'ABCD' } as const;
+  const registry = `packages/${REGISTRY}`;
+
+  it.each<[string, ...Change[]]>([
+    ['crop', [IDS, 'Crop = {', 'Crop = { New: 99,'], [registry, '[Crop.Corn]: corn,', '[Crop.Corn]: corn, 99: corn,']],
+    [
+      'parasite',
+      [IDS, 'Parasite = {', 'Parasite = { New: 99,'],
+      [registry, '[Parasite.Tick]: tick,', '[Parasite.Tick]: tick, 99: tick,'],
+    ],
+    ['awakened plant', [IDS, 'Awakened = {', 'Awakened = { New: 99,']],
+    ['boss', [IDS, 'Boss = {', 'Boss = { New: 99,']],
+    ['shot', [IDS, 'Shot = {', 'Shot = { New: 99,']],
+  ])('is told to reload if the server has a new %s, without raising any number', async (name, ...changes) => {
+    const server = await protocolWith(name, ...changes);
+    expect(server.parseCommand(encodeCommand(JOIN))).toBe('outdated');
+    expect(server.parseCommand(server.encodeCommand(JOIN))).toEqual(JOIN);
+  });
+
+  it('still gets in if the content is the same', async () => {
+    const server = await protocolWith('same');
+    expect(server.parseCommand(encodeCommand(JOIN))).toEqual(JOIN);
+  });
+});
 
 describe('an id does not compile', () => {
   it.each([

@@ -188,7 +188,7 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
 
     opened = await openBrowser(options, join(work, 'perfil'), process.env.CI ? SOFTWARE_GPU : undefined);
     const { browser } = opened;
-    const download = await measureDownload(browser, (await serve(production)).url, production);
+    const download = await measureDownload(browser, (await serve(production)).url);
 
     const { server, url } = await serve(bench);
     const page = await browser.newPage();

@@ -82,6 +82,16 @@ const MAX_RETRY_MS = 2000;
 const GIVE_UP_MS = SEAT_GRACE_MS + 30_000;
 const LEAVE_MS = 500;
 
+/**
+ * Where the games are: on the server that gave the page, in its same folder, or in `server` if the build fixed another one
+ * with VITE_SERVIDOR.
+ */
+export function gamesUrl(page: string, server?: string): string {
+  const url = new URL('ws', server ? server.replace(/\/*$/, '/') : page);
+  url.protocol = url.protocol.replace('http', 'ws');
+  return url.href;
+}
+
 export class RemoteLink implements Link {
   onMessage: Link['onMessage'] = noop;
   onSnapshot: Link['onSnapshot'] = noop;
@@ -94,10 +104,15 @@ export class RemoteLink implements Link {
   private lostAt: number | null = null;
   /** Hasta la bienvenida no se envían inputs: llevarían la numeración de la conexión anterior. */
   private ready = false;
+  private readonly url: string;
+
+  constructor(url: string) {
+    this.url = url;
+  }
 
   open(first: ClientMessage): void {
     if (first.t === 'resume') this.seat = { code: first.code, token: first.token };
-    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    const ws = new WebSocket(this.url);
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
     this.expectMessage(CONNECT_MS);

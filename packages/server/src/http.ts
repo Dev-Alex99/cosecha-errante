@@ -1,20 +1,10 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { Connection } from './connection.ts';
 import { addressKey } from './limits.ts';
+import { mayConnect } from './origins.ts';
 import type { RoomManager } from './rooms.ts';
-
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.woff2': 'font/woff2',
-  '.woff': 'font/woff',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-};
+import { serveFile } from './static.ts';
 
 /** What the network needs from the rooms. `pnpm ver` puts a simulated network in between. */
 export type Rooms = Pick<RoomManager, 'rooms' | 'onText' | 'onBinary' | 'onClose'>;
@@ -26,11 +16,19 @@ export interface GameServer {
   checkAlive(): void;
 }
 
-/**
- * Serves the client build in `dist` and connects each WebSocket to the rooms. The caller listens and keeps time.
- * `behindProxy` takes the visitor's address from the proxy. Without a proxy, anyone could write any address there.
- */
-export function createGameServer(manager: Rooms, dist: string, behindProxy = false): GameServer {
+export interface ServerOptions {
+  /** Takes the visitor's address from the proxy. Without a proxy, anyone could write any address there. */
+  behindProxy?: boolean;
+  /** Pages of other sites that may play here. By default, only the one this server gives. */
+  allowedOrigins?: ReadonlySet<string>;
+}
+
+/** Serves the client build in `dist` and connects each WebSocket to the rooms. The caller listens and keeps time. */
+export function createGameServer(
+  manager: Rooms,
+  dist: string,
+  { behindProxy = false, allowedOrigins = new Set() }: ServerOptions = {},
+): GameServer {
   const http = createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();
@@ -50,22 +48,16 @@ export function createGameServer(manager: Rooms, dist: string, behindProxy = fal
       return;
     }
 
-    const file = normalize(join(dist, path === '/' ? 'index.html' : path));
-    if (!file.startsWith(dist + sep) || !existsSync(file) || !statSync(file).isFile()) {
-      res.writeHead(404).end('No encontrado');
-      return;
-    }
-    res.writeHead(200, {
-      'content-type': MIME[extname(file)] ?? 'application/octet-stream',
-      // Vite pone un hash en el nombre de los assets: se pueden cachear para siempre.
-      'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
-      'x-content-type-options': 'nosniff',
-    });
-    if (req.method === 'HEAD') res.end();
-    else createReadStream(file).pipe(res);
+    serveFile(req, res, dist, path);
   });
 
-  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 1024, perMessageDeflate: false });
+  const wss = new WebSocketServer({
+    server: http,
+    path: '/ws',
+    maxPayload: 1024,
+    perMessageDeflate: false,
+    verifyClient: ({ req }, answer) => answer(mayConnect(req.headers.origin, req.headers.host, allowedOrigins), 403),
+  });
   const alive = new WeakSet<object>();
   const connections = new WeakMap<object, Connection>();
 

@@ -1,37 +1,50 @@
-import { readFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { extname } from 'node:path';
 import type { Browser } from 'puppeteer-core';
 import type { Measures } from './budgets.ts';
 
 const ART = /^\.(png|webp|avif|jpg|svg|json)$/;
 const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
 
-/** Opens the production build as a player would and adds up what it asks for. */
-export async function measureDownload(browser: Browser, url: string, dist: string): Promise<Measures> {
+/**
+ * Opens the production build as a player would and adds up what reaches the browser through the network, with the headers
+ * and as the server compressed it.
+ */
+export async function measureDownload(browser: Browser, url: string): Promise<Measures> {
   const kB = { code: 0, art: 0, audio: 0 };
-  const seen = new Set<string>();
+  const paths = new Map<string, string>();
   const problems: string[] = [];
   const page = await browser.newPage();
   page.on('pageerror', (error) => problems.push(String(error)));
-  page.on('response', (response) => {
-    const { origin, pathname } = new URL(response.url());
-    if (origin !== url || seen.has(pathname)) return;
-    seen.add(pathname);
-    if (!response.ok()) {
-      problems.push(`${pathname}: ${response.status()}`);
-      return;
-    }
-    const bytes = readFileSync(join(dist, pathname === '/' ? 'index.html' : pathname));
-    const type = ART.test(extname(pathname)) ? 'art' : AUDIO.test(extname(pathname)) ? 'audio' : 'code';
-    // Fonts, pictures and sound are already compressed.
-    kB[type] += Math.min(bytes.length, gzipSync(bytes).length) / 1000;
+  const cdp = await page.createCDPSession();
+  cdp.on('Network.responseReceived', ({ requestId, response }) => {
+    const { origin, pathname } = new URL(response.url);
+    if (origin !== url) return;
+    paths.set(requestId, pathname);
+    if (response.status >= 400) problems.push(`${pathname}: ${response.status}`);
+  });
+  const count = (requestId: string, bytes: number): void => {
+    const path = paths.get(requestId);
+    if (path === undefined) return;
+    const type = ART.test(extname(path)) ? 'art' : AUDIO.test(extname(path)) ? 'audio' : 'code';
+    kB[type] += bytes / 1000;
+  };
+  // The whole size is only known at the end. A file asked for in parts counts once for each part.
+  cdp.on('Network.loadingFinished', ({ requestId, encodedDataLength }) => count(requestId, encodedDataLength));
+  const received = new Map<string, number>();
+  cdp.on('Network.dataReceived', ({ requestId, encodedDataLength }) => {
+    received.set(requestId, (received.get(requestId) ?? 0) + encodedDataLength);
+  });
+  cdp.on('Network.loadingFailed', ({ requestId, errorText, canceled }) => {
+    // The browser drops the rest of a sound when it jumps to another part, but what came had travelled.
+    if (canceled) count(requestId, received.get(requestId) ?? 0);
+    else if (paths.has(requestId)) problems.push(`${paths.get(requestId)}: ${errorText}`);
   });
   try {
+    await cdp.send('Network.enable');
     await page.goto(url, { waitUntil: 'networkidle0' });
     await page.waitForSelector('#stage canvas', { timeout: 10_000 });
     const initial = kB.code + kB.art + kB.audio;
-    const files = seen.size;
+    const files = new Set(paths.values()).size;
     await page.click('#solo');
     await page.waitForNetworkIdle({ idleTime: 300 });
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);

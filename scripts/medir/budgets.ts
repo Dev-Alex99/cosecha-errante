@@ -26,7 +26,7 @@ export const BUDGETS = {
   leakedNodes: { label: 'nodos del DOM que quedan', unit: '', max: 0, ci: 0 },
   leakedSprites: { label: 'sprites que quedan', unit: '', max: 5, ci: 5 },
 
-  code: { label: 'código, estilos y fuente (gzip)', unit: 'kB', max: 200, ci: 200 },
+  code: { label: 'código, estilos y fuente', unit: 'kB', max: 200, ci: 200 },
   /** The common atlas (100) and the one of the first biome (120). */
   art: { label: 'arte al empezar', unit: 'kB', max: 220, ci: 220 },
   initial: { label: 'descarga inicial', unit: 'kB', max: 420, ci: 420 },

@@ -91,16 +91,24 @@ describe('un enemigo', () => {
     expect([body.x, body.y]).toEqual([7, 8 + FEET]);
   });
 
-  it('anda también cuando solo sube o baja', () => {
-    const tick = { kind: EnemyKind.Tick };
-    const bodyOf = (dy: number): Texture => {
+  it('anda también cuando solo sube o baja, y dos seguidos no van al paso', () => {
+    /** Everything that is seen of it in two seconds. */
+    const film = (dy: number, id = 1): Texture[] => {
       scene.layers = new Layers();
-      show(new Enemies(scene), [view(tick)], [view({ ...tick, y: dy })]);
-      return visible(scene.layers.bodies)[0].texture;
+      scene.time = 0;
+      const enemies = new Enemies(scene);
+      const tick = { kind: EnemyKind.Tick, id };
+      return Array.from({ length: 60 }, () => {
+        scene.time += 1 / 30;
+        show(enemies, [view(tick)], [view({ ...tick, y: dy })]);
+        return visible(scene.layers.bodies)[0].texture;
+      });
     };
-    const drawings = (name: string): Texture[] => packedClips.get(name)!.layers.body!.map((f) => f!.texture);
-    expect(drawings('tick.walk')).toContain(bodyOf(3));
-    expect(drawings('tick.rest')).toContain(bodyOf(0));
+    const drawings = (name: string): Set<Texture> =>
+      new Set(packedClips.get(name)!.layers.body!.map((f) => f!.texture));
+    expect(new Set(film(3))).toEqual(drawings('tick.walk'));
+    expect(new Set(film(0))).toEqual(drawings('tick.rest'));
+    expect(film(3, 2)).not.toEqual(film(3, 1));
   });
 
   it('enseña su vida cuando le falta, encima de la cabeza', () => {
@@ -189,6 +197,8 @@ it('una imagen quieta se sujeta por donde se dice y mide lo que mide', () => {
   const figure = new Figure(scene.layers, Texture.EMPTY, { hold: 0.5 });
   expect(figure.body.visible).toBe(false);
   figure.draw(art(1), 0, 0, 0, createStance());
+  // Without the layers it does not have.
+  expect([scene.layers.bodies, scene.layers.shadows].map((l) => l.children.length)).toEqual([1, 0]);
   expect(figure.height).toBe(9);
   figure.body.rotation = 1;
   figure.hide();
@@ -215,6 +225,8 @@ it('cada fotograma sale de su trozo del atlas y se sujeta por los pies de la ent
     const { x, y, width, height } = frame.texture.frame;
     return [x, y, width, height, ...[-frame.ax * width, -frame.ay * height].map((v) => Math.round(v) || 0)];
   };
+  const textures = [...packedClips.values()].flatMap(({ layers }) => Object.values(layers).flat());
+  expect(new Set(textures.map((f) => f?.texture.source ?? source))).toEqual(new Set([source]));
   for (const [name, { layers }] of Object.entries(packed.clips)) {
     const clip = packedClips.get(name)!;
     const cut = Object.fromEntries(Object.entries(clip.layers).map(([layer, list]) => [layer, list.map(said)]));

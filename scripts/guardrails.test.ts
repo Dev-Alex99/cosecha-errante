@@ -24,22 +24,32 @@ const PLACEHOLDERS = ['shared/src', 'shared/test', 'server/src', 'client/src'].m
 
 const TOOLS = {
   tsc: () => [join(BIN, 'tsc'), '-p', 'packages/shared'],
-  oxlint: (file: string) => [join(BIN, 'oxlint'), '--format=unix', file],
+  oxlint: (files: string[]) => [join(BIN, 'oxlint'), '--format=unix', ...files],
   typecheck: () => [process.execPath, 'scripts/typecheck.mjs'],
   'check-files': () => [process.execPath, 'scripts/check-files.mjs'],
 };
 
 let dir = '';
 
-/** Runs a tool on one file placed in an empty copy of the repository layout, with the real configuration. */
-function check(tool: keyof typeof TOOLS, file: string, code: string): string {
+function place(file: string, code: string): void {
   const path = join(dir, file);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, code);
-  const [command, ...args] = TOOLS[tool](file);
+}
+
+/** Runs a tool in an empty copy of the repository layout, with the real configuration. */
+function run(tool: keyof typeof TOOLS, files: string[]): string {
+  const [command, ...args] = TOOLS[tool](files);
   const { status, stdout, stderr } = spawnSync(command, args, { cwd: dir, encoding: 'utf8' });
-  rmSync(path);
   return status === 0 ? 'ok' : stdout + stderr;
+}
+
+/** Runs a tool with one file placed there. */
+function check(tool: keyof typeof TOOLS, file: string, code: string): string {
+  place(file, code);
+  const output = run(tool, [file]);
+  rmSync(join(dir, file));
+  return output;
 }
 
 beforeAll(() => {
@@ -75,7 +85,7 @@ describe('lint rejects', () => {
   const client = 'packages/client/src/bad.ts';
   const server = 'packages/server/src/bad.ts';
 
-  it.each([
+  const CASES = [
     ['Math.random in shared', shared, 'export const x = Math.random();', 'no-restricted-properties'],
     [
       'writing to a socket past the cap',
@@ -109,8 +119,18 @@ describe('lint rejects', () => {
     ['shared files by path', client, "export * from '../../shared/src/world.ts';", 'no-restricted-imports'],
     ['unhandled promises', server, 'Promise.resolve(1);', 'no-floating-promises'],
     ['files over the size cap', client, 'export {};\n'.repeat(501), 'max-lines'],
-  ])('%s', (_name, file, code, rule) => {
-    expect(check('oxlint', file, code)).toContain(rule);
+  ] as const;
+  /** Where each case is written: they all go through one run, because starting the tool takes longer than its work. */
+  const files = CASES.map(([, file], i) => file.replace('bad', `bad${i}`));
+  let output: string[];
+  beforeAll(() => {
+    files.forEach((file, i) => place(file, CASES[i][2]));
+    output = run('oxlint', files).split('\n');
+    for (const file of files) rmSync(join(dir, file));
+  });
+
+  it.each(CASES.map(([name, , , rule], i) => [name, files[i], rule]))('%s', (_name, file, rule) => {
+    expect(output.filter((line) => line.startsWith(file)).join('\n')).toContain(rule);
   });
 
   it('nothing in ordinary code', () => {

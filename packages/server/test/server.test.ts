@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { connect as connectTcp, createServer, type AddressInfo } from 'node:net';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it, type TestContext } from 'vitest';
 import { PROTOCOL_VERSION } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 
@@ -12,27 +12,30 @@ const CREATE = JSON.stringify({ v: PROTOCOL_VERSION, t: 'create', name: 'Ana' })
 const HANDSHAKE =
   'GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
   'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n';
-let child: ChildProcess | undefined;
 
-/** Starts the real server, as tools do, and reads its log one line at a time. */
-function start(port: number, nodeOptions: string[] = []): () => Promise<LogEvent> {
-  const server = spawn(process.execPath, [...nodeOptions, ENTRY], {
+interface Running {
+  child: ChildProcess;
+  /** Its log, one line at a time. */
+  next: () => Promise<LogEvent>;
+}
+
+/** Starts the real server, as tools do, until the test ends. */
+function start({ onTestFinished }: TestContext, port: number, nodeOptions: string[] = []): Running {
+  const child = spawn(process.execPath, [...nodeOptions, ENTRY], {
     env: { ...process.env, PORT: String(port), LISTEN_HOST: '127.0.0.1' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
-  child = server;
-  const lines = createInterface({ input: server.stdout })[Symbol.asyncIterator]();
-  return async () => JSON.parse((await lines.next()).value) as LogEvent;
+  onTestFinished(async () => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    child.kill();
+    await once(child, 'exit');
+  });
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  return { child, next: async () => JSON.parse((await lines.next()).value) as LogEvent };
 }
 
-afterEach(async () => {
-  if (child?.exitCode !== null || child.signalCode !== null) return;
-  child.kill();
-  await once(child, 'exit');
-});
-
-it('with PORT=0 logs the real port first, then one JSON line per event', async () => {
-  const next = start(0);
+it.concurrent('with PORT=0 logs the real port first, then one JSON line per event', async (test) => {
+  const { next } = start(test, 0);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
   expect(first.port).toBeGreaterThan(0);
@@ -49,8 +52,8 @@ it('with PORT=0 logs the real port first, then one JSON line per event', async (
   expect(await next()).toMatchObject({ event: 'leave', player: 0 });
 });
 
-it('an anonymous hostile message does not end the process nor the games of others', async () => {
-  const next = start(0);
+it.concurrent('an anonymous hostile message does not end the process nor the games of others', async (test) => {
+  const { next } = start(test, 0);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
   const connect = async (): Promise<WebSocket> => {
@@ -74,9 +77,9 @@ it('an anonymous hostile message does not end the process nor the games of other
   evil.close();
 });
 
-it('a client that never reads the replies does not use up the memory nor end the games of others', async () => {
+it.concurrent('a client that never reads the replies does not use up the memory nor end the games of others', async (test) => {
   // Little memory, so that piling up replies ends the process in seconds.
-  const next = start(0, ['--max-old-space-size=64']);
+  const { next } = start(test, 0, ['--max-old-space-size=64']);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
   const player = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
@@ -102,20 +105,20 @@ it('a client that never reads the replies does not use up the memory nor end the
   player.close();
 }, 20_000);
 
-it('logs an error and exits when the port is taken', async () => {
+it.concurrent('logs an error and exits when the port is taken', async (test) => {
   const holder = createServer().listen(0, '127.0.0.1');
   await once(holder, 'listening');
   const { port } = holder.address() as AddressInfo;
-  const next = start(port);
+  const { child, next } = start(test, port);
   const event = await next();
   expect(event).toMatchObject({ event: 'error', message: expect.stringContaining(`port ${port} is already in use`) });
-  if (child?.exitCode === null) await once(child, 'exit');
-  expect(child?.exitCode).toBe(1);
+  if (child.exitCode === null) await once(child, 'exit');
+  expect(child.exitCode).toBe(1);
   holder.close();
 });
 
-it('on SIGTERM tells the players before ending, without waiting for those who never answer', async () => {
-  const next = start(0);
+it.concurrent('on SIGTERM tells the players before ending, without waiting for those who never answer', async (test) => {
+  const { child, next } = start(test, 0);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
   const player = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
@@ -130,9 +133,9 @@ it('on SIGTERM tells the players before ending, without waiting for those who ne
   await once(mute, 'data');
 
   const closed = once(player, 'close');
-  const exited = once(child!, 'exit');
+  const exited = once(child, 'exit');
   const asked = performance.now();
-  child!.kill('SIGTERM');
+  child.kill('SIGTERM');
   await closed;
   expect(JSON.parse(texts.at(-1)!)).toEqual({ t: 'error', reason: 'restarting' });
   expect(await exited).toEqual([0, null]);

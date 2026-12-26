@@ -109,12 +109,13 @@ describe('in a browser', { timeout: 60_000 }, () => {
 
   it('the same command gives the same pictures and state, and leaves nothing running', async () => {
     const steps = 'mover:d rafaga:3:50 mover:alto usar:3 captura';
-    for (const name of ['a', 'b']) {
+    const playAndCheck = async (name: string): Promise<void> => {
       const { ok, text } = await play(name, steps);
       expect(text).toContain(software ? 'por SOFTWARE' : 'webgl real');
       expect(ok).toBe(true);
       expect(alive(name)).toEqual([]);
-    }
+    };
+    await Promise.all(['a', 'b'].map(playAndCheck));
     const files = (name: string) =>
       ['01.png', '02.png', 'estado.json'].map((file) => readFileSync(join(OUT, name, file), 'base64'));
     expect(files('a')).toEqual(files('b'));
@@ -150,7 +151,8 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(kill).toBe(hit);
   });
 
-  it('fails on a console error', async () => {
+  // These four at once: each one is a browser that opens, takes a picture and closes.
+  it.concurrent('fails on a console error', async () => {
     const broken = join(OUT, 'dist-console');
     cpSync(dist, broken, { recursive: true });
     const index = join(broken, 'index.html');
@@ -164,7 +166,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(text).toContain('consola.log (1 errores)');
   });
 
-  it('fails when the server throws, and still leaves a picture and nothing running', async () => {
+  it.concurrent('fails when the server throws, and still leaves a picture and nothing running', async () => {
     const scenario: Scenario = {
       ...SCENARIOS.granja,
       setUp: (w) => {
@@ -181,13 +183,13 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(alive('server')).toEqual([]);
   });
 
-  it('fails when the graphics are not real', async () => {
+  it.concurrent('fails when the graphics are not real', async () => {
     const { ok, text } = await play('software', 'captura', { gpu: SOFTWARE_GPU, acceptSoftware: false });
     expect(ok).toBe(false);
     expect(text).toContain('dibuja por software');
   });
 
-  it('without WebGL the game says so instead of drawing something else', async () => {
+  it.concurrent('without WebGL the game says so instead of drawing something else', async () => {
     const { ok, text } = await play('no-webgl', 'captura', { gpu: ['--disable-3d-apis'] });
     expect(ok).toBe(false);
     expect(text).toContain('El juego necesita WebGL');

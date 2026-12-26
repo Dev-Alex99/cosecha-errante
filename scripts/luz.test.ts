@@ -5,7 +5,7 @@ import { distance, labOf, type Rgb } from './luz/color.ts';
 import { judge } from './luz/limits.ts';
 import { edgeContrast, legibility, litShare, shimmer, type Box } from './luz/measure.ts';
 import type { Picture } from './luz/picture.ts';
-import { luz } from './luz/run.ts';
+import { luz, type Lab } from './luz/run.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/luz-test');
 
@@ -100,23 +100,25 @@ const swap =
 
 describe('the night of the game', { timeout: 90_000 }, () => {
   afterAll(() => rmSync(WORK, { recursive: true, force: true }));
+  /** The same part of the world with a quarter of the pixels: CI draws them by software. */
+  const lab: Lab = { work: WORK, size: { width: 640, height: 360 } };
   const failures = (results: Parameters<typeof judge>[0]): string[] =>
     judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
 
   it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
-    expect(failures(await luz(['warning', 'shimmer', 'lit'], { work: WORK }))).toEqual([]);
+    expect(failures(await luz(['warning', 'shimmer', 'lit'], { ...lab }))).toEqual([]);
   });
 
   it('the measures notice a pattern fixed to the screen and lights that add up', async () => {
     const onScreen = '(int(gl_FragCoord.y) / 2 & 3) * 4 + (int(gl_FragCoord.x) / 2 & 3)';
-    const fixed = await luz(['shimmer'], { work: WORK, spoil: swap('(unit.y & 3) * 4 + (unit.x & 3)', onScreen) });
+    const fixed = await luz(['shimmer'], { ...lab, spoil: swap('(unit.y & 3) * 4 + (unit.x & 3)', onScreen) });
     expect(fixed.shimmer.camera).toBeGreaterThan(1);
-    const added = await luz(['lit'], { work: WORK, spoil: swap('blendMode = "max"', 'blendMode = "screen"') });
+    const added = await luz(['lit'], { ...lab, spoil: swap('blendMode = "max"', 'blendMode = "screen"') });
     expect(failures(added)).toEqual(['suelo']);
   });
 
   it('is seen, and nothing is said in the console, on a card that does not take the shader', async () => {
-    const { warning, lit } = await luz(['warning', 'lit'], { work: WORK, spoil: swap('texelFetch(', 'nothing(') });
+    const { warning, lit } = await luz(['warning', 'lit'], { ...lab, spoil: swap('texelFetch(', 'nothing(') });
     expect(failures({ warning })).toEqual([]);
     expect(lit.alone).toBeGreaterThan(2);
     expect(lit.together).toBeLessThan(80);

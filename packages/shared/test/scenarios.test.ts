@@ -7,6 +7,7 @@ import {
   EnemyKind,
   MAX_ENEMIES,
   MAX_PLAYERS,
+  PLAYER,
   PLOTS,
   Phase,
   Stage,
@@ -93,6 +94,12 @@ describe('escenarios', () => {
       expect([...w.players.values()].some((p) => p.downed)).toBe(false);
     }
     expect(shots / 10).toBeGreaterThan(15);
+  });
+
+  it('en ausente los enemigos pasan de largo a su lado y nadie pierde vida por él', () => {
+    const w = buildWorld(SCENARIOS.ausente);
+    play(w, 6);
+    expect(w.players.get(1)).toMatchObject({ absent: true, hp: PLAYER.hp });
   });
 
   it('en cuatro-jugadores el equipo levanta al caído', () => {

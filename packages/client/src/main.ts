@@ -1,20 +1,26 @@
 import '@fontsource/jersey-15/latin-400.css';
 import './style.css';
-import { Phase, type ClientMessage, type RosterEntry, type ServerMessage } from '@ce/shared';
+import { Phase, type ClientMessage, type ErrorReason, type RosterEntry, type ServerMessage } from '@ce/shared';
 import { onPlay, toggleMute, unlockAudio } from './audio.ts';
 import { Game } from './game.ts';
 import { $, Hud } from './hud.ts';
 import { Controls } from './input.ts';
-import { LocalLink, RemoteLink, type Link } from './net.ts';
+import { LocalLink, RemoteLink, savedSeat, type Link } from './net.ts';
 import { View } from './view.ts';
 
-const ERRORS = {
+const ERRORS: Record<ErrorReason, string> = {
   full: 'La sala ya tiene 4 jugadores.',
   'not-found': 'No existe ninguna sala con ese código.',
   busy: 'El servidor está lleno. Prueba en unos minutos.',
   'bad-request': 'El servidor no entendió la petición.',
   'room-failed': 'La sala falló. Recarga la página y crea otra.',
-} as const;
+  outdated: 'Hay una versión nueva del juego. Recarga la página.',
+  replaced: 'Seguiste la partida en otra pestaña. Recarga esta para volver aquí.',
+  restarting: 'El servidor se reinicia y la partida terminó. Recarga en un minuto.',
+  'too-many-rooms': 'Hay demasiadas salas abiertas desde tu red. Cierra alguna o únete a una.',
+  'too-many-tries': 'Demasiados intentos seguidos. Espera un minuto y recarga la página.',
+};
+const SEAT_IS_GONE = 'Tu asiento ya no está. Prueba a entrar con el código o crea otra sala.';
 
 const view = new View();
 try {
@@ -31,12 +37,14 @@ const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
 
 let game: Game | null = null;
+let current: Link | null = null;
 let roster: RosterEntry[] = [];
 let me = -1,
   code = '';
 
 nameInput.value = localStorage.getItem('ce:name') ?? '';
-codeInput.value = new URLSearchParams(location.search).get('sala') ?? '';
+const invitation = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase();
+codeInput.value = invitation;
 
 function setBusy(busy: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#play button')) b.disabled = busy;
@@ -74,9 +82,14 @@ function showLobby(phase: number): void {
   if (!lobby.open) lobby.showModal();
 }
 
-function connect(link: Link, open: () => void): void {
-  setBusy(true);
+function connect(link: Link, open: () => void, returning = false): void {
+  // Only when starting something else while still trying to return to a seat.
+  void current?.leave();
+  current = link;
+  // Returning can take as long as the seat lasts: meanwhile, the player may prefer to start something else.
+  setBusy(!returning);
   $('#error').textContent = '';
+  $('#status').textContent = returning ? 'Volviendo a tu partida…' : '';
   const next = new Game(link, view, hud, controls);
   next.onPhase = showLobby;
   link.onMessage = (m: ServerMessage) => {
@@ -92,24 +105,36 @@ function connect(link: Link, open: () => void): void {
       roster = m.players;
       hud.team(roster, me);
       if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
-    } else if (game)
-      hud.banner(m.reason === 'room-failed' ? ERRORS[m.reason] : 'Se perdió la partida. Recarga la página.', Infinity);
-    else {
-      $('#error').textContent = ERRORS[m.reason];
-      setBusy(false);
+    } else {
+      const lostSeat = m.reason === 'not-found' && (returning || game);
+      // A newer server may give a reason this version does not know, and then reloading is the answer.
+      const text = lostSeat ? SEAT_IS_GONE : (ERRORS[m.reason] ?? ERRORS.outdated);
+      if (game) connectionNotice(lostSeat ? 'Tu asiento ya no está. Recarga la página para entrar otra vez.' : text);
+      else fail(text);
     }
   };
   link.onStatus = (s) => {
-    if (s === 'open') hud.clearBanner();
-    else if (s === 'reconnecting') hud.banner('Reconectando…', Infinity);
-    else if (game) hud.banner('Sin conexión. Recarga la página.', Infinity);
-    else {
-      $('#error').textContent = 'No se pudo conectar con el servidor.';
-      setBusy(false);
-    }
+    if (s === 'open') connectionNotice('');
+    else if (s === 'reconnecting') connectionNotice('Reconectando…');
+    else if (game) connectionNotice('Sin conexión. Revisa tu red y recarga la página.');
+    else fail('No se pudo conectar con el servidor. Revisa tu red y prueba otra vez.');
   };
   $('#go').onclick = () => link.send({ t: next.latest?.phase === Phase.Lobby ? 'start' : 'restart' });
   open();
+}
+
+/** While there is one, nothing the player asks for can arrive. The dialog covers the banner, so it shows it too. */
+function connectionNotice(text: string): void {
+  if (text) hud.banner(text, Infinity);
+  else hud.clearBanner();
+  $('#lobbyNotice').textContent = text;
+  $<HTMLButtonElement>('#go').disabled = text !== '';
+}
+
+function fail(text: string): void {
+  $('#status').textContent = '';
+  $('#error').textContent = text;
+  setBusy(false);
 }
 
 function playerName(): string {
@@ -120,7 +145,9 @@ function playerName(): string {
 }
 function online(first: ClientMessage): void {
   const link = new RemoteLink();
-  connect(link, () => link.open(first));
+  // Browsers freeze the page they leave, with its connection open, in case the player goes back to it.
+  addEventListener('pagehide', () => link.disconnect());
+  connect(link, () => link.open(first), first.t === 'resume');
 }
 
 $('#solo').onclick = () => {
@@ -140,12 +167,21 @@ $('#play').onsubmit = (e) => {
   }
 };
 $('#leave').onclick = () => {
-  location.href = location.pathname;
+  $<HTMLButtonElement>('#leave').disabled = true;
+  void current?.leave().then(() => (location.href = location.pathname));
 };
 lobby.addEventListener('cancel', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
 });
+
+const seat = savedSeat();
+// An invitation to another room wins over the seat this tab had.
+if (seat && (!invitation || invitation === seat.code)) {
+  online({ t: 'resume', ...seat });
+  // Browsers only allow sound after a gesture, and nobody clicks anything to return.
+  for (const gesture of ['pointerdown', 'keydown'] as const) addEventListener(gesture, unlockAudio, { once: true });
+}
 
 // El navegador deja de llamar a requestAnimationFrame con la pestaña oculta: en solitario eso pausa la partida.
 let last = performance.now(),

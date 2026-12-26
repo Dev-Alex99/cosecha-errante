@@ -142,6 +142,13 @@ label input {
   text-transform: uppercase;
   letter-spacing: 0.25em;
 }
+#status:empty,
+#lobbyNotice:empty {
+  display: none;
+}
+#lobbyNotice {
+  color: var(--gold);
+}
 #error {
   color: #ff9a8f;
   min-height: 1.3em;
@@ -353,9 +360,11 @@ dialog p {
   translate: -50% 0;
   font-size: clamp(1.5rem, 3.6vw, 2.6rem);
   text-align: center;
+  text-wrap: balance;
+  width: max-content;
+  max-width: 92vw;
   opacity: 0;
   transition: opacity 0.3s;
-  white-space: nowrap;
 }
 #banner.show {
   opacity: 1;

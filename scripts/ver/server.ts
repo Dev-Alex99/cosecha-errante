@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { createGameServer, type GameServer, type Rooms } from '../../packages/server/src/http.ts';
 import type { LogEvent } from '../../packages/server/src/log.ts';
 import { RoomManager, type Client } from '../../packages/server/src/rooms.ts';
-import { Phase, TICK_RATE, encodeInput, type World } from '../../packages/shared/src/index.ts';
+import { Phase, TICK_RATE, encodeCommand, encodeInput, type World } from '../../packages/shared/src/index.ts';
 import { buildWorld, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { botInput } from '../../packages/shared/test/bot.ts';
 import type { Options } from './options.ts';
@@ -54,7 +54,7 @@ export class ScenarioServer {
           });
         // Through the wire as well, or it would overtake the message that explains it.
         const close: Client['close'] = () => this.down.send(this.now, () => client.close());
-        far = { send, pending: () => client.pending(), close };
+        far = { address: client.address, send, pending: () => client.pending(), close };
         wrapped.set(client, far);
       }
       return far;
@@ -120,8 +120,8 @@ export class ScenarioServer {
   enter(scenario: Scenario): void {
     const [room] = this.manager.rooms.values();
     for (let id = 1; id < scenario.players; id++) {
-      const bot: Client = { send: () => {}, pending: () => 0, close: () => {} };
-      this.manager.onText(bot, JSON.stringify({ t: 'join', name: BOT_NAMES[id - 1], code: room.code }));
+      const bot: Client = { address: 'bot', send: () => {}, pending: () => 0, close: () => {} };
+      this.manager.onText(bot, encodeCommand({ t: 'join', name: BOT_NAMES[id - 1], code: room.code }));
       this.bots.set(id, bot);
     }
     const world = buildWorld(scenario);

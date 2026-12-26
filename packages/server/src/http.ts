@@ -2,6 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer } from 'ws';
+import { addressKey } from './limits.ts';
 import type { Client, RoomManager } from './rooms.ts';
 
 const MIME: Record<string, string> = {
@@ -24,8 +25,11 @@ export interface GameServer {
   checkAlive(): void;
 }
 
-/** Serves the client build in `dist` and connects each WebSocket to the rooms. The caller listens and keeps time. */
-export function createGameServer(manager: Rooms, dist: string): GameServer {
+/**
+ * Serves the client build in `dist` and connects each WebSocket to the rooms. The caller listens and keeps time.
+ * `behindProxy` takes the visitor's address from the proxy. Without a proxy, anyone could write any address there.
+ */
+export function createGameServer(manager: Rooms, dist: string, behindProxy = false): GameServer {
   const http = createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();
@@ -65,7 +69,15 @@ export function createGameServer(manager: Rooms, dist: string): GameServer {
 
   wss.on('connection', (ws, req) => {
     req.socket.setNoDelay(true);
+    // The proxy adds the address it sees at the end; what comes before was written by the visitor.
+    const forwarded = behindProxy
+      ? String(req.headers['x-forwarded-for'] ?? '')
+          .split(',')
+          .at(-1)
+          ?.trim()
+      : '';
     const client: Client = {
+      address: addressKey(forwarded || (req.socket.remoteAddress ?? '')),
       send: (d) => ws.send(d),
       pending: () => ws.bufferedAmount,
       close: () => {

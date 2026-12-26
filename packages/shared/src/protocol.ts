@@ -11,15 +11,31 @@ const POS = 16; // 1/16 de píxel
 const ACK_OFFSET = 4;
 const INPUT_BYTES = 12;
 
+/**
+ * Raise it with any change to the messages, inputs or snapshots: two versions do not fail when they talk, they read
+ * garbage. Tabs opened before a deploy are told to reload.
+ */
+export const PROTOCOL_VERSION = 1;
+
+/** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
+export const SEAT_GRACE_MS = 45_000;
+
 export type ClientMessage =
   | { t: 'create'; name: string }
   | { t: 'join'; name: string; code: string }
   | { t: 'resume'; code: string; token: string }
   | { t: 'start' }
-  | { t: 'restart' };
+  | { t: 'restart' }
+  /** Gives the seat up at once. Without it, a closed connection keeps the seat for a while. */
+  | { t: 'leave' };
 
-/** Text comes from anyone: returns null unless it is a well-formed command, with only the fields the command has. */
-export function parseCommand(text: string): ClientMessage | null {
+export const encodeCommand = (m: ClientMessage): string => JSON.stringify({ v: PROTOCOL_VERSION, ...m });
+
+/**
+ * Text comes from anyone: returns null unless it is a well-formed command, with only the fields the command has.
+ * The commands that open a session check the version before anything else, because the rest may have changed with it.
+ */
+export function parseCommand(text: string): ClientMessage | 'outdated' | null {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -27,7 +43,8 @@ export function parseCommand(text: string): ClientMessage | null {
     return null;
   }
   if (typeof raw !== 'object' || raw === null) return null;
-  const { t, name, code, token } = raw as Record<string, unknown>;
+  const { t, v, name, code, token } = raw as Record<string, unknown>;
+  if ((t === 'create' || t === 'join' || t === 'resume') && v !== PROTOCOL_VERSION) return 'outdated';
   switch (t) {
     case 'create':
       return typeof name === 'string' ? { t, name } : null;
@@ -37,6 +54,7 @@ export function parseCommand(text: string): ClientMessage | null {
       return typeof code === 'string' && typeof token === 'string' ? { t, code, token } : null;
     case 'start':
     case 'restart':
+    case 'leave':
       return { t };
     default:
       return null;
@@ -49,11 +67,25 @@ export interface RosterEntry {
   online: boolean;
 }
 
+export type ErrorReason =
+  | 'full'
+  | 'not-found'
+  | 'busy'
+  | 'bad-request'
+  | 'room-failed'
+  | 'outdated'
+  /** The same seat was resumed from another connection. */
+  | 'replaced'
+  /** The server is shutting down, and the games end with it. */
+  | 'restarting'
+  | 'too-many-rooms'
+  | 'too-many-tries';
+
 export type ServerMessage =
   | { t: 'welcome'; id: number; code: string; token: string; snapshotEvery: number }
   | { t: 'roster'; players: RosterEntry[] }
   /** Always the last message: the server closes the connection after it. */
-  | { t: 'error'; reason: 'full' | 'not-found' | 'busy' | 'bad-request' | 'room-failed' };
+  | { t: 'error'; reason: ErrorReason };
 
 export interface PlayerView extends Mover {
   id: number;

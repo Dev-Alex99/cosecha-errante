@@ -266,6 +266,7 @@ export class Session {
         ...at(p.mover),
         vida: Math.ceil(p.hp),
         caído: p.downed,
+        ausente: p.absent,
         bajas: p.kills,
       })),
       enemigos: w.enemies.map((e) => ({ tipo: ENEMIES[e.kind].name, ...at(e), vida: Math.ceil(e.hp) })),

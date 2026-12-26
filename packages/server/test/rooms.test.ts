@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
+import { PROTOCOL_VERSION, encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 import { RoomManager, type Client } from '../src/rooms.ts';
 
@@ -7,6 +7,10 @@ class Fake implements Client {
   json: ServerMessage[] = [];
   binary = 0;
   closed = false;
+  readonly address: string;
+  constructor(address = '10.0.0.1') {
+    this.address = address;
+  }
   send(d: string | Uint8Array): void {
     if (typeof d === 'string') this.json.push(JSON.parse(d));
     else this.binary++;
@@ -21,7 +25,7 @@ class Fake implements Client {
     return this.json.findLast((m) => m.t === t) as Extract<ServerMessage, { t: T }>;
   }
 }
-const say = (m: RoomManager, c: Client, o: object): void => m.onText(c, JSON.stringify(o));
+const say = (m: RoomManager, c: Client, o: object): void => m.onText(c, JSON.stringify({ v: PROTOCOL_VERSION, ...o }));
 
 describe('salas', () => {
   it('admite 4 jugadores y rechaza al quinto', () => {
@@ -45,6 +49,7 @@ describe('salas', () => {
       c = new Fake();
     say(m, a, { t: 'create', name: 'Ana' });
     const { code, token, id } = a.last('welcome');
+    say(m, a, { t: 'start' });
     m.onClose(a);
     now = 30_000;
     m.sweep();
@@ -165,6 +170,20 @@ describe('salas', () => {
     expect([...m.rooms.keys()]).toEqual([other.last('welcome').code]);
     expect(a.last('error').reason).toBe('room-failed');
     expect(other.closed).toBe(false);
+  });
+
+  it('si la partida lanza cuando alguien pierde la conexión, se avisa a los que quedan', () => {
+    const m = new RoomManager();
+    const [a, b] = [new Fake(), new Fake()];
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code } = a.last('welcome');
+    say(m, b, { t: 'join', name: 'Bea', code });
+    m.rooms.get(code)!.host.setAbsent = () => {
+      throw new Error('broken content');
+    };
+    m.onClose(b);
+    expect(m.rooms.size).toBe(0);
+    expect(a.last('error').reason).toBe('room-failed');
   });
 
   it('cierra la conexión de quien recibe un error', () => {

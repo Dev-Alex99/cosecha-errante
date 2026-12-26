@@ -1,3 +1,6 @@
 #!/bin/sh
 # Fast checks only; the full gate is `pnpm verify`, which CI also runs. `pnpm install` enables this hook.
-pnpm --silent format:check && pnpm --silent lint
+if pnpm --silent format:check && pnpm --silent lint; then exit 0; fi
+echo
+echo 'COMMIT REJECTED: nothing was committed. The reason is above; `pnpm format` corrects the format.'
+exit 1

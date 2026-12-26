@@ -32,12 +32,13 @@ Lo que la máquina no puede juzgar está en [CODING_STANDARDS.md](CODING_STANDAR
 
 ## Añadir un cultivo, un enemigo o un disparo
 
-Vive en un archivo de `packages/shared/src/content/`, con sus números y lo que hace. `defs.ts` dice qué debe tener.
+Vive en dos archivos con el mismo nombre: en `packages/shared/src/content/`, sus números y lo que hace; en `packages/client/src/entities/`, su **ficha**: cómo se ve, qué luz da y cómo suena. `defs.ts` y `card.ts` dicen qué debe tener cada uno.
 
 1. **Id:** en `ids.ts`, el primero libre de los reservados para su familia. Un id no cambia ni se reutiliza nunca.
 2. **Archivos:** `crops/<cultivo>.ts` con `enemies/awakened-<cultivo>.ts`, o `enemies/<enemigo>.ts`. Lo que hacen varios enemigos está en `enemies/moves.ts`.
-3. **Registro:** `content/index.ts`, y el aspecto en `packages/client/src/looks.ts`. `pnpm typecheck` nombra lo que falte.
-4. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
+3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings.ts`.
+4. **Registro:** los dos `index.ts`, el de `content/` y el de `entities/`. `pnpm typecheck` nombra lo que falte.
+5. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
 
 Actúa sobre la partida con los métodos del `World` que recibe; no importa el registro ni `world.ts`, y el lint rechaza ese ciclo. `content.test.ts` prueba por sí solo las reglas comunes a todo contenido: en la prueba nueva va lo que solo hace el tuyo.
 
@@ -46,10 +47,14 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 - Nace en el primero. `think` se ejecuta una vez por tick, mira `e.state` y `e.age` (ticks que lleva en él) y cambia con `enter(e, 'otro')`.
 - Pon `ticks` si siempre dura lo mismo: el cliente sabe así cuándo caerá el golpe. `untouchable` hace que nada le dé ni lo empuje.
 - Si usa `attackHeart`, `bite` o `shootFrom`, declara también `...COMMON`. Un golpe propio lleva nombres propios, no `warn`.
-- `looks.ts` pide cómo se ve cada estado.
+- Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse.
 - **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** `night`, la noche en que viene; al morir no suelta nada.
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
+
+**La ficha lo dice todo, también lo que no hay.** Sin efecto o sin luz se escribe `null`. Sin sonido, `'silent'` si es a propósito y `'missing'` si falta por hacer. Cuando otro suceso ya suena, un comentario dice cuál.
+
+**Un suceso nuevo** (`Ev`) tiene su ficha en `entities/events.ts`; si es de una sola entidad, la exporta el archivo de esa entidad, como `boom` el de la calabaza. `atOnce` es solo para la respuesta a lo que hace un jugador: lo demás espera a que los enemigos, que se dibujan unos 100 ms tarde, lleguen a ese momento.
 
 **Qué se puede poner en rojo.** Lo nuevo sale en las partidas de los bots, así que enseña en el PR la tabla de `pnpm equilibrio`.
 
@@ -66,6 +71,25 @@ El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo,
 - **Dato que cambia pocas veces** (votos, bioma): un campo en `RunState` (`run.ts`). `GameHost` lo envía a cada jugador al entrar, al volver y cuando cambia; no hay que avisarle.
 
 La mejora `Trial` es solo de las pruebas: ninguna partida la ofrece.
+
+## Dibujar, iluminar o hacer sonar
+
+El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la ficha, no en quien la recorre.
+
+| Para cambiar… | Está en `packages/client/src/` |
+|---|---|
+| Los dibujos y su atlas | `art/` |
+| Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |
+| La oscuridad y las luces | `render/lights.ts` |
+| Qué tapa a qué | `render/layers.ts` |
+| Partículas y temblor | `render/fx.ts` |
+| Los sonidos y cómo se reproducen | `sound/audio.ts` |
+| Cuándo suena un estado | `sound/states.ts` |
+| Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
+
+- **Lo que ve un jugador:** nunca menos de 640x360 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
+- **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
+- `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
 
 ## Mirar el juego
 

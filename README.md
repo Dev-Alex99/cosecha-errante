@@ -77,6 +77,6 @@ packages/client   Pixi (render), DOM (interfaz), Web Audio (sonido sintetizado)
 - **El servidor manda.** El cliente solo envía inputs (12 bytes) y recibe el estado completo en binario, 15 veces por segundo.
 - **Tu personaje se predice** con la misma función `stepMover` que usa el servidor; lo demás se interpola.
 - **En solitario no hay servidor:** `GameHost` corre dentro de la página.
-- **El arte se dibuja al arrancar** (`art.ts`) en un único atlas.
+- **El arte se dibuja al arrancar** (`art/`) en un único atlas.
 
-Reglas para que siga sano: una mecánica nueva va en `shared` con su prueba; un cultivo o un enemigo, en su archivo de `content/` con sus números; y los archivos que superan el tope de tamaño (`view.ts`, `art.ts`) se dividen, no crecen.
+Reglas para que siga sano: una mecánica nueva va en `shared` con su prueba; un cultivo o un enemigo, en su archivo de `content/` con sus números y en su ficha de `entities/` con su aspecto y sus sonidos; y los archivos que superan el tope de tamaño se dividen, no crecen.

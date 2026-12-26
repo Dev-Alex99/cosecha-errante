@@ -4,4 +4,6 @@
 - Aprendizaje: las herramientas de las que depende todo se revisan atacándolas.
 - 2026-12-26: typescript-eslint 8.77 no cargaba con TypeScript 7.1; por eso se eligió oxlint.
 
+- 2026-12-26: el revisor del PR #12 tumbó el servidor con un cliente que nunca lee las respuestas, un caso que ni la auditoría ni el constructor habían visto. Confirma la regla: red, simulación y herramientas pasan por un revisor que ataca.
+
 Relacionado: [bases técnicas](../decisions/technical-foundations.md).

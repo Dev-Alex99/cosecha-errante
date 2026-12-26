@@ -1,0 +1,154 @@
+diff --color -u ../base/src/config.ts ./src/config.ts
+--- ../base/src/config.ts	2026-12-26 13:01:34.315688022 -0300
++++ ./src/config.ts	2026-12-26 13:18:26.046359362 -0300
+@@ -109,3 +109,23 @@
+ ];
+ export const MAX_ENEMIES = 48;
+ export const SLAM_RADIUS = 46;
++
++/**
++ * Reglas propuestas por la auditoría del bucle. Con estos valores el juego es IDÉNTICO al original;
++ * los números de la propuesta los pone reports/core-loop-bots/rules.ts.
++ */
++export const RULES = {
++  /** Huecos del granero común (unidades). Lo que no cabe cae al suelo 25 s. */
++  barn: Infinity,
++  /** Multiplicador de hambre y de presupuesto nocturno para 1, 2, 3 y 4 jugadores (null = fórmula original). */
++  hungerByPlayers: [1, 1, 1, 1],
++  nightByPlayers: null as number[] | null,
++  /** Al despertar, las vecinas maduras se inquietan y las inquietas se quedan a 1 s de despertar. */
++  contagion: false,
++  /** Ticks mínimos entre dos mordiscos al corazón (0 = sin límite). */
++  heartInvuln: 0,
++  /** Si riega alguien distinto de quien plantó, crece en esta fracción del tiempo. */
++  relayGrow: 1,
++  /** Las plantas despiertas van a por el corazón salvo que haya un jugador a esta distancia (Infinity = siempre al jugador). */
++  awakenedLeash: Infinity,
++};
+diff --color -u ../base/src/world.ts ./src/world.ts
+--- ../base/src/world.ts	2026-12-26 13:01:34.315688022 -0300
++++ ./src/world.ts	2026-12-26 13:18:26.046502941 -0300
+@@ -1,6 +1,6 @@
+ import {
+   ARENA_RX, ARENA_RY, AWAKENED_MULT, BEAST, BOMB, CHILI_CONE, CORN_SHOT, CROP_COUNT, CROPS, Crop, DAY_TICKS, DT,
+-  ENEMIES, EnemyKind, HEART_RADIUS, MAX_ENEMIES, MOUTH, NIGHT, NIGHT_TICKS, PEBBLE, PLAYER, PLOTS, RESTLESS_MULT,
++  ENEMIES, EnemyKind, HEART_RADIUS, MAX_ENEMIES, MOUTH, NIGHT, NIGHT_TICKS, PEBBLE, PLAYER, PLOTS, RESTLESS_MULT, RULES,
+   SLAM_RADIUS, Stage, sec,
+ } from './config.ts';
+ import { Btn, Did, clampToArena, createMover, stepMover, type Mover, type PlayerInput } from './movement.ts';
+@@ -29,7 +29,7 @@
+   kills: number;
+ }
+ 
+-export interface Plot { stage: number; crop: number; t: number }
++export interface Plot { stage: number; crop: number; t: number; by?: number; fast?: boolean }
+ 
+ export interface Enemy {
+   id: number;
+@@ -89,6 +89,7 @@
+   private spawnBudget = 0;
+   private spawnTimer = 0;
+   private rngState: number;
++  private heartCd = 0;
+ 
+   constructor(seed = 1) {
+     this.rngState = seed >>> 0 || 1;
+@@ -184,18 +185,24 @@
+     const plot = this.plots[best], pos = PLOTS[best];
+     p.interactCd = PLAYER.interactCooldown;
+     if (plot.stage === Stage.Empty) {
+-      plot.stage = Stage.Dry; plot.crop = p.crop; plot.t = 0;
++      plot.stage = Stage.Dry; plot.crop = p.crop; plot.t = 0; plot.by = p.id;
+       this.emit(Ev.Plant, pos.x, pos.y, plot.crop);
+     } else if (plot.stage === Stage.Dry) {
+-      plot.stage = Stage.Growing; plot.t = 0;
++      plot.stage = Stage.Growing; plot.t = 0; plot.fast = plot.by !== p.id;
+       this.emit(Ev.Water, pos.x, pos.y, plot.crop);
+     } else {
+-      this.stock[plot.crop] += CROPS[plot.crop].yield * (plot.stage === Stage.Restless ? RESTLESS_MULT : 1);
++      const n = CROPS[plot.crop].yield * (plot.stage === Stage.Restless ? RESTLESS_MULT : 1);
++      for (let i = 0; i < n; i++) if (this.room()) this.stock[plot.crop]++; else this.dropPickup(plot.crop, pos.x, pos.y);
+       this.emit(Ev.Harvest, pos.x, pos.y, plot.crop);
+       plot.stage = Stage.Empty; plot.t = 0;
+     }
+   }
+ 
++  /** ¿Queda hueco en el granero común? */
++  room(): boolean {
++    return this.stock[0] + this.stock[1] + this.stock[2] < RULES.barn;
++  }
++
+   private hurtPlayer(p: Player, damage: number): void {
+     if (p.downed || p.invuln > 0) return;
+     p.hp -= damage;
+@@ -266,12 +273,18 @@
+       if (plot.stage < Stage.Growing) continue;
+       plot.t++;
+       const def = CROPS[plot.crop];
+-      if (plot.stage === Stage.Growing && plot.t >= def.grow) { plot.stage = Stage.Ripe; plot.t = 0; }
++      if (plot.stage === Stage.Growing && plot.t >= def.grow * (plot.fast ? RULES.relayGrow : 1)) { plot.stage = Stage.Ripe; plot.t = 0; }
+       else if (plot.stage === Stage.Ripe && plot.t >= def.ripe) { plot.stage = Stage.Restless; plot.t = 0; }
+       else if (plot.stage === Stage.Restless && plot.t >= def.restless) {
+         plot.stage = Stage.Empty; plot.t = 0;
+         this.spawnEnemy(EnemyKind.Corn + plot.crop, PLOTS[i].x, PLOTS[i].y, true);
+         this.emit(Ev.Awaken, PLOTS[i].x, PLOTS[i].y, plot.crop);
++        if (RULES.contagion) for (let j = 0; j < this.plots.length; j++) {
++          const o = this.plots[j];
++          if (j === i || Math.hypot(PLOTS[j].x - PLOTS[i].x, PLOTS[j].y - PLOTS[i].y) > 25) continue;
++          if (o.stage === Stage.Ripe) { o.stage = Stage.Restless; o.t = 0; }
++          else if (o.stage === Stage.Restless) o.t = Math.max(o.t, CROPS[o.crop].restless - sec(1));
++        }
+       }
+     }
+   }
+@@ -335,6 +348,8 @@
+     const def = ENEMIES[e.kind];
+     const { p, d } = this.nearestPlayer(e.x, e.y);
+ 
++    if (e.kind >= EnemyKind.Corn && e.charge === 0 && d > RULES.awakenedLeash) { this.attackHeart(e); return; }
++
+     if (e.kind === EnemyKind.Wasp || e.kind === EnemyKind.Corn) {
+       if (!p) { this.attackHeart(e); return; }
+       const want = e.kind === EnemyKind.Wasp ? 105 : 90;
+@@ -419,6 +434,8 @@
+   private attackHeart(e: Enemy): void {
+     const def = ENEMIES[e.kind];
+     this.melee(e, 0, 0, HEART_RADIUS + def.radius + 3, () => {
++      if (this.tick < this.heartCd) return;
++      this.heartCd = this.tick + RULES.heartInvuln;
+       this.hurtBeast(def.damage);
+       this.emit(Ev.HeartHurt, 0, 0, 0);
+     });
+@@ -490,12 +507,12 @@
+   private stepPickups(): void {
+     this.pickups = this.pickups.filter((pk) => {
+       const { p, d } = this.nearestPlayer(pk.x, pk.y);
+-      if (p && d < 10) {
++      if (p && d < 10 && this.room()) {
+         this.stock[pk.crop]++;
+         this.emit(Ev.Pickup, pk.x, pk.y, pk.crop);
+         return false;
+       }
+-      if (p && d < 48) {
++      if (p && d < 48 && this.room()) {
+         const v = (170 * DT) / d;
+         pk.x += (p.mover.x - pk.x) * v; pk.y += (p.mover.y - pk.y) * v;
+       }
+@@ -541,7 +558,7 @@
+   }
+ 
+   private stepBeast(): void {
+-    this.food = Math.max(0, this.food - BEAST.foodPerSec * DT);
++    this.food = Math.max(0, this.food - BEAST.foodPerSec * (RULES.hungerByPlayers[this.players.size - 1] ?? 1) * DT);
+     if (this.food === 0) this.hurtBeast(BEAST.starvingHpPerSec * DT);
+     this.distance += this.walkSpeed() * DT;
+     if (this.distance >= BEAST.journey && this.phase === Phase.Playing) this.phase = Phase.Won;
+@@ -589,7 +606,7 @@
+ 
+ /** Presupuesto de enemigos de cada noche. */
+ export function nightBudget(day: number, players: number): number {
+-  return (NIGHT.base + day * NIGHT.perDay) * (1 + NIGHT.perExtraPlayer * (players - 1));
++  return (NIGHT.base + day * NIGHT.perDay) * (RULES.nightByPlayers?.[players - 1] ?? 1 + NIGHT.perExtraPlayer * (players - 1));
+ }
+ 
+ export function angleDiff(a: number, b: number): number {

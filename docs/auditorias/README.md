@@ -4,3 +4,4 @@ Fuentes fechadas: describen el código en `d32b699` (26 dic 2026) y no se editan
 
 - [Simulación y red](2026-12-26-simulacion-y-red.md), con scripts en `repro-sim-net/`
 - [Cliente y entorno de agentes](2026-12-26-cliente-y-entorno.md)
+- [Núcleo del juego](2026-12-26-nucleo-del-juego.md), con los bots de estrategia en `bots-nucleo/`

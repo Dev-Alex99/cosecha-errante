@@ -1,5 +1,8 @@
-/** Enemies, warnings and shots are designed for a screen that shows at least this much of the world, in units. */
-export const MIN_VIEW = { width: 640, height: 360 } as const;
+/**
+ * Enemies, warnings and shots are designed for a screen that shows at least this much of the world, in units. It is a
+ * little less than 640x360 so that a window with the bars of the browser keeps the scale of the full screen.
+ */
+export const MIN_VIEW = { width: 560, height: 300 } as const;
 /** How much more than that the tighter side may show, so that nobody ends up too small to be seen. */
 const MAX_EXTRA = 1.5;
 

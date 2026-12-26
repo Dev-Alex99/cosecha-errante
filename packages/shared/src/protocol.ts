@@ -15,7 +15,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the messages, inputs or snapshots: two versions do not fail when they talk, they read
  * garbage. Tabs opened before a deploy are told to reload.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
 export const SEAT_GRACE_MS = 45_000;
@@ -177,6 +177,12 @@ export function decodeInput(b: Uint8Array): PlayerInput | null {
 }
 
 const scratch = new DataView(new ArrayBuffer(16384));
+/** Lists are counted with one byte, so only the first of a longer one travel. */
+const MAX_LIST = 255;
+const stageTicks = (stage: number, crop: number): number => {
+  const { grow, ripe, restless } = CROPS[crop];
+  return stage === Stage.Growing ? grow : stage === Stage.Ripe ? ripe : restless;
+};
 const byte = (n: number): number => Math.max(0, Math.min(255, Math.round(n)));
 
 /** Serializa el mundo una sola vez; `withAck` hace la copia personal de cada jugador. */
@@ -206,6 +212,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   u8(byte(w.food));
   u8(byte(w.walkSpeed() * 100));
   u16(Math.min(65535, Math.round((w.distance / BEAST.journey) * 65535)));
+  u8(w.stock.length);
   for (const s of w.stock) u16(Math.min(65535, s));
 
   u8(w.players.size);
@@ -228,21 +235,22 @@ export function encodeSnapshot(w: World): Uint8Array {
     u16(Math.min(65535, p.kills));
   }
   for (const pl of w.plots) {
-    const def = CROPS[pl.crop];
-    const total = pl.stage === Stage.Growing ? def.grow : pl.stage === Stage.Ripe ? def.ripe : def.restless;
-    u8(pl.stage | (pl.crop << 4));
-    u8(pl.stage >= Stage.Growing ? byte((pl.t / total) * 255) : 0);
+    u8(pl.stage);
+    u8(pl.crop);
+    u8(pl.stage >= Stage.Growing ? byte((pl.t / stageTicks(pl.stage, pl.crop)) * 255) : 0);
   }
-  const enemies = w.enemies.length;
+  const enemies = Math.min(MAX_LIST, w.enemies.length);
   u8(enemies);
-  for (const e of w.enemies) {
+  for (let i = 0; i < enemies; i++) {
+    const e = w.enemies[i];
     u16(e.id);
-    u8(e.kind | (e.windup > 0 ? 16 : 0) | (e.hurt > 0 ? 32 : 0) | (e.burn > 0 ? 64 : 0) | (e.charge > 0 ? 128 : 0));
+    u8(e.kind);
+    u8((e.windup > 0 ? 1 : 0) | (e.hurt > 0 ? 2 : 0) | (e.burn > 0 ? 4 : 0) | (e.charge > 0 ? 8 : 0));
     pos(e.x);
     pos(e.y);
     u8(byte((e.hp / e.maxHp) * 255));
   }
-  const shots = Math.min(255, w.projectiles.length);
+  const shots = Math.min(MAX_LIST, w.projectiles.length);
   u8(shots);
   for (let i = 0; i < shots; i++) {
     const s = w.projectiles[i];
@@ -253,7 +261,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     pos(s.y);
     u8(byte(s.life));
   }
-  const pickups = Math.min(255, w.pickups.length);
+  const pickups = Math.min(MAX_LIST, w.pickups.length);
   u8(pickups);
   for (let i = 0; i < pickups; i++) {
     const k = w.pickups[i];
@@ -262,7 +270,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     pos(k.x);
     pos(k.y);
   }
-  const events = Math.min(255, w.events.length);
+  const events = Math.min(MAX_LIST, w.events.length);
   u8(events);
   for (let i = 0; i < events; i++) {
     const e = w.events[i];
@@ -308,7 +316,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     food: u8(),
     walk: u8() / 100,
     progress: u16() / 65535,
-    stock: [u16(), u16(), u16()],
+    stock: Array.from({ length: u8() }, u16),
     players: [],
     plots: [],
     enemies: new Map(),
@@ -341,19 +349,19 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     });
   }
   for (let i = 0; i < PLOTS.length; i++) {
-    const a = u8();
-    s.plots.push({ stage: a & 15, crop: a >> 4, progress: u8() / 255 });
+    s.plots.push({ stage: u8(), crop: u8(), progress: u8() / 255 });
   }
   for (let n = u8(); n > 0; n--) {
     const id = u16(),
-      k = u8();
+      kind = u8(),
+      f = u8();
     s.enemies.set(id, {
       id,
-      kind: k & 15,
-      windup: (k & 16) !== 0,
-      hurt: (k & 32) !== 0,
-      burning: (k & 64) !== 0,
-      charging: (k & 128) !== 0,
+      kind,
+      windup: (f & 1) !== 0,
+      hurt: (f & 2) !== 0,
+      burning: (f & 4) !== 0,
+      charging: (f & 8) !== 0,
       x: pos(),
       y: pos(),
       hp: u8() / 255,

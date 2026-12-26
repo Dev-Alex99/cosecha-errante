@@ -34,6 +34,7 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   walkSpeed: false,
   spawnEnemy: false,
   hurtEnemy: false,
+  targets: false,
   hurtPlayer: false,
   hurtBeast: false,
   nearestPlayer: false,

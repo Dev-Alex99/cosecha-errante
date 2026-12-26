@@ -3,6 +3,7 @@ import {
   CROPS,
   ENEMIES,
   LOOT,
+  canBeHit,
   type CropKind,
   type EnemyDef,
   type EnemyKind,
@@ -158,6 +159,11 @@ export class World {
     return ENEMIES[e.kind];
   }
 
+  /** Whom a blow can hit now. A weapon looks for them here, never in `enemies`. */
+  targets(): Enemy[] {
+    return this.enemies.filter(canBeHit);
+  }
+
   nearestPlayer(x: number, y: number): { p: Player | null; d: number } {
     let p: Player | null = null,
       d = Infinity;
@@ -226,7 +232,7 @@ export class World {
 
   /** The blow pushes it `knock` towards (dx, dy). `by` is the player who gets the credit, or NO_OWNER. */
   hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
-    if (e.hp <= 0) return;
+    if (!canBeHit(e)) return;
     const d = Math.hypot(dx, dy) || 1;
     e.hp -= damage;
     e.hurt = 4;

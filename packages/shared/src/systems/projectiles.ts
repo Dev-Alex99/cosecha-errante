@@ -1,5 +1,5 @@
 import { PEBBLE, PLAYER } from '../config.ts';
-import { ENEMIES, SHOTS } from '../content/index.ts';
+import { ENEMIES, SHOTS, canBeHit } from '../content/index.ts';
 import { NO_OWNER } from '../entities.ts';
 import { stepFlight } from '../movement.ts';
 import type { World } from '../world.ts';
@@ -26,7 +26,7 @@ export function stepProjectiles(w: World): void {
     } else {
       for (const e of w.enemies) {
         // +3 de cortesía: el cliente ve a los enemigos con ~100 ms de retraso.
-        if (e.hp > 0 && Math.hypot(e.x - s.x, e.y - s.y) < ENEMIES[e.kind].radius + PEBBLE.radius + 3) {
+        if (Math.hypot(e.x - s.x, e.y - s.y) < ENEMIES[e.kind].radius + PEBBLE.radius + 3 && canBeHit(e)) {
           w.hurtEnemy(e, s.damage, s.vx, s.vy, 70, s.owner);
           return false;
         }

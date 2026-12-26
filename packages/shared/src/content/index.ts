@@ -60,6 +60,9 @@ const awakened = {
 const bosses = {} as const satisfies Record<BossKind, BossDef>;
 const enemies = { ...parasites, ...awakened, ...bosses };
 export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = enemies;
+/** The one rule of what can be hit, for every weapon and for the shots that the client shows without waiting. */
+export const canBeHit = ({ kind, state, hp }: { kind: EnemyKind; state: string; hp: number }): boolean =>
+  hp > 0 && !ENEMIES[kind].states[state].untouchable;
 /** The names of the states of one enemy: whoever draws it must know them all. */
 export type StateOf<K extends EnemyKind> = keyof (typeof enemies)[K]['states'];
 /** The commonest first. */

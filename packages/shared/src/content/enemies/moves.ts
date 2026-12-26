@@ -109,9 +109,9 @@ export function strikeAround(w: World, e: Enemy, reach: number, trample: { radiu
   for (const p of w.players.values()) {
     if (Math.hypot(p.mover.x - e.x, p.mover.y - e.y) < reach) w.hurtPlayer(p, damage);
   }
-  for (const o of w.enemies) {
+  for (const o of w.targets()) {
     const { family, radius } = w.defOf(o);
-    if (o === e || family !== 'parasite' || o.hp <= 0) continue;
+    if (o === e || family !== 'parasite') continue;
     const dx = o.x - e.x,
       dy = o.y - e.y;
     if (Math.hypot(dx, dy) < trample.radius + radius) w.hurtEnemy(o, trample.damage, dx, dy, 120, NO_OWNER);

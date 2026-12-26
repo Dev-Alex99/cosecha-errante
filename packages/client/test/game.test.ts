@@ -14,6 +14,7 @@ import {
   computeStats,
   encodeInput,
   decodeInput,
+  type EnemyState,
   type GameEvent,
 } from '@ce/shared';
 import { Game } from '../src/game.ts';
@@ -176,6 +177,26 @@ describe('al volver a la partida', () => {
 });
 
 describe('los disparos propios', () => {
+  it.each<[string, EnemyState, number]>([
+    ['se para en un enemigo', {}, 0],
+    ['pasa por encima del que no se puede tocar', { untouchable: true }, 1],
+  ])('la honda %s, sin esperar al servidor', (_, state, left) => {
+    const { host, game, controls, drawn, deliver } = table();
+    const KIND = 200 as EnemyKind;
+    Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { still: state }, think() {} } });
+    // Halfway to where they aim.
+    const { x, y } = host.world.players.get(0)!.mover;
+    host.world.spawnEnemy(KIND, (x + 50) / 2, y / 2);
+    game.welcome(0, 2);
+    deliver(4);
+    controls.buttons = Btn.Fire;
+    game.frame(1 / 30);
+    controls.buttons = 0;
+    for (let i = 0; i < 5; i++) game.frame(1 / 30);
+    Reflect.deleteProperty(ENEMIES, KIND);
+    expect(drawn.at(-1)!.ghosts).toHaveLength(left);
+  });
+
   it.each([
     ['maíz', Crop.Corn, CORN_SHOT.pellets],
     ['calabaza', Crop.Pumpkin, 0],

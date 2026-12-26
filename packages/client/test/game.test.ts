@@ -20,8 +20,9 @@ import {
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
+import type { FrameData } from '../src/moment.ts';
 import type { Link } from '../src/net.ts';
-import type { FrameData, View } from '../src/view.ts';
+import type { View } from '../src/view.ts';
 
 /** The real Game with a real host, and a view that only remembers what it was asked to draw. */
 function table() {

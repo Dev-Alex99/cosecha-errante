@@ -104,7 +104,6 @@
       }
     },
     // Files that were already over the cap when it was set. Split them; do not raise these numbers or add files here.
-    { "files": ["packages/client/src/view.ts"], "rules": { "max-lines": ["error", { "max": 620 }] } },
-    { "files": ["packages/client/src/art.ts"], "rules": { "max-lines": ["error", { "max": 580 }] } }
+    { "files": ["packages/client/src/view.ts"], "rules": { "max-lines": ["error", { "max": 620 }] } }
   ]
 }

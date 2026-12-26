@@ -12,15 +12,15 @@ import {
   Shot,
   Stage,
   type CropKind,
-  type Flight,
   type GameEvent,
   type PlayerView,
   type ShotKind,
-  type Snapshot,
 } from '@ce/shared';
-import { PLAYER_COLORS, SHELL_H, SHELL_W, buildAssets, type Assets } from './art.ts';
-import { SHOT_LOOK, enemyLook, type SpriteName } from './looks.ts';
-import { stateAt } from './moment.ts';
+import { buildAssets, type Assets, type SpriteName } from './art/atlas.ts';
+import { SHELL_H, SHELL_W } from './art/beast.ts';
+import { PLAYER_COLORS } from './art/drawings.ts';
+import { SHOT_LOOK, enemyLook } from './looks.ts';
+import { stateAt, type FrameData } from './moment.ts';
 
 interface Particle {
   s: Sprite;
@@ -45,23 +45,6 @@ interface Actor {
 interface Prop {
   s: Sprite;
   speed: number;
-}
-
-export interface Ghost extends Flight {
-  kind: ShotKind;
-}
-
-export interface FrameData {
-  a: Snapshot;
-  b: Snapshot;
-  /** 0..1 entre a y b */
-  t: number;
-  me: number;
-  x: number;
-  y: number;
-  aim: number;
-  ghosts: readonly Ghost[];
-  hintPlot: number;
 }
 
 const MAX_PARTICLES = 420;
@@ -90,7 +73,6 @@ export class View {
   private readonly shotLayer = new Container();
   private readonly fxLayer = new Container();
   private readonly lights = new Container();
-  private readonly overlay = new Container();
   private ground!: TilingSprite;
   private night!: Sprite;
   private head!: Sprite;
@@ -138,8 +120,8 @@ export class View {
   private build(): void {
     const A = this.assets;
     this.app.stage.addChild(this.root);
-    this.ground = new TilingSprite({ texture: A.ground, width: 100, height: 100 });
-    this.root.addChild(this.ground, this.world, this.overlay);
+    this.ground = new TilingSprite({ texture: this.assets.ground, width: 100, height: 100 });
+    this.root.addChild(this.ground, this.world);
 
     const scenery = new Container();
     this.world.addChild(scenery);

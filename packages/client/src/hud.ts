@@ -1,5 +1,6 @@
 import { BEAST, CROPS, Crop, DAY_TICKS, NIGHT_TICKS, TICK_RATE, type RosterEntry, type Snapshot } from '@ce/shared';
-import { PLAYER_COLORS, type Assets } from './art.ts';
+import type { Assets } from './art/atlas.ts';
+import { PLAYER_COLORS } from './art/drawings.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 

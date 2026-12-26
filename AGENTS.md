@@ -55,3 +55,9 @@ La comparten varios agentes y `/tmp` es memoria RAM.
 
 - Vitest siempre con `--maxWorkers=2`, y una sola tarea pesada a la vez (pruebas, tipos, build).
 - Worktrees, clones, `node_modules` y builds van en disco, bajo `~/.cache/claude-scratch/`. En `/tmp`, solo archivos pequeños.
+
+## Material de fuera
+
+- El repositorio es público: subir un archivo es redistribuirlo. Solo entra lo que su licencia permita redistribuir, con autor, origen y licencia registrados. Nada generado por IA de terceros ni de origen dudoso.
+- Antes de la primera petición automática a un sitio, lee su `robots.txt` y sus condiciones. Si no las permite, apunta el enlace para que una persona lo baje.
+- Ante un límite de peticiones (429), el script para. Ningún bucle reintenta sin tope.

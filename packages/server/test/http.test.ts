@@ -54,6 +54,30 @@ it.each([
   http.close();
 });
 
+it('keeps whoever answers its calls, and cuts whoever sends something too big for the game', async () => {
+  const server = createGameServer({ rooms: new Map(), onText: () => {}, onBinary: () => {}, onClose: () => {} }, '');
+  const { http, wss } = server;
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const ws = new WebSocket(`ws://127.0.0.1:${(http.address() as AddressInfo).port}/ws`);
+  await once(ws, 'open');
+  for (let i = 0; i < 3; i++) {
+    const called = once(ws, 'ping');
+    server.checkAlive();
+    await called;
+    // The answer travels before whatever this side sends next.
+    const heard = once([...wss.clients][0], 'message');
+    ws.send('x'.repeat(1024));
+    await heard;
+  }
+  expect(ws.readyState).toBe(WebSocket.OPEN);
+  ws.send('x'.repeat(1025));
+  const [code] = (await once(ws, 'close')) as [number];
+  expect(code).toBe(1009);
+  wss.close();
+  http.close();
+});
+
 describe('which pages may play', () => {
   const allowed = parseOrigins('https://games.example, https://other.example:8443');
 

@@ -140,6 +140,15 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
   expect(game.stats).toEqual(computeStats([Upgrade.Trial]));
 });
 
+it('dibuja el movimiento entre dos snapshots, no a saltos de uno a otro', () => {
+  const { game, drawn, deliver } = table();
+  game.welcome(0, 2);
+  deliver(20);
+  drawn.length = 0;
+  deliver(10);
+  expect(drawn.every((f) => f && f.a.tick < f.b.tick)).toBe(true);
+});
+
 describe('al volver a la partida', () => {
   it('sigue a la vista lo último que se vio, nunca el menú, y nada se mezcla con lo nuevo', () => {
     const { host, game, drawn, effects, deliver, shoot } = table();

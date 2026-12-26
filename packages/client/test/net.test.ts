@@ -9,13 +9,14 @@ import {
   type GameHost,
   type ServerMessage,
 } from '@ce/shared';
-import { LocalLink, RemoteLink, gamesUrl, savedSeat } from '../src/net.ts';
+import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from '../src/net.ts';
 
 /** The browser's socket, handled by the test. `closed` only says that the client gave up on it. */
 class Socket {
   static readonly OPEN = 1;
   static all: Socket[] = [];
   readyState = 0;
+  binaryType = 'blob';
   sent: unknown[] = [];
   closed = false;
   onopen: (() => void) | null = null;
@@ -77,6 +78,19 @@ function link(first: Parameters<RemoteLink['open']>[0] = { t: 'create', name: 'A
   l.open(first);
   return l;
 }
+
+it('lo que dice el servidor llega entero al juego', () => {
+  const l = link();
+  const messages = vi.fn<Link['onMessage']>(),
+    snapshots = vi.fn<Link['onSnapshot']>();
+  l.onMessage = messages;
+  l.onSnapshot = snapshots;
+  last().welcome();
+  last().snapshot();
+  expect(last().binaryType).toBe('arraybuffer');
+  expect(messages.mock.calls).toEqual([[expect.objectContaining({ t: 'welcome', id: 2 })]]);
+  expect(snapshots.mock.calls).toEqual([[new Uint8Array(8)]]);
+});
 
 describe('red muda', () => {
   it('a los 3 s sin recibir nada abandona la conexión y vuelve a su asiento', () => {
@@ -233,6 +247,21 @@ describe('asiento guardado', () => {
     expect(left).toBe(true);
     vi.advanceTimersByTime(60_000);
     expect(Socket.all).toHaveLength(1);
+  });
+
+  it('salir espera a que el servidor cierre, y nada si no había conexión', async () => {
+    const left = vi.fn<() => void>();
+    const l = link();
+    last().welcome();
+    void l.leave().then(left);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(left).not.toHaveBeenCalled();
+    last().drop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(left).toHaveBeenCalledTimes(1);
+    void link().leave().then(left);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(left).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -14,6 +14,7 @@ import {
   Shot,
   Stage,
   World,
+  canUseCrop,
   computeStats,
   copyMover,
   createMover,
@@ -138,6 +139,17 @@ describe('jugador', () => {
     run(w, PLAYER.reviveTicks);
     expect(p.downed).toBe(false);
     expect(w.beastHp).toBe(hp);
+  });
+
+  it('un compañero que no está al lado no lo levanta', () => {
+    const w = playing();
+    const p = w.players.get(0)!,
+      o = w.addPlayer(1);
+    p.downed = true;
+    o.mover.x = p.mover.x + PLAYER.reviveRange + 5;
+    o.mover.y = p.mover.y;
+    run(w, PLAYER.reviveTicks);
+    expect(p.downed).toBe(true);
   });
 });
 
@@ -283,6 +295,23 @@ describe('red', () => {
     expect(s.shots.size).toBe(w.projectiles.length);
     expect(s.events).toHaveLength(w.events.length);
     expect(s.players[0].fireCd).toBe(PLAYER.fireCooldown);
+  });
+
+  it.each(['downed', 'moving', 'absent'] as const)('el snapshot dice por separado quién está %s', (flag) => {
+    const w = playing();
+    w.addPlayer(1);
+    const quiet = { downed: false, moving: false, absent: false };
+    Object.assign(w.players.get(0)!, quiet, { invuln: 0, [flag]: true });
+    Object.assign(w.players.get(1)!, quiet, { invuln: 1 });
+    const { players } = decodeSnapshot(encodeSnapshot(w));
+    expect(players[0]).toMatchObject({ ...quiet, [flag]: true, invuln: false });
+    expect(players[1]).toMatchObject({ ...quiet, invuln: true });
+  });
+
+  it('un cultivo del que no queda nada no se puede usar', () => {
+    const w = playing();
+    w.stock = [1, 0, 0];
+    expect([0, 1, 2].map((crop) => canUseCrop(w, crop))).toEqual([true, false, false]);
   });
 
   it('la predicción del cliente coincide con el servidor pese a la cuantización', () => {

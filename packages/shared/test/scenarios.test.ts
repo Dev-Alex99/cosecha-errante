@@ -75,6 +75,11 @@ describe('escenarios', () => {
     expect(decodeSnapshot(encodeSnapshot(w)).enemies.size).toBe(MAX_ENEMIES);
   });
 
+  it('enemigos trae uno de cada', () => {
+    const w = buildWorld(SCENARIOS.enemigos);
+    expect(w.enemies.map((e) => e.kind).toSorted((a, b) => a - b)).toEqual(Object.keys(ENEMIES).map(Number));
+  });
+
   it('en derrota la bestia cae en menos de dos segundos si nadie actúa', () => {
     const w = buildWorld(SCENARIOS.derrota);
     expect(w.phase).toBe(Phase.Playing);

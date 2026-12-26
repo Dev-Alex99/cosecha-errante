@@ -94,6 +94,19 @@ export const SCENARIOS = {
     },
   },
 
+  /** One of each kind and nobody else, to look at what each one does. New ones appear here by themselves. */
+  enemigos: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      const kinds = Object.values(EnemyKind);
+      w.start();
+      fallNight(w, 2, 0);
+      fillStore(w);
+      surround(w, kinds.length, 0.6, 0.75, kinds);
+    },
+  },
+
   /** The beast falls about a second later if nobody helps. */
   derrota: {
     seed: 7,

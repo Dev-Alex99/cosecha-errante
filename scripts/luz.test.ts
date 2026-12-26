@@ -1,0 +1,124 @@
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { distance, labOf, type Rgb } from './luz/color.ts';
+import { judge } from './luz/limits.ts';
+import { edgeContrast, legibility, litShare, shimmer, type Box } from './luz/measure.ts';
+import type { Picture } from './luz/picture.ts';
+import { luz } from './luz/run.ts';
+
+const WORK = resolve(import.meta.dirname, '../.verify/luz-test');
+
+/** A picture made by hand, of the size of the real ones. */
+function draw(color: (x: number, y: number) => Rgb): Picture {
+  const [x, y, width, height] = [-320, -180, 640, 360];
+  const rgba = new Uint8Array(width * height * 4);
+  for (let j = 0; j < height; j++)
+    for (let i = 0; i < width; i++) rgba.set([...color(x + i, y + j), 255], (j * width + i) * 4);
+  return { x, y, width, height, rgba };
+}
+const RED: Rgb = [170, 60, 40],
+  GREEN: Rgb = [90, 95, 40],
+  NIGHT: Rgb = [20, 30, 40],
+  WHITE: Rgb = [250, 250, 250];
+const BOX: Box = { x: -50, y: -50, width: 100, height: 100 };
+
+describe('how colours are told apart', () => {
+  it('as in the tables of CIELAB', () => {
+    expect(labOf(WHITE)[0]).toBeCloseTo(98.27, 1);
+    expect(labOf([255, 0, 0]).map(Math.round)).toEqual([53, 80, 67]);
+  });
+
+  it('red and green are close only for whoever confuses them', () => {
+    const between = (sight: Parameters<typeof labOf>[1]) => distance(labOf(RED, sight), labOf(GREEN, sight));
+    expect(between('normal')).toBeGreaterThan(50);
+    expect(between('tritanopia')).toBeGreaterThan(50);
+    expect(between('protanopia')).toBeLessThan(20);
+  });
+});
+
+describe('what is measured in a picture', () => {
+  const body = { x: 0, y: 3, radius: 7, lift: 0 };
+  const disc = (color: Rgb, floor: Rgb): Picture => draw((x, y) => (Math.hypot(x + 0.5, y + 0.5) < 7 ? color : floor));
+
+  it('a red body on green grass is hard to see with protanopia', () => {
+    const { normal, protanopia } = legibility(disc(RED, GREEN), [body]);
+    expect([normal.hard, normal.of]).toEqual([0, 1]);
+    expect(protanopia.hard).toBe(1);
+  });
+
+  it('a body the interface covers or that is cut by the edge does not count', () => {
+    const hidden = [
+      { ...body, y: -170 },
+      { ...body, x: -310 },
+    ];
+    expect(legibility(disc(WHITE, NIGHT), [body, ...hidden]).normal).toMatchObject({ hard: 0, of: 1 });
+  });
+
+  it('a warning stands out as much as its best line', () => {
+    const ring = (line: Rgb): Picture =>
+      draw((x, y) => {
+        const d = Math.hypot(x + 0.5, y + 0.5);
+        return d > 44 && d < 46 ? line : d > 40 && d <= 44 ? RED : GREEN;
+      });
+    expect(edgeContrast(ring(RED), 0, 0, 46).protanopia).toBeLessThan(20);
+    expect(edgeContrast(ring(WHITE), 0, 0, 46).protanopia).toBeGreaterThan(40);
+  });
+
+  it('only what changes and goes back flickers', () => {
+    const [a, b] = [draw(() => NIGHT), draw((x) => (x < 0 ? WHITE : NIGHT))];
+    expect(shimmer([a, b, a], BOX)).toBe(50);
+    expect(shimmer([a, b, b, b], BOX)).toBe(0);
+  });
+
+  it('counts the floor that keeps its light', () => {
+    const night = draw((x) => (x < -25 ? GREEN : NIGHT));
+    expect(
+      litShare(
+        night,
+        draw(() => GREEN),
+        BOX,
+      ),
+    ).toBe(25);
+  });
+});
+
+/** Changes the text of the game already built. */
+const swap =
+  (from: string, to: string) =>
+  (dist: string): void => {
+    const assets = join(dist, 'assets');
+    const changed = readdirSync(assets).filter((file) => {
+      const path = join(assets, file);
+      const text = file.endsWith('.js') ? readFileSync(path, 'utf8') : '';
+      if (!text.includes(from)) return false;
+      writeFileSync(path, text.replace(from, to));
+      return true;
+    });
+    if (changed.length !== 1) throw new Error(`the game no longer contains "${from}": update this test`);
+  };
+
+describe('the night of the game', { timeout: 90_000 }, () => {
+  afterAll(() => rmSync(WORK, { recursive: true, force: true }));
+  const failures = (results: Parameters<typeof judge>[0]): string[] =>
+    judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
+
+  it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
+    expect(failures(await luz(['warning', 'shimmer', 'lit'], { work: WORK }))).toEqual([]);
+  });
+
+  it('the measures notice a pattern fixed to the screen and lights that add up', async () => {
+    const onScreen = '(int(gl_FragCoord.y) / 2 & 3) * 4 + (int(gl_FragCoord.x) / 2 & 3)';
+    const fixed = await luz(['shimmer'], { work: WORK, spoil: swap('(unit.y & 3) * 4 + (unit.x & 3)', onScreen) });
+    expect(fixed.shimmer.camera).toBeGreaterThan(1);
+    const added = await luz(['lit'], { work: WORK, spoil: swap('blendMode = "max"', 'blendMode = "screen"') });
+    expect(failures(added)).toEqual(['suelo']);
+  });
+
+  it('is seen, and nothing is said in the console, on a card that does not take the shader', async () => {
+    const { warning, lit } = await luz(['warning', 'lit'], { work: WORK, spoil: swap('texelFetch(', 'nothing(') });
+    expect(failures({ warning })).toEqual([]);
+    expect(lit.alone).toBeGreaterThan(2);
+    expect(lit.together).toBeLessThan(80);
+  });
+});

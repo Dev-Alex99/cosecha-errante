@@ -1,0 +1,77 @@
+import { SIGHT_NAMES, type Sight } from './color.ts';
+import { HARD, type Legibility } from './measure.ts';
+import { DUSK, type Results } from './run.ts';
+
+type Four = Readonly<Record<Sight, number>>;
+const all = (n: number): Four => ({ normal: n, protanopia: n, deuteranopia: n, tritanopia: n });
+
+/**
+ * What the game gave with the first drawings, plus a little: what moves changes the count by one or two from one
+ * version to the next. It is never worse than the prototype (docs/arte/luz-nocturna.md).
+ */
+export const LIMITS = {
+  /** How many enemies may be hard to see, of the 37 of noche-48 and the 48 of pelea-48 on the screen. */
+  night: { normal: 0, protanopia: 3, deuteranopia: 0, tritanopia: 0 },
+  fight: { normal: 0, protanopia: 5, deuteranopia: 1, tritanopia: 1 },
+  /** By day the drawings themselves are what is hard to see: from this moment on, the light answers for it. */
+  dusk: { fromMs: 1000, normal: 0, protanopia: 6, deuteranopia: 1, tritanopia: 1 },
+  /** The least a warning may differ from the floor. */
+  warning: { day: all(30), night: all(45) },
+  shimmer: { camera: 0.01, walking: 0.1 },
+  /** With four lights added up it was 53. */
+  together: 30,
+} as const;
+
+export interface Verdict {
+  /** Null when it is only there to be read. */
+  ok: boolean | null;
+  label: string;
+  /** For everyone else, and for each type of colour blindness, in the order of `SIGHT_NAMES`. Or a single value. */
+  values: string[];
+}
+
+const hard = (label: string, seen: Record<Sight, Legibility>, limits: Four): Verdict => ({
+  ok: SIGHT_NAMES.every((sight) => seen[sight].hard <= limits[sight]),
+  label,
+  values: SIGHT_NAMES.map((s) => `${seen[s].hard} (máx. ${limits[s]}) · ${seen[s].median.toFixed(0)}`),
+});
+const contrast = (label: string, seen: Four, limits: Four): Verdict => ({
+  ok: SIGHT_NAMES.every((sight) => seen[sight] >= limits[sight]),
+  label,
+  values: SIGHT_NAMES.map((s) => `${seen[s].toFixed(0)} (mín. ${limits[s]})`),
+});
+const percent = (label: string, value: number, limit: number): Verdict => ({
+  // Written so that NaN, a measure that went wrong, fails.
+  ok: value <= limit,
+  label,
+  values: [`${value.toFixed(2)}% (máx. ${limit}%)`],
+});
+
+export function judge({ legibility, warning, shimmer, lit }: Partial<Results>): Verdict[] {
+  const out: Verdict[] = [];
+  if (legibility) {
+    const { night, fight, dusk } = legibility;
+    out.push(hard(`noche-48, de ${night.normal.of}`, night, LIMITS.night));
+    out.push(hard(`pelea-48, de ${fight.normal.of}`, fight, LIMITS.fight));
+    dusk.forEach((seen, i) => {
+      const ms = (i + 1) * DUSK.every;
+      const verdict = hard(`anochecer, ${(ms / 1000).toFixed(2)} s`, seen, LIMITS.dusk);
+      out.push(ms < LIMITS.dusk.fromMs ? { ...verdict, ok: null } : verdict);
+    });
+  }
+  if (warning) {
+    out.push(contrast('aviso contra el suelo, de día', warning.day, LIMITS.warning.day));
+    out.push(contrast('aviso contra el suelo, de noche', warning.night, LIMITS.warning.night));
+  }
+  if (shimmer) {
+    out.push(percent('hormigueo, se mueve la cámara', shimmer.camera, LIMITS.shimmer.camera));
+    out.push(percent('hormigueo, anda el jugador', shimmer.walking, LIMITS.shimmer.walking));
+  }
+  if (lit)
+    out.push(
+      percent(`suelo como de día con 4 juntos (con 1, ${lit.alone.toFixed(0)}%)`, lit.together, LIMITS.together),
+    );
+  return out;
+}
+
+export const EXPLAIN = `Enemigos difíciles de ver (ΔE < ${HARD} contra el fondo) y ΔE mediana.`;

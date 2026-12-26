@@ -11,6 +11,7 @@
     "arte:check": "node scripts/arte.ts --ci",
     "humo": "node scripts/ver.ts humo",
     "medir": "node scripts/medir.ts",
+    "luz": "node scripts/luz.ts",
     "medir:ci": "node scripts/medir.ts --ci",
     "equilibrio": "node scripts/equilibrio.ts",
     "equilibrio:corto": "node scripts/equilibrio.ts --estrategias medio --partidas 10 --procesos 1",

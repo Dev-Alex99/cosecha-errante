@@ -1,0 +1,205 @@
+import { mkdirSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { Browser } from 'puppeteer-core';
+import { ENEMIES, EnemyKind, SLAM_RADIUS, sec, type World } from '../../packages/shared/src/index.ts';
+import { SCENARIOS, type Scenario } from '../../packages/shared/src/scenarios.ts';
+import { SOFTWARE_GPU, openBrowser, type OpenBrowser } from '../ver/browser.ts';
+import type { Options } from '../ver/options.ts';
+import { buildClient } from '../ver/run.ts';
+import { ScenarioServer } from '../ver/server.ts';
+import { Session } from '../ver/session.ts';
+import type { Sight } from './color.ts';
+import { edgeContrast, legibility, litShare, shimmer, type Body, type Box, type Legibility } from './measure.ts';
+import { takePicture, type Picture } from './picture.ts';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+/** At this size a unit of the world takes two whole pixels, and the screen shows 640x360 of them. */
+const SIZE = { width: 1280, height: 720 };
+const FRAME_MS = 33;
+
+/** Inside the shell. The player walks through it, but takes little of it. */
+const FLOOR: Box = { x: -150, y: -90, width: 350, height: 200 };
+const FILM_FRAMES = 20;
+/** Dusk lasts three seconds. */
+export const DUSK = { moments: 12, every: 250 };
+/** Around the team of `juntos`: what the light of one player reaches. */
+const AROUND: Box = { x: -44, y: -40, width: 176, height: 148 };
+
+export interface Results {
+  renderer: string;
+  legibility: { night: Record<Sight, Legibility>; fight: Record<Sight, Legibility>; dusk: Record<Sight, Legibility>[] };
+  /** Of the ring of a warning against the floor. */
+  warning: { day: Record<Sight, number>; night: Record<Sight, number> };
+  /** Percentage of the floor that flickers when the camera moves alone and when the player walks. */
+  shimmer: { camera: number; walking: number };
+  /** Percentage of the floor around the team that looks as by day, for one player and for the four together. */
+  lit: { alone: number; together: number };
+}
+export type Part = Exclude<keyof Results, 'renderer'>;
+export const PARTS: readonly Part[] = ['legibility', 'warning', 'shimmer', 'lit'];
+
+/** What the tests change to see a measure fail. The command line cannot reach it. */
+export interface Lab {
+  work?: string;
+  /** Changes the build before it is opened. */
+  spoil?: (dist: string) => void;
+}
+
+const change = (scenario: Scenario, more: (w: World) => void): Scenario => ({
+  ...scenario,
+  setUp(w) {
+    scenario.setUp(w);
+    more(w);
+  },
+});
+
+/** The enemies of noche-48, still while night falls: from one moment to the next only the light changes. */
+const NIGHTFALL = change(SCENARIOS['noche-48'], (w) => {
+  w.night = false;
+  w.step = () => {
+    w.tick++;
+    w.night = true;
+  };
+});
+
+const PUMPKIN = { x: 90, y: 30 };
+/** About to land its blow. */
+const warningAt = (night: boolean): Scenario => ({
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.start();
+    Object.assign(w, { day: 2, night, clock: sec(5) });
+    w.spawnEnemy(EnemyKind.Pumpkin, PUMPKIN.x, PUMPKIN.y)!.state = 'raise';
+  },
+});
+
+const EMPTY_NIGHT: Scenario = {
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.start();
+    Object.assign(w, { day: 2, night: true });
+  },
+};
+
+const TEAM_BY_DAY = change(SCENARIOS.juntos, (w) => void Object.assign(w, { night: false, clock: sec(5) }));
+/** The same camera, with the other three far away. */
+const ALONE = change(SCENARIOS.juntos, (w) => {
+  for (const { id, mover } of w.players.values()) if (id > 0) mover.x = -2000;
+});
+
+const enemiesOf = (w: World): Body[] =>
+  w.enemies.map(({ kind, x, y }) => ({ x, y, radius: ENEMIES[kind].radius, lift: ENEMIES[kind].flies ? 13 : 0 }));
+
+interface Visit {
+  session: Session;
+  server: ScenarioServer;
+  picture: (ms?: number) => Promise<Picture>;
+}
+
+/** Plays scenarios one after another in the same browser. */
+class Studio {
+  renderer = '';
+  private readonly browser: Browser;
+  private readonly dist: string;
+  private readonly work: string;
+
+  constructor(browser: Browser, dist: string, work: string) {
+    this.browser = browser;
+    this.dist = dist;
+    this.work = work;
+  }
+
+  async visit<T>(scenario: Scenario, look: (visit: Visit) => Promise<T>): Promise<T> {
+    const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size: SIZE };
+    const server = new ScenarioServer(this.dist);
+    const page = await this.browser.newPage();
+    try {
+      const url = await server.listen();
+      await page.setViewport({ ...SIZE, deviceScaleFactor: 1 });
+      const session = new Session(this.browser, page, server, options, this.work);
+      await session.open(url, scenario, Boolean(process.env.CI));
+      this.renderer = session.renderer;
+      const seen = await look({ session, server, picture: (ms = FRAME_MS) => takePicture(page, session, ms) });
+      const errors = [...session.consoleErrors, ...server.errors];
+      if (errors.length > 0) throw new Error(`el juego falla mientras se mide: ${errors[0]}`);
+      return seen;
+    } finally {
+      await page.close();
+      server.close();
+    }
+  }
+
+  still(scenario: Scenario): Promise<Picture> {
+    return this.visit(scenario, ({ picture }) => picture());
+  }
+}
+
+const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
+  async legibility(studio) {
+    const of = (scenario: Scenario) =>
+      studio.visit(scenario, async ({ picture, server }) => legibility(await picture(), enemiesOf(server.world)));
+    const dusk = await studio.visit(NIGHTFALL, async ({ picture, server }) => {
+      const moments: Record<Sight, Legibility>[] = [];
+      for (let i = 0; i < DUSK.moments; i++)
+        moments.push(legibility(await picture(DUSK.every), enemiesOf(server.world)));
+      return moments;
+    });
+    return { night: await of(SCENARIOS['noche-48']), fight: await of(SCENARIOS['pelea-48']), dusk };
+  },
+
+  async warning(studio) {
+    const of = async (night: boolean) =>
+      edgeContrast(await studio.still(warningAt(night)), PUMPKIN.x, PUMPKIN.y, SLAM_RADIUS);
+    return { day: await of(false), night: await of(true) };
+  },
+
+  async shimmer(studio) {
+    const film = (step: Parameters<Session['play']>[0]) =>
+      studio.visit(EMPTY_NIGHT, async ({ session, picture }) => {
+        await session.play(step);
+        const frames: Picture[] = [];
+        for (let i = 0; i < FILM_FRAMES; i++) frames.push(await picture());
+        return shimmer(frames, FLOOR);
+      });
+    return {
+      // The camera looks towards where the player aims.
+      camera: await film({ do: 'aim', x: -300, y: 0 }),
+      walking: await film({ do: 'move', to: 'd', ms: null }),
+    };
+  },
+
+  async lit(studio) {
+    const day = await studio.still(TEAM_BY_DAY);
+    return {
+      alone: litShare(await studio.still(ALONE), day, AROUND),
+      together: litShare(await studio.still(SCENARIOS.juntos), day, AROUND),
+    };
+  },
+};
+
+export async function luz<P extends Part>(
+  parts: readonly P[],
+  { work = join(ROOT, '.verify/luz'), spoil }: Lab = {},
+): Promise<Pick<Results, P | 'renderer'>> {
+  const dist = join(work, 'cliente');
+  rmSync(work, { recursive: true, force: true });
+  mkdirSync(work, { recursive: true });
+  let opened: OpenBrowser | undefined;
+  try {
+    await buildClient(dist);
+    spoil?.(dist);
+    const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
+    opened = await openBrowser({ browser: 'chrome', size: SIZE }, join(work, 'perfil'), gpu);
+    const studio = new Studio(opened.browser, dist, work);
+    const results: Partial<Results> = {};
+    for (const part of parts) Object.assign(results, { [part]: await measures[part](studio) });
+    results.renderer = studio.renderer;
+    // Every part that was asked for is there.
+    return results as Pick<Results, P | 'renderer'>;
+  } finally {
+    await opened?.close().catch(() => {});
+    rmSync(work, { recursive: true, force: true, maxRetries: 3 });
+  }
+}

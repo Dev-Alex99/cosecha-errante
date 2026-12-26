@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { createServer, type AddressInfo } from 'node:net';
+import { connect as connectTcp, createServer, type AddressInfo } from 'node:net';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { afterEach, expect, it } from 'vitest';
@@ -10,8 +10,8 @@ const ENTRY = fileURLToPath(new URL('../src/index.ts', import.meta.url));
 let child: ChildProcess | undefined;
 
 /** Starts the real server, as tools do, and reads its log one line at a time. */
-function start(port: number): () => Promise<LogEvent> {
-  const server = spawn(process.execPath, [ENTRY], {
+function start(port: number, nodeOptions: string[] = []): () => Promise<LogEvent> {
+  const server = spawn(process.execPath, [...nodeOptions, ENTRY], {
     env: { ...process.env, PORT: String(port), LISTEN_HOST: '127.0.0.1' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -21,7 +21,7 @@ function start(port: number): () => Promise<LogEvent> {
 }
 
 afterEach(async () => {
-  if (child?.exitCode !== null) return;
+  if (child?.exitCode !== null || child.signalCode !== null) return;
   child.kill();
   await once(child, 'exit');
 });
@@ -68,6 +68,37 @@ it('an anonymous hostile message does not end the process nor the games of other
   player.close();
   evil.close();
 });
+
+it('a client that never reads the replies does not use up the memory nor end the games of others', async () => {
+  // Little memory, so that piling up replies ends the process in seconds.
+  const next = start(0, ['--max-old-space-size=64']);
+  const first = await next();
+  if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
+  const player = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
+  await once(player, 'open');
+  player.send(JSON.stringify({ t: 'create', name: 'Ana' }));
+  await once(player, 'message');
+
+  // By hand: a WebSocket client always reads. Without a 'data' listener, nothing takes the replies off the socket.
+  const mute = connectTcp(first.port, '127.0.0.1');
+  mute.on('error', () => {});
+  mute.write(
+    'GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+      'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n',
+  );
+  // One masked text frame that says `x`, which is not a command.
+  const frame = Buffer.from([0x81, 0x81, 0, 0, 0, 0, 0x78]);
+  const chunk = Buffer.concat(Array.from({ length: 10_000 }, () => frame));
+  const closed = new Promise((resolve) => mute.once('close', resolve));
+  for (let i = 0; i < 100 && !mute.destroyed; i++)
+    if (!mute.write(chunk)) await Promise.race([new Promise((resolve) => mute.once('drain', resolve)), closed]);
+
+  const health = await fetch(`http://127.0.0.1:${first.port}/health`);
+  expect(await health.json()).toEqual({ ok: true, rooms: 1 });
+  await once(player, 'message');
+  mute.destroy();
+  player.close();
+}, 20_000);
 
 it('logs an error and exits when the port is taken', async () => {
   const holder = createServer().listen(0, '127.0.0.1');

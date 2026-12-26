@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ServerMessage } from '@ce/shared';
+import { encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 import { RoomManager, type Client } from '../src/rooms.ts';
 
@@ -109,7 +109,7 @@ describe('salas', () => {
     expect(other.binary).toBe(1);
     expect([...m.rooms.keys()]).toEqual([other.last('welcome').code]);
     for (const c of [a, b]) {
-      expect(c.json.at(-1)).toEqual({ t: 'error', reason: 'not-found' });
+      expect(c.json.at(-1)).toEqual({ t: 'error', reason: 'room-failed' });
       expect(c.closed).toBe(true);
       m.onClose(c);
     }
@@ -134,7 +134,69 @@ describe('salas', () => {
     };
     say(m, b, { t: 'join', name: 'Bea', code });
     expect(m.rooms.size).toBe(0);
-    for (const c of [a, b]) expect(c.last('error').reason).toBe('not-found');
+    for (const c of [a, b]) expect(c.last('error').reason).toBe('room-failed');
+  });
+
+  const bytes = encodeInput({ seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 });
+  /** `a` is in the room, `gone` left it and `back` returns to the seat of `gone`. */
+  type Act = (m: RoomManager, a: Client, back: Client, seat: { code: string; token: string }) => void;
+  it.each<[keyof GameHost, Act]>([
+    ['start', (m, a) => m.onText(a, '{"t":"start"}')],
+    ['restart', (m, a) => m.onText(a, '{"t":"restart"}')],
+    ['input', (m, a) => m.onBinary(a, bytes)],
+    ['resetInputs', (m, _, back, seat) => say(m, back, { t: 'resume', ...seat })],
+    ['leave', (m) => m.sweep()],
+  ])('si la partida lanza en %s, solo se cierra esa sala', (method, act) => {
+    let now = 0;
+    const m = new RoomManager(() => now);
+    const [a, gone, back, other] = Array.from({ length: 4 }, () => new Fake());
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code } = a.last('welcome');
+    say(m, gone, { t: 'join', name: 'Bea', code });
+    say(m, other, { t: 'create', name: 'Otra' });
+    m.onClose(gone);
+    now = 60_000;
+    Object.assign(m.rooms.get(code)!.host, {
+      [method]: () => {
+        throw new Error('broken content');
+      },
+    });
+    act(m, a, back, { code, token: gone.last('welcome').token });
+    expect([...m.rooms.keys()]).toEqual([other.last('welcome').code]);
+    expect(a.last('error').reason).toBe('room-failed');
+    expect(other.closed).toBe(false);
+  });
+
+  it('cierra la conexión de quien recibe un error', () => {
+    const m = new RoomManager();
+    const [a, b] = [new Fake(), new Fake()];
+    m.onText(a, 'x');
+    say(m, b, { t: 'join', name: 'Bea', code: 'NADA' });
+    expect([a.closed, b.closed]).toEqual([true, true]);
+  });
+
+  it('una conexión en la que no se puede escribir se cierra sin afectar a los demás', () => {
+    const m = new RoomManager();
+    const [a, broken, c] = Array.from({ length: 3 }, () => new Fake());
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code } = a.last('welcome');
+    say(m, broken, { t: 'join', name: 'Bea', code });
+    say(m, c, { t: 'join', name: 'Cid', code });
+    broken.send = () => {
+      throw new Error('broken connection');
+    };
+    m.step();
+    m.step();
+    expect(broken.closed).toBe(true);
+    expect([a.binary, c.binary]).toEqual([1, 1]);
+    m.onClose(a);
+    expect(c.last('roster').players.map((p) => p.online)).toEqual([false, true, true]);
+
+    m.rooms.get(code)!.host.world.step = () => {
+      throw new Error('broken content');
+    };
+    m.step();
+    expect(c.last('error').reason).toBe('room-failed');
   });
 
   it('registra cada entrada con su salida, también al cambiar de conexión', () => {

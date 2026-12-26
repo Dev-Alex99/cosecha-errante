@@ -65,7 +65,15 @@ export function createGameServer(manager: Rooms, dist: string): GameServer {
 
   wss.on('connection', (ws, req) => {
     req.socket.setNoDelay(true);
-    const client: Client = { send: (d) => ws.send(d), pending: () => ws.bufferedAmount, close: () => ws.close() };
+    const client: Client = {
+      send: (d) => ws.send(d),
+      pending: () => ws.bufferedAmount,
+      close: () => {
+        // ws goes on delivering messages until the other side closes too, which a hostile client never does.
+        ws.removeAllListeners('message');
+        ws.close();
+      },
+    };
     alive.add(ws);
     ws.on('pong', () => alive.add(ws));
     ws.on('message', (data, isBinary) => {

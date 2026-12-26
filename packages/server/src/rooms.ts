@@ -43,13 +43,28 @@ class Room {
     if (!out) return;
     for (const m of this.members.values()) {
       const data = out.get(m.id);
-      if (m.client && data && m.client.pending() < MAX_PENDING) m.client.send(data);
+      if (m.client && data && m.client.pending() < MAX_PENDING) send(m.client, data);
     }
   }
 }
 
+/** A client that cannot be written to loses its connection, not the room: the others must still get their message. */
+function send(c: Client, data: string | Uint8Array): void {
+  try {
+    c.send(data);
+  } catch {
+    c.close();
+  }
+}
+
 function sendJson(c: Client, m: ServerMessage): void {
-  c.send(JSON.stringify(m));
+  send(c, JSON.stringify(m));
+}
+
+/** Closes too: otherwise, a client that never reads would pile up one reply per message. */
+function refuse(c: Client, reason: Extract<ServerMessage, { t: 'error' }>['reason']): void {
+  sendJson(c, { t: 'error', reason });
+  c.close();
 }
 
 function cleanName(raw: string): string {
@@ -73,7 +88,7 @@ export class RoomManager {
 
   onText(client: Client, text: string): void {
     const msg = parseCommand(text);
-    if (!msg) return sendJson(client, { t: 'error', reason: 'bad-request' });
+    if (!msg) return refuse(client, 'bad-request');
 
     const seat = this.seats.get(client);
     if (seat) {
@@ -83,7 +98,7 @@ export class RoomManager {
       return;
     }
     if (msg.t === 'create') {
-      if (this.rooms.size >= MAX_ROOMS) return sendJson(client, { t: 'error', reason: 'busy' });
+      if (this.rooms.size >= MAX_ROOMS) return refuse(client, 'busy');
       const room = new Room(this.newCode());
       this.rooms.set(room.code, room);
       this.log({ event: 'room-created', room: room.code });
@@ -91,13 +106,13 @@ export class RoomManager {
     } else if (msg.t === 'join') {
       const room = this.rooms.get(msg.code.toUpperCase());
       if (room) this.guard(room, () => this.enter(client, room, msg.name), client);
-      else sendJson(client, { t: 'error', reason: 'not-found' });
+      else refuse(client, 'not-found');
     } else if (msg.t === 'resume') {
       const room = this.rooms.get(msg.code.toUpperCase());
       const member = room && [...room.members.values()].find((m) => m.token === msg.token);
       if (room && member) this.guard(room, () => this.attach(client, room, member, true), client);
-      else sendJson(client, { t: 'error', reason: 'not-found' });
-    } else sendJson(client, { t: 'error', reason: 'bad-request' });
+      else refuse(client, 'not-found');
+    } else refuse(client, 'bad-request');
   }
 
   onBinary(client: Client, data: Uint8Array): void {
@@ -151,17 +166,13 @@ export class RoomManager {
         this.vacate(m.client, room, m);
         audience.add(m.client);
       }
-      for (const client of audience) {
-        // The room is gone, which is also what whoever tries to come back will hear.
-        sendJson(client, { t: 'error', reason: 'not-found' });
-        client.close();
-      }
+      for (const client of audience) refuse(client, 'room-failed');
     }
   }
 
   private enter(client: Client, room: Room, name: string): void {
     const id = room.host.join();
-    if (id === null) return sendJson(client, { t: 'error', reason: 'full' });
+    if (id === null) return refuse(client, 'full');
     const member: Member = {
       id,
       name: cleanName(name),

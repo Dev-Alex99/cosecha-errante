@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  CROPS,
   Crop,
   EnemyKind,
   PLOTS,
@@ -12,7 +13,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
-import { PLAYER_CARDS } from '../src/entities/player.ts';
+import { PLAYER_CARDS, bearingOf } from '../src/entities/player.ts';
 import { StateSounds } from '../src/sound/states.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -75,6 +76,10 @@ it('las plantas y los jugadores también, y quien se va y vuelve empieza de nuev
   };
   const plot = w.plots[PLOTS.length - 1];
   expect(update()).toEqual(['rest']);
+  Object.assign(plot, { stage: Stage.Growing, crop: Crop.Corn, t: 0 });
+  expect(update()).toEqual(['sprout']);
+  plot.t = Math.round(CROPS[Crop.Corn].grow * 0.7);
+  expect(update()).toEqual(['tall']);
   Object.assign(plot, { stage: Stage.Ripe, crop: Crop.Corn, t: 0 });
   expect(update()).toEqual(['ripe']);
   expect(update()).toEqual([]);
@@ -83,6 +88,13 @@ it('las plantas y los jugadores también, y quien se va y vuelve empieza de nuev
   expect(update()).toEqual(['down']);
   plot.stage = Stage.Ripe;
   expect(update()).toEqual(['ripe']);
+});
+
+it('un jugador que esquiva no anda, y uno caído no hace nada más', () => {
+  const player = { ...see(alone()).players[0], moving: true };
+  expect(bearingOf(player)).toBe('walk');
+  expect(bearingOf({ ...player, dashT: 3 })).toBe('dash');
+  expect(bearingOf({ ...player, dashT: 3, downed: true })).toBe('down');
 });
 
 it('un disparo suena al salir', () => {

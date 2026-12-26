@@ -18,13 +18,17 @@ import {
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
-import { ENEMY_CARDS } from '../src/entities/index.ts';
+import { CROP_CARDS, ENEMY_CARDS } from '../src/entities/index.ts';
+import { PLAYER_ACTS } from '../src/entities/player.ts';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import type { Link } from '../src/net.ts';
 import type { View } from '../src/render/view.ts';
+
+const heard = vi.hoisted((): string[] => []);
+vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
 
 /** The real Game with a real host, and a view that only remembers what it was asked to draw. */
 function table() {
@@ -51,7 +55,8 @@ function table() {
   const controls = {
     crop: 0,
     buttons: 0,
-    sample: () => ({ mx: 0, my: 0, ax: 50, ay: 0, buttons: controls.buttons, crop: controls.crop }),
+    mx: 0,
+    sample: () => ({ mx: controls.mx, my: 0, ax: 50, ay: 0, buttons: controls.buttons, crop: controls.crop }),
   };
   const game = new Game(
     link,
@@ -73,7 +78,10 @@ function table() {
   return { host, game, controls, drawn, shown, deliver, shoot };
 }
 
-beforeEach(() => vi.stubGlobal('document', { hidden: false }));
+beforeEach(() => {
+  vi.stubGlobal('document', { hidden: false });
+  heard.length = 0;
+});
 
 it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   const { host, game, drawn, shown, deliver } = table();
@@ -102,6 +110,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
     Object.assign(w.players.get(0)!.mover, PLOTS[0]);
     for (const type of Object.values(Ev)) w.events.push({ type, ...at, a: 250 });
     w.events.push({ type: Ev.Kill, ...at, a: EnemyKind.Tick }, { type: 99, ...at, a: 0 });
+    w.events.push({ type: Ev.Pickup, ...at, a: Crop.Chili });
   };
   // It knows its enemy only while it writes, because here both sides share the registry.
   const step = host.step.bind(host);
@@ -122,6 +131,8 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
   const of = (type: number, a: number): Act => cardOf({ type, ...at, a });
   expect(shown).toContain(of(Ev.Kill, EnemyKind.Tick));
+  expect(shown).toContain(of(Ev.Hit, 250));
+  expect(shown).toContain(of(Ev.Pickup, Crop.Chili));
   expect(shown).not.toContain(of(Ev.Awaken, Crop.Corn));
 });
 
@@ -139,6 +150,36 @@ it('un golpe se nota cuando se ve caer, no cuando llega la noticia', () => {
   const seen = a.tick + t * (b.tick - a.tick);
   expect(seen).toBeGreaterThanOrEqual(hit);
   expect(seen).toBeLessThanOrEqual(hit + 2);
+});
+
+it('la respuesta a lo que se hace se ve en cuanto llega', () => {
+  const { host, game, drawn, shown, deliver } = table();
+  game.welcome(0, 2);
+  deliver(20);
+  host.world.emit(Ev.Plant, 0, 0, Crop.Corn);
+  deliver(2);
+  expect(shown).toContain(cardOf({ type: Ev.Plant, x: 0, y: 0, a: Crop.Corn }));
+  expect(heard).toContain('plant');
+  expect(drawn.at(-1)!.a.tick).toBeLessThan(host.world.tick - 1);
+});
+
+it.each([
+  ['la honda', { buttons: Btn.Fire }, PLAYER_ACTS.Fire],
+  ['esquivar', { buttons: Btn.Dash, mx: 127 }, PLAYER_ACTS.Dash],
+  ['usar maíz', { buttons: Btn.Use, crop: Crop.Corn }, CROP_CARDS[Crop.Corn].use],
+])('%s se ve y se oye al instante, y no otra vez cuando lo cuenta el servidor', (_, intent, act) => {
+  const { host, game, controls, shown, deliver } = table();
+  game.welcome(0, 2);
+  deliver(4);
+  shown.length = heard.length = 0;
+  Object.assign(controls, intent);
+  game.frame(1 / 30);
+  Object.assign(controls, { buttons: 0, mx: 0 });
+  expect(shown).toEqual([act]);
+  expect(heard.filter((cue) => cue === act.sound)).toHaveLength(1);
+  host.world.emit(intent.buttons === Btn.Dash ? Ev.Dash : Ev.Shoot, 0, 0, 0);
+  deliver(12);
+  expect(heard.filter((cue) => cue === act.sound)).toHaveLength(1);
 });
 
 it('juega con las mejoras propias, no con las de otros ni con las que no conoce', () => {

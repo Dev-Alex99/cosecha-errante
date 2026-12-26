@@ -87,7 +87,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Cuándo suena un estado | `sound/states.ts` |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
-- **Lo que ve un jugador:** nunca menos de 640x360 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
+- **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
 

@@ -6,7 +6,7 @@ Aquí solo está lo que exige juicio. Lo mecánico vive en `.oxlintrc.json` y en
 
 - ¿El cambio refuerza una de las dos decisiones del juego? Si no, no entra, aunque funcione.
 - ¿Se entiende mirando? El jugador ve venir el daño y nota con imagen o sonido el efecto de cada acción.
-- Un cambio de equilibrio llega con la tabla de `pnpm equilibrio` de antes y de después. Mover una banda es una decisión de diseño: se explica en el PR.
+- Un cambio de equilibrio llega con lo que dice `pnpm equilibrio --contra origin/main`. Mover una banda es una decisión de diseño: se explica en el PR.
 
 ## Simulación
 

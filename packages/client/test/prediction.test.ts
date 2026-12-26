@@ -25,7 +25,8 @@ function farAway() {
   const host = new GameHost(2, () => 7);
   host.join();
   host.command(0, { t: 'start' });
-  let now = 0;
+  let now = 0,
+    quietUntil = 0;
   const up: { at: number; bytes: Uint8Array }[] = [],
     down: { at: number; bytes: Uint8Array }[] = [];
   const arrived = (wire: typeof up): Uint8Array[] =>
@@ -64,10 +65,14 @@ function farAway() {
       now++;
       for (const bytes of arrived(up)) host.input(0, decodeInput(bytes)!);
       const news = host.step()?.get(0);
-      if (news) down.push({ at: now + DELAY, bytes: news.snapshot });
+      if (news) down.push({ at: Math.max(now + DELAY, quietUntil), bytes: news.snapshot });
       for (const bytes of arrived(down)) link.onSnapshot(bytes);
       for (let f = 0; f < frames; f++) game.frame(DT / frames);
     }
+  };
+  /** What the server says takes that long to arrive, and then comes all at once. What the player does still gets there. */
+  const quiet = (ticks: number): void => {
+    quietUntil = now + ticks;
   };
   /** On another connection: nothing of the one before arrives any more. */
   const connect = (): void => {
@@ -78,7 +83,7 @@ function farAway() {
   connect();
   // Until the first inputs have had their answer.
   pass(4 * DELAY);
-  return { link, connect, body, world, hands, sent, drawn, reached, pass };
+  return { game, link, connect, quiet, body, world, hands, sent, drawn, reached, pass };
 }
 
 beforeEach(() => {
@@ -170,4 +175,29 @@ it('al caer se queda donde cayó, aunque siga pidiendo andar', () => {
   // What it takes to know, and to let go of what was predicted meanwhile.
   pass(DELAY + 20);
   expect(distance(drawn.at(-1)!, body.mover)).toBeLessThan(EXACT);
+});
+
+it('tras el silencio más largo que aguanta la conexión, tampoco se olvida ninguna orden', () => {
+  const { hands, sent, drawn, reached, quiet, pass } = farAway();
+  const last = (): [number, Spot] => [sent.at(-1)!.seq - 1, drawn.at(-1)!];
+  const seen: [number, Spot][] = [];
+  quiet(89);
+  for (let i = 0; i < 120; i++) {
+    hands.mx = i % 40 < 20 ? 127 : -127;
+    pass(1);
+    seen.push(last());
+  }
+  hands.mx = 0;
+  pass(2 * DELAY);
+  expect(Math.max(...seen.map(([seq, at]) => distance(at, reached.get(seq)!)))).toBeLessThan(EXACT);
+});
+
+it('si no contesta nadie nunca más, lo que recuerda no crece sin fin', () => {
+  const { game, quiet, pass } = farAway();
+  const { pending } = game as unknown as { pending: PlayerInput[] };
+  quiet(Infinity);
+  pass(400);
+  const { length } = pending;
+  pass(400);
+  expect(pending).toHaveLength(length);
 });

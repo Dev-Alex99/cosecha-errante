@@ -74,8 +74,11 @@ export interface ParasiteDef<State extends string = string> extends EnemyBase<St
   family: 'parasite';
   /** Part of the budget of the night that each one takes. */
   cost: number;
-  /** It comes from that night on, when the draw (0 to 1) is over that and there is no scarcer one it also reaches. */
-  arrives: { day: number; over: number };
+  /**
+   * How often it comes on the first night, the second and so on, against the others: with 2, twice as many as one with
+   * 1; with 0, none. The last number is also for the nights after it.
+   */
+  nights: readonly number[];
 }
 
 export interface AwakenedDef<State extends string = string> extends EnemyBase<State> {

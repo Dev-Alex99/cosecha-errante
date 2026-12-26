@@ -35,9 +35,14 @@ export function stepSpawns(w: World, wave: Wave): void {
   w.spawnEnemy(kind, Math.cos(a) * ARENA_RX, Math.sin(a) * ARENA_RY);
 }
 
-/** Who comes on that night for that draw, from 0 to 1. */
-function parasiteFor(day: number, draw: number): (typeof PARASITES)[number] {
-  return PARASITES.findLast(({ def: { arrives } }) => day >= arrives.day && draw > arrives.over) ?? PARASITES[0];
+/** Who comes on that night for that draw, from 0 to 1: each one as often as its weight says. */
+export function parasiteFor(night: number, draw: number): (typeof PARASITES)[number] {
+  const coming = PARASITES.map((parasite) => {
+    const { nights } = parasite.def;
+    return { parasite, weight: nights[Math.min(night, nights.length) - 1] };
+  }).filter(({ weight }) => weight > 0);
+  let left = draw * coming.reduce((sum, { weight }) => sum + weight, 0);
+  return (coming.find(({ weight }) => (left -= weight) <= 0) ?? coming[0]).parasite;
 }
 
 /** Presupuesto de enemigos de cada noche. */

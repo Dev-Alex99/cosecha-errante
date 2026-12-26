@@ -14,7 +14,7 @@ export const tick: ParasiteDef<Common> = {
   damage: 8,
   flies: false,
   cost: 1,
-  arrives: { day: 1, over: 0 },
+  nights: [2],
   think(w, e) {
     const { p, d } = w.nearestPlayer(e.x, e.y);
     if (!p || d >= DISTRACTED) attackHeart(w, e);

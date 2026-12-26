@@ -25,9 +25,9 @@ export interface CropDef {
   use(w: World, p: Player, input: PlayerInput): void;
   /**
    * What `use` fires, if it fires something: the client shows it without waiting for the server. Pure, and `use` must
-   * fire the same. The player is at (x, y) and points at (ax, ay), which is towards `aim`.
+   * fire the same. The player points at (ax, ay), which is towards `aim`.
    */
-  volley?(from: { x: number; y: number; aim: number }, at: { ax: number; ay: number }): Volley;
+  volley?(player: Shooter, at: { ax: number; ay: number }): Volley;
 }
 
 /** A shot as it leaves. Its path depends on nothing else. */
@@ -37,6 +37,16 @@ export interface ShotBirth {
   speed: number;
   life: number;
   damage: number;
+}
+
+/**
+ * Where a player is and where they point. The whole player, and not a new `{ x, y }`: the engine gives the same shape to
+ * all the objects that start like that, among them the list of plots, and with each volley it compiled again everything
+ * that reads it. Whole games took twice as long.
+ */
+export interface Shooter {
+  mover: { x: number; y: number };
+  aim: number;
 }
 
 /** Shots on their way out. Whoever fires them puts the owner. */

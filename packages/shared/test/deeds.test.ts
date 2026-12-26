@@ -135,7 +135,7 @@ it('el golpe dice a qué enemigo ha dado, lo dé quien lo dé', () => {
 
 it('la bomba que el cliente enseña cae donde se apunta, sin pasar de su alcance', () => {
   const landing = (ax: number, ay: number): number[] => {
-    const [bomb, ...more] = CROPS[Crop.Pumpkin].volley!({ x: 10, y: 20, aim: 0 }, { ax, ay });
+    const [bomb, ...more] = CROPS[Crop.Pumpkin].volley!({ mover: { x: 10, y: 20 }, aim: 0 }, { ax, ay });
     expect(more).toEqual([]);
     expect(bomb.kind).toBe(Shot.Bomb);
     return [bomb.x + (bomb.vx * bomb.life) / 30, bomb.y + (bomb.vy * bomb.life) / 30].map(Math.round);

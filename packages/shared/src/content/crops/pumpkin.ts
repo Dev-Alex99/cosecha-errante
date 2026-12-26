@@ -1,6 +1,6 @@
 import { DT, sec } from '../../config.ts';
 import { Ev } from '../../entities.ts';
-import type { CropDef, ShotDef, Volley } from '../defs.ts';
+import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
 
 export const BOMB = { range: 170, radius: 48, damage: 70, flight: 16 } as const;
@@ -18,7 +18,7 @@ export const bomb: ShotDef = {
 };
 
 /** It lands where the player aims, always after the same time. */
-function volley({ x, y }: { x: number; y: number }, { ax, ay }: { ax: number; ay: number }): Volley {
+function volley({ mover: { x, y } }: Shooter, { ax, ay }: { ax: number; ay: number }): Volley {
   const dx = ax - x,
     dy = ay - y,
     d = Math.hypot(dx, dy) || 1;
@@ -39,8 +39,7 @@ export const pumpkin: CropDef = {
   looted: false,
   awakened: Awakened.Pumpkin,
   use(w, p, input) {
-    const { x, y } = p.mover;
-    for (const shot of volley({ x, y }, input)) w.launch({ owner: p.id, ...shot });
+    for (const shot of volley(p, input)) w.launch({ owner: p.id, ...shot });
   },
   volley,
 };

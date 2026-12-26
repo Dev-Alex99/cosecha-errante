@@ -1,0 +1,123 @@
+import {
+  BEAST,
+  CROPS,
+  CROP_COUNT,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  MAX_ENEMIES,
+  PLAYER,
+  Phase,
+  Replay,
+  sec,
+  type Enemy,
+  type Player,
+  type PlayerInput,
+  type Recording,
+} from '../src/index.ts';
+
+const nameOf = (names: Record<string, number>, value: number): string =>
+  Object.keys(names).find((name) => names[name] === value)!;
+
+/** The owner of what no player shot. */
+const NOBODY = 255;
+const AWAKENED = Object.entries(EnemyKind).filter(([, kind]) => kind >= EnemyKind.Corn);
+
+/**
+ * What the recorded games must go through, because two versions of a rule nobody reaches look the same. When a new rule
+ * has a case of its own, add it here and to `situationsOf`.
+ */
+export const SITUATIONS: readonly string[] = [
+  ...Object.keys(Ev).map((name) => `event ${name}`),
+  ...ENEMIES.map((_, kind) => `enemy ${nameOf(EnemyKind, kind)}`),
+  ...CROPS.map((_, crop) => `crop ${crop} used`),
+  'the beast starves',
+  'the beast is well fed',
+  'a player gets up alone',
+  'a player gets up with help',
+  'a player gets up alone after the end',
+  ...AWAKENED.map(([name]) => `${name} awake and nobody standing`),
+  'as many enemies as the game allows',
+  'a plant wakes up over the limit of enemies',
+  'victory',
+  'defeat',
+  'play after the end',
+  'play after a restart',
+  'an input with a crop that does not exist',
+  'someone comes in halfway and is slow to play',
+  'a shot in flight of someone who left',
+  'an enemy dies after the one who hit it left',
+];
+
+/** The situations one recording goes through. It only reads what the world makes public. */
+export function situationsOf(recording: Recording): Set<string> {
+  const seen = new Set<string>();
+  const saw = (condition: boolean, name: string): void => {
+    if (condition) seen.add(name);
+  };
+  const game = new Replay(recording);
+  const w = game.world;
+  /** Tick each player came in, until the first input. */
+  const silent = new Map<Player, number>();
+  const known = new Set<Player>();
+  const apply = w.applyInput.bind(w);
+  w.applyInput = (id: number, input: PlayerInput) => {
+    saw(input.crop >= CROP_COUNT, 'an input with a crop that does not exist');
+    const p = w.players.get(id);
+    const store = [...w.stock];
+    if (p) {
+      const { useCd } = p.mover;
+      apply(id, input);
+      saw(p.mover.useCd > useCd && w.stock[p.crop] < store[p.crop], `crop ${p.crop} used`);
+      silent.delete(p);
+    }
+  };
+
+  let enemies: Enemy[] = [];
+  let falls = new Map<Player, { downT: number; revive: number }>();
+  while (game.next()) {
+    const players = [...w.players.values()];
+    const playing = w.phase === Phase.Playing;
+    for (const { type } of w.events) seen.add(`event ${nameOf(Ev, type)}`);
+    for (const { kind } of w.enemies) seen.add(`enemy ${nameOf(EnemyKind, kind)}`);
+
+    saw(playing && w.food === 0, 'the beast starves');
+    saw(playing && w.food > BEAST.wellFed, 'the beast is well fed');
+    for (const [p, { downT, revive }] of falls) {
+      if (p.downed || !w.players.has(p.id)) continue;
+      const helped = revive + 1 >= PLAYER.reviveTicks;
+      saw(!helped && downT + 1 >= PLAYER.selfReviveTicks, 'a player gets up alone');
+      saw(helped, 'a player gets up with help');
+      saw(!helped && w.phase > Phase.Playing, 'a player gets up alone after the end');
+    }
+    falls = new Map(players.filter((p) => p.downed).map((p) => [p, { downT: p.downT, revive: p.revive }]));
+
+    const standing = players.some((p) => !p.downed);
+    for (const [name, kind] of AWAKENED)
+      saw(playing && !standing && w.enemies.some((e) => e.kind === kind), `${name} awake and nobody standing`);
+    saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');
+    saw(w.enemies.length > MAX_ENEMIES, 'a plant wakes up over the limit of enemies');
+
+    saw(w.phase === Phase.Won, 'victory');
+    saw(w.phase === Phase.Lost, 'defeat');
+    saw(w.phase > Phase.Playing && players.some((p) => p.moving), 'play after the end');
+    saw(playing && recording.tick > 0, 'play after a restart');
+
+    for (const p of players) {
+      if (!known.has(p) && playing) silent.set(p, w.tick);
+      known.add(p);
+      saw(w.tick - (silent.get(p) ?? w.tick) >= sec(1), 'someone comes in halfway and is slow to play');
+    }
+    const gone = (id: number): boolean => id !== NOBODY && !w.players.has(id);
+    saw(
+      w.projectiles.some((s) => gone(s.owner)),
+      'a shot in flight of someone who left',
+    );
+    saw(
+      enemies.some((e) => e.hp === 0 && gone(e.lastHitBy)),
+      'an enemy dies after the one who hit it left',
+    );
+    enemies = w.enemies;
+  }
+  return seen;
+}

@@ -1,7 +1,8 @@
 import { MAX_PLAYERS } from './config.ts';
 import type { PlayerInput } from './movement.ts';
 import { encodeSnapshot, withAck } from './protocol.ts';
-import { Phase, World } from './world.ts';
+import { RecordedWorld, type Recording } from './recording.ts';
+import { Phase, type World } from './world.ts';
 
 /** Longest queue, and most idle ticks a player can make up for later: a cut of 0.4 s. */
 const QUEUE_MAX = 12;
@@ -33,11 +34,16 @@ export class GameHost {
   constructor(snapshotEvery: number, newSeed: () => number) {
     this.snapshotEvery = snapshotEvery;
     this.newSeed = newSeed;
-    this.world = new World(newSeed());
+    this.world = new RecordedWorld(newSeed(), 0, snapshotEvery);
   }
 
   get playerCount(): number {
     return this.seats.size;
+  }
+
+  /** The current game, from its lobby or its restart. Null if a tool put another world in place of the recorded one. */
+  get recording(): Recording | null {
+    return this.world instanceof RecordedWorld ? this.world.recording : null;
   }
 
   join(): number | null {
@@ -72,9 +78,7 @@ export class GameHost {
   restart(): void {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
     // El tick sigue subiendo para no romper la interpolación de los clientes.
-    const tick = this.world.tick;
-    this.world = new World(this.newSeed());
-    this.world.tick = tick;
+    this.world = new RecordedWorld(this.newSeed(), this.world.tick, this.snapshotEvery);
     for (const id of this.seats.keys()) this.world.addPlayer(id);
     this.world.start();
   }

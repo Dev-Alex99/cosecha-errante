@@ -1,0 +1,165 @@
+import {
+  Btn,
+  EnemyKind,
+  GameHost,
+  MOUTH,
+  Phase,
+  Stage,
+  TICK_RATE,
+  decodeInput,
+  encodeInput,
+  nearestPlot,
+  sec,
+  type Player,
+  type PlayerInput,
+  type Recording,
+  type World,
+} from '../src/index.ts';
+import { botInput } from './bot.ts';
+
+/**
+ * How the bots of a game play:
+ * - `team`: as people do. With an even seed, one leaves halfway and comes back late. With a multiple of 3 they do not
+ *   farm after the first day, so the crops wake up; with a multiple of 5 the first one stands still at night.
+ * - `hungry`: nobody feeds the beast.
+ * - `crowd`: they let the wasps, half the locusts and the awakened plants live, so enemies pile up. With an even seed
+ *   they never harvest; with an odd one, not while there are many enemies.
+ * - `chaos`: each one changes every few seconds between playing well, moving at random, standing still and pressing
+ *   everything, with crops that do not exist. They come and go, and some take a while to send anything.
+ */
+export type Style = 'team' | 'hungry' | 'crowd' | 'chaos';
+
+export interface GameSetup {
+  players: number;
+  seed: number;
+  style: Style;
+  /** Plays the game after a restart: nobody defends the one before, and the clock goes on from there. */
+  restarted: boolean;
+}
+
+/** One game for each seed, from 1, and each number of players. */
+const games = (style: Style, seeds: number, players = [1, 2, 3, 4], restarted = false): GameSetup[] =>
+  Array.from({ length: seeds }, (_, i) => players.map((n) => ({ style, players: n, seed: i + 1, restarted }))).flat();
+
+/** The games `pnpm repetir --contra` compares versions with. situations.test.ts says what they must reach. */
+export const GAMES: readonly GameSetup[] = [
+  ...games('hungry', 1),
+  ...games('chaos', 1, [1, 2, 3, 4], true),
+  ...games('crowd', 9, [3, 4]),
+  ...games('chaos', 5),
+  ...games('team', 2),
+];
+
+/** Ticks of play in the lobby, before the start. */
+const LOBBY = sec(2);
+/** Ticks of play after the end: the players still move and shoot, and whoever was down gets up. */
+const AFTER = sec(10);
+
+type Bot = (w: World, p: Player, seq: number) => PlayerInput | null;
+
+const still = (input: PlayerInput): PlayerInput => ({ ...input, mx: 0, my: 0, buttons: 0 });
+
+function teamBot(seed: number): Bot {
+  const lazy = seed % 3 === 0,
+    frozen = seed % 5 === 0;
+  return (w, p, seq) => {
+    if ((seq * 7 + p.id) % 11 === 0) return null;
+    const input = botInput(w, p, seq, 22);
+    return (lazy && w.day > 1 && w.enemies.length === 0) || (frozen && w.night && p.id === 0) ? still(input) : input;
+  };
+}
+
+const hungryBot: Bot = (w, p, seq) => {
+  const input = botInput(w, p, seq, 22);
+  const { x, y } = p.mover;
+  return Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r ? { ...input, buttons: input.buttons & ~Btn.Interact } : input;
+};
+
+const crowdBot =
+  (seed: number): Bot =>
+  (w, p, seq) => {
+    const targets = w.enemies.filter(
+      (e) => e.kind === EnemyKind.Tick || (e.kind === EnemyKind.Locust && e.id % 2 === 0),
+    );
+    const input = botInput(Object.create(w, { enemies: { value: targets } }) as World, p, seq, 22);
+    const plot = w.plots[nearestPlot(w.plots, p.mover.x, p.mover.y)];
+    const harvest = seed % 2 === 1 && w.enemies.length < 20;
+    return plot?.stage >= Stage.Ripe && !harvest ? { ...input, buttons: input.buttons & ~Btn.Interact } : input;
+  };
+
+function chaosBot(random: () => number): Bot {
+  const moods = new Map<Player, { until: number; mood: number; mx: number; my: number; crop: number }>();
+  const axis = (): number => Math.floor(random() * 3 - 1) * 90;
+  return (w, p, seq) => {
+    let now = moods.get(p);
+    // The first mood of whoever comes in is sometimes silence.
+    if (!now || w.tick >= now.until) {
+      const crop = random() < 0.1 ? 200 : Math.floor(random() * 4);
+      now = { until: w.tick + sec(1 + random() * 4), mood: random(), mx: axis(), my: axis(), crop };
+      moods.set(p, now);
+    }
+    const { mood, mx, my, crop } = now;
+    if (mood < 0.1) return null;
+    const input = botInput(w, p, seq, 22);
+    if (mood < 0.6) return input;
+    if (mood < 0.75) return still(input);
+    return { ...input, mx, my, crop, buttons: mood < 0.85 ? input.buttons : Math.floor(random() * 16) };
+  };
+}
+
+/** Numbers from a seed, for the tests: the real ones belong to the World. */
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => (state = (state * 48271) % 2147483647) / 2147483647;
+}
+
+function makeBot(style: Style, seed: number, random: () => number): Bot {
+  if (style === 'team') return teamBot(seed);
+  if (style === 'chaos') return chaosBot(random);
+  return style === 'hungry' ? hungryBot : crowdBot(seed);
+}
+
+/** `each` runs after every tick of the game, before the host sends the events and clears them. */
+export function recordGame(
+  { players, seed, style, restarted }: GameSetup,
+  each: (w: World) => void = () => {},
+): Recording {
+  const host = new GameHost(2, () => seed);
+  for (let i = 0; i < players; i++) host.join();
+  if (restarted) {
+    host.start();
+    while (host.world.phase === Phase.Playing) host.step();
+    host.restart();
+  }
+  const w = host.world,
+    first = w.tick;
+  const step = w.step.bind(w);
+  w.step = () => {
+    step();
+    each(w);
+  };
+
+  const random = seeded(seed * 4 + players);
+  const bot = makeBot(style, seed, random);
+  const churn = style === 'team' && seed % 2 === 0;
+  let left = AFTER;
+  for (let seq = 1; left > 0 && w.tick < first + TICK_RATE * 900; seq++) {
+    const now = w.tick - first;
+    if (now === LOBBY) host.start();
+    if (churn && now === sec(100) && players > 1) host.leave(1);
+    if (churn && now === sec(130)) host.join();
+    if (style === 'chaos' && random() < 1 / sec(20)) {
+      const seats = [...w.players.keys()];
+      if (seats.length > 1 && random() < 0.5) host.leave(seats[Math.floor(random() * seats.length)]);
+      else host.join();
+    }
+    for (const p of w.players.values()) {
+      const input = bot(w, p, seq);
+      // As the network delivers it.
+      if (input) host.input(p.id, decodeInput(encodeInput(input))!);
+    }
+    host.step();
+    if (w.phase > Phase.Playing) left--;
+  }
+  return host.recording!;
+}

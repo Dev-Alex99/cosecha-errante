@@ -5,7 +5,7 @@ import type { GameEvent, World } from './world.ts';
  * the public state and the events, never private fields, so that moving the code around does not change it.
  * Not exported by index.ts: only tools and tests use it.
  */
-export class StateHash {
+export class StateHash implements Sink {
   private a = 0x9e3779b9;
   private b = 0x243f6a88;
   private readonly number = new Float64Array(1);
@@ -20,6 +20,9 @@ export class StateHash {
   addEvents(w: World): void {
     events(this, w.events);
   }
+
+  enter(): void {}
+  leave(): void {}
 
   mix(n: number): void {
     // Zero and minus zero are the same place.
@@ -37,7 +40,45 @@ export class StateHash {
   }
 }
 
-type Write<T> = (h: StateHash, value: T) => void;
+/** The state as plain data: numbers, or objects with the fields of an entity or the positions of a list. */
+export interface PlainState {
+  [field: string]: number | PlainState;
+}
+
+/** The same state as a StateHash reads, field by field: to say where two games differ. Much slower. */
+export function readState(w: World): PlainState {
+  const root: PlainState = {};
+  const path: { parent: PlainState; name: string }[] = [];
+  let here = root;
+  world(
+    {
+      enter(field) {
+        const parent = here,
+          name = String(field);
+        path.push({ parent, name });
+        here = parent[name] = {};
+      },
+      leave() {
+        here = path.pop()!.parent;
+      },
+      mix(n) {
+        const { parent, name } = path.at(-1)!;
+        parent[name] = n;
+      },
+    },
+    w,
+  );
+  return root;
+}
+
+/** Receives the state in a fixed order: each number between entering and leaving the fields that contain it. */
+interface Sink {
+  enter(name: string | number): void;
+  leave(): void;
+  mix(n: number): void;
+}
+
+type Write<T> = (h: Sink, value: T) => void;
 type Data<T> = { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: T[K] };
 
 const number: Write<number | boolean> = (h, value) => h.mix(Number(value));
@@ -46,10 +87,13 @@ function list<T>(item: Write<T>): Write<{ values(): Iterable<T> }> {
   return (h, value) => {
     let count = 0;
     for (const each of value.values()) {
+      h.enter(count++);
       item(h, each);
-      count++;
+      h.leave();
     }
+    h.enter('length');
     h.mix(count);
+    h.leave();
   };
 }
 
@@ -57,7 +101,11 @@ function list<T>(item: Write<T>): Write<{ values(): Iterable<T> }> {
 function record<T>(fields: { [K in keyof Data<T>]: Write<T[K]> }): Write<T> {
   const entries = Object.entries(fields) as [keyof T, Write<unknown>][];
   return (h, value) => {
-    for (const [key, write] of entries) write(h, value[key]);
+    for (const [key, write] of entries) {
+      h.enter(key as string);
+      write(h, value[key]);
+      h.leave();
+    }
   };
 }
 

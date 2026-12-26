@@ -128,8 +128,9 @@ describe('un enemigo', () => {
     const enemies = new Enemies(scene);
     const pumpkin = { kind: EnemyKind.Pumpkin, x: 9, y: 4 };
     show(enemies, [view({ ...pumpkin, state: 'raise' })]);
-    const [ring] = visible(scene.layers.marks, 'ring');
-    expect([ring.x, ring.y, ring.scale.x * 50]).toEqual([9, 4, ENEMY_CARDS[pumpkin.kind].rings!.raise]);
+    const rings = visible(scene.layers.marks, 'ring');
+    expect(new Set(rings.map(({ x, y }) => `${x},${y}`))).toEqual(new Set(['9,4']));
+    expect(Math.max(...rings.map(({ scale }) => scale.x * 50))).toBeCloseTo(ENEMY_CARDS[pumpkin.kind].rings!.raise!);
     show(enemies, [view(pumpkin)]);
     expect(visible(scene.layers.marks, 'ring')).toEqual([]);
   });

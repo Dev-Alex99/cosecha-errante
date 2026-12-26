@@ -109,6 +109,11 @@ h1 em {
   line-height: 1.4;
   text-wrap: pretty;
 }
+#unsupported {
+  max-width: 26em;
+  line-height: 1.4;
+  color: #ff9a8f;
+}
 form {
   display: grid;
   gap: 0.8rem;

@@ -113,7 +113,8 @@ export class View {
 
   async init(host: HTMLElement): Promise<void> {
     await this.app.init({
-      preference: 'webgl',
+      // As a list there is no fallback: Pixi's canvas renderer paints the lights wrong and reports no error.
+      preference: ['webgl'],
       background: '#5f7550',
       antialias: false,
       resizeTo: window,

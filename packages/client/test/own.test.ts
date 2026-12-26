@@ -10,8 +10,10 @@ import {
   PLOTS,
   Phase,
   Stage,
+  type CropKind,
   type GameEvent,
   type Player,
+  type PlayerView,
   type World,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
@@ -250,7 +252,7 @@ describe('si el servidor lo rechaza', () => {
     Object.assign(far.world.plots[0], { stage: Stage.Growing, crop: Crop.Chili });
     far.pass(DELAY);
     press(far, Btn.Fire);
-    while (far.undone.length === 0) far.pass(1);
+    for (let i = 0; i < ROUND && far.undone.length === 0; i++) far.pass(1);
     expect(far.undone).toEqual([seq]);
     expect(far.drawn.at(-1)!.mine.deed.deed).toBe(Deed.Fire);
     far.pass(ROUND);
@@ -276,7 +278,7 @@ describe('si el servidor lo rechaza', () => {
     Object.assign(far.world.plots[0], { stage: Stage.Growing, crop: Crop.Chili, t: 60 });
     press(far, Btn.Interact);
     expect(far.drawn.at(-1)!.plots[0].stage).toBe(Stage.Dry);
-    while (far.game.latest!.plots[0].stage !== Stage.Growing) far.pass(1);
+    for (let i = 0; i < ROUND && far.game.latest!.plots[0].stage !== Stage.Growing; i++) far.pass(1);
     expect(far.undone).toEqual([]);
     far.pass(1);
     expect(far.drawn.at(-1)!.plots[0]).toMatchObject({ stage: Stage.Growing, crop: Crop.Chili });
@@ -385,4 +387,50 @@ it('lo que hizo otro en otra parcela no se toma por lo suyo', () => {
   expect(settle(planted)).toEqual([]);
   for (const other of [{ x: 0 }, { y: 0 }, { a: Crop.Chili }, { type: Ev.Water }])
     expect(settle({ ...planted, ...other })).toEqual([5]);
+});
+
+describe('la respuesta del servidor', () => {
+  /** What waits for an answer, by the number of its order, and what the server says it did last. */
+  const settle = (orders: [seq: number, deed: Deed, crop: CropKind][], done: Partial<PlayerView>, ack = 9) => {
+    const s = structuredClone(farAway().game.latest!);
+    Object.assign(s, { ack, events: [] });
+    const me = { ...s.players[0], deed: Deed.None, deedAge: 0, ...done };
+    const own = new OwnDeeds();
+    for (const [seq, deed, crop] of orders) own.begin(s, seq, deed, crop);
+    return { own, me, undone: own.settle(s, me) };
+  };
+
+  it('confirma la última que hizo y las de antes, y no se vuelve a enseñar', () => {
+    const { own, me, undone } = settle(
+      [
+        [1, Deed.Dash, Crop.Corn],
+        [2, Deed.Fire, Crop.Corn],
+        [3, Deed.Use, Crop.Chili],
+      ],
+      { deed: Deed.Fire, deedCrop: Crop.Corn },
+    );
+    expect(undone).toEqual([3]);
+    expect(me.deed).toBe(Deed.None);
+    expect(own.now.deed).toBe(Deed.None);
+  });
+
+  it('no toma un cultivo por otro, ni una acción por otra', () => {
+    const order: [number, Deed, CropKind] = [1, Deed.Use, Crop.Corn];
+    expect(settle([order], { deed: Deed.Use, deedCrop: Crop.Corn }).undone).toEqual([]);
+    const other = settle([order], { deed: Deed.Use, deedCrop: Crop.Chili });
+    expect([other.undone, other.me.deed]).toEqual([[1], Deed.Use]);
+    expect(settle([order], { deed: Deed.Fire, deedCrop: Crop.Corn }).undone).toEqual([1]);
+  });
+
+  it('lo que aún no ha leído ni se confirma ni se deshace', () => {
+    const { own, undone } = settle([[10, Deed.Use, Crop.Pumpkin]], {});
+    expect(undone).toEqual([]);
+    expect(own.now).toMatchObject({ deed: Deed.Use, crop: Crop.Pumpkin, age: 0 });
+  });
+
+  it('rechazar una no corta la siguiente, y rechazar la última sí, aunque haya otra sin leer', () => {
+    const first: [number, Deed, CropKind] = [1, Deed.Use, Crop.Corn];
+    expect(settle([first, [10, Deed.Fire, Crop.Corn]], {}).own.now.deed).toBe(Deed.Fire);
+    expect(settle([[10, Deed.Fire, Crop.Corn], first], {}).own.now.deed).toBe(Deed.None);
+  });
 });

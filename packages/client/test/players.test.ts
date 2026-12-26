@@ -98,7 +98,8 @@ describe('el cuerpo de un jugador', () => {
   it('en el suelo solo se ve caer, y al esquivar, esquivar', () => {
     const down = drawn({ downed: true }).rotation;
     expect(down).toBeCloseTo(Math.PI / 2);
-    expect(drawn({ downed: true }, doing(Deed.Plant, 3)).rotation).toBeCloseTo(Math.PI / 2);
+    expect(drawn({ downed: true }, doing(Deed.Plant, 3)).tall).toBe(1);
+    expect(drawn({}, doing(Deed.Fall, 3)).rotation).toBe(0);
     // It starts standing.
     expect(drawn({ downed: true, deed: Deed.Fall, deedAge: 0 }).rotation).toBe(0);
     expect(drawn({}, { ...doing(Deed.Plant, 3), dashT: 4 })).toMatchObject({ wide: 1.25, tall: 0.8 });

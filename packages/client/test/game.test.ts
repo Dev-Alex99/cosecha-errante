@@ -203,6 +203,23 @@ it('un golpe se nota cuando se ve caer, no cuando llega la noticia', () => {
   expect(seen).toBeLessThanOrEqual(hit + 2);
 });
 
+it('lo que cambia sin suceso se ve y se oye en su sitio', () => {
+  const { host, game, shown, deliver } = table();
+  game.welcome(0, 2);
+  deliver(20);
+  const { drop } = CROP_CARDS[Crop.Pumpkin].pickup;
+  const { sound } = drop;
+  // A name of its own, not to take it for another one still to be made.
+  Object.assign(drop, { sound: 'dropped' });
+  host.world.dropPickup(Crop.Pumpkin, 150, -20);
+  const [{ x, y }] = host.world.pickups;
+  deliver(12);
+  Object.assign(drop, { sound });
+  expect(shown).toContain(drop);
+  // Positions travel in eighths of a unit.
+  expect(Math.hypot(places.dropped.x! - x, places.dropped.y! - y)).toBeLessThan(0.2);
+});
+
 it('lo que hacen los demás se ve cuando la pantalla llega a ese momento, y no antes', () => {
   const { host, game, drawn, shown, deliver } = table();
   game.welcome(0, 2);

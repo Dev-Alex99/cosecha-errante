@@ -60,7 +60,9 @@ export class Enemies {
 
     stance.id = e.id;
     stance.flip = s.flip;
-    stance.moving = o.x !== e.x || o.y !== e.y;
+    // Of the one that is gone there is only one place: it goes on as it was.
+    if (f.b.enemies.has(e.id)) s.moving = o.x !== e.x || o.y !== e.y;
+    stance.moving = s.moving;
     stance.lift = s.lift;
     stance.age = age;
     stance.left = Math.max(0, (def.states[state].ticks ?? 0) - age);

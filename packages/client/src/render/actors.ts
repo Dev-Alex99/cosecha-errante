@@ -18,6 +18,7 @@ export interface Actor {
   y: number;
   lift: number;
   flip: 1 | -1;
+  moving: boolean;
   hurt: boolean;
   /** When it was last hurt, in seconds. */
   hurtAt: number;
@@ -52,6 +53,7 @@ export class Actors {
         y: 0,
         lift: 0,
         flip: 1,
+        moving: false,
         hurt: false,
         hurtAt: -Infinity,
       };

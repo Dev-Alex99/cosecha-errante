@@ -1,4 +1,4 @@
-import { Rectangle, Texture } from 'pixi.js';
+import { Rectangle, Texture, type TextureSource } from 'pixi.js';
 import { ground, head, hide, shell } from './beast.ts';
 import type { LayerName } from './drawing.ts';
 import { DIGITS, DRAWINGS, PLAYER_COLORS, PLAYER_SHADES, type Drawing } from './drawings.ts';
@@ -75,8 +75,8 @@ export async function loadSheet(): Promise<HTMLImageElement> {
   return sheet;
 }
 
-function clipsOf(sheet: HTMLImageElement): Map<string, ClipArt> {
-  const { source } = texture(sheet);
+/** Every clip, cut from the picture that `source` holds. */
+export function clipsOf(source: TextureSource): Map<string, ClipArt> {
   const frames = packed.frames.map(([x, y, width, height, left, top]): Frame => ({
     texture: new Texture({ source, frame: new Rectangle(x, y, width, height) }),
     ax: -left / width,
@@ -118,7 +118,7 @@ function cut(sheet: HTMLImageElement, { frame }: Texture): HTMLCanvasElement {
  * card takes both at once, so almost every entity still goes in a single batch.
  */
 export function buildAssets(sheet: HTMLImageElement): Assets {
-  const clips = clipsOf(sheet);
+  const clips = clipsOf(texture(sheet).source);
   const images = new Map<string, Img>();
   for (const [name, art] of Object.entries<Drawing>(DRAWINGS)) if (name !== 'player') images.set(name, paint(art));
   PLAYER_COLORS.forEach((c, i) => images.set(`player${i}`, paint(DRAWINGS.player, { c, C: PLAYER_SHADES[i] })));

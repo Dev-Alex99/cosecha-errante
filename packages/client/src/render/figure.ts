@@ -45,18 +45,9 @@ export class Figure {
     return this.rest.ground?.visible ?? false;
   }
 
-  private put(layer: LayerName, frame: Frame | null | undefined, x: number, y: number, flip: number, tint: number) {
-    let s = layer === 'body' ? this.body : this.rest[layer];
-    if (!frame) {
-      if (s) s.visible = false;
-      return;
-    }
-    if (!s) {
-      s = addSprite(layer === 'ground' ? this.layers.shadows : this.parent, frame.texture);
-      if (layer === 'glow') s.label = GLOW;
-      this.rest[layer as Exclude<LayerName, 'body'>] = s;
-    }
-    s.visible = true;
+  private place(s: Sprite, frame: Frame | null, x: number, y: number, flip: number, tint: number): void {
+    s.visible = frame !== null;
+    if (!frame) return;
     s.texture = frame.texture;
     s.anchor.set(frame.ax, frame.ay);
     s.position.set(x, y);
@@ -65,17 +56,31 @@ export class Figure {
     s.tint = tint;
   }
 
+  /** Most bodies lack some layer, and that must cost nothing. */
+  private spriteOf(layer: Exclude<LayerName, 'body'>, wanted: boolean): Sprite | undefined {
+    const known = this.rest[layer];
+    if (known || !wanted) return known;
+    const s = addSprite(layer === 'ground' ? this.layers.shadows : this.parent, this.body.texture);
+    if (layer === 'glow') s.label = GLOW;
+    this.rest[layer] = s;
+    return s;
+  }
+
   draw({ layers, height }: ClipArt, frame: number, x: number, y: number, { flip, lift, color }: Stance): void {
-    this.put('ground', layers.ground?.[frame], x, y, flip, 0xffffff);
-    this.put('body', layers.body?.[frame], x, y - lift, flip, 0xffffff);
-    this.put('team', layers.team?.[frame], x, y - lift, flip, color);
-    this.put('glow', layers.glow?.[frame], x, y - lift, flip, 0xffffff);
+    const ground = this.spriteOf('ground', layers.ground !== undefined),
+      team = this.spriteOf('team', layers.team !== undefined),
+      glow = this.spriteOf('glow', layers.glow !== undefined);
+    if (ground) this.place(ground, layers.ground?.[frame] ?? null, x, y, flip, 0xffffff);
+    this.place(this.body, layers.body?.[frame] ?? null, x, y - lift, flip, 0xffffff);
+    if (team) this.place(team, layers.team?.[frame] ?? null, x, y - lift, flip, color);
+    if (glow) this.place(glow, layers.glow?.[frame] ?? null, x, y - lift, flip, 0xffffff);
     this.tall = height;
   }
 
   /** A single image. */
   still(texture: Texture, x: number, y: number, { flip, lift }: Stance, tint: number): void {
-    this.hide();
+    // Not `hide`: Pixi does a lot of work again when something is seen or stops being seen, even within a frame.
+    this.hideRest();
     const { body } = this;
     body.visible = true;
     body.texture = texture;
@@ -89,7 +94,14 @@ export class Figure {
 
   hide(): void {
     this.body.visible = false;
-    for (const layer in this.rest) this.rest[layer as keyof typeof this.rest]!.visible = false;
+    this.hideRest();
+  }
+
+  private hideRest(): void {
+    const { ground, team, glow } = this.rest;
+    if (ground) ground.visible = false;
+    if (team) team.visible = false;
+    if (glow) glow.visible = false;
   }
 
   /** How far down it stands: it covers whoever is higher. */

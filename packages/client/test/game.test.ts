@@ -39,6 +39,7 @@ function table() {
   host.command(0, { t: 'start' });
   const drawn: (FrameData | null)[] = [];
   const shown: Act[] = [];
+  const deaths: number[][] = [];
   const hints: string[] = [];
   const banners: string[] = [];
   const link: Link = {
@@ -53,6 +54,7 @@ function table() {
   const view = {
     render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
     show: (act: Act) => void shown.push(act),
+    showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
     hurtShake() {},
   };
   const controls = {
@@ -81,7 +83,7 @@ function table() {
   const shoot = (): void => {
     host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
   };
-  return { host, game, controls, drawn, shown, hints, banners, deliver, shoot };
+  return { host, game, controls, drawn, shown, deaths, hints, banners, deliver, shoot };
 }
 
 beforeEach(() => {
@@ -90,7 +92,7 @@ beforeEach(() => {
 });
 
 it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
-  const { host, game, drawn, shown, deliver } = table();
+  const { host, game, drawn, shown, deaths, deliver } = table();
   game.welcome(0, 2);
   deliver(4);
   const w = host.world;
@@ -136,7 +138,8 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect(b.plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
   expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
   const of = (type: number, a: number): Act => cardOf({ type, ...at, a });
-  expect(shown).toContain(of(Ev.Kill, EnemyKind.Tick));
+  expect(new Set(deaths.map(String))).toEqual(new Set([[EnemyKind.Tick, at.x, at.y].join()]));
+  expect(shown).not.toContain(of(Ev.Kill, EnemyKind.Tick));
   expect(shown).toContain(of(Ev.Hit, 250));
   expect(shown).toContain(of(Ev.Pickup, Crop.Chili));
   expect(shown).not.toContain(of(Ev.Awaken, Crop.Corn));

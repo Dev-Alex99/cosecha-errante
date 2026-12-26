@@ -1,5 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { Btn, PLAYER, TICK_RATE, Upgrade, World, computeStats, type PlayerInput } from '../src/index.ts';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import {
+  Btn,
+  Did,
+  PLAYER,
+  TICK_RATE,
+  UPGRADES,
+  Upgrade,
+  World,
+  computeStats,
+  createMover,
+  stepMover,
+  type PlayerInput,
+  type PlayerStats,
+} from '../src/index.ts';
 
 const input = (o: Partial<PlayerInput>): PlayerInput => ({
   seq: 1,
@@ -26,6 +39,38 @@ describe('the statistics of a player', () => {
     });
     const many = computeStats(Array.from({ length: 50 }, () => Upgrade.Trial));
     expect(many.fireCooldown).toBe(1);
+  });
+
+  it('counted in ticks are whole whatever the upgrade changes', () => {
+    const trial = UPGRADES[Upgrade.Trial];
+    const { stats } = trial;
+    onTestFinished(() => void (trial.stats = stats));
+    trial.stats = Object.fromEntries(Object.keys(computeStats([])).map((name) => [name, 0.77]));
+    const { speed, dashSpeed, ...ticks } = computeStats([Upgrade.Trial]);
+    expect([speed, dashSpeed]).toEqual([PLAYER.speed * 0.77, PLAYER.dashSpeed * 0.77]);
+    expect(ticks).toEqual({ dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12 });
+  });
+
+  it('are what the movement obeys, each one in its place', () => {
+    const stats: PlayerStats = {
+      speed: 60,
+      dashSpeed: 300,
+      dashTicks: 4,
+      dashCooldown: 23,
+      fireCooldown: 5,
+      useCooldown: 11,
+    };
+    const m = createMover(-200, 0);
+    const steps: number[] = [];
+    const when: Record<keyof typeof Did, number[]> = { Dash: [], Fire: [], Use: [] };
+    for (let t = 0; t < 24; t++) {
+      const { x } = m;
+      const did = stepMover(m, input({ mx: 127, buttons: Btn.Dash | Btn.Fire | Btn.Use }), stats, true);
+      steps.push(Math.round((m.x - x) * TICK_RATE));
+      for (const name of ['Dash', 'Fire', 'Use'] as const) if (did & Did[name]) when[name].push(t);
+    }
+    expect(when).toEqual({ Dash: [0, 23], Fire: [0, 5, 10, 15, 20], Use: [0, 11, 22] });
+    expect(steps).toEqual([...Array(4).fill(300), ...Array(19).fill(60), 300]);
   });
 
   it('are those of each one: whoever took the upgrade runs and shoots more, and nobody else does', () => {

@@ -18,7 +18,7 @@ Aquí solo está lo que exige juicio. Lo mecánico vive en `.oxlintrc.json` y en
 ## Red
 
 - El servidor trata cada mensaje como hostil: valida forma, rango y frecuencia antes de usarlo.
-- Un campo nuevo en el snapshot se justifica por jugador y por envío. Si el cliente puede deducirlo, no viaja.
+- Un campo nuevo en el snapshot se justifica por jugador y por envío. Si el cliente puede deducirlo, no viaja; si cambia pocas veces, va en `RunState`.
 - Al tocar el protocolo, comprueba el valor máximo de cada campo, no solo el caso normal, y sube `FORMAT` en `protocol.ts`. Un id nuevo no lo necesita: la versión que se compara al entrar ya incluye los ids.
 
 ## Código

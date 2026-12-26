@@ -67,7 +67,8 @@ export class Game {
   private pending: PlayerInput[] = [];
   private queued: { tick: number; e: GameEvent }[] = [];
   private readonly mover = createMover();
-  private readonly prev = { x: 0, y: 0 };
+  /** Where it was a tick ago. */
+  private readonly prev = { x: this.mover.x, y: this.mover.y };
   /** Error de predicción que se disuelve poco a poco en vez de dar un salto. */
   private readonly slip = { x: 0, y: 0 };
   private ghosts: Ghost[] = [];
@@ -153,8 +154,6 @@ export class Game {
     if (first || Math.hypot(this.slip.x, this.slip.y) > 48) {
       this.slip.x = 0;
       this.slip.y = 0;
-      this.prev.x = m.x;
-      this.prev.y = m.y;
     }
   }
 

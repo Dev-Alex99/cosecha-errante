@@ -1,0 +1,41 @@
+--- a/packages/shared/src/config.ts
++++ b/packages/shared/src/config.ts
+@@ -51,9 +51,9 @@
+ 
+ export const PEBBLE = { damage: 10, speed: 320, life: 20, radius: 3 } as const;
+ 
+-export const Crop = { Corn: 0, Chili: 1, Pumpkin: 2 } as const;
+-export type CropKind = 0 | 1 | 2;
+-export const CROP_COUNT = 3;
++export const Crop = { Corn: 0, Chili: 1, Pumpkin: 2, Onion: 3 } as const;
++export type CropKind = 0 | 1 | 2 | 3;
++export const CROP_COUNT = 4;
+ 
+ export interface CropDef {
+   name: string;
+@@ -69,6 +69,7 @@
+   { name: 'Maíz', grow: sec(13), ripe: sec(14), restless: sec(6), yield: 3, food: 5, weapon: 'Ráfaga' },
+   { name: 'Chile', grow: sec(17), ripe: sec(12), restless: sec(6), yield: 2, food: 7, weapon: 'Llamarada' },
+   { name: 'Calabaza', grow: sec(24), ripe: sec(11), restless: sec(6), yield: 1, food: 17, weapon: 'Bomba' },
++  { name: 'Cebolla', grow: sec(15), ripe: sec(12), restless: sec(6), yield: 2, food: 6, weapon: 'Gas' },
+ ];
+ /** Una planta inquieta rinde el doble; matarla despierta, el triple. */
+ export const RESTLESS_MULT = 2;
+@@ -88,7 +89,7 @@
+ 
+ export const Stage = { Empty: 0, Dry: 1, Growing: 2, Ripe: 3, Restless: 4 } as const;
+ 
+-export const EnemyKind = { Tick: 0, Wasp: 1, Locust: 2, Corn: 3, Chili: 4, Pumpkin: 5 } as const;
++export const EnemyKind = { Tick: 0, Wasp: 1, Locust: 2, Corn: 3, Chili: 4, Pumpkin: 5, Slug: 6, Onion: 7 } as const;
+ 
+ export interface EnemyDef {
+   name: string;
+@@ -106,6 +107,8 @@
+   { name: 'Maíz despierto', hp: 60, speed: 40, radius: 8, damage: 8, cost: 0 },
+   { name: 'Chile despierto', hp: 60, speed: 58, radius: 7, damage: 18, cost: 0 },
+   { name: 'Calabaza despierta', hp: 130, speed: 32, radius: 12, damage: 26, cost: 0 },
++  { name: 'Babosa', hp: 45, speed: 25, radius: 8, damage: 10, cost: 1.5 },
++  { name: 'Cebolla despierta', hp: 60, speed: 40, radius: 8, damage: 8, cost: 0 },
+ ];
+ export const MAX_ENEMIES = 48;
+ export const SLAM_RADIUS = 46;

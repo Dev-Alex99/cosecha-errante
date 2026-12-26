@@ -1,0 +1,15 @@
+6c6
+< interface Seat { queue: PlayerInput[]; ack: number; budget: number }
+---
+> interface Seat { queue: PlayerInput[]; ack: number; budget: number; low: number }
+26c26
+<       this.seats.set(id, { queue: [], ack: 0, budget: 0 });
+---
+>       this.seats.set(id, { queue: [], ack: 0, budget: 0, low: 99 });
+69c69,72
+<       const catchUp = seat.queue.length > 3 ? 2 : 1;
+---
+>       seat.low = Math.min(seat.low, seat.queue.length);
+>       // Si en el último medio segundo la cola nunca bajó de 2, sobra latencia: se permite un input extra.
+>       if (this.world.tick % 15 === 0) { if (seat.low >= 2) seat.budget++; seat.low = 99; }
+>       const catchUp = seat.budget >= 2 && seat.queue.length > 1 ? 2 : 1;

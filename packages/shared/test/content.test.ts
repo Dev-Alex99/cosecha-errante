@@ -31,6 +31,8 @@ import {
 
 const crops = Object.entries(Crop);
 const enemies = Object.entries(EnemyKind);
+/** With nobody standing they hurt nothing: a known bug, see the comments of issue #15. Nobody else may. */
+const IDLE: readonly number[] = [EnemyKind.Chili, EnemyKind.Pumpkin];
 
 function playing(): World {
   const w = new World(7);
@@ -151,8 +153,7 @@ describe.each(enemies)('el enemigo %s', (_, kind) => {
       w.events.length = 0;
     }
     expect(w.phase).toBe(Phase.Playing);
-    // With nobody standing, the awakened chili and pumpkin hurt nothing. See the comments of issue #15.
-    expect(hurt > 0 || downed).toBe(true);
+    expect(hurt > 0).toBe(!(downed && IDLE.includes(kind)));
   });
 
   it('al morir cuenta para quien lo mató', () => {

@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CDPSession, Page } from 'puppeteer-core';
 import { build } from 'vite';
@@ -27,7 +27,8 @@ const NETWORK_SEEDS = 5;
 export interface Lab {
   /** Folder for this run. */
   work?: string;
-  /** Instead of opening a browser of its own. */
+  /** A client with the test access already built, and a browser already open, instead of its own. */
+  dist?: string;
   open?: () => Promise<OpenBrowser>;
   /** Changes a build before it is opened. */
   spoil?: (dist: string) => void;
@@ -178,7 +179,8 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
       logLevel: 'error',
       build: { outDir: production, emptyOutDir: true, reportCompressedSize: false },
     });
-    await buildClient(bench);
+    if (lab.dist) cpSync(lab.dist, bench, { recursive: true });
+    else await buildClient(bench);
     lab.spoil?.(production);
     lab.spoil?.(bench);
     const serve = async (dist: string): Promise<{ server: ScenarioServer; url: string }> => {

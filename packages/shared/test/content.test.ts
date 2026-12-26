@@ -4,12 +4,15 @@ import {
   AWAKENED_MULT,
   Awakened,
   Boss,
+  BOSSES,
   Btn,
+  DAY_TICKS,
   CROPS,
   Crop,
   ENEMIES,
   EnemyKind,
   Ev,
+  MAX_ENEMIES,
   MOUTH,
   PARASITES,
   PLOTS,
@@ -25,6 +28,8 @@ import {
   launchFlight,
   sec,
   slingshot,
+  type BossDef,
+  type BossKind,
   type CropKind,
   type ParasiteDef,
   type PlayerInput,
@@ -152,6 +157,34 @@ describe('las noches', () => {
       expect((comers(night).get(kind) ?? 0) / DRAWS).toBeCloseTo(share, 3);
     }
     expect(NIGHTS.some((night) => weightOf(own, night) > 0)).toBe(true);
+  });
+
+  it('traen a cada jefe una vez, la suya, aunque no quepan más enemigos', () => {
+    const kind = 200 as BossKind;
+    const { family: _, ...body } = ENEMIES[EnemyKind.Tick];
+    const def: BossDef = { ...body, family: 'boss', night: 2, think() {} };
+    const list = BOSSES as { kind: BossKind; def: BossDef }[];
+    list.push({ kind, def });
+    Object.assign(ENEMIES, { [kind]: def });
+    const came = [1, 2, 3].map((night) => {
+      const w = playing();
+      Object.assign(w, { day: night, clock: DAY_TICKS - 1 });
+      for (let i = 0; i < MAX_ENEMIES; i++) w.spawnEnemy(EnemyKind.Wasp, i, 0);
+      let bosses = 0;
+      while (w.clock < sec(5) || !w.night) {
+        w.beastHp = 200;
+        w.step();
+        bosses = Math.max(bosses, w.enemies.filter((e) => e.kind === kind).length);
+      }
+      return bosses;
+    });
+    list.pop();
+    Reflect.deleteProperty(ENEMIES, kind);
+    expect(came).toEqual([0, 1, 0]);
+  });
+
+  it('en las que viene un jefe se llega a jugar', () => {
+    for (const { def } of BOSSES) expect(NIGHTS).toContain(def.night);
   });
 });
 

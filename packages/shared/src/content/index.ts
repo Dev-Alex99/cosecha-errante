@@ -10,6 +10,7 @@ import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import {
   Awakened,
+  Boss,
   Crop,
   Parasite,
   Shot,
@@ -70,6 +71,13 @@ const firstNight = ({ nights }: ParasiteDef): number => nights.findIndex((weight
 export const PARASITES: readonly { readonly kind: ParasiteKind; readonly def: ParasiteDef }[] = Object.values(Parasite)
   .map((kind) => ({ kind, def: parasites[kind] }))
   .toSorted((a, b) => firstNight(a.def) - firstNight(b.def) || a.kind - b.kind);
+
+export const BOSSES: readonly { readonly kind: BossKind; readonly def: BossDef }[] = Object.values<BossKind>(Boss).map(
+  (kind) => ({
+    kind,
+    def: bosses[kind],
+  }),
+);
 
 export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Pebble]: pebble,

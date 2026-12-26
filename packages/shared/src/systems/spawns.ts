@@ -1,5 +1,5 @@
 import { ARENA_RX, ARENA_RY, DAY_TICKS, NIGHT, NIGHT_TICKS, sec } from '../config.ts';
-import { PARASITES } from '../content/index.ts';
+import { BOSSES, PARASITES, type EnemyKind } from '../content/index.ts';
 import { Ev } from '../entities.ts';
 import type { World } from '../world.ts';
 
@@ -18,6 +18,7 @@ export function stepClock(w: World, wave: Wave): void {
     wave.budget = nightBudget(w.day, w.activePlayers());
     wave.timer = 0;
     w.emit(Ev.Night, 0, 0, w.day);
+    for (const { kind, def } of BOSSES) if (def.night === w.day) comeIn(w, kind, true);
   } else {
     w.day++;
     w.emit(Ev.Dawn, 0, 0, w.day);
@@ -31,8 +32,13 @@ export function stepSpawns(w: World, wave: Wave): void {
   wave.timer = Math.max(8, Math.min(sec(3), left / wave.budget));
   const { kind, def } = parasiteFor(w.day, w.random());
   wave.budget -= def.cost;
+  comeIn(w, kind);
+}
+
+/** Over the edge of the shell, from anywhere. */
+function comeIn(w: World, kind: EnemyKind, force = false): void {
   const a = w.random() * Math.PI * 2;
-  w.spawnEnemy(kind, Math.cos(a) * ARENA_RX, Math.sin(a) * ARENA_RY);
+  w.spawnEnemy(kind, Math.cos(a) * ARENA_RX, Math.sin(a) * ARENA_RY, force);
 }
 
 /** Who comes on that night for that draw, from 0 to 1: each one as often as its weight says. */

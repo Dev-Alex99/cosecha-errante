@@ -133,8 +133,10 @@ function travel(
       };
     },
   };
-  const view = { render() {}, show() {}, hurtShake() {} };
-  const hud = { update() {}, banner() {} };
+  // Only the network matters: nobody looks.
+  const nothing = (): void => {};
+  const view = new Proxy({}, { get: () => nothing });
+  const hud = view;
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   game.welcome(id, SNAPSHOT_EVERY);
 

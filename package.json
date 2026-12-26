@@ -5,7 +5,7 @@
   "description": "Cooperativo de acción y granja para 1-4 jugadores en el navegador, sobre el lomo de una bestia gigante",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n SERVER,CLIENT -c yellow,green \"pnpm --filter @ce/server dev\" \"pnpm --filter @ce/client dev\"",
+    "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @ce/client build",
     "start": "pnpm --filter @ce/server start",
     "test": "vitest run --maxWorkers=2",

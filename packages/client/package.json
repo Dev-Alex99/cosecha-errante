@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@ce/shared": "^0.1.0",
+    "@ce/shared": "workspace:*",
     "@fontsource/jersey-15": "^6.0.0",
     "pixi.js": "^8.24.0"
   }

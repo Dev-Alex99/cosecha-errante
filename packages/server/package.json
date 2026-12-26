@@ -8,7 +8,7 @@
     "start": "node src/index.ts"
   },
   "dependencies": {
-    "@ce/shared": "^0.1.0",
+    "@ce/shared": "workspace:*",
     "ws": "^8.23.4"
   }
 }

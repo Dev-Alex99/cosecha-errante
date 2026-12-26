@@ -8,10 +8,12 @@ import {
   Ev,
   MOUTH,
   PLOTS,
+  SHOTS,
   SLAM_RADIUS,
   Shot,
   Stage,
   type CropKind,
+  type Flight,
   type GameEvent,
   type PlayerView,
   type ShotKind,
@@ -45,13 +47,8 @@ interface Prop {
   speed: number;
 }
 
-export interface Ghost {
+export interface Ghost extends Flight {
   kind: ShotKind;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
 }
 
 export interface FrameData {
@@ -421,7 +418,7 @@ export class View {
     };
     for (const s of b.shots.values()) {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
-      if (s.owner === f.me && s.kind <= Shot.Kernel) continue;
+      if (s.owner === f.me && SHOTS[s.kind].predicted) continue;
       const o = a.shots.get(s.id) ?? s;
       shot(s.kind, lerp(o.x, s.x, t), lerp(o.y, s.y, t), s.life);
     }

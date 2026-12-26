@@ -1,23 +1,26 @@
 import { chili } from './crops/chili.ts';
-import { corn } from './crops/corn.ts';
-import { pumpkin } from './crops/pumpkin.ts';
-import type { AwakenedDef, BossDef, CropDef, EnemyDef, ParasiteDef } from './defs.ts';
+import { corn, kernel } from './crops/corn.ts';
+import { bomb, pumpkin } from './crops/pumpkin.ts';
+import type { AwakenedDef, BossDef, CropDef, EnemyDef, ParasiteDef, ShotDef } from './defs.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
-import { awakenedCorn } from './enemies/awakened-corn.ts';
+import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
 import { locust } from './enemies/locust.ts';
 import { tick } from './enemies/tick.ts';
-import { wasp } from './enemies/wasp.ts';
+import { spit, wasp } from './enemies/wasp.ts';
 import {
   Awakened,
   Crop,
   Parasite,
+  Shot,
   type AwakenedKind,
   type BossKind,
   type CropKind,
   type EnemyKind,
   type ParasiteKind,
+  type ShotKind,
 } from './ids.ts';
+import { pebble } from './sling.ts';
 
 export * from './defs.ts';
 export * from './ids.ts';
@@ -25,6 +28,7 @@ export { CHILI_CONE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { BOMB } from './crops/pumpkin.ts';
 export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
+export { slingshot } from './sling.ts';
 
 // The registry: an id without its piece, a piece of the wrong family or two pieces with one id do not compile.
 
@@ -56,3 +60,11 @@ export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = { ...parasites, ..
 export const PARASITES: readonly { readonly kind: ParasiteKind; readonly def: ParasiteDef }[] = Object.values(Parasite)
   .map((kind) => ({ kind, def: parasites[kind] }))
   .toSorted((a, b) => a.def.arrives.over - b.def.arrives.over);
+
+export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
+  [Shot.Pebble]: pebble,
+  [Shot.Kernel]: kernel,
+  [Shot.Bomb]: bomb,
+  [Shot.Spit]: spit,
+  [Shot.EnemyKernel]: enemyKernel,
+};

@@ -19,9 +19,7 @@ import {
   sec,
 } from './config.ts';
 import {
-  BOMB,
   CHILI_CONE,
-  CORN_SHOT,
   CROPS,
   Crop,
   ENEMIES,
@@ -30,9 +28,12 @@ import {
   PARASITES,
   SLAM_RADIUS,
   Shot,
+  SHOTS,
   isCrop,
+  slingshot,
   type CropKind,
-  type ShotKind,
+  type EnemyDef,
+  type ShotBirth,
 } from './content/index.ts';
 import {
   Ev,
@@ -45,7 +46,16 @@ import {
   type Plot,
   type Projectile,
 } from './entities.ts';
-import { Btn, Did, clampToArena, createMover, stepMover, type PlayerInput } from './movement.ts';
+import {
+  Btn,
+  Did,
+  clampToArena,
+  createMover,
+  launchFlight,
+  stepFlight,
+  stepMover,
+  type PlayerInput,
+} from './movement.ts';
 
 export class World {
   tick = 0;
@@ -157,51 +167,14 @@ export class World {
       this.emit(Ev.Dash, m.x, m.y, id);
     }
     if (did & Did.Fire) {
-      this.shoot(Shot.Pebble, id, m.x, m.y, p.aim, PEBBLE.speed, PEBBLE.life, PEBBLE.damage);
+      this.shoot(slingshot(p.aim), id, m.x, m.y);
       this.emit(Ev.Shoot, m.x, m.y, id);
     }
-    if (did & Did.Use) this.useCrop(p, input);
-    if (input.buttons & Btn.Interact && p.interactCd === 0) this.interact(p);
-  }
-
-  private useCrop(p: Player, input: PlayerInput): void {
-    const { x, y } = p.mover;
-    this.stock[p.crop]--;
-    if (p.crop === Crop.Corn) {
-      for (let i = 0; i < CORN_SHOT.pellets; i++) {
-        const a = p.aim + (i / (CORN_SHOT.pellets - 1) - 0.5) * CORN_SHOT.spread;
-        this.shoot(Shot.Kernel, p.id, x, y, a, CORN_SHOT.speed, CORN_SHOT.life, CORN_SHOT.damage);
-      }
-      this.emit(Ev.Shoot, x, y, p.id);
-    } else if (p.crop === Crop.Chili) {
-      this.emit(Ev.Flame, x, y, Math.round(((p.aim + Math.PI) / (Math.PI * 2)) * 255) & 255);
-      for (const e of this.enemies) {
-        const dx = e.x - x,
-          dy = e.y - y,
-          d = Math.hypot(dx, dy);
-        const r = ENEMIES[e.kind].radius;
-        if (d > CHILI_CONE.range + r) continue;
-        if (d > r + 8 && Math.abs(angleDiff(Math.atan2(dy, dx), p.aim)) > CHILI_CONE.halfAngle) continue;
-        e.burn = CHILI_CONE.burnTicks;
-        this.hurtEnemy(e, CHILI_CONE.damage, dx, dy, 60, p.id);
-      }
-    } else {
-      const dx = input.ax - x,
-        dy = input.ay - y,
-        d = Math.hypot(dx, dy) || 1;
-      const v = Math.min(d, BOMB.range) / (BOMB.flight * DT);
-      this.projectiles.push({
-        id: this.id(),
-        kind: Shot.Bomb,
-        owner: p.id,
-        x,
-        y,
-        vx: (dx / d) * v,
-        vy: (dy / d) * v,
-        life: BOMB.flight,
-        damage: BOMB.damage,
-      });
+    if (did & Did.Use) {
+      this.stock[p.crop]--;
+      CROPS[p.crop].use(this, p, input);
     }
+    if (input.buttons & Btn.Interact && p.interactCd === 0) this.interact(p);
   }
 
   /** Una sola tecla: alimenta, planta, riega o cosecha según lo que tengas cerca. */
@@ -392,13 +365,14 @@ export class World {
       if (!ENEMIES[e.kind].flies) clampToArena(e, 2);
     }
     // Separación: con el tope de 48 enemigos, O(n²) son ~1100 pares.
+    const radii = list.map((e) => ENEMIES[e.kind].radius);
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const a = list[i],
           b = list[j];
         const dx = b.x - a.x,
           dy = b.y - a.y;
-        const min = ENEMIES[a.kind].radius + ENEMIES[b.kind].radius;
+        const min = radii[i] + radii[j];
         const d2 = dx * dx + dy * dy;
         if (d2 >= min * min || d2 === 0) continue;
         const d = Math.sqrt(d2),
@@ -425,10 +399,12 @@ export class World {
       if (e.windup > 0) {
         if (--e.windup === 0) {
           const a = Math.atan2(p.mover.y - e.y, p.mover.x - e.x);
-          if (e.kind === EnemyKind.Wasp) this.shoot(Shot.Spit, NO_OWNER, e.x, e.y, a, 125, 60, def.damage);
+          const { damage } = def;
+          if (e.kind === EnemyKind.Wasp)
+            this.shoot({ kind: Shot.Spit, angle: a, speed: 125, life: 60, damage }, NO_OWNER, e.x, e.y);
           else
             for (const s of [-0.22, 0, 0.22])
-              this.shoot(Shot.EnemyKernel, NO_OWNER, e.x, e.y, a + s, 150, 45, def.damage);
+              this.shoot({ kind: Shot.EnemyKernel, angle: a + s, speed: 150, life: 45, damage }, NO_OWNER, e.x, e.y);
           e.cooldown = sec(2);
         }
         return;
@@ -627,18 +603,11 @@ export class World {
 
   private stepProjectiles(): void {
     this.projectiles = this.projectiles.filter((s) => {
-      s.x += s.vx * DT;
-      s.y += s.vy * DT;
-      s.life--;
-      if (s.kind === Shot.Bomb) {
+      stepFlight(s);
+      const def = SHOTS[s.kind];
+      if (def.land) {
         if (s.life > 0) return true;
-        this.emit(Ev.Boom, s.x, s.y, 0);
-        for (const e of this.enemies) {
-          const dx = e.x - s.x,
-            dy = e.y - s.y;
-          if (Math.hypot(dx, dy) < BOMB.radius + ENEMIES[e.kind].radius)
-            this.hurtEnemy(e, s.damage, dx, dy, 220, s.owner);
-        }
+        def.land(this, s);
         return false;
       }
       if (s.owner === NO_OWNER) {
@@ -680,30 +649,20 @@ export class World {
     return this.food > BEAST.wellFed ? BEAST.wellFedSpeed : 1;
   }
 
-  private shoot(
-    kind: ShotKind,
-    owner: number,
-    x: number,
-    y: number,
-    a: number,
-    speed: number,
-    life: number,
-    damage: number,
-  ): void {
-    this.projectiles.push({
-      id: this.id(),
-      kind,
-      owner,
-      x,
-      y,
-      vx: Math.cos(a) * speed,
-      vy: Math.sin(a) * speed,
-      life,
-      damage,
-    });
+  shoot(birth: ShotBirth, owner: number, x: number, y: number): void {
+    const { kind, damage } = birth;
+    this.launch({ kind, owner, damage, ...launchFlight(birth, x, y) });
   }
 
-  private emit(type: number, x: number, y: number, a: number): void {
+  launch(shot: Omit<Projectile, 'id'>): void {
+    this.projectiles.push({ id: this.id(), ...shot });
+  }
+
+  defOf(e: Enemy): EnemyDef {
+    return ENEMIES[e.kind];
+  }
+
+  emit(type: number, x: number, y: number, a: number): void {
     if (this.events.length < 200) this.events.push({ type, x, y, a });
   }
 
@@ -753,11 +712,4 @@ function parasiteFor(day: number, draw: number): (typeof PARASITES)[number] {
 /** Presupuesto de enemigos de cada noche. */
 export function nightBudget(day: number, players: number): number {
   return (NIGHT.base + day * NIGHT.perDay) * (1 + NIGHT.perExtraPlayer * Math.max(0, players - 1));
-}
-
-export function angleDiff(a: number, b: number): number {
-  let d = (a - b) % (Math.PI * 2);
-  if (d > Math.PI) d -= Math.PI * 2;
-  if (d < -Math.PI) d += Math.PI * 2;
-  return d;
 }

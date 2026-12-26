@@ -48,7 +48,12 @@ export interface Report {
 }
 
 /** The tests of scripts/ that play the game with the code of the packages. */
-const BROWSER_TESTS = ['scripts/room-recording.test.ts', 'scripts/session.test.ts', 'scripts/ver.test.ts'];
+const BROWSER_TESTS = [
+  'scripts/sound.test.ts',
+  'scripts/room-recording.test.ts',
+  'scripts/session.test.ts',
+  'scripts/ver.test.ts',
+];
 
 /** What opening a process for a test file takes. */
 const START_SECONDS = 0.2;

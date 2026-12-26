@@ -102,13 +102,27 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | La oscuridad y las luces | `render/lights.ts` |
 | Qué tapa a qué | `render/layers.ts` |
 | Partículas y temblor | `render/fx.ts` |
-| Los sonidos y cómo se reproducen | `sound/audio.ts` |
+| Qué sonidos hay y qué declara cada uno | `sound/sounds.ts` |
+| Los que genera el propio juego | `sound/synth.ts` |
+| Cuál suena, cuál se descarta y cuál se corta | `sound/voices.ts` |
+| Volúmenes, atenuación y limitador | `sound/mixer.ts` |
 | Cuándo suena un estado | `sound/states.ts` |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
+
+## Añadir un sonido
+
+1. **Nombre:** en `SOUND_NAMES` (`sound/sounds.ts`), si aún no está, y en la ficha de lo que lo hace sonar, en lugar de `'missing'`. Ahí `Sound` explica cada dato: tomas, ganancia, prioridad, voces, tono, distancia y a quién atenúa.
+2. **Sonido:** generado, una entrada en `RECIPES` (`sound/synth.ts`); grabado, en `sound/set/`: su toma dentro de un archivo `.webm` (Opus) y otro `.m4a` (AAC) iguales, sus datos en `manifest.json` y su autor, origen y licencia en `licencias.csv`. El grabado sustituye al generado del mismo nombre.
+3. **Comprueba:** `pnpm sonidos` dice qué suena con cada cosa que pasa y qué falta; `pnpm sonidos medir`, si algo empieza tarde, satura, salta al repetirse o tapa los avisos.
+
+- `sound/set/` está en `.gitignore` hasta que una persona apruebe los sonidos: se prueban dejándolos ahí. Quítalos antes de `pnpm verify` y de comparar capturas o `estado.json`.
+- **Un aviso** va en el grupo `warnings`. Solo suena por encima de todo si va contra quien escucha: `threatens`, en la ficha del enemigo, dice en qué estados y hasta qué distancia. Empieza donde va el estado y se corta si el enemigo desaparece.
+- Quien pide un sonido no decide si se oye. Pasa dónde ocurre y, si puede morir antes de que acabe, `maker`.
+- El azar del sonido es suyo: no uses `Math.random`, que cambiaría las capturas.
 
 ## Mirar el juego
 
@@ -119,7 +133,7 @@ pnpm ver noche-48 --pasos "mover:d:500 captura" --red 120,20
 
 Juega un escenario en un navegador real, en un par de segundos, y deja capturas, `estado.json` y registros en `.verify/ver/<escenario>/`. `pnpm ver` sin argumentos lista escenarios, pasos y opciones. El mismo comando da la misma imagen: ejecútalo antes y después de tu cambio y compara.
 
-La línea final de `pnpm ver` y `estado.json` dicen qué sonidos sonaron y en qué ms: toda animación o efecto nuevo tiene el suyo. Una `rafaga` puede seguir al enemigo o la parcela más cercana: `rafaga:12:50:enemigo`.
+La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con qué ganancia y a qué lado, qué se descartó y por qué, y qué aún no tiene sonido (`sinHacer`); `sonido.wav` es la mezcla entera. Toda animación o efecto nuevo tiene su sonido. Una `rafaga` puede seguir al enemigo o la parcela más cercana: `rafaga:12:50:enemigo`.
 
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 

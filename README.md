@@ -22,6 +22,8 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 | `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas, equilibrio, build, una partida en el navegador y presupuestos de rendimiento. Registro de cada fase en `.verify/` |
 | `pnpm ver <escenario>` | Juega una situación en un navegador real y deja capturas, estado y registros en `.verify/ver/`. Sin argumentos explica sus opciones |
 | `pnpm medir` | Rendimiento, fugas, descarga y red en el peor caso, con el presupuesto al lado: falla si algo se pasa. `pnpm medir red` compara reglas de red |
+| `pnpm repetir --contra <commit>` | Graba partidas de bots con el código de ese commit, las repite con el tuyo y dice el primer tick y los campos en que difieren el estado o el snapshot |
+| `pnpm repetir <archivo>` | Repite una partida guardada y muestra el hash de su estado, o el error que lanzó |
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
 | `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto; `LISTEN_HOST`, todas las interfaces) |
@@ -32,6 +34,8 @@ El servidor escribe una línea JSON por suceso: `start`, `room-created`, `join`,
 ```json
 {"time":"2026-12-26T16:00:00.000Z","event":"start","port":41233}
 ```
+
+Si una sala falla, el servidor guarda su partida en `recordings/` (`RECORDINGS_DIR` la cambia; conserva las 50 últimas) y la línea `error` dice en qué archivo. Contiene la semilla, lo que hizo cada asiento y el commit (`CODE_VERSION` si se despliega sin git), sin nombres ni códigos de sala. `pnpm repetir <archivo>` reproduce el fallo. Las grabaciones sirven para comparar versiones, no como referencia permanente: cada cambio de reglas las deja atrás.
 
 ## Controles
 

@@ -65,6 +65,16 @@ pnpm medir red    # compara reglas para la cola de órdenes con la del juego
 - `verify` ya ejecuta `medir --ci`, que no juzga la GPU. **Si añades arte, luces o efectos,** ejecuta también `pnpm medir` y pon en el PR los tiempos con la tarjeta gráfica que nombra: sin ella no dicen nada.
 - Los presupuestos están en `scripts/medir/budgets.ts`. Si uno se queda corto, se discute en el issue.
 
+## Demostrar que el juego no cambió
+
+```sh
+pnpm repetir --contra origin/main
+```
+
+Para un cambio de estructura. Graba partidas de bots con el código de `origin/main`, las repite con el de tu worktree y, tras cada tick, compara el estado y lo que el cliente lee del snapshot (sus bytes pueden cambiar). Termina con 0 si todo es idéntico; si no, dice el primer tick y los campos que difieren. Rebasa antes, para no comparar cambios ajenos.
+
+`IGUAL` solo vale para lo que esas partidas juegan. Si añades una regla con un caso propio, apúntalo en `packages/shared/test/situations.ts`; si su prueba dice que las partidas ya no llegan a una situación, cambia o añade partidas en `games.ts`.
+
 ## Flujo
 
 `main` es la única rama larga y siempre se puede jugar. Cada ticket lleva su rama, su worktree y su PR con `Closes #N`; se fusiona con CI en verde y revisión.

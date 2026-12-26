@@ -239,6 +239,13 @@ class Session {
       const clip = { x: fit(at.x, crop.width, width), y: fit(at.y, crop.height, height), ...crop };
       await this.page.evaluate(() => window.__ver.shown());
       const png = await this.page.screenshot({ clip, encoding: 'base64' });
+      if (process.env.CRUDO) {
+        // SPIKE: whole frames and their camera, for the shimmer script.
+        const raw = `crudo-${this.pictures.length}-${String(i).padStart(2, '0')}`;
+        writeFileSync(join(this.dir, `${raw}.png`), await this.page.screenshot());
+        await this.readCamera();
+        writeFileSync(join(this.dir, `${raw}.json`), JSON.stringify(this.camera));
+      }
       pictures.push({ png, label: `${i + 1}  +${Math.round(this.time - start)} ms` });
     }
     const cellWidth = focus === 'todo' ? 640 : crop.width;
@@ -252,12 +259,19 @@ class Session {
     }
   }
 
+  /** SPIKE: the world point at the top left corner, for the legibility script. */
+  private camera = { x: 0, y: 0 };
+  async readCamera(): Promise<void> {
+    this.camera = await this.page.evaluate(() => window.__ce!.view.screenToWorld(0, 0));
+  }
+
   state(): object {
     const w = this.server.world;
     const at = (o: { x: number; y: number }) => ({ x: Math.round(o.x), y: Math.round(o.y) });
     return {
       escenario: this.options.scenario,
       webgl: this.renderer,
+      camara: this.camera,
       ms: Math.round(this.time),
       capturas: this.pictures,
       fase: PHASES.get(w.phase),
@@ -297,7 +311,7 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
   const started = performance.now();
   const name = options.scenario;
   const scenario = lab.scenario ?? SCENARIOS[name];
-  const dir = lab.out ?? join(ROOT, '.verify/ver', name);
+  const dir = lab.out ?? join(ROOT, '.verify/ver', `${name}${process.env.SALIDA ?? ''}`);
   // Hidden files of a run: on disk and not in /tmp, which is memory.
   const work = join(dir, '.trabajo');
   rmSync(dir, { recursive: true, force: true });
@@ -316,8 +330,13 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
     // Firefox ignores the size given at launch.
     await page.setViewport({ ...options.size, deviceScaleFactor: 1 });
     session = new Session(browser, page, server, options, dir);
-    await session.open(url, scenario, lab.acceptSoftware ?? false);
+    await session.open(
+      `${url}/?${process.env.LUZ ? `luz=${process.env.LUZ}` : ''}`,
+      scenario,
+      lab.acceptSoftware ?? false,
+    );
     for (const step of options.steps) await session.play(step);
+    await session.readCamera();
   } catch (error) {
     problems.push(firstLine(error));
     // The picture of the failure usually explains it; if even that fails, the reason above is enough.

@@ -31,6 +31,7 @@ const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
 
 let game: Game | null = null;
+let local: LocalLink | null = null;
 let roster: RosterEntry[] = [];
 let me = -1,
   code = '';
@@ -126,6 +127,7 @@ function online(first: ClientMessage): void {
 $('#solo').onclick = () => {
   const name = playerName(),
     link = new LocalLink();
+  local = link;
   connect(link, () => link.open(name));
   link.send({ t: 'start' });
 };
@@ -173,6 +175,10 @@ if (import.meta.env.MODE !== 'production')
       view,
       get game() {
         return game;
+      },
+      // SPIKE: lets scripts/luz/medir.ts put the solo game in a scenario.
+      get host() {
+        return (local as unknown as { host: unknown } | null)?.host;
       },
     },
   });

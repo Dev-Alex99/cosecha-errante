@@ -2,6 +2,7 @@ import {
   ARENA_RX,
   ARENA_RY,
   CROPS,
+  DAY_TICKS,
   ENEMIES,
   EnemyKind,
   HEART_RADIUS,
@@ -89,6 +90,48 @@ export const SCENARIOS = {
       w.stock = [12, 8, 5];
       plantAll(w);
       surround(w, MAX_ENEMIES, 0.4, 1, [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin]);
+    },
+  },
+
+  /** SPIKE: a full team in the thick of it, with every plot ripe. Denser than noche-48, which spreads the enemies. */
+  'pelea-48': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 2, sec(5));
+      w.stock = [60, 40, 30];
+      w.plots.forEach((_, i) => (w.plots[i] = { stage: Stage.Ripe, crop: i % CROPS.length, t: 0 }));
+      place(w, 0, 30, 34);
+      place(w, 1, -50, -30);
+      place(w, 2, 60, -30);
+      place(w, 3, -40, 44);
+      surround(w, MAX_ENEMIES, 0.2, 0.62, [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin]);
+    },
+  },
+
+  /** SPIKE: only the light, to look for shimmer. */
+  'noche-vacia': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 2, sec(5));
+      place(w, 0, 40, 60);
+    },
+  },
+
+  /** SPIKE: half a second before the night. */
+  anochecer: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.day = 2;
+      w.clock = DAY_TICKS - sec(0.5);
+      w.stock = [12, 8, 5];
+      plantAll(w);
+      surround(w, 12, 0.5, 1, [Tick, Wasp, Locust, Corn]);
     },
   },
 

@@ -49,6 +49,9 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   humo: 'captura apuntar:200:40 disparar:300 mover:d:300 captura',
   granja: 'captura',
   'noche-48': 'captura',
+  'pelea-48': 'captura',
+  'noche-vacia': 'captura',
+  anochecer: 'rafaga:12:300:todo',
   derrota: 'captura esperar:2000 captura',
   'cuatro-jugadores': 'captura',
 };

@@ -57,6 +57,7 @@ Se detallan al cerrar la 4, con lo aprendido. Alcance en [DISENO.md](DISENO.md).
 | Si cambia… | Evidencia obligatoria en el PR |
 |---|---|
 | Cualquier cosa | `pnpm verify` en verde |
+| Código de `packages/*/src` | `pnpm romper`: cada superviviente, con su prueba nueva o el motivo de que dé igual |
 | Estructura, sin cambiar el juego | `pnpm repetir --contra origin/main` responde `IGUAL` |
 | Reglas o números | `pnpm equilibrio --contra origin/main` |
 | Algo que se ve | Tira de `pnpm ver`, mirada y descrita |

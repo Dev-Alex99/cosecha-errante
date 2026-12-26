@@ -118,6 +118,11 @@ Para un cambio de estructura. Graba partidas de bots con el código de `origin/m
 
 Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`: calcula los antiguos en `scripts/repetir/former.ts` para que también se comparen.
 
+## Atacar tus propias pruebas
+
+- `pnpm romper`: rompe de una en una las líneas de `packages/*/src` que añades y lista lo que ninguna prueba nota; unos 2 minutos. **Ejecútalo antes de pedir revisión** y, para cada superviviente, escribe la prueba que falta o di en el PR por qué da igual.
+- `scripts/ver/live.ts`: servidor, red y navegador reales para una prueba: cortar o enmudecer la red, recargar, duplicar la pestaña o dormir el equipo. Mira cómo lo usa `scripts/session.test.ts`.
+
 ## Flujo
 
 `main` es la única rama larga y siempre se puede jugar. Cada ticket lleva su rama, su worktree y su PR con `Closes #N`; se fusiona con CI en verde y revisión.

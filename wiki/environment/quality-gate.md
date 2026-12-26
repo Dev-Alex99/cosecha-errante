@@ -7,6 +7,10 @@
 - 2026-12-26: el revisor del PR #12 tumbó el servidor con un cliente que nunca lee las respuestas, un caso que ni la auditoría ni el constructor habían visto. Confirma la regla: red, simulación y herramientas pasan por un revisor que ataca.
 - 2026-12-26: el revisor del PR #23 borró tres reglas del juego y `pnpm repetir` siguió diciendo «IGUAL»: detectaba 46 de 71 cambios pequeños porque las partidas grabadas nunca llegaban a ciertas situaciones. El mismo día, 13 de 26 cambios de números no movían la tabla de `pnpm equilibrio` (issue #27).
 - Aprendizaje: una herramienta que da permiso se prueba rompiendo a propósito lo que vigila y contando cuántas roturas ve. Que sus propias pruebas pasen no dice nada.
+- 2026-12-26: `pnpm romper` (issue #28), ejecutado sobre lo que vieron los revisores: en el PR #25 señala las tres reglas sin prueba que su revisor encontró a mano; en el #23, solo una, porque el resto estaba en código que ese PR no añadía o en `scripts/`. No encuentra una regla que falta, ni un ataque.
+- Su primera versión contaba como «detectada» cualquier prueba que Vitest marcara como fallida, también las que no llegó a ejecutar tras el primer fallo, y nombraba a la culpable equivocada. Se vio al repetir a mano varias de sus respuestas, no en sus pruebas.
+- 2026-12-26: `perMessageDeflate`, `setNoDelay` y otros ajustes sobreviven siempre a `romper`: no cambian lo que pasa, solo cuánto cuesta. Un superviviente es una pregunta, no un fallo.
+- 2026-12-26: Chrome avisa de que cierra la conexión de una página al congelarla, pero el servidor la ve abierta hasta que despierta. Firefox da a una página oculta un fotograma tras 1, 2, 4, 8… s; Chrome, ninguno.
 - 2026-12-26: `pnpm equilibrio --contra` compara unas 1300 cifras. Con las mismas reglas y otras semillas, un margen del 95% daba 45 «cambios» por informe; el margen que usa, uno en 30 informes (issue #27).
 
 Relacionado: [bases técnicas](../decisions/technical-foundations.md).

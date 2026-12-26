@@ -2,9 +2,11 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   BEAST,
+  Deed,
   Difficulty,
   ENEMIES,
   EnemyKind,
+  Ev,
   NIGHT_TICKS,
   PICKUP,
   PLAYER,
@@ -26,7 +28,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '5 e2c97487357f';
+const EXPECTED = '6 35ff72e51365';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -61,6 +63,7 @@ function sample(): World {
   const p = w.addPlayer(1);
   Object.assign(p, { aim: 1, hp: 61, crop: 2, invuln: 5, downed: true, moving: false, absent: true, kills: 300 });
   Object.assign(p, { revive: PLAYER.reviveTicks / 5, upgrades: [Upgrade.Trial] });
+  Object.assign(p, { deed: Deed.Water, deedCrop: 1, deedAt: 70_000 - 22 });
   Object.assign(p.mover, { x: 10.5, y: -20.25, dashT: 3, dashCd: 4, dashX: -5, dashY: 6, fireCd: 7, useCd: 8 });
   Object.assign(w, { tick: 70_000, phase: Phase.Won, night: true, clock: NIGHT_TICKS / 3, day: 9, beastHp: 260 });
   Object.assign(w, { food: 33, distance: BEAST.journey / 4, stock: [500, 11, 12] });
@@ -69,7 +72,10 @@ function sample(): World {
   w.enemies = [{ ...enemy, cooldown: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 }];
   w.projectiles = [{ id: 402, kind: 3, owner: 13, x: 50, y: 60, vx: 0, vy: 0, life: 14, damage: 0 }];
   w.pickups = [{ id: 403, crop: 1, x: 70, y: 80, life: PICKUP.life / 5 }];
-  w.events = [{ type: 15, x: 90, y: 100, a: 16 }];
+  w.events = [
+    { type: 15, x: 90, y: 100, a: 16, target: 0 },
+    { type: Ev.Hit, x: 110, y: 120, a: 17, target: 18 },
+  ];
   return w;
 }
 

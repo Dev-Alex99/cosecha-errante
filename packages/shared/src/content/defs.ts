@@ -24,10 +24,10 @@ export interface CropDef {
   /** The weapon. The unit is already spent. */
   use(w: World, p: Player, input: PlayerInput): void;
   /**
-   * What `use` fires, if it only fires shots that go straight from the player: the client shows them without waiting for
-   * the server. Pure, and `use` must fire the same.
+   * What `use` fires, if it fires something: the client shows it without waiting for the server. Pure, and `use` must
+   * fire the same. The player is at (x, y) and points at (ax, ay), which is towards `aim`.
    */
-  volley?(aim: number): ShotBirth[];
+  volley?(from: { x: number; y: number; aim: number }, at: { ax: number; ay: number }): Volley;
 }
 
 /** A shot as it leaves. Its path depends on nothing else. */
@@ -38,6 +38,9 @@ export interface ShotBirth {
   life: number;
   damage: number;
 }
+
+/** Shots on their way out. Whoever fires them puts the owner. */
+export type Volley = Omit<Projectile, 'id' | 'owner'>[];
 
 export interface ShotDef {
   /** The client of whoever fires it already shows it, so it does not draw the one from the server. */

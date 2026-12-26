@@ -46,11 +46,12 @@ function playing(): World {
   w.start();
   return w;
 }
+const AIM = { ax: 90, ay: 40 };
 function act(w: World, crop: CropKind, buttons: number, at?: { x: number; y: number }): void {
   const p = w.players.get(0)!;
   if (at) Object.assign(p.mover, { x: at.x, y: at.y });
   p.interactCd = 0;
-  const input: PlayerInput = { seq: 1, mx: 0, my: 0, ax: 90, ay: 40, buttons, crop };
+  const input: PlayerInput = { seq: 1, mx: 0, my: 0, ...AIM, buttons, crop };
   w.applyInput(0, input);
 }
 
@@ -124,10 +125,11 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     expect(w.projectiles.length + w.events.length).toBeGreaterThan(0);
 
     const p = w.players.get(0)!;
-    const shown = (def.volley?.(p.aim) ?? []).map((shot) => {
-      const { x, y } = p.mover;
-      return { kind: shot.kind, damage: shot.damage, owner: 0, ...launchFlight(shot, x, y) };
-    });
+    const { x, y } = p.mover;
+    const shown = (def.volley?.({ x, y, aim: p.aim }, AIM) ?? []).map((shot) => ({
+      owner: 0,
+      ...shot,
+    }));
     expect(w.projectiles.filter((s) => SHOTS[s.kind].predicted).map(({ id: _id, ...shot }) => shot)).toEqual(shown);
     expect(shown.every((s) => SHOTS[s.kind].predicted)).toBe(true);
   });

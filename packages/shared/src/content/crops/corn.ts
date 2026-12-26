@@ -1,21 +1,19 @@
 import { sec } from '../../config.ts';
 import { Ev } from '../../entities.ts';
-import type { CropDef, ShotBirth, ShotDef } from '../defs.ts';
+import { launchFlight } from '../../movement.ts';
+import type { CropDef, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
 
 export const CORN_SHOT = { pellets: 6, spread: 0.42, damage: 11, speed: 380, life: 15 } as const;
 
 export const kernel: ShotDef = { predicted: true };
 
-function volley(aim: number): ShotBirth[] {
+function volley({ x, y, aim }: { x: number; y: number; aim: number }): Volley {
   const { pellets, spread, damage, speed, life } = CORN_SHOT;
-  return Array.from({ length: pellets }, (_, i) => ({
-    kind: Shot.Kernel,
-    angle: aim + (i / (pellets - 1) - 0.5) * spread,
-    speed,
-    life,
-    damage,
-  }));
+  return Array.from({ length: pellets }, (_, i) => {
+    const angle = aim + (i / (pellets - 1) - 0.5) * spread;
+    return { kind: Shot.Kernel, damage, ...launchFlight({ angle, speed, life }, x, y) };
+  });
 }
 
 export const corn: CropDef = {
@@ -31,7 +29,7 @@ export const corn: CropDef = {
   awakened: Awakened.Corn,
   use(w, p) {
     const { x, y } = p.mover;
-    for (const shot of volley(p.aim)) w.shoot(shot, p.id, x, y);
+    for (const shot of volley({ x, y, aim: p.aim })) w.launch({ owner: p.id, ...shot });
     w.emit(Ev.Shoot, x, y, p.id);
   },
   volley,

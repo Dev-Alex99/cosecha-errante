@@ -1,47 +1,81 @@
-import { BEAST, MOUTH, PLAYER, PLOTS, RESTLESS_MULT, Stage } from '../config.ts';
-import { CROPS } from '../content/index.ts';
-import { Ev, Phase, type Player } from '../entities.ts';
+import { BEAST, MOUTH, PLAYER, PLOTS, RESTLESS_MULT, Stage, roomIn } from '../config.ts';
+import { CROPS, type CropKind } from '../content/index.ts';
+import { Deed, Ev, Phase, type GameEvent, type Player } from '../entities.ts';
 import type { World } from '../world.ts';
 
-/** Una sola tecla: alimenta, planta, riega o cosecha según lo que tengas cerca. */
-export function interact(w: World, p: Player): void {
-  if (w.phase !== Phase.Playing) return;
-  const { x, y } = p.mover;
+/** The farm as the server has it, or as the client sees it. */
+export interface Farm {
+  phase: number;
+  food: number;
+  stock: number[];
+  plots: { stage: number; crop: CropKind }[];
+}
 
-  if (Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r) {
-    if (w.stock[p.crop] > 0 && w.food < BEAST.foodMax - 1) {
-      w.stock[p.crop]--;
-      w.food = Math.min(BEAST.foodMax, w.food + CROPS[p.crop].food);
-      p.interactCd = PLAYER.interactCooldown;
-      w.emit(Ev.Feed, MOUTH.x + 20, MOUTH.y, p.crop);
-    }
-    return;
+/** What the interact key does in a place. `crop`: the one that is planted, given to the beast, watered or harvested. */
+export interface Chore {
+  deed: typeof Deed.Feed | typeof Deed.Plant | typeof Deed.Water | typeof Deed.Harvest;
+  crop: CropKind;
+  /** -1 at the mouth. */
+  plot: number;
+}
+
+/** A single key: what it does depends on what is near. Null if it does nothing there. */
+export function choreAt(farm: Farm, x: number, y: number, crop: CropKind): Chore | null {
+  if (farm.phase !== Phase.Playing) return null;
+  if (Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r)
+    return farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1 ? { deed: Deed.Feed, crop, plot: -1 } : null;
+  const plot = nearestPlot(farm.plots, x, y);
+  if (plot < 0) return null;
+  const there = farm.plots[plot];
+  if (there.stage === Stage.Empty) return { deed: Deed.Plant, crop, plot };
+  return { deed: there.stage === Stage.Dry ? Deed.Water : Deed.Harvest, crop: there.crop, plot };
+}
+
+/** Units that a harvest gives. */
+export const unitsOf = ({ stage, crop }: { stage: number; crop: CropKind }): number =>
+  CROPS[crop].yield * (stage === Stage.Restless ? RESTLESS_MULT : 1);
+
+/**
+ * What a chore changes, on the server and in the client, which shows it without waiting. Returns the units that did not
+ * fit in the store.
+ */
+export function doChore(farm: Farm, { deed, crop, plot }: Chore): number {
+  const { stock } = farm,
+    there = farm.plots[plot];
+  if (deed === Deed.Feed) {
+    stock[crop]--;
+    farm.food = Math.min(BEAST.foodMax, farm.food + CROPS[crop].food);
+    return 0;
   }
+  if (deed === Deed.Harvest) {
+    const units = unitsOf(there);
+    const kept = Math.min(units, roomIn(stock));
+    stock[crop] += kept;
+    there.stage = Stage.Empty;
+    return units - kept;
+  }
+  there.stage = deed === Deed.Plant ? Stage.Dry : Stage.Growing;
+  there.crop = crop;
+  return 0;
+}
 
-  const best = nearestPlot(w.plots, x, y);
-  if (best < 0) return;
+/** The event of each chore, and where it happens. The client also makes them, for those it does not wait for. */
+export function eventOf({ deed, crop, plot }: Chore): GameEvent {
+  if (deed === Deed.Feed) return { type: Ev.Feed, x: MOUTH.x + 20, y: MOUTH.y, a: crop, target: 0 };
+  const type = deed === Deed.Plant ? Ev.Plant : deed === Deed.Water ? Ev.Water : Ev.Harvest;
+  return { type, ...PLOTS[plot], a: crop, target: 0 };
+}
 
-  const plot = w.plots[best],
-    pos = PLOTS[best];
+export function interact(w: World, p: Player): Chore | null {
+  const chore = choreAt(w, p.mover.x, p.mover.y, p.crop);
+  if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
-  if (plot.stage === Stage.Empty) {
-    plot.stage = Stage.Dry;
-    plot.crop = p.crop;
-    plot.t = 0;
-    w.emit(Ev.Plant, pos.x, pos.y, plot.crop);
-  } else if (plot.stage === Stage.Dry) {
-    plot.stage = Stage.Growing;
-    plot.t = 0;
-    w.emit(Ev.Water, pos.x, pos.y, plot.crop);
-  } else {
-    const units = CROPS[plot.crop].yield * (plot.stage === Stage.Restless ? RESTLESS_MULT : 1);
-    const kept = Math.min(units, w.room());
-    w.stock[plot.crop] += kept;
-    for (let i = kept; i < units; i++) w.dropPickup(plot.crop, pos.x, pos.y);
-    w.emit(Ev.Harvest, pos.x, pos.y, plot.crop);
-    plot.stage = Stage.Empty;
-    plot.t = 0;
-  }
+  const spilt = doChore(w, chore);
+  const { type, x, y, a } = eventOf(chore);
+  if (chore.plot >= 0) w.plots[chore.plot].t = 0;
+  for (let i = 0; i < spilt; i++) w.dropPickup(chore.crop, x, y);
+  w.emit(type, x, y, a);
+  return chore;
 }
 
 export function stepPlots(w: World): void {

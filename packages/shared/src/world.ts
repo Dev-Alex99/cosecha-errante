@@ -84,14 +84,39 @@ export class World {
       downT: 0,
       revive: 0,
       moving: false,
+      absent: false,
       kills: 0,
     };
-    this.players.set(id, p);
+    this.changeTeam(() => this.players.set(id, p));
     return p;
   }
 
   removePlayer(id: number): void {
-    this.players.delete(id);
+    this.changeTeam(() => this.players.delete(id));
+  }
+
+  /** Use it through `GameHost`. The player stays frozen as they were: coming back neither heals nor revives. */
+  setAbsent(id: number, absent: boolean): void {
+    const p = this.players.get(id);
+    if (!p || p.absent === absent) return;
+    // Movement only advances with inputs, so nothing else would end these.
+    p.moving = false;
+    p.mover.dashT = 0;
+    this.changeTeam(() => (p.absent = absent));
+  }
+
+  /** Players who are really playing. Whatever depends on the size of the team counts these, not the seats. */
+  get activePlayers(): number {
+    let n = 0;
+    for (const p of this.players.values()) if (!p.absent) n++;
+    return n;
+  }
+
+  /** What is left of the night adapts to whoever has to survive it. */
+  private changeTeam(change: () => void): void {
+    const before = nightBudget(this.day, this.activePlayers);
+    change();
+    this.spawnBudget *= nightBudget(this.day, this.activePlayers) / before;
   }
 
   start(): void {
@@ -100,7 +125,7 @@ export class World {
 
   applyInput(id: number, input: PlayerInput): void {
     const p = this.players.get(id);
-    if (!p) return;
+    if (!p || p.absent) return;
     p.crop = input.crop < CROP_COUNT ? input.crop : 0;
     p.moving = input.mx !== 0 || input.my !== 0;
     if (p.downed) {
@@ -109,7 +134,7 @@ export class World {
     }
 
     const m = p.mover;
-    const did = stepMover(m, input, this.stock[p.crop] > 0);
+    const did = stepMover(m, input, canUseCrop(this, p.crop));
     p.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
 
     if (did & Did.Dash) {
@@ -203,7 +228,7 @@ export class World {
   }
 
   private hurtPlayer(p: Player, damage: number): void {
-    if (p.downed || p.invuln > 0) return;
+    if (!vulnerable(p)) return;
     p.hp -= damage;
     p.invuln = PLAYER.hurtInvuln;
     this.emit(Ev.PlayerHurt, p.mover.x, p.mover.y, p.id);
@@ -233,6 +258,7 @@ export class World {
 
   private stepPlayers(): void {
     for (const p of this.players.values()) {
+      if (p.absent) continue;
       if (p.invuln > 0) p.invuln--;
       if (p.interactCd > 0) p.interactCd--;
       if (!p.downed) {
@@ -241,7 +267,8 @@ export class World {
       }
       let helped = false;
       for (const o of this.players.values()) {
-        if (!o.downed && Math.hypot(o.mover.x - p.mover.x, o.mover.y - p.mover.y) < PLAYER.reviveRange) helped = true;
+        if (o.downed || o.absent) continue;
+        if (Math.hypot(o.mover.x - p.mover.x, o.mover.y - p.mover.y) < PLAYER.reviveRange) helped = true;
       }
       p.revive = helped ? p.revive + 1 : Math.max(0, p.revive - 1);
       p.downT++;
@@ -262,7 +289,7 @@ export class World {
     this.clock = 0;
     this.night = !this.night;
     if (this.night) {
-      this.spawnBudget = nightBudget(this.day, this.players.size);
+      this.spawnBudget = nightBudget(this.day, this.activePlayers);
       this.spawnTimer = 0;
       this.emit(Ev.Night, 0, 0, this.day);
     } else {
@@ -306,7 +333,7 @@ export class World {
 
   spawnEnemy(kind: number, x: number, y: number, force = false): Enemy | null {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
-    const hp = ENEMIES[kind].hp * (1 + 0.15 * Math.max(0, this.players.size - 1));
+    const hp = ENEMIES[kind].hp * (1 + 0.15 * Math.max(0, this.activePlayers - 1));
     const e: Enemy = {
       id: this.id(),
       kind,
@@ -524,7 +551,7 @@ export class World {
     let p: Player | null = null,
       d = Infinity;
     for (const q of this.players.values()) {
-      if (q.downed) continue;
+      if (q.downed || q.absent) continue;
       const k = Math.hypot(q.mover.x - x, q.mover.y - y);
       if (k < d) {
         d = k;
@@ -601,7 +628,7 @@ export class World {
       }
       if (s.owner === NO_OWNER) {
         for (const p of this.players.values()) {
-          if (p.downed || p.invuln > 0) continue;
+          if (!vulnerable(p)) continue;
           if (Math.hypot(p.mover.x - s.x, p.mover.y - s.y) < PLAYER.radius + 3) {
             this.hurtPlayer(p, s.damage);
             return false;
@@ -696,9 +723,16 @@ export function nearestPlot(plots: readonly { stage: number }[], x: number, y: n
   return best;
 }
 
+const vulnerable = (p: Player): boolean => !p.absent && !p.downed && p.invuln === 0;
+
+/** Crops are only spent in a game under way. The client predicts with this same rule. */
+export function canUseCrop(w: { phase: number; stock: readonly number[] }, crop: number): boolean {
+  return w.phase === Phase.Playing && w.stock[crop] > 0;
+}
+
 /** Presupuesto de enemigos de cada noche. */
 export function nightBudget(day: number, players: number): number {
-  return (NIGHT.base + day * NIGHT.perDay) * (1 + NIGHT.perExtraPlayer * (players - 1));
+  return (NIGHT.base + day * NIGHT.perDay) * (1 + NIGHT.perExtraPlayer * Math.max(0, players - 1));
 }
 
 export function angleDiff(a: number, b: number): number {

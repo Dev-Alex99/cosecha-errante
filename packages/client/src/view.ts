@@ -455,7 +455,7 @@ export class View {
     s.body.rotation = p.downed ? Math.PI / 2 : waddle * 0.09;
     const dash = p.dashT > 0;
     s.body.scale.set((Math.cos(aim) < 0 ? -1 : 1) * (dash ? 1.25 : 1), dash ? 0.8 : 1);
-    s.body.alpha = p.invuln && !dash && Math.sin(T * 40) > 0 ? 0.45 : 1;
+    s.body.alpha = p.absent ? 0.35 : p.invuln && !dash && Math.sin(T * 40) > 0 ? 0.45 : 1;
     s.shadow.position.set(x, y + 6);
     s.ring.visible = true;
     s.ring.position.set(x, y + 5);

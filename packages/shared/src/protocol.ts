@@ -63,6 +63,7 @@ export interface PlayerView extends Mover {
   downed: boolean;
   moving: boolean;
   invuln: boolean;
+  absent: boolean;
   revive: number;
   kills: number;
 }
@@ -179,7 +180,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   for (const p of w.players.values()) {
     const m = p.mover;
     u8(p.id);
-    u8((p.downed ? 1 : 0) | (p.moving ? 2 : 0) | (p.invuln > 0 ? 4 : 0));
+    u8((p.downed ? 1 : 0) | (p.moving ? 2 : 0) | (p.invuln > 0 ? 4 : 0) | (p.absent ? 8 : 0));
     pos(m.x);
     pos(m.y);
     u8(m.dashT);
@@ -291,6 +292,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       downed: (f & 1) !== 0,
       moving: (f & 2) !== 0,
       invuln: (f & 4) !== 0,
+      absent: (f & 8) !== 0,
       x: pos(),
       y: pos(),
       dashT: u8(),

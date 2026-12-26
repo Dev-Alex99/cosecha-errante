@@ -62,6 +62,11 @@ export class GameHost {
     this.world.removePlayer(id);
   }
 
+  /** For a player who loses the connection but keeps the seat, and for when they are back. */
+  setAbsent(id: number, absent: boolean): void {
+    this.world.setAbsent(id, absent);
+  }
+
   /** Al reconectar, el cliente vuelve a numerar sus inputs desde cero. */
   resetInputs(id: number): void {
     const seat = this.seats.get(id);
@@ -79,8 +84,12 @@ export class GameHost {
   restart(): void {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
     // El tick sigue subiendo para no romper la interpolación de los clientes.
-    this.world = new RecordedWorld(this.newSeed(), this.world.tick, this.snapshotEvery);
-    for (const id of this.seats.keys()) this.world.addPlayer(id);
+    const { tick, players } = this.world;
+    this.world = new RecordedWorld(this.newSeed(), tick, this.snapshotEvery);
+    for (const id of this.seats.keys()) {
+      this.world.addPlayer(id);
+      this.world.setAbsent(id, players.get(id)?.absent ?? false);
+    }
     this.world.start();
   }
 

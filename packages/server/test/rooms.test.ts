@@ -68,6 +68,75 @@ describe('salas', () => {
     expect(a.last('roster').players[0].name).toBe('bNombre larguí');
   });
 
+  it('responde a cada mensaje hostil sin lanzar, dentro y fuera de una sala', () => {
+    const m = new RoomManager();
+    const inside = new Fake(),
+      outside = new Fake();
+    say(m, inside, { t: 'create', name: 'Ana' });
+    const evil = { toString: null, valueOf: null };
+    const hostile = [
+      { t: 'join', code: evil },
+      { t: 'join', name: 'x', code: evil },
+      { t: 'resume', code: evil, token: 'x' },
+      { t: 'create', name: evil },
+      { t: evil },
+    ];
+    for (const c of [inside, outside]) {
+      c.json = [];
+      for (const o of hostile) say(m, c, o);
+      expect(c.json).toEqual(hostile.map(() => ({ t: 'error', reason: 'bad-request' })));
+    }
+    expect(m.rooms.size).toBe(1);
+  });
+
+  it('una sala que lanza se cierra y avisa a sus jugadores; las demás siguen', () => {
+    const log: LogEvent[] = [];
+    const m = new RoomManager(undefined, (e) => log.push(e));
+    const a = new Fake(),
+      b = new Fake(),
+      other = new Fake();
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code, token } = a.last('welcome');
+    say(m, b, { t: 'join', name: 'Bea', code });
+    say(m, other, { t: 'create', name: 'Otra' });
+    m.rooms.get(code)!.host.world.step = () => {
+      throw new Error('broken content');
+    };
+    log.length = 0;
+    m.step();
+    m.step();
+
+    expect(other.binary).toBe(1);
+    expect([...m.rooms.keys()]).toEqual([other.last('welcome').code]);
+    for (const c of [a, b]) {
+      expect(c.json.at(-1)).toEqual({ t: 'error', reason: 'not-found' });
+      expect(c.closed).toBe(true);
+      m.onClose(c);
+    }
+    expect(log).toEqual([
+      { event: 'error', room: code, message: 'broken content', stack: expect.stringContaining('broken content') },
+      { event: 'leave', room: code, player: 0 },
+      { event: 'leave', room: code, player: 1 },
+    ]);
+    const back = new Fake();
+    say(m, back, { t: 'resume', code, token });
+    expect(back.last('error').reason).toBe('not-found');
+  });
+
+  it('si la sala lanza al atender a quien entra, también se le avisa', () => {
+    const m = new RoomManager();
+    const a = new Fake(),
+      b = new Fake();
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code } = a.last('welcome');
+    m.rooms.get(code)!.host.world.addPlayer = () => {
+      throw new Error('broken content');
+    };
+    say(m, b, { t: 'join', name: 'Bea', code });
+    expect(m.rooms.size).toBe(0);
+    for (const c of [a, b]) expect(c.last('error').reason).toBe('not-found');
+  });
+
   it('registra cada entrada con su salida, también al cambiar de conexión', () => {
     const log: LogEvent[] = [];
     const m = new RoomManager(undefined, (e) => log.push(e));

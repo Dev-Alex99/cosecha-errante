@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { GameHost, TICK_RATE, decodeInput, type ClientMessage, type ServerMessage } from '@ce/shared';
+import { GameHost, TICK_RATE, decodeInput, parseCommand, type ServerMessage } from '@ce/shared';
 import type { Log } from './log.ts';
 
 export interface Client {
@@ -52,14 +52,11 @@ function sendJson(c: Client, m: ServerMessage): void {
   c.send(JSON.stringify(m));
 }
 
-function cleanName(raw: unknown): string {
-  const name =
-    typeof raw === 'string'
-      ? raw
-          .replace(/[\p{C}<>]/gu, '')
-          .trim()
-          .slice(0, 14)
-      : '';
+function cleanName(raw: string): string {
+  const name = raw
+    .replace(/[\p{C}<>]/gu, '')
+    .trim()
+    .slice(0, 14);
   return name || 'Pastor';
 }
 
@@ -75,18 +72,14 @@ export class RoomManager {
   }
 
   onText(client: Client, text: string): void {
-    let msg: ClientMessage;
-    try {
-      msg = JSON.parse(text) as ClientMessage;
-    } catch {
-      return sendJson(client, { t: 'error', reason: 'bad-request' });
-    }
-    if (typeof msg !== 'object' || msg === null) return sendJson(client, { t: 'error', reason: 'bad-request' });
+    const msg = parseCommand(text);
+    if (!msg) return sendJson(client, { t: 'error', reason: 'bad-request' });
 
     const seat = this.seats.get(client);
     if (seat) {
-      if (msg.t === 'start') seat.room.host.start();
-      else if (msg.t === 'restart') seat.room.host.restart();
+      const { host } = seat.room;
+      if (msg.t === 'start') this.guard(seat.room, () => host.start());
+      else if (msg.t === 'restart') this.guard(seat.room, () => host.restart());
       return;
     }
     if (msg.t === 'create') {
@@ -94,15 +87,15 @@ export class RoomManager {
       const room = new Room(this.newCode());
       this.rooms.set(room.code, room);
       this.log({ event: 'room-created', room: room.code });
-      this.enter(client, room, msg.name);
+      this.guard(room, () => this.enter(client, room, msg.name), client);
     } else if (msg.t === 'join') {
-      const room = this.rooms.get(String(msg.code).toUpperCase());
-      if (room) this.enter(client, room, msg.name);
+      const room = this.rooms.get(msg.code.toUpperCase());
+      if (room) this.guard(room, () => this.enter(client, room, msg.name), client);
       else sendJson(client, { t: 'error', reason: 'not-found' });
     } else if (msg.t === 'resume') {
-      const room = this.rooms.get(String(msg.code).toUpperCase());
+      const room = this.rooms.get(msg.code.toUpperCase());
       const member = room && [...room.members.values()].find((m) => m.token === msg.token);
-      if (room && member) this.attach(client, room, member, true);
+      if (room && member) this.guard(room, () => this.attach(client, room, member, true), client);
       else sendJson(client, { t: 'error', reason: 'not-found' });
     } else sendJson(client, { t: 'error', reason: 'bad-request' });
   }
@@ -110,7 +103,7 @@ export class RoomManager {
   onBinary(client: Client, data: Uint8Array): void {
     const seat = this.seats.get(client);
     const input = seat && decodeInput(data);
-    if (seat && input) seat.room.host.input(seat.member.id, input);
+    if (seat && input) this.guard(seat.room, () => seat.room.host.input(seat.member.id, input));
   }
 
   onClose(client: Client): void {
@@ -123,26 +116,50 @@ export class RoomManager {
   }
 
   step(): void {
-    for (const room of this.rooms.values()) room.step();
+    for (const room of this.rooms.values()) this.guard(room, () => room.step());
   }
 
   /** Libera asientos abandonados y salas vacías. */
   sweep(): void {
     const limit = this.now() - RECONNECT_GRACE_MS;
-    for (const room of this.rooms.values()) {
-      let changed = false;
+    for (const room of this.rooms.values()) this.guard(room, () => this.sweepRoom(room, limit));
+  }
+
+  private sweepRoom(room: Room, limit: number): void {
+    let changed = false;
+    for (const m of room.members.values()) {
+      if (m.client || m.offlineSince > limit) continue;
+      room.members.delete(m.id);
+      room.host.leave(m.id);
+      changed = true;
+    }
+    if (room.members.size === 0) this.rooms.delete(room.code);
+    else if (changed) room.broadcastRoster();
+  }
+
+  /** Runs code of one room. If it throws, only that room ends. `newcomer` is a client that may have no seat yet. */
+  private guard(room: Room, action: () => void, newcomer?: Client): void {
+    try {
+      action();
+    } catch (error) {
+      this.rooms.delete(room.code);
+      const { message, stack } = error instanceof Error ? error : new Error(String(error));
+      this.log({ event: 'error', room: room.code, message, stack });
+      const audience = new Set(newcomer && [newcomer]);
       for (const m of room.members.values()) {
-        if (m.client || m.offlineSince > limit) continue;
-        room.members.delete(m.id);
-        room.host.leave(m.id);
-        changed = true;
+        if (!m.client) continue;
+        this.vacate(m.client, room, m);
+        audience.add(m.client);
       }
-      if (room.members.size === 0) this.rooms.delete(room.code);
-      else if (changed) room.broadcastRoster();
+      for (const client of audience) {
+        // The room is gone, which is also what whoever tries to come back will hear.
+        sendJson(client, { t: 'error', reason: 'not-found' });
+        client.close();
+      }
     }
   }
 
-  private enter(client: Client, room: Room, name: unknown): void {
+  private enter(client: Client, room: Room, name: string): void {
     const id = room.host.join();
     if (id === null) return sendJson(client, { t: 'error', reason: 'full' });
     const member: Member = {

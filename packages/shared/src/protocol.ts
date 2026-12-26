@@ -17,6 +17,31 @@ export type ClientMessage =
   | { t: 'start' }
   | { t: 'restart' };
 
+/** Text comes from anyone: returns null unless it is a well-formed command, with only the fields the command has. */
+export function parseCommand(text: string): ClientMessage | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { t, name, code, token } = raw as Record<string, unknown>;
+  switch (t) {
+    case 'create':
+      return typeof name === 'string' ? { t, name } : null;
+    case 'join':
+      return typeof name === 'string' && typeof code === 'string' ? { t, name, code } : null;
+    case 'resume':
+      return typeof code === 'string' && typeof token === 'string' ? { t, code, token } : null;
+    case 'start':
+    case 'restart':
+      return { t };
+    default:
+      return null;
+  }
+}
+
 export interface RosterEntry {
   id: number;
   name: string;

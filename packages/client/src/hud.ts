@@ -17,7 +17,8 @@ export class Hud {
       icon.width = icon.height = 16;
       const img = assets.image(`ripe${i}`);
       icon.getContext('2d')!.drawImage(img, Math.floor((16 - img.width) / 2), Math.floor((16 - img.height) / 2));
-      const count = document.createElement('b'), label = document.createElement('small');
+      const count = document.createElement('b'),
+        label = document.createElement('small');
       label.textContent = `${i + 1} · ${c.weapon}`;
       box.append(icon, count, label);
       $('#slots').append(box);
@@ -30,9 +31,15 @@ export class Hud {
     this.cache.set(key, value);
     apply(value);
   }
-  private text(sel: string, value: string): void { this.set(sel, value, (v) => { $(sel).textContent = v; }); }
+  private text(sel: string, value: string): void {
+    this.set(sel, value, (v) => {
+      $(sel).textContent = v;
+    });
+  }
   private bar(sel: string, ratio: number, low: boolean): void {
-    this.set(`${sel}w`, Math.round(ratio * 200) / 200, (v) => { $(`${sel} i`).style.transform = `scaleX(${v})`; });
+    this.set(`${sel}w`, Math.round(ratio * 200) / 200, (v) => {
+      $(`${sel} i`).style.transform = `scaleX(${v})`;
+    });
     this.set(`${sel}l`, low, (v) => $(sel).classList.toggle('low', v));
   }
 
@@ -46,22 +53,32 @@ export class Hud {
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));
     });
     const left = Math.ceil(((1 - s.clock) * (s.night ? NIGHT_TICKS : DAY_TICKS)) / TICK_RATE);
-    this.text('#clock', s.food <= 0 ? '¡La bestia no camina: tiene hambre!' : `${s.night ? 'Noche' : 'Día'} ${s.day} · ${s.night ? 'amanece' : 'anochece'} en ${left}s`);
+    this.text(
+      '#clock',
+      s.food <= 0
+        ? '¡La bestia no camina: tiene hambre!'
+        : `${s.night ? 'Noche' : 'Día'} ${s.day} · ${s.night ? 'amanece' : 'anochece'} en ${left}s`,
+    );
     this.text('#hint', hint);
     this.slots.forEach(({ box, count }, i) => {
-      this.set(`c${i}`, s.stock[i], (v) => { count.textContent = String(v); box.classList.toggle('none', v === 0); });
+      this.set(`c${i}`, s.stock[i], (v) => {
+        count.textContent = String(v);
+        box.classList.toggle('none', v === 0);
+      });
       this.set(`s${i}`, crop === i, (v) => box.classList.toggle('on', v));
     });
   }
 
   team(players: readonly RosterEntry[], me: number): void {
-    $('#team').replaceChildren(...players.map((p) => {
-      const li = document.createElement('li');
-      li.style.setProperty('--c', PLAYER_COLORS[p.id]);
-      li.classList.toggle('off', !p.online);
-      li.textContent = p.name + (p.id === me ? ' (tú)' : p.online ? '' : ' (reconectando)');
-      return li;
-    }));
+    $('#team').replaceChildren(
+      ...players.map((p) => {
+        const li = document.createElement('li');
+        li.style.setProperty('--c', PLAYER_COLORS[p.id]);
+        li.classList.toggle('off', !p.online);
+        li.textContent = p.name + (p.id === me ? ' (tú)' : p.online ? '' : ' (reconectando)');
+        return li;
+      }),
+    );
   }
 
   banner(text: string, seconds = 2.4): void {
@@ -69,8 +86,13 @@ export class Hud {
     el.textContent = text;
     el.classList.add('show');
     clearTimeout(this.bannerTimer);
-    if (Number.isFinite(seconds)) this.bannerTimer = window.setTimeout(() => el.classList.remove('show'), seconds * 1000);
+    if (Number.isFinite(seconds))
+      this.bannerTimer = window.setTimeout(() => el.classList.remove('show'), seconds * 1000);
   }
-  clearBanner(): void { $('#banner').classList.remove('show'); }
-  stats(text: string): void { this.text('#stats', text); }
+  clearBanner(): void {
+    $('#banner').classList.remove('show');
+  }
+  stats(text: string): void {
+    this.text('#stats', text);
+  }
 }

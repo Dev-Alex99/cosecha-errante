@@ -3,7 +3,11 @@ import type { PlayerInput } from './movement.ts';
 import { encodeSnapshot, withAck } from './protocol.ts';
 import { Phase, World } from './world.ts';
 
-interface Seat { queue: PlayerInput[]; ack: number; budget: number }
+interface Seat {
+  queue: PlayerInput[];
+  ack: number;
+  budget: number;
+}
 
 /** Una partida autoritativa. La usan igual el servidor y el modo solo dentro del navegador. */
 export class GameHost {
@@ -18,7 +22,9 @@ export class GameHost {
     this.world = new World(newSeed());
   }
 
-  get playerCount(): number { return this.seats.size; }
+  get playerCount(): number {
+    return this.seats.size;
+  }
 
   join(): number | null {
     for (let id = 0; id < MAX_PLAYERS; id++) {
@@ -38,10 +44,15 @@ export class GameHost {
   /** Al reconectar, el cliente vuelve a numerar sus inputs desde cero. */
   resetInputs(id: number): void {
     const seat = this.seats.get(id);
-    if (seat) { seat.queue.length = 0; seat.ack = 0; }
+    if (seat) {
+      seat.queue.length = 0;
+      seat.ack = 0;
+    }
   }
 
-  start(): void { this.world.start(); }
+  start(): void {
+    this.world.start();
+  }
 
   restart(): void {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;

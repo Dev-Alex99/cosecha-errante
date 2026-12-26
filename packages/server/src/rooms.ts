@@ -8,7 +8,13 @@ export interface Client {
   close(): void;
 }
 
-interface Member { id: number; name: string; token: string; client: Client | null; offlineSince: number }
+interface Member {
+  id: number;
+  name: string;
+  token: string;
+  client: Client | null;
+  offlineSince: number;
+}
 
 const SNAPSHOT_EVERY = 2;
 const MAX_PENDING = 64 * 1024;
@@ -22,7 +28,9 @@ class Room {
   readonly host = new GameHost(SNAPSHOT_EVERY);
   readonly members = new Map<number, Member>();
 
-  constructor(code: string) { this.code = code; }
+  constructor(code: string) {
+    this.code = code;
+  }
 
   broadcastRoster(): void {
     const players = [...this.members.values()].map((m) => ({ id: m.id, name: m.name, online: m.client !== null }));
@@ -39,10 +47,18 @@ class Room {
   }
 }
 
-function sendJson(c: Client, m: ServerMessage): void { c.send(JSON.stringify(m)); }
+function sendJson(c: Client, m: ServerMessage): void {
+  c.send(JSON.stringify(m));
+}
 
 function cleanName(raw: unknown): string {
-  const name = typeof raw === 'string' ? raw.replace(/[\p{C}<>]/gu, '').trim().slice(0, 14) : '';
+  const name =
+    typeof raw === 'string'
+      ? raw
+          .replace(/[\p{C}<>]/gu, '')
+          .trim()
+          .slice(0, 14)
+      : '';
   return name || 'Pastor';
 }
 
@@ -51,11 +67,17 @@ export class RoomManager {
   private readonly seats = new Map<Client, { room: Room; member: Member }>();
   private readonly now: () => number;
 
-  constructor(now: () => number = Date.now) { this.now = now; }
+  constructor(now: () => number = Date.now) {
+    this.now = now;
+  }
 
   onText(client: Client, text: string): void {
     let msg: ClientMessage;
-    try { msg = JSON.parse(text) as ClientMessage; } catch { return sendJson(client, { t: 'error', reason: 'bad-request' }); }
+    try {
+      msg = JSON.parse(text) as ClientMessage;
+    } catch {
+      return sendJson(client, { t: 'error', reason: 'bad-request' });
+    }
     if (typeof msg !== 'object' || msg === null) return sendJson(client, { t: 'error', reason: 'bad-request' });
 
     const seat = this.seats.get(client);
@@ -119,18 +141,33 @@ export class RoomManager {
   private enter(client: Client, room: Room, name: unknown): void {
     const id = room.host.join();
     if (id === null) return sendJson(client, { t: 'error', reason: 'full' });
-    const member: Member = { id, name: cleanName(name), token: randomBytes(16).toString('hex'), client: null, offlineSince: 0 };
+    const member: Member = {
+      id,
+      name: cleanName(name),
+      token: randomBytes(16).toString('hex'),
+      client: null,
+      offlineSince: 0,
+    };
     room.members.set(id, member);
     this.attach(client, room, member);
   }
 
   private attach(client: Client, room: Room, member: Member): void {
     const old = member.client;
-    if (old) { this.seats.delete(old); old.close(); }
+    if (old) {
+      this.seats.delete(old);
+      old.close();
+    }
     member.client = client;
     this.seats.set(client, { room, member });
     room.host.resetInputs(member.id);
-    sendJson(client, { t: 'welcome', id: member.id, code: room.code, token: member.token, snapshotEvery: SNAPSHOT_EVERY });
+    sendJson(client, {
+      t: 'welcome',
+      id: member.id,
+      code: room.code,
+      token: member.token,
+      snapshotEvery: SNAPSHOT_EVERY,
+    });
     room.broadcastRoster();
   }
 
@@ -146,12 +183,16 @@ export class RoomManager {
 /** Reloj de paso fijo: compensa la imprecisión de setInterval sin acumular retraso infinito. */
 export function startClock(step: () => void): () => void {
   const dt = 1000 / TICK_RATE;
-  let last = performance.now(), acc = 0;
+  let last = performance.now(),
+    acc = 0;
   const timer = setInterval(() => {
     const now = performance.now();
     acc = Math.min(acc + now - last, dt * 5);
     last = now;
-    while (acc >= dt) { step(); acc -= dt; }
+    while (acc >= dt) {
+      step();
+      acc -= dt;
+    }
   }, dt / 2);
   return () => clearInterval(timer);
 }

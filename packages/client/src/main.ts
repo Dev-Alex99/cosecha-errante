@@ -9,8 +9,10 @@ import { LocalLink, RemoteLink, type Link } from './net.ts';
 import { View } from './view.ts';
 
 const ERRORS = {
-  full: 'La sala ya tiene 4 jugadores.', 'not-found': 'No existe ninguna sala con ese código.',
-  busy: 'El servidor está lleno. Prueba en unos minutos.', 'bad-request': 'El servidor no entendió la petición.',
+  full: 'La sala ya tiene 4 jugadores.',
+  'not-found': 'No existe ninguna sala con ese código.',
+  busy: 'El servidor está lleno. Prueba en unos minutos.',
+  'bad-request': 'El servidor no entendió la petición.',
 } as const;
 
 const view = new View();
@@ -18,11 +20,13 @@ await view.init($('#stage'));
 const hud = new Hud(view.assets);
 const controls = new Controls($('#stage'));
 const lobby = $<HTMLDialogElement>('#lobby');
-const nameInput = $<HTMLInputElement>('#name'), codeInput = $<HTMLInputElement>('#code');
+const nameInput = $<HTMLInputElement>('#name'),
+  codeInput = $<HTMLInputElement>('#code');
 
 let game: Game | null = null;
 let roster: RosterEntry[] = [];
-let me = -1, code = '';
+let me = -1,
+  code = '';
 
 nameInput.value = localStorage.getItem('ce:name') ?? '';
 codeInput.value = new URLSearchParams(location.search).get('sala') ?? '';
@@ -34,13 +38,28 @@ function setBusy(busy: boolean): void {
 function showLobby(phase: number): void {
   const solo = code === '';
   controls.enabled = phase === Phase.Playing;
-  if (phase === Phase.Playing) { lobby.close(); return; }
-  const kills = game?.latest?.players.map((p) => `${roster.find((r) => r.id === p.id)?.name ?? '?'}: ${p.kills} bajas`).join('\n') ?? '';
-  const [title, text, go] = phase === Phase.Won
-    ? ['¡Llegaron!', `La bestia descansa en tierras nuevas.\n${kills}`, 'Otra travesía']
-    : phase === Phase.Lost
-      ? ['La bestia cayó', `Llegaron al ${Math.round((game?.latest?.progress ?? 0) * 100)}% del camino, día ${game?.latest?.day ?? 1}.\n${kills}`, 'Intentar de nuevo']
-      : [`Sala ${code}`, `Comparte el código o este enlace:\n${location.origin}/?sala=${code}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`, 'Zarpar'];
+  if (phase === Phase.Playing) {
+    lobby.close();
+    return;
+  }
+  const kills =
+    game?.latest?.players
+      .map((p) => `${roster.find((r) => r.id === p.id)?.name ?? '?'}: ${p.kills} bajas`)
+      .join('\n') ?? '';
+  const [title, text, go] =
+    phase === Phase.Won
+      ? ['¡Llegaron!', `La bestia descansa en tierras nuevas.\n${kills}`, 'Otra travesía']
+      : phase === Phase.Lost
+        ? [
+            'La bestia cayó',
+            `Llegaron al ${Math.round((game?.latest?.progress ?? 0) * 100)}% del camino, día ${game?.latest?.day ?? 1}.\n${kills}`,
+            'Intentar de nuevo',
+          ]
+        : [
+            `Sala ${code}`,
+            `Comparte el código o este enlace:\n${location.origin}/?sala=${code}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
+            'Zarpar',
+          ];
   if (phase === Phase.Lobby && solo) return;
   $('#lobbyTitle').textContent = title;
   $('#lobbyText').textContent = text;
@@ -49,29 +68,47 @@ function showLobby(phase: number): void {
 }
 
 function connect(link: Link, open: () => void): void {
-  if (import.meta.env.DEV) Object.assign(window, { ce: { link, view, get game() { return game; } } });
+  if (import.meta.env.DEV)
+    Object.assign(window, {
+      ce: {
+        link,
+        view,
+        get game() {
+          return game;
+        },
+      },
+    });
   setBusy(true);
   $('#error').textContent = '';
   const next = new Game(link, view, hud, controls);
   next.onPhase = showLobby;
   link.onMessage = (m: ServerMessage) => {
     if (m.t === 'welcome') {
-      me = m.id; code = m.code; game = next;
+      me = m.id;
+      code = m.code;
+      game = next;
       next.welcome(m.id, m.snapshotEvery);
-      $('#menu').hidden = true; $('#hud').hidden = false;
+      $('#menu').hidden = true;
+      $('#hud').hidden = false;
       if (code) history.replaceState(null, '', `?sala=${code}`);
     } else if (m.t === 'roster') {
       roster = m.players;
       hud.team(roster, me);
       if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
     } else if (game) hud.banner('Se perdió la partida. Recarga la página.', Infinity);
-    else { $('#error').textContent = ERRORS[m.reason]; setBusy(false); }
+    else {
+      $('#error').textContent = ERRORS[m.reason];
+      setBusy(false);
+    }
   };
   link.onStatus = (s) => {
     if (s === 'open') hud.clearBanner();
     else if (s === 'reconnecting') hud.banner('Reconectando…', Infinity);
     else if (game) hud.banner('Sin conexión. Recarga la página.', Infinity);
-    else { $('#error').textContent = 'No se pudo conectar con el servidor.'; setBusy(false); }
+    else {
+      $('#error').textContent = 'No se pudo conectar con el servidor.';
+      setBusy(false);
+    }
   };
   $('#go').onclick = () => link.send({ t: next.latest?.phase === Phase.Lobby ? 'start' : 'restart' });
   open();
@@ -89,7 +126,8 @@ function online(first: ClientMessage): void {
 }
 
 $('#solo').onclick = () => {
-  const name = playerName(), link = new LocalLink();
+  const name = playerName(),
+    link = new LocalLink();
   connect(link, () => link.open(name));
   link.send({ t: 'start' });
 };
@@ -98,20 +136,34 @@ $('#play').onsubmit = (e) => {
   e.preventDefault();
   const room = codeInput.value.trim().toUpperCase();
   if (room.length === 4) online({ t: 'join', name: playerName(), code: room });
-  else { $('#error').textContent = 'El código tiene 4 caracteres.'; codeInput.focus(); }
+  else {
+    $('#error').textContent = 'El código tiene 4 caracteres.';
+    codeInput.focus();
+  }
 };
-$('#leave').onclick = () => { location.href = location.pathname; };
+$('#leave').onclick = () => {
+  location.href = location.pathname;
+};
 lobby.addEventListener('cancel', (e) => e.preventDefault());
-addEventListener('keydown', (e) => { if (e.code === 'KeyM' && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1); });
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
+});
 
 // El navegador deja de llamar a requestAnimationFrame con la pestaña oculta: en solitario eso pausa la partida.
-let last = performance.now(), frames = 0, since = last;
+let last = performance.now(),
+  frames = 0,
+  since = last;
 function loop(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (game) game.frame(dt); else view.render(dt, null);
+  if (game) game.frame(dt);
+  else view.render(dt, null);
   frames++;
-  if (now - since >= 1000) { hud.stats(`${Math.round((frames * 1000) / (now - since))} fps`); frames = 0; since = now; }
+  if (now - since >= 1000) {
+    hud.stats(`${Math.round((frames * 1000) / (now - since))} fps`);
+    frames = 0;
+    since = now;
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

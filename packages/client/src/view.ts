@@ -1,15 +1,55 @@
 import { Application, Container, Sprite, TilingSprite } from 'pixi.js';
 import {
-  ARENA_RX, ARENA_RY, CHILI_CONE, ENEMIES, EnemyKind, Ev, MOUTH, PLOTS, SLAM_RADIUS, Shot, Stage,
-  type GameEvent, type PlayerView, type Snapshot,
+  ARENA_RX,
+  ARENA_RY,
+  CHILI_CONE,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  MOUTH,
+  PLOTS,
+  SLAM_RADIUS,
+  Shot,
+  Stage,
+  type GameEvent,
+  type PlayerView,
+  type Snapshot,
 } from '@ce/shared';
 import { PLAYER_COLORS, SHELL_H, SHELL_W, buildAssets, type Assets } from './art.ts';
 
-interface Particle { s: Sprite; vx: number; vy: number; g: number; life: number; max: number; from: number; to: number; alpha: number }
-interface Actor { body: Sprite; shadow: Sprite; bar: Sprite; ring: Sprite; seen: number; lastX: number; flip: number }
-interface Prop { s: Sprite; speed: number }
+interface Particle {
+  s: Sprite;
+  vx: number;
+  vy: number;
+  g: number;
+  life: number;
+  max: number;
+  from: number;
+  to: number;
+  alpha: number;
+}
+interface Actor {
+  body: Sprite;
+  shadow: Sprite;
+  bar: Sprite;
+  ring: Sprite;
+  seen: number;
+  lastX: number;
+  flip: number;
+}
+interface Prop {
+  s: Sprite;
+  speed: number;
+}
 
-export interface Ghost { kind: number; x: number; y: number; vx: number; vy: number; life: number }
+export interface Ghost {
+  kind: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+}
 
 export interface FrameData {
   a: Snapshot;
@@ -73,8 +113,14 @@ export class View {
 
   async init(host: HTMLElement): Promise<void> {
     await this.app.init({
-      preference: 'webgl', background: '#5f7550', antialias: false, resizeTo: window,
-      resolution: Math.min(devicePixelRatio, 2), autoDensity: true, autoStart: false, powerPreference: 'high-performance',
+      preference: 'webgl',
+      background: '#5f7550',
+      antialias: false,
+      resizeTo: window,
+      resolution: Math.min(devicePixelRatio, 2),
+      autoDensity: true,
+      autoStart: false,
+      powerPreference: 'high-performance',
     });
     host.append(this.app.canvas);
     this.assets = buildAssets();
@@ -104,7 +150,12 @@ export class View {
       s.tint = 0xa9b8a0;
       this.props.push({ s, speed: 1 });
     }
-    for (const [x, y] of [[-190, -1], [180, -1], [-190, 1], [180, 1]]) {
+    for (const [x, y] of [
+      [-190, -1],
+      [180, -1],
+      [-190, 1],
+      [180, 1],
+    ]) {
       const leg = new Sprite(A.leg);
       leg.anchor.set(0.5);
       leg.position.set(x, y * (ARENA_RY + 26));
@@ -114,7 +165,9 @@ export class View {
     this.head = new Sprite(A.head);
     this.head.anchor.set(0, 0.5);
     const tail = new Sprite(A.leg);
-    tail.anchor.set(0.5); tail.scale.set(0.8, 0.4); tail.position.set(-ARENA_RX - 34, 0);
+    tail.anchor.set(0.5);
+    tail.scale.set(0.8, 0.4);
+    tail.position.set(-ARENA_RX - 34, 0);
     const shell = new Sprite(A.shell);
     shell.position.set(-SHELL_W / 2, -(SHELL_H - 24) / 2);
     this.world.addChild(this.head, tail, shell);
@@ -147,7 +200,9 @@ export class View {
     const dpr = this.app.renderer.resolution;
     // Escala entera en píxeles físicos: el pixel art no se deforma.
     // En el menú se aleja para que se vea la bestia entera.
-    this.scale = this.inMenu ? Math.min(innerWidth / 1150, innerHeight / 520) : Math.max(1, Math.round((innerHeight * dpr) / 330)) / dpr;
+    this.scale = this.inMenu
+      ? Math.min(innerWidth / 1150, innerHeight / 520)
+      : Math.max(1, Math.round((innerHeight * dpr) / 330)) / dpr;
     this.root.scale.set(this.scale);
   }
 
@@ -159,27 +214,38 @@ export class View {
   render(dt: number, f: FrameData | null): void {
     this.time += dt;
     this.frameId++;
-    if (this.inMenu !== !f) { this.inMenu = !f; this.resize(); }
-    const w = innerWidth / this.scale, h = innerHeight / this.scale;
+    if (this.inMenu !== !f) {
+      this.inMenu = !f;
+      this.resize();
+    }
+    const w = innerWidth / this.scale,
+      h = innerHeight / this.scale;
     const walk = f ? f.b.walk : 1;
 
-    let tx = -w * 0.17, ty = 0;
+    let tx = -w * 0.17,
+      ty = 0;
     if (f) {
-      tx = f.x + Math.cos(f.aim) * 16; ty = f.y + Math.sin(f.aim) * 10;
-      const mx = Math.max(0, ARENA_RX + 70 - w / 2), my = Math.max(0, ARENA_RY + 48 - h / 2);
-      tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+      tx = f.x + Math.cos(f.aim) * 16;
+      ty = f.y + Math.sin(f.aim) * 10;
+      const mx = Math.max(0, ARENA_RX + 70 - w / 2),
+        my = Math.max(0, ARENA_RY + 48 - h / 2);
+      tx = Math.max(-mx, Math.min(mx, tx));
+      ty = Math.max(-my, Math.min(my, ty));
     }
     const k = 1 - Math.exp(-dt * 7);
-    this.camX += (tx - this.camX) * k; this.camY += (ty - this.camY) * k;
+    this.camX += (tx - this.camX) * k;
+    this.camY += (ty - this.camY) * k;
     this.shake = Math.max(0, this.shake - dt * 22);
-    const sx = this.calm ? 0 : rnd(-1, 1) * this.shake, sy = this.calm ? 0 : rnd(-1, 1) * this.shake;
+    const sx = this.calm ? 0 : rnd(-1, 1) * this.shake,
+      sy = this.calm ? 0 : rnd(-1, 1) * this.shake;
     const snap = (n: number): number => Math.round(n * this.scale) / this.scale;
     this.world.position.set(snap(w / 2 - this.camX + sx), snap(h / 2 - this.camY + sy));
 
     this.stepBeast(dt, walk, w, h);
     this.dark += ((f?.b.night ? 0.56 : 0) - this.dark) * (1 - Math.exp(-dt * 1.6));
     this.night.position.set(this.camX, this.camY);
-    this.night.width = w + 40; this.night.height = h + 40;
+    this.night.width = w + 40;
+    this.night.height = h + 40;
     this.night.alpha = this.dark;
 
     let glow = 0;
@@ -187,14 +253,21 @@ export class View {
       if (alpha < 0.02) return;
       const s = this.glows[glow] ?? (this.glows[glow] = this.sprite('glow', this.lights));
       glow++;
-      s.visible = true; s.position.set(x, y); s.scale.set(size / 64); s.tint = tint; s.alpha = alpha;
+      s.visible = true;
+      s.position.set(x, y);
+      s.scale.set(size / 64);
+      s.tint = tint;
+      s.alpha = alpha;
     };
     const beat = 1 + Math.max(0, Math.sin(this.time * 4)) ** 6 * 0.09;
     this.heart.scale.set(beat, 2 - beat);
     light(0, -4, 78 * beat, 0xff6a50, 0.12 + this.dark * 0.7);
 
     if (f) this.drawGame(f, light);
-    else { this.arrow.visible = false; this.marker.visible = false; }
+    else {
+      this.arrow.visible = false;
+      this.marker.visible = false;
+    }
 
     for (let i = glow; i < this.glows.length; i++) this.glows[i].visible = false;
     this.stepParticles(dt);
@@ -204,7 +277,8 @@ export class View {
   private stepBeast(dt: number, walk: number, w: number, h: number): void {
     this.walkPhase += dt * walk * 1.7;
     const v = walk * 34 * dt;
-    this.ground.width = w + 2; this.ground.height = h + 2;
+    this.ground.width = w + 2;
+    this.ground.height = h + 2;
     this.ground.tilePosition.set(this.ground.tilePosition.x - v, 0);
     this.ground.tilePosition.y = -this.camY;
     this.legs.forEach((leg, i) => {
@@ -215,7 +289,10 @@ export class View {
     this.head.position.set(ARENA_RX - 4 + Math.sin(this.walkPhase * 2) * 3, Math.sin(this.walkPhase) * 4);
     for (const p of this.props) {
       p.s.x -= v;
-      if (p.s.x < -620) { p.s.x += 1240; p.s.y = rnd(-330, 330); }
+      if (p.s.x < -620) {
+        p.s.x += 1240;
+        p.s.y = rnd(-330, 330);
+      }
     }
   }
 
@@ -223,10 +300,17 @@ export class View {
     let a = map.get(id);
     if (!a) {
       a = {
-        body: this.sprite(texture, this.bodies, 0.5, 1), shadow: this.sprite('shadow', this.shadows),
-        bar: this.sprite('px', this.fxLayer, 0, 0.5), ring: this.sprite('ring', this.shadows), seen: 0, lastX: 0, flip: 1,
+        body: this.sprite(texture, this.bodies, 0.5, 1),
+        shadow: this.sprite('shadow', this.shadows),
+        bar: this.sprite('px', this.fxLayer, 0, 0.5),
+        ring: this.sprite('ring', this.shadows),
+        seen: 0,
+        lastX: 0,
+        flip: 1,
       };
-      a.shadow.alpha = 0.35; a.ring.visible = false; a.bar.visible = false;
+      a.shadow.alpha = 0.35;
+      a.ring.visible = false;
+      a.bar.visible = false;
       map.set(id, a);
     }
     a.seen = this.frameId;
@@ -236,21 +320,31 @@ export class View {
   private sweep(map: Map<number, Actor>): void {
     for (const [id, a] of map) {
       if (a.seen === this.frameId) continue;
-      a.body.destroy(); a.shadow.destroy(); a.bar.destroy(); a.ring.destroy();
+      a.body.destroy();
+      a.shadow.destroy();
+      a.bar.destroy();
+      a.ring.destroy();
       map.delete(id);
     }
   }
 
-  private drawGame(f: FrameData, light: (x: number, y: number, size: number, tint: number, alpha: number) => void): void {
-    const { a, b, t } = f, T = this.time;
+  private drawGame(
+    f: FrameData,
+    light: (x: number, y: number, size: number, tint: number, alpha: number) => void,
+  ): void {
+    const { a, b, t } = f,
+      T = this.time;
 
     for (let i = 0; i < PLOTS.length; i++) {
-      const p = b.plots[i], plant = this.plants[i];
+      const p = b.plots[i],
+        plant = this.plants[i];
       this.soils[i].texture = this.assets.sprite(p.stage >= Stage.Growing ? 'soilWet' : 'soilDry');
       plant.visible = p.stage !== Stage.Empty;
       if (!plant.visible) continue;
       const ripe = p.stage >= Stage.Ripe;
-      plant.texture = this.assets.sprite(ripe ? `ripe${p.crop}` : p.stage === Stage.Growing && p.progress > 0.45 ? 'sprout1' : 'sprout0');
+      plant.texture = this.assets.sprite(
+        ripe ? `ripe${p.crop}` : p.stage === Stage.Growing && p.progress > 0.45 ? 'sprout1' : 'sprout0',
+      );
       const angry = p.stage === Stage.Restless;
       plant.x = PLOTS[i].x + (angry ? Math.sin(T * 45 + i) * (1 + p.progress * 1.5) : 0);
       plant.rotation = angry ? Math.sin(T * 30 + i) * 0.16 : Math.sin(T * 1.8 + i) * 0.04;
@@ -259,7 +353,10 @@ export class View {
       if (ripe) light(PLOTS[i].x, PLOTS[i].y - 4, angry ? 26 : 18, angry ? 0xff4030 : 0xffe28a, angry ? 0.5 : 0.22);
     }
     this.marker.visible = f.hintPlot >= 0;
-    if (f.hintPlot >= 0) { this.marker.position.set(PLOTS[f.hintPlot].x, PLOTS[f.hintPlot].y); this.marker.alpha = 0.55 + Math.sin(T * 6) * 0.25; }
+    if (f.hintPlot >= 0) {
+      this.marker.position.set(PLOTS[f.hintPlot].x, PLOTS[f.hintPlot].y);
+      this.marker.alpha = 0.55 + Math.sin(T * 6) * 0.25;
+    }
 
     for (const p of b.players) {
       const o = a.players.find((q) => q.id === p.id) ?? p;
@@ -275,9 +372,11 @@ export class View {
 
     for (const e of b.enemies.values()) {
       const o = a.enemies.get(e.id) ?? e;
-      const x = lerp(o.x, e.x, t), y = lerp(o.y, e.y, t);
+      const x = lerp(o.x, e.x, t),
+        y = lerp(o.y, e.y, t);
       const s = this.actor(this.enemies, e.id, ENEMY_SPRITE[e.kind]);
-      const flying = e.kind === EnemyKind.Wasp, lift = flying ? 13 + Math.sin(T * 5 + e.id) * 2 : 0;
+      const flying = e.kind === EnemyKind.Wasp,
+        lift = flying ? 13 + Math.sin(T * 5 + e.id) * 2 : 0;
       if (Math.abs(x - s.lastX) > 0.15) s.flip = x < s.lastX ? -1 : 1;
       s.lastX = x;
       const jitter = e.windup ? Math.sin(T * 60) * 1.3 : 0;
@@ -294,9 +393,15 @@ export class View {
       s.bar.scale.set((16 * e.hp) / 4, 0.5);
       s.bar.tint = 0xe5483f;
       s.ring.visible = e.kind === EnemyKind.Pumpkin && e.windup;
-      if (s.ring.visible) { s.ring.position.set(x, y); s.ring.scale.set(SLAM_RADIUS / 50); s.ring.tint = 0xff4030; }
-      if (e.burning) { light(x, y - 5, 30, 0xff8030, 0.5); if (Math.random() < 0.25) this.puff(x, y - 6, 0xffa030, 1, 16); }
-      else if (e.kind >= EnemyKind.Corn) light(x, y - 6, 28, 0xff5040, this.dark * 0.7);
+      if (s.ring.visible) {
+        s.ring.position.set(x, y);
+        s.ring.scale.set(SLAM_RADIUS / 50);
+        s.ring.tint = 0xff4030;
+      }
+      if (e.burning) {
+        light(x, y - 5, 30, 0xff8030, 0.5);
+        if (Math.random() < 0.25) this.puff(x, y - 6, 0xffa030, 1, 16);
+      } else if (e.kind >= EnemyKind.Corn) light(x, y - 6, 28, 0xff5040, this.dark * 0.7);
     }
     this.sweep(this.enemies);
 
@@ -334,8 +439,15 @@ export class View {
     for (let i = n; i < this.pickups.length; i++) this.pickups[i].visible = false;
   }
 
-  private drawPlayer(p: PlayerView, x: number, y: number, aim: number, light: (x: number, y: number, s: number, t: number, a: number) => void): void {
-    const s = this.actor(this.players, p.id, `player${p.id}`), T = this.time;
+  private drawPlayer(
+    p: PlayerView,
+    x: number,
+    y: number,
+    aim: number,
+    light: (x: number, y: number, s: number, t: number, a: number) => void,
+  ): void {
+    const s = this.actor(this.players, p.id, `player${p.id}`),
+      T = this.time;
     const waddle = p.moving && !p.downed ? Math.sin(T * 15) : 0;
     s.body.position.set(x, y + 6 - Math.abs(waddle) * 2);
     s.body.zIndex = y;
@@ -362,9 +474,13 @@ export class View {
     if (this.particles.length >= MAX_PARTICLES) return;
     const s = this.spare.pop() ?? this.sprite('px', this.fxLayer);
     s.texture = this.assets.sprite(name);
-    s.visible = true; s.position.set(x, y); s.tint = o.tint ?? 0xffffff; s.rotation = 0;
+    s.visible = true;
+    s.position.set(x, y);
+    s.tint = o.tint ?? 0xffffff;
+    s.rotation = 0;
     const p: Particle = { s, vx: 0, vy: 0, g: 0, max: o.life ?? 0.4, from: 1, to: 1, alpha: 1, life: 0.4, ...o };
-    s.scale.set(p.from); s.alpha = p.alpha;
+    s.scale.set(p.from);
+    s.alpha = p.alpha;
     this.particles.push(p);
   }
 
@@ -380,7 +496,8 @@ export class View {
         continue;
       }
       p.vy += p.g * dt;
-      p.s.x += p.vx * dt; p.s.y += p.vy * dt;
+      p.s.x += p.vx * dt;
+      p.s.y += p.vy * dt;
       const k = p.life / p.max;
       p.s.scale.set(lerp(p.to, p.from, k));
       p.s.alpha = p.alpha * Math.min(1, k * 2);
@@ -389,51 +506,112 @@ export class View {
 
   puff(x: number, y: number, tint: number, count: number, speed: number, g = -20): void {
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2, v = rnd(0.3, 1) * speed;
-      this.add('px', x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g, tint, life: rnd(0.25, 0.6), from: rnd(0.4, 1), to: 0.1 });
+      const a = Math.random() * Math.PI * 2,
+        v = rnd(0.3, 1) * speed;
+      this.add('px', x, y, {
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        g,
+        tint,
+        life: rnd(0.25, 0.6),
+        from: rnd(0.4, 1),
+        to: 0.1,
+      });
     }
   }
 
   private number(x: number, y: number, n: number): void {
-    const text = String(n), tint = n >= 25 ? 0xffd34d : 0xffffff;
+    const text = String(n),
+      tint = n >= 25 ? 0xffd34d : 0xffffff;
     const vx = rnd(-10, 10);
-    [...text].forEach((c, i) => this.add(`d${c}`, x + (i - (text.length - 1) / 2) * 5, y - 14, { vx, vy: -46, g: 90, tint, life: 0.55 }));
+    [...text].forEach((c, i) =>
+      this.add(`d${c}`, x + (i - (text.length - 1) / 2) * 5, y - 14, { vx, vy: -46, g: 90, tint, life: 0.55 }),
+    );
   }
 
   effect(e: GameEvent): void {
     const { x, y, a } = e;
     switch (e.type) {
-      case Ev.Hit: this.number(x, y, a); this.puff(x, y - 5, 0xfff0c0, 3, 60); break;
-      case Ev.Kill: this.puff(x, y - 5, a >= EnemyKind.Corn ? 0xf0a040 : 0x8a559f, 12, 85); this.add('ring', x, y - 4, { from: 0.05, to: 0.4, life: 0.22 }); break;
+      case Ev.Hit:
+        this.number(x, y, a);
+        this.puff(x, y - 5, 0xfff0c0, 3, 60);
+        break;
+      case Ev.Kill:
+        this.puff(x, y - 5, a >= EnemyKind.Corn ? 0xf0a040 : 0x8a559f, 12, 85);
+        this.add('ring', x, y - 4, { from: 0.05, to: 0.4, life: 0.22 });
+        break;
       case Ev.Boom:
         this.shake = 6;
         this.add('glow', x, y, { from: 0.9, to: 0.3, life: 0.3, tint: 0xffc060 });
         this.add('ring', x, y, { from: 0.2, to: 1, life: 0.28, tint: 0xffe0a0 });
-        this.puff(x, y, 0xf28c38, 18, 130); this.puff(x, y, 0x6b4433, 10, 70);
+        this.puff(x, y, 0xf28c38, 18, 130);
+        this.puff(x, y, 0x6b4433, 10, 70);
         break;
       case Ev.Flame: {
         const dir = (a / 255) * Math.PI * 2 - Math.PI;
         for (let i = 0; i < 34; i++) {
-          const r = dir + rnd(-1, 1) * CHILI_CONE.halfAngle, v = rnd(0.35, 1) * CHILI_CONE.range * 2.6;
-          this.add('px', x, y - 5, { vx: Math.cos(r) * v, vy: Math.sin(r) * v, life: rnd(0.2, 0.38), from: rnd(0.8, 1.6), to: rnd(1.4, 3), tint: [0xffe070, 0xff9a30, 0xe5483f][i % 3], alpha: 0.9 });
+          const r = dir + rnd(-1, 1) * CHILI_CONE.halfAngle,
+            v = rnd(0.35, 1) * CHILI_CONE.range * 2.6;
+          this.add('px', x, y - 5, {
+            vx: Math.cos(r) * v,
+            vy: Math.sin(r) * v,
+            life: rnd(0.2, 0.38),
+            from: rnd(0.8, 1.6),
+            to: rnd(1.4, 3),
+            tint: [0xffe070, 0xff9a30, 0xe5483f][i % 3],
+            alpha: 0.9,
+          });
         }
         this.shake = Math.max(this.shake, 2);
         break;
       }
-      case Ev.Plant: this.puff(x, y, 0x7b4e33, 6, 34, 60); break;
-      case Ev.Water: this.puff(x, y - 6, 0x6fc7d1, 10, 40, 120); break;
-      case Ev.Harvest: this.puff(x, y - 6, 0x9ce070, 8, 55); this.add(`ripe${a}`, x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 }); break;
-      case Ev.Feed: this.add(`ripe${a}`, MOUTH.x + 26, 0, { vx: 90, life: 0.4, from: 1, to: 0.4 }); this.puff(x + 20, y, 0xffe28a, 5, 40); break;
-      case Ev.Awaken: this.shake = 4; this.puff(x, y, 0x7b4e33, 16, 90, 90); this.add('ring', x, y, { from: 0.1, to: 0.8, life: 0.4, tint: 0xff5040 }); break;
-      case Ev.PlayerHurt: this.puff(x, y - 6, 0xe5483f, 8, 70); break;
-      case Ev.Down: this.puff(x, y, 0xffffff, 14, 60); break;
-      case Ev.Revive: this.add('ring', x, y, { from: 0.1, to: 0.7, life: 0.4, tint: 0x9ce070 }); break;
-      case Ev.HeartHurt: this.shake = Math.max(this.shake, 3); this.puff(0, -8, 0xe5483f, 8, 70); break;
-      case Ev.Eaten: this.puff(x, y - 4, 0x74b84c, 12, 60, 60); break;
-      case Ev.Slam: this.shake = 6; this.add('ring', x, y, { from: 0.3, to: 1, life: 0.25, tint: 0xffa060 }); this.puff(x, y, 0xb8925f, 16, 110); break;
-      case Ev.Pickup: this.puff(x, y - 4, 0xffe28a, 4, 30); break;
+      case Ev.Plant:
+        this.puff(x, y, 0x7b4e33, 6, 34, 60);
+        break;
+      case Ev.Water:
+        this.puff(x, y - 6, 0x6fc7d1, 10, 40, 120);
+        break;
+      case Ev.Harvest:
+        this.puff(x, y - 6, 0x9ce070, 8, 55);
+        this.add(`ripe${a}`, x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 });
+        break;
+      case Ev.Feed:
+        this.add(`ripe${a}`, MOUTH.x + 26, 0, { vx: 90, life: 0.4, from: 1, to: 0.4 });
+        this.puff(x + 20, y, 0xffe28a, 5, 40);
+        break;
+      case Ev.Awaken:
+        this.shake = 4;
+        this.puff(x, y, 0x7b4e33, 16, 90, 90);
+        this.add('ring', x, y, { from: 0.1, to: 0.8, life: 0.4, tint: 0xff5040 });
+        break;
+      case Ev.PlayerHurt:
+        this.puff(x, y - 6, 0xe5483f, 8, 70);
+        break;
+      case Ev.Down:
+        this.puff(x, y, 0xffffff, 14, 60);
+        break;
+      case Ev.Revive:
+        this.add('ring', x, y, { from: 0.1, to: 0.7, life: 0.4, tint: 0x9ce070 });
+        break;
+      case Ev.HeartHurt:
+        this.shake = Math.max(this.shake, 3);
+        this.puff(0, -8, 0xe5483f, 8, 70);
+        break;
+      case Ev.Eaten:
+        this.puff(x, y - 4, 0x74b84c, 12, 60, 60);
+        break;
+      case Ev.Slam:
+        this.shake = 6;
+        this.add('ring', x, y, { from: 0.3, to: 1, life: 0.25, tint: 0xffa060 });
+        this.puff(x, y, 0xb8925f, 16, 110);
+        break;
+      case Ev.Pickup:
+        this.puff(x, y - 4, 0xffe28a, 4, 30);
+        break;
     }
   }
 
-  hurtShake(): void { this.shake = Math.max(this.shake, 4); }
+  hurtShake(): void {
+    this.shake = Math.max(this.shake, 4);
+  }
 }

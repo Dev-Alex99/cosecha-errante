@@ -2,12 +2,8 @@
   "name": "cosecha-errante",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "description": "Cooperativo de acción y granja para 1-4 jugadores en el navegador, sobre el lomo de una bestia gigante",
-  "packageManager": "pnpm@11.17.0",
-  "engines": {
-    "node": ">=22.18"
-  },
+  "type": "module",
   "scripts": {
     "dev": "concurrently -k -n SERVER,CLIENT -c yellow,green \"pnpm --filter @ce/server dev\" \"pnpm --filter @ce/client dev\"",
     "build": "pnpm --filter @ce/client build",
@@ -28,5 +24,9 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
-  }
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@11.17.0"
 }

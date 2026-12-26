@@ -81,7 +81,12 @@ export const BOMB = { range: 170, radius: 48, damage: 70, flight: 16 } as const;
 /** Cuatro bancales de 3x2 alrededor del corazón. */
 export const PLOTS: readonly { x: number; y: number }[] = (() => {
   const out: { x: number; y: number }[] = [];
-  for (const [cx, cy] of [[-112, -74], [104, -74], [-112, 74], [104, 74]])
+  for (const [cx, cy] of [
+    [-112, -74],
+    [104, -74],
+    [-112, 74],
+    [104, 74],
+  ])
     for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) out.push({ x: cx + (c - 1) * 24, y: cy + (r - 0.5) * 24 });
   return out;
 })();

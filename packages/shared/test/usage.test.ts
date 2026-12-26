@@ -26,7 +26,7 @@ function game(players = 1) {
   const w = new World(3);
   for (let id = 0; id < players; id++) Object.assign(w.addPlayer(id).mover, { x: -200, y: 0 });
   w.start();
-  w.stock = [5, 5, 5];
+  w.stock = CROPS.map(() => 5);
   const usage = measure(w);
   let seq = 0;
   const play = (input: Partial<PlayerInput>, ticks = 1): void => {
@@ -41,17 +41,25 @@ function game(players = 1) {
   return { w, usage, play, enemy };
 }
 
+/** The life each crop took, when only one did. */
+const only = (crop: number, life: number): number[] => CROPS.map((_, i) => (i === crop ? life : 0));
+const NONE = only(-1, 0);
+
 describe('what a team uses', () => {
   it('credits each weapon with the life it takes', () => {
     const sling = game();
     sling.enemy(-150);
     sling.play({ buttons: Btn.Fire }, 20);
-    expect(sling.usage.damage).toEqual({ sling: PEBBLE.damage, crops: [0, 0, 0], plants: 0 });
+    expect(sling.usage.damage).toEqual({ sling: PEBBLE.damage, crops: NONE, plants: 0 });
 
     const corn = game();
     corn.enemy(-180);
     corn.play({ buttons: Btn.Use, crop: Crop.Corn }, 20);
-    expect(corn.usage.damage).toEqual({ sling: 0, crops: [CORN_SHOT.pellets * CORN_SHOT.damage, 0, 0], plants: 0 });
+    expect(corn.usage.damage).toEqual({
+      sling: 0,
+      crops: only(Crop.Corn, CORN_SHOT.pellets * CORN_SHOT.damage),
+      plants: 0,
+    });
 
     const chili = game();
     chili.enemy(-150);
@@ -64,7 +72,7 @@ describe('what a team uses', () => {
     bomb.enemy(-150);
     bomb.enemy(-150, 30);
     bomb.play({ buttons: Btn.Use, crop: Crop.Pumpkin }, BOMB.flight + 5);
-    expect(bomb.usage.damage).toEqual({ sling: 0, crops: [0, 0, 2 * BOMB.damage], plants: 0 });
+    expect(bomb.usage.damage).toEqual({ sling: 0, crops: only(Crop.Pumpkin, 2 * BOMB.damage), plants: 0 });
   });
 
   it('shares out what lands in the same tick', () => {
@@ -88,7 +96,7 @@ describe('what a team uses', () => {
     enemy(-120, 20);
     Object.assign(w.spawnEnemy(EnemyKind.Pumpkin, -120, 0)!, { windup: 1 });
     play({});
-    expect(usage.damage).toEqual({ sling: 0, crops: [0, 0, 0], plants: 40 });
+    expect(usage.damage).toEqual({ sling: 0, crops: NONE, plants: 40 });
   });
 
   it('tells a ripe harvest from a restless one, and both from the ground', () => {
@@ -113,7 +121,8 @@ describe('what a team uses', () => {
     const { w, usage, play } = game();
     w.food = 0;
     play({}, sec(2));
-    expect(usage).toMatchObject({ bites: 0, alone: 0, spare: 5 * (5 + 7 + 17) });
+    const spare = CROPS.reduce((sum, { food }) => sum + 5 * food, 0);
+    expect(usage).toMatchObject({ bites: 0, alone: 0, spare });
     expect(usage.hungry).toBeCloseTo(2);
 
     w.food = 50;
@@ -149,8 +158,8 @@ describe('the strategies', () => {
     ['despierta', 'only harvests from the ground', (r) => [r.harvested.ripe, r.harvested.restless], [0, 0]],
     ['maiz', 'has no pumpkins to throw', (r) => crops(r)[Crop.Pumpkin], false],
     ['calabaza', 'throws pumpkins', (r) => crops(r)[Crop.Pumpkin], true],
-    ['adaptativa', 'uses every weapon', (r) => [r.damage.sling > 0, ...crops(r)], [true, true, true, true]],
-    ['guarda', 'never shoots a crop', crops, [false, false, false]],
+    ['adaptativa', 'uses every weapon', (r) => r.damage.sling > 0 && crops(r).every(Boolean), true],
+    ['guarda', 'never shoots a crop', (r) => crops(r).some(Boolean), false],
     ['sinComida', 'never feeds the beast, which starves', (r) => [r.fed, r.hungry > 60, r.won], [0, true, false]],
     ['sinGranja', 'never harvests', (r) => [r.harvested.ripe, r.harvested.restless, r.awakened], [0, 0, 0]],
     ['temeraria', 'falls', (r) => r.downs > 0, true],

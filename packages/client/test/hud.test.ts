@@ -76,6 +76,10 @@ it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
   expect(see(() => (w.beastHp = 15))).toEqual([]);
   expect(see(() => (w.food = 10))).toEqual(['foodLow']);
   expect(see(() => (player.hp = 20))).toEqual(['lifeLow']);
+  const low = (): boolean => document.querySelector('.bar.me')!.classList.contains('low');
+  expect(low()).toBe(true);
+  expect(see(() => (player.hp = 90))).toEqual([]);
+  expect(low()).toBe(false);
 });
 
 it('una planta sin atender avisa una vez', () => {
@@ -95,6 +99,7 @@ it('el almacén dice lo que entra, lo que sale y cuándo se llena', () => {
   expect(see(() => w.stock[Crop.Chili]--)).toEqual(['spend']);
   expect(see(() => (w.stock[Crop.Chili] += 2))).toEqual(['full', 'gain']);
   expect(see()).toEqual([]);
+  expect(see(() => w.stock[Crop.Corn]--)).toEqual(['spend']);
 });
 
 it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {

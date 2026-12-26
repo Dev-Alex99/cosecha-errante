@@ -44,6 +44,31 @@ it('with PORT=0 logs the real port first, then one JSON line per event', async (
   expect(await next()).toMatchObject({ event: 'leave', player: 0 });
 });
 
+it('an anonymous hostile message does not end the process nor the games of others', async () => {
+  const next = start(0);
+  const first = await next();
+  if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
+  const connect = async (): Promise<WebSocket> => {
+    const ws = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
+    ws.binaryType = 'arraybuffer';
+    await once(ws, 'open');
+    return ws;
+  };
+  const player = await connect();
+  player.send(JSON.stringify({ t: 'create', name: 'Ana' }));
+  await once(player, 'message');
+
+  const evil = await connect();
+  const answer = once(evil, 'message');
+  evil.send('{"t":"join","code":{"toString":null,"valueOf":null}}');
+  const [{ data }] = (await answer) as [{ data: string }];
+  expect(JSON.parse(data)).toEqual({ t: 'error', reason: 'bad-request' });
+  await once(player, 'message');
+  expect(player.readyState).toBe(WebSocket.OPEN);
+  player.close();
+  evil.close();
+});
+
 it('logs an error and exits when the port is taken', async () => {
   const holder = createServer().listen(0, '127.0.0.1');
   await once(holder, 'listening');

@@ -6,7 +6,8 @@ export type LogEvent =
   | { event: 'join'; room: string; player: number; resumed: boolean }
   /** A connection left its seat. The player can still resume it for a while. */
   | { event: 'leave'; room: string; player: number }
-  | { event: 'error'; message: string; stack?: string };
+  /** With `room`, only that room ended. */
+  | { event: 'error'; room?: string; message: string; stack?: string };
 
 export type Log = (event: LogEvent) => void;
 

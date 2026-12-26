@@ -1,9 +1,29 @@
 import { DT, HEART_RADIUS, PLAYER, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import type { World } from '../../world.ts';
-import type { ShotBirth } from '../defs.ts';
+import type { EnemyState, ShotBirth } from '../defs.ts';
 
 // What several enemies do. What only one does is in its own file.
+
+/** The states `bite`, `attackHeart` and `shootFrom` go through: whoever uses them declares these. */
+export const COMMON = {
+  walk: {},
+  /** People see the blow coming. It lands on the last tick. */
+  warn: { ticks: 12 },
+  /** Right after the blow, whether it hit or not. It already walks: only its looks are different. */
+  strike: { ticks: 9 },
+} as const satisfies Record<string, EnemyState>;
+export type Common = keyof typeof COMMON;
+
+export function enter<State extends string>(e: Enemy<State>, state: NoInfer<State>): void {
+  e.state = state;
+  e.age = 0;
+}
+
+/** The blow is over: it walks again. */
+export function recover<State extends string>(e: Enemy<State | Common>): void {
+  if (e.state === 'strike' && e.age >= COMMON.strike.ticks) enter(e, 'walk');
+}
 
 export function moveTo(w: World, e: Enemy, x: number, y: number): void {
   const dx = x - e.x,
@@ -16,46 +36,71 @@ export function moveTo(w: World, e: Enemy, x: number, y: number): void {
 }
 
 /** Goes there, warns and bites. True on the tick when the bite lands. */
-export function bite(w: World, e: Enemy, x: number, y: number, reach: number): boolean {
+export function bite<State extends string>(
+  w: World,
+  e: Enemy<State | Common>,
+  x: number,
+  y: number,
+  reach: number,
+): boolean {
+  recover(e);
   const d = Math.hypot(x - e.x, y - e.y);
-  if (e.windup > 0) {
-    if (--e.windup > 0) return false;
+  if (e.state === 'warn') {
+    if (e.age < COMMON.warn.ticks) return false;
+    enter(e, 'strike');
     e.cooldown = sec(0.8);
     return d < reach + 6;
   }
   if (d > reach) moveTo(w, e, x, y);
-  else if (e.cooldown === 0) e.windup = 12;
+  else if (e.cooldown === 0) enter(e, 'warn');
   return false;
 }
 
-/**
- * It warns with `windup`, like any bite. An enemy that uses `windup` for a blow of its own must not take this one for
- * it: it would never reach the heart.
- */
-export function attackHeart(w: World, e: Enemy): void {
+export function attackHeart<State extends string>(w: World, e: Enemy<State | Common>): void {
   const { radius, damage } = w.defOf(e);
   if (!bite(w, e, 0, 0, HEART_RADIUS + radius + 3)) return;
   w.hurtBeast(damage);
   w.emit(Ev.HeartHurt, 0, 0, 0);
 }
 
+/**
+ * KNOWN BUG, kept as it was: see the comments of issue #15. With nobody standing, the awakened chili and pumpkin go to
+ * the heart and start `blow` there, which does not hurt it. Anyone else goes with `attackHeart`.
+ */
+export function threatenHeart<State extends string>(w: World, e: Enemy<State | 'walk'>, blow: NoInfer<State>): void {
+  const { radius, states } = w.defOf(e);
+  if (Math.hypot(e.x, e.y) > HEART_RADIUS + radius + 3) moveTo(w, e, 0, 0);
+  else if (e.cooldown === 0) {
+    enter(e, blow);
+    // It only warns for as long as a bite.
+    e.age = states[blow].ticks! - COMMON.warn.ticks;
+  }
+}
+
 /** Keeps more or less that far from the nearest player, warns and fires. With nobody standing it goes for the heart. */
-export function shootFrom(w: World, e: Enemy, distance: number, volley: (aim: number) => ShotBirth[]): void {
+export function shootFrom<State extends string>(
+  w: World,
+  e: Enemy<State | Common>,
+  distance: number,
+  volley: (aim: number) => ShotBirth[],
+): void {
   const { p, d } = w.nearestPlayer(e.x, e.y);
   if (!p) {
     attackHeart(w, e);
     return;
   }
+  recover(e);
   const { x, y } = p.mover;
-  if (e.windup > 0) {
-    if (--e.windup > 0) return;
+  if (e.state === 'warn') {
+    if (e.age < COMMON.warn.ticks) return;
     for (const shot of volley(Math.atan2(y - e.y, x - e.x))) w.shoot(shot, NO_OWNER, e.x, e.y);
+    enter(e, 'strike');
     e.cooldown = sec(2);
     return;
   }
   if (d > distance + 12) moveTo(w, e, x, y);
   else if (d < distance - 25) moveTo(w, e, 2 * e.x - x, 2 * e.y - y);
-  if (d < distance + 40 && e.cooldown === 0) e.windup = 12;
+  if (d < distance + 40 && e.cooldown === 0) enter(e, 'warn');
 }
 
 /** Hurts whoever is that close, and tramples the parasites: people can use the awakened plants as a weapon. */

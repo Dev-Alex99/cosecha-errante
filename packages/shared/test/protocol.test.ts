@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ENEMIES,
+  EnemyKind,
   PROTOCOL_VERSION,
   Stage,
   Upgrade,
@@ -83,7 +85,11 @@ describe('snapshot', () => {
     const LAST = 255,
       MANY = 300;
     const many = <T extends object>(one: T): T[] => Array.from({ length: MANY }, (_, i) => ({ ...one, id: i + 1 }));
-    const enemy = { ...w.enemies[0], kind: LAST, windup: 1, hurt: 0, burn: 1, charge: 0 };
+    // The states of an enemy share a byte with two marks.
+    const states = Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`state ${i}`, {}]));
+    Object.assign(ENEMIES, { [LAST]: { ...ENEMIES[EnemyKind.Tick], states } });
+    const doing = { state: 'state 63', age: 255 };
+    const enemy = { ...w.enemies[0], kind: LAST, ...doing, age: 70_000, hurt: 0, burn: 1 };
     const at = { x: -300, y: 171.5 };
     Object.assign(w, {
       stock: Array.from({ length: LAST }, (_, crop) => 70_000 - crop),
@@ -96,11 +102,12 @@ describe('snapshot', () => {
     for (const p of w.players.values()) p.kills = 70_000;
 
     const s = decodeSnapshot(encodeSnapshot(w));
+    Reflect.deleteProperty(ENEMIES, LAST);
     expect(s.stock).toEqual(Array.from({ length: LAST }, () => 65_535));
     expect(s.players.map((p) => p.kills)).toEqual([65_535, 65_535, 65_535, 65_535]);
     expect(s.plots.at(-1)).toEqual({ stage: Stage.Dry, crop: LAST, progress: 0 });
     expect(s.enemies.size).toBe(255);
-    const flags = { windup: true, hurt: false, burning: true, charging: false };
+    const flags = { ...doing, hurt: false, burning: true };
     expect(s.enemies.get(255)).toMatchObject({ kind: LAST, ...flags, ...at });
     expect(s.shots.size).toBe(255);
     expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: LAST, ...at, life: 255 });

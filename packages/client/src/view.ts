@@ -9,7 +9,6 @@ import {
   MOUTH,
   PLOTS,
   SHOTS,
-  SLAM_RADIUS,
   Shot,
   Stage,
   type CropKind,
@@ -20,7 +19,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { PLAYER_COLORS, SHELL_H, SHELL_W, buildAssets, type Assets } from './art.ts';
-import { ENEMY_SPRITE, SHOT_LOOK, type SpriteName } from './looks.ts';
+import { SHOT_LOOK, enemyLook, type SpriteName } from './looks.ts';
 
 interface Particle {
   s: Sprite;
@@ -373,28 +372,31 @@ export class View {
       const o = a.enemies.get(e.id) ?? e;
       const x = lerp(o.x, e.x, t),
         y = lerp(o.y, e.y, t);
-      const s = this.actor(this.enemies, e.id, ENEMY_SPRITE[e.kind]);
+      const { sprite, pose, ring } = enemyLook(e.kind, e.state);
+      const s = this.actor(this.enemies, e.id, sprite);
+      s.body.texture = this.assets.sprite(sprite);
+      const warns = pose === 'warn';
       const def = ENEMIES[e.kind],
         lift = def.flies ? 13 + Math.sin(T * 5 + e.id) * 2 : 0;
       if (Math.abs(x - s.lastX) > 0.15) s.flip = x < s.lastX ? -1 : 1;
       s.lastX = x;
-      const jitter = e.windup ? Math.sin(T * 60) * 1.3 : 0;
+      const jitter = warns ? Math.sin(T * 60) * 1.3 : 0;
       const hop = Math.sin(T * 11 + e.id);
       s.body.position.set(x + jitter, y + 5 - lift);
       s.body.zIndex = y;
-      s.body.scale.set(s.flip * (e.windup ? 1.12 : 1 - hop * 0.05), e.windup ? 0.88 : 1 + hop * 0.06);
-      s.body.rotation = e.charging ? s.flip * 0.4 : hop * 0.05;
-      s.body.tint = e.hurt ? 0xff8a80 : e.windup ? 0xffd0a0 : 0xffffff;
+      s.body.scale.set(s.flip * (warns ? 1.12 : 1 - hop * 0.05), warns ? 0.88 : 1 + hop * 0.06);
+      s.body.rotation = pose === 'lunge' ? s.flip * 0.4 : hop * 0.05;
+      s.body.tint = e.hurt ? 0xff8a80 : warns ? 0xffd0a0 : 0xffffff;
       s.shadow.position.set(x, y + 5);
       s.shadow.scale.set(def.radius / 9);
       s.bar.visible = e.hp < 1;
       s.bar.position.set(x - 8, y - s.body.height - lift + 1);
       s.bar.scale.set((16 * e.hp) / 4, 0.5);
       s.bar.tint = 0xe5483f;
-      s.ring.visible = e.kind === EnemyKind.Pumpkin && e.windup;
-      if (s.ring.visible) {
+      s.ring.visible = ring !== undefined;
+      if (ring !== undefined) {
         s.ring.position.set(x, y);
-        s.ring.scale.set(SLAM_RADIUS / 50);
+        s.ring.scale.set(ring / 50);
         s.ring.tint = 0xff4030;
       }
       if (e.burning) {

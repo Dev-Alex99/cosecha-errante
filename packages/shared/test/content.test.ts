@@ -141,6 +141,8 @@ describe.each(enemies)('el enemigo %s', (_, kind) => {
     const e = w.spawnEnemy(kind, 120, 30)!;
     Object.assign(w.plots[0], { stage: Stage.Dry });
     let hurt = 0;
+    const { states } = ENEMIES[kind];
+    expect(Object.keys(states)[0]).toBe(e.state);
     for (let i = 0; i < sec(30); i++) {
       Object.assign(w.players.get(0)!, { hp: 100, downed, downT: 0 });
       Object.assign(w, { beastHp: 200, food: 50, night: true, clock: 0 });
@@ -148,12 +150,24 @@ describe.each(enemies)('el enemigo %s', (_, kind) => {
       w.step();
       hurt += w.events.filter((v) => v.type === Ev.PlayerHurt || v.type === Ev.HeartHurt || v.type === Ev.Eaten).length;
       const seen = decodeSnapshot(encodeSnapshot(w));
-      expect(seen.enemies.get(e.id)).toMatchObject({ kind });
+      expect(seen.enemies.get(e.id)).toMatchObject({ kind, state: e.state, age: Math.min(255, e.age) });
+      // One that its file does not declare, or that it does not end in time.
+      expect(states).toHaveProperty(e.state);
+      expect(e.age).toBeLessThan(states[e.state].ticks ?? Infinity);
       expect([e.x, e.y, w.beastHp, ...w.stock].every(Number.isFinite)).toBe(true);
       w.events.length = 0;
     }
     expect(w.phase).toBe(Phase.Playing);
     expect(hurt > 0).toBe(!(downed && IDLE.includes(kind)));
+  });
+
+  it('lo que duran sus estados cabe en un snapshot', () => {
+    const { states } = ENEMIES[kind];
+    expect(Object.keys(states).length).toBeLessThanOrEqual(64);
+    for (const { ticks = 1 } of Object.values(states)) {
+      expect(ticks).toBeGreaterThan(0);
+      expect(ticks).toBeLessThanOrEqual(255);
+    }
   });
 
   it('al morir cuenta para quien lo mató', () => {

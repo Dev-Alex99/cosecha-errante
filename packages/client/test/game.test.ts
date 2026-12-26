@@ -3,6 +3,7 @@ import {
   Btn,
   CORN_SHOT,
   Crop,
+  ENEMIES,
   EnemyKind,
   Ev,
   GameHost,
@@ -86,7 +87,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   // As they come from a server that has them. Its own World is not run: it does not have them either.
   w.step = () => {
     w.tick++;
-    w.enemies = [known, { ...enemy, id: 900 }];
+    w.enemies = [known, { ...enemy, id: 900, state: 'new' }, { ...known, id: 905, state: 'dancing' }];
     w.projectiles = [
       { ...shot, id: 901, kind: NEW },
       { ...shot, id: 902, kind: Shot.Pebble },
@@ -100,6 +101,14 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
     Object.assign(w.players.get(0)!.mover, PLOTS[0]);
     for (const type of Object.values(Ev)) w.events.push({ type, ...at, a: 250 });
     w.events.push({ type: Ev.Kill, ...at, a: EnemyKind.Tick });
+  };
+  // It knows its enemy only while it writes, because here both sides share the registry.
+  const step = host.step.bind(host);
+  host.step = () => {
+    Object.assign(ENEMIES, { [NEW]: { ...ENEMIES[EnemyKind.Tick], states: { new: {} } } });
+    const out = step();
+    Reflect.deleteProperty(ENEMIES, NEW);
+    return out;
   };
   effects.length = 0;
   deliver(12);

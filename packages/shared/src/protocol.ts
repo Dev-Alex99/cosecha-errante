@@ -2,6 +2,7 @@ import { BEAST, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts
 import {
   CROPS,
   Crop,
+  ENEMIES,
   EnemyKind,
   Shot,
   Upgrade,
@@ -27,7 +28,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it.
  */
-const FORMAT = 3;
+const FORMAT = 4;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -36,11 +37,13 @@ function fingerprint(text: string): string {
   return (h >>> 0).toString(36);
 }
 
+const STATES = Object.entries(ENEMIES).map(([kind, { states }]) => [kind, Object.keys(states)]);
+
 /**
- * What client and server compare. It changes by itself with every id, so a tab opened before a deploy is told to
- * reload instead of receiving content it does not have.
+ * What client and server compare. It changes by itself with every id and every state of an enemy, so a tab opened before
+ * a deploy is told to reload instead of receiving content it does not have.
  */
-export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade]))}`;
+export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade, STATES]))}`;
 
 /** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
 export const SEAT_GRACE_MS = 45_000;
@@ -147,10 +150,11 @@ export interface EnemyView {
   x: number;
   y: number;
   hp: number;
-  windup: boolean;
+  /** One of those its file declares, and the ticks it had been in it when the snapshot left: 255 is that or more. */
+  state: string;
+  age: number;
   hurt: boolean;
   burning: boolean;
-  charging: boolean;
 }
 export interface ShotView {
   id: number;
@@ -287,7 +291,10 @@ export function encodeSnapshot(w: World): Uint8Array {
     const e = w.enemies[i];
     u16(e.id);
     u8(e.kind);
-    u8((e.windup > 0 ? 1 : 0) | (e.hurt > 0 ? 2 : 0) | (e.burn > 0 ? 4 : 0) | (e.charge > 0 ? 8 : 0));
+    // Its place among those of its enemy, up to 64.
+    const state = Object.keys(ENEMIES[e.kind].states).indexOf(e.state);
+    u8((e.hurt > 0 ? 1 : 0) | (e.burn > 0 ? 2 : 0) | (state << 2));
+    u8(Math.min(255, e.age));
     pos(e.x);
     pos(e.y);
     u8(byte((e.hp / e.maxHp) * 255));
@@ -401,10 +408,10 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     s.enemies.set(id, {
       id,
       kind,
-      windup: (f & 1) !== 0,
-      hurt: (f & 2) !== 0,
-      burning: (f & 4) !== 0,
-      charging: (f & 8) !== 0,
+      hurt: (f & 1) !== 0,
+      burning: (f & 2) !== 0,
+      state: Object.keys(ENEMIES[kind]?.states ?? {})[f >> 2] ?? '',
+      age: u8(),
       x: pos(),
       y: pos(),
       hp: u8() / 255,

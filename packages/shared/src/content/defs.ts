@@ -46,8 +46,18 @@ export interface ShotDef {
   land?(w: World, s: Projectile): void;
 }
 
-interface EnemyBase {
+export interface EnemyState {
+  /**
+   * What it lasts, if it always lasts the same: 255 at most. `think` is what ends it; the client knows with this when
+   * the blow it sees coming will land.
+   */
+  ticks?: number;
+}
+
+interface EnemyBase<State extends string> {
   name: string;
+  /** All it can be doing. It is born in the first one. The client draws each one in its own way (looks.ts). */
+  states: Readonly<Record<State, EnemyState>>;
   hp: number;
   speed: number;
   radius: number;
@@ -55,10 +65,10 @@ interface EnemyBase {
   /** Neither stays on the shell nor drags its feet over it. */
   flies: boolean;
   /** What it does each tick, once pushes, burns and the wait after an attack are counted. */
-  think(w: World, e: Enemy): void;
+  think(w: World, e: Enemy<State>): void;
 }
 
-export interface ParasiteDef extends EnemyBase {
+export interface ParasiteDef<State extends string = string> extends EnemyBase<State> {
   family: 'parasite';
   /** Part of the budget of the night that each one takes. */
   cost: number;
@@ -66,13 +76,13 @@ export interface ParasiteDef extends EnemyBase {
   arrives: { day: number; over: number };
 }
 
-export interface AwakenedDef extends EnemyBase {
+export interface AwakenedDef<State extends string = string> extends EnemyBase<State> {
   family: 'awakened';
   /** What it leaves when it dies. */
   crop: CropKind;
 }
 
-export interface BossDef extends EnemyBase {
+export interface BossDef<State extends string = string> extends EnemyBase<State> {
   family: 'boss';
 }
 

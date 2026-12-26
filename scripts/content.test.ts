@@ -34,7 +34,7 @@ type Change = [file: string, from: string, to: string];
 /** The files that do not compile with those changes. */
 function broken(...changes: Change[]): string[] {
   for (const [file, from, to] of changes) {
-    const original = readFileSync(join(ROOT, file), 'utf8');
+    const original = readFileSync(join(LAB, file), 'utf8');
     if (!original.includes(from)) throw new Error(`${file} no longer contains "${from}": update this test`);
     writeFileSync(join(LAB, file), original.replace(from, to));
   }
@@ -44,6 +44,7 @@ function broken(...changes: Change[]): string[] {
   return [...new Set([...stdout.matchAll(/^packages\/(\S+?)\(/gm)].map(([, file]) => file))].toSorted();
 }
 
+const CHILI = 'packages/shared/src/content/enemies/awakened-chili.ts';
 const LOOKS = 'client/src/looks.ts';
 const REGISTRY = 'shared/src/content/index.ts';
 
@@ -74,6 +75,7 @@ describe('a tab that was open before a deploy', () => {
     ['boss', [IDS, 'Boss = {', 'Boss = { New: 99,']],
     ['shot', [IDS, 'Shot = {', 'Shot = { New: 99,']],
     ['upgrade', [IDS, 'Upgrade = {', 'Upgrade = { New: 99,']],
+    ['state of an enemy', [CHILI, 'walk: {},', 'walk: {}, New: {},']],
   ])('is told to reload if the server has a new %s, without raising any number', async (name, ...changes) => {
     const server = await protocolWith(name, ...changes);
     expect(server.parseCommand(encodeCommand(JOIN))).toBe('outdated');
@@ -121,6 +123,12 @@ describe('an id does not compile', () => {
   it('a piece in the place of another family', () => {
     expect(broken([`packages/${REGISTRY}`, '[Parasite.Tick]: tick', '[Parasite.Tick]: awakenedCorn'])).toEqual([
       REGISTRY,
+    ]);
+  });
+
+  it('a state of an enemy without its look', () => {
+    expect(broken([CHILI, "'walk' |", "'walk' | 'New' |"], [CHILI, 'walk: {},', 'walk: {}, New: {},'])).toEqual([
+      LOOKS,
     ]);
   });
 

@@ -1,4 +1,5 @@
 import type { Recording } from '../../packages/shared/src/index.ts';
+import { addFormerState, addFormerView } from './former.ts';
 import type { Version } from './versions.ts';
 
 export interface Result {
@@ -132,7 +133,12 @@ export function compare(baseVersion: Version, hereVersion: Version, recording: R
     const pairing = new Pairing();
     if (how !== hereHow) pairing.differences.push({ field: '(la partida)', base: how, here: hereHow });
     // Equal hashes are the normal case, and much cheaper than walking every field.
-    if (base.hash.toString() !== here.hash.toString()) pairing.walk('estado', base.state(), here.state());
+    if (base.hash.toString() !== here.hash.toString()) {
+      const [before, now] = [base.state(), here.state()];
+      addFormerState(here.replay.world, before, now);
+      pairing.walk('estado', before, now);
+    }
+    addFormerView(base.replay.snapshot, here.replay.snapshot);
     pairing.walk('snapshot', base.replay.snapshot, here.replay.snapshot);
 
     const { differences } = pairing;

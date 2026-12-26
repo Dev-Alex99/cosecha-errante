@@ -15,7 +15,8 @@ const CROP_EVENTS: ReadonlySet<number> = new Set([
  * that, if it ever fails, something is not seen instead of the game stopping.
  */
 export function onlyKnown(s: Snapshot): Snapshot {
-  for (const { id, kind } of s.enemies.values()) if (!(kind in ENEMIES)) s.enemies.delete(id);
+  for (const { id, kind, state } of s.enemies.values())
+    if (!(kind in ENEMIES && state in ENEMIES[kind].states)) s.enemies.delete(id);
   for (const { id, kind } of s.shots.values()) if (!(kind in SHOTS)) s.shots.delete(id);
   for (const { id, crop } of s.pickups.values()) if (!isCrop(crop)) s.pickups.delete(id);
   for (const p of s.players) if (!isCrop(p.crop)) p.crop = Crop.Corn;

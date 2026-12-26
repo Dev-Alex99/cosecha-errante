@@ -37,11 +37,27 @@ Vive en un archivo de `packages/shared/src/content/`, con sus números y lo que 
 1. **Id:** en `ids.ts`, el primero libre de los reservados para su familia. Un id no cambia ni se reutiliza nunca.
 2. **Archivos:** `crops/<cultivo>.ts` con `enemies/awakened-<cultivo>.ts`, o `enemies/<enemigo>.ts`. Lo que hacen varios enemigos está en `enemies/moves.ts`.
 3. **Registro:** `content/index.ts`, y el aspecto en `packages/client/src/looks.ts`. `pnpm typecheck` nombra lo que falte.
-4. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `noche-48`, todos los enemigos.
+4. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
 
 Actúa sobre la partida con los métodos del `World` que recibe; no importa el registro ni `world.ts`, y el lint rechaza ese ciclo. `content.test.ts` prueba por sí solo las reglas comunes a todo contenido: en la prueba nueva va lo que solo hace el tuyo.
 
-El bot de `medio` planta todos los cultivos, así que las partidas cambian: enseña la tabla de `pnpm equilibrio` en el PR, y si `situations.test.ts` dice que falta una situación, añade partidas en `games.ts`. Los demás bots solo conocen un cultivo o su disparo cuando se lo enseñas (`strategies.ts`, `strategist.ts` y `CROP_OF` en `usage.ts`).
+**Un enemigo** declara en `states` todo lo que puede estar haciendo:
+
+- Nace en el primero. `think` se ejecuta una vez por tick, mira `e.state` y `e.age` (ticks que lleva en él) y cambia con `enter(e, 'otro')`.
+- Pon `ticks` si siempre dura lo mismo: el cliente sabe así cuándo caerá el golpe. `untouchable` hace que nada le dé ni lo empuje.
+- Si usa `attackHeart`, `bite` o `shootFrom`, declara también `...COMMON`. Un golpe propio lleva nombres propios, no `warn`.
+- `looks.ts` pide cómo se ve cada estado.
+- **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** `night`, la noche en que viene; al morir no suelta nada.
+
+Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
+
+**Qué se puede poner en rojo.** Lo nuevo sale en las partidas de los bots, así que enseña en el PR la tabla de `pnpm equilibrio`.
+
+- `equilibrio:corto` fuera de su banda: el juego es más fácil o más difícil. Ajusta el contenido o, si es lo que se buscaba, mide otra vez las bandas (`scripts/equilibrio/bands.ts`).
+- `situations.test.ts`: ninguna partida grabada pasa por esa situación. Añade partidas en `games.ts`.
+- Otra prueba: es un fallo tuyo, o la prueba dependía del contenido que había. Entonces se corrige sin que deje de notar lo suyo.
+
+El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo, su disparo o el aviso de un enemigo cuando se lo enseñas (`strategies.ts`, `strategist.ts` y `CROP_OF` en `usage.ts`).
 
 ## Añadir una mejora, una orden o un dato de la partida
 
@@ -99,6 +115,8 @@ pnpm repetir --contra origin/main
 Para un cambio de estructura. Graba partidas de bots con el código de `origin/main`, las repite con el de tu worktree y, tras cada tick, compara el estado y lo que el cliente lee del snapshot (sus bytes pueden cambiar). Termina con 0 si todo es idéntico; si no, dice el primer tick y los campos que difieren. Rebasa antes, para no comparar cambios ajenos.
 
 `IGUAL` solo vale para lo que esas partidas juegan. Si añades una regla con un caso propio, apúntalo en `packages/shared/test/situations.ts`; si su prueba dice que las partidas ya no llegan a una situación, cambia o añade partidas en `games.ts`.
+
+Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`: calcula los antiguos en `scripts/repetir/former.ts` para que también se comparen.
 
 ## Flujo
 

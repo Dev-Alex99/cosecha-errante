@@ -15,6 +15,7 @@ import {
   type PlayerInput,
   type World,
 } from '../src/index.ts';
+import { StateHash } from '../src/hash.ts';
 
 /** Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. */
 export function botInput(w: World, p: Player, seq: number, reaction: number): PlayerInput {
@@ -103,6 +104,8 @@ export interface RunResult {
   awakened: number;
   downs: number;
   maxBytes: number;
+  /** Fingerprint of the whole game: see StateHash. */
+  hash: string;
 }
 
 export function playRun(players: number, seed: number, act = true): RunResult {
@@ -111,6 +114,14 @@ export function playRun(players: number, seed: number, act = true): RunResult {
   host.start();
   const w = host.world;
   const r = { awakened: 0, downs: 0, maxBytes: 0 };
+  const hash = new StateHash();
+  const step = w.step.bind(w);
+  w.step = () => {
+    step();
+    hash.addEvents(w);
+    // The whole state costs more than the game itself, and a difference does not go away in a second.
+    if (w.tick % TICK_RATE === 0) hash.add(w);
+  };
   let seq = 0;
   const seen = new Set<number>();
   while (w.phase === Phase.Playing && w.tick < TICK_RATE * 900) {
@@ -125,6 +136,7 @@ export function playRun(players: number, seed: number, act = true): RunResult {
         r.awakened++;
       }
   }
+  hash.add(w);
   let kills = 0;
   for (const p of w.players.values()) kills += p.kills;
   return {
@@ -134,5 +146,6 @@ export function playRun(players: number, seed: number, act = true): RunResult {
     beastHp: Math.round(w.beastHp),
     kills,
     ...r,
+    hash: hash.toString(),
   };
 }

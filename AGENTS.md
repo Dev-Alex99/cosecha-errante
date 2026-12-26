@@ -24,7 +24,7 @@ pnpm install
 pnpm verify
 ```
 
-Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo. `pnpm format` corrige el formato.
+Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 10 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo. `pnpm format` corrige el formato.
 
 **Sin atajos:** cuando una regla, un tipo o una prueba se queje, arregla la causa. Si la regla te parece equivocada o el ticket no encaja con el código, dilo en el issue y espera respuesta; las reglas, los topes y las pruebas no se silencian ni se relajan para pasar. Una excepción acordada en el issue se escribe con su regla y su motivo: `// oxlint-disable-next-line <regla> -- <motivo>`.
 
@@ -39,9 +39,21 @@ pnpm ver noche-48 --pasos "mover:d:500 captura" --red 120,20
 
 Juega un escenario en un navegador real, en un par de segundos, y deja capturas, `estado.json` y registros en `.verify/ver/<escenario>/`. `pnpm ver` sin argumentos lista escenarios, pasos y opciones. El mismo comando da la misma imagen: ejecútalo antes y después de tu cambio y compara.
 
+La línea final de `pnpm ver` y `estado.json` dicen qué sonidos sonaron y en qué ms: toda animación o efecto nuevo tiene el suyo. Una `rafaga` puede seguir al enemigo o la parcela más cercana: `rafaga:12:50:enemigo`.
+
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 
 Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` con su prueba.
+
+## Medir el equilibrio
+
+```sh
+pnpm equilibrio                       # 400 partidas de bots, unos 7 s; `verify` juega 40
+pnpm equilibrio --hash baa53ca86eb3   # falla si alguna partida ya no es idéntica
+```
+
+- **Si cambias cómo se juega,** pon en el PR la tabla de antes y la de después. Falla cuando un resultado sale de su banda; las bandas están en `scripts/equilibrio/bands.ts` y hoy describen lo que daba el juego, no lo que debería dar.
+- **Si solo reorganizas código,** copia el hash de antes y pásalo con `--hash` después: el mismo hash es la misma partida, bit a bit.
 
 ## Flujo
 

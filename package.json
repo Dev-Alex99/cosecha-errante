@@ -8,6 +8,8 @@
     "dev": "node scripts/dev.mjs",
     "ver": "node scripts/ver.ts",
     "humo": "node scripts/ver.ts humo",
+    "equilibrio": "node scripts/equilibrio.ts",
+    "equilibrio:corto": "node scripts/equilibrio.ts --partidas 10 --procesos 1",
     "build": "pnpm --filter @ce/client build && node scripts/check-build.mjs",
     "start": "pnpm --filter @ce/server start",
     "test": "vitest run --maxWorkers=2",

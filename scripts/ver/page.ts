@@ -1,20 +1,31 @@
-import type { Focus } from './options.ts';
-
 /** What main.ts exposes in every build except the production one. */
 interface Hook {
   view: {
     screenToWorld(x: number, y: number): { x: number; y: number };
     app: { renderer: { gl?: WebGLRenderingContext } };
   };
-  game: { latest: { tick: number; phase: number; players: { x: number; y: number }[] } | null } | null;
+  onPlay(listen: (sound: string) => void): void;
+  game: {
+    latest: {
+      tick: number;
+      phase: number;
+      players: { x: number; y: number }[];
+      enemies: Map<number, { x: number; y: number }>;
+    } | null;
+  } | null;
 }
+
+/** What a burst keeps in the centre: the player, a point of the world, or an enemy and where it was at the start. */
+export type Subject = 'player' | { x: number; y: number; enemy?: number };
 
 interface Bench {
   frame(ms: number, messages: number): Promise<Reply>;
   /** Keeps the pointer on a point of the world, wherever the camera goes. */
   look(x: number, y: number): void;
-  /** Where the subject of a burst is on the screen. */
-  subject(focus: Focus): { x: number; y: number };
+  /** Where the subject of a burst is on the screen. An enemy that is gone stays where it was last seen. */
+  locate(subject: Subject): { x: number; y: number };
+  /** The point of the world where the pointer is. */
+  target(): { x: number; y: number };
   /** Waits until the browser has shown the last frame. */
   shown(): Promise<void>;
   reseed(): void;
@@ -26,6 +37,8 @@ export interface Reply {
   /** Last tick the client knows, or -1. */
   tick: number;
   phase: number;
+  /** Sounds played since the last reply. */
+  sounds: string[];
 }
 
 declare global {
@@ -52,6 +65,9 @@ export function installBench(): void {
     random = 7;
   let wake = (): void => {};
   let target = { x: 200, y: 0 };
+  let lastSeen: { x: number; y: number; enemy?: number } = { x: 0, y: 0 };
+  let sounds: string[] = [];
+  let hook: Hook | undefined;
   let callbacks = new Map<number, FrameRequestCallback>();
   const timers = new Map<number, { at: number; every: number | null; run: () => void }>();
   const animations = new WeakMap<Animation, number>();
@@ -125,6 +141,15 @@ export function installBench(): void {
     return { x: (p.x - origin.x) * scale, y: (p.y - origin.y) * scale };
   }
 
+  // The game sets it once, when it has loaded: the moment to start listening, before any sound.
+  Object.defineProperty(window, '__ce', {
+    get: () => hook,
+    set(value: Hook) {
+      hook = value;
+      value.onPlay((sound) => void sounds.push(sound));
+    },
+  });
+
   const bench: Bench = {
     async frame(ms, messages) {
       while (received < messages) await new Promise<void>((resolve) => (wake = resolve));
@@ -141,15 +166,24 @@ export function installBench(): void {
       for (const callback of run.values()) callback(now);
       moveAnimations();
       const latest = window.__ce?.game?.latest;
-      return { sent, tick: latest?.tick ?? -1, phase: latest?.phase ?? -1 };
+      const reply = { sent, tick: latest?.tick ?? -1, phase: latest?.phase ?? -1, sounds };
+      sounds = [];
+      return reply;
     },
     look(x, y) {
       target = { x, y };
     },
-    subject(focus) {
-      const me = window.__ce?.game?.latest?.players[0];
-      return toScreen(focus === 'jugador' && me ? me : target);
+    locate(subject) {
+      const latest = window.__ce?.game?.latest;
+      if (subject === 'player') return toScreen(latest?.players[0] ?? target);
+      if (subject.enemy === undefined) return toScreen(subject);
+      const { enemy } = subject;
+      const now = latest?.enemies.get(enemy);
+      if (now) lastSeen = { x: now.x, y: now.y, enemy };
+      else if (lastSeen.enemy !== enemy) lastSeen = subject;
+      return toScreen(lastSeen);
     },
+    target: () => target,
     async shown() {
       for (let i = 0; i < 2; i++) await new Promise((resolve) => realFrame(resolve));
     },

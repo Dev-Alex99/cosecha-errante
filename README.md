@@ -19,12 +19,12 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas, build y una partida en el navegador. Registro de cada fase en `.verify/` |
+| `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas, equilibrio, build y una partida en el navegador. Registro de cada fase en `.verify/` |
 | `pnpm ver <escenario>` | Juega una situación en un navegador real y deja capturas, estado y registros en `.verify/ver/`. Sin argumentos explica sus opciones |
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
 | `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto; `LISTEN_HOST`, todas las interfaces) |
-| `node packages/shared/test/balance.ts 30` | Informe de equilibrio con bots (30 partidas por tamaño de equipo) |
+| `pnpm equilibrio` | Partidas de bots con 1, 2, 3 y 4 jugadores: falla si un resultado sale de su banda y da un hash que solo cambia si cambia el juego |
 
 El servidor escribe una línea JSON por suceso: `start`, `room-created`, `join`, `leave` y `error` ([log.ts](packages/server/src/log.ts)). Con `PORT=0` el sistema elige un puerto libre y la línea `start` dice cuál:
 

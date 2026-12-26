@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
 
 const DIRECTIONS = ['w', 'a', 's', 'd', 'wa', 'wd', 'sa', 'sd'] as const;
-const FOCUSES = ['jugador', 'mira', 'todo'] as const;
+const FOCUSES = ['jugador', 'mira', 'todo', 'enemigo', 'parcela'] as const;
 const BROWSERS = ['chrome', 'firefox'] as const;
 
 export type Direction = (typeof DIRECTIONS)[number];
@@ -40,9 +40,11 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   usar:<1|2|3>  interactuar  esquivar:<dirección>
   esperar:<ms>
   captura                            pantalla entera
-  rafaga:<n>:<ms>[:jugador|mira|todo]  n fotogramas (2-24), uno cada ms, en una sola imagen
+  rafaga:<n>:<ms>[:foco]             n fotogramas (2-24), uno cada ms, en una sola imagen. Foco: jugador, mira, todo,
+                                     o enemigo o parcela: el más cercano al jugador cuando empieza, y lo sigue
 Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomba desde el principio.
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
+estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye.
 El tiempo es simulado: los fps que salen en la captura no dicen nada del rendimiento.`;
 
 const DEFAULT_STEPS: Record<ScenarioName, string> = {

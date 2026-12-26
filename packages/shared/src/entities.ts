@@ -1,7 +1,9 @@
+import type { CropKind, EnemyKind, ShotKind } from './content/ids.ts';
 import type { Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
-export const Shot = { Pebble: 0, Kernel: 1, Bomb: 2, Spit: 3, EnemyKernel: 4 } as const;
+/** The owner of a shot or a wound that is not from any player. */
+export const NO_OWNER = 255;
 export const Ev = {
   Hit: 1,
   Kill: 2,
@@ -36,7 +38,7 @@ export interface Player {
   id: number;
   mover: Mover;
   aim: number;
-  crop: number;
+  crop: CropKind;
   hp: number;
   invuln: number;
   interactCd: number;
@@ -51,13 +53,13 @@ export interface Player {
 
 export interface Plot {
   stage: number;
-  crop: number;
+  crop: CropKind;
   t: number;
 }
 
 export interface Enemy {
   id: number;
-  kind: number;
+  kind: EnemyKind;
   x: number;
   y: number;
   hp: number;
@@ -77,7 +79,7 @@ export interface Enemy {
 
 export interface Projectile {
   id: number;
-  kind: number;
+  kind: ShotKind;
   owner: number;
   x: number;
   y: number;
@@ -89,7 +91,7 @@ export interface Projectile {
 
 export interface Pickup {
   id: number;
-  crop: number;
+  crop: CropKind;
   x: number;
   y: number;
   life: number;

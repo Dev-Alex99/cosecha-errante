@@ -1,0 +1,28 @@
+/**
+ * What the network, the recordings and the hash call each piece of content. An id never changes nor gets a second use.
+ * New content takes the first one free among those reserved for its kind. If two branches take the same one, the
+ * registry (index.ts) stops compiling when they meet: the second to arrive takes the next.
+ */
+
+/** Also the place of the crop in the store, so there are no gaps. Reserved: 3 to 9. */
+export const Crop = { Corn: 0, Chili: 1, Pumpkin: 2 } as const;
+export type CropKind = (typeof Crop)[keyof typeof Crop];
+
+/** Reserved: 6 to 10. */
+export const Parasite = { Tick: 0, Wasp: 1, Locust: 2 } as const;
+export type ParasiteKind = (typeof Parasite)[keyof typeof Parasite];
+
+/** One for each crop. Reserved: 11 to 17, the id of the crop plus 8. */
+export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5 } as const satisfies Record<keyof typeof Crop, number>;
+export type AwakenedKind = (typeof Awakened)[keyof typeof Awakened];
+
+/** Reserved: 18 to 20. */
+export const Boss = {} as const;
+export type BossKind = (typeof Boss)[keyof typeof Boss];
+
+export const EnemyKind = { ...Parasite, ...Awakened, ...Boss } as const;
+export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
+
+/** What flies. Free from 5. */
+export const Shot = { Pebble: 0, Kernel: 1, Bomb: 2, Spit: 3, EnemyKernel: 4 } as const;
+export type ShotKind = (typeof Shot)[keyof typeof Shot];

@@ -1,4 +1,5 @@
 export * from './config.ts';
+export * from './content/index.ts';
 export * from './movement.ts';
 export * from './entities.ts';
 export * from './world.ts';

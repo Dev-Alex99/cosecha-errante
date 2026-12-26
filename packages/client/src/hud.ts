@@ -1,4 +1,4 @@
-import { CROPS, BEAST, DAY_TICKS, NIGHT_TICKS, TICK_RATE, type RosterEntry, type Snapshot } from '@ce/shared';
+import { BEAST, CROPS, Crop, DAY_TICKS, NIGHT_TICKS, TICK_RATE, type RosterEntry, type Snapshot } from '@ce/shared';
 import { PLAYER_COLORS, type Assets } from './art.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
@@ -10,20 +10,20 @@ export class Hud {
   private bannerTimer = 0;
 
   constructor(assets: Assets) {
-    CROPS.forEach((c, i) => {
+    for (const crop of Object.values(Crop)) {
       const box = document.createElement('div');
       box.className = 'slot';
       const icon = document.createElement('canvas');
       icon.width = icon.height = 16;
-      const img = assets.image(`ripe${i}`);
+      const img = assets.image(`ripe${crop}`);
       icon.getContext('2d')!.drawImage(img, Math.floor((16 - img.width) / 2), Math.floor((16 - img.height) / 2));
       const count = document.createElement('b'),
         label = document.createElement('small');
-      label.textContent = `${i + 1} · ${c.weapon}`;
+      label.textContent = `${crop + 1} · ${CROPS[crop].weapon}`;
       box.append(icon, count, label);
       $('#slots').append(box);
       this.slots.push({ box, count });
-    });
+    }
   }
 
   private set<T extends string | number | boolean>(key: string, value: T, apply: (v: T) => void): void {

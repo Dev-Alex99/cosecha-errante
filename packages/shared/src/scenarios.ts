@@ -1,15 +1,5 @@
-import {
-  ARENA_RX,
-  ARENA_RY,
-  CROPS,
-  ENEMIES,
-  EnemyKind,
-  HEART_RADIUS,
-  MAX_ENEMIES,
-  PLAYER,
-  Stage,
-  sec,
-} from './config.ts';
+import { ARENA_RX, ARENA_RY, HEART_RADIUS, MAX_ENEMIES, PLAYER, Stage, sec } from './config.ts';
+import { CROPS, Crop, ENEMIES, EnemyKind } from './content/index.ts';
 import { World } from './world.ts';
 
 /**
@@ -38,10 +28,11 @@ function plantAll(w: World): void {
     { stage: Stage.Restless, age: 0.5 },
   ];
   rows.forEach(({ stage, age }, row) => {
-    CROPS.forEach((def, crop) => {
+    for (const crop of Object.values(Crop)) {
+      const def = CROPS[crop];
       const total = stage === Stage.Growing ? def.grow : stage === Stage.Ripe ? def.ripe : def.restless;
       w.plots[row * CROPS.length + crop] = { stage, crop, t: Math.round(total * age) };
-    });
+    }
   });
 }
 
@@ -52,7 +43,7 @@ function fallNight(w: World, day: number, elapsed: number): void {
 }
 
 /** Spreads enemies over the shell between two fractions of its size, without two in the same place. */
-function surround(w: World, count: number, from: number, to: number, kinds: readonly number[]): void {
+function surround(w: World, count: number, from: number, to: number, kinds: readonly EnemyKind[]): void {
   const golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < count; i++) {
     const r = Math.sqrt(from ** 2 + (to ** 2 - from ** 2) * ((i + 0.5) / count));

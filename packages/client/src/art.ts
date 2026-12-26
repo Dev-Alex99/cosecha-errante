@@ -1,5 +1,6 @@
 import { Rectangle, Texture } from 'pixi.js';
 import { ARENA_RX, ARENA_RY } from '@ce/shared';
+import type { SpriteName } from './looks.ts';
 
 /**
  * Todo el arte se genera al arrancar: cero descargas y un único atlas,
@@ -45,7 +46,7 @@ interface Art {
   outline?: boolean;
 }
 
-const ART: Record<string, Art> = {
+const ART = {
   player: {
     mirror: true,
     rows: [
@@ -284,7 +285,7 @@ const ART: Record<string, Art> = {
   },
   rock: { outline: false, rows: ['...xxxx...', '..xwxxxX..', '.xxxxxXXX.', 'xxxxXxxXXX', 'XXXXXXXXXX'] },
   arrow: { outline: false, rows: ['w....', 'www..', 'wwwww', 'www..', 'w....'] },
-};
+} satisfies Record<string, Art>;
 
 const DIGITS = [
   '111101101101111',
@@ -300,7 +301,8 @@ const DIGITS = [
 ];
 
 type Img = HTMLCanvasElement;
-export type SpriteName = string;
+/** The sprites written by hand above. SpriteName adds those that code makes from them. */
+export type DrawnSprite = keyof typeof ART;
 
 function canvas(w: number, h: number): [Img, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -494,7 +496,7 @@ function texture(c: Img): Texture {
 
 export function buildAssets(): Assets {
   const images = new Map<string, Img>();
-  for (const [name, art] of Object.entries(ART)) if (name !== 'player') images.set(name, paint(art));
+  for (const [name, art] of Object.entries<Art>(ART)) if (name !== 'player') images.set(name, paint(art));
   PLAYER_COLORS.forEach((c, i) => images.set(`player${i}`, paint(ART.player, { c, C: PLAYER_SHADES[i] })));
   DIGITS.forEach((d, i) =>
     images.set(

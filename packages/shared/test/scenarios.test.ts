@@ -71,7 +71,7 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS['noche-48']);
     expect(w).toMatchObject({ phase: Phase.Playing, night: true });
     expect(w.enemies).toHaveLength(MAX_ENEMIES);
-    expect(new Set(w.enemies.map((e) => e.kind)).size).toBe(ENEMIES.length);
+    expect(new Set(w.enemies.map((e) => e.kind)).size).toBe(Object.keys(ENEMIES).length);
     expect(decodeSnapshot(encodeSnapshot(w)).enemies.size).toBe(MAX_ENEMIES);
   });
 

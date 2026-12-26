@@ -1,4 +1,5 @@
-import { BEAST, CROPS, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts';
+import { BEAST, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts';
+import { CROPS, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
 import type { GameEvent } from './entities.ts';
 import type { Mover, PlayerInput } from './movement.ts';
 import type { World } from './world.ts';
@@ -91,7 +92,7 @@ export interface PlayerView extends Mover {
   id: number;
   aim: number;
   hp: number;
-  crop: number;
+  crop: CropKind;
   downed: boolean;
   moving: boolean;
   invuln: boolean;
@@ -101,7 +102,7 @@ export interface PlayerView extends Mover {
 }
 export interface EnemyView {
   id: number;
-  kind: number;
+  kind: EnemyKind;
   x: number;
   y: number;
   hp: number;
@@ -112,7 +113,7 @@ export interface EnemyView {
 }
 export interface ShotView {
   id: number;
-  kind: number;
+  kind: ShotKind;
   owner: number;
   x: number;
   y: number;
@@ -120,13 +121,13 @@ export interface ShotView {
 }
 export interface PickupView {
   id: number;
-  crop: number;
+  crop: CropKind;
   x: number;
   y: number;
 }
 export interface PlotView {
   stage: number;
-  crop: number;
+  crop: CropKind;
   progress: number;
 }
 
@@ -179,7 +180,7 @@ export function decodeInput(b: Uint8Array): PlayerInput | null {
 const scratch = new DataView(new ArrayBuffer(16384));
 /** Lists are counted with one byte, so only the first of a longer one travel. */
 const MAX_LIST = 255;
-const stageTicks = (stage: number, crop: number): number => {
+const stageTicks = (stage: number, crop: CropKind): number => {
   const { grow, ripe, restless } = CROPS[crop];
   return stage === Stage.Growing ? grow : stage === Stage.Ripe ? ripe : restless;
 };
@@ -304,6 +305,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     return n / POS;
   };
 
+  // Only a server with this same version writes snapshots, so every id in them exists here.
   const head = u8();
   const s: Snapshot = {
     tick: v.getUint32(0),
@@ -343,17 +345,17 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       useCd: u8(),
       aim: (u8() / 255) * Math.PI * 2 - Math.PI,
       hp: u8(),
-      crop: u8(),
+      crop: u8() as CropKind,
       revive: u8() / 255,
       kills: u16(),
     });
   }
   for (let i = 0; i < PLOTS.length; i++) {
-    s.plots.push({ stage: u8(), crop: u8(), progress: u8() / 255 });
+    s.plots.push({ stage: u8(), crop: u8() as CropKind, progress: u8() / 255 });
   }
   for (let n = u8(); n > 0; n--) {
     const id = u16(),
-      kind = u8(),
+      kind = u8() as EnemyKind,
       f = u8();
     s.enemies.set(id, {
       id,
@@ -369,11 +371,11 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   }
   for (let n = u8(); n > 0; n--) {
     const id = u16();
-    s.shots.set(id, { id, kind: u8(), owner: u8(), x: pos(), y: pos(), life: u8() });
+    s.shots.set(id, { id, kind: u8() as ShotKind, owner: u8(), x: pos(), y: pos(), life: u8() });
   }
   for (let n = u8(); n > 0; n--) {
     const id = u16();
-    s.pickups.set(id, { id, crop: u8(), x: pos(), y: pos() });
+    s.pickups.set(id, { id, crop: u8() as CropKind, x: pos(), y: pos() });
   }
   for (let n = u8(); n > 0; n--) s.events.push({ type: u8(), x: pos(), y: pos(), a: u8() });
   return s;

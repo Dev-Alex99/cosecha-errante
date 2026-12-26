@@ -3,17 +3,10 @@ import {
   ARENA_RY,
   AWAKENED_MULT,
   BEAST,
-  BOMB,
-  CHILI_CONE,
-  CORN_SHOT,
-  CROP_COUNT,
-  CROPS,
-  Crop,
   DAY_TICKS,
   DT,
-  ENEMIES,
-  EnemyKind,
   HEART_RADIUS,
+  LOOT_CHANCE,
   MAX_ENEMIES,
   MOUTH,
   NIGHT,
@@ -22,14 +15,29 @@ import {
   PLAYER,
   PLOTS,
   RESTLESS_MULT,
-  SLAM_RADIUS,
   Stage,
   sec,
 } from './config.ts';
 import {
-  Ev,
-  Phase,
+  BOMB,
+  CHILI_CONE,
+  CORN_SHOT,
+  CROPS,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  LOOT,
+  PARASITES,
+  SLAM_RADIUS,
   Shot,
+  isCrop,
+  type CropKind,
+  type ShotKind,
+} from './content/index.ts';
+import {
+  Ev,
+  NO_OWNER,
+  Phase,
   type Enemy,
   type GameEvent,
   type Pickup,
@@ -38,8 +46,6 @@ import {
   type Projectile,
 } from './entities.ts';
 import { Btn, Did, clampToArena, createMover, stepMover, type PlayerInput } from './movement.ts';
-
-const NO_OWNER = 255;
 
 export class World {
   tick = 0;
@@ -50,7 +56,7 @@ export class World {
   beastHp: number = BEAST.hp;
   food: number = BEAST.foodStart;
   distance = 0;
-  stock: number[] = [6, 3, 1];
+  stock: number[] = CROPS.map((crop) => crop.start);
   readonly players = new Map<number, Player>();
   readonly plots: Plot[] = PLOTS.map(() => ({ stage: Stage.Empty, crop: 0, t: 0 }));
   enemies: Enemy[] = [];
@@ -135,7 +141,7 @@ export class World {
   applyInput(id: number, input: PlayerInput): void {
     const p = this.players.get(id);
     if (!p || p.absent) return;
-    p.crop = input.crop < CROP_COUNT ? input.crop : 0;
+    p.crop = isCrop(input.crop) ? input.crop : Crop.Corn;
     p.moving = input.mx !== 0 || input.my !== 0;
     if (p.downed) {
       p.moving = false;
@@ -322,7 +328,7 @@ export class World {
       } else if (plot.stage === Stage.Restless && plot.t >= def.restless) {
         plot.stage = Stage.Empty;
         plot.t = 0;
-        this.spawnEnemy(EnemyKind.Corn + plot.crop, PLOTS[i].x, PLOTS[i].y, true);
+        this.spawnEnemy(def.awakened, PLOTS[i].x, PLOTS[i].y, true);
         this.emit(Ev.Awaken, PLOTS[i].x, PLOTS[i].y, plot.crop);
       }
     }
@@ -333,14 +339,13 @@ export class World {
     // Reparte el presupuesto en oleadas durante el primer 70% de la noche.
     const left = Math.max(1, NIGHT_TICKS * 0.7 - this.clock);
     this.spawnTimer = Math.max(8, Math.min(sec(3), left / this.spawnBudget));
-    const roll = this.random();
-    const kind = this.day >= 2 && roll > 0.75 ? EnemyKind.Wasp : roll > 0.5 ? EnemyKind.Locust : EnemyKind.Tick;
-    this.spawnBudget -= ENEMIES[kind].cost;
+    const { kind, def } = parasiteFor(this.day, this.random());
+    this.spawnBudget -= def.cost;
     const a = this.random() * Math.PI * 2;
     this.spawnEnemy(kind, Math.cos(a) * ARENA_RX, Math.sin(a) * ARENA_RY);
   }
 
-  spawnEnemy(kind: number, x: number, y: number, force = false): Enemy | null {
+  spawnEnemy(kind: EnemyKind, x: number, y: number, force = false): Enemy | null {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
     const hp = ENEMIES[kind].hp * (1 + 0.15 * Math.max(0, this.activePlayers() - 1));
     const e: Enemy = {
@@ -384,7 +389,7 @@ export class World {
       e.kx *= 0.8;
       e.ky *= 0.8;
       this.think(e);
-      if (e.kind !== EnemyKind.Wasp) clampToArena(e, 2);
+      if (!ENEMIES[e.kind].flies) clampToArena(e, 2);
     }
     // Separación: con el tope de 48 enemigos, O(n²) son ~1100 pares.
     for (let i = 0; i < list.length; i++) {
@@ -539,7 +544,7 @@ export class World {
   /** Las plantas despiertas también aplastan parásitos: se pueden usar como arma. */
   private trampleParasites(source: Enemy, radius: number, damage: number): void {
     for (const o of this.enemies) {
-      if (o === source || o.kind >= EnemyKind.Corn || o.hp <= 0) continue;
+      if (o === source || ENEMIES[o.kind].family !== 'parasite' || o.hp <= 0) continue;
       const dx = o.x - source.x,
         dy = o.y - source.y;
       if (Math.hypot(dx, dy) < radius + ENEMIES[o.kind].radius) this.hurtEnemy(o, damage, dx, dy, 120, NO_OWNER);
@@ -587,14 +592,15 @@ export class World {
     this.emit(Ev.Kill, e.x, e.y, e.kind);
     const killer = this.players.get(e.lastHitBy);
     if (killer) killer.kills++;
-    if (e.kind >= EnemyKind.Corn) {
-      const crop = e.kind - EnemyKind.Corn;
-      const n = CROPS[crop].yield * AWAKENED_MULT;
-      for (let i = 0; i < n; i++) this.dropPickup(crop, e.x, e.y);
-    } else if (this.random() < 0.25) this.dropPickup(Math.floor(this.random() * 2), e.x, e.y);
+    const def = ENEMIES[e.kind];
+    if (def.family === 'awakened') {
+      const n = CROPS[def.crop].yield * AWAKENED_MULT;
+      for (let i = 0; i < n; i++) this.dropPickup(def.crop, e.x, e.y);
+    } else if (def.family === 'parasite' && this.random() < LOOT_CHANCE)
+      this.dropPickup(LOOT[Math.floor(this.random() * LOOT.length)], e.x, e.y);
   }
 
-  private dropPickup(crop: number, x: number, y: number): void {
+  private dropPickup(crop: CropKind, x: number, y: number): void {
     const a = this.random() * Math.PI * 2,
       r = 6 + this.random() * 14;
     const pk = { id: this.id(), crop, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, life: sec(25) };
@@ -675,7 +681,7 @@ export class World {
   }
 
   private shoot(
-    kind: number,
+    kind: ShotKind,
     owner: number,
     x: number,
     y: number,
@@ -737,6 +743,11 @@ const vulnerable = (p: Player): boolean => !p.absent && !p.downed && p.invuln ==
 /** Crops are only spent in a game under way. The client predicts with this same rule. */
 export function canUseCrop(w: { phase: number; stock: readonly number[] }, crop: number): boolean {
   return w.phase === Phase.Playing && w.stock[crop] > 0;
+}
+
+/** Who comes on that night for that draw, from 0 to 1. */
+function parasiteFor(day: number, draw: number): (typeof PARASITES)[number] {
+  return PARASITES.findLast(({ def: { arrives } }) => day >= arrives.day && draw > arrives.over) ?? PARASITES[0];
 }
 
 /** Presupuesto de enemigos de cada noche. */

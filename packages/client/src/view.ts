@@ -11,11 +11,14 @@ import {
   SLAM_RADIUS,
   Shot,
   Stage,
+  type CropKind,
   type GameEvent,
   type PlayerView,
+  type ShotKind,
   type Snapshot,
 } from '@ce/shared';
 import { PLAYER_COLORS, SHELL_H, SHELL_W, buildAssets, type Assets } from './art.ts';
+import { ENEMY_SPRITE, SHOT_LOOK, type SpriteName } from './looks.ts';
 
 interface Particle {
   s: Sprite;
@@ -43,7 +46,7 @@ interface Prop {
 }
 
 export interface Ghost {
-  kind: number;
+  kind: ShotKind;
   x: number;
   y: number;
   vx: number;
@@ -64,8 +67,6 @@ export interface FrameData {
   hintPlot: number;
 }
 
-const ENEMY_SPRITE = ['tick', 'wasp', 'locust', 'corn', 'chili', 'pumpkin'];
-const SHOT_SPRITE = ['pebble', 'kernel', 'bomb', 'spit', 'kernel'];
 const MAX_PARTICLES = 420;
 const colorNumber = (h: string): number => parseInt(h.slice(1), 16);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -130,7 +131,7 @@ export class View {
     addEventListener('resize', () => this.resize());
   }
 
-  private sprite(name: string, parent: Container, ax = 0.5, ay = 0.5): Sprite {
+  private sprite(name: SpriteName, parent: Container, ax = 0.5, ay = 0.5): Sprite {
     const s = new Sprite(this.assets.sprite(name));
     s.anchor.set(ax, ay);
     parent.addChild(s);
@@ -297,7 +298,7 @@ export class View {
     }
   }
 
-  private actor(map: Map<number, Actor>, id: number, texture: string): Actor {
+  private actor(map: Map<number, Actor>, id: number, texture: SpriteName): Actor {
     let a = map.get(id);
     if (!a) {
       a = {
@@ -376,8 +377,8 @@ export class View {
       const x = lerp(o.x, e.x, t),
         y = lerp(o.y, e.y, t);
       const s = this.actor(this.enemies, e.id, ENEMY_SPRITE[e.kind]);
-      const flying = e.kind === EnemyKind.Wasp,
-        lift = flying ? 13 + Math.sin(T * 5 + e.id) * 2 : 0;
+      const def = ENEMIES[e.kind],
+        lift = def.flies ? 13 + Math.sin(T * 5 + e.id) * 2 : 0;
       if (Math.abs(x - s.lastX) > 0.15) s.flip = x < s.lastX ? -1 : 1;
       s.lastX = x;
       const jitter = e.windup ? Math.sin(T * 60) * 1.3 : 0;
@@ -388,7 +389,7 @@ export class View {
       s.body.rotation = e.charging ? s.flip * 0.4 : hop * 0.05;
       s.body.tint = e.hurt ? 0xff8a80 : e.windup ? 0xffd0a0 : 0xffffff;
       s.shadow.position.set(x, y + 5);
-      s.shadow.scale.set(ENEMIES[e.kind].radius / 9);
+      s.shadow.scale.set(def.radius / 9);
       s.bar.visible = e.hp < 1;
       s.bar.position.set(x - 8, y - s.body.height - lift + 1);
       s.bar.scale.set((16 * e.hp) / 4, 0.5);
@@ -402,20 +403,21 @@ export class View {
       if (e.burning) {
         light(x, y - 5, 30, 0xff8030, 0.5);
         if (Math.random() < 0.25) this.puff(x, y - 6, 0xffa030, 1, 16);
-      } else if (e.kind >= EnemyKind.Corn) light(x, y - 6, 28, 0xff5040, this.dark * 0.7);
+      } else if (def.family === 'awakened') light(x, y - 6, 28, 0xff5040, this.dark * 0.7);
     }
     this.sweep(this.enemies);
 
     let n = 0;
-    const shot = (kind: number, x: number, y: number, life: number): void => {
+    const shot = (kind: ShotKind, x: number, y: number, life: number): void => {
       const s = this.shots[n] ?? (this.shots[n] = this.sprite('pebble', this.shotLayer));
       n++;
       s.visible = true;
-      s.texture = this.assets.sprite(SHOT_SPRITE[kind]);
+      const { sprite, tint = 0xffffff, light: glow } = SHOT_LOOK[kind];
+      s.texture = this.assets.sprite(sprite);
       s.position.set(x, y - 5 - (kind === Shot.Bomb ? Math.sin((Math.min(16, life) / 16) * Math.PI) * 26 : 0));
       s.rotation = kind === Shot.Bomb ? T * 9 : 0;
-      s.tint = kind === Shot.EnemyKernel ? 0xff9070 : 0xffffff;
-      if (kind >= Shot.Spit) light(x, y - 5, 14, kind === Shot.Spit ? 0x9dff60 : 0xff7050, 0.5);
+      s.tint = tint;
+      if (glow !== undefined) light(x, y - 5, 14, glow, 0.5);
     };
     for (const s of b.shots.values()) {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
@@ -471,7 +473,7 @@ export class View {
 
   // --------------------------------------------------------------- partículas
 
-  private add(name: string, x: number, y: number, o: Partial<Omit<Particle, 's'>> & { tint?: number }): void {
+  private add(name: SpriteName, x: number, y: number, o: Partial<Omit<Particle, 's'>> & { tint?: number }): void {
     if (this.particles.length >= MAX_PARTICLES) return;
     const s = this.spare.pop() ?? this.sprite('px', this.fxLayer);
     s.texture = this.assets.sprite(name);
@@ -526,7 +528,7 @@ export class View {
       tint = n >= 25 ? 0xffd34d : 0xffffff;
     const vx = rnd(-10, 10);
     Array.from(text).forEach((c, i) =>
-      this.add(`d${c}`, x + (i - (text.length - 1) / 2) * 5, y - 14, { vx, vy: -46, g: 90, tint, life: 0.55 }),
+      this.add(`d${Number(c)}`, x + (i - (text.length - 1) / 2) * 5, y - 14, { vx, vy: -46, g: 90, tint, life: 0.55 }),
     );
   }
 
@@ -538,7 +540,7 @@ export class View {
         this.puff(x, y - 5, 0xfff0c0, 3, 60);
         break;
       case Ev.Kill:
-        this.puff(x, y - 5, a >= EnemyKind.Corn ? 0xf0a040 : 0x8a559f, 12, 85);
+        this.puff(x, y - 5, ENEMIES[a as EnemyKind].family === 'awakened' ? 0xf0a040 : 0x8a559f, 12, 85);
         this.add('ring', x, y - 4, { from: 0.05, to: 0.4, life: 0.22 });
         break;
       case Ev.Boom:
@@ -574,10 +576,10 @@ export class View {
         break;
       case Ev.Harvest:
         this.puff(x, y - 6, 0x9ce070, 8, 55);
-        this.add(`ripe${a}`, x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 });
+        this.add(`ripe${a as CropKind}`, x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 });
         break;
       case Ev.Feed:
-        this.add(`ripe${a}`, MOUTH.x + 26, 0, { vx: 90, life: 0.4, from: 1, to: 0.4 });
+        this.add(`ripe${a as CropKind}`, MOUTH.x + 26, 0, { vx: 90, life: 0.4, from: 1, to: 0.4 });
         this.puff(x + 20, y, 0xffe28a, 5, 40);
         break;
       case Ev.Awaken:

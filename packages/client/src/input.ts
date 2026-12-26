@@ -1,82 +1,121 @@
-import { Btn, CROP_COUNT } from '@ce/shared';
+import { Btn, CROPS, type PlayerInput } from '@ce/shared';
 
-const MOVE: Record<string, [number, number]> = {
-  KeyW: [0, -1],
-  ArrowUp: [0, -1],
-  KeyS: [0, 1],
-  ArrowDown: [0, 1],
-  KeyA: [-1, 0],
-  ArrowLeft: [-1, 0],
-  KeyD: [1, 0],
-  ArrowRight: [1, 0],
-};
+/** What starts each action: codes of KeyboardEvent, and `Mouse` with the number of the button. The hints name the first. */
+export const KEYS = {
+  up: ['KeyW', 'ArrowUp'],
+  left: ['KeyA', 'ArrowLeft'],
+  down: ['KeyS', 'ArrowDown'],
+  right: ['KeyD', 'ArrowRight'],
+  fire: ['Mouse0'],
+  use: ['Mouse2'],
+  dash: ['Space'],
+  interact: ['KeyE'],
+  mute: ['KeyM'],
+  /** One for each crop, in the order of the store. */
+  choose: CROPS.map((_, crop) => `Digit${crop + 1}`),
+} as const satisfies Record<string, readonly string[]>;
+export type Action = keyof typeof KEYS;
 
-/** Estado de teclado y ratón. Los toques más cortos que un tick se guardan para no perderlos. */
+const NAMES: Readonly<Record<string, string>> = { Mouse0: 'Clic', Mouse2: 'Clic der.', Space: 'Espacio' };
+const nameOf = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '');
+/** What the player reads. */
+export const keyName = (action: Action): string =>
+  action === 'choose' ? KEYS.choose.map(nameOf).join(' ') : nameOf(KEYS[action][0]);
+export const isKey = (action: Action, code: string): boolean => (KEYS[action] as readonly string[]).includes(code);
+
+const BUTTONS = { fire: Btn.Fire, use: Btn.Use, interact: Btn.Interact, dash: Btn.Dash } as const;
+/** These go on for as long as their key is down. */
+const HELD = ['fire', 'use', 'interact'] as const;
+/** Which bit of PointerEvent.buttons is each button. */
+const POINTER = [
+  ['Mouse0', 1],
+  ['Mouse2', 2],
+] as const;
+/** What fits in the message, in units of the world. */
+const FARTHEST = 2000;
+
+/** All that a player wants to do in a tick. */
+export type Intent = Omit<PlayerInput, 'seq'>;
+
+/** Turns keyboard and pointer into what the player wants. A touch shorter than a tick is kept, so that none is lost. */
 export class Controls {
   crop = 0;
-  mouseX = 0;
-  mouseY = 0;
   enabled = false;
+  private x = 0;
+  private y = 0;
   private readonly held = new Set<string>();
   private tapped = 0;
+  private readonly toWorld: (x: number, y: number) => { x: number; y: number };
 
-  constructor(surface: HTMLElement) {
+  constructor(surface: HTMLElement, toWorld: Controls['toWorld']) {
+    this.toWorld = toWorld;
     addEventListener('keydown', (e) => {
       if (!this.enabled || e.ctrlKey || e.metaKey) return;
-      const n = e.code.startsWith('Digit') ? Number(e.code.slice(5)) : 0;
-      if (n >= 1 && n <= CROP_COUNT) this.crop = n - 1;
-      if (e.code === 'Space') {
-        this.tapped |= Btn.Dash;
+      const crop = KEYS.choose.indexOf(e.code);
+      if (crop >= 0) this.crop = crop;
+      // They would scroll the page.
+      if ((['up', 'left', 'down', 'right', 'dash'] as const).some((action) => isKey(action, e.code)))
         e.preventDefault();
-      }
-      if (e.code === 'KeyE') this.tapped |= Btn.Interact;
-      if (e.code in MOVE) e.preventDefault();
-      this.held.add(e.code);
+      this.press(e.code);
     });
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', () => this.held.clear());
-    addEventListener('pointermove', (e) => {
-      this.mouseX = e.clientX;
-      this.mouseY = e.clientY;
+
+    for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
+      addEventListener(type, (e) => this.point(e, surface));
+    // The browser takes the finger for itself, or it goes off the screen: there will be no `pointerup`.
+    addEventListener('pointercancel', () => {
+      for (const [code] of POINTER) this.held.delete(code);
     });
-    surface.addEventListener('pointerdown', (e) => {
-      if (!this.enabled) return;
-      this.held.add(`Mouse${e.button}`);
-      this.tapped |= e.button === 0 ? Btn.Fire : e.button === 2 ? Btn.Use : 0;
-    });
-    addEventListener('pointerup', (e) => this.held.delete(`Mouse${e.button}`));
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener(
       'wheel',
       (e) => {
-        if (this.enabled) this.crop = (this.crop + (e.deltaY > 0 ? 1 : CROP_COUNT - 1)) % CROP_COUNT;
+        if (this.enabled) this.crop = (this.crop + (e.deltaY > 0 ? 1 : CROPS.length - 1)) % CROPS.length;
       },
       { passive: true },
     );
   }
 
-  sample(): { mx: number; my: number; buttons: number } {
-    if (!this.enabled) {
-      this.tapped = 0;
-      return { mx: 0, my: 0, buttons: 0 };
-    }
-    let x = 0,
-      y = 0;
-    for (const k of this.held) {
-      const m = MOVE[k];
-      if (m) {
-        x += m[0];
-        y += m[1];
-      }
-    }
-    x = Math.sign(x);
-    y = Math.sign(y);
-    const k = x && y ? 90 : 127;
-    let buttons = this.tapped;
+  private press(code: string): void {
+    this.held.add(code);
+    for (const [action, button] of Object.entries(BUTTONS)) if (isKey(action as Action, code)) this.tapped |= button;
+  }
+
+  /**
+   * With a button already down, browsers tell of the others with `pointermove`, not with `pointerdown` and `pointerup`:
+   * so what counts is always the list of those that are down.
+   */
+  private point(e: PointerEvent, surface: HTMLElement): void {
+    this.x = e.clientX;
+    this.y = e.clientY;
+    // It has only moved.
+    if (e.button < 0) return;
+    const canPress = this.enabled && surface.contains(e.target as Node);
+    for (const [code, bit] of POINTER)
+      if (!(e.buttons & bit)) this.held.delete(code);
+      else if (canPress && !this.held.has(code)) this.press(code);
+  }
+
+  private isDown(action: Action): boolean {
+    return KEYS[action].some((code) => this.held.has(code));
+  }
+
+  /** What the player wants now. Every touch comes out once. */
+  sample(): Intent {
+    const at = this.toWorld(this.x, this.y);
+    const aim = (n: number): number => Math.max(-FARTHEST, Math.min(FARTHEST, Math.round(n)));
+    const intent = { mx: 0, my: 0, ax: aim(at.x), ay: aim(at.y), buttons: 0, crop: this.crop };
+    const { tapped } = this;
     this.tapped = 0;
-    if (this.held.has('Mouse0')) buttons |= Btn.Fire;
-    if (this.held.has('Mouse2')) buttons |= Btn.Use;
-    if (this.held.has('KeyE')) buttons |= Btn.Interact;
-    return { mx: x * k, my: y * k, buttons };
+    if (!this.enabled) return intent;
+    const x = Number(this.isDown('right')) - Number(this.isDown('left')),
+      y = Number(this.isDown('down')) - Number(this.isDown('up'));
+    const speed = x && y ? 90 : 127;
+    intent.mx = x * speed;
+    intent.my = y * speed;
+    intent.buttons = tapped;
+    for (const action of HELD) if (this.isDown(action)) intent.buttons |= BUTTONS[action];
+    return intent;
   }
 }

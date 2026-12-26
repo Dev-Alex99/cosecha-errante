@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Btn, CROP_COUNT } from '@ce/shared';
+import { Controls, keyName } from '../src/input.ts';
+
+/** The page without a browser. Everything happens on the surface of the game. */
+function desk() {
+  const page = new EventTarget(),
+    surface = Object.assign(new EventTarget(), { contains: (target: unknown) => target === page });
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  const controls = new Controls(surface as unknown as HTMLElement, (x, y) => ({ x: x / 2, y: y / 2 }));
+  controls.enabled = true;
+  const send = (type: string, data: object): void => {
+    const event = Object.assign(new Event(type, { cancelable: true }), data);
+    page.dispatchEvent(event);
+  };
+  return {
+    controls,
+    send,
+    key: (type: 'keydown' | 'keyup', code: string) => send(type, { code }),
+    pointer: (type: string, button: number, buttons: number, at = { clientX: 0, clientY: 0 }) =>
+      send(type, { button, buttons, ...at }),
+  };
+}
+
+let d: ReturnType<typeof desk>;
+beforeEach(() => {
+  d = desk();
+});
+
+it('da la intención completa, con la mira en el mundo', () => {
+  d.key('keydown', 'KeyD');
+  d.key('keydown', 'ArrowUp');
+  d.key('keydown', `Digit${CROP_COUNT}`);
+  d.pointer('pointerdown', 0, 1, { clientX: 100, clientY: -60 });
+  expect(d.controls.sample()).toEqual({ mx: 90, my: -90, ax: 50, ay: -30, buttons: Btn.Fire, crop: CROP_COUNT - 1 });
+});
+
+it('un toque más corto que un tick no se pierde ni se repite', () => {
+  d.key('keydown', 'Space');
+  d.key('keyup', 'Space');
+  d.pointer('pointerdown', 2, 2);
+  d.pointer('pointerup', 2, 0);
+  expect(d.controls.sample().buttons).toBe(Btn.Dash | Btn.Use);
+  expect(d.controls.sample().buttons).toBe(0);
+});
+
+describe('el disparo no se queda pegado', () => {
+  it.each([
+    ['al levantar el dedo', 'pointerup', { button: 0, buttons: 0 }],
+    ['si el navegador se queda con el dedo', 'pointercancel', { button: 0, buttons: 0 }],
+    ['si la ventana pierde el foco', 'blur', {}],
+  ])('%s', (_, type, data) => {
+    d.pointer('pointerdown', 0, 1);
+    d.pointer('pointermove', -1, 1);
+    d.controls.sample();
+    expect(d.controls.sample().buttons).toBe(Btn.Fire);
+    d.send(type, data);
+    expect(d.controls.sample().buttons).toBe(0);
+  });
+
+  it('con los dos botones del ratón a la vez, cada uno cuenta mientras está pulsado', () => {
+    const buttons = (): number => {
+      d.controls.sample();
+      return d.controls.sample().buttons;
+    };
+    d.pointer('pointerdown', 0, 1);
+    expect(buttons()).toBe(Btn.Fire);
+    // With one down, browsers tell of the other one with a move.
+    d.pointer('pointermove', 2, 3);
+    expect(buttons()).toBe(Btn.Fire | Btn.Use);
+    d.pointer('pointermove', 0, 2);
+    expect(buttons()).toBe(Btn.Use);
+    d.pointer('pointerup', 2, 0);
+    expect(buttons()).toBe(0);
+  });
+});
+
+it('mientras no se juega, no se hace nada, y lo pulsado entonces no sale después', () => {
+  d.controls.enabled = false;
+  d.pointer('pointerdown', 0, 1);
+  d.key('keydown', 'KeyE');
+  expect(d.controls.sample()).toMatchObject({ mx: 0, my: 0, buttons: 0 });
+  d.controls.enabled = true;
+  expect(d.controls.sample().buttons).toBe(0);
+});
+
+it('las pistas nombran las teclas de verdad', () => {
+  expect(keyName('interact')).toBe('E');
+  expect(keyName('use')).toBe('Clic der.');
+  expect(keyName('choose')).toMatch(/^1 2 /);
+});

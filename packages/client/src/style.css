@@ -29,6 +29,8 @@ body {
 #stage {
   position: fixed;
   inset: 0;
+  /* A finger aims and fires: it neither scrolls nor zooms. */
+  touch-action: none;
 }
 #stage canvas {
   display: block;

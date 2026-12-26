@@ -44,17 +44,14 @@ function table() {
     sendInput() {},
   };
   const view = {
-    screenToWorld: () => ({ x: 50, y: 0 }),
     render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
     show: (act: Act) => void shown.push(act),
     hurtShake() {},
   };
   const controls = {
     crop: 0,
-    mouseX: 0,
-    mouseY: 0,
     buttons: 0,
-    sample: () => ({ mx: 0, my: 0, buttons: controls.buttons }),
+    sample: () => ({ mx: 0, my: 0, ax: 50, ay: 0, buttons: controls.buttons, crop: controls.crop }),
   };
   const game = new Game(
     link,

@@ -32,13 +32,15 @@ import { cardOf } from './entities/events.ts';
 import { CROP_CARDS } from './entities/index.ts';
 import { PLAYER_ACTS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
-import type { Controls } from './input.ts';
+import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
 import type { Link } from './net.ts';
 import { playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
 import { play } from './sound/audio.ts';
 import { StateSounds } from './sound/states.ts';
+
+const E = keyName('interact');
 
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
@@ -152,18 +154,7 @@ export class Game {
     const s = this.latest;
     if (!s) return;
     const me = playerOf(s, this.me);
-    const { mx, my, buttons } = this.controls.sample();
-    const at = this.view.screenToWorld(this.controls.mouseX, this.controls.mouseY);
-    const clip = (n: number): number => Math.max(-2000, Math.min(2000, Math.round(n)));
-    const input: PlayerInput = {
-      seq: ++this.seq,
-      mx,
-      my,
-      ax: clip(at.x),
-      ay: clip(at.y),
-      buttons,
-      crop: this.controls.crop,
-    };
+    const input: PlayerInput = { seq: ++this.seq, ...this.controls.sample() };
 
     const m = this.mover;
     this.prev.x = m.x;
@@ -275,12 +266,12 @@ export class Game {
         ? `No queda ${name}`
         : s.food >= 99
           ? 'La bestia está llena'
-          : `E · Alimentar con ${name}`;
+          : `${E} · Alimentar con ${name}`;
     if (plot < 0) return '';
     const p = s.plots[plot],
       crop = CROPS[p.crop].name.toLowerCase();
-    if (p.stage === Stage.Empty) return `E · Plantar ${name}`;
-    if (p.stage === Stage.Dry) return `E · Regar ${crop}`;
-    return p.stage === Stage.Restless ? `E · ¡Arrancar ${crop} ya! (doble)` : `E · Cosechar ${crop}`;
+    if (p.stage === Stage.Empty) return `${E} · Plantar ${name}`;
+    if (p.stage === Stage.Dry) return `${E} · Regar ${crop}`;
+    return p.stage === Stage.Restless ? `${E} · ¡Arrancar ${crop} ya! (doble)` : `${E} · Cosechar ${crop}`;
   }
 }

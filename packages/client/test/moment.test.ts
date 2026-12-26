@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, EnemyKind, decodeSnapshot, encodeSnapshot, sec, World, type Snapshot } from '@ce/shared';
-import { stateAt } from '../src/moment.ts';
+import { stateAt } from '../src/render/moment.ts';
 
 const EVERY = 2;
 
@@ -30,7 +30,10 @@ describe('lo que hace un enemigo en el momento que se dibuja', () => {
       for (const t of [0, 0.25, 0.5, 0.75, 1]) {
         const tick = a.tick + t * EVERY;
         const then = lived[Math.floor(tick)];
-        expect(stateAt({ a, b, t }, b.enemies.get(id)!)).toEqual({ state: then.state, age: then.age + (tick % 1) });
+        expect(stateAt({ a, b, t }, b.enemies.get(id)!, { state: '', age: 0 })).toEqual({
+          state: then.state,
+          age: then.age + (tick % 1),
+        });
       }
     }
     expect(new Set(lived.map(({ state }) => state))).toEqual(new Set(Object.keys(ENEMIES[EnemyKind.Tick].states)));
@@ -40,6 +43,9 @@ describe('lo que hace un enemigo en el momento que se dibuja', () => {
     const { snapshots, id } = bites(0);
     const [a, b] = snapshots;
     a.enemies.clear();
-    expect(stateAt({ a, b, t: 0.1 }, { ...b.enemies.get(id)!, age: 1 })).toEqual({ state: 'walk', age: 0 });
+    expect(stateAt({ a, b, t: 0.1 }, { ...b.enemies.get(id)!, age: 1 }, { state: '', age: 0 })).toEqual({
+      state: 'walk',
+      age: 0,
+    });
   });
 });

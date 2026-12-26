@@ -2,7 +2,7 @@ import { Game } from '../../packages/client/src/game.ts';
 import type { Hud } from '../../packages/client/src/hud.ts';
 import type { Controls } from '../../packages/client/src/input.ts';
 import type { Link } from '../../packages/client/src/net.ts';
-import type { View } from '../../packages/client/src/view.ts';
+import type { View } from '../../packages/client/src/render/view.ts';
 import {
   BEAST,
   Btn,
@@ -128,7 +128,7 @@ function travel(
       return { mx: Math.round(Math.cos(angle) * 127), my: Math.round(Math.sin(angle) * 127), buttons };
     },
   };
-  const view = { screenToWorld: () => ({ x: 50, y: 0 }), render() {}, effect() {}, hurtShake() {} };
+  const view = { screenToWorld: () => ({ x: 50, y: 0 }), render() {}, show() {}, hurtShake() {} };
   const hud = { update() {}, banner() {} };
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   game.welcome(id, SNAPSHOT_EVERY);

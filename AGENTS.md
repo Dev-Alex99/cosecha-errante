@@ -47,7 +47,7 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 - Nace en el primero. `think` se ejecuta una vez por tick, mira `e.state` y `e.age` (ticks que lleva en él) y cambia con `enter(e, 'otro')`.
 - Pon `ticks` si siempre dura lo mismo: el cliente sabe así cuándo caerá el golpe. `untouchable` hace que nada le dé ni lo empuje.
 - Si usa `attackHeart`, `bite` o `shootFrom`, declara también `...COMMON`. Un golpe propio lleva nombres propios, no `warn`.
-- Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse.
+- Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. `rings` dibuja en el suelo hasta dónde llega el golpe.
 - **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** `night`, la noche en que viene; al morir no suelta nada.
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.

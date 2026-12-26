@@ -5,7 +5,7 @@ import { onPlay, toggleMute, unlockAudio } from './audio.ts';
 import { Game } from './game.ts';
 import { $, Hud } from './hud.ts';
 import { Controls } from './input.ts';
-import { LocalLink, RemoteLink, savedSeat, type Link } from './net.ts';
+import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
 import { View } from './view.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -72,7 +72,7 @@ function showLobby(phase: number): void {
           ]
         : [
             `Sala ${code}`,
-            `Comparte el código o este enlace:\n${location.origin}/?sala=${code}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
+            `Comparte el código o este enlace:\n${new URL(`?sala=${code}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
             'Zarpar',
           ];
   if (phase === Phase.Lobby && solo) return;
@@ -143,7 +143,7 @@ function playerName(): string {
   return name;
 }
 function online(first: ClientMessage): void {
-  const link = new RemoteLink();
+  const link = new RemoteLink(gamesUrl(location.href, import.meta.env.VITE_SERVIDOR));
   // Browsers freeze the page they leave, with its connection open, in case the player goes back to it.
   addEventListener('pagehide', () => link.disconnect());
   connect(link, () => link.open(first), first.t === 'resume');

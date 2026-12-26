@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEAT_GRACE_MS, parseCommand, type ErrorReason, type ServerMessage } from '@ce/shared';
-import { RemoteLink, savedSeat } from '../src/net.ts';
+import { RemoteLink, gamesUrl, savedSeat } from '../src/net.ts';
 
 /** The browser's socket, handled by the test. `closed` only says that the client gave up on it. */
 class Socket {
@@ -51,7 +51,6 @@ beforeEach(() => {
   stored = new Map();
   statuses = [];
   vi.stubGlobal('WebSocket', Socket);
-  vi.stubGlobal('location', { protocol: 'http:', host: 'juego' });
   vi.stubGlobal('sessionStorage', {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => stored.set(key, value),
@@ -64,7 +63,7 @@ afterEach(() => {
 });
 
 function link(first: Parameters<RemoteLink['open']>[0] = { t: 'create', name: 'Ana' }): RemoteLink {
-  const l = new RemoteLink();
+  const l = new RemoteLink('ws://juego/ws');
   l.onStatus = (s) => statuses.push(s);
   l.open(first);
   return l;
@@ -225,5 +224,20 @@ describe('asiento guardado', () => {
     expect(left).toBe(true);
     vi.advanceTimersByTime(60_000);
     expect(Socket.all).toHaveLength(1);
+  });
+});
+
+describe('dirección de las partidas', () => {
+  it.each([
+    ['http://juego:8787/', undefined, 'ws://juego:8787/ws'],
+    ['https://juego/?sala=ABCD', undefined, 'wss://juego/ws'],
+    ['https://sitio/juegos/cosecha/?sala=ABCD', undefined, 'wss://sitio/juegos/cosecha/ws'],
+    ['https://sitio/cosecha/index.html#x', '', 'wss://sitio/cosecha/ws'],
+    ['https://sitio/cosecha/', 'https://partidas', 'wss://partidas/ws'],
+    ['https://sitio/cosecha/', 'https://partidas/cosecha', 'wss://partidas/cosecha/ws'],
+    ['https://sitio/cosecha/', 'wss://partidas:8787/cosecha/', 'wss://partidas:8787/cosecha/ws'],
+    ['http://sitio/', 'http://partidas', 'ws://partidas/ws'],
+  ])('desde %s con VITE_SERVIDOR=%s es %s', (page, server, expected) => {
+    expect(gamesUrl(page, server)).toBe(expected);
   });
 });

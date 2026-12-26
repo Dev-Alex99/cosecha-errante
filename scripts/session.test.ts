@@ -1,12 +1,14 @@
 import { once } from 'node:events';
 import { rmSync } from 'node:fs';
+import { createServer as createSite } from 'node:http';
 import { connect, createServer, type AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { BrowserContext, Page } from 'puppeteer-core';
-import { afterAll, beforeAll, describe, test } from 'vitest';
+import { afterAll, beforeAll, describe, test, vi } from 'vitest';
 import { createGameServer, type GameServer } from '../packages/server/src/http.ts';
 import { RoomManager, startClock } from '../packages/server/src/rooms.ts';
+import { serveFile } from '../packages/server/src/static.ts';
 import {
   encodeCommand,
   encodeInput,
@@ -230,5 +232,52 @@ describe.concurrent('a real browser', { timeout: 60_000 }, () => {
     await expect.poll(() => manager.rooms.get(code)!.host.world.players.size, WAIT).toBe(1);
     await page.waitForFunction(() => !!window.__ce && !document.querySelector('#menu')!.hasAttribute('hidden'));
     expect(new URL(page.url()).search).toBe('');
+  });
+
+  it('from a folder of another site, it plays only if the server names that site', async ({
+    expect,
+    onTestFinished,
+  }) => {
+    const manager = new RoomManager();
+    const allowedOrigins = new Set<string>();
+    const games = createGameServer(manager, dist, { allowedOrigins }).http.listen(0, '127.0.0.1');
+    const folder = '/juegos/cosecha';
+    const site = createSite((req, res) => {
+      if (req.url!.startsWith(`${folder}/`)) serveFile(req, res, hosted, req.url!.slice(folder.length));
+      else res.writeHead(404).end();
+    }).listen(0, '127.0.0.1');
+    const stopClock = startClock(() => manager.step());
+    onTestFinished(() => {
+      stopClock();
+      for (const s of [games, site]) {
+        s.close();
+        s.closeAllConnections();
+      }
+    });
+    for (const s of [games, site]) if (!s.listening) await once(s, 'listening');
+    const hosted = join(OUT, 'hosted');
+    vi.stubEnv('VITE_SERVIDOR', `http://127.0.0.1:${port(games)}`);
+    await buildClient(hosted);
+    vi.unstubAllEnvs();
+
+    const origin = `http://localhost:${port(site)}`;
+    const page = await (await opened.browser.createBrowserContext()).newPage();
+    const failed: string[] = [];
+    page.on('response', (response) => response.ok() || failed.push(response.url()));
+    await page.goto(`${origin}${folder}/`);
+    await page.waitForFunction(() => !!window.__ce);
+    await page.click('#create');
+    const error = (): Promise<string> => page.$eval('#error', (el) => el.textContent);
+    await expect.poll(error, WAIT).toContain('No se pudo conectar');
+    expect(manager.rooms.size).toBe(0);
+
+    allowedOrigins.add(origin);
+    await page.click('#create');
+    await page.waitForSelector('#lobby[open]');
+    const [code] = manager.rooms.keys();
+    expect(await page.$eval('#lobbyText', (el) => el.textContent)).toContain(`${origin}${folder}/?sala=${code}\n`);
+    await page.click('#go');
+    await expect.poll(() => page.evaluate(() => window.__ce?.game?.latest?.tick ?? 0), WAIT).toBeGreaterThan(5);
+    expect(failed).toEqual([]);
   });
 });

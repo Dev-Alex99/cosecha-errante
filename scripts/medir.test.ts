@@ -46,6 +46,8 @@ function spoil(dist: string): void {
   const index = join(dist, 'index.html');
   const script = `<script>(${misbehave.toString()})()</script></head>`;
   writeFileSync(index, readFileSync(index, 'utf8').replace('</head>', script));
+  // Or the server would go on giving the page as it was.
+  for (const extension of ['.br', '.gz']) rmSync(index + extension, { force: true });
 }
 
 /** Waits when it should not, gives in to whoever sends too much and never makes up for a cut. */

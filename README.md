@@ -26,7 +26,7 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 | `pnpm repetir <archivo>` | Repite una partida guardada y muestra el hash de su estado, o el error que lanzó |
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
-| `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto; `LISTEN_HOST`, todas las interfaces; `BEHIND_PROXY=1` si hay un proxy delante, o los límites por dirección tomarán a todos los jugadores por uno) |
+| `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas. Ver [Publicar](#publicar) |
 | `pnpm equilibrio` | Partidas de bots con 1, 2, 3 y 4 jugadores: qué estrategias ganan, qué usan y, con `--contra <commit>`, qué cambió |
 
 El servidor escribe una línea JSON por suceso: `start`, `room-created`, `join`, `leave`, `error` y `stop` ([log.ts](packages/server/src/log.ts)). Con `PORT=0` el sistema elige un puerto libre y la línea `start` dice cuál:
@@ -36,6 +36,30 @@ El servidor escribe una línea JSON por suceso: `start`, `room-created`, `join`,
 ```
 
 Si una sala falla, el servidor guarda su partida en `recordings/` (`RECORDINGS_DIR` la cambia; conserva las 50 últimas) y la línea `error` dice en qué archivo. Contiene la semilla, lo que hizo cada asiento y el commit (`CODE_VERSION` si se despliega sin git), sin nombres ni códigos de sala. `pnpm repetir <archivo>` reproduce el fallo. Las grabaciones sirven para comparar versiones, no como referencia permanente: cada cambio de reglas las deja atrás.
+
+## Publicar
+
+`pnpm build` deja el juego en `packages/client/dist`, con cada archivo de texto también en brotli y gzip. `pnpm start` lo sirve junto con las partidas, y se ajusta con variables de entorno:
+
+| Variable | Para qué |
+|---|---|
+| `PORT`, `LISTEN_HOST` | Puerto (8787) e interfaz (todas) |
+| `BEHIND_PROXY=1` | Si hay un proxy delante. Sin ella, los límites por dirección toman a todos los jugadores por uno |
+| `ALLOWED_ORIGINS` | Páginas de otros dominios que pueden conectarse, separadas por comas: `https://juegos.example`. Vacía por defecto |
+| `RECORDINGS_DIR`, `CODE_VERSION` | Dónde se guardan las salas que fallan, y de qué versión son |
+
+**En una subcarpeta** no hay que cambiar nada: las rutas son relativas. El proxy quita la carpeta antes de pasar la petición (`/juego/ws` llega como `/ws`), y la dirección acaba en `/`.
+
+**El juego en un sitio y las partidas en otro:** se compila con la dirección del servidor, y el servidor nombra la página.
+
+```sh
+VITE_SERVIDOR=https://partidas.example pnpm build        # sube packages/client/dist a https://juegos.example
+ALLOWED_ORIGINS=https://juegos.example pnpm start         # en partidas.example
+```
+
+Si la página usa `https`, la dirección de las partidas también. Dentro de un marco cuenta el dominio del marco, no el de la página que lo contiene: es el `Origin` de la petición a `/ws` en las herramientas del navegador.
+
+**Por qué no se acepta cualquier página.** Los navegadores dejan que cualquier web abra un WebSocket contra cualquier servidor. Una web ajena podría llenar las salas desde las direcciones de sus visitantes, y los límites por dirección no lo notarían. Por eso, sin configurar nada, solo entra la página cuyo dominio es el mismo al que se conecta, y el resto recibe un 403. Si un proxy cambia la cabecera `Host`, haz que la conserve (en nginx, `proxy_set_header Host $host`) o nombra el dominio en `ALLOWED_ORIGINS`. Quien no usa un navegador puede escribir el origen que quiera: a ese lo frenan los límites, no esta lista.
 
 ## Controles
 

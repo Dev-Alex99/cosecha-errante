@@ -47,7 +47,7 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 - Nace en el primero. `think` se ejecuta una vez por tick, mira `e.state` y `e.age` (ticks que lleva en él) y cambia con `enter(e, 'otro')`.
 - Pon `ticks` si siempre dura lo mismo: el cliente sabe así cuándo caerá el golpe. `untouchable` hace que nada le dé ni lo empuje.
 - Si usa `attackHeart`, `bite` o `shootFrom`, declara también `...COMMON`. Un golpe propio lleva nombres propios, no `warn`.
-- Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. `rings` dibuja en el suelo hasta dónde llega el golpe, y `alarms`, un aviso mientras va al corazón porque nadie la atiende.
+- Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. Aparte de los estados están `birth` (aparece), `struck` (qué se ve y se oye de cada golpe que recibe), `burning` (encima de lo que haga, mientras arde) y `death`. `rings` dibuja en el suelo hasta dónde llega el golpe, y `alarms`, un aviso mientras va al corazón porque nadie la atiende.
 - **Planta despierta:** declara `...LOOSE` y empieza `think` con `if (goLoose(w, e)) return;`.
 - **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** `night`, la noche en que viene; al morir no suelta nada.
 
@@ -55,7 +55,11 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 **La ficha lo dice todo, también lo que no hay.** Sin efecto o sin luz se escribe `null`. Sin sonido, `'silent'` si es a propósito y `'missing'` si falta por hacer. Cuando otro suceso ya suena, un comentario dice cuál.
 
-**Un suceso nuevo** (`Ev`) tiene su ficha en `entities/events.ts`; si es de una sola entidad, la exporta el archivo de esa entidad, como `boom` el de la calabaza. `atOnce` es solo para la respuesta a lo que hace un jugador: lo demás espera a que los enemigos, que se dibujan unos 100 ms tarde, lleguen a ese momento.
+**Un suceso nuevo** (`Ev`) tiene su ficha en `entities/events.ts`; si es de una sola entidad, la exporta el archivo de esa entidad, como `boom` el de la calabaza. Se ve cuando la pantalla llega a ese momento, unos 100 ms después de que llegue la noticia. `Hit` dice en `target` a qué ha dado, y su ficha es `struck`.
+
+**Lo que hace un jugador** (`Deed`: disparar, plantar, caer…) viaja en su estado con los ticks que hace que empezó, no en un suceso. `World.begin` lo empieza y `DEED_CARDS` (`entities/player.ts`) o `use`, en la ficha del cultivo, dicen el gesto del cuerpo, lo que se ve y lo que suena. El jugador local no espera al servidor: `own.ts` lo empieza al pulsar y lo deshace si el servidor no lo hizo. Una acción nueva que se pueda predecir se añade en los dos lados: en `act` (`systems/players.ts`) y en `Game.tick`.
+
+**Lo que ningún suceso cuenta** pero se deduce de comparar dos snapshots (nace un enemigo, el botín está a punto de caducar, un disparo se acaba sin dar a nadie, alguien entra o se va) está en `changes.ts`. Mira ahí antes de añadir un suceso, que ocupa sitio en cada snapshot.
 
 **Qué se puede poner en rojo.** Lo nuevo sale en las partidas de los bots, así que enseña en el PR la tabla de `pnpm equilibrio`.
 
@@ -89,6 +93,7 @@ Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus cli
 3. **Mira la tira** hasta que valga.
 4. **Ponlo en la ficha:** `play('tick.walk')`. Un ataque es un solo clip con `impact`, el fotograma del golpe: `toBlow` en el estado que avisa y `fromBlow` en el que empieza al golpear. Así el golpe se ve cuando la simulación golpea, dure lo que dure el clip.
 5. **Daño, muerte y sucesos:** `clip` en `hurt`, en `death` o en la ficha del suceso. Se reproducen enteros. `clip: null` es que no hace falta ninguno.
+6. **Gesto de un jugador:** `gesture: play('player.plant')` en lugar del movimiento provisional de `clips.ts`. Dura lo que dure el clip, y el siguiente gesto lo corta.
 
 Los tiempos van en ticks (33,3 ms). `packed/` es un archivo generado: si choca al rebasar, quédate con cualquiera y ejecuta `pnpm arte`. `verify` falla si no es el que sale de los dibujos.
 
@@ -108,6 +113,8 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Cuál suena, cuál se descarta y cuál se corta | `sound/voices.ts` |
 | Volúmenes, atenuación y limitador | `sound/mixer.ts` |
 | Cuándo suena un estado | `sound/states.ts` |
+| La bestia: humores, pasos y reacciones | `entities/beast.ts` |
+| Lo que se mueve y suena en la interfaz | `entities/screen.ts` |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.

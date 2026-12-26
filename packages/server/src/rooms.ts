@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { GameHost, TICK_RATE, decodeInput, parseCommand, type ServerMessage } from '@ce/shared';
 import type { Log } from './log.ts';
+import type { SaveRecording } from './recordings.ts';
 
 export interface Client {
   send(data: string | Uint8Array): void;
@@ -80,10 +81,12 @@ export class RoomManager {
   private readonly seats = new Map<Client, { room: Room; member: Member }>();
   private readonly now: () => number;
   private readonly log: Log;
+  private readonly save: SaveRecording;
 
-  constructor(now: () => number = Date.now, log: Log = () => {}) {
+  constructor(now: () => number = Date.now, log: Log = () => {}, save: SaveRecording = () => undefined) {
     this.now = now;
     this.log = log;
+    this.save = save;
   }
 
   onText(client: Client, text: string): void {
@@ -159,7 +162,7 @@ export class RoomManager {
     } catch (error) {
       this.rooms.delete(room.code);
       const { message, stack } = error instanceof Error ? error : new Error(String(error));
-      this.log({ event: 'error', room: room.code, message, stack });
+      this.log({ event: 'error', room: room.code, message, stack, recording: this.save(room.host.recording) });
       const audience = new Set(newcomer && [newcomer]);
       for (const m of room.members.values()) {
         if (!m.client) continue;

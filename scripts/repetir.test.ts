@@ -99,8 +99,8 @@ describe('comparing two versions of the code', () => {
       ['src/protocol.ts', '  u8(events);\n', '  u8(events);\n  u8(7);\n'],
       [
         'src/protocol.ts',
-        'for (let n = u8(); n > 0; n--) s.events',
-        'for (let n = u8() + 0 * u8(); n > 0; n--) s.events',
+        'for (let n = u8(); n > 0; n--) {\n    const type',
+        'for (let n = u8() + 0 * u8(); n > 0; n--) {\n    const type',
       ],
     );
     expect(compare(here, other, recording).differences).toEqual([]);

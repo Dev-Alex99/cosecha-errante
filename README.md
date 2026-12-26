@@ -12,16 +12,24 @@ Requiere Node 22.18 o superior y pnpm 11 (`corepack enable` lo activa con la ver
 
 ```sh
 pnpm install
-pnpm dev         # http://localhost:5173 (servidor de partidas en el 8787)
+pnpm dev         # al arrancar imprime la dirección del juego
 ```
+
+Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pnpm dev` pueden correr a la vez. `DEV_PORT=5173 pnpm dev` los fija a mano (juego en el 5173, servidor de partidas en el 5174). Si están ocupados, no arranca. `pnpm dev --host` abre el juego a la red local.
 
 | Comando | Qué hace |
 |---|---|
 | `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas y build. Registro de cada fase en `.verify/` |
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
-| `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto) |
+| `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto; `LISTEN_HOST`, todas las interfaces) |
 | `node packages/shared/test/balance.ts 30` | Informe de equilibrio con bots (30 partidas por tamaño de equipo) |
+
+El servidor escribe una línea JSON por suceso: `start`, `room-created`, `join`, `leave` y `error` ([log.ts](packages/server/src/log.ts)). Con `PORT=0` el sistema elige un puerto libre y la línea `start` dice cuál:
+
+```json
+{"time":"2026-12-26T16:00:00.000Z","event":"start","port":41233}
+```
 
 ## Controles
 

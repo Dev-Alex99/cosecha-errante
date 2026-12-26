@@ -34,6 +34,8 @@ Lo que la máquina no puede juzgar está en [CODING_STANDARDS.md](CODING_STANDAR
 
 `main` es la única rama larga y siempre se puede jugar. Cada ticket lleva su rama, su worktree y su PR con `Closes #N`; se fusiona con CI en verde y revisión.
 
+`pnpm dev` usa puertos propios de cada worktree: abre la dirección que imprime, no una fija.
+
 ## Límites de esta máquina
 
 La comparten varios agentes y `/tmp` es memoria RAM.

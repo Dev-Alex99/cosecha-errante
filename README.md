@@ -24,6 +24,7 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 | `pnpm medir` | Rendimiento, fugas, descarga y red en el peor caso, con el presupuesto al lado: falla si algo se pasa. `pnpm medir red` compara reglas de red |
 | `pnpm repetir --contra <commit>` | Graba partidas de bots con el código de ese commit, las repite con el tuyo y dice el primer tick y los campos en que difieren el estado o el snapshot |
 | `pnpm repetir <archivo>` | Repite una partida guardada y muestra el hash de su estado, o el error que lanzó |
+| `pnpm romper` | Rompe en una copia las líneas que añade tu rama, de una en una, y lista lo que ninguna prueba nota. `pnpm romper --ayuda` explica sus opciones |
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
 | `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas. Ver [Publicar](#publicar) |

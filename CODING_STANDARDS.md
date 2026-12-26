@@ -31,7 +31,7 @@ Aquí solo está lo que exige juicio. Lo mecánico vive en `.oxlintrc.json` y en
 
 ## Pruebas
 
-- Una prueba describe una regla del juego o del protocolo, y falla si esa regla se rompe. Compruébalo rompiéndola.
+- Una prueba describe una regla del juego o del protocolo, y falla si esa regla se rompe. `pnpm romper` lo comprueba con las líneas que añades.
 - Prueba a través de `World`, `GameHost` o `RoomManager`; así sobrevive a un cambio interno.
 - Un fallo corregido deja una prueba que lo reproduce.
 

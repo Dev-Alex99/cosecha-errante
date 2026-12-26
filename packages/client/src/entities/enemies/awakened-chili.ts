@@ -11,6 +11,7 @@ export const awakenedChili: EnemyCard<StateOf<typeof EnemyKind.Chili>> = {
   },
   hurt: HURT,
   death: AWAKENED_DEATH,
+  rings: null,
 
   light: AWAKENED_LIGHT,
 

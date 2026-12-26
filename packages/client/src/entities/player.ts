@@ -21,7 +21,8 @@ export const PLAYER_CARDS: readonly PlayerCard[] = PLAYER_COLORS.map((color, id)
   light: { radius: 88, color: 0xffe2aa, night: 0.95, halo: 0, up: 0 },
   sounds: {
     rest: 'silent',
-    walk: 'missing',
+    // Again and again while they walk.
+    walk: 'step',
     // The act and the events already sound.
     dash: 'silent',
     down: 'silent',

@@ -19,8 +19,10 @@ export interface Act {
    * nothing to see. Without it, the drawing is still to be done: `pnpm arte faltan` lists it.
    */
   clip?: ClipName | null;
-  sound: Cue;
+  /** The same always, or one for each `a`. */
+  sound: Cue | ((a: number) => Cue);
 }
+export const soundOf = ({ sound }: Act, a: number): Cue => (typeof sound === 'function' ? sound(a) : sound);
 
 export interface EventCard extends Act {
   /**
@@ -38,8 +40,13 @@ export interface EnemyCard<State extends PropertyKey = string> {
   /** Radius of the circle that shows where the blow of a state will land. */
   rings: Readonly<Partial<Record<State, number>>> | null;
   light: Light | null;
-  /** Each one plays once, when its state starts. */
+  /** Each one plays once, when its state starts, and ends with whoever makes it. */
   sounds: Readonly<Record<State, Cue>>;
+  /**
+   * The states that warn of a blow against the nearest player, and how close they have to be for it to be against them
+   * and not against the beast. Whoever it is for hears it over the rest.
+   */
+  threatens: Readonly<Partial<Record<State, number>>>;
 }
 
 export type Growth = 'dry' | 'sprout' | 'tall' | 'ripe' | 'restless';
@@ -65,7 +72,7 @@ export interface CropCard {
   pickup: Clip;
   lights: Readonly<Record<Growth, Light | null>>;
   /** Each one plays once, when its stage starts. */
-  sounds: Readonly<Record<Growth, Cue>>;
+  sounds: Readonly<Record<Growth | 'awaken', Cue>>;
   /** The player uses it as a weapon, without waiting for the server. */
   use: Act;
 }

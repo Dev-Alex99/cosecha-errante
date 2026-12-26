@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { build } from 'vite';
@@ -62,10 +62,12 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
     session = new Session(browser, page, server, options, dir);
     await session.open(url, scenario, lab.acceptSoftware ?? false);
     for (const step of options.steps) await session.play(step);
+    await session.saveSound();
   } catch (error) {
     problems.push(firstLine(error));
     // The picture of the failure usually explains it; if even that fails, the reason above is enough.
     await session?.capture().catch(() => {});
+    await session?.saveSound().catch(() => {});
   } finally {
     await opened?.close().catch(() => {});
     server?.close();
@@ -95,7 +97,7 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
   }
   const pictures = session?.pictures.map((p) => p.archivo).join(' ') || 'ninguna';
   lines.push(
-    `capturas en ${relative(ROOT, dir)}/: ${pictures} · ${played ? `estado.json · sonidos: ${session?.heard()} · ` : ''}` +
+    `capturas en ${relative(ROOT, dir)}/: ${pictures} · ${played ? `estado.json · ${existsSync(join(dir, 'sonido.wav')) ? 'sonido.wav · ' : ''}sonidos: ${session?.soundsText()} · ` : ''}` +
       `consola.log (${consoleErrors.length} errores) · servidor.log (${serverErrors.length} errores)`,
   );
   return { ok, text: lines.join('\n'), dir };

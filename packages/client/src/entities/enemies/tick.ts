@@ -1,4 +1,4 @@
-import type { EnemyKind, StateOf } from '@ce/shared';
+import { DISTRACTED, type EnemyKind, type StateOf } from '@ce/shared';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { EnemyCard } from '../card.ts';
 import { COMMON_SOUNDS, HURT, PARASITE_DEATH } from './common.ts';
@@ -15,5 +15,6 @@ export const tick: EnemyCard<StateOf<typeof EnemyKind.Tick>> = {
 
   light: null,
 
-  sounds: COMMON_SOUNDS,
+  sounds: { ...COMMON_SOUNDS, warn: 'tickWarn', strike: 'tickBite' },
+  threatens: { warn: DISTRACTED },
 };

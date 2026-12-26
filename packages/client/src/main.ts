@@ -7,7 +7,11 @@ import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
 import { View } from './render/view.ts';
 import { MissingArt } from './art/atlas.ts';
-import { onPlay, toggleMute, unlockAudio } from './sound/audio.ts';
+import { play, startSound } from './sound/audio.ts';
+import { Library } from './sound/library.ts';
+import { Mixer } from './sound/mixer.ts';
+import { recorded } from './sound/set.ts';
+import { setUpVolume } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
   full: 'La sala ya tiene 4 jugadores.',
@@ -110,6 +114,7 @@ function connect(link: Link, open: () => void, returning = false): void {
       $('#menu').hidden = true;
       $('#hud').hidden = false;
       if (code) history.replaceState(null, '', `?sala=${code}`);
+      void library.load(true);
     } else if (m.t === 'roster') {
       roster = m.players;
       hud.team(roster, me);
@@ -149,7 +154,6 @@ function fail(text: string): void {
 function playerName(): string {
   const name = nameInput.value.trim() || 'Pastor';
   localStorage.setItem('ce:name', name);
-  unlockAudio();
   return name;
 }
 function online(first: ClientMessage): void {
@@ -181,16 +185,13 @@ $('#leave').onclick = () => {
 };
 lobby.addEventListener('cancel', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
-  if (isKey('mute', e.code) && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
+  if (isKey('mute', e.code) && controls.enabled)
+    hud.banner(player.toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
 });
 
 const seat = savedSeat();
 // An invitation to another room wins over the seat this tab had.
-if (seat && (!invitation || invitation === seat.code)) {
-  online({ t: 'resume', ...seat });
-  // Browsers only allow sound after a gesture, and nobody clicks anything to return.
-  for (const gesture of ['pointerdown', 'keydown'] as const) addEventListener(gesture, unlockAudio, { once: true });
-}
+if (seat && (!invitation || invitation === seat.code)) online({ t: 'resume', ...seat });
 
 // El navegador deja de llamar a requestAnimationFrame con la pestaña oculta: en solitario eso pausa la partida.
 let last = performance.now(),
@@ -211,12 +212,19 @@ function loop(now: number): void {
 }
 requestAnimationFrame(loop);
 
+const { library, player } = startSound(recorded);
+setUpVolume(player, controls);
+document.addEventListener('click', (e) => {
+  const button = (e.target as Element).closest('button');
+  if (button) play(button.id === 'leave' ? 'cancel' : 'accept');
+});
+
 // For `pnpm ver`. Vite replaces MODE with a constant, so the production build drops this block (check-build.mjs).
 if (import.meta.env.MODE !== 'production')
   Object.assign(window, {
     __ce: {
       view,
-      onPlay,
+      sound: { library, player, Library, Mixer },
       get game() {
         return game;
       },

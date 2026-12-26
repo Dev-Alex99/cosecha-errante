@@ -57,7 +57,7 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill>, EventCard
       fx.puff(x, y, 0x7b4e33, 16, 90, 90);
       fx.add('ring', x, y, { from: 0.1, to: 0.8, life: 0.4, tint: 0xff5040 });
     },
-    sound: 'awaken',
+    sound: (crop) => CROP_CARDS[crop as CropKind].sounds.awaken,
   },
   [Ev.PlayerHurt]: {
     atOnce: false,

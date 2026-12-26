@@ -148,11 +148,11 @@ describe('an id does not compile', () => {
 
   it.each<[string, string, string, string]>([
     ['the look of a state', 'enemies/awakened-chili', "walk: walking('chili'),", ''],
-    ['the sound of a state', 'enemies/awakened-chili', "brace: 'missing',", ''],
+    ['the sound of a state', 'enemies/awakened-chili', "brace: 'chiliWarn',", ''],
     ['the light of an enemy', 'enemies/tick', 'light: null,', ''],
     ['the look of a stage', 'crops/corn', "ripe: { sprite: 'ripeCorn', motion: swell },", ''],
     ['the sound of using a crop', 'crops/corn', "use: { show: null, sound: 'burst' },", 'use: { show: null },'],
-    ['the sound of a shot', 'enemies/wasp', "sound: 'missing',", ''],
+    ['the sound of a shot', 'enemies/wasp', "sound: 'waspSpit',", ''],
     ['what is seen of an event', 'events', "show: null, clip: null, sound: 'night'", "clip: null, sound: 'night'"],
     ['the sound of what a player does', 'player', "show: null, clip: null, sound: 'dash'", 'show: null'],
   ])('a card without %s', (_, name, from, to) => {

@@ -15,7 +15,7 @@ export const chili: CropCard = {
 
   lights: PLANT_LIGHTS,
 
-  sounds: PLANT_SOUNDS,
+  sounds: { ...PLANT_SOUNDS, awaken: 'awakenChili' },
   // The flame of the server comes at once.
   use: { show: null, sound: 'silent' },
 };

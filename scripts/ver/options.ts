@@ -48,7 +48,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
                                      el más cercano al jugador cuando empieza, y lo sigue
 Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomba desde el principio.
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
-estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye.
+estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye. sonido.wav es la mezcla.
 El tiempo es simulado: los fps que salen en la captura no dicen nada del rendimiento.`;
 
 const DEFAULT_STEPS: Record<ScenarioName, string> = {

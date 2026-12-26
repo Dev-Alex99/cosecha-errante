@@ -1,0 +1,106 @@
+/** What the cards and the interface can ask for. `pnpm sonidos` says which ones nobody has made yet. */
+export const SOUND_NAMES = [
+  'shoot',
+  'burst',
+  'flame',
+  'throwBomb',
+  'boom',
+  'dash',
+  'step',
+  'hurt',
+  'down',
+  'revive',
+  'plant',
+  'water',
+  'harvest',
+  'pickup',
+  'feed',
+  'eaten',
+  'awakenCorn',
+  'awakenChili',
+  'awakenPumpkin',
+  'hit',
+  'kill',
+  'tickWarn',
+  'tickBite',
+  'waspWarn',
+  'waspSpit',
+  'locustEat',
+  'cornWarn',
+  'cornFire',
+  'chiliWarn',
+  'chiliCharge',
+  'pumpkinWarn',
+  'slam',
+  'heart',
+  'beastStep',
+  'beastHungry',
+  'night',
+  'dawn',
+  'victory',
+  'defeat',
+  'accept',
+  'cancel',
+  'choose',
+] as const;
+export type SoundName = (typeof SOUND_NAMES)[number];
+
+/** `silent`: on purpose. `missing`: it should sound, and nobody has even given it a name. */
+export type Cue = SoundName | 'silent' | 'missing';
+
+/** Each one has its volume in the settings. */
+export const VOLUMES = ['music', 'effects', 'interface'] as const;
+export type Volume = (typeof VOLUMES)[number];
+
+/** Warnings and ambience obey the volume of the effects. A warning for somebody else is heard lower. */
+export type Group = Volume | 'warnings' | 'ambience';
+
+export interface Sound {
+  /** The file it comes in, and where each take is: from which second and for how many. */
+  pack: string;
+  takes: readonly (readonly [from: number, seconds: number])[];
+  group: Exclude<Group, 'music'>;
+  /** In dB, over the level of the file. */
+  gain: number;
+  /** From 1 to 5. When there is no room for all, the lowest ones fall. */
+  priority: number;
+  /** How many of it can be heard at once. */
+  voices: number;
+  /** Each time it goes up or down at random, by up to these semitones. */
+  pitch: number;
+  /** The least time between two of it, in ms. */
+  gap: number;
+  /** Heard whole up to `full` units of the world, and half as loud `half` units farther. Null: the same everywhere. */
+  distance: { full: number; half: number } | null;
+  /** How much the music and the ambience go down while it is heard. */
+  ducks: 'soft' | 'hard' | null;
+}
+
+/** What the game is like now, for the music and the ambience. */
+export type Scene = 'day' | 'night' | 'won' | 'lost';
+
+/** Something that repeats without end. All of them run at once and in time: only how loud each one is changes. */
+export interface Loop {
+  group: 'music' | 'ambience';
+  gain: number;
+  scenes: readonly Scene[];
+  /** The part that repeats, in seconds. The file has a little more on both sides, or the join would be heard. */
+  from: number;
+  to: number;
+  /** It only comes in or goes out on a beat of these seconds. 0: at any time. */
+  beat: number;
+}
+
+/** What `set/manifest.json` says of a set of recorded sounds. AGENTS.md explains how to add one. */
+export interface Manifest {
+  /**
+   * The files without their extension, in the order they are downloaded: the first one with the menu already on the
+   * screen, and the rest when a game starts. Each one comes as .webm and as .m4a.
+   */
+  files: readonly string[];
+  sounds: Readonly<Partial<Record<SoundName, Sound>>>;
+  /** By the name of its file. */
+  loops: Readonly<Record<string, Loop>>;
+}
+
+export const fromDb = (db: number): number => 10 ** (db / 20);

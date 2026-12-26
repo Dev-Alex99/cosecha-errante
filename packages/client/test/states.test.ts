@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CROPS,
   Crop,
   EnemyKind,
   PLOTS,
+  Phase,
   Shot,
   Stage,
   World,
@@ -17,7 +18,18 @@ import { PLAYER_CARDS, bearingOf } from '../src/entities/player.ts';
 import { StateSounds } from '../src/sound/states.ts';
 
 const heard = vi.hoisted((): string[] => []);
-vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
+const said = vi.hoisted((): { cue: string; from: Record<string, unknown> }[] => []);
+const gone = vi.hoisted((): number[] => []);
+const scenes = vi.hoisted((): string[] => []);
+vi.mock('../src/sound/audio.ts', () => ({
+  play(cue: string, from: Record<string, unknown> = {}) {
+    said.push({ cue, from });
+    // What the beast does goes on by itself.
+    if (!cue.startsWith('beast') && cue !== 'silent') heard.push(cue);
+  },
+  silence: (id: number) => void gone.push(id),
+  setScene: (scene: string) => void scenes.push(scene),
+}));
 
 /** Every state of these says its own name, so that what is heard is what starts. */
 const named = [
@@ -27,7 +39,7 @@ const named = [
 ];
 const before = named.map((sounds) => ({ ...sounds }));
 beforeEach(() => {
-  heard.length = 0;
+  heard.length = said.length = gone.length = scenes.length = 0;
   for (const sounds of named) for (const state of Object.keys(sounds)) Object.assign(sounds, { [state]: state });
 });
 afterEach(() => named.forEach((sounds, i) => Object.assign(sounds, before[i])));
@@ -54,11 +66,11 @@ it('cada estado de un enemigo suena una vez, cuando se ve empezar', () => {
     const b = see(w);
     const onScreen = [...lived];
     if (w.enemies[0].state !== state) lived.push(w.enemies[0].state);
-    sounds.update({ a, b, t: 0 });
+    sounds.update({ a, b, t: 0 }, 0);
     // What has just arrived is not on the screen yet.
     expect(heard).toEqual(onScreen);
-    sounds.update({ a, b, t: 1 });
-    sounds.update({ a, b, t: 1 });
+    sounds.update({ a, b, t: 1 }, 0);
+    sounds.update({ a, b, t: 1 }, 0);
     expect(heard).toEqual(lived);
     a = b;
   }
@@ -71,7 +83,7 @@ it('las plantas y los jugadores también, y quien se va y vuelve empieza de nuev
   const update = (): string[] => {
     const b = see(w);
     heard.length = 0;
-    sounds.update({ a: b, b, t: 1 });
+    sounds.update({ a: b, b, t: 1 }, 0);
     return [...heard];
   };
   const plot = w.plots[PLOTS.length - 1];
@@ -98,7 +110,7 @@ it('de quien ya no está no se acuerda, aunque otro lleve luego su número', () 
   const all = see(w),
     nobody = { ...all, players: [], enemies: new Map(), shots: new Map() };
   const sounds = new StateSounds();
-  for (const s of [all, nobody, all]) sounds.update({ a: s, b: s, t: 1 });
+  for (const s of [all, nobody, all]) sounds.update({ a: s, b: s, t: 1 }, 0);
   const once = ['rest', 'walk', SHOT_CARDS[Shot.Spit].sound];
   expect(heard).toEqual([...once, ...once]);
 });
@@ -116,6 +128,140 @@ it('un disparo suena al salir', () => {
   const kind = Shot.Spit;
   w.projectiles.push({ id: 900, kind, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 9, damage: 0 });
   const b = see(w);
-  for (let i = 0; i < 3; i++) sounds.update({ a: b, b, t: 1 });
+  for (let i = 0; i < 3; i++) sounds.update({ a: b, b, t: 1 }, 0);
   expect(heard.filter((cue) => cue === SHOT_CARDS[kind].sound)).toHaveLength(1);
+});
+
+describe('el aviso de un golpe', () => {
+  /** A tick about to bite, seen by both players: number 0, at that distance to its left, and number 1. */
+  function warned({ distance = 15, other = 500, age = 0, kind = EnemyKind.Tick as EnemyKind, state = 'warn' } = {}) {
+    const w = new World(1);
+    for (const id of [0, 1]) w.addPlayer(id);
+    w.start();
+    Object.assign(w.players.get(0)!.mover, { x: 100 - distance, y: 0 });
+    Object.assign(w.players.get(1)!.mover, { x: 100 + other, y: 0 });
+    const enemy = w.spawnEnemy(kind, 100, 0)!;
+    Object.assign(enemy, { state, age });
+    const from = (me: number): Record<string, unknown> => {
+      said.length = 0;
+      const b = see(w);
+      new StateSounds().update({ a: b, b, t: 1 }, me);
+      return said.find((one) => one.from.maker === enemy.id)!.from;
+    };
+    return { w, enemy, from };
+  }
+
+  it('es para quien está más cerca y en pie, y suena donde está el enemigo', () => {
+    const { w, enemy, from } = warned();
+    expect(from(0)).toEqual({ x: enemy.x, y: enemy.y, maker: enemy.id, aimed: true, late: 0 });
+    expect(from(1).aimed).toBe(false);
+    for (const change of [{ downed: true }, { downed: false, absent: true }]) {
+      Object.assign(w.players.get(0)!, change);
+      expect(from(0).aimed).toBe(false);
+    }
+  });
+
+  it('no es para nadie si va contra la bestia o contra una planta', () => {
+    expect(warned({ distance: 61 }).from(0).aimed).toBe(true);
+    // Farther than that, a tick is biting the heart.
+    expect(warned({ distance: 63 }).from(0).aimed).toBe(false);
+    expect(warned({ kind: EnemyKind.Wasp, distance: 100 }).from(0).aimed).toBe(true);
+    expect(warned({ kind: EnemyKind.Locust, state: 'eat' }).from(0).aimed).toBe(false);
+    expect(warned({ state: 'walk' }).from(0).aimed).toBe(false);
+  });
+
+  it.each([
+    [EnemyKind.Corn, 'warn'],
+    [EnemyKind.Chili, 'brace'],
+    [EnemyKind.Pumpkin, 'raise'],
+  ])('de la planta despierta %i, en %s, va contra quien está cerca por lejos que esté', (kind, state) => {
+    expect(warned({ kind, state, distance: 200 }).from(0).aimed).toBe(true);
+  });
+
+  it('si se ve empezado, empieza por donde va; lo que no tiene final no llega tarde', () => {
+    expect(warned({ age: 2 }).from(0).late).toBe(0);
+    expect(warned({ age: 6 }).from(0).late).toBeCloseTo(6 / sec(1));
+    expect(warned({ age: 6, state: 'walk' }).from(0).late).toBe(0);
+  });
+
+  it('se calla cuando el enemigo ya no está', () => {
+    const { w, enemy } = warned();
+    const sounds = new StateSounds();
+    const look = (): void => {
+      const b = see(w);
+      sounds.update({ a: b, b, t: 1 }, 0);
+    };
+    look();
+    look();
+    expect(gone).toEqual([]);
+    w.enemies.length = 0;
+    look();
+    look();
+    expect(gone).toEqual([enemy.id]);
+  });
+});
+
+describe('lo que sigue mientras dura', () => {
+  /** Lives that many seconds drawing twice for each tick, and returns how many times each sound was heard. */
+  function live(w: World, seconds: number, before = (): void => {}): Map<string, number> {
+    const sounds = new StateSounds();
+    let a = see(w);
+    said.length = 0;
+    for (let i = 0; i < sec(seconds); i++) {
+      before();
+      w.step();
+      const b = see(w);
+      for (const t of [0.5, 1]) sounds.update({ a, b, t }, 0);
+      a = b;
+    }
+    const times = new Map<string, number>();
+    for (const { cue } of said) times.set(cue, (times.get(cue) ?? 0) + 1);
+    return times;
+  }
+
+  it('los pasos de quien anda, y ninguno de quien para', () => {
+    const w = alone();
+    const player = w.players.get(0)!;
+    const walking = live(w, 2.1, () => (player.moving = true)).get('walk')!;
+    expect(walking).toBeGreaterThanOrEqual(9);
+    expect(walking).toBeLessThanOrEqual(11);
+    expect(live(w, 1, () => (player.moving = false)).has('walk')).toBe(false);
+    // Whoever starts again takes the first step at once, however long the last one was cut.
+    let tick = 0;
+    // One step, 0.1 s still and off again.
+    const twice = live(w, 0.3, () => (player.moving = tick++ < 3 || tick > 6));
+    expect(twice.get('walk')).toBe(2);
+  });
+
+  it('la bestia pisa mientras anda, y con hambre se queja una vez y se para', () => {
+    const w = alone();
+    w.food = 60;
+    const fed = live(w, 5.6);
+    const steps = fed.get('beastStep')!;
+    expect(fed.has('beastHungry')).toBe(false);
+    expect(steps).toBeGreaterThanOrEqual(3);
+    expect(steps).toBeLessThanOrEqual(5);
+    const hungry = live(w, 4, () => (w.food = 0));
+    expect(hungry.has('beastStep')).toBe(false);
+    expect(hungry.get('beastHungry')).toBe(1);
+    // Once the game is over it no longer matters.
+    w.phase = Phase.Lost;
+    expect(live(w, 1).has('beastHungry')).toBe(false);
+  });
+});
+
+it('la música sigue a la partida, y el final suena una vez', () => {
+  const w = alone();
+  const sounds = new StateSounds();
+  const look = (change: object): void => {
+    Object.assign(w, change);
+    const b = see(w);
+    for (let i = 0; i < 2; i++) sounds.update({ a: b, b, t: 1 }, 0);
+  };
+  look({ night: false });
+  look({ night: true });
+  look({ phase: Phase.Won });
+  look({ phase: Phase.Lost });
+  expect(scenes.filter((scene, i) => scene !== scenes[i - 1])).toEqual(['day', 'night', 'won', 'lost']);
+  expect(heard.filter((cue) => cue === 'victory' || cue === 'defeat')).toEqual(['victory', 'defeat']);
 });

@@ -17,10 +17,11 @@ export const awakenedPumpkin: EnemyCard<StateOf<typeof EnemyKind.Pumpkin>> = {
 
   sounds: {
     walk: 'missing',
-    raise: 'missing',
+    raise: 'pumpkinWarn',
     // Its event already sounds.
     slam: 'silent',
   },
+  threatens: { raise: Infinity },
 };
 
 const SLAM_FLASH: Flash = { radius: 90, color: 0xffdc96, night: 1, halo: 0, up: 0, seconds: 0.35 };

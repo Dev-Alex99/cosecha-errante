@@ -5,3 +5,5 @@ dist
 .claude/worktrees/
 .verify/
 recordings/
+# Recorded sounds that nobody has approved yet: committing them is publishing them. See AGENTS.md.
+packages/client/src/sound/set/

@@ -121,6 +121,9 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(files('a')).toEqual(files('b'));
     const state = JSON.parse(readFileSync(join(OUT, 'a/estado.json'), 'utf8'));
     expect(state).toMatchObject({ escenario: 'granja', semilla: 7, ms: 400, almacén: { Calabaza: 4 } });
+    // Walking is heard, or is said to have no sound yet.
+    const walked = state.sonidos.filter((s: { sonido: string }) => s.sonido === 'step').length;
+    expect(walked + (state.sinHacer.step ?? 0)).toBeGreaterThan(0);
     expect(state.capturas).toEqual([
       { archivo: '01.png', ms: 150, fotogramas: 3 },
       { archivo: '02.png', ms: 400 },
@@ -144,6 +147,10 @@ describe('in a browser', { timeout: 60_000 }, () => {
     const state = JSON.parse(readFileSync(join(dir, 'estado.json'), 'utf8'));
     expect(state.capturas[0]).toEqual({ archivo: '01.png', ms: 500, fotogramas: 5 });
     const sounds: { ms: number; sonido: string }[] = state.sonidos;
+    expect(state.sonidos[0]).toEqual({ ms: expect.any(Number), sonido: 'shoot', db: expect.any(Number), lado: 0 });
+    expect(state.volumen.pico).toBeLessThanOrEqual(-1);
+    expect(state.volumen.máximo).toBeGreaterThan(-60);
+    expect(readFileSync(join(dir, 'sonido.wav')).toString('latin1', 0, 4)).toBe('RIFF');
     expect(sounds.map((s) => s.sonido)).toEqual(['shoot', 'hit', 'kill']);
     const [shoot, hit, kill] = sounds.map((s) => s.ms);
     expect(shoot).toBeLessThanOrEqual(50);

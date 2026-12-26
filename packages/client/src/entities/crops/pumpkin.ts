@@ -14,8 +14,8 @@ export const pumpkin: CropCard = {
 
   lights: PLANT_LIGHTS,
 
-  sounds: PLANT_SOUNDS,
-  use: { show: null, sound: 'missing' },
+  sounds: { ...PLANT_SOUNDS, awaken: 'awakenPumpkin' },
+  use: { show: null, sound: 'throwBomb' },
 };
 
 export const bomb: ShotCard = {

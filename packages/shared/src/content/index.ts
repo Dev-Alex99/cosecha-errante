@@ -32,6 +32,7 @@ export { CHILI_CONE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { BOMB } from './crops/pumpkin.ts';
 export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
+export { DISTRACTED } from './enemies/tick.ts';
 export { slingshot } from './sling.ts';
 
 // The registry: an id without its piece, a piece of the wrong family or two pieces with one id do not compile.

@@ -26,7 +26,7 @@ const INPUT_BYTES = 12;
 
 /**
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
- * they read garbage. New content does not need it.
+ * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
 const FORMAT = 4;
 

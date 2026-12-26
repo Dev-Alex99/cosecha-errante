@@ -1,0 +1,82 @@
+import { createHash } from 'node:crypto';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import {
+  BEAST,
+  ENEMIES,
+  EnemyKind,
+  NIGHT_TICKS,
+  PLAYER,
+  PROTOCOL_VERSION,
+  Phase,
+  Stage,
+  Upgrade,
+  World,
+  encodeCommand,
+  encodeInput,
+  encodeSnapshot,
+  runState,
+  type ClientMessage,
+  type ServerMessage,
+} from '../src/index.ts';
+
+/**
+ * The hash of the sample for the current FORMAT of protocol.ts. If it changes, tabs that are open would read garbage:
+ * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
+ * same time, Git stops at it, and the second one takes the next number.
+ */
+const EXPECTED = '4 258b76d767ca';
+
+type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
+
+/** One message of each kind: a new one, or a new field, does not compile until it is here. */
+const FROM_CLIENT: ByName<ClientMessage> = {
+  create: { t: 'create', name: 'Ana' },
+  join: { t: 'join', name: 'Ana', code: 'ABCD' },
+  resume: { t: 'resume', code: 'ABCD', token: 'f00d' },
+  start: { t: 'start' },
+  restart: { t: 'restart' },
+  upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
+  leave: { t: 'leave' },
+};
+const fromServer = (w: World): ByName<ServerMessage> => ({
+  welcome: { t: 'welcome', id: 1, code: 'ABCD', token: 'f00d', snapshotEvery: 2 },
+  roster: { t: 'roster', players: [{ id: 1, name: 'Ana', online: true }] },
+  run: { t: 'run', run: runState(w) },
+  error: { t: 'error', reason: 'full' },
+});
+
+const KIND = 200 as EnemyKind;
+beforeAll(() => {
+  // Not one of the game: its states and its life may change without changing the format.
+  Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { one: {}, two: {} } } });
+});
+afterAll(() => Reflect.deleteProperty(ENEMIES, KIND));
+
+/** A world with something of everything and a different number in each place, so that two that swap are noticed. */
+function sample(): World {
+  const w = new World(1);
+  const p = w.addPlayer(1);
+  Object.assign(p, { aim: 1, hp: 61, crop: 2, invuln: 5, downed: true, moving: false, absent: true, kills: 300 });
+  Object.assign(p, { revive: PLAYER.reviveTicks / 5, upgrades: [Upgrade.Trial] });
+  Object.assign(p.mover, { x: 10.5, y: -20.25, dashT: 3, dashCd: 4, dashX: -5, dashY: 6, fireCd: 7, useCd: 8 });
+  Object.assign(w, { tick: 70_000, phase: Phase.Won, night: true, clock: NIGHT_TICKS / 3, day: 9, beastHp: 260 });
+  Object.assign(w, { food: 33, distance: BEAST.journey / 4, stock: [500, 11, 12] });
+  w.plots.forEach((plot, i) => Object.assign(plot, { stage: i % 2 ? Stage.Dry : Stage.Empty, crop: i % 3 }));
+  const enemy = { id: 401, kind: KIND, x: 30, y: 40, hp: 1, maxHp: 4, state: 'two', age: 21, hurt: 0, burn: 1 };
+  w.enemies = [{ ...enemy, cooldown: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 }];
+  w.projectiles = [{ id: 402, kind: 3, owner: 13, x: 50, y: 60, vx: 0, vy: 0, life: 14, damage: 0 }];
+  w.pickups = [{ id: 403, crop: 1, x: 70, y: 80, life: 0 }];
+  w.events = [{ type: 15, x: 90, y: 100, a: 16 }];
+  return w;
+}
+
+it('what travels has the shape that FORMAT says', () => {
+  const w = sample();
+  const hash = createHash('sha256');
+  hash.update(encodeSnapshot(w));
+  hash.update(encodeInput({ seq: 70_000, mx: -1, my: 2, ax: -300, ay: 400, buttons: 5, crop: 6 }));
+  for (const message of Object.values(FROM_CLIENT)) hash.update(encodeCommand(message).replace(PROTOCOL_VERSION, ''));
+  hash.update(JSON.stringify(fromServer(w)));
+  const [format] = PROTOCOL_VERSION.split('-');
+  expect(`${format} ${hash.digest('hex').slice(0, 12)}`).toBe(EXPECTED);
+});

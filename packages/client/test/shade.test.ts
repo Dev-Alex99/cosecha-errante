@@ -88,6 +88,8 @@ describe('el color de un cuerpo de noche', () => {
     const shade = after(3);
     shade.add(0, 0, 50, 0xff0000, 1);
     expect(channels(shade.tint(0, 0, WHITE))).toEqual([255, 0x80, 0xc0]);
+    shade.add(200, 0, 50, 0x00ffff, 1);
+    expect(channels(shade.tint(200, 0, WHITE))).toEqual([0x80, 255, 255]);
     const [near] = channels(shade.tint(10, 0, WHITE)),
       [far] = channels(shade.tint(40, 0, WHITE));
     expect(near).toBeGreaterThan(far);

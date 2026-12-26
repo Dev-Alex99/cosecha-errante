@@ -5,7 +5,7 @@
 **Ya está en el juego** (#38), con el diseño de abajo salvo en esto:
 
 - **Donde se juntan dos luces cuenta la más fuerte;** no se suman. Con cuatro jugadores juntos, el suelo que parece de día baja del 53 % al 23 % de lo que les rodea.
-- **El atardecer es malva** (`#84608c`) y las luces se encienden antes, a los 0,45 s. Desde 1 s la diferencia mediana ya no baja de la de noche; con protanopia aún cuesta ver hasta 5 de 37 enemigos en la primera mitad.
+- **El atardecer es malva** (`#84608c`) y las luces se encienden antes, a los 0,45 s. Desde 1 s solo cuesta ver enemigos con protanopia: hasta 5 de 37, y ninguno al final.
 - **Los personajes no bajan de `#b8aede`.** Con `#9e92d0` se distinguían algo peor.
 - **La luz del chile es roja** (`#ff4028`): con protanopia destaca más que sobre naranja.
 - **Los avisos** llevan una línea clara de 3 px por fuera de la roja.

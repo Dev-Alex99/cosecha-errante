@@ -29,6 +29,8 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
   let foe = null,
     fd = 150;
   for (const e of w.enemies) {
+    // Most are far away, and this is cheaper than measuring how far.
+    if (Math.abs(e.x - x) >= fd || Math.abs(e.y - y) >= fd) continue;
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < fd) {
       fd = d;
@@ -56,7 +58,15 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
     }
   }
 
-  const feeder = p.id === Math.min(...w.players.keys());
+  // Whole games are played in many tests: here a loop takes a tenth of what spreading a list of four does.
+  let turn = 0,
+    place = 0,
+    feeder = true;
+  for (const id of w.players.keys()) {
+    if (id === p.id) turn = place;
+    if (id < p.id) feeder = false;
+    place++;
+  }
   const foodStock = CROPS.map((c, i) => c.food * w.stock[i]);
   const units = w.stock.reduce((a, b) => a + b);
   const feed = (): PlayerInput => {
@@ -69,8 +79,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
   if (feeder && w.food < 20 && units > 0) return feed();
 
   // Si muerden el corazón, defenderlo va antes que la granja (la mitad del equipo acude).
-  const besieged = w.enemies.some((e) => Math.hypot(e.x, e.y) < 45);
-  if (besieged && p.id % 2 === 0) {
+  if (p.id % 2 === 0 && w.enemies.some((e) => Math.abs(e.x) < 45 && Math.hypot(e.x, e.y) < 45)) {
     go(0, 0, 75);
     return input;
   }
@@ -89,7 +98,8 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
     return input;
   }
 
-  const planted = w.plots.filter((plot) => plot.stage !== Stage.Empty).length;
+  let planted = 0;
+  for (const plot of w.plots) if (plot.stage !== Stage.Empty) planted++;
   let best = -1,
     score = Infinity;
   for (let i = 0; i < PLOTS.length; i++) {
@@ -97,7 +107,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
     if (s === Stage.Ripe && w.room() === 0) continue;
     // One person cannot look after them all.
     if (s === Stage.Empty && planted >= 8 * w.players.size) continue;
-    if (s === Stage.Growing || i % w.players.size !== [...w.players.keys()].indexOf(p.id)) continue;
+    if (s === Stage.Growing || i % w.players.size !== turn) continue;
     const pr = s === Stage.Restless ? 0 : s === Stage.Ripe ? 60 : s === Stage.Dry ? 90 : 140;
     const v = pr + Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
     if (v < score) {

@@ -1,5 +1,14 @@
 import { AWAKENED_MULT, BEAST, LOOT_CHANCE, MAX_ENEMIES, PLAYER, PLOTS, Stage, sec } from './config.ts';
-import { CROPS, ENEMIES, LOOT, type CropKind, type EnemyDef, type EnemyKind, type ShotBirth } from './content/index.ts';
+import {
+  CROPS,
+  ENEMIES,
+  LOOT,
+  type CropKind,
+  type EnemyDef,
+  type EnemyKind,
+  type ShotBirth,
+  type UpgradeId,
+} from './content/index.ts';
 import {
   Ev,
   NO_OWNER,
@@ -77,6 +86,8 @@ export class World {
       moving: false,
       absent: false,
       kills: 0,
+      upgrades: [],
+      offer: [],
     };
   }
 
@@ -112,6 +123,14 @@ export class World {
 
   start(): void {
     if (this.phase === Phase.Lobby) this.phase = Phase.Playing;
+  }
+
+  /** Only one of those on offer: the order comes from the client. */
+  takeUpgrade(id: number, upgrade: UpgradeId): void {
+    const p = this.players.get(id);
+    if (!p?.offer.includes(upgrade)) return;
+    p.offer = [];
+    p.upgrades = [...p.upgrades, upgrade];
   }
 
   applyInput(id: number, input: PlayerInput): void {

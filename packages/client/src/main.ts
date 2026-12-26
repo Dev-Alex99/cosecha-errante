@@ -105,7 +105,8 @@ function connect(link: Link, open: () => void, returning = false): void {
       roster = m.players;
       hud.team(roster, me);
       if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
-    } else {
+    } else if (m.t === 'run') next.updateRun(m.run);
+    else {
       const lostSeat = m.reason === 'not-found' && (returning || game);
       // A newer server may give a reason this version does not know, and then reloading is the answer.
       const text = lostSeat ? SEAT_IS_GONE : (ERRORS[m.reason] ?? ERRORS.outdated);

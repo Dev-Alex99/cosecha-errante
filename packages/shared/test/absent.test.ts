@@ -33,7 +33,7 @@ const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({
 function game(players: number, seed = 7, snapshotEvery = 1): GameHost {
   const host = new GameHost(snapshotEvery, () => seed);
   for (let i = 0; i < players; i++) host.join();
-  host.start();
+  host.command(0, { t: 'start' });
   return host;
 }
 const player = (host: GameHost, id: number): Player => host.world.players.get(id)!;
@@ -166,7 +166,7 @@ describe('jugador ausente', () => {
     const { x, y } = player(host, 1).mover;
     host.input(1, input({ seq: 2, mx: 127, buttons: Btn.Use }));
     host.setAbsent(1, true);
-    const snapshot = decodeSnapshot(host.step()!.get(1)!);
+    const snapshot = decodeSnapshot(host.step()!.get(1)!.snapshot);
     expect(snapshot.players[1]).toMatchObject({ absent: true, moving: false, dashT: 0 });
     expect(snapshot.players[0].absent).toBe(false);
     expect(player(host, 1).mover).toMatchObject({ x, y });
@@ -177,7 +177,7 @@ describe('jugador ausente', () => {
     const host = game(2);
     host.setAbsent(1, true);
     host.world.phase = Phase.Lost;
-    host.restart();
+    host.command(0, { t: 'restart' });
     expect([player(host, 0).absent, player(host, 1).absent]).toEqual([false, true]);
   });
 });
@@ -206,7 +206,7 @@ describe('sin nadie activo', () => {
   it('quien sigue conectado sin jugar recibe snapshots, sin repetir los sucesos', () => {
     const host = new GameHost(2, () => 7);
     host.join();
-    host.start();
+    host.command(0, { t: 'start' });
     host.step();
     host.input(0, input({ buttons: Btn.Fire }));
     // The shot is told in the snapshot of an even tick: it is still waiting when the game stops.
@@ -216,9 +216,9 @@ describe('sin nadie activo', () => {
     host.setAbsent(0, true);
     const paused = Array.from({ length: 30 }, () => host.step()).filter((out) => out !== null);
     expect(paused).toHaveLength(15);
-    expect(paused.map((out) => decodeSnapshot(out.get(0)!).events)).toEqual(paused.map(() => []));
+    expect(paused.map((out) => decodeSnapshot(out.get(0)!.snapshot).events)).toEqual(paused.map(() => []));
     host.setAbsent(0, false);
-    expect(decodeSnapshot(host.step()!.get(0)!).events).toHaveLength(1);
+    expect(decodeSnapshot(host.step()!.get(0)!.snapshot).events).toHaveLength(1);
   });
 });
 
@@ -296,7 +296,7 @@ describe('salir y volver a entrar', () => {
     host.world.phase = Phase.Lost;
     host.leave(0);
     host.join();
-    host.restart();
+    host.command(0, { t: 'restart' });
     expect(player(host, 0).hp).toBe(PLAYER.hp);
   });
 });

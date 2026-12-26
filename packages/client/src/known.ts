@@ -1,4 +1,4 @@
-import { Crop, ENEMIES, Ev, SHOTS, Stage, isCrop, type Snapshot } from '@ce/shared';
+import { Crop, ENEMIES, Ev, SHOTS, Stage, isCrop, isUpgrade, type RunState, type Snapshot } from '@ce/shared';
 
 const CROP_EVENTS: ReadonlySet<number> = new Set([
   Ev.Plant,
@@ -22,4 +22,9 @@ export function onlyKnown(s: Snapshot): Snapshot {
   for (const p of s.plots) if (!isCrop(p.crop)) Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
   s.events = s.events.filter(({ type, a }) => (type === Ev.Kill ? a in ENEMIES : !CROP_EVENTS.has(type) || isCrop(a)));
   return s;
+}
+
+/** The same with the run. */
+export function onlyKnownRun({ players }: RunState): RunState {
+  return { players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })) };
 }

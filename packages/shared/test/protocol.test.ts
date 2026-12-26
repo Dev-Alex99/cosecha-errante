@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PROTOCOL_VERSION,
   Stage,
+  Upgrade,
   decodeSnapshot,
   encodeCommand,
   encodeSnapshot,
@@ -19,6 +20,7 @@ describe('órdenes de texto', () => {
       { t: 'resume', code: 'ABCD', token: 'f00d' },
       { t: 'start' },
       { t: 'restart' },
+      { t: 'upgrade', upgrade: Upgrade.Trial },
       { t: 'leave' },
     ];
     for (const command of commands) expect(parse(command)).toEqual(command);
@@ -46,6 +48,12 @@ describe('órdenes de texto', () => {
     '{}',
     '{"t":"nope"}',
     '{"t":"toString"}',
+    '{"t":"upgrade"}',
+    '{"t":"upgrade","upgrade":254}',
+    '{"t":"upgrade","upgrade":"255"}',
+    '{"t":"upgrade","upgrade":[255]}',
+    '{"t":"upgrade","upgrade":"toString"}',
+    '{"t":"upgrade","upgrade":{"toString":null}}',
     '{"t":["start"]}',
     '{"__proto__":{"t":"start"}}',
     '[[[',

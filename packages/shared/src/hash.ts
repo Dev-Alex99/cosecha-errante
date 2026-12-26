@@ -146,6 +146,8 @@ const world = record<World>({
       moving: number,
       absent: number,
       kills: number,
+      upgrades: list(number),
+      offer: list(number),
     }),
   ),
   plots: list(record({ stage: number, crop: number, t: number })),

@@ -1,4 +1,4 @@
-import type { CropKind, EnemyKind, ShotKind } from './content/ids.ts';
+import type { CropKind, EnemyKind, ShotKind, UpgradeId } from './content/ids.ts';
 import type { Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
@@ -49,6 +49,10 @@ export interface Player {
   /** Has a seat but no connection. Nothing touches them, and the team plays as if they were not there. */
   absent: boolean;
   kills: number;
+  /** What they have taken. `computeStats` says what it changes. */
+  upgrades: UpgradeId[];
+  /** What they can take now: one of these. Nothing offers any yet. */
+  offer: UpgradeId[];
 }
 
 export interface Plot {

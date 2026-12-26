@@ -9,6 +9,8 @@ import {
   PLOTS,
   Shot,
   Stage,
+  Upgrade,
+  computeStats,
   encodeInput,
   decodeInput,
   type GameEvent,
@@ -24,7 +26,7 @@ function table() {
   const host = new GameHost(2, () => 7);
   host.join();
   host.join();
-  host.start();
+  host.command(0, { t: 'start' });
   const drawn: (FrameData | null)[] = [];
   const effects: GameEvent[] = [];
   const link: Link = {
@@ -57,7 +59,7 @@ function table() {
   );
   const deliver = (steps: number): void => {
     for (let i = 0; i < steps; i++) {
-      const data = host.step()?.get(0);
+      const data = host.step()?.get(0)?.snapshot;
       if (data) link.onSnapshot(data);
       game.frame(1 / 30);
     }
@@ -110,6 +112,22 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
   expect(new Set(effects.filter((e) => e.type === Ev.Kill).map((e) => e.a))).toEqual(new Set([EnemyKind.Tick]));
   expect(effects.some((e) => e.type === Ev.Awaken)).toBe(false);
+});
+
+it('juega con las mejoras propias, no con las de otros ni con las que no conoce', () => {
+  const { game } = table();
+  game.welcome(0, 2);
+  const run = (mine: number[], other: number[]): void =>
+    game.updateRun({
+      players: [
+        { id: 1, upgrades: other as never },
+        { id: 0, upgrades: mine as never },
+      ],
+    });
+  run([], [Upgrade.Trial]);
+  expect(game.stats).toEqual(computeStats([]));
+  run([250, Upgrade.Trial], []);
+  expect(game.stats).toEqual(computeStats([Upgrade.Trial]));
 });
 
 describe('al volver a la partida', () => {

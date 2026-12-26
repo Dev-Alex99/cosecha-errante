@@ -5,6 +5,7 @@ import {
   SEAT_GRACE_MS,
   TICK_RATE,
   decodeInput,
+  isGameCommand,
   parseCommand,
   type ErrorReason,
   type ServerMessage,
@@ -59,8 +60,10 @@ class Room {
     const out = this.host.step();
     if (!out) return;
     for (const m of this.members.values()) {
-      const data = out.get(m.id);
-      if (m.client && data) m.client.write(data);
+      const news = out.get(m.id);
+      if (!m.client || !news) continue;
+      if (news.run) sendJson(m.client, { t: 'run', run: news.run });
+      m.client.write(news.snapshot);
     }
   }
 }
@@ -112,8 +115,7 @@ export class RoomManager {
     const seat = this.seats.get(client);
     if (seat) {
       const { room, member } = seat;
-      if (msg.t === 'start') this.guard(room, () => room.host.start());
-      else if (msg.t === 'restart') this.guard(room, () => room.host.restart());
+      if (isGameCommand(msg)) this.guard(room, () => room.host.command(member.id, msg));
       else if (msg.t === 'leave') {
         this.vacate(client, room, member);
         this.guard(room, () => {
@@ -275,7 +277,7 @@ export class RoomManager {
     this.entries.spend(client.address);
     this.seats.set(client, { room, member });
     this.log({ event: 'join', room: room.code, player: member.id, resumed });
-    room.host.resetInputs(member.id);
+    room.host.reconnect(member.id);
     room.host.setAbsent(member.id, false);
     sendJson(client, {
       t: 'welcome',

@@ -1,5 +1,6 @@
 import type { Enemy, Player, Projectile } from '../entities.ts';
 import type { PlayerInput } from '../movement.ts';
+import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
 import type { AwakenedKind, CropKind, ShotKind } from './ids.ts';
 
@@ -73,6 +74,11 @@ export interface AwakenedDef extends EnemyBase {
 
 export interface BossDef extends EnemyBase {
   family: 'boss';
+}
+
+export interface UpgradeDef {
+  /** What each statistic of the player is multiplied by. */
+  stats: Partial<PlayerStats>;
 }
 
 export type EnemyDef = ParasiteDef | AwakenedDef | BossDef;

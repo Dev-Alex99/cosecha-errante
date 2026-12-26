@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GameHost, TICK_RATE, decodeSnapshot, type PlayerInput } from '../src/index.ts';
+import { GameHost, Phase, TICK_RATE, Upgrade, decodeSnapshot, type PlayerInput, type UpgradeId } from '../src/index.ts';
 
 const TICK_MS = 1000 / TICK_RATE;
 const input = (seq: number): PlayerInput => ({ seq, mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: 0 });
@@ -16,7 +16,7 @@ interface Network {
 function play({ seconds, trip, clock = 1 }: Network): { waits: { at: number; ms: number }[]; emptyTicks: number } {
   const host = new GameHost(1, () => 3);
   const id = host.join()!;
-  host.start();
+  host.command(0, { t: 'start' });
   const sentAt: number[] = [];
   const wire: { seq: number; at: number }[] = [];
   const waits: { at: number; ms: number }[] = [];
@@ -33,7 +33,7 @@ function play({ seconds, trip, clock = 1 }: Network): { waits: { at: number; ms:
       wire.push({ seq: sentAt.length, at: lastArrival });
     }
     while (wire.length > 0 && wire[0].at <= now) host.input(id, input(wire.shift()!.seq));
-    const next = decodeSnapshot(host.step()!.get(id)!).ack;
+    const next = decodeSnapshot(host.step()!.get(id)!.snapshot).ack;
     if (next === ack && now > 1000) emptyTicks++;
     while (ack < next) waits.push({ at: now, ms: now - sentAt[ack++] });
   }
@@ -91,7 +91,7 @@ describe('cola de inputs', () => {
   it('al reconectar no se arrastra lo que sobraba en la cola anterior', () => {
     const host = new GameHost(1, () => 3);
     const id = host.join()!;
-    const ack = (): number => decodeSnapshot(host.step()!.get(id)!).ack;
+    const ack = (): number => decodeSnapshot(host.step()!.get(id)!.snapshot).ack;
     // Idle ticks to spend, then a queue that never drops below 4 for a whole window.
     while (host.world.tick < 30) host.step();
     let seq = 0,
@@ -103,7 +103,7 @@ describe('cola de inputs', () => {
     }
     host.input(id, input(++seq));
     expect(ack()).toBe(last + 2);
-    host.resetInputs(id);
+    host.reconnect(id);
     host.input(id, input(1));
     host.input(id, input(2));
     expect(ack()).toBe(1);
@@ -129,5 +129,67 @@ describe('cola de inputs', () => {
       world.applyInput = apply;
     }
     expect(applied).toBeLessThanOrEqual(flood * 1.005 + 12);
+  });
+});
+
+describe('the state of the run', () => {
+  const player = (id: number, ...upgrades: UpgradeId[]) => ({ id, upgrades });
+
+  /** What each player is told of the run with the next snapshot. */
+  function told(host: GameHost): unknown[] {
+    for (;;) {
+      const out = host.step();
+      if (out) return [...out.values()].map(({ run }) => run?.players ?? null);
+    }
+  }
+  function takeTrial(host: GameHost, id: number): void {
+    host.world.players.get(id)!.offer = [Upgrade.Trial];
+    host.command(id, { t: 'upgrade', upgrade: Upgrade.Trial });
+  }
+
+  it('reaches each player when they come in and when it changes, and never without news', () => {
+    const host = new GameHost(2, () => 3);
+    host.join();
+    expect(told(host)).toEqual([[player(0)]]);
+    expect(told(host)).toEqual([null]);
+    host.join();
+    const two = [player(0), player(1)];
+    expect(told(host)).toEqual([two, two]);
+    host.command(0, { t: 'start' });
+    expect(told(host)).toEqual([null, null]);
+    takeTrial(host, 1);
+    const upgraded = [player(0), player(1, Upgrade.Trial)];
+    expect(told(host)).toEqual([upgraded, upgraded]);
+    expect(told(host)).toEqual([null, null]);
+  });
+
+  it('comes back to whoever reconnects, and only to them, also while nobody plays', () => {
+    const host = new GameHost(2, () => 3);
+    host.join();
+    host.join();
+    takeTrial(host, 1);
+    const run = [player(0), player(1, Upgrade.Trial)];
+    told(host);
+    host.setAbsent(1, true);
+    expect(told(host)).toEqual([null, null]);
+    host.reconnect(1);
+    expect(told(host)).toEqual([null, run]);
+    for (const id of [0, 1]) host.setAbsent(id, true);
+    host.reconnect(0);
+    expect(told(host)).toEqual([run, null]);
+  });
+
+  it('starts again with the next game', () => {
+    const host = new GameHost(2, () => 3);
+    host.join();
+    host.command(0, { t: 'start' });
+    takeTrial(host, 0);
+    told(host);
+    host.command(0, { t: 'restart' });
+    expect(told(host)).toEqual([null]);
+    host.world.phase = Phase.Lost;
+    host.command(0, { t: 'restart' });
+    expect(host.world.phase).toBe(Phase.Playing);
+    expect(told(host)).toEqual([[player(0)]]);
   });
 });

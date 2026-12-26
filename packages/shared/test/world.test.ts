@@ -5,11 +5,13 @@ import {
   CROPS,
   Crop,
   EnemyKind,
+  Ev,
   GameHost,
   MOUTH,
   PLAYER,
   PLOTS,
   Phase,
+  Shot,
   Stage,
   World,
   copyMover,
@@ -192,6 +194,56 @@ describe('casos raros', () => {
     }
     const sorted = [...ids].toSorted((a, b) => a - b);
     expect([sorted.length, sorted[0], sorted.at(-1)]).toEqual([65_535, 1, 65_535]);
+  });
+});
+
+describe('lo que se crea a mitad de un recorrido', () => {
+  const count = (w: World, kind: number): number => w.projectiles.filter((s) => s.kind === kind).length;
+
+  it('un disparo que al dar suelta otros los deja en el aire, y avanzan desde el tick siguiente', () => {
+    const w = playing();
+    const e = w.spawnEnemy(EnemyKind.Tick, -200, 0)!;
+    e.hp = 1000;
+    const hurt = w.hurtEnemy.bind(w);
+    w.hurtEnemy = (...args) => {
+      hurt(...args);
+      if (count(w, Shot.Spit) > 0) return;
+      for (let i = 0; i < 6; i++) w.shoot({ kind: Shot.Spit, angle: i, speed: 30, life: 9, damage: 1 }, 255, 0, 0);
+    };
+    w.shoot({ kind: Shot.Pebble, angle: 0, speed: 0, life: 9, damage: 1 }, 0, -200, 0);
+    // One that comes later in the same walk.
+    w.shoot({ kind: Shot.Kernel, angle: 0, speed: 0, life: 9, damage: 1 }, 0, 200, 0);
+    w.step();
+    expect([count(w, Shot.Pebble), count(w, Shot.Kernel), count(w, Shot.Spit)]).toEqual([0, 1, 6]);
+    expect(w.projectiles.filter((s) => s.kind === Shot.Spit).every((s) => s.life === 9 && s.x === 0)).toBe(true);
+    w.step();
+    expect(w.projectiles.filter((s) => s.kind === Shot.Spit).every((s) => s.life === 8 && s.x !== 0)).toBe(true);
+  });
+
+  it('algo que cae al recoger otra cosa se queda en el suelo', () => {
+    const w = playing();
+    const { x, y } = w.players.get(0)!.mover;
+    const emit = w.emit.bind(w);
+    w.emit = (type, ...rest) => {
+      emit(type, ...rest);
+      if (type === Ev.Pickup && rest[2] === Crop.Corn) w.dropPickup(Crop.Pumpkin, 200, 0);
+    };
+    w.pickups.push({ id: 900, crop: Crop.Corn, x, y, life: 9 }, { id: 901, crop: Crop.Chili, x: -200, y: 0, life: 9 });
+    w.step();
+    expect(w.pickups.map((k) => k.crop)).toEqual([Crop.Chili, Crop.Pumpkin]);
+  });
+
+  it('un enemigo que nace de otro entra en la partida', () => {
+    const w = playing();
+    const e = w.spawnEnemy(EnemyKind.Tick, 100, 0)!;
+    Object.assign(e, { hp: 0.01, burn: 5 });
+    const kill = w.killEnemy.bind(w);
+    w.killEnemy = (dead) => {
+      kill(dead);
+      w.spawnEnemy(EnemyKind.Wasp, dead.x, dead.y);
+    };
+    w.step();
+    expect(w.enemies.map((o) => o.kind)).toEqual([EnemyKind.Wasp]);
   });
 });
 

@@ -1,9 +1,10 @@
 import { DT } from '../config.ts';
 import { Ev } from '../entities.ts';
 import type { World } from '../world.ts';
+import { walk } from './walk.ts';
 
 export function stepPickups(w: World): void {
-  w.pickups = w.pickups.filter((pk) => {
+  w.pickups = walk(w.pickups, (pk) => {
     const { p, d } = w.nearestPlayer(pk.x, pk.y);
     if (p && d < 10) {
       w.stock[pk.crop]++;

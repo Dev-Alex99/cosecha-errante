@@ -4,9 +4,10 @@ import { NO_OWNER } from '../entities.ts';
 import { stepFlight } from '../movement.ts';
 import type { World } from '../world.ts';
 import { vulnerable } from './players.ts';
+import { walk } from './walk.ts';
 
 export function stepProjectiles(w: World): void {
-  w.projectiles = w.projectiles.filter((s) => {
+  w.projectiles = walk(w.projectiles, (s) => {
     stepFlight(s);
     const def = SHOTS[s.kind];
     if (def.land) {

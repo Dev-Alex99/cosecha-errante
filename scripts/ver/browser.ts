@@ -35,15 +35,13 @@ export interface OpenBrowser {
 }
 
 /**
- * For a page that moves by itself and whose picture does not matter to the test. In CI the processor also draws, and one
- * page took more than a core: whatever the others were waiting for came late. Better before opening the game.
+ * For a page that moves by itself and whose picture does not matter. Where the processor also draws, as in CI, one page
+ * took more than a core, and whatever the others were waiting for came late. Better before opening the game.
  */
 export async function unwatched(page: Page): Promise<Page> {
-  if (process.env.CI) {
-    await page.evaluateOnNewDocument(stopPainting);
-    // The one that is already open, in the tabs that the game opens.
-    await page.evaluate(stopPainting);
-  }
+  await page.evaluateOnNewDocument(stopPainting);
+  // What is already open, in the tabs that the game opens.
+  await page.evaluate(stopPainting);
   return page;
 }
 

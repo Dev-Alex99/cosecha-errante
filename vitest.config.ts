@@ -31,8 +31,8 @@ export default defineConfig({
     maxWorkers: 2,
     // For what waits for the real clock. Generous: a busy machine that draws by software takes seconds to do anything.
     expect: { poll: { timeout: 10_000 } },
-    // The tests that run at once in a file are waiting for the real clock, not working. In CI the processor also draws.
-    maxConcurrency: process.env.CI ? 4 : 12,
+    // The tests that run at once in a file are waiting for the real clock, not working.
+    maxConcurrency: 12,
     // Node loads the code itself, as in the server. Vite's loader makes every call between files slower, and the games of the
     // tests took twice as long.
     experimental: { viteModuleRunner: false },

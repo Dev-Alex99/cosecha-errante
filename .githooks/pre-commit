@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fast checks only; the full gate is `pnpm verify`, which CI also runs. `pnpm install` enables this hook.
+pnpm --silent format:check && pnpm --silent lint

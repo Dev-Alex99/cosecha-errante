@@ -1,0 +1,90 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "categories": { "correctness": "error" },
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  // Without **/node_modules/** oxlint walks into Pixi's sources. The audits are dated evidence and are never edited.
+  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "docs/auditorias/**"],
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-misused-promises": "error",
+    "max-lines": ["error", { "max": 500 }]
+  },
+  "overrides": [
+    {
+      "files": ["packages/shared/src/**"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "The simulation must replay from its seed: use the World's random generator."
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "Date", "message": "The simulation has no clock: count ticks (World.tick, sec() in config.ts)." },
+          {
+            "name": "performance",
+            "message": "The simulation has no clock: measure from the caller (server, client or test)."
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^[^.]",
+                "message": "shared/src only imports its own files. Pass what you need as an argument."
+              },
+              {
+                "regex": "/(client|server|test)/",
+                "message": "shared/src only imports its own files, never its users."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/client/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@ce/server|/server/",
+                "message": "The client never imports the server: move the shared part to @ce/shared."
+              },
+              { "regex": "/shared/", "message": "Import from '@ce/shared', not from its files." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/server/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@ce/client|/client/",
+                "message": "The server never imports the client: move the shared part to @ce/shared."
+              },
+              { "regex": "/shared/", "message": "Import from '@ce/shared', not from its files." }
+            ]
+          }
+        ]
+      }
+    },
+    // Files that were already over the cap when it was set. Split them; do not raise these numbers or add files here.
+    { "files": ["packages/shared/src/world.ts"], "rules": { "max-lines": ["error", { "max": 800 }] } },
+    { "files": ["packages/client/src/view.ts"], "rules": { "max-lines": ["error", { "max": 620 }] } },
+    { "files": ["packages/client/src/art.ts"], "rules": { "max-lines": ["error", { "max": 580 }] } }
+  ]
+}

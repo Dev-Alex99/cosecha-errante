@@ -9,10 +9,12 @@
     "build": "pnpm --filter @ce/client build",
     "start": "pnpm --filter @ce/server start",
     "test": "vitest run --maxWorkers=2",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p . && tsc -p packages/shared && tsc -p packages/shared/test && tsc -p packages/server && tsc -p packages/client",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "pnpm typecheck && pnpm test && pnpm build"
+    "lint": "oxlint",
+    "verify": "node scripts/verify.mjs",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

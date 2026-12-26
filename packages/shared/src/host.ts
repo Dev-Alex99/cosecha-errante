@@ -16,7 +16,7 @@ export class GameHost {
   private readonly snapshotEvery: number;
   private readonly newSeed: () => number;
 
-  constructor(snapshotEvery: number, newSeed: () => number = () => (Math.random() * 2 ** 32) >>> 0) {
+  constructor(snapshotEvery: number, newSeed: () => number) {
     this.snapshotEvery = snapshotEvery;
     this.newSeed = newSeed;
     this.world = new World(newSeed());

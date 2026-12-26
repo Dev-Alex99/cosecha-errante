@@ -1,0 +1,22 @@
+/** Enemies, warnings and shots are designed for a screen that shows at least this much of the world, in units. */
+export const MIN_VIEW = { width: 640, height: 360 } as const;
+/** How much more than that the tighter side may show, so that nobody ends up too small to be seen. */
+const MAX_EXTRA = 1.5;
+
+/** The menu shows the whole beast. */
+export const menuScale = (width: number, height: number): number => Math.min(width / 1150, height / 520);
+
+/**
+ * CSS pixels per unit of the world in a window of that size. A whole number of pixels of the canvas, of which there are
+ * `resolution` in each CSS pixel, so that all those of a drawing are the same size. Between 1 and 2 a whole number
+ * could show almost twice as much as another window, and then the drawing gives way.
+ */
+export function gameScale(width: number, height: number, resolution: number): number {
+  // Browsers round the size of the window down: with zoom, 1920 pixels can come as 1919.5.
+  const fit = Math.min(
+    Math.ceil(width * resolution) / MIN_VIEW.width,
+    Math.ceil(height * resolution) / MIN_VIEW.height,
+  );
+  const whole = Math.floor(fit);
+  return (fit > whole * MAX_EXTRA ? fit : whole) / resolution;
+}

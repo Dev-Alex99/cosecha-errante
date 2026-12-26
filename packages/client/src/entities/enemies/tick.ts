@@ -6,6 +6,8 @@ export const tick: EnemyCard<StateOf<typeof EnemyKind.Tick>> = {
   clips: commonClips('tick'),
   hurt: HURT,
   death: PARASITE_DEATH,
+
   light: null,
+
   sounds: COMMON_SOUNDS,
 };

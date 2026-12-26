@@ -5,6 +5,7 @@ import type { Act } from '../entities/card.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
+import { gameScale, menuScale } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -17,7 +18,7 @@ export class View {
   readonly app = new Application();
   assets!: Assets;
   private scale = 3;
-  private inMenu = true;
+  private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
   private camX = -160;
   private camY = 0;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,8 +37,6 @@ export class View {
       preference: ['webgl'],
       background: '#5f7550',
       antialias: false,
-      resizeTo: window,
-      resolution: Math.min(devicePixelRatio, 2),
       autoDensity: true,
       autoStart: false,
       powerPreference: 'high-performance',
@@ -45,8 +44,6 @@ export class View {
     host.append(this.app.canvas);
     this.assets = buildAssets();
     this.build();
-    this.resize();
-    addEventListener('resize', () => this.resize());
   }
 
   private build(): void {
@@ -69,13 +66,23 @@ export class View {
     this.shots = new Shots(this.scene);
   }
 
-  private resize(): void {
-    const dpr = this.app.renderer.resolution;
-    // Escala entera en píxeles físicos: el pixel art no se deforma.
-    // En el menú se aleja para que se vea la bestia entera.
-    this.scale = this.inMenu
-      ? Math.min(innerWidth / 1150, innerHeight / 520)
-      : Math.max(1, Math.round((innerHeight * dpr) / 330)) / dpr;
+  /**
+   * Follows the window, the zoom and the monitor it is on. It looks in every frame because not every browser says when
+   * the last two change.
+   */
+  private fit(inMenu: boolean): void {
+    const { shown } = this;
+    if (
+      shown.width === innerWidth &&
+      shown.height === innerHeight &&
+      shown.ratio === devicePixelRatio &&
+      shown.inMenu === inMenu
+    )
+      return;
+    this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu };
+    const resolution = Math.min(devicePixelRatio, 2);
+    this.app.renderer.resize(innerWidth, innerHeight, resolution);
+    this.scale = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
     this.root.scale.set(this.scale);
   }
 
@@ -90,10 +97,7 @@ export class View {
       { lights, fx } = scene;
     scene.time += dt;
     scene.frame++;
-    if (this.inMenu !== !f) {
-      this.inMenu = !f;
-      this.resize();
-    }
+    this.fit(!f);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h);

@@ -7,7 +7,9 @@ export const wasp: EnemyCard<StateOf<typeof EnemyKind.Wasp>> = {
   clips: commonClips('wasp'),
   hurt: HURT,
   death: PARASITE_DEATH,
+
   light: null,
+
   sounds: COMMON_SOUNDS,
 };
 

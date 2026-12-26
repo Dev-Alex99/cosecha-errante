@@ -12,9 +12,11 @@ import {
   Stage,
   TICK_RATE,
   decodeSnapshot,
+  nightBudget,
   type Player,
   type PlayerInput,
 } from '../src/index.ts';
+import { botInput } from './bot.ts';
 
 const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({
   seq: 1,
@@ -141,10 +143,15 @@ describe('jugador ausente', () => {
     expect(Math.abs(blinked - whole)).toBeLessThan(3);
   });
 
-  it('sin nadie activo la noche no baja de la de un jugador', () => {
+  it('si se van todos y vuelve uno, lo que queda de noche es para uno', () => {
     const host = game(2);
-    for (const id of [0, 1]) host.setAbsent(id, true);
-    expect(nightCost(host)).toBeCloseTo(nightCost(game(1)), -1);
+    const cost = nightCost(host, (tick) => {
+      if (tick !== 0) return;
+      for (const id of [0, 1]) host.setAbsent(id, true);
+      host.setAbsent(0, false);
+    });
+    expect(cost).toBeCloseTo(nightCost(game(1)), -1);
+    expect(nightBudget(2, 0)).toBe(nightBudget(2, 1));
   });
 
   it('se queda quieto donde estaba: ni camina, ni esquiva, ni obedece a inputs que llegan tarde', () => {
@@ -168,6 +175,120 @@ describe('jugador ausente', () => {
     host.world.phase = Phase.Lost;
     host.restart();
     expect([player(host, 0).absent, player(host, 1).absent]).toEqual([false, true]);
+  });
+});
+
+describe('sin nadie activo', () => {
+  /** Everything a pause must not touch. The tick is also the clock of the recording. */
+  const still = (host: GameHost): unknown => {
+    const { tick, clock, food, beastHp, distance, plots, enemies } = host.world;
+    return structuredClone({ tick, clock, food, beastHp, distance, plots, enemies });
+  };
+
+  it('el tiempo se para hasta que alguien vuelve', () => {
+    const host = game(2);
+    host.world.spawnEnemy(EnemyKind.Tick, 40, 0);
+    host.setAbsent(0, true);
+    run(host, 10);
+    host.setAbsent(1, true);
+    const before = still(host);
+    run(host, 45 * TICK_RATE);
+    expect(still(host)).toEqual(before);
+    host.setAbsent(1, false);
+    run(host, 10);
+    expect(host.world.tick).toBe(30 - 10);
+  });
+
+  it('quien sigue conectado sin jugar recibe snapshots, sin repetir los sucesos', () => {
+    const host = new GameHost(2, () => 7);
+    host.join();
+    host.start();
+    host.step();
+    host.input(0, input({ buttons: Btn.Fire }));
+    // The shot is told in the snapshot of an even tick: it is still waiting when the game stops.
+    host.world.tick = 2;
+    host.step();
+    expect(host.world.events).toHaveLength(1);
+    host.setAbsent(0, true);
+    const paused = Array.from({ length: 30 }, () => host.step()).filter((out) => out !== null);
+    expect(paused).toHaveLength(15);
+    expect(paused.map((out) => decodeSnapshot(out.get(0)!).events)).toEqual(paused.map(() => []));
+    host.setAbsent(0, false);
+    expect(decodeSnapshot(host.step()!.get(0)!).events).toHaveLength(1);
+  });
+});
+
+describe('una partida entera', () => {
+  /** Bots play to the end. Ten seconds into night 2, everybody loses the connection for a while. */
+  function wins(players: number, awaySeconds: number | null): number {
+    let won = 0;
+    for (let i = 0; i < 20; i++) {
+      const host = game(players, i * 7919 + 1);
+      const w = host.world;
+      let gone = false;
+      for (let seq = 1; w.phase === Phase.Playing && seq < 900 * TICK_RATE; seq++) {
+        if (awaySeconds !== null && !gone && w.night && w.day === 2 && w.clock === 10 * TICK_RATE) {
+          gone = true;
+          for (const id of w.players.keys()) host.setAbsent(id, true);
+          run(host, awaySeconds * TICK_RATE);
+          for (const id of w.players.keys()) host.setAbsent(id, false);
+        }
+        for (const p of w.players.values()) host.input(p.id, botInput(w, p, seq, 22));
+        host.step();
+      }
+      expect(gone).toBe(awaySeconds !== null);
+      if (w.phase === Phase.Won) won++;
+    }
+    return won;
+  }
+
+  it.each([1, 2, 4])('con %i jugadores, irse todos 20 s en la noche 2 no cambia cuánto se gana', (players) => {
+    const stayed = wins(players, null);
+    expect(stayed).toBeGreaterThan(14);
+    expect(wins(players, 20)).toBe(stayed);
+  });
+});
+
+describe('salir y volver a entrar', () => {
+  it('no cura, no levanta ni cambia de sitio, y solo hay cuatro cuerpos por partida', () => {
+    const host = game(1);
+    place(host, 0, -200, 30);
+    Object.assign(player(host, 0), { hp: 0, downed: true, downT: 50 });
+    host.leave(0);
+    expect(host.join()).toBe(0);
+    expect(player(host, 0)).toMatchObject({ hp: 0, downed: true, downT: 50, mover: { x: -200, y: 30 } });
+
+    // With another seat of their own, they cannot choose which body they get either.
+    host.join();
+    for (const id of [0, 1]) host.leave(id);
+    const back = [host.join()!, host.join()!].map((id) => player(host, id).hp);
+    expect(back.toSorted((a, b) => a - b)).toEqual([0, PLAYER.hp]);
+    host.join();
+    host.join();
+    for (const id of [0, 1, 2, 3]) Object.assign(player(host, id), { hp: 10 });
+    for (let i = 0; i < 20; i++) {
+      host.leave(i % 4);
+      expect(player(host, host.join()!).hp).toBe(10);
+    }
+  });
+
+  it('quien ocupa el sitio de otro empieza su propia cuenta de bajas, y no hereda la ausencia', () => {
+    const host = game(2);
+    player(host, 1).kills = 12;
+    host.setAbsent(1, true);
+    host.leave(1);
+    host.join();
+    expect(player(host, 1)).toMatchObject({ id: 1, kills: 0, absent: false });
+  });
+
+  it('en la sala de espera y en la partida siguiente se empieza de cero', () => {
+    const host = game(1);
+    player(host, 0).hp = 5;
+    host.world.phase = Phase.Lost;
+    host.leave(0);
+    host.join();
+    host.restart();
+    expect(player(host, 0).hp).toBe(PLAYER.hp);
   });
 });
 

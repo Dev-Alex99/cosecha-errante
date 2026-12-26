@@ -59,6 +59,8 @@ export class World {
   /** Solo cosméticos: el cliente los usa para sonido y partículas. */
   events: GameEvent[] = [];
 
+  /** Of the players who left this game. Whoever enters next takes one, so leaving never heals nor revives. */
+  private readonly bodies: Player[] = [];
   private nextId = 1;
   private spawnBudget = 0;
   private spawnTimer = 0;
@@ -71,8 +73,15 @@ export class World {
   // ---------------------------------------------------------------- jugadores
 
   addPlayer(id: number): Player {
+    const left = this.bodies.pop();
+    const p: Player = left ? { ...left, id, kills: 0, moving: false, absent: false } : this.createPlayer(id);
+    this.changeTeam(() => this.players.set(id, p));
+    return p;
+  }
+
+  private createPlayer(id: number): Player {
     const angle = (id / 4) * Math.PI * 2 + Math.PI / 4;
-    const p: Player = {
+    return {
       id,
       mover: createMover(Math.cos(angle) * 44, Math.sin(angle) * 44),
       aim: 0,
@@ -87,11 +96,11 @@ export class World {
       absent: false,
       kills: 0,
     };
-    this.changeTeam(() => this.players.set(id, p));
-    return p;
   }
 
   removePlayer(id: number): void {
+    const p = this.players.get(id);
+    if (p && this.phase === Phase.Playing) this.bodies.push(p);
     this.changeTeam(() => this.players.delete(id));
   }
 

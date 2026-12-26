@@ -58,6 +58,8 @@ const IMMEDIATE = new Set<number>([Ev.Flame, Ev.Plant, Ev.Water, Ev.Harvest, Ev.
 export class Game {
   onPhase: (phase: number) => void = () => {};
   latest: Snapshot | null = null;
+  /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
+  private fresh = true;
   private me = -1;
   private snapshotEvery = 2;
   private seq = 0;
@@ -92,14 +94,17 @@ export class Game {
     this.snapshotEvery = snapshotEvery;
     this.seq = 0;
     this.pending = [];
-    this.buffer = [];
-    this.queued = [];
-    this.latest = null;
+    this.fresh = true;
   }
 
   private receive(data: Uint8Array): void {
     const s = decodeSnapshot(data);
-    const first = this.latest === null;
+    const first = this.fresh;
+    if (first) {
+      this.buffer = [];
+      this.queued = [];
+      this.fresh = false;
+    }
     this.latest = s;
     this.buffer.push(s);
     if (this.buffer.length > 24) this.buffer.shift();

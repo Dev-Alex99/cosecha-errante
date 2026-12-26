@@ -153,6 +153,20 @@ export const SCENARIOS = {
       for (const e of w.enemies) e.maxHp = ENDLESS;
     },
   },
+
+  /** At night, a teammate without a connection between the player and the enemies: nothing touches them. */
+  ausente: {
+    seed: 7,
+    players: 2,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 2, sec(10));
+      place(w, 0, 60, 40);
+      place(w, 1, 100, 40);
+      w.setAbsent(1, true);
+      for (let i = 0; i < 5; i++) w.spawnEnemy(i % 2 ? Wasp : Tick, 130 + i * 12, 20 + i * 12);
+    },
+  },
 } as const satisfies Record<string, Scenario>;
 
 export type ScenarioName = keyof typeof SCENARIOS;

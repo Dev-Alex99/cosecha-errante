@@ -15,15 +15,27 @@ const LISTEN_HOST = process.env.LISTEN_HOST || undefined;
 
 /** Where the games of the rooms that fail are saved. */
 const RECORDINGS_DIR = resolve(process.env.RECORDINGS_DIR || resolve(import.meta.dirname, '../../../recordings'));
+/** Set it to 1 behind a proxy: without it, the limits would take all the players for one. */
+const BEHIND_PROXY = process.env.BEHIND_PROXY === '1';
+/** A client that never answers must not hold up a deploy. */
+const STOP_LIMIT_MS = 2000;
 
 const manager = new RoomManager(Date.now, logLine, recordingSaver(RECORDINGS_DIR, codeVersion(), logLine));
-const server = createGameServer(manager, resolve(import.meta.dirname, '../../client/dist'));
+const server = createGameServer(manager, resolve(import.meta.dirname, '../../client/dist'), BEHIND_PROXY);
 
 startClock(() => manager.step());
 setInterval(() => {
   manager.sweep();
   server.checkAlive();
 }, 10_000);
+
+process.once('SIGTERM', () => {
+  manager.shutdown();
+  logLine({ event: 'stop' });
+  // Ends when the last connection has closed, and so has read the notice.
+  server.wss.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), STOP_LIMIT_MS);
+});
 
 // ws forwards the errors of the HTTP server here, such as a port that is already taken.
 server.wss.on('error', (error: NodeJS.ErrnoException) => {

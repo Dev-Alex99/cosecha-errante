@@ -4,9 +4,14 @@ import { connect as connectTcp, createServer, type AddressInfo } from 'node:net'
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { afterEach, expect, it } from 'vitest';
+import { PROTOCOL_VERSION } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 
 const ENTRY = fileURLToPath(new URL('../src/index.ts', import.meta.url));
+const CREATE = JSON.stringify({ v: PROTOCOL_VERSION, t: 'create', name: 'Ana' });
+const HANDSHAKE =
+  'GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+  'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n';
 let child: ChildProcess | undefined;
 
 /** Starts the real server, as tools do, and reads its log one line at a time. */
@@ -37,7 +42,7 @@ it('with PORT=0 logs the real port first, then one JSON line per event', async (
 
   const ws = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
   await once(ws, 'open');
-  ws.send(JSON.stringify({ t: 'create', name: 'Ana' }));
+  ws.send(CREATE);
   expect(await next()).toMatchObject({ event: 'room-created' });
   expect(await next()).toMatchObject({ event: 'join', player: 0, resumed: false });
   ws.close();
@@ -55,12 +60,12 @@ it('an anonymous hostile message does not end the process nor the games of other
     return ws;
   };
   const player = await connect();
-  player.send(JSON.stringify({ t: 'create', name: 'Ana' }));
+  player.send(CREATE);
   await once(player, 'message');
 
   const evil = await connect();
   const answer = once(evil, 'message');
-  evil.send('{"t":"join","code":{"toString":null,"valueOf":null}}');
+  evil.send(`{"v":${PROTOCOL_VERSION},"t":"join","code":{"toString":null,"valueOf":null}}`);
   const [{ data }] = (await answer) as [{ data: string }];
   expect(JSON.parse(data)).toEqual({ t: 'error', reason: 'bad-request' });
   await once(player, 'message');
@@ -76,16 +81,13 @@ it('a client that never reads the replies does not use up the memory nor end the
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
   const player = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
   await once(player, 'open');
-  player.send(JSON.stringify({ t: 'create', name: 'Ana' }));
+  player.send(CREATE);
   await once(player, 'message');
 
   // By hand: a WebSocket client always reads. Without a 'data' listener, nothing takes the replies off the socket.
   const mute = connectTcp(first.port, '127.0.0.1');
   mute.on('error', () => {});
-  mute.write(
-    'GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
-      'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n',
-  );
+  mute.write(HANDSHAKE);
   // One masked text frame that says `x`, which is not a command.
   const frame = Buffer.from([0x81, 0x81, 0, 0, 0, 0, 0x78]);
   const chunk = Buffer.concat(Array.from({ length: 10_000 }, () => frame));
@@ -110,4 +112,30 @@ it('logs an error and exits when the port is taken', async () => {
   if (child?.exitCode === null) await once(child, 'exit');
   expect(child?.exitCode).toBe(1);
   holder.close();
+});
+
+it('on SIGTERM tells the players before ending, without waiting for those who never answer', async () => {
+  const next = start(0);
+  const first = await next();
+  if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
+  const player = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
+  await once(player, 'open');
+  const texts: string[] = [];
+  player.addEventListener('message', ({ data }) => typeof data === 'string' && texts.push(data));
+  player.send(CREATE);
+  await once(player, 'message');
+  const mute = connectTcp(first.port, '127.0.0.1');
+  mute.on('error', () => {});
+  mute.write(HANDSHAKE);
+  await once(mute, 'data');
+
+  const closed = once(player, 'close');
+  const exited = once(child!, 'exit');
+  const asked = performance.now();
+  child!.kill('SIGTERM');
+  await closed;
+  expect(JSON.parse(texts.at(-1)!)).toEqual({ t: 'error', reason: 'restarting' });
+  expect(await exited).toEqual([0, null]);
+  expect(performance.now() - asked).toBeLessThan(4000);
+  mute.destroy();
 });

@@ -54,6 +54,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   derrota: 'captura esperar:2000 captura',
   'cuatro-jugadores': 'captura',
   estres: 'captura',
+  ausente: 'captura',
 };
 
 const MAX_MS = 120_000;

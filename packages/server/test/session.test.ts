@@ -328,6 +328,28 @@ describe('límites', () => {
     expect(visit()).toBe(true);
   });
 
+  it.each(['create', 'resume'])('repetir %s sin parar gasta el mismo límite que entrar', (t) => {
+    const { m, players } = room(1);
+    const answers = Array.from({ length: 200 }, () => {
+      const c = new Fake('10.0.0.9');
+      say(m, c, { t, name: 'x', ...seatOf(players[0]) });
+      const refused: string | undefined = c.last('error')?.reason;
+      // So that what stops it is not the limit of rooms.
+      if (t === 'create') say(m, c, { t: 'leave' });
+      return refused ?? 'in';
+    });
+    expect(answers.filter((answer) => answer === 'in').length).toBeLessThanOrEqual(60);
+    expect(answers.at(-1)).toBe('too-many-tries');
+  });
+
+  it('quien ya está en una sala no la pierde por pedir otra', () => {
+    const { m, players, world } = room(2);
+    for (const t of ['create', 'join', 'resume']) say(m, players[1], { t, name: 'x', code: 'ZZZZ', token: 'x' });
+    expect(players[1].closed).toBe(false);
+    expect(m.rooms.size).toBe(1);
+    expect(world().players.size).toBe(2);
+  });
+
   it('hacer sitio para visitantes nuevos no perdona a quien está al límite', () => {
     const limit = new RateLimit<string>({ burst: 10, perSecond: 1 }, () => 0);
     for (let i = 0; i < 10; i++) limit.spend('insistente');

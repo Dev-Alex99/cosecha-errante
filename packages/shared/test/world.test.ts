@@ -234,6 +234,23 @@ describe('lo que se crea a mitad de un recorrido', () => {
     expect(w.pickups.map((k) => k.crop)).toEqual([Crop.Chili, Crop.Pumpkin]);
   });
 
+  it('un enemigo que pone otro mientras actúa no lo hace actuar hasta el tick siguiente', () => {
+    const w = playing();
+    w.spawnEnemy(EnemyKind.Wasp, 200, 0);
+    const defOf = w.defOf.bind(w);
+    w.defOf = (e) => {
+      // `moveTo` asks for it, so this is in the middle of the walk.
+      if (w.enemies.length === 1) w.spawnEnemy(EnemyKind.Wasp, -200, 0);
+      return defOf(e);
+    };
+    w.step();
+    const [, born] = w.enemies;
+    expect(born).toMatchObject({ x: -200, age: 0 });
+    w.step();
+    expect(born.age).toBe(1);
+    expect(born.x).not.toBe(-200);
+  });
+
   it('un enemigo que nace de otro entra en la partida', () => {
     const w = playing();
     const e = w.spawnEnemy(EnemyKind.Tick, 100, 0)!;

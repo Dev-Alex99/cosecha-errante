@@ -29,8 +29,8 @@ const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({
   ...o,
 });
 
-function game(players: number, seed = 7): GameHost {
-  const host = new GameHost(1, () => seed);
+function game(players: number, seed = 7, snapshotEvery = 1): GameHost {
+  const host = new GameHost(snapshotEvery, () => seed);
   for (let i = 0; i < players; i++) host.join();
   host.start();
   return host;
@@ -223,7 +223,8 @@ describe('una partida entera', () => {
   function wins(players: number, awaySeconds: number | null): number {
     let won = 0;
     for (let i = 0; i < 20; i++) {
-      const host = game(players, i * 7919 + 1);
+      // Nobody reads the snapshots, and writing one costs as much as playing the tick.
+      const host = game(players, i * 7919 + 1, TICK_RATE);
       const w = host.world;
       let gone = false;
       for (let seq = 1; w.phase === Phase.Playing && seq < 900 * TICK_RATE; seq++) {

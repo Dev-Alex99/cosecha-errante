@@ -353,6 +353,7 @@ dialog p {
 #hint:empty {
   display: none;
 }
+#notice,
 #banner {
   position: absolute;
   top: 24%;
@@ -363,11 +364,17 @@ dialog p {
   text-wrap: balance;
   width: max-content;
   max-width: 92vw;
+}
+#banner {
   opacity: 0;
   transition: opacity 0.3s;
 }
 #banner.show {
   opacity: 1;
+}
+/* Both use the same place, and what happens in a game that cannot go on matters less. */
+#notice:not(:empty) + #banner {
+  visibility: hidden;
 }
 #stats {
   position: absolute;

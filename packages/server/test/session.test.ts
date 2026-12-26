@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION, SEAT_GRACE_MS, encodeInput, type ServerMessage } from '@ce/shared';
-import { MAX_ROOMS_PER_ADDRESS, addressKey } from '../src/limits.ts';
-import { EMPTY_LOBBY_MS, RoomManager, type Client } from '../src/rooms.ts';
+import type { Client } from '../src/connection.ts';
+import { MAX_ROOMS_PER_ADDRESS, RateLimit, addressKey } from '../src/limits.ts';
+import { ABSENT_AFTER_MS, EMPTY_LOBBY_MS, RoomManager } from '../src/rooms.ts';
 
 class Fake implements Client {
   json: ServerMessage[] = [];
@@ -10,11 +11,8 @@ class Fake implements Client {
   constructor(address = '10.0.0.1') {
     this.address = address;
   }
-  send(d: string | Uint8Array): void {
+  write(d: string | Uint8Array): void {
     if (typeof d === 'string') this.json.push(JSON.parse(d));
-  }
-  pending(): number {
-    return 0;
   }
   close(): void {
     this.closed = true;
@@ -81,11 +79,52 @@ describe('volver al asiento', () => {
   });
 });
 
+describe('sin inputs', () => {
+  const step = encodeInput({ seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 });
+
+  it('a los 3 s queda ausente aunque su conexión siga abierta, y su siguiente input lo trae de vuelta', () => {
+    const { clock, m, players, world } = room(2);
+    say(m, players[0], { t: 'start' });
+    const absent = (): boolean[] => [0, 1].map((id) => world().players.get(id)!.absent);
+    for (; clock.now < ABSENT_AFTER_MS; clock.now += 100) {
+      m.onBinary(players[0], step);
+      m.step();
+      expect(absent()).toEqual([false, false]);
+    }
+    m.onBinary(players[0], step);
+    m.step();
+    expect(absent()).toEqual([false, true]);
+    m.onBinary(players[1], new Uint8Array(3));
+    m.step();
+    expect(absent()).toEqual([false, true]);
+    m.onBinary(players[1], step);
+    expect(absent()).toEqual([false, false]);
+    expect(players[1].closed).toBe(false);
+  });
+
+  it('si se van todos la partida se para, pero la sala caduca igual', () => {
+    const { clock, m, players, world } = room(2);
+    say(m, players[0], { t: 'start' });
+    m.step();
+    for (const c of players) m.onClose(c);
+    const { tick } = world();
+    for (; clock.now < SEAT_GRACE_MS - 1000; clock.now += 1000) {
+      m.step();
+      m.sweep();
+    }
+    expect(world().tick).toBe(tick);
+    clock.now = SEAT_GRACE_MS;
+    m.sweep();
+    expect(m.rooms.size).toBe(0);
+  });
+});
+
 describe('salir', () => {
   it('libera el asiento al instante, también en una sala llena', () => {
     const { m, players, code, world } = room(4);
     say(m, players[0], { t: 'start' });
     say(m, players[2], { t: 'leave' });
+    expect(players[2].closed).toBe(true);
     expect(world().players.has(2)).toBe(false);
     expect(players[0].last('roster').players.map((p) => p.id)).toEqual([0, 1, 3]);
     m.onClose(players[2]);
@@ -262,14 +301,61 @@ describe('límites', () => {
     }
   });
 
+  it('adivinar códigos no se perdona porque el servidor haga limpieza', () => {
+    const { clock, m } = room(1);
+    let wrong = 0;
+    for (; clock.now < 60_000; clock.now += 1000) {
+      const c = new Fake('10.0.0.9');
+      say(m, c, { t: 'join', name: 'x', code: 'ZZZ0' });
+      if (c.last('error').reason === 'not-found') wrong++;
+      m.sweep();
+    }
+    expect(wrong).toBeLessThanOrEqual(20);
+  });
+
+  it('entrar y salir sin parar se corta, y al rato se puede volver', () => {
+    const { clock, m, code } = room(1);
+    const visit = (): boolean => {
+      const c = new Fake('10.0.0.9');
+      say(m, c, { t: 'join', name: 'x', code });
+      say(m, c, { t: 'leave' });
+      return c.last('welcome') !== undefined;
+    };
+    const visits = Array.from({ length: 200 }, visit).filter(Boolean).length;
+    expect(visits).toBeGreaterThanOrEqual(40);
+    expect(visits).toBeLessThanOrEqual(60);
+    clock.now = 5000;
+    expect(visit()).toBe(true);
+  });
+
+  it('hacer sitio para visitantes nuevos no perdona a quien está al límite', () => {
+    const limit = new RateLimit<string>({ burst: 10, perSecond: 1 }, () => 0);
+    for (let i = 0; i < 10; i++) limit.spend('insistente');
+    for (let i = 0; i < 5000; i++) limit.spend(`otro ${i}`);
+    expect(limit.reached('insistente')).toBe(true);
+  });
+
+  it('recordar a cada visitante no llena la memoria', () => {
+    let now = 0;
+    const limit = new RateLimit<number>({ burst: 10, perSecond: 1 }, () => now);
+    for (let i = 0; i < 100_000; i++) {
+      limit.spend(i);
+      now += 10;
+    }
+    expect(limit.size).toBeLessThan(5000);
+  });
+
   it.each([
     ['203.0.113.7', '203.0.113.7'],
+    ['203.0.113.7:51234', '203.0.113.7'],
+    ['[2001:db8:1:2::9]:51234', '2001:db8:1'],
+    ['2001:0DB8:0001:2::9', '2001:db8:1'],
     ['::ffff:203.0.113.7', '203.0.113.7'],
-    // One home or server gets a whole /64: each address in it is the same visitor.
-    ['2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1:2'],
-    ['2001:db8:1:2::9', '2001:db8:1:2'],
-    ['2001:db8::9', '2001:db8:0:0'],
-    ['::1', '0:0:0:0'],
+    // Whoever rents a server can get a whole /48: each address in it is the same visitor.
+    ['2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1'],
+    ['2001:db8:1:3::9', '2001:db8:1'],
+    ['2001:db8::9', '2001:db8:0'],
+    ['::1', '0:0:0'],
   ])('%s cuenta como %s', (address, key) => {
     expect(addressKey(address)).toBe(key);
   });

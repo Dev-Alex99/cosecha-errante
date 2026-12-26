@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION, encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
-import { RoomManager, type Client } from '../src/rooms.ts';
+import { Connection, type Client } from '../src/connection.ts';
+import { RoomManager } from '../src/rooms.ts';
 
 class Fake implements Client {
   json: ServerMessage[] = [];
@@ -11,12 +12,9 @@ class Fake implements Client {
   constructor(address = '10.0.0.1') {
     this.address = address;
   }
-  send(d: string | Uint8Array): void {
+  write(d: string | Uint8Array): void {
     if (typeof d === 'string') this.json.push(JSON.parse(d));
     else this.binary++;
-  }
-  pending(): number {
-    return 0;
   }
   close(): void {
     this.closed = true;
@@ -196,17 +194,28 @@ describe('salas', () => {
 
   it('una conexión en la que no se puede escribir se cierra sin afectar a los demás', () => {
     const m = new RoomManager();
-    const [a, broken, c] = Array.from({ length: 3 }, () => new Fake());
+    const [a, c] = [new Fake(), new Fake()];
+    let cut = false;
+    const broken = new Connection(
+      {
+        bufferedAmount: 0,
+        send: () => {
+          throw new Error('broken connection');
+        },
+        ping: () => {},
+        close: () => {},
+        terminate: () => (cut = true),
+        removeAllListeners: () => {},
+      },
+      '10.0.0.2',
+    );
     say(m, a, { t: 'create', name: 'Ana' });
     const { code } = a.last('welcome');
     say(m, broken, { t: 'join', name: 'Bea', code });
     say(m, c, { t: 'join', name: 'Cid', code });
-    broken.send = () => {
-      throw new Error('broken connection');
-    };
     m.step();
     m.step();
-    expect(broken.closed).toBe(true);
+    expect(cut).toBe(true);
     expect([a.binary, c.binary]).toEqual([1, 1]);
     m.onClose(a);
     expect(c.last('roster').players.map((p) => p.online)).toEqual([false, true, true]);

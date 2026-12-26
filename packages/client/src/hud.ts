@@ -86,11 +86,11 @@ export class Hud {
     el.textContent = text;
     el.classList.add('show');
     clearTimeout(this.bannerTimer);
-    if (Number.isFinite(seconds))
-      this.bannerTimer = window.setTimeout(() => el.classList.remove('show'), seconds * 1000);
+    this.bannerTimer = window.setTimeout(() => el.classList.remove('show'), seconds * 1000);
   }
-  clearBanner(): void {
-    $('#banner').classList.remove('show');
+  /** About the connection. It has its own place, so that only the connection can take it away. */
+  notice(text: string): void {
+    this.text('#notice', text);
   }
   stats(text: string): void {
     this.text('#stats', text);

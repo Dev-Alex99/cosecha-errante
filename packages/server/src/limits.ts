@@ -1,21 +1,39 @@
 /** Rooms open at once that were created from the same address. */
 export const MAX_ROOMS_PER_ADDRESS = 10;
 
+export interface Limit {
+  /** Times in a row. */
+  burst: number;
+  /** Times per second in the long run. */
+  perSecond: number;
+}
+
 /** A player sends 30 inputs per second. The burst is what a cut of several seconds delivers at once. */
-export const MESSAGES = { burst: 300, perSecond: 60 };
+export const MESSAGES: Limit = { burst: 300, perSecond: 60 };
+
+/** Seats taken per address, by entering or coming back. Each one is written in the log and told to the whole room. */
+export const ENTRIES: Limit = { burst: 60, perSecond: 1 };
 
 /** Wrong room codes per address. With 50 rooms open, finding one by chance takes a day and a half. */
-export const WRONG_CODES = { burst: 10, perSecond: 10 / 60 };
+export const WRONG_CODES: Limit = { burst: 10, perSecond: 10 / 60 };
 
-/** How often each key may do something: `burst` times in a row and `perSecond` in the long run. */
+/** Below this many keys it is not worth looking for the ones to forget. */
+const FEW_KEYS = 1000;
+
+/** How often each key has done something lately. */
 export class RateLimit<K> {
   private readonly used = new Map<K, { amount: number; at: number }>();
-  private readonly limit: { burst: number; perSecond: number };
+  private readonly limit: Limit;
   private readonly now: () => number;
+  private pruneAt = FEW_KEYS;
 
-  constructor(limit: { burst: number; perSecond: number }, now: () => number) {
+  constructor(limit: Limit, now: () => number) {
     this.limit = limit;
     this.now = now;
+  }
+
+  get size(): number {
+    return this.used.size;
   }
 
   private amount(key: K): number {
@@ -29,19 +47,22 @@ export class RateLimit<K> {
 
   spend(key: K): void {
     this.used.set(key, { amount: this.amount(key) + 1, at: this.now() });
-  }
-
-  /** Forgets the keys that are back to zero, so that memory does not grow with every visitor. */
-  prune(): void {
-    for (const key of this.used.keys()) if (this.amount(key) === 0) this.used.delete(key);
+    if (this.used.size < this.pruneAt) return;
+    // A key that is back to zero is the same as one never seen. Doubling keeps the cost of looking small.
+    for (const old of this.used.keys()) if (this.amount(old) === 0) this.used.delete(old);
+    this.pruneAt = Math.max(FEW_KEYS, this.used.size * 2);
   }
 }
 
-/** Who is behind an IP address. In IPv6 a single visitor owns a whole /64, so only that part counts. */
-export function addressKey(ip: string): string {
-  const v4 = /(?:\d+\.){3}\d+$/.exec(ip);
-  if (v4) return v4[0];
+/** Who is behind an IP address, which may carry a port. In IPv6 one visitor can own a whole /48: only that counts. */
+export function addressKey(address: string): string {
+  const ip = address.replace(/^\[(.*)\].*$/, '$1');
+  const v4 = /((?:\d+\.){3}\d+)(?::\d+)?$/.exec(ip);
+  if (v4) return v4[1];
   const [left, right] = ip.split('::').map((side) => side.split(':').filter(Boolean));
   const zeros = right ? Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0') : [];
-  return [...left, ...zeros, ...(right ?? [])].slice(0, 4).join(':');
+  return [...left, ...zeros, ...(right ?? [])]
+    .slice(0, 3)
+    .map((part) => part.toLowerCase().replace(/^0+(?=.)/, ''))
+    .join(':');
 }

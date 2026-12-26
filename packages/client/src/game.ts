@@ -106,6 +106,8 @@ export class Game {
       this.fresh = false;
     }
     this.latest = s;
+    // While nobody plays, the server repeats the same moment: two of them leave no time between to interpolate.
+    if (this.buffer.at(-1)?.tick === s.tick) this.buffer.pop();
     this.buffer.push(s);
     if (this.buffer.length > 24) this.buffer.shift();
 

@@ -9,6 +9,7 @@ interface Hook {
     latest: {
       tick: number;
       phase: number;
+      stock: number[];
       players: { x: number; y: number }[];
       enemies: Map<number, { x: number; y: number }>;
     } | null;

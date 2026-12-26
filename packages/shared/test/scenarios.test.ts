@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import {
+  Btn,
+  CROPS,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  MAX_ENEMIES,
+  MAX_PLAYERS,
+  PLOTS,
+  Phase,
+  Stage,
+  TICK_RATE,
+  decodeSnapshot,
+  encodeSnapshot,
+  type World,
+} from '../src/index.ts';
+import { SCENARIOS, buildWorld, type ScenarioName } from '../src/scenarios.ts';
+import { botInput } from './bot.ts';
+
+const names = Object.keys(SCENARIOS) as ScenarioName[];
+
+/** The bytes of every snapshot while bots play: equal bytes mean the same game. */
+function play(w: World, seconds: number): Uint8Array[] {
+  const out: Uint8Array[] = [];
+  for (let seq = 1; seq <= seconds * TICK_RATE; seq++) {
+    for (const p of w.players.values()) w.applyInput(p.id, botInput(w, p, seq, 22));
+    w.step();
+    out.push(new Uint8Array(encodeSnapshot(w)));
+    w.events.length = 0;
+  }
+  return out;
+}
+
+describe('escenarios', () => {
+  it.each(names)('%s da siempre la misma partida', (name) => {
+    expect(play(buildWorld(SCENARIOS[name]), 10)).toEqual(play(buildWorld(SCENARIOS[name]), 10));
+  });
+
+  it('humo es una partida nueva sin empezar', () => {
+    const w = buildWorld(SCENARIOS.humo);
+    expect(w).toMatchObject({ phase: Phase.Lobby, day: 1, tick: 0 });
+    w.start();
+    expect(w.phase).toBe(Phase.Playing);
+  });
+
+  it('granja enseña cada cultivo en cada etapa', () => {
+    const w = buildWorld(SCENARIOS.granja);
+    for (const stage of [Stage.Dry, Stage.Growing, Stage.Ripe, Stage.Restless])
+      expect(new Set(w.plots.filter((p) => p.stage === stage).map((p) => p.crop)).size).toBe(CROPS.length);
+    expect(w.plots.every((p) => Object.values<number>(Stage).includes(p.stage))).toBe(true);
+  });
+
+  it('en granja una planta inquieta rinde el doble, y si nadie llega despierta', () => {
+    const w = buildWorld(SCENARIOS.granja);
+    const restless = w.plots.findIndex((p) => p.stage === Stage.Restless && p.crop === Crop.Corn);
+    const m = w.players.get(0)!.mover;
+    m.x = PLOTS[restless].x;
+    m.y = PLOTS[restless].y;
+    const before = w.stock[Crop.Corn];
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: Crop.Corn });
+    expect(w.stock[Crop.Corn]).toBe(before + CROPS[Crop.Corn].yield * 2);
+
+    for (let i = 0; i < CROPS[Crop.Pumpkin].restless; i++) w.step();
+    const awake = w.enemies.map((e) => e.kind).toSorted((a, b) => a - b);
+    expect(awake).toEqual([EnemyKind.Chili, EnemyKind.Pumpkin]);
+  });
+
+  it('noche-48 llena el tope con todos los tipos y cabe entera en un snapshot', () => {
+    const w = buildWorld(SCENARIOS['noche-48']);
+    expect(w).toMatchObject({ phase: Phase.Playing, night: true });
+    expect(w.enemies).toHaveLength(MAX_ENEMIES);
+    expect(new Set(w.enemies.map((e) => e.kind)).size).toBe(ENEMIES.length);
+    expect(decodeSnapshot(encodeSnapshot(w)).enemies.size).toBe(MAX_ENEMIES);
+  });
+
+  it('en derrota la bestia cae en menos de dos segundos si nadie actúa', () => {
+    const w = buildWorld(SCENARIOS.derrota);
+    expect(w.phase).toBe(Phase.Playing);
+    for (let i = 0; i < 2 * TICK_RATE; i++) w.step();
+    expect(w.phase).toBe(Phase.Lost);
+  });
+
+  it('en cuatro-jugadores el equipo levanta al caído', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    expect(w.players.size).toBe(MAX_PLAYERS);
+    const fallen = [...w.players.values()].find((p) => p.downed)!;
+    const { beastHp } = w;
+    play(w, 6);
+    expect(fallen.downed).toBe(false);
+    expect(w.beastHp).toBe(beastHp);
+  });
+});

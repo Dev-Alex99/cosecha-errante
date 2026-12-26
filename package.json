@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "build": "pnpm --filter @ce/client build",
+    "ver": "node scripts/ver.ts",
+    "humo": "node scripts/ver.ts humo",
+    "build": "pnpm --filter @ce/client build && node scripts/check-build.mjs",
     "start": "pnpm --filter @ce/server start",
     "test": "vitest run --maxWorkers=2",
     "typecheck": "node scripts/typecheck.mjs",
@@ -23,6 +25,7 @@
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

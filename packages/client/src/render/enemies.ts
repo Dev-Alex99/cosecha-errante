@@ -1,7 +1,7 @@
 import { ENEMIES, TICK_RATE, type EnemyKind, type EnemyView } from '@ce/shared';
 import { BURNING } from '../entities/enemies/common.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
-import { Actors, showBar, showWarning, type Actor } from './actors.ts';
+import { Actors, showAlarm, showBar, showWarning, type Actor } from './actors.ts';
 import { createStance, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
@@ -75,6 +75,7 @@ export class Enemies {
     showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, e.hp < 1);
 
     showWarning(s, x, y, card.rings?.[state]);
+    if (card.alarms?.[state]) showAlarm(s, x, y, def.radius, time);
     if (e.burning) {
       lights.add(x, y, BURNING);
       if (Math.random() < 0.25) fx.puff(x, y - 6, 0xffa030, 1, 16);

@@ -21,6 +21,11 @@ export const COMMON_SOUNDS = {
   strike: 'silent',
 } as const satisfies Record<string, Cue>;
 
+/** Of the awakened plants that nobody attends. */
+export const looseClips = (sprite: SpriteName) => ({ loose: walking(sprite), gnaw: warning(sprite) });
+export const LOOSE_ALARMS = { loose: true, gnaw: true } as const;
+export const LOOSE_SOUNDS = { loose: 'missing', gnaw: 'missing' } as const satisfies Record<string, Cue>;
+
 export const HURT: Overlay = { tint: 0xff8a80 };
 
 export const burst = (tint: number): EventCard => ({

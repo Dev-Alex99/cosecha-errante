@@ -1,6 +1,13 @@
 import '@fontsource/jersey-15/latin-400.css';
 import './style.css';
-import { Phase, type ClientMessage, type ErrorReason, type RosterEntry, type ServerMessage } from '@ce/shared';
+import {
+  Difficulty,
+  Phase,
+  type ClientMessage,
+  type ErrorReason,
+  type RosterEntry,
+  type ServerMessage,
+} from '@ce/shared';
 import { Game } from './game.ts';
 import { $, Hud } from './hud.ts';
 import { Controls, isKey, keyName, type Action } from './input.ts';
@@ -95,6 +102,12 @@ function showLobby(phase: number): void {
   if (!lobby.open) lobby.showModal();
 }
 
+/** For tests, with `?dificultad=alta`: whoever makes a room, or plays alone, chooses for everybody. */
+function askDifficulty(link: Link): void {
+  if (new URLSearchParams(location.search).get('dificultad') === 'alta')
+    link.send({ t: 'difficulty', difficulty: Difficulty.Hard });
+}
+
 function connect(link: Link, open: () => void, returning = false): void {
   // Only when starting something else while still trying to return to a seat.
   void current?.leave();
@@ -113,7 +126,10 @@ function connect(link: Link, open: () => void, returning = false): void {
       next.welcome(m.id, m.snapshotEvery);
       $('#menu').hidden = true;
       $('#hud').hidden = false;
-      if (code) history.replaceState(null, '', `?sala=${code}`);
+      if (code) {
+        askDifficulty(link);
+        history.replaceState(null, '', `?sala=${code}`);
+      }
       void library.load(true);
     } else if (m.t === 'roster') {
       roster = m.players;
@@ -167,6 +183,7 @@ $('#solo').onclick = () => {
   const name = playerName(),
     link = new LocalLink();
   connect(link, () => link.open(name));
+  askDifficulty(link);
   link.send({ t: 'start' });
 };
 $('#create').onclick = () => online({ t: 'create', name: playerName() });

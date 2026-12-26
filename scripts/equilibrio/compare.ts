@@ -61,6 +61,29 @@ export function contest(teams: readonly Team[]): Contest[] {
   });
 }
 
+/** They play as `adaptativa` but lose the connection, or are the ones of the bands: none of them is a fixed rule. */
+const NOT_A_RULE: ReadonlySet<StrategyName> = new Set(['todosFuera', 'faltaUno', 'medio']);
+/** Ignoring the farm must lose more often than not. */
+const NO_FARM_WINS = 50;
+
+/**
+ * What says that the farm offers no real decision: a rule that never looks at the game wins more than the one that does,
+ * or ignoring the farm wins. Only when chance does not explain it.
+ */
+export function alarms(teams: readonly Team[]): string[] {
+  const who = (players: number): string => `con ${players} ${players === 1 ? 'jugador' : 'jugadores'}`;
+  const rules = contest(teams)
+    .filter(({ strategy, verdict }) => verdict === 'more' && !NOT_A_RULE.has(strategy))
+    .map(
+      ({ strategy, players, lead }) =>
+        `${strategy} gana ${Math.round(lead.mean)} puntos más que adaptativa ${who(players)}`,
+    );
+  const noFarm = teams
+    .filter((team) => team.strategy === 'sinGranja' && measureTeam(team, 'victorias', Z_STRATEGIES).low > NO_FARM_WINS)
+    .map(({ players }) => `ignorar la granja (sinGranja) gana ${who(players)}`);
+  return [...rules, ...noFarm];
+}
+
 export interface Move {
   strategy: StrategyName;
   players: number;

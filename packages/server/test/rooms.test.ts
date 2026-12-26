@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROTOCOL_VERSION, Upgrade, encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
+import { Difficulty, PROTOCOL_VERSION, Upgrade, encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 import { Connection, type Client } from '../src/connection.ts';
 import { RoomManager } from '../src/rooms.ts';
@@ -77,18 +77,19 @@ describe('salas', () => {
     for (const p of world.players.values()) p.offer = [Upgrade.Trial];
     say(m, b, { t: 'upgrade', upgrade: Upgrade.Trial });
     steps();
+    const difficulty = Difficulty.Normal;
     const players = [
       { id: 0, upgrades: [] },
       { id: 1, upgrades: [Upgrade.Trial] },
     ];
-    for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run: { players } });
+    for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run: { difficulty, players } });
     expect([runs(a), runs(b)]).toEqual([2, 2]);
 
     const { token } = b.last('welcome');
     m.onClose(b);
     say(m, back, { t: 'resume', code, token });
     steps();
-    expect(back.last('run')).toEqual({ t: 'run', run: { players } });
+    expect(back.last('run')).toEqual({ t: 'run', run: { difficulty, players } });
     expect([runs(a), runs(back)]).toEqual([2, 1]);
   });
 

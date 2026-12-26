@@ -13,6 +13,7 @@ import {
   Stage,
   TICK_RATE,
   decodeSnapshot,
+  Difficulty,
   nightBudget,
   type Player,
   type World,
@@ -157,7 +158,7 @@ describe('jugador ausente', () => {
       host.setAbsent(0, false);
     });
     expect(cost).toBeCloseTo(nightCost(game(1)), -1);
-    expect(nightBudget(2, 0)).toBe(nightBudget(2, 1));
+    expect(nightBudget(2, 0, Difficulty.Normal)).toBe(nightBudget(2, 1, Difficulty.Normal));
   });
 
   it('se queda quieto donde estaba: ni camina, ni esquiva, ni obedece a inputs que llegan tarde', () => {

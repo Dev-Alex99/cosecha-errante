@@ -40,7 +40,8 @@ export const BEAST = {
   hp: 240,
   foodMax: 100,
   foodStart: 65,
-  foodPerSec: 0.7,
+  /** With 1, 2, 3 and 4 players who are there. More hands grow more, and they must not have food to spare. */
+  foodPerSec: [2, 2.7, 3.2, 3.6],
   starvingHpPerSec: 2,
   /** Por encima de esto camina más rápido. */
   wellFed: 70,
@@ -50,28 +51,43 @@ export const BEAST = {
 
 export const DAY_TICKS = sec(60);
 export const NIGHT_TICKS = sec(45);
-export const NIGHT = { base: 8, perDay: 11, perExtraPlayer: 1.3 };
+/** The number for a team of that size, of a list that starts with the one for a single player. */
+export const forTeam = (numbers: readonly number[], players: number): number =>
+  numbers[Math.min(numbers.length, Math.max(1, players)) - 1];
 
-export const PEBBLE = { damage: 10, speed: 320, life: 20, radius: 3 } as const;
+/** `byPlayers` multiplies the enemies of a night for 1, 2, 3 and 4 players who are there; `byDifficulty`, for all. */
+export const NIGHT = { base: 8, perDay: 11, byPlayers: [0.88, 2.85, 3.25, 3.9], byDifficulty: [0.75, 1.1] };
+
+/** Which of `NIGHT.byDifficulty` a game uses. */
+export const Difficulty = { Normal: 0, Hard: 1 } as const;
+export type Difficulty = (typeof Difficulty)[keyof typeof Difficulty];
+export const isDifficulty = (n: unknown): n is Difficulty => Object.values<unknown>(Difficulty).includes(n);
+
+/** Units that fit in the store, of all the crops together and for the whole team. */
+export const BARN = 10;
+/** Units that still fit. */
+export const roomIn = (stock: readonly number[]): number =>
+  Math.max(0, BARN - stock.reduce((sum, units) => sum + units, 0));
+/** What stays on the ground until someone picks it up: what does not fit in the store and what the dead leave. */
+export const PICKUP = { life: sec(25), pull: 48, touch: 10, speed: 170 } as const;
+
+export const PEBBLE = { damage: 5, speed: 320, life: 20, radius: 3 } as const;
 
 /** Una planta inquieta rinde el doble; matarla despierta, el triple. */
 export const RESTLESS_MULT = 2;
 export const AWAKENED_MULT = 3;
+/** `leash`: with nobody this close, an awakened plant goes for the heart. `bite`: life each bite takes from it. */
+export const AWAKENED = { leash: 120, bite: 10 } as const;
 /** How often a dead parasite leaves a crop. */
 export const LOOT_CHANCE = 0.25;
 
-/** Cuatro bancales de 3x2 alrededor del corazón. */
-export const PLOTS: readonly { x: number; y: number }[] = (() => {
-  const out: { x: number; y: number }[] = [];
-  for (const [cx, cy] of [
-    [-112, -74],
-    [104, -74],
-    [-112, 74],
-    [104, 74],
-  ])
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) out.push({ x: cx + (c - 1) * 24, y: cy + (r - 0.5) * 24 });
-  return out;
-})();
+/** Four beds of three, around the heart. Few enough that what to plant is a choice. */
+export const PLOTS: readonly { x: number; y: number }[] = [
+  [-112, -74],
+  [104, -74],
+  [-112, 74],
+  [104, 74],
+].flatMap(([x, y]) => [-24, 0, 24].map((dx) => ({ x: x + dx, y })));
 
 export const Stage = { Empty: 0, Dry: 1, Growing: 2, Ripe: 3, Restless: 4 } as const;
 

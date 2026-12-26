@@ -1,4 +1,5 @@
 import {
+  BARN,
   BEAST,
   BOMB,
   Btn,
@@ -9,11 +10,13 @@ import {
   DAY_TICKS,
   EnemyKind,
   MOUTH,
-  NIGHT_TICKS,
   PLOTS,
   Stage,
   angleDiff,
+  hunger,
+  nightBudget,
   sec,
+  type CropKind,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -36,12 +39,25 @@ const SKILL = {
   dodge: 0.6,
 };
 
-/** Food in the store that `worth` does not shoot. */
-const RESERVE = 20;
+/** Seconds of food, in the beast and in the store, under which `worth` saves its shots. */
+const SHORT = 30;
+/** Plants one player looks after at the same time. */
+const HANDS = 8;
+/** Seconds one of them takes: walking to it, planting, watering and harvesting. Measured: from 3.4 to 5.5. */
+const CARE = 4;
+/** With the store full, seconds before a restless plant wakes up at which it is harvested anyway. */
+const LAST = 4;
+/** Seconds of food that must be left over to wait for a ripe plant. */
+const HOLD = 12;
+/** Plants waiting for one player over which some of them would wake up. */
+const PILE = 3;
+/** Seconds of food that `missing` plants for. */
+const FORESEEN = 60;
 /** Damage each crop must do to be worth it. */
 const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70 };
-/** Distance at which most corn pellets still hit. */
+/** Farthest it shoots corn, and how wide a small enemy is for the pellets, which spread out on the way. */
 const CORN_REACH = 170;
+const CORN_WIDTH = 24;
 
 interface Point {
   x: number;
@@ -61,6 +77,8 @@ const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
 const distance = (a: Point, b: Point): number => length(a.x - b.x, a.y - b.y);
 const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
 const storedFood = (w: World): number => sum(CROPS.map((c, i) => c.food * w.stock[i]));
+/** How long the beast lasts with what there is. Anyone sees it in the two bars. */
+const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hunger(w.activePlayers());
 
 /** The plots each one looks after, the ones near the mouth first. */
 const ORDER = [...PLOTS.keys()].sort((a, b) => Number(PLOTS[a].x < 0) - Number(PLOTS[b].x < 0) || a - b);
@@ -139,7 +157,7 @@ class Strategist {
       () => this.defend(w, p, foes, input),
       () => this.feed(w, p, input),
       () => this.collect(w, p.mover, input),
-      () => this.farm(w, p, input),
+      () => this.farm(w, p, foes, input),
       () => this.approach(p.mover, foes, input),
     ];
     tasks.some((starts) => starts());
@@ -179,8 +197,7 @@ class Strategist {
 
   /** Shoots the crop that does the most damage, if the policy finds it worth it. */
   private shootCrop(w: World, me: Point, foes: readonly Foe[], target: Enemy, input: PlayerInput): void {
-    const always = this.policy.shoot === 'always';
-    const spare = storedFood(w) - (this.policy.feed ? RESERVE : 0);
+    const price = this.price(w, foes);
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
     const ahead = (e: Enemy, halfAngle: number): boolean =>
       Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), facing)) < halfAngle;
@@ -214,21 +231,28 @@ class Strategist {
         damage: total(
           foes.filter(({ e, d }) => d < CORN_REACH && ahead(e, CORN_SHOT.spread / 2)),
           // From afar only some of the pellets hit.
-          (d) => Math.min(pellets, (pellets * 15) / Math.max(d, 15)),
+          (d) => pellets * Math.min(1, CORN_WIDTH / (CORN_SHOT.spread * d)),
         ),
       },
     ];
     let best = null;
     for (const option of options) {
       const { crop, damage } = option;
-      if (w.stock[crop] === 0 || damage <= (always ? 0 : WORTH[crop])) continue;
-      if (!always && spare < CROPS[crop].food) continue;
+      if (w.stock[crop] === 0 || damage <= WORTH[crop] * price) continue;
       if (!best || damage > best.damage) best = option;
     }
     if (!best) return;
     input.crop = best.crop;
     input.buttons |= Btn.Use;
     this.aim(me, best.at, input);
+  }
+
+  /** How much more than usual a shot must be worth now. */
+  private price(w: World, foes: readonly Foe[]): number {
+    if (this.policy.shoot === 'always') return 0;
+    if (w.room() <= 2) return 0.4;
+    const siege = foes.some(({ e }) => length(e.x, e.y) < 60);
+    return this.policy.feed && secondsOfFood(w) < SHORT ? (siege ? 1.5 : 3) : siege ? 0.7 : 1;
   }
 
   private avoid(w: World, me: Point, foes: readonly Foe[], input: PlayerInput): boolean {
@@ -309,6 +333,8 @@ class Strategist {
   }
 
   private collect(w: World, me: Point, input: PlayerInput): boolean {
+    // A full store takes nothing, and what is on the ground waits a while.
+    if (w.room() === 0) return false;
     let best: Point | null = null,
       bestD = 110;
     for (const pickup of w.pickups) {
@@ -323,7 +349,7 @@ class Strategist {
     return true;
   }
 
-  private farm(w: World, p: Player, input: PlayerInput): boolean {
+  private farm(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
     const { plants } = this.policy;
     if (plants.length === 0) return false;
     const team = teamOf(w);
@@ -332,13 +358,14 @@ class Strategist {
       Math.ceil((turn * ORDER.length) / team.length),
       Math.ceil(((turn + 1) * ORDER.length) / team.length),
     );
-    const ripeNow = this.harvestsRipe(w, mine);
+    const piling = mine.filter((i) => w.plots[i].stage >= Stage.Ripe).length > PILE;
+    const planted = mine.filter((i) => w.plots[i].stage !== Stage.Empty).length;
     let best = -1,
       score = Infinity;
     for (const i of mine) {
       const { stage } = w.plots[i];
-      if (stage === Stage.Growing || (stage === Stage.Ripe && !ripeNow)) continue;
-      if (stage === Stage.Restless && this.policy.harvest === 'awaken') continue;
+      if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, i, foes, piling))) continue;
+      if (stage === Stage.Empty && planted >= HANDS) continue;
       const wait = stage === Stage.Restless ? 0 : stage === Stage.Ripe ? 40 : stage === Stage.Dry ? 60 : 75;
       const cost = wait + distance(PLOTS[i], p.mover);
       if (cost < score) {
@@ -349,20 +376,27 @@ class Strategist {
     if (best < 0) return false;
     if (w.plots[best].stage === Stage.Empty) {
       input.buttons &= ~Btn.Use;
-      input.crop = plants[(best + w.day) % plants.length];
+      input.crop = plants === 'missing' ? missing(w) : plants[(best + w.day) % plants.length];
     }
     // The key acts on the closest plot, so it has to be really close.
     if (go(p.mover, PLOTS[best], 5, input)) this.act(w, SKILL.pause, input);
     return true;
   }
 
-  private harvestsRipe(w: World, mine: readonly number[]): boolean {
-    if (this.policy.harvest !== 'adapt') return this.policy.harvest === 'ripe';
-    const left = (w.night ? NIGHT_TICKS : DAY_TICKS) - w.clock;
-    // The plant would turn restless in the middle of the night.
-    const badTime = w.night ? left > sec(8) : left < sec(20);
-    const piling = mine.filter((i) => w.plots[i].stage >= Stage.Ripe).length > 2;
-    return badTime || piling || w.food < 45 || storedFood(w) < 30 || sum(w.stock) < 7;
+  /** Whether to harvest that plant, ripe or restless, now. */
+  private takes(w: World, i: number, foes: readonly Foe[], piling: boolean): boolean {
+    const { harvest } = this.policy;
+    const { stage, crop, t } = w.plots[i];
+    const restless = stage === Stage.Restless;
+    if (harvest !== 'adapt') return restless ? harvest !== 'awaken' : harvest === 'ripe';
+    const { yield: units, ripe, restless: patience } = CROPS[crop];
+    // With the store full a plant is one more shelf, until it is about to wake up.
+    if (restless) return w.room() >= units || t > patience - sec(LAST);
+    if (w.room() < units) return false;
+    const wait = ripe - t;
+    const dark = w.night ? foes.length > 2 * w.activePlayers() : DAY_TICKS - w.clock < wait + sec(5);
+    const unarmed = w.night && sum(w.stock) < 3;
+    return piling || dark || unarmed || secondsOfFood(w) * sec(1) < wait + sec(HOLD);
   }
 
   private act(w: World, pause: number, input: PlayerInput): void {
@@ -379,6 +413,34 @@ function go(from: Point, to: Point, stop: number, input: PlayerInput): boolean {
   input.mx = Math.round(((to.x - from.x) / d) * 127);
   input.my = Math.round(((to.y - from.y) / d) * 127);
   return false;
+}
+
+/** What a unit of each crop does to the enemies, more or less. */
+const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 35, [Crop.Pumpkin]: 55 };
+/** Life of an enemy for each point of the budget of a night, and the part of it that the crops should take. */
+const LIFE_PER_COST = 24;
+const CROPS_SHARE = 0.5;
+
+/** What the team will lack first, counting what already grows: food for a minute, or weapons for the coming night. */
+function missing(w: World): CropKind {
+  const units = CROPS.map(({ yield: units }, crop) => {
+    const growing = w.plots.filter((plot) => plot.stage !== Stage.Empty && plot.crop === crop).length;
+    return w.stock[crop] + growing * units;
+  });
+  const players = w.activePlayers();
+  const food = (w.food + sum(CROPS.map((c, i) => c.food * units[i]))) / (FORESEEN * hunger(players));
+  const life = nightBudget(w.day, players, w.difficulty) * LIFE_PER_COST * CROPS_SHARE;
+  const harm = sum(units.map((n, crop) => n * HARM[crop as CropKind])) / life;
+  const lack = (have: number): number => Math.max(0.05, 1 - have / 2);
+  const free = Math.max(1, BARN * (0.6 + 0.7 * players) - sum(units));
+  const value = CROPS.map(
+    (c, crop) =>
+      (Math.min(free, c.yield) *
+        ((lack(food) * c.food) / hunger(players) / FORESEEN + (lack(harm) * HARM[crop as CropKind]) / life)) /
+      // With few plots each, what is scarce is the ground; with many, the hands.
+      ((c.grow * players) / PLOTS.length + sec(CARE)),
+  );
+  return value.indexOf(Math.max(...value)) as CropKind;
 }
 
 /** The ids of those who are connected: whoever is not has no part of the work. */

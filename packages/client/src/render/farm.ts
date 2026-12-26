@@ -7,6 +7,9 @@ import { Figure } from './figure.ts';
 import { addSprite, type Scene } from './layers.ts';
 import { lerp, type FrameData } from './moment.ts';
 
+/** Part of its life in which what lies on the ground blinks: 5 of its 25 seconds. */
+const LAST = 0.2;
+
 /** The plots with what grows in them, and the crops lying on the shell. */
 export class Farm {
   private readonly soils: Sprite[] = [];
@@ -59,7 +62,7 @@ export class Farm {
   }
 
   drawPickups({ a, b, t }: FrameData): void {
-    const { assets, layers } = this.scene;
+    const { assets, layers, time } = this.scene;
     let n = 0;
     for (const p of b.pickups.values()) {
       const s = (this.pickups[n] ??= new Figure(layers, assets.sprite('px')));
@@ -68,6 +71,8 @@ export class Farm {
       this.stance.id = p.id;
       pose(assets, s, CROP_CARDS[p.crop].pickup, lerp(o.x, p.x, t), lerp(o.y, p.y, t) + 3, this.stance);
       s.depth = p.y;
+      // About to disappear.
+      if (p.life < LAST && Math.sin(time * 20) < 0) s.hide();
     }
     for (let i = n; i < this.pickups.length; i++) this.pickups[i].hide();
   }

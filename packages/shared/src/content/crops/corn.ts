@@ -21,8 +21,8 @@ function volley(aim: number): ShotBirth[] {
 export const corn: CropDef = {
   name: 'Maíz',
   weapon: 'Ráfaga',
-  grow: sec(13),
-  ripe: sec(14),
+  grow: sec(20),
+  ripe: sec(17),
   restless: sec(6),
   yield: 3,
   food: 5,

@@ -1,5 +1,6 @@
 import {
   Btn,
+  Difficulty,
   EnemyKind,
   GameHost,
   MOUTH,
@@ -23,8 +24,8 @@ import { seeded } from './random.ts';
  * - `team`: as people do. With an even seed, one leaves halfway and comes back late. With a multiple of 3 they do not
  *   farm after the first day, so the crops wake up; with a multiple of 5 the first one stands still at night.
  * - `hungry`: nobody feeds the beast.
- * - `crowd`: they let the wasps, half the locusts and the awakened plants live, so enemies pile up. With an even seed
- *   they never harvest; with an odd one, not while there are many enemies.
+ * - `crowd`: they let the wasps and the locusts live, so enemies pile up, in the high difficulty. With an even seed they
+ *   never harvest nor fight the awakened plants; with an odd one, they do not harvest while there are many enemies.
  * - `chaos`: each one changes every few seconds between playing well, moving at random, standing still and pressing
  *   everything, with crops that do not exist. They come and go, and some take a while to send anything.
  * - `away`: like `team`, but they lose the connection: one of them, then all at once, and whoever falls. Whoever is hurt
@@ -48,7 +49,9 @@ const games = (style: Style, seeds: number, players = [1, 2, 3, 4], restarted = 
 export const GAMES: readonly GameSetup[] = [
   ...games('hungry', 1),
   ...games('chaos', 1, [1, 2, 3, 4], true),
-  ...games('crowd', 9, [3, 4]),
+  ...games('crowd', 8, [3, 4]),
+  // The first one where a plant wakes up over the limit of enemies.
+  { style: 'crowd', players: 4, seed: 15, restarted: false },
   ...games('chaos', 5),
   ...games('team', 2),
   ...games('away', 3),
@@ -83,7 +86,7 @@ const crowdBot =
   (seed: number): Bot =>
   (w, p, seq) => {
     const targets = w.enemies.filter(
-      (e) => e.kind === EnemyKind.Tick || (e.kind === EnemyKind.Locust && e.id % 2 === 0),
+      (e) => e.kind === EnemyKind.Tick || (seed % 2 === 1 && w.defOf(e).family === 'awakened'),
     );
     const input = botInput(Object.create(w, { enemies: { value: targets } }) as World, p, seq, 22);
     const plot = w.plots[nearestPlot(w.plots, p.mover.x, p.mover.y)];
@@ -147,6 +150,7 @@ export function recordGame(
 ): Recording {
   const host = new GameHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
+  if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
   if (restarted) {
     host.command(0, { t: 'start' });
     while (host.world.phase === Phase.Playing) host.step();

@@ -1,18 +1,21 @@
-import { DT } from '../config.ts';
+import { DT, PICKUP } from '../config.ts';
 import { Ev } from '../entities.ts';
 import type { World } from '../world.ts';
 import { walk } from './walk.ts';
 
+const NOBODY = { p: null, d: Infinity };
+
 export function stepPickups(w: World): void {
   w.pickups = walk(w.pickups, (pk) => {
-    const { p, d } = w.nearestPlayer(pk.x, pk.y);
-    if (p && d < 10) {
+    // With the store full it stays where it is, so that whoever runs through does not drag it along.
+    const { p, d } = w.room() > 0 ? w.nearestPlayer(pk.x, pk.y) : NOBODY;
+    if (p && d < PICKUP.touch) {
       w.stock[pk.crop]++;
       w.emit(Ev.Pickup, pk.x, pk.y, pk.crop);
       return false;
     }
-    if (p && d < 48) {
-      const v = (170 * DT) / d;
+    if (p && d < PICKUP.pull) {
+      const v = (PICKUP.speed * DT) / d;
       pk.x += (p.mover.x - pk.x) * v;
       pk.y += (p.mover.y - pk.y) * v;
     }

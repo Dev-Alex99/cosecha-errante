@@ -1,4 +1,4 @@
-import { DT, HEART_RADIUS, PLAYER, sec } from '../../config.ts';
+import { AWAKENED, DT, HEART_RADIUS, PLAYER, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import type { EnemyState, ShotBirth } from '../defs.ts';
@@ -63,18 +63,35 @@ export function attackHeart<State extends string>(w: World, e: Enemy<State | Com
   w.emit(Ev.HeartHurt, 0, 0, 0);
 }
 
+/** The states `goLoose` goes through: every awakened plant declares them. */
+export const LOOSE = {
+  /** On its way to the heart. */
+  loose: {},
+  /** It warns, and bites on the last tick. */
+  gnaw: { ticks: COMMON.warn.ticks },
+} as const satisfies Record<string, EnemyState>;
+export type Loose = keyof typeof LOOSE;
+
 /**
- * KNOWN BUG, kept as it was: see the comments of issue #15. With nobody standing, the awakened chili and pumpkin go to
- * the heart and start `blow` there, which does not hurt it. Anyone else goes with `attackHeart`.
+ * An awakened plant goes for whoever is close, and for the heart when nobody is: leaving it alone has a price. True
+ * while it goes for the heart, and then it does nothing else. It ends the blow it has begun first.
  */
-export function threatenHeart<State extends string>(w: World, e: Enemy<State | 'walk'>, blow: NoInfer<State>): void {
-  const { radius, states } = w.defOf(e);
-  if (Math.hypot(e.x, e.y) > HEART_RADIUS + radius + 3) moveTo(w, e, 0, 0);
-  else if (e.cooldown === 0) {
-    enter(e, blow);
-    // It only warns for as long as a bite.
-    e.age = states[blow].ticks! - COMMON.warn.ticks;
+export function goLoose<State extends string>(w: World, e: Enemy<State | Loose | 'walk'>): boolean {
+  if (e.state === 'gnaw') {
+    if (e.age < LOOSE.gnaw.ticks) return true;
+    enter(e, 'loose');
+    e.cooldown = sec(0.8);
+    w.hurtBeast(AWAKENED.bite);
+    w.emit(Ev.HeartHurt, 0, 0, 0);
+    return true;
   }
+  const alone = w.nearestPlayer(e.x, e.y).d > AWAKENED.leash;
+  if (alone && e.state === 'walk') enter(e, 'loose');
+  if (!alone && e.state === 'loose') enter(e, 'walk');
+  if (e.state !== 'loose') return false;
+  if (Math.hypot(e.x, e.y) > HEART_RADIUS + w.defOf(e).radius + 3) moveTo(w, e, 0, 0);
+  else if (e.cooldown === 0) enter(e, 'gnaw');
+  return true;
 }
 
 /** Keeps more or less that far from the nearest player, warns and fires. With nobody standing it goes for the heart. */

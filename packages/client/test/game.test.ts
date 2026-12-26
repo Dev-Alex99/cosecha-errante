@@ -3,6 +3,7 @@ import {
   Btn,
   CORN_SHOT,
   Crop,
+  Difficulty,
   ENEMIES,
   EnemyKind,
   Ev,
@@ -252,10 +253,21 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   expect(hints.at(-1)).toBe('E · Regar maíz');
   w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0 };
   deliver(4);
+  // The store starts full.
+  expect(hints.at(-1)).toBe('E · Cosechar maíz · al suelo: no cabe');
+  w.stock[Crop.Corn] -= 2;
+  deliver(4);
+  expect(hints.at(-1)).toBe('E · Cosechar maíz · caben 2 de 3');
+  w.stock.fill(0);
+  w.stock[Crop.Chili] = 1;
+  deliver(4);
   expect(hints.at(-1)).toBe('E · Cosechar maíz');
   w.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0 };
   deliver(4);
   expect(hints.at(-1)).toBe('E · ¡Arrancar maíz ya! (doble)');
+  w.stock[Crop.Chili] = 6;
+  deliver(4);
+  expect(hints.at(-1)).toBe('E · ¡Arrancar maíz ya! (doble) · caben 4 de 6');
   // At the mouth, nothing on the ground is offered.
   Object.assign(mover, { x: MOUTH.x, y: MOUTH.y });
   deliver(30);
@@ -286,11 +298,19 @@ it.each([
   expect(banners).toEqual(texts);
 });
 
+it('la dificultad alta se anuncia una vez, no con cada cambio de la partida', () => {
+  const { game, banners } = table();
+  for (const difficulty of [Difficulty.Normal, Difficulty.Hard, Difficulty.Hard])
+    game.updateRun({ difficulty, players: [] });
+  expect(banners).toEqual(['Dificultad alta']);
+});
+
 it('juega con las mejoras propias, no con las de otros ni con las que no conoce', () => {
   const { game } = table();
   game.welcome(0, 2);
   const run = (mine: number[], other: number[]): void =>
     game.updateRun({
+      difficulty: Difficulty.Normal,
       players: [
         { id: 1, upgrades: other as never },
         { id: 0, upgrades: mine as never },

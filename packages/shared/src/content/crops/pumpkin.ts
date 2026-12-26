@@ -20,8 +20,8 @@ export const bomb: ShotDef = {
 export const pumpkin: CropDef = {
   name: 'Calabaza',
   weapon: 'Bomba',
-  grow: sec(24),
-  ripe: sec(11),
+  grow: sec(32),
+  ripe: sec(14),
   restless: sec(6),
   yield: 1,
   food: 17,

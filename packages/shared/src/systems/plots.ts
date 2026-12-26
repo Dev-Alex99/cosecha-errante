@@ -34,7 +34,10 @@ export function interact(w: World, p: Player): void {
     plot.t = 0;
     w.emit(Ev.Water, pos.x, pos.y, plot.crop);
   } else {
-    w.stock[plot.crop] += CROPS[plot.crop].yield * (plot.stage === Stage.Restless ? RESTLESS_MULT : 1);
+    const units = CROPS[plot.crop].yield * (plot.stage === Stage.Restless ? RESTLESS_MULT : 1);
+    const kept = Math.min(units, w.room());
+    w.stock[plot.crop] += kept;
+    for (let i = kept; i < units; i++) w.dropPickup(plot.crop, pos.x, pos.y);
     w.emit(Ev.Harvest, pos.x, pos.y, plot.crop);
     plot.stage = Stage.Empty;
     plot.t = 0;

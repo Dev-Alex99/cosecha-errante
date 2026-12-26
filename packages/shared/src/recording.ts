@@ -1,3 +1,4 @@
+import type { Difficulty } from './config.ts';
 import type { UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { decodeSnapshot, encodeSnapshot, type Snapshot } from './protocol.ts';
@@ -35,11 +36,12 @@ const CALLS = {
   comeBack: (w, seat) => w.setAbsent(seat, false),
   // The world checks it, as it does with the one that comes from a client.
   takeUpgrade: (w, seat, value) => w.takeUpgrade(seat, value as UpgradeId),
+  setDifficulty: (w, _seat, value) => w.setDifficulty(value as Difficulty),
 } satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
 /** Their number follows the call, in a byte of its own. */
-const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade']);
+const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade', 'setDifficulty']);
 
 /**
  * One byte per call: the seat in the 3 low bits and the call in the next 4. An input sets the high bit instead, and
@@ -91,6 +93,11 @@ export class RecordedWorld extends World {
   override removePlayer(id: number): void {
     this.write('removePlayer', id);
     super.removePlayer(id);
+  }
+
+  override setDifficulty(difficulty: Difficulty): void {
+    this.write('setDifficulty', 0, difficulty);
+    super.setDifficulty(difficulty);
   }
 
   override start(): void {

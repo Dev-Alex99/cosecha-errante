@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { nightBudget } from '../src/systems/spawns.ts';
 import {
   AWAKENED_MULT,
+  BARN,
+  BEAST,
   Btn,
   CROPS,
   Crop,
+  Difficulty,
   EnemyKind,
   Ev,
   GameHost,
   MOUTH,
+  NIGHT,
+  PICKUP,
   PLAYER,
   PLOTS,
   Phase,
@@ -22,6 +28,7 @@ import {
   decodeSnapshot,
   encodeInput,
   encodeSnapshot,
+  sec,
   stepMover,
   withAck,
   type PlayerInput,
@@ -67,6 +74,7 @@ describe('cultivos', () => {
     expect(w.plots[0].stage).toBe(Stage.Growing);
     run(w, CROPS[Crop.Corn].grow);
     expect(w.plots[0].stage).toBe(Stage.Ripe);
+    w.stock.fill(0);
     const before = w.stock[Crop.Corn];
     standOn(w, PLOTS[0].x, PLOTS[0].y);
     interact(w);
@@ -95,7 +103,77 @@ describe('cultivos', () => {
   });
 });
 
+describe('el almacén', () => {
+  /** With that much corn, on a ripe plot of corn and with nothing on the ground. */
+  function beforeHarvest(corn: number): World {
+    const w = playing();
+    w.stock.fill(0);
+    w.stock[Crop.Corn] = corn;
+    standOn(w, PLOTS[0].x, PLOTS[0].y);
+    w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0 };
+    return w;
+  }
+
+  it('guarda lo que cabe de una cosecha, y el resto cae al suelo y dura lo que dice la pantalla', () => {
+    const w = beforeHarvest(BARN - 1);
+    interact(w);
+    const left = CROPS[Crop.Corn].yield - 1;
+    expect(w.stock[Crop.Corn]).toBe(BARN);
+    expect(w.pickups.map((k) => k.crop)).toEqual(Array.from({ length: left }, () => Crop.Corn));
+    expect(w.plots[0].stage).toBe(Stage.Empty);
+    run(w, PICKUP.life - 1);
+    expect(w.pickups).toHaveLength(left);
+    run(w, 1);
+    expect(w.pickups).toEqual([]);
+  });
+
+  it('lleno no recoge ni arrastra nada; con sitio, solo lo que cabe', () => {
+    const w = beforeHarvest(BARN);
+    interact(w);
+    const places = () => w.pickups.map(({ x, y }) => [x, y]);
+    const before = places();
+    run(w, 30);
+    expect([w.stock[Crop.Corn], places()]).toEqual([BARN, before]);
+    w.stock[Crop.Corn] = BARN - 2;
+    run(w, 30);
+    expect([w.stock[Crop.Corn], w.pickups.length]).toEqual([BARN, before.length - 2]);
+  });
+});
+
+describe('la dificultad', () => {
+  it('se elige antes de empezar, hace más grandes las noches y sigue al repetir', () => {
+    const host = new GameHost(2, () => 7);
+    host.join();
+    const choose = (difficulty: Difficulty) => host.command(0, { t: 'difficulty', difficulty });
+    expect(host.world.difficulty).toBe(Difficulty.Normal);
+    choose(Difficulty.Hard);
+    host.command(0, { t: 'start' });
+    choose(Difficulty.Normal);
+    expect(host.world.difficulty).toBe(Difficulty.Hard);
+    host.world.hurtBeast(9999);
+    host.command(0, { t: 'restart' });
+    expect(host.world).toMatchObject({ phase: Phase.Playing, difficulty: Difficulty.Hard });
+    const [normal, hard] = [Difficulty.Normal, Difficulty.Hard].map((d) => nightBudget(2, 3, d));
+    expect(hard / normal).toBeCloseTo(NIGHT.byDifficulty[1] / NIGHT.byDifficulty[0]);
+    expect(hard).toBeGreaterThan(normal);
+  });
+});
+
 describe('bestia', () => {
+  it('come más cuantos más juegan, y no cuenta a quien está ausente', () => {
+    const eaten = (players: number, absent = 0): number => {
+      const w = new World(7);
+      for (let id = 0; id < players; id++) w.addPlayer(id);
+      for (let id = 0; id < absent; id++) w.setAbsent(id, true);
+      w.start();
+      const { food } = w;
+      run(w, sec(1));
+      return food - w.food;
+    };
+    BEAST.foodPerSec.forEach((food, i) => expect(eaten(i + 1)).toBeCloseTo(food));
+    expect(eaten(4, 3)).toBeCloseTo(BEAST.foodPerSec[0]);
+  });
+
   it('come del almacén común', () => {
     const w = playing();
     w.food = 20;
@@ -235,6 +313,7 @@ describe('lo que se crea a mitad de un recorrido', () => {
 
   it('algo que cae al recoger otra cosa se queda en el suelo', () => {
     const w = playing();
+    w.stock.fill(0);
     const { x, y } = w.players.get(0)!.mover;
     const emit = w.emit.bind(w);
     w.emit = (type, ...rest) => {

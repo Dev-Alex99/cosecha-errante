@@ -2,9 +2,11 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   BEAST,
+  Difficulty,
   ENEMIES,
   EnemyKind,
   NIGHT_TICKS,
+  PICKUP,
   PLAYER,
   PROTOCOL_VERSION,
   Phase,
@@ -24,7 +26,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '4 258b76d767ca';
+const EXPECTED = '5 e2c97487357f';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -35,6 +37,7 @@ const FROM_CLIENT: ByName<ClientMessage> = {
   resume: { t: 'resume', code: 'ABCD', token: 'f00d' },
   start: { t: 'start' },
   restart: { t: 'restart' },
+  difficulty: { t: 'difficulty', difficulty: Difficulty.Hard },
   upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
   leave: { t: 'leave' },
 };
@@ -65,7 +68,7 @@ function sample(): World {
   const enemy = { id: 401, kind: KIND, x: 30, y: 40, hp: 1, maxHp: 4, state: 'two', age: 21, hurt: 0, burn: 1 };
   w.enemies = [{ ...enemy, cooldown: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 }];
   w.projectiles = [{ id: 402, kind: 3, owner: 13, x: 50, y: 60, vx: 0, vy: 0, life: 14, damage: 0 }];
-  w.pickups = [{ id: 403, crop: 1, x: 70, y: 80, life: 0 }];
+  w.pickups = [{ id: 403, crop: 1, x: 70, y: 80, life: PICKUP.life / 5 }];
   w.events = [{ type: 15, x: 90, y: 100, a: 16 }];
   return w;
 }

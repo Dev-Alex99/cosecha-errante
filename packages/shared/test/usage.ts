@@ -23,6 +23,10 @@ export interface Usage {
   damage: { sling: number; crops: number[]; plants: number };
   /** Units that entered the store by when the plant was harvested, and picked up from the ground. */
   harvested: { ripe: number; restless: number; ground: number };
+  /** Units of each crop that were shot. */
+  shot: number[];
+  /** Units that vanished on the ground before anyone picked them up. */
+  lost: number;
   /** Food given to the beast. */
   fed: number;
   /** Food left in the store at the end. */
@@ -62,6 +66,8 @@ export function measure(w: World): Usage {
   const usage: Usage = {
     damage: { sling: 0, crops: CROPS.map(() => 0), plants: 0 },
     harvested: { ripe: 0, restless: 0, ground: 0 },
+    shot: CROPS.map(() => 0),
+    lost: 0,
     fed: 0,
     spare: 0,
     hungry: 0,
@@ -103,7 +109,10 @@ export function measure(w: World): Usage {
     apply(id, input);
     const shot = p !== undefined && p.mover.useCd > useCd;
     // Whatever is hurt before the next tick, the crop did it.
-    if (shot) credit(() => [{ weapon: p.crop, part: 1 }]);
+    if (shot) {
+      usage.shot[p.crop]++;
+      credit(() => [{ weapon: p.crop, part: 1 }]);
+    }
     usage.fed += w.food - food;
     const plot = stages.findIndex((stage, i) => stage >= Stage.Ripe && w.plots[i].stage === Stage.Empty);
     if (plot >= 0)
@@ -118,6 +127,7 @@ export function measure(w: World): Usage {
     const shots: Projectile[] = [];
     for (const s of w.projectiles) if (w.players.has(s.owner)) shots.push({ ...s });
     const { beastHp } = w;
+    const dying = w.pickups.filter(({ life }) => life <= 1).map(({ id }) => id);
     const falls = [...w.players.values()].map((p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }));
     step();
     if (!playing) return;
@@ -153,8 +163,11 @@ export function measure(w: World): Usage {
     }
     if (alone) usage.alone += beastHp - w.beastHp;
     else if (bitten) usage.bites += beastHp - w.beastHp;
+    // Someone may take it in its last tick.
+    const taken = total(w.stock) - units;
+    usage.lost += Math.max(0, dying.length - taken);
     // Harvests go through an input, so what the tick adds came from the ground.
-    usage.harvested.ground += total(w.stock) - units;
+    usage.harvested.ground += taken;
     if (w.food === 0) usage.hungry += DT;
     usage.crowd = Math.max(usage.crowd, w.enemies.length);
     usage.spare = CROPS.reduce((sum, crop, i) => sum + crop.food * w.stock[i], 0);

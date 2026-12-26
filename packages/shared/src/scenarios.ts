@@ -1,4 +1,16 @@
-import { ARENA_RX, ARENA_RY, DAY_TICKS, HEART_RADIUS, MAX_ENEMIES, PLAYER, PLOTS, Stage, sec } from './config.ts';
+import {
+  ARENA_RX,
+  ARENA_RY,
+  BARN,
+  DAY_TICKS,
+  HEART_RADIUS,
+  MAX_ENEMIES,
+  PICKUP,
+  PLAYER,
+  PLOTS,
+  Stage,
+  sec,
+} from './config.ts';
 import { CROPS, Crop, ENEMIES, EnemyKind } from './content/index.ts';
 import { World } from './world.ts';
 
@@ -18,11 +30,10 @@ function place(w: World, id: number, x: number, y: number): void {
   m.y = y;
 }
 
-/** One row of plots per stage and one column per crop, so that a single picture shows every plant. The rest is empty. */
+/** One bed per stage and one of its plots per crop, so that a single picture shows every plant. */
 function plantAll(w: World): void {
   const rows: { stage: number; age: number }[] = [
     { stage: Stage.Dry, age: 0 },
-    { stage: Stage.Growing, age: 0.2 },
     { stage: Stage.Growing, age: 0.7 },
     { stage: Stage.Ripe, age: 0.3 },
     { stage: Stage.Restless, age: 0.5 },
@@ -43,9 +54,9 @@ function ripenAll(w: World): void {
 }
 
 function fillStore(w: World): void {
-  w.stock.fill(5);
-  w.stock[Crop.Corn] = 12;
-  w.stock[Crop.Chili] = 8;
+  w.stock[Crop.Corn] = 5;
+  w.stock[Crop.Chili] = 3;
+  w.stock[Crop.Pumpkin] = BARN - 8;
 }
 
 function fallNight(w: World, day: number, elapsed: number): void {
@@ -81,6 +92,27 @@ export const SCENARIOS = {
       w.clock = sec(20);
       fillStore(w);
       plantAll(w);
+    },
+  },
+
+  /**
+   * What scarcity must make clear: a full store, a restless plant that does not fit in it, a harvest on the ground of
+   * which a part is about to disappear, and an awakened plant nobody attends on its way to the heart.
+   */
+  escasez: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.clock = sec(20);
+      fillStore(w);
+      const [ripe] = PLOTS;
+      place(w, 0, ripe.x, ripe.y + 14);
+      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0 };
+      for (let i = 0; i < 6; i++)
+        w.dropPickup(i % CROPS.length === 0 ? Crop.Corn : Crop.Chili, ripe.x - 40, ripe.y + 30);
+      w.pickups.forEach((pickup, i) => (pickup.life = i % 2 ? PICKUP.life : sec(4)));
+      w.spawnEnemy(Chili, 150, 60);
     },
   },
 

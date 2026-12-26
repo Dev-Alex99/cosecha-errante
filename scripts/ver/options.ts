@@ -54,6 +54,7 @@ El tiempo es simulado: los fps que salen en la captura no dicen nada del rendimi
 const DEFAULT_STEPS: Record<ScenarioName, string> = {
   humo: 'captura apuntar:200:40 disparar:300 mover:d:300 captura',
   granja: 'captura',
+  escasez: 'captura interactuar captura esperar:3000 captura',
   'noche-48': 'captura',
   'pelea-48': 'captura',
   anochecer: 'rafaga:12:300:todo',

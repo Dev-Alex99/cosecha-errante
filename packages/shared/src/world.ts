@@ -1,4 +1,16 @@
-import { AWAKENED_MULT, BEAST, LOOT_CHANCE, MAX_ENEMIES, PLAYER, PLOTS, Stage, sec } from './config.ts';
+import {
+  AWAKENED_MULT,
+  BEAST,
+  Difficulty,
+  LOOT_CHANCE,
+  MAX_ENEMIES,
+  PICKUP,
+  PLAYER,
+  PLOTS,
+  Stage,
+  roomIn,
+  sec,
+} from './config.ts';
 import {
   CROPS,
   ENEMIES,
@@ -40,6 +52,7 @@ export class World {
   day = 1;
   night = false;
   clock = 0;
+  difficulty: Difficulty = Difficulty.Normal;
   beastHp: number = BEAST.hp;
   food: number = BEAST.foodStart;
   distance = 0;
@@ -117,9 +130,15 @@ export class World {
 
   /** What is left of the night adapts to whoever has to survive it. */
   private changeTeam(change: () => void): void {
-    const before = nightBudget(this.day, this.activePlayers());
+    const budget = (): number => nightBudget(this.day, this.activePlayers(), this.difficulty);
+    const before = budget();
     change();
-    this.wave.budget *= nightBudget(this.day, this.activePlayers()) / before;
+    this.wave.budget *= budget() / before;
+  }
+
+  /** Before the game starts. */
+  setDifficulty(difficulty: Difficulty): void {
+    if (this.phase === Phase.Lobby) this.difficulty = difficulty;
   }
 
   start(): void {
@@ -176,6 +195,11 @@ export class World {
       }
     }
     return { p, d };
+  }
+
+  /** Units that still fit in the store. */
+  room(): number {
+    return roomIn(this.stock);
   }
 
   walkSpeed(): number {
@@ -259,7 +283,7 @@ export class World {
   dropPickup(crop: CropKind, x: number, y: number): void {
     const a = this.random() * Math.PI * 2,
       r = 6 + this.random() * 14;
-    const pk = { id: this.newId(), crop, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, life: sec(25) };
+    const pk = { id: this.newId(), crop, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, life: PICKUP.life };
     clampToArena(pk, 8);
     this.pickups.push(pk);
   }

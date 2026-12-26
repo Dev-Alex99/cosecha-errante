@@ -1,5 +1,16 @@
-import { BEAST, CROPS, Crop, DAY_TICKS, NIGHT_TICKS, TICK_RATE, type RosterEntry, type Snapshot } from '@ce/shared';
+import {
+  BEAST,
+  CROPS,
+  Crop,
+  DAY_TICKS,
+  NIGHT_TICKS,
+  TICK_RATE,
+  roomIn,
+  type RosterEntry,
+  type Snapshot,
+} from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
+import { alarmText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS } from './entities/index.ts';
 import { pictureOf } from './render/clips.ts';
@@ -63,6 +74,9 @@ export class Hud {
         : `${s.night ? 'Noche' : 'Día'} ${s.day} · ${s.night ? 'amanece' : 'anochece'} en ${left}s`,
     );
     this.text('#hint', hint);
+    this.text('#alarm', alarmText(s));
+    this.text('#store', storeText(s.stock));
+    this.set('full', roomIn(s.stock) === 0, (v) => $('#store').classList.toggle('full', v));
     this.slots.forEach(({ box, count }, i) => {
       this.set(`c${i}`, s.stock[i], (v) => {
         count.textContent = String(v);

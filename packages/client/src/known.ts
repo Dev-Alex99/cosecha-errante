@@ -29,6 +29,6 @@ export function onlyKnown(s: Snapshot): Snapshot {
 }
 
 /** The same with the run. */
-export function onlyKnownRun({ players }: RunState): RunState {
-  return { players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })) };
+export function onlyKnownRun({ players, ...run }: RunState): RunState {
+  return { ...run, players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })) };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BARN,
   BEAST,
   BOMB,
   Btn,
@@ -9,6 +10,7 @@ import {
   Crop,
   EnemyKind,
   PEBBLE,
+  PICKUP,
   PLAYER,
   PLOTS,
   RESTLESS_MULT,
@@ -104,6 +106,7 @@ describe('what a team uses', () => {
       const { w, usage, play } = game();
       Object.assign(w.players.get(0)!.mover, PLOTS[0]);
       Object.assign(w.plots[0], { stage, crop: Crop.Corn });
+      w.stock.fill(0);
       play({ buttons: Btn.Interact });
       return usage.harvested;
     };
@@ -112,9 +115,23 @@ describe('what a team uses', () => {
     expect(harvest(Stage.Restless)).toEqual({ ripe: 0, restless: units * RESTLESS_MULT, ground: 0 });
 
     const { w, usage, play } = game();
+    w.stock.fill(0);
     w.pickups.push({ id: 900, crop: Crop.Chili, x: -200, y: 0, life: 9 });
     play({});
     expect(usage.harvested).toEqual({ ripe: 0, restless: 0, ground: 1 });
+  });
+
+  it('counts the units shot, and those that vanish on the ground', () => {
+    const { w, usage, play } = game();
+    play({ buttons: Btn.Use, crop: Crop.Chili }, 20);
+    expect(usage.shot).toEqual(only(Crop.Chili, 1));
+    w.stock = only(Crop.Corn, BARN);
+    w.dropPickup(Crop.Corn, -200, 0);
+    w.dropPickup(Crop.Corn, 200, 0);
+    play({}, PICKUP.life - 1);
+    expect(usage.lost).toBe(0);
+    play({});
+    expect(usage).toMatchObject({ lost: 2, harvested: { ground: 0 } });
   });
 
   it('tells what the beast loses to hunger, bites and players who get up alone', () => {

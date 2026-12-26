@@ -1,4 +1,4 @@
-import { ARENA_RX, ARENA_RY, DAY_TICKS, NIGHT, NIGHT_TICKS, sec } from '../config.ts';
+import { ARENA_RX, ARENA_RY, DAY_TICKS, NIGHT, NIGHT_TICKS, forTeam, sec, type Difficulty } from '../config.ts';
 import { BOSSES, PARASITES, type EnemyKind } from '../content/index.ts';
 import { Ev } from '../entities.ts';
 import type { World } from '../world.ts';
@@ -15,7 +15,7 @@ export function stepClock(w: World, wave: Wave): void {
   w.clock = 0;
   w.night = !w.night;
   if (w.night) {
-    wave.budget = nightBudget(w.day, w.activePlayers());
+    wave.budget = nightBudget(w.day, w.activePlayers(), w.difficulty);
     wave.timer = 0;
     w.emit(Ev.Night, 0, 0, w.day);
     for (const { kind, def } of BOSSES) if (def.night === w.day) comeIn(w, kind, true);
@@ -52,6 +52,6 @@ export function parasiteFor(night: number, draw: number): (typeof PARASITES)[num
 }
 
 /** Presupuesto de enemigos de cada noche. */
-export function nightBudget(day: number, players: number): number {
-  return (NIGHT.base + day * NIGHT.perDay) * (1 + NIGHT.perExtraPlayer * Math.max(0, players - 1));
+export function nightBudget(day: number, players: number, difficulty: Difficulty): number {
+  return (NIGHT.base + day * NIGHT.perDay) * forTeam(NIGHT.byPlayers, players) * NIGHT.byDifficulty[difficulty];
 }

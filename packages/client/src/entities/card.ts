@@ -39,6 +39,8 @@ export interface EnemyCard<State extends PropertyKey = string> {
   death: EventCard;
   /** Radius of the circle that shows where the blow of a state will land. */
   rings: Readonly<Partial<Record<State, number>>> | null;
+  /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */
+  alarms: Readonly<Partial<Record<State, true>>> | null;
   light: Light | null;
   /** Each one plays once, when its state starts, and ends with whoever makes it. */
   sounds: Readonly<Record<State, Cue>>;

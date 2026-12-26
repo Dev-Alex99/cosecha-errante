@@ -1,4 +1,14 @@
-import { GameHost, Phase, TICK_RATE, World, encodeSnapshot, type Player, type PlayerInput, sec } from '../src/index.ts';
+import {
+  Difficulty,
+  GameHost,
+  Phase,
+  TICK_RATE,
+  World,
+  encodeSnapshot,
+  type Player,
+  type PlayerInput,
+  sec,
+} from '../src/index.ts';
 import { StateHash } from '../src/hash.ts';
 import { botInput } from './bot.ts';
 import { ADAPTIVE, STRATEGIES, type Strategy, type StrategyName } from './strategies.ts';
@@ -20,11 +30,18 @@ export interface RunResult extends Usage {
 const SNAPSHOT_EVERY = 2;
 
 /** A whole game of one team. With `act` false they stand still. */
-export function playRun(players: number, seed: number, name: StrategyName = 'medio', act = true): RunResult {
+export function playRun(
+  players: number,
+  seed: number,
+  name: StrategyName = 'medio',
+  act = true,
+  difficulty: Difficulty = Difficulty.Normal,
+): RunResult {
   // It never sends anything: nobody is listening, and it is a fourth of the time.
   const host = new GameHost(Infinity, () => seed);
   // Nor does it need the recording: the seed is enough to play it again.
   host.world = new World(seed);
+  host.world.setDifficulty(difficulty);
   for (let i = 0; i < players; i++) host.join();
   host.command(0, { t: 'start' });
   const w = host.world;

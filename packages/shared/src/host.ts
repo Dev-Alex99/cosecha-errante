@@ -1,8 +1,9 @@
 import { MAX_PLAYERS } from './config.ts';
+import { Phase } from './entities.ts';
 import type { PlayerInput } from './movement.ts';
 import { encodeSnapshot, withAck } from './protocol.ts';
 import { RecordedWorld, type Recording } from './recording.ts';
-import { Phase, type World } from './world.ts';
+import type { World } from './world.ts';
 
 /** Longest queue, and most idle ticks a player can make up for later: a cut of 0.4 s. */
 const QUEUE_MAX = 12;

@@ -1,6 +1,7 @@
 import { BEAST, CROPS, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts';
+import type { GameEvent } from './entities.ts';
 import type { Mover, PlayerInput } from './movement.ts';
-import type { GameEvent, World } from './world.ts';
+import type { World } from './world.ts';
 
 /**
  * Tramas binarias = juego (inputs y snapshots). Tramas de texto = control (JSON).

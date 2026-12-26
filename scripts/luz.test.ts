@@ -1,11 +1,12 @@
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { distance, labOf, type Rgb } from './luz/color.ts';
 import { judge } from './luz/limits.ts';
 import { edgeContrast, legibility, litShare, shimmer, type Box } from './luz/measure.ts';
 import type { Picture } from './luz/picture.ts';
 import { luz, type Lab } from './luz/run.ts';
+import { sharedBrowser, sharedClient } from './ver/shared.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/luz-test');
 
@@ -101,12 +102,15 @@ const swap =
 describe('the night of the game', { timeout: 90_000 }, () => {
   afterAll(() => rmSync(WORK, { recursive: true, force: true }));
   /** The same part of the world with a quarter of the pixels: CI draws them by software. */
-  const lab: Lab = { work: WORK, size: { width: 640, height: 360 } };
+  const lab: Lab = { work: WORK, size: { width: 640, height: 360 }, open: sharedBrowser };
+  beforeAll(async () => {
+    lab.dist = await sharedClient();
+  });
   const failures = (results: Parameters<typeof judge>[0]): string[] =>
     judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
 
   it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
-    expect(failures(await luz(['warning', 'shimmer', 'lit'], { ...lab }))).toEqual([]);
+    expect(failures(await luz(['warning', 'shimmer', 'lit'], lab))).toEqual([]);
   });
 
   it('the measures notice a pattern fixed to the screen and lights that add up', async () => {

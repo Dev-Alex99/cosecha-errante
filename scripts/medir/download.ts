@@ -1,5 +1,5 @@
 import { extname } from 'node:path';
-import type { Browser } from 'puppeteer-core';
+import type { BrowserContext } from 'puppeteer-core';
 import type { Measures } from './budgets.ts';
 
 const ART = /^\.(png|webp|avif|jpg|svg|json)$/;
@@ -9,11 +9,11 @@ const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
  * Opens the production build as a player would and adds up what reaches the browser through the network, with the headers
  * and as the server compressed it.
  */
-export async function measureDownload(browser: Browser, url: string): Promise<Measures> {
+export async function measureDownload(tabs: BrowserContext, url: string): Promise<Measures> {
   const kB = { code: 0, art: 0, audio: 0 };
   const paths = new Map<string, string>();
   const problems: string[] = [];
-  const page = await browser.newPage();
+  const page = await tabs.newPage();
   page.on('pageerror', (error) => problems.push(String(error)));
   const cdp = await page.createCDPSession();
   cdp.on('Network.responseReceived', ({ requestId, response }) => {

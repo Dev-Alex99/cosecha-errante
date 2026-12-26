@@ -6,6 +6,7 @@ import { BUDGETS, judge, type BudgetName } from './medir/budgets.ts';
 import { measureCorrection, measureNetwork, measureRecovery } from './medir/net.ts';
 import { measureNet, medir } from './medir/run.ts';
 import { RULES, type QueueRule } from './medir/rules.ts';
+import { sharedBrowser } from './ver/shared.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/medir-test');
 
@@ -61,7 +62,7 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
   afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 
   it('sees every budget broken', async () => {
-    const { verdicts } = await medir(true, { work: WORK, spoil, rule: WORST });
+    const { verdicts } = await medir(true, { work: WORK, open: sharedBrowser, spoil, rule: WORST });
     const broken = verdicts.filter((v) => !v.ok).map((v) => v.name);
     // With --ci the time of the image is not even measured.
     const all = (Object.keys(BUDGETS) as BudgetName[]).filter((name) => name !== 'image');

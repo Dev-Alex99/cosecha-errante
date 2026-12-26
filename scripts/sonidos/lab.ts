@@ -7,11 +7,12 @@ import { Voices, type Ask } from '../../packages/client/src/sound/voices.ts';
 import { SOFTWARE_GPU, openBrowser, type OpenBrowser } from '../ver/browser.ts';
 import type { BrowserName } from '../ver/options.ts';
 import { buildClient } from '../ver/run.ts';
+import { stopPainting } from '../ver/page.ts';
 import { ScenarioServer } from '../ver/server.ts';
 import { channelsOf } from './measure.ts';
 import { openLibrary, readFile, renderMix, type Loaded, type Order } from './page.ts';
 
-const ROOT = resolve(import.meta.dirname, '../..');
+const WORK = resolve(import.meta.dirname, '../../.verify/sonidos');
 
 /** Something to ask for, and when, in seconds. */
 export type Request = [at: number, name: SoundName, ask?: Ask];
@@ -29,29 +30,26 @@ export class SoundLab {
   opened!: OpenBrowser;
   url = '';
   private server!: ScenarioServer;
-  private readonly work: string;
-  private readonly dist: string | null;
+  private own = false;
 
-  /** `dist`: a client already built with `buildClient`. */
-  constructor(work = join(ROOT, '.verify/sonidos'), dist: string | null = null) {
-    this.work = work;
-    this.dist = dist;
+  async open(browser: BrowserName = 'chrome'): Promise<void> {
+    rmSync(WORK, { recursive: true, force: true });
+    mkdirSync(WORK, { recursive: true });
+    const dist = join(WORK, 'cliente');
+    await buildClient(dist);
+    const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
+    const size = { width: 640, height: 360 };
+    await this.enter(await openBrowser({ browser, size }, join(WORK, 'perfil'), gpu), dist, null);
+    this.own = true;
   }
 
-  async open(browser: BrowserName = 'chrome', set: RecordedSet | null = null): Promise<void> {
-    rmSync(this.work, { recursive: true, force: true });
-    mkdirSync(this.work, { recursive: true });
-    const dist = this.dist ?? join(this.work, 'cliente');
-    if (!this.dist) await buildClient(dist);
+  /** Instead of `open`: in a browser already open, with a client already built. */
+  async enter(opened: OpenBrowser, dist: string, set: RecordedSet | null): Promise<void> {
+    this.opened = opened;
     this.server = new ScenarioServer(dist);
     this.url = await this.server.listen();
-    const size = { width: 640, height: 360 };
-    this.opened = await openBrowser(
-      { browser, size },
-      join(this.work, 'perfil'),
-      process.env.CI ? SOFTWARE_GPU : undefined,
-    );
-    this.page = await this.opened.browser.newPage();
+    this.page = await opened.tabs.newPage();
+    if (process.env.CI) await this.page.evaluateOnNewDocument(stopPainting);
     await this.page.goto(this.url);
     await this.page.waitForFunction(() => !!window.__ce);
     await this.use(set);
@@ -65,7 +63,7 @@ export class SoundLab {
   async close(): Promise<void> {
     await this.opened?.close().catch(() => {});
     this.server?.close();
-    rmSync(this.work, { recursive: true, force: true, maxRetries: 3 });
+    if (this.own) rmSync(WORK, { recursive: true, force: true, maxRetries: 3 });
   }
 
   async file(name: string): Promise<Float32Array[]> {

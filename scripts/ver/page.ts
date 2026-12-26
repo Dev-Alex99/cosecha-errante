@@ -23,8 +23,18 @@ interface Hook {
 /** What a burst keeps in the centre: the player, a point of the world, or an enemy and where it was at the start. */
 export type Subject = 'player' | { x: number; y: number; enemy?: number };
 
+/**
+ * How much of a frame reaches the graphics card. The game always works out all of it and asks for the same.
+ * - `all`: everything.
+ * - `offscreen`: only what it keeps in a texture, which a later frame may use. Nobody will look at the screen.
+ * - `none`: nothing, in a page nobody ever looks at.
+ */
+export type Paint = 'all' | 'offscreen' | 'none';
+
 interface Bench {
-  frame(ms: number, messages: number): Promise<Reply>;
+  frame(ms: number, messages: number, paint: Paint): Promise<Reply>;
+  /** Times the game asked the graphics card to draw something in the last frame, whether or not it was painted. */
+  draws: number;
   /** Keeps the pointer on a point of the world, wherever the camera goes. */
   look(x: number, y: number): void;
   /** Where the subject of a burst is on the screen. An enemy that is gone stays where it was last seen. */
@@ -80,6 +90,8 @@ export function installBench(): void {
   let heard: Heard[] = [];
   let hook: Hook | undefined;
   let callbacks = new Map<number, FrameRequestCallback>();
+  let paint: Paint = 'all',
+    onScreen = true;
   const timers = new Map<number, { at: number; every: number | null; run: () => void }>();
   const animations = new WeakMap<Animation, number>();
 
@@ -132,6 +144,29 @@ export function installBench(): void {
     }
   };
 
+  // Without a graphics card, filling in the pixels is nearly all the time of a frame.
+  const gl = WebGL2RenderingContext.prototype;
+  const bind = Reflect.get(gl, 'bindFramebuffer') as (...args: unknown[]) => void;
+  gl.bindFramebuffer = function (target, framebuffer) {
+    if (target !== this.READ_FRAMEBUFFER) onScreen = framebuffer === null;
+    bind.call(this, target, framebuffer);
+  };
+  for (const name of [
+    'drawArrays',
+    'drawElements',
+    'drawArraysInstanced',
+    'drawElementsInstanced',
+    'drawRangeElements',
+  ] as const) {
+    const draw = gl[name] as (...args: unknown[]) => void;
+    Object.defineProperty(gl, name, {
+      value(this: WebGL2RenderingContext, ...args: unknown[]) {
+        bench.draws++;
+        if (paint === 'all' || (paint === 'offscreen' && !onScreen)) draw.apply(this, args);
+      },
+    });
+  }
+
   function runTimers(): void {
     for (;;) {
       const due = [...timers].filter(([, t]) => t.at <= now).toSorted(([, a], [, b]) => a.at - b.at)[0];
@@ -175,7 +210,8 @@ export function installBench(): void {
   });
 
   const bench: Bench = {
-    async frame(ms, messages) {
+    draws: 0,
+    async frame(ms, messages, how) {
       while (received < messages) await new Promise<void>((resolve) => (wake = resolve));
       // The game's own handler of the last message runs after the count: let it finish.
       await new Promise((resolve) => realTimeout(resolve, 0));
@@ -184,6 +220,8 @@ export function installBench(): void {
         const { x, y } = toScreen(target);
         dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, button: -1 }));
       }
+      paint = how;
+      bench.draws = 0;
       const start = realNow();
       runTimers();
       const run = callbacks;
@@ -221,6 +259,15 @@ export function installBench(): void {
     },
   };
   window.__ver = bench;
+}
+
+/**
+ * For pages that move by themselves and nobody looks at. Without a graphics card, painting them takes the whole machine
+ * and what is being measured or waited for comes late.
+ */
+export function stopPainting(): void {
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'] as const)
+    WebGL2RenderingContext.prototype[name] = () => {};
 }
 
 /** The graphics driver behind the game, or null when it does not draw with WebGL. */

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launch, type Browser } from 'puppeteer-core';
+import { launch, type Browser, type BrowserContext } from 'puppeteer-core';
 import { guard } from '../orphans.ts';
 import type { BrowserName, Options } from './options.ts';
 
@@ -14,11 +14,19 @@ const REAL_GPU = ['--use-angle=gl', '--ignore-gpu-blocklist'];
 /** Software WebGL draws the same but at another speed, so it only serves to check that everything starts. */
 export const SOFTWARE_GPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
+/**
+ * Redrawing only a part of the interface reuses the rest if the graphics process has already let go of it, and then the
+ * soft edges are painted twice: two runs of the same command gave different pictures when the machine was busy.
+ */
+const SAME_PIXELS = '--disable-partial-raster';
+
 export const isSoftware = (renderer: string): boolean =>
   /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
 
 export interface OpenBrowser {
   browser: Browser;
+  /** Where to open pages. */
+  tabs: BrowserContext;
   close(): Promise<void>;
 }
 
@@ -38,12 +46,13 @@ export async function openBrowser(
       userDataDir: profile,
       protocolTimeout: 30_000,
       env: { ...process.env, TMPDIR: temporary },
-      args: name === 'chrome' ? [...gpu, '--hide-scrollbars'] : [],
+      args: name === 'chrome' ? [...gpu, '--hide-scrollbars', SAME_PIXELS] : [],
     });
     const orphans = guard(temporary);
     orphans.watch(0, browser.process()?.pid);
     return {
       browser,
+      tabs: browser.defaultBrowserContext(),
       async close() {
         // If it does not close when asked, the guard is still there to kill it.
         await browser.close();

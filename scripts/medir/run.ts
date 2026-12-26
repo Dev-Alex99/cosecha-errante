@@ -27,6 +27,8 @@ const NETWORK_SEEDS = 5;
 export interface Lab {
   /** Folder for this run. */
   work?: string;
+  /** Instead of opening a browser of its own. */
+  open?: () => Promise<OpenBrowser>;
   /** Changes a build before it is opened. */
   spoil?: (dist: string) => void;
   rule?: QueueRule;
@@ -158,7 +160,7 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
   const work = lab.work ?? join(ROOT, '.verify/medir');
   const production = join(work, 'produccion'),
     bench = join(work, 'cliente');
-  // Nobody looks at the picture in CI, and drawing a large one by software takes most of the time.
+  // In CI not even the size of the picture matters.
   const options: Options = {
     scenario: 'estres',
     steps: [],
@@ -186,14 +188,18 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
     };
     const net = measureNet(lab.rule ?? null);
 
-    opened = await openBrowser(options, join(work, 'perfil'), process.env.CI ? SOFTWARE_GPU : undefined);
-    const { browser } = opened;
-    const download = await measureDownload(browser, (await serve(production)).url);
+    const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
+    opened = await (lab.open?.() ?? openBrowser(options, join(work, 'perfil'), gpu));
+    const { browser, tabs } = opened;
+    const download = await measureDownload(tabs, (await serve(production)).url);
 
     const { server, url } = await serve(bench);
-    const page = await browser.newPage();
+    const page = await tabs.newPage();
+    await page.setViewport({ ...options.size, deviceScaleFactor: 1 });
     const cdp = await page.createCDPSession();
     const session = new Session(browser, page, server, options, work);
+    // Nobody looks at this picture. Only without --ci is it measured how long it takes to paint.
+    session.paint = ci ? 'none' : 'all';
     await page.evaluateOnNewDocument(installMeter);
     await session.open(url, SCENARIOS.estres, ci);
     const frames = await measureFrames(page, cdp, session, url, !ci);

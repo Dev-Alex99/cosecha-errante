@@ -5,27 +5,24 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test, vi } from 'vitest';
 import { createGameServer } from '../packages/server/src/http.ts';
-import { RoomManager, startClock } from '../packages/server/src/rooms.ts';
+import { ABSENT_AFTER_MS, RoomManager, startClock } from '../packages/server/src/rooms.ts';
 import { serveFile } from '../packages/server/src/static.ts';
 import { SEAT_GRACE_MS, Upgrade, computeStats } from '../packages/shared/src/index.ts';
-import { SOFTWARE_GPU, openBrowser, type OpenBrowser } from './ver/browser.ts';
+import type { OpenBrowser } from './ver/browser.ts';
 import { Live, loaded, portOf, tickOf } from './ver/live.ts';
 import { buildClient } from './ver/run.ts';
+import { browserFor, sharedClient } from './ver/shared.ts';
 
 /** Reloading and losing the network in a real browser, with the real clock: `pnpm ver` replaces both. */
 const OUT = resolve(import.meta.dirname, '../.verify/session-test');
-const dist = join(OUT, 'dist');
-const SIZE = { width: 640, height: 360 };
 /** `NAVEGADOR=firefox pnpm test scripts/session.test.ts`: slower, so `verify` only uses Chrome. */
 const BROWSER = process.env.NAVEGADOR === 'firefox' ? 'firefox' : 'chrome';
 
-let opened: OpenBrowser;
+let opened: OpenBrowser, dist: string;
 
 beforeAll(async () => {
-  await buildClient(dist);
-  // By software only where there is nothing else: it takes most of the machine.
-  const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
-  opened = await openBrowser({ browser: BROWSER, size: SIZE }, join(OUT, 'perfil'), gpu);
+  dist = await sharedClient();
+  opened = await browserFor(BROWSER);
 }, 60_000);
 afterAll(async () => {
   await opened.close();
@@ -169,12 +166,15 @@ together('a real browser', { timeout: 60_000 }, () => {
     await expect.poll(() => world.tick).toBeGreaterThan(10);
     const other = await context.newPage();
     await other.bringToFront();
+    // What was on its way has arrived. The server need not wait to miss them: any input from here on brings them back.
+    await sleep(200);
+    live.later(ABSENT_AFTER_MS);
     await expect.poll(() => world.players.get(0)!.absent).toBe(true);
     const { tick: stopped } = world;
     const [socket] = server.wss.clients;
     // Enough to notice if the client took the pause for a mute network.
     await sleep(3300);
-    expect(world.tick).toBe(stopped);
+    expect([world.tick, world.players.get(0)!.absent]).toEqual([stopped, true]);
     expect([...server.wss.clients]).toEqual([socket]);
     await page.bringToFront();
     await other.close();
@@ -236,7 +236,7 @@ together('a real browser', { timeout: 60_000 }, () => {
     vi.unstubAllEnvs();
 
     const origin = `http://localhost:${portOf(site)}`;
-    const page = await (await opened.browser.createBrowserContext()).newPage();
+    const page = await opened.tabs.newPage();
     const failed: string[] = [];
     page.on('response', (r) => r.status() < 400 || r.url().endsWith('/ws') || failed.push(r.url()));
     await page.goto(`${origin}${folder}/`);

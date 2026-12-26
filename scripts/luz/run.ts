@@ -1,6 +1,5 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { Browser } from 'puppeteer-core';
 import { ENEMIES, EnemyKind, SLAM_RADIUS, sec, type World } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, openBrowser, type OpenBrowser } from '../ver/browser.ts';
@@ -42,7 +41,10 @@ export const PARTS: readonly Part[] = ['legibility', 'warning', 'shimmer', 'lit'
 export interface Lab {
   work?: string;
   size?: Options['size'];
-  /** Changes the build before it is opened. */
+  /** A client already built, and a browser already open, instead of its own. */
+  dist?: string;
+  open?: () => Promise<OpenBrowser>;
+  /** Changes a copy of the client before it is opened. */
   spoil?: (dist: string) => void;
 }
 
@@ -96,19 +98,20 @@ const enemiesOf = (w: World): Body[] =>
 interface Visit {
   session: Session;
   server: ScenarioServer;
-  picture: (ms?: number) => Promise<Picture>;
+  /** Of the whole screen, or only of the part of the floor that will be looked at. */
+  picture: (only?: Box, ms?: number) => Promise<Picture>;
 }
 
 /** Plays scenarios one after another in the same browser. */
 class Studio {
   renderer = '';
-  private readonly browser: Browser;
+  private readonly opened: OpenBrowser;
   private readonly dist: string;
   private readonly work: string;
   private readonly size: Options['size'];
 
-  constructor(browser: Browser, dist: string, work: string, size: Options['size']) {
-    this.browser = browser;
+  constructor(opened: OpenBrowser, dist: string, work: string, size: Options['size']) {
+    this.opened = opened;
     this.dist = dist;
     this.work = work;
     this.size = size;
@@ -117,14 +120,20 @@ class Studio {
   async visit<T>(scenario: Scenario, look: (visit: Visit) => Promise<T>): Promise<T> {
     const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size: this.size };
     const server = new ScenarioServer(this.dist);
-    const page = await this.browser.newPage();
+    const { browser, tabs } = this.opened;
+    const page = await tabs.newPage();
     try {
       const url = await server.listen();
       await page.setViewport({ ...this.size, deviceScaleFactor: 1 });
-      const session = new Session(this.browser, page, server, options, this.work);
+      const session = new Session(browser, page, server, options, this.work);
+      session.silent = true;
       await session.open(url, scenario, Boolean(process.env.CI));
       this.renderer = session.renderer;
-      const seen = await look({ session, server, picture: (ms = FRAME_MS) => takePicture(page, session, ms) });
+      const seen = await look({
+        session,
+        server,
+        picture: (only, ms = FRAME_MS) => takePicture(page, session, ms, only),
+      });
       const errors = [...session.consoleErrors, ...server.errors];
       if (errors.length > 0) throw new Error(`el juego falla mientras se mide: ${errors[0]}`);
       return seen;
@@ -134,8 +143,8 @@ class Studio {
     }
   }
 
-  still(scenario: Scenario): Promise<Picture> {
-    return this.visit(scenario, ({ picture }) => picture());
+  still(scenario: Scenario, only?: Box): Promise<Picture> {
+    return this.visit(scenario, ({ picture }) => picture(only));
   }
 }
 
@@ -146,7 +155,7 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
     const dusk = await studio.visit(NIGHTFALL, async ({ picture, server }) => {
       const moments: Record<Sight, Legibility>[] = [];
       for (let i = 0; i < DUSK.moments; i++)
-        moments.push(legibility(await picture(DUSK.every), enemiesOf(server.world)));
+        moments.push(legibility(await picture(undefined, DUSK.every), enemiesOf(server.world)));
       return moments;
     });
     return { night: await of(SCENARIOS['noche-48']), fight: await of(SCENARIOS['pelea-48']), dusk };
@@ -163,7 +172,7 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
       studio.visit(EMPTY_NIGHT, async ({ session, picture }) => {
         await session.play(step);
         const frames: Picture[] = [];
-        for (let i = 0; i < FILM_FRAMES; i++) frames.push(await picture());
+        for (let i = 0; i < FILM_FRAMES; i++) frames.push(await picture(FLOOR));
         return shimmer(frames, FLOOR);
       });
     return {
@@ -174,28 +183,29 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
   },
 
   async lit(studio) {
-    const day = await studio.still(TEAM_BY_DAY);
+    const day = await studio.still(TEAM_BY_DAY, AROUND);
     return {
-      alone: litShare(await studio.still(ALONE), day, AROUND),
-      together: litShare(await studio.still(SCENARIOS.juntos), day, AROUND),
+      alone: litShare(await studio.still(ALONE, AROUND), day, AROUND),
+      together: litShare(await studio.still(SCENARIOS.juntos, AROUND), day, AROUND),
     };
   },
 };
 
 export async function luz<P extends Part>(
   parts: readonly P[],
-  { work = join(ROOT, '.verify/luz'), spoil, size = SIZE }: Lab = {},
+  { work = join(ROOT, '.verify/luz'), spoil, size = SIZE, ...shared }: Lab = {},
 ): Promise<Pick<Results, P | 'renderer'>> {
-  const dist = join(work, 'cliente');
+  const own = join(work, 'cliente');
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   let opened: OpenBrowser | undefined;
   try {
-    await buildClient(dist);
-    spoil?.(dist);
+    if (!shared.dist) await buildClient(own);
+    else if (spoil) cpSync(shared.dist, own, { recursive: true });
+    spoil?.(own);
     const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
-    opened = await openBrowser({ browser: 'chrome', size }, join(work, 'perfil'), gpu);
-    const studio = new Studio(opened.browser, dist, work, size);
+    opened = await (shared.open?.() ?? openBrowser({ browser: 'chrome', size }, join(work, 'perfil'), gpu));
+    const studio = new Studio(opened, shared.dist && !spoil ? shared.dist : own, work, size);
     const results: Partial<Results> = {};
     for (const part of parts) Object.assign(results, { [part]: await measures[part](studio) });
     results.renderer = studio.renderer;

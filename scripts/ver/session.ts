@@ -10,7 +10,7 @@ import { channelsOf, loudest, loudness, toDb, truePeak, wav } from '../sonidos/m
 import { renderMix } from '../sonidos/page.ts';
 import { isSoftware } from './browser.ts';
 import type { Direction, Focus, Options, Step } from './options.ts';
-import { installBench, joinPictures, readRenderer, type Reply, type Subject } from './page.ts';
+import { installBench, joinPictures, readRenderer, type Paint, type Reply, type Subject } from './page.ts';
 import type { ScenarioServer } from './server.ts';
 
 const FRAME_MS = 1000 / 60;
@@ -53,6 +53,10 @@ export class Session {
   /** Everything that happened with the sounds, in seconds of the game. */
   readonly heard: (Heard & { at: number })[] = [];
   renderer = '';
+  /** For all the frames. Null: the last one before each step. */
+  paint: Paint | null = null;
+  /** Nothing waits for its sounds, which are then not heard. */
+  silent = false;
   /** Game time since the first step. */
   time = 0;
   private volume: { lufs: number; máximo: number; pico: number } | null = null;
@@ -98,7 +102,7 @@ export class Session {
     }
     this.renderer = renderer;
     // It downloads them while people play, but here time does not wait for them.
-    await page.evaluate(() => window.__ce!.sound.library.load(true));
+    if (!this.silent) await page.evaluate(() => window.__ce!.sound.library.load(true));
     if (isSoftware(renderer) && !acceptSoftware)
       throw new Error(`el navegador dibuja por software (${renderer}): las capturas y tiempos no valdrían`);
 
@@ -130,14 +134,22 @@ export class Session {
     }
   }
 
-  /** Server, network and page move together: nobody runs ahead, whatever each one takes. */
-  async advance(ms: number, frame = FRAME_MS): Promise<void> {
+  /**
+   * Server, network and page move together: nobody runs ahead, whatever each one takes. Only the last frame can be looked
+   * at, so only that one reaches the screen, unless `paint` says something else for all of them.
+   */
+  async advance(ms: number, frame = FRAME_MS, paint = this.paint): Promise<void> {
     const frames = Math.ceil(ms / frame - 1e-6);
     for (let i = 0; i < frames; i++) {
       const dt = ms / frames;
       this.time += dt;
       this.server.advance(dt);
-      this.last = await this.page.evaluate((d, n) => window.__ver.frame(d, n), dt, this.server.delivered);
+      this.last = await this.page.evaluate(
+        (d, n, how) => window.__ver.frame(d, n, how),
+        dt,
+        this.server.delivered,
+        paint ?? (i === frames - 1 ? 'all' : 'offscreen'),
+      );
       for (const one of this.last.heard) this.heard.push({ ...one, at: this.time / 1000 });
       await this.server.receive(this.last.sent);
       while (this.releases.length > 0 && this.releases[0].at <= this.time)

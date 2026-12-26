@@ -3,6 +3,9 @@ import { readdirSync } from 'node:fs';
 /** The only place tests live. Vitest runs exactly these; check-files.mjs rejects tests anywhere else. */
 export const TEST_FILES = ['packages/*/test/**/*.test.ts', 'scripts/**/*.test.ts'];
 
+/** Those that open the game in a browser, with sharedBrowser (scripts/ver/shared.ts). The longest first. */
+export const BROWSER_TESTS = ['session', 'luz', 'medir', 'ver', 'sound'].map((name) => `scripts/${name}.test.ts`);
+
 const SKIPPED = new Set(['node_modules', 'dist', 'docs/auditorias']);
 
 /**

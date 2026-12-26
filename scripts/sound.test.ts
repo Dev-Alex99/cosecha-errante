@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RecordedSet } from '../packages/client/src/sound/library.ts';
 import { fromDb, type Manifest, type Sound } from '../packages/client/src/sound/sounds.ts';
@@ -10,6 +9,7 @@ import { problemsOf, listSet, readManifest } from './sonidos/manifest.ts';
 import { RATE, joinOf, loudest, toDb, truePeak, wav } from './sonidos/measure.ts';
 import type { Order } from './sonidos/page.ts';
 import { rows, table } from './sonidos/table.ts';
+import { browserFor, sharedClient } from './ver/shared.ts';
 
 /** `NAVEGADOR=firefox pnpm test scripts/sound.test.ts`: the same in Firefox. `verify` only uses Chrome. */
 const BROWSER = process.env.NAVEGADOR === 'firefox' ? 'firefox' : 'chrome';
@@ -83,7 +83,7 @@ function levelOf(wave: Float32Array, hz: number, from: number, to: number): numb
   return toDb((2 * Math.hypot(sin, cos)) / (end - start));
 }
 
-const lab = new SoundLab(resolve(import.meta.dirname, '../.verify/sound-test'));
+const lab = new SoundLab();
 
 /** What is heard of those requests, on the left. */
 async function hear(requests: Request[], seconds: number, how = {}, ...more: Order[]): Promise<Float32Array> {
@@ -92,7 +92,7 @@ async function hear(requests: Request[], seconds: number, how = {}, ...more: Ord
 }
 
 describe('the sound in a real browser', { timeout: 60_000 }, () => {
-  beforeAll(() => lab.open(BROWSER, TONES), 60_000);
+  beforeAll(async () => lab.enter(await browserFor(BROWSER), await sharedClient(), TONES), 60_000);
   afterAll(() => lab.close());
 
   it('gives back each sound as it is, and nothing before or after', async () => {
@@ -357,7 +357,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
   });
 
   it('asks for sound at the first gesture, sleeps with the tab hidden and wakes up with it', async () => {
-    const page = await lab.opened.browser.newPage();
+    const page = await lab.opened.tabs.newPage();
     try {
       await page.evaluateOnNewDocument(() => {
         const Native = AudioContext;
@@ -398,7 +398,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
       await page.keyboard.press('KeyV');
       expect(await open()).toBe(false);
 
-      const cover = await lab.opened.browser.newPage();
+      const cover = await lab.opened.tabs.newPage();
       await cover.bringToFront();
       await expect.poll(states).toEqual(['suspended']);
       await page.bringToFront();

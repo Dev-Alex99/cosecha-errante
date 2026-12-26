@@ -14,6 +14,8 @@ interface Particle {
   from: number;
   to: number;
   alpha: number;
+  /** See `Fx.guess`. */
+  guess: number;
 }
 
 const MAX_PARTICLES = 420;
@@ -23,6 +25,8 @@ export const rnd = (a: number, b: number): number => a + Math.random() * (b - a)
 export class Fx {
   /** In pixels of the world. */
   shake = 0;
+  /** The input that what comes next is for, while nobody knows whether the server agrees. 0 if there is nothing to know. */
+  guess = 0;
   private readonly particles: Particle[] = [];
   private readonly spare: Sprite[] = [];
   private readonly assets: Assets;
@@ -37,14 +41,19 @@ export class Fx {
 
   /** Lights up the floor for a moment, at night. */
   flash(x: number, y: number, flash: Flash): void {
-    this.lights.flash(x, y, flash);
+    this.lights.flash(x, y, flash, this.guess);
   }
 
   jolt(strength: number): void {
     this.shake = Math.max(this.shake, strength);
   }
 
-  add(name: SpriteName | ClipName, x: number, y: number, o: Partial<Omit<Particle, 's'>> & { tint?: number }): void {
+  add(
+    name: SpriteName | ClipName,
+    x: number,
+    y: number,
+    o: Partial<Omit<Particle, 's' | 'guess'>> & { tint?: number },
+  ): void {
     if (this.particles.length >= MAX_PARTICLES) return;
     const s = this.spare.pop() ?? addSprite(this.layer, this.assets.sprite('px'));
     s.texture = this.assets.sprite(name);
@@ -52,10 +61,17 @@ export class Fx {
     s.position.set(x, y);
     s.tint = o.tint ?? 0xffffff;
     s.rotation = 0;
-    const p: Particle = { s, vx: 0, vy: 0, g: 0, max: o.life ?? 0.4, from: 1, to: 1, alpha: 1, life: 0.4, ...o };
+    const { guess } = this;
+    const p: Particle = { s, vx: 0, vy: 0, g: 0, max: o.life ?? 0.4, from: 1, to: 1, alpha: 1, life: 0.4, guess, ...o };
     s.scale.set(p.from);
     s.alpha = p.alpha;
     this.particles.push(p);
+  }
+
+  /** It never happened: all that came of it goes away. */
+  undo(guess: number): void {
+    for (const p of this.particles) if (p.guess === guess) p.life = 0;
+    this.lights.undo(guess);
   }
 
   puff(x: number, y: number, tint: number, count: number, speed: number, g = -20): void {

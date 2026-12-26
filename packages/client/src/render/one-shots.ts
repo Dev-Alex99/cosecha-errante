@@ -13,6 +13,8 @@ interface OneShot {
   lift: number;
   flip: 1 | -1;
   since: number;
+  /** See `Fx.guess`. */
+  guess: number;
 }
 
 /** What plays whole at a point, even if whoever did it is gone: the death of an enemy, what is seen of a blow. */
@@ -26,14 +28,23 @@ export class OneShots {
   }
 
   /** The point is where its feet go. */
-  add(art: ClipArt, x: number, y: number, flip: 1 | -1 = 1, lift = 0): void {
+  add(art: ClipArt, x: number, y: number, flip: 1 | -1 = 1, lift = 0, guess = 0): void {
     const { layers, assets, time } = this.scene;
     let one = this.all.find((o) => o.art === null);
     if (!one) {
-      one = { figure: new Figure(layers, assets.sprite('px')), art, x, y, lift, flip, since: time };
+      one = { figure: new Figure(layers, assets.sprite('px')), art, x, y, lift, flip, since: time, guess };
       this.all.push(one);
     }
-    Object.assign(one, { art, x, y, lift, flip, since: time });
+    Object.assign(one, { art, x, y, lift, flip, since: time, guess });
+  }
+
+  /** It never happened. */
+  undo(guess: number): void {
+    for (const one of this.all)
+      if (one.art && one.guess === guess) {
+        one.art = null;
+        one.figure.hide();
+      }
   }
 
   draw(): void {

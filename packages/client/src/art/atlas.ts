@@ -14,6 +14,7 @@ export type SpriteName =
   | Exclude<keyof typeof DRAWINGS, 'player'>
   | 'soilWet'
   | 'px'
+  | 'head'
   | 'glow'
   | 'shadow'
   | 'ring'
@@ -41,7 +42,6 @@ export interface Assets {
   image(name: SpriteName | ClipName): HTMLCanvasElement;
   clip(name: ClipName): ClipArt;
   shell: Texture;
-  head: Texture;
   leg: Texture;
   ground: Texture;
 }
@@ -184,6 +184,7 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
   const { source } = texture(atlas);
   const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
 
+  textures.set('head', texture(head()));
   for (const [name, art] of clips) textures.set(name, firstOf(art));
 
   return {
@@ -195,7 +196,6 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
     image: (n) => images.get(n) ?? cut(sheet, textures.get(n)!),
     clip: (n) => clips.get(n)!,
     shell: texture(shell()),
-    head: texture(head()),
     leg: texture(hide(92, 74)),
     ground: texture(ground()),
   };

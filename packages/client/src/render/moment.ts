@@ -1,4 +1,18 @@
-import type { EnemyView, Flight, PlayerView, ShotKind, Snapshot } from '@ce/shared';
+import {
+  BEAST,
+  Deed,
+  Phase,
+  TICK_RATE,
+  helps,
+  type CropKind,
+  type EnemyView,
+  type Flight,
+  type PlayerView,
+  type PlotView,
+  type ShotKind,
+  type Snapshot,
+} from '@ce/shared';
+import type { Mood } from '../entities/beast.ts';
 
 /** The moment that is drawn: between two snapshots, from 0 (`a`) to 1 (`b`). */
 export interface Moment {
@@ -10,6 +24,26 @@ export interface Moment {
 /** A shot of this player, shown without waiting for the server. */
 export interface Ghost extends Flight {
   kind: ShotKind;
+  /** Of the input that fired it. */
+  seq: number;
+  /** Ticks of its flight that go by in each tick. Less than 1 if it must land when the rest of the screen gets there. */
+  pace: number;
+}
+
+/** What someone started to do, and how many ticks ago, with decimals. `start` is the tick of the game when it began. */
+export interface DeedNow {
+  deed: Deed;
+  crop: CropKind;
+  age: number;
+  start: number;
+}
+
+/** This player, as the client predicts them. */
+export interface Mine {
+  moving: boolean;
+  dashT: number;
+  /** `None` if the last thing they did is not a prediction: then it is in the snapshots, as those of the others. */
+  deed: DeedNow;
 }
 
 /** Everything there is to draw. The same object in every frame: whoever keeps it must copy it. */
@@ -20,6 +54,9 @@ export interface FrameData extends Moment {
   y: number;
   aim: number;
   ghosts: readonly Ghost[];
+  mine: Mine;
+  /** What each plot looks like at this moment. */
+  plots: readonly PlotView[];
   /** The plot they can reach, or -1. */
   hintPlot: number;
 }
@@ -38,6 +75,80 @@ export const happened = (tick: number, now: number): boolean => tick <= now + EA
 
 /** Whether what `b` tells has already happened. Until then, whoever is not in `b` any more is still there. */
 export const arrived = ({ a, b, t }: Moment): boolean => happened(b.tick, b.tick - (1 - t) * (b.tick - a.tick));
+
+/** Whether something that `b` brings is already there. `before` is what `a` says of it, if it had it. */
+export const present = (m: Moment, before: object | undefined): boolean => before !== undefined || arrived(m);
+
+/** Writes in `out` the last thing a player of `b` had started to do at that moment. */
+export function deedAt({ a, b, t }: Moment, next: PlayerView, out: DeedNow): DeedNow {
+  const between = b.tick - a.tick;
+  const age = next.deedAge - (1 - t) * between;
+  const before = playerOf(a, next.id);
+  const started = age >= 0 || !before;
+  const { deed, deedCrop, deedAge } = started ? next : before;
+  out.deed = deed;
+  out.crop = deedCrop;
+  out.age = started ? Math.max(0, age) : deedAge + t * between;
+  out.start = (started ? b : a).tick - deedAge;
+  return out;
+}
+
+/** What a player is doing at the moment that is drawn. */
+export interface BodyNow {
+  downed: boolean;
+  absent: boolean;
+  dashT: number;
+  moving: boolean;
+  deed: DeedNow;
+}
+export const createDeed = (): DeedNow => ({ deed: Deed.None, crop: 0, age: 0, start: 0 });
+export const createBody = (): BodyNow => ({
+  downed: false,
+  absent: false,
+  dashT: 0,
+  moving: false,
+  deed: createDeed(),
+});
+
+/** Writes it in `out`. One's own body does what is predicted, and what only the server decides when it is seen. */
+export function bodyAt(f: Moment & Partial<Pick<FrameData, 'me' | 'mine'>>, p: PlayerView, out: BodyNow): BodyNow {
+  const mine = p.id === f.me ? f.mine : undefined;
+  out.downed = p.downed;
+  out.absent = p.absent;
+  out.dashT = mine ? mine.dashT : p.dashT;
+  out.moving = mine ? mine.moving && !p.downed : p.moving;
+  if (mine && mine.deed.deed !== Deed.None) Object.assign(out.deed, mine.deed);
+  else deedAt(f, p, out.deed);
+  return out;
+}
+
+const at = { x: 0, y: 0 };
+/** The teammate that a player standing at (x, y) is raising. */
+export function helpedBy({ b }: Moment, helper: PlayerView, x: number, y: number): PlayerView | undefined {
+  at.x = x;
+  at.y = y;
+  for (const p of b.players) if (p.downed && !p.absent && helps(helper, at, p)) return p;
+  return undefined;
+}
+
+/** Ticks from one step of the beast to the next, at its usual pace. */
+const BEAST_STRIDE = (Math.PI / 1.7) * TICK_RATE;
+
+/** Steps the beast has taken by then, with decimals. Two of its feet touch the ground at each whole one. */
+export const stepsAt = ({ a, b, t }: Moment): number =>
+  (lerp(a.progress, b.progress, t) * BEAST.journey * TICK_RATE) / BEAST_STRIDE;
+
+/** Food under which it looks for something to eat. */
+const HUNGRY = 20;
+
+export function moodOf({ phase, food, walk }: Snapshot): Mood {
+  if (phase === Phase.Lobby) return 'rest';
+  if (phase === Phase.Won) return 'arrive';
+  if (phase === Phase.Lost) return 'die';
+  if (walk === 0) return 'stop';
+  if (food < HUNGRY) return 'hungry';
+  return walk > 1 ? 'trot' : 'walk';
+}
 
 export interface Doing {
   state: string;

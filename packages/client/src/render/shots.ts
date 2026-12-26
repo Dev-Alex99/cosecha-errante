@@ -3,7 +3,7 @@ import { SHOT_CARDS } from '../entities/index.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
-import { lerp, type FrameData } from './moment.ts';
+import { lerp, present, type FrameData } from './moment.ts';
 
 /** They fly at the height of the chest. */
 const HEIGHT = 5;
@@ -18,14 +18,15 @@ export class Shots {
     this.scene = scene;
   }
 
-  draw({ a, b, t, me, ghosts }: FrameData): void {
+  draw(f: FrameData): void {
+    const { a, b, t, me, ghosts } = f;
     this.used = 0;
     this.stance.time = this.scene.time;
     for (const s of b.shots.values()) {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
       if (s.owner === me && SHOTS[s.kind].predicted) continue;
-      const o = a.shots.get(s.id) ?? s;
-      this.drawOne(s.kind, lerp(o.x, s.x, t), lerp(o.y, s.y, t), s.life);
+      const o = a.shots.get(s.id);
+      if (present(f, o)) this.drawOne(s.kind, lerp(o?.x ?? s.x, s.x, t), lerp(o?.y ?? s.y, s.y, t), s.life);
     }
     for (const g of ghosts) this.drawOne(g.kind, g.x, g.y, g.life);
     for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();

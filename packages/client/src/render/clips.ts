@@ -33,6 +33,12 @@ export const toBlow = (clip: ClipName): Drawn => ({ clip, pace: 'toBlow' });
 /** For the state that starts when the blow lands: it starts in the frame of the blow. */
 export const fromBlow = (clip: ClipName): Drawn => ({ clip, pace: 'fromBlow' });
 
+/**
+ * How the body of a player does something once. Until it is drawn, code moves whatever the body looks like at that
+ * moment, for that many ticks; a clip lasts what it lasts.
+ */
+export type Gesture = Drawn | { motion: Motion; ticks: number };
+
 /** What an icon or something that flies off shows of it. */
 export const pictureOf = (clip: Clip): SpriteName | ClipName => (isDrawn(clip) ? clip.clip : clip.sprite);
 
@@ -51,12 +57,17 @@ export interface Stance {
   id: number;
   flip: 1 | -1;
   moving: boolean;
+  /** Pixels from its centre down to its feet. */
+  feet: number;
   /** Pixels over the ground. Its shadow stays there. */
   lift: number;
   /** Ticks it has been doing it, and those left until it ends or 0 if nobody knows. With decimals. */
   age: number;
   left: number;
-  /** Of a plant: how far it is through its stage, from 0 to 1. */
+  /**
+   * From 0 to 1: how far a plant is through its stage, a gesture through its time, or whoever fell through getting up.
+   * Of the beast, the steps it has taken, with decimals.
+   */
   progress: number;
   /** Of a player. */
   color: number;
@@ -67,6 +78,7 @@ export const createStance = (): Stance => ({
   id: 0,
   flip: 1,
   moving: false,
+  feet: 0,
   lift: 0,
   age: 0,
   left: 0,
@@ -138,6 +150,40 @@ export const lie: Motion = (body) => {
   body.rotation = Math.PI / 2;
 };
 
+// PROVISIONAL, like all that moves a still image: enough to see who does what and when, until each one is drawn.
+
+/** From 0 up to 1 and back. */
+const once = (progress: number): number => Math.sin(progress * Math.PI);
+export const recoil: Motion = (body, { flip, progress }) => {
+  body.x -= flip * 3 * (1 - progress);
+};
+export const swing: Motion = (body, { flip, progress }) => {
+  body.rotation = flip * 0.5 * once(progress);
+  body.y -= 2 * once(progress);
+};
+export const stoop: Motion = (body, { progress }) => {
+  body.scale.x *= 1 + 0.15 * once(progress);
+  body.scale.y *= 1 - 0.35 * once(progress);
+};
+export const pour: Motion = (body, { flip, progress }) => {
+  body.rotation = flip * 0.35 * once(progress);
+};
+export const pull: Motion = (body, { progress }) => {
+  body.scale.y *= 1 + 0.25 * once(progress);
+};
+export const topple: Motion = (body, { progress }) => {
+  body.rotation = (Math.PI / 2) * progress;
+};
+export const getUp: Motion = (body, { progress }) => {
+  body.rotation = (Math.PI / 2) * (1 - progress);
+};
+export const kneel: Motion = (body, { time }) => {
+  body.scale.y = 0.8 + Math.sin(time * 9) * 0.05;
+};
+export const jump: Motion = (body, { time, id }) => {
+  body.y -= Math.abs(Math.sin(time * 7 + id)) * 5;
+};
+
 export const sway: Motion = (body, { time, id }) => {
   body.rotation = Math.sin(time * 1.8 + id) * 0.04;
 };
@@ -157,6 +203,47 @@ export const bounce: Motion = (body, { time, id }) => {
   body.y -= Math.abs(Math.sin(time * 4 + id)) * 4;
   body.scale.set(0.8);
 };
+/** About to disappear: it comes and goes. */
+export const blink: Motion = (body, stance) => {
+  bounce(body, stance);
+  body.visible = Math.sin(stance.time * 20) >= 0;
+};
+
+// PROVISIONAL: the head of the beast.
+/** In time with its steps: `progress` is how far it has walked, in half turns of its legs. */
+export const nod: Motion = (body, { progress }) => {
+  const walked = progress * Math.PI;
+  body.x += Math.sin(walked * 2) * 3;
+  body.y += Math.sin(walked) * 4;
+};
+export const plead: Motion = (body, stance) => {
+  nod(body, stance);
+  body.rotation = Math.sin(stance.time * 2) * 0.05;
+};
+export const bow: Motion = (body, { time }) => {
+  body.x -= 6;
+  body.rotation = 0.12 + Math.sin(time * 1.5) * 0.03;
+};
+export const arrive: Motion = (body, { time }) => {
+  body.rotation = Math.sin(time * 2.5) * 0.08 - 0.06;
+};
+export const die: Motion = (body, { age }) => {
+  const down = Math.min(1, age / 30);
+  body.x -= 14 * down;
+  body.rotation = 0.3 * down;
+};
+export const gulp: Motion = (body, { progress }) => {
+  body.x += 8 * once(progress);
+};
+export const shudder: Motion = (body, { progress }) => {
+  body.x += Math.sin(progress * 40) * 5 * (1 - progress);
+};
+/** With little life left. */
+export const limp: Motion = (body, { time }) => {
+  const size = 1 + Math.max(0, Math.sin(time * 7)) ** 6 * 0.05;
+  body.scale.set(size, 2 - size);
+};
+
 export const beat: Motion = (body, { time }) => {
   const size = heartbeat(time);
   body.scale.set(size, 2 - size);

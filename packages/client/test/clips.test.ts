@@ -240,15 +240,19 @@ describe('las capas', () => {
 
 describe('el daño y la muerte', () => {
   it('el daño va encima de lo que esté haciendo, sin taparlo, y se ve entero', () => {
-    const { w, enemy, advance } = battle();
+    const { w, enemy, enemies, advance } = battle();
     while (enemy.state !== 'warn') advance(() => {});
     w.hurtEnemy(enemy, 1, 0, 0, 0, 0);
+    // As the game does with the event.
+    const { x, y } = enemy;
+    enemies.struck(EnemyKind.Tick, x, y);
     const over: { hurt: number; bite: number; tint: number }[] = [];
     const [body] = visible(scene.layers.bodies);
     for (let i = 0; i < 4; i++) advance(() => over.push({ hurt: seen(HURT), bite: seen(BITE), tint: body.tint }));
     const during = over.filter(({ hurt }) => hurt >= 0);
     expect(new Set(during.map(({ hurt }) => hurt))).toEqual(new Set([0, 1]));
-    expect(during).toHaveLength((lengthOf(clips.get(HURT)!.timeline) / EVERY) * 4);
+    // The blow was known before the first of these frames.
+    expect(during).toHaveLength((lengthOf(clips.get(HURT)!.timeline) / EVERY) * 4 - 1);
     expect(over.every(({ bite }) => bite >= 0)).toBe(true);
     expect(over[0].tint).toBe(ENEMY_CARDS[EnemyKind.Tick].hurt.tint);
     expect(over.at(-1)).toMatchObject({ hurt: -1, tint: 0xffffff });

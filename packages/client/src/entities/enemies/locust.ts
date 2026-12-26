@@ -1,9 +1,10 @@
 import type { EnemyKind, StateOf } from '@ce/shared';
 import type { Act, EnemyCard } from '../card.ts';
-import { COMMON_SOUNDS, HURT, PARASITE_DEATH, commonClips, warning } from './common.ts';
+import { COMMON_SOUNDS, HURT, PARASITE, PARASITE_DEATH, commonClips, warning } from './common.ts';
 
 export const locust: EnemyCard<StateOf<typeof EnemyKind.Locust>> = {
   clips: { ...commonClips('locust'), eat: warning('locust') },
+  ...PARASITE,
   hurt: HURT,
   death: PARASITE_DEATH,
   rings: null,

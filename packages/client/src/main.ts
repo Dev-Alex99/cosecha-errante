@@ -9,12 +9,12 @@ import {
   type ServerMessage,
 } from '@ce/shared';
 import { Game } from './game.ts';
-import { $, Hud } from './hud.ts';
+import { $, Hud, mark } from './hud.ts';
 import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
 import { View } from './render/view.ts';
 import { MissingArt } from './art/atlas.ts';
-import { play, startSound } from './sound/audio.ts';
+import { startSound } from './sound/audio.ts';
 import { Library } from './sound/library.ts';
 import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
@@ -74,6 +74,7 @@ function showLobby(phase: number): void {
   const solo = code === '';
   controls.enabled = phase === Phase.Playing;
   if (phase === Phase.Playing) {
+    if (lobby.open) mark('close', lobby);
     lobby.close();
     return;
   }
@@ -99,7 +100,9 @@ function showLobby(phase: number): void {
   $('#lobbyTitle').textContent = title;
   $('#lobbyText').textContent = text;
   $('#go').textContent = go;
-  if (!lobby.open) lobby.showModal();
+  if (lobby.open) return;
+  lobby.showModal();
+  mark('open', lobby);
 }
 
 /** For tests, with `?dificultad=alta`: whoever makes a room, or plays alone, chooses for everybody. */
@@ -164,6 +167,7 @@ function connectionNotice(text: string): void {
 function fail(text: string): void {
   $('#status').textContent = '';
   $('#error').textContent = text;
+  mark('fail', $('#error'));
   setBusy(false);
 }
 
@@ -192,7 +196,7 @@ $('#play').onsubmit = (e) => {
   const room = codeInput.value.trim().toUpperCase();
   if (room.length === 4) online({ t: 'join', name: playerName(), code: room });
   else {
-    $('#error').textContent = 'El código tiene 4 caracteres.';
+    fail('El código tiene 4 caracteres.');
     codeInput.focus();
   }
 };
@@ -233,7 +237,7 @@ const { library, player } = startSound(recorded);
 setUpVolume(player, controls);
 document.addEventListener('click', (e) => {
   const button = (e.target as Element).closest('button');
-  if (button) play(button.id === 'leave' ? 'cancel' : 'accept');
+  if (button) mark(button.id === 'leave' ? 'cancel' : 'accept', button);
 });
 
 // For `pnpm ver`. Vite replaces MODE with a constant, so the production build drops this block (check-build.mjs).

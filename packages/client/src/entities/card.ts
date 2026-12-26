@@ -1,9 +1,10 @@
-import { Stage, type Did, type PlotView } from '@ce/shared';
+import { Stage, type Deed, type PlotView } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
-import type { Clip, Overlay } from '../render/clips.ts';
+import type { Clip, Gesture, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
 import type { Light } from '../render/lights.ts';
 import type { Cue } from '../sound/audio.ts';
+import type { Reaction } from './beast.ts';
 
 // The card of each entity says how it looks, what light it gives and how it sounds. A missing part does not compile.
 // What is not seen, lit or heard is said too: `null` for the first two, and for a sound `silent` or `missing`.
@@ -19,24 +20,44 @@ export interface Act {
    * nothing to see. Without it, the drawing is still to be done: `pnpm arte faltan` lists it.
    */
   clip?: ClipName | null;
+  /** What the beast does with its head meanwhile. */
+  beast?: Reaction;
   /** The same always, or one for each `a`. */
   sound: Cue | ((a: number) => Cue);
 }
 export const soundOf = ({ sound }: Act, a: number): Cue => (typeof sound === 'function' ? sound(a) : sound);
 
-export interface EventCard extends Act {
-  /**
-   * Whether it is the answer to what a player does, shown as soon as it arrives. The rest waits until the enemies, which
-   * are drawn about 100 ms late, get to that moment.
-   */
-  atOnce: boolean;
+/**
+ * What a player does, seen on their body too. In `show`, `a` is where they aim, from 0 to 255. One's own starts with the
+ * key and that of the others when they are drawn doing it, about 100 ms late.
+ */
+export interface DeedCard extends Act {
+  /** Null if the body shows it in another way. */
+  gesture: Gesture | null;
+}
+
+export interface Burning {
+  /** Over the body, again and again. */
+  clip?: ClipName | null;
+  /** From time to time, while it lasts. */
+  show: Show | null;
+  /** In place of its own. */
+  light: Light;
+  /** Again and again. */
+  sound: Cue;
 }
 
 /** One entry for each state its file in shared declares. */
 export interface EnemyCard<State extends PropertyKey = string> {
   clips: Readonly<Record<State, Clip>>;
+  /** When it gets into the game. Its clip is seen in place of that of its first state, while it does nothing else. */
+  birth: { clip?: ClipName | null; sound: Cue };
+  /** What is seen and heard of each blow it takes, and what goes over its body meanwhile. */
+  struck: Act;
   hurt: Overlay;
-  death: EventCard;
+  /** Over whatever it is doing, for as long as it burns. */
+  burning: Burning;
+  death: Act;
   /** Radius of the circle that shows where the blow of a state will land. */
   rings: Readonly<Partial<Record<State, number>>> | null;
   /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */
@@ -68,15 +89,27 @@ export function growthOf({ stage, progress }: PlotView): Growth | null {
   return growth === 'sprout' && progress > TALL_FROM ? 'tall' : growth;
 }
 
+export interface Loot {
+  /** On the ground, in the store and on its way to the mouth. */
+  lie: Clip;
+  /** On the ground too, when it is about to disappear. */
+  last: Clip;
+  drop: Act;
+  /** When it starts to be `last`. */
+  expiring: Act;
+  /** Nobody picked it up. */
+  lost: Act;
+}
+
 export interface CropCard {
   clips: Readonly<Record<Growth, Clip>>;
-  /** Harvested: on the ground, in the store and on its way to the mouth. */
-  pickup: Clip;
+  /** Harvested. */
+  pickup: Loot;
   lights: Readonly<Record<Growth, Light | null>>;
   /** Each one plays once, when its stage starts. */
   sounds: Readonly<Record<Growth | 'awaken', Cue>>;
-  /** The player uses it as a weapon, without waiting for the server. */
-  use: Act;
+  /** A player uses it as a weapon. */
+  use: DeedCard;
 }
 
 export interface ShotCard {
@@ -84,9 +117,12 @@ export interface ShotCard {
   light: Light | null;
   /** When it leaves. */
   sound: Cue;
+  /** It got to the end without hitting anybody. */
+  spent: Act;
 }
 
-export type Bearing = 'rest' | 'walk' | 'dash' | 'down';
+/** What a player goes on doing: `help` is raising a teammate, `away` having no connection, and the last two the end. */
+export type Bearing = 'rest' | 'walk' | 'dash' | 'down' | 'help' | 'away' | 'cheer' | 'grieve';
 
 export interface PlayerCard {
   color: number;
@@ -96,5 +132,5 @@ export interface PlayerCard {
   sounds: Readonly<Record<Bearing, Cue>>;
 }
 
-/** What a player does by themselves, without waiting for the server. What `Use` does is in the card of each crop. */
-export type PlayerActs = Readonly<Record<Exclude<keyof typeof Did, 'Use'>, Act>>;
+/** `Use` is in the card of each crop. */
+export type DeedCards = Readonly<Record<Exclude<keyof typeof Deed, 'None' | 'Use'>, DeedCard>>;

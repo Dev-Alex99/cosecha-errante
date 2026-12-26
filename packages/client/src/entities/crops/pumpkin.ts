@@ -1,8 +1,8 @@
 import { BOMB } from '@ce/shared';
-import { bounce, lob, struggle, swell } from '../../render/clips.ts';
+import { lob, struggle, swell, swing } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { Act, CropCard, ShotCard } from '../card.ts';
-import { PLANT_LIGHTS, PLANT_SOUNDS, SPROUTS } from './common.ts';
+import { PLANT_LIGHTS, PLANT_SOUNDS, SPROUTS, lootOf } from './common.ts';
 
 export const pumpkin: CropCard = {
   clips: {
@@ -10,12 +10,12 @@ export const pumpkin: CropCard = {
     ripe: { sprite: 'ripePumpkin', motion: swell },
     restless: { sprite: 'ripePumpkin', motion: struggle },
   },
-  pickup: { sprite: 'ripePumpkin', motion: bounce },
+  pickup: lootOf('ripePumpkin'),
 
   lights: PLANT_LIGHTS,
 
   sounds: { ...PLANT_SOUNDS, awaken: 'awakenPumpkin' },
-  use: { show: null, sound: 'throwBomb' },
+  use: { gesture: { motion: swing, ticks: 8 }, show: null, sound: 'throwBomb' },
 };
 
 export const bomb: ShotCard = {
@@ -23,6 +23,8 @@ export const bomb: ShotCard = {
   light: null,
   // Throwing it is what should sound, and it lands with an event.
   sound: 'silent',
+  // It lands, and that is another event.
+  spent: { show: null, clip: null, sound: 'silent' },
 };
 
 const BOOM_FLASH: Flash = { radius: 100, color: 0xffdc96, night: 1, halo: 0, up: 0, seconds: 0.35 };

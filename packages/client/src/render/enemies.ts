@@ -1,11 +1,13 @@
 import { ENEMIES, TICK_RATE, type EnemyKind, type EnemyView } from '@ce/shared';
-import { BURNING } from '../entities/enemies/common.ts';
+import type { ClipArt } from '../art/atlas.ts';
+import { frameAt, lengthOf } from '../art/timeline.ts';
+import type { Burning } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
-import { Actors, showAlarm, showBar, showWarning, type Actor } from './actors.ts';
-import { createStance, playOnce, pose } from './clips.ts';
+import { Actors, showAlarm, showBar, showHurt, showWarning, type Actor } from './actors.ts';
+import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
-import { arrived, lerp, stateAt, type FrameData } from './moment.ts';
+import { arrived, lerp, present, stateAt, type FrameData } from './moment.ts';
 
 /** From the centre of an enemy to its feet. */
 const FEET = 5;
@@ -25,7 +27,10 @@ export class Enemies {
   draw(f: FrameData): void {
     const { a, b } = f;
     this.stance.time = this.scene.time;
-    for (const e of b.enemies.values()) this.drawOne(f, a.enemies.get(e.id) ?? e, e);
+    for (const e of b.enemies.values()) {
+      const before = a.enemies.get(e.id);
+      if (present(f, before)) this.drawOne(f, before ?? e, e);
+    }
     // Whoever died between the two is still alive until its death is shown.
     if (!arrived(f)) for (const e of a.enemies.values()) if (!b.enemies.has(e.id)) this.drawOne(f, e, e);
     this.actors.sweep();
@@ -42,9 +47,19 @@ export class Enemies {
     return found;
   }
 
+  born(id: number): void {
+    this.actors.get(id).bornAt = this.scene.time;
+  }
+
+  /** A blow landed there on one of that kind. */
+  struck(kind: EnemyKind, x: number, y: number): void {
+    const actor = this.actors.nearest(kind, x, y);
+    if (actor) actor.hurtAt = this.scene.time;
+  }
+
   /** Between `o`, as it was in the first snapshot, and `e`, as it is in the second. */
   private drawOne(f: FrameData, o: EnemyView, e: EnemyView): void {
-    const { assets, lights, fx, time } = this.scene,
+    const { assets, lights, time } = this.scene,
       { stance } = this;
     const x = lerp(o.x, e.x, f.t),
       y = lerp(o.y, e.y, f.t);
@@ -66,9 +81,13 @@ export class Enemies {
     stance.lift = s.lift;
     stance.age = age;
     stance.left = Math.max(0, (def.states[state].ticks ?? 0) - age);
-    pose(assets, s.figure, card.clips[state], x, y + FEET, stance);
+    stance.feet = FEET;
+    const birth = this.birthOf(s, e.kind, state);
+    if (birth) s.figure.draw(birth, frameAt(birth.timeline, this.sinceBirth(s)), x, y + FEET, stance);
+    else pose(assets, s.figure, card.clips[state], x, y + FEET, stance);
     s.figure.depth = y;
-    this.drawHurt(s, e.hurt);
+    if (e.hurt) s.figure.body.tint = card.hurt.tint;
+    showHurt(this.scene, s, card.hurt.clip, stance);
     s.shadow.visible = !s.figure.grounded;
     s.shadow.position.set(x, y + FEET);
     s.shadow.scale.set(def.radius / 9);
@@ -76,24 +95,35 @@ export class Enemies {
 
     showWarning(s, x, y, card.rings?.[state]);
     if (card.alarms?.[state]) showAlarm(s, x, y, def.radius, time);
-    if (e.burning) {
-      lights.add(x, y, BURNING);
-      if (Math.random() < 0.25) fx.puff(x, y - 6, 0xffa030, 1, 16);
-    } else if (card.light) lights.add(x, y, card.light);
+    this.drawFire(s, card.burning, e.burning);
+    if (!e.burning && card.light) lights.add(x, y, card.light);
   }
 
-  /** Over whatever it is doing, so that a blow never hides that it is about to strike. */
-  private drawHurt(s: Actor, hurt: boolean): void {
-    const { assets, layers, time } = this.scene;
-    const card = ENEMY_CARDS[s.kind as EnemyKind].hurt;
-    if (hurt) s.figure.body.tint = card.tint;
-    if (hurt && !s.hurt) s.hurtAt = time;
-    s.hurt = hurt;
-    // Most of the time nobody has just been hurt: nothing to draw, not even to hide.
-    if (!card.clip || s.hurtAt === -Infinity) return;
-    s.over ??= new Figure(layers, assets.sprite('px'));
-    const ticks = (time - s.hurtAt) * TICK_RATE;
-    if (!playOnce(s.over, assets.clip(card.clip), ticks, s.x, s.y + FEET, this.stance)) s.hurtAt = -Infinity;
-    s.over.depth = s.y + 0.01;
+  /** Its first moments, or null once they are over or if it already does something else. */
+  private birthOf(s: Actor, kind: EnemyKind, state: string): ClipArt | null {
+    const { clip } = ENEMY_CARDS[kind].birth;
+    if (!clip || s.bornAt === -Infinity) return null;
+    const art = this.scene.assets.clip(clip);
+    const over = this.sinceBirth(s) >= lengthOf(art.timeline) || state !== Object.keys(ENEMIES[kind].states)[0];
+    if (over) s.bornAt = -Infinity;
+    return over ? null : art;
+  }
+  private sinceBirth(s: Actor): number {
+    return (this.scene.time - s.bornAt) * TICK_RATE;
+  }
+
+  private drawFire(s: Actor, { clip, show, light }: Burning, burning: boolean): void {
+    const { assets, layers, lights, fx, time } = this.scene;
+    if (!burning) {
+      s.fire?.hide();
+      return;
+    }
+    lights.add(s.x, s.y, light);
+    if (Math.random() < 0.25) show?.(fx, s.x, s.y, 0);
+    if (!clip) return;
+    s.fire ??= new Figure(layers, assets.sprite('px'));
+    const art = assets.clip(clip);
+    s.fire.draw(art, frameAt(art.timeline, time * TICK_RATE + s.id), s.x, s.y + FEET, this.stance);
+    s.fire.depth = s.y + 0.01;
   }
 }

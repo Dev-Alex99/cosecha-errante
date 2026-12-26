@@ -117,9 +117,9 @@ it('de quien ya no está no se acuerda, aunque otro lleve luego su número', () 
 
 it('un jugador que esquiva no anda, y uno caído no hace nada más', () => {
   const player = { ...see(alone()).players[0], moving: true };
-  expect(bearingOf(player)).toBe('walk');
-  expect(bearingOf({ ...player, dashT: 3 })).toBe('dash');
-  expect(bearingOf({ ...player, dashT: 3, downed: true })).toBe('down');
+  expect(bearingOf(player, false, Phase.Playing)).toBe('walk');
+  expect(bearingOf({ ...player, dashT: 3 }, false, Phase.Playing)).toBe('dash');
+  expect(bearingOf({ ...player, dashT: 3, downed: true }, false, Phase.Playing)).toBe('down');
 });
 
 it('un disparo suena al salir', () => {

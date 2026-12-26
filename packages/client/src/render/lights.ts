@@ -28,6 +28,8 @@ interface Burning {
   x: number;
   y: number;
   left: number;
+  /** See `Fx.guess`. */
+  guess: number;
 }
 const MAX_FLASHES = 12;
 const HALO = 0.75;
@@ -72,14 +74,19 @@ export class Lights {
     s.alpha = light.halo * part;
   }
 
-  flash(x: number, y: number, flash: Flash): void {
+  flash(x: number, y: number, flash: Flash, guess = 0): void {
     let free = this.flashes.find((f) => f.left <= 0);
     if (!free) {
       if (this.flashes.length === MAX_FLASHES) return;
-      free = { flash, x, y, left: 0 };
+      free = { flash, x, y, left: 0, guess };
       this.flashes.push(free);
     }
-    Object.assign(free, { flash, x, y, left: flash.seconds });
+    Object.assign(free, { flash, x, y, left: flash.seconds, guess });
+  }
+
+  /** It never happened. */
+  undo(guess: number): void {
+    for (const f of this.flashes) if (f.guess === guess) f.left = 0;
   }
 
   /** When every light is in: the floor and the bodies take them. The rectangle is the part of the world on the screen. */

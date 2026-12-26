@@ -1,10 +1,11 @@
 import type { Cue } from '../../packages/client/src/sound/audio.ts';
 import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sounds.ts';
-import { BEAST_SOUNDS, JOURNEY_SOUNDS } from '../../packages/client/src/entities/beast.ts';
-import { soundOf } from '../../packages/client/src/entities/card.ts';
+import { BEAST_SOUNDS, JOURNEY_SOUNDS, STEP, beast } from '../../packages/client/src/entities/beast.ts';
+import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
-import { PLAYER_ACTS, PLAYER_CARDS } from '../../packages/client/src/entities/player.ts';
+import { COMINGS, DEED_CARDS, PLAYER_CARDS } from '../../packages/client/src/entities/player.ts';
+import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
 import { CROPS, ENEMIES, Ev, Shot, type CropKind, type EnemyKind } from '../../packages/shared/src/index.ts';
 
 /** Something that happens in the game, and the sound its card asks for. */
@@ -20,24 +21,39 @@ export function rows(): Row[] {
   const add = (who: string, cues: Readonly<Record<string, Cue>>): void => {
     for (const [what, cue] of Object.entries(cues)) all.push({ who, what, cue });
   };
+  const acts = (who: string, some: Readonly<Record<string, Act>>): void => {
+    for (const [what, act] of Object.entries(some)) add(who, { [what]: soundOf(act, 0) });
+  };
   for (const [kind, { name }] of Object.entries(ENEMIES)) {
     const card = ENEMY_CARDS[Number(kind) as EnemyKind];
-    add(name, { ...card.sounds, death: soundOf(card.death, 0) });
+    add(name, {
+      ...card.sounds,
+      birth: card.birth.sound,
+      struck: soundOf(card.struck, 0),
+      burning: card.burning.sound,
+      death: soundOf(card.death, 0),
+    });
   }
   CROPS.forEach(({ name }, crop) => {
     const card = CROP_CARDS[crop as CropKind];
-    add(name, { ...card.sounds, use: soundOf(card.use, 0) });
+    const { drop, expiring, lost } = card.pickup;
+    add(name, card.sounds);
+    acts(name, { use: card.use, drop, expiring, lost });
   });
-  for (const [name, kind] of Object.entries(Shot)) add('Disparo', { [name]: SHOT_CARDS[kind].sound });
+  for (const [name, kind] of Object.entries(Shot)) {
+    add('Disparo', { [name]: SHOT_CARDS[kind].sound });
+    acts('Disparo', { [`${name}.spent`]: SHOT_CARDS[kind].spent });
+  }
   add('Jugador', PLAYER_CARDS[0].sounds);
-  for (const [name, act] of Object.entries(PLAYER_ACTS)) add('Jugador', { [name]: soundOf(act, 0) });
-  // The death of each enemy and the plant that wakes up are already in their cards.
+  acts('Jugador', { ...DEED_CARDS, ...COMINGS });
+  // The blows and the death of each enemy, and the plant that wakes up are already in their cards.
   for (const [name, type] of Object.entries(Ev))
-    if (type !== Ev.Kill && type !== Ev.Awaken)
+    if (type !== Ev.Kill && type !== Ev.Hit && type !== Ev.Awaken)
       add('Suceso', { [name]: soundOf(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }), 0) });
   add('Bestia', BEAST_SOUNDS);
+  acts('Bestia', { step: STEP, ...beast });
   add('Travesía', JOURNEY_SOUNDS);
-  add('Interfaz', { accept: 'accept', cancel: 'cancel', choose: 'choose' });
+  for (const [name, { sound }] of Object.entries(SCREEN_CARDS)) add('Interfaz', { [name]: sound });
   return all;
 }
 

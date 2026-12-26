@@ -6,4 +6,5 @@ export const pebble: ShotCard = {
   light: null,
   // The act of firing it already sounds.
   sound: 'silent',
+  spent: { show: null, sound: 'missing' },
 };

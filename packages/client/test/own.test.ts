@@ -434,3 +434,44 @@ describe('la respuesta del servidor', () => {
     expect(settle([[10, Deed.Fire, Crop.Corn], first], {}).own.now.deed).toBe(Deed.None);
   });
 });
+
+describe('la parcela que toca este jugador', () => {
+  const plant = () => {
+    const s = structuredClone(farAway().game.latest!);
+    Object.assign(s, { ack: 0, events: [] });
+    s.plots[0].stage = Stage.Empty;
+    const own = new OwnDeeds();
+    const act = (seq: number): unknown => own.interact(seq, PLOT.x, PLOT.y, Crop.Corn, s);
+    act(1);
+    return { s, own, act };
+  };
+
+  it('no vuelve a la pantalla de antes mientras quede algo suyo sin contestar', () => {
+    const { s, own, act } = plant();
+    for (let i = 0; i < PLAYER.interactCooldown; i++) own.tick();
+    act(2);
+    const news = structuredClone(s);
+    news.plots[0].stage = Stage.Dry;
+    const answer = (ack: number, type: GameEvent['type'], deed: Deed): void => {
+      const { x, y } = PLOT;
+      Object.assign(news, { ack, tick: s.tick + 2 * ack, events: [{ type, x, y, a: 0, target: 0 }] });
+      own.settle(news, { ...news.players[0], deed, deedCrop: Crop.Corn, deedAge: 0 });
+    };
+    answer(1, Ev.Plant, Deed.Plant);
+    expect(own.plot(0, s.tick + 50)).toMatchObject({ stage: Stage.Growing });
+    answer(2, Ev.Water, Deed.Water);
+    expect(own.plot(0, s.tick)).not.toBeNull();
+    expect(own.plot(0, s.tick + 50)).toBeNull();
+    expect(own.plot(1, s.tick)).toBeNull();
+  });
+
+  it('al olvidar, nada de lo de antes cuenta', () => {
+    const { s, own, act } = plant();
+    own.forget();
+    expect([own.now.deed, own.farm, own.plot(0, s.tick)]).toEqual([Deed.None, null, null]);
+    expect(act(1)).toMatchObject({ deed: Deed.Plant });
+    own.forget();
+    expect(own.settle({ ...s, ack: 9 }, { ...s.players[0], deed: Deed.None })).toEqual([]);
+    expect(own.plot(0, s.tick)).toBeNull();
+  });
+});

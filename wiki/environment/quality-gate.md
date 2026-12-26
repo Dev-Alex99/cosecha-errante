@@ -3,7 +3,6 @@
 - 2026-12-26: la primera versión de `pnpm verify` (PR #6) pasó su propia CI y sus pruebas. Un revisor independiente, con el encargo de colar infracciones en vez de leer el código, encontró tres huecos: `globalThis.Math.random()`, referencias de triple barra y pruebas de cliente sin comprobar tipos. Se cerraron en `6a74f55`.
 - Aprendizaje: las herramientas de las que depende todo se revisan atacándolas.
 - 2026-12-26: typescript-eslint 8.77 no cargaba con TypeScript 7.1; por eso se eligió oxlint.
-
 - 2026-12-26: el revisor del PR #12 tumbó el servidor con un cliente que nunca lee las respuestas, un caso que ni la auditoría ni el constructor habían visto. Confirma la regla: red, simulación y herramientas pasan por un revisor que ataca.
 - 2026-12-26: el revisor del PR #23 borró tres reglas del juego y `pnpm repetir` siguió diciendo «IGUAL»: detectaba 46 de 71 cambios pequeños porque las partidas grabadas nunca llegaban a ciertas situaciones. El mismo día, 13 de 26 cambios de números no movían la tabla de `pnpm equilibrio` (issue #27).
 - Aprendizaje: una herramienta que da permiso se prueba rompiendo a propósito lo que vigila y contando cuántas roturas ve. Que sus propias pruebas pasen no dice nada.
@@ -12,5 +11,17 @@
 - 2026-12-26: `perMessageDeflate`, `setNoDelay` y otros ajustes sobreviven siempre a `romper`: no cambian lo que pasa, solo cuánto cuesta. Un superviviente es una pregunta, no un fallo.
 - 2026-12-26: Chrome avisa de que cierra la conexión de una página al congelarla, pero el servidor la ve abierta hasta que despierta. Firefox da a una página oculta un fotograma tras 1, 2, 4, 8… s; Chrome, ninguno.
 - 2026-12-26: `pnpm equilibrio --contra` compara unas 1300 cifras. Con las mismas reglas y otras semillas, un margen del 95% daba 45 «cambios» por informe; el margen que usa, uno en 30 informes (issue #27).
+- 2026-12-26 (PR #35): al añadir un enemigo de prueba, cuatro pruebas ajenas se ponían en rojo porque fijaban el resultado exacto de partidas enteras. Una prueba así no distingue un fallo de un cambio de contenido (`77c94bf`).
 
-Relacionado: [bases técnicas](../decisions/technical-foundations.md).
+## Puntos ciegos conocidos
+
+A 26 dic 2026, según los PR #31 a #52:
+
+- **`pnpm repetir`:** `IGUAL` no dice nada de lo que ninguna partida usa, como las mejoras del PR #33. Y quitar un suceso que ya nadie lee deja de dar `IGUAL` aunque nadie lo note al jugar (issue #53).
+- **`pnpm romper`:** no cambia números, no ejecuta lo que necesita WebGL (`render/`, `art/`) ni las pruebas de `scripts/`. Si el tope de tiempo no alcanza, deja roturas sin probar y lo dice al final: 90 de 173 en el PR #49.
+- **`pnpm equilibrio`:** no puede decir si una decisión se entiende. Una revisión con otras semillas sacó a la luz una regla fija que el PR daba por empate (solo maíz con 2 jugadores).
+- **`pnpm luz`:** `verify` solo ejecuta una parte (avisos, hormigueo y noche con cuatro juntos). Un dibujo nuevo poco legible pasa la puerta.
+- **`pnpm sonidos medir`:** dice si un sonido satura o tapa un aviso, no si gusta.
+- **CI dibuja por software:** los límites de tiempo real necesitan otro valor allí. El PR #48 falló al medir un 8% de CPU donde en local salía menos del 2%.
+
+Relacionado: [bases técnicas](../decisions/technical-foundations.md), [lo que nunca se probó](never-tested.md).

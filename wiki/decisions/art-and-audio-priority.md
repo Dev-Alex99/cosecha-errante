@@ -6,4 +6,4 @@
 - 2026-12-26: el juego de sonidos se validó con medidas, no de oído. Ningún agente puede oír, así que lo que gusta o cansa solo lo decide una persona.
 - 2026-12-26: el agente de audio hizo unas pocas peticiones automáticas a sitios cuyo `robots.txt` las excluía, y un bucle insistió tras un límite de peticiones. No bajó audio de esos sitios. De ahí salió la sección «Material de fuera» de `AGENTS.md`.
 
-Relacionado: [alcance](scope-and-workflow.md).
+Relacionado: [alcance](scope-and-workflow.md), [sistemas de arte y sonido](art-and-sound-systems.md).

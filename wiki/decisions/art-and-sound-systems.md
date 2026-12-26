@@ -1,0 +1,32 @@
+# Sistemas de arte y sonido (capa 4)
+
+Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier estilo. El estilo y los sonidos los elige el propietario; el 26 dic 2026 aún no había respondido y la pieza de referencia (issue #40) esperaba por eso.
+
+## Clips (`2423f4c`, PR #45)
+
+- 2026-12-26: un dibujo es un archivo de TypeScript con una letra por píxel: un agente lo escribe, lo compara en un diff y lo compone con funciones. También vale una hoja PNG.
+- 2026-12-26: el atlas se sube al repositorio y CI compara sus bytes. Para que salga igual en cualquier máquina, el codificador WebP va en WebAssembly, con versión fija y sin SIMD.
+- 2026-12-26: los golpes se anclan al tick de la simulación y no a la duración del clip, para que el golpe se vea cuando ocurre aunque cambie el dibujo.
+- 2026-12-26: la garrapata animada es provisional y no decide el estilo.
+
+## Luz (`c6463cb`, PR #44)
+
+- 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.
+- 2026-12-26: callejón sin salida, sumar las luces. Con cuatro jugadores juntos, el 53% del suelo a su alrededor parecía de día; contando solo la más fuerte, el 23%.
+- 2026-12-26: la luz no arregla los dibujos. De día, con protanopia, costaba ver a 16 de 37 enemigos; de noche, el chile despierto siguió siendo el peor con las seis luces que se probaron para él. Quedó para el arte.
+
+## Sonido (`3bd34c2`, PR #48)
+
+- 2026-12-26: un aviso contra quien escucha baja los efectos 8 dB y no los 5 de la especificación. En una pelea de 48 enemigos, con 5 se distinguían 16 de 26 avisos; con 8, 23. Con 10 serían todos, pero cada aviso hundiría la pelea.
+- 2026-12-26: el azar del sonido se separó de `Math.random`. Un sonido gastaba un número y movía las partículas de todas las capturas.
+- 2026-12-26: el formato se elige descodificando 20 ms de Opus, no por el nombre del navegador.
+- 2026-12-26: los sonidos grabados de prueba no se subieron. Adoptarlos obliga a decidir antes la descarga (1.651 kB frente a 800) y a bajar la memoria (89,5 MB de un límite de 90): cifras y opciones en los issues #39 y #40.
+
+## Gestos (`2b70b05`, PR #52)
+
+- 2026-12-26: lo que hace un jugador viaja en su estado, con los ticks que lleva, y no como suceso. Así lo ve también quien se perdió el instante, a cambio de que de un compañero solo llegue lo último que hizo.
+- 2026-12-26: lo que se deduce de comparar dos snapshots no se añadió a la red.
+- 2026-12-26: el gesto propio empieza al pulsar y se deshace si el servidor no lo hizo. Con cortes de red de 400 ms se deshicieron 14 de 1500; con hasta un 2% de pérdida, ninguno.
+- 2026-12-26: las tablas de lo que falta crecieron al terminar (estados sin animación, de 63 de 68 a 137 de 146). No era un retroceso: antes no se veía.
+
+Relacionado: [prioridad de arte y audio](art-and-audio-priority.md), [contenido por piezas](content-as-pieces.md), [lo que nunca se probó](../environment/never-tested.md).

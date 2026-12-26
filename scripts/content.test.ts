@@ -45,17 +45,17 @@ describe('an id does not compile', () => {
   it.each([
     [
       'a crop without its file, its awakened plant or its sprite',
-      'Pumpkin: 2 }',
-      'Pumpkin: 2, Onion: 3 }',
+      'Crop = {',
+      'Crop = { New: 99,',
       ['client/src/hud.ts', 'client/src/view.ts', 'shared/src/content/ids.ts', REGISTRY],
     ],
-    ['a parasite without its file or its sprite', 'Locust: 2 }', 'Locust: 2, Slug: 6 }', [LOOKS, REGISTRY]],
-    ['a boss without its file or its sprite', 'Boss = {}', 'Boss = { Mole: 18 }', [LOOKS, REGISTRY]],
-    ['a shot without its file or its look', 'EnemyKernel: 4 }', 'EnemyKernel: 4, Ring: 5 }', [LOOKS, REGISTRY]],
+    ['a parasite without its file or its sprite', 'Parasite = {', 'Parasite = { New: 99,', [LOOKS, REGISTRY]],
+    ['a boss without its file or its sprite', 'Boss = {', 'Boss = { New: 99,', [LOOKS, REGISTRY]],
+    ['a shot without its file or its look', 'Shot = {', 'Shot = { New: 99,', [LOOKS, REGISTRY]],
     [
       'an awakened plant without its crop, its file or its sprite',
-      'Pumpkin: 5 }',
-      'Pumpkin: 5, Onion: 11 }',
+      'Awakened = {',
+      'Awakened = { New: 99,',
       [LOOKS, 'shared/src/content/ids.ts', REGISTRY],
     ],
   ])('%s', (_, from, to, files) => {
@@ -63,11 +63,11 @@ describe('an id does not compile', () => {
   });
 
   it('two pieces with the same id, as when two branches take the same one', () => {
-    const line = '  [Parasite.Locust]: locust,\n';
+    const line = '  [Parasite.Tick]: tick,\n';
     expect(
       broken(
-        [IDS, 'Locust: 2 }', 'Locust: 2, Slug: 2 }'],
-        [`packages/${REGISTRY}`, line, `${line}  [Parasite.Slug]: tick,\n`],
+        [IDS, 'Parasite = {', 'Parasite = { New: 0,'],
+        [`packages/${REGISTRY}`, line, `${line}  [Parasite.New]: tick,\n`],
       ),
     ).toEqual([REGISTRY]);
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Btn,
+  CROPS,
   Crop,
   DAY_TICKS,
   ENEMIES,
@@ -169,7 +170,7 @@ describe('jugador ausente', () => {
     expect(snapshot.players[1]).toMatchObject({ absent: true, moving: false, dashT: 0 });
     expect(snapshot.players[0].absent).toBe(false);
     expect(player(host, 1).mover).toMatchObject({ x, y });
-    expect(host.world.stock).toEqual([6, 3, 1]);
+    expect(host.world.stock).toEqual(CROPS.map((crop) => crop.start));
   });
 
   it('reiniciar la partida no lo hace volver', () => {
@@ -309,7 +310,7 @@ describe('fuera de una partida en curso', () => {
     place(host, 0, PLOTS[0].x, PLOTS[0].y);
     const stock = [...w.stock];
     for (let seq = 1; seq <= 120; seq++) {
-      host.input(0, input({ seq, buttons: Btn.Use | Btn.Interact, crop: seq % 3 }));
+      host.input(0, input({ seq, buttons: Btn.Use | Btn.Interact, crop: seq % CROPS.length }));
       host.step();
     }
     expect(w.stock).toEqual(stock);

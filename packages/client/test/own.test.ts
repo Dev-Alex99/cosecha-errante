@@ -218,7 +218,45 @@ it('la planta cambia cuando la pantalla llega, no cuando llega la noticia', () =
   expect(late).toBeLessThanOrEqual(2);
 });
 
+it('contestada su orden, la parcela vuelve a ir con el resto de la pantalla', () => {
+  const far = standing();
+  press(far, Btn.Interact);
+  far.pass(ROUND);
+  far.drawn.length = 0;
+  Object.assign(far.world.plots[0], { stage: Stage.Ripe, crop: Crop.Corn });
+  const { tick } = far.world;
+  far.pass(ROUND);
+  const { a, b, t } = far.drawn.find(({ plots }) => plots[0].stage === Stage.Ripe)!;
+  expect(a.tick + t * (b.tick - a.tick)).toBeGreaterThanOrEqual(tick);
+});
+
+it('con otra conexión no espera respuesta de la anterior', () => {
+  const far = standing();
+  press(far, Btn.Interact);
+  far.connect();
+  far.pass(ROUND);
+  expect(far.undone).toEqual([]);
+  const { mine, plots, b } = far.drawn.at(-1)!;
+  expect(mine.deed.deed).toBe(Deed.None);
+  expect(plots[0]).toEqual(b.plots[0]);
+});
+
 describe('si el servidor lo rechaza', () => {
+  it('si mientras tanto hace otra cosa, esa sigue', () => {
+    const far = standing();
+    far.pass(DELAY);
+    press(far, Btn.Interact);
+    const { seq } = far.sent.at(-1)!;
+    Object.assign(far.world.plots[0], { stage: Stage.Growing, crop: Crop.Chili });
+    far.pass(DELAY);
+    press(far, Btn.Fire);
+    while (far.undone.length === 0) far.pass(1);
+    expect(far.undone).toEqual([seq]);
+    expect(far.drawn.at(-1)!.mine.deed.deed).toBe(Deed.Fire);
+    far.pass(ROUND);
+    expect(far.undone).toEqual([seq]);
+  });
+
   it('lo que ya volaba desaparece con el gesto', () => {
     const far = standing();
     far.pass(DELAY);
@@ -331,4 +369,20 @@ it('lo rechazado no se lleva los sucesos de otros', () => {
   expect(own.interact(5, PLOT.x, PLOT.y, Crop.Corn, s)).toMatchObject({ deed: Deed.Plant });
   expect(own.settle(s, s.players[0])).toEqual([5]);
   expect(s.events).toHaveLength(1);
+});
+
+it('lo que hizo otro en otra parcela no se toma por lo suyo', () => {
+  const far = farAway();
+  const planted = { type: Ev.Plant, x: PLOT.x, y: PLOT.y, a: Crop.Corn, target: 0 };
+  const settle = (event: GameEvent): number[] => {
+    const s = structuredClone(far.game.latest!);
+    const own = new OwnDeeds();
+    s.plots[0].stage = Stage.Empty;
+    own.interact(5, PLOT.x, PLOT.y, Crop.Corn, s);
+    Object.assign(s, { ack: 5, events: [event] });
+    return own.settle(s, { ...s.players[0], deed: Deed.Plant, deedCrop: Crop.Corn, deedAge: 0 });
+  };
+  expect(settle(planted)).toEqual([]);
+  for (const other of [{ x: 0 }, { y: 0 }, { a: Crop.Chili }, { type: Ev.Water }])
+    expect(settle({ ...planted, ...other })).toEqual([5]);
 });

@@ -1,14 +1,14 @@
-import { Texture } from 'pixi.js';
+import { Texture, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Crop, Deed, World, decodeSnapshot, encodeSnapshot, type PlayerView } from '@ce/shared';
+import { Crop, Deed, Phase, World, decodeSnapshot, encodeSnapshot, type PlayerView, type Snapshot } from '@ce/shared';
 import { timelineOf } from '../src/art/timeline.ts';
 import { OneShots } from '../src/render/one-shots.ts';
 import { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { Lights } from '../src/render/lights.ts';
 import { createDeed, type FrameData } from '../src/render/moment.ts';
-import type { Stance } from '../src/render/clips.ts';
-import { PLAYER_CARDS } from '../src/entities/player.ts';
+import { play, type Stance } from '../src/render/clips.ts';
+import { PLAYER_CARDS, PLAYER_HURT, bearingOf, deedCard } from '../src/entities/player.ts';
 import { Players } from '../src/render/players.ts';
 
 let scene: Scene;
@@ -144,4 +144,57 @@ it('lo que se dibuja entero en un sitio también se quita si no pasó', () => {
   oneShots.undo(7);
   oneShots.draw();
   expect(visible()).toEqual([0]);
+});
+
+it('un gesto dibujado dura lo que su clip, y el golpe va encima', () => {
+  const texture = new Texture();
+  const art = {
+    timeline: timelineOf({ ticks: [4, 6], loop: false, impact: null }),
+    layers: { body: [0, 1].map(() => ({ texture, ax: 0, ay: 0 })) },
+    height: 1,
+  };
+  Object.assign(scene.assets, { clip: () => art });
+  const drawnNow = (): number =>
+    scene.layers.bodies.children.filter((s) => s.visible && (s as Sprite).texture === texture).length;
+  const card = deedCard(Deed.Water, Crop.Corn)!;
+  const { gesture } = card;
+  card.gesture = play('tick.bite');
+  const during = [0, 9, 10].map((age) => {
+    drawn({}, doing(Deed.Water, age));
+    return drawnNow();
+  });
+  card.gesture = gesture;
+  expect(during).toEqual([1, 1, 0]);
+
+  PLAYER_HURT.clip = 'tick.hurt';
+  players.struck(0);
+  const hurt = [0, 0.3, 0.4].map((seconds) => {
+    scene.time = 5 + seconds;
+    drawn({});
+    return drawnNow();
+  });
+  delete PLAYER_HURT.clip;
+  expect(hurt).toEqual([1, 1, 0]);
+});
+
+it('cada uno se dibuja en su sitio: este jugador donde se predice, y los demás entre dos noticias', () => {
+  const w = new World(1);
+  for (const id of [0, 1]) w.addPlayer(id);
+  const at = (x: number): Snapshot => {
+    for (const p of w.players.values()) p.mover.x = x;
+    return decodeSnapshot(encodeSnapshot(w));
+  };
+  const mine = { moving: false, dashT: 0, deed: createDeed() };
+  players.draw({ a: at(0), b: at(40), t: 0.25, me: 0, x: 100, y: 0, aim: 0, mine } as unknown as FrameData);
+  expect(scene.layers.bodies.children.filter((s) => s.visible).map(({ x }) => x)).toEqual([100, 10]);
+});
+
+it('sin conexión, y al final de la travesía, cada uno está a lo suyo', () => {
+  const body = { downed: false, absent: false, dashT: 0, moving: false };
+  expect(bearingOf({ ...body, absent: true }, false, Phase.Playing)).toBe('away');
+  expect([Phase.Lobby, Phase.Won, Phase.Lost].map((phase) => bearingOf(body, false, phase))).toEqual([
+    'rest',
+    'cheer',
+    'grieve',
+  ]);
 });

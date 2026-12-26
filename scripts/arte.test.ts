@@ -294,7 +294,17 @@ describe('the table of what is missing', () => {
     ]);
     expect(of('Sucesos')).toContain('Boom');
     expect(of('Sucesos')).not.toContain('Kill');
-    expect(all.find(({ what }) => what === 'Night')!.clips).toBeNull();
+    // What needs no drawing, because something else shows it.
+    expect(all.filter(({ clips }) => clips === null).map(({ who, what }) => `${who} ${what}`)).toEqual([
+      'Jugador Dash',
+      'Maíz expiring',
+      'Chile expiring',
+      'Calabaza expiring',
+      'Disparos Bomb.spent',
+      'Bestia go.effect',
+      'Bestia pain.effect',
+      ...['Flame', 'Night', 'Dawn', 'Dash', 'Shoot'].map((name) => `Sucesos ${name}`),
+    ]);
     expect(new Set(all.map(({ who, what }) => `${who} ${what}`)).size).toBe(all.length);
   });
 });

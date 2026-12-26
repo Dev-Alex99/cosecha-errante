@@ -258,6 +258,52 @@ describe('el daño y la muerte', () => {
     expect(over.at(-1)).toMatchObject({ hurt: -1, tint: 0xffffff });
   });
 
+  it('al aparecer se ve entero su nacimiento, y luego lo que hace', () => {
+    const { enemy, enemies, advance } = battle();
+    const birth = card.birth as { clip?: ClipName };
+    birth.clip = DIE;
+    enemies.born(enemy.id);
+    const film: { born: number; walking: boolean }[] = [];
+    for (let i = 0; i < 8; i++) advance(() => film.push({ born: seen(DIE), walking: seen(WALK) >= 0 }));
+    delete birth.clip;
+    const during = film.filter(({ born }) => born >= 0);
+    expect([...new Set(during.map(({ born }) => born))]).toEqual([0, 1, 2, 3]);
+    expect(film.every(({ born, walking }) => born >= 0 !== walking)).toBe(true);
+    expect(film.at(-1)!.walking).toBe(true);
+  });
+
+  it('si ya hace otra cosa, no se le ve nacer', () => {
+    const { enemy, enemies, advance } = battle();
+    const birth = card.birth as { clip?: ClipName };
+    while (enemy.state !== 'warn') advance(() => {});
+    advance(() => {});
+    birth.clip = DIE;
+    enemies.born(enemy.id);
+    const film: number[] = [];
+    advance(() => film.push(seen(DIE)));
+    delete birth.clip;
+    expect(new Set(film)).toEqual(new Set([-1]));
+  });
+
+  it('el fuego va encima de lo que haga, da su luz y se apaga con él', () => {
+    const lit: unknown[] = [];
+    Object.assign(scene.lights, { add: (_x: number, _y: number, light: unknown) => void lit.push(light) });
+    const { enemy, advance } = battle();
+    const { burning } = card;
+    burning.clip = HURT;
+    enemy.burn = 12;
+    const film: { fire: boolean; walking: boolean; lit: boolean }[] = [];
+    for (let i = 0; i < 10; i++)
+      advance(() => {
+        film.push({ fire: seen(HURT) >= 0, walking: seen(WALK) >= 0, lit: lit.includes(burning.light) });
+        lit.length = 0;
+      });
+    delete burning.clip;
+    expect(film.some(({ fire }) => fire)).toBe(true);
+    expect(film.every(({ fire, walking, lit: light }) => walking && fire === light)).toBe(true);
+    expect(film.at(-1)!.fire).toBe(false);
+  });
+
   it('la muerte empieza donde y cuando se deja de ver al enemigo, y se ve entera aunque ya no exista', () => {
     const { w, enemy, enemies, oneShots, advance } = battle();
     advance(() => {});

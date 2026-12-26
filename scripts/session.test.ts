@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { rmSync } from 'node:fs';
 import { connect, createServer, type AddressInfo, type Server } from 'node:net';
 import { join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { createGameServer, type GameServer } from '../packages/server/src/http.ts';
@@ -82,8 +83,12 @@ async function joinRoom(code: string): Promise<ServerMessage> {
   return JSON.parse((await answer)[0].data) as ServerMessage;
 }
 const tick = (): Promise<number> => page.evaluate(() => window.__ce?.game?.latest?.tick ?? -1);
-const banner = (): Promise<string | null> =>
-  page.evaluate(() => document.querySelector('#banner.show')?.textContent ?? null);
+/** What the player can read about the connection, if it is really on the screen. */
+const notice = (): Promise<string> =>
+  page.evaluate(() => {
+    const el = document.querySelector('#notice');
+    return el?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent : '';
+  });
 
 /** The page creates a room and starts the game, with as many others as asked. */
 async function play(others: number): Promise<{ code: string; world: World }> {
@@ -126,12 +131,44 @@ it('on a mute network the game says so after 3 s and goes on by itself', { timeo
   await expect.poll(tick, WAIT).toBeGreaterThan(0);
   goMute();
   const start = performance.now();
-  await expect.poll(banner, WAIT).toBe('Reconectando…');
+  await expect.poll(notice, WAIT).toBe('Reconectando…');
   expect(performance.now() - start).toBeGreaterThan(2500);
   const { tick: before } = world;
   await expect.poll(tick, WAIT).toBeGreaterThan(before);
-  expect(await banner()).toBeNull();
+  expect(await notice()).toBe('');
   expect(world.players.size).toBe(2);
+});
+
+it('the notice that the game is over stays, whatever else has something to say', { timeout: 60_000 }, async () => {
+  const { world } = await play(0);
+  world.stock[0] = 1;
+  await expect.poll(() => page.evaluate(() => window.__ce?.game?.latest?.stock[0]), WAIT).toBe(1);
+  manager.shutdown();
+  await expect.poll(notice, WAIT).toContain('Recarga');
+  const text = await notice();
+  await page.mouse.click(200, 200, { button: 'right' });
+  await page.keyboard.press('KeyM');
+  // Longer than any other message lasts.
+  await sleep(3000);
+  expect(await notice()).toBe(text);
+});
+
+it('alone and with the tab hidden, the game waits, still connected, and goes on', { timeout: 60_000 }, async () => {
+  const { world } = await play(0);
+  await expect.poll(() => world.tick, WAIT).toBeGreaterThan(10);
+  const other = await opened.browser.newPage();
+  await other.bringToFront();
+  await expect.poll(() => world.players.get(0)!.absent, WAIT).toBe(true);
+  const { tick: stopped } = world;
+  const [socket] = server.wss.clients;
+  // Enough to notice if the client took the pause for a mute network.
+  await sleep(4000);
+  expect(world.tick).toBe(stopped);
+  expect([...server.wss.clients]).toEqual([socket]);
+  await page.bringToFront();
+  await other.close();
+  await expect.poll(() => world.players.get(0)!.absent, WAIT).toBe(false);
+  await expect.poll(tick, WAIT).toBeGreaterThan(stopped);
 });
 
 it('whoever waits alone in a room can reload without losing it', { timeout: 60_000 }, async () => {

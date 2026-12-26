@@ -9,18 +9,10 @@ import {
   type ErrorReason,
   type ServerMessage,
 } from '@ce/shared';
-import { MAX_ROOMS_PER_ADDRESS, MESSAGES, RateLimit, WRONG_CODES } from './limits.ts';
+import type { Client } from './connection.ts';
+import { ENTRIES, MAX_ROOMS_PER_ADDRESS, MESSAGES, RateLimit, WRONG_CODES } from './limits.ts';
 import type { Log } from './log.ts';
 import type { SaveRecording } from './recordings.ts';
-
-export interface Client {
-  /** Who is behind the connection, for the limits: see `addressKey`. */
-  readonly address: string;
-  send(data: string | Uint8Array): void;
-  /** Bytes pendientes de salir; sirve para no ahogar conexiones lentas. */
-  pending(): number;
-  close(): void;
-}
 
 interface Member {
   id: number;
@@ -28,10 +20,16 @@ interface Member {
   token: string;
   client: Client | null;
   offlineSince: number;
+  /** Last input, or when they took the seat. */
+  heardAt: number;
 }
 
 const SNAPSHOT_EVERY = 2;
-const MAX_PENDING = 64 * 1024;
+/**
+ * The client sends an input every tick. Without any, the network is mute or the tab is hidden: in both cases nobody is
+ * moving that body. The connection stays open, and the next input brings the player back.
+ */
+export const ABSENT_AFTER_MS = 3000;
 const MAX_ROOMS = 200;
 /** What a room that never started waits for someone to come back, as when whoever opened it reloads the page. */
 export const EMPTY_LOBBY_MS = 15_000;
@@ -55,27 +53,20 @@ class Room {
     for (const m of this.members.values()) if (m.client) sendJson(m.client, { t: 'roster', players });
   }
 
-  step(): void {
+  step(now: number): void {
+    for (const m of this.members.values())
+      if (m.client && now - m.heardAt >= ABSENT_AFTER_MS) this.host.setAbsent(m.id, true);
     const out = this.host.step();
     if (!out) return;
     for (const m of this.members.values()) {
       const data = out.get(m.id);
-      if (m.client && data && m.client.pending() < MAX_PENDING) send(m.client, data);
+      if (m.client && data) m.client.write(data);
     }
   }
 }
 
-/** A client that cannot be written to loses its connection, not the room: the others must still get their message. */
-function send(c: Client, data: string | Uint8Array): void {
-  try {
-    c.send(data);
-  } catch {
-    c.close();
-  }
-}
-
 function sendJson(c: Client, m: ServerMessage): void {
-  send(c, JSON.stringify(m));
+  c.write(JSON.stringify(m));
 }
 
 /** Closes too: otherwise, a client that never reads would pile up one reply per message. */
@@ -100,6 +91,7 @@ export class RoomManager {
   private readonly save: SaveRecording;
   private readonly messages: RateLimit<Client>;
   private readonly wrongCodes: RateLimit<string>;
+  private readonly entries: RateLimit<string>;
   private closing = false;
 
   constructor(now: () => number = Date.now, log: Log = () => {}, save: SaveRecording = () => undefined) {
@@ -108,6 +100,7 @@ export class RoomManager {
     this.save = save;
     this.messages = new RateLimit(MESSAGES, now);
     this.wrongCodes = new RateLimit(WRONG_CODES, now);
+    this.entries = new RateLimit(ENTRIES, now);
   }
 
   onText(client: Client, text: string): void {
@@ -127,6 +120,7 @@ export class RoomManager {
           this.free(room, member);
           this.settle(room);
         });
+        client.close();
       }
       return;
     }
@@ -134,18 +128,21 @@ export class RoomManager {
       if (this.rooms.size >= MAX_ROOMS) return refuse(client, 'busy');
       const own = [...this.rooms.values()].filter((r) => r.openedFrom === client.address);
       if (own.length >= MAX_ROOMS_PER_ADDRESS) return refuse(client, 'too-many-rooms');
+      if (this.entries.reached(client.address)) return refuse(client, 'too-many-tries');
       const room = new Room(this.newCode(), client.address);
       this.rooms.set(room.code, room);
       this.log({ event: 'room-created', room: room.code });
       this.guard(room, () => this.enter(client, room, msg.name), client);
     } else if (msg.t === 'join') {
       // Before looking: a right guess must not stand out from the wrong ones.
-      if (this.wrongCodes.reached(client.address)) return refuse(client, 'too-many-tries');
+      if (this.wrongCodes.reached(client.address) || this.entries.reached(client.address))
+        return refuse(client, 'too-many-tries');
       const room = this.rooms.get(msg.code.toUpperCase());
       if (room) return this.guard(room, () => this.enter(client, room, msg.name), client);
       this.wrongCodes.spend(client.address);
       refuse(client, 'not-found');
     } else if (msg.t === 'resume') {
+      if (this.entries.reached(client.address)) return refuse(client, 'too-many-tries');
       const room = this.rooms.get(msg.code.toUpperCase());
       const member = room && [...room.members.values()].find((m) => m.token === msg.token);
       if (room && member) this.guard(room, () => this.attach(client, room, member, true), client);
@@ -157,7 +154,13 @@ export class RoomManager {
     if (!this.accept(client)) return;
     const seat = this.seats.get(client);
     const input = seat && decodeInput(data);
-    if (seat && input) this.guard(seat.room, () => seat.room.host.input(seat.member.id, input));
+    if (!seat || !input) return;
+    const { room, member } = seat;
+    member.heardAt = this.now();
+    this.guard(room, () => {
+      room.host.setAbsent(member.id, false);
+      room.host.input(member.id, input);
+    });
   }
 
   onClose(client: Client): void {
@@ -189,13 +192,11 @@ export class RoomManager {
   }
 
   step(): void {
-    for (const room of this.rooms.values()) this.guard(room, () => room.step());
+    for (const room of this.rooms.values()) this.guard(room, () => room.step(this.now()));
   }
 
   /** Libera asientos abandonados y salas vacías. */
   sweep(): void {
-    this.messages.prune();
-    this.wrongCodes.prune();
     for (const room of this.rooms.values()) this.guard(room, () => this.sweepRoom(room));
   }
 
@@ -257,6 +258,7 @@ export class RoomManager {
       token: randomBytes(16).toString('hex'),
       client: null,
       offlineSince: 0,
+      heardAt: 0,
     };
     room.members.set(id, member);
     this.attach(client, room, member, false);
@@ -269,6 +271,8 @@ export class RoomManager {
       refuse(old, 'replaced');
     }
     member.client = client;
+    member.heardAt = this.now();
+    this.entries.spend(client.address);
     this.seats.set(client, { room, member });
     this.log({ event: 'join', room: room.code, player: member.id, resumed });
     room.host.resetInputs(member.id);

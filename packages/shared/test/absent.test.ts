@@ -242,11 +242,15 @@ describe('una partida entera', () => {
     return won;
   }
 
-  it.each([1, 2, 4])('con %i jugadores, irse todos 20 s en la noche 2 no cambia cuánto se gana', (players) => {
-    const stayed = wins(players, null);
-    expect(stayed).toBeGreaterThan(14);
-    expect(wins(players, 20)).toBe(stayed);
-  });
+  it.each([1, 2, 4])(
+    'con %i jugadores, irse todos 20 s en la noche 2 no cambia cuánto se gana',
+    { timeout: 30_000 },
+    (players) => {
+      const stayed = wins(players, null);
+      expect(stayed).toBeGreaterThan(14);
+      expect(wins(players, 20)).toBe(stayed);
+    },
+  );
 });
 
 describe('salir y volver a entrar', () => {

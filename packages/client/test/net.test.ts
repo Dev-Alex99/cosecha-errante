@@ -145,6 +145,28 @@ describe('reintentos', () => {
     },
   );
 
+  it('cada vuelta empieza la cuenta de cero: un segundo corte, mucho después, se reintenta igual', () => {
+    link();
+    last().welcome();
+    // The first cut takes several tries, so that the wait between them has grown.
+    last().drop();
+    for (let i = 0; i < 4; i++) {
+      vi.advanceTimersByTime(2000);
+      last().drop();
+    }
+    vi.advanceTimersByTime(2000);
+    last().welcome();
+    for (let ms = 0; ms < 200_000; ms += 1000) {
+      vi.advanceTimersByTime(1000);
+      last().snapshot();
+    }
+    const { length } = Socket.all;
+    last().drop();
+    expect(statuses.at(-1)).toBe('reconnecting');
+    vi.advanceTimersByTime(500);
+    expect(Socket.all).toHaveLength(length + 1);
+  });
+
   it('sin asiento al que volver no reintenta', () => {
     link({ t: 'join', name: 'Ana', code: 'ABCD' });
     last().drop();

@@ -72,6 +72,18 @@
       }
     },
     {
+      "files": ["packages/server/src/**"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "property": "send",
+            "message": "Write with Connection.write (connection.ts), which cuts whoever does not read."
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/server/**"],
       "rules": {
         "no-restricted-imports": [

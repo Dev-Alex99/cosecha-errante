@@ -2,7 +2,8 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { createGameServer, type GameServer, type Rooms } from '../../packages/server/src/http.ts';
 import type { LogEvent } from '../../packages/server/src/log.ts';
-import { RoomManager, type Client } from '../../packages/server/src/rooms.ts';
+import type { Client } from '../../packages/server/src/connection.ts';
+import { RoomManager } from '../../packages/server/src/rooms.ts';
 import { Phase, TICK_RATE, encodeCommand, encodeInput, type World } from '../../packages/shared/src/index.ts';
 import { buildWorld, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { botInput } from '../../packages/shared/test/bot.ts';
@@ -47,14 +48,14 @@ export class ScenarioServer {
     const wrap = (client: Client): Client => {
       let far = wrapped.get(client);
       if (!far) {
-        const send: Client['send'] = (data) =>
+        const write: Client['write'] = (data) =>
           this.down.send(this.now, () => {
             this.delivered++;
-            client.send(data);
+            client.write(data);
           });
         // Through the wire as well, or it would overtake the message that explains it.
         const close: Client['close'] = () => this.down.send(this.now, () => client.close());
-        far = { address: client.address, send, pending: () => client.pending(), close };
+        far = { address: client.address, write, close };
         wrapped.set(client, far);
       }
       return far;
@@ -120,7 +121,7 @@ export class ScenarioServer {
   enter(scenario: Scenario): void {
     const [room] = this.manager.rooms.values();
     for (let id = 1; id < scenario.players; id++) {
-      const bot: Client = { address: 'bot', send: () => {}, pending: () => 0, close: () => {} };
+      const bot: Client = { address: 'bot', write: () => {}, close: () => {} };
       this.manager.onText(bot, encodeCommand({ t: 'join', name: BOT_NAMES[id - 1], code: room.code }));
       this.bots.set(id, bot);
     }

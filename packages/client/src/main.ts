@@ -123,10 +123,9 @@ function connect(link: Link, open: () => void, returning = false): void {
   open();
 }
 
-/** While there is one, nothing the player asks for can arrive. The dialog covers the banner, so it shows it too. */
+/** While there is one, nothing the player asks for can arrive. The dialog covers the screen, so it shows it too. */
 function connectionNotice(text: string): void {
-  if (text) hud.banner(text, Infinity);
-  else hud.clearBanner();
+  hud.notice(text);
   $('#lobbyNotice').textContent = text;
   $<HTMLButtonElement>('#go').disabled = text !== '';
 }

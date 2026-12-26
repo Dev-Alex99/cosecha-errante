@@ -66,7 +66,7 @@ export class GameHost {
 
   /** For a player who loses the connection but keeps the seat, and for when they are back. */
   setAbsent(id: number, absent: boolean): void {
-    this.world.setAbsent(id, absent);
+    if (this.world.players.get(id)?.absent !== absent) this.world.setAbsent(id, absent);
   }
 
   /** Al reconectar, el cliente vuelve a numerar sus inputs desde cero. */

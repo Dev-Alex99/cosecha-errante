@@ -77,6 +77,14 @@ describe('lint rejects', () => {
 
   it.each([
     ['Math.random in shared', shared, 'export const x = Math.random();', 'no-restricted-properties'],
+    [
+      'writing to a socket past the cap',
+      server,
+      'export const f = (ws: WebSocket) => ws.send(1);',
+      'no-restricted-properties',
+    ],
+    ['the same in brackets', server, "export const f = (ws: WebSocket) => ws['send'](1);", 'no-restricted-properties'],
+    ['the same destructured', server, 'export const f = ({ send }: WebSocket) => send(1);', 'no-restricted-properties'],
     ['destructured Math.random', shared, 'export const { random } = Math;', 'no-restricted-properties'],
     ['Date.now in shared', shared, 'export const x = Date.now();', 'no-restricted-globals'],
     ['new Date in shared', shared, 'export const x = new Date();', 'no-restricted-globals'],

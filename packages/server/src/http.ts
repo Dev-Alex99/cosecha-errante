@@ -2,8 +2,9 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer } from 'ws';
+import { Connection } from './connection.ts';
 import { addressKey } from './limits.ts';
-import type { Client, RoomManager } from './rooms.ts';
+import type { RoomManager } from './rooms.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -66,6 +67,7 @@ export function createGameServer(manager: Rooms, dist: string, behindProxy = fal
 
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 1024, perMessageDeflate: false });
   const alive = new WeakSet<object>();
+  const connections = new WeakMap<object, Connection>();
 
   wss.on('connection', (ws, req) => {
     req.socket.setNoDelay(true);
@@ -76,16 +78,8 @@ export function createGameServer(manager: Rooms, dist: string, behindProxy = fal
           .at(-1)
           ?.trim()
       : '';
-    const client: Client = {
-      address: addressKey(forwarded || (req.socket.remoteAddress ?? '')),
-      send: (d) => ws.send(d),
-      pending: () => ws.bufferedAmount,
-      close: () => {
-        // ws goes on delivering messages until the other side closes too, which a hostile client never does.
-        ws.removeAllListeners('message');
-        ws.close();
-      },
-    };
+    const client = new Connection(ws, addressKey(forwarded || (req.socket.remoteAddress ?? '')));
+    connections.set(ws, client);
     alive.add(ws);
     ws.on('pong', () => alive.add(ws));
     ws.on('message', (data, isBinary) => {
@@ -107,7 +101,7 @@ export function createGameServer(manager: Rooms, dist: string, behindProxy = fal
           continue;
         }
         alive.delete(ws);
-        ws.ping();
+        connections.get(ws)?.ping();
       }
     },
   };

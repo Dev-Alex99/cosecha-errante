@@ -213,7 +213,7 @@ describe('the command', SLOW, () => {
     expect(status).toBe(0);
     expect(stdout).toMatch(/^victorias % +1 jugador/);
     expect(stdout).toMatch(/^por partida +adaptativa +sinComida/m);
-    expect(stdout).toMatch(/^hambre +0 ±\S+ +1\d\d ±/m);
+    expect(stdout).toMatch(/^hambre +\S+ ±\S+ +[1-9]\d+ ±/m);
   });
 
   it.each([

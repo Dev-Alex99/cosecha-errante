@@ -1,5 +1,12 @@
+import { Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
+import type { ClipArt } from '../src/art/atlas.ts';
+import { timelineOf } from '../src/art/timeline.ts';
 import type { Sky } from '../src/entities/sky.ts';
+import { Figure } from '../src/render/figure.ts';
+import { createStance } from '../src/render/clips.ts';
+import { Layers } from '../src/render/layers.ts';
+import { shadeBodies } from '../src/render/lights.ts';
 import { SQUASH, Shade, blend } from '../src/render/shade.ts';
 
 const SKY: Sky = { dusk: 0x806040, night: 0x201040, body: 0x8080c0, seconds: 3 };
@@ -110,4 +117,20 @@ it('mezcla dos colores canal a canal', () => {
   expect(blend(0x000000, 0xff8040, 0)).toBe(0);
   expect(blend(0x000000, 0xff8040, 1)).toBe(0xff8040);
   expect(blend(0x000000, 0xff8040, 0.5)).toBe(0x804020);
+});
+
+it('la noche oscurece el cuerpo y el color del jugador, no lo que brilla solo', () => {
+  const layers = new Layers();
+  const frame = [{ texture: Texture.EMPTY, ax: 0.5, ay: 1 }];
+  const art: ClipArt = {
+    timeline: timelineOf({ ticks: [1], loop: false, impact: null }),
+    layers: { body: frame, team: frame, glow: frame },
+    height: 9,
+  };
+  new Figure(layers, Texture.EMPTY).draw(art, 0, 3, 4, { ...createStance(), color: 0xff8040 });
+  const shade = after(3);
+  shadeBodies(shade, layers.bodies);
+  const tints = layers.bodies.children.map((s) => s.tint);
+  expect(tints).toEqual([shade.tint(3, 4, WHITE), shade.tint(3, 4, 0xff8040), WHITE]);
+  expect(tints[0]).not.toBe(WHITE);
 });

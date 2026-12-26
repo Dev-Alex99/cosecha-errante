@@ -26,8 +26,10 @@ import { botInput } from './bot.ts';
  *   they never harvest; with an odd one, not while there are many enemies.
  * - `chaos`: each one changes every few seconds between playing well, moving at random, standing still and pressing
  *   everything, with crops that do not exist. They come and go, and some take a while to send anything.
+ * - `away`: like `team`, but they lose the connection: one of them, then all at once, and whoever falls. Whoever is hurt
+ *   leaves for good, and someone else takes that body.
  */
-export type Style = 'team' | 'hungry' | 'crowd' | 'chaos';
+export type Style = 'team' | 'hungry' | 'crowd' | 'chaos' | 'away';
 
 export interface GameSetup {
   players: number;
@@ -48,6 +50,7 @@ export const GAMES: readonly GameSetup[] = [
   ...games('crowd', 9, [3, 4]),
   ...games('chaos', 5),
   ...games('team', 2),
+  ...games('away', 3),
 ];
 
 /** Ticks of play in the lobby, before the start. */
@@ -114,9 +117,32 @@ function seeded(seed: number): () => number {
 }
 
 function makeBot(style: Style, seed: number, random: () => number): Bot {
-  if (style === 'team') return teamBot(seed);
+  if (style === 'team' || style === 'away') return teamBot(seed);
   if (style === 'chaos') return chaosBot(random);
   return style === 'hungry' ? hungryBot : crowdBot(seed);
+}
+
+/** Steps between one thing that happens to the players of `away` and the next, and how long it lasts. */
+const AWAY_EVERY = sec(20);
+const AWAY_FOR = sec(4);
+
+/** Counts steps and not ticks: with everybody absent, the clock of the game stands still. */
+function comeAndGo(host: GameHost, seq: number): void {
+  const players = [...host.world.players.values()];
+  const since = seq % AWAY_EVERY,
+    turn = Math.floor(seq / AWAY_EVERY) % 3;
+  if (since === AWAY_FOR) {
+    for (const p of players) host.setAbsent(p.id, false);
+    if (turn === 2) host.join();
+  }
+  if (host.world.phase !== Phase.Playing) return;
+  // Falls are rare, so no turn has to coincide with one.
+  for (const p of players) if (p.downed && p.downT === sec(1)) host.setAbsent(p.id, true);
+  if (since !== 0) return;
+  const [weakest] = players.toSorted((a, b) => a.hp - b.hp);
+  if (turn === 0) host.setAbsent(weakest.id, true);
+  if (turn === 1) for (const p of players) host.setAbsent(p.id, true);
+  if (turn === 2 && players.length > 1) host.leave(weakest.id);
 }
 
 /** `each` runs after every tick of the game, before the host sends the events and clears them. */
@@ -153,7 +179,9 @@ export function recordGame(
       if (seats.length > 1 && random() < 0.5) host.leave(seats[Math.floor(random() * seats.length)]);
       else host.join();
     }
+    if (style === 'away') comeAndGo(host, seq);
     for (const p of w.players.values()) {
+      if (p.absent) continue;
       const input = bot(w, p, seq);
       // As the network delivers it.
       if (input) host.input(p.id, decodeInput(encodeInput(input))!);

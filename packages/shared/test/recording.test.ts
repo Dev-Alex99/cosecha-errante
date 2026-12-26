@@ -27,6 +27,8 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   removePlayer: true,
   start: true,
   applyInput: true,
+  setAbsent: true,
+  activePlayers: false,
   walkSpeed: false,
   spawnEnemy: false,
   hurtEnemy: false,
@@ -67,6 +69,9 @@ describe('a recorded game', () => {
     ['crowd', 4, 6, false, [4, 4]],
     ['chaos', 3, 3, false, [1, 3]],
     ['chaos', 2, 1, true, [1, 4]],
+    ['away', 1, 1, false, [1, 2]],
+    ['away', 3, 3, false, [2, 3]],
+    ['away', 4, 2, true, [3, 4]],
   ])(
     'replays the same state after every tick: %s, players %i, seed %i, restarted %s',
     (style, players, seed, restarted, seats) => {

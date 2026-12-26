@@ -47,6 +47,11 @@ export const SITUATIONS: readonly string[] = [
   'someone comes in halfway and is slow to play',
   'a shot in flight of someone who left',
   'an enemy dies after the one who hit it left',
+  'someone is absent while others play, and comes back',
+  'someone is absent while down',
+  'everybody is absent, and someone comes back',
+  'someone takes the hurt body of who left',
+  'someone takes the body of who left while down',
 ];
 
 /** The situations one recording goes through. It only reads what the world makes public. */
@@ -71,6 +76,29 @@ export function situationsOf(recording: Recording): Set<string> {
       saw(p.mover.useCd > useCd && w.stock[p.crop] < store[p.crop], `crop ${p.crop} used`);
       silent.delete(p);
     }
+  };
+
+  const setAbsent = w.setAbsent.bind(w);
+  w.setAbsent = (id, absent) => {
+    const p = w.players.get(id);
+    const playing = w.phase === Phase.Playing;
+    const [before, others] = [p?.absent, [...w.players.values()].some((o) => o !== p && !o.absent)];
+    setAbsent(id, absent);
+    if (!p || !playing || before === absent) return;
+    if (absent) saw(p.downed, 'someone is absent while down');
+    else
+      saw(
+        true,
+        others ? 'someone is absent while others play, and comes back' : 'everybody is absent, and someone comes back',
+      );
+  };
+  const addPlayer = w.addPlayer.bind(w);
+  w.addPlayer = (id) => {
+    const p = addPlayer(id);
+    // Whoever takes no body comes in unhurt.
+    saw(!p.downed && p.hp < PLAYER.hp, 'someone takes the hurt body of who left');
+    saw(p.downed, 'someone takes the body of who left while down');
+    return p;
   };
 
   let enemies: Enemy[] = [];

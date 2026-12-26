@@ -29,6 +29,8 @@ const CALLS = {
   addPlayer: (w, seat) => w.addPlayer(seat),
   removePlayer: (w, seat) => w.removePlayer(seat),
   start: (w) => w.start(),
+  goAbsent: (w, seat) => w.setAbsent(seat, true),
+  comeBack: (w, seat) => w.setAbsent(seat, false),
 } satisfies Record<string, (w: World, seat: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
@@ -88,6 +90,11 @@ export class RecordedWorld extends World {
   override start(): void {
     this.write('start');
     super.start();
+  }
+
+  override setAbsent(id: number, absent: boolean): void {
+    this.write(absent ? 'goAbsent' : 'comeBack', id);
+    super.setAbsent(id, absent);
   }
 
   override step(): void {

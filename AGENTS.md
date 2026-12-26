@@ -149,6 +149,16 @@ pnpm medir red    # compara reglas para la cola de órdenes con la del juego
 - `verify` ya ejecuta `medir --ci`, que no juzga la GPU. **Si añades arte, luces o efectos,** ejecuta también `pnpm medir` y pon en el PR los tiempos con la tarjeta gráfica que nombra: sin ella no dicen nada.
 - Los presupuestos están en `scripts/medir/budgets.ts`. Si uno se queda corto, se discute en el issue.
 
+## Medir lo que se ve de noche
+
+```sh
+pnpm luz    # enemigos y avisos contra el suelo, también con daltonismo; hormigueo; noche con cuatro juntos; unos 12 s
+```
+
+- **Ejecútalo si cambias dibujos, colores o luces** y pon la tabla en el PR. `verify` solo comprueba los avisos, el hormigueo y que siga siendo de noche.
+- La luz de cada cosa está en su ficha (`night` aclara la noche; `halo` brilla también de día), y los colores del cielo, en `entities/sky.ts`. Un destello va dentro de `show`, con `fx.flash`.
+- Los límites están en `scripts/luz/limits.ts`. Lo que se dibuja en `layers.bodies` recibe la luz solo; di su `tint` en cada cuadro y su altura en `zIndex`.
+
 ## Demostrar que el juego no cambió
 
 ```sh

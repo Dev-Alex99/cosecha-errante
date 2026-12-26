@@ -92,7 +92,8 @@ export class Lights {
   /** Each one says its own colour again in every frame, and how far down it stands. What shines by itself keeps its own. */
   private shadeBodies({ children }: Container): void {
     if (this.shade.dark === 0) return;
-    for (const body of children) {
+    for (let i = 0; i < children.length; i++) {
+      const body = children[i];
       if (body.visible && body.label !== GLOW) body.tint = this.shade.tint(body.x, body.zIndex, body.tint);
     }
   }

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PROTOCOL_VERSION, encodeCommand, parseCommand, type ClientMessage } from '../src/index.ts';
+import {
+  PROTOCOL_VERSION,
+  Stage,
+  decodeSnapshot,
+  encodeCommand,
+  encodeSnapshot,
+  parseCommand,
+  type ClientMessage,
+} from '../src/index.ts';
+import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
 describe('órdenes de texto', () => {
   it('acepta cada orden y descarta los campos que no conoce', () => {
@@ -56,5 +65,40 @@ describe('órdenes de texto', () => {
     { t: 'resume', code: 'ABCD', token: null },
   ])('con la versión actual rechaza %j', (command) => {
     expect(parseCommand(JSON.stringify({ v: PROTOCOL_VERSION, ...command }))).toBeNull();
+  });
+});
+
+describe('snapshot', () => {
+  it('con todo al máximo llega sin mezclar campos, y de cada lista lo que cabe', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    // Ids are one byte, far beyond the content of 1.0. The store may have as many crops as ids.
+    const LAST = 255,
+      MANY = 300;
+    const many = <T extends object>(one: T): T[] => Array.from({ length: MANY }, (_, i) => ({ ...one, id: i + 1 }));
+    const enemy = { ...w.enemies[0], kind: LAST, windup: 1, hurt: 0, burn: 1, charge: 0 };
+    const at = { x: -300, y: 171.5 };
+    Object.assign(w, {
+      stock: Array.from({ length: LAST }, (_, crop) => 70_000 - crop),
+      plots: w.plots.map(() => ({ stage: Stage.Dry, crop: LAST, t: 0 })),
+      enemies: many({ ...enemy, ...at }),
+      projectiles: many({ id: 0, kind: LAST, owner: LAST, ...at, vx: 0, vy: 0, life: 900, damage: 1 }),
+      pickups: many({ id: 0, crop: LAST, ...at, life: 1 }),
+      events: many({ type: LAST, ...at, a: LAST }),
+    });
+    for (const p of w.players.values()) p.kills = 70_000;
+
+    const s = decodeSnapshot(encodeSnapshot(w));
+    expect(s.stock).toEqual(Array.from({ length: LAST }, () => 65_535));
+    expect(s.players.map((p) => p.kills)).toEqual([65_535, 65_535, 65_535, 65_535]);
+    expect(s.plots.at(-1)).toEqual({ stage: Stage.Dry, crop: LAST, progress: 0 });
+    expect(s.enemies.size).toBe(255);
+    const flags = { windup: true, hurt: false, burning: true, charging: false };
+    expect(s.enemies.get(255)).toMatchObject({ kind: LAST, ...flags, ...at });
+    expect(s.shots.size).toBe(255);
+    expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: LAST, ...at, life: 255 });
+    expect(s.pickups.size).toBe(255);
+    expect(s.pickups.get(255)).toEqual({ id: 255, crop: LAST, ...at });
+    expect(s.events).toHaveLength(255);
+    expect(s.events.at(-1)).toEqual({ type: LAST, ...at, a: LAST });
   });
 });

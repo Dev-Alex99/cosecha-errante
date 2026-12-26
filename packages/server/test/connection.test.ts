@@ -76,7 +76,7 @@ it('a client that only pings, and reads no answer, is cut too', { timeout: 30_00
     if (!mute.write(pings)) await Promise.race([once(mute, 'drain'), once(mute, 'close')]).catch(() => {});
     for (const ws of wss.clients) most = Math.max(most, ws.bufferedAmount);
   }
-  await expect.poll(() => closed, { timeout: 5000 }).toBe(true);
+  await expect.poll(() => closed).toBe(true);
   expect(most).toBeLessThanOrEqual(MAX_PENDING);
   mute.destroy();
   wss.close();
@@ -116,7 +116,7 @@ it(
         'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n',
     );
     mute.write(Buffer.from([0x81, 0x81, 0, 0, 0, 0, 0x78]));
-    await expect.poll(() => closed, { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => closed).toBe(true);
     expect(sent).toBeLessThan(200e6);
     mute.destroy();
     wss.close();

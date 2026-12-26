@@ -12,6 +12,7 @@
     "medir:ci": "node scripts/medir.ts --ci",
     "equilibrio": "node scripts/equilibrio.ts",
     "equilibrio:corto": "node scripts/equilibrio.ts --partidas 10 --procesos 1",
+    "repetir": "node scripts/repetir.ts",
     "build": "pnpm --filter @ce/client build && node scripts/check-build.mjs",
     "start": "pnpm --filter @ce/server start",
     "test": "vitest run --maxWorkers=2",

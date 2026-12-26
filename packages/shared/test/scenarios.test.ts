@@ -80,23 +80,35 @@ describe('escenarios', () => {
     expect(w).toMatchObject({ phase: Phase.Playing, night: true });
     expect(w.players.size).toBe(MAX_PLAYERS);
     expect(w.enemies).toHaveLength(MAX_ENEMIES);
-    expect(w.plots.every((p) => p.stage === Stage.Ripe)).toBe(true);
+    expect(w.plots.every((p) => p.stage === Stage.Ripe && p.t === 0)).toBe(true);
+    expect(new Set(w.plots.map((p) => p.crop)).size).toBe(CROPS.length);
+    expect(w.stock).toEqual(buildWorld(SCENARIOS.granja).stock);
+    // Each one on a side of the heart, all of them close to it.
+    const players = [...w.players.values()].map((p) => p.mover);
+    expect(new Set(players.map((m) => `${Math.sign(m.x)} ${Math.sign(m.y)}`)).size).toBe(MAX_PLAYERS);
+    for (const m of players) expect(Math.hypot(m.x, m.y)).toBeGreaterThan(40);
+    for (const m of players) expect(Math.hypot(m.x, m.y)).toBeLessThan(80);
   });
 
   it('en anochecer cae la noche a los quince ticks, con enemigos ya en el prado', () => {
     const w = buildWorld(SCENARIOS.anochecer);
+    expect(w).toMatchObject({ day: 2, night: false });
     expect(w.enemies.length).toBeGreaterThan(10);
+    expect(w.stock).toEqual(buildWorld(SCENARIOS.granja).stock);
+    expect(w.plots.some((p) => p.stage === Stage.Restless)).toBe(true);
     let ticks = 0;
-    for (; !w.night; ticks++) w.step();
+    for (; !w.night && ticks < TICK_RATE; ticks++) w.step();
     expect(ticks).toBe(TICK_RATE / 2);
   });
 
   it('en juntos los cuatro se tocan, de noche y sin nadie más', () => {
     const w = buildWorld(SCENARIOS.juntos);
-    expect(w).toMatchObject({ night: true, enemies: [] });
+    expect(w).toMatchObject({ phase: Phase.Playing, night: true, enemies: [] });
     const all = [...w.players.values()].map((p) => p.mover);
     expect(all).toHaveLength(MAX_PLAYERS);
-    for (const a of all) for (const b of all) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(33);
+    const apart = all.flatMap((a, i) => all.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+    expect(Math.max(...apart)).toBeLessThan(33);
+    expect(Math.min(...apart)).toBeGreaterThan(15);
   });
 
   it('enemigos trae uno de cada', () => {
@@ -113,6 +125,7 @@ describe('escenarios', () => {
 
   it('estres mantiene la carga máxima durante diez segundos', () => {
     const w = buildWorld(SCENARIOS.estres);
+    expect(w.plots.every((p) => p.stage === Stage.Ripe)).toBe(true);
     expect(w.players.size).toBe(MAX_PLAYERS);
     let shots = 0;
     for (let second = 1; second <= 10; second++) {

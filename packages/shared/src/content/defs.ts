@@ -58,7 +58,7 @@ export interface EnemyState {
 
 interface EnemyBase<State extends string> {
   name: string;
-  /** All it can be doing. It is born in the first one. The client draws each one in its own way (looks.ts). */
+  /** All it can be doing. It is born in the first one. The client draws each one in its own way (its card, in entities/). */
   states: Readonly<Record<State, EnemyState>>;
   hp: number;
   speed: number;

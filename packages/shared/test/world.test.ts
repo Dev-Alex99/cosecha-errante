@@ -138,6 +138,63 @@ describe('jugador', () => {
   });
 });
 
+// Rules that the games of `pnpm repetir --contra` never reach, or that they cannot tell from a broken one.
+describe('casos raros', () => {
+  it('si el compañero termina de levantarte justo cuando ibas a hacerlo solo, la bestia no paga', () => {
+    const w = playing();
+    const p = w.players.get(0)!,
+      o = w.addPlayer(1);
+    Object.assign(o.mover, p.mover);
+    Object.assign(p, { downed: true, hp: 0, downT: PLAYER.selfReviveTicks - 1, revive: PLAYER.reviveTicks - 1 });
+    const hp = w.beastHp;
+    w.step();
+    expect(p.downed).toBe(false);
+    expect(w.beastHp).toBe(hp);
+  });
+
+  it('tras la victoria, levantarse solo ya no le cuesta vida a la bestia', () => {
+    const w = playing();
+    const p = w.players.get(0)!;
+    Object.assign(w, { phase: Phase.Won, beastHp: 5 });
+    Object.assign(p, { downed: true, hp: 0 });
+    run(w, PLAYER.selfReviveTicks);
+    expect(p.downed).toBe(false);
+    expect(w).toMatchObject({ phase: Phase.Won, beastHp: 5 });
+  });
+
+  it('un ausente no actúa aunque llegue una orden suya, y avisar dos veces no cambia nada', () => {
+    const w = playing();
+    const p = w.players.get(0)!;
+    w.setAbsent(0, true);
+    p.mover.dashT = 3;
+    w.setAbsent(0, true);
+    expect(p.mover.dashT).toBe(3);
+    const before = structuredClone(p);
+    w.applyInput(0, input({ mx: 127, buttons: Btn.Fire }));
+    expect(p).toEqual(before);
+    expect(w.projectiles).toHaveLength(0);
+  });
+
+  it('entre dos envíos no se acumulan más de 200 sucesos', () => {
+    const w = playing();
+    const e = w.spawnEnemy(EnemyKind.Tick, 0, 0)!;
+    e.hp = 1e6;
+    for (let i = 0; i < 300; i++) w.hurtEnemy(e, 1, 1, 0, 0, 0);
+    expect(w.events).toHaveLength(200);
+  });
+
+  it('los identificadores caben en dos bytes y tardan en repetirse', () => {
+    const w = playing();
+    const ids = new Set<number>();
+    for (let i = 0; i < 65_535; i++) {
+      ids.add(w.spawnEnemy(EnemyKind.Tick, 0, 0)!.id);
+      w.enemies.length = 0;
+    }
+    const sorted = [...ids].toSorted((a, b) => a - b);
+    expect([sorted.length, sorted[0], sorted.at(-1)]).toEqual([65_535, 1, 65_535]);
+  });
+});
+
 describe('red', () => {
   it('input y snapshot sobreviven al viaje', () => {
     const i = input({ seq: 70000, mx: -127, my: 90, ax: -512, ay: 77, buttons: 13, crop: 2 });

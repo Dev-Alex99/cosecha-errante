@@ -53,6 +53,14 @@ const EFFECTS = new Set([
 ]);
 const TYPE_WRAPPERS = new Set(['TSAsExpression', 'TSNonNullExpression', 'TSSatisfiesExpression']);
 
+/** Where the drawings are, one letter for each pixel. */
+const DRAWINGS = /\/art\/drawings(\/|\.ts$)/;
+/** Only text, numbers and lists or objects of them: in a drawing, pixels and colours. */
+const isData = (node: Node): boolean =>
+  node.type === 'Literal' ||
+  (node.type === 'Property' && isData(node.value as Node)) ||
+  ((node.type === 'ObjectExpression' || node.type === 'ArrayExpression') && childrenOf(node).every(isData));
+
 const isLogical = (node: Node): boolean =>
   node.type === 'LogicalExpression' && (node.operator === '&&' || node.operator === '||');
 const isBoolean = (node: Node): boolean =>
@@ -70,6 +78,8 @@ function only(body: Node): Node | null {
 /**
  * Every way of breaking the lines asked for: without a statement or a property, and with a condition that always or never
  * holds, or that lost one of its parts. Conditions are still evaluated, so what they do besides answering stays.
+ *
+ * Not the pixels of a drawing: only looking at it tells whether one is missing. Code next to them is broken as usual.
  */
 export function mutationsOf(file: string, source: string, lines: ReadonlySet<number>): Mutation[] {
   const { program, errors } = parseSync(file, source, { preserveParens: false });
@@ -89,6 +99,7 @@ export function mutationsOf(file: string, source: string, lines: ReadonlySet<num
 
   const found = new Map<string, Mutation>();
   const add = (node: Node, text: string, what: string, shown = node): void => {
+    if (DRAWINGS.test(file) && isData(shown)) return;
     const { start, end } = node;
     const code = source.slice(shown.start, shown.end).replace(/\s+/g, ' ');
     found.set(`${start} ${end} ${text}`, { file, line: lineOf(shown.start), start, end, text, what, code });

@@ -1,45 +1,83 @@
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { MAX_PLAYERS, TICK_RATE } from '../../packages/shared/src/index.ts';
 import { StateHash } from '../../packages/shared/src/hash.ts';
 import { SCENARIOS, buildWorld, type Scenario } from '../../packages/shared/src/scenarios.ts';
-import { botInput, type RunResult } from '../../packages/shared/test/bot.ts';
-import { METRICS, metricDef, type Bands, type Metric } from './bands.ts';
+import { botInput } from '../../packages/shared/test/bot.ts';
+import type { RunResult } from '../../packages/shared/test/run.ts';
+import type { StrategyName } from '../../packages/shared/test/strategies.ts';
+
+export const SHARED = join(import.meta.dirname, '../../packages/shared');
 
 export interface Job {
   index: number;
+  strategy: StrategyName;
   players: number;
   seed: number;
 }
 
 export interface Settings {
-  /** Games for each number of players. */
+  /** Games for each strategy and number of players. */
   games: number;
   workers: number;
+  /** All of them, if there are none here. */
+  strategies?: readonly StrategyName[];
+  players?: readonly number[];
+  /** The copy of packages/shared that plays, with its own bots. */
+  shared?: string;
   /** False leaves the bots standing still, for the test that proves the bands can fail. */
   act?: boolean;
 }
 
-/** The same games whatever the number of workers. Returns the results of one, two, three and four players. */
-export async function playAll({ games, workers, act = true }: Settings): Promise<RunResult[][]> {
-  const jobs: Job[] = Array.from({ length: games * MAX_PLAYERS }, (_, index) => ({
-    index,
-    players: (index % MAX_PLAYERS) + 1,
-    seed: Math.floor(index / MAX_PLAYERS) * 7919 + 1,
-  }));
+/** The games of one strategy with one number of players. */
+export interface Team {
+  strategy: StrategyName;
+  players: number;
+  games: RunResult[];
+}
+
+type StrategiesModule = typeof import('../../packages/shared/test/strategies.ts');
+
+/** The strategies of a copy of packages/shared. */
+export const loadStrategies = async (shared = SHARED): Promise<StrategiesModule> =>
+  (await import(pathToFileURL(join(shared, 'test/strategies.ts')).href)) as StrategiesModule;
+
+/** The same games whatever the number of workers. */
+export async function playAll({ games, workers, act = true, shared = SHARED, ...only }: Settings): Promise<Team[]> {
+  const { STRATEGIES, suits } = await loadStrategies(shared);
+  const strategies = only.strategies ?? (Object.keys(STRATEGIES) as StrategyName[]);
+  const players = only.players ?? Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1);
+  const teams = strategies.flatMap((strategy) =>
+    players.filter((n) => suits(STRATEGIES[strategy], n)).map((n): Team => ({ strategy, players: n, games: [] })),
+  );
+  const jobs = Array.from({ length: games }, (_, game) =>
+    teams.map((team, i): Job => ({
+      index: game * teams.length + i,
+      strategy: team.strategy,
+      players: team.players,
+      seed: game * 7919 + 1,
+    })),
+  ).flat();
   const results: RunResult[] = [];
-  const count = Math.min(workers, jobs.length);
+  // Some games take ten times longer than others, so each worker asks for the next one when it ends.
+  const pending = jobs.values();
   await Promise.all(
-    Array.from({ length: count }, async (_, w) => {
-      const worker = new Worker(new URL('worker.ts', import.meta.url), {
-        workerData: { jobs: jobs.filter((job) => Math.floor(job.index / MAX_PLAYERS) % count === w), act },
+    Array.from({ length: Math.min(workers, jobs.length) }, async () => {
+      const worker = new Worker(new URL('worker.ts', import.meta.url), { workerData: { act, shared } });
+      const next = (): void => worker.postMessage(pending.next().value ?? null);
+      worker.on('message', ({ index, result }: { index: number; result: RunResult }) => {
+        results[index] = result;
+        next();
       });
-      worker.on('message', ({ index, result }: { index: number; result: RunResult }) => (results[index] = result));
+      next();
       await once(worker, 'exit');
     }),
   );
-  return Array.from({ length: MAX_PLAYERS }, (_, p) => results.filter((_r, i) => i % MAX_PLAYERS === p));
+  results.forEach((result, index) => teams[index % teams.length].games.push(result));
+  return teams;
 }
 
 const SCENARIO_SECONDS = 10;
@@ -58,53 +96,11 @@ function scenarioHash(scenario: Scenario): string {
 }
 
 /** One fingerprint for every game and every scenario. */
-export function hashAll(results: RunResult[][]): string {
-  const parts = [...results.flat().map((r) => r.hash), ...Object.values(SCENARIOS).map(scenarioHash)];
-  return createHash('sha256').update(parts.join()).digest('hex').slice(0, 12);
-}
-
-export interface Estimate {
-  mean: number;
-  low: number;
-  high: number;
-}
-
-/** The mean of a sample and where the real one is, with 95% confidence. */
-export function estimate(values: readonly number[], percentage: boolean): Estimate {
-  const n = values.length,
-    z = 1.96;
-  const mean = values.reduce((a, b) => a + b, 0) / n;
-  if (percentage) {
-    // Wilson: ten wins out of ten do not prove 100%.
-    const p = mean / 100,
-      k = 1 + z ** 2 / n;
-    const centre = (p + z ** 2 / (2 * n)) / k,
-      half = (z * Math.sqrt((p * (1 - p)) / n + z ** 2 / (4 * n * n))) / k;
-    return { mean, low: (centre - half) * 100, high: (centre + half) * 100 };
-  }
-  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1);
-  const half = z * Math.sqrt(variance / n);
-  return { mean, low: mean - half, high: mean + half };
-}
-
-export interface Row extends Estimate {
-  players: number;
-  metric: Metric;
-  band: readonly [number, number] | undefined;
-  ok: boolean;
-}
-
-/**
- * A result fails when its whole margin is outside the band, that is, when chance does not explain it. So the same
- * bands serve a few games, which only catch large changes, and many, which also catch small ones.
- */
-export function judge(results: RunResult[][], bands: Bands): Row[] {
-  return results.flatMap((games, i) =>
-    (Object.keys(METRICS) as Metric[]).map((metric) => {
-      const { read, percentage = false } = metricDef(metric);
-      const e = estimate(games.map(read), percentage);
-      const band = bands[i][metric];
-      return { players: i + 1, metric, band, ...e, ok: !band || (e.high >= band[0] && e.low <= band[1]) };
-    }),
-  );
+export function hashAll(teams: readonly Team[]): string {
+  const games = teams.flatMap((team) => team.games.map((game) => game.hash));
+  const scenarios = Object.values(SCENARIOS).map(scenarioHash);
+  return createHash('sha256')
+    .update([...games, ...scenarios].join())
+    .digest('hex')
+    .slice(0, 12);
 }

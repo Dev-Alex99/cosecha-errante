@@ -1,19 +1,55 @@
-import { describe, expect, it } from 'vitest';
-import { Ev, type World } from '../src/index.ts';
-import { StateHash } from '../src/hash.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { Ev, World } from '../src/index.ts';
+import { StateHash, readState } from '../src/hash.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
-import { playRun } from './bot.ts';
+import { playRun } from './run.ts';
 
-const hashOf = (change: (w: World) => void = () => {}): string => {
+/** A world with something of everything the state can hold. */
+function fullWorld(): World {
   const w = buildWorld(SCENARIOS['noche-48']);
   w.projectiles.push({ id: 900, kind: 0, owner: 0, x: 1, y: 2, vx: 3, vy: 4, life: 5, damage: 6 });
   w.pickups.push({ id: 901, crop: 0, x: 1, y: 2, life: 3 });
   w.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3 });
-  change(w);
+  return w;
+}
+
+function hashOf(w: World): string {
   const hash = new StateHash();
   hash.add(w);
   return hash.toString();
-};
+}
+
+interface Field {
+  path: string;
+  /** Changes it, and returns how to leave it as it was. */
+  change: () => () => void;
+}
+
+/**
+ * Every number and boolean of the state, taken from the world and not from what the hash reads. Only the names of the
+ * world's own fields come from there: the compiler makes that list complete, and at run time private ones look the same.
+ */
+function fieldsOf(w: World): Field[] {
+  const fields: Field[] = [];
+  const visit = (owner: Record<string, unknown>, key: string, path: string): void => {
+    const value = owner[key];
+    if (typeof value === 'number' || typeof value === 'boolean')
+      fields.push({
+        path,
+        change: () => {
+          owner[key] = typeof value === 'number' ? value + 1 : !value;
+          return () => (owner[key] = value);
+        },
+      });
+    else {
+      const inside = (value instanceof Map ? Object.fromEntries(value) : value) as Record<string, unknown>;
+      if (Object.keys(inside).length === 0) throw new Error(`${path} is empty, so nothing proves that it is read`);
+      for (const each of Object.keys(inside)) visit(inside, each, `${path}.${each}`);
+    }
+  };
+  for (const key of Object.keys(readState(w))) visit(w as unknown as Record<string, unknown>, key, key);
+  return fields;
+}
 
 describe('the hash of a game', () => {
   it('is the same for the same seed and changes with the seed', () => {
@@ -21,25 +57,53 @@ describe('the hash of a game', () => {
     expect(playRun(1, 3).hash).not.toBe(playRun(1, 4).hash);
   });
 
-  it('notices the smallest change in any part of the state', () => {
+  it('notices a change in any field of the state', () => {
+    const w = fullWorld();
+    const before = hashOf(w);
+    const blind = fieldsOf(w).filter(({ change }) => {
+      const restore = change();
+      const same = hashOf(w) === before;
+      restore();
+      return same;
+    });
+    expect(blind.map(({ path }) => path)).toEqual([]);
+    // Every change was undone, so each one was seen by itself.
+    expect(hashOf(w)).toBe(before);
+  });
+
+  it('notices the smallest change and what is missing', () => {
     const changes: ((w: World) => void)[] = [
-      (w) => w.tick++,
+      () => {},
       (w) => (w.food += 1e-9),
-      (w) => w.stock[2]++,
-      (w) => (w.players.get(0)!.mover.x += 1e-9),
-      (w) => (w.players.get(0)!.downed = true),
-      (w) => w.plots[23].t++,
       (w) => (w.enemies[47].hp -= 1e-9),
       (w) => w.enemies.pop(),
-      (w) => (w.projectiles[0].vy += 1e-9),
-      (w) => w.pickups[0].life--,
-      (w) => (w.events[0].a = 4),
+      (w) => w.events.pop(),
     ];
-    const hashes = [hashOf(), ...changes.map(hashOf)];
+    const hashes = changes.map((change) => {
+      const w = fullWorld();
+      change(w);
+      return hashOf(w);
+    });
     expect(new Set(hashes).size).toBe(hashes.length);
   });
 
+  it('of a whole game includes the events of every tick', () => {
+    const step = Reflect.get(World.prototype, 'step') as (this: World) => void;
+    const before = playRun(1, 3).hash;
+    const spy = vi.spyOn(World.prototype, 'step').mockImplementation(function (this: World) {
+      step.call(this);
+      if (this.tick === 7) this.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3 });
+    });
+    const after = playRun(1, 3).hash;
+    spy.mockRestore();
+    expect(after).not.toBe(before);
+  });
+
   it('does not depend on how a zero was reached', () => {
-    expect(hashOf((w) => (w.distance = -0))).toBe(hashOf());
+    const w = fullWorld();
+    w.distance = 0;
+    const before = hashOf(w);
+    w.distance = -0;
+    expect(hashOf(w)).toBe(before);
   });
 });

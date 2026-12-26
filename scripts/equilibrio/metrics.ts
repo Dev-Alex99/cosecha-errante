@@ -1,0 +1,40 @@
+import { Crop } from '../../packages/shared/src/index.ts';
+import type { RunResult } from '../../packages/shared/test/run.ts';
+
+export interface MetricDef {
+  read: (r: RunResult) => number;
+  /** For the report, next to the name. */
+  unit: string;
+  /** The game either has it or not, so its mean is a percentage. */
+  percentage?: true;
+}
+
+/** What the report shows, in this order. */
+export const METRICS = {
+  victorias: { read: (r) => (r.won ? 100 : 0), unit: '%', percentage: true },
+  segundos: { read: (r) => r.seconds, unit: 'que dura la partida' },
+  vidaBestia: { read: (r) => r.beastHp, unit: 'al final' },
+  mordiscos: { read: (r) => r.bites, unit: 'vida que quitan a la bestia' },
+  hambre: { read: (r) => r.hungry, unit: 'segundos sin comida' },
+  comidaDada: { read: (r) => r.fed, unit: 'puntos' },
+  comidaSobrante: { read: (r) => r.spare, unit: 'puntos sin usar al final' },
+  cosechaMadura: { read: (r) => r.harvested.ripe, unit: 'unidades' },
+  cosechaInquieta: { read: (r) => r.harvested.restless, unit: 'unidades' },
+  delSuelo: { read: (r) => r.harvested.ground, unit: 'unidades, de despiertas y parásitos' },
+  despertadas: { read: (r) => r.awakened, unit: 'plantas' },
+  porHonda: { read: (r) => r.damage.sling, unit: 'vida quitada a enemigos' },
+  porMaiz: { read: (r) => r.damage.crops[Crop.Corn], unit: 'vida quitada a enemigos' },
+  porChile: { read: (r) => r.damage.crops[Crop.Chili], unit: 'vida quitada a enemigos' },
+  porCalabaza: { read: (r) => r.damage.crops[Crop.Pumpkin], unit: 'vida quitada a enemigos' },
+  porDespiertas: { read: (r) => r.damage.plants, unit: 'vida quitada a parásitos, al pisarlos' },
+  bajas: { read: (r) => r.kills, unit: 'enemigos' },
+  aLaVez: { read: (r) => r.crowd, unit: 'enemigos como mucho' },
+  heridas: { read: (r) => r.wounds, unit: 'vida que pierden los jugadores' },
+  caidas: { read: (r) => r.downs, unit: 'veces' },
+  segundosCaidos: { read: (r) => r.down, unit: 'de todos los jugadores' },
+  sinAyuda: { read: (r) => r.alone, unit: 'vida que cuesta a la bestia levantarse solo' },
+} as const satisfies Record<string, MetricDef>;
+
+export type Metric = keyof typeof METRICS;
+export const METRIC_NAMES = Object.keys(METRICS) as Metric[];
+export const metricDef = (metric: Metric): MetricDef => METRICS[metric];

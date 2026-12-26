@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BEAST,
+  BOMB,
+  Btn,
+  CHILI_CONE,
+  CORN_SHOT,
+  CROPS,
+  Crop,
+  EnemyKind,
+  PEBBLE,
+  PLAYER,
+  PLOTS,
+  RESTLESS_MULT,
+  Stage,
+  World,
+  sec,
+  type PlayerInput,
+} from '../src/index.ts';
+import { playRun, type RunResult } from './run.ts';
+import type { StrategyName } from './strategies.ts';
+import { measure } from './usage.ts';
+
+/** A team by day, far from the heart, and what it uses. */
+function game(players = 1) {
+  const w = new World(3);
+  for (let id = 0; id < players; id++) Object.assign(w.addPlayer(id).mover, { x: -200, y: 0 });
+  w.start();
+  w.stock = [5, 5, 5];
+  const usage = measure(w);
+  let seq = 0;
+  const play = (input: Partial<PlayerInput>, ticks = 1): void => {
+    w.applyInput(0, { seq: ++seq, mx: 0, my: 0, ax: -150, ay: 0, buttons: 0, crop: 0, ...input });
+    for (let i = 0; i < ticks; i++) w.step();
+  };
+  /** Too tough to die, so that it loses exactly what each weapon does. A tick later, as in a game, somebody has seen it. */
+  const enemy = (x: number, y = 0, hp = 1000): void => {
+    Object.assign(w.spawnEnemy(EnemyKind.Tick, x, y)!, { hp, cooldown: sec(60) });
+    play({});
+  };
+  return { w, usage, play, enemy };
+}
+
+describe('what a team uses', () => {
+  it('credits each weapon with the life it takes', () => {
+    const sling = game();
+    sling.enemy(-150);
+    sling.play({ buttons: Btn.Fire }, 20);
+    expect(sling.usage.damage).toEqual({ sling: PEBBLE.damage, crops: [0, 0, 0], plants: 0 });
+
+    const corn = game();
+    corn.enemy(-180);
+    corn.play({ buttons: Btn.Use, crop: Crop.Corn }, 20);
+    expect(corn.usage.damage).toEqual({ sling: 0, crops: [CORN_SHOT.pellets * CORN_SHOT.damage, 0, 0], plants: 0 });
+
+    const chili = game();
+    chili.enemy(-150);
+    chili.play({ buttons: Btn.Use, crop: Crop.Chili }, CHILI_CONE.burnTicks + 5);
+    const burnt = CHILI_CONE.damage + (CHILI_CONE.burnPerSec * CHILI_CONE.burnTicks) / sec(1);
+    expect(chili.usage.damage.crops[Crop.Chili]).toBeCloseTo(burnt);
+    expect(chili.usage.damage).toMatchObject({ sling: 0, plants: 0 });
+
+    const bomb = game();
+    bomb.enemy(-150);
+    bomb.enemy(-150, 30);
+    bomb.play({ buttons: Btn.Use, crop: Crop.Pumpkin }, BOMB.flight + 5);
+    expect(bomb.usage.damage).toEqual({ sling: 0, crops: [0, 0, 2 * BOMB.damage], plants: 0 });
+  });
+
+  it('shares out what lands in the same tick', () => {
+    const { usage, play, enemy } = game();
+    enemy(-180);
+    play({ buttons: Btn.Use | Btn.Fire, crop: Crop.Corn }, 20);
+    const pellets = CORN_SHOT.pellets * CORN_SHOT.damage;
+    expect(usage.damage.sling).toBeCloseTo(PEBBLE.damage);
+    expect(usage.damage.crops[Crop.Corn]).toBeCloseTo(pellets);
+  });
+
+  it('counts the life an enemy had, not the strength of the blow', () => {
+    const { usage, play, enemy } = game();
+    enemy(-150, 0, 15);
+    play({ buttons: Btn.Use, crop: Crop.Pumpkin }, BOMB.flight + 5);
+    expect(usage.damage.crops[Crop.Pumpkin]).toBe(15);
+  });
+
+  it('credits the awakened plants with the parasites they trample', () => {
+    const { w, usage, play, enemy } = game();
+    enemy(-120, 20);
+    Object.assign(w.spawnEnemy(EnemyKind.Pumpkin, -120, 0)!, { windup: 1 });
+    play({});
+    expect(usage.damage).toEqual({ sling: 0, crops: [0, 0, 0], plants: 40 });
+  });
+
+  it('tells a ripe harvest from a restless one, and both from the ground', () => {
+    const harvest = (stage: number) => {
+      const { w, usage, play } = game();
+      Object.assign(w.players.get(0)!.mover, PLOTS[0]);
+      Object.assign(w.plots[0], { stage, crop: Crop.Corn });
+      play({ buttons: Btn.Interact });
+      return usage.harvested;
+    };
+    const units = CROPS[Crop.Corn].yield;
+    expect(harvest(Stage.Ripe)).toEqual({ ripe: units, restless: 0, ground: 0 });
+    expect(harvest(Stage.Restless)).toEqual({ ripe: 0, restless: units * RESTLESS_MULT, ground: 0 });
+
+    const { w, usage, play } = game();
+    w.pickups.push({ id: 900, crop: Crop.Chili, x: -200, y: 0, life: 9 });
+    play({});
+    expect(usage.harvested).toEqual({ ripe: 0, restless: 0, ground: 1 });
+  });
+
+  it('tells what the beast loses to hunger, bites and players who get up alone', () => {
+    const { w, usage, play } = game();
+    w.food = 0;
+    play({}, sec(2));
+    expect(usage).toMatchObject({ bites: 0, alone: 0, spare: 5 * (5 + 7 + 17) });
+    expect(usage.hungry).toBeCloseTo(2);
+
+    w.food = 50;
+    const { beastHp } = w;
+    Object.assign(w.spawnEnemy(EnemyKind.Tick, 20, 0)!, { windup: 1 });
+    play({});
+    expect(usage.bites).toBeCloseTo(beastHp - w.beastHp);
+    expect(usage.bites).toBeGreaterThan(0);
+    w.enemies = [];
+
+    const fallen = w.players.get(0)!;
+    Object.assign(fallen, { hp: 0, downed: true });
+    play({}, PLAYER.selfReviveTicks);
+    expect(usage.alone).toBe(PLAYER.selfReviveBeastCost);
+    expect(usage.down).toBeCloseTo(PLAYER.selfReviveTicks / sec(1), 1);
+  });
+
+  it('does not count as alone who gets up with help', () => {
+    const { w, usage, play } = game(2);
+    Object.assign(w.players.get(1)!, { hp: 0, downed: true });
+    play({}, PLAYER.reviveTicks);
+    expect(w.players.get(1)!.downed).toBe(false);
+    expect(usage.alone).toBe(0);
+    expect(w.beastHp).toBe(BEAST.hp);
+  });
+});
+
+describe('the strategies', () => {
+  const crops = ({ damage }: RunResult) => damage.crops.map((life) => life > 0);
+  it.each<[StrategyName, string, (r: RunResult) => unknown, unknown]>([
+    ['madura', 'harvests far more ripe plants', (r) => r.harvested.ripe > 5 * r.harvested.restless, true],
+    ['inquieta', 'waits for the restless plant', (r) => [r.harvested.ripe, r.harvested.restless > 0], [0, true]],
+    ['despierta', 'only harvests from the ground', (r) => [r.harvested.ripe, r.harvested.restless], [0, 0]],
+    ['maiz', 'has no pumpkins to throw', (r) => crops(r)[Crop.Pumpkin], false],
+    ['calabaza', 'throws pumpkins', (r) => crops(r)[Crop.Pumpkin], true],
+    ['adaptativa', 'uses every weapon', (r) => [r.damage.sling > 0, ...crops(r)], [true, true, true, true]],
+    ['guarda', 'never shoots a crop', crops, [false, false, false]],
+    ['sinComida', 'never feeds the beast, which starves', (r) => [r.fed, r.hungry > 60, r.won], [0, true, false]],
+    ['sinGranja', 'never harvests', (r) => [r.harvested.ripe, r.harvested.restless, r.awakened], [0, 0, 0]],
+    ['temeraria', 'falls', (r) => r.downs > 0, true],
+  ])('%s %s', (name, _what, read, expected) => {
+    const result = playRun(2, 1, name);
+    // Throwing the few pumpkins of the start is not a choice of the farm.
+    expect(read(result)).toEqual(expected);
+  });
+
+  it('lose nothing when everybody goes for a while, and are fewer when one is missing', () => {
+    const { hash, ...all } = playRun(3, 1, 'adaptativa');
+    const { hash: otherHash, ...away } = playRun(3, 1, 'todosFuera');
+    expect(otherHash).not.toBe(hash);
+    expect([away.won, away.seconds]).toEqual([all.won, all.seconds]);
+    expect(playRun(3, 1, 'faltaUno').kills).toBeLessThan(0.9 * all.kills);
+  });
+
+  it('play the same game with the same seed', () => {
+    expect(playRun(3, 5, 'adaptativa')).toEqual(playRun(3, 5, 'adaptativa'));
+  });
+});

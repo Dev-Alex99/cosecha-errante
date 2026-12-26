@@ -7,17 +7,17 @@ Cooperativo de acción y granja para 1 a 4 jugadores, en el navegador. Cultivas 
 
 ## Empezar
 
-Requiere Node 22.18 o superior.
+Requiere Node 22.18 o superior y pnpm 11 (`corepack enable` lo activa con la versión fijada en `package.json`).
 
 ```sh
-npm install
-npm run dev      # http://localhost:5173 (servidor de partidas en el 8787)
+pnpm install
+pnpm dev          # http://localhost:5173 (servidor de partidas en el 8787)
 ```
 
 | Comando | Qué hace |
 |---|---|
-| `npm run check` | Tipos, pruebas y build |
-| `npm run build && npm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto) |
+| `pnpm check` | Tipos, pruebas y build |
+| `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto) |
 | `node packages/shared/test/balance.ts 30` | Informe de equilibrio con bots (30 partidas por tamaño de equipo) |
 
 ## Controles

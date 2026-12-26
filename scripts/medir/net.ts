@@ -120,15 +120,20 @@ function travel(
   // A player who changes direction three times a second, never stops shooting and dodges now and then.
   const controls = {
     crop: 0,
-    mouseX: 0,
-    mouseY: 0,
     sample() {
       const angle = Math.floor(now / 350) * 2.4;
       const buttons = Btn.Fire | (now % 1500 < 40 ? Btn.Dash : 0);
-      return { mx: Math.round(Math.cos(angle) * 127), my: Math.round(Math.sin(angle) * 127), buttons };
+      return {
+        mx: Math.round(Math.cos(angle) * 127),
+        my: Math.round(Math.sin(angle) * 127),
+        ax: 50,
+        ay: 0,
+        buttons,
+        crop: 0,
+      };
     },
   };
-  const view = { screenToWorld: () => ({ x: 50, y: 0 }), render() {}, show() {}, hurtShake() {} };
+  const view = { render() {}, show() {}, hurtShake() {} };
   const hud = { update() {}, banner() {} };
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   game.welcome(id, SNAPSHOT_EVERY);

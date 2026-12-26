@@ -3,7 +3,7 @@ import './style.css';
 import { Phase, type ClientMessage, type ErrorReason, type RosterEntry, type ServerMessage } from '@ce/shared';
 import { Game } from './game.ts';
 import { $, Hud } from './hud.ts';
-import { Controls } from './input.ts';
+import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
 import { View } from './render/view.ts';
 import { onPlay, toggleMute, unlockAudio } from './sound/audio.ts';
@@ -22,6 +22,12 @@ const ERRORS: Record<ErrorReason, string> = {
 };
 const SEAT_IS_GONE = 'Tu asiento ya no está. Prueba a entrar con el código o crea otra sala.';
 
+for (const el of document.querySelectorAll<HTMLElement>('[data-keys]'))
+  el.textContent = el.dataset
+    .keys!.split(' ')
+    .map((action) => keyName(action as Action))
+    .join('');
+
 const view = new View();
 try {
   await view.init($('#stage'));
@@ -31,7 +37,7 @@ try {
   throw cause;
 }
 const hud = new Hud(view.assets);
-const controls = new Controls($('#stage'));
+const controls = new Controls($('#stage'), (x, y) => view.screenToWorld(x, y));
 const lobby = $<HTMLDialogElement>('#lobby');
 const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
@@ -172,7 +178,7 @@ $('#leave').onclick = () => {
 };
 lobby.addEventListener('cancel', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
-  if (e.code === 'KeyM' && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
+  if (isKey('mute', e.code) && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
 });
 
 const seat = savedSeat();

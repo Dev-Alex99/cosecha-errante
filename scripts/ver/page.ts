@@ -179,7 +179,7 @@ export function installBench(): void {
       now += ms;
       if (window.__ce?.game) {
         const { x, y } = toScreen(target);
-        dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }));
+        dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, button: -1 }));
       }
       const start = realNow();
       runTimers();

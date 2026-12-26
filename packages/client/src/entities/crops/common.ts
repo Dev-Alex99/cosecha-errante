@@ -15,8 +15,8 @@ export const PLANT_LIGHTS: Readonly<Record<Growth, Light | null>> = {
   dry: null,
   sprout: null,
   tall: null,
-  ripe: { radius: 18, color: 0xffe28a, day: 0.22, night: 0, up: 4 },
-  restless: { radius: 26, color: 0xff4030, day: 0.5, night: 0, up: 4 },
+  ripe: { radius: 24, color: 0xffe28a, night: 0.35, halo: 0.22, up: 4 },
+  restless: { radius: 34, color: 0xff4030, night: 0.6, halo: 0.5, up: 4 },
 };
 
 export const PLANT_SOUNDS: Readonly<Record<Growth, Cue>> = {

@@ -25,7 +25,7 @@ export class Farm {
       this.soils.push(soil);
       this.plants.push(new Figure(layers, assets.sprite('px')));
     }
-    this.marker = addSprite(layers.soil, assets.sprite('ring'));
+    this.marker = addSprite(layers.marks, assets.sprite('ring'));
     this.marker.scale.set(0.28);
     this.marker.visible = false;
   }

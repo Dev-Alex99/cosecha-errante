@@ -11,6 +11,8 @@ export interface Actor {
   shadow: Sprite;
   bar: Sprite;
   ring: Sprite;
+  /** Around the ring of a warning. */
+  edge: Sprite;
   seen: number;
   /** As it was drawn last. */
   kind: number;
@@ -47,6 +49,7 @@ export class Actors {
         shadow: addSprite(layers.shadows, assets.sprite('shadow')),
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),
+        edge: addSprite(layers.marks, assets.sprite('ring')),
         seen: 0,
         kind: -1,
         x: 0,
@@ -58,7 +61,7 @@ export class Actors {
         hurtAt: -Infinity,
       };
       a.shadow.alpha = 0.35;
-      a.ring.visible = false;
+      a.ring.visible = a.edge.visible = false;
       this.all.set(id, a);
     }
     a.seen = frame;
@@ -87,9 +90,28 @@ export class Actors {
       a.shadow.destroy();
       a.bar.destroy();
       a.ring.destroy();
+      a.edge.destroy();
       this.all.delete(a.id);
     }
   }
+}
+
+/** The picture of the ring is as wide as this, and its line as thick. */
+const RING = { radius: 50, line: 3 };
+
+/**
+ * Where a blow will land. The red line says danger and the pale one around it is what stands out for whoever sees red as
+ * dark. Nothing falls outside: the pale one ends where the blow does.
+ */
+export function showWarning({ ring, edge }: Actor, x: number, y: number, radius: number | undefined): void {
+  ring.visible = edge.visible = radius !== undefined;
+  if (radius === undefined) return;
+  ring.position.set(x, y);
+  edge.position.set(x, y);
+  edge.scale.set(radius / RING.radius);
+  ring.scale.set((radius - RING.line + 0.5) / RING.radius);
+  edge.tint = 0xffedd0;
+  ring.tint = 0xff3030;
 }
 
 /** Its health, from 0 to 1. */

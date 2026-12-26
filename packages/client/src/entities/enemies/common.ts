@@ -35,6 +35,6 @@ export const burst = (tint: number): EventCard => ({
 export const PARASITE_DEATH = burst(0x8a559f);
 export const AWAKENED_DEATH = burst(0xf0a040);
 
-export const AWAKENED_LIGHT: Light = { radius: 28, color: 0xff5040, day: 0, night: 0.7, up: 6 };
+export const AWAKENED_LIGHT: Light = { radius: 46, color: 0xffbe5a, night: 0.6, halo: 0, up: 6 };
 /** Instead of its own, whoever it is. */
-export const BURNING: Light = { radius: 30, color: 0xff8030, day: 0.5, night: 0, up: 5 };
+export const BURNING: Light = { radius: 40, color: 0xff8030, night: 0.8, halo: 0.5, up: 5 };

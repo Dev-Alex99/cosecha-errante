@@ -9,17 +9,19 @@ export class Layers {
   readonly land = new Container();
   readonly soil = new Container();
   readonly shadows = new Container();
-  /** Rings: where a blow will land and who is who. Today, among the shadows. */
-  readonly marks = this.shadows;
-  /** Ordered by zIndex, that is, by how far down they stand. Their tint is set again in each frame. */
+  /** The night, over everything that is stuck to the floor and under the rest. */
+  readonly dark = new Container();
+  readonly halos = new Container();
+  /** Rings: where a blow will land, who is who and which plot is at hand. */
+  readonly marks = new Container();
+  /** Ordered by zIndex, that is, by how far down they stand. Their tint is set again in each frame, and `Lights` shades it. */
   readonly bodies = new Container({ sortableChildren: true });
   readonly shots = new Container();
-  readonly dark = new Container();
-  readonly glows = new Container();
   readonly fx = new Container();
 
   constructor() {
-    this.world.addChild(this.land, this.soil, this.shadows, this.bodies, this.shots, this.dark, this.glows, this.fx);
+    this.world.addChild(this.land, this.soil, this.shadows, this.dark);
+    this.world.addChild(this.halos, this.marks, this.bodies, this.shots, this.fx);
   }
 }
 

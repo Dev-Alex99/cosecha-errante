@@ -56,9 +56,9 @@ describe('comparing two versions of the code', () => {
   });
 
   it('names the first tick and the field where a rule changed, however little', async () => {
-    const other = await versionWith('food', beast('if (w.tick === 1235) w.food -= 1e-9;'));
+    const other = await versionWith('food', beast('if (w.tick === 435) w.food -= 1e-9;'));
     const { differences, tick } = compare(here, other, recording);
-    expect(tick).toBe(1235);
+    expect(tick).toBe(435);
     expect(differences.map(({ field }) => field)).toEqual(['estado.food']);
     expect(Number(differences[0].base) - Number(differences[0].here)).toBeCloseTo(1e-9, 12);
   });
@@ -146,7 +146,7 @@ describe('the command', { timeout: 60_000 }, () => {
   afterAll(() => {
     for (const commit of extracted) rmSync(join(OUT, commit), { recursive: true, force: true });
   });
-  const LESS_FOOD = beast('if (w.tick === 1235) w.food -= 1;');
+  const LESS_FOOD = beast('if (w.tick === 435) w.food -= 1;');
 
   it('--contra says IGUAL against a commit that plays the same', async () => {
     const { ok, text } = await repetir(['--contra', commitWith()], { games: 2 });
@@ -158,13 +158,13 @@ describe('the command', { timeout: 60_000 }, () => {
     const commit = commitWith(LESS_FOOD);
     const { ok, text } = await repetir(['--contra', commit], { games: 2 });
     expect(text).toContain('DISTINTO en 2 de 2 partidas');
-    expect(text).toMatch(/primera diferencia: hungry, .*, tick 1235 /);
+    expect(text).toMatch(/primera diferencia: hungry, .*, tick 435 /);
     const [, base, copy] = /^ {2}estado\.food +([\d.]+) +([\d.]+)$/m.exec(text)!;
     expect(Number(copy) - Number(base)).toBeCloseTo(1, 9);
     expect(ok).toBe(false);
 
     const again = await repetir([join(OUT, 'diferencia.json'), '--contra', commit]);
-    expect(again.text).toContain('tick 1235 ');
+    expect(again.text).toContain('tick 435 ');
     expect(again.ok).toBe(false);
   });
 

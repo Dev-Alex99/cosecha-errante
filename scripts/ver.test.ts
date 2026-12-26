@@ -120,7 +120,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
       ['01.png', '02.png', 'estado.json'].map((file) => readFileSync(join(OUT, name, file), 'base64'));
     expect(files('a')).toEqual(files('b'));
     const state = JSON.parse(readFileSync(join(OUT, 'a/estado.json'), 'utf8'));
-    expect(state).toMatchObject({ escenario: 'granja', semilla: 7, ms: 400, almacén: { Calabaza: 4 } });
+    expect(state).toMatchObject({ escenario: 'granja', semilla: 7, ms: 400, almacén: { Calabaza: 1 } });
     // Walking is heard, or is said to have no sound yet.
     const walked = state.sonidos.filter((s: { sonido: string }) => s.sonido === 'step').length;
     expect(walked + (state.sinHacer.step ?? 0)).toBeGreaterThan(0);

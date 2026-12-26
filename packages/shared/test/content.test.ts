@@ -39,8 +39,6 @@ import {
 
 const crops = Object.entries(Crop);
 const enemies = Object.entries(EnemyKind);
-/** With nobody standing they hurt nothing: a known bug, see the comments of issue #15. Nobody else may. */
-const IDLE: readonly number[] = [EnemyKind.Chili, EnemyKind.Pumpkin];
 
 function playing(): World {
   const w = new World(7);
@@ -94,6 +92,7 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     ]) {
       for (let i = 0; i < ticks; i++) w.step();
       expect(w.plots[0].stage).toBe(stage);
+      stock.fill(0);
       const before = stock[crop];
       const plot = { ...w.plots[0] };
       act(w, crop, Btn.Interact, PLOTS[0]);
@@ -273,7 +272,7 @@ describe.each(enemies)('el enemigo %s', (_, kind) => {
       w.events.length = 0;
     }
     expect(w.phase).toBe(Phase.Playing);
-    expect(hurt > 0).toBe(!(downed && IDLE.includes(kind)));
+    expect(hurt).toBeGreaterThan(0);
   });
 
   it('lo que duran sus estados cabe en un snapshot', () => {

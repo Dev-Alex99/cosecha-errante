@@ -2,10 +2,12 @@ import {
   CROPS,
   DT,
   Did,
+  Difficulty,
   ENEMIES,
   Ev,
   MOUTH,
   Phase,
+  RESTLESS_MULT,
   Stage,
   TICK_RATE,
   canUseCrop,
@@ -28,6 +30,7 @@ import {
   type ShotBirth,
   type Snapshot,
 } from '@ce/shared';
+import { spillText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { cardOf } from './entities/events.ts';
 import { CROP_CARDS } from './entities/index.ts';
@@ -49,6 +52,7 @@ export class Game {
   latest: Snapshot | null = null;
   /** Of this player. */
   stats = computeStats([]);
+  private hard = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
   private me = -1;
@@ -95,6 +99,8 @@ export class Game {
   updateRun(run: RunState): void {
     const mine = onlyKnownRun(run).players.find((p) => p.id === this.me);
     this.stats = computeStats(mine?.upgrades ?? []);
+    if (run.difficulty === Difficulty.Hard && !this.hard) this.hud.banner('Dificultad alta');
+    this.hard = run.difficulty === Difficulty.Hard;
   }
 
   private receive(data: Uint8Array): void {
@@ -278,6 +284,8 @@ export class Game {
       crop = CROPS[p.crop].name.toLowerCase();
     if (p.stage === Stage.Empty) return `${E} · Plantar ${name}`;
     if (p.stage === Stage.Dry) return `${E} · Regar ${crop}`;
-    return p.stage === Stage.Restless ? `${E} · ¡Arrancar ${crop} ya! (doble)` : `${E} · Cosechar ${crop}`;
+    const restless = p.stage === Stage.Restless;
+    const spill = spillText(CROPS[p.crop].yield * (restless ? RESTLESS_MULT : 1), s.stock);
+    return `${E} · ${restless ? `¡Arrancar ${crop} ya! (doble)` : `Cosechar ${crop}`}${spill}`;
   }
 }

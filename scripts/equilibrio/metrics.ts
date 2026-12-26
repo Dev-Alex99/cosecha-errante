@@ -21,6 +21,8 @@ export const METRICS = {
   cosechaMadura: { read: (r) => r.harvested.ripe, unit: 'unidades' },
   cosechaInquieta: { read: (r) => r.harvested.restless, unit: 'unidades' },
   delSuelo: { read: (r) => r.harvested.ground, unit: 'unidades, de despiertas y parásitos' },
+  perdidas: { read: (r) => r.lost, unit: 'unidades que nadie recogió del suelo' },
+  disparadas: { read: (r) => r.shot.reduce((sum, units) => sum + units, 0), unit: 'unidades' },
   despertadas: { read: (r) => r.awakened, unit: 'plantas' },
   porHonda: { read: (r) => r.damage.sling, unit: 'vida quitada a enemigos' },
   porMaiz: { read: (r) => r.damage.crops[Crop.Corn], unit: 'vida quitada a enemigos' },

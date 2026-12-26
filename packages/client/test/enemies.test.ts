@@ -139,6 +139,23 @@ describe('un enemigo', () => {
     expect(visible(scene.layers.marks, 'ring')).toEqual([]);
   });
 
+  it('una planta que va al corazón late en el suelo, y deja de hacerlo cuando alguien la atiende', () => {
+    const enemies = new Enemies(scene);
+    const chili = { kind: EnemyKind.Chili, x: 9, y: 4 };
+    const sizes = [0, 0.2].map((time) => {
+      scene.time = time;
+      show(enemies, [view({ ...chili, state: 'loose' })]);
+      const [ring] = visible(scene.layers.marks, 'ring');
+      expect([ring.x, ring.y]).toEqual([9, 4]);
+      // Not the red of a blow.
+      expect(ring.tint).toBe(0xffc040);
+      return ring.scale.x;
+    });
+    expect(sizes[0]).not.toBe(sizes[1]);
+    show(enemies, [view(chili)]);
+    expect(visible(scene.layers.marks, 'ring')).toEqual([]);
+  });
+
   it('da su luz, y si arde, la del fuego en su lugar', () => {
     const enemies = new Enemies(scene);
     const { light } = ENEMY_CARDS[EnemyKind.Pumpkin];

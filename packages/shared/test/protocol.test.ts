@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  Difficulty,
   ENEMIES,
   EnemyKind,
+  PICKUP,
   PROTOCOL_VERSION,
   Stage,
   Upgrade,
@@ -22,6 +24,7 @@ describe('órdenes de texto', () => {
       { t: 'resume', code: 'ABCD', token: 'f00d' },
       { t: 'start' },
       { t: 'restart' },
+      { t: 'difficulty', difficulty: Difficulty.Hard },
       { t: 'upgrade', upgrade: Upgrade.Trial },
       { t: 'leave' },
     ];
@@ -96,7 +99,7 @@ describe('snapshot', () => {
       plots: w.plots.map(() => ({ stage: Stage.Dry, crop: LAST, t: 0 })),
       enemies: many({ ...enemy, ...at }),
       projectiles: many({ id: 0, kind: LAST, owner: LAST, ...at, vx: 0, vy: 0, life: 900, damage: 1 }),
-      pickups: many({ id: 0, crop: LAST, ...at, life: 1 }),
+      pickups: many({ id: 0, crop: LAST, ...at, life: PICKUP.life }),
       events: many({ type: LAST, ...at, a: LAST }),
     });
     for (const p of w.players.values()) p.kills = 70_000;
@@ -112,7 +115,7 @@ describe('snapshot', () => {
     expect(s.shots.size).toBe(255);
     expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: LAST, ...at, life: 255 });
     expect(s.pickups.size).toBe(255);
-    expect(s.pickups.get(255)).toEqual({ id: 255, crop: LAST, ...at });
+    expect(s.pickups.get(255)).toEqual({ id: 255, crop: LAST, ...at, life: 1 });
     expect(s.events).toHaveLength(255);
     expect(s.events.at(-1)).toEqual({ type: LAST, ...at, a: LAST });
   });

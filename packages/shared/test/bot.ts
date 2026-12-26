@@ -1,6 +1,7 @@
 import {
   BEAST,
   Btn,
+  CHILI_CONE,
   CROPS,
   Crop,
   ENEMIES,
@@ -39,8 +40,12 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
     input.ax = Math.round(foe.x + Math.sin(w.tick * 0.31 + p.id) * 9);
     input.ay = Math.round(foe.y + Math.cos(w.tick * 0.23 + p.id) * 9);
     input.buttons |= Btn.Fire;
-    if (fd < 85 && ENEMIES[foe.kind].hp > 25 && w.tick % reaction === 0) {
-      input.crop = w.stock[Crop.Corn] > 2 ? Crop.Corn : Crop.Chili;
+    // With the store full, it shoots at anything: whatever else it harvests would fall to the ground.
+    const worth = ENEMIES[foe.kind].hp > 25 || w.room() === 0;
+    // What there is most of, of what reaches that far.
+    const near = w.stock.map((n, crop) => (fd < (crop === Crop.Chili ? CHILI_CONE.range : 130) ? n : 0));
+    if (worth && w.tick % reaction === 0 && Math.max(...near) > 0) {
+      input.crop = near.indexOf(Math.max(...near));
       input.buttons |= Btn.Use;
     }
     const danger = foe.kind === EnemyKind.Pumpkin ? 62 : 34;
@@ -50,6 +55,18 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
       return input;
     }
   }
+
+  const feeder = p.id === Math.min(...w.players.keys());
+  const foodStock = CROPS.map((c, i) => c.food * w.stock[i]);
+  const units = w.stock.reduce((a, b) => a + b);
+  const feed = (): PlayerInput => {
+    input.buttons &= ~Btn.Use;
+    input.crop = foodStock.indexOf(Math.max(...foodStock));
+    if (go(MOUTH.x, MOUTH.y, 20)) input.buttons |= Btn.Interact;
+    return input;
+  };
+  // The bar of the food blinks in red: nothing else matters more.
+  if (feeder && w.food < 20 && units > 0) return feed();
 
   // Si muerden el corazón, defenderlo va antes que la granja (la mitad del equipo acude).
   const besieged = w.enemies.some((e) => Math.hypot(e.x, e.y) < 45);
@@ -64,18 +81,22 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
       return input;
     }
 
-  const foodStock = CROPS.map((c, i) => c.food * w.stock[i]);
-  const hungry = w.food < BEAST.foodMax - 30 && p.id === Math.min(...w.players.keys());
-  if (hungry && Math.max(...foodStock) > 0 && w.stock.reduce((a, b) => a + b) > 4) {
-    input.crop = foodStock.indexOf(Math.max(...foodStock));
-    if (go(MOUTH.x, MOUTH.y, 20)) input.buttons |= Btn.Interact;
+  if (feeder && w.food < BEAST.foodMax - 30 && units > 2) return feed();
+
+  const loose = w.room() > 0 ? w.pickups.find((k) => Math.hypot(k.x - x, k.y - y) < 80) : undefined;
+  if (loose) {
+    go(loose.x, loose.y, 2);
     return input;
   }
 
+  const planted = w.plots.filter((plot) => plot.stage !== Stage.Empty).length;
   let best = -1,
     score = Infinity;
   for (let i = 0; i < PLOTS.length; i++) {
     const s = w.plots[i].stage;
+    if (s === Stage.Ripe && w.room() === 0) continue;
+    // One person cannot look after them all.
+    if (s === Stage.Empty && planted >= 8 * w.players.size) continue;
     if (s === Stage.Growing || i % w.players.size !== [...w.players.keys()].indexOf(p.id)) continue;
     const pr = s === Stage.Restless ? 0 : s === Stage.Ripe ? 60 : s === Stage.Dry ? 90 : 140;
     const v = pr + Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);

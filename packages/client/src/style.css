@@ -320,8 +320,33 @@ input[type='range'] {
   display: grid;
   gap: 0.5rem;
 }
+#alarm {
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding: 0.1rem 0.7rem;
+  border-radius: 3px;
+  background: var(--red);
+  text-shadow: none;
+  color: #fff;
+}
+#alarm:empty {
+  display: none;
+}
+#store {
+  justify-self: center;
+  padding: 0 0.6rem;
+  border-radius: 3px;
+  background: rgb(29 26 43 / 0.82);
+  white-space: nowrap;
+}
+#store.full {
+  background: var(--gold);
+  color: #33230f;
+  text-shadow: none;
+}
 #slots {
   display: flex;
+  justify-content: center;
   gap: 0.5rem;
 }
 .slot {
@@ -359,7 +384,7 @@ input[type='range'] {
 }
 #hint {
   position: absolute;
-  bottom: 9.4rem;
+  bottom: 11.2rem;
   left: 50%;
   translate: -50% 0;
   font-size: 1.05rem;

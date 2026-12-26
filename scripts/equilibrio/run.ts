@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { MAX_PLAYERS, TICK_RATE } from '../../packages/shared/src/index.ts';
+import { Difficulty, MAX_PLAYERS, TICK_RATE } from '../../packages/shared/src/index.ts';
 import { StateHash } from '../../packages/shared/src/hash.ts';
 import { SCENARIOS, buildWorld, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { botInput } from '../../packages/shared/test/bot.ts';
@@ -28,6 +28,7 @@ export interface Settings {
   players?: readonly number[];
   /** The copy of packages/shared that plays, with its own bots. */
   shared?: string;
+  difficulty?: Difficulty;
   /** False leaves the bots standing still, for the test that proves the bands can fail. */
   act?: boolean;
 }
@@ -46,7 +47,14 @@ export const loadStrategies = async (shared = SHARED): Promise<StrategiesModule>
   (await import(pathToFileURL(join(shared, 'test/strategies.ts')).href)) as StrategiesModule;
 
 /** The same games whatever the number of workers. */
-export async function playAll({ games, workers, act = true, shared = SHARED, ...only }: Settings): Promise<Team[]> {
+export async function playAll({
+  games,
+  workers,
+  act = true,
+  shared = SHARED,
+  difficulty = Difficulty.Normal,
+  ...only
+}: Settings): Promise<Team[]> {
   const { STRATEGIES, suits } = await loadStrategies(shared);
   const strategies = only.strategies ?? (Object.keys(STRATEGIES) as StrategyName[]);
   const players = only.players ?? Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1);
@@ -66,7 +74,7 @@ export async function playAll({ games, workers, act = true, shared = SHARED, ...
   const pending = jobs.values();
   await Promise.all(
     Array.from({ length: Math.min(workers, jobs.length) }, async () => {
-      const worker = new Worker(new URL('worker.ts', import.meta.url), { workerData: { act, shared } });
+      const worker = new Worker(new URL('worker.ts', import.meta.url), { workerData: { act, shared, difficulty } });
       const next = (): void => worker.postMessage(pending.next().value ?? null);
       worker.on('message', ({ index, result }: { index: number; result: RunResult }) => {
         results[index] = result;

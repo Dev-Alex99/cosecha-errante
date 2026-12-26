@@ -114,6 +114,14 @@ export function showWarning({ ring, edge }: Actor, x: number, y: number, radius:
   ring.tint = 0xff3030;
 }
 
+/** Someone should attend it. It beats close to its body, so that nobody takes it for the place of a blow. */
+export function showAlarm({ ring }: Actor, x: number, y: number, radius: number, time: number): void {
+  ring.visible = true;
+  ring.position.set(x, y);
+  ring.scale.set((radius + 9 + Math.sin(time * 9) * 3) / RING.radius);
+  ring.tint = 0xffc040;
+}
+
 /** Its health, from 0 to 1. */
 export function showBar({ bar }: Actor, x: number, y: number, health: number, tint: number, visible: boolean): void {
   bar.visible = visible;

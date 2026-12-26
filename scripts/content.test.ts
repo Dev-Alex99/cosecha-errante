@@ -123,6 +123,8 @@ describe('an id does not compile', () => {
 
   it('a piece in the place of another family', () => {
     expect(broken([`packages/${REGISTRY}`, '[Parasite.Tick]: tick', '[Parasite.Tick]: awakenedCorn'])).toEqual([
+      // Its states are others, so its card does not fit either.
+      'client/src/entities/enemies/tick.ts',
       REGISTRY,
     ]);
   });

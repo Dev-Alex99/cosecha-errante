@@ -5,6 +5,7 @@ export * from './entities.ts';
 export * from './stats.ts';
 export { canUseCrop } from './systems/players.ts';
 export { nearestPlot } from './systems/plots.ts';
+export { hunger } from './systems/beast.ts';
 export { nightBudget } from './systems/spawns.ts';
 export * from './world.ts';
 export * from './protocol.ts';

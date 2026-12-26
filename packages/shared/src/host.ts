@@ -99,6 +99,9 @@ export class GameHost {
       case 'restart':
         this.restart();
         break;
+      case 'difficulty':
+        this.world.setDifficulty(command.difficulty);
+        break;
       case 'upgrade':
         this.world.takeUpgrade(id, command.upgrade);
         break;
@@ -110,8 +113,9 @@ export class GameHost {
   private restart(): void {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
     // El tick sigue subiendo para no romper la interpolación de los clientes.
-    const { tick, players } = this.world;
+    const { tick, players, difficulty } = this.world;
     this.world = new RecordedWorld(this.newSeed(), tick, this.snapshotEvery);
+    this.world.setDifficulty(difficulty);
     for (const id of this.seats.keys()) {
       this.world.addPlayer(id);
       this.world.setAbsent(id, players.get(id)?.absent ?? false);

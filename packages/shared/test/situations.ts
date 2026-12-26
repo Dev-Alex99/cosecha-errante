@@ -3,6 +3,7 @@ import {
   BEAST,
   CROPS,
   CROP_COUNT,
+  Difficulty,
   EnemyKind,
   Ev,
   MAX_ENEMIES,
@@ -36,6 +37,9 @@ export const SITUATIONS: readonly string[] = [
   'a player gets up with help',
   'a player gets up alone after the end',
   ...AWAKENED.map(([name]) => `${name} awake and nobody standing`),
+  'an awakened plant nobody attends bites the heart',
+  'a harvest does not fit in the store',
+  'the high difficulty',
   'as many enemies as the game allows',
   'a plant wakes up over the limit of enemies',
   'victory',
@@ -122,6 +126,12 @@ export function situationsOf(recording: Recording): Set<string> {
     const standing = players.some((p) => !p.downed);
     for (const [name, kind] of AWAKENED)
       saw(playing && !standing && w.enemies.some((e) => e.kind === kind), `${name} awake and nobody standing`);
+    saw(
+      w.enemies.some((e) => e.state === 'gnaw'),
+      'an awakened plant nobody attends bites the heart',
+    );
+    saw(w.room() === 0 && w.events.some((e) => e.type === Ev.Harvest), 'a harvest does not fit in the store');
+    saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');
     saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');
     saw(w.enemies.length > MAX_ENEMIES, 'a plant wakes up over the limit of enemies');
 

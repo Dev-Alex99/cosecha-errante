@@ -1,4 +1,14 @@
-import { BEAST, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts';
+import {
+  BEAST,
+  DAY_TICKS,
+  NIGHT_TICKS,
+  PICKUP,
+  PLAYER,
+  PLOTS,
+  Stage,
+  isDifficulty,
+  type Difficulty,
+} from './config.ts';
 import {
   CROPS,
   Crop,
@@ -28,7 +38,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 4;
+const FORMAT = 5;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -49,7 +59,12 @@ export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, E
 export const SEAT_GRACE_MS = 45_000;
 
 /** What a player asks of the game itself. `GameHost.command` runs them, on the server and alone. */
-export type GameCommand = { t: 'start' } | { t: 'restart' } | { t: 'upgrade'; upgrade: UpgradeId };
+export type GameCommand =
+  | { t: 'start' }
+  | { t: 'restart' }
+  /** Only in the lobby. A restart keeps it. */
+  | { t: 'difficulty'; difficulty: Difficulty }
+  | { t: 'upgrade'; upgrade: UpgradeId };
 
 /** The others are about the room, so alone they do nothing. */
 export type ClientMessage =
@@ -68,6 +83,7 @@ const GAME_COMMANDS: {
 } = {
   start: () => ({ t: 'start' }),
   restart: () => ({ t: 'restart' }),
+  difficulty: ({ difficulty }) => (isDifficulty(difficulty) ? { t: 'difficulty', difficulty } : null),
   upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
 };
 const isGameCommandName = (t: unknown): t is GameCommand['t'] =>
@@ -169,6 +185,8 @@ export interface PickupView {
   crop: CropKind;
   x: number;
   y: number;
+  /** What is left of it, from 1 to 0. */
+  life: number;
 }
 export interface PlotView {
   stage: number;
@@ -318,6 +336,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     u8(k.crop);
     pos(k.x);
     pos(k.y);
+    u8(byte((k.life / PICKUP.life) * 255));
   }
   const events = Math.min(MAX_LIST, w.events.length);
   u8(events);
@@ -423,7 +442,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   }
   for (let n = u8(); n > 0; n--) {
     const id = u16();
-    s.pickups.set(id, { id, crop: u8() as CropKind, x: pos(), y: pos() });
+    s.pickups.set(id, { id, crop: u8() as CropKind, x: pos(), y: pos(), life: u8() / 255 });
   }
   for (let n = u8(); n > 0; n--) s.events.push({ type: u8(), x: pos(), y: pos(), a: u8() });
   return s;

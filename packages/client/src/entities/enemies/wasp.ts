@@ -8,6 +8,7 @@ export const wasp: EnemyCard<StateOf<typeof EnemyKind.Wasp>> = {
   hurt: HURT,
   death: PARASITE_DEATH,
   rings: null,
+  alarms: null,
 
   light: null,
 

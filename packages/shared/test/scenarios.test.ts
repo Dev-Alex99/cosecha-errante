@@ -57,6 +57,7 @@ describe('escenarios', () => {
     const m = w.players.get(0)!.mover;
     m.x = PLOTS[restless].x;
     m.y = PLOTS[restless].y;
+    w.stock.fill(0);
     const before = w.stock[Crop.Corn];
     w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: Crop.Corn });
     expect(w.stock[Crop.Corn]).toBe(before + CROPS[Crop.Corn].yield * 2);
@@ -65,6 +66,19 @@ describe('escenarios', () => {
     const sorted = (kinds: number[]): number[] => kinds.toSorted((a, b) => a - b);
     const others = CROPS.filter((crop) => crop !== CROPS[Crop.Corn]).map((crop) => crop.awakened);
     expect(sorted(w.enemies.map((e) => e.kind))).toEqual(sorted(others));
+  });
+
+  it('escasez tiene el almacén lleno, cosas en el suelo y una planta que muerde el corazón si nadie va', () => {
+    const w = buildWorld(SCENARIOS.escasez);
+    expect(w.room()).toBe(0);
+    const { beastHp } = w;
+    const lying = w.pickups.length;
+    expect(new Set(w.pickups.map((k) => k.crop)).size).toBe(2);
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Ripe, crop: Crop.Corn });
+    expect(w.clock).toBeGreaterThan(0);
+    for (let i = 0; i < 6 * TICK_RATE; i++) w.step();
+    expect(w.pickups.length).toBe(lying / 2);
+    expect(w.beastHp).toBeLessThan(beastHp);
   });
 
   it('noche-48 llena el tope con todos los tipos y cabe entera en un snapshot', () => {
@@ -151,6 +165,7 @@ describe('escenarios', () => {
     const { beastHp } = w;
     play(w, 6);
     expect(fallen.downed).toBe(false);
-    expect(w.beastHp).toBe(beastHp);
+    // Some tick may bite meanwhile, but nobody got up alone.
+    expect(w.beastHp).toBeGreaterThan(beastHp - PLAYER.selfReviveBeastCost);
   });
 });

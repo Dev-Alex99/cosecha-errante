@@ -1,13 +1,13 @@
 import type { AwakenedDef, ShotDef } from '../defs.ts';
 import { Crop, Shot } from '../ids.ts';
-import { COMMON, shootFrom, type Common } from './moves.ts';
+import { COMMON, LOOSE, goLoose, shootFrom, type Common, type Loose } from './moves.ts';
 
 export const enemyKernel: ShotDef = { predicted: false };
 
-export const awakenedCorn: AwakenedDef<Common> = {
+export const awakenedCorn: AwakenedDef<Common | Loose> = {
   family: 'awakened',
   name: 'Maíz despierto',
-  states: COMMON,
+  states: { ...COMMON, ...LOOSE },
   hp: 60,
   speed: 40,
   radius: 8,
@@ -15,6 +15,7 @@ export const awakenedCorn: AwakenedDef<Common> = {
   flies: false,
   crop: Crop.Corn,
   think(w, e) {
+    if (goLoose(w, e)) return;
     shootFrom(w, e, 90, (aim) =>
       [-0.22, 0, 0.22].map((side) => ({
         kind: Shot.EnemyKernel,

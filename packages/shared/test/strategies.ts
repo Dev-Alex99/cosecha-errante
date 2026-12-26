@@ -2,8 +2,8 @@ import { Crop, type CropKind } from '../src/index.ts';
 
 /** What a team does with the two decisions of the game, and what it leaves undone. */
 export interface Policy {
-  /** What it plants, in turns. Empty: it ignores the farm. */
-  plants: readonly CropKind[];
+  /** What it plants, in turns, or what is `missing` in the store. Empty: it ignores the farm. */
+  plants: readonly CropKind[] | 'missing';
   /** When it harvests. `adapt` waits for the restless plant only while nothing is missing and there is time. */
   harvest: 'adapt' | 'ripe' | 'restless' | 'awaken';
   /** When it shoots a crop: if the enemies in reach are worth it and the beast can spare the food, or at anything. */
@@ -26,7 +26,7 @@ export interface Strategy extends Partial<Policy> {
 
 /** Reads the situation. */
 export const ADAPTIVE: Policy = {
-  plants: [Crop.Corn, Crop.Chili, Crop.Pumpkin],
+  plants: 'missing',
   harvest: 'adapt',
   shoot: 'worth',
   feed: [82, 97],

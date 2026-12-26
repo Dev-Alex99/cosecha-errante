@@ -6,7 +6,7 @@ import { World } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
-import { compareVersions, contest, judge } from './equilibrio/compare.ts';
+import { alarms, compareVersions, contest, judge } from './equilibrio/compare.ts';
 import { movesReport, show, winsTable } from './equilibrio/report.ts';
 import { SHARED, hashAll, playAll, type Team } from './equilibrio/run.ts';
 import { difference, estimate, isReal } from './equilibrio/stats.ts';
@@ -27,6 +27,8 @@ const GAME: RunResult = {
   kills: 50,
   damage: { sling: 0, crops: [0, 0, 0], plants: 0 },
   harvested: { ripe: 0, restless: 0, ground: 0 },
+  shot: [0, 0, 0],
+  lost: 0,
   fed: 0,
   spare: 0,
   hungry: 0,
@@ -52,7 +54,8 @@ const teamsWinning = (wins: Partial<Record<StrategyName, number[]>>): Team[] =>
   );
 
 describe('the balance report', () => {
-  const idleGames = { games: 5, strategies: ['medio'], act: false } as const;
+  // With five, chance alone still explains that none is won.
+  const idleGames = { games: 6, strategies: ['medio'], act: false } as const;
   let idle: Team[] = [];
   beforeAll(async () => {
     idle = await playAll({ ...idleGames, workers: 1 });
@@ -143,6 +146,14 @@ describe('the strategies against the one that adapts', () => {
     ]);
   });
 
+  it('raises the alarm when a fixed rule wins more, or ignoring the farm wins', () => {
+    expect(alarms(teams)).toEqual(['madura gana 40 puntos más que adaptativa con 1 jugador']);
+    const old = teamsWinning({ adaptativa: [100, 100], sinGranja: [0, 95], medio: [100], faltaUno: [100] });
+    expect(alarms(old)).toEqual(['ignorar la granja (sinGranja) gana con 2 jugadores']);
+    // They are not rules: whoever leaves plays as the one that adapts.
+    expect(alarms(teamsWinning({ adaptativa: [10], medio: [90], todosFuera: [90] }))).toEqual([]);
+  });
+
   it('shows it in the table', () => {
     const [, , ripe, noFarm] = winsTable(teams).split('\n');
     expect(ripe).toMatch(/^madura +90 ±6 ▲ +95 ±\d\s*$/);
@@ -166,7 +177,7 @@ describe('before and after', SLOW, () => {
 
   // The first three moved nothing when the only bots were those of `medio`.
   it.each<[string, string, string, StrategyName, string]>([
-    ['config.ts', 'RESTLESS_MULT = 2', 'RESTLESS_MULT = 1', 'inquieta', 'cosechaInquieta'],
+    ['config.ts', 'RESTLESS_MULT = 2', 'RESTLESS_MULT = 1', 'inquieta', 'vidaBestia'],
     ['config.ts', 'starvingHpPerSec: 2', 'starvingHpPerSec: 20', 'sinComida', 'hambre'],
     ['content/crops/pumpkin.ts', 'damage: 70', 'damage: 0', 'calabaza', 'porCalabaza'],
   ])('in %s sees %s → %s', async (path, from, to, strategy, metric) => {
@@ -213,7 +224,7 @@ describe('the command', SLOW, () => {
     expect(status).toBe(0);
     expect(stdout).toMatch(/^victorias % +1 jugador/);
     expect(stdout).toMatch(/^por partida +adaptativa +sinComida/m);
-    expect(stdout).toMatch(/^hambre +\S+ ±\S+ +[1-9]\d+ ±/m);
+    expect(stdout).toMatch(/^hambre +\S+ ±\S+ +[1-9][\d.]+ ±/m);
   });
 
   it.each([
@@ -221,6 +232,7 @@ describe('the command', SLOW, () => {
     [['--procesos', '14'], 'usa un entero de 1 a 3'],
     [['--jugadores', '5'], 'usa un entero de 1 a 4'],
     [['--estrategias', 'otra'], '"otra" no existe; hay adaptativa'],
+    [['--dificultad', 'otra'], '"otra" no existe; hay normal, alta'],
     [['--hash', 'x'], 'no es un hash'],
     [['--contra', 'nada'], 'no es un commit'],
   ])('rejects %j', (args, message) => {

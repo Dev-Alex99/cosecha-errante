@@ -1,3 +1,4 @@
+import type { Difficulty } from './config.ts';
 import type { UpgradeId } from './content/index.ts';
 import type { World } from './world.ts';
 
@@ -7,9 +8,13 @@ import type { World } from './world.ts';
  * snapshot.
  */
 export interface RunState {
+  difficulty: Difficulty;
   players: { id: number; upgrades: UpgradeId[] }[];
 }
 
 export function runState(w: World): RunState {
-  return { players: Array.from(w.players.values(), ({ id, upgrades }) => ({ id, upgrades })) };
+  return {
+    difficulty: w.difficulty,
+    players: Array.from(w.players.values(), ({ id, upgrades }) => ({ id, upgrades })),
+  };
 }

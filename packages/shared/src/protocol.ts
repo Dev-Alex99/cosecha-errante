@@ -51,7 +51,8 @@ export interface RosterEntry {
 export type ServerMessage =
   | { t: 'welcome'; id: number; code: string; token: string; snapshotEvery: number }
   | { t: 'roster'; players: RosterEntry[] }
-  | { t: 'error'; reason: 'full' | 'not-found' | 'busy' | 'bad-request' };
+  /** Always the last message: the server closes the connection after it. */
+  | { t: 'error'; reason: 'full' | 'not-found' | 'busy' | 'bad-request' | 'room-failed' };
 
 export interface PlayerView extends Mover {
   id: number;

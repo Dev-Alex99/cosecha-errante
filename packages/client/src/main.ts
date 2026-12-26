@@ -13,6 +13,7 @@ const ERRORS = {
   'not-found': 'No existe ninguna sala con ese código.',
   busy: 'El servidor está lleno. Prueba en unos minutos.',
   'bad-request': 'El servidor no entendió la petición.',
+  'room-failed': 'La sala falló. Recarga la página y crea otra.',
 } as const;
 
 const view = new View();
@@ -91,7 +92,8 @@ function connect(link: Link, open: () => void): void {
       roster = m.players;
       hud.team(roster, me);
       if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
-    } else if (game) hud.banner('Se perdió la partida. Recarga la página.', Infinity);
+    } else if (game)
+      hud.banner(m.reason === 'room-failed' ? ERRORS[m.reason] : 'Se perdió la partida. Recarga la página.', Infinity);
     else {
       $('#error').textContent = ERRORS[m.reason];
       setBusy(false);

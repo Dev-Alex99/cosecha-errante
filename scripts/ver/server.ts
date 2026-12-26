@@ -51,7 +51,9 @@ export class ScenarioServer {
             this.delivered++;
             client.send(data);
           });
-        far = { send, pending: () => client.pending(), close: () => client.close() };
+        // Through the wire as well, or it would overtake the message that explains it.
+        const close: Client['close'] = () => this.down.send(this.now, () => client.close());
+        far = { send, pending: () => client.pending(), close };
         wrapped.set(client, far);
       }
       return far;

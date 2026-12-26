@@ -265,3 +265,82 @@ it('la música sigue a la partida, y el final suena una vez', () => {
   expect(scenes.filter((scene, i) => scene !== scenes[i - 1])).toEqual(['day', 'night', 'won', 'lost']);
   expect(heard.filter((cue) => cue === 'victory' || cue === 'defeat')).toEqual(['victory', 'defeat']);
 });
+
+it('lo que ya crecía cuando llega este jugador no suena', () => {
+  const w = alone();
+  Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn });
+  const sounds = new StateSounds();
+  const look = (): string[] => {
+    const b = see(w);
+    heard.length = 0;
+    sounds.update({ a: b, b, t: 1 }, 0);
+    return heard.filter((cue) => cue !== 'rest');
+  };
+  expect(look()).toEqual([]);
+  w.plots[0].stage = Stage.Restless;
+  expect(look()).toEqual(['restless']);
+  // On another connection, whatever happened meanwhile.
+  w.plots[0].stage = Stage.Ripe;
+  sounds.forget();
+  expect(look()).toEqual([]);
+});
+
+it('quien arde crepita mientras dura, haga lo que haga, y se calla al apagarse', () => {
+  const w = alone();
+  const enemy = w.spawnEnemy(EnemyKind.Locust, 200, 0)!;
+  const { sound } = ENEMY_CARDS[EnemyKind.Locust].burning;
+  const sounds = new StateSounds();
+  let a = see(w);
+  const crackles = (seconds: number, burning: boolean): number => {
+    said.length = 0;
+    for (let i = 0; i < sec(seconds); i++) {
+      w.tick++;
+      const s = see(w);
+      const b = { ...s, enemies: new Map([[enemy.id, { ...s.enemies.get(enemy.id)!, burning }]]) };
+      for (const t of [0.5, 1]) sounds.update({ a, b, t }, 0);
+      a = b;
+    }
+    return said.filter(({ cue, from }) => cue === sound && from.maker === enemy.id).length;
+  };
+  expect(crackles(1, false)).toBe(0);
+  const burning = crackles(2, true);
+  expect(burning).toBeGreaterThanOrEqual(5);
+  expect(burning).toBeLessThanOrEqual(7);
+  expect(crackles(1, false)).toBe(0);
+});
+
+it('lo que trae la noticia siguiente no suena hasta que la pantalla llega', () => {
+  const w = alone();
+  const a = see(w);
+  w.spawnEnemy(EnemyKind.Tick, 200, 0);
+  w.projectiles.push({ id: 900, kind: Shot.Spit, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 9, damage: 0 });
+  Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn });
+  w.tick += 4;
+  const b = see(w);
+  const sounds = new StateSounds();
+  sounds.update({ a, b, t: 0 }, 0);
+  sounds.update({ a, b, t: 0.5 }, 0);
+  expect(heard).toEqual(['rest']);
+  sounds.update({ a, b, t: 1 }, 0);
+  expect(heard.toSorted()).toEqual(['rest', 'ripe', 'walk', SHOT_CARDS[Shot.Spit].sound].toSorted());
+});
+
+it('levantar a un compañero se oye, y solo si se está parado a su lado', () => {
+  const w = alone();
+  w.addPlayer(1);
+  const [me, mate] = [w.players.get(0)!, w.players.get(1)!];
+  Object.assign(mate, { downed: true });
+  const sounds = new StateSounds();
+  const at = (distance: number, moving = false): string[] => {
+    Object.assign(me.mover, { x: mate.mover.x + distance, y: mate.mover.y });
+    me.moving = moving;
+    const b = see(w);
+    heard.length = 0;
+    sounds.update({ a: b, b, t: 1 }, 0);
+    return [...heard];
+  };
+  expect(at(90)).toEqual(['rest', 'down']);
+  expect(at(10)).toEqual(['help']);
+  expect(at(10, true)).toEqual(['walk']);
+  expect(at(90)).toEqual(['rest']);
+});

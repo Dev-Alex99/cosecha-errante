@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, EnemyKind, decodeSnapshot, encodeSnapshot, sec, World, type Snapshot } from '@ce/shared';
-import { stateAt } from '../src/render/moment.ts';
+import {
+  BEAST,
+  Deed,
+  ENEMIES,
+  EnemyKind,
+  Phase,
+  decodeSnapshot,
+  encodeSnapshot,
+  sec,
+  World,
+  type Snapshot,
+} from '@ce/shared';
+import { createDeed, deedAt, moodOf, stateAt, stepsAt } from '../src/render/moment.ts';
 
 const EVERY = 2;
 
@@ -47,5 +58,59 @@ describe('lo que hace un enemigo en el momento que se dibuja', () => {
       state: 'walk',
       age: 0,
     });
+  });
+});
+
+describe('lo que hace un jugador en el momento que se dibuja', () => {
+  it.each([0, 1])('es lo que hacía entonces, tick a tick y con decimales (envíos en tick %i)', (offset) => {
+    const w = new World(1);
+    w.addPlayer(0);
+    w.start();
+    const player = w.players.get(0)!;
+    const lived: { deed: Deed; age: number }[] = [];
+    const snapshots: Snapshot[] = [];
+    for (let tick = 0; tick < 40; tick++) {
+      // Another one every eleven ticks, so that some start between two news.
+      if (tick % 11 === 5) w.begin(player, tick % 2 ? Deed.Fire : Deed.Plant);
+      lived.push({ deed: player.deed, age: w.tick - player.deedAt });
+      if (tick % EVERY === offset) snapshots.push(decodeSnapshot(encodeSnapshot(w)));
+      w.step();
+    }
+    const out = createDeed();
+    for (let i = 4; i < snapshots.length; i++) {
+      const [a, b] = [snapshots[i - 1], snapshots[i]];
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const now = a.tick + t * (b.tick - a.tick);
+        const { deed, age } = lived[Math.floor(now)];
+        deedAt({ a, b, t }, b.players[0], out);
+        expect({ now, deed: out.deed }).toEqual({ now, deed });
+        expect(out.age).toBeCloseTo(age + now - Math.floor(now));
+        expect(now - out.start).toBeCloseTo(out.age);
+      }
+    }
+  });
+});
+
+describe('la bestia en el momento que se dibuja', () => {
+  const see = (change: object): Snapshot => {
+    const w = new World(1);
+    w.addPlayer(0);
+    w.start();
+    Object.assign(w, change);
+    return decodeSnapshot(encodeSnapshot(w));
+  };
+
+  it('está de un humor o de otro según lo que ha comido y cómo va la partida', () => {
+    expect([90, 50, 10, 0].map((food) => moodOf(see({ food })))).toEqual(['trot', 'walk', 'hungry', 'stop']);
+    const phases = [Phase.Lobby, Phase.Won, Phase.Lost];
+    expect(phases.map((phase) => moodOf(see({ phase })))).toEqual(['rest', 'arrive', 'die']);
+  });
+
+  it('da pasos con lo que anda, y no con el tiempo que pasa', () => {
+    const [start, half] = [see({ progress: 0 }), { ...see({}), progress: 0.5 }];
+    expect(stepsAt({ a: start, b: half, t: 0 })).toBeCloseTo(start.progress * 100);
+    const stride = Math.PI / 1.7;
+    expect(stepsAt({ a: start, b: half, t: 1 })).toBeCloseTo((BEAST.journey * 0.5) / stride);
+    expect(stepsAt({ a: half, b: half, t: 0.3 })).toBe(stepsAt({ a: half, b: half, t: 1 }));
   });
 });

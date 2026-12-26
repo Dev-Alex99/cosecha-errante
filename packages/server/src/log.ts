@@ -1,0 +1,14 @@
+/** What the server reports. Tools read it: `start` carries the real port, and any `error` means a server fault. */
+export type LogEvent =
+  | { event: 'start'; port: number }
+  | { event: 'room-created'; room: string }
+  /** A connection took a seat; `resumed` when the player was already in the room. */
+  | { event: 'join'; room: string; player: number; resumed: boolean }
+  /** A connection left its seat. The player can still resume it for a while. */
+  | { event: 'leave'; room: string; player: number }
+  | { event: 'error'; message: string; stack?: string };
+
+export type Log = (event: LogEvent) => void;
+
+/** One JSON line per event on standard output. */
+export const logLine: Log = (event) => console.log(JSON.stringify({ time: new Date().toISOString(), ...event }));

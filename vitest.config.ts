@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import { TEST_FILES } from './scripts/files.mjs';
+import Slowest from './scripts/slowest.ts';
 
 export default defineConfig({
   test: {
     include: TEST_FILES,
+    reporters: ['default', new Slowest()],
     // Same limit however vitest is started: the machine is shared by several agents.
     maxWorkers: 2,
     // For what waits for the real clock. Generous: a busy machine that draws by software takes seconds to do anything.

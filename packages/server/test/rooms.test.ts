@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ServerMessage } from '@ce/shared';
+import type { LogEvent } from '../src/log.ts';
 import { RoomManager, type Client } from '../src/rooms.ts';
 
 class Fake implements Client {
@@ -65,5 +66,24 @@ describe('salas', () => {
     expect(a.json.every((j) => j.t === 'error')).toBe(true);
     say(m, a, { t: 'create', name: '<b>\u0000Nombre larguísimo de verdad' });
     expect(a.last('roster').players[0].name).toBe('bNombre larguí');
+  });
+
+  it('registra cada entrada con su salida, también al cambiar de conexión', () => {
+    const log: LogEvent[] = [];
+    const m = new RoomManager(undefined, (e) => log.push(e));
+    const a = new Fake(),
+      b = new Fake();
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code, token } = a.last('welcome');
+    say(m, b, { t: 'resume', code, token });
+    m.onClose(a);
+    m.onClose(b);
+    expect(log).toEqual([
+      { event: 'room-created', room: code },
+      { event: 'join', room: code, player: 0, resumed: false },
+      { event: 'leave', room: code, player: 0 },
+      { event: 'join', room: code, player: 0, resumed: true },
+      { event: 'leave', room: code, player: 0 },
+    ]);
   });
 });

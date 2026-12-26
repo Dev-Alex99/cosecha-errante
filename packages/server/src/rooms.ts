@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { GameHost, TICK_RATE, decodeInput, type ClientMessage, type ServerMessage } from '@ce/shared';
+import type { Log } from './log.ts';
 
 export interface Client {
   send(data: string | Uint8Array): void;
@@ -66,9 +67,11 @@ export class RoomManager {
   readonly rooms = new Map<string, Room>();
   private readonly seats = new Map<Client, { room: Room; member: Member }>();
   private readonly now: () => number;
+  private readonly log: Log;
 
-  constructor(now: () => number = Date.now) {
+  constructor(now: () => number = Date.now, log: Log = () => {}) {
     this.now = now;
+    this.log = log;
   }
 
   onText(client: Client, text: string): void {
@@ -90,6 +93,7 @@ export class RoomManager {
       if (this.rooms.size >= MAX_ROOMS) return sendJson(client, { t: 'error', reason: 'busy' });
       const room = new Room(this.newCode());
       this.rooms.set(room.code, room);
+      this.log({ event: 'room-created', room: room.code });
       this.enter(client, room, msg.name);
     } else if (msg.t === 'join') {
       const room = this.rooms.get(String(msg.code).toUpperCase());
@@ -98,7 +102,7 @@ export class RoomManager {
     } else if (msg.t === 'resume') {
       const room = this.rooms.get(String(msg.code).toUpperCase());
       const member = room && [...room.members.values()].find((m) => m.token === msg.token);
-      if (room && member) this.attach(client, room, member);
+      if (room && member) this.attach(client, room, member, true);
       else sendJson(client, { t: 'error', reason: 'not-found' });
     } else sendJson(client, { t: 'error', reason: 'bad-request' });
   }
@@ -112,7 +116,7 @@ export class RoomManager {
   onClose(client: Client): void {
     const seat = this.seats.get(client);
     if (!seat) return;
-    this.seats.delete(client);
+    this.vacate(client, seat.room, seat.member);
     seat.member.client = null;
     seat.member.offlineSince = this.now();
     seat.room.broadcastRoster();
@@ -149,17 +153,18 @@ export class RoomManager {
       offlineSince: 0,
     };
     room.members.set(id, member);
-    this.attach(client, room, member);
+    this.attach(client, room, member, false);
   }
 
-  private attach(client: Client, room: Room, member: Member): void {
+  private attach(client: Client, room: Room, member: Member, resumed: boolean): void {
     const old = member.client;
     if (old) {
-      this.seats.delete(old);
+      this.vacate(old, room, member);
       old.close();
     }
     member.client = client;
     this.seats.set(client, { room, member });
+    this.log({ event: 'join', room: room.code, player: member.id, resumed });
     room.host.resetInputs(member.id);
     sendJson(client, {
       t: 'welcome',
@@ -169,6 +174,11 @@ export class RoomManager {
       snapshotEvery: SNAPSHOT_EVERY,
     });
     room.broadcastRoster();
+  }
+
+  private vacate(client: Client, room: Room, member: Member): void {
+    this.seats.delete(client);
+    this.log({ event: 'leave', room: room.code, player: member.id });
   }
 
   private newCode(): string {

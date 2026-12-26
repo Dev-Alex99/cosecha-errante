@@ -5,5 +5,7 @@
 - 2026-12-26: typescript-eslint 8.77 no cargaba con TypeScript 7.1; por eso se eligió oxlint.
 
 - 2026-12-26: el revisor del PR #12 tumbó el servidor con un cliente que nunca lee las respuestas, un caso que ni la auditoría ni el constructor habían visto. Confirma la regla: red, simulación y herramientas pasan por un revisor que ataca.
+- 2026-12-26: el revisor del PR #23 borró tres reglas del juego y `pnpm repetir` siguió diciendo «IGUAL»: detectaba 46 de 71 cambios pequeños porque las partidas grabadas nunca llegaban a ciertas situaciones. El mismo día, 13 de 26 cambios de números no movían la tabla de `pnpm equilibrio` (issue #27).
+- Aprendizaje: una herramienta que da permiso se prueba rompiendo a propósito lo que vigila y contando cuántas roturas ve. Que sus propias pruebas pasen no dice nada.
 
 Relacionado: [bases técnicas](../decisions/technical-foundations.md).

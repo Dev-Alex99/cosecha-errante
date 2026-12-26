@@ -89,6 +89,8 @@ export interface AwakenedDef<State extends string = string> extends EnemyBase<St
 
 export interface BossDef<State extends string = string> extends EnemyBase<State> {
   family: 'boss';
+  /** It comes once, when this night falls, however many enemies there are. */
+  night: number;
 }
 
 export interface UpgradeDef {

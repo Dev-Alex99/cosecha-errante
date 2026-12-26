@@ -38,9 +38,10 @@ export interface Results {
 export type Part = Exclude<keyof Results, 'renderer'>;
 export const PARTS: readonly Part[] = ['legibility', 'warning', 'shimmer', 'lit'];
 
-/** What the tests change to see a measure fail. The command line cannot reach it. */
+/** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
 export interface Lab {
   work?: string;
+  size?: Options['size'];
   /** Changes the build before it is opened. */
   spoil?: (dist: string) => void;
 }
@@ -104,20 +105,22 @@ class Studio {
   private readonly browser: Browser;
   private readonly dist: string;
   private readonly work: string;
+  private readonly size: Options['size'];
 
-  constructor(browser: Browser, dist: string, work: string) {
+  constructor(browser: Browser, dist: string, work: string, size: Options['size']) {
     this.browser = browser;
     this.dist = dist;
     this.work = work;
+    this.size = size;
   }
 
   async visit<T>(scenario: Scenario, look: (visit: Visit) => Promise<T>): Promise<T> {
-    const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size: SIZE };
+    const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size: this.size };
     const server = new ScenarioServer(this.dist);
     const page = await this.browser.newPage();
     try {
       const url = await server.listen();
-      await page.setViewport({ ...SIZE, deviceScaleFactor: 1 });
+      await page.setViewport({ ...this.size, deviceScaleFactor: 1 });
       const session = new Session(this.browser, page, server, options, this.work);
       await session.open(url, scenario, Boolean(process.env.CI));
       this.renderer = session.renderer;
@@ -181,7 +184,7 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
 
 export async function luz<P extends Part>(
   parts: readonly P[],
-  { work = join(ROOT, '.verify/luz'), spoil }: Lab = {},
+  { work = join(ROOT, '.verify/luz'), spoil, size = SIZE }: Lab = {},
 ): Promise<Pick<Results, P | 'renderer'>> {
   const dist = join(work, 'cliente');
   rmSync(work, { recursive: true, force: true });
@@ -191,8 +194,8 @@ export async function luz<P extends Part>(
     await buildClient(dist);
     spoil?.(dist);
     const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
-    opened = await openBrowser({ browser: 'chrome', size: SIZE }, join(work, 'perfil'), gpu);
-    const studio = new Studio(opened.browser, dist, work);
+    opened = await openBrowser({ browser: 'chrome', size }, join(work, 'perfil'), gpu);
+    const studio = new Studio(opened.browser, dist, work, size);
     const results: Partial<Results> = {};
     for (const part of parts) Object.assign(results, { [part]: await measures[part](studio) });
     results.renderer = studio.renderer;

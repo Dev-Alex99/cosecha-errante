@@ -7,6 +7,7 @@ export const awakenedCorn: EnemyCard<StateOf<typeof EnemyKind.Corn>> = {
   clips: commonClips('corn'),
   hurt: HURT,
   death: AWAKENED_DEATH,
+  rings: null,
 
   light: AWAKENED_LIGHT,
 

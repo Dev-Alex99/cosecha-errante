@@ -30,7 +30,7 @@ export interface EnemyCard<State extends PropertyKey = string> {
   hurt: Overlay;
   death: EventCard;
   /** Radius of the circle that shows where the blow of a state will land. */
-  rings?: Readonly<Partial<Record<State, number>>>;
+  rings: Readonly<Partial<Record<State, number>>> | null;
   light: Light | null;
   /** Each one plays once, when its state starts. */
   sounds: Readonly<Record<State, Cue>>;

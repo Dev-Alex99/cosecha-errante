@@ -12,7 +12,7 @@ Aquí solo está lo que exige juicio. Lo mecánico vive en `.oxlintrc.json` y en
 
 - Los números que alguien querría ajustar jugando llevan nombre y unidad (ticks salvo que se indique). Los de un cultivo o un enemigo van en su archivo; los demás, en `config.ts`. Un `0`, un `2 *` geométrico o un índice pueden quedarse donde están.
 - La misma semilla con los mismos inputs da la misma partida. Vigila lo que el lint no ve: orden de iteración que dependa de quién se conectó antes, o estado guardado fuera de `World`.
-- Lo que solo hace un cultivo o un enemigo está en su archivo. Un `if` sobre un tipo concreto en `systems/`, o una comparación por el orden de los ids, es una pieza que falta en `defs.ts`: para distinguir familias está `family`.
+- Lo que solo hace un cultivo o un enemigo está en su archivo. Un `if` sobre un tipo concreto en `systems/`, o una comparación por el orden de los ids, es una pieza que falta en `defs.ts`: para distinguir familias está `family`. En el cliente vale lo mismo para `render/` y `sound/`: lo que falta va en `card.ts`.
 - Lo que el jugador nota al instante (moverse, esquivar) se predice en el cliente con la misma función que usa el servidor. Una segunda versión «parecida» es un error.
 
 ## Red

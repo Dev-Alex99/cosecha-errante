@@ -1,4 +1,4 @@
-import type { Player, Projectile } from '../entities.ts';
+import type { Enemy, Player, Projectile } from '../entities.ts';
 import type { PlayerInput } from '../movement.ts';
 import type { World } from '../world.ts';
 import type { AwakenedKind, CropKind, ShotKind } from './ids.ts';
@@ -53,6 +53,8 @@ interface EnemyBase {
   damage: number;
   /** Neither stays on the shell nor drags its feet over it. */
   flies: boolean;
+  /** What it does each tick, once pushes, burns and the wait after an attack are counted. */
+  think(w: World, e: Enemy): void;
 }
 
 export interface ParasiteDef extends EnemyBase {

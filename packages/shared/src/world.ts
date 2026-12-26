@@ -5,7 +5,6 @@ import {
   BEAST,
   DAY_TICKS,
   DT,
-  HEART_RADIUS,
   LOOT_CHANCE,
   MAX_ENEMIES,
   MOUTH,
@@ -26,8 +25,6 @@ import {
   EnemyKind,
   LOOT,
   PARASITES,
-  SLAM_RADIUS,
-  Shot,
   SHOTS,
   isCrop,
   slingshot,
@@ -215,7 +212,7 @@ export class World {
     }
   }
 
-  private hurtPlayer(p: Player, damage: number): void {
+  hurtPlayer(p: Player, damage: number): void {
     if (!vulnerable(p)) return;
     p.hp -= damage;
     p.invuln = PLAYER.hurtInvuln;
@@ -361,7 +358,7 @@ export class World {
       e.y += e.ky * DT;
       e.kx *= 0.8;
       e.ky *= 0.8;
-      this.think(e);
+      ENEMIES[e.kind].think(this, e);
       if (!ENEMIES[e.kind].flies) clampToArena(e, 2);
     }
     // Separación: con el tope de 48 enemigos, O(n²) son ~1100 pares.
@@ -386,158 +383,7 @@ export class World {
     this.enemies = list.filter((e) => e.hp > 0);
   }
 
-  private think(e: Enemy): void {
-    const def = ENEMIES[e.kind];
-    const { p, d } = this.nearestPlayer(e.x, e.y);
-
-    if (e.kind === EnemyKind.Wasp || e.kind === EnemyKind.Corn) {
-      if (!p) {
-        this.attackHeart(e);
-        return;
-      }
-      const want = e.kind === EnemyKind.Wasp ? 105 : 90;
-      if (e.windup > 0) {
-        if (--e.windup === 0) {
-          const a = Math.atan2(p.mover.y - e.y, p.mover.x - e.x);
-          const { damage } = def;
-          if (e.kind === EnemyKind.Wasp)
-            this.shoot({ kind: Shot.Spit, angle: a, speed: 125, life: 60, damage }, NO_OWNER, e.x, e.y);
-          else
-            for (const s of [-0.22, 0, 0.22])
-              this.shoot({ kind: Shot.EnemyKernel, angle: a + s, speed: 150, life: 45, damage }, NO_OWNER, e.x, e.y);
-          e.cooldown = sec(2);
-        }
-        return;
-      }
-      if (d > want + 12) this.moveTo(e, p.mover.x, p.mover.y);
-      else if (d < want - 25) this.moveTo(e, 2 * e.x - p.mover.x, 2 * e.y - p.mover.y);
-      if (d < want + 40 && e.cooldown === 0) e.windup = 12;
-      return;
-    }
-
-    if (e.kind === EnemyKind.Chili) {
-      if (e.charge > 0) {
-        e.charge--;
-        e.x += e.dx * 250 * DT;
-        e.y += e.dy * 250 * DT;
-        for (const q of this.players.values()) {
-          if (Math.hypot(q.mover.x - e.x, q.mover.y - e.y) < def.radius + PLAYER.radius + 3)
-            this.hurtPlayer(q, def.damage);
-        }
-        this.trampleParasites(e, def.radius + 6, 4);
-        if (e.charge === 0) e.cooldown = sec(1.4);
-        return;
-      }
-      if (e.windup > 0) {
-        if (--e.windup === 0) e.charge = 14;
-        return;
-      }
-      if (!p) {
-        this.attackHeart(e);
-        return;
-      }
-      if (d < 95 && e.cooldown === 0) {
-        e.dx = (p.mover.x - e.x) / (d || 1);
-        e.dy = (p.mover.y - e.y) / (d || 1);
-        e.windup = 16;
-      } else this.moveTo(e, p.mover.x, p.mover.y);
-      return;
-    }
-
-    if (e.kind === EnemyKind.Pumpkin) {
-      if (e.windup > 0) {
-        if (--e.windup === 0) {
-          this.emit(Ev.Slam, e.x, e.y, 0);
-          for (const q of this.players.values()) {
-            if (Math.hypot(q.mover.x - e.x, q.mover.y - e.y) < SLAM_RADIUS) this.hurtPlayer(q, def.damage);
-          }
-          this.trampleParasites(e, SLAM_RADIUS, 40);
-          e.cooldown = sec(1.6);
-        }
-        return;
-      }
-      if (!p) {
-        this.attackHeart(e);
-        return;
-      }
-      if (d < 34 && e.cooldown === 0) e.windup = 24;
-      else this.moveTo(e, p.mover.x, p.mover.y);
-      return;
-    }
-
-    if (e.kind === EnemyKind.Locust) {
-      let best = -1,
-        bestD = Infinity;
-      for (let i = 0; i < PLOTS.length; i++) {
-        if (this.plots[i].stage === Stage.Empty) continue;
-        const q = Math.hypot(PLOTS[i].x - e.x, PLOTS[i].y - e.y);
-        if (q < bestD) {
-          bestD = q;
-          best = i;
-        }
-      }
-      if (best >= 0) {
-        if (bestD > 8) {
-          e.windup = 0;
-          this.moveTo(e, PLOTS[best].x, PLOTS[best].y);
-        } else if (e.windup === 0) e.windup = sec(1.6);
-        else if (--e.windup === 0) {
-          this.plots[best].stage = Stage.Empty;
-          this.plots[best].t = 0;
-          this.emit(Ev.Eaten, PLOTS[best].x, PLOTS[best].y, this.plots[best].crop);
-        }
-        return;
-      }
-      this.attackHeart(e);
-      return;
-    }
-
-    // Garrapata: va al corazón, pero se distrae si te acercas.
-    if (p && d < 62)
-      this.melee(e, p.mover.x, p.mover.y, def.radius + PLAYER.radius + 4, () => this.hurtPlayer(p, def.damage));
-    else this.attackHeart(e);
-  }
-
-  private attackHeart(e: Enemy): void {
-    const def = ENEMIES[e.kind];
-    this.melee(e, 0, 0, HEART_RADIUS + def.radius + 3, () => {
-      this.hurtBeast(def.damage);
-      this.emit(Ev.HeartHurt, 0, 0, 0);
-    });
-  }
-
-  private melee(e: Enemy, x: number, y: number, reach: number, hit: () => void): void {
-    const d = Math.hypot(x - e.x, y - e.y);
-    if (e.windup > 0) {
-      if (--e.windup === 0) {
-        if (d < reach + 6) hit();
-        e.cooldown = sec(0.8);
-      }
-    } else if (d > reach) this.moveTo(e, x, y);
-    else if (e.cooldown === 0) e.windup = 12;
-  }
-
-  /** Las plantas despiertas también aplastan parásitos: se pueden usar como arma. */
-  private trampleParasites(source: Enemy, radius: number, damage: number): void {
-    for (const o of this.enemies) {
-      if (o === source || ENEMIES[o.kind].family !== 'parasite' || o.hp <= 0) continue;
-      const dx = o.x - source.x,
-        dy = o.y - source.y;
-      if (Math.hypot(dx, dy) < radius + ENEMIES[o.kind].radius) this.hurtEnemy(o, damage, dx, dy, 120, NO_OWNER);
-    }
-  }
-
-  private moveTo(e: Enemy, x: number, y: number): void {
-    const dx = x - e.x,
-      dy = y - e.y,
-      d = Math.hypot(dx, dy);
-    if (d < 0.5) return;
-    const v = (ENEMIES[e.kind].speed * DT) / d;
-    e.x += dx * v;
-    e.y += dy * v;
-  }
-
-  private nearestPlayer(x: number, y: number): { p: Player | null; d: number } {
+  nearestPlayer(x: number, y: number): { p: Player | null; d: number } {
     let p: Player | null = null,
       d = Infinity;
     for (const q of this.players.values()) {
@@ -631,7 +477,7 @@ export class World {
     });
   }
 
-  private hurtBeast(damage: number): void {
+  hurtBeast(damage: number): void {
     if (this.phase !== Phase.Playing) return;
     this.beastHp = Math.max(0, this.beastHp - damage);
     if (this.beastHp === 0) this.phase = Phase.Lost;

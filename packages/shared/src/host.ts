@@ -31,6 +31,8 @@ export class GameHost {
   private readonly seats = new Map<number, Seat>();
   private readonly snapshotEvery: number;
   private readonly newSeed: () => number;
+  /** Steps without anybody playing. Only paces the snapshots, so it is no part of the game. */
+  private waited = 0;
 
   constructor(snapshotEvery: number, newSeed: () => number) {
     this.snapshotEvery = snapshotEvery;
@@ -113,6 +115,8 @@ export class GameHost {
 
   /** Avanza un tick. Devuelve los snapshots por jugador cuando toca enviarlos. */
   step(): Map<number, Uint8Array<ArrayBuffer>> | null {
+    // Time stops above the world, which is not called at all: a recording of the game has no trace of the wait.
+    if (this.world.activePlayers() === 0) return ++this.waited % this.snapshotEvery === 0 ? this.repeat() : null;
     for (const [id, seat] of this.seats) {
       seat.budget = Math.min(QUEUE_MAX, seat.budget + INPUTS_PER_TICK);
       seat.low = Math.min(seat.low, seat.queue.length);
@@ -128,8 +132,22 @@ export class GameHost {
     this.world.step();
     if (this.world.tick % this.snapshotEvery !== 0) return null;
 
-    const base = encodeSnapshot(this.world);
+    const out = this.address(encodeSnapshot(this.world));
     this.world.events.length = 0;
+    return out;
+  }
+
+  /** The same moment again, for those who are connected without playing: to them, silence means a lost network. */
+  private repeat(): Map<number, Uint8Array<ArrayBuffer>> {
+    const { events } = this.world;
+    // They stay for the next real snapshot. Sent every time, they would be seen and heard every time.
+    this.world.events = [];
+    const out = this.address(encodeSnapshot(this.world));
+    this.world.events = events;
+    return out;
+  }
+
+  private address(base: Uint8Array): Map<number, Uint8Array<ArrayBuffer>> {
     const out = new Map<number, Uint8Array<ArrayBuffer>>();
     for (const [id, seat] of this.seats) out.set(id, withAck(base, seat.ack));
     return out;

@@ -1,0 +1,40 @@
+# Cosecha Errante
+
+Cooperativo de acción y granja para 1 a 4 jugadores, en el navegador. Cultivas sobre el lomo de una bestia gigante; tus cultivos son munición y también su comida, y lo que no cosechas a tiempo despierta y te ataca.
+
+- Diseño: [docs/DISENO.md](docs/DISENO.md)
+- Plan de 12 semanas: [docs/PLAN.md](docs/PLAN.md)
+
+## Empezar
+
+Requiere Node 22.18 o superior.
+
+```sh
+npm install
+npm run dev      # http://localhost:5173 (servidor de partidas en el 8787)
+```
+
+| Comando | Qué hace |
+|---|---|
+| `npm run check` | Tipos, pruebas y build |
+| `npm run build && npm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto) |
+| `node packages/shared/test/balance.ts 30` | Informe de equilibrio con bots (30 partidas por tamaño de equipo) |
+
+## Controles
+
+WASD mover · clic honda · clic derecho usar cultivo · 1 2 3 o rueda elegir · E plantar, regar, cosechar, alimentar · Espacio esquivar · M silencio
+
+## Arquitectura
+
+```
+packages/shared   Simulación y protocolo. Sin DOM ni red. Todo el equilibrio está en config.ts
+packages/server   Salas, reconexión y reloj sobre WebSocket
+packages/client   Pixi (render), DOM (interfaz), Web Audio (sonido sintetizado)
+```
+
+- **El servidor manda.** El cliente solo envía inputs (12 bytes) y recibe el estado completo en binario, 15 veces por segundo.
+- **Tu personaje se predice** con la misma función `stepMover` que usa el servidor; lo demás se interpola.
+- **En solitario no hay servidor:** `GameHost` corre dentro de la página.
+- **El arte se dibuja al arrancar** (`art.ts`) en un único atlas.
+
+Reglas para que siga sano: una mecánica nueva va en `shared` con su prueba; los números, en `config.ts`; y `world.ts` se divide por sistemas antes de pasar de unas 800 líneas.

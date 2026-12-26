@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AWAKENED_MULT, Btn, CROPS, Crop, EnemyKind, GameHost, MOUTH, PLAYER, PLOTS, Phase, Stage, World, copyMover, createMover,
+  decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, stepMover, withAck, type PlayerInput,
+} from '../src/index.ts';
+import { playRun } from './bot.ts';
+
+const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({ seq: 1, mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: 0, ...o });
+
+function playing(): World {
+  const w = new World(7);
+  w.addPlayer(0);
+  w.start();
+  return w;
+}
+function standOn(w: World, x: number, y: number): void {
+  const m = w.players.get(0)!.mover;
+  m.x = x; m.y = y;
+}
+function interact(w: World, crop = 0): void {
+  w.players.get(0)!.interactCd = 0;
+  w.applyInput(0, input({ buttons: Btn.Interact, crop }));
+}
+function run(w: World, ticks: number): void { for (let i = 0; i < ticks; i++) w.step(); }
+
+describe('cultivos', () => {
+  it('planta, riega, madura y cosecha', () => {
+    const w = playing();
+    standOn(w, PLOTS[0].x, PLOTS[0].y);
+    interact(w); interact(w);
+    expect(w.plots[0].stage).toBe(Stage.Growing);
+    run(w, CROPS[Crop.Corn].grow);
+    expect(w.plots[0].stage).toBe(Stage.Ripe);
+    const before = w.stock[Crop.Corn];
+    standOn(w, PLOTS[0].x, PLOTS[0].y);
+    interact(w);
+    expect(w.stock[Crop.Corn]).toBe(before + CROPS[Crop.Corn].yield);
+    expect(w.plots[0].stage).toBe(Stage.Empty);
+  });
+
+  it('sin regar no crece', () => {
+    const w = playing();
+    standOn(w, PLOTS[0].x, PLOTS[0].y);
+    interact(w);
+    run(w, CROPS[Crop.Corn].grow * 2);
+    expect(w.plots[0].stage).toBe(Stage.Dry);
+  });
+
+  it('si nadie cosecha, despierta como enemigo y al morir suelta el triple', () => {
+    const w = playing();
+    const def = CROPS[Crop.Pumpkin];
+    w.plots[0] = { stage: Stage.Growing, crop: Crop.Pumpkin, t: 0 };
+    run(w, def.grow + def.ripe + def.restless);
+    const e = w.enemies.find((q) => q.kind === EnemyKind.Pumpkin)!;
+    expect(e).toBeDefined();
+    w.hurtEnemy(e, 9999, 1, 0, 0, 0);
+    expect(w.pickups.filter((k) => k.crop === Crop.Pumpkin)).toHaveLength(def.yield * AWAKENED_MULT);
+    expect(w.players.get(0)!.kills).toBe(1);
+  });
+});
+
+describe('bestia', () => {
+  it('come del almacén común', () => {
+    const w = playing();
+    w.food = 20;
+    standOn(w, MOUTH.x, MOUTH.y);
+    interact(w, Crop.Pumpkin);
+    expect(w.food).toBe(20 + CROPS[Crop.Pumpkin].food);
+    expect(w.stock[Crop.Pumpkin]).toBe(0);
+  });
+
+  it('hambrienta se detiene y pierde vida', () => {
+    const w = playing();
+    w.food = 0;
+    const { beastHp, distance } = w;
+    run(w, 30);
+    expect(w.distance).toBe(distance);
+    expect(w.beastHp).toBeLessThan(beastHp);
+  });
+});
+
+describe('jugador', () => {
+  it('caer no termina la partida: se levanta solo a costa de la bestia', () => {
+    const w = playing();
+    const p = w.players.get(0)!;
+    p.downed = true; p.hp = 0;
+    const hp = w.beastHp;
+    run(w, PLAYER.selfReviveTicks);
+    expect(p.downed).toBe(false);
+    expect(w.beastHp).toBe(hp - PLAYER.selfReviveBeastCost);
+  });
+
+  it('un compañero lo levanta gratis', () => {
+    const w = playing();
+    const p = w.players.get(0)!, o = w.addPlayer(1);
+    p.downed = true; p.hp = 0;
+    o.mover.x = p.mover.x + 10; o.mover.y = p.mover.y;
+    const hp = w.beastHp;
+    run(w, PLAYER.reviveTicks);
+    expect(p.downed).toBe(false);
+    expect(w.beastHp).toBe(hp);
+  });
+});
+
+describe('red', () => {
+  it('input y snapshot sobreviven al viaje', () => {
+    const i = input({ seq: 70000, mx: -127, my: 90, ax: -512, ay: 77, buttons: 13, crop: 2 });
+    expect(decodeInput(encodeInput(i))).toEqual(i);
+    expect(decodeInput(new Uint8Array(5))).toBeNull();
+
+    const w = playing();
+    w.spawnEnemy(EnemyKind.Wasp, -120.5, 60.25);
+    w.plots[3] = { stage: Stage.Ripe, crop: 2, t: 10 };
+    w.applyInput(0, input({ buttons: Btn.Fire | Btn.Use }));
+    const s = decodeSnapshot(withAck(encodeSnapshot(w), 4242));
+    expect(s.ack).toBe(4242);
+    expect(s.stock).toEqual(w.stock);
+    expect(s.plots[3]).toMatchObject({ stage: Stage.Ripe, crop: 2 });
+    expect([...s.enemies.values()][0]).toMatchObject({ kind: EnemyKind.Wasp, x: -120.5, y: 60.25, hp: 1 });
+    expect(s.shots.size).toBe(w.projectiles.length);
+    expect(s.events).toHaveLength(w.events.length);
+    expect(s.players[0].fireCd).toBe(PLAYER.fireCooldown);
+  });
+
+  it('la predicción del cliente coincide con el servidor pese a la cuantización', () => {
+    const host = new GameHost(1, () => 3);
+    host.join();
+    const local = createMover();
+    copyMover(host.world.players.get(0)!.mover, local);
+    for (let seq = 1; seq <= 200; seq++) {
+      const i = input({ seq, mx: Math.round(Math.sin(seq / 9) * 127), my: Math.round(Math.cos(seq / 7) * 127), buttons: seq % 40 === 0 ? Btn.Dash : 0 });
+      host.input(0, i);
+      stepMover(local, i, false);
+      const me = decodeSnapshot(host.step()!.get(0)!).players[0];
+      expect(Math.abs(me.x - local.x)).toBeLessThan(0.05);
+      expect(Math.abs(me.y - local.y)).toBeLessThan(0.05);
+    }
+  });
+
+  it('enviar inputs de más no hace correr más rápido', () => {
+    const host = new GameHost(2, () => 3);
+    host.join();
+    const m = host.world.players.get(0)!.mover;
+    m.x = -200; m.y = 0;
+    let seq = 0;
+    for (let t = 0; t < 60; t++) {
+      for (let k = 0; k < 5; k++) host.input(0, input({ seq: ++seq, mx: 0, my: 127 }));
+      host.step();
+    }
+    expect(m.y).toBeLessThanOrEqual((PLAYER.speed / 30) * 66);
+  });
+});
+
+describe('partida completa', () => {
+  it('sin jugar se pierde; un equipo de bots termina la travesía', () => {
+    expect(playRun(1, 1, false).won).toBe(false);
+    const r = playRun(4, 5);
+    expect(r.day).toBeGreaterThanOrEqual(3);
+    expect(r.maxBytes).toBeLessThan(1400);
+  });
+
+  it('se puede reiniciar sin que el tick retroceda', () => {
+    const host = new GameHost(2, () => 1);
+    host.join(); host.start();
+    host.world.phase = Phase.Lost; host.world.tick = 500;
+    host.restart();
+    expect(host.world).toMatchObject({ tick: 500, phase: Phase.Playing });
+    expect(host.world.players.size).toBe(1);
+  });
+});

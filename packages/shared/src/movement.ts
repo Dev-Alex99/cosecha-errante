@@ -1,0 +1,91 @@
+import { ARENA_RX, ARENA_RY, DT, HEART_RADIUS, PLAYER } from './config.ts';
+
+export const Btn = { Fire: 1, Use: 2, Dash: 4, Interact: 8 } as const;
+
+export interface PlayerInput {
+  seq: number;
+  /** Dirección -127..127 */
+  mx: number;
+  my: number;
+  /** Punto del mundo al que apunta */
+  ax: number;
+  ay: number;
+  buttons: number;
+  crop: number;
+}
+
+/**
+ * Parte del jugador que el cliente predice. Avanza una vez POR INPUT (no por tick),
+ * para que cliente y servidor lleguen siempre al mismo resultado.
+ */
+export interface Mover {
+  x: number;
+  y: number;
+  dashT: number;
+  dashCd: number;
+  dashX: number;
+  dashY: number;
+  fireCd: number;
+  useCd: number;
+}
+
+export const Did = { Fire: 1, Use: 2, Dash: 4 } as const;
+
+export function createMover(x = 0, y = 40): Mover {
+  return { x, y, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, fireCd: 0, useCd: 0 };
+}
+
+export function copyMover(from: Mover, to: Mover): void {
+  to.x = from.x; to.y = from.y;
+  to.dashT = from.dashT; to.dashCd = from.dashCd;
+  to.dashX = from.dashX; to.dashY = from.dashY;
+  to.fireCd = from.fireCd; to.useCd = from.useCd;
+}
+
+export function clampToArena(p: { x: number; y: number }, margin = 0): void {
+  const rx = ARENA_RX - margin, ry = ARENA_RY - margin;
+  const d = (p.x / rx) ** 2 + (p.y / ry) ** 2;
+  if (d > 1) { const k = 1 / Math.sqrt(d); p.x *= k; p.y *= k; }
+}
+
+/** Aplica un input y devuelve qué acciones arrancaron (bits de `Did`). */
+export function stepMover(m: Mover, input: PlayerInput, canUse: boolean): number {
+  let did = 0;
+  if (m.dashCd > 0) m.dashCd--;
+  if (m.fireCd > 0) m.fireCd--;
+  if (m.useCd > 0) m.useCd--;
+
+  let dx = input.mx / 127, dy = input.my / 127;
+  const len = Math.hypot(dx, dy);
+  if (len > 1) { dx /= len; dy /= len; }
+
+  if (input.buttons & Btn.Dash && m.dashCd === 0 && len > 0.1) {
+    const k = Math.hypot(dx, dy);
+    // Redondeado a i8 para que viaje por la red sin pérdida.
+    m.dashX = Math.round((dx / k) * 127);
+    m.dashY = Math.round((dy / k) * 127);
+    m.dashT = PLAYER.dashTicks;
+    m.dashCd = PLAYER.dashCooldown;
+    did |= Did.Dash;
+  }
+
+  if (m.dashT > 0) {
+    m.dashT--;
+    m.x += (m.dashX / 127) * PLAYER.dashSpeed * DT;
+    m.y += (m.dashY / 127) * PLAYER.dashSpeed * DT;
+  } else {
+    m.x += dx * PLAYER.speed * DT;
+    m.y += dy * PLAYER.speed * DT;
+  }
+
+  const h = Math.hypot(m.x, m.y), min = HEART_RADIUS + PLAYER.radius;
+  if (h < min) {
+    if (h < 0.01) m.y = min;
+    else { m.x *= min / h; m.y *= min / h; }
+  }
+  clampToArena(m, PLAYER.radius);
+
+  if (input.buttons & Btn.Fire && m.fireCd === 0) { m.fireCd = PLAYER.fireCooldown; did |= Did.Fire; }
+  if (input.buttons & Btn.Use && m.useCd === 0 && canUse) { m.useCd = PLAYER.useCooldown; did |= Did.Use; }
+  return did;
+}

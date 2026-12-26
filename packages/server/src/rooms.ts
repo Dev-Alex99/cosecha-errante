@@ -1,0 +1,157 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import { GameHost, TICK_RATE, decodeInput, type ClientMessage, type ServerMessage } from '@ce/shared';
+
+export interface Client {
+  send(data: string | Uint8Array): void;
+  /** Bytes pendientes de salir; sirve para no ahogar conexiones lentas. */
+  pending(): number;
+  close(): void;
+}
+
+interface Member { id: number; name: string; token: string; client: Client | null; offlineSince: number }
+
+const SNAPSHOT_EVERY = 2;
+const MAX_PENDING = 64 * 1024;
+const RECONNECT_GRACE_MS = 45_000;
+const MAX_ROOMS = 200;
+// Sin 0/O ni 1/I: el código se dicta por voz.
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+class Room {
+  readonly code: string;
+  readonly host = new GameHost(SNAPSHOT_EVERY);
+  readonly members = new Map<number, Member>();
+
+  constructor(code: string) { this.code = code; }
+
+  broadcastRoster(): void {
+    const players = [...this.members.values()].map((m) => ({ id: m.id, name: m.name, online: m.client !== null }));
+    for (const m of this.members.values()) if (m.client) sendJson(m.client, { t: 'roster', players });
+  }
+
+  step(): void {
+    const out = this.host.step();
+    if (!out) return;
+    for (const m of this.members.values()) {
+      const data = out.get(m.id);
+      if (m.client && data && m.client.pending() < MAX_PENDING) m.client.send(data);
+    }
+  }
+}
+
+function sendJson(c: Client, m: ServerMessage): void { c.send(JSON.stringify(m)); }
+
+function cleanName(raw: unknown): string {
+  const name = typeof raw === 'string' ? raw.replace(/[\p{C}<>]/gu, '').trim().slice(0, 14) : '';
+  return name || 'Pastor';
+}
+
+export class RoomManager {
+  readonly rooms = new Map<string, Room>();
+  private readonly seats = new Map<Client, { room: Room; member: Member }>();
+  private readonly now: () => number;
+
+  constructor(now: () => number = Date.now) { this.now = now; }
+
+  onText(client: Client, text: string): void {
+    let msg: ClientMessage;
+    try { msg = JSON.parse(text) as ClientMessage; } catch { return sendJson(client, { t: 'error', reason: 'bad-request' }); }
+    if (typeof msg !== 'object' || msg === null) return sendJson(client, { t: 'error', reason: 'bad-request' });
+
+    const seat = this.seats.get(client);
+    if (seat) {
+      if (msg.t === 'start') seat.room.host.start();
+      else if (msg.t === 'restart') seat.room.host.restart();
+      return;
+    }
+    if (msg.t === 'create') {
+      if (this.rooms.size >= MAX_ROOMS) return sendJson(client, { t: 'error', reason: 'busy' });
+      const room = new Room(this.newCode());
+      this.rooms.set(room.code, room);
+      this.enter(client, room, msg.name);
+    } else if (msg.t === 'join') {
+      const room = this.rooms.get(String(msg.code).toUpperCase());
+      if (room) this.enter(client, room, msg.name);
+      else sendJson(client, { t: 'error', reason: 'not-found' });
+    } else if (msg.t === 'resume') {
+      const room = this.rooms.get(String(msg.code).toUpperCase());
+      const member = room && [...room.members.values()].find((m) => m.token === msg.token);
+      if (room && member) this.attach(client, room, member);
+      else sendJson(client, { t: 'error', reason: 'not-found' });
+    } else sendJson(client, { t: 'error', reason: 'bad-request' });
+  }
+
+  onBinary(client: Client, data: Uint8Array): void {
+    const seat = this.seats.get(client);
+    const input = seat && decodeInput(data);
+    if (seat && input) seat.room.host.input(seat.member.id, input);
+  }
+
+  onClose(client: Client): void {
+    const seat = this.seats.get(client);
+    if (!seat) return;
+    this.seats.delete(client);
+    seat.member.client = null;
+    seat.member.offlineSince = this.now();
+    seat.room.broadcastRoster();
+  }
+
+  step(): void {
+    for (const room of this.rooms.values()) room.step();
+  }
+
+  /** Libera asientos abandonados y salas vacías. */
+  sweep(): void {
+    const limit = this.now() - RECONNECT_GRACE_MS;
+    for (const room of this.rooms.values()) {
+      let changed = false;
+      for (const m of room.members.values()) {
+        if (m.client || m.offlineSince > limit) continue;
+        room.members.delete(m.id);
+        room.host.leave(m.id);
+        changed = true;
+      }
+      if (room.members.size === 0) this.rooms.delete(room.code);
+      else if (changed) room.broadcastRoster();
+    }
+  }
+
+  private enter(client: Client, room: Room, name: unknown): void {
+    const id = room.host.join();
+    if (id === null) return sendJson(client, { t: 'error', reason: 'full' });
+    const member: Member = { id, name: cleanName(name), token: randomBytes(16).toString('hex'), client: null, offlineSince: 0 };
+    room.members.set(id, member);
+    this.attach(client, room, member);
+  }
+
+  private attach(client: Client, room: Room, member: Member): void {
+    const old = member.client;
+    if (old) { this.seats.delete(old); old.close(); }
+    member.client = client;
+    this.seats.set(client, { room, member });
+    room.host.resetInputs(member.id);
+    sendJson(client, { t: 'welcome', id: member.id, code: room.code, token: member.token, snapshotEvery: SNAPSHOT_EVERY });
+    room.broadcastRoster();
+  }
+
+  private newCode(): string {
+    for (;;) {
+      let code = '';
+      for (let i = 0; i < 4; i++) code += CODE_CHARS[randomInt(CODE_CHARS.length)];
+      if (!this.rooms.has(code)) return code;
+    }
+  }
+}
+
+/** Reloj de paso fijo: compensa la imprecisión de setInterval sin acumular retraso infinito. */
+export function startClock(step: () => void): () => void {
+  const dt = 1000 / TICK_RATE;
+  let last = performance.now(), acc = 0;
+  const timer = setInterval(() => {
+    const now = performance.now();
+    acc = Math.min(acc + now - last, dt * 5);
+    last = now;
+    while (acc >= dt) { step(); acc -= dt; }
+  }, dt / 2);
+  return () => clearInterval(timer);
+}

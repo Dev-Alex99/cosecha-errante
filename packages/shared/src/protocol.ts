@@ -1,0 +1,189 @@
+import { BEAST, CROPS, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts';
+import type { Mover, PlayerInput } from './movement.ts';
+import type { GameEvent, World } from './world.ts';
+
+/**
+ * Tramas binarias = juego (inputs y snapshots). Tramas de texto = control (JSON).
+ * Cada snapshot es completo: no hay deltas que se puedan desincronizar.
+ */
+const POS = 16; // 1/16 de píxel
+const ACK_OFFSET = 4;
+const INPUT_BYTES = 12;
+
+export type ClientMessage =
+  | { t: 'create'; name: string }
+  | { t: 'join'; name: string; code: string }
+  | { t: 'resume'; code: string; token: string }
+  | { t: 'start' }
+  | { t: 'restart' };
+
+export interface RosterEntry { id: number; name: string; online: boolean }
+
+export type ServerMessage =
+  | { t: 'welcome'; id: number; code: string; token: string; snapshotEvery: number }
+  | { t: 'roster'; players: RosterEntry[] }
+  | { t: 'error'; reason: 'full' | 'not-found' | 'busy' | 'bad-request' };
+
+export interface PlayerView extends Mover {
+  id: number;
+  aim: number;
+  hp: number;
+  crop: number;
+  downed: boolean;
+  moving: boolean;
+  invuln: boolean;
+  revive: number;
+  kills: number;
+}
+export interface EnemyView { id: number; kind: number; x: number; y: number; hp: number; windup: boolean; hurt: boolean; burning: boolean; charging: boolean }
+export interface ShotView { id: number; kind: number; owner: number; x: number; y: number; life: number }
+export interface PickupView { id: number; crop: number; x: number; y: number }
+export interface PlotView { stage: number; crop: number; progress: number }
+
+export interface Snapshot {
+  tick: number;
+  ack: number;
+  phase: number;
+  night: boolean;
+  clock: number;
+  day: number;
+  beastHp: number;
+  food: number;
+  walk: number;
+  progress: number;
+  stock: number[];
+  players: PlayerView[];
+  plots: PlotView[];
+  enemies: Map<number, EnemyView>;
+  shots: Map<number, ShotView>;
+  pickups: Map<number, PickupView>;
+  events: GameEvent[];
+}
+
+export function encodeInput(i: PlayerInput): Uint8Array<ArrayBuffer> {
+  const v = new DataView(new ArrayBuffer(INPUT_BYTES));
+  v.setUint32(0, i.seq);
+  v.setInt8(4, i.mx); v.setInt8(5, i.my);
+  v.setInt16(6, i.ax); v.setInt16(8, i.ay);
+  v.setUint8(10, i.buttons); v.setUint8(11, i.crop);
+  return new Uint8Array(v.buffer);
+}
+
+export function decodeInput(b: Uint8Array): PlayerInput | null {
+  if (b.byteLength !== INPUT_BYTES) return null;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  return {
+    seq: v.getUint32(0), mx: v.getInt8(4), my: v.getInt8(5), ax: v.getInt16(6), ay: v.getInt16(8),
+    buttons: v.getUint8(10), crop: v.getUint8(11),
+  };
+}
+
+const scratch = new DataView(new ArrayBuffer(16384));
+const byte = (n: number): number => Math.max(0, Math.min(255, Math.round(n)));
+
+/** Serializa el mundo una sola vez; `withAck` hace la copia personal de cada jugador. */
+export function encodeSnapshot(w: World): Uint8Array {
+  const v = scratch;
+  let o = 0;
+  const u8 = (n: number): void => { v.setUint8(o, n); o += 1; };
+  const u16 = (n: number): void => { v.setUint16(o, n); o += 2; };
+  const pos = (n: number): void => { v.setInt16(o, Math.max(-32768, Math.min(32767, Math.round(n * POS)))); o += 2; };
+
+  v.setUint32(0, w.tick); v.setUint32(ACK_OFFSET, 0); o = 8;
+  u8(w.phase | (w.night ? 128 : 0));
+  u8(byte((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
+  u8(Math.min(255, w.day));
+  u16(Math.ceil(w.beastHp)); u8(byte(w.food)); u8(byte(w.walkSpeed() * 100));
+  u16(Math.min(65535, Math.round((w.distance / BEAST.journey) * 65535)));
+  for (const s of w.stock) u16(Math.min(65535, s));
+
+  u8(w.players.size);
+  for (const p of w.players.values()) {
+    const m = p.mover;
+    u8(p.id);
+    u8((p.downed ? 1 : 0) | (p.moving ? 2 : 0) | (p.invuln > 0 ? 4 : 0));
+    pos(m.x); pos(m.y);
+    u8(m.dashT); u8(m.dashCd); v.setInt8(o++, m.dashX); v.setInt8(o++, m.dashY); u8(m.fireCd); u8(m.useCd);
+    u8(Math.round(((p.aim + Math.PI) / (Math.PI * 2)) * 255) & 255);
+    u8(byte(Math.ceil(p.hp))); u8(p.crop);
+    u8(byte((p.revive / PLAYER.reviveTicks) * 255));
+    u16(Math.min(65535, p.kills));
+  }
+  for (const pl of w.plots) {
+    const def = CROPS[pl.crop];
+    const total = pl.stage === Stage.Growing ? def.grow : pl.stage === Stage.Ripe ? def.ripe : def.restless;
+    u8(pl.stage | (pl.crop << 4));
+    u8(pl.stage >= Stage.Growing ? byte((pl.t / total) * 255) : 0);
+  }
+  const enemies = w.enemies.length;
+  u8(enemies);
+  for (const e of w.enemies) {
+    u16(e.id);
+    u8(e.kind | (e.windup > 0 ? 16 : 0) | (e.hurt > 0 ? 32 : 0) | (e.burn > 0 ? 64 : 0) | (e.charge > 0 ? 128 : 0));
+    pos(e.x); pos(e.y); u8(byte((e.hp / e.maxHp) * 255));
+  }
+  const shots = Math.min(255, w.projectiles.length);
+  u8(shots);
+  for (let i = 0; i < shots; i++) {
+    const s = w.projectiles[i];
+    u16(s.id); u8(s.kind); u8(s.owner); pos(s.x); pos(s.y); u8(byte(s.life));
+  }
+  const pickups = Math.min(255, w.pickups.length);
+  u8(pickups);
+  for (let i = 0; i < pickups; i++) {
+    const k = w.pickups[i];
+    u16(k.id); u8(k.crop); pos(k.x); pos(k.y);
+  }
+  const events = Math.min(255, w.events.length);
+  u8(events);
+  for (let i = 0; i < events; i++) {
+    const e = w.events[i];
+    u8(e.type); pos(e.x); pos(e.y); u8(e.a);
+  }
+  return new Uint8Array(v.buffer, 0, o);
+}
+
+export function withAck(snapshot: Uint8Array, ack: number): Uint8Array<ArrayBuffer> {
+  const copy = new Uint8Array(snapshot);
+  new DataView(copy.buffer).setUint32(ACK_OFFSET, ack);
+  return copy;
+}
+
+export function decodeSnapshot(b: Uint8Array): Snapshot {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let o = 8;
+  const u8 = (): number => v.getUint8(o++);
+  const i8 = (): number => v.getInt8(o++);
+  const u16 = (): number => { const n = v.getUint16(o); o += 2; return n; };
+  const pos = (): number => { const n = v.getInt16(o); o += 2; return n / POS; };
+
+  const head = u8();
+  const s: Snapshot = {
+    tick: v.getUint32(0), ack: v.getUint32(ACK_OFFSET), phase: head & 127, night: (head & 128) !== 0,
+    clock: u8() / 255, day: u8(), beastHp: u16(), food: u8(), walk: u8() / 100, progress: u16() / 65535,
+    stock: [u16(), u16(), u16()], players: [], plots: [], enemies: new Map(), shots: new Map(), pickups: new Map(), events: [],
+  };
+  for (let n = u8(); n > 0; n--) {
+    const id = u8(), f = u8();
+    s.players.push({
+      id, downed: (f & 1) !== 0, moving: (f & 2) !== 0, invuln: (f & 4) !== 0, x: pos(), y: pos(),
+      dashT: u8(), dashCd: u8(), dashX: i8(), dashY: i8(), fireCd: u8(), useCd: u8(),
+      aim: (u8() / 255) * Math.PI * 2 - Math.PI, hp: u8(), crop: u8(), revive: u8() / 255, kills: u16(),
+    });
+  }
+  for (let i = 0; i < PLOTS.length; i++) {
+    const a = u8();
+    s.plots.push({ stage: a & 15, crop: a >> 4, progress: u8() / 255 });
+  }
+  for (let n = u8(); n > 0; n--) {
+    const id = u16(), k = u8();
+    s.enemies.set(id, {
+      id, kind: k & 15, windup: (k & 16) !== 0, hurt: (k & 32) !== 0, burning: (k & 64) !== 0, charging: (k & 128) !== 0,
+      x: pos(), y: pos(), hp: u8() / 255,
+    });
+  }
+  for (let n = u8(); n > 0; n--) { const id = u16(); s.shots.set(id, { id, kind: u8(), owner: u8(), x: pos(), y: pos(), life: u8() }); }
+  for (let n = u8(); n > 0; n--) { const id = u16(); s.pickups.set(id, { id, crop: u8(), x: pos(), y: pos() }); }
+  for (let n = u8(); n > 0; n--) s.events.push({ type: u8(), x: pos(), y: pos(), a: u8() });
+  return s;
+}

@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import {
+  Crop,
+  EnemyKind,
+  Ev,
+  PICKUP,
+  PLAYER,
+  Phase,
+  Shot,
+  Stage,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  type Snapshot,
+} from '@ce/shared';
+import { changesBetween, type Change } from '../src/changes.ts';
+import type { Act } from '../src/entities/card.ts';
+import { beast } from '../src/entities/beast.ts';
+import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
+import { COMINGS } from '../src/entities/player.ts';
+
+const see = (w: World): Snapshot => decodeSnapshot(encodeSnapshot(w));
+
+function game(): World {
+  const w = new World(1);
+  for (const id of [0, 1]) w.addPlayer(id);
+  w.start();
+  w.plots.forEach((plot) => (plot.stage = Stage.Empty));
+  Object.assign(w.players.get(0)!.mover, { x: -200, y: 0 });
+  Object.assign(w.players.get(1)!.mover, { x: -200, y: 40 });
+  return w;
+}
+
+/** Everything that changes while it lives, sent every two ticks. */
+function live(w: World, ticks: number): (Change & { tick: number })[] {
+  const all: (Change & { tick: number })[] = [];
+  let a = see(w);
+  for (let i = 0; i < ticks; i += 2) {
+    w.events = [];
+    w.step();
+    w.step();
+    const b = see(w);
+    for (const change of changesBetween(a, b)) all.push({ ...change, tick: b.tick });
+    a = b;
+  }
+  return all;
+}
+/** After doing that at once. */
+function after(w: World, change: (w: World) => void): Change[] {
+  const a = see(w);
+  w.events = [];
+  change(w);
+  return changesBetween(a, see(w));
+}
+const acts = (some: Change[]): Act[] => some.map(({ act }) => act);
+
+it('sin nada nuevo no cambia nada', () => {
+  const w = game();
+  expect(after(w, () => {})).toEqual([]);
+});
+
+it('un enemigo nace una vez, con su número y donde está', () => {
+  const w = game();
+  let id = 0;
+  const [born, ...rest] = after(w, () => (id = w.spawnEnemy(EnemyKind.Wasp, 90, 20)!.id));
+  expect(born).toMatchObject({ born: id, x: 90, y: 20, a: EnemyKind.Wasp });
+  expect(rest).toEqual([]);
+  expect(live(w, 8).filter((change) => change.born !== undefined)).toEqual([]);
+});
+
+describe('lo que hay en el suelo', () => {
+  const { drop, expiring, lost } = CROP_CARDS[Crop.Chili].pickup;
+
+  it('cae, avisa cinco segundos antes y se pierde, una vez cada cosa', () => {
+    const w = game();
+    // Nobody can go for it.
+    w.stock.fill(4);
+    const a = see(w);
+    w.dropPickup(Crop.Chili, 150, 0);
+    expect(acts(changesBetween(a, see(w)))).toEqual([drop]);
+    const start = w.tick;
+    const seen = live(w, PICKUP.life + 20).filter(({ act }) => [drop, expiring, lost].includes(act));
+    expect(acts(seen)).toEqual([expiring, lost]);
+    const [warned, gone] = seen.map(({ tick }) => tick - start);
+    expect(Math.abs(warned - PICKUP.life * 0.8)).toBeLessThanOrEqual(5);
+    expect(Math.abs(gone - PICKUP.life)).toBeLessThanOrEqual(2);
+  });
+
+  it('si alguien lo recoge, aunque sea al final, no se pierde', () => {
+    const w = game();
+    w.stock.fill(0);
+    w.dropPickup(Crop.Chili, 150, 0);
+    w.pickups[0].life = 2;
+    Object.assign(w.players.get(0)!.mover, { x: 150, y: 0 });
+    expect(acts(live(w, 6))).not.toContain(lost);
+    expect(w.stock[Crop.Chili]).toBe(1);
+  });
+});
+
+describe('un disparo', () => {
+  const shoot = (w: World, kind: typeof Shot.Spit | typeof Shot.Bomb): void =>
+    void w.projectiles.push({ id: 900, kind, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 6, damage: 1 });
+
+  it('que se acaba en el aire se nota, y el que cae tiene su suceso', () => {
+    const w = game();
+    shoot(w, Shot.Spit);
+    expect(acts(live(w, 12))).toEqual([SHOT_CARDS[Shot.Spit].spent]);
+    shoot(w, Shot.Bomb);
+    expect(live(w, 12)).toEqual([]);
+  });
+
+  it('que da a alguien no se ha perdido', () => {
+    const w = game();
+    shoot(w, Shot.Spit);
+    w.projectiles[0].life = 2;
+    Object.assign(w.players.get(0)!.mover, { x: 90, y: 0 });
+    expect(live(w, 4)).toEqual([]);
+  });
+});
+
+it('quien llega, se va, pierde la conexión y vuelve', () => {
+  const w = game();
+  expect(after(w, () => w.addPlayer(2))).toMatchObject([{ act: COMINGS.join, a: 2 }]);
+  expect(after(w, () => w.setAbsent(2, true))).toMatchObject([{ act: COMINGS.lost, a: 2 }]);
+  expect(after(w, () => w.setAbsent(2, false))).toMatchObject([{ act: COMINGS.back, a: 2 }]);
+  expect(after(w, () => w.removePlayer(2))).toMatchObject([{ act: COMINGS.leave, a: 2 }]);
+});
+
+describe('la bestia', () => {
+  it('echa a andar cuando vuelve a tener comida', () => {
+    const w = game();
+    expect(acts(after(w, () => (w.food = 0)))).toEqual([]);
+    expect(acts(after(w, () => (w.food = 30)))).toEqual([beast.go]);
+  });
+
+  it('se queja de levantar a quien está solo, y no del hambre ni otra vez de un golpe que ya se ve', () => {
+    const w = game();
+    expect(acts(after(w, () => w.hurtBeast(20)))).toEqual([beast.pain]);
+    const bite = (): void => {
+      w.hurtBeast(20);
+      w.emit(Ev.HeartHurt, 0, 0, 0);
+    };
+    expect(after(w, bite)).toEqual([]);
+    w.food = 0;
+    expect(live(w, 60)).toEqual([]);
+  });
+});
+
+it('otra partida no es un cambio de la anterior', () => {
+  const w = game();
+  w.spawnEnemy(EnemyKind.Tick, 200, 0);
+  w.dropPickup(Crop.Corn, 100, 0);
+  w.hurtPlayer(w.players.get(0)!, PLAYER.hp);
+  w.phase = Phase.Lost;
+  const a = see(w);
+  const next = game();
+  next.spawnEnemy(EnemyKind.Wasp, 200, 0);
+  next.tick = w.tick + 2;
+  expect(changesBetween(a, see(next))).toEqual([]);
+});

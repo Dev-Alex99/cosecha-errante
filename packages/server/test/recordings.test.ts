@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { GameHost, Replay, World, encodeInput, type ServerMessage } from '@ce/shared';
+import { GameHost, PROTOCOL_VERSION, Replay, World, encodeInput, type ServerMessage } from '@ce/shared';
+import type { Client } from '../src/connection.ts';
 import type { LogEvent } from '../src/log.ts';
 import { codeVersion, readRecording, recordingSaver } from '../src/recordings.ts';
-import { RoomManager, type Client } from '../src/rooms.ts';
+import { RoomManager } from '../src/rooms.ts';
 
 let dir = '';
 let log: LogEvent[] = [];
@@ -34,14 +35,14 @@ function breakRoom(folder: string): ServerMessage[][] {
   );
   const inboxes: ServerMessage[][] = [[], []];
   const [a, b] = inboxes.map((inbox): Client => {
-    const send: Client['send'] = (data) => {
+    const write: Client['write'] = (data) => {
       if (typeof data === 'string') inbox.push(JSON.parse(data) as ServerMessage);
     };
-    return { send, pending: () => 0, close: () => {} };
+    return { address: '10.0.0.1', write, close: () => {} };
   });
-  manager.onText(a, JSON.stringify({ t: 'create', name: 'Penélope' }));
+  manager.onText(a, JSON.stringify({ v: PROTOCOL_VERSION, t: 'create', name: 'Penélope' }));
   const [code] = manager.rooms.keys();
-  manager.onText(b, JSON.stringify({ t: 'join', name: 'Bartolomé', code }));
+  manager.onText(b, JSON.stringify({ v: PROTOCOL_VERSION, t: 'join', name: 'Bartolomé', code }));
   manager.onText(a, '{"t":"start"}');
   for (let seq = 1; manager.rooms.size > 0; seq++) {
     for (const client of [a, b])
@@ -137,7 +138,7 @@ it('the real server saves the recording where RECORDINGS_DIR says, with the comm
       if (event.event === 'start') {
         const ws = new WebSocket(`ws://127.0.0.1:${event.port}/ws`);
         await once(ws, 'open');
-        ws.send(JSON.stringify({ t: 'create', name: 'Ana' }));
+        ws.send(JSON.stringify({ v: PROTOCOL_VERSION, t: 'create', name: 'Ana' }));
         ws.send(JSON.stringify({ t: 'start' }));
       }
       if (event.event !== 'error') continue;

@@ -2,13 +2,17 @@
 // One line per phase, the full output in .verify/<phase>.log, and it stops at the first failure.
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { availableParallelism, loadavg } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
+import { LIMIT, slowNotice } from './gate.mjs';
 
-/** One stage after another. The lanes of a stage run at the same time, and never use more than three cores together. */
-const STAGES = [
-  [['typecheck'], ['format:check', 'arte:check', 'lint']],
-  // Vitest takes two cores.
-  [['test'], ['equilibrio:corto', 'build', 'humo', 'medir:ci']],
+/**
+ * The lanes run at the same time, and never use more than three cores together: Vitest takes two. The other lane takes
+ * less than the tests, so what it does costs no time. It starts with what fails most and answers soonest.
+ */
+const LANES = [
+  ['test'],
+  ['typecheck', 'format:check', 'lint', 'arte:check', 'equilibrio:corto', 'build', 'humo', 'medir:ci'],
 ];
 const EXCERPT_LINES = 25;
 
@@ -72,17 +76,21 @@ async function run(phase) {
   const shown = process.env.CI ? lines : lines.slice(0, EXCERPT_LINES);
   console.log(shown.join('\n'));
   if (shown.length < lines.length) console.log(`... ${lines.length - shown.length} more lines in ${log}`);
+  console.log(
+    `FAIL  the gate is closed: ${phase} failed after ${seconds}s. Whatever was still running did not finish.`,
+  );
   stop(status || 1);
 }
 
 const start = performance.now();
-for (const lanes of STAGES)
-  await Promise.all(
-    lanes.map(async (phases) => {
-      for (const phase of phases) await run(phase);
-    }),
-  );
+await Promise.all(
+  LANES.map(async (phases) => {
+    for (const phase of phases) await run(phase);
+  }),
+);
 const seconds = (performance.now() - start) / 1000;
 console.log(`ok    all in ${seconds.toFixed(1)}s`);
 const slowest = /^\s*Slowest\s+(.+)$/m.exec(stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8')))?.[1];
 if (slowest) console.log(`      slowest test files: ${slowest}`);
+const notice = slowNotice(seconds, process.env.CI ? LIMIT.ci : LIMIT.here, loadavg()[0], availableParallelism());
+if (notice) console.log(notice);

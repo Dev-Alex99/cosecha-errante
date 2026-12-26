@@ -10,7 +10,7 @@ Del 28 de diciembre de 2026 al 21 de marzo de 2027. Cada capa se apoya en la ant
 | [1 · Motor fiable](https://github.com/Dev-Alex99/cosecha-errante/issues/8) | Nada tumba ni degrada una partida | 10 ene |
 | [2 · Piezas](https://github.com/Dev-Alex99/cosecha-errante/issues/14) | Añadir contenido es añadir archivos | 10 ene |
 | [3 · Núcleo](https://github.com/Dev-Alex99/cosecha-errante/issues/18) | Las dos decisiones del diseño importan de verdad | 17 ene |
-| 4 · Arte y audio | Todo lo que existe se ve, se mueve y suena acabado | 7 feb |
+| [4 · Arte y audio](https://github.com/Dev-Alex99/cosecha-errante/issues/36) | Todo lo que existe se ve, se mueve y suena acabado | 7 feb |
 | 5 · Partida completa | Rutas, mejoras, jefe, tutorial, mando y táctil | 28 feb |
 | 6 · Contenido | Más cultivos, parásitos, jefes y biomas | 10 mar |
 | 7 · Lanzamiento | Equilibrio, opciones, carga y publicación | 21 mar |

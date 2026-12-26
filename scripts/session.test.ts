@@ -93,7 +93,8 @@ together('a real browser', { timeout: 60_000 }, () => {
     const { world } = await live.play(1);
     live.cut();
     await expect.poll(live.notice).toBe('Reconectando…');
-    expect(world.players.get(0)!.absent).toBe(true);
+    // The page can notice the cut before the server does.
+    await expect.poll(() => world.players.get(0)!.absent).toBe(true);
     live.reconnect();
     await expect.poll(live.notice).toBe('');
     await expect.poll(() => world.players.get(0)!.absent).toBe(false);

@@ -13,6 +13,7 @@
     "equilibrio": "node scripts/equilibrio.ts",
     "equilibrio:corto": "node scripts/equilibrio.ts --estrategias medio --partidas 10 --procesos 1",
     "repetir": "node scripts/repetir.ts",
+    "romper": "node scripts/romper.ts",
     "build": "pnpm --filter @ce/client build && node scripts/check-build.mjs",
     "start": "pnpm --filter @ce/server start",
     "test": "vitest run --maxWorkers=2",

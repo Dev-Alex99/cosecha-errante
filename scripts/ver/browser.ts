@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, type Browser } from 'puppeteer-core';
+import { guard } from '../orphans.ts';
 import type { BrowserName, Options } from './options.ts';
 
 const PATHS: Record<BrowserName, string> = {
@@ -20,19 +20,6 @@ export const isSoftware = (renderer: string): boolean =>
 export interface OpenBrowser {
   browser: Browser;
   close(): Promise<void>;
-}
-
-/**
- * Nobody can clean up after being killed with SIGKILL, so a small shell waits for that: its input closes when this
- * process ends, however it ends, and then it kills the browser and its children.
- */
-function killWithUs(pid: number, temporary: string): () => void {
-  const guard = spawn('sh', ['-c', 'cat >/dev/null; kill -9 "-$1"; rm -rf "$2"', 'sh', String(pid), temporary], {
-    stdio: ['pipe', 'ignore', 'ignore'],
-    detached: true,
-  });
-  guard.unref();
-  return () => guard.kill('SIGKILL');
 }
 
 export async function openBrowser(
@@ -53,14 +40,14 @@ export async function openBrowser(
       env: { ...process.env, TMPDIR: temporary },
       args: name === 'chrome' ? [...gpu, '--hide-scrollbars'] : [],
     });
-    const pid = browser.process()?.pid;
-    const dismiss = pid === undefined ? () => {} : killWithUs(pid, temporary);
+    const orphans = guard(temporary);
+    orphans.watch(0, browser.process()?.pid);
     return {
       browser,
       async close() {
         // If it does not close when asked, the guard is still there to kill it.
         await browser.close();
-        dismiss();
+        orphans.dismiss();
         rmSync(temporary, { recursive: true, force: true, maxRetries: 3 });
       },
     };

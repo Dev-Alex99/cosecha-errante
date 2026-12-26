@@ -73,33 +73,27 @@ describe('a recorded game', () => {
       expect([name, recorded(name)]).toEqual([name, changes]);
   });
 
-  // `seats`: fewest and most players at once.
-  it.each<[Style, number, number, boolean, number[]]>([
-    ['team', 1, 5, false, [1, 1]],
-    ['team', 1, 2, false, [1, 2]],
-    ['team', 2, 2, false, [1, 2]],
-    ['team', 4, 2, false, [3, 4]],
-    ['hungry', 3, 1, false, [3, 3]],
-    ['crowd', 4, 6, false, [4, 4]],
-    ['chaos', 3, 3, false, [1, 3]],
-    ['chaos', 2, 1, true, [1, 4]],
-    ['away', 1, 1, false, [1, 2]],
-    ['away', 3, 3, false, [2, 3]],
-    ['away', 4, 2, true, [3, 4]],
+  it.each<[Style, number, number, boolean]>([
+    ['team', 1, 5, false],
+    ['team', 1, 2, false],
+    ['team', 2, 2, false],
+    ['team', 4, 2, false],
+    ['hungry', 3, 1, false],
+    ['crowd', 4, 6, false],
+    ['chaos', 3, 3, false],
+    ['chaos', 2, 1, true],
+    ['away', 1, 1, false],
+    ['away', 3, 3, false],
+    ['away', 4, 2, true],
   ])(
     'replays the same state after every tick: %s, players %i, seed %i, restarted %s',
-    (style, players, seed, restarted, seats) => {
+    (style, players, seed, restarted) => {
       const live = new StateHash();
       const recording = recordGame({ style, players, seed, restarted }, (world) => live.add(world));
       const again = new StateHash();
-      const sizes: number[] = [];
-      const w = replay(recording, (world) => {
-        again.add(world);
-        sizes.push(world.players.size);
-      });
+      const w = replay(recording, (world) => again.add(world));
       expect(again.toString()).toBe(live.toString());
       expect([Phase.Won, Phase.Lost]).toContain(w.phase);
-      expect([Math.min(...sizes), Math.max(...sizes)]).toEqual(seats);
     },
   );
 

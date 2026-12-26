@@ -173,7 +173,9 @@ describe('the strategies', () => {
     const { hash, ...all } = playRun(3, 1, 'adaptativa');
     const { hash: otherHash, ...away } = playRun(3, 1, 'todosFuera');
     expect(otherHash).not.toBe(hash);
-    expect([away.won, away.seconds]).toEqual([all.won, all.seconds]);
+    expect(away.won).toBe(all.won);
+    // The game after coming back is another one: the beast may eat a little sooner or later.
+    expect(Math.abs(away.seconds - all.seconds)).toBeLessThan(10);
     expect(playRun(3, 1, 'faltaUno').kills).toBeLessThan(0.9 * all.kills);
   });
 

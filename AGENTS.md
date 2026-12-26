@@ -47,7 +47,8 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 - Nace en el primero. `think` se ejecuta una vez por tick, mira `e.state` y `e.age` (ticks que lleva en él) y cambia con `enter(e, 'otro')`.
 - Pon `ticks` si siempre dura lo mismo: el cliente sabe así cuándo caerá el golpe. `untouchable` hace que nada le dé ni lo empuje.
 - Si usa `attackHeart`, `bite` o `shootFrom`, declara también `...COMMON`. Un golpe propio lleva nombres propios, no `warn`.
-- Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. `rings` dibuja en el suelo hasta dónde llega el golpe.
+- Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. `rings` dibuja en el suelo hasta dónde llega el golpe, y `alarms`, un aviso mientras va al corazón porque nadie la atiende.
+- **Planta despierta:** declara `...LOOSE` y empieza `think` con `if (goLoose(w, e)) return;`.
 - **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** `night`, la noche en que viene; al morir no suelta nada.
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
@@ -150,7 +151,8 @@ pnpm equilibrio --estrategias adaptativa,madura --partidas 200   # menos equipos
 - **Si cambias cómo se juega,** pon en el PR lo que dice `--contra origin/main`. Solo señala lo que el azar no explica: compara más de mil cifras a la vez y con un margen del 95% unas 45 saldrían por casualidad.
 - **Qué mirar:** la primera tabla dice si una regla fija gana a `adaptativa` (▲) y si ignorar la granja (`sinGranja`) pierde (▼); la segunda, qué usa cada estrategia. `todosFuera` y `faltaUno` juegan como `adaptativa` y se desconectan: si `todosFuera` sale peor, irse castiga. Una cifra que es 0 en todas avisa de que ahí la tabla no ve nada.
 - **Si añades una regla o un número,** comprueba que alguna cifra se mueve al cambiarlo. Si no, falta una estrategia (`packages/shared/test/strategies.ts`) o una medida (`usage.ts`, en la misma carpeta, y `scripts/equilibrio/metrics.ts`).
-- Falla cuando los bots `medio` salen de su banda; están en `scripts/equilibrio/bands.ts` y describen lo que daba el juego, no lo que debería dar. `verify` solo juega esos.
+- **`--dificultad alta`** es donde se comparan las estrategias: en la normal, casi todas las que cuidan la granja ganan siempre y la tabla no las distingue.
+- Falla si una regla fija gana más que `adaptativa` o si `sinGranja` gana, cuando el azar no lo explica. También falla cuando los bots `medio` salen de su banda; están en `scripts/equilibrio/bands.ts`: la de victorias es el objetivo (40-60%) y las demás describen lo que daba el juego, no lo que debería dar. `verify` solo juega esos.
 - `--hash <uno anterior>` falla si alguna de estas partidas ya no es idéntica. Si cambia, el juego cambió; si no, estas partidas no lo ven: para una reorganización usa `pnpm repetir`.
 
 ## Medir el rendimiento y la red

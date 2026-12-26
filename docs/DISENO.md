@@ -13,6 +13,30 @@ Y cada planta madura plantea otra apuesta: cosecharla ya, esperar a que esté *i
 
 Toda mecánica nueva debe reforzar una de esas dos decisiones. Si no lo hace, no entra.
 
+## Escasez: por qué hay que elegir
+Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([auditoría](auditorias/2026-12-26-nucleo-del-juego.md)). Cada regla quita una salida fácil. Los números están en `packages/shared/src/config.ts` y en el archivo de cada cultivo.
+
+| Regla | Número | Por qué |
+|---|---|---|
+| La honda es débil | 5 de daño | Con ella sola se ganaba sin mirar la granja |
+| El almacén es pequeño y común | 10 unidades | Guardar deja de ser gratis: o se dispara, o se da de comer, o se pierde |
+| Lo que no cabe cae al suelo | 25 s; parpadea los 5 últimos | Una cosecha de más se puede salvar, si alguien hace sitio a tiempo |
+| La bestia come más con más gente | 2 / 2,7 / 3,2 / 3,6 por segundo con 1 a 4 | Más manos cosechan más, y la comida no debe sobrar |
+| Pocas parcelas | 12, cuatro bancales de tres | Qué plantar pasa a ser una elección |
+| Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
+| Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
+| La noche depende de cuántos juegan | × 0,88 / 2,85 / 3,25 / 3,9 | Un equipo se reparte el trabajo y dispara a la vez |
+
+**Quien está ausente no cuenta** para el hambre ni para la noche: que alguien pierda la conexión no hunde al equipo.
+
+**Cada cultivo sirve para algo distinto.** El maíz da muchas unidades y ocupa el almacén; el chile es solo arma, porque alimenta poco para lo que tarda; la calabaza es la despensa: mucha comida en un solo hueco, y lenta.
+
+**Dificultad.** La normal, la de las pruebas con personas, tiene las noches al 75%; la alta, al 110%. La alta se pide con `?dificultad=alta` al crear la sala o jugar solo.
+
+**Qué se busca**, medido con bots (`pnpm equilibrio`):
+- Un equipo que no se coordina gana más o menos la mitad de las veces en la dificultad normal, y no pierde antes de la noche 2.
+- Ninguna regla fija gana más que mirar la situación, e ignorar la granja pierde. Se compara en la alta: en la normal, un equipo coordinado gana casi siempre con cualquier regla.
+
 ## Ritmo
 - **Día (60 s):** plantar, regar, cosechar, alimentar.
 - **Noche (45 s):** los parásitos suben al caparazón y van a por el corazón, los cultivos o los jugadores.
@@ -23,7 +47,7 @@ Toda mecánica nueva debe reforzar una de esas dos decisiones. Si no lo hace, no
 | Cultivo | Arma | Comida | Si despierta |
 |---|---|---|---|
 | Maíz | Ráfaga en abanico | 5 | Dispara a distancia |
-| Chile | Llamarada que quema | 7 | Embiste |
+| Chile | Llamarada que quema | 5 | Embiste |
 | Calabaza | Bomba de área | 17 | Golpe sísmico |
 
 | Parásito | Qué busca |

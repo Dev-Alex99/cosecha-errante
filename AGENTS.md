@@ -55,6 +55,16 @@ pnpm equilibrio --hash baa53ca86eb3   # falla si alguna partida ya no es idénti
 - **Si cambias cómo se juega,** pon en el PR la tabla de antes y la de después. Falla cuando un resultado sale de su banda; las bandas están en `scripts/equilibrio/bands.ts` y hoy describen lo que daba el juego, no lo que debería dar.
 - **Si solo reorganizas código,** copia el hash de antes y pásalo con `--hash` después: el mismo hash es la misma partida, bit a bit.
 
+## Medir el rendimiento y la red
+
+```sh
+pnpm medir        # CPU, GPU, dibujo, basura, fugas, descarga y red, cada uno con su presupuesto; unos 3 s
+pnpm medir red    # compara reglas para la cola de órdenes con la del juego
+```
+
+- `verify` ya ejecuta `medir --ci`, que no juzga la GPU. **Si añades arte, luces o efectos,** ejecuta también `pnpm medir` y pon en el PR los tiempos con la tarjeta gráfica que nombra: sin ella no dicen nada.
+- Los presupuestos están en `scripts/medir/budgets.ts`. Si uno se queda corto, se discute en el issue.
+
 ## Flujo
 
 `main` es la única rama larga y siempre se puede jugar. Cada ticket lleva su rama, su worktree y su PR con `Closes #N`; se fusiona con CI en verde y revisión.

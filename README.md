@@ -19,8 +19,9 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas, equilibrio, build y una partida en el navegador. Registro de cada fase en `.verify/` |
+| `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas, equilibrio, build, una partida en el navegador y presupuestos de rendimiento. Registro de cada fase en `.verify/` |
 | `pnpm ver <escenario>` | Juega una situación en un navegador real y deja capturas, estado y registros en `.verify/ver/`. Sin argumentos explica sus opciones |
+| `pnpm medir` | Rendimiento, fugas, descarga y red en el peor caso, con el presupuesto al lado: falla si algo se pasa. `pnpm medir red` compara reglas de red |
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
 | `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto; `LISTEN_HOST`, todas las interfaces) |

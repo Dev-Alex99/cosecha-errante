@@ -87,7 +87,9 @@ describe('the simulated network', () => {
 
 describe('in a browser', { timeout: 60_000 }, () => {
   const dist = join(OUT, 'dist');
-  const lab: Lab = { dist, gpu: SOFTWARE_GPU, acceptSoftware: true };
+  // As `pnpm humo`: by software only where there is nothing else, because it takes twice as long.
+  const software = Boolean(process.env.CI);
+  const lab: Lab = software ? { dist, gpu: SOFTWARE_GPU, acceptSoftware: true } : { dist };
   const play = (name: string, steps: string, change: Lab = {}) =>
     ver(
       { ...parseOptions(['granja', '--tam', '640x360']), steps: parseSteps(steps) },
@@ -109,7 +111,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
     const steps = 'mover:d rafaga:3:50 mover:alto usar:3 captura';
     for (const name of ['a', 'b']) {
       const { ok, text } = await play(name, steps);
-      expect(text).toContain('por SOFTWARE');
+      expect(text).toContain(software ? 'por SOFTWARE' : 'webgl real');
       expect(ok).toBe(true);
       expect(alive(name)).toEqual([]);
     }
@@ -180,7 +182,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
   });
 
   it('fails when the graphics are not real', async () => {
-    const { ok, text } = await play('software', 'captura', { acceptSoftware: false });
+    const { ok, text } = await play('software', 'captura', { gpu: SOFTWARE_GPU, acceptSoftware: false });
     expect(ok).toBe(false);
     expect(text).toContain('dibuja por software');
   });

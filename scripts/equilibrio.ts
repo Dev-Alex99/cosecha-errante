@@ -67,7 +67,9 @@ const problems = rows
       `(entre ${short(r.low)} y ${short(r.high)}) fuera de la banda ${r.band!.join('-')}`,
   );
 if (options.hash !== undefined && options.hash !== hash)
-  problems.push(`el hash era ${options.hash} y ahora es ${hash}: el juego, los bots o el número de partidas cambiaron`);
+  problems.push(
+    `el hash era ${options.hash} y ahora es ${hash}: cambiaron el juego, los bots, los escenarios o el número de partidas`,
+  );
 
 console.log(table(rows));
 console.log(`media ±margen del 95% [banda] · bandas: ${BANDS_ORIGIN}`);

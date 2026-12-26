@@ -81,6 +81,20 @@ describe('escenarios', () => {
     expect(w.phase).toBe(Phase.Lost);
   });
 
+  it('estres mantiene la carga máxima durante diez segundos', () => {
+    const w = buildWorld(SCENARIOS.estres);
+    expect(w.players.size).toBe(MAX_PLAYERS);
+    let shots = 0;
+    for (let second = 1; second <= 10; second++) {
+      play(w, 1);
+      shots += w.projectiles.length;
+      expect(w.enemies.length).toBeGreaterThanOrEqual(MAX_ENEMIES);
+      expect(w.phase).toBe(Phase.Playing);
+      expect([...w.players.values()].some((p) => p.downed)).toBe(false);
+    }
+    expect(shots / 10).toBeGreaterThan(15);
+  });
+
   it('en cuatro-jugadores el equipo levanta al caído', () => {
     const w = buildWorld(SCENARIOS['cuatro-jugadores']);
     expect(w.players.size).toBe(MAX_PLAYERS);

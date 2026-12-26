@@ -31,6 +31,7 @@ export class ScenarioServer {
   private running = false;
   private wake = (): void => {};
   private unfreeze = (): void => {};
+  private current = (): World => this.world;
   private readonly up = new Wire(1);
   private readonly down = new Wire(2);
   private readonly manager = new RoomManager(
@@ -126,6 +127,7 @@ export class ScenarioServer {
     const world = buildWorld(scenario);
     room.host.world = world;
     this.world = world;
+    this.current = () => room.host.world;
     const step = world.step.bind(world);
     world.step = () => {
       world.tick++;
@@ -151,6 +153,8 @@ export class ScenarioServer {
       this.nextTick += TICK_MS;
       if (this.running && this.world.phase === Phase.Playing) this.moveBots();
       this.guard(() => this.manager.step());
+      // Starting again replaces it.
+      this.world = this.current();
     }
     this.down.release(this.now);
   }

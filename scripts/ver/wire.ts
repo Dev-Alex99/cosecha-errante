@@ -11,13 +11,23 @@ export function seeded(seed: number): () => number {
   };
 }
 
+export interface Net {
+  /** Delay of each message, in each direction. */
+  ms: number;
+  jitter: number;
+  /** Chance that a message gets lost and has to be sent again. Without it, there is a pause every few seconds. */
+  loss?: number;
+  /** Times between which nothing gets through. */
+  cuts?: readonly (readonly [from: number, to: number])[];
+}
+
 /**
  * One direction of a simulated TCP connection, in game time. A late message holds back the ones behind it, and a lost
  * packet shows as a pause followed by everything at once, because TCP never reorders.
  */
 export class Wire {
   /** Null delivers at once. */
-  net: { ms: number; jitter: number } | null = null;
+  net: Net | null = null;
   private readonly queue: { due: number; deliver: () => void }[] = [];
   private readonly random: () => number;
   private lastDue = 0;
@@ -36,9 +46,13 @@ export class Wire {
       deliver();
       return;
     }
-    const { ms, jitter } = this.net;
+    const { ms, jitter, loss, cuts = [] } = this.net;
     let due = now + this.between(ms - jitter, ms + jitter);
-    if (this.nextStall === 0) this.nextStall = now + this.between(...STALL_EVERY_MS);
+    for (const [from, to] of cuts) if (now >= from && now < to) due = Math.max(due, to + ms);
+    if (loss !== undefined) {
+      // Three packets behind it have to arrive before TCP notices: 100 ms at 30 a second.
+      if (this.random() < loss) due += 2 * (ms - jitter) + 100;
+    } else if (this.nextStall === 0) this.nextStall = now + this.between(...STALL_EVERY_MS);
     else if (now >= this.nextStall) {
       due += RETRANSMIT_MS + 2 * ms;
       this.nextStall = due + this.between(...STALL_EVERY_MS);

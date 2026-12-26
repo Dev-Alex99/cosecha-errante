@@ -35,6 +35,15 @@ it('da la intención completa, con la mira en el mundo', () => {
   expect(d.controls.sample()).toEqual({ mx: 90, my: -90, ax: 50, ay: -30, buttons: Btn.Fire, crop: CROP_COUNT - 1 });
 });
 
+it('en línea recta va igual de rápido que en diagonal, y otra tecla no cambia el cultivo', () => {
+  d.key('keydown', `Digit2`);
+  d.key('keydown', 'KeyA');
+  expect(d.controls.sample()).toMatchObject({ mx: -127, my: 0, crop: 1 });
+  d.key('keyup', 'KeyA');
+  d.key('keydown', 'KeyS');
+  expect(d.controls.sample()).toMatchObject({ mx: 0, my: 127, crop: 1 });
+});
+
 it('un toque más corto que un tick no se pierde ni se repite', () => {
   d.key('keydown', 'Space');
   d.key('keyup', 'Space');
@@ -76,16 +85,18 @@ describe('el disparo no se queda pegado', () => {
 });
 
 it('mientras no se juega, no se hace nada, y lo pulsado entonces no sale después', () => {
+  d.key('keydown', 'KeyD');
   d.controls.enabled = false;
   d.pointer('pointerdown', 0, 1);
   d.key('keydown', 'KeyE');
   expect(d.controls.sample()).toMatchObject({ mx: 0, my: 0, buttons: 0 });
+  d.key('keyup', 'KeyD');
   d.controls.enabled = true;
-  expect(d.controls.sample().buttons).toBe(0);
+  expect(d.controls.sample()).toMatchObject({ mx: 0, buttons: 0 });
 });
 
 it('las pistas nombran las teclas de verdad', () => {
   expect(keyName('interact')).toBe('E');
-  expect(keyName('use')).toBe('Clic der.');
+  expect((['fire', 'use', 'dash'] as const).map(keyName)).toEqual(['Clic', 'Clic der.', 'Espacio']);
   expect(keyName('choose')).toMatch(/^1 2 /);
 });

@@ -33,6 +33,8 @@ interface Member {
 const SNAPSHOT_EVERY = 2;
 const MAX_PENDING = 64 * 1024;
 const MAX_ROOMS = 200;
+/** What a room that never started waits for someone to come back, as when whoever opened it reloads the page. */
+export const EMPTY_LOBBY_MS = 15_000;
 // Sin 0/O ni 1/I: el código se dicta por voz.
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -194,14 +196,19 @@ export class RoomManager {
   sweep(): void {
     this.messages.prune();
     this.wrongCodes.prune();
-    const limit = this.now() - SEAT_GRACE_MS;
-    for (const room of this.rooms.values()) this.guard(room, () => this.sweepRoom(room, limit));
+    for (const room of this.rooms.values()) this.guard(room, () => this.sweepRoom(room));
   }
 
-  private sweepRoom(room: Room, limit: number): void {
+  private sweepRoom(room: Room): void {
+    const members = [...room.members.values()];
+    const goneFor = (m: Member, ms: number): boolean => !m.client && m.offlineSince <= this.now() - ms;
+    if (room.host.world.phase === Phase.Lobby && members.every((m) => goneFor(m, EMPTY_LOBBY_MS))) {
+      this.rooms.delete(room.code);
+      return;
+    }
     let changed = false;
-    for (const m of room.members.values()) {
-      if (m.client || m.offlineSince > limit) continue;
+    for (const m of members) {
+      if (!goneFor(m, SEAT_GRACE_MS)) continue;
       this.free(room, m);
       changed = true;
     }
@@ -213,11 +220,9 @@ export class RoomManager {
     room.host.leave(member.id);
   }
 
-  /** After someone goes. A room nobody is in ends at once if its game never started: there is nothing to return to. */
+  /** After someone goes: a room without seats taken ends at once. */
   private settle(room: Room): void {
-    const started = room.host.world.phase !== Phase.Lobby;
-    const alive = [...room.members.values()].some((m) => started || m.client);
-    if (alive) room.broadcastRoster();
+    if (room.members.size > 0) room.broadcastRoster();
     else this.rooms.delete(room.code);
   }
 

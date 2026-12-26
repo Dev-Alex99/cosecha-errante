@@ -134,6 +134,16 @@ it('on a mute network the game says so after 3 s and goes on by itself', { timeo
   expect(world.players.size).toBe(2);
 });
 
+it('whoever waits alone in a room can reload without losing it', { timeout: 60_000 }, async () => {
+  await page.click('#create');
+  await page.waitForSelector('#lobby[open]');
+  const url = page.url();
+  await page.reload();
+  await page.waitForSelector('#lobby[open]');
+  expect(page.url()).toBe(url);
+  expect(manager.rooms.size).toBe(1);
+});
+
 it('leaving frees the seat at once and shows the menu', { timeout: 60_000 }, async () => {
   await page.click('#create');
   await page.waitForSelector('#lobby[open]');

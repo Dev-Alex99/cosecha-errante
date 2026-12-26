@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION, SEAT_GRACE_MS, encodeInput, type ServerMessage } from '@ce/shared';
 import { MAX_ROOMS_PER_ADDRESS, addressKey } from '../src/limits.ts';
-import { RoomManager, type Client } from '../src/rooms.ts';
+import { EMPTY_LOBBY_MS, RoomManager, type Client } from '../src/rooms.ts';
 
 class Fake implements Client {
   json: ServerMessage[] = [];
@@ -106,12 +106,50 @@ describe('salir', () => {
     expect(m.rooms.size).toBe(0);
   });
 
-  it('una sala sin empezar se borra en cuanto no queda nadie conectado', () => {
-    const { m, players } = room(2);
+  it('una sala sin empezar espera 15 s a quien recarga solo, y luego se borra', () => {
+    const { clock, m, players } = room(1);
     m.onClose(players[0]);
+    clock.now = EMPTY_LOBBY_MS - 1;
+    m.sweep();
+    const back = new Fake();
+    say(m, back, { t: 'resume', ...seatOf(players[0]) });
+    expect(back.last('welcome').id).toBe(0);
+    m.onClose(back);
+    clock.now += EMPTY_LOBBY_MS - 1;
+    m.sweep();
     expect(m.rooms.size).toBe(1);
-    m.onClose(players[1]);
+    clock.now += 1;
+    m.sweep();
     expect(m.rooms.size).toBe(0);
+  });
+
+  it('en una sala sin empezar, si queda alguien conectado, el asiento del que se fue dura lo normal', () => {
+    const { clock, m, players } = room(2);
+    m.onClose(players[1]);
+    clock.now = SEAT_GRACE_MS - 1;
+    m.sweep();
+    const back = new Fake();
+    say(m, back, { t: 'resume', ...seatOf(players[1]) });
+    expect(back.last('welcome').id).toBe(1);
+  });
+
+  it('las salas vacías que esperan siguen contando para el límite por dirección', () => {
+    const clock = { now: 0 };
+    const m = new RoomManager(() => clock.now);
+    const create = (): Fake => {
+      const c = new Fake();
+      say(m, c, { t: 'create', name: 'x' });
+      m.onClose(c);
+      return c;
+    };
+    for (let i = 0; i < MAX_ROOMS_PER_ADDRESS; i++) create();
+    clock.now = EMPTY_LOBBY_MS - 1;
+    m.sweep();
+    expect(create().last('error').reason).toBe('too-many-rooms');
+    expect(m.rooms.size).toBe(MAX_ROOMS_PER_ADDRESS);
+    clock.now = EMPTY_LOBBY_MS;
+    m.sweep();
+    expect(create().last('welcome')).toBeDefined();
   });
 });
 

@@ -179,6 +179,16 @@ describe('the state of the run', () => {
     expect(told(host)).toEqual([run, null]);
   });
 
+  it('a game that ended does not go on because someone asks to start', () => {
+    const host = new GameHost(1, () => 3);
+    host.join();
+    for (const phase of [Phase.Won, Phase.Lost]) {
+      host.world.phase = phase;
+      host.command(0, { t: 'start' });
+      expect(host.world.phase).toBe(phase);
+    }
+  });
+
   it('starts again with the next game', () => {
     const host = new GameHost(2, () => 3);
     host.join();

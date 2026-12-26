@@ -43,6 +43,14 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 
 El bot de `medio` planta todos los cultivos, así que las partidas cambian: enseña la tabla de `pnpm equilibrio` en el PR, y si `situations.test.ts` dice que falta una situación, añade partidas en `games.ts`. Los demás bots solo conocen un cultivo o su disparo cuando se lo enseñas (`strategies.ts`, `strategist.ts` y `CROP_OF` en `usage.ts`).
 
+## Añadir una mejora, una orden o un dato de la partida
+
+- **Mejora:** su id en `ids.ts`, su archivo en `content/upgrades/` con lo que multiplica, y el registro. Servidor y cliente calculan lo mismo con `computeStats` (`stats.ts`), porque por la red solo viaja el id. Si cambia un número que hoy es igual para todos, pásalo de `PLAYER` a `BASE` en ese archivo.
+- **Orden de un jugador** (votar, elegir): su forma en `GameCommand` y cómo se lee en `GAME_COMMANDS` (`protocol.ts`), su caso en `GameHost.command` y un método de `World` que comprueba si ahora se puede. Ese método se graba: `CALLS` y `RecordedWorld` en `recording.ts`. Ni `rooms.ts` ni el modo solo se tocan.
+- **Dato que cambia pocas veces** (votos, bioma): un campo en `RunState` (`run.ts`). `GameHost` lo envía a cada jugador al entrar, al volver y cuando cambia; no hay que avisarle.
+
+La mejora `Trial` es solo de las pruebas: ninguna partida la ofrece.
+
 ## Mirar el juego
 
 ```sh

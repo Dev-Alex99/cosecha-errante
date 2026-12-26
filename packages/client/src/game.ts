@@ -188,7 +188,8 @@ export class Game {
       }
       if (did & Did.Use) {
         const crop = CROPS[input.crop];
-        for (const shot of crop.volley?.(this.aim) ?? []) this.ghost(shot);
+        for (const { kind, x, y, vx, vy, life } of crop.volley?.({ x: m.x, y: m.y, aim: this.aim }, input) ?? [])
+          this.ghosts.push({ kind, x, y, vx, vy, life });
         this.act(CROP_CARDS[input.crop as CropKind].use);
         if (s.stock[input.crop] === 1) this.hud.banner(`Último ${crop.name.toLowerCase()}`, 1);
       }

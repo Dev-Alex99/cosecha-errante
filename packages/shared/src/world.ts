@@ -23,6 +23,7 @@ import {
   type UpgradeId,
 } from './content/index.ts';
 import {
+  Deed,
   Ev,
   NO_OWNER,
   Phase,
@@ -98,6 +99,9 @@ export class World {
       downT: 0,
       revive: 0,
       moving: false,
+      deed: Deed.None,
+      deedCrop: 0,
+      deedAt: 0,
       absent: false,
       kills: 0,
       upgrades: [],
@@ -207,6 +211,13 @@ export class World {
     return this.food > BEAST.wellFed ? BEAST.wellFedSpeed : 1;
   }
 
+  /** It is seen from `tick` on. */
+  begin(p: Player, deed: Deed, crop: CropKind = p.crop, tick = this.tick): void {
+    p.deed = deed;
+    p.deedCrop = crop;
+    p.deedAt = tick;
+  }
+
   hurtPlayer(p: Player, damage: number): void {
     if (!vulnerable(p)) return;
     p.hp -= damage;
@@ -217,6 +228,7 @@ export class World {
       p.downed = true;
       p.downT = 0;
       p.revive = 0;
+      this.begin(p, Deed.Fall);
       this.emit(Ev.Down, p.mover.x, p.mover.y, p.id);
     }
   }
@@ -263,7 +275,7 @@ export class World {
     e.kx += (dx / d) * knock;
     e.ky += (dy / d) * knock;
     if (by !== NO_OWNER) e.lastHitBy = by;
-    this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)));
+    this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
     if (e.hp <= 0) this.killEnemy(e);
   }
 
@@ -298,8 +310,8 @@ export class World {
     this.projectiles.push({ id: this.newId(), ...shot });
   }
 
-  emit(type: number, x: number, y: number, a: number): void {
-    if (this.events.length < 200) this.events.push({ type, x, y, a });
+  emit(type: number, x: number, y: number, a: number, target = 0): void {
+    if (this.events.length < 200) this.events.push({ type, x, y, a, target });
   }
 
   newId(): number {

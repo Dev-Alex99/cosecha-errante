@@ -132,7 +132,11 @@ export interface Flight {
   life: number;
 }
 
-export function launchFlight({ angle, speed, life }: ShotBirth, x: number, y: number): Flight {
+export function launchFlight(
+  { angle, speed, life }: Pick<ShotBirth, 'angle' | 'speed' | 'life'>,
+  x: number,
+  y: number,
+): Flight {
   return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life };
 }
 

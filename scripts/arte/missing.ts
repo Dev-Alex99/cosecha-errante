@@ -48,7 +48,7 @@ export function looks(): Look[] {
   add('Corazón', 'beat', ofClip(heart.clip));
   // The death of an enemy is in its card. Of the rest, any crop, enemy or player gives the same card.
   for (const [name, type] of Object.entries(Ev))
-    if (type !== Ev.Kill) add(EVENTS, name, ofName(cardOf({ type, x: 0, y: 0, a: 0 }).clip));
+    if (type !== Ev.Kill) add(EVENTS, name, ofName(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }).clip));
   return all;
 }
 

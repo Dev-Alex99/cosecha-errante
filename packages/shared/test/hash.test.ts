@@ -9,7 +9,7 @@ function fullWorld(): World {
   const w = buildWorld(SCENARIOS['noche-48']);
   w.projectiles.push({ id: 900, kind: 0, owner: 0, x: 1, y: 2, vx: 3, vy: 4, life: 5, damage: 6 });
   w.pickups.push({ id: 901, crop: 0, x: 1, y: 2, life: 3 });
-  w.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3 });
+  w.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3, target: 0 });
   for (const p of w.players.values()) Object.assign(p, { upgrades: [Upgrade.Trial], offer: [Upgrade.Trial] });
   return w;
 }
@@ -93,7 +93,7 @@ describe('the hash of a game', () => {
     const before = playRun(1, 3).hash;
     const spy = vi.spyOn(World.prototype, 'step').mockImplementation(function (this: World) {
       step.call(this);
-      if (this.tick === 7) this.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3 });
+      if (this.tick === 7) this.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3, target: 0 });
     });
     const after = playRun(1, 3).hash;
     spy.mockRestore();

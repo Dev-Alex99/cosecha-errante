@@ -34,7 +34,7 @@ export function rows(): Row[] {
   // The death of each enemy and the plant that wakes up are already in their cards.
   for (const [name, type] of Object.entries(Ev))
     if (type !== Ev.Kill && type !== Ev.Awaken)
-      add('Suceso', { [name]: soundOf(cardOf({ type, x: 0, y: 0, a: 0 }), 0) });
+      add('Suceso', { [name]: soundOf(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }), 0) });
   add('Bestia', BEAST_SOUNDS);
   add('Travesía', JOURNEY_SOUNDS);
   add('Interfaz', { accept: 'accept', cancel: 'cancel', choose: 'choose' });

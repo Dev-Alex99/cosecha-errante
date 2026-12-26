@@ -128,9 +128,10 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
     w.plots[0] = { stage: Stage.Dry, crop: NEW, t: 0 };
     w.players.get(1)!.crop = NEW;
     Object.assign(w.players.get(0)!.mover, PLOTS[0]);
-    for (const type of Object.values(Ev)) w.events.push({ type, ...at, a: 250 });
-    w.events.push({ type: Ev.Kill, ...at, a: EnemyKind.Tick }, { type: 99, ...at, a: 0 });
-    w.events.push({ type: Ev.Pickup, ...at, a: Crop.Chili });
+    const more = { ...at, target: 0 };
+    for (const type of Object.values(Ev)) w.events.push({ type, ...more, a: 250 });
+    w.events.push({ type: Ev.Kill, ...more, a: EnemyKind.Tick }, { type: 99, ...more, a: 0 });
+    w.events.push({ type: Ev.Pickup, ...more, a: Crop.Chili });
   };
   // It knows its enemy only while it writes, because here both sides share the registry.
   const step = host.step.bind(host);
@@ -149,7 +150,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect([...b.pickups.keys()]).toEqual([904]);
   expect(b.plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
   expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
-  const of = (type: number, a: number): Act => cardOf({ type, ...at, a });
+  const of = (type: number, a: number): Act => cardOf({ type, ...at, a, target: 0 });
   expect(new Set(deaths.map(String))).toEqual(new Set([[EnemyKind.Tick, at.x, at.y].join()]));
   expect(shown).not.toContain(of(Ev.Kill, EnemyKind.Tick));
   expect(shown).toContain(of(Ev.Hit, 250));
@@ -164,7 +165,7 @@ it('un golpe se nota cuando se ve caer, no cuando llega la noticia', () => {
   const w = host.world;
   w.hurtPlayer(w.players.get(0)!, 5);
   const hit = w.tick;
-  const felt = (): boolean => shown.includes(cardOf({ type: Ev.PlayerHurt, x: 0, y: 0, a: 0 }));
+  const felt = (): boolean => shown.includes(cardOf({ type: Ev.PlayerHurt, x: 0, y: 0, a: 0, target: 0 }));
   while (!felt() && w.tick < hit + 30) deliver(1);
   expect(felt()).toBe(true);
   const { a, b, t } = drawn.at(-1)!;
@@ -179,7 +180,7 @@ it('la respuesta a lo que se hace se ve en cuanto llega', () => {
   deliver(20);
   host.world.emit(Ev.Plant, 0, 0, Crop.Corn);
   deliver(2);
-  expect(shown).toContain(cardOf({ type: Ev.Plant, x: 0, y: 0, a: Crop.Corn }));
+  expect(shown).toContain(cardOf({ type: Ev.Plant, x: 0, y: 0, a: Crop.Corn, target: 0 }));
   expect(heard).toContain('plant');
   expect(drawn.at(-1)!.a.tick).toBeLessThan(host.world.tick - 1);
 });
@@ -391,7 +392,7 @@ describe('los disparos propios', () => {
 
   it.each([
     ['maíz', Crop.Corn, CORN_SHOT.pellets],
-    ['calabaza', Crop.Pumpkin, 0],
+    ['calabaza', Crop.Pumpkin, 1],
   ])('al usar %s se ven al instante los que no dependen del servidor', (_, crop, shown) => {
     const { game, controls, drawn, deliver } = table();
     game.welcome(0, 2);

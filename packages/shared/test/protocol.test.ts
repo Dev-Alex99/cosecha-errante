@@ -3,6 +3,7 @@ import {
   Difficulty,
   ENEMIES,
   EnemyKind,
+  Ev,
   PICKUP,
   PROTOCOL_VERSION,
   Stage,
@@ -100,14 +101,16 @@ describe('snapshot', () => {
       enemies: many({ ...enemy, ...at }),
       projectiles: many({ id: 0, kind: LAST, owner: LAST, ...at, vx: 0, vy: 0, life: 900, damage: 1 }),
       pickups: many({ id: 0, crop: LAST, ...at, life: PICKUP.life }),
-      events: many({ type: LAST, ...at, a: LAST }),
+      events: many({ type: Ev.Hit, ...at, a: LAST, target: LAST }),
     });
-    for (const p of w.players.values()) p.kills = 70_000;
+    for (const p of w.players.values())
+      Object.assign(p, { kills: 70_000, deed: 15, deedCrop: 15, deedAt: w.tick - 254 });
 
     const s = decodeSnapshot(encodeSnapshot(w));
     Reflect.deleteProperty(ENEMIES, LAST);
     expect(s.stock).toEqual(Array.from({ length: LAST }, () => 65_535));
     expect(s.players.map((p) => p.kills)).toEqual([65_535, 65_535, 65_535, 65_535]);
+    expect(s.players[3]).toMatchObject({ deed: 15, deedCrop: 15, deedAge: 254 });
     expect(s.plots.at(-1)).toEqual({ stage: Stage.Dry, crop: LAST, progress: 0 });
     expect(s.enemies.size).toBe(255);
     const flags = { ...doing, hurt: false, burning: true };
@@ -117,6 +120,6 @@ describe('snapshot', () => {
     expect(s.pickups.size).toBe(255);
     expect(s.pickups.get(255)).toEqual({ id: 255, crop: LAST, ...at, life: 1 });
     expect(s.events).toHaveLength(255);
-    expect(s.events.at(-1)).toEqual({ type: LAST, ...at, a: LAST });
+    expect(s.events.at(-1)).toEqual({ type: Ev.Hit, ...at, a: LAST, target: LAST });
   });
 });

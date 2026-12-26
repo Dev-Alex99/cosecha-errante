@@ -27,11 +27,32 @@ export const Ev = {
   Shoot: 20,
 } as const;
 
+/**
+ * What a player starts to do, so that everybody can see who does it and since when. The last one stays until the next:
+ * whoever draws it knows how long each one is seen.
+ */
+export const Deed = {
+  None: 0,
+  Fire: 1,
+  /** The crop as a weapon. */
+  Use: 2,
+  Dash: 3,
+  Plant: 4,
+  Water: 5,
+  Harvest: 6,
+  Feed: 7,
+  Fall: 8,
+  Rise: 9,
+} as const;
+export type Deed = (typeof Deed)[keyof typeof Deed];
+
 export interface GameEvent {
   type: number;
   x: number;
   y: number;
   a: number;
+  /** Of a `Hit`, the kind of enemy it hit. In the rest it is 0 and does not travel. */
+  target: number;
 }
 
 export interface Player {
@@ -46,6 +67,10 @@ export interface Player {
   downT: number;
   revive: number;
   moving: boolean;
+  /** The last thing they started to do, with which crop, and the first tick it is seen. */
+  deed: Deed;
+  deedCrop: CropKind;
+  deedAt: number;
   /** Has a seat but no connection. Nothing touches them, and the team plays as if they were not there. */
   absent: boolean;
   kills: number;

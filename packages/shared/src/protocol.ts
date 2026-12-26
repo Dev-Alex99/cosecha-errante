@@ -21,7 +21,7 @@ import {
   type ShotKind,
   type UpgradeId,
 } from './content/index.ts';
-import type { GameEvent } from './entities.ts';
+import { Deed, Ev, type GameEvent } from './entities.ts';
 import type { Mover, PlayerInput } from './movement.ts';
 import type { RunState } from './run.ts';
 import type { World } from './world.ts';
@@ -38,7 +38,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 5;
+const FORMAT = 6;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -159,6 +159,10 @@ export interface PlayerView extends Mover {
   absent: boolean;
   revive: number;
   kills: number;
+  /** What they started to do, with which crop, and the ticks since then when the snapshot left. None after 255. */
+  deed: Deed;
+  deedCrop: CropKind;
+  deedAge: number;
 }
 export interface EnemyView {
   id: number;
@@ -297,6 +301,9 @@ export function encodeSnapshot(w: World): Uint8Array {
     u8(p.crop);
     u8(byte((p.revive / PLAYER.reviveTicks) * 255));
     u16(Math.min(65535, p.kills));
+    // There will never be 16 of either.
+    u8(p.deed | (p.deedCrop << 4));
+    u8(Math.min(255, w.tick - p.deedAt));
   }
   for (const pl of w.plots) {
     u8(pl.stage);
@@ -346,6 +353,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     pos(e.x);
     pos(e.y);
     u8(e.a);
+    if (e.type === Ev.Hit) u8(e.target);
   }
   return new Uint8Array(v.buffer, 0, o);
 }
@@ -355,6 +363,12 @@ export function withAck(snapshot: Uint8Array, ack: number): Uint8Array<ArrayBuff
   new DataView(copy.buffer).setUint32(ACK_OFFSET, ack);
   return copy;
 }
+
+const lastDeed = (both: number, deedAge: number): Pick<PlayerView, 'deed' | 'deedCrop' | 'deedAge'> => ({
+  deed: deedAge < 255 ? ((both & 15) as Deed) : Deed.None,
+  deedCrop: (both >> 4) as CropKind,
+  deedAge,
+});
 
 export function decodeSnapshot(b: Uint8Array): Snapshot {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -415,6 +429,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       crop: u8() as CropKind,
       revive: u8() / 255,
       kills: u16(),
+      ...lastDeed(u8(), u8()),
     });
   }
   for (let i = 0; i < PLOTS.length; i++) {
@@ -444,6 +459,9 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     const id = u16();
     s.pickups.set(id, { id, crop: u8() as CropKind, x: pos(), y: pos(), life: u8() / 255 });
   }
-  for (let n = u8(); n > 0; n--) s.events.push({ type: u8(), x: pos(), y: pos(), a: u8() });
+  for (let n = u8(); n > 0; n--) {
+    const type = u8();
+    s.events.push({ type, x: pos(), y: pos(), a: u8(), target: type === Ev.Hit ? u8() : 0 });
+  }
   return s;
 }

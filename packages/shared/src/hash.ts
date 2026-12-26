@@ -117,7 +117,7 @@ function record<T>(fields: { [K in keyof Data<T>]: Write<T[K]> }): Write<T> {
   };
 }
 
-const events = list(record<GameEvent>({ type: number, x: number, y: number, a: number }));
+const events = list(record<GameEvent>({ type: number, x: number, y: number, a: number, target: number }));
 
 const world = record<World>({
   tick: number,
@@ -152,6 +152,9 @@ const world = record<World>({
       downT: number,
       revive: number,
       moving: number,
+      deed: number,
+      deedCrop: number,
+      deedAt: number,
       absent: number,
       kills: number,
       upgrades: list(number),

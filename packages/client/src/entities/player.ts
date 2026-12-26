@@ -18,7 +18,7 @@ export const PLAYER_CARDS: readonly PlayerCard[] = PLAYER_COLORS.map((color, id)
     dash: { sprite: `player${id}`, motion: dash },
     down: { sprite: `player${id}`, motion: lie },
   },
-  light: { radius: 62, color: 0xffd9a0, day: 0, night: 0.75, up: 4 },
+  light: { radius: 88, color: 0xffe2aa, night: 0.95, halo: 0, up: 0 },
   sounds: {
     rest: 'silent',
     walk: 'missing',

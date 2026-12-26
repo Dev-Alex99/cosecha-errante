@@ -1,5 +1,6 @@
 import { BOMB } from '@ce/shared';
 import { bounce, lob, struggle, swell } from '../../render/clips.ts';
+import type { Flash } from '../../render/lights.ts';
 import type { Act, CropCard, ShotCard } from '../card.ts';
 import { PLANT_LIGHTS, PLANT_SOUNDS, SPROUTS } from './common.ts';
 
@@ -24,9 +25,12 @@ export const bomb: ShotCard = {
   sound: 'silent',
 };
 
+const BOOM_FLASH: Flash = { radius: 100, color: 0xffdc96, night: 1, halo: 0, up: 0, seconds: 0.35 };
+
 export const boom: Act = {
   show(fx, x, y) {
     fx.jolt(6);
+    fx.flash(x, y, BOOM_FLASH);
     fx.add('glow', x, y, { from: 0.9, to: 0.3, life: 0.3, tint: 0xffc060 });
     fx.add('ring', x, y, { from: 0.2, to: 1, life: 0.28, tint: 0xffe0a0 });
     fx.puff(x, y, 0xf28c38, 18, 130);

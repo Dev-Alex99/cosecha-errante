@@ -16,6 +16,6 @@ export const awakenedCorn: EnemyCard<StateOf<typeof EnemyKind.Corn>> = {
 
 export const enemyKernel: ShotCard = {
   clip: { sprite: 'kernel', motion: still, tint: 0xff9070 },
-  light: { radius: 14, color: 0xff7050, day: 0.5, night: 0, up: 5 },
+  light: { radius: 20, color: 0xff7050, night: 0.6, halo: 0.5, up: 5 },
   sound: 'missing',
 };

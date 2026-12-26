@@ -57,11 +57,12 @@ export class View {
     const ground = new TilingSprite({ texture: assets.ground, width: 100, height: 100 });
     this.app.stage.addChild(this.root);
     this.root.addChild(ground, layers.world);
+    const lights = new Lights(assets, layers, this.app.renderer);
     this.scene = {
       assets,
       layers,
-      lights: new Lights(assets, layers),
-      fx: new Fx(assets, layers.fx),
+      lights,
+      fx: new Fx(assets, layers.fx, lights),
       time: 0,
       frame: 0,
     };
@@ -108,17 +109,19 @@ export class View {
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h);
-    lights.begin(dt, f?.b.night ?? false, this.camX, this.camY, w, h);
+    lights.begin(dt, f?.b.night ?? false);
     this.beast.draw(dt, f ? f.b.walk : 1, this.camY, w, h);
     if (f) {
       this.farm.drawPlots(f);
       this.players.draw(f);
       this.enemies.draw(f);
       this.shots.draw(f);
-      this.farm.drawPickups(f);
     }
     this.oneShots.draw();
-    lights.end();
+    const { x, y } = this.layers.world;
+    lights.end(-x, -y, w, h);
+    // After the light, so that the night does not hide what there is to pick up.
+    if (f) this.farm.drawPickups(f);
     fx.step(dt);
     this.app.render();
   }

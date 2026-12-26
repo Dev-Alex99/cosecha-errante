@@ -16,6 +16,6 @@ export const wasp: EnemyCard<StateOf<typeof EnemyKind.Wasp>> = {
 
 export const spit: ShotCard = {
   clip: { sprite: 'spit', motion: still },
-  light: { radius: 14, color: 0x9dff60, day: 0.5, night: 0, up: 5 },
+  light: { radius: 20, color: 0x9dff60, night: 0.6, halo: 0.5, up: 5 },
   sound: 'missing',
 };

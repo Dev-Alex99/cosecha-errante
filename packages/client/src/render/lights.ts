@@ -1,60 +1,99 @@
-import { Sprite, type Container } from 'pixi.js';
+import type { Container, Renderer, Sprite } from 'pixi.js';
 import type { Assets } from '../art/atlas.ts';
-import { addSprite } from './layers.ts';
+import { MEADOW } from '../entities/sky.ts';
+import { Darkness } from './darkness.ts';
+import { GLOW } from './figure.ts';
+import { addSprite, type Layers } from './layers.ts';
+import { Shade } from './shade.ts';
 
 export interface Light {
+  /** How far it reaches on the floor. */
   radius: number;
   color: number;
-  /** Strength by day, and how much the dark adds to it. */
-  day: number;
+  /** How much of the night it takes away, from 0 to 1: with 1, at its centre the floor looks as by day. */
   night: number;
+  /** How bright its halo on the floor is, by day too. For what must be noticed at any time. */
+  halo: number;
   /** Pixels over the feet of whoever carries it. */
   up: number;
 }
 
-const DARKEST = 0.56;
+/** A light that goes out by itself. */
+export interface Flash extends Light {
+  seconds: number;
+}
 
-/** Everything about the dark and what lights it up. Lights are added again in each frame, between `begin` and `end`. */
+interface Burning {
+  flash: Flash;
+  x: number;
+  y: number;
+  left: number;
+}
+const MAX_FLASHES = 12;
+const HALO = 0.75;
+
+/** What lights up the floor and the bodies. Lights are added again in each frame, between `begin` and `end`. */
 export class Lights {
-  private dark = 0;
-  private lit = 0;
-  private readonly night: Sprite;
-  private readonly glows: Sprite[] = [];
-  private readonly layer: Container;
+  private readonly shade = new Shade(MEADOW);
+  private readonly darkness: Darkness;
+  private readonly halos: Sprite[] = [];
+  private shown = 0;
+  private readonly flashes: Burning[] = [];
   private readonly assets: Assets;
+  private readonly layers: Layers;
 
-  constructor(assets: Assets, layers: { dark: Container; glows: Container }) {
+  constructor(assets: Assets, layers: Layers, renderer: Renderer) {
     this.assets = assets;
-    this.layer = layers.glows;
-    this.layer.blendMode = 'add';
-    this.night = addSprite(layers.dark, assets.sprite('px'));
-    this.night.tint = 0x17103f;
+    this.layers = layers;
+    layers.halos.blendMode = 'add';
+    this.darkness = new Darkness(renderer, layers.dark);
   }
 
-  /** The rectangle is what the screen shows: its centre and its size. */
-  begin(dt: number, night: boolean, x: number, y: number, width: number, height: number): void {
-    this.dark += ((night ? DARKEST : 0) - this.dark) * (1 - Math.exp(-dt * 1.6));
-    this.night.position.set(x, y);
-    // Room for the shaking of the camera.
-    this.night.width = width + 40;
-    this.night.height = height + 40;
-    this.night.alpha = this.dark;
-    this.lit = 0;
+  begin(dt: number, night: boolean): void {
+    this.shade.begin(dt, night);
+    this.shown = 0;
+    for (const f of this.flashes) {
+      if (f.left <= 0) continue;
+      f.left -= dt;
+      if (f.left > 0) this.add(f.x, f.y, f.flash, 1, f.left / f.flash.seconds);
+    }
   }
 
-  add(x: number, y: number, light: Light, size = 1): void {
-    const alpha = light.day + this.dark * light.night;
-    if (alpha < 0.02) return;
-    const s = (this.glows[this.lit] ??= addSprite(this.layer, this.assets.sprite('glow')));
-    this.lit++;
+  add(x: number, y: number, light: Light, size = 1, part = 1): void {
+    const radius = light.radius * size;
+    this.shade.add(x, y - light.up, radius, light.color, light.night * part);
+    if (light.halo === 0) return;
+    const s = (this.halos[this.shown] ??= addSprite(this.layers.halos, this.assets.sprite('glow')));
+    this.shown++;
     s.visible = true;
     s.position.set(x, y - light.up);
-    s.scale.set((light.radius * size) / 64);
+    s.scale.set((radius * HALO) / 64);
     s.tint = light.color;
-    s.alpha = alpha;
+    s.alpha = light.halo * part;
   }
 
-  end(): void {
-    for (let i = this.lit; i < this.glows.length; i++) this.glows[i].visible = false;
+  flash(x: number, y: number, flash: Flash): void {
+    let free = this.flashes.find((f) => f.left <= 0);
+    if (!free) {
+      if (this.flashes.length === MAX_FLASHES) return;
+      free = { flash, x, y, left: 0 };
+      this.flashes.push(free);
+    }
+    Object.assign(free, { flash, x, y, left: flash.seconds });
+  }
+
+  /** When every light is in: the floor and the bodies take them. The rectangle is the part of the world on the screen. */
+  end(left: number, top: number, width: number, height: number): void {
+    for (let i = this.shown; i < this.halos.length; i++) this.halos[i].visible = false;
+    this.shadeBodies(this.layers.bodies);
+    this.darkness.draw(this.shade, left, top, width, height);
+  }
+
+  /** Each one says its own colour again in every frame, and how far down it stands. What shines by itself keeps its own. */
+  private shadeBodies({ children }: Container): void {
+    if (this.shade.dark === 0) return;
+    for (const body of children) {
+      if (body.visible && body.label !== GLOW) body.tint = this.shade.tint(body.x, body.zIndex, body.tint);
+    }
   }
 }

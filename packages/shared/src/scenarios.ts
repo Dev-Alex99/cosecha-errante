@@ -1,4 +1,4 @@
-import { ARENA_RX, ARENA_RY, HEART_RADIUS, MAX_ENEMIES, PLAYER, PLOTS, Stage, sec } from './config.ts';
+import { ARENA_RX, ARENA_RY, DAY_TICKS, HEART_RADIUS, MAX_ENEMIES, PLAYER, PLOTS, Stage, sec } from './config.ts';
 import { CROPS, Crop, ENEMIES, EnemyKind } from './content/index.ts';
 import { World } from './world.ts';
 
@@ -36,6 +36,10 @@ function plantAll(w: World): void {
       if (plot < PLOTS.length) w.plots[plot] = { stage, crop, t: Math.round(total * age) };
     }
   });
+}
+
+function ripenAll(w: World): void {
+  w.plots.forEach((plot, i) => Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0 }));
 }
 
 function fillStore(w: World): void {
@@ -91,6 +95,51 @@ export const SCENARIOS = {
       fillStore(w);
       plantAll(w);
       surround(w, MAX_ENEMIES, 0.4, 1, EVERY_KIND);
+    },
+  },
+
+  /** A full team in the thick of it, with every plot ripe: denser than noche-48, which spreads the enemies. */
+  'pelea-48': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 2, sec(5));
+      fillStore(w);
+      ripenAll(w);
+      place(w, 0, 30, 34);
+      place(w, 1, -50, -30);
+      place(w, 2, 60, -30);
+      place(w, 3, -40, 44);
+      surround(w, MAX_ENEMIES, 0.2, 0.62, HORDE);
+    },
+  },
+
+  /** Night falls after half a second, with enemies already there. */
+  anochecer: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.day = 2;
+      w.clock = DAY_TICKS - sec(0.5);
+      fillStore(w);
+      plantAll(w);
+      surround(w, 18, 0.3, 0.6, HORDE);
+    },
+  },
+
+  /** A full team shoulder to shoulder at night, next to the heart and with no enemies: all their lights in one place. */
+  juntos: {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 2, 0);
+      place(w, 0, 32, 24);
+      place(w, 1, 56, 24);
+      place(w, 2, 32, 44);
+      place(w, 3, 56, 44);
     },
   },
 
@@ -163,7 +212,7 @@ export const SCENARIOS = {
       fallNight(w, 2, 0);
       w.beastHp = ENDLESS;
       w.stock.fill(ENDLESS);
-      w.plots.forEach((plot, i) => Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0 }));
+      ripenAll(w);
       surround(w, MAX_ENEMIES, 0.2, 1, [Tick, Wasp, Corn, Tick, Chili, Wasp, Tick, Pumpkin]);
       for (const who of [...w.players.values(), ...w.enemies]) who.hp = ENDLESS;
       for (const e of w.enemies) e.maxHp = ENDLESS;

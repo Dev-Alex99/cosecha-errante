@@ -1,6 +1,7 @@
 import type { Container, Sprite } from 'pixi.js';
 import type { Assets, ClipName, SpriteName } from '../art/atlas.ts';
 import { addSprite } from './layers.ts';
+import type { Flash, Lights } from './lights.ts';
 import { lerp } from './moment.ts';
 
 interface Particle {
@@ -26,10 +27,17 @@ export class Fx {
   private readonly spare: Sprite[] = [];
   private readonly assets: Assets;
   private readonly layer: Container;
+  private readonly lights: Lights;
 
-  constructor(assets: Assets, layer: Container) {
+  constructor(assets: Assets, layer: Container, lights: Lights) {
     this.assets = assets;
     this.layer = layer;
+    this.lights = lights;
+  }
+
+  /** Lights up the floor for a moment, at night. */
+  flash(x: number, y: number, flash: Flash): void {
+    this.lights.flash(x, y, flash);
   }
 
   jolt(strength: number): void {

@@ -75,6 +75,30 @@ describe('escenarios', () => {
     expect(decodeSnapshot(encodeSnapshot(w)).enemies.size).toBe(MAX_ENEMIES);
   });
 
+  it('pelea-48 junta al equipo entero, todos los enemigos y todo maduro', () => {
+    const w = buildWorld(SCENARIOS['pelea-48']);
+    expect(w).toMatchObject({ phase: Phase.Playing, night: true });
+    expect(w.players.size).toBe(MAX_PLAYERS);
+    expect(w.enemies).toHaveLength(MAX_ENEMIES);
+    expect(w.plots.every((p) => p.stage === Stage.Ripe)).toBe(true);
+  });
+
+  it('en anochecer cae la noche a los quince ticks, con enemigos ya en el prado', () => {
+    const w = buildWorld(SCENARIOS.anochecer);
+    expect(w.enemies.length).toBeGreaterThan(10);
+    let ticks = 0;
+    for (; !w.night; ticks++) w.step();
+    expect(ticks).toBe(TICK_RATE / 2);
+  });
+
+  it('en juntos los cuatro se tocan, de noche y sin nadie más', () => {
+    const w = buildWorld(SCENARIOS.juntos);
+    expect(w).toMatchObject({ night: true, enemies: [] });
+    const all = [...w.players.values()].map((p) => p.mover);
+    expect(all).toHaveLength(MAX_PLAYERS);
+    for (const a of all) for (const b of all) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(33);
+  });
+
   it('enemigos trae uno de cada', () => {
     const w = buildWorld(SCENARIOS.enemigos);
     expect(w.enemies.map((e) => e.kind).toSorted((a, b) => a - b)).toEqual(Object.keys(ENEMIES).map(Number));

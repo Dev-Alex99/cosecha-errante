@@ -8,7 +8,7 @@ import { createGameServer } from '../packages/server/src/http.ts';
 import { ABSENT_AFTER_MS, RoomManager, startClock } from '../packages/server/src/rooms.ts';
 import { serveFile } from '../packages/server/src/static.ts';
 import { SEAT_GRACE_MS, Upgrade, computeStats } from '../packages/shared/src/index.ts';
-import type { OpenBrowser } from './ver/browser.ts';
+import { unwatched, type OpenBrowser } from './ver/browser.ts';
 import { Live, loaded, portOf, tickOf } from './ver/live.ts';
 import { buildClient } from './ver/run.ts';
 import { browserFor, sharedClient } from './ver/shared.ts';
@@ -236,7 +236,7 @@ together('a real browser', { timeout: 60_000 }, () => {
     vi.unstubAllEnvs();
 
     const origin = `http://localhost:${portOf(site)}`;
-    const page = await opened.tabs.newPage();
+    const page = await unwatched(await opened.tabs.newPage());
     const failed: string[] = [];
     page.on('response', (r) => r.status() < 400 || r.url().endsWith('/ws') || failed.push(r.url()));
     await page.goto(`${origin}${folder}/`);

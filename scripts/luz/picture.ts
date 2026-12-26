@@ -73,7 +73,7 @@ async function handOver() {
 /** Lets that much time of the game pass and takes a picture of its last frame, whole or only what is in a box. */
 export async function takePicture(page: Page, session: Session, ms: number, only: Box | null = null): Promise<Picture> {
   const LAST = 1000 / 60;
-  if (ms > LAST) await session.advance(ms - LAST, undefined, 'offscreen');
+  if (ms > LAST) await session.advance(ms - LAST, undefined, 'none');
   await page.evaluate(readNextFrame, only);
   await session.advance(Math.min(ms, LAST));
   const { base64, ...where } = await page.evaluate(handOver);

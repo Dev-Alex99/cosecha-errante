@@ -1,13 +1,18 @@
+import { globSync, readFileSync } from 'node:fs';
 import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BROWSER_TESTS } from './scripts/files.mjs';
 import Slowest from './scripts/slowest.ts';
 
 /**
  * Starting a process for each file is most of what a small one costs. Those of a project that is not isolated run one
- * after another in the same process, and what one leaves behind reaches the next.
+ * after another in the same two processes, and what one leaves behind reaches the next.
  */
 const project = (name: string, include: string[], isolate: boolean, exclude: string[] = []) =>
   ({ extends: true, test: { name, include, exclude, isolate } }) satisfies TestProjectInlineConfiguration;
+
+const PACKAGES = 'packages/*/test/**/*.test.ts';
+/** What takes the place of a module must do so before any other file has loaded it. */
+const MOCKING = globSync(PACKAGES).filter((file) => readFileSync(file, 'utf8').includes('vi.mock('));
 
 export default defineConfig({
   test: {
@@ -16,10 +21,11 @@ export default defineConfig({
       // They share one Chrome: see scripts/ver/shared.ts.
       project('1 browser', BROWSER_TESTS, false),
       project('2 tools', ['scripts/**/*.test.ts'], true, BROWSER_TESTS),
-      project('3 rules', ['packages/{shared,server}/test/**/*.test.ts'], false),
-      // They replace modules and globals of the page.
-      project('4 client', ['packages/client/test/**/*.test.ts'], true),
+      project('3 packages', [PACKAGES], false, MOCKING),
+      project('4 mocking', MOCKING, true),
     ],
+    // What a test puts in the place of a global goes away with it.
+    unstubGlobals: true,
     reporters: ['default', new Slowest()],
     // Same limit however vitest is started: the machine is shared by several agents.
     maxWorkers: 2,

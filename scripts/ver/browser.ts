@@ -1,9 +1,10 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launch, type Browser, type BrowserContext } from 'puppeteer-core';
+import { launch, type Browser, type BrowserContext, type Page } from 'puppeteer-core';
 import { guard } from '../orphans.ts';
 import type { BrowserName, Options } from './options.ts';
+import { stopPainting } from './page.ts';
 
 const PATHS: Record<BrowserName, string> = {
   chrome: process.env.CHROME_BIN || '/usr/bin/google-chrome-stable',
@@ -11,8 +12,11 @@ const PATHS: Record<BrowserName, string> = {
 };
 
 const REAL_GPU = ['--use-angle=gl', '--ignore-gpu-blocklist'];
-/** Software WebGL draws the same but at another speed, so it only serves to check that everything starts. */
-export const SOFTWARE_GPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+/**
+ * Software WebGL draws the same but at another speed, so it only serves to check that everything starts. The interface
+ * goes straight to the processor: through a graphics card that is not there, it took three of the four cores of CI.
+ */
+export const SOFTWARE_GPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-compositing'];
 
 /**
  * Redrawing only a part of the interface reuses the rest if the graphics process has already let go of it, and then the
@@ -28,6 +32,19 @@ export interface OpenBrowser {
   /** Where to open pages. */
   tabs: BrowserContext;
   close(): Promise<void>;
+}
+
+/**
+ * For a page that moves by itself and whose picture does not matter to the test. In CI the processor also draws, and one
+ * page took more than a core: whatever the others were waiting for came late. Better before opening the game.
+ */
+export async function unwatched(page: Page): Promise<Page> {
+  if (process.env.CI) {
+    await page.evaluateOnNewDocument(stopPainting);
+    // The one that is already open, in the tabs that the game opens.
+    await page.evaluate(stopPainting);
+  }
+  return page;
 }
 
 export async function openBrowser(

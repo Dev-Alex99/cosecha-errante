@@ -148,7 +148,7 @@ export class Session {
         (d, n, how) => window.__ver.frame(d, n, how),
         dt,
         this.server.delivered,
-        paint ?? (i === frames - 1 ? 'all' : 'offscreen'),
+        paint ?? (i === frames - 1 ? 'all' : 'none'),
       );
       for (const one of this.last.heard) this.heard.push({ ...one, at: this.time / 1000 });
       await this.server.receive(this.last.sent);

@@ -30,8 +30,9 @@ import { play, type SfxName } from './audio.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
+import type { Ghost } from './moment.ts';
 import type { Link } from './net.ts';
-import type { Ghost, View } from './view.ts';
+import type { View } from './view.ts';
 
 const SOUND: Partial<Record<number, SfxName>> = {
   [Ev.Hit]: 'hit',

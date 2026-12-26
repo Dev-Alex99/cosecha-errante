@@ -1,10 +1,27 @@
-import type { EnemyView, Snapshot } from '@ce/shared';
+import type { EnemyView, Flight, ShotKind, Snapshot } from '@ce/shared';
 
 /** The moment that is drawn: between two snapshots, from 0 (`a`) to 1 (`b`). */
 export interface Moment {
   a: Snapshot;
   b: Snapshot;
   t: number;
+}
+
+/** A shot of this player, shown without waiting for the server. */
+export interface Ghost extends Flight {
+  kind: ShotKind;
+}
+
+/** Everything there is to draw. */
+export interface FrameData extends Moment {
+  /** This player, and where the client predicts they are. */
+  me: number;
+  x: number;
+  y: number;
+  aim: number;
+  ghosts: readonly Ghost[];
+  /** The plot they can reach, or -1. */
+  hintPlot: number;
 }
 
 /**

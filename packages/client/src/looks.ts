@@ -1,9 +1,7 @@
 import { EnemyKind, SLAM_RADIUS, Shot, type ShotKind, type StateOf } from '@ce/shared';
-import type { DrawnSprite } from './art.ts';
+import type { SpriteName } from './art/atlas.ts';
 
-export type SpriteName = DrawnSprite | 'soilWet' | 'px' | 'glow' | 'shadow' | 'ring' | `player${number}` | `d${number}`;
-
-// How each piece of content is drawn. A new one does not compile until it is here, and a crop until art.ts has its
+// How each piece of content is drawn. A new one does not compile until it is here, and a crop until art/drawings.ts has its
 // `ripe` sprite.
 
 export interface StateLook {

@@ -14,6 +14,8 @@ const ROOT = resolve(import.meta.dirname, '../..');
 export interface Lab {
   out?: string;
   dist?: string;
+  /** Instead of opening a browser of its own. */
+  open?: () => Promise<OpenBrowser>;
   scenario?: Scenario;
   gpu?: string[];
   acceptSoftware?: boolean;
@@ -54,9 +56,9 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
     if (!lab.dist) await buildClient(dist);
     server = new ScenarioServer(dist);
     const url = await server.listen();
-    opened = await openBrowser(options, join(work, 'perfil'), lab.gpu);
-    const { browser } = opened;
-    const page = await browser.newPage();
+    opened = await (lab.open?.() ?? openBrowser(options, join(work, 'perfil'), lab.gpu));
+    const { browser, tabs } = opened;
+    const page = await tabs.newPage();
     // Firefox ignores the size given at launch.
     await page.setViewport({ ...options.size, deviceScaleFactor: 1 });
     session = new Session(browser, page, server, options, dir);

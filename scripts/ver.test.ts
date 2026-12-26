@@ -6,7 +6,8 @@ import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, isSoftware } from './ver/browser.ts';
 import { parseOptions, parseSteps } from './ver/options.ts';
-import { buildClient, ver, type Lab } from './ver/run.ts';
+import { ver, type Lab } from './ver/run.ts';
+import { sharedBrowser, sharedClient } from './ver/shared.ts';
 import { Wire } from './ver/wire.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -86,10 +87,10 @@ describe('the simulated network', () => {
 });
 
 describe('in a browser', { timeout: 60_000 }, () => {
-  const dist = join(OUT, 'dist');
+  let dist = '',
+    lab: Lab = {};
   // As `pnpm humo`: by software only where there is nothing else, because it takes twice as long.
   const software = Boolean(process.env.CI);
-  const lab: Lab = software ? { dist, gpu: SOFTWARE_GPU, acceptSoftware: true } : { dist };
   const play = (name: string, steps: string, change: Lab = {}) =>
     ver(
       { ...parseOptions(['granja', '--tam', '640x360']), steps: parseSteps(steps) },
@@ -103,7 +104,8 @@ describe('in a browser', { timeout: 60_000 }, () => {
 
   beforeAll(async () => {
     rmSync(OUT, { recursive: true, force: true });
-    await buildClient(dist);
+    dist = await sharedClient();
+    lab = software ? { dist, gpu: SOFTWARE_GPU, acceptSoftware: true } : { dist };
   });
   afterAll(() => rmSync(OUT, { recursive: true, force: true }));
 
@@ -140,7 +142,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
       },
     };
     const steps = 'apuntar:300:31 disparar rafaga:5:100:enemigo rafaga:2:50:enemigo';
-    const { ok, text, dir } = await play('sounds', steps, { scenario });
+    const { ok, text, dir } = await play('sounds', steps, { scenario, open: sharedBrowser });
     // The first burst goes on after the kill; the second finds nobody.
     expect(ok).toBe(false);
     expect(text).toContain('no hay ningún enemigo');
@@ -167,7 +169,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
       index,
       readFileSync(index, 'utf8').replace('</body>', '<script>console.error("roto")</script></body>'),
     );
-    const { ok, text } = await play('console', 'captura', { dist: broken });
+    const { ok, text } = await play('console', 'captura', { dist: broken, open: sharedBrowser });
     expect(ok).toBe(false);
     expect(text).toContain('consola: roto');
     expect(text).toContain('consola.log (1 errores)');

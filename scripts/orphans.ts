@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 const SCRIPT = `
 while read -r slot pid; do eval "pid_$slot=$pid"; done
 for pid in $pid_0 $pid_1; do kill -9 "-$pid"; done
-rm -rf "$1"`;
+rm -rf "$1" || { sleep 1; rm -rf "$1"; }`;
 
 export interface Guard {
   /** From now on, `slot` holds the process group led by `pid`, or nothing. */

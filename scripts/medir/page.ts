@@ -28,38 +28,19 @@ interface Branch {
  */
 export function installMeter(): void {
   const now = performance.now.bind(performance);
-  let draws = 0,
-    frames: Frame[] = [];
-  const gl = WebGL2RenderingContext.prototype;
-  for (const name of [
-    'drawArrays',
-    'drawElements',
-    'drawArraysInstanced',
-    'drawElementsInstanced',
-    'drawRangeElements',
-  ] as const) {
-    const draw = gl[name] as (...args: unknown[]) => void;
-    Object.defineProperty(gl, name, {
-      value(this: WebGL2RenderingContext, ...args: unknown[]) {
-        draws++;
-        draw.apply(this, args);
-      },
-    });
-  }
+  let frames: Frame[] = [];
   const count = (branch: Branch): number => branch.children.reduce((n, child) => n + count(child), 1);
 
   window.__meter = {
     start(gpu) {
       const { gl: context } = window.__ce!.view.app.renderer;
       const pixel = new Uint8Array(4);
-      draws = 0;
       frames = [];
       window.__ver.drawn = (cpu) => {
         const start = now();
         // Reading a pixel cannot end before everything that was asked for has been drawn.
         if (gpu && context) context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel);
-        frames.push({ cpu, image: cpu + now() - start, draws });
-        draws = 0;
+        frames.push({ cpu, image: cpu + now() - start, draws: window.__ver.draws });
       };
     },
     stop() {

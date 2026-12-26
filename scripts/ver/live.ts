@@ -12,6 +12,7 @@ import {
   type ServerMessage,
   type World,
 } from '../../packages/shared/src/index.ts';
+import { stopPainting } from './page.ts';
 
 const STILL: PlayerInput = { seq: 0, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 };
 /** Longer than any message of the game stays on the screen, except the ones about the connection. */
@@ -78,6 +79,7 @@ export class Live {
     // A window of its own: tabs of the same one would hide each other.
     this.context = await this.browser.createBrowserContext();
     this.page = await this.context.newPage();
+    if (process.env.CI) await this.page.evaluateOnNewDocument(stopPainting);
     await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}`);
     await loaded(this.page);
   }

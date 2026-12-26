@@ -1,10 +1,25 @@
-import { defineConfig } from 'vitest/config';
-import { TEST_FILES } from './scripts/files.mjs';
+import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
+import { BROWSER_TESTS } from './scripts/files.mjs';
 import Slowest from './scripts/slowest.ts';
+
+/**
+ * Starting a process for each file is most of what a small one costs. Those of a project that is not isolated run one
+ * after another in the same process, and what one leaves behind reaches the next.
+ */
+const project = (name: string, include: string[], isolate: boolean, exclude: string[] = []) =>
+  ({ extends: true, test: { name, include, exclude, isolate } }) satisfies TestProjectInlineConfiguration;
 
 export default defineConfig({
   test: {
-    include: TEST_FILES,
+    // They run in the order of their names. The longest first, or one of them would be left alone at the end.
+    projects: [
+      // They share one Chrome: see scripts/ver/shared.ts.
+      project('1 browser', BROWSER_TESTS, false),
+      project('2 tools', ['scripts/**/*.test.ts'], true, BROWSER_TESTS),
+      project('3 rules', ['packages/{shared,server}/test/**/*.test.ts'], false),
+      // They replace modules and globals of the page.
+      project('4 client', ['packages/client/test/**/*.test.ts'], true),
+    ],
     reporters: ['default', new Slowest()],
     // Same limit however vitest is started: the machine is shared by several agents.
     maxWorkers: 2,

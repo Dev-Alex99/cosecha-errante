@@ -20,6 +20,7 @@ import {
 } from '@ce/shared';
 import { PLAYER_COLORS, SHELL_H, SHELL_W, buildAssets, type Assets } from './art.ts';
 import { SHOT_LOOK, enemyLook, type SpriteName } from './looks.ts';
+import { stateAt } from './moment.ts';
 
 interface Particle {
   s: Sprite;
@@ -372,7 +373,7 @@ export class View {
       const o = a.enemies.get(e.id) ?? e;
       const x = lerp(o.x, e.x, t),
         y = lerp(o.y, e.y, t);
-      const { sprite, pose, ring } = enemyLook(e.kind, e.state);
+      const { sprite, pose, ring } = enemyLook(e.kind, stateAt(f, e).state);
       const s = this.actor(this.enemies, e.id, sprite);
       s.body.texture = this.assets.sprite(sprite);
       const warns = pose === 'warn';

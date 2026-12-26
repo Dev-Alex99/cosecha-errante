@@ -1,11 +1,14 @@
 import { PLOTS, Stage, sec } from '../../config.ts';
 import { Ev } from '../../entities.ts';
 import type { ParasiteDef } from '../defs.ts';
-import { attackHeart, moveTo } from './moves.ts';
+import { COMMON, attackHeart, enter, moveTo, recover, type Common } from './moves.ts';
 
-export const locust: ParasiteDef = {
+const EAT = sec(1.6);
+
+export const locust: ParasiteDef<Common | 'eat'> = {
   family: 'parasite',
   name: 'Langosta',
+  states: { ...COMMON, eat: { ticks: EAT } },
   hp: 20,
   speed: 70,
   radius: 6,
@@ -26,16 +29,23 @@ export const locust: ParasiteDef = {
       }
     }
     if (best < 0) {
-      attackHeart(w, e);
+      // Someone took the last plant from its mouth: it finishes chewing before it leaves.
+      if (e.state !== 'eat') attackHeart(w, e);
+      else if (e.age >= EAT) {
+        enter(e, 'walk');
+        e.cooldown = sec(0.8);
+      }
       return;
     }
+    recover(e);
     const { x, y } = PLOTS[best],
       plot = w.plots[best];
     if (bestD > 8) {
-      e.windup = 0;
+      if (e.state === 'eat' || e.state === 'warn') enter(e, 'walk');
       moveTo(w, e, x, y);
-    } else if (e.windup === 0) e.windup = sec(1.6);
-    else if (--e.windup === 0) {
+    } else if (e.state !== 'eat') enter(e, 'eat');
+    else if (e.age >= EAT) {
+      enter(e, 'walk');
       plot.stage = Stage.Empty;
       plot.t = 0;
       w.emit(Ev.Eaten, x, y, plot.crop);

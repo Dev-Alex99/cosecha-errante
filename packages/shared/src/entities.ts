@@ -61,7 +61,8 @@ export interface Plot {
   t: number;
 }
 
-export interface Enemy {
+/** `State`: the names its own file declares. */
+export interface Enemy<State extends string = string> {
   id: number;
   kind: EnemyKind;
   x: number;
@@ -70,10 +71,11 @@ export interface Enemy {
   maxHp: number;
   kx: number;
   ky: number;
-  /** Preparación del ataque: el jugador ve venir el golpe. */
-  windup: number;
+  /** What it is doing, and for how many ticks. `enter` (content/enemies/moves.ts) changes both. */
+  state: State;
+  age: number;
+  /** Ticks until it can start another blow. */
   cooldown: number;
-  charge: number;
   dx: number;
   dy: number;
   burn: number;

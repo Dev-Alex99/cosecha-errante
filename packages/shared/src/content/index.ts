@@ -47,18 +47,21 @@ export const isCrop = (id: number): id is CropKind => id in crops;
 /** What the parasites leave. */
 export const LOOT: readonly CropKind[] = Object.values(Crop).filter((crop) => crops[crop].looted);
 
-const parasites: Readonly<Record<ParasiteKind, ParasiteDef>> = {
+const parasites = {
   [Parasite.Tick]: tick,
   [Parasite.Wasp]: wasp,
   [Parasite.Locust]: locust,
-};
-const awakened: Readonly<Record<AwakenedKind, AwakenedDef>> = {
+} as const satisfies Record<ParasiteKind, ParasiteDef>;
+const awakened = {
   [Awakened.Corn]: awakenedCorn,
   [Awakened.Chili]: awakenedChili,
   [Awakened.Pumpkin]: awakenedPumpkin,
-};
-const bosses: Readonly<Record<BossKind, BossDef>> = {};
-export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = { ...parasites, ...awakened, ...bosses };
+} as const satisfies Record<AwakenedKind, AwakenedDef>;
+const bosses = {} as const satisfies Record<BossKind, BossDef>;
+const enemies = { ...parasites, ...awakened, ...bosses };
+export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = enemies;
+/** The names of the states of one enemy: whoever draws it must know them all. */
+export type StateOf<K extends EnemyKind> = keyof (typeof enemies)[K]['states'];
 /** The commonest first. */
 export const PARASITES: readonly { readonly kind: ParasiteKind; readonly def: ParasiteDef }[] = Object.values(Parasite)
   .map((kind) => ({ kind, def: parasites[kind] }))

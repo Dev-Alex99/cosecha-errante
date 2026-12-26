@@ -94,7 +94,7 @@ describe('what a team uses', () => {
   it('credits the awakened plants with the parasites they trample', () => {
     const { w, usage, play, enemy } = game();
     enemy(-120, 20);
-    Object.assign(w.spawnEnemy(EnemyKind.Pumpkin, -120, 0)!, { windup: 1 });
+    Object.assign(w.spawnEnemy(EnemyKind.Pumpkin, -120, 0)!, { state: 'raise', age: 99 });
     play({});
     expect(usage.damage).toEqual({ sling: 0, crops: NONE, plants: 40 });
   });
@@ -127,7 +127,7 @@ describe('what a team uses', () => {
 
     w.food = 50;
     const { beastHp } = w;
-    Object.assign(w.spawnEnemy(EnemyKind.Tick, 20, 0)!, { windup: 1 });
+    Object.assign(w.spawnEnemy(EnemyKind.Tick, 20, 0)!, { state: 'warn', age: 99 });
     play({});
     expect(usage.bites).toBeCloseTo(beastHp - w.beastHp);
     expect(usage.bites).toBeGreaterThan(0);

@@ -200,7 +200,8 @@ export class World {
   /** Null if there are already as many as the game allows. An awakening plant comes out anyway, with `force`. */
   spawnEnemy(kind: EnemyKind, x: number, y: number, force = false): Enemy | null {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
-    const hp = ENEMIES[kind].hp * (1 + 0.15 * Math.max(0, this.activePlayers() - 1));
+    const def = ENEMIES[kind];
+    const hp = def.hp * (1 + 0.15 * Math.max(0, this.activePlayers() - 1));
     const e: Enemy = {
       id: this.newId(),
       kind,
@@ -210,9 +211,9 @@ export class World {
       maxHp: hp,
       kx: 0,
       ky: 0,
-      windup: 0,
+      state: Object.keys(def.states)[0],
+      age: 0,
       cooldown: sec(0.7),
-      charge: 0,
       dx: 0,
       dy: 0,
       burn: 0,

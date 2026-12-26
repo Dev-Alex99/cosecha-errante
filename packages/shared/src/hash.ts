@@ -84,6 +84,13 @@ type Data<T> = { [K in keyof T as T[K] extends (...args: never[]) => unknown ? n
 
 const number: Write<number | boolean> = (h, value) => h.mix(Number(value));
 
+/** Its FNV-1a, because the hash only takes numbers. */
+const text: Write<string> = (h, value) => {
+  let n = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) n = Math.imul(n ^ value.charCodeAt(i), 0x01000193);
+  h.mix(n >>> 0);
+};
+
 function list<T>(item: Write<T>): Write<{ values(): Iterable<T> }> {
   return (h, value) => {
     let count = 0;
@@ -161,9 +168,9 @@ const world = record<World>({
       maxHp: number,
       kx: number,
       ky: number,
-      windup: number,
+      state: text,
+      age: number,
       cooldown: number,
-      charge: number,
       dx: number,
       dy: number,
       burn: number,

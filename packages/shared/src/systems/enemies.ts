@@ -7,6 +7,7 @@ export function stepEnemies(w: World): void {
   const list = w.enemies;
   for (const e of list) {
     if (e.hp <= 0) continue;
+    e.age++;
     if (e.cooldown > 0) e.cooldown--;
     if (e.hurt > 0) e.hurt--;
     if (e.burn > 0) {

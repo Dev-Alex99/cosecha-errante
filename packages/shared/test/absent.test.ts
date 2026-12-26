@@ -71,7 +71,8 @@ describe('jugador ausente', () => {
     host.setAbsent(1, true);
     const e = host.world.spawnEnemy(kind, 215, 60)!;
     // Already aiming at them when they left.
-    e.windup = 1;
+    const [state, { ticks = 0 }] = Object.entries(ENEMIES[kind].states).find(([, { ticks }]) => ticks)!;
+    Object.assign(e, { state, age: ticks - 1 });
     let closest = Infinity;
     for (let i = 0; i < 10 * TICK_RATE; i++) {
       host.world.beastHp = 240;

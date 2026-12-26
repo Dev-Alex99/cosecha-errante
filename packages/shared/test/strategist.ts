@@ -53,6 +53,9 @@ interface Foe {
   d: number;
 }
 
+/** The states in which an enemy is about to do something. */
+const WARNINGS: ReadonlySet<string> = new Set(['warn', 'brace', 'raise', 'eat']);
+
 /** Several times faster than `Math.hypot`, and a report spends most of its time here. */
 const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
 const distance = (a: Point, b: Point): number => length(a.x - b.x, a.y - b.y);
@@ -251,7 +254,7 @@ class Strategist {
     if (!threat) return false;
     // Away from it, and a little towards the centre so as not to end up against the edge.
     go(me, { x: me.x * 1.85 - threat.x, y: me.y * 1.85 - threat.y }, 0, input);
-    if (threat.windup > 0 && this.dodges(`blow ${threat.id}`)) input.buttons |= Btn.Dash;
+    if (WARNINGS.has(threat.state) && this.dodges(`blow ${threat.id}`)) input.buttons |= Btn.Dash;
     return true;
   }
 

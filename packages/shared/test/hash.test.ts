@@ -27,18 +27,18 @@ interface Field {
 }
 
 /**
- * Every number and boolean of the state, taken from the world and not from what the hash reads. Only the names of the
+ * Every number, boolean and text of the state, taken from the world and not from what the hash reads. Only the names of the
  * world's own fields come from there: the compiler makes that list complete, and at run time private ones look the same.
  */
 function fieldsOf(w: World): Field[] {
   const fields: Field[] = [];
   const visit = (owner: Record<string, unknown>, key: string, path: string): void => {
     const value = owner[key];
-    if (typeof value === 'number' || typeof value === 'boolean')
+    if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'string')
       fields.push({
         path,
         change: () => {
-          owner[key] = typeof value === 'number' ? value + 1 : !value;
+          owner[key] = typeof value === 'boolean' ? !value : typeof value === 'number' ? value + 1 : `${value}?`;
           return () => (owner[key] = value);
         },
       });

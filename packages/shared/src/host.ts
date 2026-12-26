@@ -3,10 +3,24 @@ import type { PlayerInput } from './movement.ts';
 import { encodeSnapshot, withAck } from './protocol.ts';
 import { Phase, World } from './world.ts';
 
+/** Longest queue, and most idle ticks a player can make up for later: a cut of 0.4 s. */
+const QUEUE_MAX = 12;
+/** Longer than this, the queue is a burst after a cut, not network jitter: catch up at once. */
+const QUEUE_BURST = 5;
+/** Ticks watched before calling part of the queue slack. A shorter window mistakes jitter for slack. */
+const SLACK_WINDOW = 30;
+/** Inputs per tick each player earns. The excess over 1 absorbs client clocks up to 0.5% fast. */
+const INPUTS_PER_TICK = 1.005;
+
 interface Seat {
   queue: PlayerInput[];
   ack: number;
+  /** Inputs this player may still apply. Idle ticks add up here, so nobody outruns the clock. */
   budget: number;
+  /** Shortest queue seen in the current window. */
+  low: number;
+  /** Queued inputs that only add delay: the queue never needed them during the last window. */
+  slack: number;
 }
 
 /** Una partida autoritativa. La usan igual el servidor y el modo solo dentro del navegador. */
@@ -29,7 +43,7 @@ export class GameHost {
   join(): number | null {
     for (let id = 0; id < MAX_PLAYERS; id++) {
       if (this.seats.has(id)) continue;
-      this.seats.set(id, { queue: [], ack: 0, budget: 0 });
+      this.seats.set(id, { queue: [], ack: 0, budget: 0, low: QUEUE_MAX, slack: 0 });
       this.world.addPlayer(id);
       return id;
     }
@@ -47,6 +61,8 @@ export class GameHost {
     if (seat) {
       seat.queue.length = 0;
       seat.ack = 0;
+      seat.low = QUEUE_MAX;
+      seat.slack = 0;
     }
   }
 
@@ -68,22 +84,33 @@ export class GameHost {
     const seat = this.seats.get(id);
     if (!seat) return;
     const last = seat.queue.length ? seat.queue[seat.queue.length - 1].seq : seat.ack;
-    if (input.seq <= last || seat.queue.length >= 12) return;
+    if (input.seq <= last || seat.queue.length >= QUEUE_MAX) return;
     seat.queue.push(input);
+  }
+
+  private applyNext(id: number, seat: Seat): boolean {
+    if (seat.budget < 1) return false;
+    const input = seat.queue.shift();
+    if (!input) return false;
+    seat.budget--;
+    seat.ack = input.seq;
+    this.world.applyInput(id, input);
+    return true;
   }
 
   /** Avanza un tick. Devuelve los snapshots por jugador cuando toca enviarlos. */
   step(): Map<number, Uint8Array<ArrayBuffer>> | null {
     for (const [id, seat] of this.seats) {
-      // Un input por tick de media, con margen para ráfagas de red: enviar más rápido no acelera a nadie.
-      seat.budget = Math.min(6, seat.budget + 1);
-      const catchUp = seat.queue.length > 3 ? 2 : 1;
-      for (let i = 0; i < catchUp && seat.budget >= 1 && seat.queue.length > 0; i++) {
-        const input = seat.queue.shift()!;
-        seat.budget--;
-        seat.ack = input.seq;
-        this.world.applyInput(id, input);
+      seat.budget = Math.min(QUEUE_MAX, seat.budget + INPUTS_PER_TICK);
+      seat.low = Math.min(seat.low, seat.queue.length);
+      if (this.world.tick % SLACK_WINDOW === 0) {
+        // One queued input is the one this tick applies. Any other that was always there is slack.
+        seat.slack = Math.max(0, seat.low - 1);
+        seat.low = QUEUE_MAX;
       }
+      const burst = seat.queue.length > QUEUE_BURST;
+      this.applyNext(id, seat);
+      if ((burst || seat.slack > 0) && this.applyNext(id, seat)) seat.slack = Math.max(0, seat.slack - 1);
     }
     this.world.step();
     if (this.world.tick % this.snapshotEvery !== 0) return null;

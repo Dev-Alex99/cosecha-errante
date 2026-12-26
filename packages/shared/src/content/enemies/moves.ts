@@ -28,6 +28,10 @@ export function bite(w: World, e: Enemy, x: number, y: number, reach: number): b
   return false;
 }
 
+/**
+ * It warns with `windup`, like any bite. An enemy that uses `windup` for a blow of its own must not take this one for
+ * it: it would never reach the heart.
+ */
 export function attackHeart(w: World, e: Enemy): void {
   const { radius, damage } = w.defOf(e);
   if (!bite(w, e, 0, 0, HEART_RADIUS + radius + 3)) return;

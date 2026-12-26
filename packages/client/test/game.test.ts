@@ -125,6 +125,22 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect(shown).not.toContain(of(Ev.Awaken, Crop.Corn));
 });
 
+it('un golpe se nota cuando se ve caer, no cuando llega la noticia', () => {
+  const { host, game, drawn, shown, deliver } = table();
+  game.welcome(0, 2);
+  deliver(20);
+  const w = host.world;
+  w.hurtPlayer(w.players.get(0)!, 5);
+  const hit = w.tick;
+  const felt = (): boolean => shown.includes(cardOf({ type: Ev.PlayerHurt, x: 0, y: 0, a: 0 }));
+  while (!felt() && w.tick < hit + 30) deliver(1);
+  expect(felt()).toBe(true);
+  const { a, b, t } = drawn.at(-1)!;
+  const seen = a.tick + t * (b.tick - a.tick);
+  expect(seen).toBeGreaterThanOrEqual(hit);
+  expect(seen).toBeLessThanOrEqual(hit + 2);
+});
+
 it('juega con las mejoras propias, no con las de otros ni con las que no conoce', () => {
   const { game } = table();
   game.welcome(0, 2);

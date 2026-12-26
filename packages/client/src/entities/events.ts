@@ -59,7 +59,7 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill>, EventCard
     sound: 'awaken',
   },
   [Ev.PlayerHurt]: {
-    atOnce: true,
+    atOnce: false,
     show: (fx, x, y) => fx.puff(x, y - 6, 0xe5483f, 8, 70),
     sound: 'hurt',
   },

@@ -63,7 +63,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
   }
 
   for (const o of w.players.values())
-    if (o.downed && o !== p) {
+    if (o.downed && !o.absent && o !== p) {
       go(o.mover.x, o.mover.y, 14);
       return input;
     }

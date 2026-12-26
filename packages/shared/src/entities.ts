@@ -44,6 +44,8 @@ export interface Player {
   downT: number;
   revive: number;
   moving: boolean;
+  /** Has a seat but no connection. Nothing touches them, and the team plays as if they were not there. */
+  absent: boolean;
   kills: number;
 }
 

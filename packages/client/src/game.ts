@@ -12,6 +12,7 @@ import {
   Shot,
   Stage,
   TICK_RATE,
+  canUseCrop,
   copyMover,
   createMover,
   decodeSnapshot,
@@ -129,7 +130,7 @@ export class Game {
     let i = 0;
     while (i < this.pending.length && this.pending[i].seq <= s.ack) i++;
     this.pending.splice(0, i);
-    if (!me.downed) for (const p of this.pending) stepMover(m, p, s.stock[p.crop] > 0);
+    if (!me.downed) for (const p of this.pending) stepMover(m, p, canUseCrop(s, p.crop));
     const dx = m.x - bx,
       dy = m.y - by;
     this.prev.x += dx;
@@ -165,7 +166,7 @@ export class Game {
     this.prev.x = m.x;
     this.prev.y = m.y;
     if (me && !me.downed) {
-      const did = stepMover(m, input, s.stock[input.crop] > 0);
+      const did = stepMover(m, input, canUseCrop(s, input.crop));
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
       if (did & Did.Dash) play('dash');
       if (did & Did.Fire) {
@@ -270,7 +271,9 @@ export class Game {
   private hint(s: Snapshot, me: PlayerView | undefined, plot: number, atMouth: boolean): string {
     if (s.phase !== Phase.Playing || !me) return '';
     if (me.downed)
-      return s.players.length > 1 ? 'Caíste: que un compañero se acerque' : 'Caíste: te levantarás en unos segundos';
+      return s.players.some((p) => p.id !== me.id && !p.absent)
+        ? 'Caíste: que un compañero se acerque'
+        : 'Caíste: te levantarás en unos segundos';
     const name = CROPS[this.controls.crop].name.toLowerCase();
     if (atMouth)
       return s.stock[this.controls.crop] === 0

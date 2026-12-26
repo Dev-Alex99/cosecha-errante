@@ -213,11 +213,11 @@ export class Game {
       const did = stepMover(m, input, this.stats, canUseCrop(farm, input.crop));
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
       // In the order of the server, which says only the last one of an input.
-      if (did & Did.Dash) this.act(input, Deed.Dash);
+      if (did & Did.Dash) this.act(input, Deed.Dash, s);
       if (did & Did.Fire) {
         const { kind, damage, ...birth } = slingshot(this.aim);
         this.ghost(input, { kind, damage, ...launchFlight(birth, m.x, m.y) });
-        this.act(input, Deed.Fire);
+        this.act(input, Deed.Fire, s);
       }
       if (did & Did.Use) {
         const crop = CROPS[input.crop];
@@ -226,7 +226,7 @@ export class Game {
           this.hud.hand('last', input.crop);
           this.hud.banner(`Último ${crop.name.toLowerCase()}`, 1);
         }
-        this.act(input, Deed.Use);
+        this.act(input, Deed.Use, s);
       }
       if (input.buttons & Btn.Interact) {
         const chore = this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s);
@@ -274,8 +274,8 @@ export class Game {
   }
 
   /** What this player does: seen and heard without waiting for the server. */
-  private act({ seq, crop }: PlayerInput, deed: Deed): void {
-    this.own.begin(seq, deed, crop as CropKind);
+  private act({ seq, crop }: PlayerInput, deed: Deed, s: Snapshot): void {
+    this.own.begin(s, seq, deed, crop as CropKind);
     this.perform(deedCard(deed, crop as CropKind)!, this.mover.x, this.mover.y, aimByte(this.aim), seq);
   }
 

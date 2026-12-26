@@ -28,8 +28,8 @@ const NEAR = 40;
 export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
   const all: Change[] = [];
   comings(a, b, all);
-  // Another game: what there is now has nothing to do with what there was.
-  if (a.phase === b.phase || a.phase === Phase.Playing) {
+  // Otherwise it is another game: what there is now has nothing to do with what there was.
+  if (a.phase === Phase.Playing) {
     births(a, b, all);
     loot(a, b, all);
     shots(a, b, all);
@@ -70,19 +70,14 @@ function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
 
 /** Those that ran out in the air. Those that land have their own event. */
 function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
-  for (const { id, kind, x, y, life } of a.shots.values())
-    if (
-      !b.shots.has(id) &&
-      !SHOTS[kind].land &&
-      life <= b.tick - a.tick &&
-      !happenedNear(b, x, y, Ev.Hit, Ev.PlayerHurt)
-    )
+  for (const { kind, x, y, life } of a.shots.values())
+    if (!SHOTS[kind].land && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.PlayerHurt))
       all.push({ act: SHOT_CARDS[kind].spent, x, y, a: kind });
 }
 
 function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
   const add = (act: Act): void => void all.push({ act, x: 0, y: 0, a: 0 });
-  if (a.phase === Phase.Playing && a.walk === 0 && b.walk > 0) add(beast.go);
+  if (a.walk === 0 && b.walk > 0) add(beast.go);
   // The blows against the heart have their own event.
   if (a.beastHp - b.beastHp > PAIN && !b.events.some(({ type }) => type === Ev.HeartHurt)) add(beast.pain);
 }

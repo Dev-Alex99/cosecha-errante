@@ -11,11 +11,13 @@ import {
   World,
   decodeSnapshot,
   encodeSnapshot,
+  type GameEvent,
   type Snapshot,
 } from '@ce/shared';
 import { changesBetween, type Change } from '../src/changes.ts';
 import type { Act } from '../src/entities/card.ts';
 import { beast } from '../src/entities/beast.ts';
+import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { COMINGS } from '../src/entities/player.ts';
 
@@ -52,7 +54,13 @@ function after(w: World, change: (w: World) => void): Change[] {
   change(w);
   return changesBetween(a, see(w));
 }
-const acts = (some: Change[]): Act[] => some.map(({ act }) => act);
+/** By its name: two acts may say the same. */
+const NAMES = new Map<Act, string>([
+  ...Object.entries({ ...COMINGS, ...beast }).map(([name, act]) => [act, name] as const),
+  ...Object.entries(CROP_CARDS[Crop.Chili].pickup).map(([name, act]) => [act as Act, name] as const),
+  [SHOT_CARDS[Shot.Spit].spent, 'spent'],
+]);
+const acts = (some: Change[]): (string | undefined)[] => some.map(({ act }) => NAMES.get(act));
 
 it('sin nada nuevo no cambia nada', () => {
   const w = game();
@@ -69,18 +77,16 @@ it('un enemigo nace una vez, con su número y donde está', () => {
 });
 
 describe('lo que hay en el suelo', () => {
-  const { drop, expiring, lost } = CROP_CARDS[Crop.Chili].pickup;
-
   it('cae, avisa cinco segundos antes y se pierde, una vez cada cosa', () => {
     const w = game();
     // Nobody can go for it.
     w.stock.fill(4);
     const a = see(w);
     w.dropPickup(Crop.Chili, 150, 0);
-    expect(acts(changesBetween(a, see(w)))).toEqual([drop]);
+    expect(acts(changesBetween(a, see(w)))).toEqual(['drop']);
     const start = w.tick;
-    const seen = live(w, PICKUP.life + 20).filter(({ act }) => [drop, expiring, lost].includes(act));
-    expect(acts(seen)).toEqual([expiring, lost]);
+    const seen = live(w, PICKUP.life + 20).filter(({ a }) => a === Crop.Chili);
+    expect(acts(seen)).toEqual(['expiring', 'lost']);
     const [warned, gone] = seen.map(({ tick }) => tick - start);
     expect(Math.abs(warned - PICKUP.life * 0.8)).toBeLessThanOrEqual(5);
     expect(Math.abs(gone - PICKUP.life)).toBeLessThanOrEqual(2);
@@ -92,7 +98,7 @@ describe('lo que hay en el suelo', () => {
     w.dropPickup(Crop.Chili, 150, 0);
     w.pickups[0].life = 2;
     Object.assign(w.players.get(0)!.mover, { x: 150, y: 0 });
-    expect(acts(live(w, 6))).not.toContain(lost);
+    expect(acts(live(w, 6))).not.toContain('lost');
     expect(w.stock[Crop.Chili]).toBe(1);
   });
 });
@@ -104,9 +110,20 @@ describe('un disparo', () => {
   it('que se acaba en el aire se nota, y el que cae tiene su suceso', () => {
     const w = game();
     shoot(w, Shot.Spit);
-    expect(acts(live(w, 12))).toEqual([SHOT_CARDS[Shot.Spit].spent]);
+    expect(acts(live(w, 12))).toEqual(['spent']);
     shoot(w, Shot.Bomb);
     expect(live(w, 12)).toEqual([]);
+  });
+
+  it('no es que haya dado a alguien porque a la vez otro diera lejos', () => {
+    const w = game();
+    shoot(w, Shot.Spit);
+    w.projectiles[0].life = 2;
+    const a = see(w);
+    w.step();
+    w.emit(Ev.PlayerHurt, -200, 0, 0);
+    w.step();
+    expect(acts(changesBetween(a, see(w)))).toEqual(['spent']);
   });
 
   it('que da a alguien no se ha perdido', () => {
@@ -120,22 +137,23 @@ describe('un disparo', () => {
 
 it('quien llega, se va, pierde la conexión y vuelve', () => {
   const w = game();
-  expect(after(w, () => w.addPlayer(2))).toMatchObject([{ act: COMINGS.join, a: 2 }]);
-  expect(after(w, () => w.setAbsent(2, true))).toMatchObject([{ act: COMINGS.lost, a: 2 }]);
-  expect(after(w, () => w.setAbsent(2, false))).toMatchObject([{ act: COMINGS.back, a: 2 }]);
-  expect(after(w, () => w.removePlayer(2))).toMatchObject([{ act: COMINGS.leave, a: 2 }]);
+  const seen = (change: () => void): unknown[] => after(w, change).map(({ act, a }) => [NAMES.get(act), a]);
+  expect(seen(() => w.addPlayer(2))).toEqual([['join', 2]]);
+  expect(seen(() => w.setAbsent(2, true))).toEqual([['lost', 2]]);
+  expect(seen(() => w.setAbsent(2, false))).toEqual([['back', 2]]);
+  expect(seen(() => w.removePlayer(2))).toEqual([['leave', 2]]);
 });
 
 describe('la bestia', () => {
   it('echa a andar cuando vuelve a tener comida', () => {
     const w = game();
     expect(acts(after(w, () => (w.food = 0)))).toEqual([]);
-    expect(acts(after(w, () => (w.food = 30)))).toEqual([beast.go]);
+    expect(acts(after(w, () => (w.food = 30)))).toEqual(['go']);
   });
 
   it('se queja de levantar a quien está solo, y no del hambre ni otra vez de un golpe que ya se ve', () => {
     const w = game();
-    expect(acts(after(w, () => w.hurtBeast(20)))).toEqual([beast.pain]);
+    expect(acts(after(w, () => w.hurtBeast(20)))).toEqual(['pain']);
     const bite = (): void => {
       w.hurtBeast(20);
       w.emit(Ev.HeartHurt, 0, 0, 0);
@@ -144,6 +162,13 @@ describe('la bestia', () => {
     w.food = 0;
     expect(live(w, 60)).toEqual([]);
   });
+});
+
+it('la cabeza de la bestia acompaña a lo que le pasa', () => {
+  const card = (type: GameEvent['type']): Act => cardOf({ type, x: 0, y: 0, a: 0, target: 0 });
+  expect(
+    [beast.go, beast.pain, card(Ev.Feed), card(Ev.HeartHurt), card(Ev.Plant)].map((act: Act) => act.beast),
+  ).toEqual(['go', 'pain', 'eat', 'pain', undefined]);
 });
 
 it('otra partida no es un cambio de la anterior', () => {

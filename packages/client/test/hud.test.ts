@@ -1,0 +1,114 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Crop, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import type { Assets } from '../src/art/atlas.ts';
+import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
+import { Hud, mark } from '../src/hud.ts';
+
+const heard = vi.hoisted((): string[] => []);
+vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
+
+/** As much of an element as the interface touches. */
+function element() {
+  const classes = new Set<string>();
+  return {
+    style: {},
+    textContent: '',
+    animated: [] as unknown[],
+    classList: {
+      add: (name: string) => void classes.add(name),
+      remove: (name: string) => void classes.delete(name),
+      toggle(name: string, on: boolean) {
+        if (on) classes.add(name);
+        else classes.delete(name);
+      },
+      contains: (name: string) => classes.has(name),
+    },
+    setAttribute() {},
+    append() {},
+    getContext: () => ({ drawImage() {} }),
+    animate(...how: unknown[]) {
+      this.animated.push(how);
+    },
+  };
+}
+
+const cards = SCREEN_CARDS as Record<ScreenMoment, ScreenCard>;
+const before = { ...cards };
+let calm: boolean;
+beforeEach(() => {
+  calm = false;
+  heard.length = 0;
+  // Each moment says its own name.
+  for (const name of Object.keys(cards) as ScreenMoment[]) cards[name] = { sound: name as never };
+  const page = new Map<string, ReturnType<typeof element>>();
+  const querySelector = (sel: string) => page.get(sel) ?? page.set(sel, element()).get(sel);
+  vi.stubGlobal('document', { querySelector, createElement: element });
+  vi.stubGlobal('matchMedia', () => ({ matches: calm }));
+  vi.stubGlobal('window', { setTimeout: () => 0 });
+});
+afterEach(() => {
+  Object.assign(cards, before);
+  vi.unstubAllGlobals();
+});
+
+function table() {
+  const hud = new Hud({ image: () => ({ width: 8, height: 8 }) } as unknown as Assets);
+  const w = new World(1);
+  w.addPlayer(0);
+  w.start();
+  const player = w.players.get(0)!;
+  /** What is noticed after changing that. */
+  const see = (change: () => void = () => {}): string[] => {
+    heard.length = 0;
+    change();
+    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '');
+    return [...heard];
+  };
+  return { hud, w, player, see };
+}
+
+it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
+  const { w, player, see } = table();
+  w.beastHp = 10;
+  expect(see()).toEqual([]);
+  expect(see(() => (w.beastHp = 200))).toEqual([]);
+  expect(see(() => (w.beastHp = 20))).toEqual(['heartLow']);
+  expect(see(() => (w.beastHp = 15))).toEqual([]);
+  expect(see(() => (w.food = 10))).toEqual(['foodLow']);
+  expect(see(() => (player.hp = 20))).toEqual(['lifeLow']);
+});
+
+it('el almacén dice lo que entra, lo que sale y cuándo se llena', () => {
+  const { w, see } = table();
+  w.stock.splice(0, 3, 4, 3, 2);
+  see();
+  expect(see(() => w.stock[Crop.Chili]--)).toEqual(['spend']);
+  expect(see(() => (w.stock[Crop.Chili] += 2))).toEqual(['full', 'gain']);
+  expect(see()).toEqual([]);
+});
+
+it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {
+  const { hud } = table();
+  hud.notice('');
+  expect(heard).toEqual([]);
+  hud.notice('Reconectando…');
+  hud.notice('Sin conexión.');
+  hud.notice('');
+  expect(heard).toEqual(['offline', 'online']);
+});
+
+it('lo que se mueve lo dice su ficha, y nada se mueve para quien pide calma', () => {
+  const on = element();
+  const move = { frames: [{ opacity: 0 }], ms: 90 };
+  const show = (motion: ScreenCard['motion']): number => {
+    cards.denied = { sound: 'silent', motion };
+    on.animated.length = 0;
+    mark('denied', on as unknown as HTMLElement);
+    return on.animated.length;
+  };
+  expect([show(move), show('css'), show(null), show(undefined)]).toEqual([1, 0, 0, 0]);
+  show(move);
+  expect(on.animated).toEqual([[move.frames, move.ms]]);
+  calm = true;
+  expect(show(move)).toBe(0);
+});

@@ -6,7 +6,9 @@ export const locust: EnemyCard<StateOf<typeof EnemyKind.Locust>> = {
   clips: { ...commonClips('locust'), eat: warning('locust') },
   hurt: HURT,
   death: PARASITE_DEATH,
+
   light: null,
+
   sounds: { ...COMMON_SOUNDS, eat: 'missing' },
 };
 

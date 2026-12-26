@@ -9,7 +9,9 @@ export const corn: CropCard = {
     restless: { sprite: 'ripeCorn', motion: struggle },
   },
   pickup: { sprite: 'ripeCorn', motion: bounce },
+
   lights: PLANT_LIGHTS,
+
   sounds: PLANT_SOUNDS,
   use: { show: null, sound: 'burst' },
 };

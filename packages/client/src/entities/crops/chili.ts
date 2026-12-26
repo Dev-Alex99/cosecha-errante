@@ -11,7 +11,9 @@ export const chili: CropCard = {
     restless: { sprite: 'ripeChili', motion: struggle },
   },
   pickup: { sprite: 'ripeChili', motion: bounce },
+
   lights: PLANT_LIGHTS,
+
   sounds: PLANT_SOUNDS,
   // The flame of the server comes at once.
   use: { show: null, sound: 'silent' },

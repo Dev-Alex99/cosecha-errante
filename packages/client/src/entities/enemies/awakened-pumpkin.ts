@@ -11,7 +11,9 @@ export const awakenedPumpkin: EnemyCard<StateOf<typeof EnemyKind.Pumpkin>> = {
   hurt: HURT,
   death: AWAKENED_DEATH,
   rings: { raise: SLAM_RADIUS },
+
   light: AWAKENED_LIGHT,
+
   sounds: {
     walk: 'missing',
     raise: 'missing',

@@ -85,16 +85,16 @@ export class Lights {
   /** When every light is in: the floor and the bodies take them. The rectangle is the part of the world on the screen. */
   end(left: number, top: number, width: number, height: number): void {
     for (let i = this.shown; i < this.halos.length; i++) this.halos[i].visible = false;
-    this.shadeBodies(this.layers.bodies);
+    shadeBodies(this.shade, this.layers.bodies);
     this.darkness.draw(this.shade, left, top, width, height);
   }
+}
 
-  /** Each one says its own colour again in every frame, and how far down it stands. What shines by itself keeps its own. */
-  private shadeBodies({ children }: Container): void {
-    if (this.shade.dark === 0) return;
-    for (let i = 0; i < children.length; i++) {
-      const body = children[i];
-      if (body.visible && body.label !== GLOW) body.tint = this.shade.tint(body.x, body.zIndex, body.tint);
-    }
+/** Each one says its own colour again in every frame, and how far down it stands. What shines by itself keeps its own. */
+export function shadeBodies(shade: Shade, { children }: Container): void {
+  if (shade.dark === 0) return;
+  for (let i = 0; i < children.length; i++) {
+    const body = children[i];
+    if (body.visible && body.label !== GLOW) body.tint = shade.tint(body.x, body.zIndex, body.tint);
   }
 }

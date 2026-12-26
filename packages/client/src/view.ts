@@ -524,7 +524,7 @@ export class View {
     const text = String(n),
       tint = n >= 25 ? 0xffd34d : 0xffffff;
     const vx = rnd(-10, 10);
-    [...text].forEach((c, i) =>
+    Array.from(text).forEach((c, i) =>
       this.add(`d${c}`, x + (i - (text.length - 1) / 2) * 5, y - 14, { vx, vy: -46, g: 90, tint, life: 0.55 }),
     );
   }

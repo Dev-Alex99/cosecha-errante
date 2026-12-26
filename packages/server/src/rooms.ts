@@ -25,7 +25,7 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Room {
   readonly code: string;
-  readonly host = new GameHost(SNAPSHOT_EVERY);
+  readonly host = new GameHost(SNAPSHOT_EVERY, () => randomInt(2 ** 32));
   readonly members = new Map<number, Member>();
 
   constructor(code: string) {

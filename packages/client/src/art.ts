@@ -310,7 +310,7 @@ function canvas(w: number, h: number): [Img, CanvasRenderingContext2D] {
 }
 
 function paint(a: Art, swap: Record<string, string> = {}): Img {
-  const rows = a.mirror ? a.rows.map((r) => r + [...r].reverse().join('')) : a.rows;
+  const rows = a.mirror ? a.rows.map((r) => r + Array.from(r).reverse().join('')) : a.rows;
   const w = Math.max(...rows.map((r) => r.length)),
     h = rows.length;
   const [c, g] = canvas(w + 2, h + 2);

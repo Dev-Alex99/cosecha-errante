@@ -26,7 +26,7 @@ export class LocalLink implements Link {
   onMessage: Link['onMessage'] = noop;
   onSnapshot: Link['onSnapshot'] = noop;
   onStatus: Link['onStatus'] = noop;
-  private readonly host = new GameHost(1);
+  private readonly host = new GameHost(1, () => (Math.random() * 2 ** 32) >>> 0);
   private acc = 0;
 
   open(name: string): void {

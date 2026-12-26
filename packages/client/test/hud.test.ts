@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Crop, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { Crop, EnemyKind, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { Hud, mark } from '../src/hud.ts';
@@ -76,6 +76,16 @@ it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
   expect(see(() => (w.beastHp = 15))).toEqual([]);
   expect(see(() => (w.food = 10))).toEqual(['foodLow']);
   expect(see(() => (player.hp = 20))).toEqual(['lifeLow']);
+});
+
+it('una planta sin atender avisa una vez', () => {
+  const { w, see } = table();
+  see();
+  const corn = w.spawnEnemy(EnemyKind.Corn, 200, 0)!;
+  expect(see()).toEqual([]);
+  expect(see(() => (corn.state = 'loose'))).toEqual(['alarm']);
+  expect(see(() => w.spawnEnemy(EnemyKind.Corn, 200, 0))).toEqual([]);
+  expect(see(() => (w.enemies.length = 0))).toEqual([]);
 });
 
 it('el almacén dice lo que entra, lo que sale y cuándo se llena', () => {

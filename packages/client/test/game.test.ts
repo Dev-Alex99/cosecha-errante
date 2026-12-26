@@ -58,6 +58,7 @@ function table() {
   const drawn: (FrameData | null)[] = [];
   const shown: Act[] = [];
   const deaths: number[][] = [];
+  const born: number[] = [];
   const hints: string[] = [];
   const banners: string[] = [];
   /** What happens to the crop in the hand. */
@@ -75,7 +76,7 @@ function table() {
     render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
     show: (act: Act) => void shown.push(act),
     showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
-    enemyBorn() {},
+    enemyBorn: (id: number) => void born.push(id),
     enemyStruck() {},
     playerStruck() {},
     undo() {},
@@ -108,7 +109,7 @@ function table() {
   const shoot = (): void => {
     host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
   };
-  return { host, game, controls, drawn, shown, deaths, hints, banners, marks, deliver, shoot };
+  return { host, game, controls, drawn, shown, deaths, born, hints, banners, marks, deliver, shoot };
 }
 
 beforeEach(() => {
@@ -307,14 +308,55 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
 });
 
 it('lo que empieza a hacer cada uno suena', () => {
-  const { host, game, deliver } = table();
+  const { host, game, born, deliver } = table();
   game.welcome(0, 2);
   deliver(4);
   heard.length = 0;
-  host.world.spawnEnemy(EnemyKind.Tick, 200, 0);
+  const { id } = host.world.spawnEnemy(EnemyKind.Tick, 200, 0)!;
   deliver(8);
+  expect(born).toEqual([id]);
   const { birth, sounds } = ENEMY_CARDS[EnemyKind.Tick];
   expect(heard).toEqual([birth.sound, sounds.walk]);
+});
+
+describe('la tecla que ahora no sirve de nada', () => {
+  const pressed = (buttons: number, prepare: (w: World) => void, ticks = 1): string[] => {
+    const { host, game, controls, marks, deliver } = table();
+    prepare(host.world);
+    game.welcome(0, 2);
+    deliver(20);
+    marks.length = 0;
+    controls.buttons = buttons;
+    for (let i = 0; i < ticks; i++) game.frame(1 / 30);
+    return marks;
+  };
+  const empty = (w: World): void => void w.stock.fill(0);
+  const atMouth = (w: World): void => void Object.assign(w.players.get(0)!.mover, { x: MOUTH.x, y: MOUTH.y });
+
+  it('avisa una vez, aunque siga apretada', () => {
+    expect(pressed(Btn.Use, empty, 5)).toEqual(['denied']);
+    expect(pressed(Btn.Use, () => {})).toEqual([]);
+  });
+
+  it('en la boca, sin nada que dar o con la bestia llena; lejos de ella, no', () => {
+    const both = (w: World): void => {
+      atMouth(w);
+      empty(w);
+    };
+    const full = (w: World): void => {
+      atMouth(w);
+      w.food = 100;
+      // Nobody eats.
+      w.step = () => {
+        w.tick++;
+      };
+    };
+    expect(pressed(Btn.Interact, both)).toEqual(['denied']);
+    expect(pressed(Btn.Interact, full)).toEqual(['denied']);
+    expect(pressed(Btn.Interact, atMouth)).toEqual([]);
+    expect(pressed(Btn.Interact, empty)).toEqual([]);
+    expect(pressed(Btn.Fire, both)).toEqual([]);
+  });
 });
 
 it.each([

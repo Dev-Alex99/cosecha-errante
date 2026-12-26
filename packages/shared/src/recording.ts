@@ -1,3 +1,4 @@
+import type { UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { decodeSnapshot, encodeSnapshot, type Snapshot } from './protocol.ts';
 import { World } from './world.ts';
@@ -22,7 +23,8 @@ export interface Recording {
 
 /**
  * What changes the world from outside, apart from the inputs. To record another method of World, add it here, at the
- * end because the position is what the file keeps, and override it in RecordedWorld. One that takes a yes or no is two.
+ * end because the position is what the file keeps, and override it in RecordedWorld. One that takes a yes or no is two; one that
+ * takes a number up to 255 also goes in WITH_VALUE.
  */
 const CALLS = {
   step: (w) => w.step(),
@@ -31,9 +33,13 @@ const CALLS = {
   start: (w) => w.start(),
   goAbsent: (w, seat) => w.setAbsent(seat, true),
   comeBack: (w, seat) => w.setAbsent(seat, false),
-} satisfies Record<string, (w: World, seat: number) => unknown>;
+  // The world checks it, as it does with the one that comes from a client.
+  takeUpgrade: (w, seat, value) => w.takeUpgrade(seat, value as UpgradeId),
+} satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
+/** Their number follows the call, in a byte of its own. */
+const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade']);
 
 /**
  * One byte per call: the seat in the 3 low bits and the call in the next 4. An input sets the high bit instead, and
@@ -97,6 +103,11 @@ export class RecordedWorld extends World {
     super.setAbsent(id, absent);
   }
 
+  override takeUpgrade(id: number, upgrade: UpgradeId): void {
+    this.write('takeUpgrade', id, upgrade);
+    super.takeUpgrade(id, upgrade);
+  }
+
   override step(): void {
     this.write('step');
     super.step();
@@ -107,8 +118,10 @@ export class RecordedWorld extends World {
     super.applyInput(id, input);
   }
 
-  private write(call: Call, seat = 0): void {
-    if (this.reserve(1)) this.bytes.setUint8(this.used++, (CALL_NAMES.indexOf(call) << 3) | seat);
+  private write(call: Call, seat = 0, value = 0): void {
+    if (!this.reserve(2)) return;
+    this.bytes.setUint8(this.used++, (CALL_NAMES.indexOf(call) << 3) | seat);
+    if (WITH_VALUE.has(call)) this.bytes.setUint8(this.used++, value);
   }
 
   private writeInput(seat: number, { mx, my, ax, ay, buttons, crop }: PlayerInput): void {
@@ -193,7 +206,7 @@ export class Replay {
       }
       const call = CALL_NAMES.at(head >> 3);
       if (!call) throw new Error(`the recording is damaged: byte ${this.at - 1} is not a call`);
-      CALLS[call](w, seat);
+      CALLS[call](w, seat, WITH_VALUE.has(call) ? this.bytes.getUint8(this.at++) : 0);
       if (call !== 'step') continue;
       this.snapshot = w.tick % this.snapshotEvery === 0 ? decodeSnapshot(encodeSnapshot(w)) : null;
       return true;

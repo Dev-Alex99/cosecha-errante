@@ -73,6 +73,7 @@ describe('a tab that was open before a deploy', () => {
     ['awakened plant', [IDS, 'Awakened = {', 'Awakened = { New: 99,']],
     ['boss', [IDS, 'Boss = {', 'Boss = { New: 99,']],
     ['shot', [IDS, 'Shot = {', 'Shot = { New: 99,']],
+    ['upgrade', [IDS, 'Upgrade = {', 'Upgrade = { New: 99,']],
   ])('is told to reload if the server has a new %s, without raising any number', async (name, ...changes) => {
     const server = await protocolWith(name, ...changes);
     expect(server.parseCommand(encodeCommand(JOIN))).toBe('outdated');
@@ -96,6 +97,7 @@ describe('an id does not compile', () => {
     ['a parasite without its file or its sprite', 'Parasite = {', 'Parasite = { New: 99,', [LOOKS, REGISTRY]],
     ['a boss without its file or its sprite', 'Boss = {', 'Boss = { New: 99,', [LOOKS, REGISTRY]],
     ['a shot without its file or its look', 'Shot = {', 'Shot = { New: 99,', [LOOKS, REGISTRY]],
+    ['an upgrade without its file', 'Upgrade = {', 'Upgrade = { New: 99,', [REGISTRY]],
     [
       'an awakened plant without its crop, its file or its sprite',
       'Awakened = {',

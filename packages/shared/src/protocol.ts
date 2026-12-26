@@ -1,7 +1,18 @@
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PLAYER, PLOTS, Stage } from './config.ts';
-import { CROPS, Crop, EnemyKind, Shot, type CropKind, type ShotKind } from './content/index.ts';
+import {
+  CROPS,
+  Crop,
+  EnemyKind,
+  Shot,
+  Upgrade,
+  isUpgrade,
+  type CropKind,
+  type ShotKind,
+  type UpgradeId,
+} from './content/index.ts';
 import type { GameEvent } from './entities.ts';
 import type { Mover, PlayerInput } from './movement.ts';
+import type { RunState } from './run.ts';
 import type { World } from './world.ts';
 
 /**
@@ -16,7 +27,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it.
  */
-const FORMAT = 2;
+const FORMAT = 3;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -29,21 +40,37 @@ function fingerprint(text: string): string {
  * What client and server compare. It changes by itself with every id, so a tab opened before a deploy is told to
  * reload instead of receiving content it does not have.
  */
-export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot]))}`;
+export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade]))}`;
 
 /** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
 export const SEAT_GRACE_MS = 45_000;
 
+/** What a player asks of the game itself. `GameHost.command` runs them, on the server and alone. */
+export type GameCommand = { t: 'start' } | { t: 'restart' } | { t: 'upgrade'; upgrade: UpgradeId };
+
+/** The others are about the room, so alone they do nothing. */
 export type ClientMessage =
+  | GameCommand
   | { t: 'create'; name: string }
   | { t: 'join'; name: string; code: string }
   | { t: 'resume'; code: string; token: string }
-  | { t: 'start' }
-  | { t: 'restart' }
   /** Gives the seat up at once. Without it, a closed connection keeps the seat for a while. */
   | { t: 'leave' };
 
 export const encodeCommand = (m: ClientMessage): string => JSON.stringify({ v: PROTOCOL_VERSION, ...m });
+
+/** How to read each one from what arrives, or null if a field is not what it should be. */
+const GAME_COMMANDS: {
+  readonly [T in GameCommand['t']]: (raw: Record<string, unknown>) => Extract<GameCommand, { t: T }> | null;
+} = {
+  start: () => ({ t: 'start' }),
+  restart: () => ({ t: 'restart' }),
+  upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
+};
+const isGameCommandName = (t: unknown): t is GameCommand['t'] =>
+  typeof t === 'string' && Object.hasOwn(GAME_COMMANDS, t);
+
+export const isGameCommand = (m: ClientMessage): m is GameCommand => isGameCommandName(m.t);
 
 /**
  * Text comes from anyone: returns null unless it is a well-formed command, with only the fields the command has.
@@ -57,8 +84,10 @@ export function parseCommand(text: string): ClientMessage | 'outdated' | null {
     return null;
   }
   if (typeof raw !== 'object' || raw === null) return null;
-  const { t, v, name, code, token } = raw as Record<string, unknown>;
+  const fields = raw as Record<string, unknown>;
+  const { t, v, name, code, token } = fields;
   if ((t === 'create' || t === 'join' || t === 'resume') && v !== PROTOCOL_VERSION) return 'outdated';
+  if (isGameCommandName(t)) return GAME_COMMANDS[t](fields);
   switch (t) {
     case 'create':
       return typeof name === 'string' ? { t, name } : null;
@@ -66,8 +95,6 @@ export function parseCommand(text: string): ClientMessage | 'outdated' | null {
       return typeof name === 'string' && typeof code === 'string' ? { t, name, code } : null;
     case 'resume':
       return typeof code === 'string' && typeof token === 'string' ? { t, code, token } : null;
-    case 'start':
-    case 'restart':
     case 'leave':
       return { t };
     default:
@@ -98,6 +125,7 @@ export type ErrorReason =
 export type ServerMessage =
   | { t: 'welcome'; id: number; code: string; token: string; snapshotEvery: number }
   | { t: 'roster'; players: RosterEntry[] }
+  | { t: 'run'; run: RunState }
   /** Always the last message: the server closes the connection after it. */
   | { t: 'error'; reason: ErrorReason };
 

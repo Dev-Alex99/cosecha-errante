@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SEAT_GRACE_MS, parseCommand, type ErrorReason, type ServerMessage } from '@ce/shared';
-import { RemoteLink, gamesUrl, savedSeat } from '../src/net.ts';
+import {
+  Phase,
+  SEAT_GRACE_MS,
+  Upgrade,
+  decodeSnapshot,
+  parseCommand,
+  type ErrorReason,
+  type GameHost,
+  type ServerMessage,
+} from '@ce/shared';
+import { LocalLink, RemoteLink, gamesUrl, savedSeat } from '../src/net.ts';
 
 /** The browser's socket, handled by the test. `closed` only says that the client gave up on it. */
 class Socket {
@@ -239,5 +248,35 @@ describe('dirección de las partidas', () => {
     ['http://sitio/', 'http://partidas', 'ws://partidas/ws'],
   ])('desde %s con VITE_SERVIDOR=%s es %s', (page, server, expected) => {
     expect(gamesUrl(page, server)).toBe(expected);
+  });
+});
+
+describe('en solitario', () => {
+  it('las órdenes pasan la misma validación que en el servidor, y la partida responde igual', () => {
+    const l = new LocalLink();
+    const got: string[] = [];
+    let phase = -1;
+    l.onMessage = (m) => got.push(m.t === 'run' ? JSON.stringify(m.run.players[0].upgrades) : m.t);
+    l.onSnapshot = (data) => {
+      got.push('snapshot');
+      phase = decodeSnapshot(data).phase;
+    };
+    l.open('Ana');
+    l.update(0.034);
+    expect(got).toEqual(['welcome', 'roster', '[]', 'snapshot']);
+    expect(phase).toBe(Phase.Lobby);
+
+    const { world } = (l as unknown as { host: GameHost }).host;
+    // An id that does not exist, even on offer, stops at the check.
+    world.players.get(0)!.offer = [Upgrade.Trial, 254 as never];
+    l.send({ t: 'upgrade', upgrade: 254 as never });
+    l.send({ t: 'start' });
+    got.length = 0;
+    l.update(0.034);
+    expect(got).toEqual(['snapshot']);
+    expect(phase).toBe(Phase.Playing);
+    l.send({ t: 'upgrade', upgrade: Upgrade.Trial });
+    l.update(0.034);
+    expect(got).toEqual(['snapshot', `[${Upgrade.Trial}]`, 'snapshot']);
   });
 });

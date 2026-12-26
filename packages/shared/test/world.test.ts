@@ -14,6 +14,7 @@ import {
   Shot,
   Stage,
   World,
+  computeStats,
   copyMover,
   createMover,
   decodeInput,
@@ -280,8 +281,8 @@ describe('red', () => {
         buttons: seq % 40 === 0 ? Btn.Dash : 0,
       });
       host.input(0, i);
-      stepMover(local, i, false);
-      const me = decodeSnapshot(host.step()!.get(0)!).players[0];
+      stepMover(local, i, computeStats([]), false);
+      const me = decodeSnapshot(host.step()!.get(0)!.snapshot).players[0];
       expect(Math.abs(me.x - local.x)).toBeLessThan(0.05);
       expect(Math.abs(me.y - local.y)).toBeLessThan(0.05);
     }
@@ -313,10 +314,10 @@ describe('partida completa', () => {
   it('se puede reiniciar sin que el tick retroceda', () => {
     const host = new GameHost(2, () => 1);
     host.join();
-    host.start();
+    host.command(0, { t: 'start' });
     host.world.phase = Phase.Lost;
     host.world.tick = 500;
-    host.restart();
+    host.command(0, { t: 'restart' });
     expect(host.world).toMatchObject({ tick: 500, phase: Phase.Playing });
     expect(host.world.players.size).toBe(1);
   });

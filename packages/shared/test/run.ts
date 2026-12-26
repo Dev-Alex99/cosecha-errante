@@ -26,7 +26,7 @@ export function playRun(players: number, seed: number, name: StrategyName = 'med
   // Nor does it need the recording: the seed is enough to play it again.
   host.world = new World(seed);
   for (let i = 0; i < players; i++) host.join();
-  host.start();
+  host.command(0, { t: 'start' });
   const w = host.world;
   const usage = measure(w);
   const strategy: Strategy = STRATEGIES[name];

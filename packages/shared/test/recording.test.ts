@@ -7,6 +7,7 @@ import {
   RECORDING_LIMIT,
   RecordedWorld,
   Replay,
+  Upgrade,
   World,
   sec,
   type PlayerInput,
@@ -28,6 +29,7 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   start: true,
   applyInput: true,
   setAbsent: true,
+  takeUpgrade: true,
   activePlayers: false,
   walkSpeed: false,
   spawnEnemy: false,
@@ -132,14 +134,14 @@ describe('a recorded game', () => {
     const host = new GameHost(2, () => seed++);
     host.join();
     host.join();
-    host.start();
+    host.command(0, { t: 'start' });
     host.world.beastHp = 0.01;
     host.world.food = 0;
     while (host.world.phase === Phase.Playing) host.step();
     host.leave(0);
     host.step();
     const { tick } = host.world;
-    host.restart();
+    host.command(0, { t: 'restart' });
     for (let seq = 1; seq < 90; seq++) {
       host.input(1, input({ seq, mx: 100, ax: seq, buttons: 1 }));
       host.step();
@@ -156,6 +158,35 @@ describe('a recorded game', () => {
     expect([...w.players.keys()]).toEqual([1]);
   });
 
+  it('has what the players ask for, with its value', () => {
+    const host = new GameHost(1, () => 3);
+    for (let i = 0; i < 3; i++) host.join();
+    const offer = (w: World): void => {
+      for (const p of w.players.values()) p.offer = [Upgrade.Trial];
+    };
+    const asked = 5;
+    while (host.world.tick < asked) host.step();
+    // The game offers nothing yet, so the recording has no trace of the offer, only of the answer.
+    offer(host.world);
+    host.command(2, { t: 'upgrade', upgrade: Upgrade.Trial });
+    host.command(1, { t: 'start' });
+    for (let seq = 1; seq < 60; seq++) {
+      host.input(2, input({ seq, mx: 100, buttons: 1 }));
+      host.step();
+    }
+    const live = new StateHash();
+    live.add(host.world);
+    const w = replay(host.recording!, (world) => {
+      if (world.tick === asked) offer(world);
+    });
+    w.events.length = 0;
+    const again = new StateHash();
+    again.add(w);
+    expect([...w.players.values()].map((p) => p.upgrades)).toEqual([[], [], [Upgrade.Trial]]);
+    expect(w.phase).toBe(Phase.Playing);
+    expect(again.toString()).toBe(live.toString());
+  });
+
   it('replays the failure of the game that threw', () => {
     const broken = vi.spyOn(World.prototype, 'walkSpeed').mockImplementation(function (this: World) {
       if (this.tick === 40) throw new Error('broken content');
@@ -164,7 +195,7 @@ describe('a recorded game', () => {
     try {
       const host = new GameHost(2, () => 3);
       host.join();
-      host.start();
+      host.command(0, { t: 'start' });
       expect(() => {
         for (;;) host.step();
       }).toThrow('broken content');

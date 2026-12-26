@@ -11,6 +11,8 @@ import { RoomManager, startClock } from '../packages/server/src/rooms.ts';
 import { serveFile } from '../packages/server/src/static.ts';
 import {
   encodeCommand,
+  Upgrade,
+  computeStats,
   encodeInput,
   type PlayerInput,
   type ServerMessage,
@@ -146,6 +148,10 @@ describe.concurrent('a real browser', { timeout: 60_000 }, () => {
     await page.keyboard.up('d');
     await expect.poll(() => world.players.get(0)!.moving, WAIT).toBe(false);
     const { x } = world.players.get(0)!.mover;
+    world.players.get(0)!.upgrades = [Upgrade.Trial];
+    const speed = (): Promise<number> => page.evaluate(() => window.__ce?.game?.stats.speed ?? 0);
+    const upgraded = computeStats([Upgrade.Trial]).speed;
+    await expect.poll(speed, WAIT).toBe(upgraded);
 
     await page.goto('about:blank');
     await expect.poll(() => world.players.get(0)!.absent, WAIT).toBe(true);
@@ -158,6 +164,7 @@ describe.concurrent('a real browser', { timeout: 60_000 }, () => {
     await expect.poll(visit.tick, WAIT).toBeGreaterThan(0);
     expect(world.players.get(0)!.mover.x).toBe(x);
     expect([...world.players.values()].map((p) => p.absent)).toEqual([false, false, false, false]);
+    expect(await speed()).toBe(upgraded);
     // And it answers to the player again.
     await page.keyboard.down('a');
     await expect.poll(() => world.players.get(0)!.mover.x, WAIT).toBeLessThan(x - 10);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Ev, World } from '../src/index.ts';
+import { Ev, Upgrade, World } from '../src/index.ts';
 import { StateHash, readState } from '../src/hash.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 import { playRun } from './run.ts';
@@ -10,6 +10,7 @@ function fullWorld(): World {
   w.projectiles.push({ id: 900, kind: 0, owner: 0, x: 1, y: 2, vx: 3, vy: 4, life: 5, damage: 6 });
   w.pickups.push({ id: 901, crop: 0, x: 1, y: 2, life: 3 });
   w.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3 });
+  for (const p of w.players.values()) Object.assign(p, { upgrades: [Upgrade.Trial], offer: [Upgrade.Trial] });
   return w;
 }
 

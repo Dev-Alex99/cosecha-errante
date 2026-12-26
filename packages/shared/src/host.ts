@@ -1,8 +1,9 @@
 import { MAX_PLAYERS } from './config.ts';
 import { Phase } from './entities.ts';
 import type { PlayerInput } from './movement.ts';
-import { encodeSnapshot, withAck } from './protocol.ts';
+import { encodeSnapshot, withAck, type GameCommand } from './protocol.ts';
 import { RecordedWorld, type Recording } from './recording.ts';
+import { runState, type RunState } from './run.ts';
 import type { World } from './world.ts';
 
 /** Longest queue, and most idle ticks a player can make up for later: a cut of 0.4 s. */
@@ -23,6 +24,15 @@ interface Seat {
   low: number;
   /** Queued inputs that only add delay: the queue never needed them during the last window. */
   slack: number;
+  /** The last state of the run this player was sent, as text. Empty if their connection has not had any. */
+  run: string;
+}
+
+/** What a player is sent after a tick, in this order: the snapshot is read with what the run says. */
+export interface Delivery {
+  /** Null if it has not changed since the last time. */
+  run: RunState | null;
+  snapshot: Uint8Array<ArrayBuffer>;
 }
 
 /** Una partida autoritativa. La usan igual el servidor y el modo solo dentro del navegador. */
@@ -52,7 +62,7 @@ export class GameHost {
   join(): number | null {
     for (let id = 0; id < MAX_PLAYERS; id++) {
       if (this.seats.has(id)) continue;
-      this.seats.set(id, { queue: [], ack: 0, budget: 0, low: QUEUE_MAX, slack: 0 });
+      this.seats.set(id, { queue: [], ack: 0, budget: 0, low: QUEUE_MAX, slack: 0, run: '' });
       this.world.addPlayer(id);
       return id;
     }
@@ -69,21 +79,35 @@ export class GameHost {
     if (this.world.players.get(id)?.absent !== absent) this.world.setAbsent(id, absent);
   }
 
-  /** Al reconectar, el cliente vuelve a numerar sus inputs desde cero. */
-  resetInputs(id: number): void {
+  /** The client of a new connection knows nothing of the run, and numbers its inputs from zero again. */
+  reconnect(id: number): void {
     const seat = this.seats.get(id);
     if (seat) {
       seat.queue.length = 0;
       seat.ack = 0;
       seat.slack = 0;
+      seat.run = '';
     }
   }
 
-  start(): void {
-    this.world.start();
+  /** The only way in for what a player asks, already read by `parseCommand`. What changes the world, it records. */
+  command(id: number, command: GameCommand): void {
+    switch (command.t) {
+      case 'start':
+        this.world.start();
+        break;
+      case 'restart':
+        this.restart();
+        break;
+      case 'upgrade':
+        this.world.takeUpgrade(id, command.upgrade);
+        break;
+      default:
+        command satisfies never;
+    }
   }
 
-  restart(): void {
+  private restart(): void {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
     // El tick sigue subiendo para no romper la interpolación de los clientes.
     const { tick, players } = this.world;
@@ -113,8 +137,8 @@ export class GameHost {
     return true;
   }
 
-  /** Avanza un tick. Devuelve los snapshots por jugador cuando toca enviarlos. */
-  step(): Map<number, Uint8Array<ArrayBuffer>> | null {
+  /** Avanza un tick. Devuelve lo que hay que enviar a cada jugador, cuando toca. */
+  step(): Map<number, Delivery> | null {
     // Time stops above the world, which is not called at all: a recording of the game has no trace of the wait.
     if (this.world.activePlayers() === 0) return ++this.waited % this.snapshotEvery === 0 ? this.repeat() : null;
     for (const [id, seat] of this.seats) {
@@ -138,7 +162,7 @@ export class GameHost {
   }
 
   /** The same moment again, for those who are connected without playing: to them, silence means a lost network. */
-  private repeat(): Map<number, Uint8Array<ArrayBuffer>> {
+  private repeat(): Map<number, Delivery> {
     const { events } = this.world;
     // They stay for the next real snapshot. Sent every time, they would be seen and heard every time.
     this.world.events = [];
@@ -147,9 +171,15 @@ export class GameHost {
     return out;
   }
 
-  private address(base: Uint8Array): Map<number, Uint8Array<ArrayBuffer>> {
-    const out = new Map<number, Uint8Array<ArrayBuffer>>();
-    for (const [id, seat] of this.seats) out.set(id, withAck(base, seat.ack));
+  private address(base: Uint8Array): Map<number, Delivery> {
+    const run = runState(this.world);
+    // Compared whole, so that whoever changes something of the run has nothing to remember.
+    const text = JSON.stringify(run);
+    const out = new Map<number, Delivery>();
+    for (const [id, seat] of this.seats) {
+      out.set(id, { run: seat.run === text ? null : run, snapshot: withAck(base, seat.ack) });
+      seat.run = text;
+    }
     return out;
   }
 }

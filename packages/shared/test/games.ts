@@ -148,9 +148,9 @@ export function recordGame(
   const host = new GameHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
   if (restarted) {
-    host.start();
+    host.command(0, { t: 'start' });
     while (host.world.phase === Phase.Playing) host.step();
-    host.restart();
+    host.command(0, { t: 'restart' });
   }
   const w = host.world,
     first = w.tick;
@@ -166,7 +166,7 @@ export function recordGame(
   let left = AFTER;
   for (let seq = 1; left > 0 && w.tick < first + TICK_RATE * 900; seq++) {
     const now = w.tick - first;
-    if (now === LOBBY) host.start();
+    if (now === LOBBY) host.command(0, { t: 'start' });
     if (churn && now === sec(100) && players > 1) host.leave(1);
     if (churn && now === sec(130)) host.join();
     if (style === 'chaos' && random() < 1 / sec(20)) {

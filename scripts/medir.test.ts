@@ -3,7 +3,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUDGETS, judge, type BudgetName } from './medir/budgets.ts';
-import { measureNetwork, measureRecovery } from './medir/net.ts';
+import { measureCorrection, measureNetwork, measureRecovery } from './medir/net.ts';
 import { measureNet, medir } from './medir/run.ts';
 import { RULES, type QueueRule } from './medir/rules.ts';
 
@@ -80,6 +80,21 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
     ]);
     expect(judge({ cpu: { value: NaN } }, false)[0].ok).toBe(false);
   });
+});
+
+it('at 150 ms, an upgrade the client knows about is predicted as well as none', () => {
+  // The snapshot rounds each position to 1/16 of a pixel.
+  const ROUNDING = 1 / 16;
+  for (let seed = 1; seed <= 3; seed++) {
+    const [none, both] = [measureCorrection('nobody', seed), measureCorrection('both', seed)];
+    expect(both.p95).toBeLessThan(none.p95 + ROUNDING / 2);
+    expect(both.max).toBeLessThan(none.max + ROUNDING);
+    expect([none.shots, both.shots]).toEqual([0, 0]);
+  }
+  // What it was before: this measure notices it.
+  const alone = measureCorrection('server', 1);
+  expect(alone.p95).toBeGreaterThan(0.5);
+  expect(alone.shots).toBeGreaterThan(10);
 });
 
 describe('the network comparison', () => {

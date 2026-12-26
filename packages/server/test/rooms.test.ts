@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROTOCOL_VERSION, encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
+import { PROTOCOL_VERSION, Upgrade, encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 import { Connection, type Client } from '../src/connection.ts';
 import { RoomManager } from '../src/rooms.ts';
@@ -61,6 +61,37 @@ describe('salas', () => {
     expect(c.last('error').reason).toBe('not-found');
   });
 
+  it('lo que pide un jugador cambia la partida, lo saben todos y sigue ahí al volver', () => {
+    const m = new RoomManager();
+    const [a, b, back] = [new Fake(), new Fake(), new Fake()];
+    const steps = (): void => {
+      for (let i = 0; i < 4; i++) m.step();
+    };
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code } = a.last('welcome');
+    say(m, b, { t: 'join', name: 'Bea', code });
+    steps();
+    const runs = (c: Fake): number => c.json.filter((j) => j.t === 'run').length;
+    expect([runs(a), runs(b)]).toEqual([1, 1]);
+    const { world } = m.rooms.get(code)!.host;
+    for (const p of world.players.values()) p.offer = [Upgrade.Trial];
+    say(m, b, { t: 'upgrade', upgrade: Upgrade.Trial });
+    steps();
+    const players = [
+      { id: 0, upgrades: [] },
+      { id: 1, upgrades: [Upgrade.Trial] },
+    ];
+    for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run: { players } });
+    expect([runs(a), runs(b)]).toEqual([2, 2]);
+
+    const { token } = b.last('welcome');
+    m.onClose(b);
+    say(m, back, { t: 'resume', code, token });
+    steps();
+    expect(back.last('run')).toEqual({ t: 'run', run: { players } });
+    expect([runs(a), runs(back)]).toEqual([2, 1]);
+  });
+
   it('aguanta mensajes basura y limpia nombres', () => {
     const m = new RoomManager();
     const a = new Fake();
@@ -83,6 +114,7 @@ describe('salas', () => {
       { t: 'resume', code: evil, token: 'x' },
       { t: 'create', name: evil },
       { t: evil },
+      { t: 'upgrade', upgrade: evil },
     ];
     for (const c of [inside, outside]) {
       c.json = [];
@@ -144,10 +176,9 @@ describe('salas', () => {
   /** `a` is in the room, `gone` left it and `back` returns to the seat of `gone`. */
   type Act = (m: RoomManager, a: Client, back: Client, seat: { code: string; token: string }) => void;
   it.each<[keyof GameHost, Act]>([
-    ['start', (m, a) => m.onText(a, '{"t":"start"}')],
-    ['restart', (m, a) => m.onText(a, '{"t":"restart"}')],
+    ['command', (m, a) => m.onText(a, '{"t":"start"}')],
     ['input', (m, a) => m.onBinary(a, bytes)],
-    ['resetInputs', (m, _, back, seat) => say(m, back, { t: 'resume', ...seat })],
+    ['reconnect', (m, _, back, seat) => say(m, back, { t: 'resume', ...seat })],
     ['leave', (m) => m.sweep()],
   ])('si la partida lanza en %s, solo se cierra esa sala', (method, act) => {
     let now = 0;

@@ -1,7 +1,7 @@
 import { chili } from './crops/chili.ts';
 import { corn, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
-import type { AwakenedDef, BossDef, CropDef, EnemyDef, ParasiteDef, ShotDef } from './defs.ts';
+import type { AwakenedDef, BossDef, CropDef, EnemyDef, ParasiteDef, ShotDef, UpgradeDef } from './defs.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
@@ -13,14 +13,17 @@ import {
   Crop,
   Parasite,
   Shot,
+  Upgrade,
   type AwakenedKind,
   type BossKind,
   type CropKind,
   type EnemyKind,
   type ParasiteKind,
   type ShotKind,
+  type UpgradeId,
 } from './ids.ts';
 import { pebble } from './sling.ts';
+import { trial } from './upgrades/trial.ts';
 
 export * from './defs.ts';
 export * from './ids.ts';
@@ -68,3 +71,8 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Spit]: spit,
   [Shot.EnemyKernel]: enemyKernel,
 };
+
+export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
+  [Upgrade.Trial]: trial,
+};
+export const isUpgrade = (id: unknown): id is UpgradeId => typeof id === 'number' && id in UPGRADES;

@@ -1,5 +1,6 @@
 import { ARENA_RX, ARENA_RY, DT, HEART_RADIUS, PLAYER } from './config.ts';
 import type { ShotBirth } from './content/defs.ts';
+import type { PlayerStats } from './stats.ts';
 
 export const Btn = { Fire: 1, Use: 2, Dash: 4, Interact: 8 } as const;
 
@@ -59,7 +60,7 @@ export function clampToArena(p: { x: number; y: number }, margin = 0): void {
 }
 
 /** Aplica un input y devuelve qué acciones arrancaron (bits de `Did`). */
-export function stepMover(m: Mover, input: PlayerInput, canUse: boolean): number {
+export function stepMover(m: Mover, input: PlayerInput, stats: PlayerStats, canUse: boolean): number {
   let did = 0;
   if (m.dashCd > 0) m.dashCd--;
   if (m.fireCd > 0) m.fireCd--;
@@ -78,18 +79,18 @@ export function stepMover(m: Mover, input: PlayerInput, canUse: boolean): number
     // Redondeado a i8 para que viaje por la red sin pérdida.
     m.dashX = Math.round((dx / k) * 127);
     m.dashY = Math.round((dy / k) * 127);
-    m.dashT = PLAYER.dashTicks;
-    m.dashCd = PLAYER.dashCooldown;
+    m.dashT = stats.dashTicks;
+    m.dashCd = stats.dashCooldown;
     did |= Did.Dash;
   }
 
   if (m.dashT > 0) {
     m.dashT--;
-    m.x += (m.dashX / 127) * PLAYER.dashSpeed * DT;
-    m.y += (m.dashY / 127) * PLAYER.dashSpeed * DT;
+    m.x += (m.dashX / 127) * stats.dashSpeed * DT;
+    m.y += (m.dashY / 127) * stats.dashSpeed * DT;
   } else {
-    m.x += dx * PLAYER.speed * DT;
-    m.y += dy * PLAYER.speed * DT;
+    m.x += dx * stats.speed * DT;
+    m.y += dy * stats.speed * DT;
   }
 
   const h = Math.hypot(m.x, m.y),
@@ -104,11 +105,11 @@ export function stepMover(m: Mover, input: PlayerInput, canUse: boolean): number
   clampToArena(m, PLAYER.radius);
 
   if (input.buttons & Btn.Fire && m.fireCd === 0) {
-    m.fireCd = PLAYER.fireCooldown;
+    m.fireCd = stats.fireCooldown;
     did |= Did.Fire;
   }
   if (input.buttons & Btn.Use && m.useCd === 0 && canUse) {
-    m.useCd = PLAYER.useCooldown;
+    m.useCd = stats.useCooldown;
     did |= Did.Use;
   }
   return did;

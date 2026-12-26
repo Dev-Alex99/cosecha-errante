@@ -6,6 +6,7 @@ interface Hook {
   };
   onPlay(listen: (sound: string) => void): void;
   game: {
+    stats: { speed: number };
     latest: {
       tick: number;
       phase: number;

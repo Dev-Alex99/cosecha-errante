@@ -5,6 +5,8 @@ import {
   decodeInput,
   encodeCommand,
   encodeInput,
+  isGameCommand,
+  parseCommand,
   type ClientMessage,
   type ErrorReason,
   type PlayerInput,
@@ -47,15 +49,18 @@ export class LocalLink implements Link {
     this.host.input(0, decodeInput(encodeInput(i))!);
   }
   send(m: ClientMessage): void {
-    if (m.t === 'start') this.host.start();
-    else if (m.t === 'restart') this.host.restart();
+    // Through the same check as on the server, so that what works alone also works there.
+    const command = parseCommand(encodeCommand(m));
+    if (command && command !== 'outdated' && isGameCommand(command)) this.host.command(0, command);
   }
   update(dt: number): void {
     this.acc = Math.min(this.acc + dt, DT * 5);
     while (this.acc >= DT) {
       this.acc -= DT;
       const out = this.host.step()?.get(0);
-      if (out) this.onSnapshot(out);
+      if (!out) continue;
+      if (out.run) this.onMessage({ t: 'run', run: out.run });
+      this.onSnapshot(out.snapshot);
     }
   }
   async leave(): Promise<void> {}

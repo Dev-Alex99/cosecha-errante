@@ -8,11 +8,17 @@ import {
   Btn,
   GameHost,
   TICK_RATE,
+  Upgrade,
   decodeInput,
   decodeSnapshot,
+  encodeCommand,
   encodeInput,
   encodeSnapshot,
+  isGameCommand,
+  parseCommand,
   withAck,
+  type Delivery,
+  type Mover,
   type PlayerInput,
 } from '../../packages/shared/src/index.ts';
 import { Wire, type Net } from '../ver/wire.ts';
@@ -34,7 +40,7 @@ class RuledHost extends GameHost {
     this.rule = rule;
   }
 
-  override step(): Map<number, Uint8Array<ArrayBuffer>> | null {
+  override step(): Map<number, Delivery> | null {
     const { world, rule, memory } = this;
     const { seats } = this as unknown as { seats: Map<number, { queue: PlayerInput[]; ack: number }> };
     for (const [id, seat] of seats) {
@@ -53,7 +59,7 @@ class RuledHost extends GameHost {
     if (world.tick % SNAPSHOT_EVERY !== 0) return null;
     const base = encodeSnapshot(world);
     world.events.length = 0;
-    return new Map([...seats].map(([id, seat]) => [id, withAck(base, seat.ack)]));
+    return new Map([...seats].map(([id, seat]) => [id, { run: null, snapshot: withAck(base, seat.ack) }]));
   }
 }
 
@@ -68,13 +74,24 @@ interface Journey {
   advances: number[];
   emptyTicks: number;
   ticks: number;
+  /** What each snapshot corrected of what the player already saw: pixels, and ticks until the next shot. */
+  corrections: { px: number; shot: number }[];
 }
 
+/** Who knows of the upgrade the player takes during the warm-up. If the client does not, it predicts without it. */
+export type Upgraded = 'nobody' | 'server' | 'both';
+
 /** The real Game of the client against the real GameHost, with a virtual clock and network. */
-function travel(net: Net, rule: QueueRule | null, seconds: number, seed: number, clock = 1): Journey {
+function travel(
+  net: Net,
+  rule: QueueRule | null,
+  seconds: number,
+  seed: number,
+  { clock = 1, upgraded = 'nobody' }: { clock?: number; upgraded?: Upgraded } = {},
+): Journey {
   const host = createHost(rule);
   const id = host.join()!;
-  host.start();
+  host.command(0, { t: 'start' });
   const up = new Wire(seed * 2 + 1),
     down = new Wire(seed * 2 + 2);
   up.net = down.net = net;
@@ -85,7 +102,13 @@ function travel(net: Net, rule: QueueRule | null, seconds: number, seed: number,
     onMessage() {},
     onSnapshot() {},
     onStatus() {},
-    send() {},
+    send(m) {
+      const text = encodeCommand(m);
+      up.send(now, () => {
+        const command = parseCommand(text);
+        if (command && command !== 'outdated' && isGameCommand(command)) host.command(id, command);
+      });
+    },
     update() {},
     leave: () => Promise.resolve(),
     sendInput(i) {
@@ -94,14 +117,14 @@ function travel(net: Net, rule: QueueRule | null, seconds: number, seed: number,
       up.send(now, () => host.input(id, decodeInput(bytes)!));
     },
   };
-  // A player who changes direction three times a second and dodges now and then.
+  // A player who changes direction three times a second, never stops shooting and dodges now and then.
   const controls = {
     crop: 0,
     mouseX: 0,
     mouseY: 0,
     sample() {
       const angle = Math.floor(now / 350) * 2.4;
-      const buttons = now % 1500 < 40 ? Btn.Dash : 0;
+      const buttons = Btn.Fire | (now % 1500 < 40 ? Btn.Dash : 0);
       return { mx: Math.round(Math.cos(angle) * 127), my: Math.round(Math.sin(angle) * 127), buttons };
     },
   };
@@ -110,7 +133,19 @@ function travel(net: Net, rule: QueueRule | null, seconds: number, seed: number,
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   game.welcome(id, SNAPSHOT_EVERY);
 
-  const out: Journey = { waits: [], advances: [], emptyTicks: 0, ticks: 0 };
+  if (upgraded !== 'nobody') {
+    host.world.players.get(id)!.offer = [Upgrade.Trial];
+    link.send({ t: 'upgrade', upgrade: Upgrade.Trial });
+  }
+
+  const out: Journey = { waits: [], advances: [], emptyTicks: 0, ticks: 0, corrections: [] };
+  const { mover } = game as unknown as { mover: Mover };
+  const receive = (snapshot: Uint8Array): void => {
+    const { x, y, fireCd } = mover;
+    link.onSnapshot(snapshot);
+    if (now > WARM_UP_MS)
+      out.corrections.push({ px: Math.hypot(mover.x - x, mover.y - y), shot: Math.abs(mover.fireCd - fireCd) });
+  };
   let ack = 0,
     applied = 0,
     nextTick = 0,
@@ -131,17 +166,21 @@ function travel(net: Net, rule: QueueRule | null, seconds: number, seed: number,
       // An endless day: only the network matters here.
       Object.assign(host.world, { beastHp: BEAST.hp, food: BEAST.foodStart, distance: 0, clock: 1 });
       applied = 0;
-      const snapshots = host.step();
+      const deliveries = host.step();
       if (now > WARM_UP_MS) {
         out.ticks++;
         if (applied === 0) out.emptyTicks++;
       }
-      const bytes = snapshots?.get(id);
-      if (bytes) {
-        const next = decodeSnapshot(bytes).ack;
+      const delivery = deliveries?.get(id);
+      if (delivery) {
+        const { run, snapshot } = delivery;
+        const next = decodeSnapshot(snapshot).ack;
         if (now > WARM_UP_MS) out.advances.push(next - ack);
         ack = next;
-        down.send(now, () => link.onSnapshot(bytes));
+        down.send(now, () => {
+          if (run && upgraded !== 'server') game.updateRun(run);
+          receive(snapshot);
+        });
       }
     }
     if (now === nextFrame) {
@@ -198,6 +237,25 @@ export function measureNetwork(name: NetworkName, rule: QueueRule | null, seeds:
   return { delay: total.delay / seeds, uneven: total.uneven / seeds, empty: total.empty / seeds };
 }
 
+export interface CorrectionResult {
+  /** Pixels a snapshot moves the player: what 95 in 100 stay under, and the most. */
+  p95: number;
+  max: number;
+  /** Snapshots, in %, that changed when the next shot comes out. */
+  shots: number;
+}
+
+/** How far from the server the client predicts its own player, for a minute at 150 ms. */
+export function measureCorrection(upgraded: Upgraded, seed: number): CorrectionResult {
+  const { corrections } = travel(NETWORKS['150 ±30 ms'], null, 60, seed, { upgraded });
+  const sorted = corrections.map(({ px }) => px).toSorted((a, b) => a - b);
+  return {
+    p95: sorted[Math.floor(sorted.length * 0.95)],
+    max: sorted.at(-1)!,
+    shots: percent(corrections.filter(({ shot }) => shot > 0).length, corrections.length),
+  };
+}
+
 /** Seconds after a single cut of 300 ms until the delay is back for good, or Infinity. */
 export function measureRecovery(rule: QueueRule | null): number {
   const CUT = [20_000, 20_300] as const,
@@ -214,7 +272,7 @@ export function measureRecovery(rule: QueueRule | null): number {
 
 /** Delay, in ms, that a client whose clock runs 0.2% fast piles up in three minutes. */
 export function measureDrift(rule: QueueRule | null): number {
-  const { waits } = travel(trip(80, 0), rule, 180, 1, 1.002);
+  const { waits } = travel(trip(80, 0), rule, 180, 1, { clock: 1.002 });
   return meanWait(waits, 160, 180) - meanWait(waits, 5, 20);
 }
 

@@ -9,6 +9,7 @@ import {
   Stage,
   TICK_RATE,
   canUseCrop,
+  computeStats,
   copyMover,
   createMover,
   decodeSnapshot,
@@ -20,13 +21,14 @@ import {
   type GameEvent,
   type PlayerInput,
   type PlayerView,
+  type RunState,
   type ShotBirth,
   type Snapshot,
 } from '@ce/shared';
 import { play, type SfxName } from './audio.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
-import { onlyKnown } from './known.ts';
+import { onlyKnown, onlyKnownRun } from './known.ts';
 import type { Link } from './net.ts';
 import type { Ghost, View } from './view.ts';
 
@@ -59,6 +61,8 @@ const IMMEDIATE = new Set<number>([Ev.Flame, Ev.Plant, Ev.Water, Ev.Harvest, Ev.
 export class Game {
   onPhase: (phase: number) => void = () => {};
   latest: Snapshot | null = null;
+  /** Of this player. */
+  stats = computeStats([]);
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
   private me = -1;
@@ -96,6 +100,12 @@ export class Game {
     this.seq = 0;
     this.pending = [];
     this.fresh = true;
+  }
+
+  /** It arrives before the first snapshot it is true for. */
+  updateRun(run: RunState): void {
+    const mine = onlyKnownRun(run).players.find((p) => p.id === this.me);
+    this.stats = computeStats(mine?.upgrades ?? []);
   }
 
   private receive(data: Uint8Array): void {
@@ -138,7 +148,7 @@ export class Game {
     let i = 0;
     while (i < this.pending.length && this.pending[i].seq <= s.ack) i++;
     this.pending.splice(0, i);
-    if (!me.downed) for (const p of this.pending) stepMover(m, p, canUseCrop(s, p.crop));
+    if (!me.downed) for (const p of this.pending) stepMover(m, p, this.stats, canUseCrop(s, p.crop));
     const dx = m.x - bx,
       dy = m.y - by;
     this.prev.x += dx;
@@ -174,7 +184,7 @@ export class Game {
     this.prev.x = m.x;
     this.prev.y = m.y;
     if (me && !me.downed) {
-      const did = stepMover(m, input, canUseCrop(s, input.crop));
+      const did = stepMover(m, input, this.stats, canUseCrop(s, input.crop));
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
       if (did & Did.Dash) play('dash');
       if (did & Did.Fire) {

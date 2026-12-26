@@ -46,6 +46,12 @@ import { StateSounds } from './sound/states.ts';
 
 const E = keyName('interact');
 
+/**
+ * Inputs without an answer that are remembered: 5 s of them. A live connection never owes more, because after 3 s of
+ * silence it is given up for lost, and the rest is for the trip.
+ */
+const OWED_MAX = 150;
+
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
   onPhase: (phase: number) => void = () => {};
@@ -181,7 +187,7 @@ export class Game {
         if (s.stock[input.crop] === 1) this.hud.banner(`Último ${crop.name.toLowerCase()}`, 1);
       }
     }
-    if (this.pending.length < 90) this.pending.push(input);
+    if (this.pending.length < OWED_MAX) this.pending.push(input);
     this.link.sendInput(input);
 
     this.ghosts = this.ghosts.filter((g) => {

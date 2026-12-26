@@ -28,6 +28,8 @@ interface Bench {
   target(): { x: number; y: number };
   /** Waits until the browser has shown the last frame. */
   shown(): Promise<void>;
+  /** Called right after the game draws a frame. `pnpm medir` puts its meter here. */
+  drawn: (cpu: number) => void;
   reseed(): void;
 }
 
@@ -39,6 +41,8 @@ export interface Reply {
   phase: number;
   /** Sounds played since the last reply. */
   sounds: string[];
+  /** Milliseconds of real time the game has worked since the last reply. */
+  cpu: number;
 }
 
 declare global {
@@ -57,12 +61,14 @@ declare global {
 export function installBench(): void {
   const realTimeout = window.setTimeout.bind(window);
   const realFrame = window.requestAnimationFrame.bind(window);
+  const realNow = performance.now.bind(performance);
   const epoch = Date.now();
   let now = 0,
     nextId = 1,
     sent = 0,
     received = 0,
-    random = 7;
+    random = 7,
+    cpu = 0;
   let wake = (): void => {};
   let target = { x: 200, y: 0 };
   let lastSeen: { x: number; y: number; enemy?: number } = { x: 0, y: 0 };
@@ -100,6 +106,19 @@ export function installBench(): void {
       this.addEventListener('message', () => {
         received++;
         wake();
+      });
+      // What the game does with a message is part of its work.
+      let handler: WebSocket['onmessage'] = null;
+      this.addEventListener('message', (e) => {
+        const start = realNow();
+        handler?.call(this, e);
+        cpu += realNow() - start;
+      });
+      Object.defineProperty(this, 'onmessage', {
+        get: () => handler,
+        set(next: typeof handler) {
+          handler = next;
+        },
       });
     }
     override send(data: string | BufferSource | Blob): void {
@@ -160,14 +179,18 @@ export function installBench(): void {
         const { x, y } = toScreen(target);
         dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }));
       }
+      const start = realNow();
       runTimers();
       const run = callbacks;
       callbacks = new Map();
       for (const callback of run.values()) callback(now);
+      cpu += realNow() - start;
+      bench.drawn(cpu);
       moveAnimations();
       const latest = window.__ce?.game?.latest;
-      const reply = { sent, tick: latest?.tick ?? -1, phase: latest?.phase ?? -1, sounds };
+      const reply = { sent, tick: latest?.tick ?? -1, phase: latest?.phase ?? -1, sounds, cpu };
       sounds = [];
+      cpu = 0;
       return reply;
     },
     look(x, y) {
@@ -187,6 +210,7 @@ export function installBench(): void {
     async shown() {
       for (let i = 0; i < 2; i++) await new Promise((resolve) => realFrame(resolve));
     },
+    drawn() {},
     reseed() {
       random = 7;
     },

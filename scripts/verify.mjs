@@ -8,7 +8,7 @@ import { stripVTControlCharacters } from 'node:util';
 const STAGES = [
   [['typecheck'], ['format:check', 'lint']],
   // Vitest takes two cores.
-  [['test'], ['equilibrio:corto', 'build', 'humo']],
+  [['test'], ['equilibrio:corto', 'build', 'humo', 'medir:ci']],
 ];
 const EXCERPT_LINES = 25;
 

@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
+import type { Net } from './wire.ts';
 
 const DIRECTIONS = ['w', 'a', 's', 'd', 'wa', 'wd', 'sa', 'sd'] as const;
 const FOCUSES = ['jugador', 'mira', 'todo', 'enemigo', 'parcela'] as const;
@@ -25,8 +26,7 @@ export type Step =
 export interface Options {
   scenario: ScenarioName;
   steps: Step[];
-  /** Delay of each message, in each direction. */
-  net: { ms: number; jitter: number } | null;
+  net: Net | null;
   browser: BrowserName;
   size: { width: number; height: number };
 }
@@ -53,6 +53,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'noche-48': 'captura',
   derrota: 'captura esperar:2000 captura',
   'cuatro-jugadores': 'captura',
+  estres: 'captura',
 };
 
 const MAX_MS = 120_000;

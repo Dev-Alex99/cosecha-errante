@@ -1,0 +1,64 @@
+/** A result fails when it is over `max`. With `--ci` it is judged by `ci`: null means that software drawing says nothing. */
+export interface Budget {
+  label: string;
+  unit: string;
+  max: number;
+  ci: number | null;
+}
+
+/**
+ * From the client audit of 2026-12-26, except where it says otherwise. The load is the scenario `estres` at 1080p.
+ * CI draws by software on a shared machine, so its CPU limit only catches disasters.
+ */
+export const BUDGETS = {
+  cpu: { label: 'CPU por cuadro, p95', unit: 'ms', max: 4, ci: 16 },
+  /**
+   * Leaves 60 fps to a graphics card three times slower than the one the report names. The median, because the desktop
+   * uses the same card and the p95 changes a lot from one run to the next. Ours, not from the audit.
+   */
+  image: { label: 'CPU + GPU por cuadro, mediana', unit: 'ms', max: 5, ci: null },
+  draws: { label: 'llamadas de dibujo, máximo', unit: '', max: 12, ci: 12 },
+  garbage: { label: 'basura', unit: 'MB/s', max: 8, ci: 8 },
+
+  /** The audit saw no leaks: about 7 kB for each restart, and nothing else. */
+  leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 15, ci: 15 },
+  leakedListeners: { label: 'oyentes que quedan tras reiniciar', unit: '', max: 0, ci: 0 },
+  leakedNodes: { label: 'nodos del DOM que quedan', unit: '', max: 0, ci: 0 },
+  leakedSprites: { label: 'sprites que quedan', unit: '', max: 5, ci: 5 },
+
+  code: { label: 'código, estilos y fuente (gzip)', unit: 'kB', max: 200, ci: 200 },
+  /** The common atlas (100) and the one of the first biome (120). */
+  art: { label: 'arte al empezar', unit: 'kB', max: 220, ci: 220 },
+  initial: { label: 'descarga inicial', unit: 'kB', max: 420, ci: 420 },
+  audio: { label: 'música y sonido', unit: 'kB', max: 800, ci: 800 },
+
+  /** The rest, from the results of #12. */
+  delay: { label: 'red 150 ±30 ms: retraso de cada orden', unit: 'ms', max: 135, ci: 135 },
+  uneven: { label: 'red sin pérdida: a tirones para los demás', unit: '%', max: 1, ci: 1 },
+  unevenLossy: { label: 'red con pérdida o cortes: a tirones', unit: '%', max: 35, ci: 35 },
+  recovery: { label: 'corte de 300 ms: vuelve a la normalidad', unit: 's', max: 5, ci: 5 },
+  drift: { label: 'reloj 0,2% rápido: retraso en 3 min', unit: 'ms', max: 33, ci: 33 },
+  cheat: { label: 'ventaja por enviar órdenes de más', unit: '%', max: 1, ci: 1 },
+} as const satisfies Record<string, Budget>;
+
+export type BudgetName = keyof typeof BUDGETS;
+export type Measures = Partial<Record<BudgetName, { value: number; note?: string }>>;
+
+export interface Verdict extends Budget {
+  name: BudgetName;
+  value: number;
+  note?: string;
+  limit: number | null;
+  ok: boolean;
+}
+
+export function judge(measures: Measures, ci: boolean): Verdict[] {
+  return (Object.keys(BUDGETS) as BudgetName[]).flatMap((name) => {
+    const measure = measures[name];
+    if (!measure) return [];
+    const budget: Budget = BUDGETS[name];
+    const limit = ci ? budget.ci : budget.max;
+    // Written so that NaN, a measure that went wrong, fails.
+    return [{ ...budget, ...measure, name, limit, ok: limit === null || measure.value <= limit }];
+  });
+}

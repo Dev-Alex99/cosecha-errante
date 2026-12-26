@@ -133,6 +133,26 @@ export const SCENARIOS = {
       surround(w, 14, 0.6, 1, [Tick, Tick, Wasp, Locust]);
     },
   },
+
+  /**
+   * What `pnpm medir` measures: a full team firing everything at 48 enemies, with every plot ripe. Nobody falls, so the
+   * load stays the same for as long as the plots last.
+   */
+  estres: {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      const ENDLESS = 60_000;
+      w.start();
+      fallNight(w, 2, 0);
+      w.beastHp = ENDLESS;
+      w.stock = [ENDLESS, ENDLESS, ENDLESS];
+      w.plots.forEach((plot, i) => Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0 }));
+      surround(w, MAX_ENEMIES, 0.2, 1, [Tick, Wasp, Corn, Tick, Chili, Wasp, Tick, Pumpkin]);
+      for (const who of [...w.players.values(), ...w.enemies]) who.hp = ENDLESS;
+      for (const e of w.enemies) e.maxHp = ENDLESS;
+    },
+  },
 } as const satisfies Record<string, Scenario>;
 
 export type ScenarioName = keyof typeof SCENARIOS;

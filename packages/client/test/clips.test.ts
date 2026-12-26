@@ -212,6 +212,8 @@ describe('las capas', () => {
       [body.zIndex, team.zIndex, glow.zIndex].toSorted((p, q) => p - q),
     );
     expect([figure.height, figure.grounded]).toEqual([9, true]);
+    // The light darkens the others, so only what shines may have the name.
+    expect([ground, body, team, glow].map((s) => s.label === GLOW)).toEqual([false, false, false, true]);
 
     figure.draw(everything, 1, 10, 20, createStance());
     expect(visible(layers.bodies)).toEqual([body, team]);

@@ -45,7 +45,8 @@ function broken(...changes: Change[]): string[] {
 }
 
 const CHILI = 'packages/shared/src/content/enemies/awakened-chili.ts';
-const LOOKS = 'client/src/looks.ts';
+const CARDS = 'client/src/entities/index.ts';
+const ENTITIES = 'packages/shared/src/entities.ts';
 const REGISTRY = 'shared/src/content/index.ts';
 
 /** The protocol of a copy of shared with those changes. */
@@ -91,20 +92,20 @@ describe('a tab that was open before a deploy', () => {
 describe('an id does not compile', () => {
   it.each([
     [
-      'a crop without its file, its awakened plant or its sprite',
+      'a crop without its file, its awakened plant or its card',
       'Crop = {',
       'Crop = { New: 99,',
-      ['client/src/hud.ts', 'client/src/view.ts', 'shared/src/content/ids.ts', REGISTRY],
+      [CARDS, 'shared/src/content/ids.ts', REGISTRY],
     ],
-    ['a parasite without its file or its sprite', 'Parasite = {', 'Parasite = { New: 99,', [LOOKS, REGISTRY]],
-    ['a boss without its file or its sprite', 'Boss = {', 'Boss = { New: 99,', [LOOKS, REGISTRY]],
-    ['a shot without its file or its look', 'Shot = {', 'Shot = { New: 99,', [LOOKS, REGISTRY]],
+    ['a parasite without its file or its card', 'Parasite = {', 'Parasite = { New: 99,', [CARDS, REGISTRY]],
+    ['a boss without its file or its card', 'Boss = {', 'Boss = { New: 99,', [CARDS, REGISTRY]],
+    ['a shot without its file or its card', 'Shot = {', 'Shot = { New: 99,', [CARDS, REGISTRY]],
     ['an upgrade without its file', 'Upgrade = {', 'Upgrade = { New: 99,', [REGISTRY]],
     [
-      'an awakened plant without its crop, its file or its sprite',
+      'an awakened plant without its crop, its file or its card',
       'Awakened = {',
       'Awakened = { New: 99,',
-      [LOOKS, 'shared/src/content/ids.ts', REGISTRY],
+      [CARDS, 'shared/src/content/ids.ts', REGISTRY],
     ],
   ])('%s', (_, from, to, files) => {
     expect(broken([IDS, from, to])).toEqual(files);
@@ -126,10 +127,36 @@ describe('an id does not compile', () => {
     ]);
   });
 
-  it('a state of an enemy without its look', () => {
-    expect(broken([CHILI, "'walk' |", "'walk' | 'New' |"], [CHILI, 'walk: {},', 'walk: {}, New: {},'])).toEqual([
-      LOOKS,
-    ]);
+  const card = (name: string): string => `client/src/entities/${name}.ts`;
+  it.each<[string, string[], ...Change[]]>([
+    [
+      'a state of an enemy',
+      [card('enemies/awakened-chili')],
+      [CHILI, "'walk' |", "'walk' | 'New' |"],
+      [CHILI, 'walk: {},', 'walk: {}, New: {},'],
+    ],
+    ['an event', [card('events')], [ENTITIES, 'Ev = {', 'Ev = { New: 99,']],
+    ['a stage of the plants', [card('card')], ['packages/shared/src/config.ts', 'Stage = {', 'Stage = { New: 99,']],
+    [
+      'what a player does by themselves',
+      [card('player')],
+      ['packages/shared/src/movement.ts', 'Did = {', 'Did = { New: 8,'],
+    ],
+  ])('%s without saying how it looks and sounds', (_, files, ...changes) => {
+    expect(broken(...changes)).toEqual(files);
+  });
+
+  it.each<[string, string, string, string]>([
+    ['the look of a state', 'enemies/awakened-chili', "walk: walking('chili'),", ''],
+    ['the sound of a state', 'enemies/awakened-chili', "brace: 'missing',", ''],
+    ['the light of an enemy', 'enemies/tick', 'light: null,', ''],
+    ['the look of a stage', 'crops/corn', "ripe: { sprite: 'ripeCorn', motion: swell },", ''],
+    ['the sound of using a crop', 'crops/corn', "use: { show: null, sound: 'burst' },", 'use: { show: null },'],
+    ['the sound of a shot', 'enemies/wasp', "sound: 'missing',", ''],
+    ['what is seen of an event', 'events', "show: null, sound: 'night'", "sound: 'night'"],
+    ['the sound of what a player does', 'player', "show: null, sound: 'dash'", 'show: null'],
+  ])('a card without %s', (_, name, from, to) => {
+    expect(broken([`packages/${card(name)}`, from, to])).toEqual([card(name)]);
   });
 
   it('nothing else: the content as it is compiles', () => {

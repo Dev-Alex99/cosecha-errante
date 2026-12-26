@@ -50,7 +50,10 @@ function nightCost(host: GameHost, during: (tick: number) => void = () => {}): n
   host.step();
   for (let tick = 0; w.night; tick++) {
     during(tick);
-    for (const e of w.enemies) cost += ENEMIES[e.kind].cost;
+    for (const e of w.enemies) {
+      const def = ENEMIES[e.kind];
+      if (def.family === 'parasite') cost += def.cost;
+    }
     w.enemies = [];
     w.food = 60;
     w.distance = 0;

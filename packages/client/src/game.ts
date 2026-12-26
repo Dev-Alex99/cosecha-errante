@@ -21,6 +21,7 @@ import {
   type GameEvent,
   type PlayerInput,
   type PlayerView,
+  type ShotKind,
   type Snapshot,
 } from '@ce/shared';
 import { play, type SfxName } from './audio.ts';
@@ -206,7 +207,7 @@ export class Game {
     });
   }
 
-  private ghost(kind: number, a: number, speed: number, life: number): void {
+  private ghost(kind: ShotKind, a: number, speed: number, life: number): void {
     this.ghosts.push({
       kind,
       x: this.mover.x,

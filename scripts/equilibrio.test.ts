@@ -151,12 +151,12 @@ describe('the strategies against the one that adapts', () => {
 });
 
 /** Another version of the simulation, with one text of its numbers changed. */
-function versionWith(from: string, to: string): string {
+function versionWith(path: string, from: string, to: string): string {
   const dir = join(LAB, to.replaceAll(/\W/g, ''));
   cpSync(SHARED, dir, { recursive: true, filter: (path) => !/(node_modules|tsconfig\.json)$/.test(path) });
-  const file = join(dir, 'src/config.ts');
+  const file = join(dir, 'src', path);
   const before = readFileSync(file, 'utf8');
-  if (!before.includes(from)) throw new Error(`config.ts no longer contains "${from}": update this test`);
+  if (!before.includes(from)) throw new Error(`${path} no longer contains "${from}": update this test`);
   writeFileSync(file, before.replace(from, to));
   return dir;
 }
@@ -165,14 +165,14 @@ describe('before and after', SLOW, () => {
   afterAll(() => rmSync(LAB, { recursive: true, force: true }));
 
   // The first three moved nothing when the only bots were those of `medio`.
-  it.each<[string, string, StrategyName, string]>([
-    ['RESTLESS_MULT = 2', 'RESTLESS_MULT = 1', 'inquieta', 'cosechaInquieta'],
-    ['starvingHpPerSec: 2', 'starvingHpPerSec: 20', 'sinComida', 'hambre'],
-    ['damage: 70', 'damage: 0', 'calabaza', 'porCalabaza'],
-  ])('sees %s → %s', async (from, to, strategy, metric) => {
+  it.each<[string, string, string, StrategyName, string]>([
+    ['config.ts', 'RESTLESS_MULT = 2', 'RESTLESS_MULT = 1', 'inquieta', 'cosechaInquieta'],
+    ['config.ts', 'starvingHpPerSec: 2', 'starvingHpPerSec: 20', 'sinComida', 'hambre'],
+    ['content/crops/pumpkin.ts', 'damage: 70', 'damage: 0', 'calabaza', 'porCalabaza'],
+  ])('in %s sees %s → %s', async (path, from, to, strategy, metric) => {
     const settings = { games: 6, workers: 1, strategies: [strategy], players: [1] };
     const before = await playAll(settings);
-    const after = await playAll({ ...settings, shared: versionWith(from, to) });
+    const after = await playAll({ ...settings, shared: versionWith(path, from, to) });
     const moved = compareVersions(before, after).filter((move) => move.real);
     expect(moved.map((move) => move.metric)).toContain(metric);
     expect(movesReport(before, after)).toMatch(new RegExp(`${metric} +${strategy} +1 jugador .+ → .+ \\([+-]`));

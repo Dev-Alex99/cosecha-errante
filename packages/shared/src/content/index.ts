@@ -1,0 +1,58 @@
+import { chili } from './crops/chili.ts';
+import { corn } from './crops/corn.ts';
+import { pumpkin } from './crops/pumpkin.ts';
+import type { AwakenedDef, BossDef, CropDef, EnemyDef, ParasiteDef } from './defs.ts';
+import { awakenedChili } from './enemies/awakened-chili.ts';
+import { awakenedCorn } from './enemies/awakened-corn.ts';
+import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
+import { locust } from './enemies/locust.ts';
+import { tick } from './enemies/tick.ts';
+import { wasp } from './enemies/wasp.ts';
+import {
+  Awakened,
+  Crop,
+  Parasite,
+  type AwakenedKind,
+  type BossKind,
+  type CropKind,
+  type EnemyKind,
+  type ParasiteKind,
+} from './ids.ts';
+
+export * from './defs.ts';
+export * from './ids.ts';
+export { CHILI_CONE } from './crops/chili.ts';
+export { CORN_SHOT } from './crops/corn.ts';
+export { BOMB } from './crops/pumpkin.ts';
+export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
+
+// The registry: an id without its piece, a piece of the wrong family or two pieces with one id do not compile.
+
+const crops: Readonly<Record<CropKind, CropDef>> = {
+  [Crop.Corn]: corn,
+  [Crop.Chili]: chili,
+  [Crop.Pumpkin]: pumpkin,
+};
+/** In the order of the store, that is, by id. */
+export const CROPS: readonly CropDef[] = Object.values(crops);
+export const CROP_COUNT = CROPS.length;
+export const isCrop = (id: number): id is CropKind => id in crops;
+/** What the parasites leave. */
+export const LOOT: readonly CropKind[] = Object.values(Crop).filter((crop) => crops[crop].looted);
+
+const parasites: Readonly<Record<ParasiteKind, ParasiteDef>> = {
+  [Parasite.Tick]: tick,
+  [Parasite.Wasp]: wasp,
+  [Parasite.Locust]: locust,
+};
+const awakened: Readonly<Record<AwakenedKind, AwakenedDef>> = {
+  [Awakened.Corn]: awakenedCorn,
+  [Awakened.Chili]: awakenedChili,
+  [Awakened.Pumpkin]: awakenedPumpkin,
+};
+const bosses: Readonly<Record<BossKind, BossDef>> = {};
+export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = { ...parasites, ...awakened, ...bosses };
+/** The commonest first. */
+export const PARASITES: readonly { readonly kind: ParasiteKind; readonly def: ParasiteDef }[] = Object.values(Parasite)
+  .map((kind) => ({ kind, def: parasites[kind] }))
+  .toSorted((a, b) => a.def.arrives.over - b.def.arrives.over);

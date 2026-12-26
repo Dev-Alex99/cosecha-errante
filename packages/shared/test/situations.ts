@@ -1,11 +1,12 @@
 import {
+  Awakened,
   BEAST,
   CROPS,
   CROP_COUNT,
-  ENEMIES,
   EnemyKind,
   Ev,
   MAX_ENEMIES,
+  NO_OWNER,
   PLAYER,
   Phase,
   Replay,
@@ -19,9 +20,7 @@ import {
 const nameOf = (names: Record<string, number>, value: number): string =>
   Object.keys(names).find((name) => names[name] === value)!;
 
-/** The owner of what no player shot. */
-const NOBODY = 255;
-const AWAKENED = Object.entries(EnemyKind).filter(([, kind]) => kind >= EnemyKind.Corn);
+const AWAKENED = Object.entries(Awakened);
 
 /**
  * What the recorded games must go through, because two versions of a rule nobody reaches look the same. When a new rule
@@ -29,7 +28,7 @@ const AWAKENED = Object.entries(EnemyKind).filter(([, kind]) => kind >= EnemyKin
  */
 export const SITUATIONS: readonly string[] = [
   ...Object.keys(Ev).map((name) => `event ${name}`),
-  ...ENEMIES.map((_, kind) => `enemy ${nameOf(EnemyKind, kind)}`),
+  ...Object.keys(EnemyKind).map((name) => `enemy ${name}`),
   ...CROPS.map((_, crop) => `crop ${crop} used`),
   'the beast starves',
   'the beast is well fed',
@@ -136,7 +135,7 @@ export function situationsOf(recording: Recording): Set<string> {
       known.add(p);
       saw(w.tick - (silent.get(p) ?? w.tick) >= sec(1), 'someone comes in halfway and is slow to play');
     }
-    const gone = (id: number): boolean => id !== NOBODY && !w.players.has(id);
+    const gone = (id: number): boolean => id !== NO_OWNER && !w.players.has(id);
     saw(
       w.projectiles.some((s) => gone(s.owner)),
       'a shot in flight of someone who left',

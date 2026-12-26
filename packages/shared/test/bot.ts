@@ -85,7 +85,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
     }
   }
   if (best >= 0) {
-    if (w.plots[best].stage === Stage.Empty) input.crop = best % 3;
+    if (w.plots[best].stage === Stage.Empty) input.crop = best % CROPS.length;
     if (go(PLOTS[best].x, PLOTS[best].y)) input.buttons |= Btn.Interact;
   }
   return input;

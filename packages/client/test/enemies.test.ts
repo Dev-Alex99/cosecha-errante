@@ -6,6 +6,7 @@ import packed from '../src/art/packed/common.json' with { type: 'json' };
 import { timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { createStance, play, ticksInto, toBlow, fromBlow } from '../src/render/clips.ts';
+import { Actors } from '../src/render/actors.ts';
 import { Enemies } from '../src/render/enemies.ts';
 import { Figure } from '../src/render/figure.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -131,6 +132,9 @@ describe('un enemigo', () => {
     const rings = visible(scene.layers.marks, 'ring');
     expect(new Set(rings.map(({ x, y }) => `${x},${y}`))).toEqual(new Set(['9,4']));
     expect(Math.max(...rings.map(({ scale }) => scale.x * 50))).toBeCloseTo(ENEMY_CARDS[pumpkin.kind].rings!.raise!);
+    // The pale line goes around the red one: it is the one that whoever sees red as dark notices.
+    const [inner, outer] = rings.toSorted((a, b) => a.scale.x - b.scale.x);
+    expect([inner.tint, outer.tint]).toEqual([0xff3030, 0xffedd0]);
     show(enemies, [view(pumpkin)]);
     expect(visible(scene.layers.marks, 'ring')).toEqual([]);
   });
@@ -166,8 +170,8 @@ describe('un enemigo', () => {
     show(enemies, [view({ kind: EnemyKind.Tick, hurt: true })]);
     expect(scene.layers.bodies.children.length).toBeGreaterThan(1);
     show(enemies, []);
-    const { bodies, shadows, fx } = scene.layers;
-    expect([bodies, shadows, fx].flatMap((layer) => layer.children)).toEqual([]);
+    const { bodies, shadows, marks, fx } = scene.layers;
+    expect([bodies, shadows, marks, fx].flatMap((layer) => layer.children)).toEqual([]);
   });
 
   it('el destello del daño lo tapa a él y no a quien está delante', () => {
@@ -240,4 +244,14 @@ it('cada fotograma sale de su trozo del atlas y se sujeta por los pies de la ent
   );
   const tops = [...packed.clips['tick.walk'].layers.body, ...packed.clips['tick.rest'].layers.body];
   expect(heights).toEqual(Array(5).fill(Math.max(...tops.map((n) => -packed.frames[n][5]))));
+});
+
+it('quien acaba de llegar no avisa de ningún golpe', () => {
+  const { ring, edge } = new Actors(scene).get(1);
+  expect([ring.visible, edge.visible]).toEqual([false, false]);
+});
+
+it('la noche tapa el suelo y las sombras, y nada de lo que hay que ver', () => {
+  const { world, land, soil, shadows, dark, halos, marks, bodies, shots, fx } = scene.layers;
+  expect(world.children).toEqual([land, soil, shadows, dark, halos, marks, bodies, shots, fx]);
 });

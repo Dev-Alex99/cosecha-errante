@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#1d1a2b" />
-    <meta name="description" content="Cooperativo de acción y granja para 1 a 4 jugadores, sobre el lomo de una bestia gigante." />
+    <meta
+      name="description"
+      content="Cooperativo de acción y granja para 1 a 4 jugadores, sobre el lomo de una bestia gigante."
+    />
     <title>Cosecha Errante</title>
     <link rel="icon" href="data:," />
   </head>
@@ -12,7 +15,9 @@
     <div id="stage" aria-hidden="true"></div>
     <div id="hud" hidden>
       <div id="top">
-        <div id="route" role="progressbar" aria-label="Travesía" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+        <div id="route" role="progressbar" aria-label="Travesía" aria-valuemin="0" aria-valuemax="100">
+          <i></i><b></b>
+        </div>
         <div id="clock"></div>
         <div class="bar heart"><span>Bestia</span><i></i></div>
         <div class="bar food"><span>Comida</span><i></i></div>
@@ -36,24 +41,46 @@
           <button type="button" id="create">Crear sala</button>
         </div>
         <div class="row join">
-          <label>Código <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+          <label
+            >Código <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+          /></label>
           <button type="submit" id="join">Unirse</button>
         </div>
         <p id="error" role="alert"></p>
       </form>
       <dl class="keys">
-        <div><dt>WASD</dt><dd>Moverse</dd></div>
-        <div><dt>Clic</dt><dd>Honda</dd></div>
-        <div><dt>Clic der.</dt><dd>Usar cultivo</dd></div>
-        <div><dt>1 2 3</dt><dd>Elegir cultivo</dd></div>
-        <div><dt>E</dt><dd>Plantar, regar, cosechar, alimentar</dd></div>
-        <div><dt>Espacio</dt><dd>Esquivar</dd></div>
+        <div>
+          <dt>WASD</dt>
+          <dd>Moverse</dd>
+        </div>
+        <div>
+          <dt>Clic</dt>
+          <dd>Honda</dd>
+        </div>
+        <div>
+          <dt>Clic der.</dt>
+          <dd>Usar cultivo</dd>
+        </div>
+        <div>
+          <dt>1 2 3</dt>
+          <dd>Elegir cultivo</dd>
+        </div>
+        <div>
+          <dt>E</dt>
+          <dd>Plantar, regar, cosechar, alimentar</dd>
+        </div>
+        <div>
+          <dt>Espacio</dt>
+          <dd>Esquivar</dd>
+        </div>
       </dl>
     </main>
     <dialog id="lobby">
       <h2 id="lobbyTitle"></h2>
       <p id="lobbyText"></p>
-      <div class="row"><button type="button" id="go" autofocus></button><button type="button" id="leave" class="quiet">Salir</button></div>
+      <div class="row">
+        <button type="button" id="go" autofocus></button><button type="button" id="leave" class="quiet">Salir</button>
+      </div>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

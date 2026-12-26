@@ -1,11 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AWAKENED_MULT, Btn, CROPS, Crop, EnemyKind, GameHost, MOUTH, PLAYER, PLOTS, Phase, Stage, World, copyMover, createMover,
-  decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, stepMover, withAck, type PlayerInput,
+  AWAKENED_MULT,
+  Btn,
+  CROPS,
+  Crop,
+  EnemyKind,
+  GameHost,
+  MOUTH,
+  PLAYER,
+  PLOTS,
+  Phase,
+  Stage,
+  World,
+  copyMover,
+  createMover,
+  decodeInput,
+  decodeSnapshot,
+  encodeInput,
+  encodeSnapshot,
+  stepMover,
+  withAck,
+  type PlayerInput,
 } from '../src/index.ts';
 import { playRun } from './bot.ts';
 
-const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({ seq: 1, mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: 0, ...o });
+const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({
+  seq: 1,
+  mx: 0,
+  my: 0,
+  ax: 100,
+  ay: 0,
+  buttons: 0,
+  crop: 0,
+  ...o,
+});
 
 function playing(): World {
   const w = new World(7);
@@ -15,19 +43,23 @@ function playing(): World {
 }
 function standOn(w: World, x: number, y: number): void {
   const m = w.players.get(0)!.mover;
-  m.x = x; m.y = y;
+  m.x = x;
+  m.y = y;
 }
 function interact(w: World, crop = 0): void {
   w.players.get(0)!.interactCd = 0;
   w.applyInput(0, input({ buttons: Btn.Interact, crop }));
 }
-function run(w: World, ticks: number): void { for (let i = 0; i < ticks; i++) w.step(); }
+function run(w: World, ticks: number): void {
+  for (let i = 0; i < ticks; i++) w.step();
+}
 
 describe('cultivos', () => {
   it('planta, riega, madura y cosecha', () => {
     const w = playing();
     standOn(w, PLOTS[0].x, PLOTS[0].y);
-    interact(w); interact(w);
+    interact(w);
+    interact(w);
     expect(w.plots[0].stage).toBe(Stage.Growing);
     run(w, CROPS[Crop.Corn].grow);
     expect(w.plots[0].stage).toBe(Stage.Ripe);
@@ -83,7 +115,8 @@ describe('jugador', () => {
   it('caer no termina la partida: se levanta solo a costa de la bestia', () => {
     const w = playing();
     const p = w.players.get(0)!;
-    p.downed = true; p.hp = 0;
+    p.downed = true;
+    p.hp = 0;
     const hp = w.beastHp;
     run(w, PLAYER.selfReviveTicks);
     expect(p.downed).toBe(false);
@@ -92,9 +125,12 @@ describe('jugador', () => {
 
   it('un compañero lo levanta gratis', () => {
     const w = playing();
-    const p = w.players.get(0)!, o = w.addPlayer(1);
-    p.downed = true; p.hp = 0;
-    o.mover.x = p.mover.x + 10; o.mover.y = p.mover.y;
+    const p = w.players.get(0)!,
+      o = w.addPlayer(1);
+    p.downed = true;
+    p.hp = 0;
+    o.mover.x = p.mover.x + 10;
+    o.mover.y = p.mover.y;
     const hp = w.beastHp;
     run(w, PLAYER.reviveTicks);
     expect(p.downed).toBe(false);
@@ -128,7 +164,12 @@ describe('red', () => {
     const local = createMover();
     copyMover(host.world.players.get(0)!.mover, local);
     for (let seq = 1; seq <= 200; seq++) {
-      const i = input({ seq, mx: Math.round(Math.sin(seq / 9) * 127), my: Math.round(Math.cos(seq / 7) * 127), buttons: seq % 40 === 0 ? Btn.Dash : 0 });
+      const i = input({
+        seq,
+        mx: Math.round(Math.sin(seq / 9) * 127),
+        my: Math.round(Math.cos(seq / 7) * 127),
+        buttons: seq % 40 === 0 ? Btn.Dash : 0,
+      });
       host.input(0, i);
       stepMover(local, i, false);
       const me = decodeSnapshot(host.step()!.get(0)!).players[0];
@@ -141,7 +182,8 @@ describe('red', () => {
     const host = new GameHost(2, () => 3);
     host.join();
     const m = host.world.players.get(0)!.mover;
-    m.x = -200; m.y = 0;
+    m.x = -200;
+    m.y = 0;
     let seq = 0;
     for (let t = 0; t < 60; t++) {
       for (let k = 0; k < 5; k++) host.input(0, input({ seq: ++seq, mx: 0, my: 127 }));
@@ -161,8 +203,10 @@ describe('partida completa', () => {
 
   it('se puede reiniciar sin que el tick retroceda', () => {
     const host = new GameHost(2, () => 1);
-    host.join(); host.start();
-    host.world.phase = Phase.Lost; host.world.tick = 500;
+    host.join();
+    host.start();
+    host.world.phase = Phase.Lost;
+    host.world.tick = 500;
     host.restart();
     expect(host.world).toMatchObject({ tick: 500, phase: Phase.Playing });
     expect(host.world.players.size).toBe(1);

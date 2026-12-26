@@ -1,18 +1,64 @@
 import {
-  ARENA_RX, ARENA_RY, AWAKENED_MULT, BEAST, BOMB, CHILI_CONE, CORN_SHOT, CROP_COUNT, CROPS, Crop, DAY_TICKS, DT,
-  ENEMIES, EnemyKind, HEART_RADIUS, MAX_ENEMIES, MOUTH, NIGHT, NIGHT_TICKS, PEBBLE, PLAYER, PLOTS, RESTLESS_MULT,
-  SLAM_RADIUS, Stage, sec,
+  ARENA_RX,
+  ARENA_RY,
+  AWAKENED_MULT,
+  BEAST,
+  BOMB,
+  CHILI_CONE,
+  CORN_SHOT,
+  CROP_COUNT,
+  CROPS,
+  Crop,
+  DAY_TICKS,
+  DT,
+  ENEMIES,
+  EnemyKind,
+  HEART_RADIUS,
+  MAX_ENEMIES,
+  MOUTH,
+  NIGHT,
+  NIGHT_TICKS,
+  PEBBLE,
+  PLAYER,
+  PLOTS,
+  RESTLESS_MULT,
+  SLAM_RADIUS,
+  Stage,
+  sec,
 } from './config.ts';
 import { Btn, Did, clampToArena, createMover, stepMover, type Mover, type PlayerInput } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
 export const Shot = { Pebble: 0, Kernel: 1, Bomb: 2, Spit: 3, EnemyKernel: 4 } as const;
 export const Ev = {
-  Hit: 1, Kill: 2, Boom: 3, Flame: 4, Plant: 5, Water: 6, Harvest: 7, Feed: 8, Awaken: 9, PlayerHurt: 10,
-  Down: 11, Revive: 12, HeartHurt: 13, Eaten: 14, Slam: 15, Night: 16, Dawn: 17, Pickup: 18, Dash: 19, Shoot: 20,
+  Hit: 1,
+  Kill: 2,
+  Boom: 3,
+  Flame: 4,
+  Plant: 5,
+  Water: 6,
+  Harvest: 7,
+  Feed: 8,
+  Awaken: 9,
+  PlayerHurt: 10,
+  Down: 11,
+  Revive: 12,
+  HeartHurt: 13,
+  Eaten: 14,
+  Slam: 15,
+  Night: 16,
+  Dawn: 17,
+  Pickup: 18,
+  Dash: 19,
+  Shoot: 20,
 } as const;
 
-export interface GameEvent { type: number; x: number; y: number; a: number }
+export interface GameEvent {
+  type: number;
+  x: number;
+  y: number;
+  a: number;
+}
 
 export interface Player {
   id: number;
@@ -29,7 +75,11 @@ export interface Player {
   kills: number;
 }
 
-export interface Plot { stage: number; crop: number; t: number }
+export interface Plot {
+  stage: number;
+  crop: number;
+  t: number;
+}
 
 export interface Enemy {
   id: number;
@@ -63,7 +113,13 @@ export interface Projectile {
   damage: number;
 }
 
-export interface Pickup { id: number; crop: number; x: number; y: number; life: number }
+export interface Pickup {
+  id: number;
+  crop: number;
+  x: number;
+  y: number;
+  life: number;
+}
 
 const NO_OWNER = 255;
 
@@ -99,8 +155,18 @@ export class World {
   addPlayer(id: number): Player {
     const angle = (id / 4) * Math.PI * 2 + Math.PI / 4;
     const p: Player = {
-      id, mover: createMover(Math.cos(angle) * 44, Math.sin(angle) * 44), aim: 0, crop: 0, hp: PLAYER.hp,
-      invuln: 0, interactCd: 0, downed: false, downT: 0, revive: 0, moving: false, kills: 0,
+      id,
+      mover: createMover(Math.cos(angle) * 44, Math.sin(angle) * 44),
+      aim: 0,
+      crop: 0,
+      hp: PLAYER.hp,
+      invuln: 0,
+      interactCd: 0,
+      downed: false,
+      downT: 0,
+      revive: 0,
+      moving: false,
+      kills: 0,
     };
     this.players.set(id, p);
     return p;
@@ -119,13 +185,19 @@ export class World {
     if (!p) return;
     p.crop = input.crop < CROP_COUNT ? input.crop : 0;
     p.moving = input.mx !== 0 || input.my !== 0;
-    if (p.downed) { p.moving = false; return; }
+    if (p.downed) {
+      p.moving = false;
+      return;
+    }
 
     const m = p.mover;
     const did = stepMover(m, input, this.stock[p.crop] > 0);
     p.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
 
-    if (did & Did.Dash) { p.invuln = Math.max(p.invuln, PLAYER.dashInvuln); this.emit(Ev.Dash, m.x, m.y, id); }
+    if (did & Did.Dash) {
+      p.invuln = Math.max(p.invuln, PLAYER.dashInvuln);
+      this.emit(Ev.Dash, m.x, m.y, id);
+    }
     if (did & Did.Fire) {
       this.shoot(Shot.Pebble, id, m.x, m.y, p.aim, PEBBLE.speed, PEBBLE.life, PEBBLE.damage);
       this.emit(Ev.Shoot, m.x, m.y, id);
@@ -146,7 +218,9 @@ export class World {
     } else if (p.crop === Crop.Chili) {
       this.emit(Ev.Flame, x, y, Math.round(((p.aim + Math.PI) / (Math.PI * 2)) * 255) & 255);
       for (const e of this.enemies) {
-        const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy);
+        const dx = e.x - x,
+          dy = e.y - y,
+          d = Math.hypot(dx, dy);
         const r = ENEMIES[e.kind].radius;
         if (d > CHILI_CONE.range + r) continue;
         if (d > r + 8 && Math.abs(angleDiff(Math.atan2(dy, dx), p.aim)) > CHILI_CONE.halfAngle) continue;
@@ -154,11 +228,20 @@ export class World {
         this.hurtEnemy(e, CHILI_CONE.damage, dx, dy, 60, p.id);
       }
     } else {
-      const dx = input.ax - x, dy = input.ay - y, d = Math.hypot(dx, dy) || 1;
+      const dx = input.ax - x,
+        dy = input.ay - y,
+        d = Math.hypot(dx, dy) || 1;
       const v = Math.min(d, BOMB.range) / (BOMB.flight * DT);
       this.projectiles.push({
-        id: this.id(), kind: Shot.Bomb, owner: p.id, x, y,
-        vx: (dx / d) * v, vy: (dy / d) * v, life: BOMB.flight, damage: BOMB.damage,
+        id: this.id(),
+        kind: Shot.Bomb,
+        owner: p.id,
+        x,
+        y,
+        vx: (dx / d) * v,
+        vy: (dy / d) * v,
+        life: BOMB.flight,
+        damage: BOMB.damage,
       });
     }
   }
@@ -181,18 +264,23 @@ export class World {
     const best = nearestPlot(this.plots, x, y);
     if (best < 0) return;
 
-    const plot = this.plots[best], pos = PLOTS[best];
+    const plot = this.plots[best],
+      pos = PLOTS[best];
     p.interactCd = PLAYER.interactCooldown;
     if (plot.stage === Stage.Empty) {
-      plot.stage = Stage.Dry; plot.crop = p.crop; plot.t = 0;
+      plot.stage = Stage.Dry;
+      plot.crop = p.crop;
+      plot.t = 0;
       this.emit(Ev.Plant, pos.x, pos.y, plot.crop);
     } else if (plot.stage === Stage.Dry) {
-      plot.stage = Stage.Growing; plot.t = 0;
+      plot.stage = Stage.Growing;
+      plot.t = 0;
       this.emit(Ev.Water, pos.x, pos.y, plot.crop);
     } else {
       this.stock[plot.crop] += CROPS[plot.crop].yield * (plot.stage === Stage.Restless ? RESTLESS_MULT : 1);
       this.emit(Ev.Harvest, pos.x, pos.y, plot.crop);
-      plot.stage = Stage.Empty; plot.t = 0;
+      plot.stage = Stage.Empty;
+      plot.t = 0;
     }
   }
 
@@ -202,7 +290,10 @@ export class World {
     p.invuln = PLAYER.hurtInvuln;
     this.emit(Ev.PlayerHurt, p.mover.x, p.mover.y, p.id);
     if (p.hp <= 0) {
-      p.hp = 0; p.downed = true; p.downT = 0; p.revive = 0;
+      p.hp = 0;
+      p.downed = true;
+      p.downT = 0;
+      p.revive = 0;
       this.emit(Ev.Down, p.mover.x, p.mover.y, p.id);
     }
   }
@@ -239,7 +330,9 @@ export class World {
       const alone = p.downT >= PLAYER.selfReviveTicks;
       if (p.revive >= PLAYER.reviveTicks || alone) {
         if (alone && p.revive < PLAYER.reviveTicks) this.hurtBeast(PLAYER.selfReviveBeastCost);
-        p.downed = false; p.hp = PLAYER.hp / 2; p.invuln = sec(1.5);
+        p.downed = false;
+        p.hp = PLAYER.hp / 2;
+        p.invuln = sec(1.5);
         this.emit(Ev.Revive, p.mover.x, p.mover.y, p.id);
       }
     }
@@ -266,10 +359,15 @@ export class World {
       if (plot.stage < Stage.Growing) continue;
       plot.t++;
       const def = CROPS[plot.crop];
-      if (plot.stage === Stage.Growing && plot.t >= def.grow) { plot.stage = Stage.Ripe; plot.t = 0; }
-      else if (plot.stage === Stage.Ripe && plot.t >= def.ripe) { plot.stage = Stage.Restless; plot.t = 0; }
-      else if (plot.stage === Stage.Restless && plot.t >= def.restless) {
-        plot.stage = Stage.Empty; plot.t = 0;
+      if (plot.stage === Stage.Growing && plot.t >= def.grow) {
+        plot.stage = Stage.Ripe;
+        plot.t = 0;
+      } else if (plot.stage === Stage.Ripe && plot.t >= def.ripe) {
+        plot.stage = Stage.Restless;
+        plot.t = 0;
+      } else if (plot.stage === Stage.Restless && plot.t >= def.restless) {
+        plot.stage = Stage.Empty;
+        plot.t = 0;
         this.spawnEnemy(EnemyKind.Corn + plot.crop, PLOTS[i].x, PLOTS[i].y, true);
         this.emit(Ev.Awaken, PLOTS[i].x, PLOTS[i].y, plot.crop);
       }
@@ -292,8 +390,22 @@ export class World {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
     const hp = ENEMIES[kind].hp * (1 + 0.15 * Math.max(0, this.players.size - 1));
     const e: Enemy = {
-      id: this.id(), kind, x, y, hp, maxHp: hp, kx: 0, ky: 0, windup: 0, cooldown: sec(0.7), charge: 0,
-      dx: 0, dy: 0, burn: 0, hurt: 0, lastHitBy: NO_OWNER,
+      id: this.id(),
+      kind,
+      x,
+      y,
+      hp,
+      maxHp: hp,
+      kx: 0,
+      ky: 0,
+      windup: 0,
+      cooldown: sec(0.7),
+      charge: 0,
+      dx: 0,
+      dy: 0,
+      burn: 0,
+      hurt: 0,
+      lastHitBy: NO_OWNER,
     };
     this.enemies.push(e);
     return e;
@@ -308,24 +420,34 @@ export class World {
       if (e.burn > 0) {
         e.burn--;
         e.hp -= CHILI_CONE.burnPerSec * DT;
-        if (e.hp <= 0) { this.killEnemy(e); continue; }
+        if (e.hp <= 0) {
+          this.killEnemy(e);
+          continue;
+        }
       }
-      e.x += e.kx * DT; e.y += e.ky * DT;
-      e.kx *= 0.8; e.ky *= 0.8;
+      e.x += e.kx * DT;
+      e.y += e.ky * DT;
+      e.kx *= 0.8;
+      e.ky *= 0.8;
       this.think(e);
       if (e.kind !== EnemyKind.Wasp) clampToArena(e, 2);
     }
     // Separación: con el tope de 48 enemigos, O(n²) son ~1100 pares.
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
-        const a = list[i], b = list[j];
-        const dx = b.x - a.x, dy = b.y - a.y;
+        const a = list[i],
+          b = list[j];
+        const dx = b.x - a.x,
+          dy = b.y - a.y;
         const min = ENEMIES[a.kind].radius + ENEMIES[b.kind].radius;
         const d2 = dx * dx + dy * dy;
         if (d2 >= min * min || d2 === 0) continue;
-        const d = Math.sqrt(d2), push = ((min - d) / d) * 0.25;
-        a.x -= dx * push; a.y -= dy * push;
-        b.x += dx * push; b.y += dy * push;
+        const d = Math.sqrt(d2),
+          push = ((min - d) / d) * 0.25;
+        a.x -= dx * push;
+        a.y -= dy * push;
+        b.x += dx * push;
+        b.y += dy * push;
       }
     }
     this.enemies = list.filter((e) => e.hp > 0);
@@ -336,13 +458,18 @@ export class World {
     const { p, d } = this.nearestPlayer(e.x, e.y);
 
     if (e.kind === EnemyKind.Wasp || e.kind === EnemyKind.Corn) {
-      if (!p) { this.attackHeart(e); return; }
+      if (!p) {
+        this.attackHeart(e);
+        return;
+      }
       const want = e.kind === EnemyKind.Wasp ? 105 : 90;
       if (e.windup > 0) {
         if (--e.windup === 0) {
           const a = Math.atan2(p.mover.y - e.y, p.mover.x - e.x);
           if (e.kind === EnemyKind.Wasp) this.shoot(Shot.Spit, NO_OWNER, e.x, e.y, a, 125, 60, def.damage);
-          else for (const s of [-0.22, 0, 0.22]) this.shoot(Shot.EnemyKernel, NO_OWNER, e.x, e.y, a + s, 150, 45, def.damage);
+          else
+            for (const s of [-0.22, 0, 0.22])
+              this.shoot(Shot.EnemyKernel, NO_OWNER, e.x, e.y, a + s, 150, 45, def.damage);
           e.cooldown = sec(2);
         }
         return;
@@ -356,18 +483,27 @@ export class World {
     if (e.kind === EnemyKind.Chili) {
       if (e.charge > 0) {
         e.charge--;
-        e.x += e.dx * 250 * DT; e.y += e.dy * 250 * DT;
+        e.x += e.dx * 250 * DT;
+        e.y += e.dy * 250 * DT;
         for (const q of this.players.values()) {
-          if (Math.hypot(q.mover.x - e.x, q.mover.y - e.y) < def.radius + PLAYER.radius + 3) this.hurtPlayer(q, def.damage);
+          if (Math.hypot(q.mover.x - e.x, q.mover.y - e.y) < def.radius + PLAYER.radius + 3)
+            this.hurtPlayer(q, def.damage);
         }
         this.trampleParasites(e, def.radius + 6, 4);
         if (e.charge === 0) e.cooldown = sec(1.4);
         return;
       }
-      if (e.windup > 0) { if (--e.windup === 0) e.charge = 14; return; }
-      if (!p) { this.attackHeart(e); return; }
+      if (e.windup > 0) {
+        if (--e.windup === 0) e.charge = 14;
+        return;
+      }
+      if (!p) {
+        this.attackHeart(e);
+        return;
+      }
       if (d < 95 && e.cooldown === 0) {
-        e.dx = (p.mover.x - e.x) / (d || 1); e.dy = (p.mover.y - e.y) / (d || 1);
+        e.dx = (p.mover.x - e.x) / (d || 1);
+        e.dy = (p.mover.y - e.y) / (d || 1);
         e.windup = 16;
       } else this.moveTo(e, p.mover.x, p.mover.y);
       return;
@@ -385,24 +521,34 @@ export class World {
         }
         return;
       }
-      if (!p) { this.attackHeart(e); return; }
+      if (!p) {
+        this.attackHeart(e);
+        return;
+      }
       if (d < 34 && e.cooldown === 0) e.windup = 24;
       else this.moveTo(e, p.mover.x, p.mover.y);
       return;
     }
 
     if (e.kind === EnemyKind.Locust) {
-      let best = -1, bestD = Infinity;
+      let best = -1,
+        bestD = Infinity;
       for (let i = 0; i < PLOTS.length; i++) {
         if (this.plots[i].stage === Stage.Empty) continue;
         const q = Math.hypot(PLOTS[i].x - e.x, PLOTS[i].y - e.y);
-        if (q < bestD) { bestD = q; best = i; }
+        if (q < bestD) {
+          bestD = q;
+          best = i;
+        }
       }
       if (best >= 0) {
-        if (bestD > 8) { e.windup = 0; this.moveTo(e, PLOTS[best].x, PLOTS[best].y); }
-        else if (e.windup === 0) e.windup = sec(1.6);
+        if (bestD > 8) {
+          e.windup = 0;
+          this.moveTo(e, PLOTS[best].x, PLOTS[best].y);
+        } else if (e.windup === 0) e.windup = sec(1.6);
         else if (--e.windup === 0) {
-          this.plots[best].stage = Stage.Empty; this.plots[best].t = 0;
+          this.plots[best].stage = Stage.Empty;
+          this.plots[best].t = 0;
           this.emit(Ev.Eaten, PLOTS[best].x, PLOTS[best].y, this.plots[best].crop);
         }
         return;
@@ -412,7 +558,8 @@ export class World {
     }
 
     // Garrapata: va al corazón, pero se distrae si te acercas.
-    if (p && d < 62) this.melee(e, p.mover.x, p.mover.y, def.radius + PLAYER.radius + 4, () => this.hurtPlayer(p, def.damage));
+    if (p && d < 62)
+      this.melee(e, p.mover.x, p.mover.y, def.radius + PLAYER.radius + 4, () => this.hurtPlayer(p, def.damage));
     else this.attackHeart(e);
   }
 
@@ -427,7 +574,10 @@ export class World {
   private melee(e: Enemy, x: number, y: number, reach: number, hit: () => void): void {
     const d = Math.hypot(x - e.x, y - e.y);
     if (e.windup > 0) {
-      if (--e.windup === 0) { if (d < reach + 6) hit(); e.cooldown = sec(0.8); }
+      if (--e.windup === 0) {
+        if (d < reach + 6) hit();
+        e.cooldown = sec(0.8);
+      }
     } else if (d > reach) this.moveTo(e, x, y);
     else if (e.cooldown === 0) e.windup = 12;
   }
@@ -436,24 +586,32 @@ export class World {
   private trampleParasites(source: Enemy, radius: number, damage: number): void {
     for (const o of this.enemies) {
       if (o === source || o.kind >= EnemyKind.Corn || o.hp <= 0) continue;
-      const dx = o.x - source.x, dy = o.y - source.y;
+      const dx = o.x - source.x,
+        dy = o.y - source.y;
       if (Math.hypot(dx, dy) < radius + ENEMIES[o.kind].radius) this.hurtEnemy(o, damage, dx, dy, 120, NO_OWNER);
     }
   }
 
   private moveTo(e: Enemy, x: number, y: number): void {
-    const dx = x - e.x, dy = y - e.y, d = Math.hypot(dx, dy);
+    const dx = x - e.x,
+      dy = y - e.y,
+      d = Math.hypot(dx, dy);
     if (d < 0.5) return;
     const v = (ENEMIES[e.kind].speed * DT) / d;
-    e.x += dx * v; e.y += dy * v;
+    e.x += dx * v;
+    e.y += dy * v;
   }
 
   private nearestPlayer(x: number, y: number): { p: Player | null; d: number } {
-    let p: Player | null = null, d = Infinity;
+    let p: Player | null = null,
+      d = Infinity;
     for (const q of this.players.values()) {
       if (q.downed) continue;
       const k = Math.hypot(q.mover.x - x, q.mover.y - y);
-      if (k < d) { d = k; p = q; }
+      if (k < d) {
+        d = k;
+        p = q;
+      }
     }
     return { p, d };
   }
@@ -461,8 +619,10 @@ export class World {
   hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
     if (e.hp <= 0) return;
     const d = Math.hypot(dx, dy) || 1;
-    e.hp -= damage; e.hurt = 4;
-    e.kx += (dx / d) * knock; e.ky += (dy / d) * knock;
+    e.hp -= damage;
+    e.hurt = 4;
+    e.kx += (dx / d) * knock;
+    e.ky += (dy / d) * knock;
     if (by !== NO_OWNER) e.lastHitBy = by;
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)));
     if (e.hp <= 0) this.killEnemy(e);
@@ -481,7 +641,8 @@ export class World {
   }
 
   private dropPickup(crop: number, x: number, y: number): void {
-    const a = this.random() * Math.PI * 2, r = 6 + this.random() * 14;
+    const a = this.random() * Math.PI * 2,
+      r = 6 + this.random() * 14;
     const pk = { id: this.id(), crop, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, life: sec(25) };
     clampToArena(pk, 8);
     this.pickups.push(pk);
@@ -497,7 +658,8 @@ export class World {
       }
       if (p && d < 48) {
         const v = (170 * DT) / d;
-        pk.x += (p.mover.x - pk.x) * v; pk.y += (p.mover.y - pk.y) * v;
+        pk.x += (p.mover.x - pk.x) * v;
+        pk.y += (p.mover.y - pk.y) * v;
       }
       return --pk.life > 0;
     });
@@ -505,21 +667,27 @@ export class World {
 
   private stepProjectiles(): void {
     this.projectiles = this.projectiles.filter((s) => {
-      s.x += s.vx * DT; s.y += s.vy * DT;
+      s.x += s.vx * DT;
+      s.y += s.vy * DT;
       s.life--;
       if (s.kind === Shot.Bomb) {
         if (s.life > 0) return true;
         this.emit(Ev.Boom, s.x, s.y, 0);
         for (const e of this.enemies) {
-          const dx = e.x - s.x, dy = e.y - s.y;
-          if (Math.hypot(dx, dy) < BOMB.radius + ENEMIES[e.kind].radius) this.hurtEnemy(e, s.damage, dx, dy, 220, s.owner);
+          const dx = e.x - s.x,
+            dy = e.y - s.y;
+          if (Math.hypot(dx, dy) < BOMB.radius + ENEMIES[e.kind].radius)
+            this.hurtEnemy(e, s.damage, dx, dy, 220, s.owner);
         }
         return false;
       }
       if (s.owner === NO_OWNER) {
         for (const p of this.players.values()) {
           if (p.downed || p.invuln > 0) continue;
-          if (Math.hypot(p.mover.x - s.x, p.mover.y - s.y) < PLAYER.radius + 3) { this.hurtPlayer(p, s.damage); return false; }
+          if (Math.hypot(p.mover.x - s.x, p.mover.y - s.y) < PLAYER.radius + 3) {
+            this.hurtPlayer(p, s.damage);
+            return false;
+          }
         }
       } else {
         for (const e of this.enemies) {
@@ -552,8 +720,27 @@ export class World {
     return this.food > BEAST.wellFed ? BEAST.wellFedSpeed : 1;
   }
 
-  private shoot(kind: number, owner: number, x: number, y: number, a: number, speed: number, life: number, damage: number): void {
-    this.projectiles.push({ id: this.id(), kind, owner, x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life, damage });
+  private shoot(
+    kind: number,
+    owner: number,
+    x: number,
+    y: number,
+    a: number,
+    speed: number,
+    life: number,
+    damage: number,
+  ): void {
+    this.projectiles.push({
+      id: this.id(),
+      kind,
+      owner,
+      x,
+      y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      life,
+      damage,
+    });
   }
 
   private emit(type: number, x: number, y: number, a: number): void {
@@ -577,12 +764,16 @@ export class World {
 
 /** Parcela sobre la que actuaría la tecla de interactuar, o -1. El cliente la usa para dar pistas. */
 export function nearestPlot(plots: readonly { stage: number }[], x: number, y: number): number {
-  let best = -1, bestD: number = PLAYER.interactRange;
+  let best = -1,
+    bestD: number = PLAYER.interactRange;
   for (let i = 0; i < PLOTS.length; i++) {
     // Lo que está creciendo no admite acciones: se busca la siguiente parcela.
     if (plots[i].stage === Stage.Growing) continue;
     const d = Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
-    if (d < bestD) { bestD = d; best = i; }
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
   }
   return best;
 }
@@ -598,4 +789,3 @@ export function angleDiff(a: number, b: number): number {
   if (d < -Math.PI) d += Math.PI * 2;
   return d;
 }
-

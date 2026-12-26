@@ -6,9 +6,16 @@ class Fake implements Client {
   json: ServerMessage[] = [];
   binary = 0;
   closed = false;
-  send(d: string | Uint8Array): void { if (typeof d === 'string') this.json.push(JSON.parse(d)); else this.binary++; }
-  pending(): number { return 0; }
-  close(): void { this.closed = true; }
+  send(d: string | Uint8Array): void {
+    if (typeof d === 'string') this.json.push(JSON.parse(d));
+    else this.binary++;
+  }
+  pending(): number {
+    return 0;
+  }
+  close(): void {
+    this.closed = true;
+  }
   last<T extends ServerMessage['t']>(t: T): Extract<ServerMessage, { t: T }> {
     return this.json.findLast((m) => m.t === t) as Extract<ServerMessage, { t: T }>;
   }
@@ -24,22 +31,27 @@ describe('salas', () => {
     for (const c of all.slice(1)) say(m, c, { t: 'join', name: 'x', code: code.toLowerCase() });
     expect(all[3].last('roster').players).toHaveLength(4);
     expect(all[4].last('error').reason).toBe('full');
-    m.step(); m.step();
+    m.step();
+    m.step();
     expect(all.map((c) => c.binary)).toEqual([1, 1, 1, 1, 0]);
   });
 
   it('reconecta con su token y libera el asiento al expirar', () => {
     let now = 0;
     const m = new RoomManager(() => now);
-    const a = new Fake(), b = new Fake(), c = new Fake();
+    const a = new Fake(),
+      b = new Fake(),
+      c = new Fake();
     say(m, a, { t: 'create', name: 'Ana' });
     const { code, token, id } = a.last('welcome');
     m.onClose(a);
-    now = 30_000; m.sweep();
+    now = 30_000;
+    m.sweep();
     say(m, b, { t: 'resume', code, token });
     expect(b.last('welcome').id).toBe(id);
     m.onClose(b);
-    now = 80_000; m.sweep();
+    now = 80_000;
+    m.sweep();
     expect(m.rooms.size).toBe(0);
     say(m, c, { t: 'resume', code, token });
     expect(c.last('error').reason).toBe('not-found');

@@ -1,6 +1,26 @@
 import {
-  CORN_SHOT, CROPS, Crop, DT, Did, ENEMIES, Ev, MOUTH, PEBBLE, Phase, Shot, Stage, TICK_RATE, copyMover, createMover,
-  decodeSnapshot, nearestPlot, stepMover, type GameEvent, type PlayerInput, type PlayerView, type Snapshot,
+  CORN_SHOT,
+  CROPS,
+  Crop,
+  DT,
+  Did,
+  ENEMIES,
+  Ev,
+  MOUTH,
+  PEBBLE,
+  Phase,
+  Shot,
+  Stage,
+  TICK_RATE,
+  copyMover,
+  createMover,
+  decodeSnapshot,
+  nearestPlot,
+  stepMover,
+  type GameEvent,
+  type PlayerInput,
+  type PlayerView,
+  type Snapshot,
 } from '@ce/shared';
 import { play, type SfxName } from './audio.ts';
 import type { Hud } from './hud.ts';
@@ -9,10 +29,26 @@ import type { Link } from './net.ts';
 import type { Ghost, View } from './view.ts';
 
 const SOUND: Partial<Record<number, SfxName>> = {
-  [Ev.Hit]: 'hit', [Ev.Kill]: 'kill', [Ev.Boom]: 'boom', [Ev.Flame]: 'flame', [Ev.Plant]: 'plant', [Ev.Water]: 'water',
-  [Ev.Harvest]: 'harvest', [Ev.Feed]: 'feed', [Ev.Awaken]: 'awaken', [Ev.PlayerHurt]: 'hurt', [Ev.Down]: 'down',
-  [Ev.Revive]: 'revive', [Ev.HeartHurt]: 'heart', [Ev.Eaten]: 'eaten', [Ev.Slam]: 'slam', [Ev.Night]: 'night',
-  [Ev.Dawn]: 'dawn', [Ev.Pickup]: 'pickup', [Ev.Dash]: 'dash', [Ev.Shoot]: 'shoot',
+  [Ev.Hit]: 'hit',
+  [Ev.Kill]: 'kill',
+  [Ev.Boom]: 'boom',
+  [Ev.Flame]: 'flame',
+  [Ev.Plant]: 'plant',
+  [Ev.Water]: 'water',
+  [Ev.Harvest]: 'harvest',
+  [Ev.Feed]: 'feed',
+  [Ev.Awaken]: 'awaken',
+  [Ev.PlayerHurt]: 'hurt',
+  [Ev.Down]: 'down',
+  [Ev.Revive]: 'revive',
+  [Ev.HeartHurt]: 'heart',
+  [Ev.Eaten]: 'eaten',
+  [Ev.Slam]: 'slam',
+  [Ev.Night]: 'night',
+  [Ev.Dawn]: 'dawn',
+  [Ev.Pickup]: 'pickup',
+  [Ev.Dash]: 'dash',
+  [Ev.Shoot]: 'shoot',
 };
 /** Respuestas a una acción: se muestran al llegar, sin esperar al búfer de interpolación. */
 const IMMEDIATE = new Set<number>([Ev.Flame, Ev.Plant, Ev.Water, Ev.Harvest, Ev.Feed, Ev.PlayerHurt]);
@@ -42,14 +78,22 @@ export class Game {
   private readonly controls: Controls;
 
   constructor(link: Link, view: View, hud: Hud, controls: Controls) {
-    this.link = link; this.view = view; this.hud = hud; this.controls = controls;
+    this.link = link;
+    this.view = view;
+    this.hud = hud;
+    this.controls = controls;
     link.onSnapshot = (d) => this.receive(d);
   }
 
   /** También se llama al reconectar: el servidor vuelve a contar los inputs desde cero. */
   welcome(id: number, snapshotEvery: number): void {
-    this.me = id; this.snapshotEvery = snapshotEvery;
-    this.seq = 0; this.pending = []; this.buffer = []; this.queued = []; this.latest = null;
+    this.me = id;
+    this.snapshotEvery = snapshotEvery;
+    this.seq = 0;
+    this.pending = [];
+    this.buffer = [];
+    this.queued = [];
+    this.latest = null;
   }
 
   private receive(data: Uint8Array): void {
@@ -71,20 +115,33 @@ export class Game {
       if (IMMEDIATE.has(e.type)) this.trigger(e);
       else this.queued.push({ tick: s.tick, e });
     }
-    if (s.phase !== this.phase) { this.phase = s.phase; this.onPhase(s.phase); }
+    if (s.phase !== this.phase) {
+      this.phase = s.phase;
+      this.onPhase(s.phase);
+    }
   }
 
   private reconcile(me: PlayerView, s: Snapshot, first: boolean): void {
-    const m = this.mover, bx = m.x, by = m.y;
+    const m = this.mover,
+      bx = m.x,
+      by = m.y;
     copyMover(me, m);
     let i = 0;
     while (i < this.pending.length && this.pending[i].seq <= s.ack) i++;
     this.pending.splice(0, i);
     if (!me.downed) for (const p of this.pending) stepMover(m, p, s.stock[p.crop] > 0);
-    const dx = m.x - bx, dy = m.y - by;
-    this.prev.x += dx; this.prev.y += dy;
-    this.slip.x -= dx; this.slip.y -= dy;
-    if (first || Math.hypot(this.slip.x, this.slip.y) > 48) { this.slip.x = 0; this.slip.y = 0; this.prev.x = m.x; this.prev.y = m.y; }
+    const dx = m.x - bx,
+      dy = m.y - by;
+    this.prev.x += dx;
+    this.prev.y += dy;
+    this.slip.x -= dx;
+    this.slip.y -= dy;
+    if (first || Math.hypot(this.slip.x, this.slip.y) > 48) {
+      this.slip.x = 0;
+      this.slip.y = 0;
+      this.prev.x = m.x;
+      this.prev.y = m.y;
+    }
   }
 
   private tick(): void {
@@ -94,35 +151,62 @@ export class Game {
     const { mx, my, buttons } = this.controls.sample();
     const at = this.view.screenToWorld(this.controls.mouseX, this.controls.mouseY);
     const clip = (n: number): number => Math.max(-2000, Math.min(2000, Math.round(n)));
-    const input: PlayerInput = { seq: ++this.seq, mx, my, ax: clip(at.x), ay: clip(at.y), buttons, crop: this.controls.crop };
+    const input: PlayerInput = {
+      seq: ++this.seq,
+      mx,
+      my,
+      ax: clip(at.x),
+      ay: clip(at.y),
+      buttons,
+      crop: this.controls.crop,
+    };
 
     const m = this.mover;
-    this.prev.x = m.x; this.prev.y = m.y;
+    this.prev.x = m.x;
+    this.prev.y = m.y;
     if (me && !me.downed) {
       const did = stepMover(m, input, s.stock[input.crop] > 0);
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
       if (did & Did.Dash) play('dash');
-      if (did & Did.Fire) { this.ghost(Shot.Pebble, this.aim, PEBBLE.speed, PEBBLE.life); play('shoot'); }
+      if (did & Did.Fire) {
+        this.ghost(Shot.Pebble, this.aim, PEBBLE.speed, PEBBLE.life);
+        play('shoot');
+      }
       if (did & Did.Use && input.crop === Crop.Corn) {
         for (let i = 0; i < CORN_SHOT.pellets; i++) {
-          this.ghost(Shot.Kernel, this.aim + (i / (CORN_SHOT.pellets - 1) - 0.5) * CORN_SHOT.spread, CORN_SHOT.speed, CORN_SHOT.life);
+          this.ghost(
+            Shot.Kernel,
+            this.aim + (i / (CORN_SHOT.pellets - 1) - 0.5) * CORN_SHOT.spread,
+            CORN_SHOT.speed,
+            CORN_SHOT.life,
+          );
         }
         play('burst');
       }
-      if (did & Did.Use && s.stock[input.crop] === 1) this.hud.banner(`Último ${CROPS[input.crop].name.toLowerCase()}`, 1);
+      if (did & Did.Use && s.stock[input.crop] === 1)
+        this.hud.banner(`Último ${CROPS[input.crop].name.toLowerCase()}`, 1);
     }
     if (this.pending.length < 90) this.pending.push(input);
     this.link.sendInput(input);
 
     this.ghosts = this.ghosts.filter((g) => {
-      g.x += g.vx * DT; g.y += g.vy * DT;
-      for (const e of s.enemies.values()) if (Math.hypot(e.x - g.x, e.y - g.y) < ENEMIES[e.kind].radius + 4) return false;
+      g.x += g.vx * DT;
+      g.y += g.vy * DT;
+      for (const e of s.enemies.values())
+        if (Math.hypot(e.x - g.x, e.y - g.y) < ENEMIES[e.kind].radius + 4) return false;
       return --g.life > 0;
     });
   }
 
   private ghost(kind: number, a: number, speed: number, life: number): void {
-    this.ghosts.push({ kind, x: this.mover.x, y: this.mover.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life });
+    this.ghosts.push({
+      kind,
+      x: this.mover.x,
+      y: this.mover.y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      life,
+    });
   }
 
   private trigger(e: GameEvent): void {
@@ -137,42 +221,68 @@ export class Game {
 
   frame(dt: number): void {
     this.acc = Math.min(this.acc + dt, DT * 5);
-    while (this.acc >= DT) { this.acc -= DT; this.tick(); }
+    while (this.acc >= DT) {
+      this.acc -= DT;
+      this.tick();
+    }
     this.link.update(dt);
 
     const last = this.latest;
-    if (!last) { this.view.render(dt, null); return; }
+    if (!last) {
+      this.view.render(dt, null);
+      return;
+    }
 
     this.renderTick = Math.min(this.renderTick + dt * TICK_RATE, last.tick);
     let i = this.buffer.length - 1;
     while (i > 0 && this.buffer[i - 1].tick > this.renderTick) i--;
-    const b = this.buffer[i], a = this.buffer[Math.max(0, i - 1)];
+    const b = this.buffer[i],
+      a = this.buffer[Math.max(0, i - 1)];
     const t = b === a ? 1 : Math.max(0, Math.min(1, (this.renderTick - a.tick) / (b.tick - a.tick)));
 
     while (this.queued.length && this.queued[0].tick <= this.renderTick + 0.5) this.trigger(this.queued.shift()!.e);
 
     const fade = Math.exp(-dt * 12);
-    this.slip.x *= fade; this.slip.y *= fade;
-    const k = this.acc / DT, m = this.mover;
-    const x = this.prev.x + (m.x - this.prev.x) * k + this.slip.x, y = this.prev.y + (m.y - this.prev.y) * k + this.slip.y;
+    this.slip.x *= fade;
+    this.slip.y *= fade;
+    const k = this.acc / DT,
+      m = this.mover;
+    const x = this.prev.x + (m.x - this.prev.x) * k + this.slip.x,
+      y = this.prev.y + (m.y - this.prev.y) * k + this.slip.y;
 
     const me = last.players.find((p) => p.id === this.me);
     const plot = me && !me.downed && last.phase === Phase.Playing ? nearestPlot(last.plots, x, y) : -1;
     const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
-    this.view.render(dt, { a, b, t, me: this.me, x, y, aim: this.aim, ghosts: this.ghosts, hintPlot: atMouth ? -1 : plot });
+    this.view.render(dt, {
+      a,
+      b,
+      t,
+      me: this.me,
+      x,
+      y,
+      aim: this.aim,
+      ghosts: this.ghosts,
+      hintPlot: atMouth ? -1 : plot,
+    });
     this.hud.update(last, this.me, this.controls.crop, this.hint(last, me, plot, atMouth));
   }
 
   private hint(s: Snapshot, me: PlayerView | undefined, plot: number, atMouth: boolean): string {
     if (s.phase !== Phase.Playing || !me) return '';
-    if (me.downed) return s.players.length > 1 ? 'Caíste: que un compañero se acerque' : 'Caíste: te levantarás en unos segundos';
+    if (me.downed)
+      return s.players.length > 1 ? 'Caíste: que un compañero se acerque' : 'Caíste: te levantarás en unos segundos';
     const name = CROPS[this.controls.crop].name.toLowerCase();
-    if (atMouth) return s.stock[this.controls.crop] === 0 ? `No queda ${name}` : s.food >= 99 ? 'La bestia está llena' : `E · Alimentar con ${name}`;
+    if (atMouth)
+      return s.stock[this.controls.crop] === 0
+        ? `No queda ${name}`
+        : s.food >= 99
+          ? 'La bestia está llena'
+          : `E · Alimentar con ${name}`;
     if (plot < 0) return '';
-    const p = s.plots[plot], crop = CROPS[p.crop].name.toLowerCase();
+    const p = s.plots[plot],
+      crop = CROPS[p.crop].name.toLowerCase();
     if (p.stage === Stage.Empty) return `E · Plantar ${name}`;
     if (p.stage === Stage.Dry) return `E · Regar ${crop}`;
     return p.stage === Stage.Restless ? `E · ¡Arrancar ${crop} ya! (doble)` : `E · Cosechar ${crop}`;
   }
-
 }

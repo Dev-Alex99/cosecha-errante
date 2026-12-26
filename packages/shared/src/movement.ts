@@ -36,16 +36,25 @@ export function createMover(x = 0, y = 40): Mover {
 }
 
 export function copyMover(from: Mover, to: Mover): void {
-  to.x = from.x; to.y = from.y;
-  to.dashT = from.dashT; to.dashCd = from.dashCd;
-  to.dashX = from.dashX; to.dashY = from.dashY;
-  to.fireCd = from.fireCd; to.useCd = from.useCd;
+  to.x = from.x;
+  to.y = from.y;
+  to.dashT = from.dashT;
+  to.dashCd = from.dashCd;
+  to.dashX = from.dashX;
+  to.dashY = from.dashY;
+  to.fireCd = from.fireCd;
+  to.useCd = from.useCd;
 }
 
 export function clampToArena(p: { x: number; y: number }, margin = 0): void {
-  const rx = ARENA_RX - margin, ry = ARENA_RY - margin;
+  const rx = ARENA_RX - margin,
+    ry = ARENA_RY - margin;
   const d = (p.x / rx) ** 2 + (p.y / ry) ** 2;
-  if (d > 1) { const k = 1 / Math.sqrt(d); p.x *= k; p.y *= k; }
+  if (d > 1) {
+    const k = 1 / Math.sqrt(d);
+    p.x *= k;
+    p.y *= k;
+  }
 }
 
 /** Aplica un input y devuelve qué acciones arrancaron (bits de `Did`). */
@@ -55,9 +64,13 @@ export function stepMover(m: Mover, input: PlayerInput, canUse: boolean): number
   if (m.fireCd > 0) m.fireCd--;
   if (m.useCd > 0) m.useCd--;
 
-  let dx = input.mx / 127, dy = input.my / 127;
+  let dx = input.mx / 127,
+    dy = input.my / 127;
   const len = Math.hypot(dx, dy);
-  if (len > 1) { dx /= len; dy /= len; }
+  if (len > 1) {
+    dx /= len;
+    dy /= len;
+  }
 
   if (input.buttons & Btn.Dash && m.dashCd === 0 && len > 0.1) {
     const k = Math.hypot(dx, dy);
@@ -78,14 +91,24 @@ export function stepMover(m: Mover, input: PlayerInput, canUse: boolean): number
     m.y += dy * PLAYER.speed * DT;
   }
 
-  const h = Math.hypot(m.x, m.y), min = HEART_RADIUS + PLAYER.radius;
+  const h = Math.hypot(m.x, m.y),
+    min = HEART_RADIUS + PLAYER.radius;
   if (h < min) {
     if (h < 0.01) m.y = min;
-    else { m.x *= min / h; m.y *= min / h; }
+    else {
+      m.x *= min / h;
+      m.y *= min / h;
+    }
   }
   clampToArena(m, PLAYER.radius);
 
-  if (input.buttons & Btn.Fire && m.fireCd === 0) { m.fireCd = PLAYER.fireCooldown; did |= Did.Fire; }
-  if (input.buttons & Btn.Use && m.useCd === 0 && canUse) { m.useCd = PLAYER.useCooldown; did |= Did.Use; }
+  if (input.buttons & Btn.Fire && m.fireCd === 0) {
+    m.fireCd = PLAYER.fireCooldown;
+    did |= Did.Fire;
+  }
+  if (input.buttons & Btn.Use && m.useCd === 0 && canUse) {
+    m.useCd = PLAYER.useCooldown;
+    did |= Did.Use;
+  }
   return did;
 }

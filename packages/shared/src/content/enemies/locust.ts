@@ -15,7 +15,7 @@ export const locust: ParasiteDef<Common | 'eat'> = {
   damage: 6,
   flies: false,
   cost: 1.5,
-  arrives: { day: 1, over: 0.5 },
+  nights: [2, 1],
   /** It eats the nearest crop, and goes for the heart when there are none left. */
   think(w, e) {
     let best = -1,

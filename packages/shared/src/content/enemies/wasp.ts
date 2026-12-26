@@ -14,7 +14,7 @@ export const wasp: ParasiteDef<Common> = {
   damage: 9,
   flies: true,
   cost: 2,
-  arrives: { day: 2, over: 0.75 },
+  nights: [0, 1],
   think(w, e) {
     shootFrom(w, e, 105, (angle) => [{ kind: Shot.Spit, angle, speed: 125, life: 60, damage: wasp.damage }]);
   },

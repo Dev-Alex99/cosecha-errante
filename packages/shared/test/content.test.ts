@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { parasiteFor } from '../src/systems/spawns.ts';
 import {
   AWAKENED_MULT,
   Awakened,
@@ -10,6 +11,7 @@ import {
   EnemyKind,
   Ev,
   MOUTH,
+  PARASITES,
   PLOTS,
   Parasite,
   Phase,
@@ -24,6 +26,7 @@ import {
   sec,
   slingshot,
   type CropKind,
+  type ParasiteDef,
   type PlayerInput,
 } from '../src/index.ts';
 
@@ -123,6 +126,32 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     });
     expect(w.projectiles.filter((s) => SHOTS[s.kind].predicted).map(({ id: _id, ...shot }) => shot)).toEqual(shown);
     expect(shown.every((s) => SHOTS[s.kind].predicted)).toBe(true);
+  });
+});
+
+describe('las noches', () => {
+  /** Those of a game that goes well. */
+  const NIGHTS = [1, 2, 3];
+  const DRAWS = 10_000;
+  /** How many times out of DRAWS each one comes. */
+  const comers = (night: number): Map<number, number> => {
+    const times = new Map<number, number>();
+    for (let i = 0; i < DRAWS; i++) {
+      const { kind } = parasiteFor(night, (i + 0.5) / DRAWS);
+      times.set(kind, (times.get(kind) ?? 0) + 1);
+    }
+    return times;
+  };
+
+  it.each(Object.entries(Parasite))('traen al parásito %s tanto como dice su peso', (_, kind) => {
+    const weightOf = (def: ParasiteDef, night: number): number => def.nights[night - 1] ?? def.nights.at(-1)!;
+    const { def: own } = PARASITES.find((p) => p.kind === kind)!;
+    for (const night of NIGHTS) {
+      const total = PARASITES.reduce((sum, { def }) => sum + weightOf(def, night), 0);
+      const share = weightOf(own, night) / total;
+      expect((comers(night).get(kind) ?? 0) / DRAWS).toBeCloseTo(share, 3);
+    }
+    expect(NIGHTS.some((night) => weightOf(own, night) > 0)).toBe(true);
   });
 });
 

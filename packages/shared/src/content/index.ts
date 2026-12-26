@@ -65,10 +65,11 @@ export const canBeHit = ({ kind, state, hp }: { kind: EnemyKind; state: string; 
   hp > 0 && !ENEMIES[kind].states[state].untouchable;
 /** The names of the states of one enemy: whoever draws it must know them all. */
 export type StateOf<K extends EnemyKind> = keyof (typeof enemies)[K]['states'];
-/** The commonest first. */
+const firstNight = ({ nights }: ParasiteDef): number => nights.findIndex((weight) => weight > 0);
+/** By the night they first come and by id. Another order would change every game, although not how often each comes. */
 export const PARASITES: readonly { readonly kind: ParasiteKind; readonly def: ParasiteDef }[] = Object.values(Parasite)
   .map((kind) => ({ kind, def: parasites[kind] }))
-  .toSorted((a, b) => a.def.arrives.over - b.def.arrives.over);
+  .toSorted((a, b) => firstNight(a.def) - firstNight(b.def) || a.kind - b.kind);
 
 export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Pebble]: pebble,

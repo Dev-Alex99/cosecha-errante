@@ -153,8 +153,8 @@ describe('an id does not compile', () => {
     ['the look of a stage', 'crops/corn', "ripe: { sprite: 'ripeCorn', motion: swell },", ''],
     ['the sound of using a crop', 'crops/corn', "use: { show: null, sound: 'burst' },", 'use: { show: null },'],
     ['the sound of a shot', 'enemies/wasp', "sound: 'missing',", ''],
-    ['what is seen of an event', 'events', "show: null, sound: 'night'", "sound: 'night'"],
-    ['the sound of what a player does', 'player', "show: null, sound: 'dash'", 'show: null'],
+    ['what is seen of an event', 'events', "show: null, clip: null, sound: 'night'", "clip: null, sound: 'night'"],
+    ['the sound of what a player does', 'player', "show: null, clip: null, sound: 'dash'", 'show: null'],
   ])('a card without %s', (_, name, from, to) => {
     expect(broken([`packages/${card(name)}`, from, to])).toEqual([card(name)]);
   });

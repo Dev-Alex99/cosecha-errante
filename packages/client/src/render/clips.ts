@@ -1,16 +1,46 @@
 import type { Sprite } from 'pixi.js';
-import type { Assets, SpriteName } from '../art/atlas.ts';
+import { TICK_RATE } from '@ce/shared';
+import type { Assets, ClipArt, ClipName, SpriteName } from '../art/atlas.ts';
+import { frameAt, lengthOf } from '../art/timeline.ts';
+import type { Figure } from './figure.ts';
 
-/** What a body looks like while it does one thing. Today, a still image that code moves. */
-export interface Clip {
+/** A still image that code moves, until somebody draws it. */
+export interface Still {
   sprite: SpriteName;
   motion: Motion;
   tint?: number;
 }
 
+/** Drawn frame by frame, in art/drawings/. */
+export interface Drawn {
+  clip: ClipName;
+  /**
+   * What says which frame it is. `time`: a loop goes on by itself, and the rest starts with the state. The other two
+   * follow the simulation, so that the frame of the blow is seen when the blow lands and not when the clip gets there.
+   */
+  pace: 'time' | 'toBlow' | 'fromBlow';
+  /** Instead of it, while it stays in the same place. */
+  resting?: ClipName;
+}
+
+/** What a body looks like while it does one thing. */
+export type Clip = Still | Drawn;
+export const isDrawn = (clip: Clip): clip is Drawn => 'clip' in clip;
+
+export const play = (clip: ClipName, resting?: ClipName): Drawn => ({ clip, pace: 'time', resting });
+/** For the state that warns, which must say in shared how many `ticks` it lasts: it ends in the frame of the blow. */
+export const toBlow = (clip: ClipName): Drawn => ({ clip, pace: 'toBlow' });
+/** For the state that starts when the blow lands: it starts in the frame of the blow. */
+export const fromBlow = (clip: ClipName): Drawn => ({ clip, pace: 'fromBlow' });
+
+/** What an icon or something that flies off shows of it. */
+export const pictureOf = (clip: Clip): SpriteName | ClipName => (isDrawn(clip) ? clip.clip : clip.sprite);
+
 /** What is seen over any clip while a blow lands on that body. */
 export interface Overlay {
   tint: number;
+  /** Plays whole on top of the body. */
+  clip?: ClipName;
 }
 
 /** What a body is doing at the moment that is drawn. Whoever draws it fills in what it knows. */
@@ -21,11 +51,15 @@ export interface Stance {
   id: number;
   flip: 1 | -1;
   moving: boolean;
+  /** Pixels over the ground. Its shadow stays there. */
+  lift: number;
   /** Ticks it has been doing it, and those left until it ends or 0 if nobody knows. With decimals. */
   age: number;
   left: number;
   /** Of a plant: how far it is through its stage, from 0 to 1. */
   progress: number;
+  /** Of a player. */
+  color: number;
 }
 
 export const createStance = (): Stance => ({
@@ -33,19 +67,42 @@ export const createStance = (): Stance => ({
   id: 0,
   flip: 1,
   moving: false,
+  lift: 0,
   age: 0,
   left: 0,
   progress: 0,
+  color: 0xffffff,
 });
 
+/** Ticks between two bodies that follow each other, so that their loops do not go in step. */
+const APART = 5;
+
+/** How far it is into its clip, in ticks. */
+export function ticksInto({ pace }: Drawn, { timeline }: ClipArt, { time, id, age, left }: Stance): number {
+  if (pace === 'toBlow') return timeline.blow - left;
+  if (pace === 'fromBlow') return timeline.blow + age;
+  return timeline.loop ? time * TICK_RATE + id * APART : age;
+}
+
 /** Draws a clip with its feet at a point of the world. It says everything about the body, so nothing stays from before. */
-export function pose(assets: Assets, body: Sprite, clip: Clip, x: number, y: number, stance: Stance): void {
-  body.texture = assets.sprite(clip.sprite);
-  body.position.set(x, y);
-  body.scale.set(stance.flip, 1);
-  body.rotation = 0;
-  body.tint = clip.tint ?? 0xffffff;
-  clip.motion(body, stance);
+export function pose(assets: Assets, figure: Figure, clip: Clip, x: number, y: number, stance: Stance): void {
+  if (isDrawn(clip)) {
+    const art = assets.clip(clip.resting !== undefined && !stance.moving ? clip.resting : clip.clip);
+    figure.draw(art, frameAt(art.timeline, ticksInto(clip, art, stance)), x, y, stance);
+    return;
+  }
+  figure.still(assets.sprite(clip.sprite), x, y, stance, clip.tint ?? 0xffffff);
+  clip.motion(figure.body, stance);
+}
+
+/** Draws a clip that plays once and then is not seen any more. False when it is over. */
+export function playOnce(figure: Figure, art: ClipArt, ticks: number, x: number, y: number, stance: Stance): boolean {
+  if (ticks >= lengthOf(art.timeline)) {
+    figure.hide();
+    return false;
+  }
+  figure.draw(art, frameAt(art.timeline, ticks), x, y, stance);
+  return true;
 }
 
 export type Motion = (body: Sprite, stance: Stance) => void;

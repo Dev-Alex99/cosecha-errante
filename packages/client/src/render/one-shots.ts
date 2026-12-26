@@ -1,0 +1,50 @@
+import type { ClipArt } from '../art/atlas.ts';
+import { TICK_RATE } from '@ce/shared';
+import { createStance, playOnce } from './clips.ts';
+import { Figure } from './figure.ts';
+import type { Scene } from './layers.ts';
+
+interface OneShot {
+  figure: Figure;
+  /** Null when it is free for the next one. */
+  art: ClipArt | null;
+  x: number;
+  y: number;
+  lift: number;
+  flip: 1 | -1;
+  since: number;
+}
+
+/** What plays whole at a point, even if whoever did it is gone: the death of an enemy, what is seen of a blow. */
+export class OneShots {
+  private readonly all: OneShot[] = [];
+  private readonly stance = createStance();
+  private readonly scene: Scene;
+
+  constructor(scene: Scene) {
+    this.scene = scene;
+  }
+
+  /** The point is where its feet go. */
+  add(art: ClipArt, x: number, y: number, flip: 1 | -1 = 1, lift = 0): void {
+    const { layers, assets, time } = this.scene;
+    let one = this.all.find((o) => o.art === null);
+    if (!one) {
+      one = { figure: new Figure(layers, assets.sprite('px')), art, x, y, lift, flip, since: time };
+      this.all.push(one);
+    }
+    Object.assign(one, { art, x, y, lift, flip, since: time });
+  }
+
+  draw(): void {
+    const { stance } = this,
+      { time } = this.scene;
+    for (const one of this.all) {
+      if (!one.art) continue;
+      stance.flip = one.flip;
+      stance.lift = one.lift;
+      if (!playOnce(one.figure, one.art, (time - one.since) * TICK_RATE, one.x, one.y, stance)) one.art = null;
+      one.figure.depth = one.y;
+    }
+  }
+}

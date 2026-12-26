@@ -31,6 +31,14 @@ export function playerOf({ players }: Snapshot, id: number): PlayerView | undefi
   return undefined;
 }
 
+/** Ticks before its time that an event is shown: at most a frame early, instead of a frame late. */
+const EARLY = 0.5;
+/** Whether what happened in a tick is already seen when the screen shows the moment `now`. */
+export const happened = (tick: number, now: number): boolean => tick <= now + EARLY;
+
+/** Whether what `b` tells has already happened. Until then, whoever is not in `b` any more is still there. */
+export const arrived = ({ a, b, t }: Moment): boolean => happened(b.tick, b.tick - (1 - t) * (b.tick - a.tick));
+
 export interface Doing {
   state: string;
   age: number;

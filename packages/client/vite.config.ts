@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
+import { packDrawings } from '../../scripts/arte/dev.ts';
 import { devPorts } from '../../scripts/dev-ports.mjs';
 import { precompress } from '../../scripts/precompress.ts';
 
@@ -20,6 +21,6 @@ export default defineConfig(({ mode }) => {
       proxy: { '/ws': { target: `ws://127.0.0.1:${ports.server}`, ws: true } },
     },
     build: { target: 'es2023', assetsInlineLimit: 0 },
-    plugins: [precompress()],
+    plugins: [precompress(), packDrawings()],
   };
 });

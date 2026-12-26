@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, KeyInput, Page } from 'puppeteer-core';
-import { CROPS, ENEMIES, PLOTS, Phase, Stage } from '../../packages/shared/src/index.ts';
+import { CROPS, ENEMIES, EnemyKind, PLOTS, Phase, Stage } from '../../packages/shared/src/index.ts';
 import type { Scenario } from '../../packages/shared/src/scenarios.ts';
 import { isSoftware } from './browser.ts';
 import type { Direction, Focus, Options, Step } from './options.ts';
@@ -205,14 +205,16 @@ export class Session {
 
   private async subjectOf(focus: Focus): Promise<Subject> {
     if (focus === 'mira') return this.page.evaluate(() => window.__ver.target());
-    if (focus !== 'enemigo' && focus !== 'parcela') return 'player';
+    if (focus === 'jugador' || focus === 'todo') return 'player';
     const { players, enemies } = this.server.world;
     const me = players.get(0)!.mover;
     const nearest = <T extends { x: number; y: number }>(all: readonly T[]): T | undefined =>
       all.toSorted((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
     if (focus === 'parcela') return { ...nearest(PLOTS)! };
-    const enemy = nearest(enemies);
-    if (!enemy) throw new Error('rafaga: no hay ningún enemigo al que seguir');
+    const wanted = (kind: number): boolean => focus === 'enemigo' || kindName(kind) === focus;
+    const enemy = nearest(enemies.filter(({ kind }) => wanted(kind)));
+    if (!enemy)
+      throw new Error(`rafaga: no hay ningún enemigo${focus === 'enemigo' ? '' : ` de tipo ${focus}`} al que seguir`);
     return { x: enemy.x, y: enemy.y, enemy: enemy.id };
   }
 
@@ -286,6 +288,11 @@ export class Session {
     return `fase=${PHASES.get(w.phase)} día=${w.day} enemigos=${w.enemies.length} vida=${Math.ceil(w.beastHp)}`;
   }
 }
+
+const kindName = (kind: number): string | undefined =>
+  Object.entries(EnemyKind)
+    .find(([, id]) => id === kind)?.[0]
+    .toLowerCase();
 
 function keysOf(to: Direction | null): KeyInput[] {
   return (to ?? '').split('').map((letter) => `Key${letter.toUpperCase()}` as KeyInput);

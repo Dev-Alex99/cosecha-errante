@@ -6,7 +6,7 @@ import { stripVTControlCharacters } from 'node:util';
 
 /** One stage after another. The lanes of a stage run at the same time, and never use more than three cores together. */
 const STAGES = [
-  [['typecheck'], ['format:check', 'lint']],
+  [['typecheck'], ['format:check', 'arte:check', 'lint']],
   // Vitest takes two cores.
   [['test'], ['equilibrio:corto', 'build', 'humo', 'medir:ci']],
 ];

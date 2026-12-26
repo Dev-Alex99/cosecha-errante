@@ -1,5 +1,5 @@
 import type { Container, Sprite } from 'pixi.js';
-import type { Assets, SpriteName } from '../art/atlas.ts';
+import type { Assets, ClipName, SpriteName } from '../art/atlas.ts';
 import { addSprite } from './layers.ts';
 import { lerp } from './moment.ts';
 
@@ -36,7 +36,7 @@ export class Fx {
     this.shake = Math.max(this.shake, strength);
   }
 
-  add(name: SpriteName, x: number, y: number, o: Partial<Omit<Particle, 's'>> & { tint?: number }): void {
+  add(name: SpriteName | ClipName, x: number, y: number, o: Partial<Omit<Particle, 's'>> & { tint?: number }): void {
     if (this.particles.length >= MAX_PARTICLES) return;
     const s = this.spare.pop() ?? addSprite(this.layer, this.assets.sprite('px'));
     s.texture = this.assets.sprite(name);

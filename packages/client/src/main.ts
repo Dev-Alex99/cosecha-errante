@@ -6,6 +6,7 @@ import { $, Hud } from './hud.ts';
 import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
 import { View } from './render/view.ts';
+import { MissingArt } from './art/atlas.ts';
 import { onPlay, toggleMute, unlockAudio } from './sound/audio.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -33,6 +34,8 @@ try {
   await view.init($('#stage'));
 } catch (cause) {
   $('#play').hidden = true;
+  if (cause instanceof MissingArt)
+    $('#unsupported').textContent = 'No se pudieron descargar los dibujos. Revisa tu red y recarga la página.';
   $('#unsupported').hidden = false;
   throw cause;
 }

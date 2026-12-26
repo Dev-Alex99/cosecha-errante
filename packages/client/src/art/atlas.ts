@@ -1,7 +1,13 @@
 import { Rectangle, Texture } from 'pixi.js';
 import { ground, head, hide, shell } from './beast.ts';
+import type { LayerName } from './drawing.ts';
 import { DIGITS, DRAWINGS, PLAYER_COLORS, PLAYER_SHADES, type Drawing } from './drawings.ts';
+import packed from './packed/common.json' with { type: 'json' };
 import { canvas, paint, radial, type Img } from './paint.ts';
+import { timelineOf, type Timeline } from './timeline.ts';
+
+/** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */
+export type ClipName = keyof typeof packed.clips;
 
 /** Those drawn by hand, and those that code makes below. */
 export type SpriteName =
@@ -14,26 +20,105 @@ export type SpriteName =
   | `player${number}`
   | `d${number}`;
 
+/** Part of the atlas, held by the point where whoever is drawn stands: a fraction of its size, as anchors are. */
+export interface Frame {
+  texture: Texture;
+  ax: number;
+  ay: number;
+}
+
+export interface ClipArt {
+  timeline: Timeline;
+  /** One for each moment of the timeline. Null where there is nothing to see. */
+  layers: Readonly<Partial<Record<LayerName, readonly (Frame | null)[]>>>;
+  /** From the feet to the top of its entity when it is not doing anything special. */
+  height: number;
+}
+
 export interface Assets {
-  sprite(name: SpriteName): Texture;
-  image(name: SpriteName): HTMLCanvasElement;
+  /** Of a clip, how it starts. */
+  sprite(name: SpriteName | ClipName): Texture;
+  image(name: SpriteName | ClipName): HTMLCanvasElement;
+  clip(name: ClipName): ClipArt;
   shell: Texture;
   head: Texture;
   leg: Texture;
   ground: Texture;
 }
 
-function texture(c: HTMLCanvasElement): Texture {
+function texture(c: HTMLCanvasElement | HTMLImageElement): Texture {
   const t = Texture.from(c);
   t.source.scaleMode = 'nearest';
   return t;
 }
 
+interface PackedClip {
+  ticks: readonly number[];
+  loop: boolean;
+  impact: number | null;
+  layers: Partial<Record<LayerName, readonly number[]>>;
+}
+const CLIPS: readonly (readonly [string, PackedClip])[] = Object.entries(packed.clips);
+const entityOf = (clip: string): string => clip.split('.')[0];
+
+/** The picture with the frames of every clip did not arrive. */
+export class MissingArt extends Error {}
+
+export async function loadSheet(): Promise<HTMLImageElement> {
+  const sheet = new Image();
+  sheet.src = new URL('./packed/common.webp', import.meta.url).href;
+  try {
+    await sheet.decode();
+  } catch (cause) {
+    throw new MissingArt('the atlas did not load', { cause });
+  }
+  return sheet;
+}
+
+function clipsOf(sheet: HTMLImageElement): Map<string, ClipArt> {
+  const { source } = texture(sheet);
+  const frames = packed.frames.map(([x, y, width, height, left, top]): Frame => ({
+    texture: new Texture({ source, frame: new Rectangle(x, y, width, height) }),
+    ax: -left / width,
+    ay: -top / height,
+  }));
+  const heights = new Map<string, number>();
+  for (const [name, { loop, layers }] of CLIPS) {
+    if (!loop) continue;
+    const tops = (layers.body ?? []).map((n) => (n < 0 ? 0 : -packed.frames[n][5]));
+    heights.set(entityOf(name), Math.max(heights.get(entityOf(name)) ?? 0, ...tops));
+  }
+  return new Map(
+    CLIPS.map(([name, clip]) => [
+      name,
+      {
+        timeline: timelineOf(clip),
+        layers: Object.fromEntries(
+          Object.entries(clip.layers).map(([layer, list]) => [layer, list.map((n) => (n < 0 ? null : frames[n]))]),
+        ),
+        height: heights.get(entityOf(name)) ?? 0,
+      },
+    ]),
+  );
+}
+
+/** The first thing that is seen of a clip, for icons. */
+const firstOf = ({ layers }: ClipArt): Texture =>
+  (layers.body ?? layers.glow ?? layers.ground)!.find((f) => f)!.texture;
+
+function cut(sheet: HTMLImageElement, { frame }: Texture): HTMLCanvasElement {
+  const { x, y, width, height } = frame;
+  const [c, g] = canvas(width, height);
+  g.drawImage(sheet, x, y, width, height, 0, 0, width, height);
+  return c;
+}
+
 /**
- * Todo el arte se genera al arrancar: cero descargas y un único atlas,
- * así la GPU dibuja casi todas las entidades en un solo lote.
+ * What nobody has drawn yet frame by frame is painted here when the game starts, in an atlas of its own. The graphics
+ * card takes both at once, so almost every entity still goes in a single batch.
  */
-export function buildAssets(): Assets {
+export function buildAssets(sheet: HTMLImageElement): Assets {
+  const clips = clipsOf(sheet);
   const images = new Map<string, Img>();
   for (const [name, art] of Object.entries<Drawing>(DRAWINGS)) if (name !== 'player') images.set(name, paint(art));
   PLAYER_COLORS.forEach((c, i) => images.set(`player${i}`, paint(DRAWINGS.player, { c, C: PLAYER_SHADES[i] })));
@@ -99,13 +184,16 @@ export function buildAssets(): Assets {
   const { source } = texture(atlas);
   const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
 
+  for (const [name, art] of clips) textures.set(name, firstOf(art));
+
   return {
     sprite: (n) => {
       const t = textures.get(n);
       if (!t) throw new Error(`Falta el sprite ${n}`);
       return t;
     },
-    image: (n) => images.get(n)!,
+    image: (n) => images.get(n) ?? cut(sheet, textures.get(n)!),
+    clip: (n) => clips.get(n)!,
     shell: texture(shell()),
     head: texture(head()),
     leg: texture(hide(92, 74)),

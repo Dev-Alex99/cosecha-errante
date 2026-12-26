@@ -1,7 +1,8 @@
 import { Application, Container, TilingSprite } from 'pixi.js';
-import { ARENA_RX, ARENA_RY } from '@ce/shared';
-import { buildAssets, type Assets } from '../art/atlas.ts';
+import { ARENA_RX, ARENA_RY, type EnemyKind } from '@ce/shared';
+import { buildAssets, loadSheet, type Assets } from '../art/atlas.ts';
 import type { Act } from '../entities/card.ts';
+import { ENEMY_CARDS } from '../entities/index.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
@@ -10,6 +11,7 @@ import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
 import type { FrameData } from './moment.ts';
+import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
 import { Shots } from './shots.ts';
 
@@ -30,9 +32,12 @@ export class View {
   private players!: Players;
   private enemies!: Enemies;
   private shots!: Shots;
+  private oneShots!: OneShots;
 
   async init(host: HTMLElement): Promise<void> {
-    await this.app.init({
+    // Asked for at once: the picture travels while the graphics card gets ready.
+    const sheet = loadSheet();
+    const ready = this.app.init({
       // As a list there is no fallback: Pixi's canvas renderer paints the lights wrong and reports no error.
       preference: ['webgl'],
       background: '#5f7550',
@@ -41,8 +46,9 @@ export class View {
       autoStart: false,
       powerPreference: 'high-performance',
     });
+    await Promise.all([ready, sheet]);
     host.append(this.app.canvas);
-    this.assets = buildAssets();
+    this.assets = buildAssets(await sheet);
     this.build();
   }
 
@@ -64,6 +70,7 @@ export class View {
     this.players = new Players(this.scene);
     this.enemies = new Enemies(this.scene);
     this.shots = new Shots(this.scene);
+    this.oneShots = new OneShots(this.scene);
   }
 
   /**
@@ -110,6 +117,7 @@ export class View {
       this.shots.draw(f);
       this.farm.drawPickups(f);
     }
+    this.oneShots.draw();
     lights.end();
     fx.step(dt);
     this.app.render();
@@ -142,8 +150,18 @@ export class View {
   }
 
   /** What is seen of something that happens there. */
-  show({ show }: Act, x: number, y: number, a: number): void {
+  show({ show, clip }: Act, x: number, y: number, a: number): void {
     show?.(this.scene.fx, x, y, a);
+    if (clip) this.oneShots.add(this.assets.clip(clip), x, y);
+  }
+
+  /** The drawing of a death takes the place of its enemy as it was last seen, on the same frame that takes it away. */
+  showDeath(kind: EnemyKind, x: number, y: number): void {
+    const { show, clip } = ENEMY_CARDS[kind].death;
+    show?.(this.scene.fx, x, y, kind);
+    if (!clip) return;
+    const { feet, lift, flip } = this.enemies.last(kind, x, y);
+    this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, flip, lift);
   }
 
   hurtShake(): void {

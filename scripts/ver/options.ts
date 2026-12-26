@@ -1,10 +1,12 @@
 import { parseArgs } from 'node:util';
-import { CROP_COUNT } from '../../packages/shared/src/index.ts';
+import { CROP_COUNT, EnemyKind } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
 import type { Net } from './wire.ts';
 
 const DIRECTIONS = ['w', 'a', 's', 'd', 'wa', 'wd', 'sa', 'sd'] as const;
-const FOCUSES = ['jugador', 'mira', 'todo', 'enemigo', 'parcela'] as const;
+/** By the name of its id: tick, wasp... */
+const KINDS = Object.keys(EnemyKind).map((name) => name.toLowerCase()) as Lowercase<keyof typeof EnemyKind>[];
+const FOCUSES = ['jugador', 'mira', 'todo', 'parcela', 'enemigo', ...KINDS] as const;
 const BROWSERS = ['chrome', 'firefox'] as const;
 
 export type Direction = (typeof DIRECTIONS)[number];
@@ -42,7 +44,8 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   esperar:<ms>
   captura                            pantalla entera
   rafaga:<n>:<ms>[:foco]             n fotogramas (2-24), uno cada ms, en una sola imagen. Foco: jugador, mira, todo,
-                                     o enemigo o parcela: el más cercano al jugador cuando empieza, y lo sigue
+                                     o parcela, enemigo, ${KINDS.join(', ')}:
+                                     el más cercano al jugador cuando empieza, y lo sigue
 Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomba desde el principio.
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
 estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye.

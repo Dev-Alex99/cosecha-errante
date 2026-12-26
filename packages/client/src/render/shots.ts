@@ -1,15 +1,15 @@
-import type { Sprite } from 'pixi.js';
 import { SHOTS, type ShotKind } from '@ce/shared';
 import { SHOT_CARDS } from '../entities/index.ts';
 import { createStance, pose } from './clips.ts';
-import { addSprite, type Scene } from './layers.ts';
+import { Figure } from './figure.ts';
+import type { Scene } from './layers.ts';
 import { lerp, type FrameData } from './moment.ts';
 
 /** They fly at the height of the chest. */
 const HEIGHT = 5;
 
 export class Shots {
-  private readonly sprites: Sprite[] = [];
+  private readonly figures: Figure[] = [];
   private used = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
@@ -28,17 +28,20 @@ export class Shots {
       this.drawOne(s.kind, lerp(o.x, s.x, t), lerp(o.y, s.y, t), s.life);
     }
     for (const g of ghosts) this.drawOne(g.kind, g.x, g.y, g.life);
-    for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
+    for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();
   }
 
   private drawOne(kind: ShotKind, x: number, y: number, life: number): void {
     const { assets, layers, lights } = this.scene;
-    const s = (this.sprites[this.used] ??= addSprite(layers.shots, assets.sprite('px')));
+    const s = (this.figures[this.used] ??= new Figure(layers, assets.sprite('px'), {
+      parent: layers.shots,
+      hold: 0.5,
+    }));
     this.used++;
     const { clip, light } = SHOT_CARDS[kind];
     this.stance.left = life;
-    s.visible = true;
-    pose(assets, s, clip, x, y - HEIGHT, this.stance);
+    this.stance.lift = HEIGHT;
+    pose(assets, s, clip, x, y, this.stance);
     if (light) lights.add(x, y, light);
   }
 }

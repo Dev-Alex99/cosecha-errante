@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { createServer, type AddressInfo } from 'node:net';
+import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { loadConfigFromFile } from 'vite';
 import { describe, expect, it } from 'vitest';
@@ -48,9 +48,10 @@ describe('pnpm dev', () => {
     });
 
   it('starts nothing when either port is taken, and says how to choose others', async () => {
-    const holder = createServer().listen(0, '127.0.0.1');
+    // Not a port chosen by the system: its neighbour would often belong to another program.
+    const { server: port } = devPorts({}, join(ROOT, 'dev.test'));
+    const holder = createServer().listen(port, '127.0.0.1');
     await once(holder, 'listening');
-    const { port } = holder.address() as AddressInfo;
     for (const base of [port, port - 1]) {
       const { status, stdout, stderr } = dev(base);
       expect(status).toBe(1);

@@ -103,12 +103,21 @@ const SFX = {
 };
 export type SfxName = keyof typeof SFX;
 
+let listener: (name: SfxName) => void = () => {};
+/** For `pnpm ver`, which writes down every sound. */
+export function onPlay(listen: typeof listener): void {
+  listener = listen;
+}
+
 export function play(name: SfxName): void {
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx) return;
   // Diez golpes en el mismo instante suenan a ruido: como mucho uno cada 35 ms por tipo.
-  if (ctx.currentTime - (lastPlayed.get(name) ?? -1) < 0.035) return;
-  lastPlayed.set(name, ctx.currentTime);
-  SFX[name]();
+  // The page's clock and not the audio one, which `pnpm ver` cannot stop.
+  const now = performance.now();
+  if (now - (lastPlayed.get(name) ?? -Infinity) < 35) return;
+  lastPlayed.set(name, now);
+  listener(name);
+  if (ctx.state === 'running') SFX[name]();
 }
 export function toggleMute(): boolean {
   if (!ctx) return false;

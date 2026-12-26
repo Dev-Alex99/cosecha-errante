@@ -1,7 +1,7 @@
 import '@fontsource/jersey-15/latin-400.css';
 import './style.css';
 import { Phase, type ClientMessage, type RosterEntry, type ServerMessage } from '@ce/shared';
-import { toggleMute, unlockAudio } from './audio.ts';
+import { onPlay, toggleMute, unlockAudio } from './audio.ts';
 import { Game } from './game.ts';
 import { $, Hud } from './hud.ts';
 import { Controls } from './input.ts';
@@ -171,6 +171,7 @@ if (import.meta.env.MODE !== 'production')
   Object.assign(window, {
     __ce: {
       view,
+      onPlay,
       get game() {
         return game;
       },

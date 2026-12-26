@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, isSoftware } from './ver/browser.ts';
 import { parseOptions, parseSteps } from './ver/options.ts';
@@ -37,7 +38,7 @@ describe('the command line', () => {
     ['esperar:1e3', '"1e3" no vale'],
     ['usar:4', '"4" no vale'],
     ['rafaga:25:50', '"25" no vale'],
-    ['rafaga:8:50:cielo', '"cielo" no vale'],
+    ['rafaga:8:50:cielo', '"cielo" no vale; usa jugador, mira, todo, enemigo, parcela'],
   ])('rejects the step %s', (step, message) => {
     expect(() => parseSteps(step)).toThrow(message);
   });
@@ -121,6 +122,30 @@ describe('in a browser', { timeout: 60_000 }, () => {
       { archivo: '01.png', ms: 150, fotogramas: 3 },
       { archivo: '02.png', ms: 400 },
     ]);
+  });
+
+  it('writes down each sound when it plays, and a burst follows an enemy until after its death', async () => {
+    const scenario: Scenario = {
+      ...SCENARIOS.granja,
+      setUp: (w) => {
+        SCENARIOS.granja.setUp(w);
+        const { x, y } = w.players.get(0)!.mover;
+        w.spawnEnemy(EnemyKind.Tick, x + 90, y)!.hp = 1;
+      },
+    };
+    const steps = 'apuntar:300:31 disparar rafaga:5:100:enemigo rafaga:2:50:enemigo';
+    const { ok, text, dir } = await play('sounds', steps, { scenario });
+    // The first burst goes on after the kill; the second finds nobody.
+    expect(ok).toBe(false);
+    expect(text).toContain('no hay ningún enemigo');
+    const state = JSON.parse(readFileSync(join(dir, 'estado.json'), 'utf8'));
+    expect(state.capturas[0]).toEqual({ archivo: '01.png', ms: 500, fotogramas: 5 });
+    const sounds: { ms: number; sonido: string }[] = state.sonidos;
+    expect(sounds.map((s) => s.sonido)).toEqual(['shoot', 'hit', 'kill']);
+    const [shoot, hit, kill] = sounds.map((s) => s.ms);
+    expect(shoot).toBeLessThanOrEqual(50);
+    expect(hit).toBeGreaterThan(shoot + 100);
+    expect(kill).toBe(hit);
   });
 
   it('fails on a console error', async () => {

@@ -4,11 +4,11 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, KeyInput, Page } from 'puppeteer-core';
 import { build } from 'vite';
-import { CROPS, ENEMIES, Phase, Stage } from '../../packages/shared/src/index.ts';
+import { CROPS, ENEMIES, PLOTS, Phase, Stage } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { isSoftware, openBrowser, type OpenBrowser } from './browser.ts';
 import type { Direction, Focus, Options, Step } from './options.ts';
-import { installBench, joinPictures, readRenderer, type Reply } from './page.ts';
+import { installBench, joinPictures, readRenderer, type Reply, type Subject } from './page.ts';
 import { ScenarioServer } from './server.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -66,10 +66,11 @@ class Session {
   readonly console: string[] = [];
   readonly consoleErrors: string[] = [];
   readonly pictures: { archivo: string; ms: number; fotogramas?: number }[] = [];
+  readonly sounds: { ms: number; sonido: string }[] = [];
   renderer = '';
   /** Game time since the first step. */
   time = 0;
-  private last: Reply = { sent: 0, tick: -1, phase: -1 };
+  private last: Reply = { sent: 0, tick: -1, phase: -1, sounds: [] };
   private walking: Direction | null = null;
   private acted = false;
   private readonly releases: { at: number; keys: KeyInput[] }[] = [];
@@ -126,6 +127,7 @@ class Session {
     await this.advance(SETTLE_MS, 100);
     server.run(this.options.net);
     this.time = 0;
+    this.sounds.length = 0;
   }
 
   /** Puppeteer's own wait uses the timers of the page in Firefox, and those only move with `frame`. */
@@ -145,6 +147,7 @@ class Session {
       this.time += dt;
       this.server.advance(dt);
       this.last = await this.page.evaluate((d, n) => window.__ver.frame(d, n), dt, this.server.delivered);
+      for (const sonido of this.last.sounds) this.sounds.push({ ms: Math.round(this.time), sonido });
       await this.server.receive(this.last.sent);
       while (this.releases.length > 0 && this.releases[0].at <= this.time)
         for (const key of this.releases.shift()!.keys) await this.page.keyboard.up(key);
@@ -226,14 +229,28 @@ class Session {
     this.save(await this.page.screenshot());
   }
 
+  private async subjectOf(focus: Focus): Promise<Subject> {
+    if (focus === 'mira') return this.page.evaluate(() => window.__ver.target());
+    if (focus !== 'enemigo' && focus !== 'parcela') return 'player';
+    const { players, enemies } = this.server.world;
+    const me = players.get(0)!.mover;
+    const nearest = <T extends { x: number; y: number }>(all: readonly T[]): T | undefined =>
+      all.toSorted((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
+    if (focus === 'parcela') return { ...nearest(PLOTS)! };
+    const enemy = nearest(enemies);
+    if (!enemy) throw new Error('rafaga: no hay ningún enemigo al que seguir');
+    return { x: enemy.x, y: enemy.y, enemy: enemy.id };
+  }
+
   private async burst(frames: number, every: number, focus: Focus): Promise<void> {
     const { width, height } = this.options.size;
     const crop = focus === 'todo' ? { width, height } : CROP;
+    const subject = await this.subjectOf(focus);
     const start = this.time;
     const pictures: { png: string; label: string }[] = [];
     for (let i = 0; i < frames; i++) {
       await this.advance(every);
-      const at = await this.page.evaluate((f) => window.__ver.subject(f), focus);
+      const at = await this.page.evaluate((s) => window.__ver.locate(s), subject);
       const fit = (centre: number, size: number, max: number): number =>
         Math.round(Math.max(0, Math.min(max - size, centre - size / 2)));
       const clip = { x: fit(at.x, crop.width, width), y: fit(at.y, crop.height, height), ...crop };
@@ -260,6 +277,7 @@ class Session {
       webgl: this.renderer,
       ms: Math.round(this.time),
       capturas: this.pictures,
+      sonidos: this.sounds,
       fase: PHASES.get(w.phase),
       día: w.day,
       noche: w.night,
@@ -279,6 +297,13 @@ class Session {
       enemigos: w.enemies.map((e) => ({ tipo: ENEMIES[e.kind].name, ...at(e), vida: Math.ceil(e.hp) })),
       parcelas: w.plots.map((p) => `${STAGES.get(p.stage)}${p.stage === Stage.Empty ? '' : ` ${CROPS[p.crop].name}`}`),
     };
+  }
+
+  /** Each sound once, with how many times it played. */
+  heard(): string {
+    const count = new Map<string, number>();
+    for (const { sonido } of this.sounds) count.set(sonido, (count.get(sonido) ?? 0) + 1);
+    return [...count].map(([name, n]) => (n > 1 ? `${name}×${n}` : name)).join(' ') || 'ninguno';
   }
 
   summary(): string {
@@ -351,7 +376,7 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
   }
   const pictures = session?.pictures.map((p) => p.archivo).join(' ') || 'ninguna';
   lines.push(
-    `capturas en ${relative(ROOT, dir)}/: ${pictures} · ${played ? 'estado.json · ' : ''}` +
+    `capturas en ${relative(ROOT, dir)}/: ${pictures} · ${played ? `estado.json · sonidos: ${session?.heard()} · ` : ''}` +
       `consola.log (${consoleErrors.length} errores) · servidor.log (${serverErrors.length} errores)`,
   );
   return { ok, text: lines.join('\n'), dir };

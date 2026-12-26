@@ -1,27 +1,26 @@
 import {
-  CORN_SHOT,
   CROPS,
-  Crop,
   DT,
   Did,
   ENEMIES,
   Ev,
   MOUTH,
-  PEBBLE,
   Phase,
-  Shot,
   Stage,
   TICK_RATE,
   canUseCrop,
   copyMover,
   createMover,
   decodeSnapshot,
+  launchFlight,
   nearestPlot,
+  slingshot,
+  stepFlight,
   stepMover,
   type GameEvent,
   type PlayerInput,
   type PlayerView,
-  type ShotKind,
+  type ShotBirth,
   type Snapshot,
 } from '@ce/shared';
 import { play, type SfxName } from './audio.ts';
@@ -178,18 +177,12 @@ export class Game {
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
       if (did & Did.Dash) play('dash');
       if (did & Did.Fire) {
-        this.ghost(Shot.Pebble, this.aim, PEBBLE.speed, PEBBLE.life);
+        this.ghost(slingshot(this.aim));
         play('shoot');
       }
-      if (did & Did.Use && input.crop === Crop.Corn) {
-        for (let i = 0; i < CORN_SHOT.pellets; i++) {
-          this.ghost(
-            Shot.Kernel,
-            this.aim + (i / (CORN_SHOT.pellets - 1) - 0.5) * CORN_SHOT.spread,
-            CORN_SHOT.speed,
-            CORN_SHOT.life,
-          );
-        }
+      const volley = did & Did.Use ? CROPS[input.crop].volley?.(this.aim) : undefined;
+      if (volley) {
+        for (const shot of volley) this.ghost(shot);
         play('burst');
       }
       if (did & Did.Use && s.stock[input.crop] === 1)
@@ -199,23 +192,15 @@ export class Game {
     this.link.sendInput(input);
 
     this.ghosts = this.ghosts.filter((g) => {
-      g.x += g.vx * DT;
-      g.y += g.vy * DT;
+      stepFlight(g);
       for (const e of s.enemies.values())
         if (Math.hypot(e.x - g.x, e.y - g.y) < ENEMIES[e.kind].radius + 4) return false;
-      return --g.life > 0;
+      return g.life > 0;
     });
   }
 
-  private ghost(kind: ShotKind, a: number, speed: number, life: number): void {
-    this.ghosts.push({
-      kind,
-      x: this.mover.x,
-      y: this.mover.y,
-      vx: Math.cos(a) * speed,
-      vy: Math.sin(a) * speed,
-      life,
-    });
+  private ghost(shot: ShotBirth): void {
+    this.ghosts.push({ kind: shot.kind, ...launchFlight(shot, this.mover.x, this.mover.y) });
   }
 
   private trigger(e: GameEvent): void {

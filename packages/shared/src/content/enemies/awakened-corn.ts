@@ -1,5 +1,7 @@
-import type { AwakenedDef } from '../defs.ts';
+import type { AwakenedDef, ShotDef } from '../defs.ts';
 import { Crop } from '../ids.ts';
+
+export const enemyKernel: ShotDef = { predicted: false };
 
 export const awakenedCorn: AwakenedDef = {
   family: 'awakened',

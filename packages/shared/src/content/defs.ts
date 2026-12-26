@@ -1,4 +1,7 @@
-import type { AwakenedKind, CropKind } from './ids.ts';
+import type { Player, Projectile } from '../entities.ts';
+import type { PlayerInput } from '../movement.ts';
+import type { World } from '../world.ts';
+import type { AwakenedKind, CropKind, ShotKind } from './ids.ts';
 
 /** Everything a piece of content must have. A missing part does not compile. Times are in ticks. */
 export interface CropDef {
@@ -17,6 +20,29 @@ export interface CropDef {
   looted: boolean;
   /** What the plant becomes if nobody harvests it. */
   awakened: AwakenedKind;
+  /** The weapon. The unit is already spent. */
+  use(w: World, p: Player, input: PlayerInput): void;
+  /**
+   * What `use` fires, if it only fires shots that go straight from the player: the client shows them without waiting for
+   * the server. Pure, and `use` must fire the same.
+   */
+  volley?(aim: number): ShotBirth[];
+}
+
+/** A shot as it leaves. Its path depends on nothing else. */
+export interface ShotBirth {
+  kind: ShotKind;
+  angle: number;
+  speed: number;
+  life: number;
+  damage: number;
+}
+
+export interface ShotDef {
+  /** The client of whoever fires it already shows it, so it does not draw the one from the server. */
+  predicted: boolean;
+  /** For those that fly over everything until the end of their life. Without this, it hits the first one it touches. */
+  land?(w: World, s: Projectile): void;
 }
 
 interface EnemyBase {

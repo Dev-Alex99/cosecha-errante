@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Btn, Ev, GameHost, encodeInput, decodeInput, type GameEvent } from '@ce/shared';
+import { Btn, CORN_SHOT, Crop, Ev, GameHost, encodeInput, decodeInput, type GameEvent } from '@ce/shared';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
@@ -29,11 +29,18 @@ function table() {
     effect: (e: GameEvent) => void effects.push(e),
     hurtShake() {},
   };
+  const controls = {
+    crop: 0,
+    mouseX: 0,
+    mouseY: 0,
+    buttons: 0,
+    sample: () => ({ mx: 0, my: 0, buttons: controls.buttons }),
+  };
   const game = new Game(
     link,
     view as unknown as View,
     { update() {}, banner() {} } as unknown as Hud,
-    { crop: 0, mouseX: 0, mouseY: 0, sample: () => ({ mx: 0, my: 0, buttons: 0 }) } as unknown as Controls,
+    controls as unknown as Controls,
   );
   const deliver = (steps: number): void => {
     for (let i = 0; i < steps; i++) {
@@ -46,7 +53,7 @@ function table() {
   const shoot = (): void => {
     host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
   };
-  return { host, game, drawn, effects, deliver, shoot };
+  return { host, game, controls, drawn, effects, deliver, shoot };
 }
 
 beforeEach(() => vi.stubGlobal('document', { hidden: false }));
@@ -84,5 +91,24 @@ describe('al volver a la partida', () => {
     deliver(40);
     for (let i = 0; i < 20; i++) game.frame(1 / 60);
     expect(drawn.every((f) => f && Number.isFinite(f.t) && f.a.tick >= f.b.tick - 2)).toBe(true);
+  });
+});
+
+describe('los disparos propios', () => {
+  it.each([
+    ['maíz', Crop.Corn, CORN_SHOT.pellets],
+    ['calabaza', Crop.Pumpkin, 0],
+  ])('al usar %s se ven al instante los que no dependen del servidor', (_, crop, shown) => {
+    const { game, controls, drawn, deliver } = table();
+    game.welcome(0, 2);
+    deliver(4);
+    Object.assign(controls, { crop, buttons: Btn.Use });
+    game.frame(1 / 30);
+    controls.buttons = 0;
+    const frames = drawn.length;
+    expect(drawn.at(-1)!.ghosts).toHaveLength(shown);
+    for (let i = 0; i < CORN_SHOT.life; i++) game.frame(1 / 30);
+    expect(drawn.length).toBeGreaterThan(frames);
+    expect(drawn.at(-1)!.ghosts).toHaveLength(0);
   });
 });

@@ -1,4 +1,5 @@
 import { ARENA_RX, ARENA_RY, DT, HEART_RADIUS, PLAYER } from './config.ts';
+import type { ShotBirth } from './content/defs.ts';
 
 export const Btn = { Fire: 1, Use: 2, Dash: 4, Interact: 8 } as const;
 
@@ -111,4 +112,32 @@ export function stepMover(m: Mover, input: PlayerInput, canUse: boolean): number
     did |= Did.Use;
   }
   return did;
+}
+
+export function angleDiff(a: number, b: number): number {
+  let d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+/** What moves a shot, on the server and in the client that predicts it. */
+export interface Flight {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Ticks it has left. */
+  life: number;
+}
+
+export function launchFlight({ angle, speed, life }: ShotBirth, x: number, y: number): Flight {
+  return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life };
+}
+
+/** The path only depends on how the shot was born: nothing steers it later. */
+export function stepFlight(f: Flight): void {
+  f.x += f.vx * DT;
+  f.y += f.vy * DT;
+  f.life--;
 }

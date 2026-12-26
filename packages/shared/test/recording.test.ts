@@ -19,7 +19,7 @@ type Method<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? 
 
 /**
  * Every public method of World, and whether a game calls it to change the world. If you add one and it does, record it
- * (CALLS and RecordedWorld in recording.ts); the others only read, or are for scenarios and tests.
+ * (CALLS and RecordedWorld in recording.ts); the others only read, or are what happens inside those calls.
  */
 const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   step: true,
@@ -32,6 +32,10 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   walkSpeed: false,
   spawnEnemy: false,
   hurtEnemy: false,
+  defOf: false,
+  shoot: false,
+  launch: false,
+  emit: false,
 };
 
 const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({

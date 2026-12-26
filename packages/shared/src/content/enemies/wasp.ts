@@ -1,4 +1,6 @@
-import type { ParasiteDef } from '../defs.ts';
+import type { ParasiteDef, ShotDef } from '../defs.ts';
+
+export const spit: ShotDef = { predicted: false };
 
 export const wasp: ParasiteDef = {
   family: 'parasite',

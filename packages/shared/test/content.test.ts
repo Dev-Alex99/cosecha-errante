@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AWAKENED_MULT,
+  Awakened,
+  Boss,
+  Btn,
+  CROPS,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  MOUTH,
+  PLOTS,
+  Parasite,
+  Phase,
+  RESTLESS_MULT,
+  SHOTS,
+  Shot,
+  Stage,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  launchFlight,
+  sec,
+  slingshot,
+  type CropKind,
+  type PlayerInput,
+} from '../src/index.ts';
+
+// Rules for any crop, enemy or shot. New content is tested here without writing anything.
+
+const crops = Object.entries(Crop);
+const enemies = Object.entries(EnemyKind);
+
+function playing(): World {
+  const w = new World(7);
+  w.addPlayer(0);
+  w.start();
+  return w;
+}
+function act(w: World, crop: CropKind, buttons: number, at?: { x: number; y: number }): void {
+  const p = w.players.get(0)!;
+  if (at) Object.assign(p.mover, { x: at.x, y: at.y });
+  p.interactCd = 0;
+  const input: PlayerInput = { seq: 1, mx: 0, my: 0, ax: 90, ay: 40, buttons, crop };
+  w.applyInput(0, input);
+}
+
+describe('identificadores', () => {
+  it('los que ya existen no cambian nunca: están en la red y en las partidas grabadas', () => {
+    expect(Crop).toMatchObject({ Corn: 0, Chili: 1, Pumpkin: 2 });
+    expect(EnemyKind).toMatchObject({ Tick: 0, Wasp: 1, Locust: 2, Corn: 3, Chili: 4, Pumpkin: 5 });
+    expect(Shot).toMatchObject({ Pebble: 0, Kernel: 1, Bomb: 2, Spit: 3, EnemyKernel: 4 });
+  });
+
+  it('cada uno sale de los reservados para los suyos', () => {
+    const between = (ids: object, from: number, to: number): void => {
+      for (const id of Object.values(ids).filter((n: number) => n > EnemyKind.Pumpkin)) {
+        expect(id).toBeGreaterThanOrEqual(from);
+        expect(id).toBeLessThanOrEqual(to);
+      }
+    };
+    between(Parasite, 6, 10);
+    between(Awakened, 11, 17);
+    between(Boss, 18, 20);
+    // The store is a list by id.
+    expect(Object.values(Crop)).toEqual(CROPS.map((_, i) => i));
+  });
+});
+
+describe.each(crops)('el cultivo %s', (_, crop) => {
+  const def = CROPS[crop];
+
+  it('se planta, se riega, crece, se cosecha y da de comer', () => {
+    const w = playing();
+    const { stock } = w;
+    act(w, crop, Btn.Interact, PLOTS[0]);
+    act(w, crop, Btn.Interact);
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Growing, crop });
+    for (const [stage, ticks, times] of [
+      [Stage.Ripe, def.grow, 1],
+      [Stage.Restless, def.ripe, RESTLESS_MULT],
+    ]) {
+      for (let i = 0; i < ticks; i++) w.step();
+      expect(w.plots[0].stage).toBe(stage);
+      const before = stock[crop];
+      const plot = { ...w.plots[0] };
+      act(w, crop, Btn.Interact, PLOTS[0]);
+      expect(stock[crop]).toBe(before + def.yield * times);
+      w.plots[0] = plot;
+    }
+
+    w.food = 10;
+    const before = stock[crop];
+    act(w, crop, Btn.Interact, MOUTH);
+    expect([w.food, stock[crop]]).toEqual([10 + def.food, before - 1]);
+  });
+
+  it('si despierta es su planta, y al morir suelta el triple de lo mismo', () => {
+    const w = playing();
+    w.plots[0] = { stage: Stage.Restless, crop, t: def.restless - 1 };
+    w.step();
+    expect(w.enemies.map((e) => e.kind)).toEqual([def.awakened]);
+    w.hurtEnemy(w.enemies[0], 1e6, 1, 0, 0, 0);
+    expect(w.pickups.map((k) => k.crop)).toEqual(Array.from({ length: def.yield * AWAKENED_MULT }, () => crop));
+  });
+
+  it('al usarlo gasta una unidad y se nota, y el cliente enseña los mismos disparos que salen', () => {
+    const w = playing();
+    w.stock[crop] = 2;
+    w.spawnEnemy(EnemyKind.Tick, 60, 40);
+    act(w, crop, Btn.Use, { x: 0, y: 40 });
+    expect(w.stock[crop]).toBe(1);
+    expect(w.projectiles.length + w.events.length).toBeGreaterThan(0);
+
+    const p = w.players.get(0)!;
+    const shown = (def.volley?.(p.aim) ?? []).map((shot) => {
+      const { x, y } = p.mover;
+      return { kind: shot.kind, damage: shot.damage, owner: 0, ...launchFlight(shot, x, y) };
+    });
+    expect(w.projectiles.filter((s) => SHOTS[s.kind].predicted).map(({ id: _id, ...shot }) => shot)).toEqual(shown);
+    expect(shown.every((s) => SHOTS[s.kind].predicted)).toBe(true);
+  });
+});
+
+it('la honda sale del jugador y el cliente la enseña sin esperar', () => {
+  const w = playing();
+  act(w, Crop.Corn, Btn.Fire);
+  const { mover, aim } = w.players.get(0)!;
+  expect(w.projectiles).toHaveLength(1);
+  expect(w.projectiles[0]).toMatchObject(launchFlight(slingshot(aim), mover.x, mover.y));
+  expect(SHOTS[w.projectiles[0].kind].predicted).toBe(true);
+});
+
+describe.each(enemies)('el enemigo %s', (_, kind) => {
+  it.each([false, true])('ataca durante medio minuto sin romper nada (jugador caído: %s)', (downed) => {
+    const w = playing();
+    const e = w.spawnEnemy(kind, 120, 30)!;
+    Object.assign(w.plots[0], { stage: Stage.Dry });
+    let hurt = 0;
+    for (let i = 0; i < sec(30); i++) {
+      Object.assign(w.players.get(0)!, { hp: 100, downed, downT: 0 });
+      Object.assign(w, { beastHp: 200, food: 50, night: true, clock: 0 });
+      Object.assign(e, { hp: 50 });
+      w.step();
+      hurt += w.events.filter((v) => v.type === Ev.PlayerHurt || v.type === Ev.HeartHurt || v.type === Ev.Eaten).length;
+      const seen = decodeSnapshot(encodeSnapshot(w));
+      expect(seen.enemies.get(e.id)).toMatchObject({ kind });
+      expect([e.x, e.y, w.beastHp, ...w.stock].every(Number.isFinite)).toBe(true);
+      w.events.length = 0;
+    }
+    expect(w.phase).toBe(Phase.Playing);
+    // With nobody standing, the awakened chili and pumpkin hurt nothing. See the comments of issue #15.
+    expect(hurt > 0 || downed).toBe(true);
+  });
+
+  it('al morir cuenta para quien lo mató', () => {
+    const w = playing();
+    w.hurtEnemy(w.spawnEnemy(kind, 120, 30)!, 1e6, 1, 0, 0, 0);
+    w.step();
+    expect(w.players.get(0)!.kills).toBe(1);
+    expect(w.enemies).toEqual([]);
+    expect(ENEMIES[kind].radius).toBeGreaterThan(0);
+  });
+});

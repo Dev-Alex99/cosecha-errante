@@ -82,12 +82,25 @@ it('las plantas y los jugadores también, y quien se va y vuelve empieza de nuev
   expect(update()).toEqual(['tall']);
   Object.assign(plot, { stage: Stage.Ripe, crop: Crop.Corn, t: 0 });
   expect(update()).toEqual(['ripe']);
+  plot.t = Math.round(CROPS[Crop.Corn].ripe * 0.9);
   expect(update()).toEqual([]);
   plot.stage = Stage.Empty;
   w.players.get(0)!.downed = true;
   expect(update()).toEqual(['down']);
   plot.stage = Stage.Ripe;
   expect(update()).toEqual(['ripe']);
+});
+
+it('de quien ya no está no se acuerda, aunque otro lleve luego su número', () => {
+  const w = alone();
+  w.spawnEnemy(EnemyKind.Tick, 200, 0);
+  w.projectiles.push({ id: 900, kind: Shot.Spit, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 9, damage: 0 });
+  const all = see(w),
+    nobody = { ...all, players: [], enemies: new Map(), shots: new Map() };
+  const sounds = new StateSounds();
+  for (const s of [all, nobody, all]) sounds.update({ a: s, b: s, t: 1 });
+  const once = ['rest', 'walk', SHOT_CARDS[Shot.Spit].sound];
+  expect(heard).toEqual([...once, ...once]);
 });
 
 it('un jugador que esquiva no anda, y uno caído no hace nada más', () => {

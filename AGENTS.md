@@ -36,7 +36,7 @@ Vive en dos archivos con el mismo nombre: en `packages/shared/src/content/`, sus
 
 1. **Id:** en `ids.ts`, el primero libre de los reservados para su familia. Un id no cambia ni se reutiliza nunca.
 2. **Archivos:** `crops/<cultivo>.ts` con `enemies/awakened-<cultivo>.ts`, o `enemies/<enemigo>.ts`. Lo que hacen varios enemigos está en `enemies/moves.ts`.
-3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings.ts`.
+3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings.ts` o en un archivo de `art/drawings/`: ahí `pnpm romper` no quita píxeles.
 4. **Registro:** los dos `index.ts`, el de `content/` y el de `entities/`. `pnpm typecheck` nombra lo que falte.
 5. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
 

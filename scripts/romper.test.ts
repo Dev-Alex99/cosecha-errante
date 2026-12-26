@@ -12,9 +12,9 @@ const OUT = join(ROOT, '.verify/romper-test');
 
 describe('the ways of breaking the code', () => {
   /** What each one leaves of the code, on one line. */
-  const broken = (source: string, lines?: number[]): string[] => {
+  const broken = (source: string, lines?: number[], file = 'a.ts'): string[] => {
     const all = lines ?? source.split('\n').map((_, i) => i + 1);
-    return mutationsOf('a.ts', source, new Set(all)).map((m) => apply(source, m).replace(/\s+/g, ' ').trim());
+    return mutationsOf(file, source, new Set(all)).map((m) => apply(source, m).replace(/\s+/g, ' ').trim());
   };
 
   it.each([
@@ -51,6 +51,20 @@ describe('the ways of breaking the code', () => {
     const source = 'on(() => {\n  a();\n  b();\n});\nif (c) {\n  d();\n}';
     expect(broken(source, [2])).toEqual(['on(() => { {} b(); }); if (c) { d(); }']);
     expect(broken(source, [6])).toEqual(['on(() => { a(); b(); }); if (c) { {} }']);
+  });
+
+  it('not the pixels of a drawing, but yes the code next to them', () => {
+    const source =
+      "const D = {\n  a: {\n    mirror: true,\n    rows: [\n      '.a.',\n      'aaa',\n    ],\n  },\n};\nif (b) c();";
+    const without = broken(source);
+    const art = 'packages/client/src/art';
+    for (const file of [`${art}/drawings.ts`, `${art}/drawings/tick.ts`]) {
+      const left = broken(source, undefined, file);
+      expect(left).toHaveLength(2);
+      expect(without).toEqual(expect.arrayContaining(left));
+    }
+    // In any other file, a list or an object may be a rule of the game.
+    expect(broken(source, undefined, `${art}/atlas.ts`)).toHaveLength(7);
   });
 
   it('in the right place after letters of any size', () => {

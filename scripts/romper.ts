@@ -7,7 +7,8 @@ import { romper, type Options } from './romper/run.ts';
 const USAGE = `uso: pnpm romper [--contra origin/main] [--tope 110] [--semilla 1] [--navegador] [archivo[:línea[-línea]] ...]
 Rompe de una en una las líneas de packages/*/src añadidas desde ese commit, guardadas o no: quita cada sentencia o
 propiedad y hace que cada condición se cumpla siempre, nunca o sin una de sus partes. Después ejecuta las pruebas de los
-paquetes que pasan por ahí y dice qué roturas no nota ninguna. No cambia números ni declaraciones.
+paquetes que pasan por ahí y dice qué roturas no nota ninguna. No cambia números ni declaraciones, ni quita
+píxeles a los dibujos (art/drawings): eso se ve en las capturas.
 Con archivos, rompe esas líneas en vez de las añadidas: así compruebas una prueba recién escrita.
 --tope son los segundos en total. Si no llega a todas, prueba siempre las primeras del mismo orden, que da --semilla.
 --navegador pasa lo que nadie notó por las pruebas que abren el juego en Chrome, unos 15 s cada una: sube el tope.

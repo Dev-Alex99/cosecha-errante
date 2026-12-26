@@ -16,7 +16,13 @@ const ERRORS = {
 } as const;
 
 const view = new View();
-await view.init($('#stage'));
+try {
+  await view.init($('#stage'));
+} catch (cause) {
+  $('#play').hidden = true;
+  $('#unsupported').hidden = false;
+  throw cause;
+}
 const hud = new Hud(view.assets);
 const controls = new Controls($('#stage'));
 const lobby = $<HTMLDialogElement>('#lobby');
@@ -68,16 +74,6 @@ function showLobby(phase: number): void {
 }
 
 function connect(link: Link, open: () => void): void {
-  if (import.meta.env.DEV)
-    Object.assign(window, {
-      ce: {
-        link,
-        view,
-        get game() {
-          return game;
-        },
-      },
-    });
   setBusy(true);
   $('#error').textContent = '';
   const next = new Game(link, view, hud, controls);
@@ -167,3 +163,14 @@ function loop(now: number): void {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// For `pnpm ver`. Vite replaces MODE with a constant, so the production build drops this block (check-build.mjs).
+if (import.meta.env.MODE !== 'production')
+  Object.assign(window, {
+    __ce: {
+      view,
+      get game() {
+        return game;
+      },
+    },
+  });

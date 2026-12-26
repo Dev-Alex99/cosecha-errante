@@ -1,23 +1,6 @@
-import type { RunResult } from '../../packages/shared/test/bot.ts';
+import type { Metric } from './metrics.ts';
 
-interface MetricDef {
-  read: (r: RunResult) => number;
-  percentage?: boolean;
-}
-
-/** What the report shows, in this order. */
-export const METRICS = {
-  victorias: { read: (r) => (r.won ? 100 : 0), percentage: true },
-  segundos: { read: (r) => r.seconds },
-  vidaBestia: { read: (r) => r.beastHp },
-  bajas: { read: (r) => r.kills },
-  despertadas: { read: (r) => r.awakened },
-  caidas: { read: (r) => r.downs },
-} as const satisfies Record<string, MetricDef>;
-
-export type Metric = keyof typeof METRICS;
-export const metricDef = (metric: Metric): MetricDef => METRICS[metric];
-/** Lowest and highest accepted mean, both included. One entry for each number of players, starting with one. */
+/** Lowest and highest accepted mean of the `medio` bots, both included. One entry for each number of players, starting with one. */
 export type Bands = readonly Partial<Record<Metric, readonly [min: number, max: number]>>[];
 
 /** Shown with every report. Change it together with the bands. */

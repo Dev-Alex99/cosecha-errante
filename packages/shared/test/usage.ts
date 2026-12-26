@@ -1,0 +1,165 @@
+import {
+  BOMB,
+  Btn,
+  CROPS,
+  Crop,
+  DT,
+  ENEMIES,
+  Ev,
+  PEBBLE,
+  PLAYER,
+  Phase,
+  Shot,
+  Stage,
+  type Enemy,
+  type PlayerInput,
+  type Projectile,
+  type World,
+} from '../src/index.ts';
+
+/** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
+export interface Usage {
+  /** Life each weapon took from the enemies. `plants` is what the awakened ones trample. */
+  damage: { sling: number; crops: number[]; plants: number };
+  /** Units that entered the store by when the plant was harvested, and picked up from the ground. */
+  harvested: { ripe: number; restless: number; ground: number };
+  /** Food given to the beast. */
+  fed: number;
+  /** Food left in the store at the end. */
+  spare: number;
+  /** Seconds the beast spent without food. */
+  hungry: number;
+  /** Life the enemies took from the players. */
+  wounds: number;
+  /** Seconds the players spent on the ground, all together. */
+  down: number;
+  downs: number;
+  /** Life the beast lost to bites in the heart, and to players who got up without help. */
+  bites: number;
+  alone: number;
+  /** Plants that woke up. */
+  awakened: number;
+  /** Most enemies at once. */
+  crowd: number;
+}
+
+type Weapon = 'sling' | 'plants' | number;
+interface Share {
+  weapon: Weapon;
+  part: number;
+}
+
+type Seen = Pick<Enemy, 'kind' | 'x' | 'y' | 'hp' | 'burn'>;
+
+/** The crop each shot comes from. The flame leaves no shot. */
+const CROP_OF: Readonly<Record<number, number>> = { [Shot.Kernel]: Crop.Corn, [Shot.Bomb]: Crop.Pumpkin };
+
+/**
+ * Measures a game from what the world makes public, before and after each input and each tick, so that it does not
+ * depend on how the simulation is built inside.
+ */
+export function measure(w: World): Usage {
+  const usage: Usage = {
+    damage: { sling: 0, crops: CROPS.map(() => 0), plants: 0 },
+    harvested: { ripe: 0, restless: 0, ground: 0 },
+    fed: 0,
+    spare: 0,
+    hungry: 0,
+    wounds: 0,
+    down: 0,
+    downs: 0,
+    alone: 0,
+    bites: 0,
+    awakened: 0,
+    crowd: 0,
+  };
+
+  /** The enemies, the last time their life was counted. */
+  let known = new Map<number, Seen>();
+  /** Credits what each enemy lost since then. One that is no longer there lost all it had. */
+  const credit = (sharesOf: (enemy: Seen) => Share[]): void => {
+    const now = new Map<number, Seen>();
+    for (const { id, kind, x, y, hp, burn } of w.enemies) now.set(id, { kind, x, y, hp: Math.max(0, hp), burn });
+    for (const [id, enemy] of known) {
+      const lost = enemy.hp - (now.get(id)?.hp ?? 0);
+      if (lost <= 0) continue;
+      const shares = sharesOf(enemy);
+      const whole = total(shares.map(({ part }) => part));
+      for (const { weapon, part } of shares) {
+        if (typeof weapon === 'number') usage.damage.crops[weapon] += (lost * part) / whole;
+        else usage.damage[weapon] += (lost * part) / whole;
+      }
+    }
+    known = now;
+  };
+
+  const apply = w.applyInput.bind(w);
+  w.applyInput = (id: number, input: PlayerInput) => {
+    const p = w.players.get(id);
+    const useCd = p?.mover.useCd ?? 0,
+      units = total(w.stock),
+      { food } = w,
+      stages = input.buttons & Btn.Interact ? w.plots.map(({ stage }) => stage) : [];
+    apply(id, input);
+    const shot = p !== undefined && p.mover.useCd > useCd;
+    // Whatever is hurt before the next tick, the crop did it.
+    if (shot) credit(() => [{ weapon: p.crop, part: 1 }]);
+    usage.fed += w.food - food;
+    const plot = stages.findIndex((stage, i) => stage >= Stage.Ripe && w.plots[i].stage === Stage.Empty);
+    if (plot >= 0)
+      usage.harvested[stages[plot] === Stage.Restless ? 'restless' : 'ripe'] += total(w.stock) - units + Number(shot);
+  };
+
+  const step = w.step.bind(w);
+  w.step = () => {
+    const playing = w.phase === Phase.Playing;
+    const seen = w.events.length,
+      units = total(w.stock);
+    const shots: Projectile[] = [];
+    for (const s of w.projectiles) if (w.players.has(s.owner)) shots.push({ ...s });
+    const { beastHp } = w;
+    const falls = [...w.players.values()].map((p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }));
+    step();
+    if (!playing) return;
+
+    const flying = new Set(shots.length > 0 ? w.projectiles.map(({ id }) => id) : []);
+    const landed = shots
+      .filter(({ id }) => !flying.has(id))
+      .map((s) => ({ ...s, x: s.x + s.vx * DT, y: s.y + s.vy * DT }));
+    credit(({ x, y, kind, burn }) => {
+      const hits = landed.filter((s) => {
+        // A little more than the reach of a stone.
+        const reach = s.kind === Shot.Bomb ? BOMB.radius : PEBBLE.radius + 5;
+        return Math.hypot(s.x - x, s.y - y) < ENEMIES[kind].radius + reach;
+      });
+      // Several often land in the same tick: each one gets a part according to its strength.
+      if (hits.some((s) => s.damage > 0))
+        return hits.map((s) => ({ weapon: CROP_OF[s.kind] ?? 'sling', part: s.damage }));
+      return [{ weapon: burn > 0 ? Crop.Chili : 'plants', part: 1 }];
+    });
+
+    let bitten = false;
+    for (const { type } of w.events.slice(seen)) {
+      if (type === Ev.HeartHurt) bitten = true;
+      else if (type === Ev.Awaken) usage.awakened++;
+      else if (type === Ev.Down) usage.downs++;
+    }
+    let alone = false;
+    for (const { p, ...before } of falls) {
+      if (p.absent) continue;
+      if (p.downed) usage.down += DT;
+      else if (before.downed && before.revive + 1 < PLAYER.reviveTicks) alone = true;
+      usage.wounds += Math.max(0, before.hp - p.hp);
+    }
+    if (alone) usage.alone += beastHp - w.beastHp;
+    else if (bitten) usage.bites += beastHp - w.beastHp;
+    // Harvests go through an input, so what the tick adds came from the ground.
+    usage.harvested.ground += total(w.stock) - units;
+    if (w.food === 0) usage.hungry += DT;
+    usage.crowd = Math.max(usage.crowd, w.enemies.length);
+    usage.spare = CROPS.reduce((sum, crop, i) => sum + crop.food * w.stock[i], 0);
+  };
+  return usage;
+}
+
+const total = (stock: readonly number[]): number => stock.reduce((a, b) => a + b, 0);

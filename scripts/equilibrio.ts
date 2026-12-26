@@ -1,22 +1,40 @@
-// `pnpm equilibrio`: bots play whole games with fixed seeds. Fails when a result leaves its band, and prints a hash of
-// everything that happened, which stays the same as long as the game does.
+// `pnpm equilibrio`: bots play whole games with fixed seeds, each team with one strategy. It says who wins and what they
+// use, fails when a result leaves its band, and prints a hash of everything that happened, which stays the same as long
+// as the game does.
 import { parseArgs } from 'node:util';
-import { BANDS, BANDS_ORIGIN, METRICS, type Metric } from './equilibrio/bands.ts';
-import { hashAll, judge, playAll, type Row } from './equilibrio/run.ts';
+import { MAX_PLAYERS } from '../packages/shared/src/index.ts';
+import type { StrategyName } from '../packages/shared/test/strategies.ts';
+import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
+import { judge } from './equilibrio/compare.ts';
+import { bandsTable, movesReport, people, show, usageTable, winsTable } from './equilibrio/report.ts';
+import { hashAll, playAll, loadStrategies, type Settings, type Team } from './equilibrio/run.ts';
+import { extractBots, warnings } from './equilibrio/versions.ts';
 
-const USAGE = `uso: pnpm equilibrio [--partidas 100] [--procesos 3] [--hash <uno anterior>]
-Bots de habilidad media juegan esas partidas (de 5 a 2000) con 1, 2, 3 y 4 jugadores, siempre con las mismas semillas.
-Falla si un resultado sale de su banda (scripts/equilibrio/bands.ts) más de lo que explica el azar: con más partidas
-detecta cambios más pequeños.
---hash falla si alguna partida ya no es idéntica, bit a bit: para demostrar que reorganizar el código no cambió el
-juego, copia el hash de antes y pásalo después con el mismo --partidas.`;
+const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
+const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
+                     [--procesos 3] [--hash <uno anterior>]
+Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
+${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
+--contra juega también con las reglas y los bots de ese commit, y dice qué cifras cambian más de lo que explica el azar.
+--hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
+Falla si un resultado de "medio" sale de su banda (scripts/equilibrio/bands.ts) más de lo que explica el azar.
+Con más partidas, detecta cambios más pequeños.`;
 
-function read(): { games: number; workers: number; hash: string | undefined } {
+interface Options extends Settings {
+  strategies: StrategyName[];
+  hash: string | undefined;
+  against: string | undefined;
+}
+
+function read(): Options {
   const { values } = parseArgs({
     options: {
-      partidas: { type: 'string', default: '100' },
+      partidas: { type: 'string', default: '15' },
       procesos: { type: 'string', default: '3' },
+      estrategias: { type: 'string', default: STRATEGIES.join() },
+      jugadores: { type: 'string', default: Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1).join() },
       hash: { type: 'string' },
+      contra: { type: 'string' },
     },
   });
   const whole = (value: string, min: number, max: number, what: string): number => {
@@ -27,55 +45,72 @@ function read(): { games: number; workers: number; hash: string | undefined } {
   };
   if (values.hash !== undefined && !/^[0-9a-f]{12}$/.test(values.hash))
     throw new Error(`--hash: "${values.hash}" no es un hash de este comando`);
+  const wanted = [...new Set(values.estrategias.split(','))];
+  for (const name of wanted)
+    if (!(STRATEGIES as string[]).includes(name))
+      throw new Error(`--estrategias: "${name}" no existe; hay ${STRATEGIES.join(', ')}`);
   return {
     games: whole(values.partidas, 5, 2000, '--partidas'),
     // The machine is shared: three at most.
     workers: whole(values.procesos, 1, 3, '--procesos'),
+    strategies: STRATEGIES.filter((name) => wanted.includes(name)),
+    players: [...new Set(values.jugadores.split(','))]
+      .map((n) => whole(n, 1, MAX_PLAYERS, '--jugadores'))
+      .toSorted((a, b) => a - b),
     hash: values.hash,
+    against: values.contra,
   };
 }
 
-const short = (n: number): string => String(n >= 100 ? Math.round(n) : Math.round(n * 10) / 10);
-const cell = (r: Row): string =>
-  `${r.ok ? '' : '✗ '}${short(r.mean)} ±${short((r.high - r.low) / 2)}${r.band ? ` [${r.band.join('-')}]` : ''}`;
-
-function table(rows: Row[]): string {
-  const metrics = Object.keys(METRICS) as Metric[];
-  const lines = [['jugadores', ...metrics.map((m) => (m === 'victorias' ? 'victorias %' : m))]];
-  for (const players of new Set(rows.map((r) => r.players)))
-    lines.push([String(players), ...rows.filter((r) => r.players === players).map(cell)]);
-  const widths = lines[0].map((_, column) => Math.max(...lines.map((line) => line[column].length)));
-  return lines.map((line) => line.map((text, i) => text.padEnd(widths[i])).join('  ')).join('\n');
+/** The same games with the rules and the bots of another commit. */
+async function playBefore(against: string, settings: Options): Promise<Team[]> {
+  const base = extractBots(against);
+  for (const warning of warnings(base)) console.log(`AVISO: ${warning}`);
+  const known = Object.keys((await loadStrategies(base.shared)).STRATEGIES);
+  const strategies = settings.strategies.filter((name) => known.includes(name));
+  if (strategies.length === 0) throw new Error(`ninguna de esas estrategias existe en ${against}`);
+  return playAll({ ...settings, strategies, shared: base.shared });
 }
 
-let options: ReturnType<typeof read>;
-try {
-  options = read();
-} catch (error) {
-  console.error(`error: ${error instanceof Error ? error.message : String(error)}\n\n${USAGE}`);
+async function run(options: Options): Promise<boolean> {
+  const before = options.against === undefined ? null : await playBefore(options.against, options);
+  const teams = await playAll(options);
+  if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');
+  if (before) console.log(`${movesReport(before, teams)}\n`);
+  else if (teams.some(({ strategy }) => strategy !== 'medio')) {
+    console.log(`${winsTable(teams)}\n▲ gana más que adaptativa, ▼ gana menos: solo cuando el azar no lo explica\n`);
+    console.log(`${usageTable(teams)}\n`);
+  }
+
+  const rows = judge(teams, BANDS);
+  if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);
+  const problems = rows
+    .filter((r) => !r.ok)
+    .map((r) => `${people(r.players)} · ${r.metric} ${show(r)} fuera de la banda ${r.band.join('-')}`);
+  const hash = hashAll(teams);
+  if (options.hash !== undefined && options.hash !== hash)
+    problems.push(
+      `el hash era ${options.hash} y ahora es ${hash}: cambiaron el juego, los bots, los escenarios o las opciones`,
+    );
+  for (const problem of problems) console.log(`FALLO ${problem}`);
+  const bytes = Math.max(...teams.flatMap(({ games }) => games.map((game) => game.maxBytes)));
+  console.log(
+    `${problems.length === 0 ? 'ok ' : ''}hash ${hash} · ${options.games} partidas por equipo · ` +
+      `media ±margen del 95% · snapshot máximo ${bytes} bytes`,
+  );
+  return problems.length === 0;
+}
+
+/** Says what went wrong, and how to use the command when that is the reason. */
+function fail(error: unknown, help = ''): never {
+  console.error(`error: ${error instanceof Error ? error.message : String(error)}${help}`);
   process.exit(1);
 }
 
-const results = await playAll(options);
-const rows = judge(results, BANDS);
-const hash = hashAll(results);
-const problems = rows
-  .filter((r) => !r.ok)
-  .map(
-    (r) =>
-      `${r.players} ${r.players === 1 ? 'jugador' : 'jugadores'} · ${r.metric} ${short(r.mean)} ` +
-      `(entre ${short(r.low)} y ${short(r.high)}) fuera de la banda ${r.band!.join('-')}`,
-  );
-if (options.hash !== undefined && options.hash !== hash)
-  problems.push(
-    `el hash era ${options.hash} y ahora es ${hash}: cambiaron el juego, los bots, los escenarios o el número de partidas`,
-  );
-
-console.log(table(rows));
-console.log(`media ±margen del 95% [banda] · bandas: ${BANDS_ORIGIN}`);
-for (const problem of problems) console.log(`FALLO ${problem}`);
-console.log(
-  `${problems.length === 0 ? 'ok ' : ''}hash ${hash} · ${options.games} partidas por equipo · ` +
-    `snapshot máximo ${Math.max(...results.flat().map((r) => r.maxBytes))} bytes`,
-);
-process.exit(problems.length === 0 ? 0 : 1);
+let options: Options;
+try {
+  options = read();
+} catch (error) {
+  fail(error, `\n\n${USAGE}`);
+}
+process.exitCode = (await run(options).catch(fail)) ? 0 : 1;

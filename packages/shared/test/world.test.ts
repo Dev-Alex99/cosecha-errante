@@ -22,7 +22,7 @@ import {
   withAck,
   type PlayerInput,
 } from '../src/index.ts';
-import { playRun } from './bot.ts';
+import { playRun } from './run.ts';
 
 const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({
   seq: 1,
@@ -195,7 +195,7 @@ describe('red', () => {
 
 describe('partida completa', () => {
   it('sin jugar se pierde; un equipo de bots termina la travesía', () => {
-    expect(playRun(1, 1, false).won).toBe(false);
+    expect(playRun(1, 1, 'medio', false).won).toBe(false);
     const r = playRun(4, 5);
     expect(r.day).toBeGreaterThanOrEqual(3);
     expect(r.maxBytes).toBeLessThan(1400);

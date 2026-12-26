@@ -1,0 +1,108 @@
+import type { StrategyName } from '../../packages/shared/test/strategies.ts';
+import type { Bands } from './bands.ts';
+import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
+import type { Team } from './run.ts';
+import { difference, estimate, isReal, type Estimate } from './stats.ts';
+
+export const measureTeam = ({ games }: Team, metric: Metric, z?: number): Estimate => {
+  const { read, percentage } = metricDef(metric);
+  return estimate(games.map(read), percentage, z);
+};
+
+export interface Row extends Estimate {
+  players: number;
+  metric: Metric;
+  band: readonly [number, number];
+  ok: boolean;
+}
+
+/**
+ * The bots of `medio` against the bands. A result fails when its whole margin is outside the band, that is, when chance
+ * does not explain it. So the same bands serve a few games, which only catch large changes, and many.
+ */
+export function judge(teams: readonly Team[], bands: Bands): Row[] {
+  return teams
+    .filter(({ strategy }) => strategy === 'medio')
+    .flatMap((team) =>
+      METRIC_NAMES.flatMap((metric) => {
+        const band = bands[team.players - 1][metric];
+        if (!band) return [];
+        const e = measureTeam(team, metric);
+        return { players: team.players, metric, band, ...e, ok: e.high >= band[0] && e.low <= band[1] };
+      }),
+    );
+}
+
+/**
+ * Many figures are compared at once, and with a margin of 95% chance would move one in twenty. With these, it moves
+ * something in one of every twenty reports at most: about 55 results against `adaptativa`, about 1300 between two versions.
+ */
+const Z_STRATEGIES = 3.3;
+const Z_VERSIONS = 4.1;
+
+export interface Contest {
+  strategy: StrategyName;
+  players: number;
+  /** Points of victory over `adaptativa` with the same number of players. */
+  lead: Estimate;
+  /** Whether it wins more or less than `adaptativa`, and chance does not explain it. */
+  verdict: 'more' | 'less' | 'same';
+}
+
+/** Every strategy against the one that adapts. */
+export function contest(teams: readonly Team[]): Contest[] {
+  return teams.flatMap((team) => {
+    const { strategy, players } = team;
+    const rival = teams.find((t) => t.strategy === 'adaptativa' && t.players === players);
+    if (!rival || rival === team) return [];
+    const wins = (t: Team) => measureTeam(t, 'victorias', Z_STRATEGIES);
+    const lead = difference(wins(rival), wins(team));
+    return { strategy, players, lead, verdict: !isReal(lead) ? 'same' : lead.mean > 0 ? 'more' : 'less' };
+  });
+}
+
+export interface Move {
+  strategy: StrategyName;
+  players: number;
+  metric: Metric;
+  before: Estimate;
+  after: Estimate;
+  /** With 95% confidence. */
+  change: Estimate;
+  /** False when chance may explain it. */
+  real: boolean;
+  /** How many times larger than what chance explains. */
+  size: number;
+}
+
+/** Whether the games of a team have a figure: another version of the bots may not measure it yet. */
+function has({ games }: Team, metric: Metric): boolean {
+  try {
+    return games.every((game) => Number.isFinite(metricDef(metric).read(game)));
+  } catch {
+    return false;
+  }
+}
+
+/** Every figure that both versions have. */
+export function compareVersions(before: readonly Team[], after: readonly Team[]): Move[] {
+  return after.flatMap((team) => {
+    const old = before.find((t) => t.strategy === team.strategy && t.players === team.players);
+    if (!old) return [];
+    return METRIC_NAMES.filter((metric) => has(old, metric)).map((metric) => {
+      const strict = difference(measureTeam(old, metric, Z_VERSIONS), measureTeam(team, metric, Z_VERSIONS));
+      const a = measureTeam(old, metric),
+        b = measureTeam(team, metric);
+      return {
+        strategy: team.strategy,
+        players: team.players,
+        metric,
+        before: a,
+        after: b,
+        change: difference(a, b),
+        real: isReal(strict),
+        size: Math.abs(strict.mean) / (strict.mean > 0 ? strict.mean - strict.low : strict.high - strict.mean),
+      };
+    });
+  });
+}

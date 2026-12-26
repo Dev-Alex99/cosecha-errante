@@ -16,6 +16,7 @@ import {
   type World,
 } from '../src/index.ts';
 import { botInput } from './bot.ts';
+import { seeded } from './random.ts';
 
 /**
  * How the bots of a game play:
@@ -108,12 +109,6 @@ function chaosBot(random: () => number): Bot {
     if (mood < 0.75) return still(input);
     return { ...input, mx, my, crop, buttons: mood < 0.85 ? input.buttons : Math.floor(random() * 16) };
   };
-}
-
-/** Numbers from a seed, for the tests: the real ones belong to the World. */
-function seeded(seed: number): () => number {
-  let state = seed;
-  return () => (state = (state * 48271) % 2147483647) / 2147483647;
 }
 
 function makeBot(style: Style, seed: number, random: () => number): Bot {

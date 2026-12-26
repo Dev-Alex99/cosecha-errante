@@ -5,17 +5,13 @@ import {
   Crop,
   ENEMIES,
   EnemyKind,
-  GameHost,
   MOUTH,
   PLOTS,
-  Phase,
   Stage,
-  TICK_RATE,
   type Player,
   type PlayerInput,
   type World,
 } from '../src/index.ts';
-import { StateHash } from '../src/hash.ts';
 
 /** Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. */
 export function botInput(w: World, p: Player, seq: number, reaction: number): PlayerInput {
@@ -93,59 +89,4 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
     if (go(PLOTS[best].x, PLOTS[best].y)) input.buttons |= Btn.Interact;
   }
   return input;
-}
-
-export interface RunResult {
-  won: boolean;
-  seconds: number;
-  day: number;
-  beastHp: number;
-  kills: number;
-  awakened: number;
-  downs: number;
-  maxBytes: number;
-  /** Fingerprint of the whole game: see StateHash. */
-  hash: string;
-}
-
-export function playRun(players: number, seed: number, act = true): RunResult {
-  const host = new GameHost(2, () => seed);
-  for (let i = 0; i < players; i++) host.join();
-  host.start();
-  const w = host.world;
-  const r = { awakened: 0, downs: 0, maxBytes: 0 };
-  const hash = new StateHash();
-  const step = w.step.bind(w);
-  w.step = () => {
-    step();
-    hash.addEvents(w);
-    // The whole state costs more than the game itself, and a difference does not go away in a second.
-    if (w.tick % TICK_RATE === 0) hash.add(w);
-  };
-  let seq = 0;
-  const seen = new Set<number>();
-  while (w.phase === Phase.Playing && w.tick < TICK_RATE * 900) {
-    seq++;
-    if (act) for (const p of w.players.values()) host.input(p.id, botInput(w, p, seq, 22));
-    const out = host.step();
-    if (out) for (const b of out.values()) r.maxBytes = Math.max(r.maxBytes, b.byteLength);
-    for (const p of w.players.values()) if (p.downed && p.downT === 1) r.downs++;
-    for (const e of w.enemies)
-      if (e.kind >= EnemyKind.Corn && !seen.has(e.id)) {
-        seen.add(e.id);
-        r.awakened++;
-      }
-  }
-  hash.add(w);
-  let kills = 0;
-  for (const p of w.players.values()) kills += p.kills;
-  return {
-    won: w.phase === Phase.Won,
-    seconds: Math.round(w.tick / TICK_RATE),
-    day: w.day,
-    beastHp: Math.round(w.beastHp),
-    kills,
-    ...r,
-    hash: hash.toString(),
-  };
 }

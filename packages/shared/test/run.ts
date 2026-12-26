@@ -1,0 +1,83 @@
+import { GameHost, Phase, TICK_RATE, World, encodeSnapshot, type Player, type PlayerInput, sec } from '../src/index.ts';
+import { StateHash } from '../src/hash.ts';
+import { botInput } from './bot.ts';
+import { ADAPTIVE, STRATEGIES, type Strategy, type StrategyName } from './strategies.ts';
+import { Team } from './strategist.ts';
+import { measure, type Usage } from './usage.ts';
+
+export interface RunResult extends Usage {
+  won: boolean;
+  seconds: number;
+  day: number;
+  beastHp: number;
+  kills: number;
+  /** Largest snapshot of those looked at: one in ten. */
+  maxBytes: number;
+  /** Fingerprint of the whole game: see StateHash. */
+  hash: string;
+}
+
+const SNAPSHOT_EVERY = 2;
+
+/** A whole game of one team. With `act` false they stand still. */
+export function playRun(players: number, seed: number, name: StrategyName = 'medio', act = true): RunResult {
+  // It never sends anything: nobody is listening, and it is a fourth of the time.
+  const host = new GameHost(Infinity, () => seed);
+  // Nor does it need the recording: the seed is enough to play it again.
+  host.world = new World(seed);
+  for (let i = 0; i < players; i++) host.join();
+  host.start();
+  const w = host.world;
+  const usage = measure(w);
+  const strategy: Strategy = STRATEGIES[name];
+  const play = player(strategy, seed);
+  const connect = connection(strategy);
+  const hash = new StateHash();
+  let maxBytes = 0;
+  for (let seq = 1; w.phase === Phase.Playing && w.tick < TICK_RATE * 900; seq++) {
+    connect(host, seq);
+    if (act) for (const p of w.players.values()) if (!p.absent) host.input(p.id, play(w, p, seq));
+    host.step();
+    if (w.tick % SNAPSHOT_EVERY !== 0) continue;
+    hash.addEvents(w);
+    if (w.tick % (SNAPSHOT_EVERY * 10) === 0) maxBytes = Math.max(maxBytes, encodeSnapshot(w).byteLength);
+    // The whole state costs more than the game itself, and a difference does not go away in a second.
+    if (w.tick % TICK_RATE === 0) hash.add(w);
+    w.events.length = 0;
+  }
+  hash.addEvents(w);
+  hash.add(w);
+  return {
+    won: w.phase === Phase.Won,
+    seconds: Math.round(w.tick / TICK_RATE),
+    day: w.day,
+    beastHp: Math.round(w.beastHp),
+    kills: [...w.players.values()].reduce((sum, p) => sum + p.kills, 0),
+    ...usage,
+    maxBytes,
+    hash: hash.toString(),
+  };
+}
+
+function player(strategy: Strategy, seed: number): (w: World, p: Player, seq: number) => PlayerInput {
+  if (strategy.uncoordinated) return (w, p, seq) => botInput(w, p, seq, 22);
+  const team = new Team({ ...ADAPTIVE, ...strategy }, seed);
+  return (w, p, seq) => team.input(w, p, seq);
+}
+
+const AWAY_STEPS = sec(20);
+
+/** Takes the players of a strategy out and back. It counts steps: with everybody out, the clock of the game stops. */
+function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
+  let left = 0;
+  return (host, seq) => {
+    const { day, night, players } = host.world;
+    if (!away) return;
+    const ids = [...players.keys()];
+    const who = away === 'all' ? ids : ids.slice(-1);
+    if (left === 0 && night && day === (away === 'all' ? 2 : 1)) {
+      left = seq;
+      for (const id of who) host.setAbsent(id, true);
+    } else if (away === 'all' && left > 0 && seq === left + AWAY_STEPS) for (const id of who) host.setAbsent(id, false);
+  };
+}

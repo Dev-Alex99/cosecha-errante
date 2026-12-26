@@ -1,0 +1,18 @@
+import type { EnemyKind, StateOf } from '@ce/shared';
+import { still } from '../../render/clips.ts';
+import type { EnemyCard, ShotCard } from '../card.ts';
+import { COMMON_SOUNDS, HURT, PARASITE_DEATH, commonClips } from './common.ts';
+
+export const wasp: EnemyCard<StateOf<typeof EnemyKind.Wasp>> = {
+  clips: commonClips('wasp'),
+  hurt: HURT,
+  death: PARASITE_DEATH,
+  light: null,
+  sounds: COMMON_SOUNDS,
+};
+
+export const spit: ShotCard = {
+  clip: { sprite: 'spit', motion: still },
+  light: { radius: 14, color: 0x9dff60, day: 0.5, night: 0, up: 5 },
+  sound: 'missing',
+};

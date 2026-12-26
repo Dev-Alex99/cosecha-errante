@@ -101,16 +101,20 @@ const SFX = {
   },
   dawn: () => [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, 0.5, 0.22, i * 0.13)),
 };
-export type SfxName = keyof typeof SFX;
+/**
+ * What a card says of a sound. If there is none, whether it is on purpose (`silent`) or nobody has made it yet
+ * (`missing`).
+ */
+export type Cue = keyof typeof SFX | 'silent' | 'missing';
 
-let listener: (name: SfxName) => void = () => {};
+let listener: (name: Cue) => void = () => {};
 /** For `pnpm ver`, which writes down every sound. */
 export function onPlay(listen: typeof listener): void {
   listener = listen;
 }
 
-export function play(name: SfxName): void {
-  if (!ctx) return;
+export function play(name: Cue): void {
+  if (!ctx || name === 'silent' || name === 'missing') return;
   // Diez golpes en el mismo instante suenan a ruido: como mucho uno cada 35 ms por tipo.
   // The page's clock and not the audio one, which `pnpm ver` cannot stop.
   const now = performance.now();

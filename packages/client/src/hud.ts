@@ -1,6 +1,7 @@
 import { BEAST, CROPS, Crop, DAY_TICKS, NIGHT_TICKS, TICK_RATE, type RosterEntry, type Snapshot } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
+import { CROP_CARDS } from './entities/index.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
@@ -16,7 +17,7 @@ export class Hud {
       box.className = 'slot';
       const icon = document.createElement('canvas');
       icon.width = icon.height = 16;
-      const img = assets.image(`ripe${crop}`);
+      const img = assets.image(CROP_CARDS[crop].pickup.sprite);
       icon.getContext('2d')!.drawImage(img, Math.floor((16 - img.width) / 2), Math.floor((16 - img.height) / 2));
       const count = document.createElement('b'),
         label = document.createElement('small');

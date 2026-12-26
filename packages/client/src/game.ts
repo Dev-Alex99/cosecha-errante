@@ -19,6 +19,7 @@ import {
   slingshot,
   stepFlight,
   stepMover,
+  type CropKind,
   type GameEvent,
   type PlayerInput,
   type PlayerView,
@@ -26,38 +27,18 @@ import {
   type ShotBirth,
   type Snapshot,
 } from '@ce/shared';
-import { play, type SfxName } from './audio.ts';
+import type { Act } from './entities/card.ts';
+import { cardOf } from './entities/events.ts';
+import { CROP_CARDS } from './entities/index.ts';
+import { PLAYER_ACTS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
-import type { Ghost } from './moment.ts';
 import type { Link } from './net.ts';
-import type { View } from './view.ts';
-
-const SOUND: Partial<Record<number, SfxName>> = {
-  [Ev.Hit]: 'hit',
-  [Ev.Kill]: 'kill',
-  [Ev.Boom]: 'boom',
-  [Ev.Flame]: 'flame',
-  [Ev.Plant]: 'plant',
-  [Ev.Water]: 'water',
-  [Ev.Harvest]: 'harvest',
-  [Ev.Feed]: 'feed',
-  [Ev.Awaken]: 'awaken',
-  [Ev.PlayerHurt]: 'hurt',
-  [Ev.Down]: 'down',
-  [Ev.Revive]: 'revive',
-  [Ev.HeartHurt]: 'heart',
-  [Ev.Eaten]: 'eaten',
-  [Ev.Slam]: 'slam',
-  [Ev.Night]: 'night',
-  [Ev.Dawn]: 'dawn',
-  [Ev.Pickup]: 'pickup',
-  [Ev.Dash]: 'dash',
-  [Ev.Shoot]: 'shoot',
-};
-/** Respuestas a una acción: se muestran al llegar, sin esperar al búfer de interpolación. */
-const IMMEDIATE = new Set<number>([Ev.Flame, Ev.Plant, Ev.Water, Ev.Harvest, Ev.Feed, Ev.PlayerHurt]);
+import { playerOf, type FrameData, type Ghost } from './render/moment.ts';
+import type { View } from './render/view.ts';
+import { play } from './sound/audio.ts';
+import { StateSounds } from './sound/states.ts';
 
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
@@ -82,6 +63,8 @@ export class Game {
   /** Error de predicción que se disuelve poco a poco en vez de dar un salto. */
   private readonly slip = { x: 0, y: 0 };
   private ghosts: Ghost[] = [];
+  private drawn: FrameData | null = null;
+  private readonly states = new StateSounds();
   private readonly link: Link;
   private readonly view: View;
   private readonly hud: Hud;
@@ -128,12 +111,12 @@ export class Game {
     const drift = target - this.renderTick;
     this.renderTick = first || Math.abs(drift) > 15 ? target : this.renderTick + drift * 0.08;
 
-    const me = s.players.find((p) => p.id === this.me);
+    const me = playerOf(s, this.me);
     if (me) this.reconcile(me, s, first);
     for (const e of s.events) {
       if ((e.type === Ev.Shoot || e.type === Ev.Dash) && e.a === this.me) continue;
       if (document.hidden) continue;
-      if (IMMEDIATE.has(e.type)) this.trigger(e);
+      if (cardOf(e).atOnce) this.trigger(e);
       else this.queued.push({ tick: s.tick, e });
     }
     if (s.phase !== this.phase) {
@@ -168,7 +151,7 @@ export class Game {
   private tick(): void {
     const s = this.latest;
     if (!s) return;
-    const me = s.players.find((p) => p.id === this.me);
+    const me = playerOf(s, this.me);
     const { mx, my, buttons } = this.controls.sample();
     const at = this.view.screenToWorld(this.controls.mouseX, this.controls.mouseY);
     const clip = (n: number): number => Math.max(-2000, Math.min(2000, Math.round(n)));
@@ -188,18 +171,17 @@ export class Game {
     if (me && !me.downed) {
       const did = stepMover(m, input, this.stats, canUseCrop(s, input.crop));
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
-      if (did & Did.Dash) play('dash');
+      if (did & Did.Dash) this.act(PLAYER_ACTS.Dash);
       if (did & Did.Fire) {
         this.ghost(slingshot(this.aim));
-        play('shoot');
+        this.act(PLAYER_ACTS.Fire);
       }
-      const volley = did & Did.Use ? CROPS[input.crop].volley?.(this.aim) : undefined;
-      if (volley) {
-        for (const shot of volley) this.ghost(shot);
-        play('burst');
+      if (did & Did.Use) {
+        const crop = CROPS[input.crop];
+        for (const shot of crop.volley?.(this.aim) ?? []) this.ghost(shot);
+        this.act(CROP_CARDS[input.crop as CropKind].use);
+        if (s.stock[input.crop] === 1) this.hud.banner(`Último ${crop.name.toLowerCase()}`, 1);
       }
-      if (did & Did.Use && s.stock[input.crop] === 1)
-        this.hud.banner(`Último ${CROPS[input.crop].name.toLowerCase()}`, 1);
     }
     if (this.pending.length < 90) this.pending.push(input);
     this.link.sendInput(input);
@@ -216,10 +198,16 @@ export class Game {
     this.ghosts.push({ kind: shot.kind, ...launchFlight(shot, this.mover.x, this.mover.y) });
   }
 
+  /** What this player does: seen and heard without waiting for the server. */
+  private act(act: Act): void {
+    this.view.show(act, this.mover.x, this.mover.y, 0);
+    play(act.sound);
+  }
+
   private trigger(e: GameEvent): void {
-    this.view.effect(e);
-    const sound = SOUND[e.type];
-    if (sound) play(sound);
+    const card = cardOf(e);
+    this.view.show(card, e.x, e.y, e.a);
+    play(card.sound);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
     else if (e.type === Ev.Night) this.hud.banner(`Cae la noche ${e.a}`);
     else if (e.type === Ev.Dawn) this.hud.banner(`Amanece el día ${e.a}`);
@@ -257,20 +245,21 @@ export class Game {
     const x = this.prev.x + (m.x - this.prev.x) * k + this.slip.x,
       y = this.prev.y + (m.y - this.prev.y) * k + this.slip.y;
 
-    const me = last.players.find((p) => p.id === this.me);
+    const me = playerOf(last, this.me);
     const plot = me && !me.downed && last.phase === Phase.Playing ? nearestPlot(last.plots, x, y) : -1;
     const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
-    this.view.render(dt, {
-      a,
-      b,
-      t,
-      me: this.me,
-      x,
-      y,
-      aim: this.aim,
-      ghosts: this.ghosts,
-      hintPlot: atMouth ? -1 : plot,
-    });
+    const f = (this.drawn ??= { a, b, t, me: -1, x, y, aim: 0, ghosts: [], hintPlot: -1 });
+    f.a = a;
+    f.b = b;
+    f.t = t;
+    f.me = this.me;
+    f.x = x;
+    f.y = y;
+    f.aim = this.aim;
+    f.ghosts = this.ghosts;
+    f.hintPlot = atMouth ? -1 : plot;
+    this.states.update(f);
+    this.view.render(dt, f);
     this.hud.update(last, this.me, this.controls.crop, this.hint(last, me, plot, atMouth));
   }
 

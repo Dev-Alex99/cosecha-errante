@@ -15,14 +15,16 @@ import {
   encodeInput,
   decodeInput,
   type EnemyState,
-  type GameEvent,
 } from '@ce/shared';
+import type { Act } from '../src/entities/card.ts';
+import { cardOf } from '../src/entities/events.ts';
+import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
-import type { FrameData } from '../src/moment.ts';
+import type { FrameData } from '../src/render/moment.ts';
 import type { Link } from '../src/net.ts';
-import type { View } from '../src/view.ts';
+import type { View } from '../src/render/view.ts';
 
 /** The real Game with a real host, and a view that only remembers what it was asked to draw. */
 function table() {
@@ -31,7 +33,7 @@ function table() {
   host.join();
   host.command(0, { t: 'start' });
   const drawn: (FrameData | null)[] = [];
-  const effects: GameEvent[] = [];
+  const shown: Act[] = [];
   const link: Link = {
     onMessage() {},
     onSnapshot() {},
@@ -43,8 +45,8 @@ function table() {
   };
   const view = {
     screenToWorld: () => ({ x: 50, y: 0 }),
-    render: (_dt: number, f: FrameData | null) => void drawn.push(f),
-    effect: (e: GameEvent) => void effects.push(e),
+    render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
+    show: (act: Act) => void shown.push(act),
     hurtShake() {},
   };
   const controls = {
@@ -71,13 +73,13 @@ function table() {
   const shoot = (): void => {
     host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
   };
-  return { host, game, controls, drawn, effects, deliver, shoot };
+  return { host, game, controls, drawn, shown, deliver, shoot };
 }
 
 beforeEach(() => vi.stubGlobal('document', { hidden: false }));
 
 it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
-  const { host, game, drawn, effects, deliver } = table();
+  const { host, game, drawn, shown, deliver } = table();
   game.welcome(0, 2);
   deliver(4);
   const w = host.world;
@@ -102,7 +104,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
     w.players.get(1)!.crop = NEW;
     Object.assign(w.players.get(0)!.mover, PLOTS[0]);
     for (const type of Object.values(Ev)) w.events.push({ type, ...at, a: 250 });
-    w.events.push({ type: Ev.Kill, ...at, a: EnemyKind.Tick });
+    w.events.push({ type: Ev.Kill, ...at, a: EnemyKind.Tick }, { type: 99, ...at, a: 0 });
   };
   // It knows its enemy only while it writes, because here both sides share the registry.
   const step = host.step.bind(host);
@@ -112,7 +114,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
     Reflect.deleteProperty(ENEMIES, NEW);
     return out;
   };
-  effects.length = 0;
+  shown.length = 0;
   deliver(12);
   const { b, ghosts } = drawn.at(-1)!;
   expect(ghosts).toEqual([]);
@@ -121,8 +123,9 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect([...b.pickups.keys()]).toEqual([904]);
   expect(b.plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
   expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
-  expect(new Set(effects.filter((e) => e.type === Ev.Kill).map((e) => e.a))).toEqual(new Set([EnemyKind.Tick]));
-  expect(effects.some((e) => e.type === Ev.Awaken)).toBe(false);
+  const of = (type: number, a: number): Act => cardOf({ type, ...at, a });
+  expect(shown).toContain(of(Ev.Kill, EnemyKind.Tick));
+  expect(shown).not.toContain(of(Ev.Awaken, Crop.Corn));
 });
 
 it('juega con las mejoras propias, no con las de otros ni con las que no conoce', () => {
@@ -152,7 +155,7 @@ it('dibuja el movimiento entre dos snapshots, no a saltos de uno a otro', () => 
 
 describe('al volver a la partida', () => {
   it('sigue a la vista lo último que se vio, nunca el menú, y nada se mezcla con lo nuevo', () => {
-    const { host, game, drawn, effects, deliver, shoot } = table();
+    const { host, game, drawn, shown, deliver, shoot } = table();
     game.welcome(0, 2);
     deliver(20);
     shoot();
@@ -171,7 +174,7 @@ describe('al volver a la partida', () => {
     deliver(2);
     for (let i = 0; i < 20; i++) game.frame(1 / 60);
     expect(drawn.every((f) => f && f.a.tick > before)).toBe(true);
-    expect(effects.filter((e) => e.type === Ev.Shoot)).toEqual([]);
+    expect(shown).toEqual([]);
   });
 
   it('con la partida parada llega el mismo instante muchas veces, y se sigue dibujando en su sitio', () => {
@@ -194,6 +197,7 @@ describe('los disparos propios', () => {
     const { host, game, controls, drawn, deliver } = table();
     const KIND = 200 as EnemyKind;
     Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { still: state }, think() {} } });
+    Object.assign(ENEMY_CARDS, { [KIND]: ENEMY_CARDS[EnemyKind.Tick] });
     // Halfway to where they aim.
     const { x, y } = host.world.players.get(0)!.mover;
     host.world.spawnEnemy(KIND, (x + 50) / 2, y / 2);
@@ -203,7 +207,7 @@ describe('los disparos propios', () => {
     game.frame(1 / 30);
     controls.buttons = 0;
     for (let i = 0; i < 5; i++) game.frame(1 / 30);
-    Reflect.deleteProperty(ENEMIES, KIND);
+    for (const registry of [ENEMIES, ENEMY_CARDS]) Reflect.deleteProperty(registry, KIND);
     expect(drawn.at(-1)!.ghosts).toHaveLength(left);
   });
 

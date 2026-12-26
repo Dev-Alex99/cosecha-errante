@@ -216,7 +216,7 @@ export const DRAWINGS = {
   sprout1: {
     rows: ['..g...g..', '.ggg.ggg.', 'gG.gGg.Gg', '...gGg...', 'gg..G..gg', '.Ggggg.G.', '...GGG...', '....G....'],
   },
-  ripe0: {
+  ripeCorn: {
     rows: [
       '....y....',
       '...yyY...',
@@ -230,7 +230,7 @@ export const DRAWINGS = {
       '....G....',
     ],
   },
-  ripe1: {
+  ripeChili: {
     rows: [
       '...ggg...',
       '.gggGggg.',
@@ -243,7 +243,7 @@ export const DRAWINGS = {
       '...GGG...',
     ],
   },
-  ripe2: {
+  ripePumpkin: {
     rows: [
       '.....nN......',
       '..OOogGoOO...',

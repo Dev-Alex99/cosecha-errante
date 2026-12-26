@@ -1,12 +1,12 @@
 import '@fontsource/jersey-15/latin-400.css';
 import './style.css';
 import { Phase, type ClientMessage, type ErrorReason, type RosterEntry, type ServerMessage } from '@ce/shared';
-import { onPlay, toggleMute, unlockAudio } from './audio.ts';
 import { Game } from './game.ts';
 import { $, Hud } from './hud.ts';
 import { Controls } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
-import { View } from './view.ts';
+import { View } from './render/view.ts';
+import { onPlay, toggleMute, unlockAudio } from './sound/audio.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
   full: 'La sala ya tiene 4 jugadores.',

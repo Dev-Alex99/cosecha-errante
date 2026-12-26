@@ -1,0 +1,25 @@
+import { Crop, ENEMIES, Ev, SHOTS, Stage, isCrop, type Snapshot } from '@ce/shared';
+
+const CROP_EVENTS: ReadonlySet<number> = new Set([
+  Ev.Plant,
+  Ev.Water,
+  Ev.Harvest,
+  Ev.Feed,
+  Ev.Awaken,
+  Ev.Eaten,
+  Ev.Pickup,
+]);
+
+/**
+ * Leaves out what this version of the game does not have. The version check already keeps such a server away: this is so
+ * that, if it ever fails, something is not seen instead of the game stopping.
+ */
+export function onlyKnown(s: Snapshot): Snapshot {
+  for (const { id, kind } of s.enemies.values()) if (!(kind in ENEMIES)) s.enemies.delete(id);
+  for (const { id, kind } of s.shots.values()) if (!(kind in SHOTS)) s.shots.delete(id);
+  for (const { id, crop } of s.pickups.values()) if (!isCrop(crop)) s.pickups.delete(id);
+  for (const p of s.players) if (!isCrop(p.crop)) p.crop = Crop.Corn;
+  for (const p of s.plots) if (!isCrop(p.crop)) Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
+  s.events = s.events.filter(({ type, a }) => (type === Ev.Kill ? a in ENEMIES : !CROP_EVENTS.has(type) || isCrop(a)));
+  return s;
+}

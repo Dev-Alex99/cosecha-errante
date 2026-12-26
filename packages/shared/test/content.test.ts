@@ -112,7 +112,7 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     w.plots[0] = { stage: Stage.Restless, crop, t: def.restless - 1 };
     w.step();
     expect(w.enemies.map((e) => e.kind)).toEqual([def.awakened]);
-    w.hurtEnemy(w.enemies[0], 1e6, 1, 0, 0, 0);
+    w.killEnemy(w.enemies[0]);
     expect(w.pickups.map((k) => k.crop)).toEqual(Array.from({ length: def.yield * AWAKENED_MULT }, () => crop));
   });
 
@@ -287,7 +287,10 @@ describe.each(enemies)('el enemigo %s', (_, kind) => {
 
   it('al morir cuenta para quien lo mató', () => {
     const w = playing();
-    w.hurtEnemy(w.spawnEnemy(kind, 120, 30)!, 1e6, 1, 0, 0, 0);
+    const e = w.spawnEnemy(kind, 120, 30)!;
+    // Not with a blow: it may be born where nothing touches it.
+    e.lastHitBy = 0;
+    w.killEnemy(e);
     w.step();
     expect(w.players.get(0)!.kills).toBe(1);
     expect(w.enemies).toEqual([]);

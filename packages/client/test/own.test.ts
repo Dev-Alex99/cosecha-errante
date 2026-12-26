@@ -3,6 +3,7 @@ import {
   Btn,
   Crop,
   Deed,
+  EnemyKind,
   Ev,
   MOUTH,
   PLAYER,
@@ -17,11 +18,13 @@ import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { deedCard } from '../src/entities/player.ts';
 import { bodyAt, createBody, type FrameData } from '../src/render/moment.ts';
+import { OwnDeeds } from '../src/own.ts';
 import { DELAY, farAway } from './far-away.ts';
 
 const silenced = vi.hoisted((): number[] => []);
+const heard = vi.hoisted((): { cue: string; maker?: number }[] => []);
 vi.mock('../src/sound/audio.ts', () => ({
-  play() {},
+  play: (cue: string, { maker }: { maker?: number } = {}) => void heard.push({ cue, maker }),
   silence: (maker: number) => void silenced.push(maker),
   setScene() {},
   listenFrom() {},
@@ -33,7 +36,7 @@ const [PLOT] = PLOTS;
 
 beforeEach(() => {
   vi.stubGlobal('document', { hidden: false });
-  silenced.length = 0;
+  silenced.length = heard.length = 0;
 });
 
 const eventCard = (type: GameEvent['type'], a: number): Act => cardOf({ type, x: 0, y: 0, a, target: 0 });
@@ -96,8 +99,9 @@ describe('lo que hace este jugador', () => {
     expect(shown.filter((one) => one === act)).toHaveLength(1);
     expect([undone, silenced]).toEqual([[], []]);
     // It goes on, and never starts again.
-    const ages = drawn.map(({ mine }) => mine.deed.age);
-    expect(ages).toEqual(ages.toSorted((a, b) => a - b));
+    expect(drawn.at(-1)!.mine.deed.deed).toBe(deed);
+    const { age } = drawn[0].mine.deed;
+    expect(drawn.map(({ mine }) => mine.deed.age)).toEqual(drawn.map((_, i) => age + i));
   });
 
   it('la planta cambia al pulsar y no vuelve atrás mientras llega la respuesta', () => {
@@ -149,7 +153,107 @@ describe('lo que hace este jugador', () => {
   });
 });
 
+it('lo que hace suena con el número de su orden, para poder callarlo, y lo de los demás no', () => {
+  const far = standing(nothing, 1);
+  press(far, Btn.Fire);
+  const { seq } = far.sent.at(-1)!;
+  const { sound } = deedCard(Deed.Fire, Crop.Corn)!;
+  expect(heard).toContainEqual({ cue: sound, maker: -seq });
+  far.pass(ROUND);
+  heard.length = 0;
+  far.world.begin(far.world.players.get(1)!, Deed.Fire, Crop.Corn, far.world.tick);
+  far.pass(ROUND);
+  expect(heard).toContainEqual({ cue: sound, maker: undefined });
+});
+
+it('sus piernas no esperan al servidor', () => {
+  const { hands, drawn, pass } = standing();
+  const moves = (mx: number, my: number): boolean => {
+    Object.assign(hands, { mx, my });
+    pass(1);
+    return drawn.at(-1)!.mine.moving;
+  };
+  expect([moves(127, 0), moves(0, -127), moves(0, 0)]).toEqual([true, true, false]);
+});
+
+it('lo que gasta deja de estar en su mano al momento', () => {
+  const far = standing((w, p) => {
+    hungry(w, p);
+    w.stock.fill(0);
+    w.stock[Crop.Corn] = 1;
+  });
+  press(far, Btn.Use);
+  far.shown.length = 0;
+  press(far, Btn.Interact);
+  expect(far.shown).toEqual([]);
+});
+
+it('al volver a la pestaña no sigue haciendo lo de antes', () => {
+  const far = standing();
+  press(far, Btn.Fire);
+  vi.stubGlobal('document', { hidden: true });
+  far.pass(4);
+  vi.stubGlobal('document', { hidden: false });
+  far.pass(1);
+  expect(far.drawn.at(-1)!.mine.deed.deed).toBe(Deed.None);
+});
+
+it('un golpe lleva a quien le dio', () => {
+  const { world, struck, pass } = standing();
+  const wasp = world.spawnEnemy(EnemyKind.Wasp, 200, 0)!;
+  world.hurtEnemy(wasp, 1, 0, 0, 0, 0);
+  world.emit(Ev.Boom, 0, 0, 0);
+  pass(ROUND);
+  expect(struck).toEqual([EnemyKind.Wasp]);
+});
+
+it('la planta cambia cuando la pantalla llega, no cuando llega la noticia', () => {
+  const { world, drawn, pass } = standing();
+  Object.assign(world.plots[0], { stage: Stage.Ripe, crop: Crop.Corn });
+  const { tick } = world;
+  pass(ROUND);
+  const { a, b, t } = drawn.find(({ plots }) => plots[0].stage === Stage.Ripe)!;
+  const late = a.tick + t * (b.tick - a.tick) - tick;
+  expect(late).toBeGreaterThanOrEqual(0);
+  expect(late).toBeLessThanOrEqual(2);
+});
+
 describe('si el servidor lo rechaza', () => {
+  it('lo que ya volaba desaparece con el gesto', () => {
+    const far = standing();
+    far.pass(DELAY);
+    press(far, Btn.Use);
+    far.world.stock.fill(0);
+    let seen = 0;
+    for (let i = 0; i < ROUND && far.undone.length === 0; i++) {
+      seen = far.drawn.at(-1)!.ghosts.length;
+      far.pass(1);
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(far.drawn.at(-1)!.ghosts).toEqual([]);
+  });
+
+  it('si otro se adelanta, se ve lo suyo aunque la respuesta aún no haya llegado', () => {
+    const far = standing();
+    Object.assign(far.world.plots[0], { stage: Stage.Growing, crop: Crop.Chili, t: 60 });
+    press(far, Btn.Interact);
+    expect(far.drawn.at(-1)!.plots[0].stage).toBe(Stage.Dry);
+    while (far.game.latest!.plots[0].stage !== Stage.Growing) far.pass(1);
+    expect(far.undone).toEqual([]);
+    far.pass(1);
+    expect(far.drawn.at(-1)!.plots[0]).toMatchObject({ stage: Stage.Growing, crop: Crop.Chili });
+  });
+
+  it('una planta arrancada no deja su edad a la siguiente', () => {
+    const far = standing((w) => {
+      ripe(w);
+      w.plots[0].t = 200;
+    });
+    expect(far.game.latest!.plots[0].progress).toBeGreaterThan(0);
+    press(far, Btn.Interact);
+    expect(far.drawn.at(-1)!.plots[0]).toMatchObject({ stage: Stage.Empty, progress: 0 });
+  });
+
   it.each<[string, number, (w: World, p: Player) => void]>([
     ['otro cogió antes la última unidad', Btn.Use, (w) => w.stock.fill(0)],
     [
@@ -216,4 +320,15 @@ it.each([0, 1, 2, 3])('la calabaza propia cae cuando se ve estallar (%i ticks de
   }
   expect(landed).toBeGreaterThan(0);
   expect(Math.abs(landed - burst)).toBeLessThanOrEqual(2);
+});
+
+it('lo rechazado no se lleva los sucesos de otros', () => {
+  const far = farAway();
+  const s = structuredClone(far.game.latest!);
+  const own = new OwnDeeds();
+  Object.assign(s, { ack: 5, events: [{ type: Ev.Boom, x: 1, y: 2, a: 3, target: 0 }] });
+  s.plots[0].stage = Stage.Empty;
+  expect(own.interact(5, PLOT.x, PLOT.y, Crop.Corn, s)).toMatchObject({ deed: Deed.Plant });
+  expect(own.settle(s, s.players[0])).toEqual([5]);
+  expect(s.events).toHaveLength(1);
 });

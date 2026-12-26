@@ -23,3 +23,22 @@ it('lo que hay en el suelo parpadea solo cuando está a punto de desaparecer', (
   expect(seen(0.1)).toBeGreaterThan(15);
   expect(seen(0.1)).toBeLessThan(45);
 });
+
+it('lo que cae al suelo se ve al llegar la pantalla, y lo que alguien recoge, hasta entonces', () => {
+  const scene = { assets: { sprite: () => new Texture() }, layers: new Layers(), time: 0 } as unknown as Scene;
+  const farm = new Farm(scene);
+  const loot = (...ids: number[]): Snapshot => {
+    const pickups = new Map(ids.map((id) => [id, { id, crop: Crop.Corn, x: id * 10, y: 0, life: 1 }]));
+    return { tick: 0, pickups } as Partial<Snapshot> as Snapshot;
+  };
+  const seen = (a: Snapshot, b: Snapshot, t: number): number[] => {
+    farm.drawPickups({ a, b: { ...b, tick: 2 }, t } as FrameData);
+    return scene.layers.bodies.children
+      .filter((body) => body.visible)
+      .map((body) => body.x)
+      .toSorted((x, y) => x - y);
+  };
+  expect(seen(loot(1, 2), loot(2, 3), 0.25)).toEqual([10, 20]);
+  expect(seen(loot(1, 2), loot(2, 3), 1)).toEqual([20, 30]);
+  expect(seen(loot(2), loot(2), 1)).toEqual([20]);
+});

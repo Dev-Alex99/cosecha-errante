@@ -28,6 +28,8 @@ export function farAway({ mates = 0 } = {}) {
   const drawn: FrameData[] = [];
   const shown: Act[] = [];
   const undone: number[] = [];
+  /** The enemies that a blow reached, by their kind. */
+  const struck: number[] = [];
   /** How many times the link was given time: alone, that is what moves the game. */
   const updates = { count: 0 };
   const link: Link = {
@@ -57,7 +59,7 @@ export function farAway({ mates = 0 } = {}) {
     show: (act: Act) => void shown.push(act),
     showDeath() {},
     enemyBorn() {},
-    enemyStruck() {},
+    enemyStruck: (kind: number) => void struck.push(kind),
     playerStruck() {},
     undo: (seq: number) => void undone.push(seq),
     hurtShake() {},
@@ -97,5 +99,22 @@ export function farAway({ mates = 0 } = {}) {
   connect();
   // Until the first inputs have had their answer.
   pass(4 * DELAY);
-  return { host, game, link, connect, quiet, body, world, hands, sent, drawn, shown, undone, updates, reached, pass };
+  return {
+    host,
+    game,
+    link,
+    connect,
+    quiet,
+    body,
+    world,
+    hands,
+    sent,
+    drawn,
+    shown,
+    undone,
+    struck,
+    updates,
+    reached,
+    pass,
+  };
 }

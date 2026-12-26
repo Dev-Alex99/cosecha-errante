@@ -48,7 +48,7 @@ export class OwnDeeds {
   private answered = -Infinity;
   private shown = false;
   /** For each plot, the tick until which what is known of it is shown, and not what the rest of the screen shows. */
-  private readonly ahead: number[] = PLOTS.map(() => -Infinity);
+  private readonly ahead = new Map<number, number>();
 
   /** Another connection, or nobody was looking. */
   forget(): void {
@@ -56,8 +56,7 @@ export class OwnDeeds {
     this.now.deed = Deed.None;
     this.farm = null;
     this.rest = 0;
-    this.answered = -Infinity;
-    this.ahead.fill(-Infinity);
+    this.ahead.clear();
   }
 
   /** Before each input. */
@@ -66,10 +65,11 @@ export class OwnDeeds {
     if (this.rest > 0) this.rest--;
   }
 
-  begin(seq: number, deed: Deed, crop: CropKind, chore: Chore | null = null): void {
+  begin(s: Snapshot, seq: number, deed: Deed, crop: CropKind, chore: Chore | null = null): void {
     Object.assign(this.now, { deed, crop, age: 0 });
     this.last = seq;
     this.waiting.push({ seq, deed, crop, chore });
+    this.guess(s);
   }
 
   /** What the interact key does there, already done, or null. */
@@ -77,9 +77,8 @@ export class OwnDeeds {
     const chore = this.rest > 0 ? null : choreAt(this.farm ?? s, x, y, crop);
     if (!chore) return null;
     this.rest = PLAYER.interactCooldown;
-    this.begin(seq, chore.deed, chore.crop, chore);
-    if (chore.plot >= 0) this.ahead[chore.plot] = Infinity;
-    this.guess(s);
+    this.begin(s, seq, chore.deed, chore.crop, chore);
+    this.ahead.set(chore.plot, Infinity);
     return chore;
   }
 
@@ -94,19 +93,18 @@ export class OwnDeeds {
     // The server only says the last one. Those before it in the same news are taken for done.
     const start = s.tick - me.deedAge;
     let done = -1;
-    if (me.deed !== Deed.None && start > this.answered) {
+    if (start > this.answered) {
       done = read.findLastIndex(({ deed, crop }) => deed === me.deed && crop === me.deedCrop);
       this.answered = start;
       this.shown = done >= 0;
     }
     // Something that only the server decides, such as falling: it is shown as that of the others.
-    if (start === this.answered && !this.shown && this.waiting.length === 0) this.now.deed = Deed.None;
-    if (this.shown && start === this.answered) me.deed = Deed.None;
+    if (!this.shown && this.waiting.length === 0) this.now.deed = Deed.None;
+    if (this.shown) me.deed = Deed.None;
 
     const undone = read.filter(({ chore }, i) => i > done || (chore !== null && !takeEvent(s, chore)));
     for (const { chore } of read)
-      if (chore && chore.plot >= 0 && !this.waiting.some((w) => w.chore?.plot === chore.plot))
-        this.ahead[chore.plot] = s.tick;
+      if (chore && !this.waiting.some((w) => w.chore?.plot === chore.plot)) this.ahead.set(chore.plot, s.tick);
     if (undone.some(({ seq }) => seq === this.last)) this.now.deed = Deed.None;
     this.guess(s);
     return undone.map(({ seq }) => seq);
@@ -114,7 +112,7 @@ export class OwnDeeds {
 
   /** What is known of a plot when the screen shows the moment `now`, or null if this player has nothing to do with it. */
   plot(i: number, now: number): PlotView | null {
-    return this.farm && !happened(this.ahead[i], now) ? this.farm.plots[i] : null;
+    return this.farm && !happened(this.ahead.get(i) ?? -Infinity, now) ? this.farm.plots[i] : null;
   }
 
   private guess(s: Snapshot): void {

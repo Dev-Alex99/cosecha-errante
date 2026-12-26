@@ -344,3 +344,16 @@ it('levantar a un compañero se oye, y solo si se está parado a su lado', () =>
   expect(at(10, true)).toEqual(['walk']);
   expect(at(90)).toEqual(['rest']);
 });
+
+it('lo que hace este jugador se oye donde él se ve, y lo de los demás donde están', () => {
+  const w = alone();
+  w.addPlayer(1);
+  Object.assign(w.players.get(0)!.mover, { x: 10, y: 20 });
+  Object.assign(w.players.get(1)!.mover, { x: 30, y: 40 });
+  const b = see(w);
+  new StateSounds().update({ a: b, b, t: 1, x: 12, y: 23 }, 0);
+  expect(said.filter(({ cue }) => cue === 'rest').map(({ from }) => from)).toEqual([
+    { x: 12, y: 23 },
+    { x: 30, y: 40 },
+  ]);
+});

@@ -103,12 +103,13 @@ export function shootFrom<State extends string>(
   if (d < distance + 40 && e.cooldown === 0) enter(e, 'warn');
 }
 
-/** Hurts whoever is that close, and tramples the parasites: people can use the awakened plants as a weapon. */
-export function strikeAround(w: World, e: Enemy, reach: number, trample: { radius: number; damage: number }): void {
+/** Hurts whoever is that close. With `trample`, parasites too: people can use the awakened plants as a weapon. */
+export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radius: number; damage: number }): void {
   const { damage } = w.defOf(e);
   for (const p of w.players.values()) {
     if (Math.hypot(p.mover.x - e.x, p.mover.y - e.y) < reach) w.hurtPlayer(p, damage);
   }
+  if (!trample) return;
   for (const o of w.targets()) {
     const { family, radius } = w.defOf(o);
     if (o === e || family !== 'parasite') continue;

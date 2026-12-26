@@ -5,7 +5,10 @@ import type { World } from '../world.ts';
 
 export function stepEnemies(w: World): void {
   const list = w.enemies;
-  for (const e of list) {
+  // Not those born on the way: like what falls or is shot, they wait for the next tick.
+  const count = list.length;
+  for (let i = 0; i < count; i++) {
+    const e = list[i];
     if (e.hp <= 0) continue;
     e.age++;
     if (e.cooldown > 0) e.cooldown--;

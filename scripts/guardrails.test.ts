@@ -133,6 +133,10 @@ describe('lint rejects', () => {
     expect(output.filter((line) => line.startsWith(file)).join('\n')).toContain(rule);
   });
 
+  it('an import cycle in shared', () => {
+    expect(check('oxlint', shared, "export * from './bad.ts';")).toContain('no-cycle');
+  });
+
   it('nothing in ordinary code', () => {
     const code = "import { helper } from './helper.ts';\nexport const x = helper(Math.floor(1.5));\n";
     expect(check('oxlint', shared, code)).toBe('ok');

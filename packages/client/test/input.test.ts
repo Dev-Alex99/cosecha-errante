@@ -5,16 +5,18 @@ import { Controls, keyName } from '../src/input.ts';
 /** The page without a browser. Everything happens on the surface of the game. */
 function desk() {
   const page = new EventTarget(),
-    surface = Object.assign(new EventTarget(), { contains: (target: unknown) => target === page });
+    surface = Object.assign(new EventTarget(), { touched: true, contains: () => surface.touched });
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
   const controls = new Controls(surface as unknown as HTMLElement, (x, y) => ({ x: x / 2, y: y / 2 }));
   controls.enabled = true;
-  const send = (type: string, data: object): void => {
+  /** Whether the page still does what it does by itself with it. */
+  const send = (type: string, data: object): boolean => {
     const event = Object.assign(new Event(type, { cancelable: true }), data);
-    page.dispatchEvent(event);
+    return page.dispatchEvent(event);
   };
   return {
     controls,
+    surface,
     send,
     key: (type: 'keydown' | 'keyup', code: string) => send(type, { code }),
     pointer: (type: string, button: number, buttons: number, at = { clientX: 0, clientY: 0 }) =>
@@ -42,6 +44,23 @@ it('en línea recta va igual de rápido que en diagonal, y otra tecla no cambia 
   d.key('keyup', 'KeyA');
   d.key('keydown', 'KeyS');
   expect(d.controls.sample()).toMatchObject({ mx: 0, my: 127, crop: 1 });
+});
+
+it('la página no se desplaza con las teclas del juego, y las demás siguen con lo suyo', () => {
+  expect(['Space', 'ArrowDown', 'KeyW'].map((code) => d.key('keydown', code))).toEqual([false, false, false]);
+  expect(d.key('keydown', 'Tab')).toBe(true);
+});
+
+it('pulsar un botón de la página no dispara, y mover el ratón no suelta nada', () => {
+  d.surface.touched = false;
+  d.pointer('pointerdown', 0, 1);
+  expect(d.controls.sample().buttons).toBe(0);
+  d.pointer('pointerup', 0, 0);
+  d.surface.touched = true;
+  d.pointer('pointerdown', 0, 1);
+  d.controls.sample();
+  d.pointer('pointermove', -1, 0);
+  expect(d.controls.sample().buttons).toBe(Btn.Fire);
 });
 
 it('un toque más corto que un tick no se pierde ni se repite', () => {

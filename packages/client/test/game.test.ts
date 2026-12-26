@@ -7,6 +7,7 @@ import {
   EnemyKind,
   Ev,
   GameHost,
+  MOUTH,
   PLOTS,
   Shot,
   Stage,
@@ -38,6 +39,8 @@ function table() {
   host.command(0, { t: 'start' });
   const drawn: (FrameData | null)[] = [];
   const shown: Act[] = [];
+  const hints: string[] = [];
+  const banners: string[] = [];
   const link: Link = {
     onMessage() {},
     onSnapshot() {},
@@ -61,7 +64,10 @@ function table() {
   const game = new Game(
     link,
     view as unknown as View,
-    { update() {}, banner() {} } as unknown as Hud,
+    {
+      update: (_s: unknown, _me: number, _crop: number, hint: string) => void hints.push(hint),
+      banner: (text: string) => void banners.push(text),
+    } as unknown as Hud,
     controls as unknown as Controls,
   );
   const deliver = (steps: number): void => {
@@ -75,7 +81,7 @@ function table() {
   const shoot = (): void => {
     host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
   };
-  return { host, game, controls, drawn, shown, deliver, shoot };
+  return { host, game, controls, drawn, shown, hints, banners, deliver, shoot };
 }
 
 beforeEach(() => {
@@ -180,6 +186,63 @@ it.each([
   host.world.emit(intent.buttons === Btn.Dash ? Ev.Dash : Ev.Shoot, 0, 0, 0);
   deliver(12);
   expect(heard.filter((cue) => cue === act.sound)).toHaveLength(1);
+});
+
+it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
+  const { host, game, controls, drawn, hints, deliver } = table();
+  // The second seat, so that taking anybody else for this player shows.
+  game.welcome(1, 2);
+  const w = host.world,
+    { mover } = w.players.get(1)!;
+  Object.assign(mover, { x: -200, y: 0 });
+  deliver(6);
+  expect(drawn.at(-1)).toMatchObject({ me: 1, x: -200, y: 0, aim: 0, hintPlot: -1 });
+  expect(hints.at(-1)).toBe('');
+  Object.assign(mover, PLOTS[0]);
+  controls.crop = Crop.Chili;
+  deliver(30);
+  const f = drawn.at(-1)!;
+  expect(f).toMatchObject({ me: 1, hintPlot: 0 });
+  expect([f.x, f.y].map(Math.round)).toEqual([PLOTS[0].x, PLOTS[0].y]);
+  expect(f.aim).toBeCloseTo(Math.atan2(-PLOTS[0].y, 50 - PLOTS[0].x));
+  expect(hints.at(-1)).toBe('E · Plantar chile');
+  w.plots[0] = { stage: Stage.Dry, crop: Crop.Corn, t: 0 };
+  deliver(4);
+  expect(hints.at(-1)).toBe('E · Regar maíz');
+  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0 };
+  deliver(4);
+  expect(hints.at(-1)).toBe('E · Cosechar maíz');
+  w.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0 };
+  deliver(4);
+  expect(hints.at(-1)).toBe('E · ¡Arrancar maíz ya! (doble)');
+  // At the mouth, nothing on the ground is offered.
+  Object.assign(mover, { x: MOUTH.x, y: MOUTH.y });
+  deliver(30);
+  expect(drawn.at(-1)!.hintPlot).toBe(-1);
+  expect(hints.at(-1)).toBe('E · Alimentar con chile');
+});
+
+it('lo que empieza a hacer cada uno suena', () => {
+  const { host, game, deliver } = table();
+  game.welcome(0, 2);
+  deliver(4);
+  heard.length = 0;
+  host.world.spawnEnemy(EnemyKind.Tick, 200, 0);
+  deliver(8);
+  expect(heard).toEqual([ENEMY_CARDS[EnemyKind.Tick].sounds.walk]);
+});
+
+it.each([
+  [2, []],
+  [1, ['Último maíz']],
+])('al usar un cultivo del que quedan %i se avisa solo si es el último', (left, texts) => {
+  const { host, game, controls, banners, deliver } = table();
+  host.world.stock[Crop.Corn] = left;
+  game.welcome(0, 2);
+  deliver(4);
+  controls.buttons = Btn.Use;
+  game.frame(1 / 30);
+  expect(banners).toEqual(texts);
 });
 
 it('juega con las mejoras propias, no con las de otros ni con las que no conoce', () => {

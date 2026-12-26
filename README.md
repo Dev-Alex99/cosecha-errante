@@ -68,7 +68,7 @@ WASD mover · clic honda · clic derecho usar cultivo · 1 2 3 o rueda elegir ·
 ## Arquitectura
 
 ```
-packages/shared   Simulación y protocolo. Sin DOM ni red. Todo el equilibrio está en config.ts
+packages/shared   Simulación y protocolo. Sin DOM ni red. Cada cultivo y cada enemigo, en su archivo de content/
 packages/server   Salas, reconexión y reloj sobre WebSocket
 packages/client   Pixi (render), DOM (interfaz), Web Audio (sonido sintetizado)
 ```
@@ -78,4 +78,4 @@ packages/client   Pixi (render), DOM (interfaz), Web Audio (sonido sintetizado)
 - **En solitario no hay servidor:** `GameHost` corre dentro de la página.
 - **El arte se dibuja al arrancar** (`art.ts`) en un único atlas.
 
-Reglas para que siga sano: una mecánica nueva va en `shared` con su prueba; los números, en `config.ts`; y los archivos que superan el tope de tamaño (`world.ts`, `view.ts`, `art.ts`) se dividen, no crecen.
+Reglas para que siga sano: una mecánica nueva va en `shared` con su prueba; un cultivo o un enemigo, en su archivo de `content/` con sus números; y los archivos que superan el tope de tamaño (`view.ts`, `art.ts`) se dividen, no crecen.

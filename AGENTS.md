@@ -1,0 +1,42 @@
+# Cosecha Errante: guía para agentes
+
+Cooperativo de acción y granja para 1-4 jugadores en el navegador. Toda mecánica debe reforzar una de sus dos decisiones: **disparar el cultivo o dárselo a la bestia**, y **cosecharlo ya o dejar que madure de más**. El resto del diseño está en [docs/DISENO.md](docs/DISENO.md).
+
+## Idioma
+
+- **Inglés:** código, comentarios nuevos, identificadores, ramas y commits (Conventional Commits).
+- **Español:** textos del juego, documentación, issues y PR.
+
+## Paquetes
+
+| Paquete | Contiene | Puede importar |
+|---|---|---|
+| `packages/shared` | Simulación, protocolo y `GameHost`; los números de equilibrio, en `config.ts` | Solo sus propios archivos: ni DOM, ni Node, ni reloj, ni azar sin semilla |
+| `packages/server` | Salas, reconexión y reloj sobre WebSocket | `@ce/shared` y Node |
+| `packages/client` | Pixi, interfaz en DOM, audio y entrada | `@ce/shared` y el navegador |
+
+El servidor manda: el cliente envía inputs y dibuja lo que recibe. El modo solo usa el mismo `GameHost` dentro de la página, así que una mecánica se escribe una vez, en `shared`, con su prueba.
+
+## La puerta
+
+```sh
+pnpm install
+pnpm verify
+```
+
+Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo. `pnpm format` corrige el formato.
+
+**Sin atajos:** cuando una regla, un tipo o una prueba se queje, arregla la causa. Si la regla te parece equivocada o el ticket no encaja con el código, dilo en el issue y espera respuesta; las reglas, los topes y las pruebas no se silencian ni se relajan para pasar.
+
+Lo que la máquina no puede juzgar está en [CODING_STANDARDS.md](CODING_STANDARDS.md): léelo antes de escribir o revisar código.
+
+## Flujo
+
+`main` es la única rama larga y siempre se puede jugar. Cada ticket lleva su rama, su worktree y su PR con `Closes #N`; se fusiona con CI en verde y revisión.
+
+## Límites de esta máquina
+
+La comparten varios agentes y `/tmp` es memoria RAM.
+
+- Vitest siempre con `--maxWorkers=2`, y una sola tarea pesada a la vez (pruebas, tipos, build).
+- Worktrees, clones, `node_modules` y builds van en disco, bajo `~/.cache/claude-scratch/`. En `/tmp`, solo archivos pequeños.

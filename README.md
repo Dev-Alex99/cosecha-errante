@@ -4,6 +4,7 @@ Cooperativo de acción y granja para 1 a 4 jugadores, en el navegador. Cultivas 
 
 - Diseño: [docs/DISENO.md](docs/DISENO.md)
 - Plan de 12 semanas: [docs/PLAN.md](docs/PLAN.md)
+- Para trabajar en el código: [AGENTS.md](AGENTS.md)
 
 ## Empezar
 
@@ -11,12 +12,14 @@ Requiere Node 22.18 o superior y pnpm 11 (`corepack enable` lo activa con la ver
 
 ```sh
 pnpm install
-pnpm dev          # http://localhost:5173 (servidor de partidas en el 8787)
+pnpm dev         # http://localhost:5173 (servidor de partidas en el 8787)
 ```
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm check` | Tipos, pruebas y build |
+| `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas y build. Registro de cada fase en `.verify/` |
+| `pnpm format` | Corrige el formato |
+| `pnpm test` | Solo las pruebas |
 | `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas (`PORT`, 8787 por defecto) |
 | `node packages/shared/test/balance.ts 30` | Informe de equilibrio con bots (30 partidas por tamaño de equipo) |
 
@@ -37,4 +40,4 @@ packages/client   Pixi (render), DOM (interfaz), Web Audio (sonido sintetizado)
 - **En solitario no hay servidor:** `GameHost` corre dentro de la página.
 - **El arte se dibuja al arrancar** (`art.ts`) en un único atlas.
 
-Reglas para que siga sano: una mecánica nueva va en `shared` con su prueba; los números, en `config.ts`; y `world.ts` se divide por sistemas antes de pasar de unas 800 líneas.
+Reglas para que siga sano: una mecánica nueva va en `shared` con su prueba; los números, en `config.ts`; y los archivos que superan el tope de tamaño (`world.ts`, `view.ts`, `art.ts`) se dividen, no crecen.

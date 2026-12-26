@@ -9,6 +9,8 @@
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
     "typescript/no-misused-promises": "error",
+    // A reference directive would bring the DOM or Node back into a package whose tsconfig leaves them out.
+    "typescript/triple-slash-reference": ["error", { "lib": "never", "types": "never", "path": "never" }],
     "max-lines": ["error", { "max": 500 }]
   },
   "overrides": [
@@ -25,6 +27,10 @@
         ],
         "no-restricted-globals": [
           "error",
+          {
+            "name": "globalThis",
+            "message": "It reaches the clock and unseeded randomness. Pass what you need as an argument."
+          },
           { "name": "Date", "message": "The simulation has no clock: count ticks (World.tick, sec() in config.ts)." },
           {
             "name": "performance",

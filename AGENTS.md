@@ -15,7 +15,7 @@ Cooperativo de acción y granja para 1-4 jugadores en el navegador. Toda mecáni
 | `packages/server` | Salas, reconexión y reloj sobre WebSocket | `@ce/shared` y Node |
 | `packages/client` | Pixi, interfaz en DOM, audio y entrada | `@ce/shared` y el navegador |
 
-El servidor manda: el cliente envía inputs y dibuja lo que recibe. El modo solo usa el mismo `GameHost` dentro de la página, así que una mecánica se escribe una vez, en `shared`, con su prueba.
+El servidor manda: el cliente envía inputs y dibuja lo que recibe. El modo solo usa el mismo `GameHost` dentro de la página, así que una mecánica se escribe una vez, en `shared`, con su prueba. Las pruebas van en `packages/<paquete>/test/` y se llaman `*.test.ts`.
 
 ## La puerta
 
@@ -26,7 +26,7 @@ pnpm verify
 
 Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo. `pnpm format` corrige el formato.
 
-**Sin atajos:** cuando una regla, un tipo o una prueba se queje, arregla la causa. Si la regla te parece equivocada o el ticket no encaja con el código, dilo en el issue y espera respuesta; las reglas, los topes y las pruebas no se silencian ni se relajan para pasar.
+**Sin atajos:** cuando una regla, un tipo o una prueba se queje, arregla la causa. Si la regla te parece equivocada o el ticket no encaja con el código, dilo en el issue y espera respuesta; las reglas, los topes y las pruebas no se silencian ni se relajan para pasar. Una excepción acordada en el issue se escribe con su regla y su motivo: `// oxlint-disable-next-line <regla> -- <motivo>`.
 
 Lo que la máquina no puede juzgar está en [CODING_STANDARDS.md](CODING_STANDARDS.md): léelo antes de escribir o revisar código.
 

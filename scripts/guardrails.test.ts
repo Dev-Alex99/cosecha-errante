@@ -7,30 +7,48 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 /** Every guardrail has a case that breaks it: a rule nobody has seen fail may not be running at all. */
 const ROOT = resolve(import.meta.dirname, '..');
 const BIN = join(ROOT, 'node_modules/.bin');
-const CONFIGS = [
+const COPIED = [
   '.oxlintrc.json',
+  'tsconfig.json',
   'tsconfig.base.json',
   'packages/shared/tsconfig.json',
+  'packages/shared/test/tsconfig.json',
   'packages/server/tsconfig.json',
   'packages/client/tsconfig.json',
+  'scripts/files.mjs',
+  'scripts/typecheck.mjs',
+  'scripts/check-files.mjs',
 ];
+// tsc rejects a project without files.
+const PLACEHOLDERS = ['shared/src', 'shared/test', 'server/src', 'client/src'].map((d) => `packages/${d}/ok.ts`);
+
+const TOOLS = {
+  tsc: () => [join(BIN, 'tsc'), '-p', 'packages/shared'],
+  oxlint: (file: string) => [join(BIN, 'oxlint'), '--format=unix', file],
+  typecheck: () => [process.execPath, 'scripts/typecheck.mjs'],
+  'check-files': () => [process.execPath, 'scripts/check-files.mjs'],
+};
 
 let dir = '';
 
 /** Runs a tool on one file placed in an empty copy of the repository layout, with the real configuration. */
-function check(tool: 'oxlint' | 'tsc', file: string, code: string): string {
+function check(tool: keyof typeof TOOLS, file: string, code: string): string {
   const path = join(dir, file);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, code);
-  const args = tool === 'tsc' ? ['-p', join(dir, 'packages/shared')] : ['--format=unix', file];
-  const { status, stdout, stderr } = spawnSync(join(BIN, tool), args, { cwd: dir, encoding: 'utf8' });
+  const [command, ...args] = TOOLS[tool](file);
+  const { status, stdout, stderr } = spawnSync(command, args, { cwd: dir, encoding: 'utf8' });
   rmSync(path);
   return status === 0 ? 'ok' : stdout + stderr;
 }
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), 'ce-guardrails-'));
-  for (const config of CONFIGS) cpSync(join(ROOT, config), join(dir, config));
+  for (const file of COPIED) cpSync(join(ROOT, file), join(dir, file));
+  for (const file of PLACEHOLDERS) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), 'export {};\n');
+  }
   symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -62,6 +80,17 @@ describe('lint rejects', () => {
     ['destructured Math.random', shared, 'export const { random } = Math;', 'no-restricted-properties'],
     ['Date.now in shared', shared, 'export const x = Date.now();', 'no-restricted-globals'],
     ['new Date in shared', shared, 'export const x = new Date();', 'no-restricted-globals'],
+    ['globalThis.Math in shared', shared, 'export const x = globalThis.Math.random();', 'no-restricted-globals'],
+    ['destructured globalThis', shared, 'export const { Date: D } = globalThis;', 'no-restricted-globals'],
+    ['aliased globalThis', shared, 'const g = globalThis;\nexport const x = new g.Date();', 'no-restricted-globals'],
+    ['the DOM lib by directive', shared, '/// <reference lib="dom" />\nexport {};', 'triple-slash-reference'],
+    ['Node types by directive', shared, '/// <reference types="node" />\nexport {};', 'triple-slash-reference'],
+    [
+      'files by directive',
+      shared,
+      '/// <reference path="../../server/src/a.ts" />\nexport {};',
+      'triple-slash-reference',
+    ],
     ['performance in shared', shared, 'export const x = performance.now();', 'no-restricted-globals'],
     ['packages in shared', shared, "export * from 'pixi.js';", 'no-restricted-imports'],
     ['server files in shared', shared, "export * from '../../server/src/rooms.ts';", 'no-restricted-imports'],
@@ -80,6 +109,64 @@ describe('lint rejects', () => {
     const code = "import { helper } from './helper.ts';\nexport const x = helper(Math.floor(1.5));\n";
     expect(check('oxlint', shared, code)).toBe('ok');
     expect(check('oxlint', client, "export * from '@ce/shared';\nexport const x = Math.random();\n")).toBe('ok');
+  });
+});
+
+describe('typecheck covers', () => {
+  const badTest = "import { it } from 'vitest';\nit('a', () => {\n  const x: number = 'a';\n  void x;\n});\n";
+
+  it.each(['client', 'server', 'shared'])('the tests of %s', (name) => {
+    const output = check('typecheck', `packages/${name}/test/bad.test.ts`, badTest);
+    expect(output).toContain('bad.test.ts');
+    expect(output).toContain('TS2322');
+  });
+
+  it('every file: one that belongs to no tsconfig fails', () => {
+    expect(check('typecheck', 'packages/tools/test/a.test.ts', badTest)).toContain(
+      'no tsconfig.json includes this file',
+    );
+    expect(check('typecheck', 'packages/server/src/a.js', 'export {};')).toContain(
+      'no tsconfig.json includes this file',
+    );
+  });
+
+  it('nothing else: a correct client test passes', () => {
+    const code = "import { expect, it } from 'vitest';\nit('a', () => expect(document.title).toBe(''));\n";
+    expect(check('typecheck', 'packages/client/test/good.test.ts', code)).toBe('ok');
+  });
+});
+
+describe('check-files rejects', () => {
+  // Assembled here because the check reads this file too.
+  const disable = `${'oxlint'}-disable`;
+  const code = 'export const x = Math.random();\n';
+  const file = 'packages/shared/src/bad.ts';
+
+  it.each([
+    ['a bare directive', `// ${disable}-next-line\n`],
+    ['a bare block directive', `/* ${'eslint'}-disable */\n`],
+    ['a directive split over lines', `/*\n  ${disable}\n*/\n`],
+    ['a rule without a reason', `// ${disable}-next-line no-restricted-properties\n`],
+    ['an empty reason', `/* ${disable} no-restricted-properties -- */\n`],
+    ['a reason without a rule', `// ${disable}-next-line -- needed here\n`],
+  ])('%s', (_name, directive) => {
+    expect(check('check-files', file, directive + code)).toContain('name the rule and the reason');
+  });
+
+  it.each([
+    'packages/server/test/a.spec.ts',
+    'packages/client/src/a.test.ts',
+    'packages/server/test/a.test.js',
+    'packages/shared/src/__tests__/a.ts',
+  ])('a test that would never run: %s', (path) => {
+    expect(check('check-files', path, 'export {};\n')).toContain('Vitest does not run this test');
+  });
+
+  it('nothing else: a justified exception and a test in its place pass', () => {
+    const directive = `// ${disable}-next-line no-restricted-properties -- agreed in the issue\n`;
+    expect(check('check-files', file, directive + code)).toBe('ok');
+    expect(check('oxlint', file, directive + code)).toBe('ok');
+    expect(check('check-files', 'packages/client/test/a.test.ts', 'export {};\n')).toBe('ok');
   });
 });
 

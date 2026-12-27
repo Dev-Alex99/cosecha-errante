@@ -2,7 +2,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { slowNotice } from './gate.mjs';
+import { packageUses } from './files.mjs';
+import { changedFiles, outOfReach, slowNotice } from './gate.mjs';
 import { problems, readPushes } from './push.ts';
 import { LIMIT, costNotices, mostCompiled } from './ritmo/cost.ts';
 
@@ -15,6 +16,40 @@ describe('the time of the gate', () => {
   it('is said when it goes over, and a busy machine is not taken for a slow change', () => {
     expect(slowNotice(25.1, 25, 3, 14)).toMatch(/^SLOW {2}25\.1s, and the limit is 25s\. .*your change/);
     expect(slowNotice(40, 25, 11.4, 14)).toMatch(/busy \(load 11 on 14 cores\)/);
+  });
+});
+
+describe('the tests that a change cannot reach', () => {
+  const uses = new Map([
+    ['shared', new Set<string>()],
+    ['server', new Set(['shared'])],
+    ['client', new Set(['shared'])],
+  ]);
+  const left = (...changed: string[]) => outOfReach(changed, uses);
+
+  it('are those of the packages that use nothing of what changed', () => {
+    expect(left('packages/client/src/hud.ts', 'packages/client/test/hud.test.ts')).toEqual(['shared', 'server']);
+    expect(left('packages/client/src/hud.ts', 'AGENTS.md', 'docs/arte/x.png', 'wiki/index.md')).toHaveLength(2);
+    expect(left('packages/server/src/rooms.ts')).toEqual(['shared', 'client']);
+    expect(left('packages/server/src/rooms.ts', 'packages/client/src/hud.ts')).toEqual(['shared']);
+    expect(left('packages/client/src/hud.ts', 'packages/shared/src/world.ts')).toEqual([]);
+  });
+
+  it.each([
+    ['a tool', 'scripts/ver.ts'],
+    ['the dependencies', 'pnpm-lock.yaml'],
+    ['a file next to the packages', 'packages/notes.ts'],
+    ['a package that is gone', 'packages/old/src/a.ts'],
+  ])('are none if %s changed too', (_, file) => {
+    expect(left('packages/client/src/hud.ts', file)).toEqual([]);
+  });
+
+  it('are none if no code changed', () => {
+    expect([left(), left('README.md')]).toEqual([[], []]);
+  });
+
+  it('depend on what each package.json says today', () => {
+    expect(packageUses()).toEqual(uses);
   });
 });
 
@@ -133,6 +168,19 @@ describe('the hook before a push', () => {
     branch('back');
     commit('Revert "feat: even more"', { b: '1' });
     expect(said()).toBe('');
+  });
+
+  it('knows all that a branch changes, committed or not, and both places of what moves', () => {
+    branch('changes', 'old');
+    commit('feat: mine', { c: null, 'año/moved': '1' });
+    writeFileSync(join(dir, 'b'), 'not committed');
+    writeFileSync(join(dir, 'untracked'), '');
+    // What main got meanwhile is not of the branch.
+    expect(changedFiles(dir)!.toSorted()).toEqual(['año/moved', 'b', 'c', 'untracked']);
+    git('checkout', '-q', 'b');
+    rmSync(join(dir, 'untracked'));
+    // There is no origin/main in it.
+    expect(changedFiles(join(lab, 'remote'))).toBeNull();
   });
 
   it.each(['wip', 'WIP: all', 'wip2', 'fixup! feat: more', 'squash! feat: more'])(

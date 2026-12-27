@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { slowNotice } from './gate.mjs';
 import { problems, readPushes } from './push.ts';
+import { LIMIT, costNotices, mostCompiled } from './ritmo/cost.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -14,6 +15,29 @@ describe('the time of the gate', () => {
   it('is said when it goes over, and a busy machine is not taken for a slow change', () => {
     expect(slowNotice(25.1, 25, 3, 14)).toMatch(/^SLOW {2}25\.1s, and the limit is 25s\. .*your change/);
     expect(slowNotice(40, 25, 11.4, 14)).toMatch(/busy \(load 11 on 14 cores\)/);
+  });
+});
+
+describe('the cost of the simulation', () => {
+  const again = { name: 'distance', times: LIMIT.again };
+  it('is only said when it goes over, or when the same function is compiled again and again', () => {
+    expect(costNotices({ tick: LIMIT.tick, again })).toEqual([]);
+    // What `verify` repeats at the end starts like this.
+    expect(costNotices({ tick: 13.4, again: { ...again, times: 62 } })).toEqual([
+      expect.stringMatching(/^SLOW {2}a tick of the simulation costs 13\.4, .*pnpm ritmo --contra origin\/main$/),
+      expect.stringMatching(/^SLOW {2}.* compile distance again and again: 62 times/),
+    ]);
+    // It could not be measured.
+    expect(costNotices({ tick: NaN, again })).toHaveLength(1);
+  });
+
+  it('counts each function apart, also those without a name', () => {
+    const line = (what: string) =>
+      `[bailout (kind: deopt-eager, reason: wrong map): begin. deoptimizing 0x1a <JSFunction ${what}>, <Code TURBOFAN>]\n`;
+    const trace = [line('(sfi = 0xa1)'), line('step (sfi = 0xb2)'), line('(sfi = 0xc3)'), line('step (sfi = 0xb2)')];
+    expect(mostCompiled(trace.join(''))).toEqual({ name: 'step', times: 2 });
+    expect(mostCompiled(trace.slice(0, 1).join(''))).toEqual({ name: 'a function without a name', times: 1 });
+    expect(mostCompiled('')).toMatchObject({ times: 0 });
   });
 });
 

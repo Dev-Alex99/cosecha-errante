@@ -15,6 +15,7 @@
     "medir:ci": "node scripts/medir.ts --ci",
     "equilibrio": "node scripts/equilibrio.ts",
     "equilibrio:corto": "node scripts/equilibrio.ts --estrategias medio --partidas 10 --procesos 1",
+    "ritmo": "node scripts/ritmo.ts",
     "sonidos": "node scripts/sonidos.ts",
     "repetir": "node scripts/repetir.ts",
     "romper": "node scripts/romper.ts",

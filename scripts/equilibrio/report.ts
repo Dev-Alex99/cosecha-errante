@@ -1,5 +1,5 @@
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
-import { compareVersions, contest, measureTeam, type Contest, type Move, type Row } from './compare.ts';
+import { compareVersions, contest, measureTeam, twins, type Contest, type Move, type Row } from './compare.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
 import type { Team } from './run.ts';
 import { together, type Estimate } from './stats.ts';
@@ -103,4 +103,65 @@ export function movesReport(before: readonly Team[], after: readonly Team[]): st
   }
   lines.push(`cambian ${seen} de ${moves.length} cifras más de lo que explica el azar`);
   return lines.join('\n');
+}
+
+/** What to say of the strategies that cannot be told apart. */
+export const twinNotes = (teams: readonly Team[]): string[] =>
+  twins(teams).map(
+    ({ players, strategies }) =>
+      `${strategies.slice(0, -1).join(', ')} y ${strategies.at(-1)} juegan partidas idénticas con ${people(players)}: compararlas no dice nada`,
+  );
+
+/**
+ * One line for each set of numbers, so that dozens of them can be read together and as they arrive: under each strategy,
+ * a figure for each number of players.
+ */
+export class VariantsTable {
+  private readonly base: readonly Team[];
+  private readonly metrics: readonly Metric[];
+  private readonly strategies: StrategyName[];
+  private readonly players: number[];
+
+  constructor(base: readonly Team[], metrics: readonly Metric[]) {
+    this.base = base;
+    this.metrics = metrics;
+    this.strategies = unique(base.map((t) => t.strategy));
+    this.players = playersOf(base).toSorted((a, b) => a - b);
+  }
+
+  header(): string {
+    const { games } = this.base[0];
+    const half = Math.max(...this.base.map((t) => measureTeam(t, 'victorias')).map((e) => (e.high - e.low) / 2));
+    return [
+      `cada casilla, con ${this.players.join(', ')} jugadores · ${games.length} partidas, ±${Math.ceil(half)} en victorias como mucho`,
+      this.line((metric, strategy) => (metric === 'victorias' ? strategy : `${metric} ${strategy}`), 'números'),
+    ].join('\n');
+  }
+
+  row(name: string, teams: readonly Team[]): string {
+    const verdicts = contest(teams);
+    const moves = teams === this.base ? [] : compareVersions(this.base, teams);
+    const cell = (metric: Metric, strategy: StrategyName, players: number): string => {
+      const mine = <T extends { strategy: StrategyName; players: number }>(t: T): boolean =>
+        t.strategy === strategy && t.players === players;
+      const team = teams.find(mine);
+      if (!team) return '-';
+      const { mean } = measureTeam(team, metric);
+      const wins = metric === 'victorias' && verdicts.find(mine)?.verdict === 'more';
+      const moved = moves.some((m) => mine(m) && m.metric === metric && m.real);
+      return `${Number(mean.toPrecision(mean >= 100 ? 3 : 2))}${wins ? '▲' : ''}${moved ? '*' : ''}`;
+    };
+    return this.line((metric, strategy) => this.players.map((n) => cell(metric, strategy, n).padEnd(5)).join(''), name);
+  }
+
+  /** The name goes last: it can be long. */
+  private line(text: (metric: Metric, strategy: StrategyName) => string, name: string): string {
+    const cells = this.metrics.flatMap((metric) =>
+      this.strategies.map((strategy) => {
+        const width = Math.max(this.players.length * 5, metric.length + strategy.length + 1);
+        return text(metric, strategy).padEnd(metric === 'victorias' ? Math.max(this.players.length * 5, 10) : width);
+      }),
+    );
+    return [...cells, name].join('  ');
+  }
 }

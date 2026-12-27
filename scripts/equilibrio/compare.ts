@@ -132,3 +132,14 @@ export function compareVersions(before: readonly Team[], after: readonly Team[])
     });
   });
 }
+
+/**
+ * Strategies that played exactly the same games: the bot does not do what tells them apart, or the rules make it useless.
+ * Either way, a table that says they win the same says nothing.
+ */
+export function twins(teams: readonly Team[]): { players: number; strategies: StrategyName[] }[] {
+  const same = Map.groupBy(teams, ({ players, games }) => `${players} ${games.map(({ hash }) => hash).join()}`);
+  return [...same.values()]
+    .filter((group) => group.length > 1)
+    .map((group) => ({ players: group[0].players, strategies: group.map(({ strategy }) => strategy) }));
+}

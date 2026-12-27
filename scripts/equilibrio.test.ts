@@ -1,20 +1,30 @@
-import { spawnSync } from 'node:child_process';
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { World } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
-import { alarms, compareVersions, contest, judge } from './equilibrio/compare.ts';
-import { movesReport, show, winsTable } from './equilibrio/report.ts';
+import { alarms, compareVersions, contest, judge, twins } from './equilibrio/compare.ts';
+import { VariantsTable, movesReport, show, winsTable } from './equilibrio/report.ts';
 import { SHARED, hashAll, playAll, type Team } from './equilibrio/run.ts';
 import { difference, estimate, isReal } from './equilibrio/stats.ts';
+import { VariantMaker, readVariants } from './equilibrio/variants.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const LAB = join(ROOT, '.verify/equilibrio-test');
-const command = (...args: string[]) =>
-  spawnSync(process.execPath, [join(ROOT, 'scripts/equilibrio.ts'), ...args], { encoding: 'utf8' });
+async function command(...args: string[]): Promise<{ status: number; stdout: string; stderr: string }> {
+  const child = spawn(process.execPath, [join(ROOT, 'scripts/equilibrio.ts'), ...args], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const said = { stdout: '', stderr: '' };
+  child.stdout.on('data', (data) => (said.stdout += String(data)));
+  child.stderr.on('data', (data) => (said.stderr += String(data)));
+  const [status] = (await once(child, 'close')) as [number];
+  return { status, ...said };
+}
 
 /** Whole games in new processes: half a second here, and several on the machine of the CI. */
 const SLOW = { timeout: 30_000 };
@@ -96,6 +106,10 @@ describe('the balance report', () => {
     const again = await playAll({ ...idleGames, workers: 3 });
     expect(again).toEqual(idle);
     expect(hashAll(again)).toBe(hashAll(idle));
+    // Another seed, none of the same ones.
+    const others = await playAll({ ...idleGames, players: [1], workers: 1, seed: 1 });
+    const known = new Set(idle.flatMap(({ games }) => games.map(({ hash }) => hash)));
+    expect(others[0].games.filter(({ hash }) => known.has(hash))).toEqual([]);
   });
 
   it('gives a hash that also depends on the scenarios', () => {
@@ -166,31 +180,89 @@ describe('the strategies against the one that adapts', () => {
     expect(ripe).toMatch(/^madura +90 ±6 ▲ +95 ±\d\s*$/);
     expect(noFarm).toMatch(/^sinGranja +55 ±10 +0 ±\d ▼/);
   });
+
+  it('and in the line of each set of numbers, with what is no longer as it was', () => {
+    const line = new VariantsTable(teams, ['victorias']).row(
+      'BARN=8',
+      teamsWinning({ adaptativa: [50, 20], madura: [90, 95] }),
+    );
+    expect(line.split(/\s+/)).toEqual(['50', '20*', '90▲', '95▲', '-', '-', 'BARN=8']);
+  });
 });
 
-/** Another version of the simulation, with one text of its numbers changed. */
-function versionWith(path: string, from: string, to: string): string {
-  const dir = join(LAB, to.replaceAll(/\W/g, ''));
-  cpSync(SHARED, dir, { recursive: true, filter: (path) => !/(node_modules|tsconfig\.json)$/.test(path) });
-  const file = join(dir, 'src', path);
-  const before = readFileSync(file, 'utf8');
-  if (!before.includes(from)) throw new Error(`${path} no longer contains "${from}": update this test`);
-  writeFileSync(file, before.replace(from, to));
-  return dir;
-}
-
-describe('before and after', SLOW, () => {
+describe('other numbers', () => {
+  const maker = new VariantMaker(LAB);
+  const make = (text: string): string => maker.make(readVariants(text)[0]);
   afterAll(() => rmSync(LAB, { recursive: true, force: true }));
 
+  it('are read one set per line, with every combination of the options', () => {
+    const names = readVariants('BARN=8 | 10; corn.food=5|6 # both\n\n# nothing\nNIGHT.byTeam[1]=[1, 2, 3, 4]').map(
+      (v) => v.name,
+    );
+    expect(names).toEqual([
+      'BARN=8; corn.food=5',
+      'BARN=8; corn.food=6',
+      'BARN=10; corn.food=5',
+      'BARN=10; corn.food=6',
+      'NIGHT.byTeam[1]=[1, 2, 3, 4]',
+    ]);
+    expect(() => readVariants('BARN 8')).toThrow('"BARN 8" no es un cambio');
+  });
+
+  it('go into a copy, wherever they are written, and leave the files as they were', () => {
+    const read = (dir: string, file: string) => readFileSync(join(dir, 'src', file), 'utf8');
+    const files = ['config.ts', 'content/crops/corn.ts'];
+    const before = files.map((file) => read(SHARED, file));
+    const copy = make('NIGHT.byTeam[1][2]=9.5; DAY_TICKS=sec(1); BEAST.hp=7; corn.grow=sec(2); corn.food=1');
+    expect(files.map((file) => read(SHARED, file))).toEqual(before);
+    const [config, corn] = files.map((file) => read(copy, file));
+    expect(config).toContain('[1, 4.1, 9.5, 5.8]');
+    expect(config).toContain('DAY_TICKS = sec(1);');
+    expect(config).toContain('  hp: 7,\n  foodMax');
+    expect(corn).toMatch(/grow: sec\(2\),[^]*food: 1,/);
+  });
+
+  it.each([
+    ['NOTHING=1', '"NOTHING" no existe; hay '],
+    ['BEAST.legs=4', '"legs" no existe; hay hp, foodMax'],
+    ['BEAST.hp=[1, 2]', '"[1, 2]" no puede sustituir a 240'],
+    ['BEAST.foodPerSec=[1, 2]', 'no puede sustituir a [2, 2.7, 3.2, 3.6]'],
+    ['BEAST=3', 'no puede sustituir a {'],
+  ])('that mean nothing are refused: %s', (text, message) => {
+    expect(() => make(text)).toThrow(message);
+  });
+});
+
+describe('strategies that play the same games', () => {
+  it('are named for each number of players, and one different game is enough', () => {
+    const team = (strategy: StrategyName, players: number, ...hashes: string[]): Team => ({
+      strategy,
+      players,
+      games: hashes.map((hash) => ({ ...GAME, hash })),
+    });
+    const teams = [
+      team('adaptativa', 1, 'a', 'b'),
+      team('madura', 1, 'a', 'b'),
+      team('maiz', 1, 'a', 'c'),
+      team('adaptativa', 2, 'a', 'b'),
+    ];
+    expect(twins(teams)).toEqual([{ players: 1, strategies: ['adaptativa', 'madura'] }]);
+  });
+});
+
+describe('before and after', SLOW, () => {
+  const maker = new VariantMaker(`${LAB}-games`);
+  afterAll(() => rmSync(`${LAB}-games`, { recursive: true, force: true }));
+
   // The first three moved nothing when the only bots were those of `medio`.
-  it.each<[string, string, string, StrategyName, string]>([
-    ['config.ts', 'RESTLESS_MULT = 2', 'RESTLESS_MULT = 1', 'inquieta', 'vidaBestia'],
-    ['config.ts', 'starvingHpPerSec: 2', 'starvingHpPerSec: 20', 'sinComida', 'hambre'],
-    ['content/crops/pumpkin.ts', 'damage: 70', 'damage: 0', 'calabaza', 'porCalabaza'],
-  ])('in %s sees %s → %s', async (path, from, to, strategy, metric) => {
+  it.concurrent.each<[string, StrategyName, string]>([
+    ['RESTLESS_MULT=1', 'inquieta', 'vidaBestia'],
+    ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre'],
+    ['BOMB.damage=0', 'calabaza', 'porCalabaza'],
+  ])('sees %s', async (change, strategy, metric) => {
     const settings = { games: 6, workers: 1, strategies: [strategy], players: [1] };
     const before = await playAll(settings);
-    const after = await playAll({ ...settings, shared: versionWith(path, from, to) });
+    const after = await playAll({ ...settings, shared: maker.make(readVariants(change)[0]) });
     const moved = compareVersions(before, after).filter((move) => move.real);
     expect(moved.map((move) => move.metric)).toContain(metric);
     expect(movesReport(before, after)).toMatch(new RegExp(`${metric} +${strategy} +1 jugador .+ → .+ \\([+-]`));
@@ -217,24 +289,44 @@ describe('before and after', SLOW, () => {
   });
 });
 
-describe('the command', SLOW, () => {
+// Together: most of what each one takes is starting.
+describe.concurrent('the command', SLOW, () => {
   const few = ['--partidas', '5', '--procesos', '1', '--jugadores', '1'];
 
-  it('ends with 1 when the hash is another one, and names both', () => {
-    const { status, stdout } = command(...few, '--estrategias', 'medio', '--hash', '0123456789ab');
+  it('ends with 1 when the hash is another one, and names both', async ({ expect }) => {
+    const { status, stdout } = await command(...few, '--estrategias', 'medio', '--hash', '0123456789ab');
     expect(status).toBe(1);
     expect(stdout).toMatch(/FALLO el hash era 0123456789ab y ahora es [0-9a-f]{12}/);
   });
 
-  it('shows who wins and what they use, and ends with 0', () => {
-    const { status, stdout } = command(...few, '--estrategias', 'sinComida,adaptativa');
+  it('shows who wins and what they use, and ends with 0', async ({ expect }) => {
+    const { status, stdout } = await command(...few, '--estrategias', 'sinComida,adaptativa');
     expect(status).toBe(0);
     expect(stdout).toMatch(/^victorias % +1 jugador/);
     expect(stdout).toMatch(/^por partida +adaptativa +sinComida/m);
     expect(stdout).toMatch(/^hambre +\S+ ±\S+ +[1-9][\d.]+ ±/m);
   });
 
+  it('plays every set of numbers, says which one changes nothing and who plays the same, and leaves nothing behind', async ({
+    expect,
+  }) => {
+    // If no plant becomes restless, there is nothing to wait for. With one player, there is nobody to revive.
+    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(900)`).join('; ');
+    const variants = ['--variante', never, '--variante', 'PLAYER.reviveRange=25'];
+    const { status, stdout } = await command(...few, '--estrategias', 'adaptativa,madura', ...variants);
+    expect(status).toBe(0);
+    const [, header, ...rows] = stdout.split('\n');
+    expect(header).toMatch(/^adaptativa +madura +números$/);
+    expect(rows[0]).toMatch(/^\d+ +\d+ +los de ahora$/);
+    expect(rows[1]).toMatch(/^\d+\*? +\d+\*? +corn\.ripe=.+900\)$/);
+    expect(rows[2]).toContain('AVISO: adaptativa y madura juegan partidas idénticas con 1 jugador');
+    expect(rows[3]).toMatch(/PLAYER\.reviveRange=25 \(ninguna partida cambia\)$/);
+    expect(readdirSync('.verify').filter((name) => name.startsWith('variantes-'))).toEqual([]);
+  });
+
   it.each([
+    [['--cifras', 'otra'], '"otra" no existe; hay victorias'],
+    [['--variante', 'BARN=1', '--contra', 'HEAD'], 'no valen con --contra'],
     [['--partidas', '2'], 'usa un entero de 5 a 2000'],
     [['--procesos', '14'], 'usa un entero de 1 a 3'],
     [['--jugadores', '5'], 'usa un entero de 1 a 4'],
@@ -242,8 +334,8 @@ describe('the command', SLOW, () => {
     [['--dificultad', 'otra'], '"otra" no existe; hay normal, alta'],
     [['--hash', 'x'], 'no es un hash'],
     [['--contra', 'nada'], 'no es un commit'],
-  ])('rejects %j', (args, message) => {
-    const { status, stderr } = command(...args);
+  ])('rejects %j', async (args, message) => {
+    const { status, stderr } = await command(...args);
     expect(status).toBe(1);
     expect(stderr).toContain(message);
   });

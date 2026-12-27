@@ -1,21 +1,38 @@
 // `pnpm equilibrio`: bots play whole games with fixed seeds, each team with one strategy. It says who wins and what they
 // use, fails when a result leaves its band, and prints a hash of everything that happened, which stays the same as long
 // as the game does.
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { Difficulty, MAX_PLAYERS } from '../packages/shared/src/index.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
-import { alarms, judge } from './equilibrio/compare.ts';
-import { bandsTable, movesReport, people, show, usageTable, winsTable } from './equilibrio/report.ts';
-import { hashAll, playAll, loadStrategies, type Settings, type Team } from './equilibrio/run.ts';
+import { alarms, judge, measureTeam } from './equilibrio/compare.ts';
+import { METRIC_NAMES, type Metric } from './equilibrio/metrics.ts';
+import {
+  VariantsTable,
+  bandsTable,
+  movesReport,
+  people,
+  show,
+  twinNotes,
+  usageTable,
+  winsTable,
+} from './equilibrio/report.ts';
+import { hashAll, hashGames, playAll, loadStrategies, type Settings, type Team } from './equilibrio/run.ts';
+import { VariantMaker, readVariants, type Variant } from './equilibrio/variants.ts';
 import { extractBots, warnings } from './equilibrio/versions.ts';
 
 const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
-                     [--dificultad normal|alta] [--procesos 3] [--hash <uno anterior>]
+                     [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
+     pnpm equilibrio --variante "NIGHT.base=9; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
 --contra juega también con las reglas y los bots de ese commit, y dice qué cifras cambian más de lo que explica el azar.
+--variante prueba otros números sin tocar tus archivos, y --variantes, un conjunto por línea. Con 5|6 se prueban los dos
+valores, combinados con los demás. Se escribe el nombre de la constante en config.ts o content/: NIGHT.byTeam[1][2]=5.
+Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y todas quedan en .verify/variantes.tsv.
+--semilla juega otras partidas: confirma con otra el conjunto que elijas, porque el mejor de muchos también tuvo suerte.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
 Falla si el azar no explica que un resultado de "medio" salga de su banda (scripts/equilibrio/bands.ts, solo en la
 dificultad normal), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
@@ -28,6 +45,8 @@ interface Options extends Settings {
   strategies: StrategyName[];
   hash: string | undefined;
   against: string | undefined;
+  variants: Variant[];
+  metrics: Metric[];
 }
 
 function read(): Options {
@@ -40,6 +59,10 @@ function read(): Options {
       dificultad: { type: 'string', default: 'normal' },
       hash: { type: 'string' },
       contra: { type: 'string' },
+      semilla: { type: 'string', default: '0' },
+      variante: { type: 'string', multiple: true, default: [] },
+      variantes: { type: 'string' },
+      cifras: { type: 'string', default: 'victorias' },
     },
   });
   const whole = (value: string, min: number, max: number, what: string): number => {
@@ -56,6 +79,15 @@ function read(): Options {
   for (const name of wanted)
     if (!(STRATEGIES as string[]).includes(name))
       throw new Error(`--estrategias: "${name}" no existe; hay ${STRATEGIES.join(', ')}`);
+  const metrics = [...new Set(values.cifras.split(','))];
+  for (const name of metrics)
+    if (!(METRIC_NAMES as string[]).includes(name))
+      throw new Error(`--cifras: "${name}" no existe; hay ${METRIC_NAMES.join(', ')}`);
+  const written = [...values.variante, ...(values.variantes ? [readFileSync(values.variantes, 'utf8')] : [])];
+  if (written.length > 0 && (values.contra ?? values.hash) !== undefined)
+    throw new Error('las variantes se comparan con tus archivos de ahora: no valen con --contra ni con --hash');
+  const variants = readVariants(written.join('\n'));
+  if (written.length > 0 && variants.length === 0) throw new Error(`${values.variantes}: no hay ninguna variante`);
   return {
     games: whole(values.partidas, 5, 2000, '--partidas'),
     // The machine is shared: three at most.
@@ -67,6 +99,9 @@ function read(): Options {
     difficulty: DIFFICULTIES[values.dificultad as keyof typeof DIFFICULTIES],
     hash: values.hash,
     against: values.contra,
+    seed: whole(values.semilla, 0, 1000, '--semilla'),
+    variants,
+    metrics: METRIC_NAMES.filter((name) => (metrics as string[]).includes(name)),
   };
 }
 
@@ -80,7 +115,49 @@ async function playBefore(against: string, settings: Options): Promise<Team[]> {
   return playAll({ ...settings, strategies, shared: base.shared });
 }
 
+const VARIANTS_DIR = `.verify/variantes-${process.pid}`;
+const FIGURES = '.verify/variantes.tsv';
+
+/** Every set of numbers with the same games. A line as soon as each one is played: with dozens, nobody waits for all. */
+async function tryVariants({ variants, metrics, ...options }: Options): Promise<void> {
+  process.on('exit', () => rmSync(VARIANTS_DIR, { recursive: true, force: true }));
+  process.on('SIGINT', () => process.exit(130));
+  const maker = new VariantMaker(VARIANTS_DIR);
+  // All of them first: a mistake in the last one must not be found out after playing the others.
+  const copies = variants.map((variant) => ({ ...variant, shared: maker.make(variant) }));
+  const figures = [['números', 'estrategia', 'jugadores', 'cifra', 'media', 'desde', 'hasta'].join('\t')];
+  const base = await playAll(options);
+  const table = new VariantsTable(base, metrics);
+  const hash = hashGames(base);
+  const say = (name: string, teams: Team[]): void => {
+    const useless = teams !== base && hashGames(teams) === hash;
+    console.log(table.row(useless ? `${name} (ninguna partida cambia)` : name, teams));
+    if (!useless) for (const note of twinNotes(teams)) console.log(`  AVISO: ${note}`);
+    for (const team of teams)
+      for (const metric of METRIC_NAMES) {
+        const { mean, low, high } = measureTeam(team, metric);
+        figures.push(
+          [name, team.strategy, team.players, metric, ...[mean, low, high].map((n) => +n.toFixed(3))].join('\t'),
+        );
+      }
+    writeFileSync(FIGURES, `${figures.join('\n')}\n`);
+  };
+  console.log(table.header());
+  say('los de ahora', base);
+  for (const { name, shared } of copies) {
+    const teams = await playAll({ ...options, shared }).catch((cause: unknown) => {
+      throw new Error(`con ${name} no se puede jugar: ${String(cause)}`, { cause });
+    });
+    say(name, teams);
+  }
+  console.log(`▲ gana más que adaptativa · * cambia más de lo que explica el azar · las demás cifras, en ${FIGURES}`);
+}
+
 async function run(options: Options): Promise<boolean> {
+  if (options.variants.length > 0) {
+    await tryVariants(options);
+    return true;
+  }
   const before = options.against === undefined ? null : await playBefore(options.against, options);
   const teams = await playAll(options);
   if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');
@@ -90,6 +167,7 @@ async function run(options: Options): Promise<boolean> {
     console.log(`${usageTable(teams)}\n`);
   }
 
+  for (const note of twinNotes(teams)) console.log(`AVISO: ${note}`);
   const rows = options.difficulty === Difficulty.Normal ? judge(teams, BANDS) : [];
   if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);
   const problems = rows

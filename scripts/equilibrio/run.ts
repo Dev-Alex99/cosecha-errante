@@ -29,6 +29,8 @@ export interface Settings {
   /** The copy of packages/shared that plays, with its own bots. */
   shared?: string;
   difficulty?: Difficulty;
+  /** Other games of the same: a set of numbers chosen among many has also been lucky with its own. */
+  seed?: number;
   /** False leaves the bots standing still, for the test that proves the bands can fail. */
   act?: boolean;
 }
@@ -53,6 +55,7 @@ export async function playAll({
   act = true,
   shared = SHARED,
   difficulty = Difficulty.Normal,
+  seed = 0,
   ...only
 }: Settings): Promise<Team[]> {
   const { STRATEGIES, suits } = await loadStrategies(shared);
@@ -66,7 +69,7 @@ export async function playAll({
       index: game * teams.length + i,
       strategy: team.strategy,
       players: team.players,
-      seed: game * 7919 + 1,
+      seed: (game + seed * 10_000) * 7919 + 1,
     })),
   ).flat();
   const results: RunResult[] = [];
@@ -102,6 +105,10 @@ function scenarioHash(scenario: Scenario): string {
   }
   return hash.toString();
 }
+
+/** The same only if every game is, bit by bit. */
+export const hashGames = (teams: readonly Team[]): string =>
+  teams.flatMap(({ games }) => games.map(({ hash }) => hash)).join();
 
 /** One fingerprint for every game and every scenario. */
 export function hashAll(teams: readonly Team[]): string {

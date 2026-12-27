@@ -1,8 +1,9 @@
 /**
- * What `pnpm verify` may take, in seconds, on the machine of the project and in CI, which draws by software. Every agent
- * runs it many times, so a change that goes over has something to make cheaper: raising this is not the way out.
+ * What `pnpm verify` may take, in seconds, on the machine of the project and in CI, which draws by software. A little
+ * more than it takes (25 and 70), or nobody would believe the notice. Every agent runs it many times, so a change that
+ * goes over has something to make cheaper: raising this is not the way out.
  */
-export const LIMIT = { here: 25, ci: 100 };
+export const LIMIT = { here: 28, ci: 90 };
 
 /**
  * What to say at the end when it took too long, or null. It does not fail: on a shared machine the clock proves nothing.

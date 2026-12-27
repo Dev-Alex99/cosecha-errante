@@ -11,7 +11,7 @@ paquetes que pasan por ahí y dice qué roturas no nota ninguna. No cambia núme
 píxeles a los dibujos (art/drawings): eso se ve en las capturas.
 Con archivos, rompe esas líneas en vez de las añadidas: así compruebas una prueba recién escrita.
 --tope son los segundos en total. Si no llega a todas, prueba siempre las primeras del mismo orden, que da --semilla.
---navegador pasa lo que nadie notó por las pruebas que abren el juego en Chrome, unos 15 s cada una: sube el tope.
+--navegador pasa lo que nadie notó por las pruebas que abren el juego en Chrome, unos 12 s cada una: sube el tope.
 Trabaja en copias dentro de .verify/: no toca tu worktree, tampoco si lo interrumpes.`;
 
 function read(): Options {

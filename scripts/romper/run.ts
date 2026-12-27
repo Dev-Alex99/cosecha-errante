@@ -48,7 +48,7 @@ export interface Report {
 }
 
 /** The tests of scripts/ that play the game with the code of the packages. */
-const BROWSER_TESTS = [
+const GAME_TESTS = [
   'scripts/sound.test.ts',
   'scripts/room-recording.test.ts',
   'scripts/session.test.ts',
@@ -287,7 +287,7 @@ export async function romper(options: Options, say: (line: string) => void, root
 
     let browsed: Report['browsed'] = null;
     if (options.browser) {
-      const far = BROWSER_TESTS.filter((file) => files.includes(file));
+      const far = GAME_TESTS.filter((file) => files.includes(file));
       const missed = results.filter(({ verdict }) => verdict.is === 'survived' || verdict.is === 'unrun');
       const before = await runTests(lanes[0], far, { workers: 2, limit: 120_000 });
       mustPass(before);

@@ -211,6 +211,8 @@ Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`
 
 Todos los worktrees comparten `origin/main`, y el `fetch` de otro agente lo mueve en mitad de tu trabajo. Para rebasar o juntar commits, fija antes el commit: `git fetch && BASE=$(git rev-parse origin/main)`, y usa `$BASE` en cada paso.
 
+Al hacer `git push`, un hook rechaza la rama si tiene el rebase abierto, commits `wip` o `fixup!`, o archivos que devuelven `main` a como estaba. Si deshaces algo a propósito, dilo en el commit con la palabra `revert`. Nunca hace falta `--no-verify`: si el hook se equivoca, es un fallo de `scripts/push.ts`.
+
 `pnpm dev` usa puertos propios de cada worktree: abre la dirección que imprime, no una fija.
 
 ## Límites de esta máquina

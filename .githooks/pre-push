@@ -1,0 +1,3 @@
+#!/bin/sh
+# What nobody means to push: see scripts/push.ts. Only here: nothing is protected on GitHub.
+exec node "$(dirname "$0")/../scripts/push.ts"

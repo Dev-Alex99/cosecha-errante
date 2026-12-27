@@ -26,13 +26,16 @@ pnpm install
 pnpm verify
 ```
 
-Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 25 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo en un minuto o minuto y medio. `pnpm format` corrige el formato.
+Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda de 20 a 26 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. En CI, de uno a dos minutos según la máquina que toque. `pnpm format` corrige el formato.
+
+**Lo que se salta.** Si, desde que tu rama se separó de `origin/main`, solo cambió código de `packages/client`, de `packages/server` o de los dos, no se ejecutan las pruebas de los paquetes que no lo usan, y una línea `skip` lo dice al final. Lo deciden los `package.json`, no una lista. Las pruebas de `scripts/` se ejecutan siempre; con cualquier otro cambio que no sea documentación, todas; y en CI, también todas. `pnpm test` las ejecuta aquí.
 
 **El tiempo también se cuida,** porque cada agente la pasa muchas veces. Al final dice qué archivos de prueba tardan más y, si se pasa de su límite (`scripts/gate.mjs`), una línea `SLOW`. Con la máquina ocupada, repite antes de sacar conclusiones; si `main` tarda menos, lo que hay que abaratar es tu cambio, no subir el límite. Otra línea `SLOW` avisa si simular el juego cuesta bastante más, y esa no depende de lo ocupada que esté la máquina: `pnpm ritmo --contra origin/main` dice si es por tu cambio.
 
 - **Una prueba que abre el juego** usa `sharedBrowser` y `sharedClient` (`scripts/ver/shared.ts`) y va en `BROWSER_TESTS` (`scripts/files.mjs`): cuesta una página, no un Chrome y un build. Uno propio, solo si la prueba es sobre abrirlo o cerrarlo.
 - **Una página que se mueve sola y nadie mira** se abre con `unwatched` (`scripts/ver/browser.ts`). En CI no hay tarjeta gráfica, y pintar una sola ocupa más de un núcleo.
 - **Las pruebas de `packages/`** comparten proceso, salvo las que usan `vi.mock`: lo que una cambie fuera de sí misma, lo deshace.
+- **Una prueba que necesita dos paquetes que no se usan entre sí** va en `scripts/`. En `packages/` se saltaría cuando cambia el otro, y el lint la rechaza.
 
 **Sin atajos:** cuando una regla, un tipo o una prueba se queje, arregla la causa. Si la regla te parece equivocada o el ticket no encaja con el código, dilo en el issue y espera respuesta; las reglas, los topes y las pruebas no se silencian ni se relajan para pasar. Una excepción acordada en el issue se escribe con su regla y su motivo: `// oxlint-disable-next-line <regla> -- <motivo>`.
 

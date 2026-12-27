@@ -2,6 +2,8 @@
 
 Cooperativo de acción y granja para 1-4 jugadores en el navegador. Toda mecánica debe reforzar una de sus dos decisiones: **disparar el cultivo o dárselo a la bestia**, y **cosecharlo ya o dejar que madure de más**. El resto del diseño está en [docs/DISENO.md](docs/DISENO.md).
 
+Lo que ya se probó, se midió o se descartó, con su fecha, está en la [wiki](wiki/index.md): busca ahí antes de repetirlo.
+
 ## Idioma
 
 - **Inglés:** código, comentarios nuevos, identificadores, ramas y commits (Conventional Commits).
@@ -189,7 +191,7 @@ pnpm luz    # enemigos y avisos contra el suelo, también con daltonismo; hormig
 
 - **Ejecútalo si cambias dibujos, colores o luces** y pon la tabla en el PR. `verify` solo comprueba los avisos, el hormigueo y que siga siendo de noche.
 - La luz de cada cosa está en su ficha (`night` aclara la noche; `halo` brilla también de día), y los colores del cielo, en `entities/sky.ts`. Un destello va dentro de `show`, con `fx.flash`.
-- Los límites están en `scripts/luz/limits.ts`. Lo que se dibuja en `layers.bodies` recibe la luz solo; di su `tint` en cada cuadro y su altura en `zIndex`.
+- Los límites están en `scripts/luz/limits.ts`. Lo que se dibuja en `layers.bodies` recibe la luz solo; di su `tint` en cada cuadro y su altura en `depth` (`render/crowd.ts`).
 
 ## Demostrar que el juego no cambió
 

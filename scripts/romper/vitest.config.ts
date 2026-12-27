@@ -22,8 +22,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       include: TEST_FILES,
-      // The coverage of a file is that of its process. Those that open a browser are not covered, and share it.
-      isolate: !ORDER.every((file) => BROWSER_TESTS.includes(file)),
+      // The coverage of a file is that of its process. Those that open a browser run apart, uncovered, and share it.
+      isolate: !ORDER.some((file) => BROWSER_TESTS.includes(file)),
       // Coverage is counted on the code Node runs, which must have everything in the same place as the file.
       experimental: { viteModuleRunner: false },
       sequence: { sequencer: InOrder },

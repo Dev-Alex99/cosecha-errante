@@ -18,6 +18,7 @@
 - Lo que sí lo prueba: repetir `verify` en diez máquinas de CI a la vez, tres veces cada una, con el código de antes y con el nuevo. Con el de antes fallaron 7 de 30; con el nuevo, ninguna.
 - Aprendizaje: sin tarjeta gráfica, casi todo el tiempo de CI era pintar lo que nadie mira, y componer la interfaz costaba más que dibujar el juego. Antes de abaratar una prueba, conviene medir qué proceso gasta el procesador.
 - 2026-12-26 (PR #51): crear un `{ x, y }` en cada disparo hacía que el motor recompilara sin parar lo que lee `PLOTS`, y una partida entera tardaba el doble. Ninguna prueba lo notó; se vio en el tiempo de `absent.test.ts`. `node --trace-deopt` dice qué función se recompila.
+- 2026-12-26 (issue #53): quitar tres sucesos que nadie leía daba `DISTINTO` en `pnpm repetir`. Se quitan también de la otra versión antes de comparar (`scripts/repetir/former.ts`), y el resto dio `IGUAL` en 392.470 ticks. Para la imagen, las dos versiones jugaron a la vez los mismos escenarios y se comparó cada cuadro entero, no unas capturas: es un script de usar y tirar, no está en el repositorio.
 
 ## Puntos ciegos conocidos
 

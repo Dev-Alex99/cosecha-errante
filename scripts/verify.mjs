@@ -8,16 +8,22 @@ import { LIMIT, slowNotice } from './gate.mjs';
 
 /**
  * The lanes run at the same time, and never use more than three cores together: Vitest takes two. The other lane takes
- * less than the tests, so what it does costs no time. It starts with what fails most and answers soonest.
+ * less than the tests, so what it does costs no time. It starts with what fails most and answers soonest,
+ * and ends with what never fails.
  */
 const LANES = [
   ['test'],
-  ['typecheck', 'format:check', 'lint', 'arte:check', 'equilibrio:corto', 'build', 'humo', 'medir:ci'],
+  ['typecheck', 'format:check', 'lint', 'arte:check', 'equilibrio:corto', 'build', 'humo', 'medir:ci', 'ritmo'],
 ];
 const EXCERPT_LINES = 25;
 
 /** What a pass would hide: how many tests ran, which game was played, what drew it. */
-const DETAILS = [/^\s*Tests\s+(.+)$/m, /^ok (hash \w+ · \d+ partidas por equipo)/m, /(webgl .+?\))(?= ·)/];
+const DETAILS = [
+  /^\s*Tests\s+(.+)$/m,
+  /^(?:ok )?(coste .+)$/m,
+  /^ok (hash \w+ · \d+ partidas por equipo)/m,
+  /(webgl .+?\))(?= ·)/,
+];
 
 // Start clean, so that a log always belongs to this run. The pictures of `pnpm ver` stay: someone may be looking at them.
 mkdirSync('.verify', { recursive: true });
@@ -26,6 +32,9 @@ for (const file of readdirSync('.verify')) if (file.endsWith('.log')) rmSync(`.v
 /** @type {Set<import('node:child_process').ChildProcess>} */
 const running = new Set();
 let stopping = false;
+/** What the phases warn about without failing, for the end: in the middle nobody reads it.
+ * @type {string[]} */
+const notices = [];
 
 /**
  * Each phase leads its own process group, so stopping it also stops what it started.
@@ -68,6 +77,7 @@ async function run(phase) {
   const output = stripVTControlCharacters(readFileSync(log, 'utf8')).trimEnd();
 
   if (status === 0) {
+    notices.push(...output.split('\n').filter((line) => line.startsWith('SLOW  ')));
     const detail = DETAILS.map((pattern) => pattern.exec(output)?.[1]).find(Boolean);
     console.log(`ok    ${phase.padEnd(16)} ${seconds}s${detail ? `  ${detail}` : ''}`);
     return;
@@ -97,5 +107,6 @@ if (!stopping) {
   const slowest = /^\s*Slowest\s+(.+)$/m.exec(stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8')))?.[1];
   if (slowest) console.log(`      slowest test files: ${slowest}`);
   const notice = slowNotice(seconds, process.env.CI ? LIMIT.ci : LIMIT.here, loadavg()[0], availableParallelism());
-  if (notice) console.log(notice);
+  if (notice) notices.push(notice);
+  for (const line of notices) console.log(line);
 }

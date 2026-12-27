@@ -26,7 +26,7 @@ pnpm verify
 
 Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 25 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo en un minuto o minuto y medio. `pnpm format` corrige el formato.
 
-**El tiempo también se cuida,** porque cada agente la pasa muchas veces. Al final dice qué archivos de prueba tardan más y, si se pasa de su límite (`scripts/gate.mjs`), una línea `SLOW`. Con la máquina ocupada, repite antes de sacar conclusiones; si `main` tarda menos, lo que hay que abaratar es tu cambio, no subir el límite.
+**El tiempo también se cuida,** porque cada agente la pasa muchas veces. Al final dice qué archivos de prueba tardan más y, si se pasa de su límite (`scripts/gate.mjs`), una línea `SLOW`. Con la máquina ocupada, repite antes de sacar conclusiones; si `main` tarda menos, lo que hay que abaratar es tu cambio, no subir el límite. Otra línea `SLOW` avisa si simular el juego cuesta bastante más, y esa no depende de lo ocupada que esté la máquina: `pnpm ritmo --contra origin/main` dice si es por tu cambio.
 
 - **Una prueba que abre el juego** usa `sharedBrowser` y `sharedClient` (`scripts/ver/shared.ts`) y va en `BROWSER_TESTS` (`scripts/files.mjs`): cuesta una página, no un Chrome y un build. Uno propio, solo si la prueba es sobre abrirlo o cerrarlo.
 - **Una página que se mueve sola y nadie mira** se abre con `unwatched` (`scripts/ver/browser.ts`). En CI no hay tarjeta gráfica, y pintar una sola ocupa más de un núcleo.

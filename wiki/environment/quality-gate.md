@@ -31,6 +31,10 @@
 - Se asienta: en 1500 reinicios, la subida pasa de 4,2 kB por reinicio en los primeros cien a unos 0,2 en los últimos quinientos. De los 270 kB que crece desde el 300, 248 son código y el resto, listas internas del navegador; los objetos del juego bajan.
 - `pnpm medir` ya no cuenta ese código y suma solo los tipos que crecen: da de 0 a 0,9 kB, según lo que guarde el navegador en ese momento, y el límite baja de 15 a 2. Una fuga puesta a propósito de 2 kB por reinicio da 2,0, y una de 4, 4,0. La primera versión sumaba todo menos el código y dejaba pasar la de 4: el navegador suelta mientras tanto unos 30 kB suyos, y se restaban.
 - Aprendizaje: antes de buscar qué se queda en memoria, mira de qué tipo es. Una instantánea del heap antes y otra después, sumadas por tipo, lo dicen en un segundo. Y comprueba la explicación quitando la causa: la primera (V8 tira código y lo vuelve a compilar) encajaba con todo, y `--no-flush-bytecode` la desmintió.
+- 2026-12-27 (issue #63): `verify` se salta las pruebas de los paquetes que no usan nada de lo que cambió, según los `package.json`. Lo que ahorraba cada opción en un cambio de `packages/client`, antes de hacer ninguna: abaratar pruebas sin saltar nada, unos 2 s; saltar las de `shared` y `server`, unos 7; saltar las de las herramientas que no tocan el cliente (`equilibrio`, `repetir`, `gate`, `room-recording`), unos 3.
+- Las de herramientas se ejecutan siempre. Se probó a deducir qué lee cada una siguiendo los nombres de archivo que aparecen en su código, y no salía ni simple ni seguro: `dev`, `equilibrio` y `gate` parecían usarlo todo porque dicen `'..'`, y sin contar eso no se ve a la que recorre el repositorio entero o arranca un programa. Seguir solo los `import` es peor: `content.test.ts` compila el cliente sin importarlo.
+- La primera versión no saltaba nada y decía que sí: `--exclude` de Vitest no afecta a los proyectos de `vitest.config.ts`. Se vio contando los archivos del registro. Ahora la línea `skip` cuenta los que Vitest dice que ejecutó.
+- 2026-12-27 (issue #63): el aviso de lento desaparece de CI. Tres ejecuciones seguidas con casi el mismo código (PR #59) tardaron allí 109,9, 61,5 y 58,9 s, así que saltaba o no según la máquina que tocara.
 
 ## Puntos ciegos conocidos
 
@@ -38,6 +42,7 @@ A 26 dic 2026, según los PR #31 a #52:
 
 - **`pnpm repetir`:** `IGUAL` no dice nada de lo que ninguna partida usa, como las mejoras del PR #33. Y quitar un suceso que ya nadie lee deja de dar `IGUAL` aunque nadie lo note al jugar (issue #53).
 - **`pnpm ver --contra`:** solo ve lo que sale en los escenarios y pasos que juega, ni el menú ni la sala. Las dos versiones usan las dependencias instaladas, así que no nota un cambio de versión de Pixi (lo avisa). Compara desde `6182295`; antes, la página no tiene lo que necesita el banco (issue #58).
+- **`pnpm verify` en local:** las pruebas de los paquetes comparten proceso, así que una del cliente que deje algo cambiado puede estropear otra de `shared` que aquí se salta. Lo ve CI (issue #63).
 - **`pnpm romper`:** no cambia números, no ejecuta lo que necesita WebGL (`render/`, `art/`) ni las pruebas de `scripts/`. Si el tope de tiempo no alcanza, deja roturas sin probar y lo dice al final: 90 de 173 en el PR #49.
   - Desde el issue #55 ejecuta también `arte.test.ts` y `room-recording.test.ts`. Las que abren el navegador, solo con `--navegador`.
 - **`pnpm equilibrio`:** no puede decir si una decisión se entiende. Una revisión con otras semillas sacó a la luz una regla fija que el PR daba por empate (solo maíz con 2 jugadores).

@@ -4,8 +4,9 @@ import { performance } from 'node:perf_hooks';
 import { TEST_FILES } from '../files.mjs';
 import { guard } from '../orphans.ts';
 import { seeded } from '../ver/wire.ts';
-import { addedLines, copyWorktree, type Lines } from './copy.ts';
+import { addedLines, contentsOf, copyWorktree, type Contents, type Lines } from './copy.ts';
 import { apply, mutationsOf, type Mutation } from './mutations.ts';
+import { placeOf, resume } from './resume.ts';
 import { Coverage, run, runTests, type Lane, type Outcome } from './tests.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -19,6 +20,8 @@ export interface Options {
   seed: number;
   /** Also run the tests that open the game in a browser on what the others miss. */
   browser: boolean;
+  /** The last report, to leave out what it says that a test notices or that does not compile. */
+  last?: Report;
 }
 
 export type Verdict =
@@ -36,24 +39,29 @@ export type Verdict =
 
 export interface Result extends Mutation {
   verdict: Verdict;
+  /** What tells it apart from others, wherever its line is now. */
+  key: string;
 }
 
 export interface Report {
   results: Result[];
-  /** How many ways of breaking the code there were. */
-  total: number;
+  /** The keys of those there was no time for. */
+  untried: string[];
+  /** Of the results, how many come from the last report. */
+  kept: number;
+  contents: Contents;
   /** Of what the other tests missed, how much went through the browser. */
   browsed: { tried: number; of: number } | null;
   seconds: number;
 }
 
-/** The tests of scripts/ that play the game with the code of the packages. */
-const GAME_TESTS = [
-  'scripts/sound.test.ts',
-  'scripts/room-recording.test.ts',
-  'scripts/session.test.ts',
-  'scripts/ver.test.ts',
-];
+/**
+ * The tests of scripts/ that notice what is missing in a package, and need no browser. The rest are about the tools, or
+ * read the text of the code: they fail because something changed, not because it is wrong.
+ */
+const TOOL_TESTS = ['arte', 'room-recording'].map((name) => `scripts/${name}.test.ts`);
+/** Those that play the game in a browser. */
+const GAME_TESTS = ['sound', 'session', 'ver'].map((name) => `scripts/${name}.test.ts`);
 
 /** What opening a process for a test file takes. */
 const START_SECONDS = 0.2;
@@ -124,6 +132,17 @@ class Breaker {
     const known = this.sources.get(file) ?? readFileSync(join(this.lanes[0].dir, file), 'utf8');
     this.sources.set(file, known);
     return known;
+  }
+
+  /**
+   * What it is, with the lines around it: the same wherever the rest of the file has moved it, and another one as soon as
+   * somebody touches it.
+   */
+  key({ file, line, what, code }: Mutation): string {
+    const around = this.source(file)
+      .split('\n')
+      .slice(Math.max(0, line - 2), line + 1);
+    return [file, what, code, ...around.map((text) => text.trim())].join('\n');
   }
 
   mutations(lines: Lines): Mutation[] {
@@ -205,31 +224,47 @@ export async function romper(options: Options, say: (line: string) => void, root
   const deadline = started + options.cap * 1000;
   const lines = options.places.length > 0 ? linesAt(root, options.places) : addedLines(root, options.against);
 
-  const all = join(root, '.verify/romper');
-  mkdirSync(all, { recursive: true });
-  const work = mkdtempSync(join(all, 'copias-'));
+  const home = join(root, '.verify/romper');
+  mkdirSync(home, { recursive: true });
+  const work = mkdtempSync(join(home, 'copias-'));
   const orphans = guard(work);
   try {
     const lanes = ([0, 1] as const).map((slot) => ({ slot, dir: join(work, String(slot)), guard: orphans }));
+    let copied: string[] = [];
     for (const { dir } of lanes) {
       mkdirSync(dir, { recursive: true });
-      copyWorktree(root, dir);
+      copied = copyWorktree(root, dir);
     }
+    const contents = contentsOf(lanes[0].dir, copied);
+    say('copiado: puedes seguir editando mientras tanto, porque trabaja con los archivos como estaban ahora');
     const breaker = new Breaker(root, lanes);
-    const mutations = shuffle(breaker.mutations(lines), options.seed);
-    const done = (results: Result[], browsed: Report['browsed']): Report => ({
-      results,
-      total: mutations.length,
-      browsed,
-      seconds: (performance.now() - started) / 1000,
-    });
-    if (mutations.length === 0) return done([], null);
+    const all = breaker.mutations(lines).map((mutation) => ({ ...mutation, key: breaker.key(mutation) }));
+    const { kept, todo, ...plan } = resume(shuffle(all, options.seed), contents, options.last);
+    // The browser may notice what no other test does, changed or not.
+    const onlyTests = options.browser ? null : plan.onlyTests;
+    const done = (results: Result[], browsed: Report['browsed']): Report => {
+      const tried = new Set(results.map(placeOf));
+      return {
+        results: [...kept, ...results],
+        untried: todo.filter((mutation) => !tried.has(placeOf(mutation))).map(({ key }) => key),
+        kept: kept.length,
+        contents,
+        browsed,
+        seconds: (performance.now() - started) / 1000,
+      };
+    };
+    if (todo.length === 0) return done([], null);
 
-    const packages = breaker.users(mutations.map(({ file }) => file));
+    const packages = breaker.users(todo.map(({ file }) => file));
     const error = await breaker.typeError(lanes[0], packages);
     if (error !== null) throw new Error(`los tipos fallan sin haber roto nada: ${error}`);
-    const files = globSync(TEST_FILES, { cwd: root }).toSorted();
-    const near = files.filter((file) => packages.includes(packageOf(file)));
+    // Those of the copy: whoever asked for this may be writing another one by now.
+    const files = globSync(TEST_FILES, { cwd: lanes[0].dir }).toSorted();
+    const near = files
+      .filter((file) => packages.includes(packageOf(file)) || TOOL_TESTS.includes(file))
+      .filter((file) => !onlyTests || onlyTests.changed.has(file));
+    if (near.length === 0 && onlyTests)
+      throw new Error('ni el código ni las pruebas han cambiado desde la última vez: saldría lo mismo');
     if (near.length === 0) throw new Error(`no hay pruebas en ${packages.join(', ')}`);
     const coverage = join(work, 'cobertura');
     mkdirSync(coverage);
@@ -250,13 +285,15 @@ export async function romper(options: Options, say: (line: string) => void, root
     const results: Result[] = [];
     // The last check needs its time too: about half, because it does not write down what it goes through.
     const until = deadline - baseSeconds * 500;
-    await breaker.each(mutations, until, async (mutation, lane) => {
+    await breaker.each(todo, until, async (mutation, lane) => {
       const verdict = await breaker.broken(lane, [mutation], async (): Promise<Verdict | null> => {
-        const why = await breaker.typeError(lane, breaker.users([mutation.file]));
+        // If only tests changed, it was already known to compile.
+        const why = onlyTests ? null : await breaker.typeError(lane, breaker.users([mutation.file]));
         if (why !== null) return { is: 'rejected', why };
         const through = covered.through(mutation.file, mutation.start);
         const tests = [...through].toSorted((a, b) => worth(b) - worth(a));
-        if (tests.length === 0) return { is: 'unrun' };
+        const before = onlyTests?.before.get(placeOf(mutation));
+        if (tests.length === 0) return before ?? { is: 'unrun' };
         const limit = limitFor(tests);
         const left = until - performance.now();
         const outcome = await runTests(lane, tests, { workers: 1, limit: Math.min(limit, left) });
@@ -266,6 +303,8 @@ export async function romper(options: Options, say: (line: string) => void, root
           record.get(file)!.ran++;
           if (file === failed) record.get(file)!.noticed++;
         }
+        // That the tests that changed pass says nothing of the one that hung.
+        if (outcome.end === 'pass' && (before?.is === 'hung' || before?.is === 'unknown')) return before;
         return verdictOf(outcome);
       });
       // Without one, time was up before the tests could answer.

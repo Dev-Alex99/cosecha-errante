@@ -202,7 +202,8 @@ Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`
 
 ## Atacar tus propias pruebas
 
-- `pnpm romper`: rompe de una en una las líneas de `packages/*/src` que añades y lista lo que ninguna prueba nota; unos 2 minutos. **Ejecútalo antes de pedir revisión** y, para cada superviviente, escribe la prueba que falta o di en el PR por qué da igual.
+- `pnpm romper`: rompe de una en una las líneas de `packages/*/src` que añades y lista lo que ninguna prueba nota; unos 2 minutos, en los que puedes seguir editando: trabaja en una copia. **Ejecútalo antes de pedir revisión** y, para cada superviviente, escribe la prueba que falta o di en el PR por qué da igual.
+- `pnpm romper --supervivientes`: después de escribir esas pruebas. Solo repite lo que nadie notó, lo que quedó sin probar y las líneas nuevas; si únicamente cambiaste pruebas, ejecuta solo esas.
 - `scripts/ver/live.ts`: servidor, red y navegador reales para una prueba: cortar o enmudecer la red, recargar, duplicar la pestaña o dormir el equipo. Mira cómo lo usa `scripts/session.test.ts`.
 
 ## Flujo

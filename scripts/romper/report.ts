@@ -24,8 +24,9 @@ function places(title: string, results: Result[]): string[] {
   return ['', title, ...rows];
 }
 
-export function describe({ results, total, browsed, seconds }: Report, seed: number): string {
-  if (total === 0) return 'ok nada que romper: ni sentencias ni condiciones añadidas en packages/*/src';
+export function describe({ results, untried, kept, browsed, seconds }: Report, seed: number): string {
+  if (results.length + untried.length === 0)
+    return 'ok nada que romper: ni sentencias ni condiciones añadidas en packages/*/src';
   const of = <K extends Verdict['is']>(is: K): Result[] => results.filter(({ verdict }) => verdict.is === is);
   const [noticed, rejected, hung, survived, unrun, unknown] = (
     ['noticed', 'rejected', 'hung', 'survived', 'unrun', 'unknown'] as const
@@ -33,15 +34,16 @@ export function describe({ results, total, browsed, seconds }: Report, seed: num
   const late = noticed.filter(({ verdict }) => verdict.is === 'noticed' && verdict.late).length;
   const why = ({ verdict }: Result): string => ('why' in verdict ? `  (${verdict.why.split('\n')[0]})` : '');
   const count = (n: number, what: string): string => `  ${String(n).padStart(4)}  ${what}`;
-  const rest = total - results.length;
+  const [tried, rest] = [results.length - kept, untried.length];
   return [
     ...list('SOBREVIVEN: las pruebas pasan por ahí y ninguna lo nota', survived),
     ...places('SIN EJECUTAR: ninguna prueba pasa por estas líneas', unrun),
     ...list('SE CUELGAN: compruébalo a mano', hung, why),
     ...list('SIN VEREDICTO: las pruebas no llegaron a ejecutarse', unknown, why),
     '',
-    `probadas ${results.length} de ${total} roturas en ${seconds.toFixed(0)} s · semilla ${seed}` +
-      (rest > 0 ? ` · faltan ${rest}: sube --tope` : ''),
+    `probadas ${tried} de ${tried + rest} roturas en ${seconds.toFixed(0)} s · semilla ${seed}` +
+      (rest > 0 ? ` · faltan ${rest}: sigue con --supervivientes, o sube --tope` : ''),
+    ...(kept > 0 ? [`no se repiten ${kept} que la última vez notaba una prueba o no compilaban; con ellas:`] : []),
     count(noticed.length, `las nota una prueba${late > 0 ? ` (${late}, porque no terminó a tiempo)` : ''}`),
     count(survived.length, 'sobreviven'),
     count(unrun.length, 'sin ejecutar'),

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, globSync, mkdirSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, globSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** The lines of each file that are worth breaking. */
@@ -52,11 +53,29 @@ export function addedLines(root: string, ref: string): Lines {
   return lines;
 }
 
-/** The files of a worktree as they are now, with their dependencies. Whatever happens there stays there. */
-export function copyWorktree(root: string, to: string): void {
-  const files = git(root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean);
-  for (const file of new Set(files)) {
-    if (/^(docs|wiki)\//.test(file) || !existsSync(join(root, file))) continue;
+/** What a copy was made of: the hash of each test file, and one of all the rest. */
+export interface Contents {
+  tests: Record<string, string>;
+  rest: string;
+}
+
+export function contentsOf(dir: string, files: string[]): Contents {
+  const hash = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex').slice(0, 16);
+  const each = files.toSorted().map((file) => [file, hash(readFileSync(join(dir, file)))] as const);
+  const isTest = ([file]: readonly [string, string]): boolean => file.endsWith('.test.ts');
+  return { tests: Object.fromEntries(each.filter(isTest)), rest: hash(each.filter((e) => !isTest(e)).join()) };
+}
+
+/**
+ * The files of a worktree as they are now, with their dependencies. Whatever happens there stays there. Returns their
+ * names.
+ */
+export function copyWorktree(root: string, to: string): string[] {
+  const known = git(root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean);
+  const files = [...new Set(known)].filter(
+    (file) => !/^(docs|wiki)\/|\.md$/.test(file) && existsSync(join(root, file)),
+  );
+  for (const file of files) {
     mkdirSync(dirname(join(to, file)), { recursive: true });
     cpSync(join(root, file), join(to, file));
   }
@@ -68,4 +87,5 @@ export function copyWorktree(root: string, to: string): void {
       verbatimSymlinks: true,
       filter: (path) => !/\/\.vite[^/]*$/.test(path),
     });
+  return files;
 }

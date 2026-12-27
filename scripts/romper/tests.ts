@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import type { Guard } from '../orphans.ts';
 import { testOf } from './folder.ts';
 
-const CONFIG = join(import.meta.dirname, 'vitest.config.ts');
+const CONFIG = 'scripts/romper/vitest.config.ts';
 
 /** One of the two copies, with one thing running in it at most. */
 export interface Lane {
@@ -92,8 +92,10 @@ interface Settings {
 /** Runs test files until one fails. Only a test that fails, or a file that cannot run its tests, counts as a failure. */
 export async function runTests(lane: Lane, files: string[], { workers, limit, coverage }: Settings): Promise<Outcome> {
   const report = join(lane.dir, 'resultado.json');
+  // That of the copy: the worktree can be in the middle of an edit or of a rebase. Those of the tests have none.
+  const config = [lane.dir, join(import.meta.dirname, '../..')].map((dir) => join(dir, CONFIG)).find(existsSync)!;
   rmSync(report, { force: true });
-  const args = ['node_modules/vitest/vitest.mjs', 'run', '--root', '.', '--config', CONFIG, `--maxWorkers=${workers}`];
+  const args = ['node_modules/vitest/vitest.mjs', 'run', '--root', '.', '--config', config, `--maxWorkers=${workers}`];
   const { code, output, late } = await run(
     lane,
     process.execPath,

@@ -14,7 +14,7 @@ const struck: Act = {
 
 export const nest: EnemyCard<StateOf<typeof EnemyKind.Nest>> = {
   clips: { shut: play('nest.shut'), open: play('nest.open') },
-  // Dawn already sounds.
+  // Dawn already sounds, and so does the player who comes later and brings one.
   birth: { sound: 'silent' },
   struck,
   hurt: HURT,

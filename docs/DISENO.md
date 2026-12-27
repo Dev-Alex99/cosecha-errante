@@ -28,7 +28,9 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | La noche depende de cuántos juegan | × 0,64 / 2,5 / 2,65 / 3,35 | Un equipo se reparte el trabajo y dispara a la vez |
 | Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
-**Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él viene el 35% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.
+**Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él, en nidos o por el borde, viene el 55% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.
+
+**Ningún instante decide la noche.** Los enemigos de una noche dependen de cuánto trabajó cada uno ese día y de cuánto rato está esa noche; faltar al principio quita menos que faltar al final. Quien llega ya de día trae su nido, lejos de todos, y si alguien se va, los nidos cerrados guardan menos. Los enemigos son tan duros como el equipo que trabajó el día, aunque alguien se esconda mientras salen. Lo que ya salió de un nido no se devuelve.
 
 **Cada cultivo sirve para algo distinto.** El maíz da muchas unidades y ocupa el almacén; el chile es solo arma, porque alimenta poco para lo que tarda; la calabaza es la despensa: mucha comida en un solo hueco, y lenta.
 

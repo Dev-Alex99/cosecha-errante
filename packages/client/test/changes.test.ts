@@ -138,7 +138,11 @@ describe('un disparo', () => {
 it('quien llega, se va, pierde la conexión y vuelve', () => {
   const w = game();
   const seen = (change: () => void): unknown[] => after(w, change).map(({ act, a }) => [NAMES.get(act), a]);
-  expect(seen(() => w.addPlayer(2))).toEqual([['join', 2]]);
+  // By day, whoever comes brings a nest, and the names here are only of players.
+  expect(seen(() => w.addPlayer(2))).toEqual([
+    ['join', 2],
+    [undefined, EnemyKind.Nest],
+  ]);
   expect(seen(() => w.setAbsent(2, true))).toEqual([['lost', 2]]);
   expect(seen(() => w.setAbsent(2, false))).toEqual([['back', 2]]);
   expect(seen(() => w.removePlayer(2))).toEqual([['leave', 2]]);

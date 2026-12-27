@@ -128,6 +128,8 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(different).toEqual([]);
     const state = JSON.parse(readFileSync(join(OUT, 'a/estado.json'), 'utf8'));
     expect(state).toMatchObject({ escenario: 'granja', semilla: 7, ms: 400, almacén: { Calabaza: 1 } });
+    // As it was while playing: closing the browser leaves the player out, sooner or later.
+    expect(state.jugadores[0].ausente).toBe(false);
     // Walking is heard, or is said to have no sound yet.
     const walked = state.sonidos.filter((s: { sonido: string }) => s.sonido === 'step').length;
     expect(walked + (state.sinHacer.step ?? 0)).toBeGreaterThan(0);

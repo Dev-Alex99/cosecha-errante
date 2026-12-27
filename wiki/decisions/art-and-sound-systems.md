@@ -1,6 +1,6 @@
 # Sistemas de arte y sonido (capa 4)
 
-Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier estilo. El estilo y los sonidos los elige el propietario; el 26 dic 2026 aún no había respondido y la pieza de referencia (issue #40) esperaba por eso.
+Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier estilo. El estilo y los sonidos los elige el propietario; el 26 dic 2026 aún no había respondido y la pieza de referencia (issue #40) esperaba por eso. Respondió el 27: [estilo A y sonidos grabados](art-and-audio-priority.md).
 
 ## Clips (`2423f4c`, PR #45)
 

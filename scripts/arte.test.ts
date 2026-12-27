@@ -7,7 +7,8 @@ import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClipDrawing, EntityDrawing } from '../packages/client/src/art/drawing.ts';
 import { describeMissing, looks } from './arte/missing.ts';
-import { build, draw, outdated, pack, save } from './arte/pack.ts';
+import { COLORS, INK, RAMPS, SHADOW } from '../packages/client/src/art/palette.ts';
+import { build, checkColors, draw, outdated, pack, save } from './arte/pack.ts';
 import { readEntity, type DrawnClip, type Picture } from './arte/pictures.ts';
 import { stripOf } from './arte/strip.ts';
 import { showClip } from './ver/clip.ts';
@@ -212,7 +213,7 @@ describe('the atlas', () => {
   it('takes the files of the folder in the order of their names', async () => {
     const folder = join(OUT, 'drawings');
     mkdirSync(folder, { recursive: true });
-    const drawing = entity({ ticks: 1, body: 'rrr\nrrr' });
+    const drawing = entity({ ticks: 1, body: 'rrr\nrrr' }, { palette: { r: RAMPS.chili[2] } });
     for (const name of ['wasp', 'Zeta', 'ant'])
       writeFileSync(
         join(folder, `${name}.ts`),
@@ -223,6 +224,42 @@ describe('the atlas', () => {
     expect(provisional).toEqual(new Set(['ant']));
     writeFileSync(join(folder, 'b.ts'), 'export const drawing = 1;');
     await expect(draw(folder)).rejects.toThrow('b.ts: falta export default');
+  });
+});
+
+describe('the palette', () => {
+  const [light, shade] = [RAMPS.corn[4], RAMPS.corn[0]];
+  const palette = { l: light, d: shade, s: SHADOW, r: '#ff0000' };
+  const check = (clip: ClipDrawing, more?: Partial<EntityDrawing>): void =>
+    checkColors(read(clip, { palette, ...more }));
+
+  it('rejects any other colour, wherever it comes from, and says where it is', () => {
+    expect(() => check({ ticks: 1, ground: 'sss\n...', body: 'lll\nddd' })).not.toThrow();
+    expect(() => check({ ticks: 1, body: ['lll\nddd', 'lll\ndrd'] })).toThrow(
+      'bug.go: capa body, fotograma 1, columna 1, fila 1: #ff0000 no está en art/palette.ts',
+    );
+    // Almost the shadow: what differs is how much it lets through.
+    expect(() => check({ ticks: 1, ground: 'aaa\n...' }, { palette: { a: '#0f0a2480' } })).toThrow('#0f0a2480');
+    const size = { width: 3, height: 3 };
+    const dot = { ticks: 1, body: '...\n.l.\n...' };
+    expect(() => check(dot, { size, outline: INK })).not.toThrow();
+    expect(() => check(dot, { size, outline: '#000000' })).toThrow('columna 1, fila 0: #000000');
+  });
+
+  it('is for every drawing but those that will not stay', async () => {
+    const folder = join(OUT, 'colours');
+    mkdirSync(folder, { recursive: true });
+    const drawing = entity({ ticks: 1, body: 'rrr\nrrr' });
+    const file = (name: string, more: object): void =>
+      writeFileSync(join(folder, name), `export default ${JSON.stringify({ ...drawing, ...more })};`);
+    file('bug.ts', { provisional: true });
+    expect((await draw(folder)).clips).toHaveLength(1);
+    file('stays.ts', {});
+    await expect(draw(folder)).rejects.toThrow('stays.go: capa body, fotograma 0, columna 0, fila 0: #ff0000');
+  });
+
+  it('writes its colours in one way only, so that one is not in it twice', () => {
+    for (const color of COLORS) expect(color).toMatch(/^#([\da-f]{6}|[\da-f]{8})$/);
   });
 });
 

@@ -13,6 +13,11 @@ const PATHS: Record<BrowserName, string> = {
 
 const REAL_GPU = ['--use-angle=gl', '--ignore-gpu-blocklist'];
 /**
+ * For comparing two pictures point by point. Through OpenGL, the driver of the card this was made on gives, once in some
+ * thousands of frames, other pixels for the very same orders; through Vulkan, it never did.
+ */
+export const EXACT_GPU = ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'];
+/**
  * Software WebGL draws the same but at another speed, so it only serves to check that everything starts. The interface
  * goes straight to the processor: through a graphics card that is not there, it took three of the four cores of CI.
  */

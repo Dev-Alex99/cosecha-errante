@@ -57,6 +57,8 @@ export class Session {
   paint: Paint | null = null;
   /** Nothing waits for its sounds, which are then not heard. */
   silent = false;
+  /** Looks at each frame before the next one is asked for. */
+  watch: (() => Promise<void>) | null = null;
   /** Game time since the first step. */
   time = 0;
   private volume: { lufs: number; máximo: number; pico: number } | null = null;
@@ -152,6 +154,7 @@ export class Session {
       );
       for (const one of this.last.heard) this.heard.push({ ...one, at: this.time / 1000 });
       await this.server.receive(this.last.sent);
+      await this.watch?.();
       while (this.releases.length > 0 && this.releases[0].at <= this.time)
         for (const key of this.releases.shift()!.keys) await this.page.keyboard.up(key);
     }

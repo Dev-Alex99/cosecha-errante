@@ -61,7 +61,7 @@ function readNextFrame(only: Box | null): void {
 }
 
 /** What was read, as text: byte by byte in the page, it took longer than everything else. */
-async function handOver() {
+export async function handOver() {
   const { rgba, ...where } = window.__picture!;
   const reader = new FileReader();
   const read = new Promise((resolve) => (reader.onload = resolve));

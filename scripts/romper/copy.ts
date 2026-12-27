@@ -79,6 +79,12 @@ export function copyWorktree(root: string, to: string): string[] {
     mkdirSync(dirname(join(to, file)), { recursive: true });
     cpSync(join(root, file), join(to, file));
   }
+  linkModules(root, to);
+  return files;
+}
+
+/** Gives a copy of the code the dependencies of a worktree. */
+export function linkModules(root: string, to: string): void {
   symlinkSync(join(root, 'node_modules'), join(to, 'node_modules'));
   // Their links are relative: in the copy, @ce/shared is the shared of the copy.
   for (const modules of globSync('packages/*/node_modules', { cwd: root }))
@@ -87,5 +93,4 @@ export function copyWorktree(root: string, to: string): string[] {
       verbatimSymlinks: true,
       filter: (path) => !/\/\.vite[^/]*$/.test(path),
     });
-  return files;
 }

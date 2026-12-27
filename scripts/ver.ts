@@ -2,7 +2,8 @@
 // state and logs in .verify/ver/<escenario>/. Without arguments it explains itself.
 import { build, draw, save } from './arte/pack.ts';
 import { messageOf } from './arte/pictures.ts';
-import { USAGE, parseOptions, type Options } from './ver/options.ts';
+import { USAGE, parseContest, parseOptions, type Contest, type Options } from './ver/options.ts';
+import { contra } from './ver/contra.ts';
 import { SOFTWARE_GPU } from './ver/browser.ts';
 import { ver } from './ver/run.ts';
 
@@ -22,12 +23,19 @@ try {
   process.exit(1);
 }
 
-let options: Options;
+let options: Options | Contest;
 try {
-  options = parseOptions(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  options = parseContest(argv) ?? parseOptions(argv);
 } catch (error) {
   console.error(`error: ${error instanceof Error ? error.message : String(error)}\n\n${USAGE}`);
   process.exit(1);
+}
+
+if ('against' in options) {
+  const { ok, text } = await contra(options);
+  console.log(text);
+  process.exit(ok ? 0 : 1);
 }
 
 // CI has no graphics card. Everywhere else, and in every other scenario, software drawing is a failure.

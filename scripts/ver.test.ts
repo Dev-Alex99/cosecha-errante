@@ -6,6 +6,7 @@ import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, isSoftware } from './ver/browser.ts';
 import { parseOptions, parseSteps } from './ver/options.ts';
+import { installBench, type Paint } from './ver/page.ts';
 import { ver, type Lab } from './ver/run.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
 import { Wire } from './ver/wire.ts';
@@ -161,6 +162,47 @@ describe('in a browser', { timeout: 60_000 }, () => {
   });
 
   // These four at once: each one is a browser that opens, takes a picture and closes.
+  it.concurrent('does not give a picture that needs a texture from a frame it did not paint', async () => {
+    const opened = await sharedBrowser();
+    try {
+      const page = await opened.tabs.newPage();
+      await page.evaluate(installBench);
+      /** One frame that draws in a texture, or only looks at it. The bench never touches what the game asks for. */
+      const frame = (paint: Paint, draws: boolean): Promise<string> =>
+        page.evaluate(
+          async (how, draw) => {
+            const kept = window as unknown as { gl?: WebGL2RenderingContext; map?: WebGLFramebuffer };
+            const gl = (kept.gl ??= document.createElement('canvas').getContext('webgl2')!);
+            const map = (kept.map ??= gl.createFramebuffer());
+            requestAnimationFrame(() => {
+              gl.bindFramebuffer(gl.FRAMEBUFFER, map);
+              if (draw) {
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+              }
+              gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+            });
+            return window.__ver.frame(16, 0, how).then(
+              () => `${window.__ver.draws} draws`,
+              (error: Error) => error.message,
+            );
+          },
+          paint,
+          draws,
+        );
+      expect(await frame('all', true)).toBe('2 draws');
+      expect(await frame('none', false)).toBe('1 draws');
+      expect(await frame('all', false)).toBe('1 draws');
+      expect(await frame('none', true)).toBe('2 draws');
+      expect(await frame('all', false)).toContain('a texture drawn in a frame that was not painted');
+      expect(await frame('all', true)).toBe('2 draws');
+      expect(await frame('all', false)).toBe('1 draws');
+    } finally {
+      await opened.close();
+    }
+  });
+
   it.concurrent('fails on a console error', async () => {
     const broken = join(OUT, 'dist-console');
     cpSync(dist, broken, { recursive: true });

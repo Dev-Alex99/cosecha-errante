@@ -193,8 +193,7 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
     const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
     opened = await (lab.open?.() ?? openBrowser(options, join(work, 'perfil'), gpu));
     const { browser, tabs } = opened;
-    const download = await measureDownload(tabs, (await serve(production)).url);
-
+    const { url: productionUrl } = await serve(production);
     const { server, url } = await serve(bench);
     const page = await tabs.newPage();
     await page.setViewport({ ...options.size, deviceScaleFactor: 1 });
@@ -203,7 +202,11 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
     // Nobody looks at this picture. Only without --ci is it measured how long it takes to paint.
     session.paint = ci ? 'none' : 'all';
     await page.evaluateOnNewDocument(installMeter);
-    await session.open(url, SCENARIOS.estres, ci);
+    // Most of the download is waiting to see that nothing else comes. Nothing is timed until both have ended.
+    const [download] = await Promise.all([
+      measureDownload(tabs, productionUrl),
+      session.open(url, SCENARIOS.estres, ci),
+    ]);
     const frames = await measureFrames(page, cdp, session, url, !ci);
     const leaks = await measureLeaks(page, cdp, session, server);
     const errors = [...session.consoleErrors, ...server.errors];

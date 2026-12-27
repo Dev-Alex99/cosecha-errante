@@ -1,6 +1,6 @@
 /**
  * What `pnpm verify` may take, in seconds, on the machine of the project and in CI, which draws by software. A little
- * more than it takes (25 and 70), or nobody would believe the notice. Every agent runs it many times, so a change that
+ * more than it takes (25 and 75), or nobody would believe the notice. Every agent runs it many times, so a change that
  * goes over has something to make cheaper: raising this is not the way out.
  */
 export const LIMIT = { here: 28, ci: 90 };

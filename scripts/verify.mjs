@@ -51,7 +51,8 @@ async function run(phase) {
   const log = `.verify/${phase.replace(':check', '').replace(':', '-')}.log`;
   const fd = openSync(log, 'w');
   const start = performance.now();
-  const child = spawn('pnpm', ['--silent', 'run', phase], { stdio: ['ignore', fd, fd], detached: true });
+  // The scripts of package.json, without the third of a second that pnpm takes to start each one.
+  const child = spawn(process.execPath, ['--run', phase], { stdio: ['ignore', fd, fd], detached: true });
   running.add(child);
   /** @type {{ status: number | null, error?: Error }} */
   const { status, error } = await new Promise((resolve) => {

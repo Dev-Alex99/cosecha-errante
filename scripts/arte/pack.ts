@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 import createEncoder from '@jsquash/webp/codec/enc/webp_enc.js';
 import { defaultOptions } from '@jsquash/webp/meta.js';
 import { LAYERS, type EntityDrawing, type LayerName } from '../../packages/client/src/art/drawing.ts';
-import { createPicture, messageOf, readEntity, type DrawnClip, type Picture } from './pictures.ts';
+import { COLORS } from '../../packages/client/src/art/palette.ts';
+import { createPicture, messageOf, readColor, readEntity, type DrawnClip, type Picture } from './pictures.ts';
 
 const ART = resolve(import.meta.dirname, '../../packages/client/src/art');
 export const DRAWINGS = join(ART, 'drawings');
@@ -160,12 +161,35 @@ function write({ frames, clips }: Atlas, webp: Uint8Array): string {
 `;
 }
 
+const ALLOWED: ReadonlySet<number> = new Set([...COLORS].map((color) => numberOf(readColor(color), 0)));
+
+/** The four bytes of a pixel as one number, which is what there is to look up thousands of times. */
+function numberOf(data: ArrayLike<number>, at: number): number {
+  return data[at] * 2 ** 24 + data[at + 1] * 2 ** 16 + data[at + 2] * 2 ** 8 + data[at + 3];
+}
+
+/** Looks at what will be seen and not at what the file says, so that it also counts for a PNG sheet and for the contour. */
+export function checkColors({ name, layers }: DrawnClip): void {
+  for (const layer of LAYERS)
+    layers[layer]?.forEach(({ data, width }, frame) => {
+      for (let at = 0; at < data.length; at += 4) {
+        if (data[at + 3] === 0 || ALLOWED.has(numberOf(data, at))) continue;
+        const color = Buffer.from(data.subarray(at, at + (data[at + 3] === 255 ? 3 : 4))).toString('hex');
+        const x = (at / 4) % width,
+          y = Math.floor(at / 4 / width);
+        throw new Error(
+          `${name}: capa ${layer}, fotograma ${frame}, columna ${x}, fila ${y}: #${color} no está en art/palette.ts`,
+        );
+      }
+    });
+}
+
 export interface Drawn {
   clips: DrawnClip[];
   provisional: ReadonlySet<string>;
 }
 
-/** Reads every drawing. */
+/** Reads every drawing. Those that will stay only have colours of the palette. */
 export async function draw(folder = DRAWINGS): Promise<Drawn> {
   const clips: DrawnClip[] = [];
   const provisional = new Set<string>();
@@ -174,8 +198,10 @@ export async function draw(folder = DRAWINGS): Promise<Drawn> {
     const { default: drawing } = (await import(pathToFileURL(join(folder, file)).href)) as { default?: EntityDrawing };
     if (!drawing) throw new Error(`${file}: falta export default`);
     const entity = basename(file, '.ts');
+    const own = readEntity(entity, drawing, folder);
     if (drawing.provisional) provisional.add(entity);
-    clips.push(...readEntity(entity, drawing, folder));
+    else own.forEach(checkColors);
+    clips.push(...own);
   }
   return { clips, provisional };
 }

@@ -1,0 +1,148 @@
+# Guía de arte: «Linterna y savia»
+
+Volumen redondo, contorno violeta y luz cálida contra una noche azul. El propietario eligió este estilo el 27 de diciembre de 2026.
+
+Esta guía dice **cómo debe verse**. Cómo se escribe un clip está en [AGENTS.md](../AGENTS.md#dibujar-un-clip); qué falta por dibujar, en `pnpm arte faltan`. Si un tiempo de aquí no coincide con la simulación, manda la simulación.
+
+## Paleta
+
+Está en [`art/palette.ts`](../packages/client/src/art/palette.ts) y es la única lista. Un dibujo con otro color no pasa `pnpm verify`, salvo los marcados `provisional`.
+
+- **Cada material es una rampa** de sombra a luz que gira de tono: la sombra tira a violeta y la luz a amarillo. Nunca se oscurece con negro ni se aclara con blanco.
+- **Un volumen usa de 3 a 5 pasos** de su rampa. El más claro, solo en el brillo.
+- **El color de día es el techo.** La luz nocturna solo oscurece ([reglas](arte/luz-nocturna.md#reglas-para-el-arte)): dibuja todo como se ve bien iluminado y no pintes luz ni halos.
+- **Lo que debe verse a oscuras** (ojos, farol, llama) va en la capa `glow`. Lo pegado al suelo, en `ground`.
+- **Un color nuevo** se añade a la paleta explicando en el PR por qué no sirve ninguno.
+
+Un bioma solo cambia el suelo de fuera, la hierba y el color de la noche. Personajes, cultivos y parásitos conservan su rampa, para no tener que reaprender nada.
+
+## Forma
+
+- **Contorno exterior de 1 px** en tinta (`INK`). Dentro no hay líneas: las partes se separan con la rampa, o con 1 px de tinta donde una tapa a otra. Sin contorno doble ni negro puro.
+- **Luz de día desde arriba a la izquierda.** Una sola sombra elíptica (`SHADOW`) por cuerpo. Al voltear un dibujo la luz se voltea con él: se acepta.
+- **Un píxel del dibujo es un píxel del mundo.** No se escala ni se gira: aplastar, estirar e inclinar se dibuja. Solo giran o encogen las partículas de hasta 4 px.
+- **La silueta basta.** Rellena de un solo color, la figura y lo que está haciendo deben reconocerse.
+- **Sin tramas finas de puntos en el suelo:** se confunden con las de la luz.
+
+| Clase | Alto visible | Silueta |
+|---|---|---|
+| Jugador | 22-24 px | Sombrero de ala ancha y bufanda: nadie más tiene las dos cosas |
+| Parásito pequeño | 12-18 px | Horizontal, con patas o alas hacia fuera |
+| Planta despierta | 24-34 px | Vertical y erguida, con una corona de hojas propia |
+| Planta pesada | 32-40 px | Más ancha que un jugador |
+| Jefe | 80-112 px | Al menos cuatro jugadores |
+| Cultivo | hasta 30 px | Cada fase cambia la silueta, no solo el tamaño |
+| Botín | 10-12 px | Contorno claro, bote y destello |
+
+## Familias
+
+Se distinguen de un vistazo, también 48 a la vez. En las maquetas, las langostas verdes desaparecían en la hierba y las avispas amarillas se confundían con el maíz.
+
+1. **Parásito:** frío y violeta. Nunca verde ni amarillo.
+2. **Planta despierta:** cálida, con hojas verdes.
+3. **Jugador:** filo claro de 1 px con el color de su equipo.
+4. **Botín:** contorno claro (`SIGNS.loot`) y movimiento propio.
+
+## Colores con significado
+
+Están en `SIGNS` y no se usan para nada más.
+
+| Significa | Color |
+|---|---|
+| Peligro: avisos y disparos enemigos | `danger` y `dangerEdge`, siempre juntos: con protanopia el rojo solo se pierde en la hierba |
+| Se puede recoger | `loot` |
+| Acaba de recibir un golpe | `flash`, en todo el cuerpo |
+| Ojos de quien ataca | `eye` y `plantEye`; `spark` cuando el golpe está a punto de caer |
+
+**Jugadores:** azul `#2f4fa8`, celeste `#86c8ff`, oro `#f6c85a` y blanco `#ffffff`. En el peor par y con el peor daltonismo quedan a ΔE 34; dos de los de antes eran casi iguales. Además, cada uno lleva una forma en el sombrero y el marcador: círculo, triángulo, cuadrado y rombo.
+
+## Movimiento
+
+**Toda acción tiene cuatro partes:**
+
+1. **Anticipación.** El cuerpo va en sentido contrario y se carga: se agacha, se hincha, se echa atrás. Se frena al llegar y aguanta la pose; ahí es donde el jugador lee el aviso.
+2. **Golpe.** De la pose cargada a la extendida en un fotograma, sin intermedios. Es la silueta más exagerada del clip.
+3. **Continuación.** El cuerpo se pasa del sitio, y lo que cuelga (hojas, patas, barbas) llega uno o dos fotogramas después.
+4. **Recuperación.** Vuelve frenando a la pose de la que salió, para enlazar con el clip siguiente sin salto.
+
+**Y además:**
+
+- **El peso manda:** al apoyar, el cuerpo baja. Los pies apoyados no patinan y la sombra encoge si el cuerpo sube.
+- **Nada se mueve a la vez.** Las patas van desfasadas; lo blando sigue a lo duro.
+- **Conserva el volumen.** Lo que se aplasta se ensancha.
+- **Pocos fotogramas, bien repartidos.** Los justos para que se entienda, con duraciones distintas: largas en las poses, cortas en el golpe. Si quitar uno no se nota, sobra.
+- **Un bucle no tiene costura** ni un fotograma que destaque.
+
+## Avisos de ataque
+
+- **El aviso empieza con el estado que avisa y dura lo que diga la simulación.** El golpe se ancla a ella con `toBlow` y `fromBlow`, nunca al reloj del clip.
+- **Mínimo, 400 ms.** Quien juega ya pierde unos 100, porque ve a los enemigos con ese retraso.
+- **Cada enemigo avisa con un gesto propio** que se reconoce por la silueta.
+- **En el suelo:** el borde fijo es hasta dónde llega el golpe, y no crece ni se mueve. Rojo por dentro y línea clara de 3 px por fuera; nada queda fuera del alcance real.
+- **El disparo del jugador sale en el fotograma 0.** Anticiparlo se sentiría como retraso: la preparación se dibuja al recargar.
+
+## Efectos
+
+- **Tres tiempos:** destello claro (1-2 fotogramas), forma llena y restos que se rompen en trozos cada vez menores. No se desvanecen con transparencia.
+- **Tres colores como mucho,** de la rampa de lo que los causa. El destello puede ser `flash` o `spark`.
+- **Tamaño según importancia:** un golpe normal ocupa hasta 16 px y 130 ms. Solo la bomba, el golpe sísmico y los jefes pasan de 48 px.
+- **No tapan** el aviso ni la silueta de quien ataca.
+- **Temblor de cámara:** 1 px al herir y 3 px como máximo. Con movimiento reducido no hay temblor, destellos ni parpadeo; quedan los avisos y los estados.
+
+## Tiempos
+
+Un tick son 33,3 ms. Los fotogramas son una referencia, no una cuota.
+
+### Todos los enemigos
+
+| Momento | Dura | Fotogramas | Qué se ve |
+|---|---|---|---|
+| Nacer | 300-600 ms | 4-6 | Trepa por el borde o sale de la tierra, con trozos que saltan. Si ya hace otra cosa, se corta |
+| Andar | bucle | 4-6 | Entre 8 y 12 por segundo, según el peso |
+| Recibir un golpe | 100-130 ms | 2-3 | Destello y chispa; se dibuja encima y no tapa el aviso |
+| Arder | bucle | 4 | Llama encima, unos 12 por segundo. La quemadura dura 2 s |
+| Morir | 300-430 ms | 4-6 | Destello, se deforma, se rompe en trozos reconocibles que caen |
+
+### Ataques
+
+| Enemigo | Avisa | Después | Gesto |
+|---|---|---|---|
+| Garrapata | 400 ms | 300 ms | Se encoge, alza las patas y se lanza a morder |
+| Avispa | 400 ms | 300 ms | Curva el abdomen hacia delante y escupe |
+| Langosta | 400 ms, y come 1600 ms | 300 ms | Mastica en bucle; salta al andar |
+| Maíz despierto | 400 ms | 300 ms | Hincha los carrillos, dispara y retrocede |
+| Chile despierto | 533 ms | 467 ms de carrera | Baja los cuernos, escarba y embiste |
+| Calabaza despierta | 800 ms | 300 ms | Alza los puños y los descarga; radio 46 |
+| Planta que va sola al corazón | 400 ms | sin estado propio | Muerde: otro gesto que el de su ataque |
+
+### Cultivos
+
+| Momento | Fotogramas | Qué se ve |
+|---|---|---|
+| Semilla, brote, mata | 2-4 por fase, bucle lento | Cada fase se mece según su altura |
+| Madura | 4 a unos 4 por segundo | Se mece y da un destello: está lista |
+| Inquieta | 4 a unos 10 por segundo | Tiembla, abre los ojos y remueve la tierra. Dura 6 s |
+| Despertar | 4-6 | La tierra se abomba, estalla y sale el cuerpo |
+| Cosechada, devorada, perdida | 4-6 | Tirón y hojas al aire, bocados, o se marchita |
+| Botín | 4, bucle | Bota y destella; los últimos 5 s parpadea más deprisa |
+
+### Jugador
+
+| Momento | Fotogramas | Límite de la simulación |
+|---|---|---|
+| Andar | 6 por dirección, unos 10 por segundo | Pisada en dos de ellos |
+| Honda | 3-4 | Dispara cada 267 ms |
+| Usar un cultivo | 4-5 | Cada 500 ms |
+| Esquivar | 4 | 200 ms |
+| Plantar, regar, cosechar, alimentar | 4-5 | 200 ms entre dos acciones |
+| Recibir un golpe | 3 | 400 ms sin poder recibir otro |
+| Caer, levantarse | 4 | Levantar a otro tarda 2,5 s; solo, 9 s |
+
+Los jefes, por diseñar: avisos de 800 a 1200 ms.
+
+## Antes de darlo por terminado
+
+1. **En tira:** `pnpm ver clip <nombre>`. Tapa el nombre: ¿se entiende qué hace? ¿Algún fotograma sobra, salta o es igual a otro?
+2. **En el juego, de día y de noche,** con una `rafaga` a un fotograma por tick o dos.
+3. **Rodeado:** `noche-48` y `pelea-48`. ¿Se distingue y se sabe qué va a hacer?
+4. **`pnpm luz` y `pnpm medir`.**

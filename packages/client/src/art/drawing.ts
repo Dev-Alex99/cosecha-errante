@@ -32,13 +32,13 @@ export interface ClipDrawing {
 
 /** Everything that is drawn of an entity. The name of its file is the first half of the name of its clips. */
 export interface EntityDrawing {
-  /** Until the one that stays arrives. `pnpm arte faltan` says so. */
+  /** Until the one that stays arrives. `pnpm arte faltan` says so, and its colours may be out of the palette. */
   readonly provisional?: true;
   /** Of every frame, in pixels of the world. Empty borders cost nothing: they are not packed. */
   readonly size: { readonly width: number; readonly height: number };
   /** The point where it stands, counted in pixels from the left and from the top of the frame. */
   readonly feet: { readonly x: number; readonly y: number };
-  /** The colour of each letter, as #rrggbb or #rrggbbaa. */
+  /** The colour of each letter, from palette.ts. */
   readonly palette: Readonly<Record<string, string>>;
   /** Colour of the contour of one pixel that goes around the body. Without it, the drawing brings its own. */
   readonly outline?: string;

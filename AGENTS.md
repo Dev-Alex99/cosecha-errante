@@ -99,6 +99,8 @@ pnpm arte faltan                                               # qué estados y 
 
 Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus clips; `art/drawing.ts` explica cada campo y `tick.ts` es un ejemplo entero. `pnpm ver` empaqueta antes de mirar, y `pnpm dev` al guardar.
 
+**Cómo debe verse** (forma, colores con significado, movimiento, avisos, tiempos) está en [docs/ARTE.md](docs/ARTE.md): léelo antes de dibujar. Los colores salen de `art/palette.ts`; con otro, `verify` falla.
+
 1. **Dibuja** con texto, una letra por píxel, o con una hoja PNG en la misma carpeta (`{ png: 'tick.png', frames: 6 }`). El archivo es código: puede componer fotogramas. El resultado no puede depender del reloj ni del azar.
 2. **Reparte en capas:** `ground` (sombra, raíces: la noche lo oscurece), `body`, `team` (en grises: toma el color del jugador) y `glow` (ojos, farol: la noche no lo toca).
 3. **Mira la tira** hasta que valga.

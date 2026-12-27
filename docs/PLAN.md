@@ -60,7 +60,8 @@ Se detallan al cerrar la 4, con lo aprendido. Alcance en [DISENO.md](DISENO.md).
 | Código de `packages/*/src` | `pnpm romper`: cada superviviente, con su prueba nueva o el motivo de que dé igual |
 | Estructura, sin cambiar el juego | `pnpm repetir --contra origin/main` responde `IGUAL` |
 | Reglas o números | `pnpm equilibrio --contra origin/main` |
-| Algo que se ve | Tira de `pnpm ver`, mirada y descrita |
+| Algo que se ve | Tira de `pnpm ver`, mirada y descrita, y qué escenarios cambian según `pnpm ver todos --contra origin/main` |
+| Código que dibuja, sin cambiar lo que se ve | `pnpm ver todos --contra origin/main` responde `IGUAL` |
 | Algo que suena | Suceso y sonido en `estado.json`, y medidas de volumen |
 | Render, red o assets | `pnpm medir` dentro de presupuesto |
 

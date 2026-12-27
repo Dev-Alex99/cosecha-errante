@@ -371,8 +371,27 @@ describe('la noche depende de quién trabaja el día y quién está de noche, no
     }
   });
 
+  it('lo que sobró de una noche no vacía los nidos del día siguiente', () => {
+    const w = playing(4);
+    // They are there only when the night falls, so the nests have too much for the one who stays.
+    for (const id of [1, 2, 3]) w.setAbsent(id, true);
+    run(w, DAY_TICKS - 1);
+    for (const id of [1, 2, 3]) w.setAbsent(id, false);
+    run(w, 1);
+    for (const nest of nestsOf(w)) nest.hp = 0;
+    for (const id of [1, 2, 3]) w.setAbsent(id, true);
+    run(w, NIGHT_TICKS);
+    w.enemies = nestsOf(w);
+    const [nest] = nestsOf(w);
+    expect(nest.state).toBe('shut');
+    w.killEnemy(nest);
+    run(w, NESTS.every * 3);
+    expect(comersOf(w).length).toBeGreaterThan(1);
+  });
+
   it('si alguien se va de día, los nidos de todos se quedan en la parte de quien sigue', () => {
     const w = playing(4);
+    run(w, DAY_TICKS / 2);
     for (const id of [1, 2, 3]) w.setAbsent(id, true);
     const inside = nestsOf(w).map(({ brood }) => brood);
     expect(inside).toHaveLength(4);

@@ -300,7 +300,7 @@ export class World {
     } else if (def.family === 'parasite' && this.random() < LOOT_CHANCE)
       this.dropPickup(LOOT[Math.floor(this.random() * LOOT.length)], e.x, e.y);
     else if (def.family === 'nest') {
-      if (!this.night) this.wave.opened += e.brood;
+      this.wave.opened += e.brood;
       def.crack(e);
     }
   }

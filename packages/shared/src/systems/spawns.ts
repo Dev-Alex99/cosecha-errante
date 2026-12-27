@@ -13,7 +13,7 @@ export interface Wave {
   worked: number;
   /** Nests laid this day. */
   laid: number;
-  /** What was inside those broken this day. */
+  /** What was inside those broken since dawn. It counts at nightfall, before the rest open. */
   opened: number;
 }
 

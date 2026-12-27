@@ -102,7 +102,10 @@ interface Visit {
   picture: (only?: Box, ms?: number) => Promise<Picture>;
 }
 
-/** Plays scenarios one after another in the same browser. */
+/**
+ * Plays scenarios in the same browser. Their time is moved by hand, so those that are open at once do not notice. With a
+ * window of its own, each one also has its own process.
+ */
 class Studio {
   renderer = '';
   private readonly opened: OpenBrowser;
@@ -120,7 +123,8 @@ class Studio {
   async visit<T>(scenario: Scenario, look: (visit: Visit) => Promise<T>): Promise<T> {
     const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size: this.size };
     const server = new ScenarioServer(this.dist);
-    const { browser, tabs } = this.opened;
+    const { browser } = this.opened;
+    const tabs = await browser.createBrowserContext();
     const page = await tabs.newPage();
     try {
       const url = await server.listen();
@@ -138,7 +142,7 @@ class Studio {
       if (errors.length > 0) throw new Error(`el juego falla mientras se mide: ${errors[0]}`);
       return seen;
     } finally {
-      await page.close();
+      await tabs.close();
       server.close();
     }
   }
@@ -164,7 +168,8 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
   async warning(studio) {
     const of = async (night: boolean) =>
       edgeContrast(await studio.still(warningAt(night)), PUMPKIN.x, PUMPKIN.y, SLAM_RADIUS);
-    return { day: await of(false), night: await of(true) };
+    const [day, night] = await Promise.all([of(false), of(true)]);
+    return { day, night };
   },
 
   async shimmer(studio) {
@@ -175,19 +180,19 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
         for (let i = 0; i < FILM_FRAMES; i++) frames.push(await picture(FLOOR));
         return shimmer(frames, FLOOR);
       });
-    return {
+    const [camera, walking] = await Promise.all([
       // The camera looks towards where the player aims.
-      camera: await film({ do: 'aim', x: -300, y: 0 }),
-      walking: await film({ do: 'move', to: 'd', ms: null }),
-    };
+      film({ do: 'aim', x: -300, y: 0 }),
+      film({ do: 'move', to: 'd', ms: null }),
+    ]);
+    return { camera, walking };
   },
 
   async lit(studio) {
-    const day = await studio.still(TEAM_BY_DAY, AROUND);
-    return {
-      alone: litShare(await studio.still(ALONE, AROUND), day, AROUND),
-      together: litShare(await studio.still(SCENARIOS.juntos, AROUND), day, AROUND),
-    };
+    const [day, alone, together] = await Promise.all(
+      [TEAM_BY_DAY, ALONE, SCENARIOS.juntos].map((scenario) => studio.still(scenario, AROUND)),
+    );
+    return { alone: litShare(alone, day, AROUND), together: litShare(together, day, AROUND) };
   },
 };
 

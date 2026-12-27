@@ -267,7 +267,7 @@ describe('la noche cuenta a quien trabajó el día', () => {
     run(w, DAY_TICKS + sec(10));
     const before = left(w);
     w.setAbsent(1, true);
-    expect(left(w) / before).toBeCloseTo((one + NIGHT.forTheGone * (two - one)) / two);
+    expect(left(w) / before).toBeCloseTo((one + NIGHT.forTheGone * (two - one)) / two, 5);
     // Gone since that night: the next day nobody worked for them.
     run(w, NIGHT_TICKS - sec(10) + DAY_TICKS);
     expect(w).toMatchObject({ day: 2, night: true });

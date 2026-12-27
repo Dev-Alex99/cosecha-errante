@@ -156,13 +156,13 @@ Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios
 ## Medir el equilibrio
 
 ```sh
-pnpm equilibrio                        # 18 estrategias con 1, 2, 3 y 4 jugadores, 15 partidas de cada una; unos 11 s
+pnpm equilibrio                        # 19 estrategias con 1, 2, 3 y 4 jugadores, 15 partidas de cada una; unos 11 s
 pnpm equilibrio --contra origin/main   # lo mismo con las reglas de ese commit, y qué cifras cambian; unos 25 s
 pnpm equilibrio --estrategias adaptativa,madura --partidas 200   # menos equipos y más partidas: margen más estrecho
 ```
 
 - **Si cambias cómo se juega,** pon en el PR lo que dice `--contra origin/main`. Solo señala lo que el azar no explica: compara más de mil cifras a la vez y con un margen del 95% unas 45 saldrían por casualidad.
-- **Qué mirar:** la primera tabla dice si una regla fija gana a `adaptativa` (▲) y si ignorar la granja (`sinGranja`) pierde (▼); la segunda, qué usa cada estrategia. `todosFuera` y `faltaUno` juegan como `adaptativa` y se desconectan: si `todosFuera` sale peor, irse castiga. `seEsconde` también, pero a propósito y cada noche, así que no debe ganar más que `adaptativa`. `sinNidos` y `nidosYa` dicen si abrir nidos de día importa, y `ocioDeDia`, qué parte del día pasa cada uno sin nada que hacer. Una cifra que es 0 en todas avisa de que ahí la tabla no ve nada.
+- **Qué mirar:** la primera tabla dice si una regla fija gana a `adaptativa` (▲) y si ignorar la granja (`sinGranja`) pierde (▼); la segunda, qué usa cada estrategia. `todosFuera` y `faltaUno` juegan como `adaptativa` y se desconectan: si `todosFuera` sale peor, irse castiga. `seEsconde` también, pero a propósito y cada noche, y en `parpadea` se esconden todos menos uno durante dos segundos en cada amanecer y anochecer: ninguna de las dos debe ganar más que `adaptativa`. `sinNidos` y `nidosYa` dicen si abrir nidos de día importa, y `ocioDeDia`, qué parte del día pasa cada uno sin nada que hacer. Una cifra que es 0 en todas avisa de que ahí la tabla no ve nada.
 - **Si añades una regla o un número,** comprueba que alguna cifra se mueve al cambiarlo. Si no, falta una estrategia (`packages/shared/test/strategies.ts`) o una medida (`usage.ts`, en la misma carpeta, y `scripts/equilibrio/metrics.ts`).
 - **`--dificultad alta`** es donde se comparan las estrategias: en la normal, casi todas las que cuidan la granja ganan siempre y la tabla no las distingue.
 - Falla si una regla fija gana más que `adaptativa` o si `sinGranja` gana, cuando el azar no lo explica. También falla cuando los bots `medio` salen de su banda; están en `scripts/equilibrio/bands.ts`: la de victorias es el objetivo (40-60%) y las demás describen lo que daba el juego, no lo que debería dar. `verify` solo juega esos.

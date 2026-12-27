@@ -1,42 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PROTOCOL_VERSION, SEAT_GRACE_MS, encodeInput, type ServerMessage } from '@ce/shared';
+import { SEAT_GRACE_MS } from '@ce/shared';
 import type { Client } from '../src/connection.ts';
 import { MAX_ROOMS_PER_ADDRESS, RateLimit, addressKey } from '../src/limits.ts';
 import { ABSENT_AFTER_MS, EMPTY_LOBBY_MS, RoomManager } from '../src/rooms.ts';
-
-class Fake implements Client {
-  json: ServerMessage[] = [];
-  closed = false;
-  readonly address: string;
-  constructor(address = '10.0.0.1') {
-    this.address = address;
-  }
-  write(d: string | Uint8Array): void {
-    if (typeof d === 'string') this.json.push(JSON.parse(d));
-  }
-  close(): void {
-    this.closed = true;
-  }
-  last<T extends ServerMessage['t']>(t: T): Extract<ServerMessage, { t: T }> {
-    return this.json.findLast((m) => m.t === t) as Extract<ServerMessage, { t: T }>;
-  }
-}
-const say = (m: RoomManager, c: Client, o: object): void => m.onText(c, JSON.stringify({ v: PROTOCOL_VERSION, ...o }));
-
-/** A room with `n` players and a clock the test moves. */
-function room(n: number) {
-  const clock = { now: 0 };
-  const m = new RoomManager(() => clock.now);
-  const players = Array.from({ length: n }, () => new Fake());
-  say(m, players[0], { t: 'create', name: 'Ana' });
-  const { code } = players[0].last('welcome');
-  for (const c of players.slice(1)) say(m, c, { t: 'join', name: 'x', code });
-  return { clock, m, players, code, world: () => m.rooms.get(code)!.host.world };
-}
-const seatOf = (c: Fake): { code: string; token: string } => {
-  const { code, token } = c.last('welcome');
-  return { code, token };
-};
+import { Fake, INPUT, room, say, seatOf } from './people.ts';
 
 describe('volver al asiento', () => {
   it('en una sala llena, quien recarga recupera su asiento aunque el servidor no haya visto cerrarse la conexión', () => {
@@ -80,24 +47,22 @@ describe('volver al asiento', () => {
 });
 
 describe('sin inputs', () => {
-  const step = encodeInput({ seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 });
-
   it('a los 3 s queda ausente aunque su conexión siga abierta, y su siguiente input lo trae de vuelta', () => {
     const { clock, m, players, world } = room(2);
     say(m, players[0], { t: 'start' });
     const absent = (): boolean[] => [0, 1].map((id) => world().players.get(id)!.absent);
     for (; clock.now < ABSENT_AFTER_MS; clock.now += 100) {
-      m.onBinary(players[0], step);
+      m.onBinary(players[0], INPUT);
       m.step();
       expect(absent()).toEqual([false, false]);
     }
-    m.onBinary(players[0], step);
+    m.onBinary(players[0], INPUT);
     m.step();
     expect(absent()).toEqual([false, true]);
     m.onBinary(players[1], new Uint8Array(3));
     m.step();
     expect(absent()).toEqual([false, true]);
-    m.onBinary(players[1], step);
+    m.onBinary(players[1], INPUT);
     expect(absent()).toEqual([false, false]);
     expect(players[1].closed).toBe(false);
   });
@@ -221,21 +186,19 @@ it('al apagarse avisa a todos los jugadores y no admite a nadie más', () => {
 });
 
 describe('límites', () => {
-  const step = encodeInput({ seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 });
-
   it('jugar 10 minutos, con un reloj rápido y la ráfaga de un corte de 3 s, no llega al límite de mensajes', () => {
     const { clock, m, players } = room(1);
     say(m, players[0], { t: 'start' });
     for (let i = 0; i < 600 * 30.2; i++) {
       // Half way, 3 s of inputs arrive together.
       if (i < 9000 || i > 9090) clock.now = (i * 1000) / 30.2;
-      m.onBinary(players[0], step);
+      m.onBinary(players[0], INPUT);
     }
     expect(players[0].closed).toBe(false);
   });
 
   it.each<[string, (m: RoomManager, c: Client) => void]>([
-    ['binarios', (m, c) => m.onBinary(c, step)],
+    ['binarios', (m, c) => m.onBinary(c, INPUT)],
     ['de texto', (m, c) => say(m, c, { t: 'start' })],
   ])('una avalancha de mensajes %s cierra solo esa conexión', (_, send) => {
     const { m, players } = room(2);

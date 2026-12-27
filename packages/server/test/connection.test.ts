@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { connect, type AddressInfo } from 'node:net';
-import { describe, expect, it } from 'vitest';
-import { Connection, MAX_PENDING, type Socket } from '../src/connection.ts';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { Connection, MAX_PENDING, MAX_SAMPLES, type Socket } from '../src/connection.ts';
 import { createGameServer } from '../src/http.ts';
 
 /** A socket whose other side reads nothing. */
@@ -51,6 +51,48 @@ describe('a connection that is not read', () => {
     };
     new Connection(socket, 'x').write('hello');
     expect(socket.calls).toEqual(['terminate']);
+  });
+});
+
+describe('how long the network takes', () => {
+  const measured = (trips: number[]): Connection => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const connection = new Connection(new Stuck(), 'x');
+    for (const ms of trips) {
+      connection.ping();
+      vi.advanceTimersByTime(ms);
+      connection.answered();
+    }
+    return connection;
+  };
+
+  it('is the median and what the worst twentieth goes over, in whole ms', () => {
+    const trips = Array.from({ length: 100 }, (_, i) => 100 - i);
+    expect(measured(trips).latency()).toEqual({ median: 50, p95: 95, samples: 100 });
+    expect(measured([81.4]).latency()).toEqual({ median: 81, p95: 81, samples: 1 });
+  });
+
+  it('is not known before the first answer, and an answer to nothing does not count', () => {
+    const connection = measured([]);
+    connection.answered();
+    expect(connection.latency()).toBeNull();
+  });
+
+  it('counts from the first of two calls in a row, which the first answer may be for', () => {
+    const connection = measured([]);
+    connection.ping();
+    vi.advanceTimersByTime(300);
+    connection.ping();
+    vi.advanceTimersByTime(20);
+    connection.answered();
+    connection.answered();
+    expect(connection.latency()).toEqual({ median: 320, p95: 320, samples: 1 });
+  });
+
+  it('forgets the oldest of a connection that lasts for hours', () => {
+    const trips = [...Array<number>(MAX_SAMPLES).fill(900), ...Array<number>(MAX_SAMPLES).fill(30)];
+    expect(measured(trips).latency()).toEqual({ median: 30, p95: 30, samples: MAX_SAMPLES });
   });
 });
 

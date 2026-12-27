@@ -34,6 +34,8 @@ export const ABSENT_AFTER_MS = 3000;
 const MAX_ROOMS = 200;
 /** What a room that never started waits for someone to come back, as when whoever opened it reloads the page. */
 export const EMPTY_LOBBY_MS = 15_000;
+/** While draining, what a room may be without anybody playing: before the start, on the results or with every tab hidden. */
+export const DRAIN_IDLE_MS = 120_000;
 // Sin 0/O ni 1/I: el código se dicta por voz.
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -43,10 +45,19 @@ class Room {
   readonly openedFrom: string;
   readonly host = new GameHost(SNAPSHOT_EVERY, () => randomInt(2 ** 32));
   readonly members = new Map<number, Member>();
+  /** The last time somebody was playing, or when the room was opened. */
+  playedAt: number;
 
-  constructor(code: string, openedFrom: string) {
+  constructor(code: string, openedFrom: string, now: number) {
     this.code = code;
     this.openedFrom = openedFrom;
+    this.playedAt = now;
+  }
+
+  /** The game has ended, and the players are looking at the results. */
+  get over(): boolean {
+    const { phase } = this.host.world;
+    return phase === Phase.Won || phase === Phase.Lost;
   }
 
   broadcastRoster(): void {
@@ -57,6 +68,8 @@ class Room {
   step(now: number): void {
     for (const m of this.members.values())
       if (m.client && now - m.heardAt >= ABSENT_AFTER_MS) this.host.setAbsent(m.id, true);
+    const { world } = this.host;
+    if (world.phase === Phase.Playing && world.activePlayers() > 0) this.playedAt = now;
     const out = this.host.step();
     if (!out) return;
     for (const m of this.members.values()) {
@@ -96,6 +109,7 @@ export class RoomManager {
   private readonly wrongCodes: RateLimit<string>;
   private readonly entries: RateLimit<string>;
   private closing = false;
+  private drainingSince: number | null = null;
 
   constructor(now: () => number = Date.now, log: Log = () => {}, save: SaveRecording = () => undefined) {
     this.now = now;
@@ -115,7 +129,9 @@ export class RoomManager {
     const seat = this.seats.get(client);
     if (seat) {
       const { room, member } = seat;
-      if (isGameCommand(msg)) this.guard(room, () => room.host.command(member.id, msg));
+      // Another game in the same room would keep the process waiting for as long as they like to play.
+      if (msg.t === 'restart' && this.drainingSince !== null && room.over) this.close(room, 'restarting');
+      else if (isGameCommand(msg)) this.guard(room, () => room.host.command(member.id, msg));
       else if (msg.t === 'leave') {
         this.vacate(client, room, member);
         this.guard(room, () => {
@@ -127,11 +143,12 @@ export class RoomManager {
       return;
     }
     if (msg.t === 'create') {
+      if (this.drainingSince !== null) return refuse(client, 'draining');
       if (this.rooms.size >= MAX_ROOMS) return refuse(client, 'busy');
       const own = [...this.rooms.values()].filter((r) => r.openedFrom === client.address);
       if (own.length >= MAX_ROOMS_PER_ADDRESS) return refuse(client, 'too-many-rooms');
       if (this.entries.reached(client.address)) return refuse(client, 'too-many-tries');
-      const room = new Room(this.newCode(), client.address);
+      const room = new Room(this.newCode(), client.address, this.now());
       this.rooms.set(room.code, room);
       this.log({ event: 'room-created', room: room.code });
       this.guard(room, () => this.enter(client, room, msg.name), client);
@@ -177,6 +194,18 @@ export class RoomManager {
     });
   }
 
+  /** From here on no rooms are opened. Those there are go on, and take back whoever loses the connection. */
+  drain(): void {
+    if (this.drainingSince !== null) return;
+    this.drainingSince = this.now();
+    this.log({ event: 'drain', rooms: this.rooms.size });
+  }
+
+  /** Whether it was asked to drain and nobody would lose anything if the process ended. */
+  get drained(): boolean {
+    return this.drainingSince !== null && this.rooms.size === 0;
+  }
+
   /** Tells every player that the server is going away. From here on it only refuses. */
   shutdown(): void {
     this.closing = true;
@@ -209,6 +238,8 @@ export class RoomManager {
       this.rooms.delete(room.code);
       return;
     }
+    if (this.drainingSince !== null && this.now() - Math.max(room.playedAt, this.drainingSince) >= DRAIN_IDLE_MS)
+      return this.close(room, 'restarting');
     let changed = false;
     for (const m of members) {
       if (!goneFor(m, SEAT_GRACE_MS)) continue;
@@ -292,7 +323,7 @@ export class RoomManager {
   private vacate(client: Client, room: Room, member: Member): void {
     this.seats.delete(client);
     member.client = null;
-    this.log({ event: 'leave', room: room.code, player: member.id });
+    this.log({ event: 'leave', room: room.code, player: member.id, latency: client.latency?.() ?? null });
   }
 
   private newCode(): string {

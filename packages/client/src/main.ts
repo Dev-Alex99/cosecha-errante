@@ -29,6 +29,7 @@ const ERRORS: Record<ErrorReason, string> = {
   outdated: 'Hay una versión nueva del juego. Recarga la página.',
   replaced: 'Seguiste la partida en otra pestaña. Recarga esta para volver aquí.',
   restarting: 'El servidor se reinicia y la partida terminó. Recarga en un minuto.',
+  draining: 'El servidor va a reiniciarse y ya no abre salas. Prueba en unos minutos.',
   'too-many-rooms': 'Hay demasiadas salas abiertas desde tu red. Cierra alguna o únete a una.',
   'too-many-tries': 'Demasiados intentos seguidos. Espera un minuto y recarga la página.',
 };

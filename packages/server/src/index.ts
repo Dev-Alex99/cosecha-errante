@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
+import { addressReader } from './address.ts';
 import { createGameServer } from './http.ts';
 import { logLine } from './log.ts';
 import { parseOrigins } from './origins.ts';
@@ -16,8 +17,8 @@ const LISTEN_HOST = process.env.LISTEN_HOST || undefined;
 
 /** Where the games of the rooms that fail are saved. */
 const RECORDINGS_DIR = resolve(process.env.RECORDINGS_DIR || resolve(import.meta.dirname, '../../../recordings'));
-/** Set it to 1 behind a proxy: without it, the limits would take all the players for one. */
-const BEHIND_PROXY = process.env.BEHIND_PROXY === '1';
+/** Behind a proxy, the header where it writes the address of the player, and where the proxy itself connects from. */
+const { ADDRESS_HEADER = '', PROXY_ADDRESSES = '' } = process.env;
 /** Where else the game is hosted, if the page does not come from this server. */
 const ALLOWED_ORIGINS = parseOrigins(process.env.ALLOWED_ORIGINS ?? '');
 /** A client that never answers must not hold up a deploy. */
@@ -25,23 +26,35 @@ const STOP_LIMIT_MS = 2000;
 
 const manager = new RoomManager(Date.now, logLine, recordingSaver(RECORDINGS_DIR, codeVersion(), logLine));
 const server = createGameServer(manager, resolve(import.meta.dirname, '../../client/dist'), {
-  behindProxy: BEHIND_PROXY,
+  addressOf: addressReader(ADDRESS_HEADER, PROXY_ADDRESSES, logLine),
   allowedOrigins: ALLOWED_ORIGINS,
 });
 
-startClock(() => manager.step());
+startClock(() => {
+  manager.step();
+  if (manager.drained) stop();
+});
 setInterval(() => {
   manager.sweep();
   server.checkAlive();
 }, 10_000);
 
-process.once('SIGTERM', () => {
+let stopping = false;
+/** Tells the players and ends the process, with whatever games there are. */
+function stop(): void {
+  if (stopping) return;
+  stopping = true;
   manager.shutdown();
   logLine({ event: 'stop' });
   // Ends when the last connection has closed, and so has read the notice.
   server.wss.close(() => process.exit(0));
   setTimeout(() => process.exit(0), STOP_LIMIT_MS);
-});
+}
+// Hosts use one or the other.
+process.once('SIGTERM', stop);
+process.once('SIGINT', stop);
+// Before a deploy: it ends by itself when the games there are have ended. SIGTERM does not wait for them.
+process.on('SIGUSR2', () => manager.drain());
 
 // ws forwards the errors of the HTTP server here, such as a port that is already taken.
 server.wss.on('error', (error: NodeJS.ErrnoException) => {

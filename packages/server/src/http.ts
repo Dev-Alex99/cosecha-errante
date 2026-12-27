@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import { WebSocketServer } from 'ws';
+import type { AddressOf } from './address.ts';
 import { Connection } from './connection.ts';
 import { addressKey } from './limits.ts';
 import { mayConnect } from './origins.ts';
@@ -17,8 +18,8 @@ export interface GameServer {
 }
 
 export interface ServerOptions {
-  /** Takes the visitor's address from the proxy. Without a proxy, anyone could write any address there. */
-  behindProxy?: boolean;
+  /** Whom the limits count. By default, whoever holds the connection: behind a proxy, that is always the proxy. */
+  addressOf?: AddressOf;
   /** Pages of other sites that may play here. By default, only the one this server gives. */
   allowedOrigins?: ReadonlySet<string>;
 }
@@ -27,7 +28,7 @@ export interface ServerOptions {
 export function createGameServer(
   manager: Rooms,
   dist: string,
-  { behindProxy = false, allowedOrigins = new Set() }: ServerOptions = {},
+  { addressOf = (req) => req.socket.remoteAddress ?? '', allowedOrigins = new Set() }: ServerOptions = {},
 ): GameServer {
   const http = createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -63,17 +64,13 @@ export function createGameServer(
 
   wss.on('connection', (ws, req) => {
     req.socket.setNoDelay(true);
-    // The proxy adds the address it sees at the end; what comes before was written by the visitor.
-    const forwarded = behindProxy
-      ? String(req.headers['x-forwarded-for'] ?? '')
-          .split(',')
-          .at(-1)
-          ?.trim()
-      : '';
-    const client = new Connection(ws, addressKey(forwarded || (req.socket.remoteAddress ?? '')));
+    const client = new Connection(ws, addressKey(addressOf(req)));
     connections.set(ws, client);
     alive.add(ws);
-    ws.on('pong', () => alive.add(ws));
+    ws.on('pong', () => {
+      alive.add(ws);
+      client.answered();
+    });
     ws.on('message', (data, isBinary) => {
       const bytes = data as Buffer;
       if (isBinary) manager.onBinary(client, bytes);
@@ -81,6 +78,8 @@ export function createGameServer(
     });
     ws.on('close', () => manager.onClose(client));
     ws.on('error', () => ws.terminate());
+    // Whoever has a bad network comes back often, and would leave before the first call of `checkAlive`.
+    client.ping();
   });
 
   return {

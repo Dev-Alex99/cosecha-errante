@@ -234,7 +234,7 @@ it('lo que hacen los demás se ve cuando la pantalla llega a ese momento, y no a
 });
 
 it('se oye desde donde está el jugador, y cada cosa donde pasa', () => {
-  const { host, game, controls, deliver } = table();
+  const { host, game, controls, banners, deliver } = table();
   game.welcome(0, 2);
   Object.assign(host.world.players.get(0)!.mover, { x: -120, y: 40 });
   deliver(20);
@@ -244,7 +244,7 @@ it('se oye desde donde está el jugador, y cada cosa donde pasa', () => {
   deliver(12);
   expect(places.boom).toEqual({ x: 80, y: -30 });
   // Each plant has its own voice.
-  expect(places.awakenChili).toEqual({ x: 10, y: 20 });
+  expect([places.awakenChili, banners.at(-1)]).toEqual([{ x: 10, y: 20 }, '¡Chile despierta!']);
   Object.assign(controls, { buttons: Btn.Fire });
   game.frame(1 / 30);
   expect(places.shoot).toEqual({ x: -120, y: 40 });

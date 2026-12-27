@@ -146,6 +146,25 @@ describe('los nidos', () => {
     expect(nestsOf(w)).toEqual([]);
   });
 
+  it('el fuego de antes se apaga al abrirse: si no, volvería a romperse', () => {
+    const w = playing();
+    const [nest] = nestsOf(w);
+    nest.brood = 20;
+    nest.burn = 60;
+    w.killEnemy(nest);
+    run(w, 1);
+    expect(nest).toMatchObject({ burn: 0, hp: nest.maxHp });
+  });
+
+  it('un golpe que le quita vida no lo empuja, y a un parásito sí', () => {
+    const w = playing();
+    const [nest] = nestsOf(w);
+    const wasp = w.spawnEnemy(EnemyKind.Wasp, 0, 0)!;
+    for (const e of [nest, wasp]) w.hurtEnemy(e, 15, 3, 4, 50, 0);
+    expect(nest).toMatchObject({ hp: nest.maxHp - 4, kx: 0, ky: 0 });
+    expect([wasp.kx, wasp.ky]).toEqual([30, 40]);
+  });
+
   it('abierto ya no se le puede hacer nada', () => {
     const w = playing();
     const [nest] = nestsOf(w);
@@ -238,6 +257,23 @@ describe('la noche cuenta a quien trabajó el día', () => {
       w.setAbsent(1, true);
     });
     expect(Math.abs(after - before)).toBeLessThanOrEqual(2);
+  });
+
+  it('irse más tarde quita lo mismo de lo que queda, y solo cuenta lo trabajado ese día', () => {
+    /** What is left to come: nothing outside shows it at once. */
+    const left = (w: World): number => (Reflect.get(w, 'wave') as { budget: number }).budget;
+    const [one, two] = NIGHT.byTeam[Difficulty.Normal];
+    const w = playing(2);
+    run(w, DAY_TICKS + sec(10));
+    const before = left(w);
+    w.setAbsent(1, true);
+    expect(left(w) / before).toBeCloseTo((one + NIGHT.forTheGone * (two - one)) / two);
+    // Gone since that night: the next day nobody worked for them.
+    run(w, NIGHT_TICKS - sec(10) + DAY_TICKS);
+    expect(w).toMatchObject({ day: 2, night: true });
+    const alone = nightBudget(2, 1, Difficulty.Normal) * (1 - NESTS.share);
+    expect(left(w)).toBeLessThanOrEqual(alone);
+    expect(left(w)).toBeGreaterThan(alone - 3);
   });
 
   it('quien faltó todo el día no cuenta', () => {

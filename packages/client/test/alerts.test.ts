@@ -50,4 +50,5 @@ it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido 
   expect(news(Ev.Kill, EnemyKind.Nest)).toBe('¡Nido abierto! Estos ya no vendrán de noche');
   expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeUndefined();
   expect(news(Ev.Kill, EnemyKind.Tick)).toBeUndefined();
+  expect(news(Ev.Boom, EnemyKind.Nest)).toBeUndefined();
 });

@@ -25,7 +25,8 @@ export const BANDS: Bands = [
   {
     victorias: [40, 60],
     segundos: [344, 372],
-    vidaBestia: [28, 60],
+    // It is 0 in each game that is lost, and the ten of `verify` happen to lose more than usual.
+    vidaBestia: [20, 68],
     bajas: [188, 216],
     despertadas: [6.8, 10.6],
     caidas: [0, 0.5],

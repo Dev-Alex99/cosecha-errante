@@ -1,15 +1,14 @@
-import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createInterface } from 'node:readline';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GameHost, PROTOCOL_VERSION, Replay, World, encodeInput, type ServerMessage } from '@ce/shared';
 import type { Client } from '../src/connection.ts';
 import type { LogEvent } from '../src/log.ts';
 import { codeVersion, readRecording, recordingSaver } from '../src/recordings.ts';
 import { RoomManager } from '../src/rooms.ts';
+import { start } from './real-server.ts';
 
 let dir = '';
 let log: LogEvent[] = [];
@@ -120,36 +119,20 @@ it('the version of the code is the commit, or what the deployment says', () => {
   vi.unstubAllEnvs();
 });
 
-it('the real server saves the recording where RECORDINGS_DIR says, with the commit', async () => {
+it('the real server saves the recording where RECORDINGS_DIR says, with the commit', async (test) => {
   const shared = new URL('../../shared/src/index.ts', import.meta.url).href;
   const breakGame = `import { World } from '${shared}'; World.prototype.walkSpeed = () => { throw new Error('broken'); };`;
-  const child = spawn(
-    process.execPath,
-    ['--import', `data:text/javascript,${encodeURIComponent(breakGame)}`, join(import.meta.dirname, '../src/index.ts')],
-    {
-      env: { ...process.env, PORT: '0', LISTEN_HOST: '127.0.0.1', RECORDINGS_DIR: dir },
-      stdio: ['ignore', 'pipe', 'inherit'],
-    },
-  );
-  try {
-    let failure: LogEvent | undefined;
-    for await (const line of createInterface({ input: child.stdout })) {
-      const event = JSON.parse(line) as LogEvent;
-      if (event.event === 'start') {
-        const ws = new WebSocket(`ws://127.0.0.1:${event.port}/ws`);
-        await once(ws, 'open');
-        ws.send(JSON.stringify({ v: PROTOCOL_VERSION, t: 'create', name: 'Ana' }));
-        ws.send(JSON.stringify({ t: 'start' }));
-      }
-      if (event.event !== 'error') continue;
-      failure = event;
-      break;
-    }
-    const [file] = readdirSync(dir);
-    expect(failure).toMatchObject({ message: 'broken', recording: join(dir, file) });
-    expect(readRecording(join(dir, file)).code).toBe(codeVersion());
-  } finally {
-    child.kill();
-    await once(child, 'exit');
-  }
+  const options = ['--import', `data:text/javascript,${encodeURIComponent(breakGame)}`];
+  const { next } = start(test, 0, options, { RECORDINGS_DIR: dir });
+  const first = await next();
+  if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
+  const ws = new WebSocket(`ws://127.0.0.1:${first.port}/ws`);
+  await once(ws, 'open');
+  ws.send(JSON.stringify({ v: PROTOCOL_VERSION, t: 'create', name: 'Ana' }));
+  ws.send(JSON.stringify({ t: 'start' }));
+  let failure = await next();
+  while (failure.event !== 'error') failure = await next();
+  const [file] = readdirSync(dir);
+  expect(failure).toMatchObject({ message: 'broken', recording: join(dir, file) });
+  expect(readRecording(join(dir, file)).code).toBe(codeVersion());
 });

@@ -117,6 +117,12 @@ describe('lint rejects', () => {
     ['server files in shared', shared, "export * from '../../server/src/rooms.ts';", 'no-restricted-imports'],
     ['the server from the client', client, "export * from '@ce/server';", 'no-restricted-imports'],
     ['server files from the client', client, "export * from '../../server/src/rooms.ts';", 'no-restricted-imports'],
+    [
+      'a process that nobody ends in a test of the server',
+      'packages/server/test/bad.test.ts',
+      "import { spawn } from 'node:child_process';\nspawn('node');",
+      'no-restricted-imports',
+    ],
     ['the client from the server', server, "export * from '@ce/client';", 'no-restricted-imports'],
     ['client files from the server', server, "export * from '../../client/src/net.ts';", 'no-restricted-imports'],
     ['shared files by path', client, "export * from '../../shared/src/world.ts';", 'no-restricted-imports'],

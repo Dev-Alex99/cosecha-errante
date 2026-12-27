@@ -12,6 +12,9 @@
 - 2026-12-26: Chrome avisa de que cierra la conexión de una página al congelarla, pero el servidor la ve abierta hasta que despierta. Firefox da a una página oculta un fotograma tras 1, 2, 4, 8… s; Chrome, ninguno.
 - 2026-12-26: `pnpm equilibrio --contra` compara unas 1300 cifras. Con las mismas reglas y otras semillas, un margen del 95% daba 45 «cambios» por informe; el margen que usa, uno en 30 informes (issue #27).
 - 2026-12-26 (PR #35): al añadir un enemigo de prueba, cuatro pruebas ajenas se ponían en rojo porque fijaban el resultado exacto de partidas enteras. Una prueba así no distingue un fallo de un cambio de contenido (`77c94bf`).
+- 2026-12-26 (PR #51): dos fallos de CI sin culpa del código. `medir:ci` agotaba el tiempo porque la página pedía cuadros más deprisa de lo que el procesador los pintaba. Y las capturas podían salir de dos maneras porque Chrome, al redibujar solo un trozo de la interfaz, a veces mezclaba dos veces sus bordes: 3 de 16 veces en el commit que falló, ninguna de 32 con `--disable-partial-raster`.
+- Aprendizaje: sin tarjeta gráfica, casi todo el tiempo de CI era pintar lo que nadie mira, y componer la interfaz costaba más que dibujar el juego. Antes de abaratar una prueba, conviene medir qué proceso gasta el procesador.
+- 2026-12-26 (PR #51): crear un `{ x, y }` en cada disparo hacía que el motor recompilara sin parar lo que lee `PLOTS`, y una partida entera tardaba el doble. Ninguna prueba lo notó; se vio en el tiempo de `absent.test.ts`. `node --trace-deopt` dice qué función se recompila.
 
 ## Puntos ciegos conocidos
 
@@ -22,6 +25,7 @@ A 26 dic 2026, según los PR #31 a #52:
 - **`pnpm equilibrio`:** no puede decir si una decisión se entiende. Una revisión con otras semillas sacó a la luz una regla fija que el PR daba por empate (solo maíz con 2 jugadores).
 - **`pnpm luz`:** `verify` solo ejecuta una parte (avisos, hormigueo y noche con cuatro juntos). Un dibujo nuevo poco legible pasa la puerta.
 - **`pnpm sonidos medir`:** dice si un sonido satura o tapa un aviso, no si gusta.
+- **`sound.test.ts`:** no nota que falte el compresor del limitador, porque la curva que va detrás sujeta el techo ella sola (visto en el PR #51, también en `main`).
 - **CI dibuja por software:** los límites de tiempo real necesitan otro valor allí. El PR #48 falló al medir un 8% de CPU donde en local salía menos del 2%.
 
 Relacionado: [bases técnicas](../decisions/technical-foundations.md), [lo que nunca se probó](never-tested.md).

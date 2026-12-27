@@ -176,8 +176,9 @@ pnpm equilibrio --variante "NIGHT.perDay=9|11|13; corn.food=5|6" --dificultad al
 ## Medir el rendimiento y la red
 
 ```sh
-pnpm medir        # CPU, GPU, dibujo, basura, fugas, descarga y red, cada uno con su presupuesto; unos 3 s
-pnpm medir red    # compara reglas para la cola de órdenes con la del juego
+pnpm medir            # CPU, GPU, dibujo, basura, fugas, descarga y red, cada uno con su presupuesto; unos 4 s
+pnpm medir noche-48   # solo lo que cuesta dibujar ese escenario, y qué función y qué archivo dejan la basura
+pnpm medir red        # compara reglas para la cola de órdenes con la del juego
 ```
 
 - `verify` ya ejecuta `medir --ci`, que no juzga la GPU. **Si añades arte, luces o efectos,** ejecuta también `pnpm medir` y pon en el PR los tiempos con la tarjeta gráfica que nombra: sin ella no dicen nada.
@@ -214,6 +215,19 @@ Para un cambio de estructura. Graba partidas de bots con el código de `origin/m
 `IGUAL` solo vale para lo que esas partidas juegan. Si añades una regla con un caso propio, apúntalo en `packages/shared/test/situations.ts`; si su prueba dice que las partidas ya no llegan a una situación, cambia o añade partidas en `games.ts`.
 
 Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`: calcula los antiguos en `scripts/repetir/former.ts` para que también se comparen.
+
+## Demostrar que la imagen no cambió
+
+```sh
+pnpm ver todos --contra origin/main                # los 13 escenarios; un minuto si no cambia nada
+pnpm ver granja noche-48 --contra origin/main      # solo esos; admite --pasos, --red y --tam
+```
+
+Las dos versiones juegan a la vez y se compara cada cuadro, punto por punto, y la interfaz, aparte, tras cada paso. Termina con 0 si todo es idéntico. Si no, dice el primer cuadro distinto, cuántos cambian y si también cambió la partida, y deja ese cuadro en `.verify/ver/contra/<escenario>/distinto.png`: míralo.
+
+- **Si cambias un dibujo a propósito,** pon en el PR qué escenarios salen `DISTINTO` y comprueba que son los que esperabas. Uno de más es un accidente.
+- **`IGUAL` solo vale para lo que se ve en esos pasos.** Si lo que tocaste no sale (nadie arde en `noche-48`), elige otro escenario o escribe `--pasos` que lo enseñen. El menú y la sala no se comparan.
+- **`en una sola de las dos veces`** no es tu cambio: la tarjeta gráfica pinta a veces algún punto de otra manera, y solo cuenta lo que cambia también al repetir.
 
 ## Atacar tus propias pruebas
 

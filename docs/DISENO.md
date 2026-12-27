@@ -25,13 +25,23 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | Pocas parcelas | 12, cuatro bancales de tres | Qué plantar pasa a ser una elección |
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
 | Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
-| La noche depende de cuántos juegan | × 0,88 / 2,85 / 3,25 / 3,9 | Un equipo se reparte el trabajo y dispara a la vez |
+| La noche depende de cuántos juegan | × 0,64 / 2,5 / 2,65 / 3,35 | Un equipo se reparte el trabajo y dispara a la vez |
+| Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
-**Quien está ausente no cuenta** para el hambre ni para la noche: que alguien pierda la conexión no hunde al equipo.
+**Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él viene el 35% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.
 
 **Cada cultivo sirve para algo distinto.** El maíz da muchas unidades y ocupa el almacén; el chile es solo arma, porque alimenta poco para lo que tarda; la calabaza es la despensa: mucha comida en un solo hueco, y lenta.
 
-**Dificultad.** La normal, la de las pruebas con personas, tiene las noches al 75%; la alta, al 110%. La alta se pide con `?dificultad=alta` al crear la sala o jugar solo.
+## Los nidos: la noche que se ve venir
+Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esperando a que algo creciera. Ahora el 40% de los enemigos de la noche está en el caparazón desde el amanecer, repartido en nidos.
+
+- **De día, abrir uno es gastar munición por adelantado:** salen ahora, y no con todos los demás. Hacen falta un chile o una calabaza, que también son arma de noche y comida. Las piedras y el maíz rebotan.
+- **El que nadie abre se abre solo al anochecer,** y suelta lo suyo en los primeros 21 s.
+- **Se abren entre todos:** lo que sale va a por el corazón, los cultivos y quien esté cerca, así que conviene estar juntos y con el almacén preparado.
+
+Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto.
+
+**Dificultad.** La normal es la de las pruebas con personas; en la alta, las noches son × 1 / 4,1 / 4,7 / 5,8. La alta se pide con `?dificultad=alta` al crear la sala o jugar solo.
 
 **Qué se busca**, medido con bots (`pnpm equilibrio`):
 - Un equipo que no se coordina gana más o menos la mitad de las veces en la dificultad normal, y no pierde antes de la noche 2.

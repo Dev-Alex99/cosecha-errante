@@ -24,7 +24,13 @@ pnpm install
 pnpm verify
 ```
 
-Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 20 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo. `pnpm format` corrige el formato.
+Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 25 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo en poco más de un minuto. `pnpm format` corrige el formato.
+
+**El tiempo también se cuida,** porque cada agente la pasa muchas veces. Al final dice qué archivos de prueba tardan más y, si se pasa de su límite (`scripts/gate.mjs`), una línea `SLOW`. Con la máquina ocupada, repite antes de sacar conclusiones; si `main` tarda menos, lo que hay que abaratar es tu cambio, no subir el límite.
+
+- **Una prueba que abre el juego** usa `sharedBrowser` y `sharedClient` (`scripts/ver/shared.ts`) y va en `BROWSER_TESTS` (`scripts/files.mjs`): cuesta una página, no un Chrome y un build. Uno propio, solo si la prueba es sobre abrirlo o cerrarlo.
+- **Una página que se mueve sola y nadie mira** se abre con `unwatched` (`scripts/ver/browser.ts`). En CI no hay tarjeta gráfica, y pintar una sola ocupa más de un núcleo.
+- **Las pruebas de `packages/`** comparten proceso, salvo las que usan `vi.mock`: lo que una cambie fuera de sí misma, lo deshace.
 
 **Sin atajos:** cuando una regla, un tipo o una prueba se queje, arregla la causa. Si la regla te parece equivocada o el ticket no encaja con el código, dilo en el issue y espera respuesta; las reglas, los topes y las pruebas no se silencian ni se relajan para pasar. Una excepción acordada en el issue se escribe con su regla y su motivo: `// oxlint-disable-next-line <regla> -- <motivo>`.
 
@@ -202,6 +208,8 @@ Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`
 ## Flujo
 
 `main` es la única rama larga y siempre se puede jugar. Cada ticket lleva su rama, su worktree y su PR con `Closes #N`; se fusiona con CI en verde y revisión.
+
+Todos los worktrees comparten `origin/main`, y el `fetch` de otro agente lo mueve en mitad de tu trabajo. Para rebasar o juntar commits, fija antes el commit: `git fetch && BASE=$(git rev-parse origin/main)`, y usa `$BASE` en cada paso.
 
 `pnpm dev` usa puertos propios de cada worktree: abre la dirección que imprime, no una fija.
 

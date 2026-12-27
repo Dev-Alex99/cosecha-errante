@@ -51,6 +51,7 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
 
   const problems: string[] = [];
   let opened: OpenBrowser | undefined, server: ScenarioServer | undefined, session: Session | undefined;
+  let end: { state: object; summary: string } | null = null;
   try {
     const dist = lab.dist ?? join(work, 'cliente');
     if (!lab.dist) await buildClient(dist);
@@ -71,6 +72,8 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
     await session?.capture().catch(() => {});
     await session?.saveSound().catch(() => {});
   } finally {
+    // Before closing: the server takes the player for absent as soon as it notices, and on a busy machine that is later.
+    if (session?.renderer && server?.world) end = { state: session.state(), summary: session.summary() };
     await opened?.close().catch(() => {});
     server?.close();
     rmSync(work, { recursive: true, force: true, maxRetries: 3 });
@@ -85,21 +88,17 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
 
   const ok = problems.length === 0;
   const lines = problems.map((p) => `FALLO ${name} · ${p}`);
-  const played = session?.renderer && server?.world;
-  if (session && played) {
-    writeFileSync(
-      join(dir, 'estado.json'),
-      `${JSON.stringify({ semilla: scenario.seed, ...session.state() }, null, 2)}\n`,
-    );
+  if (session && end) {
+    writeFileSync(join(dir, 'estado.json'), `${JSON.stringify({ semilla: scenario.seed, ...end.state }, null, 2)}\n`);
     const kind = isSoftware(session.renderer) ? 'por SOFTWARE, aceptado solo para humo en CI' : 'real';
     lines.push(
-      `${ok ? 'ok ' : ''}${name} · webgl ${kind} (${session.renderer}) · semilla ${scenario.seed} · ${session.summary()} · ` +
+      `${ok ? 'ok ' : ''}${name} · webgl ${kind} (${session.renderer}) · semilla ${scenario.seed} · ${end.summary} · ` +
         `${(session.time / 1000).toFixed(1)} s de juego en ${((performance.now() - started) / 1000).toFixed(1)} s`,
     );
   }
   const pictures = session?.pictures.map((p) => p.archivo).join(' ') || 'ninguna';
   lines.push(
-    `capturas en ${relative(ROOT, dir)}/: ${pictures} · ${played ? `estado.json · ${existsSync(join(dir, 'sonido.wav')) ? 'sonido.wav · ' : ''}sonidos: ${session?.soundsText()} · ` : ''}` +
+    `capturas en ${relative(ROOT, dir)}/: ${pictures} · ${end ? `estado.json · ${existsSync(join(dir, 'sonido.wav')) ? 'sonido.wav · ' : ''}sonidos: ${session?.soundsText()} · ` : ''}` +
       `consola.log (${consoleErrors.length} errores) · servidor.log (${serverErrors.length} errores)`,
   );
   return { ok, text: lines.join('\n'), dir };

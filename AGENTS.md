@@ -24,7 +24,7 @@ pnpm install
 pnpm verify
 ```
 
-Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 25 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo en poco más de un minuto. `pnpm format` corrige el formato.
+Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 25 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. CI ejecuta lo mismo en un minuto o minuto y medio. `pnpm format` corrige el formato.
 
 **El tiempo también se cuida,** porque cada agente la pasa muchas veces. Al final dice qué archivos de prueba tardan más y, si se pasa de su límite (`scripts/gate.mjs`), una línea `SLOW`. Con la máquina ocupada, repite antes de sacar conclusiones; si `main` tarda menos, lo que hay que abaratar es tu cambio, no subir el límite.
 

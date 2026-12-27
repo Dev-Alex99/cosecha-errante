@@ -1,6 +1,8 @@
 import {
+  DAY_TICKS,
   Difficulty,
   GameHost,
+  NIGHT_TICKS,
   Phase,
   TICK_RATE,
   World,
@@ -84,6 +86,10 @@ function player(strategy: Strategy, seed: number): (w: World, p: Player, seq: nu
 
 const AWAY_STEPS = sec(20);
 
+/** From one second before each dawn and each nightfall until one second after. */
+const isTurning = ({ day, night, clock }: World): boolean =>
+  (clock < sec(1) && (night || day > 1)) || clock >= (night ? NIGHT_TICKS : DAY_TICKS) - sec(1);
+
 /** Takes the players of a strategy out and back. It counts steps: with everybody out, the clock of the game stops. */
 function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
   let left = 0;
@@ -94,6 +100,10 @@ function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
     const who = away === 'all' ? ids : ids.slice(-1);
     if (away === 'nights') {
       for (const id of who) host.setAbsent(id, night);
+      return;
+    }
+    if (away === 'blinks') {
+      for (const id of ids.slice(1)) host.setAbsent(id, isTurning(host.world));
       return;
     }
     if (left === 0 && night && day === (away === 'all' ? 2 : 1)) {

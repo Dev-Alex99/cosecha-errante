@@ -70,10 +70,10 @@ export const NIGHT = {
     [1, 4.1, 4.7, 5.8],
   ],
   /**
-   * Of the enemies that would come for those who played the day and are gone at night, the part that comes anyway. With
-   * 0, one who hides at night helps the rest to win; with 1, whoever loses the connection sinks them.
+   * Of the enemies that would come for those who played the day and are gone at night, in nests or not, the part that
+   * comes anyway. With 0, one who hides at night helps the rest to win; with 1, whoever loses the connection sinks them.
    */
-  forTheGone: 0.35,
+  forTheGone: 0.55,
 };
 
 /**

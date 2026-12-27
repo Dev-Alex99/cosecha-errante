@@ -1,15 +1,24 @@
 import { ARENA_RX, ARENA_RY, DAY_TICKS, NESTS, NIGHT, NIGHT_TICKS, forTeam, sec, type Difficulty } from '../config.ts';
 import { BOSSES, Nest, PARASITES, type EnemyKind } from '../content/index.ts';
-import { Ev, type Enemy } from '../entities.ts';
+import { Ev, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
 
+type Point = Record<'x' | 'y', number>;
+
 export interface Wave {
-  /** What is left to come this night over the edge. */
+  /** What is left to come this night over the edge. Below 0, what the nests have too much of. */
   budget: number;
   timer: number;
   /** Ticks that the players have been there this day, all together. */
   worked: number;
+  /** Nests laid this day. */
+  laid: number;
+  /** What was inside those broken this day. */
+  opened: number;
 }
+
+/** Nobody new comes over the edge after this tick of the night, unless they are too many to come in time. */
+const LAST_IN = NIGHT_TICKS * 0.7;
 
 export function stepClock(w: World, wave: Wave): void {
   w.clock++;
@@ -18,21 +27,20 @@ export function stepClock(w: World, wave: Wave): void {
   w.clock = 0;
   w.night = !w.night;
   if (w.night) {
-    wave.budget = waveBudget(w, wave);
+    wave.budget = overTheEdge(w, wave);
     wave.timer = 0;
     w.emit(Ev.Night, 0, 0, w.day);
     for (const { kind, def } of BOSSES) if (def.night === w.day) comeIn(w, kind, true);
   } else {
     w.day++;
-    wave.worked = 0;
-    layNests(w);
+    layNests(w, wave);
     w.emit(Ev.Dawn, 0, 0, w.day);
   }
 }
 
 export function stepSpawns(w: World, wave: Wave): void {
   if (wave.budget <= 0 || --wave.timer > 0) return;
-  wave.timer = Math.min(sec(3), pace(w, wave.budget, NIGHT_TICKS * 0.7));
+  wave.timer = Math.min(sec(3), pace(w, wave.budget, LAST_IN));
   const { kind, def } = parasiteFor(w.day, w.random());
   wave.budget -= def.cost;
   comeIn(w, kind);
@@ -43,25 +51,81 @@ function pace(w: World, budget: number, until: number): number {
   return Math.max(8, Math.max(1, until - w.clock) / budget);
 }
 
-export function layNests(w: World): void {
-  const players = w.activePlayers(),
-    count = Math.max(1, players),
-    brood = (nightBudget(w.day, players, w.difficulty) * NESTS.share) / count,
+/** One for each player who is there. */
+export function layNests(w: World, wave: Wave): void {
+  const count = Math.max(1, w.activePlayers()),
     turn = w.random();
-  for (let i = 0; i < count; i++) {
-    const a = ((i + turn) / count) * Math.PI * 2;
-    const [x, y] = [Math.cos(a) * ARENA_RX * NESTS.ring, Math.sin(a) * ARENA_RY * NESTS.ring];
-    w.spawnEnemy(Nest.Nest, x, y, true)!.brood = brood;
-  }
+  Object.assign(wave, { worked: 0, laid: count, opened: 0 });
+  for (let i = 0; i < count; i++) layNest(w, onRing((i + turn) / count));
+  fillNests(w, wave, tonight(w, wave));
 }
 
-export function hatch(w: World, nest: Enemy): void {
+function layNest(w: World, { x, y }: Point): void {
+  w.spawnEnemy(Nest.Nest, x, y, true);
+}
+
+const onRing = (turn: number): Point => {
+  const a = turn * Math.PI * 2;
+  return { x: Math.cos(a) * ARENA_RX * NESTS.ring, y: Math.sin(a) * ARENA_RY * NESTS.ring };
+};
+
+/** For the nest of whoever comes when it is already day: nothing may appear next to a player. */
+const SPOTS = Array.from({ length: 24 }, (_, i) => onRing(i / 24));
+
+function farthestSpot(w: World): Point {
+  const taken: Point[] = [...[...w.players.values()].map(({ mover }) => mover), ...w.enemies.filter(isNest)];
+  const room = (spot: Point): number => Math.min(...taken.map(({ x, y }) => Math.hypot(x - spot.x, y - spot.y)));
+  return SPOTS.reduce((best, spot) => (room(spot) > room(best) ? spot : best));
+}
+
+const isNest = (e: Enemy): boolean => e.kind === Nest.Nest;
+const isShut = (e: Enemy): boolean => isNest(e) && e.state === 'shut';
+
+/** Shares among the nests of the day their part of a night of `all`, and says how much is for each one. */
+function fillNests(w: World, { laid }: Wave, all: number): number {
+  const each = (all * NESTS.share) / laid;
+  for (const e of w.enemies) if (isShut(e)) e.brood = each;
+  return each;
+}
+
+/** At nightfall: all that comes that night, less what the nests had or have. */
+function overTheEdge(w: World, wave: Wave): number {
+  const all = tonight(w, wave),
+    each = fillNests(w, wave, all),
+    inside = w.enemies.filter(isShut).length * each;
+  return all * (1 - NESTS.share) + (wave.laid * each - (wave.opened + inside));
+}
+
+/**
+ * Whoever comes or goes by night counts for the part of it that is left. By day, whoever comes brings a nest if there are
+ * fewer than players, and all of them hold what that team would get. So no moment is a good one to hide.
+ */
+export function changeTeam(w: World, wave: Wave, change: () => void): void {
+  const before = tonight(w, wave);
+  change();
+  const now = tonight(w, wave);
+  if (w.phase !== Phase.Playing) return;
+  if (w.night) {
+    // Squared, because those of the first seconds are few and the last ones find the rest still there.
+    wave.budget += (now - before) * Math.max(0, 1 - (w.clock / LAST_IN) ** 2);
+    return;
+  }
+  for (; wave.laid < w.activePlayers(); wave.laid++) layNest(w, farthestSpot(w));
+  fillNests(w, wave, now);
+}
+
+export function hatch(w: World, wave: Wave, nest: Enemy): void {
   const { kind, def } = parasiteFor(w.day, w.random());
   // When less than a whole one is left, it comes that often.
   const comes = w.random() * def.cost < nest.brood;
   nest.cooldown = w.night ? Math.min(NESTS.everyAtNight, Math.round(pace(w, nest.brood, NESTS.empty))) : NESTS.every;
   nest.brood -= def.cost;
   if (nest.brood <= 0) nest.hp = 0;
+  if (w.night && wave.budget < 0) {
+    // Those it was for are gone.
+    wave.budget += def.cost;
+    return;
+  }
   // Never two in the same place: nothing would separate them.
   if (comes) w.spawnEnemy(kind, nest.x + w.random() * 8 - 4, nest.y + w.random() * 8 - 4);
 }
@@ -82,12 +146,20 @@ export function parasiteFor(night: number, draw: number): (typeof PARASITES)[num
   return (coming.find(({ weight }) => (left -= weight) <= 0) ?? coming[0]).parasite;
 }
 
-/** What comes over the edge this night: the rest is in the nests. */
-export function waveBudget(w: World, { worked }: Wave): number {
+/** How many the enemies that are born now are made for: hiding while they come does not make them weaker. */
+export function teamOf(w: World, wave: Wave): number {
+  return Math.max(w.activePlayers(), workers(w, wave));
+}
+
+/** Players there have been this day, on average: until now, or the whole day once it is night. */
+const workers = (w: World, { worked }: Wave): number => worked / (w.night ? DAY_TICKS : Math.max(1, w.clock));
+
+/** All the enemies of this night, in nests or not. By day, as if nobody came or went until it is over. */
+function tonight(w: World, wave: Wave): number {
   const night = (players: number): number => nightBudget(w.day, players, w.difficulty);
-  const here = night(w.activePlayers()),
-    gone = Math.max(0, night(worked / DAY_TICKS) - here);
-  return (here + NIGHT.forTheGone * gone) * (1 - NESTS.share);
+  const here = night(w.activePlayers());
+  if (!w.night) return here;
+  return here + NIGHT.forTheGone * Math.max(0, night(workers(w, wave)) - here);
 }
 
 /** Presupuesto de enemigos de cada noche. */

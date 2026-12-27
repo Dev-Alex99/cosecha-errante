@@ -22,8 +22,9 @@ export interface Strategy extends Partial<Policy> {
   /**
    * Who loses the connection: `all` of them for 20 s, in the second night, or the `last` one from the first night on,
    * in teams of two or more. With `nights`, that one hides: it goes away at every nightfall and is back at dawn.
+   * With `blinks`, all but the first hide only while the day turns into night or the night into day.
    */
-  away?: 'all' | 'last' | 'nights';
+  away?: 'all' | 'last' | 'nights' | 'blinks';
 }
 
 /** Reads the situation. */
@@ -56,6 +57,7 @@ export const STRATEGIES = {
   sinNidos: { nests: 'never' },
   nidosYa: { nests: 'always' },
   seEsconde: { away: 'nights' },
+  parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },
   faltaUno: { away: 'last' },
   medio: { uncoordinated: true },
@@ -65,4 +67,4 @@ export type StrategyName = keyof typeof STRATEGIES;
 
 /** Whether a team of that size can play it: alone, whoever leaves stops the game. */
 export const suits = (strategy: Strategy, players: number): boolean =>
-  players > 1 || !(strategy.away === 'last' || strategy.away === 'nights');
+  players > 1 || strategy.away === undefined || strategy.away === 'all';

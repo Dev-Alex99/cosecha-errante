@@ -41,7 +41,7 @@ import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
 import { stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
-import { hatch, layNests, stepClock, stepSpawns, waveBudget, type Wave } from './systems/spawns.ts';
+import { changeTeam, hatch, layNests, stepClock, stepSpawns, teamOf, type Wave } from './systems/spawns.ts';
 
 /**
  * The state of a game and the order of a tick. Each step is in systems/, and what only one crop or enemy does, in
@@ -68,7 +68,7 @@ export class World {
 
   /** Of the players who left this game. Whoever enters next takes one, so leaving never heals nor revives. */
   private readonly bodies: Player[] = [];
-  private readonly wave: Wave = { budget: 0, timer: 0, worked: 0 };
+  private readonly wave: Wave = { budget: 0, timer: 0, worked: 0, laid: 0, opened: 0 };
   private nextId = 1;
   private rngState: number;
 
@@ -132,11 +132,9 @@ export class World {
     return n;
   }
 
-  /** What is left of the night adapts to whoever has to survive it. */
+  /** The night adapts to whoever has to survive it. */
   private changeTeam(change: () => void): void {
-    const before = waveBudget(this, this.wave);
-    change();
-    this.wave.budget *= waveBudget(this, this.wave) / before;
+    changeTeam(this, this.wave, change);
   }
 
   /** Before the game starts. */
@@ -147,7 +145,7 @@ export class World {
   start(): void {
     if (this.phase !== Phase.Lobby) return;
     this.phase = Phase.Playing;
-    layNests(this);
+    layNests(this, this.wave);
   }
 
   /** Only one of those on offer: the order comes from the client. */
@@ -245,7 +243,7 @@ export class World {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
     const def = ENEMIES[kind];
     // One unit breaks a nest, however many they are.
-    const hp = def.family === 'nest' ? def.hp : def.hp * (1 + 0.15 * Math.max(0, this.activePlayers() - 1));
+    const hp = def.family === 'nest' ? def.hp : def.hp * (1 + 0.15 * Math.max(0, teamOf(this, this.wave) - 1));
     const e: Enemy = {
       id: this.newId(),
       kind,
@@ -301,12 +299,15 @@ export class World {
       for (let i = 0; i < n; i++) this.dropPickup(def.crop, e.x, e.y);
     } else if (def.family === 'parasite' && this.random() < LOOT_CHANCE)
       this.dropPickup(LOOT[Math.floor(this.random() * LOOT.length)], e.x, e.y);
-    else if (def.family === 'nest') def.crack(e);
+    else if (def.family === 'nest') {
+      if (!this.night) this.wave.opened += e.brood;
+      def.crack(e);
+    }
   }
 
   /** The next one comes out of an open nest. */
   hatch(nest: Enemy): void {
-    hatch(this, nest);
+    hatch(this, this.wave, nest);
   }
 
   dropPickup(crop: CropKind, x: number, y: number): void {

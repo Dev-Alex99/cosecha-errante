@@ -174,9 +174,13 @@ describe('los nidos', () => {
   });
 
   it('el que nadie abre se abre solo al anochecer, poco a poco y sin que cuente para nadie', () => {
-    const w = playing();
+    const w = new World(7);
+    w.setDifficulty(Difficulty.Hard);
+    w.addPlayer(0);
+    w.start();
     const [nest] = nestsOf(w);
-    nest.brood = 6.3;
+    // Not a whole number: what is left over must not leave it stuck.
+    expect(nest.brood).toBeCloseTo(7.6);
     nest.lastHitBy = 0;
     run(w, DAY_TICKS - 1);
     expect(nest.state).toBe('shut');
@@ -216,68 +220,162 @@ describe('los nidos', () => {
   });
 });
 
-describe('la noche cuenta a quien trabajó el día', () => {
-  const HARD = Difficulty.Hard;
-  /** Enemies that come over the edge in a whole second night, of about what each one costs. */
-  function comers(players: number, atDusk: (w: World) => void, atDawn: (w: World) => void = () => {}): number {
+describe('la noche depende de quién trabaja el día y quién está de noche, no de un instante', () => {
+  const HARD = Difficulty.Hard,
+    DAY = 3,
+    /** From the dawn of that day. */
+    DUSK = DAY_TICKS,
+    NEXT_DAWN = DAY_TICKS + NIGHT_TICKS;
+  type Away = (tick: number) => boolean;
+  const between =
+    (from: number, to: number): Away =>
+    (tick) =>
+      tick >= from && tick < to;
+  const never: Away = () => false,
+    always: Away = () => true;
+
+  interface Plan {
+    /** All but the first, from a second before that dawn on. */
+    away?: Away;
+    /** Tick at which somebody breaks every nest there is. */
+    breaks?: number;
+    players?: number;
+    /** They enter or leave the room, instead of losing the connection. */
+    seats?: boolean;
+  }
+
+  /** What all the enemies of that day and its night cost, in nests or over the edge. Nobody fights: there is always room. */
+  function comers({ away = never, breaks, players = 4, seats = false }: Plan): number {
     const w = new World(7);
     w.setDifficulty(HARD);
     for (let id = 0; id < players; id++) w.addPlayer(id);
     w.start();
-    w.day = 2;
-    w.enemies = [];
-    atDawn(w);
-    run(w, DAY_TICKS - 1);
-    atDusk(w);
-    const known = new Set<number>();
-    run(w, NIGHT_TICKS, () => {
-      // Nobody fights, so that there is always room.
-      for (const { id } of comersOf(w)) known.add(id);
-      w.enemies = [];
-    });
-    expect(w.phase).toBe(Phase.Playing);
-    return known.size;
+    Object.assign(w, { day: DAY - 1, night: true, clock: NIGHT_TICKS - sec(1), enemies: [] });
+    let cost = 0;
+    for (let tick = -sec(1); tick < NEXT_DAWN - 1; tick++) {
+      for (let id = 1; id < players; id++) {
+        const out = away(tick);
+        if (!seats) w.setAbsent(id, out);
+        else if (out && w.players.has(id)) w.removePlayer(id);
+        else if (!out && !w.players.has(id)) w.addPlayer(id);
+      }
+      run(w, 1);
+      if (tick === breaks) for (const nest of nestsOf(w)) w.killEnemy(nest);
+      for (const { kind } of comersOf(w)) {
+        const def = ENEMIES[kind];
+        if (tick >= 0 && def.family === 'parasite') cost += def.cost;
+      }
+      w.enemies = nestsOf(w);
+    }
+    expect(w).toMatchObject({ day: DAY, night: true, phase: Phase.Playing });
+    return cost;
   }
+  const night = (players: number): number => nightBudget(DAY, players, HARD);
 
-  it('quien se esconde al anochecer quita menos enemigos que los que él mataría', () => {
-    const all = comers(2, () => {}),
-      alone = comers(1, () => {}),
-      hidden = comers(2, (w) => w.setAbsent(1, true));
-    expect(hidden).toBeGreaterThan(alone * 1.2);
-    expect(hidden).toBeLessThan(all * 0.9);
-    const [one, two] = NIGHT.byTeam[HARD];
-    expect(hidden / all).toBeCloseTo((one + NIGHT.forTheGone * (two - one)) / two, 1);
+  it.each([1, 2, 3, 4])('viene la noche entera, se abran o no los nidos de día (%i)', (players) => {
+    for (const breaks of [undefined, sec(5), DUSK - 5])
+      expect(Math.abs(comers({ players, breaks }) - night(players))).toBeLessThan(6);
   });
 
-  it('irse con la noche empezada da lo mismo que antes de que empiece', () => {
-    const before = comers(2, (w) => w.setAbsent(1, true));
-    const after = comers(2, (w) => {
-      w.step();
-      expect(w.night).toBe(true);
-      w.setAbsent(1, true);
+  const MOMENTS = {
+    'al amanecer': 0,
+    'nada más amanecer': sec(2),
+    'a mediodía': DUSK / 2,
+    'al anochecer': DUSK,
+    'nada más anochecer': DUSK + sec(2),
+    'en plena noche': DUSK + sec(15),
+    'al acabar la noche': NEXT_DAWN - sec(2),
+  };
+  describe.each(Object.entries(MOMENTS))('dos segundos %s', (_, at) => {
+    const blink = between(at - sec(1), at + sec(1));
+
+    it.each([undefined, sec(8)])('esconderse no quita nada (nidos rotos en %s)', (breaks) => {
+      for (const seats of [false, true]) expect(comers({ away: blink, breaks, seats }) / night(4)).toBeCloseTo(1, 0.8);
     });
-    expect(Math.abs(after - before)).toBeLessThanOrEqual(2);
+
+    it.each([undefined, sec(8)])('estar solo entonces no añade casi nada (nidos rotos en %s)', (breaks) => {
+      const only = comers({ away: (tick) => !blink(tick), breaks });
+      // Two seconds of a night or of a day of three more.
+      expect(only - night(1)).toBeLessThan((night(4) - night(1)) * 0.1 + 3);
+      expect(only - night(1)).toBeGreaterThan(-4);
+    });
   });
 
-  it('irse más tarde quita lo mismo de lo que queda, y solo cuenta lo trabajado ese día', () => {
-    /** What is left to come: nothing outside shows it at once. */
-    const left = (w: World): number => (Reflect.get(w, 'wave') as { budget: number }).budget;
-    const [one, two] = NIGHT.byTeam[Difficulty.Normal];
-    const w = playing(2);
-    run(w, DAY_TICKS + sec(10));
-    const before = left(w);
-    w.setAbsent(1, true);
-    expect(left(w) / before).toBeCloseTo((one + NIGHT.forTheGone * (two - one)) / two, 5);
-    // Gone since that night: the next day nobody worked for them.
-    run(w, NIGHT_TICKS - sec(10) + DAY_TICKS);
-    expect(w).toMatchObject({ day: 2, night: true });
-    const alone = nightBudget(2, 1, Difficulty.Normal) * (1 - NESTS.share);
-    expect(left(w)).toBeLessThanOrEqual(alone);
-    expect(left(w)).toBeGreaterThan(alone - 3);
+  it('aparecer y desaparecer sin parar da lo mismo que estar la mitad del tiempo', () => {
+    const half = comers({ away: (tick) => tick % 60 < 30 });
+    const [all, alone] = [night(4), night(1)];
+    // By night, the other half counts in part: what they worked by day was half of it.
+    expect(half).toBeGreaterThan((all + alone) / 2 - 4);
+    expect(half).toBeLessThan(all);
   });
 
-  it('quien faltó todo el día no cuenta', () => {
-    const away = (w: World): void => w.setAbsent(1, true);
-    expect(comers(2, () => {}, away)).toBe(comers(1, () => {}));
+  it('quien trabaja el día y falta toda la noche cuenta en parte, se vaya antes o después de que caiga', () => {
+    const [all, alone] = [night(4), night(1)];
+    for (const from of [DUSK - 2, DUSK + 2])
+      for (const breaks of [undefined, sec(5)]) {
+        const hidden = comers({ away: between(from, NEXT_DAWN), breaks });
+        expect((hidden - alone) / (all - alone)).toBeCloseTo(NIGHT.forTheGone, 1);
+      }
+  });
+
+  it('esconderse mientras salen no los hace más débiles', () => {
+    const w = playing(4);
+    const born = (): number => w.spawnEnemy(EnemyKind.Tick, 0, 0)!.maxHp;
+    run(w, DAY_TICKS - sec(1));
+    const tough = born();
+    for (const id of [1, 2, 3]) w.setAbsent(id, true);
+    expect(born() / tough).toBeCloseTo(1);
+    run(w, sec(2));
+    expect(w.night).toBe(true);
+    expect(born() / tough).toBeCloseTo(1, 1);
+    // The next day they have not been there at all.
+    run(w, NIGHT_TICKS);
+    expect(born()).toBe(ENEMIES[EnemyKind.Tick].hp);
+  });
+
+  it('faltar al principio de la noche quita menos que faltar al final', () => {
+    const start = comers({ away: between(DUSK, DUSK + sec(10)) }),
+      later = comers({ away: between(DUSK + sec(20), DUSK + sec(30)) });
+    expect(start).toBeGreaterThan(night(4) * 0.93);
+    expect(later).toBeLessThan(night(4) * 0.85);
+  });
+
+  it('quien falta todo el día y la noche no cuenta', () => {
+    expect(Math.abs(comers({ away: always }) - night(1))).toBeLessThan(4);
+  });
+
+  it('quien llega ya de día trae su nido, lejos de todos, y no más de uno', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const w = playing(4, seed);
+      for (const id of [1, 2, 3]) w.setAbsent(id, true);
+      run(w, DAY_TICKS + NIGHT_TICKS);
+      expect(nestsOf(w)).toHaveLength(1);
+      // Around the ring, where the nests go.
+      for (const { mover } of w.players.values()) {
+        const a = w.random() * Math.PI * 2;
+        Object.assign(mover, { x: Math.cos(a) * 225, y: Math.sin(a) * 129 });
+      }
+      for (const id of [1, 2, 3, 1, 2]) {
+        w.setAbsent(id, true);
+        w.setAbsent(id, false);
+      }
+      const nests = nestsOf(w);
+      expect(nests).toHaveLength(4);
+      for (const { x, y } of nests.slice(1)) {
+        for (const { mover } of w.players.values()) expect(Math.hypot(mover.x - x, mover.y - y)).toBeGreaterThan(60);
+        for (const other of nests.filter(({ x: at }) => at !== x))
+          expect(Math.hypot(other.x - x, other.y - y)).toBeGreaterThan(60);
+      }
+      for (const { brood } of nests)
+        expect(brood).toBeCloseTo((nightBudget(2, 4, Difficulty.Normal) * NESTS.share) / 4);
+    }
+  });
+
+  it('si alguien se va de día, los nidos de todos se quedan en la parte de quien sigue', () => {
+    const w = playing(4);
+    for (const id of [1, 2, 3]) w.setAbsent(id, true);
+    const inside = nestsOf(w).map(({ brood }) => brood);
+    expect(inside).toHaveLength(4);
+    expect(inside.reduce((sum, n) => sum + n, 0)).toBeCloseTo(nightBudget(1, 1, w.difficulty) * NESTS.share);
   });
 });

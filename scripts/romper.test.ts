@@ -4,7 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { apply, mutationsOf } from './romper/mutations.ts';
 import { describe as describeReport } from './romper/report.ts';
-import { romper, type Options, type Report } from './romper/run.ts';
+import { resume, type Keyed } from './romper/resume.ts';
+import { romper, type Options, type Report, type Result } from './romper/run.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 /** On disk and not in /tmp, which is memory. */
@@ -128,6 +129,11 @@ export function touch(n: number): void {
 export const size = (): { n: number } => ({ n: 1 });
 `,
     'packages/b/src/new.ts': 'export const list: number[] = [];\nlist.push(1);\n',
+    'packages/b/src/card.ts': 'export const card: { look?: number } = {\n  look: 1,\n};\n',
+    'scripts/arte.test.ts': `
+      import { expect, it } from 'vitest';
+      import { card } from '../packages/b/src/card.ts';
+      it('look', () => expect(card.look).toBe(1));`,
   });
   return dir;
 }
@@ -155,6 +161,8 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
       '2 sin esto: on: false': 'rejected',
       '2 sin esto: seen: 0': 'rejected',
       '2 sin esto: lost: 0': 'rejected',
+      // Only a test of scripts/ looks at the cards.
+      '2 sin esto: look: 1': 'scripts/arte.test.ts: look',
       // Nothing imports it.
       '2 sin esto: list.push(1);': 'unrun',
       '4 sin esto: state.on = true;': 'packages/a/test/a.test.ts: a',
@@ -168,6 +176,78 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
     });
     expect(describeReport(report, 1)).toContain('packages/a/src/a.ts:6  sin esto: state.lost = n;');
     expect(readdirSync(join(dir, '.verify/romper'))).toEqual([]);
+
+    // After writing the test of one of them, it only asks that one.
+    place(dir, {
+      'packages/a/test/lost.test.ts': `
+        import { expect, it } from 'vitest';
+        import { state, touch } from '../src/a.ts';
+        it('lost', () => { touch(1); expect(state.lost).toBe(1); });`,
+    });
+    const said: string[] = [];
+    const again = await romper(
+      { ...OPTIONS, places: ['packages/a/src/a.ts:5-6'], last: report },
+      (line) => said.push(line),
+      dir,
+    );
+    expect(said).toEqual([
+      expect.stringContaining('puedes seguir editando'),
+      expect.stringContaining('sin romper nada, 1 pruebas en verde'),
+    ]);
+    expect(verdicts(again)).toEqual({
+      '5 sin esto: state.seen = n;': 'packages/b/test/b.test.ts: b',
+      '6 sin esto: state.lost = n;': 'packages/a/test/lost.test.ts: lost',
+    });
+    expect(describeReport(again, 1)).toMatch(/probadas 1 de 1 .*\nno se repiten 1 que la última vez/);
+  });
+
+  describe('what is left after the last time', () => {
+    const [noticed, survived] = [{ is: 'noticed', by: 'a', late: false } as const, { is: 'survived' } as const];
+    const keyed = (key: string, start: number): Keyed => {
+      const [mutation] = mutationsOf('a.ts', `${' '.repeat(start)}a();`, new Set([1]));
+      return { ...mutation, key };
+    };
+    const last = (rest: string, ...results: Result[]): Report => ({
+      results,
+      untried: ['untried'],
+      kept: 0,
+      contents: { tests: { old: '1', other: '1' }, rest },
+      browsed: null,
+      seconds: 1,
+    });
+    const now = { tests: { old: '1', other: '2', new: '1' }, rest: 'now' };
+
+    it('is what survived, was not tried or is new, wherever its line is now', () => {
+      const before = last(
+        'before',
+        { ...keyed('settled', 1), verdict: noticed },
+        { ...keyed('survived', 2), verdict: survived },
+        { ...keyed('untried', 3), verdict: noticed },
+        // Two that look the same: which one is which cannot be told.
+        { ...keyed('twice', 4), verdict: noticed },
+        { ...keyed('twice', 5), verdict: survived },
+      );
+      const all = ['new', 'settled', 'survived', 'untried', 'twice', 'twice'].map((key, i) => keyed(key, i + 10));
+      const { kept, todo, onlyTests } = resume(all, now, before);
+      expect(kept).toEqual([{ ...keyed('settled', 11), verdict: noticed }]);
+      expect(todo.map(({ key }) => key)).toEqual(['new', 'survived', 'untried', 'twice', 'twice']);
+      expect(onlyTests).toBeNull();
+    });
+
+    it('needs only the tests that changed if the code did not', () => {
+      const before = last(
+        'now',
+        { ...keyed('twice', 1), verdict: noticed },
+        { ...keyed('twice', 2), verdict: survived },
+      );
+      const both = [keyed('twice', 1), keyed('twice', 2)];
+      const { todo, onlyTests } = resume(both, now, before);
+      expect(todo).toEqual([keyed('twice', 2)]);
+      expect(onlyTests?.changed).toEqual(new Set(['other', 'new']));
+      // But not if any of the code changed, or if there is something that no test was ever asked about.
+      expect(resume(both, { ...now, rest: 'changed' }, before)).toMatchObject({ onlyTests: null });
+      expect(resume([...both, keyed('new', 3)], now, before)).toMatchObject({ onlyTests: null });
+    });
   });
 
   it('refuses to judge with tests that already fail', async ({ expect }) => {

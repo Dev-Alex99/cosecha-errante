@@ -46,6 +46,7 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   begin: false,
   emit: false,
   killEnemy: false,
+  hatch: false,
   dropPickup: false,
   newId: false,
   random: false,

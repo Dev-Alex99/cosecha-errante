@@ -101,6 +101,8 @@ export interface Enemy<State extends string = string> {
   age: number;
   /** Ticks until it can start another blow. */
   cooldown: number;
+  /** Of a nest, the part of the budget of the night still inside. */
+  brood: number;
   dx: number;
   dy: number;
   burn: number;

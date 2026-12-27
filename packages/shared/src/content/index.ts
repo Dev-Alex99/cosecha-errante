@@ -1,17 +1,19 @@
 import { chili } from './crops/chili.ts';
 import { corn, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
-import type { AwakenedDef, BossDef, CropDef, EnemyDef, ParasiteDef, ShotDef, UpgradeDef } from './defs.ts';
+import type { AwakenedDef, BossDef, CropDef, EnemyDef, NestDef, ParasiteDef, ShotDef, UpgradeDef } from './defs.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
 import { locust } from './enemies/locust.ts';
+import { nest } from './enemies/nest.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import {
   Awakened,
   Boss,
   Crop,
+  Nest,
   Parasite,
   Shot,
   Upgrade,
@@ -19,6 +21,7 @@ import {
   type BossKind,
   type CropKind,
   type EnemyKind,
+  type NestKind,
   type ParasiteKind,
   type ShotKind,
   type UpgradeId,
@@ -60,7 +63,8 @@ const awakened = {
   [Awakened.Pumpkin]: awakenedPumpkin,
 } as const satisfies Record<AwakenedKind, AwakenedDef>;
 const bosses = {} as const satisfies Record<BossKind, BossDef>;
-const enemies = { ...parasites, ...awakened, ...bosses };
+const nests = { [Nest.Nest]: nest } as const satisfies Record<NestKind, NestDef>;
+const enemies = { ...parasites, ...awakened, ...bosses, ...nests };
 export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = enemies;
 /** The one rule of what can be hit, for every weapon and for the shots that the client shows without waiting. */
 export const canBeHit = ({ kind, state, hp }: { kind: EnemyKind; state: string; hp: number }): boolean =>

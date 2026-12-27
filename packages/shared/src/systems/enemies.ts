@@ -30,7 +30,10 @@ export function stepEnemies(w: World): void {
     if (!def.flies) clampToArena(e, 2);
   }
   // Separación: con el tope de 48 enemigos, O(n²) son ~1100 pares.
-  const solid = list.filter((e) => !ENEMIES[e.kind].states[e.state].untouchable);
+  const solid = list.filter((e) => {
+    const { states, rooted } = ENEMIES[e.kind];
+    return !rooted && !states[e.state].untouchable;
+  });
   const radii = solid.map((e) => ENEMIES[e.kind].radius);
   for (let i = 0; i < solid.length; i++) {
     for (let j = i + 1; j < solid.length; j++) {

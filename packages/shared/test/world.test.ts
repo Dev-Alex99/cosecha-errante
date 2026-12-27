@@ -50,6 +50,8 @@ function playing(): World {
   const w = new World(7);
   w.addPlayer(0);
   w.start();
+  // The nests have their own tests.
+  w.enemies = [];
   return w;
 }
 function standOn(w: World, x: number, y: number): void {
@@ -153,9 +155,11 @@ describe('la dificultad', () => {
     host.world.hurtBeast(9999);
     host.command(0, { t: 'restart' });
     expect(host.world).toMatchObject({ phase: Phase.Playing, difficulty: Difficulty.Hard });
-    const [normal, hard] = [Difficulty.Normal, Difficulty.Hard].map((d) => nightBudget(2, 3, d));
-    expect(hard / normal).toBeCloseTo(NIGHT.byDifficulty[1] / NIGHT.byDifficulty[0]);
-    expect(hard).toBeGreaterThan(normal);
+    for (const [i, times] of NIGHT.byTeam[Difficulty.Normal].entries()) {
+      const [normal, hard] = [Difficulty.Normal, Difficulty.Hard].map((d) => nightBudget(2, i + 1, d));
+      expect(hard / normal).toBeCloseTo(NIGHT.byTeam[Difficulty.Hard][i] / times);
+      expect(hard).toBeGreaterThan(normal);
+    }
   });
 });
 

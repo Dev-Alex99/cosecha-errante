@@ -20,6 +20,7 @@ function bites(offset: number) {
   const w = new World(1);
   w.addPlayer(0);
   w.start();
+  w.enemies = [];
   const { id } = w.spawnEnemy(EnemyKind.Tick, 30, 0)!;
   Object.assign(w.players.get(0)!.mover, { x: -200, y: 0 });
   const lived: { state: string; age: number }[] = [];
@@ -66,6 +67,7 @@ describe('lo que hace un jugador en el momento que se dibuja', () => {
     const w = new World(1);
     w.addPlayer(0);
     w.start();
+    w.enemies = [];
     const player = w.players.get(0)!;
     const lived: { deed: Deed; age: number }[] = [];
     const snapshots: Snapshot[] = [];
@@ -96,6 +98,7 @@ describe('la bestia en el momento que se dibuja', () => {
     const w = new World(1);
     w.addPlayer(0);
     w.start();
+    w.enemies = [];
     Object.assign(w, change);
     return decodeSnapshot(encodeSnapshot(w));
   };

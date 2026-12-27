@@ -285,9 +285,9 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   game.welcome(1, 2);
   const w = host.world,
     { mover } = w.players.get(1)!;
-  Object.assign(mover, { x: -200, y: 0 });
+  Object.assign(mover, { x: 0, y: 40 });
   deliver(6);
-  expect(drawn.at(-1)).toMatchObject({ me: 1, x: -200, y: 0, aim: 0, hintPlot: -1 });
+  expect(drawn.at(-1)).toMatchObject({ me: 1, x: 0, y: 40, hintPlot: -1 });
   expect(hints.at(-1)).toBe('');
   Object.assign(mover, PLOTS[0]);
   controls.crop = Crop.Chili;

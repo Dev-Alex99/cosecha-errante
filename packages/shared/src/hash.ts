@@ -175,6 +175,7 @@ const world = record<World>({
       state: text,
       age: number,
       cooldown: number,
+      brood: number,
       dx: number,
       dy: number,
       burn: number,

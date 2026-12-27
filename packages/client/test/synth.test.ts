@@ -19,7 +19,7 @@ it('cada toma tiene su sitio en el archivo, y ninguna se oye al final de otra', 
 
 it('siguen todos los que el juego ya tenía', () => {
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
-    down revive heart slam eaten dash night dawn hitPlant burn`;
+    down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;
   expect(Object.keys(RECIPES).toSorted()).toEqual(had.split(/\s+/).toSorted());
 });
 

@@ -7,12 +7,17 @@ import {
   ENEMIES,
   EnemyKind,
   MOUTH,
+  Nest,
   PLOTS,
   Stage,
+  type Enemy,
   type Player,
   type PlayerInput,
   type World,
 } from '../src/index.ts';
+
+/** Whether it is a nest that still has everything inside. */
+export const canBeBroken = ({ kind, state }: Enemy): boolean => kind === Nest.Nest && state === 'shut';
 
 /** Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. */
 export function botInput(w: World, p: Player, seq: number, reaction: number): PlayerInput {
@@ -29,6 +34,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
   let foe = null,
     fd = 150;
   for (const e of w.enemies) {
+    if (e.kind === Nest.Nest) continue;
     // Most are far away, and this is cheaper than measuring how far.
     if (Math.abs(e.x - x) >= fd || Math.abs(e.y - y) >= fd) continue;
     const d = Math.hypot(e.x - x, e.y - y);
@@ -56,6 +62,16 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
       if (w.tick % reaction === 0) input.buttons |= Btn.Dash;
       return input;
     }
+  }
+
+  // With plenty of everything, it breaks the nest it happens to be next to.
+  const nest = w.enemies.find((e) => canBeBroken(e) && Math.hypot(e.x - x, e.y - y) < CHILI_CONE.range);
+  const plenty = w.food > 50 && w.stock.reduce((a, b) => a + b) >= 6;
+  if (nest && !foe && !w.night && plenty && nest.burn === 0 && p.mover.useCd === 0) {
+    input.ax = Math.round(nest.x);
+    input.ay = Math.round(nest.y);
+    input.crop = w.stock[Crop.Chili] > 0 ? Crop.Chili : Crop.Pumpkin;
+    if (w.stock[input.crop] > 0) input.buttons |= Btn.Use;
   }
 
   // Whole games are played in many tests: here a loop takes a tenth of what spreading a list of four does.

@@ -66,7 +66,10 @@ function nightCost(host: GameHost, during: (tick: number) => void = () => {}): n
 }
 
 describe('jugador ausente', () => {
-  it.each(Object.entries(EnemyKind))('%s no le hace daño ni va a por él', (_, kind) => {
+  // Those that attack: a nest does not.
+  const attackers = Object.entries(EnemyKind).filter(([, kind]) => ENEMIES[kind].family !== 'nest');
+
+  it.each(attackers)('%s no le hace daño ni va a por él', (_, kind) => {
     const host = game(2);
     place(host, 0, -250, 0);
     place(host, 1, 200, 60);

@@ -112,6 +112,7 @@ function battle(prepare: (w: World, e: Enemy) => void = () => {}) {
   const w = new World(1);
   w.addPlayer(0);
   w.start();
+  w.enemies = [];
   w.plots.forEach((plot) => (plot.stage = Stage.Empty));
   Object.assign(w.players.get(0)!.mover, { x: -200, y: 0 });
   const enemy = w.spawnEnemy(EnemyKind.Tick, 60, 0)!;
@@ -187,7 +188,8 @@ describe('las capas', () => {
     expect(glow.zIndex).toBeGreaterThan(body.zIndex);
     expect(glow.position).toMatchObject({ x: body.x, y: body.y });
     // Its own shadow, and not the one that everybody gets.
-    expect(visible(shadows).map((s) => s.texture)).toEqual([clips.get(WALK)!.layers.ground![0]!.texture]);
+    const own = clips.get(WALK)!.layers.ground!.map((frame) => frame!.texture);
+    expect(visible(shadows).map((s) => own.includes(s.texture))).toEqual([true]);
   });
 
   const frame = clips.get(WALK)!.layers.body![0];

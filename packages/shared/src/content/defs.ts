@@ -79,6 +79,8 @@ interface EnemyBase<State extends string> {
   damage: number;
   /** Neither stays on the shell nor drags its feet over it. */
   flies: boolean;
+  /** Nothing moves it: neither blows nor other enemies. */
+  rooted?: true;
   /** What it does each tick, once pushes, burns and the wait after an attack are counted. */
   think(w: World, e: Enemy<State>): void;
 }
@@ -106,9 +108,18 @@ export interface BossDef<State extends string = string> extends EnemyBase<State>
   night: number;
 }
 
+/** What waits by day with a part of the coming night inside. */
+export interface NestDef<State extends string = string> extends EnemyBase<State> {
+  family: 'nest';
+  /** What it takes from each blow. One that is not stronger does nothing. */
+  armour: number;
+  /** It has lost its life or night has fallen: from now on it lets out what it has. */
+  crack(e: Enemy<State>): void;
+}
+
 export interface UpgradeDef {
   /** What each statistic of the player is multiplied by. */
   stats: Partial<PlayerStats>;
 }
 
-export type EnemyDef = ParasiteDef | AwakenedDef | BossDef;
+export type EnemyDef = ParasiteDef | AwakenedDef | BossDef | NestDef;

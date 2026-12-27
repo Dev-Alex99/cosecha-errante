@@ -51,14 +51,47 @@ export const BEAST = {
 
 export const DAY_TICKS = sec(60);
 export const NIGHT_TICKS = sec(45);
-/** The number for a team of that size, of a list that starts with the one for a single player. */
-export const forTeam = (numbers: readonly number[], players: number): number =>
-  numbers[Math.min(numbers.length, Math.max(1, players)) - 1];
+/**
+ * The number for a team of that size, of a list that starts with the one for a single player. For two and a half, the
+ * one halfway.
+ */
+export const forTeam = (numbers: readonly number[], players: number): number => {
+  const at = Math.min(numbers.length, Math.max(1, players)) - 1;
+  const [below, above] = [numbers[Math.floor(at)], numbers[Math.ceil(at)]];
+  return below + (at % 1) * (above - below);
+};
 
-/** `byPlayers` multiplies the enemies of a night for 1, 2, 3 and 4 players who are there; `byDifficulty`, for all. */
-export const NIGHT = { base: 8, perDay: 11, byPlayers: [0.88, 2.85, 3.25, 3.9], byDifficulty: [0.75, 1.1] };
+/** `byTeam` multiplies the enemies of a night: for each difficulty, with 1, 2, 3 and 4 players. */
+export const NIGHT = {
+  base: 8,
+  perDay: 11,
+  byTeam: [
+    [0.64, 2.5, 2.65, 3.35],
+    [1, 4.1, 4.7, 5.8],
+  ],
+  /**
+   * Of the enemies that would come for those who played the day and are gone at night, the part that comes anyway. With
+   * 0, one who hides at night helps the rest to win; with 1, whoever loses the connection sinks them.
+   */
+  forTheGone: 0.35,
+};
 
-/** Which of `NIGHT.byDifficulty` a game uses. */
+/**
+ * The part of a night that is on the shell since dawn, in nests: one for each player. Whoever breaks one by day fights
+ * what was inside then; the others open by themselves at nightfall.
+ */
+export const NESTS = {
+  share: 0.4,
+  /** How far from the centre, as a part of the shell. */
+  ring: 0.75,
+  /** Ticks between one parasite and the next when it is broken by day. */
+  every: 8,
+  /** Those that open by themselves: ticks between two at most, and tick of the night at which nothing is left inside. */
+  everyAtNight: sec(1.5),
+  empty: sec(21),
+} as const;
+
+/** Which list of `NIGHT.byTeam` a game uses. */
 export const Difficulty = { Normal: 0, Hard: 1 } as const;
 export type Difficulty = (typeof Difficulty)[keyof typeof Difficulty];
 export const isDifficulty = (n: unknown): n is Difficulty => Object.values<unknown>(Difficulty).includes(n);

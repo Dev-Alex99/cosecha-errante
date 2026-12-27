@@ -68,7 +68,8 @@ describe('comparing two versions of the code', () => {
     expect(compare(here, slower, recording).differences[0].field).toMatch(/^estado\.enemies\.\d+\.x$/);
     const fewer = await versionWith('none', ['src/world.ts', 'this.enemies.push(e);', '']);
     const { differences, onlyBase } = compare(here, fewer, recording);
-    expect(differences).toContainEqual({ field: 'estado.enemies.length', base: '1', here: '0' });
+    // The nests of the three players.
+    expect(differences).toContainEqual({ field: 'estado.enemies.length', base: '3', here: '0' });
     expect(onlyBase.size).toBe(0);
   });
 
@@ -84,7 +85,8 @@ describe('comparing two versions of the code', () => {
     const full = await versionWith('health', ['src/protocol.ts', 'u8(byte((e.hp / e.maxHp) * 255));', 'u8(200);']);
     const { differences, tick } = compare(here, full, recording);
     expect(tick % recording.snapshotEvery).toBe(0);
-    expect(differences.map(({ field }) => field)).toEqual([expect.stringMatching(/^snapshot\.enemies\.\d+\.hp$/)]);
+    expect(differences.length).toBeGreaterThan(0);
+    for (const { field } of differences) expect(field).toMatch(/^snapshot\.enemies\.\d+\.hp$/);
     const none = await versionWith('lost', [
       'src/protocol.ts',
       's.enemies.set(id, {',

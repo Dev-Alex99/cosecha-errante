@@ -7,6 +7,7 @@ import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
 import { locust } from './enemies/locust.ts';
+import { nest } from './enemies/nest.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import { pebble } from './sling.ts';
@@ -27,6 +28,7 @@ const enemies: { readonly [K in EnemyKind]: EnemyCard<StateOf<K>> } = {
   [EnemyKind.Corn]: awakenedCorn,
   [EnemyKind.Chili]: awakenedChili,
   [EnemyKind.Pumpkin]: awakenedPumpkin,
+  [EnemyKind.Nest]: nest,
 };
 /** By any state: `onlyKnown` (known.ts) leaves only those of each enemy. */
 export const ENEMY_CARDS: Readonly<Record<EnemyKind, EnemyCard>> = enemies;

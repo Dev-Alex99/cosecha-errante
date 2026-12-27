@@ -108,6 +108,20 @@ export const RECIPES: Readonly<Partial<Record<SoundName, Recipe>>> = {
       hiss(1400, 0.05, 0.15);
     },
   },
+  /** A blow that does nothing: high and dry. */
+  bounce: {
+    ...COMMON,
+    gain: 0,
+    seconds: 0.05,
+    priority: 1,
+    voices: 3,
+    pitch: 1,
+    gap: 60,
+    write({ tone }) {
+      tone('square', 1500, 1100, 0.03, 0.08);
+      tone('triangle', 760, 620, 0.05, 0.25);
+    },
+  },
   burn: {
     ...COMMON,
     gain: -6,
@@ -130,6 +144,19 @@ export const RECIPES: Readonly<Partial<Record<SoundName, Recipe>>> = {
     write({ tone, hiss }) {
       tone('square', 260, 60, 0.16, 0.2);
       hiss(900, 0.1, 0.3);
+    },
+  },
+  nestBreak: {
+    ...COMMON,
+    gain: -3.5,
+    seconds: 0.4,
+    priority: 4,
+    gap: 100,
+    ducks: 'soft',
+    write({ tone, hiss }) {
+      hiss(420, 0.3, 0.9, 120);
+      tone('square', 190, 55, 0.16, 0.25);
+      tone('sawtooth', 520, 900, 0.25, 0.1, 0.14);
     },
   },
   plant: { ...COMMON, gain: -0.5, seconds: 0.09, priority: 2, write: ({ tone }) => tone('sine', 220, 330, 0.09, 0.4) },

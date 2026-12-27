@@ -144,6 +144,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
       ...SCENARIOS.granja,
       setUp: (w) => {
         SCENARIOS.granja.setUp(w);
+        w.enemies = [];
         const { x, y } = w.players.get(0)!.mover;
         w.spawnEnemy(EnemyKind.Tick, x + 90, y)!.hp = 1;
       },

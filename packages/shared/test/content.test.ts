@@ -14,6 +14,7 @@ import {
   Ev,
   MAX_ENEMIES,
   MOUTH,
+  Nest,
   PARASITES,
   PLOTS,
   Parasite,
@@ -44,6 +45,8 @@ function playing(): World {
   const w = new World(7);
   w.addPlayer(0);
   w.start();
+  // The nests have their own tests.
+  w.enemies = [];
   return w;
 }
 const AIM = { ax: 90, ay: 40 };
@@ -72,6 +75,7 @@ describe('identificadores', () => {
     between(Parasite, 6, 10);
     between(Awakened, 11, 17);
     between(Boss, 18, 20);
+    between(Nest, 21, 23);
     for (const ids of [Crop, EnemyKind, Shot]) expect(new Set(Object.values(ids)).size).toBe(Object.keys(ids).length);
     // The store is a list by id.
     expect(Object.values(Crop)).toEqual(CROPS.map((_, i) => i));
@@ -250,7 +254,10 @@ it('la honda sale del jugador y el cliente la enseña sin esperar', () => {
   expect(SHOTS[w.projectiles[0].kind].predicted).toBe(true);
 });
 
-describe.each(enemies)('el enemigo %s', (_, kind) => {
+// A nest hurts nobody: what comes out of it does. See nests.test.ts.
+const attackers = enemies.filter(([, kind]) => ENEMIES[kind].family !== 'nest');
+
+describe.each(attackers)('el enemigo %s', (_, kind) => {
   it.each([false, true])('ataca durante medio minuto sin romper nada (jugador caído: %s)', (downed) => {
     const w = playing();
     const e = w.spawnEnemy(kind, 120, 30)!;
@@ -275,7 +282,9 @@ describe.each(enemies)('el enemigo %s', (_, kind) => {
     expect(w.phase).toBe(Phase.Playing);
     expect(hurt).toBeGreaterThan(0);
   });
+});
 
+describe.each(enemies)('el enemigo %s', (_, kind) => {
   it('lo que duran sus estados cabe en un snapshot', () => {
     const { states } = ENEMIES[kind];
     expect(Object.keys(states).length).toBeLessThanOrEqual(64);

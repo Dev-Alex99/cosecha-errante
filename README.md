@@ -29,9 +29,10 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 | `pnpm format` | Corrige el formato |
 | `pnpm test` | Solo las pruebas |
 | `pnpm build && pnpm start` | Producción: un solo proceso sirve el juego y las partidas. Ver [Publicar](#publicar) |
+| `pnpm imagen` | Construye la imagen de contenedor y la prueba como la usaría un alojamiento: detrás de un proxy con HTTPS, con un navegador que juega, visitas que se inventan su dirección y las señales que la detienen. Necesita Docker |
 | `pnpm equilibrio` | Partidas de bots con 1, 2, 3 y 4 jugadores: qué estrategias ganan, qué usan y, con `--contra <commit>`, qué cambió |
 
-El servidor escribe una línea JSON por suceso: `start`, `room-created`, `join`, `leave`, `error` y `stop` ([log.ts](packages/server/src/log.ts)). Con `PORT=0` el sistema elige un puerto libre y la línea `start` dice cuál:
+El servidor escribe una línea JSON por suceso: `start`, `room-created`, `join`, `leave`, `warning`, `error`, `drain` y `stop` ([log.ts](packages/server/src/log.ts)). No guarda direcciones ni nombres. Con `PORT=0` el sistema elige un puerto libre y la línea `start` dice cuál:
 
 ```json
 {"time":"2026-12-26T16:00:00.000Z","event":"start","port":41233}
@@ -41,27 +42,14 @@ Si una sala falla, el servidor guarda su partida en `recordings/` (`RECORDINGS_D
 
 ## Publicar
 
-`pnpm build` deja el juego en `packages/client/dist`, con cada archivo de texto también en brotli y gzip. `pnpm start` lo sirve junto con las partidas, y se ajusta con variables de entorno:
-
-| Variable | Para qué |
-|---|---|
-| `PORT`, `LISTEN_HOST` | Puerto (8787) e interfaz (todas) |
-| `BEHIND_PROXY=1` | Si hay un proxy delante. Sin ella, los límites por dirección toman a todos los jugadores por uno |
-| `ALLOWED_ORIGINS` | Páginas de otros dominios que pueden conectarse, separadas por comas: `https://juegos.example`. Vacía por defecto |
-| `RECORDINGS_DIR`, `CODE_VERSION` | Dónde se guardan las salas que fallan, y de qué versión son |
-
-**En una subcarpeta** no hay que cambiar nada: las rutas son relativas. El proxy quita la carpeta antes de pasar la petición (`/juego/ws` llega como `/ws`), y la dirección acaba en `/`.
-
-**El juego en un sitio y las partidas en otro:** se compila con la dirección del servidor, y el servidor nombra la página.
+Un solo proceso sirve la página y las partidas. `Dockerfile` hace su imagen, sin nada propio de un alojamiento:
 
 ```sh
-VITE_SERVIDOR=https://partidas.example pnpm build        # sube packages/client/dist a https://juegos.example
-ALLOWED_ORIGINS=https://juegos.example pnpm start         # en partidas.example
+docker build -t cosecha-errante --build-arg CODE_VERSION=$(git rev-parse HEAD) .
+docker run -p 127.0.0.1:8787:8787 cosecha-errante
 ```
 
-Si la página usa `https`, la dirección de las partidas también. Dentro de un marco cuenta el dominio del marco, no el de la página que lo contiene: es el `Origin` de la petición a `/ws` en las herramientas del navegador.
-
-**Por qué no se acepta cualquier página.** Los navegadores dejan que cualquier web abra un WebSocket contra cualquier servidor. Una web ajena podría llenar las salas desde las direcciones de sus visitantes, y los límites por dirección no lo notarían. Por eso, sin configurar nada, solo entra la página cuyo dominio es el mismo al que se conecta, y el resto recibe un 403. Si un proxy cambia la cabecera `Host`, haz que la conserve (en nginx, `proxy_set_header Host $host`) o nombra el dominio en `ALLOWED_ORIGINS`. Quien no usa un navegador puede escribir el origen que quiera: a ese lo frenan los límites, no esta lista.
+Sin contenedor, `pnpm build && pnpm start`. Las variables, los límites y lo que debe garantizar el alojamiento están en [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 ## Controles
 

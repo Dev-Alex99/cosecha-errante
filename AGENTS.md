@@ -183,6 +183,16 @@ pnpm medir red    # compara reglas para la cola de órdenes con la del juego
 - `verify` ya ejecuta `medir --ci`, que no juzga la GPU. **Si añades arte, luces o efectos,** ejecuta también `pnpm medir` y pon en el PR los tiempos con la tarjeta gráfica que nombra: sin ella no dicen nada.
 - Los presupuestos están en `scripts/medir/budgets.ts`. Si uno se queda corto, se discute en el issue.
 
+## Probar la imagen de contenedor
+
+```sh
+pnpm imagen    # Docker, un proxy con HTTPS, un navegador que juega, visitas que mienten y las señales que la paran; menos de un minuto
+```
+
+- CI la ejecuta aparte de `verify`. **Si tocas `Dockerfile`, `packages/server/src` o las dependencias,** ejecútala antes del PR. La captura queda en `.verify/imagen/`.
+- El servidor arranca de sus fuentes, y de lo instalado la imagen solo lleva lo que importa `@ce/server`. Lo que lea en marcha debe estar en las carpetas que copia la segunda parte del `Dockerfile`.
+- Nada propio de un alojamiento: lo que cambia de uno a otro es una variable, explicada en [docs/PUBLICAR.md](docs/PUBLICAR.md).
+
 ## Medir lo que se ve de noche
 
 ```sh

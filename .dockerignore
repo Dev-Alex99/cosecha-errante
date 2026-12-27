@@ -1,0 +1,12 @@
+# Only what the image is built from. The rest, and whatever a worktree has lying around, stays out.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!packages
+!scripts
+**/node_modules
+**/dist
+**/.env*
+packages/*/test

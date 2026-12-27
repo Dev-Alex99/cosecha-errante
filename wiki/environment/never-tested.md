@@ -13,6 +13,7 @@ Recuento de lo que los PR #30 a #52 declararon sin probar, a 26 dic 2026. Cuando
 | La luz con WebGL 1, en pantallas de alta densidad o tras perder el contexto gráfico | El shader roto a propósito: se ve, más gris |
 | Cambiar la ventana de monitor | Pasar una página de densidad 1 a 2 en Chrome |
 | Los gestos de `2b70b05` en Firefox | Solo Chrome |
+| Un alojamiento de verdad: su proxy, su HTTPS y un móvil desde otra red | La imagen detrás de Caddy, con un certificado propio y en la misma máquina (issue #60, 27 dic 2026) |
 
 - 2026-12-26: `pnpm verify` abre solo Chrome. Las pruebas de sesión en Firefox se lanzan aparte con `NAVEGADOR=firefox`, y ahí estaba el fallo de la pestaña oculta (issue #41): ninguna ejecución de la puerta lo habría enseñado.
 

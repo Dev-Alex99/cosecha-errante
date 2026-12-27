@@ -138,6 +138,8 @@ export type ErrorReason =
   | 'replaced'
   /** The server is shutting down, and the games end with it. */
   | 'restarting'
+  /** The server ends when its rooms do, so it opens no more. */
+  | 'draining'
   | 'too-many-rooms'
   | 'too-many-tries';
 

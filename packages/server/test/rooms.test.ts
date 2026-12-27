@@ -151,8 +151,8 @@ describe('salas', () => {
     }
     expect(log).toEqual([
       { event: 'error', room: code, message: 'broken content', stack: expect.stringContaining('broken content') },
-      { event: 'leave', room: code, player: 0 },
-      { event: 'leave', room: code, player: 1 },
+      { event: 'leave', room: code, player: 0, latency: null },
+      { event: 'leave', room: code, player: 1, latency: null },
     ]);
     const back = new Fake();
     say(m, back, { t: 'resume', code, token });
@@ -266,15 +266,17 @@ describe('salas', () => {
       b = new Fake();
     say(m, a, { t: 'create', name: 'Ana' });
     const { code, token } = a.last('welcome');
+    const latency = { median: 95, p95: 140, samples: 60 };
+    Object.assign(b, { latency: () => latency });
     say(m, b, { t: 'resume', code, token });
     m.onClose(a);
     m.onClose(b);
     expect(log).toEqual([
       { event: 'room-created', room: code },
       { event: 'join', room: code, player: 0, resumed: false },
-      { event: 'leave', room: code, player: 0 },
+      { event: 'leave', room: code, player: 0, latency: null },
       { event: 'join', room: code, player: 0, resumed: true },
-      { event: 'leave', room: code, player: 0 },
+      { event: 'leave', room: code, player: 0, latency },
     ]);
   });
 });

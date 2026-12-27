@@ -30,25 +30,20 @@ it('once the rooms close a connection, nothing else it sends reaches them', asyn
   expect(received).toEqual(['first']);
 });
 
-it.each([
-  [true, '203.0.113.7'],
-  // Without a proxy the visitor writes that header, so it proves nothing.
-  [false, '127.0.0.1'],
-])('behind a proxy (%s), the visitor counts as %s', async (behindProxy, expected) => {
+it('by default the visitor is whoever holds the connection, whatever they write', async () => {
   const seen: string[] = [];
   const { http, wss } = createGameServer(
     { rooms: new Map(), onText: () => {}, onBinary: (client) => void seen.push(client.address), onClose: () => {} },
     '',
-    { behindProxy },
   );
   http.listen(0, '127.0.0.1');
   await once(http, 'listening');
   const ws = new WebSocket(`ws://127.0.0.1:${(http.address() as AddressInfo).port}/ws`, {
-    headers: { 'x-forwarded-for': '198.51.100.1, 203.0.113.7' },
+    headers: { 'x-forwarded-for': '203.0.113.7', 'x-real-ip': '203.0.113.7' },
   });
   await once(ws, 'open');
   ws.send(new Uint8Array(12));
-  await expect.poll(() => seen).toEqual([expected]);
+  await expect.poll(() => seen).toEqual(['127.0.0.1']);
   ws.terminate();
   wss.close();
   http.close();

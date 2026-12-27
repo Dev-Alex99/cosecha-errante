@@ -185,7 +185,8 @@ describe('las capas', () => {
     expect(visible(bodies)).toHaveLength(2);
     expect(glow.label).toBe(GLOW);
     expect(body.label).not.toBe(GLOW);
-    expect(glow.zIndex).toBeGreaterThan(body.zIndex);
+    const depthOf = (sprite: Sprite): number => scene.layers.crowd.all.find((one) => one.sprite === sprite)!.depth;
+    expect(depthOf(glow)).toBeGreaterThan(depthOf(body));
     expect(glow.position).toMatchObject({ x: body.x, y: body.y });
     // Its own shadow, and not the one that everybody gets.
     const own = clips.get(WALK)!.layers.ground!.map((frame) => frame!.texture);
@@ -210,9 +211,9 @@ describe('las capas', () => {
     expect([ground.y, body.y, team.y, glow.y]).toEqual([20, 7, 7, 7]);
     expect([ground.tint, body.tint, team.tint, glow.tint]).toEqual([0xffffff, 0xffffff, 0x123456, 0xffffff]);
     expect([ground, body, team, glow].map((s) => [s.scale.x, s.alpha])).toEqual(Array(4).fill([-1, 0.5]));
-    expect([body, team, glow].map((s) => s.zIndex)).toEqual(
-      [body.zIndex, team.zIndex, glow.zIndex].toSorted((p, q) => p - q),
-    );
+    expect(layers.crowd.all.map((one) => one.sprite)).toEqual([body, team, glow]);
+    const depths = layers.crowd.all.map((one) => one.depth);
+    expect(depths).toEqual(depths.toSorted((p, q) => p - q));
     expect([figure.height, figure.grounded]).toEqual([9, true]);
     // The light darkens the others, so only what shines may have the name.
     expect([ground, body, team, glow].map((s) => s.label === GLOW)).toEqual([false, false, false, true]);

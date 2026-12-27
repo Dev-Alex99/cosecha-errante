@@ -129,7 +129,7 @@ it('la noche oscurece el cuerpo y el color del jugador, no lo que brilla solo', 
   };
   new Figure(layers, Texture.EMPTY).draw(art, 0, 3, 4, { ...createStance(), color: 0xff8040 });
   const shade = after(3);
-  shadeBodies(shade, layers.bodies);
+  shadeBodies(shade, layers.crowd);
   const tints = layers.bodies.children.map((s) => s.tint);
   expect(tints).toEqual([shade.tint(3, 4, WHITE), shade.tint(3, 4, 0xff8040), WHITE]);
   expect(tints[0]).not.toBe(WHITE);

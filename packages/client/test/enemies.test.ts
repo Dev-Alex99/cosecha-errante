@@ -45,6 +45,8 @@ beforeEach(() => {
   } as unknown as Scene;
 });
 
+/** How far down each body that is seen stands. */
+const depths = (): number[] => scene.layers.crowd.all.filter((one) => one.sprite.visible).map((one) => one.depth);
 const visible = (container: { children: unknown[] }, name?: string): Sprite[] =>
   (container.children as Sprite[]).filter((s) => s.visible && (!name || s.texture === image(name)));
 
@@ -79,7 +81,7 @@ describe('un enemigo', () => {
     // It flies: its body is over its shadow, but it covers whoever stands higher.
     expect(body.x).toBe(30);
     expect(shadow.y - body.y).toBeGreaterThanOrEqual(11);
-    expect(body.zIndex).toBe(40);
+    expect(depths()).toEqual([40]);
     show(enemies, [view({ x: 10, y: 40 })]);
     expect(body.scale.x).toBeLessThan(0);
     show(enemies, [view({ x: 90, y: 40 })]);
@@ -197,7 +199,7 @@ describe('un enemigo', () => {
     show(enemies, bitten);
     enemies.struck(EnemyKind.Tick, 0, 20);
     show(enemies, bitten);
-    const over = visible(scene.layers.bodies).map((s) => s.zIndex);
+    const over = depths();
     expect(Math.min(...over)).toBe(20);
     expect(Math.max(...over)).toBeGreaterThan(20.005);
     expect(Math.max(...over)).toBeLessThan(20.1);
@@ -207,7 +209,7 @@ describe('un enemigo', () => {
 it('lo que se dibuja una vez va donde se dice, a su altura y hacia su lado, y queda delante de lo que está detrás', () => {
   const oneShots = new OneShots(scene);
   const look = (): number[][] =>
-    visible(scene.layers.bodies).map((s) => [s.x, s.y, s.scale.x, s.zIndex, s.anchor.x, s.anchor.y]);
+    visible(scene.layers.bodies).map((s, i) => [s.x, s.y, s.scale.x, depths()[i], s.anchor.x, s.anchor.y]);
   oneShots.add(art(3), 4, 50, -1, 12);
   oneShots.draw();
   expect(look()).toEqual([[4, 38, -1, 50, 0.25, 0.75]]);

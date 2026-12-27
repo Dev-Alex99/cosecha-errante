@@ -24,9 +24,9 @@ function misbehave(): void {
     kept[0] = Array.from({ length: 30_000 }, (_, i) => i + 0.5);
     const { gl } = window.__ce.view.app.renderer;
     for (let i = 0; i < 20; i++) gl!.drawArrays(gl!.TRIANGLES, 0, 0);
-    // The bench stops performance.now and Date.now, but not this clock. One frame in 15 is enough for the p95.
+    // The bench stops performance.now and Date.now, but not this clock. One frame in 10 is enough for the p95.
     const start = new Date().getTime();
-    if (frame++ < 500 && frame % 15 === 0) while (new Date().getTime() - start < 25);
+    if (frame++ < 250 && frame % 10 === 0) while (new Date().getTime() - start < 25);
   }
   requestAnimationFrame(loop);
   addEventListener('click', (e) => {
@@ -71,6 +71,7 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
       open: sharedBrowser,
       spoil,
       rule: WORST,
+      play: { before: 500, measured: 1500 },
       restarts: { before: 2, measured: 8 },
     });
     const broken = verdicts.filter((v) => !v.ok).map((v) => v.name);

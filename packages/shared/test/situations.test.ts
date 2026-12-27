@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest';
-import { GAMES, recordGame } from './games.ts';
+import { GAMES, recordGame, type GameSetup } from './games.ts';
 import { SITUATIONS, situationsOf } from './situations.ts';
+
+/** Between them they go through everything today. If that changes, the test only takes longer. */
+const FIRST = ['chaos 3 5', 'crowd 3 4', 'away 4 4', 'crowd 4 3', 'team 2 1', 'chaos 1 1', 'crowd 4 8', 'away 2 1'];
 
 it('the games of `pnpm repetir --contra` go through every situation', { timeout: 60_000 }, () => {
   const missing = new Set(SITUATIONS);
-  // It stops when nothing is missing, so the order only changes how long it takes. More happens in a game with more
-  // players, and the later games of one style add less than the first ones of another.
-  for (const setup of GAMES.toSorted((a, b) => b.players - a.players || a.seed - b.seed)) {
+  // It stops when nothing is missing, so the order only changes how long it takes.
+  const early = ({ style, players, seed }: GameSetup) => Number(FIRST.includes(`${style} ${players} ${seed}`));
+  for (const setup of GAMES.toSorted((a, b) => early(b) - early(a))) {
     for (const situation of situationsOf(recordGame(setup))) missing.delete(situation);
     if (missing.size === 0) break;
   }

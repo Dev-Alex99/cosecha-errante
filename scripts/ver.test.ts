@@ -119,9 +119,13 @@ describe('in a browser', { timeout: 60_000 }, () => {
       expect(alive(name)).toEqual([]);
     };
     await Promise.all(['a', 'b'].map(playAndCheck));
-    const files = (name: string) =>
-      ['01.png', '02.png', 'estado.json'].map((file) => readFileSync(join(OUT, name, file), 'base64'));
-    expect(files('a')).toEqual(files('b'));
+    const read = (name: string, file: string) => readFileSync(join(OUT, name, file));
+    const different = ['01.png', '02.png', 'estado.json'].filter((file) => !read('a', file).equals(read('b', file)));
+    // Where CI picks up what a failure leaves: without both, nobody can tell what changed.
+    if (different.length > 0)
+      for (const name of ['a', 'b'])
+        cpSync(join(OUT, name), join(ROOT, '.verify/ver/distintas', name), { recursive: true });
+    expect(different).toEqual([]);
     const state = JSON.parse(readFileSync(join(OUT, 'a/estado.json'), 'utf8'));
     expect(state).toMatchObject({ escenario: 'granja', semilla: 7, ms: 400, almacén: { Calabaza: 1 } });
     // Walking is heard, or is said to have no sound yet.

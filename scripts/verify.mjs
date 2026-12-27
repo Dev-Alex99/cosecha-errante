@@ -41,7 +41,9 @@ function stop(code) {
       // It has just finished by itself.
     }
   }
-  process.exit(code);
+  // Not at once: when the output is a pipe, as in CI, what is still on its way would be lost.
+  process.exitCode = code;
+  setTimeout(() => process.exit(), 5000).unref();
 }
 process.on('SIGINT', () => stop(130));
 process.on('SIGTERM', () => stop(143));
@@ -86,12 +88,14 @@ async function run(phase) {
 const start = performance.now();
 await Promise.all(
   LANES.map(async (phases) => {
-    for (const phase of phases) await run(phase);
+    for (const phase of phases) if (!stopping) await run(phase);
   }),
 );
-const seconds = (performance.now() - start) / 1000;
-console.log(`ok    all in ${seconds.toFixed(1)}s`);
-const slowest = /^\s*Slowest\s+(.+)$/m.exec(stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8')))?.[1];
-if (slowest) console.log(`      slowest test files: ${slowest}`);
-const notice = slowNotice(seconds, process.env.CI ? LIMIT.ci : LIMIT.here, loadavg()[0], availableParallelism());
-if (notice) console.log(notice);
+if (!stopping) {
+  const seconds = (performance.now() - start) / 1000;
+  console.log(`ok    all in ${seconds.toFixed(1)}s`);
+  const slowest = /^\s*Slowest\s+(.+)$/m.exec(stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8')))?.[1];
+  if (slowest) console.log(`      slowest test files: ${slowest}`);
+  const notice = slowNotice(seconds, process.env.CI ? LIMIT.ci : LIMIT.here, loadavg()[0], availableParallelism());
+  if (notice) console.log(notice);
+}

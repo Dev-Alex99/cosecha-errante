@@ -18,6 +18,7 @@
     "ritmo": "node scripts/ritmo.ts",
     "sonidos": "node scripts/sonidos.ts",
     "repetir": "node scripts/repetir.ts",
+    "imagen": "node scripts/imagen.ts",
     "romper": "node scripts/romper.ts",
     "build": "pnpm --filter @ce/client build && node scripts/check-build.mjs",
     "start": "pnpm --filter @ce/server start",
@@ -27,7 +28,7 @@
     "format:check": "oxfmt --check",
     "lint": "oxlint && node scripts/check-files.mjs",
     "verify": "node scripts/verify.mjs",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "[ ! -e .git ] || git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@jsquash/webp": "1.5.0",

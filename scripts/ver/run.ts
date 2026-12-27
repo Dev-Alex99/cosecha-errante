@@ -27,13 +27,16 @@ export interface Report {
   dir: string;
 }
 
-/** Builds the client with the test access. It takes under a second, so the pictures always show the current code. */
-export async function buildClient(outDir: string): Promise<void> {
+/**
+ * Builds the client with the test access. It takes under a second, so the pictures always show the current code. With
+ * `maps`, next to each script is where each of its lines comes from.
+ */
+export async function buildClient(outDir: string, { maps = false } = {}): Promise<void> {
   await build({
     root: join(ROOT, 'packages/client'),
     mode: 'ver',
     logLevel: 'error',
-    build: { outDir, emptyOutDir: true, minify: false, reportCompressedSize: false },
+    build: { outDir, emptyOutDir: true, minify: false, reportCompressedSize: false, sourcemap: maps && 'hidden' },
   });
 }
 

@@ -34,8 +34,8 @@ export const BUDGETS = {
    */
   garbage: { label: 'basura', unit: 'MB/s', max: 5, ci: 5 },
 
-  /** The audit saw no leaks: about 7 kB for each restart, and nothing else. */
-  leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 15, ci: 15 },
+  /** Between 0 and 0.9, all of it the browser's. It was 15 when it counted what the engine compiles: see `keptSince`. */
+  leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 2, ci: 2 },
   leakedListeners: { label: 'oyentes que quedan tras reiniciar', unit: '', max: 0, ci: 0 },
   leakedNodes: { label: 'nodos del DOM que quedan', unit: '', max: 0, ci: 0 },
   leakedSprites: { label: 'sprites que quedan', unit: '', max: 5, ci: 5 },

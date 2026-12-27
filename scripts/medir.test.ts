@@ -1,8 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { CDPSession } from 'puppeteer-core';
 import { BUDGETS, judge, type BudgetName } from './medir/budgets.ts';
+import { readGarbage, type AllocationNode } from './medir/garbage.ts';
+import { keptSince, readHeap } from './medir/heap.ts';
 import { measureCorrection, measureNetwork, measureRecovery } from './medir/net.ts';
 import { measureNet, medir } from './medir/run.ts';
 import { RULES, type QueueRule } from './medir/rules.ts';
@@ -68,6 +71,7 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
       open: sharedBrowser,
       spoil,
       rule: WORST,
+      restarts: { before: 2, measured: 8 },
     });
     const broken = verdicts.filter((v) => !v.ok).map((v) => v.name);
     // With --ci the time of the image is not even measured.
@@ -87,6 +91,59 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
     ]);
     expect(judge({ cpu: { value: NaN } }, false)[0].ok).toBe(false);
   });
+});
+
+it('says which function leaves the garbage, and in which file it is written', () => {
+  const URL = 'http://localhost:1';
+  const dist = join(WORK, 'mapas');
+  mkdirSync(join(dist, 'assets'), { recursive: true });
+  // Its second line comes from the first one of lights.ts, and the third, from a dependency.
+  const sources = [
+    '../../../../packages/client/src/render/lights.ts',
+    '../../../../node_modules/.pnpm/pixi.js@8/node_modules/pixi.js/lib/Batcher.mjs',
+  ];
+  writeFileSync(
+    join(dist, 'assets/index.js.map'),
+    JSON.stringify({ version: 3, sources, names: [], mappings: ';AAAA;ACAA' }),
+  );
+  const node = (name: string, script: string, line: number, mb: number, children: AllocationNode[] = []) => ({
+    callFrame: { functionName: name, url: script && `${URL}${script}`, lineNumber: line, columnNumber: 0 },
+    selfSize: mb * 1e6,
+    children,
+  });
+  const push = node('push', '', 0, 2);
+  const root = node('(root)', '', 0, 50, [
+    node('add', '/assets/index.js', 1, 1, [push, node('break', '/assets/index.js', 2, 4)]),
+    node('add', '/assets/other.js', 1, 1),
+  ]);
+  const { rate, shares } = readGarbage(root, URL, dist, 2);
+  // What the browser does by itself is not of the game; what a function of the game asks it to do, is.
+  expect(rate).toBe(4);
+  expect(shares).toEqual([
+    { name: 'break', file: 'pixi.js/lib/Batcher.mjs', rate: 2 },
+    { name: 'add', file: 'client/src/render/lights.ts', rate: 1.5 },
+    { name: 'add', file: '/assets/other.js', rate: 0.5 },
+  ]);
+});
+
+it('reads how much there is of each type in the memory', async () => {
+  const text = JSON.stringify({
+    snapshot: { meta: { node_fields: ['type', 'name', 'self_size'], node_types: [['object', 'code'], 'string'] } },
+    nodes: [0, 0, 100, 1, 0, 7000, 0, 0, 20],
+  });
+  let hear: (event: { chunk: string }) => void = () => {};
+  const cdp = {
+    on: (_: string, listener: typeof hear) => (hear = listener),
+    off: () => {},
+    send: async () => [text.slice(0, 40), text.slice(40)].forEach((chunk) => hear({ chunk })),
+  } as unknown as CDPSession;
+  expect(await readHeap(cdp)).toEqual({ object: 120, code: 7000 });
+});
+
+it('sees what the game keeps, whatever the browser lets go of and the engine compiles meanwhile', () => {
+  const before = { array: 500, native: 40_000, code: 3000 };
+  expect(keptSince(before, { array: 500, native: 10_000, code: 9000 })).toBe(0);
+  expect(keptSince(before, { array: 580, native: 10_000, code: 9000 })).toBe(80);
 });
 
 it('at 150 ms, an upgrade the client knows about is predicted as well as none', () => {

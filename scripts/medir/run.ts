@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CDPSession, Page } from 'puppeteer-core';
 import { build } from 'vite';
-import { SCENARIOS } from '../../packages/shared/src/scenarios.ts';
+import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, isSoftware, openBrowser, type OpenBrowser } from '../ver/browser.ts';
 import type { Options } from '../ver/options.ts';
 import { buildClient } from '../ver/run.ts';
@@ -10,6 +10,8 @@ import { ScenarioServer } from '../ver/server.ts';
 import { Session } from '../ver/session.ts';
 import { judge, type Measures, type Verdict } from './budgets.ts';
 import { measureDownload } from './download.ts';
+import { readGarbage, type AllocationNode, type Garbage } from './garbage.ts';
+import { keptSince, readHeap } from './heap.ts';
 import { measureCheat, measureDrift, measureNetwork, measureRecovery } from './net.ts';
 import { installMeter } from './page.ts';
 import type { QueueRule } from './rules.ts';
@@ -33,12 +35,15 @@ export interface Lab {
   /** Changes a build before it is opened. */
   spoil?: (dist: string) => void;
   rule?: QueueRule;
+  /** Fewer, for a leak that is seen at once. */
+  restarts?: typeof RESTARTS;
 }
 
 export interface Report {
   renderer: string;
   software: boolean;
   verdicts: Verdict[];
+  garbage: Garbage;
 }
 
 function percentile(values: readonly number[], q: number): number {
@@ -46,31 +51,12 @@ function percentile(values: readonly number[], q: number): number {
 }
 const tenths = (n: number): string => n.toFixed(1);
 
-interface AllocationNode {
-  callFrame: { functionName: string; url: string };
-  selfSize: number;
-  children: AllocationNode[];
-}
-
-/** Bytes asked for by the game, whether or not they were already collected, and by which functions. */
-function addUp(root: AllocationNode, origin: string): { total: number; top: string[] } {
-  const byFunction = new Map<string, number>();
-  let total = 0;
-  const visit = (node: AllocationNode, owner: string | null): void => {
-    // What the engine or the browser allocates belongs to the function of the game that called them.
-    const own = node.callFrame.url.startsWith(origin) ? node.callFrame.functionName || '(anónima)' : owner;
-    if (own !== null) {
-      total += node.selfSize;
-      byFunction.set(own, (byFunction.get(own) ?? 0) + node.selfSize);
-    }
-    for (const child of node.children) visit(child, own);
-  };
-  visit(root, null);
-  const top = [...byFunction].toSorted(([, a], [, b]) => b - a).slice(0, 3);
-  return { total, top: top.map(([name, bytes]) => `${name} ${Math.round((100 * bytes) / total)}%`) };
-}
-
-async function measureFrames(page: Page, cdp: CDPSession, session: Session, url: string, gpu: boolean) {
+async function measureFrames(
+  page: Page,
+  cdp: CDPSession,
+  session: Session,
+  { url, dist, gpu }: { url: string; dist: string; gpu: boolean },
+) {
   await page.mouse.down();
   await session.advance(WARM_UP_MS);
   await cdp.send('HeapProfiler.startSampling', {
@@ -84,7 +70,7 @@ async function measureFrames(page: Page, cdp: CDPSession, session: Session, url:
   const { profile } = await cdp.send('HeapProfiler.stopSampling');
   await page.mouse.up();
 
-  const garbage = addUp(profile.head, url);
+  const garbage = readGarbage(profile.head as AllocationNode, url, dist, MEASURE_MS / 1000);
   const cpu = frames.map((f) => f.cpu),
     image = frames.map((f) => f.image);
   const measures: Measures = {
@@ -93,20 +79,33 @@ async function measureFrames(page: Page, cdp: CDPSession, session: Session, url:
       note: `mediana ${tenths(percentile(cpu, 0.5))} · p99 ${tenths(percentile(cpu, 0.99))}`,
     },
     draws: { value: Math.max(...frames.map((f) => f.draws)) },
-    garbage: { value: garbage.total / 1e6 / (MEASURE_MS / 1000), note: garbage.top.join(', ') },
+    garbage: {
+      value: garbage.rate,
+      note: garbage.shares
+        .slice(0, 3)
+        .map(({ name, rate }) => `${name} ${Math.round((100 * rate) / garbage.rate)}%`)
+        .join(', '),
+    },
   };
   if (gpu) measures.image = { value: percentile(image, 0.5), note: `p95 ${tenths(percentile(image, 0.95))}` };
-  return measures;
+  return { measures, garbage };
 }
 
-async function measureLeaks(page: Page, cdp: CDPSession, session: Session, server: ScenarioServer): Promise<Measures> {
+async function measureLeaks(
+  page: Page,
+  cdp: CDPSession,
+  session: Session,
+  server: ScenarioServer,
+  restarts: typeof RESTARTS,
+): Promise<Measures> {
   await cdp.send('Performance.enable');
   const count = async () => {
+    // The snapshot collects as well, but once is not enough: 1 kB for each restart was still there.
     await cdp.send('HeapProfiler.collectGarbage');
     const { metrics } = await cdp.send('Performance.getMetrics');
     const read = (name: string): number => metrics.find((m) => m.name === name)!.value;
     return {
-      heap: read('JSHeapUsedSize'),
+      heap: await readHeap(cdp),
       listeners: read('JSEventListeners'),
       nodes: read('Nodes'),
       sprites: await page.evaluate(() => window.__meter.sprites()),
@@ -123,14 +122,14 @@ async function measureLeaks(page: Page, cdp: CDPSession, session: Session, serve
     SCENARIOS.estres.setUp(server.world);
     await session.advance(6 * LEAK_FRAME_MS, LEAK_FRAME_MS);
   };
-  for (let i = 0; i < RESTARTS.before; i++) await restart();
+  for (let i = 0; i < restarts.before; i++) await restart();
   const before = await count();
-  for (let i = 0; i < RESTARTS.measured; i++) await restart();
+  for (let i = 0; i < restarts.measured; i++) await restart();
   const after = await count();
   return {
     leakedMemory: {
-      value: Math.max(0, (after.heap - before.heap) / 1000 / RESTARTS.measured),
-      note: `${tenths(before.heap / 1e6)} a ${tenths(after.heap / 1e6)} MB en ${RESTARTS.measured} reinicios`,
+      value: keptSince(before.heap, after.heap) / 1000 / restarts.measured,
+      note: `en ${restarts.measured} reinicios, sin contar lo que optimiza el motor`,
     },
     leakedListeners: { value: after.listeners - before.listeners, note: `hay ${after.listeners}` },
     leakedNodes: { value: after.nodes - before.nodes, note: `hay ${after.nodes}` },
@@ -157,13 +156,14 @@ export function measureNet(rule: QueueRule | null): Measures {
   };
 }
 
-export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
+/** With a scenario, only what depends on what is on the screen. Without it, everything, with the load of `estres`. */
+export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | null = null): Promise<Report> {
   const work = lab.work ?? join(ROOT, '.verify/medir');
   const production = join(work, 'produccion'),
     bench = join(work, 'cliente');
   // In CI not even the size of the picture matters.
   const options: Options = {
-    scenario: 'estres',
+    scenario: only ?? 'estres',
     steps: [],
     net: null,
     browser: 'chrome',
@@ -174,27 +174,30 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
   const servers: ScenarioServer[] = [];
   let opened: OpenBrowser | undefined;
   try {
-    await build({
-      root: join(ROOT, 'packages/client'),
-      logLevel: 'error',
-      build: { outDir: production, emptyOutDir: true, reportCompressedSize: false },
-    });
+    if (!only) {
+      await build({
+        root: join(ROOT, 'packages/client'),
+        logLevel: 'error',
+        build: { outDir: production, emptyOutDir: true, reportCompressedSize: false },
+      });
+      lab.spoil?.(production);
+    }
     if (lab.dist) cpSync(lab.dist, bench, { recursive: true });
-    else await buildClient(bench);
-    lab.spoil?.(production);
+    // Whoever chooses a scenario wants to know which file to look at.
+    else await buildClient(bench, { maps: only !== null });
     lab.spoil?.(bench);
     const serve = async (dist: string): Promise<{ server: ScenarioServer; url: string }> => {
       const server = new ScenarioServer(dist);
       servers.push(server);
       return { server, url: await server.listen() };
     };
-    const net = measureNet(lab.rule ?? null);
+    const net = only ? {} : measureNet(lab.rule ?? null);
 
     const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
     opened = await (lab.open?.() ?? openBrowser(options, join(work, 'perfil'), gpu));
     const { browser, tabs } = opened;
-    const { url: productionUrl } = await serve(production);
     const { server, url } = await serve(bench);
+    const productionUrl = only ? null : (await serve(production)).url;
     const page = await tabs.newPage();
     await page.setViewport({ ...options.size, deviceScaleFactor: 1 });
     const cdp = await page.createCDPSession();
@@ -204,17 +207,18 @@ export async function medir(ci: boolean, lab: Lab = {}): Promise<Report> {
     await page.evaluateOnNewDocument(installMeter);
     // Most of the download is waiting to see that nothing else comes. Nothing is timed until both have ended.
     const [download] = await Promise.all([
-      measureDownload(tabs, productionUrl),
-      session.open(url, SCENARIOS.estres, ci),
+      productionUrl === null ? {} : measureDownload(tabs, productionUrl),
+      session.open(url, SCENARIOS[options.scenario], ci),
     ]);
-    const frames = await measureFrames(page, cdp, session, url, !ci);
-    const leaks = await measureLeaks(page, cdp, session, server);
+    const { measures, garbage } = await measureFrames(page, cdp, session, { url, dist: bench, gpu: !ci });
+    const leaks = only ? {} : await measureLeaks(page, cdp, session, server, lab.restarts ?? RESTARTS);
     const errors = [...session.consoleErrors, ...server.errors];
     if (errors.length > 0) throw new Error(`el juego falla mientras se mide: ${errors[0]}`);
     return {
       renderer: session.renderer,
       software: isSoftware(session.renderer),
-      verdicts: judge({ ...frames, ...leaks, ...download, ...net }, ci),
+      verdicts: judge({ ...measures, ...leaks, ...download, ...net }, ci),
+      garbage,
     };
   } finally {
     await opened?.close().catch(() => {});

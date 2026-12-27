@@ -1,6 +1,8 @@
 // `pnpm medir`: performance, leaks, download and network, each one with its budget. Fails when one is over it.
 import { parseArgs } from 'node:util';
+import { SCENARIOS, type ScenarioName } from '../packages/shared/src/scenarios.ts';
 import type { Verdict } from './medir/budgets.ts';
+import type { Garbage } from './medir/garbage.ts';
 import {
   NETWORKS,
   measureCheat,
@@ -13,8 +15,10 @@ import { GAME_RULE, RULES, type QueueRule } from './medir/rules.ts';
 import { medir } from './medir/run.ts';
 
 const USAGE = `uso: pnpm medir [--ci]      mide el juego y falla si algo pasa de su presupuesto (scripts/medir/budgets.ts)
+     pnpm medir <escenario> lo que cuesta dibujar ese, y qué funciones dejan la basura
      pnpm medir red         compara reglas para la cola de órdenes (scripts/medir/rules.ts) con la del juego
-La carga es el escenario estres: mírala con pnpm ver estres.
+Sin escenario, la carga es estres: mírala con pnpm ver estres.
+escenarios: ${Object.keys(SCENARIOS).join(', ')}
 --ci es lo que ejecuta verify: no juzga el tiempo de imagen, porque el servidor de CI dibuja por software, y a la CPU
 solo le pide que no sea un desastre.`;
 
@@ -24,6 +28,33 @@ function line({ ok, label, value, unit, limit, note }: Verdict): string {
   const amount = `${short(value)}${limit === null ? '' : ` / ${limit}`} ${unit}`.trimEnd();
   const mark = ok ? (limit === null ? '-    ' : 'ok   ') : 'FALLO';
   return `${mark} ${label.padEnd(42)} ${amount.padEnd(16)} ${note ?? ''}`.trimEnd();
+}
+
+const ROWS = 12;
+
+/** A function counts what the browser and the engine did for it, but not what the other functions it called did. */
+function table({ rate, shares }: Garbage): string {
+  const row = (part: number, name: string, file = ''): string =>
+    `  ${part.toFixed(2)} ${`${Math.round((100 * part) / rate)}%`.padStart(4)}  ${name.padEnd(28)} ${file}`.trimEnd();
+  const rest = shares.slice(ROWS);
+  const owners = new Map<string, number>();
+  for (const share of shares) {
+    const [owner] = share.file.split('/');
+    owners.set(owner, (owners.get(owner) ?? 0) + share.rate);
+  }
+  const total = [...owners].map(([owner, part]) => `${owner} ${part.toFixed(2)}`).join(' · ');
+  return [
+    `reparto de la basura, en MB/s: ${total}`,
+    ...shares.slice(0, ROWS).map((share) => row(share.rate, share.name, share.file)),
+    ...(rest.length === 0
+      ? []
+      : [
+          row(
+            rest.reduce((sum, share) => sum + share.rate, 0),
+            `otras ${rest.length}`,
+          ),
+        ]),
+  ].join('\n');
 }
 
 function compareRules(): void {
@@ -59,12 +90,18 @@ function compareRules(): void {
 }
 
 let ci = false,
-  red = false;
+  red = false,
+  scenario: ScenarioName | null = null;
 try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { ci: { type: 'boolean' } } });
   ci = values.ci ?? false;
   red = positionals[0] === 'red';
-  if (positionals.length > (red ? 1 : 0) || (red && ci)) throw new Error('argumentos de más');
+  if (positionals.length > 1 || (positionals.length > 0 && ci)) throw new Error('argumentos de más');
+  if (positionals.length > 0 && !red) {
+    const known = (Object.keys(SCENARIOS) as ScenarioName[]).find((name) => name === positionals[0]);
+    if (!known) throw new Error(`"${positionals[0]}" no es un escenario`);
+    scenario = known;
+  }
 } catch (error) {
   console.error(`error: ${error instanceof Error ? error.message : String(error)}\n\n${USAGE}`);
   process.exit(1);
@@ -74,8 +111,9 @@ if (red) compareRules();
 else {
   const start = performance.now();
   try {
-    const { renderer, software, verdicts } = await medir(ci);
+    const { renderer, software, verdicts, garbage } = await medir(ci, {}, scenario);
     for (const verdict of verdicts) console.log(line(verdict));
+    if (scenario) console.log(table(garbage));
     const failed = verdicts.filter((v) => !v.ok).length;
     console.log(
       `${failed === 0 ? 'ok ' : ''}${verdicts.length - failed} de ${verdicts.length} en presupuesto · ` +

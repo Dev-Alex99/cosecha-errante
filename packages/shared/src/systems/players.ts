@@ -24,12 +24,10 @@ export function act(w: World, p: Player, input: PlayerInput): void {
   if (did & Did.Dash) {
     w.begin(p, Deed.Dash, p.crop, next);
     p.invuln = Math.max(p.invuln, PLAYER.dashInvuln);
-    w.emit(Ev.Dash, m.x, m.y, p.id);
   }
   if (did & Did.Fire) {
     w.begin(p, Deed.Fire, p.crop, next);
     w.shoot(slingshot(p.aim), p.id, m.x, m.y);
-    w.emit(Ev.Shoot, m.x, m.y, p.id);
   }
   if (did & Did.Use) {
     w.begin(p, Deed.Use, p.crop, next);

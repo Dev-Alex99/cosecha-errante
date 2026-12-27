@@ -214,8 +214,9 @@ describe('sin nadie activo', () => {
     host.join();
     host.command(0, { t: 'start' });
     host.step();
-    host.input(0, input({ buttons: Btn.Fire }));
-    // The shot is told in the snapshot of an even tick: it is still waiting when the game stops.
+    Object.assign(host.world.players.get(0)!.mover, PLOTS[0]);
+    host.input(0, input({ buttons: Btn.Interact }));
+    // What is planted is told in the snapshot of an even tick: it is still waiting when the game stops.
     host.world.tick = 2;
     host.step();
     expect(host.world.events).toHaveLength(1);

@@ -1,5 +1,4 @@
 import { sec } from '../../config.ts';
-import { Ev } from '../../entities.ts';
 import { launchFlight } from '../../movement.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
@@ -28,9 +27,7 @@ export const corn: CropDef = {
   looted: true,
   awakened: Awakened.Corn,
   use(w, p) {
-    const { x, y } = p.mover;
     for (const shot of volley(p)) w.launch({ owner: p.id, ...shot });
-    w.emit(Ev.Shoot, x, y, p.id);
   },
   volley,
 };

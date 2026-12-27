@@ -1,37 +1,29 @@
-import { ENEMIES, type EnemyView, type World } from '../../packages/shared/src/index.ts';
+import type { GameEvent } from '../../packages/shared/src/index.ts';
 
-/** What enemies had before issue #32: ticks until the blow and, for the awakened chili, ticks left of its charge. */
-const WARNINGS: ReadonlySet<string> = new Set(['warn', 'brace', 'raise', 'eat']);
+/** `Flame`, `Dash` and `Shoot`: issue #53 took them out, because the `Deed` of the player already says the same. */
+const GONE: ReadonlySet<number> = new Set([4, 19, 20]);
 
-type Fields = Record<string, unknown>;
 interface State {
-  enemies: Record<number, Fields>;
+  events: Record<string, GameEvent | number>;
 }
 interface Snapshot {
-  enemies: Map<number, Fields>;
+  events: GameEvent[];
 }
+
+const stays = ({ type }: GameEvent): boolean => !GONE.has(type);
 
 /**
- * Adds to this version the fields that only the other one has and that are now said in another way, so that they are
- * compared as well. Only for the last change of that kind: replace it with the next one.
+ * Makes up for what only the other version has, so that the rest is still compared: here, it takes those events out of
+ * it and closes the gaps. Only for the last change of that kind: replace it with the next one.
  */
-export function addFormerState(w: World, base: unknown, here: unknown): void {
-  const [before, now] = [base as State, here as State];
-  w.enemies.forEach(({ kind, state, age }, i) => {
-    if (!('windup' in (before.enemies[i] ?? {}))) return;
-    const left = (ENEMIES[kind].states[state].ticks ?? 0) - age;
-    Object.assign(now.enemies[i], {
-      windup: WARNINGS.has(state) ? left : 0,
-      charge: state === 'charge' ? left : 0,
-    });
-  });
+export function matchState(base: unknown): void {
+  const state = base as State;
+  const left = Object.values(state.events).filter((e) => typeof e === 'object' && stays(e));
+  state.events = { ...Object.fromEntries(left.entries()), length: left.length };
 }
 
-export function addFormerView(base: unknown, here: unknown): void {
-  if (!base || !here) return;
-  for (const [id, view] of (here as Snapshot).enemies) {
-    if (!('windup' in ((base as Snapshot).enemies.get(id) ?? {}))) continue;
-    const { state } = view as unknown as EnemyView;
-    Object.assign(view, { windup: WARNINGS.has(state), charging: state === 'charge' });
-  }
+export function matchView(base: unknown): void {
+  if (!base) return;
+  const snapshot = base as Snapshot;
+  snapshot.events = snapshot.events.filter(stays);
 }

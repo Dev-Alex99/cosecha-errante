@@ -108,6 +108,18 @@ describe('comparing two versions of the code', () => {
     expect(compare(here, other, recording).differences).toEqual([]);
   });
 
+  it('the events that issue #53 took out do not hide the rest', async () => {
+    const TOLD = 'w.emit(4, 1, 2, 3); if (w.tick % 3 === 0) w.emit(20, 1, 2, 3);';
+    const telling = await versionWith('told', beast(TOLD));
+    const same = compare(telling, here, recording);
+    expect([same.differences, same.ticks]).toEqual([[], play(here, recording).ticks]);
+    const another = await versionWith('told more', beast(`${TOLD} if (w.tick === 435) w.emit(5, 1, 2, 3);`));
+    const { tick, differences } = compare(another, here, recording);
+    expect([tick, differences]).toEqual([435, [{ field: 'estado.events.length', base: '1', here: '0' }]]);
+    // Only what the other version no longer says: if this one said it, it would be new.
+    expect(compare(here, telling, recording).differences[0]?.field).toBe('estado.events.length');
+  });
+
   it('a field that only one version has does not hide the rest', async () => {
     const without = await versionWith('field', ['src/hash.ts', '      burn: number,\n', '']);
     const gone = compare(here, without, recording);

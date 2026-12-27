@@ -4,11 +4,11 @@ import type { Mover } from './movement.ts';
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
 /** The owner of a shot or a wound that is not from any player. */
 export const NO_OWNER = 255;
+/** What a player does by themselves is not here but in `Deed`. */
 export const Ev = {
   Hit: 1,
   Kill: 2,
   Boom: 3,
-  Flame: 4,
   Plant: 5,
   Water: 6,
   Harvest: 7,
@@ -23,8 +23,6 @@ export const Ev = {
   Night: 16,
   Dawn: 17,
   Pickup: 18,
-  Dash: 19,
-  Shoot: 20,
 } as const;
 
 /**

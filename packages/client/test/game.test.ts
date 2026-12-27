@@ -70,7 +70,7 @@ function table() {
     send() {},
     update() {},
     leave: () => Promise.resolve(),
-    sendInput() {},
+    sendInput: (i) => host.input(0, i),
   };
   const view = {
     render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
@@ -265,7 +265,7 @@ it.each([
   ['esquivar', { buttons: Btn.Dash, mx: 127 }, deedCard(Deed.Dash, Crop.Corn)!],
   ['usar maíz', { buttons: Btn.Use, crop: Crop.Corn }, CROP_CARDS[Crop.Corn].use],
 ])('%s se ve y se oye al instante, y no otra vez cuando lo cuenta el servidor', (_, intent, act) => {
-  const { host, game, controls, shown, deliver } = table();
+  const { game, controls, shown, deliver } = table();
   game.welcome(0, 2);
   deliver(4);
   shown.length = heard.length = 0;
@@ -274,7 +274,6 @@ it.each([
   Object.assign(controls, { buttons: 0, mx: 0 });
   expect(shown).toEqual([act]);
   expect(heard.filter((cue) => cue === act.sound)).toHaveLength(1);
-  host.world.emit(intent.buttons === Btn.Dash ? Ev.Dash : Ev.Shoot, 0, 0, 0);
   deliver(12);
   expect(heard.filter((cue) => cue === act.sound)).toHaveLength(1);
 });

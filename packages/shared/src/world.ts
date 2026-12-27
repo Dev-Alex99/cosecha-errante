@@ -41,7 +41,7 @@ import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
 import { stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
-import { nightBudget, stepClock, stepSpawns, type Wave } from './systems/spawns.ts';
+import { hatch, layNests, stepClock, stepSpawns, waveBudget, type Wave } from './systems/spawns.ts';
 
 /**
  * The state of a game and the order of a tick. Each step is in systems/, and what only one crop or enemy does, in
@@ -68,7 +68,7 @@ export class World {
 
   /** Of the players who left this game. Whoever enters next takes one, so leaving never heals nor revives. */
   private readonly bodies: Player[] = [];
-  private readonly wave: Wave = { budget: 0, timer: 0 };
+  private readonly wave: Wave = { budget: 0, timer: 0, worked: 0 };
   private nextId = 1;
   private rngState: number;
 
@@ -134,10 +134,9 @@ export class World {
 
   /** What is left of the night adapts to whoever has to survive it. */
   private changeTeam(change: () => void): void {
-    const budget = (): number => nightBudget(this.day, this.activePlayers(), this.difficulty);
-    const before = budget();
+    const before = waveBudget(this, this.wave);
     change();
-    this.wave.budget *= budget() / before;
+    this.wave.budget *= waveBudget(this, this.wave) / before;
   }
 
   /** Before the game starts. */
@@ -146,7 +145,9 @@ export class World {
   }
 
   start(): void {
-    if (this.phase === Phase.Lobby) this.phase = Phase.Playing;
+    if (this.phase !== Phase.Lobby) return;
+    this.phase = Phase.Playing;
+    layNests(this);
   }
 
   /** Only one of those on offer: the order comes from the client. */
@@ -243,7 +244,8 @@ export class World {
   spawnEnemy(kind: EnemyKind, x: number, y: number, force = false): Enemy | null {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
     const def = ENEMIES[kind];
-    const hp = def.hp * (1 + 0.15 * Math.max(0, this.activePlayers() - 1));
+    // One unit breaks a nest, however many they are.
+    const hp = def.family === 'nest' ? def.hp : def.hp * (1 + 0.15 * Math.max(0, this.activePlayers() - 1));
     const e: Enemy = {
       id: this.newId(),
       kind,
@@ -256,6 +258,7 @@ export class World {
       state: Object.keys(def.states)[0],
       age: 0,
       cooldown: sec(0.7),
+      brood: 0,
       dx: 0,
       dy: 0,
       burn: 0,
@@ -266,14 +269,22 @@ export class World {
     return e;
   }
 
-  /** The blow pushes it `knock` towards (dx, dy). `by` is the player who gets the credit, or NO_OWNER. */
+  /** The blow pushes it `knock` towards (dx, dy). One that does nothing is told with a 0. `by` is the player who gets the credit, or NO_OWNER. */
   hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
     if (!canBeHit(e)) return;
-    const d = Math.hypot(dx, dy) || 1;
+    const def = ENEMIES[e.kind];
+    if (def.family === 'nest') damage -= def.armour;
+    if (damage <= 0) {
+      this.emit(Ev.Hit, e.x, e.y, 0, e.kind);
+      return;
+    }
     e.hp -= damage;
     e.hurt = 4;
-    e.kx += (dx / d) * knock;
-    e.ky += (dy / d) * knock;
+    if (!def.rooted) {
+      const d = Math.hypot(dx, dy) || 1;
+      e.kx += (dx / d) * knock;
+      e.ky += (dy / d) * knock;
+    }
     if (by !== NO_OWNER) e.lastHitBy = by;
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
     if (e.hp <= 0) this.killEnemy(e);
@@ -290,6 +301,12 @@ export class World {
       for (let i = 0; i < n; i++) this.dropPickup(def.crop, e.x, e.y);
     } else if (def.family === 'parasite' && this.random() < LOOT_CHANCE)
       this.dropPickup(LOOT[Math.floor(this.random() * LOOT.length)], e.x, e.y);
+    else if (def.family === 'nest') def.crack(e);
+  }
+
+  /** The next one comes out of an open nest. */
+  hatch(nest: Enemy): void {
+    hatch(this, nest);
   }
 
   dropPickup(crop: CropKind, x: number, y: number): void {

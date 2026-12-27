@@ -39,7 +39,7 @@ import {
   type Projectile,
   type Snapshot,
 } from '@ce/shared';
-import { spillText } from './alerts.ts';
+import { nestText, newsOf, spillText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
@@ -321,9 +321,8 @@ export class Game {
     if (e.type === Ev.Hit) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
     if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
-    else if (e.type === Ev.Night) this.hud.banner(`Cae la noche ${e.a}`);
-    else if (e.type === Ev.Dawn) this.hud.banner(`Amanece el día ${e.a}`);
-    else if (e.type === Ev.Awaken) this.hud.banner(`¡${CROPS[e.a].name} despierta!`, 1.6);
+    const news = newsOf(e, this.latest?.night ?? false);
+    if (news) this.hud.banner(...news);
   }
 
   /**
@@ -429,7 +428,7 @@ export class Game {
         : farm.food >= 99
           ? 'La bestia está llena'
           : `${E} · Alimentar con ${name}`;
-    if (plot < 0) return '';
+    if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop);
     const p = farm.plots[plot],
       crop = CROPS[p.crop].name.toLowerCase();
     if (p.stage === Stage.Empty) return `${E} · Plantar ${name}`;

@@ -12,6 +12,8 @@ export interface Policy {
   feed: readonly [from: number, to: number] | null;
   /** Steps back from enemies and dodges the blows it sees coming, not always in time. If not, it goes for them. */
   careful: boolean;
+  /** When it breaks nests by day: with nothing else to do and enough food and weapons, as soon as it can, or never. */
+  nests: 'spare' | 'always' | 'never';
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -19,9 +21,9 @@ export interface Strategy extends Partial<Policy> {
   uncoordinated?: true;
   /**
    * Who loses the connection: `all` of them for 20 s, in the second night, or the `last` one from the first night on,
-   * in teams of two or more.
+   * in teams of two or more. With `nights`, that one hides: it goes away at every nightfall and is back at dawn.
    */
-  away?: 'all' | 'last';
+  away?: 'all' | 'last' | 'nights';
 }
 
 /** Reads the situation. */
@@ -31,6 +33,7 @@ export const ADAPTIVE: Policy = {
   shoot: 'worth',
   feed: [82, 97],
   careful: true,
+  nests: 'spare',
 };
 
 /**
@@ -50,6 +53,9 @@ export const STRATEGIES = {
   sinComida: { feed: null },
   sinGranja: { plants: [] },
   temeraria: { harvest: 'awaken', shoot: 'never', careful: false },
+  sinNidos: { nests: 'never' },
+  nidosYa: { nests: 'always' },
+  seEsconde: { away: 'nights' },
   todosFuera: { away: 'all' },
   faltaUno: { away: 'last' },
   medio: { uncoordinated: true },
@@ -58,4 +64,5 @@ export const STRATEGIES = {
 export type StrategyName = keyof typeof STRATEGIES;
 
 /** Whether a team of that size can play it: alone, whoever leaves stops the game. */
-export const suits = (strategy: Strategy, players: number): boolean => strategy.away !== 'last' || players > 1;
+export const suits = (strategy: Strategy, players: number): boolean =>
+  players > 1 || !(strategy.away === 'last' || strategy.away === 'nights');

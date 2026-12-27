@@ -6,6 +6,7 @@ import {
   DT,
   ENEMIES,
   Ev,
+  Nest,
   PEBBLE,
   PLAYER,
   Phase,
@@ -15,6 +16,7 @@ import {
   type PlayerInput,
   type Projectile,
   type World,
+  sec,
 } from '../src/index.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
@@ -45,7 +47,20 @@ export interface Usage {
   awakened: number;
   /** Most enemies at once. */
   crowd: number;
+  /** Nests broken before the night. */
+  nests: number;
+  /**
+   * Part of the time by day, from 0 to 1, that the players who are standing have been `STILL`: neither walking nor
+   * pressing anything. And the part that they do something with someone else who also does, at less than `NEAR`.
+   */
+  idle: number;
+  together: number;
 }
+
+/** Two of them fit on the same screen from much further: this is helping each other. */
+const NEAR = 40;
+/** Ticks. Less than that is only the pause between two actions. */
+const STILL = sec(0.5);
 
 type Weapon = 'sling' | 'plants' | number;
 interface Share {
@@ -78,14 +93,21 @@ export function measure(w: World): Usage {
     bites: 0,
     awakened: 0,
     crowd: 0,
+    nests: 0,
+    idle: 0,
+    together: 0,
   };
+  /** Ticks by day of all the players, and the last one at which each did something. */
+  const day = { all: 0, idle: 0, together: 0 };
+  const active = new Map<number, number>();
 
   /** The enemies, the last time their life was counted. */
   let known = new Map<number, Seen>();
   /** Credits what each enemy lost since then. One that is no longer there lost all it had. */
   const credit = (sharesOf: (enemy: Seen) => Share[]): void => {
     const now = new Map<number, Seen>();
-    for (const { id, kind, x, y, hp, burn } of w.enemies) now.set(id, { kind, x, y, hp: Math.max(0, hp), burn });
+    for (const { id, kind, x, y, hp, burn } of w.enemies)
+      if (kind !== Nest.Nest) now.set(id, { kind, x, y, hp: Math.max(0, hp), burn });
     for (const [id, enemy] of known) {
       const lost = enemy.hp - (now.get(id)?.hp ?? 0);
       if (lost <= 0) continue;
@@ -102,6 +124,7 @@ export function measure(w: World): Usage {
   const apply = w.applyInput.bind(w);
   w.applyInput = (id: number, input: PlayerInput) => {
     const p = w.players.get(id);
+    if (input.mx !== 0 || input.my !== 0 || input.buttons !== 0) active.set(id, w.tick);
     const useCd = p?.mover.useCd ?? 0,
       units = total(w.stock),
       { food } = w,
@@ -119,6 +142,17 @@ export function measure(w: World): Usage {
       usage.harvested[stages[plot] === Stage.Restless ? 'restless' : 'ripe'] += total(w.stock) - units + Number(shot);
   };
 
+  const spend = (): void => {
+    const here = [...w.players.values()].filter((p) => !p.absent && !p.downed);
+    const busy = here.filter(({ id }) => w.tick - (active.get(id) ?? 0) < STILL).map(({ mover }) => mover);
+    const beside = busy.filter((a) => busy.some((b) => a !== b && Math.hypot(a.x - b.x, a.y - b.y) < NEAR));
+    day.all += here.length;
+    day.idle += here.length - busy.length;
+    day.together += beside.length;
+    usage.idle = day.idle / Math.max(1, day.all);
+    usage.together = day.together / Math.max(1, day.all);
+  };
+
   const step = w.step.bind(w);
   w.step = () => {
     const playing = w.phase === Phase.Playing;
@@ -128,6 +162,7 @@ export function measure(w: World): Usage {
     for (const s of w.projectiles) if (w.players.has(s.owner)) shots.push({ ...s });
     const { beastHp } = w;
     const dying = w.pickups.filter(({ life }) => life <= 1).map(({ id }) => id);
+    if (!w.night) spend();
     const falls = [...w.players.values()].map((p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }));
     step();
     if (!playing) return;
@@ -149,10 +184,11 @@ export function measure(w: World): Usage {
     });
 
     let bitten = false;
-    for (const { type } of w.events.slice(seen)) {
+    for (const { type, a } of w.events.slice(seen)) {
       if (type === Ev.HeartHurt) bitten = true;
       else if (type === Ev.Awaken) usage.awakened++;
       else if (type === Ev.Down) usage.downs++;
+      else if (type === Ev.Kill && a === Nest.Nest && !w.night) usage.nests++;
     }
     let alone = false;
     for (const { p, ...before } of falls) {

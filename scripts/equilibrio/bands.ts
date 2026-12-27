@@ -12,40 +12,40 @@ export const BANDS_ORIGIN = 'victorias, el objetivo (40-60%); lo demás, lo que 
  * the balance has moved. A metric without a band is shown but not judged.
  */
 export const BANDS: Bands = [
-  // Measured: 54%, 340 s, 51, 49, 6.0, 0.13
+  // Measured: 53%, 335 s, 50, 51, 5.4, 0.11
   {
     victorias: [40, 60],
-    segundos: [325, 355],
+    segundos: [320, 350],
     vidaBestia: [35, 67],
-    bajas: [43, 55],
-    despertadas: [4.5, 8],
+    bajas: [44, 57],
+    despertadas: [3.8, 7],
     caidas: [0, 0.4],
   },
-  // Measured: 57%, 351 s, 46, 154, 11.2, 0.28
+  // Measured: 53%, 358 s, 44, 202, 8.7, 0.12
   {
     victorias: [40, 60],
-    segundos: [338, 365],
-    vidaBestia: [30, 62],
-    bajas: [142, 166],
-    despertadas: [9, 13.5],
-    caidas: [0, 0.6],
+    segundos: [344, 372],
+    vidaBestia: [28, 60],
+    bajas: [188, 216],
+    despertadas: [6.8, 10.6],
+    caidas: [0, 0.5],
   },
-  // Measured: 52%, 371 s, 84, 185, 3.6, 1.26
+  // Measured: 48%, 382 s, 79, 234, 3.6, 1.1
   {
     victorias: [40, 60],
-    segundos: [358, 385],
-    vidaBestia: [65, 103],
-    bajas: [170, 200],
+    segundos: [368, 396],
+    vidaBestia: [60, 98],
+    bajas: [216, 252],
     despertadas: [2, 5.5],
-    caidas: [0.8, 1.8],
+    caidas: [0.6, 1.6],
   },
-  // Measured: 54%, 389 s, 89, 245, 5.5, 2.2
+  // Measured: 50%, 402 s, 78, 330, 3.8, 2.2
   {
     victorias: [40, 60],
-    segundos: [376, 402],
-    vidaBestia: [70, 108],
-    bajas: [228, 262],
-    despertadas: [3.5, 7.5],
-    caidas: [1.5, 3],
+    segundos: [388, 416],
+    vidaBestia: [60, 98],
+    bajas: [310, 350],
+    despertadas: [2.2, 5.5],
+    caidas: [1.4, 2.8],
   },
 ];

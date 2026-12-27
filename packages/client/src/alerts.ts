@@ -1,5 +1,19 @@
-import { BARN, CROPS, ENEMIES, PICKUP, TICK_RATE, roomIn, type Snapshot } from '@ce/shared';
+import {
+  BARN,
+  CHILI_CONE,
+  CROPS,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  PICKUP,
+  TICK_RATE,
+  roomIn,
+  type GameEvent,
+  type Snapshot,
+} from '@ce/shared';
 import { ENEMY_CARDS } from './entities/index.ts';
+import { keyName } from './input.ts';
 
 // What the rules ask the player to notice, in words.
 
@@ -27,4 +41,29 @@ export function spillText(units: number, stock: readonly number[]): string {
   const room = roomIn(stock);
   if (units <= room) return '';
   return room === 0 ? ' · al suelo: no cabe' : ` · caben ${room} de ${units}`;
+}
+
+/** Next to a nest by day. Stones and corn bounce off it, and nothing else on the screen would say what does not. */
+export function nestText(
+  { night, enemies }: Pick<Snapshot, 'night' | 'enemies'>,
+  stock: readonly number[],
+  at: { x: number; y: number },
+  crop: number,
+): string {
+  const near = [...enemies.values()].some(
+    (e) => e.kind === EnemyKind.Nest && e.state === 'shut' && Math.hypot(e.x - at.x, e.y - at.y) < CHILI_CONE.range,
+  );
+  if (!near || night) return '';
+  if (crop === Crop.Corn || stock[crop] === 0) return 'Nido: ábrelo con chile o calabaza';
+  return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
+}
+
+/** What is said in large letters about something that happens, and for how many seconds. */
+export function newsOf({ type, a }: GameEvent, night: boolean): [text: string, seconds?: number] | null {
+  if (type === Ev.Night) return [`Cae la noche ${a}`];
+  if (type === Ev.Dawn) return [`Amanece el día ${a}`];
+  if (type === Ev.Awaken) return [`¡${CROPS[a].name} despierta!`, 1.6];
+  // At nightfall all of them open, and the night already has its own.
+  if (type === Ev.Kill && a === EnemyKind.Nest && !night) return ['¡Nido abierto! Estos ya no vendrán de noche', 2];
+  return null;
 }

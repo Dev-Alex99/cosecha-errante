@@ -59,7 +59,9 @@ function fillStore(w: World): void {
   w.stock[Crop.Pumpkin] = BARN - 8;
 }
 
+/** The nests have already let out all they had. */
 function fallNight(w: World, day: number, elapsed: number): void {
+  w.enemies = [];
   w.day = day;
   w.night = true;
   w.clock = elapsed;
@@ -77,7 +79,9 @@ function surround(w: World, count: number, from: number, to: number, kinds: read
 const { Tick, Wasp, Locust, Corn, Chili, Pumpkin } = EnemyKind;
 /** In more or less the proportions of a real night. */
 const HORDE: readonly EnemyKind[] = [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin];
-const EVERY_KIND = [...HORDE, ...Object.values(EnemyKind).filter((kind) => !HORDE.includes(kind))];
+/** All that comes at night: nests are of the day. */
+const COMERS = Object.values(EnemyKind).filter((kind) => ENEMIES[kind].family !== 'nest');
+const EVERY_KIND = [...HORDE, ...COMERS.filter((kind) => !HORDE.includes(kind))];
 
 export const SCENARIOS = {
   /** A new game, still in the lobby: whoever uses it goes through the real start. */
@@ -175,16 +179,38 @@ export const SCENARIOS = {
     },
   },
 
-  /** One of each kind and nobody else, to look at what each one does. New ones appear here by themselves. */
+  /**
+   * By day, a nest of each: shut, about to break because it burns, and already open. Two players are next to the first
+   * one, where corn does nothing and chilli and pumpkin break it.
+   */
+  nidos: {
+    seed: 7,
+    players: 2,
+    setUp: (w) => {
+      w.start();
+      w.clock = sec(20);
+      fillStore(w);
+      w.enemies = [];
+      const [, burning, broken] = [-60, 40, 160].map((x) => w.spawnEnemy(EnemyKind.Nest, x, 110)!);
+      for (const nest of w.enemies) nest.brood = 6;
+      burning.burn = sec(1.5);
+      burning.hp = 5;
+      w.killEnemy(broken);
+      w.events.length = 0;
+      place(w, 0, -110, 100);
+      place(w, 1, -20, 120);
+    },
+  },
+
+  /** One of each kind that comes at night and nobody else, to look at what each one does. New ones appear here by themselves. */
   enemigos: {
     seed: 7,
     players: 1,
     setUp: (w) => {
-      const kinds = Object.values(EnemyKind);
       w.start();
       fallNight(w, 2, 0);
       fillStore(w);
-      surround(w, kinds.length, 0.6, 0.75, kinds);
+      surround(w, COMERS.length, 0.6, 0.75, COMERS);
     },
   },
 

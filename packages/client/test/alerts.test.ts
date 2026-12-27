@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { BARN, EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
-import { alarmText, spillText, storeText } from '../src/alerts.ts';
+import { BARN, CHILI_CONE, Crop, EnemyKind, Ev, type EnemyView, type Snapshot } from '@ce/shared';
+import { alarmText, nestText, newsOf, spillText, storeText } from '../src/alerts.ts';
 
 it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () => {
   const with_ = (...enemies: Partial<EnemyView>[]): Snapshot =>
@@ -22,4 +22,32 @@ it('antes de cosechar dice lo que no cabe', () => {
   expect(spillText(3, [BARN - 3, 0, 0])).toBe('');
   expect(spillText(3, [BARN - 1, 0, 0])).toBe(' · caben 1 de 3');
   expect(spillText(3, [BARN, 0, 0])).toBe(' · al suelo: no cabe');
+});
+
+it('junto a un nido cerrado dice qué lo abre, solo de día', () => {
+  const at = (x: number, o: Partial<EnemyView> = {}, night = false) => ({
+    night,
+    enemies: new Map([[1, { kind: EnemyKind.Nest, state: 'shut', x, y: 10, ...o } as EnemyView]]),
+  });
+  const me = { x: 0, y: 10 },
+    full = [2, 2, 2];
+  expect(nestText(at(40), full, me, Crop.Chili)).toBe('Clic der. · Abrir el nido con chile');
+  expect(nestText(at(40), full, me, Crop.Pumpkin)).toBe('Clic der. · Abrir el nido con calabaza');
+  // What bounces, and what there is none of.
+  expect(nestText(at(40), full, me, Crop.Corn)).toBe('Nido: ábrelo con chile o calabaza');
+  expect(nestText(at(40), [2, 0, 2], me, Crop.Chili)).toBe('Nido: ábrelo con chile o calabaza');
+  expect(nestText(at(CHILI_CONE.range + 1), full, me, Crop.Chili)).toBe('');
+  expect(nestText(at(40, { state: 'open' }), full, me, Crop.Chili)).toBe('');
+  expect(nestText(at(40, { kind: EnemyKind.Tick }), full, me, Crop.Chili)).toBe('');
+  expect(nestText(at(40, {}, true), full, me, Crop.Chili)).toBe('');
+});
+
+it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido que se abre de día', () => {
+  const news = (type: number, a: number, night = false) => newsOf({ type, x: 0, y: 0, a, target: 0 }, night)?.[0];
+  expect(news(Ev.Night, 2)).toBe('Cae la noche 2');
+  expect(news(Ev.Dawn, 3)).toBe('Amanece el día 3');
+  expect(news(Ev.Awaken, Crop.Chili)).toBe('¡Chile despierta!');
+  expect(news(Ev.Kill, EnemyKind.Nest)).toBe('¡Nido abierto! Estos ya no vendrán de noche');
+  expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeUndefined();
+  expect(news(Ev.Kill, EnemyKind.Tick)).toBeUndefined();
 });

@@ -48,6 +48,7 @@ function alone(): World {
   const w = new World(1);
   w.addPlayer(0);
   w.start();
+  w.enemies = [];
   w.plots.forEach((plot) => (plot.stage = Stage.Empty));
   return w;
 }
@@ -138,6 +139,7 @@ describe('el aviso de un golpe', () => {
     const w = new World(1);
     for (const id of [0, 1]) w.addPlayer(id);
     w.start();
+    w.enemies = [];
     Object.assign(w.players.get(0)!.mover, { x: 100 - distance, y: 0 });
     Object.assign(w.players.get(1)!.mover, { x: 100 + other, y: 0 });
     const enemy = w.spawnEnemy(kind, 100, 0)!;

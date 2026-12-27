@@ -92,6 +92,10 @@ function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
     if (!away) return;
     const ids = [...players.keys()];
     const who = away === 'all' ? ids : ids.slice(-1);
+    if (away === 'nights') {
+      for (const id of who) host.setAbsent(id, night);
+      return;
+    }
     if (left === 0 && night && day === (away === 'all' ? 2 : 1)) {
       left = seq;
       for (const id of who) host.setAbsent(id, true);

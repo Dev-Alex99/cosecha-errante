@@ -20,7 +20,11 @@ export type AwakenedKind = (typeof Awakened)[keyof typeof Awakened];
 export const Boss = {} as const;
 export type BossKind = (typeof Boss)[keyof typeof Boss];
 
-export const EnemyKind = { ...Parasite, ...Awakened, ...Boss } as const;
+/** Reserved: 21 to 23. */
+export const Nest = { Nest: 21 } as const;
+export type NestKind = (typeof Nest)[keyof typeof Nest];
+
+export const EnemyKind = { ...Parasite, ...Awakened, ...Boss, ...Nest } as const;
 export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
 
 /** What flies. Free from 5. */

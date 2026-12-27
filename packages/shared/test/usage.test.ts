@@ -193,7 +193,7 @@ describe('the strategies', () => {
     expect(away.won).toBe(all.won);
     // The game after coming back is another one: the beast may eat a little sooner or later.
     expect(Math.abs(away.seconds - all.seconds)).toBeLessThan(10);
-    expect(playRun(3, 1, 'faltaUno').kills).toBeLessThan(0.9 * all.kills);
+    expect(playRun(2, 1, 'faltaUno').kills).toBeLessThan(0.9 * playRun(2, 1, 'adaptativa').kills);
   });
 
   it('play the same game with the same seed', () => {

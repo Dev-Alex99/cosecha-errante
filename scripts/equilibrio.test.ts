@@ -39,6 +39,9 @@ const GAME: RunResult = {
   alone: 0,
   awakened: 50,
   crowd: 0,
+  nests: 0,
+  idle: 0,
+  together: 0,
   maxBytes: 0,
   hash: '',
 };
@@ -150,6 +153,10 @@ describe('the strategies against the one that adapts', () => {
     expect(alarms(teams)).toEqual(['madura gana 40 puntos más que adaptativa con 1 jugador']);
     const old = teamsWinning({ adaptativa: [100, 100], sinGranja: [0, 95], medio: [100], faltaUno: [100] });
     expect(alarms(old)).toEqual(['ignorar la granja (sinGranja) gana con 2 jugadores']);
+    // Hiding at night is a choice, and losing the connection is not.
+    expect(alarms(teamsWinning({ adaptativa: [0, 50], seEsconde: [0, 90] }))).toEqual([
+      'seEsconde gana 40 puntos más que adaptativa con 2 jugadores',
+    ]);
     // They are not rules: whoever leaves plays as the one that adapts.
     expect(alarms(teamsWinning({ adaptativa: [10], medio: [90], todosFuera: [90] }))).toEqual([]);
   });

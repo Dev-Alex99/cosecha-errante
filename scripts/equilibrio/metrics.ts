@@ -35,6 +35,9 @@ export const METRICS = {
   caidas: { read: (r) => r.downs, unit: 'veces' },
   segundosCaidos: { read: (r) => r.down, unit: 'de todos los jugadores' },
   sinAyuda: { read: (r) => r.alone, unit: 'vida que cuesta a la bestia levantarse solo' },
+  nidosRotos: { read: (r) => r.nests, unit: 'antes de que anochezca' },
+  ocioDeDia: { read: (r) => r.idle * 100, unit: '% del día, quietos y sin tocar nada' },
+  juntosDeDia: { read: (r) => r.together * 100, unit: '% del día, haciendo algo al lado de otro que también' },
 } as const satisfies Record<string, MetricDef>;
 
 export type Metric = keyof typeof METRICS;

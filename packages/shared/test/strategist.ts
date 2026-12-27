@@ -10,6 +10,8 @@ import {
   DAY_TICKS,
   EnemyKind,
   MOUTH,
+  NESTS,
+  Nest,
   PLOTS,
   Stage,
   angleDiff,
@@ -22,6 +24,7 @@ import {
   type PlayerInput,
   type World,
 } from '../src/index.ts';
+import { canBeBroken } from './bot.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
 
@@ -49,6 +52,9 @@ const CARE = 4;
 const LAST = 4;
 /** Seconds of food that must be left over to wait for a ripe plant. */
 const HOLD = 12;
+/** Seconds of food and units in the store that must be left over to break a nest. */
+const CALM = 22;
+const ARMED = 3;
 /** Plants waiting for one player over which some of them would wake up. */
 const PILE = 3;
 /** Seconds of food that `missing` plants for. */
@@ -110,7 +116,7 @@ export class Team {
     const before = this.seen;
     this.tick = w.tick;
     this.seen = new Map(w.enemies.map(({ id }) => [id, before.get(id) ?? w.tick]));
-    this.noticed = w.enemies.filter(({ id }) => w.tick - this.seen.get(id)! >= SKILL.react);
+    this.noticed = w.enemies.filter(({ id, kind }) => kind !== Nest.Nest && w.tick - this.seen.get(id)! >= SKILL.react);
   }
 }
 
@@ -158,6 +164,7 @@ class Strategist {
       () => this.feed(w, p, input),
       () => this.collect(w, p.mover, input),
       () => this.farm(w, p, foes, input),
+      () => this.breakNest(w, p, input),
       () => this.approach(p.mover, foes, input),
     ];
     tasks.some((starts) => starts());
@@ -376,7 +383,7 @@ class Strategist {
     if (best < 0) return false;
     if (w.plots[best].stage === Stage.Empty) {
       input.buttons &= ~Btn.Use;
-      input.crop = plants === 'missing' ? missing(w) : plants[(best + w.day) % plants.length];
+      input.crop = plants === 'missing' ? missing(w, this.policy) : plants[(best + w.day) % plants.length];
     }
     // The key acts on the closest plot, so it has to be really close.
     if (go(p.mover, PLOTS[best], 5, input)) this.act(w, SKILL.pause, input);
@@ -397,6 +404,29 @@ class Strategist {
     const dark = w.night ? foes.length > 2 * w.activePlayers() : DAY_TICKS - w.clock < wait + sec(5);
     const unarmed = w.night && sum(w.stock) < 3;
     return piling || dark || unarmed || secondsOfFood(w) * sec(1) < wait + sec(HOLD);
+  }
+
+  /** The team goes for one, the closest to all of them, and whoever gets there first breaks it. */
+  private breakNest(w: World, p: Player, input: PlayerInput): boolean {
+    const { nests } = this.policy;
+    const shut = w.enemies.filter(canBeBroken);
+    const fighting = w.enemies.length > shut.length;
+    if (nests === 'never' || w.night || shut.length === 0 || fighting) return false;
+    const crop = w.stock[Crop.Chili] > 0 ? Crop.Chili : Crop.Pumpkin;
+    if (w.stock[crop] === 0) return false;
+    const team = [...w.players.values()].filter((q) => !q.absent);
+    const ready = team.every((q) => !q.downed) && sum(w.stock) >= ARMED && secondsOfFood(w) >= CALM;
+    if (nests === 'spare' && !ready) return false;
+    const walk = (nest: Point): number => sum(team.map((q) => distance(q.mover, nest)));
+    const nest = shut.reduce((a, b) => (walk(b) < walk(a) ? b : a));
+    const reach = CHILI_CONE.range - 5;
+    if (!go(p.mover, nest, reach - 5, input)) return true;
+    const first = team.find((q) => !q.downed && distance(q.mover, nest) <= reach);
+    if (first !== p || p.mover.useCd > 0 || nest.burn > 0) return true;
+    input.crop = crop;
+    input.buttons |= Btn.Use;
+    this.aim(p.mover, nest, input);
+    return true;
   }
 
   private act(w: World, pause: number, input: PlayerInput): void {
@@ -421,8 +451,11 @@ const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 35, [Crop.Pumpkin]: 55 };
 const LIFE_PER_COST = 24;
 const CROPS_SHARE = 0.5;
 
-/** What the team will lack first, counting what already grows: food for a minute, or weapons for the coming night. */
-function missing(w: World): CropKind {
+/**
+ * What the team will lack first, counting what already grows: food for a minute, weapons for the coming night, or what
+ * breaks the nests.
+ */
+function missing(w: World, { nests }: Policy): CropKind {
   const units = CROPS.map(({ yield: units }, crop) => {
     const growing = w.plots.filter((plot) => plot.stage !== Stage.Empty && plot.crop === crop).length;
     return w.stock[crop] + growing * units;
@@ -432,11 +465,18 @@ function missing(w: World): CropKind {
   const life = nightBudget(w.day, players, w.difficulty) * LIFE_PER_COST * CROPS_SHARE;
   const harm = sum(units.map((n, crop) => n * HARM[crop as CropKind])) / life;
   const lack = (have: number): number => Math.max(0.05, 1 - have / 2);
+  // At night, those of the next day.
+  const shut = w.enemies.filter(canBeBroken).length || players;
+  const keys = (units[Crop.Chili] + units[Crop.Pumpkin]) / shut;
+  const breaks = (crop: number): number =>
+    nests === 'never' || crop === Crop.Corn ? 0 : (NESTS.share * lack(keys)) / shut;
   const free = Math.max(1, BARN * (0.6 + 0.7 * players) - sum(units));
   const value = CROPS.map(
     (c, crop) =>
       (Math.min(free, c.yield) *
-        ((lack(food) * c.food) / hunger(players) / FORESEEN + (lack(harm) * HARM[crop as CropKind]) / life)) /
+        ((lack(food) * c.food) / hunger(players) / FORESEEN +
+          (lack(harm) * HARM[crop as CropKind]) / life +
+          breaks(crop))) /
       // With few plots each, what is scarce is the ground; with many, the hands.
       ((c.grow * players) / PLOTS.length + sec(CARE)),
   );

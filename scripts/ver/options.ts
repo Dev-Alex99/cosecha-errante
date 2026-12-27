@@ -59,6 +59,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'pelea-48': 'captura',
   anochecer: 'rafaga:12:300:todo',
   juntos: 'captura',
+  nidos: 'captura apuntar:-60:110 usar:1 rafaga:8:60:nest usar:2 rafaga:12:200:todo captura',
   enemigos: 'captura esperar:2000 captura esperar:2000 captura',
   derrota: 'captura esperar:2000 captura',
   'cuatro-jugadores': 'captura',

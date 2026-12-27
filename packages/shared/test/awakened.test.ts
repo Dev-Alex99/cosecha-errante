@@ -6,6 +6,8 @@ function playing(): World {
   const w = new World(7);
   w.addPlayer(0);
   w.start();
+  // The nests have their own tests.
+  w.enemies = [];
   return w;
 }
 function standOn(w: World, x: number, y: number): void {

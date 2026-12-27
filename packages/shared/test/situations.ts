@@ -7,6 +7,7 @@ import {
   EnemyKind,
   Ev,
   MAX_ENEMIES,
+  Nest,
   NO_OWNER,
   PLAYER,
   Phase,
@@ -39,6 +40,9 @@ export const SITUATIONS: readonly string[] = [
   ...AWAKENED.map(([name]) => `${name} awake and nobody standing`),
   'an awakened plant nobody attends bites the heart',
   'a harvest does not fit in the store',
+  'a nest is broken by day',
+  'a nest opens by itself at night',
+  'a stone bounces off a nest',
   'the high difficulty',
   'as many enemies as the game allows',
   'a plant wakes up over the limit of enemies',
@@ -131,6 +135,12 @@ export function situationsOf(recording: Recording): Set<string> {
       'an awakened plant nobody attends bites the heart',
     );
     saw(w.room() === 0 && w.events.some((e) => e.type === Ev.Harvest), 'a harvest does not fit in the store');
+    const broken = w.events.some((e) => e.type === Ev.Kill && e.a === Nest.Nest);
+    saw(broken, w.night ? 'a nest opens by itself at night' : 'a nest is broken by day');
+    saw(
+      w.events.some((e) => e.type === Ev.Hit && e.a === 0 && e.target === Nest.Nest),
+      'a stone bounces off a nest',
+    );
     saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');
     saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');
     saw(w.enemies.length > MAX_ENEMIES, 'a plant wakes up over the limit of enemies');

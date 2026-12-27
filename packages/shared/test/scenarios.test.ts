@@ -4,6 +4,7 @@ import {
   CROPS,
   Crop,
   ENEMIES,
+  EnemyKind,
   MAX_ENEMIES,
   MAX_PLAYERS,
   PLAYER,
@@ -18,6 +19,8 @@ import {
 import { SCENARIOS, buildWorld, type ScenarioName } from '../src/scenarios.ts';
 import { botInput } from './bot.ts';
 
+/** Of all the enemies, those that come at night. */
+const COMERS = Object.values(EnemyKind).filter((kind) => ENEMIES[kind].family !== 'nest');
 const names = Object.keys(SCENARIOS) as ScenarioName[];
 
 /** The bytes of every snapshot while bots play: equal bytes mean the same game. */
@@ -65,7 +68,9 @@ describe('escenarios', () => {
     for (let i = 0; i < CROPS[Crop.Pumpkin].restless; i++) w.step();
     const sorted = (kinds: number[]): number[] => kinds.toSorted((a, b) => a - b);
     const others = CROPS.filter((crop) => crop !== CROPS[Crop.Corn]).map((crop) => crop.awakened);
-    expect(sorted(w.enemies.map((e) => e.kind))).toEqual(sorted(others));
+    expect(sorted(w.enemies.map((e) => e.kind).filter((kind) => ENEMIES[kind].family === 'awakened'))).toEqual(
+      sorted(others),
+    );
   });
 
   it('escasez tiene el almacén lleno, cosas en el suelo y una planta que muerde el corazón si nadie va', () => {
@@ -85,7 +90,7 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS['noche-48']);
     expect(w).toMatchObject({ phase: Phase.Playing, night: true });
     expect(w.enemies).toHaveLength(MAX_ENEMIES);
-    expect(new Set(w.enemies.map((e) => e.kind)).size).toBe(Object.keys(ENEMIES).length);
+    expect(new Set(w.enemies.map((e) => e.kind)).size).toBe(COMERS.length);
     expect(decodeSnapshot(encodeSnapshot(w)).enemies.size).toBe(MAX_ENEMIES);
   });
 
@@ -127,7 +132,19 @@ describe('escenarios', () => {
 
   it('enemigos trae uno de cada', () => {
     const w = buildWorld(SCENARIOS.enemigos);
-    expect(w.enemies.map((e) => e.kind).toSorted((a, b) => a - b)).toEqual(Object.keys(ENEMIES).map(Number));
+    expect(w.enemies.map((e) => e.kind).toSorted((a, b) => a - b)).toEqual(COMERS);
+  });
+
+  it('nidos enseña uno cerrado, otro que arde y se abre, y otro del que ya salen', () => {
+    const w = buildWorld(SCENARIOS.nidos);
+    expect(w.night).toBe(false);
+    const [shut, burning, open] = w.enemies;
+    expect([shut, burning, open].map((e) => e.state)).toEqual(['shut', 'shut', 'open']);
+    for (let i = 0; i < 2 * TICK_RATE; i++) w.step();
+    expect([shut.state, burning.state]).toEqual(['shut', 'open']);
+    expect(w.enemies.length).toBeGreaterThan(6);
+    // The first one is within reach of somebody.
+    expect(Math.hypot(w.players.get(0)!.mover.x - shut.x, w.players.get(0)!.mover.y - shut.y)).toBeLessThan(80);
   });
 
   it('en derrota la bestia cae en menos de dos segundos si nadie actúa', () => {

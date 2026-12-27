@@ -8,8 +8,6 @@ import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
 
 type EventKind = (typeof Ev)[keyof typeof Ev];
 
-const DONE_BY_SOMEONE: Act = { show: null, clip: null, sound: 'silent' };
-
 const fruit = (crop: number) => pictureOf(CROP_CARDS[crop as CropKind].pickup.lie);
 
 /** All of them but the blows an enemy takes and its death, which are in its card. */
@@ -75,10 +73,6 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
     show: (fx, x, y) => fx.puff(x, y - 4, 0xffe28a, 4, 30),
     sound: 'pickup',
   },
-  // Whoever does these is seen and heard doing them: they are in the cards of the players and of the crops.
-  [Ev.Dash]: DONE_BY_SOMEONE,
-  [Ev.Shoot]: DONE_BY_SOMEONE,
-  [Ev.Flame]: DONE_BY_SOMEONE,
 };
 
 /** `onlyKnown` (known.ts) leaves only events, enemies and crops that are here. */

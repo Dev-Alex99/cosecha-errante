@@ -1,5 +1,4 @@
 import { sec } from '../../config.ts';
-import { Ev } from '../../entities.ts';
 import { angleDiff } from '../../movement.ts';
 import type { CropDef } from '../defs.ts';
 import { Awakened } from '../ids.ts';
@@ -19,7 +18,6 @@ export const chili: CropDef = {
   awakened: Awakened.Chili,
   use(w, p) {
     const { x, y } = p.mover;
-    w.emit(Ev.Flame, x, y, Math.round(((p.aim + Math.PI) / (Math.PI * 2)) * 255) & 255);
     for (const e of w.targets()) {
       const dx = e.x - x,
         dy = e.y - y,

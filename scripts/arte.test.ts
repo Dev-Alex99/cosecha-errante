@@ -303,7 +303,8 @@ describe('the table of what is missing', () => {
       'Disparos Bomb.spent',
       'Bestia go.effect',
       'Bestia pain.effect',
-      ...['Flame', 'Night', 'Dawn', 'Dash', 'Shoot'].map((name) => `Sucesos ${name}`),
+      'Sucesos Night',
+      'Sucesos Dawn',
     ]);
     expect(new Set(all.map(({ who, what }) => `${who} ${what}`)).size).toBe(all.length);
   });

@@ -97,11 +97,17 @@
                 "regex": "^@ce/client|/client/",
                 "message": "The server never imports the client: move the shared part to @ce/shared."
               },
-              { "regex": "/shared/", "message": "Import from '@ce/shared', not from its files." }
+              { "regex": "/shared/", "message": "Import from '@ce/shared', not from its files." },
+              {
+                "regex": "^(node:)?child_process$",
+                "importNames": ["spawn", "fork", "exec", "execFile"],
+                "message": "Start the server with start (test/real-server.ts), which ends it however the test ends."
+              }
             ]
           }
         ]
       }
-    }
+    },
+    { "files": ["packages/server/test/real-server.ts"], "rules": { "no-restricted-imports": "off" } }
   ]
 }

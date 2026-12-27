@@ -260,7 +260,7 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
     );
   });
 
-  it('killed half-way, it leaves the worktree as it was and nothing running', async ({ expect }) => {
+  it('killed half-way, it leaves the worktree as it was and nothing running', async ({ expect, onTestFinished }) => {
     const dir = newRepository('killed');
     // Only once broken does it take longer than anyone waits for it here.
     place(dir, {
@@ -283,6 +283,7 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
       const { romper } = await import(${JSON.stringify(join(ROOT, 'scripts/romper/run.ts'))});
       await romper(${JSON.stringify(options)}, console.log, ${JSON.stringify(dir)});`;
     const child = spawn(process.execPath, ['--input-type=module', '-e', script], { stdio: 'ignore' });
+    onTestFinished(() => void child.kill('SIGKILL'));
     const work = join(dir, '.verify/romper');
     const running = (): string[] =>
       spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' })

@@ -1,43 +1,13 @@
-import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { connect as connectTcp, createServer, type AddressInfo } from 'node:net';
-import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
-import { expect, it, type TestContext } from 'vitest';
+import { expect, it } from 'vitest';
 import { PROTOCOL_VERSION } from '@ce/shared';
-import type { LogEvent } from '../src/log.ts';
+import { start } from './real-server.ts';
 
-const ENTRY = fileURLToPath(new URL('../src/index.ts', import.meta.url));
 const CREATE = JSON.stringify({ v: PROTOCOL_VERSION, t: 'create', name: 'Ana' });
 const HANDSHAKE =
   'GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
   'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n';
-
-interface Running {
-  child: ChildProcess;
-  /** Its log, one line at a time. */
-  next: () => Promise<LogEvent>;
-}
-
-/** Starts the real server, as tools do, until the test ends. */
-function start(
-  { onTestFinished }: TestContext,
-  port: number,
-  nodeOptions: string[] = [],
-  env: NodeJS.ProcessEnv = {},
-): Running {
-  const child = spawn(process.execPath, [...nodeOptions, ENTRY], {
-    env: { ...process.env, PORT: String(port), LISTEN_HOST: '127.0.0.1', ...env },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  onTestFinished(async () => {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    child.kill();
-    await once(child, 'exit');
-  });
-  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-  return { child, next: async () => JSON.parse((await lines.next()).value) as LogEvent };
-}
 
 it.concurrent('with PORT=0 logs the real port first, then one JSON line per event', async (test) => {
   const { next } = start(test, 0);
@@ -211,4 +181,13 @@ it.concurrent('takes the address of the player from where the environment says, 
   expect(await nextOfWrong()).toMatchObject({ event: 'error', message: expect.stringContaining('PROXY_ADDRESSES') });
   if (child.exitCode === null) await once(child, 'exit');
   expect(child.exitCode).toBe(1);
+});
+
+it.concurrent('of a test whose process is killed, ends too', async (test) => {
+  const { child, next } = start(test, 0);
+  expect(await next()).toMatchObject({ event: 'start' });
+  const exited = once(child, 'exit');
+  // What the server sees when there is nobody left to stop it.
+  child.disconnect();
+  expect(await exited).toEqual([0, null]);
 });

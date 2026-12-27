@@ -15,6 +15,9 @@ const COPIED = [
   'packages/shared/test/tsconfig.json',
   'packages/server/tsconfig.json',
   'packages/client/tsconfig.json',
+  'packages/shared/package.json',
+  'packages/server/package.json',
+  'packages/client/package.json',
   'scripts/files.mjs',
   'scripts/typecheck.mjs',
   'scripts/check-files.mjs',
@@ -194,11 +197,20 @@ describe('check-files rejects', () => {
     expect(check('check-files', path, 'export {};\n')).toContain('Vitest does not run this test');
   });
 
+  it.each([
+    ['the client from shared', 'shared', "import '../../client/src/hud.ts';"],
+    ['the client from the server, by its path', 'server', "readFileSync('packages/client/src/hud.ts');"],
+    ['the server from the client', 'client', "await import('@ce/server');"],
+  ])('a test that uses a package its own does not: %s', (_name, owner, line) => {
+    expect(check('check-files', `packages/${owner}/test/a.ts`, line)).toContain(`${owner} does not use`);
+  });
+
   it('nothing else: a justified exception and a test in its place pass', () => {
     const directive = `// ${disable}-next-line no-restricted-properties -- agreed in the issue\n`;
     expect(check('check-files', file, directive + code)).toBe('ok');
     expect(check('oxlint', file, directive + code)).toBe('ok');
-    expect(check('check-files', 'packages/client/test/a.test.ts', 'export {};\n')).toBe('ok');
+    const usual = "import '@ce/shared';\nimport '../src/a.ts';\nimport '../../client/src/a.ts';\n";
+    expect(check('check-files', 'packages/client/test/a.test.ts', usual)).toBe('ok');
   });
 });
 

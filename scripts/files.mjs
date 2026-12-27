@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { globSync, readFileSync, readdirSync } from 'node:fs';
 
 /** The only place tests live. Vitest runs exactly these; check-files.mjs rejects tests anywhere else. */
 export const TEST_FILES = ['packages/*/test/**/*.test.ts', 'scripts/**/*.test.ts'];
@@ -27,3 +27,27 @@ export function listFiles(dir = '') {
 
 /** @param {string} path */
 export const isCode = (path) => /\.[cm]?[jt]sx?$/.test(path);
+
+/**
+ * Each folder of packages/ with all the others it uses, as their package.json say. Lint keeps it true, so what changes in
+ * any other cannot reach it.
+ *
+ * @returns {Map<string, Set<string>>}
+ */
+export function packageUses() {
+  const direct = new Map(
+    globSync('packages/*/package.json').map((path) => {
+      const { dependencies, devDependencies } = JSON.parse(readFileSync(path, 'utf8'));
+      const names = Object.keys({ ...dependencies, ...devDependencies });
+      return [path.split('/')[1], names.filter((name) => name.startsWith('@ce/')).map((name) => name.slice(4))];
+    }),
+  );
+  return new Map(
+    [...direct.keys()].map((name) => {
+      const all = new Set(direct.get(name));
+      // A set also goes through what is added meanwhile.
+      for (const used of all) for (const next of direct.get(used) ?? []) all.add(next);
+      return [name, all];
+    }),
+  );
+}

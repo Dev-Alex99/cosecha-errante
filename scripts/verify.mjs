@@ -1,10 +1,12 @@
-// `pnpm verify`: the gate every change must pass, identical locally and in CI.
+// `pnpm verify`: the gate every change must pass. CI runs the same with every test; here, those of the packages that the
+// change cannot reach are left out, and it says so.
 // One line per phase, the full output in .verify/<phase>.log, and it stops at the first failure.
 import { spawn } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { closeSync, globSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
-import { LIMIT, slowNotice } from './gate.mjs';
+import { TEST_FILES, packageUses } from './files.mjs';
+import { LIMIT, changedFiles, outOfReach, slowNotice } from './gate.mjs';
 
 /**
  * The lanes run at the same time, and never use more than three cores together: Vitest takes two. The other lane takes
@@ -28,6 +30,14 @@ const DETAILS = [
 // Start clean, so that a log always belongs to this run. The pictures of `pnpm ver` stay: someone may be looking at them.
 mkdirSync('.verify', { recursive: true });
 for (const file of readdirSync('.verify')) if (file.endsWith('.log')) rmSync(`.verify/${file}`);
+
+const uses = packageUses();
+const changed = process.env.CI ? null : changedFiles();
+const skipped = changed ? outOfReach(changed, uses) : [];
+const kept = [...uses.keys()].filter((name) => !skipped.includes(name)).map((name) => `packages/${name}/`);
+/** Vitest runs the files whose path contains one of these, or all of them. Its --exclude does nothing to its projects.
+ * @type {Record<string, string[]>} */
+const ARGUMENTS = { test: skipped.length > 0 ? ['scripts/', ...kept] : [] };
 
 /** @type {Set<import('node:child_process').ChildProcess>} */
 const running = new Set();
@@ -63,7 +73,10 @@ async function run(phase) {
   const fd = openSync(log, 'w');
   const start = performance.now();
   // The scripts of package.json, without the third of a second that pnpm takes to start each one.
-  const child = spawn(process.execPath, ['--run', phase], { stdio: ['ignore', fd, fd], detached: true });
+  const child = spawn(process.execPath, ['--run', phase, '--', ...(ARGUMENTS[phase] ?? [])], {
+    stdio: ['ignore', fd, fd],
+    detached: true,
+  });
   running.add(child);
   /** @type {{ status: number | null, error?: Error }} */
   const { status, error } = await new Promise((resolve) => {
@@ -104,9 +117,18 @@ await Promise.all(
 if (!stopping) {
   const seconds = (performance.now() - start) / 1000;
   console.log(`ok    all in ${seconds.toFixed(1)}s`);
-  const slowest = /^\s*Slowest\s+(.+)$/m.exec(stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8')))?.[1];
+  const log = stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8'));
+  const slowest = /^\s*Slowest\s+(.+)$/m.exec(log)?.[1];
   if (slowest) console.log(`      slowest test files: ${slowest}`);
-  const notice = slowNotice(seconds, process.env.CI ? LIMIT.ci : LIMIT.here, loadavg()[0], availableParallelism());
+  if (skipped.length > 0) {
+    // From what Vitest says that it ran, not from what it was asked.
+    const ran = Number(/^\s*Test Files\s.*\((\d+)\)$/m.exec(log)?.[1]);
+    const all = globSync(TEST_FILES).length;
+    console.log(
+      `skip  ${all - ran} of ${all} test files, those of ${skipped.join(' and ')}: they use nothing that changed. CI runs them; here, \`pnpm test\`.`,
+    );
+  }
+  const notice = process.env.CI ? null : slowNotice(seconds, LIMIT, loadavg()[0], availableParallelism());
   if (notice) notices.push(notice);
   for (const line of notices) console.log(line);
 }

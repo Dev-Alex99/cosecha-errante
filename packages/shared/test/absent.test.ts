@@ -45,7 +45,7 @@ function place(host: GameHost, id: number, x: number, y: number): void {
 function run(host: GameHost, ticks: number): void {
   for (let i = 0; i < ticks; i++) host.step();
 }
-/** What the coming night will spend on enemies if everything that appears dies at once. */
+/** What the coming night will spend on enemies, in nests or not, if everything that appears dies at once. */
 function nightCost(host: GameHost, during: (tick: number) => void = () => {}): number {
   const w = host.world;
   w.clock = DAY_TICKS - 1;
@@ -57,7 +57,7 @@ function nightCost(host: GameHost, during: (tick: number) => void = () => {}): n
       const def = ENEMIES[e.kind];
       if (def.family === 'parasite') cost += def.cost;
     }
-    w.enemies = [];
+    w.enemies = w.enemies.filter((e) => ENEMIES[e.kind].family === 'nest');
     w.food = 60;
     w.distance = 0;
     host.step();

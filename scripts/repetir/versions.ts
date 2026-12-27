@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { linkModules } from '../romper/copy.ts';
 
 export const ROOT = resolve(import.meta.dirname, '../..');
 export const OUT = join(ROOT, '.verify/repetir');
@@ -50,15 +51,41 @@ export function isBehind(commit: string): boolean {
   }
 }
 
+/** Writes some folders of a commit in another place, without touching this worktree. */
+function unpack(commit: string, to: string, ...paths: string[]): void {
+  mkdirSync(to, { recursive: true });
+  const tar = join(to, 'commit.tar');
+  git('archive', '--output', tar, commit, ...paths);
+  execFileSync('tar', ['-xf', tar, '-C', to]);
+  rmSync(tar);
+}
+
+/**
+ * The whole game of a commit, with its tools, ready to build and play. Its dependencies are the ones installed here:
+ * what a different version of them changes is not seen.
+ */
+export function unpackGame(commit: string, to: string): void {
+  unpack(commit, to, 'packages', 'scripts', 'package.json', 'tsconfig.base.json');
+  linkModules(ROOT, to);
+}
+
+/** Whether a commit asks for other dependencies than this worktree. */
+export function hasOtherModules(commit: string): boolean {
+  try {
+    git('diff', '--quiet', commit, '--', 'pnpm-lock.yaml');
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /** Takes packages/shared out of a commit, without touching this worktree. Returns the folder; it is kept for later. */
 export function extract(commit: string): string {
   const dir = join(OUT, commit);
   if (!existsSync(dir)) {
     const partial = `${dir}.${process.pid}`;
-    mkdirSync(partial, { recursive: true });
     try {
-      git('archive', '--output', join(partial, 'shared.tar'), commit, 'packages/shared', 'tsconfig.base.json');
-      execFileSync('tar', ['-xf', join(partial, 'shared.tar'), '-C', partial]);
+      unpack(commit, partial, 'packages/shared', 'tsconfig.base.json');
       // At once, so that nobody finds half a version.
       if (!existsSync(dir)) renameSync(partial, dir);
     } finally {

@@ -34,7 +34,14 @@ export interface Options {
   size: { width: number; height: number };
 }
 
+/** Two versions to be compared: a commit and this copy. */
+export interface Contest {
+  against: string;
+  games: Options[];
+}
+
 export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720]
+     pnpm ver <escenarios|todos> --contra <commit> [--pasos "..."] [--red ms,variación] [--tam 1280x720]
 escenarios: ${Object.keys(SCENARIOS).join(', ')}
 pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300, y=-172..172, con el corazón en 0,0):
   mover:<w|a|s|d|wa|wd|sa|sd>[:ms]   sin ms sigue andando durante los pasos siguientes, hasta mover:alto
@@ -49,6 +56,9 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
 Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomba desde el principio.
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
 estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye. sonido.wav es la mezcla.
+--contra juega lo mismo con el código de ese commit y con el de esta copia, con sus cambios sin guardar, y compara cada
+cuadro, punto por punto. Si alguno cambia, termina con 1 y deja el primero en .verify/ver/contra/<escenario>/. La
+interfaz se compara aparte, tras cada paso. Sin --pasos, el jugador hace un poco de todo.
 El tiempo es simulado: los fps que salen en la captura no dicen nada del rendimiento.`;
 
 const DEFAULT_STEPS: Record<ScenarioName, string> = {
@@ -66,6 +76,10 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   estres: 'captura',
   ausente: 'captura',
 };
+
+/** A bit of everything the player can do, for whoever compares two versions. */
+const TOUR =
+  'disparar:600 usar:1 mover:d:400 usar:2 captura mover:wa:400 usar:3 esquivar:s disparar:600 interactuar esperar:800 captura';
 
 const MAX_MS = 120_000;
 
@@ -137,35 +151,61 @@ export function parseSteps(text: string): Step[] {
   return steps;
 }
 
+const SHARED_FLAGS = {
+  pasos: { type: 'string' },
+  red: { type: 'string' },
+  tam: { type: 'string', default: '1280x720' },
+} as const;
+const ALL = Object.keys(SCENARIOS) as ScenarioName[];
+
+function readNet(red: string | undefined): Net | null {
+  if (red === undefined) return null;
+  const [ms, jitter = '0', ...rest] = red.split(',');
+  if (rest.length > 0) throw new Error('--red: usa ms,variación');
+  const net = { ms: whole(ms, 0, 2000, '--red'), jitter: whole(jitter, 0, 2000, '--red') };
+  if (net.jitter > net.ms) throw new Error('--red: la variación no puede superar al retraso');
+  return net;
+}
+
+function readSize(tam: string): Options['size'] {
+  const [width, height, ...rest] = tam.split('x');
+  if (height === undefined || rest.length > 0) throw new Error('--tam: usa ANCHOxALTO, por ejemplo 1280x720');
+  return { width: whole(width, 320, 3840, '--tam'), height: whole(height, 240, 2160, '--tam') };
+}
+
 export function parseOptions(argv: string[]): Options {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: {
-      pasos: { type: 'string' },
-      red: { type: 'string' },
-      navegador: { type: 'string', default: 'chrome' },
-      tam: { type: 'string', default: '1280x720' },
-    },
+    options: { ...SHARED_FLAGS, navegador: { type: 'string', default: 'chrome' } },
   });
   if (positionals.length !== 1) throw new Error('hace falta un escenario');
-  const scenario = oneOf(positionals[0], Object.keys(SCENARIOS) as ScenarioName[], 'escenario');
-
-  let net: Options['net'] = null;
-  if (values.red !== undefined) {
-    const [ms, jitter = '0', ...rest] = values.red.split(',');
-    if (rest.length > 0) throw new Error('--red: usa ms,variación');
-    net = { ms: whole(ms, 0, 2000, '--red'), jitter: whole(jitter, 0, 2000, '--red') };
-    if (net.jitter > net.ms) throw new Error('--red: la variación no puede superar al retraso');
-  }
-  const [width, height, ...rest] = values.tam.split('x');
-  if (height === undefined || rest.length > 0) throw new Error('--tam: usa ANCHOxALTO, por ejemplo 1280x720');
-
+  const scenario = oneOf(positionals[0], ALL, 'escenario');
   return {
     scenario,
+    net: readNet(values.red),
     steps: parseSteps(values.pasos ?? DEFAULT_STEPS[scenario]),
-    net,
     browser: oneOf(values.navegador, BROWSERS, '--navegador'),
-    size: { width: whole(width, 320, 3840, '--tam'), height: whole(height, 240, 2160, '--tam') },
+    size: readSize(values.tam),
   };
+}
+
+/** Null if it is not asked to compare. */
+export function parseContest(argv: string[]): Contest | null {
+  if (!argv.some((arg) => arg.startsWith('--contra'))) return null;
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { ...SHARED_FLAGS, contra: { type: 'string' } },
+  });
+  if (!values.contra) throw new Error('--contra: falta el commit');
+  if (positionals.length === 0) throw new Error('hace falta un escenario, varios o "todos"');
+  const names = positionals.join() === 'todos' ? ALL : positionals.map((name) => oneOf(name, ALL, 'escenario'));
+  const shared = {
+    steps: parseSteps(values.pasos ?? TOUR),
+    net: readNet(values.red),
+    browser: 'chrome' as const,
+    size: readSize(values.tam),
+  };
+  return { against: values.contra, games: [...new Set(names)].map((scenario) => ({ scenario, ...shared })) };
 }

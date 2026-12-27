@@ -62,6 +62,14 @@ class Pairing {
   }
 }
 
+/** Where the state of two games differs, each one read by its own version. */
+export function stateDifferences(base: unknown, here: unknown): Difference[] {
+  const pairing = new Pairing();
+  matchState(base);
+  pairing.walk('estado', base, here);
+  return pairing.differences;
+}
+
 function brief(value: unknown): string {
   if (value === undefined) return 'no está';
   return typeof value === 'number' || typeof value === 'boolean' ? String(value) : 'está';

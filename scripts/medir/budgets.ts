@@ -1,9 +1,19 @@
-/** A result fails when it is over `max`. With `--ci` it is judged by `ci`: null means that software drawing says nothing. */
-export interface Budget {
-  label: string;
-  unit: string;
+/** What a measure may be, here and in CI, which draws by software on a slower machine. Null: there it says nothing. */
+export interface Limit {
   max: number;
   ci: number | null;
+}
+
+/** The one that applies. Without a second argument, that of the machine it runs on. */
+export const limitOf = ({ max, ci }: Limit, inCI = Boolean(process.env.CI)): number | null => (inCI ? ci : max);
+
+/** Written so that NaN, a measure that went wrong, fails. */
+export const within = (value: number, limit: number | null): boolean => limit === null || value <= limit;
+
+/** A result fails when it is over `max`, and with `--ci`, over `ci`. */
+export interface Budget extends Limit {
+  label: string;
+  unit: string;
 }
 
 /**
@@ -61,8 +71,7 @@ export function judge(measures: Measures, ci: boolean): Verdict[] {
     const measure = measures[name];
     if (!measure) return [];
     const budget: Budget = BUDGETS[name];
-    const limit = ci ? budget.ci : budget.max;
-    // Written so that NaN, a measure that went wrong, fails.
-    return [{ ...budget, ...measure, name, limit, ok: limit === null || measure.value <= limit }];
+    const limit = limitOf(budget, ci);
+    return [{ ...budget, ...measure, name, limit, ok: within(measure.value, limit) }];
   });
 }

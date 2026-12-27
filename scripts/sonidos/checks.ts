@@ -1,26 +1,31 @@
 import type { SoundName } from '../../packages/client/src/sound/sounds.ts';
 import { MAX_VOICES, type Voice } from '../../packages/client/src/sound/voices.ts';
+import { limitOf, within, type Limit } from '../medir/budgets.ts';
 import { only, type Request, type SoundLab } from './lab.ts';
 import { RATE, joinOf, loudest, loudness, standsOut, truePeak } from './measure.ts';
 import type { Order } from './page.ts';
 
-/** What a mix has to be like. In dB, except where it says otherwise. */
+const same = (max: number): Limit => ({ max, ci: max });
+
+/** What a mix may be like at most. In dB, except where it says otherwise. */
 export const LIMITS = {
   /** The limiter is at -1.5. Between samples a wave can go a little higher, and over 0 it breaks. */
-  peak: -1,
+  peak: same(-1),
   /** A sound that starts later than this, in seconds, seems to answer late. */
-  silence: 0.03,
+  silence: same(0.03),
   /** Of the wave where a loop joins, in times what it usually moves. */
-  join: 1.5,
-  /** Thirds of an octave in which a warning has to be over the rest. */
-  bands: 2,
-  /** Of a processor core, with every voice sounding. */
-  load: 0.05,
-  /** The same in CI, whose processor is slower and also draws the game: only that it is no disaster, as in `medir`. */
-  loadInCI: 0.25,
+  join: same(1.5),
+  /**
+   * Of a processor core, with every voice sounding. The one of CI is slower and also draws the game: there it only says
+   * that it is no disaster, as in `medir`.
+   */
+  load: { max: 0.05, ci: 0.25 },
   /** In MB, once decoded: all of it is in memory at once. */
-  memory: 90,
-} as const;
+  memory: same(90),
+} as const satisfies Record<string, Limit>;
+
+/** Thirds of an octave in which a warning has to be over the rest, at least. */
+const BANDS = 2;
 
 export interface Check {
   ok: boolean;
@@ -126,7 +131,7 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
       }),
     );
     say(
-      silence <= LIMITS.silence &&
+      within(silence, limitOf(LIMITS.silence)) &&
         levels.every(Number.isFinite) &&
         takes.every(([from, s]) => (from + s) * RATE <= wave[0].length + 1),
       `${name.padEnd(14)} ${String(takes.length).padStart(2)} tomas de ${takes[0][1].toFixed(2)} s · ` +
@@ -141,7 +146,7 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
     }
     const join = joinOf(wave, from, to);
     say(
-      join <= LIMITS.join,
+      within(join, limitOf(LIMITS.join)),
       `${file.padEnd(14)} bucle de ${one(to - from)} s · ${one(loudness(wave) + gain)} LUFS · salto al repetir: ${one(join)}`,
     );
   }
@@ -153,19 +158,19 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   let load = first;
   for (let i = 0; i < 2; i++) load = Math.min(load, (await lab.mix(loud, SECONDS, { loops: true })).load);
   const peak = truePeak(channels);
-  say(peak <= LIMITS.peak, `${MAX_VOICES} voces a la vez: pico de ${one(peak)} dB, como mucho ${LIMITS.peak}`);
   say(
-    load <= (process.env.CI ? LIMITS.loadInCI : LIMITS.load),
-    `${MAX_VOICES} voces a la vez: ${one(load * 100)}% de un núcleo`,
+    within(peak, limitOf(LIMITS.peak)),
+    `${MAX_VOICES} voces a la vez: pico de ${one(peak)} dB, como mucho ${limitOf(LIMITS.peak)}`,
   );
+  say(within(load, limitOf(LIMITS.load)), `${MAX_VOICES} voces a la vez: ${one(load * 100)}% de un núcleo`);
   const memory = files.reduce((sum, { bytes }) => sum + bytes, 0) / 1e6;
-  say(memory <= LIMITS.memory, `${one(memory)} de ${LIMITS.memory} MB en memoria`);
+  say(within(memory, limitOf(LIMITS.memory)), `${one(memory)} de ${limitOf(LIMITS.memory)} MB en memoria`);
 
   for (const name of ['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn'] as const) {
     if (!sounds[name]) continue;
     const { bands, over } = await warningOver(lab, name, FIGHT, 0.9);
     say(
-      bands >= LIMITS.bands,
+      bands >= BANDS,
       `${name} contra ti, en plena pelea: se distingue en ${bands} tercios de octava, ${one(over)} dB sobre todo lo demás junto`,
     );
   }

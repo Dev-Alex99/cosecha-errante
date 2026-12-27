@@ -107,7 +107,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     const all: Request[] = Array.from({ length: MAX_VOICES }, () => [0, 'boom']);
     const { channels } = await lab.mix(lab.orders(all), 1);
     expect(toDb(Math.max(...channels[0].map(Math.abs)))).toBeLessThan(-1.4);
-    expect(truePeak(channels)).toBeLessThanOrEqual(LIMITS.peak);
+    expect(truePeak(channels)).toBeLessThanOrEqual(LIMITS.peak.max);
     const { channels: free } = await lab.mix(lab.orders(all), 1, { limited: false });
     expect(truePeak(free)).toBeGreaterThan(10);
   });
@@ -322,8 +322,8 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
 
   it('the join of a loop that does not fit is noticed', () => {
     const wave = tone(200, 1.3, -10);
-    expect(joinOf([wave], 0.1, 1.1)).toBeLessThan(LIMITS.join);
-    expect(joinOf([wave], 0.1, 1.1013)).toBeGreaterThan(LIMITS.join);
+    expect(joinOf([wave], 0.1, 1.1)).toBeLessThan(LIMITS.join.max);
+    expect(joinOf([wave], 0.1, 1.1013)).toBeGreaterThan(LIMITS.join.max);
   });
 
   it('when a voice falls for another, only the one that matters goes on', async () => {

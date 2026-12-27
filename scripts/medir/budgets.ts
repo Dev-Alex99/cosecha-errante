@@ -18,7 +18,11 @@ export const BUDGETS = {
    */
   image: { label: 'CPU + GPU por cuadro, mediana', unit: 'ms', max: 5, ci: null },
   draws: { label: 'llamadas de dibujo, máximo', unit: '', max: 12, ci: 12 },
-  garbage: { label: 'basura', unit: 'MB/s', max: 8, ci: 8 },
+  /**
+   * It is 3.5, and 4 with every body drawn in its four layers. A fifth shape in the scene (`Layers`) adds 2. Ours: the
+   * audit said 8.
+   */
+  garbage: { label: 'basura', unit: 'MB/s', max: 5, ci: 5 },
 
   /** The audit saw no leaks: about 7 kB for each restart, and nothing else. */
   leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 15, ci: 15 },

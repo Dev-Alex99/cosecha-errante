@@ -1,7 +1,8 @@
-import type { Container, Sprite, Texture } from 'pixi.js';
+import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { ClipArt, Frame } from '../art/atlas.ts';
 import type { LayerName } from '../art/drawing.ts';
 import type { Stance } from './clips.ts';
+import type { Standing } from './crowd.ts';
 import { addSprite, type Layers } from './layers.ts';
 
 /** The name (`label`) of the sprites that shine by themselves: no light changes their colour. */
@@ -19,20 +20,29 @@ export class Figure {
   /** Of its entity, when it is drawn. */
   private tall = 0;
   private readonly rest: Partial<Record<Exclude<LayerName, 'body'>, Sprite>> = {};
+  /** Those that stand among the bodies: none if it has another parent. */
+  private readonly standing: Standing[] = [];
   private readonly layers: Layers;
-  private readonly parent: Container;
+  private readonly parent: Container | null;
   private readonly hold: number;
 
   /**
    * Another `parent` for what does not stand among the bodies. `hold` is the height a still image is held by, from 0
    * (its top) to 1: a clip brings its own.
    */
-  constructor(layers: Layers, empty: Texture, { parent = layers.bodies, hold = 1 } = {}) {
+  constructor(layers: Layers, empty: Texture, { parent, hold = 1 }: { parent?: Container; hold?: number } = {}) {
     this.layers = layers;
-    this.parent = parent;
+    this.parent = parent ?? null;
     this.hold = hold;
-    this.body = addSprite(parent, empty);
+    this.body = this.add(empty, 0);
     this.body.visible = false;
+  }
+
+  private add(texture: Texture, over: number): Sprite {
+    const s = new Sprite(texture);
+    if (this.parent) this.parent.addChild(s);
+    else this.standing.push(this.layers.crowd.add(s, over));
+    return s;
   }
 
   /** From the feet to the top, for what goes over it. */
@@ -60,7 +70,8 @@ export class Figure {
   private spriteOf(layer: Exclude<LayerName, 'body'>, wanted: boolean): Sprite | undefined {
     const known = this.rest[layer];
     if (known || !wanted) return known;
-    const s = addSprite(layer === 'ground' ? this.layers.shadows : this.parent, this.body.texture);
+    const { texture } = this.body;
+    const s = layer === 'ground' ? addSprite(this.layers.shadows, texture) : this.add(texture, OVER[layer]);
     if (layer === 'glow') s.label = GLOW;
     this.rest[layer] = s;
     return s;
@@ -106,9 +117,7 @@ export class Figure {
 
   /** How far down it stands: it covers whoever is higher. */
   set depth(y: number) {
-    this.body.zIndex = y;
-    if (this.rest.team) this.rest.team.zIndex = y + OVER.team;
-    if (this.rest.glow) this.rest.glow.zIndex = y + OVER.glow;
+    for (const one of this.standing) one.depth = y + one.over;
   }
 
   set alpha(alpha: number) {
@@ -117,6 +126,7 @@ export class Figure {
   }
 
   destroy(): void {
+    for (const one of this.standing) this.layers.crowd.remove(one);
     this.body.destroy();
     for (const layer in this.rest) this.rest[layer as keyof typeof this.rest]!.destroy();
   }

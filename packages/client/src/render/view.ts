@@ -123,6 +123,7 @@ export class View {
     // After the light, so that the night does not hide what there is to pick up.
     if (f) this.farm.drawPickups(f);
     fx.step(dt);
+    this.layers.crowd.sort();
     this.app.render();
   }
 

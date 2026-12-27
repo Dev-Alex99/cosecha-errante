@@ -1,9 +1,17 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import type { Assets } from '../art/atlas.ts';
+import { Crowd } from './crowd.ts';
 import type { Fx } from './fx.ts';
 import type { Lights } from './lights.ts';
 
-/** The order in which things cover each other, from the bottom up. */
+/**
+ * The order in which things cover each other, from the bottom up.
+ *
+ * Everything in the scene has one of four shapes, that is, the same fields in the same order: `Container`, `Sprite`,
+ * `TilingSprite` (the land) and `Mesh` (the night). Pixi moves them all with the same function, and once V8 has seen
+ * five there, each sprite that moves leaves garbage in every frame: 2 MB/s with 48 enemies. A fifth class does it, and
+ * so does a `zIndex`, a mask or a field of our own in only some of them.
+ */
 export class Layers {
   readonly world = new Container();
   readonly land = new Container();
@@ -14,8 +22,9 @@ export class Layers {
   readonly halos = new Container();
   /** Rings: where a blow will land, who is who and which plot is at hand. */
   readonly marks = new Container();
-  /** Ordered by zIndex, that is, by how far down they stand. Their tint is set again in each frame, and `Lights` shades it. */
-  readonly bodies = new Container({ sortableChildren: true });
+  /** Whoever is in `crowd`, in its order. Their tint is set again in each frame, and `Lights` shades it. */
+  readonly bodies = new Container();
+  readonly crowd = new Crowd(this.bodies);
   readonly shots = new Container();
   readonly fx = new Container();
 

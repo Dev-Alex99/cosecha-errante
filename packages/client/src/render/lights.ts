@@ -1,8 +1,9 @@
-import type { Container, Renderer, Sprite } from 'pixi.js';
+import type { Renderer, Sprite } from 'pixi.js';
 import type { Assets } from '../art/atlas.ts';
 import { MEADOW } from '../entities/sky.ts';
 import { Darkness } from './darkness.ts';
 import { GLOW } from './figure.ts';
+import type { Crowd } from './crowd.ts';
 import { addSprite, type Layers } from './layers.ts';
 import { Shade } from './shade.ts';
 
@@ -92,16 +93,14 @@ export class Lights {
   /** When every light is in: the floor and the bodies take them. The rectangle is the part of the world on the screen. */
   end(left: number, top: number, width: number, height: number): void {
     for (let i = this.shown; i < this.halos.length; i++) this.halos[i].visible = false;
-    shadeBodies(this.shade, this.layers.bodies);
+    shadeBodies(this.shade, this.layers.crowd);
     this.darkness.draw(this.shade, left, top, width, height);
   }
 }
 
 /** Each one says its own colour again in every frame, and how far down it stands. What shines by itself keeps its own. */
-export function shadeBodies(shade: Shade, { children }: Container): void {
+export function shadeBodies(shade: Shade, { all }: Crowd): void {
   if (shade.dark === 0) return;
-  for (let i = 0; i < children.length; i++) {
-    const body = children[i];
-    if (body.visible && body.label !== GLOW) body.tint = shade.tint(body.x, body.zIndex, body.tint);
-  }
+  for (const { sprite, depth } of all)
+    if (sprite.visible && sprite.label !== GLOW) sprite.tint = shade.tint(sprite.x, depth, sprite.tint);
 }

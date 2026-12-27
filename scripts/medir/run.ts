@@ -18,8 +18,7 @@ import type { QueueRule } from './rules.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 /** The compiler and the memory reach their usual rhythm before anything is written down. */
-const WARM_UP_MS = 1500;
-const MEASURE_MS = 6000;
+const PLAY_MS = { before: 1500, measured: 6000 };
 const LEAK_FRAME_MS = 50;
 /** Pools fill up during the first restarts: only what grows after them is a leak. */
 const RESTARTS = { before: 10, measured: 20 };
@@ -35,6 +34,8 @@ export interface Lab {
   /** Changes a build before it is opened. */
   spoil?: (dist: string) => void;
   rule?: QueueRule;
+  /** Less, for what breaks its budget from the first frame. */
+  play?: typeof PLAY_MS;
   /** Fewer, for a leak that is seen at once. */
   restarts?: typeof RESTARTS;
 }
@@ -55,22 +56,22 @@ async function measureFrames(
   page: Page,
   cdp: CDPSession,
   session: Session,
-  { url, dist, gpu }: { url: string; dist: string; gpu: boolean },
+  { url, dist, gpu, play }: { url: string; dist: string; gpu: boolean; play: typeof PLAY_MS },
 ) {
   await page.mouse.down();
-  await session.advance(WARM_UP_MS);
+  await session.advance(play.before);
   await cdp.send('HeapProfiler.startSampling', {
     samplingInterval: 16_384,
     includeObjectsCollectedByMajorGC: true,
     includeObjectsCollectedByMinorGC: true,
   });
   await page.evaluate((on) => window.__meter.start(on), gpu);
-  await session.advance(MEASURE_MS);
+  await session.advance(play.measured);
   const frames = await page.evaluate(() => window.__meter.stop());
   const { profile } = await cdp.send('HeapProfiler.stopSampling');
   await page.mouse.up();
 
-  const garbage = readGarbage(profile.head as AllocationNode, url, dist, MEASURE_MS / 1000);
+  const garbage = readGarbage(profile.head as AllocationNode, url, dist, play.measured / 1000);
   const cpu = frames.map((f) => f.cpu),
     image = frames.map((f) => f.image);
   const measures: Measures = {
@@ -210,7 +211,12 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
       productionUrl === null ? {} : measureDownload(tabs, productionUrl),
       session.open(url, SCENARIOS[options.scenario], ci),
     ]);
-    const { measures, garbage } = await measureFrames(page, cdp, session, { url, dist: bench, gpu: !ci });
+    const { measures, garbage } = await measureFrames(page, cdp, session, {
+      url,
+      dist: bench,
+      gpu: !ci,
+      play: lab.play ?? PLAY_MS,
+    });
     const leaks = only ? {} : await measureLeaks(page, cdp, session, server, lab.restarts ?? RESTARTS);
     const errors = [...session.consoleErrors, ...server.errors];
     if (errors.length > 0) throw new Error(`el juego falla mientras se mide: ${errors[0]}`);

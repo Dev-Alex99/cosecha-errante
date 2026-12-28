@@ -1,7 +1,7 @@
 import { Rectangle, Texture, type TextureSource } from 'pixi.js';
 import { ground, head, hide, shell } from './beast.ts';
 import type { LayerName } from './drawing.ts';
-import { DIGITS, DRAWINGS, PLAYER_COLORS, PLAYER_SHADES, type Drawing } from './drawings.ts';
+import { DIGITS, DRAWINGS, type Drawing } from './drawings.ts';
 import packed from './packed/common.json' with { type: 'json' };
 import { canvas, paint, radial, type Img } from './paint.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
@@ -10,16 +10,7 @@ import { timelineOf, type Timeline } from './timeline.ts';
 export type ClipName = keyof typeof packed.clips;
 
 /** Those drawn by hand, and those that code makes below. */
-export type SpriteName =
-  | Exclude<keyof typeof DRAWINGS, 'player'>
-  | 'soilWet'
-  | 'px'
-  | 'head'
-  | 'glow'
-  | 'shadow'
-  | 'ring'
-  | `player${number}`
-  | `d${number}`;
+export type SpriteName = keyof typeof DRAWINGS | 'soilWet' | 'px' | 'head' | 'glow' | 'shadow' | 'ring' | `d${number}`;
 
 /** Part of the atlas, held by the point where whoever is drawn stands: a fraction of its size, as anchors are. */
 export interface Frame {
@@ -120,8 +111,7 @@ function cut(sheet: HTMLImageElement, { frame }: Texture): HTMLCanvasElement {
 export function buildAssets(sheet: HTMLImageElement): Assets {
   const clips = clipsOf(texture(sheet).source);
   const images = new Map<string, Img>();
-  for (const [name, art] of Object.entries<Drawing>(DRAWINGS)) if (name !== 'player') images.set(name, paint(art));
-  PLAYER_COLORS.forEach((c, i) => images.set(`player${i}`, paint(DRAWINGS.player, { c, C: PLAYER_SHADES[i] })));
+  for (const [name, art] of Object.entries<Drawing>(DRAWINGS)) images.set(name, paint(art));
   DIGITS.forEach((d, i) =>
     images.set(
       `d${i}`,

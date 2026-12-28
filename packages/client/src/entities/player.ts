@@ -1,21 +1,7 @@
 import { Deed, Phase, type CropKind } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { PLAYER_COLORS } from '../art/drawings.ts';
-import {
-  dash,
-  getUp,
-  jump,
-  kneel,
-  lie,
-  pour,
-  pull,
-  recoil,
-  still,
-  stoop,
-  swing,
-  topple,
-  waddle,
-} from '../render/clips.ts';
+import { play, seen } from '../render/clips.ts';
 import type { Act, Bearing, DeedCard, DeedCards, PlayerCard } from './card.ts';
 import { CROP_CARDS } from './index.ts';
 
@@ -38,17 +24,17 @@ export function bearingOf({ downed, absent, dashT, moving }: Body, helping: bool
 }
 
 /** One for each place in the team. */
-export const PLAYER_CARDS: readonly PlayerCard[] = PLAYER_COLORS.map((color, id) => ({
+export const PLAYER_CARDS: readonly PlayerCard[] = PLAYER_COLORS.map((color) => ({
   color: parseInt(color.slice(1), 16),
   clips: {
-    rest: { sprite: `player${id}`, motion: still },
-    walk: { sprite: `player${id}`, motion: waddle },
-    dash: { sprite: `player${id}`, motion: dash },
-    down: { sprite: `player${id}`, motion: lie },
-    help: { sprite: `player${id}`, motion: kneel },
-    away: { sprite: `player${id}`, motion: still },
-    cheer: { sprite: `player${id}`, motion: jump },
-    grieve: { sprite: `player${id}`, motion: still },
+    rest: seen('player.rest'),
+    walk: seen('player.walk'),
+    dash: seen('player.dash'),
+    down: play('player.down'),
+    help: seen('player.help'),
+    away: play('player.away'),
+    cheer: play('player.cheer'),
+    grieve: play('player.grieve'),
   },
   light: { radius: 88, color: 0xffe2aa, night: 0.95, halo: 0, up: 0 },
   sounds: {
@@ -71,15 +57,15 @@ export const PLAYER_CARDS: readonly PlayerCard[] = PLAYER_COLORS.map((color, id)
 const AT_ITS_PLACE = { show: null, clip: null, sound: 'silent' } as const;
 
 export const DEED_CARDS: DeedCards = {
-  Fire: { gesture: { motion: recoil, ticks: 6 }, show: null, sound: 'shoot' },
+  Fire: { gesture: seen('player.fire'), show: null, sound: 'shoot' },
   // Its bearing shows it for as long as it lasts.
   Dash: { gesture: null, show: null, clip: null, sound: 'dash' },
-  Plant: { gesture: { motion: stoop, ticks: 6 }, ...AT_ITS_PLACE },
-  Water: { gesture: { motion: pour, ticks: 8 }, ...AT_ITS_PLACE },
-  Harvest: { gesture: { motion: pull, ticks: 7 }, ...AT_ITS_PLACE },
-  Feed: { gesture: { motion: swing, ticks: 6 }, ...AT_ITS_PLACE },
-  Fall: { gesture: { motion: topple, ticks: 6 }, ...AT_ITS_PLACE },
-  Rise: { gesture: { motion: getUp, ticks: 8 }, ...AT_ITS_PLACE },
+  Plant: { gesture: seen('player.plant'), ...AT_ITS_PLACE },
+  Water: { gesture: seen('player.water'), ...AT_ITS_PLACE },
+  Harvest: { gesture: seen('player.harvest'), ...AT_ITS_PLACE },
+  Feed: { gesture: seen('player.feed'), ...AT_ITS_PLACE },
+  Fall: { gesture: play('player.fall'), ...AT_ITS_PLACE },
+  Rise: { gesture: play('player.rise'), ...AT_ITS_PLACE },
 };
 const BY_DEED = new Map<number, DeedCard>(
   (Object.keys(DEED_CARDS) as (keyof DeedCards)[]).map((name) => [Deed[name], DEED_CARDS[name]]),
@@ -89,6 +75,10 @@ const BY_DEED = new Map<number, DeedCard>(
 export const deedCard = (deed: Deed, crop: CropKind): DeedCard | undefined =>
   deed === Deed.Use ? CROP_CARDS[crop].use : BY_DEED.get(deed);
 
+/** The shape of each one, in the order of the team: on their hat, on the ground and in the list. */
+export const MARK: ClipName = 'player.mark';
+export const RING: ClipName = 'player.ring';
+
 /** Where they aim, as the cards of what they do read it. */
 export const aimByte = (aim: number): number => Math.round(((aim + Math.PI) / (Math.PI * 2)) * 255) & 255;
 
@@ -96,12 +86,12 @@ export const aimByte = (aim: number): number => Math.round(((aim + Math.PI) / (M
 export const aimOf = (byte: number): number => (byte / 255) * Math.PI * 2 - Math.PI;
 
 /** Over whatever they are doing when a blow reaches them. Its event says the rest. */
-export const PLAYER_HURT: { clip?: ClipName | null } = {};
+export const PLAYER_HURT: { clip: ClipName } = { clip: 'player.hurt' };
 
 /** Those who come into the game, leave it, lose the connection and come back. Seen from the others. */
 export const COMINGS = {
-  join: { show: null, sound: 'missing' },
-  leave: { show: null, sound: 'missing' },
-  lost: { show: null, sound: 'missing' },
-  back: { show: null, sound: 'missing' },
+  join: { show: null, clip: 'player.join', sound: 'missing' },
+  leave: { show: null, clip: 'player.leave', sound: 'missing' },
+  lost: { show: null, clip: 'player.lost', sound: 'missing' },
+  back: { show: null, clip: 'player.back', sound: 'missing' },
 } as const satisfies Record<string, Act>;

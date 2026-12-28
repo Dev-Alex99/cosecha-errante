@@ -161,8 +161,20 @@ export class Sketch {
   }
 
   /** What another one of the same size has, moved. */
-  add(other: Sketch, dx = 0, dy = 0): this {
+  add(other: Sketch, dx = 0, dy = 0, { edge }: Pick<Stroke, 'edge'> = {}): this {
     const moved = other.pixels.map((_, i) => other.at((i % this.width) - dx, Math.floor(i / this.width) - dy));
+    if (edge)
+      moved.forEach((color, i) => {
+        const [x, y] = [i % this.width, Math.floor(i / this.width)];
+        if (color) return;
+        const beside = [
+          other.at(x - dx - 1, y - dy),
+          other.at(x - dx + 1, y - dy),
+          other.at(x - dx, y - dy - 1),
+          other.at(x - dx, y - dy + 1),
+        ];
+        if (this.pixels[i] && beside.some(Boolean)) this.pixels[i] = edge;
+      });
     moved.forEach((color, i) => {
       if (color) this.pixels[i] = color;
     });

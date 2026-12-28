@@ -19,7 +19,7 @@ export interface Painted {
 export type Layer = string | { readonly png: string; readonly frames: number } | Painted | readonly Layer[];
 
 /** From the ground up. Each one has as many frames as the clip, or one that lasts for all of it. */
-export const LAYERS = ['ground', 'body', 'team', 'glow'] as const;
+export const LAYERS = ['ground', 'legs', 'body', 'team', 'mark', 'glow'] as const;
 export type LayerName = (typeof LAYERS)[number];
 
 export interface ClipDrawing {
@@ -32,9 +32,13 @@ export interface ClipDrawing {
   readonly outline?: false;
   /** Stuck to the ground: the shadow, roots, cracks. The night darkens it, and it stays there if the body flies. */
   readonly ground?: Layer;
+  /** Under the body, for whoever walks while the rest does something else. They bring their own contour. */
+  readonly legs?: Layer;
   readonly body?: Layer;
   /** In greys, from white: it takes the colour of the player. */
   readonly team?: Layer;
+  /** Where the shape of each player goes. Only its place counts. */
+  readonly mark?: Layer;
   /** What shines in the dark, such as the eyes. The night does not touch it. */
   readonly glow?: Layer;
 }

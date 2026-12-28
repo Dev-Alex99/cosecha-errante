@@ -17,7 +17,7 @@ const TEXT = readColor('#ffffff');
 /** What docs/arte/luz-nocturna.md leaves far from every light: the ground, and those who walk on it. */
 const NIGHT = { ground: [0.27, 0.24, 0.52], body: [0.62, 0.57, 0.82] } as const;
 /** The colour of the first player. */
-const TEAM = [0x4f / 255, 0x8f / 255, 0xe0 / 255] as const;
+const TEAM = [0x2f / 255, 0x4f / 255, 0xa8 / 255] as const;
 
 type Tint = readonly [number, number, number];
 

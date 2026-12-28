@@ -3,7 +3,14 @@ import { BEAST_CLIPS, BEAST_GESTURES, STEP, beast, heart } from '../../packages/
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
-import { COMINGS, DEED_CARDS, PLAYER_CARDS, PLAYER_HURT } from '../../packages/client/src/entities/player.ts';
+import {
+  COMINGS,
+  DEED_CARDS,
+  MARK,
+  PLAYER_CARDS,
+  PLAYER_HURT,
+  RING,
+} from '../../packages/client/src/entities/player.ts';
 import { SCREEN_CARDS, type ScreenCard } from '../../packages/client/src/entities/screen.ts';
 import { isDrawn, type Clip, type Gesture } from '../../packages/client/src/render/clips.ts';
 
@@ -20,9 +27,9 @@ const EVENTS = 'Sucesos';
 const SCREEN = 'Interfaz';
 
 const ofClip = (clip: Clip): string[] =>
-  isDrawn(clip) ? [clip.clip, ...(clip.resting === undefined ? [] : [clip.resting])] : [];
+  isDrawn(clip) ? [clip.clip, clip.resting, clip.front, clip.back].filter((name) => name !== undefined) : [];
 const ofGesture = (gesture: Gesture | null): string[] | null =>
-  gesture === null ? null : 'clip' in gesture ? [gesture.clip] : [];
+  gesture === null ? null : 'clip' in gesture ? ofClip(gesture) : [];
 /** What is optional in a card: without it, it is still to be drawn. */
 const ofName = (clip: string | null | undefined): string[] | null =>
   clip === null ? null : clip === undefined ? [] : [clip];
@@ -44,6 +51,7 @@ export function looks(): Look[] {
   };
 
   each('Jugador', PLAYER_CARDS[0].clips);
+  add('Jugador', 'mark', [MARK, RING]);
   add('Jugador', 'hurt', ofName(PLAYER_HURT.clip));
   for (const [name, card] of Object.entries(DEED_CARDS)) deed(name, card);
   for (const [name, act] of Object.entries(COMINGS)) add('Jugador', name, ofAct(act));

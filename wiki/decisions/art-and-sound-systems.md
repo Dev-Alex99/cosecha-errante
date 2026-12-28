@@ -16,6 +16,11 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-28: el atlas se codifica con `method` 4 y no 6. Con 214 fotogramas el 6 tardaba 2 s aquí y más de 5 en CI; el 4, 18 ms, y el archivo sale 86 bytes más pequeño.
 - 2026-12-28: cómo se ve el final de una planta está en la ficha del cultivo (`endings`) y no en la del suceso, porque el suceso es el mismo para todos.
 
+### Granjero acabado (issue #68)
+
+- 2026-12-28: las piernas son una capa aparte. Se dispara cada 267 ms mientras se anda, y con el cuerpo entero en cada gesto los pies patinaban.
+- 2026-12-28: la forma de cada jugador es un hueco en el dibujo (`mark`) que rellena el juego. Dibujarla en cada fotograma cuadruplicaba los clips.
+
 ## Luz (`c6463cb`, PR #44)
 
 - 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.

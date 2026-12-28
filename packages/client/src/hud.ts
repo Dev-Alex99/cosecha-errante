@@ -114,6 +114,7 @@ export class Hud {
       ...players.map((p) => {
         const li = document.createElement('li');
         li.style.setProperty('--c', PLAYER_COLORS[p.id]);
+        li.dataset.mark = String(p.id);
         li.classList.toggle('off', !p.online);
         li.textContent = p.name + (p.id === me ? ' (tú)' : p.online ? '' : ' (reconectando)');
         return li;

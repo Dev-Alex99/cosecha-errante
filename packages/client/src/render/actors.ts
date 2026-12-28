@@ -1,7 +1,7 @@
 import type { Sprite } from 'pixi.js';
 import { TICK_RATE } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
-import { playOnce, type Stance } from './clips.ts';
+import { playOnce, type Stance, type View } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, type Scene } from './layers.ts';
 
@@ -25,6 +25,7 @@ export interface Actor {
   y: number;
   lift: number;
   flip: 1 | -1;
+  view: View;
   moving: boolean;
   /** When it was last hurt and when it was born, in seconds. */
   hurtAt: number;
@@ -65,6 +66,7 @@ export class Actors {
         y: 0,
         lift: 0,
         flip: 1,
+        view: 'side',
         moving: false,
         hurtAt: -Infinity,
         bornAt: -Infinity,

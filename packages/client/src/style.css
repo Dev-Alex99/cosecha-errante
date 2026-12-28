@@ -319,6 +319,16 @@ input[type='range'] {
   background: var(--c);
   border-radius: 2px;
 }
+/* The shape that each one has on their hat and on the ground. */
+#team li[data-mark='0']::before {
+  border-radius: 50%;
+}
+#team li[data-mark='1']::before {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+#team li[data-mark='3']::before {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
 #team li.off {
   opacity: 0.45;
 }

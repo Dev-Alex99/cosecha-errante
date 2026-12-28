@@ -31,8 +31,8 @@ export const PAL: Record<string, string> = {
   d: '#7b4e33',
   D: '#5a3626',
 };
-export const PLAYER_COLORS = ['#4f8fe0', '#e0605a', '#8ac44b', '#c678dd'] as const;
-export const PLAYER_SHADES = ['#2f5aa6', '#a63a45', '#56893a', '#8446a0'];
+/** They are told apart with any colour blindness: docs/ARTE.md. */
+export const PLAYER_COLORS = ['#2f4fa8', '#86c8ff', '#f6c85a', '#ffffff'] as const;
 
 export interface Drawing {
   rows: string[];
@@ -41,27 +41,6 @@ export interface Drawing {
 }
 
 export const DRAWINGS = {
-  player: {
-    mirror: true,
-    rows: [
-      '....hhh',
-      '...hhhh',
-      '...HHHH',
-      '.hhhhhh',
-      'hhhhhhh',
-      '.HHSSSS',
-      '..sssss',
-      '..sseSs',
-      '..sssss',
-      '...Ssss',
-      '..ccccc',
-      '.cccCcc',
-      '.sccccc',
-      '..CCCCC',
-      '...bb..',
-      '...bb..',
-    ],
-  },
   wasp: {
     mirror: true,
     rows: [

@@ -39,9 +39,9 @@ export class Shots {
       hold: 0.5,
     }));
     this.used++;
-    const { clip, light } = SHOT_CARDS[kind];
+    const { clip, light, arc } = SHOT_CARDS[kind];
     this.stance.left = life;
-    this.stance.lift = HEIGHT;
+    this.stance.lift = arc ? HEIGHT * (life / arc.ticks) + Math.sin((life / arc.ticks) * Math.PI) * arc.height : HEIGHT;
     pose(assets, s, clip, x, y, this.stance);
     if (light) lights.add(x, y, light);
   }

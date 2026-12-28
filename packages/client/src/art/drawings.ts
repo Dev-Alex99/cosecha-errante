@@ -41,46 +41,6 @@ export interface Drawing {
 }
 
 export const DRAWINGS = {
-  chili: {
-    mirror: true,
-    rows: [
-      '......gG',
-      '....GggG',
-      '...Grrgg',
-      '..rrrrrr',
-      '..rkrrrr',
-      '..rwkrrr',
-      '..rwwrrr',
-      '..Rrrrrr',
-      '..Rrrkkk',
-      '...Rrkww',
-      '...RRrkk',
-      '....RRrr',
-      '...kkRRR',
-    ],
-  },
-  pumpkin: {
-    mirror: true,
-    rows: [
-      '.........nN',
-      '........gnn',
-      '....OOooggn',
-      '..OooooOooo',
-      '.OoooooOooo',
-      '.OokooooOoo',
-      'OookkooooOo',
-      'OoowwkoooOo',
-      'OooowwkooOo',
-      'OoooooooooO',
-      'OookoooooOo',
-      'OookkkkkkkO',
-      '.OokwkwkwkO',
-      '.OookkkkkkO',
-      '..OoooooOoo',
-      '...OOooOOoo',
-      '....kk.OOOO',
-    ],
-  },
   heart: {
     mirror: true,
     rows: [
@@ -127,33 +87,6 @@ export const DRAWINGS = {
   sprout1: {
     rows: ['..g...g..', '.ggg.ggg.', 'gG.gGg.Gg', '...gGg...', 'gg..G..gg', '.Ggggg.G.', '...GGG...', '....G....'],
   },
-  ripeChili: {
-    rows: [
-      '...ggg...',
-      '.gggGggg.',
-      'gGgggggGg',
-      'rgGgGgrgr',
-      'rr.gGrr.r',
-      '.r.Rr.r.R',
-      '...Rr.R..',
-      '....G....',
-      '...GGG...',
-    ],
-  },
-  ripePumpkin: {
-    rows: [
-      '.....nN......',
-      '..OOogGoOO...',
-      '.OooOooOooOgg',
-      'OooOooooOooOg',
-      'OwoOooooOooO.',
-      'OooOooooOooO.',
-      'OooOooooOooO.',
-      '.OooOooOooO..',
-      '..OOOOOOOO...',
-    ],
-  },
-  bomb: { rows: ['...nN...', '..OgoO..', '.OoOooO.', 'OwoOooOO', 'OooOooOO', '.OoOooO.', '..OOOO..'] },
   tree: {
     mirror: true,
     outline: false,

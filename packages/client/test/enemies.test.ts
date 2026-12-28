@@ -1,6 +1,6 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { EnemyKind, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
+import { BOMB, EnemyKind, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
 import { clipsOf, type Assets, type ClipArt, type Frame } from '../src/art/atlas.ts';
 import packed from '../src/art/packed/common.json' with { type: 'json' };
 import { timelineOf } from '../src/art/timeline.ts';
@@ -12,6 +12,7 @@ import { Figure } from '../src/render/figure.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { OneShots } from '../src/render/one-shots.ts';
+import { Shots } from '../src/render/shots.ts';
 
 const FEET = 5;
 const source = new TextureSource({ width: 2048, height: 2048 });
@@ -312,4 +313,24 @@ it('lo que se pide para más tarde no se ve hasta entonces, y se ve entero', () 
     seen.push(visible(scene.layers.bodies).length > 0);
   }
   expect(seen.map((yes, i) => (yes ? i : -1)).filter((i) => i >= 0)).toEqual([6, 7, 8]);
+});
+
+it('la bomba sale de la mano, sube y cae al suelo justo cuando estalla; un grano va siempre a la misma altura', () => {
+  const shots = new Shots(scene);
+  /** Pixels over its shadow. */
+  const heights = (kind: typeof Shot.Bomb | typeof Shot.Kernel): number[] =>
+    [1, 0.75, 0.5, 0.25, 0].map((left) => {
+      const empty = { shots: new Map() };
+      const ghosts = [{ kind, x: 100, y: 200, life: BOMB.flight * left }];
+      shots.draw({ a: empty, b: empty, t: 1, me: 1, ghosts } as unknown as FrameData);
+      return 200 - visible(scene.layers.shots)[0].y;
+    });
+  const [hand, up, top, down, floor] = heights(Shot.Bomb);
+  expect([hand, floor]).toEqual([5, 0]);
+  expect(up).toBeGreaterThan(hand);
+  expect(top).toBeGreaterThan(up);
+  expect(top).toBeGreaterThan(down);
+  expect(down).toBeGreaterThan(floor);
+  expect(visible(scene.layers.shadows)[0].y).toBe(200);
+  expect(new Set(heights(Shot.Kernel))).toEqual(new Set([5]));
 });

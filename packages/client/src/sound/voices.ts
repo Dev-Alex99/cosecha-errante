@@ -43,8 +43,8 @@ export interface Answer {
 
 /** At once, all together. */
 export const MAX_VOICES = 24;
-/** In dB: a warning for another player says less. */
-const AIMED = 2,
+/** In dB: a warning for another player says less. With 2 for one of your own, some were lost in the thick of a fight. */
+const AIMED = 4,
   NOT_AIMED = -6;
 /** Above any priority. */
 const AIMED_RANK = 10;

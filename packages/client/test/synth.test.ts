@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest';
+import type { SoundName } from '../src/sound/sounds.ts';
 import { RECIPES, SYNTH, plan } from '../src/sound/synth.ts';
 
+const ALL = Object.keys(RECIPES) as SoundName[];
+
 it('cada toma tiene su sitio en el archivo, y ninguna se oye al final de otra', () => {
-  const { sounds, seconds } = plan();
+  const { sounds, seconds } = plan(ALL, SYNTH);
   let end = 0;
   for (const [name, { takes: many, seconds: long }] of Object.entries(RECIPES)) {
     const { pack, takes } = sounds[name as keyof typeof sounds]!;
@@ -17,6 +20,13 @@ it('cada toma tiene su sitio en el archivo, y ninguna se oye al final de otra', 
   expect(seconds).toBeGreaterThanOrEqual(end);
 });
 
+it('solo ocupan sitio los que se piden', () => {
+  const { sounds, seconds } = plan(['hit', 'victory'], 'otro');
+  expect(Object.keys(sounds)).toEqual(['hit']);
+  expect(sounds.hit).toMatchObject({ pack: 'otro' });
+  expect(seconds).toBeLessThan(plan(ALL, SYNTH).seconds / 4);
+});
+
 it('siguen todos los que el juego ya tenía', () => {
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
     down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;
@@ -24,7 +34,7 @@ it('siguen todos los que el juego ya tenía', () => {
 });
 
 it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se desafina', () => {
-  const { sounds } = plan();
+  const { sounds } = plan(ALL, SYNTH);
   for (const name of ['heart', 'night', 'dawn'] as const)
     expect(sounds[name]).toMatchObject({ distance: null, group: 'warnings', priority: 5, ducks: 'hard' });
   for (const name of ['harvest', 'revive', 'night', 'dawn'] as const) {

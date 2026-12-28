@@ -44,7 +44,12 @@ export const BUDGETS = {
   /** The common atlas (100) and the one of the first biome (120). */
   art: { label: 'arte al empezar', unit: 'kB', max: 220, ci: 220 },
   initial: { label: 'descarga inicial', unit: 'kB', max: 420, ci: 420 },
-  audio: { label: 'música y sonido', unit: 'kB', max: 800, ci: 800 },
+  /**
+   * From #66. What the first night needs has to be there before it falls, also with a slow connection. The rest is the
+   * music and the ambience, which come in when they arrive.
+   */
+  firstNight: { label: 'sonido de la primera noche', unit: 'kB', max: 500, ci: 500 },
+  audio: { label: 'música y sonido, todo', unit: 'kB', max: 1700, ci: 1700 },
 
   /** The rest, from the results of #12. */
   delay: { label: 'red 150 ±30 ms: retraso de cada orden', unit: 'ms', max: 135, ci: 135 },

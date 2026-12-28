@@ -90,7 +90,10 @@
           <dd>Volumen</dd>
         </div>
       </dl>
-      <button type="button" id="openVolume" class="quiet">Volumen</button>
+      <div class="row">
+        <button type="button" id="openVolume" class="quiet">Volumen</button>
+        <button type="button" id="openCredits" class="quiet">Créditos</button>
+      </div>
     </main>
     <dialog id="lobby">
       <h2 id="lobbyTitle"></h2>
@@ -106,6 +109,21 @@
         <div id="volumes"></div>
         <button autofocus>Listo</button>
       </form>
+    </dialog>
+    <dialog id="credits" closedby="any" aria-labelledby="creditsTitle">
+      <h2 id="creditsTitle">Créditos</h2>
+      <p>
+        La música está hecha para el juego, con instrumentos grabados por otras personas. Gracias a quienes compartieron
+        sus sonidos:
+      </p>
+      <ul>
+        <li>National Park Service: los bisontes, el fuego y la naturaleza de Yellowstone</li>
+        <li>Karoryfer y D. Smolken</li>
+        <li>Versilian Studios y Sam Gossner</li>
+        <li>sfzinstruments</li>
+        <li>pdsounds.org y Wikimedia Commons: stephan, hugh, gregoryweir, earthcalling, ezwa, Mysid y natalie</li>
+      </ul>
+      <form method="dialog"><button autofocus>Listo</button></form>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

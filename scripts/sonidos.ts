@@ -2,12 +2,16 @@
 import { parseArgs } from 'node:util';
 import { RECIPES } from '../packages/client/src/sound/synth.ts';
 import { checkSounds } from './sonidos/checks.ts';
+import { measureWarnings } from './sonidos/fights.ts';
 import { SoundLab } from './sonidos/lab.ts';
-import { listSet, problemsOf, readManifest } from './sonidos/manifest.ts';
+import { addLoop, listSet, problemsOf, readManifest } from './sonidos/manifest.ts';
 import { table } from './sonidos/table.ts';
 
 const USAGE = `uso: pnpm sonidos                                        qué suena con cada cosa que pasa, y qué falta
-     pnpm sonidos medir [--navegador chrome|firefox]     mide cada sonido y la mezcla; falla si algo se sale`;
+     pnpm sonidos medir [--navegador chrome|firefox]     mide cada sonido y la mezcla; falla si algo se sale
+     pnpm sonidos avisos                                 juega nueve peleas y falla si no destaca un aviso contra ti
+     pnpm sonidos partir <bucle.webm> <bucle.m4a> --desde 0.1 --hasta 48.1
+                                                         lo corta sin recodificarlo y lo deja en el set; usa ffmpeg`;
 
 function list(): boolean {
   const recorded = readManifest();
@@ -40,14 +44,38 @@ async function measure(browser: string): Promise<boolean> {
   }
 }
 
+async function listenToFights(): Promise<boolean> {
+  const all = await measureWarnings();
+  for (const { ok, fight, at, name, bands, over } of all)
+    if (!ok)
+      console.log(
+        `FALLO ${name} a los ${at.toFixed(1)} s de ${fight}: destaca en ${bands} tercios de octava, ${over.toFixed(1)} dB sobre lo demás`,
+      );
+  const good = all.filter(({ ok }) => ok).length;
+  console.log(`destacan ${good} de ${all.length} avisos contra quien escucha`);
+  return all.length > 0 && good === all.length;
+}
+
 try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { navegador: { type: 'string', default: 'chrome' } },
+    options: {
+      navegador: { type: 'string', default: 'chrome' },
+      desde: { type: 'string', default: '' },
+      hasta: { type: 'string', default: '' },
+    },
   });
   const [what, ...more] = positionals;
-  if (more.length > 0 || (what && what !== 'medir')) throw new Error(`"${positionals.join(' ')}" no vale`);
-  process.exitCode = (what ? await measure(values.navegador) : list()) ? 0 : 1;
+  if (what === 'partir') {
+    const [from, to] = [Number.parseFloat(values.desde), Number.parseFloat(values.hasta)];
+    if (more.length === 0 || !(from >= 0 && to > from)) throw new Error('faltan los archivos, --desde o --hasta');
+    for (const file of more) console.log(addLoop(file, from, to));
+  } else {
+    if (more.length > 0 || (what && what !== 'medir' && what !== 'avisos'))
+      throw new Error(`"${positionals.join(' ')}" no vale`);
+    const ok = what === 'avisos' ? await listenToFights() : what ? await measure(values.navegador) : list();
+    process.exitCode = ok ? 0 : 1;
+  }
 } catch (error) {
   console.error(`error: ${error instanceof Error ? error.message : String(error)}\n\n${USAGE}`);
   process.exitCode = 1;

@@ -47,6 +47,8 @@ const REFUSED = {
 
 /** A page that plays a scenario, in step with the server. */
 export class Session {
+  /** Runs something inside the page, as `Page.evaluate`. */
+  readonly evaluate: Page['evaluate'];
   readonly console: string[] = [];
   readonly consoleErrors: string[] = [];
   readonly pictures: { archivo: string; ms: number; fotogramas?: number }[] = [];
@@ -75,6 +77,7 @@ export class Session {
   constructor(browser: Browser, page: Page, server: ScenarioServer, options: Options, dir: string) {
     this.browser = browser;
     this.page = page;
+    this.evaluate = page.evaluate.bind(page);
     this.server = server;
     this.options = options;
     this.dir = dir;

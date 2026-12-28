@@ -111,21 +111,20 @@ export function standsOut(channels: readonly Samples[], rest: readonly Samples[]
 }
 
 /**
- * The jump of the wave where a loop goes back to its start, next to how much it usually moves from a sample to the next.
- * Around 1 it cannot be told from the rest.
+ * How different two copies of the same moment are, in dB: with 0, one says nothing about the other. It is what is heard
+ * where a part of a loop turns into the next, if they are not in the same place or one of them is not there.
  */
-export function joinOf(channels: readonly Samples[], from: number, to: number): number {
-  const [start, end] = [from, to].map((seconds) => Math.round(seconds * RATE));
-  return Math.max(
-    ...channels.map((x) => {
-      const jump = Math.abs(x[start] - x[end - 1]);
-      let moves = 0;
-      const NEAR = 2400;
-      for (let i = 1; i < NEAR; i++)
-        moves += (x[start + i] - x[start + i - 1]) ** 2 + (x[end - i] - x[end - i - 1]) ** 2;
-      return jump / (3 * Math.sqrt(moves / (2 * NEAR)) + 1e-6);
+export function mismatch(one: readonly Samples[], other: readonly Samples[]): number {
+  let error = 0,
+    size = 1e-12;
+  one.forEach((wave, c) =>
+    wave.forEach((x, i) => {
+      // What is missing is silence.
+      error += (x - (other[c][i] ?? 0)) ** 2;
+      size += x * x;
     }),
   );
+  return 10 * Math.log10(error / size + 1e-12);
 }
 
 export function wav(channels: readonly Samples[]): Buffer {

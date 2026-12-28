@@ -1,13 +1,13 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { SOUND_NAMES, type Manifest } from '../../packages/client/src/sound/sounds.ts';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, parse, resolve } from 'node:path';
+import { SOUND_NAMES, type Format, type Manifest } from '../../packages/client/src/sound/sounds.ts';
+import { JOIN } from '../../packages/client/src/sound/tape.ts';
+import { split } from './split.ts';
 
 const SET = resolve(import.meta.dirname, '../../packages/client/src/sound/set');
-const FORMATS = ['webm', 'm4a'];
+const FORMATS = ['webm', 'm4a'] as const satisfies Format[];
 /** Who made each recording and under what licence. */
 const CREDITS = 'licencias.csv';
-/** What comes before a loop is mixed into its end, so there has to be something. In seconds. */
-const BEFORE_LOOP = 0.02;
 
 /** The recorded sounds of the game, if there are any. */
 export const readManifest = (): Manifest | null =>
@@ -15,30 +15,56 @@ export const readManifest = (): Manifest | null =>
     ? (JSON.parse(readFileSync(join(SET, 'manifest.json'), 'utf8')) as Manifest)
     : null;
 
-export const listSet = (): string[] => (existsSync(SET) ? readdirSync(SET) : []);
+/** What each file takes, in bytes. */
+export const listSet = (): Map<string, number> =>
+  new Map((existsSync(SET) ? readdirSync(SET) : []).map((file) => [file, statSync(join(SET, file)).size]));
+
+/** Puts a loop in the set, in as many parts as it needs. The manifest already says how it is mixed. */
+export function addLoop(path: string, from: number, to: number): string {
+  const { name, ext } = parse(path);
+  const manifest = readManifest();
+  const loop = manifest?.loops[name];
+  if (!manifest || !loop) throw new Error(`${name}: antes hay que ponerlo en "loops", en manifest.json`);
+  const { bytes, parts } = split(path, from, to);
+  const loops = {
+    ...manifest.loops,
+    [name]: { ...loop, seconds: to - from, parts: { ...loop.parts, [ext.slice(1)]: parts } },
+  };
+  writeFileSync(join(SET, name + ext), bytes);
+  writeFileSync(join(SET, 'manifest.json'), JSON.stringify({ ...manifest, loops }, null, 2));
+  return `${name}${ext}: ${parts.length} partes, ${Math.round(bytes.length / 1000)} kB`;
+}
 
 /** What is wrong with a set. A wrong name would never sound, and nobody would hear that it does not. */
-export function problemsOf({ files, sounds, loops }: Manifest, onDisk: readonly string[]): string[] {
+export function problemsOf({ files, sounds, loops }: Manifest, onDisk: ReadonlyMap<string, number>): string[] {
   const problems: string[] = [];
   const names = new Set<string>(SOUND_NAMES);
   for (const file of files)
-    for (const format of FORMATS) if (!onDisk.includes(`${file}.${format}`)) problems.push(`falta ${file}.${format}`);
-  for (const file of onDisk) {
+    for (const format of FORMATS) if (!onDisk.has(`${file}.${format}`)) problems.push(`falta ${file}.${format}`);
+  for (const file of onDisk.keys()) {
     const [name, format] = file.split('.');
-    if (FORMATS.includes(format) && !files.includes(name)) problems.push(`${file} sobra: el manifiesto no lo nombra`);
+    if (FORMATS.some((one) => one === format) && !files.includes(name))
+      problems.push(`${file} sobra: el manifiesto no lo nombra`);
   }
-  if (!onDisk.includes(CREDITS)) problems.push(`falta ${CREDITS}, con el autor, el origen y la licencia de cada toma`);
+  if (!onDisk.has(CREDITS)) problems.push(`falta ${CREDITS}, con el autor, el origen y la licencia de cada toma`);
   for (const [name, { pack, takes }] of Object.entries(sounds)) {
     if (!names.has(name)) problems.push(`${name}: el juego no tiene ese sonido`);
     if (!files.includes(pack)) problems.push(`${name}: el archivo ${pack} no está en la lista`);
     if (takes.length === 0) problems.push(`${name}: no tiene tomas`);
   }
-  for (const [file, { from, to, beat }] of Object.entries(loops)) {
+  for (const [file, { seconds, beat, parts }] of Object.entries(loops)) {
     if (!files.includes(file)) problems.push(`${file}: el archivo no está en la lista`);
-    if (from < BEFORE_LOOP || to <= from) problems.push(`${file}: el bucle va de ${from} a ${to} s`);
     // Or it would lose the beat each time it starts again.
-    const bars = beat > 0 ? (to - from) / beat : 0;
-    if (Math.abs(bars - Math.round(bars)) > 1e-3) problems.push(`${file}: en el bucle no caben pulsos enteros`);
+    const beats = beat > 0 ? seconds / beat : 0;
+    if (Math.abs(beats - Math.round(beats)) > 1e-3) problems.push(`${file}: en el bucle no caben pulsos enteros`);
+    for (const format of FORMATS) {
+      const all = parts[format].reduce((sum, [bytes]) => sum + bytes, 0),
+        size = onDisk.get(`${file}.${format}`);
+      if (size !== undefined && size !== all) problems.push(`${file}.${format}: sus partes no suman lo que ocupa`);
+      // Each one fades in over what comes before its place.
+      if (parts[format].some(([, lead]) => lead < JOIN))
+        problems.push(`${file}.${format}: una parte no trae nada antes`);
+    }
   }
   return problems;
 }

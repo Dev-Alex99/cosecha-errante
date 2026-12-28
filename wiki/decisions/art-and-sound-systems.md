@@ -22,6 +22,12 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-26: el formato se elige descodificando 20 ms de Opus, no por el nombre del navegador.
 - 2026-12-26: los sonidos grabados de prueba no se subieron. Adoptarlos obliga a decidir antes la descarga (1.651 kB frente a 800) y a bajar la memoria (89,5 MB de un límite de 90): cifras y opciones en los issues #39 y #40.
 
+### Adoptar los grabados (issue #66)
+
+- 2026-12-27: el propietario mantuvo la calidad y cambió el límite único de 800 kB por 500 para la primera noche y 1.700 en total. La memoria bajó de 89,5 a 48,4 MB sin recodificar: los bucles se cortan en partes de 8 s y solo hay dos descodificadas a la vez.
+- 2026-12-27: un aviso contra quien escucha pasó de sonar 2 dB más alto a 4. En 15 peleas, 9 de 323 no destacaban: seis lo hacen con esos 2 dB, y tres eran de garrapatas que murieron antes de golpear, que ya no se cuentan. Bajar más la música no arreglaba ninguno: los tapaba la suma de muchos sonidos.
+- 2026-12-27: las primeras seis peleas elegidas para medirlo daban 92 de 92, y con otras nueve aparecieron los fallos. `pnpm sonidos avisos` juega ahora aquellas donde fallaba.
+
 ## Gestos (`2b70b05`, PR #52)
 
 - 2026-12-26: lo que hace un jugador viaja en su estado, con los ticks que lleva, y no como suceso. Así lo ve también quien se perdió el instante, a cambio de que de un compañero solo llegue lo último que hizo.

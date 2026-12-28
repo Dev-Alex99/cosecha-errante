@@ -3,13 +3,19 @@ import type { Library } from '../src/sound/library.ts';
 import type { Mixer } from '../src/sound/mixer.ts';
 import { Player, type Heard } from '../src/sound/player.ts';
 import type { Loop, Sound } from '../src/sound/sounds.ts';
+import type { Reel } from '../src/sound/tape.ts';
+
+interface Named {
+  name: string;
+}
+const reel = (name: string): Reel => ({ name }) as unknown as Reel;
 
 /** What the mixer was told, in order. */
 const told: string[] = [];
 const mixer = {
   start: ({ pan }: { pan: number }) => void told.push(`start ${pan}`),
   stop: () => void told.push('stop'),
-  addLoop: (file: string) => void told.push(`loop ${file}`),
+  addLoop: ({ name }: Named) => void told.push(`loop ${name}`),
   setScene: (scene: string) => void told.push(`scene ${scene}`),
   setVolume: (which: string, value: number) => void told.push(`${which} ${value}`),
   mute: (muted: boolean) => void told.push(`mute ${muted}`),
@@ -27,7 +33,7 @@ const SOUND: Sound = {
   distance: { full: 60, half: 130 },
   ducks: null,
 };
-const LOOP: Loop = { group: 'music', gain: 0, scenes: ['day'], from: 0, to: 1, beat: 0 };
+const LOOP: Loop = { group: 'music', gain: 0, scenes: ['day'], seconds: 1, beat: 0, parts: { webm: [], m4a: [] } };
 class Context {
   static last: Context | null = null;
   state = 'suspended';
@@ -47,7 +53,10 @@ class Context {
   }
 }
 
-let library: { sounds: Record<string, Sound>; loops: Record<string, Loop> } & Pick<Library, 'buffers' | 'onArrive'>;
+let library: { sounds: Record<string, Sound>; loops: Record<string, Loop> } & Pick<
+  Library,
+  'buffers' | 'reels' | 'soundOf' | 'onArrive'
+>;
 let player: Player;
 /** Opens the page. */
 function open(): void {
@@ -75,10 +84,9 @@ beforeEach(() => {
   library = {
     sounds: { hit: SOUND, warn: SOUND, night: { ...SOUND, pack: 'night' } },
     loops: { calm: LOOP, combat: LOOP },
-    buffers: new Map([
-      ['start', {} as AudioBuffer],
-      ['calm', {} as AudioBuffer],
-    ]),
+    buffers: new Map([['start', {} as AudioBuffer]]),
+    reels: new Map([['calm', reel('calm')]]),
+    soundOf: (name) => library.sounds[name],
     onArrive() {},
   };
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
@@ -193,6 +201,7 @@ describe('lo que se oye', () => {
   });
 
   it('cada bucle entra cuando llega su archivo', () => {
+    library.reels.set('combat', reel('combat'));
     library.onArrive('combat');
     library.onArrive('night');
     expect(told).toEqual(['loop combat']);

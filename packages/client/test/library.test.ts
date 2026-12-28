@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Library, type RecordedSet } from '../src/sound/library.ts';
 import type { Loop, Sound } from '../src/sound/sounds.ts';
-import { SYNTH } from '../src/sound/synth.ts';
+import { STAND_IN, SYNTH } from '../src/sound/synth.ts';
 
 vi.mock('../src/sound/synth.ts', async (original) => ({
   ...(await original<typeof import('../src/sound/synth.ts')>()),
@@ -20,7 +20,24 @@ const HIT: Sound = {
   distance: null,
   ducks: null,
 };
-const LOOP: Loop = { group: 'music', gain: 0, scenes: ['day'], from: 1, to: 3, beat: 0 };
+// Its file is its address: '/cal' and 'm.webm', or 'm.m4a'.
+const LOOP: Loop = {
+  group: 'music',
+  gain: 0,
+  scenes: ['day'],
+  seconds: 2,
+  beat: 0,
+  parts: {
+    webm: [
+      [4, 0.1],
+      [6, 0.1],
+    ],
+    m4a: [
+      [4, 0.1],
+      [5, 0.1],
+    ],
+  },
+};
 
 const FILES = ['start', 'night', 'calm'];
 const set = (sounds: RecordedSet['manifest']['sounds'] = { hit: HIT }): RecordedSet => ({
@@ -30,8 +47,6 @@ const set = (sounds: RecordedSet['manifest']['sounds'] = { hit: HIT }): Recorded
   ),
 });
 
-/** 4 s at a thousand samples a second, each one worth its place. */
-const wave = (): Float32Array => Float32Array.from({ length: 4000 }, (_, i) => i);
 let asked: string[];
 let opus: boolean;
 let silent: boolean;
@@ -50,21 +65,16 @@ beforeEach(() => {
     if (!probe) asked.push(url);
     const fails = (failures[url] ?? 0) > 0;
     if (fails) failures[url]--;
-    return Promise.resolve({ ok: !fails, status: 503, arrayBuffer: () => Promise.resolve(probe ? 'probe' : url) });
+    const bytes = new TextEncoder().encode(probe ? 'probe' : url).buffer;
+    return Promise.resolve({ ok: !fails, status: 503, arrayBuffer: () => Promise.resolve(bytes) });
   });
   vi.stubGlobal(
     'OfflineAudioContext',
     class {
-      decodeAudioData(bytes: string) {
-        if (bytes === 'probe' && !opus) return Promise.reject(new Error('no opus'));
-        const data = [wave(), wave()];
-        return Promise.resolve({
-          url: bytes,
-          duration: bytes === 'probe' && silent ? 0 : 4,
-          sampleRate: 1000,
-          numberOfChannels: 2,
-          getChannelData: (c: number) => data[c],
-        });
+      decodeAudioData(bytes: ArrayBuffer) {
+        const text = new TextDecoder().decode(bytes);
+        if (text === 'probe' && !opus) return Promise.reject(new Error('no opus'));
+        return Promise.resolve({ text, duration: text === 'probe' && silent ? 0 : 4 });
       }
     },
   );
@@ -84,8 +94,9 @@ it('primero lo del menú y, al empezar una partida, el resto una sola vez y en s
   await library.load(true);
   await library.load(false);
   expect(asked).toEqual(['/start.webm', '/night.webm', '/calm.webm']);
-  expect(arrived).toEqual([SYNTH, ...FILES]);
-  expect([...library.buffers.keys()]).toEqual(arrived);
+  expect(arrived).toEqual([SYNTH, STAND_IN, ...FILES]);
+  expect([...library.buffers.keys()]).toEqual([SYNTH, 'start', 'night']);
+  expect([...library.reels.keys()]).toEqual(['calm']);
 });
 
 it.each([
@@ -114,6 +125,21 @@ it('sin sonidos grabados no se descarga nada; con todos, el juego no hace ningun
   expect([...all.buffers.keys()]).toEqual(['start']);
 });
 
+it('mientras un sonido grabado no llega se oye el que hace el juego, que luego se olvida', async () => {
+  const library = new Library(set({ hit: HIT, boom: { ...HIT, pack: 'night' }, victory: { ...HIT, pack: 'night' } }));
+  await library.load(false);
+  expect(library.buffers.has(STAND_IN)).toBe(true);
+  expect(library.soundOf('hit')).toEqual(HIT);
+  expect(library.soundOf('boom')).toMatchObject({ pack: STAND_IN });
+  // The game does not make this one: until its file is here, nothing is heard.
+  expect(library.soundOf('victory')?.pack).toBe('night');
+  expect(library.soundOf('kill')?.pack).toBe(SYNTH);
+  expect(library.soundOf('accept')).toBeUndefined();
+  await library.load(true);
+  expect(library.soundOf('boom')?.pack).toBe('night');
+  expect(library.buffers.has(STAND_IN)).toBe(false);
+});
+
 it('si un archivo falla lo pide otras dos veces, y luego sigue con los demás', async () => {
   failures = { '/start.webm': 2, '/night.webm': 9 };
   const library = new Library(set());
@@ -126,20 +152,35 @@ it('si un archivo falla lo pide otras dos veces, y luego sigue con los demás', 
   await loaded;
   const times = (url: string): number => asked.filter((one) => one === url).length;
   expect([times('/start.webm'), times('/night.webm'), times('/calm.webm')]).toEqual([3, 3, 1]);
-  expect([...library.buffers.keys()]).toEqual([SYNTH, 'start', 'calm']);
+  expect([...library.buffers.keys()]).toEqual([SYNTH, 'start']);
+  expect([...library.reels.keys()]).toEqual(['calm']);
   expect(vi.mocked(console.warn).mock.calls.map(([text]) => String(text))).toEqual([expect.stringContaining('night')]);
 });
 
-it('el final de un bucle se convierte poco a poco en lo que hay justo antes de su principio', async () => {
-  const library = new Library(set());
-  await library.load(true);
-  for (const channel of [0, 1]) {
-    const loop = library.buffers.get('calm')!.getChannelData(channel);
-    // From 1 to 3 s. After its last sample comes the number 1000 again.
-    expect(loop[2999]).toBe(999);
-    expect(loop[2990]).toBeCloseTo(2990 - 2000 * 0.55);
-    expect(loop[2980]).toBeCloseTo(2980 - 2000 * 0.05);
-    expect([loop[2979], loop[3000], loop[1000]]).toEqual([2979, 3000, 1000]);
-  }
-  expect(library.buffers.get('start')!.getChannelData(0)).toEqual(wave());
+it.each([
+  ['webm', true, ['/cal', 'm.webm']],
+  ['m4a', false, ['/cal', 'm.m4a']],
+] as const)(
+  'un bucle en %s se queda comprimido, y cada parte se descodifica cuando hace falta',
+  async (format, plays, texts) => {
+    opus = plays;
+    const library = new Library(set());
+    await library.load(true);
+    const reel = library.reels.get('calm')!;
+    expect(reel).toMatchObject({ loop: LOOP, parts: LOOP.parts[format] });
+    // Twice: it comes round again.
+    for (let i = 0; i < 2; i++)
+      expect(await Promise.all([reel.decode(0), reel.decode(1)])).toMatchObject(texts.map((text) => ({ text })));
+  },
+);
+
+it('un bucle que no mide lo que dicen sus partes no se usa', async () => {
+  const { manifest, urls } = set();
+  const calm = { ...LOOP, parts: { ...LOOP.parts, webm: [[4, 0.1]] as const } };
+  const library = new Library({ manifest: { ...manifest, loops: { calm } }, urls });
+  const loaded = library.load(true);
+  await vi.runAllTimersAsync();
+  await loaded;
+  expect(library.reels.size).toBe(0);
+  expect(vi.mocked(console.warn)).toHaveBeenCalledOnce();
 });

@@ -1,0 +1,81 @@
+# Guía de sonido: madera, cuerda y hueso
+
+Ruidos orgánicos grabados e instrumentos acústicos, sin sonidos de máquina. El propietario escuchó este juego de sonidos y lo aprobó el 27 de diciembre de 2026.
+
+Esta guía dice **cómo debe sonar**. Cómo se añade un sonido está en [AGENTS.md](../AGENTS.md#añadir-un-sonido); qué falta, en `pnpm sonidos`. Ningún agente puede oír: las medidas dicen si algo satura, llega tarde o tapa un aviso, no si gusta. Un sonido nuevo lo aprueba una persona.
+
+## Carácter
+
+| Familia | De qué está hecha |
+|---|---|
+| Parásitos | Chasquidos, quitina y zumbido |
+| Plantas despiertas | Fibra que se rompe y arcos de cuerda que gimen |
+| Bestia | Bisontes de Yellowstone, bajados de tono, con contrabajo |
+| Interfaz y momentos | Madera y lira, en la tonalidad de la música |
+| Música | Re mayor o si menor, 80 pulsos por minuto, 16 compases (48 s). `calm`: lira, banjo, contrabajo y violonchelo. `combat`: tambores, violonchelo cortado y tuba |
+
+De noche, `combat` y los grillos **sustituyen** a `calm` y al prado; no se suman. La música cambia en el pulso siguiente (0,75 s), en 1,5 s al anochecer y en 3 s al amanecer.
+
+## Niveles
+
+Sonoridad ya mezclada, antes del limitador. La de un sonido corto es su máximo en 100 ms, porque la integrada no sirve por debajo de 0,4 s.
+
+| Qué | LUFS |
+|---|---|
+| Aviso, antes de saber contra quién va | −14 a −18 |
+| Explosión y golpe sísmico | −11 a −12 |
+| Momentos: noche, amanecer, victoria, derrota | −12 a −15 |
+| Disparo e impacto | −26 a −30 |
+| Pasos | −33 |
+| Música de calma y de combate | −22,5 y −21 |
+| Ambientes | −30 |
+
+`pnpm sonidos medir` da la de cada uno. Uno nuevo se iguala con los de su familia cambiando `gain`, no el archivo.
+
+## Reglas de mezcla
+
+Los números viven en `sound/mixer.ts` y `sound/voices.ts`.
+
+- **Un aviso contra quien escucha manda.** Suena 4 dB más alto, baja los efectos 8 dB y entra aunque no queden voces. Si va contra otro, suena 6 dB más bajo y no baja nada.
+- **Un sonido fuerte** (`ducks`) baja música y ambiente 3,5 o 7 dB, nunca los efectos.
+- **Caben 24 voces.** Si no hay sitio cae la de menos prioridad.
+- **Nada se repite igual:** varias tomas, nunca la misma dos veces seguidas, con el tono y el volumen algo cambiados. Una melodía no cambia de tono.
+- **Lejos suena menos** y de su lado. Lo que afecta a todos (corazón, noche, amanecer) suena igual en cualquier sitio.
+- **Nada pasa de −1 dB** de pico real.
+
+## Un aviso nuevo
+
+1. Ritmo y registro propios: se reconoce sin mirar y no se parece a los que ya hay.
+2. Dura exactamente lo que dura su estado en la simulación, y acaba con el golpe.
+3. Empieza de golpe: antes de 30 ms ya se oye.
+4. Tiene cuerpo por encima de 450 Hz, o un móvil no lo reproduce.
+5. `pnpm sonidos avisos` termina con 0. Juega nueve peleas, siete de ellas con 48 enemigos, y pide que cada aviso contra quien escucha supere en 6 dB a todo lo demás en al menos dos tercios de octava. **Ejecútalo también al cambiar niveles o reglas de mezcla:** `verify` solo comprueba una pelea fija.
+
+## Descarga y memoria
+
+| Qué | Límite | Hoy (Opus) |
+|---|---|---|
+| Antes de poder jugar | El sonido no retrasa el menú: se pide después de dibujarlo | — |
+| Lo que hace falta para la primera noche | 500 kB | 476 kB |
+| Todo | 1.700 kB | 1.676 kB |
+| En memoria, descodificado, en el peor momento | 60 MB | 48,4 MB |
+
+- **Orden de `files` en el manifiesto:** primero los sonidos del principio y de la primera noche; después los bucles; al final, lo que puede esperar.
+- **Mientras un sonido grabado no llega,** se oye el que genera el juego, si lo hay.
+- **Los bucles van cortados en partes** de unos 8 s y solo hay dos descodificadas a la vez. `pnpm sonidos partir` los corta sin recodificarlos.
+- **No se recodifica a menos calidad** para cumplir una cifra: es la que se aprobó.
+
+## Fuentes
+
+El repositorio es público: subir un archivo es redistribuirlo. Cada grabación usada está en [`licencias.csv`](../packages/client/src/sound/set/licencias.csv), con su autor, origen y licencia.
+
+| Fuente | ¿Vale? | Por qué |
+|---|---|---|
+| Instrumentos de [sfzinstruments](https://github.com/sfzinstruments) y [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) | Sí | CC0, con el archivo de licencia en cada repositorio |
+| [Yellowstone, National Park Service](https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm) | Sí | Dominio público. Piden que se les nombre: están en los créditos del menú |
+| Wikimedia Commons, solo dominio público o CC0 | Sí | Se mira la ficha de cada archivo |
+| Kenney, OpenGameArt, BigSoundBank y Freesound, solo lo CC0 | A mano | No permiten descargas automáticas: una persona los baja |
+| Ninja Adventure y Tallbeard | A mano | CC0; música alternativa |
+| Sonniss GDC y Pixabay | No | Dejan usarlos en un juego, pero no redistribuir el archivo |
+| CC BY y CC BY-SA | No | Obligan a atribuir o a compartir igual |
+| Generado por IA o de origen dudoso | No | Nunca |

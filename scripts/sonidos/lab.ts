@@ -64,8 +64,9 @@ export class SoundLab {
     if (this.own) rmSync(WORK, { recursive: true, force: true, maxRetries: 3 });
   }
 
-  async file(name: string): Promise<Float32Array[]> {
-    return channelsOf(await this.page.evaluate(readFile, name));
+  /** The wave of a file of sounds, or of a part of a loop. */
+  async file(name: string, part = 0): Promise<Float32Array[]> {
+    return channelsOf(await this.page.evaluate(readFile, name, part));
   }
 
   /** Decides what is heard of all that is asked for, as the game does. */

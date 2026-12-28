@@ -448,6 +448,10 @@ describe('what sounds with each thing', () => {
     expect(table(everything).mute).toEqual([]);
   });
 
+  it('nothing that happens lacks its sound', () => {
+    expect(table(new Set([...made, ...Object.keys(readManifest()?.sounds ?? {})])).mute).toEqual([]);
+  });
+
   it('the recorded sounds, if there are any, have everything the manifest says', () => {
     const recorded = readManifest();
     expect(recorded ? problemsOf(recorded, listSet()) : []).toEqual([]);

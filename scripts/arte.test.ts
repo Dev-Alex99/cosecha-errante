@@ -343,8 +343,17 @@ describe('the table of what is missing', () => {
     // Those that are finished: whatever they lose from now on is a mistake.
     const finished = all.filter(
       ({ who, what }) =>
-        ['Jugador', 'Garrapata', 'Avispa', 'Langosta', 'Nido', 'Maíz', 'Maíz despierto'].includes(who) ||
-        /Kernel|Pebble|Spit/.test(what),
+        [
+          'Jugador',
+          'Garrapata',
+          'Avispa',
+          'Langosta',
+          'Nido',
+          'Maíz',
+          'Maíz despierto',
+          'Chile',
+          'Chile despierto',
+        ].includes(who) || /Kernel|Pebble|Spit/.test(what),
     );
     expect(finished.length).toBeGreaterThan(25);
     expect(finished.filter(({ clips }) => clips?.length === 0)).toEqual([]);

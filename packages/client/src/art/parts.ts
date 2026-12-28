@@ -44,6 +44,12 @@ export const flashed = (sketch: Sketch): Sketch => sketch.repaint(() => SIGNS.fl
 export const buried = (sketch: Sketch, ground: number): Sketch =>
   sketch.repaint((color, _, y) => (y >= ground ? null : color));
 
+/** On its way out of the soil, that many pixels under its place. */
+export function risen({ ground, body, glow }: Pose, under: number, soil: number, blank: () => Sketch): Pose {
+  const out = (sketch?: Sketch): Sketch => buried(sketch ? blank().add(sketch, 0, under) : blank(), soil);
+  return { ground: under < 6 ? ground : undefined, body: out(body), glow: out(glow) };
+}
+
 /** A star of four points, with its centre on a pixel. */
 export function star(sketch: Sketch, x: number, y: number, long: number, color: Color, thick = 0): Sketch {
   for (let i = -long; i <= long; i++) {

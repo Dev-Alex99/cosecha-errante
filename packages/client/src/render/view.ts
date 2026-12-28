@@ -1,7 +1,7 @@
 import { Application, Container, TilingSprite } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, type EnemyKind } from '@ce/shared';
 import { buildAssets, loadSheet, type Assets } from '../art/atlas.ts';
-import { clipFor, type Act } from '../entities/card.ts';
+import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/player.ts';
 import { Beast } from './beast.ts';
@@ -15,9 +15,6 @@ import type { FrameData } from './moment.ts';
 import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
 import { Shots } from './shots.ts';
-
-/** From the feet of a player to what they hold. */
-const CHEST = 5;
 
 /** The screen: which part of the world it shows, and in what order everything is drawn. */
 export class View {
@@ -158,19 +155,19 @@ export class View {
   }
 
   /** What is seen of something that happens there. */
-  show(act: Act & { ahead?: number }, x: number, y: number, a: number, guess = 0): void {
+  show(act: Act & { spots?: readonly Spot[] }, x: number, y: number, a: number, guess = 0): void {
     const { fx } = this.scene,
-      { show, beast, ahead } = act,
+      { show, beast, spots } = act,
       clip = clipFor(act, a);
     fx.guess = guess;
     show?.(fx, x, y, a);
     fx.guess = 0;
     if (clip) {
       const art = this.assets.clip(clip);
-      if (ahead === undefined) this.oneShots.add(art, x, y, 1, 0, guess);
-      else {
-        const aim = aimOf(a);
-        this.oneShots.add(art, x + Math.cos(aim) * ahead, y + Math.sin(aim) * ahead, 1, CHEST, guess);
+      if (!spots) this.oneShots.add(art, x, y, { guess });
+      for (const { ahead, turn, up, after } of spots ?? []) {
+        const angle = aimOf(a) + turn;
+        this.oneShots.add(art, x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead, { lift: up, after, guess });
       }
     }
     if (beast) this.beast.react(beast);
@@ -188,7 +185,7 @@ export class View {
     show?.(this.scene.fx, x, y, kind);
     if (!clip) return;
     const { feet, lift, flip } = this.enemies.last(kind, x, y);
-    this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, flip, lift);
+    this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, { flip, lift });
   }
 
   /** That enemy has just come into the game. It must be drawn in the next frame. */

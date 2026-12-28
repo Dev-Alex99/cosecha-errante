@@ -322,7 +322,7 @@ describe('el daño y la muerte', () => {
         // As the game does with the event, before the frame in which the enemy is gone.
         if (shown || f.t !== 0.5) return;
         const { feet, lift, flip } = enemies.last(EnemyKind.Tick, x, y);
-        oneShots.add(clips.get(DIE)!, feet.x, feet.y, flip, lift);
+        oneShots.add(clips.get(DIE)!, feet.x, feet.y, { flip, lift });
         shown = true;
         expect([feet.y - y, lift, flip]).toEqual([5, 0, -1]);
       });

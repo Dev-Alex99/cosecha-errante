@@ -10,7 +10,7 @@ describe('el final de una planta', () => {
   it('se ve como dice la ficha de su cultivo', () => {
     expect(end(Ev.Harvest, Crop.Corn).clip).toBe('corn.harvested');
     expect(end(Ev.Eaten, Crop.Corn).clip).toBe('corn.eaten');
-    expect(end(Ev.Awaken, Crop.Corn).clip).toBe('corn.awaken');
+    expect(end(Ev.Awaken, Crop.Corn).clip).toBe('crop.awaken');
   });
 
   it('suena igual en todos, y el que no tiene clip conserva sus partículas', () => {

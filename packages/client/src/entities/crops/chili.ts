@@ -1,48 +1,42 @@
 import { CHILI_CONE } from '@ce/shared';
-import { seen, struggle, swell } from '../../render/clips.ts';
-import { rnd } from '../../render/fx.ts';
+import { seen } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
-import type { CropCard, DeedCard } from '../card.ts';
-import { PLANT_LIGHTS, PLANT_SOUNDS, SPROUTS, lootOf } from './common.ts';
-
-const FIRE = [0xffe070, 0xff9a30, 0xe5483f];
+import type { CropCard, Spot } from '../card.ts';
+import { PLANT_LIGHTS, PLANT_SOUNDS, plantClips } from './common.ts';
 
 const FLAME_FLASH: Flash = { radius: 90, color: 0xff9a50, night: 1, halo: 0, up: 0, seconds: 0.3 };
 
-const flame: DeedCard = {
-  gesture: seen('player.chili'),
-  show(fx, x, y, a) {
-    const aim = (a / 255) * Math.PI * 2 - Math.PI;
-    for (let i = 0; i < 34; i++) {
-      const angle = aim + rnd(-1, 1) * CHILI_CONE.halfAngle,
-        v = rnd(0.35, 1) * CHILI_CONE.range * 2.6;
-      fx.add('px', x, y - 5, {
-        vx: Math.cos(angle) * v,
-        vy: Math.sin(angle) * v,
-        life: rnd(0.2, 0.38),
-        from: rnd(0.8, 1.6),
-        to: rnd(1.4, 3),
-        tint: FIRE[i % 3],
-        alpha: 0.9,
-      });
-    }
-    fx.jolt(2);
-    fx.flash(x, y, FLAME_FLASH);
-  },
-  sound: 'flame',
-};
+/** How many tongues at each distance: together they fill what it burns, and no more. */
+const ROWS = [1, 2, 3, 4];
+/** How wide half a tongue is, and ticks that the fire takes to get to the end. */
+const WIDE = 10,
+  TRAVEL = 5;
+const CONE: readonly Spot[] = ROWS.flatMap((count, row) => {
+  const far = (row + 1) / ROWS.length,
+    ahead = far * (CHILI_CONE.range - WIDE);
+  const widest = Math.max(0, CHILI_CONE.halfAngle - Math.asin(Math.min(1, WIDE / ahead)) * 0.7);
+  return Array.from({ length: count }, (_, i) => ({
+    ahead,
+    turn: count === 1 ? 0 : widest * ((2 * i) / (count - 1) - 1),
+    up: 0,
+    after: row * (TRAVEL / ROWS.length) + (i % 2) * 0.5,
+  }));
+});
 
 export const chili: CropCard = {
-  clips: {
-    ...SPROUTS,
-    ripe: { sprite: 'ripeChili', motion: swell },
-    restless: { sprite: 'ripeChili', motion: struggle },
-  },
-  endings: {},
-  pickup: lootOf('ripeChili'),
+  ...plantClips('chili'),
 
   lights: PLANT_LIGHTS,
 
   sounds: { ...PLANT_SOUNDS, awaken: 'awakenChili' },
-  use: flame,
+  use: {
+    gesture: seen('player.chili'),
+    show(fx, x, y) {
+      fx.jolt(2);
+      fx.flash(x, y, FLAME_FLASH);
+    },
+    clip: 'flame.lick',
+    spots: CONE,
+    sound: 'flame',
+  },
 };

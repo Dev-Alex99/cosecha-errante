@@ -17,6 +17,14 @@ interface OneShot {
   guess: number;
 }
 
+interface How {
+  flip?: 1 | -1;
+  lift?: number;
+  /** Ticks until it starts. */
+  after?: number;
+  guess?: number;
+}
+
 /** What plays whole at a point, even if whoever did it is gone: the death of an enemy, what is seen of a blow. */
 export class OneShots {
   private readonly all: OneShot[] = [];
@@ -28,14 +36,15 @@ export class OneShots {
   }
 
   /** The point is where its feet go. */
-  add(art: ClipArt, x: number, y: number, flip: 1 | -1 = 1, lift = 0, guess = 0): void {
-    const { layers, assets, time } = this.scene;
+  add(art: ClipArt, x: number, y: number, { flip = 1, lift = 0, after = 0, guess = 0 }: How = {}): void {
+    const { layers, assets, time } = this.scene,
+      since = time + after / TICK_RATE;
     let one = this.all.find((o) => o.art === null);
     if (!one) {
-      one = { figure: new Figure(layers, assets.sprite('px')), art, x, y, lift, flip, since: time, guess };
+      one = { figure: new Figure(layers, assets.sprite('px')), art, x, y, lift, flip, since, guess };
       this.all.push(one);
     }
-    Object.assign(one, { art, x, y, lift, flip, since: time, guess });
+    Object.assign(one, { art, x, y, lift, flip, since, guess });
   }
 
   /** It never happened. */
@@ -52,6 +61,11 @@ export class OneShots {
       { time } = this.scene;
     for (const one of this.all) {
       if (!one.art) continue;
+      // It has been asked for, but its moment has not come.
+      if (time < one.since) {
+        one.figure.hide();
+        continue;
+      }
       stance.flip = one.flip;
       stance.lift = one.lift;
       if (!playOnce(one.figure, one.art, (time - one.since) * TICK_RATE, one.x, one.y, stance)) one.art = null;

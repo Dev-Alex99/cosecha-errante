@@ -1,32 +1,12 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
-import { around, buried, burst, cycle, film, flashed, shadow, star, wave, type Pose } from '../parts.ts';
-import { Sketch } from '../sketch.ts';
+import { around, burst, cycle, film, shadow, star, wave, type Pose } from '../parts.ts';
+import { SIZE, X, Y, blank, endsOf, heap, turned, type Growing } from '../plants.ts';
+import type { Sketch } from '../sketch.ts';
 
-// The plant, what is picked up from it and what it does when it ends. Its shots are in kernel.ts.
+// The plant and what is picked up from it. Its shots are in kernel.ts.
 
-const SIZE = { width: 60, height: 62 };
-const [X, Y] = [30, 44];
-/** What happens to a plant is told from the middle of its plot, and it stands this much lower. */
-const LOWER = 6;
 const { leaf: LEAF, corn: GRAIN, soil: SOIL, silk: SILK } = RAMPS;
-
-const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
-
-interface Growing {
-  /** Pixels that its top is to one side. What hangs goes further. */
-  lean?: number;
-  /** How open the eyes of its cobs are, from 0 to 2 pixels. */
-  eyes?: number;
-  /** How tall it is, being 1 its own height: whoever pulls stretches it. */
-  stretch?: number;
-  /** Pixels over the ground. */
-  up?: number;
-}
-
-function heap(on: Sketch, wide: number, y = Y): Sketch {
-  return on.ball(X, y - 1, wide, wide * 0.42, SOIL.slice(0, 4), { bias: -0.1 });
-}
 
 /** A seed on its heap, waiting for water: the soil around it is cracked. */
 function seed(sunk: number): Pose {
@@ -207,101 +187,10 @@ function ripe(how: Growing = {}, shine?: number): Required<Pose> {
 /** It wants to come out: it shakes, looks around and turns the soil over. */
 function restless(side: number, eyes: number, frame: number): Pose {
   const { ground, body, glow } = ripe({ lean: side * 3, eyes });
-  for (const [x, up] of [
-    [-7, 1],
-    [6, 3],
-    [-5, 4],
-    [8, 1],
-  ].map(([dx, y], i) => [dx, (i + frame) % 2 ? y + 1 : 0]))
-    body.ball(X + x, Y - 1 - up, 1.7, 1.4, SOIL.slice(1, 4), { edge: INK });
-  return { ground, body, glow };
+  return { ground, body: turned(body, frame), glow };
 }
 
-/** Moved down to where the plant stands, for what is told from the middle of the plot. */
-const inPlot = ({ ground, body, glow }: Pose): Pose => ({
-  ...(ground && { ground: blank().add(ground, 0, LOWER) }),
-  ...(body && { body: blank().add(body, 0, LOWER) }),
-  ...(glow && { glow: blank().add(glow, 0, LOWER) }),
-});
-
-/** Leaves in the air, which come down slowly and to one side. */
-function leaves(on: Sketch, t: number, high: number, sides = [-1, 1, -0.6, 0.7]): Sketch {
-  sides.forEach((side, i) => {
-    const x = X + side * (3 + 12 * t) + wave(t + i * 0.3) * 1.5,
-      y = Y - high - 7 * Math.sin(t * Math.PI) * (i % 2 ? 1 : 0.6) + (high - 2) * t * t;
-    const turn = t * 1.2 + i * 0.7,
-      long = 3.4 * (1 - t * 0.45);
-    const [dx, dy] = [Math.cos(turn) * long, Math.sin(turn) * long * 0.6];
-    on.tube(
-      [
-        [x - dx, y - dy],
-        [x, y - 1],
-        [x + dx, y + dy],
-      ],
-      [0.4, 1.3, 0.4],
-      LEAF.slice(1),
-      { edge: INK },
-    );
-  });
-  return on;
-}
-
-const clods = (on: Sketch, t: number, reach: number, size: number): Sketch =>
-  burst(on, X, Y - 2, t, {
-    angles: [0.53, 0.6, 0.68, 0.75, 0.83, 0.9, 0.97],
-    reach,
-    flat: 1,
-    fall: reach * 0.3,
-    size,
-    ramp: SOIL.slice(0, 4),
-  });
-
-/** A pull, the plant leaves with its roots, and only leaves are left. */
-const harvested = (): Pose[] => [
-  ripe({ stretch: 0.86 }),
-  ripe({ stretch: 1.16, lean: 1 }),
-  {
-    ground: shadow(blank(), X, Y, 6),
-    body: leaves(clods(flashed(ripe({ up: 4, stretch: 1.05 }).body), 0.3, 9, 2), 0.05, 14),
-  },
-  { body: leaves(clods(blank(), 0.55, 11, 2), 0.35, 14) },
-  { body: leaves(clods(blank(), 0.85, 11, 1.6), 0.7, 14) },
-];
-
-/** A bite leaves a hole of round teeth. */
-function bitten(x: number, y: number, r: number, plant: Sketch): Sketch {
-  return plant.repaint((color, px, py) =>
-    Math.hypot(px - x, py - y) < r + Math.sin(px * 2.1 + py) * 0.7 ? null : color,
-  );
-}
-
-function eaten(): Pose[] {
-  const crumbs = (on: Sketch, t: number): Sketch =>
-    burst(on, X + 2, Y - 12, t, { angles: around(6, 0.1), reach: 12, fall: 12, size: 1.6, ramp: LEAF.slice(1, 4) });
-  const one = bitten(X + 9, Y - 20, 9, ripe({ lean: -2 }).body);
-  const two = bitten(X - 6, Y - 22, 11, bitten(X + 9, Y - 17, 11, ripe({ lean: 2 }).body));
-  const stump = bitten(X, Y - 20, 14, ripe({ lean: -1 }).body);
-  return [
-    { ground: shadow(blank(), X, Y, 8), body: crumbs(one, 0.2) },
-    { ground: shadow(blank(), X, Y, 7), body: crumbs(two, 0.45) },
-    { ground: shadow(blank(), X, Y, 6), body: crumbs(stump, 0.7) },
-    { ground: shadow(blank(), X, Y, 5), body: buried(heap(blank(), 4.5), Y + 1) },
-  ];
-}
-
-/** The ground swells and bursts. Whoever comes out is another entity. */
-function awaken(): Pose[] {
-  const flash = heap(blank(), 9).ball(X, Y - 4, 7, 5, SOIL.slice(1), { edge: INK });
-  return [
-    { ground: shadow(blank(), X, Y, 10), body: flash },
-    { ground: shadow(blank(), X, Y, 11), body: clods(leaves(blank(), 0.1, 12), 0.3, 20, 4) },
-    { ground: shadow(blank(), X, Y, 11), body: clods(leaves(blank(), 0.35, 14), 0.55, 24, 4) },
-    { body: clods(leaves(blank(), 0.6, 14), 0.78, 25, 3.6) },
-    { body: clods(leaves(blank(), 0.9, 14), 0.98, 25, 3) },
-  ];
-}
-
-/** A cob in its husk, with a pale contour that says it can be picked up. */
+/** A cob in its husk. */
 function cob(up: number, wide = 1): Sketch {
   const y = Y - 6 - up;
   const one = blank().ball(X + 0.5, y - 0.5, 2.9 * wide, 4.8 / wide, GRAIN, { turn: 0.07, bias: -0.2 });
@@ -323,53 +212,6 @@ function cob(up: number, wide = 1): Sketch {
   );
   return one;
 }
-function loot(up: number, wide: number, glint?: readonly [number, number, number]): Pose {
-  const glow = blank();
-  if (glint) star(glow, X + glint[0], Y - 6 - up + glint[1], glint[2], SIGNS.spark);
-  return { ground: shadow(blank(), X, Y, 5 - up * 0.4), body: cob(up, wide).contour(SIGNS.loot), glow };
-}
-const BOUNCES = [loot(0, 1.15), loot(3, 0.95), loot(4, 1, [4, -5, 1]), loot(2, 1, [4, -5, 2])];
-
-/** It falls on the ground: a ring of dust that opens. */
-function dust(t: number): Pose {
-  const body = blank();
-  return {
-    body: burst(body, X, Y, t, {
-      angles: around(8, 0.03),
-      reach: 11,
-      flat: 0.4,
-      rise: 1,
-      size: 2.1,
-      ramp: SOIL.slice(2),
-    }),
-  };
-}
-
-/** Nobody came for it: it dries up and falls to pieces. */
-const lost = (): Pose[] => {
-  const dry = (sketch: Sketch): Sketch =>
-    sketch.repaint((color) => {
-      const step = [...GRAIN, ...LEAF].indexOf(color as (typeof GRAIN)[number]);
-      return step < 0 ? color : SOIL[Math.min(4, step % 5)];
-    });
-  const bits = (t: number): Pose => ({
-    body: burst(blank(), X, Y - 4, t, {
-      angles: around(6, 0.1),
-      reach: 8,
-      flat: 0.5,
-      fall: 4,
-      size: 2,
-      ramp: SOIL.slice(1),
-    }),
-  });
-  return [
-    { ground: shadow(blank(), X, Y, 5), body: dry(cob(0, 1.1)) },
-    { ground: shadow(blank(), X, Y, 5), body: dry(cob(-2, 1.35)) },
-    bits(0.4),
-    bits(0.8),
-  ];
-};
-
 /** The husk of a cob that is fired whole opens like a flower, wherever it points. The kernels are already on their way. */
 function fired(frame: number): Pose {
   const body = blank(),
@@ -408,20 +250,7 @@ export default {
       loop: true,
     }),
 
-    harvested: film(harvested().map(inPlot), { ticks: [2, 1, 2, 3, 4] }),
-    eaten: film(eaten().map(inPlot), { ticks: [3, 3, 3, 4] }),
-    awaken: film(awaken().map(inPlot), { ticks: [2, 2, 3, 3, 4] }),
-
-    lie: film(BOUNCES, { ticks: [3, 4, 6, 4], loop: true, outline: false }),
-    /** It comes and goes faster than it bounces. */
-    last: film([BOUNCES[0], {}, BOUNCES[2], {}], {
-      ticks: [3, 2, 3, 2],
-      loop: true,
-      outline: false,
-    }),
-    drop: film([0.1, 0.45, 0.85].map(dust), { ticks: [2, 2, 3], outline: false }),
-    lost: film(lost(), { ticks: [4, 3, 3, 3] }),
-
+    ...endsOf({ ripe, fruit: cob, ramp: GRAIN, glint: [4, -5] }),
     fired: film([0, 1, 2].map(fired), { ticks: [1, 2, 2], outline: false }),
   },
 } satisfies EntityDrawing;

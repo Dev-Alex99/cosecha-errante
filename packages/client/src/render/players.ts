@@ -98,33 +98,32 @@ export class Players {
     stance.color = card.color;
     stance.mark = this.marks[p.id]?.texture ?? null;
     stance.feet = FEET;
-    this.drawBody(s, card.clips[bearing], bearing, body.deed, p.revive);
+    this.drawBody(s, card.clips[bearing], bearing, body.deed);
     s.figure.depth = y;
     showHurt(this.scene, s, PLAYER_HURT.clip, stance);
     const dashing = body.dashT > 0;
-    s.figure.alpha = p.absent ? 0.35 : p.invuln && !dashing && Math.sin(time * 40) > 0 ? 0.45 : 1;
-    s.shadow.visible = !s.figure.grounded;
-    s.shadow.position.set(x, y + FEET);
+    s.figure.alpha = body.absent ? 0.35 : p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0 ? 0.45 : 1;
+    // Each of their clips brings its own.
+    s.shadow.visible = false;
     s.ring.visible = true;
     s.ring.position.set(x, y + 5);
-    const ring = p.downed ? null : this.rings[p.id];
+    const ring = body.downed ? null : this.rings[p.id];
     s.ring.texture = ring ? ring.texture : this.scene.assets.sprite('ring');
     if (ring) s.ring.scale.set(1);
     else s.ring.scale.set(0.32 + p.revive * 0.2, 0.16 + p.revive * 0.1);
     s.ring.tint = ring ? card.color : 0xffffff;
-    showBar(s, x, y - 22, p.hp / 100, 0x7cc254, p.hp < 100 && !p.downed);
+    showBar(s, x, y - 22, p.hp / 100, 0x7cc254, p.hp < 100 && !body.downed);
     if (dashing && frame % 2 === 0) fx.puff(x, y + 4, 0xe8dcc0, 1, 8);
     lights.add(x, y, card.light);
   }
 
   /** What they go on doing, and over it what they have just done. */
-  private drawBody(s: Actor, clip: Clip, bearing: Bearing, { deed, crop, age }: DeedNow, revive: number): void {
+  private drawBody(s: Actor, clip: Clip, bearing: Bearing, { deed, crop, age }: DeedNow): void {
     const { assets, time } = this.scene;
     const { stance } = this;
     const gesture = canGesture(bearing, deed) ? deedCard(deed, crop)?.gesture : undefined;
     const busy = gesture && age < lengthOf(assets.clip(clipOf(gesture, stance)).timeline);
     stance.age = busy ? age : (time - s.doingSince) * TICK_RATE;
-    stance.progress = revive;
     pose(assets, s.figure, busy ? gesture : clip, s.x, s.y + FEET, stance);
     // Their hands are busy, but their legs still walk.
     if (busy && bearing === 'walk' && isDrawn(clip)) {

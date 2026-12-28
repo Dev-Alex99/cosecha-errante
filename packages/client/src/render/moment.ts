@@ -113,10 +113,12 @@ export const createBody = (): BodyNow => ({
 /** Writes it in `out`. One's own body does what is predicted, and what only the server decides when it is seen. */
 export function bodyAt(f: Moment & Partial<Pick<FrameData, 'me' | 'mine'>>, p: PlayerView, out: BodyNow): BodyNow {
   const mine = p.id === f.me ? f.mine : undefined;
-  out.downed = p.downed;
-  out.absent = p.absent;
+  // Until the news arrives on the screen, they are still standing or still there.
+  const then = arrived(f) ? p : (playerOf(f.a, p.id) ?? p);
+  out.downed = then.downed;
+  out.absent = then.absent;
   out.dashT = mine ? mine.dashT : p.dashT;
-  out.moving = mine ? mine.moving && !p.downed : p.moving;
+  out.moving = mine ? mine.moving && !out.downed : p.moving;
   if (mine && mine.deed.deed !== Deed.None) Object.assign(out.deed, mine.deed);
   else deedAt(f, p, out.deed);
   return out;

@@ -1,4 +1,4 @@
-import { Texture, TextureSource } from 'pixi.js';
+import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Crop, Deed, Phase, World, decodeSnapshot, encodeSnapshot, type PlayerView, type Snapshot } from '@ce/shared';
 import { clipsOf } from '../src/art/atlas.ts';
@@ -8,17 +8,21 @@ import { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { Lights } from '../src/render/lights.ts';
 import { createDeed, type FrameData } from '../src/render/moment.ts';
-import { bearingOf, deedCard } from '../src/entities/player.ts';
+import { PLAYER_CARDS, bearingOf, deedCard } from '../src/entities/player.ts';
 import { Players, viewOf } from '../src/render/players.ts';
 
 const clips = clipsOf(new TextureSource({ width: 2048, height: 2048 }));
 
 let scene: Scene;
 let players: Players;
+const lit: unknown[] = [];
+const puffs: unknown[] = [];
 beforeEach(() => {
-  const nothing = { add() {}, puff() {} };
+  lit.length = puffs.length = 0;
+  const lights = { add: (...light: unknown[]) => void lit.push(light) };
+  const fx = { puff: (...puff: unknown[]) => void puffs.push(puff) };
   const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name) };
-  scene = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 5, frame: 1 } as unknown as Scene;
+  scene = { assets, layers: new Layers(), lights, fx, time: 5, frame: 1 } as unknown as Scene;
   players = new Players(scene);
 });
 
@@ -54,16 +58,14 @@ function drawn(
   players.draw({ a: s, b: s, t: 1, me: 0, x: 0, y: 0, aim: 0, ...at, mine: own } as unknown as FrameData);
   const seen = scene.layers.bodies.children.filter(({ visible, x }) => visible && x === (at.x ?? 0));
   const find = (layer: Layer): string | undefined =>
-    seen.map((sprite) => frameOf((sprite as { texture?: Texture }).texture!, layer)).find((name) => name);
+    seen.map((sprite) => frameOf((sprite as Sprite).texture, layer)).find((name) => name);
   const marks = clips.get('player.mark')!.layers.body!;
   return {
     body: find('body'),
     legs: find('legs'),
     hurt: find('glow'),
     flip: seen[0]?.scale.x,
-    mark: marks.findIndex((frame) =>
-      seen.some((sprite) => (sprite as { texture?: Texture }).texture === frame!.texture),
-    ),
+    mark: marks.findIndex((frame) => seen.some((sprite) => (sprite as Sprite).texture === frame!.texture)),
   };
 }
 const doing = (deed: Deed, age: number, moving = false) => ({
@@ -159,6 +161,47 @@ describe('el cuerpo de un jugador', () => {
     expect(drawn({}).hurt).toBeUndefined();
   });
 
+  it('cuando cae, no se le ve en el suelo hasta que la pantalla llega a ese momento', () => {
+    const w = new World(1);
+    w.addPlayer(0);
+    const a = decodeSnapshot(encodeSnapshot(w));
+    const b = decodeSnapshot(encodeSnapshot(w));
+    a.tick = 0;
+    b.tick = 2;
+    Object.assign(b.players[0], { downed: true, deed: Deed.Fall, deedAge: 0 });
+    expect(drawn({}, { a, b, t: 0.5 }).body).toMatch(/^rest /);
+    expect(drawn({}, { a, b, t: 1 }).body).toBe('fall 0');
+  });
+
+  it('se ve cómo está: su vida, si no se le puede dar, si se ha ido y cuánto falta para levantarlo', () => {
+    const look = (change: Partial<PlayerView>, mine: Partial<FrameData['mine']> = {}) => {
+      lit.length = puffs.length = 0;
+      drawn(change, { mine: { ...doing(Deed.None, 0).mine, ...mine } });
+      const [body] = scene.layers.bodies.children.filter(({ visible }) => visible);
+      const [bar] = scene.layers.fx.children;
+      const [circle] = scene.layers.marks.children.filter(({ visible }) => visible) as Sprite[];
+      return { alpha: body.alpha, bar: bar.visible && bar.scale.x, ring: circle.scale.x, tint: circle.tint };
+    };
+    const [{ color }] = PLAYER_CARDS;
+    // An instant when whoever blinks is not seen.
+    scene.time = 0.02;
+    expect(look({})).toEqual({ alpha: 1, bar: false, ring: 1, tint: color });
+    expect(lit).toHaveLength(1);
+    expect(look({ hp: 50 }).bar).toBe(2);
+    expect(look({ invuln: true }).alpha).toBe(0.45);
+    expect(look({ invuln: true }, { dashT: 4 }).alpha).toBe(1);
+    expect(look({ invuln: true, downed: true }).alpha).toBe(1);
+    expect(look({ absent: true }).alpha).toBe(0.35);
+    const down = look({ downed: true, hp: 0 });
+    expect(down).toMatchObject({ bar: false, tint: 0xffffff });
+    expect(look({ downed: true, revive: 0.5 }).ring).toBeGreaterThan(down.ring);
+    scene.time = 0.1;
+    expect(look({ invuln: true }).alpha).toBe(1);
+    expect(puffs).toEqual([]);
+    for (let i = 0; i < 4; i++) drawn({}, { mine: { ...doing(Deed.None, 0, true).mine, dashT: 4 } });
+    expect(puffs).toHaveLength(2);
+  });
+
   it('cada uno lleva su forma en el sombrero y en el suelo', () => {
     expect(drawn({}).mark).toBe(0);
     const w = new World(1);
@@ -171,7 +214,7 @@ describe('el cuerpo de un jugador', () => {
       clips
         .get(name)!
         .layers[layer]!.map(
-          (frame) => where.children.filter((one) => (one as { texture?: Texture }).texture === frame!.texture).length,
+          (frame) => where.children.filter((one) => (one as Sprite).texture === frame!.texture).length,
         );
     expect(shown('player.mark', 'body', scene.layers.bodies)).toEqual([1, 1, 1, 1]);
     expect(shown('player.ring', 'ground', scene.layers.marks)).toEqual([1, 1, 1, 1]);

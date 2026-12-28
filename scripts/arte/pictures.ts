@@ -97,9 +97,14 @@ function readPainted({ width, height, pixels }: Painted, { size }: EntityDrawing
   if (width !== size.width || height !== size.height)
     throw new Error(`mide ${width}x${height} y debe medir ${size.width}x${size.height}`);
   const picture = createPicture(width, height);
-  pixels.forEach((color, i) => {
-    if (color) picture.data.set(readColor(color), i * 4);
-  });
+  const known = new Map<string, readonly number[]>();
+  for (let i = 0; i < pixels.length; i++) {
+    const color = pixels[i];
+    if (!color) continue;
+    let rgba = known.get(color);
+    if (!rgba) known.set(color, (rgba = readColor(color)));
+    picture.data.set(rgba, i * 4);
+  }
   return picture;
 }
 
@@ -120,8 +125,10 @@ export const messageOf = (error: unknown): string => (error instanceof Error ? e
 function addOutline(layers: DrawnClip['layers'], color: string, { width, height }: EntityDrawing['size']): void {
   const ink = readColor(color);
   layers.body?.forEach((body, i) => {
-    const standing = [body, layers.team?.[i], layers.glow?.[i]].filter((picture) => picture !== undefined);
-    const solid = (x: number, y: number): boolean => standing.some(({ data }) => data[(y * width + x) * 4 + 3] > 0);
+    const painted = new Uint8Array(width * height);
+    for (const picture of [body, layers.team?.[i], layers.glow?.[i]])
+      if (picture) for (let at = 0; at < painted.length; at++) painted[at] |= picture.data[at * 4 + 3];
+    const solid = (x: number, y: number): boolean => painted[y * width + x] > 0;
     const contour: number[] = [];
     for (let y = 0; y < height; y++)
       for (let x = 0; x < width; x++) {

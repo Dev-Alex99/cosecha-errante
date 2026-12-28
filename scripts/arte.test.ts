@@ -377,11 +377,13 @@ describe('the table of what is missing', () => {
   });
 });
 
-it('pnpm arte --ci passes with the atlas of the repository, and explains itself', () => {
-  const run = (...args: string[]) =>
-    spawnSync(process.execPath, [join(ROOT, 'scripts/arte.ts'), ...args], { encoding: 'utf8' });
-  expect(run('--ci')).toMatchObject({ status: 0, stderr: '' });
-  const { status, stderr } = run('pintar');
+const arte = (...args: string[]) =>
+  spawnSync(process.execPath, [join(ROOT, 'scripts/arte.ts'), ...args], { encoding: 'utf8' });
+it('pnpm arte --ci passes with the atlas of the repository', () => {
+  expect(arte('--ci')).toMatchObject({ status: 0, stderr: '' });
+});
+it('pnpm arte explains itself', () => {
+  const { status, stderr } = arte('pintar');
   expect(status).toBe(1);
   expect(stderr).toContain('uso: pnpm arte');
 });

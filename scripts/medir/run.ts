@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CDPSession, Page } from 'puppeteer-core';
@@ -20,6 +21,8 @@ const ROOT = resolve(import.meta.dirname, '../..');
 /** The compiler and the memory reach their usual rhythm before anything is written down. */
 const PLAY_MS = { before: 1500, measured: 6000 };
 const LEAK_FRAME_MS = 50;
+/** For a sound that is cut to die away. */
+const HUSH_MS = 150;
 /** Pools fill up during the first restarts: only what grows after them is a leak. */
 const RESTARTS = { before: 10, measured: 20 };
 const NETWORK_SEEDS = 5;
@@ -101,6 +104,13 @@ async function measureLeaks(
 ): Promise<Measures> {
   await cdp.send('Performance.enable');
   const count = async () => {
+    // Sounds follow the real clock, as the music does: all these restarts fit in one of them, and what is still heard is
+    // not a leak. Whatever the mixer keeps of one that has ended is.
+    await page.evaluate(() => {
+      const mixer = window.__ce!.sound.player['mixer'];
+      for (const id of mixer?.['voices'].keys() ?? []) mixer!.stop(id);
+    });
+    await sleep(HUSH_MS);
     // The snapshot collects as well, but once is not enough: 1 kB for each restart was still there.
     await cdp.send('HeapProfiler.collectGarbage');
     const { metrics } = await cdp.send('Performance.getMetrics');

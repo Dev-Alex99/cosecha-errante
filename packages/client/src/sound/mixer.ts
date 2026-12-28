@@ -102,7 +102,7 @@ export class Mixer {
   /** Everything that happens but a warning against whoever listens, which goes over it. */
   private readonly effects: Duck;
   private readonly background: readonly [Duck, Duck];
-  private readonly voices = new Map<number, { source: AudioBufferSourceNode; gain: GainNode; until: number }>();
+  private readonly voices = new Map<number, { source: AudioBufferSourceNode; gain: GainNode }>();
   private readonly loops: Running[] = [];
   private readonly tapes: Promise<void>[] = [];
   /** When the loops started. All of them count from here, whenever their file arrives. */
@@ -172,10 +172,10 @@ export class Mixer {
       .connect(pan)
       .connect(voice.aimed ? this.volumes.effects : this.groups[voice.group]);
     source.start(at, voice.from, voice.seconds);
-    // The browser lets go of what has ended by itself.
-    for (const [id, { until }] of this.voices) if (until <= at) this.voices.delete(id);
+    // Not when the next one starts: after the last one there is none.
+    source.onended = () => this.voices.delete(voice.id);
     const long = voice.seconds / voice.rate;
-    this.voices.set(voice.id, { source, gain, until: at + long });
+    this.voices.set(voice.id, { source, gain });
     const seconds = Math.min(long, LONGEST_DUCK);
     if (voice.ducks) for (const duck of this.background) duck.hold(voice.id, DUCK[voice.ducks], at, seconds);
     if (voice.aimed) this.effects.hold(voice.id, DUCK.aimed, at, seconds);

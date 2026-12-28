@@ -81,15 +81,15 @@ function showLobby(phase: number): void {
   }
   const kills =
     game?.latest?.players
-      .map((p) => `${roster.find((r) => r.id === p.id)?.name ?? '?'}: ${p.kills} bajas`)
+      .map((p) => `${roster.find((r) => r.id === p.id)?.name ?? '?'}: ${p.kills} ${p.kills === 1 ? 'baja' : 'bajas'}`)
       .join('\n') ?? '';
   const [title, text, go] =
     phase === Phase.Won
-      ? ['¡Llegaron!', `La bestia descansa en tierras nuevas.\n${kills}`, 'Otra travesía']
+      ? [solo ? '¡Llegaste!' : '¡Llegaron!', `La bestia descansa en tierras nuevas.\n${kills}`, 'Otra travesía']
       : phase === Phase.Lost
         ? [
             'La bestia cayó',
-            `Llegaron al ${Math.round((game?.latest?.progress ?? 0) * 100)}% del camino, día ${game?.latest?.day ?? 1}.\n${kills}`,
+            `${solo ? 'Llegaste' : 'Llegaron'} al ${Math.round((game?.latest?.progress ?? 0) * 100)}% del camino, día ${game?.latest?.day ?? 1}.\n${kills}`,
             'Intentar de nuevo',
           ]
         : [

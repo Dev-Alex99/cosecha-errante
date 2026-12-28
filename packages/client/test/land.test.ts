@@ -1,0 +1,69 @@
+import { Texture, TextureSource } from 'pixi.js';
+import { beforeEach, expect, it } from 'vitest';
+import { ARENA_RX, ARENA_RY, HEART_RADIUS, PLOTS } from '@ce/shared';
+import { scattered } from '../src/art/land.ts';
+import { clipsOf } from '../src/art/atlas.ts';
+import { lantern } from '../src/entities/land.ts';
+import { Lanterns } from '../src/render/lanterns.ts';
+import { Layers, type Scene } from '../src/render/layers.ts';
+
+const packed = clipsOf(new TextureSource({ width: 2048, height: 2048 }));
+const COUNT = lantern.places.length;
+let sky: { dark: number };
+let lanterns: Lanterns;
+/** Where there is light, and how much. */
+let lit: { x: number; part: number }[];
+let asked: string[];
+
+beforeEach(() => {
+  sky = { dark: 0 };
+  const lights = Object.assign(sky, {
+    add: (x: number, _y: number, _light: object, _size: number, part: number) => lit.push({ x, part }),
+  });
+  const clip = (name: string) => {
+    asked.push(name);
+    return packed.get(name)!;
+  };
+  const assets = { sprite: () => Texture.EMPTY, clip };
+  lanterns = new Lanterns({ assets, layers: new Layers(), lights, time: 0, frame: 0 } as unknown as Scene);
+});
+function at(dark: number): number {
+  sky.dark = dark;
+  lit = [];
+  asked = [];
+  lanterns.draw();
+  expect(asked.filter((name) => name === 'land.lit')).toHaveLength(lit.length);
+  return lit.length;
+}
+
+it('los faroles se encienden uno a uno al anochecer y se apagan al revés al amanecer', () => {
+  expect([at(0), at(0.2)]).toEqual([0, 0]);
+  const dusk = Array.from({ length: 101 }, (_, i) => at(i / 100));
+  // One more each time, never two at once.
+  expect(new Set(dusk.map((n, i) => n - (dusk[i - 1] ?? 0)))).toEqual(new Set([0, 1]));
+  expect(at(1)).toBe(COUNT);
+  expect(lit.every(({ part }) => part === 1)).toBe(true);
+  // The first one to be lit is the last one to go out.
+  expect(at(0.26)).toBe(1);
+  expect(lit[0].x).toBe(lantern.places[0].x);
+  expect(lit[0].part).toBeGreaterThan(0);
+  expect(lit[0].part).toBeLessThan(0.2);
+});
+
+it('ningún farol estorba en una parcela, en el corazón ni fuera de la granja', () => {
+  for (const { x, y } of lantern.places) {
+    expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(1);
+    expect(Math.hypot(x, y)).toBeGreaterThan(HEART_RADIUS + 20);
+    for (const plot of PLOTS) expect(Math.max(Math.abs(x - plot.x), Math.abs(y - plot.y))).toBeGreaterThan(14);
+  }
+});
+
+it('lo que crece en la hierba deja libres las parcelas y es siempre lo mismo', () => {
+  const all = scattered();
+  expect(all.length).toBeGreaterThan(80);
+  expect(scattered()).toEqual(all);
+  for (const { x, y } of all) {
+    expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(1);
+    expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 14 && Math.abs(y - plot.y) < 12)).toBe(false);
+  }
+});

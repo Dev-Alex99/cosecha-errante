@@ -3,6 +3,7 @@ import { PLOTS, Stage, type PickupView } from '@ce/shared';
 import { LAST } from '../changes.ts';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
+import { SOIL } from '../entities/land.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, type Scene } from './layers.ts';
@@ -22,7 +23,7 @@ export class Farm {
     this.scene = scene;
     const { assets, layers } = scene;
     for (const { x, y } of PLOTS) {
-      const soil = addSprite(layers.soil, assets.sprite('soilDry'));
+      const soil = addSprite(layers.soil, assets.sprite(SOIL.dry));
       soil.position.set(x, y);
       this.soils.push(soil);
       this.plants.push(new Figure(layers, assets.sprite('px')));
@@ -39,7 +40,7 @@ export class Farm {
       const { x, y } = PLOTS[i],
         plot = plots[i],
         plant = this.plants[i];
-      this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing ? 'soilWet' : 'soilDry');
+      this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing ? SOIL.wet : SOIL.dry);
       const growth = growthOf(plot);
       if (growth === null) {
         plant.hide();

@@ -1,0 +1,113 @@
+import type { LayerName } from './drawing.ts';
+
+// How the atlas is written down in packed/common.json. `scripts/arte/pack.ts` writes it and the game reads it, so both
+// place the pictures with the same function and nobody has to download where each one is.
+
+/** So that no frame shows the border of its neighbour. */
+const GAP = 1;
+
+/** Where a frame is in the atlas, and where its corner goes counted from the feet. */
+export type PackedFrame = [x: number, y: number, width: number, height: number, left: number, top: number];
+
+export interface PackedClip {
+  ticks: number[];
+  loop: boolean;
+  impact: number | null;
+  /** The number of the frame, or -1 if there is nothing to see in it. */
+  layers: Partial<Record<LayerName, number[]>>;
+}
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/** In rows, in the order they come. Null if they do not fit in a square of that side. */
+export function arrange(
+  pictures: readonly Size[],
+  side: number,
+): { places: (readonly [x: number, y: number])[]; height: number } | null {
+  const places: (readonly [number, number])[] = [];
+  let x = 0,
+    y = 0,
+    row = 0;
+  for (const { width, height } of pictures) {
+    if (x + width > side) {
+      x = 0;
+      y += row + GAP;
+      row = 0;
+    }
+    if (width > side || y + height > side) return null;
+    places.push([x, y]);
+    x += width + GAP;
+    row = Math.max(row, height);
+  }
+  return { places, height: y + row };
+}
+
+export interface Written {
+  side: number;
+  /** Each height with the widths of the pictures that have it, in the order of `arrange`. */
+  pictures: number[][];
+  /** The number of its picture, and how far its middle and its bottom are from the feet. */
+  frames: number[][];
+  /** As they are, but each number of a layer says how much is added to the one before. */
+  clips: Record<string, PackedClip>;
+}
+
+/** The frames that come one after another differ in 1, and what repeats is what compresses. */
+const differences = (list: readonly number[]): number[] => list.map((n, i) => n - (list[i - 1] ?? 0));
+function sums(list: readonly number[]): number[] {
+  let sum = 0;
+  return list.map((n) => (sum += n));
+}
+const inLayers = (clips: Record<string, PackedClip>, change: (list: number[]) => number[]): Written['clips'] =>
+  Object.fromEntries(
+    Object.entries(clips).map(([name, clip]) => [
+      name,
+      {
+        ...clip,
+        layers: Object.fromEntries(Object.entries(clip.layers).map(([layer, list]) => [layer, change(list)])),
+      },
+    ]),
+  );
+const middle = (width: number): number => width >> 1;
+
+export function shorten(
+  side: number,
+  sizes: readonly Size[],
+  frames: readonly PackedFrame[],
+  clips: Record<string, PackedClip>,
+): Written {
+  const pictures: number[][] = [];
+  for (const { width, height } of sizes) {
+    if (pictures.at(-1)?.[0] !== height) pictures.push([height]);
+    pictures.at(-1)!.push(width);
+  }
+  const numbers = new Map(arrange(sizes, side)!.places.map((place, i) => [place.join(), i]));
+  return {
+    side,
+    pictures,
+    frames: frames.map(([x, y, width, height, left, top]) => [
+      numbers.get(`${x},${y}`)!,
+      left + middle(width),
+      top + height,
+    ]),
+    clips: inLayers(clips, differences),
+  };
+}
+
+export function lengthen({ side, pictures, frames, clips }: Written): {
+  frames: PackedFrame[];
+  clips: Record<string, PackedClip>;
+} {
+  const sizes = pictures.flatMap(([height, ...widths]) => widths.map((width) => ({ width, height })));
+  const { places } = arrange(sizes, side)!;
+  return {
+    frames: frames.map(([n, x, bottom]) => {
+      const { width, height } = sizes[n];
+      return [...places[n], width, height, x - middle(width), bottom - height];
+    }),
+    clips: inLayers(clips, sums),
+  };
+}

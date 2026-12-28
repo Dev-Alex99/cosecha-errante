@@ -23,6 +23,14 @@ const DARKEST = -0.35,
 const lit = (nx: number, ny: number): number =>
   nx * LIGHT[0] + ny * LIGHT[1] + Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * LIGHT[2];
 
+const EMPTY = new Map<number, readonly null[]>();
+/** A copy costs a tenth of making the list, and a drawing makes thousands of sketches. */
+function nothing(size: number): (Color | null)[] {
+  let empty = EMPTY.get(size);
+  if (!empty) EMPTY.set(size, (empty = Array.from({ length: size }, () => null)));
+  return empty.slice();
+}
+
 /** One layer of a frame. Each pixel has a colour or nothing, and shapes are painted one over the other. */
 export class Sketch {
   readonly width: number;
@@ -32,11 +40,26 @@ export class Sketch {
   constructor(width: number, height: number) {
     this.width = width;
     this.height = height;
-    this.pixels = Array.from({ length: width * height }, () => null);
+    this.pixels = nothing(width * height);
   }
 
   private at(x: number, y: number): Color | null {
     return x < 0 || y < 0 || x >= this.width || y >= this.height ? null : this.pixels[y * this.width + x];
+  }
+
+  /** Around those pixels, what is already painted becomes a line of that colour. */
+  private part(shape: ReadonlySet<number> | ReadonlyMap<number, Color>, edge: Color): void {
+    const { width, pixels } = this;
+    const mark = (near: number): void => {
+      if (pixels[near] && !shape.has(near)) pixels[near] = edge;
+    };
+    for (const at of shape.keys()) {
+      const x = at % width;
+      if (x > 0) mark(at - 1);
+      if (x < width - 1) mark(at + 1);
+      mark(at - width);
+      mark(at + width);
+    }
   }
 
   /** `light` says how much light the centre of each pixel of that box gets, or null if it is out of the shape. */
@@ -54,17 +77,7 @@ export class Sketch {
         const step = Math.floor(((l + bias - DARKEST) / RANGE) * ramp.length);
         shape.set(y * this.width + x, ramp[Math.max(0, Math.min(ramp.length - 1, step))]);
       }
-    if (edge)
-      for (const at of shape.keys()) {
-        const x = at % this.width;
-        for (const [near, inside] of [
-          [at - 1, x > 0],
-          [at + 1, x < this.width - 1],
-          [at - this.width, true],
-          [at + this.width, true],
-        ] as const)
-          if (inside && this.pixels[near] && !shape.has(near)) this.pixels[near] = edge;
-      }
+    if (edge) this.part(shape, edge);
     for (const [at, color] of shape) this.pixels[at] = color;
     return this;
   }
@@ -96,26 +109,31 @@ export class Sketch {
         i = Math.min(radii.length - 2, Math.floor(at));
       return radii.length === 1 ? radii[0] : radii[i] + (radii[i + 1] - radii[i]) * (at - i);
     };
-    const wide = Math.max(...radii),
+    const wide = Math.max(0.05, ...radii),
+      reach = wide * wide,
       xs = path.map(([x]) => x),
       ys = path.map(([, y]) => y);
+    const parts = Array.from({ length: PARTS }, (_, i) => {
+      const [x0, y0] = path[i],
+        [dx, dy] = [path[i + 1][0] - x0, path[i + 1][1] - y0];
+      return { x0, y0, dx, dy, length: dx * dx + dy * dy || 1e-6 };
+    });
     const light = (x: number, y: number): number | null => {
-      let nearest = Infinity,
+      // Of the parts that reach this point, the one that has it closest to its centre.
+      let nearest = 1,
         found: number | null = null;
       for (let i = 0; i < PARTS; i++) {
-        const [x0, y0] = path[i],
-          [x1, y1] = path[i + 1];
-        const dx = x1 - x0,
-          dy = y1 - y0,
-          length = dx * dx + dy * dy || 1e-6;
+        const { x0, y0, dx, dy, length } = parts[i];
         const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / length));
+        const outX = x - x0 - dx * t,
+          outY = y - y0 - dy * t,
+          out = outX * outX + outY * outY;
+        if (out > reach) continue;
         const r = Math.max(0.05, radius((i + t) / PARTS)),
-          nx = (x - x0 - dx * t) / r,
-          ny = (y - y0 - dy * t) / r,
-          far = Math.hypot(nx, ny);
-        if (far >= nearest) continue;
+          far = out / (r * r);
+        if (found === null ? far > nearest : far >= nearest) continue;
         nearest = far;
-        found = far > 1 ? null : lit(nx, ny);
+        found = lit(outX / r, outY / r);
       }
       return found;
     };
@@ -162,22 +180,21 @@ export class Sketch {
 
   /** What another one of the same size has, moved. */
   add(other: Sketch, dx = 0, dy = 0, { edge }: Pick<Stroke, 'edge'> = {}): this {
-    const moved = other.pixels.map((_, i) => other.at((i % this.width) - dx, Math.floor(i / this.width) - dy));
-    if (edge)
-      moved.forEach((color, i) => {
-        const [x, y] = [i % this.width, Math.floor(i / this.width)];
-        if (color) return;
-        const beside = [
-          other.at(x - dx - 1, y - dy),
-          other.at(x - dx + 1, y - dy),
-          other.at(x - dx, y - dy - 1),
-          other.at(x - dx, y - dy + 1),
-        ];
-        if (this.pixels[i] && beside.some(Boolean)) this.pixels[i] = edge;
-      });
-    moved.forEach((color, i) => {
-      if (color) this.pixels[i] = color;
-    });
+    const { width, height, pixels } = this;
+    /** Where it goes and what goes there. A drawing is mostly empty: only what is painted is gone through. */
+    const places: number[] = [],
+      colors: Color[] = [];
+    for (let i = 0; i < other.pixels.length; i++) {
+      const color = other.pixels[i];
+      if (!color) continue;
+      const x = (i % other.width) + dx,
+        y = Math.floor(i / other.width) + dy;
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      places.push(y * width + x);
+      colors.push(color);
+    }
+    if (edge) this.part(new Set(places), edge);
+    for (let i = 0; i < places.length; i++) pixels[places[i]] = colors[i];
     return this;
   }
 

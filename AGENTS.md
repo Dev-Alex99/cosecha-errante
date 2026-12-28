@@ -47,7 +47,7 @@ Vive en dos archivos con el mismo nombre: en `packages/shared/src/content/`, sus
 
 1. **Id:** en `ids.ts`, el primero libre de los reservados para su familia. Un id no cambia ni se reutiliza nunca.
 2. **Archivos:** `crops/<cultivo>.ts` con `enemies/awakened-<cultivo>.ts`, o `enemies/<enemigo>.ts`. Lo que hacen varios enemigos está en `enemies/moves.ts`.
-3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings/` ([cómo](#dibujar-un-clip)). `art/drawings.ts` son los de antes, imágenes quietas: solo quedan las del suelo y el paisaje. `pnpm romper` no quita píxeles de ninguno.
+3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings/` ([cómo](#dibujar-un-clip)). `art/drawings.ts` solo tiene las cifras y la flecha. `pnpm romper` no quita píxeles de ninguno.
 4. **Registro:** los dos `index.ts`, el de `content/` y el de `entities/`. `pnpm typecheck` nombra lo que falte.
 5. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
 
@@ -119,6 +119,8 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Para cambiar… | Está en `packages/client/src/` |
 |---|---|
 | Los dibujos y su atlas | `art/` |
+| El caparazón, las patas y el terreno, que pinta el código al empezar | `art/land.ts` |
+| Parcelas, faroles y paisaje | `entities/land.ts` |
 | Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |
 | La oscuridad y las luces | `render/lights.ts` |
 | Qué tapa a qué | `render/layers.ts` |

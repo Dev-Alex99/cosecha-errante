@@ -5,8 +5,9 @@ import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import createEncoder from '@jsquash/webp/codec/enc/webp_enc.js';
 import { defaultOptions } from '@jsquash/webp/meta.js';
-import { LAYERS, type EntityDrawing, type LayerName } from '../../packages/client/src/art/drawing.ts';
+import { LAYERS, type EntityDrawing } from '../../packages/client/src/art/drawing.ts';
 import { COLORS } from '../../packages/client/src/art/palette.ts';
+import { arrange, shorten, type PackedClip, type PackedFrame, type Size } from '../../packages/client/src/art/sheet.ts';
 import { createPicture, messageOf, readColor, readEntity, type DrawnClip, type Picture } from './pictures.ts';
 
 const ART = resolve(import.meta.dirname, '../../packages/client/src/art');
@@ -15,21 +16,9 @@ export const PACKED = join(ART, 'packed');
 
 /** The first one where everything fits is used. Every graphics card of the last ten years takes the largest. */
 const SIDES = [128, 256, 512, 1024, 2048];
-/** So that no frame shows the border of its neighbour. */
-const GAP = 1;
-
-/** Where a frame is in the atlas, and where its corner goes counted from the feet. */
-export type PackedFrame = [x: number, y: number, width: number, height: number, left: number, top: number];
-
-export interface PackedClip {
-  ticks: number[];
-  loop: boolean;
-  impact: number | null;
-  /** The number of the frame, or -1 if there is nothing to see in it. */
-  layers: Partial<Record<LayerName, number[]>>;
-}
-
 export interface Atlas {
+  /** The different pictures, in the order in which they are placed. */
+  sizes: Size[];
   frames: PackedFrame[];
   clips: Record<string, PackedClip>;
   sheet: Picture;
@@ -56,26 +45,6 @@ function trim({ width, height, data }: Picture): { left: number; top: number; pi
     picture.data.set(data.subarray(from, from + picture.width * 4), y * picture.width * 4);
   }
   return { left, top, picture };
-}
-
-/** In rows, the tallest first. Null if they do not fit in a square of that side. */
-function arrange(pictures: readonly Picture[], side: number): { places: [number, number][]; height: number } | null {
-  const places: [number, number][] = [];
-  let x = 0,
-    y = 0,
-    row = 0;
-  for (const { width, height } of pictures) {
-    if (x + width > side) {
-      x = 0;
-      y += row + GAP;
-      row = 0;
-    }
-    if (width > side || y + height > side) return null;
-    places.push([x, y]);
-    x += width + GAP;
-    row = Math.max(row, height);
-  }
-  return { places, height: y + row };
 }
 
 /** Puts every different frame once in a single sheet. The same clips in the same order always give the same. */
@@ -108,12 +77,13 @@ export function pack(clips: readonly DrawnClip[]): Atlas {
   const sorted = [...pictures].toSorted(
     ([, a], [, b]) => b.picture.height - a.picture.height || b.picture.width - a.picture.width || a.order - b.order,
   );
+  // The tallest first.
   const all = sorted.map(([, { picture }]) => picture);
   const side = SIDES.find((s) => arrange(all, s));
   if (side === undefined) throw new Error(`los dibujos no caben en ${SIDES.at(-1)}x${SIDES.at(-1)}: reparte el atlas`);
   const { places, height } = arrange(all, side)!;
   const sheet = createPicture(side, Math.max(1, height));
-  const placeOf = new Map<string, [number, number]>();
+  const placeOf = new Map<string, readonly [number, number]>();
   sorted.forEach(([key, { picture }], i) => {
     const [x, y] = places[i];
     placeOf.set(key, places[i]);
@@ -131,7 +101,7 @@ export function pack(clips: readonly DrawnClip[]): Atlas {
     if (!known.has(id)) known.set(id, frames.push(frame) - 1);
     at(known.get(id)!);
   }
-  return { frames, clips: packed, sheet };
+  return { sizes: all.map(({ width, height: tall }) => ({ width, height: tall })), frames, clips: packed, sheet };
 }
 
 const require = createRequire(import.meta.url);
@@ -150,10 +120,13 @@ async function encode({ data, width, height }: Picture): Promise<Uint8Array> {
 }
 
 /** One line for each clip, so that a change can be read. */
-function write({ frames, clips }: Atlas, webp: Uint8Array): string {
+function write({ sheet, sizes, ...atlas }: Atlas, webp: Uint8Array): string {
+  const { side, pictures, frames, clips } = shorten(sheet.width, sizes, atlas.frames, atlas.clips);
   const lines = (items: string[]): string => items.map((item) => `\n    ${item}`).join(',');
   return `{
   "webp": "${createHash('sha256').update(webp).digest('hex').slice(0, 16)}",
+  "side": ${side},
+  "pictures": ${JSON.stringify(pictures)},
   "frames": [${lines(frames.map((frame) => JSON.stringify(frame)))}
   ],
   "clips": {${lines(Object.entries(clips).map(([name, clip]) => `${JSON.stringify(name)}: ${JSON.stringify(clip)}`))}

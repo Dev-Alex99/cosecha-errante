@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClipDrawing, EntityDrawing } from '../packages/client/src/art/drawing.ts';
 import { describeMissing, looks } from './arte/missing.ts';
 import { COLORS, INK, RAMPS, SHADOW } from '../packages/client/src/art/palette.ts';
+import { lengthen, type Written } from '../packages/client/src/art/sheet.ts';
 import { build, checkColors, draw, outdated, pack, save } from './arte/pack.ts';
 import { readEntity, type DrawnClip, type Picture } from './arte/pictures.ts';
 import { stripOf } from './arte/strip.ts';
@@ -184,6 +185,13 @@ describe('the atlas', () => {
     ]);
     const wide = { width: 2049, height: 1 };
     expect(() => pack([read({ ticks: 1, body: 'r'.repeat(2049) }, { size: wide })])).toThrow('no caben');
+  });
+
+  it('is written in short, and the game reads the same', async () => {
+    const wide = read({ ticks: [2, 3], impact: 1, body: 'r..\nr..\n\nrrr\n.g.' });
+    const { atlas, files } = await build([...clips, { ...wide, name: 'bug.stay' }]);
+    const written = JSON.parse(Buffer.from(files.get('common.json')!).toString()) as Written;
+    expect(lengthen(written)).toEqual({ frames: atlas.frames, clips: atlas.clips });
   });
 
   it('is WebP without loss, and the same bytes every time', async () => {

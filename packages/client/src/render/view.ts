@@ -1,3 +1,4 @@
+import { RAMPS } from '../art/palette.ts';
 import { Application, Container, TilingSprite } from 'pixi.js';
 import { ARENA_RY, type EnemyKind } from '@ce/shared';
 import { buildAssets, loadSheet, type Assets } from '../art/atlas.ts';
@@ -7,7 +8,8 @@ import { aimOf } from '../entities/player.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
-import { gameScale, lastSeen, menuScale } from './framing.ts';
+import { Lanterns } from './lanterns.ts';
+import { gameScale, lastSeen, menuCenter, menuScale } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -30,6 +32,7 @@ export class View {
   private scene!: Scene;
   private beast!: Beast;
   private farm!: Farm;
+  private lanterns!: Lanterns;
   private players!: Players;
   private enemies!: Enemies;
   private shots!: Shots;
@@ -41,7 +44,9 @@ export class View {
     const ready = this.app.init({
       // As a list there is no fallback: Pixi's canvas renderer paints the lights wrong and reports no error.
       preference: ['webgl'],
-      background: '#5f7550',
+      background: RAMPS.meadow[2],
+      // They bring events, DOM and accessibility for things inside the canvas: 10 kB that nobody uses here.
+      skipExtensionImports: true,
       antialias: false,
       autoDensity: true,
       autoStart: false,
@@ -69,6 +74,7 @@ export class View {
     };
     this.farm = new Farm(this.scene);
     this.beast = new Beast(this.scene, ground);
+    this.lanterns = new Lanterns(this.scene);
     this.players = new Players(this.scene);
     this.enemies = new Enemies(this.scene);
     this.shots = new Shots(this.scene);
@@ -112,6 +118,7 @@ export class View {
     this.moveCamera(dt, f, w, h);
     lights.begin(dt, f?.b.night ?? false);
     this.beast.draw(dt, f, this.camY, w, h);
+    this.lanterns.draw();
     if (f) {
       this.farm.drawPlots(f);
       this.players.draw(f);
@@ -131,7 +138,7 @@ export class View {
   /** It follows the player and looks a little towards where they aim, without leaving the beast. */
   private moveCamera(dt: number, f: FrameData | null, w: number, h: number): void {
     const { fx } = this.scene;
-    let tx = -w * 0.17,
+    let tx = menuCenter(w),
       ty = 0;
     if (f) {
       tx = f.x + Math.cos(f.aim) * 16;

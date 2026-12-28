@@ -2,7 +2,8 @@ import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BOMB, EnemyKind, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
 import { clipsOf, type Assets, type ClipArt, type Frame } from '../src/art/atlas.ts';
-import packed from '../src/art/packed/common.json' with { type: 'json' };
+import written from '../src/art/packed/common.json' with { type: 'json' };
+import { lengthen } from '../src/art/sheet.ts';
 import { timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { createStance, fromBlow, play, stride, ticksInto, toBlow } from '../src/render/clips.ts';
@@ -17,6 +18,7 @@ import { Shots } from '../src/render/shots.ts';
 const FEET = 5;
 const source = new TextureSource({ width: 2048, height: 2048 });
 const packedClips = clipsOf(source);
+const packed = lengthen(written);
 const images = new Map<string, Texture>();
 /** Another texture for each name, so that a test can tell who is who. */
 const image = (name: string): Texture => {
@@ -277,14 +279,14 @@ it('cada fotograma sale de su trozo del atlas y se sujeta por los pies de la ent
   for (const [name, { layers }] of Object.entries(packed.clips)) {
     const clip = packedClips.get(name)!;
     const cut = Object.fromEntries(Object.entries(clip.layers).map(([layer, list]) => [layer, list.map(said)]));
-    const written = Object.entries(layers).map(([layer, list]) => [layer, list.map((n) => packed.frames[n] ?? null)]);
-    expect(cut).toEqual(Object.fromEntries(written));
+    const expected = Object.entries(layers).map(([layer, list]) => [layer, list.map((n) => packed.frames[n] ?? null)]);
+    expect(cut).toEqual(Object.fromEntries(expected));
   }
   // As high as it gets while it lives, in every clip: what goes over its head must not jump.
   const heights = ['tick.walk', 'tick.rest', 'tick.bite', 'tick.hurt', 'tick.die'].map(
     (n) => packedClips.get(n)!.height,
   );
-  const tops = [...packed.clips['tick.walk'].layers.body, ...packed.clips['tick.rest'].layers.body];
+  const tops = ['tick.walk', 'tick.rest'].flatMap((n) => packed.clips[n].layers.body!);
   expect(heights).toEqual(Array(5).fill(Math.max(...tops.map((n) => -packed.frames[n][5]))));
 });
 

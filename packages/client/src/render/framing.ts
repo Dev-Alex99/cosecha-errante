@@ -17,8 +17,9 @@ export const lastSeen = (x: number): { left: number; right: number } => ({
   right: ARENA_RX + EDGE + (HEAD - EDGE) * Math.max(0, Math.min(1, (x - 150) / 80)),
 });
 
-/** The menu shows the whole beast. */
-export const menuScale = (width: number, height: number): number => Math.min(width / 1150, height / 520);
+/** The menu shows the whole beast, as far to the right as it goes: on the left there are the buttons. */
+export const menuScale = (width: number, height: number): number => Math.min(width / 1180, height / 520);
+export const menuCenter = (width: number): number => ARENA_RX + HEAD + 5 - width / 2;
 
 /**
  * CSS pixels per unit of the world in a window of that size. A whole number of pixels of the canvas, of which there are

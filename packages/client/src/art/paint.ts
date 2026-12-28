@@ -9,15 +9,15 @@ export function canvas(w: number, h: number): [Img, CanvasRenderingContext2D] {
   return [c, c.getContext('2d')!];
 }
 
-export function paint(a: Drawing, swap: Record<string, string> = {}): Img {
-  const rows = a.mirror ? a.rows.map((r) => r + Array.from(r).reverse().join('')) : a.rows;
+export function paint(a: Drawing): Img {
+  const { rows } = a;
   const w = Math.max(...rows.map((r) => r.length)),
     h = rows.length;
   const [c, g] = canvas(w + 2, h + 2);
   const solid = (x: number, y: number): boolean => rows[y]?.[x] !== undefined && rows[y][x] !== '.';
   for (let y = -1; y <= h; y++)
     for (let x = -1; x <= w; x++) {
-      if (solid(x, y)) g.fillStyle = swap[rows[y][x]] ?? PAL[rows[y][x]];
+      if (solid(x, y)) g.fillStyle = PAL[rows[y][x]];
       else if (a.outline !== false && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)))
         g.fillStyle = PAL.k;
       else continue;

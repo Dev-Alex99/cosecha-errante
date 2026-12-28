@@ -52,6 +52,11 @@ export class Lights {
     this.darkness = new Darkness(renderer, layers.dark);
   }
 
+  /** 0 by day and 1 at night. */
+  get dark(): number {
+    return this.shade.dark;
+  }
+
   begin(dt: number, night: boolean): void {
     this.shade.begin(dt, night);
     this.shown = 0;

@@ -1,16 +1,17 @@
 import { Rectangle, Texture, type TextureSource } from 'pixi.js';
-import { ground, hide, shell } from './beast.ts';
 import type { LayerName } from './drawing.ts';
 import { DIGITS, DRAWINGS, type Drawing } from './drawings.ts';
+import { ground, leg, LIP, ROOTS, scattered, shade, shell, SHELL_H, SHELL_W, tail, UNDERGROWTH } from './land.ts';
 import packed from './packed/common.json' with { type: 'json' };
 import { canvas, paint, radial, type Img } from './paint.ts';
+import { lengthen } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
 
 /** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */
 export type ClipName = keyof typeof packed.clips;
 
 /** Those drawn by hand, and those that code makes below. */
-export type SpriteName = keyof typeof DRAWINGS | 'soilWet' | 'px' | 'glow' | 'ring' | `d${number}`;
+export type SpriteName = keyof typeof DRAWINGS | 'px' | 'glow' | 'ring' | `d${number}`;
 
 /** Part of the atlas, held by the point where whoever is drawn stands: a fraction of its size, as anchors are. */
 export interface Frame {
@@ -33,7 +34,10 @@ export interface Assets {
   image(name: SpriteName | ClipName): HTMLCanvasElement;
   clip(name: ClipName): ClipArt;
   shell: Texture;
+  /** What it takes the light from. */
+  shade: Texture;
   leg: Texture;
+  tail: Texture;
   ground: Texture;
 }
 
@@ -43,13 +47,8 @@ function texture(c: HTMLCanvasElement | HTMLImageElement): Texture {
   return t;
 }
 
-interface PackedClip {
-  ticks: readonly number[];
-  loop: boolean;
-  impact: number | null;
-  layers: Partial<Record<LayerName, readonly number[]>>;
-}
-const CLIPS: readonly (readonly [string, PackedClip])[] = Object.entries(packed.clips);
+const { frames: FRAMES, clips } = lengthen(packed);
+const CLIPS = Object.entries(clips);
 const entityOf = (clip: string): string => clip.split('.')[0];
 
 /** The picture with the frames of every clip did not arrive. */
@@ -68,7 +67,7 @@ export async function loadSheet(): Promise<HTMLImageElement> {
 
 /** Every clip, cut from the picture that `source` holds. */
 export function clipsOf(source: TextureSource): Map<string, ClipArt> {
-  const frames = packed.frames.map(([x, y, width, height, left, top]): Frame => ({
+  const frames = FRAMES.map(([x, y, width, height, left, top]): Frame => ({
     texture: new Texture({ source, frame: new Rectangle(x, y, width, height) }),
     ax: -left / width,
     ay: -top / height,
@@ -76,7 +75,7 @@ export function clipsOf(source: TextureSource): Map<string, ClipArt> {
   const heights = new Map<string, number>();
   for (const [name, { loop, layers }] of CLIPS) {
     if (!loop) continue;
-    const tops = (layers.body ?? []).map((n) => (n < 0 ? 0 : -packed.frames[n][5]));
+    const tops = (layers.body ?? []).map((n) => (n < 0 ? 0 : -FRAMES[n][5]));
     heights.set(entityOf(name), Math.max(heights.get(entityOf(name)) ?? 0, ...tops));
   }
   return new Map(
@@ -104,6 +103,31 @@ function cut(sheet: HTMLImageElement, { frame }: Texture): HTMLCanvasElement {
   return c;
 }
 
+/** The shell with what grows on it, so that none of it costs anything in each frame. */
+function planted(sheet: HTMLImageElement, clips: ReadonlyMap<string, ClipArt>): HTMLCanvasElement {
+  const picture = shell();
+  const g = picture.getContext('2d')!;
+  const stamp = (name: ClipName, pick: number, x: number, y: number): void => {
+    const frames = clips.get(name)!.layers.body!;
+    const { texture: from, ax, ay } = frames[Math.floor(pick * frames.length)]!;
+    const { x: left, y: top, width, height } = from.frame;
+    const [toX, toY] = [Math.round(x - ax * width), Math.round(y - ay * height)];
+    g.drawImage(sheet, left, top, width, height, SHELL_W / 2 + toX, (SHELL_H - LIP) / 2 + toY, width, height);
+  };
+  stamp(ROOTS, 0, 0, 6);
+  for (const { x, y, pick } of scattered()) {
+    let left = pick * 10;
+    for (const [name, many] of UNDERGROWTH) {
+      if (left < many) {
+        stamp(name, left / many, x, y);
+        break;
+      }
+      left -= many;
+    }
+  }
+  return picture;
+}
+
 /**
  * What nobody has drawn yet frame by frame is painted here when the game starts, in an atlas of its own. The graphics
  * card takes both at once, so almost every entity still goes in a single batch.
@@ -125,7 +149,6 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
       }),
     ),
   );
-  images.set('soilWet', paint(DRAWINGS.soilDry, { d: '#553428', D: '#3c2420', n: '#6b4433' }));
 
   const [px, pg] = canvas(4, 4);
   pg.fillStyle = '#fff';
@@ -178,8 +201,10 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
     },
     image: (n) => images.get(n) ?? cut(sheet, textures.get(n)!),
     clip: (n) => clips.get(n)!,
-    shell: texture(shell()),
-    leg: texture(hide(92, 74)),
+    shell: texture(planted(sheet, clips)),
+    shade: texture(shade()),
+    leg: texture(leg()),
+    tail: texture(tail()),
     ground: texture(ground()),
   };
 }

@@ -34,6 +34,12 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-28: los movimientos de la interfaz no usan `opacity` ni `translate`. El aviso de conexión nacía transparente y perdía su sitio: `style.css` ya lo centra con `translate`.
 - 2026-12-28: pintar los dibujos se abarató un 30% porque su prueba no cabía en 5 s en CI: un boceto solo recorre lo que tiene pintado.
 
+### Suelo, caparazón y faroles (issue #69)
+
+- 2026-12-28: la hierba, los caminos, las placas, las patas y el terreno los pinta el código al empezar (unos 60 ms) y no se descargan. Matas, flores, piedras y raíces sí son dibujos, estampados una vez sobre el caparazón.
+- 2026-12-28: el ruido de la hierba se curva con otro ruido. Sin eso, los bordes seguían la cuadrícula y se veían rectos.
+- 2026-12-28: con 422 kB de descarga inicial no se tocó el límite (420). El índice del atlas guarda diferencias y no los sitios (−3 kB) y Pixi ya no trae sucesos, DOM ni accesibilidad (`skipExtensionImports`, −15 kB). Quedó en 404.
+
 ## Luz (`c6463cb`, PR #44)
 
 - 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.

@@ -1,0 +1,27 @@
+# The game in a host that is shared with other things: it can take little and touch nothing. See docs/PUBLICAR.md.
+services:
+  game:
+    # `main` is the last one that passed CI. A commit in VERSION goes back to that one.
+    image: ghcr.io/dev-alex99/cosecha-errante:${VERSION:-main}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      ADDRESS_HEADER: ${ADDRESS_HEADER:-X-Forwarded-For}
+      PROXY_ADDRESSES: ${PROXY_ADDRESSES:-}
+    # Only the proxy reaches it.
+    expose: ['8787']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8787/health').then((r) => process.exit(r.ok ? 0 : 1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+    # It says goodbye to those who play.
+    stop_grace_period: 10s
+    cpus: 0.5
+    mem_limit: 384m
+    # Without swap: a slow game is worse than one that starts again.
+    memswap_limit: 384m
+    pids_limit: 100
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']

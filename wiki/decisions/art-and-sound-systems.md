@@ -13,6 +13,7 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 
 - 2026-12-28: se dibujan con un pincel (`art/sketch.ts`), no letra a letra. Con una letra por píxel, cada fotograma de un cuerpo de 40 px se escribe entero y el volumen cambia de uno a otro; con una función por cuerpo solo cambia la postura.
 - 2026-12-28: un enemigo que avisa mira a su víctima. Antes miraba siempre hacia donde andaba, y el maíz despierto, que dispara retrocediendo, lo hacía de espaldas.
+- 2026-12-28: el atlas se codifica con `method` 4 y no 6. Con 214 fotogramas el 6 tardaba 2 s aquí y más de 5 en CI; el 4, 18 ms, y el archivo sale 86 bytes más pequeño.
 - 2026-12-28: cómo se ve el final de una planta está en la ficha del cultivo (`endings`) y no en la del suceso, porque el suceso es el mismo para todos.
 
 ## Luz (`c6463cb`, PR #44)

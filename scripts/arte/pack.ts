@@ -139,11 +139,12 @@ const require = createRequire(import.meta.url);
 /**
  * Without loss. The encoder is WebAssembly, whose numbers are the same on every machine, and the lockfile fixes its
  * version. Not the variant with SIMD, which the package only chooses where there is.
+ * With `method` 6 it takes a hundred times longer, and the file is no smaller.
  */
 async function encode({ data, width, height }: Picture): Promise<Uint8Array> {
   const wasmBinary = readFileSync(require.resolve('@jsquash/webp/codec/enc/webp_enc.wasm'));
   const encoder = await createEncoder({ noInitialRun: true, wasmBinary });
-  const bytes = encoder.encode(data, width, height, { ...defaultOptions, lossless: 1, quality: 100, method: 6 });
+  const bytes = encoder.encode(data, width, height, { ...defaultOptions, lossless: 1, quality: 100, method: 4 });
   if (!bytes) throw new Error('no se pudo codificar el atlas en WebP');
   return bytes;
 }

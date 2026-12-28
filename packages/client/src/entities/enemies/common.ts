@@ -1,4 +1,4 @@
-import type { SpriteName } from '../../art/atlas.ts';
+import type { ClipName, SpriteName } from '../../art/atlas.ts';
 import { brace, hop, type Overlay, type Still } from '../../render/clips.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
@@ -35,23 +35,21 @@ export const BURNING: Burning = {
   sound: 'burn',
 };
 
-const blow = (sound: Cue): Act => ({
-  show(fx, x, y, damage) {
-    fx.number(x, y, damage);
-    fx.puff(x, y - 5, 0xfff0c0, 3, 60);
-  },
+const blow = (sound: Cue, clip: ClipName): Act => ({
+  show: (fx, x, y, damage) => fx.number(x, y, damage),
+  clip,
   sound,
 });
 /** What every parasite and every awakened plant has for now. */
 export const PARASITE: Pick<EnemyCard, 'birth' | 'struck' | 'burning'> = {
   birth: { sound: 'missing' },
-  struck: blow('hit'),
+  struck: blow('hit', 'blow.parasite'),
   burning: BURNING,
 };
 export const AWAKENED: Pick<EnemyCard, 'birth' | 'struck' | 'burning'> = {
   // The event of waking up already sounds.
   birth: { sound: 'silent' },
-  struck: blow('hitPlant'),
+  struck: blow('hitPlant', 'blow.plant'),
   burning: BURNING,
 };
 

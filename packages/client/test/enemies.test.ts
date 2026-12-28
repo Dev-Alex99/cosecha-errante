@@ -1,6 +1,6 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ENEMIES, EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
+import { ENEMIES, EnemyKind, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
 import { clipsOf, type Assets, type ClipArt, type Frame } from '../src/art/atlas.ts';
 import packed from '../src/art/packed/common.json' with { type: 'json' };
 import { timelineOf } from '../src/art/timeline.ts';
@@ -65,10 +65,10 @@ describe('un enemigo', () => {
       ...more,
     }) as EnemyView;
   const snap = (...list: EnemyView[]): Snapshot =>
-    ({ tick: 2, enemies: new Map(list.map((e) => [e.id, e])) }) as Partial<Snapshot> as Snapshot;
-  const show = (enemies: Enemies, a: EnemyView[], b = a, t = 1): void => {
+    ({ tick: 2, players: [], enemies: new Map(list.map((e) => [e.id, e])) }) as Partial<Snapshot> as Snapshot;
+  const show = (enemies: Enemies, a: EnemyView[], b = a, t = 1, players: Partial<PlayerView>[] = []): void => {
     scene.frame++;
-    enemies.draw({ a: { ...snap(...a), tick: 0 }, b: snap(...b), t } as FrameData);
+    enemies.draw({ a: { ...snap(...a), tick: 0 }, b: { ...snap(...b), players }, t } as FrameData);
   };
 
   it('va de un sitio al otro mirando hacia donde anda, con la sombra a sus pies', () => {
@@ -86,6 +86,28 @@ describe('un enemigo', () => {
     expect(body.scale.x).toBeLessThan(0);
     show(enemies, [view({ x: 90, y: 40 })]);
     expect(body.scale.x).toBeGreaterThan(0);
+  });
+
+  it('mira a quien va a golpear aunque venga de retroceder, y no se gira a mitad del golpe', () => {
+    const enemies = new Enemies(scene);
+    const looks = (e: Partial<EnemyView>, ...players: Partial<PlayerView>[]): number => {
+      show(enemies, [view({ kind: EnemyKind.Corn, ...e })], undefined, 1, players);
+      return visible(scene.layers.bodies)[0].scale.x;
+    };
+    const player = { x: 90, y: 0, downed: false, absent: false };
+    // It has just come: to the heart, at whichever side it is.
+    expect(looks({ x: 50 })).toBe(-1);
+    expect(looks({ id: 2, x: -50 })).toBe(1);
+    // It walks away from the player, warns and fires.
+    expect(looks({ x: 50 })).toBe(-1);
+    expect(looks({ x: 48 }, player)).toBe(-1);
+    expect(looks({ x: 48, state: 'warn' }, player)).toBe(1);
+    expect(looks({ x: 46, state: 'strike' }, player)).toBe(1);
+    // Whoever is on the ground is not the one, and with nobody else, it is the heart.
+    expect(looks({ x: 48, state: 'warn' }, { ...player, downed: true })).toBe(-1);
+    expect(looks({ x: -48, state: 'gnaw' }, player)).toBe(1);
+    // Right over it, there is no side.
+    expect(looks({ x: 90, state: 'warn' }, player)).toBe(1);
   });
 
   it('el que no vuela pisa el suelo', () => {

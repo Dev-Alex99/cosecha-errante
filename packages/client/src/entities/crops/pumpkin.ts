@@ -10,6 +10,7 @@ export const pumpkin: CropCard = {
     ripe: { sprite: 'ripePumpkin', motion: swell },
     restless: { sprite: 'ripePumpkin', motion: struggle },
   },
+  endings: {},
   pickup: lootOf('ripePumpkin'),
 
   lights: PLANT_LIGHTS,

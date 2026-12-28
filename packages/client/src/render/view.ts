@@ -3,6 +3,7 @@ import { ARENA_RX, ARENA_RY, type EnemyKind } from '@ce/shared';
 import { buildAssets, loadSheet, type Assets } from '../art/atlas.ts';
 import type { Act } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
+import { aimOf } from '../entities/player.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
@@ -14,6 +15,9 @@ import type { FrameData } from './moment.ts';
 import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
 import { Shots } from './shots.ts';
+
+/** From the feet of a player to what they hold. */
+const CHEST = 5;
 
 /** The screen: which part of the world it shows, and in what order everything is drawn. */
 export class View {
@@ -154,12 +158,20 @@ export class View {
   }
 
   /** What is seen of something that happens there. */
-  show({ show, clip, beast }: Act, x: number, y: number, a: number, guess = 0): void {
-    const { fx } = this.scene;
+  show(act: Act & { ahead?: number }, x: number, y: number, a: number, guess = 0): void {
+    const { fx } = this.scene,
+      { show, clip, beast, ahead } = act;
     fx.guess = guess;
     show?.(fx, x, y, a);
     fx.guess = 0;
-    if (clip) this.oneShots.add(this.assets.clip(clip), x, y, 1, 0, guess);
+    if (clip) {
+      const art = this.assets.clip(clip);
+      if (ahead === undefined) this.oneShots.add(art, x, y, 1, 0, guess);
+      else {
+        const aim = aimOf(a);
+        this.oneShots.add(art, x + Math.cos(aim) * ahead, y + Math.sin(aim) * ahead, 1, CHEST, guess);
+      }
+    }
     if (beast) this.beast.react(beast);
   }
 

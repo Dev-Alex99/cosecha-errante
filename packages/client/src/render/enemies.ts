@@ -3,8 +3,9 @@ import type { ClipArt } from '../art/atlas.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import type { Burning } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
+import { victimOf } from '../entities/victim.ts';
 import { Actors, showAlarm, showBar, showHurt, showWarning, type Actor } from './actors.ts';
-import { createStance, pose } from './clips.ts';
+import { createStance, isDrawn, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
 import { arrived, lerp, present, stateAt, type FrameData } from './moment.ts';
@@ -67,7 +68,7 @@ export class Enemies {
       card = ENEMY_CARDS[e.kind],
       { state, age } = stateAt(f, e, this.doing);
     const s = this.actors.get(e.id);
-    if (Math.abs(x - s.x) > 0.15) s.flip = x < s.x ? -1 : 1;
+    s.flip = this.sideOf(f, e, s, state, x);
     s.kind = e.kind;
     s.x = x;
     s.y = y;
@@ -97,6 +98,22 @@ export class Enemies {
     if (card.alarms?.[state]) showAlarm(s, x, y, def.radius, time);
     this.drawFire(s, card.burning, e.burning);
     if (!e.burning && card.light) lights.add(x, y, card.light);
+  }
+
+  /** Where it looks: at whoever it is about to hit, and otherwise to where it walks. A blow does not turn halfway. */
+  private sideOf(f: FrameData, e: EnemyView, s: Actor, state: string, x: number): 1 | -1 {
+    const { clips, threatens } = ENEMY_CARDS[e.kind],
+      clip = clips[state];
+    const pace = isDrawn(clip) ? clip.pace : 'time';
+    if (pace === 'fromBlow') return s.flip;
+    let ahead = x - s.x,
+      least = 0.15;
+    // The heart is in the middle: it is what they go for if it is not a player, and when they have just come.
+    if (pace === 'toBlow' || threatens[state] !== undefined) {
+      ahead = (victimOf(e, state, f.b)?.x ?? 0) - x;
+      least = 1;
+    } else if (s.kind < 0) ahead = -x;
+    return Math.abs(ahead) <= least ? s.flip : ahead < 0 ? -1 : 1;
   }
 
   /** Its first moments, or null once they are over or if it already does something else. */

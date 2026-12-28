@@ -34,6 +34,8 @@ export const soundOf = ({ sound }: Act, a: number): Cue => (typeof sound === 'fu
 export interface DeedCard extends Act {
   /** Null if the body shows it in another way. */
   gesture: Gesture | null;
+  /** Pixels from their chest to where the clip plays, towards where they aim. Without it, it plays at their feet. */
+  ahead?: number;
 }
 
 export interface Burning {
@@ -101,8 +103,13 @@ export interface Loot {
   lost: Act;
 }
 
+/** How a plant leaves its plot: a player takes it, a locust finishes it or it wakes up. */
+export type Ending = 'harvested' | 'eaten' | 'awaken';
+
 export interface CropCard {
   clips: Readonly<Record<Growth, Clip>>;
+  /** Each one plays whole in the middle of the plot. Without one, it is still to be drawn. */
+  endings: Readonly<Partial<Record<Ending, ClipName | null>>>;
   /** Harvested. */
   pickup: Loot;
   lights: Readonly<Record<Growth, Light | null>>;

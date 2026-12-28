@@ -38,6 +38,7 @@ export const chili: CropCard = {
     ripe: { sprite: 'ripeChili', motion: swell },
     restless: { sprite: 'ripeChili', motion: struggle },
   },
+  endings: {},
   pickup: lootOf('ripeChili'),
 
   lights: PLANT_LIGHTS,

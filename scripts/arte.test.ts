@@ -66,6 +66,13 @@ describe('a drawing written as text', () => {
     expect(read({ ticks: 2, body: [A, B], impact: 0 })).toMatchObject({ ticks: [2, 2], impact: 0 });
   });
 
+  it('can also be painted with the brush, in the size of its entity', () => {
+    const painted = (width: number) => ({ width, height: 2, pixels: ['#ff0000', ...Array(width * 2 - 1).fill(null)] });
+    const clip = read({ ticks: 1, body: [painted(3), 'g..\n...'] }, { palette: PALETTE });
+    expect(clip.layers.body!.map(letters)).toEqual(['r.. ...', 'g.. ...']);
+    expect(() => read({ ticks: 1, body: painted(4) })).toThrow('capa body: mide 4x2 y debe medir 3x2');
+  });
+
   it('gets a contour around everything that stands up, and only there', () => {
     const size = { width: 5, height: 3 };
     const clip: ClipDrawing = {
@@ -322,6 +329,9 @@ describe('the table of what is missing', () => {
       'tall',
       'ripe',
       'restless',
+      'harvested',
+      'eaten',
+      'awaken',
       'lie',
       'last',
       'drop',
@@ -330,6 +340,9 @@ describe('the table of what is missing', () => {
       'use',
     ]);
     expect(of('Sucesos')).toContain('Boom');
+    // What ends a plant is of its crop, and the gesture of using it, of whoever uses it.
+    expect(of('Sucesos')).not.toContain('Harvest');
+    expect(of('Jugador')).toContain('Use.Maíz');
     expect(of('Sucesos')).not.toContain('Kill');
     // What needs no drawing, because something else shows it.
     expect(all.filter(({ clips }) => clips === null).map(({ who, what }) => `${who} ${what}`)).toEqual([

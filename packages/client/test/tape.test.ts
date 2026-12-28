@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { Loop, Part } from '../src/sound/sounds.ts';
 import { JOIN, Tape, type Reel } from '../src/sound/tape.ts';
 
@@ -174,4 +174,25 @@ it('en una mezcla que nadie oye, apagarlo antes de tiempo no la deja a medias', 
   one.halt(1);
   await done;
   expect(placed).toHaveLength(3);
+});
+
+it('si una parte no se puede leer, la música para y lo dice una vez; la siguiente escena lo vuelve a intentar', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const one = tape();
+  wait = () => Promise.reject(new Error('broken'));
+  const first = one.run();
+  // While it lasts it is the same one, whoever asks: nothing piles up.
+  expect(one.run()).toBe(first);
+  await first;
+  expect(warn).toHaveBeenCalledOnce();
+  wait = () => Promise.resolve();
+  void one.run();
+  await settle();
+  expect(placed.map(({ part }) => part)).toEqual([0, 1]);
+  warn.mockRestore();
+});
+
+it('si pasa en una mezcla que nadie oye, falla: no se puede medir', async () => {
+  wait = () => Promise.reject(new Error('broken'));
+  await expect(new Tape(ctx, reel, {} as AudioNode, { origin: 0, whole: 100 }).run()).rejects.toThrow('broken');
 });

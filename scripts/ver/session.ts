@@ -59,6 +59,8 @@ export class Session {
   paint: Paint | null = null;
   /** Nothing waits for its sounds, which are then not heard. */
   silent = false;
+  /** Whether the music and the ambience play. They follow the real clock, and not the one of the game. */
+  music = true;
   /** Looks at each frame before the next one is asked for. */
   watch: (() => Promise<void>) | null = null;
   /** Game time since the first step. */
@@ -108,6 +110,8 @@ export class Session {
     this.renderer = renderer;
     // It downloads them while people play, but here time does not wait for them.
     if (!this.silent) await page.evaluate(() => window.__ce!.sound.library.load(true));
+    // Before the first gesture, which is what puts them to play.
+    if (!this.music) await page.evaluate(() => window.__ce!.sound.library.reels.clear());
     if (isSoftware(renderer) && !acceptSoftware)
       throw new Error(`el navegador dibuja por software (${renderer}): las capturas y tiempos no valdrían`);
 

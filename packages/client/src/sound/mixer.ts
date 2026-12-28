@@ -221,8 +221,11 @@ export class Mixer {
     const seconds = FADE[loop.group][this.scene === 'night' ? 'night' : 'other'];
     gain.gain.cancelScheduledValues(at);
     gain.gain.setTargetAtTime(on ? fromDb(loop.gain) : 0, when, inSeconds(seconds));
-    if (!on) tape.halt(when + seconds * GONE);
-    else if (this.whole) this.tapes.push(tape.run());
-    else void tape.run().catch((cause: unknown) => console.warn('La música se paró', cause));
+    if (!on) {
+      tape.halt(when + seconds * GONE);
+      return;
+    }
+    const placed = tape.run();
+    if (this.whole) this.tapes.push(placed);
   }
 }

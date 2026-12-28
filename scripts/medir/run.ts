@@ -205,6 +205,9 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     const session = new Session(browser, page, server, options, work);
     // Nobody looks at this picture. Only without --ci is it measured how long it takes to paint.
     session.paint = ci ? 'none' : 'all';
+    // Every 8 real seconds a part of each loop gives way to the next, which does not take the same: on a slow machine
+    // that fell in the middle and looked like a leak. What the music takes is measured by `pnpm sonidos medir`.
+    session.music = false;
     await page.evaluateOnNewDocument(installMeter);
     // Most of the download is waiting to see that nothing else comes. Nothing is timed until both have ended.
     const [download] = await Promise.all([

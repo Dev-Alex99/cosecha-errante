@@ -1,4 +1,5 @@
 import { basename, extname } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { BrowserContext } from 'puppeteer-core';
 import { readManifest } from '../sonidos/manifest.ts';
 import { unwatched } from '../ver/browser.ts';
@@ -6,6 +7,9 @@ import type { Measures } from './budgets.ts';
 
 const ART = /^\.(png|webp|avif|jpg|svg|json)$/;
 const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
+
+/** For all the sounds to arrive, in ms. */
+const PATIENCE = 20_000;
 
 /** The recorded sounds that come before the first loop: see `Manifest.files`. */
 function filesOfFirstNight(): string[] {
@@ -61,9 +65,12 @@ export async function measureDownload(tabs: BrowserContext, url: string): Promis
     const initial = kB.code + kB.art + kB.audio;
     const files = new Set(paths.values()).size;
     await page.click('#solo');
+    // They come one after another, and a slow machine takes its time to decode each one: a quiet network is not the end.
+    const missing = (): string[] => (readManifest()?.files ?? []).filter((file) => !sounds.has(file));
+    const limit = performance.now() + PATIENCE;
+    while (missing().length > 0 && problems.length === 0 && performance.now() < limit) await sleep(50);
     await page.waitForNetworkIdle({ idleTime: 300 });
-    const missing = (readManifest()?.files ?? []).filter((file) => !sounds.has(file));
-    if (missing.length > 0) problems.push(`no se han pedido los sonidos ${missing.join(', ')}`);
+    if (missing().length > 0) problems.push(`no han llegado los sonidos ${missing().join(', ')}`);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
     return {
       code: { value: kB.code },

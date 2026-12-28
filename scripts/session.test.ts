@@ -76,9 +76,10 @@ together('a real browser', { timeout: 60_000 }, () => {
   it('on a mute network the game says so after 3 s and goes on by itself', async ({ expect, live }) => {
     const { world } = await live.play(1);
     await expect.poll(live.tick).toBeGreaterThan(0);
+    const notices = await live.watchNotices();
     live.mute();
     const start = performance.now();
-    await expect.poll(live.notice).toBe('Reconectando…');
+    await expect.poll(notices).toContain('Reconectando…');
     expect(performance.now() - start).toBeGreaterThan(2500);
     const { tick: before } = world;
     await expect.poll(live.tick).toBeGreaterThan(before);

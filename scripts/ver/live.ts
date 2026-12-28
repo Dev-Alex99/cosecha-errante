@@ -190,6 +190,22 @@ export class Live {
   readonly tick = (): Promise<number> => tickOf(this.page);
   readonly notice = (): Promise<string> => noticeOf(this.page);
 
+  /**
+   * Writes down every notice from now on, also those that come and go between two looks at the page: on a busy machine
+   * one look can take longer than the shortest of them lasts.
+   */
+  async watchNotices(): Promise<() => Promise<string[]>> {
+    const seen = await this.page.evaluateHandle(() => {
+      const notices: string[] = [];
+      const el = document.querySelector('#notice')!;
+      new MutationObserver(() => {
+        if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) notices.push(el.textContent);
+      }).observe(el, { childList: true });
+      return notices;
+    });
+    return () => seen.evaluate((notices) => notices);
+  }
+
   /** What is left of the notice once the player has pressed what makes the game say something else. */
   async noticeAfterKeys(): Promise<string> {
     const { page } = this;

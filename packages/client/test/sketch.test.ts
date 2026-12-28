@@ -29,6 +29,36 @@ describe('el pincel', () => {
     expect(text(one)).toEqual(['222#4..', '22#444.', '222#4..']);
   });
 
+  it('al borde de la hoja, la línea no salta a la otra punta de la fila de al lado', () => {
+    const full = (): Sketch => new Sketch(4, 3).rect(0, 0, 4, 3, mid);
+    expect(text(full().ball(0.5, 1.5, 0.6, 0.6, [light], { edge: INK }))).toEqual(['#222', '4#22', '#222']);
+    expect(text(full().ball(3.5, 1.5, 0.6, 0.6, [light], { edge: INK }))).toEqual(['222#', '22#4', '222#']);
+  });
+
+  it('un tubo que no va a ningún lado es un punto, y con un solo número tiene el mismo grueso entero', () => {
+    const still = new Sketch(5, 5).tube(
+      [
+        [2.5, 2.5],
+        [2.5, 2.5],
+      ],
+      [1.2, 1.2],
+      [mid],
+    );
+    expect(text(still)).toEqual(['.....', '..2..', '.222.', '..2..', '.....']);
+    expect(
+      text(
+        new Sketch(5, 3).tube(
+          [
+            [0, 1.5],
+            [5, 1.5],
+          ],
+          [0.6],
+          [mid],
+        ),
+      ),
+    ).toEqual(['.....', '22222', '.....']);
+  });
+
   it('un tubo pasa por donde se dice, con el grueso de cada extremo', () => {
     const rows = text(
       new Sketch(12, 7).tube(
@@ -49,6 +79,7 @@ describe('el pincel', () => {
   it('nada se sale de la hoja ni pasa al otro lado', () => {
     const one = new Sketch(4, 3).rect(-2, 1, 3, 1, mid).dot(4, 0, light).dot(-1, 2, light);
     expect(text(one)).toEqual(['....', '2...', '....']);
+    expect(text(new Sketch(4, 3).dot(1, 3, light).dot(1, -1, light))).toEqual(['....', '....', '....']);
     expect(text(new Sketch(4, 3).add(one, 3, -1))).toEqual(['...2', '....', '....']);
     expect(text(new Sketch(4, 3).add(one, 4, 0))).toEqual(['....', '....', '....']);
   });

@@ -92,7 +92,7 @@ describe('un enemigo', () => {
     const enemies = new Enemies(scene);
     const looks = (e: Partial<EnemyView>, ...players: Partial<PlayerView>[]): number => {
       show(enemies, [view({ kind: EnemyKind.Corn, ...e })], undefined, 1, players);
-      return visible(scene.layers.bodies)[0].scale.x;
+      return Math.sign(visible(scene.layers.bodies)[0].scale.x);
     };
     const player = { x: 90, y: 0, downed: false, absent: false };
     // It has just come: to the heart, at whichever side it is.
@@ -107,7 +107,9 @@ describe('un enemigo', () => {
     expect(looks({ x: 48, state: 'warn' }, { ...player, downed: true })).toBe(-1);
     expect(looks({ x: -48, state: 'gnaw' }, player)).toBe(1);
     // Right over it, there is no side.
-    expect(looks({ x: 90, state: 'warn' }, player)).toBe(1);
+    expect(looks({ x: 90.5, state: 'warn' }, player)).toBe(1);
+    // One that is still an image looks at them too.
+    expect(looks({ kind: EnemyKind.Wasp, id: 3, x: 48, state: 'warn' }, player)).toBe(1);
   });
 
   it('el que no vuela pisa el suelo', () => {

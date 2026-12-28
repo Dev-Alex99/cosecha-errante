@@ -160,10 +160,10 @@ function pieces(t: number): Pose {
   return { body };
 }
 
-function spark(frame: number): Pose {
+function spark(spread: boolean): Pose {
   const glow = new Sketch(SIZE.width, SIZE.height),
     [x, y] = [X + 1, Y - 9];
-  if (frame === 0) star(star(glow, x, y, 8, SIGNS.flash, 3), x, y, 4, SIGNS.spark, 1);
+  if (!spread) star(star(glow, x, y, 8, SIGNS.flash, 3), x, y, 4, SIGNS.spark, 1);
   else
     for (const [dx, dy] of [
       [-8, 0],
@@ -175,13 +175,7 @@ function spark(frame: number): Pose {
       [-5, 5],
       [5, 5],
     ])
-      glow.rect(
-        x + dx * (frame === 1 ? 0.8 : 1.15),
-        y + dy * (frame === 1 ? 0.8 : 1.15),
-        frame === 1 ? 2 : 1,
-        1,
-        SIGNS.flash,
-      );
+      glow.rect(x + dx * 0.8, y + dy * 0.8, 2, 1, SIGNS.flash);
   return { glow };
 }
 
@@ -221,7 +215,7 @@ export default {
       { ticks: [3, 3, 2, 3, 3] },
     ),
     /** Goes over whatever it is doing. */
-    hurt: film([0, 1].map(spark), { ticks: 2, outline: false }),
+    hurt: film([spark(false), spark(true)], { ticks: 2, outline: false }),
     burn: film(
       blaze([SIZE.width, SIZE.height], { x: X, y: Y }, [
         [-7, 7, 9],

@@ -318,7 +318,7 @@ export class Game {
       this.view.showDeath(e.a as EnemyKind, e.x, e.y);
       play(soundOf(card, e.a), e);
     } else this.perform(card, e.x, e.y, e.a, seq);
-    if (e.type === Ev.Hit) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
+    if (e.type === Ev.Hit && e.a > 0) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
     if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
     const news = newsOf(e, this.latest?.night ?? false);

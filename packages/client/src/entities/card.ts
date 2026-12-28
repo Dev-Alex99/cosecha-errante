@@ -17,14 +17,17 @@ export interface Act {
   show: Show | null;
   /**
    * Plays whole at that point, even if whoever did it is gone. Null if something else already shows it or there is
-   * nothing to see. Without it, the drawing is still to be done: `pnpm arte faltan` lists it.
+   * nothing to see. Without it, the drawing is still to be done: `pnpm arte faltan` lists it. The same always, or one
+   * for each `a`.
    */
-  clip?: ClipName | null;
+  clip?: ClipName | null | ((a: number) => ClipName);
   /** What the beast does with its head meanwhile. */
   beast?: Reaction;
   /** The same always, or one for each `a`. */
   sound: Cue | ((a: number) => Cue);
 }
+export const clipFor = ({ clip }: Act, a: number): ClipName | null | undefined =>
+  typeof clip === 'function' ? clip(a) : clip;
 export const soundOf = ({ sound }: Act, a: number): Cue => (typeof sound === 'function' ? sound(a) : sound);
 
 /**
@@ -59,7 +62,7 @@ export interface EnemyCard<State extends PropertyKey = string> {
   hurt: Overlay;
   /** Over whatever it is doing, for as long as it burns. */
   burning: Burning;
-  death: Act;
+  death: Act & { clip?: ClipName | null };
   /** Radius of the circle that shows where the blow of a state will land. */
   rings: Readonly<Partial<Record<State, number>>> | null;
   /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */

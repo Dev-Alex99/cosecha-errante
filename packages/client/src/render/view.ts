@@ -1,7 +1,7 @@
 import { Application, Container, TilingSprite } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, type EnemyKind } from '@ce/shared';
 import { buildAssets, loadSheet, type Assets } from '../art/atlas.ts';
-import type { Act } from '../entities/card.ts';
+import { clipFor, type Act } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/player.ts';
 import { Beast } from './beast.ts';
@@ -160,7 +160,8 @@ export class View {
   /** What is seen of something that happens there. */
   show(act: Act & { ahead?: number }, x: number, y: number, a: number, guess = 0): void {
     const { fx } = this.scene,
-      { show, clip, beast, ahead } = act;
+      { show, beast, ahead } = act,
+      clip = clipFor(act, a);
     fx.guess = guess;
     show?.(fx, x, y, a);
     fx.guess = 0;

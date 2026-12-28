@@ -53,6 +53,26 @@ export function star(sketch: Sketch, x: number, y: number, long: number, color: 
   return sketch;
 }
 
+/** A blow on a body: a star, and then what is left of it around. It goes over whatever that body is doing. */
+export const sparks = (blank: () => Sketch, x: number, y: number, long: number): Pose[] => [
+  { glow: star(star(blank(), x, y, long, SIGNS.flash, 4), x, y, long >> 1, SIGNS.spark, 2) },
+  {
+    glow: around(8).reduce((glow, turn) => {
+      const [dx, dy] = [Math.cos(turn * Math.PI * 2), Math.sin(turn * Math.PI * 2)];
+      return glow.rect(x + dx * long, y + dy * long, 2, 2, SIGNS.flash);
+    }, blank()),
+  },
+];
+
+/** Its eyes are part of the body in what happens to it when it no longer looks. */
+export const whole = ({ ground, body, glow }: Pose): Pose => ({ ground, body: glow ? body!.add(glow) : body });
+
+/** The first moment of a death: all of it in one colour. */
+export function struckDown(pose: Pose): Pose {
+  const { ground, body } = whole(pose);
+  return { ground, body: flashed(body!) };
+}
+
 /** Something that flies off in pieces. */
 export interface Burst {
   /** Of each piece, in turns from the right and downwards. */

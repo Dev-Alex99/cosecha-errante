@@ -21,6 +21,11 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-28: las piernas son una capa aparte. Se dispara cada 267 ms mientras se anda, y con el cuerpo entero en cada gesto los pies patinaban.
 - 2026-12-28: la forma de cada jugador es un hueco en el dibujo (`mark`) que rellena el juego. Dibujarla en cada fotograma cuadruplicaba los clips.
 
+### Parásitos y nido (issue #76)
+
+- 2026-12-28: el nido fue primero un montón de bandas con punta y parecía un excremento. Ahora es una cúpula con chimeneas. Mira la silueta sola antes de seguir.
+- 2026-12-28: `clip` de un suceso puede depender de su dato, como el sonido: la piedra que rebota en un nido y la que le hace daño se ven distintas.
+
 ## Luz (`c6463cb`, PR #44)
 
 - 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.

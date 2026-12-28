@@ -202,6 +202,19 @@ describe('el cuerpo de un jugador', () => {
     expect(puffs).toHaveLength(2);
   });
 
+  it('la flecha está delante de quien juega, y no sale si está en el suelo', () => {
+    const [arrow] = scene.layers.shots.children;
+    drawn({}, { x: 10, y: 20, aim: 0 });
+    const [ahead, height] = [arrow.x - 10, arrow.y - 20];
+    expect(ahead).toBeGreaterThan(15);
+    drawn({}, { x: 10, y: 20, aim: QUARTER });
+    expect(arrow.x).toBeCloseTo(10);
+    expect(arrow.y).toBeCloseTo(20 + height + ahead);
+    expect(arrow).toMatchObject({ visible: true, rotation: QUARTER });
+    drawn({ downed: true });
+    expect(arrow.visible).toBe(false);
+  });
+
   it('cada uno lleva su forma en el sombrero y en el suelo', () => {
     expect(drawn({}).mark).toBe(0);
     const w = new World(1);

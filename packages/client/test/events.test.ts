@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Crop, Ev, type GameEvent } from '@ce/shared';
+import { Crop, EnemyKind, Ev, type GameEvent } from '@ce/shared';
+import { clipFor, soundOf } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 
@@ -28,4 +29,13 @@ describe('el final de una planta', () => {
         expect(seen.includes('puff')).toBe(!clip);
       }
   });
+});
+
+it('la piedra que rebota en un nido se ve y suena distinta de lo que le hace daño', () => {
+  const hit = (a: number): string[] => {
+    const act = cardOf({ type: Ev.Hit, x: 0, y: 0, a, target: EnemyKind.Nest });
+    return [clipFor(act, a)!, soundOf(act, a)];
+  };
+  expect(hit(0)).toEqual(['nest.ping', 'bounce']);
+  expect(hit(20)).toEqual(['blow.parasite', 'hitPlant']);
 });

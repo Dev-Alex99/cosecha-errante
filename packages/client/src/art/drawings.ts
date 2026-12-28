@@ -41,40 +41,6 @@ export interface Drawing {
 }
 
 export const DRAWINGS = {
-  wasp: {
-    mirror: true,
-    rows: [
-      '.tt.....',
-      'twwt.kk.',
-      'twwwt..k',
-      '.twwtyyy',
-      '..twyyyy',
-      '....yrwy',
-      '....yeyy',
-      '....kkkk',
-      '....yyyy',
-      '....kkkk',
-      '.....yyy',
-      '......kk',
-      '.......k',
-    ],
-  },
-  locust: {
-    mirror: true,
-    rows: [
-      'g.....g.',
-      '.g...g..',
-      '..g.gggg',
-      '...ggwgg',
-      'G..ggegg',
-      '.G.Ggggg',
-      '..GGGggg',
-      '.G.GgGgG',
-      'G..GggGg',
-      '..G.GggG',
-      '.G...GGG',
-    ],
-  },
   chili: {
     mirror: true,
     rows: [
@@ -187,9 +153,7 @@ export const DRAWINGS = {
       '..OOOOOOOO...',
     ],
   },
-  pebble: { rows: ['.xx.', 'xwxX', 'xxXX', '.XX.'] },
   bomb: { rows: ['...nN...', '..OgoO..', '.OoOooO.', 'OwoOooOO', 'OooOooOO', '.OoOooO.', '..OOOO..'] },
-  spit: { rows: ['.gg.', 'gwgG', 'ggGG', '.GG.'] },
   tree: {
     mirror: true,
     outline: false,

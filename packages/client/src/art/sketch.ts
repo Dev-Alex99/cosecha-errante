@@ -204,7 +204,7 @@ export class Sketch {
 }
 
 /** The point of a Bézier curve at `t`, from 0 to 1. */
-function along(points: readonly Point[], t: number): Point {
+export function along(points: readonly Point[], t: number): Point {
   let left = points;
   while (left.length > 1) left = left.slice(1).map(([x, y], i) => [mix(left[i][0], x, t), mix(left[i][1], y, t)]);
   return left[0];

@@ -1,10 +1,10 @@
-import { still } from '../render/clips.ts';
+import { play } from '../render/clips.ts';
 import type { ShotCard } from './card.ts';
 
 export const pebble: ShotCard = {
-  clip: { sprite: 'pebble', motion: still },
+  clip: play('pebble.fly'),
   light: null,
   // The act of firing it already sounds.
   sound: 'silent',
-  spent: { show: null, sound: 'missing' },
+  spent: { show: null, clip: 'pebble.spent', sound: 'missing' },
 };

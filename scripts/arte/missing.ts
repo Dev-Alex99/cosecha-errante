@@ -34,7 +34,9 @@ const ofGesture = (gesture: Gesture | null): string[] | null =>
 const ofName = (clip: string | null | undefined): string[] | null =>
   clip === null ? null : clip === undefined ? [] : [clip];
 
-const ofAct = (act: Act): string[] | null => ofName(act.clip);
+/** One that depends on how much, for example, is asked with nothing and with a lot. */
+const ofAct = (act: Act): string[] | null =>
+  typeof act.clip === 'function' ? [act.clip(0), act.clip(99)] : ofName(act.clip);
 
 /** Everything that the cards give a look to: each state, each thing that goes over them and each event. */
 export function looks(): Look[] {

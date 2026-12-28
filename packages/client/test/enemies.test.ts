@@ -1,6 +1,6 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ENEMIES, EnemyKind, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
+import { EnemyKind, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
 import { clipsOf, type Assets, type ClipArt, type Frame } from '../src/art/atlas.ts';
 import packed from '../src/art/packed/common.json' with { type: 'json' };
 import { timelineOf } from '../src/art/timeline.ts';
@@ -75,13 +75,12 @@ describe('un enemigo', () => {
     const enemies = new Enemies(scene);
     show(enemies, [view({ x: 40, y: 30 })], [view({ x: 20, y: 50 })], 0.5);
     const [body] = visible(scene.layers.bodies);
-    const [shadow] = visible(scene.layers.shadows, 'shadow');
+    const [shadow] = visible(scene.layers.shadows);
     expect([shadow.x, shadow.y]).toEqual([30, 40 + FEET]);
-    expect(shadow.scale.x).toBeCloseTo(ENEMIES[EnemyKind.Wasp].radius / 9);
     // It flies: its body is over its shadow, but it covers whoever stands higher.
     expect(body.x).toBe(30);
     expect(shadow.y - body.y).toBeGreaterThanOrEqual(11);
-    expect(depths()).toEqual([40]);
+    expect(depths()[0]).toBe(40);
     show(enemies, [view({ x: 10, y: 40 })]);
     expect(body.scale.x).toBeLessThan(0);
     show(enemies, [view({ x: 90, y: 40 })]);
@@ -108,7 +107,7 @@ describe('un enemigo', () => {
     expect(looks({ x: -48, state: 'gnaw' }, player)).toBe(1);
     // Right over it, there is no side.
     expect(looks({ x: 90.5, state: 'warn' }, player)).toBe(1);
-    // One that is still an image looks at them too.
+    // So does one that flies.
     expect(looks({ kind: EnemyKind.Wasp, id: 3, x: 48, state: 'warn' }, player)).toBe(1);
   });
 

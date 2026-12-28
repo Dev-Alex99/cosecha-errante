@@ -1,6 +1,19 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
-import { around, blaze, buried, burst, cycle, film, flashed, shadow, star, wave, type Pose } from '../parts.ts';
+import {
+  around,
+  blaze,
+  buried,
+  burst,
+  cycle,
+  film,
+  shadow,
+  star,
+  struckDown,
+  wave,
+  whole,
+  type Pose,
+} from '../parts.ts';
 import { Sketch, mix } from '../sketch.ts';
 
 // A round back that carries it all, and a small face low in front. It looks to the right.
@@ -100,11 +113,6 @@ function tick(how: Doing = {}): Pose {
   }
   if (!shut) for (const side of [-1, 1]) body.dot(face.x + 1 + side * 1.6 - (side < 0 ? 0 : 1), face.y + 0.4, INK);
   return { ground, body, glow };
-}
-
-/** Its eyes are part of the body in what happens to it when it no longer looks. */
-function whole({ ground, body, glow }: Pose): Pose {
-  return { ground, body: glow ? body!.add(glow) : body };
 }
 
 /** Climbs out: what is under the edge is not seen, and crumbs of shell jump at both sides. */
@@ -226,7 +234,7 @@ export default {
     ),
     die: film(
       [
-        { ...whole(tick({ wound: 0.4 })), body: flashed(whole(tick({ wound: 0.4 })).body!) },
+        struckDown(tick({ wound: 0.4 })),
         whole(tick({ squashed: 1, shut: true })),
         pieces(0.25),
         pieces(0.55),

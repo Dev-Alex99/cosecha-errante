@@ -9,12 +9,6 @@ import type { Act, Burning, EnemyCard } from '../card.ts';
 export const walking = (sprite: SpriteName): Still => ({ sprite, motion: hop });
 export const warning = (sprite: SpriteName): Still => ({ sprite, motion: brace, tint: 0xffd0a0 });
 
-/** Of the states every enemy that bites or fires goes through. */
-export const commonClips = (sprite: SpriteName) => ({
-  walk: walking(sprite),
-  warn: warning(sprite),
-  strike: walking(sprite),
-});
 export const COMMON_SOUNDS = {
   walk: 'missing',
   // What it hits, or the shot that leaves, is what sounds.
@@ -53,7 +47,7 @@ export const AWAKENED: Pick<EnemyCard, 'birth' | 'struck' | 'burning'> = {
   burning: BURNING,
 };
 
-export const burst = (tint: number): Act => ({
+export const burst = (tint: number): EnemyCard['death'] => ({
   show(fx, x, y) {
     fx.puff(x, y - 5, tint, 12, 85);
     fx.add('ring', x, y - 4, { from: 0.05, to: 0.4, life: 0.22 });

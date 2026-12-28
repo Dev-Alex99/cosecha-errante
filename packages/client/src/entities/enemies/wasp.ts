@@ -1,13 +1,19 @@
 import type { EnemyKind, StateOf } from '@ce/shared';
-import { still } from '../../render/clips.ts';
+import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { EnemyCard, ShotCard } from '../card.ts';
-import { COMMON_SOUNDS, HURT, PARASITE, PARASITE_DEATH, commonClips } from './common.ts';
+import { BURNING, COMMON_SOUNDS, HURT, PARASITE, PARASITE_DEATH } from './common.ts';
 
 export const wasp: EnemyCard<StateOf<typeof EnemyKind.Wasp>> = {
-  clips: commonClips('wasp'),
+  clips: {
+    walk: play('wasp.fly'),
+    warn: toBlow('wasp.spit'),
+    strike: fromBlow('wasp.spit'),
+  },
   ...PARASITE,
-  hurt: HURT,
-  death: PARASITE_DEATH,
+  birth: { ...PARASITE.birth, clip: 'wasp.birth' },
+  hurt: { ...HURT, clip: 'wasp.hurt' },
+  burning: { ...BURNING, show: null, clip: 'wasp.burn' },
+  death: { ...PARASITE_DEATH, show: null, clip: 'wasp.die' },
   rings: null,
   alarms: null,
 
@@ -18,8 +24,8 @@ export const wasp: EnemyCard<StateOf<typeof EnemyKind.Wasp>> = {
 };
 
 export const spit: ShotCard = {
-  clip: { sprite: 'spit', motion: still },
-  light: { radius: 20, color: 0x9dff60, night: 0.6, halo: 0.5, up: 5 },
+  clip: play('spit.fly'),
+  light: { radius: 20, color: 0xff7050, night: 0.6, halo: 0.5, up: 5 },
   sound: 'waspSpit',
-  spent: { show: null, sound: 'missing' },
+  spent: { show: null, clip: 'spit.spent', sound: 'missing' },
 };

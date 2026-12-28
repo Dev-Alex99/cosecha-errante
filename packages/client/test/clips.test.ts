@@ -227,7 +227,7 @@ describe('las capas', () => {
     const figure = new Figure(layers, Texture.EMPTY);
     figure.draw(everything, 0, 0, 0, createStance());
     const motion = (body: Sprite): void => void (body.rotation = 1);
-    const still: Clip = { sprite: 'wasp', motion, tint: 0xff0000 };
+    const still: Clip = { sprite: 'chili', motion, tint: 0xff0000 };
     pose(assets, figure, still, 5, 6, { ...createStance(), lift: 2 });
     expect(visible(layers.shadows)).toEqual([]);
     expect(visible(layers.bodies)).toEqual([figure.body]);

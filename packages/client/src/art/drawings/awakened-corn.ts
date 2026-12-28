@@ -1,6 +1,19 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS, type Color } from '../palette.ts';
-import { around, blaze, buried, burst, cycle, film, flashed, shadow, star, wave, type Pose } from '../parts.ts';
+import {
+  around,
+  blaze,
+  buried,
+  burst,
+  cycle,
+  film,
+  shadow,
+  sparks,
+  struckDown,
+  wave,
+  whole,
+  type Pose,
+} from '../parts.ts';
 import { Sketch, mix } from '../sketch.ts';
 
 // A whole cob on two roots, with its leaves as arms and its silk as a crown. It looks to the right.
@@ -243,22 +256,6 @@ function pieces(t: number): Pose {
   return { ground: shadow(blank(), X, Y, 9 * (1 - t)), body };
 }
 
-function whole({ ground, body, glow }: Pose): Pose {
-  return { ground, body: body!.add(glow!) };
-}
-
-function spark(frame: number): Pose {
-  const glow = blank(),
-    [x, y] = [X + 2, Y - 19];
-  if (frame === 0) star(star(glow, x, y, 11, SIGNS.flash, 4), x, y, 5, SIGNS.spark, 2);
-  else
-    for (const turn of around(8)) {
-      const [dx, dy] = [Math.cos(turn * Math.PI * 2), Math.sin(turn * Math.PI * 2)];
-      glow.rect(x + dx * 11, y + dy * 11, 2, 2, SIGNS.flash);
-    }
-  return { glow };
-}
-
 export default {
   size: SIZE,
   feet: { x: X, y: Y },
@@ -322,7 +319,7 @@ export default {
       { ticks: [3, 2, 2, 3, 4, 3] },
     ),
     /** Goes over whatever it is doing. */
-    hurt: film([0, 1].map(spark), { ticks: 2, outline: false }),
+    hurt: film(sparks(blank, X + 2, Y - 19, 11), { ticks: 2, outline: false }),
     burn: film(
       blaze([SIZE.width, SIZE.height], { x: X, y: Y }, [
         [-8, 13, 11],
@@ -333,7 +330,7 @@ export default {
     ),
     die: film(
       [
-        { ...whole(corn({ lean: -4, arms: 0.8 })), body: flashed(whole(corn({ lean: -4, arms: 0.8 })).body!) },
+        struckDown(corn({ lean: -4, arms: 0.8 })),
         whole(corn({ lean: -5, arms: 1, mouth: 1, stretch: 0.86, eyes: null })),
         pieces(0.2),
         pieces(0.5),

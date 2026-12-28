@@ -59,6 +59,13 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-27: un aviso contra quien escucha pasó de sonar 2 dB más alto a 4. En 15 peleas, 9 de 323 no destacaban: seis lo hacen con esos 2 dB, y tres eran de garrapatas que murieron antes de golpear, que ya no se cuentan. Bajar más la música no arreglaba ninguno: los tapaba la suma de muchos sonidos.
 - 2026-12-27: las primeras seis peleas elegidas para medirlo daban 92 de 92, y con otras nueve aparecieron los fallos. `pnpm sonidos avisos` juega ahora aquellas donde fallaba.
 
+### Los que faltaban (issue #70)
+
+- 2026-12-28: 23 sonidos generados cubren los 57 huecos, sin descarga. El propietario aún no los ha oído.
+- 2026-12-28: andar no suena. El estado empieza cada vez que acaba otra cosa y, con 48 enemigos, taparía los avisos.
+- 2026-12-28: cada toma se fabrica en su propio `OfflineAudioContext`. En uno solo, todos los osciladores trabajaban lo que dura el archivo entero: 840 ms cada vez que se abría el juego.
+- 2026-12-28: el mezclador guardaba cada sonido acabado hasta que empezaba otro. `medir` cuenta ahora la memoria tras cortar los que suenan: siguen el reloj real, y veinte reinicios caben en uno solo.
+
 ## Gestos (`2b70b05`, PR #52)
 
 - 2026-12-26: lo que hace un jugador viaja en su estado, con los ticks que lleva, y no como suceso. Así lo ve también quien se perdió el instante, a cambio de que de un compañero solo llegue lo último que hizo.

@@ -7,14 +7,15 @@ import type { Act, Burning, EnemyCard } from '../card.ts';
 // What several enemies share. What only one has is in its own file.
 
 export const COMMON_SOUNDS = {
-  walk: 'missing',
+  // It begins each time that something else ends, and with 48 at once it would cover the warnings.
+  walk: 'silent',
   // What it hits, or the shot that leaves, is what sounds.
   strike: 'silent',
 } as const satisfies Record<string, Cue>;
 
 /** Of the awakened plants that nobody attends. */
 export const LOOSE_ALARMS = { loose: true, gnaw: true } as const;
-export const LOOSE_SOUNDS = { loose: 'missing', gnaw: 'missing' } as const satisfies Record<string, Cue>;
+export const LOOSE_SOUNDS = { loose: 'loose', gnaw: 'gnaw' } as const satisfies Record<string, Cue>;
 
 export const HURT: Overlay = { tint: 0xff8a80 };
 
@@ -32,7 +33,7 @@ const blow = (sound: Cue, clip: ClipName): Act => ({
 });
 /** What every parasite and every awakened plant has for now. */
 export const PARASITE: Pick<EnemyCard, 'birth' | 'struck' | 'burning'> = {
-  birth: { sound: 'missing' },
+  birth: { sound: 'hatch' },
   struck: blow('hit', 'blow.parasite'),
   burning: BURNING,
 };

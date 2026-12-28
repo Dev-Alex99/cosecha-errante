@@ -332,7 +332,8 @@ it('lo que empieza a hacer cada uno suena', () => {
   deliver(8);
   expect(born).toEqual([id]);
   const { birth, sounds } = ENEMY_CARDS[EnemyKind.Tick];
-  expect(heard).toEqual([birth.sound, sounds.walk]);
+  // Walking says nothing, on purpose.
+  expect(heard).toEqual([birth.sound, sounds.walk].filter((cue) => cue !== 'silent'));
 });
 
 describe('la tecla que ahora no sirve de nada', () => {

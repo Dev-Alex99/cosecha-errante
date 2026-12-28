@@ -29,14 +29,14 @@ export const SCREEN_CARDS = {
   accept: { sound: 'accept', motion: press },
   cancel: { sound: 'cancel', motion: press },
   /** A form that cannot be sent, a room that does not exist, no server. */
-  fail: { sound: 'missing', motion: shake },
+  fail: { sound: 'denied', motion: shake },
   /** The window of the room, of the end or of the volume. */
-  open: { sound: 'missing', motion: enter },
+  open: { sound: 'open', motion: enter },
   // It is gone at once.
   close: { sound: 'silent', motion: null },
   choose: { sound: 'choose', motion: { frames: [{ transform: 'translateY(-5px)' }, { transform: 'none' }], ms: 130 } },
   /** The key does nothing now: nothing left of that crop, or nothing to do with it there. */
-  denied: { sound: 'missing', motion: shake },
+  denied: { sound: 'denied', motion: shake },
   /** The number of a crop in the store goes up or down. What was done to get there already sounds. */
   gain: {
     sound: 'silent',
@@ -51,23 +51,24 @@ export const SCREEN_CARDS = {
   spend: { sound: 'silent', motion: { frames: [{ transform: 'translateY(3px)' }, { transform: 'none' }], ms: 110 } },
   /** It was the last one. */
   last: {
-    sound: 'missing',
+    sound: 'last',
     motion: {
       frames: [{ filter: 'brightness(2)' }, { filter: 'none' }, { filter: 'brightness(1.6)' }, { filter: 'none' }],
       ms: 420,
     },
   },
-  full: { sound: 'missing', motion: swell },
-  heartLow: { sound: 'missing', motion: 'css' },
-  foodLow: { sound: 'missing', motion: 'css' },
-  lifeLow: { sound: 'missing', motion: 'css' },
+  full: { sound: 'full', motion: swell },
+  heartLow: { sound: 'heartLow', motion: 'css' },
+  // Its belly, as when it asks for food.
+  foodLow: { sound: 'beastRumble', motion: 'css' },
+  lifeLow: { sound: 'lifeLow', motion: 'css' },
   /** A plant goes for the heart and nobody attends it. */
-  alarm: { sound: 'missing', motion: swell },
+  alarm: { sound: 'alarm', motion: swell },
   /** Whoever makes a banner appear already sounds. */
   banner: { sound: 'silent', motion: 'css' },
   /** The connection is lost, and it is back. */
-  offline: { sound: 'missing', motion: enter },
+  offline: { sound: 'leave', motion: enter },
   // Its notice goes away.
-  online: { sound: 'missing', motion: null },
+  online: { sound: 'join', motion: null },
 } as const satisfies Readonly<Record<string, ScreenCard>>;
 export type ScreenMoment = keyof typeof SCREEN_CARDS;

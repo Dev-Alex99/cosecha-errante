@@ -21,6 +21,6 @@ export const locust: EnemyCard<StateOf<typeof EnemyKind.Locust>> = {
   light: null,
 
   // Only against the heart, once there is nothing left to eat.
-  sounds: { ...COMMON_SOUNDS, warn: 'missing', eat: 'locustEat' },
+  sounds: { ...COMMON_SOUNDS, warn: 'locustWarn', eat: 'locustEat' },
   threatens: {},
 };

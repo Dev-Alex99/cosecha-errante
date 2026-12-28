@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import type { SoundName } from '../src/sound/sounds.ts';
+import { MADE_OF_WOOD } from '../src/sound/wood.ts';
+import { DT, ENEMIES, EnemyKind } from '@ce/shared';
 import { RECIPES, SYNTH, plan } from '../src/sound/synth.ts';
 
 const ALL = Object.keys(RECIPES) as SoundName[];
@@ -28,9 +30,10 @@ it('solo ocupan sitio los que se piden', () => {
 });
 
 it('siguen todos los que el juego ya tenía', () => {
+  const before = ALL.filter((name) => !(name in MADE_OF_WOOD));
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
     down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;
-  expect(Object.keys(RECIPES).toSorted()).toEqual(had.split(/\s+/).toSorted());
+  expect(before.toSorted()).toEqual(had.split(/\s+/).toSorted());
 });
 
 it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se desafina', () => {
@@ -41,4 +44,8 @@ it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se des
     expect(sounds[name]!.takes).toHaveLength(1);
     expect(sounds[name]!.pitch).toBe(0);
   }
+});
+
+it('el salto de la langosta suena justo lo que tarda en llegar', () => {
+  expect(RECIPES.locustWarn!.seconds).toBeCloseTo(ENEMIES[EnemyKind.Locust].states.warn.ticks! * DT);
 });

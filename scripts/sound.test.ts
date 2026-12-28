@@ -441,11 +441,11 @@ describe('what sounds with each thing', () => {
     const { mute, unused } = table(made);
     expect(unused).toEqual([]);
     expect(rows().some(({ who, what, cue }) => who === 'Avispa' && what === 'warn' && cue === 'waspWarn')).toBe(true);
-    // What is missing is said, whether it has a name already or not.
-    expect(mute.map(({ cue }) => cue)).toEqual(expect.arrayContaining(['missing', 'waspWarn', 'victory']));
+    // What is missing is said: here, the recorded ones. With them there is something for everything.
+    expect(mute.map(({ cue }) => cue)).toEqual(expect.arrayContaining(['waspWarn', 'victory']));
     expect(mute.some(({ cue }) => cue === 'silent' || made.has(cue))).toBe(false);
     const everything = new Set([...made, ...mute.map(({ cue }) => cue).filter((cue) => cue !== 'missing')]);
-    expect(table(everything).mute.every(({ cue }) => cue === 'missing')).toBe(true);
+    expect(table(everything).mute).toEqual([]);
   });
 
   it('the recorded sounds, if there are any, have everything the manifest says', () => {

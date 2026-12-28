@@ -161,7 +161,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(state.volumen.pico).toBeLessThanOrEqual(-1);
     expect(state.volumen.máximo).toBeGreaterThan(-60);
     expect(readFileSync(join(dir, 'sonido.wav')).toString('latin1', 0, 4)).toBe('RIFF');
-    expect(sounds.map((s) => s.sonido)).toEqual(['shoot', 'hit', 'kill']);
+    expect(sounds.map((s) => s.sonido)).toEqual(['shoot', 'hit', 'kill', 'drop']);
     const [shoot, hit, kill] = sounds.map((s) => s.ms);
     expect(shoot).toBeLessThanOrEqual(50);
     expect(hit).toBeGreaterThan(shoot + 100);

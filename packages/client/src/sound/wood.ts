@@ -1,0 +1,269 @@
+import { COMMON, EVERYWHERE, MELODY, type Recipe } from './recipe.ts';
+import type { SoundName } from './sounds.ts';
+
+// Wood, strings and shells: docs/SONIDO.md. The melodies are in D major, as the music is.
+
+const [B3, D4, F4S, A4, B4, D5, F5S] = [246.9, 293.7, 370, 440, 493.9, 587.3, 740];
+/** It says something of the farm, and is heard from any place of it. */
+const FARM = { full: 160, half: 200 } as const;
+const PAGE = { ...MELODY, group: 'interface', distance: null, voices: 1 } as const;
+
+export const MADE_OF_WOOD = {
+  // Parasites: shells that click.
+  hatch: {
+    ...COMMON,
+    gain: -3.5,
+    seconds: 0.3,
+    priority: 1,
+    gap: 150,
+    write({ knock, hiss }) {
+      hiss(1200, 0.28, 0.2, 3200);
+      [1500, 1900, 1650, 2300].forEach((f, i) => knock(f, 0.16, i * 0.055));
+    },
+  },
+  /** It lasts as long as what the locust takes to jump on the heart. */
+  locustWarn: {
+    ...COMMON,
+    gain: 0,
+    seconds: 0.4,
+    priority: 3,
+    gap: 100,
+    write({ knock }) {
+      [0, 0.12, 0.21, 0.28, 0.33].forEach((at, i) => knock(1300 + i * 130, 0.25, at));
+    },
+  },
+  /** A shot that ends without hurting anybody. */
+  spent: {
+    ...COMMON,
+    gain: -3,
+    seconds: 0.07,
+    priority: 1,
+    voices: 3,
+    pitch: 1.5,
+    gap: 60,
+    write: ({ knock }) => knock(860, 0.2),
+  },
+
+  // Plants: fibre that is torn and strings that groan.
+  loose: {
+    ...COMMON,
+    gain: 3.5,
+    seconds: 0.55,
+    distance: FARM,
+    write({ tone, hiss }) {
+      tone('sawtooth', 110, 175, 0.55, 0.16);
+      tone('sawtooth', 116, 180, 0.5, 0.12, 0.03);
+      hiss(800, 0.35, 0.3, 1900, 0.05);
+    },
+  },
+  gnaw: {
+    ...COMMON,
+    gain: 3.5,
+    seconds: 0.36,
+    gap: 200,
+    distance: FARM,
+    write({ knock, hiss }) {
+      for (const at of [0, 0.17]) {
+        hiss(1100, 0.13, 0.4, 420, at);
+        knock(330, 0.3, at);
+      }
+    },
+  },
+  ripe: {
+    ...MELODY,
+    gain: -3,
+    seconds: 0.6,
+    priority: 2,
+    gap: 120,
+    distance: FARM,
+    write({ pluck }) {
+      pluck(A4, 0.4, 0.22);
+      pluck(D5, 0.5, 0.25, 0.1);
+    },
+  },
+  /** Two strings too close to each other, that go faster: it is about to wake up. */
+  restless: {
+    ...COMMON,
+    gain: 1.5,
+    seconds: 0.75,
+    takes: 2,
+    priority: 4,
+    gap: 200,
+    distance: FARM,
+    write({ pluck, hiss }) {
+      [0, 0.17, 0.31, 0.42, 0.51, 0.58].forEach((at, i) => pluck(i % 2 ? 392 : F4S, 0.16, 0.26, at));
+      hiss(700, 0.7, 0.14, 1500);
+    },
+  },
+  drop: {
+    ...COMMON,
+    gain: -2.5,
+    seconds: 0.12,
+    priority: 2,
+    write({ knock, hiss }) {
+      knock(230, 0.4);
+      hiss(900, 0.1, 0.15, 400);
+    },
+  },
+  expiring: {
+    ...COMMON,
+    gain: 0,
+    seconds: 0.3,
+    priority: 2,
+    write({ knock }) {
+      knock(980, 0.25);
+      knock(780, 0.25, 0.14);
+    },
+  },
+  wither: { ...COMMON, gain: -3, seconds: 0.35, priority: 2, write: ({ hiss }) => hiss(2400, 0.35, 0.4, 500) },
+
+  // Players.
+  help: {
+    ...MELODY,
+    gain: -2,
+    seconds: 0.5,
+    gap: 400,
+    write({ pluck }) {
+      pluck(F4S, 0.3, 0.25);
+      pluck(A4, 0.38, 0.22, 0.12);
+    },
+  },
+  /** Somebody comes, or the connection does. */
+  join: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.8,
+    priority: 4,
+    gap: 200,
+    write: ({ pluck }) => [D4, A4, D5, F5S].forEach((f, i) => pluck(f, 0.4, 0.22, i * 0.1)),
+  },
+  leave: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.8,
+    priority: 4,
+    gap: 200,
+    write: ({ pluck }) => [D5, A4, F4S, B3].forEach((f, i) => pluck(f, 0.4, 0.22, i * 0.1)),
+  },
+
+  // The beast. What is over 300 Hz is there for the speakers of a phone.
+  beastSnort: {
+    ...COMMON,
+    gain: -2,
+    seconds: 0.6,
+    voices: 1,
+    gap: 2000,
+    distance: null,
+    write({ tone, hiss }) {
+      hiss(420, 0.25, 0.8, 170);
+      hiss(520, 0.32, 0.9, 150, 0.27);
+      tone('triangle', 105, 62, 0.4, 0.4, 0.2);
+    },
+  },
+  beastRumble: {
+    ...COMMON,
+    gain: -5.5,
+    seconds: 1.1,
+    voices: 1,
+    gap: 6000,
+    distance: null,
+    write({ tone, hiss }) {
+      tone('triangle', 72, 108, 0.5, 0.6);
+      tone('triangle', 112, 58, 0.65, 0.6, 0.42);
+      [0.12, 0.3, 0.55, 0.72, 0.86].forEach((at, i) => tone('sine', 210 + (i % 3) * 60, 340, 0.1, 0.22, at));
+      hiss(260, 0.9, 0.3, 160);
+    },
+  },
+  beastPain: {
+    ...COMMON,
+    gain: -0.5,
+    seconds: 0.9,
+    priority: 4,
+    voices: 1,
+    gap: 1500,
+    distance: null,
+    write({ tone, hiss }) {
+      tone('sawtooth', 178, 74, 0.9, 0.26);
+      tone('triangle', 356, 150, 0.7, 0.2);
+      hiss(500, 0.5, 0.35, 180);
+    },
+  },
+
+  // The interface.
+  open: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.4,
+    write({ knock, pluck }) {
+      knock(420, 0.2);
+      pluck(D4, 0.34, 0.18, 0.04);
+    },
+  },
+  denied: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.2,
+    gap: 150,
+    write({ knock }) {
+      knock(210, 0.45);
+      knock(170, 0.45, 0.1);
+    },
+  },
+  last: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.45,
+    write({ pluck }) {
+      pluck(B4, 0.2, 0.22);
+      pluck(F4S, 0.34, 0.22, 0.1);
+    },
+  },
+  full: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.3,
+    gap: 1000,
+    write: ({ knock }) => [0, 0.09, 0.18].forEach((at) => knock(520, 0.3, at)),
+  },
+  /** A plant goes for the heart and nobody sees it: the clapper of a village. */
+  alarm: {
+    ...COMMON,
+    ...EVERYWHERE,
+    ducks: 'soft',
+    gain: 0,
+    seconds: 0.55,
+    voices: 1,
+    gap: 1500,
+    write: ({ knock }) => [0, 0.08, 0.16, 0.3, 0.38, 0.46].forEach((at, i) => knock(i % 3 ? 760 : 1020, 0.5, at)),
+  },
+  /** The heart of the beast fails: two beats and a string that falls. */
+  heartLow: {
+    ...MELODY,
+    ...EVERYWHERE,
+    ducks: 'soft',
+    gain: -2.5,
+    seconds: 1.1,
+    voices: 1,
+    gap: 4000,
+    write({ tone, pluck }) {
+      tone('sine', 95, 50, 0.22, 0.8);
+      tone('sine', 95, 50, 0.26, 0.6, 0.26);
+      pluck(D5, 0.4, 0.25);
+      pluck(B4, 0.6, 0.25, 0.26);
+    },
+  },
+  /** And that of whoever plays: closer and faster. */
+  lifeLow: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.5,
+    priority: 4,
+    gap: 2000,
+    write({ tone, knock }) {
+      for (const at of [0, 0.16]) {
+        tone('sine', 130, 75, 0.14, 0.6, at);
+        knock(560, 0.2, at);
+      }
+    },
+  },
+} satisfies Partial<Record<SoundName, Recipe>>;

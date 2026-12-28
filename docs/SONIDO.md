@@ -58,7 +58,7 @@ Los números viven en `sound/mixer.ts` y `sound/voices.ts`.
 | Antes de poder jugar | El sonido no retrasa el menú: se pide después de dibujarlo | — |
 | Lo que hace falta para la primera noche | 500 kB | 476 kB |
 | Todo | 1.700 kB | 1.676 kB |
-| En memoria, descodificado, en el peor momento | 60 MB | 48,4 MB |
+| En memoria, descodificado, en el peor momento | 60 MB | 53,2 MB |
 
 - **Orden de `files` en el manifiesto:** primero los sonidos del principio y de la primera noche; después los bucles; al final, lo que puede esperar.
 - **Mientras un sonido grabado no llega,** se oye el que genera el juego, si lo hay.

@@ -6,6 +6,7 @@ import {
   type ClipDrawing,
   type EntityDrawing,
   type Layer,
+  type Painted,
   type LayerName,
 } from '../../packages/client/src/art/drawing.ts';
 
@@ -38,7 +39,7 @@ export function readColor(text: string): number[] {
   return [...bytes, text.length === 9 ? parseInt(text.slice(7), 16) : 255];
 }
 
-function readText(text: string, { size, palette }: EntityDrawing): Picture[] {
+function readText(text: string, { size, palette = {} }: EntityDrawing): Picture[] {
   const colors = new Map(Object.entries(palette).map(([letter, color]) => [letter, readColor(color)]));
   const blocks = text
     .trim()
@@ -92,8 +93,19 @@ function readSheet(file: string, frames: number, { width, height }: EntityDrawin
   });
 }
 
+function readPainted({ width, height, pixels }: Painted, { size }: EntityDrawing): Picture {
+  if (width !== size.width || height !== size.height)
+    throw new Error(`mide ${width}x${height} y debe medir ${size.width}x${size.height}`);
+  const picture = createPicture(width, height);
+  pixels.forEach((color, i) => {
+    if (color) picture.data.set(readColor(color), i * 4);
+  });
+  return picture;
+}
+
 function readLayer(layer: Layer, drawing: EntityDrawing, folder: string): Picture[] {
   if (typeof layer === 'string') return readText(layer, drawing);
+  if ('pixels' in layer) return [readPainted(layer, drawing)];
   if (!('png' in layer)) return layer.flatMap((part) => readLayer(part, drawing, folder));
   try {
     return readSheet(join(folder, layer.png), layer.frames, drawing.size);

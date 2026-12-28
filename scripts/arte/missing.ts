@@ -1,6 +1,6 @@
 import { CROPS, ENEMIES, EnemyKind, Ev, Shot, Crop } from '../../packages/shared/src/index.ts';
 import { BEAST_CLIPS, BEAST_GESTURES, STEP, beast, heart } from '../../packages/client/src/entities/beast.ts';
-import { cardOf } from '../../packages/client/src/entities/events.ts';
+import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
 import { COMINGS, DEED_CARDS, PLAYER_CARDS, PLAYER_HURT } from '../../packages/client/src/entities/player.ts';
@@ -27,7 +27,7 @@ const ofGesture = (gesture: Gesture | null): string[] | null =>
 const ofName = (clip: string | null | undefined): string[] | null =>
   clip === null ? null : clip === undefined ? [] : [clip];
 
-const ofAct = ({ clip }: Act): string[] | null => ofName(clip);
+const ofAct = (act: Act): string[] | null => ofName(act.clip);
 
 /** Everything that the cards give a look to: each state, each thing that goes over them and each event. */
 export function looks(): Look[] {
@@ -37,15 +37,15 @@ export function looks(): Look[] {
     for (const [state, clip] of Object.entries(clips)) add(who, state, ofClip(clip));
   };
 
-  /** On the body, and what goes with it at the place. */
-  const deed = (who: string, what: string, { gesture, show, clip }: DeedCard): void => {
-    add(who, what, ofGesture(gesture));
-    if (show !== null) add(who, `${what}.effect`, ofName(clip));
+  /** On the body, and what goes with it at the place, which may be drawn for whatever they use. */
+  const deed = (what: string, card: DeedCard, whose = 'Jugador'): void => {
+    add('Jugador', what, ofGesture(card.gesture));
+    if (card.show !== null || card.clip) add(whose, whose === 'Jugador' ? `${what}.effect` : 'use', ofAct(card));
   };
 
   each('Jugador', PLAYER_CARDS[0].clips);
   add('Jugador', 'hurt', ofName(PLAYER_HURT.clip));
-  for (const [name, card] of Object.entries(DEED_CARDS)) deed('Jugador', name, card);
+  for (const [name, card] of Object.entries(DEED_CARDS)) deed(name, card);
   for (const [name, act] of Object.entries(COMINGS)) add('Jugador', name, ofAct(act));
   for (const kind of Object.values(EnemyKind)) {
     const { clips, birth, struck, hurt, burning, death } = ENEMY_CARDS[kind],
@@ -55,16 +55,17 @@ export function looks(): Look[] {
     add(name, 'struck', ofAct(struck));
     add(name, 'hurt', ofName(hurt.clip));
     add(name, 'burning', ofName(burning.clip));
-    add(name, 'death', ofName(death.clip));
+    add(name, 'death', ofAct(death));
   }
   for (const crop of Object.values(Crop)) {
-    const { clips, pickup, use } = CROP_CARDS[crop],
+    const { clips, endings, pickup, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];
     each(name, clips);
+    for (const how of ['harvested', 'eaten', 'awaken'] as const) add(name, how, ofName(endings[how]));
     add(name, 'lie', ofClip(pickup.lie));
     add(name, 'last', ofClip(pickup.last));
     for (const what of ['drop', 'expiring', 'lost'] as const) add(name, what, ofAct(pickup[what]));
-    deed(name, 'use', use);
+    deed(`Use.${name}`, use, name);
   }
   for (const [name, shot] of Object.entries(Shot)) {
     add('Disparos', name, ofClip(SHOT_CARDS[shot].clip));
@@ -77,9 +78,11 @@ export function looks(): Look[] {
   for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);
-  // The blows an enemy takes are in its card. Of the rest, any crop or player gives the same one.
-  for (const [name, type] of Object.entries(Ev))
-    if (type !== Ev.Kill && type !== Ev.Hit) add(EVENTS, name, ofAct(cardOf({ type, x: 0, y: 0, a: 0, target: 0 })));
+  // The blows an enemy takes are in its card, and the end of a plant in that of its crop. Any player gives the same one.
+  for (const [name, type] of Object.entries(Ev)) {
+    if (type === Ev.Kill || type === Ev.Hit || ENDINGS[type]) continue;
+    add(EVENTS, name, ofAct(cardOf({ type, x: 0, y: 0, a: 0, target: 0 })));
+  }
   return all;
 }
 

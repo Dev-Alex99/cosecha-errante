@@ -1,13 +1,22 @@
 // What a file of drawings/ says. `pnpm arte` reads it and packs it: the game only gets the result (packed/).
 
+/** A frame as pixels, by rows. The brush of sketch.ts makes them. */
+export interface Painted {
+  readonly width: number;
+  readonly height: number;
+  /** Its colour, or null where there is nothing. */
+  readonly pixels: readonly (string | null)[];
+}
+
 /**
  * One or several frames, in order:
  * - Text, one letter for each pixel and a dot where there is nothing. Frames side by side are separated by spaces, and an
  *   empty line starts another row of frames.
  * - A PNG sheet of the same folder, cut in frames from left to right and from top to bottom.
+ * - What the brush of sketch.ts paints.
  * - A list of any of them, to repeat a frame without drawing it again.
  */
-export type Layer = string | { readonly png: string; readonly frames: number } | readonly Layer[];
+export type Layer = string | { readonly png: string; readonly frames: number } | Painted | readonly Layer[];
 
 /** From the ground up. Each one has as many frames as the clip, or one that lasts for all of it. */
 export const LAYERS = ['ground', 'body', 'team', 'glow'] as const;
@@ -38,8 +47,8 @@ export interface EntityDrawing {
   readonly size: { readonly width: number; readonly height: number };
   /** The point where it stands, counted in pixels from the left and from the top of the frame. */
   readonly feet: { readonly x: number; readonly y: number };
-  /** The colour of each letter, from palette.ts. */
-  readonly palette: Readonly<Record<string, string>>;
+  /** The colour of each letter, from palette.ts. Only for what is written as text. */
+  readonly palette?: Readonly<Record<string, string>>;
   /** Colour of the contour of one pixel that goes around the body. Without it, the drawing brings its own. */
   readonly outline?: string;
   readonly clips: Readonly<Record<string, ClipDrawing>>;

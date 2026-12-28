@@ -1,23 +1,30 @@
 import type { EnemyKind, StateOf } from '@ce/shared';
-import { still } from '../../render/clips.ts';
+import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { EnemyCard, ShotCard } from '../card.ts';
 import {
   AWAKENED,
   AWAKENED_DEATH,
   AWAKENED_LIGHT,
   COMMON_SOUNDS,
+  BURNING,
   HURT,
   LOOSE_ALARMS,
   LOOSE_SOUNDS,
-  commonClips,
-  looseClips,
 } from './common.ts';
 
 export const awakenedCorn: EnemyCard<StateOf<typeof EnemyKind.Corn>> = {
-  clips: { ...commonClips('corn'), ...looseClips('corn') },
+  clips: {
+    walk: play('awakened-corn.walk', 'awakened-corn.rest'),
+    warn: toBlow('awakened-corn.shoot'),
+    strike: fromBlow('awakened-corn.shoot'),
+    loose: play('awakened-corn.loose'),
+    gnaw: toBlow('awakened-corn.gnaw'),
+  },
   ...AWAKENED,
-  hurt: HURT,
-  death: AWAKENED_DEATH,
+  birth: { ...AWAKENED.birth, clip: 'awakened-corn.birth' },
+  hurt: { ...HURT, clip: 'awakened-corn.hurt' },
+  burning: { ...BURNING, show: null, clip: 'awakened-corn.burn' },
+  death: { ...AWAKENED_DEATH, show: null, clip: 'awakened-corn.die' },
   rings: null,
   alarms: LOOSE_ALARMS,
 
@@ -28,8 +35,8 @@ export const awakenedCorn: EnemyCard<StateOf<typeof EnemyKind.Corn>> = {
 };
 
 export const enemyKernel: ShotCard = {
-  clip: { sprite: 'kernel', motion: still, tint: 0xff9070 },
+  clip: play('kernel.threat'),
   light: { radius: 20, color: 0xff7050, night: 0.6, halo: 0.5, up: 5 },
   sound: 'cornFire',
-  spent: { show: null, sound: 'missing' },
+  spent: { show: null, clip: 'kernel.threatSpent', sound: 'missing' },
 };

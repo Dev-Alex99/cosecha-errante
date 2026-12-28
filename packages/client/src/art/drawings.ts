@@ -62,21 +62,6 @@ export const DRAWINGS = {
       '...bb..',
     ],
   },
-  tick: {
-    mirror: true,
-    rows: [
-      '.....PP.',
-      '...PPppp',
-      'p.Pppplp',
-      '.pPpplpp',
-      '..Pppppp',
-      'ppPppppp',
-      '..Ppywpp',
-      '.pPpyepp',
-      'p..Ppppr',
-      '....PPRR',
-    ],
-  },
   wasp: {
     mirror: true,
     rows: [
@@ -109,25 +94,6 @@ export const DRAWINGS = {
       'G..GggGg',
       '..G.GggG',
       '.G...GGG',
-    ],
-  },
-  corn: {
-    mirror: true,
-    rows: [
-      '......yy',
-      '.....yyY',
-      '....yyYy',
-      '....yYyy',
-      'G...yyyY',
-      'gG..rwyy',
-      'ggG.wryY',
-      '.ggGyyyy',
-      '.gggYkkk',
-      '..ggykww',
-      '..GggYkk',
-      '...Gggyy',
-      '...GGggg',
-      '..kk.GGG',
     ],
   },
   chili: {
@@ -216,20 +182,6 @@ export const DRAWINGS = {
   sprout1: {
     rows: ['..g...g..', '.ggg.ggg.', 'gG.gGg.Gg', '...gGg...', 'gg..G..gg', '.Ggggg.G.', '...GGG...', '....G....'],
   },
-  ripeCorn: {
-    rows: [
-      '....y....',
-      '...yyY...',
-      '.g.yYy.g.',
-      'gG.yyY.Gg',
-      'gg.yYy.gg',
-      '.ggyyYgg.',
-      '..ggYgg..',
-      '...gGg...',
-      '...GGG...',
-      '....G....',
-    ],
-  },
   ripeChili: {
     rows: [
       '...ggg...',
@@ -257,7 +209,6 @@ export const DRAWINGS = {
     ],
   },
   pebble: { rows: ['.xx.', 'xwxX', 'xxXX', '.XX.'] },
-  kernel: { rows: ['.yy.', 'ywyY', '.YY.'] },
   bomb: { rows: ['...nN...', '..OgoO..', '.OoOooO.', 'OwoOooOO', 'OooOooOO', '.OoOooO.', '..OOOO..'] },
   spit: { rows: ['.gg.', 'gwgG', 'ggGG', '.GG.'] },
   tree: {

@@ -2,6 +2,7 @@ import { DT, ENEMIES, PLOTS, Phase, type EnemyView, type PlotView, type Snapshot
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, STEP } from '../entities/beast.ts';
 import { growthOf, soundOf } from '../entities/card.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
+import { victimOf } from '../entities/victim.ts';
 import { PLAYER_CARDS, bearingOf } from '../entities/player.ts';
 import {
   arrived,
@@ -76,19 +77,6 @@ const LATE = 2;
 const PHASES = Object.fromEntries(
   Object.entries(Phase).map(([name, phase]) => [phase, name as keyof typeof Phase]),
 ) as Readonly<Record<number, keyof typeof Phase>>;
-
-/** Whether the blow it warns of is for that player: the enemies go for the nearest one who is standing. */
-function threatens(e: EnemyView, state: string, { players }: Snapshot, me: number): boolean {
-  let nearest = -1,
-    distance = ENEMY_CARDS[e.kind].threatens[state] ?? 0;
-  for (const p of players) {
-    const d = Math.hypot(p.x - e.x, p.y - e.y);
-    if (p.downed || p.absent || d >= distance) continue;
-    nearest = p.id;
-    distance = d;
-  }
-  return nearest === me;
-}
 
 /**
  * Plays the sound of what each one starts to do, at the moment it is drawn. It sees the same as the screen, so nobody who
@@ -167,7 +155,7 @@ export class StateSounds {
         x: e.x,
         y: e.y,
         maker: e.id,
-        aimed: threatens(e, state, b, me),
+        aimed: victimOf(e, state, b)?.id === me,
         // The end of a warning is the blow, so it must end on time.
         late: timed && age > LATE ? age * DT : 0,
       });

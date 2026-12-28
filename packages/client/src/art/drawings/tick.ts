@@ -1,217 +1,244 @@
 import type { EntityDrawing } from '../drawing.ts';
+import { INK, RAMPS, SIGNS } from '../palette.ts';
+import { around, blaze, buried, burst, cycle, film, flashed, shadow, star, wave, type Pose } from '../parts.ts';
+import { Sketch, mix } from '../sketch.ts';
 
-// PROVISIONAL: a stand-in with the colours of the old picture, to prove the clips. It does not follow any of the styles
-// the owner is choosing from, so do not take it as a model of how things should look.
+// A round back that carries it all, and a small face low in front. It looks to the right.
 
-const EMPTY = '........................';
-const HEIGHT = 20;
+const SIZE = { width: 44, height: 34 };
+const [X, Y] = [21, 28];
+const HIDE = RAMPS.tick;
+const FANG = RAMPS.linen[3];
 
-/** One on top of the other, with empty rows below until the frame is full. */
-function stack(...parts: string[]): string {
-  const rows = parts.flatMap((part) => part.trim().split(/\s+/));
-  return [...rows, ...Array.from({ length: HEIGHT - rows.length }, () => EMPTY)].join('\n');
+interface Doing {
+  /** Of its step, in turns. Without it, its six feet are on the ground. */
+  step?: number;
+  /** Pixels that the back is over its place. */
+  up?: number;
+  /** From 0 to 1: it shrinks back with its front legs up and its fangs open. */
+  wound?: number;
+  /** From 0 to 1: it is stretched forward, on what it bites. */
+  bite?: number;
+  /** From 0 to 1: flat on the ground, with its legs wide. */
+  squashed?: number;
+  shut?: boolean;
 }
-const lower = (rows: number, part: string): string => [...Array.from({ length: rows }, () => EMPTY), part].join('\n');
 
-const BODY = `
-  ........pppppp..........
-  ......pplllllppp........
-  .....ppllllpppppP.......
-  ....ppllpppPpppppPP.....
-  ....pppppPPpppPppppPp...
-  ...PppppppppPPppppwwp...
-  ...PPpppPpppppppppwep...
-  ....PPPppppPppppppppRr..
-  .....PPPPPPPPPPPPPPpR...
-  .......PPPPPPPPPPP......`;
+/** Each leg goes from the back out to a knee and down to the foot. The far ones are painted first. */
+function legs(on: Sketch, near: boolean, back: { x: number; y: number }, how: Doing): void {
+  const { step, wound = 0, bite = 0, squashed = 0 } = how;
+  [-1, 0, 1].forEach((place, i) => {
+    const turn = (step ?? 0) + (near ? 0 : 0.5) + i * 0.5;
+    const swing = step === undefined ? 0 : Math.cos(turn * Math.PI * 2) * 3,
+      lift = step === undefined ? 0 : Math.max(0, wave(turn)) * 3;
+    const wide = 1 + squashed * 0.25;
+    // Where it rests: the far ones are higher on the screen and closer to the middle.
+    let foot = { x: X + place * (near ? 12 : 10) * wide + swing - bite * 5, y: Y - (near ? 0.5 : 4.5) - lift };
+    let knee = { x: back.x + place * (near ? 11 : 10) * wide + swing * 0.5, y: back.y + (near ? 1 : -3) - lift * 0.7 };
+    if (place === 0) {
+      foot.x += near ? -1 : 3;
+      knee = { x: (back.x + foot.x) / 2 + (near ? -1 : 2), y: back.y + 4 - lift * 0.5 };
+    }
+    if (place === 1) {
+      foot = { x: mix(foot.x, X + (near ? 16 : 7), wound) + bite * 9, y: mix(foot.y, Y - (near ? 16 : 21), wound) };
+      knee = { x: mix(knee.x, X + (near ? 12 : 8), wound) + bite * 5, y: mix(knee.y, Y - (near ? 9 : 14), wound) };
+    }
+    on.tube(
+      [
+        [back.x + place * 5, back.y + 1],
+        [knee.x, knee.y],
+      ],
+      [0.95, 0.75],
+      [HIDE[near ? 2 : 1]],
+    );
+    on.tube(
+      [
+        [knee.x, knee.y],
+        [foot.x, foot.y],
+      ],
+      [0.7, 0.5],
+      [HIDE[near ? 2 : 1]],
+    );
+  });
+}
 
-const REACHING = `
-  .....NN.N.....N.NN......
-  ....N...N.....N...N.....
-  ....N..N.......N...N....
-  ...N...N........N..N....`;
-const PASSING = `
-  ......N.N.....N.N.......
-  ......N.N.....N.N.......
-  .....N..N.....N..N......
-  .....N..N.....N..N......
-  .....N...N...N...N......`;
-const CROSSING = `
-  ......NNN.....NNN.......
-  ......N..N...N..N.......
-  .....N...N...N...N......
-  .....N....N.N....N......`;
-const BENT = `
-  ....NN.N......N.NN......
-  ...N...N......N...N.....`;
+function tick(how: Doing = {}): Pose {
+  const { up = 0, wound = 0, bite = 0, squashed = 0, shut = false } = how;
+  const ground = new Sketch(SIZE.width, SIZE.height),
+    body = new Sketch(SIZE.width, SIZE.height),
+    glow = new Sketch(SIZE.width, SIZE.height);
+  const back = { x: X - 2 - wound * 3 + bite * 3, y: Y - 8.5 - up - wound * 1.5 + bite * 1.5 + squashed * 3 };
+  const face = { x: X + 5.5 - wound * 2 + bite * 7.5, y: Y - 5 - up * 0.4 - wound * 3 + bite * 0.5 + squashed * 1.5 };
+  shadow(ground, X + bite * 3 - wound, Y, 10 + bite * 2 + squashed * 2 - up * 0.5);
 
-/** Three rows over the body, four of legs: each pose keeps its feet on the same line. */
-const STANDING = stack(lower(3, BODY), REACHING);
-const CROUCHED = stack(lower(5, BODY), BENT);
+  legs(body, false, back, how);
+  const [rx, ry] = [7.6 - wound * 0.7 + bite * 1.9 + squashed * 2, 6.7 + wound * 0.7 - bite * 1.5 - squashed * 2.4];
+  body.ball(back.x, back.y, rx, ry, HIDE, {
+    edge: INK,
+    bias: -0.14,
+    turn: wound * -0.06 + bite * 0.03,
+  });
+  // The pattern of its back, which turns with it.
+  for (const [dx, dy] of [
+    [-4, 0],
+    [-1, -2],
+    [2, 0],
+    [-2, 3],
+  ])
+    body.rect(back.x + (dx * rx) / 7.6, back.y + (dy * ry) / 6.7, 2, 1, HIDE[1]);
+  legs(body, true, back, how);
 
-const REARING = stack(`
-  ........................
-  ............pppp........
-  .........ppplllppp......
-  .......ppplllpppwwp.....
-  ......ppplppPpppwepp....
-  .....ppllpppppPpppppr...
-  .....pplpppPppppppPRr...
-  ....ppppppPpppppPPR.....
-  ....pppPppppppPPPN......
-  ...PppppppPppPPP..N.....
-  ...PPpppppppPPP..N......
-  ...PPPppPpPPPP....N.....
-  ....PPPPPPPPP...........
-  ....N.N.PPP.............
-  ...N..N...N.............
-  ...N...N..N.............
-  ..N....N...N............`);
-/** Its mouth is wide open: the next thing is the blow. */
-const OPEN = stack(`
-  ........................
-  ............pppp........
-  .........ppplllppp......
-  .......ppplllpppwwpp....
-  ......ppplppPpppweppp...
-  .....ppllpppppPppppwrw..
-  .....pplpppPppppppRRr...
-  ....ppppppPpppppPRRR....
-  ....pppPppppppPPPPRrr...
-  ...PppppppPppPPP.Nwrw...
-  ...PPpppppppPPP..N......
-  ...PPPppPpPPPP....N.....
-  ....PPPPPPPPP...........
-  ....N.N.PPP.............
-  ...N..N...N.............
-  ...N...N..N.............
-  ..N....N...N............`);
-const LUNGING = stack(
-  lower(
-    7,
-    `
-  .......pppppp...........
-  .....ppllllppppp........
-  ....pplllpppppPpppp.....
-  ...pplppppPpppppppwwp...
-  ...ppppPppppppPpppwepp..
-  ..PPppppppPpppppppppRr..
-  ...PPPPPpPPPPpppPPPRRw..
-  .....PPPPPPPPPPPPPPrrw..
-  ...NN.N......NN...N.....
-  ..N...N.....N....N......`,
-  ),
-);
+  body.ball(face.x, face.y, 4.4, 3.4, HIDE.slice(1, 4), { edge: INK });
+  const open = wound + bite * 0.6;
+  for (const side of [-1, 1]) {
+    const x = face.x + 1 + side * 1.6;
+    // They curve inwards, and open sideways.
+    const root = x + side * (0.6 + open);
+    body.rect(root, face.y + 2.6, 1, 2, FANG).dot(root - (open > 0.5 ? 0 : side), face.y + 4.6, FANG);
+    if (shut) body.rect(x - 1, face.y - 1, 2, 1, INK);
+    else glow.rect(x - 1, face.y - 1.6, 2, 2, wound > 0.5 || bite > 0.5 ? SIGNS.spark : SIGNS.eye);
+  }
+  if (!shut) for (const side of [-1, 1]) body.dot(face.x + 1 + side * 1.6 - (side < 0 ? 0 : 1), face.y + 0.4, INK);
+  return { ground, body, glow };
+}
 
-/** Only the eye, which shines. */
-const eye = (x: number, y: number): string => stack(lower(y, `${EMPTY.slice(0, x)}y${EMPTY.slice(x + 1)}`));
+/** Its eyes are part of the body in what happens to it when it no longer looks. */
+function whole({ ground, body, glow }: Pose): Pose {
+  return { ground, body: glow ? body!.add(glow) : body };
+}
 
-const SHADOW = stack(
-  lower(
-    15,
-    `
-  .......ssssssssss.......
-  .....ssssssssssssss.....
-  ....ssssssssssssssss....
-  .....ssssssssssssss.....
-  .......ssssssssss.......`,
-  ),
-);
-const NOTHING = stack(EMPTY);
+/** Climbs out: what is under the edge is not seen, and crumbs of shell jump at both sides. */
+function climbing(under: number, crumbs: number, how: Doing): Pose {
+  const { body, glow } = tick(how);
+  const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
+  const out: Required<Pose> = {
+    ground: shadow(blank(), X, Y, 10 - under * 0.4),
+    body: buried(blank().add(body!, 0, under), Y + 1),
+    glow: buried(blank().add(glow!, 0, under), Y + 1),
+  };
+  if (crumbs < 1)
+    burst(out.body, X + 1, Y - 1, crumbs, {
+      angles: [0.55, 0.62, 0.72, 0.8, 0.88, 0.95],
+      reach: 15,
+      fall: 9,
+      size: 1.8,
+      ramp: RAMPS.shell.slice(1, 4),
+    });
+  return out;
+}
+
+/** What is left of it: its back in pieces, and its legs, which land with the feet up. */
+function pieces(t: number): Pose {
+  const body = new Sketch(SIZE.width, SIZE.height);
+  burst(body, X - 1, Y - 8, t, {
+    angles: around(7, 0.07),
+    reach: 15,
+    flat: 0.62,
+    fall: 7,
+    rise: 3,
+    size: 4,
+    ramp: HIDE,
+  });
+  for (const [side, tall] of [
+    [-1, 0],
+    [1, 1],
+    [-0.45, 2],
+    [0.55, 3],
+  ]) {
+    const x = X + side * (5 + 11 * t),
+      y = Y - 2 - 11 * Math.sin((0.25 + t * 0.75) * Math.PI) * (1 - tall * 0.15);
+    const turn = side * (t * 2.4 + tall);
+    body.tube(
+      [
+        [x, y],
+        [x + Math.cos(turn) * 3.4, y - Math.sin(turn) * 3.4],
+      ],
+      [0.8, 0.5],
+      [HIDE[1]],
+    );
+  }
+  return { body };
+}
+
+function spark(frame: number): Pose {
+  const glow = new Sketch(SIZE.width, SIZE.height),
+    [x, y] = [X + 1, Y - 9];
+  if (frame === 0) star(star(glow, x, y, 8, SIGNS.flash, 3), x, y, 4, SIGNS.spark, 1);
+  else
+    for (const [dx, dy] of [
+      [-8, 0],
+      [8, 0],
+      [0, -8],
+      [0, 8],
+      [-5, -5],
+      [5, -5],
+      [-5, 5],
+      [5, 5],
+    ])
+      glow.rect(
+        x + dx * (frame === 1 ? 0.8 : 1.15),
+        y + dy * (frame === 1 ? 0.8 : 1.15),
+        frame === 1 ? 2 : 1,
+        1,
+        SIGNS.flash,
+      );
+  return { glow };
+}
 
 export default {
-  provisional: true,
-  size: { width: 24, height: HEIGHT },
-  feet: { x: 12, y: 18 },
-  palette: {
-    p: '#8a559f',
-    P: '#553070',
-    l: '#c892d8',
-    N: '#603c2c',
-    r: '#e5483f',
-    R: '#9f2a37',
-    w: '#fff4dc',
-    e: '#2a1b2d',
-    y: '#ffd85c',
-    s: '#150f1f59',
-  },
-  outline: '#2a1b2d',
+  size: SIZE,
+  feet: { x: X, y: Y },
+  outline: INK,
   clips: {
-    rest: {
-      ticks: [18, 12],
+    rest: film([tick(), tick({ up: 0.6 }), tick({ up: 1 }), tick({ up: 0.6, shut: true })], {
+      ticks: [14, 5, 12, 4],
       loop: true,
-      ground: SHADOW,
-      body: [STANDING, stack(lower(4, BODY), REACHING.trim().split('\n').slice(1).join('\n'))],
-      glow: [eye(19, 9), eye(19, 10)],
-    },
-    walk: {
-      ticks: 3,
-      loop: true,
-      ground: SHADOW,
-      body: [STANDING, stack(lower(2, BODY), PASSING), stack(lower(3, BODY), CROSSING), stack(lower(2, BODY), PASSING)],
-      glow: [eye(19, 9), eye(19, 8), eye(19, 9), eye(19, 8)],
-    },
-    /** From the warning to the way back: it lands on frame 3. */
-    bite: {
-      ticks: [4, 4, 4, 2, 3, 4],
-      impact: 3,
-      ground: SHADOW,
-      body: [CROUCHED, REARING, OPEN, LUNGING, CROUCHED, STANDING],
-      glow: [eye(19, 11), eye(17, 4), eye(17, 4), eye(19, 11), eye(19, 11), eye(19, 9)],
-    },
-    /** Goes over whatever it is doing. */
-    hurt: {
-      ticks: 2,
-      outline: false,
-      glow: `
-        ........................  ........................
-        ...........w............  ........................
-        ...........w............  ...........w............
-        .......w...w...w........  ......w.........w.......
-        ........w.www.w.........  ........................
-        .........wwwww..........  ........................
-        ......wwwwwwwwwww.......  ....w.............w.....
-        .........wwwww..........  ........................
-        ........w.www.w.........  ........................
-        .......w...w...w........  ......w.........w.......
-        ...........w............  ...........w............
-        ...........w............  ........................
-        ........................  ........................
-        ........................  ........................
-        ........................  ........................
-        ........................  ........................
-        ........................  ........................
-        ........................  ........................
-        ........................  ........................
-        ........................  ........................`,
-    },
-    die: {
-      ticks: [2, 3, 3, 4],
-      ground: [SHADOW, SHADOW, NOTHING, NOTHING],
-      body: [
-        STANDING.replace(/[pPlwerR]/g, 'w'),
-        `
-        ........................  ........................  ........................
-        ........................  ........................  ........................
-        ........................  ....p...........P.......  ........................
-        ........................  ...pp.......l...PP......  ........................
-        ........................  ............ll..........  ...p................P...
-        .......p......P.........  ........................  ...........l............
-        ......pp......PP........  ........................  ........................
-        .........ll.............  ..N..................N..  ........................
-        ....pppplllppppp........  ..N....pp.......p...N...  .N....................N.
-        ...ppppllllppPpppPp.....  ......pppp.....ppp......  ........................
-        ..pppPppppppPppppPPpp...  ........................  ........................
-        .PPppppp..pppPPppwwpp...  ........................  .....p...........p......
-        ..PPPpPp...pppppppwep...  .........PP...R.........  ........................
-        ...PPPPP...PPppppppRr...  ....PPpPPPPPPrRPPPP.....  ........................
-        .N..PPPP....PPPPPPRR.N..  ..PPPPpppPPPRrRRPPPPP...  .....PP..PP....RP.......
-        ..N...................N.  ...PPPPPPPPPPRPPPPPP....  ....PPPPPPP..RRPPPP.....
-        ...N..N.......N....N....  ........................  ........................
-        ........................  ........................  ........................
-        ........................  ........................  ........................
-        ........................  ........................  ........................`,
+    }),
+    walk: film(
+      cycle(4, (step) => tick({ step, up: Math.abs(Math.cos(step * Math.PI * 2)) * 1.4 })),
+      { ticks: 3, loop: true },
+    ),
+    /** From the warning to the way back: it shrinks, holds with its legs up and lands on frame 3. */
+    bite: film(
+      [
+        tick({ squashed: 0.5 }),
+        tick({ wound: 0.7, up: 1 }),
+        tick({ wound: 1, up: 2 }),
+        tick({ bite: 1 }),
+        tick({ bite: 0.75, squashed: 0.5 }),
+        tick({ bite: 0.2, up: 1 }),
       ],
-    },
+      { ticks: [2, 2, 8, 3, 3, 3], impact: 3 },
+    ),
+    birth: film(
+      [
+        climbing(14, 0.3, { wound: 1 }),
+        climbing(8, 0.45, { wound: 1 }),
+        climbing(3, 0.65, { wound: 0.5 }),
+        climbing(0, 0.85, { squashed: 0.8 }),
+        climbing(0, 1, { up: 1.5 }),
+      ],
+      { ticks: [3, 3, 2, 3, 3] },
+    ),
+    /** Goes over whatever it is doing. */
+    hurt: film([0, 1].map(spark), { ticks: 2, outline: false }),
+    burn: film(
+      blaze([SIZE.width, SIZE.height], { x: X, y: Y }, [
+        [-7, 7, 9],
+        [5, 5, 8],
+        [-1, 9, 13],
+      ]),
+      { ticks: 2.5, loop: true, outline: false },
+    ),
+    die: film(
+      [
+        { ...whole(tick({ wound: 0.4 })), body: flashed(whole(tick({ wound: 0.4 })).body!) },
+        whole(tick({ squashed: 1, shut: true })),
+        pieces(0.25),
+        pieces(0.55),
+        pieces(0.9),
+      ],
+      { ticks: [2, 2, 2, 3, 3] },
+    ),
   },
 } satisfies EntityDrawing;

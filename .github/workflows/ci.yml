@@ -47,3 +47,23 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm imagen
+
+  # What passed, ready to be downloaded by whoever hosts the game: it does not have to build anything.
+  publish:
+    needs: [verify, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/dev-alex99/cosecha-errante
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: >
+          docker build --build-arg CODE_VERSION=${{ github.sha }}
+          --label org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          --tag $IMAGE:${{ github.sha }} --tag $IMAGE:main .
+      - run: docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:main

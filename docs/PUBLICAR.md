@@ -1,6 +1,6 @@
 # Publicar
 
-Lo que necesita el juego de cualquier alojamiento, y cómo se ajusta. No hay ninguno elegido.
+Lo que necesita el juego de cualquier alojamiento, y cómo se ajusta.
 
 ## Qué debe garantizar el alojamiento
 
@@ -13,6 +13,15 @@ Lo que necesita el juego de cualquier alojamiento, y cómo se ajusta. No hay nin
 - **Memoria y red,** medidas el 27 de diciembre de 2026 en la máquina del proyecto: 110 MB el proceso y 1 MB por sala; 28 MB por jugador y hora. Una sala ocupa cerca del 1% de un núcleo; en un servidor alquilado está sin medir.
 
 La imagen no necesita permisos especiales ni disco. Si quieres conservar las partidas de las salas que fallan, monta uno en `/app/recordings` en el que pueda escribir el usuario `node` (1000).
+
+## En un servidor compartido, con Docker Compose
+
+CI publica en `ghcr.io/dev-alex99/cosecha-errante` la imagen de cada commit de `main` que pasa: `main` es la última, y también está cada una con su commit completo. El servidor la descarga; no compila nada.
+
+[compose.yaml](../compose.yaml) la arranca con medio núcleo, 384 MB, sin permisos y con el disco de solo lectura, para que no pueda estorbar a lo que haya al lado. Falta el proxy, que pone el alojamiento, y debe llegar al puerto 8787 del servicio `game`.
+
+- **En Coolify:** aplicación desde el repositorio público, con *Docker Compose* y `/compose.yaml`. El dominio va en el servicio `game`, con `:8787` al final. Así tiene su propia red; como imagen suelta compartiría la de los demás proyectos. Desactiva el despliegue automático, que cortaría las partidas en cada cambio.
+- **Volver a una versión:** `VERSION=<commit completo>` y desplegar otra vez.
 
 ## Variables
 

@@ -9,6 +9,12 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-26: los golpes se anclan al tick de la simulación y no a la duración del clip, para que el golpe se vea cuando ocurre aunque cambie el dibujo.
 - 2026-12-26: la garrapata animada es provisional y no decide el estilo.
 
+### Garrapata y maíz acabados (issue #67)
+
+- 2026-12-28: se dibujan con un pincel (`art/sketch.ts`), no letra a letra. Con una letra por píxel, cada fotograma de un cuerpo de 40 px se escribe entero y el volumen cambia de uno a otro; con una función por cuerpo solo cambia la postura.
+- 2026-12-28: un enemigo que avisa mira a su víctima. Antes miraba siempre hacia donde andaba, y el maíz despierto, que dispara retrocediendo, lo hacía de espaldas.
+- 2026-12-28: cómo se ve el final de una planta está en la ficha del cultivo (`endings`) y no en la del suceso, porque el suceso es el mismo para todos.
+
 ## Luz (`c6463cb`, PR #44)
 
 - 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.

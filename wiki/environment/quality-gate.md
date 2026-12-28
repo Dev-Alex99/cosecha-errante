@@ -47,6 +47,7 @@ A 26 dic 2026, según los PR #31 a #52:
   - Desde el issue #55 ejecuta también `arte.test.ts` y `room-recording.test.ts`. Las que abren el navegador, solo con `--navegador`.
 - **`pnpm equilibrio`:** no puede decir si una decisión se entiende. Una revisión con otras semillas sacó a la luz una regla fija que el PR daba por empate (solo maíz con 2 jugadores).
 - **`pnpm luz`:** `verify` solo ejecuta una parte (avisos, hormigueo y noche con cuatro juntos). Un dibujo nuevo poco legible pasa la puerta.
+  - El hormigueo se midió con una garrapata andando por el suelo desde que existen los nidos: daba 0,007% donde debía dar 0. Se vio el 28 dic 2026, cuando el dibujo nuevo, más grande, lo llevó a 0,012% y pasó del límite.
 - **`pnpm sonidos medir`:** dice si un sonido satura o tapa un aviso, no si gusta.
 - **`sound.test.ts`:** no nota que falte el compresor del limitador, porque la curva que va detrás sujeta el techo ella sola (visto en el PR #51, también en `main`).
 - **CI dibuja por software:** los límites de tiempo real necesitan otro valor allí. El PR #48 falló al medir un 8% de CPU donde en local salía menos del 2%.

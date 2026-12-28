@@ -54,7 +54,7 @@ Están en `SIGNS` y no se usan para nada más.
 | Acaba de recibir un golpe | `flash`, en todo el cuerpo |
 | Ojos de quien ataca | `eye` y `plantEye`; `spark` cuando el golpe está a punto de caer |
 
-**Jugadores:** azul `#2f4fa8`, celeste `#86c8ff`, oro `#f6c85a` y blanco `#ffffff`. En el peor par y con el peor daltonismo quedan a ΔE 34; dos de los de antes eran casi iguales. Además, cada uno lleva una forma en el sombrero y el marcador: círculo, triángulo, cuadrado y rombo.
+**Jugadores:** azul `#2f4fa8`, celeste `#86c8ff`, oro `#f6c85a` y blanco `#ffffff`. En el peor par y con el peor daltonismo quedan a ΔE 34; dos de los de antes eran casi iguales. Además, cada uno lleva una forma en el sombrero, en el suelo y en la lista del equipo: círculo, triángulo, cuadrado y rombo.
 
 ## Movimiento
 

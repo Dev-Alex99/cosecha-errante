@@ -152,7 +152,7 @@ describe('an id does not compile', () => {
     ['the sound of using a crop', 'crops/corn', "ahead: 13, sound: 'burst' },", 'ahead: 13 },'],
     ['the sound of a shot', 'enemies/wasp', "sound: 'waspSpit',", ''],
     ['what is seen of an event', 'events', "show: null, clip: null, sound: 'night'", "clip: null, sound: 'night'"],
-    ['the gesture of what a player does', 'player', 'gesture: { motion: pour, ticks: 8 }, ', ''],
+    ['the gesture of what a player does', 'player', "gesture: seen('player.water'), ", ''],
     ['what burning is like', 'enemies/common', 'burning: BURNING,', ''],
     ['the sound of what a player does', 'player', "show: null, clip: null, sound: 'dash'", 'show: null'],
   ])('a card without %s', (_, name, from, to) => {

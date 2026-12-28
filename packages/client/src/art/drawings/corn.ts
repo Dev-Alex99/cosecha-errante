@@ -414,7 +414,7 @@ export default {
 
     lie: film(BOUNCES, { ticks: [3, 4, 6, 4], loop: true, outline: false }),
     /** It comes and goes faster than it bounces. */
-    last: film([BOUNCES[0], { ground: BOUNCES[1].ground }, BOUNCES[2], { ground: BOUNCES[3].ground }], {
+    last: film([BOUNCES[0], {}, BOUNCES[2], {}], {
       ticks: [3, 2, 3, 2],
       loop: true,
       outline: false,

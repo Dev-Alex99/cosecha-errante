@@ -9,7 +9,7 @@ import { addSprite, type Layers } from './layers.ts';
 export const GLOW = 'glow';
 
 /** So little that nobody else fits between the sprites of a body. */
-const OVER = { team: 0.001, glow: 0.002 } as const;
+const OVER = { legs: -0.001, team: 0.001, mark: 0.002, glow: 0.003 } as const;
 
 /**
  * What is drawn of one body. Its clip says which layers it has, and each one is a sprite in its place: under the light
@@ -77,15 +77,28 @@ export class Figure {
     return s;
   }
 
-  draw({ layers, height }: ClipArt, frame: number, x: number, y: number, { flip, lift, color }: Stance): void {
+  draw({ layers, height }: ClipArt, frame: number, x: number, y: number, stance: Stance): void {
+    const { flip, lift, color } = stance;
     const ground = this.spriteOf('ground', layers.ground !== undefined),
+      mark = this.spriteOf('mark', layers.mark !== undefined && stance.mark !== null),
       team = this.spriteOf('team', layers.team !== undefined),
       glow = this.spriteOf('glow', layers.glow !== undefined);
     if (ground) this.place(ground, layers.ground?.[frame] ?? null, x, y, flip, 0xffffff);
+    this.step(layers.legs?.[frame] ?? null, x, y, stance);
     this.place(this.body, layers.body?.[frame] ?? null, x, y - lift, flip, 0xffffff);
     if (team) this.place(team, layers.team?.[frame] ?? null, x, y - lift, flip, color);
+    if (mark) {
+      this.place(mark, layers.mark?.[frame] ?? null, x, y - lift, flip, 0xffffff);
+      if (stance.mark) mark.texture = stance.mark;
+    }
     if (glow) this.place(glow, layers.glow?.[frame] ?? null, x, y - lift, flip, 0xffffff);
     this.tall = height;
+  }
+
+  /** Its legs, which can be those of another clip. */
+  step(frame: Frame | null, x: number, y: number, { flip, lift }: Stance): void {
+    const legs = this.spriteOf('legs', frame !== null);
+    if (legs) this.place(legs, frame, x, y - lift, flip, 0xffffff);
   }
 
   /** A single image. */
@@ -109,8 +122,10 @@ export class Figure {
   }
 
   private hideRest(): void {
-    const { ground, team, glow } = this.rest;
+    const { ground, legs, team, mark, glow } = this.rest;
     if (ground) ground.visible = false;
+    if (legs) legs.visible = false;
+    if (mark) mark.visible = false;
     if (team) team.visible = false;
     if (glow) glow.visible = false;
   }

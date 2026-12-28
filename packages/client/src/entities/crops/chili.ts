@@ -1,5 +1,5 @@
 import { CHILI_CONE } from '@ce/shared';
-import { recoil, struggle, swell } from '../../render/clips.ts';
+import { seen, struggle, swell } from '../../render/clips.ts';
 import { rnd } from '../../render/fx.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { CropCard, DeedCard } from '../card.ts';
@@ -10,7 +10,7 @@ const FIRE = [0xffe070, 0xff9a30, 0xe5483f];
 const FLAME_FLASH: Flash = { radius: 90, color: 0xff9a50, night: 1, halo: 0, up: 0, seconds: 0.3 };
 
 const flame: DeedCard = {
-  gesture: { motion: recoil, ticks: 9 },
+  gesture: seen('player.chili'),
   show(fx, x, y, a) {
     const aim = (a / 255) * Math.PI * 2 - Math.PI;
     for (let i = 0; i < 34; i++) {

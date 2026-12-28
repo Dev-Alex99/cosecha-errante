@@ -102,13 +102,13 @@ Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus cli
 **Cómo debe verse** (forma, colores con significado, movimiento, avisos, tiempos) está en [docs/ARTE.md](docs/ARTE.md): léelo antes de dibujar. Los colores salen de `art/palette.ts`; con otro, `verify` falla.
 
 1. **Dibuja** con el pincel (`art/sketch.ts`): bolas, tubos y polígonos que ya salen con volumen y con la luz de la guía. Una función por cuerpo, con la postura como argumento (`tick({ wound: 1 })`), da todos los fotogramas sin que nada cambie de sitio. Lo común a varios dibujos (fuego, trozos que saltan, sombras) está en `art/parts.ts`. También vale el texto, una letra por píxel, o una hoja PNG en la misma carpeta (`{ png: 'tick.png', frames: 6 }`). El resultado no puede depender del reloj ni del azar.
-2. **Reparte en capas:** `ground` (sombra, raíces: la noche lo oscurece), `body`, `team` (en grises: toma el color del jugador) y `glow` (ojos, farol: la noche no lo toca).
+2. **Reparte en capas:** `ground` (sombra, raíces: la noche lo oscurece), `body`, `team` (en grises: toma el color del jugador) y `glow` (ojos, farol: la noche no lo toca). De un jugador, además, `legs`, que siguen andando mientras las manos hacen otra cosa, y `mark`, el sitio de su forma en el sombrero.
 3. **Mira la tira** hasta que valga.
 4. **Ponlo en la ficha:** `play('tick.walk')`. Un ataque es un solo clip con `impact`, el fotograma del golpe: `toBlow` en el estado que avisa y `fromBlow` en el que empieza al golpear. Así el golpe se ve cuando la simulación golpea, dure lo que dure el clip.
 5. **Daño, muerte y sucesos:** `clip` en `hurt`, en `death` o en la ficha del suceso. Se reproducen enteros. `clip: null` es que no hace falta ninguno.
 6. **Final de una planta:** `endings`, en la ficha del cultivo, dice cómo se ve cosechada, devorada y al despertar. Se dibuja desde el centro de la parcela, 6 px por encima de donde se apoya la planta.
 7. **Mira hacia la derecha.** El juego le da la vuelta: anda hacia donde va y, cuando avisa, se gira hacia su víctima (`entities/victim.ts`).
-8. **Gesto de un jugador:** `gesture: play('player.plant')` en lugar del movimiento provisional de `clips.ts`. Dura lo que dure el clip, y el siguiente gesto lo corta.
+8. **Gesto de un jugador:** `gesture: seen('player.plant')`. `seen` pide tres clips, `plant` (de lado), `plantFront` y `plantBack`, y el juego elige según adonde apunte. Dura lo que dure el clip, y el siguiente gesto lo corta.
 
 Los tiempos van en ticks (33,3 ms). `packed/` es un archivo generado: si choca al rebasar, quédate con cualquiera y ejecuta `pnpm arte`. `verify` falla si no es el que sale de los dibujos.
 

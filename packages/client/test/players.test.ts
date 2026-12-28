@@ -1,108 +1,180 @@
-import { Texture, type Sprite } from 'pixi.js';
+import { Texture, TextureSource } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Crop, Deed, Phase, World, decodeSnapshot, encodeSnapshot, type PlayerView, type Snapshot } from '@ce/shared';
-import { timelineOf } from '../src/art/timeline.ts';
+import { clipsOf } from '../src/art/atlas.ts';
+import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { OneShots } from '../src/render/one-shots.ts';
 import { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { Lights } from '../src/render/lights.ts';
 import { createDeed, type FrameData } from '../src/render/moment.ts';
-import { play, type Stance } from '../src/render/clips.ts';
-import { PLAYER_CARDS, PLAYER_HURT, bearingOf, deedCard } from '../src/entities/player.ts';
-import { Players } from '../src/render/players.ts';
+import { bearingOf, deedCard } from '../src/entities/player.ts';
+import { Players, viewOf } from '../src/render/players.ts';
+
+const clips = clipsOf(new TextureSource({ width: 2048, height: 2048 }));
 
 let scene: Scene;
 let players: Players;
 beforeEach(() => {
   const nothing = { add() {}, puff() {} };
-  const assets = { sprite: () => Texture.EMPTY };
+  const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name) };
   scene = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 5, frame: 1 } as unknown as Scene;
   players = new Players(scene);
 });
 
-/** The body of the only player, drawn while they do that and the client predicts it or not. */
-function drawn(change: Partial<PlayerView>, mine: Partial<FrameData['mine']> = {}) {
+interface Drawn {
+  /** The clip that is seen in that layer, and the frame. */
+  body?: string;
+  legs?: string;
+  hurt?: string;
+  flip: number;
+  mark?: number;
+}
+type Layer = 'body' | 'legs' | 'glow' | 'mark';
+const frameOf = (texture: Texture, layer: Layer): string | undefined => {
+  for (const [name, { layers }] of clips) {
+    const at = (layers[layer] ?? []).findIndex((frame) => frame?.texture === texture);
+    if (at >= 0) return `${name.replace('player.', '')} ${at}`;
+  }
+  return undefined;
+};
+
+/** What is seen of the first player while they do that and the client predicts it or not. */
+function drawn(
+  change: Partial<PlayerView>,
+  { mine, mate, ...at }: Partial<FrameData> & { mate?: Partial<PlayerView> } = {},
+): Drawn {
   const w = new World(1);
-  w.addPlayer(0);
+  for (const id of mate ? [0, 1] : [0]) w.addPlayer(id);
   const s = decodeSnapshot(encodeSnapshot(w));
   Object.assign(s.players[0], change);
+  if (mate) Object.assign(s.players[1], { x: 5, y: 0, ...mate });
   const own = { moving: false, dashT: 0, deed: createDeed(), ...mine };
   scene.frame++;
-  players.draw({ a: s, b: s, t: 1, me: 0, x: 0, y: 0, aim: 0, mine: own } as unknown as FrameData);
-  const body = scene.layers.bodies.children.find(({ visible }) => visible)!;
-  return { rotation: body.rotation, x: body.x, y: body.y, wide: body.scale.x, tall: body.scale.y };
+  players.draw({ a: s, b: s, t: 1, me: 0, x: 0, y: 0, aim: 0, ...at, mine: own } as unknown as FrameData);
+  const seen = scene.layers.bodies.children.filter(({ visible, x }) => visible && x === (at.x ?? 0));
+  const find = (layer: Layer): string | undefined =>
+    seen.map((sprite) => frameOf((sprite as { texture?: Texture }).texture!, layer)).find((name) => name);
+  const marks = clips.get('player.mark')!.layers.body!;
+  return {
+    body: find('body'),
+    legs: find('legs'),
+    hurt: find('glow'),
+    flip: seen[0]?.scale.x,
+    mark: marks.findIndex((frame) =>
+      seen.some((sprite) => (sprite as { texture?: Texture }).texture === frame!.texture),
+    ),
+  };
 }
-const REST = { rotation: 0, x: 0, y: 6, wide: 1, tall: 1 };
-const doing = (deed: Deed, age: number) => ({ deed: { deed, crop: Crop.Corn, age, start: 0 } });
+const doing = (deed: Deed, age: number, moving = false) => ({
+  mine: { moving, dashT: 0, deed: { deed, crop: Crop.Corn, age, start: 0 } },
+});
+const nameOf = (frame?: string): string | undefined => frame?.split(' ')[0];
+const QUARTER = Math.PI / 2;
 
 describe('el cuerpo de un jugador', () => {
   it('hace el gesto mientras dura, sobre lo que esté haciendo, y luego vuelve', () => {
-    expect(drawn({})).toEqual(REST);
-    expect(drawn({}, doing(Deed.Plant, 3)).tall).toBeCloseTo(0.65);
-    expect(drawn({}, doing(Deed.Plant, 6))).toEqual(REST);
-    expect(drawn({}, doing(Deed.Fire, 0)).x).toBe(-3);
+    const length = lengthOf(clips.get('player.plant')!.timeline);
+    expect(nameOf(drawn({}).body)).toBe('rest');
+    expect(drawn({}, doing(Deed.Plant, 0)).body).toBe('plant 0');
+    expect(drawn({}, doing(Deed.Plant, length - 0.1)).body).toBe('plant 3');
+    expect(nameOf(drawn({}, doing(Deed.Plant, length)).body)).toBe('rest');
+    // The stone is already on its way.
+    expect(drawn({}, doing(Deed.Fire, 0)).body).toBe('fire 0');
   });
 
   it('si no lo predice el cliente, hace lo que dice el servidor', () => {
-    expect(drawn({ deed: Deed.Rise, deedAge: 0 }).rotation).toBeCloseTo(Math.PI / 2);
-    expect(drawn({ deed: Deed.Rise, deedAge: 0 }, doing(Deed.Water, 4)).rotation).toBeCloseTo(0.35);
+    expect(drawn({ deed: Deed.Rise, deedAge: 0 }).body).toBe('rise 0');
+    expect(drawn({ deed: Deed.Rise, deedAge: 0 }, doing(Deed.Water, 4)).body).toBe('water 1');
   });
 
-  it('quien no puede pedir andar porque está en el suelo no mueve las piernas, y quien ayuda se agacha', () => {
-    const near = { ...createDeed() };
-    scene.time = 1;
-    expect(drawn({}, { moving: true, deed: near }).y).toBeLessThan(6);
-    const w = new World(1);
-    for (const id of [0, 1]) w.addPlayer(id);
-    const s = decodeSnapshot(encodeSnapshot(w));
-    const tall = (mate: Partial<PlayerView>): number => {
-      Object.assign(s.players[1], { downed: false, absent: false, x: 5, y: 0, ...mate });
-      scene.frame++;
-      players.draw({
-        a: s,
-        b: s,
-        t: 1,
-        me: 0,
-        x: 0,
-        y: 0,
-        aim: 0,
-        mine: { moving: false, dashT: 0, deed: near },
-      } as never);
-      return scene.layers.bodies.children[0].scale.y;
-    };
-    expect(tall({})).toBe(1);
-    expect(tall({ downed: true })).toBeLessThan(0.9);
-    expect(tall({ downed: true, absent: true })).toBe(1);
+  it('las piernas siguen andando mientras las manos hacen otra cosa', () => {
+    const step = drawn({}, doing(Deed.None, 0, true));
+    expect([step.body, step.legs]).toEqual([step.body, step.body]);
+    expect(nameOf(step.body)).toBe('walk');
+    const firing = drawn({}, doing(Deed.Fire, 1, true));
+    expect(firing).toMatchObject({ body: 'fire 0', legs: step.legs });
+    expect(nameOf(drawn({}, doing(Deed.Fire, 1)).legs)).toBe('fire');
   });
 
-  it('se sabe desde cuándo hace lo que sigue haciendo, y con qué cultivo', () => {
-    const { clips } = PLAYER_CARDS[0];
-    const seen: Stance[] = [];
-    const before = { ...clips };
-    for (const bearing of ['rest', 'down'] as const)
-      Object.assign(clips, {
-        [bearing]: { ...clips[bearing], motion: (_: unknown, s: Stance) => void seen.push({ ...s }) },
-      });
+  it('se le ve de lado, de frente o de espaldas según adonde apunte', () => {
+    expect(nameOf(drawn({}, { aim: 0 }).body)).toBe('rest');
+    expect(nameOf(drawn({}, { aim: QUARTER }).body)).toBe('restFront');
+    expect(nameOf(drawn({}, { aim: -QUARTER }).body)).toBe('restBack');
+    expect(nameOf(drawn({}, { aim: -QUARTER, ...doing(Deed.Fire, 0) }).body)).toBe('fireBack');
+    expect(drawn({}, { aim: 0 }).flip).toBe(1);
+    expect(drawn({}, { aim: Math.PI }).flip).toBe(-1);
+  });
+
+  it('casi en el límite entre dos vistas no salta de una a otra', () => {
+    const at = 0.55;
+    const down = Math.sqrt(1 - at * at);
+    expect(viewOf(at, down, 'side')).toBe('side');
+    expect(viewOf(at, down, 'front')).toBe('front');
+    expect(viewOf(at, -down, 'back')).toBe('back');
+    expect(viewOf(1, 0, 'front')).toBe('side');
+    expect(viewOf(0, 1, 'side')).toBe('front');
+  });
+
+  it('al esquivar mira adonde va, aunque apunte a otro lado', () => {
+    const dash = { mine: { moving: true, dashT: 4, deed: createDeed() }, aim: Math.PI };
+    drawn({}, { aim: Math.PI });
+    expect(drawn({}, { ...dash, x: 6 })).toMatchObject({ flip: 1 });
+    expect(nameOf(drawn({}, { ...dash, x: 12 }).body)).toBe('dash');
+    expect(nameOf(drawn({}, { ...dash, x: 12, y: -6 }).body)).toBe('dashBack');
+    expect(drawn({}, { aim: Math.PI, x: 12 }).flip).toBe(-1);
+  });
+
+  it('en el suelo solo se le ve caer, y al esquivar, esquivar', () => {
+    expect(nameOf(drawn({ downed: true }, doing(Deed.Plant, 3)).body)).toBe('down');
+    expect(nameOf(drawn({}, doing(Deed.Fall, 3)).body)).toBe('rest');
+    expect(drawn({ downed: true, deed: Deed.Fall, deedAge: 0 }).body).toBe('fall 0');
+    expect(nameOf(drawn({}, { mine: { ...doing(Deed.Plant, 3).mine, dashT: 4 } }).body)).toBe('dash');
+    // Whoever is on the ground may still press the keys.
+    expect(nameOf(drawn({ downed: true }, doing(Deed.None, 0, true)).body)).toBe('down');
+  });
+
+  it('ayuda al que está en el suelo a su lado, si sigue conectado', () => {
+    expect(nameOf(drawn({}, { mate: {} }).body)).toBe('rest');
+    expect(nameOf(drawn({}, { mate: { downed: true } }).body)).toBe('help');
+    expect(nameOf(drawn({}, { mate: { downed: true, absent: true } }).body)).toBe('rest');
+  });
+
+  it('empieza desde el principio lo que se pone a hacer', () => {
     scene.time = 1;
-    drawn({});
+    drawn({}, { mine: { moving: true, dashT: 6, deed: createDeed() } });
+    scene.time = 1.1;
+    expect(drawn({}, { mine: { moving: true, dashT: 3, deed: createDeed() } }).body).toBe('dash 2');
     scene.time = 2;
-    drawn({ downed: true });
-    scene.time = 2.5;
-    drawn({ downed: true, revive: 0.4 });
-    Object.assign(clips, before);
-    expect(seen.map(({ age }) => age)).toEqual([0, 0, 15]);
-    expect(seen.map(({ progress }) => progress)).toEqual([0, 0, expect.closeTo(0.4)]);
-    expect(seen[0].feet).toBe(6);
+    drawn({});
+    scene.time = 3;
+    expect(drawn({}, { mine: { moving: true, dashT: 6, deed: createDeed() } }).body).toBe('dash 0');
   });
 
-  it('en el suelo solo se ve caer, y al esquivar, esquivar', () => {
-    const down = drawn({ downed: true }).rotation;
-    expect(down).toBeCloseTo(Math.PI / 2);
-    expect(drawn({ downed: true }, doing(Deed.Plant, 3)).tall).toBe(1);
-    expect(drawn({}, doing(Deed.Fall, 3)).rotation).toBe(0);
-    // It starts standing.
-    expect(drawn({ downed: true, deed: Deed.Fall, deedAge: 0 }).rotation).toBe(0);
-    expect(drawn({}, { ...doing(Deed.Plant, 3), dashT: 4 })).toMatchObject({ wide: 1.25, tall: 0.8 });
+  it('el golpe que recibe se ve encima, una vez', () => {
+    expect(drawn({}).hurt).toBeUndefined();
+    players.struck(0);
+    expect(drawn({}, doing(Deed.Water, 0))).toMatchObject({ hurt: 'hurt 0', body: 'water 0' });
+    scene.time += 1;
+    expect(drawn({}).hurt).toBeUndefined();
+  });
+
+  it('cada uno lleva su forma en el sombrero y en el suelo', () => {
+    expect(drawn({}).mark).toBe(0);
+    const w = new World(1);
+    for (const id of [0, 1, 2, 3]) w.addPlayer(id);
+    const s = decodeSnapshot(encodeSnapshot(w));
+    scene.frame++;
+    const mine = { moving: false, dashT: 0, deed: createDeed() };
+    players.draw({ a: s, b: s, t: 1, me: 0, x: 0, y: 0, aim: 0, mine } as unknown as FrameData);
+    const shown = (name: string, layer: 'body' | 'ground', where: { children: object[] }): number[] =>
+      clips
+        .get(name)!
+        .layers[layer]!.map(
+          (frame) => where.children.filter((one) => (one as { texture?: Texture }).texture === frame!.texture).length,
+        );
+    expect(shown('player.mark', 'body', scene.layers.bodies)).toEqual([1, 1, 1, 1]);
+    expect(shown('player.ring', 'ground', scene.layers.marks)).toEqual([1, 1, 1, 1]);
   });
 });
 
@@ -147,35 +219,13 @@ it('lo que se dibuja entero en un sitio también se quita si no pasó', () => {
   expect(visible()).toEqual([0]);
 });
 
-it('un gesto dibujado dura lo que su clip, y el golpe va encima', () => {
-  const texture = new Texture();
-  const art = {
-    timeline: timelineOf({ ticks: [4, 6], loop: false, impact: null }),
-    layers: { body: [0, 1].map(() => ({ texture, ax: 0, ay: 0 })) },
-    height: 1,
-  };
-  Object.assign(scene.assets, { clip: () => art });
-  const drawnNow = (): number =>
-    scene.layers.bodies.children.filter((s) => s.visible && (s as Sprite).texture === texture).length;
-  const card = deedCard(Deed.Water, Crop.Corn)!;
-  const { gesture } = card;
-  card.gesture = play('tick.bite');
-  const during = [0, 9, 10].map((age) => {
-    drawn({}, doing(Deed.Water, age));
-    return drawnNow();
-  });
-  card.gesture = gesture;
-  expect(during).toEqual([1, 1, 0]);
-
-  PLAYER_HURT.clip = 'tick.hurt';
-  players.struck(0);
-  const hurt = [0, 0.3, 0.4].map((seconds) => {
-    scene.time = 5 + seconds;
-    drawn({});
-    return drawnNow();
-  });
-  delete PLAYER_HURT.clip;
-  expect(hurt).toEqual([1, 1, 0]);
+it('cada gesto dibujado cabe en lo que tarda en poder repetirse', () => {
+  const ticks = (name: string): number => lengthOf(clips.get(name)!.timeline);
+  expect(ticks('player.fire')).toBeLessThanOrEqual(8);
+  for (const crop of Object.values(Crop)) {
+    const { gesture } = deedCard(Deed.Use, crop)!;
+    expect(ticks(gesture!.clip)).toBeLessThanOrEqual(15);
+  }
 });
 
 it('cada uno se dibuja en su sitio: este jugador donde se predice, y los demás entre dos noticias', () => {
@@ -187,7 +237,8 @@ it('cada uno se dibuja en su sitio: este jugador donde se predice, y los demás 
   };
   const mine = { moving: false, dashT: 0, deed: createDeed() };
   players.draw({ a: at(0), b: at(40), t: 0.25, me: 0, x: 100, y: 0, aim: 0, mine } as unknown as FrameData);
-  expect(scene.layers.bodies.children.filter((s) => s.visible).map(({ x }) => x)).toEqual([100, 10]);
+  const places = scene.layers.bodies.children.filter((s) => s.visible).map(({ x }) => x);
+  expect([...new Set(places)].toSorted((one, other) => other - one)).toEqual([100, 10]);
 });
 
 it('sin conexión, y al final de la travesía, cada uno está a lo suyo', () => {

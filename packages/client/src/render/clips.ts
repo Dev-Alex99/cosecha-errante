@@ -1,4 +1,4 @@
-import type { Sprite } from 'pixi.js';
+import type { Sprite, Texture } from 'pixi.js';
 import { TICK_RATE } from '@ce/shared';
 import type { Assets, ClipArt, ClipName, SpriteName } from '../art/atlas.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -21,13 +21,24 @@ export interface Drawn {
   pace: 'time' | 'toBlow' | 'fromBlow';
   /** Instead of it, while it stays in the same place. */
   resting?: ClipName;
+  /** Seen from the front and from behind. Without them it looks the same from everywhere. */
+  front?: ClipName;
+  back?: ClipName;
 }
+
+/** Which side of a body is seen. The left is the right turned over. */
+export type View = 'side' | 'front' | 'back';
 
 /** What a body looks like while it does one thing. */
 export type Clip = Still | Drawn;
 export const isDrawn = (clip: Clip): clip is Drawn => 'clip' in clip;
 
 export const play = (clip: ClipName, resting?: ClipName): Drawn => ({ clip, pace: 'time', resting });
+/** Drawn from the three sides: `walk`, `walkFront` and `walkBack`. */
+type Seen = {
+  [N in ClipName]: `${N}Front` extends ClipName ? (`${N}Back` extends ClipName ? N : never) : never;
+}[ClipName];
+export const seen = (clip: Seen): Drawn => ({ clip, pace: 'time', front: `${clip}Front`, back: `${clip}Back` });
 /** For the state that warns, which must say in shared how many `ticks` it lasts: it ends in the frame of the blow. */
 export const toBlow = (clip: ClipName): Drawn => ({ clip, pace: 'toBlow' });
 /** For the state that starts when the blow lands: it starts in the frame of the blow. */
@@ -38,6 +49,12 @@ export const fromBlow = (clip: ClipName): Drawn => ({ clip, pace: 'fromBlow' });
  * moment, for that many ticks; a clip lasts what it lasts.
  */
 export type Gesture = Drawn | { motion: Motion; ticks: number };
+
+/** Which of its clips is seen of a body that is like that. */
+export function clipOf({ clip, resting, front, back }: Drawn, { moving, view }: Stance): ClipName {
+  if (resting !== undefined && !moving) return resting;
+  return (view === 'front' ? front : view === 'back' ? back : undefined) ?? clip;
+}
 
 /** What an icon or something that flies off shows of it. */
 export const pictureOf = (clip: Clip): SpriteName | ClipName => (isDrawn(clip) ? clip.clip : clip.sprite);
@@ -56,6 +73,7 @@ export interface Stance {
   /** Tells one body from another, so that they do not all move at once. */
   id: number;
   flip: 1 | -1;
+  view: View;
   moving: boolean;
   /** Pixels from its centre down to its feet. */
   feet: number;
@@ -69,14 +87,16 @@ export interface Stance {
    * Of the beast, the steps it has taken, with decimals.
    */
   progress: number;
-  /** Of a player. */
+  /** Of a player: the colour of their clothes and the shape on their hat. */
   color: number;
+  mark: Texture | null;
 }
 
 export const createStance = (): Stance => ({
   time: 0,
   id: 0,
   flip: 1,
+  view: 'side',
   moving: false,
   feet: 0,
   lift: 0,
@@ -84,6 +104,7 @@ export const createStance = (): Stance => ({
   left: 0,
   progress: 0,
   color: 0xffffff,
+  mark: null,
 });
 
 /** Ticks between two bodies that follow each other, so that their loops do not go in step. */
@@ -99,7 +120,7 @@ export function ticksInto({ pace }: Drawn, { timeline }: ClipArt, { time, id, ag
 /** Draws a clip with its feet at a point of the world. It says everything about the body, so nothing stays from before. */
 export function pose(assets: Assets, figure: Figure, clip: Clip, x: number, y: number, stance: Stance): void {
   if (isDrawn(clip)) {
-    const art = assets.clip(clip.resting !== undefined && !stance.moving ? clip.resting : clip.clip);
+    const art = assets.clip(clipOf(clip, stance));
     figure.draw(art, frameAt(art.timeline, ticksInto(clip, art, stance)), x, y, stance);
     return;
   }
@@ -154,31 +175,12 @@ export const lie: Motion = (body) => {
 
 /** From 0 up to 1 and back. */
 const once = (progress: number): number => Math.sin(progress * Math.PI);
-export const recoil: Motion = (body, { flip, progress }) => {
-  body.x -= flip * 3 * (1 - progress);
-};
 export const swing: Motion = (body, { flip, progress }) => {
   body.rotation = flip * 0.5 * once(progress);
   body.y -= 2 * once(progress);
 };
-export const stoop: Motion = (body, { progress }) => {
-  body.scale.x *= 1 + 0.15 * once(progress);
-  body.scale.y *= 1 - 0.35 * once(progress);
-};
-export const pour: Motion = (body, { flip, progress }) => {
-  body.rotation = flip * 0.35 * once(progress);
-};
 export const pull: Motion = (body, { progress }) => {
   body.scale.y *= 1 + 0.25 * once(progress);
-};
-export const topple: Motion = (body, { progress }) => {
-  body.rotation = (Math.PI / 2) * progress;
-};
-export const getUp: Motion = (body, { progress }) => {
-  body.rotation = (Math.PI / 2) * (1 - progress);
-};
-export const kneel: Motion = (body, { time }) => {
-  body.scale.y = 0.8 + Math.sin(time * 9) * 0.05;
 };
 export const jump: Motion = (body, { time, id }) => {
   body.y -= Math.abs(Math.sin(time * 7 + id)) * 5;

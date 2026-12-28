@@ -1,26 +1,47 @@
 import type { Sprite } from 'pixi.js';
 import { Deed, TICK_RATE, type PlayerView } from '@ce/shared';
-import { lengthOf } from '../art/timeline.ts';
+import { frameAt, lengthOf } from '../art/timeline.ts';
+import type { Frame } from '../art/atlas.ts';
 import type { Bearing } from '../entities/card.ts';
-import { PLAYER_CARDS, PLAYER_HURT, bearingOf, deedCard } from '../entities/player.ts';
+import { MARK, PLAYER_CARDS, PLAYER_HURT, RING, bearingOf, deedCard } from '../entities/player.ts';
 import { Actors, showBar, showHurt, type Actor } from './actors.ts';
-import { createStance, pose, type Clip } from './clips.ts';
+import { clipOf, createStance, isDrawn, pose, ticksInto, type Clip, type View } from './clips.ts';
 import { addSprite, type Scene } from './layers.ts';
 import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameData } from './moment.ts';
 
 /** From the centre of a player to their feet. */
 const FEET = 6;
+/** How far the arrow of the aim is from their chest, and how high that is. */
+const AIM = 23,
+  CHEST = 6;
+/** How much of where they aim must go to a side to see them from it, and what it takes to change that. */
+const SIDEWAYS = 0.55,
+  STICKY = 0.08;
+/** Pixels in a frame that are a movement and not a rounding. */
+const STEP = 0.05;
+
+/** Which side of them is seen when they look that way. Almost at the limit, it stays as it was. */
+export function viewOf(dx: number, dy: number, before: View): View {
+  const across = Math.abs(dx) / (Math.hypot(dx, dy) || 1);
+  if (across > SIDEWAYS + (before === 'side' ? -STICKY : STICKY)) return 'side';
+  return dy < 0 ? 'back' : 'front';
+}
 
 export class Players {
   private readonly actors: Actors;
   private readonly arrow: Sprite;
   private readonly stance = createStance();
   private readonly body = createBody();
+  /** The shape of each one, on their hat and on the ground. */
+  private readonly marks: readonly (Frame | null)[];
+  private readonly rings: readonly (Frame | null)[];
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
     this.scene = scene;
     this.actors = new Actors(scene);
+    this.marks = scene.assets.clip(MARK).layers.body!;
+    this.rings = scene.assets.clip(RING).layers.ground!;
     this.arrow = addSprite(scene.layers.shots, scene.assets.sprite('arrow'));
     this.arrow.visible = false;
   }
@@ -36,7 +57,7 @@ export class Players {
 
     const mine = playerOf(b, me);
     this.arrow.visible = !!mine && !mine.downed;
-    this.arrow.position.set(x + Math.cos(aim) * 17, y - 5 + Math.sin(aim) * 17);
+    this.arrow.position.set(x + Math.cos(aim) * AIM, y - CHEST + Math.sin(aim) * AIM);
     this.arrow.rotation = aim;
   }
 
@@ -52,6 +73,17 @@ export class Players {
     const body = bodyAt(f, p, this.body);
     const bearing = bearingOf(body, helpedBy(f, p, x, y) !== undefined, f.b.phase);
     const s = this.actors.get(p.id);
+    // Who dashes looks where they go. The rest look where they aim.
+    let dx = Math.cos(aim),
+      dy = Math.sin(aim);
+    if (bearing === 'dash') {
+      dx = x - s.x;
+      dy = y - s.y;
+    }
+    if (Math.hypot(dx, dy) > STEP && Math.hypot(dx, dy) < 100) {
+      s.view = viewOf(dx, dy, s.view);
+      if (Math.abs(dx) > STEP) s.flip = dx < 0 ? -1 : 1;
+    }
     s.x = x;
     s.y = y;
     if (s.doing !== bearing) {
@@ -60,9 +92,11 @@ export class Players {
     }
     stance.time = time;
     stance.id = p.id;
-    stance.flip = Math.cos(aim) < 0 ? -1 : 1;
+    stance.flip = s.flip;
+    stance.view = s.view;
     stance.moving = body.moving;
     stance.color = card.color;
+    stance.mark = this.marks[p.id]?.texture ?? null;
     stance.feet = FEET;
     this.drawBody(s, card.clips[bearing], bearing, body.deed, p.revive);
     s.figure.depth = y;
@@ -73,9 +107,12 @@ export class Players {
     s.shadow.position.set(x, y + FEET);
     s.ring.visible = true;
     s.ring.position.set(x, y + 5);
-    s.ring.scale.set(0.2 + (p.downed ? 0.12 + p.revive * 0.2 : 0), 0.1 + (p.downed ? 0.06 + p.revive * 0.1 : 0));
-    s.ring.tint = p.downed ? 0xffffff : card.color;
-    showBar(s, x, y - 15, p.hp / 100, 0x7cc254, p.hp < 100 && !p.downed);
+    const ring = p.downed ? null : this.rings[p.id];
+    s.ring.texture = ring ? ring.texture : this.scene.assets.sprite('ring');
+    if (ring) s.ring.scale.set(1);
+    else s.ring.scale.set(0.32 + p.revive * 0.2, 0.16 + p.revive * 0.1);
+    s.ring.tint = ring ? card.color : 0xffffff;
+    showBar(s, x, y - 22, p.hp / 100, 0x7cc254, p.hp < 100 && !p.downed);
     if (dashing && frame % 2 === 0) fx.puff(x, y + 4, 0xe8dcc0, 1, 8);
     lights.add(x, y, card.light);
   }
@@ -85,12 +122,20 @@ export class Players {
     const { assets, time } = this.scene;
     const { stance } = this;
     const gesture = canGesture(bearing, deed) ? deedCard(deed, crop)?.gesture : undefined;
-    const ticks = !gesture ? 0 : 'clip' in gesture ? lengthOf(assets.clip(gesture.clip).timeline) : gesture.ticks;
-    const busy = age < ticks;
+    const busy = gesture && age < lengthOf(assets.clip(clipOf(gesture, stance)).timeline);
     stance.age = busy ? age : (time - s.doingSince) * TICK_RATE;
-    stance.progress = busy ? age / ticks : revive;
-    pose(assets, s.figure, busy && gesture && 'clip' in gesture ? gesture : clip, s.x, s.y + FEET, stance);
-    if (busy && gesture && 'motion' in gesture) gesture.motion(s.figure.body, stance);
+    stance.progress = revive;
+    pose(assets, s.figure, busy ? gesture : clip, s.x, s.y + FEET, stance);
+    // Their hands are busy, but their legs still walk.
+    if (busy && bearing === 'walk' && isDrawn(clip)) {
+      const art = assets.clip(clipOf(clip, stance));
+      s.figure.step(
+        art.layers.legs?.[frameAt(art.timeline, ticksInto(clip, art, stance))] ?? null,
+        s.x,
+        s.y + FEET,
+        stance,
+      );
+    }
   }
 }
 

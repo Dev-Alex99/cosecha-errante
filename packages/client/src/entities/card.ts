@@ -1,6 +1,6 @@
 import { Stage, type Deed, type PlotView } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
-import type { Clip, Gesture, Overlay } from '../render/clips.ts';
+import type { Clip, Drawn, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
 import type { Light } from '../render/lights.ts';
 import type { Cue } from '../sound/audio.ts';
@@ -33,7 +33,7 @@ export const soundOf = ({ sound }: Act, a: number): Cue => (typeof sound === 'fu
  */
 export interface DeedCard extends Act {
   /** Null if the body shows it in another way. */
-  gesture: Gesture | null;
+  gesture: Drawn | null;
   /** Pixels from their chest to where the clip plays, towards where they aim. Without it, it plays at their feet. */
   ahead?: number;
 }

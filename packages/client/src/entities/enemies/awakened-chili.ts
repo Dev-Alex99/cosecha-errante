@@ -1,18 +1,21 @@
 import type { EnemyKind, StateOf } from '@ce/shared';
-import { lunge } from '../../render/clips.ts';
+import { play, toBlow } from '../../render/clips.ts';
 import type { EnemyCard } from '../card.ts';
-import { AWAKENED, AWAKENED_DEATH, HURT, LOOSE_ALARMS, LOOSE_SOUNDS, looseClips, walking, warning } from './common.ts';
+import { AWAKENED, AWAKENED_DEATH, BURNING, HURT, LOOSE_ALARMS, LOOSE_SOUNDS } from './common.ts';
 
 export const awakenedChili: EnemyCard<StateOf<typeof EnemyKind.Chili>> = {
   clips: {
-    walk: walking('chili'),
-    brace: warning('chili'),
-    charge: { sprite: 'chili', motion: lunge },
-    ...looseClips('chili'),
+    walk: play('awakened-chili.walk', 'awakened-chili.rest'),
+    brace: toBlow('awakened-chili.brace'),
+    charge: play('awakened-chili.charge'),
+    loose: play('awakened-chili.loose'),
+    gnaw: toBlow('awakened-chili.gnaw'),
   },
   ...AWAKENED,
-  hurt: HURT,
-  death: AWAKENED_DEATH,
+  birth: { ...AWAKENED.birth, clip: 'awakened-chili.birth' },
+  hurt: { ...HURT, clip: 'awakened-chili.hurt' },
+  burning: { ...BURNING, show: null, clip: 'awakened-chili.burn' },
+  death: { ...AWAKENED_DEATH, show: null, clip: 'awakened-chili.die' },
   rings: null,
   alarms: LOOSE_ALARMS,
 

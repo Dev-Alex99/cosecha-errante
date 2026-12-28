@@ -1,29 +1,20 @@
 import { play, seen } from '../../render/clips.ts';
 import type { CropCard, ShotCard } from '../card.ts';
-import { PLANT_LIGHTS, PLANT_SOUNDS } from './common.ts';
+import { CHEST, PLANT_LIGHTS, PLANT_SOUNDS, plantClips } from './common.ts';
 
 export const corn: CropCard = {
-  clips: {
-    dry: play('corn.dry'),
-    sprout: play('corn.sprout'),
-    tall: play('corn.tall'),
-    ripe: play('corn.ripe'),
-    restless: play('corn.restless'),
-  },
-  endings: { harvested: 'corn.harvested', eaten: 'corn.eaten', awaken: 'corn.awaken' },
-  pickup: {
-    lie: play('corn.lie'),
-    last: play('corn.last'),
-    drop: { show: null, clip: 'corn.drop', sound: 'missing' },
-    // From then on it is drawn as `last`.
-    expiring: { show: null, clip: null, sound: 'missing' },
-    lost: { show: null, clip: 'corn.lost', sound: 'missing' },
-  },
+  ...plantClips('corn'),
 
   lights: PLANT_LIGHTS,
 
   sounds: { ...PLANT_SOUNDS, awaken: 'awakenCorn' },
-  use: { gesture: seen('player.corn'), show: null, clip: 'corn.fired', ahead: 13, sound: 'burst' },
+  use: {
+    gesture: seen('player.corn'),
+    show: null,
+    clip: 'corn.fired',
+    spots: [{ ahead: 13, turn: 0, up: CHEST, after: 0 }],
+    sound: 'burst',
+  },
 };
 
 export const kernel: ShotCard = {

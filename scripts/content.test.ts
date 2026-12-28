@@ -145,11 +145,11 @@ describe('an id does not compile', () => {
   });
 
   it.each<[string, string, string, string]>([
-    ['the look of a state', 'enemies/awakened-chili', "walk: walking('chili'),", ''],
+    ['the look of a state', 'enemies/awakened-chili', "walk: play('awakened-chili.walk', 'awakened-chili.rest'),", ''],
     ['the sound of a state', 'enemies/awakened-chili', "brace: 'chiliWarn',", ''],
     ['the light of an enemy', 'enemies/tick', 'light: null,', ''],
-    ['the look of a stage', 'crops/corn', "ripe: play('corn.ripe'),", ''],
-    ['the sound of using a crop', 'crops/corn', "ahead: 13, sound: 'burst' },", 'ahead: 13 },'],
+    ['the look of a stage', 'crops/common', 'ripe: play(`${fruit}.ripe`),', ''],
+    ['the sound of using a crop', 'crops/corn', "sound: 'burst',", ''],
     ['the sound of a shot', 'enemies/wasp', "sound: 'waspSpit',", ''],
     ['what is seen of an event', 'events', "show: null, clip: null, sound: 'night'", "clip: null, sound: 'night'"],
     ['the gesture of what a player does', 'player', "gesture: seen('player.water'), ", ''],

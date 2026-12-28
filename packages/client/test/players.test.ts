@@ -1,6 +1,16 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Crop, Deed, Phase, World, decodeSnapshot, encodeSnapshot, type PlayerView, type Snapshot } from '@ce/shared';
+import {
+  CHILI_CONE,
+  Crop,
+  Deed,
+  Phase,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  type PlayerView,
+  type Snapshot,
+} from '@ce/shared';
 import { clipsOf } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { OneShots } from '../src/render/one-shots.ts';
@@ -266,13 +276,34 @@ it('lo que se dibuja entero en un sitio también se quita si no pasó', () => {
   };
   const oneShots = new OneShots(scene);
   oneShots.add(art, 0, 0);
-  oneShots.add(art, 5, 0, 1, 0, 7);
+  oneShots.add(art, 5, 0, { guess: 7 });
   const visible = (): number[] => scene.layers.bodies.children.filter((s) => s.visible).map((s) => s.x);
   oneShots.draw();
   expect(visible()).toEqual([0, 5]);
   oneShots.undo(7);
   oneShots.draw();
   expect(visible()).toEqual([0]);
+});
+
+it('la llamarada llena el cono que quema, sin salirse, y va de cerca a lejos', () => {
+  const spots = deedCard(Deed.Use, Crop.Chili)!.spots!;
+  /** From the player, how far that point is from the middle of the nearest tongue. */
+  const gap = (far: number, turn: number): number =>
+    Math.min(
+      ...spots.map((s) =>
+        Math.hypot(
+          far * Math.cos(turn) - s.ahead * Math.cos(s.turn),
+          far * Math.sin(turn) - s.ahead * Math.sin(s.turn),
+        ),
+      ),
+    );
+  const { range, halfAngle } = CHILI_CONE;
+  for (const far of [0.3, 0.5, 0.7, 0.9])
+    for (const turn of [-1, -0.5, 0, 0.5, 1]) expect(gap(far * range, turn * halfAngle)).toBeLessThan(16);
+  expect(spots.every(({ ahead, turn }) => ahead < range && Math.abs(turn) < halfAngle)).toBe(true);
+  const near = spots.filter(({ ahead }) => ahead < range / 2),
+    away = spots.filter(({ ahead }) => ahead >= range / 2);
+  expect(Math.max(...near.map(({ after }) => after))).toBeLessThan(Math.max(...away.map(({ after }) => after)));
 });
 
 it('cada gesto dibujado cabe en lo que tarda en poder repetirse', () => {

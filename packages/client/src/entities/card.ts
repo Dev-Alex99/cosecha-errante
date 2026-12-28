@@ -30,6 +30,17 @@ export const clipFor = ({ clip }: Act, a: number): ClipName | null | undefined =
   typeof clip === 'function' ? clip(a) : clip;
 export const soundOf = ({ sound }: Act, a: number): Cue => (typeof sound === 'function' ? sound(a) : sound);
 
+/** A place to which somebody aims. */
+export interface Spot {
+  /** Pixels away, to where they aim plus those radians. */
+  ahead: number;
+  turn: number;
+  /** Pixels over the ground. */
+  up: number;
+  /** Ticks from when they do it. */
+  after: number;
+}
+
 /**
  * What a player does, seen on their body too. In `show`, `a` is where they aim, from 0 to 255. One's own starts with the
  * key and that of the others when they are drawn doing it, about 100 ms late.
@@ -37,8 +48,8 @@ export const soundOf = ({ sound }: Act, a: number): Cue => (typeof sound === 'fu
 export interface DeedCard extends Act {
   /** Null if the body shows it in another way. */
   gesture: Drawn | null;
-  /** Pixels from their chest to where the clip plays, towards where they aim. Without it, it plays at their feet. */
-  ahead?: number;
+  /** Where its clip plays. Without it, once and at their feet. */
+  spots?: readonly Spot[];
 }
 
 export interface Burning {

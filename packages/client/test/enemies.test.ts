@@ -233,7 +233,7 @@ it('lo que se dibuja una vez va donde se dice, a su altura y hacia su lado, y qu
   const oneShots = new OneShots(scene);
   const look = (): number[][] =>
     visible(scene.layers.bodies).map((s, i) => [s.x, s.y, s.scale.x, depths()[i], s.anchor.x, s.anchor.y]);
-  oneShots.add(art(3), 4, 50, -1, 12);
+  oneShots.add(art(3), 4, 50, { flip: -1, lift: 12 });
   oneShots.draw();
   expect(look()).toEqual([[4, 38, -1, 50, 0.25, 0.75]]);
   scene.time += 1;
@@ -300,4 +300,16 @@ it('quien acaba de llegar no avisa de ningún golpe', () => {
 it('la noche tapa el suelo y las sombras, y nada de lo que hay que ver', () => {
   const { world, land, soil, shadows, dark, halos, marks, bodies, shots, fx } = scene.layers;
   expect(world.children).toEqual([land, soil, shadows, dark, halos, marks, bodies, shots, fx]);
+});
+
+it('lo que se pide para más tarde no se ve hasta entonces, y se ve entero', () => {
+  const oneShots = new OneShots(scene);
+  oneShots.add(art(3), 4, 50, { after: 6 });
+  const seen: boolean[] = [];
+  for (let i = 0; i < 12; i++) {
+    scene.time = (i + 0.5) / 30;
+    oneShots.draw();
+    seen.push(visible(scene.layers.bodies).length > 0);
+  }
+  expect(seen.map((yes, i) => (yes ? i : -1)).filter((i) => i >= 0)).toEqual([6, 7, 8]);
 });

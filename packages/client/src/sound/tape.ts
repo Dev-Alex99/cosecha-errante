@@ -64,7 +64,13 @@ export class Tape {
   /** Resolves when there is nothing left to put in place: with `whole`, when the mix can be made. */
   run(): Promise<void> {
     this.until = this.whole || Infinity;
-    this.feeding ??= this.feed().finally(() => (this.feeding = null));
+    // Here and not in whoever calls: the same promise lasts as long as the music, and each call would leave its own there.
+    this.feeding ??= this.feed()
+      .catch((cause: unknown) => {
+        if (this.whole) throw cause;
+        console.warn('La música se paró', cause);
+      })
+      .finally(() => (this.feeding = null));
     return this.feeding;
   }
 

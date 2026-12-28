@@ -1,4 +1,5 @@
 import { fromDb, type Group, type Loop, type Scene, type Volume } from './sounds.ts';
+import { Tape, type Reel } from './tape.ts';
 import type { Voice } from './voices.ts';
 
 /** How far everything else goes down, in dB. */
@@ -11,6 +12,8 @@ const DOWN = inSeconds(0.02),
   UP = inSeconds(0.35);
 /** How long a loop takes to come in or go out: danger comes sooner than calm. In seconds. */
 const FADE = { music: { night: 1.5, other: 3 }, ambience: { night: 4, other: 4 } } as const;
+/** In times what it takes to go out: by then it is 60 dB down, and it can stop without anybody noticing. */
+const GONE = 2.3;
 /** A wave that starts or ends halfway clicks. */
 const CUT = 0.008;
 
@@ -83,6 +86,7 @@ class Duck {
 
 interface Running {
   loop: Loop;
+  tape: Tape;
   gain: GainNode;
   on: boolean;
 }
@@ -91,6 +95,7 @@ interface Running {
 export class Mixer {
   private readonly ctx: BaseAudioContext;
   private readonly buffers: ReadonlyMap<string, AudioBuffer>;
+  private readonly whole: number;
   private readonly master: GainNode;
   private readonly volumes: Readonly<Record<Volume, GainNode>>;
   private readonly groups: Readonly<Record<Group, AudioNode>>;
@@ -99,14 +104,23 @@ export class Mixer {
   private readonly background: readonly [Duck, Duck];
   private readonly voices = new Map<number, { source: AudioBufferSourceNode; gain: GainNode; until: number }>();
   private readonly loops: Running[] = [];
+  private readonly tapes: Promise<void>[] = [];
   /** When the loops started. All of them count from here, whenever their file arrives. */
   private origin = -1;
   private scene: Scene | null = null;
 
-  /** `buffers`, by the name of their file, can arrive later. Without the limiter, each part can be measured alone. */
-  constructor(ctx: BaseAudioContext, buffers: ReadonlyMap<string, AudioBuffer>, limited = true) {
+  /**
+   * `buffers`, by the name of their file, can arrive later. Without the limiter, each part can be measured alone.
+   * `whole`: how many seconds a mix lasts that is not heard while it is made.
+   */
+  constructor(
+    ctx: BaseAudioContext,
+    buffers: ReadonlyMap<string, AudioBuffer>,
+    { limited = true, whole = 0 }: { limited?: boolean; whole?: number } = {},
+  ) {
     this.ctx = ctx;
     this.buffers = buffers;
+    this.whole = whole;
     this.master = ctx.createGain();
     const end = limited ? limiter(ctx) : null;
     if (end) end.output.connect(ctx.destination);
@@ -175,22 +189,21 @@ export class Mixer {
     for (const duck of [this.effects, ...this.background]) duck.release(id, at);
   }
 
-  /** Its file must have arrived. */
-  addLoop(file: string, loop: Loop, at = this.ctx.currentTime): void {
-    const { ctx } = this;
+  addLoop(reel: Reel, at = this.ctx.currentTime): void {
+    const { ctx, whole } = this;
+    const { loop } = reel;
     if (this.origin < 0) this.origin = at;
-    const source = ctx.createBufferSource(),
-      gain = ctx.createGain();
-    source.buffer = this.buffers.get(file)!;
-    source.loop = true;
-    source.loopStart = loop.from;
-    source.loopEnd = loop.to;
+    const gain = ctx.createGain();
     gain.gain.value = 0;
-    source.connect(gain).connect(this.groups[loop.group]);
-    source.start(at, loop.from + ((at - this.origin) % (loop.to - loop.from)));
-    const running = { loop, gain, on: false };
+    gain.connect(this.groups[loop.group]);
+    const running = { loop, tape: new Tape(ctx, reel, gain, { origin: this.origin, whole }), gain, on: false };
     this.loops.push(running);
     this.follow(running, at);
+  }
+
+  /** With `whole`: the loops are in place, and the mix can be made. */
+  async ready(): Promise<void> {
+    await Promise.all(this.tapes);
   }
 
   setScene(scene: Scene, at = this.ctx.currentTime): void {
@@ -199,7 +212,7 @@ export class Mixer {
   }
 
   private follow(running: Running, at: number): void {
-    const { loop, gain } = running;
+    const { loop, tape, gain } = running;
     const on = this.scene !== null && loop.scenes.includes(this.scene);
     if (on === running.on) return;
     running.on = on;
@@ -208,5 +221,8 @@ export class Mixer {
     const seconds = FADE[loop.group][this.scene === 'night' ? 'night' : 'other'];
     gain.gain.cancelScheduledValues(at);
     gain.gain.setTargetAtTime(on ? fromDb(loop.gain) : 0, when, inSeconds(seconds));
+    if (!on) tape.halt(when + seconds * GONE);
+    else if (this.whole) this.tapes.push(tape.run());
+    else void tape.run().catch((cause: unknown) => console.warn('La música se paró', cause));
   }
 }

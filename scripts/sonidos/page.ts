@@ -1,7 +1,7 @@
 import type { Player } from '../../packages/client/src/sound/player.ts';
 import type { Library, RecordedSet } from '../../packages/client/src/sound/library.ts';
 import type { Mixer } from '../../packages/client/src/sound/mixer.ts';
-import type { Loop, Scene, Sound, SoundName } from '../../packages/client/src/sound/sounds.ts';
+import type { Loop, Part, Scene, Sound, SoundName } from '../../packages/client/src/sound/sounds.ts';
 import type { Voice } from '../../packages/client/src/sound/voices.ts';
 
 // What runs inside the page. Each function travels as source text: it cannot use anything from outside its own body.
@@ -24,8 +24,10 @@ export type Order = { at: number } & (
 export interface Loaded {
   sounds: Partial<Record<SoundName, Sound>>;
   loops: Record<string, Loop>;
-  /** Every file that arrived: how long it is and what it takes once decoded. */
-  files: { file: string; seconds: number; bytes: number }[];
+  /** Every file of sounds that arrived. */
+  files: string[];
+  /** Every loop that arrived: its parts in the format of this browser, and what it takes while it waits. */
+  reels: Record<string, { parts: Part[]; bytes: number }>;
 }
 
 export interface Wave {
@@ -52,15 +54,21 @@ export async function openLibrary(set: RecordedSet | null): Promise<Loaded> {
     window.__library = sound.library;
     await sound.library.load(true);
   }
-  const { sounds, loops, buffers } = window.__library;
+  const { sounds, loops, buffers, reels } = window.__library;
   return {
     sounds: { ...sounds },
     loops: { ...loops },
-    files: [...buffers].map(([file, b]) => ({
-      file,
-      seconds: b.duration,
-      bytes: b.length * b.numberOfChannels * 4,
-    })),
+    files: [...buffers.keys()],
+    reels: Object.fromEntries(
+      [...reels].map(([file, { parts }]) => [
+        file,
+        // Copies: Firefox gives back null for an object that is already in `loops`.
+        {
+          parts: parts.map(([bytes, lead]): Part => [bytes, lead]),
+          bytes: parts.reduce((sum, [bytes]) => sum + bytes, 0),
+        },
+      ]),
+    ),
   };
 }
 
@@ -71,15 +79,16 @@ export async function renderMix(
   { limited, loops }: { limited: boolean; loops: boolean },
 ): Promise<Wave> {
   const { library } = window.__ce!.sound;
-  const { buffers, loops: all } = window.__library ?? library;
+  const { buffers, reels } = window.__library ?? library;
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * 48_000), 48_000);
-  const mixer = new window.__ce!.sound.Mixer(ctx, buffers, limited);
-  if (loops) for (const [file, loop] of Object.entries(all)) if (buffers.has(file)) mixer.addLoop(file, loop, 0);
+  const mixer = new window.__ce!.sound.Mixer(ctx, buffers, { limited, whole: seconds });
+  if (loops) for (const reel of reels.values()) mixer.addLoop(reel, 0);
   for (const order of orders) {
     if (order.what === 'voice') mixer.start(order.voice, order.at);
     else if (order.what === 'stop') mixer.stop(order.id, order.at);
     else mixer.setScene(order.scene, order.at);
   }
+  await mixer.ready();
   const start = performance.now();
   const buffer = await ctx.startRendering();
   const took = performance.now() - start;
@@ -92,9 +101,10 @@ export async function renderMix(
   return { data, channels: parts.length, took };
 }
 
-/** The wave of a file, as the browser decodes it. */
-export async function readFile(file: string): Promise<Wave> {
-  const buffer = window.__library!.buffers.get(file)!;
+/** The wave of a file, or of one part of a loop, as the browser decodes it. */
+export async function readFile(file: string, part: number): Promise<Wave> {
+  const { buffers, reels } = window.__library!;
+  const buffer = buffers.get(file) ?? (await reels.get(file)!.decode(part));
   const parts = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
   const data = await new Promise<string>((resolve) => {
     const reader = new FileReader();

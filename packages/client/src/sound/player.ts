@@ -41,7 +41,8 @@ export class Player {
     this.library = library;
     this.createMixer = createMixer;
     library.onArrive = (file) => {
-      if (library.loops[file]) this.mixer?.addLoop(file, library.loops[file]);
+      const reel = library.reels.get(file);
+      if (reel) this.mixer?.addLoop(reel);
     };
     // Browsers only allow sound after a gesture, and not all of them take the same ones: with a finger, the one that
     // counts is lifting it. They can also take it away later, so it asks every time.
@@ -61,8 +62,7 @@ export class Player {
       const mixer = (this.mixer = this.createMixer(this.ctx));
       for (const which of VOLUMES) mixer.setVolume(which, this.volumes[which]);
       mixer.mute(this.muted);
-      for (const [file, loop] of Object.entries(library.loops))
-        if (library.buffers.has(file)) mixer.addLoop(file, loop);
+      for (const reel of library.reels.values()) mixer.addLoop(reel);
       if (this.scene) mixer.setScene(this.scene);
     }
     if (this.ctx.state !== 'running') this.resume();
@@ -82,7 +82,7 @@ export class Player {
   play(cue: Cue, { x = this.x, y = this.y, aimed, maker, late }: From): void {
     const { library, ctx, mixer } = this;
     if (!ctx || cue === 'silent' || cue === 'missing') return;
-    const sound = library.sounds[cue];
+    const sound = library.soundOf(cue);
     if (!sound || !library.buffers.has(sound.pack)) {
       this.onHeard({ what: 'refused', name: cue, why: sound ? 'loading' : 'unmade' });
       return;

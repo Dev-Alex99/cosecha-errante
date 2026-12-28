@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RecordedSet } from '../packages/client/src/sound/library.ts';
-import { fromDb, type Manifest, type Sound } from '../packages/client/src/sound/sounds.ts';
+import { fromDb, type Manifest, type Part, type Sound } from '../packages/client/src/sound/sounds.ts';
 import { RECIPES } from '../packages/client/src/sound/synth.ts';
+import { JOIN } from '../packages/client/src/sound/tape.ts';
 import { MAX_VOICES } from '../packages/client/src/sound/voices.ts';
-import { FIGHT, LIMITS, checkSounds, crowd, warningOver } from './sonidos/checks.ts';
+import { FIGHT, LIMITS, checkSounds, crowd, readLoop, warningOver } from './sonidos/checks.ts';
 import { SoundLab, only, type Request } from './sonidos/lab.ts';
 import { problemsOf, listSet, readManifest } from './sonidos/manifest.ts';
-import { RATE, joinOf, loudest, toDb, truePeak, wav } from './sonidos/measure.ts';
+import { RATE, loudest, mismatch, toDb, truePeak, wav } from './sonidos/measure.ts';
 import type { Order } from './sonidos/page.ts';
 import { rows, table } from './sonidos/table.ts';
 import { unwatched } from './ver/browser.ts';
@@ -18,8 +19,24 @@ const BROWSER = process.env.NAVEGADOR === 'firefox' ? 'firefox' : 'chrome';
 // Sounds that are easy to tell apart in what is mixed: each one is a tone.
 const tone = (hz: number, seconds: number, db: number): Float32Array =>
   Float32Array.from({ length: seconds * RATE }, (_, i) => fromDb(db) * Math.sin((2 * Math.PI * hz * i) / RATE));
-const address = (...waves: Float32Array[]): string =>
-  `data:audio/wav;base64,${wav([Float32Array.from(waves.flatMap((w) => [...w]))]).toString('base64')}`;
+const file = (...waves: Float32Array[]): Buffer => wav([Float32Array.from(waves.flatMap((w) => [...w]))]);
+const address = (bytes: Buffer): string => `data:audio/wav;base64,${bytes.toString('base64')}`;
+
+/** What comes in each part of a loop before its place, in seconds. */
+const LEAD = 0.1;
+/** A tone that repeats every second, in that many parts. Outside what has to be heard, silence: it would be a gap. */
+function loopOf(hz: number, parts: number): { bytes: Buffer; parts: Part[] } {
+  const step = 1 / parts;
+  const files = Array.from({ length: parts }, (_, i) => {
+    // Whole waves fit in a second, so it can start one later.
+    const start = Math.round((1 + i * step - LEAD) * RATE);
+    const wave = tone(hz, 3, -30).slice(start, start + Math.round((LEAD + step + 0.1) * RATE));
+    return file(wave.fill(0, 0, Math.round((LEAD - JOIN) * RATE)).fill(0, Math.round((LEAD + step) * RATE)));
+  });
+  return { bytes: Buffer.concat(files), parts: files.map(({ length }) => [length, LEAD]) };
+}
+const LOW = loopOf(200, 2),
+  HIGH = loopOf(1000, 1);
 
 const SOUND: Sound = {
   pack: 'start',
@@ -33,6 +50,7 @@ const SOUND: Sound = {
   distance: null,
   ducks: null,
 };
+const both = <T>(it: T): Record<'webm' | 'm4a', T> => ({ webm: it, m4a: it });
 const manifest: Manifest = {
   files: ['start', 'low', 'high'],
   sounds: {
@@ -42,34 +60,18 @@ const manifest: Manifest = {
     tickWarn: { ...SOUND, takes: [[0.5, 0.5]], group: 'warnings', priority: 5 },
     boom: { ...SOUND, takes: [[1, 0.5]], ducks: 'hard', priority: 5 },
   },
-  // Whole waves fit in a loop: nothing is heard when it starts again.
   loops: {
-    low: { group: 'music', gain: 0, scenes: ['day', 'night'], from: 0.1, to: 1.1, beat: 0 },
-    high: { group: 'music', gain: 0, scenes: ['night'], from: 0.1, to: 1.1, beat: 0.5 },
+    low: { group: 'music', gain: 0, scenes: ['day', 'night'], seconds: 1, beat: 0, parts: both(LOW.parts) },
+    high: { group: 'music', gain: 0, scenes: ['night'], seconds: 1, beat: 0.5, parts: both(HIGH.parts) },
   },
 };
 const urls: Record<string, string> = {};
-for (const [file, url] of [
-  ['start', address(tone(440, 0.5, -20), tone(2500, 0.5, -20), tone(90, 0.5, -3))],
-  // Outside the loop, silence: hearing it would be a gap.
-  [
-    'low',
-    address(
-      tone(200, 1.3, -30)
-        .fill(0, 0, 0.07 * RATE)
-        .fill(0, 1.2 * RATE),
-    ),
-  ],
-  [
-    'high',
-    address(
-      tone(1000, 1.3, -30)
-        .fill(0, 0, 0.07 * RATE)
-        .fill(0, 1.2 * RATE),
-    ),
-  ],
+for (const [name, url] of [
+  ['start', address(file(tone(440, 0.5, -20), tone(2500, 0.5, -20), tone(90, 0.5, -3)))],
+  ['low', address(LOW.bytes)],
+  ['high', address(HIGH.bytes)],
 ])
-  for (const format of ['webm', 'm4a']) urls[`${file}.${format}`] = url;
+  for (const format of ['webm', 'm4a']) urls[`${name}.${format}`] = url;
 const TONES: RecordedSet = { manifest, urls };
 
 /** How loud one tone is in a part of the wave, in dB. */
@@ -151,7 +153,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     };
     const [mine, others] = [await during(true), await during(false)];
     expect(mine[0] - others[0]).toBeCloseTo(-8, 0);
-    expect(mine[1] - others[1]).toBeCloseTo(8, 0);
+    expect(mine[1] - others[1]).toBeCloseTo(10, 0);
   });
 
   it('a warning is cut when whoever made it dies, and what it turned down comes back', async () => {
@@ -231,17 +233,19 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     const levels = async (how: { effects?: number; music?: number; muted?: boolean; pan?: number }) => {
       const both = await lab.page.evaluate(
         async (voice, { effects = 1, music = 1, muted = false, pan = 0 }) => {
-          const { buffers, loops } = window.__library!;
+          const { buffers, reels } = window.__library!;
           const ctx = new OfflineAudioContext(2, 48_000, 48_000);
-          const mixer = new window.__ce!.sound.Mixer(ctx, buffers, false);
+          const mixer = new window.__ce!.sound.Mixer(ctx, buffers, { limited: false, whole: 1 });
           mixer.setVolume('effects', effects);
           mixer.setVolume('music', music);
           mixer.mute(muted);
           // The same loop as part of the ambience, which goes with the effects.
-          mixer.addLoop('high', { ...loops.high, group: 'ambience', beat: 0 }, 0);
-          mixer.addLoop('low', loops.low, 0);
+          const high = reels.get('high')!;
+          mixer.addLoop({ ...high, loop: { ...high.loop, group: 'ambience', beat: 0 } }, 0);
+          mixer.addLoop(reels.get('low')!, 0);
           mixer.setScene('night', 0);
           mixer.start({ ...voice, pan }, 0);
+          await mixer.ready();
           const wave = await ctx.startRendering();
           return [0, 1].map((c) => [...wave.getChannelData(c)]);
         },
@@ -273,14 +277,15 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     if (hit.what !== 'voice') throw new Error('it must be heard');
     const wave = Float32Array.from(
       await lab.page.evaluate(async (voice) => {
-        const { buffers, loops } = window.__library!;
+        const { buffers, reels } = window.__library!;
         const ctx = new OfflineAudioContext(1, 12 * 48_000, 48_000);
-        const mixer = new window.__ce!.sound.Mixer(ctx, buffers, false);
-        mixer.addLoop('low', loops.low, 0.2);
-        mixer.addLoop('high', loops.high, 0.3);
+        const mixer = new window.__ce!.sound.Mixer(ctx, buffers, { limited: false, whole: 12 });
+        mixer.addLoop(reels.get('low')!, 0.2);
+        mixer.addLoop(reels.get('high')!, 0.3);
         mixer.setScene('night', 0.4);
         mixer.setScene('day', 4);
         mixer.start({ ...voice, rate: 2 }, 11);
+        await mixer.ready();
         return [...(await ctx.startRendering()).getChannelData(0)];
       }, hit.voice),
     );
@@ -299,12 +304,13 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     const both = async (at: number): Promise<Float32Array> => {
       const wave = await lab.page.evaluate(async (at) => {
         const { Mixer } = window.__ce!.sound;
-        const { buffers, loops } = window.__library!;
+        const { buffers, reels } = window.__library!;
         const ctx = new OfflineAudioContext(1, 6 * 48_000, 48_000);
-        const mixer = new Mixer(ctx, buffers, false);
+        const mixer = new Mixer(ctx, buffers, { limited: false, whole: 6 });
         mixer.setScene('night', 0);
-        mixer.addLoop('low', loops.low, 0);
-        mixer.addLoop('high', loops.high, at);
+        mixer.addLoop(reels.get('low')!, 0);
+        mixer.addLoop(reels.get('high')!, at);
+        await mixer.ready();
         return [...(await ctx.startRendering()).getChannelData(0).subarray(5.5 * 48_000)];
       }, at);
       return Float32Array.from(wave);
@@ -320,10 +326,15 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     expect(error / size).toBeLessThan(0.02);
   });
 
-  it('the join of a loop that does not fit is noticed', () => {
-    const wave = tone(200, 1.3, -10);
-    expect(joinOf([wave], 0.1, 1.1)).toBeLessThan(LIMITS.join.max);
-    expect(joinOf([wave], 0.1, 1.1013)).toBeGreaterThan(LIMITS.join.max);
+  it('notices where two parts of a loop do not say the same', async () => {
+    const wave = tone(200, 1, -10);
+    const from = (seconds: number): Float32Array[] => [wave.subarray(Math.round(seconds * RATE)).subarray(0, 960)];
+    expect(mismatch(from(0.1), from(0.105))).toBeLessThan(-60);
+    expect(mismatch(from(0.1), from(0.1013))).toBeGreaterThan(LIMITS.join.max);
+    // One of the two is not there.
+    expect(mismatch(from(0.1), [new Float32Array(0)])).toBeCloseTo(0);
+    for (const [name, loop] of Object.entries(manifest.loops))
+      expect((await readLoop(lab, name, loop)).join).toBeLessThan(-40);
   });
 
   it('when a voice falls for another, only the one that matters goes on', async () => {
@@ -384,6 +395,14 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
       await page.keyboard.press('Escape');
       expect(await page.$eval('#volume', (d) => (d as HTMLDialogElement).open)).toBe(false);
 
+      // Whoever gave the recordings asked for this name to be here.
+      await page.click('#openCredits');
+      expect(await page.$eval('#credits', (d) => (d as HTMLDialogElement).innerText)).toContain(
+        'National Park Service',
+      );
+      await page.keyboard.press('Escape');
+      expect(await page.$eval('#credits', (d) => (d as HTMLDialogElement).open)).toBe(false);
+
       // In a game, with its key: the arrows are for the slider, not for the farmer.
       const open = (): Promise<boolean> => page.$eval('#volume', (d) => (d as HTMLDialogElement).open);
       await page.keyboard.press('KeyV');
@@ -434,17 +453,29 @@ describe('what sounds with each thing', () => {
     expect(recorded ? problemsOf(recorded, listSet()) : []).toEqual([]);
   });
 
-  const disk = [...manifest.files.flatMap((file) => [`${file}.webm`, `${file}.m4a`]), 'manifest.json', 'licencias.csv'];
+  const sizes: Record<string, number> = { low: LOW.bytes.length, high: HIGH.bytes.length };
+  const disk = new Map([
+    ...manifest.files.flatMap((name) => ['webm', 'm4a'].map((ext) => [`${name}.${ext}`, sizes[name] ?? 1] as const)),
+    ['manifest.json', 1],
+    ['licencias.csv', 1],
+  ]);
+  const without = (name: string): Map<string, number> => new Map([...disk].filter(([file]) => file !== name));
   const loop = manifest.loops.low;
-  it.each<[string, Partial<Manifest>, string[], RegExp]>([
-    ['un archivo sin AAC', {}, disk.filter((f) => f !== 'low.m4a'), /falta low\.m4a/],
-    ['un archivo que nadie nombra', {}, [...disk, 'otro.webm'], /otro\.webm sobra/],
-    ['nadie dice de quién son', {}, disk.filter((f) => f !== 'licencias.csv'), /licencias\.csv/],
+  it.each<[string, Partial<Manifest>, Map<string, number>, RegExp]>([
+    ['un archivo sin AAC', {}, without('low.m4a'), /falta low\.m4a/],
+    ['un archivo que nadie nombra', {}, new Map([...disk, ['otro.webm', 1]]), /otro\.webm sobra/],
+    ['nadie dice de quién son', {}, without('licencias.csv'), /licencias\.csv/],
     ['un sonido que no existe', { sounds: { golpe: SOUND } as Record<string, Sound> }, disk, /golpe: el juego/],
     ['un sonido en otro archivo', { sounds: { hit: { ...SOUND, pack: 'x' } } }, disk, /archivo x/],
     ['un sonido sin tomas', { sounds: { hit: { ...SOUND, takes: [] } } }, disk, /no tiene tomas/],
     ['un bucle sin archivo', { loops: { otro: loop } }, disk, /otro: el archivo/],
-    ['un bucle sin nada antes', { loops: { low: { ...loop, from: 0 } } }, disk, /de 0 a/],
+    [
+      'una parte de un bucle sin nada antes',
+      { loops: { low: { ...loop, parts: { ...loop.parts, m4a: LOW.parts.map(([bytes]) => [bytes, 0]) } } } },
+      disk,
+      /low\.m4a: una parte no trae/,
+    ],
+    ['un bucle con otro archivo', {}, new Map([...disk, ['low.webm', 7]]), /low\.webm: sus partes/],
     ['un bucle que pierde el pulso', { loops: { low: { ...loop, beat: 0.3 } } }, disk, /pulsos enteros/],
   ])('rejects %s', (_, change, files, problem) => {
     const problems = problemsOf({ ...manifest, ...change }, files);

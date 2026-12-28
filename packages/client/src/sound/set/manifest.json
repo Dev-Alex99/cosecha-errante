@@ -1,0 +1,850 @@
+{
+  "files": ["start", "night", "calm", "meadow", "combat", "crickets", "later"],
+  "sounds": {
+    "shoot": {
+      "pack": "start",
+      "takes": [
+        [0, 0.0956],
+        [0.16, 0.0941],
+        [0.32, 0.0956],
+        [0.48, 0.0953],
+        [0.64, 0.0949]
+      ],
+      "group": "effects",
+      "gain": -8.5,
+      "priority": 2,
+      "voices": 3,
+      "pitch": 0.8,
+      "gap": 45,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "burst": {
+      "pack": "night",
+      "takes": [
+        [0, 0.1816],
+        [0.26, 0.1919],
+        [0.52, 0.1937]
+      ],
+      "group": "effects",
+      "gain": -1.5,
+      "priority": 3,
+      "voices": 3,
+      "pitch": 0.6,
+      "gap": 60,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "flame": {
+      "pack": "night",
+      "takes": [
+        [0.78, 0.7477],
+        [1.6, 0.7474],
+        [2.42, 0.7461]
+      ],
+      "group": "effects",
+      "gain": 1.5,
+      "priority": 3,
+      "voices": 2,
+      "pitch": 0.6,
+      "gap": 80,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": "soft"
+    },
+    "throwBomb": {
+      "pack": "night",
+      "takes": [
+        [3.24, 0.2962],
+        [3.6, 0.2921]
+      ],
+      "group": "effects",
+      "gain": -3.5,
+      "priority": 3,
+      "voices": 2,
+      "pitch": 0.6,
+      "gap": 80,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "boom": {
+      "pack": "night",
+      "takes": [
+        [3.96, 1.0997],
+        [5.12, 1.0999],
+        [6.28, 1.0999]
+      ],
+      "group": "effects",
+      "gain": 7,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.5,
+      "gap": 80,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": "hard"
+    },
+    "dash": {
+      "pack": "start",
+      "takes": [
+        [0.8, 0.2577],
+        [1.12, 0.2582],
+        [1.44, 0.2577]
+      ],
+      "group": "effects",
+      "gain": -3.5,
+      "priority": 3,
+      "voices": 3,
+      "pitch": 0.6,
+      "gap": 80,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "hit": {
+      "pack": "start",
+      "takes": [
+        [1.76, 0.0896],
+        [1.92, 0.0907],
+        [2.08, 0.0904],
+        [2.24, 0.0905],
+        [2.4, 0.0942],
+        [2.56, 0.0915]
+      ],
+      "group": "effects",
+      "gain": -8.5,
+      "priority": 1,
+      "voices": 4,
+      "pitch": 1.2,
+      "gap": 45,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "kill": {
+      "pack": "night",
+      "takes": [
+        [8.4, 0.335],
+        [8.8, 0.335],
+        [9.2, 0.335],
+        [9.6, 0.335]
+      ],
+      "group": "effects",
+      "gain": -2,
+      "priority": 2,
+      "voices": 3,
+      "pitch": 1,
+      "gap": 60,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "hurt": {
+      "pack": "night",
+      "takes": [
+        [14.04, 0.3751],
+        [14.48, 0.3982],
+        [14.94, 0.4098],
+        [15.42, 0.3929]
+      ],
+      "group": "effects",
+      "gain": 2,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.6,
+      "gap": 120,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": "soft"
+    },
+    "down": {
+      "pack": "night",
+      "takes": [
+        [15.88, 1.3455],
+        [17.3, 1.3197]
+      ],
+      "group": "effects",
+      "gain": 4,
+      "priority": 5,
+      "voices": 2,
+      "pitch": 0.3,
+      "gap": 300,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": "hard"
+    },
+    "revive": {
+      "pack": "night",
+      "takes": [
+        [18.68, 1.609],
+        [20.36, 1.58]
+      ],
+      "group": "effects",
+      "gain": 1.5,
+      "priority": 4,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 300,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "plant": {
+      "pack": "start",
+      "takes": [
+        [2.72, 0.3237],
+        [3.12, 0.319],
+        [3.5, 0.3061],
+        [3.88, 0.3216]
+      ],
+      "group": "effects",
+      "gain": -3,
+      "priority": 2,
+      "voices": 2,
+      "pitch": 0.8,
+      "gap": 60,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "water": {
+      "pack": "start",
+      "takes": [
+        [4.28, 0.6051],
+        [4.96, 0.6143],
+        [5.64, 0.6136],
+        [6.32, 0.612]
+      ],
+      "group": "effects",
+      "gain": -4.5,
+      "priority": 2,
+      "voices": 2,
+      "pitch": 0.8,
+      "gap": 60,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "harvest": {
+      "pack": "start",
+      "takes": [
+        [7, 0.6325],
+        [7.7, 0.6229],
+        [8.4, 0.5729],
+        [9.04, 0.6184]
+      ],
+      "group": "effects",
+      "gain": -2,
+      "priority": 2,
+      "voices": 2,
+      "pitch": 0,
+      "gap": 60,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "pickup": {
+      "pack": "start",
+      "takes": [
+        [9.72, 0.2729],
+        [10.06, 0.2965],
+        [10.42, 0.2894],
+        [10.78, 0.2927],
+        [11.14, 0.2746]
+      ],
+      "group": "effects",
+      "gain": -5.5,
+      "priority": 2,
+      "voices": 2,
+      "pitch": 0,
+      "gap": 50,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "feed": {
+      "pack": "start",
+      "takes": [
+        [11.48, 1.3054],
+        [12.86, 1.2426],
+        [14.18, 1.4877],
+        [15.74, 1.4183]
+      ],
+      "group": "effects",
+      "gain": 1,
+      "priority": 3,
+      "voices": 1,
+      "pitch": 0.4,
+      "gap": 120,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": "soft"
+    },
+    "eaten": {
+      "pack": "night",
+      "takes": [
+        [22.02, 0.3454],
+        [22.44, 0.355],
+        [22.86, 0.3439]
+      ],
+      "group": "effects",
+      "gain": -1.5,
+      "priority": 3,
+      "voices": 2,
+      "pitch": 0.6,
+      "gap": 100,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "awakenCorn": {
+      "pack": "night",
+      "takes": [
+        [23.28, 1.2099],
+        [24.56, 1.1818]
+      ],
+      "group": "warnings",
+      "gain": 3,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.4,
+      "gap": 150,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "soft"
+    },
+    "awakenChili": {
+      "pack": "night",
+      "takes": [
+        [25.82, 1.432],
+        [27.32, 1.4588]
+      ],
+      "group": "warnings",
+      "gain": 3,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.4,
+      "gap": 150,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "soft"
+    },
+    "awakenPumpkin": {
+      "pack": "night",
+      "takes": [
+        [28.84, 2.1764],
+        [31.08, 2.2409]
+      ],
+      "group": "warnings",
+      "gain": 4,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.4,
+      "gap": 150,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "soft"
+    },
+    "tickWarn": {
+      "pack": "night",
+      "takes": [
+        [33.4, 0.4],
+        [33.86, 0.4],
+        [34.32, 0.4]
+      ],
+      "group": "warnings",
+      "gain": 2,
+      "priority": 4,
+      "voices": 3,
+      "pitch": 0.3,
+      "gap": 70,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "soft"
+    },
+    "waspWarn": {
+      "pack": "night",
+      "takes": [
+        [34.78, 0.4],
+        [35.24, 0.4],
+        [35.7, 0.4]
+      ],
+      "group": "warnings",
+      "gain": 2.5,
+      "priority": 4,
+      "voices": 3,
+      "pitch": 0.3,
+      "gap": 70,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "soft"
+    },
+    "cornWarn": {
+      "pack": "night",
+      "takes": [
+        [36.16, 0.4],
+        [36.62, 0.4]
+      ],
+      "group": "warnings",
+      "gain": 1,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.3,
+      "gap": 70,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "soft"
+    },
+    "chiliWarn": {
+      "pack": "night",
+      "takes": [
+        [37.08, 0.533],
+        [37.68, 0.533]
+      ],
+      "group": "warnings",
+      "gain": 2,
+      "priority": 5,
+      "voices": 2,
+      "pitch": 0.3,
+      "gap": 70,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "soft"
+    },
+    "pumpkinWarn": {
+      "pack": "night",
+      "takes": [
+        [38.28, 0.8],
+        [39.14, 0.8]
+      ],
+      "group": "warnings",
+      "gain": 3.5,
+      "priority": 5,
+      "voices": 2,
+      "pitch": 0.3,
+      "gap": 70,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": "hard"
+    },
+    "locustEat": {
+      "pack": "night",
+      "takes": [
+        [40, 1.6],
+        [41.66, 1.6]
+      ],
+      "group": "warnings",
+      "gain": -3.5,
+      "priority": 3,
+      "voices": 2,
+      "pitch": 0.4,
+      "gap": 200,
+      "distance": {
+        "full": 120,
+        "half": 200
+      },
+      "ducks": null
+    },
+    "tickBite": {
+      "pack": "night",
+      "takes": [
+        [43.32, 0.1113],
+        [43.5, 0.1146],
+        [43.68, 0.1151]
+      ],
+      "group": "effects",
+      "gain": -1.5,
+      "priority": 3,
+      "voices": 2,
+      "pitch": 0.8,
+      "gap": 70,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "waspSpit": {
+      "pack": "night",
+      "takes": [
+        [43.86, 0.1595],
+        [44.08, 0.1592],
+        [44.3, 0.1593]
+      ],
+      "group": "effects",
+      "gain": -2.5,
+      "priority": 3,
+      "voices": 3,
+      "pitch": 0.8,
+      "gap": 70,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "cornFire": {
+      "pack": "night",
+      "takes": [
+        [44.52, 0.1228],
+        [44.72, 0.123]
+      ],
+      "group": "effects",
+      "gain": -1.5,
+      "priority": 3,
+      "voices": 2,
+      "pitch": 0.6,
+      "gap": 70,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "chiliCharge": {
+      "pack": "night",
+      "takes": [
+        [44.92, 0.4695],
+        [45.46, 0.4688]
+      ],
+      "group": "effects",
+      "gain": 1.5,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.5,
+      "gap": 100,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "slam": {
+      "pack": "night",
+      "takes": [
+        [46, 0.9923],
+        [47.06, 0.9923]
+      ],
+      "group": "effects",
+      "gain": 6,
+      "priority": 4,
+      "voices": 2,
+      "pitch": 0.4,
+      "gap": 100,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": "hard"
+    },
+    "beastStep": {
+      "pack": "start",
+      "takes": [
+        [17.22, 1.2826],
+        [18.58, 1.2],
+        [19.84, 1.3246],
+        [21.24, 1.2657]
+      ],
+      "group": "effects",
+      "gain": -5.5,
+      "priority": 1,
+      "voices": 1,
+      "pitch": 0.6,
+      "gap": 400,
+      "distance": null,
+      "ducks": null
+    },
+    "beastHungry": {
+      "pack": "later",
+      "takes": [
+        [9.24, 2.2865],
+        [11.6, 2.2238]
+      ],
+      "group": "effects",
+      "gain": -1.5,
+      "priority": 3,
+      "voices": 1,
+      "pitch": 0.4,
+      "gap": 6000,
+      "distance": null,
+      "ducks": null
+    },
+    "heart": {
+      "pack": "night",
+      "takes": [
+        [52.1, 0.8177],
+        [52.98, 0.7221],
+        [53.78, 0.8294]
+      ],
+      "group": "warnings",
+      "gain": 4,
+      "priority": 5,
+      "voices": 2,
+      "pitch": 0.3,
+      "gap": 250,
+      "distance": null,
+      "ducks": "hard"
+    },
+    "step": {
+      "pack": "start",
+      "takes": [
+        [23.66, 0.1],
+        [23.82, 0.1],
+        [23.98, 0.1],
+        [24.14, 0.1],
+        [24.3, 0.1],
+        [24.46, 0.1]
+      ],
+      "group": "effects",
+      "gain": -14.5,
+      "priority": 1,
+      "voices": 2,
+      "pitch": 1.2,
+      "gap": 90,
+      "distance": {
+        "full": 60,
+        "half": 130
+      },
+      "ducks": null
+    },
+    "accept": {
+      "pack": "start",
+      "takes": [[24.86, 0.4474]],
+      "group": "interface",
+      "gain": -4.5,
+      "priority": 3,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 60,
+      "distance": null,
+      "ducks": null
+    },
+    "cancel": {
+      "pack": "start",
+      "takes": [[25.38, 0.4922]],
+      "group": "interface",
+      "gain": -4.5,
+      "priority": 3,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 60,
+      "distance": null,
+      "ducks": null
+    },
+    "choose": {
+      "pack": "start",
+      "takes": [
+        [25.94, 0.1094],
+        [26.12, 0.1394],
+        [26.32, 0.1939]
+      ],
+      "group": "interface",
+      "gain": -5.5,
+      "priority": 3,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 40,
+      "distance": null,
+      "ducks": null
+    },
+    "night": {
+      "pack": "night",
+      "takes": [[54.68, 4.5736]],
+      "group": "warnings",
+      "gain": 4.5,
+      "priority": 5,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 0,
+      "distance": null,
+      "ducks": "hard"
+    },
+    "dawn": {
+      "pack": "night",
+      "takes": [[59.32, 4.2826]],
+      "group": "warnings",
+      "gain": 3.5,
+      "priority": 5,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 0,
+      "distance": null,
+      "ducks": "hard"
+    },
+    "victory": {
+      "pack": "later",
+      "takes": [[13.9, 4.14]],
+      "group": "warnings",
+      "gain": 5.5,
+      "priority": 5,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 0,
+      "distance": null,
+      "ducks": "hard"
+    },
+    "defeat": {
+      "pack": "later",
+      "takes": [[18.12, 4.1723]],
+      "group": "warnings",
+      "gain": 5.5,
+      "priority": 5,
+      "voices": 1,
+      "pitch": 0,
+      "gap": 0,
+      "distance": null,
+      "ducks": "hard"
+    }
+  },
+  "loops": {
+    "calm": {
+      "group": "music",
+      "gain": -2.4,
+      "scenes": ["day", "won", "lost"],
+      "beat": 0.75,
+      "seconds": 48,
+      "parts": {
+        "webm": [
+          [60734, 0.1],
+          [61160, 0.16],
+          [61019, 0.16],
+          [61195, 0.16],
+          [61119, 0.16],
+          [61033, 0.16]
+        ],
+        "m4a": [
+          [84632, 0.121333],
+          [84498, 0.164],
+          [84350, 0.164],
+          [84408, 0.164],
+          [84432, 0.164],
+          [84414, 0.164]
+        ]
+      }
+    },
+    "combat": {
+      "group": "music",
+      "gain": -2.9,
+      "scenes": ["night"],
+      "beat": 0.75,
+      "seconds": 48,
+      "parts": {
+        "webm": [
+          [60763, 0.1],
+          [61044, 0.16],
+          [61123, 0.16],
+          [61034, 0.16],
+          [61051, 0.16],
+          [61122, 0.16]
+        ],
+        "m4a": [
+          [84740, 0.121333],
+          [84548, 0.164],
+          [84854, 0.164],
+          [84249, 0.164],
+          [84608, 0.164],
+          [84514, 0.164]
+        ]
+      }
+    },
+    "meadow": {
+      "group": "ambience",
+      "gain": -1.5,
+      "scenes": ["day", "won", "lost"],
+      "beat": 0,
+      "seconds": 40,
+      "parts": {
+        "webm": [
+          [30258, 0.1],
+          [30427, 0.16],
+          [33839, 0.16],
+          [36144, 0.16],
+          [36144, 0.16]
+        ],
+        "m4a": [
+          [67989, 0.121333],
+          [67951, 0.164],
+          [67991, 0.164],
+          [67827, 0.164],
+          [67905, 0.164]
+        ]
+      }
+    },
+    "crickets": {
+      "group": "ambience",
+      "gain": -1.5,
+      "scenes": ["night"],
+      "beat": 0,
+      "seconds": 40,
+      "parts": {
+        "webm": [
+          [36789, 0.1],
+          [36167, 0.16],
+          [36114, 0.16],
+          [36126, 0.16],
+          [36142, 0.16]
+        ],
+        "m4a": [
+          [68251, 0.121333],
+          [67974, 0.164],
+          [67962, 0.164],
+          [67896, 0.164],
+          [67941, 0.164]
+        ]
+      }
+    }
+  }
+}

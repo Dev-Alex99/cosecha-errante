@@ -83,23 +83,37 @@ export interface Sound {
 /** What the game is like now, for the music and the ambience. */
 export type Scene = 'day' | 'night' | 'won' | 'lost';
 
-/** Something that repeats without end. All of them run at once and in time: only how loud each one is changes. */
+/** What a recording comes in. Every browser plays one of them. */
+export type Format = 'webm' | 'm4a';
+
+/**
+ * How many bytes of the file it takes, and how many seconds of sound come in it before its place in the loop. A decoder
+ * needs a little of what comes before to give the right wave.
+ */
+export type Part = readonly [bytes: number, lead: number];
+
+/** Something that repeats without end. All of them count the time from the same moment, whether they are heard or not. */
 export interface Loop {
   group: 'music' | 'ambience';
   gain: number;
   scenes: readonly Scene[];
-  /** The part that repeats, in seconds. The file has a little more on both sides, or the join would be heard. */
-  from: number;
-  to: number;
+  /** What it takes to start again. */
+  seconds: number;
   /** It only comes in or goes out on a beat of these seconds. 0: at any time. */
   beat: number;
+  /**
+   * Its file is several, one after another, each with an equal part of the loop: this way they are decoded one at a
+   * time. `pnpm sonidos partir` cuts them without losing anything.
+   */
+  parts: Readonly<Record<Format, readonly Part[]>>;
 }
 
 /** What `set/manifest.json` says of a set of recorded sounds. AGENTS.md explains how to add one. */
 export interface Manifest {
   /**
    * The files without their extension, in the order they are downloaded: the first one with the menu already on the
-   * screen, and the rest when a game starts. Each one comes as .webm and as .m4a.
+   * screen, and the rest when a game starts. What comes before the first loop is what the first night needs. Each one
+   * comes as .webm and as .m4a.
    */
   files: readonly string[];
   sounds: Readonly<Partial<Record<SoundName, Sound>>>;

@@ -236,6 +236,12 @@ requestAnimationFrame(loop);
 
 const { library, player } = startSound(recorded);
 setUpVolume(player, controls);
+const credits = $<HTMLDialogElement>('#credits');
+credits.addEventListener('close', () => mark('close', credits));
+$('#openCredits').onclick = () => {
+  credits.showModal();
+  mark('open', credits);
+};
 document.addEventListener('click', (e) => {
   const button = (e.target as Element).closest('button');
   if (button) mark(button.id === 'leave' ? 'cancel' : 'accept', button);

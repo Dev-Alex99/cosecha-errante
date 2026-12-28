@@ -136,11 +136,13 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 
 ## Añadir un sonido
 
-1. **Nombre:** en `SOUND_NAMES` (`sound/sounds.ts`), si aún no está, y en la ficha de lo que lo hace sonar, en lugar de `'missing'`. Ahí `Sound` explica cada dato: tomas, ganancia, prioridad, voces, tono, distancia y a quién atenúa.
-2. **Sonido:** generado, una entrada en `RECIPES` (`sound/synth.ts`); grabado, en `sound/set/`: su toma dentro de un archivo `.webm` (Opus) y otro `.m4a` (AAC) iguales, sus datos en `manifest.json` y su autor, origen y licencia en `licencias.csv`. El grabado sustituye al generado del mismo nombre.
-3. **Comprueba:** `pnpm sonidos` dice qué suena con cada cosa que pasa y qué falta; `pnpm sonidos medir`, si algo empieza tarde, satura, salta al repetirse o tapa los avisos.
+**Cómo debe sonar** (carácter, niveles, mezcla, avisos, fuentes) está en [docs/SONIDO.md](docs/SONIDO.md): léelo antes.
 
-- `sound/set/` está en `.gitignore` hasta que una persona apruebe los sonidos: se prueban dejándolos ahí. Quítalos antes de `pnpm verify` y de comparar capturas o `estado.json`.
+1. **Nombre:** en `SOUND_NAMES` (`sound/sounds.ts`), si aún no está, y en la ficha de lo que lo hace sonar, en lugar de `'missing'`. Ahí `Sound` explica cada dato: tomas, ganancia, prioridad, voces, tono, distancia y a quién atenúa.
+2. **Sonido:** generado, una entrada en `RECIPES` (`sound/synth.ts`); grabado, en `sound/set/`: su toma dentro de un archivo `.webm` (Opus) y otro `.m4a` (AAC) iguales, sus datos en `manifest.json` y su autor, origen y licencia en `licencias.csv`. El grabado sustituye al generado del mismo nombre. Un bucle se añade con `pnpm sonidos partir`, que lo corta en partes; necesita `ffmpeg`.
+3. **Comprueba:** `pnpm sonidos` dice qué suena con cada cosa que pasa y qué falta; `pnpm sonidos medir`, si algo empieza tarde, satura, salta al repetirse o tapa los avisos; `pnpm sonidos avisos`, si en peleas de verdad se distinguen los que van contra ti (unos 20 s).
+
+- Un sonido grabado no se sube hasta que una persona lo oye y lo aprueba.
 - **Un aviso** va en el grupo `warnings`. Solo suena por encima de todo si va contra quien escucha: `threatens`, en la ficha del enemigo, dice en qué estados y hasta qué distancia. Empieza donde va el estado y se corta si el enemigo desaparece.
 - Quien pide un sonido no decide si se oye. Pasa dónde ocurre y, si puede morir antes de que acabe, `maker`.
 - El azar del sonido es suyo: no uses `Math.random`, que cambiaría las capturas.

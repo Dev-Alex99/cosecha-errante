@@ -4,6 +4,7 @@ Cooperativo de acción y granja para 1 a 4 jugadores, en el navegador. Cultivas 
 
 - Diseño: [docs/DISENO.md](docs/DISENO.md)
 - Guía de arte: [docs/ARTE.md](docs/ARTE.md)
+- Guía de sonido: [docs/SONIDO.md](docs/SONIDO.md)
 - Plan de 12 semanas: [docs/PLAN.md](docs/PLAN.md)
 - Para trabajar en el código: [AGENTS.md](AGENTS.md)
 
@@ -23,7 +24,7 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 | `pnpm verify` | La puerta de calidad: tipos, formato, lint, pruebas, equilibrio, build, una partida en el navegador y presupuestos de rendimiento. Registro de cada fase en `.verify/` |
 | `pnpm ver <escenario>` | Juega una situación en un navegador real y deja capturas, estado y registros en `.verify/ver/`. Sin argumentos explica sus opciones |
 | `pnpm ver <escenarios> --contra <commit>` | Juega lo mismo con el código de ese commit y con el tuyo, compara cada cuadro y enseña el primero distinto |
-| `pnpm sonidos` | Qué suena con cada cosa que pasa y qué falta. `pnpm sonidos medir` mide cada sonido y la mezcla |
+| `pnpm sonidos` | Qué suena con cada cosa que pasa y qué falta. `pnpm sonidos medir` mide cada sonido y la mezcla; `pnpm sonidos avisos`, si se distinguen en una pelea |
 | `pnpm medir` | Rendimiento, fugas, descarga y red en el peor caso, con el presupuesto al lado: falla si algo se pasa. `pnpm medir <escenario>` dice qué funciones dejan la basura; `pnpm medir red` compara reglas de red |
 | `pnpm repetir --contra <commit>` | Graba partidas de bots con el código de ese commit, las repite con el tuyo y dice el primer tick y los campos en que difieren el estado o el snapshot |
 | `pnpm repetir <archivo>` | Repite una partida guardada y muestra el hash de su estado, o el error que lanzó |

@@ -5,6 +5,8 @@ import type { Sound, SoundName } from './sounds.ts';
 export const SAMPLE_RATE = 48_000;
 /** The file the recorded ones would come in. */
 export const SYNTH = 'synth';
+/** And the one of those that are only heard until the recorded one arrives. */
+export const STAND_IN = 'stand-in';
 
 /** Tools to write a sound. `delay`, in seconds, from when the sound starts. */
 interface Pen {
@@ -50,6 +52,8 @@ const awaken: Recipe = {
     hiss(700, 0.35, 0.5, 200);
   },
 };
+
+type Sounds = Partial<Record<SoundName, Sound>>;
 
 export const RECIPES: Readonly<Partial<Record<SoundName, Recipe>>> = {
   shoot: {
@@ -278,26 +282,30 @@ const SILENCE = 0.02;
 /** Each take of the same one is this much higher or lower than the one before, as well as with another noise. */
 const TUNES = [1, 0.96, 1.04];
 
-/** Where each one goes in the only file with all of them, as if it had been downloaded. */
-export function plan(): { sounds: Partial<Record<SoundName, Sound>>; seconds: number } {
-  const sounds: Partial<Record<SoundName, Sound>> = {};
+/** Where each one goes in the only file with all of `names`, as if it had been downloaded. */
+export function plan(names: readonly SoundName[], pack: string): { sounds: Sounds; seconds: number } {
+  const sounds: Sounds = {};
   let seconds = 0;
-  for (const [name, { seconds: long, takes, write: _, ...sound }] of Object.entries(RECIPES))
-    sounds[name as SoundName] = {
+  for (const name of names) {
+    const recipe = RECIPES[name];
+    if (!recipe) continue;
+    const { seconds: long, takes, write: _, ...sound } = recipe;
+    sounds[name] = {
       ...sound,
-      pack: SYNTH,
+      pack,
       takes: Array.from({ length: takes }, () => {
         const from = seconds;
         seconds += long + SILENCE;
         return [from, long] as const;
       }),
     };
+  }
   return { sounds, seconds };
 }
 
 /** Needs no permission from the browser: nothing is heard yet. */
-export async function synthesize(): Promise<AudioBuffer> {
-  const { sounds, seconds } = plan();
+export async function synthesize(names: readonly SoundName[]): Promise<AudioBuffer> {
+  const { sounds, seconds } = plan(names, SYNTH);
   const ctx = new OfflineAudioContext(1, Math.ceil(seconds * SAMPLE_RATE), SAMPLE_RATE);
   const noise = ctx.createBuffer(1, SAMPLE_RATE / 2, SAMPLE_RATE);
   const wave = noise.getChannelData(0);

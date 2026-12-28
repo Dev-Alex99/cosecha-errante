@@ -1,8 +1,9 @@
-import type { SoundName } from '../../packages/client/src/sound/sounds.ts';
+import type { Loop, SoundName } from '../../packages/client/src/sound/sounds.ts';
+import { JOIN } from '../../packages/client/src/sound/tape.ts';
 import { MAX_VOICES, type Voice } from '../../packages/client/src/sound/voices.ts';
 import { limitOf, within, type Limit } from '../medir/budgets.ts';
 import { only, type Request, type SoundLab } from './lab.ts';
-import { RATE, joinOf, loudest, loudness, standsOut, truePeak } from './measure.ts';
+import { RATE, loudest, loudness, mismatch, standsOut, truePeak } from './measure.ts';
 import type { Order } from './page.ts';
 
 const same = (max: number): Limit => ({ max, ci: max });
@@ -13,19 +14,19 @@ export const LIMITS = {
   peak: same(-1),
   /** A sound that starts later than this, in seconds, seems to answer late. */
   silence: same(0.03),
-  /** Of the wave where a loop joins, in times what it usually moves. */
-  join: same(1.5),
+  /** Between the end of a part of a loop and what comes with the next one, which are the same moment. */
+  join: same(-3),
   /**
    * Of a processor core, with every voice sounding. The one of CI is slower and also draws the game: there it only says
    * that it is no disaster, as in `medir`.
    */
   load: { max: 0.05, ci: 0.25 },
-  /** In MB, once decoded: all of it is in memory at once. */
-  memory: same(90),
+  /** In MB, once decoded, at the worst moment: while the day turns into night, with every loop playing. */
+  memory: same(60),
 } as const satisfies Record<string, Limit>;
 
 /** Thirds of an octave in which a warning has to be over the rest, at least. */
-const BANDS = 2;
+export const BANDS = 2;
 
 export interface Check {
   ok: boolean;
@@ -70,9 +71,33 @@ export async function warningOver(lab: SoundLab, name: SoundName, crowd: readonl
     );
     return channels.map((c) => c.subarray(Math.round(at * RATE), Math.round((at + seconds / rate) * RATE)));
   };
-  const warning = await part((voice) => voice.id === id, false),
-    rest = await part((voice) => voice.id !== id, true);
+  const [warning, rest] = await Promise.all([
+    part((voice) => voice.id === id, false),
+    part((voice) => voice.id !== id, true),
+  ]);
   return { bands: standsOut(warning, rest), over: loudest(warning) - loudest(rest) };
+}
+
+/** How many parts of a loop are decoded at once: the one that is heard and the next (`Tape`). */
+const HELD = 2;
+
+/** A loop from start to end, how well its parts meet, and what it takes in memory while it plays. */
+export async function readLoop(lab: SoundLab, file: string, loop: Loop) {
+  const { parts, bytes } = lab.loaded.reels[file];
+  const step = loop.seconds / parts.length;
+  const waves = await Promise.all(parts.map((_, i) => lab.file(file, i)));
+  /** From the place of the part on, in seconds. */
+  const cut = (i: number, from: number, to: number): Float32Array[] => {
+    const [, lead] = parts[i];
+    return waves[i].map((c) => c.subarray(Math.round((lead + from) * RATE), Math.round((lead + to) * RATE)));
+  };
+  const joins = parts.map((_, i) => mismatch(cut((i + 1) % parts.length, -JOIN, 0), cut(i, step - JOIN, step)));
+  const held = Math.max(...waves.map((wave) => wave.reduce((sum, { byteLength }) => sum + byteLength, 0)));
+  return {
+    wave: waves[0].map((_, c) => Float32Array.from(waves.flatMap((__, i) => [...cut(i, 0, step)[c]]))),
+    join: Math.max(...joins),
+    bytes: bytes + held * Math.min(HELD, parts.length),
+  };
 }
 
 /** As many voices as fit, all of them long. */
@@ -110,9 +135,10 @@ const one = (value: number): string => value.toFixed(1);
 export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const checks: Check[] = [];
   const say = (ok: boolean, text: string): void => void checks.push({ ok, text });
-  const { sounds, loops, files } = lab.loaded;
+  const { sounds, loops, files, reels } = lab.loaded;
   const waves = new Map<string, Float32Array[]>();
-  for (const { file } of files) waves.set(file, await lab.file(file));
+  for (const file of files) waves.set(file, await lab.file(file));
+  let memory = [...waves.values()].flat().reduce((sum, { byteLength }) => sum + byteLength, 0);
 
   for (const [name, { pack, takes, gain }] of Object.entries(sounds)) {
     const wave = waves.get(pack);
@@ -138,16 +164,17 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
         `${one(Math.min(...levels))} a ${one(Math.max(...levels))} LUFS · empieza a los ${Math.round(silence * 1000)} ms`,
     );
   }
-  for (const [file, { from, to, gain }] of Object.entries(loops)) {
-    const wave = waves.get(file);
-    if (!wave) {
+  for (const [file, loop] of Object.entries(loops)) {
+    if (!reels[file]) {
       say(false, `${file}: no ha llegado`);
       continue;
     }
-    const join = joinOf(wave, from, to);
+    const { wave, join, bytes } = await readLoop(lab, file, loop);
+    memory += bytes;
     say(
       within(join, limitOf(LIMITS.join)),
-      `${file.padEnd(14)} bucle de ${one(to - from)} s · ${one(loudness(wave) + gain)} LUFS · salto al repetir: ${one(join)}`,
+      `${file.padEnd(14)} bucle de ${one(loop.seconds)} s en ${reels[file].parts.length} partes · ` +
+        `${one(loudness(wave) + loop.gain)} LUFS · donde se juntan se diferencian en ${one(join)} dB, como mucho ${limitOf(LIMITS.join)}`,
     );
   }
 
@@ -163,16 +190,18 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
     `${MAX_VOICES} voces a la vez: pico de ${one(peak)} dB, como mucho ${limitOf(LIMITS.peak)}`,
   );
   say(within(load, limitOf(LIMITS.load)), `${MAX_VOICES} voces a la vez: ${one(load * 100)}% de un núcleo`);
-  const memory = files.reduce((sum, { bytes }) => sum + bytes, 0) / 1e6;
-  say(within(memory, limitOf(LIMITS.memory)), `${one(memory)} de ${limitOf(LIMITS.memory)} MB en memoria`);
+  memory /= 1e6;
+  say(
+    within(memory, limitOf(LIMITS.memory)),
+    `${one(memory)} de ${limitOf(LIMITS.memory)} MB en memoria al anochecer, con todos los bucles sonando`,
+  );
 
-  for (const name of ['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn'] as const) {
-    if (!sounds[name]) continue;
-    const { bands, over } = await warningOver(lab, name, FIGHT, 0.9);
+  const warnings = (['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn'] as const).filter((n) => sounds[n]);
+  const heard = await Promise.all(warnings.map((name) => warningOver(lab, name, FIGHT, 0.9)));
+  for (const [i, { bands, over }] of heard.entries())
     say(
       bands >= BANDS,
-      `${name} contra ti, en plena pelea: se distingue en ${bands} tercios de octava, ${one(over)} dB sobre todo lo demás junto`,
+      `${warnings[i]} contra ti, en plena pelea: se distingue en ${bands} tercios de octava, ${one(over)} dB sobre todo lo demás junto`,
     );
-  }
   return checks;
 }

@@ -1,10 +1,20 @@
-import { extname } from 'node:path';
+import { basename, extname } from 'node:path';
 import type { BrowserContext } from 'puppeteer-core';
+import { readManifest } from '../sonidos/manifest.ts';
 import { unwatched } from '../ver/browser.ts';
 import type { Measures } from './budgets.ts';
 
 const ART = /^\.(png|webp|avif|jpg|svg|json)$/;
 const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
+
+/** The recorded sounds that come before the first loop: see `Manifest.files`. */
+function filesOfFirstNight(): string[] {
+  const manifest = readManifest();
+  if (!manifest) return [];
+  const { files, loops } = manifest;
+  const loop = files.findIndex((file) => loops[file]);
+  return loop < 0 ? [...files] : files.slice(0, loop);
+}
 
 /**
  * Opens the production build as a player would and adds up what reaches the browser through the network, with the headers
@@ -12,6 +22,7 @@ const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
  */
 export async function measureDownload(tabs: BrowserContext, url: string): Promise<Measures> {
   const kB = { code: 0, art: 0, audio: 0 };
+  const sounds = new Map<string, number>();
   const paths = new Map<string, string>();
   const problems: string[] = [];
   const page = await unwatched(await tabs.newPage());
@@ -28,6 +39,9 @@ export async function measureDownload(tabs: BrowserContext, url: string): Promis
     if (path === undefined) return;
     const type = ART.test(extname(path)) ? 'art' : AUDIO.test(extname(path)) ? 'audio' : 'code';
     kB[type] += bytes / 1000;
+    // Vite adds something of its own after the name.
+    const file = basename(path).replace(/-.*/, '');
+    if (type === 'audio') sounds.set(file, (sounds.get(file) ?? 0) + bytes / 1000);
   };
   // The whole size is only known at the end. A file asked for in parts counts once for each part.
   cdp.on('Network.loadingFinished', ({ requestId, encodedDataLength }) => count(requestId, encodedDataLength));
@@ -48,11 +62,14 @@ export async function measureDownload(tabs: BrowserContext, url: string): Promis
     const files = new Set(paths.values()).size;
     await page.click('#solo');
     await page.waitForNetworkIdle({ idleTime: 300 });
+    const missing = (readManifest()?.files ?? []).filter((file) => !sounds.has(file));
+    if (missing.length > 0) problems.push(`no se han pedido los sonidos ${missing.join(', ')}`);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
     return {
       code: { value: kB.code },
       art: { value: kB.art },
       initial: { value: initial, note: `${files} archivos` },
+      firstNight: { value: filesOfFirstNight().reduce((sum, file) => sum + (sounds.get(file) ?? 0), 0) },
       audio: { value: kB.audio },
     };
   } finally {

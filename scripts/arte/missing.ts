@@ -12,7 +12,7 @@ import {
   RING,
 } from '../../packages/client/src/entities/player.ts';
 import { SCREEN_CARDS, type ScreenCard } from '../../packages/client/src/entities/screen.ts';
-import { isDrawn, type Clip, type Gesture } from '../../packages/client/src/render/clips.ts';
+import type { Clip } from '../../packages/client/src/render/clips.ts';
 
 /** One thing that the game shows. */
 export interface Look {
@@ -26,10 +26,8 @@ const EVENTS = 'Sucesos';
 /** The interface is not drawn with clips: `css` or the frames of the page are enough. */
 const SCREEN = 'Interfaz';
 
-const ofClip = (clip: Clip): string[] =>
-  isDrawn(clip) ? [clip.clip, clip.resting, clip.front, clip.back].filter((name) => name !== undefined) : [];
-const ofGesture = (gesture: Gesture | null): string[] | null =>
-  gesture === null ? null : 'clip' in gesture ? ofClip(gesture) : [];
+const ofClip = ({ clip, resting, front, back }: Clip): string[] =>
+  [clip, resting, front, back].filter((name) => name !== undefined);
 /** What is optional in a card: without it, it is still to be drawn. */
 const ofName = (clip: string | null | undefined): string[] | null =>
   clip === null ? null : clip === undefined ? [] : [clip];
@@ -48,7 +46,7 @@ export function looks(): Look[] {
 
   /** On the body, and what goes with it at the place, which may be drawn for whatever they use. */
   const deed = (what: string, card: DeedCard, whose = 'Jugador'): void => {
-    add('Jugador', what, ofGesture(card.gesture));
+    add('Jugador', what, card.gesture && ofClip(card.gesture));
     if (card.show !== null || card.clip) add(whose, whose === 'Jugador' ? `${what}.effect` : 'use', ofAct(card));
   };
 
@@ -83,7 +81,7 @@ export function looks(): Look[] {
   }
   each('Corazón', heart.clips);
   each('Bestia', BEAST_CLIPS);
-  for (const [name, gesture] of Object.entries(BEAST_GESTURES)) add('Bestia', name, ofGesture(gesture));
+  each('Bestia', BEAST_GESTURES);
   add('Bestia', 'step', ofAct(STEP));
   for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))

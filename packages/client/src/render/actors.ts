@@ -13,7 +13,6 @@ export interface Actor {
   over: Figure | null;
   /** The fire on it, once it has burnt. */
   fire: Figure | null;
-  shadow: Sprite;
   bar: Sprite;
   ring: Sprite;
   /** Around the ring of a warning. */
@@ -56,7 +55,6 @@ export class Actors {
         figure: new Figure(layers, assets.sprite('px')),
         over: null,
         fire: null,
-        shadow: addSprite(layers.shadows, assets.sprite('shadow')),
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),
         edge: addSprite(layers.marks, assets.sprite('ring')),
@@ -73,7 +71,6 @@ export class Actors {
         doing: '',
         doingSince: 0,
       };
-      a.shadow.alpha = 0.35;
       a.ring.visible = a.edge.visible = false;
       this.all.set(id, a);
     }
@@ -101,7 +98,6 @@ export class Actors {
       a.figure.destroy();
       a.over?.destroy();
       a.fire?.destroy();
-      a.shadow.destroy();
       a.bar.destroy();
       a.ring.destroy();
       a.edge.destroy();

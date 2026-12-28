@@ -127,3 +127,12 @@ it('lo que se mueve lo dice su ficha, y nada se mueve para quien pide calma', ()
   calm = true;
   expect(show(move)).toBe(0);
 });
+
+it('ningún movimiento quita de su sitio lo que mueve, ni esconde lo que dice', () => {
+  const frames = Object.values<ScreenCard>(before).flatMap(({ motion }) =>
+    motion && motion !== 'css' ? motion.frames : [],
+  );
+  expect(frames.length).toBeGreaterThan(10);
+  // style.css centres some of them with `translate`, and a page that is not being painted stays in the first frame.
+  expect(frames.filter((frame) => 'translate' in frame || 'opacity' in frame)).toEqual([]);
+});

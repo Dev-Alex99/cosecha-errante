@@ -47,7 +47,7 @@ Vive en dos archivos con el mismo nombre: en `packages/shared/src/content/`, sus
 
 1. **Id:** en `ids.ts`, el primero libre de los reservados para su familia. Un id no cambia ni se reutiliza nunca.
 2. **Archivos:** `crops/<cultivo>.ts` con `enemies/awakened-<cultivo>.ts`, o `enemies/<enemigo>.ts`. Lo que hacen varios enemigos está en `enemies/moves.ts`.
-3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings/` ([cómo](#dibujar-un-clip)). `art/drawings.ts` son los de antes, imágenes quietas que mueve el código, y se vacía según llegan clips. `pnpm romper` no quita píxeles de ninguno.
+3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings/` ([cómo](#dibujar-un-clip)). `art/drawings.ts` son los de antes, imágenes quietas: solo quedan las del suelo y el paisaje. `pnpm romper` no quita píxeles de ninguno.
 4. **Registro:** los dos `index.ts`, el de `content/` y el de `entities/`. `pnpm typecheck` nombra lo que falte.
 5. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
 
@@ -128,7 +128,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Cuál suena, cuál se descarta y cuál se corta | `sound/voices.ts` |
 | Volúmenes, atenuación y limitador | `sound/mixer.ts` |
 | Cuándo suena un estado | `sound/states.ts` |
-| La bestia: humores, pasos y reacciones | `entities/beast.ts` |
+| La bestia: humores, pasos y reacciones | `entities/beast.ts`. Su cabeza es un solo dibujo al que se le mueven ojo y mandíbula: un gesto nuevo casi no ocupa |
 | Lo que se mueve y suena en la interfaz | `entities/screen.ts` |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 

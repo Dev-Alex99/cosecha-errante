@@ -26,6 +26,14 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-28: el nido fue primero un montón de bandas con punta y parecía un excremento. Ahora es una cúpula con chimeneas. Mira la silueta sola antes de seguir.
 - 2026-12-28: `clip` de un suceso puede depender de su dato, como el sonido: la piedra que rebota en un nido y la que le hace daño se ven distintas.
 
+### Cultivos, bestia y corazón (issues #77, #78 y #79)
+
+- 2026-12-28: la cabeza de la bestia es un solo dibujo; ojo y mandíbula son otras capas que se mueven encima. Sus diez clips ocupan unos pocos kB: dibujada entera en cada fotograma, no cabía en la descarga.
+- 2026-12-28: la llamarada era una nube de partículas que no decía hasta dónde quema. Ahora son lenguas de fuego repartidas por el cono de verdad (`spots`).
+- 2026-12-28: el corazón fue primero un fruto con rabo y hojas, y se leía como una manzana. Lo que lo hace corazón es la hendidura y la punta.
+- 2026-12-28: los movimientos de la interfaz no usan `opacity` ni `translate`. El aviso de conexión nacía transparente y perdía su sitio: `style.css` ya lo centra con `translate`.
+- 2026-12-28: pintar los dibujos se abarató un 30% porque su prueba no cabía en 5 s en CI: un boceto solo recorre lo que tiene pintado.
+
 ## Luz (`c6463cb`, PR #44)
 
 - 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.

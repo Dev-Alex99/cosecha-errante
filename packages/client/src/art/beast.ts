@@ -62,31 +62,6 @@ export function hide(w: number, h: number, extra?: (x: number, y: number) => [nu
   });
 }
 
-export function head(): Img {
-  const w = 104,
-    h = 84;
-  const eye =
-    (cy: number) =>
-    (x: number, y: number): [number, number, number] | null => {
-      const d = Math.hypot((x - 66) / 9, (y - cy) / 7);
-      if (d > 1) return null;
-      if (d > 0.8) return hex('#24303a');
-      if (Math.hypot(x - 69, y - cy) < 3.4) return hex('#2a1b2d');
-      return Math.hypot(x - 63, y - cy + 3) < 1.6 ? hex('#ffffff') : hex('#ffcf56');
-    };
-  const a = eye(20),
-    b = eye(64);
-  return hide(
-    w,
-    h,
-    (x, y) =>
-      a(x, y) ??
-      b(x, y) ??
-      (x > 90 && Math.abs(Math.abs(y - 42) - 8) < 2 ? hex('#24303a') : null) ??
-      (x > 26 && x < 30 && Math.abs(y - 42) < 26 && noise(x, y, 4) > 0.3 ? hex('#3f5a58') : null),
-  );
-}
-
 export function ground(): Img {
   const S = 256,
     c = ['#54684a', '#5f7550', '#6b8357', '#7b9160'].map(hex),

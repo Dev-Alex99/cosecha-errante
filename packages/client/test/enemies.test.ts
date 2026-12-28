@@ -5,7 +5,7 @@ import { clipsOf, type Assets, type ClipArt, type Frame } from '../src/art/atlas
 import packed from '../src/art/packed/common.json' with { type: 'json' };
 import { timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
-import { createStance, play, ticksInto, toBlow, fromBlow } from '../src/render/clips.ts';
+import { createStance, fromBlow, play, stride, ticksInto, toBlow } from '../src/render/clips.ts';
 import { Actors } from '../src/render/actors.ts';
 import { Enemies } from '../src/render/enemies.ts';
 import { Figure } from '../src/render/figure.ts';
@@ -245,27 +245,22 @@ it('lo que se dibuja una vez va donde se dice, a su altura y hacia su lado, y qu
   expect(look()).toEqual([[6, 70, 1, 70, 0.25, 0.75]]);
 });
 
-it('una imagen quieta se sujeta por donde se dice y mide lo que mide', () => {
-  const figure = new Figure(scene.layers, Texture.EMPTY, { hold: 0.5 });
+it('un cuerpo no se ve hasta que se dibuja, mide lo que su entidad y no gasta en las capas que no tiene', () => {
+  const figure = new Figure(scene.layers, Texture.EMPTY);
   expect(figure.body.visible).toBe(false);
   figure.draw(art(1), 0, 0, 0, createStance());
-  // Without the layers it does not have.
   expect([scene.layers.bodies, scene.layers.shadows].map((l) => l.children.length)).toEqual([1, 0]);
   expect(figure.height).toBe(9);
-  figure.body.rotation = 1;
-  figure.hide();
-  figure.still(image('one'), 1, 2, { ...createStance(), flip: -1 }, 0x112233);
-  expect(figure.body).toMatchObject({ visible: true, texture: image('one'), rotation: 0, tint: 0x112233 });
-  expect([figure.body.anchor.x, figure.body.anchor.y, figure.body.scale.x]).toEqual([0.5, 0.5, -1]);
-  expect(figure.height).toBe(figure.body.height);
 });
 
-it('cada clip lleva su tiempo: el que se repite, el de la página; el que no, el de su estado; el del golpe, el del golpe', () => {
-  const stance = { ...createStance(), time: 10, id: 2, age: 4, left: 1 };
+it('cada clip lleva su tiempo: el que se repite, el de la página; el de los pasos, el de la bestia; el que no, el de su estado; el del golpe, el del golpe', () => {
+  const stance = { ...createStance(), time: 10, id: 2, age: 4, left: 1, steps: 3 };
   const once: ClipArt = { ...art(1), timeline: timelineOf({ ticks: [3, 3], loop: false, impact: 1 }) },
     loop: ClipArt = { ...art(1), timeline: timelineOf({ ticks: [3, 3], loop: true, impact: null }) };
   expect(ticksInto(play('tick.walk'), once, stance)).toBe(4);
   expect(ticksInto(play('tick.walk'), loop, stance)).toBe(310);
+  // Two steps in each turn.
+  expect(ticksInto(stride('beast.walk'), loop, stance)).toBe(9);
   expect(ticksInto(toBlow('tick.bite'), once, stance)).toBe(2);
   expect(ticksInto(fromBlow('tick.bite'), once, stance)).toBe(7);
 });

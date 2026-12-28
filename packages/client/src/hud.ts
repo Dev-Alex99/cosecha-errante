@@ -14,7 +14,6 @@ import { alarmText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
-import { pictureOf } from './render/clips.ts';
 import { play } from './sound/audio.ts';
 
 /** Shows and sounds something of the interface, on whatever it is about. */
@@ -39,7 +38,7 @@ export class Hud {
       box.className = 'slot';
       const icon = document.createElement('canvas');
       icon.width = icon.height = 16;
-      const img = assets.image(pictureOf(CROP_CARDS[crop].pickup.lie));
+      const img = assets.image(CROP_CARDS[crop].pickup.lie.clip);
       icon.getContext('2d')!.drawImage(img, Math.floor((16 - img.width) / 2), Math.floor((16 - img.height) / 2));
       const count = document.createElement('b'),
         label = document.createElement('small');

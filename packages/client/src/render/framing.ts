@@ -1,3 +1,5 @@
+import { ARENA_RX } from '@ce/shared';
+
 /**
  * Enemies, warnings and shots are designed for a screen that shows at least this much of the world, in units. It is a
  * little less than 640x360 so that a window with the bars of the browser keeps the scale of the full screen.
@@ -5,6 +7,15 @@
 export const MIN_VIEW = { width: 560, height: 300 } as const;
 /** How much more than that the tighter side may show, so that nobody ends up too small to be seen. */
 const MAX_EXTRA = 1.5;
+
+/** Beyond the farm there is nothing to see, but for the head of the beast when somebody comes near its mouth. */
+const EDGE = 70,
+  HEAD = 150;
+/** Up to which point of the world the screen may show on each side, with the player there. */
+export const lastSeen = (x: number): { left: number; right: number } => ({
+  left: -ARENA_RX - EDGE,
+  right: ARENA_RX + EDGE + (HEAD - EDGE) * Math.max(0, Math.min(1, (x - 150) / 80)),
+});
 
 /** The menu shows the whole beast. */
 export const menuScale = (width: number, height: number): number => Math.min(width / 1150, height / 520);

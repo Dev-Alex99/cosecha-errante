@@ -34,10 +34,7 @@ export class Shots {
 
   private drawOne(kind: ShotKind, x: number, y: number, life: number): void {
     const { assets, layers, lights } = this.scene;
-    const s = (this.figures[this.used] ??= new Figure(layers, assets.sprite('px'), {
-      parent: layers.shots,
-      hold: 0.5,
-    }));
+    const s = (this.figures[this.used] ??= new Figure(layers, assets.sprite('px'), layers.shots));
     this.used++;
     const { clip, light, arc } = SHOT_CARDS[kind];
     this.stance.left = life;

@@ -47,7 +47,6 @@ export class Farm {
       }
       const card = CROP_CARDS[plot.crop];
       this.stance.id = i;
-      this.stance.progress = plot.progress;
       pose(assets, plant, card.clips[growth], x, y + 6, this.stance);
       plant.depth = y + 5;
       const light = card.lights[growth];

@@ -2,7 +2,6 @@ import { Ev, MOUTH, type CropKind, type EnemyKind, type GameEvent } from '@ce/sh
 import type { Act, Ending } from './card.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
-import { pictureOf } from '../render/clips.ts';
 import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
 
 type EventKind = (typeof Ev)[keyof typeof Ev];
@@ -13,68 +12,64 @@ export const ENDINGS: Readonly<Partial<Record<EventKind, Ending>>> = {
   [Ev.Eaten]: 'eaten',
   [Ev.Awaken]: 'awaken',
 };
-const drawn = (crop: number, how: Ending): boolean => Boolean(CROP_CARDS[crop as CropKind].endings[how]);
-
-const fruit = (crop: number) => pictureOf(CROP_CARDS[crop as CropKind].pickup.lie);
+const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
 /** All of them but the blows an enemy takes and its death, which are in its card. */
 const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev.Hit>, Act>> = {
   [Ev.Boom]: boom,
   [Ev.Plant]: {
-    show: (fx, x, y) => fx.puff(x, y, 0x7b4e33, 6, 34, 60),
+    show: null,
+    clip: 'event.plant',
     sound: 'plant',
   },
   [Ev.Water]: {
-    show: (fx, x, y) => fx.puff(x, y - 6, 0x6fc7d1, 10, 40, 120),
+    show: null,
+    clip: 'event.water',
     sound: 'water',
   },
   [Ev.Harvest]: {
     show(fx, x, y, crop) {
-      if (!drawn(crop, 'harvested')) fx.puff(x, y - 6, 0x9ce070, 8, 55);
       fx.add(fruit(crop), x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 });
     },
     sound: 'harvest',
   },
   [Ev.Feed]: {
-    show(fx, x, y, crop) {
-      fx.add(fruit(crop), MOUTH.x + 26, 0, { vx: 90, life: 0.4, from: 1, to: 0.4 });
-      fx.puff(x + 20, y, 0xffe28a, 5, 40);
-    },
+    // Up in the air and into its mouth, which shuts on it.
+    show: (fx, _x, _y, crop) => fx.add(fruit(crop), MOUTH.x + 26, -6, { vx: 290, vy: -90, g: 520, life: 0.43 }),
+    clip: null,
     beast: 'eat',
     sound: 'feed',
   },
   [Ev.Awaken]: {
-    show(fx, x, y, crop) {
+    show(fx, x, y) {
       fx.jolt(4);
-      if (!drawn(crop, 'awaken')) fx.puff(x, y, 0x7b4e33, 16, 90, 90);
       fx.add('ring', x, y, { from: 0.1, to: 0.8, life: 0.4, tint: 0xff5040 });
     },
     sound: (crop) => CROP_CARDS[crop as CropKind].sounds.awaken,
   },
   [Ev.PlayerHurt]: {
-    show: (fx, x, y) => fx.puff(x, y - 6, 0xe5483f, 8, 70),
+    show: null,
+    clip: 'event.hurt',
     sound: 'hurt',
   },
   [Ev.Down]: {
-    show: (fx, x, y) => fx.puff(x, y, 0xffffff, 14, 60),
+    show: null,
+    clip: 'event.down',
     sound: 'down',
   },
   [Ev.Revive]: {
-    show: (fx, x, y) => fx.add('ring', x, y, { from: 0.1, to: 0.7, life: 0.4, tint: 0x9ce070 }),
+    show: null,
+    clip: 'event.revive',
     sound: 'revive',
   },
   [Ev.HeartHurt]: {
-    show(fx) {
-      fx.jolt(3);
-      fx.puff(0, -8, 0xe5483f, 8, 70);
-    },
+    show: (fx) => fx.jolt(3),
+    clip: 'heart.hurt',
     beast: 'pain',
     sound: 'heart',
   },
   [Ev.Eaten]: {
-    show(fx, x, y, crop) {
-      if (!drawn(crop, 'eaten')) fx.puff(x, y - 4, 0x74b84c, 12, 60, 60);
-    },
+    show: null,
     sound: 'eaten',
   },
   [Ev.Slam]: slam,
@@ -82,7 +77,8 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
   [Ev.Night]: { show: null, clip: null, sound: 'night' },
   [Ev.Dawn]: { show: null, clip: null, sound: 'dawn' },
   [Ev.Pickup]: {
-    show: (fx, x, y) => fx.puff(x, y - 4, 0xffe28a, 4, 30),
+    show: null,
+    clip: 'event.pickup',
     sound: 'pickup',
   },
 };

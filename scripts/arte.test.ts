@@ -353,6 +353,8 @@ describe('the table of what is missing', () => {
           'Maíz despierto',
           'Chile',
           'Chile despierto',
+          'Calabaza',
+          'Calabaza despierta',
         ].includes(who) || /Kernel|Pebble|Spit/.test(what),
     );
     expect(finished.length).toBeGreaterThan(25);

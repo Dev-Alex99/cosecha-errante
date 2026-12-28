@@ -135,6 +135,8 @@ export interface CropCard {
 
 export interface ShotCard {
   clip: Clip;
+  /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */
+  arc?: { ticks: number; height: number };
   light: Light | null;
   /** When it leaves. */
   sound: Cue;

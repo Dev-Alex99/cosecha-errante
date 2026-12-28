@@ -1,17 +1,11 @@
 import { BOMB } from '@ce/shared';
-import { lob, seen, struggle, swell } from '../../render/clips.ts';
+import { play, seen } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { Act, CropCard, ShotCard } from '../card.ts';
-import { PLANT_LIGHTS, PLANT_SOUNDS, SPROUTS, lootOf } from './common.ts';
+import { PLANT_LIGHTS, PLANT_SOUNDS, plantClips } from './common.ts';
 
 export const pumpkin: CropCard = {
-  clips: {
-    ...SPROUTS,
-    ripe: { sprite: 'ripePumpkin', motion: swell },
-    restless: { sprite: 'ripePumpkin', motion: struggle },
-  },
-  endings: {},
-  pickup: lootOf('ripePumpkin'),
+  ...plantClips('pumpkin'),
 
   lights: PLANT_LIGHTS,
 
@@ -20,7 +14,8 @@ export const pumpkin: CropCard = {
 };
 
 export const bomb: ShotCard = {
-  clip: { sprite: 'bomb', motion: lob(BOMB.flight) },
+  clip: play('bomb.fly'),
+  arc: { ticks: BOMB.flight, height: 26 },
   light: null,
   // Throwing it is what should sound, and it lands with an event.
   sound: 'silent',
@@ -34,10 +29,7 @@ export const boom: Act = {
   show(fx, x, y) {
     fx.jolt(6);
     fx.flash(x, y, BOOM_FLASH);
-    fx.add('glow', x, y, { from: 0.9, to: 0.3, life: 0.3, tint: 0xffc060 });
-    fx.add('ring', x, y, { from: 0.2, to: 1, life: 0.28, tint: 0xffe0a0 });
-    fx.puff(x, y, 0xf28c38, 18, 130);
-    fx.puff(x, y, 0x6b4433, 10, 70);
   },
+  clip: 'bomb.boom',
   sound: 'boom',
 };

@@ -1,13 +1,10 @@
-import type { ClipName, SpriteName } from '../../art/atlas.ts';
-import { brace, hop, type Overlay, type Still } from '../../render/clips.ts';
+import type { ClipName } from '../../art/atlas.ts';
+import type { Overlay } from '../../render/clips.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
 import type { Act, Burning, EnemyCard } from '../card.ts';
 
 // What several enemies share. What only one has is in its own file.
-
-export const walking = (sprite: SpriteName): Still => ({ sprite, motion: hop });
-export const warning = (sprite: SpriteName): Still => ({ sprite, motion: brace, tint: 0xffd0a0 });
 
 export const COMMON_SOUNDS = {
   walk: 'missing',
@@ -16,7 +13,6 @@ export const COMMON_SOUNDS = {
 } as const satisfies Record<string, Cue>;
 
 /** Of the awakened plants that nobody attends. */
-export const looseClips = (sprite: SpriteName) => ({ loose: walking(sprite), gnaw: warning(sprite) });
 export const LOOSE_ALARMS = { loose: true, gnaw: true } as const;
 export const LOOSE_SOUNDS = { loose: 'missing', gnaw: 'missing' } as const satisfies Record<string, Cue>;
 

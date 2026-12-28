@@ -340,6 +340,12 @@ describe('the table of what is missing', () => {
       'use',
     ]);
     expect(of('Sucesos')).toContain('Boom');
+    // Those that are finished: whatever they lose from now on is a mistake.
+    const finished = all.filter(
+      ({ who, what }) => ['Garrapata', 'Maíz', 'Maíz despierto'].includes(who) || /Kernel/.test(what),
+    );
+    expect(finished.length).toBeGreaterThan(25);
+    expect(finished.filter(({ clips }) => clips?.length === 0)).toEqual([]);
     // What ends a plant is of its crop, and the gesture of using it, of whoever uses it.
     expect(of('Sucesos')).not.toContain('Harvest');
     expect(of('Jugador')).toContain('Use.Maíz');

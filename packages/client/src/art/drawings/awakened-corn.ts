@@ -179,7 +179,7 @@ function corn(how: Doing = {}): Required<Pose> {
     else
       for (const dx of [-3, -1, 1]) {
         body.rect(jaw.x + dx, jaw.y - 0.6 - mouth, 1, 2, GRAIN[4]);
-        if (mouth > 0.5) body.rect(jaw.x + dx + 0.5, jaw.y + 2.4 + mouth, 1, 1, GRAIN[4]);
+        body.rect(jaw.x + dx + 0.5, jaw.y + 2.4 + mouth, 1, 1, GRAIN[4]);
       }
   } else {
     body.rect(jaw.x - 3, jaw.y - 1, 7, 3, MAW[0]);

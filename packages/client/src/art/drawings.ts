@@ -32,7 +32,7 @@ export const PAL: Record<string, string> = {
   D: '#5a3626',
 };
 /** They are told apart with any colour blindness: docs/ARTE.md. */
-export const PLAYER_COLORS = ['#2f4fa8', '#86c8ff', '#f6c85a', '#ffffff'] as const;
+export const PLAYER_COLORS = ['#86c8ff', '#f6c85a', '#ffffff', '#2f4fa8'] as const;
 
 export interface Drawing {
   rows: string[];

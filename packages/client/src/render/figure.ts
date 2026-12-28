@@ -17,42 +17,29 @@ const OVER = { legs: -0.001, team: 0.001, mark: 0.002, glow: 0.003 } as const;
  */
 export class Figure {
   readonly body: Sprite;
-  /** Of its entity, when it is drawn. */
-  private tall = 0;
+  /** From the feet to the top of its entity, for what goes over it. */
+  height = 0;
   private readonly rest: Partial<Record<Exclude<LayerName, 'body'>, Sprite>> = {};
   /** Those that stand among the bodies: none if it has another parent. */
   private readonly standing: Standing[] = [];
   private readonly layers: Layers;
   private readonly parent: Container | null;
-  private readonly hold: number;
 
-  /**
-   * Another `parent` for what does not stand among the bodies. `hold` is the height a still image is held by, from 0
-   * (its top) to 1: a clip brings its own.
-   */
-  constructor(layers: Layers, empty: Texture, { parent, hold = 1 }: { parent?: Container; hold?: number } = {}) {
+  /** Another `parent` for what does not stand among the bodies. */
+  constructor(layers: Layers, empty: Texture, parent: Container | null = null) {
     this.layers = layers;
-    this.parent = parent ?? null;
-    this.hold = hold;
+    this.parent = parent;
     this.body = this.add(empty, 0);
     this.body.visible = false;
   }
 
   private add(texture: Texture, over: number): Sprite {
     const s = new Sprite(texture);
-    if (this.parent) this.parent.addChild(s);
+    // Without a crowd to sort them, each one goes to its place from the start.
+    if (this.parent)
+      this.parent.addChildAt(s, over < 0 ? this.parent.getChildIndex(this.body) : this.parent.children.length);
     else this.standing.push(this.layers.crowd.add(s, over));
     return s;
-  }
-
-  /** From the feet to the top, for what goes over it. */
-  get height(): number {
-    return this.tall || this.body.height;
-  }
-
-  /** Whether it brings its own shadow. */
-  get grounded(): boolean {
-    return this.rest.ground?.visible ?? false;
   }
 
   private place(s: Sprite, frame: Frame | null, x: number, y: number, flip: number, tint: number): void {
@@ -92,7 +79,7 @@ export class Figure {
       if (stance.mark) mark.texture = stance.mark;
     }
     if (glow) this.place(glow, layers.glow?.[frame] ?? null, x, y - lift, flip, 0xffffff);
-    this.tall = height;
+    this.height = height;
   }
 
   /** Its legs, which can be those of another clip. */
@@ -101,28 +88,9 @@ export class Figure {
     if (legs) this.place(legs, frame, x, y - lift, flip, 0xffffff);
   }
 
-  /** A single image. */
-  still(texture: Texture, x: number, y: number, { flip, lift }: Stance, tint: number): void {
-    // Not `hide`: Pixi does a lot of work again when something is seen or stops being seen, even within a frame.
-    this.hideRest();
-    const { body } = this;
-    body.visible = true;
-    body.texture = texture;
-    body.anchor.set(0.5, this.hold);
-    body.position.set(x, y - lift);
-    body.scale.set(flip, 1);
-    body.rotation = 0;
-    body.tint = tint;
-    this.tall = 0;
-  }
-
   hide(): void {
-    this.body.visible = false;
-    this.hideRest();
-  }
-
-  private hideRest(): void {
     const { ground, legs, team, mark, glow } = this.rest;
+    this.body.visible = false;
     if (ground) ground.visible = false;
     if (legs) legs.visible = false;
     if (mark) mark.visible = false;

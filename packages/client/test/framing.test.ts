@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_VIEW, gameScale } from '../src/render/framing.ts';
+import { MOUTH } from '@ce/shared';
+import { MIN_VIEW, gameScale, lastSeen } from '../src/render/framing.ts';
 
 describe('cuánto mundo se ve', () => {
   it('nunca es menos de 560x300, en ninguna ventana ni con ningún zoom', () => {
@@ -39,4 +40,15 @@ describe('cuánto mundo se ve', () => {
   it('en un móvil en vertical se ve todo el ancho', () => {
     expect(390 / gameScale(390, 844, 2)).toBeGreaterThanOrEqual(MIN_VIEW.width);
   });
+});
+
+it('la cabeza de la bestia entra en la pantalla al acercarse a su boca, poco a poco', () => {
+  const at = [-250, 0, 150, 190, MOUTH.x, 290].map((x) => lastSeen(x).right);
+  expect(at.slice(0, 3)).toEqual([370, 370, 370]);
+  expect(at[3]).toBeGreaterThan(370);
+  expect(at[3]).toBeLessThan(at[4]);
+  expect(at.slice(4)).toEqual([450, 450]);
+  // Whoever feeds it is still on the screen, also on the smallest one.
+  expect(at[4] - MIN_VIEW.width).toBeLessThan(MOUTH.x - 100);
+  expect(lastSeen(290).left).toBe(-370);
 });

@@ -1,5 +1,5 @@
 import { Application, Container, TilingSprite } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, type EnemyKind } from '@ce/shared';
+import { ARENA_RY, type EnemyKind } from '@ce/shared';
 import { buildAssets, loadSheet, type Assets } from '../art/atlas.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
@@ -7,7 +7,7 @@ import { aimOf } from '../entities/player.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
-import { gameScale, menuScale } from './framing.ts';
+import { gameScale, lastSeen, menuScale } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -136,9 +136,9 @@ export class View {
     if (f) {
       tx = f.x + Math.cos(f.aim) * 16;
       ty = f.y + Math.sin(f.aim) * 10;
-      const mx = Math.max(0, ARENA_RX + 70 - w / 2),
+      const { left, right } = lastSeen(f.x),
         my = Math.max(0, ARENA_RY + 48 - h / 2);
-      tx = Math.max(-mx, Math.min(mx, tx));
+      tx = Math.max(Math.min(0, left + w / 2), Math.min(Math.max(0, right - w / 2), tx));
       ty = Math.max(-my, Math.min(my, ty));
     }
     const k = 1 - Math.exp(-dt * 7);

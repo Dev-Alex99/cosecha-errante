@@ -5,7 +5,7 @@ import type { Frame } from '../art/atlas.ts';
 import type { Bearing } from '../entities/card.ts';
 import { MARK, PLAYER_CARDS, PLAYER_HURT, RING, bearingOf, deedCard } from '../entities/player.ts';
 import { Actors, showBar, showHurt, type Actor } from './actors.ts';
-import { clipOf, createStance, isDrawn, pose, ticksInto, type Clip, type View } from './clips.ts';
+import { clipOf, createStance, pose, ticksInto, type Clip, type View } from './clips.ts';
 import { addSprite, type Scene } from './layers.ts';
 import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameData } from './moment.ts';
 
@@ -103,8 +103,6 @@ export class Players {
     showHurt(this.scene, s, PLAYER_HURT.clip, stance);
     const dashing = body.dashT > 0;
     s.figure.alpha = body.absent ? 0.35 : p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0 ? 0.45 : 1;
-    // Each of their clips brings its own.
-    s.shadow.visible = false;
     s.ring.visible = true;
     s.ring.position.set(x, y + 5);
     const ring = body.downed ? null : this.rings[p.id];
@@ -126,7 +124,7 @@ export class Players {
     stance.age = busy ? age : (time - s.doingSince) * TICK_RATE;
     pose(assets, s.figure, busy ? gesture : clip, s.x, s.y + FEET, stance);
     // Their hands are busy, but their legs still walk.
-    if (busy && bearing === 'walk' && isDrawn(clip)) {
+    if (busy && bearing === 'walk') {
       const art = assets.clip(clipOf(clip, stance));
       s.figure.step(
         art.layers.legs?.[frameAt(art.timeline, ticksInto(clip, art, stance))] ?? null,

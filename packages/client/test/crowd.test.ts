@@ -60,15 +60,12 @@ it('todos los sprites tienen la misma forma, hagan lo que hagan, y todas las cap
     layers: { ground: frame, legs: frame, body: frame, team: frame, mark: frame, glow: frame },
     height: 9,
   };
-  const stance = { ...clips.createStance(), moving: true, progress: 0.4, age: 3, left: 5, time: 1.3, mark: texture };
-  for (const parent of [undefined, layers.shots]) {
-    const figure = new Figure(layers, texture, { parent });
+  const stance = { ...clips.createStance(), moving: true, steps: 0.4, age: 3, left: 5, time: 1.3, mark: texture };
+  for (const parent of [null, layers.shots]) {
+    const figure = new Figure(layers, texture, parent);
     figure.draw(art, 0, 1.5, 2.5, stance);
     figure.depth = 2.5;
     figure.alpha = 0.5;
-    figure.still(texture, 1.5, 2.5, stance, 0xff0000);
-    for (const motion of [clips.hop, clips.brace, clips.lie, clips.swell, clips.struggle, clips.blink, clips.lob(4)])
-      motion(figure.body, stance);
     figure.hide();
   }
   // Legs, body, team, mark and glow, each figure in its place.

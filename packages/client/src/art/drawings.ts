@@ -41,29 +41,6 @@ export interface Drawing {
 }
 
 export const DRAWINGS = {
-  heart: {
-    mirror: true,
-    rows: [
-      '.....XX....',
-      '...rrrXX...',
-      '..rrrrrrX..',
-      '.rrwrrrrrXX',
-      '.rwwrrrrrrX',
-      '.rwrrrrrrrr',
-      '.rrrrrrrrrr',
-      '.Rrrrrrrrrr',
-      '..Rrrrrrrrr',
-      '..RRrrrrrrr',
-      '...RRrrrrrr',
-      '....RRrrrrr',
-      '.....RRrrrr',
-      '.....XRRrrr',
-      '....XX.RRrr',
-      '...XX...RRr',
-      '..XX..X..RR',
-      '......XX...',
-    ],
-  },
   soilDry: {
     outline: false,
     rows: [

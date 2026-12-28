@@ -1,13 +1,16 @@
 import type { Phase } from '@ce/shared';
-import { arrive, beat, bow, die, gulp, limp, nod, plead, shudder, type Clip, type Gesture } from '../render/clips.ts';
+import { play, stride, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
 import type { Cue } from '../sound/audio.ts';
 import type { Act } from './card.ts';
 
 export const heart: { clips: Readonly<Record<'beat' | 'weak', Clip>>; light: Light } = {
-  clips: { beat: { sprite: 'heart', motion: beat }, weak: { sprite: 'heart', motion: limp } },
+  clips: { beat: play('heart.beat'), weak: play('heart.weak') },
   light: { radius: 150, color: 0xffb090, night: 1, halo: 0, up: 8 },
 };
+
+/** Its eye, at night. */
+export const BEAST_EYE: Light = { radius: 40, color: 0xffe0a0, night: 0.9, halo: 0, up: 0 };
 
 /** What the beast goes on doing. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. */
 export type Mood = 'rest' | 'walk' | 'trot' | 'hungry' | 'stop' | 'arrive' | 'die';
@@ -17,13 +20,13 @@ export type Reaction = 'eat' | 'pain' | 'go';
 
 /** What its head shows, and the sound each mood starts with. */
 export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
-  rest: { sprite: 'head', motion: nod },
-  walk: { sprite: 'head', motion: nod },
-  trot: { sprite: 'head', motion: nod },
-  hungry: { sprite: 'head', motion: plead },
-  stop: { sprite: 'head', motion: bow },
-  arrive: { sprite: 'head', motion: arrive },
-  die: { sprite: 'head', motion: die },
+  rest: play('beast.rest'),
+  walk: stride('beast.walk'),
+  trot: stride('beast.trot'),
+  hungry: play('beast.hungry'),
+  stop: play('beast.stop'),
+  arrive: play('beast.arrive'),
+  die: play('beast.die'),
 };
 export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   rest: 'silent',
@@ -35,14 +38,14 @@ export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   arrive: 'missing',
   die: 'missing',
 };
-export const BEAST_GESTURES: Readonly<Record<Reaction, Gesture>> = {
-  eat: { motion: gulp, ticks: 16 },
-  pain: { motion: shudder, ticks: 14 },
-  go: { motion: gulp, ticks: 20 },
+export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
+  eat: play('beast.eat'),
+  pain: play('beast.pain'),
+  go: play('beast.go'),
 };
 
-/** Each time that two of its feet touch the ground. */
-export const STEP: Act = { show: null, sound: 'beastStep' };
+/** Each time that two of its feet touch the ground. Its legs and its head already show it. */
+export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
 
 /** What no event tells. Eating is in that of feeding it, and most of its pain in that of the blow to the heart. */
 export const beast = {

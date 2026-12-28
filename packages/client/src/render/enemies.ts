@@ -5,7 +5,7 @@ import type { Burning } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { victimOf } from '../entities/victim.ts';
 import { Actors, showAlarm, showBar, showHurt, showWarning, type Actor } from './actors.ts';
-import { createStance, isDrawn, pose } from './clips.ts';
+import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
 import { arrived, lerp, present, stateAt, type FrameData } from './moment.ts';
@@ -89,9 +89,6 @@ export class Enemies {
     s.figure.depth = y;
     if (e.hurt) s.figure.body.tint = card.hurt.tint;
     showHurt(this.scene, s, card.hurt.clip, stance);
-    s.shadow.visible = !s.figure.grounded;
-    s.shadow.position.set(x, y + FEET);
-    s.shadow.scale.set(def.radius / 9);
     showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, e.hp < 1);
 
     showWarning(s, x, y, card.rings?.[state]);
@@ -103,8 +100,7 @@ export class Enemies {
   /** Where it looks: at whoever it is about to hit, and otherwise to where it walks. A blow does not turn halfway. */
   private sideOf(f: FrameData, e: EnemyView, s: Actor, state: string, x: number): 1 | -1 {
     const { clips, threatens } = ENEMY_CARDS[e.kind],
-      clip = clips[state];
-    const pace = isDrawn(clip) ? clip.pace : 'time';
+      { pace } = clips[state];
     if (pace === 'fromBlow') return s.flip;
     let ahead = x - s.x,
       least = 0.15;

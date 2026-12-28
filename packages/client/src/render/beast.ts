@@ -2,7 +2,7 @@ import type { Sprite, TilingSprite } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, BEAST, TICK_RATE } from '@ce/shared';
 import { SHELL_H, SHELL_W } from '../art/beast.ts';
 import { lengthOf } from '../art/timeline.ts';
-import { BEAST_CLIPS, BEAST_GESTURES, heart, type Mood, type Reaction } from '../entities/beast.ts';
+import { BEAST_EYE, BEAST_CLIPS, BEAST_GESTURES, heart, type Mood, type Reaction } from '../entities/beast.ts';
 import { createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
@@ -17,8 +17,11 @@ const LEGS = [
 ] as const;
 /** Of a step at its usual pace. */
 const STEP_SECONDS = Math.PI / 1.7;
-/** How long its head is. */
-const HEAD = 104;
+/** Where its neck comes out, under the edge of the shell. */
+const NECK = ARENA_RX + 14;
+const EYE = { x: NECK + 62, y: 3 };
+/** From the middle of the shell to where the heart took root. */
+const HEART = 11;
 /** Part of its life under which its heart is failing: the same as in the bar. */
 const WEAK = 0.3;
 /** The trees and rocks that pass by come back on the other side. */
@@ -55,12 +58,12 @@ export class Beast {
       leg.position.set(x, side * (ARENA_RY + 26));
       return leg;
     });
-    this.head = new Figure(layers, assets.sprite('px'), { parent: layers.land, hold: 0.5 });
+    this.head = new Figure(layers, assets.sprite('px'), layers.land);
     const tail = addSprite(layers.land, assets.leg);
     tail.scale.set(0.8, 0.4);
     tail.position.set(-ARENA_RX - 34, 0);
     addSprite(layers.land, assets.shell, 0, 0).position.set(-SHELL_W / 2, -(SHELL_H - 24) / 2);
-    this.heart = new Figure(layers, assets.sprite('px'), { hold: 0.8 });
+    this.heart = new Figure(layers, assets.sprite('px'));
   }
 
   react(reaction: Reaction): void {
@@ -93,9 +96,17 @@ export class Beast {
     this.stance.time = time;
     const now = f && (arrived(f) ? f.b : f.a);
     this.drawHead(now ? moodOf(now) : 'walk');
-    pose(assets, this.heart, heart.clips[now && now.beastHp < BEAST.hp * WEAK ? 'weak' : 'beat'], 0, 0, this.stance);
+    pose(
+      assets,
+      this.heart,
+      heart.clips[now && now.beastHp < BEAST.hp * WEAK ? 'weak' : 'beat'],
+      0,
+      HEART,
+      this.stance,
+    );
     this.heart.depth = 4;
     lights.add(0, 0, heart.light, heartbeat(time));
+    if (this.mood !== 'die') lights.add(EYE.x, EYE.y, BEAST_EYE);
   }
 
   private drawHead(mood: Mood): void {
@@ -105,21 +116,17 @@ export class Beast {
       this.mood = mood;
       this.since = time;
     }
-    const x = ARENA_RX - 4 + HEAD / 2;
+    stance.steps = this.steps;
     const gesture = this.reaction && BEAST_GESTURES[this.reaction];
-    const age = (time - this.reactedAt) * TICK_RATE;
-    const ticks = !gesture ? 0 : 'clip' in gesture ? lengthOf(assets.clip(gesture.clip).timeline) : gesture.ticks;
-    if (age >= ticks) this.reaction = null;
-    if (gesture && age < ticks && 'clip' in gesture) {
-      stance.age = age;
-      pose(assets, head, gesture, x, 0, stance);
-      return;
+    if (gesture) {
+      stance.age = (time - this.reactedAt) * TICK_RATE;
+      if (stance.age < lengthOf(assets.clip(gesture.clip).timeline)) {
+        pose(assets, head, gesture, NECK, 0, stance);
+        return;
+      }
+      this.reaction = null;
     }
     stance.age = (time - this.since) * TICK_RATE;
-    stance.progress = this.steps;
-    pose(assets, head, BEAST_CLIPS[mood], x, 0, stance);
-    if (!gesture || age >= ticks || !('motion' in gesture)) return;
-    stance.progress = age / ticks;
-    gesture.motion(head.body, stance);
+    pose(assets, head, BEAST_CLIPS[mood], NECK, 0, stance);
   }
 }

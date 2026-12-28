@@ -31,10 +31,12 @@ try {
       throw new Error(
         `packages/client/src/art/packed/ no es lo que sale de los dibujos (${stale.join(', ')}). Ejecuta pnpm arte y súbelo.`,
       );
-    const used = frames.reduce((sum, [, , width, height]) => sum + width * height, 0);
+    // The same picture held by another point is another frame, but it is packed once.
+    const pictures = new Map(frames.map(([x, y, width, height]) => [`${x},${y}`, width * height]));
+    const used = [...pictures.values()].reduce((sum, area) => sum + area, 0);
     const kB = [...files].map(([name, bytes]) => `${name} ${(bytes.length / 1000).toFixed(1)} kB`).join(' · ');
     console.log(
-      `ok  ${clips.length} clips · ${frames.length} fotogramas distintos · atlas de ${sheet.width}x${sheet.height}, ` +
+      `ok  ${clips.length} clips · ${pictures.size} dibujos distintos · atlas de ${sheet.width}x${sheet.height}, ` +
         `${Math.round((100 * used) / (sheet.width * sheet.height))}% ocupado · ${kB}` +
         `${values.ci ? '' : stale.length > 0 ? ` · cambia ${stale.join(', ')}` : ' · sin cambios'}`,
     );

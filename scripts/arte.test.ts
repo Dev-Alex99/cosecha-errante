@@ -340,25 +340,9 @@ describe('the table of what is missing', () => {
       'use',
     ]);
     expect(of('Sucesos')).toContain('Boom');
-    // Those that are finished: whatever they lose from now on is a mistake.
-    const finished = all.filter(
-      ({ who, what }) =>
-        [
-          'Jugador',
-          'Garrapata',
-          'Avispa',
-          'Langosta',
-          'Nido',
-          'Maíz',
-          'Maíz despierto',
-          'Chile',
-          'Chile despierto',
-          'Calabaza',
-          'Calabaza despierta',
-        ].includes(who) || /Kernel|Pebble|Spit/.test(what),
-    );
-    expect(finished.length).toBeGreaterThan(25);
-    expect(finished.filter(({ clips }) => clips?.length === 0)).toEqual([]);
+    // Everything is drawn, and nothing is provisional: whatever is missing from now on is a mistake.
+    expect(all.length).toBeGreaterThan(150);
+    expect(all.filter(({ clips }) => clips?.length === 0)).toEqual([]);
     // What ends a plant is of its crop, and the gesture of using it, of whoever uses it.
     expect(of('Sucesos')).not.toContain('Harvest');
     expect(of('Jugador')).toContain('Use.Maíz');
@@ -370,8 +354,12 @@ describe('the table of what is missing', () => {
       'Chile expiring',
       'Calabaza expiring',
       'Disparos Bomb.spent',
+      'Bestia step',
       'Bestia go.effect',
       'Bestia pain.effect',
+      'Interfaz close',
+      'Interfaz online',
+      'Sucesos Feed',
       'Sucesos Night',
       'Sucesos Dawn',
     ]);

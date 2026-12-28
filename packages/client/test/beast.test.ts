@@ -1,40 +1,47 @@
-import { Container, Texture, type Sprite, type TilingSprite } from 'pixi.js';
+import { Container, Texture, TextureSource, type Sprite, type TilingSprite } from 'pixi.js';
 import { beforeEach, expect, it } from 'vitest';
-import { Phase, World, decodeSnapshot, encodeSnapshot, type Snapshot } from '@ce/shared';
-import { BEAST_CLIPS, BEAST_GESTURES, heart } from '../src/entities/beast.ts';
-import type { Stance } from '../src/render/clips.ts';
-import { stepsAt } from '../src/render/moment.ts';
+import {
+  ARENA_RX,
+  Ev,
+  MOUTH,
+  Phase,
+  TICK_RATE,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  type Snapshot,
+} from '@ce/shared';
+import { clipsOf } from '../src/art/atlas.ts';
+import { frameAt, lengthOf } from '../src/art/timeline.ts';
+import { cardOf } from '../src/entities/events.ts';
 import { Beast } from '../src/render/beast.ts';
+import { BEAT, heartbeat } from '../src/render/clips.ts';
+import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
+import { stepsAt } from '../src/render/moment.ts';
 
+const source = new TextureSource({ width: 2048, height: 2048 });
+const packed = clipsOf(source);
 let scene: Scene;
 let beast: Beast;
-/** What moved the head and the heart in the last frame. */
-let moved: string[];
-const stances: Record<string, Pick<Stance, 'age' | 'progress'>> = {};
-const kept = { clips: { ...BEAST_CLIPS }, gestures: { ...BEAST_GESTURES }, heart: { ...heart.clips } };
+/** The clips that were asked for in the last frame. */
+let asked: string[];
 
 beforeEach(() => {
   const nothing = { add() {} };
-  const assets = { sprite: () => new Texture(), leg: new Texture(), shell: new Texture() };
+  const assets = {
+    sprite: () => Texture.EMPTY,
+    clip: (name: string) => {
+      asked.push(name);
+      return packed.get(name)!;
+    },
+    leg: new Texture(),
+    shell: new Texture(),
+  };
   scene = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 0, frame: 0 } as unknown as Scene;
   const ground = Object.assign(new Container(), { tilePosition: { x: 0, set() {} } }) as unknown as TilingSprite;
+  asked = [];
   beast = new Beast(scene, ground);
-  const named = (name: string, how: object) => ({
-    ...how,
-    motion(_: unknown, { age, progress }: Stance) {
-      moved.push(name);
-      stances[name] = { age, progress };
-    },
-  });
-  for (const [mood, clip] of Object.entries(kept.clips)) Object.assign(BEAST_CLIPS, { [mood]: named(mood, clip) });
-  for (const [name, how] of Object.entries(kept.gestures)) Object.assign(BEAST_GESTURES, { [name]: named(name, how) });
-  for (const [name, clip] of Object.entries(kept.heart)) Object.assign(heart.clips, { [name]: named(name, clip) });
-  return () => {
-    Object.assign(BEAST_CLIPS, kept.clips);
-    Object.assign(BEAST_GESTURES, kept.gestures);
-    Object.assign(heart.clips, kept.heart);
-  };
 });
 
 const see = (change: object = {}): Snapshot => {
@@ -44,57 +51,98 @@ const see = (change: object = {}): Snapshot => {
   Object.assign(w, change);
   return decodeSnapshot(encodeSnapshot(w));
 };
+/** What its head and its heart look like. */
 function draw(s: Snapshot | null, seconds = 0.1): string[] {
   scene.time += seconds;
-  moved = [];
+  asked = [];
   beast.draw(seconds, s && { a: s, b: s, t: 1 }, 0, 100, 100);
-  return moved;
+  return [...new Set(asked)];
+}
+/** Which frame of that clip its head shows. */
+function frameOf(clip: string): number {
+  const shown = new Set((scene.layers.land.children as Sprite[]).filter((s) => s.visible).map((s) => s.anchor.y));
+  return packed.get(clip)!.layers.body!.findIndex((frame) => shown.has(frame!.ay));
 }
 
 it('la cabeza y el corazón dicen cómo está', () => {
-  expect(draw(null)).toEqual(['walk', 'beat']);
-  expect(draw(see({ food: 5 }))).toEqual(['hungry', 'beat']);
-  expect(draw(see({ beastHp: 20, food: 0 }))).toEqual(['stop', 'weak']);
-  expect(draw(see({ phase: Phase.Lost }))).toEqual(['die', 'beat']);
+  expect(draw(null)).toEqual(['beast.walk', 'heart.beat']);
+  expect(draw(see({ food: 5 }))).toEqual(['beast.hungry', 'heart.beat']);
+  expect(draw(see({ beastHp: 20, food: 0 }))).toEqual(['beast.stop', 'heart.weak']);
+  expect(draw(see({ phase: Phase.Lost }))).toEqual(['beast.die', 'heart.beat']);
 });
 
-it('come o se queja una vez, sobre lo que esté haciendo, y luego sigue', () => {
+it('come o se queja una vez, y luego sigue con lo que hacía', () => {
   const s = see();
   draw(s);
   beast.react('eat');
-  expect(draw(s)).toEqual(['walk', 'eat', 'beat']);
+  expect(draw(s)).toEqual(['beast.eat', 'heart.beat']);
   // Something new cuts it.
   beast.react('pain');
-  expect(draw(s)).toEqual(['walk', 'pain', 'beat']);
-  expect(draw(s, 2)).toEqual(['walk', 'beat']);
-  expect(draw(s)).toEqual(['walk', 'beat']);
+  expect(draw(s)).toEqual(['beast.pain', 'heart.beat']);
+  expect(draw(s, 2)).toContain('beast.walk');
+  expect(draw(s)).toEqual(['beast.walk', 'heart.beat']);
 });
 
-it('se sabe desde cuándo está así, cuánto lleva andado y por dónde va lo que hace una vez', () => {
+it('su cabeza va con sus pasos: si no anda, no se mueve', () => {
   const s = see();
-  draw(s);
-  draw(see({ food: 5 }));
-  const { age } = stances.hungry;
-  draw(see({ food: 5 }), 0.5);
-  expect([age, stances.hungry.age]).toEqual([0, expect.closeTo(15)]);
-  expect(stances.hungry.progress).toBe(stepsAt({ a: s, b: s, t: 1 }));
-  const { eat } = BEAST_GESTURES;
-  const ticks = 'ticks' in eat ? eat.ticks : NaN;
-  beast.react('eat');
-  draw(s, 0.2);
-  expect(stances.eat.progress).toBeCloseTo((0.2 * 30) / ticks);
+  const at = (progress: number): number => {
+    draw({ ...s, progress });
+    return frameOf('beast.walk');
+  };
+  /** Of the journey, one step. */
+  const step = 1 / stepsAt({ a: { ...s, progress: 1 }, b: { ...s, progress: 1 }, t: 1 });
+  expect(at(0)).toBe(at(0));
+  expect(at(step * 0.6)).not.toBe(at(0));
+  expect(at(step * 2.01)).toBe(at(step * 0.01));
+});
+
+it('al morir, su cabeza baja una vez y se queda abajo', () => {
+  const lost = see({ phase: Phase.Lost });
+  draw(see());
+  draw(lost);
+  const first = frameOf('beast.die');
+  draw(lost, 5);
+  const last = frameOf('beast.die');
+  draw(lost, 5);
+  expect([first, frameOf('beast.die')]).toEqual([0, last]);
+  const { layers, timeline } = packed.get('beast.die')!;
+  expect(last).toBeGreaterThanOrEqual(layers.body!.length - 3);
+  expect(timeline.loop).toBe(false);
+});
+
+it('la luz del corazón crece cuando late', () => {
+  const { timeline } = packed.get('heart.beat')!;
+  expect(lengthOf(timeline)).toBe(BEAT);
+  const lights = Array.from({ length: BEAT }, (_, tick) => heartbeat(tick / TICK_RATE));
+  const brightest = lights.indexOf(Math.max(...lights));
+  expect(frameAt(timeline, brightest)).toBe(2);
+});
+
+it('lo que se le da llega a su boca cuando la cierra', () => {
+  const sent: { vx: number; life: number }[] = [];
+  const fx = {
+    add: (_: string, x: number, _y: number, how: { vx: number; life: number }) =>
+      sent.push({ ...how, vx: x + how.vx * how.life }),
+  };
+  const feed = cardOf({ type: Ev.Feed, x: MOUTH.x, y: 0, a: 0, target: 0 });
+  feed.show!(fx as unknown as Fx, 0, 0, 0);
+  const [{ vx: lands, life }] = sent;
+  // Its jaw shuts in the third frame.
+  expect(life * TICK_RATE).toBeCloseTo(packed.get('beast.eat')!.timeline.ends[1], 0);
+  expect(lands).toBeGreaterThan(ARENA_RX + 90);
+  expect(lands).toBeLessThan(ARENA_RX + 130);
 });
 
 it('cambia cuando la pantalla llega, no antes', () => {
   const [a, b] = [see(), { ...see({ food: 0 }), tick: 2 }];
   const at = (t: number): string[] => {
-    moved = [];
+    asked = [];
     beast.draw(0.1, { a, b, t }, 0, 100, 100);
-    return moved;
+    return [...new Set(asked)];
   };
   expect([at(0.5), at(1)]).toEqual([
-    ['walk', 'beat'],
-    ['stop', 'beat'],
+    ['beast.walk', 'heart.beat'],
+    ['beast.stop', 'heart.beat'],
   ]);
 });
 

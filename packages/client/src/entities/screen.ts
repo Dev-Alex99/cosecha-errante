@@ -9,33 +9,65 @@ export interface ScreenCard {
   motion?: ScreenMotion | null;
 }
 
+// With `transform`, because style.css already puts some of them in their place with `translate`. They are short, and what
+// says something can be read from the start.
+const press: ScreenMotion = { frames: [{ scale: 0.94 }, { scale: 1 }], ms: 120 };
+/** No. */
+const shake: ScreenMotion = {
+  frames: ['0', '-4px', '4px', '-3px', '2px', '0'].map((x) => ({ transform: `translateX(${x})` })),
+  ms: 220,
+};
+/** Look here. */
+const swell: ScreenMotion = {
+  frames: [{ scale: 1 }, { scale: 1.07 }, { scale: 1 }, { scale: 1.05 }, { scale: 1 }],
+  ms: 420,
+};
+const enter: ScreenMotion = { frames: [{ transform: 'translateY(-10px)' }, { transform: 'none' }], ms: 140 };
+
 /** All that happens in the interface, outside the world. `Hud.mark` shows each one on whatever it is about. */
 export const SCREEN_CARDS = {
-  accept: { sound: 'accept' },
-  cancel: { sound: 'cancel' },
+  accept: { sound: 'accept', motion: press },
+  cancel: { sound: 'cancel', motion: press },
   /** A form that cannot be sent, a room that does not exist, no server. */
-  fail: { sound: 'missing' },
+  fail: { sound: 'missing', motion: shake },
   /** The window of the room, of the end or of the volume. */
-  open: { sound: 'missing' },
-  close: { sound: 'silent' },
-  choose: { sound: 'choose' },
+  open: { sound: 'missing', motion: enter },
+  // It is gone at once.
+  close: { sound: 'silent', motion: null },
+  choose: { sound: 'choose', motion: { frames: [{ transform: 'translateY(-5px)' }, { transform: 'none' }], ms: 130 } },
   /** The key does nothing now: nothing left of that crop, or nothing to do with it there. */
-  denied: { sound: 'missing' },
+  denied: { sound: 'missing', motion: shake },
   /** The number of a crop in the store goes up or down. What was done to get there already sounds. */
-  gain: { sound: 'silent' },
-  spend: { sound: 'silent' },
+  gain: {
+    sound: 'silent',
+    motion: {
+      frames: [
+        { transform: 'translateY(-4px)', filter: 'brightness(1.7)' },
+        { transform: 'none', filter: 'none' },
+      ],
+      ms: 240,
+    },
+  },
+  spend: { sound: 'silent', motion: { frames: [{ transform: 'translateY(3px)' }, { transform: 'none' }], ms: 110 } },
   /** It was the last one. */
-  last: { sound: 'missing' },
-  full: { sound: 'missing' },
+  last: {
+    sound: 'missing',
+    motion: {
+      frames: [{ filter: 'brightness(2)' }, { filter: 'none' }, { filter: 'brightness(1.6)' }, { filter: 'none' }],
+      ms: 420,
+    },
+  },
+  full: { sound: 'missing', motion: swell },
   heartLow: { sound: 'missing', motion: 'css' },
   foodLow: { sound: 'missing', motion: 'css' },
   lifeLow: { sound: 'missing', motion: 'css' },
   /** A plant goes for the heart and nobody attends it. */
-  alarm: { sound: 'missing' },
+  alarm: { sound: 'missing', motion: swell },
   /** Whoever makes a banner appear already sounds. */
   banner: { sound: 'silent', motion: 'css' },
   /** The connection is lost, and it is back. */
-  offline: { sound: 'missing' },
-  online: { sound: 'missing' },
+  offline: { sound: 'missing', motion: enter },
+  // Its notice goes away.
+  online: { sound: 'missing', motion: null },
 } as const satisfies Readonly<Record<string, ScreenCard>>;
 export type ScreenMoment = keyof typeof SCREEN_CARDS;

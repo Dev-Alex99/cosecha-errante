@@ -15,7 +15,7 @@ import { clipsOf, type Assets, type ClipArt, type ClipName, type Frame } from '.
 import type { LayerName } from '../src/art/drawing.ts';
 import { frameAt, lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
-import { createStance, isDrawn, play, pose, type Clip, type Drawn } from '../src/render/clips.ts';
+import { createStance, play, pose } from '../src/render/clips.ts';
 import { Enemies } from '../src/render/enemies.ts';
 import { Figure, GLOW } from '../src/render/figure.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -37,13 +37,9 @@ function art(ticks: number[], how: { loop?: true; impact?: number; layers?: Laye
   };
 }
 const card = ENEMY_CARDS[EnemyKind.Tick];
-const drawn = (clip: Clip): Drawn => {
-  if (!isDrawn(clip)) throw new Error('the tick is the one drawn whole: this test needs another');
-  return clip;
-};
-const WALK = drawn(card.clips.walk).clip,
-  REST = drawn(card.clips.walk).resting!,
-  BITE = drawn(card.clips.warn).clip,
+const WALK = card.clips.walk.clip,
+  REST = card.clips.walk.resting!,
+  BITE = card.clips.warn.clip,
   HURT = card.hurt.clip!,
   DIE = card.death.clip!;
 const clips = new Map<ClipName, ClipArt>([
@@ -92,7 +88,7 @@ describe('en las fichas', () => {
 
   it('lo que se ancla al golpe tiene fotograma de golpe, y el aviso dice en shared cuánto dura', () => {
     const wrong = states.filter(({ kind, state, clip }) => {
-      if (!isDrawn(clip) || clip.pace === 'time') return false;
+      if (clip.pace === 'time') return false;
       const { blow } = packed.get(clip.clip)!.timeline;
       return blow === 0 || (clip.pace === 'toBlow' && ENEMIES[kind].states[state].ticks === undefined);
     });
@@ -100,9 +96,7 @@ describe('en las fichas', () => {
   });
 
   it('un clip con golpe nunca va por su cuenta', () => {
-    const loose = states.filter(
-      ({ clip }) => isDrawn(clip) && clip.pace === 'time' && packed.get(clip.clip)!.timeline.blow > 0,
-    );
+    const loose = states.filter(({ clip }) => clip.pace === 'time' && packed.get(clip.clip)!.timeline.blow > 0);
     expect(loose).toEqual([]);
   });
 });
@@ -214,7 +208,7 @@ describe('las capas', () => {
     expect(layers.crowd.all.map((one) => one.sprite)).toEqual([body, team, glow]);
     const depths = layers.crowd.all.map((one) => one.depth);
     expect(depths).toEqual(depths.toSorted((p, q) => p - q));
-    expect([figure.height, figure.grounded]).toEqual([9, true]);
+    expect(figure.height).toBe(9);
     // The light darkens the others, so only what shines may have the name.
     expect([ground, body, team, glow].map((s) => s.label === GLOW)).toEqual([false, false, false, true]);
 
@@ -222,18 +216,23 @@ describe('las capas', () => {
     expect(visible(layers.bodies)).toEqual([body, team]);
   });
 
-  it('una imagen quieta no deja nada del clip de antes', () => {
+  it('quien no está entre los cuerpos también lleva las patas debajo', () => {
+    const { layers } = scene;
+    const legs = art([1], { layers: ['legs', 'body', 'glow'] });
+    new Figure(layers, Texture.EMPTY, layers.shots).draw(legs, 0, 0, 0, createStance());
+    const order = (['legs', 'body', 'glow'] as const).map((layer) => legs.layers[layer]![0]!.texture);
+    expect(visible(layers.shots).map((s) => s.texture)).toEqual(order);
+  });
+
+  it('un clip no deja nada del de antes, y al irse no queda ningún sprite', () => {
     const { layers } = scene;
     const figure = new Figure(layers, Texture.EMPTY);
-    figure.draw(everything, 0, 0, 0, createStance());
-    const motion = (body: Sprite): void => void (body.rotation = 1);
-    const still: Clip = { sprite: 'heart', motion, tint: 0xff0000 };
-    pose(assets, figure, still, 5, 6, { ...createStance(), lift: 2 });
+    figure.draw(everything, 0, 0, 0, { ...createStance(), lift: 2, flip: -1 });
+    pose(assets, figure, play(REST), 5, 6, { ...createStance(), moving: true });
     expect(visible(layers.shadows)).toEqual([]);
     expect(visible(layers.bodies)).toEqual([figure.body]);
-    expect(figure.body).toMatchObject({ x: 5, y: 4, tint: 0xff0000, rotation: 1 });
-    pose(assets, figure, play(WALK), 5, 6, createStance());
-    expect(figure.body).toMatchObject({ x: 5, y: 6, tint: 0xffffff, rotation: 0 });
+    expect(figure.body).toMatchObject({ x: 5, y: 6, tint: 0xffffff });
+    expect(figure.body.scale.x).toBe(1);
     figure.hide();
     expect([...visible(layers.shadows), ...visible(layers.bodies)]).toEqual([]);
     figure.destroy();

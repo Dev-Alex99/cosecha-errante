@@ -1,5 +1,5 @@
 import { Rectangle, Texture, type TextureSource } from 'pixi.js';
-import { ground, head, hide, shell } from './beast.ts';
+import { ground, hide, shell } from './beast.ts';
 import type { LayerName } from './drawing.ts';
 import { DIGITS, DRAWINGS, type Drawing } from './drawings.ts';
 import packed from './packed/common.json' with { type: 'json' };
@@ -10,7 +10,7 @@ import { timelineOf, type Timeline } from './timeline.ts';
 export type ClipName = keyof typeof packed.clips;
 
 /** Those drawn by hand, and those that code makes below. */
-export type SpriteName = keyof typeof DRAWINGS | 'soilWet' | 'px' | 'head' | 'glow' | 'shadow' | 'ring' | `d${number}`;
+export type SpriteName = keyof typeof DRAWINGS | 'soilWet' | 'px' | 'glow' | 'ring' | `d${number}`;
 
 /** Part of the atlas, held by the point where whoever is drawn stands: a fraction of its size, as anchors are. */
 export interface Frame {
@@ -139,12 +139,6 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
       [1, 'rgba(255,255,255,0)'],
     ]),
   );
-  const [sh, sg] = canvas(20, 9);
-  sg.fillStyle = '#150f1f';
-  sg.beginPath();
-  sg.ellipse(10, 4.5, 9.5, 4, 0, 0, 7);
-  sg.fill();
-  images.set('shadow', sh);
   const [ring, rg] = canvas(100, 100);
   rg.strokeStyle = '#fff';
   rg.lineWidth = 3;
@@ -174,7 +168,6 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
   const { source } = texture(atlas);
   const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
 
-  textures.set('head', texture(head()));
   for (const [name, art] of clips) textures.set(name, firstOf(art));
 
   return {

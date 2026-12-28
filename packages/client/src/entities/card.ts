@@ -1,6 +1,6 @@
 import { Stage, type Deed, type PlotView } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
-import type { Clip, Drawn, Overlay } from '../render/clips.ts';
+import type { Clip, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
 import type { Light } from '../render/lights.ts';
 import type { Cue } from '../sound/audio.ts';
@@ -47,7 +47,7 @@ export interface Spot {
  */
 export interface DeedCard extends Act {
   /** Null if the body shows it in another way. */
-  gesture: Drawn | null;
+  gesture: Clip | null;
   /** Where its clip plays. Without it, once and at their feet. */
   spots?: readonly Spot[];
 }

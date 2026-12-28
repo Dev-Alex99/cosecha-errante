@@ -32,11 +32,12 @@ export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   rest: 'silent',
   // Its steps are what sounds.
   walk: 'silent',
-  trot: 'missing',
-  hungry: 'missing',
+  trot: 'beastSnort',
+  hungry: 'beastRumble',
   stop: 'beastHungry',
-  arrive: 'missing',
-  die: 'missing',
+  // The end of the journey sounds at the same time.
+  arrive: 'silent',
+  die: 'silent',
 };
 export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
   eat: play('beast.eat'),
@@ -49,8 +50,8 @@ export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
 
 /** What no event tells. Eating is in that of feeding it, and most of its pain in that of the blow to the heart. */
 export const beast = {
-  go: { show: null, clip: null, sound: 'missing', beast: 'go' },
-  pain: { show: null, clip: null, sound: 'missing', beast: 'pain' },
+  go: { show: null, clip: null, sound: 'beastSnort', beast: 'go' },
+  pain: { show: null, clip: null, sound: 'beastPain', beast: 'pain' },
 } as const satisfies Record<string, Act>;
 
 /** How the journey ends. */

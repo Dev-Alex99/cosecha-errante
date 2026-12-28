@@ -27,5 +27,5 @@ export const spit: ShotCard = {
   clip: play('spit.fly'),
   light: { radius: 20, color: 0xff7050, night: 0.6, halo: 0.5, up: 5 },
   sound: 'waspSpit',
-  spent: { show: null, clip: 'spit.spent', sound: 'missing' },
+  spent: { show: null, clip: 'spit.spent', sound: 'spent' },
 };

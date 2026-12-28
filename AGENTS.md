@@ -126,7 +126,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Qué tapa a qué | `render/layers.ts` |
 | Partículas y temblor | `render/fx.ts` |
 | Qué sonidos hay y qué declara cada uno | `sound/sounds.ts` |
-| Los que genera el propio juego | `sound/synth.ts` |
+| Los que genera el propio juego | `sound/synth.ts`; los de madera, cuerda y quitina, `sound/wood.ts`; con qué se escriben, `sound/recipe.ts` |
 | Cuál suena, cuál se descarta y cuál se corta | `sound/voices.ts` |
 | Volúmenes, atenuación y limitador | `sound/mixer.ts` |
 | Cuándo suena un estado | `sound/states.ts` |

@@ -22,5 +22,5 @@ export const kernel: ShotCard = {
   light: null,
   // The whole burst sounds once.
   sound: 'silent',
-  spent: { show: null, clip: 'kernel.spent', sound: 'missing' },
+  spent: { show: null, clip: 'kernel.spent', sound: 'spent' },
 };

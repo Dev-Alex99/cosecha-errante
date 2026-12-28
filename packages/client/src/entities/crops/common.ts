@@ -26,10 +26,10 @@ export const plantClips = (fruit: Fruit): Pick<CropCard, 'clips' | 'endings' | '
   pickup: {
     lie: play(`${fruit}.lie`),
     last: play(`${fruit}.last`),
-    drop: { show: null, clip: 'crop.drop', sound: 'missing' },
+    drop: { show: null, clip: 'crop.drop', sound: 'drop' },
     // From then on it is drawn as `last`.
-    expiring: { show: null, clip: null, sound: 'missing' },
-    lost: { show: null, clip: `${fruit}.lost`, sound: 'missing' },
+    expiring: { show: null, clip: null, sound: 'expiring' },
+    lost: { show: null, clip: `${fruit}.lost`, sound: 'wither' },
   },
 });
 
@@ -46,6 +46,6 @@ export const PLANT_SOUNDS: Readonly<Record<Growth, Cue>> = {
   dry: 'silent',
   sprout: 'silent',
   tall: 'silent',
-  ripe: 'missing',
-  restless: 'missing',
+  ripe: 'ripe',
+  restless: 'restless',
 };

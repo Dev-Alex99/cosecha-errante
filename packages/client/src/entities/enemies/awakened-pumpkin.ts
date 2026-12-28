@@ -2,7 +2,16 @@ import { SLAM_RADIUS, type EnemyKind, type StateOf } from '@ce/shared';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { Act, EnemyCard } from '../card.ts';
-import { AWAKENED, AWAKENED_DEATH, AWAKENED_LIGHT, BURNING, HURT, LOOSE_ALARMS, LOOSE_SOUNDS } from './common.ts';
+import {
+  AWAKENED,
+  AWAKENED_DEATH,
+  AWAKENED_LIGHT,
+  BURNING,
+  COMMON_SOUNDS,
+  HURT,
+  LOOSE_ALARMS,
+  LOOSE_SOUNDS,
+} from './common.ts';
 
 export const awakenedPumpkin: EnemyCard<StateOf<typeof EnemyKind.Pumpkin>> = {
   clips: {
@@ -23,7 +32,7 @@ export const awakenedPumpkin: EnemyCard<StateOf<typeof EnemyKind.Pumpkin>> = {
   light: AWAKENED_LIGHT,
 
   sounds: {
-    walk: 'missing',
+    walk: COMMON_SOUNDS.walk,
     raise: 'pumpkinWarn',
     // Its event already sounds.
     slam: 'silent',

@@ -44,7 +44,7 @@ export const PLAYER_CARDS: readonly PlayerCard[] = PLAYER_COLORS.map((color) => 
     // Starting to dash and falling already sound.
     dash: 'silent',
     down: 'silent',
-    help: 'missing',
+    help: 'help',
     // Going away already sounds.
     away: 'silent',
     // The end of the journey already sounds.
@@ -90,8 +90,8 @@ export const PLAYER_HURT: { clip: ClipName } = { clip: 'player.hurt' };
 
 /** Those who come into the game, leave it, lose the connection and come back. Seen from the others. */
 export const COMINGS = {
-  join: { show: null, clip: 'player.join', sound: 'missing' },
-  leave: { show: null, clip: 'player.leave', sound: 'missing' },
-  lost: { show: null, clip: 'player.lost', sound: 'missing' },
-  back: { show: null, clip: 'player.back', sound: 'missing' },
+  join: { show: null, clip: 'player.join', sound: 'join' },
+  leave: { show: null, clip: 'player.leave', sound: 'leave' },
+  lost: { show: null, clip: 'player.lost', sound: 'leave' },
+  back: { show: null, clip: 'player.back', sound: 'join' },
 } as const satisfies Record<string, Act>;

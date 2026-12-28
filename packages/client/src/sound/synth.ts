@@ -1,3 +1,5 @@
+import { MADE_OF_WOOD } from './wood.ts';
+import { COMMON, EVERYWHERE, MELODY, type Pen, type Recipe } from './recipe.ts';
 import type { Sound, SoundName } from './sounds.ts';
 
 // The sounds the game makes by itself, with nothing to download. A recorded one with the same name takes its place.
@@ -7,36 +9,6 @@ export const SAMPLE_RATE = 48_000;
 export const SYNTH = 'synth';
 /** And the one of those that are only heard until the recorded one arrives. */
 export const STAND_IN = 'stand-in';
-
-/** Tools to write a sound. `delay`, in seconds, from when the sound starts. */
-interface Pen {
-  tone: (type: OscillatorType, from: number, to: number, seconds: number, volume: number, delay?: number) => void;
-  hiss: (frequency: number, seconds: number, volume: number, to?: number) => void;
-}
-
-interface Recipe extends Omit<Sound, 'pack' | 'takes'> {
-  /** With it, each one is as loud as before there was a mix. */
-  gain: number;
-  /** How long it lasts, and how many different ones there are. */
-  seconds: number;
-  takes: number;
-  write: (pen: Pen) => void;
-}
-
-/** What most of them are like. */
-const COMMON = {
-  group: 'effects',
-  takes: 3,
-  priority: 3,
-  voices: 2,
-  pitch: 0.6,
-  gap: 80,
-  distance: { full: 60, half: 130 },
-  ducks: null,
-} as const satisfies Partial<Recipe>;
-/** Little melodies: out of tune they would sound wrong. */
-const MELODY = { ...COMMON, takes: 1, pitch: 0 } as const;
-const EVERYWHERE = { group: 'warnings', priority: 5, distance: null, ducks: 'hard' } as const;
 
 const awaken: Recipe = {
   ...COMMON,
@@ -56,6 +28,7 @@ const awaken: Recipe = {
 type Sounds = Partial<Record<SoundName, Sound>>;
 
 export const RECIPES: Readonly<Partial<Record<SoundName, Recipe>>> = {
+  ...MADE_OF_WOOD,
   shoot: {
     ...COMMON,
     gain: 1,
@@ -303,19 +276,23 @@ export function plan(names: readonly SoundName[], pack: string): { sounds: Sound
   return { sounds, seconds };
 }
 
-/** Needs no permission from the browser: nothing is heard yet. */
-export async function synthesize(names: readonly SoundName[]): Promise<AudioBuffer> {
-  const { sounds, seconds } = plan(names, SYNTH);
-  const ctx = new OfflineAudioContext(1, Math.ceil(seconds * SAMPLE_RATE), SAMPLE_RATE);
-  const noise = ctx.createBuffer(1, SAMPLE_RATE / 2, SAMPLE_RATE);
+/** In seconds. No hiss lasts longer. */
+const NOISE = 1;
+
+/** Not Math.random: whether there is sound must not change what is seen. */
+function hissing(): AudioBuffer {
+  const noise = new AudioBuffer({ length: SAMPLE_RATE * NOISE, sampleRate: SAMPLE_RATE });
   const wave = noise.getChannelData(0);
-  // Not Math.random: whether there is sound must not change what is seen.
   let seed = 7;
   for (let i = 0; i < wave.length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     wave[i] = seed / 2 ** 31 - 1;
   }
+  return noise;
+}
 
+/** What writes a take of a sound in `ctx`, from its start on. */
+function penOf(ctx: BaseAudioContext, noise: AudioBuffer, take: number): Pen {
   const fade = (volume: number, at: number, long: number): GainNode => {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(volume, at);
@@ -323,31 +300,59 @@ export async function synthesize(names: readonly SoundName[]): Promise<AudioBuff
     gain.connect(ctx.destination);
     return gain;
   };
-  const penAt = (start: number, take: number): Pen => ({
-    tone(type, from, to, long, volume, delay = 0) {
-      const at = start + delay,
-        tune = TUNES[take],
-        o = ctx.createOscillator();
-      o.type = type;
-      o.frequency.setValueAtTime(from * tune, at);
-      o.frequency.exponentialRampToValueAtTime(to * tune, at + long);
-      o.connect(fade(volume, at, long));
-      o.start(at);
-      o.stop(at + long);
-    },
-    hiss(frequency, long, volume, to = frequency) {
+  const tone: Pen['tone'] = (type, from, to, long, volume, at = 0) => {
+    const tune = TUNES[take],
+      o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(from * tune, at);
+    o.frequency.exponentialRampToValueAtTime(to * tune, at + long);
+    o.connect(fade(volume, at, long));
+    o.start(at);
+    o.stop(at + long);
+  };
+  return {
+    tone,
+    hiss(frequency, long, volume, to = frequency, at = 0) {
       const source = ctx.createBufferSource(),
         filter = ctx.createBiquadFilter();
       source.buffer = noise;
       filter.type = 'bandpass';
       filter.Q.value = 0.8;
-      filter.frequency.setValueAtTime(frequency, start);
-      filter.frequency.exponentialRampToValueAtTime(to, start + long);
-      source.connect(filter).connect(fade(volume, start, long));
-      source.start(start, take * 0.015, long);
+      filter.frequency.setValueAtTime(frequency, at);
+      filter.frequency.exponentialRampToValueAtTime(to, at + long);
+      source.connect(filter).connect(fade(volume, at, long));
+      source.start(at, take * 0.015, long);
     },
-  });
+    // The high part of a string dies first.
+    pluck(frequency, long, volume, delay) {
+      tone('triangle', frequency, frequency, long, volume, delay);
+      tone('sine', frequency * 2, frequency * 2, long * 0.6, volume * 0.45, delay);
+      tone('sine', frequency * 3.01, frequency * 3.01, long * 0.3, volume * 0.3, delay);
+    },
+    // The parts of a piece of wood do not keep a tune with each other.
+    knock(frequency, volume, delay) {
+      tone('sine', frequency, frequency * 0.85, 0.07, volume, delay);
+      tone('sine', frequency * 2.76, frequency * 2.6, 0.03, volume * 0.5, delay);
+    },
+  };
+}
+
+/**
+ * Needs no permission from the browser: nothing is heard yet. Each take is made on its own and then put in its place.
+ * All in one, every oscillator went on working for as long as the whole file lasts, and opening the game took 0.8 s more.
+ */
+export async function synthesize(names: readonly SoundName[]): Promise<AudioBuffer> {
+  const { sounds, seconds } = plan(names, SYNTH);
+  const file = new AudioBuffer({ length: Math.ceil(seconds * SAMPLE_RATE), sampleRate: SAMPLE_RATE });
+  const noise = hissing();
+  const make = async (name: string, take: number, from: number, long: number): Promise<void> => {
+    const ctx = new OfflineAudioContext(1, Math.ceil(long * SAMPLE_RATE), SAMPLE_RATE);
+    RECIPES[name as SoundName]!.write(penOf(ctx, noise, take));
+    const made = await ctx.startRendering();
+    file.copyToChannel(made.getChannelData(0), 0, Math.round(from * SAMPLE_RATE));
+  };
+  // One after another: together they would take every core while the game opens.
   for (const [name, { takes }] of Object.entries(sounds))
-    takes.forEach(([from], take) => RECIPES[name as SoundName]!.write(penAt(from, take)));
-  return ctx.startRendering();
+    for (const [take, [from, long]] of takes.entries()) await make(name, take, from, long);
+  return file;
 }

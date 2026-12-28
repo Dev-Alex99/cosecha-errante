@@ -83,6 +83,8 @@ const EMPTY_NIGHT: Scenario = {
   setUp(w) {
     w.start();
     Object.assign(w, { day: 2, night: true });
+    // Not even the nest of the day: what comes out of it would walk over the floor that is measured.
+    w.enemies = [];
   },
 };
 

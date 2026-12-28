@@ -71,6 +71,23 @@ it('la cabeza y el corazón dicen cómo está', () => {
   expect(draw(see({ phase: Phase.Lost }))).toEqual(['beast.die', 'heart.beat']);
 });
 
+it('mientras come o se queja, eso es lo que hace su cabeza', () => {
+  const s = see();
+  for (const reaction of ['eat', 'pain', 'go'] as const) {
+    draw(s, 5);
+    beast.react(reaction);
+    // Halfway through a tick: no clip changes its frame there.
+    draw(s, 0.25);
+    const { layers, timeline } = packed.get(`beast.${reaction}`)!;
+    const now = frameAt(timeline, 0.25 * TICK_RATE);
+    // The head is always the same picture: the jaw and the eye are what changes.
+    const expected = [layers.legs, layers.body, layers.glow].flatMap((frames) => frames?.[now]?.texture ?? []);
+    const shown = (scene.layers.land.children as Sprite[]).filter((one) => one.visible).map((one) => one.texture);
+    expect(expected.length).toBeGreaterThan(1);
+    expect(shown).toEqual(expect.arrayContaining(expected));
+  }
+});
+
 it('come o se queja una vez, y luego sigue con lo que hacía', () => {
   const s = see();
   draw(s);

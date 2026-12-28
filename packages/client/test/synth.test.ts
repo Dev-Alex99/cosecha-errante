@@ -40,7 +40,12 @@ it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se des
   const { sounds } = plan(ALL, SYNTH);
   for (const name of ['heart', 'night', 'dawn'] as const)
     expect(sounds[name]).toMatchObject({ distance: null, group: 'warnings', priority: 5, ducks: 'hard' });
-  for (const name of ['harvest', 'revive', 'night', 'dawn'] as const) {
+  // Neither does it matter where whoever plays is for what the beast says.
+  for (const name of ['alarm', 'heartLow'] as const)
+    expect(sounds[name]).toMatchObject({ distance: null, group: 'warnings', priority: 5, voices: 1 });
+  for (const name of ['beastSnort', 'beastRumble', 'beastPain'] as const)
+    expect(sounds[name]).toMatchObject({ distance: null, voices: 1 });
+  for (const name of ['harvest', 'revive', 'night', 'dawn', 'ripe', 'help', 'join', 'leave', 'heartLow'] as const) {
     expect(sounds[name]!.takes).toHaveLength(1);
     expect(sounds[name]!.pitch).toBe(0);
   }

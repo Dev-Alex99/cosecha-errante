@@ -115,8 +115,11 @@ function showLobby(phase: number): void {
     return;
   }
   const kills =
-    game?.latest?.players
-      .map((p) => `${roster.find((r) => r.id === p.id)?.name ?? '?'}: ${p.kills} ${p.kills === 1 ? 'baja' : 'bajas'}`)
+    run?.players
+      .map(
+        ({ id, kills: n }) =>
+          `${roster.find((r) => r.id === id)?.name ?? '?'}: ${n ?? 0} ${n === 1 ? 'baja' : 'bajas'}`,
+      )
       .join('\n') ?? '';
   const [title, text, go] =
     phase === Phase.Won

@@ -1,5 +1,5 @@
 import type { Recording } from '../../packages/shared/src/index.ts';
-import { matchState, matchView } from './former.ts';
+import { matchView } from './former.ts';
 import type { Version } from './versions.ts';
 
 export interface Result {
@@ -65,7 +65,6 @@ class Pairing {
 /** Where the state of two games differs, each one read by its own version. */
 export function stateDifferences(base: unknown, here: unknown): Difference[] {
   const pairing = new Pairing();
-  matchState(base);
   pairing.walk('estado', base, here);
   return pairing.differences;
 }
@@ -142,9 +141,7 @@ export function compare(baseVersion: Version, hereVersion: Version, recording: R
     if (how !== hereHow) pairing.differences.push({ field: '(la partida)', base: how, here: hereHow });
     // Equal hashes are the normal case, and much cheaper than walking every field.
     if (base.hash.toString() !== here.hash.toString()) {
-      const [before, now] = [base.state(), here.state()];
-      matchState(before);
-      pairing.walk('estado', before, now);
+      pairing.walk('estado', base.state(), here.state());
     }
     matchView(base.replay.snapshot);
     pairing.walk('snapshot', base.replay.snapshot, here.replay.snapshot);

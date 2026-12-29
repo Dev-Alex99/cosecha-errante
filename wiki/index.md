@@ -8,6 +8,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [Bases técnicas](decisions/technical-foundations.md): por qué Pixi, WebSocket propio y snapshots completos; qué confirmaron y qué rebatieron las auditorías (26 dic 2026).
 - [Núcleo del juego sin decisiones reales](decisions/core-loop-needs-scarcity.md): qué midió la auditoría y las reglas nuevas que se adoptan para probar; qué no salió, por qué esconderse ganaba y los nidos del día (26 dic 2026).
 - [La bestia nota lo que come](decisions/what-the-beast-eats.md): qué comida, prisa, cura y noches se probaron y por qué se descartaron (29 dic 2026).
+- [Savia y mejoras](decisions/sap-and-upgrades.md): por qué Grano duro quita 12 y no 14, y qué queda abierto con plantar solo maíz (29 dic 2026).
 - [Prioridad de arte y audio](decisions/art-and-audio-priority.md): encargo del propietario, la restricción de licencias por ser público el repositorio y su elección, estilo A y sonidos grabados (27 dic 2026).
 - [Contenido por piezas](decisions/content-as-pieces.md): cómo se hizo la capa 2, medida con enemigos de usar y tirar (26 dic 2026).
 - [Sistemas de arte y sonido](decisions/art-and-sound-systems.md): clips, luz, sonido y gestos de la capa 4; qué se descartó (26 dic 2026).

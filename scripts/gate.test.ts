@@ -34,7 +34,11 @@ describe('the tests that run late', () => {
 // They need flock(1) and what /proc says. Without them there are no turns, and the next suite proves that.
 const canTakeTurns = existsSync('/proc/self/fdinfo') && !spawnSync('flock', ['--version']).error;
 
-describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is flock and /proc', () => {
+// Nothing here lasts a fixed time: each command goes on when the test has seen what it was waiting for. The limits are only
+// for what never comes.
+const PATIENCE = { timeout: 20_000 };
+
+describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is flock and /proc', PATIENCE, () => {
   const lab = join(ROOT, '.verify/turn-test');
   const turn = join(ROOT, 'scripts/turn.sh');
   const { CI: _, TURN_TAKEN: __, ...clean } = process.env;
@@ -52,8 +56,13 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
   });
 
   /** Starts a command that waits for its turn in a worktree, and says what it has written so far. */
-  const start = (worktree: string, lock: string, ...command: string[]) => {
-    const child = spawn('sh', [turn, ...command], { cwd: join(lab, worktree), env: env(lock), detached: true });
+  const start = (worktree: string, lock: string, ...command: string[]) => startWith({}, worktree, lock, ...command);
+  const startWith = (own: NodeJS.ProcessEnv, worktree: string, lock: string, ...command: string[]) => {
+    const child = spawn('sh', [turn, ...command], {
+      cwd: join(lab, worktree),
+      env: { ...env(lock), ...own },
+      detached: true,
+    });
     groups.push(child);
     const said = { out: '', err: '' };
     child.stdout.on('data', (data) => (said.out += String(data)));
@@ -68,11 +77,14 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
     const work = (name: string, code: number): string[] => [
       'sh',
       '-c',
-      `echo ${name} in >>'${log}'; sleep 0.3; echo ${name} out >>'${log}'; exit ${code}`,
+      `echo ${name} in >>'${log}'; read -r _; echo ${name} out >>'${log}'; exit ${code}`,
     ];
     const first = start('one', 'pair', ...work('first', 0));
-    await expect.poll(() => existsSync(log)).toBe(true);
+    await expect.poll(() => existsSync(log), PATIENCE).toBe(true);
     const second = start('other', 'pair', ...work('second', 3));
+    await expect.poll(() => second.said.err, PATIENCE).toContain('esperando turno');
+    first.child.stdin.end();
+    second.child.stdin.end();
     expect([await first.ended, await second.ended]).toEqual([
       [0, null],
       [3, null],
@@ -85,25 +97,50 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
     expect(second.said.err).toContain(` ${first.child.pid}: `);
   });
 
+  // One of the programs that the script runs while it looks for a name is another one, that ends the holder first.
+  it.concurrent.each(['sed', 'tr', 'readlink'])(
+    'do not name who ended while it was being read, at %s',
+    async (name) => {
+      const lock = `gone ${name}`;
+      const holder = start('one', lock, 'sh', '-c', 'echo held; exec sleep 600');
+      await expect.poll(() => holder.said.out, PATIENCE).toBe('held\n');
+      const bin = join(lab, `bin ${name}`);
+      mkdirSync(bin);
+      writeFileSync(
+        join(bin, name),
+        `#!/bin/sh\nkill "$HOLDER" 2>/dev/null\nwhile [ -e "/proc/$HOLDER" ]; do :; done\nPATH=\${PATH#*:} exec ${name} "$@"\n`,
+        { mode: 0o755 },
+      );
+      const own = { PATH: `${bin}:${process.env.PATH}`, HOLDER: String(holder.child.pid) };
+      const next = startWith(own, 'other', lock, 'echo', 'mine');
+      expect(await next.ended).toEqual([0, null]);
+      expect(next.said.out).toBe('mine\n');
+      expect(next.said.err).toMatch(/^esperando turno: lo tiene otra orden pesada\nturno tras \d+ s .+\n$/);
+    },
+  );
+
   it.concurrent('are given back by a command that is killed, even if it leaves something running', async ({
     expect,
   }) => {
     // As a browser would be left.
     const script = `
-      const { pid } = require('node:child_process').spawn('sleep', ['20'], { detached: true, stdio: 'ignore' });
+      const { pid } = require('node:child_process').spawn('sleep', ['600'], { detached: true, stdio: 'ignore' });
       console.log(pid);
-      setTimeout(() => {}, 20_000);`;
+      process.stdin.resume();`;
     const dead = start('one', 'dead', process.execPath, '-e', script);
-    await expect.poll(() => dead.said.out).toMatch(/\n/);
-    const next = start('other', 'dead', 'echo', 'mine');
-    await expect.poll(() => next.said.err).toContain('esperando turno');
-    expect(next.said.out).toBe('');
-    dead.child.kill('SIGKILL');
-    await next.ended;
-    expect(next.said.out).toBe('mine\n');
+    await expect.poll(() => dead.said.out, PATIENCE).toMatch(/\n/);
     const left = Number(dead.said.out);
-    expect(() => process.kill(left, 0)).not.toThrow();
-    process.kill(left);
+    try {
+      const next = start('other', 'dead', 'echo', 'mine');
+      await expect.poll(() => next.said.err, PATIENCE).toContain('esperando turno');
+      expect(next.said.out).toBe('');
+      dead.child.kill('SIGKILL');
+      await next.ended;
+      expect(next.said.out).toBe('mine\n');
+    } finally {
+      // It also says that it was still there.
+      process.kill(left);
+    }
   });
 
   it.concurrent('are not waited for by a command that another one starts, nor by one that already has it', async ({
@@ -131,14 +168,17 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
   });
 
   it.concurrent('are not taken for granted when the wait is cut short', async ({ expect }) => {
-    const holder = start('one', 'cut', 'sh', '-c', 'echo held; sleep 20');
-    await expect.poll(() => holder.said.out).toBe('held\n');
+    const holder = start('one', 'cut', 'sh', '-c', 'echo held; read -r _');
+    await expect.poll(() => holder.said.out, PATIENCE).toBe('held\n');
     const waits = start('other', 'cut', 'echo', 'mine');
-    await expect.poll(() => waits.said.err).toContain('esperando turno');
-    // Its own flock, and no other.
-    const children = `/proc/${waits.child.pid}/task/${waits.child.pid}/children`;
-    await expect.poll(() => readFileSync(children, 'utf8')).toMatch(/^\d+ $/);
-    process.kill(Number(readFileSync(children, 'utf8')));
+    await expect.poll(() => waits.said.err, PATIENCE).toContain('esperando turno');
+    // Its own flock, and not what the script runs just before.
+    const waiting = () => {
+      const [child] = readFileSync(`/proc/${waits.child.pid}/task/${waits.child.pid}/children`, 'utf8').split(' ');
+      return { child, name: readFileSync(`/proc/${child}/comm`, 'utf8') };
+    };
+    await expect.poll(waiting, PATIENCE).toMatchObject({ name: 'flock\n' });
+    process.kill(Number(waiting().child));
     const [code] = await waits.ended;
     expect(code).not.toBe(0);
     expect(waits.said.out).toBe('');
@@ -147,8 +187,8 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
   });
 
   it.concurrent('do not exist in CI, nor for what only explains', async ({ expect }) => {
-    const holder = start('one', 'held', 'sh', '-c', 'echo held; sleep 20');
-    await expect.poll(() => holder.said.out).toBe('held\n');
+    const holder = start('one', 'held', 'sh', '-c', 'echo held; read -r _');
+    await expect.poll(() => holder.said.out, PATIENCE).toBe('held\n');
     // The second is what a command says to those it starts.
     for (const own of [{ CI: 'true' }, { TURN_TAKEN: '1' }]) {
       const free = spawn('sh', [turn, 'true'], { env: { ...env('held'), ...own }, stdio: 'ignore' });

@@ -34,9 +34,11 @@ case $? in
       while [ "${pid:-0}" -gt 1 ]; do
         # It is one of those that started this one: the turn is ours.
         [ "/proc/$pid" != "$holder" ] || { export TURN_TAKEN=1; exec "$@" 9>&-; }
-        pid=$(sed -n 's/^PPid:[^0-9]*//p' "/proc/$pid/status")
+        pid=$({ sed -n 's/^PPid:[^0-9]*//p' "/proc/$pid/status"; } 2>/dev/null)
       done
-      what="${what:-${holder#/proc/}: $(tr '\0' ' ' <"$holder/cmdline")($(readlink "$holder/cwd"))}"
+      name="${holder#/proc/}: $({ tr '\0' ' ' <"$holder/cmdline"; echo "($(readlink "$holder/cwd"))"; } 2>/dev/null)"
+      # It can end at any moment. What was read only counts if it still has the turn afterwards.
+      [ -n "$what" ] || [ ! "$holder/fd/${info##*/}" -ef "$lock" ] || what=$name
     done
     echo "esperando turno: lo tiene ${what:-otra orden pesada}" >&2
     start=$(date +%s)

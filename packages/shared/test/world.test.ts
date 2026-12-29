@@ -21,6 +21,7 @@ import {
   Stage,
   World,
   canUseCrop,
+  clippedNumbers,
   computeStats,
   copyMover,
   createMover,
@@ -445,7 +446,9 @@ describe('partida completa', () => {
    * fights them all at once and leaves on the ground what does not fit in the store.
    */
   it.each(['despierta', 'temeraria'] as const)('en la dificultad alta, con «%s», el snapshot cabe', (strategy) => {
+    const before = clippedNumbers();
     const sizes = [0, 1, 2].map((game) => playRun(4, game * 7919 + 1, strategy, true, Difficulty.Hard).maxBytes);
+    expect(clippedNumbers()).toBe(before);
     expect(Math.max(...sizes)).toBeLessThan(1400);
     // Otherwise they no longer fill it, and there are others to play.
     expect(Math.max(...sizes)).toBeGreaterThan(600);

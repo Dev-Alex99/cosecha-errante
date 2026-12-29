@@ -81,19 +81,23 @@ const POS = 16; // 1/16 de píxel
 const ACK_OFFSET = 4;
 
 /**
- * Bits of each thing. What does not fit stays at the edge of its own field, and protocol.test.ts fails if it is an id.
- * A place is up to 512 pixels from the centre, more than what the farthest shot reaches; that of a player has 16 bits.
+ * Bits of each thing. What does not fit stays at the edge of its own field and is counted. A place is up to 512 pixels
+ * from the centre, and that of a shot up to 1024, because it goes on out of the shell: today it gets to 540. That of a
+ * player has 16 bits.
  */
 const KIND = 5;
 const STATE = 5;
 const CROP = 4;
 const STAGE = 3;
 const PLACE = 14;
+const SHOT_PLACE = 15;
 const OWNER = 3;
 /** The owner of the shots that are not from any player. */
 const NOBODY = (1 << OWNER) - 1;
 
 const out = new BitWriter(16384);
+/** Numbers that did not fit in any snapshot until now. In a game there must be none. */
+export const clippedNumbers = (): number => out.clipped;
 const u8 = (n: number): void => out.put(n, 8);
 const u16 = (n: number): void => out.put(n, 16);
 const u32 = (n: number): void => {
@@ -102,14 +106,14 @@ const u32 = (n: number): void => {
 };
 /** One byte if it is less than 255, and three otherwise. */
 const short = (n: number): void => {
-  u8(n);
+  u8(Math.min(255, n));
   if (n >= 255) u16(n);
 };
 /** From the middle of its range. */
 const pos = (n: number, bits: number): void => out.put(Math.round(n * POS) + (1 << (bits - 1)), bits);
-const place = ({ x, y }: { x: number; y: number }): void => {
-  pos(x, PLACE);
-  pos(y, PLACE);
+const place = ({ x, y }: { x: number; y: number }, bits = PLACE): void => {
+  pos(x, bits);
+  pos(y, bits);
 };
 
 /** Lists are counted with one byte, so only the first of a longer one travel. */
@@ -133,7 +137,6 @@ const stageTicks = (stage: number, crop: CropKind): number => {
   const { grow, ripe, restless } = CROPS[crop];
   return stage === Stage.Growing ? grow : stage === Stage.Ripe ? ripe : restless;
 };
-const byte = (n: number): number => Math.max(0, Math.min(255, Math.round(n)));
 
 /** Serializa el mundo una sola vez; `withAck` hace la copia personal de cada jugador. */
 export function encodeSnapshot(w: World): Uint8Array {
@@ -142,13 +145,14 @@ export function encodeSnapshot(w: World): Uint8Array {
   // The ack.
   u32(0);
   u8(w.phase | (w.night ? 128 : 0));
-  u8(byte((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
+  u8(Math.round((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
   u8(w.day);
   u16(Math.ceil(w.beastHp));
-  u8(byte(w.food));
-  u8(byte(w.walkSpeed() * 100));
-  u8(byte(Math.ceil((w.haste / BEAST.hasteMax) * 255)));
-  u16(Math.round((w.distance / BEAST.journey) * 65535));
+  u8(Math.round(w.food));
+  u8(Math.round(w.walkSpeed() * 100));
+  u8(Math.ceil((w.haste / BEAST.hasteMax) * 255));
+  // The last step takes it past the end.
+  u16(Math.min(65535, Math.round((w.distance / BEAST.journey) * 65535)));
   list(w.stock, short);
 
   u8(w.players.size);
@@ -165,18 +169,18 @@ export function encodeSnapshot(w: World): Uint8Array {
     u8(m.fireCd);
     u8(m.useCd);
     u8(Math.round(((p.aim + Math.PI) / (Math.PI * 2)) * 255) & 255);
-    u8(byte(Math.ceil(p.hp)));
+    u8(Math.ceil(p.hp));
     u8(p.crop);
-    u8(byte((p.revive / PLAYER.reviveTicks) * 255));
+    u8(Math.round((p.revive / PLAYER.reviveTicks) * 255));
     // There will never be 16.
     out.put(p.deed, 4);
     out.put(p.deedCrop, CROP);
-    u8(w.tick - p.deedAt);
+    u8(Math.min(255, w.tick - p.deedAt));
   }
   for (const pl of w.plots) {
     out.put(pl.stage, STAGE);
     out.put(pl.crop, CROP);
-    u8(pl.stage >= Stage.Growing ? byte((pl.t / stageTicks(pl.stage, pl.crop)) * 255) : 0);
+    u8(pl.stage >= Stage.Growing ? Math.round((pl.t / stageTicks(pl.stage, pl.crop)) * 255) : 0);
   }
   listWithIds(w.enemies, (e) => {
     out.put(e.kind, KIND);
@@ -184,20 +188,20 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(e.burn > 0 ? 1 : 0, 1);
     // Its place among those of its enemy.
     out.put(Object.keys(ENEMIES[e.kind].states).indexOf(e.state), STATE);
-    u8(e.age);
+    u8(Math.min(255, e.age));
     place(e);
-    u8(byte((e.hp / e.maxHp) * 255));
+    u8(Math.round((e.hp / e.maxHp) * 255));
   });
   listWithIds(w.projectiles, (s) => {
     out.put(s.kind, KIND);
-    out.put(s.owner, OWNER);
-    place(s);
-    u8(byte(s.life));
+    out.put(s.owner === NO_OWNER ? NOBODY : s.owner, OWNER);
+    place(s, SHOT_PLACE);
+    u8(Math.round(s.life));
   });
   listWithIds(w.pickups, (k) => {
     out.put(k.crop, CROP);
     place(k);
-    u8(byte((k.life / PICKUP.life) * 255));
+    u8(Math.round((k.life / PICKUP.life) * 255));
   });
   list(w.events, (e) => {
     out.put(e.type, KIND);
@@ -315,7 +319,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   s.shots = listWithIds((id) => {
     const kind = take(KIND) as ShotKind,
       owner = take(OWNER);
-    return { id, kind, owner: owner === NOBODY ? NO_OWNER : owner, x: pos(PLACE), y: pos(PLACE), life: u8() };
+    return { id, kind, owner: owner === NOBODY ? NO_OWNER : owner, x: pos(SHOT_PLACE), y: pos(SHOT_PLACE), life: u8() };
   });
   s.pickups = listWithIds((id) => ({
     id,

@@ -12,7 +12,8 @@ vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push
 function element() {
   const classes = new Set<string>();
   return {
-    style: {},
+    style: { setProperty() {} },
+    dataset: {},
     textContent: '',
     animated: [] as unknown[],
     classList: {
@@ -137,6 +138,25 @@ it('sabe hasta dónde llega cada parte de la interfaz cuando cambia lo que dice'
   expect(veiled()).toBe(true);
   hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false);
   expect(veiled()).toBe(false);
+});
+
+it('mide otra vez el equipo cuando cambia, aunque el reloj diga siempre lo mismo', () => {
+  const { hud, w, see } = table();
+  vi.stubGlobal('innerWidth', 1280);
+  vi.stubGlobal('innerHeight', 720);
+  const trip = document.querySelector('#trip')!;
+  const long = { left: 0, top: 0, right: 160, bottom: 20 };
+  const veiled = (): boolean => {
+    hud.clear({ me: 0, x: 150, y: 10, b: decodeSnapshot(encodeSnapshot(w)) }, { x: 0, y: 0, scale: 1 });
+    return trip.classList.contains('veiled');
+  };
+  w.enemies = [];
+  w.food = 0;
+  see();
+  expect(veiled()).toBe(false);
+  hud.team([{ id: 0, name: 'Ana', online: false }], 1);
+  trip.getBoundingClientRect = () => long as DOMRect;
+  expect(veiled()).toBe(true);
 });
 
 it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {

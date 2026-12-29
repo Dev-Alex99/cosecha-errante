@@ -1,10 +1,28 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ENEMIES, EnemyKind, PLOTS, Stage, type EnemyView, type PickupView, type PlayerView } from '@ce/shared';
+import {
+  ENEMIES,
+  EnemyKind,
+  NO_OWNER,
+  PLOTS,
+  Stage,
+  type EnemyView,
+  type PickupView,
+  type PlayerView,
+  type ShotView,
+} from '@ce/shared';
 import { Veil, isBusy, type Scenery } from '../src/veil.ts';
 
 const FAR = 5000;
 /** Nothing near the middle but what is put there: the plots are where they always are. */
-const scene = (o: { x?: number; y?: number; stage?: number; team?: object[]; enemies?: object[]; loot?: object[] }) =>
+const scene = (o: {
+  x?: number;
+  y?: number;
+  stage?: number;
+  team?: object[];
+  enemies?: object[];
+  shots?: object[];
+  loot?: object[];
+}) =>
   ({
     me: 0,
     x: o.x ?? FAR,
@@ -13,6 +31,7 @@ const scene = (o: { x?: number; y?: number; stage?: number; team?: object[]; ene
       players: [{ id: 0, x: 0, y: 0 }, ...(o.team ?? [])] as PlayerView[],
       plots: PLOTS.map(() => ({ stage: o.stage ?? Stage.Empty, crop: 0, progress: 0 })),
       enemies: new Map((o.enemies ?? []).map((e, i) => [i, e as EnemyView])),
+      shots: new Map((o.shots ?? []).map((s, i) => [i, s as ShotView])),
       pickups: new Map((o.loot ?? []).map((k, i) => [i, k as PickupView])),
     },
   }) satisfies Scenery;
@@ -27,6 +46,8 @@ it('ve lo que hay detrás: jugadores, enemigos, parcelas y botín, y nada más',
   expect(isBusy(middle, scene({ team: [{ id: 1, x: 5, y: 5 }] }))).toBe(true);
   expect(isBusy(middle, scene({ enemies: [{ kind: EnemyKind.Nest, x: 5, y: 5 }] }))).toBe(true);
   expect(isBusy(middle, scene({ loot: [{ x: 5, y: 5 }] }))).toBe(true);
+  const shot = (owner: number, x = 5): boolean => isBusy(middle, scene({ shots: [{ owner, x, y: 5 }] }));
+  expect([shot(NO_OWNER), shot(NO_OWNER, 60), shot(1)]).toEqual([true, false, false]);
   const elsewhere = { x: 60, y: 5 };
   expect(isBusy(middle, scene({ team: [{ id: 1, ...elsewhere }], loot: [elsewhere] }))).toBe(false);
   expect(isBusy(around(PLOTS[0].x, PLOTS[0].y), scene({}))).toBe(true);

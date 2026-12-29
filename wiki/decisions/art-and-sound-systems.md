@@ -89,9 +89,9 @@ Relacionado: [prioridad de arte y audio](art-and-audio-priority.md), [contenido 
 
 ### El sonido llega por partes (issue #97)
 
-- 2026-12-29: cada archivo dice en qué momento hace falta. Antes se pedían los siete al entrar en una partida: 1.678 kB, se usaran o no. Ahora, quien se va antes de la mitad del primer día descarga 1.011, y quien se va en la primera noche sin que la bestia peligre, 1.559.
+- 2026-12-29: cada archivo dice en qué momento hace falta. Antes se pedían los siete al entrar en una partida: 1.678 kB, se usaran o no. Ahora, quien se va antes de la mitad del primer día descarga 1.011, y quien se va en la primera noche, 1.559 si aún no se ha pedido `end`. Suele haberse pedido: en 77 de 91 partidas de bots que pasaron de la primera noche.
 - 2026-12-29: **quien pierde en la primera noche descarga lo mismo que antes.** El issue pedía que fuera menos, pero `later` trae el sonido de la derrota, que no tiene sustituto generado, y las músicas del día y de la noche ya han sonado. Se prefirió que la derrota suene.
 - 2026-12-29: `start`, `night` y `later` llevan trozos que ninguna toma usa: 93 de 559 kB en Opus, y 9,2 de los 22,4 s de `later`. Quitarlos sin recodificar es la forma de bajar esa cifra y de hacer sitio al jefe. No se hizo: los archivos los aprueba el propietario.
-- 2026-12-29: los umbrales de `end` salen de 336 partidas de bots, 243 perdidas, algunas con todos quietos: desde que se cruza uno hasta la derrota pasan al menos 7,2 s, y hasta que la bestia se para de hambre, 8,3. Con media vida y 20 de comida eran 2,3 y 5,5.
+- 2026-12-29: los umbrales de `end` salen de 336 partidas de bots, 241 perdidas, algunas con todos quietos: desde que se cruza uno hasta la derrota pasan al menos 7,2 s, y hasta que la bestia se para de hambre, 8,3. Con media vida y 20 de comida eran 2 y 5,5.
 - 2026-12-29: lo que espera para volver a pedirse lleva su propio plazo (`Later`). Con uno común, lo que la partida necesitaba de pronto esperaba hasta 8 s por un archivo que había fallado.
 - 2026-12-29: un sonido tiene 60 s para llegar y un dibujo, 20. Con 20, por debajo de 18 kB/s (25 en AAC) la música se cortaría a medias y se volvería a pedir entera.

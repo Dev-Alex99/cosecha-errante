@@ -61,7 +61,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `game` | Al entrar en una partida: lo que suena antes de la primera noche y durante ella, sin la música | 337 kB |
 | `day` | De día, y desde la mitad de la noche | 534 kB |
 | `night` | De noche, y desde la mitad del día: 30 s antes | 548 kB |
-| `end` | Cuando a la bestia le queda menos del 70% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 119 kB |
+| `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 119 kB |
 | `boss` | El día en que viene un jefe | Nada |
 
 | Qué | Límite | Hoy (Opus) |

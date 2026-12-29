@@ -99,6 +99,7 @@ function travel(
   let now = 0;
   const born = new Map<number, number>();
   const link: Link = {
+    waits: false,
     onMessage() {},
     onSnapshot() {},
     onStatus() {},

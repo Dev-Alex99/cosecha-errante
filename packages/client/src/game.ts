@@ -75,6 +75,7 @@ export class Game {
   /** Of this player. */
   stats = computeStats([]);
   private hard = false;
+  private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
   private me = -1;
@@ -116,6 +117,13 @@ export class Game {
     link.onSnapshot = (d) => this.receive(d);
   }
 
+  /** Opens or closes a menu over the game. Returns whether the game is stopped: with more people it goes on. */
+  pause(on: boolean): boolean {
+    if (this.paused && !on) this.states.resume();
+    this.paused = on && this.link.waits;
+    return this.paused;
+  }
+
   /** También se llama al reconectar: el servidor vuelve a contar los inputs desde cero. */
   welcome(id: number, snapshotEvery: number): void {
     this.me = id;
@@ -130,7 +138,6 @@ export class Game {
   updateRun(run: RunState): void {
     const mine = onlyKnownRun(run).players.find((p) => p.id === this.me);
     this.stats = computeStats(mine?.upgrades ?? []);
-    if (run.difficulty === Difficulty.Hard && !this.hard) this.hud.banner('Dificultad alta');
     this.hard = run.difficulty === Difficulty.Hard;
   }
 
@@ -172,6 +179,8 @@ export class Game {
     }
     if (s.phase !== this.phase) {
       this.phase = s.phase;
+      // Whoever comes in with the game already started has not seen it chosen.
+      if (s.phase === Phase.Playing && this.hard) this.hud.banner('Dificultad alta');
       this.onPhase(s.phase);
     }
   }
@@ -333,6 +342,10 @@ export class Game {
    */
   frame(dt: number): void {
     if (document.hidden) return;
+    if (this.paused) {
+      this.view.keep(this.drawn);
+      return;
+    }
     this.acc = Math.min(this.acc + dt, DT * 5);
     while (this.acc >= DT) {
       this.acc -= DT;

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { GameHost, Phase, TICK_RATE, Upgrade, decodeSnapshot, type PlayerInput, type UpgradeId } from '../src/index.ts';
+import {
+  Difficulty,
+  GameHost,
+  Phase,
+  TICK_RATE,
+  Upgrade,
+  decodeSnapshot,
+  type PlayerInput,
+  type UpgradeId,
+} from '../src/index.ts';
 
 const TICK_MS = 1000 / TICK_RATE;
 const input = (seq: number): PlayerInput => ({ seq, mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: 0 });
@@ -201,5 +210,48 @@ describe('the state of the run', () => {
     host.command(0, { t: 'restart' });
     expect(host.world.phase).toBe(Phase.Playing);
     expect(told(host)).toEqual([[player(0)]]);
+  });
+});
+
+describe('who chooses the difficulty', () => {
+  const { Normal, Hard } = Difficulty;
+  const choose = (host: GameHost, id: number, difficulty: Difficulty): void =>
+    host.command(id, { t: 'difficulty', difficulty });
+  /** What the player that came in last is told. */
+  const told = (host: GameHost) => {
+    const run = [...host.step()!.values()].at(-1)!.run;
+    return run && { difficulty: run.difficulty, leader: run.leader };
+  };
+
+  it('whoever has been there the longest, and everybody knows who it is', () => {
+    const host = new GameHost(1, () => 3);
+    for (let i = 0; i < 3; i++) host.join();
+    choose(host, 1, Hard);
+    expect(told(host)).toEqual({ difficulty: Normal, leader: 0 });
+    choose(host, 0, Hard);
+    expect(told(host)).toEqual({ difficulty: Hard, leader: 0 });
+    // Losing the connection for a moment, or looking at another tab, takes nothing away.
+    host.setAbsent(0, true);
+    expect(told(host)).toBeNull();
+    host.leave(0);
+    expect(told(host)).toEqual({ difficulty: Hard, leader: 1 });
+    // The place is taken again, by the last one to arrive.
+    expect(host.join()).toBe(0);
+    choose(host, 0, Normal);
+    expect(host.world.difficulty).toBe(Hard);
+    choose(host, 1, Normal);
+    expect(host.world.difficulty).toBe(Normal);
+  });
+
+  it('also for the next journey, once this one has ended', () => {
+    const host = new GameHost(1, () => 3);
+    host.join();
+    host.command(0, { t: 'start' });
+    choose(host, 0, Hard);
+    expect(host.world.difficulty).toBe(Normal);
+    host.world.hurtBeast(9999);
+    choose(host, 0, Hard);
+    host.command(0, { t: 'restart' });
+    expect(host.world).toMatchObject({ phase: Phase.Playing, difficulty: Hard });
   });
 });

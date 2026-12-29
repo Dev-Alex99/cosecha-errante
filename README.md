@@ -56,7 +56,7 @@ Sin contenedor, `pnpm build && pnpm start`. Las variables, los límites y lo que
 
 ## Controles
 
-WASD mover · clic honda · clic derecho usar cultivo · 1 2 3 o rueda elegir · E plantar, regar, cosechar, alimentar · Espacio esquivar · M silencio
+WASD mover · clic honda · clic derecho usar cultivo · 1 2 3 o rueda elegir · E plantar, regar, cosechar, alimentar · Espacio esquivar · M silencio · V volumen · Escape pausa y salir
 
 ## Arquitectura
 

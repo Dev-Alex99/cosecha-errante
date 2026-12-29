@@ -60,6 +60,8 @@ interface Sounding {
   rank: number;
   until: number;
   maker: number | undefined;
+  /** Of the interface, and not of the game. */
+  aside: boolean;
 }
 
 /** Decides what is heard and how. It knows nothing about the browser, and the time is the one it is told, in seconds. */
@@ -135,14 +137,30 @@ export class Voices {
       aimed,
     };
     this.last.set(name, { at: now, take });
-    this.sounding.push({ id: voice.id, name, rank, until: now + voice.seconds / rate, maker });
+    this.sounding.push({
+      id: voice.id,
+      name,
+      rank,
+      until: now + voice.seconds / rate,
+      maker,
+      aside: sound.group === 'interface',
+    });
     return { voice, refused: null, cut };
   }
 
   /** Whoever made them is gone. Returns those that have to stop. */
   leave(maker: number, now: number): number[] {
-    const theirs = this.sounding.filter((one) => one.maker === maker);
-    this.sounding = this.sounding.filter((one) => one.maker !== maker);
-    return theirs.filter(({ until }) => until > now).map(({ id }) => id);
+    return this.drop(now, (one) => one.maker === maker);
+  }
+
+  /** The game stops: only what the interface says goes on. Returns those that have to stop. */
+  halt(now: number): number[] {
+    return this.drop(now, ({ aside }) => !aside);
+  }
+
+  private drop(now: number, which: (one: Sounding) => boolean): number[] {
+    const dropped = this.sounding.filter(which);
+    this.sounding = this.sounding.filter((one) => !which(one));
+    return dropped.filter(({ until }) => until > now).map(({ id }) => id);
   }
 }

@@ -10,8 +10,8 @@ const NAMES: Readonly<Record<Volume, { text: string; sample: Cue }>> = {
   interface: { text: 'Botones', sample: 'accept' },
 };
 
-/** The dialog with the volumes. It opens with its key or from the menu, and the game goes on meanwhile. */
-export function setUpVolume(player: Player, controls: Controls): void {
+/** The dialog with the volumes. It opens with its key, and the game goes on meanwhile, or from a menu. Returns what opens it. */
+export function setUpVolume(player: Player, controls: Controls): () => void {
   const dialog = $<HTMLDialogElement>('#volume');
   for (const which of player.usedVolumes()) {
     const label = document.createElement('label'),
@@ -38,4 +38,5 @@ export function setUpVolume(player: Player, controls: Controls): void {
     e.stopPropagation();
     if (isKey('volume', e.code)) dialog.close();
   });
+  return open;
 }

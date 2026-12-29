@@ -137,9 +137,9 @@ export class World {
     changeTeam(this, this.wave, change);
   }
 
-  /** Before the game starts. */
+  /** Before the game starts or once it has ended, for the next one. */
   setDifficulty(difficulty: Difficulty): void {
-    if (this.phase === Phase.Lobby) this.difficulty = difficulty;
+    if (this.phase !== Phase.Playing) this.difficulty = difficulty;
   }
 
   start(): void {

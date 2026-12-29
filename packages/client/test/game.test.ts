@@ -338,19 +338,13 @@ it.each([
   expect(banners).toEqual(texts);
 });
 
-it('la dificultad alta se anuncia una vez, no con cada cambio de la partida', () => {
-  const { game, banners } = table();
-  for (const difficulty of [Difficulty.Normal, Difficulty.Hard, Difficulty.Hard])
-    game.updateRun({ difficulty, players: [] });
-  expect(banners).toEqual(['Dificultad alta']);
-});
-
 it('juega con las mejoras propias, no con las de otros ni con las que no conoce', () => {
   const { game } = table();
   game.welcome(0, 2);
   const run = (mine: number[], other: number[]): void =>
     game.updateRun({
       difficulty: Difficulty.Normal,
+      leader: 0,
       players: [
         { id: 1, upgrades: other as never },
         { id: 0, upgrades: mine as never },

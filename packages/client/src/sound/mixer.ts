@@ -12,6 +12,8 @@ const DOWN = inSeconds(0.02),
   UP = inSeconds(0.35);
 /** How long a loop takes to come in or go out: danger comes sooner than calm. In seconds. */
 const FADE = { music: { night: 1.5, other: 3 }, ambience: { night: 4, other: 4 } } as const;
+/** The music and the ambience when the game stops, in seconds. */
+const HUSH = 0.2;
 /** In times what it takes to go out: by then it is 60 dB down, and it can stop without anybody noticing. */
 const GONE = 2.3;
 /** A wave that starts or ends halfway clicks. */
@@ -102,6 +104,8 @@ export class Mixer {
   /** Everything that happens but a warning against whoever listens, which goes over it. */
   private readonly effects: Duck;
   private readonly background: readonly [Duck, Duck];
+  /** Between the background and its volumes. Closed while the game is stopped: the loops go on, so none loses its beat. */
+  private readonly gates: readonly [GainNode, GainNode];
   private readonly voices = new Map<number, { source: AudioBufferSourceNode; gain: GainNode }>();
   private readonly loops: Running[] = [];
   private readonly tapes: Promise<void>[] = [];
@@ -137,8 +141,9 @@ export class Mixer {
     this.background = [music, ambience];
     const { effects } = this.volumes;
     this.effects.node.connect(effects);
-    ambience.node.connect(effects);
-    music.node.connect(this.volumes.music);
+    this.gates = [ctx.createGain(), ctx.createGain()];
+    music.node.connect(this.gates[0]).connect(this.volumes.music);
+    ambience.node.connect(this.gates[1]).connect(effects);
     this.groups = {
       music: music.node,
       ambience: ambience.node,
@@ -154,6 +159,10 @@ export class Mixer {
   }
   mute(muted: boolean): void {
     this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, CUT);
+  }
+
+  hush(hushed: boolean): void {
+    for (const { gain } of this.gates) gain.setTargetAtTime(hushed ? 0 : 1, this.ctx.currentTime, inSeconds(HUSH));
   }
 
   start(voice: Voice, at = this.ctx.currentTime): void {

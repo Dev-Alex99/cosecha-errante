@@ -28,7 +28,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '7 35ff72e51365';
+const EXPECTED = '8 2a54e25148f4';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -46,7 +46,7 @@ const FROM_CLIENT: ByName<ClientMessage> = {
 const fromServer = (w: World): ByName<ServerMessage> => ({
   welcome: { t: 'welcome', id: 1, code: 'ABCD', token: 'f00d', snapshotEvery: 2 },
   roster: { t: 'roster', players: [{ id: 1, name: 'Ana', online: true }] },
-  run: { t: 'run', run: runState(w) },
+  run: { t: 'run', run: runState(w, 1) },
   error: { t: 'error', reason: 'full' },
 });
 

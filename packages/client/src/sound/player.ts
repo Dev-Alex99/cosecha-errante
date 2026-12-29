@@ -34,6 +34,7 @@ export class Player {
   private mixer: Mixer | null = null;
   private scene: Scene | null = null;
   private muted = false;
+  private hushed = false;
   private x = 0;
   private y = 0;
 
@@ -62,6 +63,7 @@ export class Player {
       const mixer = (this.mixer = this.createMixer(this.ctx));
       for (const which of VOLUMES) mixer.setVolume(which, this.volumes[which]);
       mixer.mute(this.muted);
+      if (this.hushed) mixer.hush(true);
       for (const reel of library.reels.values()) mixer.addLoop(reel);
       if (this.scene) mixer.setScene(this.scene);
     }
@@ -106,6 +108,14 @@ export class Player {
   /** Whoever made them is gone, and with them the blow they warned about. */
   silence(maker: number): void {
     for (const id of this.voices.leave(maker, now())) this.stop(id);
+  }
+
+  /** The game stops, and all that sounds in it: only the interface is heard. */
+  hush(hushed: boolean): void {
+    if (hushed === this.hushed) return;
+    this.hushed = hushed;
+    if (hushed) for (const id of this.voices.halt(now())) this.stop(id);
+    this.mixer?.hush(hushed);
   }
 
   /** The music and the ambience follow it. */

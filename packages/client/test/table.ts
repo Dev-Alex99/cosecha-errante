@@ -25,18 +25,26 @@ export function table() {
   const banners: string[] = [];
   /** What happens to the crop in the hand. */
   const marks: string[] = [];
-  const link: Link = {
+  /** Steps that the game has asked the link for, and frames that stayed as they were. */
+  const asked = { updates: 0, still: 0 };
+  const link: Link & { waits: boolean } = {
+    waits: false,
     onMessage() {},
     onSnapshot() {},
     onStatus() {},
     send() {},
-    update() {},
+    update() {
+      asked.updates++;
+    },
     leave: () => Promise.resolve(),
     sendInput: (i) => host.input(0, i),
   };
   const view = {
     sight: { x: -320, y: -180, scale: 2 },
     render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
+    keep() {
+      asked.still++;
+    },
     show: (act: Act) => void shown.push(act),
     showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
     enemyBorn: (id: number) => void born.push(id),
@@ -78,6 +86,8 @@ export function table() {
   };
   return {
     host,
+    link,
+    asked,
     game,
     controls,
     drawn,

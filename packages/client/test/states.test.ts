@@ -186,6 +186,28 @@ describe('el aviso de un golpe', () => {
     expect(warned({ age: 6, state: 'walk' }).from(0).late).toBe(0);
   });
 
+  it('tras una pausa sigue por donde iba, y lo que no tiene final no empieza otra vez', () => {
+    const { w, enemy } = warned({ age: 6 });
+    const walker = w.spawnEnemy(EnemyKind.Tick, -200, 0)!;
+    walker.state = 'walk';
+    const sounds = new StateSounds();
+    const look = (): unknown[] => {
+      said.length = 0;
+      const b = see(w);
+      sounds.update({ a: b, b, t: 1 }, 0);
+      return said.filter(({ from }) => from.maker !== undefined).map(({ from }) => [from.maker, from.late]);
+    };
+    const late = 6 / sec(1);
+    expect(look()).toEqual([
+      [enemy.id, late],
+      [walker.id, 0],
+    ]);
+    expect(look()).toEqual([]);
+    sounds.resume();
+    expect(look()).toEqual([[enemy.id, late]]);
+    expect(look()).toEqual([]);
+  });
+
   it('se calla cuando el enemigo ya no está', () => {
     const { w, enemy } = warned();
     const sounds = new StateSounds();

@@ -38,7 +38,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 7;
+const FORMAT = 8;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -62,7 +62,7 @@ export const SEAT_GRACE_MS = 45_000;
 export type GameCommand =
   | { t: 'start' }
   | { t: 'restart' }
-  /** Only in the lobby. A restart keeps it. */
+  /** Only from the leader and while nobody plays. A restart keeps it. */
   | { t: 'difficulty'; difficulty: Difficulty }
   | { t: 'upgrade'; upgrade: UpgradeId };
 

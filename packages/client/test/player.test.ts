@@ -18,6 +18,7 @@ const mixer = {
   addLoop: ({ name }: Named) => void told.push(`loop ${name}`),
   setScene: (scene: string) => void told.push(`scene ${scene}`),
   setVolume: (which: string, value: number) => void told.push(`${which} ${value}`),
+  hush: (hushed: boolean) => void told.push(`hush ${hushed}`),
   mute: (muted: boolean) => void told.push(`mute ${muted}`),
 } as unknown as Mixer;
 
@@ -174,6 +175,31 @@ describe('lo que se oye', () => {
       'hit gap',
     ]);
     expect(told).toEqual(['start 0']);
+  });
+
+  it('con la partida detenida calla lo suyo, y lo de la interfaz se sigue oyendo', () => {
+    library.sounds.accept = { ...SOUND, group: 'interface' };
+    player.play('accept', {});
+    player.play('hit', {});
+    player.play('hit', { maker: 3 });
+    player.hush(true);
+    expect(told.slice(3)).toEqual(['stop', 'stop', 'hush true']);
+    player.play('accept', {});
+    // Asking twice changes nothing.
+    player.hush(true);
+    player.hush(false);
+    expect(told.slice(6)).toEqual(['start 0', 'hush false']);
+    // Whoever made it can start again.
+    player.play('hit', { maker: 3 });
+    expect(told).toHaveLength(9);
+  });
+
+  it('si el primer gesto llega con la partida detenida, nada suena hasta que siga', () => {
+    open();
+    player.hush(true);
+    told.length = 0;
+    gesture();
+    expect(told.filter((one) => one.startsWith('hush'))).toEqual(['hush true']);
   });
 
   it('corta lo de quien ya no está y lo que hace sitio a algo más importante', () => {

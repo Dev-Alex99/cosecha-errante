@@ -90,6 +90,12 @@ export class GameHost {
     }
   }
 
+  /** Whoever has had a seat for the longest: who opened the room, until they leave it. */
+  private get leader(): number {
+    const [first = 0] = this.seats.keys();
+    return first;
+  }
+
   /** The only way in for what a player asks, already read by `parseCommand`. What changes the world, it records. */
   command(id: number, command: GameCommand): void {
     switch (command.t) {
@@ -100,7 +106,7 @@ export class GameHost {
         this.restart();
         break;
       case 'difficulty':
-        this.world.setDifficulty(command.difficulty);
+        if (id === this.leader) this.world.setDifficulty(command.difficulty);
         break;
       case 'upgrade':
         this.world.takeUpgrade(id, command.upgrade);
@@ -176,7 +182,7 @@ export class GameHost {
   }
 
   private address(base: Uint8Array): Map<number, Delivery> {
-    const run = runState(this.world);
+    const run = runState(this.world, this.leader);
     // Compared whole, so that whoever changes something of the run has nothing to remember.
     const text = JSON.stringify(run);
     const out = new Map<number, Delivery>();

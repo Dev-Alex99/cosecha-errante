@@ -9,12 +9,15 @@ import type { World } from './world.ts';
  */
 export interface RunState {
   difficulty: Difficulty;
+  /** The player who can change the difficulty while nobody plays. */
+  leader: number;
   players: { id: number; upgrades: UpgradeId[] }[];
 }
 
-export function runState(w: World): RunState {
+export function runState(w: World, leader: number): RunState {
   return {
     difficulty: w.difficulty,
+    leader,
     players: Array.from(w.players.values(), ({ id, upgrades }) => ({ id, upgrades })),
   };
 }

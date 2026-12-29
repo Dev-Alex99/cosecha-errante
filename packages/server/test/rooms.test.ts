@@ -82,15 +82,46 @@ describe('salas', () => {
       { id: 0, upgrades: [] },
       { id: 1, upgrades: [Upgrade.Trial] },
     ];
-    for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run: { difficulty, players } });
+    for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run: { difficulty, leader: 0, players } });
     expect([runs(a), runs(b)]).toEqual([2, 2]);
 
     const { token } = b.last('welcome');
     m.onClose(b);
     say(m, back, { t: 'resume', code, token });
     steps();
-    expect(back.last('run')).toEqual({ t: 'run', run: { difficulty, players } });
+    expect(back.last('run')).toEqual({ t: 'run', run: { difficulty, leader: 0, players } });
     expect([runs(a), runs(back)]).toEqual([2, 1]);
+  });
+
+  it('la dificultad la cambia quien abrió la sala, y la ven todos, también quien entra tarde', () => {
+    const m = new RoomManager();
+    const [a, b, late] = [new Fake(), new Fake(), new Fake()];
+    const choose = (c: Fake, difficulty: Difficulty): void => {
+      say(m, c, { t: 'difficulty', difficulty });
+      for (let i = 0; i < 2; i++) m.step();
+    };
+    const seen = (...all: Fake[]) => all.map((c) => [c.last('run').run.difficulty, c.last('run').run.leader]);
+    say(m, a, { t: 'create', name: 'Ana' });
+    const { code } = a.last('welcome');
+    say(m, b, { t: 'join', name: 'Bea', code });
+    choose(b, Difficulty.Hard);
+    expect(seen(a, b)).toEqual([
+      [Difficulty.Normal, 0],
+      [Difficulty.Normal, 0],
+    ]);
+    // Whoever cannot is not thrown out for trying.
+    expect(b.closed).toBe(false);
+    choose(a, Difficulty.Hard);
+    say(m, a, { t: 'start' });
+    say(m, late, { t: 'join', name: 'Eva', code });
+    choose(late, Difficulty.Normal);
+    const hard = [Difficulty.Hard, 0];
+    expect(seen(a, b, late)).toEqual([hard, hard, hard]);
+
+    say(m, a, { t: 'leave' });
+    for (let i = 0; i < 2; i++) m.step();
+    const passed = [Difficulty.Hard, b.last('welcome').id];
+    expect(seen(b, late)).toEqual([passed, passed]);
   });
 
   it('aguanta mensajes basura y limpia nombres', () => {

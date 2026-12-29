@@ -95,6 +95,7 @@ export class StateSounds {
   private steps = Infinity;
   /** Whether what grows is known. What was already there when this player came in does not start now. */
   private rooted = false;
+  private resumed = false;
   private readonly gone = (id: number): void => {
     silence(id);
     this.fires.delete(id);
@@ -105,6 +106,11 @@ export class StateSounds {
   /** What comes next has nothing to do with what was seen before. */
   forget(): void {
     this.rooted = false;
+  }
+
+  /** The game was stopped and goes on: whatever was cut halfway and has an end goes on too, from where it is by now. */
+  resume(): void {
+    this.resumed = true;
   }
 
   update(moment: Moment & Partial<FrameData>, me: number): void {
@@ -149,8 +155,8 @@ export class StateSounds {
       if (!present(moment, moment.a.enemies.get(e.id))) continue;
       this.crackle(e, now.enemies.get(e.id)?.burning ?? false, seconds);
       const { state, age } = stateAt(moment, e, this.doing);
-      if (!this.enemies.starts(e.id, state)) continue;
       const timed = ENEMIES[e.kind].states[state].ticks !== undefined;
+      if (!this.enemies.starts(e.id, state) && !(this.resumed && timed)) continue;
       play(ENEMY_CARDS[e.kind].sounds[state], {
         x: e.x,
         y: e.y,
@@ -161,6 +167,7 @@ export class StateSounds {
       });
     }
     this.enemies.sweep(this.gone);
+    this.resumed = false;
   }
 
   private crackle(e: EnemyView, burning: boolean, seconds: number): void {

@@ -103,7 +103,7 @@ export const SCENARIOS = {
 
   /**
    * Next to the mouth of a beast that is hurt and has room for everything, with some of each crop. Night falls after 12
-   * seconds.
+   * seconds and the journey ends 14 further on: at its pace it does not arrive before, and hurrying it does.
    */
   boca: {
     seed: 7,
@@ -112,7 +112,7 @@ export const SCENARIOS = {
       w.start();
       w.enemies = [];
       w.clock = DAY_TICKS - sec(12);
-      Object.assign(w, { food: 40, beastHp: BEAST.hp / 2 });
+      Object.assign(w, { food: 40, beastHp: BEAST.hp / 2, distance: BEAST.journey - 14 });
       fillStore(w);
       place(w, 0, MOUTH.x, MOUTH.y);
     },

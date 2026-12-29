@@ -348,6 +348,39 @@ input[type='range'] {
   background: var(--cyan);
   border-radius: 2px;
 }
+/* Where it will be when the next night falls: a moon, and the stretch until there. */
+#route em {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(111 199 209 / 0.45);
+  border-radius: 2px;
+  transition: width 0.25s;
+}
+#route em::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+  /* A crescent, with a rim that sets it apart from the goal when it is just short of it. */
+  box-shadow:
+    inset 4px -1px 0 1px var(--paper),
+    0 0 0 1.5px var(--ink);
+  z-index: 1;
+}
+/* It arrives before: there is no night left on the way, and the goal shines. */
+#route.arrives em::after {
+  display: none;
+}
+#route.arrives b {
+  background: var(--paper);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 10px 3px var(--gold);
+}
 #route b {
   position: absolute;
   right: -4px;

@@ -13,14 +13,17 @@ import {
   PLOTS,
   Stage,
   angleDiff,
+  computeStats,
   sec,
+  type CropKind,
   type Enemy,
   type Player,
   type PlayerInput,
+  type UpgradeId,
   type World,
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
-import { isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
+import { choose, cornToOpen, isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
 
@@ -49,6 +52,8 @@ const HOLD = 12;
 /** Seconds of food and units in the store that must be left over to break a nest. */
 const CALM = 22;
 const ARMED = 3;
+/** How close it goes to open one with corn, so that every grain hits. */
+const CORN_KEY_REACH = 34;
 /** Plants waiting for one player over which some of them would wake up. */
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
@@ -96,6 +101,10 @@ export class Team {
     if (!bot) this.members.set(p.id, (bot = new Strategist(this.policy, seeded(this.seed * 31 + p.id * 977 + 5))));
     if (w.tick !== this.tick) this.notice(w);
     return bot.input(w, p, seq, this.noticed);
+  }
+
+  upgrade(w: World, p: Player): UpgradeId | null {
+    return choose(w, this.policy, p);
   }
 
   /** All of them take the same time to notice an enemy, so it is worked out once for the team. */
@@ -179,7 +188,7 @@ class Strategist {
     if (!target) return;
     this.aim(p.mover, target, input);
     input.buttons |= Btn.Fire;
-    if (this.policy.shoot !== 'never' && p.mover.useCd === 0) this.shootCrop(w, p.mover, foes, target, input);
+    if (this.policy.shoot !== 'never' && p.mover.useCd === 0) this.shootCrop(w, p, foes, target, input);
   }
 
   private aim(me: Point, to: Point, input: PlayerInput): void {
@@ -190,7 +199,9 @@ class Strategist {
   }
 
   /** Shoots the crop that does the most damage, if the policy finds it worth it. */
-  private shootCrop(w: World, me: Point, foes: readonly Foe[], target: Enemy, input: PlayerInput): void {
+  private shootCrop(w: World, p: Player, foes: readonly Foe[], target: Enemy, input: PlayerInput): void {
+    const { mover: me, upgrades } = p;
+    const { kernelDamage, burnTicks, bombRadius } = computeStats(upgrades);
     const price = this.price(w, foes);
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
     const ahead = (e: Enemy, halfAngle: number): boolean =>
@@ -198,8 +209,8 @@ class Strategist {
     const total = (hit: readonly Foe[], most: (d: number) => number): number =>
       sum(hit.map(({ e, d }) => Math.min(e.hp, most(d))));
 
-    const flame = CHILI_CONE.damage + (CHILI_CONE.burnPerSec * CHILI_CONE.burnTicks) / sec(1);
-    const pellets = CORN_SHOT.pellets * CORN_SHOT.damage;
+    const flame = CHILI_CONE.damage + (CHILI_CONE.burnPerSec * burnTicks) / sec(1);
+    const pellets = CORN_SHOT.pellets * kernelDamage;
     const options = [
       ...foes
         .filter(({ d }) => d <= BOMB.range)
@@ -207,7 +218,7 @@ class Strategist {
           crop: Crop.Pumpkin,
           at: e,
           damage: total(
-            foes.filter((f) => distance(f.e, e) < BOMB.radius),
+            foes.filter((f) => distance(f.e, e) < bombRadius),
             () => BOMB.damage,
           ),
         })),
@@ -395,18 +406,18 @@ class Strategist {
 
   /** The team goes for one, the closest to all of them, and whoever gets there first breaks it. */
   private breakNest(w: World, p: Player, input: PlayerInput): boolean {
-    const { nests, gives } = this.policy;
+    const { nests } = this.policy;
     const shut = w.enemies.filter(canBeBroken);
     const fighting = w.enemies.length > shut.length;
     if (nests === 'never' || w.night || shut.length === 0 || fighting) return false;
-    const crop = w.stock[Crop.Chili] > 0 && gives !== 'chili' ? Crop.Chili : Crop.Pumpkin;
-    if (w.stock[crop] === 0) return false;
+    const crop = this.key(w, p, shut[0]);
+    if (crop === null) return false;
     const team = [...w.players.values()].filter((q) => !q.absent);
     const ready = team.every((q) => !q.downed) && sum(w.stock) >= ARMED && secondsOfFood(w) >= CALM;
     if (nests === 'spare' && !ready) return false;
     const walk = (nest: Point): number => sum(team.map((q) => distance(q.mover, nest)));
     const nest = shut.reduce((a, b) => (walk(b) < walk(a) ? b : a));
-    const reach = CHILI_CONE.range - 5;
+    const reach = crop === Crop.Corn ? CORN_KEY_REACH : CHILI_CONE.range - 5;
     if (!go(p.mover, nest, reach - 5, input)) return true;
     const first = team.find((q) => !q.downed && distance(q.mover, nest) <= reach);
     if (first !== p || p.mover.useCd > 0 || nest.burn > 0) return true;
@@ -414,6 +425,14 @@ class Strategist {
     input.buttons |= Btn.Use;
     this.aim(p.mover, nest, input);
     return true;
+  }
+
+  /** What it opens a nest with: what it has, the best first. Corn, only if its grains go through. */
+  private key(w: World, p: Player, nest: Enemy): CropKind | null {
+    const [corn, chili, pumpkin] = w.stock;
+    if (chili > 0 && this.policy.gives !== 'chili') return Crop.Chili;
+    if (pumpkin > 0) return Crop.Pumpkin;
+    return corn >= cornToOpen(p, nest.hp) ? Crop.Corn : null;
   }
 
   private act(w: World, pause: number, input: PlayerInput): void {

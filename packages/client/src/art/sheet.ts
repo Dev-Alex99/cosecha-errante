@@ -1,6 +1,6 @@
 import type { LayerName } from './drawing.ts';
 
-// How the atlas is written down in packed/common.json. `scripts/arte/pack.ts` writes it and the game reads it, so both
+// How each atlas is written down in packed/. `scripts/arte/pack.ts` writes it and the game reads it, so both
 // place the pictures with the same function and nobody has to download where each one is.
 
 /** So that no frame shows the border of its neighbour. */
@@ -15,6 +15,17 @@ export interface PackedClip {
   impact: number | null;
   /** The number of the frame, or -1 if there is nothing to see in it. */
   layers: Partial<Record<LayerName, number[]>>;
+}
+
+/** An entity that is not in the first pack: what the game knows of it before its drawings arrive. */
+export interface Outline {
+  /** Left, top, width and height of what is seen of it, from its feet. */
+  body: number[];
+  ground?: number[];
+  /** The one by which it is known. Whatever is dangerous is known by its colour, also before it is drawn. */
+  color: string;
+  /** The clips in which it is seen whole. The rest go over it or happen once, and until they arrive they are not seen. */
+  clips: string[];
 }
 
 export interface Size {

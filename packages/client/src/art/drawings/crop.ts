@@ -32,6 +32,7 @@ const dust = (t: number): Pose => ({
 });
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

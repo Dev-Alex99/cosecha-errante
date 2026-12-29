@@ -24,6 +24,7 @@ const crumbs = (ramp: Ramp): Pose[] =>
   }));
 
 export default {
+  pack: 'start',
   size: { width: SIDE, height: SIDE },
   feet: { x: X, y: Y },
   outline: INK,

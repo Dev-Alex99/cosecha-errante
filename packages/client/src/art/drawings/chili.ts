@@ -152,6 +152,7 @@ function fruit(up: number, wide: number): Sketch {
 }
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

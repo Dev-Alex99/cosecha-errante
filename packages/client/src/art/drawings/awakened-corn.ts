@@ -257,6 +257,7 @@ function pieces(t: number): Pose {
 }
 
 export default {
+  pack: 'awakened',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

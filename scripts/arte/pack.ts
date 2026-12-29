@@ -5,9 +5,16 @@ import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import createEncoder from '@jsquash/webp/codec/enc/webp_enc.js';
 import { defaultOptions } from '@jsquash/webp/meta.js';
-import { LAYERS, type EntityDrawing } from '../../packages/client/src/art/drawing.ts';
-import { COLORS } from '../../packages/client/src/art/palette.ts';
-import { arrange, shorten, type PackedClip, type PackedFrame, type Size } from '../../packages/client/src/art/sheet.ts';
+import { LAYERS, PACKS, type EntityDrawing, type PackName } from '../../packages/client/src/art/drawing.ts';
+import { COLORS, INK } from '../../packages/client/src/art/palette.ts';
+import {
+  arrange,
+  shorten,
+  type Outline,
+  type PackedClip,
+  type PackedFrame,
+  type Size,
+} from '../../packages/client/src/art/sheet.ts';
 import { createPicture, messageOf, readColor, readEntity, type DrawnClip, type Picture } from './pictures.ts';
 
 const ART = resolve(import.meta.dirname, '../../packages/client/src/art');
@@ -180,15 +187,59 @@ export async function draw(folder = DRAWINGS): Promise<Drawn> {
   return { clips, provisional };
 }
 
-/** The files of the atlas, by name. */
-export async function build(clips: readonly DrawnClip[]): Promise<{ atlas: Atlas; files: Map<string, Uint8Array> }> {
-  const atlas = pack(clips);
-  const webp = await encode(atlas.sheet);
-  const files = new Map([
-    ['common.webp', webp],
-    ['common.json', new Uint8Array(Buffer.from(write(atlas, webp)))],
-  ]);
-  return { atlas, files };
+/** The place and size of what is seen in a frame, if there is something. */
+function boxOf(frame: Picture | undefined, { x, y }: DrawnClip['feet']): number[] | undefined {
+  const trimmed = frame && trim(frame);
+  if (trimmed) return [trimmed.left - x, trimmed.top - y, trimmed.picture.width, trimmed.picture.height];
+}
+
+/** The colour by which a picture is known, without its outline: the most common, though the dark ones count for less. */
+function mainColor({ data }: Picture): string {
+  const seen = new Map<string, number>();
+  for (let i = 0; i < data.length; i += 4) {
+    const color = `#${Buffer.from(data.subarray(i, i + 3)).toString('hex')}`;
+    if (data[i + 3] > 0 && color !== INK)
+      seen.set(color, (seen.get(color) ?? 0) + 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]);
+  }
+  return [...seen].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? INK;
+}
+
+/** What the game shows of each entity while its pack is on its way: see `Outline`. */
+export function outline(clips: readonly DrawnClip[]): Record<string, Outline> {
+  const outlines: Record<string, Outline> = {};
+  for (const { name, loop, impact, feet, layers } of clips) {
+    const [entity, clip] = name.split('.');
+    // What it goes on doing and its blows. Whatever only passes by is not missed.
+    const [first] = layers.body ?? [];
+    const body = loop || impact !== null ? boxOf(first, feet) : undefined;
+    if (!first || !body) continue;
+    outlines[entity] ??= { body, ground: boxOf(layers.ground?.[0], feet), color: mainColor(first), clips: [] };
+    outlines[entity].clips.push(clip);
+  }
+  return outlines;
+}
+
+export interface Built {
+  atlases: Map<PackName, Atlas>;
+  /** By name. */
+  files: Map<string, Uint8Array>;
+}
+
+/** The files of every pack, and the one with what is known of those that come later. */
+export async function build(clips: readonly DrawnClip[]): Promise<Built> {
+  const atlases: Built['atlases'] = new Map(),
+    files: Built['files'] = new Map();
+  const text = (content: string): Uint8Array => new Uint8Array(Buffer.from(content));
+  for (const name of PACKS) {
+    const atlas = pack(clips.filter((clip) => clip.pack === name));
+    const webp = await encode(atlas.sheet);
+    atlases.set(name, atlas);
+    files.set(`${name}.webp`, webp).set(`${name}.json`, text(write(atlas, webp)));
+  }
+  const later = Object.entries(outline(clips.filter((clip) => clip.pack !== PACKS[0])));
+  const lines = later.map(([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify(one)}`);
+  files.set('outlines.json', text(`{${lines.join(',')}\n}\n`));
+  return { atlases, files };
 }
 
 /** Those that are not on the disk as they should. */

@@ -1,7 +1,10 @@
 import { RAMPS } from '../art/palette.ts';
 import { Application, Container, TilingSprite } from 'pixi.js';
 import { ARENA_RY, type EnemyKind } from '@ce/shared';
-import { buildAssets, loadSheet, type Assets } from '../art/atlas.ts';
+import { buildAssets, type Assets } from '../art/atlas.ts';
+import { PACKS } from '../art/drawing.ts';
+import { loadPack } from '../art/packs.ts';
+import { bringInOrder } from '../download.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/player.ts';
@@ -18,6 +21,11 @@ import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
 import { Shots } from './shots.ts';
 import type { Sight } from '../veil.ts';
+
+const [FIRST, ...LATER] = PACKS;
+
+/** The drawings without which there is no game did not arrive. */
+export class MissingArt extends Error {}
 
 /** The screen: which part of the world it shows, and in what order everything is drawn. */
 export class View {
@@ -40,10 +48,13 @@ export class View {
   private enemies!: Enemies;
   private shots!: Shots;
   private oneShots!: OneShots;
+  private later: Promise<unknown> | null = null;
 
   async init(host: HTMLElement): Promise<void> {
-    // Asked for at once: the picture travels while the graphics card gets ready.
-    const sheet = loadSheet();
+    // Asked for at once: the pictures travel while the graphics card gets ready.
+    const first = loadPack(FIRST).catch((cause: unknown) => {
+      throw new MissingArt('the first drawings did not load', { cause });
+    });
     const ready = this.app.init({
       // As a list there is no fallback: Pixi's canvas renderer paints the lights wrong and reports no error.
       preference: ['webgl'],
@@ -55,10 +66,19 @@ export class View {
       autoStart: false,
       powerPreference: 'high-performance',
     });
-    await Promise.all([ready, sheet]);
+    await Promise.all([ready, first]);
     host.append(this.app.canvas);
-    this.assets = buildAssets(await sheet);
+    this.assets = buildAssets(await first);
     this.build();
+  }
+
+  /** The drawings that the menu does not need. Again, it only waits for them: the game goes on without what does not come. */
+  loadLater(): Promise<unknown> {
+    return (this.later ??= bringInOrder(LATER, async (name, signal) => {
+      const source = this.assets.add(await loadPack(name, signal));
+      // To the graphics card now, and not in the first frame of a fight in which one of them is seen.
+      this.app.renderer.texture.initSource(source);
+    }));
   }
 
   private build(): void {

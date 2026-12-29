@@ -10,12 +10,12 @@ import { ver } from './ver/run.ts';
 // The pictures always show the drawings as they are now, even if nobody packed them.
 try {
   const { clips } = await draw();
-  const { atlas, files } = await build(clips);
+  const { atlases, files } = await build(clips);
   const changed = save(files);
-  if (changed.length > 0) console.log(`atlas empaquetado: cambia ${changed.join(', ')}`);
+  if (changed.length > 0) console.log(`dibujos empaquetados: cambia ${changed.join(', ')}`);
   if (process.argv[2] === 'clip') {
     const { showClip } = await import('./ver/clip.ts');
-    console.log(showClip(process.argv.slice(3), atlas));
+    console.log(showClip(process.argv.slice(3), [...atlases.values()]));
     process.exit(0);
   }
 } catch (error) {

@@ -7,11 +7,11 @@ import { stripOf } from '../arte/strip.ts';
 const ROOT = resolve(import.meta.dirname, '../..');
 
 /** `pnpm ver clip <name>`: leaves the strip of a clip in .verify/ver/clip/ and says what is in it. No browser needed. */
-export function showClip(args: string[], atlas: Atlas, folder = join(ROOT, '.verify/ver/clip')): string {
-  const names = Object.keys(atlas.clips);
+export function showClip(args: string[], atlases: readonly Atlas[], folder = join(ROOT, '.verify/ver/clip')): string {
+  const names = atlases.flatMap(({ clips }) => Object.keys(clips));
   const [name] = args;
-  if (args.length !== 1 || !Object.hasOwn(atlas.clips, name))
-    throw new Error(`uso: pnpm ver clip <nombre>\nclips: ${names.join(', ')}`);
+  const atlas = atlases.find(({ clips }) => Object.hasOwn(clips, name));
+  if (args.length !== 1 || !atlas) throw new Error(`uso: pnpm ver clip <nombre>\nclips: ${names.join(', ')}`);
   const { ticks, loop, impact } = atlas.clips[name];
   const { png, rows } = stripOf(name, atlas);
   mkdirSync(folder, { recursive: true });

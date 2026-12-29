@@ -94,6 +94,7 @@ const BOOM: Pose[] = [
 ];
 
 export default {
+  pack: 'start',
   size: { width: SIDE, height: SIDE },
   feet: { x: MIDDLE, y: MIDDLE },
   outline: INK,

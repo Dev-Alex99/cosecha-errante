@@ -11,7 +11,7 @@ import {
   type Enemy,
   type Snapshot,
 } from '@ce/shared';
-import { clipsOf, type Assets, type ClipArt, type ClipName, type Frame } from '../src/art/atlas.ts';
+import type { Assets, ClipArt, ClipName, Frame } from '../src/art/atlas.ts';
 import type { LayerName } from '../src/art/drawing.ts';
 import { frameAt, lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
@@ -21,10 +21,11 @@ import { Figure, GLOW } from '../src/render/figure.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { arrived, type FrameData } from '../src/render/moment.ts';
 import { OneShots } from '../src/render/one-shots.ts';
+import { packedClips } from './packed.ts';
 
 const EVERY = 2;
 const source = new TextureSource({ width: 2048, height: 2048 });
-const packed = clipsOf(source);
+const packed = packedClips(source);
 
 /** A clip where each frame is another picture. The real ones will change with every new drawing. */
 function art(ticks: number[], how: { loop?: true; impact?: number; layers?: LayerName[] } = {}): ClipArt {

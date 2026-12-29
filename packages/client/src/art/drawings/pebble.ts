@@ -30,6 +30,7 @@ const landing = (t: number): Pose => ({
 });
 
 export default {
+  pack: 'start',
   size: { width: SIDE, height: SIDE + 6 },
   feet: { x: MIDDLE, y: MIDDLE },
   outline: INK,

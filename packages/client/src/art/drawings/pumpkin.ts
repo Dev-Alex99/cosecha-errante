@@ -116,6 +116,7 @@ const fruit = (up: number, wide: number): Sketch =>
   gourd(blank(), { x: X, y: Y - 5 - up, rx: 5.6 * wide, ry: 4.6 / wide });
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

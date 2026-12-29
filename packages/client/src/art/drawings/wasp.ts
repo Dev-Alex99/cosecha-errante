@@ -146,6 +146,7 @@ function pieces(t: number): Pose {
 }
 
 export default {
+  pack: 'night',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

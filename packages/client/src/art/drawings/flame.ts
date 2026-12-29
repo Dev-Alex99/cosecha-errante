@@ -26,6 +26,7 @@ const FRAMES: Pose[] = [
 ];
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   clips: { lick: film(FRAMES, { ticks: [1, 2, 2, 2, 2] }) },

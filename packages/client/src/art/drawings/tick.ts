@@ -188,6 +188,7 @@ function spark(spread: boolean): Pose {
 }
 
 export default {
+  pack: 'day',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

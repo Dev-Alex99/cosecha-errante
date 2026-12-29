@@ -23,6 +23,7 @@ describe('the command line', () => {
       net: { ms: 120, jitter: 20 },
       browser: 'firefox',
       size: { width: 800, height: 600 },
+      plain: false,
     });
   });
 

@@ -41,8 +41,9 @@ export const BUDGETS = {
   leakedSprites: { label: 'sprites que quedan', unit: '', max: 5, ci: 5 },
 
   code: { label: 'código, estilos y fuente', unit: 'kB', max: 200, ci: 200 },
-  /** The common atlas (100) and the one of the first biome (120). */
-  art: { label: 'arte al empezar', unit: 'kB', max: 220, ci: 220 },
+  /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */
+  art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },
+  pack: { label: 'arte después, la parte más grande', unit: 'kB', max: 100, ci: 100 },
   initial: { label: 'descarga inicial', unit: 'kB', max: 420, ci: 420 },
   /**
    * From #66. What the first night needs has to be there before it falls, also with a slow connection. The rest is the

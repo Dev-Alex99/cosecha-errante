@@ -168,6 +168,7 @@ const blinking = (frame: number, when: number, otherwise: number): number =>
   frame === when ? 1 : frame === when + 1 ? 0.6 : otherwise;
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

@@ -4,7 +4,7 @@ import { cardOf } from '../src/entities/events.ts';
 import type { Moment } from '../src/render/moment.ts';
 import { DELAY, farAway, type Spot } from './far-away.ts';
 
-vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}, listenFrom() {} }));
+vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}, listenFrom() {}, prepare() {} }));
 
 /** Positions travel in eighths of a unit. */
 const EXACT = 0.2;

@@ -414,7 +414,9 @@ describe('what sounds with each thing', () => {
 
   const sizes: Record<string, number> = { low: LOW.bytes.length, high: HIGH.bytes.length };
   const disk = new Map([
-    ...manifest.files.flatMap((name) => ['webm', 'm4a'].map((ext) => [`${name}.${ext}`, sizes[name] ?? 1] as const)),
+    ...Object.keys(manifest.files).flatMap((name) =>
+      ['webm', 'm4a'].map((ext) => [`${name}.${ext}`, sizes[name] ?? 1] as const),
+    ),
     ['manifest.json', 1],
     ['licencias.csv', 1],
   ]);
@@ -422,6 +424,7 @@ describe('what sounds with each thing', () => {
   const loop = manifest.loops.low;
   it.each<[string, Partial<Manifest>, Map<string, number>, RegExp]>([
     ['un archivo sin AAC', {}, without('low.m4a'), /falta low\.m4a/],
+    ['un archivo sin momento', { files: { ...manifest.files, low: undefined! } }, disk, /low: no dice cuándo/],
     ['un archivo que nadie nombra', {}, new Map([...disk, ['otro.webm', 1]]), /otro\.webm sobra/],
     ['nadie dice de quién son', {}, without('licencias.csv'), /licencias\.csv/],
     ['un sonido que no existe', { sounds: { golpe: SOUND } as Record<string, Sound> }, disk, /golpe: el juego/],

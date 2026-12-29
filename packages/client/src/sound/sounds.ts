@@ -135,14 +135,21 @@ export interface Loop {
   parts: Readonly<Record<Format, readonly Part[]>>;
 }
 
+/**
+ * When a file is needed, in the order in which it matters. `menu`: with the page open. `game`: as soon as there is one,
+ * and before its first night. `end`: near the end of the journey, good or bad. `boss`: the day it comes. `day` and
+ * `night`: what plays then. `occasions.ts` says when each one comes.
+ */
+export const OCCASIONS = ['menu', 'game', 'end', 'boss', 'day', 'night'] as const;
+export type Occasion = (typeof OCCASIONS)[number];
+
 /** What `set/manifest.json` says of a set of recorded sounds. AGENTS.md explains how to add one. */
 export interface Manifest {
   /**
-   * The files without their extension, in the order they are downloaded: the first one with the menu already on the
-   * screen, and the rest when a game starts. What comes before the first loop is what the first night needs. Each one
-   * comes as .webm and as .m4a.
+   * The files without their extension, and when each one is needed. They are asked for then and not before, those of the
+   * same moment in this order. Each one comes as .webm and as .m4a.
    */
-  files: readonly string[];
+  files: Readonly<Record<string, Occasion>>;
   sounds: Readonly<Partial<Record<SoundName, Sound>>>;
   /** By the name of its file. */
   loops: Readonly<Record<string, Loop>>;

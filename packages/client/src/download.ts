@@ -18,58 +18,94 @@ export async function download(url: string, { signal, again = false }: Asking = 
   throw new (answer.status === 404 ? Gone : Error)(`${url}: ${answer.status}`);
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** One that has not arrived. */
+interface Missing {
+  /** In a row, since it was last asked for from the beginning. */
+  failures: number;
+  /** It came wrong some time. */
+  again: boolean;
+  /** Its wait is not over. */
+  resting: boolean;
+}
 
 /**
- * What a game can start without. It is brought one after another, in the order in which it will be needed. What fails, or
+ * What a game can start without. It is brought one after another, in the order in which it is needed. What fails, or
  * never ends, does not hold the rest for long: it is asked for again once they have had their turn.
  */
 export class Later<T extends string> {
   /** Something was given up because it is not there any more. It is said only once. */
   onGone: () => void = () => {};
-  private left: readonly T[];
-  private again = false;
+  private readonly missing: Map<T, Missing>;
+  private wanted: readonly T[];
   private told = false;
   private running: Promise<void> | null = null;
+  /** There may be something to ask for before the wait is over. */
+  private wake = (): void => {};
   private readonly bring: (name: T, how: Asking) => Promise<void>;
+  private readonly patience: number;
 
-  constructor(names: readonly T[], bring: (name: T, how: Asking) => Promise<void>) {
-    this.left = names;
+  /** `patience`: what one may take, in ms. After it, it counts as one that failed. */
+  constructor(names: readonly T[], bring: (name: T, how: Asking) => Promise<void>, patience = PATIENCE) {
+    this.missing = new Map(names.map((name) => [name, { failures: 0, again: false, resting: false }]));
+    this.wanted = names;
     this.bring = bring;
+    this.patience = patience;
   }
 
-  /** Asks for whatever is missing, a limited number of times. Whoever calls while it does so waits for the same. */
-  load(): Promise<void> {
-    return (this.running ??= this.insist().finally(() => (this.running = null)));
+  /**
+   * Those that are needed now, the first one first. What is on its way goes on, and the rest waits for its moment. It can
+   * be said as often as wanted: nothing that has arrived or was given up is asked for again.
+   */
+  want(names: readonly T[]): Promise<void> {
+    this.wanted = names;
+    this.wake();
+    if (!this.running && this.left().length > 0) this.running = this.run();
+    return this.running ?? Promise.resolve();
   }
 
-  private async insist(): Promise<void> {
-    let gone = await this.round();
-    for (const wait of RETRIES) {
-      if (this.left.length === 0) return;
-      await sleep(wait);
-      gone = await this.round();
+  /** Those, or what was already wanted, a limited number of times more for what was given up. */
+  load(names: readonly T[] = this.wanted): Promise<void> {
+    for (const one of this.missing.values()) if (one.failures > RETRIES.length) one.failures = 0;
+    return this.want(names);
+  }
+
+  /** What is wanted, has not arrived and has not been given up. First, what has failed the least. */
+  private left(): [T, Missing][] {
+    return this.wanted
+      .flatMap((name): [T, Missing][] => {
+        const one = this.missing.get(name);
+        return one && one.failures <= RETRIES.length ? [[name, one]] : [];
+      })
+      .toSorted(([, a], [, b]) => a.failures - b.failures);
+  }
+
+  private async run(): Promise<void> {
+    for (let left = this.left(); left.length > 0; left = this.left()) {
+      const next = left.find(([, { resting }]) => !resting);
+      if (next) await this.attempt(...next);
+      else await new Promise<void>((resolve) => (this.wake = resolve));
     }
-    if (!gone || this.told) return;
-    this.told = true;
-    this.onGone();
+    this.running = null;
   }
 
-  /** Once for each. Returns whether any of them is gone. */
-  private async round(): Promise<boolean> {
-    const failed: T[] = [];
-    let gone = false;
-    for (const name of this.left) {
-      try {
-        await this.bring(name, { signal: AbortSignal.timeout(PATIENCE), again: this.again });
-      } catch (cause) {
-        console.warn(`No se pudo descargar ${name}`, cause);
-        failed.push(name);
-        gone ||= cause instanceof Gone;
+  private async attempt(name: T, one: Missing): Promise<void> {
+    try {
+      await this.bring(name, { signal: AbortSignal.timeout(this.patience), again: one.again });
+      this.missing.delete(name);
+    } catch (cause) {
+      console.warn(`No se pudo descargar ${name}`, cause);
+      one.again = true;
+      const wait = RETRIES[one.failures++];
+      if (wait !== undefined) {
+        one.resting = true;
+        setTimeout(() => {
+          one.resting = false;
+          this.wake();
+        }, wait);
+      } else if (cause instanceof Gone && !this.told) {
+        this.told = true;
+        this.onGone();
       }
     }
-    this.left = failed;
-    this.again = true;
-    return gone;
   }
 }

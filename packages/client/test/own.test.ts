@@ -30,6 +30,7 @@ vi.mock('../src/sound/audio.ts', () => ({
   silence: (maker: number) => void silenced.push(maker),
   setScene() {},
   listenFrom() {},
+  prepare() {},
 }));
 
 /** What it takes to go, to come back and to be drawn. */

@@ -114,7 +114,7 @@ export class Session {
       if (plain && view.later) view.later.load = () => Promise.resolve();
       return view.later?.load();
     }, this.options.plain ?? false);
-    if (!this.silent) await page.evaluate(() => window.__ce!.sound.library.load(true));
+    if (!this.silent) await page.evaluate(() => window.__ce!.sound.library.load());
     // Before the first gesture, which is what puts them to play.
     if (!this.music) await page.evaluate(() => window.__ce!.sound.library.reels.clear());
     if (isSoftware(renderer) && !acceptSoftware)

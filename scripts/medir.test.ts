@@ -15,7 +15,8 @@ const WORK = resolve(import.meta.dirname, '../.verify/medir-test');
 
 /** Breaks every budget that depends on the page. It becomes a script of the game, so it cannot use anything from here. */
 function misbehave(): void {
-  for (const file of ['gordo.js', 'gordo.png', 'day-gordo.webp', 'start-gordo.webm']) void fetch(`/assets/${file}`);
+  for (const file of ['gordo.js', 'gordo.png', 'day-gordo.webp', 'start-gordo.webm', 'gordo.webm'])
+    void fetch(`/assets/${file}`);
   const kept: unknown[] = [];
   let frame = 0;
   function loop(): void {
@@ -48,6 +49,7 @@ function spoil(dist: string): void {
     ['day-gordo.webp', 300_000],
     // It counts as part of the file that the first night waits for.
     ['start-gordo.webm', 900_000],
+    ['gordo.webm', 1000],
   ] as const)
     writeFileSync(join(dist, 'assets', file), randomBytes(bytes));
   const index = join(dist, 'index.html');

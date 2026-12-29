@@ -1,5 +1,13 @@
 {
-  "files": ["start", "night", "calm", "meadow", "combat", "crickets", "later"],
+  "files": {
+    "start": "menu",
+    "night": "game",
+    "calm": "day",
+    "meadow": "day",
+    "combat": "night",
+    "crickets": "night",
+    "later": "end"
+  },
   "sounds": {
     "shoot": {
       "pack": "start",

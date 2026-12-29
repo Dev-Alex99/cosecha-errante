@@ -4,9 +4,18 @@ import { globSync, readFileSync, readdirSync } from 'node:fs';
 export const TEST_FILES = ['packages/*/test/**/*.test.ts', 'scripts/**/*.test.ts'];
 
 /** Those that open the game in a browser, with sharedBrowser (scripts/ver/shared.ts). The longest first. */
-export const BROWSER_TESTS = ['session', 'luz', 'medir', 'ver', 'contra', 'packs', 'sound', 'screen', 'menus'].map(
-  (name) => `scripts/${name}.test.ts`,
-);
+export const BROWSER_TESTS = [
+  'session',
+  'luz',
+  'medir',
+  'ver',
+  'contra',
+  'packs',
+  'moments',
+  'sound',
+  'screen',
+  'menus',
+].map((name) => `scripts/${name}.test.ts`);
 
 /**
  * Those that `verify` runs apart, once the core of its other phases is free. The first one spends nearly all of its time

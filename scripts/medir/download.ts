@@ -1,7 +1,9 @@
-import { basename, extname } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { basename, extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser } from 'puppeteer-core';
 import { PACKS } from '../../packages/client/src/art/drawing.ts';
+import { OCCASIONS, type Occasion } from '../../packages/client/src/sound/sounds.ts';
 import { readManifest } from '../sonidos/manifest.ts';
 import { unwatched } from '../ver/browser.ts';
 import type { Measures } from './budgets.ts';
@@ -12,22 +14,28 @@ const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
 /** For all the drawings and sounds to arrive, in ms. */
 const PATIENCE = 20_000;
 
-/** The recorded sounds that come before the first loop: see `Manifest.files`. */
-function filesOfFirstNight(): string[] {
-  const manifest = readManifest();
-  if (!manifest) return [];
-  const { files, loops } = manifest;
-  const loop = files.findIndex((file) => loops[file]);
-  return loop < 0 ? [...files] : files.slice(0, loop);
-}
+/** Files of sounds that are asked for as soon as a game starts, and those that are only for some games. */
+const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
+  RARE: readonly Occasion[] = ['boss'];
+const NAMES: Readonly<Record<Occasion, string>> = {
+  menu: 'menú',
+  game: 'partida',
+  end: 'final',
+  boss: 'jefe',
+  day: 'día',
+  night: 'noche',
+};
+
+/** Without what Vite adds to it. */
+const nameOf = (path: string): string => basename(path).replace(/-.*/, '');
 
 /**
  * Opens the production build as a player would and adds up what reaches the browser through the network, with the headers
- * and as the server compressed it.
+ * and as the server compressed it. `dist`: where that build is.
  */
-export async function measureDownload(browser: Browser, url: string): Promise<Measures> {
+export async function measureDownload(browser: Browser, url: string, dist: string): Promise<Measures> {
   const kB = { code: 0, art: 0, audio: 0 };
-  /** By the name of each file, without what Vite adds to it. */
+  /** By the name of each file. */
   const packs = new Map<string, number>(),
     sounds = new Map<string, number>();
   const paths = new Map<string, string>();
@@ -48,7 +56,7 @@ export async function measureDownload(browser: Browser, url: string): Promise<Me
     const type = ART.test(extname(path)) ? 'art' : AUDIO.test(extname(path)) ? 'audio' : 'code';
     kB[type] += bytes / 1000;
     // The drawings of a pack are two files: a picture and what is written about it.
-    const file = basename(path).replace(/-.*/, ''),
+    const file = nameOf(path),
       sizes = type === 'art' ? packs : sounds;
     if (type !== 'code') sizes.set(file, (sizes.get(file) ?? 0) + bytes / 1000);
   };
@@ -69,18 +77,38 @@ export async function measureDownload(browser: Browser, url: string): Promise<Me
     await page.waitForSelector('#stage canvas', { timeout: 10_000 });
     const initial = kB.code + kB.art + kB.audio,
       { art } = kB;
-    const files = new Set(paths.values()).size;
+    const requests = new Set(paths.values()).size;
     await page.click('#solo');
     // They come one after another, and a slow machine takes its time to decode each one: a quiet network is not the end.
-    const missing = (): string[] => [
-      ...PACKS.filter((name) => !packs.has(name)),
-      ...(readManifest()?.files ?? []).filter((file) => !sounds.has(file)),
-    ];
-    const limit = performance.now() + PATIENCE;
-    while (missing().length > 0 && problems.length === 0 && performance.now() < limit) await sleep(50);
-    await page.waitForNetworkIdle({ idleTime: 300 });
-    if (missing().length > 0) problems.push(`no han llegado ${missing().join(', ')}`);
+    const files = Object.entries(readManifest()?.files ?? {});
+    const arrive = async (occasions: readonly Occasion[]): Promise<void> => {
+      const missing = (): string[] => [
+        ...PACKS.filter((name) => !packs.has(name)),
+        ...files.flatMap(([file, occasion]) => (occasions.includes(occasion) && !sounds.has(file) ? file : [])),
+      ];
+      const limit = performance.now() + PATIENCE;
+      while (missing().length > 0 && problems.length === 0 && performance.now() < limit) await sleep(50);
+      await page.waitForNetworkIdle({ idleTime: 300 });
+      if (missing().length > 0) problems.push(`no han llegado ${missing().join(', ')}`);
+    };
+    await arrive(AT_FIRST);
+    // Nobody plays here until the night falls or the boss comes. What the game would ask for then is asked for now, in
+    // the same format.
+    const format = extname([...paths.values()].find((path) => AUDIO.test(extname(path))) ?? '');
+    const rest = readdirSync(join(dist, 'assets')).filter(
+      (name) => extname(name) === format && files.some(([file]) => file === nameOf(name) && !sounds.has(file)),
+    );
+    await page.evaluate((all) => all.forEach((name) => void fetch(`/assets/${name}`)), rest);
+    await arrive(OCCASIONS);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
+    const when = new Map(files);
+    const weigh = (counts: (occasion: Occasion | undefined) => boolean): number =>
+      [...sounds].reduce((sum, [file, size]) => sum + (counts(when.get(file)) ? size : 0), 0);
+    const heardIn = (occasions: readonly Occasion[]): number =>
+      weigh((one) => one !== undefined && occasions.includes(one));
+    const each = (occasions: readonly Occasion[]): string =>
+      occasions.map((occasion) => `${NAMES[occasion]} ${heardIn([occasion]).toFixed(0)}`).join(' · ');
+    const usual = OCCASIONS.filter((occasion) => !RARE.includes(occasion));
     const later = PACKS.slice(1).map((name) => ({ name, size: packs.get(name)! }));
     return {
       code: { value: kB.code },
@@ -89,9 +117,11 @@ export async function measureDownload(browser: Browser, url: string): Promise<Me
         value: Math.max(...later.map(({ size }) => size)),
         note: later.map(({ name, size }) => `${name} ${size.toFixed(1)}`).join(' · '),
       },
-      initial: { value: initial, note: `${files} archivos` },
-      firstNight: { value: filesOfFirstNight().reduce((sum, file) => sum + (sounds.get(file) ?? 0), 0) },
-      audio: { value: kB.audio },
+      initial: { value: initial, note: `${requests} archivos` },
+      firstNight: { value: heardIn(['menu', 'game']), note: each(['menu', 'game']) },
+      audio: { value: heardIn(usual), note: each(usual) },
+      // Also what nobody has said when it is needed.
+      rareAudio: { value: weigh((one) => one === undefined || RARE.includes(one)), note: each(RARE) },
     };
   } finally {
     await window.close();

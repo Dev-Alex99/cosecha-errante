@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, BrowserContext, Page } from 'puppeteer-core';
+import { RETRIES } from '../../packages/client/src/download.ts';
 import { createGameServer, type GameServer } from '../../packages/server/src/http.ts';
 import { RoomManager, startClock } from '../../packages/server/src/rooms.ts';
 import {
@@ -71,7 +72,8 @@ export class Live {
     this.server = createGameServer(this.manager, dist);
   }
 
-  async open(): Promise<void> {
+  /** `prepare`: with the page still empty, for whoever wants to see all that it asks for. */
+  async open(prepare?: (page: Page) => Promise<void>): Promise<void> {
     this.server.http.listen(0, '127.0.0.1');
     await once(this.server.http, 'listening');
     this.proxy.listen(0, '127.0.0.1');
@@ -79,6 +81,7 @@ export class Live {
     // A window of its own: tabs of the same one would hide each other.
     this.context = await this.browser.createBrowserContext();
     this.page = await unwatched(await this.context.newPage());
+    await prepare?.(this.page);
     await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}`);
     await loaded(this.page);
   }
@@ -149,6 +152,21 @@ export class Live {
       await cover.close();
       await session.detach();
     };
+  }
+
+  /**
+   * Nobody waits the seconds that the game waits before it asks again for a file. Only those: with every wait shorter,
+   * the connection would take itself for lost between two snapshots.
+   */
+  async hurry(): Promise<void> {
+    await this.page.evaluate(
+      (retries) => {
+        const wait = window.setTimeout.bind(window);
+        window.setTimeout = ((what: () => void, ms = 0) =>
+          wait(what, retries.includes(ms) ? ms / 20 : ms)) as typeof window.setTimeout;
+      },
+      RETRIES as readonly number[],
+    );
   }
 
   /** What "Duplicate tab" does: another page at the same address that believes it has the same seat. */

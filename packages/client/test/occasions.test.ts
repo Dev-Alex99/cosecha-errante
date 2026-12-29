@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { BEAST, Phase, type Snapshot } from '@ce/shared';
+import { occasionsOf } from '../src/sound/occasions.ts';
+
+const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'progress'> = {
+  phase: Phase.Playing,
+  night: false,
+  clock: 0,
+  day: 1,
+  beastHp: BEAST.hp,
+  food: BEAST.foodStart,
+  progress: 0,
+};
+const at = (change: Partial<Snapshot>): string[] => occasionsOf({ ...CALM, ...change } as Snapshot);
+
+describe('qué sonidos hacen falta en cada momento', () => {
+  it('en la sala y al empezar, los de la partida y los del día', () => {
+    expect(at({ phase: Phase.Lobby })).toEqual(['menu', 'game', 'day']);
+    expect(at({})).toEqual(['menu', 'game', 'day']);
+    expect(at({ clock: 0.5 })).toEqual(['menu', 'game', 'day']);
+  });
+
+  it('a mitad del día, también los de la noche; a mitad de la noche, los del día', () => {
+    expect(at({ clock: 0.6 })).toEqual(['menu', 'game', 'day', 'night']);
+    expect(at({ night: true, clock: 0.5 })).toEqual(['menu', 'game', 'night']);
+    expect(at({ night: true, clock: 0.6 })).toEqual(['menu', 'game', 'night', 'day']);
+  });
+
+  it.each([
+    ['la bestia está herida', { beastHp: BEAST.hp * 0.69 }],
+    ['le queda poca comida', { food: 29 }],
+    ['se acerca al final del camino', { progress: 0.91 }],
+  ])('los del final, antes que la música, cuando %s', (_, change) => {
+    expect(at(change)).toEqual(['menu', 'game', 'end', 'day']);
+    expect(at({ ...change, night: true })).toEqual(['menu', 'game', 'end', 'night']);
+  });
+
+  it('justo antes de eso, todavía no', () => {
+    expect(at({ beastHp: BEAST.hp * 0.7, food: 30, progress: 0.9 })).not.toContain('end');
+  });
+
+  it('cuando la travesía acaba de noche suena la calma, y es la que hace falta', () => {
+    const lost = { phase: Phase.Lost, night: true, clock: 0.6, beastHp: 0 };
+    expect(at(lost)).toEqual(['menu', 'game', 'end', 'day']);
+  });
+});

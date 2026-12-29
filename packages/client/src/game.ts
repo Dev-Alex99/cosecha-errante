@@ -52,7 +52,7 @@ import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
-import { listenFrom, play, silence } from './sound/audio.ts';
+import { listenFrom, play, prepare, silence } from './sound/audio.ts';
 import { StateSounds } from './sound/states.ts';
 
 const E = keyName('interact');
@@ -183,6 +183,7 @@ export class Game {
       // What waits lets the rest go first.
       this.queued.sort((x, y) => x.tick - y.tick);
     }
+    prepare(s);
     if (s.phase !== this.phase) {
       this.phase = s.phase;
       // Whoever comes in with the game already started has not seen it chosen.

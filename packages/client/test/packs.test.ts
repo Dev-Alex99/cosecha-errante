@@ -18,13 +18,16 @@ describe('lo que se descarga ya empezada la partida', () => {
   /** How many times each one fails before it arrives. */
   let failures: Record<string, number>;
   let patience: AbortController[];
+  /** What the last one may take, in ms. */
+  let allowed: number;
   beforeEach(() => {
     asked = [];
     failures = {};
     patience = [];
     vi.useFakeTimers();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      allowed = ms;
       const controller = new AbortController();
       patience.push(controller);
       return controller.signal;
@@ -146,6 +149,54 @@ describe('lo que se descarga ya empezada la partida', () => {
     await expect(download('a')).rejects.toBeInstanceOf(Gone);
   });
 
+  it('lo que hace falta antes pasa delante de lo que esperaba, y lo que ya no hace falta no se pide', async () => {
+    const arrive: (() => void)[] = [];
+    const all = new Later(['a', 'b', 'c', 'd'], (name) => {
+      asked.push(name);
+      return new Promise((resolve) => arrive.push(resolve));
+    });
+    const next = async (): Promise<void> => {
+      arrive.shift()!();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    void all.want(['a', 'b', 'c']);
+    // What is on its way goes on.
+    void all.want(['d', 'c']);
+    expect(asked).toEqual(['a']);
+    await next();
+    await next();
+    expect(asked).toEqual(['a', 'd', 'c']);
+    await next();
+    // Once there is nothing left to do, it can still be asked for.
+    void all.want(['a', 'b', 'c', 'd']);
+    expect(asked).toEqual(['a', 'd', 'c', 'b']);
+  });
+
+  it('mientras espera para insistir trae lo nuevo, y repetir lo que hace falta no gasta intentos ni da más', async () => {
+    const all = later('a', 'b');
+    failures = { a: 9 };
+    void all.want(['a']);
+    await vi.advanceTimersByTimeAsync(1000);
+    for (let i = 0; i < 9; i++) void all.want(['a', 'b']);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toEqual(['a', 'b']);
+    await vi.runAllTimersAsync();
+    for (let i = 0; i < 9; i++) await all.want(['a', 'b']);
+    expect(asked).toEqual(['a', 'b', 'a', 'a']);
+    // Only when somebody asks for it again.
+    await load(all);
+    expect(asked).toHaveLength(7);
+  });
+
+  it('volver a pedir a mitad de los intentos no los empieza de nuevo', async () => {
+    const all = later('a');
+    failures = { a: 9 };
+    void all.load();
+    await vi.advanceTimersByTimeAsync(2000);
+    await load(all);
+    expect(asked).toHaveLength(3);
+  });
+
   it('lo que nunca termina también deja paso', async () => {
     void new Later(['a', 'b'], (name, { signal }) => {
       asked.push(name);
@@ -153,6 +204,7 @@ describe('lo que se descarga ya empezada la partida', () => {
     }).load();
     await vi.advanceTimersByTimeAsync(0);
     expect(asked).toEqual(['a']);
+    expect(allowed).toBe(20_000);
     patience[0].abort();
     await vi.advanceTimersByTimeAsync(0);
     expect(asked).toEqual(['a', 'b']);

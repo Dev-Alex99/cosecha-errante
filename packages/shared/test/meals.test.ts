@@ -14,6 +14,7 @@ import {
   decodeSnapshot,
   encodeSnapshot,
   sec,
+  untilNightfall,
   type CropKind,
   type PlayerInput,
 } from '../src/index.ts';
@@ -127,7 +128,8 @@ describe('la bestia nota lo que come', () => {
 });
 
 describe('dónde estará la bestia al caer la próxima noche', () => {
-  const ahead = (w: World): number => atNightfall(w.distance, w.walkSpeed(), w.night, w.clock);
+  const ahead = (w: World): number =>
+    atNightfall(w.distance, w.food, w.haste, w.activePlayers(), untilNightfall(w.night, w.clock));
 
   it('a su paso, llega ahí justo cuando anochece', () => {
     const w = playing();
@@ -146,17 +148,37 @@ describe('dónde estará la bestia al caer la próxima noche', () => {
     expect(ahead(w) - w.distance).toBeCloseTo((sec(5) + DAY_TICKS) / sec(1), 5);
   });
 
-  it('se adelanta con prisa o bien alimentada, y sin comida se queda donde está', () => {
+  it('cuenta la prisa mientras dure y el paso de bien alimentada hasta que se le pase', () => {
+    for (const [food, haste, players] of [
+      [40, sec(4), 1],
+      [84, 0, 1],
+      [84, sec(4), 1],
+      [74, sec(12), 1],
+      [97, sec(4), 3],
+      [100, sec(12), 4],
+    ]) {
+      const w = playing();
+      for (let id = 1; id < players; id++) w.addPlayer(id);
+      Object.assign(w, { enemies: [], food, haste, clock: DAY_TICKS - sec(18) });
+      const [from, there] = [w.distance, ahead(w)];
+      while (!w.night) w.step();
+      expect(w.food).toBeGreaterThan(0);
+      expect(there - from).toBeGreaterThan(18);
+      // Each change of pace falls inside a tick.
+      expect(Math.abs(w.distance - there)).toBeLessThan(0.03);
+    }
+  });
+
+  it('un chile la adelanta lo que se gana con él, y sin comida no la mueve', () => {
     const w = playing();
-    const withFood = (food: number, haste = 0): number => {
-      w.food = food;
-      w.haste = haste;
-      return ahead(w) - w.distance;
-    };
-    const usual = withFood(40);
-    expect(withFood(40, sec(1))).toBeCloseTo(usual * BEAST.hasteSpeed, 5);
-    expect(withFood(BEAST.wellFed + 1)).toBeCloseTo(usual * BEAST.wellFedSpeed, 5);
-    expect(withFood(0, sec(1))).toBe(0);
+    w.food = 40;
+    const usual = ahead(w);
+    w.haste = sec(4);
+    expect(ahead(w) - usual).toBeCloseTo(4 * (BEAST.hasteSpeed - 1), 5);
+    w.haste = sec(8);
+    expect(ahead(w) - usual).toBeCloseTo(8 * (BEAST.hasteSpeed - 1), 5);
+    w.food = 0;
+    expect(ahead(w)).toBe(w.distance);
   });
 });
 

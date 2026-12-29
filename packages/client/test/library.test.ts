@@ -104,6 +104,14 @@ it('pide cada archivo cuando hace falta, en el orden de los momentos y una sola 
   expect([...library.reels.keys()]).toEqual(['calm']);
 });
 
+it('a quien lo pide todo le llega todo, aunque el juego diga después lo que hace falta', async () => {
+  const library = new Library(set());
+  const all = library.load();
+  void library.prepare(['menu']);
+  await all;
+  expect(asked).toEqual(['/start.webm', '/night.webm', '/calm.webm']);
+});
+
 it('da un minuto a cada archivo: la música pesa mucho más que un dibujo', async () => {
   const timeout = vi.spyOn(AbortSignal, 'timeout');
   await new Library(set()).load();

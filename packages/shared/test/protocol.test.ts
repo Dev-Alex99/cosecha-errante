@@ -322,7 +322,7 @@ describe('snapshot', () => {
     expect(sizeWith({ [what]: 8 }) - sizeWith({})).toBe(bits);
   });
 
-  it('el más lleno que se ha visto ocupa 1.050 bytes, y no crece sin que se note', () => {
+  it('el más lleno que se ha visto ocupa unos 1.050 bytes, y no crece sin que se note', () => {
     expect(sizeWith(FULL)).toBeLessThanOrEqual(1055);
   });
 

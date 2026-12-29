@@ -146,7 +146,7 @@ export class Hud {
   sap(standing: Standing): void {
     const { sap, waiting, taken } = standing;
     this.text('#sapText', sapText(standing));
-    $('#sap').hidden = sap === 0 && taken.length === 0;
+    $('#sap').hidden = sap === 0;
     this.set('taken', taken.join(), () => {
       $('#taken').replaceChildren(
         ...taken.map((id) => {

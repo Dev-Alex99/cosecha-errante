@@ -107,6 +107,9 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS.savia),
       me = w.players.get(0)!;
     expect(me.offer).toEqual([]);
+    // Whatever they choose, there is something to try it with, and a nest to try it on.
+    expect(Math.min(...w.stock)).toBeGreaterThan(0);
+    expect(w.enemies.map((e) => e.kind)).toContain(EnemyKind.Nest);
     const { x, y } = w.enemies[0];
     w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y, buttons: Btn.Fire, crop: 0 });
     for (let i = 0; i < TICK_RATE; i++) w.step();

@@ -34,7 +34,7 @@ export const BUDGETS = {
    */
   garbage: { label: 'basura', unit: 'MB/s', max: 5, ci: 5 },
 
-  /** Between 0 and 0.9, all of it the browser's. It was 15 when it counted what the engine compiles: see `keptSince`. */
+  /** From #120. The game gives between 0.1 and 0.4, here and in CI, and a leak of 2, never less than 2.1: see `readHeap`. */
   leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 2, ci: 2 },
   leakedListeners: { label: 'oyentes que quedan tras reiniciar', unit: '', max: 0, ci: 0 },
   leakedNodes: { label: 'nodos del DOM que quedan', unit: '', max: 0, ci: 0 },

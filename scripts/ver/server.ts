@@ -129,6 +129,12 @@ export class ScenarioServer {
     room.host.world = world;
     this.world = world;
     this.current = () => room.host.world;
+    this.freeze();
+  }
+
+  /** The world stays as it is, also what the bots do, until `run`. */
+  freeze(): void {
+    const { world } = this;
     const step = world.step.bind(world);
     world.step = () => {
       world.tick++;
@@ -136,6 +142,7 @@ export class ScenarioServer {
     this.unfreeze = () => {
       world.step = step;
     };
+    this.running = false;
   }
 
   /** From here on the world moves and the network is the one asked for. */

@@ -31,7 +31,8 @@ function misbehave(): void {
   requestAnimationFrame(loop);
   addEventListener('click', (e) => {
     if ((e.target as HTMLElement).id !== 'go' || !window.__ce) return;
-    kept.push(Array.from({ length: 10_000 }, (_, i) => i + 0.5));
+    // With what follows, some 2 kB.
+    kept.push(Array.from({ length: 200 }, (_, i) => i + 0.5));
     addEventListener('resize', () => kept.length);
     document.body.append(document.createElement('i'));
     const { stage } = window.__ce.view.app as unknown as { stage: { children: object[]; addChild(c: object): void } };
@@ -129,24 +130,61 @@ it('says which function leaves the garbage, and in which file it is written', ()
   ]);
 });
 
-it('reads how much there is of each type in the memory', async () => {
+/** What Chrome would answer, in two pieces, if this was all there is in the memory: type, name and bytes. */
+function memoryWith(...things: [type: string, name: string, bytes: number][]): CDPSession {
+  const types = [...new Set(things.map(([type]) => type))],
+    strings = things.map(([, name]) => name);
   const text = JSON.stringify({
-    snapshot: { meta: { node_fields: ['type', 'name', 'self_size'], node_types: [['object', 'code'], 'string'] } },
-    nodes: [0, 0, 100, 1, 0, 7000, 0, 0, 20],
+    snapshot: { meta: { node_fields: ['type', 'name', 'self_size'], node_types: [types, 'string', 'number'] } },
+    nodes: things.flatMap(([type, , bytes], i) => [types.indexOf(type), i, bytes]),
+    strings,
   });
   let hear: (event: { chunk: string }) => void = () => {};
-  const cdp = {
+  return {
     on: (_: string, listener: typeof hear) => (hear = listener),
     off: () => {},
     send: async () => [text.slice(0, 40), text.slice(40)].forEach((chunk) => hear({ chunk })),
   } as unknown as CDPSession;
-  expect(await readHeap(cdp)).toEqual({ object: 120, code: 7000 });
-});
+}
 
-it('sees what the game keeps, whatever the browser lets go of and the engine compiles meanwhile', () => {
-  const before = { array: 500, native: 40_000, code: 3000 };
-  expect(keptSince(before, { array: 500, native: 10_000, code: 9000 })).toBe(0);
-  expect(keptSince(before, { array: 580, native: 10_000, code: 9000 })).toBe(80);
+describe('the memory that stays', () => {
+  it('is read by type, and what is of the browser, by name as well', async () => {
+    const heap = await readHeap(
+      memoryWith(
+        ['object', 'Sprite', 100],
+        ['object', 'Array', 20],
+        ['native', 'Text', 30],
+        ['native', 'Animation', 7],
+      ),
+    );
+    expect(heap).toEqual({ object: 120, 'native Text': 30, 'native Animation': 7 });
+  });
+
+  it('leaves out what the engine and the browser keep for themselves', async () => {
+    const table = 'blink::HeapHashTableBacking<blink::HashTable<cppgc::internal::BasicMember<blink::Animation>>>';
+    const heap = await readHeap(
+      memoryWith(
+        ['code', 'step', 7000],
+        ['native', 'system / WeakArrayList', 900],
+        ['native', table, 16_000],
+        ['native', 'blink::HeapVectorBacking<cppgc::internal::BasicMember<blink::Animation>>', 8000],
+        ['native', 'LayoutShift', 152],
+        ['native', 'LayoutShiftAttribution', 40],
+        ['native', 'DOMRectReadOnly', 56],
+        // The tables of the game do count, and so does what is in those of the browser.
+        ['array', '', 4000],
+        ['native', 'Animation', 500],
+        ['native', 'system / JSArrayBufferData', 2000],
+      ),
+    );
+    expect(heap).toEqual({ array: 4000, 'native Animation': 500, 'native system / JSArrayBufferData': 2000 });
+  });
+
+  it('is what grows, whatever the browser lets go of meanwhile', () => {
+    const before = { array: 500, 'native Text': 40_000, 'native Font': 80 };
+    expect(keptSince(before, { array: 500, 'native Text': 10_000 })).toBe(0);
+    expect(keptSince(before, { array: 580, 'native Text': 10_000, 'native Animation': 300 })).toBe(380);
+  });
 });
 
 it('at 150 ms, an upgrade the client knows about is predicted as well as none', () => {

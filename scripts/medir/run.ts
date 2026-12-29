@@ -21,6 +21,8 @@ const ROOT = resolve(import.meta.dirname, '../..');
 /** The compiler and the memory reach their usual rhythm before anything is written down. */
 const PLAY_MS = { before: 1500, measured: 6000 };
 const LEAK_FRAME_MS = 50;
+/** The page keeps the last 24 snapshots, 1.6 s, and what jumps or burns takes less to disappear. */
+const CALM_MS = 2000;
 /** For a sound that is cut to die away. */
 const HUSH_MS = 150;
 /** Pools fill up during the first restarts: only what grows after them is a leak. */
@@ -104,23 +106,37 @@ async function measureLeaks(
 ): Promise<Measures> {
   await cdp.send('Performance.enable');
   const count = async () => {
-    // Sounds follow the real clock, as the music does: all these restarts fit in one of them, and what is still heard is
-    // not a leak. Whatever the mixer keeps of one that has ended is.
+    // Both times with nothing on the field: how many shots and enemies there are depends on the tick, and that alone was
+    // up to 17 kB.
+    Object.assign(server.world, { enemies: [], projectiles: [], pickups: [] });
+    server.freeze();
+    await session.advance(CALM_MS, LEAK_FRAME_MS);
     await page.evaluate(() => {
+      // Sounds follow the real clock, as the music does: all these restarts fit in one of them, and what is still heard
+      // is not a leak. Whatever the mixer keeps of one that has ended is.
       const mixer = window.__ce!.sound.player['mixer'];
       for (const id of mixer?.['voices'].keys() ?? []) mixer!.stop(id);
+      // An element keeps its last transitions until its style is worked out again: 10 kB, more or less by chance.
+      const still = new CSSStyleSheet();
+      still.replaceSync('*, *::before, *::after { transition: none !important; animation: none !important }');
+      for (const sheets of [[still], []]) {
+        document.adoptedStyleSheets = sheets;
+        getComputedStyle(document.body).getPropertyValue('opacity');
+      }
     });
     await sleep(HUSH_MS);
     // The snapshot collects as well, but once is not enough: 1 kB for each restart was still there.
     await cdp.send('HeapProfiler.collectGarbage');
     const { metrics } = await cdp.send('Performance.getMetrics');
     const read = (name: string): number => metrics.find((m) => m.name === name)!.value;
-    return {
+    const found = {
       heap: await readHeap(cdp),
       listeners: read('JSEventListeners'),
       nodes: read('Nodes'),
       sprites: await page.evaluate(() => window.__meter.sprites()),
     };
+    server.run(null);
+    return found;
   };
   const restart = async (): Promise<void> => {
     // The beast starves in one tick, and whoever plays presses the button.
@@ -140,7 +156,7 @@ async function measureLeaks(
   return {
     leakedMemory: {
       value: keptSince(before.heap, after.heap) / 1000 / restarts.measured,
-      note: `en ${restarts.measured} reinicios, sin contar lo que optimiza el motor`,
+      note: `en ${restarts.measured} reinicios, sin contar lo que es del navegador`,
     },
     leakedListeners: { value: after.listeners - before.listeners, note: `hay ${after.listeners}` },
     leakedNodes: { value: after.nodes - before.nodes, note: `hay ${after.nodes}` },

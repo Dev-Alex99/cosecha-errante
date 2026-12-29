@@ -19,12 +19,9 @@ export async function bringInOrder<T extends string>(
   names: readonly T[],
   bring: (name: T, signal: AbortSignal) => Promise<void>,
 ): Promise<T[]> {
-  let left = [...names];
-  for (const wait of [0, ...RETRIES]) {
-    if (left.length === 0) break;
-    if (wait > 0) await sleep(wait);
+  const round = async (wanted: readonly T[]): Promise<T[]> => {
     const failed: T[] = [];
-    for (const name of left) {
+    for (const name of wanted) {
       try {
         await bring(name, AbortSignal.timeout(PATIENCE));
       } catch (cause) {
@@ -32,7 +29,13 @@ export async function bringInOrder<T extends string>(
         failed.push(name);
       }
     }
-    left = failed;
+    return failed;
+  };
+  let left = await round(names);
+  for (const wait of RETRIES) {
+    if (left.length === 0) break;
+    await sleep(wait);
+    left = await round(left);
   }
   return left;
 }

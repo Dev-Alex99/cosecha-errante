@@ -4,7 +4,7 @@ import { EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
 import { plainOnes, type ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
 import { lengthOf } from '../src/art/timeline.ts';
-import { bringInOrder } from '../src/download.ts';
+import { bringInOrder, download } from '../src/download.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import type { Clip } from '../src/render/clips.ts';
 import { Enemies } from '../src/render/enemies.ts';
@@ -67,6 +67,19 @@ describe('lo que se descarga ya empezada la partida', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await all).toEqual(['b']);
     expect(asked.slice(5)).toEqual(['b']);
+    expect(vi.mocked(console.warn).mock.calls.map(([text]) => text)).toEqual(
+      ['a', 'b', 'b', 'b'].map((name) => `No se pudo descargar ${name}`),
+    );
+  });
+
+  it('se pide de forma que se pueda dejar a medias, y una respuesta mala es un fallo', async () => {
+    const { signal } = new AbortController();
+    const fetched = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('ok'));
+    vi.stubGlobal('fetch', fetched);
+    expect(await (await download('a', signal)).text()).toBe('ok');
+    expect(fetched).toHaveBeenCalledWith('a', { signal });
+    fetched.mockResolvedValueOnce(new Response('', { status: 503 }));
+    await expect(download('a')).rejects.toThrow('a: 503');
   });
 
   it('lo que nunca termina también deja paso', async () => {

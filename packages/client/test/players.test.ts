@@ -270,7 +270,13 @@ it('lo que el servidor no hizo se quita, y lo demás se queda', () => {
 
 it('lo que salta de un dibujo va a puntos enteros, y no comparte sprites con las chispas y las cifras', () => {
   const { fx: layer } = scene.layers;
-  const fx = new Fx(scene.assets, layer, {} as Lights);
+  const textures = new Map([
+    ['corn.lie', new Texture()],
+    ['corn.last', new Texture()],
+    ['px', new Texture()],
+  ]);
+  const assets = { ...scene.assets, sprite: (name: string) => textures.get(name)! };
+  const fx = new Fx(assets, layer, {} as Lights);
   const crisp = (): boolean[] => layer.children.map((s) => (s as Sprite).roundPixels);
   fx.add('corn.lie', 0, 0, { life: 1 });
   fx.add('px', 0, 0, { life: 1 });
@@ -278,8 +284,9 @@ it('lo que salta de un dibujo va a puntos enteros, y no comparte sprites con las
   fx.step(2);
   // Each one takes again the one that was its own.
   fx.add('px', 1, 0, { life: 1 });
-  fx.add('corn.lie', 2, 0, { life: 1 });
+  fx.add('corn.last', 2, 0, { life: 1 });
   expect(layer.children.map((s) => s.x)).toEqual([2, 1]);
+  expect((layer.children[0] as Sprite).texture).toBe(textures.get('corn.last'));
   expect(crisp()).toEqual([true, false]);
 });
 

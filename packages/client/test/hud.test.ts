@@ -1,5 +1,18 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { BEAST, Crop, DAY_TICKS, EnemyKind, NIGHT_TICKS, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import {
+  atNightfall,
+  BEAST,
+  Crop,
+  DAY_TICKS,
+  DT,
+  EnemyKind,
+  NIGHT_TICKS,
+  TICK_RATE,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  sec,
+} from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { storeText } from '../src/alerts.ts';
@@ -97,23 +110,71 @@ it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si par
   see(() => Object.assign(w, { food: 40, distance: 215 }));
   expect(line()).toBe(at((215 + 60) / BEAST.journey));
   expect(arrives()).toBe(false);
-  see(() => (w.haste = 30));
-  expect(line()).toBe(at((215 + 60 * BEAST.hasteSpeed) / BEAST.journey));
+  // Only while it lasts.
+  see(() => (w.haste = BEAST.hasteMax));
+  expect(line()).toBe(at((215 + 60 + (BEAST.hasteMax * DT) / 4) / BEAST.journey));
   see(() => (w.food = 0));
   expect(line()).toBe('50%');
   see(() => Object.assign(w, { food: 40, haste: 0, distance: BEAST.journey - 61 }));
   expect(arrives()).toBe(false);
-  see(() => (w.haste = 30));
+  see(() => (w.haste = sec(4)));
+  expect(arrives()).toBe(false);
+  see(() => (w.haste = BEAST.hasteMax));
   expect(line()).toBe('100%');
   expect(arrives()).toBe(true);
+  // It eats for those who are there.
+  const wellFed = (absent: boolean): string => {
+    see(() => {
+      for (const id of [1, 2, 3]) (w.players.get(id) ?? w.addPlayer(id)).absent = absent;
+      Object.assign(w, { food: 100, haste: 0, distance: 215 });
+    });
+    return line();
+  };
+  expect([true, false].map(wellFed)).toEqual(
+    [1, 4].map((there) => at(atNightfall(215, 100, 0, there, DAY_TICKS) / BEAST.journey)),
+  );
+  expect(wellFed(true)).not.toBe(wellFed(false));
+  see(() => (w.food = 40));
   // At night, the day that comes counts too.
   const halfway = (night: boolean, left: number): boolean => {
     const clock = (night ? NIGHT_TICKS : DAY_TICKS) / 2;
     see(() => Object.assign(w, { haste: 0, distance: BEAST.journey - left, night, clock }));
     return arrives();
   };
-  expect([82, 83].map((left) => halfway(true, left))).toEqual([true, false]);
-  expect([29, 31].map((left) => halfway(false, left))).toEqual([true, false]);
+  expect([81, 83].map((left) => halfway(true, left))).toEqual([true, false]);
+  expect([28, 31].map((left) => halfway(false, left))).toEqual([true, false]);
+});
+
+it('con la noche al borde de la llegada, la meta no parpadea y la luna no tiembla', () => {
+  for (const { food, short } of [40, 95].flatMap((food) =>
+    [-2, -1.5, -1, -0.5, 0, 0.5, 1].map((short) => ({ food, short })),
+  )) {
+    const { w, see } = table();
+    Object.assign(w, { food, enemies: [] });
+    // It arrives that much before or after the night.
+    const there = atNightfall(0, food, 0, 1, DAY_TICKS);
+    w.distance = BEAST.journey - there - short;
+    let changes = 0,
+      moves = 0,
+      last = { lit: false, line: '' };
+    see();
+    for (let i = 0; i < 40 * TICK_RATE; i += 2) {
+      see(() => {
+        w.step();
+        w.step();
+        w.enemies = [];
+      });
+      const now = {
+        lit: document.querySelector('#route')!.classList.contains('arrives'),
+        line: document.querySelector<HTMLElement>('#route em')!.style.width,
+      };
+      if (i > 0 && now.lit !== last.lit) changes++;
+      if (i > 0 && now.line !== last.line) moves++;
+      last = now;
+    }
+    expect(changes).toBeLessThanOrEqual(1);
+    expect(moves).toBeLessThanOrEqual(1);
+  }
 });
 
 it('una planta sin atender avisa una vez', () => {

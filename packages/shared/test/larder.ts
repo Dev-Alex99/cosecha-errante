@@ -11,6 +11,7 @@ import {
   hunger,
   nightBudget,
   sec,
+  untilNightfall,
   type CropKind,
   type World,
 } from '../src/index.ts';
@@ -35,13 +36,13 @@ const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeB
 export const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hunger(w.activePlayers());
 
 /**
- * At its pace, the coming night falls with the goal almost there: hurrying, it may arrive before. It is what the mark on
- * the bar of the journey shows.
+ * The coming night falls with the goal less than another night away: hurrying, it may arrive before. It is what the mark
+ * on the bar of the journey shows.
  */
 export function isLate(w: World): boolean {
-  const pace = w.walkSpeed();
-  const left = BEAST.journey - atNightfall(w.distance, pace, w.night, w.clock);
-  return left > 0 && left < (pace * NIGHT_TICKS) / sec(1);
+  const ticks = untilNightfall(w.night, w.clock);
+  const left = BEAST.journey - atNightfall(w.distance, w.food, w.haste, w.activePlayers(), ticks);
+  return w.food > 0 && left > 0 && left < NIGHT_TICKS / sec(1);
 }
 
 /** What it would give it now, or null if there is nothing that it wants to give. */

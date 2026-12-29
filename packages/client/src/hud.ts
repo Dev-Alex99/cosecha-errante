@@ -6,6 +6,7 @@ import {
   DAY_TICKS,
   NIGHT_TICKS,
   TICK_RATE,
+  untilNightfall,
   type RosterEntry,
   type Snapshot,
 } from '@ce/shared';
@@ -27,6 +28,12 @@ export function mark(moment: ScreenMoment, on?: HTMLElement): void {
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
+/**
+ * How much the forecast of the next night goes up and down by itself, along the journey: the clock and the food come in
+ * steps, of a quarter of a second and of one point. A little more than those two at the fastest pace.
+ */
+const TREMBLE = 1;
+
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
@@ -35,6 +42,9 @@ export class Hud {
   /** When the banner goes away, on the clock of the page. While it is held, what it has left. In ms. */
   private bannerEnds = 0;
   private bannerLeft = 0;
+  /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
+  private dusk = 0;
+  private arrives = false;
   private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint'].map((sel) => $(sel)));
 
   constructor(assets: Assets) {
@@ -88,11 +98,17 @@ export class Hud {
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));
     });
     const span = s.night ? NIGHT_TICKS : DAY_TICKS;
-    const dusk = atNightfall(s.progress * BEAST.journey, s.walk, s.night, s.clock * span) / BEAST.journey;
-    this.set('dusk', Math.round(Math.min(1, dusk) * 200) / 2, (v) => {
+    let there = 0;
+    for (const { absent } of s.players) if (!absent) there++;
+    const ticks = untilNightfall(s.night, s.clock * span);
+    const dusk = atNightfall(s.progress * BEAST.journey, s.food, s.haste, there, ticks);
+    if (Math.abs(dusk - this.dusk) >= TREMBLE) this.dusk = dusk;
+    this.set('dusk', Math.round(Math.min(1, this.dusk / BEAST.journey) * 200) / 2, (v) => {
       $('#route em').style.width = `${v}%`;
     });
-    this.set('arrives', dusk >= 1, (v) => $('#route').classList.toggle('arrives', v));
+    // It is promised only with that much to spare, and taken back when it is no longer true.
+    this.arrives = dusk >= BEAST.journey + (this.arrives ? 0 : TREMBLE);
+    this.set('arrives', this.arrives, (v) => $('#route').classList.toggle('arrives', v));
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
     this.text(
       '#clock',

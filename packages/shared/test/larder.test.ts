@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST, Crop, DAY_TICKS, World, type CropKind } from '../src/index.ts';
+import { BEAST, Crop, DAY_TICKS, World, sec, type CropKind } from '../src/index.ts';
 import { isLate, meal } from './larder.ts';
 import { ADAPTIVE, type Policy } from './strategies.ts';
 
@@ -46,8 +46,9 @@ it('quien nunca da chile da lo demás, aunque tenga hambre o vaya tarde', () => 
 it('va tarde si a su paso la noche cae con la meta a menos de otra noche', () => {
   const late = (left: number, change?: object): boolean => isLate(morning(left, change));
   expect([59, 61, 104, 106].map((left) => late(left))).toEqual([false, true, true, false]);
-  // With what it walks now, and not at its usual pace: in a hurry it already arrives.
-  expect(late(70, { haste: 30 })).toBe(false);
+  // One chilli is not enough to arrive from there, and it goes on being late. With what lasts, it is.
+  expect(late(70, { haste: sec(4) })).toBe(true);
+  expect(late(60.5, { haste: sec(4) })).toBe(false);
   expect(late(61, { clock: DAY_TICKS / 2 })).toBe(true);
   expect(late(1, { food: 0 })).toBe(false);
 });

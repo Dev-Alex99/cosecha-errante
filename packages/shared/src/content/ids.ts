@@ -1,7 +1,8 @@
 /**
  * What the network, the recordings and the hash call each piece of content. An id never changes nor gets a second use.
  * New content takes the first one free among those reserved for its kind. If two branches take the same one, the
- * registry (index.ts) stops compiling when they meet: the second to arrive takes the next.
+ * registry (index.ts) stops compiling when they meet: the second to arrive takes the next. In a snapshot there is room
+ * for ids up to 31, and up to 15 for the crops.
  */
 
 /** Also the place of the crop in the store, so there are no gaps. Reserved: 3 to 9. */

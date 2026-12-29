@@ -9,6 +9,7 @@ export { atNightfall, hunger, untilNightfall } from './systems/beast.ts';
 export { nightBudget } from './systems/spawns.ts';
 export * from './world.ts';
 export * from './protocol.ts';
+export * from './snapshot.ts';
 export * from './run.ts';
 export * from './host.ts';
 export * from './recording.ts';

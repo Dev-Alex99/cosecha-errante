@@ -19,6 +19,7 @@ Aquí solo está lo que exige juicio. Lo mecánico vive en `.oxlintrc.json` y en
 
 - El servidor trata cada mensaje como hostil: valida forma, rango y frecuencia antes de usarlo.
 - Un campo nuevo en el snapshot se justifica por jugador y por envío. Si el cliente puede deducirlo, no viaja; si cambia pocas veces, va en `RunState`.
+- En el snapshot cada campo ocupa solo los bits que necesita (`snapshot.ts`). Lo que no cabe se queda en el borde del suyo sin avisar: da sitio al valor máximo.
 - Al tocar el protocolo, comprueba el valor máximo de cada campo, no solo el caso normal, y sube `FORMAT` en `protocol.ts`: `format.test.ts` falla si lo olvidas. Un id o un estado nuevos no lo necesitan: la versión que se compara al entrar ya incluye los ids y los estados de cada enemigo.
 
 ## Código

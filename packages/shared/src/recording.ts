@@ -1,7 +1,7 @@
 import type { Difficulty } from './config.ts';
 import type { UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
-import { decodeSnapshot, encodeSnapshot, type Snapshot } from './protocol.ts';
+import { decodeSnapshot, encodeSnapshot, type Snapshot } from './snapshot.ts';
 import { World } from './world.ts';
 
 /** Goes up when `calls` or the meaning of a field changes, so that nobody replays a file as something it is not. */

@@ -82,13 +82,13 @@ describe('comparing two versions of the code', () => {
   });
 
   it('names what the client would read differently, even if the state is the same', async () => {
-    const full = await versionWith('health', ['src/protocol.ts', 'u8(byte((e.hp / e.maxHp) * 255));', 'u8(200);']);
+    const full = await versionWith('health', ['src/snapshot.ts', 'u8(byte((e.hp / e.maxHp) * 255));', 'u8(200);']);
     const { differences, tick } = compare(here, full, recording);
     expect(tick % recording.snapshotEvery).toBe(0);
     expect(differences.length).toBeGreaterThan(0);
     for (const { field } of differences) expect(field).toMatch(/^snapshot\.enemies\.\d+\.hp$/);
     const none = await versionWith('lost', [
-      'src/protocol.ts',
+      'src/snapshot.ts',
       'all.set(id, read(id));',
       'new Map().set(id, read(id));',
     ]);
@@ -98,9 +98,9 @@ describe('comparing two versions of the code', () => {
   it('the bytes of the snapshot may change if the client reads the same', async () => {
     const other = await versionWith(
       'wire',
-      ['src/protocol.ts', '  list(w.events, (e) => {', '  u8(7);\n  list(w.events, (e) => {'],
+      ['src/snapshot.ts', '  list(w.events, (e) => {', '  u8(7);\n  list(w.events, (e) => {'],
       [
-        'src/protocol.ts',
+        'src/snapshot.ts',
         'for (let n = u8(); n > 0; n--) {\n    const type',
         'for (let n = 0 * u8() + u8(); n > 0; n--) {\n    const type',
       ],
@@ -110,7 +110,7 @@ describe('comparing two versions of the code', () => {
 
   it('the kills that issue #98 took out of the snapshot do not hide the rest', async () => {
     const TOLD: Change = [
-      'src/protocol.ts',
+      'src/snapshot.ts',
       '      downed: (f & 1) !== 0,',
       '      kills: 7,\n      downed: (f & 1) !== 0,',
     ];

@@ -1,4 +1,4 @@
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -40,11 +40,18 @@ describe('the turns of the heavy commands', () => {
     rmSync(lab, { recursive: true, force: true });
     for (const worktree of ['one', 'other']) mkdirSync(join(lab, worktree), { recursive: true });
   });
-  afterAll(() => rmSync(lab, { recursive: true, force: true }));
+  /** Each one leads a group. If a test fails, what it started may be waiting for a turn that never comes. */
+  const groups: ChildProcess[] = [];
+  afterAll(() => {
+    for (const { pid, exitCode, signalCode } of groups)
+      if (pid !== undefined && exitCode === null && signalCode === null) process.kill(-pid, 'SIGKILL');
+    rmSync(lab, { recursive: true, force: true });
+  });
 
   /** Starts a command that waits for its turn in a worktree, and says what it has written so far. */
   const start = (worktree: string, lock: string, ...command: string[]) => {
-    const child = spawn('sh', [turn, ...command], { cwd: join(lab, worktree), env: env(lock) });
+    const child = spawn('sh', [turn, ...command], { cwd: join(lab, worktree), env: env(lock), detached: true });
+    groups.push(child);
     const said = { out: '', err: '' };
     child.stdout.on('data', (data) => (said.out += String(data)));
     child.stderr.on('data', (data) => (said.err += String(data)));
@@ -107,7 +114,9 @@ describe('the turns of the heavy commands', () => {
     const old = spawn('flock', [join(lab, 'old'), 'sh', '-c', `sh '${turn}' sh -c 'echo here >&2'; true`], {
       env: env('old'),
       stdio: ['ignore', 'ignore', 'pipe'],
+      detached: true,
     });
+    groups.push(old);
     let said = '';
     old.stderr.on('data', (data) => (said += String(data)));
     await once(old, 'close');

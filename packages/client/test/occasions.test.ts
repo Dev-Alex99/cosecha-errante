@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BEAST, Phase, type Snapshot } from '@ce/shared';
-import { occasionsOf } from '../src/sound/occasions.ts';
+import { occasionsOf, turned } from '../src/sound/occasions.ts';
 
 const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'progress'> = {
   phase: Phase.Playing,
@@ -42,5 +42,31 @@ describe('qué sonidos hacen falta en cada momento', () => {
   it('cuando la travesía acaba de noche suena la calma, y es la que hace falta', () => {
     const lost = { phase: Phase.Lost, night: true, clock: 0.6, beastHp: 0 };
     expect(at(lost)).toEqual(['menu', 'game', 'end', 'day']);
+  });
+
+  it('el momento cambia al mediodía, al anochecer, a medianoche y al amanecer, y en ningún otro', () => {
+    const parts = [
+      { clock: 0 },
+      { clock: 0.5 },
+      { clock: 0.6 },
+      { clock: 1 },
+      { night: true, clock: 0 },
+      { night: true, clock: 0.5 },
+      { night: true, clock: 0.6 },
+      { night: true, clock: 1 },
+      { clock: 0, day: 2 },
+    ].map((change) => ({ ...CALM, ...change }) as Snapshot);
+    expect(parts.slice(1).map((part, i) => turned(parts[i], part))).toEqual([
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+    ]);
+    // It dawned while nobody looked.
+    expect(turned(parts[6], parts[2])).toBe(true);
   });
 });

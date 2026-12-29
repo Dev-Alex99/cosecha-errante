@@ -53,6 +53,7 @@ import { OwnDeeds } from './own.ts';
 import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
+import { turned } from './sound/occasions.ts';
 import { StateSounds } from './sound/states.ts';
 
 const E = keyName('interact');
@@ -72,6 +73,8 @@ const makerOf = (seq: number): number => -seq;
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
   onPhase: (phase: number) => void = () => {};
+  /** Midday, dusk, midnight or dawn has come. What is needed then has already been asked for. */
+  onTurn: () => void = () => {};
   latest: Snapshot | null = null;
   /** Of this player. */
   stats = computeStats([]);
@@ -184,6 +187,7 @@ export class Game {
       this.queued.sort((x, y) => x.tick - y.tick);
     }
     prepare(s);
+    if (before && turned(before, s)) this.onTurn();
     if (s.phase !== this.phase) {
       this.phase = s.phase;
       // Whoever comes in with the game already started has not seen it chosen.

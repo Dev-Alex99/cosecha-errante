@@ -104,6 +104,15 @@ it('pide cada archivo cuando hace falta, en el orden de los momentos y una sola 
   expect([...library.reels.keys()]).toEqual(['calm']);
 });
 
+it('volver a pedir lo que falta no trae nada antes de su momento', async () => {
+  const library = new Library(set());
+  await library.later.load();
+  expect(asked).toEqual([]);
+  await library.prepare(['menu']);
+  await library.later.load();
+  expect(asked).toEqual(['/start.webm']);
+});
+
 it('a quien lo pide todo le llega todo, aunque el juego diga después lo que hace falta', async () => {
   const library = new Library(set());
   const all = library.load();

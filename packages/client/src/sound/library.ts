@@ -63,6 +63,8 @@ export class Library {
     const made = ([SYNTH, STAND_IN] as const).filter((file) => this.made[file].length > 0);
     this.files = { ...Object.fromEntries(made.map((file) => [file, 'menu'])), ...set?.manifest.files };
     this.later = new Later(Object.keys(this.files), (file, how) => this.bring(file, how), PATIENCE);
+    // Nothing until its moment comes, whoever asks again for what is missing.
+    void this.later.want([]);
   }
 
   /** What to play now: while a recorded sound is on its way, the one the game makes. */

@@ -1,7 +1,10 @@
 /** Numbers one after another, each one with only the bits it needs. The other end reads them in the same order. */
 export class BitWriter {
   private readonly bytes: Uint8Array;
-  private at = 0;
+  private used = 0;
+  /** Its last `waiting` bits do not fill a byte yet. */
+  private held = 0;
+  private waiting = 0;
 
   constructor(size: number) {
     this.bytes = new Uint8Array(size);
@@ -9,48 +12,46 @@ export class BitWriter {
 
   /** Back to the start, to write over what there was. */
   restart(): void {
-    this.at = 0;
+    this.used = 0;
+    this.waiting = 0;
   }
 
-  /** A whole number of up to 32 bits. One that does not fit stays at the nearest that does, and spoils no other. */
+  /** A whole number of up to 16 bits. One that does not fit stays at the nearest that does, and spoils no other. */
   put(value: number, bits: number): void {
-    const n = Math.max(0, Math.min(2 ** bits - 1, value));
-    for (let left = bits; left > 0;) {
-      const i = this.at >> 3,
-        free = 8 - (this.at & 7),
-        now = Math.min(free, left);
-      left -= now;
-      if (free === 8) this.bytes[i] = 0;
-      this.bytes[i] |= ((n >>> left) & ((1 << now) - 1)) << (free - now);
-      this.at += now;
+    this.held = (this.held << bits) | Math.max(0, Math.min((1 << bits) - 1, value));
+    this.waiting += bits;
+    while (this.waiting >= 8) {
+      this.waiting -= 8;
+      this.bytes[this.used++] = this.held >> this.waiting;
     }
   }
 
   /** What has been written, until the next `restart`. The bits left of the last byte are 0. */
   written(): Uint8Array {
-    return this.bytes.subarray(0, Math.ceil(this.at / 8));
+    if (this.waiting > 0) this.put(0, 8 - this.waiting);
+    return this.bytes.subarray(0, this.used);
   }
 }
 
 export class BitReader {
   private readonly bytes: Uint8Array;
-  private at = 0;
+  private used = 0;
+  /** Its last `left` bits have not been taken yet. */
+  private held = 0;
+  private left = 0;
 
   constructor(bytes: Uint8Array) {
     this.bytes = bytes;
   }
 
+  /** Up to 16. */
   take(bits: number): number {
-    if (this.at + bits > this.bytes.length * 8) throw new RangeError('there is nothing left to read');
-    let n = 0;
-    for (let left = bits; left > 0;) {
-      const free = 8 - (this.at & 7),
-        now = Math.min(free, left);
-      // Not with <<, which turns 32 bits into a negative number.
-      n = n * 2 ** now + ((this.bytes[this.at >> 3] >> (free - now)) & ((1 << now) - 1));
-      left -= now;
-      this.at += now;
+    while (this.left < bits) {
+      if (this.used >= this.bytes.length) throw new RangeError('there is nothing left to read');
+      this.held = (this.held << 8) | this.bytes[this.used++];
+      this.left += 8;
     }
-    return n;
+    this.left -= bits;
+    return (this.held >> this.left) & ((1 << bits) - 1);
   }
 }

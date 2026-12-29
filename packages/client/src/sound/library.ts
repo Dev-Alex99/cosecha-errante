@@ -47,6 +47,7 @@ export class Library {
   private readonly files: Readonly<Record<string, Occasion>>;
   private readonly decoder = new OfflineAudioContext(1, 1, SAMPLE_RATE);
   private format: Promise<Format> | null = null;
+  private all = false;
 
   constructor(set: RecordedSet | null) {
     this.set = set;
@@ -72,10 +73,11 @@ export class Library {
 
   /** What is needed now, in that order. It can be said as often as wanted: nothing is asked for twice. */
   prepare(occasions: readonly Occasion[]): Promise<void> {
-    return this.later.want(this.filesOf(occasions));
+    return this.later.want(this.filesOf(this.all ? OCCASIONS : occasions));
   }
-  /** Everything, without waiting for its moment. */
+  /** Everything, without waiting for its moment, whatever the game says from then on. For the tools. */
   load(): Promise<void> {
+    this.all = true;
     return this.later.load(this.filesOf(OCCASIONS));
   }
   private filesOf(occasions: readonly Occasion[]): string[] {

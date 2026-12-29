@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  atNightfall,
   BEAST,
   Btn,
   CROPS,
   Crop,
+  DAY_TICKS,
   MOUTH,
+  NIGHT_TICKS,
   PLOTS,
   Stage,
   World,
@@ -121,4 +124,48 @@ describe('la bestia nota lo que come', () => {
     expect(arrives(BEAST.hasteMax / 2)).toBeCloseTo(BEAST.hasteMax / 2, -1);
     expect(arrives(1)).toBeGreaterThan(0);
   });
+});
+
+describe('dónde estará la bestia al caer la próxima noche', () => {
+  const ahead = (w: World): number => atNightfall(w.distance, w.walkSpeed(), w.night, w.clock);
+
+  it('a su paso, llega ahí justo cuando anochece', () => {
+    const w = playing();
+    w.food = 40;
+    w.clock = DAY_TICKS - sec(10);
+    const there = ahead(w);
+    while (!w.night) w.step();
+    expect(w.distance).toBeCloseTo(there, 5);
+  });
+
+  it('de noche cuenta lo que queda de ella y el día entero', () => {
+    const w = playing();
+    w.food = 40;
+    w.night = true;
+    w.clock = NIGHT_TICKS - sec(5);
+    expect(ahead(w) - w.distance).toBeCloseTo((sec(5) + DAY_TICKS) / sec(1), 5);
+  });
+
+  it('se adelanta con prisa o bien alimentada, y sin comida se queda donde está', () => {
+    const w = playing();
+    const withFood = (food: number, haste = 0): number => {
+      w.food = food;
+      w.haste = haste;
+      return ahead(w) - w.distance;
+    };
+    const usual = withFood(40);
+    expect(withFood(40, sec(1))).toBeCloseTo(usual * BEAST.hasteSpeed, 5);
+    expect(withFood(BEAST.wellFed + 1)).toBeCloseTo(usual * BEAST.wellFedSpeed, 5);
+    expect(withFood(0, sec(1))).toBe(0);
+  });
+});
+
+it('parada sin comida, la prisa se gasta igual', () => {
+  const w = playing();
+  w.food = 0;
+  w.haste = sec(4);
+  const { distance } = w;
+  run(w, sec(3));
+  expect(w.distance).toBe(distance);
+  expect(w.haste).toBe(sec(1));
 });

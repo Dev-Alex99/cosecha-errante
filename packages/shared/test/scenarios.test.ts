@@ -89,6 +89,19 @@ describe('escenarios', () => {
     expect(w.night).toBe(true);
   });
 
+  it('en boca, la bestia no llega antes de la noche a su paso, y dándole el chile, sí', () => {
+    const arrives = (chilies: number): boolean => {
+      const w = buildWorld(SCENARIOS.boca);
+      for (let i = 0; i < chilies; i++) {
+        w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: Crop.Chili });
+        for (let j = 0; j < PLAYER.interactCooldown; j++) w.step();
+      }
+      while (!w.night && w.phase === Phase.Playing) w.step();
+      return w.phase === Phase.Won;
+    };
+    expect([0, 3].map(arrives)).toEqual([false, true]);
+  });
+
   it('escasez tiene el almacén lleno, cosas en el suelo y una planta que muerde el corazón si nadie va', () => {
     const w = buildWorld(SCENARIOS.escasez);
     expect(w.room()).toBe(0);

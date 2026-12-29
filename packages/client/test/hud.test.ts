@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Crop, EnemyKind, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { BEAST, Crop, EnemyKind, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { storeText } from '../src/alerts.ts';
@@ -87,6 +87,28 @@ it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
   expect(low()).toBe(true);
   expect(see(() => (player.hp = 90))).toEqual([]);
   expect(low()).toBe(false);
+});
+
+it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si para entonces habrá llegado', () => {
+  const { w, see } = table();
+  const line = () => document.querySelector<HTMLElement>('#route em')!.style.width;
+  const arrives = () => document.querySelector('#route')!.classList.contains('arrives');
+  const at = (part: number): string => `${Math.round(Math.min(1, part) * 200) / 2}%`;
+  see(() => Object.assign(w, { food: 40, distance: 215 }));
+  expect(line()).toBe(at((215 + 60) / BEAST.journey));
+  expect(arrives()).toBe(false);
+  see(() => (w.haste = 30));
+  expect(line()).toBe(at((215 + 60 * BEAST.hasteSpeed) / BEAST.journey));
+  see(() => (w.food = 0));
+  expect(line()).toBe('50%');
+  see(() => Object.assign(w, { food: 40, haste: 0, distance: BEAST.journey - 61 }));
+  expect(arrives()).toBe(false);
+  see(() => (w.haste = 30));
+  expect(line()).toBe('100%');
+  expect(arrives()).toBe(true);
+  // At night, the day that comes counts too.
+  see(() => Object.assign(w, { haste: 0, distance: BEAST.journey - 104, night: true, clock: 0 }));
+  expect(arrives()).toBe(true);
 });
 
 it('una planta sin atender avisa una vez', () => {

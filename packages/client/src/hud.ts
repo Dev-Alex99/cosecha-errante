@@ -1,4 +1,14 @@
-import { BEAST, CROPS, Crop, DAY_TICKS, NIGHT_TICKS, TICK_RATE, type RosterEntry, type Snapshot } from '@ce/shared';
+import {
+  atNightfall,
+  BEAST,
+  CROPS,
+  Crop,
+  DAY_TICKS,
+  NIGHT_TICKS,
+  TICK_RATE,
+  type RosterEntry,
+  type Snapshot,
+} from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
 import { alarmText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
@@ -77,7 +87,13 @@ export class Hud {
       $('#route i').style.transform = `scaleX(${v / 100})`;
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));
     });
-    const left = Math.ceil(((1 - s.clock) * (s.night ? NIGHT_TICKS : DAY_TICKS)) / TICK_RATE);
+    const span = s.night ? NIGHT_TICKS : DAY_TICKS;
+    const dusk = atNightfall(s.progress * BEAST.journey, s.walk, s.night, s.clock * span) / BEAST.journey;
+    this.set('dusk', Math.round(Math.min(1, dusk) * 200) / 2, (v) => {
+      $('#route em').style.width = `${v}%`;
+    });
+    this.set('arrives', dusk >= 1, (v) => $('#route').classList.toggle('arrives', v));
+    const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
     this.text(
       '#clock',
       s.food <= 0

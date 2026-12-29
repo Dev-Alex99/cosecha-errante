@@ -9,6 +9,7 @@ import {
   CROPS,
   Crop,
   EnemyKind,
+  MOUTH,
   PEBBLE,
   PICKUP,
   PLAYER,
@@ -157,6 +158,30 @@ describe('what a team uses', () => {
     expect(usage.down).toBeCloseTo(PLAYER.selfReviveTicks / sec(1), 1);
   });
 
+  it('tells what each crop does to the beast that eats it', () => {
+    const { w, usage, play } = game();
+    const [corn, chili, pumpkin] = CROPS;
+    Object.assign(w, { food: 40, beastHp: BEAST.hp - pumpkin.effect!.heal! - 1 });
+    const feed = (crop: number): void => {
+      Object.assign(w.players.get(0)!.mover, MOUTH);
+      play({ buttons: Btn.Interact, crop }, PLAYER.interactCooldown);
+    };
+    feed(Crop.Corn);
+    expect(usage).toMatchObject({ fed: only(Crop.Corn, corn.food), haste: 0, healed: 0 });
+    feed(Crop.Chili);
+    // What it lacks is less than what the second one gives.
+    feed(Crop.Pumpkin);
+    feed(Crop.Pumpkin);
+    play({}, chili.effect!.haste!);
+    expect(usage.fed).toEqual([corn.food, chili.food, 2 * pumpkin.food]);
+    expect(usage.haste).toBeCloseTo(chili.effect!.haste! / sec(1));
+    expect(usage.healed).toBe(pumpkin.effect!.heal! + 1);
+    // Hungry it does not walk, in a hurry or not.
+    Object.assign(w, { food: 0, haste: 10 });
+    play({}, 10);
+    expect(usage.haste).toBeCloseTo(chili.effect!.haste! / sec(1));
+  });
+
   it('does not count as alone who gets up with help', () => {
     const { w, usage, play } = game(2);
     Object.assign(w.players.get(1)!, { hp: 0, downed: true });
@@ -177,8 +202,11 @@ describe('the strategies', () => {
     ['calabaza', 'throws pumpkins', (r) => crops(r)[Crop.Pumpkin], true],
     ['adaptativa', 'uses every weapon', (r) => r.damage.sling > 0 && crops(r).every(Boolean), true],
     ['guarda', 'never shoots a crop', (r) => crops(r).some(Boolean), false],
-    ['sinComida', 'never feeds the beast, which starves', (r) => [r.fed, r.hungry > 60, r.won], [0, true, false]],
+    ['sinComida', 'never feeds the beast, which starves', (r) => [r.fed, r.hungry > 60, r.won], [NONE, true, false]],
     ['sinGranja', 'never harvests', (r) => [r.harvested.ripe, r.harvested.restless, r.awakened], [0, 0, 0]],
+    ['adaptativa', 'gives it some of each', (r) => r.fed.every(Boolean) && r.haste > 0, true],
+    ['daChile', 'gives it all the chilli', (r) => [crops(r)[Crop.Chili], r.fed[Crop.Chili] > 0], [false, true]],
+    ['daMaiz', 'gives it only corn', (r) => [r.fed[Crop.Corn] > 0, ...r.fed.slice(1)], [true, 0, 0]],
     ['temeraria', 'falls', (r) => r.downs > 0, true],
   ])('%s %s', (name, _what, read, expected) => {
     const result = playRun(2, 1, name);

@@ -2,7 +2,7 @@ import { BOMB } from '@ce/shared';
 import { play, seen } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { Act, CropCard, ShotCard } from '../card.ts';
-import { PLANT_LIGHTS, PLANT_SOUNDS, plantClips } from './common.ts';
+import { PLANT_LIGHTS, PLANT_SOUNDS, given, plantClips } from './common.ts';
 
 export const pumpkin: CropCard = {
   ...plantClips('pumpkin'),
@@ -10,6 +10,7 @@ export const pumpkin: CropCard = {
   lights: PLANT_LIGHTS,
 
   sounds: { ...PLANT_SOUNDS, awaken: 'awakenPumpkin' },
+  given: given('pumpkin', 'eatPumpkin', 'feedPumpkin'),
   use: { gesture: seen('player.pumpkin'), show: null, sound: 'throwBomb' },
 };
 

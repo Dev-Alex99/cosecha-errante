@@ -1,0 +1,92 @@
+import {
+  BARN,
+  BEAST,
+  CROPS,
+  Crop,
+  NESTS,
+  PLOTS,
+  Stage,
+  hunger,
+  nightBudget,
+  sec,
+  type CropKind,
+  type World,
+} from '../src/index.ts';
+import { canBeBroken } from './bot.ts';
+import type { Policy } from './strategies.ts';
+
+// What the team has, what it gives to the beast and what it will lack.
+
+/** Seconds that a plant takes from whoever looks after it: walking to it, planting, watering and harvesting. Measured: from 3.4 to 5.5. */
+const CARE = 4;
+/** Life that the beast must have lost to give it a pumpkin for that. */
+const HURT = 20;
+/** Units of chilli to keep for the night, besides those that break the nests. */
+const FLAMES = 2;
+/** Seconds of food that `missing` plants for. */
+const FORESEEN = 60;
+
+export const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
+const storedFood = (w: World): number => sum(CROPS.map((c, i) => c.food * w.stock[i]));
+const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeBroken).length) + FLAMES;
+/** How long the beast lasts with what there is. Anyone sees it in the two bars. */
+export const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hunger(w.activePlayers());
+
+/** What it would give it now, or null if there is nothing that it wants to give. */
+export function meal(w: World, { gives }: Policy, fighting: boolean): CropKind | null {
+  const { stock } = w;
+  if (gives === 'corn') return stock[Crop.Corn] > 0 ? Crop.Corn : null;
+  if (gives === 'chili' && stock[Crop.Chili] > 0) return Crop.Chili;
+  if (gives === 'adapt' && w.food > BEAST.foodMax / 3) {
+    if (stock[Crop.Pumpkin] > 0 && w.beastHp <= BEAST.hp - HURT) return Crop.Pumpkin;
+    if (stock[Crop.Chili] > chiliToKeep(w) && !fighting) return Crop.Chili;
+  }
+  // Whatever there is most of, and pumpkins before the rest: they feed the most with a single action.
+  const value = CROPS.map((c, i) => c.food * Math.min(4, stock[i]) * (i === Crop.Pumpkin ? 1.5 : 1));
+  const most = Math.max(...value);
+  return most > 0 ? (value.indexOf(most) as CropKind) : null;
+}
+
+/** Whether it is worth going to its mouth for what that crop does, and not only for the food. */
+export function isTreat(w: World, { gives }: Policy, crop: CropKind): boolean {
+  return gives === 'chili' && crop === Crop.Chili && w.haste < BEAST.hasteMax - (CROPS[crop].effect?.haste ?? 0);
+}
+
+/** What a unit of each crop does to the enemies, more or less. */
+const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 35, [Crop.Pumpkin]: 55 };
+/** Life of an enemy for each point of the budget of a night, and the part of it that the crops should take. */
+const LIFE_PER_COST = 24;
+const CROPS_SHARE = 0.5;
+
+/**
+ * What the team will lack first, counting what already grows: food for a minute, weapons for the coming night, or what
+ * breaks the nests.
+ */
+export function missing(w: World, { nests, gives }: Policy): CropKind {
+  // Whoever only gives it corn plants the rest to shoot it, and whoever gives it all the chilli, only for that.
+  const feeds = CROPS.map(({ food }, crop) => (gives === 'corn' && crop !== Crop.Corn ? 0 : food));
+  const harms = CROPS.map((_, crop) => (gives === 'chili' && crop === Crop.Chili ? 0 : HARM[crop as CropKind]));
+  const units = CROPS.map(({ yield: units }, crop) => {
+    const growing = w.plots.filter((plot) => plot.stage !== Stage.Empty && plot.crop === crop).length;
+    return w.stock[crop] + growing * units;
+  });
+  const players = w.activePlayers();
+  const food = (w.food + sum(feeds.map((food, i) => food * units[i]))) / (FORESEEN * hunger(players));
+  const life = nightBudget(w.day, players, w.difficulty) * LIFE_PER_COST * CROPS_SHARE;
+  const harm = sum(units.map((n, crop) => n * harms[crop])) / life;
+  const lack = (have: number): number => Math.max(0.05, 1 - have / 2);
+  // At night, those of the next day.
+  const shut = w.enemies.filter(canBeBroken).length || players;
+  const keys = (units[Crop.Chili] + units[Crop.Pumpkin]) / shut;
+  const breaks = (crop: number): number =>
+    nests === 'never' || crop === Crop.Corn ? 0 : (NESTS.share * lack(keys)) / shut;
+  const free = Math.max(1, BARN * (0.6 + 0.7 * players) - sum(units));
+  const value = CROPS.map(
+    (c, crop) =>
+      (Math.min(free, c.yield) *
+        ((lack(food) * feeds[crop]) / hunger(players) / FORESEEN + (lack(harm) * harms[crop]) / life + breaks(crop))) /
+      // With few plots each, what is scarce is the ground; with many, the hands.
+      ((c.grow * players) / PLOTS.length + sec(CARE)),
+  );
+  return value.indexOf(Math.max(...value)) as CropKind;
+}

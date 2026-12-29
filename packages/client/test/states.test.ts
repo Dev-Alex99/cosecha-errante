@@ -268,6 +268,9 @@ describe('lo que sigue mientras dura', () => {
     const hungry = live(w, 4, () => (w.food = 0));
     expect(hungry.has('beastStep')).toBe(false);
     expect(hungry.get('beastHungry')).toBe(1);
+    // What it ate sends it off at a run.
+    w.food = 60;
+    expect(live(w, 1, () => (w.haste = 60)).get('beastRun')).toBe(1);
     // Once the game is over it no longer matters.
     w.phase = Phase.Lost;
     expect(live(w, 1).has('beastHungry')).toBe(false);

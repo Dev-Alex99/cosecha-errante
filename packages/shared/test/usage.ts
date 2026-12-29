@@ -29,8 +29,11 @@ export interface Usage {
   shot: number[];
   /** Units that vanished on the ground before anyone picked them up. */
   lost: number;
-  /** Food given to the beast. */
-  fed: number;
+  /** Food that each crop gave to the beast. */
+  fed: number[];
+  /** Seconds it walked faster because of what it ate, and life that it got back. */
+  haste: number;
+  healed: number;
   /** Food left in the store at the end. */
   spare: number;
   /** Seconds the beast spent without food. */
@@ -83,7 +86,9 @@ export function measure(w: World): Usage {
     harvested: { ripe: 0, restless: 0, ground: 0 },
     shot: CROPS.map(() => 0),
     lost: 0,
-    fed: 0,
+    fed: CROPS.map(() => 0),
+    haste: 0,
+    healed: 0,
     spare: 0,
     hungry: 0,
     wounds: 0,
@@ -127,7 +132,7 @@ export function measure(w: World): Usage {
     if (input.mx !== 0 || input.my !== 0 || input.buttons !== 0) active.set(id, w.tick);
     const useCd = p?.mover.useCd ?? 0,
       units = total(w.stock),
-      { food } = w,
+      { food, beastHp } = w,
       stages = input.buttons & Btn.Interact ? w.plots.map(({ stage }) => stage) : [];
     apply(id, input);
     const shot = p !== undefined && p.mover.useCd > useCd;
@@ -136,7 +141,8 @@ export function measure(w: World): Usage {
       usage.shot[p.crop]++;
       credit(() => [{ weapon: p.crop, part: 1 }]);
     }
-    usage.fed += w.food - food;
+    if (w.food > food) usage.fed[p!.crop] += w.food - food;
+    usage.healed += w.beastHp - beastHp;
     const plot = stages.findIndex((stage, i) => stage >= Stage.Ripe && w.plots[i].stage === Stage.Empty);
     if (plot >= 0)
       usage.harvested[stages[plot] === Stage.Restless ? 'restless' : 'ripe'] += total(w.stock) - units + Number(shot);
@@ -161,6 +167,7 @@ export function measure(w: World): Usage {
     const shots: Projectile[] = [];
     for (const s of w.projectiles) if (w.players.has(s.owner)) shots.push({ ...s });
     const { beastHp } = w;
+    const hurries = w.haste > 0 && w.walkSpeed() > 0;
     const dying = w.pickups.filter(({ life }) => life <= 1).map(({ id }) => id);
     if (!w.night) spend();
     const falls = [...w.players.values()].map((p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }));
@@ -205,6 +212,7 @@ export function measure(w: World): Usage {
     // Harvests go through an input, so what the tick adds came from the ground.
     usage.harvested.ground += taken;
     if (w.food === 0) usage.hungry += DT;
+    if (hurries) usage.haste += DT;
     usage.crowd = Math.max(usage.crowd, w.enemies.length);
     usage.spare = CROPS.reduce((sum, crop, i) => sum + crop.food * w.stock[i], 0);
   };

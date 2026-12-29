@@ -1,7 +1,9 @@
+import { MOUTH } from '@ce/shared';
 import { play } from '../../render/clips.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
-import type { CropCard, Growth } from '../card.ts';
+import type { Reaction } from '../beast.ts';
+import type { Act, CropCard, Growth } from '../card.ts';
 
 // What every crop shares.
 
@@ -31,6 +33,14 @@ export const plantClips = (fruit: Fruit): Pick<CropCard, 'clips' | 'endings' | '
     expiring: { show: null, clip: null, sound: 'expiring' },
     lost: { show: null, clip: `${fruit}.lost`, sound: 'wither' },
   },
+});
+
+/** Up in the air and into its mouth, which shuts on it. Each crop does something else to it. */
+export const given = (fruit: Fruit, beast: Reaction, sound: Cue): Act => ({
+  show: (fx) => fx.add(`${fruit}.lie`, MOUTH.x + 26, -6, { vx: 290, vy: -90, g: 520, life: 0.43 }),
+  clip: null,
+  beast,
+  sound,
 });
 
 export const PLANT_LIGHTS: Readonly<Record<Growth, Light | null>> = {

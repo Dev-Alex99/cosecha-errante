@@ -254,7 +254,7 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   Object.assign(mover, { x: MOUTH.x, y: MOUTH.y });
   deliver(30);
   expect(drawn.at(-1)!.hintPlot).toBe(-1);
-  expect(hints.at(-1)).toBe('E · Alimentar con chile');
+  expect(hints.at(-1)).toMatch(/^E · Dar chile: \+\d+ de comida, corre \d+ s más$/);
   expect(tight.at(-1)).toBe(false);
 });
 

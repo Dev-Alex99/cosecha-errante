@@ -4,10 +4,10 @@
 Una granja que camina: aliméntala para llegar, defiéndela para sobrevivir y no dejes que la cosecha despierte.
 
 ## De dónde sale la diversión
-Cada cultivo del almacén, que es **común a todo el equipo**, sirve para una sola cosa:
+Cada cultivo del almacén, que es **común a todo el equipo**, se gasta de una de estas dos formas:
 
 1. **Dispararlo:** es tu mejor arma.
-2. **Dárselo a la bestia:** sin comida se detiene y pierde vida; bien alimentada camina un 35% más rápido.
+2. **Dárselo a la bestia:** sin comida se detiene y pierde vida; bien alimentada camina un 35% más rápido. Y [nota lo que come](#la-bestia-nota-lo-que-come).
 
 Y cada planta madura plantea otra apuesta: cosecharla ya, esperar a que esté *inquieta* (rinde el doble) o dejar que *despierte* y matarla (rinde el triple). Las plantas despiertas también aplastan parásitos, así que se pueden usar a propósito.
 
@@ -25,14 +25,28 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | Pocas parcelas | 12, cuatro bancales de tres | Qué plantar pasa a ser una elección |
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
 | Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
-| La noche depende de cuántos juegan | × 0,64 / 2,5 / 2,65 / 3,35 | Un equipo se reparte el trabajo y dispara a la vez |
+| La noche depende de cuántos juegan | × 0,61 / 2,58 / 2,55 / 3,65 | Un equipo se reparte el trabajo y dispara a la vez |
 | Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
 **Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él, en nidos o por el borde, viene el 55% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.
 
 **Ningún instante decide la noche.** Los enemigos de una noche dependen de cuánto trabajó cada uno ese día y de cuánto rato está esa noche; faltar al principio quita menos que faltar al final. Quien llega ya de día trae su nido, lejos de todos, y si alguien se va, los nidos cerrados guardan menos. Los enemigos son tan duros como el equipo que trabajó el día, aunque alguien se esconda mientras salen. Lo que ya salió de un nido no se devuelve.
 
-**Cada cultivo sirve para algo distinto.** El maíz da muchas unidades y ocupa el almacén; el chile es solo arma, porque alimenta poco para lo que tarda; la calabaza es la despensa: mucha comida en un solo hueco, y lenta.
+**Cada cultivo sirve para algo distinto.** El maíz da muchas unidades y ocupa el almacén; la calabaza es la despensa, mucha comida en un solo hueco, y lenta; el chile alimenta poco para lo que tarda, y vale por lo que quema y por la prisa que da.
+
+## La bestia nota lo que come
+Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos mejores armas, que además son lo único que abre nidos, valen también para otra cosa si se las come:
+
+| Cultivo | Como arma | Alimenta | Además | Cuándo dárselo |
+|---|---|---|---|---|
+| Maíz | Ráfaga, y rebota en los nidos | 5 | Nada: es la comida | Cuando tiene hambre |
+| Chile | Quema de cerca | 4 | Corre un 25% más durante 4 s | Sin enemigos cerca y con chiles de sobra para la noche |
+| Calabaza | Bomba | 15 | Le devuelve 4 de vida, de 240 | Cuando está herida |
+
+- **Dar varios chiles alarga la prisa, no la hace más fuerte,** hasta 12 s. Se multiplica con el paso de la bestia bien alimentada, y sin comida no corre.
+- **Curar solo devuelve lo perdido.** Es la única forma de recuperar vida de la bestia, y por eso es poca.
+- **Correr ahorra noches,** no segundos: lo que cuenta es llegar antes de que caiga la siguiente.
+- **Se nota sin leer nada.** Con prisa le late el corazón al doble, echa chispas por la nariz y levanta polvo; al curarse, del corazón brotan hojas. Junto a la boca, la pista dice qué hará lo que llevas en la mano.
 
 ## Los nidos: la noche que se ve venir
 Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esperando a que algo creciera. Ahora el 40% de los enemigos de la noche está en el caparazón desde el amanecer, repartido en nidos.
@@ -58,11 +72,11 @@ Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a 
 
 ## Contenido del prototipo
 
-| Cultivo | Arma | Comida | Si despierta |
+| Cultivo | Arma | A la bestia | Si despierta |
 |---|---|---|---|
-| Maíz | Ráfaga en abanico | 5 | Dispara a distancia |
-| Chile | Llamarada que quema | 5 | Embiste |
-| Calabaza | Bomba de área | 17 | Golpe sísmico |
+| Maíz | Ráfaga en abanico | 5 de comida | Dispara a distancia |
+| Chile | Llamarada que quema | 4 de comida y prisa | Embiste |
+| Calabaza | Bomba de área | 15 de comida y vida | Golpe sísmico |
 
 | Parásito | Qué busca |
 |---|---|

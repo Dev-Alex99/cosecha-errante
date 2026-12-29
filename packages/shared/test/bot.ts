@@ -88,6 +88,10 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
   const feed = (): PlayerInput => {
     input.buttons &= ~Btn.Use;
     input.crop = foodStock.indexOf(Math.max(...foodStock));
+    // It knows what each one is for, but not when it is worth it nor what is left for the night.
+    // It knows what each one is for, but it does not look at what the coming night will need.
+    if (w.beastHp < BEAST.hp / 2 && w.stock[Crop.Pumpkin] > 0) input.crop = Crop.Pumpkin;
+    else if (w.food >= 20 && w.haste === 0 && w.stock[Crop.Chili] > 2) input.crop = Crop.Chili;
     if (go(MOUTH.x, MOUTH.y, 20)) input.buttons |= Btn.Interact;
     return input;
   };

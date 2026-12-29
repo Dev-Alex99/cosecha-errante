@@ -5,8 +5,8 @@ import { Sketch } from '../sketch.ts';
 
 // What is left in the air, for a moment, of what somebody does or gets. From the point of the ground where it happens.
 
-const SIZE = { width: 72, height: 72 };
-const [X, Y] = [36, 46];
+const SIZE = { width: 100, height: 92 };
+const [X, Y] = [50, 54];
 const { soil: SOIL, wing: WATER, chili: RED, linen: DUST, leaf: LEAF, corn: GRAIN } = RAMPS;
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
 
@@ -85,6 +85,18 @@ const dust = (t: number, size: number): Pose => ({
   }),
 });
 
+/** A foot of the beast lands in a hurry: clouds that open around it, and get thinner. */
+const cloud = (t: number): Pose => ({
+  body: around(12, 0.05).reduce((body, turn, i) => {
+    const angle = turn * Math.PI * 2,
+      out = 25 + 13 * (1 - (1 - t) ** 2) + (i % 3) * 2,
+      size = [7, 5, 6][i % 3] * (1 - t * 0.75);
+    const x = X + Math.cos(angle) * out,
+      y = Y - 6 + Math.sin(angle) * out * 0.85 - t * 5;
+    return body.ball(x, y, size, size * 0.7, SOIL.slice(3));
+  }, blank()),
+});
+
 /** Life goes back up: leaves and sparks climbing around whoever gets up, faster and faster. */
 function rise(t: number): Pose {
   const body = blank(),
@@ -132,6 +144,7 @@ export default {
     water: film([0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(drops), { ticks: 2, outline: false }),
     hurt: film(HURT, { ticks: [1.5, 2, 3, 3], outline: false }),
     down: film([dust(0.2, 5), dust(0.45, 5), dust(0.7, 4.6), dust(0.93, 4)], { ticks: [2, 3, 3, 4] }),
+    stomp: film([0.05, 0.3, 0.6, 0.9].map(cloud), { ticks: [2, 3, 4, 5], outline: false }),
     revive: film([0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(rise), { ticks: [2, 2, 2, 2, 3, 3, 3], outline: false }),
     pickup: film([0, 0.3, 0.6, 0.9].map(gleam), { ticks: [2, 2, 3, 3], outline: false }),
   },

@@ -20,6 +20,8 @@ export type Step =
   /** Without `ms`, a single shot. */
   | { do: 'fire'; ms: number | null }
   | { do: 'use'; crop: number }
+  /** Takes it in the hand, without shooting it. */
+  | { do: 'choose'; crop: number }
   | { do: 'interact' }
   | { do: 'dash'; to: Direction }
   | { do: 'wait'; ms: number }
@@ -49,7 +51,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   mover:<w|a|s|d|wa|wd|sa|sd>[:ms]   sin ms sigue andando durante los pasos siguientes, hasta mover:alto
   apuntar:<x>:<y>                    a un punto del mundo; se mantiene
   disparar[:ms]                      sin ms, un tiro
-  usar:<1-${CROP_COUNT}>  interactuar  esquivar:<dirección>
+  usar:<1-${CROP_COUNT}>  elegir:<1-${CROP_COUNT}>  interactuar  esquivar:<dirección>
   esperar:<ms>
   captura                            pantalla entera
   rafaga:<n>:<ms>[:foco]             n fotogramas (2-24), uno cada ms, en una sola imagen. Foco: jugador, mira, todo,
@@ -78,6 +80,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'cuatro-jugadores': 'captura',
   estres: 'captura',
   ausente: 'captura',
+  boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
 };
 
 /** A bit of everything the player can do, for whoever compares two versions. */
@@ -121,6 +124,7 @@ const STEPS: Record<string, { args: [min: number, max: number]; read: (args: str
     read: ([ms], step) => ({ do: 'fire', ms: ms === undefined ? null : whole(ms, 1, MAX_MS, step) }),
   },
   usar: { args: [1, 1], read: ([crop], step) => ({ do: 'use', crop: whole(crop, 1, CROP_COUNT, step) }) },
+  elegir: { args: [1, 1], read: ([crop], step) => ({ do: 'choose', crop: whole(crop, 1, CROP_COUNT, step) }) },
   interactuar: { args: [0, 0], read: () => ({ do: 'interact' }) },
   esquivar: { args: [1, 1], read: ([to], step) => ({ do: 'dash', to: oneOf(to, DIRECTIONS, step) }) },
   esperar: { args: [1, 1], read: ([ms], step) => ({ do: 'wait', ms: whole(ms, 1, MAX_MS, step) }) },

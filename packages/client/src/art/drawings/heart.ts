@@ -1,6 +1,6 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS, type Ramp } from '../palette.ts';
-import { around, burst, film, shadow, star, type Pose } from '../parts.ts';
+import { around, burst, film, shadow, star, wave, type Pose } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
 
 // The heart of the beast, on its back: half an organ, half a seed that took root there.
@@ -112,6 +112,19 @@ function heart({ swell, droop = 0, ramp = FLESH }: Beating): Pose {
 const WEAK = [FLESH[0], FLESH[0], FLESH[1], FLESH[2], FLESH[3]];
 const failing = (swell: number, droop: number): Pose => heart({ swell, droop, ramp: WEAK });
 
+/** Leaves that come out of it, turn and go up. */
+function healing(t: number): Pose {
+  const glow = blank();
+  for (const [i, side] of [-1, -0.62, -0.25, 0.1, 0.45, 0.78, 1].entries()) {
+    const out = 1 - (1 - t) ** 2,
+      size = 5 * (1 - t * 0.6) * [1, 0.75, 0.9][i % 3];
+    const x = X + side * (10 + 18 * out),
+      y = Y - 18 - out * [14, 26, 20, 30][i % 4] + Math.abs(side) * 6;
+    glow.ball(x, y, size, size * 0.5, LEAF.slice(2), { turn: side * 0.12 + wave(t + i * 0.37) * 0.09 });
+  }
+  return { glow };
+}
+
 const splash = (t: number, size: number): Pose => ({
   glow: burst(blank(), X, Y - 18, t, {
     angles: around(11, 0.04),
@@ -134,6 +147,11 @@ export default {
       [0, 0.8, 2.4, 0.9, 1.7, 0.5, 0].map((swell) => heart({ swell })),
       { ticks: [8, 2, 4, 3, 4, 3, 24], loop: true },
     ),
+    /** The same beats, twice as fast: the beast hurries. */
+    race: film(
+      [0, 0.8, 2.4, 0.9, 1.7, 0.5, 0].map((swell) => heart({ swell })),
+      { ticks: [2, 2, 4, 2, 4, 2, 8], loop: true },
+    ),
     /** Small beats in a hurry, and one that is missing. */
     weak: film([failing(0, 0.9), failing(1.3, 1), failing(0, 1), failing(1, 0.9), failing(-0.6, 1)], {
       ticks: [5, 3, 4, 3, 9],
@@ -149,6 +167,18 @@ export default {
         splash(0.95, 3),
       ],
       { ticks: [1.5, 2, 2, 3, 3], outline: false },
+    ),
+    /** It gets some life back. */
+    heal: film(
+      [
+        { glow: star(blank(), X, Y - 20, 13, LEAF[4], 3) },
+        healing(0.2),
+        healing(0.42),
+        healing(0.62),
+        healing(0.8),
+        healing(0.95),
+      ],
+      { ticks: [2, 3, 3, 4, 4, 4], outline: false },
     ),
   },
 } satisfies EntityDrawing;

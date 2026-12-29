@@ -143,11 +143,12 @@ export const stepsAt = ({ a, b, t }: Moment): number =>
 /** Food under which it looks for something to eat. */
 const HUNGRY = 20;
 
-export function moodOf({ phase, food, walk }: Snapshot): Mood {
+export function moodOf({ phase, food, walk, haste }: Snapshot): Mood {
   if (phase === Phase.Lobby) return 'rest';
   if (phase === Phase.Won) return 'arrive';
   if (phase === Phase.Lost) return 'die';
   if (walk === 0) return 'stop';
+  if (haste > 0) return 'run';
   if (food < HUNGRY) return 'hungry';
   return walk > 1 ? 'trot' : 'walk';
 }

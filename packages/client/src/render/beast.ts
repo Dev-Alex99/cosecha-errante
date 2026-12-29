@@ -2,12 +2,23 @@ import type { Sprite, TilingSprite } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, BEAST, TICK_RATE } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W } from '../art/land.ts';
 import { lengthOf } from '../art/timeline.ts';
-import { BEAST_EYE, BEAST_CLIPS, BEAST_GESTURES, heart, type Mood, type Reaction } from '../entities/beast.ts';
+import {
+  BEAST_CLIPS,
+  BEAST_EYE,
+  BEAST_GESTURES,
+  BREATH,
+  DUST,
+  SPARKS,
+  heart,
+  type Mood,
+  type Reaction,
+} from '../entities/beast.ts';
 import { LANDSCAPE } from '../entities/land.ts';
-import { createStance, heartbeat, pose } from './clips.ts';
+import { BEAT, RACE, createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
+import { OneShots } from './one-shots.ts';
 import { arrived, moodOf, stepsAt, type Moment } from './moment.ts';
 
 const LEGS = [
@@ -21,13 +32,15 @@ const STEP_SECONDS = Math.PI / 1.7;
 /** Where its neck comes out, under the edge of the shell. */
 const NECK = ARENA_RX + 14;
 const EYE = { x: NECK + 62, y: 3 };
+const NOSE = { x: NECK + 100, y: -14 };
+/** The middle of the fire. */
+const FIRE = { x: NECK + 134, y: 10 };
 /** From the middle of the shell to where the heart took root. */
 const HEART = 11;
 /** Part of its life under which its heart is failing: the same as in the bar. */
 const WEAK = 0.3;
 /** The trees and rocks that pass by come back on the other side. */
 const FAR = { x: 620, y: 330 } as const;
-
 /** The land that goes by and the beast that walks over it, heart included. */
 export class Beast {
   /** Steps it has taken, and the last time it did something with its head. */
@@ -42,6 +55,7 @@ export class Beast {
   private readonly legs: Sprite[];
   private readonly tail: Sprite;
   private readonly props: Sprite[] = [];
+  private readonly dust: OneShots;
   private readonly stance = createStance();
   private readonly scene: Scene;
 
@@ -64,6 +78,7 @@ export class Beast {
     this.tail.x = -ARENA_RX - 12;
     addSprite(layers.land, assets.shell, 0, 0).position.set(-SHELL_W / 2, -(SHELL_H - LIP) / 2);
     this.heart = new Figure(layers, assets.sprite('px'));
+    this.dust = new OneShots(scene);
   }
 
   react(reaction: Reaction): void {
@@ -77,6 +92,7 @@ export class Beast {
     const steps = f ? stepsAt(f) : this.steps + dt / STEP_SECONDS;
     // Another game starts from the beginning, and the land does not go back.
     const v = Math.max(0, steps - this.steps) * STEP_SECONDS * 34;
+    const lands = Math.floor(steps) > Math.floor(this.steps);
     this.steps = steps;
     this.ground.width = width + 2;
     this.ground.height = height + 2;
@@ -99,18 +115,26 @@ export class Beast {
     }
     this.stance.time = time;
     const now = f && (arrived(f) ? f.b : f.a);
-    this.drawHead(now ? moodOf(now) : 'walk');
-    pose(
-      assets,
-      this.heart,
-      heart.clips[now && now.beastHp < BEAST.hp * WEAK ? 'weak' : 'beat'],
-      0,
-      HEART,
-      this.stance,
-    );
+    const mood = now ? moodOf(now) : 'walk',
+      runs = mood === 'run';
+    this.drawHead(mood);
+    if (runs && lands) this.kickDust();
+    this.dust.draw();
+    const beat = now && now.beastHp < BEAST.hp * WEAK ? 'weak' : runs ? 'race' : 'beat';
+    pose(assets, this.heart, heart.clips[beat], 0, HEART, this.stance);
     this.heart.depth = 4;
-    lights.add(0, 0, heart.light, heartbeat(time));
+    lights.add(0, 0, heart.light, heartbeat(time, runs ? RACE : BEAT));
     if (this.mood !== 'die') lights.add(EYE.x, EYE.y, BEAST_EYE);
+    if (this.reaction === 'eatChili' && this.stance.age >= BREATH.from && this.stance.age < BREATH.to)
+      lights.add(FIRE.x, FIRE.y, BREATH.light);
+    else if (runs) lights.add(NOSE.x, NOSE.y, SPARKS);
+  }
+
+  /** The two feet that have just landed. */
+  private kickDust(): void {
+    const even = Math.floor(this.steps) % 2 === 0;
+    for (let i = 0; i < this.legs.length; i++)
+      if ((i === 0 || i === 3) !== even) this.dust.add(this.scene.assets.clip(DUST), this.legs[i].x, this.legs[i].y);
   }
 
   private drawHead(mood: Mood): void {

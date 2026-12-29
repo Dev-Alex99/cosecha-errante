@@ -2,6 +2,7 @@ import { Container, Texture, TextureSource, type Sprite, type TilingSprite } fro
 import { beforeEach, expect, it } from 'vitest';
 import {
   ARENA_RX,
+  Crop,
   Ev,
   MOUTH,
   Phase,
@@ -12,9 +13,11 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { frameAt, lengthOf } from '../src/art/timeline.ts';
+import { BEAST_GESTURES, BREATH, DUST, SPARKS } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
+import { CROP_CARDS } from '../src/entities/index.ts';
 import { Beast } from '../src/render/beast.ts';
-import { BEAT, heartbeat } from '../src/render/clips.ts';
+import { BEAT, RACE, heartbeat } from '../src/render/clips.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { stepsAt } from '../src/render/moment.ts';
@@ -69,11 +72,14 @@ it('la cabeza y el corazón dicen cómo está', () => {
   expect(draw(see({ food: 5 }))).toEqual(['beast.hungry', 'heart.beat']);
   expect(draw(see({ beastHp: 20, food: 0 }))).toEqual(['beast.stop', 'heart.weak']);
   expect(draw(see({ phase: Phase.Lost }))).toEqual(['beast.die', 'heart.beat']);
+  expect(draw(see({ haste: 60 }))).toEqual(['beast.run', 'heart.race']);
+  // That it may die matters more.
+  expect(draw(see({ haste: 60, beastHp: 20 }))).toEqual(['beast.run', 'heart.weak']);
 });
 
 it('mientras come o se queja, eso es lo que hace su cabeza', () => {
   const s = see();
-  for (const reaction of ['eat', 'pain', 'go'] as const) {
+  for (const reaction of ['eat', 'eatChili', 'eatPumpkin', 'pain', 'go'] as const) {
     draw(s, 5);
     beast.react(reaction);
     // Halfway through a tick: no clip changes its frame there.
@@ -128,26 +134,58 @@ it('al morir, su cabeza baja una vez y se queda abajo', () => {
 });
 
 it('la luz del corazón crece cuando late', () => {
-  const { timeline } = packed.get('heart.beat')!;
-  expect(lengthOf(timeline)).toBe(BEAT);
-  const lights = Array.from({ length: BEAT }, (_, tick) => heartbeat(tick / TICK_RATE));
-  const brightest = lights.indexOf(Math.max(...lights));
-  expect(frameAt(timeline, brightest)).toBe(2);
+  for (const [clip, beat] of [
+    ['heart.beat', BEAT],
+    ['heart.race', RACE],
+  ] as const) {
+    const { timeline } = packed.get(clip)!;
+    expect(lengthOf(timeline)).toBe(beat);
+    const lights = Array.from({ length: beat }, (_, tick) => heartbeat(tick / TICK_RATE, beat));
+    const brightest = lights.indexOf(Math.max(...lights));
+    expect(frameAt(timeline, brightest)).toBe(2);
+  }
+});
+
+it('el fuego de su boca y las chispas de su nariz alumbran mientras se ven', () => {
+  const { timeline } = packed.get('beast.eatChili')!;
+  // Between those two frames there is fire.
+  expect([timeline.ends[5], timeline.ends[9]]).toEqual([BREATH.from, BREATH.to]);
+  const lit: unknown[] = [];
+  Object.assign(scene.lights, { add: (_x: number, _y: number, light: unknown) => lit.push(light) });
+  const seen = (s: Snapshot, tick: number): boolean[] => {
+    draw(s, 5);
+    beast.react('eatChili');
+    lit.length = 0;
+    draw(s, (tick + 0.5) / TICK_RATE);
+    return [lit.includes(BREATH.light), lit.includes(SPARKS)];
+  };
+  const [still, runs] = [see(), see({ haste: 60 })];
+  expect([BREATH.from - 1, BREATH.from, BREATH.to - 1, BREATH.to].map((tick) => seen(still, tick))).toEqual([
+    [false, false],
+    [true, false],
+    [true, false],
+    [false, false],
+  ]);
+  expect(seen(runs, BREATH.from)).toEqual([true, false]);
+  expect(seen(runs, BREATH.to)).toEqual([false, true]);
 });
 
 it('lo que se le da llega a su boca cuando la cierra', () => {
-  const sent: { vx: number; life: number }[] = [];
-  const fx = {
-    add: (_: string, x: number, _y: number, how: { vx: number; life: number }) =>
-      sent.push({ ...how, vx: x + how.vx * how.life }),
-  };
-  const feed = cardOf({ type: Ev.Feed, x: MOUTH.x, y: 0, a: 0, target: 0 });
-  feed.show!(fx as unknown as Fx, 0, 0, 0);
-  const [{ vx: lands, life }] = sent;
-  // Its jaw shuts in the third frame.
-  expect(life * TICK_RATE).toBeCloseTo(packed.get('beast.eat')!.timeline.ends[1], 0);
-  expect(lands).toBeGreaterThan(ARENA_RX + 90);
-  expect(lands).toBeLessThan(ARENA_RX + 130);
+  for (const crop of Object.values(Crop)) {
+    const sent: { name: string; vx: number; life: number }[] = [];
+    const fx = {
+      add: (name: string, x: number, _y: number, how: { vx: number; life: number }) =>
+        sent.push({ name, ...how, vx: x + how.vx * how.life }),
+    };
+    const feed = cardOf({ type: Ev.Feed, x: MOUTH.x, y: 0, a: crop, target: 0 });
+    feed.show!(fx as unknown as Fx, 0, 0, crop);
+    const [{ name, vx: lands, life }] = sent;
+    expect(name).toBe(CROP_CARDS[crop].pickup.lie.clip);
+    // Its jaw shuts in the third frame.
+    expect(life * TICK_RATE).toBeCloseTo(packed.get(BEAST_GESTURES[feed.beast!].clip)!.timeline.ends[1], 0);
+    expect(lands).toBeGreaterThan(ARENA_RX + 90);
+    expect(lands).toBeLessThan(ARENA_RX + 130);
+  }
 });
 
 it('cambia cuando la pantalla llega, no antes', () => {
@@ -161,6 +199,21 @@ it('cambia cuando la pantalla llega, no antes', () => {
     ['beast.walk', 'heart.beat'],
     ['beast.stop', 'heart.beat'],
   ]);
+});
+
+it('con prisa levanta polvo a cada paso, y sin ella no', () => {
+  const step = 1 / stepsAt({ a: { ...see(), progress: 1 }, b: { ...see(), progress: 1 }, t: 1 });
+  const walk = (s: Snapshot): number => {
+    let clouds = 0;
+    for (const steps of [0, 0.4, 0.8, 1.2, 1.6, 2.2]) {
+      draw({ ...s, progress: steps * step });
+      clouds += asked.filter((name) => name === DUST).length;
+    }
+    return clouds;
+  };
+  expect(walk(see())).toBe(0);
+  // Two of its feet each time.
+  expect(walk(see({ haste: 60 }))).toBe(4);
 });
 
 it('las patas se mueven con lo que anda, y paradas no', () => {

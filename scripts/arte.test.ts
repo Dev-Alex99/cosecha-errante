@@ -409,6 +409,7 @@ describe('the table of what is missing', () => {
       'drop',
       'expiring',
       'lost',
+      'given',
       'use',
     ]);
     expect(of('Sucesos')).toContain('Boom');
@@ -431,7 +432,6 @@ describe('the table of what is missing', () => {
       'Bestia pain.effect',
       'Interfaz close',
       'Interfaz online',
-      'Sucesos Feed',
       'Sucesos Night',
       'Sucesos Dawn',
     ]);

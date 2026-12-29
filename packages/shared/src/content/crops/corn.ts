@@ -23,6 +23,7 @@ export const corn: CropDef = {
   restless: sec(6),
   yield: 3,
   food: 5,
+  effect: null,
   start: 6,
   looted: true,
   awakened: Awakened.Corn,

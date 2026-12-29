@@ -1,6 +1,6 @@
 import { play, seen } from '../../render/clips.ts';
 import type { CropCard, ShotCard } from '../card.ts';
-import { CHEST, PLANT_LIGHTS, PLANT_SOUNDS, plantClips } from './common.ts';
+import { CHEST, PLANT_LIGHTS, PLANT_SOUNDS, given, plantClips } from './common.ts';
 
 export const corn: CropCard = {
   ...plantClips('corn'),
@@ -8,6 +8,7 @@ export const corn: CropCard = {
   lights: PLANT_LIGHTS,
 
   sounds: { ...PLANT_SOUNDS, awaken: 'awakenCorn' },
+  given: given('corn', 'eat', 'feed'),
   use: {
     gesture: seen('player.corn'),
     show: null,

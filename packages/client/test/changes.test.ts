@@ -155,6 +155,13 @@ describe('la bestia', () => {
     expect(acts(after(w, () => (w.food = 30)))).toEqual(['go']);
   });
 
+  it('se nota cuando recupera vida, y no cuando estaba entera', () => {
+    const w = game();
+    expect(acts(after(w, () => (w.beastHp = 100)))).toEqual(['pain']);
+    expect(acts(after(w, () => (w.beastHp += 4)))).toEqual(['heal']);
+    expect(acts(after(w, () => {}))).toEqual([]);
+  });
+
   it('se queja de levantar a quien está solo, y no del hambre ni otra vez de un golpe que ya se ve', () => {
     const w = game();
     expect(acts(after(w, () => w.hurtBeast(20)))).toEqual(['pain']);
@@ -169,10 +176,14 @@ describe('la bestia', () => {
 });
 
 it('la cabeza de la bestia acompaña a lo que le pasa', () => {
-  const card = (type: GameEvent['type']): Act => cardOf({ type, x: 0, y: 0, a: 0, target: 0 });
+  const card = (type: GameEvent['type'], a = 0): Act => cardOf({ type, x: 0, y: 0, a, target: 0 });
   expect(
     [beast.go, beast.pain, card(Ev.Feed), card(Ev.HeartHurt), card(Ev.Plant)].map((act: Act) => act.beast),
   ).toEqual(['go', 'pain', 'eat', 'pain', undefined]);
+  // Each crop does something else to it, and sounds different.
+  const meals = Object.values(Crop).map((crop) => card(Ev.Feed, crop));
+  expect(new Set(meals.map(({ beast: reaction }) => reaction)).size).toBe(meals.length);
+  expect(new Set(meals.map(({ sound }) => sound)).size).toBe(meals.length);
 });
 
 it('otra partida no es un cambio de la anterior', () => {

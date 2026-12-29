@@ -115,6 +115,8 @@ export function playOnce(figure: Figure, art: ClipArt, ticks: number, x: number,
 
 /** Ticks between two beats of the heart: what its clip lasts. */
 export const BEAT = 48;
+/** The same while the beast hurries. */
+export const RACE = 24;
 /** How much its light swells. */
-export const heartbeat = (time: number): number =>
-  1 + Math.max(0, Math.sin(((time * TICK_RATE) / BEAT) * Math.PI * 2)) ** 6 * 0.09;
+export const heartbeat = (time: number, beat = BEAT): number =>
+  1 + Math.max(0, Math.sin(((time * TICK_RATE) / beat) * Math.PI * 2)) ** 6 * 0.09;

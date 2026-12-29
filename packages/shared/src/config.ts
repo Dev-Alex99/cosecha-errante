@@ -46,6 +46,9 @@ export const BEAST = {
   /** Por encima de esto camina más rápido. */
   wellFed: 70,
   wellFedSpeed: 1.35,
+  /** With haste it walks this much faster, also when it is well fed. More haste lasts longer, up to these ticks. */
+  hasteSpeed: 1.25,
+  hasteMax: sec(12),
   journey: 430,
 } as const;
 
@@ -66,7 +69,7 @@ export const NIGHT = {
   base: 8,
   perDay: 11,
   byTeam: [
-    [0.64, 2.5, 2.65, 3.35],
+    [0.61, 2.58, 2.55, 3.65],
     [1, 4.1, 4.7, 5.8],
   ],
   /**

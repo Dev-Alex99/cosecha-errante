@@ -2,7 +2,7 @@ import { CHILI_CONE } from '@ce/shared';
 import { seen } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { CropCard, Spot } from '../card.ts';
-import { PLANT_LIGHTS, PLANT_SOUNDS, plantClips } from './common.ts';
+import { PLANT_LIGHTS, PLANT_SOUNDS, given, plantClips } from './common.ts';
 
 const FLAME_FLASH: Flash = { radius: 90, color: 0xff9a50, night: 1, halo: 0, up: 0, seconds: 0.3 };
 
@@ -29,6 +29,7 @@ export const chili: CropCard = {
   lights: PLANT_LIGHTS,
 
   sounds: { ...PLANT_SOUNDS, awaken: 'awakenChili' },
+  given: given('chili', 'eatChili', 'feedChili'),
   use: {
     gesture: seen('player.chili'),
     show(fx, x, y) {

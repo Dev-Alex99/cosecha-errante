@@ -56,6 +56,8 @@ export class World {
   difficulty: Difficulty = Difficulty.Normal;
   beastHp: number = BEAST.hp;
   food: number = BEAST.foodStart;
+  /** Ticks that the beast will still hurry for. */
+  haste = 0;
   distance = 0;
   stock: number[] = CROPS.map((crop) => crop.start);
   readonly players = new Map<number, Player>();
@@ -207,7 +209,7 @@ export class World {
 
   walkSpeed(): number {
     if (this.phase !== Phase.Playing || this.food <= 0) return 0;
-    return this.food > BEAST.wellFed ? BEAST.wellFedSpeed : 1;
+    return (this.food > BEAST.wellFed ? BEAST.wellFedSpeed : 1) * (this.haste > 0 ? BEAST.hasteSpeed : 1);
   }
 
   /** It is seen from `tick` on. */

@@ -4,6 +4,14 @@ import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
 import type { AwakenedKind, CropKind, ShotKind } from './ids.ts';
 
+/** What eating one unit does to the beast besides feeding it. */
+export interface BeastEffect {
+  /** Ticks it hurries for, added to those left. */
+  haste?: number;
+  /** Life it gets back, of what it has lost. */
+  heal?: number;
+}
+
 /** Everything a piece of content must have. A missing part does not compile. Times are in ticks. */
 export interface CropDef {
   name: string;
@@ -15,6 +23,8 @@ export interface CropDef {
   /** Units a ripe plant gives, and what one unit feeds the beast. */
   yield: number;
   food: number;
+  /** Null if it only feeds it. */
+  effect: BeastEffect | null;
   /** Units in the store when a game starts. */
   start: number;
   /** Whether the parasites sometimes leave one. */

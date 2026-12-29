@@ -4,25 +4,35 @@ import type { Light } from '../render/lights.ts';
 import type { Cue } from '../sound/audio.ts';
 import type { Act } from './card.ts';
 
-export const heart: { clips: Readonly<Record<'beat' | 'weak', Clip>>; light: Light } = {
-  clips: { beat: play('heart.beat'), weak: play('heart.weak') },
+export const heart: { clips: Readonly<Record<'beat' | 'weak' | 'race', Clip>>; light: Light } = {
+  clips: { beat: play('heart.beat'), weak: play('heart.weak'), race: play('heart.race') },
   light: { radius: 150, color: 0xffb090, night: 1, halo: 0, up: 8 },
 };
 
 /** Its eye, at night. */
 export const BEAST_EYE: Light = { radius: 40, color: 0xffe0a0, night: 0.9, halo: 0, up: 0 };
 
-/** What the beast goes on doing. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. */
-export type Mood = 'rest' | 'walk' | 'trot' | 'hungry' | 'stop' | 'arrive' | 'die';
+/** The fire it breathes after a chilli, from its nose on, and in which ticks of its gesture. */
+export const BREATH = {
+  from: 31,
+  to: 44,
+  light: { radius: 70, color: 0xffa050, night: 1, halo: 0.25, up: 0 },
+} as const;
+/** The sparks that its nose throws while it hurries. */
+export const SPARKS: Light = { radius: 34, color: 0xffa050, night: 0.9, halo: 0, up: 0 };
+
+/** What the beast goes on doing. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. */
+export type Mood = 'rest' | 'walk' | 'trot' | 'run' | 'hungry' | 'stop' | 'arrive' | 'die';
 
 /** What it does once, over its mood. */
-export type Reaction = 'eat' | 'pain' | 'go';
+export type Reaction = 'eat' | 'eatChili' | 'eatPumpkin' | 'pain' | 'go';
 
 /** What its head shows, and the sound each mood starts with. */
 export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
   rest: play('beast.rest'),
   walk: stride('beast.walk'),
   trot: stride('beast.trot'),
+  run: stride('beast.run'),
   hungry: play('beast.hungry'),
   stop: play('beast.stop'),
   arrive: play('beast.arrive'),
@@ -33,6 +43,7 @@ export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   // Its steps are what sounds.
   walk: 'silent',
   trot: 'beastSnort',
+  run: 'beastRun',
   hungry: 'beastRumble',
   stop: 'beastHungry',
   // The end of the journey sounds at the same time.
@@ -41,6 +52,8 @@ export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
 };
 export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
   eat: play('beast.eat'),
+  eatChili: play('beast.eatChili'),
+  eatPumpkin: play('beast.eatPumpkin'),
   pain: play('beast.pain'),
   go: play('beast.go'),
 };
@@ -48,10 +61,15 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
 /** Each time that two of its feet touch the ground. Its legs and its head already show it. */
 export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
 
+/** Around each foot that lands while it hurries. Its step already sounds. */
+export const DUST = 'event.stomp';
+
 /** What no event tells. Eating is in that of feeding it, and most of its pain in that of the blow to the heart. */
 export const beast = {
   go: { show: null, clip: null, sound: 'beastSnort', beast: 'go' },
   pain: { show: null, clip: null, sound: 'beastPain', beast: 'pain' },
+  /** It gets some life back, and its heart shows it. */
+  heal: { show: null, clip: 'heart.heal', sound: 'beastHeal' },
 } as const satisfies Record<string, Act>;
 
 /** How the journey ends. */

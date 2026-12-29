@@ -22,14 +22,17 @@ import { addSprite, crisp, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
 import { arrived, Hurry, moodOf, stepsAt, type Moment } from './moment.ts';
 
+/** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
 const LEGS = [
-  [-190, -1],
-  [180, -1],
-  [-190, 1],
-  [180, 1],
+  [-183, -1],
+  [173, -1],
+  [-183, 1],
+  [173, 1],
 ] as const;
 /** Of a step at its usual pace. */
 const STEP_SECONDS = Math.PI / 1.7;
+/** Of land that goes by in a step. A foot on the ground goes back as much, and one in the air makes up for it. */
+const STRIDE = STEP_SECONDS * 34;
 /** Where its neck comes out, under the edge of the shell. */
 const NECK = ARENA_RX + 14;
 const EYE = { x: NECK + 62, y: 3 };
@@ -91,18 +94,19 @@ export class Beast {
     const { assets, lights, time } = this.scene;
     const steps = f ? stepsAt(f) : this.steps + dt / STEP_SECONDS;
     // Another game starts from the beginning, and the land does not go back.
-    const v = Math.max(0, steps - this.steps) * STEP_SECONDS * 34;
+    const v = Math.max(0, steps - this.steps) * STRIDE;
     const lands = Math.floor(steps) > Math.floor(this.steps);
     this.steps = steps;
     this.ground.width = width + 2;
     this.ground.height = height + 2;
     this.ground.tilePosition.set(this.ground.tilePosition.x - v, -cameraY);
     for (let i = 0; i < this.legs.length; i++) {
-      const p = (steps + (i === 0 || i === 3 ? 0 : 1)) * Math.PI;
+      // Up to 1 it is in the air, and from there to 2, on the ground.
+      const p = (steps + (i === 0 || i === 3 ? 0 : 1)) % 2;
+      const ahead = p < 1 ? -Math.cos(p * Math.PI) / 2 : 1.5 - p;
       this.legs[i].position.set(
-        Math.round(LEGS[i][0] + Math.cos(p) * 24),
-        // The one that goes forward is in the air.
-        Math.round(LEGS[i][1] * (ARENA_RY + 26) - Math.max(0, Math.sin(p)) * 5),
+        Math.round(LEGS[i][0] + ahead * STRIDE),
+        Math.round(LEGS[i][1] * (ARENA_RY + 26) - Math.max(0, Math.sin(p * Math.PI)) * 5),
       );
     }
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5);

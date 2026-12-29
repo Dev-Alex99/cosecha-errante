@@ -1,4 +1,4 @@
-import { Container, Texture, TextureSource, type Sprite, type TilingSprite } from 'pixi.js';
+import { Container, Point, Texture, TextureSource, type Sprite, type TilingSprite } from 'pixi.js';
 import { beforeEach, expect, it } from 'vitest';
 import {
   ARENA_RX,
@@ -27,6 +27,7 @@ const source = new TextureSource({ width: 2048, height: 2048 });
 const packed = packedClips(source);
 let scene: Scene;
 let beast: Beast;
+let ground: TilingSprite;
 /** The clips that were asked for in the last frame. */
 let asked: string[];
 
@@ -42,7 +43,7 @@ beforeEach(() => {
     shell: new Texture(),
   };
   scene = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 0, frame: 0 } as unknown as Scene;
-  const ground = Object.assign(new Container(), { tilePosition: { x: 0, set() {} } }) as unknown as TilingSprite;
+  ground = Object.assign(new Container(), { tilePosition: new Point() }) as unknown as TilingSprite;
   asked = [];
   beast = new Beast(scene, ground);
 });
@@ -244,20 +245,55 @@ it('con prisa levanta polvo a cada paso, y sin ella no', () => {
     let clouds = 0;
     drawn = false;
     swallow(s);
-    for (const steps of [0, 0.4, 0.8, 1.2, 1.6, 2.2]) {
+    for (const steps of [0, 0.4, 0.9, 1.1, 1.6, 2.1]) {
       draw({ ...s, progress: steps * step });
       clouds += asked.filter((name) => name === DUST.clip).length;
       const dust = packed.get(DUST.clip)!.layers.body!.map((frame) => frame!.texture);
       const seen = (scene.layers.bodies.children as Sprite[]).filter((s) => s.visible && dust.includes(s.texture));
       drawn ||= seen.length > 0;
       // Under the feet that have just touched the ground, and not under the ones that leave it.
-      for (const { x } of seen) expect(Math.min(...[156, -214].map((foot) => Math.abs(x - foot)))).toBeLessThan(12);
+      for (const { x } of seen) expect(Math.min(...[204, -152].map((foot) => Math.abs(x - foot)))).toBeLessThan(12);
     }
     return clouds;
   };
   expect([walk(see()), drawn]).toEqual([0, false]);
   // Two of its feet each time.
   expect([walk(see({ haste: 60 })), drawn]).toEqual([4, true]);
+});
+
+it('en el aire la pata avanza, y apoyada se queda donde pisa', () => {
+  const { leg: texture } = scene.assets;
+  const legs = scene.layers.land.children.filter((s) => (s as Sprite).texture === texture);
+  const s = see();
+  const step = 1 / stepsAt({ a: { ...s, progress: 1 }, b: { ...s, progress: 1 }, t: 1 });
+  /** Where each foot is, and how far the land has gone by. */
+  const at = (steps: number): { x: number; y: number; land: number }[] => {
+    draw({ ...s, progress: steps * step });
+    return legs.map(({ x, y }) => ({ x, y, land: ground.tilePosition.x }));
+  };
+  // Two and two, crossed. They land at each whole step, which is when it sounds.
+  for (const [whole, inTheAir, onTheGround] of [
+    [0, [0, 3], [1, 2]],
+    [1, [1, 2], [0, 3]],
+    [2, [0, 3], [1, 2]],
+  ] as const) {
+    const seen = Array.from({ length: 21 }, (_, i) => at(whole + 0.001 + i * 0.0499));
+    for (const foot of inTheAir) {
+      const path = seen.map((feet) => feet[foot]);
+      const xs = path.map(({ x }) => x);
+      expect(xs).toEqual(xs.toSorted((a, b) => a - b));
+      expect(xs[20] - xs[0]).toBeGreaterThan(40);
+      expect(path[10].y).toBeLessThan(path[0].y);
+      expect(path[20].y).toBe(path[0].y);
+    }
+    for (const foot of onTheGround) {
+      const path = seen.map((feet) => feet[foot]);
+      expect(new Set(path.map(({ y }) => y)).size).toBe(1);
+      // It goes with the land, but in whole pixels.
+      const slips = path.map(({ x, land }) => x - land);
+      expect(Math.max(...slips) - Math.min(...slips)).toBeLessThanOrEqual(1.001);
+    }
+  }
 });
 
 it('las patas se mueven con lo que anda, y paradas no', () => {

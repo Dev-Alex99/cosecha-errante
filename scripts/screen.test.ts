@@ -222,6 +222,13 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       await put(ring);
       const over = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
       expect(PARTS.filter((_, i) => over[i].covers)).toEqual([]);
+      await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+      // With all there is to say some reach the nests: they are seen through all but the alarm, which never fades.
+      const inTheWay = async (): Promise<string[]> => {
+        const full = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
+        return PARTS.filter((_, i) => full[i].covers && !(full[i].background && full[i].fills && full[i].text === 1));
+      };
+      await expect.poll(inTheWay).toEqual(['alarm']);
 
       // From the other side of the shell the camera leaves each part over something. The ground is full of what does not
       // fit, so that the store says all it can.

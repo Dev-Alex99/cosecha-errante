@@ -51,6 +51,22 @@ Esta tabla es de antes de que `adaptativa` y las demás supieran [cuándo dar el
 - Tampoco sirvió esperar a que esté bien alimentada para darle el chile, ni ir a la boca solo por el efecto: perdían hasta 30 puntos en solitario o con 2, y con más no ganaban.
 - Darle todo el chile gana el 57, 33, 2 y 0%, y no darle nunca chile ni calabaza, el 52, 63, 64 y 43%.
 
+## Cuánto acierta la luna
+
+La primera previsión multiplicaba el paso de ese instante por todo el tiempo que faltaba, aunque un chile dura 4 s: la movía 26 unidades y se ganaba 1. Desde el 2026-12-29 cuenta la prisa solo mientras dure, y el paso de bien alimentada solo hasta que la comida baje de 70.
+
+Qué parte del tiempo que brilla la meta es falsa, porque la noche cae antes de llegar (100 partidas, semilla 13; sin contar las que se pierden antes de esa noche, que ninguna previsión del camino ve):
+
+| | `adaptativa`, alta, 2 | 3 | 4 | `medio`, normal, 4 |
+|---|---|---|---|---|
+| El paso de ese instante | 8% | 30% | 28% | 18% |
+| **Lo que dura cada cosa** | 3% | 5% | 4% | 5% |
+
+- Lo que queda es que la bestia se quede sin comida; cualquier otra causa no llega al 0,1%.
+- El precio es que se enciende algo más tarde. En la alta con 4, en 6 de las 40 que llegan de día no llega a encenderse; antes, en 1 de 31.
+- El corte de los 70 no cambia cómo juega `adaptativa`: gana 92 93 87 85 con él y 92 94 87 84 sin él; con la primera previsión, 92 94 86 86 (alta, 300 partidas, semilla 12).
+- La meta parpadeaba (cuatro cambios o más en dos segundos) en 31 de 500 partidas, porque el reloj llega al cliente en pasos de un cuarto de segundo. Ahora se enciende con una unidad de sobra y se apaga cuando deja de llegar: en ninguna.
+
 ## Aprendizajes
 
 - Un bot al que se le prohíbe usar algo debe dejar también de plantarlo para eso. `daMaiz` ganaba el 0% porque plantaba calabazas como comida y luego no las daba; a `sinChile` le pasó lo mismo con el chile y bajaba, con 2 a 4 jugadores, a 35, 10 y 9%.

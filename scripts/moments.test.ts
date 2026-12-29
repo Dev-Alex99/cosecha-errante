@@ -149,15 +149,19 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     await expect.poll(() => asked.slice(4)).toEqual(['calm', 'meadow']);
   });
 
-  it('that were given up are asked for again with another game', async ({ expect, road }) => {
+  it('that were given up are asked for again with another game, and the player knows there is a newer version', async ({
+    expect,
+    road,
+  }) => {
     const { live, asked, meet, level, jump } = road;
     const { page } = live;
-    meet((file, request) => void (file === 'combat' ? request.respond({ status: 503 }) : request.continue()));
+    meet((file, request) => void (file === 'combat' ? request.respond({ status: 404 }) : request.continue()));
     await live.hurry();
     const { code, world } = await live.play(0);
     const times = (): number => asked.filter((file) => file === 'combat').length;
     jump(world, 0.6);
     await expect.poll(times).toBe(3);
+    await expect.poll(() => page.$eval('#banner', (el) => el.textContent)).toContain('Hay una versión nueva del juego');
     meet((_, request) => void request.continue());
     world.hurtBeast(world.beastHp);
     await page.waitForSelector('#lobby[open]');

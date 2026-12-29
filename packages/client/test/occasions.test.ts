@@ -27,7 +27,7 @@ describe('qué sonidos hacen falta en cada momento', () => {
   });
 
   it.each([
-    ['la bestia está herida', { beastHp: BEAST.hp * 0.69 }],
+    ['la bestia está herida', { beastHp: BEAST.hp * 0.89 }],
     ['le queda poca comida', { food: 29 }],
     ['se acerca al final del camino', { progress: 0.91 }],
   ])('los del final, antes que la música, cuando %s', (_, change) => {
@@ -36,7 +36,7 @@ describe('qué sonidos hacen falta en cada momento', () => {
   });
 
   it('justo antes de eso, todavía no', () => {
-    expect(at({ beastHp: BEAST.hp * 0.7, food: 30, progress: 0.9 })).not.toContain('end');
+    expect(at({ beastHp: BEAST.hp * 0.9, food: 30, progress: 0.9 })).not.toContain('end');
   });
 
   it('cuando la travesía acaba de noche suena la calma, y es la que hace falta', () => {

@@ -10,7 +10,7 @@ const HALFWAY = 0.5;
  * The end is near when the beast has less than this part of its life, less than this food, or has walked this part of the
  * way. In 336 games of bots, what is heard then took at least 7 s more to come.
  */
-const NEAR_THE_END = { life: 0.7, food: 30, progress: 0.9 } as const;
+const NEAR_THE_END = { life: 0.9, food: 30, progress: 0.9 } as const;
 
 const isDark = ({ phase, night }: Snapshot): boolean => phase === Phase.Playing && night;
 

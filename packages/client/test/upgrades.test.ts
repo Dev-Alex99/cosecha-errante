@@ -1,6 +1,21 @@
-import { expect, it } from 'vitest';
-import { Difficulty, ENEMIES, EnemyKind, OFFERED, UPGRADES, Upgrade, type RunState, type UpgradeId } from '@ce/shared';
+import { expect, it, vi } from 'vitest';
+import {
+  BOMB,
+  Difficulty,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  computeStats,
+  OFFERED,
+  UPGRADES,
+  Upgrade,
+  type RunState,
+  type UpgradeId,
+} from '@ce/shared';
+import type { Assets } from '../src/art/atlas.ts';
+import { cardOf } from '../src/entities/events.ts';
 import { ENEMY_CARDS, UPGRADE_CARDS } from '../src/entities/index.ts';
+import { Icons } from '../src/icons.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { standingOf } from '../src/upgrades.ts';
 
@@ -63,4 +78,30 @@ it('la savia de cualquier planta despierta sube y acaba en el corazón, y quien 
       expect(y + vy * life + (g * life ** 2) / 2).toBeCloseTo(0);
     }
   }
+});
+
+it('la bomba que llega más lejos se ve más ancha', () => {
+  const { clip } = cardOf({ type: Ev.Boom, x: 0, y: 0, a: 0, target: 0 }) as { clip: (a: number) => string };
+  const further = Math.round(computeStats([HeavyPulp]).bombRadius - BOMB.radius);
+  expect([clip(0), clip(further)]).toEqual(['bomb.boom', 'blast.wide']);
+});
+
+it('cada dibujo de la página borra el de antes, y el nuevo tiene el sitio que se pide', () => {
+  const done: string[] = [];
+  const canvas = (): object => ({
+    width: 300,
+    height: 150,
+    getContext() {
+      const { width, height } = this as { width: number; height: number };
+      return {
+        clearRect: () => void done.push('clear'),
+        drawImage: (_: unknown, x: number, y: number) => void done.push(`${width}x${height} at ${x},${y}`),
+      };
+    },
+  });
+  vi.stubGlobal('document', { createElement: canvas });
+  const icons = new Icons({ image: () => ({ width: 10, height: 13 }) } as unknown as Assets);
+  icons.paint(icons.make('upgrade.longEmber', 20), 'upgrade.hardGrain');
+  vi.unstubAllGlobals();
+  expect(done).toEqual(['clear', '20x20 at 5,3', 'clear', '20x20 at 5,3']);
 });

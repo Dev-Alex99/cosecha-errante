@@ -393,7 +393,8 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
 });
 
 it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien entra', () => {
-  const { game, shown, deliver } = table();
+  const { host, game, shown, deliver } = table();
+  host.world.addPlayer(1).mover.x = -90;
   const run = (...players: [id: number, upgrades: number][]): void =>
     game.updateRun({
       difficulty: Difficulty.Normal,
@@ -407,8 +408,10 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
   deliver(4);
   run([0, 1], [1, 2]);
   expect(seen()).toBe(0);
+  run([0, 1], [1, 3]);
+  expect([seen(), places.upgrade.x]).toEqual([1, -90]);
   run([0, 2], [1, 3]);
-  expect(seen()).toBe(2);
+  expect([seen(), places.upgrade.x]).toEqual([1, (game as unknown as { mover: { x: number } }).mover.x]);
   run([0, 2], [1, 3]);
   // Another game.
   run([0, 0], [1, 0]);

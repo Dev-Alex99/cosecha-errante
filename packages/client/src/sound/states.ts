@@ -197,7 +197,9 @@ export class StateSounds {
     setScene(phase === Phase.Won ? 'won' : phase === Phase.Lost ? 'lost' : night ? 'night' : 'day');
     if (this.journey.starts(0, String(phase))) play(JOURNEY_SOUNDS[PHASES[phase]]);
     const mood = moodOf(now, this.hurry.seen(now.haste, this.drawn));
-    if (this.beast.starts(0, mood)) play(BEAST_SOUNDS[mood]);
+    // While it swallows, what comes next is that it runs: the trot of being well fed would sound right before.
+    const swallows = now.haste > 0 && mood === 'trot';
+    if (!swallows && this.beast.starts(0, mood)) play(BEAST_SOUNDS[mood]);
     const steps = Math.floor(stepsAt(moment));
     if (steps > this.steps) play(soundOf(STEP, 0));
     this.steps = steps;

@@ -16,7 +16,7 @@ import {
 } from '@ce/shared';
 import { changesBetween, type Change } from '../src/changes.ts';
 import type { Act } from '../src/entities/card.ts';
-import { beast } from '../src/entities/beast.ts';
+import { HEART, SWALLOWS, beast } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { COMINGS } from '../src/entities/player.ts';
@@ -158,7 +158,12 @@ describe('la bestia', () => {
   it('se nota cuando recupera vida, y no cuando estaba entera', () => {
     const w = game();
     expect(acts(after(w, () => (w.beastHp = 100)))).toEqual(['pain']);
-    expect(acts(after(w, () => (w.beastHp += 4)))).toEqual(['heal']);
+    const healed = after(w, () => (w.beastHp += 4));
+    expect(acts(healed)).toEqual(['heal']);
+    // What it was given is still on its way to its mouth.
+    // Over its heart, and not behind it.
+    expect(healed[0].y).toBe(HEART);
+    expect(healed[0].act.after).toBe(SWALLOWS);
     expect(acts(after(w, () => {}))).toEqual([]);
   });
 

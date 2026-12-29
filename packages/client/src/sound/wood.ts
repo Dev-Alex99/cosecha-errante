@@ -151,7 +151,7 @@ export const MADE_OF_WOOD = {
     ...COMMON,
     gain: 3.5,
     seconds: 1.1,
-    voices: 1,
+    voices: 4,
     gap: 120,
     ducks: 'soft',
     write({ tone, hiss, knock }) {
@@ -167,7 +167,7 @@ export const MADE_OF_WOOD = {
     ...COMMON,
     gain: -2,
     seconds: 1.3,
-    voices: 1,
+    voices: 4,
     gap: 120,
     ducks: 'soft',
     write({ tone, hiss, knock }) {
@@ -231,8 +231,8 @@ export const MADE_OF_WOOD = {
     ...MELODY,
     gain: -1,
     seconds: 0.9,
-    voices: 1,
-    gap: 300,
+    voices: 3,
+    gap: 250,
     distance: null,
     write({ tone, pluck }) {
       tone('sine', 88, 98, 0.8, 0.35);

@@ -8,6 +8,7 @@ import {
   BEAST_GESTURES,
   BREATH,
   DUST,
+  HEART,
   SPARKS,
   heart,
   type Mood,
@@ -19,7 +20,7 @@ import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
-import { arrived, moodOf, stepsAt, type Moment } from './moment.ts';
+import { arrived, Hurry, moodOf, stepsAt, type Moment } from './moment.ts';
 
 const LEGS = [
   [-190, -1],
@@ -35,8 +36,6 @@ const EYE = { x: NECK + 62, y: 3 };
 const NOSE = { x: NECK + 100, y: -14 };
 /** The middle of the fire. */
 const FIRE = { x: NECK + 134, y: 10 };
-/** From the middle of the shell to where the heart took root. */
-const HEART = 11;
 /** Part of its life under which its heart is failing: the same as in the bar. */
 const WEAK = 0.3;
 /** The trees and rocks that pass by come back on the other side. */
@@ -56,6 +55,7 @@ export class Beast {
   private readonly tail: Sprite;
   private readonly props: Sprite[] = [];
   private readonly dust: OneShots;
+  private readonly hurry = new Hurry();
   private readonly stance = createStance();
   private readonly scene: Scene;
 
@@ -115,7 +115,7 @@ export class Beast {
     }
     this.stance.time = time;
     const now = f && (arrived(f) ? f.b : f.a);
-    const mood = now ? moodOf(now) : 'walk',
+    const mood = now ? moodOf(now, this.hurry.seen(now.haste, time * TICK_RATE)) : 'walk',
       runs = mood === 'run';
     this.drawHead(mood);
     if (runs && lands) this.kickDust();

@@ -10,6 +10,7 @@ import {
   createBody,
   helpedBy,
   lerp,
+  Hurry,
   moodOf,
   present,
   stateAt,
@@ -92,6 +93,7 @@ export class StateSounds {
   private readonly strides = new Map<number, Pace>();
   private readonly fires = new Map<number, Pace>();
   private readonly body = createBody();
+  private readonly hurry = new Hurry();
   private steps = Infinity;
   /** Whether what grows is known. What was already there when this player came in does not start now. */
   private rooted = false;
@@ -194,7 +196,7 @@ export class StateSounds {
     const { phase, night } = moment.b;
     setScene(phase === Phase.Won ? 'won' : phase === Phase.Lost ? 'lost' : night ? 'night' : 'day');
     if (this.journey.starts(0, String(phase))) play(JOURNEY_SOUNDS[PHASES[phase]]);
-    const mood = moodOf(now);
+    const mood = moodOf(now, this.hurry.seen(now.haste, this.drawn));
     if (this.beast.starts(0, mood)) play(BEAST_SOUNDS[mood]);
     const steps = Math.floor(stepsAt(moment));
     if (steps > this.steps) play(soundOf(STEP, 0));

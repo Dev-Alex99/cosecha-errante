@@ -179,7 +179,9 @@ export class Game {
       this.own.forget();
     } else {
       for (const e of s.events) this.queued.push({ tick: s.tick, e });
-      if (before) for (const e of changesBetween(before, s)) this.queued.push({ tick: s.tick, e });
+      if (before) for (const e of changesBetween(before, s)) this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
+      // What waits lets the rest go first.
+      this.queued.sort((x, y) => x.tick - y.tick);
     }
     if (s.phase !== this.phase) {
       this.phase = s.phase;

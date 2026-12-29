@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { SoundName } from '../src/sound/sounds.ts';
 import { MADE_OF_WOOD } from '../src/sound/wood.ts';
 import { DT, ENEMIES, EnemyKind } from '@ce/shared';
+import { Voices } from '../src/sound/voices.ts';
 import { RECIPES, SYNTH, plan } from '../src/sound/synth.ts';
 
 const ALL = Object.keys(RECIPES) as SoundName[];
@@ -43,8 +44,9 @@ it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se des
   // Neither does it matter where whoever plays is for what the beast says.
   for (const name of ['alarm', 'heartLow'] as const)
     expect(sounds[name]).toMatchObject({ distance: null, group: 'warnings', priority: 5, voices: 1 });
-  for (const name of ['beastSnort', 'beastRumble', 'beastPain', 'beastRun', 'beastHeal'] as const)
+  for (const name of ['beastSnort', 'beastRumble', 'beastPain', 'beastRun'] as const)
     expect(sounds[name]).toMatchObject({ distance: null, voices: 1 });
+  expect(sounds.beastHeal).toMatchObject({ distance: null });
   for (const name of [
     'harvest',
     'revive',
@@ -59,6 +61,15 @@ it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se des
   ] as const) {
     expect(sounds[name]!.takes).toHaveLength(1);
     expect(sounds[name]!.pitch).toBe(0);
+  }
+});
+
+it('dar varios seguidos suena cada vez', () => {
+  const { sounds } = plan(ALL, SYNTH);
+  for (const name of ['feedChili', 'feedPumpkin', 'beastHeal'] as const) {
+    const voices = new Voices();
+    const refused = [0, 1, 2, 3, 4].map((i) => voices.ask(name, sounds[name]!, 1 + i * 0.4)!.refused);
+    expect({ name, refused }).toEqual({ name, refused: [null, null, null, null, null] });
   }
 });
 

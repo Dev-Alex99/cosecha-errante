@@ -73,7 +73,7 @@ export interface Player {
   absent: boolean;
   kills: number;
   /** What they have taken. `computeStats` says what it changes. */
-  upgrades: UpgradeId[];
+  upgrades: readonly UpgradeId[];
   /** What they can take now: one of these. It waits, the same, until they take one. */
   offer: UpgradeId[];
 }

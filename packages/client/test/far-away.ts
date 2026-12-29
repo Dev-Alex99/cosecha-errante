@@ -33,6 +33,7 @@ export function farAway({ mates = 0 } = {}) {
   /** How many times the link was given time: alone, that is what moves the game. */
   const updates = { count: 0 };
   const link: Link = {
+    waits: false,
     onMessage() {},
     onSnapshot() {},
     onStatus() {},

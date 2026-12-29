@@ -88,15 +88,18 @@ export class View {
    * Follows the window, the zoom and the monitor it is on. It looks in every frame because not every browser says when
    * the last two change.
    */
-  private fit(inMenu: boolean): void {
+  private fits(inMenu: boolean): boolean {
     const { shown } = this;
-    if (
+    return (
       shown.width === innerWidth &&
       shown.height === innerHeight &&
       shown.ratio === devicePixelRatio &&
       shown.inMenu === inMenu
-    )
-      return;
+    );
+  }
+
+  private fit(inMenu: boolean): void {
+    if (this.fits(inMenu)) return;
     this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu };
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
@@ -107,6 +110,11 @@ export class View {
   screenToWorld(x: number, y: number): { x: number; y: number } {
     const { world } = this.layers;
     return { x: (x - world.x * this.scale) / this.scale, y: (y - world.y * this.scale) / this.scale };
+  }
+
+  /** The game is stopped: the last frame stays on the screen, unless a change of the window has taken it away. */
+  keep(f: FrameData | null): void {
+    if (!this.fits(!f)) this.render(0, f);
   }
 
   /** Dibuja un cuadro. Sin datos (menú) solo camina la bestia. */

@@ -19,5 +19,7 @@ export function startSound(set: RecordedSet | null): { library: Library; player:
 
 export const play = (cue: Cue, from: From = {}): void => player?.play(cue, from);
 export const silence = (maker: number): void => player?.silence(maker);
+/** While the game is stopped only the interface is heard. */
+export const hush = (hushed: boolean): void => player?.hush(hushed);
 export const listenFrom = (x: number, y: number): void => player?.listenFrom(x, y);
 export const setScene = (scene: Scene): void => player?.setScene(scene);

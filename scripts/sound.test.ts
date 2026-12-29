@@ -1,78 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { RecordedSet } from '../packages/client/src/sound/library.ts';
-import { fromDb, type Manifest, type Part, type Sound } from '../packages/client/src/sound/sounds.ts';
+import { fromDb, type Manifest, type Sound } from '../packages/client/src/sound/sounds.ts';
 import { RECIPES } from '../packages/client/src/sound/synth.ts';
-import { JOIN } from '../packages/client/src/sound/tape.ts';
 import { MAX_VOICES } from '../packages/client/src/sound/voices.ts';
 import { FIGHT, LIMITS, checkSounds, crowd, readLoop, warningOver } from './sonidos/checks.ts';
 import { SoundLab, only, type Request } from './sonidos/lab.ts';
 import { problemsOf, listSet, readManifest } from './sonidos/manifest.ts';
-import { RATE, loudest, mismatch, toDb, truePeak, wav } from './sonidos/measure.ts';
+import { RATE, loudest, mismatch, toDb, truePeak } from './sonidos/measure.ts';
 import type { Order } from './sonidos/page.ts';
 import { rows, table } from './sonidos/table.ts';
+import { HIGH, LOW, SOUND, TONES, manifest, tone } from './sonidos/tones.ts';
 import { unwatched } from './ver/browser.ts';
 import { browserFor, sharedClient } from './ver/shared.ts';
 
 /** `NAVEGADOR=firefox pnpm test scripts/sound.test.ts`: the same in Firefox. `verify` only uses Chrome. */
 const BROWSER = process.env.NAVEGADOR === 'firefox' ? 'firefox' : 'chrome';
-
-// Sounds that are easy to tell apart in what is mixed: each one is a tone.
-const tone = (hz: number, seconds: number, db: number): Float32Array =>
-  Float32Array.from({ length: seconds * RATE }, (_, i) => fromDb(db) * Math.sin((2 * Math.PI * hz * i) / RATE));
-const file = (...waves: Float32Array[]): Buffer => wav([Float32Array.from(waves.flatMap((w) => [...w]))]);
-const address = (bytes: Buffer): string => `data:audio/wav;base64,${bytes.toString('base64')}`;
-
-/** What comes in each part of a loop before its place, in seconds. */
-const LEAD = 0.1;
-/** A tone that repeats every second, in that many parts. Outside what has to be heard, silence: it would be a gap. */
-function loopOf(hz: number, parts: number): { bytes: Buffer; parts: Part[] } {
-  const step = 1 / parts;
-  const files = Array.from({ length: parts }, (_, i) => {
-    // Whole waves fit in a second, so it can start one later.
-    const start = Math.round((1 + i * step - LEAD) * RATE);
-    const wave = tone(hz, 3, -30).slice(start, start + Math.round((LEAD + step + 0.1) * RATE));
-    return file(wave.fill(0, 0, Math.round((LEAD - JOIN) * RATE)).fill(0, Math.round((LEAD + step) * RATE)));
-  });
-  return { bytes: Buffer.concat(files), parts: files.map(({ length }) => [length, LEAD]) };
-}
-const LOW = loopOf(200, 2),
-  HIGH = loopOf(1000, 1);
-
-const SOUND: Sound = {
-  pack: 'start',
-  takes: [[0, 0.5]],
-  group: 'effects',
-  gain: 0,
-  priority: 3,
-  voices: 99,
-  pitch: 0,
-  gap: 0,
-  distance: null,
-  ducks: null,
-};
-const both = <T>(it: T): Record<'webm' | 'm4a', T> => ({ webm: it, m4a: it });
-const manifest: Manifest = {
-  files: ['start', 'low', 'high'],
-  sounds: {
-    hit: { ...SOUND, priority: 4 },
-    // The second take is another note.
-    shoot: { ...SOUND, takes: [[0.5, 0.5]], priority: 4 },
-    tickWarn: { ...SOUND, takes: [[0.5, 0.5]], group: 'warnings', priority: 5 },
-    boom: { ...SOUND, takes: [[1, 0.5]], ducks: 'hard', priority: 5 },
-  },
-  loops: {
-    low: { group: 'music', gain: 0, scenes: ['day', 'night'], seconds: 1, beat: 0, parts: both(LOW.parts) },
-    high: { group: 'music', gain: 0, scenes: ['night'], seconds: 1, beat: 0.5, parts: both(HIGH.parts) },
-  },
-};
-const urls: Record<string, string> = {};
-for (const [name, url] of [
-  ['start', address(file(tone(440, 0.5, -20), tone(2500, 0.5, -20), tone(90, 0.5, -3)))],
-  ['low', address(LOW.bytes)],
-  ['high', address(HIGH.bytes)],
-])
-  for (const format of ['webm', 'm4a']) urls[`${name}.${format}`] = url;
-const TONES: RecordedSet = { manifest, urls };
 
 /** How loud one tone is in a part of the wave, in dB. */
 function levelOf(wave: Float32Array, hz: number, from: number, to: number): number {
@@ -230,15 +171,22 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     const [hit] = lab.orders([[0, 'hit', { dx: 0 }]]);
     if (hit.what !== 'voice') throw new Error('it must be heard');
     const { voice } = hit;
-    const levels = async (how: { effects?: number; music?: number; muted?: boolean; pan?: number }) => {
+    const levels = async (how: {
+      effects?: number;
+      music?: number;
+      muted?: boolean;
+      hushed?: boolean;
+      pan?: number;
+    }) => {
       const both = await lab.page.evaluate(
-        async (voice, { effects = 1, music = 1, muted = false, pan = 0 }) => {
+        async (voice, { effects = 1, music = 1, muted = false, hushed = false, pan = 0 }) => {
           const { buffers, reels } = window.__library!;
           const ctx = new OfflineAudioContext(2, 48_000, 48_000);
           const mixer = new window.__ce!.sound.Mixer(ctx, buffers, { limited: false, whole: 1 });
           mixer.setVolume('effects', effects);
           mixer.setVolume('music', music);
           mixer.mute(muted);
+          mixer.hush(hushed);
           // The same loop as part of the ambience, which goes with the effects.
           const high = reels.get('high')!;
           mixer.addLoop({ ...high, loop: { ...high.loop, group: 'ambience', beat: 0 } }, 0);
@@ -268,6 +216,11 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     expect(quiet.music - whole.music).toBeCloseTo(0, 0);
     expect((await levels({ music: 0.5 })).music - whole.music).toBeCloseTo(-12, 0);
     expect((await levels({ muted: true })).hit).toBeLessThan(-70);
+    // With the game stopped, what goes on by itself is not heard, and what sounds then is.
+    const hushed = await levels({ hushed: true });
+    expect(hushed.music - whole.music).toBeLessThan(-26);
+    expect(hushed.ambience - whole.ambience).toBeLessThan(-26);
+    expect(hushed.hit - whole.hit).toBeCloseTo(0, 0);
     const aside = await levels({ pan: -0.8 });
     expect(aside.hit - aside.right).toBeGreaterThan(10);
   });
@@ -408,6 +361,8 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
       await page.keyboard.press('KeyV');
       expect(await open()).toBe(false);
       await page.click('#solo');
+      await page.waitForSelector('#lobby[open]');
+      await page.click('#go');
       // The game listens to the keys from its first tick on.
       await expect
         .poll(async () => {

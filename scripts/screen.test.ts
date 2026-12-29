@@ -1,7 +1,19 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { storeText } from '../packages/client/src/alerts.ts';
-import { ARENA_RX, ARENA_RY, BARN, Crop, EnemyKind, NESTS, PLOTS } from '../packages/shared/src/index.ts';
+import type { Game } from '../packages/client/src/game.ts';
+import {
+  ARENA_RX,
+  ARENA_RY,
+  BARN,
+  Crop,
+  Difficulty,
+  EnemyKind,
+  NESTS,
+  PLOTS,
+  type World,
+} from '../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from './ver/browser.ts';
 import { Live, loaded } from './ver/live.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
@@ -124,6 +136,174 @@ const readPart = (id: string) => {
     text: Math.min(...written.map(opacity)),
   };
 };
+
+/** Which menus are open, and which button or option has the focus. */
+const readMenus = () => {
+  const { activeElement } = document;
+  return {
+    open: [...document.querySelectorAll('dialog[open]')].map(({ id }) => id),
+    focus: activeElement === document.body ? '' : ((activeElement?.id || activeElement?.textContent) ?? ''),
+  };
+};
+const readDifficulty = () => {
+  const box = document.querySelector<HTMLFieldSetElement>('#difficulty')!;
+  return {
+    says: box.querySelector('legend')!.textContent,
+    chosen: box.querySelector('label:has(:checked) b')!.textContent,
+    canChoose: !box.disabled,
+  };
+};
+/** All that has to stand still: the game itself, what the page knows of it, the clock and the farmer. */
+const readAlone = () => {
+  const game = window.__ce!.game as unknown as Game;
+  const { host } = game['link'] as unknown as { host: { world: World } };
+  const { x, y } = game['mover'];
+  return {
+    ticks: [host.world.tick, game.latest!.tick, game['seq']],
+    clock: document.querySelector('#clock')!.textContent,
+    at: [x, y],
+    crop: game['crop'],
+    difficulty: host.world.difficulty,
+    hushed: window.__ce!.sound.player['hushed'],
+  };
+};
+
+describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
+  it('alone, all of it stops with the menu open and goes on where it was, without a mouse', async ({
+    expect,
+    live: { page },
+  }) => {
+    const menus = () => page.evaluate(readMenus);
+    const { keyboard } = page;
+    await page.focus('#solo');
+    await keyboard.press('Enter');
+    await expect.poll(menus).toEqual({ open: ['lobby'], focus: 'go' });
+    expect(await page.evaluate(readDifficulty)).toEqual({ says: 'Dificultad', chosen: 'Normal', canChoose: true });
+    // Twice, because browsers insist when a page does not let go of the player.
+    for (let i = 0; i < 2; i++) await keyboard.press('Escape');
+    expect((await menus()).open).toEqual(['lobby']);
+    await keyboard.down('Shift');
+    await keyboard.press('Tab');
+    await keyboard.up('Shift');
+    await keyboard.press('ArrowDown');
+    await expect.poll(async () => (await page.evaluate(readAlone)).difficulty).toBe(Difficulty.Hard);
+    expect((await page.evaluate(readDifficulty)).chosen).toBe('Alta');
+    await keyboard.press('Tab');
+    await keyboard.press('Enter');
+    await expect.poll(menus).toEqual({ open: [], focus: '' });
+    await expect.poll(() => page.$eval('#banner.show', (el) => el.textContent)).toBe('Dificultad alta');
+
+    await keyboard.down('KeyD');
+    const { at: start } = await page.evaluate(readAlone);
+    await expect.poll(async () => (await page.evaluate(readAlone)).at[0]).toBeGreaterThan(start[0] + 10);
+    await keyboard.press('Escape');
+    expect(await menus()).toEqual({ open: ['pause'], focus: 'Seguir' });
+    expect(await page.$eval('#pause', (el) => el.textContent)).toMatch(/Pausa\s+Dificultad alta/);
+    const stopped = await page.evaluate(readAlone);
+    expect(stopped.hushed).toBe(true);
+    await keyboard.up('KeyD');
+    // It would shoot, plant, walk and choose another crop. The click takes the focus away, and the next Tab brings it back.
+    await page.mouse.click(20, 200);
+    for (const key of ['KeyE', 'KeyW', 'Digit2'] as const) await keyboard.press(key);
+    await sleep(500);
+    expect(await page.evaluate(readAlone)).toEqual(stopped);
+
+    // With the volumes over it, there is something to hear and the game is still stopped.
+    for (const button of ['Seguir', 'pauseVolume']) {
+      await keyboard.press('Tab');
+      expect((await menus()).focus).toBe(button);
+    }
+    await keyboard.press('Enter');
+    expect((await menus()).open.toSorted()).toEqual(['pause', 'volume']);
+    expect(await page.evaluate(readAlone)).toEqual({ ...stopped, hushed: false });
+    await keyboard.press('Escape');
+    await expect.poll(menus).toEqual({ open: ['pause'], focus: 'pauseVolume' });
+    await expect.poll(() => page.evaluate(readAlone)).toEqual(stopped);
+
+    await keyboard.press('Escape');
+    await expect.poll(menus).toEqual({ open: [], focus: '' });
+    const ticks = async (): Promise<number> => (await page.evaluate(readAlone)).ticks[0];
+    await expect.poll(ticks).toBeGreaterThan(stopped.ticks[0] + 10);
+    const after = await page.evaluate(readAlone);
+    expect(after).toMatchObject({ at: stopped.at, crop: stopped.crop, hushed: false });
+  });
+
+  it('in a room the game goes on, says so, and leaving gives the seat back', async ({ expect, live }) => {
+    const { page, manager } = live;
+    const { code, world } = await live.play(1);
+    const me = world.players.get(0)!;
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(readMenus)).toEqual({ open: ['pause'], focus: 'Seguir' });
+    expect(await page.$eval('#pause', (el) => el.textContent)).toMatch(
+      new RegExp(`La partida sigue\\s+Sala ${code} · Dificultad normal`),
+    );
+    const { tick } = world,
+      { x } = me.mover;
+    await page.keyboard.down('KeyD');
+    await expect.poll(() => world.tick).toBeGreaterThan(tick + 15);
+    await expect.poll(live.tick).toBeGreaterThan(tick + 15);
+    await page.keyboard.up('KeyD');
+    expect([me.mover.x, me.absent]).toEqual([x, false]);
+    // The game ends meanwhile: the results take the place of the menu.
+    world.hurtBeast(9999);
+    await expect.poll(() => page.evaluate(readMenus)).toEqual({ open: ['lobby'], focus: 'go' });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#lobby:not([open])');
+    await page.keyboard.press('Escape');
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
+    expect(await page.evaluate(readMenus)).toEqual({ open: ['pause'], focus: 'pauseLeave' });
+    await page.keyboard.press('Enter');
+    await expect.poll(() => manager.rooms.get(code)!.members.size).toBe(1);
+    await page.waitForFunction(() => !!window.__ce && document.querySelector('#menu')!.checkVisibility());
+    expect(new URL(page.url()).search).toBe('');
+  });
+
+  it('in a room everybody sees the difficulty and who chooses it, also whoever comes in late', async ({
+    expect,
+    live,
+    onTestFinished,
+  }) => {
+    const { page, manager } = live;
+    const difficulty = (of: Page) => of.evaluate(readDifficulty);
+    await page.goto(new URL('/?dificultad=alta', page.url()).href);
+    await loaded(page);
+    await page.type('#name', 'Ana');
+    await page.click('#create');
+    await page.waitForSelector('#lobby[open]');
+    await expect
+      .poll(() => difficulty(page))
+      .toEqual({ says: 'Dificultad · la eliges tú', chosen: 'Alta', canChoose: true });
+    const { host } = [...manager.rooms.values()][0];
+
+    const other = await opened.browser.createBrowserContext();
+    onTestFinished(() => other.close());
+    const late = await unwatched(await other.newPage());
+    await late.goto(page.url());
+    await loaded(late);
+    await late.click('#join');
+    await late.waitForSelector('#lobby[open]');
+    const seen = { says: 'Dificultad · la elige Ana', canChoose: false };
+    await expect.poll(() => difficulty(late)).toEqual({ ...seen, chosen: 'Alta' });
+    await page.click('#difficulty label');
+    await expect.poll(() => difficulty(late)).toEqual({ ...seen, chosen: 'Normal' });
+    expect(host.world.difficulty).toBe(Difficulty.Normal);
+    // Nobody has to look for the button, in a low window or in a narrow one.
+    for (const [width, height] of [
+      [1280, 720],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await late.setViewport({ width, height });
+      const hidden = await late.$eval('#lobby', (el) => el.scrollHeight - el.clientHeight);
+      expect(hidden, `${width}x${height}`).toBe(0);
+    }
+    // Whoever chose it is gone, and it is up to the other one.
+    await page.click('#leave');
+    await expect
+      .poll(() => difficulty(late))
+      .toEqual({ says: 'Dificultad · la eliges tú', chosen: 'Normal', canChoose: true });
+  });
+});
 
 describe.concurrent('the screen', { timeout: 60_000 }, () => {
   it('all of the menu can be reached in any window', async ({ expect, live }) => {

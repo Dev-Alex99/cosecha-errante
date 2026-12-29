@@ -114,6 +114,18 @@ it('mientras no se juega, no se hace nada, y lo pulsado entonces no sale despué
   expect(d.controls.sample()).toMatchObject({ mx: 0, buttons: 0 });
 });
 
+it('lo pulsado justo antes de dejar de jugar no sale al volver, aunque nadie lo haya leído entretanto', () => {
+  d.key('keydown', 'KeyD');
+  d.key('keydown', 'Space');
+  d.pointer('pointerdown', 0, 1);
+  d.controls.enabled = false;
+  d.controls.enabled = true;
+  expect(d.controls.sample()).toMatchObject({ mx: 0, buttons: 0 });
+  // Whoever still holds the key says so again, as keyboards do.
+  d.key('keydown', 'KeyD');
+  expect(d.controls.sample()).toMatchObject({ mx: 127, buttons: 0 });
+});
+
 it('lo pulsado antes de ocultar la pestaña no sale al volver', () => {
   d.key('keydown', 'KeyD');
   d.key('keydown', 'Space');
@@ -123,7 +135,7 @@ it('lo pulsado antes de ocultar la pestaña no sale al volver', () => {
 });
 
 it('las pistas nombran las teclas de verdad', () => {
-  expect(keyName('interact')).toBe('E');
+  expect([keyName('interact'), keyName('pause')]).toEqual(['E', 'Esc']);
   expect((['fire', 'use', 'dash'] as const).map(keyName)).toEqual(['Clic', 'Clic der.', 'Espacio']);
   expect(keyName('choose')).toMatch(/^1 2 /);
 });

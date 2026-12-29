@@ -1,0 +1,65 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Difficulty, Phase } from '@ce/shared';
+import { table } from './table.ts';
+
+beforeEach(() => {
+  vi.stubGlobal('document', { hidden: false });
+});
+
+it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con cada cambio', () => {
+  const { host, game, banners, deliver } = table();
+  const { Normal, Hard } = Difficulty;
+  const tell = (difficulty: Difficulty): void => game.updateRun({ difficulty, leader: 0, players: [] });
+  host.world.phase = Phase.Lobby;
+  game.welcome(0, 2);
+  for (const difficulty of [Normal, Hard, Normal, Hard]) {
+    tell(difficulty);
+    deliver(2);
+  }
+  expect(banners).toEqual([]);
+  host.world.phase = Phase.Playing;
+  deliver(4);
+  tell(Hard);
+  expect(banners).toEqual(['Dificultad alta']);
+  host.world.phase = Phase.Lost;
+  deliver(2);
+  tell(Normal);
+  host.world.phase = Phase.Playing;
+  deliver(2);
+  expect(banners).toEqual(['Dificultad alta']);
+});
+
+describe('la pausa', () => {
+  it('jugando solo no pasa nada mientras dura, y después sigue donde estaba', () => {
+    const { host, link, asked, game, drawn, deliver } = table();
+    link.waits = true;
+    game.welcome(0, 2);
+    deliver(4);
+    expect(game.pause(true)).toBe(true);
+    const before = { frames: drawn.length, updates: asked.updates };
+    const sent = vi.spyOn(host, 'input');
+    for (let i = 0; i < 30; i++) game.frame(1 / 30);
+    expect({ frames: drawn.length, updates: asked.updates }).toEqual(before);
+    expect(sent).not.toHaveBeenCalled();
+    expect(asked.still).toBe(30);
+    expect(game.pause(false)).toBe(false);
+    game.frame(1 / 30);
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(asked.updates).toBe(before.updates + 1);
+  });
+
+  it('con más gente la partida sigue, y sigue avisando al servidor de que hay alguien', () => {
+    const { host, asked, game, drawn, deliver } = table();
+    game.welcome(0, 2);
+    deliver(4);
+    expect(game.pause(true)).toBe(false);
+    const { tick } = host.world,
+      frames = drawn.length;
+    const sent = vi.spyOn(host, 'input');
+    deliver(30);
+    expect(host.world.tick).toBe(tick + 30);
+    expect(drawn.length).toBe(frames + 30);
+    expect(sent).toHaveBeenCalledTimes(30);
+    expect(asked.still).toBe(0);
+  });
+});

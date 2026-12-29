@@ -6,15 +6,18 @@ import {
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
+  type RunState,
   type ServerMessage,
 } from '@ce/shared';
+import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
 import { $, Hud, mark } from './hud.ts';
 import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
+import { setUpPause } from './pause.ts';
 import { View } from './render/view.ts';
 import { MissingArt } from './art/atlas.ts';
-import { startSound } from './sound/audio.ts';
+import { hush, startSound } from './sound/audio.ts';
 import { Library } from './sound/library.ts';
 import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
@@ -63,13 +66,17 @@ try {
 }
 const hud = new Hud(view.assets);
 const controls = new Controls($('#stage'), (x, y) => view.screenToWorld(x, y));
-const lobby = $<HTMLDialogElement>('#lobby');
+const lobby = $<HTMLDialogElement>('#lobby'),
+  pause = $<HTMLDialogElement>('#pause'),
+  volume = $<HTMLDialogElement>('#volume');
 const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
 
 let game: Game | null = null;
 let current: Link | null = null;
 let roster: RosterEntry[] = [];
+let run: RunState | null = null;
+let playing = false;
 let me = -1,
   code = '';
 
@@ -83,7 +90,10 @@ function setBusy(busy: boolean): void {
 
 function showLobby(phase: number): void {
   const solo = code === '';
-  controls.enabled = phase === Phase.Playing;
+  playing = phase === Phase.Playing;
+  // It ended while this player looked at the menu.
+  if (!playing) pause.close();
+  attend();
   if (phase === Phase.Playing) {
     if (lobby.open) mark('close', lobby);
     lobby.close();
@@ -102,12 +112,13 @@ function showLobby(phase: number): void {
             `${solo ? 'Llegaste' : 'Llegaron'} al ${Math.round((game?.latest?.progress ?? 0) * 100)}% del camino, día ${game?.latest?.day ?? 1}.\n${kills}`,
             'Intentar de nuevo',
           ]
-        : [
-            `Sala ${code}`,
-            `Comparte el código o este enlace:\n${new URL(`?sala=${code}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
-            'Zarpar',
-          ];
-  if (phase === Phase.Lobby && solo) return;
+        : solo
+          ? ['Jugar solo', 'Elige cómo quieres la travesía.', 'Zarpar']
+          : [
+              `Sala ${code}`,
+              `Comparte el código o este enlace:\n${new URL(`?sala=${code}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
+              'Zarpar',
+            ];
   $('#lobbyTitle').textContent = title;
   $('#lobbyText').textContent = text;
   $('#go').textContent = go;
@@ -116,7 +127,23 @@ function showLobby(phase: number): void {
   mark('open', lobby);
 }
 
-/** For tests, with `?dificultad=alta`: whoever makes a room, or plays alone, chooses for everybody. */
+/** Whether the game goes on and listens to the player, with whatever is open over it. */
+function attend(): void {
+  controls.enabled = playing && !pause.open;
+  const stopped = game?.pause(pause.open) ?? false;
+  hush(stopped && !volume.open);
+}
+
+const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
+/** Who chooses comes with the run, and their name, with the list of players. */
+function showDifficulty(): void {
+  if (!run) return;
+  const mine = run.leader === me,
+    name = roster.find(({ id }) => id === run?.leader)?.name ?? 'otro jugador';
+  choice.show(run.difficulty, mine, code === '' ? '' : mine ? 'la eliges tú' : `la elige ${name}`);
+}
+
+/** With `?dificultad=alta`: whoever makes a room, or plays alone, finds it already chosen. */
 function askDifficulty(link: Link): void {
   if (new URLSearchParams(location.search).get('dificultad') === 'alta')
     link.send({ t: 'difficulty', difficulty: Difficulty.Hard });
@@ -148,9 +175,13 @@ function connect(link: Link, open: () => void, returning = false): void {
     } else if (m.t === 'roster') {
       roster = m.players;
       hud.team(roster, me);
+      showDifficulty();
       if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
-    } else if (m.t === 'run') next.updateRun(m.run);
-    else {
+    } else if (m.t === 'run') {
+      ({ run } = m);
+      next.updateRun(run);
+      showDifficulty();
+    } else {
       const lostSeat = m.reason === 'not-found' && (returning || game);
       // A newer server may give a reason this version does not know, and then reloading is the answer.
       const text = lostSeat ? SEAT_IS_GONE : (ERRORS[m.reason] ?? ERRORS.outdated);
@@ -168,10 +199,10 @@ function connect(link: Link, open: () => void, returning = false): void {
   open();
 }
 
-/** While there is one, nothing the player asks for can arrive. The dialog covers the screen, so it shows it too. */
+/** While there is one, nothing the player asks for can arrive. The dialogs cover the screen, so they show it too. */
 function connectionNotice(text: string): void {
   hud.notice(text);
-  $('#lobbyNotice').textContent = text;
+  for (const el of document.querySelectorAll('.connection')) el.textContent = text;
   $<HTMLButtonElement>('#go').disabled = text !== '';
 }
 
@@ -199,7 +230,6 @@ $('#solo').onclick = () => {
     link = new LocalLink();
   connect(link, () => link.open(name));
   askDifficulty(link);
-  link.send({ t: 'start' });
 };
 $('#create').onclick = () => online({ t: 'create', name: playerName() });
 $('#play').onsubmit = (e) => {
@@ -211,10 +241,11 @@ $('#play').onsubmit = (e) => {
     codeInput.focus();
   }
 };
-$('#leave').onclick = () => {
-  $<HTMLButtonElement>('#leave').disabled = true;
+function leave(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('#leave, #pauseLeave')) button.disabled = true;
   void current?.leave().then(() => (location.href = location.pathname));
-};
+}
+$('#leave').onclick = leave;
 lobby.addEventListener('cancel', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (isKey('mute', e.code) && controls.enabled)
@@ -246,7 +277,21 @@ function loop(now: number): void {
 requestAnimationFrame(loop);
 
 const { library, player } = startSound(recorded);
-setUpVolume(player, controls);
+setUpPause({
+  canOpen: () => controls.enabled && !volume.open,
+  describe() {
+    const difficulty = `Dificultad ${DIFFICULTIES[run?.difficulty ?? Difficulty.Normal].name.toLowerCase()}`;
+    return current?.waits
+      ? { title: 'Pausa', text: `${difficulty}.\nLa partida te espera. Si sales, se pierde.` }
+      : {
+          title: 'La partida sigue',
+          text: `Sala ${code} · ${difficulty}.\nMientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.`,
+        };
+  },
+  openVolume: setUpVolume(player, controls),
+  leave,
+  onChange: attend,
+});
 const credits = $<HTMLDialogElement>('#credits');
 credits.addEventListener('close', () => mark('close', credits));
 $('#openCredits').onclick = () => {
@@ -255,7 +300,7 @@ $('#openCredits').onclick = () => {
 };
 document.addEventListener('click', (e) => {
   const button = (e.target as Element).closest('button');
-  if (button) mark(button.id === 'leave' ? 'cancel' : 'accept', button);
+  if (button) mark(button.id === 'leave' || button.id === 'pauseLeave' ? 'cancel' : 'accept', button);
 });
 
 // For `pnpm ver`. Vite replaces MODE with a constant, so the production build drops this block (check-build.mjs).

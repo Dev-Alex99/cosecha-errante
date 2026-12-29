@@ -12,12 +12,18 @@ export const KEYS = {
   interact: ['KeyE'],
   mute: ['KeyM'],
   volume: ['KeyV'],
+  pause: ['Escape'],
   /** One for each crop, in the order of the store. */
   choose: CROPS.map((_, crop) => `Digit${crop + 1}`),
 } as const satisfies Record<string, readonly string[]>;
 export type Action = keyof typeof KEYS;
 
-const NAMES: Readonly<Record<string, string>> = { Mouse0: 'Clic', Mouse2: 'Clic der.', Space: 'Espacio' };
+const NAMES: Readonly<Record<string, string>> = {
+  Mouse0: 'Clic',
+  Mouse2: 'Clic der.',
+  Space: 'Espacio',
+  Escape: 'Esc',
+};
 const nameOf = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '');
 /** What the player reads. */
 export const keyName = (action: Action): string =>
@@ -41,7 +47,7 @@ export type Intent = Omit<PlayerInput, 'seq'>;
 /** Turns keyboard and pointer into what the player wants. A touch shorter than a tick is kept, so that none is lost. */
 export class Controls {
   crop = 0;
-  enabled = false;
+  private playing = false;
   private x = 0;
   private y = 0;
   private readonly held = new Set<string>();
@@ -62,10 +68,7 @@ export class Controls {
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', () => this.held.clear());
     // It comes from the document. A touch that no tick has taken yet would come out on returning, much later.
-    addEventListener('visibilitychange', () => {
-      this.held.clear();
-      this.tapped = 0;
-    });
+    addEventListener('visibilitychange', () => this.release());
 
     for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
       addEventListener(type, (e) => this.point(e, surface));
@@ -81,6 +84,20 @@ export class Controls {
       },
       { passive: true },
     );
+  }
+
+  /** Whether what is pressed is for the game. What was pressed before a menu does not come out after it. */
+  get enabled(): boolean {
+    return this.playing;
+  }
+  set enabled(on: boolean) {
+    this.playing = on;
+    if (!on) this.release();
+  }
+
+  private release(): void {
+    this.held.clear();
+    this.tapped = 0;
   }
 
   private press(code: string): void {

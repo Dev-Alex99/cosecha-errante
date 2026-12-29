@@ -19,6 +19,8 @@ export interface Seat {
 }
 
 export interface Link {
+  /** Whether the game stops when this player stops: only if there is nobody else. */
+  readonly waits: boolean;
   onMessage: (m: ServerMessage) => void;
   onSnapshot: (data: Uint8Array) => void;
   onStatus: (s: 'open' | 'reconnecting' | 'lost') => void;
@@ -34,6 +36,7 @@ const noop = (): void => {};
 
 /** Modo solo: la misma partida autoritativa, sin servidor. */
 export class LocalLink implements Link {
+  readonly waits = true;
   onMessage: Link['onMessage'] = noop;
   onSnapshot: Link['onSnapshot'] = noop;
   onStatus: Link['onStatus'] = noop;
@@ -98,6 +101,7 @@ export function gamesUrl(page: string, server?: string): string {
 }
 
 export class RemoteLink implements Link {
+  readonly waits = false;
   onMessage: Link['onMessage'] = noop;
   onSnapshot: Link['onSnapshot'] = noop;
   onStatus: Link['onStatus'] = noop;

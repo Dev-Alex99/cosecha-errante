@@ -98,19 +98,36 @@
           <dt data-keys="volume"></dt>
           <dd>Volumen</dd>
         </div>
+        <div>
+          <dt data-keys="pause"></dt>
+          <dd>Pausa y salir</dd>
+        </div>
       </dl>
       <div class="row">
         <button type="button" id="openVolume" class="quiet">Volumen</button>
         <button type="button" id="openCredits" class="quiet">Créditos</button>
       </div>
     </main>
-    <dialog id="lobby">
+    <dialog id="lobby" closedby="none" aria-labelledby="lobbyTitle">
       <h2 id="lobbyTitle"></h2>
       <p id="lobbyText"></p>
-      <p id="lobbyNotice" role="status"></p>
+      <fieldset id="difficulty">
+        <legend></legend>
+      </fieldset>
+      <p id="lobbyNotice" class="connection" role="status"></p>
       <div class="row">
         <button type="button" id="go" autofocus></button><button type="button" id="leave" class="quiet">Salir</button>
       </div>
+    </dialog>
+    <dialog id="pause" aria-labelledby="pauseTitle" aria-describedby="pauseText">
+      <h2 id="pauseTitle"></h2>
+      <p id="pauseText"></p>
+      <p id="pauseNotice" class="connection" role="status"></p>
+      <form method="dialog">
+        <button autofocus>Seguir</button>
+        <button type="button" id="pauseVolume" class="quiet">Volumen</button>
+        <button type="button" id="pauseLeave" class="quiet">Salir</button>
+      </form>
     </dialog>
     <dialog id="volume" closedby="any" aria-labelledby="volumeTitle">
       <h2 id="volumeTitle">Volumen</h2>

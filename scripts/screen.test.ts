@@ -208,6 +208,11 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await sleep(500);
     expect(await page.evaluate(readAlone)).toEqual(stopped);
 
+    // What was drawn stays, and a window that changes has it drawn again.
+    await page.setViewport({ width: 900, height: 500 });
+    await expect.poll(() => page.$eval('#stage canvas', (el) => el.clientWidth)).toBe(900);
+    expect(await page.evaluate(readAlone)).toEqual(stopped);
+
     // With the volumes over it, there is something to hear and the game is still stopped.
     for (const button of ['Seguir', 'pauseVolume']) {
       await keyboard.press('Tab');

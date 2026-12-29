@@ -185,13 +185,14 @@ describe('lo que se oye', () => {
     player.hush(true);
     expect(told.slice(3)).toEqual(['stop', 'stop', 'hush true']);
     player.play('accept', {});
-    // Asking twice changes nothing.
+    // Asking twice changes nothing, and what is tried on meanwhile ends by itself.
+    player.play('hit', {});
     player.hush(true);
     player.hush(false);
-    expect(told.slice(6)).toEqual(['start 0', 'hush false']);
+    expect(told.slice(6)).toEqual(['start 0', 'start 0', 'hush false']);
     // Whoever made it can start again.
     player.play('hit', { maker: 3 });
-    expect(told).toHaveLength(9);
+    expect(told).toHaveLength(10);
   });
 
   it('si el primer gesto llega con la partida detenida, nada suena hasta que siga', () => {

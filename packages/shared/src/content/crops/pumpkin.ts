@@ -8,11 +8,12 @@ export const BOMB = { range: 170, radius: 48, damage: 70, flight: 16 } as const;
 export const bomb: ShotDef = {
   predicted: true,
   land(w, s) {
+    const { bombRadius } = w.statsOf(s.owner);
     w.emit(Ev.Boom, s.x, s.y, 0);
     for (const e of w.targets()) {
       const dx = e.x - s.x,
         dy = e.y - s.y;
-      if (Math.hypot(dx, dy) < BOMB.radius + w.defOf(e).radius) w.hurtEnemy(e, s.damage, dx, dy, 220, s.owner);
+      if (Math.hypot(dx, dy) < bombRadius + w.defOf(e).radius) w.hurtEnemy(e, s.damage, dx, dy, 220, s.owner);
     }
   },
 };

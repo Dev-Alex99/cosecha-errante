@@ -1,33 +1,46 @@
 import { PLAYER } from './config.ts';
-import { UPGRADES, type UpgradeId } from './content/index.ts';
+import { BOMB, CHILI_CONE, CORN_SHOT, UPGRADES, type UpgradeId } from './content/index.ts';
 
 const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
 /**
- * What each player may have different. The rest of PLAYER is the same for everybody: to let an upgrade change another
- * number, move it here and read it from the player's statistics wherever PLAYER is read now.
+ * What each player may have different. The rest is the same for everybody: to let an upgrade change another number of
+ * PLAYER or of a weapon, add it here and read it from the player's statistics wherever it is read now.
  */
-const BASE = { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown };
+const BASE = {
+  speed,
+  dashSpeed,
+  dashTicks,
+  dashCooldown,
+  fireCooldown,
+  useCooldown,
+  kernelDamage: CORN_SHOT.damage,
+  burnTicks: CHILI_CONE.burnTicks,
+  bombRadius: BOMB.radius,
+};
 
 export type PlayerStats = Record<keyof typeof BASE, number>;
 
 /**
  * Those counted in ticks are whole and at least 1: the client receives the time left as a whole number, so with a
- * fraction it would predict something else.
+ * fraction it would predict something else. The damage of a grain is too: it is the number that people see.
  */
-const IN_TICKS: Record<keyof PlayerStats, boolean> = {
+const WHOLE: Record<keyof PlayerStats, boolean> = {
   speed: false,
   dashSpeed: false,
   dashTicks: true,
   dashCooldown: true,
   fireCooldown: true,
   useCooldown: true,
+  kernelDamage: true,
+  burnTicks: true,
+  bombRadius: false,
 };
-const NAMES = Object.keys(IN_TICKS) as (keyof PlayerStats)[];
+const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 
 /** The only place that knows what the upgrades do. The server and the client that predicts call it with the same ids. */
 export function computeStats(upgrades: readonly UpgradeId[]): PlayerStats {
   const stats: PlayerStats = { ...BASE };
   for (const id of upgrades) for (const name of NAMES) stats[name] *= UPGRADES[id].stats[name] ?? 1;
-  for (const name of NAMES) if (IN_TICKS[name]) stats[name] = Math.max(1, Math.round(stats[name]));
+  for (const name of NAMES) if (WHOLE[name]) stats[name] = Math.max(1, Math.round(stats[name]));
   return stats;
 }

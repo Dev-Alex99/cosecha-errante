@@ -35,6 +35,7 @@ import {
   type Projectile,
 } from './entities.ts';
 import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
+import { computeStats, type PlayerStats } from './stats.ts';
 import { stepBeast } from './systems/beast.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { stepPickups } from './systems/pickups.ts';
@@ -181,6 +182,11 @@ export class World {
   /** For the content, which cannot import the registry it is part of. */
   defOf(e: Enemy): EnemyDef {
     return ENEMIES[e.kind];
+  }
+
+  /** Those of a player, by their id. Of whoever is no longer in the game, the ones everybody starts with. */
+  statsOf(id: number): PlayerStats {
+    return computeStats(this.players.get(id)?.upgrades ?? []);
   }
 
   /** Whom a blow can hit now. A weapon looks for them here, never in `enemies`. */

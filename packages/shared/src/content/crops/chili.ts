@@ -18,7 +18,8 @@ export const chili: CropDef = {
   looted: true,
   awakened: Awakened.Chili,
   use(w, p) {
-    const { x, y } = p.mover;
+    const { x, y } = p.mover,
+      { burnTicks } = w.statsOf(p.id);
     for (const e of w.targets()) {
       const dx = e.x - x,
         dy = e.y - y,
@@ -26,7 +27,8 @@ export const chili: CropDef = {
       const r = w.defOf(e).radius;
       if (d > CHILI_CONE.range + r) continue;
       if (d > r + 8 && Math.abs(angleDiff(Math.atan2(dy, dx), p.aim)) > CHILI_CONE.halfAngle) continue;
-      e.burn = CHILI_CONE.burnTicks;
+      // Another flame may have set it on fire for longer.
+      e.burn = Math.max(e.burn, burnTicks);
       w.hurtEnemy(e, CHILI_CONE.damage, dx, dy, 60, p.id);
     }
   },

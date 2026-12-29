@@ -1,7 +1,15 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import {
+  BOMB,
   Btn,
+  CHILI_CONE,
+  CORN_SHOT,
+  CROPS,
+  Crop,
+  DT,
   Did,
+  ENEMIES,
+  EnemyKind,
   PLAYER,
   TICK_RATE,
   UPGRADES,
@@ -25,10 +33,20 @@ const input = (o: Partial<PlayerInput>): PlayerInput => ({
   ...o,
 });
 
+/** For the rest of the test, that is what the upgrade of the tests does. */
+function tryOut(stats: Partial<PlayerStats>): void {
+  const trial = UPGRADES[Upgrade.Trial],
+    before = trial.stats;
+  onTestFinished(() => void (trial.stats = before));
+  trial.stats = stats;
+}
+
 describe('the statistics of a player', () => {
   it('without upgrades are the numbers of the game', () => {
     const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
-    expect(computeStats([])).toEqual({ speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown });
+    const moves = { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown };
+    const [{ damage: kernelDamage }, { burnTicks }, { radius: bombRadius }] = [CORN_SHOT, CHILI_CONE, BOMB];
+    expect(computeStats([])).toEqual({ ...moves, kernelDamage, burnTicks, bombRadius });
   });
 
   it('change only in what the upgrade says, and ticks stay whole: the client gets them as whole numbers', () => {
@@ -42,17 +60,16 @@ describe('the statistics of a player', () => {
   });
 
   it('counted in ticks are whole whatever the upgrade changes', () => {
-    const trial = UPGRADES[Upgrade.Trial];
-    const { stats } = trial;
-    onTestFinished(() => void (trial.stats = stats));
-    trial.stats = Object.fromEntries(Object.keys(computeStats([])).map((name) => [name, 0.77]));
-    const { speed, dashSpeed, ...ticks } = computeStats([Upgrade.Trial]);
-    expect([speed, dashSpeed]).toEqual([PLAYER.speed * 0.77, PLAYER.dashSpeed * 0.77]);
-    expect(ticks).toEqual({ dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12 });
+    tryOut(Object.fromEntries(Object.keys(computeStats([])).map((name) => [name, 0.77])));
+    const { speed, dashSpeed, bombRadius, ...whole } = computeStats([Upgrade.Trial]);
+    expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
+    const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46 };
+    expect(whole).toEqual({ ...ticks, kernelDamage: 8 });
   });
 
   it('are what the movement obeys, each one in its place', () => {
     const stats: PlayerStats = {
+      ...computeStats([]),
       speed: 60,
       dashSpeed: 300,
       dashTicks: 4,
@@ -89,6 +106,70 @@ describe('the statistics of a player', () => {
     expect(plain.mover.x).toBeCloseTo(-100 + PLAYER.speed, 5);
     expect(fast.mover.x).toBeCloseTo(-100 + PLAYER.speed * 1.15, 5);
     expect(shots).toEqual([5, 4]);
+  });
+});
+
+describe('a weapon', () => {
+  /** Two players, of whom only the first has the upgrade, with some of each crop and nobody else around. */
+  function armed(stats: Partial<PlayerStats>): World {
+    tryOut(stats);
+    const w = new World(1);
+    for (const id of [0, 1]) Object.assign(w.addPlayer(id).mover, { x: -100, y: 60 });
+    w.players.get(0)!.upgrades = [Upgrade.Trial];
+    w.start();
+    w.enemies = [];
+    w.stock.fill(9);
+    return w;
+  }
+  const use = (w: World, id: number, crop: number): void =>
+    w.applyInput(id, input({ ax: 0, ay: 60, buttons: Btn.Use, crop }));
+  /** A tick that stays where it is put, that far in front of them. */
+  const foe = (w: World, ahead: number) => Object.assign(w.spawnEnemy(EnemyKind.Tick, -100 + ahead, 60)!, { hp: 900 });
+
+  it('of corn hits with the damage of whoever fires it', () => {
+    const w = armed({ kernelDamage: 2 });
+    const damages = [0, 1].map((id) => {
+      w.projectiles = [];
+      use(w, id, Crop.Corn);
+      return w.projectiles.map(({ damage }) => damage);
+    });
+    const { pellets, damage } = CORN_SHOT;
+    expect(damages).toEqual([Array(pellets).fill(damage * 2), Array(pellets).fill(damage)]);
+    const [{ mover, aim }, stats] = [w.players.get(0)!, w.statsOf(0)];
+    // What the client shows without waiting.
+    const shown = CROPS[Crop.Corn].volley!({ mover, aim }, { ax: 0, ay: 60 }, stats);
+    expect(shown.map(({ damage }) => damage)).toEqual(damages[0]);
+  });
+
+  it('of chilli burns for as long as whoever fires it says, and another flame does not cut it short', () => {
+    const w = armed({ burnTicks: 1.5 });
+    const burnt = foe(w, 40);
+    use(w, 1, Crop.Chili);
+    expect(burnt.burn).toBe(CHILI_CONE.burnTicks);
+    use(w, 0, Crop.Chili);
+    expect(burnt.burn).toBe(CHILI_CONE.burnTicks * 1.5);
+    w.step();
+    w.players.get(1)!.mover.useCd = 0;
+    use(w, 1, Crop.Chili);
+    expect(burnt.burn).toBe(CHILI_CONE.burnTicks * 1.5 - 1);
+  });
+
+  it('of pumpkin reaches as far as whoever threw it says, and as usual if they are gone', () => {
+    const reach = (id: number, gone = false): boolean => {
+      const w = armed({ bombRadius: 1.2 });
+      use(w, id, Crop.Pumpkin);
+      const { flight } = BOMB,
+        far = BOMB.radius + ENEMIES[EnemyKind.Tick].radius + 5;
+      for (let t = 1; t < flight; t++) w.step();
+      const [{ x, y, vx, vy }] = w.projectiles;
+      w.enemies = [];
+      const hit = foe(w, 0);
+      Object.assign(hit, { x: x + vx * DT, y: y + vy * DT + far });
+      if (gone) w.removePlayer(id);
+      w.step();
+      return hit.hp < 900;
+    };
+    expect([reach(0), reach(1), reach(0, true)]).toEqual([true, false, false]);
   });
 });
 

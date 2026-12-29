@@ -112,15 +112,33 @@ function heart({ swell, droop = 0, ramp = FLESH }: Beating): Pose {
 const WEAK = [FLESH[0], FLESH[0], FLESH[1], FLESH[2], FLESH[3]];
 const failing = (swell: number, droop: number): Pose => heart({ swell, droop, ramp: WEAK });
 
-/** Leaves that come out of it, turn and go up. */
+/** Leaves that come out of it, turn and go up. With an edge and a pale halo, because by day they fly over grass. */
 function healing(t: number): Pose {
   const glow = blank();
+  // Light that opens around the heart.
+  for (const angle of around(12, 0.03)) {
+    const far = 15 + 16 * t,
+      long = 7 * (1 - t);
+    const [dx, dy] = [Math.cos(angle * Math.PI * 2), Math.sin(angle * Math.PI * 2) * 0.8];
+    if (long > 1)
+      glow.tube(
+        [
+          [X + dx * far, Y - 20 + dy * far],
+          [X + dx * (far + long), Y - 20 + dy * (far + long)],
+        ],
+        [1.6, 0.8],
+        [SIGNS.flash],
+      );
+  }
   for (const [i, side] of [-1, -0.62, -0.25, 0.1, 0.45, 0.78, 1].entries()) {
     const out = 1 - (1 - t) ** 2,
-      size = 5 * (1 - t * 0.6) * [1, 0.75, 0.9][i % 3];
+      size = 7.5 * (1 - t * 0.5) * [1, 0.8, 0.9][i % 3];
     const x = X + side * (10 + 18 * out),
       y = Y - 18 - out * [14, 26, 20, 30][i % 4] + Math.abs(side) * 6;
-    glow.ball(x, y, size, size * 0.5, LEAF.slice(2), { turn: side * 0.12 + wave(t + i * 0.37) * 0.09 });
+    glow.ball(x, y, size, size * 0.55, [LEAF[3], LEAF[4], SIGNS.flash], {
+      edge: INK,
+      turn: side * 0.12 + wave(t + i * 0.37) * 0.09,
+    });
   }
   return { glow };
 }
@@ -171,7 +189,7 @@ export default {
     /** It gets some life back. */
     heal: film(
       [
-        { glow: star(blank(), X, Y - 20, 13, LEAF[4], 3) },
+        { glow: star(star(blank(), X, Y - 20, 25, SIGNS.flash, 6), X, Y - 20, 13, LEAF[4], 4) },
         healing(0.2),
         healing(0.42),
         healing(0.62),

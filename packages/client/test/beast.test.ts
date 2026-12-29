@@ -13,7 +13,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { frameAt, lengthOf } from '../src/art/timeline.ts';
-import { BEAST_GESTURES, BREATH, DUST, SPARKS, heart, type Reaction } from '../src/entities/beast.ts';
+import { BEAST_GESTURES, BREATH, DUST, SPARKS, SWALLOWS, heart, type Reaction } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import { Beast } from '../src/render/beast.ts';
@@ -61,6 +61,11 @@ function draw(s: Snapshot | null, seconds = 0.1): string[] {
   beast.draw(seconds, s && { a: s, b: s, t: 1 }, 0, 100, 100);
   return [...new Set(asked)];
 }
+/** Long enough for it to swallow whatever makes it hurry. */
+function swallow(s: Snapshot): void {
+  draw(s);
+  draw(s, SWALLOWS / TICK_RATE + 0.01);
+}
 /** Which frame of that clip its head shows. */
 function frameOf(clip: string): number {
   const shown = new Set((scene.layers.land.children as Sprite[]).filter((s) => s.visible).map((s) => s.anchor.y));
@@ -72,6 +77,8 @@ it('la cabeza y el corazón dicen cómo está', () => {
   expect(draw(see({ food: 5 }))).toEqual(['beast.hungry', 'heart.beat']);
   expect(draw(see({ beastHp: 20, food: 0 }))).toEqual(['beast.stop', 'heart.weak']);
   expect(draw(see({ phase: Phase.Lost }))).toEqual(['beast.die', 'heart.beat']);
+  expect(draw(see({ haste: 60 }))).toEqual(['beast.trot', 'heart.beat']);
+  swallow(see({ haste: 60 }));
   expect(draw(see({ haste: 60 }))).toEqual(['beast.run', 'heart.race']);
   // That it may die matters more.
   expect(draw(see({ haste: 60, beastHp: 20 }))).toEqual(['beast.run', 'heart.weak']);
@@ -140,11 +147,14 @@ it('con prisa, la luz del corazón late con él', () => {
   });
   for (const haste of [0, 60]) {
     const s = see({ haste });
+    swallow(s);
+    lit.length = 0;
     const from = scene.time;
     draw(s);
     draw(s, 0.3);
     const beat = haste ? RACE : BEAT;
-    expect(lit.splice(0)).toEqual([0.1, 0.4].map((seconds) => heartbeat(from + seconds, beat)));
+    expect(lit).toHaveLength(2);
+    lit.splice(0).forEach((bright, i) => expect(bright).toBeCloseTo(heartbeat(from + [0.1, 0.4][i], beat), 9));
   }
 });
 
@@ -233,6 +243,7 @@ it('con prisa levanta polvo a cada paso, y sin ella no', () => {
   const walk = (s: Snapshot): number => {
     let clouds = 0;
     drawn = false;
+    swallow(s);
     for (const steps of [0, 0.4, 0.8, 1.2, 1.6, 2.2]) {
       draw({ ...s, progress: steps * step });
       clouds += asked.filter((name) => name === DUST.clip).length;

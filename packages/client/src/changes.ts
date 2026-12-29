@@ -1,6 +1,6 @@
 import { Ev, PICKUP, Phase, SHOTS, type PlayerView, type Snapshot } from '@ce/shared';
 import type { Act } from './entities/card.ts';
-import { beast } from './entities/beast.ts';
+import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { COMINGS } from './entities/player.ts';
 
@@ -76,9 +76,9 @@ function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
 }
 
 function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
-  const add = (act: Act): void => void all.push({ act, x: 0, y: 0, a: 0 });
+  const add = (act: Act, y = 0): void => void all.push({ act, x: 0, y, a: 0 });
   if (a.walk === 0 && b.walk > 0) add(beast.go);
-  if (b.beastHp > a.beastHp) add(beast.heal);
+  if (b.beastHp > a.beastHp) add(beast.heal, HEART);
   // The blows against the heart have their own event.
   if (a.beastHp - b.beastHp > PAIN && !b.events.some(({ type }) => type === Ev.HeartHurt)) add(beast.pain);
 }

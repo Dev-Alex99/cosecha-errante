@@ -9,8 +9,14 @@ export const heart: { clips: Readonly<Record<'beat' | 'weak' | 'race', Clip>>; l
   light: { radius: 150, color: 0xffb090, night: 1, halo: 0, up: 8 },
 };
 
+/** From the middle of the shell to where the heart took root. */
+export const HEART = 11;
+
 /** Its eye, at night. */
 export const BEAST_EYE: Light = { radius: 40, color: 0xffe0a0, night: 0.9, halo: 0, up: 0 };
+
+/** Ticks from when it is given something until its mouth shuts on it. Until then, nothing of what it does to it is seen. */
+export const SWALLOWS = 13;
 
 /** The fire it breathes after a chilli, from its nose on, and in which ticks of its gesture. */
 export const BREATH = {
@@ -69,7 +75,7 @@ export const beast = {
   go: { show: null, clip: null, sound: 'beastSnort', beast: 'go' },
   pain: { show: null, clip: null, sound: 'beastPain', beast: 'pain' },
   /** It gets some life back, and its heart shows it. */
-  heal: { show: null, clip: 'heart.heal', sound: 'beastHeal' },
+  heal: { show: null, clip: 'heart.heal', sound: 'beastHeal', after: SWALLOWS },
 } as const satisfies Record<string, Act>;
 
 /** How the journey ends. */

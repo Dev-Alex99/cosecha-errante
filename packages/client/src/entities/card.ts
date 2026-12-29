@@ -23,6 +23,8 @@ export interface Act {
   clip?: ClipName | null | ((a: number) => ClipName);
   /** What the beast does with its head meanwhile. */
   beast?: Reaction;
+  /** Ticks that it waits to be seen and heard, only for what is known by comparing two snapshots. */
+  after?: number;
   /** The same always, or one for each `a`. */
   sound: Cue | ((a: number) => Cue);
 }

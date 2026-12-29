@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DT,
   CROPS,
   Crop,
   EnemyKind,
@@ -13,6 +14,7 @@ import {
   sec,
   type Snapshot,
 } from '@ce/shared';
+import { SWALLOWS } from '../src/entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { PLAYER_CARDS, bearingOf } from '../src/entities/player.ts';
 import { StateSounds } from '../src/sound/states.ts';
@@ -270,7 +272,10 @@ describe('lo que sigue mientras dura', () => {
     expect(hungry.get('beastHungry')).toBe(1);
     // What it ate sends it off at a run.
     w.food = 60;
-    expect(live(w, 1, () => (w.haste = 60)).get('beastRun')).toBe(1);
+    const running = (seconds: number) => live(w, seconds, () => (w.haste = 60)).get('beastRun');
+    // Not while it is still on its way to its mouth.
+    expect(running((SWALLOWS - 2) * DT)).toBeUndefined();
+    expect(running(1)).toBe(1);
     // Once the game is over it no longer matters.
     w.phase = Phase.Lost;
     expect(live(w, 1).has('beastHungry')).toBe(false);

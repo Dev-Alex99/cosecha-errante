@@ -6,7 +6,7 @@ import type { Bearing } from '../entities/card.ts';
 import { MARK, PLAYER_CARDS, PLAYER_HURT, RING, bearingOf, deedCard } from '../entities/player.ts';
 import { Actors, showBar, showHurt, type Actor } from './actors.ts';
 import { clipOf, createStance, pose, ticksInto, type Clip, type View } from './clips.ts';
-import { addSprite, type Scene } from './layers.ts';
+import { addSprite, crisp, type Scene } from './layers.ts';
 import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameData } from './moment.ts';
 
 /** From the centre of a player to their feet. */
@@ -103,7 +103,7 @@ export class Players {
     showHurt(this.scene, s, PLAYER_HURT.clip, stance);
     const dashing = body.dashT > 0;
     s.figure.alpha = body.absent ? 0.35 : p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0 ? 0.45 : 1;
-    s.ring.visible = true;
+    crisp(s.ring).visible = true;
     s.ring.position.set(x, y + 5);
     const ring = body.downed ? null : this.rings[p.id];
     s.ring.texture = ring ? ring.texture : this.scene.assets.sprite('ring');

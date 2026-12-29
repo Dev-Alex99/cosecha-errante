@@ -65,10 +65,17 @@ export async function loadSheet(): Promise<HTMLImageElement> {
   return sheet;
 }
 
+/**
+ * How far inside its place each frame starts, in pixels of the atlas. When the scale is not a whole number, the screen can
+ * look exactly at the edge between two pixels of a drawing: without this, the last decimal of its place would decide
+ * which one is seen. See also `crisp`.
+ */
+const INSIDE = 1 / 1024;
+
 /** Every clip, cut from the picture that `source` holds. */
 export function clipsOf(source: TextureSource): Map<string, ClipArt> {
   const frames = FRAMES.map(([x, y, width, height, left, top]): Frame => ({
-    texture: new Texture({ source, frame: new Rectangle(x, y, width, height) }),
+    texture: new Texture({ source, frame: new Rectangle(x + INSIDE, y + INSIDE, width, height) }),
     ax: -left / width,
     ay: -top / height,
   }));
@@ -96,8 +103,11 @@ export function clipsOf(source: TextureSource): Map<string, ClipArt> {
 const firstOf = ({ layers }: ClipArt): Texture =>
   (layers.body ?? layers.glow ?? layers.ground)!.find((f) => f)!.texture;
 
-function cut(sheet: HTMLImageElement, { frame }: Texture): HTMLCanvasElement {
-  const { x, y, width, height } = frame;
+/** Its place in the picture, in whole pixels. */
+const placeOf = ({ frame: { x, y, width, height } }: Texture) => [x - INSIDE, y - INSIDE, width, height] as const;
+
+function cut(sheet: HTMLImageElement, from: Texture): HTMLCanvasElement {
+  const [x, y, width, height] = placeOf(from);
   const [c, g] = canvas(width, height);
   g.drawImage(sheet, x, y, width, height, 0, 0, width, height);
   return c;
@@ -110,7 +120,7 @@ function planted(sheet: HTMLImageElement, clips: ReadonlyMap<string, ClipArt>): 
   const stamp = (name: ClipName, pick: number, x: number, y: number): void => {
     const frames = clips.get(name)!.layers.body!;
     const { texture: from, ax, ay } = frames[Math.floor(pick * frames.length)]!;
-    const { x: left, y: top, width, height } = from.frame;
+    const [left, top, width, height] = placeOf(from);
     const [toX, toY] = [Math.round(x - ax * width), Math.round(y - ay * height)];
     g.drawImage(sheet, left, top, width, height, SHELL_W / 2 + toX, (SHELL_H - LIP) / 2 + toY, width, height);
   };

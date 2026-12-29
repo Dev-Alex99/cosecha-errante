@@ -45,6 +45,16 @@ export interface Scene {
   frame: number;
 }
 
+/**
+ * For whatever comes from a packed drawing: its corners go to whole pixels of the screen. When one fell exactly in the
+ * middle of a pixel, the graphics card decided by the last decimal of its place in the atlas, and packing one more
+ * drawing changed what was seen of the others.
+ */
+export function crisp(s: Sprite): Sprite {
+  s.roundPixels = true;
+  return s;
+}
+
 export function addSprite(parent: Container, texture: Texture, ax = 0.5, ay = 0.5): Sprite {
   const s = new Sprite(texture);
   s.anchor.set(ax, ay);

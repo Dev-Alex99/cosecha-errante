@@ -3,7 +3,7 @@ import type { ClipArt, Frame } from '../art/atlas.ts';
 import type { LayerName } from '../art/drawing.ts';
 import type { Stance } from './clips.ts';
 import type { Standing } from './crowd.ts';
-import { addSprite, type Layers } from './layers.ts';
+import { addSprite, crisp, type Layers } from './layers.ts';
 
 /** The name (`label`) of the sprites that shine by themselves: no light changes their colour. */
 export const GLOW = 'glow';
@@ -34,7 +34,7 @@ export class Figure {
   }
 
   private add(texture: Texture, over: number): Sprite {
-    const s = new Sprite(texture);
+    const s = crisp(new Sprite(texture));
     // Without a crowd to sort them, each one goes to its place from the start.
     if (this.parent)
       this.parent.addChildAt(s, over < 0 ? this.parent.getChildIndex(this.body) : this.parent.children.length);
@@ -58,7 +58,7 @@ export class Figure {
     const known = this.rest[layer];
     if (known || !wanted) return known;
     const { texture } = this.body;
-    const s = layer === 'ground' ? addSprite(this.layers.shadows, texture) : this.add(texture, OVER[layer]);
+    const s = layer === 'ground' ? crisp(addSprite(this.layers.shadows, texture)) : this.add(texture, OVER[layer]);
     if (layer === 'glow') s.label = GLOW;
     this.rest[layer] = s;
     return s;

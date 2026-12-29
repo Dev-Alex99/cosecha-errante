@@ -21,6 +21,7 @@ import {
   type EnemyState,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
+import { SWALLOWS, beast } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS } from '../src/entities/index.ts';
 import { deedCard } from '../src/entities/player.ts';
@@ -270,6 +271,31 @@ it('lo que cae al suelo con el almacén lleno se dice cuando se ve caer', () => 
     deliver(1);
   }
   expect(tight.at(-1)).toBe(true);
+});
+
+it('la cura espera a que la bestia trague, y no retrasa lo que pasa mientras', () => {
+  const { host, game, shown, deliver } = table();
+  const { world } = host;
+  game.welcome(0, 2);
+  world.beastHp = 100;
+  deliver(10);
+  shown.length = 0;
+  world.beastHp += 4;
+  deliver(2);
+  world.emit(Ev.Boom, 0, 0, 0);
+  const boom = cardOf({ type: Ev.Boom, x: 0, y: 0, a: 0, target: 0 });
+  /** Ticks until it is seen. */
+  const seen = (act: Act): number => {
+    let ticks = 0;
+    while (!shown.includes(act) && ticks < 60) {
+      deliver(1);
+      ticks++;
+    }
+    return ticks;
+  };
+  expect(seen(boom)).toBeLessThan(SWALLOWS - 2);
+  expect(shown).not.toContain(beast.heal);
+  expect(seen(beast.heal)).toBeLessThanOrEqual(SWALLOWS);
 });
 
 it('lo que empieza a hacer cada uno suena', () => {

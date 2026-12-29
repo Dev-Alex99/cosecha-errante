@@ -1,7 +1,13 @@
-import { CROPS, ENEMIES, EnemyKind, Ev, Shot, Crop } from '../../packages/shared/src/index.ts';
+import { CROPS, ENEMIES, EnemyKind, Ev, Shot, Crop, UPGRADES } from '../../packages/shared/src/index.ts';
 import { BEAST_CLIPS, BEAST_GESTURES, DUST, STEP, beast, heart } from '../../packages/client/src/entities/beast.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
-import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
+import {
+  CROP_CARDS,
+  ENEMY_CARDS,
+  SHOT_CARDS,
+  UPGRADE_CARDS,
+  type OfferedId,
+} from '../../packages/client/src/entities/index.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
 import {
   COMINGS,
@@ -10,6 +16,7 @@ import {
   PLAYER_CARDS,
   PLAYER_HURT,
   RING,
+  UPGRADED,
 } from '../../packages/client/src/entities/player.ts';
 import { SCREEN_CARDS, type ScreenCard } from '../../packages/client/src/entities/screen.ts';
 import type { Clip } from '../../packages/client/src/render/clips.ts';
@@ -80,6 +87,10 @@ export function looks(): Look[] {
     add('Disparos', name, ofClip(SHOT_CARDS[shot].clip));
     add('Disparos', `${name}.spent`, ofAct(SHOT_CARDS[shot].spent));
   }
+  for (const [name, { icon }] of Object.entries(UPGRADE_CARDS))
+    add('Mejoras', UPGRADES[Number(name) as OfferedId].name, [icon]);
+  add('Mejoras', 'upgraded', ofAct(UPGRADED));
+  add('Mejoras', 'sap', ['sap.drop']);
   each('Corazón', heart.clips);
   each('Bestia', BEAST_CLIPS);
   each('Bestia', BEAST_GESTURES);

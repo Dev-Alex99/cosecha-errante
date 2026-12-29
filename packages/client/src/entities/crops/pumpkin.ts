@@ -31,6 +31,7 @@ export const boom: Act = {
     fx.jolt(6);
     fx.flash(x, y, BOOM_FLASH);
   },
-  clip: 'bomb.boom',
+  // With `heavyPulp`, `a` is how many more pixels it reaches.
+  clip: (a) => (a > 0 ? 'blast.wide' : 'bomb.boom'),
   sound: 'boom',
 };

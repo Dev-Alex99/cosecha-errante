@@ -6,6 +6,7 @@ import type { View } from '../../packages/client/src/render/view.ts';
 import {
   BEAST,
   Btn,
+  CROP_COUNT,
   GameHost,
   TICK_RATE,
   Upgrade,
@@ -78,7 +79,7 @@ interface Journey {
   corrections: { px: number; shot: number }[];
 }
 
-/** Who knows of the upgrade the player takes during the warm-up. If the client does not, it predicts without it. */
+/** Who knows of the upgrades that the player carries: all there are. If the client does not, it predicts without them. */
 export type Upgraded = 'nobody' | 'server' | 'both';
 
 /** The real Game of the client against the real GameHost, with a virtual clock and network. */
@@ -118,19 +119,19 @@ function travel(
       up.send(now, () => host.input(id, decodeInput(bytes)!));
     },
   };
-  // A player who changes direction three times a second, never stops shooting and dodges now and then.
+  // A player who changes direction three times a second, never stops shooting, with every weapon, and dodges now and then.
   const controls = {
     crop: 0,
     sample() {
       const angle = Math.floor(now / 350) * 2.4;
-      const buttons = Btn.Fire | (now % 1500 < 40 ? Btn.Dash : 0);
+      const buttons = Btn.Fire | Btn.Use | (now % 1500 < 40 ? Btn.Dash : 0);
       return {
         mx: Math.round(Math.cos(angle) * 127),
         my: Math.round(Math.sin(angle) * 127),
         ax: 50,
         ay: 0,
         buttons,
-        crop: 0,
+        crop: Math.floor(now / 900) % CROP_COUNT,
       };
     },
   };
@@ -141,18 +142,18 @@ function travel(
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   game.welcome(id, SNAPSHOT_EVERY);
 
-  if (upgraded !== 'nobody') {
-    host.world.players.get(id)!.offer = [Upgrade.Trial];
-    link.send({ t: 'upgrade', upgrade: Upgrade.Trial });
-  }
+  if (upgraded !== 'nobody') host.world.players.get(id)!.upgrades = Object.values(Upgrade);
 
   const out: Journey = { waits: [], advances: [], emptyTicks: 0, ticks: 0, corrections: [] };
   const { mover } = game as unknown as { mover: Mover };
   const receive = (snapshot: Uint8Array): void => {
-    const { x, y, fireCd } = mover;
+    const { x, y, fireCd, useCd } = mover;
     link.onSnapshot(snapshot);
     if (now > WARM_UP_MS)
-      out.corrections.push({ px: Math.hypot(mover.x - x, mover.y - y), shot: Math.abs(mover.fireCd - fireCd) });
+      out.corrections.push({
+        px: Math.hypot(mover.x - x, mover.y - y),
+        shot: Math.abs(mover.fireCd - fireCd) + Math.abs(mover.useCd - useCd),
+      });
   };
   let ack = 0,
     applied = 0,

@@ -100,7 +100,7 @@ describe('an id does not compile', () => {
     ['a parasite without its file or its card', 'Parasite = {', 'Parasite = { New: 99,', [CARDS, REGISTRY]],
     ['a boss without its file or its card', 'Boss = {', 'Boss = { New: 99,', [CARDS, REGISTRY]],
     ['a shot without its file or its card', 'Shot = {', 'Shot = { New: 99,', [CARDS, REGISTRY]],
-    ['an upgrade without its file', 'Upgrade = {', 'Upgrade = { New: 99,', [REGISTRY]],
+    ['an upgrade without its file', 'Upgrade = {', 'Upgrade = { New: 99,', [CARDS, REGISTRY]],
     [
       'an awakened plant without its crop, its file or its card',
       'Awakened = {',

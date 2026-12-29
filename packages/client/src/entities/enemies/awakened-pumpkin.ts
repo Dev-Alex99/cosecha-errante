@@ -25,7 +25,7 @@ export const awakenedPumpkin: EnemyCard<StateOf<typeof EnemyKind.Pumpkin>> = {
   birth: { ...AWAKENED.birth, clip: 'awakened-pumpkin.birth' },
   hurt: { ...HURT, clip: 'awakened-pumpkin.hurt' },
   burning: { ...BURNING, show: null, clip: 'awakened-pumpkin.burn' },
-  death: { ...AWAKENED_DEATH, show: null, clip: 'awakened-pumpkin.die' },
+  death: { ...AWAKENED_DEATH, clip: 'awakened-pumpkin.die' },
   rings: { raise: SLAM_RADIUS },
   alarms: LOOSE_ALARMS,
 

@@ -1,5 +1,5 @@
-import { Crop, EnemyKind, Shot, type CropKind, type ShotKind, type StateOf } from '@ce/shared';
-import type { CropCard, EnemyCard, ShotCard } from './card.ts';
+import { Crop, EnemyKind, Shot, Upgrade, type CropKind, type ShotKind, type StateOf, type UpgradeId } from '@ce/shared';
+import type { CropCard, EnemyCard, ShotCard, UpgradeCard } from './card.ts';
 import { chili } from './crops/chili.ts';
 import { corn, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
@@ -11,6 +11,9 @@ import { nest } from './enemies/nest.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import { pebble } from './sling.ts';
+import { hardGrain } from './upgrades/hard-grain.ts';
+import { heavyPulp } from './upgrades/heavy-pulp.ts';
+import { longEmber } from './upgrades/long-ember.ts';
 
 // The registry: an id without its card, or a card without one of the states of its enemy, does not compile. Those of the
 // events are in events.ts.
@@ -39,4 +42,12 @@ export const SHOT_CARDS: Readonly<Record<ShotKind, ShotCard>> = {
   [Shot.Bomb]: bomb,
   [Shot.Spit]: spit,
   [Shot.EnemyKernel]: enemyKernel,
+};
+
+/** Those that a game offers: the one of the tests has none. */
+export type OfferedId = Exclude<UpgradeId, typeof Upgrade.Trial>;
+export const UPGRADE_CARDS: Readonly<Record<OfferedId, UpgradeCard>> = {
+  [Upgrade.HardGrain]: hardGrain,
+  [Upgrade.LongEmber]: longEmber,
+  [Upgrade.HeavyPulp]: heavyPulp,
 };

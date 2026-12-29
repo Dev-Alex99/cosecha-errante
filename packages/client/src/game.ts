@@ -43,7 +43,7 @@ import { isTight, nestText, newsOf, spillText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
-import { aimByte, deedCard } from './entities/player.ts';
+import { UPGRADED, aimByte, deedCard } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
@@ -78,6 +78,8 @@ export class Game {
   latest: Snapshot | null = null;
   /** Of this player. */
   stats = computeStats([]);
+  /** How many upgrades each player had. */
+  private taken = new Map<number, number>();
   private hard = false;
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
@@ -138,14 +140,26 @@ export class Game {
     this.seq = 0;
     this.pending = [];
     this.own.forget();
+    this.taken.clear();
     this.fresh = true;
   }
 
   /** It arrives before the first snapshot it is true for. */
   updateRun(run: RunState): void {
-    const mine = onlyKnownRun(run).players.find((p) => p.id === this.me);
-    this.stats = computeStats(mine?.upgrades ?? []);
+    const { players } = onlyKnownRun(run),
+      before = this.taken;
+    this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
+    this.taken = new Map(players.map(({ id, upgrades }) => [id, upgrades.length]));
+    // Whoever has just come in brings those of before.
+    for (const [id, count] of this.taken) if (count > (before.get(id) ?? count)) this.showUpgrade(id);
     this.hard = run.difficulty === Difficulty.Hard;
+  }
+
+  private showUpgrade(id: number): void {
+    const p = this.latest && playerOf(this.latest, id);
+    if (!p || document.hidden) return;
+    const { x, y } = id === this.me ? this.mover : p;
+    this.perform(UPGRADED, x, y, id);
   }
 
   private receive(data: Uint8Array): void {
@@ -456,7 +470,7 @@ export class Game {
         : farm.food >= 99
           ? 'La bestia está llena'
           : `${E} · ${mealText(this.controls.crop as CropKind, farm.food, s)}`;
-    if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop);
+    if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop, this.stats);
     const p = farm.plots[plot],
       crop = CROPS[p.crop].name.toLowerCase();
     if (p.stage === Stage.Empty) return `${E} · Plantar ${name}`;

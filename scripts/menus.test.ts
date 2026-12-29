@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../packages/client/src/game.ts';
-import { Difficulty, type World } from '../packages/shared/src/index.ts';
+import { Btn, Difficulty, EnemyKind, SAP, Upgrade, type World } from '../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from './ver/browser.ts';
 import { Live, loaded } from './ver/live.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
@@ -172,6 +172,100 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await expect.poll(() => manager.rooms.get(code)!.members.size).toBe(1);
     await page.waitForFunction(() => !!window.__ce && document.querySelector('#menu')!.checkVisibility());
     expect(new URL(page.url()).search).toBe('');
+  });
+
+  it('an upgrade is chosen with the keyboard alone, without stopping, shooting or changing crop', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live,
+      { keyboard } = page;
+    const { world } = await live.play(0);
+    const me = world.players.get(0)!;
+    const read = () =>
+      page.evaluate(() => ({
+        cards: [...document.querySelectorAll('#cards:not([hidden]) button:not([hidden])')].map(
+          (card) => card.querySelector('b')!.textContent,
+        ),
+        menus: [...document.querySelectorAll('dialog[open]')].map(({ id }) => id),
+        says: document.querySelector('#sap:not([hidden]) #sapText')?.textContent ?? '',
+        taken: [...document.querySelectorAll('#taken canvas')].map((icon) => icon.ariaLabel),
+        crop: (window.__ce!.game as unknown as Game)['controls'].crop,
+        focus: document.activeElement === document.body,
+      }));
+    const all = ['Grano duro', 'Brasa larga', 'Pulpa pesada'];
+    const closed = { cards: [], menus: [], says: '', taken: [], crop: 0, focus: true };
+    let pressed = 0;
+    const apply = world.applyInput.bind(world);
+    world.applyInput = (id, input) => {
+      pressed |= input.buttons;
+      apply(id, input);
+    };
+
+    // With nothing to choose, neither the key nor the numbers do anything else than usual.
+    await keyboard.press('KeyQ');
+    await keyboard.press('Digit2');
+    expect(await read()).toEqual({ ...closed, crop: 1 });
+    await keyboard.press('Digit1');
+
+    // Two choices wait, and nobody is in a hurry.
+    for (let i = 0; i < SAP.opens[1]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
+    const says = 'Q · Elige una mejora (2)';
+    await expect.poll(read).toEqual({ ...closed, says });
+    await keyboard.press('KeyQ');
+    expect(await read()).toEqual({ ...closed, says, cards: all });
+    // The key that closes it leaves the menu of the game alone, and the next one opens it.
+    await keyboard.press('Escape');
+    expect(await read()).toEqual({ ...closed, says });
+    await keyboard.press('Escape');
+    expect(await read()).toMatchObject({ cards: [], menus: ['pause'] });
+    await keyboard.press('KeyQ');
+    expect(await read()).toMatchObject({ cards: [], menus: ['pause'] });
+    await keyboard.press('Escape');
+    await expect.poll(read).toEqual({ ...closed, says });
+
+    // The browser tells of a closed dialog a little later.
+    await expect.poll(() => page.evaluate(() => (window.__ce!.game as unknown as Game)['controls'].enabled)).toBe(true);
+    // The game goes on, and so does whoever is choosing. Held down, it does not take the next one nor the crop.
+    await keyboard.press('KeyQ');
+    const { tick } = world,
+      { x } = me.mover;
+    await keyboard.down('KeyD');
+    await expect.poll(() => me.mover.x).toBeGreaterThan(x + 10);
+    await keyboard.up('KeyD');
+    expect(world.tick).toBeGreaterThan(tick);
+    for (let i = 0; i < 4; i++) await keyboard.down('Digit3');
+    await keyboard.up('Digit3');
+    const first = { ...closed, says: 'Q · Elige una mejora', taken: ['Pulpa pesada'] };
+    await expect.poll(read).toEqual(first);
+    expect(me.upgrades).toEqual([Upgrade.HeavyPulp]);
+
+    // The connection goes away with the cards open, and with what was asked for.
+    await keyboard.press('KeyQ');
+    expect((await read()).cards).toEqual(['Grano duro', 'Brasa larga']);
+    // There is no third one.
+    await keyboard.press('Digit3');
+    expect(await read()).toMatchObject({ cards: ['Grano duro', 'Brasa larga'], crop: 0 });
+    live.cut();
+    await expect.poll(live.notice).toBe('Reconectando…');
+    await keyboard.press('Digit2');
+    expect((await read()).cards).toEqual([]);
+    live.reconnect();
+    await expect.poll(live.notice).toBe('');
+    await expect.poll(read).toEqual(first);
+    await keyboard.press('KeyQ');
+    await keyboard.press('Digit2');
+    const taken = ['Pulpa pesada', 'Brasa larga'];
+    await expect.poll(read).toEqual({ ...closed, says: 'Savia 5/9', taken });
+    expect(me.upgrades).toEqual([Upgrade.HeavyPulp, Upgrade.LongEmber]);
+    expect(pressed & (Btn.Fire | Btn.Use | Btn.Interact | Btn.Dash)).toBe(0);
+
+    // The game ends with them open.
+    for (let i = SAP.opens[1]; i < SAP.opens[2]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
+    await expect.poll(async () => (await read()).says).toBe('Q · Elige una mejora');
+    await keyboard.press('KeyQ');
+    world.hurtBeast(9999);
+    await expect.poll(read).toMatchObject({ cards: [], menus: ['lobby'] });
   });
 
   it('without a connection the menu says so, and does not promise what leaving cannot do', async ({ expect, live }) => {

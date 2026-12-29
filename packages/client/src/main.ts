@@ -9,6 +9,7 @@ import {
   type RunState,
   type ServerMessage,
 } from '@ce/shared';
+import { Cards } from './cards.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
 import { $, Hud, mark } from './hud.ts';
@@ -20,6 +21,8 @@ import { hush, startSound } from './sound/audio.ts';
 import { Library } from './sound/library.ts';
 import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
+import type { OfferedId } from './entities/index.ts';
+import { standingOf } from './upgrades.ts';
 import { setUpVolume } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -106,7 +109,7 @@ function showLobby(phase: number): void {
   const solo = code === '';
   playing = phase === Phase.Playing;
   // It ended while this player looked at the menu.
-  if (!playing) for (const menu of [volume, pause]) menu.close();
+  if (!playing) for (const menu of [volume, pause, cards]) menu.close();
   attend();
   if (phase === Phase.Playing) {
     askAgain();
@@ -161,6 +164,26 @@ function noticeNewVersion(): void {
 }
 view.later.onGone = noticeNewVersion;
 
+/** What has been asked for and the server has not given yet. */
+let asked: OfferedId | null = null;
+const cards = new Cards<OfferedId>({
+  icons: hud.icons,
+  listens: () => controls.enabled && !volume.open,
+  onTake(upgrade) {
+    asked = upgrade;
+    current?.send({ t: 'upgrade', upgrade });
+    showSap();
+  },
+  onChange: () => hud.moved(),
+});
+controls.choosesElse = (choice) => !volume.open && cards.choose(choice);
+function showSap(): void {
+  if (!run) return;
+  const standing = standingOf(run, me, asked);
+  hud.sap(standing);
+  cards.offer(standing.cards);
+}
+
 const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
 /** Who chooses comes with the run, and their name, with the list of players. */
 function showDifficulty(): void {
@@ -193,6 +216,8 @@ function connect(link: Link, open: () => void, returning = false): void {
       code = m.code;
       game = next;
       next.welcome(m.id, m.snapshotEvery);
+      // It may have been lost with the connection, and the run that comes next says what there is.
+      asked = null;
       $('#menu').hidden = true;
       $('#hud').hidden = false;
       if (code) {
@@ -210,6 +235,7 @@ function connect(link: Link, open: () => void, returning = false): void {
       ({ run } = m);
       next.updateRun(run);
       showDifficulty();
+      showSap();
     } else {
       const lostSeat = m.reason === 'not-found' && (returning || game);
       // A newer server may give a reason this version does not know, and then reloading is the answer.
@@ -338,7 +364,9 @@ $('#openCredits').onclick = () => {
 };
 document.addEventListener('click', (e) => {
   const button = (e.target as Element).closest('button');
-  if (button) mark(button.id === 'leave' || button.id === 'pauseLeave' ? 'cancel' : 'accept', button);
+  // The cards say it themselves, as with the keys.
+  if (button && !button.closest('#cards'))
+    mark(button.id === 'leave' || button.id === 'pauseLeave' ? 'cancel' : 'accept', button);
 });
 
 // For `pnpm ver`. Vite replaces MODE with a constant, so the production build drops this block (check-build.mjs).

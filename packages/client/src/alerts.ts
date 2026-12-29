@@ -6,14 +6,20 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  Nest,
   PICKUP,
+  SAP,
   TICK_RATE,
   roomIn,
   type GameEvent,
+  type NestDef,
+  type PlayerStats,
   type Snapshot,
 } from '@ce/shared';
 import { ENEMY_CARDS } from './entities/index.ts';
 import { keyName } from './input.ts';
+
+const NEST = ENEMIES[Nest.Nest] as NestDef;
 
 // What the rules ask the player to notice, in words.
 
@@ -48,18 +54,31 @@ export function spillText(units: number, stock: readonly number[]): string {
   return room === 0 ? ' · al suelo: no cabe' : ` · caben ${room} de ${units}`;
 }
 
-/** Next to a nest by day. Stones and corn bounce off it, and nothing else on the screen would say what does not. */
+/** Below the store: what the team has, or that this player has something to choose. Empty until there is any. */
+export function sapText({ sap, waiting }: { sap: number; waiting: number }): string {
+  if (waiting > 0) return `${keyName('upgrade')} · Elige una mejora${waiting > 1 ? ` (${waiting})` : ''}`;
+  const next = SAP.opens.find((amount) => amount > sap);
+  return sap === 0 ? '' : `Savia ${sap}${next === undefined ? '' : `/${next}`}`;
+}
+
+/**
+ * Next to a nest by day. Stones bounce off it, and so does corn if its grains take less than its armour: nothing else on
+ * the screen would say what does not.
+ */
 export function nestText(
   { night, enemies }: Pick<Snapshot, 'night' | 'enemies'>,
   stock: readonly number[],
   at: { x: number; y: number },
   crop: number,
+  { kernelDamage }: Pick<PlayerStats, 'kernelDamage'>,
 ): string {
   const near = [...enemies.values()].some(
     (e) => e.kind === EnemyKind.Nest && e.state === 'shut' && Math.hypot(e.x - at.x, e.y - at.y) < CHILI_CONE.range,
   );
   if (!near || night) return '';
-  if (crop === Crop.Corn || stock[crop] === 0) return 'Nido: ábrelo con chile o calabaza';
+  const bounces = crop === Crop.Corn && kernelDamage <= NEST.armour;
+  if (bounces || stock[crop] === 0)
+    return `Nido: ábrelo con chile${kernelDamage > NEST.armour ? ', calabaza o maíz' : ' o calabaza'}`;
   return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
 }
 

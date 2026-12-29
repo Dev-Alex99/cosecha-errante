@@ -2,12 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   atNightfall,
   BEAST,
+  CROP_COUNT,
   Crop,
   DAY_TICKS,
   DT,
   EnemyKind,
   NIGHT_TICKS,
   TICK_RATE,
+  Upgrade,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -17,10 +19,13 @@ import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { storeText } from '../src/alerts.ts';
 import { Hud, mark } from '../src/hud.ts';
+import type { Standing } from '../src/upgrades.ts';
 
 const heard = vi.hoisted((): string[] => []);
 vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
 
+/** What has been painted on the page. */
+const painted: unknown[] = [];
 /** As much of an element as the interface touches. */
 function element() {
   const classes = new Set<string>();
@@ -45,7 +50,7 @@ function element() {
       return { left: 0, top: 0, right: this.textContent.length * 10, bottom: 20 };
     },
     append() {},
-    getContext: () => ({ drawImage() {} }),
+    getContext: () => ({ clearRect() {}, drawImage: (picture: unknown) => void painted.push(picture) }),
     animate(...how: unknown[]) {
       this.animated.push(how);
     },
@@ -71,8 +76,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function table() {
-  const hud = new Hud({ image: () => ({ width: 8, height: 8 }) } as unknown as Assets);
+const PICTURE = { width: 8, height: 8 };
+function table(image: () => unknown = () => PICTURE) {
+  const hud = new Hud({ image } as unknown as Assets);
   const w = new World(1);
   w.addPlayer(0);
   w.start();
@@ -307,4 +313,38 @@ it('ningún movimiento quita de su sitio lo que mueve, ni esconde lo que dice', 
   expect(frames.length).toBeGreaterThan(10);
   // style.css centres some of them with `translate`, and a page that is not being painted stays in the first frame.
   expect(frames.filter((frame) => 'translate' in frame || 'opacity' in frame)).toEqual([]);
+});
+
+it('una savia más y una mejora que espera se notan al llegar, no al entrar', () => {
+  const { hud } = table();
+  const hears = (standing: Partial<Standing>): string[] => {
+    heard.length = 0;
+    hud.sap({ sap: 0, waiting: 0, taken: [], cards: [], ...standing });
+    return [...heard];
+  };
+  const row = document.querySelector('#sap') as HTMLElement;
+  // Whoever comes in halfway already sees it waiting.
+  expect(hears({ sap: 5, waiting: 1 })).toEqual([]);
+  expect([row.hidden, row.classList.contains('waits')]).toEqual([false, true]);
+  expect(hears({ sap: 5, waiting: 0 })).toEqual([]);
+  expect(row.classList.contains('waits')).toBe(false);
+  expect(hears({ sap: 6, waiting: 0 })).toEqual(['sap']);
+  expect(hears({ sap: 9, waiting: 1 })).toEqual(['offer', 'banner', 'sap']);
+  expect(hears({ sap: 0 })).toEqual([]);
+  expect(row.hidden).toBe(true);
+});
+
+it('el dibujo de una mejora que aún no ha llegado se pinta cuando llega', () => {
+  let arrived = false;
+  const { hud, see } = table(() => (arrived ? PICTURE : null));
+  hud.sap({ sap: 2, waiting: 0, taken: [Upgrade.LongEmber], cards: [] });
+  painted.length = 0;
+  see();
+  expect(painted).toEqual([]);
+  arrived = true;
+  see();
+  // The icons of the crops too, which here have not arrived either.
+  expect(painted).toHaveLength(CROP_COUNT + 1);
+  see();
+  expect(painted).toHaveLength(CROP_COUNT + 1);
 });

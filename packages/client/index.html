@@ -31,10 +31,12 @@
       <div id="notice" role="status"></div>
       <div id="banner" role="status"></div>
       <div id="below">
+        <section id="cards" aria-label="Elige una mejora" hidden></section>
         <div id="hint"></div>
         <div id="mine">
           <div class="bar me"><span>Tú</span><i></i></div>
           <div id="store"></div>
+          <div id="sap" hidden><span id="sapText"></span><span id="taken"></span></div>
         </div>
         <div id="slots"></div>
       </div>
@@ -85,6 +87,10 @@
         <div>
           <dt data-keys="interact"></dt>
           <dd>Plantar, regar, cosechar, alimentar</dd>
+        </div>
+        <div>
+          <dt data-keys="upgrade"></dt>
+          <dd>Elegir mejora</dd>
         </div>
         <div>
           <dt data-keys="dash"></dt>

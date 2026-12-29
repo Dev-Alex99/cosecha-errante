@@ -4,7 +4,7 @@ import { BEAST_SOUNDS, JOURNEY_SOUNDS, STEP, beast } from '../../packages/client
 import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
-import { COMINGS, DEED_CARDS, PLAYER_CARDS } from '../../packages/client/src/entities/player.ts';
+import { COMINGS, DEED_CARDS, PLAYER_CARDS, UPGRADED } from '../../packages/client/src/entities/player.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
 import { CROPS, ENEMIES, Ev, Shot, type CropKind, type EnemyKind } from '../../packages/shared/src/index.ts';
 
@@ -45,7 +45,7 @@ export function rows(): Row[] {
     acts('Disparo', { [`${name}.spent`]: SHOT_CARDS[kind].spent });
   }
   add('Jugador', PLAYER_CARDS[0].sounds);
-  acts('Jugador', { ...DEED_CARDS, ...COMINGS });
+  acts('Jugador', { ...DEED_CARDS, ...COMINGS, upgraded: UPGRADED });
   // The blows and the death of each enemy, the plant that wakes up and what the beast eats are already in their cards.
   for (const [name, type] of Object.entries(Ev))
     if (type !== Ev.Kill && type !== Ev.Hit && type !== Ev.Awaken && type !== Ev.Feed)

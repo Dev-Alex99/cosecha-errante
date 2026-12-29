@@ -58,6 +58,12 @@ export const SCREEN_CARDS = {
     },
   },
   full: { sound: 'full', motion: swell },
+  /** The team has one sap more. */
+  sap: { sound: 'sap', motion: swell },
+  /** There is an upgrade to choose, and it waits. */
+  offer: { sound: 'offer', motion: swell },
+  /** One of the cards is chosen. What it does is seen on whoever takes it. */
+  take: { sound: 'accept', motion: press },
   heartLow: { sound: 'heartLow', motion: 'css' },
   // Its belly, as when it asks for food.
   foodLow: { sound: 'beastRumble', motion: 'css' },

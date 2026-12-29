@@ -16,7 +16,8 @@ export interface PauseParts {
 export function setUpPause({ canOpen, describe, openVolume, leave, onChange }: PauseParts): void {
   const dialog = $<HTMLDialogElement>('#pause');
   addEventListener('keydown', (e) => {
-    if (!isKey('pause', e.code)) return;
+    // It has already closed something smaller.
+    if (!isKey('pause', e.code) || e.defaultPrevented) return;
     // Held down it would close what it has just opened.
     if (e.repeat) e.preventDefault();
     if (e.repeat || !canOpen()) return;

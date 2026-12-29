@@ -88,6 +88,9 @@ export const aimOf = (byte: number): number => (byte / 255) * Math.PI * 2 - Math
 /** Over whatever they are doing when a blow reaches them. Its event says the rest. */
 export const PLAYER_HURT: { clip: ClipName } = { clip: 'player.hurt' };
 
+/** Whoever has just taken an upgrade: everybody sees it. */
+export const UPGRADED: Act = { show: null, clip: 'sap.taken', sound: 'upgrade' };
+
 /** Those who come into the game, leave it, lose the connection and come back. Seen from the others. */
 export const COMINGS = {
   join: { show: null, clip: 'player.join', sound: 'join' },

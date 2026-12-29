@@ -149,7 +149,7 @@ export const MADE_OF_WOOD = {
   // What it eats: a dry bite and the breath that it takes away, or something big that takes long to chew.
   feedChili: {
     ...COMMON,
-    gain: 0,
+    gain: 3.5,
     seconds: 1.1,
     voices: 1,
     gap: 120,
@@ -165,7 +165,7 @@ export const MADE_OF_WOOD = {
   },
   feedPumpkin: {
     ...COMMON,
-    gain: 0,
+    gain: -2,
     seconds: 1.3,
     voices: 1,
     gap: 120,

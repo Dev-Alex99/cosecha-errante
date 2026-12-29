@@ -76,6 +76,9 @@ describe('escenarios', () => {
   it('en boca, cada cultivo se nota en la bestia, y luego se hace de noche', () => {
     const w = buildWorld(SCENARIOS.boca);
     const { food, beastHp } = w;
+    // Nobody bothers whoever comes to see it, and there is enough to give it more than one of each.
+    expect(w.enemies).toEqual([]);
+    expect(Math.min(...w.stock)).toBeGreaterThan(1);
     for (const crop of Object.values(Crop)) {
       w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop });
       for (let i = 0; i < PLAYER.interactCooldown; i++) w.step();

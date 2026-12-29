@@ -1,5 +1,5 @@
 import { CROPS, ENEMIES, EnemyKind, Ev, Shot, Crop } from '../../packages/shared/src/index.ts';
-import { BEAST_CLIPS, BEAST_GESTURES, STEP, beast, heart } from '../../packages/client/src/entities/beast.ts';
+import { BEAST_CLIPS, BEAST_GESTURES, DUST, STEP, beast, heart } from '../../packages/client/src/entities/beast.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
@@ -84,6 +84,7 @@ export function looks(): Look[] {
   each('Bestia', BEAST_CLIPS);
   each('Bestia', BEAST_GESTURES);
   add('Bestia', 'step', ofAct(STEP));
+  add('Bestia', 'dust', ofClip(DUST));
   for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);

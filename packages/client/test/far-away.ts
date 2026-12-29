@@ -64,7 +64,7 @@ export function farAway({ mates = 0 } = {}) {
     undo: (seq: number) => void undone.push(seq),
     hurtShake() {},
   };
-  const hud = { update() {}, banner() {}, hand() {} };
+  const hud = { update() {}, clear() {}, banner() {}, hand() {} };
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   /** Where each input left the body on the server. */
   const reached = new Map<number, Spot>();

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { BARN, CHILI_CONE, Crop, EnemyKind, Ev, type EnemyView, type Snapshot } from '@ce/shared';
-import { alarmText, nestText, newsOf, spillText, storeText } from '../src/alerts.ts';
+import { alarmText, isTight, nestText, newsOf, spillText, storeText } from '../src/alerts.ts';
 
 it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () => {
   const with_ = (...enemies: Partial<EnemyView>[]): Snapshot =>
@@ -13,9 +13,25 @@ it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () =>
   expect(alarmText(with_(chili, tick, corn))).toBe('¡2 plantas van al corazón! Acércate');
 });
 
-it('dice cuánto hay en el almacén y, lleno, qué pasa con lo demás', () => {
-  expect(storeText([2, 1, 0])).toBe(`Almacén 3/${BARN}`);
-  expect(storeText([BARN - 1, 1, 0])).toBe('Almacén lleno · lo que no cabe cae al suelo y dura 25 s');
+it('dice cuánto hay en el almacén y, cuando algo no cabe, qué pasa con ello', () => {
+  expect(storeText([2, 1, 0], false)).toBe(`Almacén 3/${BARN}`);
+  expect(storeText([BARN, 0, 0], false)).toBe(`Almacén ${BARN}/${BARN}`);
+  expect(storeText([BARN - 1, 0, 0], true)).toBe(
+    `Almacén ${BARN - 1}/${BARN} · lo que no cabe cae al suelo y dura 25 s`,
+  );
+});
+
+it('el almacén lleno solo importa si hay algo que no cabe', () => {
+  const full = [BARN - 1, 1, 0],
+    almost = [BARN - 2, 1, 0];
+  // As a game starts.
+  expect(isTight(full, 0, 0)).toBe(false);
+  expect(isTight(full, 0, 1)).toBe(true);
+  expect(isTight(full, 1, 0)).toBe(true);
+  // What fits is not news, and what is on the ground can be picked up.
+  expect(isTight(almost, 1, 0)).toBe(false);
+  expect(isTight(almost, 0, 1)).toBe(false);
+  expect(isTight(almost, 0, 2)).toBe(true);
 });
 
 it('antes de cosechar dice lo que no cabe', () => {

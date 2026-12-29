@@ -41,6 +41,16 @@ for (const el of document.querySelectorAll<HTMLElement>('[data-keys]'))
     .map((action) => keyName(action as Action))
     .join('');
 
+// Nobody can ask for a keyboard, but whoever has a mouse or a touchpad has one. Without any pointer at all there is no
+// notice: some remote desktops do not tell of theirs. A mouse can also come later.
+const touch = matchMedia('(any-pointer: coarse)'),
+  mouse = matchMedia('(any-pointer: fine)');
+const askForMouse = (): void => {
+  $('#needsMouse').hidden = mouse.matches || !touch.matches;
+};
+for (const pointer of [touch, mouse]) pointer.addEventListener('change', askForMouse);
+askForMouse();
+
 const view = new View();
 try {
   await view.init($('#stage'));
@@ -216,6 +226,7 @@ const seat = savedSeat();
 if (seat && (!invitation || invitation === seat.code)) online({ t: 'resume', ...seat });
 
 // With the tab hidden, browsers give few frames or none. What that means for the game is decided in `Game.frame`.
+const showsFps = new URLSearchParams(location.search).has('fps');
 let last = performance.now(),
   frames = 0,
   since = last;
@@ -225,7 +236,7 @@ function loop(now: number): void {
   if (game) game.frame(dt);
   else view.render(dt, null);
   frames++;
-  if (now - since >= 1000) {
+  if (showsFps && now - since >= 1000) {
     hud.stats(`${Math.round((frames * 1000) / (now - since))} fps`);
     frames = 0;
     since = now;

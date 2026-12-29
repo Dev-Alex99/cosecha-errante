@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Crop, EnemyKind, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
+import { storeText } from '../src/alerts.ts';
 import { Hud, mark } from '../src/hud.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -24,6 +25,11 @@ function element() {
       contains: (name: string) => classes.has(name),
     },
     setAttribute() {},
+    replaceChildren() {},
+    /** As wide as what it says. */
+    getBoundingClientRect(this: { textContent: string }) {
+      return { left: 0, top: 0, right: this.textContent.length * 10, bottom: 20 };
+    },
     append() {},
     getContext: () => ({ drawImage() {} }),
     animate(...how: unknown[]) {
@@ -58,10 +64,10 @@ function table() {
   w.start();
   const player = w.players.get(0)!;
   /** What is noticed after changing that. */
-  const see = (change: () => void = () => {}): string[] => {
+  const see = (change: () => void = () => {}, tight = false): string[] => {
     heard.length = 0;
     change();
-    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '');
+    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', tight);
     return [...heard];
   };
   return { hud, w, player, see };
@@ -92,14 +98,45 @@ it('una planta sin atender avisa una vez', () => {
   expect(see(() => (w.enemies.length = 0))).toEqual([]);
 });
 
-it('el almacén dice lo que entra, lo que sale y cuándo se llena', () => {
+it('el almacén dice lo que entra y lo que sale', () => {
   const { w, see } = table();
   w.stock.splice(0, 3, 4, 3, 2);
   see();
   expect(see(() => w.stock[Crop.Chili]--)).toEqual(['spend']);
-  expect(see(() => (w.stock[Crop.Chili] += 2))).toEqual(['full', 'gain']);
+  expect(see(() => (w.stock[Crop.Chili] += 2))).toEqual(['gain']);
   expect(see()).toEqual([]);
-  expect(see(() => w.stock[Crop.Corn]--)).toEqual(['spend']);
+});
+
+it('una partida empieza con el almacén lleno y sin avisos: solo avisa, una vez, de lo que no cabe', () => {
+  const { w, see } = table();
+  const warns = (): boolean => document.querySelector('#store')!.classList.contains('full');
+  expect(see()).toEqual([]);
+  expect(warns()).toBe(false);
+  const says = (): string => document.querySelector('#store')!.textContent;
+  expect(says()).toBe(storeText(w.stock, false));
+  expect(see(() => {}, true)).toEqual(['full']);
+  expect(warns()).toBe(true);
+  expect(says()).toBe(storeText(w.stock, true));
+  expect(see(() => {}, true)).toEqual([]);
+  expect(see()).toEqual([]);
+  expect(warns()).toBe(false);
+});
+
+it('sabe hasta dónde llega cada parte de la interfaz cuando cambia lo que dice', () => {
+  const { hud, w, see } = table();
+  vi.stubGlobal('innerWidth', 1280);
+  vi.stubGlobal('innerHeight', 720);
+  const veiled = (): boolean => {
+    hud.clear({ me: 0, x: 150, y: 10, b: decodeSnapshot(encodeSnapshot(w)) }, { x: 0, y: 0, scale: 1 });
+    return document.querySelector('#hint')!.classList.contains('veiled');
+  };
+  w.enemies = [];
+  see();
+  expect(veiled()).toBe(false);
+  hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, 'x'.repeat(16), false);
+  expect(veiled()).toBe(true);
+  hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false);
+  expect(veiled()).toBe(false);
 });
 
 it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {

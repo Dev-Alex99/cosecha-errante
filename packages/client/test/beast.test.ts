@@ -183,6 +183,10 @@ it('el fuego de su boca y las chispas de su nariz alumbran mientras se ven', () 
   ]);
   expect(seen(runs, BREATH.from)).toEqual([true, false]);
   expect(seen(runs, BREATH.to)).toEqual([false, true]);
+  expect(seen(runs, BREATH.from - 1)).toEqual([false, false]);
+  expect(seen(runs, BREATH.to, 'eatPumpkin')).toEqual([false, false]);
+  draw(runs, 5);
+  expect(lit).toContain(SPARKS);
   // Nothing else that it eats burns.
   expect(seen(still, BREATH.from, 'eatPumpkin')).toEqual([false, false]);
 });

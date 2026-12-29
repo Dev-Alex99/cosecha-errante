@@ -56,7 +56,7 @@ async function loadVersion(name: string, root: string, dist: string): Promise<Ve
  * Runs in the page. Puts in place of the interface a copy that does not move, and hides the drawing. What is halfway
  * through an animation cannot be photographed: with the same bar at the same length, Chrome paints its edge in two ways.
  */
-async function showStill(): Promise<void> {
+export async function showStill(): Promise<void> {
   const shown = [...document.body.children].filter((one) => one instanceof HTMLElement);
   const screens = shown.filter(({ id }) => id !== 'stage');
   const moving = document.getAnimations().map(({ effect }) => effect as KeyframeEffect);
@@ -69,6 +69,8 @@ async function showStill(): Promise<void> {
       for (const effect of moving.filter(({ target, pseudoElement }) => target === original && !pseudoElement))
         for (const name of Object.keys(effect.getKeyframes()[0]))
           if (name in part.style) Object.assign(part.style, { [name]: Reflect.get(getComputedStyle(original), name) });
+      // Of all those with the same name only one can be chosen, and it would be the one of the copy.
+      if (part instanceof HTMLInputElement) part.name = '';
       // The copy of an icon is empty.
       if (original instanceof HTMLCanvasElement && original.width > 0)
         (part as HTMLCanvasElement).getContext('2d')!.drawImage(original, 0, 0);

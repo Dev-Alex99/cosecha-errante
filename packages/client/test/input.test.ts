@@ -124,6 +124,9 @@ it('lo pulsado justo antes de dejar de jugar no sale al volver, aunque nadie lo 
   // Whoever still holds the key says so again, as keyboards do.
   d.key('keydown', 'KeyD');
   expect(d.controls.sample()).toMatchObject({ mx: 127, buttons: 0 });
+  // To go on playing is not to start again.
+  d.controls.enabled = true;
+  expect(d.controls.sample().mx).toBe(127);
 });
 
 it('lo pulsado antes de ocultar la pestaña no sale al volver', () => {

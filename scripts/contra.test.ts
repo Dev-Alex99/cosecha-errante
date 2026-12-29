@@ -4,7 +4,7 @@ import { PNG } from 'pngjs';
 import type { Browser } from 'puppeteer-core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { ROOT, unpackGame } from './repetir/versions.ts';
-import { contra, type Report } from './ver/contra.ts';
+import { contra, showStill, type Report } from './ver/contra.ts';
 import { changeBetween, type Still } from './ver/film.ts';
 import { parseContest, parseSteps } from './ver/options.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
@@ -132,6 +132,22 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     for (const file of ['distinto.png', 'interfaz.png', 'base.png', 'aqui.png'])
       expect(existsSync(join(OUT, 'pixel/granja', file))).toBe(true);
     expect(ok).toBe(false);
+  });
+
+  it.concurrent('the copy of the interface that is photographed changes nothing in the game', async () => {
+    const opened = await sharedBrowser();
+    try {
+      const page = await opened.tabs.newPage();
+      await page.setContent('<p><input type="radio" name="one" checked><input type="radio" name="one"></p>');
+      await page.evaluate(() => Object.assign(window, { __ver: { shown: () => Promise.resolve() } }));
+      const chosen = () => page.$$eval('input', (all) => all.map(({ checked }) => checked));
+      await page.evaluate(showStill);
+      expect(await chosen()).toEqual([true, false, true, false]);
+      await page.evaluate(() => document.dispatchEvent(new Event('still-seen')));
+      expect(await chosen()).toEqual([true, false]);
+    } finally {
+      await opened.close();
+    }
   });
 
   it.concurrent('when a version fails, says which one and does not wait for it', async () => {

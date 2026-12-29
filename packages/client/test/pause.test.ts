@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Difficulty, Phase } from '@ce/shared';
+import { StateSounds } from '../src/sound/states.ts';
 import { table } from './table.ts';
 
 beforeEach(() => {
@@ -61,5 +62,17 @@ describe('la pausa', () => {
     expect(drawn.length).toBe(frames + 30);
     expect(sent).toHaveBeenCalledTimes(30);
     expect(asked.still).toBe(0);
+  });
+
+  it('los avisos cortados siguen solo si la partida estuvo detenida', () => {
+    const resume = vi.spyOn(StateSounds.prototype, 'resume');
+    const { link, game } = table();
+    for (const on of [true, false]) game.pause(on);
+    link.waits = true;
+    for (const on of [false, true, true]) game.pause(on);
+    expect(resume).not.toHaveBeenCalled();
+    for (const on of [false, false]) game.pause(on);
+    expect(resume).toHaveBeenCalledTimes(1);
+    resume.mockRestore();
   });
 });

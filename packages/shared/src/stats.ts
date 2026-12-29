@@ -18,7 +18,7 @@ const BASE = {
   bombRadius: BOMB.radius,
 };
 
-export type PlayerStats = Record<keyof typeof BASE, number>;
+export type PlayerStats = Readonly<Record<keyof typeof BASE, number>>;
 
 /**
  * Those counted in ticks are whole and at least 1: the client receives the time left as a whole number, so with a
@@ -37,10 +37,16 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
 };
 const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 
+/** Each player asks for theirs in every tick, and a list of upgrades never changes: whoever takes one gets a new list. */
+const known = new WeakMap<readonly UpgradeId[], PlayerStats>();
+
 /** The only place that knows what the upgrades do. The server and the client that predicts call it with the same ids. */
 export function computeStats(upgrades: readonly UpgradeId[]): PlayerStats {
-  const stats: PlayerStats = { ...BASE };
+  const before = known.get(upgrades);
+  if (before) return before;
+  const stats: Record<keyof PlayerStats, number> = { ...BASE };
   for (const id of upgrades) for (const name of NAMES) stats[name] *= UPGRADES[id].stats[name] ?? 1;
   for (const name of NAMES) if (WHOLE[name]) stats[name] = Math.max(1, Math.round(stats[name]));
+  known.set(upgrades, stats);
   return stats;
 }

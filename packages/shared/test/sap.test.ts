@@ -38,7 +38,7 @@ const take = (host: GameHost, id: number, upgrade: UpgradeId): void => host.comm
 /** What everybody is told: only that reaches a client. */
 const told = (host: GameHost): RunState => runState(host.world, 0);
 const offers = (host: GameHost): UpgradeId[][] => told(host).players.map(({ offer }) => offer);
-const taken = (host: GameHost): UpgradeId[][] => told(host).players.map(({ upgrades }) => upgrades);
+const taken = (host: GameHost): (readonly UpgradeId[])[] => told(host).players.map(({ upgrades }) => upgrades);
 
 describe('the sap', () => {
   it('is one for each awakened plant that dies, whoever kills it, and of nothing else that dies', () => {

@@ -18,7 +18,7 @@ export interface RunState {
    * What each one has taken, and what they can take now. The kills are null until the game ends: nobody sees them
    * before, and they change all the time.
    */
-  players: { id: number; upgrades: UpgradeId[]; offer: UpgradeId[]; kills: number | null }[];
+  players: { id: number; upgrades: readonly UpgradeId[]; offer: UpgradeId[]; kills: number | null }[];
 }
 
 export function runState(w: World, leader: number): RunState {

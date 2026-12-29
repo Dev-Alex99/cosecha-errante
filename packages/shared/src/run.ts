@@ -12,8 +12,13 @@ export interface RunState {
   difficulty: Difficulty;
   /** The player who can change the difficulty while nobody plays. */
   leader: number;
-  /** The kills are null until the game ends: nobody sees them before, and they change all the time. */
-  players: { id: number; upgrades: UpgradeId[]; kills: number | null }[];
+  /** Collected by the team: `SAP` says what each amount opens. */
+  sap: number;
+  /**
+   * What each one has taken, and what they can take now. The kills are null until the game ends: nobody sees them
+   * before, and they change all the time.
+   */
+  players: { id: number; upgrades: UpgradeId[]; offer: UpgradeId[]; kills: number | null }[];
 }
 
 export function runState(w: World, leader: number): RunState {
@@ -21,9 +26,11 @@ export function runState(w: World, leader: number): RunState {
   return {
     difficulty: w.difficulty,
     leader,
-    players: Array.from(w.players.values(), ({ id, upgrades, kills }) => ({
+    sap: w.sap,
+    players: Array.from(w.players.values(), ({ id, upgrades, offer, kills }) => ({
       id,
       upgrades,
+      offer,
       kills: ended ? kills : null,
     })),
   };

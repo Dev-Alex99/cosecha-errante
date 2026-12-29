@@ -42,6 +42,7 @@ import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
 import { stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
+import { gainSap, offerUpgrade } from './systems/sap.ts';
 import { changeTeam, hatch, layNests, stepClock, stepSpawns, teamOf, type Wave } from './systems/spawns.ts';
 
 /**
@@ -60,6 +61,8 @@ export class World {
   /** Ticks that the beast will still hurry for. */
   haste = 0;
   distance = 0;
+  /** Collected by the team since the start: see `SAP`. */
+  sap = 0;
   stock: number[] = CROPS.map((crop) => crop.start);
   readonly players = new Map<number, Player>();
   readonly plots: Plot[] = PLOTS.map(() => ({ stage: Stage.Empty, crop: 0, t: 0 }));
@@ -85,6 +88,8 @@ export class World {
     const left = this.bodies.pop();
     const p: Player = left ? { ...left, id, kills: 0, moving: false, absent: false } : this.createPlayer(id);
     this.changeTeam(() => this.players.set(id, p));
+    // As many as the team has opened, also while nobody was in that body.
+    offerUpgrade(this, p);
     return p;
   }
 
@@ -157,6 +162,7 @@ export class World {
     if (!p?.offer.includes(upgrade)) return;
     p.offer = [];
     p.upgrades = [...p.upgrades, upgrade];
+    offerUpgrade(this, p);
   }
 
   applyInput(id: number, input: PlayerInput): void {
@@ -303,6 +309,7 @@ export class World {
     if (killer) killer.kills++;
     const def = ENEMIES[e.kind];
     if (def.family === 'awakened') {
+      gainSap(this);
       const n = CROPS[def.crop].yield * AWAKENED_MULT;
       for (let i = 0; i < n; i++) this.dropPickup(def.crop, e.x, e.y);
     } else if (def.family === 'parasite' && this.random() < LOOT_CHANCE)

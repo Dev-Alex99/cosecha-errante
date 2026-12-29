@@ -114,6 +114,11 @@ export const RESTLESS_MULT = 2;
 export const AWAKENED_MULT = 3;
 /** `leash`: with nobody this close, an awakened plant goes for the heart. `bite`: life each bite takes from it. */
 export const AWAKENED = { leash: 120, bite: 10 } as const;
+/**
+ * Each awakened plant that dies leaves one, for the whole team. With each of these amounts since the start, everybody
+ * takes one upgrade more.
+ */
+export const SAP = { opens: [2, 5, 9] } as const;
 /** How often a dead parasite leaves a crop. */
 export const LOOT_CHANCE = 0.25;
 

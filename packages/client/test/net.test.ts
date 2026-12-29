@@ -302,10 +302,11 @@ describe('en solitario', () => {
     l.send({ t: 'start' });
     got.length = 0;
     l.update(0.034);
-    expect(got).toEqual(['snapshot']);
+    // There is an offer, and nothing taken.
+    expect(got).toEqual(['[]', 'snapshot']);
     expect(phase).toBe(Phase.Playing);
     l.send({ t: 'upgrade', upgrade: Upgrade.Trial });
     l.update(0.034);
-    expect(got).toEqual(['snapshot', `[${Upgrade.Trial}]`, 'snapshot']);
+    expect(got).toEqual(['[]', 'snapshot', `[${Upgrade.Trial}]`, 'snapshot']);
   });
 });

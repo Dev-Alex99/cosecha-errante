@@ -74,7 +74,7 @@ export interface Player {
   kills: number;
   /** What they have taken. `computeStats` says what it changes. */
   upgrades: UpgradeId[];
-  /** What they can take now: one of these. Nothing offers any yet. */
+  /** What they can take now: one of these. It waits, the same, until they take one. */
   offer: UpgradeId[];
 }
 

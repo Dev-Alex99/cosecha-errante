@@ -9,7 +9,7 @@ export const bomb: ShotDef = {
   predicted: true,
   land(w, s) {
     const { bombRadius } = w.statsOf(s.owner);
-    w.emit(Ev.Boom, s.x, s.y, 0);
+    w.emit(Ev.Boom, s.x, s.y, Math.round(bombRadius - BOMB.radius));
     for (const e of w.targets()) {
       const dx = e.x - s.x,
         dy = e.y - s.y;

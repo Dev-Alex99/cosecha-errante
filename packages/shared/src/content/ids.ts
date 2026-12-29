@@ -32,6 +32,6 @@ export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
 export const Shot = { Pebble: 0, Kernel: 1, Bomb: 2, Spit: 3, EnemyKernel: 4 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 
-/** What a player takes during a game. The real ones start at 0; the last one is only for the tests. */
-export const Upgrade = { Trial: 255 } as const;
+/** What a player takes during a game. Free from 3; the last one is only for the tests. */
+export const Upgrade = { HardGrain: 0, LongEmber: 1, HeavyPulp: 2, Trial: 255 } as const;
 export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];

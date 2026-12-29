@@ -199,6 +199,25 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     expect(wrong).toEqual([]);
   });
 
+  it('what the clock says moves nothing: the browser would keep a note of each time', async ({
+    expect,
+    live: { page },
+  }) => {
+    const places = await page.evaluate(() => {
+      document.querySelector('#menu')!.toggleAttribute('hidden', true);
+      document.querySelector('#hud')!.toggleAttribute('hidden', false);
+      return ['Día 1 · anochece en 9s', 'Noche 12 · amanece en 34s', '¡La bestia no camina: tiene hambre!'].map(
+        (text) => {
+          const clock = document.querySelector('#clock')!;
+          clock.textContent = text;
+          const { x, y, width, height } = clock.getBoundingClientRect();
+          return `${x} ${y} ${width} ${height}`;
+        },
+      );
+    });
+    expect(new Set(places).size).toBe(1);
+  });
+
   it.for([
     [1280, 720],
     [1920, 1080],
@@ -220,6 +239,14 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
         await expect.poll(live.tick).toBeGreaterThan(tick + 6);
       };
       await put(ring);
+      // The camera is still on its way to the player when the game starts.
+      let before = '';
+      const hasStopped = async (): Promise<boolean> => {
+        const last = before;
+        before = await page.evaluate(() => JSON.stringify(window.__ce!.view.screenToWorld(0, 0)));
+        return before === last;
+      };
+      await expect.poll(hasStopped, { interval: 200 }).toBe(true);
       const over = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
       expect(PARTS.filter((_, i) => over[i].covers)).toEqual([]);
       await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));

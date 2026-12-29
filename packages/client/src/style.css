@@ -267,10 +267,12 @@ input[type='range'] {
   grid-area: beast;
   width: 10.5rem;
 }
+/* As wide as the longest that the clock says: it changes all the time, and its place does not. */
 #trip {
   grid-area: trip;
   justify-self: end;
   justify-items: end;
+  width: min(14rem, 100%);
   text-align: right;
 }
 #route {
@@ -296,7 +298,7 @@ input[type='range'] {
   background: var(--gold);
 }
 #clock {
-  font-size: 1.1rem;
+  justify-self: stretch;
 }
 .bar {
   position: relative;
@@ -547,7 +549,7 @@ input[type='range'] {
     width: 100%;
   }
   #trip {
-    justify-self: stretch;
+    width: 100%;
   }
   #slots {
     justify-self: center;

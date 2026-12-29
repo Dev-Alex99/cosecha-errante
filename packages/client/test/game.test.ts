@@ -9,7 +9,6 @@ import {
   EnemyKind,
   Ev,
   MOUTH,
-  OFFERED,
   PLOTS,
   Shot,
   Stage,
@@ -25,7 +24,7 @@ import type { Act } from '../src/entities/card.ts';
 import { SWALLOWS, beast } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS } from '../src/entities/index.ts';
-import { UPGRADED, deedCard } from '../src/entities/player.ts';
+import { deedCard } from '../src/entities/player.ts';
 import { onlyKnown } from '../src/known.ts';
 import { table } from './table.ts';
 
@@ -390,35 +389,6 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
   expect(game.stats).toEqual(computeStats([]));
   run([250, Upgrade.Trial], []);
   expect(game.stats).toEqual(computeStats([Upgrade.Trial]));
-});
-
-it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien entra', () => {
-  const { host, game, shown, deliver } = table();
-  host.world.addPlayer(1).mover.x = -90;
-  const run = (...players: [id: number, upgrades: number][]): void =>
-    game.updateRun({
-      difficulty: Difficulty.Normal,
-      leader: 0,
-      sap: 5,
-      players: players.map(([id, count]) => ({ id, upgrades: OFFERED.slice(0, count), offer: [] })),
-    });
-  const seen = (): number => shown.splice(0).filter((act) => act === UPGRADED).length;
-  game.welcome(0, 2);
-  run([0, 1]);
-  deliver(4);
-  run([0, 1], [1, 2]);
-  expect(seen()).toBe(0);
-  run([0, 1], [1, 3]);
-  expect([seen(), places.upgrade.x]).toEqual([1, -90]);
-  run([0, 2], [1, 3]);
-  expect([seen(), places.upgrade.x]).toEqual([1, (game as unknown as { mover: { x: number } }).mover.x]);
-  run([0, 2], [1, 3]);
-  // Another game.
-  run([0, 0], [1, 0]);
-  expect(seen()).toBe(0);
-  game.welcome(0, 2);
-  run([0, 3], [1, 3]);
-  expect(seen()).toBe(0);
 });
 
 it('dibuja el movimiento entre dos snapshots, no a saltos de uno a otro', () => {

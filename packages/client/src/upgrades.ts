@@ -1,5 +1,6 @@
 import { OFFERED, SAP, UPGRADES, computeStats, type RunState, type UpgradeId } from '@ce/shared';
 import type { Card } from './cards.ts';
+import { onlyKnownRun } from './known.ts';
 import { UPGRADE_CARDS, type OfferedId } from './entities/index.ts';
 
 /** What a player has of the sap, as the interface tells it. */
@@ -15,7 +16,8 @@ export interface Standing {
 const isOffered = (id: UpgradeId): id is OfferedId => OFFERED.includes(id);
 
 /** `asked`: what they have already asked for, while the server does not answer. */
-export function standingOf({ sap, players }: RunState, me: number, asked: UpgradeId | null): Standing {
+export function standingOf(run: RunState, me: number, asked: UpgradeId | null): Standing {
+  const { sap, players } = onlyKnownRun(run);
   const { upgrades = [], offer = [] } = players.find(({ id }) => id === me) ?? {};
   const opened = SAP.opens.filter((amount) => sap >= amount).length;
   const pending = asked !== null && offer.includes(asked);

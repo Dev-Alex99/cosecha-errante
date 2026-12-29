@@ -15,9 +15,20 @@ import {
 import type { Assets } from '../src/art/atlas.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { ENEMY_CARDS, UPGRADE_CARDS } from '../src/entities/index.ts';
+import { UPGRADED } from '../src/entities/player.ts';
 import { Icons } from '../src/icons.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { standingOf } from '../src/upgrades.ts';
+import { table } from './table.ts';
+
+const places = vi.hoisted((): Record<string, { x?: number }> => ({}));
+vi.mock('../src/sound/audio.ts', () => ({
+  play: (cue: string, from: { x?: number } = {}) => void (places[cue] = { x: from.x }),
+  silence() {},
+  setScene() {},
+  listenFrom() {},
+  prepare() {},
+}));
 
 const { HardGrain, LongEmber, HeavyPulp } = Upgrade;
 const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState => ({
@@ -47,6 +58,8 @@ it('cuenta lo que espera a quien mira, y lo que ya tiene', () => {
   expect(standingOf(run(9, [HardGrain], offer), 0, null)).toMatchObject({ waiting: 0, taken: [HeavyPulp], cards: [] });
   // The game has already forgotten them, or does not know them yet.
   expect(standingOf(run(9, [], offer), 3, null)).toMatchObject({ waiting: 0, taken: [], cards: [] });
+  const strange = [250 as UpgradeId];
+  expect(standingOf(run(2, strange, strange), 1, null)).toMatchObject({ taken: [], cards: [] });
   expect(standingOf(run(2, [Upgrade.Trial], [Upgrade.Trial]), 1, null)).toMatchObject({ taken: [], cards: [] });
 });
 
@@ -104,4 +117,45 @@ it('cada dibujo de la página borra el de antes, y el nuevo tiene el sitio que s
   icons.paint(icons.make('upgrade.longEmber', 20), 'upgrade.hardGrain');
   vi.unstubAllGlobals();
   expect(done).toEqual(['clear', '20x20 at 5,3', 'clear', '20x20 at 5,3']);
+});
+
+it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien entra', () => {
+  vi.stubGlobal('document', { hidden: false });
+  const { host, game, shown, controls, deliver } = table();
+  host.world.addPlayer(1).mover.x = -90;
+  const run = (...players: [id: number, upgrades: number][]): void =>
+    game.updateRun({
+      difficulty: Difficulty.Normal,
+      leader: 0,
+      sap: 5,
+      players: players.map(([id, count]) => ({ id, upgrades: OFFERED.slice(0, count), offer: [] })),
+    });
+  const seen = (): number => shown.splice(0).filter((act) => act === UPGRADED).length;
+  game.welcome(0, 2);
+  run([0, 1]);
+  deliver(4);
+  run([0, 1], [1, 2]);
+  expect(seen()).toBe(0);
+  run([0, 1], [1, 3]);
+  expect([seen(), places.upgrade.x]).toEqual([1, -90]);
+  // Where they see themselves, which is not yet where the server has them.
+  controls.mx = 127;
+  for (let i = 0; i < 6; i++) game.frame(1 / 30);
+  run([0, 2], [1, 3]);
+  const { mover } = game as unknown as { mover: { x: number } };
+  expect(mover.x).toBeGreaterThan(game.latest!.players[0].x + 5);
+  expect([seen(), places.upgrade.x]).toEqual([1, mover.x]);
+  run([0, 2], [1, 3]);
+  // Nobody looks at the page, and it would come out later.
+  vi.stubGlobal('document', { hidden: true });
+  run([0, 3], [1, 3]);
+  expect(seen()).toBe(0);
+  vi.stubGlobal('document', { hidden: false });
+  // Another game.
+  run([0, 0], [1, 0]);
+  expect(seen()).toBe(0);
+  game.welcome(0, 2);
+  run([0, 3], [1, 3]);
+  expect(seen()).toBe(0);
+  vi.unstubAllGlobals();
 });

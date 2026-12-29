@@ -201,6 +201,28 @@ describe('snapshot', () => {
     }
   });
 
+  it('no lleva ni un byte de más: cada disparo son 52 bits', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    const size = (shots: number): number => {
+      const one = { kind: Shot.Spit, owner: NO_OWNER, x: 1, y: 2, vx: 0, vy: 0, life: 3, damage: 1 };
+      Object.assign(w, { enemies: [], pickups: [], events: [] });
+      w.projectiles = Array.from({ length: shots }, (_, i) => ({ ...one, id: i + 1 }));
+      return encodeSnapshot(w).byteLength;
+    };
+    // Without any, half a byte is left over.
+    expect([1, 2, 3].map((shots) => size(shots) - size(0))).toEqual([6, 13, 19]);
+  });
+
+  it('uno que falla a medias no estropea el siguiente', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    const good = encodeSnapshot(w).slice();
+    const { enemies } = w;
+    w.enemies = [{ ...enemies[0], kind: 29 as EnemyKind }];
+    expect(() => encodeSnapshot(w)).toThrow(TypeError);
+    w.enemies = enemies;
+    expect(encodeSnapshot(w)).toEqual(good);
+  });
+
   it('uno cortado no se lee a medias', () => {
     const bytes = encodeSnapshot(buildWorld(SCENARIOS['cuatro-jugadores']));
     expect(() => decodeSnapshot(bytes.slice(0, -2))).toThrow(RangeError);

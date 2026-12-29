@@ -1,6 +1,6 @@
 import type { Container, Sprite } from 'pixi.js';
 import type { Assets, ClipName, SpriteName } from '../art/atlas.ts';
-import { addSprite } from './layers.ts';
+import { addSprite, crisp } from './layers.ts';
 import type { Flash, Lights } from './lights.ts';
 import { lerp } from './moment.ts';
 
@@ -28,7 +28,8 @@ export class Fx {
   /** The input that what comes next is for, while nobody knows whether the server agrees. 0 if there is nothing to know. */
   guess = 0;
   private readonly particles: Particle[] = [];
-  private readonly spare: Sprite[] = [];
+  /** Those of the drawings, which are crisp, and the rest. */
+  private readonly spare = { drawn: [] as Sprite[], made: [] as Sprite[] };
   private readonly assets: Assets;
   private readonly layer: Container;
   private readonly lights: Lights;
@@ -55,8 +56,12 @@ export class Fx {
     o: Partial<Omit<Particle, 's' | 'guess'>> & { tint?: number },
   ): void {
     if (this.particles.length >= MAX_PARTICLES) return;
-    const s = this.spare.pop() ?? addSprite(this.layer, this.assets.sprite('px'));
-    s.texture = this.assets.sprite(name);
+    const texture = this.assets.sprite(name);
+    // The name of a clip says its entity too.
+    const s = name.includes('.')
+      ? (this.spare.drawn.pop() ?? crisp(addSprite(this.layer, texture)))
+      : (this.spare.made.pop() ?? addSprite(this.layer, texture));
+    s.texture = texture;
     s.visible = true;
     s.position.set(x, y);
     s.tint = o.tint ?? 0xffffff;
@@ -105,7 +110,7 @@ export class Fx {
       p.life -= dt;
       if (p.life <= 0) {
         p.s.visible = false;
-        this.spare.push(p.s);
+        this.spare[p.s.roundPixels ? 'drawn' : 'made'].push(p.s);
         this.particles[i] = this.particles[this.particles.length - 1];
         this.particles.pop();
         continue;

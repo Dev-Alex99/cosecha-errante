@@ -6,7 +6,7 @@ import { CROP_CARDS } from '../entities/index.ts';
 import { SOIL } from '../entities/land.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
-import { addSprite, type Scene } from './layers.ts';
+import { addSprite, crisp, type Scene } from './layers.ts';
 import { arrived, lerp, present, type FrameData } from './moment.ts';
 
 /** The plots with what grows in them, and the crops lying on the shell. */
@@ -23,7 +23,7 @@ export class Farm {
     this.scene = scene;
     const { assets, layers } = scene;
     for (const { x, y } of PLOTS) {
-      const soil = addSprite(layers.soil, assets.sprite(SOIL.dry));
+      const soil = crisp(addSprite(layers.soil, assets.sprite(SOIL.dry)));
       soil.position.set(x, y);
       this.soils.push(soil);
       this.plants.push(new Figure(layers, assets.sprite('px')));

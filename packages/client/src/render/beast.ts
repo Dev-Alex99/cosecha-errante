@@ -7,7 +7,7 @@ import { LANDSCAPE } from '../entities/land.ts';
 import { createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
-import { addSprite, type Scene } from './layers.ts';
+import { addSprite, crisp, type Scene } from './layers.ts';
 import { arrived, moodOf, stepsAt, type Moment } from './moment.ts';
 
 const LEGS = [
@@ -51,7 +51,7 @@ export class Beast {
     const { assets, layers } = scene;
     for (let i = 0; i < 34; i++) {
       const kinds = assets.clip(LANDSCAPE[i % LANDSCAPE.length]).layers.body!;
-      const s = addSprite(layers.land, kinds[i % kinds.length]!.texture);
+      const s = crisp(addSprite(layers.land, kinds[i % kinds.length]!.texture));
       s.position.set(rnd(-FAR.x, FAR.x), rnd(-FAR.y, FAR.y));
       this.props.push(s);
     }

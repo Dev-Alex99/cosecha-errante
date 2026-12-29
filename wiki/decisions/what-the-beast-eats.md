@@ -45,9 +45,9 @@ Esta tabla es de antes de que `adaptativa` y las demás supieran [cuándo dar el
 
 - Se eligió la penúltima porque usa solo lo que enseña la luna de la barra de la travesía: `atNightfall`, la misma función para el bot y para la interfaz. Mirar también las noches de después gana quizá algo más, pero esa cuenta no la ve ningún jugador.
 - Guardar el chile pesa tanto como darlo a tiempo: la regla sin guardarlo no mejora nada.
-- Con la regla escrita ya en el bot, las tablas completas dan 93 87 87 91 y 96 83 90 87 (semillas 10 y 11). Ninguna regla fija gana más.
+- Con la regla escrita ya en el bot y la luna corregida, las tablas completas dan 93 87 90 91 y 96 84 89 88 (semillas 10 y 11). Ninguna regla fija gana más.
 - `sinChile` (nunca chile, sí calabaza) ganaba en solitario el 97% frente al 86 de `adaptativa`; en `main`, 96 frente a 85. Ahora son 97 y 98 frente a 93 y 96: con las 400 partidas juntas, 97,5 frente a 94,5, que roza lo que explica el azar (z = 2,2; la tabla avisa desde 3,3). Con más jugadores pierde: 64 63 53 y 66 58 49.
-- `nidosYa` con 3 jugadores ganaba más que `adaptativa` (95 y 93 frente a 83 y 81). Con la regla nueva quedan igual: 87 y 91 frente a 87 y 90.
+- `nidosYa` con 3 jugadores ganaba más que `adaptativa` (95 y 93 frente a 83 y 81). Con la regla nueva quedan igual: 90 y 92 frente a 90 y 89.
 - Tampoco sirvió esperar a que esté bien alimentada para darle el chile, ni ir a la boca solo por el efecto: perdían hasta 30 puntos en solitario o con 2, y con más no ganaban.
 - Darle todo el chile gana el 57, 33, 2 y 0%, y no darle nunca chile ni calabaza, el 52, 63, 64 y 43%.
 

@@ -169,6 +169,33 @@ it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {
   expect(heard).toEqual(['offline', 'online']);
 });
 
+it('con la partida detenida un cartel no caduca: después dura lo que le quedaba', () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', globalThis);
+  try {
+    const { hud } = table();
+    const shown = (): boolean => document.querySelector('#banner')!.classList.contains('show');
+    hud.banner('Cae la noche 1', 2);
+    vi.advanceTimersByTime(1500);
+    hud.hold(true);
+    vi.advanceTimersByTime(60_000);
+    expect(shown()).toBe(true);
+    hud.hold(false);
+    vi.advanceTimersByTime(499);
+    expect(shown()).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(shown()).toBe(false);
+    // One that had already gone does not come back, nor makes the next one shorter.
+    hud.hold(true);
+    hud.hold(false);
+    hud.banner('Amanece', 2);
+    vi.advanceTimersByTime(1999);
+    expect(shown()).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('lo que se mueve lo dice su ficha, y nada se mueve para quien pide calma', () => {
   const on = element();
   const move = { frames: [{ opacity: 0 }], ms: 90 };

@@ -10,6 +10,7 @@ export const DIFFICULTIES: Readonly<Record<Difficulty, { name: string; text: str
 /** The difficulties in the window of the room, for whoever can change it and for whoever can only look. */
 export class DifficultyChoice {
   private readonly radios: HTMLInputElement[] = [];
+  private chosen: Difficulty | null = null;
 
   constructor(choose: (difficulty: Difficulty) => void) {
     for (const difficulty of Object.values(Difficulty)) {
@@ -19,7 +20,11 @@ export class DifficultyChoice {
         title = document.createElement('b'),
         line = document.createElement('small');
       Object.assign(radio, { type: 'radio', name: 'difficulty', value: String(difficulty) });
-      radio.addEventListener('change', () => choose(difficulty));
+      radio.addEventListener('change', () => {
+        // The browser has marked it, but only the server knows whether it still could be changed.
+        this.mark();
+        choose(difficulty);
+      });
       title.textContent = name;
       line.textContent = text;
       label.append(radio, title, line);
@@ -30,8 +35,13 @@ export class DifficultyChoice {
 
   /** `who` is the one that chooses, or empty if there is nobody else to tell apart. */
   show(chosen: Difficulty, mine: boolean, who: string): void {
-    for (const radio of this.radios) radio.checked = radio.value === String(chosen);
+    this.chosen = chosen;
+    this.mark();
     $<HTMLFieldSetElement>('#difficulty').disabled = !mine;
     $('#difficulty legend').textContent = who ? `Dificultad · ${who}` : 'Dificultad';
+  }
+
+  private mark(): void {
+    for (const radio of this.radios) radio.checked = radio.value === String(this.chosen);
   }
 }

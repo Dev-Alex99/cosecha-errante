@@ -4,8 +4,8 @@ import { isKey } from './input.ts';
 export interface PauseParts {
   /** Whether there is a game to stop. */
   canOpen: () => boolean;
-  /** Written each time it opens. */
-  describe: () => { title: string; text: string };
+  /** Writes what it says. */
+  describe: () => void;
   openVolume: () => void;
   leave: () => void;
   /** Something that decides whether the game is stopped has just opened or closed. */
@@ -22,9 +22,7 @@ export function setUpPause({ canOpen, describe, openVolume, leave, onChange }: P
     if (e.repeat || !canOpen()) return;
     // Or the browser would do it with this same press.
     e.preventDefault();
-    const { title, text } = describe();
-    $('#pauseTitle').textContent = title;
-    $('#pauseText').textContent = text;
+    describe();
     dialog.showModal();
     mark('open', dialog);
     onChange();

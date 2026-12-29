@@ -64,15 +64,16 @@ describe('la pausa', () => {
     expect(asked.still).toBe(0);
   });
 
-  it('los avisos cortados siguen solo si la partida estuvo detenida', () => {
+  it('los avisos cortados y los carteles siguen solo si la partida estuvo detenida', () => {
     const resume = vi.spyOn(StateSounds.prototype, 'resume');
-    const { link, game } = table();
+    const { link, held, game } = table();
     for (const on of [true, false]) game.pause(on);
     link.waits = true;
     for (const on of [false, true, true]) game.pause(on);
     expect(resume).not.toHaveBeenCalled();
     for (const on of [false, false]) game.pause(on);
     expect(resume).toHaveBeenCalledTimes(1);
+    expect(held).toEqual([true, false]);
     resume.mockRestore();
   });
 });

@@ -119,9 +119,12 @@ export class Game {
 
   /** Opens or closes a menu over the game. Returns whether the game is stopped: with more people it goes on. */
   pause(on: boolean): boolean {
-    if (this.paused && !on) this.states.resume();
-    this.paused = on && this.link.waits;
-    return this.paused;
+    const paused = on && this.link.waits;
+    if (paused !== this.paused) {
+      this.hud.hold(paused);
+      if (!paused) this.states.resume();
+    }
+    return (this.paused = paused);
   }
 
   /** También se llama al reconectar: el servidor vuelve a contar los inputs desde cero. */

@@ -22,6 +22,9 @@ export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
   private readonly slots: { box: HTMLElement; count: HTMLElement }[] = [];
   private bannerTimer = 0;
+  /** When the banner goes away, on the clock of the page. While it is held, what it has left. In ms. */
+  private bannerEnds = 0;
+  private bannerLeft = 0;
   private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint'].map((sel) => $(sel)));
 
   constructor(assets: Assets) {
@@ -126,8 +129,19 @@ export class Hud {
     el.textContent = text;
     el.classList.add('show');
     mark('banner', el);
+    this.endBanner(seconds * 1000);
+  }
+  private endBanner(ms: number): void {
     clearTimeout(this.bannerTimer);
-    this.bannerTimer = window.setTimeout(() => el.classList.remove('show'), seconds * 1000);
+    this.bannerEnds = performance.now() + ms;
+    this.bannerTimer = window.setTimeout(() => $('#banner').classList.remove('show'), ms);
+  }
+  /** The game stops, or goes on: what the banner says stays there meanwhile. */
+  hold(on: boolean): void {
+    if (on) {
+      clearTimeout(this.bannerTimer);
+      this.bannerLeft = Math.max(0, this.bannerEnds - performance.now());
+    } else this.endBanner(this.bannerLeft);
   }
   /** About the connection. It has its own place, so that only the connection can take it away. */
   notice(text: string): void {

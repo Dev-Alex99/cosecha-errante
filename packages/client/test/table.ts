@@ -27,6 +27,8 @@ export function table() {
   const marks: string[] = [];
   /** Steps that the game has asked the link for, and frames that stayed as they were. */
   const asked = { updates: 0, still: 0 };
+  /** Each time the interface is told to stop or to go on. */
+  const held: boolean[] = [];
   const link: Link & { waits: boolean } = {
     waits: false,
     onMessage() {},
@@ -69,6 +71,7 @@ export function table() {
       },
       clear: (scenery: FrameData, sight: Sight) => void cleared.push([{ ...scenery }, sight]),
       banner: (text: string) => void banners.push(text),
+      hold: (on: boolean) => void held.push(on),
       hand: (moment: string) => void marks.push(moment),
     } as unknown as Hud,
     controls as unknown as Controls,
@@ -88,6 +91,7 @@ export function table() {
     host,
     link,
     asked,
+    held,
     game,
     controls,
     drawn,

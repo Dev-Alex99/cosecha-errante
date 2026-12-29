@@ -39,7 +39,7 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 
 | Cultivo | Como arma | Alimenta | Además | Cuándo dárselo |
 |---|---|---|---|---|
-| Maíz | Ráfaga, y rebota en los nidos | 5 | Nada: es la comida | Cuando tiene hambre |
+| Maíz | Ráfaga, y rebota en los nidos (menos con [Grano duro](#savia-elegir-una-mejora-de-tres)) | 5 | Nada: es la comida | Cuando tiene hambre |
 | Chile | Quema de cerca | 4 | Corre un 25% más durante 4 s | Si por poco no llega antes de la próxima noche. Si no, guardarlo para disparar |
 | Calabaza | Bomba | 15 | Le devuelve 4 de vida, de 240 | Cuando está herida |
 
@@ -51,11 +51,24 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 ## Los nidos: la noche que se ve venir
 Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esperando a que algo creciera. Ahora el 40% de los enemigos de la noche está en el caparazón desde el amanecer, repartido en nidos.
 
-- **De día, abrir uno es gastar munición por adelantado:** salen ahora, y no con todos los demás. Hacen falta un chile o una calabaza, que también son arma de noche y comida. Las piedras y el maíz rebotan.
+- **De día, abrir uno es gastar munición por adelantado:** salen ahora, y no con todos los demás. Hacen falta un chile o una calabaza, que también son arma de noche y comida. Las piedras y el maíz rebotan; con Grano duro, el maíz ya no.
 - **El que nadie abre se abre solo al anochecer,** y suelta lo suyo en los primeros 21 s.
 - **Se abren entre todos:** lo que sale va a por el corazón, los cultivos y quien esté cerca, así que conviene estar juntos y con el almacén preparado.
 
-Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto.
+Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto sin Grano duro.
+
+## Savia: elegir una mejora de tres
+Dejar que una planta despierte costaba caro y no daba nada más que lo que soltaba. Ahora cada planta despierta que muere, la mate quien la mate, deja una savia que vuela sola al corazón y es de todo el equipo. Al llegar a 2, a 5 y a 9, cada jugador elige una mejora para sí:
+
+| Mejora | Qué cambia |
+|---|---|
+| Grano duro | Cada grano de maíz quita 12 y no 11, así que el maíz también abre nidos |
+| Brasa larga | El chile quema 3 s y no 2 |
+| Pulpa pesada | La calabaza alcanza un 20% más lejos |
+
+- **La partida no se detiene.** Un aviso dice que hay una mejora esperando. Con Q se abren las cartas, con las teclas de los cultivos se elige, y con Q o Escape se cierran sin elegir. La oferta espera y no cambia. Escape cierra primero las cartas; el siguiente abre la pausa.
+- **La siguiente elección ofrece lo que queda:** dos y luego una. Quien entra a mitad elige tantas como haya abierto el equipo; quien se va y vuelve conserva las suyas.
+- **No pide jugar mal.** Dejando despertar todo a propósito se tienen las tres mejoras antes, y aun así se gana mucho menos que cosechando a tiempo.
 
 **Dificultad.** La normal es la de las pruebas con personas; en la alta, las noches son × 1 / 4,1 / 4,7 / 5,8. Se elige antes de zarpar y, al acabar, para la siguiente travesía; en una sala, quien lleva más tiempo en ella, y los demás ven cuál es y quién la elige. Con `?dificultad=alta` en la dirección, quien crea la sala o juega solo la encuentra ya elegida.
 
@@ -87,7 +100,7 @@ Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a 
 ## Versión 1.0
 - 10 cultivos, 8 parásitos, 3 jefes y 3 biomas; el bioma cambia qué crece bien y quién ataca.
 - **Bifurcaciones:** cada amanecer el equipo vota el camino (más corto, más rico o más peligroso).
-- **Mutaciones:** matar plantas despiertas da savia para elegir una de tres mejoras.
+- **Mutaciones:** más mejoras entre las que ofrece la savia, también de granja.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.
 - Partida objetivo: 25-35 minutos. La del prototipo dura unos 6.

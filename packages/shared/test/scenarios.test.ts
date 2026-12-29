@@ -7,6 +7,7 @@ import {
   EnemyKind,
   MAX_ENEMIES,
   MAX_PLAYERS,
+  OFFERED,
   PLAYER,
   PLOTS,
   Phase,
@@ -100,6 +101,16 @@ describe('escenarios', () => {
       return w.phase === Phase.Won;
     };
     expect([0, 3].map(arrives)).toEqual([false, true]);
+  });
+
+  it('en savia, una piedra basta para que haya una mejora que elegir', () => {
+    const w = buildWorld(SCENARIOS.savia),
+      me = w.players.get(0)!;
+    expect(me.offer).toEqual([]);
+    const { x, y } = w.enemies[0];
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y, buttons: Btn.Fire, crop: 0 });
+    for (let i = 0; i < TICK_RATE; i++) w.step();
+    expect(me.offer).toEqual(OFFERED);
   });
 
   it('escasez tiene el almacén lleno, cosas en el suelo y una planta que muerde el corazón si nadie va', () => {

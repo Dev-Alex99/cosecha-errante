@@ -189,7 +189,7 @@ describe('the memory that stays', () => {
   });
 });
 
-it('at 150 ms, an upgrade the client knows about is predicted as well as none', () => {
+it('at 150 ms, the upgrades the client knows about are predicted as well as none', () => {
   // The snapshot rounds each position to 1/16 of a pixel.
   const ROUNDING = 1 / 16;
   for (let seed = 1; seed <= 3; seed++) {

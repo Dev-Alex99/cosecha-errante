@@ -1,6 +1,16 @@
 import { expect, it } from 'vitest';
-import { BARN, CHILI_CONE, Crop, EnemyKind, Ev, type EnemyView, type Snapshot } from '@ce/shared';
-import { alarmText, isTight, nestText, newsOf, spillText, storeText } from '../src/alerts.ts';
+import {
+  BARN,
+  CHILI_CONE,
+  Crop,
+  EnemyKind,
+  Ev,
+  Upgrade,
+  computeStats,
+  type EnemyView,
+  type Snapshot,
+} from '@ce/shared';
+import { alarmText, isTight, nestText, newsOf, sapText, spillText, storeText } from '../src/alerts.ts';
 
 it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () => {
   const with_ = (...enemies: Partial<EnemyView>[]): Snapshot =>
@@ -46,16 +56,21 @@ it('junto a un nido cerrado dice qué lo abre, solo de día', () => {
     enemies: new Map([[1, { kind: EnemyKind.Nest, state: 'shut', x, y: 10, ...o } as EnemyView]]),
   });
   const me = { x: 0, y: 10 },
-    full = [2, 2, 2];
-  expect(nestText(at(40), full, me, Crop.Chili)).toBe('Clic der. · Abrir el nido con chile');
-  expect(nestText(at(40), full, me, Crop.Pumpkin)).toBe('Clic der. · Abrir el nido con calabaza');
+    full = [2, 2, 2],
+    plain = computeStats([]);
+  expect(nestText(at(40), full, me, Crop.Chili, plain)).toBe('Clic der. · Abrir el nido con chile');
+  expect(nestText(at(40), full, me, Crop.Pumpkin, plain)).toBe('Clic der. · Abrir el nido con calabaza');
   // What bounces, and what there is none of.
-  expect(nestText(at(40), full, me, Crop.Corn)).toBe('Nido: ábrelo con chile o calabaza');
-  expect(nestText(at(40), [2, 0, 2], me, Crop.Chili)).toBe('Nido: ábrelo con chile o calabaza');
-  expect(nestText(at(CHILI_CONE.range + 1), full, me, Crop.Chili)).toBe('');
-  expect(nestText(at(40, { state: 'open' }), full, me, Crop.Chili)).toBe('');
-  expect(nestText(at(40, { kind: EnemyKind.Tick }), full, me, Crop.Chili)).toBe('');
-  expect(nestText(at(40, {}, true), full, me, Crop.Chili)).toBe('');
+  expect(nestText(at(40), full, me, Crop.Corn, plain)).toBe('Nido: ábrelo con chile o calabaza');
+  expect(nestText(at(40), [2, 0, 2], me, Crop.Chili, plain)).toBe('Nido: ábrelo con chile o calabaza');
+  // With an upgrade it no longer bounces.
+  const hard = computeStats([Upgrade.HardGrain]);
+  expect(nestText(at(40), full, me, Crop.Corn, hard)).toBe('Clic der. · Abrir el nido con maíz');
+  expect(nestText(at(40), [0, 2, 2], me, Crop.Corn, hard)).toBe('Nido: ábrelo con chile, calabaza o maíz');
+  expect(nestText(at(CHILI_CONE.range + 1), full, me, Crop.Chili, plain)).toBe('');
+  expect(nestText(at(40, { state: 'open' }), full, me, Crop.Chili, plain)).toBe('');
+  expect(nestText(at(40, { kind: EnemyKind.Tick }), full, me, Crop.Chili, plain)).toBe('');
+  expect(nestText(at(40, {}, true), full, me, Crop.Chili, plain)).toBe('');
 });
 
 it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido que se abre de día', () => {
@@ -67,4 +82,11 @@ it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido 
   expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeUndefined();
   expect(news(Ev.Kill, EnemyKind.Tick)).toBeUndefined();
   expect(news(Ev.Boom, EnemyKind.Nest)).toBeUndefined();
+});
+
+it('de la savia dice cuánta falta para la próxima mejora, y mientras espera una, con qué tecla se elige', () => {
+  const says = [0, 1, 2, 4, 5, 9, 12].map((sap) => sapText({ sap, waiting: 0 }));
+  expect(says).toEqual(['', 'Savia 1/2', 'Savia 2/5', 'Savia 4/5', 'Savia 5/9', 'Savia 9', 'Savia 12']);
+  expect(sapText({ sap: 2, waiting: 1 })).toBe('Q · Elige una mejora');
+  expect(sapText({ sap: 5, waiting: 2 })).toBe('Q · Elige una mejora (2)');
 });

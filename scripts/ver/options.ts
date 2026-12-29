@@ -23,6 +23,8 @@ export type Step =
   /** Takes it in the hand, without shooting it. */
   | { do: 'choose'; crop: number }
   | { do: 'interact' }
+  /** Opens or closes the choice of an upgrade. With it open, `choose` takes one of the cards. */
+  | { do: 'upgrades' }
   | { do: 'dash'; to: Direction }
   | { do: 'wait'; ms: number }
   | { do: 'capture' }
@@ -52,6 +54,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   apuntar:<x>:<y>                    a un punto del mundo; se mantiene
   disparar[:ms]                      sin ms, un tiro
   usar:<1-${CROP_COUNT}>  elegir:<1-${CROP_COUNT}>  interactuar  esquivar:<dirección>
+  mejoras                            abre o cierra las cartas de la savia; con ellas abiertas, elegir:<n> toma una
   esperar:<ms>
   captura                            pantalla entera
   rafaga:<n>:<ms>[:foco]             n fotogramas (2-24), uno cada ms, en una sola imagen. Foco: jugador, mira, todo,
@@ -80,6 +83,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'cuatro-jugadores': 'captura',
   estres: 'captura',
   ausente: 'captura',
+  savia:
+    'apuntar:-20:72 disparar:300 rafaga:12:80:todo mejoras captura elegir:3 rafaga:12:60 apuntar:-150:80 usar:3 rafaga:12:60:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
 };
 
@@ -125,6 +130,7 @@ const STEPS: Record<string, { args: [min: number, max: number]; read: (args: str
   },
   usar: { args: [1, 1], read: ([crop], step) => ({ do: 'use', crop: whole(crop, 1, CROP_COUNT, step) }) },
   elegir: { args: [1, 1], read: ([crop], step) => ({ do: 'choose', crop: whole(crop, 1, CROP_COUNT, step) }) },
+  mejoras: { args: [0, 0], read: () => ({ do: 'upgrades' }) },
   interactuar: { args: [0, 0], read: () => ({ do: 'interact' }) },
   esquivar: { args: [1, 1], read: ([to], step) => ({ do: 'dash', to: oneOf(to, DIRECTIONS, step) }) },
   esperar: { args: [1, 1], read: ([ms], step) => ({ do: 'wait', ms: whole(ms, 1, MAX_MS, step) }) },

@@ -34,8 +34,8 @@ export interface Assets {
   add(pack: Pack): TextureSource;
   /** Of a clip, how it starts. Nothing if it has not arrived. */
   sprite(name: SpriteName | ClipName): Texture;
-  /** A clip, only of the first pack. */
-  image(name: SpriteName | ClipName): HTMLCanvasElement;
+  /** For the interface. Null for a clip whose pack has not arrived. */
+  image(name: SpriteName | ClipName): HTMLCanvasElement | null;
   /** Of whoever has not arrived, a plain shape: ask for it again in each frame, and its drawing takes its place. */
   clip(name: ClipName): ClipArt;
   shell: Texture;
@@ -235,11 +235,14 @@ export function buildAssets(first: Pack): Assets {
   const { source } = texture(atlas);
   const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
 
+  /** The picture that each clip is cut from. */
+  const sheets = new Map<string, HTMLImageElement>();
   const clips = plainOnes((entity, part) => textures.get(`${entity} ${part}`)!);
   const add = ({ sheet, written }: Pack): TextureSource => {
     const { source: from } = texture(sheet);
     for (const [name, art] of clipsOf(from, written)) {
       clips.set(name, art);
+      sheets.set(name, sheet);
       textures.set(name, firstOf(art));
     }
     return from;
@@ -249,7 +252,10 @@ export function buildAssets(first: Pack): Assets {
   return {
     add,
     sprite: (n) => textures.get(n) ?? Texture.EMPTY,
-    image: (n) => images.get(n) ?? cut(first.sheet, textures.get(n)!),
+    image(name) {
+      const sheet = sheets.get(name);
+      return images.get(name) ?? (sheet ? cut(sheet, textures.get(name)!) : null);
+    },
     clip: (n) => clips.get(n) ?? NOTHING,
     shell: texture(planted(first.sheet, clips)),
     shade: texture(shade()),

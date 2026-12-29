@@ -46,6 +46,22 @@ it('en línea recta va igual de rápido que en diagonal, y otra tecla no cambia 
   expect(d.controls.sample()).toMatchObject({ mx: 0, my: 127, crop: 1 });
 });
 
+it('las teclas de los cultivos son de las cartas mientras hay unas abiertas, y ni así cambian de cultivo al soltarlas tarde', () => {
+  const chosen: number[] = [];
+  let open = true;
+  d.controls.choosesElse = (choice) => {
+    if (open) chosen.push(choice);
+    return open;
+  };
+  d.key('keydown', 'Digit3');
+  open = false;
+  // The key is still down when the cards go away.
+  d.send('keydown', { code: 'Digit3', repeat: true });
+  expect([chosen, d.controls.sample().crop]).toEqual([[2], 0]);
+  d.key('keydown', 'Digit2');
+  expect([chosen, d.controls.sample().crop]).toEqual([[2], 1]);
+});
+
 it('la página no se desplaza con las teclas del juego, y las demás siguen con lo suyo', () => {
   expect(['Space', 'ArrowDown', 'KeyW'].map((code) => d.key('keydown', code))).toEqual([false, false, false]);
   expect(d.key('keydown', 'Tab')).toBe(true);

@@ -24,7 +24,7 @@ export const awakenedCorn: EnemyCard<StateOf<typeof EnemyKind.Corn>> = {
   birth: { ...AWAKENED.birth, clip: 'awakened-corn.birth' },
   hurt: { ...HURT, clip: 'awakened-corn.hurt' },
   burning: { ...BURNING, show: null, clip: 'awakened-corn.burn' },
-  death: { ...AWAKENED_DEATH, show: null, clip: 'awakened-corn.die' },
+  death: { ...AWAKENED_DEATH, clip: 'awakened-corn.die' },
   rings: null,
   alarms: LOOSE_ALARMS,
 

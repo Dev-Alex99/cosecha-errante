@@ -10,6 +10,7 @@ import {
   PICKUP,
   PLAYER,
   PLOTS,
+  SAP,
   Stage,
   sec,
 } from './config.ts';
@@ -115,6 +116,22 @@ export const SCENARIOS = {
       Object.assign(w, { food: 40, beastHp: BEAST.hp / 2, distance: BEAST.journey - 14 });
       fillStore(w);
       place(w, 0, MOUTH.x, MOUTH.y);
+    },
+  },
+
+  /** By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. */
+  savia: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.clock = sec(20);
+      fillStore(w);
+      w.enemies = [];
+      w.sap = SAP.opens[0] - 1;
+      place(w, 0, -90, 80);
+      w.spawnEnemy(Corn, -20, 80)!.hp = 1;
+      w.spawnEnemy(EnemyKind.Nest, -150, 90)!.brood = 4;
     },
   },
 

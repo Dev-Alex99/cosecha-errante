@@ -1,4 +1,4 @@
-import { Stage, type Deed, type PlotView } from '@ce/shared';
+import { Stage, type Deed, type PlayerStats, type PlotView } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import type { Clip, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
@@ -157,6 +157,12 @@ export interface PlayerCard {
   light: Light;
   /** Each one plays once, when they start doing it. */
   sounds: Readonly<Record<Bearing, Cue>>;
+}
+
+export interface UpgradeCard {
+  icon: ClipName;
+  /** What changes, in one line. From the numbers of the game, so that it never says others. */
+  text(before: PlayerStats, after: PlayerStats): string;
 }
 
 /** `Use` is in the card of each crop. */

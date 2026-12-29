@@ -6,16 +6,20 @@ import {
   DAY_TICKS,
   NIGHT_TICKS,
   TICK_RATE,
+  UPGRADES,
   untilNightfall,
   type RosterEntry,
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { alarmText, storeText } from './alerts.ts';
+import { alarmText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
-import { CROP_CARDS } from './entities/index.ts';
+import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
+import { Icons } from './icons.ts';
+import { keyName } from './input.ts';
 import { play } from './sound/audio.ts';
+import type { Standing } from './upgrades.ts';
 import { Veil, type Scenery, type Sight } from './veil.ts';
 
 /** Shows and sounds something of the interface, on whatever it is about. */
@@ -45,16 +49,16 @@ export class Hud {
   /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
   private dusk = 0;
   private arrives = false;
-  private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint'].map((sel) => $(sel)));
+  private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint', '#cards'].map((sel) => $(sel)));
+
+  readonly icons: Icons;
 
   constructor(assets: Assets) {
+    this.icons = new Icons(assets);
     for (const crop of Object.values(Crop)) {
       const box = document.createElement('div');
       box.className = 'slot';
-      const icon = document.createElement('canvas');
-      icon.width = icon.height = 16;
-      const img = assets.image(CROP_CARDS[crop].pickup.lie.clip);
-      icon.getContext('2d')!.drawImage(img, Math.floor((16 - img.width) / 2), Math.floor((16 - img.height) / 2));
+      const icon = this.icons.make(CROP_CARDS[crop].pickup.lie.clip, 16);
       const count = document.createElement('b'),
         label = document.createElement('small');
       label.textContent = `${crop + 1} · ${CROPS[crop].weapon}`;
@@ -127,6 +131,7 @@ export class Hud {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));
     });
+    this.icons.retry();
     this.slots.forEach(({ box, count }, i) => {
       this.set(`c${i}`, s.stock[i], (v, before) => {
         count.textContent = String(v);
@@ -135,6 +140,37 @@ export class Hud {
       });
       this.set(`s${i}`, crop === i, (v) => box.classList.toggle('on', v));
     });
+  }
+
+  /** What the team has collected, what this player has taken, and whether something waits for them. */
+  sap(standing: Standing): void {
+    const { sap, waiting, taken } = standing;
+    this.text('#sapText', sapText(standing));
+    $('#sap').hidden = sap === 0 && taken.length === 0;
+    this.set('taken', taken.join(), () => {
+      $('#taken').replaceChildren(
+        ...taken.map((id) => {
+          const icon = this.icons.make(UPGRADE_CARDS[id].icon, 20);
+          icon.role = 'img';
+          icon.ariaLabel = UPGRADES[id].name;
+          return icon;
+        }),
+      );
+    });
+    this.set('waiting', waiting, (v, before) => {
+      $('#sap').classList.toggle('waits', v > 0);
+      if (before === undefined || v <= before) return;
+      mark('offer', $('#sap'));
+      this.banner(`¡Savia! Elige una mejora con ${keyName('upgrade')}`);
+    });
+    this.set('sap', sap, (v, before) => {
+      if (before !== undefined && v > before) mark('sap', $('#sap'));
+    });
+  }
+
+  /** Something of the interface has another size or another place. */
+  moved(): void {
+    this.veil.stale = true;
   }
 
   /** Nothing to play with stays hidden behind the interface. After drawing it, which decides where the screen is. */

@@ -15,7 +15,7 @@ export const awakenedChili: EnemyCard<StateOf<typeof EnemyKind.Chili>> = {
   birth: { ...AWAKENED.birth, clip: 'awakened-chili.birth' },
   hurt: { ...HURT, clip: 'awakened-chili.hurt' },
   burning: { ...BURNING, show: null, clip: 'awakened-chili.burn' },
-  death: { ...AWAKENED_DEATH, show: null, clip: 'awakened-chili.die' },
+  death: { ...AWAKENED_DEATH, clip: 'awakened-chili.die' },
   rings: null,
   alarms: LOOSE_ALARMS,
 

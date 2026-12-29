@@ -10,10 +10,12 @@ export const KEYS = {
   use: ['Mouse2'],
   dash: ['Space'],
   interact: ['KeyE'],
+  /** Opens and closes the choice of an upgrade. */
+  upgrade: ['KeyQ'],
   mute: ['KeyM'],
   volume: ['KeyV'],
   pause: ['Escape'],
-  /** One for each crop, in the order of the store. */
+  /** One for each crop, in the order of the store, and for each card while there are some to choose from. */
   choose: CROPS.map((_, crop) => `Digit${crop + 1}`),
 } as const satisfies Record<string, readonly string[]>;
 export type Action = keyof typeof KEYS;
@@ -47,6 +49,8 @@ export type Intent = Omit<PlayerInput, 'seq'>;
 /** Turns keyboard and pointer into what the player wants. A touch shorter than a tick is kept, so that none is lost. */
 export class Controls {
   crop = 0;
+  /** Whether that key, from 0, is now for something else than the crops. */
+  choosesElse: (choice: number) => boolean = () => false;
   private playing = false;
   private x = 0;
   private y = 0;
@@ -59,7 +63,8 @@ export class Controls {
     addEventListener('keydown', (e) => {
       if (!this.enabled || e.ctrlKey || e.metaKey) return;
       const crop = KEYS.choose.indexOf(e.code);
-      if (crop >= 0) this.crop = crop;
+      // Held down, it would also take the crop of the card that it has just chosen.
+      if (crop >= 0 && !e.repeat && !this.choosesElse(crop)) this.crop = crop;
       // They would scroll the page.
       if ((['up', 'left', 'down', 'right', 'dash'] as const).some((action) => isKey(action, e.code)))
         e.preventDefault();

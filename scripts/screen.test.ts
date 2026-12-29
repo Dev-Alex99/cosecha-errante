@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { storeText } from '../packages/client/src/alerts.ts';
@@ -49,7 +50,7 @@ const plugMouse = (): void => {
 };
 
 /** All the parts of the interface that stay on the screen while playing. */
-const PARTS = ['beast', 'trip', 'alarm', 'mine', 'slots', 'hint'];
+const PARTS = ['beast', 'trip', 'alarm', 'mine', 'slots', 'hint', 'cards'];
 
 /** The longest that each part can say, with a full team. */
 const fillScreen = (store: string): void => {
@@ -62,6 +63,16 @@ const fillScreen = (store: string): void => {
   say('#alarm', '¡10 plantas van al corazón! Acércate');
   say('#store', store);
   say('#hint', 'E · ¡Arrancar calabaza ya! (doble) · al suelo: no cabe');
+  const icons = Array.from({ length: 3 }, () => document.createElement('canvas'));
+  document.querySelector('#taken')!.replaceChildren(...icons);
+  say('#sapText', 'Q · Elige una mejora (3)');
+  document.querySelector('#sap')!.classList.add('waits');
+  for (const card of document.querySelectorAll('#cards button')) {
+    card.toggleAttribute('hidden', false);
+    card.querySelector('b')!.textContent = 'Pulpa pesada';
+    card.querySelector('small')!.textContent = 'Cada grano quita 12 y no 11, y abre nidos';
+  }
+  for (const id of ['#sap', '#cards']) document.querySelector(id)!.toggleAttribute('hidden', false);
   const team = Array.from({ length: 4 }, () => {
     const li = document.createElement('li');
     li.textContent = 'Maximiliano XX (reconectando)';
@@ -218,6 +229,36 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     expect(new Set(places).size).toBe(1);
   });
 
+  it('the cards leave the heart and its warning alone in any window', async ({ expect, live }) => {
+    const { page } = live;
+    await live.play(0);
+    await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+    const covered: string[] = [];
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+      [1024, 768],
+      [844, 390],
+      [800, 500],
+      [390, 844],
+    ]) {
+      await page.setViewport({ width, height });
+      const over = async (): Promise<boolean> =>
+        page.evaluate(() => {
+          const { view } = window.__ce!;
+          const { left, top, right, bottom } = document.querySelector('#cards')!.getBoundingClientRect();
+          const a = view.screenToWorld(left, top),
+            b = view.screenToWorld(right, bottom);
+          // The drawing of the heart: some 40 units wide and 45 tall, with its roots.
+          return a.x < 20 && b.x > -20 && a.y < 15 && b.y > -30;
+        });
+      // The camera gets there little by little.
+      await sleep(600);
+      if (await over()) covered.push(`${width}x${height}`);
+    }
+    expect(covered).toEqual([]);
+  });
+
   it.for([
     [1280, 720],
     [1920, 1080],
@@ -266,6 +307,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
         ['mine', { x: 120, y: -130 }],
         ['slots', { x: -120, y: -130 }],
         ['hint', { x: PLOTS[0].x, y: PLOTS[0].y }],
+        ['cards', { x: 120, y: -130 }],
       ] as const) {
         Object.assign(mover, player);
         const look = async () => {

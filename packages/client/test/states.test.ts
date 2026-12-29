@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  BEAST,
   DT,
   CROPS,
   Crop,
@@ -276,6 +277,23 @@ describe('lo que sigue mientras dura', () => {
     // Not while it is still on its way to its mouth.
     expect(running((SWALLOWS - 2) * DT)).toBeUndefined();
     expect(running(1)).toBe(1);
+    // Being well fed is heard too, once.
+    const content = alone();
+    content.food = 50;
+    live(content, 1);
+    expect(live(content, 1, () => (content.food = 90)).get('beastSnort')).toBe(1);
+    // A chilli is one sound, and not also that of a trot, even if with it the beast is well fed.
+    for (const food of [50, BEAST.wellFed + 2]) {
+      const other = alone();
+      other.food = 50;
+      live(other, 1);
+      let given = false;
+      const eaten = live(other, 1, () => {
+        if (!given) Object.assign(other, { food, haste: 120 });
+        given = true;
+      });
+      expect([eaten.get('beastSnort'), eaten.get('beastRun')]).toEqual([undefined, 1]);
+    }
     // Once the game is over it no longer matters.
     w.phase = Phase.Lost;
     expect(live(w, 1).has('beastHungry')).toBe(false);

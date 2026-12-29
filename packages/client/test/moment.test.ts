@@ -108,6 +108,8 @@ describe('la bestia en el momento que se dibuja', () => {
     expect([90, 50, 10, 0].map((food) => moodOf(see({ food }), false))).toEqual(['trot', 'walk', 'hungry', 'stop']);
     // In a hurry it runs, fed or not, but never without food.
     expect([90, 10, 0].map((food) => moodOf(see({ food }), true))).toEqual(['run', 'run', 'stop']);
+    // Faster, but only because of what it is still swallowing: that is no trot.
+    expect([90, 50, 10].map((food) => moodOf(see({ food, haste: 30 }), false))).toEqual(['trot', 'walk', 'hungry']);
     const phases = [Phase.Lobby, Phase.Won, Phase.Lost];
     expect(phases.map((phase) => moodOf(see({ phase }), false))).toEqual(['rest', 'arrive', 'die']);
   });

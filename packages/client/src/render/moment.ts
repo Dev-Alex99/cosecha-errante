@@ -161,7 +161,8 @@ export function moodOf({ phase, food, walk }: Snapshot, hurries: boolean): Mood 
   if (walk === 0) return 'stop';
   if (hurries) return 'run';
   if (food < HUNGRY) return 'hungry';
-  return walk > 1 ? 'trot' : 'walk';
+  // By its food: its pace already goes up with what it is still swallowing.
+  return food > BEAST.wellFed ? 'trot' : 'walk';
 }
 
 export interface Doing {

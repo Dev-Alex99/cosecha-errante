@@ -77,7 +77,7 @@ it('la cabeza y el corazón dicen cómo está', () => {
   expect(draw(see({ food: 5 }))).toEqual(['beast.hungry', 'heart.beat']);
   expect(draw(see({ beastHp: 20, food: 0 }))).toEqual(['beast.stop', 'heart.weak']);
   expect(draw(see({ phase: Phase.Lost }))).toEqual(['beast.die', 'heart.beat']);
-  expect(draw(see({ haste: 60 }))).toEqual(['beast.trot', 'heart.beat']);
+  expect(draw(see({ haste: 60 }))).toEqual(['beast.walk', 'heart.beat']);
   swallow(see({ haste: 60 }));
   expect(draw(see({ haste: 60 }))).toEqual(['beast.run', 'heart.race']);
   // That it may die matters more.

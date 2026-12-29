@@ -125,9 +125,15 @@ export class Beast {
     this.heart.depth = 4;
     lights.add(0, 0, heart.light, heartbeat(time, runs ? RACE : BEAT));
     if (this.mood !== 'die') lights.add(EYE.x, EYE.y, BEAST_EYE);
-    if (this.reaction === 'eatChili' && this.stance.age >= BREATH.from && this.stance.age < BREATH.to)
-      lights.add(FIRE.x, FIRE.y, BREATH.light);
-    else if (runs) lights.add(NOSE.x, NOSE.y, SPARKS);
+    this.lightFire(runs);
+  }
+
+  /** Of what it breathes after a chilli and of its sparks, only while they are seen: with its mouth full there are none. */
+  private lightFire(runs: boolean): void {
+    const { lights } = this.scene;
+    const since = this.reaction === 'eatChili' ? this.stance.age : this.reaction ? 0 : BREATH.to;
+    if (since >= BREATH.from && since < BREATH.to) lights.add(FIRE.x, FIRE.y, BREATH.light);
+    else if (runs && since >= BREATH.to) lights.add(NOSE.x, NOSE.y, SPARKS);
   }
 
   /** The two feet that have just landed. */

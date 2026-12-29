@@ -77,6 +77,8 @@ let current: Link | null = null;
 let roster: RosterEntry[] = [];
 let run: RunState | null = null;
 let playing = false;
+/** Whether what the player asks for arrives. */
+let connected = true;
 let me = -1,
   code = '';
 
@@ -92,7 +94,7 @@ function showLobby(phase: number): void {
   const solo = code === '';
   playing = phase === Phase.Playing;
   // It ended while this player looked at the menu.
-  if (!playing) pause.close();
+  if (!playing) for (const menu of [volume, pause]) menu.close();
   attend();
   if (phase === Phase.Playing) {
     if (lobby.open) mark('close', lobby);
@@ -199,11 +201,27 @@ function connect(link: Link, open: () => void, returning = false): void {
   open();
 }
 
+/** What the menu over a game says. Without a connection the server cannot be told that somebody leaves. */
+function describePause(): void {
+  const difficulty = `Dificultad ${DIFFICULTIES[run?.difficulty ?? Difficulty.Normal].name.toLowerCase()}`;
+  const alone = current?.waits;
+  $('#pauseTitle').textContent = alone ? 'Pausa' : 'La partida sigue';
+  $('#pauseText').textContent = alone
+    ? `${difficulty}.\nLa partida te espera. Si sales, se pierde.`
+    : `Sala ${code} · ${difficulty}.\n${
+        connected
+          ? 'Mientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.'
+          : 'Sin conexión no se puede avisar a la sala: si sales, tu sitio puede tardar en quedar libre.'
+      }`;
+}
+
 /** While there is one, nothing the player asks for can arrive. The dialogs cover the screen, so they show it too. */
 function connectionNotice(text: string): void {
+  connected = text === '';
   hud.notice(text);
   for (const el of document.querySelectorAll('.connection')) el.textContent = text;
-  $<HTMLButtonElement>('#go').disabled = text !== '';
+  $<HTMLButtonElement>('#go').disabled = !connected;
+  describePause();
 }
 
 function fail(text: string): void {
@@ -279,15 +297,7 @@ requestAnimationFrame(loop);
 const { library, player } = startSound(recorded);
 setUpPause({
   canOpen: () => controls.enabled && !volume.open,
-  describe() {
-    const difficulty = `Dificultad ${DIFFICULTIES[run?.difficulty ?? Difficulty.Normal].name.toLowerCase()}`;
-    return current?.waits
-      ? { title: 'Pausa', text: `${difficulty}.\nLa partida te espera. Si sales, se pierde.` }
-      : {
-          title: 'La partida sigue',
-          text: `Sala ${code} · ${difficulty}.\nMientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.`,
-        };
-  },
+  describe: describePause,
   openVolume: setUpVolume(player, controls),
   leave,
   onChange: attend,

@@ -254,4 +254,15 @@ describe('who chooses the difficulty', () => {
     host.command(0, { t: 'restart' });
     expect(host.world).toMatchObject({ phase: Phase.Playing, difficulty: Hard });
   });
+
+  it('nobody else can, whatever the moment, not even without a seat', () => {
+    const host = new GameHost(1, () => 3);
+    host.join();
+    host.join();
+    for (const phase of Object.values(Phase)) {
+      host.world.phase = phase;
+      for (const id of [1, 2, -1]) choose(host, id, Hard);
+      expect([phase, host.world.difficulty]).toEqual([phase, Normal]);
+    }
+  });
 });

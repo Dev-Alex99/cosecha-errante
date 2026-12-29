@@ -258,8 +258,8 @@ describe('before and after', SLOW, () => {
 
   // The first three moved nothing when the only bots were those of `medio`.
   it.concurrent.each<[string, StrategyName, string, number]>([
-    // Pumpkins give the beast some of its life back: with 6 games it could be chance.
-    ['RESTLESS_MULT=1', 'inquieta', 'vidaBestia', 24],
+    // Whoever harvests fewer pumpkins gives fewer. It is seen with any seed, but not with 6 games.
+    ['RESTLESS_MULT=1', 'inquieta', 'calabazaDada', 24],
     ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre', 6],
     ['BOMB.damage=0', 'calabaza', 'porCalabaza', 6],
   ])('sees %s', async (change, strategy, metric, games) => {
@@ -283,8 +283,9 @@ describe('before and after', SLOW, () => {
   });
 
   it('does not take chance for a change', async () => {
-    const teams = await playAll({ games: 12, workers: 1, strategies: ['guarda'], players: [1] });
-    const [first, second] = [0, 6].map((from) => teams.map((t) => ({ ...t, games: t.games.slice(from, from + 6) })));
+    // With 6 games in each half, chance passes for a change in one out of five comparisons; with 12, in none out of ten.
+    const teams = await playAll({ games: 24, workers: 1, strategies: ['guarda'], players: [1] });
+    const [first, second] = [0, 12].map((from) => teams.map((t) => ({ ...t, games: t.games.slice(from, from + 12) })));
     const moves = compareVersions(first, second);
     expect(moves.some((m) => m.change.mean !== 0)).toBe(true);
     expect(moves.filter((m) => m.real)).toEqual([]);
@@ -313,15 +314,16 @@ describe.concurrent('the command', SLOW, () => {
   it('plays every set of numbers, says which one changes nothing and who plays the same, and leaves nothing behind', async ({
     expect,
   }) => {
-    // If no plant becomes restless, there is nothing to wait for. With one player, there is nobody to revive.
-    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(900)`).join('; ');
+    // If no plant becomes restless and the store is never full, there is nothing to wait for. With one player, there is
+    // nobody to revive.
+    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(900)`).join('; ') + '; BARN=99';
     const variants = ['--variante', never, '--variante', 'PLAYER.reviveRange=25'];
     const { status, stdout } = await command(...few, '--estrategias', 'adaptativa,madura', ...variants);
     expect(status).toBe(0);
     const [, header, ...rows] = stdout.split('\n');
     expect(header).toMatch(/^adaptativa +madura +números$/);
     expect(rows[0]).toMatch(/^\d+ +\d+ +los de ahora$/);
-    expect(rows[1]).toMatch(/^\d+\*? +\d+\*? +corn\.ripe=.+900\)$/);
+    expect(rows[1]).toMatch(/^\d+\*? +\d+\*? +corn\.ripe=.+BARN=99$/);
     expect(rows[2]).toContain('AVISO: adaptativa y madura juegan partidas idénticas con 1 jugador');
     expect(rows[3]).toMatch(/PLAYER\.reviveRange=25 \(ninguna partida cambia\)$/);
     expect(readdirSync('.verify').filter((name) => name.startsWith('variantes-'))).toEqual([]);

@@ -139,7 +139,8 @@ describe('in a browser', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it('writes down each sound when it plays, and a burst follows an enemy until after its death', async () => {
+  // From here on, all at once: each one waits for its page or its browser, and time in the game is moved by hand.
+  it.concurrent('writes down each sound when it plays, and a burst follows an enemy until after its death', async () => {
     const scenario: Scenario = {
       ...SCENARIOS.granja,
       setUp: (w) => {
@@ -168,7 +169,6 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(kill).toBe(hit);
   });
 
-  // These four at once: each one is a browser that opens, takes a picture and closes.
   it.concurrent('does not give a picture that needs a texture from a frame it did not paint', async () => {
     const opened = await sharedBrowser();
     try {

@@ -81,6 +81,17 @@ export async function warningOver(lab: SoundLab, name: SoundName, crowd: readonl
 /** How many parts of a loop are decoded at once: the one that is heard and the next (`Tape`). */
 const HELD = 2;
 
+/** One after another. A loop has millions of samples: they never go through a list of numbers, which took seconds. */
+function joined(waves: readonly Float32Array[]): Float32Array {
+  const all = new Float32Array(waves.reduce((sum, { length }) => sum + length, 0));
+  let at = 0;
+  for (const wave of waves) {
+    all.set(wave, at);
+    at += wave.length;
+  }
+  return all;
+}
+
 /** A loop from start to end, how well its parts meet, and what it takes in memory while it plays. */
 export async function readLoop(lab: SoundLab, file: string, loop: Loop) {
   const { parts, bytes } = lab.loaded.reels[file];
@@ -94,7 +105,7 @@ export async function readLoop(lab: SoundLab, file: string, loop: Loop) {
   const joins = parts.map((_, i) => mismatch(cut((i + 1) % parts.length, -JOIN, 0), cut(i, step - JOIN, step)));
   const held = Math.max(...waves.map((wave) => wave.reduce((sum, { byteLength }) => sum + byteLength, 0)));
   return {
-    wave: waves[0].map((_, c) => Float32Array.from(waves.flatMap((__, i) => [...cut(i, 0, step)[c]]))),
+    wave: waves[0].map((_, c) => joined(waves.map((__, i) => cut(i, 0, step)[c]))),
     join: Math.max(...joins),
     bytes: bytes + held * Math.min(HELD, parts.length),
   };
@@ -164,12 +175,20 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
         `${one(Math.min(...levels))} a ${one(Math.max(...levels))} LUFS · empieza a los ${Math.round(silence * 1000)} ms`,
     );
   }
-  for (const [file, loop] of Object.entries(loops)) {
-    if (!reels[file]) {
+  // Together: nearly all of it is waiting for the browser to decode them.
+  const read = await Promise.all(
+    Object.entries(loops).map(async ([file, loop]) => ({
+      file,
+      loop,
+      heard: reels[file] ? await readLoop(lab, file, loop) : null,
+    })),
+  );
+  for (const { file, loop, heard } of read) {
+    if (!heard) {
       say(false, `${file}: no ha llegado`);
       continue;
     }
-    const { wave, join, bytes } = await readLoop(lab, file, loop);
+    const { wave, join, bytes } = heard;
     memory += bytes;
     say(
       within(join, limitOf(LIMITS.join)),
@@ -181,9 +200,10 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const SECONDS = 10;
   const loud = crowd(lab, SECONDS);
   const { channels, load: first } = await lab.mix(loud, SECONDS, { loops: true });
-  // The best of three: what else the machine was doing does not count.
+  // The best of three, if the first ones are over the limit: what else the machine was doing does not count.
   let load = first;
-  for (let i = 0; i < 2; i++) load = Math.min(load, (await lab.mix(loud, SECONDS, { loops: true })).load);
+  for (let i = 0; i < 2 && !within(load, limitOf(LIMITS.load)); i++)
+    load = Math.min(load, (await lab.mix(loud, SECONDS, { loops: true })).load);
   const peak = truePeak(channels);
   say(
     within(peak, limitOf(LIMITS.peak)),

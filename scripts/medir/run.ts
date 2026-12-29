@@ -219,9 +219,10 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     // that fell in the middle and looked like a leak. What the music takes is measured by `pnpm sonidos medir`.
     session.music = false;
     await page.evaluateOnNewDocument(installMeter);
-    // Most of the download is waiting to see that nothing else comes. Nothing is timed until both have ended.
+    // Most of the download is waiting to see that nothing else comes. Nothing is timed until both have ended. In a window
+    // of its own: in the same one it would hide this page, which would get no frame to start with until the other ended.
     const [download] = await Promise.all([
-      productionUrl === null ? {} : measureDownload(tabs, productionUrl),
+      productionUrl === null ? {} : measureDownload(browser, productionUrl),
       session.open(url, SCENARIOS[options.scenario], ci),
     ]);
     const { measures, garbage } = await measureFrames(page, cdp, session, {

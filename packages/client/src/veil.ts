@@ -1,0 +1,97 @@
+import { ENEMIES, PLOTS, Stage, type Snapshot } from '@ce/shared';
+
+/** Where the screen is in the world: its top left corner, and how many CSS pixels a unit takes. */
+export interface Sight {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+/** What is played with, where it is drawn. The player goes apart: only the client knows where they are. */
+export interface Scenery {
+  me: number;
+  x: number;
+  y: number;
+  b: Pick<Snapshot, 'players' | 'enemies' | 'pickups' | 'plots'>;
+}
+
+/** A part of the world, in its units. */
+interface Area {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+// How much each thing takes around its place, in units. A little more than its drawing, so that nothing touches a letter.
+const PLAYER = { half: 10, up: 24, down: 8 };
+const BED = { half: 13, up: 10, down: 10 };
+const PLANT_UP = 30;
+const LOOT = { half: 7, up: 10, down: 7 };
+/** Of an enemy, in times its radius: they are drawn wider and taller than what can be hit. */
+const ENEMY = { half: 1.8, up: 3, down: 8 };
+/** How high a wasp goes. */
+const FLIGHT = 15;
+
+const touches = (a: Area, x: number, y: number, half: number, up: number, down: number): boolean =>
+  x + half > a.left && x - half < a.right && y + down > a.top && y - up < a.bottom;
+
+/** Whether there is something to play with in that part of the world. */
+export function isBusy(a: Area, { me, x, y, b }: Scenery): boolean {
+  if (touches(a, x, y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
+  for (const p of b.players) if (p.id !== me && touches(a, p.x, p.y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
+  for (let i = 0; i < PLOTS.length; i++) {
+    const up = b.plots[i].stage === Stage.Empty ? BED.up : PLANT_UP;
+    if (touches(a, PLOTS[i].x, PLOTS[i].y, BED.half, up, BED.down)) return true;
+  }
+  for (const e of b.enemies.values()) {
+    const { radius, flies } = ENEMIES[e.kind];
+    if (touches(a, e.x, e.y, radius * ENEMY.half, radius * ENEMY.up + (flies ? FLIGHT : 0), ENEMY.down)) return true;
+  }
+  for (const k of b.pickups.values()) if (touches(a, k.x, k.y, LOOT.half, LOOT.up, LOOT.down)) return true;
+  return false;
+}
+
+/** Lets see through the parts of the interface that have something to play with behind. */
+export class Veil {
+  /** Something on them has changed, and with it perhaps their size. */
+  stale = true;
+  private latest: Scenery['b'] | null = null;
+  private width = 0;
+  private height = 0;
+  private readonly area: Area = { left: 0, top: 0, right: 0, bottom: 0 };
+  private readonly panels: { el: HTMLElement; box: Pick<DOMRect, keyof Area>; seen: boolean }[];
+
+  constructor(els: readonly HTMLElement[]) {
+    this.panels = els.map((el) => ({ el, box: { left: 0, top: 0, right: 0, bottom: 0 }, seen: false }));
+  }
+
+  /** Once for each piece of news from the game: nothing goes far in less, and looking in every frame leaves garbage. */
+  update(scenery: Scenery, { x, y, scale }: Sight): void {
+    if (scenery.b === this.latest) return;
+    this.latest = scenery.b;
+    this.measure();
+    const { area } = this;
+    for (const panel of this.panels) {
+      const { left, top, right, bottom } = panel.box;
+      area.left = x + left / scale;
+      area.top = y + top / scale;
+      area.right = x + right / scale;
+      area.bottom = y + bottom / scale;
+      // What is empty is not on the screen.
+      const seen = right > left && isBusy(area, scenery);
+      if (seen === panel.seen) continue;
+      panel.seen = seen;
+      panel.el.classList.toggle('veiled', seen);
+    }
+  }
+
+  /** Asking the browser is slow, so only when it may answer something else. */
+  private measure(): void {
+    if (!this.stale && this.width === innerWidth && this.height === innerHeight) return;
+    this.stale = false;
+    this.width = innerWidth;
+    this.height = innerHeight;
+    for (const panel of this.panels) panel.box = panel.el.getBoundingClientRect();
+  }
+}

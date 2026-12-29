@@ -39,7 +39,7 @@ import {
   type Projectile,
   type Snapshot,
 } from '@ce/shared';
-import { nestText, newsOf, spillText } from './alerts.ts';
+import { isTight, nestText, newsOf, spillText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
@@ -400,7 +400,11 @@ export class Game {
     this.crop = this.controls.crop;
     this.states.update(f, this.me);
     this.view.render(dt, f);
-    this.hud.update(last, this.me, this.controls.crop, this.hint(last, farm, me, plot, atMouth));
+    this.hud.clear(f, this.view.sight);
+    const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;
+    // What is seen on the ground: the last snapshot knows of it before it falls.
+    const tight = isTight(last.stock, a.pickups.size, ripe ? unitsOf(farm.plots[plot]) : 0);
+    this.hud.update(last, this.me, this.controls.crop, this.hint(last, farm, me, plot, atMouth), tight);
   }
 
   /** `k`: the part of the next tick that has gone by. */

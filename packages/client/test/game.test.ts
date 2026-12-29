@@ -8,7 +8,6 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
-  GameHost,
   MOUTH,
   PLOTS,
   Shot,
@@ -17,8 +16,6 @@ import {
   Upgrade,
   World,
   computeStats,
-  encodeInput,
-  decodeInput,
   decodeSnapshot,
   encodeSnapshot,
   type EnemyState,
@@ -27,13 +24,8 @@ import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS } from '../src/entities/index.ts';
 import { deedCard } from '../src/entities/player.ts';
-import { Game } from '../src/game.ts';
 import { onlyKnown } from '../src/known.ts';
-import type { Hud } from '../src/hud.ts';
-import type { Controls } from '../src/input.ts';
-import type { FrameData } from '../src/render/moment.ts';
-import type { Link } from '../src/net.ts';
-import type { View } from '../src/render/view.ts';
+import { table } from './table.ts';
 
 const heard = vi.hoisted((): string[] => []);
 const places = vi.hoisted((): Record<string, { x?: number; y?: number }> => ({}));
@@ -48,69 +40,6 @@ vi.mock('../src/sound/audio.ts', () => ({
   setScene() {},
   listenFrom: (x: number, y: number) => void Object.assign(ears, { x, y }),
 }));
-
-/** The real Game with a real host, and a view that only remembers what it was asked to draw. */
-function table() {
-  const host = new GameHost(2, () => 7);
-  host.join();
-  host.join();
-  host.command(0, { t: 'start' });
-  const drawn: (FrameData | null)[] = [];
-  const shown: Act[] = [];
-  const deaths: number[][] = [];
-  const born: number[] = [];
-  const hints: string[] = [];
-  const banners: string[] = [];
-  /** What happens to the crop in the hand. */
-  const marks: string[] = [];
-  const link: Link = {
-    onMessage() {},
-    onSnapshot() {},
-    onStatus() {},
-    send() {},
-    update() {},
-    leave: () => Promise.resolve(),
-    sendInput: (i) => host.input(0, i),
-  };
-  const view = {
-    render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
-    show: (act: Act) => void shown.push(act),
-    showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
-    enemyBorn: (id: number) => void born.push(id),
-    enemyStruck() {},
-    playerStruck() {},
-    undo() {},
-    hurtShake() {},
-  };
-  const controls = {
-    crop: 0,
-    buttons: 0,
-    mx: 0,
-    sample: () => ({ mx: controls.mx, my: 0, ax: 50, ay: 0, buttons: controls.buttons, crop: controls.crop }),
-  };
-  const game = new Game(
-    link,
-    view as unknown as View,
-    {
-      update: (_s: unknown, _me: number, _crop: number, hint: string) => void hints.push(hint),
-      banner: (text: string) => void banners.push(text),
-      hand: (moment: string) => void marks.push(moment),
-    } as unknown as Hud,
-    controls as unknown as Controls,
-  );
-  const deliver = (steps: number): void => {
-    for (let i = 0; i < steps; i++) {
-      const data = host.step()?.get(0)?.snapshot;
-      if (data) link.onSnapshot(data);
-      game.frame(1 / 30);
-    }
-  };
-  /** The other player shoots: something to see and hear a moment later. */
-  const shoot = (): void => {
-    host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
-  };
-  return { host, game, controls, drawn, shown, deaths, born, hints, banners, marks, deliver, shoot };
-}
 
 beforeEach(() => {
   vi.stubGlobal('document', { hidden: false });
@@ -279,7 +208,7 @@ it.each([
 });
 
 it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
-  const { host, game, controls, drawn, hints, deliver } = table();
+  const { host, game, controls, drawn, hints, tight, cleared, view, deliver } = table();
   // The second seat, so that taking anybody else for this player shows.
   game.welcome(1, 2);
   const w = host.world,
@@ -293,16 +222,20 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   deliver(30);
   const f = drawn.at(-1)!;
   expect(f).toMatchObject({ me: 1, hintPlot: 0 });
+  // The interface gets out of the way of what has just been drawn.
+  expect(cleared.at(-1)).toEqual([expect.objectContaining({ me: 1, x: f.x, y: f.y, b: f.b }), view.sight]);
   expect([f.x, f.y].map(Math.round)).toEqual([PLOTS[0].x, PLOTS[0].y]);
   expect(f.aim).toBeCloseTo(Math.atan2(-PLOTS[0].y, 50 - PLOTS[0].x));
   expect(hints.at(-1)).toBe('E · Plantar chile');
   w.plots[0] = { stage: Stage.Dry, crop: Crop.Corn, t: 0 };
   deliver(4);
   expect(hints.at(-1)).toBe('E · Regar maíz');
+  expect(tight.at(-1)).toBe(false);
   w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0 };
   deliver(4);
   // The store starts full.
   expect(hints.at(-1)).toBe('E · Cosechar maíz · al suelo: no cabe');
+  expect(tight.at(-1)).toBe(true);
   w.stock[Crop.Corn] -= 2;
   deliver(4);
   expect(hints.at(-1)).toBe('E · Cosechar maíz · caben 2 de 3');
@@ -316,11 +249,27 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   w.stock[Crop.Chili] = 6;
   deliver(4);
   expect(hints.at(-1)).toBe('E · ¡Arrancar maíz ya! (doble) · caben 4 de 6');
+  expect(tight.at(-1)).toBe(true);
   // At the mouth, nothing on the ground is offered.
   Object.assign(mover, { x: MOUTH.x, y: MOUTH.y });
   deliver(30);
   expect(drawn.at(-1)!.hintPlot).toBe(-1);
   expect(hints.at(-1)).toBe('E · Alimentar con chile');
+  expect(tight.at(-1)).toBe(false);
+});
+
+it('lo que cae al suelo con el almacén lleno se dice cuando se ve caer', () => {
+  const { host, game, tight, deliver } = table();
+  game.welcome(0, 2);
+  deliver(6);
+  heard.length = 0;
+  host.world.dropPickup(Crop.Corn, 0, 60);
+  // The last snapshot knows it before.
+  while (!heard.includes('drop')) {
+    expect(tight.at(-1)).toBe(false);
+    deliver(1);
+  }
+  expect(tight.at(-1)).toBe(true);
 });
 
 it('lo que empieza a hacer cada uno suena', () => {

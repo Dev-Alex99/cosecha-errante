@@ -1,20 +1,11 @@
-import {
-  BEAST,
-  CROPS,
-  Crop,
-  DAY_TICKS,
-  NIGHT_TICKS,
-  TICK_RATE,
-  roomIn,
-  type RosterEntry,
-  type Snapshot,
-} from '@ce/shared';
+import { BEAST, CROPS, Crop, DAY_TICKS, NIGHT_TICKS, TICK_RATE, type RosterEntry, type Snapshot } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
 import { alarmText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
 import { play } from './sound/audio.ts';
+import { Veil, type Scenery, type Sight } from './veil.ts';
 
 /** Shows and sounds something of the interface, on whatever it is about. */
 export function mark(moment: ScreenMoment, on?: HTMLElement): void {
@@ -31,6 +22,7 @@ export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
   private readonly slots: { box: HTMLElement; count: HTMLElement }[] = [];
   private bannerTimer = 0;
+  private readonly veil = new Veil(['#beast', '#trip', '#alarm', '#mine', '#slots', '#hint'].map((sel) => $(sel)));
 
   constructor(assets: Assets) {
     for (const crop of Object.values(Crop)) {
@@ -59,6 +51,8 @@ export class Hud {
   private text(sel: string, value: string): void {
     this.set(sel, value, (v) => {
       $(sel).textContent = v;
+      // The clock comes through here every second, so nothing stays wrong for longer.
+      this.veil.stale = true;
     });
   }
   private bar(sel: string, ratio: number, low: boolean, moment: ScreenMoment): void {
@@ -71,7 +65,8 @@ export class Hud {
     });
   }
 
-  update(s: Snapshot, me: number, crop: number, hint: string): void {
+  /** `tight`: something does not fit in the store. See `isTight`. */
+  update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean): void {
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, s.beastHp < BEAST.hp * 0.3, 'heartLow');
     this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20, 'foodLow');
@@ -93,8 +88,8 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
-    this.text('#store', storeText(s.stock));
-    this.set('full', roomIn(s.stock) === 0, (v, before) => {
+    this.text('#store', storeText(s.stock, tight));
+    this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));
     });
@@ -106,6 +101,11 @@ export class Hud {
       });
       this.set(`s${i}`, crop === i, (v) => box.classList.toggle('on', v));
     });
+  }
+
+  /** Nothing to play with stays hidden behind the interface. After drawing it, which decides where the screen is. */
+  clear(scenery: Scenery, sight: Sight): void {
+    this.veil.update(scenery, sight);
   }
 
   team(players: readonly RosterEntry[], me: number): void {

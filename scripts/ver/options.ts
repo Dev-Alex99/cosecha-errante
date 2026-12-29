@@ -59,7 +59,7 @@ estado.json lista cada sonido del juego con su ms, para comprobar que lo que se 
 --contra juega lo mismo con el código de ese commit y con el de esta copia, con sus cambios sin guardar, y compara cada
 cuadro, punto por punto. Si alguno cambia, termina con 1 y deja el primero en .verify/ver/contra/<escenario>/. La
 interfaz se compara aparte, tras cada paso. Sin --pasos, el jugador hace un poco de todo.
-El tiempo es simulado: los fps que salen en la captura no dicen nada del rendimiento.`;
+El tiempo es simulado y no dice nada del rendimiento: para eso, pnpm medir.`;
 
 const DEFAULT_STEPS: Record<ScenarioName, string> = {
   humo: 'captura apuntar:200:40 disparar:300 mover:d:300 captura',

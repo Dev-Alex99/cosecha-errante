@@ -135,6 +135,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
+- **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través (`veil.ts`). Una parte nueva se añade a su lista, en `hud.ts`.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
 
@@ -193,6 +194,7 @@ pnpm medir red        # compara reglas para la cola de órdenes con la del juego
 ```
 
 - `verify` ya ejecuta `medir --ci`, que no juzga la GPU. **Si añades arte, luces o efectos,** ejecuta también `pnpm medir` y pon en el PR los tiempos con la tarjeta gráfica que nombra: sin ella no dicen nada.
+- Con `?fps` en la dirección, el juego enseña sus fotogramas por segundo.
 - Los presupuestos están en `scripts/medir/budgets.ts`. Si uno se queda corto, se discute en el issue.
 
 ## Probar la imagen de contenedor

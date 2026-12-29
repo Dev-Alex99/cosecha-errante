@@ -14,24 +14,26 @@
   <body>
     <div id="stage" aria-hidden="true"></div>
     <div id="hud" hidden>
-      <div id="top">
+      <div id="beast">
+        <div class="bar heart"><span>Bestia</span><i></i></div>
+        <div class="bar food"><span>Comida</span><i></i></div>
+      </div>
+      <div id="trip">
         <div id="route" role="progressbar" aria-label="Travesía" aria-valuemin="0" aria-valuemax="100">
           <i></i><b></b>
         </div>
         <div id="clock"></div>
-        <div class="bar heart"><span>Bestia</span><i></i></div>
-        <div class="bar food"><span>Comida</span><i></i></div>
-        <div id="alarm" role="status"></div>
+        <ul id="team"></ul>
       </div>
-      <ul id="team"></ul>
+      <div id="alarm" role="status"></div>
       <div id="hint"></div>
       <div id="notice" role="status"></div>
       <div id="banner" role="status"></div>
-      <div id="bottom">
+      <div id="mine">
         <div class="bar me"><span>Tú</span><i></i></div>
         <div id="store"></div>
-        <div id="slots"></div>
       </div>
+      <div id="slots"></div>
       <div id="stats"></div>
     </div>
     <main id="menu">
@@ -40,6 +42,9 @@
       <p id="unsupported" role="alert" hidden>
         El juego necesita WebGL y este navegador no lo tiene disponible. Activa la aceleración por hardware en sus
         ajustes, actualízalo o prueba con otro.
+      </p>
+      <p id="needsMouse" hidden>
+        Por ahora hacen falta teclado y ratón: con pantalla táctil todavía no se puede jugar.
       </p>
       <form id="play">
         <label>Tu nombre <input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" /></label>

@@ -17,12 +17,15 @@ import type { FrameData } from './moment.ts';
 import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
 import { Shots } from './shots.ts';
+import type { Sight } from '../veil.ts';
 
 /** The screen: which part of the world it shows, and in what order everything is drawn. */
 export class View {
   readonly app = new Application();
   assets!: Assets;
   private scale = 3;
+  /** Where the last frame was drawn from. The same object every time. */
+  readonly sight: Sight = { x: 0, y: 0, scale: 3 };
   private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
   private camX = -160;
   private camY = 0;
@@ -128,6 +131,9 @@ export class View {
     this.oneShots.draw();
     const { x, y } = this.layers.world;
     lights.end(-x, -y, w, h);
+    this.sight.x = -x;
+    this.sight.y = -y;
+    this.sight.scale = this.scale;
     // After the light, so that the night does not hide what there is to pick up.
     if (f) this.farm.drawPickups(f);
     fx.step(dt);

@@ -31,10 +31,15 @@ export function alarmText({ enemies }: Snapshot): string {
   return loose === 1 ? `¡${name} va al corazón! Acércate` : `¡${loose} plantas van al corazón! Acércate`;
 }
 
-export const storeText = (stock: readonly number[]): string =>
-  roomIn(stock) > 0
-    ? `Almacén ${BARN - roomIn(stock)}/${BARN}`
-    : `Almacén lleno · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s`;
+/**
+ * Whether something does not fit in the store: a harvest of that many units within reach, or what is already on the
+ * ground. A full store is not news by itself: every game starts with one.
+ */
+export const isTight = (stock: readonly number[], onGround: number, harvest: number): boolean =>
+  harvest > roomIn(stock) || (onGround > 0 && roomIn(stock) === 0);
+
+export const storeText = (stock: readonly number[], tight: boolean): string =>
+  `Almacén ${BARN - roomIn(stock)}/${BARN}${tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : ''}`;
 
 /** What a harvest leaves on the ground, or nothing if it all fits. */
 export function spillText(units: number, stock: readonly number[]): string {

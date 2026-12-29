@@ -1,0 +1,96 @@
+import { Btn, GameHost, decodeInput, encodeInput } from '@ce/shared';
+import type { Act } from '../src/entities/card.ts';
+import { Game } from '../src/game.ts';
+import type { Hud } from '../src/hud.ts';
+import type { Controls } from '../src/input.ts';
+import type { FrameData } from '../src/render/moment.ts';
+import type { Link } from '../src/net.ts';
+import type { View } from '../src/render/view.ts';
+import type { Sight } from '../src/veil.ts';
+
+/** The real Game with a real host, and a view that only remembers what it was asked to draw. */
+export function table() {
+  const host = new GameHost(2, () => 7);
+  host.join();
+  host.join();
+  host.command(0, { t: 'start' });
+  const drawn: (FrameData | null)[] = [];
+  const shown: Act[] = [];
+  const deaths: number[][] = [];
+  const born: number[] = [];
+  const hints: string[] = [];
+  /** Whether something does not fit in the store. */
+  const tight: boolean[] = [];
+  const cleared: [FrameData, Sight][] = [];
+  const banners: string[] = [];
+  /** What happens to the crop in the hand. */
+  const marks: string[] = [];
+  const link: Link = {
+    onMessage() {},
+    onSnapshot() {},
+    onStatus() {},
+    send() {},
+    update() {},
+    leave: () => Promise.resolve(),
+    sendInput: (i) => host.input(0, i),
+  };
+  const view = {
+    sight: { x: -320, y: -180, scale: 2 },
+    render: (_dt: number, f: FrameData | null) => void drawn.push(f && { ...f }),
+    show: (act: Act) => void shown.push(act),
+    showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
+    enemyBorn: (id: number) => void born.push(id),
+    enemyStruck() {},
+    playerStruck() {},
+    undo() {},
+    hurtShake() {},
+  };
+  const controls = {
+    crop: 0,
+    buttons: 0,
+    mx: 0,
+    sample: () => ({ mx: controls.mx, my: 0, ax: 50, ay: 0, buttons: controls.buttons, crop: controls.crop }),
+  };
+  const game = new Game(
+    link,
+    view as unknown as View,
+    {
+      update(_s: unknown, _me: number, _crop: number, hint: string, doesNotFit: boolean) {
+        hints.push(hint);
+        tight.push(doesNotFit);
+      },
+      clear: (scenery: FrameData, sight: Sight) => void cleared.push([{ ...scenery }, sight]),
+      banner: (text: string) => void banners.push(text),
+      hand: (moment: string) => void marks.push(moment),
+    } as unknown as Hud,
+    controls as unknown as Controls,
+  );
+  const deliver = (steps: number): void => {
+    for (let i = 0; i < steps; i++) {
+      const data = host.step()?.get(0)?.snapshot;
+      if (data) link.onSnapshot(data);
+      game.frame(1 / 30);
+    }
+  };
+  /** The other player shoots: something to see and hear a moment later. */
+  const shoot = (): void => {
+    host.input(1, decodeInput(encodeInput({ seq: 1, mx: 0, my: 0, ax: 99, ay: 0, buttons: Btn.Fire, crop: 0 }))!);
+  };
+  return {
+    host,
+    game,
+    controls,
+    drawn,
+    shown,
+    deaths,
+    born,
+    hints,
+    tight,
+    cleared,
+    view,
+    banners,
+    marks,
+    deliver,
+    shoot,
+  };
+}

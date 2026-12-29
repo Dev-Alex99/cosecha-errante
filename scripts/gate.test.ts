@@ -1,8 +1,8 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { LATE_TESTS, packageUses } from './files.mjs';
 import { changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
 import { problems, readPushes } from './push.ts';
@@ -31,7 +31,10 @@ describe('the tests that run late', () => {
   });
 });
 
-describe('the turns of the heavy commands', () => {
+// They need flock(1) and what /proc says. Without them there are no turns, and the next suite proves that.
+const canTakeTurns = existsSync('/proc/self/fdinfo') && !spawnSync('flock', ['--version']).error;
+
+describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is flock and /proc', () => {
   const lab = join(ROOT, '.verify/turn-test');
   const turn = join(ROOT, 'scripts/turn.sh');
   const { CI: _, TURN_TAKEN: __, ...clean } = process.env;
@@ -77,8 +80,9 @@ describe('the turns of the heavy commands', () => {
     expect(readFileSync(log, 'utf8')).toBe('first in\nfirst out\nsecond in\nsecond out\n');
     expect(first.said.err).toBe('');
     expect(second.said.err).toMatch(
-      /^esperando turno: lo tiene sh -c echo first in .*turn-test\/one\)\nturno tras \d+ s/,
+      /^esperando turno: lo tiene \d+: sh -c echo first in .*turn-test\/one\)\nturno tras \d+ s/,
     );
+    expect(second.said.err).toContain(` ${first.child.pid}: `);
   });
 
   it.concurrent('are given back by a command that is killed, even if it leaves something running', async ({
@@ -110,34 +114,91 @@ describe('the turns of the heavy commands', () => {
     const nested = start('one', 'nested', process.execPath, '-e', again);
     await nested.ended;
     expect(nested.said).toEqual({ out: 'inside\n', err: '' });
-    // As it was done by hand before.
-    const old = spawn('flock', [join(lab, 'old'), 'sh', '-c', `sh '${turn}' sh -c 'echo here >&2'; true`], {
-      env: env('old'),
-      stdio: ['ignore', 'ignore', 'pipe'],
-      detached: true,
-    });
-    groups.push(old);
-    let said = '';
-    old.stderr.on('data', (data) => (said += String(data)));
-    await once(old, 'close');
-    expect(said).toBe('here\n');
+  });
+
+  it.concurrent.each([
+    ['by its path', `flock "$TURN_LOCK" sh "$0" echo here; true`],
+    ['by a relative one', `cd "$(dirname "$TURN_LOCK")"; flock ./"$(basename "$TURN_LOCK")" sh "$0" echo here; true`],
+    ['through a link', `ln -s "$TURN_LOCK" "$TURN_LOCK.link"; flock "$TURN_LOCK.link" sh "$0" echo here; true`],
+    ['with an open file', `exec 8>"$TURN_LOCK"; flock 8; sh "$0" echo here; true`],
+  ])('are not waited for by whoever took it by hand, %s', async (how, script) => {
+    const child = spawn('sh', ['-c', script, turn], { env: env(`hand ${how}`), detached: true });
+    groups.push(child);
+    const said: string[] = [];
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => said.push(String(data)));
+    await once(child, 'close');
+    expect(said).toEqual(['here\n']);
+  });
+
+  it.concurrent('are not taken for granted when the wait is cut short', async ({ expect }) => {
+    const holder = start('one', 'cut', 'sh', '-c', 'echo held; sleep 20');
+    await expect.poll(() => holder.said.out).toBe('held\n');
+    const waits = start('other', 'cut', 'echo', 'mine');
+    await expect.poll(() => waits.said.err).toContain('esperando turno');
+    // Its own flock, and no other.
+    const children = `/proc/${waits.child.pid}/task/${waits.child.pid}/children`;
+    await expect.poll(() => readFileSync(children, 'utf8')).toMatch(/^\d+ $/);
+    process.kill(Number(readFileSync(children, 'utf8')));
+    const [code] = await waits.ended;
+    expect(code).not.toBe(0);
+    expect(waits.said.out).toBe('');
+    expect(waits.said.err).not.toContain('turno tras');
+    process.kill(-holder.child.pid!);
   });
 
   it.concurrent('do not exist in CI, nor for what only explains', async ({ expect }) => {
-    const holder = start('one', 'held', 'sleep', '20');
-    await expect
-      .poll(() => existsSync(join(lab, 'held')) && readFileSync(join(lab, 'held'), 'utf8'))
-      .toContain('sleep');
-    const inCI = spawn('sh', [turn, 'true'], { env: { ...env('held'), CI: 'true' }, stdio: 'ignore' });
-    expect(await once(inCI, 'close')).toEqual([0, null]);
+    const holder = start('one', 'held', 'sh', '-c', 'echo held; sleep 20');
+    await expect.poll(() => holder.said.out).toBe('held\n');
+    // The second is what a command says to those it starts.
+    for (const own of [{ CI: 'true' }, { TURN_TAKEN: '1' }]) {
+      const free = spawn('sh', [turn, 'true'], { env: { ...env('held'), ...own }, stdio: 'ignore' });
+      expect(await once(free, 'close')).toEqual([0, null]);
+    }
     // There is no such file from here, so it ends at once.
     const [code] = await start('other', 'held', 'node', 'scripts/ver.ts').ended;
     expect(code).toBe(1);
     expect(holder.child.exitCode).toBeNull();
-    holder.child.kill();
+    process.kill(-holder.child.pid!);
+  });
+});
+
+describe('a heavy command', () => {
+  const lab = join(ROOT, '.verify/turn-alone');
+  const lock = join(lab, 'lock');
+  const { CI: _, TURN_TAKEN: __, ...clean } = process.env;
+  const run = (env: NodeJS.ProcessEnv) =>
+    spawnSync('/bin/sh', [join(ROOT, 'scripts/turn.sh'), process.execPath, '-p', '"ran"'], {
+      env: { ...clean, TURN_LOCK: lock, ...env },
+      encoding: 'utf8',
+    });
+  beforeEach(() => {
+    mkdirSync(join(lab, 'bin'), { recursive: true });
+    for (const name of ['mkdir', 'dirname']) {
+      const path = execFileSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).trim();
+      symlinkSync(path, join(lab, 'bin', name));
+    }
+  });
+  afterEach(() => rmSync(lab, { recursive: true, force: true }));
+
+  // A folder in the place of the file, or a file in the place of its folder, also stops whoever is root.
+  it.each([
+    ['there is no flock', { PATH: join(lab, 'bin') }],
+    ['the file cannot be written', { TURN_LOCK: lab }],
+    ['its folder cannot be made', { TURN_LOCK: join(ROOT, 'package.json/lock') }],
+  ])('runs without a turn, and says so, when %s', (_why, env) => {
+    const { status, stdout, stderr } = run(env);
+    expect({ status, stdout }).toEqual({ status: 0, stdout: 'ran\n' });
+    expect(stderr).toMatch(/^sin turno: .+\n$/);
   });
 
-  it('are asked for by every command that takes the machine', () => {
+  it('runs without a turn, and says so, when the disk knows nothing of locks', () => {
+    writeFileSync(join(lab, 'bin/flock'), '#!/bin/sh\nexit 71\n', { mode: 0o755 });
+    const { status, stdout, stderr } = run({ PATH: `${join(lab, 'bin')}:${process.env.PATH}` });
+    expect({ status, stdout }).toEqual({ status: 0, stdout: 'ran\n' });
+    expect(stderr).toMatch(/^sin turno: .+\n$/);
+  });
+
+  it('asks for its turn: every script that takes the machine', () => {
     const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
     };

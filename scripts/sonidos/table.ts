@@ -38,7 +38,7 @@ export function rows(): Row[] {
     const card = CROP_CARDS[crop as CropKind];
     const { drop, expiring, lost } = card.pickup;
     add(name, card.sounds);
-    acts(name, { use: card.use, drop, expiring, lost });
+    acts(name, { given: card.given, use: card.use, drop, expiring, lost });
   });
   for (const [name, kind] of Object.entries(Shot)) {
     add('Disparo', { [name]: SHOT_CARDS[kind].sound });
@@ -46,9 +46,9 @@ export function rows(): Row[] {
   }
   add('Jugador', PLAYER_CARDS[0].sounds);
   acts('Jugador', { ...DEED_CARDS, ...COMINGS });
-  // The blows and the death of each enemy, and the plant that wakes up are already in their cards.
+  // The blows and the death of each enemy, the plant that wakes up and what the beast eats are already in their cards.
   for (const [name, type] of Object.entries(Ev))
-    if (type !== Ev.Kill && type !== Ev.Hit && type !== Ev.Awaken)
+    if (type !== Ev.Kill && type !== Ev.Hit && type !== Ev.Awaken && type !== Ev.Feed)
       add('Suceso', { [name]: soundOf(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }), 0) });
   add('Bestia', BEAST_SOUNDS);
   acts('Bestia', { step: STEP, ...beast });

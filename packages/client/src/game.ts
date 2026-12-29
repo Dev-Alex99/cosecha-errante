@@ -47,6 +47,7 @@ import { aimByte, deedCard } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
+import { mealText } from './meal.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
@@ -447,7 +448,7 @@ export class Game {
         ? `No queda ${name}`
         : farm.food >= 99
           ? 'La bestia está llena'
-          : `${E} · Alimentar con ${name}`;
+          : `${E} · ${mealText(this.controls.crop as CropKind, farm.food, s)}`;
     if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop);
     const p = farm.plots[plot],
       crop = CROPS[p.crop].name.toLowerCase();

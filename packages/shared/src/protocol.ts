@@ -38,7 +38,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 8;
+const FORMAT = 9;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -210,6 +210,8 @@ export interface Snapshot {
   beastHp: number;
   food: number;
   walk: number;
+  /** Ticks that it will still hurry for, more or less. 0 only if it does not. */
+  haste: number;
   progress: number;
   stock: number[];
   players: PlayerView[];
@@ -281,6 +283,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   u16(Math.ceil(w.beastHp));
   u8(byte(w.food));
   u8(byte(w.walkSpeed() * 100));
+  u8(byte(Math.ceil((w.haste / BEAST.hasteMax) * 255)));
   u16(Math.min(65535, Math.round((w.distance / BEAST.journey) * 65535)));
   u8(w.stock.length);
   for (const s of w.stock) u16(Math.min(65535, s));
@@ -400,6 +403,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     beastHp: u16(),
     food: u8(),
     walk: u8() / 100,
+    haste: (u8() / 255) * BEAST.hasteMax,
     progress: u16() / 65535,
     stock: Array.from({ length: u8() }, u16),
     players: [],

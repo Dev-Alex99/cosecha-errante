@@ -146,6 +146,41 @@ export const MADE_OF_WOOD = {
     write: ({ pluck }) => [D5, A4, F4S, B3].forEach((f, i) => pluck(f, 0.4, 0.22, i * 0.1)),
   },
 
+  // What it eats: a dry bite and the breath that it takes away, or something big that takes long to chew.
+  feedChili: {
+    ...COMMON,
+    gain: 0,
+    seconds: 1.1,
+    voices: 1,
+    gap: 120,
+    ducks: 'soft',
+    write({ tone, hiss, knock }) {
+      knock(620, 0.3);
+      knock(540, 0.3, 0.14);
+      hiss(1500, 0.12, 0.35, 700);
+      tone('triangle', 130, 260, 0.2, 0.3, 0.3);
+      hiss(500, 0.6, 0.9, 2100, 0.46);
+      tone('sawtooth', 150, 82, 0.55, 0.16, 0.46);
+    },
+  },
+  feedPumpkin: {
+    ...COMMON,
+    gain: 0,
+    seconds: 1.3,
+    voices: 1,
+    gap: 120,
+    ducks: 'soft',
+    write({ tone, hiss, knock }) {
+      [0, 0.26, 0.5].forEach((at, i) => {
+        knock(300 - i * 30, 0.45 - i * 0.1, at);
+        hiss(820 - i * 150, 0.2, 0.55 - i * 0.12, 300, at);
+      });
+      tone('sine', 120, 66, 0.3, 0.6);
+      tone('triangle', 98, 88, 0.55, 0.5, 0.72);
+      tone('triangle', 196, 175, 0.5, 0.2, 0.74);
+    },
+  },
+
   // The beast. What is over 300 Hz is there for the speakers of a phone.
   beastSnort: {
     ...COMMON,
@@ -172,6 +207,36 @@ export const MADE_OF_WOOD = {
       tone('triangle', 112, 58, 0.65, 0.6, 0.42);
       [0.12, 0.3, 0.55, 0.72, 0.86].forEach((at, i) => tone('sine', 210 + (i % 3) * 60, 340, 0.1, 0.22, at));
       hiss(260, 0.9, 0.3, 160);
+    },
+  },
+  /** It starts to hurry: four steps, each one stronger, under a string that goes up. */
+  beastRun: {
+    ...COMMON,
+    gain: 0,
+    seconds: 0.75,
+    priority: 4,
+    voices: 1,
+    gap: 1500,
+    distance: null,
+    write({ tone, knock, pluck }) {
+      [0, 0.12, 0.32, 0.44].forEach((at, i) => {
+        tone('sine', 120, 58, 0.16, 0.35 + i * 0.1, at);
+        knock(390 + i * 40, 0.16 + i * 0.04, at);
+      });
+      [D4, F4S, A4, D5].forEach((f, i) => pluck(f, 0.26, 0.2, i * 0.12 + 0.06));
+    },
+  },
+  /** Its heart gets some life back. */
+  beastHeal: {
+    ...MELODY,
+    gain: -1,
+    seconds: 0.9,
+    voices: 1,
+    gap: 300,
+    distance: null,
+    write({ tone, pluck }) {
+      tone('sine', 88, 98, 0.8, 0.35);
+      [A4, D5, F5S].forEach((f, i) => pluck(f, 0.5, 0.2, i * 0.13));
     },
   },
   beastPain: {

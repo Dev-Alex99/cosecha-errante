@@ -129,6 +129,8 @@ export interface CropCard {
   lights: Readonly<Record<Growth, Light | null>>;
   /** Each one plays once, when its stage starts. */
   sounds: Readonly<Record<Growth | 'awaken', Cue>>;
+  /** The beast eats it. */
+  given: Act;
   /** A player uses it as a weapon. */
   use: DeedCard;
 }

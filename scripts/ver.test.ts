@@ -40,6 +40,7 @@ describe('the command line', () => {
     ['mover:x:100', '"x" no vale'],
     ['esperar:1e3', '"1e3" no vale'],
     ['usar:99', '"99" no vale'],
+    ['elegir:99', '"99" no vale'],
     ['rafaga:25:50', '"25" no vale'],
     ['rafaga:8:50:cielo', '"cielo" no vale; usa jugador, mira, todo, parcela, enemigo, tick, wasp'],
   ])('rejects the step %s', (step, message) => {

@@ -73,6 +73,19 @@ describe('escenarios', () => {
     );
   });
 
+  it('en boca, cada cultivo se nota en la bestia, y luego se hace de noche', () => {
+    const w = buildWorld(SCENARIOS.boca);
+    const { food, beastHp } = w;
+    for (const crop of Object.values(Crop)) {
+      w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop });
+      for (let i = 0; i < PLAYER.interactCooldown; i++) w.step();
+    }
+    expect(w.food).toBeGreaterThan(food + CROPS[Crop.Pumpkin].food);
+    expect([w.haste > 0, w.beastHp > beastHp, w.night]).toEqual([true, true, false]);
+    for (let i = 0; i < 12 * TICK_RATE; i++) w.step();
+    expect(w.night).toBe(true);
+  });
+
   it('escasez tiene el almacén lleno, cosas en el suelo y una planta que muerde el corazón si nadie va', () => {
     const w = buildWorld(SCENARIOS.escasez);
     expect(w.room()).toBe(0);

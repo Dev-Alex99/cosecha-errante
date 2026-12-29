@@ -2,6 +2,7 @@ import { BEAST, MOUTH, PLAYER, PLOTS, RESTLESS_MULT, Stage, roomIn } from '../co
 import { CROPS, type CropKind } from '../content/index.ts';
 import { Deed, Ev, Phase, type GameEvent, type Player } from '../entities.ts';
 import type { World } from '../world.ts';
+import { feel } from './beast.ts';
 
 /** The farm as the server has it, or as the client sees it. */
 export interface Farm {
@@ -71,6 +72,7 @@ export function interact(w: World, p: Player): Chore | null {
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
   const spilt = doChore(w, chore);
+  if (chore.deed === Deed.Feed) feel(w, chore.crop);
   const { type, x, y, a } = eventOf(chore);
   if (chore.plot >= 0) w.plots[chore.plot].t = 0;
   for (let i = 0; i < spilt; i++) w.dropPickup(chore.crop, x, y);

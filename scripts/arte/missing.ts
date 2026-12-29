@@ -66,13 +66,14 @@ export function looks(): Look[] {
     add(name, 'death', ofAct(death));
   }
   for (const crop of Object.values(Crop)) {
-    const { clips, endings, pickup, use } = CROP_CARDS[crop],
+    const { clips, endings, pickup, given, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];
     each(name, clips);
     for (const how of ['harvested', 'eaten', 'awaken'] as const) add(name, how, ofName(endings[how]));
     add(name, 'lie', ofClip(pickup.lie));
     add(name, 'last', ofClip(pickup.last));
     for (const what of ['drop', 'expiring', 'lost'] as const) add(name, what, ofAct(pickup[what]));
+    add(name, 'given', given.beast === undefined ? [] : ofClip(BEAST_GESTURES[given.beast]));
     deed(`Use.${name}`, use, name);
   }
   for (const [name, shot] of Object.entries(Shot)) {
@@ -88,7 +89,7 @@ export function looks(): Look[] {
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);
   // The blows an enemy takes are in its card, and the end of a plant in that of its crop. Any player gives the same one.
   for (const [name, type] of Object.entries(Ev)) {
-    if (type === Ev.Kill || type === Ev.Hit || ENDINGS[type]) continue;
+    if (type === Ev.Kill || type === Ev.Hit || type === Ev.Feed || ENDINGS[type]) continue;
     add(EVENTS, name, ofAct(cardOf({ type, x: 0, y: 0, a: 0, target: 0 })));
   }
   return all;

@@ -1,4 +1,4 @@
-import { Ev, MOUTH, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
+import { Ev, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
@@ -14,8 +14,8 @@ export const ENDINGS: Readonly<Partial<Record<EventKind, Ending>>> = {
 };
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
-/** All of them but the blows an enemy takes and its death, which are in its card. */
-const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev.Hit>, Act>> = {
+/** All of them but the blows an enemy takes, its death and what the beast eats, which are in the card of each one. */
+const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev.Hit | typeof Ev.Feed>, Act>> = {
   [Ev.Boom]: boom,
   [Ev.Plant]: {
     show: null,
@@ -32,13 +32,6 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
       fx.add(fruit(crop), x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 });
     },
     sound: 'harvest',
-  },
-  [Ev.Feed]: {
-    // Up in the air and into its mouth, which shuts on it.
-    show: (fx, _x, _y, crop) => fx.add(fruit(crop), MOUTH.x + 26, -6, { vx: 290, vy: -90, g: 520, life: 0.43 }),
-    clip: null,
-    beast: 'eat',
-    sound: 'feed',
   },
   [Ev.Awaken]: {
     show(fx, x, y) {
@@ -98,5 +91,6 @@ const ENDED: ReadonlyMap<number, Readonly<Record<number, Act>>> = new Map(
 export function cardOf({ type, a, target }: GameEvent): Act {
   if (type === Ev.Kill) return ENEMY_CARDS[a as EnemyKind].death;
   if (type === Ev.Hit) return ENEMY_CARDS[target as EnemyKind].struck;
+  if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;
   return ENDED.get(type)?.[a] ?? EVENT_CARDS[type as keyof typeof EVENT_CARDS];
 }

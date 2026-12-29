@@ -2,9 +2,11 @@ import {
   ARENA_RX,
   ARENA_RY,
   BARN,
+  BEAST,
   DAY_TICKS,
   HEART_RADIUS,
   MAX_ENEMIES,
+  MOUTH,
   PICKUP,
   PLAYER,
   PLOTS,
@@ -96,6 +98,23 @@ export const SCENARIOS = {
       w.clock = sec(20);
       fillStore(w);
       plantAll(w);
+    },
+  },
+
+  /**
+   * Next to the mouth of a beast that is hurt and has room for everything, with some of each crop. Night falls after 12
+   * seconds.
+   */
+  boca: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.enemies = [];
+      w.clock = DAY_TICKS - sec(12);
+      Object.assign(w, { food: 40, beastHp: BEAST.hp / 2 });
+      fillStore(w);
+      place(w, 0, MOUTH.x, MOUTH.y);
     },
   },
 

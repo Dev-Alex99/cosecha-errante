@@ -39,7 +39,9 @@ const GAME: RunResult = {
   harvested: { ripe: 0, restless: 0, ground: 0 },
   shot: [0, 0, 0],
   lost: 0,
-  fed: 0,
+  fed: [0, 0, 0],
+  haste: 0,
+  healed: 0,
   spare: 0,
   hungry: 0,
   wounds: 0,
@@ -255,12 +257,13 @@ describe('before and after', SLOW, () => {
   afterAll(() => rmSync(`${LAB}-games`, { recursive: true, force: true }));
 
   // The first three moved nothing when the only bots were those of `medio`.
-  it.concurrent.each<[string, StrategyName, string]>([
-    ['RESTLESS_MULT=1', 'inquieta', 'vidaBestia'],
-    ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre'],
-    ['BOMB.damage=0', 'calabaza', 'porCalabaza'],
-  ])('sees %s', async (change, strategy, metric) => {
-    const settings = { games: 6, workers: 1, strategies: [strategy], players: [1] };
+  it.concurrent.each<[string, StrategyName, string, number]>([
+    // Pumpkins give the beast some of its life back: with 6 games it could be chance.
+    ['RESTLESS_MULT=1', 'inquieta', 'vidaBestia', 24],
+    ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre', 6],
+    ['BOMB.damage=0', 'calabaza', 'porCalabaza', 6],
+  ])('sees %s', async (change, strategy, metric, games) => {
+    const settings = { games, workers: 1, strategies: [strategy], players: [1] };
     const before = await playAll(settings);
     const after = await playAll({ ...settings, shared: maker.make(readVariants(change)[0]) });
     const moved = compareVersions(before, after).filter((move) => move.real);

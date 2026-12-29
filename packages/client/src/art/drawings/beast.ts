@@ -1,21 +1,34 @@
 import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
 import { noise } from '../paint.ts';
-import { INK, RAMPS } from '../palette.ts';
+import { INK, RAMPS, type Ramp } from '../palette.ts';
 import { around, burst, wave } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
 
 // The head of the beast, looking ahead and with one big eye for whoever lives on its back. It is one single picture: its
 // jaw and its eye are others that move over it, so its many gestures cost next to nothing to download.
 
-const SIZE = { width: 186, height: 176 };
+const SIZE = { width: 216, height: 176 };
 /** Where its neck comes out of the shell. */
 const [X, Y] = [44, 82];
-const { hide: HIDE, shell: SHELL, grass: GRASS, straw: IRIS, maw: MAW, linen: LINEN, heart: PINK, corn: GRAIN } = RAMPS;
+const {
+  hide: HIDE,
+  shell: SHELL,
+  grass: GRASS,
+  straw: IRIS,
+  maw: MAW,
+  linen: LINEN,
+  heart: PINK,
+  corn: GRAIN,
+  fire: FIRE,
+} = RAMPS;
+const { chili: CHILI, pumpkin: PUMPKIN } = RAMPS;
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
 
 const EYE = { x: X + 62, y: Y + 3 };
 /** Its mouth, for what is thrown into it. */
 const LIPS = { x: X + 98, y: Y + 22 };
+/** What it breathes through. */
+const NOSE = { x: X + 107, y: Y - 9 };
 
 /** Spots and folds: the skin of something very old. */
 function weathered(on: Sketch): Sketch {
@@ -127,7 +140,8 @@ function eye({ look = [0.5, 0], lid = 0.25 }: Look): Sketch {
   return on.repaint((color, _, row) => (row < edge ? null : row === edge ? INK : color));
 }
 
-const HEAD = head();
+// Its contour goes with it, and not around what shines: with fire over it, each frame would be another picture.
+const HEAD = head().contour(INK);
 const CHIN = chin();
 
 interface Pose extends Look {
@@ -135,30 +149,63 @@ interface Pose extends Look {
   dy?: number;
   /** Pixels that its mouth is open. */
   open?: number;
-  /** What jumps out of its mouth, from 0 to 1. */
+  /** What jumps out of its mouth, from 0 to 1, and of what it is. */
   crumbs?: number;
+  meal?: Ramp;
+  /** How far the fire gets out of its mouth, from 0 to 1. */
+  fire?: number;
+  /** Sparks that it leaves behind when it breathes, from 0 to 1 on their way. */
+  sparks?: number;
 }
 
+/** What it breathes after a chilli: thin at its lips and wide where it ends, darker outside. */
+function breath(on: Sketch, x: number, y: number, fire: number): Sketch {
+  FIRE.forEach((color, step) => {
+    const thin = 1 - step * 0.25,
+      long = 50 * fire * (1 - step * 0.17);
+    for (let far = 0; far <= long; far += 3) {
+      const size = (3 + far * 0.2) * thin;
+      on.ball(x + far, y - far * 0.1 + wave(far / 26 - fire * 2.3) * far * 0.05, size, size * 0.8, [color]);
+    }
+  });
+  return on;
+}
+
+/** What shines of its head: its eye, and the fire of a chilli. */
+function shine(pose: Pose): Sketch {
+  const { dx = 0, dy = 0, fire = 0, sparks } = pose;
+  const on = moved(eye(pose), pose);
+  if (fire > 0) breath(on, LIPS.x + dx - 2, LIPS.y + dy + 1, fire);
+  if (sparks !== undefined)
+    for (const [i, late] of [0, 0.34, 0.67].entries()) {
+      const t = (sparks + late) % 1;
+      const size = 3.2 * (1 - t);
+      on.ball(NOSE.x + dx + 6 - t * 50, NOSE.y + dy - 6 - t * 17 + wave(t + late) * 3, size, size, [FIRE[2 - (i % 2)]]);
+    }
+  return on;
+}
+const moved = (sketch: Sketch, { dx = 0, dy = 0 }: Pose, down = 0): Sketch =>
+  blank().add(sketch, Math.round(dx - down * 0.3), Math.round(dy + down));
+
 function clip(poses: readonly Pose[], times: Omit<ClipDrawing, 'legs' | 'body' | 'glow'>): ClipDrawing {
-  const moved = (sketch: Sketch, { dx = 0, dy = 0 }: Pose, down = 0): Sketch =>
-    blank().add(sketch, Math.round(dx - down * 0.3), Math.round(dy + down));
   return {
     ...times,
+    outline: false,
     legs: poses.map((pose) => {
       const jaw = moved(CHIN, pose, (pose.open ?? 0) * 1.4 - 6);
       if (pose.crumbs === undefined) return jaw;
-      const { dx = 0, dy = 0, crumbs } = pose;
+      const { dx = 0, dy = 0, crumbs, meal = GRAIN } = pose;
       return burst(jaw, LIPS.x + dx, LIPS.y + dy, crumbs, {
         angles: around(9, 0.06),
         reach: 24,
         fall: 16,
         rise: 4,
         size: 3,
-        ramp: GRAIN.slice(1),
+        ramp: meal.slice(1),
       });
     }),
     body: poses.map((pose) => moved(HEAD, pose)),
-    glow: poses.map((pose) => moved(eye(pose), pose)),
+    glow: poses.map(shine),
   };
 }
 const cycle = (count: number, pose: (turn: number, frame: number) => Pose): Pose[] =>
@@ -185,6 +232,18 @@ export default {
     trot: clip(
       cycle(12, (turn) => ({ dx: wave(turn * 2) * 5 + 2, dy: wave(turn) * 6 - 2, lid: 0.12, look: [1, 0], open: 3 })),
       { ticks: 4, loop: true },
+    ),
+    /** In a hurry: it stretches its neck, breathes sparks and looks at nothing but the road. */
+    run: clip(
+      cycle(12, (turn, i) => ({
+        dx: wave(turn * 2) * 6 + 6,
+        dy: wave(turn) * 8 - 4,
+        lid: 0,
+        look: [1, 0],
+        open: [6, 8, 9, 8, 6, 4, 6, 8, 9, 8, 6, 4][i],
+        sparks: turn,
+      })),
+      { ticks: 3, loop: true },
     ),
     /** It looks back at whoever has the food, and opens its mouth. */
     hungry: clip(
@@ -243,6 +302,39 @@ export default {
         { dx: 1, dy: 2, lid: 0.8, open: 0 },
       ],
       { ticks: [4, 9, 4, 4, 4, 4, 5] },
+    ),
+    /** Two bites, it finds out what it was, and breathes it out. */
+    eatChili: clip(
+      [
+        { dx: 1, dy: -2, lid: 0, look: [-0.6, 0.3], open: 7 },
+        { dx: 2, dy: -5, lid: 0, look: [0, 0.6], open: 15 },
+        { dx: 5, dy: 2, lid: 1, crumbs: 0.15, meal: CHILI },
+        { dx: 3, dy: 1, lid: 0.6, open: 3, crumbs: 0.55, meal: CHILI },
+        { dx: -3, dy: -4, lid: 0, look: [-0.2, -1] },
+        { dx: -6, dy: -7, lid: 0, look: [0.2, -1], open: 2 },
+        { dx: 7, dy: -5, lid: 1, open: 14, fire: 0.4 },
+        { dx: 9, dy: -4, lid: 1, open: 16, fire: 1 },
+        { dx: 8, dy: -5, lid: 0.8, open: 15, fire: 0.95 },
+        { dx: 6, dy: -3, lid: 0.4, look: [1, 0], open: 11, fire: 0.35 },
+        { dx: 5, dy: -4, lid: 0, look: [1, 0], open: 5, sparks: 0.2 },
+      ],
+      { ticks: [4, 9, 3, 4, 5, 6, 2, 4, 4, 3, 4] },
+    ),
+    /** It chews it slowly, with its eye shut, and lifts its head when it goes down. */
+    eatPumpkin: clip(
+      [
+        { dx: 1, dy: -2, lid: 0, look: [-0.6, 0.3], open: 9 },
+        { dx: 2, dy: -6, lid: 0, look: [0, 0.6], open: 18 },
+        { dx: 4, dy: 5, lid: 1, crumbs: 0.12, meal: PUMPKIN },
+        { dx: 3, dy: 2, lid: 1, open: 7, crumbs: 0.4, meal: PUMPKIN },
+        { dx: 0, dy: 5, lid: 1, open: 1, crumbs: 0.65, meal: PUMPKIN },
+        { dx: 3, dy: 3, lid: 1, open: 7, crumbs: 0.9, meal: PUMPKIN },
+        { dx: 1, dy: 6, lid: 1 },
+        { dx: 0, dy: -4, lid: 1 },
+        { dx: 1, dy: -9, lid: 1, open: 2 },
+        { dx: 1, dy: -4, lid: 0.5, look: [-1, 0] },
+      ],
+      { ticks: [4, 9, 5, 6, 6, 6, 6, 4, 11, 5] },
     ),
     pain: clip(
       [

@@ -211,6 +211,9 @@ export class Session {
         await page.keyboard.press(`Digit${step.crop}` as KeyInput);
         await this.tap(() => page.mouse.click(1, 1, { button: 'right' }));
         break;
+      case 'choose':
+        await this.tap(() => page.keyboard.press(`Digit${step.crop}` as KeyInput));
+        break;
       case 'interact':
         await this.tap(() => page.keyboard.press('KeyE'));
         break;

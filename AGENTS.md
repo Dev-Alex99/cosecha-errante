@@ -261,6 +261,7 @@ Al hacer `git push`, un hook rechaza la rama si tiene el rebase abierto, commits
 La comparten varios agentes y `/tmp` es memoria RAM.
 
 - Vitest siempre con `--maxWorkers=2`, y una sola tarea pesada a la vez (pruebas, tipos, build).
+- Las órdenes pesadas de `package.json` se turnan solas entre worktrees: quien espera lo dice, y la espera no cuenta en su tiempo. Dale a la tuya margen para esperar. Una orden pesada nueva empieza por `sh scripts/turn.sh`.
 - Worktrees, clones, `node_modules` y builds van en disco, bajo `~/.cache/claude-scratch/`. En `/tmp`, solo archivos pequeños.
 - Los archivos sueltos (cuerpos de PR, capturas, registros) van en `.verify/` de tu worktree. Las carpetas temporales de la sesión se comparten entre agentes, y uno ya publicó el texto de otro.
 

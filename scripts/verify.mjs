@@ -5,17 +5,18 @@ import { spawn } from 'node:child_process';
 import { closeSync, globSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
-import { TEST_FILES, packageUses } from './files.mjs';
-import { LIMIT, changedFiles, outOfReach, slowNotice } from './gate.mjs';
+import { LATE_TESTS, TEST_FILES, packageUses } from './files.mjs';
+import { LIMIT, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
 
+/** Phases that are not a script of package.json, but one of them with other arguments. */
+const LATE = 'test:late';
 /**
- * The lanes run at the same time, and never use more than three cores together: Vitest takes two. The other lane takes
- * less than the tests, so what it does costs no time. It starts with what fails most and answers soonest,
- * and ends with what never fails.
+ * The lanes run at the same time, and use about three cores together: Vitest takes two. The second one starts with what
+ * fails most and answers soonest, and then takes some of the tests, so that both end at about the same time.
  */
 const LANES = [
   ['test'],
-  ['typecheck', 'format:check', 'lint', 'arte:check', 'equilibrio:corto', 'build', 'humo', 'medir:ci', 'ritmo'],
+  ['typecheck', 'format:check', 'lint', 'arte:check', 'equilibrio:corto', 'build', 'humo', 'medir:ci', 'ritmo', LATE],
 ];
 const EXCERPT_LINES = 25;
 
@@ -34,10 +35,11 @@ for (const file of readdirSync('.verify')) if (file.endsWith('.log')) rmSync(`.v
 const uses = packageUses();
 const changed = process.env.CI ? null : changedFiles();
 const skipped = changed ? outOfReach(changed, uses) : [];
-const kept = [...uses.keys()].filter((name) => !skipped.includes(name)).map((name) => `packages/${name}/`);
-/** Vitest runs the files whose path contains one of these, or all of them. Its --exclude does nothing to its projects.
+const all = globSync(TEST_FILES);
+const tests = all.filter((file) => !skipped.some((name) => file.startsWith(`packages/${name}/`)));
+/** Vitest runs the files whose path contains one of these. Its --exclude does nothing to its projects.
  * @type {Record<string, string[]>} */
-const ARGUMENTS = { test: skipped.length > 0 ? ['scripts/', ...kept] : [] };
+const ARGUMENTS = { test: tests.filter((file) => !LATE_TESTS.includes(file)), [LATE]: LATE_TESTS };
 
 /** @type {Set<import('node:child_process').ChildProcess>} */
 const running = new Set();
@@ -73,7 +75,7 @@ async function run(phase) {
   const fd = openSync(log, 'w');
   const start = performance.now();
   // The scripts of package.json, without the third of a second that pnpm takes to start each one.
-  const child = spawn(process.execPath, ['--run', phase, '--', ...(ARGUMENTS[phase] ?? [])], {
+  const child = spawn(process.execPath, ['--run', phase === LATE ? 'test' : phase, '--', ...(ARGUMENTS[phase] ?? [])], {
     stdio: ['ignore', fd, fd],
     detached: true,
   });
@@ -117,15 +119,16 @@ await Promise.all(
 if (!stopping) {
   const seconds = (performance.now() - start) / 1000;
   console.log(`ok    all in ${seconds.toFixed(1)}s`);
-  const log = stripVTControlCharacters(readFileSync('.verify/test.log', 'utf8'));
-  const slowest = /^\s*Slowest\s+(.+)$/m.exec(log)?.[1];
+  const logs = ['test', 'test-late'].map((name) =>
+    stripVTControlCharacters(readFileSync(`.verify/${name}.log`, 'utf8')),
+  );
+  const slowest = slowestOf(logs);
   if (slowest) console.log(`      slowest test files: ${slowest}`);
   if (skipped.length > 0) {
     // From what Vitest says that it ran, not from what it was asked.
-    const ran = Number(/^\s*Test Files\s.*\((\d+)\)$/m.exec(log)?.[1]);
-    const all = globSync(TEST_FILES).length;
+    const ran = logs.reduce((sum, log) => sum + Number(/^\s*Test Files\s.*\((\d+)\)$/m.exec(log)?.[1]), 0);
     console.log(
-      `skip  ${all - ran} of ${all} test files, those of ${skipped.join(' and ')}: they use nothing that changed. CI runs them; here, \`pnpm test\`.`,
+      `skip  ${all.length - ran} of ${all.length} test files, those of ${skipped.join(' and ')}: they use nothing that changed. CI runs them; here, \`pnpm test\`.`,
     );
   }
   const notice = process.env.CI ? null : slowNotice(seconds, LIMIT, loadavg()[0], availableParallelism());

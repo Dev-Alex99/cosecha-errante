@@ -1,9 +1,10 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { packageUses } from './files.mjs';
-import { changedFiles, outOfReach, slowNotice } from './gate.mjs';
+import { LATE_TESTS, packageUses } from './files.mjs';
+import { changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
 import { problems, readPushes } from './push.ts';
 import { LIMIT, costNotices, mostCompiled } from './ritmo/cost.ts';
 
@@ -16,6 +17,136 @@ describe('the time of the gate', () => {
   it('is said when it goes over, and a busy machine is not taken for a slow change', () => {
     expect(slowNotice(25.1, 25, 3, 14)).toMatch(/^SLOW {2}25\.1s, and the limit is 25s\. .*your change/);
     expect(slowNotice(40, 25, 11.4, 14)).toMatch(/busy \(load 11 on 14 cores\)/);
+  });
+});
+
+describe('the tests that run late', () => {
+  it('exist, or nobody would run them', () => {
+    expect(LATE_TESTS.filter((file) => !existsSync(join(ROOT, file)))).toEqual([]);
+  });
+  it('are among the slowest like any other', () => {
+    const logs = ['\n    Slowest  medir 5.5s, ver 3.8s\n', 'nothing slow', '    Slowest  session 10.2s, repetir 2.5s'];
+    expect(slowestOf(logs)).toBe('session 10.2s, medir 5.5s, ver 3.8s, repetir 2.5s');
+    expect(slowestOf(['nothing slow'])).toBe('');
+  });
+});
+
+describe('the turns of the heavy commands', () => {
+  const lab = join(ROOT, '.verify/turn-test');
+  const turn = join(ROOT, 'scripts/turn.sh');
+  const { CI: _, TURN_TAKEN: __, ...clean } = process.env;
+  const env = (lock: string) => ({ ...clean, TURN_LOCK: join(lab, lock) });
+  beforeAll(() => {
+    rmSync(lab, { recursive: true, force: true });
+    for (const worktree of ['one', 'other']) mkdirSync(join(lab, worktree), { recursive: true });
+  });
+  afterAll(() => rmSync(lab, { recursive: true, force: true }));
+
+  /** Starts a command that waits for its turn in a worktree, and says what it has written so far. */
+  const start = (worktree: string, lock: string, ...command: string[]) => {
+    const child = spawn('sh', [turn, ...command], { cwd: join(lab, worktree), env: env(lock) });
+    const said = { out: '', err: '' };
+    child.stdout.on('data', (data) => (said.out += String(data)));
+    child.stderr.on('data', (data) => (said.err += String(data)));
+    return { child, said, ended: once(child, 'close') as Promise<[number | null, string | null]> };
+  };
+
+  it.concurrent('do not overlap, and whoever waits says for whom and gives back what its command does', async ({
+    expect,
+  }) => {
+    const log = join(lab, 'log');
+    const work = (name: string, code: number): string[] => [
+      'sh',
+      '-c',
+      `echo ${name} in >>'${log}'; sleep 0.3; echo ${name} out >>'${log}'; exit ${code}`,
+    ];
+    const first = start('one', 'pair', ...work('first', 0));
+    await expect.poll(() => existsSync(log)).toBe(true);
+    const second = start('other', 'pair', ...work('second', 3));
+    expect([await first.ended, await second.ended]).toEqual([
+      [0, null],
+      [3, null],
+    ]);
+    expect(readFileSync(log, 'utf8')).toBe('first in\nfirst out\nsecond in\nsecond out\n');
+    expect(first.said.err).toBe('');
+    expect(second.said.err).toMatch(
+      /^esperando turno: lo tiene sh -c echo first in .*turn-test\/one\)\nturno tras \d+ s/,
+    );
+  });
+
+  it.concurrent('are given back by a command that is killed, even if it leaves something running', async ({
+    expect,
+  }) => {
+    // As a browser would be left.
+    const script = `
+      const { pid } = require('node:child_process').spawn('sleep', ['20'], { detached: true, stdio: 'ignore' });
+      console.log(pid);
+      setTimeout(() => {}, 20_000);`;
+    const dead = start('one', 'dead', process.execPath, '-e', script);
+    await expect.poll(() => dead.said.out).toMatch(/\n/);
+    const next = start('other', 'dead', 'echo', 'mine');
+    await expect.poll(() => next.said.err).toContain('esperando turno');
+    expect(next.said.out).toBe('');
+    dead.child.kill('SIGKILL');
+    await next.ended;
+    expect(next.said.out).toBe('mine\n');
+    const left = Number(dead.said.out);
+    expect(() => process.kill(left, 0)).not.toThrow();
+    process.kill(left);
+  });
+
+  it.concurrent('are not waited for by a command that another one starts, nor by one that already has it', async ({
+    expect,
+  }) => {
+    // Through Node, as `verify` does: it does not hand down the file that holds the turn.
+    const again = `require('node:child_process').spawnSync('sh', ['${turn}', 'echo', 'inside'], { stdio: 'inherit' })`;
+    const nested = start('one', 'nested', process.execPath, '-e', again);
+    await nested.ended;
+    expect(nested.said).toEqual({ out: 'inside\n', err: '' });
+    // As it was done by hand before.
+    const old = spawn('flock', [join(lab, 'old'), 'sh', '-c', `sh '${turn}' sh -c 'echo here >&2'; true`], {
+      env: env('old'),
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    let said = '';
+    old.stderr.on('data', (data) => (said += String(data)));
+    await once(old, 'close');
+    expect(said).toBe('here\n');
+  });
+
+  it.concurrent('do not exist in CI, nor for what only explains', async ({ expect }) => {
+    const holder = start('one', 'held', 'sleep', '20');
+    await expect
+      .poll(() => existsSync(join(lab, 'held')) && readFileSync(join(lab, 'held'), 'utf8'))
+      .toContain('sleep');
+    const inCI = spawn('sh', [turn, 'true'], { env: { ...env('held'), CI: 'true' }, stdio: 'ignore' });
+    expect(await once(inCI, 'close')).toEqual([0, null]);
+    // There is no such file from here, so it ends at once.
+    const [code] = await start('other', 'held', 'node', 'scripts/ver.ts').ended;
+    expect(code).toBe(1);
+    expect(holder.child.exitCode).toBeNull();
+    holder.child.kill();
+  });
+
+  it('are asked for by every command that takes the machine', () => {
+    const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    const without = Object.keys(scripts).filter((name) => !scripts[name].startsWith('sh scripts/turn.sh '));
+    // A new one that is light goes in this list.
+    const light = [
+      'dev',
+      'arte',
+      'arte:check',
+      'build',
+      'start',
+      'typecheck',
+      'format',
+      'format:check',
+      'lint',
+      'prepare',
+    ];
+    expect(without.toSorted()).toEqual(light.toSorted());
   });
 });
 

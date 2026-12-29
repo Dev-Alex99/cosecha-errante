@@ -43,6 +43,21 @@ export function outOfReach(changed, uses) {
   return [...uses].flatMap(([name, used]) => (touched.some((t) => t === name || used.has(t)) ? [] : name));
 }
 
+const SLOWEST_SHOWN = 8;
+
+/**
+ * The slowest test files of several runs of Vitest, from the line that slowest.ts leaves in each log.
+ *
+ * @param {string[]} logs
+ */
+export function slowestOf(logs) {
+  return logs
+    .flatMap((log) => /^\s*Slowest\s+(.+)$/m.exec(log)?.[1].split(', ') ?? [])
+    .toSorted((a, b) => Number.parseFloat(b.split(' ')[1]) - Number.parseFloat(a.split(' ')[1]))
+    .slice(0, SLOWEST_SHOWN)
+    .join(', ');
+}
+
 /**
  * What to say at the end when it took too long, or null. It does not fail: on a shared machine the clock proves nothing.
  *

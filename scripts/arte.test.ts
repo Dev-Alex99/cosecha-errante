@@ -377,7 +377,8 @@ describe('the table of what is missing', () => {
 
 const arte = (...args: string[]) =>
   spawnSync(process.execPath, [join(ROOT, 'scripts/arte.ts'), ...args], { encoding: 'utf8' });
-it('pnpm arte --ci passes with the atlas of the repository', () => {
+// `verify` does it apart. Here it is what tells `pnpm romper` that the brush paints something else.
+it.skipIf(process.env.ARTE_CHECKED)('pnpm arte --ci passes with the atlas of the repository', () => {
   expect(arte('--ci')).toMatchObject({ status: 0, stderr: '' });
 });
 it('pnpm arte explains itself', () => {

@@ -21,6 +21,7 @@ const LANES = [
     'typecheck',
     'format:check',
     'lint',
+    // Before `humo`, which packs the drawings again: after it, an atlas that nobody packed looks right.
     'arte:check',
     'equilibrio:corto',
     'build',
@@ -92,6 +93,8 @@ async function run(phase) {
   const child = spawn(process.execPath, ['--run', phase === LATE ? 'test' : phase, '--', ...(ARGUMENTS[phase] ?? [])], {
     stdio: ['ignore', fd, fd],
     detached: true,
+    // `arte.test.ts` leaves out the same check: it takes seconds, and more with each drawing.
+    env: { ...process.env, ARTE_CHECKED: '1' },
   });
   running.add(child);
   /** @type {{ status: number | null, error?: Error }} */

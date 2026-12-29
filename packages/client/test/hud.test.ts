@@ -328,6 +328,7 @@ it('una savia más y una mejora que espera se notan al llegar, no al entrar', ()
   expect([row.hidden, row.classList.contains('waits')]).toEqual([false, true]);
   expect(hears({ sap: 5, waiting: 0 })).toEqual([]);
   expect(row.classList.contains('waits')).toBe(false);
+  expect(document.querySelector('#sapText')!.textContent).toBe('Savia 5/9');
   expect(hears({ sap: 6, waiting: 0 })).toEqual(['sap']);
   expect(hears({ sap: 9, waiting: 1 })).toEqual(['offer', 'banner', 'sap']);
   expect(hears({ sap: 0 })).toEqual([]);

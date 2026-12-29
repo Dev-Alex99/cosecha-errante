@@ -282,6 +282,28 @@ describe('before and after', SLOW, () => {
     expect(metrics(older)).toEqual(metrics(teams).filter((metric) => !missing.includes(metric)));
   });
 
+  it('says that a figure changed only when it moves far more than chance would', () => {
+    // Half the games `spread` over the mean and half under it: the error of the mean is known.
+    const team = (mean: number): Team[] => {
+      const [games, spread] = [1000, 10];
+      const seconds = (i: number): number => mean + (i % 2 ? spread : -spread);
+      return [
+        {
+          strategy: 'medio',
+          players: 1,
+          games: Array.from({ length: games }, (_, i) => ({ ...GAME, seconds: seconds(i) })),
+        },
+      ];
+    };
+    /** With the difference as so many times its error. */
+    const changed = (times: number): boolean =>
+      compareVersions(team(300), team(300 + (times * Math.hypot(10, 10)) / Math.sqrt(1000))).find(
+        ({ metric }) => metric === 'segundos',
+      )!.real;
+    // With 1.96, one in twenty of more than a thousand figures would change by chance.
+    expect([-4.3, -3.9, 2.5, 3.9, 4.3].map(changed)).toEqual([true, false, false, false, true]);
+  });
+
   it('does not take chance for a change', async () => {
     // With 6 games in each half, chance passes for a change in one out of five comparisons; with 12, in none out of ten.
     const teams = await playAll({ games: 24, workers: 1, strategies: ['guarda'], players: [1] });

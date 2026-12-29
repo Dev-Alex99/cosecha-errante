@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { BEAST, Crop, EnemyKind, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { BEAST, Crop, DAY_TICKS, EnemyKind, NIGHT_TICKS, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { storeText } from '../src/alerts.ts';
@@ -107,8 +107,13 @@ it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si par
   expect(line()).toBe('100%');
   expect(arrives()).toBe(true);
   // At night, the day that comes counts too.
-  see(() => Object.assign(w, { haste: 0, distance: BEAST.journey - 104, night: true, clock: 0 }));
-  expect(arrives()).toBe(true);
+  const halfway = (night: boolean, left: number): boolean => {
+    const clock = (night ? NIGHT_TICKS : DAY_TICKS) / 2;
+    see(() => Object.assign(w, { haste: 0, distance: BEAST.journey - left, night, clock }));
+    return arrives();
+  };
+  expect([82, 83].map((left) => halfway(true, left))).toEqual([true, false]);
+  expect([29, 31].map((left) => halfway(false, left))).toEqual([true, false]);
 });
 
 it('una planta sin atender avisa una vez', () => {

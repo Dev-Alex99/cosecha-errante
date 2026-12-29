@@ -25,7 +25,7 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | Pocas parcelas | 12, cuatro bancales de tres | Qué plantar pasa a ser una elección |
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
 | Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
-| La noche depende de cuántos juegan | × 0,61 / 2,58 / 2,55 / 3,65 | Un equipo se reparte el trabajo y dispara a la vez |
+| La noche depende de cuántos juegan | × 0,61 / 2,57 / 2,57 / 3,65 | Un equipo se reparte el trabajo y dispara a la vez |
 | Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
 **Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él, en nidos o por el borde, viene el 55% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.
@@ -40,12 +40,12 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 | Cultivo | Como arma | Alimenta | Además | Cuándo dárselo |
 |---|---|---|---|---|
 | Maíz | Ráfaga, y rebota en los nidos | 5 | Nada: es la comida | Cuando tiene hambre |
-| Chile | Quema de cerca | 4 | Corre un 25% más durante 4 s | Sin enemigos cerca y con chiles de sobra para la noche |
+| Chile | Quema de cerca | 4 | Corre un 25% más durante 4 s | Si por poco no llega antes de la próxima noche. Si no, guardarlo para disparar |
 | Calabaza | Bomba | 15 | Le devuelve 4 de vida, de 240 | Cuando está herida |
 
-- **Dar varios chiles alarga la prisa, no la hace más fuerte,** hasta 12 s. Se multiplica con el paso de la bestia bien alimentada, y sin comida no corre.
+- **Dar varios chiles alarga la prisa, no la hace más fuerte,** hasta 12 s. Se multiplica con el paso de la bestia bien alimentada, y sin comida no corre. Parada, la prisa se gasta igual: dársela antes que de comer es tirarla.
 - **Curar solo devuelve lo perdido.** Es la única forma de recuperar vida de la bestia, y por eso es poca.
-- **Correr ahorra noches,** no segundos: lo que cuenta es llegar antes de que caiga la siguiente.
+- **Correr ahorra noches,** no segundos: lo que cuenta es llegar antes de que caiga la siguiente. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si sigue a su paso, y se mueve en cuanto come o deja de comer. Si llega antes, no hay luna y la meta brilla.
 - **Se nota sin leer nada.** Con prisa le late el corazón al doble, echa chispas por la nariz y levanta polvo; al curarse, del corazón brotan hojas. Junto a la boca, la pista dice qué hará lo que llevas en la mano.
 
 ## Los nidos: la noche que se ve venir

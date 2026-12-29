@@ -5,6 +5,8 @@ import {
   CROPS,
   Crop,
   MOUTH,
+  PLOTS,
+  Stage,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -82,6 +84,17 @@ describe('la bestia nota lo que come', () => {
     expect(w.haste).toBe(2 * HASTE);
     expect(walked(w, 2 * HASTE)).toBeCloseTo(usual(2 * HASTE) * BEAST.hasteSpeed);
     expect(walked(w, 10)).toBeCloseTo(usual(10));
+  });
+
+  it('solo lo nota si se lo come: plantarlo no le hace nada', () => {
+    const w = playing();
+    w.beastHp = 100;
+    for (const [i, crop] of [Crop.Chili, Crop.Pumpkin].entries()) {
+      standOn(w, PLOTS[i].x, PLOTS[i].y);
+      interact(w, crop);
+      expect(w.plots[i].stage).not.toBe(Stage.Empty);
+    }
+    expect([w.haste, w.beastHp]).toEqual([0, 100]);
   });
 
   it('la prisa tiene un tope', () => {

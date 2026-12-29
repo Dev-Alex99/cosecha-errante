@@ -134,7 +134,8 @@ export class Beast {
   private kickDust(): void {
     const even = Math.floor(this.steps) % 2 === 0;
     for (let i = 0; i < this.legs.length; i++)
-      if ((i === 0 || i === 3) !== even) this.dust.add(this.scene.assets.clip(DUST), this.legs[i].x, this.legs[i].y);
+      if ((i === 0 || i === 3) !== even)
+        this.dust.add(this.scene.assets.clip(DUST.clip), this.legs[i].x, this.legs[i].y);
   }
 
   private drawHead(mood: Mood): void {

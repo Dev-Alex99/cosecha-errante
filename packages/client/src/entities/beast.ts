@@ -62,7 +62,7 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
 export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
 
 /** Around each foot that lands while it hurries. Its step already sounds. */
-export const DUST = 'event.stomp';
+export const DUST = play('event.stomp');
 
 /** What no event tells. Eating is in that of feeding it, and most of its pain in that of the blow to the heart. */
 export const beast = {

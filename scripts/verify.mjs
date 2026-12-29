@@ -12,11 +12,23 @@ import { LIMIT, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.m
 const LATE = 'test:late';
 /**
  * The lanes run at the same time, and use about three cores together: Vitest takes two. The second one starts with what
- * fails most and answers soonest, and then takes some of the tests, so that both end at about the same time.
+ * fails most and answers soonest, and then takes some of the tests, so that both end at about the same time. Not in CI:
+ * without a graphics card its few cores are already busy painting, and what shares them runs out of time.
  */
 const LANES = [
   ['test'],
-  ['typecheck', 'format:check', 'lint', 'arte:check', 'equilibrio:corto', 'build', 'humo', 'medir:ci', 'ritmo', LATE],
+  [
+    'typecheck',
+    'format:check',
+    'lint',
+    'arte:check',
+    'equilibrio:corto',
+    'build',
+    'humo',
+    'medir:ci',
+    'ritmo',
+    ...(process.env.CI ? [] : [LATE]),
+  ],
 ];
 const EXCERPT_LINES = 25;
 
@@ -39,7 +51,9 @@ const all = globSync(TEST_FILES);
 const tests = all.filter((file) => !skipped.some((name) => file.startsWith(`packages/${name}/`)));
 /** Vitest runs the files whose path contains one of these. Its --exclude does nothing to its projects.
  * @type {Record<string, string[]>} */
-const ARGUMENTS = { test: tests.filter((file) => !LATE_TESTS.includes(file)), [LATE]: LATE_TESTS };
+const ARGUMENTS = process.env.CI
+  ? {}
+  : { test: tests.filter((file) => !LATE_TESTS.includes(file)), [LATE]: LATE_TESTS };
 
 /** @type {Set<import('node:child_process').ChildProcess>} */
 const running = new Set();
@@ -119,7 +133,7 @@ await Promise.all(
 if (!stopping) {
   const seconds = (performance.now() - start) / 1000;
   console.log(`ok    all in ${seconds.toFixed(1)}s`);
-  const logs = ['test', 'test-late'].map((name) =>
+  const logs = (process.env.CI ? ['test'] : ['test', 'test-late']).map((name) =>
     stripVTControlCharacters(readFileSync(`.verify/${name}.log`, 'utf8')),
   );
   const slowest = slowestOf(logs);

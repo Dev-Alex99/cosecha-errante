@@ -22,7 +22,7 @@ export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
   private readonly slots: { box: HTMLElement; count: HTMLElement }[] = [];
   private bannerTimer = 0;
-  private readonly veil = new Veil(['#beast', '#trip', '#alarm', '#mine', '#slots', '#hint'].map((sel) => $(sel)));
+  private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint'].map((sel) => $(sel)));
 
   constructor(assets: Assets) {
     for (const crop of Object.values(Crop)) {
@@ -51,7 +51,6 @@ export class Hud {
   private text(sel: string, value: string): void {
     this.set(sel, value, (v) => {
       $(sel).textContent = v;
-      // The clock comes through here every second, so nothing stays wrong for longer.
       this.veil.stale = true;
     });
   }
@@ -109,6 +108,7 @@ export class Hud {
   }
 
   team(players: readonly RosterEntry[], me: number): void {
+    this.veil.stale = true;
     $('#team').replaceChildren(
       ...players.map((p) => {
         const li = document.createElement('li');

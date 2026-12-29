@@ -135,7 +135,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
-- **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través (`veil.ts`). Una parte nueva se añade a su lista, en `hud.ts`.
+- **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts` y en `PARTS`, de `scripts/screen.test.ts`.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
 

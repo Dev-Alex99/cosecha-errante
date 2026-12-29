@@ -14,26 +14,30 @@
   <body>
     <div id="stage" aria-hidden="true"></div>
     <div id="hud" hidden>
-      <div id="beast">
-        <div class="bar heart"><span>Bestia</span><i></i></div>
-        <div class="bar food"><span>Comida</span><i></i></div>
-      </div>
-      <div id="trip">
-        <div id="route" role="progressbar" aria-label="Travesía" aria-valuemin="0" aria-valuemax="100">
-          <i></i><b></b>
+      <div id="above">
+        <div id="beast">
+          <div class="bar heart"><span>Bestia</span><i></i></div>
+          <div class="bar food"><span>Comida</span><i></i></div>
         </div>
-        <div id="clock"></div>
-        <ul id="team"></ul>
+        <div id="alarm" role="status"></div>
+        <div id="trip">
+          <div id="route" role="progressbar" aria-label="Travesía" aria-valuemin="0" aria-valuemax="100">
+            <i></i><b></b>
+          </div>
+          <div id="clock"></div>
+          <ul id="team"></ul>
+        </div>
       </div>
-      <div id="alarm" role="status"></div>
-      <div id="hint"></div>
       <div id="notice" role="status"></div>
       <div id="banner" role="status"></div>
-      <div id="mine">
-        <div class="bar me"><span>Tú</span><i></i></div>
-        <div id="store"></div>
+      <div id="below">
+        <div id="hint"></div>
+        <div id="mine">
+          <div class="bar me"><span>Tú</span><i></i></div>
+          <div id="store"></div>
+        </div>
+        <div id="slots"></div>
       </div>
-      <div id="slots"></div>
       <div id="stats"></div>
     </div>
     <main id="menu">

@@ -1,4 +1,4 @@
-import { ENEMIES, PLOTS, Stage, type Snapshot } from '@ce/shared';
+import { ENEMIES, NO_OWNER, PLOTS, Stage, type Snapshot } from '@ce/shared';
 
 /** Where the screen is in the world: its top left corner, and how many CSS pixels a unit takes. */
 export interface Sight {
@@ -12,7 +12,7 @@ export interface Scenery {
   me: number;
   x: number;
   y: number;
-  b: Pick<Snapshot, 'players' | 'enemies' | 'pickups' | 'plots'>;
+  b: Pick<Snapshot, 'players' | 'enemies' | 'shots' | 'pickups' | 'plots'>;
 }
 
 /** A part of the world, in its units. */
@@ -28,6 +28,8 @@ const PLAYER = { half: 10, up: 24, down: 8 };
 const BED = { half: 13, up: 10, down: 10 };
 const PLANT_UP = 30;
 const LOOT = { half: 7, up: 10, down: 7 };
+/** Of an enemy. Those of the team are no danger, so nobody has to see them coming. */
+const SHOT = 6;
 /** Of an enemy, in times its radius: they are drawn wider and taller than what can be hit. */
 const ENEMY = { half: 1.8, up: 3, down: 8 };
 /** How high a wasp goes. */
@@ -48,11 +50,12 @@ export function isBusy(a: Area, { me, x, y, b }: Scenery): boolean {
     const { radius, flies } = ENEMIES[e.kind];
     if (touches(a, e.x, e.y, radius * ENEMY.half, radius * ENEMY.up + (flies ? FLIGHT : 0), ENEMY.down)) return true;
   }
+  for (const s of b.shots.values()) if (s.owner === NO_OWNER && touches(a, s.x, s.y, SHOT, SHOT, SHOT)) return true;
   for (const k of b.pickups.values()) if (touches(a, k.x, k.y, LOOT.half, LOOT.up, LOOT.down)) return true;
   return false;
 }
 
-/** Lets see through the parts of the interface that have something to play with behind. */
+/** Marks the parts of the interface that have something to play with behind: style.css lets it be seen through them. */
 export class Veil {
   /** Something on them has changed, and with it perhaps their size. */
   stale = true;

@@ -1,6 +1,7 @@
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { ARENA_RX, ARENA_RY, EnemyKind, NESTS } from '../packages/shared/src/index.ts';
+import { storeText } from '../packages/client/src/alerts.ts';
+import { ARENA_RX, ARENA_RY, BARN, Crop, EnemyKind, NESTS, PLOTS } from '../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from './ver/browser.ts';
 import { Live, loaded } from './ver/live.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
@@ -45,6 +46,83 @@ const noticeOfMouse = (): boolean => document.querySelector('#needsMouse')!.chec
 const plugMouse = (): void => {
   const ask = window.matchMedia.bind(window);
   window.matchMedia = (query) => ask(query === '(any-pointer: fine)' ? 'all' : query);
+};
+
+/** All the parts of the interface that stay on the screen while playing. */
+const PARTS = ['beast', 'trip', 'alarm', 'mine', 'slots', 'hint'];
+
+/** The longest that each part can say, with a full team. */
+const fillScreen = (store: string): void => {
+  const say = (sel: string, text: string): void => {
+    document.querySelector(sel)!.textContent = text;
+  };
+  document.querySelector('#menu')!.toggleAttribute('hidden', true);
+  document.querySelector('#hud')!.toggleAttribute('hidden', false);
+  say('#clock', '¡La bestia no camina: tiene hambre!');
+  say('#alarm', '¡10 plantas van al corazón! Acércate');
+  say('#store', store);
+  say('#hint', 'E · ¡Arrancar calabaza ya! (doble) · al suelo: no cabe');
+  const team = Array.from({ length: 4 }, () => {
+    const li = document.createElement('li');
+    li.textContent = 'Maximiliano XX (reconectando)';
+    return li;
+  });
+  document.querySelector('#team')!.replaceChildren(...team);
+};
+
+const findCollisions = (ids: string[]): string[] => {
+  const boxes = ids.map((id) => ({ id, box: document.querySelector(`#${id}`)!.getBoundingClientRect() }));
+  return boxes.flatMap(({ id, box: a }, i) => [
+    ...(a.width === 0 || a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight
+      ? [`${id} out of the window`]
+      : []),
+    ...boxes
+      .slice(i + 1)
+      .filter(({ box: b }) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+      .map((other) => `${id} over ${other.id}`),
+  ]);
+};
+
+/** Where to put a nest so that it is behind that part: as near to the middle of the shell as the part reaches. */
+const findSpot = (id: string) => {
+  const { view } = window.__ce!;
+  const { left, top, right, bottom } = document.querySelector(`#${id}`)!.getBoundingClientRect();
+  const a = view.screenToWorld(left, top),
+    b = view.screenToWorld(right, bottom);
+  const y = Math.max(a.y, Math.min(b.y, 0));
+  // Its feet are at its place, and all of it is above them.
+  return { x: Math.max(a.x, Math.min(b.x, 0)), y: y > 0 ? y + 12 : y };
+};
+
+/** How a part of the interface is on the screen, by what the browser shows and not by what the game believes. */
+const readPart = (id: string) => {
+  const { view, game } = window.__ce!;
+  const part = document.querySelector(`#${id}`)!;
+  const { left, top, right, bottom } = part.getBoundingClientRect();
+  const a = view.screenToWorld(left, top),
+    b = view.screenToWorld(right, bottom);
+  // The drawing of a nest: 35 units wide and 26 tall, with its feet a little under its place.
+  const covers =
+    right > left &&
+    [...game!.latest!.enemies.values()].some(({ x, y }) => x + 17 > a.x && x - 17 < b.x && y + 4 > a.y && y - 22 < b.y);
+  const all = [part, ...part.querySelectorAll('*')];
+  const alpha = (one: Element): number => {
+    const [, , , last = '1'] = getComputedStyle(one).backgroundColor.match(/[\d.]+/g)!;
+    return Number(last) * Number(getComputedStyle(one).opacity);
+  };
+  /** What fills a bar says how much there is left. */
+  const isFill = (one: Element): boolean => one.tagName === 'I';
+  const opacity = (one: Element | null): number =>
+    one ? Number(getComputedStyle(one).opacity) * opacity(one.parentElement) : 1;
+  const written = all.filter((one) => one.children.length === 0 && one.textContent.trim() !== '');
+  return {
+    covers,
+    /** Whether what is behind is seen through them. */
+    background: all.filter((one) => !isFill(one) && one.tagName !== 'B').every((one) => alpha(one) <= 0.35),
+    fills: all.filter(isFill).every((one) => alpha(one) >= 0.5 && alpha(one) < 0.8),
+    /** The least visible thing that has to be read. */
+    text: Math.min(...written.map(opacity)),
+  };
 };
 
 describe.concurrent('the screen', { timeout: 60_000 }, () => {
@@ -94,32 +172,83 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     expect(await readStats(live.page)).toBe('');
   });
 
+  it('with all there is to say at once, no part of the interface is over another', async ({
+    expect,
+    live: { page },
+  }) => {
+    // The slots are made on loading; the rest is what the game would write in them.
+    await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+    const wrong: string[] = [];
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+      [1279, 720],
+      [1101, 620],
+      [1024, 768],
+      [844, 390],
+      [821, 500],
+      [820, 500],
+      [770, 500],
+      [761, 500],
+      [760, 500],
+      [390, 844],
+    ]) {
+      await page.setViewport({ width, height });
+      wrong.push(...(await page.evaluate(findCollisions, PARTS)).map((what) => `${width}x${height} ${what}`));
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it.for([
     [1280, 720],
     [1920, 1080],
   ])(
-    'at %ix%i the interface leaves the nests free, and shows what gets behind',
+    'at %ix%i the interface leaves the nests free, and what gets behind is seen',
     async ([width, height], { expect, live }) => {
-      await live.page.setViewport({ width, height });
+      const { page } = live;
+      await page.setViewport({ width, height });
       const { world } = await live.play(0);
-      /** The parts of the interface with something behind, once the page has these enemies. */
-      const veiled = async (spots: { x: number; y: number }[]): Promise<string[]> => {
-        world.enemies = [];
-        for (const { x, y } of spots) world.spawnEnemy(EnemyKind.Nest, x, y);
-        const { tick } = world;
-        await expect.poll(live.tick).toBeGreaterThan(tick + 10);
-        return live.page.$$eval('.veiled', (all) =>
-          all.map((one) => `${one.id} ${Number(getComputedStyle(one).opacity) < 0.5}`),
-        );
-      };
+      const { mover } = world.players.get(0)!;
       const ring = Array.from({ length: 24 }, (_, i) => {
         const a = (i / 24) * 2 * Math.PI;
         return { x: Math.cos(a) * ARENA_RX * NESTS.ring, y: Math.sin(a) * ARENA_RY * NESTS.ring };
       });
-      expect(await veiled(ring)).toEqual([]);
-      // From the other side of the shell the camera leaves the nearest corner of the screen over it.
-      Object.assign(world.players.get(0)!.mover, { x: -120, y: -130 });
-      await expect.poll(() => veiled([{ x: 195, y: 128 }])).toEqual(['slots true']);
+      const put = async (spots: { x: number; y: number }[]): Promise<void> => {
+        world.enemies = [];
+        for (const { x, y } of spots) world.spawnEnemy(EnemyKind.Nest, x, y);
+        const { tick } = world;
+        await expect.poll(live.tick).toBeGreaterThan(tick + 6);
+      };
+      await put(ring);
+      const over = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
+      expect(PARTS.filter((_, i) => over[i].covers)).toEqual([]);
+
+      // From the other side of the shell the camera leaves each part over something. The ground is full of what does not
+      // fit, so that the store says all it can.
+      world.dropPickup(Crop.Corn, 0, 0);
+      for (const [id, player] of [
+        ['beast', { x: 120, y: 130 }],
+        ['trip', { x: -120, y: 130 }],
+        ['mine', { x: 120, y: -130 }],
+        ['slots', { x: -120, y: -130 }],
+        ['hint', { x: PLOTS[0].x, y: PLOTS[0].y }],
+      ] as const) {
+        Object.assign(mover, player);
+        const look = async () => {
+          await put([await page.evaluate(findSpot, id)]);
+          return page.evaluate(readPart, id);
+        };
+        // Its background goes away and what there is to read stays.
+        await expect.poll(look, { message: id }).toEqual({ covers: true, background: true, fills: true, text: 1 });
+      }
+
+      // What cannot wait stays as it is.
+      Object.assign(mover, { x: 40, y: 30 });
+      await put([{ x: 45, y: -150 }]);
+      world.spawnEnemy(EnemyKind.Corn, -150, 60)!.state = 'loose';
+      await expect
+        .poll(() => page.evaluate(readPart, 'alarm'))
+        .toMatchObject({ covers: true, background: false, text: 1 });
     },
   );
 });

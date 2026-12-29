@@ -18,12 +18,19 @@ interface Biquad {
   a: readonly [number, number];
 }
 
-function filter(x: Samples, { b, a }: Biquad): Float32Array {
+function filter(x: Samples, { b: [b0, b1, b2], a: [a1, a2] }: Biquad): Float32Array {
   const y = new Float32Array(x.length);
-  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
   for (let i = 0; i < x.length; i++) {
-    const out = b[0] * x[i] + b[1] * x1 + b[2] * x2 - a[0] * y1 - a[1] * y2;
-    [x2, x1, y2, y1] = [x1, x[i], y1, out];
+    const now = x[i];
+    const out = b0 * now + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = now;
+    y2 = y1;
+    y1 = out;
     y[i] = out;
   }
   return y;
@@ -39,11 +46,17 @@ const EAR: readonly Biquad[] = [
 function stretches(channels: readonly Samples[], seconds: number, step: number): number[] {
   const size = Math.round(seconds * RATE),
     hop = Math.round(step * RATE);
-  const heard = channels.map((channel) => EAR.reduce<Samples>(filter, channel));
+  const { length } = channels[0];
+  // They overlap: each step is added up once, and a stretch is the sum of its steps.
+  const steps = new Float64Array(Math.ceil(length / hop));
+  for (const channel of channels) {
+    const heard = EAR.reduce<Samples>(filter, channel);
+    for (let i = 0; i < length; i++) steps[Math.floor(i / hop)] += heard[i] * heard[i];
+  }
   const out: number[] = [];
-  for (let from = 0; from === 0 || from + size <= heard[0].length; from += hop) {
+  for (let from = 0; from === 0 || from * hop + size <= length; from++) {
     let energy = 0;
-    for (const channel of heard) for (const x of channel.subarray(from, from + size)) energy += x * x;
+    for (const one of steps.subarray(from, from + size / hop)) energy += one;
     out.push(energy / size);
   }
   return out;

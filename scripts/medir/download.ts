@@ -1,6 +1,6 @@
 import { basename, extname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { BrowserContext } from 'puppeteer-core';
+import type { Browser } from 'puppeteer-core';
 import { readManifest } from '../sonidos/manifest.ts';
 import { unwatched } from '../ver/browser.ts';
 import type { Measures } from './budgets.ts';
@@ -24,12 +24,13 @@ function filesOfFirstNight(): string[] {
  * Opens the production build as a player would and adds up what reaches the browser through the network, with the headers
  * and as the server compressed it.
  */
-export async function measureDownload(tabs: BrowserContext, url: string): Promise<Measures> {
+export async function measureDownload(browser: Browser, url: string): Promise<Measures> {
   const kB = { code: 0, art: 0, audio: 0 };
   const sounds = new Map<string, number>();
   const paths = new Map<string, string>();
   const problems: string[] = [];
-  const page = await unwatched(await tabs.newPage());
+  const window = await browser.createBrowserContext();
+  const page = await unwatched(await window.newPage());
   page.on('pageerror', (error) => problems.push(String(error)));
   const cdp = await page.createCDPSession();
   cdp.on('Network.responseReceived', ({ requestId, response }) => {
@@ -80,6 +81,6 @@ export async function measureDownload(tabs: BrowserContext, url: string): Promis
       audio: { value: kB.audio },
     };
   } finally {
-    await page.close();
+    await window.close();
   }
 }

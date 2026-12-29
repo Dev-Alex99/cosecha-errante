@@ -32,6 +32,8 @@ export interface Options {
   net: Net | null;
   browser: BrowserName;
   size: { width: number; height: number };
+  /** Only the first pack of drawings arrives. */
+  plain?: boolean;
 }
 
 /** Two versions to be compared: a commit and this copy. */
@@ -40,7 +42,7 @@ export interface Contest {
   games: Options[];
 }
 
-export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720]
+export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--sin-partes]
      pnpm ver <escenarios|todos> --contra <commit> [--pasos "..."] [--red ms,variación] [--tam 1280x720]
 escenarios: ${Object.keys(SCENARIOS).join(', ')}
 pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300, y=-172..172, con el corazón en 0,0):
@@ -55,6 +57,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
                                      el más cercano al jugador cuando empieza, y lo sigue
 Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomba desde el principio.
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
+--sin-partes enseña el juego mientras solo ha llegado la primera parte de los dibujos: el resto son figuras sencillas.
 estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye. sonido.wav es la mezcla.
 --contra juega lo mismo con el código de ese commit y con el de esta copia, con sus cambios sin guardar, y compara cada
 cuadro, punto por punto. Si alguno cambia, termina con 1 y deja el primero en .verify/ver/contra/<escenario>/. La
@@ -177,7 +180,7 @@ export function parseOptions(argv: string[]): Options {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { ...SHARED_FLAGS, navegador: { type: 'string', default: 'chrome' } },
+    options: { ...SHARED_FLAGS, navegador: { type: 'string', default: 'chrome' }, 'sin-partes': { type: 'boolean' } },
   });
   if (positionals.length !== 1) throw new Error('hace falta un escenario');
   const scenario = oneOf(positionals[0], ALL, 'escenario');
@@ -187,6 +190,7 @@ export function parseOptions(argv: string[]): Options {
     steps: parseSteps(values.pasos ?? DEFAULT_STEPS[scenario]),
     browser: oneOf(values.navegador, BROWSERS, '--navegador'),
     size: readSize(values.tam),
+    plain: values['sin-partes'] ?? false,
   };
 }
 

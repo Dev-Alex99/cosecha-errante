@@ -1,8 +1,7 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BOMB, EnemyKind, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
-import { clipsOf, type Assets, type ClipArt, type Frame } from '../src/art/atlas.ts';
-import written from '../src/art/packed/common.json' with { type: 'json' };
+import type { Assets, ClipArt, Frame } from '../src/art/atlas.ts';
 import { lengthen } from '../src/art/sheet.ts';
 import { timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
@@ -14,11 +13,11 @@ import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { OneShots } from '../src/render/one-shots.ts';
 import { Shots } from '../src/render/shots.ts';
+import { PACKED, packedClips } from './packed.ts';
 
 const FEET = 5;
 const source = new TextureSource({ width: 2048, height: 2048 });
-const packedClips = clipsOf(source);
-const packed = lengthen(written);
+const packedArt = packedClips(source);
 const images = new Map<string, Texture>();
 /** Another texture for each name, so that a test can tell who is who. */
 const image = (name: string): Texture => {
@@ -39,7 +38,7 @@ beforeEach(() => {
   lit = [];
   const lights = { add: (...light: unknown[]) => void lit.push(light) };
   scene = {
-    assets: { sprite: image, clip: (name) => packedClips.get(name)! } as Partial<Assets>,
+    assets: { sprite: image, clip: (name) => packedArt.get(name)! } as Partial<Assets>,
     layers: new Layers(),
     lights,
     fx: { add() {}, puff() {} },
@@ -133,8 +132,7 @@ describe('un enemigo', () => {
         return visible(scene.layers.bodies)[0].texture;
       });
     };
-    const drawings = (name: string): Set<Texture> =>
-      new Set(packedClips.get(name)!.layers.body!.map((f) => f!.texture));
+    const drawings = (name: string): Set<Texture> => new Set(packedArt.get(name)!.layers.body!.map((f) => f!.texture));
     expect(new Set(film(3))).toEqual(drawings('tick.walk'));
     expect(new Set(film(0))).toEqual(drawings('tick.rest'));
     expect(film(3, 2)).not.toEqual(film(3, 1));
@@ -272,20 +270,30 @@ it('cada fotograma sale de su trozo del atlas y se sujeta por los pies de la ent
   const said = (frame: Frame | null | undefined): number[] | null => {
     if (!frame) return null;
     const { x, y, width, height } = frame.texture.frame;
-    return [x, y, width, height, ...[-frame.ax * width, -frame.ay * height].map((v) => Math.round(v) || 0)];
+    // They look a little inside of their place.
+    return [
+      Math.floor(x),
+      Math.floor(y),
+      width,
+      height,
+      ...[-frame.ax * width, -frame.ay * height].map((v) => Math.round(v) || 0),
+    ];
   };
-  const textures = [...packedClips.values()].flatMap(({ layers }) => Object.values(layers).flat());
+  const textures = [...packedArt.values()].flatMap(({ layers }) => Object.values(layers).flat());
   expect(new Set(textures.map((f) => f?.texture.source ?? source))).toEqual(new Set([source]));
-  for (const [name, { layers }] of Object.entries(packed.clips)) {
-    const clip = packedClips.get(name)!;
-    const cut = Object.fromEntries(Object.entries(clip.layers).map(([layer, list]) => [layer, list.map(said)]));
-    const expected = Object.entries(layers).map(([layer, list]) => [layer, list.map((n) => packed.frames[n] ?? null)]);
-    expect(cut).toEqual(Object.fromEntries(expected));
-  }
+  for (const packed of Object.values(PACKED).map(lengthen))
+    for (const [name, { layers }] of Object.entries(packed.clips)) {
+      const clip = packedArt.get(name)!;
+      const cut = Object.fromEntries(Object.entries(clip.layers).map(([layer, list]) => [layer, list.map(said)]));
+      const expected = Object.entries(layers).map(([layer, list]) => [
+        layer,
+        list.map((n) => packed.frames[n] ?? null),
+      ]);
+      expect(cut).toEqual(Object.fromEntries(expected));
+    }
   // As high as it gets while it lives, in every clip: what goes over its head must not jump.
-  const heights = ['tick.walk', 'tick.rest', 'tick.bite', 'tick.hurt', 'tick.die'].map(
-    (n) => packedClips.get(n)!.height,
-  );
+  const heights = ['tick.walk', 'tick.rest', 'tick.bite', 'tick.hurt', 'tick.die'].map((n) => packedArt.get(n)!.height);
+  const packed = lengthen(PACKED.day);
   const tops = ['tick.walk', 'tick.rest'].flatMap((n) => packed.clips[n].layers.body!);
   expect(heights).toEqual(Array(5).fill(Math.max(...tops.map((n) => -packed.frames[n][5]))));
 });

@@ -7,6 +7,7 @@ import { around, burst, star, wave } from '../parts.ts';
 const { team: TEAM, linen: LINEN } = RAMPS;
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   clips: {

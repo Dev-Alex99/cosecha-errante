@@ -48,6 +48,7 @@ const FRAMES: Pose[] = [
 ];
 
 export default {
+  pack: 'awakened',
   size: { width: SIDE, height: SIDE },
   feet: { x: MIDDLE, y: MIDDLE },
   clips: { slam: film(FRAMES, { ticks: [1.5, 2, 2.5, 3, 4] }) },

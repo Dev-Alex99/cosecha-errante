@@ -15,8 +15,7 @@ import { $, Hud, mark } from './hud.ts';
 import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
 import { setUpPause } from './pause.ts';
-import { View } from './render/view.ts';
-import { MissingArt } from './art/atlas.ts';
+import { MissingArt, View } from './render/view.ts';
 import { hush, startSound } from './sound/audio.ts';
 import { Library } from './sound/library.ts';
 import { Mixer } from './sound/mixer.ts';
@@ -173,6 +172,8 @@ function connect(link: Link, open: () => void, returning = false): void {
         askDifficulty(link);
         history.replaceState(null, '', `?sala=${code}`);
       }
+      // At once: the sounds take much longer, and the drawings are few.
+      void view.loadLater();
       void library.load(true);
     } else if (m.t === 'roster') {
       roster = m.players;

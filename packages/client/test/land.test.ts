@@ -2,12 +2,12 @@ import { Texture, TextureSource } from 'pixi.js';
 import { beforeEach, expect, it } from 'vitest';
 import { ARENA_RX, ARENA_RY, HEART_RADIUS, PLOTS } from '@ce/shared';
 import { scattered } from '../src/art/land.ts';
-import { clipsOf } from '../src/art/atlas.ts';
 import { lantern } from '../src/entities/land.ts';
 import { Lanterns } from '../src/render/lanterns.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
+import { packedClips } from './packed.ts';
 
-const packed = clipsOf(new TextureSource({ width: 2048, height: 2048 }));
+const packed = packedClips(new TextureSource({ width: 2048, height: 2048 }));
 const COUNT = lantern.places.length;
 let sky: { dark: number };
 let lanterns: Lanterns;

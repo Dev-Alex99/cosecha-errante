@@ -40,6 +40,14 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-28: el ruido de la hierba se curva con otro ruido. Sin eso, los bordes seguían la cuadrícula y se veían rectos.
 - 2026-12-28: con 422 kB de descarga inicial no se tocó el límite (420). El índice del atlas guarda diferencias y no los sitios (−3 kB) y Pixi ya no trae sucesos, DOM ni accesibilidad (`skipExtensionImports`, −15 kB). Quedó en 404.
 
+### El arte llega por partes (issue #96)
+
+- 2026-12-29: cuatro partes, en el orden en que hacen falta: `start`, `day` (garrapata y langosta: un nido se abre a los pocos segundos), `awakened` (la primera planta puede despertar a los 43 s) y `night`. El arte del principio baja de 107 a 62 kB.
+- 2026-12-29: van una detrás de otra y no a la vez, para que lo que hace falta antes no comparta la red. La que falla o no termina en 20 s deja pasar a las demás y se vuelve a pedir después, con las esperas de los sonidos.
+- 2026-12-29: la figura que sustituye a un dibujo sale de los propios dibujos (caja, sombra y color del primer fotograma) y no se declara. En gris no servía: un disparo enemigo parecía otro bicho.
+- 2026-12-29: añadir un dibujo cambiaba píxeles de casi todos los escenarios, porque mueve a los demás en el atlas. Eran dos redondeos que dependían de ese sitio: cuerpos a medio píxel (`crisp`) y lecturas justo en el borde entre dos puntos del atlas (`INSIDE`). Hacen falta los dos arreglos; `contra.test.ts` lo vigila. Desde entonces, un `DISTINTO` en `pnpm ver --contra` es un cambio de verdad.
+- 2026-12-29: Pixi quita de la tarjeta gráfica lo que no se ve en un minuto. Con las partes eso sería un tirón al volver la primera avispa, así que los atlas no se quitan nunca (`autoGarbageCollect`).
+
 ## Luz (`c6463cb`, PR #44)
 
 - 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.

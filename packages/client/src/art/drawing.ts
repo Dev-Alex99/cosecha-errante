@@ -1,5 +1,22 @@
 // What a file of drawings/ says. `pnpm arte` reads it and packs it: the game only gets the result (packed/).
 
+/**
+ * The drawings travel in packs, in the order in which they are needed. The page waits for the first one. The rest are
+ * asked for when somebody starts to play, and whoever has not arrived is seen meanwhile as a plain shape of its size.
+ * One more, for a boss or a biome, is its name here and its line in `Packed` (packs.ts).
+ */
+export const PACKS = [
+  // What can be seen in the menu and in the first seconds: whoever plays, the farm, their shots and the nest of the day.
+  'start',
+  // Whoever comes out of a nest: it can be broken as soon as one gets there.
+  'day',
+  // The plants that wake up. The first one can do it after 43 s.
+  'awakened',
+  // Whoever does not come until the second night.
+  'night',
+] as const;
+export type PackName = (typeof PACKS)[number];
+
 /** A frame as pixels, by rows. The brush of sketch.ts makes them. */
 export interface Painted {
   readonly width: number;
@@ -45,6 +62,7 @@ export interface ClipDrawing {
 
 /** Everything that is drawn of an entity. The name of its file is the first half of the name of its clips. */
 export interface EntityDrawing {
+  readonly pack: PackName;
   /** Until the one that stays arrives. `pnpm arte faltan` says so, and its colours may be out of the palette. */
   readonly provisional?: true;
   /** Of every frame, in pixels of the world. Empty borders cost nothing: they are not packed. */

@@ -101,6 +101,8 @@ Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus cli
 
 **Cómo debe verse** (forma, colores con significado, movimiento, avisos, tiempos) está en [docs/ARTE.md](docs/ARTE.md): léelo antes de dibujar. Los colores salen de `art/palette.ts`; con otro, `verify` falla.
 
+**Elige su parte (`pack`):** la primera de `PACKS` (`art/drawing.ts`) que se descarga antes de que haga falta. `start` retrasa la entrada y solo lleva lo que se ve en el menú o en los primeros segundos.
+
 1. **Dibuja** con el pincel (`art/sketch.ts`): bolas, tubos y polígonos que ya salen con volumen y con la luz de la guía. Una función por cuerpo, con la postura como argumento (`tick({ wound: 1 })`), da todos los fotogramas sin que nada cambie de sitio. Lo común a varios dibujos (fuego, trozos que saltan, sombras) está en `art/parts.ts`. También vale el texto, una letra por píxel, o una hoja PNG en la misma carpeta (`{ png: 'tick.png', frames: 6 }`). El resultado no puede depender del reloj ni del azar.
 2. **Reparte en capas:** `ground` (sombra, raíces: la noche lo oscurece), `body`, `team` (en grises: toma el color del jugador) y `glow` (ojos, farol: la noche no lo toca). De un jugador, además, `legs`, que siguen andando mientras las manos hacen otra cosa, y `mark`, el sitio de su forma en el sombrero.
 3. **Mira la tira** hasta que valga.
@@ -110,7 +112,9 @@ Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus cli
 7. **Mira hacia la derecha.** El juego le da la vuelta: anda hacia donde va y, cuando avisa, se gira hacia su víctima (`entities/victim.ts`).
 8. **Gesto de un jugador:** `gesture: seen('player.plant')`. `seen` pide tres clips, `plant` (de lado), `plantFront` y `plantBack`, y el juego elige según adonde apunte. Dura lo que dure el clip, y el siguiente gesto lo corta.
 
-Los tiempos van en ticks (33,3 ms). `packed/` es un archivo generado: si choca al rebasar, quédate con cualquiera y ejecuta `pnpm arte`. `verify` falla si no es el que sale de los dibujos.
+Los tiempos van en ticks (33,3 ms). `packed/` son archivos generados: si chocan al rebasar, quédate con cualquiera y ejecuta `pnpm arte`. `verify` falla si no son los que salen de los dibujos.
+
+**Mientras una parte no llega,** el juego enseña de cada entidad una figura de su tamaño y su color, con su sombra; las luces y los avisos del suelo ya son los suyos. Sale sola del primer fotograma de sus clips que se repiten o golpean (`packed/outlines.json`): mírala con `pnpm ver enemigos --sin-partes`. Lo que se pinta una sola vez al abrir la página (iconos, matas y piedras del caparazón) tiene que ir en `start`.
 
 ## Dibujar, iluminar o hacer sonar
 
@@ -118,7 +122,8 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 
 | Para cambiar… | Está en `packages/client/src/` |
 |---|---|
-| Los dibujos y su atlas | `art/` |
+| Los dibujos y sus atlas, uno por parte | `art/`; cómo llega una parte, `art/packs.ts` |
+| En qué orden se descarga lo que no espera nadie, y cuántas veces se vuelve a pedir | `download.ts` |
 | El caparazón, las patas y el terreno, que pinta el código al empezar | `art/land.ts` |
 | Parcelas, faroles y paisaje | `entities/land.ts` |
 | Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |

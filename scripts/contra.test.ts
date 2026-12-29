@@ -1,12 +1,15 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import type { Browser } from 'puppeteer-core';
 import { afterAll, describe, expect, it } from 'vitest';
+import { build, draw } from './arte/pack.ts';
+import { createPicture, type DrawnClip } from './arte/pictures.ts';
 import { ROOT, unpackGame } from './repetir/versions.ts';
+import { PACKS } from '../packages/client/src/art/drawing.ts';
 import { contra, showStill, type Report } from './ver/contra.ts';
 import { changeBetween, type Still } from './ver/film.ts';
-import { parseContest, parseSteps } from './ver/options.ts';
+import { parseContest } from './ver/options.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
 
 const OUT = resolve(import.meta.dirname, '../.verify/contra-test');
@@ -84,17 +87,50 @@ function dirty(from: number, to: number): void {
   requestAnimationFrame(loop);
 }
 
+/** Leaves the same drawings somewhere else in each atlas: they share it with others that nobody uses. */
+async function moveDrawings(dist: string): Promise<void> {
+  const { clips } = await draw();
+  const extra = PACKS.map((pack): DrawnClip => {
+    const body = [31, 47, 23, 60, 17, 38, 12].map((height, i) => {
+      const picture = createPicture(((height * 7) % 40) + 5, height);
+      picture.data.fill(255 - i);
+      return picture;
+    });
+    const how = { ticks: body.map(() => 1), loop: true, impact: null, feet: { x: 0, y: 0 } };
+    return { name: `${pack}er.extra`, pack, ...how, layers: { body } };
+  });
+  const { files } = await build([...clips, ...extra]);
+  const assets = join(dist, 'assets');
+  for (const pack of PACKS)
+    for (const type of ['webp', 'json']) {
+      const own = readdirSync(assets).filter((file) => file.startsWith(`${pack}-`) && file.includes(`.${type}`));
+      const [first] = own.toSorted((a, b) => a.length - b.length);
+      // Or the server would go on giving it as it was.
+      for (const file of own) rmSync(join(assets, file));
+      writeFileSync(join(assets, first), files.get(`${pack}.${type}`)!);
+    }
+}
+
+interface Change {
+  argv?: string[];
+  /** Something more that is different, in the files of the first version. */
+  prepare?: (dist: string) => Promise<void>;
+  /** Before they play for the second time. */
+  again?: (index: string) => void;
+}
+
 describe('two versions in a browser', { timeout: 60_000 }, () => {
   /** Plays the same client twice, one of them with something more in its page. */
-  async function play(name: string, more: string, change: (index: string) => void = () => {}): Promise<Report> {
+  async function play(name: string, more: string, how: Change = {}): Promise<Report> {
+    const { argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'], prepare, again } = how;
     const dist = await sharedClient();
     const base = mkdtempSync(join(ROOT, '.verify/contra-cliente-'));
     cpSync(dist, base, { recursive: true });
     const index = join(base, 'index.html');
     writeFileSync(index, readFileSync(index, 'utf8').replace('</head>', `${more}</head>`));
     for (const extension of ['.br', '.gz']) rmSync(index + extension, { force: true });
-    const { games } = parseContest(['granja', '--contra', 'HEAD', '--tam', '320x240'])!;
-    const steps = parseSteps('disparar:100 captura');
+    await prepare?.(base);
+    const contest = parseContest([...argv, '--contra', 'HEAD'])!;
     let windows = 0;
     const open = async () => {
       const opened = await sharedBrowser();
@@ -102,17 +138,14 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
       const counting = {
         createBrowserContext() {
           // Two for each time they play.
-          if (++windows === 3) change(index);
+          if (++windows === 3) again?.(index);
           return browser.createBrowserContext();
         },
       } as unknown as Browser;
       return { ...opened, browser: counting };
     };
     try {
-      return await contra(
-        { against: 'HEAD', games: [{ ...games[0], steps }] },
-        { out: join(OUT, name), dist: { base, here: dist }, open },
-      );
+      return await contra(contest, { out: join(OUT, name), dist: { base, here: dist }, open });
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
@@ -122,7 +155,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     const { ok, text } = await play(
       'pixel',
       `<script>(${dirty.toString()})(3, 4)</script><style>#hud { opacity: 0.9 }</style>`,
-      (index) => writeFileSync(index, readFileSync(index, 'utf8').replace('(3, 4)', '(4, 5)')),
+      { again: (index) => writeFileSync(index, readFileSync(index, 'utf8').replace('(3, 4)', '(4, 5)')) },
     );
     expect(text).toContain('granja · desde el cuadro 4, a los 0.1 s · cambian 1 de 6 cuadros');
     expect(text).toContain('1 píxel entre 5,232 y 5,232; el que más, 1 de 255');
@@ -148,6 +181,13 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     } finally {
       await opened.close();
     }
+  });
+
+  it.concurrent('are the same picture wherever each drawing is in its atlas: a new one changes only what it draws', async () => {
+    const argv = ['enemigos', '--tam', '1000x560', '--pasos', 'disparar:300 usar:1 mover:d:300 captura'];
+    const { ok, text } = await play('moved', '', { argv, prepare: moveDrawings });
+    expect(text).toContain('IGUAL en 1 escenario');
+    expect(ok).toBe(true);
   });
 
   it.concurrent('when a version fails, says which one and does not wait for it', async () => {

@@ -1,0 +1,40 @@
+import { download } from '../download.ts';
+import type { PackName } from './drawing.ts';
+import type awakened from './packed/awakened.json' with { type: 'json' };
+import type day from './packed/day.json' with { type: 'json' };
+import type night from './packed/night.json' with { type: 'json' };
+import type start from './packed/start.json' with { type: 'json' };
+import type { Written } from './sheet.ts';
+
+/** Only their names are known beforehand. Their times and places travel with each pack, next to its picture. */
+interface Packed {
+  start: typeof start;
+  day: typeof day;
+  awakened: typeof awakened;
+  night: typeof night;
+}
+
+/** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */
+export type ClipName = { [Name in PackName]: keyof Packed[Name]['clips'] & string }[PackName];
+
+/** The drawings that travel together: see `PACKS`. */
+export interface Pack {
+  written: Written;
+  sheet: HTMLImageElement;
+}
+
+export async function loadPack(name: PackName, signal?: AbortSignal): Promise<Pack> {
+  const [written, picture] = await Promise.all([
+    download(new URL(`./packed/${name}.json`, import.meta.url).href, signal).then((r) => r.json() as Promise<Written>),
+    download(new URL(`./packed/${name}.webp`, import.meta.url).href, signal).then((r) => r.blob()),
+  ]);
+  const sheet = new Image();
+  sheet.src = URL.createObjectURL(picture);
+  try {
+    // Away from the thread of the game, which goes on meanwhile.
+    await sheet.decode();
+  } finally {
+    URL.revokeObjectURL(sheet.src);
+  }
+  return { written, sheet };
+}

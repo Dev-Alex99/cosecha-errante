@@ -4,6 +4,7 @@ import { PNG } from 'pngjs';
 import {
   LAYERS,
   type ClipDrawing,
+  type PackName,
   type EntityDrawing,
   type Layer,
   type Painted,
@@ -20,6 +21,7 @@ export interface Picture {
 /** A clip as it was drawn, with every layer as long as the clip. */
 export interface DrawnClip {
   name: string;
+  pack: PackName;
   ticks: number[];
   loop: boolean;
   impact: number | null;
@@ -178,7 +180,7 @@ function readClip(name: string, clip: ClipDrawing, drawing: EntityDrawing, folde
   if (impact !== null && !(Number.isInteger(impact) && impact >= 0 && impact < frames))
     throw new Error(`impact es ${impact} y los fotogramas van de 0 a ${frames - 1}`);
   if (impact !== null && loop) throw new Error('un clip con golpe no puede repetirse');
-  return { name, ticks: [...ticks], loop, impact, feet: drawing.feet, layers };
+  return { name, pack: drawing.pack, ticks: [...ticks], loop, impact, feet: drawing.feet, layers };
 }
 
 /** Every clip of an entity. Throws saying which clip, layer and frame is wrong. */

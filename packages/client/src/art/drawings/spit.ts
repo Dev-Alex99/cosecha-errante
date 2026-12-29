@@ -40,6 +40,7 @@ function splash(t: number): Pose {
 }
 
 export default {
+  pack: 'night',
   size: { width: SIDE, height: SIDE + 8 },
   feet: { x: MIDDLE, y: MIDDLE },
   outline: INK,

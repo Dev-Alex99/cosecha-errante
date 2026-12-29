@@ -1,3 +1,4 @@
+import { RETRIES, download } from '../download.ts';
 import type { Format, Loop, Manifest, Sound, SoundName } from './sounds.ts';
 import { RECIPES, SAMPLE_RATE, STAND_IN, SYNTH, plan, synthesize } from './synth.ts';
 import type { Reel } from './tape.ts';
@@ -11,8 +12,6 @@ export interface RecordedSet {
 /** 20 ms of silence in Opus. The name of the browser does not say whether it can play it; this does. */
 const PROBE =
   'data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAHVEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggE8TbuMU6uEHFO7a1OsggG/7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBNgIRMYXZmV0GETGF2ZkSJiEA8AAAAAAAAFlSua/GuAQAAAAAAAGjXgQFzxYgAAAAAAAAAAZyBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQIj44OEATEtAOGRn4EBtYhA53AAAAAAAGJkgRBV7oEAY6KTT3B1c0hlYWQBATgBgLsAAAAAABJUw2fRc3POY8CLY8WIAAAAAAAAAAFnyJlFo4dFTkNPREVSRIeMTGF2YyBsaWJvcHVzZ8ihRaOIRFVSQVRJT05Eh5MwMDowMDowMC4wMjgwMDAwMDAAH0O2dajngQCji4EAAIAIC+Y7I6tgoJahioEAFQAICKyzDsabgQd1ooQAzf5gHFO7a5G7j7OBALeK94EB8YIBkvCBAw==';
-/** What to wait before asking again for a file that did not arrive, in ms. After the last one it is given up. */
-const RETRIES = [2000, 8000];
 
 type Sounds = Readonly<Partial<Record<SoundName, Sound>>>;
 
@@ -120,9 +119,7 @@ export class Library {
   }
 
   private async download(url: string): Promise<ArrayBuffer> {
-    const answer = await fetch(url);
-    if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
-    return answer.arrayBuffer();
+    return (await download(url)).arrayBuffer();
   }
   private decode(bytes: ArrayBuffer): Promise<AudioBuffer> {
     return this.decoder.decodeAudioData(bytes);

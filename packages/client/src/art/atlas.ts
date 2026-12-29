@@ -2,13 +2,13 @@ import { Rectangle, Texture, type TextureSource } from 'pixi.js';
 import type { LayerName } from './drawing.ts';
 import { DIGITS, DRAWINGS, type Drawing } from './drawings.ts';
 import { ground, leg, LIP, ROOTS, scattered, shade, shell, SHELL_H, SHELL_W, tail, UNDERGROWTH } from './land.ts';
-import packed from './packed/common.json' with { type: 'json' };
-import { canvas, paint, radial, type Img } from './paint.ts';
-import { lengthen } from './sheet.ts';
+import type { ClipName, Pack } from './packs.ts';
+import outlines from './packed/outlines.json' with { type: 'json' };
+import { canvas, paint, plainBody, plainShadow, radial, type Img } from './paint.ts';
+import { lengthen, type Outline, type Written } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
 
-/** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */
-export type ClipName = keyof typeof packed.clips;
+export type { ClipName } from './packs.ts';
 
 /** Those drawn by hand, and those that code makes below. */
 export type SpriteName = keyof typeof DRAWINGS | 'px' | 'glow' | 'ring' | `d${number}`;
@@ -29,9 +29,13 @@ export interface ClipArt {
 }
 
 export interface Assets {
-  /** Of a clip, how it starts. */
+  /** One more pack is here. Returns what the graphics card needs of it. */
+  add(pack: Pack): TextureSource;
+  /** Of a clip, how it starts. Nothing if it has not arrived. */
   sprite(name: SpriteName | ClipName): Texture;
+  /** A clip, only of the first pack. */
   image(name: SpriteName | ClipName): HTMLCanvasElement;
+  /** Of whoever has not arrived, a plain shape: ask for it again in each frame, and its drawing takes its place. */
   clip(name: ClipName): ClipArt;
   shell: Texture;
   /** What it takes the light from. */
@@ -44,26 +48,12 @@ export interface Assets {
 function texture(c: HTMLCanvasElement | HTMLImageElement): Texture {
   const t = Texture.from(c);
   t.source.scaleMode = 'nearest';
+  // Otherwise Pixi lets go of what is not seen for a minute, and the next wasp would have to be sent again.
+  t.source.autoGarbageCollect = false;
   return t;
 }
 
-const { frames: FRAMES, clips } = lengthen(packed);
-const CLIPS = Object.entries(clips);
 const entityOf = (clip: string): string => clip.split('.')[0];
-
-/** The picture with the frames of every clip did not arrive. */
-export class MissingArt extends Error {}
-
-export async function loadSheet(): Promise<HTMLImageElement> {
-  const sheet = new Image();
-  sheet.src = new URL('./packed/common.webp', import.meta.url).href;
-  try {
-    await sheet.decode();
-  } catch (cause) {
-    throw new MissingArt('the atlas did not load', { cause });
-  }
-  return sheet;
-}
 
 /**
  * How far inside its place each frame starts, in pixels of the atlas. When the scale is not a whole number, the screen can
@@ -72,21 +62,23 @@ export async function loadSheet(): Promise<HTMLImageElement> {
  */
 const INSIDE = 1 / 1024;
 
-/** Every clip, cut from the picture that `source` holds. */
-export function clipsOf(source: TextureSource): Map<string, ClipArt> {
-  const frames = FRAMES.map(([x, y, width, height, left, top]): Frame => ({
+/** Every clip of a pack, cut from the picture that `source` holds. */
+export function clipsOf(source: TextureSource, written: Written): Map<string, ClipArt> {
+  const { frames: places, clips } = lengthen(written);
+  const all = Object.entries(clips);
+  const frames = places.map(([x, y, width, height, left, top]): Frame => ({
     texture: new Texture({ source, frame: new Rectangle(x + INSIDE, y + INSIDE, width, height) }),
     ax: -left / width,
     ay: -top / height,
   }));
   const heights = new Map<string, number>();
-  for (const [name, { loop, layers }] of CLIPS) {
+  for (const [name, { loop, layers }] of all) {
     if (!loop) continue;
-    const tops = (layers.body ?? []).map((n) => (n < 0 ? 0 : -FRAMES[n][5]));
+    const tops = (layers.body ?? []).map((n) => (n < 0 ? 0 : -places[n][5]));
     heights.set(entityOf(name), Math.max(heights.get(entityOf(name)) ?? 0, ...tops));
   }
   return new Map(
-    CLIPS.map(([name, clip]) => [
+    all.map(([name, clip]) => [
       name,
       {
         timeline: timelineOf(clip),
@@ -99,9 +91,29 @@ export function clipsOf(source: TextureSource): Map<string, ClipArt> {
   );
 }
 
+/** Until its pack arrives: over as soon as it starts, and nothing to see. */
+const NOTHING: ClipArt = {
+  timeline: timelineOf({ ticks: [0], loop: false, impact: null }),
+  layers: {},
+  height: 0,
+};
+
+/** Whoever has not arrived yet, by the name of each of its clips. `cut` gives a picture as big as it is. */
+export function plainOnes(cut: (entity: string, layer: 'body' | 'ground') => Texture): Map<string, ClipArt> {
+  return new Map(
+    Object.entries<Outline>(outlines).flatMap(([entity, { body, ground, clips }]) => {
+      const frame = (layer: 'body' | 'ground', [left, top, width, height]: readonly number[]): Frame[] => [
+        { texture: cut(entity, layer), ax: -left / width, ay: -top / height },
+      ];
+      const layers = { body: frame('body', body), ...(ground && { ground: frame('ground', ground) }) };
+      return clips.map((clip) => [`${entity}.${clip}`, { ...NOTHING, layers, height: -body[1] }] as const);
+    }),
+  );
+}
+
 /** The first thing that is seen of a clip, for icons. */
 const firstOf = ({ layers }: ClipArt): Texture =>
-  (layers.body ?? layers.glow ?? layers.ground)!.find((f) => f)!.texture;
+  (layers.body ?? layers.glow ?? layers.ground)?.find((f) => f)?.texture ?? Texture.EMPTY;
 
 /** Its place in the picture, in whole pixels. */
 const placeOf = ({ frame: { x, y, width, height } }: Texture) => [x - INSIDE, y - INSIDE, width, height] as const;
@@ -142,8 +154,7 @@ function planted(sheet: HTMLImageElement, clips: ReadonlyMap<string, ClipArt>): 
  * What nobody has drawn yet frame by frame is painted here when the game starts, in an atlas of its own. The graphics
  * card takes both at once, so almost every entity still goes in a single batch.
  */
-export function buildAssets(sheet: HTMLImageElement): Assets {
-  const clips = clipsOf(texture(sheet).source);
+export function buildAssets(first: Pack): Assets {
   const images = new Map<string, Img>();
   for (const [name, art] of Object.entries<Drawing>(DRAWINGS)) images.set(name, paint(art));
   DIGITS.forEach((d, i) =>
@@ -179,6 +190,12 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
   rg.arc(50, 50, 48, 0, 7);
   rg.stroke();
   images.set('ring', ring);
+  const tallest = [...images].toSorted((a, b) => b[1].height - a[1].height);
+  // At the end, so that one more of them moves nothing of the rest.
+  for (const [entity, { body, ground, color }] of Object.entries<Outline>(outlines)) {
+    tallest.push([`${entity} body`, plainBody(body[2], body[3], color)]);
+    if (ground) tallest.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);
+  }
 
   // Empaquetado por estantes en un atlas de 512x512.
   const [atlas, g] = canvas(512, 512);
@@ -186,7 +203,7 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
   let x = 1,
     y = 1,
     row = 0;
-  for (const [name, img] of [...images].sort((a, b) => b[1].height - a[1].height)) {
+  for (const [name, img] of tallest) {
     if (x + img.width + 1 > 512) {
       x = 1;
       y += row + 1;
@@ -201,17 +218,23 @@ export function buildAssets(sheet: HTMLImageElement): Assets {
   const { source } = texture(atlas);
   const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
 
-  for (const [name, art] of clips) textures.set(name, firstOf(art));
+  const clips = plainOnes((entity, layer) => textures.get(`${entity} ${layer}`)!);
+  const add = ({ sheet, written }: Pack): TextureSource => {
+    const { source: from } = texture(sheet);
+    for (const [name, art] of clipsOf(from, written)) {
+      clips.set(name, art);
+      textures.set(name, firstOf(art));
+    }
+    return from;
+  };
+  add(first);
 
   return {
-    sprite: (n) => {
-      const t = textures.get(n);
-      if (!t) throw new Error(`Falta el sprite ${n}`);
-      return t;
-    },
-    image: (n) => images.get(n) ?? cut(sheet, textures.get(n)!),
-    clip: (n) => clips.get(n)!,
-    shell: texture(planted(sheet, clips)),
+    add,
+    sprite: (n) => textures.get(n) ?? Texture.EMPTY,
+    image: (n) => images.get(n) ?? cut(first.sheet, textures.get(n)!),
+    clip: (n) => clips.get(n) ?? NOTHING,
+    shell: texture(planted(first.sheet, clips)),
     shade: texture(shade()),
     leg: texture(leg()),
     tail: texture(tail()),

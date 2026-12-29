@@ -5,11 +5,11 @@ import { join, resolve } from 'node:path';
 import createDecoder from '@jsquash/webp/codec/dec/webp_dec.js';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ClipDrawing, EntityDrawing } from '../packages/client/src/art/drawing.ts';
+import { PACKS, type ClipDrawing, type EntityDrawing, type PackName } from '../packages/client/src/art/drawing.ts';
 import { describeMissing, looks } from './arte/missing.ts';
 import { COLORS, INK, RAMPS, SHADOW } from '../packages/client/src/art/palette.ts';
 import { lengthen, type Written } from '../packages/client/src/art/sheet.ts';
-import { build, checkColors, draw, outdated, pack, save } from './arte/pack.ts';
+import { build, checkColors, draw, outdated, pack, save, outline } from './arte/pack.ts';
 import { readEntity, type DrawnClip, type Picture } from './arte/pictures.ts';
 import { stripOf } from './arte/strip.ts';
 import { showClip } from './ver/clip.ts';
@@ -24,6 +24,7 @@ afterAll(() => rmSync(OUT, { recursive: true, force: true }));
 
 const PALETTE = { r: '#ff0000', g: '#00ff00', s: '#0000ff80' };
 const entity = (clip: ClipDrawing, more: Partial<EntityDrawing> = {}): EntityDrawing => ({
+  pack: 'start',
   size: { width: 3, height: 2 },
   feet: { x: 1, y: 2 },
   palette: PALETTE,
@@ -141,6 +142,11 @@ describe('a PNG sheet', () => {
   });
 });
 
+/** Everything that `pnpm arte` leaves. */
+const FILES = [...PACKS.flatMap((name) => [`${name}.webp`, `${name}.json`]), 'outlines.json'];
+const jsonOf = <T>(files: ReadonlyMap<string, Uint8Array>, name: string): T =>
+  JSON.parse(Buffer.from(files.get(name)!).toString()) as T;
+
 describe('the atlas', () => {
   /** Every frame of a layer as it was drawn, from what the game downloads. */
   function unpack({ sheet, frames, clips }: ReturnType<typeof pack>, name: string, layer: 'body' | 'ground') {
@@ -189,9 +195,49 @@ describe('the atlas', () => {
 
   it('is written in short, and the game reads the same', async () => {
     const wide = read({ ticks: [2, 3], impact: 1, body: 'r..\nr..\n\nrrr\n.g.' });
-    const { atlas, files } = await build([...clips, { ...wide, name: 'bug.stay' }]);
-    const written = JSON.parse(Buffer.from(files.get('common.json')!).toString()) as Written;
-    expect(lengthen(written)).toEqual({ frames: atlas.frames, clips: atlas.clips });
+    const { atlases, files } = await build([...clips, { ...wide, name: 'bug.stay' }]);
+    const { frames, clips: packed } = atlases.get('start')!;
+    expect(lengthen(jsonOf<Written>(files, 'start.json'))).toEqual({ frames, clips: packed });
+  });
+
+  it('is one for each pack, and of those that come later the first download knows their outline', async () => {
+    const drawing = (pack: PackName, more: Partial<ClipDrawing> = {}): DrawnClip[] =>
+      readEntity(
+        `${pack}er`,
+        entity({ ticks: 1, body: '... .rr\n.r. .r.', ...more }, { pack, feet: { x: 1, y: 1 } }),
+        OUT,
+      );
+    const { atlases, files } = await build([
+      ...drawing('start', { loop: true }),
+      // Whoever attacks, whoever only goes on, and what happens once.
+      ...drawing('day', { impact: 1, ground: 'sss\n...' }),
+      ...drawing('night', { loop: true }),
+      ...drawing('awakened'),
+    ]);
+    expect([...atlases].map(([name, atlas]) => [name, Object.keys(atlas.clips)])).toEqual([
+      ['start', ['starter.go']],
+      ['day', ['dayer.go']],
+      ['awakened', ['awakeneder.go']],
+      ['night', ['nighter.go']],
+    ]);
+    expect([...files.keys()].toSorted()).toEqual(FILES.toSorted());
+    // As it is when it starts: one pixel, under and to the right of its feet.
+    expect(jsonOf(files, 'outlines.json')).toEqual({
+      dayer: { body: [0, 0, 1, 1], ground: [-1, -1, 3, 1], color: '#ff0000', clips: ['go'] },
+      nighter: { body: [0, 0, 1, 1], color: '#ff0000', clips: ['go'] },
+    });
+  });
+
+  it('before it arrives, everyone is known by their colour: the most common one that can be seen at night', () => {
+    const palette = { o: INK, d: '#804020', l: '#ffb000', w: '#ffffff' };
+    const colorOf = (body: string): string => {
+      const drawing = entity({ ticks: 1, loop: true, body }, { palette, size: { width: 5, height: 2 } });
+      return outline(readEntity('bug', drawing, OUT)).bug.color;
+    };
+    expect(colorOf('olldd\nodoow')).toBe('#ffb000');
+    expect(colorOf('ooddd\nodddl')).toBe('#804020');
+    // Nothing but its outline.
+    expect(colorOf('ooooo\n.....')).toBe(INK);
   });
 
   it('is WebP without loss, and the same bytes every time', async () => {
@@ -204,22 +250,23 @@ describe('the atlas', () => {
     };
     Object.assign(globalThis, { ImageData });
     const decoder = await createDecoder({ noInitialRun: true, wasmBinary });
-    const { width, height, data } = decoder.decode(one.files.get('common.webp') as Uint8Array<ArrayBuffer>)!;
+    const { width, height, data } = decoder.decode(one.files.get('start.webp') as Uint8Array<ArrayBuffer>)!;
     Reflect.deleteProperty(globalThis, 'ImageData');
-    expect({ width, height, data: [...data] }).toEqual({ ...one.atlas.sheet, data: [...one.atlas.sheet.data] });
+    const { sheet } = one.atlases.get('start')!;
+    expect({ width, height, data: [...data] }).toEqual({ ...sheet, data: [...sheet.data] });
   });
 
   it('is written only where it changed, and says what is out of date', async () => {
     const folder = join(OUT, 'packed');
     const { files } = await build(clips);
-    expect(outdated(files, folder)).toEqual(['common.webp', 'common.json']);
-    expect(save(files, folder)).toEqual(['common.webp', 'common.json']);
+    expect(outdated(files, folder)).toEqual(FILES);
+    expect(save(files, folder)).toEqual(FILES);
     expect(save(files, folder)).toEqual([]);
     // Another time moves no pixel, and another colour does.
     const slower = await build([{ ...clips[0], ticks: [2, 1, 1, 1, 1, 1] }]);
-    expect(outdated(slower.files, folder)).toEqual(['common.json']);
+    expect(outdated(slower.files, folder)).toEqual(['start.json']);
     const other = await build([read({ ticks: 1, body }, { palette: { ...PALETTE, r: '#ee0000' } })]);
-    expect(outdated(other.files, folder)).toEqual(['common.webp', 'common.json']);
+    expect(outdated(other.files, folder)).toEqual(['start.webp', 'start.json']);
     writeFileSync(join(folder, 'old.webp'), '');
     expect(save(files, folder)).toEqual(['old.webp']);
     expect(outdated(files, folder)).toEqual([]);
@@ -299,11 +346,11 @@ describe('the strip of a clip', () => {
   });
 
   it('is what pnpm ver clip leaves, with its times', () => {
-    const text = showClip(['bug.go'], atlas, OUT);
+    const text = showClip(['bug.go'], [pack([]), atlas], OUT);
     expect(text).toContain('2 fotogramas · 300 ms · golpe en el fotograma 1: 100 ms antes y 200 ms después');
     expect(readFileSync(join(OUT, 'bug.go.png'))).toEqual(stripOf('bug.go', atlas).png);
-    expect(() => showClip([], atlas, OUT)).toThrow('clips: bug.go');
-    expect(() => showClip(['bug.fly'], atlas, OUT)).toThrow('clips: bug.go');
+    expect(() => showClip([], [atlas], OUT)).toThrow('clips: bug.go');
+    expect(() => showClip(['bug.fly'], [atlas], OUT)).toThrow('clips: bug.go');
   });
 });
 
@@ -378,7 +425,7 @@ describe('the table of what is missing', () => {
 const arte = (...args: string[]) =>
   spawnSync(process.execPath, [join(ROOT, 'scripts/arte.ts'), ...args], { encoding: 'utf8' });
 // `verify` does it apart. Here it is what tells `pnpm romper` that the brush paints something else.
-it.skipIf(process.env.ARTE_CHECKED)('pnpm arte --ci passes with the atlas of the repository', () => {
+it.skipIf(process.env.ARTE_CHECKED)('pnpm arte --ci passes with the atlases of the repository', () => {
   expect(arte('--ci')).toMatchObject({ status: 0, stderr: '' });
 });
 it('pnpm arte explains itself', () => {

@@ -205,6 +205,7 @@ const ping = (t: number): Pose =>
 const blown = nest({ full: 2.5, cracked: true });
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

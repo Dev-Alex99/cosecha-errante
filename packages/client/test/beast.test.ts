@@ -11,7 +11,6 @@ import {
   encodeSnapshot,
   type Snapshot,
 } from '@ce/shared';
-import { clipsOf } from '../src/art/atlas.ts';
 import { frameAt, lengthOf } from '../src/art/timeline.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { Beast } from '../src/render/beast.ts';
@@ -19,9 +18,10 @@ import { BEAT, heartbeat } from '../src/render/clips.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { stepsAt } from '../src/render/moment.ts';
+import { packedClips } from './packed.ts';
 
 const source = new TextureSource({ width: 2048, height: 2048 });
-const packed = clipsOf(source);
+const packed = packedClips(source);
 let scene: Scene;
 let beast: Beast;
 /** The clips that were asked for in the last frame. */

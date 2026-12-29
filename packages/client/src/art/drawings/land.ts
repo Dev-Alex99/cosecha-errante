@@ -153,6 +153,7 @@ function lantern(flame: number | null): Pose {
 
 const one = { ticks: 1, outline: false } as const;
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

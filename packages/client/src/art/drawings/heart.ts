@@ -124,6 +124,7 @@ const splash = (t: number, size: number): Pose => ({
 });
 
 export default {
+  pack: 'start',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,

@@ -1,11 +1,22 @@
+import type { ClipArt } from '../../packages/client/src/art/atlas.ts';
 import type { Heard } from '../../packages/client/src/sound/player.ts';
 import type { SoundHook } from '../sonidos/page.ts';
 
 /** What main.ts exposes in every build except the production one. */
+/** What Pixi draws, as far as it is looked at from here. */
+export interface Drawable {
+  texture?: { source: unknown };
+  roundPixels?: boolean;
+  children: Drawable[];
+}
+
 interface Hook {
   view: {
     screenToWorld(x: number, y: number): { x: number; y: number };
-    app: { renderer: { gl?: WebGLRenderingContext } };
+    app: { renderer: { gl?: WebGLRenderingContext }; stage: Drawable };
+    /** The version to compare with may not have it. */
+    loadLater?(): Promise<unknown>;
+    assets: { clip(name: string): ClipArt };
   };
   sound: SoundHook;
   game: {

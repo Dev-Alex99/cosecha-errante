@@ -1,12 +1,12 @@
 import { Texture, TextureSource } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { Crop, type PickupView, type Snapshot } from '@ce/shared';
-import { clipsOf } from '../src/art/atlas.ts';
 import { Farm } from '../src/render/farm.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
+import { packedClips } from './packed.ts';
 
-const clips = clipsOf(new TextureSource({ width: 2048, height: 2048 }));
+const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
 const assets = { sprite: () => new Texture(), clip: (name: string) => clips.get(name) };
 
 // One that is drawn frame by frame, and one that is still an image.

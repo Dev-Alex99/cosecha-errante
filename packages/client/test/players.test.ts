@@ -11,7 +11,6 @@ import {
   type PlayerView,
   type Snapshot,
 } from '@ce/shared';
-import { clipsOf } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { OneShots } from '../src/render/one-shots.ts';
 import { Fx } from '../src/render/fx.ts';
@@ -20,8 +19,9 @@ import type { Lights } from '../src/render/lights.ts';
 import { createDeed, type FrameData } from '../src/render/moment.ts';
 import { PLAYER_CARDS, bearingOf, deedCard } from '../src/entities/player.ts';
 import { Players, viewOf } from '../src/render/players.ts';
+import { packedClips } from './packed.ts';
 
-const clips = clipsOf(new TextureSource({ width: 2048, height: 2048 }));
+const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
 
 let scene: Scene;
 let players: Players;
@@ -266,6 +266,21 @@ it('lo que el servidor no hizo se quita, y lo demás se queda', () => {
   fx.step(0);
   expect(visible()).toBe(3);
   expect(undone).toEqual([7]);
+});
+
+it('lo que salta de un dibujo va a puntos enteros, y no comparte sprites con las chispas y las cifras', () => {
+  const { fx: layer } = scene.layers;
+  const fx = new Fx(scene.assets, layer, {} as Lights);
+  const crisp = (): boolean[] => layer.children.map((s) => (s as Sprite).roundPixels);
+  fx.add('corn.lie', 0, 0, { life: 1 });
+  fx.add('px', 0, 0, { life: 1 });
+  expect(crisp()).toEqual([true, false]);
+  fx.step(2);
+  // Each one takes again the one that was its own.
+  fx.add('px', 1, 0, { life: 1 });
+  fx.add('corn.lie', 2, 0, { life: 1 });
+  expect(layer.children.map((s) => s.x)).toEqual([2, 1]);
+  expect(crisp()).toEqual([true, false]);
 });
 
 it('lo que se dibuja entero en un sitio también se quita si no pasó', () => {

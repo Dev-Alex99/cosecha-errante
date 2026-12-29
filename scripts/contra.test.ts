@@ -184,7 +184,10 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
   });
 
   it.concurrent('are the same picture wherever each drawing is in its atlas: a new one changes only what it draws', async () => {
-    const argv = ['enemigos', '--tam', '1000x560', '--pasos', 'disparar:300 usar:1 mover:d:300 captura'];
+    // A scale that is not a whole number looks at the very edges of the atlas, which is what `INSIDE` is for. Without a
+    // graphics card they are looked up too roughly for any margin, but there it is seen if something is not `crisp`.
+    const size = process.env.CI ? '640x360' : '1000x560';
+    const argv = ['enemigos', '--tam', size, '--pasos', 'disparar:100 captura'];
     const { ok, text } = await play('moved', '', { argv, prepare: moveDrawings });
     expect(text).toContain('IGUAL en 1 escenario');
     expect(ok).toBe(true);

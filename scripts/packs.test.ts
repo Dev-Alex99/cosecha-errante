@@ -68,10 +68,11 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
 };
 
 it('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
+  const acceptSoftware = Boolean(process.env.CI);
   const out = (name: string): string => resolve(import.meta.dirname, '../.verify/packs-test', name);
   const [plain, drawn] = [['--sin-partes'], []].map(async (flags, i) => {
     const options = parseOptions(['enemigos', '--tam', '640x360', '--pasos', 'esperar:100', ...flags]);
-    const { dir } = await ver(options, { dist, open: sharedBrowser, out: out(String(i)) });
+    const { dir } = await ver(options, { dist, open: sharedBrowser, out: out(String(i)), acceptSoftware });
     return ['01.png', 'estado.json'].map((file) => readFileSync(join(dir, file)));
   });
   const [[plainPicture, plainState], [picture, state]] = await Promise.all([plain, drawn]);

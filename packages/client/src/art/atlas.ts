@@ -4,7 +4,8 @@ import { DIGITS, DRAWINGS, type Drawing } from './drawings.ts';
 import { ground, leg, LIP, ROOTS, scattered, shade, shell, SHELL_H, SHELL_W, tail, UNDERGROWTH } from './land.ts';
 import type { ClipName, Pack } from './packs.ts';
 import outlines from './packed/outlines.json' with { type: 'json' };
-import { canvas, paint, plainBody, plainShadow, radial, type Img } from './paint.ts';
+import { canvas, paint, radial, type Img } from './paint.ts';
+import { crouched, plainBody, plainShadow } from './plain.ts';
 import { lengthen, type Outline, type Written } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
 
@@ -98,15 +99,30 @@ const NOTHING: ClipArt = {
   height: 0,
 };
 
+/** One frame until the blow lands and another one from then on, however long the warning lasts. */
+const BLOW = timelineOf({ ticks: [1, 1], loop: false, impact: 1 });
+
 /** Whoever has not arrived yet, by the name of each of its clips. `cut` gives a picture as big as it is. */
-export function plainOnes(cut: (entity: string, layer: 'body' | 'ground') => Texture): Map<string, ClipArt> {
+export function plainOnes(cut: (entity: string, part: 'body' | 'crouch' | 'ground') => Texture): Map<string, ClipArt> {
   return new Map(
-    Object.entries<Outline>(outlines).flatMap(([entity, { body, ground, clips }]) => {
-      const frame = (layer: 'body' | 'ground', [left, top, width, height]: readonly number[]): Frame[] => [
-        { texture: cut(entity, layer), ax: -left / width, ay: -top / height },
-      ];
-      const layers = { body: frame('body', body), ...(ground && { ground: frame('ground', ground) }) };
-      return clips.map((clip) => [`${entity}.${clip}`, { ...NOTHING, layers, height: -body[1] }] as const);
+    Object.entries<Outline>(outlines).flatMap(([entity, one]) => {
+      const { body, ground, clips, blows } = one;
+      const frame = (part: 'body' | 'crouch' | 'ground', [left, top, width, height]: readonly number[]): Frame => ({
+        texture: cut(entity, part),
+        ax: -left / width,
+        ay: -top / height,
+      });
+      const still = frame('body', body),
+        below = ground && frame('ground', ground);
+      const height = -body[1];
+      const plain: ClipArt = { ...NOTHING, layers: { body: [still], ...(below && { ground: [below] }) }, height };
+      const warning = frame('crouch', crouched(one).body);
+      const blow: ClipArt = {
+        timeline: BLOW,
+        layers: { body: [warning, still], ...(below && { ground: [below, below] }) },
+        height,
+      };
+      return clips.map((clip) => [`${entity}.${clip}`, blows.includes(clip) ? blow : plain] as const);
     }),
   );
 }
@@ -192,8 +208,9 @@ export function buildAssets(first: Pack): Assets {
   images.set('ring', ring);
   const tallest = [...images].toSorted((a, b) => b[1].height - a[1].height);
   // At the end, so that one more of them moves nothing of the rest.
-  for (const [entity, { body, ground, color }] of Object.entries<Outline>(outlines)) {
-    tallest.push([`${entity} body`, plainBody(body[2], body[3], color)]);
+  for (const [entity, one] of Object.entries<Outline>(outlines)) {
+    const { ground, color } = one;
+    tallest.push([`${entity} body`, plainBody(one, color)], [`${entity} crouch`, plainBody(crouched(one), color)]);
     if (ground) tallest.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);
   }
 
@@ -218,7 +235,7 @@ export function buildAssets(first: Pack): Assets {
   const { source } = texture(atlas);
   const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
 
-  const clips = plainOnes((entity, layer) => textures.get(`${entity} ${layer}`)!);
+  const clips = plainOnes((entity, part) => textures.get(`${entity} ${part}`)!);
   const add = ({ sheet, written }: Pack): TextureSource => {
     const { source: from } = texture(sheet);
     for (const [name, art] of clipsOf(from, written)) {

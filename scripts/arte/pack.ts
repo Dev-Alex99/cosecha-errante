@@ -193,6 +193,14 @@ function boxOf(frame: Picture | undefined, { x, y }: DrawnClip['feet']): number[
   if (trimmed) return [trimmed.left - x, trimmed.top - y, trimmed.picture.width, trimmed.picture.height];
 }
 
+/** Where each row starts and how wide it is, without the holes. */
+function silhouette({ data, width, height }: Picture): number[] {
+  return Array.from({ length: height }, (_, y) => {
+    const solid = Array.from({ length: width }, (__, x) => x).filter((x) => data[(y * width + x) * 4 + 3] > 0);
+    return solid.length > 0 ? [solid[0], solid.at(-1)! - solid[0] + 1] : [0, 0];
+  }).flat();
+}
+
 /** The colour by which a picture is known, without its outline: the most common, though the dark ones count for less. */
 function mainColor({ data }: Picture): string {
   const seen = new Map<string, number>();
@@ -213,8 +221,16 @@ export function outline(clips: readonly DrawnClip[]): Record<string, Outline> {
     const [first] = layers.body ?? [];
     const body = loop || impact !== null ? boxOf(first, feet) : undefined;
     if (!first || !body) continue;
-    outlines[entity] ??= { body, ground: boxOf(layers.ground?.[0], feet), color: mainColor(first), clips: [] };
+    outlines[entity] ??= {
+      body,
+      rows: silhouette(trim(first)!.picture),
+      ground: boxOf(layers.ground?.[0], feet),
+      color: mainColor(first),
+      clips: [],
+      blows: [],
+    };
     outlines[entity].clips.push(clip);
+    if (impact !== null) outlines[entity].blows.push(clip);
   }
   return outlines;
 }

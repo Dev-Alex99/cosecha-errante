@@ -1,5 +1,4 @@
 import { PAL, type Drawing } from './drawings.ts';
-import { INK, SHADOW, SIGNS } from './palette.ts';
 
 export type Img = HTMLCanvasElement;
 
@@ -24,34 +23,6 @@ export function paint(a: Drawing): Img {
       else continue;
       g.fillRect(x + 1, y + 1, 1, 1);
     }
-  return c;
-}
-
-function oval(g: CanvasRenderingContext2D, inset: number, color: string): void {
-  const { width, height } = g.canvas;
-  g.fillStyle = color;
-  for (let y = inset; y < height - inset; y++) {
-    const v = (y + 0.5 - height / 2) / (height / 2 - inset),
-      half = Math.round((width / 2 - inset) * Math.sqrt(1 - v * v));
-    g.fillRect(width / 2 - half, y, half * 2, 1);
-  }
-}
-
-/** The shadow of whoever has no drawing yet. */
-export function plainShadow(width: number, height: number): Img {
-  const [c, g] = canvas(width, height);
-  oval(g, 0, SHADOW);
-  return c;
-}
-
-/** Whoever has no drawing yet: only its size, its colour and, if it is not a shot, the eyes. */
-export function plainBody(width: number, height: number, color: string): Img {
-  const [c, g] = canvas(width, height);
-  oval(g, 0, INK);
-  oval(g, 1, color);
-  if (width < 20) return c;
-  g.fillStyle = SIGNS.eye;
-  for (const x of [0.55, 0.75]) g.fillRect(Math.round(width * x), Math.round(height * 0.35), 2, 2);
   return c;
 }
 

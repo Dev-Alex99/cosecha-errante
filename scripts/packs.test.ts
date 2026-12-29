@@ -1,9 +1,14 @@
 import { readFileSync, rmSync } from 'node:fs';
+import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
 import { join, resolve } from 'node:path';
 import type { HTTPRequest } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
+import type { Frame } from '../packages/client/src/art/atlas.ts';
 import { PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
+import outlines from '../packages/client/src/art/packed/outlines.json' with { type: 'json' };
 import { EnemyKind } from '../packages/shared/src/index.ts';
+import type { Outline } from '../packages/client/src/art/sheet.ts';
+import { RETRIES, type Later } from '../packages/client/src/download.ts';
 import type { OpenBrowser } from './ver/browser.ts';
 import { Live } from './ver/live.ts';
 import { parseOptions } from './ver/options.ts';
@@ -60,6 +65,43 @@ const it = test.extend<{ road: Road }>({
   },
 });
 
+/**
+ * Nobody waits here the seconds that the game waits before it asks again. Only those: with every wait shorter, the
+ * connection would take itself for lost between two snapshots.
+ */
+const hurry = (live: Live): Promise<void> =>
+  live.page.evaluate(
+    (retries) => {
+      const wait = window.setTimeout.bind(window);
+      window.setTimeout = ((what: () => void, ms = 0) =>
+        wait(what, retries.includes(ms) ? ms / 20 : ms)) as typeof window.setTimeout;
+    },
+    RETRIES as readonly number[],
+  );
+
+/** The first time that the server gives those pictures, they are cut there. Returns the packs that it is asked for. */
+function damage(live: Live, cuts: Partial<Record<PackName, number>>): string[] {
+  const { http } = live.server;
+  const [answer] = http.listeners('request') as RequestListener[];
+  const asked: string[] = [];
+  http.removeAllListeners('request');
+  http.on('request', (req: IncomingMessage, res: ServerResponse) => {
+    const name = PICTURE.exec(req.url!)?.[1] as PackName | undefined;
+    const cut = name && cuts[name];
+    if (name) asked.push(name);
+    if (!name || !cut || asked.filter((one) => one === name).length > 1) {
+      answer(req, res);
+      return;
+    }
+    const whole = readFileSync(join(dist, req.url!));
+    const part = whole.subarray(0, whole.length * cut);
+    // As the real one: whole for whoever only looks at its size, and to be kept for ever.
+    const kept = { 'cache-control': 'public, max-age=31536000, immutable', 'content-length': part.length };
+    res.writeHead(200, { 'content-type': 'image/webp', ...kept }).end(part);
+  });
+  return asked;
+}
+
 /** One that is seen all the time in each pack. */
 const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   day: 'tick.walk',
@@ -82,7 +124,7 @@ it('are not there with --sin-partes, and nothing else changes', async ({ expect 
 });
 
 describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () => {
-  it('are asked for when the game starts, and nobody waits for one that never comes', async ({ expect, road }) => {
+  it('are asked for when the game starts, and nobody waits for those that never come', async ({ expect, road }) => {
     const { live, asked, meet, drawn } = road;
     const errors: unknown[] = [];
     live.page.on('pageerror', (error) => errors.push(error));
@@ -91,13 +133,65 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
       expect.not.arrayContaining([expect.stringMatching(/\/(day|awakened|night)-[^/]*\.webp$/)]),
     );
+    await hurry(live);
+    // Only the downloads that nobody waits for use it, and here none of them has to come.
+    await live.page.evaluate(() => {
+      const give = AbortSignal.timeout.bind(AbortSignal);
+      AbortSignal.timeout = (ms) => give(ms / 60);
+    });
     const { world } = await live.play(0);
     const { tick } = world;
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
     await expect.poll(live.tick).toBeGreaterThan(tick + 30);
-    expect(asked).toEqual(['day']);
+    // Each one has its time, and then it is the turn of the next.
+    await expect.poll(() => asked.slice(0, 4)).toEqual([...LATER, 'day']);
     expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual([false, false, false]);
     expect(errors).toEqual([]);
+  });
+
+  it('are seen meanwhile: each one with its colour, its shadow and another shape while it warns', async ({
+    expect,
+    road,
+  }) => {
+    const { live } = road;
+    const shapes = await live.page.evaluate(
+      (all) => {
+        const { assets } = window.__ce!.view;
+        /** Of its picture, how much has that colour, or any. */
+        const look = (frame: Frame | null | undefined, color?: string) => {
+          const { source, frame: at } = frame!.texture;
+          const { data } = (source.resource as HTMLCanvasElement)
+            .getContext('2d')!
+            .getImageData(at.x, at.y, at.width, at.height);
+          let count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const own = `#${[...data.subarray(i, i + 3)].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+            if (data[i + 3] > 0 && (!color || own === color)) count++;
+          }
+          return { width: at.width, height: at.height, part: count / (at.width * at.height) };
+        };
+        return Object.entries(all).map(([entity, { color, clips, blows, ground }]) => {
+          const still = assets.clip(`${entity}.${clips[0]}`).layers;
+          const warning = blows.length > 0 ? assets.clip(`${entity}.${blows[0]}`).layers.body![0] : null;
+          return {
+            entity,
+            body: look(still.body![0], color),
+            ground: ground ? look(still.ground![0]) : null,
+            warning: warning && look(warning, color),
+          };
+        });
+      },
+      outlines as Record<string, Outline>,
+    );
+    expect(shapes).toHaveLength(Object.keys(outlines).length);
+    const badlySeen = shapes.filter(
+      ({ body, ground, warning }) =>
+        body.part < 0.3 ||
+        (ground && ground.part < 0.6) ||
+        (warning && (warning.part < 0.3 || warning.height > body.height * 0.7 || warning.width < body.width * 1.2)),
+    );
+    expect(badlySeen).toEqual([]);
+    expect(shapes.filter(({ warning }) => warning).length).toBe(6);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({
@@ -107,6 +201,16 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     const { live, asked, meet, drawn } = road;
     const waiting: HTTPRequest[] = [];
     meet((_, request) => void waiting.push(request));
+    const uploaded = await live.page.evaluateHandle(() => {
+      const { texture } = window.__ce!.view.app.renderer;
+      const upload = texture.initSource.bind(texture),
+        sources: unknown[] = [];
+      texture.initSource = (source) => {
+        sources.push(source);
+        return upload(source);
+      };
+      return sources;
+    });
     const { world } = await live.play(0);
     for (const [i, name] of LATER.entries()) {
       await expect.poll(() => waiting.length).toBe(i + 1);
@@ -117,6 +221,14 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       await expect.poll(() => drawn(SEEN[name])).toBe(true);
     }
     expect(asked).toEqual(LATER);
+    // Before anybody needs it: it would be noticed in the middle of a fight.
+    const ready = (clips: string[]) =>
+      uploaded.evaluate(
+        (sources, names) =>
+          names.map((name) => sources.includes(window.__ce!.view.assets.clip(name).layers.body![0]!.texture.source)),
+        clips,
+      );
+    expect(await ready(Object.values(SEEN))).toEqual([true, true, true]);
 
     // From here on everything is seen as it was drawn, and nothing of it depends on its place in the atlas: see `crisp`.
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
@@ -143,17 +255,84 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
 
   it('are asked for again if they fail, after the rest', async ({ expect, road }) => {
     const { live, asked, meet, drawn } = road;
-    let failed = false;
+    const days: HTTPRequest[] = [];
     meet((name, request) => {
-      if (name === 'day' && !failed) {
-        failed = true;
-        void request.respond({ status: 503 });
-      } else void request.continue();
+      if (name !== 'day') void request.continue();
+      else if (days.push(request) === 1) void request.respond({ status: 503 });
     });
+    await hurry(live);
     await live.play(0);
-    await expect.poll(() => drawn(SEEN.night)).toBe(true);
-    expect(await drawn(SEEN.day)).toBe(false);
+    await expect.poll(() => days.length).toBe(2);
+    expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual([false, true, true]);
+    void days[1].continue();
     await expect.poll(() => drawn(SEEN.day)).toBe(true);
     expect(asked).toEqual([...LATER, 'day']);
+  });
+
+  it('that come damaged are not taken for good, nor given again by the browser', async ({ expect, onTestFinished }) => {
+    const live = new Live(opened.browser, dist);
+    onTestFinished(() => live.close());
+    // Also the first one, without which there is no game.
+    const asked = damage(live, { start: 0.5, day: 0.5, night: 0.9 });
+    await live.open();
+    await hurry(live);
+    await live.play(0);
+    const drawn = () =>
+      live.page.evaluate(
+        (names) => names.map((name) => window.__ce!.view.assets.clip(name).timeline.ends.length > 1),
+        Object.values(SEEN),
+      );
+    await expect.poll(drawn).toEqual([true, true, true]);
+    expect(asked).toEqual(['start', 'start', ...LATER, 'day', 'night']);
+  });
+
+  it('that are not in the server any more are said once, and asked for again with the network or another game', async ({
+    expect,
+    road,
+  }) => {
+    const { live, asked, meet, drawn } = road;
+    const { page } = live;
+    let last: HTTPRequest | undefined;
+    const times = (): number => asked.filter((name) => name === 'day').length;
+    meet((name, request) => {
+      if (name !== 'day') void request.continue();
+      else if (times() === 3) last = request;
+      else void request.respond({ status: 404 });
+    });
+    const banner = () => page.$eval('#banner', (el) => (el.classList.contains('show') ? el.textContent : ''));
+    const menus = () => page.$$eval('dialog[open]', (all) => all.map(({ id }) => id));
+    await hurry(live);
+    const { world } = await live.play(0);
+    await expect.poll(() => last).toBeDefined();
+    // Behind a menu nobody would read it, and it is said only once.
+    await page.keyboard.press('Escape');
+    await page.click('#pauseVolume');
+    expect(await menus()).toEqual(['pause', 'volume']);
+    void last!.respond({ status: 404 });
+    await page.waitForFunction(() => !(window.__ce!.view.later as unknown as Later<string>)['running']);
+    for (const left of [['pause', 'volume'], ['pause']]) {
+      expect(await menus()).toEqual(left);
+      expect(await banner()).toBe('');
+      await page.keyboard.press('Escape');
+    }
+    await expect.poll(banner).toContain('Hay una versión nueva del juego');
+    expect(times()).toBe(3);
+    const { tick } = world;
+    await expect.poll(live.tick).toBeGreaterThan(tick);
+
+    await page.evaluate(() => {
+      document.querySelector('#banner')!.classList.remove('show');
+      dispatchEvent(new Event('online'));
+    });
+    await expect.poll(times).toBe(6);
+    await expect.poll(banner).not.toContain('versión nueva');
+
+    meet((_, request) => void request.continue());
+    world.hurtBeast(world.beastHp);
+    await page.waitForSelector('#lobby[open]');
+    expect(await drawn(SEEN.day)).toBe(false);
+    await page.click('#go');
+    await expect.poll(() => drawn(SEEN.day)).toBe(true);
+    expect(times()).toBe(7);
   });
 });

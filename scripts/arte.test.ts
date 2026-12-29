@@ -223,8 +223,15 @@ describe('the atlas', () => {
     expect([...files.keys()].toSorted()).toEqual(FILES.toSorted());
     // As it is when it starts: one pixel, under and to the right of its feet.
     expect(jsonOf(files, 'outlines.json')).toEqual({
-      dayer: { body: [0, 0, 1, 1], ground: [-1, -1, 3, 1], color: '#ff0000', clips: ['go'] },
-      nighter: { body: [0, 0, 1, 1], color: '#ff0000', clips: ['go'] },
+      dayer: {
+        body: [0, 0, 1, 1],
+        rows: [0, 1],
+        ground: [-1, -1, 3, 1],
+        color: '#ff0000',
+        clips: ['go'],
+        blows: ['go'],
+      },
+      nighter: { body: [0, 0, 1, 1], rows: [0, 1], color: '#ff0000', clips: ['go'], blows: [] },
     });
   });
 
@@ -238,6 +245,16 @@ describe('the atlas', () => {
     expect(colorOf('ooddd\nodddl')).toBe('#804020');
     // Nothing but its outline.
     expect(colorOf('ooooo\n.....')).toBe(INK);
+  });
+
+  it('before it arrives, everyone has their silhouette, row by row and without holes', () => {
+    const drawing = entity(
+      { ticks: 1, loop: true, body: '.....\n.r.r.\n.....\n..rrr' },
+      { size: { width: 5, height: 4 }, feet: { x: 0, y: 0 } },
+    );
+    const { body, rows } = outline(readEntity('bug', drawing, OUT)).bug;
+    expect(body).toEqual([1, 1, 4, 3]);
+    expect(rows).toEqual([0, 3, 0, 0, 1, 3]);
   });
 
   it('is WebP without loss, and the same bytes every time', async () => {

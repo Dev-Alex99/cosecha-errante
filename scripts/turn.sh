@@ -10,30 +10,40 @@ case "$*" in
   # These only read or explain.
   'node scripts/ver.ts' | 'node scripts/ver.ts clip'* | 'node scripts/sonidos.ts' | 'node scripts/sonidos.ts partir'*) exec "$@" ;;
 esac
-command -v flock >/dev/null || exec "$@"
 
-# Whoever writes `flock <the same file> pnpm verify` has already taken it for us.
-pid=$$
-while [ "${pid:-0}" -gt 1 ] && [ -r "/proc/$pid/comm" ]; do
-  read -r name <"/proc/$pid/comm"
-  case "$name $(tr '\0' ' ' <"/proc/$pid/cmdline")" in
-    'flock '*" $lock "*) TURN_TAKEN=1 exec "$@" ;;
-  esac
-  pid=$(sed -n 's/^PPid:[^0-9]*//p' "/proc/$pid/status")
-done
+# To run at the same time as another is bad; not to run at all, worse.
+without() {
+  echo "sin turno: falta flock o no se puede usar $lock. Otra orden pesada puede ir a la vez" >&2
+  exec "$@"
+}
+(mkdir -p "$(dirname "$lock")" && : >>"$lock") 2>/dev/null || without "$@"
 
-mkdir -p "$(dirname "$lock")"
-# Not emptied: it says who has the turn. The command inherits it open, and with it the turn.
-exec 9<>"$lock"
-if ! flock -n 9; then
-  read -r holder what <"$lock"
-  # If that one has ended, the turn belongs to somebody who did not write it down.
-  kill -0 "${holder:-0}" 2>/dev/null && [ -n "$holder" ] || what='otra orden pesada'
-  echo "esperando turno: lo tiene $what" >&2
-  start=$(date +%s)
-  flock 9
-  echo "turno tras $(($(date +%s) - start)) s de espera, que no cuentan en lo que se mide" >&2
-fi
-echo "$$ $* ($PWD)" >"$lock"
+# The command inherits it open, and with it the turn.
+exec 9>>"$lock"
+flock -n 9 2>/dev/null
+case $? in
+  0) ;;
+  1)
+    # Whoever has it, by the file itself and not by how it was written: it may have been taken by hand. The oldest first,
+    # because what it starts can have it too.
+    what=
+    for info in $(grep -rls '^lock:.*FLOCK' /proc/[0-9]*/fdinfo 2>/dev/null | sort -t/ -nk3); do
+      holder=${info%/fdinfo/*}
+      [ "$holder/fd/${info##*/}" -ef "$lock" ] || continue
+      pid=$$
+      while [ "${pid:-0}" -gt 1 ]; do
+        # It is one of those that started this one: the turn is ours.
+        [ "/proc/$pid" != "$holder" ] || { export TURN_TAKEN=1; exec "$@" 9>&-; }
+        pid=$(sed -n 's/^PPid:[^0-9]*//p' "/proc/$pid/status")
+      done
+      what="${what:-${holder#/proc/}: $(tr '\0' ' ' <"$holder/cmdline")($(readlink "$holder/cwd"))}"
+    done
+    echo "esperando turno: lo tiene ${what:-otra orden pesada}" >&2
+    start=$(date +%s)
+    flock 9 || { echo 'error: la espera se ha cortado, y sin turno no se ejecuta' >&2; exit 1; }
+    echo "turno tras $(($(date +%s) - start)) s de espera, que no cuentan en lo que se mide" >&2
+    ;;
+  *) without "$@" ;;
+esac
 export TURN_TAKEN=1
 exec "$@"

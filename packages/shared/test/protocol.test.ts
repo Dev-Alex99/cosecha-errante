@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  CROPS,
   Crop,
   Deed,
   Difficulty,
@@ -182,6 +183,21 @@ describe('snapshot', () => {
     for (const units of [0, 10, 254, 255, 256]) {
       w.stock = [units, 1, 2];
       expect(decodeSnapshot(encodeSnapshot(w)).stock).toEqual([units, 1, 2]);
+    }
+  });
+
+  it('lo que lleva cada parcela se cuenta sobre lo que dura su etapa', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    const all = CROPS.flatMap(({ grow, ripe, restless }, crop) => [
+      { stage: Stage.Growing, crop, t: grow / 2 },
+      { stage: Stage.Ripe, crop, t: ripe / 3 },
+      { stage: Stage.Restless, crop, t: restless / 4 },
+    ]);
+    Object.assign(w, { plots: w.plots.map((plot, i) => all[i] ?? plot) });
+    const { plots } = decodeSnapshot(encodeSnapshot(w));
+    for (const [i, { stage, crop }] of all.entries()) {
+      expect(plots[i]).toMatchObject({ stage, crop });
+      expect(plots[i].progress).toBeCloseTo(1 / (stage === Stage.Growing ? 2 : stage === Stage.Ripe ? 3 : 4), 2);
     }
   });
 

@@ -41,6 +41,7 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   hurtBeast: false,
   nearestPlayer: false,
   defOf: false,
+  statsOf: false,
   shoot: false,
   launch: false,
   begin: false,

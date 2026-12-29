@@ -35,9 +35,9 @@ export interface CropDef {
   use(w: World, p: Player, input: PlayerInput): void;
   /**
    * What `use` fires, if it fires something: the client shows it without waiting for the server. Pure, and `use` must
-   * fire the same. The player points at (ax, ay), which is towards `aim`.
+   * fire the same. The player points at (ax, ay), which is towards `aim`, and `stats` are theirs.
    */
-  volley?(player: Shooter, at: { ax: number; ay: number }): Volley;
+  volley?(player: Shooter, at: { ax: number; ay: number }, stats: PlayerStats): Volley;
 }
 
 /** A shot as it leaves. Its path depends on nothing else. */

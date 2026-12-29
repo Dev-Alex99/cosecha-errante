@@ -131,7 +131,7 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     expect(w.projectiles.length + w.events.length).toBeGreaterThan(0);
 
     const p = w.players.get(0)!;
-    const shown = (def.volley?.(p, AIM) ?? []).map((shot) => ({
+    const shown = (def.volley?.(p, AIM, w.statsOf(0)) ?? []).map((shot) => ({
       owner: 0,
       ...shot,
     }));

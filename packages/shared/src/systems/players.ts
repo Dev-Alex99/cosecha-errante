@@ -2,7 +2,6 @@ import { DT, PLAYER, sec } from '../config.ts';
 import { CROPS, Crop, isCrop, slingshot } from '../content/index.ts';
 import { Deed, Ev, Phase, type Player } from '../entities.ts';
 import { Btn, Did, stepMover, type PlayerInput } from '../movement.ts';
-import { computeStats } from '../stats.ts';
 import type { World } from '../world.ts';
 import { interact } from './plots.ts';
 
@@ -16,7 +15,7 @@ export function act(w: World, p: Player, input: PlayerInput): void {
   }
 
   const m = p.mover;
-  const did = stepMover(m, input, computeStats(p.upgrades), canUseCrop(w, p.crop));
+  const did = stepMover(m, input, w.statsOf(p.id), canUseCrop(w, p.crop));
   p.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
 
   // Before the step that makes the tick go on, so they are seen from the next one. Of several at once, the last one.

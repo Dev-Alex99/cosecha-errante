@@ -5,6 +5,8 @@ export class BitWriter {
   /** Its last `waiting` bits do not fill a byte yet. */
   private held = 0;
   private waiting = 0;
+  /** Numbers that did not fit, since the start of everything. */
+  clipped = 0;
 
   constructor(size: number) {
     this.bytes = new Uint8Array(size);
@@ -16,9 +18,14 @@ export class BitWriter {
     this.waiting = 0;
   }
 
-  /** A whole number of up to 16 bits. One that does not fit stays at the nearest that does, and spoils no other. */
+  /**
+   * A whole number of up to 16 bits. One that does not fit stays at the nearest that does and spoils no other, so a game
+   * goes on; it is counted, for the tests to notice.
+   */
   put(value: number, bits: number): void {
-    this.held = (this.held << bits) | Math.max(0, Math.min((1 << bits) - 1, value));
+    const n = Math.max(0, Math.min((1 << bits) - 1, value)) | 0;
+    if (n !== value) this.clipped++;
+    this.held = (this.held << bits) | n;
     this.waiting += bits;
     while (this.waiting >= 8) {
       this.waiting -= 8;

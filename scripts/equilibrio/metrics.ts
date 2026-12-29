@@ -28,6 +28,8 @@ export const METRICS = {
   delSuelo: { read: (r) => r.harvested.ground, unit: 'unidades, de despiertas y parásitos' },
   perdidas: { read: (r) => r.lost, unit: 'unidades que nadie recogió del suelo' },
   disparadas: { read: (r) => r.shot.reduce((sum, units) => sum + units, 0), unit: 'unidades' },
+  savia: { read: (r) => r.sap, unit: 'de plantas despiertas que murieron' },
+  mejoras: { read: (r) => r.upgrades, unit: 'elegidas por cada jugador' },
   despertadas: { read: (r) => r.awakened, unit: 'plantas' },
   porHonda: { read: (r) => r.damage.sling, unit: 'vida quitada a enemigos' },
   porMaiz: { read: (r) => r.damage.crops[Crop.Corn], unit: 'vida quitada a enemigos' },

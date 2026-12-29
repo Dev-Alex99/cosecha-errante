@@ -11,16 +11,25 @@ import {
   NO_OWNER,
   PLAYER,
   Phase,
+  Upgrade,
+  computeStats,
+  OFFERED,
   Replay,
+  SAP,
+  UPGRADES,
   sec,
   type Enemy,
   type Player,
   type PlayerInput,
   type Recording,
 } from '../src/index.ts';
+import { nest } from '../src/content/enemies/nest.ts';
 
 const nameOf = (names: Record<string, number>, value: number): string =>
   Object.keys(names).find((name) => names[name] === value)!;
+
+/** What a grain takes from a nest, with the upgrade that lets it. */
+const GRAIN_IN_NEST = computeStats([Upgrade.HardGrain]).kernelDamage - nest.armour;
 
 const AWAKENED = Object.entries(Awakened);
 
@@ -43,6 +52,12 @@ export const SITUATIONS: readonly string[] = [
   'a nest is broken by day',
   'a nest opens by itself at night',
   'a stone bounces off a nest',
+  ...OFFERED.map((id) => `a player takes ${UPGRADES[id].name}`),
+  'two choices wait for the same player',
+  'someone comes in halfway with choices waiting',
+  'someone takes the body of who left, with an upgrade',
+  'corn hurts a nest',
+  'a bomb that reaches further',
   'the high difficulty',
   'as many enemies as the game allows',
   'a plant wakes up over the limit of enemies',
@@ -99,12 +114,21 @@ export function situationsOf(recording: Recording): Set<string> {
         others ? 'someone is absent while others play, and comes back' : 'everybody is absent, and someone comes back',
       );
   };
+  const takeUpgrade = w.takeUpgrade.bind(w);
+  w.takeUpgrade = (id, upgrade) => {
+    const p = w.players.get(id);
+    const before = p?.upgrades.length;
+    takeUpgrade(id, upgrade);
+    if (p && p.upgrades.length !== before) seen.add(`a player takes ${UPGRADES[upgrade].name}`);
+  };
   const addPlayer = w.addPlayer.bind(w);
   w.addPlayer = (id) => {
     const p = addPlayer(id);
     // Whoever takes no body comes in unhurt.
     saw(!p.downed && p.hp < PLAYER.hp, 'someone takes the hurt body of who left');
     saw(p.downed, 'someone takes the body of who left while down');
+    saw(p.offer.length > 0 && p.upgrades.length === 0, 'someone comes in halfway with choices waiting');
+    saw(p.upgrades.length > 0, 'someone takes the body of who left, with an upgrade');
     return p;
   };
 
@@ -140,6 +164,19 @@ export function situationsOf(recording: Recording): Set<string> {
     saw(
       w.events.some((e) => e.type === Ev.Hit && e.a === 0 && e.target === Nest.Nest),
       'a stone bounces off a nest',
+    );
+    const opened = SAP.opens.filter((amount) => w.sap >= amount).length;
+    saw(
+      players.some(({ upgrades }) => opened - upgrades.length > 1),
+      'two choices wait for the same player',
+    );
+    saw(
+      w.events.some((e) => e.type === Ev.Hit && e.a === GRAIN_IN_NEST && e.target === Nest.Nest),
+      'corn hurts a nest',
+    );
+    saw(
+      w.events.some((e) => e.type === Ev.Boom && e.a > 0),
+      'a bomb that reaches further',
     );
     saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');
     saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');

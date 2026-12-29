@@ -50,6 +50,8 @@ const GAME: RunResult = {
   bites: 0,
   alone: 0,
   awakened: 50,
+  sap: 0,
+  upgrades: 0,
   crowd: 0,
   nests: 0,
   idle: 0,

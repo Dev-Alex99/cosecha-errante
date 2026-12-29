@@ -9,6 +9,7 @@ import {
   encodeSnapshot,
   type Player,
   type PlayerInput,
+  type UpgradeId,
   sec,
 } from '../src/index.ts';
 import { StateHash } from '../src/hash.ts';
@@ -49,13 +50,19 @@ export function playRun(
   const w = host.world;
   const usage = measure(w);
   const strategy: Strategy = STRATEGIES[name];
-  const play = player(strategy, seed);
+  const bots = playersOf(strategy, seed);
   const connect = connection(strategy);
   const hash = new StateHash();
   let maxBytes = 0;
   for (let seq = 1; w.phase === Phase.Playing && w.tick < TICK_RATE * 900; seq++) {
     connect(host, seq);
-    if (act) for (const p of w.players.values()) if (!p.absent) host.input(p.id, play(w, p, seq));
+    if (act)
+      for (const p of w.players.values()) {
+        if (p.absent) continue;
+        host.input(p.id, bots.input(w, p, seq));
+        const upgrade = p.offer.length > 0 ? bots.upgrade(w, p) : null;
+        if (upgrade !== null) host.command(p.id, { t: 'upgrade', upgrade });
+      }
     host.step();
     if (w.tick % SNAPSHOT_EVERY !== 0) continue;
     hash.addEvents(w);
@@ -78,10 +85,15 @@ export function playRun(
   };
 }
 
-function player(strategy: Strategy, seed: number): (w: World, p: Player, seq: number) => PlayerInput {
-  if (strategy.uncoordinated) return (w, p, seq) => botInput(w, p, seq, 22);
-  const team = new Team({ ...ADAPTIVE, ...strategy }, seed);
-  return (w, p, seq) => team.input(w, p, seq);
+/** Who plays: what each one presses, and which upgrade they take when there is one to take. */
+interface Bots {
+  input(w: World, p: Player, seq: number): PlayerInput;
+  upgrade(w: World, p: Player): UpgradeId | null;
+}
+
+function playersOf(strategy: Strategy, seed: number): Bots {
+  if (!strategy.uncoordinated) return new Team({ ...ADAPTIVE, ...strategy }, seed);
+  return { input: (w, p, seq) => botInput(w, p, seq, 22), upgrade: (_, { offer }) => offer[0] };
 }
 
 const AWAY_STEPS = sec(20);

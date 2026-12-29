@@ -126,6 +126,16 @@ function makeBot(style: Style, seed: number, random: () => number): Bot {
 const AWAY_EVERY = sec(20);
 const AWAY_FOR = sec(4);
 
+/** Steps between two moments at which whoever has a choice waiting takes one. */
+const CHOOSE_EVERY = sec(40);
+
+/** Each one at their own time and late, so that sometimes two wait: whoever comes in halfway catches up like this too. */
+function chooseUpgrades(host: GameHost, seq: number): void {
+  for (const { id, offer, absent } of host.world.players.values())
+    if (!absent && offer.length > 0 && (seq + id * sec(7)) % CHOOSE_EVERY === 0)
+      host.command(id, { t: 'upgrade', upgrade: offer[(seq + id) % offer.length] });
+}
+
 /** Counts steps and not ticks: with everybody absent, the clock of the game stands still. */
 function comeAndGo(host: GameHost, seq: number): void {
   const players = [...host.world.players.values()];
@@ -181,6 +191,7 @@ export function recordGame(
       else host.join();
     }
     if (style === 'away') comeAndGo(host, seq);
+    chooseUpgrades(host, seq);
     for (const p of w.players.values()) {
       if (p.absent) continue;
       const input = bot(w, p, seq);

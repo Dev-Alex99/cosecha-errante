@@ -1,5 +1,4 @@
 import {
-  BOMB,
   Btn,
   CROPS,
   Crop,
@@ -52,6 +51,9 @@ export interface Usage {
   crowd: number;
   /** Nests broken before the night. */
   nests: number;
+  /** Sap collected, and upgrades taken by each player on average. */
+  sap: number;
+  upgrades: number;
   /**
    * Part of the time by day, from 0 to 1, that the players who are standing have been `STILL`: neither walking nor
    * pressing anything. And the part that they do something with someone else who also does, at less than `NEAR`.
@@ -99,6 +101,8 @@ export function measure(w: World): Usage {
     awakened: 0,
     crowd: 0,
     nests: 0,
+    sap: 0,
+    upgrades: 0,
     idle: 0,
     together: 0,
   };
@@ -159,6 +163,13 @@ export function measure(w: World): Usage {
     usage.together = day.together / Math.max(1, day.all);
   };
 
+  const takeUpgrade = w.takeUpgrade.bind(w);
+  w.takeUpgrade = (id, upgrade) => {
+    takeUpgrade(id, upgrade);
+    const team = [...w.players.values()];
+    usage.upgrades = total(team.map(({ upgrades }) => upgrades.length)) / team.length;
+  };
+
   const step = w.step.bind(w);
   w.step = () => {
     const playing = w.phase === Phase.Playing;
@@ -181,7 +192,7 @@ export function measure(w: World): Usage {
     credit(({ x, y, kind, burn }) => {
       const hits = landed.filter((s) => {
         // A little more than the reach of a stone.
-        const reach = s.kind === Shot.Bomb ? BOMB.radius : PEBBLE.radius + 5;
+        const reach = s.kind === Shot.Bomb ? w.statsOf(s.owner).bombRadius : PEBBLE.radius + 5;
         return Math.hypot(s.x - x, s.y - y) < ENEMIES[kind].radius + reach;
       });
       // Several often land in the same tick: each one gets a part according to its strength.
@@ -213,6 +224,7 @@ export function measure(w: World): Usage {
     usage.harvested.ground += taken;
     if (w.food === 0) usage.hungry += DT;
     if (hurries) usage.haste += DT;
+    usage.sap = w.sap;
     usage.crowd = Math.max(usage.crowd, w.enemies.length);
     usage.spare = CROPS.reduce((sum, crop, i) => sum + crop.food * w.stock[i], 0);
   };

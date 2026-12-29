@@ -20,6 +20,8 @@ export interface Policy {
   careful: boolean;
   /** When it breaks nests by day: with nothing else to do and enough food and weapons, as soon as it can, or never. */
   nests: 'spare' | 'always' | 'never';
+  /** Which upgrade each one takes: the one that what they have asks for, or none, however many wait. */
+  upgrades: 'adapt' | 'never';
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -42,6 +44,7 @@ export const ADAPTIVE: Policy = {
   gives: 'adapt',
   careful: true,
   nests: 'spare',
+  upgrades: 'adapt',
 };
 
 /**
@@ -66,6 +69,7 @@ export const STRATEGIES = {
   temeraria: { harvest: 'awaken', shoot: 'never', careful: false },
   sinNidos: { nests: 'never' },
   nidosYa: { nests: 'always' },
+  sinMejoras: { upgrades: 'never' },
   seEsconde: { away: 'nights' },
   parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },

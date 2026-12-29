@@ -1,10 +1,11 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
+import { ENEMIES, EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
 import { plainOnes, type ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
+import { crouched } from '../src/art/plain.ts';
 import { lengthOf } from '../src/art/timeline.ts';
-import { bringInOrder, download } from '../src/download.ts';
+import { Gone, Later, download } from '../src/download.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import type { Clip } from '../src/render/clips.ts';
 import { Enemies } from '../src/render/enemies.ts';
@@ -33,31 +34,48 @@ describe('lo que se descarga ya empezada la partida', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
-  const bring = (name: string): Promise<void> => {
-    asked.push(name);
-    if ((failures[name] ?? 0) === 0) return Promise.resolve();
-    failures[name]--;
-    return Promise.reject(new Error('503'));
+  /** Each time that something is asked for, and whether the browser may give what it kept. */
+  let fresh: boolean[];
+  let cause: Error;
+  const later = (...names: string[]): Later<string> => {
+    fresh = [];
+    cause = new Error('503');
+    return new Later(names, (name, { again }) => {
+      asked.push(name);
+      fresh.push(again!);
+      if ((failures[name] ?? 0) === 0) return Promise.resolve();
+      failures[name]--;
+      return Promise.reject(cause);
+    });
+  };
+  const load = async (what: Later<string>): Promise<void> => {
+    const loaded = what.load();
+    await vi.runAllTimersAsync();
+    await loaded;
   };
 
-  it('llega de uno en uno y en su orden', async () => {
+  it('llega de uno en uno y en su orden, aunque se pida dos veces', async () => {
     let arrive = (): void => {};
-    const all = bringInOrder(['a', 'b'], (name) => {
+    const all = new Later(['a', 'b'], (name) => {
       asked.push(name);
       return new Promise((resolve) => (arrive = resolve));
     });
+    const loaded = Promise.all([all.load(), all.load()]);
     await vi.advanceTimersByTimeAsync(0);
     expect(asked).toEqual(['a']);
     arrive();
     await vi.advanceTimersByTimeAsync(0);
     expect(asked).toEqual(['a', 'b']);
     arrive();
-    expect(await all).toEqual([]);
+    await loaded;
+    await all.load();
+    expect(asked).toEqual(['a', 'b']);
   });
 
-  it('si algo falla no retrasa al resto: se vuelve a pedir después, otras dos veces', async () => {
+  it('si algo falla no retrasa al resto: se vuelve a pedir después, otras dos veces y sin fiarse de la caché', async () => {
+    const all = later('a', 'b', 'c');
     failures = { a: 1, b: 9 };
-    const all = bringInOrder(['a', 'b', 'c'], bring);
+    const loaded = all.load();
     await vi.advanceTimersByTimeAsync(1999);
     expect(asked).toEqual(['a', 'b', 'c']);
     await vi.advanceTimersByTimeAsync(1);
@@ -65,28 +83,74 @@ describe('lo que se descarga ya empezada la partida', () => {
     await vi.advanceTimersByTimeAsync(7999);
     expect(asked).toHaveLength(5);
     await vi.advanceTimersByTimeAsync(1);
-    expect(await all).toEqual(['b']);
+    await loaded;
     expect(asked.slice(5)).toEqual(['b']);
+    expect(fresh).toEqual([false, false, false, true, true, true]);
     expect(vi.mocked(console.warn).mock.calls.map(([text]) => text)).toEqual(
       ['a', 'b', 'b', 'b'].map((name) => `No se pudo descargar ${name}`),
     );
+  });
+
+  it('lo que se dio por perdido se vuelve a pedir la próxima vez, con el mismo límite', async () => {
+    const all = later('a', 'b');
+    failures = { b: 4 };
+    await load(all);
+    expect(asked).toEqual(['a', 'b', 'b', 'b']);
+    await load(all);
+    expect(asked.slice(4)).toEqual(['b', 'b']);
+    expect(fresh.slice(4)).toEqual([true, true]);
+    await load(all);
+    expect(asked).toHaveLength(6);
+  });
+
+  it('si ya no existe lo dice una sola vez, y solo después de insistir', async () => {
+    const all = later('a', 'b');
+    const told = vi.fn<() => void>();
+    all.onGone = told;
+    // It only fails: it may come another time.
+    failures = { a: 3 };
+    await load(all);
+    expect(told).not.toHaveBeenCalled();
+
+    cause = new Gone('404');
+    failures = { a: 99 };
+    await load(all);
+    await load(all);
+    expect(asked.filter((name) => name === 'a')).toHaveLength(9);
+    expect(told).toHaveBeenCalledOnce();
+  });
+
+  it('si solo falta un momento, mientras se cambia de versión, no dice nada', async () => {
+    const all = later('a');
+    const told = vi.fn<() => void>();
+    all.onGone = told;
+    cause = new Gone('404');
+    failures = { a: 2 };
+    await load(all);
+    expect(asked).toEqual(['a', 'a', 'a']);
+    expect(told).not.toHaveBeenCalled();
   });
 
   it('se pide de forma que se pueda dejar a medias, y una respuesta mala es un fallo', async () => {
     const { signal } = new AbortController();
     const fetched = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('ok'));
     vi.stubGlobal('fetch', fetched);
-    expect(await (await download('a', signal)).text()).toBe('ok');
-    expect(fetched).toHaveBeenCalledWith('a', { signal });
+    expect(await (await download('a', { signal })).text()).toBe('ok');
+    expect(fetched).toHaveBeenLastCalledWith('a', { signal, cache: 'default' });
     fetched.mockResolvedValueOnce(new Response('', { status: 503 }));
-    await expect(download('a')).rejects.toThrow('a: 503');
+    const failed = download('a', { again: true });
+    await expect(failed).rejects.toThrow('a: 503');
+    await expect(failed).rejects.not.toBeInstanceOf(Gone);
+    expect(fetched).toHaveBeenLastCalledWith('a', { signal: undefined, cache: 'reload' });
+    fetched.mockResolvedValueOnce(new Response('', { status: 404 }));
+    await expect(download('a')).rejects.toBeInstanceOf(Gone);
   });
 
   it('lo que nunca termina también deja paso', async () => {
-    void bringInOrder(['a', 'b'], (name, signal) => {
+    void new Later(['a', 'b'], (name, { signal }) => {
       asked.push(name);
-      return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('timeout'))));
-    });
+      return new Promise((_, reject) => signal!.addEventListener('abort', () => reject(new Error('timeout'))));
+    }).load();
     await vi.advanceTimersByTimeAsync(0);
     expect(asked).toEqual(['a']);
     patience[0].abort();
@@ -119,7 +183,8 @@ describe('quien todavía no tiene su dibujo', () => {
       const real = drawn.get(name)!.layers.body!.find((frame) => frame)!;
       expect(body).not.toBeNull();
       expect(Object.keys(layers)).toEqual(doing.includes(name) ? ['body', 'ground'] : ['body']);
-      expect(lengthOf(timeline)).toBe(0);
+      // Without a blow it is over at once: nobody waits for it.
+      expect(lengthOf(timeline)).toBe(timeline.blow * 2);
       // Held by its feet, as the drawing: it does not jump when that one arrives.
       expect(Math.abs(body!.ax - real.ax)).toBeLessThan(0.25);
       expect(height).toBeGreaterThan(0);
@@ -128,6 +193,44 @@ describe('quien todavía no tiene su dibujo', () => {
     const passing = later.flatMap((names) => [...names]).filter((name) => /\.(birth|hurt|burn|die)$/.test(name));
     expect(passing.length).toBeGreaterThan(5);
     expect(passing.filter((name) => plain.has(name))).toEqual([]);
+  });
+
+  it('avisa de cualquier golpe agachándose, sin mover los pies, y se levanta al darlo', () => {
+    const warnings = Object.entries(ENEMY_CARDS).flatMap(([kind, { clips }]) =>
+      Object.entries(clips)
+        .filter(([, { pace, clip }]) => pace === 'toBlow' && !first.has(clip))
+        .map(([state, { clip }]) => ({ kind: Number(kind) as EnemyKind, state, entity: clip.split('.')[0] })),
+    );
+    // Nobody declares it: every enemy that is not in the first pack has at least one.
+    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(6);
+    const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => plain.get(name) };
+    for (const { kind, state, entity } of warnings) {
+      const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: {}, time: 0, frame: 0 };
+      const enemies = new Enemies(scene as unknown as Scene);
+      const seen = (doing: string, age: number): Texture => {
+        const one = { id: 1, kind, x: 40, y: 20, hp: 1, state: doing, age, burning: false } as unknown as EnemyView;
+        const b = { tick: 2, players: [], enemies: new Map([[1, one]]) } as unknown as Snapshot;
+        scene.frame++;
+        enemies.draw({ a: b, b, t: 1 } as unknown as FrameData);
+        return (scene.layers.bodies.children.find(({ visible }) => visible) as Sprite).texture;
+      };
+      const ticks = ENEMIES[kind].states[state].ticks!;
+      expect([seen('walk', 5), seen(state, 0), seen(state, ticks - 1), seen(state, ticks)]).toEqual([
+        picture(entity, 'body'),
+        picture(entity, 'crouch'),
+        picture(entity, 'crouch'),
+        picture(entity, 'body'),
+      ]);
+    }
+  });
+
+  it('agachado es más bajo y más ancho, y sigue teniendo su silueta', () => {
+    expect(
+      crouched({ body: [-4, -10, 8, 10], rows: Array.from({ length: 10 }, (_, y) => [0, y < 5 ? 4 : 8]).flat() }),
+    ).toEqual({
+      body: [-5, -6, 10, 6],
+      rows: [0, 5, 0, 5, 0, 5, 0, 10, 0, 10, 0, 10],
+    });
   });
 
   it('no puede ser un cultivo: la interfaz hace con él sus iconos al abrir la página', () => {

@@ -4,7 +4,7 @@ import { ARENA_RY, type EnemyKind } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
 import { PACKS } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
-import { bringInOrder } from '../download.ts';
+import { Later } from '../download.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/player.ts';
@@ -48,13 +48,20 @@ export class View {
   private enemies!: Enemies;
   private shots!: Shots;
   private oneShots!: OneShots;
-  private later: Promise<unknown> | null = null;
+  /** The drawings that the menu does not need. The game goes on without those that do not come. */
+  readonly later = new Later(LATER, async (name, how) => {
+    const source = this.assets.add(await loadPack(name, how));
+    // To the graphics card now, and not in the first frame of a fight in which one of them is seen.
+    this.app.renderer.texture.initSource(source);
+  });
 
   async init(host: HTMLElement): Promise<void> {
     // Asked for at once: the pictures travel while the graphics card gets ready.
-    const first = loadPack(FIRST).catch((cause: unknown) => {
-      throw new MissingArt('the first drawings did not load', { cause });
-    });
+    const first = loadPack(FIRST)
+      .catch(() => loadPack(FIRST, { again: true }))
+      .catch((cause: unknown) => {
+        throw new MissingArt('the first drawings did not load', { cause });
+      });
     const ready = this.app.init({
       // As a list there is no fallback: Pixi's canvas renderer paints the lights wrong and reports no error.
       preference: ['webgl'],
@@ -70,15 +77,6 @@ export class View {
     host.append(this.app.canvas);
     this.assets = buildAssets(await first);
     this.build();
-  }
-
-  /** The drawings that the menu does not need. Again, it only waits for them: the game goes on without what does not come. */
-  loadLater(): Promise<unknown> {
-    return (this.later ??= bringInOrder(LATER, async (name, signal) => {
-      const source = this.assets.add(await loadPack(name, signal));
-      // To the graphics card now, and not in the first frame of a fight in which one of them is seen.
-      this.app.renderer.texture.initSource(source);
-    }));
   }
 
   private build(): void {

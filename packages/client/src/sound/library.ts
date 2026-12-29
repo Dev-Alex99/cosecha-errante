@@ -1,4 +1,4 @@
-import { RETRIES, download } from '../download.ts';
+import { RETRIES, download, type Asking } from '../download.ts';
 import type { Format, Loop, Manifest, Sound, SoundName } from './sounds.ts';
 import { RECIPES, SAMPLE_RATE, STAND_IN, SYNTH, plan, synthesize } from './synth.ts';
 import type { Reel } from './tape.ts';
@@ -74,9 +74,12 @@ export class Library {
   private async bring(file: string): Promise<void> {
     try {
       if (file === SYNTH || file === STAND_IN) this.buffers.set(file, await synthesize(this.made[file]));
-      else if (this.loops[file]) this.reels.set(file, await this.insist(() => this.wind(file)));
+      else if (this.loops[file]) this.reels.set(file, await this.insist((how) => this.wind(file, how)));
       else
-        this.buffers.set(file, await this.insist(async () => this.decode(await this.download(await this.urlOf(file)))));
+        this.buffers.set(
+          file,
+          await this.insist(async (how) => this.decode(await this.download(await this.urlOf(file), how))),
+        );
       if (Object.values(this.recorded).every(({ pack }) => this.buffers.has(pack))) this.buffers.delete(STAND_IN);
       this.onArrive(file);
     } catch (cause) {
@@ -84,20 +87,20 @@ export class Library {
     }
   }
 
-  private async insist<T>(bring: () => Promise<T>): Promise<T> {
-    for (const wait of RETRIES) {
+  private async insist<T>(bring: (how: Asking) => Promise<T>): Promise<T> {
+    for (const [i, wait] of RETRIES.entries()) {
       try {
-        return await bring();
+        return await bring({ again: i > 0 });
       } catch {
         await new Promise((resolve) => setTimeout(resolve, wait));
       }
     }
-    return bring();
+    return bring({ again: true });
   }
 
-  private async wind(file: string): Promise<Reel> {
+  private async wind(file: string, how: Asking): Promise<Reel> {
     const loop = this.loops[file];
-    const bytes = await this.download(await this.urlOf(file));
+    const bytes = await this.download(await this.urlOf(file), how);
     const parts = loop.parts[await this.playable()];
     let end = 0;
     const cuts = parts.map(([size]) => [end, (end += size)] as const);
@@ -118,8 +121,8 @@ export class Library {
     return this.set!.urls[`${file}.${await this.playable()}`];
   }
 
-  private async download(url: string): Promise<ArrayBuffer> {
-    return (await download(url)).arrayBuffer();
+  private async download(url: string, how?: Asking): Promise<ArrayBuffer> {
+    return (await download(url, how)).arrayBuffer();
   }
   private decode(bytes: ArrayBuffer): Promise<AudioBuffer> {
     return this.decoder.decodeAudioData(bytes);

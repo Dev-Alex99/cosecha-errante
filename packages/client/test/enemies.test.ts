@@ -270,6 +270,11 @@ it('cada fotograma sale de su trozo del atlas y se sujeta por los pies de la ent
   const said = (frame: Frame | null | undefined): number[] | null => {
     if (!frame) return null;
     const { x, y, width, height } = frame.texture.frame;
+    // Never at the very edge, where the last decimal would decide which pixel is seen: see `INSIDE`.
+    for (const side of [x, y]) {
+      expect(side % 1).toBeGreaterThan(1e-4);
+      expect(side % 1).toBeLessThan(0.01);
+    }
     // They look a little inside of their place.
     return [
       Math.floor(x),

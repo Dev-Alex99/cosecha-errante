@@ -1,4 +1,4 @@
-import { download } from '../download.ts';
+import { download, type Asking } from '../download.ts';
 import type { PackName } from './drawing.ts';
 import type awakened from './packed/awakened.json' with { type: 'json' };
 import type day from './packed/day.json' with { type: 'json' };
@@ -23,11 +23,13 @@ export interface Pack {
   sheet: HTMLImageElement;
 }
 
-export async function loadPack(name: PackName, signal?: AbortSignal): Promise<Pack> {
+export async function loadPack(name: PackName, how: Asking = {}): Promise<Pack> {
   const [written, picture] = await Promise.all([
-    download(new URL(`./packed/${name}.json`, import.meta.url).href, signal).then((r) => r.json() as Promise<Written>),
-    download(new URL(`./packed/${name}.webp`, import.meta.url).href, signal).then((r) => r.blob()),
+    download(new URL(`./packed/${name}.json`, import.meta.url).href, how).then((r) => r.json() as Promise<Written>),
+    download(new URL(`./packed/${name}.webp`, import.meta.url).href, how).then((r) => r.blob()),
   ]);
+  // An image element gives a damaged picture for good, and it is the graphics card that refuses it later. This does not.
+  (await createImageBitmap(picture)).close();
   const sheet = new Image();
   sheet.src = URL.createObjectURL(picture);
   try {

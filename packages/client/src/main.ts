@@ -64,6 +64,9 @@ try {
   throw cause;
 }
 const hud = new Hud(view.assets);
+addEventListener('online', () => {
+  if (game) void view.later.load();
+});
 const controls = new Controls($('#stage'), (x, y) => view.screenToWorld(x, y));
 const lobby = $<HTMLDialogElement>('#lobby'),
   pause = $<HTMLDialogElement>('#pause'),
@@ -78,6 +81,8 @@ let run: RunState | null = null;
 let playing = false;
 /** Whether what the player asks for arrives. */
 let connected = true;
+/** The server no longer has some drawing, and the player does not know it yet. */
+let outdated = false;
 let me = -1,
   code = '';
 
@@ -96,6 +101,8 @@ function showLobby(phase: number): void {
   if (!playing) for (const menu of [volume, pause]) menu.close();
   attend();
   if (phase === Phase.Playing) {
+    // Whatever could not be brought in the game before.
+    void view.later.load();
     if (lobby.open) mark('close', lobby);
     lobby.close();
     return;
@@ -133,7 +140,15 @@ function attend(): void {
   controls.enabled = playing && !pause.open;
   const stopped = game?.pause(pause.open) ?? false;
   hush(stopped && !volume.open);
+  // It is said once, so it waits until no menu covers it.
+  if (!outdated || !controls.enabled || volume.open) return;
+  outdated = false;
+  hud.banner('Hay una versión nueva del juego. Recarga la página al terminar la partida.', 8);
 }
+view.later.onGone = () => {
+  outdated = true;
+  attend();
+};
 
 const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
 /** Who chooses comes with the run, and their name, with the list of players. */
@@ -173,7 +188,7 @@ function connect(link: Link, open: () => void, returning = false): void {
         history.replaceState(null, '', `?sala=${code}`);
       }
       // At once: the sounds take much longer, and the drawings are few.
-      void view.loadLater();
+      void view.later.load();
       void library.load(true);
     } else if (m.t === 'roster') {
       roster = m.players;

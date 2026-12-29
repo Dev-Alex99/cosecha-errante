@@ -114,7 +114,7 @@ Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus cli
 
 Los tiempos van en ticks (33,3 ms). `packed/` son archivos generados: si chocan al rebasar, quédate con cualquiera y ejecuta `pnpm arte`. `verify` falla si no son los que salen de los dibujos.
 
-**Mientras una parte no llega,** el juego enseña de cada entidad una figura de su tamaño y su color, con su sombra; las luces y los avisos del suelo ya son los suyos. Sale sola del primer fotograma de sus clips que se repiten o golpean (`packed/outlines.json`): mírala con `pnpm ver enemigos --sin-partes`. Lo que se pinta una sola vez al abrir la página (iconos, matas y piedras del caparazón) tiene que ir en `start`.
+**Mientras una parte no llega,** el juego enseña de cada entidad su silueta en un solo color, con su sombra, y agachada mientras avisa de un golpe; las luces y los avisos del suelo ya son los suyos. Sale sola del primer fotograma de sus clips que se repiten o golpean, y del `impact` de cada uno (`packed/outlines.json`): mírala con `pnpm ver enemigos --sin-partes`. Lo que se pinta una sola vez al abrir la página (iconos, matas y piedras del caparazón) tiene que ir en `start`.
 
 ## Dibujar, iluminar o hacer sonar
 
@@ -123,7 +123,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Para cambiar… | Está en `packages/client/src/` |
 |---|---|
 | Los dibujos y sus atlas, uno por parte | `art/`; cómo llega una parte, `art/packs.ts` |
-| En qué orden se descarga lo que no espera nadie, y cuántas veces se vuelve a pedir | `download.ts` |
+| En qué orden se descarga lo que no espera nadie, y cuándo se vuelve a pedir | `download.ts` |
 | El caparazón, las patas y el terreno, que pinta el código al empezar | `art/land.ts` |
 | Parcelas, faroles y paisaje | `entities/land.ts` |
 | Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |

@@ -21,11 +21,15 @@ export interface PackedClip {
 export interface Outline {
   /** Left, top, width and height of what is seen of it, from its feet. */
   body: number[];
+  /** Its silhouette: of each row of `body`, where it starts and how wide it is. */
+  rows: number[];
   ground?: number[];
   /** The one by which it is known. Whatever is dangerous is known by its colour, also before it is drawn. */
   color: string;
   /** The clips in which it is seen whole. The rest go over it or happen once, and until they arrive they are not seen. */
   clips: string[];
+  /** Those of them that strike a blow. */
+  blows: string[];
 }
 
 export interface Size {

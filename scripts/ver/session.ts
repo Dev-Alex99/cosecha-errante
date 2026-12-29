@@ -111,8 +111,8 @@ export class Session {
     // It downloads all of this while people play, but here time does not wait for it.
     await page.evaluate((plain) => {
       const { view } = window.__ce!;
-      if (plain) view.loadLater = () => Promise.resolve();
-      return view.loadLater?.();
+      if (plain && view.later) view.later.load = () => Promise.resolve();
+      return view.later?.load();
     }, this.options.plain ?? false);
     if (!this.silent) await page.evaluate(() => window.__ce!.sound.library.load(true));
     // Before the first gesture, which is what puts them to play.

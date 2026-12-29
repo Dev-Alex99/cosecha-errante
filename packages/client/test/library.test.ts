@@ -48,6 +48,8 @@ const set = (sounds: RecordedSet['manifest']['sounds'] = { hit: HIT }): Recorded
 });
 
 let asked: string[];
+/** Those that the browser could not give from what it kept. */
+let fresh: string[];
 let opus: boolean;
 let silent: boolean;
 /** How many times each address fails before it answers. */
@@ -55,14 +57,16 @@ let failures: Record<string, number>;
 
 beforeEach(() => {
   asked = [];
+  fresh = [];
   opus = true;
   silent = false;
   failures = {};
   vi.useFakeTimers();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  vi.stubGlobal('fetch', (url: string) => {
+  vi.stubGlobal('fetch', (url: string, { cache }: RequestInit) => {
     const probe = url.startsWith('data:');
     if (!probe) asked.push(url);
+    if (cache === 'reload') fresh.push(url);
     const fails = (failures[url] ?? 0) > 0;
     if (fails) failures[url]--;
     const bytes = new TextEncoder().encode(probe ? 'probe' : url).buffer;
@@ -141,7 +145,7 @@ it('mientras un sonido grabado no llega se oye el que hace el juego, que luego s
 });
 
 it('si un archivo falla lo pide otras dos veces, y luego sigue con los demás', async () => {
-  failures = { '/start.webm': 2, '/night.webm': 9 };
+  failures = { '/start.webm': 2, '/night.webm': 9, '/calm.webm': 1 };
   const library = new Library(set());
   const loaded = library.load(true);
   await vi.advanceTimersByTimeAsync(1999);
@@ -151,7 +155,9 @@ it('si un archivo falla lo pide otras dos veces, y luego sigue con los demás', 
   await vi.runAllTimersAsync();
   await loaded;
   const times = (url: string): number => asked.filter((one) => one === url).length;
-  expect([times('/start.webm'), times('/night.webm'), times('/calm.webm')]).toEqual([3, 3, 1]);
+  expect([times('/start.webm'), times('/night.webm'), times('/calm.webm')]).toEqual([3, 3, 2]);
+  // The browser may have kept it as it came the first time.
+  expect(fresh).toEqual(['/start.webm', '/start.webm', '/night.webm', '/night.webm', '/calm.webm']);
   expect([...library.buffers.keys()]).toEqual([SYNTH, 'start']);
   expect([...library.reels.keys()]).toEqual(['calm']);
   expect(vi.mocked(console.warn).mock.calls.map(([text]) => String(text))).toEqual([expect.stringContaining('night')]);

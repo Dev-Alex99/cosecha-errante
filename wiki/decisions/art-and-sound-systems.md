@@ -47,6 +47,10 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-29: la figura que sustituye a un dibujo sale de los propios dibujos (caja, sombra y color del primer fotograma) y no se declara. En gris no servía: un disparo enemigo parecía otro bicho.
 - 2026-12-29: añadir un dibujo cambiaba píxeles de casi todos los escenarios, porque mueve a los demás en el atlas. Eran dos redondeos que dependían de ese sitio: cuerpos a medio píxel (`crisp`) y lecturas justo en el borde entre dos puntos del atlas (`INSIDE`). Hacen falta los dos arreglos; `contra.test.ts` lo vigila. Sin tarjeta gráfica, y con una escala que no sea entera, ningún margen bastó (se probaron 1/1024, 1/256 y 1/64): en CI la prueba usa escala entera. Desde entonces, un `DISTINTO` hecho con tarjeta en `pnpm ver --contra` es un cambio de verdad.
 - 2026-12-29: Pixi quita de la tarjeta gráfica lo que no se ve en un minuto. Con las partes eso sería un tirón al volver la primera avispa, así que los atlas no se quitan nunca (`autoGarbageCollect`).
+- 2026-12-29: `Image.decode()` da por buena en Chrome una imagen cortada, incluso al 50%, y luego la tarjeta gráfica pinta rectángulos negros. `createImageBitmap` la rechaza en Chrome y en Firefox, y por eso se comprueba con él antes de usarla.
+- 2026-12-29: los archivos se guardan para siempre (`immutable`), así que volver a pedir uno dañado daba el mismo. Desde el segundo intento, dibujos y sonidos se piden sin la caché.
+- 2026-12-29: un dibujo que se dio por perdido se vuelve a pedir al empezar otra partida y cuando vuelve la conexión, con el mismo límite cada vez. Si ya no existe en el servidor, el juego lo dice una vez, cuando ningún menú lo tapa, y no se detiene.
+- 2026-12-29: la figura sencilla pasó de un óvalo a la silueta del dibujo. Con óvalos, el chile y el maíz se confundían con deuteranopia. Se agacha mientras avisa: sin eso, casi ningún golpe se veía venir.
 
 ## Luz (`c6463cb`, PR #44)
 

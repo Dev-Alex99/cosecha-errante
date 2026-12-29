@@ -45,7 +45,7 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 
 - **Dar varios chiles alarga la prisa, no la hace más fuerte,** hasta 12 s. Se multiplica con el paso de la bestia bien alimentada, y sin comida no corre. Parada, la prisa se gasta igual: dársela antes que de comer es tirarla.
 - **Curar solo devuelve lo perdido.** Es la única forma de recuperar vida de la bestia, y por eso es poca.
-- **Correr ahorra noches,** no segundos: lo que cuenta es llegar antes de que caiga la siguiente. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si sigue a su paso, y se mueve en cuanto come o deja de comer. Si llega antes, no hay luna y la meta brilla.
+- **Correr ahorra noches,** no segundos: lo que cuenta es llegar antes de que caiga la siguiente. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si nadie le da nada más que la haga correr. Cuenta la prisa solo mientras dure y el paso de bien alimentada solo hasta que se le pase, así que cada chile la adelanta lo que de verdad se gana con él. No cuenta con que se quede sin comida. Si llega antes, no hay luna y la meta brilla.
 - **Se nota sin leer nada.** Con prisa le late el corazón al doble, echa chispas por la nariz y levanta polvo; al curarse, del corazón brotan hojas. Junto a la boca, la pista dice qué hará lo que llevas en la mano.
 
 ## Los nidos: la noche que se ve venir

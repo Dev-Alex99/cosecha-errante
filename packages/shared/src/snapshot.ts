@@ -91,18 +91,22 @@ const STAGE = 3;
 const PLACE = 14;
 const OWNER = 3;
 /** The owner of the shots that are not from any player. */
-const NOBODY = 2 ** OWNER - 1;
+const NOBODY = (1 << OWNER) - 1;
 
 const out = new BitWriter(16384);
 const u8 = (n: number): void => out.put(n, 8);
 const u16 = (n: number): void => out.put(n, 16);
+const u32 = (n: number): void => {
+  u16(n >>> 16);
+  u16(n & 0xffff);
+};
 /** One byte if it is less than 255, and three otherwise. */
 const short = (n: number): void => {
   u8(n);
   if (n >= 255) u16(n);
 };
 /** From the middle of its range. */
-const pos = (n: number, bits: number): void => out.put(Math.round(n * POS) + 2 ** (bits - 1), bits);
+const pos = (n: number, bits: number): void => out.put(Math.round(n * POS) + (1 << (bits - 1)), bits);
 const place = ({ x, y }: { x: number; y: number }): void => {
   pos(x, PLACE);
   pos(y, PLACE);
@@ -134,9 +138,9 @@ const byte = (n: number): number => Math.max(0, Math.min(255, Math.round(n)));
 /** Serializa el mundo una sola vez; `withAck` hace la copia personal de cada jugador. */
 export function encodeSnapshot(w: World): Uint8Array {
   out.restart();
-  out.put(w.tick, 32);
+  u32(w.tick);
   // The ack.
-  out.put(0, 32);
+  u32(0);
   u8(w.phase | (w.night ? 128 : 0));
   u8(byte((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
   u8(w.day);
@@ -225,12 +229,13 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   const take = (bits: number): number => from.take(bits);
   const u8 = (): number => take(8);
   const u16 = (): number => take(16);
+  const u32 = (): number => u16() * 0x10000 + u16();
   const flag = (): boolean => take(1) === 1;
   const short = (): number => {
     const n = u8();
     return n < 255 ? n : u16();
   };
-  const pos = (bits: number): number => (take(bits) - 2 ** (bits - 1)) / POS;
+  const pos = (bits: number): number => (take(bits) - (1 << (bits - 1))) / POS;
   const listWithIds = <T>(read: (id: number) => T): Map<number, T> => {
     const all = new Map<number, T>();
     let id = 0;
@@ -241,8 +246,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     return all;
   };
 
-  const tick = take(32),
-    ack = take(32),
+  const tick = u32(),
+    ack = u32(),
     head = u8();
   // Each literal reads its fields in the order it lists them, which has to be the one they were written in. The ids are
   // taken as they come: only a server with the same ones gets here, and the client checks them again.

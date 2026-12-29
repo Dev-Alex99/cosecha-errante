@@ -146,42 +146,6 @@ export const MADE_OF_WOOD = {
     write: ({ pluck }) => [D5, A4, F4S, B3].forEach((f, i) => pluck(f, 0.4, 0.22, i * 0.1)),
   },
 
-  // The sap: a thick drop, the harp that says that something waits, and what climbs around whoever takes it.
-  sap: {
-    ...PAGE,
-    gain: 0,
-    seconds: 0.4,
-    gap: 150,
-    write({ tone, pluck }) {
-      tone('sine', 310, 760, 0.09, 0.4);
-      pluck(B4, 0.3, 0.2, 0.07);
-    },
-  },
-  offer: {
-    ...PAGE,
-    gain: 0,
-    seconds: 1.1,
-    priority: 4,
-    gap: 400,
-    write({ pluck, knock }) {
-      knock(620, 0.2);
-      [B3, F4S, B4, D5].forEach((f, i) => pluck(f, 0.55, 0.22, 0.05 + i * 0.13));
-    },
-  },
-  upgrade: {
-    ...MELODY,
-    gain: 0,
-    seconds: 0.95,
-    priority: 3,
-    voices: 2,
-    gap: 150,
-    write({ pluck, hiss, knock }) {
-      hiss(500, 0.4, 0.2, 2600);
-      [D4, F4S, A4, D5, F5S].forEach((f, i) => pluck(f, 0.4, 0.2, i * 0.07));
-      knock(880, 0.25, 0.42);
-    },
-  },
-
   // What it eats: a dry bite and the breath that it takes away, or something big that takes long to chew.
   feedChili: {
     ...COMMON,
@@ -365,6 +329,42 @@ export const MADE_OF_WOOD = {
         tone('sine', 130, 75, 0.14, 0.6, at);
         knock(560, 0.2, at);
       }
+    },
+  },
+
+  // The sap: a thick drop, the harp that says that something waits, and what climbs around whoever takes it.
+  sap: {
+    ...PAGE,
+    gain: 0,
+    seconds: 0.4,
+    gap: 150,
+    write({ tone, pluck }) {
+      tone('sine', 310, 760, 0.09, 0.4);
+      pluck(B4, 0.3, 0.2, 0.07);
+    },
+  },
+  offer: {
+    ...PAGE,
+    gain: 0,
+    seconds: 1.1,
+    priority: 4,
+    gap: 400,
+    write({ pluck, knock }) {
+      knock(620, 0.2);
+      [B3, F4S, B4, D5].forEach((f, i) => pluck(f, 0.55, 0.22, 0.05 + i * 0.13));
+    },
+  },
+  upgrade: {
+    ...MELODY,
+    gain: 0,
+    seconds: 0.95,
+    priority: 3,
+    voices: 2,
+    gap: 150,
+    write({ pluck, hiss, knock }) {
+      hiss(500, 0.4, 0.2, 2600);
+      [D4, F4S, A4, D5, F5S].forEach((f, i) => pluck(f, 0.4, 0.2, i * 0.07));
+      knock(880, 0.25, 0.42);
     },
   },
 } satisfies Partial<Record<SoundName, Recipe>>;

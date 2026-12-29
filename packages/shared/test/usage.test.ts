@@ -207,6 +207,7 @@ describe('the strategies', () => {
     ['adaptativa', 'gives it some of each', (r) => r.fed.every(Boolean) && r.haste > 0, true],
     ['daChile', 'gives it all the chilli', (r) => [crops(r)[Crop.Chili], r.fed[Crop.Chili] > 0], [false, true]],
     ['daMaiz', 'gives it only corn', (r) => [r.fed[Crop.Corn] > 0, ...r.fed.slice(1)], [true, 0, 0]],
+    ['sinChile', 'gives it no chilli', (r) => [r.fed[Crop.Chili], r.fed[Crop.Pumpkin] > 0], [0, true]],
     ['temeraria', 'falls', (r) => r.downs > 0, true],
   ])('%s %s', (name, _what, read, expected) => {
     const result = playRun(2, 1, name);

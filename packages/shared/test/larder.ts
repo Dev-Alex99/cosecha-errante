@@ -1,9 +1,11 @@
 import {
+  atNightfall,
   BARN,
   BEAST,
   CROPS,
   Crop,
   NESTS,
+  NIGHT_TICKS,
   PLOTS,
   Stage,
   hunger,
@@ -32,17 +34,32 @@ const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeB
 /** How long the beast lasts with what there is. Anyone sees it in the two bars. */
 export const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hunger(w.activePlayers());
 
+/**
+ * At its pace, the coming night falls with the goal almost there: hurrying, it may arrive before. It is what the mark on
+ * the bar of the journey shows.
+ */
+export function isLate(w: World): boolean {
+  const pace = w.walkSpeed();
+  const left = BEAST.journey - atNightfall(w.distance, pace, w.night, w.clock);
+  return left > 0 && left < (pace * NIGHT_TICKS) / sec(1);
+}
+
 /** What it would give it now, or null if there is nothing that it wants to give. */
 export function meal(w: World, { gives }: Policy, fighting: boolean): CropKind | null {
   const { stock } = w;
   if (gives === 'corn') return stock[Crop.Corn] > 0 ? Crop.Corn : null;
   if (gives === 'chili' && stock[Crop.Chili] > 0) return Crop.Chili;
-  if (gives === 'adapt' && w.food > BEAST.foodMax / 3) {
+  // With little food left, whatever there is will do.
+  const chooses = gives === 'adapt' && w.food > BEAST.foodMax / 3;
+  if (chooses) {
     if (stock[Crop.Pumpkin] > 0 && w.beastHp <= BEAST.hp - HURT) return Crop.Pumpkin;
-    if (stock[Crop.Chili] > chiliToKeep(w) && !fighting) return Crop.Chili;
+    if (stock[Crop.Chili] > chiliToKeep(w) && !fighting && isLate(w)) return Crop.Chili;
   }
+  const keepsChili = chooses || gives === 'mild';
   // Whatever there is most of, and pumpkins before the rest: they feed the most with a single action.
-  const value = CROPS.map((c, i) => c.food * Math.min(4, stock[i]) * (i === Crop.Pumpkin ? 1.5 : 1));
+  const value = CROPS.map((c, i) =>
+    i === Crop.Chili && keepsChili ? 0 : c.food * Math.min(4, stock[i]) * (i === Crop.Pumpkin ? 1.5 : 1),
+  );
   const most = Math.max(...value);
   return most > 0 ? (value.indexOf(most) as CropKind) : null;
 }
@@ -63,8 +80,10 @@ const CROPS_SHARE = 0.5;
  * breaks the nests.
  */
 export function missing(w: World, { nests, gives }: Policy): CropKind {
-  // Whoever only gives it corn plants the rest to shoot it, and whoever gives it all the chilli, only for that.
-  const feeds = CROPS.map(({ food }, crop) => (gives === 'corn' && crop !== Crop.Corn ? 0 : food));
+  // What it never gives is planted to shoot it, and the chilli of whoever gives it all, only for that.
+  const never = (crop: number): boolean =>
+    (gives === 'corn' && crop !== Crop.Corn) || (gives === 'mild' && crop === Crop.Chili);
+  const feeds = CROPS.map(({ food }, crop) => (never(crop) ? 0 : food));
   const harms = CROPS.map((_, crop) => (gives === 'chili' && crop === Crop.Chili ? 0 : HARM[crop as CropKind]));
   const units = CROPS.map(({ yield: units }, crop) => {
     const growing = w.plots.filter((plot) => plot.stage !== Stage.Empty && plot.crop === crop).length;

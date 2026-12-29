@@ -11,10 +11,11 @@ export interface Policy {
   /** Starts feeding the beast below the first number and stops at the second. */
   feed: readonly [from: number, to: number] | null;
   /**
-   * What it gives it. `adapt`: pumpkin if it is hurt, chilli if there is some to spare and nobody to burn, and otherwise
-   * whatever abounds. Or all the chilli, which is then not a weapon, as soon as there is any; or nothing but corn.
+   * What it gives it. `adapt`: pumpkin if it is hurt, chilli to spare if with it the beast may arrive before the next night,
+   * and otherwise whatever abounds of the rest. Or all the chilli, which is then not a weapon, as soon as there is any;
+   * nothing but corn; or `mild`, never chilli.
    */
-  gives: 'adapt' | 'chili' | 'corn';
+  gives: 'adapt' | 'chili' | 'corn' | 'mild';
   /** Steps back from enemies and dodges the blows it sees coming, not always in time. If not, it goes for them. */
   careful: boolean;
   /** When it breaks nests by day: with nothing else to do and enough food and weapons, as soon as it can, or never. */
@@ -60,6 +61,7 @@ export const STRATEGIES = {
   sinComida: { feed: null },
   daChile: { gives: 'chili' },
   daMaiz: { gives: 'corn' },
+  sinChile: { gives: 'mild' },
   sinGranja: { plants: [] },
   temeraria: { harvest: 'awaken', shoot: 'never', careful: false },
   sinNidos: { nests: 'never' },

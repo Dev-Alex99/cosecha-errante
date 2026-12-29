@@ -53,14 +53,28 @@ Los números viven en `sound/mixer.ts` y `sound/voices.ts`.
 
 ## Descarga y memoria
 
+Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El juego lo pide entonces y no antes, de uno en uno.
+
+| Momento | Se pide | Hoy (Opus) |
+|---|---|---|
+| `menu` | Con el menú ya dibujado, para no retrasarlo | 140 kB |
+| `game` | Al entrar en una partida: lo que suena antes de la primera noche y durante ella, sin la música | 337 kB |
+| `day` | De día, y desde la mitad de la noche | 534 kB |
+| `night` | De noche, y desde la mitad del día: 30 s antes | 548 kB |
+| `end` | Cuando a la bestia le queda menos del 70% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 119 kB |
+| `boss` | El día en que viene un jefe | Nada |
+
 | Qué | Límite | Hoy (Opus) |
 |---|---|---|
-| Antes de poder jugar | El sonido no retrasa el menú: se pide después de dibujarlo | — |
-| Lo que hace falta para la primera noche | 500 kB | 476 kB |
-| Todo | 1.700 kB | 1.676 kB |
+| Lo de la primera noche: `menu` y `game` | 500 kB | 477 kB |
+| Una partida corriente: todo menos `boss` | 1.700 kB | 1.678 kB |
+| Lo que solo oyen algunas partidas: `boss` | 0 kB, hasta que el propietario ponga uno | 0 kB |
 | En memoria, descodificado, en el peor momento | 60 MB | 53,2 MB |
 
-- **Orden de `files` en el manifiesto:** primero los sonidos del principio y de la primera noche; después los bucles; al final, lo que puede esperar.
+- **Qué va antes:** si faltan varios, el orden de la primera tabla. De la música, primero la que toca: quien entra de noche pide `night` antes que `day`.
+- **Un momento nuevo** se añade en `OCCASIONS` (`sound/sounds.ts`) y dice cuándo llega en `sound/occasions.ts`. Un archivo sin momento hace fallar `verify`.
+- **Lo que falla** deja pasar a los demás y se pide otras dos veces. Después, al empezar otra partida o cuando vuelve la conexión.
+- **Un bucle que llega tarde** entra poco a poco, en su pulso y por donde iría. Con la partida en pausa, no se oye hasta que sigue.
 - **Mientras un sonido grabado no llega,** se oye el que genera el juego, si lo hay.
 - **Los bucles van cortados en partes** de unos 8 s y solo hay dos descodificadas a la vez. `pnpm sonidos partir` los corta sin recodificarlos.
 - **No se recodifica a menos calidad** para cumplir una cifra: es la que se aprobó.

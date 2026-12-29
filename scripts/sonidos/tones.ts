@@ -39,7 +39,7 @@ export const SOUND: Sound = {
 };
 const both = <T>(it: T): Record<'webm' | 'm4a', T> => ({ webm: it, m4a: it });
 export const manifest: Manifest = {
-  files: ['start', 'low', 'high'],
+  files: { start: 'menu', low: 'day', high: 'night' },
   sounds: {
     hit: { ...SOUND, priority: 4 },
     // The second take is another note.

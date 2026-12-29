@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, parse, resolve } from 'node:path';
-import { SOUND_NAMES, type Format, type Manifest } from '../../packages/client/src/sound/sounds.ts';
+import { OCCASIONS, SOUND_NAMES, type Format, type Manifest } from '../../packages/client/src/sound/sounds.ts';
 import { JOIN } from '../../packages/client/src/sound/tape.ts';
 import { split } from './split.ts';
 
@@ -39,21 +39,24 @@ export function addLoop(path: string, from: number, to: number): string {
 export function problemsOf({ files, sounds, loops }: Manifest, onDisk: ReadonlyMap<string, number>): string[] {
   const problems: string[] = [];
   const names = new Set<string>(SOUND_NAMES);
-  for (const file of files)
+  for (const [file, occasion] of Object.entries(files)) {
+    // Nobody would ever ask for it.
+    if (!OCCASIONS.includes(occasion)) problems.push(`${file}: no dice cuándo hace falta (${OCCASIONS.join(', ')})`);
     for (const format of FORMATS) if (!onDisk.has(`${file}.${format}`)) problems.push(`falta ${file}.${format}`);
+  }
   for (const file of onDisk.keys()) {
     const [name, format] = file.split('.');
-    if (FORMATS.some((one) => one === format) && !files.includes(name))
+    if (FORMATS.some((one) => one === format) && !(name in files))
       problems.push(`${file} sobra: el manifiesto no lo nombra`);
   }
   if (!onDisk.has(CREDITS)) problems.push(`falta ${CREDITS}, con el autor, el origen y la licencia de cada toma`);
   for (const [name, { pack, takes }] of Object.entries(sounds)) {
     if (!names.has(name)) problems.push(`${name}: el juego no tiene ese sonido`);
-    if (!files.includes(pack)) problems.push(`${name}: el archivo ${pack} no está en la lista`);
+    if (!(pack in files)) problems.push(`${name}: el archivo ${pack} no está en la lista`);
     if (takes.length === 0) problems.push(`${name}: no tiene tomas`);
   }
   for (const [file, { seconds, beat, parts }] of Object.entries(loops)) {
-    if (!files.includes(file)) problems.push(`${file}: el archivo no está en la lista`);
+    if (!(file in files)) problems.push(`${file}: el archivo no está en la lista`);
     // Or it would lose the beat each time it starts again.
     const beats = beat > 0 ? seconds / beat : 0;
     if (Math.abs(beats - Math.round(beats)) > 1e-3) problems.push(`${file}: en el bucle no caben pulsos enteros`);

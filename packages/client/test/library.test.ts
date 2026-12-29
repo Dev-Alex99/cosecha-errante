@@ -39,11 +39,11 @@ const LOOP: Loop = {
   },
 };
 
-const FILES = ['start', 'night', 'calm'];
+const FILES = { start: 'menu', calm: 'day', night: 'game' } as const;
 const set = (sounds: RecordedSet['manifest']['sounds'] = { hit: HIT }): RecordedSet => ({
   manifest: { files: FILES, sounds, loops: { calm: LOOP } },
   urls: Object.fromEntries(
-    FILES.flatMap((file) => ['webm', 'm4a'].map((ext) => [`${file}.${ext}`, `/${file}.${ext}`])),
+    Object.keys(FILES).flatMap((file) => ['webm', 'm4a'].map((ext) => [`${file}.${ext}`, `/${file}.${ext}`])),
   ),
 });
 
@@ -88,19 +88,26 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('primero lo del menú y, al empezar una partida, el resto una sola vez y en su orden', async () => {
+it('pide cada archivo cuando hace falta, en el orden de los momentos y una sola vez', async () => {
   const library = new Library(set());
   const arrived: string[] = [];
   library.onArrive = (file) => void arrived.push(file);
-  await library.load(false);
+  await library.prepare(['menu']);
   expect(asked).toEqual(['/start.webm']);
-  await library.load(true);
-  await library.load(true);
-  await library.load(false);
+  for (let i = 0; i < 3; i++) await library.prepare(['menu', 'game', 'end']);
+  expect(asked).toEqual(['/start.webm', '/night.webm']);
+  await library.load();
+  await library.load();
   expect(asked).toEqual(['/start.webm', '/night.webm', '/calm.webm']);
-  expect(arrived).toEqual([SYNTH, STAND_IN, ...FILES]);
+  expect(arrived).toEqual([SYNTH, STAND_IN, 'start', 'night', 'calm']);
   expect([...library.buffers.keys()]).toEqual([SYNTH, 'start', 'night']);
   expect([...library.reels.keys()]).toEqual(['calm']);
+});
+
+it('da un minuto a cada archivo: la música pesa mucho más que un dibujo', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout');
+  await new Library(set()).load();
+  expect(new Set(timeout.mock.calls.flat())).toEqual(new Set([60_000]));
 });
 
 it.each([
@@ -108,7 +115,7 @@ it.each([
   ['se lee vacío', () => (silent = true)],
 ])('donde Opus %s, pide AAC', async (_, breakIt) => {
   breakIt();
-  await new Library(set()).load(true);
+  await new Library(set()).load();
   expect(asked).toEqual(['/start.m4a', '/night.m4a', '/calm.m4a']);
 });
 
@@ -121,17 +128,17 @@ it('un sonido grabado ocupa el sitio del que hace el juego, y el resto sigue sie
 
 it('sin sonidos grabados no se descarga nada; con todos, el juego no hace ninguno', async () => {
   const none = new Library(null);
-  await none.load(true);
+  await none.load();
   expect(asked).toEqual([]);
   expect([...none.buffers.keys()]).toEqual([SYNTH]);
   const all = new Library(set(Object.fromEntries(Object.keys(none.sounds).map((name) => [name, HIT]))));
-  await all.load(false);
+  await all.prepare(['menu']);
   expect([...all.buffers.keys()]).toEqual(['start']);
 });
 
 it('mientras un sonido grabado no llega se oye el que hace el juego, que luego se olvida', async () => {
   const library = new Library(set({ hit: HIT, boom: { ...HIT, pack: 'night' }, victory: { ...HIT, pack: 'night' } }));
-  await library.load(false);
+  await library.prepare(['menu']);
   expect(library.buffers.has(STAND_IN)).toBe(true);
   expect(library.soundOf('hit')).toEqual(HIT);
   expect(library.soundOf('boom')).toMatchObject({ pack: STAND_IN });
@@ -139,28 +146,37 @@ it('mientras un sonido grabado no llega se oye el que hace el juego, que luego s
   expect(library.soundOf('victory')?.pack).toBe('night');
   expect(library.soundOf('kill')?.pack).toBe(SYNTH);
   expect(library.soundOf('accept')).toBeUndefined();
-  await library.load(true);
+  await library.load();
   expect(library.soundOf('boom')?.pack).toBe('night');
   expect(library.buffers.has(STAND_IN)).toBe(false);
 });
 
-it('si un archivo falla lo pide otras dos veces, y luego sigue con los demás', async () => {
-  failures = { '/start.webm': 2, '/night.webm': 9, '/calm.webm': 1 };
-  const library = new Library(set());
-  const loaded = library.load(true);
-  await vi.advanceTimersByTimeAsync(1999);
-  expect(asked).toEqual(['/start.webm']);
-  await vi.advanceTimersByTimeAsync(1);
-  expect(asked).toHaveLength(2);
-  await vi.runAllTimersAsync();
-  await loaded;
-  const times = (url: string): number => asked.filter((one) => one === url).length;
-  expect([times('/start.webm'), times('/night.webm'), times('/calm.webm')]).toEqual([3, 3, 2]);
-  // The browser may have kept it as it came the first time.
-  expect(fresh).toEqual(['/start.webm', '/start.webm', '/night.webm', '/night.webm', '/calm.webm']);
+it('no guarda los que hace el juego por uno grabado que no tiene sustituto', async () => {
+  const { manifest, urls } = set({ hit: HIT, victory: { ...HIT, pack: 'night' } });
+  const library = new Library({ manifest: { ...manifest, files: { ...FILES, night: 'end' } }, urls });
+  await library.prepare(['menu']);
   expect([...library.buffers.keys()]).toEqual([SYNTH, 'start']);
-  expect([...library.reels.keys()]).toEqual(['calm']);
-  expect(vi.mocked(console.warn).mock.calls.map(([text]) => String(text))).toEqual([expect.stringContaining('night')]);
+});
+
+it('si un archivo falla sigue con los demás y lo pide otras dos veces; lo que dio por perdido, cuando se le dice', async () => {
+  failures = { '/start.webm': 2, '/night.webm': 3 };
+  const library = new Library(set());
+  const settle = async (loaded: Promise<void>): Promise<void> => {
+    await vi.runAllTimersAsync();
+    await loaded;
+  };
+  await settle(library.load());
+  expect(asked.slice(0, 3)).toEqual(['/start.webm', '/night.webm', '/calm.webm']);
+  const times = (url: string): number => asked.filter((one) => one === url).length;
+  expect([times('/start.webm'), times('/night.webm'), times('/calm.webm')]).toEqual([3, 3, 1]);
+  // The browser may have kept it as it came the first time.
+  expect(fresh).toHaveLength(4);
+  expect([...library.buffers.keys()]).toEqual([SYNTH, 'start']);
+  await settle(library.prepare(['menu', 'game']));
+  expect(times('/night.webm')).toBe(3);
+  await settle(library.later.load());
+  expect(times('/night.webm')).toBe(4);
+  expect(library.buffers.has('night')).toBe(true);
 });
 
 it.each([
@@ -171,7 +187,7 @@ it.each([
   async (format, plays, texts) => {
     opus = plays;
     const library = new Library(set());
-    await library.load(true);
+    await library.load();
     const reel = library.reels.get('calm')!;
     expect(reel).toMatchObject({ loop: LOOP, parts: LOOP.parts[format] });
     // Twice: it comes round again.
@@ -184,9 +200,9 @@ it('un bucle que no mide lo que dicen sus partes no se usa', async () => {
   const { manifest, urls } = set();
   const calm = { ...LOOP, parts: { ...LOOP.parts, webm: [[4, 0.1]] as const } };
   const library = new Library({ manifest: { ...manifest, loops: { calm } }, urls });
-  const loaded = library.load(true);
+  const loaded = library.load();
   await vi.runAllTimersAsync();
   await loaded;
   expect(library.reels.size).toBe(0);
-  expect(vi.mocked(console.warn)).toHaveBeenCalledOnce();
+  expect(vi.mocked(console.warn)).toHaveBeenCalledTimes(3);
 });

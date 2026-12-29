@@ -46,11 +46,14 @@ export const BUDGETS = {
   pack: { label: 'arte después, la parte más grande', unit: 'kB', max: 100, ci: 100 },
   initial: { label: 'descarga inicial', unit: 'kB', max: 420, ci: 420 },
   /**
-   * From #66. What the first night needs has to be there before it falls, also with a slow connection. The rest is the
-   * music and the ambience, which come in when they arrive.
+   * From #66. What the first night needs has to be there before it falls, also with a slow connection. The music and the
+   * ambience, which come in when they arrive, do not count.
    */
   firstNight: { label: 'sonido de la primera noche', unit: 'kB', max: 500, ci: 500 },
-  audio: { label: 'música y sonido, todo', unit: 'kB', max: 1700, ci: 1700 },
+  /** Set by the owner. Every game that reaches its end needs all of it. */
+  audio: { label: 'sonido de una partida corriente', unit: 'kB', max: 1700, ci: 1700 },
+  /** From #97, for the boss. The owner has not said how much it may be. Until then, none: it would be over the 1,700. */
+  rareAudio: { label: 'sonido que solo oyen algunas partidas', unit: 'kB', max: 0, ci: 0 },
 
   /** The rest, from the results of #12. */
   delay: { label: 'red 150 ±30 ms: retraso de cada orden', unit: 'ms', max: 135, ci: 135 },

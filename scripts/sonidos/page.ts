@@ -49,10 +49,10 @@ export async function openLibrary(set: RecordedSet | null): Promise<Loaded> {
   const { sound } = window.__ce!;
   if (set) {
     window.__library = new sound.Library(set);
-    await window.__library.load(true);
+    await window.__library.load();
   } else {
     window.__library = sound.library;
-    await sound.library.load(true);
+    await sound.library.load();
   }
   const { sounds, loops, buffers, reels } = window.__library;
   return {

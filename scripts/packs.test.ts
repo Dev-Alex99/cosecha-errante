@@ -8,7 +8,7 @@ import { PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
 import outlines from '../packages/client/src/art/packed/outlines.json' with { type: 'json' };
 import { EnemyKind } from '../packages/shared/src/index.ts';
 import type { Outline } from '../packages/client/src/art/sheet.ts';
-import { RETRIES, type Later } from '../packages/client/src/download.ts';
+import type { Later } from '../packages/client/src/download.ts';
 import type { OpenBrowser } from './ver/browser.ts';
 import { Live } from './ver/live.ts';
 import { parseOptions } from './ver/options.ts';
@@ -65,20 +65,6 @@ const it = test.extend<{ road: Road }>({
   },
 });
 
-/**
- * Nobody waits here the seconds that the game waits before it asks again. Only those: with every wait shorter, the
- * connection would take itself for lost between two snapshots.
- */
-const hurry = (live: Live): Promise<void> =>
-  live.page.evaluate(
-    (retries) => {
-      const wait = window.setTimeout.bind(window);
-      window.setTimeout = ((what: () => void, ms = 0) =>
-        wait(what, retries.includes(ms) ? ms / 20 : ms)) as typeof window.setTimeout;
-    },
-    RETRIES as readonly number[],
-  );
-
 /** The first time that the server gives those pictures, they are cut there. Returns the packs that it is asked for. */
 function damage(live: Live, cuts: Partial<Record<PackName, number>>): string[] {
   const { http } = live.server;
@@ -133,7 +119,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
       expect.not.arrayContaining([expect.stringMatching(/\/(day|awakened|night)-[^/]*\.webp$/)]),
     );
-    await hurry(live);
+    await live.hurry();
     // Only the downloads that nobody waits for use it, and here none of them has to come.
     await live.page.evaluate(() => {
       const give = AbortSignal.timeout.bind(AbortSignal);
@@ -260,7 +246,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       if (name !== 'day') void request.continue();
       else if (days.push(request) === 1) void request.respond({ status: 503 });
     });
-    await hurry(live);
+    await live.hurry();
     await live.play(0);
     await expect.poll(() => days.length).toBe(2);
     expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual([false, true, true]);
@@ -275,7 +261,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // Also the first one, without which there is no game.
     const asked = damage(live, { start: 0.5, day: 0.5, night: 0.9 });
     await live.open();
-    await hurry(live);
+    await live.hurry();
     await live.play(0);
     const drawn = () =>
       live.page.evaluate(
@@ -301,7 +287,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     });
     const banner = () => page.$eval('#banner', (el) => (el.classList.contains('show') ? el.textContent : ''));
     const menus = () => page.$$eval('dialog[open]', (all) => all.map(({ id }) => id));
-    await hurry(live);
+    await live.hurry();
     const { world } = await live.play(0);
     await expect.poll(() => last).toBeDefined();
     // Behind a menu nobody would read it, and it is said only once.

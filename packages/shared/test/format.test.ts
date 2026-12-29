@@ -28,7 +28,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '9 38aef1dfb755';
+const EXPECTED = '10 10a53979021c';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -50,7 +50,7 @@ const fromServer = (w: World): ByName<ServerMessage> => ({
   error: { t: 'error', reason: 'full' },
 });
 
-const KIND = 200 as EnemyKind;
+const KIND = 30 as EnemyKind;
 beforeAll(() => {
   // Not one of the game: its states and its life may change without changing the format.
   Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { one: {}, two: {} } } });

@@ -1,17 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  Crop,
+  Deed,
   Difficulty,
   ENEMIES,
   EnemyKind,
   Ev,
+  NO_OWNER,
   PICKUP,
   PROTOCOL_VERSION,
+  Shot,
   Stage,
   Upgrade,
   decodeSnapshot,
   encodeCommand,
   encodeSnapshot,
   parseCommand,
+  withAck,
   type ClientMessage,
 } from '../src/index.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
@@ -83,43 +88,105 @@ describe('órdenes de texto', () => {
 });
 
 describe('snapshot', () => {
-  it('con todo al máximo llega sin mezclar campos, y de cada lista lo que cabe', () => {
-    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
-    // Ids are one byte, far beyond the content of 1.0. The store may have as many crops as ids.
-    const LAST = 255,
-      MANY = 300;
-    const many = <T extends object>(one: T): T[] => Array.from({ length: MANY }, (_, i) => ({ ...one, id: i + 1 }));
-    // The states of an enemy share a byte with two marks.
-    const states = Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`state ${i}`, {}]));
-    Object.assign(ENEMIES, { [LAST]: { ...ENEMIES[EnemyKind.Tick], states } });
-    const doing = { state: 'state 63', age: 255 };
-    const enemy = { ...w.enemies[0], kind: LAST, ...doing, age: 70_000, hurt: 0, burn: 1 };
-    const at = { x: -300, y: 171.5 };
-    Object.assign(w, {
-      stock: Array.from({ length: LAST }, (_, crop) => 70_000 - crop),
-      plots: w.plots.map(() => ({ stage: Stage.Dry, crop: LAST, t: 0 })),
-      enemies: many({ ...enemy, ...at }),
-      projectiles: many({ id: 0, kind: LAST, owner: LAST, ...at, vx: 0, vy: 0, life: 900, damage: 1 }),
-      pickups: many({ id: 0, crop: LAST, ...at, life: PICKUP.life }),
-      events: many({ type: Ev.Hit, ...at, a: LAST, target: LAST }),
-    });
-    for (const p of w.players.values())
-      Object.assign(p, { kills: 70_000, deed: 15, deedCrop: 15, deedAt: w.tick - 254 });
+  /** The highest id that fits, and how many there are. A crop has 15. */
+  const LAST = 31,
+    MANY = 300;
+  /** As far from the centre as something can be, on each side. */
+  const FAR = [
+    { x: -512, y: 511.9375 },
+    { x: 511.9375, y: -512 },
+  ];
+  const states = Object.fromEntries(Array.from({ length: LAST + 1 }, (_, i) => [`state ${i}`, {}]));
+  beforeAll(() => void Object.assign(ENEMIES, { [LAST]: { ...ENEMIES[EnemyKind.Tick], states } }));
+  afterAll(() => void Reflect.deleteProperty(ENEMIES, LAST));
 
-    const s = decodeSnapshot(encodeSnapshot(w));
-    Reflect.deleteProperty(ENEMIES, LAST);
-    expect(s.stock).toEqual(Array.from({ length: LAST }, () => 65_535));
-    expect(s.players.map((p) => p.kills)).toEqual([65_535, 65_535, 65_535, 65_535]);
+  it('todos los ids que hay caben', () => {
+    for (const ids of [EnemyKind, Shot, Ev]) expect(Math.max(...Object.values(ids))).toBeLessThanOrEqual(LAST);
+    for (const ids of [Crop, Deed]) expect(Math.max(...Object.values(ids))).toBeLessThanOrEqual(15);
+    expect(Math.max(...Object.values(Stage))).toBeLessThanOrEqual(7);
+  });
+
+  it.each(FAR)('con todo al máximo llega sin mezclar campos, y de cada lista lo que cabe: %j', (at) => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    // The ids of a game go up to 65535, and start again. These are as far from each other as they can be.
+    const idOf = (i: number): number => (i % 2 ? 65_535 - i : i + 1);
+    const many = <T extends object>(one: T): T[] => Array.from({ length: MANY }, (_, i) => ({ ...one, id: idOf(i) }));
+    const doing = { state: `state ${LAST}`, age: 255 };
+    const enemy = { ...w.enemies[0], kind: LAST, ...doing, age: 70_000, hurt: 0, burn: 1 };
+    Object.assign(w, {
+      tick: 2 ** 32 - 1,
+      clock: 1e9,
+      day: 1000,
+      beastHp: 60_000,
+      distance: 1e9,
+      stock: Array.from({ length: 15 }, (_, crop) => 70_000 - crop),
+      plots: w.plots.map(() => ({ stage: Stage.Dry, crop: 15, t: 0 })),
+      enemies: many({ ...enemy, ...at }),
+      projectiles: many({ id: 0, kind: LAST, owner: NO_OWNER, ...at, vx: 0, vy: 0, life: 900, damage: 1 }),
+      pickups: many({ id: 0, crop: 15, ...at, life: PICKUP.life }),
+      events: many({ type: LAST, ...at, a: 255, target: 0 }),
+    });
+    w.events[254] = { type: Ev.Hit, ...at, a: 255, target: LAST };
+    for (const p of w.players.values()) {
+      const mover = { x: -295, y: 167, dashT: 255, dashCd: 255, dashX: -127, dashY: 127, fireCd: 255, useCd: 255 };
+      Object.assign(p, { hp: 255, crop: 255, revive: 1e9, invuln: 0, deed: 15, deedCrop: 15, deedAt: w.tick - 254 });
+      Object.assign(p.mover, mover);
+    }
+
+    const bytes = encodeSnapshot(w);
+    const s = decodeSnapshot(withAck(bytes, 2 ** 32 - 1));
+    expect(s).toMatchObject({ tick: 2 ** 32 - 1, ack: 2 ** 32 - 1, clock: 1, day: 255, beastHp: 60_000, progress: 1 });
+    expect(s.stock).toEqual(Array.from({ length: 15 }, () => 65_535));
+    expect(s.players).toHaveLength(4);
+    const mover = { x: -295, y: 167, dashT: 255, dashCd: 255, dashX: -127, dashY: 127, fireCd: 255, useCd: 255 };
+    expect(s.players[3]).toMatchObject({ id: 3, hp: 255, crop: 255, revive: 1, ...mover });
     expect(s.players[3]).toMatchObject({ deed: 15, deedCrop: 15, deedAge: 254 });
-    expect(s.plots.at(-1)).toEqual({ stage: Stage.Dry, crop: LAST, progress: 0 });
-    expect(s.enemies.size).toBe(255);
+    expect(s.plots).toEqual(w.plots.map(() => ({ stage: Stage.Dry, crop: 15, progress: 0 })));
+    const ids = Array.from({ length: 255 }, (_, i) => idOf(i));
+    for (const list of [s.enemies, s.shots, s.pickups]) expect([...list.keys()]).toEqual(ids);
     const flags = { ...doing, hurt: false, burning: true };
-    expect(s.enemies.get(255)).toMatchObject({ kind: LAST, ...flags, ...at });
-    expect(s.shots.size).toBe(255);
-    expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: LAST, ...at, life: 255 });
-    expect(s.pickups.size).toBe(255);
-    expect(s.pickups.get(255)).toEqual({ id: 255, crop: LAST, ...at, life: 1 });
+    expect(s.enemies.get(255)).toEqual({ id: 255, kind: LAST, ...flags, ...at, hp: expect.any(Number) });
+    expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: NO_OWNER, ...at, life: 255 });
+    expect(s.pickups.get(255)).toEqual({ id: 255, crop: 15, ...at, life: 1 });
     expect(s.events).toHaveLength(255);
-    expect(s.events.at(-1)).toEqual({ type: Ev.Hit, ...at, a: LAST, target: LAST });
+    expect(s.events[0]).toEqual({ type: LAST, ...at, a: 255, target: 0 });
+    expect(s.events[254]).toEqual({ type: Ev.Hit, ...at, a: 255, target: LAST });
+  });
+
+  it('lo que se pasa de un campo se queda en su borde y no toca a los demás', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    const [shot] = [{ id: 9, kind: 99, owner: 2, x: 9999, y: -9999, vx: 0, vy: 0, life: -3, damage: 1 }];
+    Object.assign(w, { projectiles: [shot, { ...shot, id: 10, kind: 1, x: 1, y: 2, life: 4 }] });
+    const { shots } = decodeSnapshot(encodeSnapshot(w));
+    expect([...shots.values()]).toEqual([
+      { id: 9, kind: 31, owner: 2, x: 511.9375, y: -512, life: 0 },
+      { id: 10, kind: 1, owner: 2, x: 1, y: 2, life: 4 },
+    ]);
+  });
+
+  it('los ids vuelven a empezar tras el 65535, y siguen siendo los mismos', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    const ids = [300, 554, 809, 65_534, 65_535, 1, 2, 65_000];
+    w.pickups = ids.map((id) => ({ id, crop: 1, x: 10, y: 20, life: 30 }));
+    expect([...decodeSnapshot(encodeSnapshot(w)).pickups.keys()]).toEqual(ids);
+  });
+
+  it('el almacén de cada escenario llega entero, también el que no se acaba', () => {
+    const stocks = Object.values(SCENARIOS).map((scenario) => {
+      const w = buildWorld(scenario);
+      expect(decodeSnapshot(encodeSnapshot(w)).stock).toEqual(w.stock);
+      return w.stock[0];
+    });
+    expect(Math.max(...stocks)).toBeGreaterThan(255);
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    for (const units of [0, 10, 254, 255, 256]) {
+      w.stock = [units, 1, 2];
+      expect(decodeSnapshot(encodeSnapshot(w)).stock).toEqual([units, 1, 2]);
+    }
+  });
+
+  it('uno cortado no se lee a medias', () => {
+    const bytes = encodeSnapshot(buildWorld(SCENARIOS['cuatro-jugadores']));
+    expect(() => decodeSnapshot(bytes.slice(0, -2))).toThrow(RangeError);
   });
 });

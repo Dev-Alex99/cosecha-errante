@@ -157,8 +157,10 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     ]) {
       const expected = await open();
       expect((await page.evaluate(readMenus)).open.toSorted()).toEqual(expected);
+      for (const p of host.world.players.values()) p.kills = p.id === 0 ? 1 : 300;
       host.world.hurtBeast(9999);
       await expect.poll(() => page.evaluate(readMenus)).toEqual({ open: ['lobby'], focus: 'go' });
+      expect(await page.$eval('#lobbyText', (el) => el.textContent)).toMatch(/: 1 baja\n.+: 300 bajas$/);
       await page.keyboard.press('Enter');
       await page.waitForSelector('#lobby:not([open])');
       expect((await page.evaluate(readMenus)).open).toEqual([]);

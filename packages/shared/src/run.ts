@@ -1,5 +1,6 @@
 import type { Difficulty } from './config.ts';
 import type { UpgradeId } from './content/index.ts';
+import { Phase } from './entities.ts';
 import type { World } from './world.ts';
 
 /**
@@ -11,13 +12,19 @@ export interface RunState {
   difficulty: Difficulty;
   /** The player who can change the difficulty while nobody plays. */
   leader: number;
-  players: { id: number; upgrades: UpgradeId[] }[];
+  /** The kills are null until the game ends: nobody sees them before, and they change all the time. */
+  players: { id: number; upgrades: UpgradeId[]; kills: number | null }[];
 }
 
 export function runState(w: World, leader: number): RunState {
+  const ended = w.phase === Phase.Won || w.phase === Phase.Lost;
   return {
     difficulty: w.difficulty,
     leader,
-    players: Array.from(w.players.values(), ({ id, upgrades }) => ({ id, upgrades })),
+    players: Array.from(w.players.values(), ({ id, upgrades, kills }) => ({
+      id,
+      upgrades,
+      kills: ended ? kills : null,
+    })),
   };
 }

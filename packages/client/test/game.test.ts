@@ -53,7 +53,9 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   game.welcome(0, 2);
   deliver(4);
   const w = host.world;
-  const NEW = 250 as never;
+  // The last of each: an enemy or a shot, and a crop.
+  const NEW = 31 as never,
+    CROP = 15 as never;
   const at = { x: 60, y: 0 };
   const known = w.spawnEnemy(EnemyKind.Tick, 200, 0)!;
   const enemy = { ...known, kind: NEW, ...at };
@@ -67,23 +69,28 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
       { ...shot, id: 902, kind: Shot.Pebble },
     ];
     w.pickups = [
-      { ...at, id: 903, crop: NEW, life: 9 },
+      { ...at, id: 903, crop: CROP, life: 9 },
       { ...at, id: 904, crop: Crop.Chili, life: 9 },
     ];
-    w.plots[0] = { stage: Stage.Dry, crop: NEW, t: 0 };
+    w.plots[0] = { stage: Stage.Dry, crop: CROP, t: 0 };
     w.players.get(1)!.crop = NEW;
     Object.assign(w.players.get(0)!.mover, PLOTS[0]);
     const more = { ...at, target: 0 };
     for (const type of Object.values(Ev)) w.events.push({ type, ...more, a: 250 });
-    w.events.push({ type: Ev.Kill, ...more, a: EnemyKind.Tick }, { type: 99, ...more, a: 0 });
+    w.events.push({ type: Ev.Kill, ...more, a: EnemyKind.Tick }, { type: 31, ...more, a: 0 });
     w.events.push({ type: Ev.Pickup, ...more, a: Crop.Chili });
   };
-  // It knows its enemy only while it writes, because here both sides share the registry.
+  // It knows its enemy and its state only while it writes, because here both sides share the registry.
   const step = host.step.bind(host);
   host.step = () => {
-    Object.assign(ENEMIES, { [NEW]: { ...ENEMIES[EnemyKind.Tick], states: { new: {} } } });
+    const tick = ENEMIES[EnemyKind.Tick];
+    Object.assign(ENEMIES, {
+      [NEW]: { ...tick, states: { new: {} } },
+      [EnemyKind.Tick]: { ...tick, states: { ...tick.states, dancing: {} } },
+    });
     const out = step();
     Reflect.deleteProperty(ENEMIES, NEW);
+    Object.assign(ENEMIES, { [EnemyKind.Tick]: tick });
     return out;
   };
   shown.length = 0;
@@ -373,8 +380,8 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
       difficulty: Difficulty.Normal,
       leader: 0,
       players: [
-        { id: 1, upgrades: other as never },
-        { id: 0, upgrades: mine as never },
+        { id: 1, upgrades: other as never, kills: null },
+        { id: 0, upgrades: mine as never, kills: null },
       ],
     });
   run([], [Upgrade.Trial]);
@@ -434,7 +441,7 @@ describe('los disparos propios', () => {
     ['pasa por encima del que no se puede tocar', { untouchable: true }, 1],
   ])('la honda %s, sin esperar al servidor', (_, state, left) => {
     const { host, game, controls, drawn, deliver } = table();
-    const KIND = 200 as EnemyKind;
+    const KIND = 30 as EnemyKind;
     Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { still: state }, think() {} } });
     Object.assign(ENEMY_CARDS, { [KIND]: { ...ENEMY_CARDS[EnemyKind.Tick], sounds: { still: 'silent' } } });
     // Halfway to where they aim.

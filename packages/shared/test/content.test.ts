@@ -289,7 +289,7 @@ describe.each(attackers)('el enemigo %s', (_, kind) => {
 describe.each(enemies)('el enemigo %s', (_, kind) => {
   it('lo que duran sus estados cabe en un snapshot', () => {
     const { states } = ENEMIES[kind];
-    expect(Object.keys(states).length).toBeLessThanOrEqual(64);
+    expect(Object.keys(states).length).toBeLessThanOrEqual(32);
     for (const { ticks = 1 } of Object.values(states)) {
       expect(ticks).toBeGreaterThan(0);
       expect(ticks).toBeLessThanOrEqual(255);

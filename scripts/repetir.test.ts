@@ -89,8 +89,8 @@ describe('comparing two versions of the code', () => {
     for (const { field } of differences) expect(field).toMatch(/^snapshot\.enemies\.\d+\.hp$/);
     const none = await versionWith('lost', [
       'src/protocol.ts',
-      's.enemies.set(id, {',
-      'if (id > 0) new Map().set(id, {',
+      'all.set(id, read(id));',
+      'new Map().set(id, read(id));',
     ]);
     expect(compare(here, none, recording).differences[0]).toMatchObject({ base: 'está', here: 'no está' });
   });
@@ -98,26 +98,30 @@ describe('comparing two versions of the code', () => {
   it('the bytes of the snapshot may change if the client reads the same', async () => {
     const other = await versionWith(
       'wire',
-      ['src/protocol.ts', '  u8(events);\n', '  u8(events);\n  u8(7);\n'],
+      ['src/protocol.ts', '  list(w.events, (e) => {', '  u8(7);\n  list(w.events, (e) => {'],
       [
         'src/protocol.ts',
         'for (let n = u8(); n > 0; n--) {\n    const type',
-        'for (let n = u8() + 0 * u8(); n > 0; n--) {\n    const type',
+        'for (let n = 0 * u8() + u8(); n > 0; n--) {\n    const type',
       ],
     );
     expect(compare(here, other, recording).differences).toEqual([]);
   });
 
-  it('the events that issue #53 took out do not hide the rest', async () => {
-    const TOLD = 'w.emit(4, 1, 2, 3); if (w.tick % 3 === 0) w.emit(20, 1, 2, 3);';
-    const telling = await versionWith('told', beast(TOLD));
-    const same = compare(telling, here, recording);
-    expect([same.differences, same.ticks]).toEqual([[], play(here, recording).ticks]);
-    const another = await versionWith('told more', beast(`${TOLD} if (w.tick === 435) w.emit(5, 1, 2, 3);`));
-    const { tick, differences } = compare(another, here, recording);
-    expect([tick, differences]).toEqual([435, [{ field: 'estado.events.length', base: '1', here: '0' }]]);
+  it('the kills that issue #98 took out of the snapshot do not hide the rest', async () => {
+    const TOLD: Change = [
+      'src/protocol.ts',
+      '      downed: (f & 1) !== 0,',
+      '      kills: 7,\n      downed: (f & 1) !== 0,',
+    ];
+    const same = compare(await versionWith('told', TOLD), here, recording);
+    expect([same.differences, same.onlyBase.size, same.ticks]).toEqual([[], 0, play(here, recording).ticks]);
+    const another = await versionWith('told more', TOLD, ['src/world.ts', 'killer.kills++', 'killer.kills += 2']);
+    expect(compare(another, here, recording).differences[0].field).toMatch(/^estado\.players\.\d\.kills$/);
     // Only what the other version no longer says: if this one said it, it would be new.
-    expect(compare(here, telling, recording).differences[0]?.field).toBe('estado.events.length');
+    expect([...compare(here, await versionWith('new', TOLD), recording).onlyHere]).toEqual([
+      'snapshot.players.*.kills',
+    ]);
   });
 
   it('a field that only one version has does not hide the rest', async () => {

@@ -440,6 +440,17 @@ describe('partida completa', () => {
     expect(r.maxBytes).toBeLessThan(1400);
   });
 
+  /**
+   * What fits in a packet. These teams leave the shell the fullest: the first lets the plants wake up, and the second
+   * fights them all at once and leaves on the ground what does not fit in the store.
+   */
+  it.each(['despierta', 'temeraria'] as const)('en la dificultad alta, con «%s», el snapshot cabe', (strategy) => {
+    const sizes = [0, 1, 2].map((game) => playRun(4, game * 7919 + 1, strategy, true, Difficulty.Hard).maxBytes);
+    expect(Math.max(...sizes)).toBeLessThan(1400);
+    // Otherwise they no longer fill it, and there are others to play.
+    expect(Math.max(...sizes)).toBeGreaterThan(600);
+  });
+
   it('se puede reiniciar sin que el tick retroceda', () => {
     const host = new GameHost(2, () => 1);
     host.join();

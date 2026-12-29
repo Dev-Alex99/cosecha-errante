@@ -142,7 +142,7 @@ describe('cola de inputs', () => {
 });
 
 describe('the state of the run', () => {
-  const player = (id: number, ...upgrades: UpgradeId[]) => ({ id, upgrades });
+  const player = (id: number, ...upgrades: UpgradeId[]) => ({ id, upgrades, kills: null });
 
   /** What each player is told of the run with the next snapshot. */
   function told(host: GameHost): unknown[] {
@@ -186,6 +186,28 @@ describe('the state of the run', () => {
     for (const id of [0, 1]) host.setAbsent(id, true);
     host.reconnect(0);
     expect(told(host)).toEqual([run, null]);
+  });
+
+  it('tells how many each one killed when the game ends, and not with each one', () => {
+    const host = new GameHost(2, () => 3);
+    host.join();
+    host.join();
+    host.command(0, { t: 'start' });
+    told(host);
+    const { world } = host;
+    for (const phase of [Phase.Won, Phase.Lost]) {
+      world.phase = Phase.Playing;
+      told(host);
+      world.players.get(1)!.kills = 70_000 + phase;
+      expect(told(host)).toEqual([null, null]);
+      world.phase = phase;
+      const ended = [
+        { ...player(0), kills: 0 },
+        { ...player(1), kills: 70_000 + phase },
+      ];
+      expect(told(host)).toEqual([ended, ended]);
+      expect(told(host)).toEqual([null, null]);
+    }
   });
 
   it('a game that ended does not go on because someone asks to start', () => {

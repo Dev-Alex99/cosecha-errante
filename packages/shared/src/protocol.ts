@@ -1,3 +1,4 @@
+import { BitReader, BitWriter } from './bits.ts';
 import {
   BEAST,
   DAY_TICKS,
@@ -21,7 +22,7 @@ import {
   type ShotKind,
   type UpgradeId,
 } from './content/index.ts';
-import { Deed, Ev, type GameEvent } from './entities.ts';
+import { Deed, Ev, NO_OWNER, type GameEvent } from './entities.ts';
 import type { Mover, PlayerInput } from './movement.ts';
 import type { RunState } from './run.ts';
 import type { World } from './world.ts';
@@ -38,7 +39,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 9;
+const FORMAT = 10;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -160,7 +161,6 @@ export interface PlayerView extends Mover {
   invuln: boolean;
   absent: boolean;
   revive: number;
-  kills: number;
   /** What they started to do, with which crop, and the ticks since then when the snapshot left. None after 255. */
   deed: Deed;
   deedCrop: CropKind;
@@ -248,9 +248,51 @@ export function decodeInput(b: Uint8Array): PlayerInput | null {
   };
 }
 
-const scratch = new DataView(new ArrayBuffer(16384));
+/**
+ * Bits of each thing. `BitWriter` keeps in its place what does not fit, and protocol.test.ts fails when an id does not.
+ * A place is up to 512 pixels from the centre, more than what the farthest shot reaches; that of a player has 16 bits.
+ */
+const KIND = 5;
+const STATE = 5;
+const CROP = 4;
+const STAGE = 3;
+const PLACE = 14;
+const OWNER = 3;
+/** Every lone shot. The players go from 0. */
+const NOBODY = 2 ** OWNER - 1;
+
+const out = new BitWriter(16384);
+const u8 = (n: number): void => out.put(n, 8);
+const u16 = (n: number): void => out.put(n, 16);
+/** One byte if it is less than 255, and three otherwise. */
+const short = (n: number): void => {
+  u8(n);
+  if (n >= 255) u16(n);
+};
+/** From the middle of its range. */
+const pos = (n: number, bits: number): void => out.put(Math.round(n * POS) + 2 ** (bits - 1), bits);
+const place = ({ x, y }: { x: number; y: number }): void => {
+  pos(x, PLACE);
+  pos(y, PLACE);
+};
+
 /** Lists are counted with one byte, so only the first of a longer one travel. */
 const MAX_LIST = 255;
+function list<T>(items: readonly T[], write: (item: T) => void): void {
+  const count = Math.min(MAX_LIST, items.length);
+  u8(count);
+  for (let i = 0; i < count; i++) write(items[i]);
+}
+/** Whoever is in a list was born after the one before it, and not long after: its id says how much was in between. */
+function listWithIds<T extends { id: number }>(items: readonly T[], write: (item: T) => void): void {
+  let last = 0;
+  list(items, (item) => {
+    short((item.id - last) & 0xffff);
+    last = item.id;
+    write(item);
+  });
+}
+
 const stageTicks = (stage: number, crop: CropKind): number => {
   const { grow, ripe, restless } = CROPS[crop];
   return stage === Stage.Growing ? grow : stage === Stage.Ripe ? ripe : restless;
@@ -259,108 +301,75 @@ const byte = (n: number): number => Math.max(0, Math.min(255, Math.round(n)));
 
 /** Serializa el mundo una sola vez; `withAck` hace la copia personal de cada jugador. */
 export function encodeSnapshot(w: World): Uint8Array {
-  const v = scratch;
-  let o = 0;
-  const u8 = (n: number): void => {
-    v.setUint8(o, n);
-    o += 1;
-  };
-  const u16 = (n: number): void => {
-    v.setUint16(o, n);
-    o += 2;
-  };
-  const pos = (n: number): void => {
-    v.setInt16(o, Math.max(-32768, Math.min(32767, Math.round(n * POS))));
-    o += 2;
-  };
-
-  v.setUint32(0, w.tick);
-  v.setUint32(ACK_OFFSET, 0);
-  o = 8;
+  out.restart();
+  out.put(w.tick, 32);
+  // The ack.
+  out.put(0, 32);
   u8(w.phase | (w.night ? 128 : 0));
   u8(byte((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
-  u8(Math.min(255, w.day));
+  u8(w.day);
   u16(Math.ceil(w.beastHp));
   u8(byte(w.food));
   u8(byte(w.walkSpeed() * 100));
   u8(byte(Math.ceil((w.haste / BEAST.hasteMax) * 255)));
-  u16(Math.min(65535, Math.round((w.distance / BEAST.journey) * 65535)));
-  u8(w.stock.length);
-  for (const s of w.stock) u16(Math.min(65535, s));
+  u16(Math.round((w.distance / BEAST.journey) * 65535));
+  list(w.stock, short);
 
   u8(w.players.size);
   for (const p of w.players.values()) {
     const m = p.mover;
     u8(p.id);
     u8((p.downed ? 1 : 0) | (p.moving ? 2 : 0) | (p.invuln > 0 ? 4 : 0) | (p.absent ? 8 : 0));
-    pos(m.x);
-    pos(m.y);
+    pos(m.x, 16);
+    pos(m.y, 16);
     u8(m.dashT);
     u8(m.dashCd);
-    v.setInt8(o++, m.dashX);
-    v.setInt8(o++, m.dashY);
+    u8(m.dashX + 128);
+    u8(m.dashY + 128);
     u8(m.fireCd);
     u8(m.useCd);
     u8(Math.round(((p.aim + Math.PI) / (Math.PI * 2)) * 255) & 255);
     u8(byte(Math.ceil(p.hp)));
     u8(p.crop);
     u8(byte((p.revive / PLAYER.reviveTicks) * 255));
-    u16(Math.min(65535, p.kills));
-    // There will never be 16 of either.
-    u8(p.deed | (p.deedCrop << 4));
-    u8(Math.min(255, w.tick - p.deedAt));
+    // There will never be 16.
+    out.put(p.deed, 4);
+    out.put(p.deedCrop, CROP);
+    u8(w.tick - p.deedAt);
   }
   for (const pl of w.plots) {
-    u8(pl.stage);
-    u8(pl.crop);
+    out.put(pl.stage, STAGE);
+    out.put(pl.crop, CROP);
     u8(pl.stage >= Stage.Growing ? byte((pl.t / stageTicks(pl.stage, pl.crop)) * 255) : 0);
   }
-  const enemies = Math.min(MAX_LIST, w.enemies.length);
-  u8(enemies);
-  for (let i = 0; i < enemies; i++) {
-    const e = w.enemies[i];
-    u16(e.id);
-    u8(e.kind);
-    // Its place among those of its enemy, up to 64.
-    const state = Object.keys(ENEMIES[e.kind].states).indexOf(e.state);
-    u8((e.hurt > 0 ? 1 : 0) | (e.burn > 0 ? 2 : 0) | (state << 2));
-    u8(Math.min(255, e.age));
-    pos(e.x);
-    pos(e.y);
+  listWithIds(w.enemies, (e) => {
+    out.put(e.kind, KIND);
+    out.put(e.hurt > 0 ? 1 : 0, 1);
+    out.put(e.burn > 0 ? 1 : 0, 1);
+    // Its place among those of its enemy.
+    out.put(Object.keys(ENEMIES[e.kind].states).indexOf(e.state), STATE);
+    u8(e.age);
+    place(e);
     u8(byte((e.hp / e.maxHp) * 255));
-  }
-  const shots = Math.min(MAX_LIST, w.projectiles.length);
-  u8(shots);
-  for (let i = 0; i < shots; i++) {
-    const s = w.projectiles[i];
-    u16(s.id);
-    u8(s.kind);
-    u8(s.owner);
-    pos(s.x);
-    pos(s.y);
+  });
+  listWithIds(w.projectiles, (s) => {
+    out.put(s.kind, KIND);
+    out.put(s.owner, OWNER);
+    place(s);
     u8(byte(s.life));
-  }
-  const pickups = Math.min(MAX_LIST, w.pickups.length);
-  u8(pickups);
-  for (let i = 0; i < pickups; i++) {
-    const k = w.pickups[i];
-    u16(k.id);
-    u8(k.crop);
-    pos(k.x);
-    pos(k.y);
+  });
+  listWithIds(w.pickups, (k) => {
+    out.put(k.crop, CROP);
+    place(k);
     u8(byte((k.life / PICKUP.life) * 255));
-  }
-  const events = Math.min(MAX_LIST, w.events.length);
-  u8(events);
-  for (let i = 0; i < events; i++) {
-    const e = w.events[i];
-    u8(e.type);
-    pos(e.x);
-    pos(e.y);
+  });
+  list(w.events, (e) => {
+    out.put(e.type, KIND);
+    place(e);
     u8(e.a);
-    if (e.type === Ev.Hit) u8(e.target);
-  }
-  return new Uint8Array(v.buffer, 0, o);
+    if (e.type === Ev.Hit) out.put(e.target, KIND);
+  });
+  return out.written();
 }
 
 export function withAck(snapshot: Uint8Array, ack: number): Uint8Array<ArrayBuffer> {
@@ -369,33 +378,45 @@ export function withAck(snapshot: Uint8Array, ack: number): Uint8Array<ArrayBuff
   return copy;
 }
 
-const lastDeed = (both: number, deedAge: number): Pick<PlayerView, 'deed' | 'deedCrop' | 'deedAge'> => ({
-  deed: deedAge < 255 ? ((both & 15) as Deed) : Deed.None,
-  deedCrop: (both >> 4) as CropKind,
+const lastDeed = (
+  deed: number,
+  deedCrop: number,
+  deedAge: number,
+): Pick<PlayerView, 'deed' | 'deedCrop' | 'deedAge'> => ({
+  deed: deedAge < 255 ? (deed as Deed) : Deed.None,
+  deedCrop: deedCrop as CropKind,
   deedAge,
 });
 
 export function decodeSnapshot(b: Uint8Array): Snapshot {
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  let o = 8;
-  const u8 = (): number => v.getUint8(o++);
-  const i8 = (): number => v.getInt8(o++);
-  const u16 = (): number => {
-    const n = v.getUint16(o);
-    o += 2;
-    return n;
+  const from = new BitReader(b);
+  const take = (bits: number): number => from.take(bits);
+  const u8 = (): number => take(8);
+  const u16 = (): number => take(16);
+  const flag = (): boolean => take(1) === 1;
+  const short = (): number => {
+    const n = u8();
+    return n < 255 ? n : u16();
   };
-  const pos = (): number => {
-    const n = v.getInt16(o);
-    o += 2;
-    return n / POS;
+  const pos = (bits: number): number => (take(bits) - 2 ** (bits - 1)) / POS;
+  const listWithIds = <T>(read: (id: number) => T): Map<number, T> => {
+    const all = new Map<number, T>();
+    let id = 0;
+    for (let n = u8(); n > 0; n--) {
+      id = (id + short()) & 0xffff;
+      all.set(id, read(id));
+    }
+    return all;
   };
 
-  // The ids are taken as they come: only a server with the same ones gets here, and the client checks them again.
-  const head = u8();
+  const tick = take(32),
+    ack = take(32),
+    head = u8();
+  // Each literal reads its fields in the order it lists them, which has to be the one they were written in. The ids are
+  // taken as they come: only a server with the same ones gets here, and the client checks them again.
   const s: Snapshot = {
-    tick: v.getUint32(0),
-    ack: v.getUint32(ACK_OFFSET),
+    tick,
+    ack,
     phase: head & 127,
     night: (head & 128) !== 0,
     clock: u8() / 255,
@@ -405,7 +426,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     walk: u8() / 100,
     haste: (u8() / 255) * BEAST.hasteMax,
     progress: u16() / 65535,
-    stock: Array.from({ length: u8() }, u16),
+    stock: Array.from({ length: u8() }, short),
     players: [],
     plots: [],
     enemies: new Map(),
@@ -422,52 +443,53 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       moving: (f & 2) !== 0,
       invuln: (f & 4) !== 0,
       absent: (f & 8) !== 0,
-      x: pos(),
-      y: pos(),
+      x: pos(16),
+      y: pos(16),
       dashT: u8(),
       dashCd: u8(),
-      dashX: i8(),
-      dashY: i8(),
+      dashX: u8() - 128,
+      dashY: u8() - 128,
       fireCd: u8(),
       useCd: u8(),
       aim: (u8() / 255) * Math.PI * 2 - Math.PI,
       hp: u8(),
       crop: u8() as CropKind,
       revive: u8() / 255,
-      kills: u16(),
-      ...lastDeed(u8(), u8()),
+      ...lastDeed(take(4), take(CROP), u8()),
     });
   }
   for (let i = 0; i < PLOTS.length; i++) {
-    s.plots.push({ stage: u8(), crop: u8() as CropKind, progress: u8() / 255 });
+    s.plots.push({ stage: take(STAGE), crop: take(CROP) as CropKind, progress: u8() / 255 });
   }
-  for (let n = u8(); n > 0; n--) {
-    const id = u16(),
-      kind = u8() as EnemyKind,
-      f = u8();
-    s.enemies.set(id, {
+  s.enemies = listWithIds((id) => {
+    const kind = take(KIND) as EnemyKind;
+    return {
       id,
       kind,
-      hurt: (f & 1) !== 0,
-      burning: (f & 2) !== 0,
-      state: Object.keys(ENEMIES[kind]?.states ?? {})[f >> 2] ?? '',
+      hurt: flag(),
+      burning: flag(),
+      state: Object.keys(ENEMIES[kind]?.states ?? {})[take(STATE)] ?? '',
       age: u8(),
-      x: pos(),
-      y: pos(),
+      x: pos(PLACE),
+      y: pos(PLACE),
       hp: u8() / 255,
-    });
-  }
+    };
+  });
+  s.shots = listWithIds((id) => {
+    const kind = take(KIND) as ShotKind,
+      owner = take(OWNER);
+    return { id, kind, owner: owner === NOBODY ? NO_OWNER : owner, x: pos(PLACE), y: pos(PLACE), life: u8() };
+  });
+  s.pickups = listWithIds((id) => ({
+    id,
+    crop: take(CROP) as CropKind,
+    x: pos(PLACE),
+    y: pos(PLACE),
+    life: u8() / 255,
+  }));
   for (let n = u8(); n > 0; n--) {
-    const id = u16();
-    s.shots.set(id, { id, kind: u8() as ShotKind, owner: u8(), x: pos(), y: pos(), life: u8() });
-  }
-  for (let n = u8(); n > 0; n--) {
-    const id = u16();
-    s.pickups.set(id, { id, crop: u8() as CropKind, x: pos(), y: pos(), life: u8() / 255 });
-  }
-  for (let n = u8(); n > 0; n--) {
-    const type = u8();
-    s.events.push({ type, x: pos(), y: pos(), a: u8(), target: type === Ev.Hit ? u8() : 0 });
+    const type = take(KIND);
+    s.events.push({ type, x: pos(PLACE), y: pos(PLACE), a: u8(), target: type === Ev.Hit ? take(KIND) : 0 });
   }
   return s;
 }

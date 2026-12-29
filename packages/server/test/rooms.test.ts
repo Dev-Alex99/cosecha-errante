@@ -79,17 +79,18 @@ describe('salas', () => {
     steps();
     const difficulty = Difficulty.Normal;
     const players = [
-      { id: 0, upgrades: [], kills: null },
-      { id: 1, upgrades: [Upgrade.Trial], kills: null },
+      { id: 0, upgrades: [], offer: [Upgrade.Trial], kills: null },
+      { id: 1, upgrades: [Upgrade.Trial], offer: [], kills: null },
     ];
-    for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run: { difficulty, leader: 0, players } });
+    const run = { difficulty, leader: 0, sap: 0, players };
+    for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run });
     expect([runs(a), runs(b)]).toEqual([2, 2]);
 
     const { token } = b.last('welcome');
     m.onClose(b);
     say(m, back, { t: 'resume', code, token });
     steps();
-    expect(back.last('run')).toEqual({ t: 'run', run: { difficulty, leader: 0, players } });
+    expect(back.last('run')).toEqual({ t: 'run', run });
     expect([runs(a), runs(back)]).toEqual([2, 1]);
   });
 

@@ -130,6 +130,7 @@ const world = record<World>({
   food: number,
   haste: number,
   distance: number,
+  sap: number,
   stock: list(number),
   players: list(
     record({

@@ -128,6 +128,7 @@ export interface NestDef<State extends string = string> extends EnemyBase<State>
 }
 
 export interface UpgradeDef {
+  name: string;
   /** What each statistic of the player is multiplied by. */
   stats: Partial<PlayerStats>;
 }

@@ -27,6 +27,9 @@ import {
   type UpgradeId,
 } from './ids.ts';
 import { pebble } from './sling.ts';
+import { hardGrain } from './upgrades/hard-grain.ts';
+import { heavyPulp } from './upgrades/heavy-pulp.ts';
+import { longEmber } from './upgrades/long-ember.ts';
 import { trial } from './upgrades/trial.ts';
 
 export * from './defs.ts';
@@ -93,6 +96,11 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
 };
 
 export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
+  [Upgrade.HardGrain]: hardGrain,
+  [Upgrade.LongEmber]: longEmber,
+  [Upgrade.HeavyPulp]: heavyPulp,
   [Upgrade.Trial]: trial,
 };
+/** Those of a real game, by id: in the order they are offered. */
+export const OFFERED: readonly UpgradeId[] = Object.values(Upgrade).filter((id) => id !== Upgrade.Trial);
 export const isUpgrade = (id: unknown): id is UpgradeId => typeof id === 'number' && id in UPGRADES;

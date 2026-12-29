@@ -54,7 +54,7 @@ export class Later<T extends string> {
 
   /**
    * Those that are needed now, the first one first. What is on its way goes on, and the rest waits for its moment. It can
-   * be said as often as wanted: nothing that has arrived or was given up is asked for again.
+   * be said as often as wanted: nothing that has arrived or was given up is asked for again. For that one, see `load`.
    */
   want(names: readonly T[]): Promise<void> {
     this.wanted = names;

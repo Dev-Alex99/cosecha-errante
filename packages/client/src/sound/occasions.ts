@@ -12,6 +12,7 @@ const HALFWAY = 0.5;
  */
 const NEAR_THE_END = { life: 0.9, food: 30, progress: 0.9 } as const;
 
+const isLate = ({ clock }: Snapshot): boolean => clock > HALFWAY;
 const isDark = ({ phase, night }: Snapshot): boolean => phase === Phase.Playing && night;
 
 /** Whether its files are already needed, or soon will be. */
@@ -21,11 +22,15 @@ const COMES: Readonly<Record<Occasion, (s: Snapshot) => boolean>> = {
   end: ({ beastHp, food, progress }) =>
     beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || progress > NEAR_THE_END.progress,
   boss: ({ day }) => BOSSES.some(({ def }) => def.night === day),
-  day: (s) => !isDark(s) || s.clock > HALFWAY,
-  night: (s) => isDark(s) || (s.phase === Phase.Playing && s.clock > HALFWAY),
+  day: (s) => !isDark(s) || isLate(s),
+  night: (s) => isDark(s) || (s.phase === Phase.Playing && isLate(s)),
 };
 const BY_NIGHT: readonly Occasion[] = [...OCCASIONS.filter((occasion) => occasion !== 'day'), 'day'];
 
 /** What the game needs by now, and in what order: of the music, first the one that should be playing. */
 export const occasionsOf = (s: Snapshot): Occasion[] =>
   (isDark(s) ? BY_NIGHT : OCCASIONS).filter((occasion) => COMES[occasion](s));
+
+/** Whether midday, dusk, midnight or dawn has come between two snapshots: something is needed then, or soon will be. */
+export const turned = (before: Snapshot, s: Snapshot): boolean =>
+  before.night !== s.night || isLate(before) !== isLate(s);

@@ -64,7 +64,10 @@ try {
   throw cause;
 }
 const hud = new Hud(view.assets);
-/** Whatever could not be brought before. */
+/**
+ * Whatever could not be brought before, a limited number of times more. The browser does not always know that the
+ * network is back, so it is also said whenever the game or its connection shows that it may be worth it.
+ */
 function askAgain(): void {
   void view.later.load();
   void library.later.load();
@@ -180,6 +183,7 @@ function connect(link: Link, open: () => void, returning = false): void {
   $('#status').textContent = returning ? 'Volviendo a tu partida…' : '';
   const next = new Game(link, view, hud, controls);
   next.onPhase = showLobby;
+  next.onTurn = askAgain;
   link.onMessage = (m: ServerMessage) => {
     if (m.t === 'welcome') {
       me = m.id;
@@ -192,8 +196,8 @@ function connect(link: Link, open: () => void, returning = false): void {
         askDifficulty(link);
         history.replaceState(null, '', `?sala=${code}`);
       }
-      // The sounds follow the game, each one before its moment: see `prepare`.
-      void view.later.load();
+      // Also when it comes back. The sounds that nobody gave up follow the game, each one before its moment: see `prepare`.
+      askAgain();
     } else if (m.t === 'roster') {
       roster = m.players;
       hud.team(roster, me);

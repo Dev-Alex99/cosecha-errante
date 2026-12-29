@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Frame } from '../packages/client/src/art/atlas.ts';
 import { PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
 import outlines from '../packages/client/src/art/packed/outlines.json' with { type: 'json' };
-import { EnemyKind } from '../packages/shared/src/index.ts';
+import { DAY_TICKS, EnemyKind } from '../packages/shared/src/index.ts';
 import type { Outline } from '../packages/client/src/art/sheet.ts';
 import type { Later } from '../packages/client/src/download.ts';
 import type { OpenBrowser } from './ver/browser.ts';
@@ -253,6 +253,20 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     void days[1].continue();
     await expect.poll(() => drawn(SEEN.day)).toBe(true);
     expect(asked).toEqual([...LATER, 'day']);
+  });
+
+  it('that were given up are asked for again at midday', async ({ expect, road }) => {
+    const { live, asked, meet, drawn } = road;
+    meet((name, request) => void (name === 'day' ? request.abort() : request.continue()));
+    await live.hurry();
+    const { world } = await live.play(0);
+    const times = (): number => asked.filter((name) => name === 'day').length;
+    await expect.poll(times).toBe(3);
+    await live.page.waitForFunction(() => !(window.__ce!.view.later as unknown as Later<string>)['running']);
+    meet((_, request) => void request.continue());
+    world.clock = Math.round(DAY_TICKS * 0.6);
+    await expect.poll(() => drawn(SEEN.day)).toBe(true);
+    expect(times()).toBe(4);
   });
 
   it('that come damaged are not taken for good, nor given again by the browser', async ({ expect, onTestFinished }) => {

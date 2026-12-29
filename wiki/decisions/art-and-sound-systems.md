@@ -49,7 +49,7 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-29: Pixi quita de la tarjeta gráfica lo que no se ve en un minuto. Con las partes eso sería un tirón al volver la primera avispa, así que los atlas no se quitan nunca (`autoGarbageCollect`).
 - 2026-12-29: `Image.decode()` da por buena en Chrome una imagen cortada, incluso al 50%, y luego la tarjeta gráfica pinta rectángulos negros. `createImageBitmap` la rechaza en Chrome y en Firefox, y por eso se comprueba con él antes de usarla.
 - 2026-12-29: los archivos se guardan para siempre (`immutable`), así que volver a pedir uno dañado daba el mismo. Desde el segundo intento, dibujos y sonidos se piden sin la caché.
-- 2026-12-29: un dibujo que se dio por perdido se vuelve a pedir al empezar otra partida y cuando vuelve la conexión, con el mismo límite cada vez. Si ya no existe en el servidor, el juego lo dice una vez, cuando ningún menú lo tapa, y no se detiene.
+- 2026-12-29: un dibujo que se dio por perdido se vuelve a pedir al empezar otra partida y cuando vuelve la conexión, con el mismo límite cada vez ([desde el #97, también en cada cambio de momento](#el-sonido-llega-por-partes-issue-97)). Si ya no existe en el servidor, el juego lo dice una vez, cuando ningún menú lo tapa, y no se detiene.
 - 2026-12-29: la figura sencilla pasó de un óvalo a la silueta del dibujo. Con óvalos, el chile y el maíz se confundían con deuteranopia. Se agacha mientras avisa: sin eso, casi ningún golpe se veía venir.
 
 ## Luz (`c6463cb`, PR #44)
@@ -95,3 +95,4 @@ Relacionado: [prioridad de arte y audio](art-and-audio-priority.md), [contenido 
 - 2026-12-29: los umbrales de `end` salen de 336 partidas de bots, 241 perdidas, algunas con todos quietos: desde que se cruza uno hasta la derrota pasan al menos 7,2 s, y hasta que la bestia se para de hambre, 8,3. Con media vida y 20 de comida eran 2 y 5,5.
 - 2026-12-29: lo que espera para volver a pedirse lleva su propio plazo (`Later`). Con uno común, lo que la partida necesitaba de pronto esperaba hasta 8 s por un archivo que había fallado.
 - 2026-12-29: un sonido tiene 60 s para llegar y un dibujo, 20. Con 20, por debajo de 18 kB/s (25 en AAC) la música se cortaría a medias y se volvería a pedir entera.
+- 2026-12-29: lo que se dio por perdido, sonido o dibujo, tiene otros tres intentos en cada mediodía, anochecer, medianoche y amanecer, y al volver a la sala. Antes solo los tenía al empezar otra partida o con el suceso `online` del navegador (los dibujos, también al volver a la sala), y `online` no salta si lo que cae es el servidor: un corte de unos 10 s podía dejar el resto de la partida sin música de noche. El anochecer cuenta porque lo que se pierde a mediodía hace falta 30 s después, no a medianoche.

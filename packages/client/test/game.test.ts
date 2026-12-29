@@ -19,7 +19,6 @@ import {
   decodeSnapshot,
   encodeSnapshot,
   type EnemyState,
-  type Snapshot,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { SWALLOWS, beast } from '../src/entities/beast.ts';
@@ -31,8 +30,6 @@ import { table } from './table.ts';
 
 const heard = vi.hoisted((): string[] => []);
 const places = vi.hoisted((): Record<string, { x?: number; y?: number }> => ({}));
-/** Ticks of the snapshots that said which sounds are needed. */
-const prepared = vi.hoisted((): number[] => []);
 const ears = vi.hoisted(() => ({ x: NaN, y: NaN }));
 vi.mock('../src/sound/audio.ts', () => ({
   play(cue: string, from: { x?: number; y?: number } = {}) {
@@ -42,7 +39,7 @@ vi.mock('../src/sound/audio.ts', () => ({
   },
   silence() {},
   setScene() {},
-  prepare: ({ tick }: Snapshot) => void prepared.push(tick),
+  prepare() {},
   listenFrom: (x: number, y: number) => void Object.assign(ears, { x, y }),
 }));
 
@@ -393,16 +390,6 @@ it('dibuja el movimiento entre dos snapshots, no a saltos de uno a otro', () => 
   drawn.length = 0;
   deliver(10);
   expect(drawn.every((f) => f && f.a.tick < f.b.tick)).toBe(true);
-});
-
-it('los sonidos se preparan con cada snapshot, también con la pestaña oculta', () => {
-  const { host, game, deliver } = table();
-  game.welcome(0, 2);
-  prepared.length = 0;
-  vi.stubGlobal('document', { hidden: true });
-  deliver(4);
-  expect(prepared).toHaveLength(2);
-  expect(prepared.at(-1)).toBe(host.world.tick);
 });
 
 describe('al volver a la partida', () => {

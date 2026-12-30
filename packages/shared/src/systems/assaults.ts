@@ -57,7 +57,7 @@ export function stepAssaults(w: World, wave: Wave): void {
   const count = wave.assault?.count ?? 0;
   const isDue = count < assaults.length && w.clock >= assaults[count].at - warns;
   const isOut = wave.assault !== null && wave.timer <= 0 && !isComing(wave, wave.assault);
-  if (isDue || (isOut && w.clock < until && isClear(w))) announce(w, wave);
+  if (w.clock < until && (isDue || (isOut && isClear(w)))) announce(w, wave);
   const { assault } = wave;
   if (!assault) return;
   // With the shell full they wait at the edge.

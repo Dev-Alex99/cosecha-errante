@@ -1,6 +1,6 @@
 import type { Renderer, Sprite } from 'pixi.js';
 import type { Assets } from '../art/atlas.ts';
-import { MEADOW } from '../entities/sky.ts';
+import { MEADOW, type Sky } from '../entities/sky.ts';
 import { Darkness } from './darkness.ts';
 import { GLOW } from './figure.ts';
 import type { Crowd } from './crowd.ts';
@@ -57,8 +57,8 @@ export class Lights {
     return this.shade.dark;
   }
 
-  begin(dt: number, night: boolean): void {
-    this.shade.begin(dt, night);
+  begin(dt: number, night: boolean, sky?: Sky): void {
+    this.shade.begin(dt, night, sky);
     this.shown = 0;
     for (const f of this.flashes) {
       if (f.left <= 0) continue;

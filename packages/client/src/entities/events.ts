@@ -74,6 +74,8 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
     sound: 'eaten',
   },
   [Ev.Slam]: slam,
+  // Those who climb are along the edge (`climbers`), and where they come from is also said (`assaultText`).
+  [Ev.Assault]: { show: (fx) => fx.jolt(1.5), clip: null, sound: 'assault' },
   // The sky changes by itself.
   [Ev.Night]: { show: null, clip: null, sound: 'night' },
   [Ev.Dawn]: { show: null, clip: null, sound: 'dawn' },

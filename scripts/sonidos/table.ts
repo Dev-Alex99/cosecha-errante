@@ -5,6 +5,7 @@ import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import { BED_OPENS } from '../../packages/client/src/entities/land.ts';
+import { pass } from '../../packages/client/src/entities/pass.ts';
 import { COMINGS, DEED_CARDS, PLAYER_CARDS, UPGRADED } from '../../packages/client/src/entities/player.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
@@ -56,6 +57,7 @@ export function rows(): Row[] {
   add('Bestia', BEAST_SOUNDS);
   acts('Bestia', { step: STEP, ...beast });
   acts('Caparazón', { bed: BED_OPENS });
+  acts('Paso', pass);
   add('Mejoras', { cradle: CRADLE.sound });
   add('Travesía', JOURNEY_SOUNDS);
   for (const [name, { sound }] of Object.entries(SCREEN_CARDS)) add('Interfaz', { [name]: sound });

@@ -1,4 +1,5 @@
 import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
+import { BUD, FLOWER, STALK } from '../badge.ts';
 import { noise } from '../paint.ts';
 import { INK, RAMPS, type Ramp } from '../palette.ts';
 import { PETALS, around, blossom, burst, wave } from '../parts.ts';
@@ -243,37 +244,6 @@ const cycle = (count: number, pose: (turn: number, frame: number) => Pose): Pose
 const blinking = (frame: number, when: number, otherwise: number): number =>
   frame === when ? 1 : frame === when + 1 ? 0.6 : otherwise;
 
-/** Pink, as nothing else of the interface: with its stem and its leaves, nobody takes it for a cross. */
-const STALK = {
-  o: PETALS.pink[1],
-  x: PETALS.pink[0],
-  y: RAMPS.straw[3],
-  s: RAMPS.leaf[2],
-  l: RAMPS.leaf[3],
-};
-const FLOWER = `
-.oo.oo.
-oooxooo
-ooyyyoo
-.xyyyx.
-.oo.oo.
-...s.l.
-.l.sll.
-.llsl..
-..ls...
-...s...`;
-const BUD = `
-...o...
-.o.o.x.
-.oooxx.
-.oooxx.
-..oxx..
-...s.l.
-.l.sll.
-.llsl..
-..ls...
-...s...`;
-
 export default {
   pack: 'start',
   size: SIZE,
@@ -327,6 +297,46 @@ export default {
         open: [0, 2, 6, 9, 9, 6, 2, 0, 0, 0, 0, 0][i],
       })),
       { ticks: 5, loop: true },
+    ),
+    /** At the pass by day: it breathes slowly, looks through the gate and back at whoever is on it. */
+    wait: clip(
+      cycle(12, (turn, i) => ({
+        dx: wave(turn) * 1.5,
+        dy: 2 + wave(turn) * 2.4,
+        look: [i < 5 ? 0.9 : i < 9 ? -0.7 : 0.3, i < 5 ? -0.2 : 0.1],
+        lid: i === 5 || i === 9 ? 1 : 0.32,
+        smile: 0.2,
+      })),
+      { ticks: [10, 10, 10, 10, 10, 3, 10, 10, 10, 3, 10, 10], loop: true },
+    ),
+    /** The last night: its head low and still, its eye wide open and going from one side to the other. */
+    brace: clip(
+      cycle(10, (turn, i) => ({
+        dx: -7 + wave(turn) * 1.2,
+        dy: 9 + wave(turn * 2) * 1.2,
+        look: [
+          [0.9, 0.9, 0.9, -0.2, -1, -1, -1, -0.2, 0.6, 0.9][i],
+          [-0.3, -0.3, 0, 0.4, 0.4, 0.2, -0.4, -0.5, -0.4, -0.3][i],
+        ],
+        lid: blinking(i, 7, 0.08),
+        open: i % 5 < 2 ? 2 : 0,
+      })),
+      { ticks: [9, 9, 9, 4, 9, 9, 9, 3, 4, 9], loop: true },
+    ),
+    /** It stops: its head goes on for a moment, comes back up and calls, and it lets the air out. */
+    halt: clip(
+      [
+        { dx: 8, dy: 6, lid: 0.2, look: [1, 0], open: 2 },
+        { dx: 11, dy: 10, lid: 0.5, look: [1, 0.3], open: 3 },
+        { dx: 3, dy: 3, lid: 0.3, look: [1, 0], open: 1 },
+        { dx: -4, dy: -7, lid: 0.7, look: [0.5, -1], open: 5 },
+        { dx: -2, dy: -13, lid: 1, open: 15 },
+        { dx: 1, dy: -14, lid: 1, open: 17 },
+        { dx: -1, dy: -13, lid: 1, open: 15 },
+        { dx: 1, dy: -8, lid: 0.8, look: [1, 0], open: 7 },
+        { dx: 1, dy: 0, lid: 0.4, look: [1, 0], open: 2 },
+      ],
+      { ticks: [4, 6, 4, 4, 9, 9, 9, 5, 7] },
     ),
     /** Without strength: its head hangs, and it only opens its eye now and then. */
     stop: clip(

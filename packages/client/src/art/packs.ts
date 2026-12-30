@@ -3,6 +3,7 @@ import type { PackName } from './drawing.ts';
 import type awakened from './packed/awakened.json' with { type: 'json' };
 import type day from './packed/day.json' with { type: 'json' };
 import type night from './packed/night.json' with { type: 'json' };
+import type pass from './packed/pass.json' with { type: 'json' };
 import type start from './packed/start.json' with { type: 'json' };
 import type { Written } from './sheet.ts';
 
@@ -12,6 +13,7 @@ interface Packed {
   day: typeof day;
   awakened: typeof awakened;
   night: typeof night;
+  pass: typeof pass;
 }
 
 /** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */

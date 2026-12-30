@@ -1,6 +1,7 @@
 import {
   BEAST,
   Deed,
+  Leg,
   Phase,
   TICK_RATE,
   helps,
@@ -13,6 +14,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { SWALLOWS, type Mood } from '../entities/beast.ts';
+import { ONWARD } from '../entities/pass.ts';
 
 /** The moment that is drawn: between two snapshots, from 0 (`a`) to 1 (`b`). */
 export interface Moment {
@@ -140,9 +142,38 @@ export function helpedBy({ b }: Moment, helper: PlayerView, x: number, y: number
 /** Ticks from one step of the beast to the next, at its usual pace. */
 const BEAST_STRIDE = (Math.PI / 1.7) * TICK_RATE;
 
+/** Those of the whole journey, if it did not slow down. */
+const JOURNEY = (BEAST.journey * TICK_RATE) / BEAST_STRIDE;
+/** The last ones, in which it slows down until it stops. */
+const BRAKES = 2;
+/** What it does not walk because of it. */
+const SHORT = BRAKES / 2;
+
 /** Steps the beast has taken by then, with decimals. Two of its feet touch the ground at each whole one. */
-export const stepsAt = ({ a, b, t }: Moment): number =>
-  (lerp(a.progress, b.progress, t) * BEAST.journey * TICK_RATE) / BEAST_STRIDE;
+export function stepsAt({ a, b, t }: Moment): number {
+  const left = (1 - lerp(a.progress, b.progress, t)) * JOURNEY;
+  return JOURNEY - (left < BRAKES ? left ** 2 / (2 * BRAKES) + SHORT : left);
+}
+/** The same at the pass. */
+export const ARRIVED = JOURNEY - SHORT;
+
+/** The steps that it takes past the end, once the last night is over. Nobody counts them but whoever looks. */
+export class Onward {
+  steps = 0;
+  private since = 0;
+
+  /** Whether it has already set off. */
+  get walks(): boolean {
+    return this.since > ONWARD.from;
+  }
+
+  pass({ phase }: Snapshot, seconds: number): number {
+    if (phase !== Phase.Won) return (this.since = this.steps = 0);
+    this.since += seconds;
+    const part = Math.max(0, Math.min(1, (this.since - ONWARD.from) / ONWARD.eases));
+    return (this.steps += (part * seconds * TICK_RATE) / BEAST_STRIDE);
+  }
+}
 
 /** Food under which it looks for something to eat. */
 const HUNGRY = 20;
@@ -158,10 +189,11 @@ export class Swallowed {
   }
 }
 
-export function moodOf({ phase, food, walk, content }: Snapshot, hurries: boolean): Mood {
+export function moodOf({ phase, food, walk, content, leg }: Snapshot, hurries: boolean): Mood {
   if (phase === Phase.Lobby) return 'rest';
   if (phase === Phase.Won) return 'arrive';
   if (phase === Phase.Lost) return 'die';
+  if (leg !== Leg.Road && food > 0) return food < HUNGRY ? 'hungry' : leg === Leg.LastNight ? 'brace' : 'wait';
   if (walk === 0) return 'stop';
   if (hurries) return 'run';
   if (food < HUNGRY) return 'hungry';

@@ -6,7 +6,11 @@ import { difference, estimate, isReal, type Estimate } from './stats.ts';
 
 export const measureTeam = ({ games }: Team, metric: Metric, z?: number): Estimate => {
   const { read, percentage } = metricDef(metric);
-  return estimate(games.map(read), percentage, z);
+  return estimate(
+    games.map(read).filter((value) => value !== null),
+    percentage,
+    z,
+  );
 };
 
 export interface Row extends Estimate {
@@ -28,7 +32,7 @@ export function judge(teams: readonly Team[], bands: Bands): Row[] {
       .flatMap((team) =>
         METRIC_NAMES.flatMap((metric) => {
           const band = bands[strategy]![team.players - 1][metric];
-          if (!band) return [];
+          if (!band || !has(team, metric)) return [];
           const e = measureTeam(team, metric);
           return { strategy, players: team.players, metric, band, ...e, ok: e.high >= band[0] && e.low <= band[1] };
         }),
@@ -104,10 +108,11 @@ export interface Move {
   size: number;
 }
 
-/** Whether the games of a team have a figure: another version of the bots may not measure it yet. */
-function has({ games }: Team, metric: Metric): boolean {
+/** Whether a team has a figure: another version of the bots may not measure it yet, or it did not happen in any game. */
+export function has({ games }: Team, metric: Metric): boolean {
   try {
-    return games.every((game) => Number.isFinite(metricDef(metric).read(game)));
+    const all = games.map((game) => metricDef(metric).read(game)).filter((value) => value !== null);
+    return all.length > 0 && all.every((value) => Number.isFinite(value));
   } catch {
     return false;
   }
@@ -118,7 +123,7 @@ export function compareVersions(before: readonly Team[], after: readonly Team[])
   return after.flatMap((team) => {
     const old = before.find((t) => t.strategy === team.strategy && t.players === team.players);
     if (!old) return [];
-    return METRIC_NAMES.filter((metric) => has(old, metric)).map((metric) => {
+    return METRIC_NAMES.filter((metric) => has(old, metric) && has(team, metric)).map((metric) => {
       const strict = difference(measureTeam(old, metric, Z_VERSIONS), measureTeam(team, metric, Z_VERSIONS));
       const a = measureTeam(old, metric),
         b = measureTeam(team, metric);

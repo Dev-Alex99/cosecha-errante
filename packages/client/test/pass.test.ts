@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ARENA_RX,
+  ARENA_RY,
+  BEAST,
+  EnemyKind,
+  Ev,
+  Leg,
+  Phase,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  type GameEvent,
+  type Snapshot,
+} from '@ce/shared';
+import { changesBetween, type Change } from '../src/changes.ts';
+import { PASS_NEWS, assaultText, climbers, pass, passedBetween } from '../src/entities/pass.ts';
+import { GOLDEN, LAST, MEADOW, skyOf } from '../src/entities/sky.ts';
+
+const see = (change: object = {}, prepare: (w: World) => void = () => {}): Snapshot => {
+  const w = new World(1);
+  w.addPlayer(0);
+  w.start();
+  w.enemies = [];
+  Object.assign(w, change);
+  prepare(w);
+  return decodeSnapshot(encodeSnapshot(w));
+};
+const at = (part: number, leg: Leg = Leg.Road): object => ({ distance: BEAST.journey * part, leg });
+const front = (x: number, y: number): GameEvent => ({ type: Ev.Assault, x, y, a: EnemyKind.Tick, target: 0 });
+const newsOf = (all: Change[]): unknown[] => all.flatMap(({ news }) => (news ? [news[0]] : []));
+
+describe('el paso', () => {
+  it('se anuncia una vez al acercarse, al llegar y cuando cae la última noche', () => {
+    const legs = [at(0.84), at(0.86), at(0.9), at(1, Leg.Pass), at(1, Leg.Pass)].map((s) => see(s));
+    legs.push(see({ ...at(1, Leg.LastNight), night: true }));
+    legs.push(see({ ...at(1, Leg.LastNight), night: true }));
+    const said = legs.slice(1).map((b, i) => passedBetween(legs[i], b)?.act ?? null);
+    expect(said).toEqual([pass.near, null, pass.arrive, null, pass.lastNight, null]);
+  });
+
+  it('a quien llega de noche le dice que después queda otra', () => {
+    const [road, there] = [at(0.99), at(1, Leg.Pass)].map((s) => see({ ...s, night: true }));
+    expect(passedBetween(road, there)?.news).toBe(PASS_NEWS.byNight);
+    expect(passedBetween(see(at(0.99)), see(at(1, Leg.Pass)))?.news).toBe(PASS_NEWS.byDay);
+  });
+
+  it('nadie que entra o vuelve con todo empezado oye que acaba de llegar', () => {
+    const there = see(at(1, Leg.Pass));
+    expect(passedBetween(there, there)).toBeNull();
+    // Neither does a game that starts again.
+    expect(passedBetween(see({ ...at(1, Leg.LastNight), night: true }), see(at(0)))).toBeNull();
+  });
+});
+
+describe('las oleadas de la última noche', () => {
+  it('dice por dónde vienen, y por todas partes cuando no hay un lado que mirar', () => {
+    const [right, left, up, down] = [front(ARENA_RX, 0), front(-ARENA_RX, 0), front(0, -ARENA_RY), front(0, ARENA_RY)];
+    expect(assaultText([right])).toBe('¡Vienen por la derecha!');
+    expect(assaultText([left, down])).toBe('¡Vienen por la izquierda y por abajo!');
+    // Twice from the same side is one side.
+    expect(assaultText([up, up])).toBe('¡Vienen por arriba!');
+    expect(assaultText([up, down, left, right, up, down])).toBe('¡Vienen por todas partes!');
+  });
+
+  it('se las ve trepar a lo largo del borde, y se dice una sola vez', () => {
+    for (const { x, y } of climbers(front(0, ARENA_RY)))
+      expect((x / ARENA_RX) ** 2 + (y / ARENA_RY) ** 2).toBeCloseTo(1);
+    const calm = see({ ...at(1, Leg.LastNight), night: true });
+    const coming = see({ ...at(1, Leg.LastNight), night: true }, (w) =>
+      w.events.push(front(ARENA_RX, 0), front(-ARENA_RX, 0)),
+    );
+    const all = changesBetween(calm, coming);
+    expect(newsOf(all)).toEqual(['¡Vienen por la derecha y por la izquierda!']);
+    expect(all.filter(({ act }) => act.clip === 'pass.horde')).toHaveLength(10);
+  });
+});
+
+describe('el amanecer con el que se gana', () => {
+  it('cada enemigo al que llega la luz la nota, y solo entonces', () => {
+    const kill = (w: World): void => void w.events.push({ type: Ev.Kill, x: 50, y: 20, a: EnemyKind.Tick, target: 0 });
+    const night = { ...at(1, Leg.LastNight), night: true };
+    const sunned = (phase: number): Change[] =>
+      changesBetween(see({ ...night, phase }), see({ ...night, phase }, kill)).filter(({ act }) => act === pass.sunned);
+    expect(sunned(Phase.Playing)).toEqual([]);
+    expect(sunned(Phase.Won)).toMatchObject([{ x: 50, y: 20 }]);
+  });
+
+  it('la última noche tiene su cielo, y al ganar se va en oro', () => {
+    expect(skyOf(null)).toBe(MEADOW);
+    expect(skyOf({ phase: Phase.Playing, leg: Leg.Pass })).toBe(MEADOW);
+    expect(skyOf({ phase: Phase.Playing, leg: Leg.LastNight })).toBe(LAST);
+    expect(skyOf({ phase: Phase.Lost, leg: Leg.LastNight })).toBe(LAST);
+    expect(skyOf({ phase: Phase.Won, leg: Leg.LastNight })).toBe(GOLDEN);
+    // The night does not change of colour in the middle.
+    expect(GOLDEN.night).toBe(LAST.night);
+  });
+});

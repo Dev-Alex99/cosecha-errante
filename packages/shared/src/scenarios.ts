@@ -43,13 +43,15 @@ function startWithBeds(w: World): void {
 }
 
 /** One bed per stage and one of its plots per crop, so that a single picture shows every plant. */
-function plantAll(w: World): void {
+function plantAll(w: World, restless = true): void {
   const rows: { stage: number; age: number }[] = [
     { stage: Stage.Dry, age: 0 },
     { stage: Stage.Growing, age: 0.7 },
     { stage: Stage.Ripe, age: 0.3 },
     { stage: Stage.Restless, age: 0.5 },
   ];
+  // Without the ones that are about to wake up there is something else to look at.
+  if (!restless) rows.length = 3;
   rows.forEach(({ stage, age }, row) => {
     for (const crop of Object.values(Crop)) {
       const def = CROPS[crop];
@@ -86,7 +88,7 @@ function atThePass(w: World, day = 4): void {
 }
 /** A team that has been farming until now: each one next to a bed. */
 function plantFor(w: World): void {
-  plantAll(w);
+  plantAll(w, false);
   [...w.players.keys()].forEach((id) => place(w, id, [90, -90, 110, -60][id], [40, -36, -44, 50][id]));
 }
 
@@ -148,7 +150,7 @@ export const SCENARIOS = {
       w.start();
       Object.assign(w, { enemies: [], food: 70, day: 4, clock: sec(15), distance: BEAST.journey - 8 });
       fillStore(w);
-      plantAll(w);
+      plantAll(w, false);
       place(w, 0, 200, 40);
     },
   },
@@ -184,7 +186,7 @@ export const SCENARIOS = {
     setUp: (w) => {
       w.start();
       atThePass(w);
-      plantAll(w);
+      plantAll(w, false);
       Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - sec(1) });
       surround(w, 16, 0.55, 0.95, HORDE);
       place(w, 0, 60, 30);

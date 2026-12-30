@@ -1,4 +1,4 @@
-import { BEAST, BOSSES, Phase, type Snapshot } from '@ce/shared';
+import { BEAST, Leg, Phase, type Snapshot } from '@ce/shared';
 import { OCCASIONS, type Occasion } from './sounds.ts';
 
 /**
@@ -7,10 +7,10 @@ import { OCCASIONS, type Occasion } from './sounds.ts';
  */
 const HALFWAY = 0.5;
 /**
- * The end is near when the beast has less than this part of its life, less than this food, or has walked this part of the
- * way. In 336 games of bots, what is heard then took at least 7 s more to come.
+ * The end is near when the beast has less than this part of its life, less than this food, or is
+ * already at the pass: from there, to win takes a whole night at least.
  */
-const NEAR_THE_END = { life: 0.9, food: 30, progress: 0.9 } as const;
+const NEAR_THE_END = { life: 0.9, food: 30 } as const;
 
 const isLate = ({ clock }: Snapshot): boolean => clock > HALFWAY;
 const isDark = ({ phase, night }: Snapshot): boolean => phase === Phase.Playing && night;
@@ -19,9 +19,10 @@ const isDark = ({ phase, night }: Snapshot): boolean => phase === Phase.Playing 
 const COMES: Readonly<Record<Occasion, (s: Snapshot) => boolean>> = {
   menu: () => true,
   game: () => true,
-  end: ({ beastHp, food, progress }) =>
-    beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || progress > NEAR_THE_END.progress,
-  boss: ({ day }) => BOSSES.some(({ def }) => def.night === day),
+  end: ({ beastHp, food, leg }) =>
+    beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road,
+  // It comes when the last night falls.
+  boss: ({ leg }) => leg !== Leg.Road,
   day: (s) => !isDark(s) || isLate(s),
   night: (s) => isDark(s) || (s.phase === Phase.Playing && isLate(s)),
 };

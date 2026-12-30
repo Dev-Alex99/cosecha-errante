@@ -4,6 +4,7 @@ import {
   CROPS,
   Crop,
   DAY_TICKS,
+  Leg,
   NIGHT_TICKS,
   Phase,
   SAP,
@@ -14,7 +15,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { SAP_NEWS, alarmText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
@@ -38,6 +39,9 @@ export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => docume
  * steps, of a quarter of a second and of one point. A little more than those two at the fastest pace.
  */
 const TREMBLE = 1;
+
+/** What the bar of the journey measures in each leg of it, and once it is over. */
+const ROUTE_NAMES = ['Travesía', 'Hasta la última noche', 'Hasta el amanecer', 'Travesía terminada'];
 
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
@@ -115,7 +119,16 @@ export class Hud {
       if (before !== undefined && s.phase === Phase.Playing) mark(v ? 'content' : 'discontent', this.flower);
     });
     this.bar('.bar.me', (p?.hp ?? 0) / 100, (p?.hp ?? 100) < 30, 'lifeLow');
-    this.set('route', Math.round(s.progress * 200) / 2, (v) => {
+    // At the pass there is no way left: the bar goes with the time to the last night, and then to the dawn that wins.
+    const won = s.phase === Phase.Won,
+      part = won ? 1 : s.leg === Leg.Road ? s.progress : s.leg === Leg.Pass && s.night ? 0 : s.clock;
+    this.set('leg', won ? 3 : s.leg, (v, before) => {
+      for (const [name, leg] of Object.entries({ pass: Leg.Pass, last: Leg.LastNight, won: 3 }))
+        $('#route').classList.toggle(name, v === leg);
+      $('#route').setAttribute('aria-label', ROUTE_NAMES[v]);
+      if (before !== undefined && v > 0) mark('leg', $('#route'));
+    });
+    this.set('route', Math.round(part * 200) / 2, (v) => {
       $('#route i').style.transform = `scaleX(${v / 100})`;
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));
     });
@@ -129,15 +142,10 @@ export class Hud {
       $('#route em').style.width = `${v}%`;
     });
     // It is promised only with that much to spare, and taken back when it is no longer true.
-    this.arrives = dusk >= BEAST.journey + (this.arrives ? 0 : TREMBLE);
+    this.arrives = s.leg === Leg.Road && dusk >= BEAST.journey + (this.arrives ? 0 : TREMBLE);
     this.set('arrives', this.arrives, (v) => $('#route').classList.toggle('arrives', v));
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
-    this.text(
-      '#clock',
-      s.food <= 0
-        ? '¡La bestia no camina: tiene hambre!'
-        : `${s.night ? 'Noche' : 'Día'} ${s.day} · ${s.night ? 'amanece' : 'anochece'} en ${left}s`,
-    );
+    this.text('#clock', clockText(s, left));
     this.text('#hint', hint);
     const alarm = alarmText(s);
     this.text('#alarm', alarm);

@@ -18,6 +18,7 @@ import {
 } from '../../packages/client/src/entities/index.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BED } from '../../packages/client/src/entities/land.ts';
+import { CLIMB, PASS_CLIPS, pass } from '../../packages/client/src/entities/pass.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
 import { FLOWERS, VIGOR } from '../../packages/client/src/entities/land.ts';
 import {
@@ -115,6 +116,9 @@ export function looks(): Look[] {
   add('Bestia', 'vigor', ofClip(VIGOR));
   add('Bestia', 'badge', ['beast.badge', 'beast.bud']);
   for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
+  add('Paso', 'land', [PASS_CLIPS.crag, PASS_CLIPS.gate, PASS_CLIPS.lit, ...ofClip(PASS_CLIPS.eyes)]);
+  add('Paso', 'assault', ofAct(CLIMB));
+  for (const [name, act] of Object.entries(pass)) add('Paso', name, ofAct(act));
   add('Caparazón', 'bed', [BED.breaks, BED.hem]);
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);

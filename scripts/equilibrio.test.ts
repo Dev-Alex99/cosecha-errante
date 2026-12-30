@@ -7,8 +7,8 @@ import { Biome, Difficulty, World } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
-import { alarms, compareVersions, contest, judge, twins } from './equilibrio/compare.ts';
-import { VariantsTable, biomesTable, movesReport, show, winsTable } from './equilibrio/report.ts';
+import { alarms, compareVersions, contest, has, judge, measureTeam, twins } from './equilibrio/compare.ts';
+import { VariantsTable, biomesTable, movesReport, show, usageTable, winsTable } from './equilibrio/report.ts';
 import { SHARED, hashAll, playAll, type Team } from './equilibrio/run.ts';
 import { difference, estimate, isReal } from './equilibrio/stats.ts';
 import { VariantMaker, readVariants } from './equilibrio/variants.ts';
@@ -58,6 +58,8 @@ const GAME: RunResult = {
   nests: 0,
   idle: 0,
   idleAtNight: 0,
+  waited: 0,
+  finale: null,
   together: 0,
   days: [1, 0, 0],
   lastNight: null,
@@ -312,6 +314,17 @@ describe('before and after', SLOW, () => {
     const metrics = (before: Team[]) => compareVersions(before, teams).map((move) => move.metric);
     const missing = ['cosechaMadura', 'cosechaInquieta', 'delSuelo', 'aLaVez'];
     expect(metrics(older)).toEqual(metrics(teams).filter((metric) => !missing.includes(metric)));
+  });
+
+  it('says how long they waited only for the games that got to the pass', () => {
+    const [team] = teamsWinning({ madura: [50] });
+    const finale = { night: 4, seconds: 45, crowd: 2, most: 9, quiet: 0.5, idle: 0.1, bites: 0, wounds: 0, downs: 0 };
+    const games = team.games.map((game, i) => (i % 2 ? game : { ...game, waited: 30 + (i % 4) * 5, finale }));
+    expect(measureTeam({ ...team, games }, 'espera').mean).toBeCloseTo(35, 0);
+    expect(measureTeam({ ...team, games }, 'finalVacio').mean).toBe(50);
+    // Nobody got there: it is not 0 s.
+    expect(has(team, 'espera')).toBe(false);
+    expect(usageTable([team])).toMatch(/espera +- /);
   });
 
   it('says that a figure changed only when it moves far more than chance would', () => {

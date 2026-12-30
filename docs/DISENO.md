@@ -25,7 +25,7 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | Pocas parcelas | 12 / 15 / 18 / 21 con 1 a 4, en bancales de tres | Qué plantar pasa a ser una elección. [Un bancal más por cada persona](#los-bancales-un-huerto-que-crece-con-el-equipo) |
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
 | Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
-| La noche depende de cuántos juegan | × 0,49 / 1 / 1,5 / 2 | En la normal, a cada persona le tocan los mismos enemigos que jugando solo |
+| La noche depende de cuántos juegan | × 0,42 / 0,85 / 1,3 / 1,7 | En la normal, a cada persona le tocan los mismos enemigos que jugando solo. Solo [la última noche](#la-última-noche-la-que-hay-que-superar) rompe esa regla |
 | Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
 **Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él, en nidos o por el borde, viene el 55% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.
@@ -47,12 +47,12 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 | Cultivo | Como arma | Alimenta | Además | Cuándo dárselo |
 |---|---|---|---|---|
 | Maíz | Ráfaga, y rebota en los nidos | 5 | Nada: es la comida | Cuando tiene hambre |
-| Chile | Quema de cerca | 4 | Corre un 25% más durante 4 s | Si por poco no llega antes de la próxima noche. Si no, guardarlo para disparar |
+| Chile | Quema de cerca | 4 | Corre un 25% más durante 4 s | Si por poco no llega al paso antes de la próxima noche. Si no, guardarlo para disparar |
 | Calabaza | Bomba | 15 | Le devuelve 4 de vida, de 240 | Cuando está herida |
 
 - **Dar varios chiles alarga la prisa, no la hace más fuerte,** hasta 12 s. Se multiplica con el paso de la bestia bien alimentada, y sin comida no corre. Parada, la prisa se gasta igual: dársela antes que de comer es tirarla.
 - **Curar solo devuelve lo perdido.** Es la única forma de recuperar vida de la bestia, y por eso es poca.
-- **Correr ahorra noches,** no segundos: lo que cuenta es llegar antes de que caiga la siguiente. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si nadie le da nada más que la haga correr. Cuenta la prisa solo mientras dure y el paso de bien alimentada solo hasta que se le pase, así que cada chile la adelanta lo que de verdad se gana con él. No cuenta con que se quede sin comida. Si llega antes, no hay luna y la meta brilla.
+- **Correr ahorra noches,** no segundos: quien llega al paso antes de que anochezca hace allí esa noche, que es la última; quien llega después tiene que esperar a la siguiente, que además viene más grande. En el paso ya no sirve, y la pista lo dice. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si nadie le da nada más que la haga correr. Cuenta la prisa solo mientras dure y el paso de bien alimentada solo hasta que se le pase, así que cada chile la adelanta lo que de verdad se gana con él. No cuenta con que se quede sin comida. Si llega antes, no hay luna y la meta brilla.
 - **Se nota sin leer nada.** Con prisa le late el corazón al doble, echa chispas por la nariz y levanta polvo; al curarse, del corazón brotan hojas. Junto a la boca, la pista dice qué hará lo que llevas en la mano.
 
 ## Una bestia contenta ayuda
@@ -76,6 +76,20 @@ Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esp
 - **Se abren entre todos:** lo que sale va a por el corazón, los cultivos y quien esté cerca, así que conviene estar juntos y con el almacén preparado.
 
 Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto.
+
+## La última noche: la que hay que superar
+Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera un momento. Ahora el camino acaba en **un paso entre montañas**, donde la bestia se para a esperar. **La noche que cae con ella allí es la última: al amanecer se gana.**
+
+- **Quien llega de noche no gana con ese amanecer.** Hay que superar entera una noche que empiece en el paso.
+- **La espera no es un castigo.** Parada come igual que andando, así que hay que seguir cosechando y dándole de comer; de día es también cuando se llena el almacén y se abren nidos. Si se queda sin comida, pierde vida como siempre.
+- **Llega en oleadas, y cada una avisa.** A los 5, 17 y 29 s, y antes si el caparazón queda limpio. Dos segundos y medio antes se las ve trepar por el borde, suena por ese lado y se lee por dónde vienen: por un sitio con una persona, por dos con más. La primera va a los cultivos, la segunda al corazón y la tercera, la grande, llega por todas partes. Desde el segundo 37 no se anuncia ninguna.
+- **A quien juega bien no le da respiro, y a quien no, no lo hunde.** Lo previsto es la mitad de lo que traería otra noche en la normal, y lo mismo en la alta. Lo demás solo viene cuando el equipo ya ha limpiado el caparazón, y cada vez más. Por eso aquí se rompe la regla de «los mismos enemigos por persona»: un equipo que limpia deprisa recibe más, porque es quien puede con ello.
+- **Frenar a propósito no compensa.** Por cada noche de más, lo que viene por el borde crece 2,5 veces.
+- **Se nota sin leer.** Un minuto antes de llegar, un cuerno y las primeras rocas. Al llegar, la bestia frena, clava las patas y llama, y entre dos pilares con un sol tallado se ve por dónde se sale. La barra pasa a enseñar lo que falta para la noche, con una luna al final, y luego para el amanecer, con un sol. Esa noche el cielo cae rojo, hay ojos en las rocas y la bestia agacha la cabeza.
+- **El amanecer que gana es el premio.** Los soles de los pilares se encienden, la luz barre el caparazón desde la cabeza y deshace a los enemigos que alcanza, vuelan pétalos y la bestia cruza el paso. Los resultados esperan a que se vea.
+- **Aquí vendrá el jefe:** los que declare el juego nacen cuando cae esa noche.
+
+En la normal casi todas las partidas llegan al paso el cuarto día, con entre 30 y 60 s para prepararse, y duran unos 7 minutos.
 
 ## Los biomas: cada día, otra apuesta
 Todos los días se jugaban igual. Cada día de viaje tendrá su bioma, que cambia **una** regla: cuándo compensa cosechar.
@@ -122,7 +136,7 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 ## Ritmo
 - **Día (60 s):** plantar, regar, cosechar, alimentar.
 - **Noche (45 s):** los parásitos suben al caparazón y van a por el corazón, los cultivos o los jugadores.
-- **Final:** ganas al completar el camino; pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
+- **Final:** ganas al amanecer de [la última noche](#la-última-noche-la-que-hay-que-superar), que cae cuando la bestia ya está en el paso; pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
 
 ## Contenido del prototipo
 
@@ -141,11 +155,11 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 ## Versión 1.0
 - 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-día-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
 - **Bifurcaciones:** cada amanecer el equipo vota por cuál de dos biomas seguir.
-- **Ganar** exige superar la última noche, con su jefe.
+- **La última noche** trae a su jefe.
 - **Mutaciones:** más mejoras entre las que ofrece la savia.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.
-- Partida objetivo: 25-35 minutos. La del prototipo dura unos 6.
+- Partida objetivo: 25-35 minutos. La del prototipo dura unos 7.
 
 ## Fuera de la 1.0
 Mundo abierto, romances, comercio, competitivo, cuentas de usuario y matchmaking público.

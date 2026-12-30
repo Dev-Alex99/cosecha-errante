@@ -3,11 +3,12 @@ import { clipsOf, type ClipArt } from '../src/art/atlas.ts';
 import awakened from '../src/art/packed/awakened.json' with { type: 'json' };
 import day from '../src/art/packed/day.json' with { type: 'json' };
 import night from '../src/art/packed/night.json' with { type: 'json' };
+import pass from '../src/art/packed/pass.json' with { type: 'json' };
 import start from '../src/art/packed/start.json' with { type: 'json' };
 import type { PackName } from '../src/art/drawing.ts';
 import type { Written } from '../src/art/sheet.ts';
 
-export const PACKED: Readonly<Record<PackName, Written>> = { start, day, awakened, night };
+export const PACKED: Readonly<Record<PackName, Written>> = { start, day, awakened, night, pass };
 
 /** Every clip of the game, as when all the packs have arrived. */
 export const packedClips = (source: TextureSource): Map<string, ClipArt> =>

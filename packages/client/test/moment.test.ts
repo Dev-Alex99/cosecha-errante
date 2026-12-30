@@ -4,6 +4,7 @@ import {
   Deed,
   ENEMIES,
   EnemyKind,
+  Leg,
   Phase,
   decodeSnapshot,
   encodeSnapshot,
@@ -12,7 +13,8 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { SWALLOWS } from '../src/entities/beast.ts';
-import { Swallowed, createDeed, deedAt, moodOf, stateAt, stepsAt } from '../src/render/moment.ts';
+import { ARRIVED, Onward, Swallowed, createDeed, deedAt, moodOf, stateAt, stepsAt } from '../src/render/moment.ts';
+import { ONWARD } from '../src/entities/pass.ts';
 
 const EVERY = 2;
 
@@ -130,6 +132,13 @@ describe('la bestia en el momento que se dibuja', () => {
     expect(phases.map((phase) => moodOf(see({ phase }), false))).toEqual(['rest', 'arrive', 'die']);
   });
 
+  it('en el paso espera, y no parece hambrienta por no andar', () => {
+    const at = (leg: Leg, food: number, hurries = false): string => moodOf(see({ leg, food }), hurries);
+    expect([90, 50, 20, 19, 0].map((food) => at(Leg.Pass, food))).toEqual(['wait', 'wait', 'wait', 'hungry', 'stop']);
+    expect([90, 19, 0].map((food) => at(Leg.LastNight, food))).toEqual(['brace', 'hungry', 'stop']);
+    expect(at(Leg.Pass, 50, true)).toBe('wait');
+  });
+
   it('no se la ve con prisa hasta que traga', () => {
     const hurry = new Swallowed();
     expect(hurry.seen(false, 100)).toBe(false);
@@ -142,6 +151,32 @@ describe('la bestia en el momento que se dibuja', () => {
     expect(hurry.seen(true, 150)).toBe(true);
     expect(hurry.seen(false, 200)).toBe(false);
     expect(hurry.seen(true, 201)).toBe(false);
+  });
+
+  it('frena al llegar, sin dar un salto ni volver atrás, y sigue cuando ya se ha ganado', () => {
+    const at = (progress: number): number => {
+      const s = { ...see({}), progress };
+      return stepsAt({ a: s, b: s, t: 1 });
+    };
+    const steps = Array.from({ length: 400 }, (_, i) => at(0.96 + (i / 399) * 0.04));
+    const paces = steps.slice(1).map((step, i) => step - steps[i]);
+    // Never faster than the one before.
+    paces.slice(1).forEach((pace, i) => expect(pace).toBeLessThanOrEqual(paces[i] + 1e-9));
+    expect(Math.min(...paces)).toBeGreaterThan(0);
+    expect(paces.at(-1)).toBeLessThan(paces[0] / 50);
+    expect(at(1)).toBeCloseTo(ARRIVED);
+
+    const onward = new Onward();
+    const won = see({ phase: Phase.Won });
+    expect(onward.pass(won, ONWARD.from)).toBe(0);
+    expect(onward.walks).toBe(false);
+    const [first, second] = [onward.pass(won, 0.5), onward.pass(won, 0.5)];
+    expect(first).toBeGreaterThan(0);
+    expect(second - first).toBeGreaterThan(first);
+    expect(onward.walks).toBe(true);
+    // Another game.
+    expect(onward.pass(see({}), 0.1)).toBe(0);
+    expect(onward.walks).toBe(false);
   });
 
   it('da pasos con lo que anda, y no con el tiempo que pasa', () => {

@@ -1,0 +1,32 @@
+# La última noche (issue #99)
+
+Cómo es hoy está en [el diseño](../../docs/DISENO.md#la-última-noche-la-que-hay-que-superar). Aquí, qué se midió y qué se descartó.
+
+- 2026-12-30, **la decisión es del propietario:** para ganar hay que superar la última noche. El jefe (#100) vendrá en ella; esta noche tenía que ser buena también sin él.
+- **Una noche más, sin tocar nada, hundía a quien empieza:** `medio`, solo en la normal, bajaba de su banda. Por eso las demás noches de la normal pasaron de × 0,49 / 1 / 1,5 / 2 a × 0,42 / 0,85 / 1,3 / 1,7.
+- **Más enemigos sin más no la llenan.** Con una noche corriente en el paso, `adaptativa` en la normal gana siempre y pasa entre el 46 y el 57% de esa noche sin nadie en el caparazón, y en la alta sigue en el techo:
+
+| `adaptativa`, en la última noche | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Normal, noche corriente: enemigos a la vez de media / % del tiempo sin ninguno | 1,1 / 46 | 1,3 / 51 | 1,5 / 55 | 1,8 / 55 |
+| Normal, con oleadas | 1,3 / 38 | 3,7 / 28 | 5,9 / 25 | 7,5 / 23 |
+| Alta, noche corriente: % de victorias | 97 | 90 | 100 | 95 |
+| Alta, con oleadas | 93 | 94 | 93 | 83 |
+
+- **Lo que funcionó: que la siguiente oleada dependa de haber limpiado la anterior.** Quien no limpia nunca ve las de más. Por eso `medio`, solo, sigue en su banda (64%) mientras el que juega bien pasa miedo.
+- **La regla de «los mismos por persona» se rompe solo aquí,** y solo por esas oleadas de más, que en equipo son mayores (× 0,6 y no × 0,4) porque un equipo limpia antes.
+- **Frenar salía a cuenta** si la noche tardía era como las demás: más tiempo de granja, la misma noche. Con × 2,5 por cada noche de retraso, `frena` gana en la alta 47 47 40 42.
+- **El chile vuelve a importar en equipo.** Con llegar como única meta, `sinChile` empataba con `adaptativa` ([por qué](a-biome-a-day.md#el-bot-plantaba-mal)). Ahora, en la alta, 97 85 82 70 frente a 93 94 93 83: solo, sigue dando igual.
+- **Lo que se acepta:** quien empieza en equipo (`aLoMismo`) gana menos que antes: 12 17 2 frente a 19 30 6. Ya perdía casi siempre por sus propias plantas (#130), y ahora la partida dura una noche más.
+- **`medio` en la alta** pasa de 22 y 67 a 6 y 16 con 3 y 4 jugadores: la alta vuelve a ser para quien mira la partida.
+
+Cifras de la alta: 100 partidas, semilla 1. Las de `medio` y `aLoMismo`, 1000 y 2000.
+
+## Lo que se vio al dibujarla
+
+- **Una sola mancha de garras por cada sitio del que vienen parecía un ciempiés** cruzado sobre el caparazón. Se repartió en cinco grupos pequeños que siguen la curva del borde.
+- **Avisos que llegan con la noche ya ganada** tapaban el amanecer. Desde el segundo 37 no se anuncia ninguna oleada, tampoco las previstas.
+- **La luz del amanecer, fija, dejaba el día lavado.** Crece, barre y se va.
+- **Una bestia parada parecía hambrienta,** porque no andar solo pasaba sin comida. Tiene dos posturas propias, esperar y aguantar.
+
+Relacionado: [biomas y última noche](biomes-and-last-night.md), [más huertos cuanta más gente](beds-by-team.md), [cada día, un bioma](a-biome-a-day.md).

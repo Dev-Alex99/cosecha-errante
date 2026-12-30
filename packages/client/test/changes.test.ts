@@ -372,7 +372,7 @@ describe('los bancales que se abren', () => {
     expect(rest).toEqual([]);
     expect(third).toMatchObject({ beds: 15 / BED_PLOTS, ...PLOTS[16] });
     // It is said once there is nothing left to see.
-    expect(all.filter(({ news }) => news).map(({ act, news }) => [news, act.after])).toEqual([[BED_NEWS, BED.lasts]]);
+    expect(all.filter(({ news }) => news).map(({ act, news }) => [news, act.after])).toEqual([[[BED_NEWS], BED.lasts]]);
     expect(
       opened(
         after(w, () => {

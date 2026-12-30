@@ -18,6 +18,7 @@ import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from './entities/land.ts';
+import { assaultText, climbers, pass, passedBetween } from './entities/pass.ts';
 import { COMINGS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import type { View } from './render/view.ts';
@@ -33,8 +34,8 @@ export interface Change {
   born?: number;
   /** The first of the beds that open now. */
   beds?: number;
-  /** What the screen says about it. */
-  news?: string;
+  /** What the screen says about it, and for how many seconds. */
+  news?: readonly [text: string, seconds?: number];
   /** What it teaches, if nothing more urgent is being said. */
   tip?: string;
 }
@@ -64,7 +65,10 @@ export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
     loot(a, b, all);
     shots(a, b, all);
     ofBeast(a, b, all);
+    ofPass(a, b, all);
   }
+  if (b.phase === Phase.Won)
+    for (const { type, x, y } of b.events) if (type === Ev.Kill) all.push({ act: pass.sunned, x, y, a: 0 });
   return all;
 }
 
@@ -91,7 +95,7 @@ function beds(a: Snapshot, b: Snapshot, all: Change[]): void {
   }
   // At the start everybody is looking, and nothing else has happened yet.
   if (a.phase !== Phase.Playing || b.plots.length <= before) return;
-  all.push({ act: { ...UNSEEN, after: after + BED.lasts }, x: 0, y: 0, a: 0, news: BED_NEWS });
+  all.push({ act: { ...UNSEEN, after: after + BED.lasts }, x: 0, y: 0, a: 0, news: [BED_NEWS] });
 }
 
 /** Opens them and says it, but never while there is one opening: the words would be on top of it. */
@@ -109,7 +113,7 @@ export class BedNews {
     // What was going to be said of those before is left to the ones that open now, which bring their own.
     const opening = tick >= this.openedAt && tick < this.openedAt + BED.lasts;
     if (opening) return;
-    if (news) hud.banner(news);
+    if (news) hud.banner(...news);
     if (tip) hud.tip(tip);
   }
 }
@@ -175,6 +179,14 @@ function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (b.beastHp > a.beastHp) add(beast.heal, HEART);
   // The blows against the heart have their own event.
   if (a.beastHp - b.beastHp > PAIN && !b.events.some(({ type }) => type === Ev.HeartHurt)) add(beast.pain);
+}
+
+/** Where the journey is, and the next assault, which may come from a side that is not on the screen. */
+function ofPass(a: Snapshot, b: Snapshot, all: Change[]): void {
+  const passed = b.phase === Phase.Playing ? passedBetween(a, b) : null;
+  if (passed) all.push({ ...change(passed.act), news: passed.news });
+  const fronts = b.events.filter(({ type }) => type === Ev.Assault);
+  if (fronts.length > 0) all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] }, ...fronts.flatMap(climbers));
 }
 
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>

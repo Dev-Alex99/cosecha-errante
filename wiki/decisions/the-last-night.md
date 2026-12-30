@@ -17,10 +17,13 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#la-última-noche-la-que-
 - **La regla de «los mismos por persona» se rompe solo aquí,** y solo por esas oleadas de más, que en equipo son mayores (× 0,6 y no × 0,4) porque un equipo limpia antes.
 - **Frenar salía a cuenta** si la noche tardía era como las demás: más tiempo de granja, la misma noche. Con × 2,5 por cada noche de retraso, `frena` gana en la alta 47 47 40 42.
 - **El chile vuelve a importar en equipo.** Con llegar como única meta, `sinChile` empataba con `adaptativa` ([por qué](a-biome-a-day.md#el-bot-plantaba-mal)). Ahora, en la alta, 97 85 82 70 frente a 93 94 93 83: solo, sigue dando igual.
-- **Lo que se acepta:** quien empieza en equipo (`aLoMismo`) gana menos que antes: 12 17 2 frente a 19 30 6. Ya perdía casi siempre por sus propias plantas (#130), y ahora la partida dura una noche más.
+- **Quien empieza en equipo perdía mucho antes de llegar.** Con una noche más, `aLoMismo` bajaba de 19 30 6 a 12 17 2 con 2, 3 y 4 en la normal. No era el paso: con 4, el 69% de las partidas acababa la primera noche (78% en `main`). De la vida que se pierde esa noche, dos tercios son mordiscos de parásitos, una cuarta parte de plantas despiertas y menos de una décima parte hambre.
+- **La causa era la vida de la bestia.** Los enemigos crecen con el equipo y la vida no, así que cada descuido costaba lo mismo y había cuatro veces más. En la normal, el mordisco se reparte entre los que juegan (× 1 / 0,5 / 0,33 / 0,25). `aLoMismo` gana 44 68 39 (1000 partidas) y 43 64 39 con otra semilla (400), y solo no cambia nada.
+- **El miedo sigue,** porque vienen los mismos: con `adaptativa`, los enemigos a la vez, el tiempo sin ninguno, las heridas y las caídas de la última noche son idénticos. Los mordiscos de esa noche le quitan de 7 a 10 de vida, y no de 11 a 17.
+- **Se descartó** que la última noche mordiera entero (33 37 16): el miedo medido no aumentaba y perdían quienes empiezan. Dejar las oleadas previstas en la mitad tampoco bastaba: 16 25 1.
 - **`medio` en la alta** pasa de 22 y 67 a 6 y 16 con 3 y 4 jugadores: la alta vuelve a ser para quien mira la partida.
 
-Cifras de la alta: 100 partidas, semilla 1. Las de `medio` y `aLoMismo`, 1000 y 2000.
+Cifras de la alta: 100 partidas, semilla 1. Las de `medio`, 1000 y 2000.
 
 ## Lo que se vio al dibujarla
 

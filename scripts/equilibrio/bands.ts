@@ -13,7 +13,7 @@ export const BANDS_ORIGIN =
 
 /**
  * Only one is the DESIGN TARGET: who plays alone without a plan wins from 60 to 75% of the
- * times (docs/DISENO.md). A bigger team gets as many enemies for each one, so it wins more, and nobody has to bring that
+ * times (docs/DISENO.md). A bigger team gets as many enemies for each one and shares out the bites, so it wins more, and nobody has to bring that
  * down. The rest is what the game gave on 2026-12-30, the mean of 1000 games with room around it, and only says that the
  * balance has moved: also those of `aLoMismo`, the beginners, whose own plants beat them (issue #130). A metric without a
  * band is shown but not judged.
@@ -29,29 +29,29 @@ const NORMAL: Bands = {
       despertadas: [3.7, 7.1],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 420 s, 193, 133, 19.2, 0
+    // Measured: 100%, 420 s, 220, 133, 19.2, 0
     {
       victorias: [94, 100],
       segundos: [410, 430],
-      vidaBestia: [175, 211],
+      vidaBestia: [202, 238],
       bajas: [120, 146],
       despertadas: [16.4, 22],
       caidas: [0, 0.4],
     },
-    // Measured: 99%, 420 s, 197, 197, 12.6, 0
+    // Measured: 100%, 420 s, 226, 197, 12.6, 0
     {
       victorias: [94, 100],
       segundos: [410, 430],
-      vidaBestia: [179, 215],
+      vidaBestia: [208, 240],
       bajas: [180, 214],
       despertadas: [10.6, 14.6],
       caidas: [0, 0.4],
     },
-    // Measured: 99%, 420 s, 198, 262, 11.6, 0
+    // Measured: 100%, 420 s, 230, 262, 11.6, 0
     {
       victorias: [94, 100],
       segundos: [410, 430],
-      vidaBestia: [180, 216],
+      vidaBestia: [212, 240],
       bajas: [240, 284],
       despertadas: [9.7, 13.5],
       caidas: [0, 0.4],
@@ -61,12 +61,12 @@ const NORMAL: Bands = {
     // Measured: 79%, 407 s, 12.6, 59. Without the help of a content beast it was 51%, but with `contentGrowth` at 1.005 or
     // at 0.96 it is more than 80% too: the times of this bot and of the plants fall in step, and every seed has the same.
     { victorias: [72, 86], segundos: [394, 420], despertadas: [10.7, 14.5], bajas: [51, 67] },
-    // Measured: 12%, 242 s, 14.2, 57
-    { victorias: [5, 19], segundos: [222, 262], despertadas: [12, 16.4], bajas: [48, 66] },
-    // Measured: 17%, 293 s, 20.6, 107
-    { victorias: [10, 24], segundos: [273, 313], despertadas: [18.3, 22.9], bajas: [95, 119] },
-    // Measured: 2%, 137 s, 13.3, 48
-    { victorias: [0, 9], segundos: [120, 154], despertadas: [11.2, 15.4], bajas: [38, 58] },
+    // Measured: 44%, 311 s, 19.1, 82
+    { victorias: [37, 51], segundos: [291, 331], despertadas: [16.9, 21.3], bajas: [73, 91] },
+    // Measured: 68%, 381 s, 26.8, 153
+    { victorias: [61, 75], segundos: [361, 401], despertadas: [24.5, 29.1], bajas: [141, 165] },
+    // Measured: 39%, 344 s, 27.3, 169
+    { victorias: [32, 46], segundos: [324, 364], despertadas: [25.2, 29.4], bajas: [155, 183] },
   ],
 };
 

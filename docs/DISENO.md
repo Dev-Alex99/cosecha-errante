@@ -26,6 +26,7 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
 | Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
 | La noche depende de cuántos juegan | × 0,42 / 0,85 / 1,3 / 1,7 | En la normal, a cada persona le tocan los mismos enemigos que jugando solo. Solo [la última noche](#la-última-noche-la-que-hay-que-superar) rompe esa regla |
+| Un mordisco en el corazón se reparte | × 1 / 0,5 / 0,33 / 0,25 en la normal | Con más gente vienen más enemigos, pero la bestia tiene la misma vida: entero, un equipo que empieza perdía ya la primera noche. En la alta duele siempre entero |
 | Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
 **Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él, en nidos o por el borde, viene el 55% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.

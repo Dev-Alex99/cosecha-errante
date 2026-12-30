@@ -1,4 +1,4 @@
-import { AWAKENED, DT, HEART_RADIUS, PLAYER, sec } from '../../config.ts';
+import { AWAKENED, BEAST, DT, HEART_RADIUS, PLAYER, forTeam, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import type { EnemyState, ShotBirth } from '../defs.ts';
@@ -59,7 +59,11 @@ export function bite<State extends string>(
 export function attackHeart<State extends string>(w: World, e: Enemy<State | Common>): void {
   const { radius, damage } = w.defOf(e);
   if (!bite(w, e, 0, 0, HEART_RADIUS + radius + 3)) return;
-  w.hurtBeast(damage);
+  biteHeart(w, damage);
+}
+
+function biteHeart(w: World, damage: number): void {
+  w.hurtBeast(damage * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers()));
   w.emit(Ev.HeartHurt, 0, 0, 0);
 }
 
@@ -81,8 +85,7 @@ export function goLoose<State extends string>(w: World, e: Enemy<State | Loose |
     if (e.age < LOOSE.gnaw.ticks) return true;
     enter(e, 'loose');
     e.cooldown = sec(0.8);
-    w.hurtBeast(AWAKENED.bite);
-    w.emit(Ev.HeartHurt, 0, 0, 0);
+    biteHeart(w, AWAKENED.bite);
     return true;
   }
   const alone = w.nearestPlayer(e.x, e.y).d > AWAKENED.leash;

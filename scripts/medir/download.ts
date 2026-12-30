@@ -14,8 +14,8 @@ const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
 /** For all the drawings and sounds to arrive, in ms. */
 const PATIENCE = 20_000;
 
-/** Those that come later: when a game starts, and when the beast gets to each biome. */
-const LATER = [...PACKS.slice(1), ...BIOME_PACKS];
+/** Those that come when a game starts. The one of each biome, when the beast gets there. */
+const LATER = PACKS.slice(1);
 
 /** Files of sounds that are asked for as soon as a game starts, and those that are only for some games. */
 const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
@@ -84,9 +84,9 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     await page.click('#solo');
     // They come one after another, and a slow machine takes its time to decode each one: a quiet network is not the end.
     const files = Object.entries(readManifest()?.files ?? {});
-    const arrive = async (occasions: readonly Occasion[]): Promise<void> => {
+    const arrive = async (occasions: readonly Occasion[], drawings: readonly string[]): Promise<void> => {
       const missing = (): string[] => [
-        ...LATER.filter((name) => !packs.has(name)),
+        ...drawings.filter((name) => !packs.has(name)),
         ...files.flatMap(([file, occasion]) => (occasions.includes(occasion) && !sounds.has(file) ? file : [])),
       ];
       const limit = performance.now() + PATIENCE;
@@ -94,15 +94,19 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
       await page.waitForNetworkIdle({ idleTime: 300 });
       if (missing().length > 0) problems.push(`no han llegado ${missing().join(', ')}`);
     };
-    await arrive(AT_FIRST);
-    // Nobody plays here until the night falls or the boss comes. What the game would ask for then is asked for now, in
+    await arrive(AT_FIRST, LATER);
+    const before = BIOME_PACKS.filter((name) => packs.has(name));
+    if (before.length > 1) problems.push(`han llegado biomas que aún no hacían falta: ${before.join(', ')}`);
+    // Nobody plays here until the night falls, the boss comes or the beast gets to another biome. What the game would ask for then is asked for now, in
     // the same format.
     const format = extname([...paths.values()].find((path) => AUDIO.test(extname(path))) ?? '');
     const rest = readdirSync(join(dist, 'assets')).filter(
-      (name) => extname(name) === format && files.some(([file]) => file === nameOf(name) && !sounds.has(file)),
+      (name) =>
+        (extname(name) === format && files.some(([file]) => file === nameOf(name) && !sounds.has(file))) ||
+        (ART.test(extname(name)) && BIOME_PACKS.some((pack) => pack === nameOf(name) && !packs.has(pack))),
     );
     await page.evaluate((all) => all.forEach((name) => void fetch(`/assets/${name}`)), rest);
-    await arrive(OCCASIONS);
+    await arrive(OCCASIONS, [...LATER, ...BIOME_PACKS]);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
     const when = new Map(files);
     const weigh = (counts: (occasion: Occasion | undefined) => boolean): number =>
@@ -112,7 +116,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const each = (occasions: readonly Occasion[]): string =>
       occasions.map((occasion) => `${NAMES[occasion]} ${heardIn([occasion]).toFixed(0)}`).join(' · ');
     const usual = OCCASIONS.filter((occasion) => !RARE.includes(occasion));
-    const later = LATER.map((name) => ({ name, size: packs.get(name)! }));
+    const later = [...LATER, ...BIOME_PACKS].map((name) => ({ name, size: packs.get(name)! }));
     return {
       code: { value: kB.code },
       art: { value: art },

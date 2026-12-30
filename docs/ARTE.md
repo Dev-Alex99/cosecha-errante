@@ -176,6 +176,25 @@ Un bioma son tres archivos con su nombre y su línea en cada registro. El motor 
 - **Míralo** de día, al anochecer y de noche con `pnpm ver granja --bioma hielo`, y el paso con `--pasos "bioma:volcan rafaga:12:1500:todo"`. Jugando, `pnpm dev` y `?bioma=bosque,hielo&cada=40` en la dirección, solo.
 - **Mide** con `pnpm medir biomas` y `pnpm luz <bioma>`.
 
+## La interfaz
+
+Todo lo que se lee en pantalla sale de la bestia: raíces, hojas, flores y letras de madera. Las piezas están en `packages/client/src/growth/` y sirven también para el menú, la sala y el final.
+
+| Pieza | Para qué |
+|---|---|
+| `Growth` (`brush.ts`) | El pincel: raíces, hojas, flores y puntos. Cada píxel sabe cuándo sale, así que crecer es copiar los que ya tocan |
+| `carve` (`letters.ts`) | Una palabra de madera, a cualquier tamaño. Mayúsculas, números y ¡! |
+| `Living` y `still` (`living.ts`) | Un lienzo de la página que crece o se retira, y uno que ya está entero |
+| `pieces.ts` | Los colores de cada cosa y la hoja sobre la que se escribe (`--leaf`, `--leaf-lit`, `--leaf-red`) |
+| `scatter` (`bits.ts`) | Pétalos y migas que caen de algo. Se declara en `SCREEN_CARDS`, con `bits` |
+
+- **Lo que se lee es texto de la página,** nunca un dibujo. Un lienzo es adorno, y lo que dice en grande `#title` lo dice también `#banner` a quien escucha.
+- **Se pinta cuando cambia algo,** no en cada cuadro. Lo que se mueve siempre (la savia, el latido) lo mueve `style.css`, solo con `transform`.
+- **Cuánto queda no lo dice el color:** la parte seca de una raíz es más delgada, y una hoja que falta ya no está.
+- **Las flores de la interfaz no tienen cara.** La flor con cara es la de una planta que va a despertar.
+- **Las letras grandes son para los momentos:** la noche, el día, el bioma, el paso, la última noche y el amanecer. Lo que pasa en plena pelea va en texto, y lo que explica algo, en una hoja.
+- **Un píxel de la interfaz** mide `--px`, menos en ventanas bajas o estrechas. Para otro tamaño se cambia eso, no el dibujo.
+
 ## Antes de darlo por terminado
 
 1. **En tira:** `pnpm ver clip <nombre>`. Tapa el nombre: ¿se entiende qué hace? ¿Algún fotograma sobra, salta o es igual a otro?

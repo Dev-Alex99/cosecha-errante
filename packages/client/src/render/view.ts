@@ -5,6 +5,7 @@ import { buildAssets, type Assets } from '../art/atlas.ts';
 import { PACKS } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
 import { Later } from '../download.ts';
+import { routeOf } from '../entities/biomes.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/player.ts';
@@ -38,6 +39,7 @@ export class View {
   private camX = -160;
   private camY = 0;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly route = routeOf(location.search);
   private readonly root = new Container();
   private readonly layers = new Layers();
   private scene!: Scene;
@@ -76,6 +78,7 @@ export class View {
     await Promise.all([ready, first]);
     host.append(this.app.canvas);
     this.assets = buildAssets(await first);
+    for (const { name } of new Set(this.route?.biomes)) this.assets.add(await loadPack(name));
     this.build();
   }
 
@@ -94,7 +97,7 @@ export class View {
       frame: 0,
     };
     this.farm = new Farm(this.scene);
-    this.beast = new Beast(this.scene, ground);
+    this.beast = new Beast(this.scene, ground, this.route);
     this.lanterns = new Lanterns(this.scene);
     this.players = new Players(this.scene);
     this.enemies = new Enemies(this.scene);
@@ -122,6 +125,7 @@ export class View {
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
     this.scale = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
+    if (this.route?.far) this.scale = Math.max(1, Math.round((innerWidth * resolution) / 1280)) / resolution;
     this.root.scale.set(this.scale);
   }
 
@@ -146,7 +150,7 @@ export class View {
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h);
     lights.begin(dt, f?.b.night ?? false);
-    this.beast.draw(dt, f, this.camY, w, h);
+    this.beast.draw(dt, f, this.camX, this.camY, w, h);
     this.lanterns.draw();
     if (f) {
       this.farm.drawPlots(f);
@@ -172,7 +176,8 @@ export class View {
     const { fx } = this.scene;
     let tx = menuCenter(w),
       ty = 0;
-    if (f) {
+    if (this.route?.far) tx = 46;
+    else if (f) {
       tx = f.x + Math.cos(f.aim) * 16;
       ty = f.y + Math.sin(f.aim) * 10;
       const { left, right } = lastSeen(f.x),

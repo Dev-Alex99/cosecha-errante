@@ -40,7 +40,8 @@ export class Shade {
   count = 0;
   /** What is left of the colour of a body where no light reaches. */
   private least = WHITE;
-  private readonly sky: Sky;
+  /** It can change on the way: see `Lights.under`. */
+  sky: Sky;
 
   constructor(sky: Sky) {
     this.sky = sky;

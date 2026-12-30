@@ -78,6 +78,8 @@ function compiles({ gl }: WebGLRenderer, { vertex = '', fragment = '' }: GlProgr
 interface Veil {
   /** The part of the world on the screen, from a corner in whole units. */
   draw(shade: Shade, x: number, y: number, width: number, height: number): void;
+  /** What gives light by itself without being a round one. */
+  shine?(what: Container): void;
 }
 
 /** One sprite for each light that is on. */
@@ -152,6 +154,10 @@ class LightMap implements Veil {
     layer.addChild(mesh);
   }
 
+  shine(what: Container): void {
+    this.lights.addChildAt(what, 0);
+  }
+
   draw(shade: Shade, x: number, y: number, width: number, height: number): void {
     if (this.map.width !== width || this.map.height !== height) this.map.resize(width, height);
     this.lights.position.set(-x, -y);
@@ -201,6 +207,10 @@ export class Darkness {
     this.veil = compiles(renderer as WebGLRenderer, program)
       ? new LightMap(renderer, layer, program)
       : new PlainVeil(layer);
+  }
+
+  shine(what: Container): void {
+    this.veil.shine?.(what);
   }
 
   draw(shade: Shade, left: number, top: number, width: number, height: number): void {

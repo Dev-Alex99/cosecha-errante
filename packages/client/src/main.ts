@@ -10,6 +10,7 @@ import {
   type ServerMessage,
 } from '@ce/shared';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
+import { keepRoute } from './entities/biomes.ts';
 import { Game } from './game.ts';
 import { $, Hud, mark } from './hud.ts';
 import { Controls, isKey, keyName, type Action } from './input.ts';
@@ -53,6 +54,8 @@ const askForMouse = (): void => {
 for (const pointer of [touch, mouse]) pointer.addEventListener('change', askForMouse);
 askForMouse();
 
+// On the snow, the words of the interface need their line of ink.
+document.body.classList.toggle('biome', keepRoute(location.search) !== '');
 const view = new View();
 try {
   await view.init($('#stage'));
@@ -134,7 +137,7 @@ function showLobby(phase: number): void {
           ? ['Jugar solo', 'Elige cómo quieres la travesía.', 'Zarpar']
           : [
               `Sala ${code}`,
-              `Comparte el código o este enlace:\n${new URL(`?sala=${code}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
+              `Comparte el código o este enlace:\n${new URL(`?sala=${code}${keepRoute(location.search)}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
               'Zarpar',
             ];
   $('#lobbyTitle').textContent = title;
@@ -197,7 +200,7 @@ function connect(link: Link, open: () => void, returning = false): void {
       $('#hud').hidden = false;
       if (code) {
         askDifficulty(link);
-        history.replaceState(null, '', `?sala=${code}`);
+        history.replaceState(null, '', `?sala=${code}${keepRoute(location.search)}`);
       }
       // Also when it comes back. The sounds that nobody gave up follow the game, each one before its moment: see `prepare`.
       askAgain();

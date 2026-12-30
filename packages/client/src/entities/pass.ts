@@ -147,7 +147,7 @@ export function passedBetween(a: Snapshot, b: Snapshot): { act: Act; news: News 
   if (a.leg === Leg.Road && b.leg === Leg.Pass)
     return { act: pass.arrive, news: b.night ? PASS_NEWS.byNight : PASS_NEWS.byDay };
   if (a.leg !== Leg.LastNight && b.leg === Leg.LastNight) return { act: pass.lastNight, news: PASS_NEWS.lastNight };
-  if (b.leg === Leg.Road && a.progress < NEAR && b.progress >= NEAR) return { act: pass.near, news: PASS_NEWS.near };
+  if (a.progress < NEAR && b.progress >= NEAR) return { act: pass.near, news: PASS_NEWS.near };
   return null;
 }
 

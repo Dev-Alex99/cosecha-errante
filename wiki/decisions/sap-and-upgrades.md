@@ -1,4 +1,4 @@
-# Savia y mejoras (issue #94)
+# Savia y mejoras (issues #94 y #95)
 
 Cómo son hoy está en [el diseño](../../docs/DISENO.md#savia-elegir-una-mejora-de-tres). Aquí, qué se midió.
 
@@ -22,5 +22,33 @@ Qué parte de la ráfaga atraviesa y qué le queda al grano para el segundo (`me
 - Con 2 jugadores `medio` es muy sensible a esto: bastan los seis granos con un cuarto del daño para pasar de 54 a 63.
 - Dejar que todo despierte junta 54 savias, seis veces lo que hace falta para las tres mejoras, y aun así pierde: la savia no paga lo que cuestan las plantas sueltas.
 - No elegir nunca pierde poco: de 3 a 5 puntos con 3 y 4 jugadores, y nada en solitario. Las mejoras ayudan, pero no deciden la partida.
+
+## Las tres de granja (issue #95)
+
+- 2026-12-30, **tres umbrales y no cuatro.** Con seis mejoras, el issue hablaba de una cuarta elección. Se probó una a las 14 savias (antes de la bestia contenta): `medio` solo hace 1,2 elecciones por partida, `adaptativa` de 2,1 a 3 en la normal, y en la alta las victorias no cambiaban. Con tres, cada persona acaba con la mitad de las mejoras y dos personas pueden acabar distintas.
+- 2026-12-30, **lo que se descartó** ya en el issue: mejorar lo que aplastan las plantas despiertas.
+- **Ninguna regla fija gana a `adaptativa`** en la alta, 200 partidas por casilla, semilla 0, de 1 a 4 jugadores. Con 2, donde la tabla separa más, elegir solo granja empata con ella; elegir solo armas pierde 7 puntos:
+
+| Victorias (%) | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| `adaptativa` | 98 | 97 | 100 | 100 |
+| `soloGranja` | 98 | 98 | 100 | 100 |
+| `soloArmas` | 96 | 90 | 100 | 98 |
+| `sinMejoras` | 96 | 83 | 98 | 95 |
+
+- **Qué elige `adaptativa`** en esas partidas, en % de jugadores que acaban con cada una. Ninguna sale siempre ni nunca, pero con 3 y 4 casi todos acaban con las tres de granja: en equipo falta comida más veces que muerden el corazón.
+
+| | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Grano duro | 24 | 15 | 5 | 7 |
+| Brasa larga | 49 | 17 | 12 | 7 |
+| Pulpa pesada | 57 | 33 | 18 | 11 |
+| Buena mano | 45 | 72 | 82 | 88 |
+| Paciencia | 39 | 78 | 90 | 95 |
+| Ración generosa | 35 | 77 | 93 | 94 |
+
+- **Quitar una se nota** en lo suyo con 2, 3 y 4 jugadores: sin Buena mano se pierde menos cosecha en el suelo y se cosecha más, sin Paciencia se cosechan menos plantas inquietas, y sin Ración generosa hay que cosechar más para dar lo mismo. En solitario casi nada pasa del margen: se toman 2,5 mejoras y tarde.
+- **`medio` solo, en la normal, gana el 73%** (±3, 1000 partidas), dentro del objetivo de 60-75 pero cerca de arriba. Los que empiezan (`aLoMismo`) mejoran en equipo: 19 30 6 con 2, 3 y 4, donde eran 11 16 1.
+- **La puerta juega 40 partidas en la alta y no 20.** Las 20 primeras de `medio` con 4 ganaban el 40%, cuando en 2000 gana el 67%: con esa muestra la puerta se cerraba sin que las reglas estuvieran mal.
 
 Relacionado: [núcleo sin decisiones reales](core-loop-needs-scarcity.md), [la bestia nota lo que come](what-the-beast-eats.md).

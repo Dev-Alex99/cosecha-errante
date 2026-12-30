@@ -49,13 +49,17 @@ describe('lo que hacen las mejoras de la granja', () => {
     g: number;
     life: number;
   }
+  let flashes = 0;
   /** What flies off of those events, all at once. */
   function thrown(crop: number, ...types: GameEvent['type'][]): Thrown[] {
     const all: Thrown[] = [];
+    flashes = 0;
     const fx = {
       add: (clip: string, x: number, _y: number, how: object) =>
         void all.push({ clip, x, vx: 0, vy: 0, g: 0, life: 0, ...how }),
-      flash() {},
+      flash() {
+        flashes++;
+      },
     };
     for (const type of types) cardOf({ type, a: crop } as GameEvent).show?.(fx as never, 10, 20, crop);
     return all;
@@ -66,6 +70,7 @@ describe('lo que hacen las mejoras de la granja', () => {
     expect(new Set(fruit.map(({ clip }) => clip))).toEqual(new Set([CROP_CARDS[crop].pickup.lie.clip]));
     expect(fruit.map(({ vx }) => Math.sign(vx)).toSorted((a, b) => a - b)).toEqual([-1, 0, 1]);
     expect(fruit.every(({ vy }) => vy < 0)).toBe(true);
+    expect(flashes).toBe(1);
   });
 
   it.each(Object.values(Crop))('la ración generosa son tres frutos que entran a la vez en la boca (%i)', (crop) => {
@@ -76,5 +81,6 @@ describe('lo que hacen las mejoras de la granja', () => {
     for (const x of lands) expect(x).toBeGreaterThan(MOUTH.x + 100);
     expect(Math.max(...lands) - Math.min(...lands)).toBeLessThan(20);
     expect(new Set(fruit.map(({ vy }) => vy)).size).toBe(3);
+    expect(fruit.every(({ vy }) => vy < 0)).toBe(true);
   });
 });

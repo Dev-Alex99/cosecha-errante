@@ -18,8 +18,6 @@ import {
   Upgrade,
   World,
   computeStats,
-  decodeSnapshot,
-  encodeSnapshot,
   runState,
   type EnemyState,
 } from '@ce/shared';
@@ -28,7 +26,6 @@ import { SWALLOWS, beast } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS } from '../src/entities/index.ts';
 import { deedCard } from '../src/entities/player.ts';
-import { onlyKnown } from '../src/known.ts';
 import { table } from './table.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -111,21 +108,6 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect(shown).toContain(of(Ev.Hit, 250));
   expect(shown).toContain(of(Ev.Pickup, Crop.Chili));
   expect(shown).not.toContain(of(Ev.Awaken, Crop.Corn));
-});
-
-it('de lo que hace un jugador y de a quién da un golpe tampoco llega lo que no conoce', () => {
-  const w = new World(1);
-  w.addPlayer(0);
-  const known = (deed: number, deedCrop: number, target: number): unknown[] => {
-    const s = decodeSnapshot(encodeSnapshot(w));
-    Object.assign(s.players[0], { deed, deedCrop });
-    s.events = [{ type: Ev.Hit, x: 0, y: 0, a: 1, target }];
-    const { players, events } = onlyKnown(s);
-    return [players[0].deed, players[0].deedCrop, events.length];
-  };
-  expect(known(Deed.Use, Crop.Chili, EnemyKind.Wasp)).toEqual([Deed.Use, Crop.Chili, 1]);
-  expect(known(Deed.Use, 9, 251)).toEqual([Deed.None, Crop.Corn, 0]);
-  expect(known(15, Crop.Chili, 250)).toEqual([Deed.None, Crop.Corn, 0]);
 });
 
 it('un golpe se nota cuando se ve caer, no cuando llega la noticia', () => {

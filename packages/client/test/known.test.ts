@@ -1,0 +1,32 @@
+import { expect, it } from 'vitest';
+import { Crop, Deed, EnemyKind, Ev, Stage, World, decodeSnapshot, encodeSnapshot, type CropKind } from '@ce/shared';
+import { onlyKnown } from '../src/known.ts';
+
+it('de lo que hace un jugador y de a quién da un golpe tampoco llega lo que no conoce', () => {
+  const w = new World(1);
+  w.addPlayer(0);
+  const known = (deed: number, deedCrop: number, target: number): unknown[] => {
+    const s = decodeSnapshot(encodeSnapshot(w));
+    Object.assign(s.players[0], { deed, deedCrop });
+    s.events = [{ type: Ev.Hit, x: 0, y: 0, a: 1, target }];
+    const { players, events } = onlyKnown(s);
+    return [players[0].deed, players[0].deedCrop, events.length];
+  };
+  expect(known(Deed.Use, Crop.Chili, EnemyKind.Wasp)).toEqual([Deed.Use, Crop.Chili, 1]);
+  expect(known(Deed.Use, 9, 251)).toEqual([Deed.None, Crop.Corn, 0]);
+  expect(known(15, Crop.Chili, 250)).toEqual([Deed.None, Crop.Corn, 0]);
+});
+
+it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él', () => {
+  const w = new World(1);
+  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Chili, t: 5, patience: 1.5 };
+  const s = decodeSnapshot(encodeSnapshot(w));
+  expect(s.plots[0]).toMatchObject({ stage: Stage.Ripe, patient: true });
+  expect(s.plots[0].progress).toBeGreaterThan(0);
+  s.plots[0].crop = 9 as CropKind;
+  const about = [Ev.Plant, Ev.Water, Ev.Harvest, Ev.Awaken, Ev.Eaten, Ev.Pickup, Ev.Feed, Ev.Bounty, Ev.Feast];
+  s.events = [9, Crop.Chili].flatMap((a) => about.map((type) => ({ type, x: 0, y: 0, a, target: 0 })));
+  const { plots, events } = onlyKnown(s);
+  expect(plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false });
+  expect(events.map(({ type, a }) => [type, a])).toEqual(about.map((type) => [type, Crop.Chili]));
+});

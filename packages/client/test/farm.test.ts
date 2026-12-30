@@ -56,12 +56,12 @@ it('lo que cae al suelo se ve al llegar la pantalla, y lo que alguien recoge, ha
 });
 
 describe('la cesta de lo que riega quien tiene paciencia', () => {
-  const lights: { x: number }[] = [];
+  const lights: unknown[] = [];
   const scene = (): Scene =>
     ({
       assets,
       layers: new Layers(),
-      lights: { add: (x: number) => void lights.push({ x }) },
+      lights: { add: (_x: number, _y: number, light: unknown) => void lights.push(light) },
       time: 50,
     }) as unknown as Scene;
   const plot = (stage: number, patient: boolean): PlotView => ({ stage, crop: Crop.Corn, progress: 0, patient });
@@ -95,6 +95,15 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
     see(120, plot(Stage.Empty, false));
     expect(see(122, plot(Stage.Empty, false))).toEqual([CRADLE.opens]);
     expect(see(150, plot(Stage.Empty, false))).toEqual([]);
+  });
+
+  it('alumbra un poco mientras aguanta, y lo que regó otro no', () => {
+    const see = watch();
+    lights.length = 0;
+    see(0, plot(Stage.Growing, false));
+    expect(lights).not.toContain(CRADLE.light);
+    see(1, plot(Stage.Growing, true));
+    expect(lights).toContain(CRADLE.light);
   });
 
   it('no sale en lo que regó otro', () => {

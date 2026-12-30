@@ -1,8 +1,39 @@
 import type { ClipName } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
+import { RAMPS } from '../art/palette.ts';
+import type { Act } from './card.ts';
 
 // What there is on the shell and around it that nobody plays with.
+
+const DUST = Number.parseInt(RAMPS.soil[4].slice(1), 16);
+
+/**
+ * A bed that opens with the team, in ticks since it starts to: how long the path to it takes to be trodden, when the earth
+ * of each of its plots starts to break, and when and where, from its middle, something comes up around it.
+ */
+export const BED = {
+  trail: 12,
+  breaks: 'land.opens',
+  after: [6, 11, 16],
+  hem: 'land.hem',
+  hems: [
+    { x: -41, y: 9, after: 22 },
+    { x: 42, y: -5, after: 27 },
+  ],
+} as const satisfies { breaks: ClipName; hem: ClipName; [part: string]: unknown };
+/** Ticks between one bed and the next, when several open. */
+export const BED_EVERY = 9;
+/** The shell gives way: what each bed adds to its drawing. */
+export const BED_OPENS: Act = {
+  show(fx, x, y) {
+    fx.jolt(1.5);
+    for (const dx of [-24, 0, 24]) fx.puff(x + dx, y + 4, DUST, 5, 26, -14);
+  },
+  // `Farm` draws it: it is part of the plots.
+  clip: null,
+  sound: 'bed',
+};
 
 export const SOIL = { dry: 'land.dry', wet: 'land.wet' } as const satisfies Record<string, ClipName>;
 /** They pass by. */

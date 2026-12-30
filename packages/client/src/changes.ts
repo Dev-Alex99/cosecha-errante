@@ -1,8 +1,22 @@
-import { ENEMIES, Ev, PEBBLE, PICKUP, Phase, SHOTS, type EnemyKind, type PlayerView, type Snapshot } from '@ce/shared';
+import {
+  BED_PLOTS,
+  ENEMIES,
+  Ev,
+  PEBBLE,
+  PICKUP,
+  PLOTS,
+  PLOTS_OPEN,
+  Phase,
+  SHOTS,
+  type EnemyKind,
+  type PlayerView,
+  type Snapshot,
+} from '@ce/shared';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
+import { BED_EVERY, BED_OPENS } from './entities/land.ts';
 import { COMINGS } from './entities/player.ts';
 
 /** Something that no event tells, but that can be known by comparing what the server says with what it said before. */
@@ -14,6 +28,10 @@ export interface Change {
   a: number;
   /** The enemy that has just been born. */
   born?: number;
+  /** The first of the beds that open now. */
+  beds?: number;
+  /** What the screen says about it. */
+  news?: string;
 }
 
 /** Part of its life in which what lies on the ground is about to disappear: 5 of its 25 seconds. */
@@ -29,6 +47,7 @@ const NEAR = 40;
 export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
   const all: Change[] = [];
   comings(a, b, all);
+  beds(a, b, all);
   // Otherwise it is another game: what there is now has nothing to do with what there was.
   if (a.phase === Phase.Playing) {
     births(a, b, all);
@@ -47,6 +66,22 @@ function comings(a: Snapshot, b: Snapshot, all: Change[]): void {
     else if (before.absent !== p.absent) add(p.absent ? COMINGS.lost : COMINGS.back, p);
   }
   for (const p of a.players) if (!b.players.some(({ id }) => id === p.id)) add(COMINGS.leave, p);
+}
+
+/** Each game starts with those of a single player, and the rest open in front of everybody. */
+function beds(a: Snapshot, b: Snapshot, all: Change[]): void {
+  if (b.phase !== Phase.Playing) return;
+  const before = a.phase === Phase.Playing ? a.plots.length : PLOTS_OPEN[0];
+  for (let i = before; i < b.plots.length; i += BED_PLOTS) {
+    const after = ((i - before) / BED_PLOTS) * BED_EVERY;
+    const change: Change = { act: { ...BED_OPENS, after }, ...PLOTS[i + 1], a: 0 };
+    if (after === 0) {
+      change.beds = i / BED_PLOTS;
+      // At the start everybody is looking, and nothing else has happened yet.
+      if (a.phase === Phase.Playing) change.news = '¡Más manos, más huerto!';
+    }
+    all.push(change);
+  }
 }
 
 function births(a: Snapshot, b: Snapshot, all: Change[]): void {

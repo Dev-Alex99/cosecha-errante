@@ -237,6 +237,11 @@ export class View {
     this.enemies.struck(kind, x, y);
   }
 
+  /** Beds that were not there open, from that one on. */
+  bedsOpen(first: number): void {
+    this.farm.open(first);
+  }
+
   playerStruck(id: number): void {
     this.players.struck(id);
   }

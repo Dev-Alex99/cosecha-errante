@@ -1,6 +1,6 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS } from '../palette.ts';
-import { film, shadow, type Pose } from '../parts.ts';
+import { around, burst, film, shadow, type Pose } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
 
 // What there is on the shell and on the land around. The game stamps the small things on the grass when it starts.
@@ -25,6 +25,84 @@ function plot(ramp: readonly (typeof SOIL)[number][] | readonly (typeof WET)[num
       .rect(X - 9, y + 3, 19, 1, ramp[0]);
     // Lumps, none over the one of the row before.
     for (const dx of [1, 8, 13]) body.dot(X - 9 + ((dx + row * 5) % 19), y + 1, ramp[3]);
+  }
+  return { body };
+}
+
+/** A crack across the grass, longer and longer. */
+function crack(long: number): Pose {
+  const ground = blank();
+  for (const [dx, dy, tilt] of [
+    [0, 0, 1],
+    [3, -4, -1],
+    [-4, 4, -1],
+  ])
+    for (let i = -long; i <= long; i++) {
+      const y = Y + dy + Math.round(Math.sin(i * 1.1) * 1.2) + (tilt * i) / 5;
+      ground.dot(X + dx + i, y, SOIL[0]);
+      if (i % 3) ground.dot(X + dx + i, y + 1, SOIL[1]);
+    }
+  return { ground };
+}
+/** The earth swells in lumps, that carry on top some of the grass there was. */
+function heave(up: number): Pose {
+  const body = blank();
+  for (const [dx, dy, size, turf] of [
+    [-6, -3, 3.6, true],
+    [1, -5, 4, false],
+    [7, -3, 3.4, true],
+    [-9, 1, 3.4, false],
+    [-3, 0, 4.6, false],
+    [4, 0, 4.4, true],
+    [10, 2, 3, false],
+    [-6, 4, 3.8, true],
+    [1, 5, 4, false],
+    [7, 5, 3.4, false],
+  ] as const) {
+    const [x, y, r] = [X + dx * (0.55 + up * 0.45), Y + dy * (0.6 + up * 0.4) - up * 3, size * (0.55 + up * 0.45)];
+    body.ball(x, y, r, r * 0.8, SOIL.slice(0, 4), { edge: SOIL[0] });
+    if (turf) body.ball(x - 0.5, y - r * 0.55, r * 0.8, r * 0.4, GRASS.slice(1, 4));
+  }
+  return { ground: crack(9).ground, body };
+}
+/** Clods and pieces of turf go up and then down around the plot that is left. */
+function clods(t: number): Pose {
+  const body = blank();
+  const how = { flat: 0.6, rise: 13, fall: 6 };
+  burst(body, X, Y - 1, t, { ...how, angles: around(12, 0.03), reach: 24, size: 4, ramp: SOIL.slice(1) });
+  burst(body, X, Y - 3, t, { ...how, angles: around(7, 0.1), reach: 19, size: 2.8, ramp: GRASS.slice(1) });
+  return { body };
+}
+
+/** What comes up at the ends of a bed that has just opened: grass, and flowers that open last. */
+function hem(tall: number, open: number): Pose {
+  const body = blank();
+  for (const [dx, high, tone, flower] of [
+    [-6, 3, 1, null],
+    [-3.5, 7, 2, [STRAW[4], STRAW[2]]],
+    [-1, 5, 3, null],
+    [1, 10, 1, [LINEN[4], LINEN[2]]],
+    [3, 4, 3, null],
+    [5.5, 6, 2, [PINK[2], PINK[1]]],
+  ] as const) {
+    const [x, y] = [X + dx * 1.2, Y - high * tall];
+    body.tube(
+      [
+        [X + dx * 0.6, Y],
+        [x, y],
+      ],
+      [0.9, 0.5],
+      [GRASS[tone]],
+    );
+    if (!flower || open === 0) continue;
+    body.dot(x, y - 1, SOIL[4]);
+    if (open === 1) continue;
+    const [petal, shade] = flower;
+    body
+      .dot(x - 1, y - 1, petal)
+      .dot(x, y - 2, petal)
+      .dot(x + 1, y - 1, shade)
+      .dot(x, y, shade);
   }
   return { body };
 }
@@ -160,6 +238,14 @@ export default {
   clips: {
     dry: film([plot(SOIL)], one),
     wet: film([plot(WET)], one),
+    opens: film([crack(4), crack(9), heave(0.2), heave(1), ...[0.24, 0.46, 0.7, 0.93].map(clods)], {
+      ticks: [2, 2, 2, 2, 2, 2, 3, 3],
+      impact: 4,
+    }),
+    hem: film([hem(0.3, 0), hem(0.8, 0), hem(1.25, 0), hem(0.9, 1), hem(1, 2)], {
+      ticks: [2, 2, 2, 3, 1],
+      outline: false,
+    }),
     tuft: film([tuft(true, 0), tuft(false, 0.6), tuft(true, -0.8)], one),
     flowers: film([flowers([STRAW[2], STRAW[4]]), flowers([LINEN[2], LINEN[4]]), flowers([PINK[1], PINK[2]])], one),
     stone: film([stone(3.2), stone(2.2)], one),

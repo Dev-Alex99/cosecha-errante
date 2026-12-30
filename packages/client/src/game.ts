@@ -9,7 +9,6 @@ import {
   ENEMIES,
   Ev,
   MOUTH,
-  PLOTS,
   Phase,
   SHOTS,
   Stage,
@@ -355,7 +354,9 @@ export class Game {
   }
 
   /** What changed without an event. */
-  private reveal({ act, x, y, a, born }: Change): void {
+  private reveal({ act, x, y, a, born, beds, news }: Change): void {
+    if (news) this.hud.banner(news);
+    if (beds !== undefined) this.view.bedsOpen(beds);
     if (born !== undefined) this.view.enemyBorn(born);
     this.view.show(act, x, y, a);
     play(soundOf(act, a), { x, y, maker: born });
@@ -470,7 +471,8 @@ export class Game {
     f.mine.deed.crop = crop;
     f.mine.deed.age = age + k;
     const { plots } = arrived(f) ? f.b : f.a;
-    for (let i = 0; i < PLOTS.length; i++) this.plots[i] = this.own.plot(i, this.renderTick) ?? plots[i];
+    this.plots.length = plots.length;
+    for (let i = 0; i < plots.length; i++) this.plots[i] = this.own.plot(i, this.renderTick) ?? plots[i];
   }
 
   private hint(s: Snapshot, farm: Farm, me: PlayerView | undefined, plot: number, atMouth: boolean): string {

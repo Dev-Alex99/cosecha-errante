@@ -28,6 +28,7 @@ export function farAway({ mates = 0 } = {}) {
   const drawn: FrameData[] = [];
   const shown: Act[] = [];
   const undone: number[] = [];
+  const beds: number[] = [];
   /** The enemies that a blow reached, by their kind. */
   const struck: number[] = [];
   /** How many times the link was given time: alone, that is what moves the game. */
@@ -62,6 +63,7 @@ export function farAway({ mates = 0 } = {}) {
     enemyBorn() {},
     enemyStruck: (kind: number) => void struck.push(kind),
     playerStruck() {},
+    bedsOpen: (first: number) => void beds.push(first),
     undo: (seq: number) => void undone.push(seq),
     hurtShake() {},
   };

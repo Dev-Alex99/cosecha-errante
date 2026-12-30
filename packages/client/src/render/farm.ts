@@ -1,13 +1,17 @@
 import type { Sprite } from 'pixi.js';
-import { PLOTS, Stage, type PickupView } from '@ce/shared';
+import { BED_PLOTS, PLOTS, PLOTS_OPEN, Stage, TICK_RATE, type PickupView } from '@ce/shared';
 import { LAST } from '../changes.ts';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
-import { SOIL } from '../entities/land.ts';
-import { createStance, pose } from './clips.ts';
+import { BED, BED_EVERY, SOIL } from '../entities/land.ts';
+import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
 import { arrived, lerp, present, type FrameData } from './moment.ts';
+
+/** The first bed that a single player does not have. */
+const FIRST = PLOTS_OPEN[0] / BED_PLOTS;
+const HEM = play(BED.hem);
 
 /** The plots with what grows in them, and the crops lying on the shell. */
 export class Farm {
@@ -15,6 +19,12 @@ export class Farm {
   private readonly plants: Figure[] = [];
   private readonly pickups: Figure[] = [];
   private shown = 0;
+  /** The paths to the beds that open with the team, what comes up around them and how the earth of each plot breaks. */
+  private readonly trails: Sprite[];
+  private readonly hems: Figure[];
+  private readonly breaks: Figure[];
+  /** When each one of them was seen to open. */
+  private readonly openedAt: number[] = [];
   private readonly marker: Sprite;
   private readonly stance = createStance();
   private readonly scene: Scene;
@@ -22,6 +32,13 @@ export class Farm {
   constructor(scene: Scene) {
     this.scene = scene;
     const { assets, layers } = scene;
+    this.trails = assets.trails.map(({ x, y, steps }) => {
+      const trail = addSprite(layers.soil, steps[0], 0, 0);
+      trail.position.set(x, y);
+      return trail;
+    });
+    this.hems = this.trails.flatMap(() => BED.hems.map(() => new Figure(layers, assets.sprite('px'), layers.soil)));
+    this.breaks = PLOTS.map(() => new Figure(layers, assets.sprite('px')));
     for (const { x, y } of PLOTS) {
       const soil = crisp(addSprite(layers.soil, assets.sprite(SOIL.dry)));
       soil.position.set(x, y);
@@ -33,13 +50,66 @@ export class Farm {
     this.marker.visible = false;
   }
 
+  /** Somebody sees the beds from that one on open, one after another. */
+  open(first: number): void {
+    for (let bed = first; bed * BED_PLOTS < PLOTS.length; bed++)
+      this.openedAt[bed] = this.scene.time + ((bed - first) * BED_EVERY) / TICK_RATE;
+  }
+
+  /** Ticks since a bed started to open. Those that were already there did it long ago. */
+  private ageOf(bed: number): number {
+    return (this.scene.time - (this.openedAt[bed] ?? -Infinity)) * TICK_RATE;
+  }
+
+  /** What each bed that opened with the team has around. */
+  private drawBeds(plots: number): void {
+    const { assets } = this.scene;
+    for (let i = 0; i < this.trails.length; i++) {
+      const bed = FIRST + i,
+        { steps } = assets.trails[i],
+        age = bed * BED_PLOTS < plots ? this.ageOf(bed) : -1;
+      this.trails[i].visible = age >= 0;
+      if (age >= 0)
+        this.trails[i].texture = steps[Math.min(steps.length - 1, Math.floor((age / BED.trail) * steps.length))];
+      const middle = PLOTS[bed * BED_PLOTS + 1];
+      for (let j = 0; j < BED.hems.length; j++) {
+        const { x, y, after } = BED.hems[j],
+          hem = this.hems[i * BED.hems.length + j];
+        this.stance.age = age - after;
+        this.stance.flip = j % 2 ? -1 : 1;
+        if (age < after) hem.hide();
+        else pose(assets, hem, HEM, middle.x + x, middle.y + y, this.stance);
+      }
+    }
+    this.stance.flip = 1;
+  }
+
+  /** Whether the earth of that plot is already seen: whoever plants there does not wait for it. */
+  private isOpen(i: number, empty: boolean): boolean {
+    const { x, y } = PLOTS[i],
+      art = this.scene.assets.clip(BED.breaks),
+      age = this.ageOf(Math.floor(i / BED_PLOTS)) - BED.after[i % BED_PLOTS],
+      breaks = this.breaks[i];
+    if (age < 0 || !playOnce(breaks, art, age, x, y, this.stance)) breaks.hide();
+    breaks.depth = y + 6;
+    return !empty || age >= art.timeline.blow;
+  }
+
   drawPlots({ plots, hintPlot }: FrameData): void {
     const { assets, lights, time } = this.scene;
     this.stance.time = time;
+    this.drawBeds(plots.length);
     for (let i = 0; i < PLOTS.length; i++) {
       const { x, y } = PLOTS[i],
-        plot = plots[i],
         plant = this.plants[i];
+      if (i >= plots.length) {
+        this.soils[i].visible = false;
+        this.breaks[i].hide();
+        plant.hide();
+        continue;
+      }
+      const plot = plots[i];
+      this.soils[i].visible = this.isOpen(i, plot.stage === Stage.Empty);
       this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing ? SOIL.wet : SOIL.dry);
       const growth = growthOf(plot);
       if (growth === null) {

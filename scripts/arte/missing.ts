@@ -8,6 +8,7 @@ import {
   UPGRADE_CARDS,
   type OfferedId,
 } from '../../packages/client/src/entities/index.ts';
+import { BED } from '../../packages/client/src/entities/land.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
 import {
   COMINGS,
@@ -100,6 +101,7 @@ export function looks(): Look[] {
   add('Bestia', 'step', ofAct(STEP));
   add('Bestia', 'dust', ofClip(DUST));
   for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
+  add('Caparazón', 'bed', [BED.breaks, BED.hem]);
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);
   // The blows an enemy takes are in its card, and the end of a plant in that of its crop. Any player gives the same one.

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BED_PLOTS,
   Crop,
   ENEMIES,
   EnemyKind,
   Ev,
   PICKUP,
   PLAYER,
+  PLOTS,
   Phase,
   Shot,
   Stage,
@@ -21,6 +23,7 @@ import { HEART, SWALLOWS, beast } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { aimOf } from '../src/entities/aim.ts';
+import { BED_EVERY, BED_OPENS } from '../src/entities/land.ts';
 import { COMINGS } from '../src/entities/player.ts';
 
 const see = (w: World): Snapshot => decodeSnapshot(encodeSnapshot(w));
@@ -29,6 +32,8 @@ function game(): World {
   const w = new World(1);
   for (const id of [0, 1]) w.addPlayer(id);
   w.start();
+  // The beds of the second one open in the first tick.
+  w.step();
   w.plots.forEach((plot) => (plot.stage = Stage.Empty));
   Object.assign(w.players.get(0)!.mover, { x: -200, y: 0 });
   Object.assign(w.players.get(1)!.mover, { x: -200, y: 40 });
@@ -277,5 +282,68 @@ it('otra partida no es un cambio de la anterior', () => {
   const next = game();
   next.spawnEnemy(EnemyKind.Wasp, 200, 0);
   next.tick = w.tick + 2;
-  expect(changesBetween(a, see(next))).toEqual([]);
+  // Only its own beds, that open in front of everybody.
+  expect(changesBetween(a, see(next)).filter(({ act }) => act.sound !== BED_OPENS.sound)).toEqual([]);
+});
+
+describe('los bancales que se abren', () => {
+  const teamOf = (players: number): World => {
+    const w = new World(1);
+    for (let id = 0; id < players; id++) w.addPlayer(id);
+    return w;
+  };
+  const opened = (all: Change[]) => all.filter(({ act }) => act.sound === BED_OPENS.sound);
+  const starts = (w: World): Change[] =>
+    after(w, () => {
+      w.start();
+      w.step();
+    });
+
+  it('al empezar, uno tras otro, y el primero dice desde cuál', () => {
+    const all = opened(starts(teamOf(4)));
+    expect(all.map(({ act }) => act.after)).toEqual([0, 1, 2, 3].map((i) => i * BED_EVERY));
+    // In the middle of each one.
+    expect(all.map(({ x, y }) => ({ x, y }))).toEqual([13, 16, 19, 22].map((i) => PLOTS[i]));
+    expect(all.map(({ beds }) => beds)).toEqual([4, undefined, undefined, undefined]);
+    expect(opened(starts(teamOf(1)))).toEqual([]);
+  });
+
+  it('solo los nuevos cuando entra alguien, y ninguno cuando se va', () => {
+    const w = teamOf(2);
+    w.start();
+    w.step();
+    const comes = (id: number): Change[] =>
+      opened(
+        after(w, () => {
+          w.addPlayer(id);
+          w.step();
+        }),
+      );
+    const [third, ...rest] = comes(2);
+    expect(rest).toEqual([]);
+    expect(third).toMatchObject({ beds: 18 / BED_PLOTS, ...PLOTS[19] });
+    expect(
+      opened(
+        after(w, () => {
+          w.removePlayer(2);
+          w.step();
+        }),
+      ),
+    ).toEqual([]);
+    expect(comes(2)).toEqual([]);
+  });
+
+  it('otra partida empieza con los de siempre, y los demás se vuelven a abrir', () => {
+    const w = teamOf(4);
+    w.start();
+    w.step();
+    w.phase = Phase.Lost;
+    const before = see(w);
+    const again = teamOf(3);
+    again.start();
+    again.step();
+    expect(opened(changesBetween(before, see(again)))).toHaveLength(3);
+    // The end of a game opens nothing.
+    expect(opened(changesBetween(see(again), before))).toEqual([]);
+  });
 });

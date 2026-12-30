@@ -5,7 +5,6 @@ import {
   CROPS,
   Crop,
   EnemyKind,
-  PLOTS,
   Phase,
   Shot,
   Stage,
@@ -90,7 +89,7 @@ it('las plantas y los jugadores también, y quien se va y vuelve empieza de nuev
     sounds.update({ a: b, b, t: 1 }, 0);
     return [...heard];
   };
-  const plot = w.plots[PLOTS.length - 1];
+  const plot = w.plots[w.plots.length - 1];
   expect(update()).toEqual(['rest']);
   Object.assign(plot, { stage: Stage.Growing, crop: Crop.Corn, t: 0 });
   expect(update()).toEqual(['sprout']);

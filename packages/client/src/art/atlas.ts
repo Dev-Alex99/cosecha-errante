@@ -1,7 +1,20 @@
 import { Rectangle, Texture, type TextureSource } from 'pixi.js';
 import type { LayerName } from './drawing.ts';
 import { DIGITS, DRAWINGS, type Drawing } from './drawings.ts';
-import { ground, leg, LIP, ROOTS, scattered, shade, shell, SHELL_H, SHELL_W, tail, UNDERGROWTH } from './land.ts';
+import {
+  ground,
+  leg,
+  LIP,
+  ROOTS,
+  scattered,
+  shade,
+  shell,
+  SHELL_H,
+  SHELL_W,
+  tail,
+  trails,
+  UNDERGROWTH,
+} from './land.ts';
 import type { ClipName, Pack } from './packs.ts';
 import outlines from './packed/outlines.json' with { type: 'json' };
 import { canvas, paint, radial, type Img } from './paint.ts';
@@ -44,6 +57,8 @@ export interface Assets {
   leg: Texture;
   tail: Texture;
   ground: Texture;
+  /** The path to each bed that opens with the team, as it is trodden, and its corner. */
+  trails: readonly { x: number; y: number; steps: readonly Texture[] }[];
 }
 
 function texture(c: HTMLCanvasElement | HTMLImageElement): Texture {
@@ -262,5 +277,6 @@ export function buildAssets(first: Pack): Assets {
     leg: texture(leg()),
     tail: texture(tail()),
     ground: texture(ground()),
+    trails: trails().map(({ x, y, steps }) => ({ x, y, steps: steps.map(texture) })),
   };
 }

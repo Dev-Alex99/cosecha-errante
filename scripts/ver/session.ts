@@ -109,12 +109,15 @@ export class Session {
     }
     this.renderer = renderer;
     // It downloads all of this while people play, but here time does not wait for it.
-    await page.evaluate((plain) => {
-      const { view } = window.__ce!;
-      if (plain && view.later) view.later.load = () => Promise.resolve();
-      return view.later?.load();
-    }, this.options.plain ?? false);
-    if (!this.silent) await page.evaluate(() => window.__ce!.sound.library.load());
+    await page.evaluate(
+      async (plain, silent) => {
+        const { view, sound } = window.__ce!;
+        if (plain && view.later) view.later.load = () => Promise.resolve();
+        await Promise.all([view.later?.load(), silent ? null : sound.library.load()]);
+      },
+      this.options.plain ?? false,
+      this.silent,
+    );
     // Before the first gesture, which is what puts them to play.
     if (!this.music) await page.evaluate(() => window.__ce!.sound.library.reels.clear());
     if (isSoftware(renderer) && !acceptSoftware)

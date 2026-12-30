@@ -235,19 +235,19 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     // that fell in the middle and looked like a leak. What the music takes is measured by `pnpm sonidos medir`.
     session.music = false;
     await page.evaluateOnNewDocument(installMeter);
-    // Most of the download is waiting to see that nothing else comes. Nothing is timed until both have ended. In a window
-    // of its own: in the same one it would hide this page, which would get no frame to start with until the other ended.
-    const [download] = await Promise.all([
-      productionUrl === null ? {} : measureDownload(browser, productionUrl, production),
-      session.open(url, SCENARIOS[options.scenario], ci),
-    ]);
+    await session.open(url, SCENARIOS[options.scenario], ci);
     const { measures, garbage } = await measureFrames(page, cdp, session, {
       url,
       dist: bench,
       gpu: !ci,
       play: lab.play ?? PLAY_MS,
     });
-    const leaks = only ? {} : await measureLeaks(page, cdp, session, server, lab.restarts ?? RESTARTS);
+    // Most of the download is waiting to see that nothing else comes, and from here on nothing is timed. In a window of its
+    // own: in the same one it would hide this page, which would get no frame until the other ended.
+    const [leaks, download] = await Promise.all([
+      only ? {} : measureLeaks(page, cdp, session, server, lab.restarts ?? RESTARTS),
+      productionUrl === null ? {} : measureDownload(browser, productionUrl, production),
+    ]);
     const errors = [...session.consoleErrors, ...server.errors];
     if (errors.length > 0) throw new Error(`el juego falla mientras se mide: ${errors[0]}`);
     return {

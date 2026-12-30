@@ -103,11 +103,11 @@ export const MADE_OF_WOOD = {
     priority: 2,
     distance: FARM,
     write({ knock, hiss, pluck }) {
-      [0.04, 0.13, 0.21, 0.28].forEach((at, i) => {
+      [0, 0.09, 0.17, 0.24].forEach((at, i) => {
         hiss(1500 + i * 250, 0.07, 0.2, 2300 + i * 250, at);
         knock(420 + i * 90, 0.2, at + 0.04);
       });
-      pluck(D5, 0.22, 0.2, 0.33);
+      pluck(D5, 0.22, 0.2, 0.29);
     },
   },
   /** The harvest goes on up, with a string for each of the three. */

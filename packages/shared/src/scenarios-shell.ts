@@ -18,6 +18,26 @@ export const OF_SHELL = {
     },
   },
 
+  /** Four people choose: two have asked for different things, and one says nothing. There is also a bigger store already. */
+  'eleccion-4': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      w.boons = [Boon.DeepBarn];
+      startWithBeds(w);
+      plantAll(w, false);
+      fillStore(w);
+      w.enemies = [];
+      w.choice = [Boon.ExtraBed, Boon.DeepBarn, Boon.Compost];
+      w.players.get(1)!.vote = Boon.Compost;
+      w.players.get(2)!.vote = Boon.DeepBarn;
+      place(w, 0, 60, 20);
+      place(w, 1, -60, -20);
+      place(w, 2, 30, 70);
+      place(w, 3, -70, 40);
+    },
+  },
+
   /**
    * The shell with all that a team can get for it. Night falls in 6 seconds: until then there is something to plant with
    * compost and three plants in a row to water, and then come parasites, past the lanterns.

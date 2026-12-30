@@ -3,7 +3,7 @@ import {
   DRAWN,
   Difficulty,
   EnemyKind,
-  GameHost,
+  RecordedHost,
   MOUTH,
   Phase,
   Stage,
@@ -138,7 +138,7 @@ const AWAY_FOR = sec(4);
 const CHOOSE_EVERY = sec(40);
 
 /** Each one at their own time and late, so that sometimes two wait: whoever comes in halfway catches up like this too. */
-function chooseUpgrades(host: GameHost, seq: number): void {
+function chooseUpgrades(host: RecordedHost, seq: number): void {
   for (const { id, offer, absent } of host.world.players.values())
     if (!absent && offer.length > 0 && (seq + id * sec(7)) % CHOOSE_EVERY === 0)
       host.command(id, { t: 'upgrade', upgrade: offer[(seq + id) % offer.length] });
@@ -148,7 +148,7 @@ function chooseUpgrades(host: GameHost, seq: number): void {
  * What each one says at dawn, a while after it and one after another. They do not always agree. In `chaos` they never do, and
  * the last one says nothing: then the time runs out.
  */
-function chooseBoon(host: GameHost, style: Style): void {
+function chooseBoon(host: RecordedHost, style: Style): void {
   const { choice, clock, day, players } = host.world;
   const team = [...players.values()].filter((p) => !p.absent);
   team.forEach(({ id }, i) => {
@@ -159,7 +159,7 @@ function chooseBoon(host: GameHost, style: Style): void {
 }
 
 /** Counts steps and not ticks: with everybody absent, the clock of the game stands still. */
-function comeAndGo(host: GameHost, seq: number): void {
+function comeAndGo(host: RecordedHost, seq: number): void {
   const players = [...host.world.players.values()];
   const since = seq % AWAY_EVERY,
     turn = Math.floor(seq / AWAY_EVERY) % 3;
@@ -182,7 +182,7 @@ export function recordGame(
   { players, seed, style, restarted, route }: GameSetup,
   each: (w: World) => void = () => {},
 ): Recording {
-  const host = new GameHost(2, () => seed);
+  const host = new RecordedHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
   if (route !== undefined) host.world.setRoute(route);
   if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });

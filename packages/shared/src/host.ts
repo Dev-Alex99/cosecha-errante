@@ -2,10 +2,9 @@ import { MAX_PLAYERS } from './config.ts';
 import { Phase } from './entities.ts';
 import type { PlayerInput } from './movement.ts';
 import type { GameCommand } from './protocol.ts';
-import { RecordedWorld, type Recording } from './recording.ts';
 import { runState, type RunState } from './run.ts';
 import { encodeSnapshot, withAck } from './snapshot.ts';
-import type { World } from './world.ts';
+import { World } from './world.ts';
 
 /** Longest queue, and most idle ticks a player can make up for later: a cut of 0.4 s. */
 const QUEUE_MAX = 12;
@@ -40,7 +39,7 @@ export interface Delivery {
 export class GameHost {
   world: World;
   private readonly seats = new Map<number, Seat>();
-  private readonly snapshotEvery: number;
+  protected readonly snapshotEvery: number;
   private readonly newSeed: () => number;
   /** Steps without anybody playing. Only paces the snapshots, so it is no part of the game. */
   private waited = 0;
@@ -48,16 +47,18 @@ export class GameHost {
   constructor(snapshotEvery: number, newSeed: () => number) {
     this.snapshotEvery = snapshotEvery;
     this.newSeed = newSeed;
-    this.world = new RecordedWorld(newSeed(), 0, snapshotEvery);
+    this.world = this.newWorld(newSeed(), 0);
+  }
+
+  /** The one of a game that starts, at that tick. */
+  protected newWorld(seed: number, tick: number): World {
+    const world = new World(seed);
+    world.tick = tick;
+    return world;
   }
 
   get playerCount(): number {
     return this.seats.size;
-  }
-
-  /** The current game, from its lobby or its restart. Null if a tool put another world in place of the recorded one. */
-  get recording(): Recording | null {
-    return this.world instanceof RecordedWorld ? this.world.recording : null;
   }
 
   join(): number | null {
@@ -124,7 +125,7 @@ export class GameHost {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
     // El tick sigue subiendo para no romper la interpolación de los clientes.
     const { tick, players, difficulty, route } = this.world;
-    this.world = new RecordedWorld(this.newSeed(), tick, this.snapshotEvery);
+    this.world = this.newWorld(this.newSeed(), tick);
     this.world.setDifficulty(difficulty);
     this.world.setRoute(route);
     for (const id of this.seats.keys()) {

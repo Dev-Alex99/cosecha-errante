@@ -7,6 +7,7 @@ import {
   DT,
   ENEMIES,
   Ev,
+  Leg,
   Nest,
   OFFERED,
   PEBBLE,
@@ -74,6 +75,27 @@ export interface Usage {
   /** Days spent in each biome, also the one that was not over, and where the last night fell. Null if none did. */
   days: number[];
   lastNight: BiomeId | null;
+  /** Seconds the beast waited at the pass, until the last night fell or the game ended. */
+  waited: number;
+  /** What the last night was like. Null if it did not fall. */
+  finale: Finale | null;
+}
+
+export interface Finale {
+  /** Which night it was. */
+  night: number;
+  /** Seconds it lasted. */
+  seconds: number;
+  /** Enemies there were at once, on average, and the most. Shut nests do not count. */
+  crowd: number;
+  most: number;
+  /** Part of it, from 0 to 1, without any, and part that the players who are standing were `STILL`. */
+  quiet: number;
+  idle: number;
+  /** Life the beast and the players lost, and times these fell. */
+  bites: number;
+  wounds: number;
+  downs: number;
 }
 
 /** Two of them fit on the same screen from much further: this is helping each other. */
@@ -128,6 +150,8 @@ export function measure(w: World): Usage {
     together: 0,
     days: Object.values(BIOMES).map(() => 0),
     lastNight: null,
+    waited: 0,
+    finale: null,
   };
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
@@ -178,12 +202,17 @@ export function measure(w: World): Usage {
   };
 
   let today = 0;
+  const finale = { ticks: 0, crowd: 0, quiet: 0, all: 0, idle: 0 };
   const spend = (): void => {
     const here = [...w.players.values()].filter((p) => !p.absent && !p.downed);
     const busy = here.filter(({ id }) => w.tick - (active.get(id) ?? 0) < STILL).map(({ mover }) => mover);
     if (w.night) {
       night.all += here.length;
       night.idle += here.length - busy.length;
+      if (w.leg === Leg.LastNight) {
+        finale.all += here.length;
+        finale.idle += here.length - busy.length;
+      }
       usage.idleAtNight = night.idle / Math.max(1, night.all);
       return;
     }
@@ -221,6 +250,7 @@ export function measure(w: World): Usage {
     if (w.day !== today) usage.days[w.biome]++;
     today = w.day;
     if (w.night) usage.lastNight = w.biome;
+    if (w.leg === Leg.Pass) usage.waited += DT;
 
     const flying = new Map(shots.length > 0 ? w.projectiles.map(({ id, struck }) => [id, struck]) : []);
     const landed = shots
@@ -265,6 +295,31 @@ export function measure(w: World): Usage {
     if (w.food > BEAST.foodMax / 2) played.half++;
     usage.half = played.half / played.all;
     if (hurries) usage.haste += DT;
+    if (w.leg === Leg.LastNight) {
+      const there = w.enemies.filter(({ kind }) => kind !== Nest.Nest).length;
+      const last = (usage.finale ??= {
+        night: w.day,
+        seconds: 0,
+        crowd: 0,
+        most: 0,
+        quiet: 0,
+        idle: 0,
+        bites: 0,
+        wounds: 0,
+        downs: 0,
+      });
+      finale.ticks++;
+      finale.crowd += there;
+      if (there === 0) finale.quiet++;
+      last.seconds += DT;
+      last.crowd = finale.crowd / finale.ticks;
+      last.most = Math.max(last.most, there);
+      last.quiet = finale.quiet / finale.ticks;
+      last.idle = finale.idle / Math.max(1, finale.all);
+      last.bites += Math.max(0, beastHp - w.beastHp);
+      for (const { p, hp } of falls) last.wounds += Math.max(0, hp - p.hp);
+      last.downs += w.events.slice(seen).filter(({ type }) => type === Ev.Down).length;
+    }
     usage.sap = w.sap;
     usage.crowd = Math.max(usage.crowd, w.enemies.length);
     usage.spare = CROPS.reduce((sum, crop, i) => sum + crop.food * w.stock[i], 0);

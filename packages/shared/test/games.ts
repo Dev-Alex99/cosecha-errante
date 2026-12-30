@@ -59,8 +59,8 @@ export const GAMES: readonly GameSetup[] = [
   ...games('chaos', 5),
   ...games('team', 2),
   ...games('away', 3),
-  // The first one where someone takes the body of who left while down.
-  { style: 'away', players: 1, seed: 5, restarted: false },
+  // The first one where someone takes the body of who left while down. It also loses the last night.
+  { style: 'away', players: 3, seed: 5, restarted: false },
   // Each one walks through every biome.
   { style: 'team', players: 1, seed: 4, restarted: false, route: DRAWN },
   { style: 'chaos', players: 3, seed: 1, restarted: true, route: DRAWN },

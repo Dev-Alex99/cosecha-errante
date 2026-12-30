@@ -5,7 +5,7 @@ import {
   CORN_SHOT,
   CROPS,
   Crop,
-  NIGHT_TICKS,
+  DT,
   RESTLESS_MULT,
   SHOTS,
   Shot,
@@ -14,6 +14,7 @@ import {
   Upgrade,
   computeStats,
   hunger,
+  Leg,
   nightBudget,
   paceOf,
   sec,
@@ -36,6 +37,8 @@ const HURT = 20;
 /** The same to call it bitten, and how close to its heart somebody already bites it. */
 const BITTEN = 40;
 const AT_HEART = 60;
+/** What each second of haste adds to the journey, at most. */
+const GAINED = BEAST.wellFedSpeed * (BEAST.hasteSpeed - 1);
 /** Units of chilli to keep for the night, besides those that break the nests. */
 const FLAMES = 2;
 /** Seconds of food that `missing` plants for. */
@@ -55,13 +58,13 @@ const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeB
 export const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hunger(w.activePlayers());
 
 /**
- * The coming night falls with the goal less than another night away: hurrying, it may arrive before. It is what the mark
- * on the bar of the journey shows.
+ * It will not be at the pass when the coming night falls, but it may if it hurries from now until then. It is what the
+ * mark on the bar of the journey shows.
  */
 export function isLate(w: World): boolean {
   const ticks = untilNightfall(w.night, w.clock);
   const left = BEAST.journey - atNightfall(w.distance, w.food, w.haste, w.activePlayers(), ticks);
-  return w.food > 0 && left > 0 && left < NIGHT_TICKS / sec(1);
+  return w.leg === Leg.Road && w.food > 0 && left > 0 && left < ticks * DT * GAINED;
 }
 
 /** What it would give it now, or null if there is nothing that it wants to give. */
@@ -141,9 +144,11 @@ const CROPS_SHARE = 0.5;
  * breaks the nests.
  */
 export function missing(w: World, { nests, gives }: Policy): CropKind {
-  // What it never gives is planted to shoot it, and the chilli of whoever gives it all, only for that.
+  // What it never gives is planted to shoot it, and the chilli of whoever gives it all, only for that. The chilli that would
+  // not make it arrive before is not food either: it is kept to shoot it.
+  const keepsChili = gives === 'mild' || (gives === 'adapt' && !isLate(w));
   const never = (crop: number): boolean =>
-    (gives === 'corn' && crop !== Crop.Corn) || (gives === 'mild' && crop === Crop.Chili);
+    (gives === 'corn' && crop !== Crop.Corn) || (keepsChili && crop === Crop.Chili);
   const feeds = CROPS.map(({ food }, crop) => (never(crop) ? 0 : food * rationOf(w)));
   const team = [...w.players.values()].filter((p) => !p.absent);
   // A team whose grains go through has more use for them.

@@ -12,6 +12,7 @@ import {
   MAX_PLAYERS,
   PLAYER,
   PLOTS,
+  Leg,
   Phase,
   SAP,
   Stage,
@@ -102,10 +103,42 @@ describe('escenarios', () => {
         w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: Crop.Chili });
         for (let j = 0; j < PLAYER.interactCooldown; j++) w.step();
       }
-      while (!w.night && w.phase === Phase.Playing) w.step();
-      return w.phase === Phase.Won;
+      while (!w.night) w.step();
+      return w.leg === Leg.LastNight;
     };
     expect([0, 3].map(arrives)).toEqual([false, true]);
+  });
+
+  it('en llegada, la bestia llega al paso de día y le queda un rato', () => {
+    const w = buildWorld(SCENARIOS.llegada);
+    let ticks = 0;
+    for (; w.leg === Leg.Road; ticks++) w.step();
+    expect(ticks).toBeGreaterThan(5 * TICK_RATE);
+    expect(ticks).toBeLessThan(9 * TICK_RATE);
+    expect(w.night).toBe(false);
+  });
+
+  it.each(['ultima-noche', 'ultima-noche-4'] as const)(
+    'en %s cae la última, y pronto llega el primer asalto',
+    (name) => {
+      const w = buildWorld(SCENARIOS[name]);
+      expect([w.leg, w.night]).toEqual([Leg.Pass, false]);
+      for (let i = 0; i < 3 * TICK_RATE; i++) w.step();
+      // Of the plants that were restless, some may already be awake.
+      const parasites = (): number => w.enemies.filter((e) => w.defOf(e).family === 'parasite').length;
+      expect([w.leg, w.night, parasites()]).toEqual([Leg.LastNight, true, 0]);
+      for (let i = 0; i < 6 * TICK_RATE; i++) w.step();
+      expect(parasites()).toBeGreaterThan(0);
+    },
+  );
+
+  it('en ultimo-amanecer se gana enseguida, con enemigos a los que llega la luz', () => {
+    const w = buildWorld(SCENARIOS['ultimo-amanecer']);
+    for (let i = 0; i <= TICK_RATE; i++) w.step();
+    expect(w.phase).toBe(Phase.Won);
+    expect(w.enemies.length).toBeGreaterThan(8);
+    for (let i = 0; i < 3 * TICK_RATE; i++) w.step();
+    expect(w.enemies).toEqual([]);
   });
 
   it('en savia, una piedra basta para que haya una mejora que elegir', () => {

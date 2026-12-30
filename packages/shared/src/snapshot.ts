@@ -1,7 +1,7 @@
 import { BitReader, BitWriter } from './bits.ts';
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, Stage } from './config.ts';
 import { CROPS, ENEMIES, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
-import { Deed, Ev, NO_OWNER, type GameEvent } from './entities.ts';
+import { Deed, Ev, NO_OWNER, type GameEvent, type Leg } from './entities.ts';
 import type { Mover } from './movement.ts';
 import type { World } from './world.ts';
 
@@ -61,6 +61,7 @@ export interface Snapshot {
   tick: number;
   ack: number;
   phase: number;
+  leg: Leg;
   night: boolean;
   clock: number;
   day: number;
@@ -149,7 +150,10 @@ export function encodeSnapshot(w: World): Uint8Array {
   u32(w.tick);
   // The ack.
   u32(0);
-  u8(w.phase | (w.content ? 64 : 0) | (w.night ? 128 : 0));
+  out.put(w.night ? 1 : 0, 1);
+  out.put(w.content ? 1 : 0, 1);
+  out.put(w.leg, 3);
+  out.put(w.phase, 3);
   u8(Math.round((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
   u8(w.day);
   u16(Math.ceil(w.beastHp));
@@ -259,16 +263,16 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   };
 
   const tick = u32(),
-    ack = u32(),
-    head = u8();
+    ack = u32();
   // Each literal reads its fields in the order it lists them, which has to be the one they were written in. The ids are
   // taken as they come: only a server with the same ones gets here, and the client checks them again.
   const s: Snapshot = {
     tick,
     ack,
-    phase: head & 63,
-    content: (head & 64) !== 0,
-    night: (head & 128) !== 0,
+    night: flag(),
+    content: flag(),
+    leg: take(3) as Leg,
+    phase: take(3),
     clock: u8() / 255,
     day: u8(),
     beastHp: u16(),

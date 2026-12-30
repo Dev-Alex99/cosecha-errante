@@ -1,6 +1,6 @@
 import { BEAST, DAY_TICKS, DT, NIGHT_TICKS, TICK_RATE, forTeam } from '../config.ts';
 import { CROPS, type CropKind } from '../content/index.ts';
-import { Phase } from '../entities.ts';
+import { Leg } from '../entities.ts';
 import type { World } from '../world.ts';
 
 /** Food per second. */
@@ -39,5 +39,8 @@ export function stepBeast(w: World): void {
   if (w.food === 0) w.hurtBeast(BEAST.starvingHpPerSec * DT);
   w.distance += w.walkSpeed() * DT;
   if (w.haste > 0) w.haste--;
-  if (w.distance >= BEAST.journey && w.phase === Phase.Playing) w.phase = Phase.Won;
+  if (w.leg === Leg.Road && w.distance >= BEAST.journey) {
+    w.leg = Leg.Pass;
+    w.distance = BEAST.journey;
+  }
 }

@@ -115,9 +115,8 @@ export interface AwakenedDef<State extends string = string> extends EnemyBase<St
 }
 
 export interface BossDef<State extends string = string> extends EnemyBase<State> {
+  /** It comes once, when the last night falls, however many enemies there are. */
   family: 'boss';
-  /** It comes once, when this night falls, however many enemies there are. */
-  night: number;
 }
 
 /** What waits by day with a part of the coming night inside. */

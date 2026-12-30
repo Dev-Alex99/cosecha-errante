@@ -134,6 +134,7 @@ const world = record<World>({
   content: number,
   haste: number,
   distance: number,
+  leg: number,
   sap: number,
   stock: list(number),
   players: list(

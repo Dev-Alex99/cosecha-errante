@@ -9,6 +9,8 @@ import {
   Crop,
   DAY_TICKS,
   EnemyKind,
+  LAST_NIGHT,
+  Leg,
   MOUTH,
   Nest,
   PLOTS,
@@ -192,10 +194,16 @@ class Strategist {
         target = e;
       }
     }
-    if (!target) return;
+    if (!target || (this.policy.spares && this.isCalm(w, target))) return;
     this.aim(p.mover, target, input);
     input.buttons |= Btn.Fire;
     if (this.policy.shoot !== 'never' && p.mover.useCd === 0) this.shootCrop(w, p, foes, target, input);
+  }
+
+  /** Of the last night: with these few alive no other assault comes before its time, and none is at the heart. */
+  private isCalm(w: World, target: Enemy): boolean {
+    const few = w.enemies.length <= (LAST_NIGHT.clear + 1) * w.activePlayers();
+    return w.leg === Leg.LastNight && few && distance(target, { x: 0, y: 0 }) > 60;
   }
 
   private aim(me: Point, to: Point, input: PlayerInput): void {
@@ -327,7 +335,7 @@ class Strategist {
 
   private feed(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
     if (!this.policy.feed) return false;
-    const [from, to] = this.policy.feed;
+    const [from, to] = w.leg === Leg.Road ? this.policy.feed : this.policy.rests;
     const crop = meal(w, this.policy, foes.length > 0);
     if (this.feeding && (w.food >= to || crop === null)) this.feeding = false;
     const wants = w.food < from || (w.food < to && crop !== null && isTreat(w, this.policy, crop));

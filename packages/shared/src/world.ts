@@ -29,6 +29,7 @@ import {
 import {
   Deed,
   Ev,
+  Leg,
   NO_OWNER,
   Phase,
   type Enemy,
@@ -41,6 +42,7 @@ import {
 import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
 import { computeStats, type PlayerStats } from './stats.ts';
+import { stepAssaults } from './systems/assaults.ts';
 import { isContent, stepBeast } from './systems/beast.ts';
 import { biomeOn } from './systems/biomes.ts';
 import { stepEnemies } from './systems/enemies.ts';
@@ -49,7 +51,8 @@ import { act, stepPlayers, vulnerable } from './systems/players.ts';
 import { stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
-import { changeTeam, hatch, layNests, stepClock, stepSpawns, teamOf, type Wave } from './systems/spawns.ts';
+import { stepSunrise } from './systems/sunrise.ts';
+import { changeTeam, createWave, hatch, layNests, stepClock, stepSpawns, teamOf, type Wave } from './systems/spawns.ts';
 
 /**
  * The state of a game and the order of a tick. Each step is in systems/, and what only one crop or enemy does, in
@@ -72,6 +75,7 @@ export class World {
   /** Ticks that the beast will still hurry for. */
   haste = 0;
   distance = 0;
+  leg: Leg = Leg.Road;
   /** Collected by the team since the start: see `SAP`. */
   sap = 0;
   stock: number[] = CROPS.map((crop) => crop.start);
@@ -91,7 +95,7 @@ export class World {
 
   /** Of the players who left this game. Whoever enters next takes one, so leaving never heals nor revives. */
   private readonly bodies: Player[] = [];
-  private readonly wave: Wave = { budget: 0, timer: 0, worked: 0, laid: 0, opened: 0 };
+  private readonly wave: Wave = createWave();
   private nextId = 1;
   /** What the game was made from: only what must not depend on how it is played reads it. */
   readonly seed: number;
@@ -200,10 +204,13 @@ export class World {
     this.tick++;
     stepPlayers(this);
     stepProjectiles(this);
+    if (this.phase === Phase.Won) stepSunrise(this);
     if (this.phase !== Phase.Playing) return;
     stepClock(this, this.wave);
+    if (this.phase !== Phase.Playing) return;
     stepPlots(this);
-    stepSpawns(this, this.wave);
+    if (this.leg === Leg.LastNight) stepAssaults(this, this.wave);
+    else stepSpawns(this, this.wave);
     stepEnemies(this);
     stepPickups(this);
     stepBeast(this);
@@ -246,7 +253,7 @@ export class World {
   }
 
   walkSpeed(): number {
-    if (this.phase !== Phase.Playing || this.food <= 0) return 0;
+    if (this.phase !== Phase.Playing || this.leg !== Leg.Road || this.food <= 0) return 0;
     return (this.food > BEAST.wellFed ? BEAST.wellFedSpeed : 1) * (this.haste > 0 ? BEAST.hasteSpeed : 1);
   }
 

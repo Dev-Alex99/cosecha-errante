@@ -2,7 +2,7 @@
  * The numbers of the game as a whole; those of a crop or an enemy are in its own file, under content/. Times are in
  * ticks, except where it says otherwise.
  */
-import { Biome, type BiomeId } from './content/ids.ts';
+import { Biome, Parasite, type BiomeId } from './content/ids.ts';
 
 export const TICK_RATE = 30;
 export const DT = 1 / TICK_RATE;
@@ -88,7 +88,7 @@ export const NIGHT = {
   base: 8,
   perDay: 11,
   byTeam: [
-    [0.49, 1, 1.5, 2],
+    [0.42, 0.85, 1.3, 1.7],
     [1, 4.1, 4.7, 5.8],
   ],
   /**
@@ -96,6 +96,52 @@ export const NIGHT = {
    * comes anyway. With 0, one who hides at night helps the rest to win; with 1, whoever loses the connection sinks them.
    */
   forTheGone: 0.55,
+};
+
+/**
+ * The last night, with the beast at the pass. Its nests are those of any night. What would come over the edge little by
+ * little comes in assaults, and each one says from where before it comes. A team that clears the shell gets the next one at
+ * once, and more after the last: whoever plays well has no rest, and whoever does not is not sunk by it.
+ */
+export const LAST_NIGHT = {
+  /** With 1, 2, 3 and 4 players, for each difficulty: times what comes over the edge any other night like it. */
+  planned: [
+    [0.5, 0.5, 0.5, 0.5],
+    [1, 1, 1, 1],
+  ],
+  /** The same for the first assault that was not planned. The second one is twice as big, the third, three times... */
+  more: [
+    [0.4, 0.6, 0.6, 0.6],
+    [0.25, 0.25, 0.25, 0.25],
+  ],
+  /** Arriving late has a price: for each night after this one, all that comes over the edge grows by `late` times. */
+  expected: 4,
+  late: 2.5,
+  /**
+   * `at`: tick at which the first enemy comes, if nobody has cleared the shell before. `part`: of all the planned.
+   * `leads`: most of them are this one. `around`: it comes from everywhere, and not only from its `fronts`.
+   */
+  assaults: [
+    { at: sec(5), part: 0.3, leads: Parasite.Locust, around: false },
+    { at: sec(17), part: 0.3, leads: Parasite.Tick, around: false },
+    { at: sec(29), part: 0.4, leads: Parasite.Tick, around: true },
+  ],
+  /** Of an assault, the part that is of the kind that leads it. The rest are those of any night. */
+  led: 0.7,
+  /** Places that each assault comes from at once, with 1, 2, 3 and 4 players. */
+  fronts: [1, 2, 2, 2],
+  /** The same when it comes from everywhere, and radians from the middle of each one to its sides. */
+  around: 6,
+  width: 0.45,
+  /** The shell is clear with this many enemies or fewer for each player. */
+  clear: 1,
+  /** Ticks from the warning to the first one, and from the first to the last. */
+  warns: sec(2.5),
+  lasts: sec(4),
+  /** No assault is announced after this tick unless it was planned. */
+  until: sec(37),
+  /** When it ends, the light goes over the shell from its head to its tail: ticks until it starts, and those it takes. */
+  sunrise: { from: sec(0.6), lasts: sec(1.6) },
 };
 
 /**

@@ -1,9 +1,9 @@
 import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { DAY_TICKS, NIGHT_TICKS, type World } from '../packages/shared/src/index.ts';
-import type { OpenBrowser } from './ver/browser.ts';
-import { Live, loaded } from './ver/live.ts';
-import { sharedBrowser, sharedClient } from './ver/shared.ts';
+import { DAY_TICKS, NIGHT_TICKS, type World } from '../../packages/shared/src/index.ts';
+import type { OpenBrowser } from '../ver/browser.ts';
+import { Live, loaded } from '../ver/live.ts';
+import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The recorded sounds, each one asked for when the game is about to need it. */
 

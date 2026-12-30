@@ -3,18 +3,18 @@ import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http
 import { join, resolve } from 'node:path';
 import type { HTTPRequest } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import type { Frame } from '../packages/client/src/art/atlas.ts';
-import { PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
-import outlines from '../packages/client/src/art/packed/outlines.json' with { type: 'json' };
-import { DAY_TICKS, EnemyKind } from '../packages/shared/src/index.ts';
-import type { Outline } from '../packages/client/src/art/sheet.ts';
-import type { Later } from '../packages/client/src/download.ts';
-import type { OpenBrowser } from './ver/browser.ts';
-import { Live } from './ver/live.ts';
-import { parseOptions } from './ver/options.ts';
-import type { Drawable } from './ver/page.ts';
-import { ver } from './ver/run.ts';
-import { sharedBrowser, sharedClient } from './ver/shared.ts';
+import type { Frame } from '../../packages/client/src/art/atlas.ts';
+import { PACKS, type PackName } from '../../packages/client/src/art/drawing.ts';
+import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
+import { DAY_TICKS, EnemyKind } from '../../packages/shared/src/index.ts';
+import type { Outline } from '../../packages/client/src/art/sheet.ts';
+import type { Later } from '../../packages/client/src/download.ts';
+import type { OpenBrowser } from '../ver/browser.ts';
+import { Live } from '../ver/live.ts';
+import { parseOptions } from '../ver/options.ts';
+import type { Drawable } from '../ver/page.ts';
+import { ver } from '../ver/run.ts';
+import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The drawings that arrive once the game has started, over a network that does not bring them as it should. */
 
@@ -95,9 +95,9 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   night: 'wasp.fly',
 };
 
-it('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
+it.concurrent('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
   const acceptSoftware = Boolean(process.env.CI);
-  const out = (name: string): string => resolve(import.meta.dirname, '../.verify/packs-test', name);
+  const out = (name: string): string => resolve(import.meta.dirname, '../../.verify/packs-test', name);
   const [plain, drawn] = [['--sin-partes'], []].map(async (flags, i) => {
     const options = parseOptions(['enemigos', '--tam', '640x360', '--pasos', 'esperar:100', ...flags]);
     const { dir } = await ver(options, { dist, open: sharedBrowser, out: out(String(i)), acceptSoftware });

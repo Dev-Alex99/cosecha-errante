@@ -4,24 +4,17 @@ import { globSync, readFileSync, readdirSync } from 'node:fs';
 export const TEST_FILES = ['packages/*/test/**/*.test.ts', 'scripts/**/*.test.ts'];
 
 /** Those that open the game in a browser, with sharedBrowser (scripts/ver/shared.ts). The longest first. */
-export const BROWSER_TESTS = [
-  'session',
-  'luz',
-  'medir',
-  'ver',
-  'contra',
-  'packs',
-  'moments',
-  'sound',
-  'screen',
-  'menus',
-].map((name) => `scripts/${name}.test.ts`);
+export const BROWSER_TESTS = ['live', 'medir', 'luz', 'contra', 'sound', 'ver'].map(
+  (name) => `scripts/${name}.test.ts`,
+);
 
 /**
- * Those that `verify` runs apart, once the core of its other phases is free. The first one spends nearly all of its time
- * waiting for the real clock, with a process for itself; the rest, none of which opens the game, take together as long.
+ * Those that `verify` runs apart, once the core of its other phases is free: as many as make both halves end at about the
+ * same time. None of them opens the game, so the browser is started only once. The longest first.
  */
-export const LATE_TESTS = ['session', 'repetir', 'guardrails', 'arte', 'gate'].map((name) => `scripts/${name}.test.ts`);
+export const LATE_TESTS = ['romper', 'equilibrio', 'repetir', 'guardrails', 'arte', 'gate'].map(
+  (name) => `scripts/${name}.test.ts`,
+);
 
 const SKIPPED = new Set(['node_modules', 'dist', 'docs/auditorias']);
 

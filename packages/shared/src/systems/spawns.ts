@@ -1,4 +1,15 @@
-import { ARENA_RX, ARENA_RY, DAY_TICKS, NESTS, NIGHT, NIGHT_TICKS, forTeam, sec, type Difficulty } from '../config.ts';
+import {
+  ARENA_RX,
+  ARENA_RY,
+  DAY_TICKS,
+  LAST_NIGHT,
+  NESTS,
+  NIGHT,
+  NIGHT_TICKS,
+  forTeam,
+  sec,
+  type Difficulty,
+} from '../config.ts';
 import { BOSSES, Nest, PARASITES, type EnemyKind } from '../content/index.ts';
 import { Ev, Leg, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
@@ -8,7 +19,10 @@ import { biomeOn } from './biomes.ts';
 export type Point = Record<'x' | 'y', number>;
 
 export interface Wave {
-  /** What is left to come this night over the edge. Below 0, what the nests have too much of. */
+  /**
+   * What is left to come this night over the edge, without those of the assault that was announced last. Below 0, what the
+   * nests have too much of.
+   */
   budget: number;
   timer: number;
   /** Ticks that the players have been there this day, all together. */
@@ -39,6 +53,7 @@ export function stepClock(w: World, wave: Wave): void {
     if (w.leg === Leg.Road) w.emit(Ev.Night, 0, 0, w.day);
     else {
       w.leg = Leg.LastNight;
+      wave.budget *= lastNight(w, LAST_NIGHT.planned);
       for (const { kind } of BOSSES) comeIn(w, kind, true);
     }
   } else if (w.leg === Leg.LastNight) w.phase = Phase.Won;
@@ -120,7 +135,10 @@ export function changeTeam(w: World, wave: Wave, change: () => void): void {
   if (w.phase !== Phase.Playing) return;
   if (w.night) {
     // Squared, because those of the first seconds are few and the last ones find the rest still there.
-    wave.budget += (now - before) * Math.max(0, 1 - (w.clock / LAST_IN) ** 2);
+    const left = Math.max(0, 1 - (w.clock / LAST_IN) ** 2),
+      edge = w.leg === Leg.LastNight ? lastNight(w, LAST_NIGHT.planned) : 1;
+    // In the last night, the next assault brings them.
+    wave.budget += (now - before) * left * (NESTS.share + (1 - NESTS.share) * edge);
     return;
   }
   for (; wave.laid < w.activePlayers(); wave.laid++) layNest(w, farthestSpot(w));
@@ -165,6 +183,10 @@ export function parasiteFor(night: number, draw: number): (typeof PARASITES)[num
 export function teamOf(w: World, wave: Wave): number {
   return Math.max(w.activePlayers(), workers(w, wave));
 }
+
+/** What comes over the edge the last night, times that of any other night like it. */
+export const lastNight = (w: World, byTeam: readonly (readonly number[])[]): number =>
+  forTeam(byTeam[w.difficulty], w.activePlayers()) * (1 + LAST_NIGHT.late * Math.max(0, w.day - LAST_NIGHT.expected));
 
 /** Players there have been this day, on average: until now, or the whole day once it is night. */
 const workers = (w: World, { worked }: Wave): number => worked / (w.night ? DAY_TICKS : Math.max(1, w.clock));

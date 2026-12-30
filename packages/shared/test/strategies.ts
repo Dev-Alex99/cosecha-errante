@@ -10,6 +10,10 @@ export interface Policy {
   shoot: 'worth' | 'always' | 'never';
   /** Starts feeding the beast below the first number and stops at the second. */
   feed: readonly [from: number, to: number] | null;
+  /** The same while the beast waits at the pass, where it no longer walks. */
+  rests: readonly [from: number, to: number];
+  /** In the last night, leaves the last ones of an assault alive, so that the next one does not come sooner. */
+  spares: boolean;
   /**
    * What it gives it. `adapt`: pumpkin if it is hurt, chilli to spare if with it the beast may arrive before the next night,
    * and otherwise whatever abounds of the rest. Or all the chilli, which is then not a weapon, as soon as there is any;
@@ -44,6 +48,8 @@ export const ADAPTIVE: Policy = {
   harvest: 'adapt',
   shoot: 'worth',
   feed: [82, 97],
+  rests: [55, 75],
+  spares: false,
   gives: 'adapt',
   careful: true,
   nests: 'spare',
@@ -75,6 +81,8 @@ export const STRATEGIES = {
   sinMejoras: { upgrades: 'never' },
   soloArmas: { upgrades: 'weapon' },
   soloGranja: { upgrades: 'farm' },
+  frena: { feed: [40, 66], gives: 'mild' },
+  perdona: { spares: true },
   seEsconde: { away: 'nights' },
   parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },

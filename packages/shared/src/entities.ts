@@ -2,6 +2,12 @@ import type { CropKind, EnemyKind, ShotKind, UpgradeId } from './content/ids.ts'
 import type { Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
+/**
+ * Where the journey is. It ends at a pass, where the beast stops and waits: the night that falls with it there is the last
+ * one, and the game is won when it ends.
+ */
+export const Leg = { Road: 0, Pass: 1, LastNight: 2 } as const;
+export type Leg = (typeof Leg)[keyof typeof Leg];
 /** The owner of a shot or a wound that is not from any player. */
 export const NO_OWNER = 255;
 /** What a player does by themselves is not here but in `Deed`. */
@@ -26,6 +32,8 @@ export const Ev = {
   /** Right after a harvest or a meal, if an upgrade of whoever did it made it better. */
   Bounty: 19,
   Feast: 20,
+  /** Of the last night: in a moment they come over the edge, there. `a`: the kind of most of them. */
+  Assault: 21,
 } as const;
 
 /**

@@ -7,6 +7,8 @@ import {
   Difficulty,
   EnemyKind,
   Ev,
+  LAST_NIGHT,
+  Leg,
   MAX_ENEMIES,
   Nest,
   NO_OWNER,
@@ -60,6 +62,13 @@ export const SITUATIONS: readonly string[] = [
   'a grain goes through an enemy',
   'and hurts another',
   'a bomb that reaches further',
+  'the beast arrives at the pass by day',
+  'the beast arrives at the pass by night',
+  'the beast gets hungry at the pass',
+  'a plant wakes up at the pass',
+  'the last night is lost',
+  'the shell is cleared, and another assault comes',
+  'the light reaches an enemy',
   'the high difficulty',
   'as many enemies as the game allows',
   'a plant wakes up over the limit of enemies',
@@ -134,7 +143,8 @@ export function situationsOf(recording: Recording): Set<string> {
     return p;
   };
 
-  let { biome, content } = w;
+  let { biome, content, leg } = w;
+  let assaults = 0;
   let enemies: Enemy[] = [];
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
@@ -197,6 +207,16 @@ export function situationsOf(recording: Recording): Set<string> {
       w.events.some((e) => e.type === Ev.Boom && e.a > 0),
       'a bomb that reaches further',
     );
+    saw(w.leg === Leg.Pass && leg === Leg.Road, `the beast arrives at the pass by ${w.night ? 'night' : 'day'}`);
+    ({ leg } = w);
+    const atPass = playing && leg !== Leg.Road;
+    saw(atPass && w.food < BEAST.content, 'the beast gets hungry at the pass');
+    const heard = (type: number): boolean => w.events.some((e) => e.type === type);
+    saw(atPass && heard(Ev.Awaken), 'a plant wakes up at the pass');
+    saw(leg === Leg.LastNight && w.phase === Phase.Lost, 'the last night is lost');
+    if (atPass && heard(Ev.Assault)) assaults++;
+    saw(assaults > LAST_NIGHT.assaults.length, 'the shell is cleared, and another assault comes');
+    saw(w.phase === Phase.Won && heard(Ev.Kill), 'the light reaches an enemy');
     saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');
     saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');
     saw(w.enemies.length > MAX_ENEMIES, 'a plant wakes up over the limit of enemies');

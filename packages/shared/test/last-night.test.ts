@@ -1,0 +1,314 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BEAST,
+  DAY_TICKS,
+  Difficulty,
+  EnemyKind,
+  Ev,
+  GameHost,
+  LAST_NIGHT,
+  Leg,
+  MAX_ENEMIES,
+  NIGHT_TICKS,
+  Nest,
+  PARASITES,
+  Phase,
+  World,
+  decodeSnapshot,
+  sec,
+  type Enemy,
+  type GameEvent,
+} from '../src/index.ts';
+
+const { assaults, warns, lasts, until, clear } = LAST_NIGHT;
+
+function playing(players = 1, seed = 7, difficulty: Difficulty = Difficulty.Normal): World {
+  const w = new World(seed);
+  w.difficulty = difficulty;
+  for (let id = 0; id < players; id++) w.addPlayer(id);
+  w.start();
+  return w;
+}
+
+/** A tick of a game that nobody loses, and what happened in it. */
+function live(w: World): GameEvent[] {
+  Object.assign(w, { beastHp: 200, food: 50 });
+  for (const p of w.players.values()) Object.assign(p, { hp: 100, downed: false });
+  w.events.length = 0;
+  w.step();
+  return [...w.events];
+}
+
+/** One step before the beast is at the pass. */
+const nearly = { distance: BEAST.journey - 0.01, enemies: [] };
+/** Waiting at the pass, the step before night falls. */
+const waiting = { leg: Leg.Pass, distance: BEAST.journey, clock: DAY_TICKS - 1, enemies: [] };
+
+/** Ticks until the end, at most those of two days and two nights. */
+function toTheEnd(w: World): number {
+  let ticks = 0;
+  while (w.phase === Phase.Playing && ticks < 2 * (DAY_TICKS + NIGHT_TICKS)) {
+    live(w);
+    ticks++;
+  }
+  return ticks;
+}
+
+const comers = (w: World): Enemy[] => w.enemies.filter(({ kind }) => kind !== Nest.Nest);
+
+describe('al llegar al paso', () => {
+  it('la bestia se para y no se gana: la noche que cae después es la última, y se gana al amanecer', () => {
+    const w = playing();
+    Object.assign(w, nearly, { clock: sec(20), food: 90, haste: sec(3) });
+    expect(w.leg).toBe(Leg.Road);
+    live(w);
+    expect(w).toMatchObject({ leg: Leg.Pass, distance: BEAST.journey, phase: Phase.Playing });
+    expect(w.walkSpeed()).toBe(0);
+    while (!w.night) live(w);
+    expect(w).toMatchObject({ leg: Leg.LastNight, distance: BEAST.journey, phase: Phase.Playing });
+    const { day } = w;
+    for (let i = 1; i < NIGHT_TICKS; i++) live(w);
+    expect(w.phase).toBe(Phase.Playing);
+    live(w);
+    expect(w).toMatchObject({ phase: Phase.Won, night: false, day });
+  });
+
+  it('nunca se gana sin una noche entera allí, llegue cuando llegue', () => {
+    const cases = [
+      // By day, by night, and in the tick when each one ends.
+      { night: false, clock: 0 },
+      { night: false, clock: DAY_TICKS - 2 },
+      { night: false, clock: DAY_TICKS - 1 },
+      { night: true, clock: 0 },
+      { night: true, clock: NIGHT_TICKS - 2 },
+      { night: true, clock: NIGHT_TICKS - 1 },
+    ];
+    const waited = cases.map((when) => {
+      const w = playing();
+      Object.assign(w, nearly, when);
+      const ticks = toTheEnd(w);
+      expect(w.phase).toBe(Phase.Won);
+      return ticks;
+    });
+    const whole = DAY_TICKS + NIGHT_TICKS;
+    expect(waited).toEqual([
+      whole,
+      NIGHT_TICKS + 2,
+      whole + NIGHT_TICKS + 1,
+      whole + NIGHT_TICKS,
+      whole + 2,
+      whole + 1,
+    ]);
+  });
+
+  it('sigue teniendo hambre, y se puede perder allí', () => {
+    const w = playing();
+    Object.assign(w, waiting, { clock: 0, food: 1, beastHp: 20 });
+    const { food } = w;
+    w.step();
+    expect(w.food).toBeLessThan(food);
+    for (let i = 0; i < sec(30) && w.phase === Phase.Playing; i++) w.step();
+    expect(w).toMatchObject({ phase: Phase.Lost, food: 0, leg: Leg.Pass });
+  });
+
+  it('quien entra, vuelve o ya estaba sabe dónde está la bestia, y otra travesía empieza en el camino', () => {
+    const host = new GameHost(1, () => 7);
+    host.join();
+    host.join();
+    host.command(0, { t: 'start' });
+    const told = (): Leg[] => [...host.step()!.values()].map(({ snapshot }) => decodeSnapshot(snapshot).leg);
+    expect(told()).toEqual([Leg.Road, Leg.Road]);
+    Object.assign(host.world, nearly);
+    expect(told()).toEqual([Leg.Pass, Leg.Pass]);
+    host.leave(1);
+    host.join();
+    expect(told()).toEqual([Leg.Pass, Leg.Pass]);
+    host.setAbsent(1, true);
+    Object.assign(host.world, waiting);
+    expect(told()).toEqual([Leg.LastNight, Leg.LastNight]);
+    host.setAbsent(1, false);
+    host.reconnect(1);
+    expect(told()).toEqual([Leg.LastNight, Leg.LastNight]);
+    host.world.phase = Phase.Won;
+    host.command(0, { t: 'restart' });
+    expect(told()).toEqual([Leg.Road, Leg.Road]);
+    expect(host.world.distance).toBeLessThan(1);
+  });
+});
+
+interface Told {
+  clock: number;
+  fronts: GameEvent[];
+  /** Those that came until the next one was told, and when. */
+  came: { e: Enemy; clock: number }[];
+}
+
+/** The last night, tick by tick. `each` does what the team does. Without nests: whoever comes, comes over the edge. */
+function lastNight(w: World, each: (w: World) => void, change: object = {}): Told[] {
+  Object.assign(w, waiting, change);
+  live(w);
+  expect(w.leg).toBe(Leg.LastNight);
+  w.enemies = [];
+  const told: Told[] = [];
+  let known = new Set<number>();
+  while (w.phase === Phase.Playing) {
+    const { clock } = w;
+    const fronts = live(w).filter(({ type }) => type === Ev.Assault);
+    if (fronts.length > 0) told.push({ clock: clock + 1, fronts, came: [] });
+    for (const e of w.enemies) if (!known.has(e.id)) told.at(-1)!.came.push({ e: { ...e }, clock: clock + 1 });
+    known = new Set(w.enemies.map(({ id }) => id));
+    each(w);
+  }
+  return told;
+}
+const kill = (w: World): void => void (w.enemies = []);
+const nobody = (): void => {};
+/** Enough of them that nobody takes the shell for a clear one. */
+const hard = (players: number, seed?: number): World => playing(players, seed, Difficulty.Hard);
+
+const sum = (all: number[]): number => all.reduce((a, b) => a + b, 0);
+const costOf = (kind: number): number => PARASITES.find((parasite) => parasite.kind === kind)!.def.cost;
+const size = ({ came }: Told): number => came.reduce((sum, { e }) => sum + costOf(e.kind), 0);
+const angle = ({ x, y }: { x: number; y: number }): number => Math.atan2(y / 172, x / 300);
+const apart = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+describe('al amanecer de la última noche', () => {
+  const ending = { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 1, enemies: [] };
+
+  it('la luz entra por delante de la bestia y no queda ningún enemigo, sin botín, savia ni bajas para nadie', () => {
+    const w = playing();
+    Object.assign(w, ending);
+    for (const x of [-250, 0, 250]) for (const kind of [EnemyKind.Tick, EnemyKind.Corn]) w.spawnEnemy(kind, x, 100);
+    const { sap } = w;
+    live(w);
+    expect(w.phase).toBe(Phase.Won);
+    const died: number[] = [];
+    for (let i = 0; i < sec(4); i++) died.push(...live(w).flatMap(({ type, x }) => (type === Ev.Kill ? [x] : [])));
+    expect(died).toEqual([250, 250, 0, 0, -250, -250]);
+    expect(w).toMatchObject({ enemies: [], pickups: [], sap, night: false, phase: Phase.Won });
+    expect(w.players.get(0)!.kills).toBe(0);
+  });
+
+  it('un nido que quedaba sigue ahí, y quien está en el suelo se levanta', () => {
+    const w = playing();
+    Object.assign(w, ending);
+    w.spawnEnemy(Nest.Nest, 200, 0);
+    live(w);
+    Object.assign(w.players.get(0)!, { downed: true, hp: 0 });
+    w.events.length = 0;
+    for (let i = 0; i < sec(30); i++) w.step();
+    expect(w.enemies).toHaveLength(1);
+    expect(w.players.get(0)!.downed).toBe(false);
+  });
+});
+
+describe('los asaltos de la última noche', () => {
+  it('si nadie limpia el caparazón son los previstos, a su hora, y ninguno más', () => {
+    const told = lastNight(hard(2), nobody);
+    expect(told.map(({ clock }) => clock)).toEqual(assaults.map(({ at }) => at - warns));
+    for (const { clock, came } of told) {
+      expect(came[0].clock).toBe(clock + warns);
+      expect(came.at(-1)!.clock).toBeLessThanOrEqual(clock + warns + lasts);
+    }
+    // Of so few, one more or less is a lot.
+    const sizes = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => lastNight(hard(1, seed), nobody).map(size));
+    const all = sum(sizes.flat());
+    assaults.forEach(({ part }, i) => expect(sum(sizes.map((one) => one[i])) / all).toBeCloseTo(part, 1));
+  });
+
+  it('cada uno dice antes por dónde viene, y casi todos son de los suyos', () => {
+    for (const seed of [1, 2, 3]) {
+      const told = lastNight(hard(2, seed), nobody);
+      told.forEach(({ fronts, came }, i) => {
+        const { leads } = assaults[i];
+        for (const { x, y, a } of fronts) {
+          expect(a).toBe(leads);
+          expect(Math.hypot(x / 300, y / 172)).toBeCloseTo(1);
+        }
+        const far = came.map(({ e }) => Math.min(...fronts.map((front) => apart(angle(e), angle(front)))));
+        expect(Math.max(...far)).toBeLessThan(LAST_NIGHT.width + 0.05);
+        expect(came.filter(({ e }) => e.kind === leads).length / came.length).toBeGreaterThan(0.5);
+      });
+      expect(told[2].fronts).toHaveLength(LAST_NIGHT.around);
+    }
+  });
+
+  it('vienen por un sitio si se juega solo, y con más gente por dos a la vez, uno frente a otro', () => {
+    const fronts = (players: number): GameEvent[][] =>
+      lastNight(playing(players), nobody)
+        .slice(0, 2)
+        .map((told) => told.fronts);
+    for (const sides of fronts(1)) expect(sides).toHaveLength(1);
+    for (const [one, other, ...rest] of [...fronts(2), ...fronts(4)]) {
+      expect(rest).toEqual([]);
+      expect(apart(angle(one), angle(other))).toBeCloseTo(Math.PI);
+    }
+  });
+
+  it('a quien limpia el caparazón el siguiente le llega antes, y después de los previstos, otros cada vez mayores', () => {
+    const told = lastNight(playing(4), kill);
+    expect(told.length).toBeGreaterThan(assaults.length + 1);
+    expect(told[1].clock).toBeLessThan(assaults[1].at - warns);
+    expect(told.at(-1)!.clock).toBeLessThan(until);
+    const extra = told.slice(assaults.length).map(size);
+    extra.slice(1).forEach((more, i) => expect(more).toBeGreaterThan(extra[i]));
+    expect(extra[1] / extra[0]).toBeCloseTo(2, 0);
+    // They come by turns from one side and from everywhere, always for the heart.
+    for (const { fronts } of told.slice(assaults.length)) expect(fronts[0].a).toBe(EnemyKind.Tick);
+  });
+
+  it('con uno por jugador el caparazón ya está limpio, y con uno más no', () => {
+    const leave = (count: number) => (w: World) => void (w.enemies = w.enemies.slice(0, count));
+    const second = (count: number): number => lastNight(hard(2), leave(count))[1].clock;
+    expect(second(2 * clear)).toBeLessThan(assaults[1].at - warns);
+    expect(second(2 * clear + 1)).toBe(assaults[1].at - warns);
+  });
+
+  it('llegar una noche más tarde se paga: vienen muchos más por el borde', () => {
+    const all = (day: number): number =>
+      lastNight(playing(), nobody, { day }).reduce((sum, told) => sum + size(told), 0);
+    const { expected, late } = LAST_NIGHT;
+    expect(all(expected + 1) / all(expected)).toBeGreaterThan(1 + late);
+    // Before that one, nothing changes but what every night grows.
+    expect(all(expected) / all(expected - 1)).toBeLessThan(1.5);
+  });
+
+  it('con el caparazón lleno esperan en el borde, sin pasar del máximo', () => {
+    const w = hard(4);
+    let most = 0,
+      full = 0;
+    const told = lastNight(w, () => {
+      most = Math.max(most, w.enemies.length);
+      if (most < MAX_ENEMIES) return;
+      // Somebody dies, and another takes the place.
+      if (full++ % 30 === 0) w.enemies = w.enemies.slice(1);
+    });
+    expect(most).toBe(MAX_ENEMIES);
+    expect(told.at(-1)!.came.length).toBeGreaterThan(3);
+  });
+
+  it('quien se queda solo a mitad de la noche tiene asaltos más pequeños que el equipo entero', () => {
+    const sizes = [4, 1].map((stay) => {
+      const told = lastNight(playing(4), (w) => {
+        if (w.clock === assaults[0].at) for (let id = stay; id < 4; id++) w.setAbsent(id, true);
+      });
+      return size(told.at(-1)!);
+    });
+    expect(sizes[1]).toBeLessThan(sizes[0]);
+    expect(sizes[1]).toBeGreaterThan(0);
+  });
+
+  it('las demás noches no tienen ninguno, tampoco la que ya caía cuando la bestia llegó', () => {
+    for (const distance of [0, nearly.distance]) {
+      const w = playing(2);
+      Object.assign(w, { clock: DAY_TICKS - 1, enemies: [] });
+      live(w);
+      w.distance = distance;
+      const seen: number[] = [];
+      while (w.night) seen.push(...live(w).map(({ type }) => type));
+      expect(seen).not.toContain(Ev.Assault);
+      expect(comers(w).length).toBeGreaterThan(0);
+      expect(w).toMatchObject({ phase: Phase.Playing, leg: distance > 0 ? Leg.Pass : Leg.Road });
+    }
+  });
+});

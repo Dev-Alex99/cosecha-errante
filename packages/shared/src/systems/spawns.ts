@@ -1,10 +1,11 @@
 import { ARENA_RX, ARENA_RY, DAY_TICKS, NESTS, NIGHT, NIGHT_TICKS, forTeam, sec, type Difficulty } from '../config.ts';
 import { BOSSES, Nest, PARASITES, type EnemyKind } from '../content/index.ts';
-import { Ev, Phase, type Enemy } from '../entities.ts';
+import { Ev, Leg, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
+import type { Assault } from './assaults.ts';
 import { biomeOn } from './biomes.ts';
 
-type Point = Record<'x' | 'y', number>;
+export type Point = Record<'x' | 'y', number>;
 
 export interface Wave {
   /** What is left to come this night over the edge. Below 0, what the nests have too much of. */
@@ -16,7 +17,11 @@ export interface Wave {
   laid: number;
   /** What was inside those broken since dawn. It counts at nightfall, before the rest open. */
   opened: number;
+  /** Of the last night, the last one that was announced. */
+  assault: Assault | null;
 }
+
+export const createWave = (): Wave => ({ budget: 0, timer: 0, worked: 0, laid: 0, opened: 0, assault: null });
 
 /** Nobody new comes over the edge after this tick of the night, unless they are too many to come in time. */
 const LAST_IN = NIGHT_TICKS * 0.7;
@@ -30,9 +35,14 @@ export function stepClock(w: World, wave: Wave): void {
   if (w.night) {
     wave.budget = overTheEdge(w, wave);
     wave.timer = 0;
-    w.emit(Ev.Night, 0, 0, w.day);
-    for (const { kind, def } of BOSSES) if (def.night === w.day) comeIn(w, kind, true);
-  } else {
+    // The last one is not told as the rest: that it is the last is what its `leg` says.
+    if (w.leg === Leg.Road) w.emit(Ev.Night, 0, 0, w.day);
+    else {
+      w.leg = Leg.LastNight;
+      for (const { kind } of BOSSES) comeIn(w, kind, true);
+    }
+  } else if (w.leg === Leg.LastNight) w.phase = Phase.Won;
+  else {
     w.day++;
     w.biome = biomeOn(w.route, w.seed, w.day);
     layNests(w, wave);
@@ -40,6 +50,7 @@ export function stepClock(w: World, wave: Wave): void {
   }
 }
 
+/** That of any night but the last one: they come little by little and from anywhere. */
 export function stepSpawns(w: World, wave: Wave): void {
   if (wave.budget <= 0 || --wave.timer > 0) return;
   wave.timer = Math.min(sec(3), pace(w, wave.budget, LAST_IN));
@@ -80,7 +91,7 @@ function farthestSpot(w: World): Point {
   return SPOTS.reduce((best, spot) => (room(spot) > room(best) ? spot : best));
 }
 
-const isNest = (e: Enemy): boolean => e.kind === Nest.Nest;
+export const isNest = (e: Enemy): boolean => e.kind === Nest.Nest;
 const isShut = (e: Enemy): boolean => isNest(e) && e.state === 'shut';
 
 /** Shares among the nests of the day their part of a night of `all`, and says how much is for each one. */
@@ -134,9 +145,11 @@ export function hatch(w: World, wave: Wave, nest: Enemy): void {
 
 /** Over the edge of the shell, from anywhere. */
 function comeIn(w: World, kind: EnemyKind, force = false): void {
-  const a = w.random() * Math.PI * 2;
-  w.spawnEnemy(kind, Math.cos(a) * ARENA_RX, Math.sin(a) * ARENA_RY, force);
+  const { x, y } = atEdge(w.random() * Math.PI * 2);
+  w.spawnEnemy(kind, x, y, force);
 }
+
+export const atEdge = (angle: number): Point => ({ x: Math.cos(angle) * ARENA_RX, y: Math.sin(angle) * ARENA_RY });
 
 /** Who comes on that night for that draw, from 0 to 1: each one as often as its weight says. */
 export function parasiteFor(night: number, draw: number): (typeof PARASITES)[number] {
@@ -157,7 +170,7 @@ export function teamOf(w: World, wave: Wave): number {
 const workers = (w: World, { worked }: Wave): number => worked / (w.night ? DAY_TICKS : Math.max(1, w.clock));
 
 /** All the enemies of this night, in nests or not. By day, as if nobody came or went until it is over. */
-function tonight(w: World, wave: Wave): number {
+export function tonight(w: World, wave: Wave): number {
   const night = (players: number): number => nightBudget(w.day, players, w.difficulty);
   const here = night(w.activePlayers());
   if (!w.night) return here;

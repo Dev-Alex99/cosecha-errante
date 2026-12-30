@@ -16,6 +16,7 @@ import {
   sec,
 } from './config.ts';
 import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
+import { Leg } from './entities.ts';
 import { openPlots } from './systems/plots.ts';
 import { World } from './world.ts';
 
@@ -78,6 +79,17 @@ function fallNight(w: World, day: number, elapsed: number): void {
   w.clock = elapsed;
 }
 
+/** The beast has already been there for a while: nothing is left of the day before. */
+function atThePass(w: World, day = 4): void {
+  Object.assign(w, { leg: Leg.Pass, distance: BEAST.journey, day, enemies: [], food: 70 });
+  fillStore(w);
+}
+/** A team that has been farming until now: each one next to a bed. */
+function plantFor(w: World): void {
+  plantAll(w);
+  [...w.players.keys()].forEach((id) => place(w, id, [90, -90, 110, -60][id], [40, -36, -44, 50][id]));
+}
+
 /** Spreads enemies over the shell between two fractions of its size, without two in the same place. */
 function surround(w: World, count: number, from: number, to: number, kinds: readonly EnemyKind[]): void {
   const golden = Math.PI * (3 - Math.sqrt(5));
@@ -125,6 +137,57 @@ export const SCENARIOS = {
       Object.assign(w, { food: 40, content: false, beastHp: BEAST.hp / 2, distance: BEAST.journey - 14 });
       fillStore(w);
       place(w, 0, MOUTH.x, MOUTH.y);
+    },
+  },
+
+  /** By day, the last eight seconds of the way: the land changes, the beast arrives at the pass and stops. */
+  llegada: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      Object.assign(w, { enemies: [], food: 70, day: 4, clock: sec(15), distance: BEAST.journey - 8 });
+      fillStore(w);
+      plantAll(w);
+      place(w, 0, 200, 40);
+    },
+  },
+
+  /** At the pass, two seconds before the last night falls, and all of it after that. */
+  'ultima-noche': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      atThePass(w);
+      plantFor(w);
+      w.clock = DAY_TICKS - sec(2);
+    },
+  },
+
+  /** The same with a full team. */
+  'ultima-noche-4': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      startWithBeds(w);
+      atThePass(w);
+      plantFor(w);
+      w.clock = DAY_TICKS - sec(2);
+    },
+  },
+
+  /** A second before the sun comes up over the pass and the game is won, with enemies on all the shell. */
+  'ultimo-amanecer': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      atThePass(w);
+      plantAll(w);
+      Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - sec(1) });
+      surround(w, 16, 0.55, 0.95, HORDE);
+      place(w, 0, 60, 30);
     },
   },
 

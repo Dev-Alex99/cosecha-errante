@@ -4,6 +4,7 @@ import {
   Crop,
   DAY_TICKS,
   EnemyKind,
+  Leg,
   OFFERED,
   UPGRADES,
   Upgrade,
@@ -55,13 +56,16 @@ it('quien nunca da chile da lo demás, aunque tenga hambre o vaya tarde', () => 
   expect(gives(morning(61, { stock: [0, 8, 0], food: 10 }), policy)).toBeNull();
 });
 
-it('va tarde si a su paso la noche cae con la meta a menos de otra noche', () => {
+it('va tarde si a su paso la noche cae antes de que llegue, y dándose prisa hasta entonces puede llegar', () => {
   const late = (left: number, change?: object): boolean => isLate(morning(left, change));
-  expect([59, 61, 104, 106].map((left) => late(left))).toEqual([false, true, true, false]);
+  expect([59, 61, 80, 81].map((left) => late(left))).toEqual([false, true, true, false]);
+  // At the pass there is nowhere to hurry to.
+  expect(late(61, { leg: Leg.Pass })).toBe(false);
   // One chilli is not enough to arrive from there, and it goes on being late. With what lasts, it is.
   expect(late(70, { haste: sec(4) })).toBe(true);
   expect(late(60.5, { haste: sec(4) })).toBe(false);
-  expect(late(61, { clock: DAY_TICKS / 2 })).toBe(true);
+  expect(late(31, { clock: DAY_TICKS / 2 })).toBe(true);
+  expect(late(61, { clock: DAY_TICKS / 2 })).toBe(false);
   expect(late(1, { food: 0 })).toBe(false);
 });
 

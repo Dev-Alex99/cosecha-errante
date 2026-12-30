@@ -29,6 +29,7 @@ import {
   launchFlight,
   sec,
   slingshot,
+  Leg,
   type BossDef,
   type BossKind,
   type CropKind,
@@ -166,16 +167,16 @@ describe('las noches', () => {
     expect(NIGHTS.some((night) => weightOf(own, night) > 0)).toBe(true);
   });
 
-  it('traen a cada jefe una vez, la suya, aunque no quepan más enemigos', () => {
+  it('no traen a ningún jefe, menos la última, que los trae una vez aunque no quepan más enemigos', () => {
     const kind = 200 as BossKind;
     const { family: _, ...body } = ENEMIES[EnemyKind.Tick];
-    const def: BossDef = { ...body, family: 'boss', night: 2, think() {} };
+    const def: BossDef = { ...body, family: 'boss', think() {} };
     const list = BOSSES as { kind: BossKind; def: BossDef }[];
     list.push({ kind, def });
     Object.assign(ENEMIES, { [kind]: def });
-    const came = [1, 2, 3].map((night) => {
+    const came = [Leg.Road, Leg.Pass].map((leg) => {
       const w = playing();
-      Object.assign(w, { day: night, clock: DAY_TICKS - 1 });
+      Object.assign(w, { leg, clock: DAY_TICKS - 1 });
       for (let i = 0; i < MAX_ENEMIES; i++) w.spawnEnemy(EnemyKind.Wasp, i, 0);
       let bosses = 0;
       while (w.clock < sec(5) || !w.night) {
@@ -187,11 +188,7 @@ describe('las noches', () => {
     });
     list.pop();
     Reflect.deleteProperty(ENEMIES, kind);
-    expect(came).toEqual([0, 1, 0]);
-  });
-
-  it('en las que viene un jefe se llega a jugar', () => {
-    for (const { def } of BOSSES) expect(NIGHTS).toContain(def.night);
+    expect(came).toEqual([0, 1]);
   });
 });
 

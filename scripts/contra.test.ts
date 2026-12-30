@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { build, draw } from './arte/pack.ts';
 import { createPicture, type DrawnClip } from './arte/pictures.ts';
 import { ROOT, unpackGame } from './repetir/versions.ts';
-import { PACKS } from '../packages/client/src/art/drawing.ts';
+import { BIOME_PACKS, PACKS } from '../packages/client/src/art/drawing.ts';
 import { contra, showStill, type Report } from './ver/contra.ts';
 import { changeBetween, type Still } from './ver/film.ts';
 import { parseContest } from './ver/options.ts';
@@ -90,7 +90,8 @@ function dirty(from: number, to: number): void {
 /** Leaves the same drawings somewhere else in each atlas: they share it with others that nobody uses. */
 async function moveDrawings(dist: string): Promise<void> {
   const { clips } = await draw();
-  const extra = PACKS.map((pack): DrawnClip => {
+  const packs = [...PACKS, ...BIOME_PACKS];
+  const extra = packs.map((pack): DrawnClip => {
     const body = [31, 47, 23, 60, 17, 38, 12].map((height, i) => {
       const picture = createPicture(((height * 7) % 40) + 5, height);
       picture.data.fill(255 - i);
@@ -101,7 +102,7 @@ async function moveDrawings(dist: string): Promise<void> {
   });
   const { files } = await build([...clips, ...extra]);
   const assets = join(dist, 'assets');
-  for (const pack of PACKS)
+  for (const pack of packs)
     for (const type of ['webp', 'json']) {
       const own = readdirSync(assets).filter((file) => file.startsWith(`${pack}-`) && file.includes(`.${type}`));
       const [first] = own.toSorted((a, b) => a.length - b.length);

@@ -36,6 +36,14 @@ export const RAMPS = {
   stone: ['#767089', '#e8e4f0'],
   fire: ['#cf3339', '#f4683d', '#ffb465', '#fff2a8'],
 
+  // Of the biomes. The land is duller than the farm, and what falls on it, one step lighter.
+  spring: ['#2c5a55', '#3d7659', '#5a955b', '#85b361', '#bcd57c'],
+  woods: ['#1f4650', '#2c6857', '#468c55', '#79b257', '#bfd873'],
+  blossom: ['#7d3f72', '#b8638f', '#e893ad', '#fbc6cb', '#fff0e8'],
+  stream: ['#2b4a78', '#3d77a0', '#6fb3bf', '#c4e6d8'],
+  snow: ['#5672a6', '#83a3cf', '#a9c7e3', '#cbe0ed', '#f4f9f2'],
+  ash: ['#4b3a4a', '#6d5560', '#937676', '#bb9d8d', '#dcc5ac'],
+
   /** Only for the layer `team`, which takes the colour of each player. */
   team: ['#6e6e6e', '#a8a8a8', '#d8d8d8', '#ffffff'],
 } as const;

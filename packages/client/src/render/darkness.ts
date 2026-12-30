@@ -2,16 +2,16 @@ import {
   Container,
   GlProgram,
   Mesh,
-  MeshGeometry,
   RenderTexture,
   Shader,
   Sprite,
   Texture,
   UniformGroup,
   type Renderer,
-  type WebGLRenderer,
 } from 'pixi.js';
-import { raster } from '../art/paint.ts';
+import { onCanvas } from '../art/paint.ts';
+import { raster } from '../art/pixels.ts';
+import { compiles, square } from './program.ts';
 import { SQUASH, type Shade } from './shade.ts';
 
 /** Fewer make hard steps and more are not noticed. */
@@ -53,31 +53,12 @@ void main() {
   finalColor = vec4(mix(uDark, color, clamp(band / ${BANDS}.0, 0.0, 1.0)), 1.0);
 }`;
 
-/** Whether this card and its driver accept it. Pixi would only say so in the console, and draw nothing. */
-function compiles({ gl }: WebGLRenderer, { vertex = '', fragment = '' }: GlProgram): boolean {
-  if (!(gl instanceof WebGL2RenderingContext)) return false;
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    // It goes away with the program.
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  const fine = gl.getProgramParameter(program, gl.LINK_STATUS) === true;
-  gl.deleteProgram(program);
-  return fine;
-}
-
 /** What is over the whole floor at night. */
 interface Veil {
   /** The part of the world on the screen, from a corner in whole units. */
   draw(shade: Shade, x: number, y: number, width: number, height: number): void;
+  /** Something that gives light without being a round one. */
+  shine?(what: Container): void;
 }
 
 /** One sprite for each light that is on. */
@@ -89,7 +70,7 @@ class Pools {
   constructor(layer: Container) {
     this.layer = layer;
     const half = LIGHT_SIZE / 2;
-    const picture = raster(LIGHT_SIZE, LIGHT_SIZE, () => [255, 255, 255]);
+    const picture = onCanvas(raster(LIGHT_SIZE, LIGHT_SIZE, () => [255, 255, 255]));
     const ctx = picture.getContext('2d')!;
     const image = ctx.getImageData(0, 0, LIGHT_SIZE, LIGHT_SIZE);
     for (let i = 0; i < LIGHT_SIZE ** 2; i++) {
@@ -121,6 +102,9 @@ class Pools {
   }
 }
 
+const ROOM = 64;
+const roomFor = (now: number, wanted: number): number => (now >= wanted ? now : Math.ceil(wanted / ROOM) * ROOM);
+
 /** The lights go to a small picture of one point for each unit of the world, and the floor is multiplied by its bands. */
 class LightMap implements Veil {
   private readonly renderer: Renderer;
@@ -141,19 +125,20 @@ class LightMap implements Veil {
     const container = new Container();
     container.addChild(this.lights);
     this.frame = { container, target: this.map, clear: true, clearColor: [0, 0, 0, 1] };
-    const geometry = new MeshGeometry({
-      positions: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
-      uvs: new Float32Array(8),
-      indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
-    });
     const shader = new Shader({ glProgram, resources: { night: this.uniforms, uLight: this.map.source } });
-    const mesh = new Mesh({ geometry, shader });
+    const mesh = new Mesh({ geometry: square(), shader });
     mesh.blendMode = 'multiply';
     layer.addChild(mesh);
   }
 
+  shine(what: Container): void {
+    this.lights.addChildAt(what, 0);
+  }
+
   draw(shade: Shade, x: number, y: number, width: number, height: number): void {
-    if (this.map.width !== width || this.map.height !== height) this.map.resize(width, height);
+    // While the camera moves away, each frame shows a little more: it does not make another one for each of them.
+    if (this.map.width < width || this.map.height < height)
+      this.map.resize(roomFor(this.map.width, width), roomFor(this.map.height, height));
     this.lights.position.set(-x, -y);
     this.pools.draw(shade, 1);
     const { uOrigin, uSize, uDark } = this.uniforms.uniforms;
@@ -198,9 +183,12 @@ export class Darkness {
   constructor(renderer: Renderer, layer: Container) {
     this.layer = layer;
     const program = GlProgram.from({ vertex: VERTEX, fragment: FRAGMENT, name: 'night' });
-    this.veil = compiles(renderer as WebGLRenderer, program)
-      ? new LightMap(renderer, layer, program)
-      : new PlainVeil(layer);
+    this.veil = compiles(renderer, program) ? new LightMap(renderer, layer, program) : new PlainVeil(layer);
+  }
+
+  /** `what` says its light in the frames in which it is dark. On a card that does not take the shader, it is not seen. */
+  shine(what: Container): void {
+    this.veil.shine?.(what);
   }
 
   draw(shade: Shade, left: number, top: number, width: number, height: number): void {

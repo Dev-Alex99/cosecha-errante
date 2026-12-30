@@ -1,5 +1,5 @@
 import type { EntityDrawing } from '../drawing.ts';
-import { noise } from '../paint.ts';
+import { noise } from '../pixels.ts';
 import { INK, RAMPS, SIGNS, type Color } from '../palette.ts';
 import { film, star, type Pose } from '../parts.ts';
 import { Sketch } from '../sketch.ts';

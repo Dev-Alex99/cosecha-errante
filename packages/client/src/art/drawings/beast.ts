@@ -1,6 +1,6 @@
 import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
 import { BUD, FLOWER, STALK } from '../badge.ts';
-import { noise } from '../paint.ts';
+import { noise } from '../pixels.ts';
 import { INK, RAMPS, type Ramp } from '../palette.ts';
 import { PETALS, around, blossom, burst, wave } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
@@ -150,7 +150,7 @@ function eye({ look = [0.5, 0], lid = 0.25, smile = 0 }: Look): Sketch {
 }
 
 // Its contour goes with it, and not around what shines: with fire over it, each frame would be another picture.
-const HEAD = head().contour(INK);
+export const HEAD = head().contour(INK);
 const CHIN = chin();
 
 interface Pose extends Look {

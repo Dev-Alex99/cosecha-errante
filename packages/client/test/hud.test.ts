@@ -17,7 +17,7 @@ import {
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { storeText } from '../src/alerts.ts';
+import { SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
 import { Hud, mark } from '../src/hud.ts';
 import type { Standing } from '../src/upgrades.ts';
 
@@ -315,15 +315,18 @@ it('ningún movimiento quita de su sitio lo que mueve, ni esconde lo que dice', 
   expect(frames.filter((frame) => 'translate' in frame || 'opacity' in frame)).toEqual([]);
 });
 
-it('una savia más y una mejora que espera se notan al llegar, no al entrar', () => {
+it('una savia más y una mejora que espera se notan al llegar, y la que ya esperaba al entrar, una vez', () => {
   const { hud } = table();
+  const says = (): string => document.querySelector('#banner')!.textContent;
   const hears = (standing: Partial<Standing>): string[] => {
     heard.length = 0;
     hud.sap({ sap: 0, waiting: 0, taken: [], cards: [], ...standing });
     return [...heard];
   };
   const row = document.querySelector('#sap') as HTMLElement;
-  // Whoever comes in halfway already sees it waiting.
+  // Whoever comes in halfway is told, with where it comes from.
+  expect(hears({ sap: 5, waiting: 1 })).toEqual(['offer', 'banner']);
+  expect(says()).toBe(offerText(true));
   expect(hears({ sap: 5, waiting: 1 })).toEqual([]);
   expect([row.hidden, row.classList.contains('waits')]).toEqual([false, true]);
   expect(hears({ sap: 5, waiting: 0 })).toEqual([]);
@@ -331,8 +334,25 @@ it('una savia más y una mejora que espera se notan al llegar, no al entrar', ()
   expect(document.querySelector('#sapText')!.textContent).toBe('Savia 5/9');
   expect(hears({ sap: 6, waiting: 0 })).toEqual(['sap']);
   expect(hears({ sap: 9, waiting: 1 })).toEqual(['offer', 'banner', 'sap']);
+  expect(says()).toBe(offerText(false));
+  // The next game: only its first one tells what it is for.
   expect(hears({ sap: 0 })).toEqual([]);
   expect(row.hidden).toBe(true);
+  expect(hears({ sap: 1 })).toEqual(['sap', 'banner']);
+  expect(says()).toBe(SAP_NEWS);
+  expect(hears({ sap: 2, waiting: 1 })).toEqual(['offer', 'banner', 'sap']);
+  expect(hears({ sap: 3 })).toEqual(['sap']);
+});
+
+it('quien entra con las suyas ya elegidas no recibe ningún aviso, y con la primera savia, para qué sirve', () => {
+  for (const [sap, banner] of [
+    [5, []],
+    [1, ['banner']],
+  ] as const) {
+    heard.length = 0;
+    table().hud.sap({ sap, waiting: 0, taken: [], cards: [] });
+    expect([sap, heard]).toEqual([sap, banner]);
+  }
 });
 
 it('el dibujo de una mejora que aún no ha llegado se pinta cuando llega', () => {

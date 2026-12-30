@@ -3,6 +3,12 @@ import { $, mark } from './hud.ts';
 import type { Icons } from './icons.ts';
 import { KEYS, isKey } from './input.ts';
 
+/**
+ * For so many ms the key that chose a card does nothing else: pressed twice in a hurry, the second time it would change
+ * the crop.
+ */
+const QUIET = 600;
+
 /** One of the things to choose from. */
 export interface Card<Id> {
   id: Id;
@@ -30,16 +36,23 @@ export class Cards<Id> {
   private readonly box = $('#cards');
   private readonly buttons: HTMLButtonElement[];
   private readonly parts: Parts<Id>;
+  /** The last key that chose one, and until when it does nothing else, on the clock of the page. */
+  private readonly spent = { choice: -1, until: 0 };
 
   constructor(parts: Parts<Id>) {
     this.parts = parts;
     this.buttons = KEYS.choose.map((_, i) => {
       const button = document.createElement('button');
       button.type = 'button';
-      // With the focus, the space bar would press it instead of dodging.
+      // With the focus, the space bar would press it instead of dodging. Only its number and its picture take the mouse:
+      // whoever shoots through the rest does not choose anything. See style.css.
       button.tabIndex = -1;
       button.onmousedown = (e) => e.preventDefault();
-      button.onclick = () => this.choose(i);
+      button.onclick = () => {
+        this.choose(i);
+        // No key was pressed.
+        this.spent.until = 0;
+      };
       const key = document.createElement('kbd'),
         icon = document.createElement('canvas');
       key.textContent = String(i + 1);
@@ -96,12 +109,33 @@ export class Cards<Id> {
 
   /** Whether that key was for them: also when there is no such card, so that it does nothing by accident. */
   choose(choice: number): boolean {
-    if (this.box.hidden) return false;
+    if (this.box.hidden) return choice === this.spent.choice && performance.now() < this.spent.until;
     const card = this.cards.at(choice);
     if (!card) return true;
     mark('take', $('#sap'));
+    Object.assign(this.spent, { choice, until: performance.now() + QUIET });
+    this.fly(card.icon, this.buttons[choice].children[1]);
     this.close();
     this.parts.onTake(card.id);
     return true;
+  }
+
+  /** The picture of the one that is chosen goes from its card to where those already taken are. */
+  private fly(clip: ClipName, from: Element): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const a = from.getBoundingClientRect(),
+      b = $('#sap').getBoundingClientRect();
+    const picture = this.parts.icons.make(clip, 20);
+    picture.className = 'flying';
+    Object.assign(picture.style, { left: `${a.left}px`, top: `${a.top}px` });
+    document.body.append(picture);
+    // Next to the count, which will be shorter than what the line says now.
+    const to = `translate(${b.left + b.height * 3.6 - a.left - 20}px, ${b.top + b.height / 2 - a.top - 20}px) scale(0.5)`;
+    picture
+      .animate([{ transform: 'none' }, { transform: 'scale(1.5)', offset: 0.35 }, { transform: to }], {
+        duration: 420,
+        easing: 'ease-in-out',
+      })
+      .addEventListener('finish', () => picture.remove());
   }
 }

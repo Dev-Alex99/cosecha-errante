@@ -22,7 +22,7 @@ import { Library } from './sound/library.ts';
 import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
 import type { OfferedId } from './entities/index.ts';
-import { standingOf } from './upgrades.ts';
+import { standingOf, stillAsked } from './upgrades.ts';
 import { setUpVolume } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -176,10 +176,13 @@ const cards = new Cards<OfferedId>({
   },
   onChange: () => hud.moved(),
 });
+controls.over = $('#cards');
 controls.choosesElse = (choice) => !volume.open && cards.choose(choice);
+/** The run as the rest of the screen shows it, a little after the news of it. */
+let seen: RunState | null = null;
 function showSap(): void {
-  if (!run) return;
-  const standing = standingOf(run, me, asked);
+  if (!seen) return;
+  const standing = standingOf(seen, me, asked);
   hud.sap(standing);
   cards.offer(standing.cards);
 }
@@ -210,6 +213,11 @@ function connect(link: Link, open: () => void, returning = false): void {
   const next = new Game(link, view, hud, controls);
   next.onPhase = showLobby;
   next.onTurn = askAgain;
+  next.onRun = (now) => {
+    seen = now;
+    asked = stillAsked(now, me, asked);
+    showSap();
+  };
   link.onMessage = (m: ServerMessage) => {
     if (m.t === 'welcome') {
       me = m.id;
@@ -235,7 +243,6 @@ function connect(link: Link, open: () => void, returning = false): void {
       ({ run } = m);
       next.updateRun(run);
       showDifficulty();
-      showSap();
     } else {
       const lostSeat = m.reason === 'not-found' && (returning || game);
       // A newer server may give a reason this version does not know, and then reloading is the answer.

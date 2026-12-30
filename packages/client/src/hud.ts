@@ -5,6 +5,7 @@ import {
   Crop,
   DAY_TICKS,
   NIGHT_TICKS,
+  SAP,
   TICK_RATE,
   UPGRADES,
   untilNightfall,
@@ -12,12 +13,11 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { alarmText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, offerText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
 import { Icons } from './icons.ts';
-import { keyName } from './input.ts';
 import { play } from './sound/audio.ts';
 import type { Standing } from './upgrades.ts';
 import { Veil, type Scenery, type Sight } from './veil.ts';
@@ -147,7 +147,7 @@ export class Hud {
     const { sap, waiting, taken } = standing;
     this.text('#sapText', sapText(standing));
     $('#sap').hidden = sap === 0;
-    this.set('taken', taken.join(), () => {
+    this.set('taken', taken.join(), (_, before) => {
       $('#taken').replaceChildren(
         ...taken.map((id) => {
           const icon = this.icons.make(UPGRADE_CARDS[id].icon, 20);
@@ -156,15 +156,19 @@ export class Hud {
           return icon;
         }),
       );
+      const last = $('#taken').lastElementChild;
+      if (before !== undefined && last) mark('gain', last as HTMLElement);
     });
     this.set('waiting', waiting, (v, before) => {
       $('#sap').classList.toggle('waits', v > 0);
-      if (before === undefined || v <= before) return;
+      // Also whoever comes in when it already waited: they are who knows the least of it.
+      if (v <= (before ?? 0)) return;
       mark('offer', $('#sap'));
-      this.banner(`¡Savia! Elige una mejora con ${keyName('upgrade')}`);
+      this.banner(offerText(before === undefined), before === undefined ? 5 : undefined);
     });
     this.set('sap', sap, (v, before) => {
       if (before !== undefined && v > before) mark('sap', $('#sap'));
+      if (!before && v > 0 && v < SAP.opens[0]) this.banner(SAP_NEWS, 5);
     });
   }
 

@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Btn, Crop, Difficulty, EnemyKind, Upgrade, type RunState } from '@ce/shared';
+import { table } from './table.ts';
+
+type Upgrades = RunState['players'][number]['upgrades'];
+
+vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}, prepare() {}, listenFrom() {} }));
+
+beforeEach(() => vi.stubGlobal('document', { hidden: false }));
+
+describe('lo que dice el servidor de la travesía', () => {
+  const news = (sap: number) => ({ difficulty: Difficulty.Normal, leader: 0, sap, players: [] });
+
+  it('se ve cuando la pantalla llega a ese momento, con lo demás que pasó entonces', () => {
+    const { host, game, deliver, deaths } = table();
+    const seen: [sap: number, deaths: number][] = [];
+    game.onRun = ({ sap }) => {
+      seen.push([sap, deaths.length]);
+    };
+    game.welcome(0, 2);
+    game.updateRun(news(0));
+    deliver(2);
+    // Nobody has seen what was before.
+    expect(seen).toEqual([[0, 0]]);
+    deliver(20);
+    const w = host.world;
+    w.killEnemy(w.spawnEnemy(EnemyKind.Corn, 150, 0)!);
+    game.updateRun(news(1));
+    const { tick } = w;
+    while (seen.length < 2 && w.tick < tick + 30) deliver(1);
+    // Not with the news, but with the death that brought it.
+    expect(w.tick).toBeGreaterThan(tick + 2);
+    expect(seen).toEqual([
+      [0, 0],
+      [1, 1],
+    ]);
+  });
+
+  it('no espera a nada con la pestaña oculta, ni a la partida anterior si empieza otra', () => {
+    const { host, game, deliver } = table();
+    const seen: number[] = [];
+    game.onRun = ({ sap }) => {
+      seen.push(sap);
+    };
+    game.welcome(0, 2);
+    deliver(20);
+    vi.stubGlobal('document', { hidden: true });
+    game.updateRun(news(3));
+    deliver(2);
+    expect(seen).toEqual([3]);
+    vi.stubGlobal('document', { hidden: false });
+    deliver(20);
+    game.updateRun(news(4));
+    deliver(2);
+    expect(seen).toEqual([3]);
+    host.world.hurtBeast(9999);
+    host.command(0, { t: 'restart' });
+    game.updateRun(news(0));
+    deliver(10);
+    expect(seen).toEqual([3, 4, 0]);
+  });
+
+  it('cambia lo que se predice en cuanto llega', () => {
+    const { game } = table();
+    game.welcome(0, 2);
+    const mine = { id: 0, upgrades: [Upgrade.HardGrain], offer: [], kills: null };
+    game.updateRun({ ...news(2), players: [mine] });
+    expect(game.stats.kernelHits).toBe(2);
+  });
+});
+
+it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, sin esperar al servidor', () => {
+  const { host, game, controls, drawn, deliver } = table();
+  const w = host.world;
+  w.enemies = [];
+  w.stock[Crop.Corn] = 9;
+  Object.assign(w.players.get(0)!.mover, { x: -80, y: 90 });
+  Object.assign(w.players.get(1)!.mover, { x: -200, y: -60 });
+  const foes = [-40, 10].map((x) => Object.assign(w.spawnEnemy(EnemyKind.Tick, x, 90)!, { hp: 900, maxHp: 900 }));
+  // Nobody moves.
+  w.step = () => {
+    w.tick++;
+  };
+  w.applyInput = () => {};
+  game.welcome(0, 2);
+  const reach = (upgrades: Upgrades): { x: number; y: number }[] => {
+    game.updateRun({
+      difficulty: Difficulty.Normal,
+      leader: 0,
+      sap: 0,
+      players: [{ id: 0, upgrades, offer: [], kills: null }],
+    });
+    deliver(6);
+    Object.assign(controls, { buttons: Btn.Use });
+    controls.sample = () => ({ mx: 0, my: 0, ax: 50, ay: 90, buttons: controls.buttons, crop: Crop.Corn });
+    game.frame(1 / 30);
+    controls.buttons = 0;
+    const last = new Map<object, { x: number; y: number }>();
+    for (let i = 0; i < 20; i++) {
+      for (const g of drawn.at(-1)!.ghosts) last.set(g, { x: g.x, y: g.y });
+      game.frame(1 / 30);
+    }
+    deliver(30);
+    return [...last.values()];
+  };
+  const middle = (all: { x: number; y: number }[]): number =>
+    Math.max(...all.filter(({ y }) => Math.abs(y - 90) < 9).map(({ x }) => x));
+  expect(middle(reach([]))).toBeLessThan(foes[0].x);
+  const far = middle(reach([Upgrade.HardGrain]));
+  expect(far).toBeGreaterThan(foes[0].x + 10);
+  expect(far).toBeLessThan(foes[1].x);
+});

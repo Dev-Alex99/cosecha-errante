@@ -1,0 +1,116 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Cards, type Card } from '../src/cards.ts';
+import type { Icons } from '../src/icons.ts';
+
+vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
+
+/** As much of an element as the cards touch. */
+class Fake {
+  hidden = false;
+  tabIndex = 0;
+  textContent = '';
+  children: Fake[] = [];
+  onclick?: () => void;
+  onmousedown?: (e: Event) => void;
+  append(...more: Fake[]): void {
+    this.children.push(...more);
+  }
+  animate(): void {}
+  getBoundingClientRect(): object {
+    return { left: 0, top: 0, width: 20, height: 20 };
+  }
+}
+
+let page: EventTarget, box: Fake;
+beforeEach(() => {
+  vi.useFakeTimers();
+  page = new EventTarget();
+  box = new Fake();
+  box.hidden = true;
+  const row = new Fake();
+  const document = {
+    querySelector: (sel: string) => (sel === '#cards' ? box : row),
+    createElement: () => new Fake(),
+    body: new Fake(),
+  };
+  vi.stubGlobal('document', document);
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const card = (id: number): Card<number> => ({ id, icon: 'sap.drop', name: `${id}`, text: '' });
+function table() {
+  const taken: number[] = [];
+  let changes = 0;
+  const cards = new Cards<number>({
+    icons: { paint() {} } as unknown as Icons,
+    listens: () => true,
+    onTake: (id) => void taken.push(id),
+    onChange: () => {
+      changes++;
+    },
+  });
+  const press = (code: string, repeat = false): void => {
+    page.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code, repeat }));
+  };
+  /** How many times it has said that it takes another place since the last time. */
+  const moved = (): number => [changes, (changes = 0)][0];
+  return { cards, taken, press, moved };
+}
+
+it('la tecla que las abre no las cierra por seguir pulsada', () => {
+  const { cards, press } = table();
+  cards.offer([card(7)]);
+  press('KeyQ');
+  for (let i = 0; i < 3; i++) press('KeyQ', true);
+  expect(box.hidden).toBe(false);
+  press('KeyQ');
+  expect(box.hidden).toBe(true);
+  // Without any, it stays closed.
+  cards.offer([]);
+  press('KeyQ');
+  expect(box.hidden).toBe(true);
+});
+
+it('con el ratón se elige la que se pulsa, y ninguna se queda con el foco', () => {
+  const { cards, taken, press } = table();
+  cards.offer([card(7), card(8)]);
+  press('KeyQ');
+  const down = new Event('mousedown', { cancelable: true });
+  box.children[1].onmousedown!(down);
+  expect(down.defaultPrevented).toBe(true);
+  box.children[1].onclick!();
+  expect([taken, box.hidden]).toEqual([[8], true]);
+  // The key of that crop is free.
+  expect(cards.choose(1)).toBe(false);
+});
+
+it('avisa de que ocupa otro sitio al abrirse, al cambiar lo que dice y al cerrarse', () => {
+  const { cards, press, moved } = table();
+  cards.offer([card(7), card(8)]);
+  moved();
+  press('KeyQ');
+  expect(moved()).toBe(1);
+  cards.offer([card(8)]);
+  expect(moved()).toBe(1);
+  expect(box.children.map(({ hidden }) => hidden)).toEqual([false, true, true]);
+  press('Escape');
+  expect(moved()).toBe(1);
+});
+
+it('la tecla que elige no hace nada más durante un momento, y las otras sí', () => {
+  const { cards, taken, press } = table();
+  cards.offer([card(7), card(8)]);
+  expect(cards.choose(1)).toBe(false);
+  press('KeyQ');
+  expect(cards.choose(1)).toBe(true);
+  vi.advanceTimersByTime(300);
+  expect([cards.choose(1), cards.choose(0)]).toEqual([true, false]);
+  vi.advanceTimersByTime(700);
+  expect(cards.choose(1)).toBe(false);
+  expect(taken).toEqual([8]);
+});

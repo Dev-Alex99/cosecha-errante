@@ -24,11 +24,13 @@ import {
   nearestPlot,
   slingshot,
   eventOf,
+  goesOn,
   stepFlight,
   stepMover,
   unitsOf,
   type CropKind,
   type EnemyKind,
+  type EnemyView,
   type Farm,
   type GameEvent,
   type Mover,
@@ -36,14 +38,15 @@ import {
   type PlayerView,
   type PlotView,
   type RunState,
-  type Projectile,
+  type Volley,
   type Snapshot,
 } from '@ce/shared';
 import { isTight, nestText, newsOf, spillText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
-import { UPGRADED, aimByte, deedCard } from './entities/player.ts';
+import { aimByte } from './entities/aim.ts';
+import { UPGRADED, deedCard } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
@@ -53,6 +56,7 @@ import { OwnDeeds } from './own.ts';
 import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
+import { RunNews } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
 import { StateSounds } from './sound/states.ts';
 
@@ -75,11 +79,11 @@ export class Game {
   onPhase: (phase: number) => void = () => {};
   /** Midday, dusk, midnight or dawn has come. What is needed then has already been asked for. */
   onTurn: () => void = () => {};
+  /** What the server says of the run, when the screen gets to that moment and not when the news arrive. */
+  onRun: (run: RunState) => void = () => {};
   latest: Snapshot | null = null;
   /** Of this player. */
   stats = computeStats([]);
-  /** How many upgrades each player had. */
-  private taken = new Map<number, number>();
   private hard = false;
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
@@ -93,6 +97,7 @@ export class Game {
   private phase = -1;
   private buffer: Snapshot[] = [];
   private pending: PlayerInput[] = [];
+  private readonly news = new RunNews();
   private queued: { tick: number; e: GameEvent | Change }[] = [];
   private readonly mover = createMover();
   /** Where it was a tick ago. */
@@ -140,19 +145,23 @@ export class Game {
     this.seq = 0;
     this.pending = [];
     this.own.forget();
-    this.taken.clear();
+    this.news.clear();
     this.fresh = true;
   }
 
-  /** It arrives before the first snapshot it is true for. */
+  /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    const { players } = onlyKnownRun(run),
-      before = this.taken;
-    this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
-    this.taken = new Map(players.map(({ id, upgrades }) => [id, upgrades.length]));
-    // Whoever has just come in brings those of before.
-    for (const [id, count] of this.taken) if (count > (before.get(id) ?? count)) this.showUpgrade(id);
+    this.stats = computeStats(onlyKnownRun(run).players.find((p) => p.id === this.me)?.upgrades ?? []);
     this.hard = run.difficulty === Difficulty.Hard;
+    this.news.add(run);
+  }
+
+  /** Those whose moment has come. After what else happens then. */
+  private showRuns(now: number): void {
+    for (let run = this.news.next(now); run; run = this.news.next(now)) {
+      for (const id of this.news.takers(run)) this.showUpgrade(id);
+      this.onRun(run);
+    }
   }
 
   private showUpgrade(id: number): void {
@@ -200,6 +209,7 @@ export class Game {
       // What waits lets the rest go first.
       this.queued.sort((x, y) => x.tick - y.tick);
     }
+    this.news.date(s.tick);
     prepare(s);
     if (before && turned(before, s)) this.onTurn();
     if (s.phase !== this.phase) {
@@ -208,6 +218,8 @@ export class Game {
       if (s.phase === Phase.Playing && this.hard) this.hud.banner('Dificultad alta');
       this.onPhase(s.phase);
     }
+    // Nobody has seen what came before, or nobody looks: there is nothing to wait for.
+    if (unseen) this.showRuns(Infinity);
   }
 
   private reconcile(me: PlayerView, s: Snapshot, unseen: boolean): void {
@@ -250,7 +262,7 @@ export class Game {
       if (did & Did.Dash) this.act(input, Deed.Dash, s);
       if (did & Did.Fire) {
         const { kind, damage, ...birth } = slingshot(this.aim);
-        this.ghost(input, { kind, damage, ...launchFlight(birth, m.x, m.y) });
+        this.ghost(input, { kind, damage, hits: 1, ...launchFlight(birth, m.x, m.y) });
         this.act(input, Deed.Fire, s);
       }
       if (did & Did.Use) {
@@ -273,7 +285,9 @@ export class Game {
 
     this.ghosts = this.ghosts.filter((g) => {
       stepFlight(g, g.pace);
-      return g.life > ALMOST && (SHOTS[g.kind].land !== undefined || !this.hits(g, s));
+      if (g.life <= ALMOST) return false;
+      const e = SHOTS[g.kind].land ? undefined : this.touched(g, s);
+      return !e || goesOn(g, e);
     });
   }
 
@@ -286,19 +300,20 @@ export class Game {
     return (pressed & Btn.Interact) !== 0 && atMouth && (farm.stock[crop] === 0 || farm.food >= BEAST.foodMax - 1);
   }
 
-  private hits({ x, y }: Ghost, { enemies }: Snapshot): boolean {
+  private touched({ x, y, struck }: Ghost, { enemies }: Snapshot): EnemyView | undefined {
     for (const e of enemies.values())
-      if (canBeHit(e) && Math.hypot(e.x - x, e.y - y) < ENEMIES[e.kind].radius + 4) return true;
-    return false;
+      if (e.id !== struck && canBeHit(e) && Math.hypot(e.x - x, e.y - y) < ENEMIES[e.kind].radius + 4) return e;
+    return undefined;
   }
 
   /**
    * What lands does it with an event, which is seen when the rest of the screen gets there: its flight takes as much
    * longer as the server is far away. What hits whatever it touches goes at its own speed.
    */
-  private ghost({ seq }: PlayerInput, { kind, x, y, vx, vy, life }: Omit<Projectile, 'id' | 'owner'>): void {
-    const late = SHOTS[kind].land ? this.lateness() : 0;
-    this.ghosts.push({ kind, x, y, vx, vy, life, seq, pace: life / (life + late) });
+  private ghost({ seq }: PlayerInput, shot: Volley[number]): void {
+    const { life } = shot;
+    const late = SHOTS[shot.kind].land ? this.lateness() : 0;
+    this.ghosts.push({ ...shot, struck: 0, seq, pace: life / (life + late) });
   }
 
   /** Ticks from what this player does until it is seen as the server did it: a second at most. */
@@ -396,6 +411,7 @@ export class Game {
       if ('act' in e) this.reveal(e);
       else this.trigger(e);
     }
+    this.showRuns(this.renderTick);
 
     const fade = Math.exp(-dt * 12);
     this.slip.x *= fade;
@@ -470,7 +486,7 @@ export class Game {
         : farm.food >= 99
           ? 'La bestia está llena'
           : `${E} · ${mealText(this.controls.crop as CropKind, farm.food, s)}`;
-    if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop, this.stats);
+    if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop);
     const p = farm.plots[plot],
       crop = CROPS[p.crop].name.toLowerCase();
     if (p.stage === Stage.Empty) return `${E} · Plantar ${name}`;

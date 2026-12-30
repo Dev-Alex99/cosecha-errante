@@ -15,6 +15,11 @@ export interface Standing {
 
 const isOffered = (id: UpgradeId): id is OfferedId => OFFERED.includes(id);
 
+/** What they still wait for: nothing once it is no longer on offer, because they have it or because it is another game. */
+export function stillAsked<Id extends UpgradeId>({ players }: RunState, me: number, asked: Id | null): Id | null {
+  return asked !== null && players.find(({ id }) => id === me)?.offer.includes(asked) ? asked : null;
+}
+
 /** `asked`: what they have already asked for, while the server does not answer. */
 export function standingOf(run: RunState, me: number, asked: UpgradeId | null): Standing {
   const { sap, players } = onlyKnownRun(run);

@@ -14,9 +14,11 @@ function desk() {
     const event = Object.assign(new Event(type, { cancelable: true }), data);
     return page.dispatchEvent(event);
   };
+  const over = { touched: true, contains: () => over.touched };
   return {
     controls,
     surface,
+    over,
     send,
     key: (type: 'keydown' | 'keyup', code: string) => send(type, { code }),
     pointer: (type: string, button: number, buttons: number, at = { clientX: 0, clientY: 0 }) =>
@@ -77,6 +79,42 @@ it('pulsar un botón de la página no dispara, y mover el ratón no suelta nada'
   d.controls.sample();
   d.pointer('pointermove', -1, 0);
   expect(d.controls.sample().buttons).toBe(Btn.Fire);
+});
+
+it('sobre las cartas el botón principal es de ellas, y el otro usa el cultivo como siempre', () => {
+  d.surface.touched = false;
+  const { over } = d;
+  d.controls.over = over as unknown as HTMLElement;
+  const buttons = (): number => {
+    d.controls.sample();
+    return d.controls.sample().buttons;
+  };
+  d.pointer('pointerdown', 0, 1);
+  expect(buttons()).toBe(0);
+  // The other one comes with a move, and the first one is still not for the game.
+  d.pointer('pointermove', 2, 3);
+  expect(buttons()).toBe(Btn.Use);
+  d.pointer('pointerup', 0, 0);
+  // The browser does not open its menu there either, and it does over the rest of the page.
+  expect(d.send('contextmenu', {})).toBe(false);
+  over.touched = false;
+  expect(d.send('contextmenu', {})).toBe(true);
+  d.pointer('pointerdown', 2, 2);
+  expect(buttons()).toBe(0);
+  // Whoever gets there shooting goes on, and stops on letting go.
+  d.pointer('pointerup', 2, 0);
+  d.surface.touched = true;
+  d.pointer('pointerdown', 0, 1);
+  d.surface.touched = false;
+  over.touched = true;
+  d.pointer('pointermove', -1, 1);
+  expect(buttons()).toBe(Btn.Fire);
+  d.pointer('pointerup', 0, 0);
+  expect(buttons()).toBe(0);
+  d.controls.enabled = false;
+  d.pointer('pointerdown', 2, 2);
+  d.controls.enabled = true;
+  expect(buttons()).toBe(0);
 });
 
 it('un toque más corto que un tick no se pierde ni se repite', () => {

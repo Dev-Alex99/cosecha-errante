@@ -16,6 +16,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [Cada día, un bioma](decisions/a-biome-a-day.md): por qué el hielo crece × 1,15 y no × 1,25, por qué el volcán sale fácil y qué aprendió el bot (30 dic 2026).
 - [El aviso de que una planta despierta](decisions/waking-warning.md): por qué una flor de pétalos, por qué solo la primera tiene ondas y raíces, y qué no cupo (30 dic 2026).
 - [El paisaje de los biomas](decisions/biome-scenery.md): qué se apartó de la prueba visual y por qué, qué hace que el paso no se note y cómo se mide (30 dic 2026).
+- [La interfaz de savia](decisions/the-sap-interface.md): por qué no está en Pixi, por qué las cartas van al pie y qué costaba demasiado (30 dic 2026).
 - [Prioridad de arte y audio](decisions/art-and-audio-priority.md): encargo del propietario, la restricción de licencias por ser público el repositorio y su elección, estilo A y sonidos grabados (27 dic 2026).
 - [Contenido por piezas](decisions/content-as-pieces.md): cómo se hizo la capa 2, medida con enemigos de usar y tirar (26 dic 2026).
 - [Sistemas de arte y sonido](decisions/art-and-sound-systems.md): clips, luz, sonido y gestos de la capa 4; qué se descartó (26 dic 2026).

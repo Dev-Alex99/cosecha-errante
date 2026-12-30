@@ -315,7 +315,6 @@ export class Hud {
     this.told.add(text);
     this.banner(text);
     $('#banner').classList.add('tip');
-    this.veil.stale = true;
   }
   /** Takes that away before its time, if it is still what it says. */
   unsay(text: string): void {

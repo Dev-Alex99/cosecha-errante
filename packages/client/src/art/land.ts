@@ -1,4 +1,4 @@
-import { ARENA_RX, ARENA_RY, PLOTS } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BED_PLOTS, PLOTS, PLOTS_OPEN } from '@ce/shared';
 import { hex, noise, raster, type Img } from './paint.ts';
 import { INK, RAMPS } from './palette.ts';
 
@@ -33,8 +33,8 @@ const PATH = 13,
   WORN = 2.5;
 const apart = (x: number, y: number, x0: number, y0: number, x1: number, y1: number): number =>
   Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1));
-/** How far that point is from the nearest path, with the edges eaten away by the grass. */
-const toPath = (x: number, y: number): number =>
+/** How far that point is from the nearest path of those that are always there. */
+const toOldPath = (x: number, y: number): number =>
   Math.min(
     apart(x, y, 0, 3, ARENA_RX - 32, 3) - 1,
     apart(x, y, -74, -74, 70, -74),
@@ -42,9 +42,11 @@ const toPath = (x: number, y: number): number =>
     apart(x, y, 0, -74, 0, 74),
     // The round place where the heart took root.
     Math.hypot(x / 40, (y - 6) / 27) * 34 - 21,
-  ) +
-  noise(x + 700, y + 700, 9) * 8 +
-  noise(x + 900, y + 900, 3) * 3;
+  );
+/** What the grass eats away from the edges. */
+const eaten = (x: number, y: number): number => noise(x + 700, y + 700, 9) * 8 + noise(x + 900, y + 900, 3) * 3;
+type ToPath = (x: number, y: number) => number;
+const toPath: ToPath = (x, y) => toOldPath(x, y) + eaten(x, y);
 
 function plate(x: number, y: number, out: number, inside: number): Rgb {
   if (out > 0.994 || inside < 1.012) return EDGE;
@@ -78,10 +80,10 @@ function side(x: number, y: number): Rgb | null {
   return step(SHELL, clamp(0.62 - down * 0.55 + noise(x, y, 3) * 0.12 - seam, 0, 0.75));
 }
 
-function meadow(x: number, y: number, inside: number): Rgb {
-  const path = toPath(x, y);
+function meadow(x: number, y: number, inside: number, to = toPath): Rgb {
+  const path = to(x, y);
   // The grass above throws its shade on the path.
-  if (path < PATH) return toPath(x, y - 1) < PATH ? SOIL[noise(x, y, 4) > 0.7 ? 4 : 3] : SOIL[2];
+  if (path < PATH) return to(x, y - 1) < PATH ? SOIL[noise(x, y, 4) > 0.7 ? 4 : 3] : SOIL[2];
   if (path < PATH + WORN) return SOIL[2];
   // Bent, so that the grid of the noise is not seen in the edges.
   const [u, v] = [x + noise(x, y, 15) * 26, y + noise(x + 300, y + 300, 15) * 26];
@@ -101,6 +103,53 @@ export function shell(): Img {
   });
 }
 
+/** The beds that open with the team, in order, and the path to each one: from another path to its edge. */
+export const TRAILS: readonly (readonly [x0: number, y0: number, x1: number, y1: number])[] = [
+  [0, -74, 0, -92],
+  [0, 74, 0, 92],
+  [-30, 3, -138, 3],
+  [164, 3, 164, 28],
+];
+const NEW_BEDS = (PLOTS.length - PLOTS_OPEN[0]) / BED_PLOTS;
+/** Steps in which a path is trodden. */
+const TREADS = 6;
+export interface Trail {
+  /** Its corner. */
+  x: number;
+  y: number;
+  /** Each one goes a bit further than the one before. */
+  steps: Img[];
+}
+/** What the grass turns into. Only the points that are not the same without it. */
+export function trails(): Trail[] {
+  return TRAILS.slice(0, NEW_BEDS).map(([x0, y0, x1, y1]) => {
+    const reach = PATH + WORN + 3;
+    const [x, y] = [Math.min(x0, x1) - reach, Math.min(y0, y1) - reach];
+    return {
+      x,
+      y,
+      steps: Array.from({ length: TREADS }, (_, i) => {
+        const part = (i + 1) / TREADS;
+        const [toX, toY] = [x0 + (x1 - x0) * part, y0 + (y1 - y0) * part];
+        const [left, right, top, bottom] = [Math.min(x0, toX), Math.max(x0, toX), Math.min(y0, toY), Math.max(y0, toY)];
+        const to: ToPath = (px, py) =>
+          Math.min(toOldPath(px, py), apart(px, py, left, top, right, bottom)) + eaten(px, py);
+        return raster(Math.abs(x1 - x0) + reach * 2, Math.abs(y1 - y0) + reach * 2, (px, py) => {
+          const [wx, wy] = [px + x, py + y];
+          // The row under the edge changes too: its shade goes with it.
+          if (to(wx, wy) >= PATH + WORN || toPath(wx, wy - 1) < PATH) return null;
+          return meadow(wx, wy, Math.hypot(wx / AX, wy / AY), to);
+        });
+      }),
+    };
+  });
+}
+const nearTrail = (x: number, y: number): boolean =>
+  TRAILS.some(
+    ([x0, y0, x1, y1]) =>
+      apart(x, y, Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)) < PATH + 6,
+  );
+
 /** What the shell gets on top when the game starts: for each one, how many of ten there are. */
 export const UNDERGROWTH = [
   ['land.tuft', 7],
@@ -109,14 +158,17 @@ export const UNDERGROWTH = [
 ] as const;
 export const ROOTS = 'land.roots';
 
-/** Where the small things grow: on the grass, away from paths and plots. Always the same ones. */
+/**
+ * Where the small things grow: on the grass, away from paths and plots, also from those that are not open yet, which are
+ * then clearings. Always the same ones.
+ */
 export function scattered(): { x: number; y: number; pick: number }[] {
   const all: { x: number; y: number; pick: number }[] = [];
   for (let i = 0; i < 260; i++) {
     const x = Math.round(((i * 0.7548776662) % 1) * 560 - 280),
       y = Math.round(((i * 0.569840291) % 1) * 330 - 165);
     const free = PLOTS.every((plot) => Math.abs(x - plot.x) > 17 || Math.abs(y - plot.y) > 15);
-    if (free && Math.hypot(x / AX, y / AY) < 0.94 && toPath(x, y) > PATH + 6)
+    if (free && Math.hypot(x / AX, y / AY) < 0.94 && toPath(x, y) > PATH + 6 && !nearTrail(x, y))
       all.push({ x, y, pick: (i * 0.6180339) % 1 });
   }
   return all;

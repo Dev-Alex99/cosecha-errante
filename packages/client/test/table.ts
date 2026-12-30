@@ -18,6 +18,8 @@ export function table() {
   const shown: Act[] = [];
   const deaths: number[][] = [];
   const born: number[] = [];
+  /** The first bed each time that some open. */
+  const beds: number[] = [];
   const hints: string[] = [];
   /** Whether something does not fit in the store. */
   const tight: boolean[] = [];
@@ -52,6 +54,7 @@ export function table() {
     enemyBorn: (id: number) => void born.push(id),
     enemyStruck() {},
     playerStruck() {},
+    bedsOpen: (first: number) => void beds.push(first),
     undo() {},
     hurtShake() {},
   };
@@ -98,6 +101,7 @@ export function table() {
     shown,
     deaths,
     born,
+    beds,
     hints,
     tight,
     cleared,

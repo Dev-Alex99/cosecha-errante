@@ -1,7 +1,7 @@
 import { Texture, TextureSource } from 'pixi.js';
 import { beforeEach, expect, it } from 'vitest';
-import { ARENA_RX, ARENA_RY, HEART_RADIUS, PLOTS } from '@ce/shared';
-import { scattered } from '../src/art/land.ts';
+import { ARENA_RX, ARENA_RY, BED_PLOTS, HEART_RADIUS, PLOTS, PLOTS_OPEN } from '@ce/shared';
+import { scattered, TRAILS } from '../src/art/land.ts';
 import { lantern } from '../src/entities/land.ts';
 import { Lanterns } from '../src/render/lanterns.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -66,4 +66,17 @@ it('lo que crece en la hierba deja libres las parcelas y es siempre lo mismo', (
     expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(1);
     expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 14 && Math.abs(y - plot.y) < 12)).toBe(false);
   }
+});
+
+it('un camino llega hasta cada bancal que se abre con el equipo, sin pisarlo ni cruzar otro', () => {
+  const first = PLOTS_OPEN[0];
+  expect(TRAILS).toHaveLength((PLOTS.length - first) / BED_PLOTS);
+  TRAILS.forEach(([, , x, y], bed) => {
+    const gaps = PLOTS.map((plot) => Math.max(Math.abs(plot.x - x) - 11, Math.abs(plot.y - y) - 10));
+    const near = gaps.map((gap, i) => ({ gap, bed: Math.floor((i - first) / BED_PLOTS) })).filter(({ gap }) => gap < 6);
+    expect(near.length).toBeGreaterThan(0);
+    expect(new Set(near.map((one) => one.bed))).toEqual(new Set([bed]));
+    // Under its edge at most.
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(-2);
+  });
 });

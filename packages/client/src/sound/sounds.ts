@@ -48,6 +48,7 @@ export const SOUND_NAMES = [
   'sap',
   'offer',
   'upgrade',
+  'bed',
   'accept',
   'cancel',
   'choose',

@@ -332,6 +332,28 @@ export const MADE_OF_WOOD = {
     },
   },
 
+  /** The shell gives way, the earth falls around, and what comes up. */
+  bed: {
+    ...COMMON,
+    gain: 0,
+    seconds: 1.25,
+    takes: 1,
+    pitch: 0,
+    priority: 3,
+    voices: 4,
+    gap: 150,
+    distance: FARM,
+    write({ tone, hiss, knock, pluck }) {
+      tone('triangle', 92, 128, 0.42, 0.4);
+      hiss(380, 0.45, 0.5, 1300);
+      [0.2, 0.36, 0.53].forEach((at, i) => {
+        knock(250 + i * 45, 0.42, at + 0.26);
+        hiss(900, 0.12, 0.3, 380, at + 0.27);
+      });
+      [D4, A4, D5, F5S].forEach((f, i) => pluck(f, 0.4, 0.17, 0.5 + i * 0.11));
+    },
+  },
+
   // The sap: a thick drop, the harp that says that something waits, and what climbs around whoever takes it.
   sap: {
     ...PAGE,

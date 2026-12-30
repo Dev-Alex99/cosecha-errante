@@ -10,19 +10,20 @@ const [X, Y] = [36, 52];
 const SAP = RAMPS.leaf.slice(2);
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
 
-/** A thick drop, held by its middle. */
+/** A thick drop, held by its middle. It crosses grass: what tells it apart is the light that it has inside. */
 const DROP: Pose = {
   body: blank()
     .poly(
       [
-        [X, Y - 6],
-        [X + 2.6, Y],
-        [X - 2.6, Y],
+        [X, Y - 7],
+        [X + 3.2, Y],
+        [X - 3.2, Y],
       ],
-      SAP[1],
+      SAP[2],
     )
-    .ball(X, Y + 1, 3.4, 3.4, SAP)
-    .dot(X - 2, Y, SIGNS.spark),
+    .ball(X, Y + 1, 4.2, 4.2, SAP.slice(1))
+    .ball(X - 0.5, Y + 1, 2, 2, [SIGNS.flash])
+    .dot(X - 2, Y - 1, SIGNS.spark),
 };
 
 /** It climbs around them from the ground and closes over the hat, where it bursts. */

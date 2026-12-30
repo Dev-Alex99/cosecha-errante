@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
-import { SOFTWARE_GPU, isSoftware } from './ver/browser.ts';
+import { SOFTWARE_GPU, isSoftware, openBrowser } from './ver/browser.ts';
 import { parseOptions, parseSteps } from './ver/options.ts';
 import { installBench, type Paint } from './ver/page.ts';
 import { ver, type Lab } from './ver/run.ts';
@@ -115,8 +116,28 @@ describe('in a browser', { timeout: 60_000 }, () => {
   // All at once: each one waits for its page or its browser, and time in the game is moved by hand.
   it.concurrent('the same command gives the same pictures and state, and leaves nothing running', async () => {
     const steps = 'mover:d rafaga:3:50 mover:alto usar:3 captura';
+    // As if the machine were busy with something else: what a click sets in motion goes on meanwhile, and must not be seen.
+    const slowly: Lab['open'] = async () => {
+      const opened = await openBrowser(
+        { browser: 'chrome', size: { width: 640, height: 360 } },
+        join(OUT, 'b/perfil'),
+        lab.gpu,
+      );
+      const { tabs } = opened,
+        newPage = tabs.newPage.bind(tabs);
+      tabs.newPage = async () => {
+        const page = await newPage(),
+          click = page.click.bind(page);
+        page.click = async (where: string) => {
+          await click(where);
+          await setTimeout(90);
+        };
+        return page;
+      };
+      return opened;
+    };
     const playAndCheck = async (name: string): Promise<void> => {
-      const { ok, text } = await play(name, steps);
+      const { ok, text } = await play(name, steps, name === 'b' ? { open: slowly } : {});
       expect(text).toContain(software ? 'por SOFTWARE' : 'webgl real');
       expect(ok).toBe(true);
       expect(alive(name)).toEqual([]);

@@ -299,6 +299,27 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await expect.poll(() => host.world.players.get(0)!.upgrades).toEqual([Upgrade.HardGrain]);
   });
 
+  it('whoever comes in late is told that an upgrade already waits for them', async ({
+    expect,
+    live,
+    onTestFinished,
+  }) => {
+    const { code } = await live.play(0);
+    const { world } = live.manager.rooms.get(code)!.host;
+    for (let i = 0; i < SAP.opens[0]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
+    const other = await opened.browser.createBrowserContext();
+    onTestFinished(() => other.close());
+    const late = await unwatched(await other.newPage());
+    await late.goto(live.page.url());
+    await loaded(late);
+    await late.click('#join');
+    const says = (sel: string) => late.$eval(sel, (el) => el.textContent);
+    await expect
+      .poll(() => says('#banner'))
+      .toBe('Tu equipo juntó savia de plantas despiertas: elige una mejora con Q');
+    expect(await says('#sapText')).toBe('Q · Elige una mejora');
+  });
+
   it('whoever shoots through the cards takes none, and with the mouse only what is pressed counts', async ({
     expect,
     live,

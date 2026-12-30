@@ -3,6 +3,9 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
+import { Phase } from '../packages/shared/src/index.ts';
+import { ADAPTIVE } from '../packages/shared/test/strategies.ts';
+import { Team } from '../packages/shared/test/strategist.ts';
 import type { Scenario } from '../packages/shared/src/scenarios.ts';
 import { channelsOf, wav } from './sonidos/measure.ts';
 import { renderMix } from './sonidos/page.ts';
@@ -40,6 +43,24 @@ export class Take {
     this.s = s;
     this.page = page;
     this.server = server;
+  }
+  /** A team plays by itself, also the player of the page. */
+  pilot(seed = 5): void {
+    const w = this.server.world,
+      team = new Team({ ...ADAPTIVE }, seed);
+    const apply = w.applyInput.bind(w),
+      step = w.step.bind(w);
+    let seq = 1e6;
+    w.applyInput = () => {};
+    w.step = () => {
+      if (w.phase === Phase.Playing)
+        for (const p of w.players.values()) {
+          apply(p.id, team.input(w, p, ++seq));
+          const upgrade = p.offer.length > 0 ? team.upgrade(w, p) : null;
+          if (upgrade !== null) w.takeUpgrade(p.id, upgrade);
+        }
+      step();
+    };
   }
   /** Lets the time pass; every frame goes to the film if there is one. */
   async wait(ms: number, each?: (at: number) => Promise<void> | void): Promise<void> {
@@ -119,7 +140,7 @@ export class Take {
     );
     this.film = { pipe, file, start: this.s.time, frames: 0 };
   }
-  async cut(name: string, crf = 19): Promise<void> {
+  async cut(name: string, crf = 23): Promise<void> {
     const { pipe, file, start, frames } = this.film!;
     this.film = null;
     pipe.stdin!.end();

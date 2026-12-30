@@ -2,8 +2,8 @@ import { PLAYER_COLORS } from '../art/drawings.ts';
 import type { Embroidery } from './bordado.ts';
 import { Pattern } from './cloth.ts';
 import { picture } from './common.ts';
-import { BASTARDA, JERSEY_25 } from './fonts.ts';
 import * as M from './motifs.ts';
+import { GREEN_TONES, RED_TONES, relief } from './relief.ts';
 
 export function drawBig(at: Embroidery): Pattern {
   const { w, h } = at.big;
@@ -26,16 +26,10 @@ export function drawBig(at: Embroidery): Pattern {
 function drawMenu(at: Embroidery, p: Pattern): Pattern {
   const { w } = at.big;
   const short = innerHeight < 560;
-  const size = short ? 26 : 39;
-  const x = 16;
-  // The name, in relief: the shade first.
-  for (const [text, y, color, shade] of [
-    ['Cosecha', short ? 24 : 36, 'r', 'd'],
-    ['Errante', short ? 48 : 70, 'G', 'e'],
-  ] as const) {
-    p.text(text, BASTARDA, size, x + 1, y + 1, shade);
-    p.text(text, BASTARDA, size, x, y, color);
-  }
+  const x = 17;
+  // The name, with what grows on it.
+  relief(p, 'Cosecha', x, short ? 34 : 42, RED_TONES, { plants: 0.5 });
+  if (!short) relief(p, 'Errante', x, 74, GREEN_TONES, { plants: 0.5 });
   if (short) return p;
   p.frieze('rrr.', 85, 16, w - 16);
   drawWalk(at, p, at.big.h - 38);
@@ -61,13 +55,10 @@ function drawRoom(at: Embroidery, p: Pattern): Pattern {
   const { code, roster, me } = at.room!;
   const solo = code === '';
   const short = innerHeight < 560;
-  if (solo) {
-    p.text('Solo', BASTARDA, short ? 26 : 39, 19, short ? 25 : 37, 'd');
-    p.text('Solo', BASTARDA, short ? 26 : 39, 18, short ? 24 : 36, 'r');
-  } else {
-    p.text(code, JERSEY_25, 41, w / 2 + 1, short ? 32 : 43, 'd', 'center');
-    p.text(code, JERSEY_25, 41, w / 2, short ? 31 : 42, 'r', 'center');
-  }
+  relief(p, solo ? 'Solo' : code, solo ? 17 : w / 2, short ? 31 : 42, RED_TONES, {
+    at: solo ? 'left' : 'center',
+    plants: solo ? 0.5 : 0,
+  });
   if (short) return p;
   // Who is here, and the place of who is not.
   const y = 56;

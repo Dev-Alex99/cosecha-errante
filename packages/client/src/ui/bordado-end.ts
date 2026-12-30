@@ -3,17 +3,20 @@ import type { Assets } from '../art/atlas.ts';
 import { PLAYER_COLORS } from '../art/drawings.ts';
 import { Cloth, Pattern } from './cloth.ts';
 import { calm, dice, picture, type Ending } from './common.ts';
-import { BASTARDA } from './fonts.ts';
 import { praise } from './journal.ts';
 import * as M from './motifs.ts';
+import { GREEN_TONES, RED_TONES, relief } from './relief.ts';
 
 export function tapestry(assets: Assets, ending: Ending): { cloth: Cloth; parts: HTMLElement[] } {
   const { won, log, roster } = ending;
   const w = Math.min(410, Math.floor((innerWidth - 40) / 3)),
-    h = 136;
+    h = Math.min(236, Math.floor(innerHeight / 3) - 4);
+  const mid = 126;
   const cloth = new Cloth({ w, h, torn: { bottom: 1, left: 2, right: 2 }, fringe: 5 });
   const p = new Pattern(w, h);
-  p.frieze(M.TOPPING, 2, 3, w - 3).frieze(M.TOPPING, h - 13, 3, w - 3, 6);
+  p.frieze(M.TOPPING, 2, 3, w - 3)
+    .frieze(M.TOPPING, h - 13, 3, w - 3, 6)
+    .frieze('rrr.', mid, 12, w - 12);
   const n = log.days.length,
     room = w - 74,
     each = Math.min(92, Math.floor(room / Math.max(1, n)));
@@ -68,24 +71,26 @@ export function tapestry(assets: Assets, ending: Ending): { cloth: Cloth; parts:
       bx + 2,
       ground - 17,
     );
-  p.text(
+  relief(
+    p,
     won ? (roster.length > 1 ? 'Llegaron' : 'Llegaste') : 'La bestia cayó',
-    BASTARDA,
-    26,
-    w / 2 + 1,
-    31,
-    'd',
-    'center',
-  );
-  p.text(
-    won ? (roster.length > 1 ? 'Llegaron' : 'Llegaste') : 'La bestia cayó',
-    BASTARDA,
-    26,
     w / 2,
-    30,
-    'r',
-    'center',
+    34,
+    won ? RED_TONES : GREEN_TONES,
+    { at: 'center', plants: won ? 0.5 : 0 },
   );
+  // Each one, with the best of what they did.
+  const good = roster.length > 1 ? praise(log, roster) : [];
+  good.forEach(({ id }, i) => {
+    const img = picture(
+      assets,
+      won ? 'player.cheer' : 'player.rest',
+      1,
+      ['legs', 'body', 'team', 'mark'],
+      PLAYER_COLORS[id],
+    );
+    if (img) p.image(img, Math.round((w / good.length) * (i + 0.5)) - 38 - (img.width >> 1), mid + 38 - img.height);
+  });
   const holder = document.createElement('div');
   holder.className = 'tapestry';
   holder.append(cloth.el);
@@ -96,35 +101,36 @@ export function tapestry(assets: Assets, ending: Ending): { cloth: Cloth; parts:
     el.innerHTML = `<b>Día ${i + 1}</b> ${BIOMES[day.biome as 0]?.name ?? ''}<br>${day.harvested + day.restless} cosechadas, ${day.awakened} despiertas<br>${day.killed} enemigos`;
     holder.append(el);
   }
+  good.forEach(({ id, text }, i) => {
+    const el = document.createElement('div');
+    el.className = 'one';
+    el.style.left = `${Math.round((w / good.length) * (i + 0.5) - 20) * 3}px`;
+    el.style.top = `${(mid + 16) * 3}px`;
+    const one = roster.find((r) => r.id === id)!;
+    el.append(
+      Object.assign(document.createElement('b'), { textContent: one.name + (id === ending.me ? ' (tú)' : '') }),
+      text,
+    );
+    holder.append(el);
+  });
+  holder.append(sums(ending, (good.length > 0 ? mid + 46 : mid + 14) * 3));
   cloth.sew(p, 3.2, 0.5);
   if (!calm.matches)
     holder.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(-20px 0 -20px 0)' }], {
       duration: 900,
       easing: 'cubic-bezier(.16,1,.3,1)',
     });
-  return { cloth, parts: [holder, sums(assets, ending)] };
+  return { cloth, parts: [holder] };
 }
 
-function sums(assets: Assets, { log, roster, me }: Ending): HTMLElement {
+function sums({ log }: Ending, top: number): HTMLElement {
   const sum = (key: 'fired' | 'fed' | 'harvested' | 'restless' | 'awakened'): number =>
     log.days.reduce((n, d) => n + d[key], 0);
   const el = document.createElement('div');
   el.className = 'sums';
+  el.style.top = `${top}px`;
   el.innerHTML =
     `<p><b>${sum('fired')}</b> disparados y <b>${sum('fed')}</b> para la bestia</p>` +
-    `<p><b>${sum('harvested')}</b> cosechadas a su hora, <b>${sum('restless')}</b> al límite y <b>${sum('awakened')}</b> que despertaron</p>`;
-  if (roster.length > 1) {
-    const list = document.createElement('ul');
-    for (const { id, text } of praise(log, roster)) {
-      const li = document.createElement('li');
-      const one = roster.find((r) => r.id === id)!;
-      const img = picture(assets, 'player.cheer', 1, ['legs', 'body', 'team', 'mark'], PLAYER_COLORS[id]);
-      if (img) li.append(img);
-      li.append(Object.assign(document.createElement('span'), { innerHTML: `<b></b>${text}` }));
-      li.querySelector('b')!.textContent = one.name + (id === me ? ' (tú)' : '');
-      list.append(li);
-    }
-    el.append(list);
-  }
+    `<p><b>${sum('harvested')}</b> cosechadas maduras, <b>${sum('restless')}</b> al límite, <b>${sum('awakened')}</b> despertaron</p>`;
   return el;
 }

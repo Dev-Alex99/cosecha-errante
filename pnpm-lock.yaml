@@ -53,9 +53,6 @@ importers:
       '@ce/shared':
         specifier: workspace:*
         version: link:../shared
-      '@fontsource/jacquarda-bastarda-9':
-        specifier: ^6.0.0
-        version: 6.0.0
       '@fontsource/jersey-10':
         specifier: ^6.0.0
         version: 6.0.0
@@ -81,9 +78,6 @@ importers:
   packages/shared: {}
 
 packages:
-
-  '@fontsource/jacquarda-bastarda-9@6.0.0':
-    resolution: {integrity: sha512-chJl3t0DLrkK3SFJkaYIYtLTtZdYCwSeTDs+/zsBHr3Olfm6mKFHUk8eBxRhlJS3aPNWuC0TnFntkPRpV4EV0g==}
 
   '@fontsource/jersey-10@6.0.0':
     resolution: {integrity: sha512-sIXYDsjuZK6TGO6BvnAWdwU9l7CoE0okADkQ0mgxzFgHRXO8IACy0HJ3bcDGmRER0E0G+iLSTjoW1YbHJVQbBQ==}
@@ -1126,8 +1120,6 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
-
-  '@fontsource/jacquarda-bastarda-9@6.0.0': {}
 
   '@fontsource/jersey-10@6.0.0': {}
 

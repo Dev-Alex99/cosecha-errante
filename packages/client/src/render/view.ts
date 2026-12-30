@@ -105,6 +105,7 @@ export class View {
       fx: new Fx(assets, layers.fx, lights),
       time: 0,
       frame: 0,
+      stage: null,
     };
     this.farm = new Farm(this.scene);
     this.beast = new Beast(this.scene, ground, this.route);
@@ -305,6 +306,15 @@ export class View {
     this.players.struck(id);
   }
 
+  get stage(): Scene['stage'] {
+    return this.scene.stage;
+  }
+  set stage(stage: Scene['stage']) {
+    this.scene.stage = stage;
+  }
+  quake(strength: number): void {
+    this.scene.fx.jolt(strength);
+  }
   hurtShake(): void {
     this.scene.fx.jolt(4);
   }

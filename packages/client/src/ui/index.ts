@@ -8,7 +8,7 @@ export async function dress(view: View): Promise<Skin | null> {
   if (name !== 'bordado' && name !== 'savia') return null;
   document.body.classList.add('dressed');
   await view.later.load();
-  if (name === 'savia') return null;
+  if (name === 'savia') return new (await import('./savia.ts')).Sapling(view);
   const skin = await (await import('./bordado.ts')).bordado(view);
   for (const [id, card] of Object.entries(UPGRADE_CARDS))
     (skin as unknown as { icons: Map<number, unknown> }).icons.set(Number(id), picture(view.assets, card.icon));

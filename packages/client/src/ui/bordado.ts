@@ -1,6 +1,5 @@
 import '@fontsource/jersey-25/latin-400.css';
 import '@fontsource/jersey-10/latin-400.css';
-import '@fontsource/jacquarda-bastarda-9/latin-400.css';
 import './bordado.css';
 import { BARN, BEAST, UPGRADES, type RosterEntry } from '@ce/shared';
 import { CROP_CARDS } from '../entities/index.ts';
@@ -9,8 +8,9 @@ import { Cloth, Pattern, type Weave } from './cloth.ts';
 import { calm, clamp, picture, type Ending, type Img, type Skin, type Told } from './common.ts';
 import { drawBig } from './bordado-big.ts';
 import { tapestry } from './bordado-end.ts';
-import { BASTARDA, JERSEY_10, JERSEY_15, JERSEY_25 } from './fonts.ts';
+import { JERSEY_10, JERSEY_15, JERSEY_25 } from './fonts.ts';
 import * as M from './motifs.ts';
+import { MOON_TONES, RED_TONES, relief } from './relief.ts';
 
 // Prototype of the interface (#149), first style: whoever lives on the beast embroiders each journey, and all that the
 // game says is sewn on that cloth, stitch by stitch.
@@ -21,13 +21,15 @@ const DOTS = { linen: '#c39d84', indigo: '#54497e', red: '#c9506a', gold: '#a561
 
 export async function bordado(view: View): Promise<Skin> {
   await Promise.all(
-    [`41px ${JERSEY_25}`, `19px ${JERSEY_10}`, `27px ${JERSEY_15}`, `39px ${BASTARDA}`].map((f) =>
-      document.fonts.load(f, 'Aa1'),
-    ),
+    [`41px ${JERSEY_25}`, `19px ${JERSEY_10}`, `27px ${JERSEY_15}`].map((f) => document.fonts.load(f, 'Aa1')),
   );
   document.body.classList.add('bordado');
+  document.body.style.setProperty('--p', String(P));
   return new Embroidery(view);
 }
+
+/** Of a stitch in the game: on a low screen, smaller. */
+const P = innerHeight < 560 ? 2 : 3;
 
 export class Embroidery implements Skin {
   readonly view: View;
@@ -69,12 +71,12 @@ export class Embroidery implements Skin {
     this.manto.id = 'manto';
     document.body.insertBefore(this.manto, $('#hud'));
     this.ribbon.id = 'ribbon';
-    $('#hud').append(this.ribbon);
+    $('#hud').prepend(this.ribbon);
     document.body.append(this.needle);
     this.hang();
     addEventListener('resize', () => this.hang());
     document.querySelectorAll<HTMLElement>('.slot').forEach((box) => {
-      const cloth = new Cloth({ w: 34, h: 28, torn: { bottom: 1, left: 1, right: 1 } });
+      const cloth = new Cloth({ w: 34, h: 28, p: P, torn: { bottom: 1, left: 1, right: 1 } });
       this.cloths.add(cloth);
       box.prepend(cloth.el);
       this.slots.push({ box, cloth });
@@ -82,7 +84,7 @@ export class Embroidery implements Skin {
   }
 
   private patch(cut: ConstructorParameters<typeof Cloth>[0], into: string, id: string): Cloth {
-    const cloth = new Cloth(cut);
+    const cloth = new Cloth({ ...cut, p: P });
     cloth.el.id = id;
     cloth.el.classList.add('patch');
     $(into).prepend(cloth.el);
@@ -96,7 +98,7 @@ export class Embroidery implements Skin {
     const h = Math.ceil(innerHeight / 3) + 1;
     if (this.big?.h === h) return;
     if (this.big) this.cloths.delete(this.big);
-    this.big = new Cloth({ w: 160, h, torn: { bottom: 2 }, fringe: 6 });
+    this.big = new Cloth({ w: 162, h, torn: { bottom: 2 }, fringe: 6 });
     this.cloths.add(this.big);
     this.manto.replaceChildren(this.big.el, Object.assign(document.createElement('i'), { className: 'rod' }));
     if (this.page) this.big.sew(drawBig(this));
@@ -105,6 +107,9 @@ export class Embroidery implements Skin {
   menu(open: boolean): void {
     if (open) {
       this.page = 'menu';
+      this.manto.hidden = false;
+      this.big.sew(new Pattern(this.big.w, this.big.h));
+      this.unroll();
       this.big.sew(drawBig(this), 1.5, 0.15);
     }
   }
@@ -124,6 +129,14 @@ export class Embroidery implements Skin {
     }
     $('#invite').textContent = code ? new URL(`?sala=${code}`, location.href).href.replace(/^https?:\/\//, '') : '';
   }
+  /** It falls from its stick. */
+  private unroll(): void {
+    if (!calm.matches)
+      this.manto.animate([{ clipPath: 'inset(0 -20px 100% -20px)' }, { clipPath: 'inset(0 -20px 0 -20px)' }], {
+        duration: 700,
+        easing: 'cubic-bezier(.16,1,.3,1)',
+      });
+  }
   dive(): void {
     if (this.page === null) return;
     this.page = null;
@@ -133,7 +146,10 @@ export class Embroidery implements Skin {
     for (const c of [this.beast, this.trip, this.mine, ...this.slots.map(({ cloth }) => cloth)])
       c.sew(new Pattern(c.w, c.h));
   }
-  title(): void {}
+  title(show: boolean): void {
+    this.manto.hidden = !show;
+    if (!show) this.page = null;
+  }
 
   // ————— In the game —————
 
@@ -178,7 +194,7 @@ export class Embroidery implements Skin {
       dusk = Math.round(told.dusk * 78);
     this.once('trip', `${at} ${dusk} ${told.arrives} ${weave}`, () => {
       const p = new Pattern(this.trip.w, this.trip.h);
-      const [x0, y] = [7, 15];
+      const [x0, y] = [10, 15];
       for (let x = 0; x < 84; x++) {
         const v = y + Math.round(Math.sin(x * 0.19) * 1.4);
         if (x <= at) p.dot(x0 + x, v, x % 4 === 3 ? 'O' : 'r').dot(x0 + x, v + 1, 'R');
@@ -251,14 +267,14 @@ export class Embroidery implements Skin {
       if (button.hidden) return;
       let cloth = this.cardCloths[i];
       if (!cloth) {
-        this.cardCloths[i] = cloth = new Cloth({ w: 70, h: 64, torn: { bottom: 2 }, fringe: 4 });
+        this.cardCloths[i] = cloth = new Cloth({ w: 70, h: 72, torn: { bottom: 2 }, fringe: 4 });
         this.cloths.add(cloth);
         button.append(cloth.el);
       }
       const name = button.querySelector('b')!.textContent;
       const id = Object.entries(UPGRADES).find(([, u]) => u.name === name)?.[0];
       const icon = this.icons.get(Number(id));
-      const p = new Pattern(70, 64);
+      const p = new Pattern(70, 72);
       // A wreath around it, of what it is about.
       for (let a = 0; a < 26; a++) {
         const t = (a / 26) * Math.PI * 2,
@@ -275,7 +291,7 @@ export class Embroidery implements Skin {
       }
       if (icon) p.image(icon, 35 - (icon.width >> 1), 20 - (icon.height >> 1));
       p.frieze('rr.', 40, 6, 64);
-      cloth.sew(new Pattern(70, 64));
+      cloth.sew(new Pattern(70, 72));
       cloth.sew(p, 0.55, 0.12 + i * 0.12);
     });
   }
@@ -293,7 +309,7 @@ export class Embroidery implements Skin {
     const probe = document.createElement('canvas').getContext('2d')!;
     probe.font = `41px ${JERSEY_25}`;
     const wide = Math.ceil(probe.measureText(words).width) + 20;
-    const plain = tip || wide * 3 > innerWidth * 0.92 || seconds <= 1;
+    const plain = tip || !(night || dawn) || wide * 3 > innerWidth * 0.92 || seconds <= 1;
     this.ribbon.className = plain ? 'plain' : 'grand';
     this.ribbon.replaceChildren();
     if (this.band) this.cloths.delete(this.band);
@@ -310,12 +326,8 @@ export class Embroidery implements Skin {
     this.cloths.add(cloth);
     const p = new Pattern(w, 46);
     const c = w >> 1;
-    const color = weave === 'linen' ? 'r' : 'Y',
-      shade = weave === 'linen' ? 'd' : weave === 'indigo' ? 'a' : 'd';
     p.frieze(M.TOPPING, 2, 0, w).frieze(M.TOPPING, 38, 0, w, 6);
-    const y = 31;
-    p.text(words, JERSEY_25, 41, c + 1, y + 1, shade, 'center');
-    const width = p.text(words, JERSEY_25, 41, c, y, color, 'center');
+    const width = relief(p, words, c, 31, weave === 'linen' ? RED_TONES : MOON_TONES, { at: 'center' });
     for (const side of [-1, 1]) {
       const from = c + side * (width / 2 + 10);
       const put = (rows: string, i: number, dy = 0, only?: string): unknown => {

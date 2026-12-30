@@ -106,7 +106,7 @@ export class Game {
   /** Error de predicción que se disuelve poco a poco en vez de dar un salto. */
   private readonly slip = { x: 0, y: 0 };
   private ghosts: Ghost[] = [];
-  private readonly own = new OwnDeeds();
+  readonly own = new OwnDeeds();
   /** When each player started the last thing they were seen doing. */
   private readonly started = new Map<number, number>();
   private readonly deed = createDeed();

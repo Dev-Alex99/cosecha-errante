@@ -67,6 +67,7 @@ export class Beast {
   private readonly heart: Figure;
   private readonly legs: Sprite[];
   private readonly tail: Sprite;
+  private readonly shade: Sprite;
   private readonly props: Sprite[] = [];
   private readonly dust: OneShots;
   private readonly hurry = new Swallowed();
@@ -92,7 +93,7 @@ export class Beast {
       s.position.set(rnd(-FAR.x, FAR.x), rnd(-FAR.y, FAR.y));
       this.props.push(s);
     }
-    const shade = addSprite(layers.land, assets.shade);
+    const shade = (this.shade = addSprite(layers.land, assets.shade));
     shade.position.set(6, LIP + 10);
     shade.alpha = 0.4;
     this.legs = LEGS.map(() => addSprite(layers.land, assets.leg));
@@ -121,8 +122,9 @@ export class Beast {
 
   /** In the menu, without a game, it walks by itself. The rest is the part of the world on the screen. */
   draw(dt: number, f: FrameData | null, cameraX: number, cameraY: number, width: number, height: number): void {
-    const { assets, lights, time } = this.scene;
-    const steps = f ? stepsAt(f) : this.steps + dt / STEP_SECONDS;
+    const { assets, lights, time, stage } = this.scene;
+    const rise = stage?.rise ?? 1;
+    const steps = stage ? stage.land : f ? stepsAt(f) : this.steps + dt / STEP_SECONDS;
     // Another game starts from the beginning, and the land does not go back.
     const v = Math.max(0, steps - this.steps) * STRIDE;
     const lands = Math.floor(steps) > Math.floor(this.steps);
@@ -136,9 +138,11 @@ export class Beast {
       const ahead = p < 1 ? -Math.cos(p * Math.PI) / 2 : 1.5 - p;
       this.legs[i].position.set(
         Math.round(LEGS[i][0] + ahead * STRIDE),
-        Math.round(LEGS[i][1] * (ARENA_RY + 26) - Math.max(0, Math.sin(p * Math.PI)) * 5),
+        Math.round(LEGS[i][1] * (ARENA_RY + 26 - (1 - rise) * 52) - Math.max(0, Math.sin(p * Math.PI)) * 5),
       );
     }
+    this.shade.alpha = 0.4 * rise;
+    this.tail.x = -ARENA_RX - 12 + (1 - rise) * 70;
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
     for (const s of this.props) {
@@ -163,13 +167,18 @@ export class Beast {
       this.scenery.wear(this.head.body, assets.clip('beast.eat'));
       if (lands && v > 0) this.leavePrints(this.scenery);
     }
+    if (rise < 0.5) {
+      // Still under the shell.
+      this.head.hide();
+      if (this.scenery) this.scenery.hat.visible = false;
+    }
     if (runs && lands) this.kickDust();
     this.dust.draw();
     const beat = now && now.beastHp < BEAST.hp * WEAK ? 'weak' : runs ? 'race' : 'beat';
     pose(assets, this.heart, heart.clips[beat], 0, HEART, this.stance);
     this.heart.depth = 4;
     lights.add(0, 0, heart.light, heartbeat(time, runs ? RACE : BEAT));
-    if (this.mood !== 'die') lights.add(EYE.x, EYE.y, BEAST_EYE);
+    if (this.mood !== 'die' && rise === 1) lights.add(EYE.x, EYE.y, BEAST_EYE);
     this.lightFire(runs);
   }
 
@@ -217,7 +226,8 @@ export class Beast {
   }
 
   private drawHead(mood: Mood): void {
-    const { assets, time } = this.scene;
+    const { assets, time, stage } = this.scene;
+    const neck = NECK - (1 - (stage?.rise ?? 1)) * 190;
     const { stance, head } = this;
     if (mood !== this.mood) {
       this.mood = mood;
@@ -228,7 +238,7 @@ export class Beast {
     if (gesture) {
       stance.age = (time - this.reactedAt) * TICK_RATE;
       if (stance.age < lengthOf(assets.clip(gesture.clip).timeline)) {
-        pose(assets, head, gesture, NECK, 0, stance);
+        pose(assets, head, gesture, neck, 0, stance);
         return;
       }
       this.reaction = null;
@@ -239,6 +249,6 @@ export class Beast {
       }
     }
     stance.age = (time - this.since) * TICK_RATE;
-    pose(assets, head, BEAST_CLIPS[mood], NECK, 0, stance);
+    pose(assets, head, BEAST_CLIPS[mood], neck, 0, stance);
   }
 }

@@ -1,0 +1,458 @@
+/* Prototype of the interface (#149), second style: what is written on what grows. */
+#savia {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: calc(100vw + 1px);
+  height: calc(100vh + 1px);
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 1;
+}
+.savia {
+  --ink: #1d1230;
+  --cream: #fff4d0;
+}
+.savia #hud {
+  z-index: 2;
+}
+.savia button {
+  background: none;
+  box-shadow: none;
+  color: var(--cream);
+  text-align: left;
+  padding: 0;
+  border-radius: 0;
+}
+.savia button:active {
+  transform: none;
+  color: #ffb465;
+}
+.savia :focus-visible {
+  outline: none;
+}
+.savia #menu {
+  z-index: 2;
+  align-content: start;
+  gap: 0;
+  padding: 296px 0 0 118px;
+  overflow: visible;
+  right: auto;
+  width: 520px;
+}
+.savia #menu h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.savia #play {
+  width: 330px;
+  gap: 14px;
+}
+.savia #play .row {
+  display: contents;
+}
+.savia #play button,
+.savia #go {
+  justify-self: start;
+  font-size: 40px;
+  line-height: 1.1;
+  text-shadow: 0 3px 0 var(--ink);
+  transition: translate 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.savia :is(#play, #lobby) button:is(:hover, :focus-visible) {
+  color: #ffeb9c;
+  translate: 8px 0;
+}
+.savia #menu > .row button:is(:hover, :focus-visible) {
+  color: #ffeb9c;
+}
+.savia input:not([type='radio'], [type='range']) {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid #96694a;
+  border-radius: 0;
+  padding: 0;
+  font-size: 27px;
+  color: #ffeb9c;
+}
+.savia input:not([type='radio'], [type='range']):focus {
+  border-bottom-color: #ff7a63;
+}
+.savia input::placeholder {
+  color: #c39d84;
+  opacity: 1;
+}
+.savia #play > label {
+  order: 5;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.7rem;
+  color: #d9ba84;
+}
+.savia #play .join.join label {
+  position: absolute;
+  left: 300px;
+  top: 412px;
+  width: 140px;
+  font-size: 0;
+}
+.savia #menu > .row {
+  margin-top: 26px;
+  gap: 1.3rem;
+}
+.savia #menu > .row button {
+  flex: none;
+  font-size: 20px;
+  color: #d9ba84;
+  white-space: nowrap;
+}
+.savia :is(#status, #error) {
+  min-height: 0;
+}
+
+.savia #lobby {
+  position: fixed;
+  left: 0;
+  top: 0;
+  margin: 0;
+  width: 560px;
+  height: 100%;
+  max-height: none;
+  padding: 326px 0 0 118px;
+  background: none;
+  border: 0;
+  overflow: visible;
+}
+.savia #lobby :is(#lobbyTitle, #lobbyText) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.savia #seats {
+  display: grid;
+  grid-template-columns: repeat(4, 100px);
+  margin-left: -50px;
+  text-align: center;
+  font-size: 20px;
+}
+.savia #seats .free,
+.savia #invite {
+  color: #c39d84;
+}
+.alone.savia :is(#seats, #invite) {
+  visibility: hidden;
+}
+.savia #invite {
+  font-size: 18px;
+  margin: 2px 0 8px;
+  user-select: all;
+}
+.savia #difficulty {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.savia #difficulty legend {
+  color: #d9ba84;
+  margin: 0;
+}
+.savia #difficulty label {
+  display: block;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-size: 18px;
+  color: #d9ba84;
+}
+.savia #difficulty label b {
+  display: block;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--cream);
+}
+.savia #difficulty label:has(:checked) {
+  background: none;
+}
+.savia #difficulty label:has(:checked) b {
+  color: #ffeb9c;
+}
+.savia #difficulty input {
+  position: absolute;
+  opacity: 0;
+}
+.savia #lobby .row {
+  align-items: baseline;
+  gap: 2rem;
+}
+.savia #lobby .row button {
+  flex: none;
+}
+.savia #lobby #leave {
+  font-size: 24px;
+  color: #d9ba84;
+}
+
+.savia #hud {
+  text-shadow:
+    0 2px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink);
+  color: var(--cream);
+}
+.savia.playing #hud {
+  animation: seen 0.5s 1.15s backwards;
+}
+.savia #beast {
+  height: 80px;
+}
+.savia #trip {
+  padding-top: 40px;
+}
+.savia #clock {
+  font-size: 21px;
+}
+.savia #team li:only-child {
+  display: none;
+}
+.savia #mine {
+  height: 88px;
+  width: 270px;
+  align-content: start;
+}
+.savia .slot {
+  background: none;
+  border: 0;
+  width: 108px;
+  height: 78px;
+  padding: 10px 14px 0;
+  text-shadow: none;
+}
+.savia .slot b {
+  font-size: 40px;
+  line-height: 0.8;
+}
+.savia .slot small {
+  font-size: 17px;
+  color: var(--cream);
+}
+.savia .slot.none {
+  opacity: 0.6;
+}
+.savia :is(#hint, #alarm, #sap) {
+  background: none !important;
+  border: 0;
+  text-shadow: none;
+  padding: 7px 34px 8px;
+  color: var(--cream);
+  animation: none;
+}
+.savia :is(#hint, #alarm) {
+  font-size: 22px;
+}
+.savia #sap {
+  position: absolute;
+  bottom: 92px;
+  padding: 5px 22px;
+}
+.savia #said {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 92px;
+  margin: 0;
+  width: max-content;
+  max-width: 640px;
+  padding: 10px 44px 11px;
+  font-size: 24px;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: none;
+}
+.savia #said:empty {
+  display: none;
+}
+.savia #said.under {
+  top: 184px;
+}
+.savia #cards {
+  display: flex;
+  gap: 0;
+  justify-self: center;
+  width: auto;
+}
+.savia #cards button {
+  position: relative;
+  display: block;
+  border: 0;
+  background: none;
+  width: 228px;
+  height: 214px;
+  padding: 122px 26px 0;
+  text-align: center;
+  text-shadow: none;
+}
+.savia #cards button canvas {
+  display: none;
+}
+.savia #cards kbd {
+  position: absolute;
+  left: 34px;
+  top: 0;
+  font-size: 30px;
+  color: #ffeb9c;
+  text-shadow:
+    0 2px 0 var(--ink),
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink);
+}
+.savia #cards b {
+  display: block;
+  font-size: 26px;
+  line-height: 1;
+  color: #ffeb9c;
+}
+.savia #cards small {
+  display: block;
+  font-size: 18px;
+  line-height: 1.02;
+  color: var(--cream);
+}
+
+.savia:is([data-phase='won'], [data-phase='lost']) #lobby {
+  width: 100%;
+  padding: 0;
+}
+.savia:is([data-phase='won'], [data-phase='lost']) #lobby :is(#seats, #invite, #difficulty) {
+  display: none;
+}
+.savia .tree p {
+  position: absolute;
+  margin: 0;
+  width: 250px;
+  font-size: 19px;
+  line-height: 1.08;
+  color: var(--cream);
+  white-space: normal;
+  animation: seen 0.4s backwards;
+}
+@keyframes seen {
+  from {
+    opacity: 0;
+  }
+}
+.savia .tree p.left {
+  text-align: right;
+}
+.savia .tree p b {
+  font-size: 26px;
+  font-weight: 400;
+  color: #ffb465;
+}
+.savia .tree .sums {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 128px;
+  text-align: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 90px;
+}
+.savia .tree .sums p {
+  position: static;
+  width: auto;
+  font-size: 22px;
+}
+.savia .tree .sums b {
+  font-size: 28px;
+}
+.savia .tree .one {
+  position: absolute;
+  width: 230px;
+  font-size: 19px;
+  line-height: 1.1;
+  color: var(--cream);
+  animation: seen 0.4s 2.8s backwards;
+}
+.savia .tree .one b {
+  display: block;
+  font-size: 24px;
+  font-weight: 400;
+  color: #ffeb9c;
+}
+.savia:is([data-phase='won'], [data-phase='lost']) #lobby .row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  justify-content: center;
+}
+.savia #caption {
+  font-size: 46px;
+  line-height: 1.1;
+  color: var(--cream);
+  text-shadow:
+    0 3px 0 var(--ink),
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 -3px 0 var(--ink);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.savia #caption.on {
+  opacity: 1;
+}
+
+@media (max-height: 560px) {
+  .savia .slot {
+    width: 84px;
+    height: 58px;
+    padding: 6px 12px 0;
+  }
+  .savia .slot b {
+    font-size: 27px;
+  }
+  .savia .slot small {
+    font-size: 14px;
+    margin-top: -4px;
+  }
+  .savia :is(#alarm, #hint) {
+    font-size: 17px;
+    padding: 5px 24px 6px;
+  }
+  .savia #clock {
+    font-size: 17px;
+  }
+  .savia #trip {
+    padding-top: 26px;
+  }
+}
+
+.savia dialog:not(#lobby) {
+  background: #17323a;
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    0 -3px 0 #1d1230,
+    0 3px 0 #1d1230,
+    3px 0 0 #1d1230,
+    -3px 0 0 #1d1230,
+    0 -6px 0 #7b4f32,
+    0 6px 0 #7b4f32,
+    6px 0 0 #7b4f32,
+    -6px 0 0 #7b4f32,
+    0 -9px 0 #1d1230,
+    0 9px 0 #1d1230,
+    9px 0 0 #1d1230,
+    -9px 0 0 #1d1230;
+}
+.savia dialog:not(#lobby) button {
+  font-size: 26px;
+}
+.savia dialog:not(#lobby) button:is(:hover, :focus-visible) {
+  color: #ffb465;
+}

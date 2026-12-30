@@ -69,6 +69,8 @@ export interface RootCut {
   /** Bends of its own. */
   knots?: number;
   seed?: number;
+  /** It starts thin, as what comes from under something. */
+  thin?: boolean;
 }
 
 /** A root, a stalk or the stroke of a letter. */
@@ -77,7 +79,8 @@ export class Root {
   readonly wide: readonly [number, number];
   bark: Bark;
   sprouts: readonly Sprout[];
-  constructor({ points, wide, bark = BARK, sprouts = [], sharp = false, knots = 0, seed = 1 }: RootCut) {
+  constructor({ points, wide, bark = BARK, sprouts = [], sharp = false, knots = 0, seed = 1, thin = false }: RootCut) {
+    this.thin = thin;
     let line = path(points, sharp);
     if (knots > 0)
       line = line.map(([x, y], i) => {
@@ -95,10 +98,11 @@ export class Root {
   get length(): number {
     return this.line.length;
   }
+  private readonly thin: boolean;
   private radius(i: number, n: number): number {
     const t = i / Math.max(1, this.line.length - 1);
     const r = this.wide[0] + (this.wide[1] - this.wide[0]) * t + Math.sin(i * 0.37) * 0.22;
-    return Math.max(0.5, r * Math.min(1, 0.25 + (n - i) / 9));
+    return Math.max(0.5, r * Math.min(1, 0.25 + (n - i) / 9, this.thin ? 0.2 + i / 46 : 1));
   }
   /** `grown`: from 0 to 1. `full`: how far its colour reaches, and from there on it is dry. */
   paint(
@@ -117,7 +121,7 @@ export class Root {
       let color = '';
       for (let i = 0; i < n; i++) {
         const r = this.radius(i, n);
-        const next = (i <= until ? this.bark : dry)[layer + (layer === 2 ? 0 : 0)];
+        const next = (i <= until ? this.bark : dry)[layer];
         if (layer === 2 && r < 1) continue;
         if (next !== color) g.fillStyle = color = next;
         const [x, y] = this.line[i];

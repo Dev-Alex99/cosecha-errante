@@ -76,6 +76,7 @@ export class Scenery {
   private b!: Biome;
   /** In the world. Beyond it, the next one. */
   border = 1e5;
+  private walked = 0;
   private printed = 0;
   private tracked = 0;
 
@@ -210,6 +211,13 @@ export class Scenery {
 
   /** `v`: what the beast has walked since the last frame. */
   draw(walked: number, v: number, f: FrameData | null, camX: number, camY: number, w: number, h: number): void {
+    // The scene cuts to another place: what was left on the ground stays behind.
+    if (Math.abs(walked - this.walked) > 300)
+      for (const mark of [...this.prints, ...this.tracks]) {
+        mark.biome = null;
+        mark.s.visible = false;
+      }
+    this.walked = walked;
     const { lights, time } = this.scene;
     if (this.origin === null || walked < this.scroll) this.origin = walked;
     this.scroll = walked;

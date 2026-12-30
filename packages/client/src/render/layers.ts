@@ -43,6 +43,8 @@ export interface Scene {
   /** Seconds and frames since the page opened. */
   time: number;
   frame: number;
+  /** Prototype of the interface (#149), only in a scene: how far the beast has stood up, and the steps of its way. */
+  stage: { rise: number; land: number } | null;
 }
 
 /**

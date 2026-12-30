@@ -14,6 +14,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
+import type { Guide } from './ui/guide.ts';
 import { SAP_NEWS, alarmText, offerText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
@@ -60,6 +61,7 @@ export class Hud {
   readonly icons: Icons;
   /** Prototype of the interface (#149). */
   skin: Skin | null = null;
+  guide: Guide | null = null;
   readonly journal: Journal = { days: [], sap: 0, by: new Map() };
 
   constructor(assets: Assets) {
@@ -219,6 +221,7 @@ export class Hud {
   /** Nothing to play with stays hidden behind the interface. After drawing it, which decides where the screen is. */
   clear(scenery: Scenery, sight: Sight): void {
     this.veil.update(scenery, sight);
+    this.guide?.see(scenery, sight);
   }
 
   team(players: readonly RosterEntry[], me: number): void {

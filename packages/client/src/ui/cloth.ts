@@ -131,12 +131,15 @@ export class Pattern {
     y: number,
     color: string,
     at: 'left' | 'center' | 'right' = 'left',
+    spacing = 0,
   ): number {
     const [, probe] = sheet(1, 1);
     probe.font = `${size}px ${font}`;
-    const wide = Math.ceil(probe.measureText(text).width) + 2;
+    probe.letterSpacing = `${spacing}px`;
+    const wide = Math.ceil(probe.measureText(text).width) + 2 - Math.min(0, spacing);
     const [c, g] = sheet(wide, size * 2);
     g.font = probe.font;
+    g.letterSpacing = probe.letterSpacing;
     g.fillStyle = '#fff';
     g.textBaseline = 'alphabetic';
     g.fillText(text, 1, Math.round(size * 1.3));

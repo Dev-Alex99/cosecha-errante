@@ -60,7 +60,14 @@
         </div>
         <div class="row join">
           <label
-            >Código <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+            >Código
+            <input
+              id="code"
+              placeholder="código"
+              maxlength="4"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
           /></label>
           <button type="submit" id="join">Unirse</button>
         </div>
@@ -147,6 +154,10 @@
         <div id="volumes"></div>
         <button autofocus>Listo</button>
       </form>
+    </dialog>
+    <dialog id="controls" closedby="any" aria-labelledby="controlsTitle">
+      <h2 id="controlsTitle">Controles</h2>
+      <form method="dialog"><button autofocus>Listo</button></form>
     </dialog>
     <dialog id="credits" closedby="any" aria-labelledby="creditsTitle">
       <h2 id="creditsTitle">Créditos</h2>

@@ -195,6 +195,8 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     net: null,
     browser: 'chrome',
     size: ci ? { width: 640, height: 360 } : { width: 1920, height: 1080 },
+    // Prototype of the interface (#149): to measure each style.
+    ...(process.env.MEDIR_QUERY ? { query: process.env.MEDIR_QUERY } : {}),
   };
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });

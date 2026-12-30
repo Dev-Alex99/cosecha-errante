@@ -24,7 +24,10 @@ import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
 import type { OfferedId } from './entities/index.ts';
 import { standingOf, stillAsked } from './upgrades.ts';
+import { calm } from './ui/common.ts';
+import { Guide } from './ui/guide.ts';
 import { dress } from './ui/index.ts';
+import type { Story } from './ui/scene.ts';
 import { setUpVolume } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -75,6 +78,9 @@ const hud = new Hud(view.assets);
 const skin = await dress(view);
 hud.skin = skin;
 if (skin) view.wide = 1;
+const lessons = new URLSearchParams(location.search).get('guia');
+if (skin && lessons)
+  hud.guide = new Guide(lessons.split(','), document.body.classList.contains('bordado') ? 'bordado' : 'savia');
 /**
  * Whatever could not be brought before, a limited number of times more. The browser does not always know that the
  * network is back, so it is also said whenever the game or its connection shows that it may be worth it.
@@ -94,6 +100,7 @@ const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
 
 let game: Game | null = null;
+let story: Story | null = null;
 let current: Link | null = null;
 let roster: RosterEntry[] = [];
 let run: RunState | null = null;
@@ -108,6 +115,7 @@ let me = -1,
 nameInput.value = localStorage.getItem('ce:name') ?? '';
 const invitation = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase();
 codeInput.value = invitation;
+if (!skin) codeInput.placeholder = '';
 
 function setBusy(busy: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#play button')) b.disabled = busy;
@@ -192,6 +200,7 @@ const cards = new Cards<OfferedId>({
     showSap();
   },
   onChange: () => hud.moved(),
+  onShow: (open) => skin?.cards(open),
 });
 controls.over = $('#cards');
 controls.choosesElse = (choice) => !volume.open && cards.choose(choice);
@@ -361,8 +370,10 @@ function loop(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (game) game.frame(dt);
+  else if (story) story.frame(dt);
   else view.render(dt, null);
   skin?.frame(dt);
+  hud.guide?.frame(dt, game?.latest ?? null, playing, game?.own.now.deed ?? 0);
   frames++;
   if (showsFps && now - since >= 1000) {
     hud.stats(`${Math.round((frames * 1000) / (now - since))} fps`);
@@ -374,7 +385,44 @@ function loop(now: number): void {
 requestAnimationFrame(loop);
 
 const { library, player } = startSound(recorded);
-skin?.menu(true);
+const showMenu = (): void => {
+  skin?.menu(true);
+};
+/** Prototype of the interface (#149): the scene that opens the game. */
+async function openStory(): Promise<void> {
+  if (!skin || game || (story && !story.done)) return;
+  const { Story } = await import('./ui/scene.ts');
+  await Promise.all([view.later.load(), library.load()]);
+  $('#menu').hidden = true;
+  skin.title(false);
+  story = new Story(view, skin, () => {
+    $('#menu').hidden = false;
+    showMenu();
+  });
+}
+if (skin && new URLSearchParams(location.search).has('escena') && !calm.matches) {
+  $('#menu').hidden = true;
+  document.body.dataset.scene = 'waits';
+  const start = (): void => {
+    removeEventListener('keydown', start);
+    removeEventListener('pointerdown', start);
+    void openStory();
+  };
+  addEventListener('keydown', start);
+  addEventListener('pointerdown', start);
+} else {
+  showMenu();
+  if (skin) void import('./ui/scene.ts').then(({ Story }) => (story ??= new Story(view, skin, showMenu, true)));
+}
+addEventListener('keydown', (e) => {
+  if (story && (e.code === 'Escape' || e.code === 'Space')) story.skip();
+});
+$('#openKeys').onclick = () => {
+  const dialog = $<HTMLDialogElement>('#controls');
+  if (!dialog.querySelector('.keys')) dialog.querySelector('h2')!.after($('.keys').cloneNode(true));
+  dialog.showModal();
+};
+$('#openStory').onclick = () => void openStory();
 library.later.onGone = noticeNewVersion;
 setUpPause({
   canOpen: () => controls.enabled && !volume.open,

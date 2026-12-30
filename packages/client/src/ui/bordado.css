@@ -56,7 +56,7 @@
 }
 .bordado #menu {
   left: 36px;
-  width: 480px;
+  width: 486px;
   right: auto;
   z-index: 2;
   align-content: start;
@@ -149,6 +149,7 @@
   gap: 0.8rem;
 }
 .bordado #play .join label {
+  display: block;
   order: 2;
   flex: 1;
   font-size: 0;
@@ -186,7 +187,7 @@
   left: 36px;
   top: 0;
   margin: 0;
-  width: 480px;
+  width: 486px;
   height: 100%;
   max-height: none;
   padding: 262px 52px 0;
@@ -253,15 +254,15 @@
 }
 /* A cross that is made or is still to be made. */
 .bordado #difficulty input {
-  width: 21px;
-  height: 21px;
-  border: 0;
+  width: 24px;
+  height: 24px;
   border-radius: 0;
   background: conic-gradient(from 45deg, #c39d84 0 25%, #96694a 0 50%, #c39d84 0 75%, #96694a 0) center/6px 6px
     no-repeat;
 }
 .bordado #difficulty input:checked {
   box-shadow: none;
+  border-color: transparent;
   background:
     linear-gradient(45deg, transparent 38%, #dd3f55 38% 62%, transparent 62%),
     linear-gradient(-45deg, transparent 38%, #9c2450 38% 62%, transparent 62%);
@@ -306,11 +307,11 @@
 }
 .bordado #clock {
   position: absolute;
-  left: 27px;
-  top: 66px;
+  left: calc(var(--p) * 10px);
+  top: calc(var(--p) * 22px);
   white-space: nowrap;
   text-align: left;
-  font: 21px/1 'Jersey 15';
+  font: calc(9px + var(--p) * 4px) / 1 'Jersey 15';
 }
 .bordado #team {
   gap: 4px;
@@ -329,8 +330,8 @@
 }
 .bordado .slot {
   position: relative;
-  width: 102px;
-  height: 84px;
+  width: calc(var(--p) * 34px);
+  height: calc(var(--p) * 28px);
   padding: 0;
   border: 0;
   background: none;
@@ -357,9 +358,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 8px;
+  bottom: calc(var(--p) * 2.6px);
   text-align: center;
-  font: 17px/1 'Jersey 15';
+  font: calc(8px + var(--p) * 3px) / 1 'Jersey 15';
   color: var(--soft);
 }
 .bordado .slot.on small {
@@ -397,7 +398,7 @@
 }
 .bordado #hud .veiled .patch,
 .bordado #hud .veiled .slot {
-  opacity: 0.62;
+  opacity: 0.84;
 }
 .bordado #hud .veiled {
   text-shadow: none;
@@ -409,9 +410,9 @@
 /* Large letters: a band from side to side. */
 #ribbon {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 17%;
+  left: -10px;
+  right: -10px;
+  top: 42px;
   display: grid;
   justify-items: center;
   overflow: hidden;
@@ -427,7 +428,7 @@
   max-width: 92vw;
 }
 #ribbon.plain {
-  top: 13%;
+  top: 60px;
 }
 #ribbon.plain p {
   background: var(--cloth);
@@ -452,7 +453,7 @@
   position: relative;
   display: block;
   width: 210px;
-  height: 192px;
+  height: 216px;
   padding: 0;
   border: 0;
   background: none;
@@ -481,7 +482,7 @@
   position: absolute;
   inset: 0;
   width: 210px;
-  height: 192px;
+  height: 216px;
   pointer-events: none;
 }
 .bordado #cards :is(kbd, b, small) {
@@ -550,49 +551,40 @@
   font: 22px/1 'Jersey 15';
   color: #9c2450;
 }
-.sums {
-  margin-top: -6px;
-  padding: 10px 26px 12px;
-  background: #1d1230;
-  color: #fff4d0;
-  text-align: center;
-  font-size: 22px;
+.tapestry .one {
+  position: absolute;
+  width: 230px;
+  font-size: 19px;
+  line-height: 1.1;
+  color: #64403c;
 }
-.sums p {
-  margin: 0;
-  line-height: 1.2;
-}
-.sums b {
-  font: 27px/1 'Jersey 15';
-  color: #ffb465;
-}
-.sums ul {
-  list-style: none;
-  padding: 6px 0 0;
-  display: flex;
-  gap: 26px;
-  justify-content: center;
-}
-.sums li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  font-size: 18px;
-  line-height: 1.05;
-}
-.sums li canvas {
-  zoom: 2;
-}
-.sums li b {
+.tapestry .one b {
   display: block;
-  font-size: 21px;
-  color: #ffeb9c;
+  font: 27px/1.1 'Jersey 15';
+  color: #1d1230;
+}
+.tapestry .sums {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.tapestry .sums p {
+  position: static;
+  font-size: 24px;
+  line-height: 1.25;
+  color: #1d1230;
+}
+.tapestry .sums b {
+  font: 27px/1 'Jersey 15';
+  color: #9c2450;
 }
 .bordado:is([data-phase='won'], [data-phase='lost']) #lobby .row {
-  margin-top: 8px;
-  padding: 2px 30px 8px;
-  background: #efd9ae;
+  position: absolute;
+  bottom: 62px;
+  left: 0;
+  right: 0;
+  justify-content: center;
 }
 
 @media (max-height: 560px) {
@@ -609,4 +601,38 @@
   .bordado :is(#menu, #lobby) button::after {
     transition: none;
   }
+}
+
+.bordado input::placeholder {
+  color: #96694a;
+  opacity: 1;
+}
+@media (max-height: 560px) {
+  .bordado :is(#alarm, #hint, #sap) {
+    font-size: 17px;
+  }
+}
+
+.bordado dialog:not(#lobby) {
+  background: #efd9ae;
+  color: #1d1230;
+  border: 0;
+  border-radius: 0;
+  outline: 3px dashed #dd3f55;
+  outline-offset: -12px;
+  box-shadow: 5px 7px 0 rgb(29 18 48 / 0.4);
+  padding: 2.2rem 2.4rem;
+}
+.bordado dialog:not(#lobby) :is(h2, dt) {
+  color: #9c2450;
+}
+.bordado dialog:not(#lobby) :is(p, dd, label) {
+  color: #64403c;
+}
+.bordado dialog:not(#lobby) button {
+  outline: none;
+  justify-self: start;
+  position: relative;
+  font-size: 26px;
+  padding: 2px 0 6px;
 }

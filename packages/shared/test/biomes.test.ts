@@ -8,6 +8,7 @@ import {
   Crop,
   DRAWN,
   GameHost,
+  Leg,
   NIGHT_TICKS,
   Phase,
   Stage,
@@ -102,6 +103,14 @@ describe('por dónde camina la bestia', () => {
 describe('quién se entera', () => {
   /** What each player is told of the biome in the next step, or null if they get no news. */
   const told = (host: GameHost): (BiomeId | null)[] => [...host.step()!.values()].map(({ run }) => run?.biome ?? null);
+
+  it('en el paso ya no camina, así que amanece donde estaba', () => {
+    // On this seed, the second day is somewhere else.
+    const seed = [1, 2, 3, 4, 5].find((one) => journey(sail({ seed: one }), 2)[1] !== Biome.Forest)!;
+    const host = sail({ seed });
+    host.world.leg = Leg.Pass;
+    expect(journey(host, 2)).toEqual([Biome.Forest, Biome.Forest]);
+  });
 
   it('cada uno al amanecer, quien entra tarde y quien vuelve, y nadie más', () => {
     const host = sail({ players: 2 });

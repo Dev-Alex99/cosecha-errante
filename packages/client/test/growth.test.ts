@@ -1,0 +1,179 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { BARN, BIOMES } from '@ce/shared';
+import { biomeNews, newsOf } from '../src/alerts.ts';
+import { INK, RAMPS } from '../src/art/palette.ts';
+import { CROP_CARDS } from '../src/entities/index.ts';
+import { PASS_NEWS } from '../src/entities/pass.ts';
+import { Growth, lineThrough } from '../src/growth/brush.ts';
+import { carve, glyphsOf } from '../src/growth/letters.ts';
+import { Beads } from '../src/growth/limbs.ts';
+import { Living, growAll } from '../src/growth/living.ts';
+import { BARK, BEAD_COLORS, PALE, PINK, VINE } from '../src/growth/pieces.ts';
+
+/** What is on each canvas, as the browser would have it. */
+class Canvas {
+  width = 0;
+  height = 0;
+  className = '';
+  style = { setProperty() {} };
+  puts: { image: ImageData; x: number }[] = [];
+  children: Canvas[] = [];
+  getContext(): object {
+    return { putImageData: (image: ImageData, x: number) => void this.puts.push({ image, x }) };
+  }
+  append(...more: Canvas[]): void {
+    this.children.push(...more);
+  }
+}
+let calm: boolean;
+beforeEach(() => {
+  calm = false;
+  vi.stubGlobal('document', { createElement: () => new Canvas() });
+  vi.stubGlobal('matchMedia', () => ({ matches: calm }));
+  vi.stubGlobal(
+    'ImageData',
+    class {
+      readonly data: Uint8ClampedArray;
+      constructor(width: number, height: number) {
+        this.data = new Uint8ClampedArray(4 * width * height);
+      }
+    },
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const count = (pixels: Uint32Array): number => pixels.reduce((sum, pixel) => sum + Number(pixel !== 0), 0);
+const shown = (growth: Growth, t: number): Uint32Array => {
+  const on = new Uint32Array(growth.pixels.length);
+  growth.show(t, on);
+  return on;
+};
+const root = (): Growth =>
+  new Growth(60, 12).root({
+    line: lineThrough([
+      [2, 6],
+      [57, 6],
+    ]),
+    wide: [3, 2],
+    tones: BARK,
+  });
+
+it('lo que crece sale desde donde nace, sin nada antes y entero al final', () => {
+  const growth = root();
+  expect(count(shown(growth, 0))).toBe(0);
+  const parts = [0.25, 0.5, 0.75, 1].map((t) => shown(growth, t));
+  const sizes = parts.map(count);
+  expect(sizes).toEqual(sizes.toSorted((a, b) => a - b));
+  expect(parts[3]).toEqual(growth.pixels);
+  // Half way, there is nothing in its last third, and its beginning is as it will stay.
+  const at = (pixels: Uint32Array, x: number): number[] => Array.from({ length: 12 }, (_, y) => pixels[y * 60 + x]);
+  expect(at(parts[1], 45).every((pixel) => pixel === 0)).toBe(true);
+  expect(at(parts[1], 8)).toEqual(at(parts[3], 8));
+});
+
+it('todo lleva su contorno, y lo que se sale del dibujo no aparece por el otro lado', () => {
+  const growth = root();
+  const ink = new Growth(1, 1);
+  ink.dot(0, 0, INK);
+  const edge = Array.from({ length: 60 }, (_, x) => {
+    const column = Array.from({ length: 12 }, (_, y) => growth.pixels[y * 60 + x]).filter(Boolean);
+    return column.length === 0 || (column[0] === ink.pixels[0] && column.at(-1) === ink.pixels[0]);
+  });
+  expect(edge.every(Boolean)).toBe(true);
+  const small = new Growth(4, 4);
+  small.disc(4, 1, 1, INK);
+  expect(count(small.pixels)).toBe(1);
+});
+
+it('un color es el mismo que en la paleta', () => {
+  const one = new Growth(1, 1);
+  one.dot(0, 0, RAMPS.leaf[2]);
+  const [r, g, b, a] = new Uint8Array(one.pixels.buffer);
+  expect(`#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`).toBe(RAMPS.leaf[2]);
+  expect(a).toBe(255);
+});
+
+it('hay letras para todo lo que se dice en grande, con sus acentos', () => {
+  const nights = Array.from({ length: 30 }, (_, day) => [
+    newsOf({ type: 0, x: 0, y: 0, a: day, target: 0 }, false),
+    ['', 0, `Noche ${day}`] as const,
+    ['', 0, `Día ${day}`] as const,
+  ]).flat();
+  const biomes = Object.keys(BIOMES).map((id) => biomeNews(Number(id) as 0, 1));
+  const words = [...nights, ...Object.values(PASS_NEWS), ...biomes].flatMap((news) => news?.[2] ?? []);
+  expect(words).toContain('Última noche');
+  const carved = words.map((word) => glyphsOf(word).filter(({ wide }) => wide > 0).length);
+  expect(carved).toEqual(words.map((word) => word.length));
+  expect(glyphsOf('Ú')[0].strokes).toHaveLength(glyphsOf('U')[0].strokes.length + 1);
+  expect(() => glyphsOf('@')).toThrow('@');
+});
+
+it('una palabra cabe en el ancho que hay, y crece letra a letra', () => {
+  const wood = { tones: PALE, leaves: VINE, petals: PINK };
+  const [wide, narrow] = [600, 120].map((widest) => carve('Última noche', wood, 40, widest));
+  expect(wide.width).toBeLessThanOrEqual(600);
+  expect(narrow.width).toBeLessThanOrEqual(121);
+  expect(narrow.height).toBeLessThan(wide.height);
+  const early = shown(wide, 0.35);
+  const half = (from: number, to: number): number =>
+    count(early.filter((_, i) => i % wide.width >= from * wide.width && i % wide.width < to * wide.width));
+  expect(half(0, 0.3)).toBeGreaterThan(20);
+  expect(half(0.8, 1)).toBe(0);
+});
+
+it('lo vivo solo se pinta mientras crece o se va, y para quien pide calma, de una vez', () => {
+  const living = new Living(root());
+  const canvas = living.el as unknown as Canvas;
+  const now = (): number => count(new Uint32Array(canvas.puts.at(-1)!.image.data.buffer));
+  const whole = count(root().pixels);
+  living.turn(true, 0.5, 0.1);
+  growAll(0.1);
+  expect(canvas.puts).toHaveLength(0);
+  growAll(0.2);
+  expect(now()).toBeGreaterThan(0);
+  expect(now()).toBeLessThan(whole);
+  growAll(1);
+  expect(now()).toBe(whole);
+  const { length } = canvas.puts;
+  growAll(1);
+  living.turn(true);
+  growAll(1);
+  expect(canvas.puts).toHaveLength(length);
+  // It is taken back half way.
+  living.turn(false, 1);
+  growAll(0.5);
+  living.turn(true, 1);
+  growAll(1);
+  expect(now()).toBe(whole);
+  calm = true;
+  living.turn(false);
+  expect(now()).toBe(0);
+});
+
+it('el almacén pinta cada sitio con lo que hay en él, y solo los que cambian', () => {
+  const box = new Canvas();
+  const beads = new Beads(box as unknown as HTMLElement);
+  const [row] = box.children;
+  const change = (stock: number[]): number[] => {
+    row.puts.length = 0;
+    beads.set(stock);
+    return row.puts.map(({ x }) => x / 12);
+  };
+  expect(change([5, 3, 2])).toHaveLength(BARN);
+  const [corn, chili] = [row.puts[0].image, row.puts[5].image];
+  expect(corn).not.toBe(chili);
+  expect(change([5, 3, 2])).toEqual([]);
+  // The last grain of corn goes: what follows moves one place, and only its borders change.
+  expect(change([4, 3, 2])).toEqual([4, 7, 9]);
+  expect(row.puts[0].image).toBe(chili);
+  expect(change([0, 0, 0])).toHaveLength(9);
+  expect(change([0, 0, 1])).toEqual([0]);
+});
+
+it('cada cultivo tiene su cuenta, del tamaño y con los colores que se saben pintar', () => {
+  for (const { bead } of Object.values(CROP_CARDS)) {
+    const rows = bead.trim().split(/\s+/);
+    expect(rows.map((row) => row.length)).toEqual([6, 6, 6, 6, 6, 6]);
+    expect(Array.from(rows.join('')).filter((letter) => letter !== '.' && !(letter in BEAD_COLORS))).toEqual([]);
+  }
+});

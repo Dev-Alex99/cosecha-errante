@@ -121,14 +121,15 @@ export const pass = {
 /** Part of the way at which it is said that it is near: about a minute before. */
 const NEAR = 0.85;
 
-/** What is said, and for how many seconds. */
+/** What is said, for how many seconds, and what grows over it in the largest letters. */
+export type News = readonly [text: string, seconds?: number, word?: string];
 export const PASS_NEWS = {
   near: ['El paso está cerca: allí, una última noche', 4],
-  byDay: ['¡El paso! La próxima noche es la última', 4],
-  byNight: ['¡El paso! Después de esta noche queda la última', 4],
-  lastNight: ['¡Última noche! Aguanta hasta el amanecer y ganas', 4],
-  won: ['¡Amanece! El paso se abre', 4],
-} as const satisfies Record<string, readonly [string, number]>;
+  byDay: ['La bestia se detiene: la próxima noche es la última', 4, 'El paso'],
+  byNight: ['Después de esta noche queda la última', 4, 'El paso'],
+  lastNight: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
+  won: ['El paso se abre', 4, '¡Amanece!'],
+} as const satisfies Record<string, News>;
 
 /** The one there is over the beast. None of its own until the last night: then it is that of the place it walks through. */
 export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }: LastSky): Sky | null {
@@ -136,7 +137,6 @@ export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }
   return s.phase === Phase.Won ? ends : falls;
 }
 
-type News = readonly [text: string, seconds: number];
 /** What has changed of where the journey is, between two snapshots of a game that is being played. */
 export function passedBetween(a: Snapshot, b: Snapshot): { act: Act; news: News } | null {
   if (a.leg === Leg.Road && b.leg === Leg.Pass)

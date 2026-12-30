@@ -103,14 +103,14 @@ it('junto a un nido cerrado dice qué lo abre, solo de día', () => {
 });
 
 it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido que se abre de día', () => {
-  const news = (type: number, a: number, night = false) => newsOf({ type, x: 0, y: 0, a, target: 0 }, night)?.[0];
-  expect(news(Ev.Night, 2)).toBe('Cae la noche 2');
-  expect(news(Ev.Dawn, 3)).toBe('Amanece el día 3');
-  expect(news(Ev.Awaken, Crop.Chili)).toBe('¡Chile despierta!');
-  expect(news(Ev.Kill, EnemyKind.Nest)).toBe('¡Nido abierto! Estos ya no vendrán de noche');
-  expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeUndefined();
-  expect(news(Ev.Kill, EnemyKind.Tick)).toBeUndefined();
-  expect(news(Ev.Boom, EnemyKind.Nest)).toBeUndefined();
+  const news = (type: number, a: number, night = false) => newsOf({ type, x: 0, y: 0, a, target: 0 }, night);
+  expect(news(Ev.Night, 2)).toEqual(['Vienen a por el calor de la bestia', 2.4, 'Noche 2']);
+  expect(news(Ev.Dawn, 3)).toEqual(['Amanece, y la bestia sigue en pie', 2.4, 'Día 3']);
+  expect(news(Ev.Awaken, Crop.Chili)).toEqual(['¡Chile despierta!', 1.6]);
+  expect(news(Ev.Kill, EnemyKind.Nest)).toEqual(['¡Nido abierto! Estos ya no vendrán de noche', 2]);
+  expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeNull();
+  expect(news(Ev.Kill, EnemyKind.Tick)).toBeNull();
+  expect(news(Ev.Boom, EnemyKind.Nest)).toBeNull();
 });
 
 it('la primera savia dice de dónde sale y para qué sirve, también cuando ya trae una mejora', () => {

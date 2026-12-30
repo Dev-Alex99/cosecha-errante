@@ -21,6 +21,7 @@ import {
   type PlotView,
   type Snapshot,
 } from '@ce/shared';
+import type { News } from './entities/pass.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import { TIMES } from './entities/upgrades/good-hand.ts';
 import { keyName } from './input.ts';
@@ -132,13 +133,16 @@ export function clockText({ phase, leg, food, night, day }: Snapshot, left: numb
 }
 
 /** Where the beast walks that day and what is another way there. */
-export const biomeText = (biome: BiomeId, day: number): string =>
-  `Día ${day} · ${BIOMES[biome].name}: ${BIOMES[biome].rule ?? 'las plantas crecen como siempre'}`;
+export const biomeNews = (biome: BiomeId, day: number): News => [
+  `Día ${day}: ${BIOMES[biome].rule ?? 'las plantas crecen como siempre'}`,
+  5,
+  BIOMES[biome].name,
+];
 
 /** What is said in large letters about something that happens, and for how many seconds. */
-export function newsOf({ type, a }: GameEvent, night: boolean): [text: string, seconds?: number] | null {
-  if (type === Ev.Night) return [`Cae la noche ${a}`];
-  if (type === Ev.Dawn) return [`Amanece el día ${a}`];
+export function newsOf({ type, a }: GameEvent, night: boolean): News | null {
+  if (type === Ev.Night) return ['Vienen a por el calor de la bestia', 2.4, `Noche ${a}`];
+  if (type === Ev.Dawn) return ['Amanece, y la bestia sigue en pie', 2.4, `Día ${a}`];
   if (type === Ev.Awaken) return [`¡${CROPS[a].name} despierta!`, 1.6];
   // At nightfall all of them open, and the night already has its own.
   if (type === Ev.Kill && a === EnemyKind.Nest && !night) return ['¡Nido abierto! Estos ya no vendrán de noche', 2];

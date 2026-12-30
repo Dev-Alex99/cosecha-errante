@@ -18,7 +18,7 @@ import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from './entities/land.ts';
-import { assaultText, climbers, pass, passedBetween } from './entities/pass.ts';
+import { assaultText, climbers, pass, passedBetween, type News } from './entities/pass.ts';
 import { COMINGS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import type { View } from './render/view.ts';
@@ -35,7 +35,7 @@ export interface Change {
   /** The first of the beds that open now. */
   beds?: number;
   /** What the screen says about it, and for how many seconds. */
-  news?: readonly [text: string, seconds?: number];
+  news?: News;
   /** What it teaches, if nothing more urgent is being said. */
   tip?: string;
 }

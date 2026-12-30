@@ -1,8 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Biome, Difficulty, NIGHT_TICKS, Phase, TICK_RATE, runState, type BiomeId, type RunState } from '@ce/shared';
-import { biomeText } from '../src/alerts.ts';
+import { biomeNews } from '../src/alerts.ts';
 import { onlyKnownRun } from '../src/known.ts';
-import { table } from './table.ts';
+import { heardOf, table } from './table.ts';
+
+const saidOf = (biome: BiomeId, day: number): string => heardOf(biomeNews(biome, day));
+const sunrise = (day: number): string => `Día ${day}. Amanece, y la bestia sigue en pie`;
 
 let tab: { hidden: boolean };
 beforeEach(() => vi.stubGlobal('document', (tab = { hidden: false })));
@@ -39,27 +42,32 @@ function sailing() {
 }
 
 it('cada bioma dice su nombre y lo que cambia, y el bosque, que todo es como siempre', () => {
-  expect(biomeText(Biome.Volcano, 2)).toBe('Día 2 · Volcán: las plantas crecen deprisa y maduran de más enseguida');
-  expect(biomeText(Biome.Ice, 3)).toBe('Día 3 · Tierras heladas: las plantas crecen despacio y aguantan mucho maduras');
-  expect(biomeText(Biome.Forest, 4)).toBe('Día 4 · Bosque: las plantas crecen como siempre');
+  const says = (biome: BiomeId, day: number): unknown[] => biomeNews(biome, day).toReversed();
+  expect(says(Biome.Volcano, 2)).toEqual(['Volcán', 5, 'Día 2: las plantas crecen deprisa y maduran de más enseguida']);
+  expect(says(Biome.Ice, 3)).toEqual([
+    'Tierras heladas',
+    5,
+    'Día 3: las plantas crecen despacio y aguantan mucho maduras',
+  ]);
+  expect(says(Biome.Forest, 4)).toEqual(['Bosque', 5, 'Día 4: las plantas crecen como siempre']);
 });
 
 it('al amanecer en otro sitio se dice cuál, en lugar de solo el día', () => {
   const { banners, dawn } = sailing();
   dawn(Biome.Volcano);
-  expect(banners).toEqual(['Amanece el día 2', biomeText(Biome.Volcano, 2)]);
+  expect(banners).toEqual([sunrise(2), saidOf(Biome.Volcano, 2)]);
   dawn(Biome.Volcano);
   // The same place: nobody has to be told again.
-  expect(banners.slice(2)).toEqual(['Amanece el día 3']);
+  expect(banners.slice(2)).toEqual([sunrise(3)]);
   dawn(Biome.Forest);
-  expect(banners.at(-1)).toBe(biomeText(Biome.Forest, 4));
+  expect(banners.at(-1)).toBe(saidOf(Biome.Forest, 4));
 });
 
 it('en el bosque de siempre no se dice nada nuevo', () => {
   const { banners, deliver, dawn } = sailing();
   deliver(60);
   dawn(Biome.Forest);
-  expect(banners).toEqual(['Amanece el día 2']);
+  expect(banners).toEqual([sunrise(2)]);
 });
 
 it('se dice a quien entra a mitad, a quien vuelve y a quien no miraba, cuando mira', () => {
@@ -69,13 +77,13 @@ it('se dice a quien entra a mitad, a quien vuelve y a quien no miraba, cuando mi
   expect(banners).toEqual([]);
   tab.hidden = false;
   deliver(2);
-  expect(banners).toEqual([biomeText(Biome.Ice, 2)]);
+  expect(banners).toEqual([saidOf(Biome.Ice, 2)]);
   deliver(40);
   expect(banners).toHaveLength(1);
   game.welcome(0, 2);
   game.updateRun(run(Biome.Ice));
   deliver(4);
-  expect(banners).toEqual([biomeText(Biome.Ice, 2), biomeText(Biome.Ice, 2)]);
+  expect(banners).toEqual([saidOf(Biome.Ice, 2), saidOf(Biome.Ice, 2)]);
 });
 
 it('otra travesía vuelve a empezar: se dice donde está, también si es el mismo sitio, y del bosque no hace falta', () => {
@@ -90,7 +98,7 @@ it('otra travesía vuelve a empezar: se dice donde está, también si es el mism
     deliver(20);
     return [...banners];
   };
-  expect(again(Biome.Volcano)).toEqual([biomeText(Biome.Volcano, 1)]);
+  expect(again(Biome.Volcano)).toEqual([saidOf(Biome.Volcano, 1)]);
   expect(again(Biome.Forest)).toEqual([]);
 });
 
@@ -114,7 +122,7 @@ it('quien entra tarde a una partida en alta lee primero la dificultad y luego el
   deliver(20);
   expect(banners).toEqual(['Dificultad alta']);
   deliver(3 * TICK_RATE);
-  expect(banners).toEqual(['Dificultad alta', biomeText(Biome.Ice, 3)]);
+  expect(banners).toEqual(['Dificultad alta', saidOf(Biome.Ice, 3)]);
 });
 
 it('si la derrota y la partida nueva llegan juntas, nadie ve ni lee el bioma de la anterior en la nueva', () => {

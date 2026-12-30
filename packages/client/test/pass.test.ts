@@ -1,3 +1,4 @@
+import { Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   ARENA_RX,
@@ -14,7 +15,12 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { changesBetween, type Change } from '../src/changes.ts';
-import { PASS_NEWS, assaultText, climbers, pass, passedBetween } from '../src/entities/pass.ts';
+import { CARVED, GATE, PASS_NEWS, SUNRISE, assaultText, climbers, pass, passedBetween } from '../src/entities/pass.ts';
+import type { Scene } from '../src/render/layers.ts';
+import { Layers } from '../src/render/layers.ts';
+import type { Light } from '../src/render/lights.ts';
+import { Pass } from '../src/render/pass.ts';
+import { packedClips } from './packed.ts';
 import { GOLDEN, LAST, MEADOW, skyOf } from '../src/entities/sky.ts';
 
 const see = (change: object = {}, prepare: (w: World) => void = () => {}): Snapshot => {
@@ -84,6 +90,44 @@ describe('el amanecer con el que se gana', () => {
       changesBetween(see({ ...night, phase }), see({ ...night, phase }, kill)).filter(({ act }) => act === pass.sunned);
     expect(sunned(Phase.Playing)).toEqual([]);
     expect(sunned(Phase.Won)).toMatchObject([{ x: 50, y: 20 }]);
+    // Only them: whatever else happens at that time is not the light.
+    const slam = (w: World): void => void w.events.push({ type: Ev.Slam, x: 50, y: 20, a: 0, target: 0 });
+    const won = { ...night, phase: Phase.Won };
+    expect(changesBetween(see(won), see(won, slam)).map(({ act }) => act)).not.toContain(pass.sunned);
+  });
+
+  it('el sol sale, crece y se va, y los de la puerta se quedan', () => {
+    let lit: { x: number; light: Light }[] = [];
+    const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
+    const scene = {
+      assets: { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name)! },
+      lights: { add: (x: number, _: number, light: Light) => void lit.push({ x, light: { ...light } }) },
+      layers: new Layers(),
+      fx: { add() {} },
+      time: 0,
+    } as unknown as Scene;
+    const land = new Pass(scene);
+    const night = { ...at(1, Leg.LastNight), night: true };
+    const won = see({ ...night, phase: Phase.Won });
+    /** How far that of the sky reaches after some more time. */
+    const reach = (seconds: number): number => {
+      lit = [];
+      land.draw(seconds, won, 0);
+      return Math.max(0, ...lit.filter(({ light }) => light.color === SUNRISE.light.color).map((l) => l.light.radius));
+    };
+    land.draw(1, see(night), 0);
+    expect(reach(SUNRISE.from / 2)).toBe(0);
+    expect(lit).toEqual([]);
+    const [early, late] = [reach(SUNRISE.from), reach(1)];
+    expect(early).toBeGreaterThanOrEqual(SUNRISE.radius[0]);
+    expect(late).toBeGreaterThan(early);
+    expect(reach(SUNRISE.fades[0] + SUNRISE.fades[1])).toBe(0);
+    // One on each side of the way out.
+    expect(lit.map(({ x }) => x)).toEqual(GATE.map(([x]) => x));
+    // Far behind, nobody sees them.
+    lit = [];
+    land.draw(1, won, -2000);
+    expect(lit.filter(({ light }) => light.color === CARVED.color)).toEqual([]);
   });
 
   it('la última noche tiene su cielo, y al ganar se va en oro', () => {

@@ -155,7 +155,7 @@ function lastNight(w: World, each: (w: World) => void, change: object = {}): Tol
     const { clock } = w;
     const fronts = live(w).filter(({ type }) => type === Ev.Assault);
     if (fronts.length > 0) told.push({ clock: clock + 1, fronts, came: [] });
-    for (const e of w.enemies) if (!known.has(e.id)) told.at(-1)!.came.push({ e: { ...e }, clock: clock + 1 });
+    for (const e of w.enemies) if (!known.has(e.id)) told.at(-1)?.came.push({ e: { ...e }, clock: clock + 1 });
     known = new Set(w.enemies.map(({ id }) => id));
     each(w);
   }
@@ -187,6 +187,10 @@ describe('al amanecer de la última noche', () => {
     expect(died).toEqual([250, 250, 0, 0, -250, -250]);
     expect(w).toMatchObject({ enemies: [], pickups: [], sap, night: false, phase: Phase.Won });
     expect(w.players.get(0)!.kills).toBe(0);
+    // With nobody left there is nothing to wait for.
+    const { clock } = w;
+    live(w);
+    expect(w.clock).toBe(clock);
   });
 
   it('un nido que quedaba sigue ahí, y quien está en el suelo se levanta', () => {
@@ -227,8 +231,11 @@ describe('los asaltos de la última noche', () => {
         }
         const far = came.map(({ e }) => Math.min(...fronts.map((front) => apart(angle(e), angle(front)))));
         expect(Math.max(...far)).toBeLessThan(LAST_NIGHT.width + 0.05);
-        expect(came.filter(({ e }) => e.kind === leads).length / came.length).toBeGreaterThan(0.5);
+        const led = came.filter(({ e }) => e.kind === leads).length / came.length;
+        expect(led).toBeGreaterThan(0.5);
       });
+      // With somebody else among them.
+      expect(told.flatMap(({ came }, i) => came.filter(({ e }) => e.kind !== assaults[i].leads))).not.toEqual([]);
       expect(told[2].fronts).toHaveLength(LAST_NIGHT.around);
     }
   });
@@ -262,6 +269,12 @@ describe('los asaltos de la última noche', () => {
     const second = (count: number): number => lastNight(hard(2), leave(count))[1].clock;
     expect(second(2 * clear)).toBeLessThan(assaults[1].at - warns);
     expect(second(2 * clear + 1)).toBe(assaults[1].at - warns);
+    // The nests that are still there are not somebody to fight.
+    const [, next] = lastNight(hard(2), (w) => {
+      w.enemies = [];
+      for (const x of [-60, 0, 60]) w.spawnEnemy(Nest.Nest, x, 80);
+    });
+    expect(next.clock).toBeLessThan(assaults[1].at - warns);
   });
 
   it('llegar una noche más tarde se paga: vienen muchos más por el borde', () => {

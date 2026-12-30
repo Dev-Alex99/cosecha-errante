@@ -453,6 +453,7 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
   // That night is not the last one: what is left has not started.
   expect(seen({ night: true, clock: NIGHT_TICKS / 2 })).toEqual(['pass', 'scaleX(0)', 0]);
   expect(seen({ leg: Leg.LastNight })).toEqual(['last', 'scaleX(0.5)', 1]);
+  expect(document.querySelector('#clock')!.textContent).toMatch(/^Última noche · ganas en \d+s$/);
   expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', 'scaleX(1)', 1]);
   // Another game.
   expect(seen({ phase: Phase.Playing, leg: Leg.Road, night: false, distance: 0 })).toEqual([undefined, 'scaleX(0)', 0]);

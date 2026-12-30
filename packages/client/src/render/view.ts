@@ -8,7 +8,7 @@ import { Later } from '../download.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/aim.ts';
-import { skyOf } from '../entities/sky.ts';
+import { skyOf } from '../entities/pass.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';

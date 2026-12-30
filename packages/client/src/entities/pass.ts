@@ -1,8 +1,9 @@
-import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, type GameEvent, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, Phase, type GameEvent, type Snapshot } from '@ce/shared';
 import { RAMPS } from '../art/palette.ts';
 import { play } from '../render/clips.ts';
 import type { Flash, Light } from '../render/lights.ts';
 import type { Act } from './card.ts';
+import { MEADOW, type Sky } from './sky.ts';
 
 // Where the journey ends: the mountains that the beast gets to, what is seen and heard there, and what is said of it.
 
@@ -128,6 +129,17 @@ export const PASS_NEWS = {
   lastNight: ['¡Última noche! Aguanta hasta el amanecer y ganas', 4],
   won: ['¡Amanece! El paso se abre', 4],
 } as const satisfies Record<string, readonly [string, number]>;
+
+/** The last one falls red. */
+export const LAST: Sky = { dusk: 0xa85068, night: 0x583670, body: 0xc4a8d6, seconds: 3 };
+/** What it turns into when it ends: the same night, and gold until it is day. */
+export const GOLDEN: Sky = { ...LAST, dusk: 0xffb878, seconds: 4 };
+
+/** The one there is over the beast. */
+export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null): Sky {
+  if (s?.leg !== Leg.LastNight) return MEADOW;
+  return s.phase === Phase.Won ? GOLDEN : LAST;
+}
 
 type News = readonly [text: string, seconds: number];
 /** What has changed of where the journey is, between two snapshots of a game that is being played. */

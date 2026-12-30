@@ -15,13 +15,25 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { changesBetween, type Change } from '../src/changes.ts';
-import { CARVED, GATE, PASS_NEWS, SUNRISE, assaultText, climbers, pass, passedBetween } from '../src/entities/pass.ts';
+import {
+  CARVED,
+  GATE,
+  GOLDEN,
+  LAST,
+  PASS_NEWS,
+  SUNRISE,
+  assaultText,
+  climbers,
+  pass,
+  passedBetween,
+  skyOf,
+} from '../src/entities/pass.ts';
 import type { Scene } from '../src/render/layers.ts';
 import { Layers } from '../src/render/layers.ts';
 import type { Light } from '../src/render/lights.ts';
 import { Pass } from '../src/render/pass.ts';
 import { packedClips } from './packed.ts';
-import { GOLDEN, LAST, MEADOW, skyOf } from '../src/entities/sky.ts';
+import { MEADOW } from '../src/entities/sky.ts';
 
 const see = (change: object = {}, prepare: (w: World) => void = () => {}): Snapshot => {
   const w = new World(1);

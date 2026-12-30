@@ -29,7 +29,8 @@ export function computeShell(boons: readonly BoonId[]): Readonly<ShellStats> {
   if (before) return before;
   const shell = { ...START };
   for (const id of boons) for (const name of NAMES) shell[name] += BOONS[id].adds[name] ?? 0;
-  shell.barn = Math.min(BARN_MOST, shell.barn);
+  // The end is for what the team adds: a store that is bigger from the start stays as it is.
+  shell.barn = Math.max(BARN, Math.min(BARN_MOST, shell.barn));
   known.set(boons, shell);
   return shell;
 }

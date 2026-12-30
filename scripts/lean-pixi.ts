@@ -3,7 +3,7 @@ import type { Plugin } from 'vite';
 /** Pixi adds its loader of spritesheets as soon as it is imported. The game has its own drawings, in packs. */
 const UNUSED = /\/pixi\.js\/lib\/spritesheet\/init\.mjs$/;
 
-/** Leaves out of the build what Pixi brings with it and nobody uses here: 5 kB once compressed. */
+/** Leaves out of the build what Pixi brings with it and nobody uses here: 4 kB once compressed. */
 export function leanPixi(): Plugin {
   let found = false;
   return {

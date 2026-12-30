@@ -95,6 +95,7 @@ it('las flores de la bestia contenta no estorban en las parcelas ni en el corazÃ
   expect(all.some(({ x, y }) => PLOTS.some((plot) => Math.abs(x - plot.x) < 20 && Math.abs(y - plot.y) < 50))).toBe(
     true,
   );
+  expect(all.some(({ y }) => PLOTS.some((plot) => Math.abs(y - plot.y) < 21))).toBe(true);
   expect(all.map(({ far }) => far)).toEqual(all.map(({ x, y }) => Math.hypot(x, y)).toSorted((a, b) => a - b));
   for (const [i, { x, y }] of all.entries()) {
     expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(0.93);

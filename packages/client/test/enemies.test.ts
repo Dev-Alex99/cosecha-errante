@@ -1,6 +1,6 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOMB, EnemyKind, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
+import { BOMB, EnemyKind, QUEEN, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
 import type { Assets, ClipArt, Frame } from '../src/art/atlas.ts';
 import { lengthen } from '../src/art/sheet.ts';
 import { timelineOf } from '../src/art/timeline.ts';
@@ -117,6 +117,41 @@ describe('un enemigo', () => {
     show(new Enemies(scene), [view({ kind: EnemyKind.Tick, x: 7, y: 8 })]);
     const [body] = visible(scene.layers.bodies);
     expect([body.x, body.y]).toEqual([7, 8 + FEET]);
+  });
+
+  it('un jefe lleva siempre una barra ancha, con lo que le falta detrás, que se va con él', () => {
+    const enemies = new Enemies(scene);
+    const bars = (hp: number): Sprite[] => {
+      show(enemies, [view({ kind: EnemyKind.NestQueen, x: 10, y: 20, hp })]);
+      return visible(scene.layers.fx);
+    };
+    const [behind, bar] = bars(1);
+    const whole = bar.scale.x;
+    expect(behind.scale.x).toBeGreaterThan(whole);
+    expect(bar.scale.y).toBeLessThan(behind.scale.y);
+    expect(bar.x).toBeGreaterThan(behind.x);
+    expect([bar.x + whole * 2, bar.y < -40]).toEqual([10, true]);
+    expect(bars(0.5)).toEqual([behind, bar]);
+    expect(bar.scale.x).toBe(whole / 2);
+    show(enemies, []);
+    expect(scene.layers.fx.children).toEqual([]);
+  });
+
+  it('lo que hace un rato se ve mientras lo hace, y no después', () => {
+    const enemies = new Enemies(scene);
+    const puffs: number[][] = [];
+    Object.assign(scene.fx, { puff: (...puff: number[]) => void puffs.push(puff) });
+    const seen = (state: string): number => {
+      puffs.length = 0;
+      for (let i = 0; i < 80; i++) show(enemies, [view({ kind: EnemyKind.NestQueen, x: 10, y: 20, state })]);
+      return puffs.length;
+    };
+    expect(seen('walk')).toBe(0);
+    const eating = seen('eat');
+    expect(eating).toBeGreaterThan(4);
+    expect(eating).toBeLessThan(50);
+    // On the plant, which is in front of her.
+    expect(puffs[0].slice(0, 2)).toEqual([10, 20 + QUEEN.behind]);
   });
 
   it('anda también cuando solo sube o baja, y dos seguidos no van al paso', () => {

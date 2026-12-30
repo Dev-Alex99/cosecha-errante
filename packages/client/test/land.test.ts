@@ -91,9 +91,13 @@ it('un camino llega hasta cada bancal que se abre con el equipo, sin pisarlo ni 
 it('las flores de la bestia contenta no estorban en las parcelas ni en el corazón, y van de dentro afuera', () => {
   const all = flowering();
   expect(all.length).toBeGreaterThan(20);
+  // Next to the plots there are too.
+  expect(all.some(({ x, y }) => PLOTS.some((plot) => Math.abs(x - plot.x) < 20 && Math.abs(y - plot.y) < 50))).toBe(
+    true,
+  );
   expect(all.map(({ far }) => far)).toEqual(all.map(({ x, y }) => Math.hypot(x, y)).toSorted((a, b) => a - b));
   for (const [i, { x, y }] of all.entries()) {
-    expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(0.95);
+    expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(0.93);
     expect(Math.hypot(x, y)).toBeGreaterThan(HEART_RADIUS + 10);
     expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 20 && Math.abs(y - plot.y) < 18)).toBe(false);
     for (const other of all.slice(0, i)) expect(Math.hypot(other.x - x, other.y - y)).toBeGreaterThan(20);

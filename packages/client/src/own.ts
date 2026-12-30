@@ -15,6 +15,7 @@ import {
   type PlotView,
   type Snapshot,
 } from '@ce/shared';
+import { Rescues } from './rescues.ts';
 import { createDeed, happened, type DeedNow } from './render/moment.ts';
 
 /** Something this player did that the server has not answered yet. */
@@ -46,6 +47,7 @@ export class OwnDeeds {
   farm: FarmView | null = null;
   /** Of this player, with the last upgrade that the server has given them. */
   stats = computeStats([]);
+  readonly rescues = new Rescues();
   private last = 0;
   private waiting: Waiting[] = [];
   /** Ticks until the interact key does something again. The server counts the same. */
@@ -63,6 +65,7 @@ export class OwnDeeds {
     this.farm = null;
     this.rest = 0;
     this.ahead.clear();
+    this.rescues.forget();
   }
 
   /** Before each input. */
@@ -114,7 +117,9 @@ export class OwnDeeds {
       if (chore && !this.waiting.some((w) => w.chore?.plot === chore.plot)) this.ahead.set(chore.plot, s.tick);
     if (undone.some(({ seq }) => seq === this.last)) this.now.deed = Deed.None;
     this.guess(s);
-    return undone.map(({ seq }) => seq);
+    const never = undone.map(({ seq }) => seq);
+    this.rescues.settle(s.ack, never);
+    return never;
   }
 
   /** What is known of a plot when the screen shows the moment `now`, or null if this player has nothing to do with it. */

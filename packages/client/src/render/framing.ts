@@ -76,3 +76,11 @@ export function signPlace(
   out.y = cy + dy * part;
   out.arrow = Math.round((Math.atan2(dy, dx) / (Math.PI * 2)) * 8 + 8) % 8;
 }
+
+/** Half of what «¡Justo a tiempo!» takes. */
+const CHEER = { half: 66, up: 8 } as const;
+/** Where the middle of it goes, over whoever stands there. It stays whole on the screen. */
+export const cheerPlace = ({ left, top, width }: Rect, x: number, y: number): { x: number; y: number } => ({
+  x: Math.round(Math.max(left + CHEER.half, Math.min(left + width - CHEER.half, x))),
+  y: Math.round(Math.max(top + CHEER.up, y - OVER)),
+});

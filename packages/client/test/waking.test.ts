@@ -1,4 +1,4 @@
-import { TextureSource, Texture, type Container, type Sprite } from 'pixi.js';
+import type { Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   CROPS,
@@ -6,13 +6,9 @@ import {
   Ev,
   PLOTS,
   Stage,
-  TICK_RATE,
-  Upgrade,
   World,
-  computeStats,
   decodeSnapshot,
   encodeSnapshot,
-  type CropKind,
   type GameEvent,
   type PlotView,
 } from '@ce/shared';
@@ -31,23 +27,8 @@ import {
   rescueOf,
   ticksLeft,
 } from '../src/entities/waking.ts';
-import { Farm } from '../src/render/farm.ts';
-import { signPlace } from '../src/render/framing.ts';
-import { Layers, type Scene } from '../src/render/layers.ts';
-import type { FrameData } from '../src/render/moment.ts';
-import { packedClips } from './packed.ts';
-
-const SECOND = TICK_RATE;
-const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
-const PATIENCE = computeStats([Upgrade.Patience]).patience;
-/** A plant that wakes up after those ticks. */
-const restless = (left: number, crop: CropKind = Crop.Corn, patient = false): PlotView => ({
-  stage: Stage.Restless,
-  crop,
-  progress: 1 - left / (CROPS[crop].restless * (patient ? PATIENCE : 1)),
-  patient,
-});
-const empty: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false };
+import { cheerPlace, signPlace } from '../src/render/framing.ts';
+import { PATIENCE, SECOND, clips, empty, restless, run, watch } from './waking-scene.ts';
 
 describe('cuánto le queda a una planta inquieta', () => {
   it.each([false, true])('es lo que tarda de verdad en despertar (con paciencia: %s)', (patient) => {
@@ -139,7 +120,7 @@ describe('quien llega a tiempo', () => {
       show!(new Proxy({}, { get: (_, name: string) => () => void what.push(name) }) as never, 0, 0, 0);
       return what;
     };
-    expect([shown(SAVED), shown(JUST_IN_TIME)]).toEqual([['flash'], ['jolt', 'flash']]);
+    expect([shown(SAVED), shown(JUST_IN_TIME)]).toEqual([['sudden'], ['jolt', 'sudden']]);
   });
 
   it('en el último momento, su flor es mayor que la otra', () => {
@@ -151,6 +132,15 @@ describe('quien llega a tiempo', () => {
 
 describe('dónde va su flor', () => {
   const window = { left: -190, top: -180, width: 640, height: 360 };
+  it('lo que lee quien la salva va encima de los dos, y entero en la pantalla', () => {
+    expect(cheerPlace(window, 100, 74)).toEqual({ x: 100, y: 74 - 47 });
+    const { x, y } = cheerPlace(window, -180, -170);
+    const wide = clips.get(WAKING.cheer)!.layers.glow!.map((frame) => frame!.texture.width);
+    expect(x - window.left).toBeGreaterThanOrEqual(Math.max(...wide) / 2);
+    expect(cheerPlace(window, 440, 0).x).toBeLessThan(window.left + window.width - Math.max(...wide) / 2 + 1);
+    expect(y).toBeGreaterThan(window.top + 4);
+  });
+
   const place = (x: number, y: number, rect = window) => {
     const out = { x: 0, y: 0, arrow: 9 };
     signPlace(rect, x, y, out);
@@ -188,58 +178,6 @@ describe('dónde va su flor', () => {
 });
 
 describe('lo que se dibuja', () => {
-  function watch({ calm = false } = {}) {
-    const lights: { x: number; size: number }[] = [],
-      thrown: string[] = [];
-    const layers = new Layers();
-    const scene = {
-      assets: { sprite: () => new Texture(), clip: (name: ClipName) => clips.get(name), trails: [] },
-      layers,
-      lights: { add: (x: number, _y: number, _light: unknown, size: number) => void lights.push({ x, size }) },
-      fx: { add: (name: string) => void thrown.push(name) },
-      calm,
-      time: 50,
-    } as unknown as Scene;
-    const farm = new Farm(scene);
-    const all = function* (from: Container): Generator<Sprite> {
-      for (const child of from.children) {
-        if (!child.visible) continue;
-        if ('texture' in child) yield child as Sprite;
-        yield* all(child as Container);
-      }
-    };
-    /** Where each clip of that name is seen, from left to right. */
-    const seen = (name: ClipName): { x: number; frame: number }[] => {
-      const { body, team, glow } = clips.get(name)!.layers,
-        frames = (body ?? team ?? glow)!;
-      return [...all(layers.world)]
-        .map(({ texture, x }) => ({ x, frame: frames.findIndex((frame) => frame?.texture === texture) }))
-        .filter(({ frame }) => frame >= 0)
-        .toSorted((one, two) => one.x - two.x);
-    };
-    const window = { left: -320, top: -180, width: 640, height: 360 };
-    return {
-      farm,
-      lights,
-      thrown,
-      seen,
-      layers,
-      window,
-      /** One frame, those seconds after the page opened. */
-      draw: (seconds: number, plots: PlotView[]): void => {
-        lights.length = 0;
-        scene.time = 50 + seconds;
-        const news = { tick: 0, content: false };
-        farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
-        farm.waking.drawSigns(plots, window);
-      },
-    };
-  }
-  /** Draws every frame from one moment to another of a plant that wakes up after `whole` seconds. */
-  function run(on: ReturnType<typeof watch>, from: number, to: number, plots: (left: number) => PlotView[]): void {
-    for (let s = from; s <= to; s += 1 / 30) on.draw(s, plots((6 - s) * SECOND));
-  }
-
   it('la planta deja de temblar en su sitio: se levanta, empuja y toma aire', () => {
     const { draw, seen } = watch();
     const { clips: usual, waking } = CROP_CARDS[Crop.Pumpkin];

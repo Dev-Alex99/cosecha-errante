@@ -27,6 +27,8 @@ export class Fx {
   shake = 0;
   /** The input that what comes next is for, while nobody knows whether the server agrees. 0 if there is nothing to know. */
   guess = 0;
+  /** See `Scene.calm`. */
+  calm = false;
   private readonly particles: Particle[] = [];
   /** Those of the drawings, which are crisp, and the rest. */
   private readonly spare = { drawn: [] as Sprite[], made: [] as Sprite[] };
@@ -43,6 +45,11 @@ export class Fx {
   /** Lights up the floor for a moment, at night. */
   flash(x: number, y: number, flash: Flash): void {
     this.lights.flash(x, y, flash, this.guess);
+  }
+
+  /** The same, for what comes without a warning: whoever has asked for less movement does not see it. */
+  sudden(x: number, y: number, flash: Flash): void {
+    if (!this.calm) this.flash(x, y, flash);
   }
 
   jolt(strength: number): void {

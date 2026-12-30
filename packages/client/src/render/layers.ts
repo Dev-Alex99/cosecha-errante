@@ -20,6 +20,9 @@ export class Layers {
   /** The night, over everything that is stuck to the floor and under the rest. */
   readonly dark = new Container();
   readonly halos = new Container();
+  /** What comes out of the ground and is no higher than a foot: under the rings, so that no blow lands without its warning. */
+  readonly roots = new Container();
+  readonly low = new Crowd(this.roots);
   /** Rings: where a blow will land, who is who and which plot is at hand. */
   readonly marks = new Container();
   /** Whoever is in `crowd`, in its order. Their tint is set again in each frame, and `Lights` shades it. */
@@ -32,7 +35,7 @@ export class Layers {
 
   constructor() {
     this.world.addChild(this.land, this.soil, this.shadows, this.dark);
-    this.world.addChild(this.halos, this.marks, this.bodies, this.shots, this.fx, this.signs);
+    this.world.addChild(this.halos, this.roots, this.marks, this.bodies, this.shots, this.fx, this.signs);
   }
 }
 

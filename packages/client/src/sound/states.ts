@@ -5,7 +5,7 @@ import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
 import { victimOf } from '../entities/victim.ts';
 import { PLAYER_CARDS, bearingOf } from '../entities/player.ts';
-import { BEAT_SOUNDS, actOf, beatsGone, mostUrgent, ticksLeft, wakerOf } from '../entities/waking.ts';
+import { BEAT_SOUNDS, BREATH, actOf, beatsGone, mostUrgent, ticksLeft, wakerOf } from '../entities/waking.ts';
 import {
   arrived,
   bodyAt,
@@ -133,7 +133,8 @@ export class StateSounds {
     this.updateBeast(moment, now, seconds);
     this.updatePlayers(moment, me, seconds);
     this.updateEnemies(moment, now, me, seconds);
-    this.updatePlots(moment.plots ?? now.plots);
+    this.updatePlots(moment.plots ?? now.plots, now.phase === Phase.Playing);
+    this.resumed = false;
     for (const s of b.shots.values())
       if (present(moment, a.shots.get(s.id)) && this.shots.starts(s.id, 'flying')) play(SHOT_CARDS[s.kind].sound, s);
     this.shots.sweep();
@@ -177,7 +178,6 @@ export class StateSounds {
       });
     }
     this.enemies.sweep(this.gone);
-    this.resumed = false;
   }
 
   private crackle(e: EnemyView, burning: boolean, seconds: number): void {
@@ -190,7 +190,7 @@ export class StateSounds {
     if (fire.passes(seconds)) play(ENEMY_CARDS[e.kind].burning.sound, { x: e.x, y: e.y, maker: e.id });
   }
 
-  private updatePlots(plots: readonly PlotView[]): void {
+  private updatePlots(plots: readonly PlotView[], playing: boolean): void {
     for (let i = 0; i < plots.length; i++) {
       const growth = growthOf(plots[i]);
       if (plots[i].patient && this.cradles.starts(i, 'woven') && this.rooted) play(CRADLE.sound, PLOTS[i]);
@@ -199,13 +199,13 @@ export class StateSounds {
     }
     this.plots.sweep();
     this.cradles.sweep();
-    this.updateWaking(plots);
+    this.updateWaking(playing ? plots : []);
     this.rooted = true;
   }
 
   /** The ground beats with the plant that wakes up first. With all of them nobody would know how long is left. */
   private updateWaking(plots: readonly PlotView[]): void {
-    const first = mostUrgent(plots);
+    const first = mostUrgent(plots, this.waking);
     if (first !== this.waking) {
       if (this.waking >= 0) silence(wakerOf(this.waking));
       this.waking = first;
@@ -216,8 +216,12 @@ export class StateSounds {
       act = actOf(left),
       // The breath is one more beat, the last one.
       beats = beatsGone(left) + (act === 'gathers' ? 1 : 0);
+    const { x, y } = PLOTS[first],
+      maker = wakerOf(first);
     // The first one that is seen of a plant comes with its call, or in the middle of its time.
-    if (this.beats > 0 && beats > this.beats) play(BEAT_SOUNDS[act], { ...PLOTS[first], maker: wakerOf(first) });
+    if (this.beats > 0 && beats > this.beats) play(BEAT_SOUNDS[act], { x, y, maker });
+    // It was cut when the game stopped, and it must end when the plant wakes up.
+    else if (this.resumed && act === 'gathers') play(BEAT_SOUNDS[act], { x, y, maker, late: (BREATH - left) * DT });
     this.beats = beats;
   }
 

@@ -99,6 +99,7 @@ export class Lights {
   end(left: number, top: number, width: number, height: number): void {
     for (let i = this.shown; i < this.halos.length; i++) this.halos[i].visible = false;
     shadeBodies(this.shade, this.layers.crowd);
+    shadeBodies(this.shade, this.layers.low);
     this.darkness.draw(this.shade, left, top, width, height);
   }
 }

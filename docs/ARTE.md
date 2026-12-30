@@ -137,12 +137,13 @@ Todo va por lo que le queda, no por lo que lleva: así Paciencia solo alarga el 
 | De 2,2 a 0,7 s | `bursts` | Raíces fuera, y lo suyo: el maíz salta, el chile arde y la calabaza se enciende |
 | Los últimos 0,7 s | `gathers` | Se encoge y toma aire. La luz y la onda vuelven a ella, y nada más se mueve |
 
-- **La tierra late** (`BEATS`), cada vez más deprisa. Cada latido es a la vez una onda, un golpe de luz, un salto de la flor y un sonido.
-- **La flor cuenta los segundos:** un pétalo es uno. En el centro, la cara del cultivo, dormida, entornada o despierta. Se ve siempre; fuera de la pantalla se queda en el borde con una flecha, una por bancal.
-- **La primera en despertar manda.** Solo ella tiene ondas, raíces hacia el corazón y flor de color; las demás alumbran menos.
-- **No usa el rojo de peligro,** ni un borde fijo en el suelo: la onda es fina y se mueve, y no hace daño.
-- **Con movimiento reducido** no hay ondas, saltos ni pétalos que caen. Grietas, raíces, pétalos y cara dicen lo mismo.
-- **Salvarla** la cierra con hojas (`saved`). En los últimos 1,8 s se abre una flor de oro (`justInTime`).
+- **La tierra late** (`BEATS`), cada vez más deprisa. Cada latido es a la vez una onda, un golpe de luz y un salto de la flor y, desde que se levanta, un sonido.
+- **La flor cuenta los segundos:** un pétalo es uno. En el centro, la cara del cultivo, dormida, entornada o despierta. Se ve siempre; fuera de la pantalla se queda en el borde con una flecha, una por bancal. Si tiene detrás a alguien, en pie o caído, o a un enemigo, se aclara para que se le vea.
+- **La primera en despertar manda.** Solo ella tiene ondas, raíces hacia el corazón y flor de color; las demás alumbran menos. Deja de mandar cuando otra le gana por más de 0,33 s, no antes: si no, dos a la vez se quitarían el sitio en cada cuadro.
+- **No usa el rojo de peligro,** ni un borde fijo en el suelo: la onda es fina y se mueve, y no hace daño. Las raíces van por debajo de los aros de los golpes.
+- **Con movimiento reducido** no hay ondas, saltos ni pétalos que caen, ni destello o anillo al despertar o salvarla. Grietas, raíces, pétalos y cara dicen lo mismo.
+- **Salvarla** la cierra con hojas (`saved`). En los últimos 1,8 s se abre una flor de oro (`justInTime`), y quien la salvó lee «¡Justo a tiempo!», que sale del suelo (`cheer`). La cosecha se ve al pulsar; esto, cuando el servidor lo confirma.
+- **Al acabar la partida** desaparece todo: ya no hay nada que salvar.
 
 ### Jugador
 

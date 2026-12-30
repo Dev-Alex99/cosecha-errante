@@ -174,6 +174,10 @@ export function waker({ ripe, ramp, wide, tall, breath, face }: Waker): EntityDr
       // The blow is when it wakes up.
       gathers: film(gathers, { ticks: [4, 4, 5, 8, 1], impact: 4 }),
       wakes: wakes(ramp, tall),
+      ring: film(
+        [24, 42, 55, 63].map((far, i) => ({ ground: ring(far, [5, 5, 4, 2.4][i], ramp.slice(-3)) })),
+        { ticks: WAKES.slice(0, 4) },
+      ),
       face: film(
         [0, 1, 2].map((eyes) => faced(face, eyes)),
         { ticks: 1 },
@@ -182,21 +186,21 @@ export function waker({ ripe, ramp, wide, tall, breath, face }: Waker): EntityDr
   };
 }
 
+/** Ticks of each moment of waking up. */
+const WAKES = [2, 2, 3, 3, 3, 3];
+
+/** What it does to the ground goes away from it, thinner. */
+const ring = (far: number, thick: number, hot: Ramp): Sketch =>
+  blank()
+    .ball(X, Y, far, far * 0.6, [hot[1]])
+    .repaint((color, x, y) => {
+      const from = far - Math.hypot(x + 0.5 - X, (y + 0.5 - Y) / 0.6);
+      return from > thick ? null : from > thick * 0.5 ? hot[0] : color;
+    });
+
 /** The ground opens and all that was held comes out: whoever has woken up stands in the middle of it. */
 function wakes(ramp: Ramp, tall: number): ClipDrawing {
   const hot = ramp.slice(-3);
-  /** What it does to the ground goes away from it, thinner. */
-  const ring = (on: Sketch, far: number, thick: number): Sketch => {
-    const [rx, ry] = [far, far * 0.6];
-    return on.add(
-      blank()
-        .ball(X, Y, rx, ry, [hot[1]])
-        .repaint((color, x, y) => {
-          const from = far - Math.hypot(x + 0.5 - X, (y + 0.5 - Y) / 0.6);
-          return from > thick ? null : from > thick * 0.5 ? hot[0] : color;
-        }),
-    );
-  };
   const dust = (on: Sketch, t: number, size: number): Sketch =>
     burst(on, X, Y, t, { angles: around(14, 0.02), reach: 50, flat: 0.52, rise: 3, size, ramp: SOIL.slice(1) });
   const pieces = (on: Sketch, t: number): Sketch =>
@@ -244,18 +248,18 @@ function wakes(ramp: Ramp, tall: number): ClipDrawing {
     burst(blank(), X, Y - tall * 0.5, t, { angles: around(12), reach: 48, rise: 18, fall: 8, size: 2, ramp: hot });
   const under = (rx: number): Sketch => shadow(blank(), X, Y, rx);
   const poses: Pose[] = [
-    { ground: ring(under(14), 24, 5), body: splash(22, 13), glow: flare(44, 9) },
-    { ground: ring(under(18), 42, 5), body: dust(pieces(splash(44, 26), 0.2), 0.25, 5), glow: flare(26, 5) },
-    { ground: ring(under(18), 55, 4), body: dust(pieces(splash(34, 34), 0.4), 0.45, 5), glow: embers(0.4) },
+    { ground: under(14), body: splash(22, 13), glow: flare(44, 9) },
+    { ground: under(18), body: dust(pieces(splash(44, 26), 0.2), 0.25, 5), glow: flare(26, 5) },
+    { ground: under(18), body: dust(pieces(splash(34, 34), 0.4), 0.45, 5), glow: embers(0.4) },
     {
-      ground: ring(under(15), 63, 2.4),
+      ground: under(15),
       body: dust(pieces(clods(blank(), 0.4, 40, 6), 0.58), 0.62, 5),
       glow: embers(0.58),
     },
     { ground: under(10), body: dust(pieces(clods(blank(), 0.6, 42, 6), 0.74), 0.76, 5), glow: embers(0.76) },
     { body: dust(clods(blank(), 0.8, 42, 6), 0.88, 5) },
   ];
-  return film(poses, { ticks: [2, 2, 3, 3, 3, 3] });
+  return film(poses, { ticks: WAKES });
 }
 
 /** What is seen of it in the middle of the dial, with its feet in the middle. */

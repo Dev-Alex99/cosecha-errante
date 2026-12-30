@@ -48,6 +48,7 @@ import { onlyKnown, onlyKnownRun } from './known.ts';
 import { mealText } from './meal.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
+import { Playback } from './playback.ts';
 import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
@@ -87,10 +88,9 @@ export class Game {
   private snapshotEvery = 2;
   private seq = 0;
   private acc = 0;
-  private renderTick = 0;
+  private readonly playback = new Playback();
   private aim = 0;
   private phase = -1;
-  private buffer: Snapshot[] = [];
   private pending: PlayerInput[] = [];
   private readonly news = new RunNews();
   private readonly bedNews = new BedNews();
@@ -170,7 +170,7 @@ export class Game {
     const s = onlyKnown(decodeSnapshot(data));
     const first = this.fresh;
     if (first) {
-      this.buffer = [];
+      this.playback.open();
       this.queued = [];
       this.started.clear();
       this.states.forget();
@@ -178,16 +178,10 @@ export class Game {
     }
     const before = first ? null : this.latest;
     this.latest = s;
-    // While nobody plays, the server repeats the same moment: two of them leave no time between to interpolate.
-    if (this.buffer.at(-1)?.tick === s.tick) this.buffer.pop();
-    this.buffer.push(s);
-    if (this.buffer.length > 24) this.buffer.shift();
-
-    const target = s.tick - (this.snapshotEvery === 1 ? 1 : this.snapshotEvery * 2);
-    const drift = target - this.renderTick;
     // What nobody sees can jump, so that whoever comes back to the tab finds everything in its place.
     const unseen = first || document.hidden;
-    this.renderTick = unseen || Math.abs(drift) > 15 ? target : this.renderTick + drift * 0.08;
+    this.playback.add(s, this.snapshotEvery === 1 ? 1 : this.snapshotEvery * 2, unseen);
+    if (s.phase === Phase.Playing && s.phase !== this.phase) this.playback.begin(s.tick);
 
     const me = playerOf(s, this.me);
     if (me) {
@@ -312,7 +306,7 @@ export class Game {
   /** Ticks from what this player does until it is seen as the server did it: a second at most. */
   private lateness(): number {
     const unread = this.pending.length + 1;
-    return Math.min(TICK_RATE, unread + (this.latest?.tick ?? 0) - this.renderTick);
+    return Math.min(TICK_RATE, unread + (this.latest?.tick ?? 0) - this.playback.due);
   }
 
   /** What this player does: seen and heard without waiting for the server. */
@@ -401,19 +395,15 @@ export class Game {
       return;
     }
 
-    this.renderTick = Math.min(this.renderTick + dt * TICK_RATE, last.tick);
-    let i = this.buffer.length - 1;
-    while (i > 0 && this.buffer[i - 1].tick > this.renderTick) i--;
-    const b = this.buffer[i],
-      a = this.buffer[Math.max(0, i - 1)];
-    const t = b === a ? 1 : Math.max(0, Math.min(1, (this.renderTick - a.tick) / (b.tick - a.tick)));
+    this.playback.step(dt);
+    const { a, b, t, now } = this.playback;
 
-    while (this.queued.length && happened(this.queued[0].tick, this.renderTick)) {
+    while (this.queued.length && happened(this.queued[0].tick, now)) {
       const { tick, e } = this.queued.shift()!;
       if ('act' in e) this.reveal(e, tick);
       else this.trigger(e);
     }
-    this.showRuns(this.renderTick);
+    this.showRuns(now);
     const headline = last.phase === Phase.Playing ? this.news.headline(dt, last.day) : null;
     if (headline) this.hud.banner(...headline);
 
@@ -442,6 +432,7 @@ export class Game {
       mine: { moving: false, dashT: 0, deed: createDeed() },
       plots: this.plots,
       biome: this.news.here,
+      anew: true,
     });
     f.a = a;
     f.b = b;
@@ -451,6 +442,7 @@ export class Game {
     f.y = y;
     f.aim = this.aim;
     f.biome = this.news.here;
+    f.anew = this.playback.anew();
     f.ghosts = this.ghosts;
     this.drawOwn(f, k);
     f.hintPlot = atMouth ? -1 : plot;
@@ -477,7 +469,7 @@ export class Game {
     f.mine.deed.age = age + k;
     const { plots } = arrived(f) ? f.b : f.a;
     this.plots.length = plots.length;
-    for (let i = 0; i < plots.length; i++) this.plots[i] = this.own.plot(i, this.renderTick) ?? plots[i];
+    for (let i = 0; i < plots.length; i++) this.plots[i] = this.own.plot(i, this.playback.now) ?? plots[i];
   }
 
   private hint(s: Snapshot, farm: Farm, me: PlayerView | undefined, plot: number, atMouth: boolean): string {

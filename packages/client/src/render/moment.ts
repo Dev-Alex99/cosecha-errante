@@ -68,6 +68,11 @@ export interface FrameData extends Moment {
   hintPlot: number;
   /** Where the beast walks. */
   biome: BiomeId;
+  /**
+   * The first frame of another game, or of another connection: it does not follow from the one before. Whoever draws has
+   * no other way to know. That the beast is further back on its way does not say so.
+   */
+  anew: boolean;
 }
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

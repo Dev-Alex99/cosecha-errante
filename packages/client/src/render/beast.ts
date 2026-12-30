@@ -120,11 +120,11 @@ export class Beast {
     const { assets, lights, time } = this.scene;
     const now = f && (arrived(f) ? f.b : f.a);
     const steps = f ? stepsAt(f) + this.onward.pass(now!, dt) : this.steps + dt / STEP_SECONDS;
-    // Another game starts from the beginning, and the land does not go back.
+    // Its way can start again from the beginning, and the land does not go back.
     const taken = Math.max(0, steps - this.steps),
       lands = Math.floor(steps) > Math.floor(this.steps);
-    // No frame is so long: it is another game, or whoever plays was looking somewhere else.
-    const unseen = steps < this.steps || taken > 1;
+    // No frame is so long: whoever plays was looking somewhere else.
+    const unseen = f?.anew === true || taken > 1;
     this.steps = steps;
     const far = f ? (ARRIVED - steps) * STRIDE : Infinity;
     this.scenery.draw(dt, f, taken * STRIDE, unseen, frame, far);

@@ -34,7 +34,7 @@ export const OF_WAKING = {
   /** A big hollow thing that is knocked from inside. */
   restlessPumpkin: {
     ...CALL,
-    gain: 3,
+    gain: 0.7,
     write({ knock, tone, hiss }) {
       for (const [at, high] of [
         [0, 1],
@@ -66,7 +66,7 @@ export const OF_WAKING = {
   /** It pushes: the soil creaks, and the string is tighter. */
   wakingRise: {
     ...BEAT,
-    gain: 1,
+    gain: -0.7,
     seconds: 0.36,
     write({ knock, tone, pluck, hiss }) {
       tone('sine', 112, 56, 0.2, 0.75);
@@ -81,7 +81,7 @@ export const OF_WAKING = {
   /** The last ones, which are almost a roll. */
   wakingLast: {
     ...BEAT,
-    gain: 2.5,
+    gain: 0,
     seconds: 0.32,
     priority: 5,
     write({ knock, tone, pluck, hiss }) {
@@ -128,7 +128,7 @@ export const OF_WAKING = {
   /** The same, and all that it was going to let out goes up with it. */
   justInTime: {
     ...MELODY,
-    gain: 1.5,
+    gain: -0.5,
     seconds: 1.5,
     priority: 5,
     distance: SHELL,

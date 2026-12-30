@@ -10,6 +10,8 @@ import { Sketch } from '../sketch.ts';
 const SIZE = { width: 168, height: 176 };
 const [X, Y] = [84, 132];
 const { shell: ROCK, meadow: MOSS, soil: DUST, straw: SUN, tick: CLAW } = RAMPS;
+/** Under them: what goes with any land they stand on, green, black or white. */
+const EARTH = ROCK[0];
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
 
 interface Spire {
@@ -75,13 +77,13 @@ function rubble(on: Sketch, reach: number): Sketch {
       X + Math.cos(turn * Math.PI * 2) * reach,
       Y + 2 + Math.max(-0.2, Math.sin(turn * Math.PI * 2)) * reach * 0.24,
     ];
-    on.ball(x, y, size, size * 0.72, ROCK.slice(0, 3), { edge: MOSS[0] });
+    on.ball(x, y, size, size * 0.72, ROCK.slice(0, 3), { edge: INK });
   }
   return on;
 }
 
 function crag(spires: readonly Spire[], reach: number): Pose {
-  const body = blank().ball(X + 5, Y + 3, reach + 6, reach * 0.36, [MOSS[0]]);
+  const body = blank().ball(X + 5, Y + 3, reach + 6, reach * 0.36, [EARTH]);
   // From the furthest to the closest.
   for (const one of spires.toSorted((a, b) => a.dy - b.dy)) spire(body, one);
   return { body: rubble(body, reach) };
@@ -132,7 +134,7 @@ function sun(on: Sketch, x: number, y: number, color: Color, shade: Color): Sket
 }
 const CARVED = { x: X - 4, y: Y - 58 };
 function gate(lit: number): Pose {
-  const body = blank().ball(X + 6, Y + 4, 58, 18, [MOSS[0]]);
+  const body = blank().ball(X + 6, Y + 4, 58, 18, [EARTH]);
   for (const one of [
     { dx: -2, dy: -8, wide: 74, tall: 112, lean: 5 },
     { dx: 36, dy: 0, wide: 34, tall: 58, lean: -4 },

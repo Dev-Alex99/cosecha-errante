@@ -106,8 +106,11 @@ export class Scenery {
     this.terrain?.tread(bed, steps);
   }
 
-  /** `gone`: units of land since the last frame. `unseen`: nobody has seen what happened before this one. */
-  draw(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame): void {
+  /**
+   * `gone`: units of land since the last frame. `unseen`: nobody has seen what happened before this one. `far`: units of
+   * land until the pass.
+   */
+  draw(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number): void {
     const { crossing, countries, terrain, sky } = this,
       { lights, time } = this.scene;
     const { x, y, width, height } = frame;
@@ -117,6 +120,7 @@ export class Scenery {
       const wanted = f ? f.biome : null;
       if (wanted !== null) countries.want(wanted);
       const edge = Math.abs(x) + width / 2;
+      crossing.left = far;
       if (crossing.step(dt, gone, wanted, edge, unseen, this.isReady)) this.arrange();
     }
     const from = skyOf(crossing.behind),
@@ -132,7 +136,7 @@ export class Scenery {
     terrain.draw(this.scroll, crossing.border, time, lights.dark, left, top, width, height);
     this.props.draw(crossing, this.scroll, frame);
     this.prints.draw(f, this.scroll, crossing);
-    this.air.draw(crossing, blend(0xffffff, sky.body, lights.dark), left, top, width, height);
+    this.air.draw(crossing, lights.body, left, top, width, height);
   }
 
   /** There is another pair of biomes, or only one. */

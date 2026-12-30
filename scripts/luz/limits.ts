@@ -50,8 +50,9 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
 export function judge({ legibility, warning, shimmer, lit }: Partial<Results>): Verdict[] {
   const out: Verdict[] = [];
   if (legibility) {
-    const { night, fight, dusk } = legibility;
+    const { night, last, fight, dusk } = legibility;
     out.push(hard(`noche-48, de ${night.normal.of}`, night, LIMITS.night));
+    out.push(hard(`la última noche, de ${last.normal.of}`, last, LIMITS.night));
     out.push(hard(`pelea-48, de ${fight.normal.of}`, fight, LIMITS.fight));
     dusk.forEach((seen, i) => {
       const ms = (i + 1) * DUSK.every;
@@ -62,15 +63,18 @@ export function judge({ legibility, warning, shimmer, lit }: Partial<Results>): 
   if (warning) {
     out.push(contrast('aviso contra el suelo, de día', warning.day, LIMITS.warning.day));
     out.push(contrast('aviso contra el suelo, de noche', warning.night, LIMITS.warning.night));
+    out.push(contrast('aviso contra el suelo, la última noche', warning.last, LIMITS.warning.night));
   }
   if (shimmer) {
     out.push(percent('hormigueo, se mueve la cámara', shimmer.camera, LIMITS.shimmer.camera));
     out.push(percent('hormigueo, anda el jugador', shimmer.walking, LIMITS.shimmer.walking));
   }
-  if (lit)
+  if (lit) {
     out.push(
       percent(`suelo como de día con 4 juntos (con 1, ${lit.alone.toFixed(0)}%)`, lit.together, LIMITS.together),
     );
+    out.push(percent('suelo como de día con 4 juntos, última noche', lit.last, LIMITS.together));
+  }
   return out;
 }
 

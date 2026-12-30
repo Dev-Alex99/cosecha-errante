@@ -118,7 +118,7 @@ describe('the night of the game', { timeout: 90_000 }, () => {
     const fixed = await luz(['shimmer'], { ...lab, spoil: swap('(unit.y & 3) * 4 + (unit.x & 3)', onScreen) });
     expect(fixed.shimmer.camera).toBeGreaterThan(1);
     const added = await luz(['lit'], { ...lab, spoil: swap('blendMode = "max"', 'blendMode = "screen"') });
-    expect(failures(added)).toEqual(['suelo']);
+    expect(failures(added)).toEqual(['suelo', 'suelo']);
   });
 
   it('is seen, and nothing is said in the console, on a card that does not take the shader', async () => {

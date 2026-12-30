@@ -215,6 +215,7 @@ export class Game {
     if (s.phase !== this.phase) {
       this.phase = s.phase;
       this.news.begin(s.tick);
+      if (s.phase === Phase.Playing) this.hud.begin();
       this.onPhase(s.phase);
     }
     // Nobody has seen what came before, or nobody looks: there is nothing to wait for.

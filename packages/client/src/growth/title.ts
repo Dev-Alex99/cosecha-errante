@@ -1,5 +1,5 @@
 import { carve } from './letters.ts';
-import { Living } from './living.ts';
+import { Living, adorn } from './living.ts';
 import { PALE, PINK, VINE } from './pieces.ts';
 
 /** How large the letters may be, as a part of the window, and the pixels that each corner needs for what is read there. */
@@ -11,24 +11,32 @@ const GROWS = 0.7,
 
 /** The largest words, which grow in the middle of the screen and go back. Whoever listens to the page hears the banner. */
 export class Title {
-  private shown: { word: string; living: Living } | null = null;
+  private shown: { word: string; room: string; living: Living } | null = null;
   private readonly box: HTMLElement;
 
   constructor(box: HTMLElement) {
     this.box = box;
   }
 
-  /** The same word does not grow twice: only what goes with it changes. */
-  show(word: string): void {
-    if (this.shown?.word === word) return;
-    const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
-    const wood = { tones: PALE, leaves: VINE, petals: PINK };
-    const wide = Math.min(innerWidth * WIDEST, innerWidth - 2 * CORNER);
-    const living = new Living(carve(word, wood, (innerHeight * HIGH) / pixel, wide / pixel));
-    this.shown = { word, living };
+  /** Whether it can be read there. The same word does not grow twice: in another window it only changes its size. */
+  show(word: string): boolean {
+    const room = `${innerWidth} ${innerHeight}`,
+      again = this.shown?.word === word;
+    if (again && this.shown?.room === room) return true;
+    const living = adorn(() => this.make(word));
+    if (!living) return false;
+    this.shown = { word, room, living };
     this.box.replaceChildren(living.el);
     this.box.classList.add('show');
-    living.turn(true, GROWS);
+    living.turn(true, again ? 0.01 : GROWS);
+    return true;
+  }
+  private make(word: string): Living | null {
+    const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
+    const wide = Math.min(innerWidth * WIDEST, innerWidth - 2 * CORNER);
+    const wood = { tones: PALE, leaves: VINE, petals: PINK };
+    const letters = carve(word, wood, (innerHeight * HIGH) / pixel, wide / pixel);
+    return letters && new Living(letters);
   }
   hide(): void {
     this.shown?.living.turn(false, GOES);

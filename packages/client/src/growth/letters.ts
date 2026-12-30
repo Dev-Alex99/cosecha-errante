@@ -48,6 +48,8 @@ const MARKS: Readonly<Record<string, string>> = {
   '\u0303': '1.4,-2.6 3.4,-4.4 5.8,-2.8 8,-4.6',
 };
 const HIGH = 14;
+/** The smallest that a unit of the letters may be, in pixels. */
+const LEAST = 0.9;
 /** Over the letters, for the marks and for what sprouts there, and at each side. In units of the letters. */
 const OVER = 7,
   BESIDE = 4;
@@ -85,13 +87,15 @@ export interface Wood {
 
 /**
  * Some words made of roots, for a title: they are carved in capitals and with nothing but letters, numbers and
- * exclamation marks. At most as wide as asked, in pixels, and with letters of `high` or less.
+ * exclamation marks. At most as wide as asked, in pixels, and with letters of `high` or less. Null if there they would
+ * be too small to be read.
  */
-export function carve(text: string, { tones, leaves, petals }: Wood, high: number, widest: number): Growth {
+export function carve(text: string, { tones, leaves, petals }: Wood, high: number, widest: number): Growth | null {
   const glyphs = glyphsOf(text);
   const GAP = 4;
   const units = glyphs.reduce((sum, { wide }) => sum + wide + GAP, -GAP) + 2 * BESIDE;
   const size = Math.min(high / HIGH, widest / units);
+  if (size < LEAST) return null;
   const thick = Math.max(1.2, size * 1.05);
   const picture = new Growth(units * size, (HIGH + OVER + 3) * size);
   const last = (glyphs.length - 1) * NEXT_LETTER + 3 * NEXT_STROKE + GROWS;

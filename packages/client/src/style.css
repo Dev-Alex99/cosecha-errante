@@ -324,7 +324,7 @@ input[type='range'] {
 }
 /* Only for whoever listens to the page: what is seen says it in another way. */
 #store:not(.full),
-#banner .heard {
+#banner.under > span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -526,7 +526,7 @@ input[type='range'] {
 /* What each amount of food gives: its bud opens. */
 .bar.food b {
   position: absolute;
-  left: calc((14 + 74 * var(--at)) * var(--px));
+  left: calc(88 * var(--at) * var(--px));
   top: calc(8 * var(--px));
   z-index: 1;
 }
@@ -603,20 +603,30 @@ input[type='range'] {
   position: absolute;
   left: calc((14 + 10.4 * var(--at)) * var(--px));
   bottom: calc(6 * var(--px));
+  transform-origin: 15% 90%;
   transition:
     transform 0.6s cubic-bezier(0.4, 0, 0.9, 0.6),
     opacity 0.6s 0.1s;
 }
 .bar.me b:nth-of-type(even) {
+  transform-origin: 15% 15%;
   bottom: calc(-5 * var(--px));
+}
+.bar.me b.dry {
+  transform: rotate(calc(35deg - 35deg * var(--left))) scale(calc(0.6 + 0.4 * var(--left)));
 }
 .bar.me b.off {
   opacity: 0;
   transform: translate(6px, 34px) rotate(110deg);
 }
-.bar.me:not(.low) b > canvas:nth-child(2),
-.bar.me.low b > canvas:nth-child(1) {
+.bar.me b > canvas,
+.bar.me.low b.dry > canvas:nth-child(3) {
   display: none;
+}
+.bar.me:not(.low) b:not(.dry) > canvas:nth-child(1),
+.bar.me.low b > canvas:nth-child(2),
+.bar.me b.dry > canvas:nth-child(3) {
+  display: block;
 }
 #beads {
   margin-left: calc(3 * var(--px));
@@ -921,25 +931,15 @@ input[type='range'] {
 #banner.show {
   opacity: 1;
 }
-/* What grows for the great moments, over a shadow that sets it apart from any ground. */
+/* What grows for the great moments. Its shadow is that of its letters: whoever fights there goes on being seen. */
 #title {
   position: absolute;
   top: 9%;
   left: 50%;
   translate: -50% 0;
-  isolation: isolate;
 }
-#title::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -14% -8% -55%;
-  background: radial-gradient(closest-side, rgb(18 12 34 / 0.82), rgb(18 12 34 / 0.55) 55%, transparent);
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-#title.show::before {
-  opacity: 1;
+#title > canvas {
+  filter: drop-shadow(0 0 1px var(--contour)) drop-shadow(0 2px 4px var(--contour));
 }
 #banner.under {
   top: calc(9% + 17vh);
@@ -1021,7 +1021,7 @@ input[type='range'] {
     );
   }
 }
-@media (max-height: 560px), (max-width: 820px) {
+@media (max-height: 560px), (max-width: 820px), (max-width: 1279px) and (max-height: 700px) {
   :root {
     --px: 1.5px;
   }
@@ -1076,7 +1076,7 @@ input[type='range'] {
   }
 }
 /* With little height, each card in one line and as low as they fit: above them is the heart. */
-@media (max-height: 560px), (max-width: 820px) {
+@media (max-height: 560px), (max-width: 1279px) {
   #cards {
     grid-auto-flow: row;
     grid-auto-columns: auto;
@@ -1110,17 +1110,20 @@ input[type='range'] {
     display: none;
   }
 }
-/* With room at the sides, all three over the crops: below them there is only the edge of the shell. */
-@media (max-height: 560px) and (min-width: 821px) {
+/*
+ * With room at the sides, all three over the crops: below them there is only the edge of the shell. However tall what is
+ * at their left, they go no higher: what is left over is of the row above the crops.
+ */
+@media (min-width: 821px) and (max-height: 560px), (min-width: 821px) and (max-width: 1279px) {
   #below {
-    grid-template: 'mine hint' auto 'mine slots' auto / auto minmax(0, 1fr);
+    grid-template: 'mine hint' 1fr 'mine slots' auto / auto minmax(0, 1fr);
     row-gap: 0.25rem;
   }
   #store.full {
     max-width: 14rem;
   }
   #below:has(#cards:not([hidden])) {
-    grid-template: 'hint hint' auto 'mine cards' auto 'mine slots' auto / auto minmax(0, 1fr);
+    grid-template: 'hint hint' auto 'mine cards' 1fr 'mine slots' auto / auto minmax(0, 1fr);
   }
   #cards {
     grid-auto-flow: column;
@@ -1144,6 +1147,10 @@ input[type='range'] {
 @media (max-width: 820px) and (min-width: 600px) and (max-height: 560px) {
   #below:has(#cards:not([hidden])) {
     grid-template: 'hint hint' auto 'mine cards' auto 'slots slots' auto / auto 1fr;
+  }
+  /* The room is for what the cards say. */
+  #below:has(#cards:not([hidden])) #store.full {
+    max-width: 11rem;
   }
 }
 @media (max-width: 760px) {

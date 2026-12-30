@@ -2,7 +2,17 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { storeText } from '../../packages/client/src/alerts.ts';
-import { ARENA_RX, ARENA_RY, BARN, Crop, EnemyKind, NESTS, PLOTS } from '../../packages/shared/src/index.ts';
+import {
+  ARENA_RX,
+  ARENA_RY,
+  BARN,
+  Crop,
+  DAY_TICKS,
+  EnemyKind,
+  NESTS,
+  NIGHT_TICKS,
+  PLOTS,
+} from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -243,6 +253,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [1920, 1080],
       [1280, 720],
       [1024, 768],
+      [1024, 576],
       [844, 390],
       [800, 500],
       [390, 844],
@@ -261,6 +272,89 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       await sleep(600);
       if (await over()) covered.push(`${width}x${height}`);
     }
+    expect(covered).toEqual([]);
+  });
+
+  it('the cards are the lowest there can be over the crops, however tall the store is', async ({ expect, live }) => {
+    const { page } = live;
+    await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+    const wrong = [];
+    for (const tall of [false, true]) {
+      // As with 16 places, in two rows.
+      if (tall) await page.addStyleTag({ content: '#beads { height: calc(28 * var(--px)) }' });
+      for (const [width, height] of [
+        [1920, 1080],
+        [1366, 650],
+        [1279, 720],
+        [1024, 768],
+        [1024, 576],
+        [853, 480],
+        [844, 390],
+      ]) {
+        await page.setViewport({ width, height });
+        const [gap, size] = await page.evaluate(() => {
+          const [cards, crops] = ['#cards', '#slots'].map((id) => document.querySelector(id)!.getBoundingClientRect());
+          const beside = cards.right <= crops.left;
+          return [(beside ? crops.bottom : crops.top) - cards.bottom, cards.height];
+        });
+        if (gap > 10 || size > 125) wrong.push({ width, height, tall, gap, size });
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('in the narrowest window the night falls and the game goes on, also when a drawing fails', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live;
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push((e as Error).message));
+    await page.setViewport({ width: 390, height: 844 });
+    const { world } = await live.play(0);
+    const readBanner = (): Promise<string> => page.$eval('#banner.show', (el) => el.textContent).catch(() => '');
+    /** Whether what happens still gets to the screen, which nothing does once the loop of the page is broken. */
+    const isAlive = async (hp: number): Promise<void> => {
+      const tellApart = async (): Promise<number> => {
+        // It gets better by itself, and somebody may bite.
+        world.players.get(0)!.hp = hp;
+        return Math.abs(hp - (await page.$eval('.bar.me', (el) => Number(el.getAttribute('aria-valuenow')))));
+      };
+      await expect.poll(tellApart).toBeLessThan(5);
+    };
+    world.clock = DAY_TICKS - 1;
+    await expect.poll(readBanner).toContain('Noche 1. ');
+    await isAlive(71);
+    expect(errors).toEqual([]);
+    // Another word, where there is room for it and nothing can be drawn.
+    await page.setViewport({ width: 1280, height: 720 });
+    await page.evaluate(() => {
+      CanvasRenderingContext2D.prototype.putImageData = () => {
+        throw new Error('no drawing');
+      };
+    });
+    world.enemies = [];
+    world.clock = NIGHT_TICKS - 1;
+    await expect.poll(readBanner).toContain('Día 2');
+    await isAlive(31);
+    expect(errors.join()).toContain('no drawing');
+  });
+
+  it('what grows in large letters hides only what is behind its strokes', async ({ expect, live: { page } }) => {
+    const covered = await page.evaluate(() => {
+      const title = document.querySelector('#title')!;
+      const canvas = document.createElement('canvas');
+      document.querySelector('#hud')!.toggleAttribute('hidden', false);
+      title.append(canvas);
+      title.classList.add('show');
+      return [title, canvas].flatMap((one) =>
+        ['', '::before', '::after'].filter((part) => {
+          const { content, backgroundImage, backgroundColor } = getComputedStyle(one, part || null);
+          const there = part === '' || content !== 'none';
+          return there && (backgroundImage !== 'none' || backgroundColor !== 'rgba(0, 0, 0, 0)');
+        }),
+      );
+    });
     expect(covered).toEqual([]);
   });
 

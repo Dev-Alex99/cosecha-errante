@@ -5,6 +5,16 @@ const moving = new Set<Living>();
 
 export const isCalm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** What only adorns cannot stop the game: it says what has failed, as any other error, and is left out. */
+export function adorn<T>(draw: () => T): T | undefined {
+  try {
+    return draw();
+  } catch (error) {
+    reportError(error);
+    return undefined;
+  }
+}
+
 /** A canvas as large as what it shows. style.css says how much a pixel of these takes: `--px`. */
 function canvasOf({ width, height }: Growth): HTMLCanvasElement {
   const el = document.createElement('canvas');
@@ -89,5 +99,12 @@ export class Living {
 
 /** Once in each frame of the page. */
 export function growAll(dt: number): void {
-  if (moving.size > 0) for (const one of moving) one.step(dt);
+  if (moving.size === 0) return;
+  for (const one of moving)
+    try {
+      one.step(dt);
+    } catch (error) {
+      moving.delete(one);
+      reportError(error);
+    }
 }

@@ -121,7 +121,7 @@ it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
   expect(see(() => (w.beastHp = 20))).toEqual(['heartLow']);
   expect(see(() => (w.beastHp = 15))).toEqual([]);
   expect(see(() => (w.food = 10))).toEqual(['foodLow']);
-  expect(see(() => (player.hp = 20))).toEqual(['lifeLow']);
+  expect(see(() => (player.hp = 20))).toEqual(['hurt', 'lifeLow']);
   const low = (): boolean => document.querySelector('.bar.me')!.classList.contains('low');
   expect(low()).toBe(true);
   expect(see(() => (player.hp = 90))).toEqual([]);

@@ -37,6 +37,8 @@ export function table() {
   const asked = { updates: 0, still: 0 };
   /** Each time the interface is told to stop or to go on. */
   const held: boolean[] = [];
+  /** The tick of the game each time that the interface is told that another one starts. */
+  const begun: number[] = [];
   const link: Link & { waits: boolean } = {
     waits: false,
     onMessage() {},
@@ -82,6 +84,7 @@ export function table() {
       banner: (...news: News) => void banners.push(heardOf(news)),
       tip: (text: string) => void banners.push(text),
       unsay: (text: string) => void unsaid.push(text),
+      begin: () => void begun.push(host.world.tick),
       hold: (on: boolean) => void held.push(on),
       hand: (moment: string) => void marks.push(moment),
     } as unknown as Hud,
@@ -103,6 +106,7 @@ export function table() {
     link,
     asked,
     held,
+    begun,
     game,
     controls,
     drawn,

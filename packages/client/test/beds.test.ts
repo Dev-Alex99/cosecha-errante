@@ -41,6 +41,24 @@ it('el bancal de quien entra a mitad se abre a la vista de todos, y se dice cuan
   expect(says[0] - opens[0]).toBeLessThan(BED.lasts + 6);
 });
 
+it('si la bestia cae cuando iba a decirse, nada tapa cómo ha acabado la partida', () => {
+  const start = (): ReturnType<typeof table> => {
+    const t = table();
+    t.game.welcome(0, 2);
+    t.deliver(60);
+    return t;
+  };
+  const [said] = coming(start(), 90).says;
+  // The last moments of the game are still to be seen when it has already ended.
+  for (let before = 1; before <= 8; before++) {
+    const t = start();
+    coming(t, said - before);
+    t.host.world.hurtBeast(9999);
+    t.deliver(60);
+    expect([before, t.banners]).toEqual([before, []]);
+  }
+});
+
 it('si se abre otro antes o mientras se dice, se calla y se dice una vez al final', () => {
   for (const wait of [BED.lasts - 15, BED.lasts + 15]) {
     const t = table();
@@ -86,15 +104,18 @@ it('el reloj de otra partida empieza de nuevo, y lo que se abrió en la anterior
 });
 
 it('otra travesía con menos gente solo enseña los bancales de quienes la juegan', () => {
-  const { host, game, drawn, deliver } = table();
+  const { host, game, drawn, begun, deliver } = table();
   game.welcome(0, 2);
   deliver(30);
+  expect(begun).toHaveLength(1);
   expect(drawn.at(-1)!.plots).toHaveLength(PLOTS_OPEN[1]);
   host.leave(1);
   host.world.hurtBeast(9999);
   deliver(12);
+  expect(begun).toHaveLength(1);
   host.command(0, { t: 'restart' });
   deliver(30);
+  expect(begun).toHaveLength(2);
   expect(drawn.at(-1)!.plots).toHaveLength(PLOTS_OPEN[0]);
 });
 

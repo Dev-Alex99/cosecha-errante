@@ -151,12 +151,18 @@ it.each([
     // Whoever comes in when there is already little has lost nothing.
     expect(lost.animated).toEqual([]);
     see(() => (w[what] = all / 2));
-    expect(cut(sap)).toBeCloseTo(whole + (74 / 90) * 50, 0);
+    expect(cut(sap)).toBeCloseTo(whole + (88 / 90) * 50, 0);
     expect(bar.attributes.get('aria-valuenow')).toBe('50');
     // From where it was to where it is, and in the end it is no longer seen.
     const [, right, left] = /inset\(0 ([\d.]+)% 0 ([\d.]+)%\)/.exec(String(lost.style.clipPath))!.map(Number);
     expect([right, 100 - left]).toEqual([whole, cut(sap)]);
     expect(lost.animated.map((frames) => frames.map(({ opacity }) => opacity))).toEqual([[1, 1, 0]]);
+    // Nothing of it is seen when there is nothing left, and what is seen of a little is as little.
+    see(() => (w[what] = all * 0.05));
+    expect(100 - cut(sap)).toBeCloseTo(5, 0);
+    see(() => (w[what] = 0));
+    expect(cut(sap)).toBe(100);
+    lost.animated.length = 1;
     // What is won is not lost.
     see(() => (w[what] = all * 0.75));
     expect(cut(sap)).toBeLessThan(whole + 25);
@@ -177,9 +183,49 @@ it('la vida de quien juega son diez hojas, y solo se van todas cuando no queda n
     return left();
   };
   expect([71, 70, 1, 0, 100].map(after)).toEqual([8, 7, 1, 0, 10]);
+  const said = [45, 1, 7, 100].map((hp) => (after(hp), at('.bar.me').attributes.get('aria-valuenow')));
+  expect(said).toEqual(['45', '1', '7', '100']);
   // Those that go are the last ones, so that what is left is always in the same place.
   after(30);
   expect(leaves.map(({ classList }) => classList.contains('off')).lastIndexOf(false)).toBe(2);
+});
+
+it('con cualquier golpe cae algo a la vista y la última hoja se marchita, sin que lo poco parezca nada', () => {
+  const { me, see } = table();
+  const leaves = at('.bar.me i').children.filter(({ tag }) => tag === 'b');
+  const dry = (): number[] => leaves.flatMap(({ classList }, i) => (classList.contains('dry') ? [i] : []));
+  // Whoever comes in has not been hit.
+  expect([dry(), body.children.length]).toEqual([[], 0]);
+  // From the weakest blow of all to the last point of life.
+  const hits = [97, 92, 90, 35, 1].map((hp) => {
+    body.replaceChildren();
+    see(() => (me.hp = hp));
+    return [hp, dry(), body.children.length];
+  });
+  const { many } = SCREEN_CARDS.hurt.bits;
+  expect(hits).toEqual([
+    [97, [9], many],
+    [92, [9], many],
+    [90, [], many],
+    [35, [3], many],
+    [1, [0], many],
+  ]);
+  expect(leaves[0].classList.contains('off')).toBe(false);
+  // To get better is not a blow.
+  body.replaceChildren();
+  see(() => (me.hp = 60));
+  expect(body.children).toEqual([]);
+});
+
+it('al empezar otra partida no se dice nada de la anterior, ni cae nada de lo que ha cambiado', () => {
+  const { hud, w, see } = table();
+  see(() => Object.assign(w, { food: BEAST.contentUntil - 20, content: false }));
+  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
+  hud.begin();
+  expect(at('#banner').classList.contains('show')).toBe(false);
+  expect(at('#title').classList.contains('show')).toBe(false);
+  see(() => Object.assign(w, { food: BEAST.foodMax, content: true }));
+  expect(body.children).toEqual([]);
 });
 
 it('las flores se abren cuando la bestia está contenta y se cierran cuando deja de estarlo', () => {
@@ -262,8 +308,7 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   const { hud } = table();
   const [title, banner] = [at('#title'), at('#banner')];
   hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
-  const [heard] = banner.children;
-  expect([heard.className, heard.textContent]).toEqual(['heard', 'Noche 2. ']);
+  expect(banner.children[0].textContent).toBe('Noche 2. ');
   expect([title.classList.contains('show'), banner.classList.contains('under')]).toEqual([true, true]);
   const [letters] = title.children;
   // In a window 720 px high, with 2 px for each of its own.
@@ -282,6 +327,37 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   expect(title.children[0]).not.toBe(letters);
   hud.unsay('Vienen a por el calor de la bestia');
   expect(title.classList.contains('show')).toBe(false);
+});
+
+it('donde no caben las letras grandes, la palabra la dice el aviso, y al cambiar la ventana se rehacen', () => {
+  const { hud } = table();
+  const [title, banner] = [at('#title'), at('#banner')];
+  const grown = (): boolean[] => [title.classList.contains('show'), banner.classList.contains('under')];
+  vi.stubGlobal('innerWidth', 390);
+  hud.banner('Un nuevo día', 3, '¡Amanece!');
+  expect([grown(), banner.children[0].textContent]).toEqual([[false, false], '¡Amanece! ']);
+  const widths = [1280, 700].map((width) => {
+    vi.stubGlobal('innerWidth', width);
+    hud.fit();
+    expect(grown()).toEqual([true, true]);
+    return title.children[0].width;
+  });
+  expect(widths[1]).toBeLessThan(widths[0]);
+  vi.stubGlobal('innerWidth', 410);
+  hud.fit();
+  expect(grown()).toEqual([false, false]);
+});
+
+it('si las letras no se pueden dibujar, el aviso se da igual y el fallo se dice', () => {
+  const { hud } = table();
+  const reported = vi.fn<(error: unknown) => void>();
+  vi.stubGlobal('reportError', reported);
+  vi.stubGlobal('getComputedStyle', () => {
+    throw new Error('no styles');
+  });
+  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
+  expect([at('#title'), at('#banner')].map(({ classList }) => classList.contains('show'))).toEqual([false, true]);
+  expect(reported).toHaveBeenCalledOnce();
 });
 
 it('la palabra más larga no llega a lo que se lee en las esquinas, tampoco en una ventana pequeña', () => {

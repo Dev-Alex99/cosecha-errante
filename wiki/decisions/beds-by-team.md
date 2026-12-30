@@ -18,6 +18,7 @@ Victorias definitivas, con las mejoras y de 1 a 4 jugadores:
 | `aLoMismo` | 51 13 14 1 | 6 0 0 0 | 5 0 0 0 |
 
 - En la alta, `adaptativa` roza el 100% con 3 y 4, pero la tabla aún separa las estrategias que juegan peor. Lo que ya no vería es una que jugara mejor.
+- Con `medio` al 100% en equipo, la normal ya no nota si el juego se hace algo más fácil o difícil. Por eso la puerta juega también `medio` con 3 y 4 en la alta. Un límite de 0,15 desviaciones a cada lado, con 20 partidas, da 1 falso rojo de cada 50 y nota `perDay` 9 y 13 siempre, el maíz a 7, 48 veces, y a 15, 41.
 - **Dónde van los bancales:** ganó el hueco de arriba, el de abajo y el del oeste, a la distancia de los demás. Más afuera quedaban lejos de la pantalla y entre los nidos; pegados al corazón, llenaban el sitio donde se pelea; alargando las filas, se plantaba encima del anillo de los nidos.
 - **`aLoMismo`** sustituye a un primer bot que ponía a dos personas en el mismo píxel. Este juega como gente en su primera partida: ve dónde están los demás pero no adónde van, mira la granja cada segundo y medio y corre entero al corazón.
 

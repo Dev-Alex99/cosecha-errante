@@ -73,6 +73,10 @@ it('cuenta lo que ocupa el dibujo, no solo el sitio en el que está', () => {
   const overPlot = around(PLOTS[0].x, PLOTS[0].y - 30);
   expect(isBusy(overPlot, scene({}))).toBe(false);
   expect(isBusy(overPlot, scene({ stage: Stage.Ripe }))).toBe(true);
+  // The dial of the one that is about to wake up goes higher.
+  const overPlant = around(PLOTS[0].x, PLOTS[0].y - 60);
+  expect(isBusy(overPlant, scene({ stage: Stage.Ripe }))).toBe(false);
+  expect(isBusy(overPlant, scene({ stage: Stage.Restless }))).toBe(true);
 });
 
 /** A part of the interface, in CSS pixels. */

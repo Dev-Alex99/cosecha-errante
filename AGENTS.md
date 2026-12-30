@@ -64,7 +64,7 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
-**Un cultivo** declara en `effect` qué le hace a la bestia que se lo come, además de alimentarla, o `null`. Su ficha dice en `given` cómo reacciona ella.
+**Un cultivo** declara en `effect` qué le hace a la bestia que se lo come, además de alimentarla, o `null`. Su ficha dice en `given` cómo reacciona ella, y en `bead`, cómo es de pequeño en el almacén de la interfaz.
 
 **Antes de despertar,** su ficha dice en `waking` lo que hace la planta (`rises`, `bursts`, `gathers`), su cara (`face`) y su color; los dibujos salen de `waker` (`art/waking.ts`), y su llamada es el sonido de `restless`. Lo común (latidos, grietas, raíces y flor) está en `entities/waking.ts` y `render/waking.ts`. Míralo con `pnpm ver aviso` y `pnpm ver avisos`.
 
@@ -93,7 +93,7 @@ El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo,
 - **Mejora:** su id en `ids.ts`, su archivo en `content/upgrades/` y el registro. El archivo dice qué multiplica y su `family`, arma o granja: cada oferta trae de las dos. Servidor y cliente calculan lo mismo con `computeStats` (`stats.ts`), porque por la red solo viaja el id. Si cambia un número que hoy es igual para todos, pásalo a `BASE` en ese archivo.
   - **Ficha,** en `entities/upgrades/`: el dibujo y una línea que dice qué cambia. Lo que se ve cuando actúa una de granja es un suceso propio junto al de siempre (`eventsOf`, en `systems/plots.ts`) o, si dura, un dato de la parcela.
   - **Bots:** en `packages/shared/test/larder.ts`, di de qué cultivo es un arma (`IMPROVES`) y cuándo conviene una de granja (`choose`).
-  - **Míralo:** `pnpm ver savia --pasos "apuntar:-20:80 disparar:600 esperar:1500 mejoras esperar:500 captura"` enseña las cartas, y `pnpm ver mejoras-granja`, las de granja en marcha.
+  - **Míralo:** `pnpm ver savia --pasos "apuntar:-20:80 disparar:600 esperar:1500 mejoras esperar:500 captura"` enseña las cartas, `pnpm ver mejoras-noche`, las cartas en plena pelea, y `pnpm ver mejoras-granja`, las de granja en marcha.
 - **Bioma:** su id en `ids.ts`, su archivo en `content/biomes/` con la regla que cambia y cómo se le dice al jugador, y el registro. El ritmo de las plantas sale de `paceOf` (`systems/plots.ts`): lo que las acelere o las frene se multiplica ahí. Hoy las partidas solo van por el bosque (`ROUTE`, en `config.ts`); en una prueba lo cambia `World.setRoute`, antes de `start`.
   - **Paisaje:** en el cliente, tres archivos con su nombre: lo que pinta el código (`art/biomes/`), sus dibujos (`art/drawings/`, con su parte en `BIOME_PACKS`) y su ficha (`entities/biomes/`). El motor no nombra a ninguno. [Cómo se hace](docs/ARTE.md#biomas).
   - **Míralo y mídelo:** `pnpm ver granja --bioma hielo`; el paso a otro, con `--pasos "bioma:volcan rafaga:12:1500:todo"`; y `pnpm luz hielo`. Jugando en solitario con `pnpm dev`, `?bioma=bosque,hielo&cada=40`.
@@ -154,6 +154,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Cuándo suena un estado | `sound/states.ts` |
 | La bestia: humores, pasos y reacciones | `entities/beast.ts`. Su cabeza es un solo dibujo al que se le mueven ojo y mandíbula: un gesto nuevo casi no ocupa |
 | Lo que se mueve y suena en la interfaz | `entities/screen.ts` |
+| Raíces, hojas, flores y letras de la interfaz | `growth/`; qué pieza usar y cómo, en [docs/ARTE.md](docs/ARTE.md#la-interfaz) |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.

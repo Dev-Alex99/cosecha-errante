@@ -79,8 +79,9 @@ describe('quien juega', () => {
     walk(Biome.Ice, 20);
     const tracks = seen(scene.layers.soil);
     expect(tracks.length).toBeGreaterThan(5);
-    // One foot and the other.
-    expect(new Set(tracks.map(({ y }) => y)).size).toBe(2);
+    // One foot and then the other. The first is where the walk before this one ended.
+    const feet = tracks.slice(1).map(({ y }) => Math.sign(y - 179));
+    expect(feet.every((side, i) => i === 0 || side === -feet[i - 1])).toBe(true);
     expect(tracks.every(({ alpha }) => alpha === 1)).toBe(true);
     scene.time += 19;
     prints.draw(null, 0, land(Biome.Ice));

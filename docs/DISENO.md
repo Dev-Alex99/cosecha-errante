@@ -19,7 +19,7 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | Regla | Número | Por qué |
 |---|---|---|
 | La honda es débil | 5 de daño | Con ella sola se ganaba sin mirar la granja |
-| El almacén es pequeño y común | 10 unidades | Guardar deja de ser gratis: o se dispara, o se da de comer, o se pierde |
+| El almacén es pequeño y común | 10 unidades; [hasta 16](#lo-que-se-construye-una-elección-de-todos-al-amanecer) si el equipo lo elige | Guardar deja de ser gratis: o se dispara, o se da de comer, o se pierde |
 | Lo que no cabe cae al suelo | 25 s; parpadea los 5 últimos | Una cosecha de más se puede salvar, si alguien hace sitio a tiempo |
 | La bestia come más con más gente | 2 / 3,2 / 4 / 4,8 por segundo con 1 a 4 | Más manos y más parcelas dan más, y la comida no debe sobrar |
 | Pocas parcelas | 12 / 15 / 18 / 21 con 1 a 4, en bancales de tres | Qué plantar pasa a ser una elección. [Un bancal más por cada persona](#los-bancales-un-huerto-que-crece-con-el-equipo) |
@@ -126,6 +126,24 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 - **Las de granja valen solo para lo que hace quien las eligió,** y se ven cuando actúan. Paciencia teje un cesto de mimbre alrededor de lo que riega, que todos distinguen y que dura hasta que la planta se va; Buena mano abre una flor y saltan tres frutos; con Ración generosa vuelan tres y la bestia los muerde con jugo. Las pistas junto a la parcela y a la boca dicen los números de quien mira.
 - **La siguiente elección ofrece otras tres,** sin las que ya tiene. Quien entra a mitad elige tantas como haya abierto el equipo; quien se va y vuelve conserva las suyas.
 - **No pide jugar mal.** Dejando despertar todo a propósito se tienen las tres mejoras antes, y aun así se gana mucho menos que cosechando a tiempo.
+
+## Lo que se construye: una elección de todos al amanecer
+Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa de tres para el caparazón. Es de todos y dura toda la partida.
+
+| Mejora | Qué cambia | Cómo se ve |
+|---|---|---|
+| Granero más hondo | Caben 2 unidades más. Puede volver a salir, hasta 16 | Un granero junto al camino de la boca, que crece cada vez y enseña lo que guarda; dos cuentas más bajo la rama del almacén |
+| Huerto extra | Un bancal más, de tres parcelas | Se abre como los que trae una persona |
+| Faroles vivos | Junto a un farol, los parásitos van un 45% más despacio | Luciérnagas alrededor de cada farol, y sobre el parásito al que deslumbran |
+| Raíces fuertes | Cada mordisco al corazón quita un 35% menos | Una corteza que abraza el corazón |
+| Abono | Las 4 primeras plantas de cada día crecen un 60% más deprisa | Una compostera, y tierra oscura con brotes en lo abonado |
+| Pozo | Al regar una planta se riegan las secas de al lado, en su bancal | Un pozo, y el agua que salta de una a otra |
+
+- **Refuerzan las dos decisiones.** Con más almacén se puede guardar para disparar y para dar; abono, pozo y huerto cambian cuándo hay cosecha; faroles y raíces dejan estar lejos del corazón un rato más.
+- **El granero sale siempre hasta que se elige una vez:** es lo que todo el mundo echa de menos. Las demás salen una sola vez.
+- **Se vota sin que el juego pare.** Son las mismas cartas que las de la savia y la misma tecla. Se cierra cuando todos han elegido o a los 25 s, gana la más pedida y el azar desempata; si nadie pide nada, también decide el azar. Hasta entonces se puede cambiar de idea, y cada carta enseña quién la pide.
+- **Quien está ausente no vota ni hace esperar,** y quien entra a mitad vota como los demás.
+- **Las noches empiezan con menos enemigos y crecen más deprisa** que antes, para que la normal siga igual de difícil con el caparazón ya mejorado.
 
 **Dificultad.** La normal es la de las pruebas con personas; en la alta, las noches son × 1 / 4,1 / 4,7 / 5,8. Se elige antes de zarpar y, al acabar, para la siguiente travesía; en una sala, quien lleva más tiempo en ella, y los demás ven cuál es y quién la elige. Con `?dificultad=alta` en la dirección, quien crea la sala o juega solo la encuentra ya elegida.
 

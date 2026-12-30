@@ -203,6 +203,11 @@ export class Hud {
     mark('banner', el);
     this.endBanner(seconds * 1000);
   }
+  /** Takes that away before its time, if it is still what it says. */
+  unsay(text: string): void {
+    const el = $('#banner');
+    if (el.textContent === text) el.classList.remove('show');
+  }
   private endBanner(ms: number): void {
     clearTimeout(this.bannerTimer);
     this.bannerEnds = performance.now() + ms;

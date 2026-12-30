@@ -285,6 +285,11 @@ it('con la partida detenida un cartel no caduca: después dura lo que le quedaba
     hud.banner('Amanece', 2);
     vi.advanceTimersByTime(1999);
     expect(shown()).toBe(true);
+    // Only what it says now can be taken back.
+    hud.unsay('Cae la noche 1');
+    expect(shown()).toBe(true);
+    hud.unsay('Amanece');
+    expect(shown()).toBe(false);
   } finally {
     vi.useRealTimers();
   }

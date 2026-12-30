@@ -25,6 +25,8 @@ export function table() {
   const tight: boolean[] = [];
   const cleared: [FrameData, Sight][] = [];
   const banners: string[] = [];
+  /** What a banner said, when it has to go away before its time. */
+  const unsaid: string[] = [];
   /** What happens to the crop in the hand. */
   const marks: string[] = [];
   /** Steps that the game has asked the link for, and frames that stayed as they were. */
@@ -74,6 +76,7 @@ export function table() {
       },
       clear: (scenery: FrameData, sight: Sight) => void cleared.push([{ ...scenery }, sight]),
       banner: (text: string) => void banners.push(text),
+      unsay: (text: string) => void unsaid.push(text),
       hold: (on: boolean) => void held.push(on),
       hand: (moment: string) => void marks.push(moment),
     } as unknown as Hud,
@@ -107,6 +110,7 @@ export function table() {
     cleared,
     view,
     banners,
+    unsaid,
     marks,
     deliver,
     shoot,

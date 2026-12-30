@@ -34,8 +34,8 @@ valores, combinados con los demás. Se escribe el nombre de la constante en conf
 Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y todas quedan en .verify/variantes.tsv.
 --semilla juega otras partidas: confirma con otra el conjunto que elijas, porque el mejor de muchos también tuvo suerte.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
-Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, solo en la
-dificultad normal), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
+Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, una
+lista para cada dificultad), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
 En la normal casi todas las que cuidan la granja ganan siempre: para compararlas, --dificultad alta.
 Con más partidas, detecta cambios más pequeños.`;
 
@@ -43,6 +43,7 @@ const DIFFICULTIES = { normal: Difficulty.Normal, alta: Difficulty.Hard };
 
 interface Options extends Settings {
   strategies: StrategyName[];
+  difficulty: Difficulty;
   hash: string | undefined;
   against: string | undefined;
   variants: Variant[];
@@ -158,17 +159,18 @@ async function run(options: Options): Promise<boolean> {
     await tryVariants(options);
     return true;
   }
+  const bands = BANDS[options.difficulty];
   const before = options.against === undefined ? null : await playBefore(options.against, options);
   const teams = await playAll(options);
   if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');
   if (before) console.log(`${movesReport(before, teams)}\n`);
-  else if (teams.some(({ strategy }) => !Object.hasOwn(BANDS, strategy))) {
+  else if (teams.some(({ strategy }) => !Object.hasOwn(bands, strategy))) {
     console.log(`${winsTable(teams)}\n▲ gana más que adaptativa, ▼ gana menos: solo cuando el azar no lo explica\n`);
     console.log(`${usageTable(teams)}\n`);
   }
 
   for (const note of twinNotes(teams)) console.log(`AVISO: ${note}`);
-  const rows = options.difficulty === Difficulty.Normal ? judge(teams, BANDS) : [];
+  const rows = judge(teams, bands);
   if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);
   const problems = rows
     .filter((r) => !r.ok)

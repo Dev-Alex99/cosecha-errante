@@ -1,10 +1,56 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Crop, PLOTS, PLOTS_OPEN, Stage, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { BED, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
 import { onlyKnown } from '../src/known.ts';
 import { table } from './table.ts';
 
 beforeEach(() => {
   vi.stubGlobal('document', { hidden: false });
+});
+
+/** Somebody comes in now. In which step of the next ones a bed opens, and in which it is said. */
+function coming(t: ReturnType<typeof table>, steps: number): { opens: number[]; says: number[] } {
+  const { host, banners, beds, deliver } = t;
+  host.join();
+  const all = { opens: [] as number[], says: [] as number[] };
+  for (let i = 0; i < steps; i++) {
+    const [opened, said] = [beds.length, banners.length];
+    deliver(1);
+    if (beds.length > opened) all.opens.push(i);
+    if (banners.length > said) all.says.push(i);
+  }
+  return all;
+}
+
+it('el bancal de quien entra a mitad se abre a la vista de todos, y se dice cuando ya no tapa nada', () => {
+  const t = table();
+  t.game.welcome(0, 2);
+  t.deliver(60);
+  // Whoever comes in finds those of the start already there.
+  expect(t.beds).toEqual([]);
+  expect(t.banners).toEqual([]);
+  const { opens, says } = coming(t, 90);
+  expect(t.beds).toEqual([5]);
+  expect(t.shown).toContainEqual({ ...BED_OPENS, after: 0 });
+  expect(t.banners).toEqual([BED_NEWS]);
+  // Wherever they look from, the words and what opens are never on the screen at the same time.
+  expect(says[0] - opens[0]).toBeGreaterThanOrEqual(BED.lasts - 1);
+  expect(says[0] - opens[0]).toBeLessThan(BED.lasts + 6);
+});
+
+it('si se abre otro antes o mientras se dice, se calla y se dice una vez al final', () => {
+  for (const wait of [BED.lasts - 15, BED.lasts + 15]) {
+    const t = table();
+    t.game.welcome(0, 2);
+    t.deliver(60);
+    const first = coming(t, wait);
+    t.unsaid.length = 0;
+    const second = coming(t, 90);
+    expect([first.opens.length, second.opens.length]).toEqual([1, 1]);
+    expect(second.says).toHaveLength(1);
+    expect(second.says[0] - second.opens[0]).toBeGreaterThanOrEqual(BED.lasts - 1);
+    expect(t.unsaid).toEqual([BED_NEWS]);
+  }
 });
 
 it('otra travesía con menos gente solo enseña los bancales de quienes la juegan', () => {

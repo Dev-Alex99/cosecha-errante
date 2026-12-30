@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { World } from '../packages/shared/src/index.ts';
+import { Difficulty, World } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
@@ -80,7 +80,7 @@ describe('the balance report', () => {
   });
 
   it('fails when nobody plays: the beast falls and the bands say so', () => {
-    const failed = judge(idle, BANDS).filter((r) => !r.ok);
+    const failed = judge(idle, BANDS[Difficulty.Normal]).filter((r) => !r.ok);
     const of = (strategy: StrategyName, players: number) =>
       failed.filter((r) => r.strategy === strategy && r.players === players).map((r) => r.metric);
     for (const players of [1, 2, 3, 4])

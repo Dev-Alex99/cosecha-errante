@@ -1,6 +1,7 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { Crop, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
+import { lengthOf } from '../src/art/timeline.ts';
 import { BED, BED_EVERY } from '../src/entities/land.ts';
 import { Farm } from '../src/render/farm.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -105,6 +106,15 @@ describe('un bancal que se abre', () => {
     expect(now(BED.after[0] + BREAKS + 0.1).soils).toEqual(upTo(13));
     expect(now(BED.after[2] + BREAKS + 0.1).soils).toEqual(expect.arrayContaining(upTo(15)));
     expect(now(90)).toMatchObject({ paths: [1, 1, -1], soils: upTo(18), hems: 4, breaking: 0 });
+  });
+
+  it('acaba cuando dice, y ni un momento antes', () => {
+    const { farm, see } = scenery();
+    farm.open(4);
+    const last = BED.hems.at(-1)!.after,
+      grown = clips.get(BED.hem)!.timeline;
+    expect(BED.lasts).toBe(last + lengthOf(grown));
+    expect(see(BED.lasts, many(15))).toMatchObject({ paths: [1, -1, -1], soils: upTo(15), hems: 2, breaking: 0 });
   });
 
   it('el segundo espera su turno, y lo que ya se ha plantado se ve en su tierra', () => {

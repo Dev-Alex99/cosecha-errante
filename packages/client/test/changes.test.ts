@@ -23,7 +23,7 @@ import { HEART, SWALLOWS, beast } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { aimOf } from '../src/entities/aim.ts';
-import { BED_EVERY, BED_OPENS } from '../src/entities/land.ts';
+import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
 import { COMINGS } from '../src/entities/player.ts';
 
 const see = (w: World): Snapshot => decodeSnapshot(encodeSnapshot(w));
@@ -306,22 +306,27 @@ describe('los bancales que se abren', () => {
     expect(all.map(({ x, y }) => ({ x, y }))).toEqual([13, 16, 19].map((i) => PLOTS[i]));
     expect(all.map(({ beds }) => beds)).toEqual([4, undefined, undefined]);
     expect(opened(starts(teamOf(1)))).toEqual([]);
+    // At the start nobody has to be told: they are all looking.
+    expect(starts(teamOf(4)).flatMap(({ news }) => news ?? [])).toEqual([]);
   });
 
   it('solo los nuevos cuando entra alguien, y ninguno cuando se va', () => {
     const w = teamOf(2);
     w.start();
     w.step();
-    const comes = (id: number): Change[] =>
-      opened(
-        after(w, () => {
-          w.addPlayer(id);
-          w.step();
-        }),
-      );
+    let all: Change[] = [];
+    const comes = (id: number): Change[] => {
+      all = after(w, () => {
+        w.addPlayer(id);
+        w.step();
+      });
+      return opened(all);
+    };
     const [third, ...rest] = comes(2);
     expect(rest).toEqual([]);
     expect(third).toMatchObject({ beds: 15 / BED_PLOTS, ...PLOTS[16] });
+    // It is said once there is nothing left to see.
+    expect(all.filter(({ news }) => news).map(({ act, news }) => [news, act.after])).toEqual([[BED_NEWS, BED.lasts]]);
     expect(
       opened(
         after(w, () => {

@@ -42,7 +42,7 @@ import {
 } from '@ce/shared';
 import { isTight, nestText, newsOf, spillText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
-import { changesBetween, type Change } from './changes.ts';
+import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
@@ -97,6 +97,7 @@ export class Game {
   private buffer: Snapshot[] = [];
   private pending: PlayerInput[] = [];
   private readonly news = new RunNews();
+  private readonly bedNews = new BedNews();
   private queued: { tick: number; e: GameEvent | Change }[] = [];
   private readonly mover = createMover();
   /** Where it was a tick ago. */
@@ -354,9 +355,8 @@ export class Game {
   }
 
   /** What changed without an event. */
-  private reveal({ act, x, y, a, born, beds, news }: Change): void {
-    if (news) this.hud.banner(news);
-    if (beds !== undefined) this.view.bedsOpen(beds);
+  private reveal({ act, x, y, a, born, beds, news }: Change, tick: number): void {
+    this.bedNews.tell(this.view, this.hud, { beds, news }, tick);
     if (born !== undefined) this.view.enemyBorn(born);
     this.view.show(act, x, y, a);
     play(soundOf(act, a), { x, y, maker: born });
@@ -408,8 +408,8 @@ export class Game {
     const t = b === a ? 1 : Math.max(0, Math.min(1, (this.renderTick - a.tick) / (b.tick - a.tick)));
 
     while (this.queued.length && happened(this.queued[0].tick, this.renderTick)) {
-      const { e } = this.queued.shift()!;
-      if ('act' in e) this.reveal(e);
+      const { tick, e } = this.queued.shift()!;
+      if ('act' in e) this.reveal(e, tick);
       else this.trigger(e);
     }
     this.showRuns(this.renderTick);

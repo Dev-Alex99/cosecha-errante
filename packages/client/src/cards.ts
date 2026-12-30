@@ -1,4 +1,5 @@
 import type { ClipName } from './art/atlas.ts';
+import { PLAYER_COLORS } from './art/drawings.ts';
 import { Bloom } from './growth/bloom.ts';
 import { $, mark } from './hud.ts';
 import type { Icons } from './icons.ts';
@@ -10,12 +11,22 @@ import { KEYS, isKey } from './input.ts';
  */
 const QUIET = 600;
 
+/** The colour and the shape of somebody, as in the list of the team. */
+function sayOf(id: number): HTMLElement {
+  const say = document.createElement('i');
+  say.dataset.mark = String(id);
+  say.style.setProperty('--c', PLAYER_COLORS[id]);
+  return say;
+}
+
 /** One of the things to choose from. */
 export interface Card<Id> {
   id: Id;
   icon: ClipName;
   name: string;
   text: string;
+  /** Whoever has asked for it, if it is something to agree on. Then choosing it does not give it yet. */
+  votes?: readonly number[];
 }
 
 interface Parts<Id> {
@@ -37,6 +48,7 @@ export class Cards<Id> {
   private readonly box = $('#cards');
   private readonly buttons: HTMLButtonElement[];
   private readonly blooms: Bloom[] = [];
+  private readonly votes: HTMLElement[] = [];
   private readonly parts: Parts<Id>;
   /** The last key that chose one, and until when it does nothing else, on the clock of the page. */
   private readonly spent = { choice: -1, until: 0 };
@@ -61,7 +73,10 @@ export class Cards<Id> {
       icon.width = icon.height = 20;
       const bloom = new Bloom(i);
       this.blooms.push(bloom);
-      button.append(key, icon, document.createElement('b'), document.createElement('small'), bloom.el);
+      const votes = document.createElement('span');
+      votes.className = 'votes';
+      this.votes.push(votes);
+      button.append(key, icon, document.createElement('b'), document.createElement('small'), bloom.el, votes);
       return button;
     });
     this.box.append(...this.buttons);
@@ -73,6 +88,10 @@ export class Cards<Id> {
       e.preventDefault();
       this.close();
     });
+  }
+
+  get open(): boolean {
+    return !this.box.hidden;
   }
 
   /** What there is to choose from now. With nothing, it closes. */
@@ -91,6 +110,7 @@ export class Cards<Id> {
       this.parts.icons.paint(icon as HTMLCanvasElement, card.icon);
       name.textContent = card.name;
       text.textContent = card.text;
+      this.votes[i].replaceChildren(...(card.votes ?? []).map(sayOf));
     });
     this.parts.onChange();
   }
@@ -126,9 +146,9 @@ export class Cards<Id> {
     mark('pick', this.buttons[choice].children[1] as HTMLElement);
     this.close();
     this.parts.onTake(card.id);
-    this.fly(card.icon, from);
+    if (!card.votes) this.fly(card.icon, from);
     // It moves the row, which would not be where the picture has to go.
-    mark('take', $('#sap'));
+    mark('take', $(card.votes ? '#council' : '#sap'));
     return true;
   }
 

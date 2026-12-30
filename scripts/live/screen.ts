@@ -82,7 +82,8 @@ const fillScreen = (store: string): void => {
     card.querySelector('b')!.textContent = 'Pulpa pesada';
     card.querySelector('small')!.textContent = 'Cada grano quita 12 y no 11, y abre nidos';
   }
-  for (const id of ['#sap', '#cards']) document.querySelector(id)!.toggleAttribute('hidden', false);
+  say('#council', 'Pides granero más hondo · 25 s');
+  for (const id of ['#sap', '#council', '#cards']) document.querySelector(id)!.toggleAttribute('hidden', false);
   const team = Array.from({ length: 4 }, () => {
     const li = document.createElement('li');
     li.textContent = 'Maximiliano XX (reconectando)';

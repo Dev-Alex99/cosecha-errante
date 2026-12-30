@@ -169,7 +169,7 @@ export class Game {
       for (const id of this.news.takers(run)) this.showUpgrade(id);
       const { boons, gained } = this.news.shell(run);
       this.view.raise(computeShell(boons), gained !== null);
-      if (gained !== null) this.showBoon(gained);
+      if (gained !== null) this.showBoon(gained, boons);
       this.onRun(run);
     }
   }
@@ -181,11 +181,11 @@ export class Game {
     this.perform(UPGRADED, x, y, id);
   }
 
-  private showBoon(id: BoonId): void {
+  private showBoon(id: BoonId, all: readonly BoonId[]): void {
     if (document.hidden) return;
-    const { gained, at } = BOON_CARDS[id];
-    this.perform(gained, at.x, at.y, id);
-    this.hud.banner(BOONS[id].name);
+    const card = BOON_CARDS[id];
+    this.perform(card.gained, card.at.x, card.at.y, id);
+    this.hud.banner(`${BOONS[id].name}. ${card.text(computeShell(all.slice(0, -1)), computeShell(all))}`, 4);
   }
 
   private receive(data: Uint8Array): void {

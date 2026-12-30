@@ -303,6 +303,7 @@ input[type='range'] {
 #hint,
 #alarm,
 #sap,
+#council,
 .slot {
   position: relative;
   isolation: isolate;
@@ -310,6 +311,7 @@ input[type='range'] {
 #hint::before,
 #alarm::before,
 #sap::before,
+#council::before,
 #banner.tip::before,
 .slot::before {
   content: '';
@@ -567,13 +569,16 @@ input[type='range'] {
   border-radius: 2px;
 }
 /* The shape that each one has on their hat and on the ground. */
-#team li[data-mark='0']::before {
+#team li[data-mark='0']::before,
+.votes i[data-mark='0'] {
   border-radius: 50%;
 }
-#team li[data-mark='1']::before {
+#team li[data-mark='1']::before,
+.votes i[data-mark='1'] {
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-#team li[data-mark='3']::before {
+#team li[data-mark='3']::before,
+.votes i[data-mark='3'] {
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 #team li.off {
@@ -654,7 +659,8 @@ input[type='range'] {
   color: var(--ripe);
   line-height: 1.05;
 }
-#sap {
+#sap,
+#council {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -662,10 +668,12 @@ input[type='range'] {
   padding: 0.2rem 1.3rem;
   text-shadow: none;
 }
-#sap.waits {
+#sap.waits,
+#council.waits {
   color: var(--ripe);
 }
-#sap.waits::before {
+#sap.waits::before,
+#council.waits::before {
   border-image-source: var(--leaf-lit);
   animation: call 0.9s infinite alternate;
 }
@@ -804,6 +812,20 @@ input[type='range'] {
   font-size: 0.85rem;
   line-height: 0.95;
 }
+/* Whoever has asked for it for the shell: in front of its flower, with the colour and the shape of each one. */
+.votes {
+  position: absolute;
+  right: 0.9rem;
+  top: -0.35rem;
+  display: flex;
+  gap: 0.2rem;
+  filter: drop-shadow(0 2px 0 var(--contour)) drop-shadow(0 0 1px var(--contour));
+}
+.votes i {
+  width: 14px;
+  height: 14px;
+  background: var(--c);
+}
 /* The picture of the one that is chosen, on its way to those already taken. */
 .bit {
   position: fixed;
@@ -878,7 +900,7 @@ input[type='range'] {
  * at any moment, also over the grass. The alarm is never like this, because it cannot wait.
  */
 #hud .veiled:is(#hint, #banner)::before,
-#hud .veiled :is(#sap, .slot, button)::before {
+#hud .veiled :is(#sap, #council, .slot, button)::before {
   opacity: 0.3;
 }
 #hud .veiled .bloom {
@@ -892,7 +914,7 @@ input[type='range'] {
     0 2px 0 var(--contour),
     0 0 4px var(--contour);
 }
-#hud .veiled :is(.slot, #sap, button) {
+#hud .veiled :is(.slot, #sap, #council, button) {
   text-shadow: inherit;
 }
 .bar > :is(canvas, i),
@@ -980,7 +1002,7 @@ input[type='range'] {
     display: none;
   }
   #beast > canvas,
-  #sap.waits::before,
+  :is(#sap, #council).waits::before,
   #cards button::before {
     animation: none;
   }
@@ -1046,7 +1068,8 @@ input[type='range'] {
     padding-inline: 1.4rem;
     font-size: 0.95rem;
   }
-  #sap {
+  #sap,
+  #council {
     min-height: 26px;
     padding-block: 0;
   }

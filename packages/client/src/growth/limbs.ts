@@ -176,23 +176,37 @@ export class LeafBar {
 const STEP = 12;
 /** What there is in the store, crop by crop, each one in its place. */
 export class Beads {
-  private readonly g: CanvasRenderingContext2D;
+  private readonly rows: CanvasRenderingContext2D[] = [];
+  private readonly box: HTMLElement;
   private readonly kinds = [...Object.values(CROP_CARDS).map((card) => bead(card.bead)), bead('')].map(pixelsOf);
-  private readonly shown = Array.from({ length: BARN }, () => -1);
+  private readonly shown: number[] = [];
 
   constructor(box: HTMLElement) {
-    const row = still(new Growth(BARN * STEP + 1, 14));
-    this.g = row.getContext('2d')!;
-    box.append(row);
+    this.box = box;
+    this.fit(BARN);
   }
-  set(stock: readonly number[]): void {
+  /** Those that the team has made room for go in another row, under the ones that were always there. */
+  private fit(barn: number): void {
+    const fewer = barn < this.shown.length;
+    // Another game starts with the usual ones.
+    if (fewer) for (const list of [this.rows, this.shown]) list.length = 0;
+    if (fewer) this.box.replaceChildren();
+    for (let i = this.shown.length; i < barn; i++) this.shown.push(-1);
+    while (this.rows.length * BARN < barn) {
+      const row = still(new Growth(BARN * STEP + 1, 14));
+      this.rows.push(row.getContext('2d')!);
+      this.box.append(row);
+    }
+  }
+  set(stock: readonly number[], barn: number): void {
+    this.fit(barn);
     let crop = 0,
       before = 0;
-    for (let i = 0; i < BARN; i++) {
+    for (let i = 0; i < barn; i++) {
       while (crop < stock.length && i >= before + stock[crop]) before += stock[crop++];
       if (this.shown[i] === crop) continue;
       this.shown[i] = crop;
-      this.g.putImageData(this.kinds[crop], i * STEP, i % 2);
+      this.rows[Math.floor(i / BARN)].putImageData(this.kinds[crop], (i % BARN) * STEP, i % 2);
     }
   }
 }

@@ -25,6 +25,7 @@ import { Beads, Blossom, LeafBar, RootBar, Trip } from './growth/limbs.ts';
 import { adorn } from './growth/living.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import { Title } from './growth/title.ts';
+import { councilText, type Council } from './council.ts';
 import { Icons } from './icons.ts';
 import { play } from './sound/audio.ts';
 import type { Standing } from './upgrades.ts';
@@ -87,6 +88,7 @@ export class Hud {
   private readonly beads = new Beads($('#beads'));
   private readonly title = new Title($('#title'));
   private ate = 0;
+  private council: Council | null = null;
   private readonly veil = new Veil(
     ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
   );
@@ -225,7 +227,8 @@ export class Hud {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));
     });
-    this.set('stock', s.stock.join(), () => this.beads.set(s.stock));
+    this.set('stock', `${s.stock.join()}/${barn}`, () => this.beads.set(s.stock, barn));
+    this.text('#council', councilText(s, this.council));
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {
       this.set(`c${i}`, s.stock[i], (v, before) => {
@@ -238,6 +241,17 @@ export class Hud {
         flower.open(v);
       });
     });
+  }
+
+  /** What the team chooses for the shell, and what this player has said. Null if there is nothing to choose. */
+  shell(council: Council | null): void {
+    const before = this.council;
+    this.council = council;
+    $('#council').hidden = !council;
+    this.set('voted', !council || council.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
+    this.veil.stale = true;
+    // The banner says that the day starts: here it only calls whoever looks at the corner.
+    if (council && !before) mark('offer', $('#council'));
   }
 
   /** What the team has collected, what this player has taken, and whether something waits for them. */

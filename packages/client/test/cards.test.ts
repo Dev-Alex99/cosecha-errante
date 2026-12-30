@@ -15,11 +15,16 @@ class Fake {
   hidden = false;
   tabIndex = 0;
   textContent = '';
+  className = '';
+  dataset: Record<string, string> = {};
   children: Fake[] = [];
   onclick?: () => void;
   onmousedown?: (e: Event) => void;
   append(...more: Fake[]): void {
     this.children.push(...more);
+  }
+  replaceChildren(...now: Fake[]): void {
+    this.children = now;
   }
   width = 0;
   height = 0;
@@ -121,7 +126,7 @@ it('avisa de que ocupa otro sitio al abrirse, al cambiar lo que dice y al cerrar
 it('sus flores salen al abrirse, y se va diciendo lo que decía', () => {
   const { cards, press } = table();
   cards.offer([card(7), card(8)]);
-  const flowers = box.children.map(({ children }) => children.at(-1)!.children);
+  const flowers = box.children.map(({ children }) => children.at(-2)!.children);
   const painted = (): number => flowers.flat().reduce((sum, { drawn }) => sum + drawn.length, 0);
   const before = painted();
   press('KeyQ');
@@ -151,8 +156,8 @@ it('cada una dice su nombre, qué cambia y enseña su dibujo', () => {
   const { cards, painted } = table();
   cards.offer([{ id: 7, icon: 'upgrade.longEmber', name: 'Brasa larga', text: 'Quema más' }]);
   const said = box.children[0].children.map(({ textContent }) => textContent);
-  // The last one is its flower.
-  expect(said).toEqual(['1', '', 'Brasa larga', 'Quema más', '']);
+  // The last two are its flower and who has asked for it.
+  expect(said).toEqual(['1', '', 'Brasa larga', 'Quema más', '', '']);
   expect(painted).toEqual(['upgrade.longEmber']);
 });
 
@@ -168,4 +173,22 @@ it('solo las abre su tecla, y ninguna mientras no se juega', () => {
     page = new EventTarget();
     vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
   }
+});
+
+it('de lo que se elige entre todos, cada carta dice quién la pide', () => {
+  const { cards, taken, press } = table();
+  const votes = (): string[][] =>
+    box.children.map(({ children }) => children.at(-1)!.children.map(({ dataset }) => dataset.mark));
+  cards.offer([
+    { ...card(4), votes: [0, 3] },
+    { ...card(5), votes: [] },
+  ]);
+  expect(votes().slice(0, 2)).toEqual([['0', '3'], []]);
+  press('KeyQ');
+  expect(cards.open).toBe(true);
+  expect(cards.choose(1)).toBe(true);
+  expect([taken, cards.open]).toEqual([[5], false]);
+  // Those of only one say nothing of the others.
+  cards.offer([card(7), card(8)]);
+  expect(votes().slice(0, 2)).toEqual([[], []]);
 });

@@ -128,7 +128,7 @@ function table() {
   w.enemies = [];
   const see = (change: () => void = () => {}, crop: number = Crop.Corn): void => {
     change();
-    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, crop, '', false);
+    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, crop, '', false, w.shell().barn);
   };
   see();
   return { hud, w, me: w.players.get(0)!, see };

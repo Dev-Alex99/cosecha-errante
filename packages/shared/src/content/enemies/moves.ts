@@ -95,7 +95,7 @@ export function nearestOf(w: World, e: Enemy): Prey | null {
 export function preyOf(w: World, e: Enemy): Prey | null {
   for (const boss of w.enemies) {
     if (w.defOf(boss).family !== 'boss' || !canBeHurt(w, boss)) continue;
-    const d = Math.hypot(boss.x - e.x, boss.y - e.y);
+    const d = hypot(boss.x - e.x, boss.y - e.y);
     // To its side, and not to the middle of it.
     if (d < AWAKENED.hunts) return { x: boss.x, y: boss.y, d: Math.max(0, d - w.defOf(boss).radius) };
   }

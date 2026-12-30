@@ -118,6 +118,22 @@ it('avisa de que ocupa otro sitio al abrirse, al cambiar lo que dice y al cerrar
   expect(moved()).toBe(1);
 });
 
+it('sus flores salen al abrirse, y se va diciendo lo que decía', () => {
+  const { cards, press } = table();
+  cards.offer([card(7), card(8)]);
+  const flowers = box.children.map(({ children }) => children.at(-1)!.children);
+  const painted = (): number => flowers.flat().reduce((sum, { drawn }) => sum + drawn.length, 0);
+  const before = painted();
+  press('KeyQ');
+  expect(painted()).toBeGreaterThan(before);
+  cards.offer([]);
+  expect(box.hidden).toBe(true);
+  expect(box.children.map(({ hidden, children }) => [hidden, children[2].textContent]).slice(0, 2)).toEqual([
+    [false, '7'],
+    [false, '8'],
+  ]);
+});
+
 it('la tecla que elige no hace nada más durante un momento, y las otras sí', () => {
   const { cards, taken, press } = table();
   cards.offer([card(7), card(8)]);

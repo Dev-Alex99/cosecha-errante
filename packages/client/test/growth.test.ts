@@ -83,6 +83,21 @@ it('todo lleva su contorno, y lo que se sale del dibujo no aparece por el otro l
   const small = new Growth(4, 4);
   small.disc(4, 1, 1, INK);
   expect(count(small.pixels)).toBe(1);
+  small.disc(-1, 1, 1, INK);
+  expect(count(small.pixels)).toBe(2);
+  for (const y of [-3, 6]) small.disc(2, y, 1, INK);
+  expect(count(small.pixels)).toBe(2);
+});
+
+it('lo que se escribe letra a letra sale como se escribe, y un punto no pinta nada', () => {
+  const colors = { a: RAMPS.leaf[2], b: RAMPS.heart[2] };
+  const drawn = new Growth(4, 3).stamp('ab.\n.b.', 1, 1, colors);
+  const [a, b] = Object.values(colors).map((color) => {
+    const one = new Growth(1, 1);
+    one.dot(0, 0, color);
+    return one.pixels[0];
+  });
+  expect(Array.from(drawn.pixels)).toEqual([0, 0, 0, 0, 0, a, b, 0, 0, 0, b, 0]);
 });
 
 it('un color es el mismo que en la paleta', () => {
@@ -108,6 +123,13 @@ it('hay letras para todo lo que se dice en grande, con sus acentos', () => {
   expect(() => glyphsOf('@')).toThrow('@');
 });
 
+it('están todas las letras del español y los números, para quien quiera decir otra cosa', () => {
+  const all = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚ0123456789¡!';
+  const glyphs = glyphsOf(all);
+  expect(glyphs).toHaveLength(all.length);
+  expect(new Set(glyphs.map(({ strokes }) => strokes.join())).size).toBe(all.length);
+});
+
 it('una palabra cabe en el ancho que hay, y crece letra a letra', () => {
   const wood = { tones: PALE, leaves: VINE, petals: PINK };
   const [wide, narrow] = [600, 120].map((widest) => carve('Última noche', wood, 40, widest));
@@ -119,6 +141,9 @@ it('una palabra cabe en el ancho que hay, y crece letra a letra', () => {
     count(early.filter((_, i) => i % wide.width >= from * wide.width && i % wide.width < to * wide.width));
   expect(half(0, 0.3)).toBeGreaterThan(20);
   expect(half(0.8, 1)).toBe(0);
+  // Each letter in its own place, up to the last one.
+  const end = shown(wide, 1).filter((_, i) => i % wide.width > 0.85 * wide.width);
+  expect(count(end)).toBeGreaterThan(100);
 });
 
 it('lo vivo solo se pinta mientras crece o se va, y para quien pide calma, de una vez', () => {
@@ -145,6 +170,16 @@ it('lo vivo solo se pinta mientras crece o se va, y para quien pide calma, de un
   living.turn(true, 1);
   growAll(1);
   expect(now()).toBe(whole);
+  // What sprouts starts again from nothing, and takes what it is told.
+  const after = (seconds: number): number => {
+    living.sprout(seconds);
+    expect(now()).toBe(0);
+    growAll(0.2);
+    return now();
+  };
+  const [slow, fast] = [after(2), after(0.4)];
+  expect(slow).toBeGreaterThan(0);
+  expect(fast).toBeGreaterThan(slow);
   calm = true;
   living.turn(false);
   expect(now()).toBe(0);

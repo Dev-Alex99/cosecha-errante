@@ -144,6 +144,20 @@ function chooseUpgrades(host: GameHost, seq: number): void {
       host.command(id, { t: 'upgrade', upgrade: offer[(seq + id) % offer.length] });
 }
 
+/**
+ * What each one says at dawn, a while after it and one after another. They do not always agree. In `chaos` they never do, and
+ * the last one says nothing: then the time runs out.
+ */
+function chooseBoon(host: GameHost, style: Style): void {
+  const { choice, clock, day, players } = host.world;
+  const team = [...players.values()].filter((p) => !p.absent);
+  team.forEach(({ id }, i) => {
+    const silent = style === 'chaos' && i > 0 && i === team.length - 1;
+    if (choice.length > 0 && clock === sec(3 + i) && !silent)
+      host.command(id, { t: 'boon', boon: choice[(day + (style === 'chaos' ? i : i >> 1)) % choice.length] });
+  });
+}
+
 /** Counts steps and not ticks: with everybody absent, the clock of the game stands still. */
 function comeAndGo(host: GameHost, seq: number): void {
   const players = [...host.world.players.values()];
@@ -201,6 +215,7 @@ export function recordGame(
     }
     if (style === 'away') comeAndGo(host, seq);
     chooseUpgrades(host, seq);
+    chooseBoon(host, style);
     for (const p of w.players.values()) {
       if (p.absent) continue;
       const input = bot(w, p, seq);

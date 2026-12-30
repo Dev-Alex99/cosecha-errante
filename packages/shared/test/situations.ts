@@ -2,6 +2,11 @@ import {
   Awakened,
   BEAST,
   BIOMES,
+  BOON,
+  BOONS,
+  BARN,
+  LANTERNS,
+  LANTERN_REACH,
   CROPS,
   CROP_COUNT,
   Difficulty,
@@ -57,6 +62,12 @@ export const SITUATIONS: readonly string[] = [
   'a stone bounces off a nest',
   ...OFFERED.map((id) => `a player takes ${UPGRADES[id].name}`),
   'two choices wait for the same player',
+  ...Object.values(BOONS).map(({ name }) => `the team chooses ${name}`),
+  'the team has nothing to agree on, and chance decides',
+  'nobody waits any longer for what somebody wants',
+  'the store has more than it could before',
+  'a plant grows with compost',
+  'a parasite is slow next to a lantern',
   'someone comes in halfway with choices waiting',
   'someone takes the body of who left, with an upgrade',
   'a grain goes through an enemy',
@@ -143,7 +154,8 @@ export function situationsOf(recording: Recording): Set<string> {
     return p;
   };
 
-  let { biome, content, leg } = w;
+  let { biome, content, leg, boons } = w;
+  let votes: (number | null)[] = [];
   let assaults = 0;
   let enemies: Enemy[] = [];
   let through = new Set<number>();
@@ -162,6 +174,26 @@ export function situationsOf(recording: Recording): Set<string> {
         saw(stage === Stage.Ripe && t > 2, 'a ripe plant goes on in another biome');
       }
     ({ biome } = w);
+    if (w.boons.length > boons.length) {
+      seen.add(`the team chooses ${BOONS[w.boons.at(-1)!].name}`);
+      const said = votes.filter((vote) => vote !== null);
+      const times = [...new Set(said)].map((id) => said.filter((vote) => vote === id).length).toSorted((a, b) => b - a);
+      saw(times.length > 1 && times[0] === times[1], 'the team has nothing to agree on, and chance decides');
+      saw(w.clock >= BOON.open && votes.includes(null), 'nobody waits any longer for what somebody wants');
+    }
+    ({ boons } = w);
+    votes = players.filter((p) => !p.absent).map(({ vote }) => vote);
+    saw(w.stock.reduce((a, b) => a + b) > BARN, 'the store has more than it could before');
+    saw(
+      w.plots.some(({ stage, compost }) => compost && stage === Stage.Growing),
+      'a plant grows with compost',
+    );
+    const isLit = ({ x, y }: Enemy): boolean =>
+      LANTERNS.some((at) => Math.hypot(at.x - x, at.y - y) < LANTERN_REACH && w.shell().dazzle > 0);
+    saw(
+      w.enemies.some((e) => w.defOf(e).family === 'parasite' && isLit(e)),
+      'a parasite is slow next to a lantern',
+    );
     saw(playing && w.food === 0, 'the beast starves');
     saw(playing && w.food > BEAST.wellFed, 'the beast is well fed');
     if (playing && w.content !== content)

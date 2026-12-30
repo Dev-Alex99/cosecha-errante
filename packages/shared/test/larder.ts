@@ -1,7 +1,7 @@
 import {
   atNightfall,
-  BARN,
   BEAST,
+  Boon,
   CORN_SHOT,
   CROPS,
   Crop,
@@ -19,6 +19,7 @@ import {
   paceOf,
   sec,
   untilNightfall,
+  type BoonId,
   type CropDef,
   type CropKind,
   type Player,
@@ -124,12 +125,29 @@ export function choose(w: World, { upgrades }: Policy, { offer }: Player): Upgra
     const crop = IMPROVES[id];
     if (crop !== undefined) return units[crop] * HARM[crop];
     if (id === Upgrade.BigRation) return hungry;
-    return id === Upgrade.Patience ? 1 - w.room() / BARN : w.room() / BARN;
+    const free = w.room() / w.shell().barn;
+    return id === Upgrade.Patience ? 1 - free : free;
   };
   const own = offer.filter((id) => UPGRADES[id].family === family),
     // With none of those left, any other is better than nothing: but not for whoever only wants one kind.
     from = own.length > 0 || upgrades !== 'adapt' ? own : offer;
   return from.length === 0 ? null : from.reduce((best, id) => (worth(id) > worth(best) ? id : best));
+}
+
+/**
+ * What the shell needs. Somebody bites its heart: that they do it less, or that they take longer to get there. There is
+ * no food left over: that more grows. Neither: room to keep what there is.
+ */
+export function chooseBoon(w: World, { boon }: Policy): BoonId {
+  const { choice } = w;
+  if (boon !== 'adapt' && choice.includes(boon)) return boon;
+  const hungry = secondsOfFood(w) < FORESEEN;
+  const { ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well } = Boon;
+  const wants = [
+    ...(isBitten(w) ? [StrongRoots, LiveLanterns] : []),
+    ...(hungry ? [ExtraBed, Compost, DeepBarn, Well] : [DeepBarn, ExtraBed]),
+  ];
+  return wants.find((id) => choice.includes(id)) ?? choice[0];
 }
 
 /** What each enemy that the grains go through adds to what corn does, of its part, if there is always another behind. */
@@ -170,7 +188,7 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   const breaks = (crop: number): number => (nests === 'never' || crop === Crop.Corn ? 0 : (KEY * lack(keys)) / shut);
   const slow = 1 / paceOf(w, Stage.Growing);
   // The longer they take to grow, the more is spent meanwhile.
-  const planned = BARN * (PLANNED.one + PLANNED.more * (players - 1)) * slow;
+  const planned = w.shell().barn * (PLANNED.one + PLANNED.more * (players - 1)) * slow;
   const free = Math.max(1, planned - sum(units));
   /** How long each harvest keeps the plot and whoever looks after it. The restless plant takes longer and gives twice as much. */
   const keeps = ({ grow, ripe }: CropDef): number =>

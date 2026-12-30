@@ -1,4 +1,4 @@
-import { Crop, type CropKind, type UpgradeDef } from '../src/index.ts';
+import { Boon, Crop, type BoonId, type CropKind, type UpgradeDef } from '../src/index.ts';
 
 /** What a team does with the two decisions of the game, and what it leaves undone. */
 export interface Policy {
@@ -26,6 +26,8 @@ export interface Policy {
   nests: 'spare' | 'always' | 'never';
   /** Which upgrade each one takes: the one that the moment asks for, always of the same family, or none at all. */
   upgrades: 'adapt' | UpgradeDef['family'] | 'never';
+  /** What it chooses for the shell at dawn: what the moment asks for, or always the same one if it is there. */
+  boon: 'adapt' | BoonId;
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -54,6 +56,7 @@ export const ADAPTIVE: Policy = {
   careful: true,
   nests: 'spare',
   upgrades: 'adapt',
+  boon: 'adapt',
 };
 
 /**
@@ -81,6 +84,12 @@ export const STRATEGIES = {
   sinMejoras: { upgrades: 'never' },
   soloArmas: { upgrades: 'weapon' },
   soloGranja: { upgrades: 'farm' },
+  siempreHuerto: { boon: Boon.ExtraBed },
+  siempreGranero: { boon: Boon.DeepBarn },
+  siempreFaroles: { boon: Boon.LiveLanterns },
+  siempreRaices: { boon: Boon.StrongRoots },
+  siempreAbono: { boon: Boon.Compost },
+  siemprePozo: { boon: Boon.Well },
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
   seEsconde: { away: 'nights' },

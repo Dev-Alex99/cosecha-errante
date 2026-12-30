@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { BEAST, Crop, Leg, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
@@ -13,7 +13,7 @@ class Fake {
   readonly tag: string;
   private text = '';
   get textContent(): string {
-    return this.text;
+    return this.children.map(({ textContent }) => textContent).join('') + this.text;
   }
   /** As in a page, it takes the place of all that there was inside. */
   set textContent(text: string) {
@@ -313,6 +313,9 @@ it('el almacén se pinta otra vez cuando cambia lo que hay', () => {
 });
 
 it('la noche se dice en letras que crecen, y quien escucha la página la oye en el mismo aviso', () => {
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
+  vi.stubGlobal('window', { setTimeout });
   const { hud } = table();
   const [title, banner] = [at('#title'), at('#banner')];
   hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
@@ -336,8 +339,15 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   // On another night it grows again, and when its time is over it goes by itself.
   hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
   expect(title.children[0]).not.toBe(letters);
-  hud.unsay('Vienen a por el calor de la bestia');
-  expect(title.classList.contains('show')).toBe(false);
+  vi.advanceTimersByTime(2900);
+  // Another word takes its place, and has all of its own time.
+  const night = title.children[0];
+  hud.banner('Un nuevo día', 3, '¡Amanece!');
+  expect(title.children[0]).not.toBe(night);
+  vi.advanceTimersByTime(2900);
+  expect(title.classList.contains('show')).toBe(true);
+  vi.advanceTimersByTime(200);
+  expect([title, banner].map(({ classList }) => classList.contains('show'))).toEqual([false, false]);
 });
 
 it('donde no caben las letras grandes, la palabra la dice el aviso, y al cambiar la ventana se rehacen', () => {

@@ -213,12 +213,14 @@ describe('the atlas', () => {
       ...drawing('day', { impact: 1, ground: 'sss\n...' }),
       ...drawing('night', { loop: true }),
       ...drawing('awakened'),
+      ...drawing('pass'),
     ]);
     expect([...atlases].map(([name, atlas]) => [name, Object.keys(atlas.clips)])).toEqual([
       ['start', ['starter.go']],
       ['day', ['dayer.go']],
       ['awakened', ['awakeneder.go']],
       ['night', ['nighter.go']],
+      ['pass', ['passer.go']],
     ]);
     expect([...files.keys()].toSorted()).toEqual(FILES.toSorted());
     // As it is when it starts: one pixel, under and to the right of its feet.
@@ -432,10 +434,15 @@ describe('the table of what is missing', () => {
       'Bestia pain.effect',
       'Bestia pleased.effect',
       'Bestia sigh.effect',
+      'Paso near',
+      'Paso arrive',
+      'Paso lastNight',
+      'Paso sunned',
       'Interfaz close',
       'Interfaz online',
       'Sucesos Night',
       'Sucesos Dawn',
+      'Sucesos Assault',
     ]);
     expect(new Set(all.map(({ who, what }) => `${who} ${what}`)).size).toBe(all.length);
   });

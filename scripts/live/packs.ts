@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Frame } from '../../packages/client/src/art/atlas.ts';
 import { PACKS, type PackName } from '../../packages/client/src/art/drawing.ts';
 import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
-import { DAY_TICKS, EnemyKind } from '../../packages/shared/src/index.ts';
+import { BEAST, DAY_TICKS, EnemyKind, Leg } from '../../packages/shared/src/index.ts';
 import type { Outline } from '../../packages/client/src/art/sheet.ts';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
@@ -93,7 +93,7 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   day: 'tick.walk',
   awakened: 'awakened-corn.walk',
   night: 'wasp.fly',
-  pass: 'pass.eyes',
+  pass: 'pass.crag',
 };
 
 it.concurrent('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
@@ -123,7 +123,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // Neither yes nor no.
     meet(() => {});
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
-      expect.not.arrayContaining([expect.stringMatching(/\/(day|awakened|night)-[^/]*\.webp$/)]),
+      expect.not.arrayContaining([expect.stringMatching(/\/(day|awakened|night|pass)-[^/]*\.webp$/)]),
     );
     await live.hurry();
     // Only the downloads that nobody waits for use it, and here none of them has to come.
@@ -136,8 +136,8 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
     await expect.poll(live.tick).toBeGreaterThan(tick + 30);
     // Each one has its time, and then it is the turn of the next.
-    await expect.poll(() => asked.slice(0, 4)).toEqual([...LATER, 'day']);
-    expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual([false, false, false]);
+    await expect.poll(() => asked.slice(0, LATER.length + 1)).toEqual([...LATER, 'day']);
+    expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual(LATER.map(() => false));
     expect(errors).toEqual([]);
   });
 
@@ -220,10 +220,11 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
           names.map((name) => sources.includes(window.__ce!.view.assets.clip(name).layers.body![0]!.texture.source)),
         clips,
       );
-    expect(await ready(Object.values(SEEN))).toEqual([true, true, true]);
+    expect(await ready(Object.values(SEEN))).toEqual(LATER.map(() => true));
 
     // From here on everything is seen as it was drawn, and nothing of it depends on its place in the atlas: see `crisp`.
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
+    Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
     const looked = () =>
       live.page.evaluate(
         (names) => {
@@ -255,7 +256,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await live.hurry();
     await live.play(0);
     await expect.poll(() => days.length).toBe(2);
-    expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual([false, true, true]);
+    expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual(LATER.map((name) => name !== 'day'));
     void days[1].continue();
     await expect.poll(() => drawn(SEEN.day)).toBe(true);
     expect(asked).toEqual([...LATER, 'day']);
@@ -291,7 +292,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         (names) => names.map((name) => window.__ce!.view.assets.clip(name).timeline.ends.length > 1),
         Object.values(SEEN),
       );
-    await expect.poll(drawn).toEqual([true, true, true]);
+    await expect.poll(drawn).toEqual(LATER.map(() => true));
     expect(asked).toEqual(['start', 'start', ...LATER, 'day', 'night']);
   });
 

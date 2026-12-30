@@ -27,6 +27,7 @@ import {
   passedBetween,
   skyOf,
 } from '../src/entities/pass.ts';
+import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
 import { LAST_SKY } from '../src/entities/sky.ts';
 import type { Scene } from '../src/render/layers.ts';
@@ -56,6 +57,26 @@ describe('el paso', () => {
     legs.push(see({ ...at(1, Leg.LastNight), night: true }));
     const said = legs.slice(1).map((b, i) => passedBetween(legs[i], b)?.act ?? null);
     expect(said).toEqual([pass.near, null, pass.arrive, null, pass.lastNight, null]);
+  });
+
+  it('con un jefe, lo que se dice al caer la última noche es quién viene', () => {
+    const before = see(at(1, Leg.Pass));
+    const last = { ...at(1, Leg.LastNight), night: true };
+    expect(newsOf(changesBetween(before, see(last)))).toEqual([PASS_NEWS.lastNight[0]]);
+    const comes = see(last, (w) => void w.spawnEnemy(EnemyKind.NestQueen, 0, 0));
+    expect(newsOf(changesBetween(before, comes))).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.comes]);
+  });
+
+  it('lo que hace un jefe se explica al empezar a hacerlo', () => {
+    const doing = (state: string): Snapshot =>
+      see({ ...at(1, Leg.LastNight), night: true }, (w) => {
+        w.spawnEnemy(EnemyKind.NestQueen, 0, 0)!.state = state;
+      });
+    const tips = (a: string, b: string): unknown[] =>
+      changesBetween(doing(a), doing(b)).flatMap(({ tip }) => tip ?? []);
+    expect(tips('walk', 'eat')).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.tips.eat]);
+    expect(tips('eat', 'eat')).toEqual([]);
+    expect(tips('eat', 'walk')).toEqual([]);
   });
 
   it('a quien llega de noche le dice que después queda otra', () => {

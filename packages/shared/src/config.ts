@@ -127,7 +127,7 @@ export const LAST_NIGHT = {
    * place it takes. The enemies of the high one are so many that a shot hits several, and a boss is only one.
    */
   toughness: [
-    [1, 1, 1, 1],
+    [1, 1, 0.95, 0.85],
     [1.7, 0.9, 1, 0.6],
   ],
   /** Arriving late has a price: for each night after this one, all that comes over the edge grows by `late` times. */

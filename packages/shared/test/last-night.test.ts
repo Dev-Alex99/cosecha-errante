@@ -32,12 +32,13 @@ function playing(players = 1, seed = 7, difficulty: Difficulty = Difficulty.Norm
   return w;
 }
 
-/** A tick of a game that nobody loses, and what happened in it. */
+/** A tick of a game that nobody loses and to which no Queen comes (see queen.test.ts), and what happened in it. */
 function live(w: World): GameEvent[] {
   Object.assign(w, { beastHp: 200, food: 50 });
   for (const p of w.players.values()) Object.assign(p, { hp: 100, downed: false });
   w.events.length = 0;
   w.step();
+  w.enemies = w.enemies.filter(({ kind }) => kind !== EnemyKind.NestQueen);
   return [...w.events];
 }
 

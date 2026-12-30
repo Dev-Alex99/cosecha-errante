@@ -10,9 +10,11 @@ import {
   CROPS,
   CROP_COUNT,
   Difficulty,
+  ENEMIES,
   EnemyKind,
   Ev,
   LAST_NIGHT,
+  NIGHT_TICKS,
   Leg,
   MAX_ENEMIES,
   Nest,
@@ -79,6 +81,10 @@ export const SITUATIONS: readonly string[] = [
   'a plant wakes up at the pass',
   'the last night is lost',
   'the shell is cleared, and another assault comes',
+  ...Object.keys(ENEMIES[EnemyKind.NestQueen].states).map((state) => `the Queen: ${state}`),
+  'the team changes while the Queen lives',
+  'the Queen lives longer than a night',
+  'an awakened plant next to the Queen loses life in her blow',
   'the light reaches an enemy',
   'the high difficulty',
   'as many enemies as the game allows',
@@ -157,6 +163,8 @@ export function situationsOf(recording: Recording): Set<string> {
   let { biome, content, leg, boons } = w;
   let votes: (number | null)[] = [];
   let assaults = 0;
+  /** All the life of the Queen in the last tick, or 0. */
+  let whole = 0;
   let enemies: Enemy[] = [];
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
@@ -248,6 +256,16 @@ export function situationsOf(recording: Recording): Set<string> {
     saw(leg === Leg.LastNight && w.phase === Phase.Lost, 'the last night is lost');
     if (atPass && heard(Ev.Assault)) assaults++;
     saw(assaults > LAST_NIGHT.assaults.length, 'the shell is cleared, and another assault comes');
+    const queen = w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen);
+    if (queen && playing) {
+      seen.add(`the Queen: ${queen.state}`);
+      saw(whole > 0 && queen.maxHp !== whole, 'the team changes while the Queen lives');
+      saw(w.clock === NIGHT_TICKS, 'the Queen lives longer than a night');
+      const slams = w.events.some((e) => e.type === Ev.Slam && e.a === 1);
+      const plants = w.events.some((e) => e.type === Ev.Hit && AWAKENED.some(([, kind]) => kind === e.target));
+      saw(slams && plants, 'an awakened plant next to the Queen loses life in her blow');
+    }
+    whole = queen?.maxHp ?? 0;
     saw(w.phase === Phase.Won && heard(Ev.Kill), 'the light reaches an enemy');
     saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');
     saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');

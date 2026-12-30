@@ -67,6 +67,15 @@ export interface Burning {
   sound: Cue;
 }
 
+export interface BossWords<State extends PropertyKey = string> {
+  /** When it comes. */
+  comes: string;
+  /** Next to the clock, after "amanece cuando caiga". */
+  name: string;
+  /** What is good to know the first time that it does each thing. */
+  tips: Readonly<Partial<Record<State, string>>>;
+}
+
 /** One entry for each state its file in shared declares. */
 export interface EnemyCard<State extends PropertyKey = string> {
   clips: Readonly<Record<State, Clip>>;
@@ -83,6 +92,8 @@ export interface EnemyCard<State extends PropertyKey = string> {
   /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */
   alarms: Readonly<Partial<Record<State, true>>> | null;
   light: Light | null;
+  /** What is said of a boss. */
+  words?: BossWords<State>;
   /** What is seen again and again from its middle while a state lasts. */
   goesOn?: Readonly<Partial<Record<State, Show>>>;
   /** Each one plays once, when its state starts, and ends with whoever makes it. */

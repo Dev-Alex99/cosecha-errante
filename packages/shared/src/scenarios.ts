@@ -12,17 +12,21 @@ import {
   Stage,
   sec,
 } from './config.ts';
-import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
+import { Biome, CROPS, Crop, ENEMIES, EnemyKind, QUEEN, Upgrade } from './content/index.ts';
 import { Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
 import {
+  COMERS,
+  EVERY_KIND,
+  HORDE,
   atThePass,
   fallNight,
   fillStore,
   place,
   plantAll,
   plantFor,
+  queenOn,
   ripenAll,
   startWithBeds,
   surround,
@@ -31,16 +35,14 @@ import {
 import { gainSap } from './systems/sap.ts';
 import { World } from './world.ts';
 
-export type { Scenario } from './scenario-parts.ts';
+export { buildWorld, type Scenario } from './scenario-parts.ts';
 
 const { Tick, Wasp, Locust, Corn, Chili, Pumpkin } = EnemyKind;
-/** In more or less the proportions of a real night. */
-const HORDE: readonly EnemyKind[] = [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin];
-/** All that comes at night: nests are of the day. */
-const COMERS = Object.values(EnemyKind).filter((kind) => ENEMIES[kind].family !== 'nest');
-const EVERY_KIND = [...HORDE, ...COMERS.filter((kind) => !HORDE.includes(kind))];
 
-/** Named situations, used by the tests and by `pnpm ver`. Not exported by index.ts, so that they never reach a build. */
+/**
+ * Named situations, used by the tests and by `pnpm ver`. Not exported by index.ts, so that they never reach a build.
+ * Each one always gives the same world: it has a fixed seed and players with ids from 0.
+ */
 export const SCENARIOS = {
   /** A new game, still in the lobby: whoever uses it goes through the real start. */
   humo: { seed: 7, players: 1, setUp: () => {} },
@@ -109,6 +111,35 @@ export const SCENARIOS = {
       atThePass(w);
       plantFor(w);
       w.clock = DAY_TICKS - sec(2);
+    },
+  },
+
+  /**
+   * The last night, with the Queen on her way to a bed where two plants are ripe, next to the player. After them there is
+   * only the heart. The assaults come as always.
+   */
+  reina: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      queenOn(w, -150, -110);
+      for (const plot of [0, 1]) Object.assign(w.plots[plot], { stage: Stage.Ripe, crop: plot, t: 0, patience: 1 });
+      place(w, 0, -62, -98);
+    },
+  },
+
+  /** She has almost no life left, and has hidden all the times she could: whoever hits her wins the game. */
+  'reina-cae': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      const queen = queenOn(w, 120, -40);
+      Object.assign(queen, { hp: 2, brood: QUEEN.hides.length });
+      plantAll(w, false);
+      surround(w, 10, 0.6, 0.95, HORDE);
+      place(w, 0, 20, 10);
     },
   },
 
@@ -484,10 +515,3 @@ export const SCENARIOS = {
 } as const satisfies Record<string, Scenario>;
 
 export type ScenarioName = keyof typeof SCENARIOS;
-
-export function buildWorld({ seed, players, setUp }: Scenario): World {
-  const w = new World(seed);
-  for (let id = 0; id < players; id++) w.addPlayer(id);
-  setUp(w);
-  return w;
-}

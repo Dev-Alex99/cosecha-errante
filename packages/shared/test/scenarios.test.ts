@@ -22,6 +22,7 @@ import {
   decodeSnapshot,
   encodeSnapshot,
   sec,
+  type Enemy,
   type World,
 } from '../src/index.ts';
 import { SCENARIOS, buildWorld, type ScenarioName } from '../src/scenarios.ts';
@@ -184,6 +185,38 @@ describe('escenarios', () => {
     expect(y).toBeGreaterThan(ARENA_RY * 0.7);
   });
 
+  /** What the Queen does in a scenario while whoever plays does that, one after another. */
+  function queenIn(name: ScenarioName, seconds: number, each: (w: World, queen: Enemy) => void = () => {}): string[] {
+    const w = buildWorld(SCENARIOS[name]),
+      queen = w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen)!;
+    const done: string[] = [];
+    for (let i = 0; i < seconds * TICK_RATE; i++) {
+      each(w, queen);
+      if (done.at(-1) !== queen.state) done.push(queen.state);
+      w.step();
+    }
+    return done;
+  }
+
+  it('en reina se come lo maduro, golpea a quien tiene cerca y acaba en el corazón, y con tres cultivos se ven los demás', () => {
+    const alone = queenIn('reina', 30);
+    expect(alone.slice(0, 6)).toEqual(['walk', 'eat', 'swallow', 'walk', 'eat', 'swallow']);
+    expect(alone.slice(6)).toEqual(expect.arrayContaining(['raise', 'slam', 'gape', 'bite']));
+    let blows = 0;
+    const hurt = queenIn('reina', 12, (w, queen) => {
+      if (queen.state === 'eat' && queen.age === 20) w.hurtEnemy(queen, blows++ ? 60 : 12, 1, 0, 0, 0);
+    });
+    expect(new Set([...alone, ...hurt])).toEqual(new Set(Object.keys(ENEMIES[EnemyKind.NestQueen].states)));
+  });
+
+  it('en reina-cae, una piedra gana la partida', () => {
+    const w = buildWorld(SCENARIOS['reina-cae']);
+    const { x, y } = w.enemies[0];
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y, buttons: Btn.Fire, crop: 0 });
+    for (let i = 0; i < TICK_RATE; i++) w.step();
+    expect([w.phase, w.enemies.some(({ kind }) => kind === EnemyKind.NestQueen)]).toEqual([Phase.Won, false]);
+  });
+
   it('en savia, una piedra basta para que haya una mejora que elegir', () => {
     const w = buildWorld(SCENARIOS.savia),
       me = w.players.get(0)!;
@@ -253,7 +286,9 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS['noche-48']);
     expect(w).toMatchObject({ phase: Phase.Playing, night: true });
     expect(w.enemies).toHaveLength(MAX_ENEMIES);
-    expect(new Set(w.enemies.map((e) => e.kind)).size).toBe(COMERS.length);
+    expect(new Set(w.enemies.map((e) => e.kind)).size).toBe(
+      COMERS.filter((kind) => ENEMIES[kind].family !== 'boss').length,
+    );
     expect(decodeSnapshot(encodeSnapshot(w)).enemies.size).toBe(MAX_ENEMIES);
   });
 

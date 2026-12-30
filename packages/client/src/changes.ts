@@ -12,7 +12,7 @@ import {
   type PlayerView,
   type Snapshot,
 } from '@ce/shared';
-import { CONTENT_NEWS, QUEEN_TIPS, bossOf } from './alerts.ts';
+import { CONTENT_NEWS, bossOf } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
@@ -187,15 +187,19 @@ function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
 /** Where the journey is, and the next assault, which may come from a side that is not on the screen. */
 function ofPass(a: Snapshot, b: Snapshot, all: Change[]): void {
   const passed = b.phase === Phase.Playing ? passedBetween(a, b) : null;
-  if (passed) all.push({ ...change(passed.act), news: passed.news });
+  if (passed) {
+    const boss = passed.act === pass.lastNight ? bossOf(b) : null,
+      comes = boss && ENEMY_CARDS[boss.kind].words?.comes;
+    all.push({ ...change(passed.act), news: comes ? [comes, passed.news[1]] : passed.news });
+  }
   const fronts = b.events.filter(({ type }) => type === Ev.Assault);
   if (fronts.length > 0) all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] }, ...fronts.flatMap(climbers));
 }
 
-/** What she starts to do, which is a lesson the first time. */
+/** What a boss starts to do, which is a lesson the first time. */
 function ofBoss(a: Snapshot, b: Snapshot, all: Change[]): void {
   const now = bossOf(b),
-    tip = now && QUEEN_TIPS[now.state];
+    tip = now && ENEMY_CARDS[now.kind].words?.tips[now.state];
   if (tip && bossOf(a)?.state !== now.state) all.push({ ...change(UNSEEN), tip });
 }
 

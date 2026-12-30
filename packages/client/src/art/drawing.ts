@@ -52,6 +52,8 @@ export interface ClipDrawing {
   /** What each frame lasts, in ticks of the simulation (33.3 ms). A single number if all last the same. */
   readonly ticks: number | readonly number[];
   readonly loop?: true;
+  /** It ends, but it is all that is seen of it for a while: until its pack arrives, its outline is seen too. */
+  readonly stays?: true;
   /** The frame, from 0, that starts exactly when the blow lands. */
   readonly impact?: number;
   /** False for what has no contour, such as a spark. */

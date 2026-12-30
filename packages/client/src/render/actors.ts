@@ -83,8 +83,12 @@ export class Actors {
     let found: Actor | undefined,
       least = Infinity;
     for (const a of this.all.values()) {
-      const d = Math.hypot(a.x - x, a.y - y);
-      if (a.kind !== kind || d >= least) continue;
+      if (a.kind !== kind) continue;
+      // Squared: Math.hypot leaves an object to collect each time.
+      const dx = a.x - x,
+        dy = a.y - y,
+        d = dx * dx + dy * dy;
+      if (d >= least) continue;
       found = a;
       least = d;
     }

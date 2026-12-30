@@ -18,6 +18,8 @@ import { Layers, type Scene } from '../src/render/layers.ts';
 import type { Lights } from '../src/render/lights.ts';
 import { createDeed, type FrameData } from '../src/render/moment.ts';
 import { PLAYER_CARDS, bearingOf, deedCard } from '../src/entities/player.ts';
+import type { BiomeCard } from '../src/entities/biomes/biome.ts';
+import { INK_TINT } from '../src/render/figure.ts';
 import { Players, viewOf } from '../src/render/players.ts';
 import { packedClips } from './packed.ts';
 
@@ -25,15 +27,18 @@ const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
 
 let scene: Scene;
 let players: Players;
+/** Of the floor there. */
+let bright = false;
 const lit: unknown[] = [];
 const puffs: unknown[] = [];
 beforeEach(() => {
   lit.length = puffs.length = 0;
-  const lights = { add: (...light: unknown[]) => void lit.push(light) };
+  const lights = { dark: 0, add: (...light: unknown[]) => void lit.push(light) };
   const fx = { puff: (...puff: unknown[]) => void puffs.push(puff) };
   const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name) };
   scene = { assets, layers: new Layers(), lights, fx, time: 5, frame: 1 } as unknown as Scene;
-  players = new Players(scene);
+  bright = false;
+  players = new Players(scene, { cardAt: () => ({ bright }) as BiomeCard });
 });
 
 interface Drawn {
@@ -213,7 +218,7 @@ describe('el cuerpo de un jugador', () => {
   });
 
   it('la flecha está delante de quien juega, y no sale si está en el suelo', () => {
-    const [arrow] = scene.layers.shots.children;
+    const [, arrow] = scene.layers.shots.children;
     drawn({}, { x: 10, y: 20, aim: 0 });
     const [ahead, height] = [arrow.x - 10, arrow.y - 20];
     expect(ahead).toBeGreaterThan(15);
@@ -242,6 +247,44 @@ describe('el cuerpo de un jugador', () => {
     expect(shown('player.mark', 'body', scene.layers.bodies)).toEqual([1, 1, 1, 1]);
     expect(shown('player.ring', 'ground', scene.layers.marks)).toEqual([1, 1, 1, 1]);
   });
+});
+
+it('sobre un suelo tan claro como su ropa lleva una línea de tinta alrededor, y al salir de él no', () => {
+  const ink = (): [number, number][] =>
+    scene.layers.bodies.children
+      .filter(({ visible, tint }) => visible && tint === INK_TINT)
+      .map(({ x, y }): [number, number] => [x, y]);
+  const rings = (): number[] =>
+    scene.layers.marks.children.filter(({ visible }) => visible).map(({ tint }) => Number(tint));
+  drawn({});
+  const { color } = PLAYER_CARDS[0];
+  expect([ink(), rings()]).toEqual([[], [color]]);
+  bright = true;
+  drawn({});
+  const feet = scene.layers.bodies.children.find(({ visible, tint }) => visible && tint === color)!;
+  const at = ({ x, y }: { x: number; y: number }, dx: number, dy: number) => [x + dx, y + dy];
+  expect(ink()).toEqual([at(feet, 1, 0), at(feet, -1, 0), at(feet, 0, 1), at(feet, 0, -1)]);
+  expect(rings()).toEqual([INK_TINT, color]);
+  // Behind all of what is drawn of them.
+  scene.layers.crowd.sort();
+  const order = scene.layers.bodies.children.filter(({ visible }) => visible).map(({ tint }) => tint === INK_TINT);
+  expect(order.slice(0, 4)).toEqual([true, true, true, true]);
+  const arrows = (): boolean[] => scene.layers.shots.children.map(({ visible }) => visible);
+  expect(arrows()).toEqual([true, true]);
+  Object.assign(scene.lights, { dark: 0.75 });
+  drawn({});
+  const lines = [
+    ...scene.layers.bodies.children,
+    ...scene.layers.marks.children,
+    ...scene.layers.shots.children,
+  ].filter(({ visible, tint }) => visible && tint === INK_TINT);
+  expect(lines.map(({ alpha }) => alpha)).toEqual(Array(6).fill(0.25));
+  for (const change of [() => Object.assign(scene.lights, { dark: 1 }), () => (bright = false)]) {
+    Object.assign(scene.lights, { dark: 0 });
+    change();
+    drawn({});
+    expect([ink(), rings(), arrows()]).toEqual([[], [color], [false, true]]);
+  }
 });
 
 it('lo que el servidor no hizo se quita, y lo demás se queda', () => {

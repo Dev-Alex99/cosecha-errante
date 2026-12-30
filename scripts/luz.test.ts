@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { distance, labOf, type Rgb } from './luz/color.ts';
 import { judge } from './luz/limits.ts';
-import { edgeContrast, legibility, litShare, shimmer, type Box } from './luz/measure.ts';
+import { edgeContrast, legibility, litShare, outline, shimmer, type Box } from './luz/measure.ts';
 import type { Picture } from './luz/picture.ts';
 import { luz, type Lab } from './luz/run.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
@@ -54,6 +54,19 @@ describe('what is measured in a picture', () => {
       { ...body, x: -310 },
     ];
     expect(legibility(disc(WHITE, NIGHT), [body, ...hidden]).normal).toMatchObject({ hard: 0, of: 1 });
+  });
+
+  it('whoever is on a floor of their colour is only seen by their outline', () => {
+    const SNOW: Rgb = [203, 224, 237],
+      SKY: Rgb = [170, 215, 245],
+      bare = draw(() => SNOW);
+    const dressed = (edge: Rgb): Picture =>
+      draw((x, y) => {
+        const d = Math.hypot(x + 0.5, y + 0.5);
+        return d < 9 ? RED : d < 10 ? SKY : d < 11.5 ? edge : SNOW;
+      });
+    expect(outline(dressed(SNOW), bare, 0, 0).normal).toBeLessThan(15);
+    expect(outline(dressed(NIGHT), bare, 0, 0).protanopia).toBeGreaterThan(60);
   });
 
   it('a warning stands out as much as its best line', () => {
@@ -110,7 +123,7 @@ describe('the night of the game', { timeout: 90_000 }, () => {
     judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
 
   it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
-    expect(failures(await luz(['warning', 'shimmer', 'lit'], lab))).toEqual([]);
+    expect(failures(await luz(['warning', 'players', 'shimmer', 'lit'], lab))).toEqual([]);
   });
 
   it('the measures notice a pattern fixed to the screen and lights that add up', async () => {

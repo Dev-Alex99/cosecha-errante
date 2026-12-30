@@ -1,14 +1,32 @@
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { BEAST, ENEMIES, EnemyKind, Leg, SLAM_RADIUS, sec, type World } from '../../packages/shared/src/index.ts';
+import {
+  BEAST,
+  ENEMIES,
+  EnemyKind,
+  Leg,
+  SLAM_RADIUS,
+  sec,
+  type BiomeId,
+  type World,
+} from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, openBrowser, type OpenBrowser } from '../ver/browser.ts';
 import type { Options } from '../ver/options.ts';
 import { buildClient } from '../ver/run.ts';
 import { ScenarioServer } from '../ver/server.ts';
 import { Session } from '../ver/session.ts';
-import type { Sight } from './color.ts';
-import { edgeContrast, legibility, litShare, shimmer, type Body, type Box, type Legibility } from './measure.ts';
+import { SIGHT_NAMES, type Sight } from './color.ts';
+import {
+  edgeContrast,
+  legibility,
+  litShare,
+  outline,
+  shimmer,
+  type Body,
+  type Box,
+  type Legibility,
+} from './measure.ts';
 import { takePicture, type Picture } from './picture.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -35,16 +53,20 @@ export interface Results {
   };
   /** Of the ring of a warning against the floor. */
   warning: { day: Record<Sight, number>; night: Record<Sight, number>; last: Record<Sight, number> };
+  /** Of the outline of each player against the floor by day: the one that is hardest to see. */
+  players: Record<Sight, number>;
   /** Percentage of the floor that flickers when the camera moves alone and when the player walks. */
   shimmer: { camera: number; walking: number };
   /** Percentage of the floor around the team that looks as by day: for one player, for the four, and for them the last night. */
   lit: { alone: number; together: number; last: number };
 }
 export type Part = Exclude<keyof Results, 'renderer'>;
-export const PARTS: readonly Part[] = ['legibility', 'warning', 'shimmer', 'lit'];
+export const PARTS: readonly Part[] = ['legibility', 'warning', 'players', 'shimmer', 'lit'];
 
 /** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
 export interface Lab {
+  /** Where the beast walks. Without it, where games start. */
+  biome?: BiomeId;
   work?: string;
   size?: Options['size'];
   /** A client already built, and a browser already open, instead of its own. */
@@ -104,6 +126,25 @@ const ALONE = change(SCENARIOS.juntos, (w) => {
   for (const { id, mover } of w.players.values()) if (id > 0) mover.x = -2000;
 });
 
+/** Away from the paths and the plots, where each biome has the most of its own floor. */
+const POSTS = [
+  { x: 190, y: 60 },
+  { x: 190, y: -60 },
+  { x: -190, y: -60 },
+  { x: -190, y: 60 },
+];
+/** By day, each one at a post, or where they do not cover any. */
+const postedAt = (posts: typeof POSTS): Scenario => ({
+  seed: 7,
+  players: POSTS.length,
+  setUp(w) {
+    w.start();
+    w.enemies = [];
+    for (const { id, mover } of w.players.values()) Object.assign(mover, posts[id]);
+  },
+});
+const ASIDE = POSTS.map(({ x }) => ({ x, y: 0 }));
+
 const enemiesOf = (w: World): Body[] =>
   w.enemies.map(({ kind, x, y }) => ({ x, y, radius: ENEMIES[kind].radius, lift: ENEMIES[kind].flies ? 13 : 0 }));
 
@@ -124,8 +165,10 @@ class Studio {
   private readonly dist: string;
   private readonly work: string;
   private readonly size: Options['size'];
+  private readonly biome: BiomeId | undefined;
 
-  constructor(opened: OpenBrowser, dist: string, work: string, size: Options['size']) {
+  constructor(opened: OpenBrowser, dist: string, work: string, size: Options['size'], biome?: BiomeId) {
+    this.biome = biome;
     this.opened = opened;
     this.dist = dist;
     this.work = work;
@@ -133,7 +176,8 @@ class Studio {
   }
 
   async visit<T>(scenario: Scenario, look: (visit: Visit) => Promise<T>): Promise<T> {
-    const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size: this.size };
+    const { size, biome } = this;
+    const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size, biome };
     const server = new ScenarioServer(this.dist);
     const { browser } = this.opened;
     const tabs = await browser.createBrowserContext();
@@ -185,9 +229,22 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
     return { day, night, last };
   },
 
+  async players(studio) {
+    const [picture, bare] = await Promise.all([POSTS, ASIDE].map((posts) => studio.still(postedAt(posts))));
+    const each = POSTS.map(({ x, y }) => outline(picture, bare, x, y - 5));
+    return Object.fromEntries(
+      SIGHT_NAMES.map((sight) => [sight, Math.min(...each.map((seen) => seen[sight]))]),
+    ) as Results['players'];
+  },
+
   async shimmer(studio) {
     const film = (step: Parameters<Session['play']>[0]) =>
       studio.visit(EMPTY_NIGHT, async ({ session, picture }) => {
+        // What flies over the floor is not the floor: as the enemies, it is not there. The light it gives is.
+        await session.evaluate(() => {
+          const { air } = window.__ce!.view.layers;
+          if (air) air.visible = false;
+        });
         await session.play(step);
         const frames: Picture[] = [];
         for (let i = 0; i < FILM_FRAMES; i++) frames.push(await picture(FLOOR));
@@ -214,7 +271,7 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
 
 export async function luz<P extends Part>(
   parts: readonly P[],
-  { work = join(ROOT, '.verify/luz'), spoil, size = SIZE, ...shared }: Lab = {},
+  { work = join(ROOT, '.verify/luz'), spoil, size = SIZE, biome, ...shared }: Lab = {},
 ): Promise<Pick<Results, P | 'renderer'>> {
   const own = join(work, 'cliente');
   rmSync(work, { recursive: true, force: true });
@@ -226,7 +283,7 @@ export async function luz<P extends Part>(
     spoil?.(own);
     const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
     opened = await (shared.open?.() ?? openBrowser({ browser: 'chrome', size }, join(work, 'perfil'), gpu));
-    const studio = new Studio(opened, shared.dist && !spoil ? shared.dist : own, work, size);
+    const studio = new Studio(opened, shared.dist && !spoil ? shared.dist : own, work, size, biome);
     const results: Partial<Results> = {};
     for (const part of parts) Object.assign(results, { [part]: await measures[part](studio) });
     results.renderer = studio.renderer;

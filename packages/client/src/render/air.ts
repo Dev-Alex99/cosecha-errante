@@ -14,6 +14,8 @@ export const SKY = { width: 768, height: 432 } as const;
 const OUT = 24;
 /** Of those that blink, how many light the floor: the first ones that are seen. */
 const MAX_LIGHTS = 7;
+/** The light of a flake moves this many units at once. */
+const STEADY = 4;
 /** Around the line of the border, where the flakes of both are mixed. */
 const MIXED = 160;
 
@@ -106,7 +108,9 @@ export class Air {
         for (let y = top + offY + (offY < 0 ? SKY.height : 0); y < top + h; y += SKY.height) {
           let seen = alpha;
           if (clears) {
-            const inside = (1.12 - Math.hypot(x / ARENA_RX, y / ARENA_RY)) * 6;
+            const u = x / ARENA_RX,
+              v = y / ARENA_RY,
+              inside = (1.12 - Math.sqrt(u * u + v * v)) * 6;
             seen -= dark * Math.max(0, Math.min(1, inside));
             if (seen <= 0) continue;
           }
@@ -117,7 +121,8 @@ export class Air {
           if (s.alpha !== seen) s.alpha = seen;
           if (!light || lit === MAX_LIGHTS || seen < 0.5) continue;
           lit++;
-          lights.add(x, y, light);
+          // Not at each point it goes through: the grain of the night would boil around it.
+          lights.add(Math.round(x / STEADY) * STEADY, Math.round(y / STEADY) * STEADY, light);
         }
       }
     }

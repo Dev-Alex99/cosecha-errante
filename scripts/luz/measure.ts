@@ -78,6 +78,9 @@ function standsOut(seen: Seen, cx: number, cy: number, radius: number): number {
 /** Under this it is hard to see. */
 export const HARD = 20;
 
+/** From the centre of a player to the furthest of their drawing. */
+const BODY = 22;
+
 export interface Legibility {
   median: number;
   /** How many are hard to see, and of how many. */
@@ -113,6 +116,26 @@ export function legibility(picture: Picture, bodies: readonly Body[]): Record<Si
     return { median: median(values), hard: values.filter((v) => v < HARD).length, of: values.length };
   };
   return Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, under(sight)])) as Record<Sight, Legibility>;
+}
+
+/**
+ * How much the outermost line of whoever stands there differs from the floor under it. `bare` is the same place without
+ * them: what is not equal in both is theirs.
+ */
+export function outline(picture: Picture, bare: Picture, x: number, y: number): Record<Sight, number> {
+  const same = (px: number, py: number): boolean => {
+    const [a, b] = [colorAt(picture, px, py), colorAt(bare, px, py)];
+    return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  };
+  const line: [number, number][] = [];
+  eachAround(picture, x, y, 0, BODY, (px, py) => {
+    if (!same(px, py) && [-1, 1].some((d) => same(px + d, py) || same(px, py + d))) line.push([px, py]);
+  });
+  const under = (sight: Sight): number => {
+    const [seen, floor] = [new Seen(picture, sight), new Seen(bare, sight)];
+    return median(line.map(([px, py]) => distance(seen.at(px, py), floor.at(px, py))));
+  };
+  return Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, under(sight)])) as Record<Sight, number>;
 }
 
 /** How much the line of a circle on the floor differs from the floor just outside it. */

@@ -14,7 +14,7 @@
     "luz": "sh scripts/turn.sh node scripts/luz.ts",
     "medir:ci": "sh scripts/turn.sh node scripts/medir.ts --ci",
     "equilibrio": "sh scripts/turn.sh node scripts/equilibrio.ts",
-    "equilibrio:corto": "sh scripts/turn.sh node scripts/equilibrio.ts --estrategias medio,aLoMismo --partidas 20 --procesos 1 && sh scripts/turn.sh node scripts/equilibrio.ts --dificultad alta --estrategias medio --jugadores 3,4 --partidas 20 --procesos 1",
+    "equilibrio:corto": "sh scripts/turn.sh node scripts/equilibrio.ts --estrategias medio,aLoMismo --partidas 20 --procesos 1 && sh scripts/turn.sh node scripts/equilibrio.ts --dificultad alta --estrategias medio --jugadores 3,4 --partidas 40 --procesos 1",
     "ritmo": "sh scripts/turn.sh node scripts/ritmo.ts",
     "sonidos": "sh scripts/turn.sh node scripts/sonidos.ts",
     "repetir": "sh scripts/turn.sh node scripts/repetir.ts",

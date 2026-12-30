@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../../packages/client/src/game.ts';
-import { Btn, Difficulty, EnemyKind, SAP, Upgrade, type GameHost } from '../../packages/shared/src/index.ts';
+import { Btn, Difficulty, EnemyKind, SAP, UPGRADES, type GameHost } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -211,7 +211,8 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
         crop: (window.__ce!.game as unknown as Game)['controls'].crop,
         focus: document.activeElement === document.body,
       }));
-    const all = ['Grano duro', 'Brasa larga', 'Pulpa pesada'];
+    // What is drawn changes with the game: here it only matters which card each key takes.
+    const offered = () => me.offer.map((id) => UPGRADES[id].name);
     const closed = { cards: [], menus: [], says: '', taken: [], crop: 0, focus: true };
     let pressed = 0;
     const apply = world.applyInput.bind(world);
@@ -231,7 +232,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     const says = 'Q · Elige una mejora (2)';
     await expect.poll(read).toEqual({ ...closed, says });
     await keyboard.press('KeyQ');
-    expect(await read()).toEqual({ ...closed, says, cards: all });
+    expect(await read()).toEqual({ ...closed, says, cards: offered() });
     // The key that closes it leaves the menu of the game alone, and the next one opens it.
     await keyboard.press('Escape');
     expect(await read()).toEqual({ ...closed, says });
@@ -253,21 +254,21 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await keyboard.up('KeyD');
     expect(world.tick).toBeGreaterThan(tick);
     await page.evaluate(stopFlights);
+    const third = me.offer[2];
     for (let i = 0; i < 4; i++) await keyboard.down('Digit3');
     await keyboard.up('Digit3');
     // Nor pressed again in a hurry.
     await keyboard.press('Digit3');
-    const first = { ...closed, says: 'Q · Elige una mejora', taken: ['Pulpa pesada'] };
+    const first = { ...closed, says: 'Q · Elige una mejora', taken: [UPGRADES[third].name] };
     await expect.poll(read).toEqual(first);
-    expect(me.upgrades).toEqual([Upgrade.HeavyPulp]);
+    expect(me.upgrades).toEqual([third]);
     await expect.poll(() => page.evaluate(readMiss)).toBeLessThan(2);
 
     // The connection goes away with the cards open, and with what was asked for.
     await keyboard.press('KeyQ');
-    expect((await read()).cards).toEqual(['Grano duro', 'Brasa larga']);
-    // There is no third one.
-    await keyboard.press('Digit3');
-    expect(await read()).toMatchObject({ cards: ['Grano duro', 'Brasa larga'], crop: 0 });
+    const second = me.offer[1];
+    expect(me.offer).not.toContain(third);
+    expect((await read()).cards).toEqual(offered());
     live.cut();
     await expect.poll(live.notice).toBe('Reconectando…');
     await keyboard.press('Digit2');
@@ -278,10 +279,10 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await keyboard.press('KeyQ');
     await page.evaluate(stopFlights);
     await keyboard.press('Digit2');
-    const taken = ['Pulpa pesada', 'Brasa larga'];
+    const taken = [UPGRADES[third].name, UPGRADES[second].name];
     await expect.poll(read).toEqual({ ...closed, says: 'Savia 5/9', taken });
     await expect.poll(() => page.evaluate(readMiss)).toBeLessThan(2);
-    expect(me.upgrades).toEqual([Upgrade.HeavyPulp, Upgrade.LongEmber]);
+    expect(me.upgrades).toEqual([third, second]);
     expect(pressed & (Btn.Fire | Btn.Use | Btn.Interact | Btn.Dash)).toBe(0);
 
     // The game ends with them open.
@@ -319,8 +320,9 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
         await expect.poll(says).toBe('Q · Elige una mejora');
         await keyboard.press('KeyQ');
         expect(await cards()).toBe(3);
+        const [first] = await on(({ world }) => world.players.get(0)!.offer);
         await keyboard.press('Digit1');
-        await expect.poll(() => on(({ world }) => world.players.get(0)!.upgrades)).toEqual([Upgrade.HardGrain]);
+        await expect.poll(() => on(({ world }) => world.players.get(0)!.upgrades)).toEqual([first]);
       };
       await page.waitForSelector('#lobby:not([open])');
       await choose();
@@ -398,8 +400,9 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await mouse.click(...(await icon()), { button: 'right' });
     await does(Btn.Use);
     expect([await cards(), me.upgrades]).toEqual([3, []]);
+    const [, second] = me.offer;
     await mouse.click(...(await icon()));
-    await expect.poll(() => me.upgrades).toEqual([Upgrade.LongEmber]);
+    await expect.poll(() => me.upgrades).toEqual([second]);
     expect([await cards(), pressed]).toEqual([0, 0]);
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   });

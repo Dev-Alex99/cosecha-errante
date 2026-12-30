@@ -157,7 +157,7 @@ Todo va por lo que le queda, no por lo que lleva: así Paciencia solo alarga el 
 | Recibir un golpe | 3 | 400 ms sin poder recibir otro |
 | Caer, levantarse | 4 | Levantar a otro tarda 2,5 s; solo, 9 s |
 
-Los jefes, por diseñar: avisos de 800 a 1200 ms.
+Los jefes avisan de 800 a 1200 ms. El dibujo de la Reina es provisional hasta #101.
 
 ## Biomas
 

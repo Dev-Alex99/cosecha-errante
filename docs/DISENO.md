@@ -79,7 +79,7 @@ Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esp
 Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto.
 
 ## La última noche: la que hay que superar
-Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera un momento. Ahora el camino acaba en **un paso entre montañas**, donde la bestia se para a esperar. **La noche que cae con ella allí es la última: al amanecer se gana.**
+Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera un momento. Ahora el camino acaba en **un paso entre montañas**, donde la bestia se para a esperar. **La noche que cae con ella allí es la última, y no amanece hasta que cae su jefe.**
 
 - **Quien llega de noche no gana con ese amanecer.** Hay que superar entera una noche que empiece en el paso.
 - **La espera no es un castigo.** Parada come igual que andando, así que hay que seguir cosechando y dándole de comer; de día es también cuando se llena el almacén y se abren nidos. Si se queda sin comida, pierde vida como siempre.
@@ -89,7 +89,21 @@ Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera
 - **Frenar a propósito no compensa.** Por cada noche de más, lo que viene por el borde crece 2,5 veces.
 - **Se nota sin leer.** Un minuto antes de llegar, un cuerno y las primeras rocas. Al llegar, la bestia frena, clava las patas y llama, y entre dos pilares con un sol tallado se ve por dónde se sale. La barra pasa a enseñar lo que falta para la noche, con una luna al final, y luego para el amanecer, con un sol. Esa noche el cielo cae rojo, hay ojos en las rocas y la bestia agacha la cabeza.
 - **El amanecer que gana es el premio.** Los soles de los pilares se encienden, la luz barre el caparazón desde la cabeza y deshace a los enemigos que alcanza, vuelan pétalos y la bestia cruza el paso. Los resultados esperan a que se vea.
-- **Aquí vendrá el jefe:** los que declare el juego nacen cuando cae esa noche.
+
+### La Reina del nido
+La bestia abre su corazón para echar raíces, y la Reina ha esperado todo el viaje porque solo puede anidar en un corazón abierto. Trepa cuando cae la última noche. Se la vence con lo aprendido en el viaje: qué disparar, qué cosechar y qué dejar despertar.
+
+- **Come para curarse.** Va al bancal con más plantas maduras y se las come de una en una, en 2,4 s. Cada una le devuelve un 8% de su vida: se ve bajar por su cuerpo, y su barra crece.
+- **Se le puede quitar de la boca.** Cualquier cultivo que la golpee mientras come la interrumpe y la deja aturdida; una piedra, no. También cosechar esa planta delante de ella, que es arriesgado, o que despierte.
+- **Sin plantas no se cura.** Va al corazón y lo muerde. Cosechar antes de que llegue es dejarla sin comida; dejar algunas es saber dónde estará.
+- **Las plantas despiertas van contra ella** antes que contra nadie si la tienen cerca, y su coraza no las frena. Es la única noche en que dejarlas despertar puede ser el plan.
+- **Con su coraza, una piedra le quita 2 y no 5.** Derribarla solo con la honda no da tiempo.
+- **A quien se acerca lo avisa durante un segundo:** se alza, un círculo rojo dice hasta dónde llega, y golpea el suelo a su alrededor.
+- **Con cada cuarto de vida que pierde se esconde** y vuelve a subir por otro lado, así que no se la vence de una sola descarga.
+- **A los 45 s deja de comer** y va a por el corazón para siempre, aunque tenga gente cerca: solo se para a golpear a las plantas despiertas. Alimentar a la bestia no alarga la pelea sin fin.
+- **Su vida es la de los enemigos cuyo sitio ocupa:** un 40% de los de esa noche, que dejan de venir. No lleva la vida de más que se suma por jugador. En la alta tiene más con una persona y menos con cuatro.
+- **Su mordisco no se reparte entre los que juegan:** hay una sola para todos.
+- **Cuando cae, amanece.** La barra de la travesía enseña lo que le falta, y retrocede si se cura.
 
 En la normal casi todas las partidas llegan al paso el cuarto día, con entre 30 y 60 s para prepararse, y duran unos 7 minutos.
 
@@ -156,7 +170,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 ## Ritmo
 - **Día (60 s):** plantar, regar, cosechar, alimentar.
 - **Noche (45 s):** los parásitos suben al caparazón y van a por el corazón, los cultivos o los jugadores.
-- **Final:** ganas al amanecer de [la última noche](#la-última-noche-la-que-hay-que-superar), que cae cuando la bestia ya está en el paso; pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
+- **Final:** ganas al amanecer de [la última noche](#la-última-noche-la-que-hay-que-superar), que llega cuando cae [la Reina](#la-reina-del-nido); pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
 
 ## Contenido del prototipo
 
@@ -175,7 +189,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 ## Versión 1.0
 - 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-día-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
 - **Bifurcaciones:** cada amanecer el equipo vota por cuál de dos biomas seguir.
-- **La última noche** trae a su jefe.
+- **Cada última noche** traerá al jefe de su bioma. Hoy hay uno, la Reina del nido.
 - **Mutaciones:** más mejoras entre las que ofrece la savia.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.

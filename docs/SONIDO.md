@@ -35,7 +35,7 @@ Sonoridad ya mezclada, antes del limitador. La de un sonido corto es su máximo 
 
 ## El ambiente de cada bioma
 
-Falta: `ambience` es `'missing'` en su ficha, y en todos se oyen los pájaros y los grillos de siempre. Los tres están hechos y no caben en la memoria ([por qué](../wiki/decisions/biome-scenery.md#el-ambiente-no-cupo)).
+Falta: en todos se oyen los pájaros y los grillos de siempre. Los tres ambientes están hechos y no caben en la memoria ([por qué](../wiki/decisions/biome-scenery.md#el-ambiente-no-cupo)).
 
 ## Reglas de mezcla
 

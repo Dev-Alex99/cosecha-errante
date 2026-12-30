@@ -73,7 +73,8 @@ const NORMAL: Bands = {
 /**
  * In the normal difficulty a team of `medio` always wins, and what makes the game a little easier or harder is not seen.
  * Here it loses, but by how much says it. Nothing is a target. The margin is 0.15 times the spread of one game, measured in
- * 2000 on 2026-12-30.
+ * 2000 on 2026-12-30. The gate plays 40 games: of the same rules, 1 of 30 reports fails by chance, and with 20 it was 15 of
+ * 60. With `NIGHT.perDay` 9 or 13, or with `CORN_SHOT.damage` 7, all of them fail.
  */
 const HARD: Bands = {
   medio: [

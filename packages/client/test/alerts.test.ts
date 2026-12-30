@@ -137,7 +137,8 @@ it('el reloj dice qué falta: en el paso, la última noche, y en ella, para gana
   expect(at({ leg: Leg.Pass, night: true })).toBe('Noche 3 · amanece en 20s');
   expect(at({ leg: Leg.LastNight, night: true })).toBe('Última noche · ganas en 20s');
   // There is nowhere to walk to.
-  expect(at({ leg: Leg.LastNight, night: true, food: 0 })).toBe('¡La bestia tiene hambre!');
+  expect(at({ leg: Leg.LastNight, night: true, food: 0 })).toBe('¡Tiene hambre! · ganas en 20s');
+  expect(at({ leg: Leg.Pass, food: 0 })).toBe('¡La bestia tiene hambre!');
   expect(at({ leg: Leg.LastNight, phase: Phase.Won, food: 0 })).toBe('¡Amaneció!');
 });
 

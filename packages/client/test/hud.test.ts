@@ -455,6 +455,8 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
   expect(seen({ leg: Leg.LastNight })).toEqual(['last', 'scaleX(0.5)', 1]);
   expect(document.querySelector('#clock')!.textContent).toMatch(/^Última noche · ganas en \d+s$/);
   expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', 'scaleX(1)', 1]);
+  // Nobody has to feed it any more.
+  expect(see(() => (w.food = 5))).not.toContain('foodLow');
   // Another game.
   expect(seen({ phase: Phase.Playing, leg: Leg.Road, night: false, distance: 0 })).toEqual([undefined, 'scaleX(0)', 0]);
 });

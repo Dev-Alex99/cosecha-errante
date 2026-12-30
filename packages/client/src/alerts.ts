@@ -123,8 +123,10 @@ export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, s
 /** What there is until the sun comes up or goes down, and what that means. `left`: in seconds. */
 export function clockText({ phase, leg, food, night, day }: Snapshot, left: number): string {
   if (phase === Phase.Won) return '¡Amaneció!';
-  if (food <= 0) return leg === Leg.Road ? '¡La bestia no camina: tiene hambre!' : '¡La bestia tiene hambre!';
-  if (leg === Leg.LastNight) return `Última noche · ganas en ${left}s`;
+  if (food <= 0 && leg === Leg.Road) return '¡La bestia no camina: tiene hambre!';
+  // What is left matters more than ever: the bar of the food already says the rest.
+  if (leg === Leg.LastNight) return `${food > 0 ? 'Última noche' : '¡Tiene hambre!'} · ganas en ${left}s`;
+  if (food <= 0) return '¡La bestia tiene hambre!';
   if (leg === Leg.Pass && !night) return `En el paso · la última noche en ${left}s`;
   return `${night ? 'Noche' : 'Día'} ${day} · ${night ? 'amanece' : 'anochece'} en ${left}s`;
 }

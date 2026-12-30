@@ -6,7 +6,6 @@ import {
   Deed,
   Did,
   Difficulty,
-  ENEMIES,
   Ev,
   MOUTH,
   Phase,
@@ -24,6 +23,7 @@ import {
   slingshot,
   eventOf,
   goesOn,
+  hitReach,
   stepFlight,
   stepMover,
   unitsOf,
@@ -302,7 +302,7 @@ export class Game {
 
   private touched({ x, y, struck }: Ghost, { enemies }: Snapshot): EnemyView | undefined {
     for (const e of enemies.values())
-      if (e.id !== struck && canBeHit(e) && Math.hypot(e.x - x, e.y - y) < ENEMIES[e.kind].radius + 4) return e;
+      if (e.id !== struck && canBeHit(e) && Math.hypot(e.x - x, e.y - y) < hitReach(e.kind)) return e;
     return undefined;
   }
 

@@ -46,7 +46,7 @@ describe('la escena de cada planta', () => {
     const plots = [restless(50), restless(40, Crop.Chili), restless(170)];
     run(on, 4, 4.6, () => plots);
     // Right after a beat, whose wave is still on its way.
-    on.draw(4.6, [restless(50), restless(78, Crop.Chili)]);
+    on.draw(4.6, [restless(50), restless(43, Crop.Chili)]);
     on.draw(4.65, plots);
     expect(on.seen(WAKING.wave)).not.toEqual([]);
     expect(on.seen(WAKING.tip)).not.toEqual([]);

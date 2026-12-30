@@ -136,7 +136,7 @@ const VOLCANO: Biome = {
 
 const ICE: Biome = {
   name: 'ice',
-  sky: { dusk: 0x605a92, night: 0x284078, body: 0xd4deff, seconds: 3 },
+  sky: { dusk: 0x44508c, night: 0x284078, body: 0xd4deff, seconds: 3 },
   props: [
     { clip: 'ice.fir', big: true, many: 34 },
     { clip: 'ice.spires', big: true, many: 11, light: { radius: 74, color: 0xa8e8ff, night: 0.62, halo: 0, up: 26 } },

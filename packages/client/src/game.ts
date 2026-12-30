@@ -40,7 +40,7 @@ import {
   type Volley,
   type Snapshot,
 } from '@ce/shared';
-import { isTight, nestText, newsOf, spillText } from './alerts.ts';
+import { biomeText, isTight, nestText, newsOf, plotText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
@@ -214,6 +214,7 @@ export class Game {
     if (before && turned(before, s)) this.onTurn();
     if (s.phase !== this.phase) {
       this.phase = s.phase;
+      this.news.begin();
       // Whoever comes in with the game already started has not seen it chosen.
       if (s.phase === Phase.Playing && this.hard) this.hud.banner('Dificultad alta');
       this.onPhase(s.phase);
@@ -413,6 +414,8 @@ export class Game {
       else this.trigger(e);
     }
     this.showRuns(this.renderTick);
+    const arrival = last.phase === Phase.Playing ? this.news.arrival() : null;
+    if (arrival !== null) this.hud.banner(biomeText(arrival, last.day), 5);
 
     const fade = Math.exp(-dt * 12);
     this.slip.x *= fade;
@@ -489,12 +492,6 @@ export class Game {
           ? 'La bestia está llena'
           : `${E} · ${mealText(this.controls.crop as CropKind, farm.food, s)}`;
     if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop);
-    const p = farm.plots[plot],
-      crop = CROPS[p.crop].name.toLowerCase();
-    if (p.stage === Stage.Empty) return `${E} · Plantar ${name}`;
-    if (p.stage === Stage.Dry) return `${E} · Regar ${crop}`;
-    const restless = p.stage === Stage.Restless;
-    const spill = spillText(unitsOf(p), farm.stock);
-    return `${E} · ${restless ? `¡Arrancar ${crop} ya! (doble)` : `Cosechar ${crop}`}${spill}`;
+    return plotText(farm.plots[plot], farm.stock, name);
   }
 }

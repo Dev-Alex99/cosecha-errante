@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  Biome,
   Btn,
   CORN_SHOT,
   Crop,
@@ -378,6 +379,7 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
   const run = (mine: number[], other: number[]): void =>
     game.updateRun({
       difficulty: Difficulty.Normal,
+      biome: Biome.Forest,
       leader: 0,
       sap: 0,
       players: [

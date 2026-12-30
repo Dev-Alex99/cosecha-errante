@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { BARN, CHILI_CONE, Crop, EnemyKind, Ev, type EnemyView, type Snapshot } from '@ce/shared';
+import { BARN, CHILI_CONE, Crop, EnemyKind, Ev, Stage, type EnemyView, type Snapshot } from '@ce/shared';
 import {
   SAP_NEWS,
   alarmText,
@@ -7,6 +7,7 @@ import {
   nestText,
   newsOf,
   offerText,
+  plotText,
   sapText,
   spillText,
   storeText,
@@ -48,6 +49,15 @@ it('antes de cosechar dice lo que no cabe', () => {
   expect(spillText(3, [BARN - 3, 0, 0])).toBe('');
   expect(spillText(3, [BARN - 1, 0, 0])).toBe(' · caben 1 de 3');
   expect(spillText(3, [BARN, 0, 0])).toBe(' · al suelo: no cabe');
+});
+
+it('junto a una parcela dice qué hará la tecla allí', () => {
+  const says = (stage: number, stock = [0, 0, 0]): string => plotText({ stage, crop: Crop.Corn }, stock, 'chile');
+  expect(says(Stage.Empty)).toBe('E · Plantar chile');
+  expect(says(Stage.Dry)).toBe('E · Regar maíz');
+  expect(says(Stage.Ripe)).toBe('E · Cosechar maíz');
+  expect(says(Stage.Restless)).toBe('E · ¡Arrancar maíz ya! (doble)');
+  expect(says(Stage.Restless, [BARN - 4, 0, 0])).toBe('E · ¡Arrancar maíz ya! (doble) · caben 4 de 6');
 });
 
 it('junto a un nido cerrado dice qué lo abre, solo de día', () => {

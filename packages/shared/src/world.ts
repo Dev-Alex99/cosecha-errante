@@ -7,15 +7,19 @@ import {
   PICKUP,
   PLAYER,
   PLOTS_OPEN,
+  ROUTE,
   Stage,
   roomIn,
   sec,
+  type Route,
 } from './config.ts';
 import {
+  Biome,
   CROPS,
   ENEMIES,
   LOOT,
   canBeHit,
+  type BiomeId,
   type CropKind,
   type EnemyDef,
   type EnemyKind,
@@ -35,8 +39,10 @@ import {
   type Projectile,
 } from './entities.ts';
 import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
+import { mix } from './random.ts';
 import { computeStats, type PlayerStats } from './stats.ts';
 import { isContent, stepBeast } from './systems/beast.ts';
+import { biomeOn } from './systems/biomes.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
@@ -56,6 +62,9 @@ export class World {
   night = false;
   clock = 0;
   difficulty: Difficulty = Difficulty.Normal;
+  route: Route = ROUTE;
+  /** Where the beast walks today. */
+  biome: BiomeId = Biome.Forest;
   beastHp: number = BEAST.hp;
   food: number = BEAST.foodStart;
   /** Whether it is content with what it has: see `BEAST.content`. */
@@ -79,9 +88,12 @@ export class World {
   private readonly bodies: Player[] = [];
   private readonly wave: Wave = { budget: 0, timer: 0, worked: 0, laid: 0, opened: 0 };
   private nextId = 1;
+  /** What the game was made from: only what must not depend on how it is played reads it. */
+  readonly seed: number;
   private rngState: number;
 
   constructor(seed = 1) {
+    this.seed = seed;
     this.rngState = seed >>> 0 || 1;
   }
 
@@ -153,9 +165,15 @@ export class World {
     if (this.phase !== Phase.Playing) this.difficulty = difficulty;
   }
 
+  /** Before the game starts. Nobody asks for it yet: it is for the bots, the tests and whoever starts another one. */
+  setRoute(route: Route): void {
+    if (this.phase === Phase.Lobby) this.route = route;
+  }
+
   start(): void {
     if (this.phase !== Phase.Lobby) return;
     this.phase = Phase.Playing;
+    this.biome = biomeOn(this.route, this.seed, this.day);
     layNests(this, this.wave);
   }
 
@@ -355,12 +373,9 @@ export class World {
     return this.nextId;
   }
 
-  /** mulberry32: aleatoriedad con semilla, para que las pruebas sean repetibles. */
+  /** Aleatoriedad con semilla, para que las pruebas sean repetibles. */
   random(): number {
     this.rngState = (this.rngState + 0x6d2b79f5) >>> 0;
-    let t = this.rngState;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return mix(this.rngState);
   }
 }

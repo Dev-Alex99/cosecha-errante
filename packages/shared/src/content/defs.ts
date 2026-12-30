@@ -135,4 +135,14 @@ export interface UpgradeDef {
   stats: Partial<PlayerStats>;
 }
 
+/** One rule of the farm that is another way while the beast walks there. */
+export interface BiomeDef {
+  name: string;
+  /** What changes, in a few words for the players. Null where everything is as always. */
+  rule: string | null;
+  /** What a plant takes to grow, and what it stays ripe before it gets restless: times what the file of its crop says. */
+  grow: number;
+  ripe: number;
+}
+
 export type EnemyDef = ParasiteDef | AwakenedDef | BossDef | NestDef;

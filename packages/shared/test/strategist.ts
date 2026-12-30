@@ -15,6 +15,7 @@ import {
   Stage,
   angleDiff,
   computeStats,
+  paceOf,
   sec,
   type Enemy,
   type Player,
@@ -50,7 +51,7 @@ const LAST = 4;
 /** Seconds of food that must be left over to wait for a ripe plant. */
 const HOLD = 12;
 /** Seconds of food and units in the store that must be left over to break a nest. */
-const CALM = 22;
+const CALM = 10;
 const ARMED = 3;
 /** Plants waiting for one player over which some of them would wake up. */
 const PILE = 3;
@@ -400,7 +401,7 @@ class Strategist {
     // With the store full a plant is one more shelf, until it is about to wake up.
     if (restless) return w.room() >= units || t > patience - sec(LAST);
     if (w.room() < units) return false;
-    const wait = ripe - t;
+    const wait = (ripe - t) / paceOf(w, stage);
     const dark = w.night ? foes.length > 2 * w.activePlayers() : DAY_TICKS - w.clock < wait + sec(5);
     const unarmed = w.night && sum(w.stock) < 3;
     return piling || dark || unarmed || secondsOfFood(w) * sec(1) < wait + sec(HOLD);

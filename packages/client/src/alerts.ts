@@ -1,5 +1,6 @@
 import {
   BARN,
+  BIOMES,
   CHILI_CONE,
   CROPS,
   Crop,
@@ -8,9 +9,13 @@ import {
   Ev,
   PICKUP,
   SAP,
+  Stage,
   TICK_RATE,
   roomIn,
+  unitsOf,
+  type BiomeId,
   type GameEvent,
+  type PlotView,
   type Snapshot,
 } from '@ce/shared';
 import { ENEMY_CARDS } from './entities/index.ts';
@@ -49,6 +54,16 @@ export function spillText(units: number, stock: readonly number[]): string {
   return room === 0 ? ' · al suelo: no cabe' : ` · caben ${room} de ${units}`;
 }
 
+/** Next to a plot, with that crop in the hand. */
+export function plotText(plot: Pick<PlotView, 'stage' | 'crop'>, stock: readonly number[], inHand: string): string {
+  const key = keyName('interact'),
+    crop = CROPS[plot.crop].name.toLowerCase();
+  if (plot.stage === Stage.Empty) return `${key} · Plantar ${inHand}`;
+  if (plot.stage === Stage.Dry) return `${key} · Regar ${crop}`;
+  const what = plot.stage === Stage.Restless ? `¡Arrancar ${crop} ya! (doble)` : `Cosechar ${crop}`;
+  return `${key} · ${what}${spillText(unitsOf(plot), stock)}`;
+}
+
 /** For whoever sees the first one of the game: where it came from and what it is for. */
 export const SAP_NEWS = `Las plantas despiertas dejan savia al morir. Con ${SAP.opens[0]}, cada uno elige una mejora`;
 /** The first time that what the beast is given makes it content. */
@@ -80,6 +95,10 @@ export function nestText(
   if (crop === Crop.Corn || stock[crop] === 0) return 'Nido: ábrelo con chile o calabaza';
   return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
 }
+
+/** Where the beast walks that day and what is another way there. */
+export const biomeText = (biome: BiomeId, day: number): string =>
+  `Día ${day} · ${BIOMES[biome].name}: ${BIOMES[biome].rule ?? 'las plantas crecen como siempre'}`;
 
 /** What is said in large letters about something that happens, and for how many seconds. */
 export function newsOf({ type, a }: GameEvent, night: boolean): [text: string, seconds?: number] | null {

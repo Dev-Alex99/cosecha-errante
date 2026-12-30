@@ -7,6 +7,7 @@ import {
   HEART_RADIUS,
   MAX_ENEMIES,
   MOUTH,
+  NIGHT_TICKS,
   PICKUP,
   PLAYER,
   PLOTS,
@@ -14,7 +15,7 @@ import {
   Stage,
   sec,
 } from './config.ts';
-import { CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
+import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
 import { openPlots } from './systems/plots.ts';
 import { World } from './world.ts';
 
@@ -221,6 +222,19 @@ export const SCENARIOS = {
       fillStore(w);
       plantAll(w);
       surround(w, 18, 0.3, 0.6, HORDE);
+    },
+  },
+
+  /** Dawn breaks after half a second, and the beast is no longer in the forest: some plants are halfway through a stage. */
+  amanecer: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 1, NIGHT_TICKS - sec(0.5));
+      w.route = Biome.Volcano;
+      fillStore(w);
+      plantAll(w);
     },
   },
 

@@ -61,6 +61,7 @@ const CHILI = 'packages/shared/src/content/enemies/awakened-chili.ts';
 const CARDS = 'client/src/entities/index.ts';
 const ENTITIES = 'packages/shared/src/entities.ts';
 const REGISTRY = 'shared/src/content/index.ts';
+const VOLCANO = 'shared/src/content/biomes/volcano.ts';
 const TICK_LINE = '  [Parasite.Tick]: tick,\n';
 
 /** The protocol of a copy of shared with those changes. */
@@ -86,6 +87,7 @@ describe('a tab that was open before a deploy', () => {
     ['boss', [IDS, 'Boss = {', 'Boss = { New: 99,']],
     ['shot', [IDS, 'Shot = {', 'Shot = { New: 99,']],
     ['upgrade', [IDS, 'Upgrade = {', 'Upgrade = { New: 99,']],
+    ['biome', [IDS, 'Biome = {', 'Biome = { New: 99,']],
     ['state of an enemy', [CHILI, 'walk: {},', 'walk: {}, New: {},']],
   ])('is told to reload if the server has a new %s, without raising any number', async (name, ...changes) => {
     const server = await protocolWith(name, ...changes);
@@ -126,6 +128,12 @@ describe('an id does not compile', () => {
     ['a boss without its file or its card', broken([IDS, 'Boss = {', 'Boss = { New: 99,']), [CARDS, REGISTRY]],
     ['a shot without its file or its card', broken([IDS, 'Shot = {', 'Shot = { New: 99,']), [CARDS, REGISTRY]],
     ['an upgrade without its file', broken([IDS, 'Upgrade = {', 'Upgrade = { New: 99,']), [CARDS, REGISTRY]],
+    ['a biome without its file', broken([IDS, 'Biome = {', 'Biome = { New: 99,']), [REGISTRY]],
+    [
+      'a biome without what the players are told of it',
+      broken([`packages/${VOLCANO}`, '  rule: ', '  // ']),
+      [VOLCANO],
+    ],
     [
       'an awakened plant without its crop, its file or its card',
       broken([IDS, 'Awakened = {', 'Awakened = { New: 99,']),

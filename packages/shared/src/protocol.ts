@@ -1,5 +1,5 @@
 import { isDifficulty, type Difficulty } from './config.ts';
-import { Crop, ENEMIES, EnemyKind, Shot, Upgrade, isUpgrade, type UpgradeId } from './content/index.ts';
+import { Biome, Crop, ENEMIES, EnemyKind, Shot, Upgrade, isUpgrade, type UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import type { RunState } from './run.ts';
 
@@ -12,7 +12,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 13;
+const FORMAT = 14;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -27,7 +27,7 @@ const STATES = Object.entries(ENEMIES).map(([kind, { states }]) => [kind, Object
  * What client and server compare. It changes by itself with every id and every state of an enemy, so a tab opened before
  * a deploy is told to reload instead of receiving content it does not have.
  */
-export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade, STATES]))}`;
+export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade, Biome, STATES]))}`;
 
 /** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
 export const SEAT_GRACE_MS = 45_000;

@@ -120,9 +120,10 @@ export class GameHost {
   private restart(): void {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
     // El tick sigue subiendo para no romper la interpolación de los clientes.
-    const { tick, players, difficulty } = this.world;
+    const { tick, players, difficulty, route } = this.world;
     this.world = new RecordedWorld(this.newSeed(), tick, this.snapshotEvery);
     this.world.setDifficulty(difficulty);
+    this.world.setRoute(route);
     for (const id of this.seats.keys()) {
       this.world.addPlayer(id);
       this.world.setAbsent(id, players.get(id)?.absent ?? false);

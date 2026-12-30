@@ -1,5 +1,5 @@
 import type { Difficulty } from './config.ts';
-import type { UpgradeId } from './content/index.ts';
+import type { BiomeId, UpgradeId } from './content/index.ts';
 import { Phase } from './entities.ts';
 import type { World } from './world.ts';
 
@@ -10,6 +10,8 @@ import type { World } from './world.ts';
  */
 export interface RunState {
   difficulty: Difficulty;
+  /** Where the beast walks today: its rule is another one in each place. */
+  biome: BiomeId;
   /** The player who can change the difficulty while nobody plays. */
   leader: number;
   /** Collected by the team: `SAP` says what each amount opens. */
@@ -25,6 +27,7 @@ export function runState(w: World, leader: number): RunState {
   const ended = w.phase === Phase.Won || w.phase === Phase.Lost;
   return {
     difficulty: w.difficulty,
+    biome: w.biome,
     leader,
     sap: w.sap,
     players: Array.from(w.players.values(), ({ id, upgrades, offer, kills }) => ({

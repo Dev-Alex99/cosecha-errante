@@ -1,5 +1,6 @@
 import {
   BEAST,
+  BIOMES,
   Btn,
   CROPS,
   Crop,
@@ -12,6 +13,7 @@ import {
   Phase,
   Shot,
   Stage,
+  type BiomeId,
   type Enemy,
   type PlayerInput,
   type Projectile,
@@ -65,6 +67,9 @@ export interface Usage {
   /** The same as `idle`, by night. */
   idleAtNight: number;
   together: number;
+  /** Days spent in each biome, also the one that was not over, and where the last night fell. Null if none did. */
+  days: number[];
+  lastNight: BiomeId | null;
 }
 
 /** Two of them fit on the same screen from much further: this is helping each other. */
@@ -116,6 +121,8 @@ export function measure(w: World): Usage {
     idle: 0,
     idleAtNight: 0,
     together: 0,
+    days: Object.values(BIOMES).map(() => 0),
+    lastNight: null,
   };
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
@@ -165,6 +172,7 @@ export function measure(w: World): Usage {
       usage.harvested[stages[plot] === Stage.Restless ? 'restless' : 'ripe'] += total(w.stock) - units + Number(shot);
   };
 
+  let today = 0;
   const spend = (): void => {
     const here = [...w.players.values()].filter((p) => !p.absent && !p.downed);
     const busy = here.filter(({ id }) => w.tick - (active.get(id) ?? 0) < STILL).map(({ mover }) => mover);
@@ -203,6 +211,9 @@ export function measure(w: World): Usage {
     const falls = [...w.players.values()].map((p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }));
     step();
     if (!playing) return;
+    if (w.day !== today) usage.days[w.biome]++;
+    today = w.day;
+    if (w.night) usage.lastNight = w.biome;
 
     const flying = new Map(shots.length > 0 ? w.projectiles.map(({ id, struck }) => [id, struck]) : []);
     const landed = shots

@@ -1,4 +1,5 @@
 import {
+  Biome,
   Crop,
   Deed,
   ENEMIES,
@@ -6,6 +7,7 @@ import {
   PLOTS,
   SHOTS,
   Stage,
+  isBiome,
   isCrop,
   isUpgrade,
   type RunState,
@@ -51,6 +53,7 @@ export function onlyKnown(s: Snapshot): Snapshot {
 export function onlyKnownRun({ players, ...run }: RunState): RunState {
   return {
     ...run,
+    biome: isBiome(run.biome) ? run.biome : Biome.Forest,
     players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })),
   };
 }

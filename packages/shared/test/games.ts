@@ -1,5 +1,6 @@
 import {
   Btn,
+  DRAWN,
   Difficulty,
   EnemyKind,
   GameHost,
@@ -14,6 +15,7 @@ import {
   type Player,
   type PlayerInput,
   type Recording,
+  type Route,
   type World,
 } from '../src/index.ts';
 import { botInput } from './bot.ts';
@@ -39,6 +41,8 @@ export interface GameSetup {
   style: Style;
   /** Plays the game after a restart: nobody defends the one before, and the clock goes on from there. */
   restarted: boolean;
+  /** Where it goes through, if it is not where the games people play do. */
+  route?: Route;
 }
 
 /** One game for each seed, from 1, and each number of players. */
@@ -57,6 +61,9 @@ export const GAMES: readonly GameSetup[] = [
   ...games('away', 3),
   // The first one where someone takes the body of who left while down.
   { style: 'away', players: 1, seed: 5, restarted: false },
+  // Each one walks through every biome.
+  { style: 'team', players: 1, seed: 4, restarted: false, route: DRAWN },
+  { style: 'chaos', players: 3, seed: 1, restarted: true, route: DRAWN },
 ];
 
 /** Ticks of play in the lobby, before the start. */
@@ -157,11 +164,12 @@ function comeAndGo(host: GameHost, seq: number): void {
 
 /** `each` runs after every tick of the game, before the host sends the events and clears them. */
 export function recordGame(
-  { players, seed, style, restarted }: GameSetup,
+  { players, seed, style, restarted, route }: GameSetup,
   each: (w: World) => void = () => {},
 ): Recording {
   const host = new GameHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
+  if (route !== undefined) host.world.setRoute(route);
   if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
   if (restarted) {
     host.command(0, { t: 'start' });

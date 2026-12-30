@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  Biome,
   Btn,
   CROPS,
   Crop,
@@ -15,6 +16,7 @@ import {
   TICK_RATE,
   decodeSnapshot,
   encodeSnapshot,
+  sec,
   type World,
 } from '../src/index.ts';
 import { SCENARIOS, buildWorld, type ScenarioName } from '../src/scenarios.ts';
@@ -166,6 +168,15 @@ describe('escenarios', () => {
     expect(new Set(players.map((m) => `${Math.sign(m.x)} ${Math.sign(m.y)}`)).size).toBe(MAX_PLAYERS);
     for (const m of players) expect(Math.hypot(m.x, m.y)).toBeGreaterThan(40);
     for (const m of players) expect(Math.hypot(m.x, m.y)).toBeLessThan(80);
+  });
+
+  it('en amanecer empieza el día 2 en otro bioma, con plantas a mitad de cada fase', () => {
+    const w = buildWorld(SCENARIOS.amanecer);
+    expect([w.day, w.night, w.biome]).toEqual([1, true, Biome.Forest]);
+    for (let i = 0; i < 15; i++) w.step();
+    expect([w.day, w.night, w.biome]).toEqual([2, false, Biome.Volcano]);
+    for (const stage of [Stage.Growing, Stage.Ripe])
+      expect(w.plots.some((plot) => plot.stage === stage && plot.t > sec(2))).toBe(true);
   });
 
   it('en anochecer cae la noche a los quince ticks, con enemigos ya en el prado', () => {

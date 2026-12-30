@@ -65,6 +65,13 @@ it('lo que crece en la hierba deja libres las parcelas y es siempre lo mismo', (
   for (const { x, y } of all) {
     expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(1);
     expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 14 && Math.abs(y - plot.y) < 12)).toBe(false);
+    // Nor on a path, whether it is already open or not.
+    for (const [x0, y0, x1, y1] of TRAILS) {
+      const [left, right] = [Math.min(x0, x1), Math.max(x0, x1)];
+      const [top, bottom] = [Math.min(y0, y1), Math.max(y0, y1)];
+      const gap = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+      expect(gap).toBeGreaterThan(14);
+    }
   }
 });
 

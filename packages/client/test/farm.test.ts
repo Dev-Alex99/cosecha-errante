@@ -71,6 +71,9 @@ describe('un bancal que se abre', () => {
           paths: trails.map(({ steps }) => steps.findIndex((step) => shown.some((s) => s.texture === step))),
           soils: PLOTS.flatMap((plot, i) => (shown.some((s) => at(s, plot)) ? [i] : [])),
           hems: shown.filter((s) => s.anchor.y > 0.6).length,
+          /** Which way each one looks. */
+          turned: shown.filter((s) => s.anchor.y > 0.6).map((s) => Math.sign(s.scale.x)),
+          at: shown.filter((s) => trails.some(({ steps }) => steps.includes(s.texture))).map(({ x }) => x),
           breaking: bodies.children.filter((s) => s.visible).length,
         };
       },
@@ -84,6 +87,8 @@ describe('un bancal que se abre', () => {
     const { see } = scenery();
     expect(see(0, many(12))).toMatchObject({ paths: [-1, -1, -1], soils: upTo(12), hems: 0, breaking: 0 });
     expect(see(1, many(18))).toMatchObject({ paths: [1, 1, -1], soils: upTo(18), hems: 4, breaking: 0 });
+    // Each path in its place, and what grows at both ends does not look the same way.
+    expect(see(1, many(18))).toMatchObject({ at: [4, 5], turned: [1, -1, 1, -1] });
     // Another game, with fewer.
     expect(see(2, many(12))).toMatchObject({ paths: [-1, -1, -1], soils: upTo(12), hems: 0 });
   });
@@ -107,6 +112,9 @@ describe('un bancal que se abre', () => {
     farm.open(4);
     expect(see(BED_EVERY - 0.5, many(18)).paths).toEqual([expect.any(Number), -1, -1]);
     expect(see(BED_EVERY + 0.5, many(18)).paths[1]).toBe(0);
+    // A game with fewer that starts right then leaves nothing halfway.
+    see(BED.after[0] + 2, many(18));
+    expect(see(BED.after[0] + 2, many(12))).toMatchObject({ hems: 0, breaking: 0 });
     const plots = many(18);
     plots[17] = { ...EMPTY, stage: Stage.Dry };
     expect(see(0.5, plots).soils).toContain(17);

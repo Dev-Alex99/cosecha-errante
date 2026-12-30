@@ -13,7 +13,16 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { frameAt, lengthOf } from '../src/art/timeline.ts';
-import { BEAST_GESTURES, BREATH, DUST, SPARKS, SWALLOWS, heart, type Reaction } from '../src/entities/beast.ts';
+import {
+  BEAST_CLIPS,
+  BEAST_GESTURES,
+  BREATH,
+  DUST,
+  SPARKS,
+  SWALLOWS,
+  heart,
+  type Reaction,
+} from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import { Beast } from '../src/render/beast.ts';
@@ -52,9 +61,14 @@ const see = (change: object = {}): Snapshot => {
   const w = new World(1);
   w.addPlayer(0);
   w.start();
-  Object.assign(w, change);
+  // Neither hungry nor content.
+  Object.assign(w, { food: 40, content: false }, change);
   return decodeSnapshot(encodeSnapshot(w));
 };
+/** The clips of its head. */
+const HEADS = Object.fromEntries(
+  [...Object.values(BEAST_CLIPS), ...Object.values(BEAST_GESTURES)].map((clip) => [clip.clip, clip]),
+);
 /** What its head and its heart look like. */
 function draw(s: Snapshot | null, seconds = 0.1): string[] {
   scene.time += seconds;
@@ -100,6 +114,119 @@ it('mientras come o se queja, eso es lo que hace su cabeza', () => {
     expect(expected.length).toBeGreaterThan(1);
     expect(shown).toEqual(expect.arrayContaining(expected));
   }
+});
+
+const CONTENT = { food: 60, content: true };
+/** What is seen of its shell and of its head, apart from the head itself. */
+const flowers = (): string[] => [...new Set(asked)].filter((name) => /bloom|crown/.test(name));
+const OPEN = ['bloom.whiteSway', 'bloom.pinkSway', 'bloom.goldSway'];
+
+it('contenta, su caparazón florece desde el corazón, y al dejar de estarlo se cierra hacia él', () => {
+  draw(see());
+  expect(flowers()).toEqual([]);
+  const s = see(CONTENT);
+  draw(s);
+  // Not while it is still on its way to its mouth.
+  draw(s, (SWALLOWS - 1) / TICK_RATE);
+  expect(flowers()).toEqual([]);
+  /** How far from the heart there are flowers. */
+  const reach = (): number[] => {
+    const petals = new Set(
+      [...packed]
+        .flatMap(([name, { layers }]) => (name.startsWith('bloom') ? (layers.body ?? []) : []))
+        .map((f) => f?.texture),
+    );
+    const seen = (scene.layers.land.children as Sprite[]).filter((one) => one.visible && petals.has(one.texture));
+    return seen.map(({ x, y }) => Math.hypot(x, y));
+  };
+  const spread: number[][] = [];
+  for (let i = 0; i < 40; i++) {
+    draw(s, 0.05);
+    spread.push(reach());
+  }
+  const [some, all] = [spread[9], spread[39]];
+  expect(some.length).toBeGreaterThan(0);
+  expect(some.length).toBeLessThan(all.length);
+  // Nobody opens before those that are closer.
+  expect(all.filter((far) => far < Math.max(...some))).toHaveLength(some.length - 1);
+  expect(all.length).toBeGreaterThan(20);
+  expect(flowers()).toEqual(expect.arrayContaining([...OPEN, 'beast.crown']));
+
+  const sad = see();
+  for (let i = 0; i < 16; i++) draw(sad, 0.05);
+  const left = reach();
+  expect(left.length).toBeLessThan(all.length);
+  expect(Math.max(...left)).toBeLessThan(Math.max(...all));
+  for (let i = 0; i < 40; i++) draw(sad, 0.05);
+  expect([reach(), flowers()]).toEqual([[], []]);
+});
+
+it('florece cuando empieza la partida, sigue así si llega y no si muere', () => {
+  const after = (phase: number): boolean => {
+    const s = see({ ...CONTENT, phase });
+    draw(s);
+    for (let i = 0; i < 60; i++) draw(s, 0.05);
+    return flowers().length > 0;
+  };
+  expect([Phase.Lobby, Phase.Playing, Phase.Won, Phase.Lost].map(after)).toEqual([false, true, true, false]);
+  draw(null);
+  for (let i = 0; i < 60; i++) draw(null, 0.05);
+  expect(flowers()).toEqual([]);
+});
+
+it('las flores de su cabeza van con ella, haga lo que haga', () => {
+  const s = see(CONTENT);
+  for (let i = 0; i < 60; i++) draw(s, 0.05);
+  const frames = (is: (name: string) => boolean): Set<Texture | undefined> =>
+    new Set([...packed].flatMap(([name, { layers }]) => (is(name) ? layers.body! : [])).map((frame) => frame?.texture));
+  const crowns = frames((name) => name === 'beast.crown');
+  const heads = frames((name) => name in HEADS);
+  /** Where the sheet on which it was drawn starts. */
+  const corner = (of: Set<Texture | undefined>): Point => {
+    const { x, y, anchor, texture } = (scene.layers.land.children as Sprite[]).find(
+      (one) => one.visible && of.has(one.texture),
+    )!;
+    return new Point(x - anchor.x * texture.width, y - anchor.y * texture.height);
+  };
+  const [crown, head] = [corner(crowns), corner(heads)];
+  const places = new Set<number>();
+  for (const reaction of ['eat', 'pain', 'sigh'] as const) {
+    beast.react(reaction);
+    for (let i = 0; i < 8; i++) {
+      draw(s, 0.11);
+      const [flowers, face] = [corner(crowns), corner(heads)];
+      places.add(face.y);
+      // Each is drawn on a whole pixel.
+      expect(Math.abs(flowers.x - crown.x - (face.x - head.x))).toBeLessThanOrEqual(1);
+      expect(Math.abs(flowers.y - crown.y - (face.y - head.y))).toBeLessThanOrEqual(1);
+    }
+  }
+  expect(places.size).toBeGreaterThan(1);
+});
+
+it('primero acaba lo que mastica y luego dice que está contenta', () => {
+  const s = see(CONTENT);
+  const head = (): string => draw(s, 0.1).find((name) => name !== 'beast.walk' && name.startsWith('beast.'))!;
+  draw(s);
+  beast.react('eat');
+  expect(head()).toBe('beast.eat');
+  beast.react('pleased');
+  expect(head()).toBe('beast.eat');
+  draw(s, 1);
+  expect(head()).toBe('beast.pleased');
+  draw(s, 5);
+  expect(head()).toBe('beast.content');
+  // At once if its mouth is empty.
+  beast.react('pleased');
+  expect(head()).toBe('beast.pleased');
+  // It has already stopped being so: there is nothing left to say.
+  draw(s, 5);
+  beast.react('eat');
+  beast.react('pleased');
+  beast.react('sigh');
+  expect(head()).toBe('beast.sigh');
+  draw(s, 5);
+  expect(head()).toBe('beast.content');
 });
 
 it('come o se queja una vez, y luego sigue con lo que hacía', () => {

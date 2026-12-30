@@ -409,6 +409,38 @@ input[type='range'] {
 .bar.food i {
   background: #e59a3c;
 }
+/* What each amount of food gives: past its line, the flower opens and the arrows light up. */
+.bar.food b {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 2px solid var(--ink);
+  z-index: 1;
+}
+.bar.food b > canvas,
+#fast::after {
+  position: absolute;
+  left: 3px;
+  top: 1px;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.bar.food b > canvas {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+#fast::after {
+  content: '»';
+  font-size: 1.2rem;
+  line-height: 15px;
+  color: var(--paper);
+}
+.bar.food b.on > canvas,
+#fast.on::after {
+  opacity: 1;
+  filter: none;
+}
 .bar.me i {
   background: var(--green);
 }

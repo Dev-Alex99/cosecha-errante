@@ -1,7 +1,7 @@
 import { Texture, TextureSource } from 'pixi.js';
 import { beforeEach, expect, it } from 'vitest';
 import { ARENA_RX, ARENA_RY, BED_PLOTS, HEART_RADIUS, PLOTS, PLOTS_OPEN } from '@ce/shared';
-import { scattered, TRAILS } from '../src/art/land.ts';
+import { flowering, scattered, TRAILS } from '../src/art/land.ts';
 import { lantern } from '../src/entities/land.ts';
 import { Lanterns } from '../src/render/lanterns.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -86,4 +86,16 @@ it('un camino llega hasta cada bancal que se abre con el equipo, sin pisarlo ni 
     // Under its edge at most.
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(-2);
   });
+});
+
+it('las flores de la bestia contenta no estorban en las parcelas ni en el corazón, y van de dentro afuera', () => {
+  const all = flowering();
+  expect(all.length).toBeGreaterThan(20);
+  expect(all.map(({ far }) => far)).toEqual(all.map(({ x, y }) => Math.hypot(x, y)).toSorted((a, b) => a - b));
+  for (const [i, { x, y }] of all.entries()) {
+    expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(0.95);
+    expect(Math.hypot(x, y)).toBeGreaterThan(HEART_RADIUS + 10);
+    expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 20 && Math.abs(y - plot.y) < 18)).toBe(false);
+    for (const other of all.slice(0, i)) expect(Math.hypot(other.x - x, other.y - y)).toBeGreaterThan(20);
+  }
 });

@@ -1,7 +1,7 @@
 import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
 import { noise } from '../paint.ts';
 import { INK, RAMPS, type Ramp } from '../palette.ts';
-import { around, burst, wave } from '../parts.ts';
+import { PETALS, around, blossom, burst, wave } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
 
 // The head of the beast, looking ahead and with one big eye for whoever lives on its back. It is one single picture: its
@@ -127,8 +127,10 @@ interface Look {
   look?: readonly [number, number];
   /** How much of its eye the lid covers, from 0 to 1. */
   lid?: number;
+  /** How much of it its cheek covers from below, from 0 to 1: it is pleased. */
+  smile?: number;
 }
-function eye({ look = [0.5, 0], lid = 0.25 }: Look): Sketch {
+function eye({ look = [0.5, 0], lid = 0.25, smile = 0 }: Look): Sketch {
   const on = blank();
   if (lid >= 1) return on;
   const { x, y } = EYE;
@@ -137,7 +139,13 @@ function eye({ look = [0.5, 0], lid = 0.25 }: Look): Sketch {
   on.ball(px, py, 3.2, 5.8, [INK]).ball(px - 3.4, py - 3.2, 1.9, 1.5, [LINEN[4]]);
   // The lid comes down over it, and keeps its line below.
   const edge = Math.floor(y - 9 + lid * 18);
-  return on.repaint((color, _, row) => (row < edge ? null : row === edge ? INK : color));
+  on.repaint((color, _, row) => (row < edge ? null : row === edge ? INK : color));
+  if (smile <= 0) return on;
+  // Its cheek comes up round, higher in the middle.
+  return on.repaint((color, column, row) => {
+    const cheek = Math.floor(y + 10 - smile * 13 + ((column - x) / 11) ** 2 * 6);
+    return row > cheek ? null : row === cheek ? INK : color;
+  });
 }
 
 // Its contour goes with it, and not around what shines: with fire over it, each frame would be another picture.
@@ -208,6 +216,27 @@ function clip(poses: readonly Pose[], times: Omit<ClipDrawing, 'legs' | 'body' |
     glow: poses.map(shine),
   };
 }
+
+/** The flowers of its moss, which open when it is content. They go over its head wherever it is. */
+function crown(open: number): Sketch {
+  const on = blank();
+  for (const [i, [dx, dy]] of [
+    [8, -33],
+    [16, -25],
+    [24, -38],
+    [33, -29],
+    [41, -37],
+    [42, -22],
+    [51, -33],
+    [59, -27],
+    [27, -17],
+  ].entries()) {
+    const grown = Math.min(1.15, open * 1.5 - (i % 3) * 0.2);
+    if (grown > 0) blossom(on, X + dx, Y + dy, grown, [PETALS.white, PETALS.pink, PETALS.gold][i % 3]);
+  }
+  return on.contour(GRASS[0]);
+}
+
 const cycle = (count: number, pose: (turn: number, frame: number) => Pose): Pose[] =>
   Array.from({ length: count }, (_, i) => pose(i / count, i));
 /** Its eye closes for a moment, once in each turn. */
@@ -232,6 +261,18 @@ export default {
     trot: clip(
       cycle(12, (turn) => ({ dx: wave(turn * 2) * 5 + 2, dy: wave(turn) * 6 - 2, lid: 0.12, look: [1, 0], open: 3 })),
       { ticks: 4, loop: true },
+    ),
+    /** Content: it sways from side to side with its steps, with its eye half shut and a smile. */
+    content: clip(
+      cycle(12, (turn, i) => ({
+        dx: wave(turn * 2) * 3 + 1,
+        dy: wave(turn) * 6 - 2,
+        lid: blinking(i, 8, 0.3),
+        smile: 0.5,
+        look: [0.4, -0.2],
+        open: 1 + Math.max(0, wave(turn * 2)) * 2,
+      })),
+      { ticks: 5, loop: true },
     ),
     /** In a hurry: it stretches its neck, breathes sparks and looks at nothing but the road. */
     run: clip(
@@ -346,6 +387,40 @@ export default {
       ],
       { ticks: [3, 3, 3, 4, 4] },
     ),
+    /** It likes how it is looked after: it shuts its eye, lifts its head and rocks it. */
+    pleased: clip(
+      [
+        { dx: 1, dy: 3, lid: 0.3, smile: 0.4, look: [-0.8, 0] },
+        { dx: 3, dy: -6, lid: 1, open: 4 },
+        { dx: 6, dy: -10, lid: 1, open: 8 },
+        { dx: 1, dy: -8, lid: 1, open: 6 },
+        { dx: -4, dy: -10, lid: 1, open: 8 },
+        { dx: 1, dy: -8, lid: 1, open: 6 },
+        { dx: 5, dy: -9, lid: 1, open: 7 },
+        { dx: 2, dy: -3, lid: 0.3, smile: 0.6, look: [-0.8, 0], open: 2 },
+      ],
+      { ticks: [4, 3, 7, 4, 7, 4, 6, 5] },
+    ),
+    /** It is no longer content: it lets its breath go, looks back at whoever forgot about it and goes on. */
+    sigh: clip(
+      [
+        { dx: 1, dy: -4, lid: 0.2, look: [0.2, -0.4] },
+        { dx: 0, dy: -5, lid: 0.45, look: [0, 0] },
+        { dx: 3, dy: 5, lid: 0.8, look: [0, 0.6], open: 5 },
+        { dx: 2, dy: 9, lid: 0.7, look: [-0.6, 0.6], open: 3 },
+        { dx: -2, dy: 7, lid: 0.4, look: [-1, 0.2] },
+        { dx: -1, dy: 4, lid: 0.35, look: [-1, 0] },
+      ],
+      { ticks: [4, 7, 5, 8, 14, 5] },
+    ),
+    /** Over any of the others, from the first bud to all of them open. */
+    crown: {
+      ticks: 3,
+      outline: false,
+      body: [0.3, 0.55, 0.8, 1.1, 1].map(crown),
+    },
+    /** On the bar of its food: over this, it is content. */
+    badge: { ticks: 1, outline: false, body: blossom(blank(), X, Y, 1.1, PETALS.white).contour(INK) },
     /** It has eaten and sets off again: it lifts its head and says so. */
     go: clip(
       [

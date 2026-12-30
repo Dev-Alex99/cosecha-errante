@@ -1,5 +1,13 @@
 import { CROPS, ENEMIES, EnemyKind, Ev, Shot, Crop, UPGRADES } from '../../packages/shared/src/index.ts';
-import { BEAST_CLIPS, BEAST_GESTURES, DUST, STEP, beast, heart } from '../../packages/client/src/entities/beast.ts';
+import {
+  BEAST_CLIPS,
+  BEAST_GESTURES,
+  CROWN,
+  DUST,
+  STEP,
+  beast,
+  heart,
+} from '../../packages/client/src/entities/beast.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import {
   CROP_CARDS,
@@ -10,6 +18,7 @@ import {
 } from '../../packages/client/src/entities/index.ts';
 import { BED } from '../../packages/client/src/entities/land.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
+import { FLOWERS, VIGOR } from '../../packages/client/src/entities/land.ts';
 import {
   COMINGS,
   DEED_CARDS,
@@ -100,6 +109,9 @@ export function looks(): Look[] {
   each('Bestia', BEAST_GESTURES);
   add('Bestia', 'step', ofAct(STEP));
   add('Bestia', 'dust', ofClip(DUST));
+  add('Bestia', 'flowers', [CROWN, ...FLOWERS.flat()].flatMap(ofClip));
+  add('Bestia', 'vigor', ofClip(VIGOR));
+  add('Bestia', 'badge', ['beast.badge']);
   for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
   add('Caparazón', 'bed', [BED.breaks, BED.hem]);
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))

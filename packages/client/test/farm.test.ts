@@ -66,7 +66,7 @@ describe('un bancal que se abre', () => {
       /** What is seen those ticks later with that many plots: paths, plots with their earth and what grows around. */
       see: (ticks: number, plots: readonly PlotView[]) => {
         scene.time = 50 + ticks / TICK_RATE;
-        farm.drawPlots({ plots, hintPlot: -1 } as unknown as FrameData);
+        farm.drawPlots({ a: {}, b: {}, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
         const shown = (soil.children as Sprite[]).filter((s) => s.visible);
         return {
           paths: trails.map(({ steps }) => steps.findIndex((step) => shown.some((s) => s.texture === step))),
@@ -138,4 +138,29 @@ describe('un bancal que se abre', () => {
     expect(see(200, plots).breaking).toBeGreaterThan(0);
     expect(see(200, many(12)).breaking).toBe(0);
   });
+});
+
+it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no', () => {
+  const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 0 } as unknown as Scene;
+  const farm = new Farm(scene);
+  const leaves = new Set(clips.get('bloom.vigor')!.layers.glow!.flatMap((frame) => frame?.texture ?? []));
+  const STAGES = [Stage.Growing, Stage.Ripe, Stage.Dry, Stage.Growing];
+  const plots = PLOTS.map((_, i) => ({ stage: STAGES[i] ?? Stage.Empty, crop: Crop.Corn, progress: 0.5 }));
+  /** Over which plots some are seen in a few seconds. */
+  const seen = (a: boolean, b: boolean, t = 1): number[] => {
+    const over = new Set<number>();
+    for (let frame = 0; frame < 200; frame++) {
+      scene.time = frame / 30;
+      const news = (content: boolean, tick: number): Snapshot => ({ content, tick }) as Partial<Snapshot> as Snapshot;
+      farm.drawPlots({ a: news(a, 0), b: news(b, 2), t, plots, hintPlot: -1 } as Partial<FrameData> as FrameData);
+      for (const body of scene.layers.bodies.children as Sprite[])
+        if (body.visible && leaves.has(body.texture))
+          over.add(PLOTS.findIndex(({ x, y }) => x === body.x && y + 6 === body.y));
+    }
+    return [...over].toSorted((x, y) => x - y);
+  };
+  expect(seen(true, true)).toEqual([0, 3]);
+  expect(seen(false, false)).toEqual([]);
+  // When the screen gets there.
+  expect(seen(false, true, 0.2)).toEqual([]);
 });

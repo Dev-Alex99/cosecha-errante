@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BEAST,
   BED_PLOTS,
   Crop,
   ENEMIES,
@@ -236,6 +237,32 @@ describe('la bestia', () => {
     expect(acts(after(w, () => (w.food = 30)))).toEqual(['go']);
   });
 
+  it('se nota cuando se pone contenta y cuando deja de estarlo, y también al empezar', () => {
+    const w = game();
+    expect(acts(after(w, () => (w.content = false)))).toEqual(['sigh']);
+    const again = after(w, () => (w.content = true));
+    expect(acts(again)).toEqual(['pleased']);
+    expect(again[0].act.after).toBe(SWALLOWS);
+    expect(acts(after(w, () => {}))).toEqual([]);
+    const fresh = new World(1);
+    fresh.addPlayer(0);
+    expect(acts(after(fresh, () => fresh.start()))).toContain('pleased');
+    // Once it is over, nothing changes.
+    expect(acts(after(w, () => (w.phase = Phase.Won)))).toEqual([]);
+  });
+
+  it('comer poco a poco alrededor del umbral no la hace cambiar una y otra vez', () => {
+    const w = game();
+    w.enemies = [];
+    w.food = BEAST.content + 1;
+    const all: (string | undefined)[] = [];
+    for (let i = 0; i < 40; i++) {
+      if (w.food < BEAST.content - 2) w.food += 4;
+      all.push(...acts(live(w, 10)));
+    }
+    expect(all).toEqual([]);
+  });
+
   it('se nota cuando recupera vida, y no cuando estaba entera', () => {
     const w = game();
     expect(acts(after(w, () => (w.beastHp = 100)))).toEqual(['pain']);
@@ -256,7 +283,7 @@ describe('la bestia', () => {
       w.emit(Ev.HeartHurt, 0, 0, 0);
     };
     expect(after(w, bite)).toEqual([]);
-    w.food = 0;
+    Object.assign(w, { food: 0, content: false });
     expect(live(w, 60)).toEqual([]);
   });
 });
@@ -282,8 +309,9 @@ it('otra partida no es un cambio de la anterior', () => {
   const next = game();
   next.spawnEnemy(EnemyKind.Wasp, 200, 0);
   next.tick = w.tick + 2;
-  // Only its own beds, that open in front of everybody.
-  expect(changesBetween(a, see(next)).filter(({ act }) => act.sound !== BED_OPENS.sound)).toEqual([]);
+  // Only that the new one starts well, and its own beds, that open in front of everybody.
+  const all = changesBetween(a, see(next)).filter(({ act }) => act.sound !== BED_OPENS.sound);
+  expect(acts(all)).toEqual(['pleased']);
 });
 
 describe('los bancales que se abren', () => {

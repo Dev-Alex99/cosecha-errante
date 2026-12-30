@@ -1,12 +1,13 @@
 import type { Sprite, TilingSprite } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, TICK_RATE } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W } from '../art/land.ts';
-import { lengthOf } from '../art/timeline.ts';
+import { frameAt, lengthOf } from '../art/timeline.ts';
 import {
   BEAST_CLIPS,
   BEAST_EYE,
   BEAST_GESTURES,
   BREATH,
+  CROWN,
   DUST,
   HEART,
   SPARKS,
@@ -15,12 +16,13 @@ import {
   type Reaction,
 } from '../entities/beast.ts';
 import { LANDSCAPE } from '../entities/land.ts';
+import { Blooms } from './blooms.ts';
 import { BEAT, RACE, createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
-import { arrived, Hurry, moodOf, stepsAt, type Moment } from './moment.ts';
+import { arrived, moodOf, stepsAt, Swallowed, type Moment } from './moment.ts';
 
 /** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
 const LEGS = [
@@ -41,8 +43,13 @@ const NOSE = { x: NECK + 100, y: -14 };
 const FIRE = { x: NECK + 134, y: 10 };
 /** Part of its life under which its heart is failing: the same as in the bar. */
 const WEAK = 0.3;
+/** Seconds that the flowers of its head take to open. */
+const GLADDENS = 0.5;
 /** The trees and rocks that pass by come back on the other side. */
 const FAR = { x: 620, y: 330 } as const;
+/** Its flowers wait for the game to start, and are still there when it arrives. */
+const blossoms = ({ phase, content }: Snapshot): boolean => content && phase !== Phase.Lobby && phase !== Phase.Lost;
+
 /** The land that goes by and the beast that walks over it, heart included. */
 export class Beast {
   /** Steps it has taken, and the last time it did something with its head. */
@@ -51,6 +58,8 @@ export class Beast {
   private since = 0;
   private reaction: Reaction | null = null;
   private reactedAt = 0;
+  /** It is content, and will show it when it has finished what it chews. */
+  private pleased = false;
   private readonly ground: TilingSprite;
   private readonly head: Figure;
   private readonly heart: Figure;
@@ -58,7 +67,12 @@ export class Beast {
   private readonly tail: Sprite;
   private readonly props: Sprite[] = [];
   private readonly dust: OneShots;
-  private readonly hurry = new Hurry();
+  private readonly hurry = new Swallowed();
+  private readonly fed = new Swallowed();
+  private readonly blooms: Blooms;
+  private readonly crown: Figure;
+  /** How open its flowers are, from 0 to 1. */
+  private glad = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
 
@@ -80,11 +94,18 @@ export class Beast {
     this.tail = addSprite(layers.land, assets.tail, 1);
     this.tail.x = -ARENA_RX - 12;
     addSprite(layers.land, assets.shell, 0, 0).position.set(-SHELL_W / 2, -(SHELL_H - LIP) / 2);
+    this.blooms = new Blooms(scene);
+    this.crown = new Figure(layers, assets.sprite('px'), layers.land);
     this.heart = new Figure(layers, assets.sprite('px'));
     this.dust = new OneShots(scene);
   }
 
   react(reaction: Reaction): void {
+    if (reaction === 'pleased' && this.reaction) {
+      this.pleased = true;
+      return;
+    }
+    if (reaction === 'sigh') this.pleased = false;
     this.reaction = reaction;
     this.reactedAt = this.scene.time;
   }
@@ -109,7 +130,8 @@ export class Beast {
         Math.round(LEGS[i][1] * (ARENA_RY + 26) - Math.max(0, Math.sin(p * Math.PI)) * 5),
       );
     }
-    this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5);
+    // Content, it wags it too.
+    this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
     for (const s of this.props) {
       s.x -= v;
       if (s.x < -FAR.x) {
@@ -119,9 +141,13 @@ export class Beast {
     }
     this.stance.time = time;
     const now = f && (arrived(f) ? f.b : f.a);
-    const mood = now ? moodOf(now, this.hurry.seen(now.haste, time * TICK_RATE)) : 'walk',
-      runs = mood === 'run';
+    const mood = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
+      runs = mood === 'run',
+      content = this.fed.seen(now !== null && blossoms(now), time * TICK_RATE);
+    this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));
+    this.blooms.draw(dt, content);
     this.drawHead(mood);
+    this.drawCrown();
     if (runs && lands) this.kickDust();
     this.dust.draw();
     const beat = now && now.beastHp < BEAST.hp * WEAK ? 'weak' : runs ? 'race' : 'beat';
@@ -148,6 +174,22 @@ export class Beast {
         this.dust.add(this.scene.assets.clip(DUST.clip), this.legs[i].x, this.legs[i].y);
   }
 
+  /** Its flowers go wherever its head is: as far from their place as its picture is from its own. */
+  private drawCrown(): void {
+    const { assets } = this.scene;
+    const { body } = this.head;
+    if (this.glad === 0) {
+      this.crown.hide();
+      return;
+    }
+    const still = assets.clip(BEAST_CLIPS.walk.clip).layers.body![0]!,
+      art = assets.clip(CROWN.clip),
+      frame = frameAt(art.timeline, this.glad * lengthOf(art.timeline));
+    const x = NECK + (still.ax - body.anchor.x) * still.texture.width,
+      y = (still.ay - body.anchor.y) * still.texture.height;
+    this.crown.draw(art, frame, Math.round(x), Math.round(y), this.stance);
+  }
+
   private drawHead(mood: Mood): void {
     const { assets, time } = this.scene;
     const { stance, head } = this;
@@ -164,6 +206,12 @@ export class Beast {
         return;
       }
       this.reaction = null;
+      if (this.pleased) {
+        this.pleased = false;
+        this.react('pleased');
+        this.drawHead(mood);
+        return;
+      }
     }
     stance.age = (time - this.since) * TICK_RATE;
     pose(assets, head, BEAST_CLIPS[mood], NECK, 0, stance);

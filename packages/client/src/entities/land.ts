@@ -43,6 +43,15 @@ export const SOIL = { dry: 'land.dry', wet: 'land.wet' } as const satisfies Reco
 /** They pass by. */
 export const LANDSCAPE = ['land.tree', 'land.tree', 'land.boulder'] as const satisfies readonly ClipName[];
 
+/** The clumps of flowers of a content beast: while they open or shut, and once they are open. */
+export const FLOWERS = [
+  [play('bloom.white'), play('bloom.whiteSway')],
+  [play('bloom.pink'), play('bloom.pinkSway')],
+  [play('bloom.gold'), play('bloom.goldSway')],
+] as const satisfies readonly (readonly [opening: Clip, open: Clip])[];
+/** Over each plant that is growing meanwhile. */
+export const VIGOR = play('bloom.vigor');
+
 interface Lantern {
   clips: Readonly<Record<'out' | 'lit', Clip>>;
   light: Light;

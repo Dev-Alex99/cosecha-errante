@@ -5,6 +5,7 @@ import {
   Crop,
   DAY_TICKS,
   NIGHT_TICKS,
+  Phase,
   SAP,
   TICK_RATE,
   UPGRADES,
@@ -13,7 +14,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { SAP_NEWS, alarmText, offerText, sapText, storeText } from './alerts.ts';
+import { DISCONTENT, SAP_NEWS, alarmText, offerText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
@@ -49,12 +50,21 @@ export class Hud {
   /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
   private dusk = 0;
   private arrives = false;
+  /** Whether this page has said what a beast that is no longer content means. */
+  private warned = false;
   private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint', '#cards'].map((sel) => $(sel)));
 
   readonly icons: Icons;
 
   constructor(assets: Assets) {
     this.icons = new Icons(assets);
+    // What each amount of food gives: flowers, as those of its shell, and a faster pace.
+    for (const [id, food] of [
+      ['#content', BEAST.content],
+      ['#fast', BEAST.wellFed],
+    ] as const)
+      $(id).style.left = `${(food / BEAST.foodMax) * 100}%`;
+    $('#content').append(this.icons.make('beast.badge', 9));
     for (const crop of Object.values(Crop)) {
       const box = document.createElement('div');
       box.className = 'slot';
@@ -96,6 +106,16 @@ export class Hud {
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, s.beastHp < BEAST.hp * 0.3, 'heartLow');
     this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20, 'foodLow');
+    this.set('fast', s.food > BEAST.wellFed, (v) => $('#fast').classList.toggle('on', v));
+    this.set('content', s.content, (v, before) => {
+      $('#content').classList.toggle('on', v);
+      if (before === undefined || s.phase !== Phase.Playing) return;
+      if (v) mark('content', $('#content'));
+      else if (!this.warned) {
+        this.warned = true;
+        this.banner(DISCONTENT, 5);
+      }
+    });
     this.bar('.bar.me', (p?.hp ?? 0) / 100, (p?.hp ?? 100) < 30, 'lifeLow');
     this.set('route', Math.round(s.progress * 200) / 2, (v) => {
       $('#route i').style.transform = `scaleX(${v / 100})`;

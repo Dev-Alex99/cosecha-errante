@@ -389,6 +389,37 @@ export const MADE_OF_WOOD = {
       knock(880, 0.25, 0.42);
     },
   },
+  /** The beast is content: a purr that swells and three strings that go up with the flowers. */
+  beastPleased: {
+    ...MELODY,
+    gain: -1,
+    seconds: 1.3,
+    voices: 1,
+    gap: 1500,
+    distance: null,
+    write({ tone, pluck, hiss }) {
+      [0, 0.11, 0.22, 0.33, 0.44, 0.55].forEach((at, i) => {
+        tone('triangle', 84 + i * 4, 76 + i * 4, 0.13, 0.2 + Math.min(i, 3) * 0.06, at);
+        hiss(330, 0.08, 0.14, 240, at);
+      });
+      [D4, A4, F5S].forEach((f, i) => pluck(f, 0.6, 0.18, 0.18 + i * 0.16));
+    },
+  },
+  /** It no longer is: a long breath out, and two strings that come down. */
+  beastSigh: {
+    ...MELODY,
+    gain: -1,
+    seconds: 1.2,
+    voices: 1,
+    gap: 1500,
+    distance: null,
+    write({ tone, pluck, hiss }) {
+      hiss(780, 0.95, 0.5, 210);
+      tone('triangle', 128, 64, 0.8, 0.32, 0.05);
+      pluck(F4S, 0.45, 0.16);
+      pluck(B3, 0.7, 0.18, 0.4);
+    },
+  },
   /** A hard grain comes out of the other side: a shell that cracks and what whistles away. */
   pierce: {
     ...COMMON,

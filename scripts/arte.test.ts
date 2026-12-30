@@ -430,6 +430,8 @@ describe('the table of what is missing', () => {
       'Bestia step',
       'Bestia go.effect',
       'Bestia pain.effect',
+      'Bestia pleased.effect',
+      'Bestia sigh.effect',
       'Interfaz close',
       'Interfaz online',
       'Sucesos Night',

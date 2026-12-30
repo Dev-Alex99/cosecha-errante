@@ -17,7 +17,7 @@ import {
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
+import { DISCONTENT, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
 import { Hud, mark } from '../src/hud.ts';
 import type { Standing } from '../src/upgrades.ts';
 
@@ -106,6 +106,27 @@ it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
   expect(low()).toBe(true);
   expect(see(() => (player.hp = 90))).toEqual([]);
   expect(low()).toBe(false);
+});
+
+it('la barra de la comida enseña qué da cada marca, y la primera vez que se pierde lo dice', () => {
+  const { w, see } = table();
+  const said = () => document.querySelector('#banner')!.textContent;
+  const on = () => ['#content', '#fast'].map((sel) => document.querySelector(sel)!.classList.contains('on'));
+  expect(['#content', '#fast'].map((sel) => document.querySelector<HTMLElement>(sel)!.style.left)).toEqual([
+    `${BEAST.content}%`,
+    `${BEAST.wellFed}%`,
+  ]);
+  expect(see()).toEqual([]);
+  expect(on()).toEqual([true, false]);
+  see(() => (w.food = BEAST.wellFed + 1));
+  expect(on()).toEqual([true, true]);
+  expect(said()).toBe('');
+  see(() => Object.assign(w, { food: 40, content: false }));
+  expect([on(), said()]).toEqual([[false, false], DISCONTENT]);
+  document.querySelector('#banner')!.textContent = '';
+  expect(see(() => (w.content = true))).toEqual(['content']);
+  see(() => (w.content = false));
+  expect(said()).toBe('');
 });
 
 it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si para entonces habrá llegado', () => {
@@ -387,8 +408,8 @@ it('el dibujo de una mejora que aún no ha llegado se pinta cuando llega', () =>
   expect(painted).toEqual([]);
   arrived = true;
   see();
-  // The icons of the crops too, which here have not arrived either.
-  expect(painted).toHaveLength(CROP_COUNT + 1);
+  // Those of the crops and of the bar of the food too, which here have not arrived either.
+  expect(painted).toHaveLength(CROP_COUNT + 2);
   see();
-  expect(painted).toHaveLength(CROP_COUNT + 1);
+  expect(painted).toHaveLength(CROP_COUNT + 2);
 });

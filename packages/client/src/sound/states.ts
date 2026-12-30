@@ -10,11 +10,11 @@ import {
   createBody,
   helpedBy,
   lerp,
-  Hurry,
   moodOf,
   present,
   stateAt,
   stepsAt,
+  Swallowed,
   type FrameData,
   type Moment,
 } from '../render/moment.ts';
@@ -93,7 +93,7 @@ export class StateSounds {
   private readonly strides = new Map<number, Pace>();
   private readonly fires = new Map<number, Pace>();
   private readonly body = createBody();
-  private readonly hurry = new Hurry();
+  private readonly hurry = new Swallowed();
   private steps = Infinity;
   /** Whether what grows is known. What was already there when this player came in does not start now. */
   private rooted = false;
@@ -196,7 +196,7 @@ export class StateSounds {
     const { phase, night } = moment.b;
     setScene(phase === Phase.Won ? 'won' : phase === Phase.Lost ? 'lost' : night ? 'night' : 'day');
     if (this.journey.starts(0, String(phase))) play(JOURNEY_SOUNDS[PHASES[phase]]);
-    const mood = moodOf(now, this.hurry.seen(now.haste, this.drawn));
+    const mood = moodOf(now, this.hurry.seen(now.haste > 0, this.drawn));
     // While it swallows, what comes next is that it runs: the trot of being well fed would sound right before.
     const swallows = now.haste > 0 && mood === 'trot';
     if (!swallows && this.beast.starts(0, mood)) play(BEAST_SOUNDS[mood]);

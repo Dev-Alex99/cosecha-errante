@@ -64,6 +64,8 @@ export const SCREEN_CARDS = {
   offer: { sound: 'offer', motion: swell },
   /** One of the cards is chosen. What it does is seen on whoever takes it. */
   take: { sound: 'accept', motion: press },
+  /** Its food gets past the mark of the flower. The beast itself sounds. */
+  content: { sound: 'silent', motion: swell },
   heartLow: { sound: 'heartLow', motion: 'css' },
   // Its belly, as when it asks for food.
   foodLow: { sound: 'beastRumble', motion: 'css' },

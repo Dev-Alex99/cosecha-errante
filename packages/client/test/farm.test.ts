@@ -146,19 +146,19 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
   const leaves = new Set(clips.get('bloom.vigor')!.layers.glow!.flatMap((frame) => frame?.texture ?? []));
   const STAGES: number[] = [Stage.Growing, Stage.Ripe, Stage.Dry, Stage.Growing];
   const plots = PLOTS.map((_, i) => ({ stage: STAGES[i] ?? Stage.Empty, crop: Crop.Corn, progress: 0.5 }));
-  /** Over which plots some are seen in a few seconds. */
-  const seen = (a: boolean, b: boolean, t = 1): number[] => {
-    const over = new Set<number>();
-    for (let frame = 0; frame < 200; frame++) {
-      scene.time = frame / 30;
-      const news = (content: boolean, tick: number): Snapshot => ({ content, tick }) as Partial<Snapshot> as Snapshot;
-      farm.drawPlots({ a: news(a, 0), b: news(b, 2), t, plots, hintPlot: -1 } as Partial<FrameData> as FrameData);
-      for (const body of scene.layers.bodies.children as Sprite[])
-        if (body.visible && leaves.has(body.texture))
-          over.add(PLOTS.findIndex(({ x, y }) => x === body.x && y + 6 === body.y));
-    }
-    return [...over].toSorted((x, y) => x - y);
+  const news = (content: boolean, tick: number): Snapshot => ({ content, tick }) as Partial<Snapshot> as Snapshot;
+  /** Over which plots some are seen in that frame. */
+  const over = (frame: number, a: boolean, b: boolean, t = 1): number[] => {
+    scene.time = frame / 30;
+    farm.drawPlots({ a: news(a, 0), b: news(b, 2), t, plots, hintPlot: -1 } as Partial<FrameData> as FrameData);
+    return (scene.layers.bodies.children as Sprite[])
+      .filter((body) => body.visible && leaves.has(body.texture))
+      .map((body) => PLOTS.findIndex(({ x, y }) => x === body.x && y + 6 === body.y));
   };
+  const FRAMES = Array.from({ length: 200 }, (_, frame) => frame);
+  /** And in a few seconds. */
+  const seen = (a: boolean, b: boolean, t = 1): number[] =>
+    [...new Set(FRAMES.flatMap((frame) => over(frame, a, b, t)))].toSorted((x, y) => x - y);
   expect(seen(true, true)).toEqual([0, 3]);
   expect(seen(false, true)).toEqual([0, 3]);
   // Until it is harvested.
@@ -168,7 +168,8 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
   // When the screen gets there.
   expect(seen(false, true, 0.2)).toEqual([]);
   // A new game with fewer plots leaves none in the air.
-  expect(seen(true, true)).toEqual([3]);
+  const frame = FRAMES.find((one) => over(one, true, true).includes(3))!;
+  expect(over(frame, true, true)).toEqual([3]);
   plots.length = 3;
-  expect(seen(true, true)).toEqual([]);
+  expect(over(frame, true, true)).toEqual([]);
 });

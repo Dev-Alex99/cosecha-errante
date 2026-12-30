@@ -10,6 +10,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [La bestia nota lo que come](decisions/what-the-beast-eats.md): qué comida, prisa, cura y noches se probaron y por qué se descartaron (29 dic 2026).
 - [Savia y mejoras](decisions/sap-and-upgrades.md): por qué Grano duro atraviesa y no abre nidos, y por qué 200 partidas no bastaron para verlo (29 dic 2026).
 - [Más huertos cuanta más gente](decisions/beds-by-team.md): por qué 12/15/18/21, por qué la noche normal es igual por persona y qué hunde a quien empieza (30 dic 2026).
+- [Biomas y última noche](decisions/biomes-and-last-night.md): qué pidió el propietario, qué sustituyen los biomas y qué enseñó la prueba visual (30 dic 2026).
 - [Prioridad de arte y audio](decisions/art-and-audio-priority.md): encargo del propietario, la restricción de licencias por ser público el repositorio y su elección, estilo A y sonidos grabados (27 dic 2026).
 - [Contenido por piezas](decisions/content-as-pieces.md): cómo se hizo la capa 2, medida con enemigos de usar y tirar (26 dic 2026).
 - [Sistemas de arte y sonido](decisions/art-and-sound-systems.md): clips, luz, sonido y gestos de la capa 4; qué se descartó (26 dic 2026).

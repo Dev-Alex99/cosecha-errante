@@ -196,6 +196,8 @@ const world = record<World>({
       vy: number,
       life: number,
       damage: number,
+      hits: number,
+      struck: number,
     }),
   ),
   pickups: list(record({ id: number, crop: number, x: number, y: number, life: number })),

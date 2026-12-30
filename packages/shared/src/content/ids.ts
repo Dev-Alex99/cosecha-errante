@@ -28,8 +28,8 @@ export type NestKind = (typeof Nest)[keyof typeof Nest];
 export const EnemyKind = { ...Parasite, ...Awakened, ...Boss, ...Nest } as const;
 export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
 
-/** What flies. Free from 5. */
-export const Shot = { Pebble: 0, Kernel: 1, Bomb: 2, Spit: 3, EnemyKernel: 4 } as const;
+/** What flies. Free from 6. */
+export const Shot = { Pebble: 0, Kernel: 1, Bomb: 2, Spit: 3, EnemyKernel: 4, HardKernel: 5 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 
 /** What a player takes during a game. Free from 3; the last one is only for the tests. */

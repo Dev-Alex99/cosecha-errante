@@ -25,7 +25,7 @@ function volley({ mover: { x, y } }: Shooter, { ax, ay }: { ax: number; ay: numb
     d = Math.hypot(dx, dy) || 1;
   const v = Math.min(d, BOMB.range) / (BOMB.flight * DT);
   const { flight: life, damage } = BOMB;
-  return [{ kind: Shot.Bomb, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage }];
+  return [{ kind: Shot.Bomb, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage, hits: 1 }];
 }
 
 export const pumpkin: CropDef = {

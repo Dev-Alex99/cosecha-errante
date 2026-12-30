@@ -118,6 +118,10 @@ export interface Projectile {
   vy: number;
   life: number;
   damage: number;
+  /** Enemies it can still hurt: it goes through all of them but the last. */
+  hits: number;
+  /** The id of the last one it touched, which it does not touch again, or 0. */
+  struck: number;
 }
 
 export interface Pickup {

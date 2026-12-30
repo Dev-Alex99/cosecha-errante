@@ -14,7 +14,7 @@ import {
   Stage,
   sec,
 } from './config.ts';
-import { CROPS, Crop, ENEMIES, EnemyKind } from './content/index.ts';
+import { CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
 import { World } from './world.ts';
 
 /**
@@ -132,6 +132,21 @@ export const SCENARIOS = {
       place(w, 0, -90, 80);
       w.spawnEnemy(Corn, -20, 80)!.hp = 1;
       w.spawnEnemy(EnemyKind.Nest, -150, 90)!.brood = 4;
+    },
+  },
+
+  /** At night, whoever has the grain that goes through people, with a queue of enemies in front. */
+  'grano-duro': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 2, sec(10));
+      fillStore(w);
+      w.enemies = [];
+      Object.assign(w.players.get(0)!, { upgrades: [Upgrade.HardGrain] });
+      place(w, 0, -120, 80);
+      for (let i = 0; i < 6; i++) w.spawnEnemy(i === 2 ? Corn : Tick, -70 + (i >> 1) * 26, 74 + (i % 2) * 12);
     },
   },
 

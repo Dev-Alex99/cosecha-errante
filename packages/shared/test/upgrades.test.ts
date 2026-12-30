@@ -11,6 +11,8 @@ import {
   ENEMIES,
   EnemyKind,
   PLAYER,
+  SHOTS,
+  Shot,
   TICK_RATE,
   UPGRADES,
   Upgrade,
@@ -45,8 +47,8 @@ describe('the statistics of a player', () => {
   it('without upgrades are the numbers of the game', () => {
     const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
     const moves = { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown };
-    const [{ damage: kernelDamage }, { burnTicks }, { radius: bombRadius }] = [CORN_SHOT, CHILI_CONE, BOMB];
-    expect(computeStats([])).toEqual({ ...moves, kernelDamage, burnTicks, bombRadius });
+    const [{ hits: kernelHits }, { burnTicks }, { radius: bombRadius }] = [CORN_SHOT, CHILI_CONE, BOMB];
+    expect(computeStats([])).toEqual({ ...moves, kernelHits, burnTicks, bombRadius });
   });
 
   it('change only in what the upgrade says, and ticks stay whole: the client gets them as whole numbers', () => {
@@ -64,7 +66,7 @@ describe('the statistics of a player', () => {
     const { speed, dashSpeed, bombRadius, ...whole } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
     const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46 };
-    expect(whole).toEqual({ ...ticks, kernelDamage: 8 });
+    expect(whole).toEqual({ ...ticks, kernelHits: 1 });
   });
 
   it('are what the movement obeys, each one in its place', () => {
@@ -126,19 +128,53 @@ describe('a weapon', () => {
   /** A tick that stays where it is put, that far in front of them. */
   const foe = (w: World, ahead: number) => Object.assign(w.spawnEnemy(EnemyKind.Tick, -100 + ahead, 60)!, { hp: 900 });
 
-  it('of corn hits with the damage of whoever fires it', () => {
-    const w = armed({ kernelDamage: 2 });
-    const damages = [0, 1].map((id) => {
+  it('of corn takes the grains in the middle through as many as its stat says, and everybody sees which', () => {
+    const w = armed({ kernelHits: 2 });
+    const fired = [0, 1].map((id) => {
       w.projectiles = [];
       use(w, id, Crop.Corn);
-      return w.projectiles.map(({ damage }) => damage);
+      return w.projectiles.map(({ kind, damage, hits }) => ({ kind, damage, hits }));
     });
-    const { pellets, damage } = CORN_SHOT;
-    expect(damages).toEqual([Array(pellets).fill(damage * 2), Array(pellets).fill(damage)]);
+    const { pellets, damage, core } = CORN_SHOT;
+    const plain = { kind: Shot.Kernel, damage, hits: 1 },
+      side = Array((pellets - core) / 2).fill(plain);
+    expect(fired).toEqual([
+      [...side, ...Array(core).fill({ kind: Shot.HardKernel, damage, hits: 2 }), ...side],
+      Array(pellets).fill(plain),
+    ]);
     const [{ mover, aim }, stats] = [w.players.get(0)!, w.statsOf(0)];
     // What the client shows without waiting.
     const shown = CROPS[Crop.Corn].volley!({ mover, aim }, { ax: 0, ay: 60 }, stats);
-    expect(shown.map(({ damage }) => damage)).toEqual(damages[0]);
+    expect(shown.map(({ kind, hits }) => [kind, hits])).toEqual(fired[0].map(({ kind, hits }) => [kind, hits]));
+  });
+
+  it('of corn that goes through hurts and pushes the second one less, once each, and stops there or at a nest', () => {
+    /** Life that a single grain takes from each one, in a line, and how far it pushes them. */
+    const line = (hits: number, ...kinds: EnemyKind[]): { life: number[]; push: number[]; left: number } => {
+      const w = armed({});
+      const foes = kinds.map((kind, i) =>
+        Object.assign(w.spawnEnemy(kind, -60 + i * 40, 60)!, { hp: 900, maxHp: 900 }),
+      );
+      const push = foes.map(() => 0);
+      w.launch({ kind: Shot.HardKernel, owner: 0, damage: 11, hits, x: -100, y: 60, vx: 380, vy: 0, life: 15 });
+      for (let t = 0; t < 14; t++) {
+        w.step();
+        foes.forEach((e, i) => {
+          push[i] = Math.max(push[i], e.kx);
+          Object.assign(e, { x: -60 + i * 40, y: 60, kx: 0, ky: 0 });
+        });
+      }
+      return { life: foes.map(({ hp }) => 900 - hp), push, left: w.projectiles.length };
+    };
+    const { Tick, Nest } = EnemyKind,
+      { keeps } = SHOTS[Shot.HardKernel];
+    const three = line(2, Tick, Tick, Tick);
+    expect(three.life).toEqual([11, 11 * keeps!, 0]);
+    expect(three.push[1] / three.push[0]).toBeCloseTo(keeps!, 1);
+    expect(three.left).toBe(0);
+    expect(line(1, Tick, Tick).life).toEqual([11, 0]);
+    expect(line(2, Nest, Tick).life).toEqual([0, 0]);
+    expect(line(2, Tick, Nest).life).toEqual([11, 0]);
   });
 
   it('of chilli burns for as long as whoever fires it says, and another flame does not cut it short', () => {

@@ -60,13 +60,15 @@ export interface Shooter {
 }
 
 /** Shots on their way out. Whoever fires them puts the owner. */
-export type Volley = Omit<Projectile, 'id' | 'owner'>[];
+export type Volley = Omit<Projectile, 'id' | 'owner' | 'struck'>[];
 
 export interface ShotDef {
   /** The client of whoever fires it already shows it, so it does not draw the one from the server. */
   predicted: boolean;
   /** For those that fly over everything until the end of their life. Without this, it hits the first one it touches. */
   land?(w: World, s: Projectile): void;
+  /** For those that can go through somebody: the part of its blow, and of its push, that is left for the next one. */
+  keeps?: number;
 }
 
 export interface EnemyState {

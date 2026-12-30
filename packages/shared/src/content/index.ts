@@ -1,5 +1,5 @@
 import { chili } from './crops/chili.ts';
-import { corn, kernel } from './crops/corn.ts';
+import { corn, hardKernel, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
 import type { AwakenedDef, BossDef, CropDef, EnemyDef, NestDef, ParasiteDef, ShotDef, UpgradeDef } from './defs.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
@@ -93,6 +93,7 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Bomb]: bomb,
   [Shot.Spit]: spit,
   [Shot.EnemyKernel]: enemyKernel,
+  [Shot.HardKernel]: hardKernel,
 };
 
 export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {

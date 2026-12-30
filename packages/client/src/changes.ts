@@ -1,5 +1,6 @@
-import { Ev, PICKUP, Phase, SHOTS, type PlayerView, type Snapshot } from '@ce/shared';
+import { ENEMIES, Ev, PEBBLE, PICKUP, Phase, SHOTS, type EnemyKind, type PlayerView, type Snapshot } from '@ce/shared';
 import type { Act } from './entities/card.ts';
+import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { COMINGS } from './entities/player.ts';
@@ -68,11 +69,35 @@ function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
       all.push({ act: CROP_CARDS[crop].pickup.lost, x, y, a: crop });
 }
 
-/** Those that ran out in the air. Those that land have their own event. */
+/** Those that ran out in the air, and those that went through somebody. Those that land have their own event. */
 function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
   for (const { kind, x, y, life } of a.shots.values())
     if (!SHOTS[kind].land && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.PlayerHurt))
       all.push({ act: SHOT_CARDS[kind].spent, x, y, a: kind });
+  for (const s of b.shots.values()) {
+    const { through } = SHOT_CARDS[s.kind];
+    if (!through) continue;
+    // One that has just left comes from whoever fired it, and may have started inside somebody.
+    const before = a.shots.get(s.id),
+      from = before ?? b.players.find(({ id }) => id === s.owner);
+    if (!from) continue;
+    const dx = s.x - from.x,
+      dy = s.y - from.y,
+      far = Math.hypot(dx, dy) || 1;
+    for (const e of b.events) {
+      if (e.type !== Ev.Hit) continue;
+      const reach = ENEMIES[e.target as EnemyKind].radius + PEBBLE.radius + 3;
+      // It has got to them since the last news, and not before.
+      const along = ((e.x - from.x) * dx + (e.y - from.y) * dy) / far;
+      const aside = Math.hypot(e.x - from.x - (dx / far) * along, e.y - from.y - (dy / far) * along);
+      const enters = along - Math.sqrt(Math.max(0, reach ** 2 - aside ** 2));
+      if (aside >= reach || enters > far || (before ? enters < 0 : along < 0)) continue;
+      const out = along + ENEMIES[e.target as EnemyKind].radius;
+      const angle = aimByte(Math.atan2(dy, dx));
+      all.push({ act: through, x: from.x + (dx / far) * out, y: from.y + (dy / far) * out, a: angle });
+      break;
+    }
+  }
 }
 
 function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {

@@ -146,6 +146,19 @@ export interface ShotCard {
   sound: Cue;
   /** It got to the end without hitting anybody. */
   spent: Act;
+  /** It hurts somebody and goes on, on its way out of them. `a` is where to, as where a player aims. Null if it cannot. */
+  through: Act | null;
+  /** What follows it, or null. */
+  tail: Tail | null;
+}
+
+export interface Tail {
+  /** From the closest one. */
+  clips: readonly Clip[];
+  /** Ticks of its flight between one and the next. */
+  every: number;
+  /** Ticks that the whole flight lasts: it does not start behind whoever fires. */
+  life: number;
 }
 
 /** What a player goes on doing: `help` is raising a teammate, `away` having no connection, and the last two the end. */

@@ -79,12 +79,6 @@ export const deedCard = (deed: Deed, crop: CropKind): DeedCard | undefined =>
 export const MARK: ClipName = 'player.mark';
 export const RING: ClipName = 'player.ring';
 
-/** Where they aim, as the cards of what they do read it. */
-export const aimByte = (aim: number): number => Math.round(((aim + Math.PI) / (Math.PI * 2)) * 255) & 255;
-
-/** And back. */
-export const aimOf = (byte: number): number => (byte / 255) * Math.PI * 2 - Math.PI;
-
 /** Over whatever they are doing when a blow reaches them. Its event says the rest. */
 export const PLAYER_HURT: { clip: ClipName } = { clip: 'player.hurt' };
 

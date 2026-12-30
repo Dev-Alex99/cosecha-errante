@@ -1,4 +1,4 @@
-import { SHOTS, type ShotKind } from '@ce/shared';
+import { DT, SHOTS, type ShotKind } from '@ce/shared';
 import { SHOT_CARDS } from '../entities/index.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -26,20 +26,34 @@ export class Shots {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
       if (s.owner === me && SHOTS[s.kind].predicted) continue;
       const o = a.shots.get(s.id);
-      if (present(f, o)) this.drawOne(s.kind, lerp(o?.x ?? s.x, s.x, t), lerp(o?.y ?? s.y, s.y, t), s.life);
+      if (!present(f, o)) continue;
+      const { x, y } = o ?? s,
+        ticks = Math.max(1, b.tick - a.tick);
+      this.drawOne(s.kind, lerp(x, s.x, t), lerp(y, s.y, t), s.life, (s.x - x) / ticks, (s.y - y) / ticks);
     }
-    for (const g of ghosts) this.drawOne(g.kind, g.x, g.y, g.life);
+    for (const g of ghosts) this.drawOne(g.kind, g.x, g.y, g.life, g.vx * DT, g.vy * DT);
     for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();
   }
 
-  private drawOne(kind: ShotKind, x: number, y: number, life: number): void {
-    const { assets, layers, lights } = this.scene;
-    const s = (this.figures[this.used] ??= new Figure(layers, assets.sprite('px'), layers.shots));
-    this.used++;
-    const { clip, light, arc } = SHOT_CARDS[kind];
+  private next(): Figure {
+    const { assets, layers } = this.scene;
+    return (this.figures[this.used++] ??= new Figure(layers, assets.sprite('px'), layers.shots));
+  }
+
+  /** `dx` and `dy`: what it goes forward in a tick, or 0 if nobody knows yet. */
+  private drawOne(kind: ShotKind, x: number, y: number, life: number, dx: number, dy: number): void {
+    const { assets, lights } = this.scene;
+    const { clip, light, arc, tail } = SHOT_CARDS[kind];
     this.stance.left = life;
     this.stance.lift = arc ? HEIGHT * (life / arc.ticks) + Math.sin((life / arc.ticks) * Math.PI) * arc.height : HEIGHT;
-    pose(assets, s, clip, x, y, this.stance);
+    // The end of it first: the shot goes over its tail.
+    if (tail && (dx !== 0 || dy !== 0))
+      for (let i = tail.clips.length; i > 0; i--) {
+        const back = i * tail.every;
+        if (back < tail.life - life)
+          pose(assets, this.next(), tail.clips[i - 1], x - dx * back, y - dy * back, this.stance);
+      }
+    pose(assets, this.next(), clip, x, y, this.stance);
     if (light) lights.add(x, y, light);
   }
 }

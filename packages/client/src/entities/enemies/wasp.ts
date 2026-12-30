@@ -28,4 +28,6 @@ export const spit: ShotCard = {
   light: { radius: 20, color: 0xff7050, night: 0.6, halo: 0.5, up: 5 },
   sound: 'waspSpit',
   spent: { show: null, clip: 'spit.spent', sound: 'spent' },
+  through: null,
+  tail: null,
 };

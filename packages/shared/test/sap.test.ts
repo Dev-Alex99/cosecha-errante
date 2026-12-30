@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Awakened,
   Btn,
+  CORN_SHOT,
   Crop,
   EnemyKind,
   GameHost,
@@ -138,6 +139,7 @@ describe('an offer', () => {
       id: 1,
       upgrades: [LongEmber],
       offer: [HardGrain, HeavyPulp],
+      kills: null,
     });
   });
 
@@ -176,12 +178,10 @@ describe('an upgrade of a weapon', () => {
     return Math.round(900 - enemy.hp);
   }
 
-  it('gives corn what it takes to open a nest', () => {
-    expect(harm(Crop.Corn, EnemyKind.Nest, 24)).toBe(0);
-    expect(harm(Crop.Corn, EnemyKind.Nest, 24, HardGrain)).toBeGreaterThan(0);
-    // Eleven or fourteen for each grain.
+  it('takes corn through the first enemy, whom it does not hurt more, and never into a nest', () => {
+    for (const upgrades of [[], [HardGrain]]) expect(harm(Crop.Corn, EnemyKind.Nest, 24, ...upgrades)).toBe(0);
     const [plain, hard] = [[], [HardGrain]].map((upgrades) => harm(Crop.Corn, EnemyKind.Tick, 24, ...upgrades));
-    expect([plain % 11, hard / plain]).toEqual([0, 12 / 11]);
+    expect([plain % CORN_SHOT.damage, hard]).toEqual([0, plain]);
   });
 
   it('makes chilli burn for one second more', () => {

@@ -76,6 +76,7 @@ export const SOUND_NAMES = [
   'alarm',
   'heartLow',
   'lifeLow',
+  'pierce',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

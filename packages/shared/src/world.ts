@@ -336,11 +336,11 @@ export class World {
   /** Fires in a straight line. For any other start, `launch`. */
   shoot(birth: ShotBirth, owner: number, x: number, y: number): void {
     const { kind, damage } = birth;
-    this.launch({ kind, owner, damage, ...launchFlight(birth, x, y) });
+    this.launch({ kind, owner, damage, hits: 1, ...launchFlight(birth, x, y) });
   }
 
-  launch(shot: Omit<Projectile, 'id'>): void {
-    this.projectiles.push({ id: this.newId(), ...shot });
+  launch(shot: Omit<Projectile, 'id' | 'struck'>): void {
+    this.projectiles.push({ id: this.newId(), struck: 0, ...shot });
   }
 
   emit(type: number, x: number, y: number, a: number, target = 0): void {

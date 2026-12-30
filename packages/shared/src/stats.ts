@@ -13,7 +13,7 @@ const BASE = {
   dashCooldown,
   fireCooldown,
   useCooldown,
-  kernelDamage: CORN_SHOT.damage,
+  kernelHits: CORN_SHOT.hits,
   burnTicks: CHILI_CONE.burnTicks,
   bombRadius: BOMB.radius,
 };
@@ -22,7 +22,7 @@ export type PlayerStats = Readonly<Record<keyof typeof BASE, number>>;
 
 /**
  * Those counted in ticks are whole and at least 1: the client receives the time left as a whole number, so with a
- * fraction it would predict something else. The damage of a grain is too: it is the number that people see.
+ * fraction it would predict something else. The enemies that a grain hurts are too.
  */
 const WHOLE: Record<keyof PlayerStats, boolean> = {
   speed: false,
@@ -31,7 +31,7 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   dashCooldown: true,
   fireCooldown: true,
   useCooldown: true,
-  kernelDamage: true,
+  kernelHits: true,
   burnTicks: true,
   bombRadius: false,
 };

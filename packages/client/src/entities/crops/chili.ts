@@ -25,6 +25,13 @@ const CONE: readonly Spot[] = ROWS.flatMap((count, row) => {
 
 export const chili: CropCard = {
   ...plantClips('chili', 0xff7a3a),
+  bead: `
+    .....g
+    ...gg.
+    ..rrr.
+    .rsrR.
+    rrrR..
+    RR....`,
 
   sounds: { ...PLANT_SOUNDS, restless: 'restlessChili', awaken: 'awakenChili' },
   given: given('chili', 'eatChili', 'feedChili'),

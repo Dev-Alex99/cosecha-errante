@@ -141,6 +141,8 @@ export interface WakingCard {
 export type Ending = 'harvested' | 'eaten' | 'awaken';
 
 export interface CropCard {
+  /** As small as it is in the store of the interface: 6x6, with the letters of `BEAD_COLORS` (growth/pieces.ts). */
+  bead: string;
   clips: Readonly<Record<Growth, Clip>>;
   waking: WakingCard;
   /** Each one plays whole in the middle of the plot. Without one, it is still to be drawn. */

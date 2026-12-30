@@ -267,8 +267,8 @@ describe('before and after', SLOW, () => {
 
   // The first three moved nothing when the only bots were those of `medio`.
   it.concurrent.each<[string, StrategyName, string, number]>([
-    // Whoever harvests fewer pumpkins gives fewer. It is seen with any seed, but not with 6 games.
-    ['RESTLESS_MULT=1', 'inquieta', 'calabazaDada', 24],
+    // With half of what each plant gave, less of it is left lying until it is lost. Not always seen with 6 games.
+    ['RESTLESS_MULT=1', 'inquieta', 'perdidas', 24],
     ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre', 6],
     ['BOMB.damage=0', 'calabaza', 'porCalabaza', 6],
   ])('sees %s', async (change, strategy, metric, games) => {

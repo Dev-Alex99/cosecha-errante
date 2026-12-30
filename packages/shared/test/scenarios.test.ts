@@ -72,9 +72,12 @@ describe('escenarios', () => {
     expect(warnings('aviso', 24)).toEqual({ 7: [0.5, 6.5], 10: [8.5, 14.5], 1: [16.5, 22.5] });
     const w = buildWorld(SCENARIOS.aviso);
     expect(new Set([7, 10, 1].map((i) => w.plots[i].crop)).size).toBe(CROPS.length);
+    expect(w.enemies).toEqual([]);
   });
 
   it('en avisos hay varias inquietas a la vez, y las de quien tiene paciencia son las últimas', () => {
+    // Who looks at it is far from all of them.
+    expect(buildWorld(SCENARIOS.avisos).players.get(0)!.mover.x).toBeGreaterThan(200);
     const at = warnings('avisos', 9);
     expect(Object.fromEntries(Object.entries(at).map(([i, [, wakes]]) => [i, Math.round(wakes! * 2) / 2]))).toEqual({
       19: 3,

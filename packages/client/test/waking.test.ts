@@ -133,6 +133,15 @@ describe('quien llega a tiempo', () => {
     expect(rescueOf([], at(PLOTS[0]))).toBeNull();
   });
 
+  it('todo se ilumina, y solo en el último momento tiembla la cámara', () => {
+    const shown = ({ show }: typeof SAVED): string[] => {
+      const what: string[] = [];
+      show!(new Proxy({}, { get: (_, name: string) => () => void what.push(name) }) as never, 0, 0, 0);
+      return what;
+    };
+    expect([shown(SAVED), shown(JUST_IN_TIME)]).toEqual([['flash'], ['jolt', 'flash']]);
+  });
+
   it('en el último momento, su flor es mayor que la otra', () => {
     const wide = (name: ClipName): number =>
       Math.max(...clips.get(name)!.layers.body!.map((frame) => frame?.texture.width ?? 0));
@@ -161,6 +170,8 @@ describe('dónde va su flor', () => {
     expect(place(130, 900).arrow).toBe(2);
     expect(place(130, -900).arrow).toBe(6);
     expect(place(900, 0)).toMatchObject({ y: 0, arrow: 0 });
+    expect(place(130, 900).y).toBeCloseTo(180 - 27);
+    expect(place(130, -900).y).toBeCloseTo(-180 + 27);
     for (const [x, y, arrow] of [
       [1000, 870, 1],
       [-740, 870, 3],
@@ -319,6 +330,68 @@ describe('lo que se dibuja', () => {
     expect(still.seen(WAKING.dial)).not.toEqual([]);
     expect(still.seen(WAKING.tip)).not.toEqual([]);
     expect(still.seen(WAKING.cracks)).not.toEqual([]);
+  });
+
+  it('su cara se despierta con ella: dormida, entornada y con los ojos abiertos', () => {
+    const { draw, seen } = watch();
+    const faces = [5, 4.2, 4, 2.3, 2.1, 0.2].map((left) => {
+      draw(0, [restless(left * SECOND)]);
+      return seen(CROP_CARDS[Crop.Corn].waking.face)[0].frame;
+    });
+    expect(faces).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+
+  it('al volver a verla en la pantalla ya no hace falta la flecha', () => {
+    const on = watch();
+    Object.assign(on.window, { left: 40, width: 300 });
+    on.draw(0, [restless(90)]);
+    expect(on.seen(WAKING.arrow)).toHaveLength(1);
+    Object.assign(on.window, { left: -320, width: 640 });
+    on.draw(0.1, [restless(87)]);
+    expect(on.seen(WAKING.arrow)).toEqual([]);
+  });
+
+  it('una planta nueva no pierde los pétalos que le quedaban a la de antes', () => {
+    const on = watch();
+    on.draw(0, [restless(9 * SECOND, Crop.Corn, true)]);
+    on.draw(0.1, [empty]);
+    on.draw(0.2, [restless(6 * SECOND)]);
+    expect(on.thrown).toEqual([]);
+  });
+
+  it('con menos movimiento la planta y las raíces se quedan quietas en cada postura', () => {
+    const { rises } = CROP_CARDS[Crop.Corn].waking;
+    const poses = (calm: boolean): number[] => {
+      const on = watch({ calm });
+      const plants = new Set<number>(),
+        roots = new Set<number>();
+      for (let s = 0; s < 1; s += 1 / 30) {
+        on.draw(s, [restless(4 * SECOND)]);
+        plants.add(on.seen(rises.clip)[0].frame);
+        if (s > 0.5) roots.add(on.seen(WAKING.tip)[0].frame);
+      }
+      return [plants.size, roots.size];
+    };
+    expect(poses(true)).toEqual([1, 1]);
+    for (const many of poses(false)) expect(many).toBeGreaterThan(1);
+  });
+
+  it('el último gesto va por lo que queda, y no por lo que lleva en la pantalla', () => {
+    const { draw, seen } = watch();
+    const { gathers } = CROP_CARDS[Crop.Chili].waking;
+    const frame = (left: number): number => {
+      draw(0, [restless(left * SECOND, Crop.Chili)]);
+      return seen(gathers.clip)[0].frame;
+    };
+    expect(frame(0.05)).toBeGreaterThan(frame(0.65));
+  });
+
+  it('si dos toman aire a la vez, solo le vuelve a la primera; con menos movimiento, a ninguna', () => {
+    const both = [restless(0.4 * SECOND), restless(0.3 * SECOND)];
+    const [usual, still] = [watch(), watch({ calm: true })];
+    for (const on of [usual, still]) on.draw(0, both);
+    expect(usual.seen(WAKING.wave).map(({ x }) => x)).toEqual([PLOTS[1].x]);
+    expect(still.seen(WAKING.wave)).toEqual([]);
   });
 
   it('el aire que toma vuelve a ella justo a tiempo', () => {

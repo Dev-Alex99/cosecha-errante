@@ -86,6 +86,16 @@ const WARNINGS: ReadonlySet<string> = new Set(['warn', 'brace', 'raise', 'eat'])
 const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
 const distance = (a: Point, b: Point): number => length(a.x - b.x, a.y - b.y);
 const bedOf = (plot: number): Point => PLOTS[plot - (plot % BED_PLOTS) + 1];
+/** How much farther away than it is a plot looks, by what there is to do in it: what cannot wait goes first. */
+const DRY = 60,
+  EMPTY = 75;
+/** With a well, the whole bed is planted before it is watered, and then from the plant with the most dry ones next to it. */
+function thirst(w: World, i: number): number {
+  if (w.shell().spill === 0) return DRY;
+  const near = [i - 1, i + 1].filter((j) => j >= 0 && bedOf(j) === bedOf(i));
+  if (near.some((j) => w.plots[j].stage === Stage.Empty)) return 2 * EMPTY;
+  return DRY - 25 * near.filter((j) => w.plots[j].stage === Stage.Dry).length;
+}
 /** From the top, clockwise: past the mouth first. */
 const turnOf = ({ x, y }: Point): number => (Math.atan2(x, -y) + Math.PI * 2.1) % (Math.PI * 2);
 /** The plots by their turn around the heart, whole beds, so that what each one looks after is together. */
@@ -395,7 +405,8 @@ class Strategist {
       const { stage } = w.plots[i];
       if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, p, i, foes, piling))) continue;
       if (stage === Stage.Empty && planted >= HANDS) continue;
-      const wait = stage === Stage.Restless ? 0 : stage === Stage.Ripe ? 40 : stage === Stage.Dry ? 60 : 75;
+      const dry = planted < HANDS ? thirst(w, i) : DRY;
+      const wait = stage === Stage.Restless ? 0 : stage === Stage.Ripe ? 40 : stage === Stage.Dry ? dry : EMPTY;
       const cost = wait + distance(PLOTS[i], p.mover);
       if (cost < score) {
         score = cost;

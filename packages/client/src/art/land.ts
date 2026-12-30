@@ -179,9 +179,9 @@ const APART = 40;
 export function flowering(): { x: number; y: number; far: number }[] {
   const all: { x: number; y: number; far: number }[] = [];
   for (const { x, y } of scattered()) {
-    // None behind the heart, nor half out of the grass, nor over a plot.
+    // None behind the heart, nor half out of the grass, nor over a plot or what comes up at the ends of a new bed.
     if (Math.hypot(x / 34, (y + 8) / 34) < 1 || Math.hypot(x / AX, y / AY) > 0.9) continue;
-    if (PLOTS.some((plot) => Math.abs(x - plot.x) < 23 && Math.abs(y - plot.y) < 21)) continue;
+    if (PLOTS.some((plot) => Math.abs(x - plot.x) < 34 && Math.abs(y - plot.y) < 21)) continue;
     if (all.every((one) => Math.hypot(one.x - x, one.y - y) >= APART)) all.push({ x, y, far: Math.hypot(x, y) });
   }
   return all.toSorted((a, b) => a.far - b.far);

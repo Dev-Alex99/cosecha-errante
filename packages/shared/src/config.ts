@@ -49,7 +49,7 @@ export const BEAST = {
    */
   content: 50,
   contentUntil: 45,
-  contentGrowth: 1.1,
+  contentGrowth: 1.04,
   /** Por encima de esto camina más rápido. */
   wellFed: 70,
   wellFedSpeed: 1.35,

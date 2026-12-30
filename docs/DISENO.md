@@ -60,7 +60,7 @@ Antes, entre 20 y 70 de comida daba igual cuánta hubiera. Ahora hay dos marcas 
 
 | Con más de | Qué da | Cómo se nota |
 |---|---|---|
-| 50 de comida | Está contenta: lo que está creciendo crece un 10% más deprisa | Florecen su caparazón, desde el corazón hacia fuera, y el musgo de su cabeza; entorna el ojo, y las plantas que crecen sueltan hojas |
+| 50 de comida | Está contenta: lo que está creciendo crece un 4% más deprisa | Florecen su caparazón, desde el corazón hacia fuera, y el musgo de su cabeza; entorna el ojo, y las plantas que crecen sueltan hojas |
 | 70 de comida | Además, camina un 35% más rápido | Trota y resopla |
 
 - **Refuerza disparar o alimentar:** el cultivo que se le da hoy adelanta el siguiente.

@@ -100,7 +100,15 @@ it('las flores de la bestia contenta no estorban en las parcelas ni en el corazÃ
     expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(0.93);
     // The heart rises from its roots.
     expect(Math.hypot(x, y + 8)).toBeGreaterThan(33);
-    expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 23 && Math.abs(y - plot.y) < 21)).toBe(false);
+    expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 34 && Math.abs(y - plot.y) < 21)).toBe(false);
+    // Nor the way to the beds that are not open yet: there, nothing is taken away when they do.
+    for (const [x0, y0, x1, y1] of TRAILS) {
+      const [near, down] = [
+        Math.max(Math.min(x0, x1), Math.min(Math.max(x0, x1), x)),
+        Math.max(Math.min(y0, y1), Math.min(Math.max(y0, y1), y)),
+      ];
+      expect(Math.hypot(x - near, y - down)).toBeGreaterThanOrEqual(19);
+    }
     for (const other of all.slice(0, i)) expect(Math.hypot(other.x - x, other.y - y)).toBeGreaterThan(20);
   }
 });

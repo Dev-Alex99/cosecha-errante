@@ -34,7 +34,7 @@ valores, combinados con los demás. Se escribe el nombre de la constante en conf
 Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y todas quedan en .verify/variantes.tsv.
 --semilla juega otras partidas: confirma con otra el conjunto que elijas, porque el mejor de muchos también tuvo suerte.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
-Falla si el azar no explica que un resultado de "medio" salga de su banda (scripts/equilibrio/bands.ts, solo en la
+Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, solo en la
 dificultad normal), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
 En la normal casi todas las que cuidan la granja ganan siempre: para compararlas, --dificultad alta.
 Con más partidas, detecta cambios más pequeños.`;
@@ -162,7 +162,7 @@ async function run(options: Options): Promise<boolean> {
   const teams = await playAll(options);
   if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');
   if (before) console.log(`${movesReport(before, teams)}\n`);
-  else if (teams.some(({ strategy }) => strategy !== 'medio')) {
+  else if (teams.some(({ strategy }) => !Object.hasOwn(BANDS, strategy))) {
     console.log(`${winsTable(teams)}\n▲ gana más que adaptativa, ▼ gana menos: solo cuando el azar no lo explica\n`);
     console.log(`${usageTable(teams)}\n`);
   }
@@ -172,7 +172,7 @@ async function run(options: Options): Promise<boolean> {
   if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);
   const problems = rows
     .filter((r) => !r.ok)
-    .map((r) => `${people(r.players)} · ${r.metric} ${show(r)} fuera de la banda ${r.band.join('-')}`);
+    .map((r) => `${r.strategy} · ${people(r.players)} · ${r.metric} ${show(r)} fuera de la banda ${r.band.join('-')}`);
   problems.push(...alarms(teams));
   const hash = hashAll(teams);
   if (options.hash !== undefined && options.hash !== hash)

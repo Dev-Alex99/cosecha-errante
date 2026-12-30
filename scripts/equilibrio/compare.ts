@@ -1,5 +1,5 @@
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
-import type { Bands } from './bands.ts';
+import type { Bands, Judged } from './bands.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
 import type { Team } from './run.ts';
 import { difference, estimate, isReal, type Estimate } from './stats.ts';
@@ -10,6 +10,7 @@ export const measureTeam = ({ games }: Team, metric: Metric, z?: number): Estima
 };
 
 export interface Row extends Estimate {
+  strategy: Judged;
   players: number;
   metric: Metric;
   band: readonly [number, number];
@@ -17,20 +18,22 @@ export interface Row extends Estimate {
 }
 
 /**
- * The bots of `medio` against the bands. A result fails when its whole margin is outside the band, that is, when chance
+ * The bots that have bands against them. A result fails when its whole margin is outside the band, that is, when chance
  * does not explain it. So the same bands serve a few games, which only catch large changes, and many.
  */
 export function judge(teams: readonly Team[], bands: Bands): Row[] {
-  return teams
-    .filter(({ strategy }) => strategy === 'medio')
-    .flatMap((team) =>
-      METRIC_NAMES.flatMap((metric) => {
-        const band = bands[team.players - 1][metric];
-        if (!band) return [];
-        const e = measureTeam(team, metric);
-        return { players: team.players, metric, band, ...e, ok: e.high >= band[0] && e.low <= band[1] };
-      }),
-    );
+  return (Object.keys(bands) as Judged[]).flatMap((strategy) =>
+    teams
+      .filter((team) => team.strategy === strategy)
+      .flatMap((team) =>
+        METRIC_NAMES.flatMap((metric) => {
+          const band = bands[strategy]![team.players - 1][metric];
+          if (!band) return [];
+          const e = measureTeam(team, metric);
+          return { strategy, players: team.players, metric, band, ...e, ok: e.high >= band[0] && e.low <= band[1] };
+        }),
+      ),
+  );
 }
 
 /**

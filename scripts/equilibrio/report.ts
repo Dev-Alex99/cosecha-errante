@@ -58,14 +58,21 @@ export function usageTable(teams: readonly Team[]): string {
   ]);
 }
 
-export function bandsTable(rows: readonly Row[]): string {
+/** One table for each of the bots that have bands. */
+export const bandsTable = (rows: readonly Row[]): string =>
+  unique(rows.map((r) => r.strategy))
+    .map((strategy) => bandsOf(rows.filter((r) => r.strategy === strategy)))
+    .join('\n\n');
+
+function bandsOf(rows: readonly Row[]): string {
   const metrics = unique(rows.map((r) => r.metric));
   return table([
-    ['medio', ...metrics],
+    [rows[0].strategy, ...metrics],
     ...unique(rows.map((r) => r.players)).map((players) => [
       people(players),
       ...metrics.map((metric) => {
-        const row = rows.find((r) => r.players === players && r.metric === metric)!;
+        const row = rows.find((r) => r.players === players && r.metric === metric);
+        if (!row) return '-';
         return `${row.ok ? '' : '✗ '}${show(row)} [${row.band.join('-')}]`;
       }),
     ]),

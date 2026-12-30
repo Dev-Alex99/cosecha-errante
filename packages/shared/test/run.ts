@@ -13,7 +13,7 @@ import {
   sec,
 } from '../src/index.ts';
 import { StateHash } from '../src/hash.ts';
-import { botInput } from './bot.ts';
+import { Beginners, botInput } from './bot.ts';
 import { ADAPTIVE, STRATEGIES, type Strategy, type StrategyName } from './strategies.ts';
 import { Team } from './strategist.ts';
 import { measure, type Usage } from './usage.ts';
@@ -93,8 +93,11 @@ interface Bots {
 
 function playersOf(strategy: Strategy, seed: number): Bots {
   if (!strategy.uncoordinated) return new Team({ ...ADAPTIVE, ...strategy }, seed);
-  const same = strategy.uncoordinated === 'same';
-  return { input: (w, p, seq) => botInput(w, p, seq, 22, same), upgrade: (_, { offer }) => offer[0] };
+  const beginners = strategy.uncoordinated === 'same' ? new Beginners() : null;
+  return {
+    input: (w, p, seq) => beginners?.input(w, p, seq) ?? botInput(w, p, seq, 22),
+    upgrade: (_, { offer }) => offer[0],
+  };
 }
 
 const AWAY_STEPS = sec(20);

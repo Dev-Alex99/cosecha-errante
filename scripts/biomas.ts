@@ -211,18 +211,19 @@ try {
     await burst('paso-1-rafaga-bosque-a-volcan', play([20, 30], calm), `${all}&vista=lejos&primero=1`, 8, 5000);
     await burst('paso-2-rafaga-en-el-juego', play([200, 60], calm), 'bioma=volcan,hielo&primero=1', 8, 3200);
   }
-  if (wants('juegovideo'))
-    await film('paso-video-en-el-juego', play([150, 60], calm), 'bioma=bosque,hielo,volcan&primero=1&cada=26', 50);
-  if (wants('pasovideo'))
-    await film(
-      'paso-video',
-      play([20, 30], (w) => {
-        w.clock = 0;
-        calm(w);
-      }),
-      `${all}&vista=lejos&primero=1&cada=26`,
-      58,
-    );
+  const walk = (at: At, left: number): Scenario =>
+    play(at, (w) => {
+      w.clock = DAY_TICKS - sec(left);
+      calm(w);
+    });
+  if (wants('juegovideo')) {
+    await film('paso-video-en-el-juego-bosque-a-hielo', walk([150, 60], 50), 'bioma=bosque,hielo&primero=1', 30);
+    await film('paso-video-en-el-juego-hielo-a-volcan', walk([150, 60], 24), 'bioma=hielo,volcan&primero=1', 30);
+  }
+  if (wants('pasovideo')) {
+    await film('paso-video-bosque-a-volcan', walk([20, 30], 55), 'bioma=bosque,volcan&vista=lejos&primero=1', 48);
+    await film('paso-video-volcan-a-hielo', walk([20, 30], 38), 'bioma=volcan,hielo&vista=lejos&primero=1', 48);
+  }
 } finally {
   await browser.close();
   rmSync(work, { recursive: true, force: true, maxRetries: 3 });

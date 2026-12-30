@@ -185,7 +185,8 @@ export function routeOf(search: string): Route | null {
   const seconds = Number(asked.get('cada')) || 45;
   return {
     biomes,
-    each: seconds * 34,
+    // Only one border is known at a time: the next one cannot be on the screen before this one has left it.
+    each: Math.max(seconds * 34, 1900),
     first: (Number(asked.get('primero')) || 8) * 34,
     far: asked.get('vista') === 'lejos',
   };

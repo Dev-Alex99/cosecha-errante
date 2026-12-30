@@ -12,52 +12,62 @@ const LAB = join(ROOT, '.verify/content-test');
 const VERSIONS = join(ROOT, '.verify/content-versions');
 const IDS = 'packages/shared/src/content/ids.ts';
 
-beforeAll(() => {
-  rmSync(LAB, { recursive: true, force: true });
-  for (const path of ['tsconfig.base.json', 'packages/shared/tsconfig.json', 'packages/shared/src'])
-    cpSync(join(ROOT, path), join(LAB, path), { recursive: true });
-  cpSync(join(ROOT, 'packages/client/src'), join(LAB, 'packages/client/src'), { recursive: true });
-  symlinkSync(join(ROOT, 'packages/client/node_modules'), join(LAB, 'packages/client/node_modules'));
-  const config = JSON.parse(readFileSync(join(ROOT, 'packages/client/tsconfig.json'), 'utf8')) as {
-    compilerOptions: object;
-  };
-  // The copy of shared, not the one in node_modules.
-  Object.assign(config.compilerOptions, { paths: { '@ce/shared': ['../shared/src/index.ts'] } });
-  writeFileSync(join(LAB, 'packages/client/tsconfig.json'), JSON.stringify({ ...config, include: ['src'] }));
-});
 afterAll(() => {
   for (const dir of [LAB, VERSIONS]) rmSync(dir, { recursive: true, force: true });
 });
 
 type Change = [file: string, from: string, to: string];
 
-/** The files that do not compile with those changes. */
-function broken(...changes: Change[]): string[] {
+/** The changes of each case that must not compile, in the order they are asked for. */
+const asked: Change[][] = [];
+/** What the compiler said of each one. */
+let found: string[][];
+
+/**
+ * Asks for the files that do not compile with those changes, and gives how to read them inside a test. Each case has its
+ * own copy and they all go through one run, because starting the compiler takes longer than its work.
+ */
+function broken(...changes: Change[]): () => string[] {
+  const at = asked.push(changes) - 1;
+  return () => found[at];
+}
+
+/** A copy of what the client needs to compile, with those changes. */
+function copyWith(dir: string, changes: Change[]): void {
+  for (const path of ['tsconfig.base.json', 'packages/shared/tsconfig.json', 'packages/shared/src'])
+    cpSync(join(ROOT, path), join(dir, path), { recursive: true });
+  // The compiler does not read the sounds, and they weigh more than all the rest.
+  const filter = (path: string): boolean => !/\.(webm|m4a|csv)$/.test(path);
+  cpSync(join(ROOT, 'packages/client/src'), join(dir, 'packages/client/src'), { recursive: true, filter });
+  symlinkSync(join(ROOT, 'packages/client/node_modules'), join(dir, 'packages/client/node_modules'));
+  const config = JSON.parse(readFileSync(join(ROOT, 'packages/client/tsconfig.json'), 'utf8')) as {
+    compilerOptions: object;
+  };
+  // The copy of shared, not the one in node_modules.
+  Object.assign(config.compilerOptions, { paths: { '@ce/shared': ['../shared/src/index.ts'] } });
+  writeFileSync(join(dir, 'packages/client/tsconfig.json'), JSON.stringify({ ...config, include: ['src'] }));
+  change(dir, changes);
+}
+
+function change(dir: string, changes: Change[]): void {
   for (const [file, from, to] of changes) {
-    const original = readFileSync(join(LAB, file), 'utf8');
-    if (!original.includes(from)) throw new Error(`${file} no longer contains "${from}": update this test`);
-    writeFileSync(join(LAB, file), original.replace(from, to));
+    const text = readFileSync(join(dir, file), 'utf8');
+    if (!text.includes(from)) throw new Error(`${file} no longer contains "${from}": update this test`);
+    writeFileSync(join(dir, file), text.replace(from, to));
   }
-  const tsc = join(ROOT, 'node_modules/.bin/tsc');
-  const { stdout } = spawnSync(tsc, ['-p', 'packages/client', '--pretty', 'false'], { cwd: LAB, encoding: 'utf8' });
-  for (const [file] of changes) cpSync(join(ROOT, file), join(LAB, file));
-  return [...new Set([...stdout.matchAll(/^packages\/(\S+?)\(/gm)].map(([, file]) => file))].toSorted();
 }
 
 const CHILI = 'packages/shared/src/content/enemies/awakened-chili.ts';
 const CARDS = 'client/src/entities/index.ts';
 const ENTITIES = 'packages/shared/src/entities.ts';
 const REGISTRY = 'shared/src/content/index.ts';
+const TICK_LINE = '  [Parasite.Tick]: tick,\n';
 
 /** The protocol of a copy of shared with those changes. */
 async function protocolWith(name: string, ...changes: Change[]): Promise<typeof Protocol> {
   const copy = join(VERSIONS, name);
   cpSync(join(ROOT, 'packages/shared/src'), join(copy, 'packages/shared/src'), { recursive: true });
-  for (const [file, from, to] of changes) {
-    const text = readFileSync(join(copy, file), 'utf8');
-    if (!text.includes(from)) throw new Error(`${file} no longer contains "${from}": update this test`);
-    writeFileSync(join(copy, file), text.replace(from, to));
-  }
+  change(copy, changes);
   return (await import(pathToFileURL(join(copy, 'packages/shared/src/protocol.ts')).href)) as typeof Protocol;
 }
 
@@ -90,61 +100,74 @@ describe('a tab that was open before a deploy', () => {
 });
 
 describe('an id does not compile', () => {
+  beforeAll(() => {
+    rmSync(LAB, { recursive: true, force: true });
+    asked.forEach((changes, i) => copyWith(join(LAB, String(i)), changes));
+    const tsc = join(ROOT, 'node_modules/.bin/tsc');
+    const projects = asked.map((_, i) => `${i}/packages/client`);
+    const { stdout } = spawnSync(tsc, ['--build', ...projects, '--pretty', 'false'], { cwd: LAB, encoding: 'utf8' });
+    const errors = [...stdout.matchAll(/^(\d+)\/packages\/(\S+?)\(/gm)];
+    found = asked.map((_, i) =>
+      [...new Set(errors.filter(([, at]) => Number(at) === i).map(([, , file]) => file))].toSorted(),
+    );
+  });
+
   it.each([
     [
       'a crop without its file, its awakened plant or its card',
-      'Crop = {',
-      'Crop = { New: 99,',
+      broken([IDS, 'Crop = {', 'Crop = { New: 99,']),
       [CARDS, 'shared/src/content/ids.ts', REGISTRY],
     ],
-    ['a parasite without its file or its card', 'Parasite = {', 'Parasite = { New: 99,', [CARDS, REGISTRY]],
-    ['a boss without its file or its card', 'Boss = {', 'Boss = { New: 99,', [CARDS, REGISTRY]],
-    ['a shot without its file or its card', 'Shot = {', 'Shot = { New: 99,', [CARDS, REGISTRY]],
-    ['an upgrade without its file', 'Upgrade = {', 'Upgrade = { New: 99,', [CARDS, REGISTRY]],
+    [
+      'a parasite without its file or its card',
+      broken([IDS, 'Parasite = {', 'Parasite = { New: 99,']),
+      [CARDS, REGISTRY],
+    ],
+    ['a boss without its file or its card', broken([IDS, 'Boss = {', 'Boss = { New: 99,']), [CARDS, REGISTRY]],
+    ['a shot without its file or its card', broken([IDS, 'Shot = {', 'Shot = { New: 99,']), [CARDS, REGISTRY]],
+    ['an upgrade without its file', broken([IDS, 'Upgrade = {', 'Upgrade = { New: 99,']), [CARDS, REGISTRY]],
     [
       'an awakened plant without its crop, its file or its card',
-      'Awakened = {',
-      'Awakened = { New: 99,',
+      broken([IDS, 'Awakened = {', 'Awakened = { New: 99,']),
       [CARDS, 'shared/src/content/ids.ts', REGISTRY],
     ],
-  ])('%s', (_, from, to, files) => {
-    expect(broken([IDS, from, to])).toEqual(files);
-  });
-
-  it('two pieces with the same id, as when two branches take the same one', () => {
-    const line = '  [Parasite.Tick]: tick,\n';
-    expect(
+    [
+      'two pieces with the same id, as when two branches take the same one',
       broken(
         [IDS, 'Parasite = {', 'Parasite = { New: 0,'],
-        [`packages/${REGISTRY}`, line, `${line}  [Parasite.New]: tick,\n`],
+        [`packages/${REGISTRY}`, TICK_LINE, `${TICK_LINE}  [Parasite.New]: tick,\n`],
       ),
-    ).toEqual([REGISTRY]);
-  });
-
-  it('a piece in the place of another family', () => {
-    expect(broken([`packages/${REGISTRY}`, '[Parasite.Tick]: tick', '[Parasite.Tick]: awakenedCorn'])).toEqual([
+      [REGISTRY],
+    ],
+    [
+      'a piece in the place of another family',
+      broken([`packages/${REGISTRY}`, '[Parasite.Tick]: tick', '[Parasite.Tick]: awakenedCorn']),
       // Its states are others, so its card does not fit either.
-      'client/src/entities/enemies/tick.ts',
-      REGISTRY,
-    ]);
+      ['client/src/entities/enemies/tick.ts', REGISTRY],
+    ],
+  ])('%s', (_, files, expected) => {
+    expect(files()).toEqual(expected);
   });
 
   const card = (name: string): string => `client/src/entities/${name}.ts`;
-  it.each<[string, string[], ...Change[]]>([
+  it.each([
     [
       'a state of an enemy',
-      [card('enemies/awakened-chili')],
-      [CHILI, "'walk' |", "'walk' | 'New' |"],
-      [CHILI, 'walk: {},', 'walk: {}, New: {},'],
+      broken([CHILI, "'walk' |", "'walk' | 'New' |"], [CHILI, 'walk: {},', 'walk: {}, New: {},']),
+      card('enemies/awakened-chili'),
     ],
-    ['an event', [card('events')], [ENTITIES, 'Ev = {', 'Ev = { New: 99,']],
-    ['a stage of the plants', [card('card')], ['packages/shared/src/config.ts', 'Stage = {', 'Stage = { New: 99,']],
-    ['what a player does', [card('player')], [ENTITIES, 'Deed = {', 'Deed = { New: 99,']],
-  ])('%s without saying how it looks and sounds', (_, files, ...changes) => {
-    expect(broken(...changes)).toEqual(files);
+    ['an event', broken([ENTITIES, 'Ev = {', 'Ev = { New: 99,']), card('events')],
+    [
+      'a stage of the plants',
+      broken(['packages/shared/src/config.ts', 'Stage = {', 'Stage = { New: 99,']),
+      card('card'),
+    ],
+    ['what a player does', broken([ENTITIES, 'Deed = {', 'Deed = { New: 99,']), card('player')],
+  ])('%s without saying how it looks and sounds', (_, files, expected) => {
+    expect(files()).toEqual([expected]);
   });
 
-  it.each<[string, string, string, string]>([
+  const CARDS_WITHOUT: [what: string, card: string, from: string, to: string][] = [
     ['the look of a state', 'enemies/awakened-chili', "walk: play('awakened-chili.walk', 'awakened-chili.rest'),", ''],
     ['the sound of a state', 'enemies/awakened-chili', "brace: 'chiliWarn',", ''],
     ['the light of an enemy', 'enemies/tick', 'light: null,', ''],
@@ -155,11 +178,17 @@ describe('an id does not compile', () => {
     ['the gesture of what a player does', 'player', "gesture: seen('player.water'), ", ''],
     ['what burning is like', 'enemies/common', 'burning: BURNING,', ''],
     ['the sound of what a player does', 'player', "show: null, clip: null, sound: 'dash'", 'show: null'],
-  ])('a card without %s', (_, name, from, to) => {
-    expect(broken([`packages/${card(name)}`, from, to])).toEqual([card(name)]);
+  ];
+  it.each(
+    CARDS_WITHOUT.map(
+      ([what, name, from, to]) => [what, card(name), broken([`packages/${card(name)}`, from, to])] as const,
+    ),
+  )('a card without %s', (_, expected, files) => {
+    expect(files()).toEqual([expected]);
   });
 
+  const asItIs = broken();
   it('nothing else: the content as it is compiles', () => {
-    expect(broken()).toEqual([]);
+    expect(asItIs()).toEqual([]);
   });
 });

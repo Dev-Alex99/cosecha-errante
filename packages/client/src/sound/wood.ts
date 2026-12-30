@@ -136,7 +136,7 @@ export const MADE_OF_WOOD = {
   expiring: {
     ...COMMON,
     gain: 0,
-    seconds: 0.3,
+    seconds: 0.22,
     priority: 2,
     write({ knock }) {
       knock(980, 0.25);
@@ -335,7 +335,7 @@ export const MADE_OF_WOOD = {
     ...EVERYWHERE,
     ducks: 'soft',
     gain: -2.5,
-    seconds: 1.1,
+    seconds: 0.87,
     voices: 1,
     gap: 4000,
     write({ tone, pluck }) {
@@ -349,7 +349,7 @@ export const MADE_OF_WOOD = {
   lifeLow: {
     ...PAGE,
     gain: 0,
-    seconds: 0.5,
+    seconds: 0.31,
     priority: 4,
     gap: 2000,
     write({ tone, knock }) {
@@ -407,7 +407,7 @@ export const MADE_OF_WOOD = {
   upgrade: {
     ...MELODY,
     gain: 0,
-    seconds: 0.95,
+    seconds: 0.7,
     priority: 3,
     voices: 2,
     gap: 150,

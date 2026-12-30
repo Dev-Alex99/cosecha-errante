@@ -254,8 +254,19 @@ describe('la bestia', () => {
     const start = after(fresh, () => fresh.start());
     expect(acts(start)).toContain('pleased');
     expect(start.filter(({ tip }) => tip)).toEqual([]);
+    // One that did not start so would not look it.
+    const hungry = new World(1);
+    hungry.addPlayer(0);
+    const sadStart = after(hungry, () => {
+      hungry.start();
+      hungry.content = false;
+    });
+    expect(acts(sadStart)).not.toContain('pleased');
     // Once it is over, nothing changes.
     expect(acts(after(w, () => (w.phase = Phase.Won)))).toEqual([]);
+    const over = game();
+    over.content = false;
+    expect(acts(after(over, () => Object.assign(over, { content: true, phase: Phase.Won })))).toEqual([]);
   });
 
   it('comer poco a poco alrededor del umbral no la hace cambiar una y otra vez', () => {

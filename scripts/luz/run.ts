@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ENEMIES, EnemyKind, SLAM_RADIUS, sec, type World } from '../../packages/shared/src/index.ts';
+import { BEAST, ENEMIES, EnemyKind, Leg, SLAM_RADIUS, sec, type World } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, openBrowser, type OpenBrowser } from '../ver/browser.ts';
 import type { Options } from '../ver/options.ts';
@@ -26,13 +26,19 @@ const AROUND: Box = { x: -44, y: -40, width: 176, height: 148 };
 
 export interface Results {
   renderer: string;
-  legibility: { night: Record<Sight, Legibility>; fight: Record<Sight, Legibility>; dusk: Record<Sight, Legibility>[] };
+  legibility: {
+    night: Record<Sight, Legibility>;
+    /** The same enemies under the red sky of the last night. */
+    last: Record<Sight, Legibility>;
+    fight: Record<Sight, Legibility>;
+    dusk: Record<Sight, Legibility>[];
+  };
   /** Of the ring of a warning against the floor. */
-  warning: { day: Record<Sight, number>; night: Record<Sight, number> };
+  warning: { day: Record<Sight, number>; night: Record<Sight, number>; last: Record<Sight, number> };
   /** Percentage of the floor that flickers when the camera moves alone and when the player walks. */
   shimmer: { camera: number; walking: number };
-  /** Percentage of the floor around the team that looks as by day, for one player and for the four together. */
-  lit: { alone: number; together: number };
+  /** Percentage of the floor around the team that looks as by day: for one player, for the four, and for them the last night. */
+  lit: { alone: number; together: number; last: number };
 }
 export type Part = Exclude<keyof Results, 'renderer'>;
 export const PARTS: readonly Part[] = ['legibility', 'warning', 'shimmer', 'lit'];
@@ -55,6 +61,10 @@ const change = (scenario: Scenario, more: (w: World) => void): Scenario => ({
     more(w);
   },
 });
+
+/** The same night, as the last one. */
+const asLast = (scenario: Scenario): Scenario =>
+  change(scenario, (w) => void Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey }));
 
 /** The enemies of noche-48, still while night falls: from one moment to the next only the light changes. */
 const NIGHTFALL = change(SCENARIOS['noche-48'], (w) => {
@@ -164,14 +174,15 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
         moments.push(legibility(await picture(undefined, DUSK.every), enemiesOf(server.world)));
       return moments;
     });
-    return { night: await of(SCENARIOS['noche-48']), fight: await of(SCENARIOS['pelea-48']), dusk };
+    const night = SCENARIOS['noche-48'];
+    return { night: await of(night), last: await of(asLast(night)), fight: await of(SCENARIOS['pelea-48']), dusk };
   },
 
   async warning(studio) {
-    const of = async (night: boolean) =>
-      edgeContrast(await studio.still(warningAt(night)), PUMPKIN.x, PUMPKIN.y, SLAM_RADIUS);
-    const [day, night] = await Promise.all([of(false), of(true)]);
-    return { day, night };
+    const of = async (scenario: Scenario) =>
+      edgeContrast(await studio.still(scenario), PUMPKIN.x, PUMPKIN.y, SLAM_RADIUS);
+    const [day, night, last] = await Promise.all([warningAt(false), warningAt(true), asLast(warningAt(true))].map(of));
+    return { day, night, last };
   },
 
   async shimmer(studio) {
@@ -191,10 +202,13 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
   },
 
   async lit(studio) {
-    const [day, alone, together] = await Promise.all(
-      [TEAM_BY_DAY, ALONE, SCENARIOS.juntos].map((scenario) => studio.still(scenario, AROUND)),
+    const [day, alone, together, last] = await Promise.all(
+      [TEAM_BY_DAY, ALONE, SCENARIOS.juntos, asLast(SCENARIOS.juntos)].map((scenario) =>
+        studio.still(scenario, AROUND),
+      ),
     );
-    return { alone: litShare(alone, day, AROUND), together: litShare(together, day, AROUND) };
+    const share = (night: Picture): number => litShare(night, day, AROUND);
+    return { alone: share(alone), together: share(together), last: share(last) };
   },
 };
 

@@ -1,9 +1,10 @@
 // `pnpm equilibrio`: bots play whole games with fixed seeds, each team with one strategy. It says who wins and what they
 // use, fails when a result leaves its band, and prints a hash of everything that happened, which stays the same as long
 // as the game does.
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { Difficulty, MAX_PLAYERS } from '../packages/shared/src/index.ts';
+import { BIOMES, Biome, DRAWN, Difficulty, MAX_PLAYERS, ROUTE, type Route } from '../packages/shared/src/index.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
 import { alarms, judge, measureTeam } from './equilibrio/compare.ts';
@@ -11,6 +12,7 @@ import { METRIC_NAMES, type Metric } from './equilibrio/metrics.ts';
 import {
   VariantsTable,
   bandsTable,
+  biomesTable,
   movesReport,
   people,
   show,
@@ -25,6 +27,7 @@ import { extractBots, warnings } from './equilibrio/versions.ts';
 const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
+                     [--bioma bosque|volcan|tierras-heladas|sorteo]
      pnpm equilibrio --variante "NIGHT.base=9; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
@@ -33,17 +36,27 @@ ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
 valores, combinados con los demás. Se escribe el nombre de la constante en config.ts o content/: NIGHT.byTeam[1][2]=5.
 Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y todas quedan en .verify/variantes.tsv.
 --semilla juega otras partidas: confirma con otra el conjunto que elijas, porque el mejor de muchos también tuvo suerte.
+--bioma juega la partida entera en uno, o con sorteo en uno distinto cada día, y añade los días y las victorias en cada
+bioma, y no mira las bandas, que son del bosque. Sin él se juega como en la partida normal (ROUTE, en config.ts).
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
 Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, una
 lista para cada dificultad), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
 En la normal casi todas las que cuidan la granja ganan siempre: para compararlas, --dificultad alta.
 Con más partidas, detecta cambios más pequeños.`;
 
+/** `volcan`, `tierras-heladas`... */
+const optionOf = ({ name }: { name: string }): string =>
+  name.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase().replaceAll(' ', '-');
+const ROUTES: Record<string, Route> = {
+  ...Object.fromEntries(Object.values(Biome).map((id) => [optionOf(BIOMES[id]), id])),
+  sorteo: DRAWN,
+};
 const DIFFICULTIES = { normal: Difficulty.Normal, alta: Difficulty.Hard };
 
 interface Options extends Settings {
   strategies: StrategyName[];
   difficulty: Difficulty;
+  route: Route;
   hash: string | undefined;
   against: string | undefined;
   variants: Variant[];
@@ -58,6 +71,7 @@ function read(): Options {
       estrategias: { type: 'string', default: STRATEGIES.join() },
       jugadores: { type: 'string', default: Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1).join() },
       dificultad: { type: 'string', default: 'normal' },
+      bioma: { type: 'string' },
       hash: { type: 'string' },
       contra: { type: 'string' },
       semilla: { type: 'string', default: '0' },
@@ -76,6 +90,8 @@ function read(): Options {
     throw new Error(`--hash: "${values.hash}" no es un hash de este comando`);
   if (!Object.hasOwn(DIFFICULTIES, values.dificultad))
     throw new Error(`--dificultad: "${values.dificultad}" no existe; hay ${Object.keys(DIFFICULTIES).join(', ')}`);
+  if (values.bioma !== undefined && !Object.hasOwn(ROUTES, values.bioma))
+    throw new Error(`--bioma: "${values.bioma}" no existe; hay ${Object.keys(ROUTES).join(', ')}`);
   const wanted = [...new Set(values.estrategias.split(','))];
   for (const name of wanted)
     if (!(STRATEGIES as string[]).includes(name))
@@ -98,6 +114,7 @@ function read(): Options {
       .map((n) => whole(n, 1, MAX_PLAYERS, '--jugadores'))
       .toSorted((a, b) => a - b),
     difficulty: DIFFICULTIES[values.dificultad as keyof typeof DIFFICULTIES],
+    route: values.bioma === undefined ? ROUTE : ROUTES[values.bioma],
     hash: values.hash,
     against: values.contra,
     seed: whole(values.semilla, 0, 1000, '--semilla'),
@@ -109,6 +126,8 @@ function read(): Options {
 /** The same games with the rules and the bots of another commit. */
 async function playBefore(against: string, settings: Options): Promise<Team[]> {
   const base = extractBots(against);
+  if (settings.route !== Biome.Forest && !existsSync(join(base.shared, 'src/content/biomes')))
+    throw new Error(`--bioma: ${against} todavía no tenía biomas y jugaría en el bosque`);
   for (const warning of warnings(base)) console.log(`AVISO: ${warning}`);
   const known = Object.keys((await loadStrategies(base.shared)).STRATEGIES);
   const strategies = settings.strategies.filter((name) => known.includes(name));
@@ -159,7 +178,8 @@ async function run(options: Options): Promise<boolean> {
     await tryVariants(options);
     return true;
   }
-  const bands = BANDS[options.difficulty];
+  // What they say is of the forest.
+  const bands = options.route === Biome.Forest ? BANDS[options.difficulty] : {};
   const before = options.against === undefined ? null : await playBefore(options.against, options);
   const teams = await playAll(options);
   if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');
@@ -169,6 +189,7 @@ async function run(options: Options): Promise<boolean> {
     console.log(`${usageTable(teams)}\n`);
   }
 
+  if (options.route !== Biome.Forest) console.log(`${biomesTable(teams)}\n`);
   for (const note of twinNotes(teams)) console.log(`AVISO: ${note}`);
   const rows = judge(teams, bands);
   if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);

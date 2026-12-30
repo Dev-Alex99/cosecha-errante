@@ -77,6 +77,21 @@ Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esp
 
 Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto.
 
+## Los biomas: cada día, otra apuesta
+Todos los días se jugaban igual. Cada día de viaje tendrá su bioma, que cambia **una** regla: cuándo compensa cosechar.
+
+| Bioma | Crecer tarda | Aguanta madura | Qué cambia |
+|---|---|---|---|
+| Bosque | × 1 | × 1 | Nada: es siempre el primer día, donde se aprende |
+| Volcán | × 0,7 | × 0,5 | Hay más cosechas, pero hay que estar encima: cosecha ya o despierta |
+| Tierras heladas | × 1,15 | × 2 | Cada cosecha cuesta más, y la planta sirve de almacén |
+
+- **Se cambia al amanecer,** y nunca se repite el del día anterior. Hasta que se vote el camino, lo decide la semilla de la partida.
+- **Lo ya plantado sigue desde donde iba.** Cambia su paso, no la fase en la que está.
+- **El aviso de que va a despertar dura lo mismo en todos.** El volcán deja menos tiempo para decidir, no para reaccionar.
+- **Se dice al amanecer,** con su nombre y lo que cambia, también a quien entra tarde o no estaba mirando.
+- **Todavía no sale en las partidas:** hasta que cada bioma tenga su paisaje, todas van por el bosque (`ROUTE`, en `config.ts`).
+
 ## Savia: elegir una mejora de tres
 Dejar que una planta despierte costaba caro y no daba nada más que lo que soltaba. Ahora cada planta despierta que muere, la mate quien la mate, deja una savia que vuela sola al corazón y es de todo el equipo. Al llegar a 2, a 5 y a 9, cada jugador elige una mejora para sí:
 
@@ -120,7 +135,7 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 | Avispa | A ti, desde lejos (desde la noche 2) |
 
 ## Versión 1.0
-- 10 cultivos, 8 parásitos, 3 jefes y 4 biomas: bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
+- 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-día-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
 - **Bifurcaciones:** cada amanecer el equipo vota por cuál de dos biomas seguir.
 - **Ganar** exige superar la última noche, con su jefe.
 - **Mutaciones:** más mejoras entre las que ofrece la savia, también de granja.

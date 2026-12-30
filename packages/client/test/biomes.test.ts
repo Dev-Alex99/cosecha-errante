@@ -94,6 +94,15 @@ it('otra travesía vuelve a empezar: se dice donde está, también si es el mism
   expect(again(Biome.Forest)).toEqual([]);
 });
 
+it('a quien llega con la travesía acabada no se le dice: ya no se juega con esa regla', () => {
+  const { game, host, banners, deliver } = sailing();
+  host.world.biome = Biome.Ice;
+  host.world.phase = Phase.Lost;
+  game.welcome(0, 2);
+  deliver(20);
+  expect(banners).toEqual([]);
+});
+
 it('un bioma que esta versión no tiene es el bosque, y el juego sigue', () => {
   expect(onlyKnownRun(run(99 as BiomeId)).biome).toBe(Biome.Forest);
   for (const biome of Object.values(Biome)) expect(onlyKnownRun(run(biome)).biome).toBe(biome);

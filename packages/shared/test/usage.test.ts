@@ -10,6 +10,7 @@ import {
   CROPS,
   Crop,
   DAY_TICKS,
+  Difficulty,
   EnemyKind,
   MOUTH,
   NIGHT_TICKS,
@@ -263,8 +264,8 @@ describe('the strategies', () => {
   });
 
   it('give the beast some of each when there is enough of everything', () => {
-    // Two of them, by themselves in the normal difficulty, never need it to hurry.
-    const { fed, haste } = playRun(3, 1, 'adaptativa');
+    // In the normal difficulty they hardly ever need it to hurry.
+    const { fed, haste } = playRun(3, 1, 'adaptativa', true, Difficulty.Hard);
     expect(fed.every(Boolean)).toBe(true);
     expect(haste).toBeGreaterThan(0);
   });

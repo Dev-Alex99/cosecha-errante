@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { Difficulty, MAX_PLAYERS, TICK_RATE } from '../../packages/shared/src/index.ts';
+import { Difficulty, MAX_PLAYERS, ROUTE, TICK_RATE, type Route } from '../../packages/shared/src/index.ts';
 import { StateHash } from '../../packages/shared/src/hash.ts';
 import { SCENARIOS, buildWorld, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { botInput } from '../../packages/shared/test/bot.ts';
@@ -29,6 +29,7 @@ export interface Settings {
   /** The copy of packages/shared that plays, with its own bots. */
   shared?: string;
   difficulty?: Difficulty;
+  route?: Route;
   /** Other games of the same: a set of numbers chosen among many has also been lucky with its own. */
   seed?: number;
   /** False leaves the bots standing still, for the test that proves the bands can fail. */
@@ -55,6 +56,7 @@ export async function playAll({
   act = true,
   shared = SHARED,
   difficulty = Difficulty.Normal,
+  route = ROUTE,
   seed = 0,
   ...only
 }: Settings): Promise<Team[]> {
@@ -77,7 +79,9 @@ export async function playAll({
   const pending = jobs.values();
   await Promise.all(
     Array.from({ length: Math.min(workers, jobs.length) }, async () => {
-      const worker = new Worker(new URL('worker.ts', import.meta.url), { workerData: { act, shared, difficulty } });
+      const worker = new Worker(new URL('worker.ts', import.meta.url), {
+        workerData: { act, shared, difficulty, route },
+      });
       const next = (): void => worker.postMessage(pending.next().value ?? null);
       worker.on('message', ({ index, result }: { index: number; result: RunResult }) => {
         results[index] = result;

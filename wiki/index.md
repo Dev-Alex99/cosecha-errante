@@ -12,6 +12,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [Más huertos cuanta más gente](decisions/beds-by-team.md): por qué 12/15/18/21, por qué la noche normal es igual por persona y qué hunde a quien empieza (30 dic 2026).
 - [Biomas y última noche](decisions/biomes-and-last-night.md): qué pidió el propietario, qué sustituyen los biomas y qué enseñó la prueba visual (30 dic 2026).
 - [Una bestia contenta ayuda, pero poco](decisions/content-beast.md): por qué un 4% y no un 10%, y por qué un bot puede ganar 30 puntos más por un cambio del 0,5% (30 dic 2026).
+- [Cada día, un bioma](decisions/a-biome-a-day.md): por qué el hielo crece × 1,15 y no × 1,25, por qué el volcán sale fácil y qué aprendió el bot (30 dic 2026).
 - [Prioridad de arte y audio](decisions/art-and-audio-priority.md): encargo del propietario, la restricción de licencias por ser público el repositorio y su elección, estilo A y sonidos grabados (27 dic 2026).
 - [Contenido por piezas](decisions/content-as-pieces.md): cómo se hizo la capa 2, medida con enemigos de usar y tirar (26 dic 2026).
 - [Sistemas de arte y sonido](decisions/art-and-sound-systems.md): clips, luz, sonido y gestos de la capa 4; qué se descartó (26 dic 2026).

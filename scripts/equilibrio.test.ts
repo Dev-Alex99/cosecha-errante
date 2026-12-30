@@ -3,12 +3,12 @@ import { once } from 'node:events';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Difficulty, World } from '../packages/shared/src/index.ts';
+import { Biome, Difficulty, World } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
 import { alarms, compareVersions, contest, judge, twins } from './equilibrio/compare.ts';
-import { VariantsTable, movesReport, show, winsTable } from './equilibrio/report.ts';
+import { VariantsTable, biomesTable, movesReport, show, winsTable } from './equilibrio/report.ts';
 import { SHARED, hashAll, playAll, type Team } from './equilibrio/run.ts';
 import { difference, estimate, isReal } from './equilibrio/stats.ts';
 import { VariantMaker, readVariants } from './equilibrio/variants.ts';
@@ -58,6 +58,8 @@ const GAME: RunResult = {
   idle: 0,
   idleAtNight: 0,
   together: 0,
+  days: [1, 0, 0],
+  lastNight: null,
   maxBytes: 0,
   hash: '',
 };
@@ -201,6 +203,26 @@ describe('the strategies against the one that adapts', () => {
   });
 });
 
+it('tells the days in each biome and who wins where the last night falls, with all the teams together', () => {
+  const nightIn = (lastNight: RunResult['lastNight'], won: boolean, players: number): Team => ({
+    strategy: 'madura',
+    players,
+    games: Array.from({ length: 100 }, () => ({ ...GAME, days: [1, 2, 0], lastNight, won })),
+  });
+  const rows = biomesTable([nightIn(Biome.Volcano, true, 1), nightIn(Biome.Volcano, false, 2), nightIn(null, false, 3)])
+    .split('\n')
+    .map((row) => row.trim());
+  expect(rows).toEqual([
+    expect.stringMatching(/^por bioma +madura$/),
+    expect.stringMatching(/^Bosque, días +1[.0]* ±/),
+    expect.stringMatching(/^Bosque la última noche, victorias % +-$/),
+    expect.stringMatching(/^Volcán, días +2[.0]* ±/),
+    expect.stringMatching(/^Volcán la última noche, victorias % +50 ±7 \(200\)$/),
+    expect.stringMatching(/^Tierras heladas, días +0 ±/),
+    expect.stringMatching(/^Tierras heladas la última noche, victorias % +-$/),
+  ]);
+});
+
 describe('other numbers', () => {
   const maker = new VariantMaker(LAB);
   const make = (text: string): string => maker.make(readVariants(text)[0]);
@@ -342,19 +364,27 @@ describe.concurrent('the command', SLOW, () => {
     expect(stdout).toMatch(/^hambre +\S+ ±\S+ +[1-9][\d.]+ ±/m);
   });
 
+  it('goes through the biomes that it is told, without the bands of the forest', async ({ expect }) => {
+    const { status, stdout } = await command(...few, '--estrategias', 'medio', '--bioma', 'volcan');
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^Volcán, días +[1-9]/m);
+    expect(stdout).toMatch(/^Bosque, días +0 /m);
+    expect(stdout).not.toContain('bandas:');
+  });
+
   it('plays every set of numbers, says which one changes nothing and who plays the same, and leaves nothing behind', async ({
     expect,
   }) => {
     // If no plant becomes restless and the store is never full, there is nothing to wait for. With one player, there is
     // nobody to revive.
-    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(900)`).join('; ') + '; BARN=99';
+    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(900)`).join('; ') + '; BARN=999';
     const variants = ['--variante', never, '--variante', 'PLAYER.reviveRange=25'];
     const { status, stdout } = await command(...few, '--estrategias', 'adaptativa,madura', ...variants);
     expect(status).toBe(0);
     const [, header, ...rows] = stdout.split('\n');
     expect(header).toMatch(/^adaptativa +madura +números$/);
     expect(rows[0]).toMatch(/^\d+ +\d+ +los de ahora$/);
-    expect(rows[1]).toMatch(/^\d+\*? +\d+\*? +corn\.ripe=.+BARN=99$/);
+    expect(rows[1]).toMatch(/^\d+\*? +\d+\*? +corn\.ripe=.+BARN=999$/);
     expect(rows[2]).toContain('AVISO: adaptativa y madura juegan partidas idénticas con 1 jugador');
     expect(rows[3]).toMatch(/PLAYER\.reviveRange=25 \(ninguna partida cambia\)$/);
     expect(readdirSync('.verify').filter((name) => name.startsWith('variantes-'))).toEqual([]);
@@ -368,6 +398,7 @@ describe.concurrent('the command', SLOW, () => {
     [['--jugadores', '5'], 'usa un entero de 1 a 4'],
     [['--estrategias', 'otra'], '"otra" no existe; hay adaptativa'],
     [['--dificultad', 'otra'], '"otra" no existe; hay normal, alta'],
+    [['--bioma', 'otro'], '"otro" no existe; hay bosque, volcan, tierras-heladas, sorteo'],
     [['--hash', 'x'], 'no es un hash'],
     [['--contra', 'nada'], 'no es un commit'],
   ])('rejects %j', async (args, message) => {

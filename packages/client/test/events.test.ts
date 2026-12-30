@@ -71,6 +71,9 @@ describe('lo que hacen las mejoras de la granja', () => {
     expect(fruit.map(({ vx }) => Math.sign(vx)).toSorted((a, b) => a - b)).toEqual([-1, 0, 1]);
     expect(fruit.every(({ vy }) => vy < 0)).toBe(true);
     expect(flashes).toBe(1);
+    // Those of the upgrade come down again, and do not stay.
+    const more = fruit.filter(({ vx }) => vx !== 0);
+    expect(more.every(({ g, life }) => g > 0 && life > 0 && life < 1)).toBe(true);
   });
 
   it.each(Object.values(Crop))('la ración generosa son tres frutos que entran a la vez en la boca (%i)', (crop) => {
@@ -81,6 +84,8 @@ describe('lo que hacen las mejoras de la granja', () => {
     for (const x of lands) expect(x).toBeGreaterThan(MOUTH.x + 100);
     expect(Math.max(...lands) - Math.min(...lands)).toBeLessThan(20);
     expect(new Set(fruit.map(({ vy }) => vy)).size).toBe(3);
+    expect(new Set(fruit.map(({ g }) => g))).toEqual(new Set([fruit[0].g]));
+    expect(fruit[0].g).toBeGreaterThan(0);
     expect(fruit.every(({ vy }) => vy < 0)).toBe(true);
   });
 });

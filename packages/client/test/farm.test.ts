@@ -106,6 +106,18 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
     expect(lights).toContain(CRADLE.light);
   });
 
+  it('se va con su bancal si en otra partida hay menos', () => {
+    const s = scene(),
+      farm = new Farm(s),
+      news = { tick: 0, content: false };
+    const see = (plots: PlotView[]): number => {
+      farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
+      return s.layers.bodies.children.filter((sprite) => sprite.visible).length;
+    };
+    expect(see([plot(Stage.Growing, true)])).toBeGreaterThan(0);
+    expect(see([])).toBe(0);
+  });
+
   it('no sale en lo que regó otro', () => {
     const see = watch();
     for (const stage of Object.values(Stage)) expect(see(stage * 5, plot(stage, false))).toEqual([]);

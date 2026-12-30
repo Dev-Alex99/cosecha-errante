@@ -3,19 +3,24 @@ import {
   Btn,
   CROPS,
   Crop,
+  Deed,
   Ev,
   MOUTH,
+  PLOTS,
   Stage,
   Upgrade,
+  World,
+  computeStats,
+  decodeSnapshot,
+  encodeSnapshot,
   runState,
   type GameEvent,
   type Player,
   type UpgradeId,
-  type World,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
-import type { OwnDeeds } from '../src/own.ts';
+import { OwnDeeds } from '../src/own.ts';
 import { ROUND, press, standing, type Far } from './far-away.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}, listenFrom() {}, prepare() {} }));
@@ -89,5 +94,32 @@ describe('con las mejoras de la granja', () => {
       return new Set(far.drawn.filter(({ plots }) => plots[0].stage === Stage.Growing).map((f) => f.plots[0].patient));
     };
     expect([baskets(true), baskets(false)]).toEqual([new Set([true]), new Set([false])]);
+  });
+
+  it('lo que cosecha quien tiene paciencia no deja una cesta en la tierra', () => {
+    const far = having(Patience, restless);
+    press(far, Btn.Interact);
+    far.pass(ROUND);
+    const empty = far.drawn.filter(({ plots }) => plots[0].stage === Stage.Empty);
+    expect(empty.length).toBeGreaterThan(0);
+    expect(empty.some(({ plots }) => plots[0].patient)).toBe(false);
+  });
+
+  it('si el servidor no dio de más, no se pierde lo que hizo otro en ese momento', () => {
+    const w = new World(1),
+      own = new OwnDeeds(),
+      { x, y } = PLOTS[0];
+    w.addPlayer(0);
+    w.start();
+    restless(w);
+    own.stats = computeStats([GoodHand]);
+    const [harvest, bounty] = own.interact(1, x, y, Crop.Chili, decodeSnapshot(encodeSnapshot(w)));
+    expect([harvest.type, bounty.type]).toEqual([Ev.Harvest, Ev.Bounty]);
+    const news = decodeSnapshot(encodeSnapshot(w));
+    const another: GameEvent = { type: Ev.Plant, x: PLOTS[5].x, y: PLOTS[5].y, a: Crop.Corn, target: 0 };
+    Object.assign(news, { ack: 1, tick: 9, events: [harvest, another] });
+    Object.assign(news.players[0], { deed: Deed.Harvest, deedCrop: Crop.Chili, deedAge: 0 });
+    expect(own.settle(news, news.players[0])).toEqual([]);
+    expect(news.events).toEqual([another]);
   });
 });

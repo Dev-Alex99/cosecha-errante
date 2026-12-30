@@ -113,6 +113,16 @@ describe('patience', () => {
     },
   );
 
+  it('is only for what is watered: nothing of it stays in the earth', () => {
+    const w = farm(Patience);
+    plot(w, Stage.Ripe);
+    act(w, 0, PLOTS[0]);
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Empty, patience: 1 });
+    w.stock[Corn] = 1;
+    act(w, 0, PLOTS[0]);
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Dry, patience: 1 });
+  });
+
   it('is seen on the plant from when it is watered, by everybody, and goes with it', () => {
     const w = farm(Patience);
     for (const i of [0, 1]) {

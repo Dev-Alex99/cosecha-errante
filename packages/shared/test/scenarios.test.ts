@@ -4,6 +4,7 @@ import {
   Btn,
   CROPS,
   Crop,
+  DAY_TICKS,
   ENEMIES,
   EnemyKind,
   Ev,
@@ -125,7 +126,9 @@ describe('escenarios', () => {
       me = w.players.get(0)!;
     expect(me.upgrades.map((id) => UPGRADES[id].family)).toEqual(['farm', 'farm', 'farm']);
     expect(w.plots.filter(({ stage }) => stage === Stage.Empty)).toEqual([]);
-    expect([w.enemies, w.food, w.plots[9].t]).toEqual([[], 40, Math.round(CROPS[Crop.Corn].ripe * 0.2)]);
+    expect([w.enemies, w.food, w.clock, w.stock]).toEqual([[], 40, DAY_TICKS - 10 * TICK_RATE, [2, 1, 1]]);
+    const { grow, ripe } = CROPS[Crop.Chili];
+    expect([5, 7, 2].map((i) => w.plots[i].t)).toEqual([0, Math.round(grow * 0.6), Math.round(ripe * 0.2)]);
     for (const stage of [Stage.Growing, Stage.Ripe, Stage.Restless]) {
       const kinds = w.plots.filter((plot) => plot.stage === stage).map(({ patience }) => patience > 1);
       expect(new Set(kinds)).toEqual(new Set([true, false]));

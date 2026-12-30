@@ -16,6 +16,7 @@ import {
   type PlayerInput,
   type World,
 } from '../src/index.ts';
+import { hypot, isWithin } from '../src/hypot.ts';
 
 /** Whether it is a nest that still has everything inside. */
 export const canBeBroken = ({ kind, state }: Enemy): boolean => kind === Nest.Nest && state === 'shut';
@@ -69,12 +70,12 @@ export class Beginners {
 const NOTICES = 90;
 
 /** Whether something bites the heart. */
-const isBitten = (w: World): boolean => w.enemies.some((e) => Math.abs(e.x) < 45 && Math.hypot(e.x, e.y) < 45);
+const isBitten = (w: World): boolean => w.enemies.some((e) => isWithin(e.x, e.y, 45));
 
 /** Whether somebody else is already there. */
 function isTaken(w: World, p: Player, x: number, y: number, r: number): boolean {
   for (const o of w.players.values())
-    if (o !== p && !o.absent && Math.hypot(o.mover.x - x, o.mover.y - y) < r) return true;
+    if (o !== p && !o.absent && isWithin(o.mover.x - x, o.mover.y - y, r)) return true;
   return false;
 }
 
@@ -88,16 +89,16 @@ function toDo(w: World, p: Player, beginner: boolean): number {
   }
   let planted = 0;
   for (const plot of w.plots) if (plot.stage !== Stage.Empty) planted++;
+  const full = w.room() === 0,
+    // One person cannot look after them all.
+    enough = planted >= 8 * w.players.size;
   let best = -1,
     score = Infinity;
-  for (let i = 0; i < w.plots.length; i++) {
+  for (let i = beginner ? 0 : turn; i < w.plots.length; i += beginner ? 1 : w.players.size) {
     const s = w.plots[i].stage;
-    if (s === Stage.Ripe && w.room() === 0) continue;
-    // One person cannot look after them all.
-    if (s === Stage.Empty && planted >= 8 * w.players.size) continue;
-    if (s === Stage.Growing || (!beginner && i % w.players.size !== turn)) continue;
+    if (s === Stage.Growing || (s === Stage.Ripe && full) || (s === Stage.Empty && enough)) continue;
     if (beginner && isTaken(w, p, PLOTS[i].x, PLOTS[i].y, 16)) continue;
-    const d = Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
+    const d = hypot(PLOTS[i].x - x, PLOTS[i].y - y);
     let pr = s === Stage.Restless ? 0 : s === Stage.Ripe ? 60 : s === Stage.Dry ? 90 : 140;
     // Nobody measures: a beginner takes one or another that looks close, or the one that blinks if it is by their side.
     if (beginner) pr = s === Stage.Restless && d < NOTICES ? 0 : 40 + ((w.tick * 31 + p.id * 977 + i * 613) % 97);
@@ -118,7 +119,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
   const { x, y } = p.mover;
   const input: PlayerInput = { seq, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: p.crop };
   const go = (tx: number, ty: number, stop = 6): boolean => {
-    const d = Math.hypot(tx - x, ty - y);
+    const d = hypot(tx - x, ty - y);
     if (d <= stop) return true;
     input.mx = Math.round(((tx - x) / d) * 127);
     input.my = Math.round(((ty - y) / d) * 127);
@@ -131,7 +132,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     if (e.kind === Nest.Nest) continue;
     // Most are far away, and this is cheaper than measuring how far.
     if (Math.abs(e.x - x) >= fd || Math.abs(e.y - y) >= fd) continue;
-    const d = Math.hypot(e.x - x, e.y - y);
+    const d = hypot(e.x - x, e.y - y);
     if (d < fd) {
       fd = d;
       foe = e;
@@ -145,11 +146,14 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     input.buttons |= Btn.Fire;
     // With the store full, it shoots at anything: whatever else it harvests would fall to the ground.
     const worth = ENEMIES[foe.kind].hp > 25 || w.room() === 0;
-    // What there is most of, of what reaches that far.
-    const near = w.stock.map((n, crop) => (fd < (crop === Crop.Chili ? CHILI_CONE.range : 130) ? n : 0));
-    if (worth && w.tick % reaction === 0 && Math.max(...near) > 0) {
-      input.crop = near.indexOf(Math.max(...near));
-      input.buttons |= Btn.Use;
+    if (worth && w.tick % reaction === 0) {
+      // What there is most of, of what reaches that far.
+      const near = w.stock.map((n, crop) => (fd < (crop === Crop.Chili ? CHILI_CONE.range : 130) ? n : 0));
+      const most = Math.max(...near);
+      if (most > 0) {
+        input.crop = near.indexOf(most);
+        input.buttons |= Btn.Use;
+      }
     }
     const danger = foe.kind === EnemyKind.Pumpkin ? 62 : 34;
     if (fd < danger) {
@@ -160,9 +164,13 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
   }
 
   // With plenty of everything, it breaks the nest it happens to be next to.
-  const nest = w.enemies.find((e) => canBeBroken(e) && Math.hypot(e.x - x, e.y - y) < CHILI_CONE.range);
-  const plenty = w.food > 50 && w.stock.reduce((a, b) => a + b) >= 6;
-  if (nest && !foe && !w.night && plenty && nest.burn === 0 && p.mover.useCd === 0) {
+  const units = w.stock.reduce((a, b) => a + b);
+  const plenty = w.food > 50 && units >= 6;
+  const nest =
+    plenty && !foe && !w.night && p.mover.useCd === 0
+      ? w.enemies.find((e) => canBeBroken(e) && isWithin(e.x - x, e.y - y, CHILI_CONE.range))
+      : undefined;
+  if (nest?.burn === 0) {
     input.ax = Math.round(nest.x);
     input.ay = Math.round(nest.y);
     input.crop = w.stock[Crop.Chili] > 0 ? Crop.Chili : Crop.Pumpkin;
@@ -171,9 +179,8 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
 
   let feeder = true;
   if (!mind) for (const id of w.players.keys()) if (id < p.id) feeder = false;
-  const foodStock = CROPS.map((c, i) => c.food * w.stock[i]);
-  const units = w.stock.reduce((a, b) => a + b);
   const feed = (): PlayerInput => {
+    const foodStock = CROPS.map((c, i) => c.food * w.stock[i]);
     input.buttons &= ~Btn.Use;
     input.crop = foodStock.indexOf(Math.max(...foodStock));
     // It knows what each one is for, but it does not look at what the coming night will need.
@@ -199,7 +206,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
 
   if (mind ? mind.hungry > 0 && units > 0 : feeder && w.food < BEAST.foodMax - 30 && units > 2) return feed();
 
-  const loose = w.room() > 0 ? w.pickups.find((k) => Math.hypot(k.x - x, k.y - y) < 80) : undefined;
+  const loose = w.room() > 0 ? w.pickups.find((k) => isWithin(k.x - x, k.y - y, 80)) : undefined;
   if (loose) {
     go(loose.x, loose.y, 2);
     return input;

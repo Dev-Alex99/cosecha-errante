@@ -20,6 +20,7 @@ import {
 } from '../src/index.ts';
 import { botInput } from './bot.ts';
 import { seeded } from './random.ts';
+import { hypot } from '../src/hypot.ts';
 
 /**
  * How the bots of a game play:
@@ -88,7 +89,7 @@ function teamBot(seed: number): Bot {
 const hungryBot: Bot = (w, p, seq) => {
   const input = botInput(w, p, seq, 22);
   const { x, y } = p.mover;
-  return Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r ? { ...input, buttons: input.buttons & ~Btn.Interact } : input;
+  return hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r ? { ...input, buttons: input.buttons & ~Btn.Interact } : input;
 };
 
 const crowdBot =

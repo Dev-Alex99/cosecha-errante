@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARENA_RY,
   Biome,
   Btn,
   CROPS,
@@ -173,6 +174,14 @@ describe('escenarios', () => {
     expect(w.enemies.length).toBeGreaterThan(8);
     for (let i = 0; i < 3 * TICK_RATE; i++) w.step();
     expect(w.enemies).toEqual([]);
+  });
+
+  it('en mejoras-noche todos tienen algo que elegir, en plena pelea y con enemigos detrás de las cartas', () => {
+    const w = buildWorld(SCENARIOS['mejoras-noche']);
+    expect(Array.from(w.players.values(), ({ offer }) => offer.length)).toEqual([3, 3, 3, 3]);
+    expect([w.night, w.enemies.length]).toEqual([true, MAX_ENEMIES]);
+    const { y } = w.players.get(0)!.mover;
+    expect(y).toBeGreaterThan(ARENA_RY * 0.7);
   });
 
   it('en savia, una piedra basta para que haya una mejora que elegir', () => {

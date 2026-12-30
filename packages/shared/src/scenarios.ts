@@ -26,6 +26,7 @@ import {
   startWithBeds,
   surround,
 } from './scenario-parts.ts';
+import { gainSap } from './systems/sap.ts';
 import { World } from './world.ts';
 
 /**
@@ -300,6 +301,18 @@ export const SCENARIOS = {
       place(w, 2, 60, -30);
       place(w, 3, -40, 44);
       surround(w, MAX_ENEMIES, 0.2, 0.62, HORDE);
+    },
+  },
+
+  /** That same night with an upgrade to choose, and the player at the lower edge: where the cards could hide the most. */
+  'mejoras-noche': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      SCENARIOS['pelea-48'].setUp(w);
+      w.sap = SAP.opens[0] - 1;
+      gainSap(w);
+      place(w, 0, 0, 130);
     },
   },
 

@@ -29,7 +29,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '14 5f719d87298b';
+const EXPECTED = '14 78484a3ec7c6';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 

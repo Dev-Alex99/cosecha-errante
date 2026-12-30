@@ -11,6 +11,7 @@ import {
   NIGHT_TICKS,
   Phase,
   Stage,
+  World,
   atNightfall,
   encodeSnapshot,
   runState,
@@ -30,10 +31,12 @@ function sail({ route = DRAWN, seed = 1, players = 1 }: { route?: Route; seed?: 
   host.command(0, { t: 'start' });
   return host;
 }
+/** With enough to eat, and not so much that it helps the plants. */
+const PLAIN = { food: BEAST.contentUntil - 5, content: false };
 /** The night ends in the next tick, and nothing of it is left. */
 function dawn(host: GameHost): void {
   const w = host.world;
-  Object.assign(w, { night: true, clock: NIGHT_TICKS - 1, enemies: [], food: BEAST.foodMax, distance: 0 });
+  Object.assign(w, { night: true, clock: NIGHT_TICKS - 1, enemies: [], distance: 0, ...PLAIN });
   host.step();
 }
 /** Where a game walks on each of its first days. `live` is what happens in each one. */
@@ -45,6 +48,11 @@ function journey(host: GameHost, days: number, live?: (host: GameHost) => void):
     return host.world.biome;
   });
 }
+
+it('el azar de una partida es mulberry32, el de siempre', () => {
+  const w = new World(1);
+  expect([w.random(), w.random(), w.random()]).toEqual([0.6270739405881613, 0.002735721180215478, 0.5274470399599522]);
+});
 
 describe('por dónde camina la bestia', () => {
   it('lo decide la semilla, y no lo que pasa en la partida', () => {
@@ -145,16 +153,19 @@ describe('quién se entera', () => {
 describe('las plantas en cada bioma', () => {
   function plant(route: Route, stage: number, t = 0): GameHost {
     const host = sail({ route });
-    Object.assign(host.world, { enemies: [], clock: 0 });
+    Object.assign(host.world, { enemies: [], clock: 0, ...PLAIN });
     host.world.plots[0] = { stage, crop: Crop.Corn, t };
     return host;
   }
-  /** Ticks until the plant leaves that stage. */
-  function lasts(host: GameHost): number {
+  /** Ticks until the plant leaves that stage, with the beast always the same. */
+  function lasts(host: GameHost, beast = PLAIN): number {
     const w = host.world,
       { stage } = w.plots[0];
     let ticks = 0;
-    for (; w.plots[0].stage === stage && w.phase === Phase.Playing; ticks++) host.step();
+    for (; w.plots[0].stage === stage && w.phase === Phase.Playing; ticks++) {
+      Object.assign(w, beast);
+      host.step();
+    }
     return ticks;
   }
   /** Adding fractions up can need one tick more. */
@@ -174,6 +185,14 @@ describe('las plantas en cada bioma', () => {
   it('en el bosque, ni un tick de diferencia con lo que dice su cultivo', () => {
     expect([BIOMES[Biome.Forest].grow, BIOMES[Biome.Forest].ripe]).toEqual([1, 1]);
     expect(lasts(plant(Biome.Forest, Stage.Growing))).toBe(corn.grow);
+  });
+
+  it.each(EVERY)('una bestia contenta las hace crecer más deprisa, además del bioma, y maduras no: %i', (biome) => {
+    const { grow, ripe } = BIOMES[biome];
+    const content = { food: BEAST.content + 5, content: true };
+    about(lasts(plant(biome, Stage.Growing), content), (corn.grow * grow) / BEAST.contentGrowth);
+    about(lasts(plant(biome, Stage.Ripe), content), corn.ripe * ripe);
+    expect(lasts(plant(biome, Stage.Restless), content)).toBe(corn.restless);
   });
 
   it.each([

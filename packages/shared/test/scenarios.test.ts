@@ -173,6 +173,7 @@ describe('escenarios', () => {
   it('en amanecer empieza el día 2 en otro bioma, con plantas a mitad de cada fase', () => {
     const w = buildWorld(SCENARIOS.amanecer);
     expect([w.day, w.night, w.biome]).toEqual([1, true, Biome.Forest]);
+    expect(w.room()).toBe(0);
     for (let i = 0; i < 15; i++) w.step();
     expect([w.day, w.night, w.biome]).toEqual([2, false, Biome.Volcano]);
     for (const stage of [Stage.Growing, Stage.Ripe])

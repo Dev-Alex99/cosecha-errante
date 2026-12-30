@@ -233,7 +233,6 @@ export const SCENARIOS = {
       w.start();
       fallNight(w, 1, NIGHT_TICKS - sec(0.5));
       w.route = Biome.Volcano;
-      fillStore(w);
       plantAll(w);
     },
   },

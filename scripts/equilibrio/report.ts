@@ -1,8 +1,9 @@
+import { BIOMES } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import { compareVersions, contest, measureTeam, twins, type Contest, type Move, type Row } from './compare.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
 import type { Team } from './run.ts';
-import { together, type Estimate } from './stats.ts';
+import { estimate, together, type Estimate } from './stats.ts';
 
 const half = ({ low, high }: Estimate): number => (high - low) / 2;
 
@@ -56,6 +57,27 @@ export function usageTable(teams: readonly Team[]): string {
       metricDef(metric).unit,
     ]),
   ]);
+}
+
+/**
+ * Days that each strategy walks through each biome and what it wins of the games whose last night fell there, with all
+ * the numbers of players together.
+ */
+export function biomesTable(teams: readonly Team[]): string {
+  const strategies = unique(teams.map((t) => t.strategy));
+  const each = (read: (games: Team['games']) => string): string[] =>
+    strategies.map((strategy) => read(teams.filter((t) => t.strategy === strategy).flatMap(({ games }) => games)));
+  const rows = Object.values(BIOMES).flatMap(({ name }, biome) => [
+    [`${name}, días`, ...each((games) => show(estimate(games.map(({ days }) => days[biome]))))],
+    [
+      `${name} la última noche, victorias %`,
+      ...each((games) => {
+        const there = games.filter(({ lastNight }) => lastNight === biome).map(({ won }) => (won ? 100 : 0));
+        return there.length === 0 ? '-' : `${show(estimate(there, true))} (${there.length})`;
+      }),
+    ],
+  ]);
+  return table([['por bioma', ...strategies], ...rows]);
 }
 
 /** One table for each of the bots that have bands. */

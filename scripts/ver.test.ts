@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
-import { SOFTWARE_GPU, isSoftware, openBrowser } from './ver/browser.ts';
+import { SOFTWARE_GPU, isSoftware, openBrowser, unwatched } from './ver/browser.ts';
 import { parseOptions, parseSteps } from './ver/options.ts';
 import { installBench, type Paint } from './ver/page.ts';
 import { ver, type Lab } from './ver/run.ts';
@@ -191,6 +191,21 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(shoot).toBeLessThanOrEqual(50);
     expect(hit).toBeGreaterThan(shoot + 100);
     expect(kill).toBe(hit);
+  });
+
+  it.concurrent('nothing moves in a page that nobody watches, not even what CSS adds to an element', async () => {
+    const opened = await sharedBrowser();
+    try {
+      const page = await unwatched(await opened.tabs.newPage());
+      const moving = await page.evaluate(() => {
+        const css = 'animation: x 1s infinite; content: "x"';
+        document.body.innerHTML = `<style>@keyframes x { to { opacity: 0 } } p, p::before, p::after { ${css} }</style><p>x`;
+        return document.getAnimations().length;
+      });
+      expect(moving).toBe(0);
+    } finally {
+      await opened.close();
+    }
   });
 
   it.concurrent('does not give a picture that needs a texture from a frame it did not paint', async () => {

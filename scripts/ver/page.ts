@@ -315,7 +315,7 @@ export function stopPainting(): void {
     WebGL2RenderingContext.prototype[name] = () => {};
   // While a bar slides to its new length the whole page is painted again in each frame, and in a game one always is.
   const still = new CSSStyleSheet();
-  still.replaceSync('* { transition: none !important; animation: none !important }');
+  still.replaceSync('*, ::before, ::after { transition: none !important; animation: none !important }');
   document.adoptedStyleSheets.push(still);
 }
 

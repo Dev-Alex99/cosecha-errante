@@ -36,7 +36,7 @@ import {
 } from './entities.ts';
 import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
 import { computeStats, type PlayerStats } from './stats.ts';
-import { stepBeast } from './systems/beast.ts';
+import { isContent, stepBeast } from './systems/beast.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
@@ -58,6 +58,8 @@ export class World {
   difficulty: Difficulty = Difficulty.Normal;
   beastHp: number = BEAST.hp;
   food: number = BEAST.foodStart;
+  /** Whether it is content with what it has: see `BEAST.content`. */
+  content = isContent(BEAST.foodStart, false);
   /** Ticks that the beast will still hurry for. */
   haste = 0;
   distance = 0;

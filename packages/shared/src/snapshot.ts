@@ -64,6 +64,7 @@ export interface Snapshot {
   day: number;
   beastHp: number;
   food: number;
+  content: boolean;
   walk: number;
   /** Ticks that it will still hurry for, more or less. 0 only if it does not. */
   haste: number;
@@ -146,7 +147,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   u32(w.tick);
   // The ack.
   u32(0);
-  u8(w.phase | (w.night ? 128 : 0));
+  u8(w.phase | (w.content ? 64 : 0) | (w.night ? 128 : 0));
   u8(Math.round((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
   u8(w.day);
   u16(Math.ceil(w.beastHp));
@@ -261,7 +262,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   const s: Snapshot = {
     tick,
     ack,
-    phase: head & 127,
+    phase: head & 63,
+    content: (head & 64) !== 0,
     night: (head & 128) !== 0,
     clock: u8() / 255,
     day: u8(),

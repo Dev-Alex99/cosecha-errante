@@ -128,6 +128,7 @@ const world = record<World>({
   difficulty: number,
   beastHp: number,
   food: number,
+  content: number,
   haste: number,
   distance: number,
   sap: number,

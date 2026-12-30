@@ -60,7 +60,7 @@ function standing(prepare: (w: World, body: Player) => void = () => {}, mates = 
   const { world, body, shown, drawn, undone, pass } = far;
   Object.assign(body.mover, PLOT);
   world.plots.forEach((plot) => Object.assign(plot, { stage: Stage.Empty, crop: Crop.Corn, t: 0 }));
-  world.food = 50;
+  Object.assign(world, { food: 50, content: false });
   prepare(world, body);
   pass(ROUND);
   shown.length = drawn.length = undone.length = 0;

@@ -43,6 +43,13 @@ export const BEAST = {
   /** With 1, 2, 3 and 4 players who are there. More hands and more plots grow more, and they must not have food to spare. */
   foodPerSec: [2, 3.2, 4, 4.8],
   starvingHpPerSec: 2,
+  /**
+   * Over this it is content, until it has less than `contentUntil`: apart, so that food that goes up and down around one
+   * number does not make it change its mind all the time. Meanwhile, what is growing does it this much faster.
+   */
+  content: 50,
+  contentUntil: 45,
+  contentGrowth: 1.1,
   /** Por encima de esto camina más rápido. */
   wellFed: 70,
   wellFedSpeed: 1.35,

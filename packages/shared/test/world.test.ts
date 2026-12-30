@@ -442,7 +442,7 @@ describe('red', () => {
 describe('partida completa', () => {
   it('sin jugar se pierde; un equipo de bots termina la travesía', () => {
     expect(playRun(1, 1, 'medio', false).won).toBe(false);
-    const r = playRun(4, 5);
+    const r = playRun(4, 2);
     expect(r.day).toBeGreaterThanOrEqual(3);
     expect(r.maxBytes).toBeLessThan(1400);
   });

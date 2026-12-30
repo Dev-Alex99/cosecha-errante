@@ -158,6 +158,16 @@ describe('what a team uses', () => {
     expect(usage.down).toBeCloseTo(PLAYER.selfReviveTicks / sec(1), 1);
   });
 
+  it('tells how long it had more than half of its food', () => {
+    const { w, usage, play } = game();
+    w.food = BEAST.foodMax / 2 + 1;
+    play({});
+    expect(usage.half).toBe(1);
+    w.food = BEAST.foodMax / 2;
+    play({}, 3);
+    expect(usage.half).toBe(1 / 4);
+  });
+
   it('tells what each crop does to the beast that eats it', () => {
     const { w, usage, play } = game();
     const [corn, chili, pumpkin] = CROPS;

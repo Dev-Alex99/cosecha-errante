@@ -37,6 +37,8 @@ export const SITUATIONS: readonly string[] = [
   ...CROPS.map((_, crop) => `crop ${crop} used`),
   'the beast starves',
   'the beast is well fed',
+  'the beast stops being content',
+  'the beast becomes content again',
   'a player gets up alone',
   'a player gets up with help',
   'a player gets up alone after the end',
@@ -127,6 +129,7 @@ export function situationsOf(recording: Recording): Set<string> {
     return p;
   };
 
+  let { content } = w;
   let enemies: Enemy[] = [];
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
@@ -138,6 +141,9 @@ export function situationsOf(recording: Recording): Set<string> {
 
     saw(playing && w.food === 0, 'the beast starves');
     saw(playing && w.food > BEAST.wellFed, 'the beast is well fed');
+    if (playing && w.content !== content)
+      seen.add(w.content ? 'the beast becomes content again' : 'the beast stops being content');
+    content = w.content;
     for (const [p, { downT, revive }] of falls) {
       if (p.downed || !w.players.has(p.id)) continue;
       const helped = revive + 1 >= PLAYER.reviveTicks;

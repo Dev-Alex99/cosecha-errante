@@ -91,7 +91,8 @@ export function stepPlots(w: World): void {
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];
     if (plot.stage < Stage.Growing) continue;
-    plot.t++;
+    // Only that: what is already ripe must not go to waste earlier because of a content beast.
+    plot.t += plot.stage === Stage.Growing && w.content ? BEAST.contentGrowth : 1;
     const def = CROPS[plot.crop];
     if (plot.stage === Stage.Growing && plot.t >= def.grow) {
       plot.stage = Stage.Ripe;

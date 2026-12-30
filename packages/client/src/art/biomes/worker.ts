@@ -19,7 +19,7 @@ interface Desk {
 }
 const desk = self as unknown as Desk;
 desk.onmessage = ({ data: { biome, stamps } }) => {
-  const painted = { biome, ...paintCountry(PAINTERS[biome]!, stamps), clouds: clouds() };
+  const painted = { biome, ...paintCountry(PAINTERS[biome], stamps), clouds: clouds() };
   desk.postMessage(
     painted,
     [painted.land, painted.shell, painted.clouds].map(({ data }) => data.buffer),

@@ -292,7 +292,14 @@ input[type='range'] {
   inset: 0;
   pointer-events: none;
   font-size: 1rem;
-  text-shadow: 0 2px 0 #0009;
+  /* A line all around: over the snow, a shade under the letters is not enough to read them. */
+  text-shadow:
+    1px 0 0 var(--ink),
+    -1px 0 0 var(--ink),
+    0 -1px 0 var(--ink),
+    0 2px 0 var(--ink),
+    0 0 4px var(--ink),
+    0 0 6px var(--ink);
 }
 /*
  * The shell is an ellipse as wide and as tall as the screen: what is played with leaves the corners free, and only them.
@@ -729,12 +736,6 @@ input[type='range'] {
 .bar,
 #route {
   transition: background-color 0.15s;
-}
-#hud .veiled {
-  text-shadow:
-    0 0 3px var(--ink),
-    0 0 3px var(--ink),
-    0 2px 0 var(--ink);
 }
 #hud #hint.veiled,
 #hud .veiled :is(#store, #sap, .slot, .bar, #route),

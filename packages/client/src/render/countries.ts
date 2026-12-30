@@ -78,8 +78,7 @@ export class Countries {
   constructor(assets: Assets, means: Means) {
     this.assets = assets;
     this.means = means;
-    const all = Object.values(Biome).flatMap((id) => (BIOME_CARDS[id] ? [[BIOME_CARDS[id].pack, id] as const] : []));
-    const ids = new Map<BiomePack, BiomeId>(all);
+    const ids = new Map<BiomePack, BiomeId>(Object.values(Biome).map((id) => [BIOME_CARDS[id].pack, id]));
     this.later = new Later([...ids.keys()], (pack, how) => this.bring(ids.get(pack)!, pack, how));
   }
 
@@ -98,8 +97,8 @@ export class Countries {
 
   /** The beast walks there now. It can be said in every frame. */
   want(id: BiomeId): void {
-    const pack = BIOME_CARDS[id]?.pack;
-    if (!pack || this.wanted[0] === pack) return;
+    const { pack } = BIOME_CARDS[id];
+    if (this.wanted[0] === pack) return;
     this.wanted = [pack];
     void this.later.want(this.wanted);
   }
@@ -111,7 +110,7 @@ export class Countries {
 
   private async bring(id: BiomeId, pack: BiomePack, how: Parameters<Means['load']>[1] = {}): Promise<void> {
     const { assets, means } = this,
-      card = BIOME_CARDS[id]!;
+      card = BIOME_CARDS[id];
     means.send(assets.add(await means.load(pack, how)));
     const { land, shell, clouds } = await means.paint({ biome: id, stamps: stampsOf(card, assets) }, how.signal);
     if (!this.cloudy) {

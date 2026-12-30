@@ -95,6 +95,8 @@ El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo,
   - **Bots:** en `packages/shared/test/larder.ts`, di de qué cultivo es un arma (`IMPROVES`) y cuándo conviene una de granja (`choose`).
   - **Míralo:** `pnpm ver savia --pasos "apuntar:-20:80 disparar:600 esperar:1500 mejoras esperar:500 captura"` enseña las cartas, y `pnpm ver mejoras-granja`, las de granja en marcha.
 - **Bioma:** su id en `ids.ts`, su archivo en `content/biomes/` con la regla que cambia y cómo se le dice al jugador, y el registro. El ritmo de las plantas sale de `paceOf` (`systems/plots.ts`): lo que las acelere o las frene se multiplica ahí. Hoy las partidas solo van por el bosque (`ROUTE`, en `config.ts`); en una prueba lo cambia `World.setRoute`, antes de `start`.
+  - **Paisaje:** en el cliente, tres archivos con su nombre: lo que pinta el código (`art/biomes/`), sus dibujos (`art/drawings/`, con su parte en `BIOME_PACKS`) y su ficha (`entities/biomes/`). El motor no nombra a ninguno. [Cómo se hace](docs/ARTE.md#biomas).
+  - **Míralo y mídelo:** `pnpm ver granja --bioma hielo`; el paso a otro, con `--pasos "bioma:volcan rafaga:12:1500:todo"`; y `pnpm luz hielo`. Jugando en solitario con `pnpm dev`, `?bioma=bosque,hielo&cada=40`.
 - **Orden de un jugador** (votar, elegir): su forma en `GameCommand` y cómo se lee en `GAME_COMMANDS` (`protocol.ts`), su caso en `GameHost.command` y un método de `World` que comprueba si ahora se puede. Ese método se graba: `CALLS` y `RecordedWorld` en `recording.ts`. Ni `rooms.ts` ni el modo solo se tocan.
 - **Dato que cambia pocas veces** (votos, bioma): un campo en `RunState` (`run.ts`). `GameHost` lo envía a cada jugador al entrar, al volver y cuando cambia; no hay que avisarle.
 
@@ -136,7 +138,9 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 |---|---|
 | Los dibujos y sus atlas, uno por parte | `art/`; cómo llega una parte, `art/packs.ts` |
 | En qué orden se descarga lo que no espera nadie, y cuándo se vuelve a pedir | `download.ts` |
-| El caparazón, las patas y el terreno, que pinta el código al empezar | `art/land.ts` |
+| El caparazón, las patas y el terreno mientras no llega el bioma, que pinta el código al empezar | `art/land.ts` |
+| El paisaje de un bioma | Su ficha, en `entities/biomes/`; quién lo dibuja, `render/scenery.ts` |
+| Cómo se pasa de un bioma a otro | `render/crossing.ts`; cuándo llega y se pinta el siguiente, `render/countries.ts` |
 | Parcelas, faroles y paisaje | `entities/land.ts` |
 | Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |
 | La oscuridad y las luces | `render/lights.ts` |
@@ -211,6 +215,7 @@ pnpm equilibrio --bioma volcan         # la partida entera en un bioma; con sort
 ```sh
 pnpm medir            # CPU, GPU, dibujo, basura, fugas, descarga y red, cada uno con su presupuesto; unos 4 s
 pnpm medir noche-48   # solo lo que cuesta dibujar ese escenario, y qué función y qué archivo dejan la basura
+pnpm medir biomas     # lo que cuesta dibujar cada bioma, y el cuadro más largo al pasar de uno a otro
 pnpm medir red        # compara reglas para la cola de órdenes con la del juego
 ```
 

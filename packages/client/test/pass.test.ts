@@ -139,6 +139,8 @@ describe('el amanecer con el que se gana', () => {
       late = reach(1);
     expect(early).toBeGreaterThanOrEqual(SUNRISE.radius[0]);
     // It sweeps the shell, or it is all there from the start and only gets brighter.
+    // The tenth part of what it takes: in one place, it gets brighter more slowly.
+    expect(dim).toBeCloseTo(calm ? 0.1 : 0.3);
     expect(brightness()).toBeGreaterThan(dim);
     expect(late > early).toBe(!calm);
     expect(late).toBeGreaterThanOrEqual(early);

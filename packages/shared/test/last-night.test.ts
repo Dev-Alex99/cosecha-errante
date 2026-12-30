@@ -9,12 +9,14 @@ import {
   LAST_NIGHT,
   Leg,
   MAX_ENEMIES,
+  NESTS,
   NIGHT_TICKS,
   Nest,
   PARASITES,
   Phase,
   World,
   decodeSnapshot,
+  nightBudget,
   sec,
   type Enemy,
   type GameEvent,
@@ -360,6 +362,24 @@ describe('los asaltos de la última noche', () => {
       expect(third(at({ [sec(11)]: comes }))).toBeGreaterThan(2 * third(nobody));
     });
 
+    it('en la normal, quien entra trae por el borde la parte que traen los demás esa noche, y no la de otra', () => {
+      const [alone, joined] = [nobody, at({ [sec(11)]: comes })].map((each) =>
+        sum([1, 2, 3, 4, 5, 6].map((seed) => size(lastNight(playing(1, seed), each, { day: 4 })[1]))),
+      );
+      const more = (nightBudget(4, 2, Difficulty.Normal) - nightBudget(4, 1, Difficulty.Normal)) * 6;
+      const left = 1 - (sec(11) / (NIGHT_TICKS * 0.7)) ** 2;
+      const edge = NESTS.share + (1 - NESTS.share) * LAST_NIGHT.planned[Difficulty.Normal][0];
+      const { part } = assaults[1];
+      const share = part / (part + assaults[2].part);
+      expect((joined - alone) / (more * left * edge * share)).toBeCloseTo(1, 0);
+      expect((joined - alone) / (more * left * share)).toBeLessThan(0.85);
+    });
+
+    it('si los que se van se llevan todo lo previsto y nadie limpia el caparazón, no viene ninguno más', () => {
+      const told = lastNight(playing(4), at({ [assaults[0].at]: goes(1, 2, 3) }));
+      expect(told).toHaveLength(1);
+    });
+
     it('quien se queda solo y limpia el caparazón sigue teniendo asaltos', () => {
       const told = lastNight(playing(4), (w) => {
         at({ 1: goes(1, 2, 3) })(w);
@@ -369,20 +389,43 @@ describe('los asaltos de la última noche', () => {
     });
   });
 
-  it('con el caparazón lleno, cuando mueren muchos los que esperaban entran a su paso y no a la vez', () => {
+  it('con el caparazón lleno, cuando mueren muchos los que esperaban entran a su paso, y no se pierde ninguno', () => {
+    const { at } = assaults[0];
+    /** Those that come of the first assault, with the shell full from the warning until that tick. */
+    const first = (seed: number, room: number): Told =>
+      lastNight(hard(4, seed), (w) => {
+        if (w.clock < at - warns || w.clock > room) return;
+        w.enemies = w.clock < room ? w.enemies.slice(0, MAX_ENEMIES) : [];
+        while (w.clock < room && w.enemies.length < MAX_ENEMIES) w.spawnEnemy(Nest.Nest, 0, 100);
+      })[0];
     for (const seed of [1, 2, 3]) {
-      const w = hard(4, seed);
-      const full = 20;
-      const born: number[] = [];
-      lastNight(w, () => {
-        const { length } = w.enemies;
-        born.push(length);
-        // A pumpkin takes twenty of them away.
-        if (length === MAX_ENEMIES && w.clock % sec(3) === 0) born.push((w.enemies = w.enemies.slice(full)).length);
-      });
-      expect(Math.max(...born)).toBe(MAX_ENEMIES);
-      expect(Math.max(...born.slice(1).map((n, i) => n - born[i]))).toBe(1);
+      const room = at + sec(5);
+      const late = first(seed, room).came.filter(({ e }) => e.kind !== Nest.Nest);
+      const usual = first(seed, 0);
+      expect(late[0].clock).toBeGreaterThan(room);
+      expect(sum(late.map(({ e }) => costOf(e.kind))) / size(usual)).toBeCloseTo(1, 0);
+      // As long as if they had not had to wait, and not one in every tick.
+      expect(late.at(-1)!.clock - late[0].clock).toBeGreaterThan(0.7 * lasts);
     }
+  });
+
+  it('en una noche cualquiera, quien entra al caer trae tantos como si hubiera estado desde el principio', () => {
+    const { Normal } = Difficulty;
+    const all = [1, 2, 3, 4, 5, 6].map((seed) => {
+      const w = playing(1, seed);
+      // Without nests, all of them come over the edge.
+      Object.assign(w, { day: 4, clock: DAY_TICKS - 1, enemies: [] });
+      live(w);
+      w.addPlayer(1);
+      let cost = 0;
+      while (w.night) {
+        live(w);
+        cost += sum(comers(w).map(({ kind }) => costOf(kind)));
+        w.enemies = [];
+      }
+      return cost / nightBudget(4, 2, Normal);
+    });
+    expect(sum(all) / all.length).toBeCloseTo(1, 1);
   });
 
   it('las demás noches no tienen ninguno, tampoco la que ya caía cuando la bestia llegó', () => {

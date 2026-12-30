@@ -29,30 +29,30 @@ const NORMAL: Bands = {
       despertadas: [3.7, 7.1],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 420 s, 219, 134, 19.2, 0
+    // Measured: 100%, 420 s, 220, 129, 19.3, 0
     {
       victorias: [94, 100],
       segundos: [410, 430],
-      vidaBestia: [201, 237],
-      bajas: [120, 146],
+      vidaBestia: [202, 238],
+      bajas: [116, 142],
       despertadas: [16.4, 22],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 420 s, 229, 195, 12.6, 0
+    // Measured: 100%, 420 s, 228, 187, 12.8, 0
+    {
+      victorias: [94, 100],
+      segundos: [410, 430],
+      vidaBestia: [210, 240],
+      bajas: [170, 204],
+      despertadas: [10.6, 14.6],
+      caidas: [0, 0.4],
+    },
+    // Measured: 100%, 420 s, 229, 257, 11.7, 0
     {
       victorias: [94, 100],
       segundos: [410, 430],
       vidaBestia: [211, 240],
-      bajas: [178, 212],
-      despertadas: [10.6, 14.6],
-      caidas: [0, 0.4],
-    },
-    // Measured: 100%, 420 s, 227, 269, 11.7, 0
-    {
-      victorias: [94, 100],
-      segundos: [410, 430],
-      vidaBestia: [209, 240],
-      bajas: [247, 291],
+      bajas: [235, 279],
       despertadas: [9.7, 13.5],
       caidas: [0, 0.4],
     },
@@ -61,12 +61,12 @@ const NORMAL: Bands = {
     // Measured: 81%, 410 s, 12.6, 58. Without the help of a content beast it was 51%, but with `contentGrowth` at 1.005 or
     // at 0.96 it is more than 80% too: the times of this bot and of the plants fall in step, and every seed has the same.
     { victorias: [74, 88], segundos: [396, 420], despertadas: [10.7, 14.5], bajas: [50, 66] },
-    // Measured: 43%, 311 s, 19.1, 82
-    { victorias: [36, 50], segundos: [291, 331], despertadas: [16.9, 21.3], bajas: [73, 91] },
-    // Measured: 70%, 381 s, 26.9, 153
-    { victorias: [62, 76], segundos: [361, 401], despertadas: [24.5, 29.1], bajas: [141, 165] },
-    // Measured: 39%, 344 s, 27.4, 169
-    { victorias: [32, 46], segundos: [324, 364], despertadas: [25.2, 29.4], bajas: [155, 183] },
+    // Measured: 45%, 316 s, 19.7, 81
+    { victorias: [38, 52], segundos: [296, 336], despertadas: [17.5, 21.9], bajas: [72, 90] },
+    // Measured: 70%, 383 s, 27.6, 148
+    { victorias: [63, 77], segundos: [363, 403], despertadas: [25.3, 29.9], bajas: [136, 160] },
+    // Measured: 48%, 368 s, 29.8, 179
+    { victorias: [41, 55], segundos: [348, 388], despertadas: [27.7, 31.9], bajas: [165, 193] },
   ],
 };
 

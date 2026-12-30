@@ -27,28 +27,30 @@ Qué parte de la ráfaga atraviesa y qué le queda al grano para el segundo (`me
 
 - 2026-12-30, **tres umbrales y no cuatro.** Con seis mejoras, el issue hablaba de una cuarta elección. Se probó una a las 14 savias (antes de la bestia contenta): `medio` solo hace 1,2 elecciones por partida, `adaptativa` de 2,1 a 3 en la normal, y en la alta las victorias no cambiaban. Con tres, cada persona acaba con la mitad de las mejoras y dos personas pueden acabar distintas.
 - 2026-12-30, **lo que se descartó** ya en el issue: mejorar lo que aplastan las plantas despiertas.
-- **Ninguna regla fija gana a `adaptativa`** en la alta, 200 partidas por casilla, semilla 0, de 1 a 4 jugadores. Con 2, donde la tabla separa más, elegir solo granja empata con ella; elegir solo armas pierde 7 puntos:
+- 2026-12-30, **Paciencia y los [biomas](a-biome-a-day.md) no se tocan:** un bioma cambia lo que tarda en crecer y lo que aguanta madura; Paciencia, solo el aviso de que va a despertar. Son 9 s en todos. Multiplicarlos habría vuelto a acortar en el volcán el tiempo de reaccionar, que es lo que los biomas evitan.
+- **Ninguna regla fija gana a `adaptativa`** en la alta. 200 partidas por casilla, de 1 a 4 jugadores, semillas 0 y 1, con el bot que planta mejor (issue #133):
 
-| Victorias (%) | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|
-| `adaptativa` | 98 | 97 | 100 | 100 |
-| `soloGranja` | 98 | 98 | 100 | 100 |
-| `soloArmas` | 96 | 90 | 100 | 98 |
-| `sinMejoras` | 96 | 83 | 98 | 95 |
+| Victorias (%) | Semilla 0 | Semilla 1 |
+|---|---|---|
+| `adaptativa` | 100 96 100 100 | 100 96 100 100 |
+| `soloGranja` | 100 95 100 100 | 100 99 100 100 |
+| `soloArmas` | 98 94 100 98 | 98 95 99 98 |
 
-- **Qué elige `adaptativa`** en esas partidas, en % de jugadores que acaban con cada una. Ninguna sale siempre ni nunca, pero con 3 y 4 casi todos acaban con las tres de granja: en equipo falta comida más veces que muerden el corazón.
+- **Qué elige `adaptativa`** en esas partidas, en % de jugadores que acaban con cada una (media de las dos semillas). En equipo casi todos acaban con las tres de granja: el bot elige granja si falta comida, y en equipo falta a menudo. Se sigue en el issue #146.
 
 | | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Grano duro | 24 | 15 | 5 | 7 |
-| Brasa larga | 49 | 17 | 12 | 7 |
-| Pulpa pesada | 57 | 33 | 18 | 11 |
-| Buena mano | 45 | 72 | 82 | 88 |
-| Paciencia | 39 | 78 | 90 | 95 |
-| Ración generosa | 35 | 77 | 93 | 94 |
+| Grano duro | 37 | 15 | 10 | 7 |
+| Brasa larga | 44 | 12 | 6 | 3 |
+| Pulpa pesada | 57 | 20 | 10 | 4 |
+| Buena mano | 55 | 76 | 86 | 92 |
+| Paciencia | 47 | 89 | 94 | 98 |
+| Ración generosa | 38 | 85 | 94 | 97 |
 
-- **Quitar una se nota** en lo suyo con 2, 3 y 4 jugadores: sin Buena mano se pierde menos cosecha en el suelo y se cosecha más, sin Paciencia se cosechan menos plantas inquietas, y sin Ración generosa hay que cosechar más para dar lo mismo. En solitario casi nada pasa del margen: se toman 2,5 mejoras y tarde.
+- Con el bot de antes, `soloArmas` perdía 7 puntos con 2 jugadores y `sinMejoras`, 14. Con el de ahora la alta está en el techo y casi no separa a nadie.
+- **Quitar una se nota** en lo suyo con 2, 3 y 4 jugadores (medido con el bot de antes): sin Buena mano se pierde menos cosecha en el suelo y se cosecha más, sin Paciencia se cosechan menos plantas inquietas, y sin Ración generosa hay que cosechar más para dar lo mismo. En solitario casi nada pasa del margen.
 - **`medio` solo, en la normal, gana el 73%** (±3, 1000 partidas), dentro del objetivo de 60-75 pero cerca de arriba. Los que empiezan (`aLoMismo`) mejoran en equipo: 19 30 6 con 2, 3 y 4, donde eran 11 16 1.
-- **La puerta juega 40 partidas en la alta y no 20.** Las 20 primeras de `medio` con 4 ganaban el 40%, cuando en 2000 gana el 67%: con esa muestra la puerta se cerraba sin que las reglas estuvieran mal.
+- **La puerta juega 40 partidas en la alta y no 20.** Las 20 primeras de `medio` con 4 ganaban el 40%, cuando en 2000 gana el 67%: con esa muestra la puerta se cerraba sin que las reglas estuvieran mal. Con las mismas reglas y 20 partidas falla 13 de 120 veces; con 40, 1 de 60.
+- **Las victorias de `medio` con 3 en la alta ya se juzgan:** pasó de ganar el 6% al 22%. Notan solas una noche más fácil (25 de 25 informes con `NIGHT.perDay` 9), pero no cazan nada que las otras cifras no vieran.
 
 Relacionado: [núcleo sin decisiones reales](core-loop-needs-scarcity.md), [la bestia nota lo que come](what-the-beast-eats.md).

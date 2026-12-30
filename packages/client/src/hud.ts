@@ -145,6 +145,8 @@ export class Hud {
   /** What the team has collected, what this player has taken, and whether something waits for them. */
   sap(standing: Standing): void {
     const { sap, waiting, taken } = standing;
+    // Whoever comes in when there already was some knows as little of it as whoever sees the first one.
+    const first = !this.cache.get('sap');
     this.text('#sapText', sapText(standing));
     $('#sap').hidden = sap === 0;
     this.set('taken', taken.join(), (_, before) => {
@@ -161,14 +163,13 @@ export class Hud {
     });
     this.set('waiting', waiting, (v, before) => {
       $('#sap').classList.toggle('waits', v > 0);
-      // Also whoever comes in when it already waited: they are who knows the least of it.
       if (v <= (before ?? 0)) return;
       mark('offer', $('#sap'));
-      this.banner(offerText(before === undefined), before === undefined ? 5 : undefined);
+      this.banner(offerText(first), first ? 5 : undefined);
     });
     this.set('sap', sap, (v, before) => {
       if (before !== undefined && v > before) mark('sap', $('#sap'));
-      if (!before && v > 0 && v < SAP.opens[0]) this.banner(SAP_NEWS, 5);
+      if (v > 0 && v < SAP.opens[0]) this.banner(SAP_NEWS, 5);
     });
   }
 

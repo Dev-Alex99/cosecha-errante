@@ -349,6 +349,24 @@ it('una savia más y una mejora que espera se notan al llegar, y la que ya esper
   expect(hears({ sap: 3 })).toEqual(['sap']);
 });
 
+it('si la primera savia llega de golpe con una mejora, el cartel dice también de dónde sale, y da más tiempo a leerlo', () => {
+  const { hud } = table();
+  let lasts = 0;
+  vi.stubGlobal('window', { setTimeout: (_: unknown, ms: number) => (lasts = ms) });
+  const says = (standing: Partial<Standing>): [string, number] => {
+    hud.sap({ sap: 0, waiting: 0, taken: [], cards: [], ...standing });
+    return [document.querySelector('#banner')!.textContent, lasts];
+  };
+  says({});
+  // Two plants died in the same tick.
+  expect(says({ sap: 2, waiting: 1 })).toEqual([offerText(true), 5000]);
+  says({ sap: 2 });
+  expect(says({ sap: 5, waiting: 1 })).toEqual([offerText(false), 2400]);
+  // The next game.
+  says({});
+  expect(says({ sap: 2, waiting: 1 })).toEqual([offerText(true), 5000]);
+});
+
 it('quien entra con las suyas ya elegidas no recibe ningún aviso, y con la primera savia, para qué sirve', () => {
   for (const [sap, banner] of [
     [5, []],

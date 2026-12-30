@@ -51,10 +51,10 @@ export function spillText(units: number, stock: readonly number[]): string {
 
 /** For whoever sees the first one of the game: where it came from and what it is for. */
 export const SAP_NEWS = `Las plantas despiertas dejan savia al morir. Con ${SAP.opens[0]}, cada uno elige una mejora`;
-/** Something new waits. Whoever has just come in did not see where it came from. */
-export const offerText = (justCame: boolean): string =>
-  justCame
-    ? `Tu equipo juntó savia de plantas despiertas: elige una mejora con ${keyName('upgrade')}`
+/** Something new waits. `first`: whoever sees it had no sap before, and nothing has said where it comes from. */
+export const offerText = (first: boolean): string =>
+  first
+    ? `Las plantas despiertas dejan savia al morir: elige una mejora con ${keyName('upgrade')}`
     : `¡Savia! Elige una mejora con ${keyName('upgrade')}`;
 
 /** Below the store: what the team has, or that this player has something to choose. Empty until there is any. */

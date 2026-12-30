@@ -79,10 +79,10 @@ it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido 
   expect(news(Ev.Boom, EnemyKind.Nest)).toBeUndefined();
 });
 
-it('la primera savia dice de dónde sale y para qué sirve, y quien entra tarde, por qué hay una mejora esperando', () => {
+it('la primera savia dice de dónde sale y para qué sirve, también cuando ya trae una mejora', () => {
   expect(SAP_NEWS).toBe('Las plantas despiertas dejan savia al morir. Con 2, cada uno elige una mejora');
   expect(offerText(false)).toBe('¡Savia! Elige una mejora con Q');
-  expect(offerText(true)).toBe('Tu equipo juntó savia de plantas despiertas: elige una mejora con Q');
+  expect(offerText(true)).toBe('Las plantas despiertas dejan savia al morir: elige una mejora con Q');
 });
 
 it('de la savia dice cuánta falta para la próxima mejora, y mientras espera una, con qué tecla se elige', () => {

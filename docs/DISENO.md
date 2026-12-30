@@ -7,7 +7,7 @@ Una granja que camina: aliméntala para llegar, defiéndela para sobrevivir y no
 Cada cultivo del almacén, que es **común a todo el equipo**, se gasta de una de estas dos formas:
 
 1. **Dispararlo:** es tu mejor arma.
-2. **Dárselo a la bestia:** sin comida se detiene y pierde vida; bien alimentada camina un 35% más rápido. Y [nota lo que come](#la-bestia-nota-lo-que-come).
+2. **Dárselo a la bestia:** sin comida se detiene y pierde vida; [contenta, las plantas crecen antes](#una-bestia-contenta-ayuda), y bien alimentada camina un 35% más rápido. Y [nota lo que come](#la-bestia-nota-lo-que-come).
 
 Y cada planta madura plantea otra apuesta: cosecharla ya, esperar a que esté *inquieta* (rinde el doble) o dejar que *despierte* y matarla (rinde el triple). Las plantas despiertas también aplastan parásitos, así que se pueden usar a propósito.
 
@@ -54,6 +54,19 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 - **Curar solo devuelve lo perdido.** Es la única forma de recuperar vida de la bestia, y por eso es poca.
 - **Correr ahorra noches,** no segundos: lo que cuenta es llegar antes de que caiga la siguiente. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si nadie le da nada más que la haga correr. Cuenta la prisa solo mientras dure y el paso de bien alimentada solo hasta que se le pase, así que cada chile la adelanta lo que de verdad se gana con él. No cuenta con que se quede sin comida. Si llega antes, no hay luna y la meta brilla.
 - **Se nota sin leer nada.** Con prisa le late el corazón al doble, echa chispas por la nariz y levanta polvo; al curarse, del corazón brotan hojas. Junto a la boca, la pista dice qué hará lo que llevas en la mano.
+
+## Una bestia contenta ayuda
+Antes, entre 20 y 70 de comida daba igual cuánta hubiera. Ahora hay dos marcas en la barra de la comida:
+
+| Con más de | Qué da | Cómo se nota |
+|---|---|---|
+| 50 de comida | Está contenta: lo que está creciendo crece un 10% más deprisa | Florecen su caparazón, desde el corazón hacia fuera, y el musgo de su cabeza; entorna el ojo, y las plantas que crecen sueltan hojas |
+| 70 de comida | Además, camina un 35% más rápido | Trota y resopla |
+
+- **Refuerza disparar o alimentar:** el cultivo que se le da hoy adelanta el siguiente.
+- **No tiene prisa por cambiar de idea.** Se pone contenta al pasar de 50 y deja de estarlo al bajar de 45. Con un solo número, darle de comer poco a poco cerca de él encendería y apagaría la ayuda sin parar.
+- **Solo ayuda a crecer.** Una planta madura no se inquieta antes: eso sería un castigo.
+- **La partida empieza con 65,** así que el jugador ve florecer el caparazón al zarpar y nota también perderlo. La primera vez, un aviso dice qué significa.
 
 ## Los nidos: la noche que se ve venir
 Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esperando a que algo creciera. Ahora el 40% de los enemigos de la noche está en el caparazón desde el amanecer, repartido en nidos.

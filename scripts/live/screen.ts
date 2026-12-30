@@ -6,6 +6,7 @@ import {
   ARENA_RX,
   ARENA_RY,
   BARN,
+  BARN_MOST,
   Crop,
   DAY_TICKS,
   EnemyKind,
@@ -278,7 +279,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
 
   it('the cards are the lowest there can be over the crops, however tall the store is', async ({ expect, live }) => {
     const { page } = live;
-    await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+    await page.evaluate(fillScreen, storeText([BARN_MOST, 0, 0], BARN_MOST, true));
     const wrong = [];
     for (const tall of [false, true]) {
       // As with 16 places, in two rows.

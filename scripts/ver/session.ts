@@ -4,7 +4,16 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, KeyInput, Page } from 'puppeteer-core';
 import type { Heard } from '../../packages/client/src/sound/player.ts';
-import { CROPS, ENEMIES, EnemyKind, PLOTS, Phase, Stage, type BiomeId } from '../../packages/shared/src/index.ts';
+import {
+  CROPS,
+  ENEMIES,
+  EnemyKind,
+  PLOTS,
+  Phase,
+  Stage,
+  isBiome,
+  type BiomeId,
+} from '../../packages/shared/src/index.ts';
 import type { Scenario } from '../../packages/shared/src/scenarios.ts';
 import { channelsOf, loudest, loudness, toDb, truePeak, wav } from '../sonidos/measure.ts';
 import { renderMix } from '../sonidos/page.ts';
@@ -128,7 +137,13 @@ export class Session {
     server.enter(scenario);
     const { biome } = this.options;
     if (biome != null) server.sail(biome);
-    await (biome === null ? this.stayOut() : this.bring(server.world.biome));
+    if (biome === null) await this.stayOut();
+    else {
+      const { route } = server.world;
+      // Where it goes at dawn as well: when that one arrives depends on the real clock, and two runs would not be the same.
+      if (isBiome(route)) await this.bring(route);
+      await this.bring(server.world.biome);
+    }
     await page.evaluate(() => window.__ver.reseed());
     await this.advance(200);
     if (this.last.phase === Phase.Lobby) {

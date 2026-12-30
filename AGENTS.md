@@ -26,13 +26,13 @@ pnpm install
 pnpm verify
 ```
 
-Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda de 25 a 28 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. En CI, de uno a dos minutos según la máquina que toque. `pnpm format` corrige el formato.
+Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 30 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. En CI, de dos a tres minutos según la máquina que toque. `pnpm format` corrige el formato.
 
 **Lo que se salta.** Si, desde que tu rama se separó de `origin/main`, solo cambió código de `packages/client`, de `packages/server` o de los dos, no se ejecutan las pruebas de los paquetes que no lo usan, y una línea `skip` lo dice al final. Lo deciden los `package.json`, no una lista. Las pruebas de `scripts/` se ejecutan siempre; con cualquier otro cambio que no sea documentación, todas; y en CI, también todas. `pnpm test` las ejecuta aquí.
 
 **El tiempo también se cuida,** porque cada agente la pasa muchas veces. Al final dice qué archivos de prueba tardan más y, si se pasa de su límite (`scripts/gate.mjs`), una línea `SLOW`. Con la máquina ocupada, repite antes de sacar conclusiones; si `main` tarda menos, lo que hay que abaratar es tu cambio, no subir el límite. Otra línea `SLOW` avisa si simular el juego cuesta bastante más, y esa no depende de lo ocupada que esté la máquina: `pnpm ritmo --contra origin/main` dice si es por tu cambio.
 
-- **Una prueba que abre el juego** usa `sharedBrowser` y `sharedClient` (`scripts/ver/shared.ts`) y va en `BROWSER_TESTS` (`scripts/files.mjs`): cuesta una página, no un Chrome y un build. Uno propio, solo si la prueba es sobre abrirlo o cerrarlo.
+- **Una prueba que abre el juego** usa `sharedBrowser` y `sharedClient` (`scripts/ver/shared.ts`) y va en `BROWSER_TESTS` (`scripts/files.mjs`): cuesta una página, no un Chrome y un build. Uno propio, solo si la prueba es sobre abrirlo o cerrarlo. Si espera al reloj real (`scripts/ver/live.ts`), va en `scripts/live/`: ahí esperan todas a la vez.
 - **Una página que se mueve sola y nadie mira** se abre con `unwatched` (`scripts/ver/browser.ts`). En CI no hay tarjeta gráfica, y pintar una sola ocupa más de un núcleo.
 - **Las pruebas de `packages/`** comparten proceso, salvo las que usan `vi.mock`: lo que una cambie fuera de sí misma, lo deshace.
 - **Una prueba que necesita dos paquetes que no se usan entre sí** va en `scripts/`. En `packages/` se saltaría cuando cambia el otro, y el lint la rechaza.
@@ -72,7 +72,9 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 **Lo que hace un jugador** (`Deed`: disparar, plantar, caer…) viaja en su estado con los ticks que hace que empezó, no en un suceso. `World.begin` lo empieza y `DEED_CARDS` (`entities/player.ts`) o `use`, en la ficha del cultivo, dicen el gesto del cuerpo, lo que se ve y lo que suena. El jugador local no espera al servidor: `own.ts` lo empieza al pulsar y lo deshace si el servidor no lo hizo. Una acción nueva que se pueda predecir se añade en los dos lados: en `act` (`systems/players.ts`) y en `Game.tick`.
 
-**Lo que ningún suceso cuenta** pero se deduce de comparar dos snapshots (nace un enemigo, el botín está a punto de caducar, un disparo se acaba sin dar a nadie, alguien entra o se va) está en `changes.ts`. Mira ahí antes de añadir un suceso, que ocupa sitio en cada snapshot.
+**Lo que ningún suceso cuenta** pero se deduce de comparar dos snapshots (nace un enemigo, el botín está a punto de caducar, un disparo se acaba sin dar a nadie o atraviesa a alguien, alguien entra o se va) está en `changes.ts`. Mira ahí antes de añadir un suceso, que ocupa sitio en cada snapshot.
+
+**Un disparo que puede dar a más de uno** lleva en `hits` a cuántos. En `content/`, `keeps` es la parte de su golpe que queda para el siguiente; en su ficha, `through` es cómo se ve salir.
 
 **Qué se puede poner en rojo.** Lo nuevo sale en las partidas de los bots, así que enseña en el PR la tabla de `pnpm equilibrio`.
 
@@ -82,9 +84,13 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo, su disparo o el aviso de un enemigo cuando se lo enseñas (`strategies.ts`, `strategist.ts` y `CROP_OF` en `usage.ts`).
 
-## Añadir una mejora, una orden o un dato de la partida
+## Añadir una mejora, un bioma, una orden o un dato de la partida
 
-- **Mejora:** su id en `ids.ts`, su archivo en `content/upgrades/` con lo que multiplica, y el registro. Servidor y cliente calculan lo mismo con `computeStats` (`stats.ts`), porque por la red solo viaja el id. Si cambia un número que hoy es igual para todos, pásalo de `PLAYER` a `BASE` en ese archivo.
+- **Mejora:** su id en `ids.ts`, su archivo en `content/upgrades/` y el registro. El archivo dice qué multiplica y su `family`, arma o granja: cada oferta trae de las dos. Servidor y cliente calculan lo mismo con `computeStats` (`stats.ts`), porque por la red solo viaja el id. Si cambia un número que hoy es igual para todos, pásalo a `BASE` en ese archivo.
+  - **Ficha,** en `entities/upgrades/`: el dibujo y una línea que dice qué cambia. Lo que se ve cuando actúa una de granja es un suceso propio junto al de siempre (`eventsOf`, en `systems/plots.ts`) o, si dura, un dato de la parcela.
+  - **Bots:** en `packages/shared/test/larder.ts`, di de qué cultivo es un arma (`IMPROVES`) y cuándo conviene una de granja (`choose`).
+  - **Míralo:** `pnpm ver savia --pasos "apuntar:-20:80 disparar:600 esperar:1500 mejoras esperar:500 captura"` enseña las cartas, y `pnpm ver mejoras-granja`, las de granja en marcha.
+- **Bioma:** su id en `ids.ts`, su archivo en `content/biomes/` con la regla que cambia y cómo se le dice al jugador, y el registro. El ritmo de las plantas sale de `paceOf` (`systems/plots.ts`): lo que las acelere o las frene se multiplica ahí. Hoy las partidas solo van por el bosque (`ROUTE`, en `config.ts`); en una prueba lo cambia `World.setRoute`, antes de `start`.
 - **Orden de un jugador** (votar, elegir): su forma en `GameCommand` y cómo se lee en `GAME_COMMANDS` (`protocol.ts`), su caso en `GameHost.command` y un método de `World` que comprueba si ahora se puede. Ese método se graba: `CALLS` y `RecordedWorld` en `recording.ts`. Ni `rooms.ts` ni el modo solo se tocan.
 - **Dato que cambia pocas veces** (votos, bioma): un campo en `RunState` (`run.ts`). `GameHost` lo envía a cada jugador al entrar, al volver y cuando cambia; no hay que avisarle.
 
@@ -130,6 +136,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Parcelas, faroles y paisaje | `entities/land.ts` |
 | Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |
 | La oscuridad y las luces | `render/lights.ts` |
+| Las flores de la bestia contenta | `render/blooms.ts`; dónde nacen, `flowering` en `art/land.ts` |
 | Qué tapa a qué | `render/layers.ts` |
 | Partículas y temblor | `render/fx.ts` |
 | Qué sonidos hay y qué declara cada uno | `sound/sounds.ts` |
@@ -142,7 +149,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
-- **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts` y en `PARTS`, de `scripts/screen.test.ts`.
+- **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts` y en `PARTS`, de `scripts/live/screen.ts`.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
 
@@ -177,19 +184,20 @@ Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios
 ## Medir el equilibrio
 
 ```sh
-pnpm equilibrio                        # 22 estrategias con 1, 2, 3 y 4 jugadores, 15 partidas de cada una; unos 11 s
-pnpm equilibrio --contra origin/main   # lo mismo con las reglas de ese commit, y qué cifras cambian; unos 25 s
+pnpm equilibrio                        # todas las estrategias con 1, 2, 3 y 4 jugadores, 15 partidas de cada una; unos 20 s
+pnpm equilibrio --contra origin/main   # lo mismo con las reglas de ese commit, y qué cifras cambian; unos 40 s
 pnpm equilibrio --estrategias adaptativa,madura --partidas 200   # menos equipos y más partidas: margen más estrecho
 pnpm equilibrio --variante "NIGHT.perDay=9|11|13; corn.food=5|6" --dificultad alta --estrategias adaptativa,maiz   # seis juegos de números
+pnpm equilibrio --bioma volcan         # la partida entera en un bioma; con sorteo, uno distinto cada día
 ```
 
 - **Para buscar un número,** `--variante` lo prueba sin tocar tus archivos: `5|6` son dos variantes, y `--variantes` lee un conjunto por línea de un archivo. Sale una línea por conjunto. El mejor de muchos también tuvo suerte: confírmalo con `--semilla 1`.
 - **`AVISO: … juegan partidas idénticas`:** el bot no se adapta o la regla no cuenta. Arréglalo antes de leer la tabla.
-- **Si cambias cómo se juega,** pon en el PR lo que dice `--contra origin/main`. Solo señala lo que el azar no explica: compara más de mil cifras a la vez y con un margen del 95% unas 45 saldrían por casualidad.
-- **Qué mirar:** la primera tabla dice si una regla fija gana a `adaptativa` (▲) y si ignorar la granja (`sinGranja`) pierde (▼); la segunda, qué usa cada estrategia. `todosFuera` y `faltaUno` juegan como `adaptativa` y se desconectan: si `todosFuera` sale peor, irse castiga. `seEsconde` también, pero a propósito y cada noche, y en `parpadea` se esconden todos menos uno durante dos segundos en cada amanecer y anochecer: ninguna de las dos debe ganar más que `adaptativa`. `sinNidos` y `nidosYa` dicen si abrir nidos de día importa, y `ocioDeDia`, qué parte del día pasa cada uno sin nada que hacer. `daChile` le da todo el chile, `daMaiz` solo maíz y `sinChile` todo menos chile: dicen si importa qué se le da. Una cifra que es 0 en todas avisa de que ahí la tabla no ve nada.
+- **Si cambias cómo se juega,** pon en el PR lo que dice `--contra origin/main`. Solo señala lo que el azar no explica: compara miles de cifras a la vez y, con un margen del 95%, una de cada veinte saldría por casualidad.
+- **Qué mirar:** la primera tabla dice si una regla fija gana a `adaptativa` (▲) y si ignorar la granja (`sinGranja`) pierde (▼); la segunda, qué usa cada estrategia. `todosFuera` y `faltaUno` juegan como `adaptativa` y se desconectan: si `todosFuera` sale peor, irse castiga. `seEsconde` también, pero a propósito y cada noche, y en `parpadea` se esconden todos menos uno durante dos segundos en cada amanecer y anochecer: ninguna de las dos debe ganar más que `adaptativa`. `sinNidos` y `nidosYa` dicen si abrir nidos de día importa; `ocioDeDia` y `ocioDeNoche`, qué parte del tiempo pasa cada uno sin nada que hacer, y `masDeMedia`, qué parte de la partida tuvo la bestia más de la mitad de la comida. `daChile` le da todo el chile, `daMaiz` solo maíz y `sinChile` todo menos chile: dicen si importa qué se le da. `soloArmas` y `soloGranja` eligen siempre mejoras de una clase: ninguna debe ganar más que `adaptativa`. `aLoMismo` juega como gente en su primera partida, que no se reparte nada. Una cifra que es 0 en todas avisa de que ahí la tabla no ve nada.
 - **Si añades una regla o un número,** comprueba que alguna cifra se mueve al cambiarlo. Si no, falta una estrategia (`packages/shared/test/strategies.ts`) o una medida (`usage.ts`, en la misma carpeta, y `scripts/equilibrio/metrics.ts`).
-- **`--dificultad alta`** es donde se comparan las estrategias: en la normal, casi todas las que cuidan la granja ganan siempre y la tabla no las distingue.
-- Falla si una regla fija gana más que `adaptativa` o si `sinGranja` gana, cuando el azar no lo explica. También falla cuando los bots `medio` salen de su banda; están en `scripts/equilibrio/bands.ts`: la de victorias es el objetivo (40-60%) y las demás describen lo que daba el juego, no lo que debería dar. `verify` solo juega esos.
+- **`--dificultad alta`** es donde se comparan las estrategias: en la normal, casi todas las que cuidan la granja ganan siempre y la tabla no las distingue. También ahí `adaptativa` roza el 100%: para ver si otra es mejor, añade `--variante "NIGHT.base=10.4; NIGHT.perDay=14.3"`, noches un 30% más grandes.
+- Falla si una regla fija gana más que `adaptativa` o si `sinGranja` gana, cuando el azar no lo explica. También falla cuando los bots `medio` o `aLoMismo` salen de su banda (`scripts/equilibrio/bands.ts`, una lista para cada dificultad y solo del bosque): la de victorias de `medio` en solitario en la normal es el objetivo (60-75%), y las demás describen lo que daba el juego, no lo que debería dar. `verify` solo juega esos, y `medio` con 3 y 4 también en la alta.
 - `--hash <uno anterior>` falla si alguna de estas partidas ya no es idéntica. Si cambia, el juego cambió; si no, estas partidas no lo ven: para una reorganización usa `pnpm repetir`.
 
 ## Medir el rendimiento y la red
@@ -239,7 +247,7 @@ Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`
 ## Demostrar que la imagen no cambió
 
 ```sh
-pnpm ver todos --contra origin/main                # los 14 escenarios; un minuto si no cambia nada
+pnpm ver todos --contra origin/main                # todos los escenarios; minuto y medio si no cambia nada
 pnpm ver granja noche-48 --contra origin/main      # solo esos; admite --pasos, --red y --tam
 ```
 
@@ -253,7 +261,7 @@ Las dos versiones juegan a la vez y se compara cada cuadro, punto por punto, y l
 
 - `pnpm romper`: rompe de una en una las líneas de `packages/*/src` que añades y lista lo que ninguna prueba nota; unos 2 minutos, en los que puedes seguir editando: trabaja en una copia. **Ejecútalo antes de pedir revisión** y, para cada superviviente, escribe la prueba que falta o di en el PR por qué da igual.
 - `pnpm romper --supervivientes`: después de escribir esas pruebas. Solo repite lo que nadie notó, lo que quedó sin probar y las líneas nuevas; si únicamente cambiaste pruebas, ejecuta solo esas.
-- `scripts/ver/live.ts`: servidor, red y navegador reales para una prueba: cortar o enmudecer la red, recargar, duplicar la pestaña o dormir el equipo. Mira cómo lo usa `scripts/session.test.ts`.
+- `scripts/ver/live.ts`: servidor, red y navegador reales para una prueba: cortar o enmudecer la red, recargar, duplicar la pestaña o dormir el equipo. Mira cómo lo usa `scripts/live/session.ts`.
 
 ## Flujo
 

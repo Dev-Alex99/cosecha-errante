@@ -46,6 +46,14 @@ export const BEAST = {
   foodPerSec: [2, 3.2, 4, 4.8],
   starvingHpPerSec: 2,
   /**
+   * What a bite at the heart takes, for each difficulty and with 1, 2, 3 and 4 players. In the normal one a team shares
+   * it out: each of them brings their own enemies, and the beast has the same life for all.
+   */
+  bittenByTeam: [
+    [1, 0.5, 0.33, 0.25],
+    [1, 1, 1, 1],
+  ],
+  /**
    * Over this it is content, until it has less than `contentUntil`: apart, so that food that goes up and down around one
    * number does not make it change its mind all the time. Meanwhile, what is growing does it this much faster.
    */

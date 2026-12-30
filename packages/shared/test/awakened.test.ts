@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { LOOSE } from '../src/content/enemies/moves.ts';
-import { AWAKENED, Awakened, EnemyKind, Ev, PLAYER, World, sec } from '../src/index.ts';
+import {
+  AWAKENED,
+  Awakened,
+  BEAST,
+  Difficulty,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  PLAYER,
+  Parasite,
+  World,
+  sec,
+} from '../src/index.ts';
 
 function playing(): World {
   const w = new World(7);
@@ -84,5 +96,35 @@ describe('una planta despierta', () => {
       expect(e.state).not.toBe('loose');
     }
     expect(w.beastHp).toBe(beastHp);
+  });
+});
+
+describe('lo que duele un mordisco en el corazón', () => {
+  /** What the first bite of that enemy takes, with that many who play and one more who has lost the connection. */
+  function firstBite(kind: EnemyKind, difficulty: Difficulty, players: number): number {
+    const w = new World(7);
+    w.setDifficulty(difficulty);
+    for (let id = 0; id <= players; id++) w.addPlayer(id);
+    w.start();
+    w.setAbsent(players, true);
+    for (const { mover } of w.players.values()) Object.assign(mover, { x: -250, y: 0 });
+    w.enemies = [];
+    w.spawnEnemy(kind, 60, 0);
+    for (let i = 0; i < sec(10) && !w.events.some(({ type }) => type === Ev.HeartHurt); i++) {
+      w.events.length = 0;
+      w.step();
+    }
+    return BEAST.hp - w.beastHp;
+  }
+
+  it.each([
+    [Awakened.Corn, AWAKENED.bite],
+    [Parasite.Tick, ENEMIES[Parasite.Tick].damage],
+  ])('el del %i se reparte en la normal entre los que están, y en la alta es siempre entero', (kind, whole) => {
+    const bites = (difficulty: Difficulty): number[] => [1, 2, 3, 4].map((n) => firstBite(kind, difficulty, n) / whole);
+    const [alone, ...team] = bites(Difficulty.Normal);
+    expect(alone).toBe(1);
+    team.forEach((bite, i) => expect(bite).toBeCloseTo(1 / (i + 2), 2));
+    expect(bites(Difficulty.Hard)).toEqual([1, 1, 1, 1]);
   });
 });

@@ -38,6 +38,12 @@ bool beyond(vec2 land) {
   float n = (cloud(land * 0.5).r - 0.5) * 190.0 + (cloud(land).g - 0.5) * 70.0 + (cloud(land).b - 0.5) * 26.0;
   return far + n > 0.0;
 }
+// Of all that is on the shell, only what burns is so red.
+bool burns(vec3 color) { return color.r - color.b > 0.5; }
+// Heat runs along the cracks.
+float heat(vec2 at) {
+  return cloud(at * 0.6 + vec2(floor(uTime * 10.0) * 1.1, floor(uTime * 10.0) * 0.4)).r;
+}
 // The outline of the shell with its side.
 bool under(vec2 at) {
   vec2 a = at / vec2(${SHELL_W / 2}.0, ${(SHELL_H - LIP) / 2}.0);
@@ -102,6 +108,23 @@ void main() {
   if (abs(far) < 210.0)
     far += (cloud(vec2(at) * 0.7).r * 0.55 + cloud(vec2(at)).g * 0.3 + cloud(vec2(at)).b * 0.15 - 0.5) * 420.0;
   if (far > 0.0) color = texelFetch(uShellB, at, 0);
+  float kind = far > 0.0 ? uKind.y : uKind.x;
+  vec2 here = vec2(at);
+  if (kind > 1.5) {
+    // The snow glitters, each point in its moment.
+    float when = fract(uTime * 0.35 + cloud(here + 17.0).b * 7.0);
+    if (color.r > 0.72 && cloud(here).b > 0.985 && when < 0.16) color.rgb = vec3(1.0);
+  } else if (kind > 0.5) {
+    if (burns(color.rgb)) {
+      float hot = heat(here);
+      color.rgb = hot > 0.62 ? vec3(1.0, 0.69, 0.27) : hot > 0.45 ? vec3(0.94, 0.44, 0.18) : hot > 0.3 ? vec3(0.76, 0.23, 0.2) : vec3(0.48, 0.12, 0.21);
+    }
+  } else if (color.g > color.r * 1.12 && color.g > color.b * 1.2) {
+    // Gusts that comb the grass.
+    vec2 blown = here * vec2(0.7, 1.5) + vec2(uTime * 38.0, -uTime * 16.0);
+    float gust = cloud(blown).r * 0.75 + cloud(blown).g * 0.25;
+    if (gust > 0.6) color.rgb *= gust > 0.66 ? vec3(1.16, 1.13, 1.04) : vec3(1.08, 1.06, 1.02);
+  }
   finalColor = vec4(color.rgb, 1.0);
 }`;
 
@@ -150,6 +173,8 @@ void main() {
 const GLOW = `${COMMON}
 uniform sampler2D uMoreA;
 uniform sampler2D uMoreB;
+uniform sampler2D uShellA;
+uniform sampler2D uShellB;
 void main() {
   vec2 land = floor(vWorld + vec2(uScroll, 0.0));
   ivec2 at = ivec2(land) & ${TILE - 1};
@@ -169,6 +194,11 @@ void main() {
   } else if (kind > 0.5 && !shell) {
     float beat = 0.9 + 0.1 * sin(uTime * 1.7 + land.x * 0.02);
     light = more.r > 0.97 ? vec3(1.0, 0.94, 0.8) : vec3(1.0, 0.5, 0.26) * more.r * beat;
+  } else if (kind > 0.5) {
+    // What burns on the shell is seen at night too.
+    ivec2 on = ivec2(floor(vWorld)) - ivec2(${-SHELL_W / 2}, ${-(SHELL_H - LIP) / 2});
+    vec4 own = next ? texelFetch(uShellB, on, 0) : texelFetch(uShellA, on, 0);
+    if (own.a > 0.5 && burns(own.rgb)) light = vec3(1.0, 0.92, 0.85) * (0.45 + 0.55 * heat(vec2(on)));
   } else if (!shell && more.g > 0.1) {
     // The moon on the water.
     float t = floor(uTime * 6.0) / 6.0;
@@ -238,7 +268,7 @@ export class Terrain {
     this.land = make('land', LAND, ['uLandA', 'uMoreA', 'uLandB', 'uMoreB']);
     this.shell = make('shell', SHELL, ['uShellA', 'uShellB']);
     this.veil = make('veil', VEIL, []);
-    this.glow = make('glow', GLOW, ['uMoreA', 'uMoreB']);
+    this.glow = make('glow', GLOW, ['uMoreA', 'uMoreB', 'uShellA', 'uShellB']);
     const shell = this.boxes[1].uniforms as Values;
     (shell.uBox as Float32Array).set([-SHELL_W / 2, -(SHELL_H - LIP) / 2, SHELL_W, SHELL_H]);
   }

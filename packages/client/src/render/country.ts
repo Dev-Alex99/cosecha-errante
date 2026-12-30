@@ -1,5 +1,5 @@
 import { Container, Texture, type Sprite } from 'pixi.js';
-import { ARENA_RX, TICK_RATE } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, TICK_RATE } from '@ce/shared';
 import type { ClipArt, ClipName, Frame } from '../art/atlas.ts';
 import { clouds, dice, growing, landOf, onSkin, snowAt, weathered, type BiomeName } from '../art/biomes.ts';
 import { noise } from '../art/paint.ts';
@@ -83,6 +83,7 @@ export class Scenery {
     this.scene = scene;
     this.route = route;
     const { layers, assets } = scene;
+    const start = performance.now();
     const bare = shell();
     for (const biome of new Set(route.biomes)) {
       const { color, more } = landOf(biome.name);
@@ -95,6 +96,7 @@ export class Scenery {
       });
     }
     this.terrain = new Terrain(this.keep(clouds()));
+    performance.measure('biomes', { start });
     layers.land.addChild(this.terrain.land);
     const floor = new Container(),
       stand = new Container();
@@ -359,9 +361,16 @@ export class Scenery {
           ? frameAt(art.timeline, time * TICK_RATE + i * 7)
           : Math.floor(phase * frames.length);
         put(s, (x + (phase - 0.5) * 160 > this.border ? this.b : this.a) === biome ? frames[n] : null, x, y);
+        // Less of it falls where they fight at night: it would hide what comes.
+        let alpha = 1;
+        if (dark > 0 && i % 7 !== 0)
+          alpha -= dark * Math.max(0, Math.min(1, (1.12 - Math.hypot(x / ARENA_RX, y / ARENA_RY)) * 6));
+        if (flake.blinks && biome.shines === 0) alpha = 1;
+        else if (alpha <= 0) s.visible = false;
+        if (s.alpha !== alpha) s.alpha = alpha;
         if (!flake.blinks || !s.visible) continue;
         const life = Math.sin((time * (0.25 + phase * 0.2) + phase * 7) * Math.PI * 2);
-        s.alpha = Math.max(0, Math.min(1, life * 2.4 + 0.6));
+        s.alpha = alpha * Math.max(0, Math.min(1, life * 2.4 + 0.6));
         if (biome.shines === 0 && lit < 7 && s.alpha > 0.5) {
           lit++;
           lights.add(x, y, FIREFLY);

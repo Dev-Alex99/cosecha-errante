@@ -94,9 +94,10 @@ async function visit(
 const shot = (name: string, scenario: Scenario, query: string, ms: number): Promise<void> =>
   visit(scenario, query, async (s, page) => {
     await s.advance(ms);
+    const made = await page.evaluate(() => performance.getEntriesByName('biomes')[0]?.duration);
     await page.evaluate(() => window.__ver.shown());
     writeFileSync(join(OUT, `${name}.png`), await page.screenshot());
-    console.log(name);
+    console.log(`${name} (${Math.round(made ?? 0)} ms para pintar el bioma al empezar)`);
   });
 /** Frames in a sheet: the whole screen, or a window of it at its own size. */
 const burst = (

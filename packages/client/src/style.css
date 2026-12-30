@@ -552,12 +552,21 @@ input[type='range'] {
 #route {
   transition: background-color 0.15s;
 }
-#hud .veiled,
-.biome #hud {
+#hud .veiled {
   text-shadow:
     0 0 3px var(--ink),
     0 0 3px var(--ink),
     0 2px 0 var(--ink);
+}
+.biome #hud,
+.biome #hud .veiled {
+  text-shadow:
+    1px 0 0 var(--ink),
+    -1px 0 0 var(--ink),
+    0 -1px 0 var(--ink),
+    0 2px 0 var(--ink),
+    0 0 4px var(--ink),
+    0 0 6px var(--ink);
 }
 #hud #hint.veiled,
 #hud .veiled :is(#store, .slot, .bar, #route) {

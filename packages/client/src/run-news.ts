@@ -18,9 +18,9 @@ export class RunNews {
     this.waiting.push({ tick: Infinity, run });
   }
 
-  /** Another game starts from the first tick: nothing of the one before is left waiting for its own. */
+  /** That snapshot is here. What came with an earlier one keeps its own tick. */
   date(tick: number): void {
-    for (const one of this.waiting) one.tick = Math.min(one.tick, tick);
+    for (const one of this.waiting) if (one.tick === Infinity) one.tick = tick;
   }
 
   /** The next one whose moment has come. */

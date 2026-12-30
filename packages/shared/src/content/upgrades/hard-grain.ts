@@ -1,4 +1,7 @@
 import type { UpgradeDef } from '../defs.ts';
 
-/** Each grain goes through the first one it hits, and hurts one more. It bounces off a nest all the same. */
+/**
+ * The grains in the middle of each handful (`core`, in `CORN_SHOT`) go through the first one they hit, and hurt one more.
+ * They bounce off a nest all the same.
+ */
 export const hardGrain: UpgradeDef = { name: 'Grano duro', stats: { kernelHits: 2 } };

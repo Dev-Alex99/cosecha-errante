@@ -130,7 +130,9 @@ describe('las plantas de una bestia contenta', () => {
       });
     };
     expect(ripens(BEAST.contentUntil - 5)).toBe(corn.grow);
-    expect(ripens(BEAST.content + 5)).toBe(Math.ceil(corn.grow / BEAST.contentGrowth));
+    const helped = ripens(BEAST.content + 5);
+    expect(helped).toBeLessThan(corn.grow);
+    expect(helped).toBe(Math.ceil(corn.grow / BEAST.contentGrowth));
   });
 
   it('al cambiar, cada una sigue desde donde iba', () => {

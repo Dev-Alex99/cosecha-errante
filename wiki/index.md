@@ -9,6 +9,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [Núcleo del juego sin decisiones reales](decisions/core-loop-needs-scarcity.md): qué midió la auditoría y las reglas nuevas que se adoptan para probar; qué no salió, por qué esconderse ganaba y los nidos del día (26 dic 2026).
 - [La bestia nota lo que come](decisions/what-the-beast-eats.md): qué comida, prisa, cura y noches se probaron y por qué se descartaron (29 dic 2026).
 - [Savia y mejoras](decisions/sap-and-upgrades.md): por qué Grano duro atraviesa y no abre nidos, por qué 200 partidas no bastaron para verlo, y las tres de granja: por qué tres elecciones y qué elige cada bot (30 dic 2026).
+- [Lo que se construye al amanecer](decisions/a-choice-at-dawn.md): qué da cada mejora del caparazón, por qué las noches crecen más deprisa y qué le pasa a un bot que solo quiere almacén (30 dic 2026).
 - [Más huertos cuanta más gente](decisions/beds-by-team.md): por qué 12/15/18/21, por qué la noche normal es igual por persona y qué hunde a quien empieza (30 dic 2026).
 - [Biomas y última noche](decisions/biomes-and-last-night.md): qué pidió el propietario, qué sustituyen los biomas y qué enseñó la prueba visual (30 dic 2026).
 - [La última noche](decisions/the-last-night.md): qué se probó para que dé miedo sin hundir a nadie, por qué oleadas, por qué hubo que bajar las demás noches y por qué en equipo cada mordisco duele menos (30 dic 2026).

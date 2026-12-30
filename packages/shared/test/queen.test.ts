@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { preyOf } from '../src/content/enemies/moves.ts';
 import { nestQueen, tastiest } from '../src/content/enemies/nest-queen.ts';
 import {
   BEAST,
@@ -164,16 +165,6 @@ describe('come lo que está maduro', () => {
     expect(queen.state).toBe('swallow');
   });
 
-  it('tarda en comer lo que dice su estado, que es como el cliente sabe cuándo acaba', () => {
-    const { w, queen } = eating();
-    let last = 0;
-    until(w, () => {
-      if (queen.state === 'eat') last = queen.age;
-      return queen.state === 'swallow';
-    });
-    expect(DEF.states.eat.ticks).toBe(last + 1);
-  });
-
   it('un cultivo se la quita de la boca y una piedra no', () => {
     const stone = eating();
     stone.w.hurtEnemy(stone.queen, 5, 1, 0, 0, 0);
@@ -201,6 +192,32 @@ describe('come lo que está maduro', () => {
 });
 
 describe('sus golpes', () => {
+  it('cada cosa que hace dura lo que dice su estado, que es como el cliente sabe cuándo cae el golpe', () => {
+    const lasts = (state: Enemy['state']): number => {
+      const { w, queen } = eating();
+      Object.assign(queen, { state, age: 0 });
+      let ticks = 0;
+      until(w, () => {
+        if (queen.state === state) ticks = queen.age + 1;
+        return queen.state !== state;
+      });
+      return ticks;
+    };
+    const said = Object.entries(DEF.states).flatMap(([state, { ticks }]) =>
+      ticks === undefined ? [] : [[state, ticks]],
+    );
+    expect(said).toHaveLength(9);
+    expect(said.map(([state]) => [state, lasts(state as Enemy['state'])])).toEqual(said);
+  });
+
+  it('entre un mordisco al corazón y el siguiente pasa un rato', () => {
+    const { w, queen } = facing(0, -40);
+    until(w, () => queen.state === 'bite');
+    const first = w.tick;
+    until(w, () => queen.state === 'gape');
+    expect(w.tick - first).toBeGreaterThanOrEqual(QUEEN.chews);
+  });
+
   it('a quien se acerca lo avisa un segundo y golpea el suelo a su alrededor', () => {
     const { w, queen } = facing(0, -90);
     const { mover } = w.players.get(0)!;
@@ -290,6 +307,14 @@ describe('las plantas despiertas van contra ella', () => {
       for (let i = 0; i < sec(3); i++) live(w);
       expect(queen.hp).toBe(hp);
     }
+  });
+
+  it('mientras no se la puede tocar, a ella no la siguen', () => {
+    const { w, queen } = facing(0, -100);
+    const plant = w.spawnEnemy(EnemyKind.Corn, 30, -80)!;
+    expect(preyOf(w, plant)).toMatchObject({ x: 0, y: -100 });
+    queen.state = 'dive';
+    expect(preyOf(w, plant)).toMatchObject({ x: 260, y: 0 });
   });
 
   it('y ella las golpea', () => {

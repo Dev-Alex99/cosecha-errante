@@ -75,6 +75,7 @@ describe('el paso', () => {
     const tips = (a: string, b: string): unknown[] =>
       changesBetween(doing(a), doing(b)).flatMap(({ tip }) => tip ?? []);
     expect(tips('walk', 'eat')).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.tips.eat]);
+    expect(tips('eat', 'swallow')[0]).toMatch(/recuperado vida/);
     expect(tips('eat', 'eat')).toEqual([]);
     expect(tips('eat', 'walk')).toEqual([]);
   });

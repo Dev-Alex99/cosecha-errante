@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Crop, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
 import { lengthOf } from '../src/art/timeline.ts';
 import { BED, BED_EVERY } from '../src/entities/land.ts';
+import { RICH } from '../src/entities/works.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { Farm } from '../src/render/farm.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -264,4 +265,32 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
   expect(over(frame, true, true)).toEqual([3]);
   plots.length = 3;
   expect(over(frame, true, true)).toEqual([]);
+});
+
+it('la tierra con abono se ve bajo lo que crece con él, y en ningún otro sitio', () => {
+  const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 0 } as unknown as Scene;
+  const farm = new Farm(scene, land);
+  const earth = new Set(Object.values(clips.get(RICH.clip)!.layers).flatMap((frames) => frames.map((f) => f?.texture)));
+  const plots = PLOTS.slice(0, 3).map((_, i) => ({
+    stage: Stage.Growing,
+    crop: Crop.Corn,
+    progress: 0.5,
+    patient: false,
+    compost: i === 1,
+  }));
+  const news = { tick: 0, content: false };
+  const under = (): number[] => {
+    farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
+    return (scene.layers.bodies.children as Sprite[])
+      .filter((body) => body.visible && earth.has(body.texture))
+      .map(({ x, y }) => PLOTS.findIndex((plot) => plot.x === x && plot.y + 6 === y));
+  };
+  expect(new Set(under())).toEqual(new Set([1]));
+  plots[1].compost = false;
+  expect(under()).toEqual([]);
+  // Nor does any stay from a game with more plots.
+  plots[2].compost = true;
+  expect(new Set(under())).toEqual(new Set([2]));
+  plots.length = 2;
+  expect(under()).toEqual([]);
 });

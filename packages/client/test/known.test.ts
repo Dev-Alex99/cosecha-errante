@@ -1,6 +1,19 @@
 import { expect, it } from 'vitest';
-import { Crop, Deed, EnemyKind, Ev, Stage, World, decodeSnapshot, encodeSnapshot, type CropKind } from '@ce/shared';
-import { onlyKnown } from '../src/known.ts';
+import {
+  Boon,
+  Crop,
+  Deed,
+  EnemyKind,
+  Ev,
+  Stage,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  runState,
+  type BoonId,
+  type CropKind,
+} from '@ce/shared';
+import { onlyKnown, onlyKnownRun } from '../src/known.ts';
 
 it('de lo que hace un jugador y de a quién da un golpe tampoco llega lo que no conoce', () => {
   const w = new World(1);
@@ -40,4 +53,10 @@ it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él'
   const { plots, events } = onlyKnown(s);
   expect(plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false });
   expect(events.map(({ type, a }) => [type, a])).toEqual(about.map((type) => [type, Crop.Chili]));
+});
+
+it('de una mejora del caparazón que no conoce no llega ni que se ofrece ni que se tiene', () => {
+  const unknown = 251 as BoonId;
+  const run = { ...runState(new World(1), 0), boons: [unknown, Boon.Well], choice: [Boon.DeepBarn, unknown] };
+  expect(onlyKnownRun(run)).toMatchObject({ boons: [Boon.Well], choice: [Boon.DeepBarn] });
 });

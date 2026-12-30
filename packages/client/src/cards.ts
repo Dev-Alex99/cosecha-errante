@@ -112,25 +112,31 @@ export class Cards<Id> {
     if (this.box.hidden) return choice === this.spent.choice && performance.now() < this.spent.until;
     const card = this.cards.at(choice);
     if (!card) return true;
-    mark('take', $('#sap'));
     Object.assign(this.spent, { choice, until: performance.now() + QUIET });
-    this.fly(card.icon, this.buttons[choice].children[1]);
+    const from = this.buttons[choice].children[1].getBoundingClientRect();
     this.close();
     this.parts.onTake(card.id);
+    this.fly(card.icon, from);
+    // It moves the row, which would not be where the picture has to go.
+    mark('take', $('#sap'));
     return true;
   }
 
-  /** The picture of the one that is chosen goes from its card to where those already taken are. */
-  private fly(clip: ClipName, from: Element): void {
+  /**
+   * The picture of the one that is chosen goes from its card to its place, after those already taken. What the line says
+   * before them has to be already what it will say when it gets there.
+   */
+  private fly(clip: ClipName, from: DOMRect): void {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const a = from.getBoundingClientRect(),
-      b = $('#sap').getBoundingClientRect();
+    const row = $('#taken'),
+      { right, top, height } = row.getBoundingClientRect();
+    const gap = row.children.length > 0 ? parseFloat(getComputedStyle(row).columnGap) : 0;
     const picture = this.parts.icons.make(clip, 20);
     picture.className = 'flying';
-    Object.assign(picture.style, { left: `${a.left}px`, top: `${a.top}px` });
+    Object.assign(picture.style, { left: `${from.left}px`, top: `${from.top}px` });
     document.body.append(picture);
-    // Next to the count, which will be shorter than what the line says now.
-    const to = `translate(${b.left + b.height * 3.6 - a.left - 20}px, ${b.top + b.height / 2 - a.top - 20}px) scale(0.5)`;
+    // It shrinks to half its 40 px around its middle.
+    const to = `translate(${right + gap + 10 - from.left - 20}px, ${top + height / 2 - from.top - 20}px) scale(0.5)`;
     picture
       .animate([{ transform: 'none' }, { transform: 'scale(1.5)', offset: 0.35 }, { transform: to }], {
         duration: 420,

@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../../packages/client/src/game.ts';
-import { Btn, Difficulty, EnemyKind, SAP, Upgrade, type World } from '../../packages/shared/src/index.ts';
+import { Btn, Difficulty, EnemyKind, SAP, Upgrade, type GameHost } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -44,7 +44,7 @@ const readDifficulty = () => {
 /** All that has to stand still: the game itself, what the page knows of it, the clock and the farmer. */
 const readAlone = () => {
   const game = window.__ce!.game as unknown as Game;
-  const { host } = game['link'] as unknown as { host: { world: World } };
+  const { host } = game['link'] as unknown as { host: GameHost };
   const { x, y } = game['mover'];
   return {
     ticks: [host.world.tick, game.latest!.tick, game['seq']],
@@ -54,6 +54,24 @@ const readAlone = () => {
     difficulty: host.world.difficulty,
     hushed: window.__ce!.sound.player['hushed'],
   };
+};
+
+/** The pictures that leave the cards from now on stay where they land. The row they go to is no longer moving. */
+const stopFlights = () => {
+  for (const motion of document.querySelector('#sap')!.getAnimations()) motion.cancel();
+  new MutationObserver(() => {
+    for (const flight of [...document.querySelectorAll('.flying')].flatMap((el) => el.getAnimations())) {
+      flight.pause();
+      flight.currentTime = Number(flight.effect!.getComputedTiming().endTime) - 1;
+    }
+  }).observe(document.body, { childList: true });
+};
+/** How far the last picture landed from where the last upgrade taken stays, in pixels. */
+const readMiss = () => {
+  const [flown, kept] = ['.flying', '#taken canvas'].map((sel) =>
+    [...document.querySelectorAll(sel)].at(-1)!.getBoundingClientRect(),
+  );
+  return Math.hypot(flown.x - kept.x, flown.y - kept.y);
 };
 
 describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
@@ -234,6 +252,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await expect.poll(() => me.mover.x).toBeGreaterThan(x + 10);
     await keyboard.up('KeyD');
     expect(world.tick).toBeGreaterThan(tick);
+    await page.evaluate(stopFlights);
     for (let i = 0; i < 4; i++) await keyboard.down('Digit3');
     await keyboard.up('Digit3');
     // Nor pressed again in a hurry.
@@ -241,6 +260,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     const first = { ...closed, says: 'Q · Elige una mejora', taken: ['Pulpa pesada'] };
     await expect.poll(read).toEqual(first);
     expect(me.upgrades).toEqual([Upgrade.HeavyPulp]);
+    await expect.poll(() => page.evaluate(readMiss)).toBeLessThan(2);
 
     // The connection goes away with the cards open, and with what was asked for.
     await keyboard.press('KeyQ');
@@ -256,9 +276,11 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await expect.poll(live.notice).toBe('');
     await expect.poll(read).toEqual(first);
     await keyboard.press('KeyQ');
+    await page.evaluate(stopFlights);
     await keyboard.press('Digit2');
     const taken = ['Pulpa pesada', 'Brasa larga'];
     await expect.poll(read).toEqual({ ...closed, says: 'Savia 5/9', taken });
+    await expect.poll(() => page.evaluate(readMiss)).toBeLessThan(2);
     expect(me.upgrades).toEqual([Upgrade.HeavyPulp, Upgrade.LongEmber]);
     expect(pressed & (Btn.Fire | Btn.Use | Btn.Interact | Btn.Dash)).toBe(0);
 
@@ -270,34 +292,45 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await expect.poll(read).toMatchObject({ cards: [], menus: ['lobby'] });
   });
 
-  it('whoever took an upgrade chooses again in the next game, alone and in a room', async ({ expect, live }) => {
-    const { page, manager } = live,
-      { keyboard } = page;
-    const cards = () => page.$$eval('#cards:not([hidden]) button:not([hidden])', (all) => all.length);
-    const says = () => page.$eval('#sapText', (el) => el.textContent);
-    const offer = 'Q · Elige una mejora';
-    const { code } = await live.play(0);
-    const { host } = manager.rooms.get(code)!;
-    const collect = (): void => {
-      const { world } = host;
-      for (let i = 0; i < SAP.opens[0]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
-    };
-    collect();
-    await expect.poll(says).toBe(offer);
-    await keyboard.press('KeyQ');
-    await keyboard.press('Digit1');
-    await expect.poll(() => host.world.players.get(0)!.upgrades).toEqual([Upgrade.HardGrain]);
-    host.world.hurtBeast(9999);
-    await page.waitForSelector('#lobby[open]');
-    await keyboard.press('Enter');
-    await page.waitForSelector('#lobby:not([open])');
-    collect();
-    await expect.poll(says).toBe(offer);
-    await keyboard.press('KeyQ');
-    expect(await cards()).toBe(3);
-    await keyboard.press('Digit1');
-    await expect.poll(() => host.world.players.get(0)!.upgrades).toEqual([Upgrade.HardGrain]);
-  });
+  it.for(['alone', 'in a room'])(
+    'whoever took an upgrade chooses again in the next game, %s',
+    async (where, { expect, live }) => {
+      const { page, manager } = live,
+        { keyboard } = page;
+      const cards = () => page.$$eval('#cards:not([hidden]) button:not([hidden])', (all) => all.length);
+      const says = () => page.$eval('#sapText', (el) => el.textContent);
+      let on: <A extends unknown[], R>(does: (host: GameHost, ...how: A) => R, ...how: A) => Promise<R>;
+      if (where === 'alone') {
+        await page.click('#solo');
+        await page.waitForSelector('#lobby[open]');
+        await page.click('#go');
+        // Whoever plays alone has the whole game in the page.
+        const host = await page.evaluateHandle(
+          () => ((window.__ce!.game as unknown as Game)['link'] as unknown as { host: GameHost }).host,
+        );
+        on = (does, ...how) => host.evaluate(does as never, ...how) as never;
+      } else {
+        const { host } = manager.rooms.get((await live.play(0)).code)!;
+        on = async (does, ...how) => does(host, ...how);
+      }
+      const choose = async (): Promise<void> => {
+        for (let i = 0; i < SAP.opens[0]; i++)
+          await on(({ world }, kind) => world.killEnemy(world.spawnEnemy(kind, 0, 100)!), EnemyKind.Corn);
+        await expect.poll(says).toBe('Q · Elige una mejora');
+        await keyboard.press('KeyQ');
+        expect(await cards()).toBe(3);
+        await keyboard.press('Digit1');
+        await expect.poll(() => on(({ world }) => world.players.get(0)!.upgrades)).toEqual([Upgrade.HardGrain]);
+      };
+      await page.waitForSelector('#lobby:not([open])');
+      await choose();
+      await on(({ world }) => world.hurtBeast(9999));
+      await page.waitForSelector('#lobby[open]');
+      await keyboard.press('Enter');
+      await page.waitForSelector('#lobby:not([open])');
+      await choose();
+    },
+  );
 
   it('whoever comes in late is told that an upgrade already waits for them', async ({
     expect,
@@ -316,7 +349,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     const says = (sel: string) => late.$eval(sel, (el) => el.textContent);
     await expect
       .poll(() => says('#banner'))
-      .toBe('Tu equipo juntó savia de plantas despiertas: elige una mejora con Q');
+      .toBe('Las plantas despiertas dejan savia al morir: elige una mejora con Q');
     expect(await says('#sapText')).toBe('Q · Elige una mejora');
   });
 

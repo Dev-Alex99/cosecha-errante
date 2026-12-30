@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 
 export interface Cost {
@@ -33,16 +34,20 @@ export function mostCompiled(trace: string): Cost['again'] {
  */
 const STRATEGIES = ['medio', 'adaptativa'] as const satisfies StrategyName[];
 
-/** Plays with a copy of packages/shared, and keeps the worst. Neither figure depends much on how fast or how busy the machine is. */
-export function measureCost(shared: string): Cost {
+/**
+ * Plays with a copy of packages/shared, and keeps the worst. Neither figure depends much on how fast or how busy the
+ * machine is, so they play at once.
+ */
+export async function measureCost(shared: string): Promise<Cost> {
   const play = join(import.meta.dirname, 'play.ts');
-  const costs = STRATEGIES.map((strategy): Cost => {
-    const output = execFileSync(process.execPath, ['--trace-deopt', play, shared, strategy], {
-      encoding: 'utf8',
-      maxBuffer: 256 * 1024 * 1024,
-    });
-    return { tick: Number(/^cost (.+)$/m.exec(output)?.[1]), again: mostCompiled(output) };
-  });
+  const costs = await Promise.all(
+    STRATEGIES.map(async (strategy): Promise<Cost> => {
+      const { stdout } = await promisify(execFile)(process.execPath, ['--trace-deopt', play, shared, strategy], {
+        maxBuffer: 256 * 1024 * 1024,
+      });
+      return { tick: Number(/^cost (.+)$/m.exec(stdout)?.[1]), again: mostCompiled(stdout) };
+    }),
+  );
   return {
     tick: Math.max(...costs.map(({ tick }) => tick)),
     again: costs.map(({ again }) => again).toSorted((a, b) => b.times - a.times)[0],

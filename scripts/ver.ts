@@ -7,16 +7,20 @@ import { contra } from './ver/contra.ts';
 import { SOFTWARE_GPU } from './ver/browser.ts';
 import { ver } from './ver/run.ts';
 
-// The pictures always show the drawings as they are now, even if nobody packed them.
+const clip = process.argv[2] === 'clip';
+// The pictures always show the drawings as they are now, even if nobody packed them. `verify` has just checked that they
+// are, which takes as long as packing them.
 try {
-  const { clips } = await draw();
-  const { atlases, files } = await build(clips);
-  const changed = save(files);
-  if (changed.length > 0) console.log(`dibujos empaquetados: cambia ${changed.join(', ')}`);
-  if (process.argv[2] === 'clip') {
-    const { showClip } = await import('./ver/clip.ts');
-    console.log(showClip(process.argv.slice(3), [...atlases.values()]));
-    process.exit(0);
+  if (clip || !process.env.ARTE_CHECKED) {
+    const { clips } = await draw();
+    const { atlases, files } = await build(clips);
+    const changed = save(files);
+    if (changed.length > 0) console.log(`dibujos empaquetados: cambia ${changed.join(', ')}`);
+    if (clip) {
+      const { showClip } = await import('./ver/clip.ts');
+      console.log(showClip(process.argv.slice(3), [...atlases.values()]));
+      process.exit(0);
+    }
   }
 } catch (error) {
   console.error(`error: ${messageOf(error)}`);

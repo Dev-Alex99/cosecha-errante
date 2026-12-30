@@ -20,7 +20,7 @@
     "repetir": "sh scripts/turn.sh node scripts/repetir.ts",
     "imagen": "sh scripts/turn.sh node scripts/imagen.ts",
     "romper": "sh scripts/turn.sh node scripts/romper.ts",
-    "build": "pnpm --filter @ce/client build && node scripts/check-build.mjs",
+    "build": "vite build packages/client && node scripts/check-build.mjs",
     "start": "pnpm --filter @ce/server start",
     "test": "sh scripts/turn.sh vitest run --maxWorkers=2",
     "typecheck": "node scripts/typecheck.mjs",

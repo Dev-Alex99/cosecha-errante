@@ -20,7 +20,7 @@ export const BANDS_ORIGIN =
  */
 const NORMAL: Bands = {
   medio: [
-    // Measured: 72%, 337 s, 118, 37, 3.7, 0.03
+    // Measured: 70%, 332 s, 114, 37, 3.8, 0.02
     {
       victorias: [60, 75],
       segundos: [322, 352],
@@ -29,7 +29,7 @@ const NORMAL: Bands = {
       despertadas: [2, 5.4],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 324 s, 232, 91, 13.3, 0
+    // Measured: 100%, 324 s, 232, 92, 13.8, 0
     {
       victorias: [95, 100],
       segundos: [310, 338],
@@ -38,7 +38,7 @@ const NORMAL: Bands = {
       despertadas: [10.8, 15.8],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 315 s, 240, 118, 8.6, 0
+    // Measured: 100%, 314 s, 240, 119, 9.1, 0
     {
       victorias: [95, 100],
       segundos: [301, 329],
@@ -47,7 +47,7 @@ const NORMAL: Bands = {
       despertadas: [6.8, 10.4],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 317 s, 240, 160, 7.9, 0
+    // Measured: 100%, 317 s, 240, 160, 8, 0
     {
       victorias: [95, 100],
       segundos: [303, 331],
@@ -58,20 +58,21 @@ const NORMAL: Bands = {
     },
   ],
   aLoMismo: [
-    // Measured: 51%, 252 s, 7.6, 33
-    { victorias: [44, 58], segundos: [235, 269], despertadas: [5.7, 9.5], bajas: [26, 40] },
-    // Measured: 13%, 202 s, 11.6, 44
+    // Measured: 83%, 324 s, 9.5, 46. Without the help of a content beast it is 51%, but with `contentGrowth` at 1.005 or
+    // at 0.96 it is more than 80% too: the times of this bot and of the plants fall in step, and every seed has the same.
+    { victorias: [76, 90], segundos: [307, 341], despertadas: [7.6, 11.4], bajas: [39, 53] },
+    // Measured: 11%, 194 s, 10.9, 42
     { victorias: [6, 20], segundos: [185, 219], despertadas: [9.5, 13.7], bajas: [36, 52] },
-    // Measured: 14%, 214 s, 14.2, 69
+    // Measured: 16%, 215 s, 15.3, 71
     { victorias: [7, 21], segundos: [197, 231], despertadas: [12, 16.4], bajas: [59, 79] },
-    // Measured: 1%, 119 s, 10.9, 39
-    { victorias: [0, 6], segundos: [103, 135], despertadas: [8.9, 12.9], bajas: [31, 47] },
+    // Measured: 1%, 104 s, 11.1, 30
+    { victorias: [0, 6], segundos: [88, 120], despertadas: [9.1, 13.1], bajas: [22, 38] },
   ],
 };
 
 /**
  * In the normal difficulty a team of `medio` always wins, and what makes the game a little easier or harder is not seen.
- * Here it wins about half of the times with four. Nothing is a target. The margin is 0.15 times the spread of one game,
+ * Here it wins about six of every ten times with four. Nothing is a target. The margin is 0.15 times the spread of one game,
  * measured in 1000 on 2026-12-30: with 20 games of the same rules, one report in 50 fails by chance, and with
  * `NIGHT.perDay` 9 or 13, or `CORN_SHOT.damage` 7 or 15, from 41 to 50 do.
  */
@@ -79,10 +80,10 @@ const HARD: Bands = {
   medio: [
     {},
     {},
-    // Measured: 259 s, 225. It wins 2%, and the life of the beast is almost always 0: neither says anything.
-    { segundos: [250, 267], bajas: [216, 235] },
-    // Measured: 51%, 332 s, 78, 411
-    { victorias: [43, 58], segundos: [327, 337], vidaBestia: [65, 91], bajas: [404, 418] },
+    // Measured: 266 s, 235. It wins 7%, and the life of the beast is almost always 0: neither says anything.
+    { segundos: [257, 275], bajas: [226, 245] },
+    // Measured: 63%, 335 s, 101, 416
+    { victorias: [55, 70], segundos: [330, 340], vidaBestia: [88, 114], bajas: [409, 423] },
   ],
 };
 

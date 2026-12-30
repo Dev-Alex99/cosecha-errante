@@ -91,6 +91,18 @@ it.each(['load', 'paint'] as const)('si falla (%s) se vuelve a intentar, y mient
   expect(countries.get(Forest)).not.toBeNull();
 });
 
+it('si nadie consigue pintarlo, cada intento no deja otra textura en la tarjeta gráfica', async () => {
+  const countries = shop({ paint: () => Promise.reject(new Error('no')) });
+  countries.want(Forest);
+  await vi.advanceTimersByTimeAsync(60_000);
+  // At each moment of the game what was given up is asked for again.
+  void countries.load();
+  await vi.advanceTimersByTimeAsync(60_000);
+  const count = (step: string): number => done.filter((one) => one.startsWith(step)).length;
+  expect(count('paint')).toBe(2 * (RETRIES.length + 1));
+  expect([count('load'), count('send')]).toEqual([1, 1]);
+});
+
 it('lo que se dio por perdido se vuelve a pedir cuando la partida lo dice', async () => {
   let works = false;
   const countries = shop({ load: () => (works ? Promise.resolve({}) : Promise.reject(new Error('no'))) });

@@ -173,6 +173,20 @@ export function scattered(): { x: number; y: number; pick: number }[] {
   return all;
 }
 
+/** From the centre of one clump of flowers to the next, at least. */
+const APART = 40;
+/** Where the flowers of a content beast open, from the closest to the heart to the furthest. */
+export function flowering(): { x: number; y: number; far: number }[] {
+  const all: { x: number; y: number; far: number }[] = [];
+  for (const { x, y } of scattered()) {
+    // None behind the heart, nor half out of the grass, nor over a plot.
+    if (Math.hypot(x / 34, (y + 8) / 34) < 1 || Math.hypot(x / AX, y / AY) > 0.9) continue;
+    if (PLOTS.some((plot) => Math.abs(x - plot.x) < 23 && Math.abs(y - plot.y) < 21)) continue;
+    if (all.every((one) => Math.hypot(one.x - x, one.y - y) >= APART)) all.push({ x, y, far: Math.hypot(x, y) });
+  }
+  return all.toSorted((a, b) => a.far - b.far);
+}
+
 /** A volume of old skin, with spots, lit from above and from the left. Null out of it. */
 function skin(x: number, y: number, rx: number, ry: number): Rgb | null {
   const [u, v] = [x / rx, y / ry];

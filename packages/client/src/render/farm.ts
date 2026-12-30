@@ -3,7 +3,7 @@ import { BED_PLOTS, PLOTS, PLOTS_OPEN, Stage, TICK_RATE, type PickupView } from 
 import { LAST } from '../changes.ts';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
-import { BED, BED_EVERY, SOIL } from '../entities/land.ts';
+import { BED, BED_EVERY, SOIL, VIGOR } from '../entities/land.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
@@ -17,6 +17,7 @@ const HEM = play(BED.hem);
 export class Farm {
   private readonly soils: Sprite[] = [];
   private readonly plants: Figure[] = [];
+  private readonly vigor: Figure[] = [];
   private readonly pickups: Figure[] = [];
   private shown = 0;
   /** The paths to the beds that open with the team, what comes up around them and how the earth of each plot breaks. */
@@ -44,6 +45,7 @@ export class Farm {
       soil.position.set(x, y);
       this.soils.push(soil);
       this.plants.push(new Figure(layers, assets.sprite('px')));
+      this.vigor.push(new Figure(layers, assets.sprite('px')));
     }
     this.marker = addSprite(layers.marks, assets.sprite('ring'));
     this.marker.scale.set(0.28);
@@ -95,17 +97,21 @@ export class Farm {
     return !empty || age >= art.timeline.blow;
   }
 
-  drawPlots({ plots, hintPlot }: FrameData): void {
+  drawPlots(f: FrameData): void {
+    const { plots, hintPlot } = f,
+      { content } = arrived(f) ? f.b : f.a;
     const { assets, lights, time } = this.scene;
     this.stance.time = time;
     this.drawBeds(plots.length);
     for (let i = 0; i < PLOTS.length; i++) {
       const { x, y } = PLOTS[i],
-        plant = this.plants[i];
+        plant = this.plants[i],
+        vigor = this.vigor[i];
       if (i >= plots.length) {
         this.soils[i].visible = false;
         this.breaks[i].hide();
         plant.hide();
+        vigor.hide();
         continue;
       }
       const plot = plots[i];
@@ -114,12 +120,17 @@ export class Farm {
       const growth = growthOf(plot);
       if (growth === null) {
         plant.hide();
+        vigor.hide();
         continue;
       }
       const card = CROP_CARDS[plot.crop];
       this.stance.id = i;
       pose(assets, plant, card.clips[growth], x, y + 6, this.stance);
       plant.depth = y + 5;
+      if (content && plot.stage === Stage.Growing) {
+        pose(assets, vigor, VIGOR, x, y + 6, this.stance);
+        vigor.depth = y + 6;
+      } else vigor.hide();
       const light = card.lights[growth];
       if (light) lights.add(x, y, light);
     }

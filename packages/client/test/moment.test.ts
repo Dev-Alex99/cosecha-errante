@@ -12,7 +12,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { SWALLOWS } from '../src/entities/beast.ts';
-import { Hurry, createDeed, deedAt, moodOf, stateAt, stepsAt } from '../src/render/moment.ts';
+import { Swallowed, createDeed, deedAt, moodOf, stateAt, stepsAt } from '../src/render/moment.ts';
 
 const EVERY = 2;
 
@@ -105,23 +105,43 @@ describe('la bestia en el momento que se dibuja', () => {
   };
 
   it('está de un humor o de otro según lo que ha comido y cómo va la partida', () => {
-    expect([90, 50, 10, 0].map((food) => moodOf(see({ food }), false))).toEqual(['trot', 'walk', 'hungry', 'stop']);
+    expect([90, 50, 10, 0].map((food) => moodOf(see({ food, content: false }), false))).toEqual([
+      'trot',
+      'walk',
+      'hungry',
+      'stop',
+    ]);
+    // Content, until it is well fed or looks for something to eat.
+    expect([90, 50, 10, 0].map((food) => moodOf(see({ food, content: true }), false))).toEqual([
+      'trot',
+      'content',
+      'hungry',
+      'stop',
+    ]);
     // In a hurry it runs, fed or not, but never without food.
     expect([90, 10, 0].map((food) => moodOf(see({ food }), true))).toEqual(['run', 'run', 'stop']);
     // Faster, but only because of what it is still swallowing: that is no trot.
-    expect([90, 50, 10].map((food) => moodOf(see({ food, haste: 30 }), false))).toEqual(['trot', 'walk', 'hungry']);
+    expect([90, 50, 10].map((food) => moodOf(see({ food, haste: 30, content: false }), false))).toEqual([
+      'trot',
+      'walk',
+      'hungry',
+    ]);
     const phases = [Phase.Lobby, Phase.Won, Phase.Lost];
     expect(phases.map((phase) => moodOf(see({ phase }), false))).toEqual(['rest', 'arrive', 'die']);
   });
 
   it('no se la ve con prisa hasta que traga', () => {
-    const hurry = new Hurry();
-    expect(hurry.seen(0, 100)).toBe(false);
-    expect([120, 120 + SWALLOWS - 1, 120 + SWALLOWS].map((tick) => hurry.seen(60, tick))).toEqual([false, false, true]);
+    const hurry = new Swallowed();
+    expect(hurry.seen(false, 100)).toBe(false);
+    expect([120, 120 + SWALLOWS - 1, 120 + SWALLOWS].map((tick) => hurry.seen(true, tick))).toEqual([
+      false,
+      false,
+      true,
+    ]);
     // One more while it runs does not stop it, and the next one, once it walks again, takes as long.
-    expect(hurry.seen(180, 150)).toBe(true);
-    expect(hurry.seen(0, 200)).toBe(false);
-    expect(hurry.seen(60, 201)).toBe(false);
+    expect(hurry.seen(true, 150)).toBe(true);
+    expect(hurry.seen(false, 200)).toBe(false);
+    expect(hurry.seen(true, 201)).toBe(false);
   });
 
   it('da pasos con lo que anda, y no con el tiempo que pasa', () => {

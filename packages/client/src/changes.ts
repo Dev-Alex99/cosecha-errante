@@ -52,6 +52,9 @@ const NEAR = 40;
 export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
   const all: Change[] = [];
   comings(a, b, all);
+  // Every game starts with it content, and it shows.
+  if (b.phase === Phase.Playing && b.content && !(a.phase === Phase.Playing && a.content))
+    all.push(change(beast.pleased));
   beds(a, b, all);
   // Otherwise it is another game: what there is now has nothing to do with what there was.
   if (a.phase === Phase.Playing) {
@@ -156,9 +159,12 @@ function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
   }
 }
 
+const change = (act: Act, y = 0): Change => ({ act, x: 0, y, a: 0 });
+
 function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
-  const add = (act: Act, y = 0): void => void all.push({ act, x: 0, y, a: 0 });
+  const add = (act: Act, y = 0): void => void all.push(change(act, y));
   if (a.walk === 0 && b.walk > 0) add(beast.go);
+  if (a.content && !b.content) add(beast.sigh);
   if (b.beastHp > a.beastHp) add(beast.heal, HEART);
   // The blows against the heart have their own event.
   if (a.beastHp - b.beastHp > PAIN && !b.events.some(({ type }) => type === Ev.HeartHurt)) add(beast.pain);

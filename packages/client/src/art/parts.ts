@@ -111,6 +111,28 @@ export function burst(sketch: Sketch, x: number, y: number, t: number, how: Burs
 
 export const around = (count: number, from = 0): number[] => Array.from({ length: count }, (_, i) => from + i / count);
 
+/** Of a flower: the side in the shade, the one in the light and its middle. */
+export type Petals = readonly [Color, Color, Color];
+export const PETALS = {
+  white: [RAMPS.linen[3], RAMPS.linen[4], RAMPS.straw[2]],
+  pink: [RAMPS.locustWing[1], RAMPS.locustWing[2], RAMPS.straw[4]],
+  gold: [RAMPS.straw[2], RAMPS.straw[4], RAMPS.silk[1]],
+} as const satisfies Record<string, Petals>;
+
+/** Seen from above. `open`: 0 is a bud, 1 is open and over it, wider than it will stay. */
+export function blossom(sketch: Sketch, x: number, y: number, open: number, [shade, light, middle]: Petals): Sketch {
+  if (open < 0.4) return sketch.rect(x, y, 1, 2, shade);
+  if (open < 0.75) return sketch.rect(x - 1, y, 3, 2, shade).rect(x - 1, y - 1, 2, 2, light);
+  const far = open > 1.05 ? 3 : 2;
+  sketch.rect(x - far, y - 1, far * 2 + 1, 3, shade).rect(x - 1, y - far, 3, far * 2 + 1, shade);
+  sketch
+    .rect(x - far, y - 1, far + 1, 2, light)
+    .rect(x - 1, y - far, 2, far + 1, light)
+    .dot(x + 1, y - 1, light);
+  // Between two petals, a bit of what is behind.
+  return sketch.dot(x, y, middle);
+}
+
 const TONGUES = [
   [1, 0],
   [0.68, 1],

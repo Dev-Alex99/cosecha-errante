@@ -27,16 +27,17 @@ export const BREATH = {
 /** The sparks that its nose throws while it hurries. */
 export const SPARKS: Light = { radius: 34, color: 0xffa050, night: 0.9, halo: 0, up: 0 };
 
-/** What the beast goes on doing. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. */
-export type Mood = 'rest' | 'walk' | 'trot' | 'run' | 'hungry' | 'stop' | 'arrive' | 'die';
+/** What the beast goes on doing. In `content` it has more than half its food, and in `trot` even more. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. */
+export type Mood = 'rest' | 'walk' | 'content' | 'trot' | 'run' | 'hungry' | 'stop' | 'arrive' | 'die';
 
 /** What it does once, over its mood. */
-export type Reaction = 'eat' | 'eatChili' | 'eatPumpkin' | 'pain' | 'go';
+export type Reaction = 'eat' | 'eatChili' | 'eatPumpkin' | 'pain' | 'go' | 'pleased' | 'sigh';
 
 /** What its head shows, and the sound each mood starts with. */
 export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
   rest: play('beast.rest'),
   walk: stride('beast.walk'),
+  content: stride('beast.content'),
   trot: stride('beast.trot'),
   run: stride('beast.run'),
   hungry: play('beast.hungry'),
@@ -48,6 +49,8 @@ export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   rest: 'silent',
   // Its steps are what sounds.
   walk: 'silent',
+  // Becoming it is what sounds: from a trot it also gets here, and that is no good news.
+  content: 'silent',
   trot: 'beastSnort',
   run: 'beastRun',
   hungry: 'beastRumble',
@@ -62,6 +65,8 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
   eatPumpkin: play('beast.eatPumpkin'),
   pain: play('beast.pain'),
   go: play('beast.go'),
+  pleased: play('beast.pleased'),
+  sigh: play('beast.sigh'),
 };
 
 /** Each time that two of its feet touch the ground. Its legs and its head already show it. */
@@ -70,10 +75,17 @@ export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
 /** Around each foot that lands while it hurries. Its step already sounds. */
 export const DUST = play('event.stomp');
 
+/** The flowers of its moss, over its head. As those of its shell, they are open while it is content. */
+export const CROWN = play('beast.crown');
+
 /** What no event tells. Eating is in that of feeding it, and most of its pain in that of the blow to the heart. */
 export const beast = {
   go: { show: null, clip: null, sound: 'beastSnort', beast: 'go' },
   pain: { show: null, clip: null, sound: 'beastPain', beast: 'pain' },
+  /** It becomes content: its shell flowers and what is planted grows faster. It first finishes what it chews. */
+  pleased: { show: null, clip: null, sound: 'beastPleased', after: SWALLOWS, beast: 'pleased' },
+  /** It no longer is, and its flowers shut. */
+  sigh: { show: null, clip: null, sound: 'beastSigh', beast: 'sigh' },
   /** It gets some life back, and its heart shows it. */
   heal: { show: null, clip: 'heart.heal', sound: 'beastHeal', after: SWALLOWS },
 } as const satisfies Record<string, Act>;

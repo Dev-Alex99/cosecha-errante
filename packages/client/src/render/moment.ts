@@ -147,18 +147,18 @@ export const stepsAt = ({ a, b, t }: Moment): number =>
 /** Food under which it looks for something to eat. */
 const HUNGRY = 20;
 
-/** Whether it hurries for whoever looks, who has to see it swallow first. `tick` is the one that is drawn. */
-export class Hurry {
+/** What food does to it, for whoever looks, who has to see it swallow first. `tick` is the one that is drawn. */
+export class Swallowed {
   private since: number | null = null;
 
-  seen(haste: number, tick: number): boolean {
-    if (haste <= 0) this.since = null;
+  seen(does: boolean, tick: number): boolean {
+    if (!does) this.since = null;
     else this.since ??= tick;
     return this.since !== null && tick - this.since >= SWALLOWS;
   }
 }
 
-export function moodOf({ phase, food, walk }: Snapshot, hurries: boolean): Mood {
+export function moodOf({ phase, food, walk, content }: Snapshot, hurries: boolean): Mood {
   if (phase === Phase.Lobby) return 'rest';
   if (phase === Phase.Won) return 'arrive';
   if (phase === Phase.Lost) return 'die';
@@ -166,7 +166,8 @@ export function moodOf({ phase, food, walk }: Snapshot, hurries: boolean): Mood 
   if (hurries) return 'run';
   if (food < HUNGRY) return 'hungry';
   // By its food: its pace already goes up with what it is still swallowing.
-  return food > BEAST.wellFed ? 'trot' : 'walk';
+  if (food > BEAST.wellFed) return 'trot';
+  return content ? 'content' : 'walk';
 }
 
 export interface Doing {

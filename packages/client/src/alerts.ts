@@ -51,6 +51,8 @@ export function spillText(units: number, stock: readonly number[]): string {
 
 /** For whoever sees the first one of the game: where it came from and what it is for. */
 export const SAP_NEWS = `Las plantas despiertas dejan savia al morir. Con ${SAP.opens[0]}, cada uno elige una mejora`;
+/** The first time that the beast stops being content. */
+export const DISCONTENT = 'La bestia ya no está contenta: todo crece más despacio';
 /** Something new waits. `first`: whoever sees it had no sap before, and nothing has said where it comes from. */
 export const offerText = (first: boolean): string =>
   first

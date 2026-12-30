@@ -5,7 +5,13 @@ import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import createEncoder from '@jsquash/webp/codec/enc/webp_enc.js';
 import { defaultOptions } from '@jsquash/webp/meta.js';
-import { LAYERS, PACKS, type EntityDrawing, type PackName } from '../../packages/client/src/art/drawing.ts';
+import {
+  BIOME_PACKS,
+  LAYERS,
+  PACKS,
+  type EntityDrawing,
+  type PackName,
+} from '../../packages/client/src/art/drawing.ts';
 import { COLORS, INK } from '../../packages/client/src/art/palette.ts';
 import {
   arrange,
@@ -246,13 +252,15 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
   const atlases: Built['atlases'] = new Map(),
     files: Built['files'] = new Map();
   const text = (content: string): Uint8Array => new Uint8Array(Buffer.from(content));
-  for (const name of PACKS) {
+  for (const name of [...PACKS, ...BIOME_PACKS]) {
     const atlas = pack(clips.filter((clip) => clip.pack === name));
     const webp = await encode(atlas.sheet);
     atlases.set(name, atlas);
     files.set(`${name}.webp`, webp).set(`${name}.json`, text(write(atlas, webp)));
   }
-  const later = Object.entries(outline(clips.filter((clip) => clip.pack !== PACKS[0])));
+  // Of a biome that has not arrived nothing is seen, so nothing has to be known of it.
+  const known: readonly PackName[] = PACKS.slice(1);
+  const later = Object.entries(outline(clips.filter((clip) => known.includes(clip.pack))));
   const lines = later.map(([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify(one)}`);
   files.set('outlines.json', text(`{${lines.join(',')}\n}\n`));
   return { atlases, files };

@@ -1,4 +1,5 @@
 import { Rectangle, Texture, type TextureSource } from 'pixi.js';
+import type { Stamp } from './biomes/country.ts';
 import type { LayerName } from './drawing.ts';
 import { DIGITS, DRAWINGS, type Drawing } from './drawings.ts';
 import {
@@ -17,7 +18,7 @@ import {
 } from './land.ts';
 import type { ClipName, Pack } from './packs.ts';
 import outlines from './packed/outlines.json' with { type: 'json' };
-import { canvas, paint, radial, type Img } from './paint.ts';
+import { canvas, onCanvas, paint, radial, type Img } from './paint.ts';
 import { crouched, plainBody, plainShadow } from './plain.ts';
 import { lengthen, type Outline, type Written } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
@@ -49,6 +50,8 @@ export interface Assets {
   sprite(name: SpriteName | ClipName): Texture;
   /** For the interface. Null for a clip whose pack has not arrived. */
   image(name: SpriteName | ClipName): HTMLCanvasElement | null;
+  /** The pixels of each frame of a clip that has arrived, for whoever puts them in a picture. */
+  stamps(name: ClipName): Stamp[];
   /** Of whoever has not arrived, a plain shape: ask for it again in each frame, and its drawing takes its place. */
   clip(name: ClipName): ClipArt;
   shell: Texture;
@@ -156,9 +159,15 @@ function cut(sheet: HTMLImageElement, from: Texture): HTMLCanvasElement {
   return c;
 }
 
+function stampOf(sheet: HTMLImageElement, { texture: from, ax, ay }: Frame): Stamp {
+  const { width, height } = from.frame;
+  const { data } = cut(sheet, from).getContext('2d')!.getImageData(0, 0, width, height);
+  return { picture: { width, height, data }, left: -ax * width, top: -ay * height };
+}
+
 /** The shell with what grows on it, so that none of it costs anything in each frame. */
 function planted(sheet: HTMLImageElement, clips: ReadonlyMap<string, ClipArt>): HTMLCanvasElement {
-  const picture = shell();
+  const picture = onCanvas(shell());
   const g = picture.getContext('2d')!;
   const stamp = (name: ClipName, pick: number, x: number, y: number): void => {
     const frames = clips.get(name)!.layers.body!;
@@ -271,12 +280,16 @@ export function buildAssets(first: Pack): Assets {
       const sheet = sheets.get(name);
       return images.get(name) ?? (sheet ? cut(sheet, textures.get(name)!) : null);
     },
+    stamps(name) {
+      const sheet = sheets.get(name);
+      return sheet ? (clips.get(name)!.layers.body ?? []).flatMap((frame) => (frame ? stampOf(sheet, frame) : [])) : [];
+    },
     clip: (n) => clips.get(n) ?? NOTHING,
     shell: texture(planted(first.sheet, clips)),
-    shade: texture(shade()),
-    leg: texture(leg()),
-    tail: texture(tail()),
-    ground: texture(ground()),
-    trails: trails().map(({ x, y, steps }) => ({ x, y, steps: steps.map(texture) })),
+    shade: texture(onCanvas(shade())),
+    leg: texture(onCanvas(leg())),
+    tail: texture(onCanvas(tail())),
+    ground: texture(onCanvas(ground())),
+    trails: trails().map(({ x, y, steps }) => ({ x, y, steps: steps.map((step) => texture(onCanvas(step))) })),
   };
 }

@@ -5,7 +5,13 @@ import { join, resolve } from 'node:path';
 import createDecoder from '@jsquash/webp/codec/dec/webp_dec.js';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PACKS, type ClipDrawing, type EntityDrawing, type PackName } from '../packages/client/src/art/drawing.ts';
+import {
+  BIOME_PACKS,
+  PACKS,
+  type ClipDrawing,
+  type EntityDrawing,
+  type PackName,
+} from '../packages/client/src/art/drawing.ts';
 import { describeMissing, looks } from './arte/missing.ts';
 import { COLORS, INK, RAMPS, SHADOW } from '../packages/client/src/art/palette.ts';
 import { lengthen, type Written } from '../packages/client/src/art/sheet.ts';
@@ -143,7 +149,7 @@ describe('a PNG sheet', () => {
 });
 
 /** Everything that `pnpm arte` leaves. */
-const FILES = [...PACKS.flatMap((name) => [`${name}.webp`, `${name}.json`]), 'outlines.json'];
+const FILES = [...[...PACKS, ...BIOME_PACKS].flatMap((name) => [`${name}.webp`, `${name}.json`]), 'outlines.json'];
 const jsonOf = <T>(files: ReadonlyMap<string, Uint8Array>, name: string): T =>
   JSON.parse(Buffer.from(files.get(name)!).toString()) as T;
 
@@ -215,6 +221,7 @@ describe('the atlas', () => {
       ...drawing('waking'),
       ...drawing('awakened'),
       ...drawing('pass'),
+      ...drawing('forest', { loop: true }),
     ]);
     expect([...atlases].map(([name, atlas]) => [name, Object.keys(atlas.clips)])).toEqual([
       ['start', ['starter.go']],
@@ -223,6 +230,7 @@ describe('the atlas', () => {
       ['awakened', ['awakeneder.go']],
       ['night', ['nighter.go']],
       ['pass', ['passer.go']],
+      ['forest', ['forester.go']],
     ]);
     expect([...files.keys()].toSorted()).toEqual(FILES.toSorted());
     // As it is when it starts: one pixel, under and to the right of its feet.

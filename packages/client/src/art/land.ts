@@ -1,19 +1,18 @@
 import { ARENA_RX, ARENA_RY, BED_PLOTS, PLOTS, PLOTS_OPEN } from '@ce/shared';
-import { hex, noise, raster, type Img } from './paint.ts';
+import { hex, noise, raster, type Picture, type Rgb } from './pixels.ts';
 import { INK, RAMPS } from './palette.ts';
 
 // The big pictures, made by code when the game starts so that nobody has to download them: the shell with its farm, the
 // legs and the tail that come out of it and the land it walks on.
 
-type Rgb = [number, number, number];
-const steps = (ramp: readonly string[]): Rgb[] => ramp.map(hex);
-const GRASS = steps(RAMPS.grass),
+export const steps = (ramp: readonly string[]): Rgb[] => ramp.map(hex);
+export const GRASS = steps(RAMPS.grass),
   SOIL = steps(RAMPS.soil),
   SHELL = steps(RAMPS.shell),
-  HIDE = steps(RAMPS.hide),
-  MEADOW = steps(RAMPS.meadow),
   EDGE = hex(INK);
-const clamp = (n: number, from = 0, to = 1): number => Math.max(from, Math.min(to, n));
+const HIDE = steps(RAMPS.hide),
+  MEADOW = steps(RAMPS.meadow);
+export const clamp = (n: number, from = 0, to = 1): number => Math.max(from, Math.min(to, n));
 /** The step of a ramp for that much light, from 0 to 1. */
 const step = (ramp: readonly Rgb[], light: number): Rgb =>
   ramp[clamp(Math.floor(light * ramp.length), 0, ramp.length - 1)];
@@ -21,16 +20,16 @@ const step = (ramp: readonly Rgb[], light: number): Rgb =>
 const RIM = 26;
 /** How much of its side is seen under the edge. */
 export const LIP = 24;
-const [RX, RY] = [ARENA_RX + RIM, ARENA_RY + RIM];
+export const [RX, RY] = [ARENA_RX + RIM, ARENA_RY + RIM];
 /** Where the grass ends. */
-const [AX, AY] = [ARENA_RX + 4, ARENA_RY + 4];
+export const [AX, AY] = [ARENA_RX + 4, ARENA_RY + 4];
 export const SHELL_W = RX * 2;
 export const SHELL_H = RY * 2 + LIP;
-const PLATES = 30;
+export const PLATES = 30;
 
 /** Half the width of a path, and that of the trodden grass beside it. */
-const PATH = 13,
-  WORN = 2.5;
+export const PATH = 13;
+const WORN = 2.5;
 const apart = (x: number, y: number, x0: number, y0: number, x1: number, y1: number): number =>
   Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1));
 /** How far that point is from the nearest path of those that are always there. */
@@ -45,10 +44,11 @@ const toOldPath = (x: number, y: number): number =>
   );
 /** What the grass eats away from the edges. */
 const eaten = (x: number, y: number): number => noise(x + 700, y + 700, 9) * 8 + noise(x + 900, y + 900, 3) * 3;
-type ToPath = (x: number, y: number) => number;
-const toPath: ToPath = (x, y) => toOldPath(x, y) + eaten(x, y);
+/** How far a point is from the nearest path there is. */
+export type ToPath = (x: number, y: number) => number;
+export const toPath: ToPath = (x, y) => toOldPath(x, y) + eaten(x, y);
 
-function plate(x: number, y: number, out: number, inside: number): Rgb {
+export function plate(x: number, y: number, out: number, inside: number): Rgb {
   if (out > 0.994 || inside < 1.012) return EDGE;
   const angle = Math.atan2(y / RY, x / RX),
     turn = (angle / (Math.PI * 2) + 0.5) * PLATES;
@@ -70,7 +70,7 @@ function plate(x: number, y: number, out: number, inside: number): Rgb {
 }
 
 /** The side of the shell, in the shade: plates that hang. */
-function side(x: number, y: number): Rgb | null {
+export function side(x: number, y: number): Rgb | null {
   if (y < 0 || Math.hypot(x / RX, (y - LIP) / RY) > 1) return null;
   if (Math.hypot(x / RX, (y - LIP + 1.4) / RY) > 1) return EDGE;
   const turn = (Math.atan2(y / RY, x / RX) / (Math.PI * 2) + 0.5) * PLATES;
@@ -80,7 +80,7 @@ function side(x: number, y: number): Rgb | null {
   return step(SHELL, clamp(0.62 - down * 0.55 + noise(x, y, 3) * 0.12 - seam, 0, 0.75));
 }
 
-function meadow(x: number, y: number, inside: number, to = toPath): Rgb {
+export function meadow(x: number, y: number, inside: number, to = toPath): Rgb {
   const path = to(x, y);
   // The grass above throws its shade on the path.
   if (path < PATH) return to(x, y - 1) < PATH ? SOIL[noise(x, y, 4) > 0.7 ? 4 : 3] : SOIL[2];
@@ -92,7 +92,7 @@ function meadow(x: number, y: number, inside: number, to = toPath): Rgb {
   return step(GRASS, clamp(height - x / 6000 - y / 4000 - rim, 0, 0.79));
 }
 
-export function shell(): Img {
+export function shell(): Picture {
   return raster(SHELL_W, SHELL_H, (px, py) => {
     const x = px - RX,
       y = py - RY;
@@ -111,13 +111,13 @@ export const TRAILS: readonly (readonly [x0: number, y0: number, x1: number, y1:
 ];
 const NEW_BEDS = (PLOTS.length - PLOTS_OPEN[0]) / BED_PLOTS;
 /** Steps in which a path is trodden. */
-const TREADS = 6;
+export const TREADS = 6;
 export interface Trail {
   /** Its corner. */
   x: number;
   y: number;
   /** Each one goes a bit further than the one before. */
-  steps: Img[];
+  steps: Picture[];
 }
 /** What the grass turns into. Only the points that are not the same without it. */
 export function trails(): Trail[] {
@@ -143,11 +143,15 @@ export function trails(): Trail[] {
     };
   });
 }
-const nearTrail = (x: number, y: number): boolean =>
-  TRAILS.some(
-    ([x0, y0, x1, y1]) =>
-      apart(x, y, Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)) < PATH + 6,
+/** How far that point is from the nearest of those paths, open or not. */
+export const toTrail = (x: number, y: number): number =>
+  Math.min(
+    ...TRAILS.map(([x0, y0, x1, y1]) =>
+      apart(x, y, Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)),
+    ),
   );
+/** The same as `toPath`, with every bed open. */
+export const toAnyPath: ToPath = (x, y) => Math.min(toOldPath(x, y), toTrail(x, y)) + eaten(x, y);
 
 /** What the shell gets on top when the game starts: for each one, how many of ten there are. */
 export const UNDERGROWTH = [
@@ -167,7 +171,7 @@ export function scattered(): { x: number; y: number; pick: number }[] {
     const x = Math.round(((i * 0.7548776662) % 1) * 560 - 280),
       y = Math.round(((i * 0.569840291) % 1) * 330 - 165);
     const free = PLOTS.every((plot) => Math.abs(x - plot.x) > 17 || Math.abs(y - plot.y) > 15);
-    if (free && Math.hypot(x / AX, y / AY) < 0.94 && toPath(x, y) > PATH + 6 && !nearTrail(x, y))
+    if (free && Math.hypot(x / AX, y / AY) < 0.94 && toPath(x, y) > PATH + 6 && toTrail(x, y) >= PATH + 6)
       all.push({ x, y, pick: (i * 0.6180339) % 1 });
   }
   return all;
@@ -198,9 +202,9 @@ function skin(x: number, y: number, rx: number, ry: number): Rgb | null {
   return step(HIDE, clamp((light + 0.35) / 1.35 + (spots > 0.66 ? 0.16 : spots < 0.32 ? -0.16 : 0) - 0.08, 0.1, 0.99));
 }
 
-const LEG = { width: 104, height: 84 };
+export const LEG = { width: 104, height: 84 };
 /** A leg from above: a big foot with three claws ahead. */
-export function leg(): Img {
+export function leg(): Picture {
   const [cx, cy] = [46, 42];
   return raster(LEG.width, LEG.height, (px, py) => {
     const x = px + 0.5 - cx,
@@ -220,9 +224,9 @@ export function leg(): Img {
   });
 }
 
-const TAIL = { width: 92, height: 44 };
+export const TAIL = { width: 92, height: 44 };
 /** It ends in a point, with a crest of plates. */
-export function tail(): Img {
+export function tail(): Picture {
   const middle = TAIL.height / 2;
   return raster(TAIL.width, TAIL.height, (px, py) => {
     const along = (px + 0.5) / TAIL.width;
@@ -239,11 +243,11 @@ export function tail(): Img {
 }
 
 /** What the beast takes the light from. */
-export const shade = (): Img =>
+export const shade = (): Picture =>
   raster(SHELL_W, RY * 2, (x, y) => (Math.hypot(x / RX - 1, y / RY - 1) < 1 ? EDGE : null));
 
 /** The land it walks on, dull so that the farm stands out. It repeats without a seam. */
-export function ground(): Img {
+export function ground(): Picture {
   const size = 256;
   return raster(size, size, (x, y) => {
     const [u, v] = [x + noise(x, y, 16, size) * 30, y + noise(x + 80, y + 80, 16, size) * 30];

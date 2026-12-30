@@ -33,8 +33,16 @@ uniform vec4 uKind;
 vec4 cloud(vec2 at) { return texelFetch(uClouds, ivec2(floor(at)) & 255, 0); }
 // The border goes with the land, and it is as ragged as it.
 bool beyond(vec2 land) {
+  float far = land.x - uScroll - uBorder;
+  if (abs(far) > 145.0) return far > 0.0;
   float n = (cloud(land * 0.5).r - 0.5) * 190.0 + (cloud(land).g - 0.5) * 70.0 + (cloud(land).b - 0.5) * 26.0;
-  return land.x - uScroll - uBorder + n > 0.0;
+  return far + n > 0.0;
+}
+// The outline of the shell with its side.
+bool under(vec2 at) {
+  vec2 a = at / vec2(${SHELL_W / 2}.0, ${(SHELL_H - LIP) / 2}.0);
+  vec2 b = (at - vec2(0.0, ${LIP}.0)) / vec2(${SHELL_W / 2}.0, ${(SHELL_H - LIP) / 2}.0);
+  return dot(a, a) < 1.0 || (at.y > 0.0 && dot(b, b) < 1.0);
 }
 `;
 
@@ -48,6 +56,11 @@ uniform vec3 uLiquidB[4];
 uniform vec4 uFlowA;
 uniform vec4 uFlowB;
 void main() {
+  // The shell covers it.
+  if (under(vWorld * 1.03)) {
+    finalColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
   vec2 land = floor(vWorld + vec2(uScroll, 0.0));
   ivec2 at = ivec2(land) & ${TILE - 1};
   bool next = beyond(land);
@@ -85,8 +98,10 @@ void main() {
   vec4 color = texelFetch(uShellA, at, 0);
   if (color.a < 0.5) discard;
   // What settles on it comes from ahead as well, and takes longer.
-  float n = cloud(vec2(at) * 0.7).r * 0.55 + cloud(vec2(at)).g * 0.3 + cloud(vec2(at)).b * 0.15;
-  if (vWorld.x - uBorder - 90.0 + (n - 0.5) * 420.0 > 0.0) color = texelFetch(uShellB, at, 0);
+  float far = vWorld.x - uBorder - 90.0;
+  if (abs(far) < 210.0)
+    far += (cloud(vec2(at) * 0.7).r * 0.55 + cloud(vec2(at)).g * 0.3 + cloud(vec2(at)).b * 0.15 - 0.5) * 420.0;
+  if (far > 0.0) color = texelFetch(uShellB, at, 0);
   finalColor = vec4(color.rgb, 1.0);
 }`;
 
@@ -103,6 +118,8 @@ void main() {
   vec4 pass = next ? uPassB : uPassA;
   bool ice = (next ? uKind.y : uKind.x) > 1.5;
   float alpha = veil.a * mix(1.0, next ? uNightly.y : uNightly.x, uDark);
+  // Over what is played, less of it.
+  if (under(vWorld)) alpha *= ice ? 1.0 - uDark : 0.5;
   float gone = uScroll * pass.y + (ice ? uTime * 62.0 : uTime * 3.0);
   vec2 at = floor(vWorld + vec2(gone, 0.0));
   float n = cloud(at * pass.zw).r * 0.62 + cloud(at * pass.zw * 1.7 + 90.0).g * 0.38;
@@ -129,15 +146,10 @@ void main() {
   finalColor = vec4(veil.rgb, 1.0) * alpha * (edge > 0.07 ? 1.0 : 0.55);
 }`;
 
-/** The outline of the shell with its side. Under it, no light of the land is seen. */
+/** Under the shell, no light of the land is seen. */
 const GLOW = `${COMMON}
 uniform sampler2D uMoreA;
 uniform sampler2D uMoreB;
-bool under(vec2 at) {
-  vec2 a = at / vec2(${SHELL_W / 2}.0, ${(SHELL_H - LIP) / 2}.0);
-  vec2 b = (at - vec2(0.0, ${LIP}.0)) / vec2(${SHELL_W / 2}.0, ${(SHELL_H - LIP) / 2}.0);
-  return dot(a, a) < 1.0 || (at.y > 0.0 && dot(b, b) < 1.0);
-}
 void main() {
   vec2 land = floor(vWorld + vec2(uScroll, 0.0));
   ivec2 at = ivec2(land) & ${TILE - 1};
@@ -153,7 +165,7 @@ void main() {
     float fine = sin(w * 9.0 - uTime * 0.5 + sin(w * 3.0) * 2.0) * 0.5 + 0.5;
     float k = fold * fold * (0.62 + 0.38 * fine);
     vec3 hue = mix(vec3(0.35, 1.0, 0.72), vec3(0.74, 0.5, 1.0), sin(w * 1.4 - uTime * 0.16) * 0.5 + 0.5);
-    light = hue * k * (shell ? 0.34 : more.g > 0.1 ? 0.95 : 0.55);
+    light = hue * k * (shell ? 0.08 : more.g > 0.1 ? 0.95 : 0.55);
   } else if (kind > 0.5 && !shell) {
     float beat = 0.9 + 0.1 * sin(uTime * 1.7 + land.x * 0.02);
     light = more.r > 0.97 ? vec3(1.0, 0.94, 0.8) : vec3(1.0, 0.5, 0.26) * more.r * beat;

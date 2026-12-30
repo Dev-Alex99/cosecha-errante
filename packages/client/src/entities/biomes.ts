@@ -58,7 +58,7 @@ export interface Biome {
 
 const FOREST: Biome = {
   name: 'forest',
-  sky: { dusk: 0xd88fa0, night: 0x3f4a8e, body: 0xb4b4e2, seconds: 3 },
+  sky: { dusk: 0x9a6a90, night: 0x384482, body: 0xc4c0ea, seconds: 3 },
   props: [
     { clip: 'forest.trunk', crown: { clip: 'forest.cherry', up: 0 }, big: true, many: 28 },
     { clip: 'forest.trunk', crown: { clip: 'forest.oak', up: 0 }, big: true, many: 34 },
@@ -99,7 +99,7 @@ const FOREST: Biome = {
 const LAVA_LIGHT = { color: 0xffa060, night: 1, halo: 0 } as const;
 const VOLCANO: Biome = {
   name: 'volcano',
-  sky: { dusk: 0xc4646c, night: 0x5c3a6c, body: 0xc8a8cc, seconds: 3 },
+  sky: { dusk: 0xc4646c, night: 0x4a2e60, body: 0xccb0d0, seconds: 3 },
   props: [
     { clip: 'volcano.columns', big: true, many: 32 },
     {
@@ -136,7 +136,7 @@ const VOLCANO: Biome = {
 
 const ICE: Biome = {
   name: 'ice',
-  sky: { dusk: 0xb096cc, night: 0x3a5a9c, body: 0xacc0ea, seconds: 3 },
+  sky: { dusk: 0x605a92, night: 0x284078, body: 0xd4deff, seconds: 3 },
   props: [
     { clip: 'ice.fir', big: true, many: 34 },
     { clip: 'ice.spires', big: true, many: 11, light: { radius: 74, color: 0xa8e8ff, night: 0.62, halo: 0, up: 26 } },
@@ -154,7 +154,7 @@ const ICE: Biome = {
   liquid: [RAMPS.ice[0], RAMPS.ice[1], RAMPS.ice[2], RAMPS.ice[3]],
   flow: [0, 0, 0.45, 0.6],
   shines: 2,
-  veil: { color: '#f7fbf2', alpha: 0.5, much: 0.36, speed: 5, size: [0.22, 2.6], night: 0.5 },
+  veil: { color: '#f7fbf2', alpha: 0.5, much: 0.36, speed: 5, size: [0.22, 2.6], night: 0.35 },
   print: 'ice.print',
   puff: 'ice.puff',
   head: 'ice.head',

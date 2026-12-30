@@ -53,6 +53,7 @@ const GAME: RunResult = {
   awakened: 50,
   sap: 0,
   upgrades: 0,
+  took: {},
   crowd: 0,
   nests: 0,
   idle: 0,

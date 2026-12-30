@@ -1,16 +1,21 @@
-import { BEAST, CROPS, TICK_RATE, type CropKind, type Snapshot } from '@ce/shared';
+import { BEAST, CROPS, TICK_RATE, foodOf, type CropKind, type PlayerStats, type Snapshot } from '@ce/shared';
+
+/** With one decimal at most, and none if it is not needed. */
+export const decimal = (n: number): string => String(Math.round(n * 10) / 10).replace('.', ',');
 
 /**
- * What a crop would do to the beast now, for whoever is next to its mouth. Nothing it would not do: it is never
+ * What a crop would do to the beast now, for whoever is next to its mouth with those statistics. Nothing it would not do: it is never
  * healthier than whole, nor in a hurry for longer than it can be.
  */
 export function mealText(
   crop: CropKind,
   food: number,
   { beastHp, haste, content }: Pick<Snapshot, 'beastHp' | 'haste' | 'content'>,
+  stats: PlayerStats,
 ): string {
-  const { name, food: feeds, effect } = CROPS[crop];
-  const parts = [`+${Math.min(feeds, Math.round(BEAST.foodMax - food))} de comida`];
+  const { name, effect } = CROPS[crop],
+    feeds = foodOf(crop, stats);
+  const parts = [`+${decimal(Math.min(feeds, Math.round(BEAST.foodMax - food)))} de comida`];
   if (effect?.haste !== undefined) {
     const seconds = Math.round(Math.min(effect.haste, BEAST.hasteMax - haste) / TICK_RATE);
     parts.push(seconds > 0 ? `corre ${seconds} s más` : 'ya no puede correr más tiempo');

@@ -152,7 +152,7 @@ describe('a bed that is not open', () => {
     const { world: w } = playing(4);
     w.step();
     w.enemies = [];
-    w.plots[20] = { stage: Stage.Growing, crop: Crop.Corn, t: 0 };
+    w.plots[20] = { stage: Stage.Growing, crop: Crop.Corn, t: 0, patience: 1 };
     const locust = w.spawnEnemy(EnemyKind.Locust, PLOTS[20].x + 30, PLOTS[20].y)!;
     locust.cooldown = 0;
     for (const p of w.players.values()) Object.assign(p.mover, { x: -200, y: 0 });

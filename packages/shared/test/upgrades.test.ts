@@ -11,6 +11,7 @@ import {
   ENEMIES,
   EnemyKind,
   PLAYER,
+  RESTLESS_MULT,
   SHOTS,
   Shot,
   TICK_RATE,
@@ -48,7 +49,15 @@ describe('the statistics of a player', () => {
     const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
     const moves = { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown };
     const [{ hits: kernelHits }, { burnTicks }, { radius: bombRadius }] = [CORN_SHOT, CHILI_CONE, BOMB];
-    expect(computeStats([])).toEqual({ ...moves, kernelHits, burnTicks, bombRadius });
+    expect(computeStats([])).toEqual({
+      ...moves,
+      kernelHits,
+      burnTicks,
+      bombRadius,
+      restlessYield: RESTLESS_MULT,
+      patience: 1,
+      ration: 1,
+    });
   });
 
   it('change only in what the upgrade says, and ticks stay whole: the client gets them as whole numbers', () => {
@@ -63,10 +72,11 @@ describe('the statistics of a player', () => {
 
   it('counted in ticks are whole whatever the upgrade changes', () => {
     tryOut(Object.fromEntries(Object.keys(computeStats([])).map((name) => [name, 0.77])));
-    const { speed, dashSpeed, bombRadius, ...whole } = computeStats([Upgrade.Trial]);
+    const { speed, dashSpeed, bombRadius, patience, ration, ...whole } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
+    expect([patience, ration]).toEqual([0.77, 0.77]);
     const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46 };
-    expect(whole).toEqual({ ...ticks, kernelHits: 1 });
+    expect(whole).toEqual({ ...ticks, kernelHits: 1, restlessYield: 2 });
   });
 
   it('are what the movement obeys, each one in its place', () => {

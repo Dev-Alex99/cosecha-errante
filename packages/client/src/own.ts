@@ -4,11 +4,13 @@ import {
   PLAYER,
   PLOTS,
   choreAt,
+  computeStats,
   doChore,
-  eventOf,
+  eventsOf,
   type Chore,
   type CropKind,
   type Farm,
+  type GameEvent,
   type PlayerView,
   type PlotView,
   type Snapshot,
@@ -22,6 +24,8 @@ interface Waiting {
   deed: Deed;
   crop: CropKind;
   chore: Chore | null;
+  /** What everybody would see of that chore. The first one is always there; the rest, if it was better than usual. */
+  events: readonly GameEvent[];
 }
 
 interface FarmView extends Farm {
@@ -40,6 +44,8 @@ export class OwnDeeds {
   readonly now: DeedNow = createDeed();
   /** The last news with everything that waits for an answer already done. */
   farm: FarmView | null = null;
+  /** Of this player, with the last upgrade that the server has given them. */
+  stats = computeStats([]);
   private last = 0;
   private waiting: Waiting[] = [];
   /** Ticks until the interact key does something again. The server counts the same. */
@@ -66,20 +72,21 @@ export class OwnDeeds {
   }
 
   begin(s: Snapshot, seq: number, deed: Deed, crop: CropKind, chore: Chore | null = null): void {
+    const events = chore ? eventsOf(this.farm ?? s, chore, this.stats) : [];
     Object.assign(this.now, { deed, crop, age: 0 });
     this.last = seq;
-    this.waiting.push({ seq, deed, crop, chore });
+    this.waiting.push({ seq, deed, crop, chore, events });
     this.guess(s);
   }
 
-  /** What the interact key does there, already done, or null. */
-  interact(seq: number, x: number, y: number, crop: CropKind, s: Snapshot): Chore | null {
+  /** What the interact key does there, already done, as everybody will see it. Nothing if it does nothing. */
+  interact(seq: number, x: number, y: number, crop: CropKind, s: Snapshot): readonly GameEvent[] {
     const chore = this.rest > 0 ? null : choreAt(this.farm ?? s, x, y, crop);
-    if (!chore) return null;
+    if (!chore) return [];
     this.rest = PLAYER.interactCooldown;
     this.begin(s, seq, chore.deed, chore.crop, chore);
     this.ahead.set(chore.plot, Infinity);
-    return chore;
+    return this.waiting.at(-1)!.events;
   }
 
   /**
@@ -102,7 +109,7 @@ export class OwnDeeds {
     if (!this.shown && this.waiting.length === 0) this.now.deed = Deed.None;
     if (this.shown) me.deed = Deed.None;
 
-    const undone = read.filter(({ chore }, i) => i > done || (chore !== null && !takeEvent(s, chore)));
+    const undone = read.filter(({ events }, i) => i > done || !takeEvents(s, events));
     for (const { chore } of read)
       if (chore && !this.waiting.some((w) => w.chore?.plot === chore.plot)) this.ahead.set(chore.plot, s.tick);
     if (undone.some(({ seq }) => seq === this.last)) this.now.deed = Deed.None;
@@ -128,17 +135,20 @@ export class OwnDeeds {
       // Somebody else may have got there first.
       const { x, y } = placeOf(chore);
       if (choreAt(farm, x, y, crop)?.deed !== chore.deed) continue;
-      doChore(farm, chore);
-      if (chore.plot >= 0) farm.plots[chore.plot].progress = 0;
+      doChore(farm, chore, this.stats);
+      const patient = chore.deed === Deed.Water && this.stats.patience > 1;
+      if (chore.plot >= 0) Object.assign(farm.plots[chore.plot], { progress: 0, patient });
     }
     this.farm = farm;
   }
 }
 
-/** Takes the event of that chore out of the news. False if it is not there: it was not done. */
-function takeEvent({ events }: Snapshot, chore: Chore): boolean {
-  const { type, x, y, a } = eventOf(chore);
-  const i = events.findIndex((e) => e.type === type && e.x === x && e.y === y && e.a === a);
-  if (i >= 0) events.splice(i, 1);
-  return i >= 0;
+/** Takes what everybody sees of a chore out of the news. False if it is not there: it was not done. */
+function takeEvents({ events }: Snapshot, own: readonly GameEvent[]): boolean {
+  const found = own.map(({ type, x, y, a }) => {
+    const i = events.findIndex((e) => e.type === type && e.x === x && e.y === y && e.a === a);
+    if (i >= 0) events.splice(i, 1);
+    return i >= 0;
+  });
+  return found[0] ?? true;
 }

@@ -1,8 +1,9 @@
 import type { Sprite } from 'pixi.js';
-import { BED_PLOTS, PLOTS, PLOTS_OPEN, Stage, TICK_RATE, type PickupView } from '@ce/shared';
+import { BED_PLOTS, PLOTS, PLOTS_OPEN, Stage, TICK_RATE, type PickupView, type PlotView } from '@ce/shared';
 import { LAST } from '../changes.ts';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
+import { CRADLE } from '../entities/upgrades/patience.ts';
 import { BED, BED_EVERY, SOIL, VIGOR } from '../entities/land.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -12,6 +13,8 @@ import { arrived, lerp, present, type FrameData } from './moment.ts';
 /** The first bed that a single player does not have. */
 const FIRST = PLOTS_OPEN[0] / BED_PLOTS;
 const HEM = play(BED.hem);
+const STILL = play(CRADLE.still);
+const HOLDS = play(CRADLE.holds);
 
 /** The plots with what grows in them, and the crops lying on the shell. */
 export class Farm {
@@ -19,6 +22,10 @@ export class Farm {
   private readonly plants: Figure[] = [];
   private readonly vigor: Figure[] = [];
   private readonly pickups: Figure[] = [];
+  /** The wicker around what somebody with patience watered, whether it was there and since when it is or is not. */
+  private readonly cradles: Figure[] = [];
+  private readonly cradled: boolean[] = [];
+  private readonly turnedAt: number[] = [];
   private shown = 0;
   /** The paths to the beds that open with the team, what comes up around them and how the earth of each plot breaks. */
   private readonly trails: Sprite[];
@@ -46,6 +53,7 @@ export class Farm {
       this.soils.push(soil);
       this.plants.push(new Figure(layers, assets.sprite('px')));
       this.vigor.push(new Figure(layers, assets.sprite('px')));
+      this.cradles.push(new Figure(layers, assets.sprite('px')));
     }
     this.marker = addSprite(layers.marks, assets.sprite('ring'));
     this.marker.scale.set(0.28);
@@ -97,6 +105,27 @@ export class Farm {
     return !empty || age >= art.timeline.blow;
   }
 
+  /** It is woven when it appears and it comes apart with its plant. What was there from the start does neither. */
+  private drawCradle(i: number, { patient, stage }: PlotView): void {
+    const { assets, lights, time } = this.scene,
+      { x, y } = PLOTS[i],
+      cradle = this.cradles[i];
+    if (this.cradled[i] !== patient) {
+      this.turnedAt[i] = this.cradled[i] === undefined ? -Infinity : time;
+      this.cradled[i] = patient;
+    }
+    const age = (time - this.turnedAt[i]) * TICK_RATE;
+    this.stance.id = i;
+    if (patient) {
+      if (!playOnce(cradle, assets.clip(CRADLE.woven), age, x, y + 6, this.stance))
+        pose(assets, cradle, stage === Stage.Restless ? HOLDS : STILL, x, y + 6, this.stance);
+      // In front of the plant.
+      cradle.depth = y + 6;
+      lights.add(x, y, CRADLE.light);
+    } else if (stage !== Stage.Empty) cradle.hide();
+    else playOnce(cradle, assets.clip(CRADLE.opens), age, x, y + 6, this.stance);
+  }
+
   drawPlots(f: FrameData): void {
     const { plots, hintPlot } = f,
       { content } = arrived(f) ? f.b : f.a;
@@ -112,11 +141,13 @@ export class Farm {
         this.breaks[i].hide();
         plant.hide();
         vigor.hide();
+        this.cradles[i].hide();
         continue;
       }
       const plot = plots[i];
       this.soils[i].visible = this.isOpen(i, plot.stage === Stage.Empty);
       this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing ? SOIL.wet : SOIL.dry);
+      this.drawCradle(i, plot);
       const growth = growthOf(plot);
       if (growth === null) {
         plant.hide();

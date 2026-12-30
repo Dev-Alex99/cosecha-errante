@@ -95,6 +95,48 @@ export const MADE_OF_WOOD = {
       hiss(700, 0.7, 0.14, 1500);
     },
   },
+  /** Wicker that goes over and under, tighter each time, and a knot. It comes with the water. */
+  cradle: {
+    ...COMMON,
+    gain: 0,
+    seconds: 0.55,
+    priority: 2,
+    distance: FARM,
+    write({ knock, hiss, pluck }) {
+      [0.04, 0.13, 0.21, 0.28].forEach((at, i) => {
+        hiss(1500 + i * 250, 0.07, 0.2, 2300 + i * 250, at);
+        knock(420 + i * 90, 0.2, at + 0.04);
+      });
+      pluck(D5, 0.22, 0.2, 0.33);
+    },
+  },
+  /** The harvest goes on up, with a string for each of the three. */
+  bounty: {
+    ...MELODY,
+    gain: -2,
+    seconds: 0.7,
+    priority: 3,
+    distance: FARM,
+    write({ pluck, knock }) {
+      knock(520, 0.25);
+      [A4, D5, F5S].forEach((f, i) => pluck(f, 0.4, 0.25, 0.08 + i * 0.09));
+    },
+  },
+  /** What is thrown goes up, and the mouth shuts on it 13 ticks later: a big bite and the string of being well fed. */
+  feast: {
+    ...MELODY,
+    gain: 0,
+    seconds: 1.1,
+    priority: 3,
+    distance: null,
+    write({ pluck, knock, hiss }) {
+      hiss(900, 0.3, 0.12, 2200);
+      knock(180, 0.5, 0.43);
+      knock(260, 0.35, 0.5);
+      hiss(1500, 0.16, 0.25, 500, 0.44);
+      [D4, A4, D5].forEach((f, i) => pluck(f, 0.45, 0.22, 0.5 + i * 0.08));
+    },
+  },
   drop: {
     ...COMMON,
     gain: -2.5,

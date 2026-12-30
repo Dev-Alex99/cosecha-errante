@@ -1,30 +1,42 @@
 import { expect, it } from 'vitest';
-import { BEAST, CROPS, Crop, sec } from '@ce/shared';
+import { BEAST, CROPS, Crop, Upgrade, computeStats, sec } from '@ce/shared';
 import { mealText } from '../src/meal.ts';
 
 const [corn, chili, pumpkin] = CROPS;
+const BASE = computeStats([]);
 const HURT = { beastHp: 100, haste: 0, content: true };
 
 it('junto a la boca dice qué hará cada cultivo', () => {
-  expect(mealText(Crop.Corn, 40, HURT)).toBe(`Dar maíz: +${corn.food} de comida`);
+  expect(mealText(Crop.Corn, 40, HURT, BASE)).toBe(`Dar maíz: +${corn.food} de comida`);
   const seconds = chili.effect!.haste! / sec(1);
-  expect(mealText(Crop.Chili, 40, HURT)).toBe(`Dar chile: +${chili.food} de comida, corre ${seconds} s más`);
+  expect(mealText(Crop.Chili, 40, HURT, BASE)).toBe(`Dar chile: +${chili.food} de comida, corre ${seconds} s más`);
   const { heal } = pumpkin.effect!;
-  expect(mealText(Crop.Pumpkin, 40, HURT)).toBe(`Dar calabaza: +${pumpkin.food} de comida, +${heal} de vida`);
+  expect(mealText(Crop.Pumpkin, 40, HURT, BASE)).toBe(`Dar calabaza: +${pumpkin.food} de comida, +${heal} de vida`);
 });
 
 it('no promete lo que no va a pasar', () => {
-  expect(mealText(Crop.Corn, BEAST.foodMax - 2, HURT)).toBe('Dar maíz: +2 de comida');
-  expect(mealText(Crop.Chili, 40, { ...HURT, haste: BEAST.hasteMax - sec(1) })).toContain('corre 1 s más');
-  expect(mealText(Crop.Chili, 40, { ...HURT, haste: BEAST.hasteMax })).toContain('ya no puede correr más tiempo');
-  expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp - 1 })).toContain('+1 de vida');
-  expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp })).toContain('no está herida');
+  expect(mealText(Crop.Corn, BEAST.foodMax - 2, HURT, BASE)).toBe('Dar maíz: +2 de comida');
+  expect(mealText(Crop.Chili, 40, { ...HURT, haste: BEAST.hasteMax - sec(1) }, BASE)).toContain('corre 1 s más');
+  expect(mealText(Crop.Chili, 40, { ...HURT, haste: BEAST.hasteMax }, BASE)).toContain('ya no puede correr más tiempo');
+  expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp - 1 }, BASE)).toContain('+1 de vida');
+  expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp }, BASE)).toContain('no está herida');
+});
+
+it('a quien da raciones generosas le dice lo que alimentan las suyas', () => {
+  const mine = computeStats([Upgrade.BigRation]);
+  expect(mealText(Crop.Corn, 40, HURT, mine)).toBe('Dar maíz: +6,5 de comida');
+  expect(mealText(Crop.Pumpkin, 40, HURT, mine)).toContain('Dar calabaza: +19,5 de comida, ');
+  // The beast is almost full.
+  expect(mealText(Crop.Corn, BEAST.foodMax - 2, HURT, mine)).toBe('Dar maíz: +2 de comida');
 });
 
 it('avisa del cultivo con el que se pondrá contenta', () => {
   const sad = { ...HURT, content: false };
-  const told = (food: number, how = sad): boolean => mealText(Crop.Corn, food, how).endsWith(', la pone contenta');
+  const told = (food: number, how = sad, stats = BASE): boolean =>
+    mealText(Crop.Corn, food, how, stats).endsWith(', la pone contenta');
   expect(told(BEAST.content - corn.food + 1)).toBe(true);
   expect(told(BEAST.content - corn.food)).toBe(false);
   expect(told(BEAST.content - corn.food + 1, HURT)).toBe(false);
+  // With what feeds more, before.
+  expect(told(BEAST.content - corn.food, sad, computeStats([Upgrade.BigRation]))).toBe(true);
 });

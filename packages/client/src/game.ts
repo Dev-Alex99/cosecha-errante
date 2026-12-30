@@ -21,7 +21,6 @@ import {
   launchFlight,
   nearestPlot,
   slingshot,
-  eventOf,
   goesOn,
   hitReach,
   stepFlight,
@@ -151,7 +150,7 @@ export class Game {
 
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    this.stats = computeStats(onlyKnownRun(run).players.find((p) => p.id === this.me)?.upgrades ?? []);
+    this.own.stats = this.stats = computeStats(onlyKnownRun(run).players.find((p) => p.id === this.me)?.upgrades ?? []);
     this.hard = run.difficulty === Difficulty.Hard;
     this.news.add(run);
   }
@@ -276,8 +275,7 @@ export class Game {
         this.act(input, Deed.Use, s);
       }
       if (input.buttons & Btn.Interact) {
-        const chore = this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s);
-        if (chore) this.trigger(eventOf(chore), input.seq);
+        for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s)) this.trigger(e, input.seq);
       }
       if (this.denied(input, m, farm)) this.hud.hand('denied', input.crop);
     }
@@ -461,7 +459,7 @@ export class Game {
     this.hud.clear(f, this.view.sight);
     const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;
     // What is seen on the ground: the last snapshot knows of it before it falls.
-    const tight = isTight(last.stock, a.pickups.size, ripe ? unitsOf(farm.plots[plot]) : 0);
+    const tight = isTight(last.stock, a.pickups.size, ripe ? unitsOf(farm.plots[plot], this.stats) : 0);
     this.hud.update(last, this.me, this.controls.crop, this.hint(last, farm, me, plot, atMouth), tight);
   }
 
@@ -490,8 +488,8 @@ export class Game {
         ? `No queda ${name}`
         : farm.food >= 99
           ? 'La bestia está llena'
-          : `${E} · ${mealText(this.controls.crop as CropKind, farm.food, s)}`;
+          : `${E} · ${mealText(this.controls.crop as CropKind, farm.food, s, this.stats)}`;
     if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop);
-    return plotText(farm.plots[plot], farm.stock, name);
+    return plotText(farm.plots[plot], farm.stock, name, this.stats);
   }
 }

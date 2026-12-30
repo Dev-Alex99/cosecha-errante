@@ -12,6 +12,7 @@ import {
   MOUTH,
   Nest,
   PLOTS,
+  RESTLESS_MULT,
   Stage,
   angleDiff,
   computeStats,
@@ -24,7 +25,7 @@ import {
   type World,
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
-import { choose, isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
+import { choose, isTreat, meal, missing, rationOf, secondsOfFood, sum } from './larder.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
 
@@ -50,6 +51,10 @@ const HANDS = 8;
 const LAST = 4;
 /** Seconds of food that must be left over to wait for a ripe plant. */
 const HOLD = 12;
+/** The same for whoever gets more out of a restless plant, or if the plant gives more time. */
+const HOLD_BETTER = 4;
+/** Food in the beast under which whoever is closest feeds it. */
+const URGENT = 25;
 /** Seconds of food and units in the store that must be left over to break a nest. */
 const CALM = 10;
 const ARMED = 3;
@@ -326,7 +331,7 @@ class Strategist {
     const crop = meal(w, this.policy, foes.length > 0);
     if (this.feeding && (w.food >= to || crop === null)) this.feeding = false;
     const wants = w.food < from || (w.food < to && crop !== null && isTreat(w, this.policy, crop));
-    if (!this.feeding && wants && crop !== null && nearest(w, MOUTH) === p) this.feeding = !this.plantCanNotWait(w, p);
+    if (!this.feeding && wants && crop !== null && feederOf(w) === p) this.feeding = !this.plantCanNotWait(w, p);
     if (!this.feeding || crop === null) return false;
     input.buttons &= ~Btn.Use;
     input.crop = crop;
@@ -372,7 +377,7 @@ class Strategist {
       score = Infinity;
     for (const i of mine) {
       const { stage } = w.plots[i];
-      if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, i, foes, piling))) continue;
+      if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, p, i, foes, piling))) continue;
       if (stage === Stage.Empty && planted >= HANDS) continue;
       const wait = stage === Stage.Restless ? 0 : stage === Stage.Ripe ? 40 : stage === Stage.Dry ? 60 : 75;
       const cost = wait + distance(PLOTS[i], p.mover);
@@ -392,19 +397,21 @@ class Strategist {
   }
 
   /** Whether to harvest that plant, ripe or restless, now. */
-  private takes(w: World, i: number, foes: readonly Foe[], piling: boolean): boolean {
+  private takes(w: World, p: Player, i: number, foes: readonly Foe[], piling: boolean): boolean {
     const { harvest } = this.policy;
-    const { stage, crop, t } = w.plots[i];
+    const { stage, crop, t, patience } = w.plots[i];
     const restless = stage === Stage.Restless;
     if (harvest !== 'adapt') return restless ? harvest !== 'awaken' : harvest === 'ripe';
-    const { yield: units, ripe, restless: patience } = CROPS[crop];
+    const { yield: units, ripe, restless: lasts } = CROPS[crop];
     // With the store full a plant is one more shelf, until it is about to wake up.
-    if (restless) return w.room() >= units || t > patience - sec(LAST);
+    if (restless) return w.room() >= units || (lasts - t) * patience < sec(LAST);
     if (w.room() < units) return false;
-    const wait = (ripe - t) / paceOf(w, stage);
+    const wait = (ripe - t) / paceOf(w, stage),
+      better = patience > 1 || w.statsOf(p.id).restlessYield > RESTLESS_MULT,
+      hold = sec(better ? HOLD_BETTER : HOLD);
     const dark = w.night ? foes.length > 2 * w.activePlayers() : DAY_TICKS - w.clock < wait + sec(5);
     const unarmed = w.night && sum(w.stock) < 3;
-    return piling || dark || unarmed || secondsOfFood(w) * sec(1) < wait + sec(HOLD);
+    return piling || dark || unarmed || secondsOfFood(w) * sec(1) < wait + hold;
   }
 
   /** The team goes for one, the closest to all of them, and whoever gets there first breaks it. */
@@ -449,10 +456,16 @@ function go(from: Point, to: Point, stop: number, input: PlayerInput): boolean {
 /** The ids of those who are connected: whoever is not has no part of the work. */
 const teamOf = (w: World): number[] => [...w.players.values()].filter((p) => !p.absent).map((p) => p.id);
 
+/** The closest to the mouth. If somebody's rations are bigger, only among them, unless there is no time to wait for them. */
+function feederOf(w: World): Player | null {
+  const best = w.food > URGENT ? rationOf(w) : 1;
+  return nearest(w, MOUTH, (p) => w.statsOf(p.id).ration >= best);
+}
+
 /** Of those standing. */
-function nearest(w: World, to: Point): Player | null {
+function nearest(w: World, to: Point, suits: (p: Player) => boolean = () => true): Player | null {
   let best: Player | null = null;
   for (const p of w.players.values())
-    if (!p.absent && !p.downed && (!best || distance(p.mover, to) < distance(best.mover, to))) best = p;
+    if (!p.absent && !p.downed && suits(p) && (!best || distance(p.mover, to) < distance(best.mover, to))) best = p;
   return best;
 }

@@ -23,6 +23,9 @@ export const Ev = {
   Night: 16,
   Dawn: 17,
   Pickup: 18,
+  /** Right after a harvest or a meal, if an upgrade of whoever did it made it better. */
+  Bounty: 19,
+  Feast: 20,
 } as const;
 
 /**
@@ -81,7 +84,10 @@ export interface Player {
 export interface Plot {
   stage: number;
   crop: CropKind;
+  /** Ticks of its own time in that stage. `paceOf` (systems/plots.ts) says how fast it goes. */
   t: number;
+  /** The statistic of whoever watered it: how many times longer it stays restless. */
+  patience: number;
 }
 
 /** `State`: the names its own file declares. */

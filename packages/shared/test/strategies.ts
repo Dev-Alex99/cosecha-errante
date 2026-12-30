@@ -1,4 +1,4 @@
-import { Crop, type CropKind } from '../src/index.ts';
+import { Crop, type CropKind, type UpgradeDef } from '../src/index.ts';
 
 /** What a team does with the two decisions of the game, and what it leaves undone. */
 export interface Policy {
@@ -20,8 +20,8 @@ export interface Policy {
   careful: boolean;
   /** When it breaks nests by day: with nothing else to do and enough food and weapons, as soon as it can, or never. */
   nests: 'spare' | 'always' | 'never';
-  /** Which upgrade each one takes: the one that what they have asks for, or none, however many wait. */
-  upgrades: 'adapt' | 'never';
+  /** Which upgrade each one takes: the one that the moment asks for, always of the same family, or none at all. */
+  upgrades: 'adapt' | UpgradeDef['family'] | 'never';
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -73,6 +73,8 @@ export const STRATEGIES = {
   sinNidos: { nests: 'never' },
   nidosYa: { nests: 'always' },
   sinMejoras: { upgrades: 'never' },
+  soloArmas: { upgrades: 'weapon' },
+  soloGranja: { upgrades: 'farm' },
   seEsconde: { away: 'nights' },
   parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },

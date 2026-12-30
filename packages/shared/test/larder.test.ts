@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST, Crop, DAY_TICKS, World, sec, type CropKind } from '../src/index.ts';
-import { isLate, meal } from './larder.ts';
+import {
+  BEAST,
+  Crop,
+  DAY_TICKS,
+  EnemyKind,
+  OFFERED,
+  UPGRADES,
+  Upgrade,
+  World,
+  sec,
+  type CropKind,
+  type UpgradeId,
+} from '../src/index.ts';
+import { choose, isLate, meal } from './larder.ts';
 import { ADAPTIVE, type Policy } from './strategies.ts';
 
 /** By day, a minute before the night: at its usual pace it walks 60 of the journey. */
@@ -51,4 +63,29 @@ it('va tarde si a su paso la noche cae con la meta a menos de otra noche', () =>
   expect(late(60.5, { haste: sec(4) })).toBe(false);
   expect(late(61, { clock: DAY_TICKS / 2 })).toBe(true);
   expect(late(1, { food: 0 })).toBe(false);
+});
+
+describe('la mejora que elige cada uno', () => {
+  const picks = (w: World, upgrades: Policy['upgrades'] = 'adapt', offer: UpgradeId[] = [...OFFERED]) =>
+    choose(w, { ...ADAPTIVE, upgrades }, Object.assign(w.players.get(0)!, { offer }));
+  const family = (id: UpgradeId | null): string | null => (id === null ? null : UPGRADES[id].family);
+  const scarce = { stock: [0, 0, 0], food: 20 };
+
+  it('es de la granja si falta comida, y un arma si muerden a la bestia o no falta', () => {
+    expect(family(picks(morning(200, scarce)))).toBe('farm');
+    expect(family(picks(morning(200, { ...scarce, beastHp: BEAST.hp / 2 })))).toBe('weapon');
+    const bitten = morning(200, scarce);
+    bitten.spawnEnemy(EnemyKind.Tick, 20, 0);
+    expect(family(picks(bitten))).toBe('weapon');
+    expect(family(picks(morning(200, { stock: [0, 0, 10], food: 100 })))).toBe('weapon');
+  });
+
+  it('es otra cuando no queda de las suyas, menos para quien solo quiere de una clase', () => {
+    const only = [Upgrade.LongEmber];
+    expect(picks(morning(200, scarce), 'adapt', only)).toBe(Upgrade.LongEmber);
+    expect(picks(morning(200, scarce), 'farm', only)).toBeNull();
+    expect(picks(morning(200), 'farm')).not.toBeNull();
+    expect(family(picks(morning(200, scarce), 'weapon'))).toBe('weapon');
+    expect(picks(morning(200), 'never')).toBeNull();
+  });
 });

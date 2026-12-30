@@ -128,16 +128,16 @@ export const PICKUP = { life: sec(25), pull: 48, touch: 10, speed: 170 } as cons
 
 export const PEBBLE = { damage: 5, speed: 320, life: 20, radius: 3 } as const;
 
-/** Una planta inquieta rinde el doble; matarla despierta, el triple. */
+/** Una planta inquieta rinde el doble, o lo que diga una mejora de quien la arranca; matarla despierta, el triple. */
 export const RESTLESS_MULT = 2;
 export const AWAKENED_MULT = 3;
 /** `leash`: with nobody this close, an awakened plant goes for the heart. `bite`: life each bite takes from it. */
 export const AWAKENED = { leash: 120, bite: 10 } as const;
 /**
  * Each awakened plant that dies leaves one, for the whole team. With each of these amounts since the start, everybody
- * takes one upgrade more.
+ * takes one upgrade more, out of `choices`.
  */
-export const SAP = { opens: [2, 5, 9] } as const;
+export const SAP = { opens: [2, 5, 9], choices: 3 } as const;
 /** How often a dead parasite leaves a crop. */
 export const LOOT_CHANCE = 0.25;
 

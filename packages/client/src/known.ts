@@ -24,6 +24,8 @@ const CROP_EVENTS: ReadonlySet<number> = new Set([
   Ev.Awaken,
   Ev.Eaten,
   Ev.Pickup,
+  Ev.Bounty,
+  Ev.Feast,
 ]);
 
 /**
@@ -40,7 +42,8 @@ export function onlyKnown(s: Snapshot): Snapshot {
     if (!(DEEDS.has(p.deed) && isCrop(p.deedCrop))) Object.assign(p, { deed: Deed.None, deedCrop: Crop.Corn });
   }
   s.plots.splice(PLOTS.length);
-  for (const p of s.plots) if (!isCrop(p.crop)) Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
+  for (const p of s.plots)
+    if (!isCrop(p.crop)) Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false });
   s.events = s.events.filter(({ type, a, target }) => {
     if (type === Ev.Kill) return a in ENEMIES;
     if (type === Ev.Hit) return target in ENEMIES;

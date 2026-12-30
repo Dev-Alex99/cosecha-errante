@@ -7,17 +7,23 @@ import {
   EnemyKind,
   GameHost,
   NO_OWNER,
+  OFFERED,
   Phase,
   SAP,
+  UPGRADES,
   Upgrade,
+  World,
   runState,
   type PlayerInput,
   type RunState,
   type UpgradeId,
 } from '../src/index.ts';
+import { gainSap } from '../src/systems/sap.ts';
 
-const { HardGrain, LongEmber, HeavyPulp } = Upgrade;
-const ALL: readonly UpgradeId[] = [HardGrain, LongEmber, HeavyPulp];
+const { HardGrain, LongEmber } = Upgrade;
+/** Something else than what is on offer: nobody can take it now. */
+const notIn = (offer: readonly UpgradeId[]): UpgradeId => OFFERED.find((id) => !offer.includes(id))!;
+const families = (offer: readonly UpgradeId[]): string[] => offer.map((id) => UPGRADES[id].family);
 
 /** A game that has started, with that many players and nobody to fight. */
 function playing(players: number): GameHost {
@@ -61,18 +67,17 @@ describe('the sap', () => {
       kill(host, 1);
       if (offers(host)[0].length === 0) continue;
       opens.push(sap);
-      expect(offers(host)).toEqual(each(ALL.slice(opens.length - 1)));
-      for (let id = 0; id < n; id++) take(host, id, ALL[opens.length - 1]);
+      for (const [id, offer] of offers(host).entries()) take(host, id, offer[0]);
     }
     expect(opens).toEqual([2, 5, 9]);
     expect(opens).toEqual(SAP.opens);
-    expect([taken(host), offers(host)]).toEqual([each(ALL), each([])]);
+    expect([taken(host).map(({ length }) => length), offers(host)]).toEqual([each(3), each([])]);
   });
 
   it('starts from nothing in the next game, and so does what was taken', () => {
     const host = playing(1);
     kill(host, 5);
-    take(host, 0, HeavyPulp);
+    take(host, 0, offers(host)[0][0]);
     host.world.phase = Phase.Lost;
     host.command(0, { t: 'restart' });
     expect(told(host)).toMatchObject({ sap: 0, players: [{ upgrades: [], offer: [] }] });
@@ -88,72 +93,95 @@ describe('an offer', () => {
     kill(host, 1);
     expect(host.world.tick).toBe(300);
     expect(offers(host)).toEqual(before);
-    take(host, 0, LongEmber);
-    expect(offers(host)).toEqual([[], ALL]);
+    take(host, 0, before[0][1]);
+    expect(offers(host)).toEqual([[], before[1]]);
   });
 
   it('that nobody answered does not lose the next one: they come one after another, without what was just taken', () => {
     const host = playing(1);
     kill(host, 5);
-    expect(offers(host)).toEqual([ALL]);
-    take(host, 0, LongEmber);
-    expect(offers(host)).toEqual([[HardGrain, HeavyPulp]]);
-    take(host, 0, HeavyPulp);
-    expect([taken(host), offers(host)]).toEqual([[[LongEmber, HeavyPulp]], [[]]]);
+    const [[first]] = offers(host);
+    take(host, 0, first);
+    const [[second, ...rest]] = offers(host);
+    expect([second, ...rest]).toHaveLength(SAP.choices);
+    expect([second, ...rest]).not.toContain(first);
+    take(host, 0, second);
+    expect([taken(host), offers(host)]).toEqual([[[first, second]], [[]]]);
     kill(host, 4);
-    expect(offers(host)).toEqual([[HardGrain]]);
+    expect(offers(host)[0]).toHaveLength(SAP.choices);
   });
 
   it('is only for what it says: not for what is not there, was already taken, or somebody without a seat asks for', () => {
     const host = playing(2);
     take(host, 0, HardGrain);
     kill(host, 5);
-    for (const upgrade of [Upgrade.Trial, 254 as UpgradeId]) take(host, 0, upgrade);
-    take(host, 3, HardGrain);
+    const [mine, theirs] = offers(host);
+    for (const upgrade of [Upgrade.Trial, 254 as UpgradeId, notIn(mine)]) take(host, 0, upgrade);
+    take(host, 3, mine[0]);
     expect(taken(host)).toEqual([[], []]);
-    take(host, 0, HardGrain);
-    take(host, 0, HardGrain);
-    expect([taken(host), offers(host)]).toEqual([
-      [[HardGrain], []],
-      [[LongEmber, HeavyPulp], ALL],
-    ]);
+    take(host, 0, mine[0]);
+    take(host, 0, mine[0]);
+    expect([taken(host), offers(host)[1]]).toEqual([[[mine[0]], []], theirs]);
+    expect(offers(host)[0]).not.toContain(mine[0]);
   });
 
   it('reaches whoever comes in halfway as many times as the team has opened', () => {
     const host = playing(1);
     kill(host, 5);
     const id = host.join()!;
-    for (const upgrade of [HeavyPulp, HardGrain, LongEmber]) take(host, id, upgrade);
-    expect(taken(host)).toEqual([[], [HeavyPulp, HardGrain]]);
+    for (let i = 0; i < 3; i++) take(host, id, offers(host)[id][0]);
+    expect([taken(host).map(({ length }) => length), offers(host)[id]]).toEqual([[0, 2], []]);
   });
 
   it('is still there for whoever loses the connection, with what they took and what was opened meanwhile', () => {
     const host = playing(2);
     kill(host, 2);
-    take(host, 1, LongEmber);
+    const [, [first]] = offers(host);
+    take(host, 1, first);
     host.setAbsent(1, true);
     kill(host, 3);
     host.setAbsent(1, false);
     host.reconnect(1);
-    expect(host.step()!.get(1)!.run!.players[1]).toEqual({
-      id: 1,
-      upgrades: [LongEmber],
-      offer: [HardGrain, HeavyPulp],
-      kills: null,
-    });
+    const { upgrades, offer } = host.step()!.get(1)!.run!.players[1];
+    expect(upgrades).toEqual([first]);
+    expect(offer).toEqual(offers(host)[1]);
+    expect(offer).toHaveLength(SAP.choices);
   });
 
   it('goes on with the body of whoever leaves, for the one who comes in: also with what was opened meanwhile', () => {
     const host = playing(2);
     kill(host, 2);
-    take(host, 1, LongEmber);
+    const [, [first]] = offers(host);
+    take(host, 1, first);
     host.leave(1);
     kill(host, 3);
     expect(host.join()).toBe(1);
-    expect([taken(host), offers(host)]).toEqual([
-      [[], [LongEmber]],
-      [ALL, [HardGrain, HeavyPulp]],
-    ]);
+    expect(taken(host)).toEqual([[], [first]]);
+    expect(offers(host).map(({ length }) => length)).toEqual([SAP.choices, SAP.choices]);
+    expect(offers(host)[1]).not.toContain(first);
+  });
+
+  it('has three different ones that the player does not have, of the farm and of the weapons while there are any', () => {
+    const seen = new Set<UpgradeId>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const w = new World(seed),
+        p = w.addPlayer(0);
+      w.start();
+      // One of each, or as many as they can of the same family, which may run out.
+      const [prefers, other] = seed % 2 ? ['farm', 'weapon'] : ['weapon', 'farm'];
+      for (const [turn, amount] of SAP.opens.entries()) {
+        while (w.sap < amount) gainSap(w);
+        const { offer, upgrades } = p,
+          free = OFFERED.filter((id) => !upgrades.includes(id));
+        expect([offer.length, new Set(offer).size]).toEqual([SAP.choices, SAP.choices]);
+        expect(free).toEqual(expect.arrayContaining(offer));
+        expect(new Set(families(offer))).toEqual(new Set(families(free)));
+        for (const id of offer) seen.add(id);
+        const wanted = seed % 3 || turn % 2 ? prefers : other;
+        w.takeUpgrade(0, offer.find((id) => UPGRADES[id].family === wanted) ?? offer[0]);
+      }
+    }
+    expect(seen.size).toBe(OFFERED.length);
   });
 });
 
@@ -164,7 +192,7 @@ describe('an upgrade of a weapon', () => {
       w = host.world;
     kill(host, 9);
     w.pickups = [];
-    for (const upgrade of upgrades) take(host, 0, upgrade);
+    w.players.get(0)!.upgrades = upgrades;
     w.stock.fill(1);
     Object.assign(w.players.get(0)!.mover, { x: -100, y: 60 });
     const enemy = Object.assign(w.spawnEnemy(kind, -100 + ahead, 60)!, { hp: 900, maxHp: 900 });

@@ -1,4 +1,4 @@
-import { Crop } from '../../packages/shared/src/index.ts';
+import { Crop, Upgrade } from '../../packages/shared/src/index.ts';
 import type { RunResult } from '../../packages/shared/test/run.ts';
 
 export interface MetricDef {
@@ -31,6 +31,12 @@ export const METRICS = {
   disparadas: { read: (r) => r.shot.reduce((sum, units) => sum + units, 0), unit: 'unidades' },
   savia: { read: (r) => r.sap, unit: 'de plantas despiertas que murieron' },
   mejoras: { read: (r) => r.upgrades, unit: 'elegidas por cada jugador' },
+  granoDuro: { read: (r) => 100 * (r.took[Upgrade.HardGrain] ?? 0), unit: '% de los jugadores que la eligen' },
+  brasaLarga: { read: (r) => 100 * (r.took[Upgrade.LongEmber] ?? 0), unit: '% de los jugadores que la eligen' },
+  pulpaPesada: { read: (r) => 100 * (r.took[Upgrade.HeavyPulp] ?? 0), unit: '% de los jugadores que la eligen' },
+  buenaMano: { read: (r) => 100 * (r.took[Upgrade.GoodHand] ?? 0), unit: '% de los jugadores que la eligen' },
+  paciencia: { read: (r) => 100 * (r.took[Upgrade.Patience] ?? 0), unit: '% de los jugadores que la eligen' },
+  racionGenerosa: { read: (r) => 100 * (r.took[Upgrade.BigRation] ?? 0), unit: '% de los jugadores que la eligen' },
   despertadas: { read: (r) => r.awakened, unit: 'plantas' },
   porHonda: { read: (r) => r.damage.sling, unit: 'vida quitada a enemigos' },
   porMaiz: { read: (r) => r.damage.crops[Crop.Corn], unit: 'vida quitada a enemigos' },

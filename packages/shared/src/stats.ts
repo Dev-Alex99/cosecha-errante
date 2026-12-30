@@ -1,4 +1,4 @@
-import { PLAYER } from './config.ts';
+import { PLAYER, RESTLESS_MULT } from './config.ts';
 import { BOMB, CHILI_CONE, CORN_SHOT, UPGRADES, type UpgradeId } from './content/index.ts';
 
 const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
@@ -16,13 +16,18 @@ const BASE = {
   kernelHits: CORN_SHOT.hits,
   burnTicks: CHILI_CONE.burnTicks,
   bombRadius: BOMB.radius,
+  /** What a restless plant gives them, times what a ripe one does. */
+  restlessYield: RESTLESS_MULT,
+  /** What the plants they water stay restless for, and what each unit they give to the beast feeds it: times what its crop says. */
+  patience: 1,
+  ration: 1,
 };
 
 export type PlayerStats = Readonly<Record<keyof typeof BASE, number>>;
 
 /**
  * Those counted in ticks are whole and at least 1: the client receives the time left as a whole number, so with a
- * fraction it would predict something else. The enemies that a grain hurts are too.
+ * fraction it would predict something else. The enemies that a grain hurts are too, and the units of a harvest.
  */
 const WHOLE: Record<keyof PlayerStats, boolean> = {
   speed: false,
@@ -34,6 +39,9 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   kernelHits: true,
   burnTicks: true,
   bombRadius: false,
+  restlessYield: true,
+  patience: false,
+  ration: false,
 };
 const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 

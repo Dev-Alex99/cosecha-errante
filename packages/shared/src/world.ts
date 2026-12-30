@@ -77,7 +77,12 @@ export class World {
   stock: number[] = CROPS.map((crop) => crop.start);
   readonly players = new Map<number, Player>();
   /** Those that are open, in the order of `PLOTS`. */
-  readonly plots: Plot[] = Array.from({ length: PLOTS_OPEN[0] }, () => ({ stage: Stage.Empty, crop: 0, t: 0 }));
+  readonly plots: Plot[] = Array.from({ length: PLOTS_OPEN[0] }, () => ({
+    stage: Stage.Empty,
+    crop: 0,
+    t: 0,
+    patience: 1,
+  }));
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
   pickups: Pickup[] = [];

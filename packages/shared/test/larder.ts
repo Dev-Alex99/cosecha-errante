@@ -10,6 +10,7 @@ import {
   SHOTS,
   Shot,
   Stage,
+  UPGRADES,
   Upgrade,
   computeStats,
   hunger,
@@ -32,6 +33,9 @@ import type { Policy } from './strategies.ts';
 const CARE = 4;
 /** Life that the beast must have lost to give it a pumpkin for that. */
 const HURT = 20;
+/** The same to call it bitten, and how close to its heart somebody already bites it. */
+const BITTEN = 40;
+const AT_HEART = 60;
 /** Units of chilli to keep for the night, besides those that break the nests. */
 const FLAMES = 2;
 /** Seconds of food that `missing` plants for. */
@@ -42,7 +46,10 @@ const PLANNED = { one: 1.95, more: 1.05 };
 const KEY = 0.04;
 
 export const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
-const storedFood = (w: World): number => sum(CROPS.map((c, i) => c.food * w.stock[i]));
+/** Whoever makes the most of what the beast is given is the one who feeds it, if they can. */
+export const rationOf = (w: World): number =>
+  Math.max(1, ...[...w.players.values()].filter((p) => !p.absent && !p.downed).map((p) => w.statsOf(p.id).ration));
+const storedFood = (w: World): number => sum(CROPS.map((c, i) => c.food * w.stock[i])) * rationOf(w);
 const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeBroken).length) + FLAMES;
 /** How long the beast lasts with what there is. Anyone sees it in the two bars. */
 export const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hunger(w.activePlayers());
@@ -95,15 +102,30 @@ const IMPROVES: Partial<Record<UpgradeId, CropKind>> = {
   [Upgrade.LongEmber]: Crop.Chili,
   [Upgrade.HeavyPulp]: Crop.Pumpkin,
 };
-/** Of those on offer, that of the crop the team has most to shoot. Null, none. */
+/** Whether what threatens the beast is what bites it: it has lost a good part of its life, or somebody is at its heart. */
+const isBitten = (w: World): boolean =>
+  w.beastHp < BEAST.hp - BITTEN || w.enemies.some(({ x, y }) => Math.hypot(x, y) < AT_HEART);
+
+/**
+ * Of those on offer, a weapon if the beast is bitten and otherwise one for the farm, unless there is food to spare. Null,
+ * none.
+ */
 export function choose(w: World, { upgrades }: Policy, { offer }: Player): UpgradeId | null {
-  if (upgrades === 'never' || offer.length === 0) return null;
+  if (upgrades === 'never') return null;
+  const hungry = 1 - Math.min(1, secondsOfFood(w) / FORESEEN);
+  const family = upgrades !== 'adapt' ? upgrades : isBitten(w) || hungry === 0 ? 'weapon' : 'farm';
   const units = unitsAhead(w);
-  const harm = (id: UpgradeId): number => {
+  /** That of the crop the team has most to shoot. On the farm: more food out of each unit, more units or more time. */
+  const worth = (id: UpgradeId): number => {
     const crop = IMPROVES[id];
-    return crop === undefined ? 0 : units[crop] * HARM[crop];
+    if (crop !== undefined) return units[crop] * HARM[crop];
+    if (id === Upgrade.BigRation) return hungry;
+    return id === Upgrade.Patience ? 1 - w.room() / BARN : w.room() / BARN;
   };
-  return offer.reduce((best, id) => (harm(id) > harm(best) ? id : best));
+  const own = offer.filter((id) => UPGRADES[id].family === family),
+    // With none of those left, any other is better than nothing: but not for whoever only wants one kind.
+    from = own.length > 0 || upgrades !== 'adapt' ? own : offer;
+  return from.length === 0 ? null : from.reduce((best, id) => (worth(id) > worth(best) ? id : best));
 }
 
 /** What each enemy that the grains go through adds to what corn does, of its part, if there is always another behind. */
@@ -122,7 +144,7 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   // What it never gives is planted to shoot it, and the chilli of whoever gives it all, only for that.
   const never = (crop: number): boolean =>
     (gives === 'corn' && crop !== Crop.Corn) || (gives === 'mild' && crop === Crop.Chili);
-  const feeds = CROPS.map(({ food }, crop) => (never(crop) ? 0 : food));
+  const feeds = CROPS.map(({ food }, crop) => (never(crop) ? 0 : food * rationOf(w)));
   const team = [...w.players.values()].filter((p) => !p.absent);
   // A team whose grains go through has more use for them.
   const through = sum(team.map(({ upgrades }) => computeStats(upgrades).kernelHits - 1)) / team.length;

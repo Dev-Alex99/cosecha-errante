@@ -9,8 +9,10 @@ import { Later } from '../download.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/aim.ts';
+import { NEW_LAND } from '../entities/beast.ts';
 import { skyOf } from '../entities/pass.ts';
 import { WAKING } from '../entities/waking.ts';
+import { play } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
 import { Outing, WHOLE, farScale } from './camera.ts';
 import { Countries } from './countries.ts';
@@ -117,7 +119,7 @@ export class View {
     this.farm = new Farm(this.scene, this.scenery);
     this.beast = new Beast(this.scene, this.scenery, this.calm);
     this.lanterns = new Lanterns(this.scene);
-    this.players = new Players(this.scene);
+    this.players = new Players(this.scene, this.scenery);
     this.enemies = new Enemies(this.scene);
     this.shots = new Shots(this.scene);
     this.oneShots = new OneShots(this.scene);
@@ -180,7 +182,10 @@ export class View {
     this.frame.width = w;
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);
-    if (this.scenery.begins && !this.calm) this.outing.start();
+    if (this.scenery.begins) {
+      play(NEW_LAND.sound);
+      if (!this.calm) this.outing.start();
+    }
     this.lanterns.draw();
     if (f) {
       this.farm.drawPlots(f);

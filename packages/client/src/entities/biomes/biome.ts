@@ -82,9 +82,11 @@ export interface BiomeCard {
   step: ((fx: Fx, x: number, y: number, left: boolean) => void) | null;
   /** What it leaves on the shell, only where `on` says, and for how many seconds. */
   track: { clip: ClipName; seconds: number; on: (x: number, y: number) => boolean } | null;
+  /** Its floor is as light as whoever plays: they have a line of ink around them there. */
+  bright: boolean;
   /** The air that they breathe out, to the side they look at. */
   exhale: ((fx: Fx, x: number, y: number, way: 1 | -1) => void) | null;
-  /** What is always heard there. */
+  /** What is always heard there, over the birds and the crickets of every place. */
   ambience: Cue;
 }
 

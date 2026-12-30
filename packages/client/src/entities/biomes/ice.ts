@@ -72,5 +72,6 @@ export const ice: BiomeCard = {
       vy = rnd(-9, -3);
     fx.add('px', x + way * 7, y - 5, { vx, vy, g: -8, tint: BREATH_TINT, life: 0.9, from: 0.6, to: 1.5, alpha: 0.75 });
   },
+  bright: true,
   ambience: 'missing',
 };

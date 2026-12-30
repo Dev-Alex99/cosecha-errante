@@ -17,10 +17,19 @@ interface Hook {
       renderer: { gl?: WebGLRenderingContext; texture: { initSource(source: unknown): unknown } };
       stage: Drawable;
     };
-    /** The version to compare with may not have it. */
+    /** What flies, which the version to compare with may not have. */
+    scenery: { crosses: boolean };
+    layers: { air?: { visible: boolean } };
+    /** As `layers.air`. */
     later?: { load(): Promise<unknown> };
     /** As `later`. */
-    countries?: { breathe: () => Promise<void>; want(biome: number): void; load(): Promise<void> };
+    countries?: {
+      get(biome: number): unknown;
+
+      breathe: () => Promise<void>;
+      want(biome: number): void;
+      load(): Promise<void>;
+    };
     assets: { clip(name: string): ClipArt };
   };
   sound: SoundHook;

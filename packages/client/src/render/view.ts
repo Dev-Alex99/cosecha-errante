@@ -9,11 +9,12 @@ import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/aim.ts';
 import { skyOf } from '../entities/pass.ts';
+import { WAKING } from '../entities/waking.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { Lanterns } from './lanterns.ts';
-import { gameScale, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
+import { cheerPlace, gameScale, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -97,6 +98,7 @@ export class View {
       time: 0,
       frame: 0,
     };
+    this.scene.fx.calm = this.calm;
     this.farm = new Farm(this.scene);
     this.beast = new Beast(this.scene, ground, this.calm);
     this.lanterns = new Lanterns(this.scene);
@@ -160,14 +162,12 @@ export class View {
     }
     this.oneShots.draw();
     const { x, y } = this.layers.world;
-    if (f) {
-      const { window } = this;
-      window.left = -x;
-      window.top = -y;
-      window.width = w;
-      window.height = h;
-      this.farm.waking.drawSigns(f.plots, window);
-    }
+    const { window } = this;
+    window.left = -x;
+    window.top = -y;
+    window.width = w;
+    window.height = h;
+    if (f) this.farm.waking.drawSigns(f, window);
     lights.end(-x, -y, w, h);
     this.sight.x = -x;
     this.sight.y = -y;
@@ -176,6 +176,7 @@ export class View {
     if (f) this.farm.drawPickups(f);
     fx.step(dt);
     this.layers.crowd.sort();
+    this.layers.low.sort();
     this.app.render();
   }
 
@@ -215,11 +216,12 @@ export class View {
   /** What is seen of something that happens there. */
   show(act: Act & { spots?: readonly Spot[] }, x: number, y: number, a: number, guess = 0): void {
     const { fx } = this.scene,
-      { show, beast, spots } = act,
+      { show, beast, spots, ring } = act,
       clip = clipFor(act, a);
     fx.guess = guess;
     show?.(fx, x, y, a);
     fx.guess = 0;
+    if (ring && !this.calm) this.oneShots.add(this.assets.clip(ring), x, y, { guess });
     if (clip) {
       const art = this.assets.clip(clip);
       if (!spots) this.oneShots.add(art, x, y, { guess });
@@ -229,6 +231,13 @@ export class View {
       }
     }
     if (beast) this.beast.react(beast);
+  }
+
+  /** This player got there just in time. It comes out of the ground and goes over the plant, and over them if they are behind. */
+  cheer(plot: { x: number; y: number }, y: number): void {
+    const at = cheerPlace(this.window, plot.x, Math.min(plot.y, y)),
+      feet = plot.y + 1;
+    this.oneShots.add(this.assets.clip(WAKING.cheer), at.x, feet, { lift: feet - at.y });
   }
 
   /** Takes away what is left of what was shown for that input: the server says that it did not happen. */

@@ -1,3 +1,4 @@
+import { cheer } from '../cheer.ts';
 import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS, type Color, type Ramp } from '../palette.ts';
 import { around, burst, film, shadow, star, type Pose } from '../parts.ts';
@@ -184,15 +185,14 @@ const tinted = (poses: readonly Tinted[], ticks: number | readonly number[]): Cl
   return { ticks, outline: false, ...list('ground'), ...list('body'), ...list('team') };
 };
 
-const ring = (on: Sketch, far: number, thick: number, colors: readonly Color[]): Sketch => {
-  const own = blank()
+const ring = (far: number, thick: number, colors: readonly Color[]): Pose => ({
+  ground: blank()
     .ball(X, Y, far, far * FLAT, [colors[0]])
     .repaint((color, x, y) => {
       const from = far - Math.hypot(x + 0.5 - X, (y + 0.5 - Y) / FLAT);
       return from > thick ? null : from > thick * 0.5 ? (colors[1] ?? color) : color;
-    });
-  return on.add(own);
-};
+    }),
+});
 /** Leaves or petals around the place where it was, each one pointing outwards. */
 function crown(on: Sketch, count: number, far: number, long: number, ramp: Ramp, spin = 0, up = 0): Sketch {
   for (const turn of around(count, spin).toSorted((a, b) => Math.sin(a * Math.PI * 2) - Math.sin(b * Math.PI * 2))) {
@@ -218,14 +218,12 @@ const sparkle = (on: Sketch, t: number, reach: number, ramp: Ramp, count = 9): S
 /** The light goes back in, the cracks close over it, and leaves stay in their place. */
 const saved: Pose[] = [
   { glow: star(blank(), X, Y - 8, 12, SIGNS.flash, 3) },
-  { ground: ring(blank(), 33, 3, [LEAF[4], LEAF[3]]), body: crown(blank(), 8, 20, 6, LEAF) },
+  { body: crown(blank(), 8, 20, 6, LEAF) },
   {
-    ground: ring(blank(), 25, 3, [LEAF[4], LEAF[3]]),
     body: crown(blank(), 8, 13, 9, LEAF, 0.02),
     glow: sparkle(blank(), 0.2, 20, LEAF.slice(2)),
   },
   {
-    ground: ring(blank(), 16, 3, [LEAF[4], LEAF[3]]),
     body: crown(blank(), 8, 6, 12, LEAF, 0.04),
     glow: sparkle(blank(), 0.4, 20, LEAF.slice(2)),
   },
@@ -241,22 +239,31 @@ const bloom = (far: number, long: number, spin: number, t: number, up = 0): Pose
 const justInTime: Pose[] = [
   {
     glow: star(star(blank(), X, Y - 10, 46, SIGNS.flash, 9), X, Y - 10, 24, SIGNS.spark, 5),
-    ground: ring(blank(), 30, 5, [GOLD[4], GOLD[3]]),
   },
   (() => {
     const { body, glow } = bloom(6, 20, 0, 0.12);
     return {
-      ground: ring(blank(), 52, 4.5, [GOLD[4], GOLD[3]]),
       body,
       glow: star(glow!, X, Y - 10, 22, SIGNS.spark, 4),
     };
   })(),
-  { ground: ring(blank(), 70, 3.5, [GOLD[4], GOLD[3]]), ...bloom(9, 27, 0.012, 0.28) },
-  { ground: ring(blank(), 84, 2.4, [GOLD[4], GOLD[3]]), ...bloom(10, 25, 0.02, 0.44) },
-  { ground: ring(blank(), 94, 1.4, [GOLD[3]]), ...bloom(12, 22, 0.03, 0.6, 1) },
+  bloom(9, 27, 0.012, 0.28),
+  bloom(10, 25, 0.02, 0.44),
+  bloom(12, 22, 0.03, 0.6, 1),
   bloom(17, 17, 0.045, 0.74, 3),
   bloom(23, 12, 0.06, 0.87, 5),
   bloom(28, 7, 0.075, 0.96, 7),
+];
+
+const SAVED = [1.5, 2, 2, 2.5, 3, 3];
+const savedRing: Pose[] = [{ ground: blank() }, ...[33, 25, 16].map((far) => ring(far, 3, [LEAF[4], LEAF[3]]))];
+const JUST_IN_TIME = [2, 2, 2.5, 3, 3, 3, 3, 3];
+const justInTimeRing = [
+  ring(30, 5, [GOLD[4], GOLD[3]]),
+  ring(52, 4.5, [GOLD[4], GOLD[3]]),
+  ring(70, 3.5, [GOLD[4], GOLD[3]]),
+  ring(84, 2.4, [GOLD[4], GOLD[3]]),
+  ring(94, 1.4, [GOLD[3]]),
 ];
 
 const levels = <T>(count: number, draw: (part: number) => T): T[] =>
@@ -288,7 +295,10 @@ export default {
     /** Clockwise, from the right. */
     arrow: tinted(around(8).map(arrow), 1),
     petal: { ticks: 1, outline: false, body: [blank().ball(X, Y, 3, 2, LIGHT)] },
-    saved: film(saved, { ticks: [1.5, 2, 2, 2.5, 3, 3], outline: false }),
-    justInTime: film(justInTime, { ticks: [2, 2, 2.5, 3, 3, 3, 3, 3], outline: false }),
+    saved: film(saved, { ticks: SAVED, outline: false }),
+    savedRing: film(savedRing, { ticks: SAVED.slice(0, 4), outline: false }),
+    justInTime: film(justInTime, { ticks: JUST_IN_TIME, outline: false }),
+    justInTimeRing: film(justInTimeRing, { ticks: JUST_IN_TIME.slice(0, 5), outline: false }),
+    cheer: cheer(blank, X, Y),
   },
 } satisfies EntityDrawing;

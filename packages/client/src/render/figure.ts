@@ -22,11 +22,11 @@ export class Figure {
   private readonly rest: Partial<Record<Exclude<LayerName, 'body'>, Sprite>> = {};
   /** Those that stand among the bodies: none if it has another parent. */
   private readonly standing: Standing[] = [];
-  private readonly layers: Layers;
+  private readonly layers: Pick<Layers, 'shadows' | 'crowd'>;
   private readonly parent: Container | null;
 
   /** Another `parent` for what does not stand among the bodies. */
-  constructor(layers: Layers, empty: Texture, parent: Container | null = null) {
+  constructor(layers: Pick<Layers, 'shadows' | 'crowd'>, empty: Texture, parent: Container | null = null) {
     this.layers = layers;
     this.parent = parent;
     this.body = this.add(empty, 0);

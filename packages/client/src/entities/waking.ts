@@ -14,9 +14,12 @@ const PATIENCE = computeStats([Upgrade.Patience]).patience;
 export const ticksLeft = ({ stage, crop, progress, patient }: PlotView): number =>
   stage === Stage.Restless ? (1 - progress) * CROPS[crop].restless * (patient ? PATIENCE : 1) : Infinity;
 
+/** Ticks that it takes to gather strength: the time in which everything goes back to it. */
+export const BREATH = 0.7 * TICK_RATE;
+
 /** What it does, by how long it has left: each one from that many ticks on, until the next. */
 const ACTS = [
-  ['gathers', 0.7 * TICK_RATE],
+  ['gathers', BREATH],
   ['bursts', 2.2 * TICK_RATE],
   ['rises', 4.1 * TICK_RATE],
   ['restless', Infinity],
@@ -43,8 +46,14 @@ export const urgency = (left: number): number => Math.max(0, Math.min(1, 1 - lef
 /** Seconds that are left, as petals. */
 export const petalsOf = (left: number): number => Math.max(0, Math.ceil(left / TICK_RATE - 0.05));
 
-/** The plot whose plant wakes up first, or -1. */
-export function mostUrgent(plots: readonly PlotView[]): number {
+/** Ticks by which another plant must win to take the lead: less than that nobody sees, and what the news say is rounded. */
+const CLEARLY = 10;
+
+/**
+ * The plot whose plant wakes up first, or -1. What is seen and what is heard both ask here. `kept`: the one that was in the
+ * lead, which stays there while no other clearly wins. Two that wake up together would take it from each other all the time.
+ */
+export function mostUrgent(plots: readonly PlotView[], kept = -1): number {
   let first = -1,
     least = Infinity;
   for (let i = 0; i < plots.length; i++) {
@@ -53,15 +62,19 @@ export function mostUrgent(plots: readonly PlotView[]): number {
     first = i;
     least = left;
   }
-  return first;
+  const still = kept in plots ? ticksLeft(plots[kept]) : Infinity;
+  return still < Infinity && still <= least + CLEARLY ? kept : first;
 }
 
 /** Whoever makes the sounds of the plant of a plot: a number that neither an enemy nor an input has. */
 export const wakerOf = (plot: number): number => -1e9 - plot;
 
-/** The beat of the ground, while it does each thing. The last one is its breath, which ends when it wakes up. */
+/**
+ * The beat of the ground, while it does each thing. The last one is its breath, which ends when it wakes up. At the start
+ * the call of its crop is enough: with four players there is almost always some plant like that.
+ */
 export const BEAT_SOUNDS: Readonly<Record<WakingAct, Cue>> = {
-  restless: 'wakingBeat',
+  restless: 'silent',
   rises: 'wakingRise',
   bursts: 'wakingLast',
   gathers: 'wakingGather',
@@ -77,6 +90,8 @@ export const WAKING = {
   patientDial: 'waking.patientDial',
   arrow: 'waking.arrow',
   petal: 'waking.petal',
+  /** What whoever has got there just in time reads. */
+  cheer: 'waking.cheer',
 } as const satisfies Record<string, ClipName>;
 
 /** Its last moment, in ticks: whoever pulls it out by then has been very close. */
@@ -86,16 +101,18 @@ const RELIEF: Flash = { radius: 60, color: 0xd8f08a, night: 0.8, halo: 0.3, up: 
 const TRIUMPH: Flash = { radius: 120, color: 0xffe9a0, night: 1, halo: 0.55, up: 4, seconds: 0.6 };
 /** Besides the harvest: what was going to wake up goes back to sleep. */
 export const SAVED: Act = {
-  show: (fx, x, y) => fx.flash(x, y, RELIEF),
+  show: (fx, x, y) => fx.sudden(x, y, RELIEF),
   clip: 'waking.saved',
+  ring: 'waking.savedRing',
   sound: 'saved',
 };
 export const JUST_IN_TIME: Act = {
   show(fx, x, y) {
     fx.jolt(2);
-    fx.flash(x, y, TRIUMPH);
+    fx.sudden(x, y, TRIUMPH);
   },
   clip: 'waking.justInTime',
+  ring: 'waking.justInTimeRing',
   sound: 'justInTime',
 };
 

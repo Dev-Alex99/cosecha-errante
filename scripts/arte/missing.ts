@@ -53,8 +53,10 @@ const ofName = (clip: string | null | undefined): string[] | null =>
   clip === null ? null : clip === undefined ? [] : [clip];
 
 /** One that depends on how much, for example, is asked with nothing and with a lot. */
-const ofAct = (act: Act): string[] | null =>
-  typeof act.clip === 'function' ? [act.clip(0), act.clip(99)] : ofName(act.clip);
+const ofAct = (act: Act): string[] | null => {
+  const clips = typeof act.clip === 'function' ? [act.clip(0), act.clip(99)] : ofName(act.clip);
+  return act.ring ? [...(clips ?? []), act.ring] : clips;
+};
 
 /** Everything that the cards give a look to: each state, each thing that goes over them and each event. */
 export function looks(): Look[] {
@@ -90,7 +92,7 @@ export function looks(): Look[] {
       { name } = CROPS[crop];
     each(name, clips);
     for (const what of ['rises', 'bursts', 'gathers'] as const) add(name, what, ofClip(waking[what]));
-    add(name, 'face', [waking.face]);
+    add(name, 'face', [waking.face, waking.ring]);
     for (const how of ['harvested', 'eaten', 'awaken'] as const) add(name, how, ofName(endings[how]));
     add(name, 'lie', ofClip(pickup.lie));
     add(name, 'last', ofClip(pickup.last));

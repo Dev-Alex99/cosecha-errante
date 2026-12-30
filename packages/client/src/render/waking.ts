@@ -1,21 +1,34 @@
 import { Container } from 'pixi.js';
-import { BED_PLOTS, PLOTS, Stage, TICK_RATE, type CropKind, type PlotView } from '@ce/shared';
+import { BED_PLOTS, PLOTS, Phase, Stage, TICK_RATE, type CropKind, type PlotView } from '@ce/shared';
 import { CROP_CARDS } from '../entities/index.ts';
-import { BEATS, WAKING, actOf, beatsGone, petalsOf, ticksLeft, urgency } from '../entities/waking.ts';
+import {
+  BEATS,
+  BREATH,
+  WAKING,
+  actOf,
+  beatsGone,
+  mostUrgent,
+  petalsOf,
+  ticksLeft,
+  urgency,
+} from '../entities/waking.ts';
 import { createStance, playOnce, type Clip, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
 import { signPlace, type Rect } from './framing.ts';
+import { hasSomeone, type Area } from '../veil.ts';
 import type { Scene } from './layers.ts';
 import { arrived, type FrameData } from './moment.ts';
 
 /** Ticks that a beat is seen in what is over the ground. */
 const PULSE = 7;
-/** Ticks that it takes to gather strength: the time in which everything goes back to it. */
-const BREATH = 0.7 * TICK_RATE;
 /** The dial of the one that wakes up first, by the seconds that are left, and that of the rest. */
 const HURRY = [0xff8a3c, 0xff8a3c, 0xffb347, 0xffcf5a] as const,
   CALM = 0xffe9a0,
   LATER = 0x9fb48c;
+
+/** How much of a dial is seen with somebody behind it, how far it reaches and how fast it changes, in times a second. */
+const THIN = { alpha: 0.35, half: 13, speed: 12 } as const;
+const NONE: readonly PlotView[] = [];
 
 /** Roots from a plot to the heart: how far they start, how far from it they end and what is between two of them. */
 const ROOTS = { from: 25, to: 32, every: 15 } as const;
@@ -41,7 +54,7 @@ class Trail {
       const aside = Math.sin(at * 0.19 + plot) * 5,
         part = 1 - at / far;
       this.roots.push({
-        figure: new Figure(scene.layers, scene.assets.sprite('px')),
+        figure: new Figure({ shadows: scene.layers.shadows, crowd: scene.layers.low }, scene.assets.sprite('px')),
         x: Math.round(x * part - (y / far) * aside),
         y: Math.round(y * part + (x / far) * aside),
         since: 0,
@@ -115,7 +128,10 @@ export class Waking {
   private readonly signs: Sign[];
   private readonly stance = createStance();
   private readonly place = { x: 0, y: 0, arrow: -1 };
+  private readonly area: Area = { left: 0, top: 0, right: 0, bottom: 0 };
   private drawnAt = 0;
+  /** Seconds since the last frame. */
+  private dt = 0;
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -146,18 +162,20 @@ export class Waking {
 
   /** Before the plants, which go by what is left. */
   draw(f: FrameData): void {
-    const { plots, a, b, t } = f,
-      { time } = this.scene;
-    const dt = Math.max(0, time - this.drawnAt);
+    const { a, b, t } = f,
+      { time } = this.scene,
+      now = arrived(f) ? b : a;
+    // Once the game has ended nothing wakes up: what was on its way goes back.
+    const plots = now.phase === Phase.Playing ? f.plots : NONE;
+    this.dt = Math.max(0, time - this.drawnAt);
     this.drawnAt = time;
     // What the plots say is of the last news that have arrived: some time has gone by since then.
-    const since = arrived(f) ? 0 : t * (b.tick - a.tick);
-    this.first = -1;
+    const since = now === b ? 0 : t * (b.tick - a.tick);
+    this.first = mostUrgent(plots, this.first);
     for (let i = 0; i < PLOTS.length; i++) {
       this.left[i] = i < plots.length ? Math.max(0, ticksLeft(plots[i]) - since) : Infinity;
-      if (this.left[i] < (this.left[this.first] ?? Infinity)) this.first = i;
+      this.drawOne(i, plots[i], this.dt);
     }
-    for (let i = 0; i < PLOTS.length; i++) this.drawOne(i, plots[i], dt);
   }
 
   private drawOne(i: number, plot: PlotView | undefined, dt: number): void {
@@ -215,13 +233,13 @@ export class Waking {
   }
 
   /** The dials, when everything else is in its place. `window`: the part of the world that is on the screen. */
-  drawSigns(plots: readonly PlotView[], window: Rect): void {
+  drawSigns(f: FrameData, window: Rect): void {
     const last = this.signs.length - 1;
     for (let i = 0; i < last; i++) {
-      if (i !== this.first && this.left[i] < Infinity) this.drawSign(this.signs[i], i, plots[i], window);
+      if (i !== this.first && this.left[i] < Infinity) this.drawSign(this.signs[i], i, f, window);
       else this.signs[i].all.visible = false;
     }
-    if (this.first >= 0) this.drawSign(this.signs[last], this.first, plots[this.first], window);
+    if (this.first >= 0) this.drawSign(this.signs[last], this.first, f, window);
     else this.signs[last].all.visible = false;
   }
 
@@ -233,7 +251,21 @@ export class Waking {
     return false;
   }
 
-  private drawSign(sign: Sign, i: number, plot: PlotView, window: Rect): void {
+  /** Whoever is behind it is seen through it: at once if it has just appeared, and otherwise little by little. */
+  private thin(sign: Sign, appears: boolean, x: number, y: number, f: FrameData): void {
+    const { area } = this;
+    area.left = x - THIN.half;
+    area.right = x + THIN.half;
+    area.top = y - THIN.half;
+    area.bottom = y + THIN.half;
+    const goal = hasSomeone(area, f) ? THIN.alpha : 1,
+      { alpha } = sign.all;
+    sign.all.alpha = appears ? goal : alpha + (goal - alpha) * Math.min(1, this.dt * THIN.speed);
+  }
+
+  private drawSign(sign: Sign, i: number, f: FrameData, window: Rect): void {
+    const plot = f.plots[i],
+      appears = !sign.all.visible;
     const { place, stance, scene } = this,
       { assets, calm, time, fx } = scene;
     const left = this.left[i],
@@ -243,6 +275,7 @@ export class Waking {
     signPlace(window, PLOTS[i].x, PLOTS[i].y, place);
     sign.all.visible = place.arrow < 0 || !this.isCovered(i);
     if (!sign.all.visible) return;
+    this.thin(sign, appears, place.x, place.y, f);
 
     const beat = (time - waker.beatAt) * TICK_RATE;
     const jump = first && !calm && beat < PULSE ? Math.round(Math.sin((beat / PULSE) * Math.PI) * 4) : 0;

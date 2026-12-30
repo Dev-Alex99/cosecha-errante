@@ -51,8 +51,8 @@ describe('con las mejoras de la granja', () => {
       'buena mano',
       GoodHand,
       restless,
-      [eventCard(Ev.Harvest, Crop.Chili), SAVED, eventCard(Ev.Bounty, Crop.Chili)],
-      [eventCard(Ev.Harvest, Crop.Chili), SAVED],
+      [eventCard(Ev.Harvest, Crop.Chili), eventCard(Ev.Bounty, Crop.Chili)],
+      [eventCard(Ev.Harvest, Crop.Chili)],
     ],
     [
       'ración generosa',
@@ -63,14 +63,16 @@ describe('con las mejoras de la granja', () => {
     ],
   ])('%s se ve al pulsar, una vez, y solo en quien la tiene', (_, upgrade, prepare, better, usual) => {
     const mine = having(upgrade, prepare);
+    // That the plant was saved is not of the upgrade, and waits for the server.
+    const shown = ({ shown }: Far): Act[] => shown.filter((act) => act !== SAVED);
     press(mine, Btn.Interact);
     expect(mine.shown).toEqual(better);
     mine.pass(ROUND);
-    expect([mine.shown, mine.undone]).toEqual([better, []]);
+    expect([shown(mine), mine.undone]).toEqual([better, []]);
     const theirs = having(upgrade, prepare, false);
     press(theirs, Btn.Interact);
     theirs.pass(ROUND);
-    expect([theirs.shown, theirs.undone]).toEqual([usual, []]);
+    expect([shown(theirs), theirs.undone]).toEqual([usual, []]);
   });
 
   it('la cosecha de quien tiene buena mano llega entera al almacén antes que la respuesta', () => {

@@ -16,19 +16,16 @@ import {
   computeStats,
   copyMover,
   createMover,
-  canBeHit,
   decodeSnapshot,
   launchFlight,
   nearestPlot,
   slingshot,
   goesOn,
-  hitReach,
   stepFlight,
   stepMover,
   unitsOf,
   type CropKind,
   type EnemyKind,
-  type EnemyView,
   type Farm,
   type GameEvent,
   type Mover,
@@ -45,7 +42,7 @@ import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
-import { JUST_IN_TIME, rescueOf } from './entities/waking.ts';
+import { JUST_IN_TIME } from './entities/waking.ts';
 import type { Hud } from './hud.ts';
 import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
@@ -58,6 +55,7 @@ import { listenFrom, play, prepare, silence } from './sound/audio.ts';
 import { RunNews } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
 import { StateSounds } from './sound/states.ts';
+import { touched } from './touched.ts';
 
 const E = keyName('interact');
 
@@ -198,6 +196,11 @@ export class Game {
     if (me) {
       this.reconcile(me, s, unseen);
       for (const seq of this.own.settle(s, me)) this.undo(seq);
+      if (!document.hidden)
+        for (const { act, e } of this.own.rescues.happened) {
+          this.perform(act, e.x, e.y, e.a);
+          if (act === JUST_IN_TIME) this.view.cheer(e, this.mover.y);
+        }
     }
     if (document.hidden) {
       this.queued = [];
@@ -286,7 +289,7 @@ export class Game {
     this.ghosts = this.ghosts.filter((g) => {
       stepFlight(g, g.pace);
       if (g.life <= ALMOST) return false;
-      const e = SHOTS[g.kind].land ? undefined : this.touched(g, s);
+      const e = SHOTS[g.kind].land ? undefined : touched(g, s);
       return !e || goesOn(g, e);
     });
   }
@@ -298,12 +301,6 @@ export class Game {
     if (pressed & Btn.Use && farm.stock[crop] === 0) return true;
     const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
     return (pressed & Btn.Interact) !== 0 && atMouth && (farm.stock[crop] === 0 || farm.food >= BEAST.foodMax - 1);
-  }
-
-  private touched({ x, y, struck }: Ghost, { enemies }: Snapshot): EnemyView | undefined {
-    for (const e of enemies.values())
-      if (e.id !== struck && canBeHit(e) && Math.hypot(e.x - x, e.y - y) < hitReach(e.kind)) return e;
-    return undefined;
   }
 
   /**
@@ -369,9 +366,8 @@ export class Game {
       play(soundOf(card, e.a), e);
     } else this.perform(card, e.x, e.y, e.a, seq);
     // The screen still shows the plant that has just been pulled out.
-    const rescue = rescueOf(this.plots, e);
-    if (rescue) this.perform(rescue, e.x, e.y, e.a, seq);
-    if (rescue === JUST_IN_TIME && seq !== undefined) this.hud.banner('¡Justo a tiempo!', 1);
+    const rescue = this.own.rescues.see(this.plots, e, seq);
+    if (rescue) this.perform(rescue, e.x, e.y, e.a);
     if (e.type === Ev.Hit && e.a > 0) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
     if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();

@@ -44,6 +44,8 @@ export function farAway({ mates = 0 } = {}) {
   const undone: number[] = [];
   const beds: number[] = [];
   const banners: string[] = [];
+  /** Where somebody was told that they got there just in time. */
+  const cheers: Spot[] = [];
   /** The enemies that a blow reached, by their kind. */
   const struck: number[] = [];
   /** How many times the link was given time: alone, that is what moves the game. */
@@ -81,6 +83,7 @@ export function farAway({ mates = 0 } = {}) {
     bedsOpen: (first: number) => void beds.push(first),
     undo: (seq: number) => void undone.push(seq),
     hurtShake() {},
+    cheer: ({ x, y }: Spot) => void cheers.push({ x, y }),
   };
   const hud = { update() {}, clear() {}, banner: (text: string) => void banners.push(text), tip() {}, hand() {} };
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
@@ -120,6 +123,7 @@ export function farAway({ mates = 0 } = {}) {
   return {
     host,
     banners,
+    cheers,
     game,
     link,
     connect,

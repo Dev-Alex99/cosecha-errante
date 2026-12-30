@@ -61,7 +61,6 @@ export const SOUND_NAMES = [
   'restlessCorn',
   'restlessChili',
   'restlessPumpkin',
-  'wakingBeat',
   'wakingRise',
   'wakingLast',
   'wakingGather',

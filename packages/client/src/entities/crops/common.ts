@@ -28,6 +28,7 @@ export const plantClips = (
     rises: play(`waking-${fruit}.rises`),
     bursts: play(`waking-${fruit}.bursts`),
     gathers: toBlow(`waking-${fruit}.gathers`),
+    ring: `waking-${fruit}.ring`,
     face: `waking-${fruit}.face`,
     color,
   },

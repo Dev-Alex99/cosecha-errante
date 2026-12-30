@@ -21,6 +21,8 @@ export interface Act {
    * for each `a`.
    */
   clip?: ClipName | null | ((a: number) => ClipName);
+  /** What crosses the floor with it. Whoever has asked for less movement does not see it. */
+  ring?: ClipName;
   /** What the beast does with its head meanwhile. */
   beast?: Reaction;
   /** Ticks that it waits to be seen and heard, only for what is known by comparing two snapshots. */
@@ -127,6 +129,8 @@ export interface WakingCard {
   rises: Clip;
   bursts: Clip;
   gathers: Clip;
+  /** What crosses the floor when it wakes up. */
+  ring: ClipName;
   /** Its fruit asleep, half awake and wide awake, for the dial that says how long is left. */
   face: ClipName;
   /** Of the light in the cracks, of what goes along the ground and of the tips of its roots. */

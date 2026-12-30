@@ -16,7 +16,7 @@ export interface Scenery {
 }
 
 /** A part of the world, in its units. */
-interface Area {
+export interface Area {
   left: number;
   top: number;
   right: number;
@@ -40,18 +40,25 @@ const FLIGHT = 15;
 const touches = (a: Area, x: number, y: number, half: number, up: number, down: number): boolean =>
   x + half > a.left && x - half < a.right && y + down > a.top && y - up < a.bottom;
 
-/** Whether there is something to play with in that part of the world. */
-export function isBusy(a: Area, { me, x, y, b }: Scenery): boolean {
+/** Whether a player, fallen or not, or an enemy is seen in that part of the world. */
+export function hasSomeone(a: Area, { me, x, y, b }: Scenery): boolean {
   if (touches(a, x, y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
   for (const p of b.players) if (p.id !== me && touches(a, p.x, p.y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
+  for (const e of b.enemies.values()) {
+    const { radius, flies } = ENEMIES[e.kind];
+    if (touches(a, e.x, e.y, radius * ENEMY.half, radius * ENEMY.up + (flies ? FLIGHT : 0), ENEMY.down)) return true;
+  }
+  return false;
+}
+
+/** Whether there is something to play with in that part of the world. */
+export function isBusy(a: Area, scenery: Scenery): boolean {
+  if (hasSomeone(a, scenery)) return true;
+  const { b } = scenery;
   for (let i = 0; i < b.plots.length; i++) {
     const { stage } = b.plots[i],
       up = stage === Stage.Restless ? WAKING_UP : stage === Stage.Empty ? BED.up : PLANT_UP;
     if (touches(a, PLOTS[i].x, PLOTS[i].y, BED.half, up, BED.down)) return true;
-  }
-  for (const e of b.enemies.values()) {
-    const { radius, flies } = ENEMIES[e.kind];
-    if (touches(a, e.x, e.y, radius * ENEMY.half, radius * ENEMY.up + (flies ? FLIGHT : 0), ENEMY.down)) return true;
   }
   for (const s of b.shots.values()) if (s.owner === NO_OWNER && touches(a, s.x, s.y, SHOT, SHOT, SHOT)) return true;
   for (const k of b.pickups.values()) if (touches(a, k.x, k.y, LOOT.half, LOOT.up, LOOT.down)) return true;

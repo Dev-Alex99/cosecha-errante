@@ -50,20 +50,7 @@ export const OF_WAKING = {
     },
   },
 
-  /** The ground beats twice, as a heart. A phone gives back only what is over 450 Hz. */
-  wakingBeat: {
-    ...BEAT,
-    gain: -1,
-    seconds: 0.36,
-    write({ knock, tone, pluck }) {
-      tone('sine', 96, 52, 0.2, 0.7);
-      knock(480, 0.26);
-      tone('sine', 82, 46, 0.2, 0.5, 0.15);
-      knock(420, 0.18, 0.15);
-      pluck(F4S, 0.3, 0.09);
-    },
-  },
-  /** It pushes: the soil creaks, and the string is tighter. */
+  /** The ground beats twice, as a heart, and it pushes: the soil creaks, and the string is tighter. */
   wakingRise: {
     ...BEAT,
     gain: -0.7,
@@ -113,10 +100,10 @@ export const OF_WAKING = {
     },
   },
 
-  /** The two strings that did not agree find their place. */
+  /** The two strings that did not agree find their place. It happens all the time, so it is quiet. */
   saved: {
     ...MELODY,
-    gain: 0,
+    gain: -5,
     seconds: 0.8,
     priority: 4,
     distance: SHELL,

@@ -5,6 +5,7 @@ import {
   Crop,
   Ev,
   PLOTS,
+  Phase,
   Stage,
   World,
   decodeSnapshot,
@@ -13,10 +14,12 @@ import {
   type CropKind,
   type Snapshot,
 } from '@ce/shared';
+import type { Act } from '../src/entities/card.ts';
+import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED, wakerOf } from '../src/entities/waking.ts';
 import { StateSounds } from '../src/sound/states.ts';
-import { ROUND, press, standing } from './far-away.ts';
+import { ROUND, press, standing, type Far } from './far-away.ts';
 import { RECIPES } from '../src/sound/synth.ts';
 
 const said = vi.hoisted((): { cue: string; from: Record<string, unknown> }[] => []);
@@ -61,14 +64,15 @@ describe('una planta inquieta', () => {
 
   it('late cada vez más deprisa y más fuerte, y acaba tomando aire', () => {
     const beats = listen([{ crop: Crop.Chili, left: 6 }]);
+    // Until it stands up its call is enough.
+    expect(beats[0].at).toBeCloseTo(6 - 4.1, 0);
     expect(beats.map(({ cue }) => cue)).toEqual([
-      'wakingBeat',
       ...Array(3).fill('wakingRise'),
       ...Array(4).fill('wakingLast'),
       'wakingGather',
     ]);
     const waits = beats.slice(1).map(({ at }, i) => at - beats[i].at);
-    expect(waits[0]).toBeGreaterThan(2 * waits.at(-2)!);
+    expect(waits[0]).toBeGreaterThan(1.8 * waits.at(-2)!);
     expect(beats.at(-1)!.at).toBeCloseTo(5.3, 0);
   });
 
@@ -76,7 +80,7 @@ describe('una planta inquieta', () => {
     const calls = Object.values(CROP_CARDS).map(({ sounds }) => sounds.restless);
     expect(new Set(calls).size).toBe(CROPS.length);
     const asked = [...calls, ...Object.values(BEAT_SOUNDS), SAVED.sound, JUST_IN_TIME.sound];
-    expect(asked.filter((cue) => !(String(cue) in RECIPES))).toEqual([]);
+    expect(asked.filter((cue) => !(String(cue) in RECIPES))).toEqual(['silent']);
   });
 
   it('si otra pasa a ser la primera, no late a destiempo: su llamada acaba de sonar', () => {
@@ -113,22 +117,120 @@ describe('una planta inquieta', () => {
     expect(new Set(beats.filter(({ at }) => at > 2).map(({ maker }) => maker))).toEqual(new Set([wakerOf(0)]));
     expect(gone).toContain(wakerOf(1));
   });
+
+  /** What is heard of the plants there are, as they are in that phase. */
+  function hears(plots: { crop: CropKind; left: number; patience?: number }[]) {
+    const w = new World(1);
+    w.addPlayer(0);
+    w.start();
+    w.enemies = [];
+    plots.forEach(({ crop, left, patience = 1 }, i) => {
+      w.plots[i] = { stage: Stage.Restless, crop, t: CROPS[crop].restless - left / patience, patience };
+    });
+    const sounds = new StateSounds();
+    const look = (): { cue: string; from: Record<string, unknown> }[] => {
+      const b = see(w);
+      said.length = 0;
+      sounds.update({ a: b, b, t: 1 }, 0);
+      return said.filter(({ cue }) => cue.startsWith('waking'));
+    };
+    return { w, sounds, look };
+  }
+
+  it('con dos que despiertan a la vez, late una sola de principio a fin', () => {
+    const { w, look } = hears([
+      { crop: Crop.Corn, left: 180 },
+      { crop: Crop.Pumpkin, left: 180, patience: 1.5 },
+    ]);
+    const makers: unknown[] = [];
+    for (let i = 0; i < 175; i++) {
+      makers.push(...look().map(({ from }) => from.maker));
+      w.step();
+    }
+    expect(makers).toHaveLength(8);
+    expect(new Set(makers).size).toBe(1);
+    expect(gone).toEqual([]);
+  });
+
+  it('se calla cuando la partida acaba, aunque el mundo siga', () => {
+    for (const phase of [Phase.Won, Phase.Lost, Phase.Lobby]) {
+      gone.length = 0;
+      const { w, look } = hears([{ crop: Crop.Corn, left: sec(2.3) }]);
+      look();
+      w.phase = phase;
+      w.plots[0].t += sec(0.8);
+      expect(look()).toEqual([]);
+      expect(gone).toEqual([wakerOf(0)]);
+    }
+  });
+
+  it('tras una pausa, el aire que tomaba sigue por donde iba', () => {
+    const { w, sounds, look } = hears([{ crop: Crop.Corn, left: sec(0.4) }]);
+    look();
+    expect(look()).toEqual([]);
+    sounds.resume();
+    const [{ cue, from }] = look();
+    expect(cue).toBe('wakingGather');
+    expect(from.late).toBeCloseTo(0.3, 1);
+    expect(look()).toEqual([]);
+    // A beat is over before anybody misses it.
+    w.plots[0].t -= sec(1);
+    look();
+    sounds.resume();
+    expect(look()).toEqual([]);
+  });
 });
 
-it('se celebra a quien llega justo a tiempo, una vez y al pulsar; lo de otro se ve, sin decirlo', () => {
-  const late = (w: World): void =>
-    void Object.assign(w.plots[0], { stage: Stage.Restless, crop: Crop.Corn, t: CROPS[Crop.Corn].restless - sec(1.7) });
-  const mine = standing(late);
-  press(mine, Btn.Interact);
-  expect(mine.shown).toContain(JUST_IN_TIME);
-  mine.pass(ROUND);
-  expect(mine.shown.filter((act) => act === JUST_IN_TIME)).toHaveLength(1);
-  expect(mine.banners).toEqual(['¡Justo a tiempo!']);
+describe('quien llega justo a tiempo', () => {
+  /** A plant that wakes up that long after the player has already seen all of the news. */
+  const about = (seconds: number) =>
+    standing((w) => {
+      const crop = Crop.Corn;
+      Object.assign(w.plots[0], { stage: Stage.Restless, crop, t: CROPS[crop].restless - sec(seconds) - ROUND });
+    });
+  const times = (far: Far, act: Act): number => far.shown.filter((one) => one === act).length;
 
-  const theirs = standing(late);
-  theirs.world.emit(Ev.Harvest, PLOTS[0].x, PLOTS[0].y, Crop.Corn);
-  theirs.world.plots[0].stage = Stage.Empty;
-  theirs.pass(ROUND);
-  expect(theirs.shown).toContain(JUST_IN_TIME);
-  expect(theirs.banners).toEqual([]);
+  it('ve la cosecha al pulsar, y se celebra, una vez, cuando el servidor lo confirma', () => {
+    const mine = about(1);
+    press(mine, Btn.Interact);
+    expect(mine.shown).toContain(cardOf({ type: Ev.Harvest, x: 0, y: 0, a: Crop.Corn, target: 0 }));
+    expect([times(mine, JUST_IN_TIME), mine.cheers]).toEqual([0, []]);
+    mine.pass(ROUND);
+    expect([times(mine, JUST_IN_TIME), mine.cheers]).toEqual([1, [PLOTS[0]]]);
+    // It would erase what else it says, such as where the next ones come from.
+    expect(mine.banners).toEqual([]);
+  });
+
+  it('si la planta ya había despertado cuando llegó la tecla, no se celebra nada', () => {
+    const mine = about(0.1);
+    press(mine, Btn.Interact);
+    mine.pass(ROUND);
+    expect(mine.world.enemies.length).toBeGreaterThan(0);
+    expect([times(mine, JUST_IN_TIME), times(mine, SAVED), mine.cheers]).toEqual([0, 0, []]);
+    expect(times(mine, cardOf({ type: Ev.Awaken, x: 0, y: 0, a: Crop.Corn, target: 0 }))).toBe(1);
+  });
+
+  it('con tiempo de sobra solo se cierra la tierra, y también lo dice el servidor', () => {
+    const mine = about(4);
+    press(mine, Btn.Interact);
+    expect(times(mine, SAVED)).toBe(0);
+    mine.pass(ROUND);
+    expect([times(mine, SAVED), times(mine, JUST_IN_TIME), mine.cheers]).toEqual([1, 0, []]);
+  });
+
+  it('en otra conexión no se celebra lo que se hizo en la de antes', () => {
+    const mine = about(1);
+    press(mine, Btn.Interact);
+    mine.connect();
+    mine.pass(ROUND);
+    expect([times(mine, JUST_IN_TIME), mine.cheers]).toEqual([0, []]);
+  });
+
+  it('lo de otro se ve, sin decirlo', () => {
+    const theirs = about(1);
+    theirs.world.emit(Ev.Harvest, PLOTS[0].x, PLOTS[0].y, Crop.Corn);
+    theirs.world.plots[0].stage = Stage.Empty;
+    theirs.pass(ROUND);
+    expect([times(theirs, JUST_IN_TIME), theirs.cheers]).toEqual([1, []]);
+  });
 });

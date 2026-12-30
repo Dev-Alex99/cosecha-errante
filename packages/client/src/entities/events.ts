@@ -45,8 +45,8 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
   },
   [Ev.Awaken]: {
     show(fx, x, y) {
-      fx.jolt(5);
-      fx.flash(x, y, WAKES);
+      fx.jolt(3);
+      fx.sudden(x, y, WAKES);
     },
     sound: (crop) => CROP_CARDS[crop as CropKind].sounds.awaken,
   },
@@ -112,7 +112,10 @@ const ENDED: ReadonlyMap<number, Readonly<Record<number, Act>>> = new Map(
     const how = ENDINGS[type];
     if (!how) return [];
     const card = EVENT_CARDS[type as keyof typeof EVENT_CARDS];
-    const each = Object.entries(CROP_CARDS).map(([crop, { endings }]) => [crop, { ...card, clip: endings[how] }]);
+    const each = Object.entries(CROP_CARDS).map(([crop, { endings, waking }]) => [
+      crop,
+      { ...card, clip: endings[how], ...(how === 'awaken' && { ring: waking.ring }) },
+    ]);
     return [[type, Object.fromEntries(each) as Record<number, Act>] as const];
   }),
 );

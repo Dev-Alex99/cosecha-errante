@@ -7,7 +7,7 @@ El propietario eligió el estilo «La savia» en una prueba (#149) y pidió que 
 - **DOM con lienzos pequeños, y nada en Pixi.** No suma llamadas de dibujo, y los biomas ya gastan muchas. Cada lienzo se pinta una vez y solo vuelve a pintarse al cambiar lo que dice.
 - **Cada píxel guarda cuándo nace.** Así crecer y marchitarse es copiar, y no volver a dibujar la curva en cada cuadro.
 - **Las cartas son una franja al pie, entre el tallo y los cultivos.** En la prueba tapaban media partida, y con ellas abiertas se sigue jugando. La cámara sigue a quien juega, así que por debajo solo queda el borde del caparazón.
-- **La vida son diez hojas,** y no las nueve de la prueba: una por cada décima parte, y se cuentan.
+- **La vida son diez hojas,** y no las nueve de la prueba: una por cada décima parte, y se cuentan. La última se marchita poco a poco: solo con hojas enteras, el primer golpe no se veía.
 
 ## Qué se descartó
 

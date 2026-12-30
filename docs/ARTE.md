@@ -190,9 +190,10 @@ Todo lo que se lee en pantalla sale de la bestia: raíces, hojas, flores y letra
 
 - **Lo que se lee es texto de la página,** nunca un dibujo. Un lienzo es adorno, y lo que dice en grande `#title` lo dice también `#banner` a quien escucha.
 - **Se pinta cuando cambia algo,** no en cada cuadro. Lo que se mueve siempre (la savia, el latido) lo mueve `style.css`, solo con `transform`.
-- **Cuánto queda no lo dice el color:** la parte seca de una raíz es más delgada, y una hoja que falta ya no está.
+- **Cuánto queda no lo dice el color:** la parte seca de una raíz es más delgada, y una hoja que falta ya no está. Con cualquier golpe cae algo: la última hoja se marchita antes de caer.
 - **Las flores de la interfaz no tienen cara.** La flor con cara es la de una planta que va a despertar.
-- **Las letras grandes son para los momentos:** la noche, el día, el bioma, el paso, la última noche y el amanecer. Lo que pasa en plena pelea va en texto, y lo que explica algo, en una hoja.
+- **Las letras grandes son para los momentos:** la noche, el día, el bioma, el paso, la última noche y el amanecer. Lo que pasa en plena pelea va en texto, y lo que explica algo, en una hoja. No llevan sombra de fondo, porque detrás se pelea, y donde no se leerían (`carve` devuelve `null`) lo dice el aviso.
+- **Un adorno que falla no para el juego:** lo que se dibuja con algo que no se sabe antes (una palabra, el tamaño de la ventana) va dentro de `adorn` (`living.ts`), que dice el error y sigue.
 - **Un píxel de la interfaz** mide `--px`, menos en ventanas bajas o estrechas. Para otro tamaño se cambia eso, no el dibujo.
 
 ## Antes de darlo por terminado

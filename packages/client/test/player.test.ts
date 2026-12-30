@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Library } from '../src/sound/library.ts';
 import type { Mixer } from '../src/sound/mixer.ts';
 import { Player, type Heard } from '../src/sound/player.ts';
+import type { Pressed } from '../src/sound/pressed.ts';
 import type { Loop, Sound } from '../src/sound/sounds.ts';
 import type { Reel } from '../src/sound/tape.ts';
 
@@ -85,7 +86,7 @@ beforeEach(() => {
   library = {
     sounds: { hit: SOUND, warn: SOUND, night: { ...SOUND, pack: 'night' } },
     loops: { calm: LOOP, combat: LOOP },
-    buffers: new Map([['start', {} as AudioBuffer]]),
+    buffers: new Map([['start', {} as Pressed]]),
     reels: new Map([['calm', reel('calm')]]),
     soundOf: (name) => library.sounds[name],
     onArrive() {},

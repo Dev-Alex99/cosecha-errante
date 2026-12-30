@@ -9,6 +9,7 @@ import {
   type SoundName,
 } from './sounds.ts';
 import { RECIPES, SAMPLE_RATE, STAND_IN, SYNTH, plan, synthesize } from './synth.ts';
+import { Pressed } from './pressed.ts';
 import type { Reel } from './tape.ts';
 
 /** A set of recorded sounds: what its manifest says, and the address of each file. */
@@ -29,7 +30,7 @@ type Sounds = Readonly<Partial<Record<SoundName, Sound>>>;
 /** Every sound there is, and those that have already arrived. Nothing here waits for a gesture of the player. */
 export class Library {
   /** Sounds, ready to be heard, by the name of their file. */
-  readonly buffers = new Map<string, AudioBuffer>();
+  readonly buffers = new Map<string, Pressed>();
   /** Loops, by the name of their file. */
   readonly reels = new Map<string, Reel>();
   /** What each one is like once everything has arrived. */
@@ -88,12 +89,18 @@ export class Library {
   }
 
   private async bring(file: string, how: Asking): Promise<void> {
-    if (file === SYNTH || file === STAND_IN) this.buffers.set(file, await synthesize(this.made[file]));
+    if (file === SYNTH || file === STAND_IN) this.press(file, await synthesize(this.made[file]));
     else if (this.loops[file]) this.reels.set(file, await this.wind(file, how));
-    else this.buffers.set(file, await this.decode(await this.download(await this.urlOf(file), how)));
+    else this.press(file, await this.decode(await this.download(await this.urlOf(file), how)));
     // Not every recorded sound has another in its place: the rest may take the whole game to come.
     if (this.made[STAND_IN].every((name) => this.buffers.has(this.sounds[name]!.pack))) this.buffers.delete(STAND_IN);
     this.onArrive(file);
+  }
+
+  private press(file: string, wave: AudioBuffer): void {
+    const sounds = Object.values(file === STAND_IN ? this.standIns : this.sounds);
+    const takes = sounds.flatMap(({ pack, takes: some }) => (pack === file ? some : []));
+    this.buffers.set(file, new Pressed(wave, takes));
   }
 
   private async wind(file: string, how: Asking): Promise<Reel> {

@@ -21,7 +21,7 @@ export const LIMITS = {
    * that it is no disaster, as in `medir`.
    */
   load: { max: 0.05, ci: 0.25 },
-  /** In MB, once decoded, at the worst moment: while the day turns into night, with every loop playing. */
+  /** In MB, at the worst moment: the day turns into night with every loop playing and the longest sounds at once. */
   memory: same(60),
 } as const satisfies Record<string, Limit>;
 
@@ -111,6 +111,17 @@ export async function readLoop(lab: SoundLab, file: string, loop: Loop) {
   };
 }
 
+/** What the voices take while they are heard, at most: as many as fit, the longest ones, each as often as it can. */
+export function unpacked({ sounds }: Pick<SoundLab['loaded'], 'sounds'>): number {
+  const longest = Object.values(sounds)
+    .flatMap(({ takes, voices }) =>
+      Array.from({ length: Math.min(voices, MAX_VOICES) }, () => Math.max(...takes.map(([, seconds]) => seconds))),
+    )
+    .toSorted((a, b) => b - a)
+    .slice(0, MAX_VOICES);
+  return longest.reduce((sum, seconds) => sum + seconds, 0) * RATE * Float32Array.BYTES_PER_ELEMENT;
+}
+
 /** As many voices as fit, all of them long. */
 export function crowd(lab: SoundLab, seconds: number): Order[] {
   const [name, sound] = Object.entries(lab.loaded.sounds).toSorted(
@@ -147,8 +158,12 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const checks: Check[] = [];
   const say = (ok: boolean, text: string): void => void checks.push({ ok, text });
   const { sounds, loops, files, reels } = lab.loaded;
-  const waves = new Map(await Promise.all(files.map(async (file) => [file, await lab.file(file)] as const)));
-  let memory = [...waves.values()].flat().reduce((sum, { byteLength }) => sum + byteLength, 0);
+  const waves = new Map(
+    await Promise.all(Object.keys(files).map(async (file) => [file, await lab.file(file)] as const)),
+  );
+  const kept = Object.values(files).reduce((sum, bytes) => sum + bytes, 0),
+    heard = unpacked(lab.loaded);
+  let playing = 0;
 
   for (const [name, { pack, takes, gain }] of Object.entries(sounds)) {
     const wave = waves.get(pack);
@@ -175,20 +190,20 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
     );
   }
   // Together: nearly all of it is waiting for the browser to decode them.
-  const read = await Promise.all(
+  const wound = await Promise.all(
     Object.entries(loops).map(async ([file, loop]) => ({
       file,
       loop,
-      heard: reels[file] ? await readLoop(lab, file, loop) : null,
+      read: reels[file] ? await readLoop(lab, file, loop) : null,
     })),
   );
-  for (const { file, loop, heard } of read) {
-    if (!heard) {
+  for (const { file, loop, read } of wound) {
+    if (!read) {
       say(false, `${file}: no ha llegado`);
       continue;
     }
-    const { wave, join, bytes } = heard;
-    memory += bytes;
+    const { wave, join, bytes } = read;
+    playing += bytes;
     say(
       within(join, limitOf(LIMITS.join)),
       `${file.padEnd(14)} bucle de ${one(loop.seconds)} s en ${reels[file].parts.length} partes · ` +
@@ -209,10 +224,11 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
     `${MAX_VOICES} voces a la vez: pico de ${one(peak)} dB, como mucho ${limitOf(LIMITS.peak)}`,
   );
   say(within(load, limitOf(LIMITS.load)), `${MAX_VOICES} voces a la vez: ${one(load * 100)}% de un núcleo`);
-  memory /= 1e6;
+  const memory = (kept + playing + heard) / 1e6;
   say(
     within(memory, limitOf(LIMITS.memory)),
-    `${one(memory)} de ${limitOf(LIMITS.memory)} MB en memoria al anochecer, con todos los bucles sonando`,
+    `${one(memory)} de ${limitOf(LIMITS.memory)} MB en memoria al anochecer: ${one(kept / 1e6)} de sonidos guardados, ` +
+      `${one(playing / 1e6)} de bucles y ${one(heard / 1e6)} de lo que puede estar sonando`,
   );
 
   const warnings = (['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn'] as const).filter((n) => sounds[n]);

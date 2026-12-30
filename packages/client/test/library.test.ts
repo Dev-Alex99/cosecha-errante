@@ -3,9 +3,16 @@ import { Library, type RecordedSet } from '../src/sound/library.ts';
 import type { Loop, Sound } from '../src/sound/sounds.ts';
 import { STAND_IN, SYNTH } from '../src/sound/synth.ts';
 
+/** What the browser gives of any file, as far as it matters here. */
+const WAVE = vi.hoisted(() => ({
+  sampleRate: 10,
+  length: 100,
+  numberOfChannels: 1,
+  getChannelData: () => new Float32Array(100),
+}));
 vi.mock('../src/sound/synth.ts', async (original) => ({
   ...(await original<typeof import('../src/sound/synth.ts')>()),
-  synthesize: () => Promise.resolve({ made: true }),
+  synthesize: () => Promise.resolve(WAVE),
 }));
 
 const HIT: Sound = {
@@ -78,7 +85,7 @@ beforeEach(() => {
       decodeAudioData(bytes: ArrayBuffer) {
         const text = new TextDecoder().decode(bytes);
         if (text === 'probe' && !opus) return Promise.reject(new Error('no opus'));
-        return Promise.resolve({ text, duration: text === 'probe' && silent ? 0 : 4 });
+        return Promise.resolve({ ...WAVE, text, duration: text === 'probe' && silent ? 0 : 4 });
       }
     },
   );
@@ -156,7 +163,7 @@ it('sin sonidos grabados no se descarga nada; con todos, el juego no hace ningun
 it('mientras un sonido grabado no llega se oye el que hace el juego, que luego se olvida', async () => {
   const library = new Library(set({ hit: HIT, boom: { ...HIT, pack: 'night' }, victory: { ...HIT, pack: 'night' } }));
   await library.prepare(['menu']);
-  expect(library.buffers.has(STAND_IN)).toBe(true);
+  expect(library.buffers.get(STAND_IN)!.bytes).toBeGreaterThan(0);
   expect(library.soundOf('hit')).toEqual(HIT);
   expect(library.soundOf('boom')).toMatchObject({ pack: STAND_IN });
   // The game does not make this one: until its file is here, nothing is heard.
@@ -222,4 +229,14 @@ it('un bucle que no mide lo que dicen sus partes no se usa', async () => {
   await loaded;
   expect(library.reels.size).toBe(0);
   expect(vi.mocked(console.warn)).toHaveBeenCalledTimes(3);
+});
+
+it('de cada archivo solo guarda lo que sus sonidos usan', async () => {
+  const library = new Library(set());
+  await library.load();
+  const second = 10 * Int16Array.BYTES_PER_ELEMENT;
+  expect(library.buffers.get('start')!.bytes).toBeGreaterThanOrEqual(second);
+  expect(library.buffers.get('start')!.bytes).toBeLessThan(second * 1.5);
+  expect(library.buffers.get('night')!.bytes).toBe(0);
+  expect(library.buffers.get(SYNTH)!.bytes).toBeGreaterThan(second);
 });

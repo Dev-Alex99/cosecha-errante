@@ -24,8 +24,8 @@ export type Order = { at: number } & (
 export interface Loaded {
   sounds: Partial<Record<SoundName, Sound>>;
   loops: Record<string, Loop>;
-  /** Every file of sounds that arrived. */
-  files: string[];
+  /** Every file of sounds that arrived, and what it takes in memory. */
+  files: Record<string, number>;
   /** Every loop that arrived: its parts in the format of this browser, and what it takes while it waits. */
   reels: Record<string, { parts: Part[]; bytes: number }>;
 }
@@ -58,7 +58,7 @@ export async function openLibrary(set: RecordedSet | null): Promise<Loaded> {
   return {
     sounds: { ...sounds },
     loops: { ...loops },
-    files: [...buffers.keys()],
+    files: Object.fromEntries([...buffers].map(([file, { bytes }]) => [file, bytes])),
     reels: Object.fromEntries(
       [...reels].map(([file, { parts }]) => [
         file,
@@ -101,11 +101,26 @@ export async function renderMix(
   return { data, channels: parts.length, took };
 }
 
-/** The wave of a file, or of one part of a loop, as the browser decodes it. */
+/** The wave of one part of a loop, as the browser decodes it, or of a file: its takes, and silence between them. */
 export async function readFile(file: string, part: number): Promise<Wave> {
   const { buffers, reels } = window.__library!;
-  const buffer = buffers.get(file) ?? (await reels.get(file)!.decode(part));
-  const parts = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  const { sounds } = window.__library!;
+  let parts: Float32Array<ArrayBuffer>[] = [];
+  const pressed = buffers.get(file);
+  if (pressed) {
+    const takes = Object.values(sounds).flatMap(({ pack, takes: some }) => (pack === file ? some : []));
+    const wave = new Float32Array(Math.ceil(Math.max(...takes.map(([from, long]) => from + long)) * 48_000) + 1);
+    for (const [from, long] of takes) {
+      const { buffer, offset } = pressed.cut(from, long)!;
+      const start = Math.round(offset * 48_000),
+        length = Math.round(long * 48_000);
+      wave.set(buffer.getChannelData(0).subarray(start, start + length), Math.round(from * 48_000));
+    }
+    parts = [wave];
+  } else {
+    const buffer = await reels.get(file)!.decode(part);
+    parts = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  }
   const data = await new Promise<string>((resolve) => {
     const reader = new FileReader();
     reader.onload = () => resolve((reader.result as string).split(',')[1]);

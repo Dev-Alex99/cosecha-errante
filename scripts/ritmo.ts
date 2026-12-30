@@ -15,8 +15,8 @@ const show = ({ tick, again }: Cost): string =>
 try {
   const { values } = parseArgs({ options: { contra: { type: 'string' } } });
   if (values.contra !== undefined)
-    console.log(`${show(measureCost(extract(findCommit(values.contra))))} · ${values.contra}`);
-  const cost = measureCost(SHARED);
+    console.log(`${show(await measureCost(extract(findCommit(values.contra))))} · ${values.contra}`);
+  const cost = await measureCost(SHARED);
   const notices = costNotices(cost);
   console.log(`${notices.length === 0 ? 'ok ' : ''}${show(cost)}`);
   for (const notice of notices) console.log(notice);

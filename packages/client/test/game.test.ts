@@ -486,7 +486,7 @@ it('el bancal de quien entra a mitad se abre a la vista de todos, y se dice', ()
   beds.length = 0;
   host.join();
   deliver(12);
-  expect(beds).toEqual([6]);
+  expect(beds).toEqual([5]);
   expect(banners).toEqual(['¡Más manos, más huerto!']);
   expect(heard).toContain('bed');
 });

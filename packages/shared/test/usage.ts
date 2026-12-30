@@ -59,6 +59,8 @@ export interface Usage {
    * pressing anything. And the part that they do something with someone else who also does, at less than `NEAR`.
    */
   idle: number;
+  /** The same as `idle`, by night. */
+  idleAtNight: number;
   together: number;
 }
 
@@ -108,10 +110,12 @@ export function measure(w: World): Usage {
     sap: 0,
     upgrades: 0,
     idle: 0,
+    idleAtNight: 0,
     together: 0,
   };
-  /** Ticks by day of all the players, and the last one at which each did something. */
+  /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
+  const night = { all: 0, idle: 0 };
   const active = new Map<number, number>();
 
   /** The enemies, the last time their life was counted. */
@@ -159,6 +163,12 @@ export function measure(w: World): Usage {
   const spend = (): void => {
     const here = [...w.players.values()].filter((p) => !p.absent && !p.downed);
     const busy = here.filter(({ id }) => w.tick - (active.get(id) ?? 0) < STILL).map(({ mover }) => mover);
+    if (w.night) {
+      night.all += here.length;
+      night.idle += here.length - busy.length;
+      usage.idleAtNight = night.idle / Math.max(1, night.all);
+      return;
+    }
     const beside = busy.filter((a) => busy.some((b) => a !== b && Math.hypot(a.x - b.x, a.y - b.y) < NEAR));
     day.all += here.length;
     day.idle += here.length - busy.length;
@@ -184,7 +194,7 @@ export function measure(w: World): Usage {
     const { beastHp } = w;
     const hurries = w.haste > 0 && w.walkSpeed() > 0;
     const dying = w.pickups.filter(({ life }) => life <= 1).map(({ id }) => id);
-    if (!w.night) spend();
+    spend();
     const falls = [...w.players.values()].map((p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }));
     step();
     if (!playing) return;

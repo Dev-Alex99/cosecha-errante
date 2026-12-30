@@ -9,7 +9,7 @@ import { packedClips } from './packed.ts';
 
 const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
 /** Of the path to each bed that opens, two steps. */
-const trails = [4, 5, 6, 7].map((bed) => ({ x: bed, y: 0, steps: [new Texture(), new Texture()] }));
+const trails = [4, 5, 6].map((bed) => ({ x: bed, y: 0, steps: [new Texture(), new Texture()] }));
 const assets = { sprite: () => new Texture(), clip: (name: string) => clips.get(name), trails };
 
 // One that is drawn frame by frame, and one that is still an image.
@@ -82,30 +82,30 @@ describe('un bancal que se abre', () => {
 
   it('no está hasta que hace falta, y quien llega después lo encuentra ya hecho', () => {
     const { see } = scenery();
-    expect(see(0, many(12))).toMatchObject({ paths: [-1, -1, -1, -1], soils: upTo(12), hems: 0, breaking: 0 });
-    expect(see(1, many(18))).toMatchObject({ paths: [1, 1, -1, -1], soils: upTo(18), hems: 4, breaking: 0 });
+    expect(see(0, many(12))).toMatchObject({ paths: [-1, -1, -1], soils: upTo(12), hems: 0, breaking: 0 });
+    expect(see(1, many(18))).toMatchObject({ paths: [1, 1, -1], soils: upTo(18), hems: 4, breaking: 0 });
     // Another game, with fewer.
-    expect(see(2, many(12))).toMatchObject({ paths: [-1, -1, -1, -1], soils: upTo(12), hems: 0 });
+    expect(see(2, many(12))).toMatchObject({ paths: [-1, -1, -1], soils: upTo(12), hems: 0 });
   });
 
   it('primero el camino, después la tierra de cada parcela y al final lo que brota', () => {
     const { farm, see } = scenery();
     farm.open(4);
     const now = (ticks: number) => see(ticks, many(18));
-    expect(now(0.1)).toMatchObject({ paths: [0, -1, -1, -1], soils: upTo(12), hems: 0, breaking: 0 });
+    expect(now(0.1)).toMatchObject({ paths: [0, -1, -1], soils: upTo(12), hems: 0, breaking: 0 });
     expect(now(BED.trail - 0.5).paths[0]).toBe(1);
     // The earth swells before it opens.
     expect(now(BED.after[0] + BREAKS - 0.5)).toMatchObject({ soils: upTo(12) });
     expect(now(BED.after[0] + BREAKS - 0.5).breaking).toBeGreaterThan(0);
     expect(now(BED.after[0] + BREAKS + 0.1).soils).toEqual(upTo(13));
     expect(now(BED.after[2] + BREAKS + 0.1).soils).toEqual(expect.arrayContaining(upTo(15)));
-    expect(now(90)).toMatchObject({ paths: [1, 1, -1, -1], soils: upTo(18), hems: 4, breaking: 0 });
+    expect(now(90)).toMatchObject({ paths: [1, 1, -1], soils: upTo(18), hems: 4, breaking: 0 });
   });
 
   it('el segundo espera su turno, y lo que ya se ha plantado se ve en su tierra', () => {
     const { farm, see } = scenery();
     farm.open(4);
-    expect(see(BED_EVERY - 0.5, many(18)).paths).toEqual([expect.any(Number), -1, -1, -1]);
+    expect(see(BED_EVERY - 0.5, many(18)).paths).toEqual([expect.any(Number), -1, -1]);
     expect(see(BED_EVERY + 0.5, many(18)).paths[1]).toBe(0);
     const plots = many(18);
     plots[17] = { ...EMPTY, stage: Stage.Dry };

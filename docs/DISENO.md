@@ -21,11 +21,11 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | La honda es débil | 5 de daño | Con ella sola se ganaba sin mirar la granja |
 | El almacén es pequeño y común | 10 unidades | Guardar deja de ser gratis: o se dispara, o se da de comer, o se pierde |
 | Lo que no cabe cae al suelo | 25 s; parpadea los 5 últimos | Una cosecha de más se puede salvar, si alguien hace sitio a tiempo |
-| La bestia come más con más gente | 2 / 2,7 / 3,2 / 3,6 por segundo con 1 a 4 | Más manos cosechan más, y la comida no debe sobrar |
-| Pocas parcelas | 12, cuatro bancales de tres | Qué plantar pasa a ser una elección |
+| La bestia come más con más gente | 2 / 3,2 / 4 / 4,8 por segundo con 1 a 4 | Más manos y más parcelas dan más, y la comida no debe sobrar |
+| Pocas parcelas | 12 / 15 / 18 / 21 con 1 a 4, en bancales de tres | Qué plantar pasa a ser una elección. [Un bancal más por cada persona](#los-bancales-un-huerto-que-crece-con-el-equipo) |
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
 | Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
-| La noche depende de cuántos juegan | × 0,61 / 2,57 / 2,57 / 3,65 | Un equipo se reparte el trabajo y dispara a la vez |
+| La noche depende de cuántos juegan | × 0,49 / 1 / 1,5 / 2 | En la normal, a cada persona le tocan los mismos enemigos que jugando solo |
 | Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
 **Quien está ausente no cuenta** para el hambre, y para la noche solo en parte: de los enemigos que habrían venido por él, en nidos o por el borde, viene el 55% si estuvo durante el día. Así, que alguien pierda la conexión no hunde al equipo, y esconderse cada noche para que vengan menos no sale a cuenta.
@@ -33,6 +33,13 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 **Ningún instante decide la noche.** Los enemigos de una noche dependen de cuánto trabajó cada uno ese día y de cuánto rato está esa noche; faltar al principio quita menos que faltar al final. Quien llega ya de día trae su nido, lejos de todos, y si alguien se va, los nidos cerrados guardan menos. Los enemigos son tan duros como el equipo que trabajó el día, aunque alguien se esconda mientras salen. Lo que ya salió de un nido no se devuelve.
 
 **Cada cultivo sirve para algo distinto.** El maíz da muchas unidades y ocupa el almacén; la calabaza es la despensa, mucha comida en un solo hueco, y lenta; el chile alimenta poco para lo que tarda, y vale por lo que quema y por la prisa que da.
+
+## Los bancales: un huerto que crece con el equipo
+Con las mismas 12 parcelas para todos, cuatro personas tenían tres cada una y la mitad más de enemigos por cabeza que jugando solas. Ahora cada persona que juega trae un bancal de tres.
+
+- **Se abren a la vista de todos,** al zarpar y también a mitad de la partida, cuando entra alguien: la hierba se pisa hasta hacerse camino, la tierra se levanta parcela a parcela y en las puntas brotan matas.
+- **No se cierran si alguien se va:** lo que crece ahí sigue siendo del equipo. Otra travesía empieza con los de quienes la juegan. Quien está ausente no abre ninguno hasta que vuelve.
+- **Están entre el corazón y los nidos,** en el hueco de arriba, el de abajo y el del oeste: a la vista de todos, sin tapar el corazón, los caminos ni el anillo donde salen los nidos.
 
 ## La bestia nota lo que come
 Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos mejores armas, que además son lo único que abre nidos, valen también para otra cosa si se las come:
@@ -77,7 +84,7 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 **Pausa.** Con Escape, quien juega solo detiene la partida entera. En una sala el juego sigue, y quien mira el menú se queda quieto donde está.
 
 **Qué se busca**, medido con bots (`pnpm equilibrio`):
-- Un equipo que no se coordina gana más o menos la mitad de las veces en la dificultad normal, y no pierde antes de la noche 2.
+- En la dificultad normal, quien juega solo y sin plan (`medio`) gana entre el 60 y el 75% de las veces. A un equipo le tocan por persona los mismos enemigos, y con más manos gana más. La dificultad está en la alta.
 - Ninguna regla fija gana más que mirar la situación, e ignorar la granja pierde. Se compara en la alta: en la normal, un equipo coordinado gana casi siempre con cualquier regla.
 
 ## Ritmo

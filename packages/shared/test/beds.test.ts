@@ -49,9 +49,9 @@ function work(host: GameHost, id: number, plot: number, crop: number = Crop.Corn
 describe('how many beds there are', () => {
   it.each([
     [1, 12],
-    [2, 18],
-    [3, 21],
-    [4, 24],
+    [2, 15],
+    [3, 18],
+    [4, 21],
   ])('a team of %i starts with %i plots, all of them empty', (players, plots) => {
     const host = hostWith(players);
     // Before the start there are only those that every game has: the rest open in front of everybody.
@@ -72,33 +72,33 @@ describe('how many beds there are', () => {
     const host = playing(1);
     work(host, 0, 2);
     host.join();
-    expect(plotsOf(host)).toBe(18);
+    expect(plotsOf(host)).toBe(15);
     expect(host.world.plots[2].stage).toBe(Stage.Dry);
     host.world.night = true;
     host.join();
-    expect(plotsOf(host)).toBe(21);
+    expect(plotsOf(host)).toBe(18);
   });
 
   it('those of whoever leaves stay with what grows in them, and whoever comes in later finds them', () => {
     const host = playing(2);
     host.step();
-    work(host, 1, 15, Crop.Chili);
+    work(host, 1, 13, Crop.Chili);
     host.leave(1);
-    expect(plotsOf(host)).toBe(18);
-    expect(host.world.plots[15]).toMatchObject({ stage: Stage.Dry, crop: Crop.Chili });
+    expect(plotsOf(host)).toBe(15);
+    expect(host.world.plots[13]).toMatchObject({ stage: Stage.Dry, crop: Crop.Chili });
     host.join();
-    expect(plotsOf(host)).toBe(18);
-    expect(host.world.plots[15].stage).toBe(Stage.Dry);
+    expect(plotsOf(host)).toBe(15);
+    expect(host.world.plots[13].stage).toBe(Stage.Dry);
   });
 
   it('losing the connection and coming back opens and closes none', () => {
     const host = playing(3);
     host.step();
     host.setAbsent(2, true);
-    expect(seen(host).plots).toHaveLength(21);
+    expect(seen(host).plots).toHaveLength(18);
     host.setAbsent(2, false);
     host.reconnect(2);
-    expect(seen(host, 2).plots).toHaveLength(21);
+    expect(seen(host, 2).plots).toHaveLength(18);
   });
 
   it('a seat with nobody in it at the start opens none until its player is there', () => {
@@ -107,7 +107,7 @@ describe('how many beds there are', () => {
     host.command(0, { t: 'start' });
     expect(plotsOf(host)).toBe(12);
     host.setAbsent(1, false);
-    expect(plotsOf(host)).toBe(18);
+    expect(plotsOf(host)).toBe(15);
   });
 
   it('coming and going before the start leaves nothing open', () => {
@@ -120,18 +120,18 @@ describe('how many beds there are', () => {
   it('another game has those of the team that plays it', () => {
     const host = playing(4);
     host.step();
-    work(host, 0, 20);
+    work(host, 0, 19);
     host.leave(3);
     host.leave(2);
-    expect(plotsOf(host)).toBe(24);
+    expect(plotsOf(host)).toBe(21);
     host.world.phase = Phase.Lost;
     host.command(0, { t: 'restart' });
-    expect(plotsOf(host)).toBe(18);
+    expect(plotsOf(host)).toBe(15);
     expect(host.world.plots.every(({ stage }) => stage === Stage.Empty)).toBe(true);
     host.world.phase = Phase.Won;
     host.join();
     host.command(0, { t: 'restart' });
-    expect(plotsOf(host)).toBe(21);
+    expect(plotsOf(host)).toBe(18);
   });
 });
 
@@ -152,12 +152,12 @@ describe('a bed that is not open', () => {
     const { world: w } = playing(4);
     w.step();
     w.enemies = [];
-    w.plots[23] = { stage: Stage.Growing, crop: Crop.Corn, t: 0 };
-    const locust = w.spawnEnemy(EnemyKind.Locust, PLOTS[23].x + 30, PLOTS[23].y)!;
+    w.plots[20] = { stage: Stage.Growing, crop: Crop.Corn, t: 0 };
+    const locust = w.spawnEnemy(EnemyKind.Locust, PLOTS[20].x + 30, PLOTS[20].y)!;
     locust.cooldown = 0;
     for (const p of w.players.values()) Object.assign(p.mover, { x: -200, y: 0 });
-    for (let i = 0; i < sec(6) && w.plots[23].stage !== Stage.Empty; i++) w.step();
-    expect(w.plots[23].stage).toBe(Stage.Empty);
+    for (let i = 0; i < sec(6) && w.plots[20].stage !== Stage.Empty; i++) w.step();
+    expect(w.plots[20].stage).toBe(Stage.Empty);
   });
 });
 

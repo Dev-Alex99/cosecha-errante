@@ -323,12 +323,12 @@ describe('snapshot', () => {
   });
 
   it('el más lleno que se ha visto ocupa unos 1.070 bytes, y no crece sin que se note', () => {
-    expect(sizeWith(FULL)).toBeLessThanOrEqual(1072);
+    expect(sizeWith(FULL)).toBeLessThanOrEqual(1067);
   });
 
   it('no lleva ni un byte de más', () => {
-    // 3 bits are left over without any shot.
-    expect([1, 2, 3, 4].map((projectiles) => sizeWith({ projectiles }) - sizeWith({}))).toEqual([7, 14, 20, 27]);
+    // No bit is left over without any shot.
+    expect([1, 2, 3, 4].map((projectiles) => sizeWith({ projectiles }) - sizeWith({}))).toEqual([7, 14, 21, 27]);
   });
 
   it('uno que falla a medias no estropea el siguiente', () => {

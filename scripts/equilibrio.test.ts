@@ -85,7 +85,9 @@ describe('the balance report', () => {
       failed.filter((r) => r.strategy === strategy && r.players === players).map((r) => r.metric);
     for (const players of [1, 2, 3, 4])
       expect(of('medio', players)).toEqual(expect.arrayContaining(['victorias', 'segundos', 'vidaBestia', 'bajas']));
-    for (const players of [2, 3, 4]) expect(of('aLoMismo', players)).toEqual(['victorias']);
+    // The beginners win so little that standing still does not lose many more, but the farm shows it.
+    for (const players of [1, 2, 3, 4])
+      expect(of('aLoMismo', players)).toEqual(expect.arrayContaining(['bajas', 'despertadas']));
   });
 
   it('judges every metric by its band, on both sides, and only those with a band', () => {

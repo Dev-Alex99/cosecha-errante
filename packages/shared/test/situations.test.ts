@@ -4,7 +4,7 @@ import { GAMES, recordGame, type GameSetup } from './games.ts';
 import { SITUATIONS, situationsOf } from './situations.ts';
 
 /** Between them they go through everything today. If that changes, the test only takes longer. */
-const FIRST = ['chaos 3 5', 'crowd 3 4', 'away 4 4', 'crowd 4 3', 'team 2 1', 'chaos 1 1', 'crowd 4 8', 'away 2 1'];
+const FIRST = ['chaos 3 5', 'crowd 3 4', 'away 2 5', 'crowd 4 3', 'team 2 1', 'chaos 1 1', 'crowd 4 10', 'away 2 1'];
 
 it('the games of `pnpm repetir --contra` go through every situation', { timeout: 60_000 }, () => {
   const missing = new Set(SITUATIONS);

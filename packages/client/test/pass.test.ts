@@ -108,17 +108,20 @@ describe('el amanecer con el que se gana', () => {
     expect(changesBetween(see(won), see(won, slam)).map(({ act }) => act)).not.toContain(pass.sunned);
   });
 
-  it('el sol sale, crece y se va, y los de la puerta se quedan', () => {
-    let lit: { x: number; light: Light }[] = [];
+  it.each([false, true])('el sol sale y se va, y los de la puerta se quedan (menos movimiento: %s)', (calm) => {
+    let lit: { x: number; light: Light; part: number }[] = [],
+      petals = 0;
     const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
     const scene = {
       assets: { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name)! },
-      lights: { add: (x: number, _: number, light: Light) => void lit.push({ x, light: { ...light } }) },
+      lights: {
+        add: (x: number, _: number, light: Light, __ = 1, part = 1) => void lit.push({ x, light: { ...light }, part }),
+      },
       layers: new Layers(),
-      fx: { add() {} },
+      fx: { add: () => (petals += 1) },
       time: 0,
     } as unknown as Scene;
-    const land = new Pass(scene);
+    const land = new Pass(scene, calm);
     const night = { ...at(1, Leg.LastNight), night: true };
     const won = see({ ...night, phase: Phase.Won });
     /** How far that of the sky reaches after some more time. */
@@ -130,9 +133,16 @@ describe('el amanecer con el que se gana', () => {
     land.draw(1, see(night), 0);
     expect(reach(SUNRISE.from / 2)).toBe(0);
     expect(lit).toEqual([]);
-    const [early, late] = [reach(SUNRISE.from), reach(1)];
+    const brightness = (): number => lit.find(({ light }) => light.color === SUNRISE.light.color)!.part;
+    const early = reach(SUNRISE.from),
+      dim = brightness(),
+      late = reach(1);
     expect(early).toBeGreaterThanOrEqual(SUNRISE.radius[0]);
-    expect(late).toBeGreaterThan(early);
+    // It sweeps the shell, or it is all there from the start and only gets brighter.
+    expect(brightness()).toBeGreaterThan(dim);
+    expect(late > early).toBe(!calm);
+    expect(late).toBeGreaterThanOrEqual(early);
+    expect(petals > 0).toBe(!calm);
     expect(reach(SUNRISE.fades[0] + SUNRISE.fades[1])).toBe(0);
     // One on each side of the way out.
     expect(lit.map(({ x }) => x)).toEqual(GATE.map(([x]) => x));

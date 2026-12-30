@@ -25,10 +25,13 @@ export class Pass {
   private petal = 0;
   private dressed = false;
   private readonly scene: Scene;
+  /** For whoever asked for less motion: the light of the dawn appears where it is, and no petals fly. */
+  private readonly calm: boolean;
 
   /** Over the land, and under the beast. */
-  constructor(scene: Scene) {
+  constructor(scene: Scene, calm: boolean) {
     this.scene = scene;
+    this.calm = calm;
     const { assets, layers } = scene;
     const nothing = assets.sprite('px');
     const all = CRAGS.map(([x, y]) => ({ x, y, sprite: crisp(addSprite(layers.land, nothing)) }));
@@ -71,11 +74,12 @@ export class Pass {
     if (!won) return;
     const part = Math.min(1, Math.max(0, (this.risen - SUNRISE.from) / SUNRISE.lasts));
     if (part === 0) return;
-    this.sun.radius = lerp(SUNRISE.radius[0], SUNRISE.radius[1], part);
+    this.sun.radius = lerp(SUNRISE.radius[0], SUNRISE.radius[1], this.calm ? 1 : part);
     const [from, lasts] = SUNRISE.fades,
       left = 1 - Math.max(0, this.risen - from) / lasts;
-    if (left > 0) lights.add(SUNRISE.at.x + ahead, SUNRISE.at.y, this.sun, 1, Math.min(1, part * 3, left));
-    this.throwPetals(dt);
+    if (left > 0)
+      lights.add(SUNRISE.at.x + ahead, SUNRISE.at.y, this.sun, 1, Math.min(1, part * (this.calm ? 1 : 3), left));
+    if (!this.calm) this.throwPetals(dt);
   }
 
   private drawGates(near: boolean, ahead: number): void {

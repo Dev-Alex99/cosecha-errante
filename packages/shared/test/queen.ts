@@ -1,8 +1,9 @@
 import { AWAKENED, ENEMIES, EnemyKind, QUEEN, type Enemy, type World } from '../src/index.ts';
+import { hypot } from '../src/hypot.ts';
 
 // What the bots know of the Queen.
 
-const distance = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
+const distance = (a: { x: number; y: number }, b: { x: number; y: number }): number => hypot(a.x - b.x, a.y - b.y);
 
 export const isQueen = ({ kind }: Enemy): boolean => kind === EnemyKind.NestQueen;
 /** An awakened plant that goes for her. */

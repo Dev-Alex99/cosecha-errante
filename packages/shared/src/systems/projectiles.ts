@@ -5,7 +5,7 @@ import { stepFlight } from '../movement.ts';
 import type { World } from '../world.ts';
 import { vulnerable } from './players.ts';
 import { walk } from './walk.ts';
-import { isWithin } from '../hypot.ts';
+import { hypot, isWithin } from '../hypot.ts';
 
 /**
  * How near the middle of an enemy a shot has to be to hit it. The client asks the same for those that it shows without
@@ -33,7 +33,7 @@ export function goesOn(
 function hurtsBoss(w: World, s: Projectile): boolean {
   for (const e of w.enemies) {
     const def = ENEMIES[e.kind];
-    if (def.family !== 'boss' || !canBeHit(e) || Math.hypot(e.x - s.x, e.y - s.y) >= hitReach(e.kind)) continue;
+    if (def.family !== 'boss' || !canBeHit(e) || hypot(e.x - s.x, e.y - s.y) >= hitReach(e.kind)) continue;
     w.hurtEnemy(e, s.damage + def.armour, s.vx, s.vy, 0, NO_OWNER);
     return true;
   }

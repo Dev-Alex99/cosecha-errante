@@ -1,5 +1,6 @@
 import { BED_PLOTS, HEART_RADIUS, NIGHT_TICKS, PLOTS, Stage, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
+import { hypot } from '../../hypot.ts';
 import type { World } from '../../world.ts';
 import type { BossDef } from '../defs.ts';
 import { biteHeart, enter, moveTo, strikeAround } from './moves.ts';
@@ -52,7 +53,7 @@ export function tastiest({ plots }: Pick<World, 'plots'>, { x, y }: { x: number;
     for (let i = bed; i < bed + BED_PLOTS; i++) {
       if (!canEat(plots[i])) continue;
       count++;
-      const d = Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
+      const d = hypot(PLOTS[i].x - x, PLOTS[i].y - y);
       if (d < near) [near, first] = [d, i];
     }
     const worth = count * QUEEN.lure - near;
@@ -64,7 +65,7 @@ export function tastiest({ plots }: Pick<World, 'plots'>, { x, y }: { x: number;
 /** Whether somebody she would strike is near. Once the night is over, people no longer stop her, but plants do. */
 const isCrowded = (w: World, e: Enemy): boolean =>
   (!isDone(w) && w.nearestPlayer(e.x, e.y).d < QUEEN.near) ||
-  w.enemies.some((o) => w.defOf(o).family === 'awakened' && Math.hypot(o.x - e.x, o.y - e.y) < QUEEN.near);
+  w.enemies.some((o) => w.defOf(o).family === 'awakened' && hypot(o.x - e.x, o.y - e.y) < QUEEN.near);
 
 /** For good after the length of any other night, so that nobody can make the last one longer by feeding her and the beast. */
 const isDone = ({ clock }: World): boolean => clock >= NIGHT_TICKS;
@@ -129,7 +130,7 @@ export const nestQueen: BossDef<State> = {
       w.emit(Ev.Slam, e.x, e.y, 1);
       strikeAround(w, e, QUEEN.slam);
       for (const o of w.targets())
-        if (w.defOf(o).family === 'awakened' && Math.hypot(o.x - e.x, o.y - e.y) < QUEEN.slam + w.defOf(o).radius)
+        if (w.defOf(o).family === 'awakened' && hypot(o.x - e.x, o.y - e.y) < QUEEN.slam + w.defOf(o).radius)
           w.hurtEnemy(o, QUEEN.crushes, o.x - e.x, o.y - e.y, 160, NO_OWNER);
       return;
     }
@@ -144,7 +145,7 @@ export const nestQueen: BossDef<State> = {
     if (e.state === 'eat') return eat(w, e);
     if (e.cooldown === 0 && isCrowded(w, e)) return enter(e, 'raise');
     if (plot < 0) {
-      if (Math.hypot(e.x, e.y) > HEART_RADIUS + nestQueen.radius + 3) moveTo(w, e, 0, 0);
+      if (hypot(e.x, e.y) > HEART_RADIUS + nestQueen.radius + 3) moveTo(w, e, 0, 0);
       else if (e.cooldown === 0) enter(e, 'gape');
       return;
     }
@@ -156,7 +157,7 @@ export const nestQueen: BossDef<State> = {
 
 /** Whether she has that plot under her jaws. */
 const isAt = ({ x, y }: Enemy, plot: number): boolean =>
-  Math.hypot(PLOTS[plot].x - x, PLOTS[plot].y - QUEEN.behind - y) <= QUEEN.reach;
+  hypot(PLOTS[plot].x - x, PLOTS[plot].y - QUEEN.behind - y) <= QUEEN.reach;
 
 /** `brood` counts the times she has. */
 function hide(e: Enemy<State>): void {

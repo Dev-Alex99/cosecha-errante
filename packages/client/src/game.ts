@@ -346,9 +346,14 @@ export class Game {
     }
   }
 
+  /** What is still to be seen of the game says nothing over how it has ended. */
+  private get isOver(): boolean {
+    return this.phase === Phase.Won || this.phase === Phase.Lost;
+  }
+
   /** What changed without an event. */
   private reveal({ act, x, y, a, born, beds, news, tip }: Change, tick: number): void {
-    this.bedNews.tell(this.view, this.hud, { beds, news, tip }, tick);
+    this.bedNews.tell(this.view, this.hud, this.isOver ? { beds } : { beds, news, tip }, tick);
     if (born !== undefined) this.view.enemyBorn(born);
     this.view.show(act, x, y, a);
     play(soundOf(act, a), { x, y, maker: born });
@@ -367,7 +372,7 @@ export class Game {
     if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
     const news = newsOf(e, this.latest?.night ?? false);
-    if (news) this.hud.banner(...news);
+    if (news && !this.isOver) this.hud.banner(...news);
   }
 
   /**

@@ -69,10 +69,20 @@ async function open(tabs: OpenBrowser['tabs'], { size }: Options) {
   return { page, cdp };
 }
 
-/**
- * Every frame from the moment when the game says the next biome until the last of the one before is out of the screen:
- * its drawings arrive, they are painted, they go to the graphics card and both are drawn at once.
- */
+/** The game says that the beast walks there, and its drawings arrive, are painted and go to the graphics card. */
+async function arrive(session: Session, server: ScenarioServer, to: BiomeId): Promise<void> {
+  server.sail(to);
+  const limit = performance.now() + PATIENCE.arrives;
+  // Who brings it and who paints it follow the real clock.
+  for (;;) {
+    await session.advance(FRAME_MS);
+    if (await session.evaluate((id) => window.__ce!.view.countries!.get(id) !== null, to)) return;
+    if (performance.now() > limit) throw new Error('el bioma no llega');
+    await sleep(FRAME_MS / 2);
+  }
+}
+
+/** Every frame from that moment until the last of the biome before is out of the screen: both are drawn at once. */
 const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<Frame[]> =>
   visit(opened, from, async ({ session, server, page }) => {
     await page.mouse.down();
@@ -81,15 +91,7 @@ const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<Frame[]
     await page.evaluate(() => window.__meter.start(true));
     await session.advance(FRAME_MS * 2);
     await page.evaluate(() => window.__meter.start(true));
-    server.sail(to);
-    const limit = performance.now() + PATIENCE.arrives;
-    // Who brings it and who paints it follow the real clock.
-    for (;;) {
-      await session.advance(FRAME_MS);
-      if (await page.evaluate((id) => window.__ce!.view.countries!.get(id) !== null, to)) break;
-      if (performance.now() > limit) throw new Error('el bioma no llega');
-      await sleep(FRAME_MS / 2);
-    }
+    await arrive(session, server, to);
     const crosses = (): Promise<boolean> => page.evaluate(() => window.__ce!.view.scenery.crosses);
     await session.advance(FRAME_MS * 4);
     if (!(await crosses())) throw new Error('la bestia no pasa al otro bioma');
@@ -98,6 +100,22 @@ const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<Frame[]
       await session.advance(500);
     }
     return page.evaluate(() => window.__meter.stop());
+  });
+
+/**
+ * The longest that the game is stopped by something that is not a frame while a biome arrives. Apart from `cross`, which
+ * waits for the graphics card in each frame: here it has to be busy, as when people play, or asking it for something
+ * would look cheap.
+ */
+const stops = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<number> =>
+  visit(opened, from, async ({ session, server, page }) => {
+    await session.advance(PLAY_MS.before);
+    await page.evaluate(() => {
+      window.__meter.start(false);
+      window.__meter.watch();
+    });
+    await arrive(session, server, to);
+    return page.evaluate(() => window.__meter.blocked());
   });
 
 /** What it costs to draw each biome with the load of `estres`, and to go from each one to the next. */
@@ -121,14 +139,21 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
       );
     for (const [i, [name, from]] of all.entries()) {
       const [next, to] = all[(i + 1) % all.length];
-      const times: Frame[][] = [];
-      for (let time = 0; time < TIMES; time++) times.push(await cross(opened, from, to));
-      const longest = times.map((frames) => Math.max(...frames.map(({ image }) => image)));
-      const crossing = {
-        crossing: { value: Math.min(...longest), note: `cada vez: ${longest.map((ms) => ms.toFixed(1)).join(' y ')}` },
-        draws: { value: Math.max(...times.flat().map(({ draws }) => draws)) },
+      const crossings: Frame[][] = [],
+        arrivals: number[] = [];
+      for (let time = 0; time < TIMES; time++) {
+        crossings.push(await cross(opened, from, to));
+        arrivals.push(await stops(opened, from, to));
+      }
+      const longest = crossings.map((frames) => Math.max(...frames.map(({ image }) => image)));
+      const note = (each: number[]): string => `cada vez: ${each.map((ms) => ms.toFixed(1)).join(' y ')}`;
+      const measures = {
+        crossing: { value: Math.min(...longest), note: note(longest) },
+        // The worst one: what the game waits for depends on what the graphics card has to do then.
+        arrival: { value: Math.max(...arrivals), note: note(arrivals) },
+        draws: { value: Math.max(...crossings.flat().map(({ draws }) => draws)) },
       };
-      stages.push({ name: `de ${name} a ${next}`, verdicts: judge(crossing, false) });
+      stages.push({ name: `de ${name} a ${next}`, verdicts: judge(measures, false) });
     }
     return { renderer, stages };
   } finally {

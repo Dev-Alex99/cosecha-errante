@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import {
-  GameHost,
+  RecordedHost,
   Phase,
   SEAT_GRACE_MS,
   TICK_RATE,
@@ -43,7 +43,7 @@ class Room {
   readonly code: string;
   /** Address of whoever created it. */
   readonly openedFrom: string;
-  readonly host = new GameHost(SNAPSHOT_EVERY, () => randomInt(2 ** 32));
+  readonly host = new RecordedHost(SNAPSHOT_EVERY, () => randomInt(2 ** 32));
   readonly members = new Map<number, Member>();
   /** The last time somebody was playing, or when the room was opened. */
   playedAt: number;

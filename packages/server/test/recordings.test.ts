@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { GameHost, PROTOCOL_VERSION, Replay, World, encodeInput, type ServerMessage } from '@ce/shared';
+import { RecordedHost, PROTOCOL_VERSION, Replay, World, encodeInput, type ServerMessage } from '@ce/shared';
 import type { Client } from '../src/connection.ts';
 import type { LogEvent } from '../src/log.ts';
 import { codeVersion, readRecording, recordingSaver } from '../src/recordings.ts';
@@ -93,7 +93,7 @@ it('if the file cannot be written, the log says so and the players still hear ab
 });
 
 it('keeps the last 50 files and never touches those of others', () => {
-  const { recording } = new GameHost(2, () => 1);
+  const { recording } = new RecordedHost(2, () => 1);
   const save = recordingSaver(dir, 'abc123', (event) => log.push(event));
   writeFileSync(join(dir, 'notes.json'), '');
   const paths = Array.from({ length: 52 }, () => save(recording)!);

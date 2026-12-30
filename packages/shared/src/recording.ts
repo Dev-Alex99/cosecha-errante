@@ -1,6 +1,7 @@
 import type { Difficulty, Route } from './config.ts';
 import type { BoonId, UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
+import { GameHost } from './host.ts';
 import { decodeSnapshot, encodeSnapshot, type Snapshot } from './snapshot.ts';
 import { World } from './world.ts';
 
@@ -253,5 +254,17 @@ export class Replay {
     this.held.set(seat, input);
     // The world does not look at the number of an input: it only serves the queue of the host.
     return { seq: 0, ...input };
+  }
+}
+
+/** That of the server: each of its games can be played again. The page does not record, and does not download this. */
+export class RecordedHost extends GameHost {
+  protected override newWorld(seed: number, tick: number): World {
+    return new RecordedWorld(seed, tick, this.snapshotEvery);
+  }
+
+  /** The current game, from its lobby or its restart. Null if a tool put another world in place of the recorded one. */
+  get recording(): Recording | null {
+    return this.world instanceof RecordedWorld ? this.world.recording : null;
   }
 }

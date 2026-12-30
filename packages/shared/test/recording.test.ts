@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DRAWN,
-  GameHost,
+  RecordedHost,
   Phase,
   RECORDING_LIMIT,
   RecordedWorld,
@@ -110,7 +110,7 @@ describe('a recorded game', () => {
 
   it('keeps every value an input can have', () => {
     const seen: PlayerInput[] = [];
-    const host = new GameHost(1, () => 1);
+    const host = new RecordedHost(1, () => 1);
     host.join();
     const extremes = [
       input({ mx: -128, my: 127, ax: -32768, ay: 32767, buttons: 255, crop: 255 }),
@@ -137,7 +137,7 @@ describe('a recorded game', () => {
 
   it('starts again after a restart, with the seats that are taken', () => {
     let seed = 10;
-    const host = new GameHost(2, () => seed++);
+    const host = new RecordedHost(2, () => seed++);
     host.join();
     host.join();
     host.command(0, { t: 'start' });
@@ -165,7 +165,7 @@ describe('a recorded game', () => {
   });
 
   it('has what the players ask for, with its value', () => {
-    const host = new GameHost(1, () => 3);
+    const host = new RecordedHost(1, () => 3);
     for (let i = 0; i < 3; i++) host.join();
     const offer = (w: World): void => {
       for (const p of w.players.values()) p.offer = [Upgrade.Trial];
@@ -199,7 +199,7 @@ describe('a recorded game', () => {
       return 1;
     });
     try {
-      const host = new GameHost(2, () => 3);
+      const host = new RecordedHost(2, () => 3);
       host.join();
       host.command(0, { t: 'start' });
       expect(() => {
@@ -216,7 +216,7 @@ describe('a recorded game', () => {
   });
 
   it('uses bounded memory, says that the end is missing and still replays up to there', () => {
-    const host = new GameHost(1, () => 3);
+    const host = new RecordedHost(1, () => 3);
     for (let i = 0; i < 4; i++) host.join();
     // The worst case: every part of every input changes, all the time.
     for (let seq = 1; host.recording!.complete; seq += 100) {
@@ -242,7 +242,7 @@ describe('a recorded game', () => {
   });
 
   it('is not offered when a tool changed the world for another one', () => {
-    const host = new GameHost(1, () => 3);
+    const host = new RecordedHost(1, () => 3);
     expect(host.recording).not.toBeNull();
     host.world = new World(3);
     expect(host.recording).toBeNull();

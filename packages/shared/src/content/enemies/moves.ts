@@ -2,7 +2,7 @@ import { AWAKENED, BEAST, DT, HEART_RADIUS, LANTERNS, LANTERN_REACH, PLAYER, for
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import type { EnemyState, ShotBirth } from '../defs.ts';
-import { hypot } from '../../hypot.ts';
+import { hypot, isWithin } from '../../hypot.ts';
 
 // What several enemies do. What only one does is in its own file.
 
@@ -30,7 +30,7 @@ export function recover<State extends string>(e: Enemy<State | Common>): void {
 function pace(w: World, e: Enemy): number {
   const { dazzle } = w.shell();
   if (dazzle === 0 || w.defOf(e).family !== 'parasite') return 1;
-  return LANTERNS.some(({ x, y }) => Math.hypot(e.x - x, e.y - y) < LANTERN_REACH) ? 1 - dazzle : 1;
+  return LANTERNS.some(({ x, y }) => isWithin(e.x - x, e.y - y, LANTERN_REACH)) ? 1 - dazzle : 1;
 }
 
 export function moveTo(w: World, e: Enemy, x: number, y: number): void {

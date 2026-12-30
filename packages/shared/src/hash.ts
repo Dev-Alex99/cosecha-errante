@@ -136,6 +136,9 @@ const world = record<World>({
   distance: number,
   leg: number,
   sap: number,
+  boons: list(number),
+  choice: list(number),
+  compost: number,
   stock: list(number),
   players: list(
     record({
@@ -166,9 +169,11 @@ const world = record<World>({
       kills: number,
       upgrades: list(number),
       offer: list(number),
+      // Nobody has said any: not the first one.
+      vote: (h, value) => h.mix(value ?? -1),
     }),
   ),
-  plots: list(record({ stage: number, crop: number, t: number, patience: number })),
+  plots: list(record({ stage: number, crop: number, t: number, patience: number, compost: number })),
   enemies: list(
     record({
       id: number,

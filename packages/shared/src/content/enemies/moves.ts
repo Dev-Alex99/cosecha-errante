@@ -1,4 +1,4 @@
-import { AWAKENED, BEAST, DT, HEART_RADIUS, PLAYER, forTeam, sec } from '../../config.ts';
+import { AWAKENED, BEAST, DT, HEART_RADIUS, LANTERNS, LANTERN_REACH, PLAYER, forTeam, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import type { EnemyState, ShotBirth } from '../defs.ts';
@@ -26,12 +26,19 @@ export function recover<State extends string>(e: Enemy<State | Common>): void {
   if (e.state === 'strike' && e.age >= COMMON.strike.ticks) enter(e, 'walk');
 }
 
+/** A parasite does not see well next to a lantern that is alive. The awakened plants are used to them. */
+function pace(w: World, e: Enemy): number {
+  const { dazzle } = w.shell();
+  if (dazzle === 0 || w.defOf(e).family !== 'parasite') return 1;
+  return LANTERNS.some(({ x, y }) => Math.hypot(e.x - x, e.y - y) < LANTERN_REACH) ? 1 - dazzle : 1;
+}
+
 export function moveTo(w: World, e: Enemy, x: number, y: number): void {
   const dx = x - e.x,
     dy = y - e.y,
     d = hypot(dx, dy);
   if (d < 0.5) return;
-  const v = (w.defOf(e).speed * DT) / d;
+  const v = (w.defOf(e).speed * pace(w, e) * DT) / d;
   e.x += dx * v;
   e.y += dy * v;
 }
@@ -64,7 +71,8 @@ export function attackHeart<State extends string>(w: World, e: Enemy<State | Com
 }
 
 function biteHeart(w: World, damage: number): void {
-  w.hurtBeast(damage * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers()));
+  const { bark } = w.shell();
+  w.hurtBeast(damage * (1 - bark) * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers()));
   w.emit(Ev.HeartHurt, 0, 0, 0);
 }
 

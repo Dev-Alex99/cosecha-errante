@@ -1,0 +1,35 @@
+import { BARN, BARN_MOST } from './config.ts';
+import { BOONS, type BoonId } from './content/index.ts';
+
+/** What the shell has different for the whole team. What each player has is in stats.ts. */
+export interface ShellStats {
+  /** Units that fit in the store. */
+  barn: number;
+  /** Beds besides those that come with the players. */
+  beds: number;
+  /** Part of its speed that a parasite loses next to a lantern. */
+  dazzle: number;
+  /** Part of each bite at the heart that does nothing. */
+  bark: number;
+  /** Plants that get compost each day: the first ones. */
+  compost: number;
+  /** Plots to each side that the water reaches too, in the same bed. */
+  spill: number;
+}
+
+const START: Readonly<ShellStats> = { barn: BARN, beds: 0, dazzle: 0, bark: 0, compost: 0, spill: 0 };
+const NAMES = Object.keys(START) as (keyof ShellStats)[];
+
+/** It is asked for many times in every tick, and a list never changes: whoever chooses one makes a new list. */
+const known = new WeakMap<readonly BoonId[], Readonly<ShellStats>>();
+
+/** The only place that knows what the shell can do, and how big the store is. The server and the client ask it the same. */
+export function computeShell(boons: readonly BoonId[]): Readonly<ShellStats> {
+  const before = known.get(boons);
+  if (before) return before;
+  const shell = { ...START };
+  for (const id of boons) for (const name of NAMES) shell[name] += BOONS[id].adds[name] ?? 0;
+  shell.barn = Math.min(BARN_MOST, shell.barn);
+  known.set(boons, shell);
+  return shell;
+}

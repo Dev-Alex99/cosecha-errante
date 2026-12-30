@@ -8,7 +8,6 @@ import {
   PLAYER,
   PLOTS_OPEN,
   ROUTE,
-  Stage,
   roomIn,
   sec,
   type Route,
@@ -20,6 +19,7 @@ import {
   LOOT,
   canBeHit,
   type BiomeId,
+  type BoonId,
   type CropKind,
   type EnemyDef,
   type EnemyKind,
@@ -41,14 +41,16 @@ import {
 } from './entities.ts';
 import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
+import { computeShell, type ShellStats } from './shell.ts';
 import { computeStats, type PlayerStats } from './stats.ts';
 import { stepAssaults } from './systems/assaults.ts';
 import { isContent, stepBeast } from './systems/beast.ts';
 import { biomeOn } from './systems/biomes.ts';
+import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
-import { stepPlots } from './systems/plots.ts';
+import { emptyPlot, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
 import { stepSunrise } from './systems/sunrise.ts';
@@ -79,15 +81,16 @@ export class World {
   leg: Leg = Leg.Road;
   /** Collected by the team since the start: see `SAP`. */
   sap = 0;
+  /** What the team has chosen for the shell. `computeShell` says what it changes. */
+  boons: readonly BoonId[] = [];
+  /** What the team can choose now: one of these. Nothing when there is nothing to choose. */
+  choice: BoonId[] = [];
+  /** Plants that will still get compost this day. */
+  compost = 0;
   stock: number[] = CROPS.map((crop) => crop.start);
   readonly players = new Map<number, Player>();
   /** Those that are open, in the order of `PLOTS`. */
-  readonly plots: Plot[] = Array.from({ length: PLOTS_OPEN[0] }, () => ({
-    stage: Stage.Empty,
-    crop: 0,
-    t: 0,
-    patience: 1,
-  }));
+  readonly plots: Plot[] = Array.from({ length: PLOTS_OPEN[0] }, emptyPlot);
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
   pickups: Pickup[] = [];
@@ -111,7 +114,9 @@ export class World {
 
   addPlayer(id: number): Player {
     const left = this.bodies.pop();
-    const p: Player = left ? { ...left, id, kills: 0, moving: false, absent: false } : this.createPlayer(id);
+    const p: Player = left
+      ? { ...left, id, kills: 0, moving: false, absent: false, vote: null }
+      : this.createPlayer(id);
     this.changeTeam(() => this.players.set(id, p));
     // As many as the team has opened, also while nobody was in that body.
     offerUpgrade(this, p);
@@ -139,6 +144,7 @@ export class World {
       kills: 0,
       upgrades: [],
       offer: [],
+      vote: null,
     };
   }
 
@@ -196,6 +202,12 @@ export class World {
     offerUpgrade(this, p);
   }
 
+  /** What one player wants for the team, out of `choice`. The last one they say is the one that counts. */
+  vote(id: number, boon: BoonId): void {
+    const p = this.players.get(id);
+    if (p && this.choice.includes(boon)) p.vote = boon;
+  }
+
   applyInput(id: number, input: PlayerInput): void {
     const p = this.players.get(id);
     if (p && !p.absent) act(this, p, input);
@@ -209,6 +221,7 @@ export class World {
     if (this.phase !== Phase.Playing) return;
     stepClock(this, this.wave);
     if (this.phase !== Phase.Playing) return;
+    stepBoons(this);
     stepPlots(this);
     if (this.leg === Leg.LastNight) stepAssaults(this, this.wave);
     else stepSpawns(this, this.wave);
@@ -227,6 +240,10 @@ export class World {
   /** Those of a player, by their id. Of whoever is no longer in the game, the ones everybody starts with. */
   statsOf(id: number): PlayerStats {
     return computeStats(this.players.get(id)?.upgrades ?? []);
+  }
+
+  shell(): Readonly<ShellStats> {
+    return computeShell(this.boons);
   }
 
   /** Whom a blow can hit now. A weapon looks for them here, never in `enemies`. */
@@ -253,7 +270,7 @@ export class World {
 
   /** Units that still fit in the store. */
   room(): number {
-    return roomIn(this.stock);
+    return roomIn(this.stock, this.shell().barn);
   }
 
   walkSpeed(): number {

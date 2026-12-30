@@ -163,7 +163,7 @@ describe('las plantas en cada bioma', () => {
   function plant(route: Route, stage: number, t = 0): GameHost {
     const host = sail({ route });
     Object.assign(host.world, { enemies: [], clock: 0, ...PLAIN });
-    host.world.plots[0] = { stage, crop: Crop.Corn, t, patience: 1 };
+    host.world.plots[0] = { stage, crop: Crop.Corn, t, patience: 1, compost: false };
     return host;
   }
   /** Ticks until the plant leaves that stage, with the beast always the same. */
@@ -214,7 +214,7 @@ describe('las plantas en cada bioma', () => {
       const host = sail({ seed });
       const w = host.world;
       const half = Math.round(corn[rule] / 2);
-      w.plots[0] = { stage, crop: Crop.Corn, t: half, patience: 1 };
+      w.plots[0] = { stage, crop: Crop.Corn, t: half, patience: 1, compost: false };
       dawn(host);
       expect(w.biome).toBe(biome);
       // The plants grow after the clock: that tick is already of the new day.

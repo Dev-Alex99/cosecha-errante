@@ -54,6 +54,8 @@ export interface PlotView {
   progress: number;
   /** It will stay restless for longer: whoever watered it has the upgrade. */
   patient: boolean;
+  /** It grows faster. Once it is ripe, nothing is left of it. */
+  compost: boolean;
 }
 
 /** Todo lo que se ve en un momento. Cada uno es completo: no hay deltas que se puedan desincronizar. */
@@ -139,6 +141,10 @@ function listWithIds<T extends { id: number }>(items: readonly T[], write: (item
   });
 }
 
+/** The stages of a plant with compost go after those of `Stage`: there was room, and a bit for each plot is not worth it. */
+const WITH_COMPOST = 4;
+const isYoung = (stage: number): boolean => stage === Stage.Dry || stage === Stage.Growing;
+
 const stageTicks = (stage: number, crop: CropKind): number => {
   const { grow, ripe, restless } = CROPS[crop];
   return stage === Stage.Growing ? grow : stage === Stage.Ripe ? ripe : restless;
@@ -188,7 +194,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   }
   out.put(w.plots.length, PLOT_COUNT);
   for (const pl of w.plots) {
-    out.put(pl.stage, STAGE);
+    out.put(pl.compost && isYoung(pl.stage) ? pl.stage + WITH_COMPOST : pl.stage, STAGE);
     out.put(pl.crop, CROP);
     // What woke up or was eaten leaves nothing behind.
     out.put(pl.stage >= Stage.Growing && pl.patience > 1 ? 1 : 0, 1);
@@ -313,8 +319,9 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     });
   }
   for (let n = take(PLOT_COUNT); n > 0; n--) {
-    const [stage, crop, patient] = [take(STAGE), take(CROP) as CropKind, flag()];
-    s.plots.push({ stage, crop, patient, progress: u8() / 255 });
+    const [written, crop, patient] = [take(STAGE), take(CROP) as CropKind, flag()];
+    const compost = written > Stage.Restless;
+    s.plots.push({ stage: compost ? written - WITH_COMPOST : written, crop, patient, compost, progress: u8() / 255 });
   }
   s.enemies = listWithIds((id) => {
     const kind = take(KIND) as EnemyKind;

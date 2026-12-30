@@ -1,0 +1,50 @@
+import { DAY_TICKS, NIGHT_TICKS, PLOTS, Stage, sec } from './config.ts';
+import { Boon, EnemyKind } from './content/index.ts';
+import { fallNight, fillStore, place, plantAll, startWithBeds, surround, type Scenario } from './scenario-parts.ts';
+
+const { Tick, Wasp, Locust } = EnemyKind;
+
+/** Those of `SCENARIOS` about what the team gets for the shell when it outlives a night. */
+export const OF_SHELL = {
+  /** A night that ends half a second later: whoever plays, alone, chooses something for the shell. There is work to do. */
+  eleccion: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      fallNight(w, 1, NIGHT_TICKS - sec(0.5));
+      plantAll(w, false);
+      fillStore(w);
+    },
+  },
+
+  /**
+   * The shell with all that a team can get for it. Night falls in 6 seconds: until then there is something to plant with
+   * compost and three plants in a row to water, and then come parasites, past the lanterns.
+   */
+  caparazon: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      const { ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well } = Boon;
+      w.boons = [ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well, DeepBarn, DeepBarn];
+      startWithBeds(w);
+      w.clock = DAY_TICKS - sec(6);
+      w.enemies = [];
+      plantAll(w, false);
+      const { Dry, Growing, Empty } = Stage;
+      for (const [plot, stage, compost] of [
+        [0, Dry, false],
+        [1, Dry, true],
+        [2, Dry, true],
+        [3, Growing, true],
+        [9, Empty, false],
+      ] as const)
+        Object.assign(w.plots[plot], { stage, compost });
+      w.compost = 1;
+      w.stock.splice(0, w.stock.length, 6, 5, 4);
+      surround(w, 9, 0.62, 0.8, [Tick, Wasp, Locust]);
+      place(w, 0, PLOTS[1].x, PLOTS[1].y + 14);
+    },
+  },
+} as const satisfies Record<string, Scenario>;

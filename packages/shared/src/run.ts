@@ -1,5 +1,5 @@
 import type { Difficulty } from './config.ts';
-import type { BiomeId, UpgradeId } from './content/index.ts';
+import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import { Phase } from './entities.ts';
 import type { World } from './world.ts';
 
@@ -16,11 +16,20 @@ export interface RunState {
   leader: number;
   /** Collected by the team: `SAP` says what each amount opens. */
   sap: number;
+  /** What the team has for the shell, in the order it was chosen, and what it can choose now. */
+  boons: readonly BoonId[];
+  choice: BoonId[];
   /**
    * What each one has taken, and what they can take now. The kills are null until the game ends: nobody sees them
    * before, and they change all the time.
    */
-  players: { id: number; upgrades: readonly UpgradeId[]; offer: UpgradeId[]; kills: number | null }[];
+  players: {
+    id: number;
+    upgrades: readonly UpgradeId[];
+    offer: UpgradeId[];
+    vote: BoonId | null;
+    kills: number | null;
+  }[];
 }
 
 export function runState(w: World, leader: number): RunState {
@@ -30,10 +39,13 @@ export function runState(w: World, leader: number): RunState {
     biome: w.biome,
     leader,
     sap: w.sap,
-    players: Array.from(w.players.values(), ({ id, upgrades, offer, kills }) => ({
+    boons: w.boons,
+    choice: w.choice,
+    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, kills }) => ({
       id,
       upgrades,
       offer,
+      vote,
       kills: ended ? kills : null,
     })),
   };

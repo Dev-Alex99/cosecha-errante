@@ -4,6 +4,12 @@ import type { Icons } from '../src/icons.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 
+class Pixels {
+  readonly data: Uint8ClampedArray;
+  constructor(width: number, height: number) {
+    this.data = new Uint8ClampedArray(4 * width * height);
+  }
+}
 /** As much of an element as the cards touch. */
 class Fake {
   hidden = false;
@@ -14,6 +20,14 @@ class Fake {
   onmousedown?: (e: Event) => void;
   append(...more: Fake[]): void {
     this.children.push(...more);
+  }
+  width = 0;
+  height = 0;
+  style = { setProperty() {} };
+  /** What has been painted on it. */
+  drawn: Uint8ClampedArray[] = [];
+  getContext(): object {
+    return { putImageData: ({ data }: { data: Uint8ClampedArray }) => void this.drawn.push(data.slice()) };
   }
   animate(): void {}
   getBoundingClientRect(): object {
@@ -34,6 +48,7 @@ beforeEach(() => {
     body: new Fake(),
   };
   vi.stubGlobal('document', document);
+  vi.stubGlobal('ImageData', Pixels);
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
 });
@@ -119,7 +134,9 @@ it('la tecla que elige no hace nada más durante un momento, y las otras sí', (
 it('cada una dice su nombre, qué cambia y enseña su dibujo', () => {
   const { cards, painted } = table();
   cards.offer([{ id: 7, icon: 'upgrade.longEmber', name: 'Brasa larga', text: 'Quema más' }]);
-  expect(box.children[0].children.map(({ textContent }) => textContent)).toEqual(['1', '', 'Brasa larga', 'Quema más']);
+  const said = box.children[0].children.map(({ textContent }) => textContent);
+  // The last one is its flower.
+  expect(said).toEqual(['1', '', 'Brasa larga', 'Quema más', '']);
   expect(painted).toEqual(['upgrade.longEmber']);
 });
 

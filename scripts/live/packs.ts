@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Frame } from '../../packages/client/src/art/atlas.ts';
-import { PACKS, type PackName } from '../../packages/client/src/art/drawing.ts';
+import { PACKS } from '../../packages/client/src/art/drawing.ts';
 import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
 import { BEAST, CROPS, Crop, DAY_TICKS, EnemyKind, Leg, Stage } from '../../packages/shared/src/index.ts';
 import type { Outline } from '../../packages/client/src/art/sheet.ts';
@@ -26,14 +26,16 @@ beforeAll(async () => {
 afterAll(() => opened.close());
 
 const [, ...LATER] = PACKS;
+/** The one of the biome comes as well, and it has its own tests. */
+type GamePack = (typeof PACKS)[number];
 const PICTURE = /\/(\w+)-[^/]*\.webp$/;
 
 interface Road {
   live: Live;
   /** The pictures that the page has asked for, in order. */
-  asked: PackName[];
+  asked: GamePack[];
   /** What happens with the next one that it asks for. Without it, it goes on as usual. */
-  meet: (what: (name: PackName, request: HTTPRequest) => void) => void;
+  meet: (what: (name: GamePack, request: HTTPRequest) => void) => void;
   /** Whether that enemy is seen with its drawing, or still as a plain shape. */
   drawn: (clip: string) => Promise<boolean>;
 }
@@ -44,11 +46,11 @@ const it = test.extend<{ road: Road }>({
     onTestFinished(() => live.close());
     await live.open();
     const { page } = live;
-    const asked: PackName[] = [];
-    let handle = (_: PackName, request: HTTPRequest): void => void request.continue();
+    const asked: GamePack[] = [];
+    let handle = (_: GamePack, request: HTTPRequest): void => void request.continue();
     await page.setRequestInterception(true);
     page.on('request', (request) => {
-      const name = PICTURE.exec(request.url())?.[1] as PackName | undefined;
+      const name = PICTURE.exec(request.url())?.[1] as GamePack | undefined;
       if (!name || !PACKS.includes(name)) {
         void request.continue();
         return;
@@ -66,15 +68,15 @@ const it = test.extend<{ road: Road }>({
 });
 
 /** The first time that the server gives those pictures, they are cut there. Returns the packs that it is asked for. */
-function damage(live: Live, cuts: Partial<Record<PackName, number>>): string[] {
+function damage(live: Live, cuts: Partial<Record<GamePack, number>>): string[] {
   const { http } = live.server;
   const [answer] = http.listeners('request') as RequestListener[];
   const asked: string[] = [];
   http.removeAllListeners('request');
   http.on('request', (req: IncomingMessage, res: ServerResponse) => {
-    const name = PICTURE.exec(req.url!)?.[1] as PackName | undefined;
+    const name = PICTURE.exec(req.url!)?.[1] as GamePack | undefined;
     const cut = name && cuts[name];
-    if (name) asked.push(name);
+    if (name && PACKS.includes(name)) asked.push(name);
     if (!name || !cut || asked.filter((one) => one === name).length > 1) {
       answer(req, res);
       return;

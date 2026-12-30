@@ -4,7 +4,7 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, KeyInput, Page } from 'puppeteer-core';
 import type { Heard } from '../../packages/client/src/sound/player.ts';
-import { CROPS, ENEMIES, EnemyKind, PLOTS, Phase, Stage } from '../../packages/shared/src/index.ts';
+import { CROPS, ENEMIES, EnemyKind, PLOTS, Phase, Stage, type BiomeId } from '../../packages/shared/src/index.ts';
 import type { Scenario } from '../../packages/shared/src/scenarios.ts';
 import { channelsOf, loudest, loudness, toDb, truePeak, wav } from '../sonidos/measure.ts';
 import { renderMix } from '../sonidos/page.ts';
@@ -126,6 +126,8 @@ export class Session {
     await page.click('#create');
     await this.until(() => !!window.__ce?.game, 'el servidor no deja entrar en la sala');
     server.enter(scenario);
+    if (this.options.biome !== undefined) server.sail(this.options.biome);
+    await this.bring(server.world.biome);
     await page.evaluate(() => window.__ver.reseed());
     await this.advance(200);
     if (this.last.phase === Phase.Lobby) {
@@ -140,6 +142,18 @@ export class Session {
     const scene = this.heard.findLast(({ what }) => what === 'scene');
     this.heard.length = 0;
     if (scene) this.heard.push({ ...scene, at: 0 });
+  }
+
+  /** Brings that biome and has it painted: in the game it takes a while, but here time does not wait for it. */
+  private async bring(biome: BiomeId): Promise<void> {
+    if (this.options.plain) return;
+    await this.page.evaluate(async (id) => {
+      const { countries } = window.__ce!.view;
+      if (!countries) return;
+      countries.breathe = () => Promise.resolve();
+      countries.want(id);
+      await countries.load();
+    }, biome);
   }
 
   /** Puppeteer's own wait uses the timers of the page in Firefox, and those only move with `frame`. */
@@ -230,6 +244,10 @@ export class Session {
         await this.tap(() => page.keyboard.press('Space'));
         break;
       }
+      case 'sail':
+        await this.bring(step.to);
+        this.server.sail(step.to);
+        break;
       case 'wait':
         await this.advance(step.ms);
         break;

@@ -19,6 +19,8 @@ interface Hook {
     };
     /** The version to compare with may not have it. */
     later?: { load(): Promise<unknown> };
+    /** As `later`. */
+    countries?: { breathe: () => Promise<void>; want(biome: number): void; load(): Promise<void> };
     assets: { clip(name: string): ClipArt };
   };
   sound: SoundHook;

@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser } from 'puppeteer-core';
-import { PACKS } from '../../packages/client/src/art/drawing.ts';
+import { BIOME_PACKS, PACKS } from '../../packages/client/src/art/drawing.ts';
 import { OCCASIONS, type Occasion } from '../../packages/client/src/sound/sounds.ts';
 import { readManifest } from '../sonidos/manifest.ts';
 import { unwatched } from '../ver/browser.ts';
@@ -13,6 +13,9 @@ const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
 
 /** For all the drawings and sounds to arrive, in ms. */
 const PATIENCE = 20_000;
+
+/** Those that come later: when a game starts, and when the beast gets to each biome. */
+const LATER = [...PACKS.slice(1), ...BIOME_PACKS];
 
 /** Files of sounds that are asked for as soon as a game starts, and those that are only for some games. */
 const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
@@ -83,7 +86,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const files = Object.entries(readManifest()?.files ?? {});
     const arrive = async (occasions: readonly Occasion[]): Promise<void> => {
       const missing = (): string[] => [
-        ...PACKS.filter((name) => !packs.has(name)),
+        ...LATER.filter((name) => !packs.has(name)),
         ...files.flatMap(([file, occasion]) => (occasions.includes(occasion) && !sounds.has(file) ? file : [])),
       ];
       const limit = performance.now() + PATIENCE;
@@ -109,7 +112,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const each = (occasions: readonly Occasion[]): string =>
       occasions.map((occasion) => `${NAMES[occasion]} ${heardIn([occasion]).toFixed(0)}`).join(' · ');
     const usual = OCCASIONS.filter((occasion) => !RARE.includes(occasion));
-    const later = PACKS.slice(1).map((name) => ({ name, size: packs.get(name)! }));
+    const later = LATER.map((name) => ({ name, size: packs.get(name)! }));
     return {
       code: { value: kB.code },
       art: { value: art },

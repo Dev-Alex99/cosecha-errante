@@ -53,6 +53,7 @@ import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
 import { stepSunrise } from './systems/sunrise.ts';
 import { changeTeam, createWave, hatch, layNests, stepClock, stepSpawns, teamOf, type Wave } from './systems/spawns.ts';
+import { hypot } from './hypot.ts';
 
 /**
  * The state of a game and the order of a tick. Each step is in systems/, and what only one crop or enemy does, in
@@ -238,7 +239,10 @@ export class World {
       d = Infinity;
     for (const q of this.players.values()) {
       if (q.downed || q.absent) continue;
-      const k = Math.hypot(q.mover.x - x, q.mover.y - y);
+      const dx = q.mover.x - x,
+        dy = q.mover.y - y;
+      if (Math.abs(dx) >= d || Math.abs(dy) >= d) continue;
+      const k = hypot(dx, dy);
       if (k < d) {
         d = k;
         p = q;
@@ -326,7 +330,7 @@ export class World {
     e.hp -= damage;
     e.hurt = 4;
     if (!def.rooted) {
-      const d = Math.hypot(dx, dy) || 1;
+      const d = hypot(dx, dy) || 1;
       e.kx += (dx / d) * knock;
       e.ky += (dy / d) * knock;
     }

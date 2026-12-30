@@ -2,6 +2,7 @@ import { PLOTS, Stage, sec } from '../../config.ts';
 import { Ev } from '../../entities.ts';
 import type { ParasiteDef } from '../defs.ts';
 import { COMMON, attackHeart, enter, moveTo, recover, type Common } from './moves.ts';
+import { hypot } from '../../hypot.ts';
 
 const EAT = sec(1.6);
 
@@ -22,7 +23,10 @@ export const locust: ParasiteDef<Common | 'eat'> = {
       bestD = Infinity;
     for (let i = 0; i < w.plots.length; i++) {
       if (w.plots[i].stage === Stage.Empty) continue;
-      const d = Math.hypot(PLOTS[i].x - e.x, PLOTS[i].y - e.y);
+      const dx = PLOTS[i].x - e.x,
+        dy = PLOTS[i].y - e.y;
+      if (Math.abs(dx) >= bestD || Math.abs(dy) >= bestD) continue;
+      const d = hypot(dx, dy);
       if (d < bestD) {
         bestD = d;
         best = i;

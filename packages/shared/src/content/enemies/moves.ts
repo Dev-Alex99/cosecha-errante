@@ -2,6 +2,7 @@ import { AWAKENED, BEAST, DT, HEART_RADIUS, PLAYER, forTeam, sec } from '../../c
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import type { EnemyState, ShotBirth } from '../defs.ts';
+import { hypot } from '../../hypot.ts';
 
 // What several enemies do. What only one does is in its own file.
 
@@ -28,7 +29,7 @@ export function recover<State extends string>(e: Enemy<State | Common>): void {
 export function moveTo(w: World, e: Enemy, x: number, y: number): void {
   const dx = x - e.x,
     dy = y - e.y,
-    d = Math.hypot(dx, dy);
+    d = hypot(dx, dy);
   if (d < 0.5) return;
   const v = (w.defOf(e).speed * DT) / d;
   e.x += dx * v;
@@ -44,7 +45,7 @@ export function bite<State extends string>(
   reach: number,
 ): boolean {
   recover(e);
-  const d = Math.hypot(x - e.x, y - e.y);
+  const d = hypot(x - e.x, y - e.y);
   if (e.state === 'warn') {
     if (e.age < COMMON.warn.ticks) return false;
     enter(e, 'strike');
@@ -92,7 +93,7 @@ export function goLoose<State extends string>(w: World, e: Enemy<State | Loose |
   if (alone && e.state === 'walk') enter(e, 'loose');
   if (!alone && e.state === 'loose') enter(e, 'walk');
   if (e.state !== 'loose') return false;
-  if (Math.hypot(e.x, e.y) > HEART_RADIUS + w.defOf(e).radius + 3) moveTo(w, e, 0, 0);
+  if (hypot(e.x, e.y) > HEART_RADIUS + w.defOf(e).radius + 3) moveTo(w, e, 0, 0);
   else if (e.cooldown === 0) enter(e, 'gnaw');
   return true;
 }
@@ -127,7 +128,7 @@ export function shootFrom<State extends string>(
 export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radius: number; damage: number }): void {
   const { damage } = w.defOf(e);
   for (const p of w.players.values()) {
-    if (Math.hypot(p.mover.x - e.x, p.mover.y - e.y) < reach) w.hurtPlayer(p, damage);
+    if (hypot(p.mover.x - e.x, p.mover.y - e.y) < reach) w.hurtPlayer(p, damage);
   }
   if (!trample) return;
   for (const o of w.targets()) {
@@ -135,7 +136,7 @@ export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radi
     if (o === e || family !== 'parasite') continue;
     const dx = o.x - e.x,
       dy = o.y - e.y;
-    if (Math.hypot(dx, dy) < trample.radius + radius) w.hurtEnemy(o, trample.damage, dx, dy, 120, NO_OWNER);
+    if (hypot(dx, dy) < trample.radius + radius) w.hurtEnemy(o, trample.damage, dx, dy, 120, NO_OWNER);
   }
 }
 

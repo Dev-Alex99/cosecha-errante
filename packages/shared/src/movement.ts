@@ -1,6 +1,7 @@
 import { ARENA_RX, ARENA_RY, DT, HEART_RADIUS, PLAYER } from './config.ts';
 import type { ShotBirth } from './content/defs.ts';
 import type { PlayerStats } from './stats.ts';
+import { hypot } from './hypot.ts';
 
 export const Btn = { Fire: 1, Use: 2, Dash: 4, Interact: 8 } as const;
 
@@ -68,14 +69,14 @@ export function stepMover(m: Mover, input: PlayerInput, stats: PlayerStats, canU
 
   let dx = input.mx / 127,
     dy = input.my / 127;
-  const len = Math.hypot(dx, dy);
+  const len = hypot(dx, dy);
   if (len > 1) {
     dx /= len;
     dy /= len;
   }
 
   if (input.buttons & Btn.Dash && m.dashCd === 0 && len > 0.1) {
-    const k = Math.hypot(dx, dy);
+    const k = hypot(dx, dy);
     // Redondeado a i8 para que viaje por la red sin pérdida.
     m.dashX = Math.round((dx / k) * 127);
     m.dashY = Math.round((dy / k) * 127);
@@ -93,7 +94,7 @@ export function stepMover(m: Mover, input: PlayerInput, stats: PlayerStats, canU
     m.y += dy * stats.speed * DT;
   }
 
-  const h = Math.hypot(m.x, m.y),
+  const h = hypot(m.x, m.y),
     min = HEART_RADIUS + PLAYER.radius;
   if (h < min) {
     if (h < 0.01) m.y = min;

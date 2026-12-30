@@ -1,6 +1,7 @@
 import { DT } from '../config.ts';
 import { CHILI_CONE, ENEMIES } from '../content/index.ts';
 import { clampToArena } from '../movement.ts';
+import type { Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
 
 export function stepEnemies(w: World): void {
@@ -30,15 +31,20 @@ export function stepEnemies(w: World): void {
     if (!def.flies) clampToArena(e, 2);
   }
   // Separación: con el tope de 48 enemigos, O(n²) son ~1100 pares.
-  const solid = list.filter((e) => {
-    const { states, rooted } = ENEMIES[e.kind];
-    return !rooted && !states[e.state].untouchable;
-  });
-  const radii = solid.map((e) => ENEMIES[e.kind].radius);
+  const solid: Enemy[] = [],
+    radii: number[] = [];
+  let dead = false;
+  for (const e of list) {
+    if (e.hp <= 0) dead = true;
+    const { states, rooted, radius } = ENEMIES[e.kind];
+    if (rooted || states[e.state].untouchable) continue;
+    solid.push(e);
+    radii.push(radius);
+  }
   for (let i = 0; i < solid.length; i++) {
+    const a = solid[i];
     for (let j = i + 1; j < solid.length; j++) {
-      const a = solid[i],
-        b = solid[j];
+      const b = solid[j];
       const dx = b.x - a.x,
         dy = b.y - a.y;
       const min = radii[i] + radii[j];
@@ -52,5 +58,5 @@ export function stepEnemies(w: World): void {
       b.y += dy * push;
     }
   }
-  w.enemies = list.filter((e) => e.hp > 0);
+  if (dead) w.enemies = list.filter((e) => e.hp > 0);
 }

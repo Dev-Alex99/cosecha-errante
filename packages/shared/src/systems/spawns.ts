@@ -15,6 +15,7 @@ import { Ev, Leg, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
 import { biomeOn } from './biomes.ts';
+import { hypot } from '../hypot.ts';
 
 export type Point = Record<'x' | 'y', number>;
 
@@ -103,7 +104,7 @@ const SPOTS = Array.from({ length: 24 }, (_, i) => onRing(i / 24));
 
 function farthestSpot(w: World): Point {
   const taken: Point[] = [...[...w.players.values()].map(({ mover }) => mover), ...w.enemies.filter(isNest)];
-  const room = (spot: Point): number => Math.min(...taken.map(({ x, y }) => Math.hypot(x - spot.x, y - spot.y)));
+  const room = (spot: Point): number => Math.min(...taken.map(({ x, y }) => hypot(x - spot.x, y - spot.y)));
   return SPOTS.reduce((best, spot) => (room(spot) > room(best) ? spot : best));
 }
 

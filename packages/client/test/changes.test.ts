@@ -239,13 +239,15 @@ describe('la bestia', () => {
 
   it('se nota cuando se pone contenta y cuando deja de estarlo, y también al empezar', () => {
     const w = game();
-    expect(acts(after(w, () => (w.content = false)))).toEqual(['sigh']);
+    const sad = after(w, () => (w.content = false));
+    expect([acts(sad), sad[0].act.beast]).toEqual([['sigh'], 'sigh']);
     const again = after(w, () => (w.content = true));
     expect(acts(again)).toEqual(['pleased']);
     expect(again[0].act.after).toBe(SWALLOWS);
     expect(acts(after(w, () => {}))).toEqual([]);
     const fresh = new World(1);
     fresh.addPlayer(0);
+    expect(acts(after(fresh, () => {}))).toEqual([]);
     expect(acts(after(fresh, () => fresh.start()))).toContain('pleased');
     // Once it is over, nothing changes.
     expect(acts(after(w, () => (w.phase = Phase.Won)))).toEqual([]);

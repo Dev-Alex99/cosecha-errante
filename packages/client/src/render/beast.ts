@@ -209,7 +209,6 @@ export class Beast {
       if (this.pleased) {
         this.pleased = false;
         this.react('pleased');
-        this.drawHead(mood);
         return;
       }
     }

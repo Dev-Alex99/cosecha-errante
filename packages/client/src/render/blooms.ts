@@ -48,11 +48,8 @@ export class Blooms {
     this.reach = Math.max(0, Math.min(this.furthest, this.reach + (content ? dt : -dt) * SPREAD));
     stance.time = time;
     for (let i = 0; i < clumps.length; i++) {
-      const one = clumps[i],
-        opens = content && one.far <= this.reach,
-        shuts = !content && one.far >= this.reach;
-      if (opens) one.open = Math.min(1, one.open + dt / OPENS);
-      else if (shuts) one.open = Math.max(0, one.open - dt / OPENS);
+      const one = clumps[i];
+      one.open = Math.max(0, Math.min(1, one.open + (one.far <= this.reach ? dt : -dt) / OPENS));
       const [opening, open] = FLOWERS[i % FLOWERS.length];
       if (one.open === 0) one.figure.hide();
       else if (one.open === 1) {

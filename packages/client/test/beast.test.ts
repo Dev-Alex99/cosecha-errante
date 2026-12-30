@@ -129,22 +129,27 @@ it('contenta, su caparazón florece desde el corazón, y al dejar de estarlo se 
   // Not while it is still on its way to its mouth.
   draw(s, (SWALLOWS - 1) / TICK_RATE);
   expect(flowers()).toEqual([]);
+  const petals = new Set(
+    [...packed]
+      .flatMap(([name, { layers }]) => (name.startsWith('bloom') ? (layers.body ?? []) : []))
+      .map((f) => f?.texture),
+  );
+  const isFlower = (one: Sprite): boolean => one.visible && petals.has(one.texture);
   /** How far from the heart there are flowers. */
-  const reach = (): number[] => {
-    const petals = new Set(
-      [...packed]
-        .flatMap(([name, { layers }]) => (name.startsWith('bloom') ? (layers.body ?? []) : []))
-        .map((f) => f?.texture),
-    );
-    const seen = (scene.layers.land.children as Sprite[]).filter((one) => one.visible && petals.has(one.texture));
-    return seen.map(({ x, y }) => Math.hypot(x, y));
-  };
+  const reach = (): number[] =>
+    (scene.layers.land.children as Sprite[]).filter(isFlower).map(({ x, y }) => Math.hypot(x, y));
   const spread: number[][] = [];
+  let opening = false;
   for (let i = 0; i < 40; i++) {
     draw(s, 0.05);
     spread.push(reach());
+    opening ||= flowers().includes('bloom.white');
   }
+  const swaying = new Set((scene.layers.land.children as Sprite[]).filter(isFlower).map((one) => one.texture));
   const [some, all] = [spread[9], spread[39]];
+  // First they open, and then each one sways by itself.
+  expect(opening).toBe(true);
+  expect(swaying.size).toBeGreaterThan(OPEN.length);
   expect(some.length).toBeGreaterThan(0);
   expect(some.length).toBeLessThan(all.length);
   // Nobody opens before those that are closer.
@@ -218,6 +223,14 @@ it('primero acaba lo que mastica y luego dice que está contenta', () => {
   expect(head()).toBe('beast.content');
   // At once if its mouth is empty.
   beast.react('pleased');
+  expect(head()).toBe('beast.pleased');
+  // Something else may happen to it before.
+  draw(s, 5);
+  beast.react('eat');
+  beast.react('pleased');
+  beast.react('pain');
+  expect(head()).toBe('beast.pain');
+  draw(s, 3);
   expect(head()).toBe('beast.pleased');
   // It has already stopped being so: there is nothing left to say.
   draw(s, 5);

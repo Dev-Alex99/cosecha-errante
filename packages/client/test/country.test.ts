@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { clouds, growing, paintCountry, type Stamps } from '../src/art/biomes/country.ts';
 import { PAINTERS } from '../src/art/biomes/index.ts';
 import { ANNEX, SHELL_PICTURE, TILE } from '../src/art/biomes/places.ts';
+import { PROGRAMS } from '../src/render/surfaces.ts';
+import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
 import { LIP, SHELL_H, SHELL_W, TRAILS, TREADS } from '../src/art/land.ts';
 import { COLORS } from '../src/art/palette.ts';
 import { blank, stamp, type Picture } from '../src/art/pixels.ts';
@@ -109,4 +111,9 @@ it('the clouds have every value, and nothing in them ends at a border', () => {
   const reds = Array.from({ length: width * height }, (_, i) => data[i * 4]);
   expect(Math.max(...reds) - Math.min(...reds)).toBeGreaterThan(150);
   for (let y = 0; y < height; y += 16) expect(Math.abs(reds[y * width] - reds[y * width + width - 1])).toBeLessThan(24);
+});
+
+it('la tarjeta gráfica sabe cuánto se ha pisado el camino de cada bancal que se abre', () => {
+  // With room for fewer, that of the last one would be seen before anybody opens it.
+  expect(PROGRAMS.shell(BIOME_CARDS)).toContain(`uniform vec${TRAILS.length} uTrodden;`);
 });

@@ -229,7 +229,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // From here on everything is seen as it was drawn, and nothing of it depends on its place in the atlas: see `crisp`.
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
-    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1 };
+    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
     const looked = () =>
       live.page.evaluate(
         (names) => {

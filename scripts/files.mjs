@@ -12,9 +12,17 @@ export const BROWSER_TESTS = ['live', 'medir', 'luz', 'contra', 'sound', 'ver'].
  * Those that `verify` runs apart, once the core of its other phases is free: as many as make both halves end at about the
  * same time. None of them opens the game, so the browser is started only once. The longest first.
  */
-export const LATE_TESTS = ['romper', 'equilibrio', 'repetir', 'guardrails', 'arte', 'content', 'gate'].map(
-  (name) => `scripts/${name}.test.ts`,
-);
+export const LATE_TESTS = [
+  'romper',
+  'equilibrio',
+  'repetir',
+  'guardrails',
+  'gate',
+  'content',
+  'dev',
+  'arte',
+  'room-recording',
+].map((name) => `scripts/${name}.test.ts`);
 
 const SKIPPED = new Set(['node_modules', 'dist', 'docs/auditorias']);
 

@@ -24,6 +24,7 @@ import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
 import type { OfferedId } from './entities/index.ts';
 import { DAWN_LASTS, PASS_NEWS } from './entities/pass.ts';
+import { tourOf } from './tour.ts';
 import { standingOf, stillAsked } from './upgrades.ts';
 import { setUpVolume } from './volume.ts';
 
@@ -319,6 +320,7 @@ function online(first: ClientMessage): void {
 $('#solo').onclick = () => {
   const name = playerName(),
     link = new LocalLink();
+  if (import.meta.env.MODE !== 'production') link.guide = tourOf(location.search);
   connect(link, () => link.open(name));
   askDifficulty(link);
 };

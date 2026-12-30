@@ -11,6 +11,7 @@ import {
   type ErrorReason,
   type PlayerInput,
   type ServerMessage,
+  type World,
 } from '@ce/shared';
 
 export interface Seat {
@@ -42,6 +43,8 @@ export class LocalLink implements Link {
   onStatus: Link['onStatus'] = noop;
   private readonly host = new GameHost(1, () => (Math.random() * 2 ** 32) >>> 0);
   private acc = 0;
+  /** Changes the game before each tick: see `tourOf`. */
+  guide: ((world: World) => void) | null = null;
 
   open(name: string): void {
     const id = this.host.join()!;
@@ -60,6 +63,7 @@ export class LocalLink implements Link {
     this.acc = Math.min(this.acc + dt, DT * 5);
     while (this.acc >= DT) {
       this.acc -= DT;
+      this.guide?.(this.host.world);
       const out = this.host.step()?.get(0);
       if (!out) continue;
       if (out.run) this.onMessage({ t: 'run', run: out.run });

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Biome } from '../packages/shared/src/index.ts';
 import { distance, labOf, type Rgb } from './luz/color.ts';
 import { judge } from './luz/limits.ts';
 import { edgeContrast, legibility, litShare, outline, shimmer, type Box } from './luz/measure.ts';
@@ -123,19 +124,32 @@ describe('the night of the game', { timeout: 90_000 }, () => {
     judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
 
   it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
-    expect(failures(await luz(['warning', 'players', 'shimmer', 'lit'], lab))).toEqual([]);
+    expect(failures(await luz(['warning', 'shimmer', 'lit'], lab))).toEqual([]);
+  });
+
+  it('whoever plays is seen on the snow by day', async () => {
+    const { players } = await luz(['players'], { ...lab, biome: Biome.Ice });
+    expect(judge({ players }, true).map(({ ok }) => ok)).toEqual([true]);
   });
 
   it('the measures notice a pattern fixed to the screen and lights that add up', async () => {
     const onScreen = '(int(gl_FragCoord.y) / 2 & 3) * 4 + (int(gl_FragCoord.x) / 2 & 3)';
-    const fixed = await luz(['shimmer'], { ...lab, spoil: swap('(unit.y & 3) * 4 + (unit.x & 3)', onScreen) });
+    const fixed = await luz(['shimmer'], {
+      ...lab,
+      biome: null,
+      spoil: swap('(unit.y & 3) * 4 + (unit.x & 3)', onScreen),
+    });
     expect(fixed.shimmer.camera).toBeGreaterThan(1);
-    const added = await luz(['lit'], { ...lab, spoil: swap('blendMode = "max"', 'blendMode = "screen"') });
+    const added = await luz(['lit'], { ...lab, biome: null, spoil: swap('blendMode = "max"', 'blendMode = "screen"') });
     expect(failures(added)).toEqual(['suelo', 'suelo']);
   });
 
   it('is seen, and nothing is said in the console, on a card that does not take the shader', async () => {
-    const { warning, lit } = await luz(['warning', 'lit'], { ...lab, spoil: swap('texelFetch(', 'nothing(') });
+    const { warning, lit } = await luz(['warning', 'lit'], {
+      ...lab,
+      biome: null,
+      spoil: swap('texelFetch(', 'nothing('),
+    });
     expect(failures({ warning })).toEqual([]);
     expect(lit.alone).toBeGreaterThan(2);
     expect(lit.together).toBeLessThan(80);

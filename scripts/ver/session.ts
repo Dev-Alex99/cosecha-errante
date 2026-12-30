@@ -126,8 +126,9 @@ export class Session {
     await page.click('#create');
     await this.until(() => !!window.__ce?.game, 'el servidor no deja entrar en la sala');
     server.enter(scenario);
-    if (this.options.biome !== undefined) server.sail(this.options.biome);
-    await this.bring(server.world.biome);
+    const { biome } = this.options;
+    if (biome != null) server.sail(biome);
+    await (biome === null ? this.stayOut() : this.bring(server.world.biome));
     await page.evaluate(() => window.__ver.reseed());
     await this.advance(200);
     if (this.last.phase === Phase.Lobby) {
@@ -142,6 +143,14 @@ export class Session {
     const scene = this.heard.findLast(({ what }) => what === 'scene');
     this.heard.length = 0;
     if (scene) this.heard.push({ ...scene, at: 0 });
+  }
+
+  /** No biome ever arrives. */
+  private async stayOut(): Promise<void> {
+    await this.page.evaluate(() => {
+      const { countries } = window.__ce!.view;
+      if (countries) countries.want = () => {};
+    });
   }
 
   /** Brings that biome and has it painted: in the game it takes a while, but here time does not wait for it. */

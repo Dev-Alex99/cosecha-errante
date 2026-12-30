@@ -59,6 +59,19 @@ it('los árboles y las rocas del bioma se ven, y se van con el terreno', () => {
   expect(after.filter((x) => before.includes(x + 5)).length).toBeGreaterThan(8);
 });
 
+it('con menos movimiento, la nieve no brilla ni la lava corre: solo pasa el terreno', () => {
+  for (const calm of [false, true]) {
+    const { scene, surfaces, go } = walking();
+    scene.calm = calm;
+    const seen = [1, 2.5].map((time) => {
+      scene.time = time;
+      go(Biome.Ice, 1);
+      return surfaces.time;
+    });
+    expect(new Set(seen).size).toBe(calm ? 1 : 2);
+  }
+});
+
 /** What the beast has walked, said by hand. */
 function strolling() {
   const { scene, scenery } = walking();

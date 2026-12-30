@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
 import { join, resolve } from 'node:path';
-import type { HTTPRequest } from 'puppeteer-core';
+import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Frame } from '../../packages/client/src/art/atlas.ts';
 import { PACKS, type PackName } from '../../packages/client/src/art/drawing.ts';
@@ -108,6 +108,11 @@ it.concurrent('are not there with --sin-partes, and nothing else changes', async
   expect(JSON.parse(plainState.toString()).enemigos).toEqual(JSON.parse(state.toString()).enemigos);
   rmSync(out(''), { recursive: true, force: true });
 });
+
+/** Every drawing has arrived or was given up. */
+const settled = async (page: Page): Promise<void> => {
+  await page.waitForFunction(() => !(window.__ce!.view.later as unknown as Later<string>)['running']);
+};
 
 describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () => {
   it('are asked for when the game starts, and nobody waits for those that never come', async ({ expect, road }) => {
@@ -257,12 +262,15 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
 
   it('that were given up are asked for again at midday', async ({ expect, road }) => {
     const { live, asked, meet, drawn } = road;
-    meet((name, request) => void (name === 'day' ? request.abort() : request.continue()));
     await live.hurry();
-    const { world } = await live.play(0);
+    // They are asked for from the lobby on, and the start of the game asks again for what was given up there. None is
+    // lost before it, however long the lobby takes, so that all three times belong to the same round.
+    const started = live.play(0);
+    meet((name, request) => void (name === 'day' ? started.then(() => request.abort()) : request.continue()));
+    const { world } = await started;
     const times = (): number => asked.filter((name) => name === 'day').length;
     await expect.poll(times).toBe(3);
-    await live.page.waitForFunction(() => !(window.__ce!.view.later as unknown as Later<string>)['running']);
+    await settled(live.page);
     meet((_, request) => void request.continue());
     world.clock = Math.round(DAY_TICKS * 0.6);
     await expect.poll(() => drawn(SEEN.day)).toBe(true);
@@ -309,7 +317,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await page.click('#pauseVolume');
     expect(await menus()).toEqual(['pause', 'volume']);
     void last!.respond({ status: 404 });
-    await page.waitForFunction(() => !(window.__ce!.view.later as unknown as Later<string>)['running']);
+    await settled(page);
     for (const left of [['pause', 'volume'], ['pause']]) {
       expect(await menus()).toEqual(left);
       expect(await banner()).toBe('');
@@ -325,6 +333,8 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       dispatchEvent(new Event('online'));
     });
     await expect.poll(times).toBe(6);
+    // Until the last one is given up, another game does not ask for it again.
+    await settled(page);
     await expect.poll(banner).not.toContain('versión nueva');
 
     meet((_, request) => void request.continue());

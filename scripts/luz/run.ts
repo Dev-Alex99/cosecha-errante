@@ -65,8 +65,8 @@ export const PARTS: readonly Part[] = ['legibility', 'warning', 'players', 'shim
 
 /** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
 export interface Lab {
-  /** Where the beast walks. Without it, where games start. */
-  biome?: BiomeId;
+  /** Where the beast walks. Without it, where games start. Null is the meadow, which nobody has to paint. */
+  biome?: BiomeId | null;
   work?: string;
   size?: Options['size'];
   /** A client already built, and a browser already open, instead of its own. */
@@ -165,9 +165,9 @@ class Studio {
   private readonly dist: string;
   private readonly work: string;
   private readonly size: Options['size'];
-  private readonly biome: BiomeId | undefined;
+  private readonly biome: BiomeId | null | undefined;
 
-  constructor(opened: OpenBrowser, dist: string, work: string, size: Options['size'], biome?: BiomeId) {
+  constructor(opened: OpenBrowser, dist: string, work: string, size: Options['size'], biome?: BiomeId | null) {
     this.biome = biome;
     this.opened = opened;
     this.dist = dist;

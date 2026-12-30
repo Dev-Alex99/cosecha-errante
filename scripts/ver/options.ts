@@ -43,7 +43,7 @@ export interface Options {
   browser: BrowserName;
   size: { width: number; height: number };
   /** Where the beast walks. Without it, wherever the scenario says. */
-  biome?: BiomeId;
+  biome?: BiomeId | null;
   /** Only the first pack of drawings arrives. */
   plain?: boolean;
 }

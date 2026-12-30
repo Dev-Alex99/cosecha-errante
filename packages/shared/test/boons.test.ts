@@ -428,12 +428,14 @@ describe('a well', () => {
   function water(plot: number, ...boons: BoonId[]): number[] {
     const host = having(1, ...boons),
       w = host.world;
-    for (let i = 0; i < 6; i++) Object.assign(w.plots[i], { stage: Stage.Dry, crop: i % 3 });
-    w.plots[4].stage = Stage.Ripe;
+    for (let i = 0; i < 6; i++) Object.assign(w.plots[i], { stage: Stage.Dry, crop: i % 3, t: 500 });
+    Object.assign(w.plots[4], { stage: Stage.Ripe, t: 0 });
     w.players.get(0)!.upgrades = [Upgrade.Patience];
     work(host, 0, plot);
-    // What it reaches is as patient as what its player waters.
     const grown = w.plots.slice(0, 6).filter(({ stage }) => stage === Stage.Growing);
+    // The time that it was dry does not count for growing.
+    expect(Math.max(...grown.map(({ t }) => t))).toBeLessThan(100);
+    // What it reaches is as patient as what its player waters.
     expect(new Set(grown.map(({ patience }) => patience))).toEqual(new Set([w.statsOf(0).patience]));
     expect(w.plots.slice(0, 6).map(({ crop }) => crop)).toEqual([0, 1, 2, 0, 1, 2]);
     return w.plots.slice(0, 6).map(({ stage }) => stage);

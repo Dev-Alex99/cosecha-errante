@@ -24,7 +24,6 @@ export function offerBoons(w: World): void {
   }
   // Always in the same order, so that nothing is said by the place of each one.
   w.choice = left.filter((id) => drawn.has(id));
-  for (const p of w.players.values()) p.vote = null;
 }
 
 /** Of those who are there: whoever lost the connection neither counts nor keeps the rest waiting. */

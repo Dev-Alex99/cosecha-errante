@@ -249,5 +249,13 @@ describe('lo que queda en el caparazón', () => {
     const s = { tick: 2, enemies } as unknown as FrameData['a'];
     expect(look({ a: s, b: s }).filter((clip) => clip === SWARM.dazzled.clip)).toHaveLength(1);
     expect(posed.at(-1)).toMatchObject({ x: x + LANTERN_REACH - 1 });
+    // One that has just come is not seen until the screen gets there.
+    const before = { tick: 0, enemies: new Map() } as unknown as FrameData['a'];
+    expect(look({ a: before, b: s, t: 0.5 })).not.toContain(SWARM.dazzled.clip);
+    // In another game they are empty, and are filled again one by one.
+    works.build(computeShell([]), false);
+    expect(look()).toEqual([]);
+    works.build(computeShell([LiveLanterns]), true);
+    expect(look()).toEqual([SWARM.clip.clip]);
   });
 });

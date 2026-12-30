@@ -76,6 +76,7 @@ export function table() {
       },
       clear: (scenery: FrameData, sight: Sight) => void cleared.push([{ ...scenery }, sight]),
       banner: (text: string) => void banners.push(text),
+      tip: (text: string) => void banners.push(text),
       unsay: (text: string) => void unsaid.push(text),
       hold: (on: boolean) => void held.push(on),
       hand: (moment: string) => void marks.push(moment),

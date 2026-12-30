@@ -243,6 +243,37 @@ const cycle = (count: number, pose: (turn: number, frame: number) => Pose): Pose
 const blinking = (frame: number, when: number, otherwise: number): number =>
   frame === when ? 1 : frame === when + 1 ? 0.6 : otherwise;
 
+/** Pink, as nothing else of the interface: with its stem and its leaves, nobody takes it for a cross. */
+const STALK = {
+  o: PETALS.pink[1],
+  x: PETALS.pink[0],
+  y: RAMPS.straw[3],
+  s: RAMPS.leaf[2],
+  l: RAMPS.leaf[3],
+};
+const FLOWER = `
+.oo.oo.
+oooxooo
+ooyyyoo
+.xyyyx.
+.oo.oo.
+...s.l.
+.l.sll.
+.llsl..
+..ls...
+...s...`;
+const BUD = `
+...o...
+.o.o.x.
+.oooxx.
+.oooxx.
+..oxx..
+...s.l.
+.l.sll.
+.llsl..
+..ls...
+...s...`;
+
 export default {
   pack: 'start',
   size: SIZE,
@@ -419,8 +450,10 @@ export default {
       outline: false,
       body: [0.3, 0.55, 0.8, 1.1, 1].map(crown),
     },
-    /** On the bar of its food: over this, it is content. */
-    badge: { ticks: 1, outline: false, body: blossom(blank(), X, Y, 1.1, PETALS.white).contour(INK) },
+    /** On the bar of its food: over this it is content, and the flower opens. */
+    badge: { ticks: 1, outline: false, body: blank().stamp(FLOWER, STALK, X, Y).contour(INK) },
+    /** While it is not. */
+    bud: { ticks: 1, outline: false, body: blank().stamp(BUD, STALK, X, Y).contour(INK) },
     /** It has eaten and sets off again: it lifts its head and says so. */
     go: clip(
       [

@@ -409,7 +409,10 @@ input[type='range'] {
 .bar.food i {
   background: #e59a3c;
 }
-/* What each amount of food gives: past its line, the flower opens and the arrows light up. */
+/* What each amount of food gives: past its line, the flower opens and the arrows light up. The flower is taller. */
+.bar.food {
+  overflow: visible;
+}
 .bar.food b {
   position: absolute;
   top: 0;
@@ -417,29 +420,26 @@ input[type='range'] {
   border-left: 2px solid var(--ink);
   z-index: 1;
 }
-.bar.food b > canvas,
+.bar.food b > canvas {
+  position: absolute;
+  left: 5px;
+  bottom: -1px;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
 #fast::after {
   position: absolute;
   left: 3px;
   top: 1px;
   opacity: 0.45;
-  filter: grayscale(1);
-}
-.bar.food b > canvas {
-  width: 18px;
-  height: 18px;
-  image-rendering: pixelated;
-}
-#fast::after {
   content: '»';
   font-size: 1.2rem;
   line-height: 15px;
   color: var(--paper);
 }
-.bar.food b.on > canvas,
 #fast.on::after {
   opacity: 1;
-  filter: none;
 }
 .bar.me i {
   background: var(--green);
@@ -733,6 +733,21 @@ input[type='range'] {
 }
 #banner.show {
   opacity: 1;
+}
+/* Smaller, and between the bed of the top and the ones below it: it teaches, and there is no hurry to read it. */
+#banner.tip {
+  top: 15%;
+  font-size: clamp(1.1rem, 1.9vw, 1.5rem);
+  line-height: 1.1;
+  padding: 1px 10px;
+  background: rgb(29 26 43 / 0.8);
+  border-radius: 3px;
+}
+/* There the whole shell is seen, and that room is lower. */
+@media (max-height: 500px) {
+  #banner.tip {
+    top: 21%;
+  }
 }
 /* Both use the same place, and what happens in a game that cannot go on matters less. */
 #notice:not(:empty) + #banner {

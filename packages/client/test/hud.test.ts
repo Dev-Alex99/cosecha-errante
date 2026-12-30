@@ -18,7 +18,7 @@ import {
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { DISCONTENT, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
+import { CONTENT_NEWS, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
 import { Hud, mark } from '../src/hud.ts';
 import type { Standing } from '../src/upgrades.ts';
 
@@ -78,7 +78,7 @@ afterEach(() => {
 });
 
 const PICTURE = { width: 8, height: 8 };
-function table(image: () => unknown = () => PICTURE) {
+function table(image: (clip: string) => unknown = () => PICTURE) {
   const hud = new Hud({ image } as unknown as Assets);
   const w = new World(1);
   w.addPlayer(0);
@@ -109,29 +109,47 @@ it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
   expect(low()).toBe(false);
 });
 
-it('la barra de la comida enseña qué da cada marca, y la primera vez que se pierde lo dice', () => {
-  const { w, see } = table();
-  const said = () => document.querySelector('#banner')!.textContent;
-  const on = () => ['#content', '#fast'].map((sel) => document.querySelector(sel)!.classList.contains('on'));
+it('la barra de la comida enseña qué da cada marca, y su flor se abre y se cierra con la bestia', () => {
+  const { w, see } = table((clip) => clip);
+  /** Whether the flower and the arrows are lit. */
+  const on = () => [painted.at(-1), document.querySelector('#fast')!.classList.contains('on')];
   expect(['#content', '#fast'].map((sel) => document.querySelector<HTMLElement>(sel)!.style.left)).toEqual([
     `${BEAST.content}%`,
     `${BEAST.wellFed}%`,
   ]);
   expect(see()).toEqual([]);
-  expect(on()).toEqual([true, false]);
+  expect(on()).toEqual(['beast.badge', false]);
   see(() => (w.food = BEAST.wellFed + 1));
-  expect(on()).toEqual([true, true]);
-  expect(said()).toBe('');
-  // It no longer matters once the game is over.
-  see(() => Object.assign(w, { food: 40, content: false, phase: Phase.Won }));
-  expect(said()).toBe('');
-  see(() => Object.assign(w, { content: true, phase: Phase.Playing }));
-  see(() => (w.content = false));
-  expect([on(), said()]).toEqual([[false, false], DISCONTENT]);
-  document.querySelector('#banner')!.textContent = '';
+  expect(on()).toEqual(['beast.badge', true]);
+  expect(see(() => Object.assign(w, { food: 40, content: false }))).toEqual(['discontent']);
+  expect(on()).toEqual(['beast.bud', false]);
   expect(see(() => (w.content = true))).toEqual(['content']);
-  see(() => (w.content = false));
-  expect(said()).toBe('');
+  // Losing it is not explained in large letters: it is seen.
+  expect(document.querySelector('#banner')!.textContent).toBe('');
+  // It no longer matters once the game is over.
+  expect(see(() => Object.assign(w, { content: false, phase: Phase.Won }))).toEqual([]);
+});
+
+it('lo que se explica una vez espera a que no haya nada más urgente que leer', () => {
+  const { hud } = table();
+  const [banner, alarm] = ['#banner', '#alarm'].map((sel) => document.querySelector(sel)!);
+  const says = (): string => (banner.classList.contains('show') ? banner.textContent : '');
+  hud.banner('¡Calabaza despierta!');
+  hud.tip(CONTENT_NEWS);
+  expect(says()).toBe('¡Calabaza despierta!');
+  hud.unsay('¡Calabaza despierta!');
+  alarm.textContent = '¡Calabaza va al corazón! Acércate';
+  hud.tip(CONTENT_NEWS);
+  expect(says()).toBe('');
+  alarm.textContent = '';
+  hud.tip(CONTENT_NEWS);
+  expect([says(), banner.classList.contains('tip')]).toEqual([CONTENT_NEWS, true]);
+  // Whatever warns of something takes its place at once.
+  hud.banner('¡Maíz despierta!');
+  expect([says(), banner.classList.contains('tip')]).toEqual(['¡Maíz despierta!', false]);
+  hud.unsay('¡Maíz despierta!');
+  hud.tip(CONTENT_NEWS);
+  expect(says()).toBe('');
 });
 
 it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si para entonces habrá llegado', () => {

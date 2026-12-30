@@ -355,8 +355,8 @@ export class Game {
   }
 
   /** What changed without an event. */
-  private reveal({ act, x, y, a, born, beds, news }: Change, tick: number): void {
-    this.bedNews.tell(this.view, this.hud, { beds, news }, tick);
+  private reveal({ act, x, y, a, born, beds, news, tip }: Change, tick: number): void {
+    this.bedNews.tell(this.view, this.hud, { beds, news, tip }, tick);
     if (born !== undefined) this.view.enemyBorn(born);
     this.view.show(act, x, y, a);
     play(soundOf(act, a), { x, y, maker: born });

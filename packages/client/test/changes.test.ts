@@ -18,6 +18,7 @@ import {
   type GameEvent,
   type Snapshot,
 } from '@ce/shared';
+import { CONTENT_NEWS } from '../src/alerts.ts';
 import { changesBetween, type Change } from '../src/changes.ts';
 import type { Act } from '../src/entities/card.ts';
 import { HEART, SWALLOWS, beast } from '../src/entities/beast.ts';
@@ -244,11 +245,15 @@ describe('la bestia', () => {
     const again = after(w, () => (w.content = true));
     expect([acts(again), again[0].act.beast]).toEqual([['pleased'], 'pleased']);
     expect(again[0].act.after).toBe(SWALLOWS);
+    // What it was given did it, and that is what is said: neither that it starts so nor that it is over.
+    expect([sad, again].map(([{ tip }]) => tip)).toEqual([undefined, CONTENT_NEWS]);
     expect(acts(after(w, () => {}))).toEqual([]);
     const fresh = new World(1);
     fresh.addPlayer(0);
     expect(acts(after(fresh, () => {}))).toEqual([]);
-    expect(acts(after(fresh, () => fresh.start()))).toContain('pleased');
+    const start = after(fresh, () => fresh.start());
+    expect(acts(start)).toContain('pleased');
+    expect(start.filter(({ tip }) => tip)).toEqual([]);
     // Once it is over, nothing changes.
     expect(acts(after(w, () => (w.phase = Phase.Won)))).toEqual([]);
   });

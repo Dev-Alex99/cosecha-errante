@@ -66,6 +66,14 @@ export const SCREEN_CARDS = {
   take: { sound: 'accept', motion: press },
   /** Its food gets past the mark of the flower. The beast itself sounds. */
   content: { sound: 'silent', motion: swell },
+  /** And back under it: the flower droops and shuts. */
+  discontent: {
+    sound: 'silent',
+    motion: {
+      frames: ['0', '16deg', '-7deg', '0'].map((turn) => ({ transform: `rotate(${turn})`, transformOrigin: 'bottom' })),
+      ms: 700,
+    },
+  },
   heartLow: { sound: 'heartLow', motion: 'css' },
   // Its belly, as when it asks for food.
   foodLow: { sound: 'beastRumble', motion: 'css' },

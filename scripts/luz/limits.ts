@@ -17,6 +17,8 @@ export const LIMITS = {
   dusk: { fromMs: 1000, normal: 0, protanopia: 6, deuteranopia: 1, tritanopia: 1 },
   /** The least a warning may differ from the floor. */
   warning: { day: all(30), night: all(45) },
+  /** The least the outline of a player may differ from the floor by day. Over a bright one it is all there is to see. */
+  players: { any: all(10), bright: all(25) },
   shimmer: { camera: 0.01, walking: 0.1 },
   /** With four lights added up it was 53. */
   together: 30,
@@ -47,7 +49,7 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
   values: [`${value.toFixed(2)}% (máx. ${limit}%)`],
 });
 
-export function judge({ legibility, warning, shimmer, lit }: Partial<Results>): Verdict[] {
+export function judge({ legibility, warning, players, shimmer, lit }: Partial<Results>, bright = false): Verdict[] {
   const out: Verdict[] = [];
   if (legibility) {
     const { night, last, fight, dusk } = legibility;
@@ -65,6 +67,8 @@ export function judge({ legibility, warning, shimmer, lit }: Partial<Results>): 
     out.push(contrast('aviso contra el suelo, de noche', warning.night, LIMITS.warning.night));
     out.push(contrast('aviso contra el suelo, la última noche', warning.last, LIMITS.warning.night));
   }
+  if (players)
+    out.push(contrast('jugadores contra el suelo, de día', players, LIMITS.players[bright ? 'bright' : 'any']));
   if (shimmer) {
     out.push(percent('hormigueo, se mueve la cámara', shimmer.camera, LIMITS.shimmer.camera));
     out.push(percent('hormigueo, anda el jugador', shimmer.walking, LIMITS.shimmer.walking));

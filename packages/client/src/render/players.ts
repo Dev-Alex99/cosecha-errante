@@ -6,7 +6,9 @@ import type { Bearing } from '../entities/card.ts';
 import { MARK, PLAYER_CARDS, PLAYER_HURT, RING, bearingOf, deedCard } from '../entities/player.ts';
 import { Actors, showBar, showHurt, type Actor } from './actors.ts';
 import { clipOf, createStance, pose, ticksInto, type Clip, type View } from './clips.ts';
+import { INK_TINT } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
+import type { Scenery } from './scenery.ts';
 import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameData } from './moment.ts';
 
 /** From the centre of a player to their feet. */
@@ -30,20 +32,26 @@ export function viewOf(dx: number, dy: number, before: View): View {
 export class Players {
   private readonly actors: Actors;
   private readonly arrow: Sprite;
+  /** Under the arrow, in ink, where the floor is as light as it is. */
+  private readonly shade: Sprite;
   private readonly stance = createStance();
   private readonly body = createBody();
   /** The shape of each one, on their hat and on the ground. */
   private readonly marks: readonly (Frame | null)[];
   private readonly rings: readonly (Frame | null)[];
   private readonly scene: Scene;
+  private readonly scenery: Pick<Scenery, 'cardAt'>;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, scenery: Pick<Scenery, 'cardAt'>) {
     this.scene = scene;
+    this.scenery = scenery;
     this.actors = new Actors(scene);
     this.marks = scene.assets.clip(MARK).layers.body!;
     this.rings = scene.assets.clip(RING).layers.ground!;
+    this.shade = addSprite(scene.layers.shots, scene.assets.sprite('arrow'));
     this.arrow = addSprite(scene.layers.shots, scene.assets.sprite('arrow'));
-    this.arrow.visible = false;
+    this.shade.tint = INK_TINT;
+    this.shade.visible = this.arrow.visible = false;
   }
 
   draw(f: FrameData): void {
@@ -58,7 +66,10 @@ export class Players {
     const mine = playerOf(b, me);
     this.arrow.visible = !!mine && !mine.downed;
     this.arrow.position.set(x + Math.cos(aim) * AIM, y - CHEST + Math.sin(aim) * AIM);
-    this.arrow.rotation = aim;
+    this.arrow.rotation = this.shade.rotation = aim;
+    this.shade.alpha = this.scenery.cardAt(x)?.bright ? 1 - this.scene.lights.dark : 0;
+    this.shade.visible = this.arrow.visible && this.shade.alpha > 0;
+    this.shade.position.set(this.arrow.x + 1, this.arrow.y + 1);
   }
 
   /** A blow reached that player. */
@@ -98,6 +109,8 @@ export class Players {
     stance.color = card.color;
     stance.mark = this.marks[p.id]?.texture ?? null;
     stance.feet = FEET;
+    // The night darkens the floor, and leaves their edge alone.
+    stance.outline = this.scenery.cardAt(x)?.bright ? 1 - lights.dark : 0;
     this.drawBody(s, card.clips[bearing], bearing, body.deed);
     s.figure.depth = y;
     showHurt(this.scene, s, PLAYER_HURT.clip, stance);
@@ -105,11 +118,22 @@ export class Players {
     s.figure.alpha = body.absent ? 0.35 : p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0 ? 0.45 : 1;
     crisp(s.ring).visible = true;
     s.ring.position.set(x, y + 5);
+    s.ring.alpha = 1;
     const ring = body.downed ? null : this.rings[p.id];
     s.ring.texture = ring ? ring.texture : this.scene.assets.sprite('ring');
     if (ring) s.ring.scale.set(1);
     else s.ring.scale.set(0.32 + p.revive * 0.2, 0.16 + p.revive * 0.1);
     s.ring.tint = ring ? card.color : 0xffffff;
+    // Where the floor is as light as they are, the one of the colour goes over another of ink.
+    s.edge.visible = stance.outline > 0 && ring !== null;
+    if (s.edge.visible) {
+      crisp(s.edge).texture = s.ring.texture;
+      s.edge.position.copyFrom(s.ring.position);
+      s.edge.tint = card.color;
+      s.ring.y += 1;
+      s.ring.tint = INK_TINT;
+      s.ring.alpha = stance.outline;
+    }
     showBar(s, x, y - 22, p.hp / 100, 0x7cc254, p.hp < 100 && !body.downed);
     if (dashing && frame % 2 === 0) fx.puff(x, y + 4, 0xe8dcc0, 1, 8);
     lights.add(x, y, card.light);

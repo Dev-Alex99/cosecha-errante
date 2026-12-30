@@ -69,6 +69,8 @@ export interface Stance {
   /** Of a player: the colour of their clothes and the shape on their hat. */
   color: number;
   mark: Texture | null;
+  /** How much is seen of a line of ink around the colour of their clothes, where the floor is as light as them. */
+  outline: number;
 }
 
 export const createStance = (): Stance => ({
@@ -84,6 +86,7 @@ export const createStance = (): Stance => ({
   steps: 0,
   color: 0xffffff,
   mark: null,
+  outline: 0,
 });
 
 /** Ticks between two bodies that follow each other, so that their loops do not go in step. */

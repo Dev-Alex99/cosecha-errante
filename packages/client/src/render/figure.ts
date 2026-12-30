@@ -1,6 +1,7 @@
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { ClipArt, Frame } from '../art/atlas.ts';
 import type { LayerName } from '../art/drawing.ts';
+import { INK } from '../art/palette.ts';
 import type { Stance } from './clips.ts';
 import type { Standing } from './crowd.ts';
 import { addSprite, crisp, type Layers } from './layers.ts';
@@ -8,8 +9,18 @@ import { addSprite, crisp, type Layers } from './layers.ts';
 /** The name (`label`) of the sprites that shine by themselves: no light changes their colour. */
 export const GLOW = 'glow';
 
+/** Of the outline, one unit to each side. */
+const AROUND = [
+  { x: 1, y: 0 },
+  { x: -1, y: 0 },
+  { x: 0, y: 1 },
+  { x: 0, y: -1 },
+] as const;
+/** The ink of the drawings, as a tint. */
+export const INK_TINT = Number.parseInt(INK.slice(1), 16);
+
 /** So little that nobody else fits between the sprites of a body. */
-const OVER = { legs: -0.001, team: 0.001, mark: 0.002, glow: 0.003 } as const;
+const OVER = { outline: -0.002, legs: -0.001, team: 0.001, mark: 0.002, glow: 0.003 } as const;
 
 /**
  * What is drawn of one body. Its clip says which layers it has, and each one is a sprite in its place: under the light
@@ -20,6 +31,8 @@ export class Figure {
   /** From the feet to the top of its entity, for what goes over it. */
   height = 0;
   private readonly rest: Partial<Record<Exclude<LayerName, 'body'>, Sprite>> = {};
+  /** The same as `team`, in ink and behind everything. None until it is needed. */
+  private readonly outline: Sprite[] = [];
   /** Those that stand among the bodies: none if it has another parent. */
   private readonly standing: Standing[] = [];
   private readonly layers: Pick<Layers, 'shadows' | 'crowd'>;
@@ -73,7 +86,17 @@ export class Figure {
     if (ground) this.place(ground, layers.ground?.[frame] ?? null, x, y, flip, 0xffffff);
     this.step(layers.legs?.[frame] ?? null, x, y, stance);
     this.place(this.body, layers.body?.[frame] ?? null, x, y - lift, flip, 0xffffff);
-    if (team) this.place(team, layers.team?.[frame] ?? null, x, y - lift, flip, color);
+    if (team) {
+      const edge = layers.team?.[frame] ?? null;
+      this.place(team, edge, x, y - lift, flip, color);
+      if (stance.outline > 0 && this.outline.length === 0)
+        for (const _ of AROUND) this.outline.push(this.add(team.texture, OVER.outline));
+      for (let i = 0; i < this.outline.length; i++) {
+        const { x: dx, y: dy } = AROUND[i];
+        this.place(this.outline[i], stance.outline > 0 ? edge : null, x + dx, y - lift + dy, flip, INK_TINT);
+        this.outline[i].alpha = stance.outline;
+      }
+    }
     if (mark) {
       this.place(mark, layers.mark?.[frame] ?? null, x, y - lift, flip, 0xffffff);
       if (stance.mark) mark.texture = stance.mark;
@@ -96,6 +119,7 @@ export class Figure {
     if (mark) mark.visible = false;
     if (team) team.visible = false;
     if (glow) glow.visible = false;
+    for (const s of this.outline) s.visible = false;
   }
 
   /** How far down it stands: it covers whoever is higher. */
@@ -105,12 +129,14 @@ export class Figure {
 
   set alpha(alpha: number) {
     this.body.alpha = alpha;
+    if (alpha < 1) for (const s of this.outline) s.alpha *= alpha;
     for (const layer in this.rest) this.rest[layer as keyof typeof this.rest]!.alpha = alpha;
   }
 
   destroy(): void {
     for (const one of this.standing) this.layers.crowd.remove(one);
     this.body.destroy();
+    for (const s of this.outline) s.destroy();
     for (const layer in this.rest) this.rest[layer as keyof typeof this.rest]!.destroy();
   }
 }

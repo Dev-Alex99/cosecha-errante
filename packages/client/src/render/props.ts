@@ -60,7 +60,8 @@ export function show(s: Sprite, frame: Cut | null | undefined): void {
 
 /** Whether what stands there, with its light, is clear of the beast. */
 const isClear = (x: number, y: number): boolean =>
-  Math.hypot(x / (SHELL_W / 2 + 44), (y - 40) / (SHELL_H / 2 + 52)) > 1 && !(x > 280 && x < 480 && y > -50 && y < 130);
+  (x / (SHELL_W / 2 + 44)) ** 2 + ((y - 40) / (SHELL_H / 2 + 52)) ** 2 > 1 &&
+  !(x > 280 && x < 480 && y > -50 && y < 130);
 
 /** The sum of how many there are of each. */
 const total = (props: readonly Prop[]): number => props.reduce((sum, { many }) => sum + many, 0);

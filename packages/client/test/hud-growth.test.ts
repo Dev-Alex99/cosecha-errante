@@ -284,6 +284,17 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   expect(title.classList.contains('show')).toBe(false);
 });
 
+it('la palabra más larga no llega a lo que se lee en las esquinas, tampoco en una ventana pequeña', () => {
+  const { hud } = table();
+  vi.stubGlobal('innerWidth', 844);
+  vi.stubGlobal('innerHeight', 390);
+  hud.banner('Las plantas crecen despacio', 5, 'Tierras heladas');
+  // With 2 px for each of its own. The clock and the names of the team take up to 200 px of each side.
+  const { width } = at('#title').children[0];
+  expect(width * 2).toBeLessThanOrEqual(844 - 400);
+  expect(width * 2).toBeGreaterThan(400);
+});
+
 it('lo que explica algo va en una hoja, y lo que avisa o acompaña a unas letras grandes, no', () => {
   const { hud } = table();
   const long = 'Las plantas despiertas dejan savia al morir: elige una mejora con Q';

@@ -12,6 +12,7 @@ import {
   type PlayerView,
   type Snapshot,
 } from '@ce/shared';
+import { CONTENT_NEWS } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
@@ -34,6 +35,8 @@ export interface Change {
   beds?: number;
   /** What the screen says about it. */
   news?: string;
+  /** What it teaches, if nothing more urgent is being said. */
+  tip?: string;
 }
 
 /** Only words. */
@@ -52,9 +55,8 @@ const NEAR = 40;
 export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
   const all: Change[] = [];
   comings(a, b, all);
-  // Every game starts with it content, and it shows.
-  if (b.phase === Phase.Playing && b.content && !(a.phase === Phase.Playing && a.content))
-    all.push(change(beast.pleased));
+  // Every game starts with it content, and it shows. Later it is because of what it has been given, and then it is said.
+  if (b.phase === Phase.Playing && a.phase !== Phase.Playing && b.content) all.push(change(beast.pleased));
   beds(a, b, all);
   // Otherwise it is another game: what there is now has nothing to do with what there was.
   if (a.phase === Phase.Playing) {
@@ -96,15 +98,19 @@ function beds(a: Snapshot, b: Snapshot, all: Change[]): void {
 export class BedNews {
   private openedAt = -Infinity;
 
-  tell(view: Pick<View, 'bedsOpen'>, hud: Hud, { beds, news }: Pick<Change, 'beds' | 'news'>, tick: number): void {
+  tell(view: Pick<View, 'bedsOpen'>, hud: Hud, change: Pick<Change, 'beds' | 'news' | 'tip'>, tick: number): void {
+    const { beds, news, tip } = change;
     if (beds !== undefined) {
       this.openedAt = tick;
       view.bedsOpen(beds);
       hud.unsay(BED_NEWS);
+      hud.unsay(CONTENT_NEWS);
     }
     // What was going to be said of those before is left to the ones that open now, which bring their own.
     const opening = tick >= this.openedAt && tick < this.openedAt + BED.lasts;
-    if (news && !opening) hud.banner(news);
+    if (opening) return;
+    if (news) hud.banner(news);
+    if (tip) hud.tip(tip);
   }
 }
 
@@ -165,6 +171,7 @@ function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
   const add = (act: Act, y = 0): void => void all.push(change(act, y));
   if (a.walk === 0 && b.walk > 0) add(beast.go);
   if (a.content && !b.content) add(beast.sigh);
+  if (!a.content && b.content && b.phase === Phase.Playing) all.push({ ...change(beast.pleased), tip: CONTENT_NEWS });
   if (b.beastHp > a.beastHp) add(beast.heal, HEART);
   // The blows against the heart have their own event.
   if (a.beastHp - b.beastHp > PAIN && !b.events.some(({ type }) => type === Ev.HeartHurt)) add(beast.pain);

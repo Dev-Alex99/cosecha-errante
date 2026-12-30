@@ -14,7 +14,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { DISCONTENT, SAP_NEWS, alarmText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, offerText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
@@ -50,8 +50,10 @@ export class Hud {
   /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
   private dusk = 0;
   private arrives = false;
-  /** Whether this page has said what a beast that is no longer content means. */
-  private warned = false;
+  /** What this page has already explained. */
+  private readonly told = new Set<string>();
+  /** On the bar of the food, a flower that opens when the beast is content. */
+  private readonly flower: HTMLCanvasElement;
   private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint', '#cards'].map((sel) => $(sel)));
 
   readonly icons: Icons;
@@ -64,7 +66,8 @@ export class Hud {
       ['#fast', BEAST.wellFed],
     ] as const)
       $(id).style.left = `${(food / BEAST.foodMax) * 100}%`;
-    $('#content').append(this.icons.make('beast.badge', 9));
+    this.flower = this.icons.make('beast.bud', 12);
+    $('#content').append(this.flower);
     for (const crop of Object.values(Crop)) {
       const box = document.createElement('div');
       box.className = 'slot';
@@ -108,13 +111,8 @@ export class Hud {
     this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20, 'foodLow');
     this.set('fast', s.food > BEAST.wellFed, (v) => $('#fast').classList.toggle('on', v));
     this.set('content', s.content, (v, before) => {
-      $('#content').classList.toggle('on', v);
-      if (before === undefined || s.phase !== Phase.Playing) return;
-      if (v) mark('content', $('#content'));
-      else if (!this.warned) {
-        this.warned = true;
-        this.banner(DISCONTENT, 5);
-      }
+      this.icons.paint(this.flower, v ? 'beast.badge' : 'beast.bud');
+      if (before !== undefined && s.phase === Phase.Playing) mark(v ? 'content' : 'discontent', this.flower);
     });
     this.bar('.bar.me', (p?.hp ?? 0) / 100, (p?.hp ?? 100) < 30, 'lifeLow');
     this.set('route', Math.round(s.progress * 200) / 2, (v) => {
@@ -220,9 +218,20 @@ export class Hud {
   banner(text: string, seconds = 2.4): void {
     const el = $('#banner');
     el.textContent = text;
+    el.classList.remove('tip');
     el.classList.add('show');
     mark('banner', el);
     this.endBanner(seconds * 1000);
+  }
+  /**
+   * Something that is good to know, once. It never takes the place of anything else, nor speaks while a plant goes for the
+   * heart: then it waits for the next time that it happens.
+   */
+  tip(text: string): void {
+    if (this.told.has(text) || $('#banner').classList.contains('show') || $('#alarm').textContent !== '') return;
+    this.told.add(text);
+    this.banner(text);
+    $('#banner').classList.add('tip');
   }
   /** Takes that away before its time, if it is still what it says. */
   unsay(text: string): void {

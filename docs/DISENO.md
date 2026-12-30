@@ -66,7 +66,7 @@ Antes, entre 20 y 70 de comida daba igual cuánta hubiera. Ahora hay dos marcas 
 - **Refuerza disparar o alimentar:** el cultivo que se le da hoy adelanta el siguiente.
 - **No tiene prisa por cambiar de idea.** Se pone contenta al pasar de 50 y deja de estarlo al bajar de 45. Con un solo número, darle de comer poco a poco cerca de él encendería y apagaría la ayuda sin parar.
 - **Solo ayuda a crecer.** Una planta madura no se inquieta antes: eso sería un castigo.
-- **La partida empieza con 65,** así que el jugador ve florecer el caparazón al zarpar y nota también perderlo. La primera vez, un aviso dice qué significa.
+- **La partida empieza con 65,** así que el jugador ve florecer el caparazón al zarpar y nota también perderlo: ella suspira, las flores se cierran y la de la barra también. La primera vez que se pone contenta por lo que le han dado, un cartel dice qué se gana.
 
 ## Los nidos: la noche que se ve venir
 Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esperando a que algo creciera. Ahora el 40% de los enemigos de la noche está en el caparazón desde el amanecer, repartido en nidos.

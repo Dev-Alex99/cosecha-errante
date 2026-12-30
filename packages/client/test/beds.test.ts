@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Crop, PLOTS, PLOTS_OPEN, Stage, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import { BED, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
+import { CONTENT_NEWS } from '../src/alerts.ts';
 import { BedNews } from '../src/changes.ts';
 import { onlyKnown } from '../src/known.ts';
 import type { Hud } from '../src/hud.ts';
@@ -51,21 +52,25 @@ it('si se abre otro antes o mientras se dice, se calla y se dice una vez al fina
     expect([first.opens.length, second.opens.length]).toEqual([1, 1]);
     expect(second.says).toHaveLength(1);
     expect(second.says[0] - second.opens[0]).toBeGreaterThanOrEqual(BED.lasts - 1);
-    expect(t.unsaid).toEqual([BED_NEWS]);
+    expect(t.unsaid).toEqual([BED_NEWS, CONTENT_NEWS]);
   }
 });
 
 it('el reloj de otra partida empieza de nuevo, y lo que se abrió en la anterior no calla nada', () => {
   const said: string[] = [];
-  const hud = { banner: (text: string) => void said.push(text), unsay: () => {} } as unknown as Hud;
+  const say = (text: string): void => void said.push(text);
+  const hud = { banner: say, tip: say, unsay: () => {} } as unknown as Hud;
   const news = new BedNews();
-  const tell = (tick: number, what: { beds?: number; news?: string }): void =>
+  const tell = (tick: number, what: { beds?: number; news?: string; tip?: string }): void =>
     news.tell({ bedsOpen: () => {} }, hud, { beds: undefined, news: undefined, ...what }, tick);
   tell(5000, { beds: 4 });
   tell(5000 + BED.lasts - 1, { news: BED_NEWS });
+  tell(5000 + BED.lasts - 1, { tip: CONTENT_NEWS });
   expect(said).toEqual([]);
   tell(50, { news: BED_NEWS });
   expect(said).toEqual([BED_NEWS]);
+  tell(80, { tip: CONTENT_NEWS });
+  expect(said).toEqual([BED_NEWS, CONTENT_NEWS]);
 });
 
 it('otra travesía con menos gente solo enseña los bancales de quienes la juegan', () => {

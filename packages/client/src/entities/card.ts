@@ -77,7 +77,7 @@ export interface EnemyCard<State extends PropertyKey = string> {
   hurt: Overlay;
   /** Over whatever it is doing, for as long as it burns. */
   burning: Burning;
-  death: Act & { clip?: ClipName | null };
+  death: Omit<Act, 'clip'> & { clip?: ClipName | null };
   /** Radius of the circle that shows where the blow of a state will land. */
   rings: Readonly<Partial<Record<State, number>>> | null;
   /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */

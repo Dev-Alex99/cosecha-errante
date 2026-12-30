@@ -18,8 +18,6 @@ import { changesBetween, type Change } from '../src/changes.ts';
 import {
   CARVED,
   GATE,
-  GOLDEN,
-  LAST,
   PASS_NEWS,
   SUNRISE,
   assaultText,
@@ -28,6 +26,8 @@ import {
   passedBetween,
   skyOf,
 } from '../src/entities/pass.ts';
+import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
+import { LAST_SKY } from '../src/entities/sky.ts';
 import type { Scene } from '../src/render/layers.ts';
 import { Layers } from '../src/render/layers.ts';
 import type { Light } from '../src/render/lights.ts';
@@ -154,12 +154,12 @@ describe('el amanecer con el que se gana', () => {
   });
 
   it('la última noche tiene su cielo, y al ganar se va en oro', () => {
-    expect(skyOf(null)).toBeNull();
-    expect(skyOf({ phase: Phase.Playing, leg: Leg.Pass })).toBeNull();
-    expect(skyOf({ phase: Phase.Playing, leg: Leg.LastNight })).toBe(LAST);
-    expect(skyOf({ phase: Phase.Lost, leg: Leg.LastNight })).toBe(LAST);
-    expect(skyOf({ phase: Phase.Won, leg: Leg.LastNight })).toBe(GOLDEN);
+    expect(skyOf(null, LAST_SKY)).toBeNull();
+    expect(skyOf({ phase: Phase.Playing, leg: Leg.Pass }, LAST_SKY)).toBeNull();
+    expect(skyOf({ phase: Phase.Playing, leg: Leg.LastNight }, LAST_SKY)).toBe(LAST_SKY.falls);
+    expect(skyOf({ phase: Phase.Lost, leg: Leg.LastNight }, LAST_SKY)).toBe(LAST_SKY.falls);
+    expect(skyOf({ phase: Phase.Won, leg: Leg.LastNight }, LAST_SKY)).toBe(LAST_SKY.ends);
     // The night does not change of colour in the middle.
-    expect(GOLDEN.night).toBe(LAST.night);
+    for (const { last } of Object.values(BIOME_CARDS)) expect(last.ends.night).toBe(last.falls.night);
   });
 });

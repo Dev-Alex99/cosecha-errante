@@ -1,11 +1,13 @@
 import { RAMPS } from '../../art/palette.ts';
 import { rnd } from '../../render/fx.ts';
+import { LAST_SKY } from '../sky.ts';
 import { glslRamp, type BiomeCard } from './biome.ts';
 
 /** The wood in spring: cherry trees in flower, a stream and petals everywhere. */
 export const forest: BiomeCard = {
   pack: 'forest',
   sky: { dusk: 0x9a6a90, night: 0x384482, body: 0xc4c0ea, seconds: 3 },
+  last: LAST_SKY,
   props: [
     { clip: 'forest.trunk', crown: { clip: 'forest.cherry', up: 0 }, big: true, many: 28 },
     { clip: 'forest.trunk', crown: { clip: 'forest.oak', up: 0 }, big: true, many: 34 },

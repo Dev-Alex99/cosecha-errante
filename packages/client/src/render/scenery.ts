@@ -3,7 +3,7 @@ import type { BiomeId } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W } from '../art/land.ts';
 import type { BiomeCard } from '../entities/biomes/biome.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
-import { MEADOW, type Sky } from '../entities/sky.ts';
+import { LAST_SKY, MEADOW, type LastSky, type Sky } from '../entities/sky.ts';
 import { Air } from './air.ts';
 import type { Countries } from './countries.ts';
 import { Crossing } from './crossing.ts';
@@ -24,6 +24,13 @@ export interface Frame {
 }
 
 const skyOf = (place: Place): Sky => (place === null ? MEADOW : BIOME_CARDS[place].sky);
+const lastOf = (place: Place): LastSky => (place === null ? LAST_SKY : BIOME_CARDS[place].last);
+function mix(out: Sky, from: Sky, to: Sky, part: number): void {
+  out.dusk = blend(from.dusk, to.dusk, part);
+  out.night = blend(from.night, to.night, part);
+  out.body = blend(from.body, to.body, part);
+  out.seconds = from.seconds + (to.seconds - from.seconds) * part;
+}
 
 /**
  * Where the beast walks: the land, what stands on it, what settles on the shell, what is in the air and the colour of the
@@ -32,6 +39,8 @@ const skyOf = (place: Place): Sky => (place === null ? MEADOW : BIOME_CARDS[plac
 export class Scenery {
   /** Between those of the two biomes. The same object in every frame. */
   readonly sky: Sky = { ...MEADOW };
+  /** The same for the last night. */
+  readonly last: LastSky = { falls: { ...LAST_SKY.falls }, ends: { ...LAST_SKY.ends } };
   /** The beast has begun to go into another biome in this frame. */
   begins = false;
   private readonly crossing = new Crossing();
@@ -111,7 +120,7 @@ export class Scenery {
    * land until the pass.
    */
   draw(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number): void {
-    const { crossing, countries, terrain, sky } = this,
+    const { crossing, countries, terrain } = this,
       { lights, time } = this.scene;
     const { x, y, width, height } = frame;
     this.scroll += gone;
@@ -123,12 +132,12 @@ export class Scenery {
       crossing.left = far;
       if (crossing.step(dt, gone, wanted, edge, unseen, this.isReady)) this.arrange();
     }
-    const from = skyOf(crossing.behind),
-      to = skyOf(crossing.ahead),
-      { part } = crossing;
-    sky.dusk = blend(from.dusk, to.dusk, part);
-    sky.night = blend(from.night, to.night, part);
-    sky.body = blend(from.body, to.body, part);
+    const { behind, ahead, part } = crossing,
+      from = lastOf(behind),
+      to = lastOf(ahead);
+    mix(this.sky, skyOf(behind), skyOf(ahead), part);
+    mix(this.last.falls, from.falls, to.falls, part);
+    mix(this.last.ends, from.ends, to.ends, part);
     this.meadow.draw(crossing, gone, y, width, height);
     if (!terrain || crossing.ahead === null) return;
     const left = x - width / 2,

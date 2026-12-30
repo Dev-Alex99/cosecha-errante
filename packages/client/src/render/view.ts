@@ -176,7 +176,7 @@ export class View {
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h, away);
-    lights.begin(dt, f?.b.night ?? false, skyOf(f?.b ?? null) ?? this.scenery.sky);
+    lights.begin(dt, f?.b.night ?? false, skyOf(f?.b ?? null, this.scenery.last) ?? this.scenery.sky);
     this.frame.width = w;
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);

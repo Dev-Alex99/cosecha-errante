@@ -3,6 +3,7 @@ import { toAnyPath } from '../../art/land.ts';
 import { RAMPS } from '../../art/palette.ts';
 import { rnd } from '../../render/fx.ts';
 import { lantern } from '../land.ts';
+import { lastSky } from '../sky.ts';
 import { glslRamp, type BiomeCard } from './biome.ts';
 
 const BREATH_TINT = 0xf4f9f2;
@@ -10,7 +11,8 @@ const BREATH_TINT = 0xf4f9f2;
 /** Snow, frozen lakes and firs, with the northern lights over it at night. */
 export const ice: BiomeCard = {
   pack: 'ice',
-  sky: { dusk: 0x44508c, night: 0x284078, body: 0xd4deff, seconds: 3 },
+  sky: { dusk: 0x44508c, night: 0x284078, body: 0xd4deff, seconds: 2.4 },
+  last: lastSky(0x3e3470, 0xd0bce8),
   props: [
     { clip: 'ice.fir', big: true, many: 34 },
     { clip: 'ice.spires', big: true, many: 11, light: { radius: 74, color: 0xa8e8ff, night: 0.62, halo: 0, up: 26 } },

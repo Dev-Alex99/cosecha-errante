@@ -1,10 +1,12 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { LATE_TESTS, packageUses } from './files.mjs';
+import type { TestSpecification, Vitest } from 'vitest/node';
+import { BROWSER_TESTS, LATE_TESTS, packageUses } from './files.mjs';
 import { changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
+import ListOrder from './order.ts';
 import { problems, readPushes } from './push.ts';
 import { LIMIT, costNotices, mostCompiled } from './ritmo/cost.ts';
 
@@ -17,6 +19,19 @@ describe('the time of the gate', () => {
   it('is said when it goes over, and a busy machine is not taken for a slow change', () => {
     expect(slowNotice(25.1, 25, 3, 14)).toMatch(/^SLOW {2}25\.1s, and the limit is 25s\. .*your change/);
     expect(slowNotice(40, 25, 11.4, 14)).toMatch(/busy \(load 11 on 14 cores\)/);
+  });
+});
+
+describe('the tests that open the game', () => {
+  it('run in the order of their list also where nobody knows how long they take, and before the rest', async () => {
+    const spec = (file: string, name: string) => ({
+      moduleId: join(ROOT, file),
+      project: { name, config: { isolate: false, sequence: { groupOrder: 0 } } },
+    });
+    const files = [spec('scripts/gate.test.ts', '2'), ...BROWSER_TESTS.toReversed().map((file) => spec(file, '1'))];
+    const order = new ListOrder({ cache: { getTestSpecificationResult: () => undefined } } as unknown as Vitest);
+    const sorted = await order.sort(files as unknown as TestSpecification[]);
+    expect(sorted.map(({ moduleId }) => relative(ROOT, moduleId))).toEqual([...BROWSER_TESTS, 'scripts/gate.test.ts']);
   });
 });
 

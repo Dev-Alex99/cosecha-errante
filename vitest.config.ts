@@ -1,6 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
 import { BROWSER_TESTS } from './scripts/files.mjs';
+import ListOrder from './scripts/order.ts';
 import Slowest from './scripts/slowest.ts';
 
 /**
@@ -24,6 +25,7 @@ export default defineConfig({
       project('3 packages', [PACKAGES], false, MOCKING),
       project('4 mocking', MOCKING, true),
     ],
+    sequence: { sequencer: ListOrder },
     // What a test puts in the place of a global goes away with it.
     unstubGlobals: true,
     reporters: ['default', new Slowest()],

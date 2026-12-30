@@ -89,18 +89,18 @@ export class Library {
   }
 
   private async bring(file: string, how: Asking): Promise<void> {
-    if (file === SYNTH || file === STAND_IN) this.press(file, await synthesize(this.made[file]));
+    if (file === SYNTH || file === STAND_IN) await this.press(file, await synthesize(this.made[file]));
     else if (this.loops[file]) this.reels.set(file, await this.wind(file, how));
-    else this.press(file, await this.decode(await this.download(await this.urlOf(file), how)));
+    else await this.press(file, await this.decode(await this.download(await this.urlOf(file), how)));
     // Not every recorded sound has another in its place: the rest may take the whole game to come.
     if (this.made[STAND_IN].every((name) => this.buffers.has(this.sounds[name]!.pack))) this.buffers.delete(STAND_IN);
     this.onArrive(file);
   }
 
-  private press(file: string, wave: AudioBuffer): void {
+  private async press(file: string, wave: AudioBuffer): Promise<void> {
     const sounds = Object.values(file === STAND_IN ? this.standIns : this.sounds);
     const takes = sounds.flatMap(({ pack, takes: some }) => (pack === file ? some : []));
-    this.buffers.set(file, new Pressed(wave, takes));
+    this.buffers.set(file, await Pressed.of(wave, takes));
   }
 
   private async wind(file: string, how: Asking): Promise<Reel> {

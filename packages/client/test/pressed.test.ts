@@ -47,9 +47,9 @@ it.each([
   ['bajo', 0.01],
   ['al máximo', 1],
   ['más alto de lo que cabe', 2.3],
-])('un sonido %s sale como entró, sin más diferencia que la de un CD', (_, height) => {
+])('un sonido %s sale como entró, sin más diferencia que la de un CD', async (_, height) => {
   const whole = recording(2, height);
-  const pressed = new Pressed(whole, [
+  const pressed = await Pressed.of(whole, [
     [0, 0.5],
     [1.2, 0.8],
   ]);
@@ -59,20 +59,20 @@ it.each([
   expect(worst(whole, pressed, 1.7, 0.3)).toBeLessThan(height / 60_000);
 });
 
-it('cada canal es el suyo', () => {
+it('cada canal es el suyo', async () => {
   const whole = recording(1, 0.5, 2);
-  expect(worst(whole, new Pressed(whole, [[0.2, 0.3]]), 0.2, 0.3)).toBeLessThan(1e-5);
+  expect(worst(whole, await Pressed.of(whole, [[0.2, 0.3]]), 0.2, 0.3)).toBeLessThan(1e-5);
 });
 
-it('empieza en el mismo punto, aunque caiga entre dos muestras', () => {
-  const pressed = new Pressed(recording(1, 0.5), [[0.300007, 0.2]]);
+it('empieza en el mismo punto, aunque caiga entre dos muestras', async () => {
+  const pressed = await Pressed.of(recording(1, 0.5), [[0.300007, 0.2]]);
   const { offset } = pressed.cut(0.300007, 0.2)!;
   const part = (seconds: number): number => (seconds * RATE) % 1;
   expect(part(offset)).toBeCloseTo(part(0.300007), 4);
 });
 
-it('solo guarda las tomas, una vez cada una y a dos bytes la muestra', () => {
-  const pressed = new Pressed(recording(10, 0.5), [
+it('solo guarda las tomas, una vez cada una y a dos bytes la muestra', async () => {
+  const pressed = await Pressed.of(recording(10, 0.5), [
     [1, 0.5],
     [4, 0.5],
     // Two sounds that share a take.
@@ -82,19 +82,39 @@ it('solo guarda las tomas, una vez cada una y a dos bytes la muestra', () => {
   expect(pressed.bytes).toBeLessThan(RATE * 2 * 1.01);
 });
 
-it('no da más de lo que se pide', () => {
-  const { buffer } = new Pressed(recording(5, 0.5), [[1, 3]]).cut(3.9, 0.1)!;
+it('no da más de lo que se pide', async () => {
+  const { buffer } = (await Pressed.of(recording(5, 0.5), [[1, 3]])).cut(3.9, 0.1)!;
   expect(buffer.length).toBeLessThan(0.11 * RATE);
 });
 
-it('de lo que no es de ninguna toma no hay nada', () => {
-  const pressed = new Pressed(recording(5, 0.5), [[1, 1]]);
+it('de lo que no es de ninguna toma no hay nada', async () => {
+  const pressed = await Pressed.of(recording(5, 0.5), [[1, 1]]);
   expect(pressed.cut(3, 0.5)).toBeNull();
   expect(pressed.cut(1.5, 1)).toBeNull();
   expect(pressed.cut(0.5, 0.6)).toBeNull();
 });
 
-it('el silencio también se guarda', () => {
-  const { buffer } = new Pressed(recording(1, 0), [[0, 0.5]]).cut(0, 0.5)!;
+it('el silencio también se guarda', async () => {
+  const { buffer } = (await Pressed.of(recording(1, 0), [[0, 0.5]])).cut(0, 0.5)!;
   expect(buffer.getChannelData(0).every((x) => x === 0)).toBe(true);
+});
+
+it('un archivo largo no para el juego: entre toma y toma le deja seguir', async () => {
+  /** Whether it is all done before the browser can do anything else. */
+  const atOnce = async (perLook: number): Promise<boolean> => {
+    let now = 0,
+      done = false;
+    vi.spyOn(performance, 'now').mockImplementation(() => (now += perLook));
+    const pressed = Pressed.of(recording(1, 0.5), [
+      [0, 0.1],
+      [0.5, 0.1],
+    ]).then(() => (done = true));
+    for (let i = 0; i < 100; i++) await Promise.resolve();
+    const soon = done;
+    await pressed;
+    return soon;
+  };
+  expect(await atOnce(5)).toBe(false);
+  expect(await atOnce(1)).toBe(true);
+  vi.restoreAllMocks();
 });

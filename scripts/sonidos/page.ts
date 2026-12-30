@@ -103,8 +103,7 @@ export async function renderMix(
 
 /** The wave of one part of a loop, as the browser decodes it, or of a file: its takes, and silence between them. */
 export async function readFile(file: string, part: number): Promise<Wave> {
-  const { buffers, reels } = window.__library!;
-  const { sounds } = window.__library!;
+  const { buffers, reels, sounds } = window.__library!;
   let parts: Float32Array<ArrayBuffer>[] = [];
   const pressed = buffers.get(file);
   if (pressed) {

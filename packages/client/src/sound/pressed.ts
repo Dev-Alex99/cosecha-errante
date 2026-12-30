@@ -1,6 +1,8 @@
 /** What is kept at each side of a take, in seconds: played at another speed, the last sample looks at the next ones. */
 const MARGIN = 0.0005;
 const TOP = 32_767;
+/** In ms. A file has millions of samples and can arrive in the middle of a fight, so the game goes on every so often. */
+const STRETCH = 4;
 
 interface Piece {
   /** In seconds of the file: what was asked to be kept. */
@@ -23,13 +25,26 @@ export class Pressed {
   private readonly rate: number;
   private readonly pieces: readonly Piece[];
 
-  constructor(file: AudioBuffer, takes: readonly (readonly [from: number, seconds: number])[]) {
-    this.rate = file.sampleRate;
+  private constructor(rate: number, pieces: readonly Piece[]) {
+    this.rate = rate;
+    this.pieces = pieces;
+    this.bytes = pieces.reduce((sum, { waves }) => sum + waves.length * waves[0].byteLength, 0);
+  }
+
+  static async of(file: AudioBuffer, takes: readonly (readonly [from: number, seconds: number])[]): Promise<Pressed> {
     // Two sounds can share a take.
     const lengths = new Map<number, number>();
     for (const [from, seconds] of takes) lengths.set(from, Math.max(seconds, lengths.get(from) ?? 0));
-    this.pieces = [...lengths].map(([from, seconds]) => press(file, from, from + seconds));
-    this.bytes = this.pieces.reduce((sum, { waves }) => sum + waves.length * waves[0].byteLength, 0);
+    const pieces: Piece[] = [];
+    let since = performance.now();
+    for (const [from, seconds] of lengths) {
+      if (performance.now() - since > STRETCH) {
+        await breath();
+        since = performance.now();
+      }
+      pieces.push(press(file, from, from + seconds));
+    }
+    return new Pressed(file.sampleRate, pieces);
   }
 
   /** Those seconds of the file, ready to play from `offset` on. Null if they are not in one of its takes. */
@@ -50,6 +65,17 @@ export class Pressed {
   }
 }
 
+/** Lets the browser do what it has waiting. A timer would take a second each time with the page hidden. */
+const breath = (): Promise<void> =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+
 /** The samples that are needed to play those seconds. */
 const around = (rate: number, from: number, to: number, least: number, most: number): [number, number] => [
   Math.max(least, Math.floor((from - MARGIN) * rate)),
@@ -60,7 +86,14 @@ function press(file: AudioBuffer, from: number, to: number): Piece {
   const [first, end] = around(file.sampleRate, from, to, 0, file.length);
   const waves = Array.from({ length: file.numberOfChannels }, (_, c) => file.getChannelData(c).subarray(first, end));
   let top = 0;
-  for (const wave of waves) for (const x of wave) top = Math.max(top, Math.abs(x));
-  const step = top / TOP || 1;
-  return { from, to, first, step, waves: waves.map((wave) => Int16Array.from(wave, (x) => Math.round(x / step))) };
+  for (const wave of waves) for (let i = 0; i < wave.length; i++) top = Math.max(top, Math.abs(wave[i]));
+  const step = top / TOP;
+  return { from, to, first, step, waves: waves.map((wave) => inSteps(wave, step)) };
+}
+
+function inSteps(wave: Float32Array, step: number): Int16Array {
+  const out = new Int16Array(wave.length);
+  // Of silence, 0 / 0, which is kept as 0.
+  for (let i = 0; i < wave.length; i++) out[i] = Math.round(wave[i] / step);
+  return out;
 }

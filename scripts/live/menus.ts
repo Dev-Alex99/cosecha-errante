@@ -391,8 +391,8 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     // What it says lets the shot through.
     await mouse.click(...(await middle('#cards button:nth-child(2) small')));
     await does(Btn.Fire);
-    // Whoever gets to the picture with the button down goes on shooting, and lets go there.
-    await mouse.move(400, 100);
+    // Whoever gets to the picture from above with the button down goes on shooting, and lets go there.
+    await mouse.move(400, 20);
     await mouse.down();
     await mouse.move(...(await icon()));
     await mouse.up();

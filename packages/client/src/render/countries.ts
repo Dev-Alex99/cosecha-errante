@@ -69,6 +69,8 @@ export class Countries {
   private readonly later: Later<BiomePack>;
   private readonly ready = new Map<BiomeId, Country>();
   private wanted: readonly BiomePack[] = [];
+  /** Their drawings are here, and in the graphics card. If the rest fails, only the rest is tried again. */
+  private readonly drawn = new Set<BiomeId>();
   private cloudy = false;
   /** Between one picture and the next that goes to the graphics card: each one, in a frame of its own. */
   breathe = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, BREATHER));
@@ -111,7 +113,10 @@ export class Countries {
   private async bring(id: BiomeId, pack: BiomePack, how: Parameters<Means['load']>[1] = {}): Promise<void> {
     const { assets, means } = this,
       card = BIOME_CARDS[id];
-    means.send(assets.add(await means.load(pack, how)));
+    if (!this.drawn.has(id)) {
+      means.send(assets.add(await means.load(pack, how)));
+      this.drawn.add(id);
+    }
     const { land, shell, clouds } = await means.paint({ biome: id, stamps: stampsOf(card, assets) }, how.signal);
     if (!this.cloudy) {
       this.clouds.resource.set(clouds.data);

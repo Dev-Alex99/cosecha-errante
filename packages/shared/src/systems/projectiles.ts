@@ -24,10 +24,20 @@ export function goesOn(
   { id, kind }: Pick<Enemy, 'id' | 'kind'>,
 ): boolean {
   const def = ENEMIES[kind];
-  const goes = s.hits > 1 && (def.family !== 'nest' || s.damage > def.armour);
+  const goes = s.hits > 1 && (!('armour' in def) || s.damage > def.armour);
   s.hits--;
   s.struck = id;
   return goes;
+}
+
+function hurtsBoss(w: World, s: Projectile): boolean {
+  for (const e of w.enemies) {
+    const def = ENEMIES[e.kind];
+    if (def.family !== 'boss' || !canBeHit(e) || Math.hypot(e.x - s.x, e.y - s.y) >= hitReach(e.kind)) continue;
+    w.hurtEnemy(e, s.damage + def.armour, s.vx, s.vy, 0, NO_OWNER);
+    return true;
+  }
+  return false;
 }
 
 export function stepProjectiles(w: World): void {
@@ -47,6 +57,7 @@ export function stepProjectiles(w: World): void {
           return false;
         }
       }
+      if (def.hurtsBosses && hurtsBoss(w, s)) return false;
     } else {
       for (const e of w.enemies) {
         if (e.id === s.struck) continue;

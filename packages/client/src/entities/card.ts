@@ -83,6 +83,8 @@ export interface EnemyCard<State extends PropertyKey = string> {
   /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */
   alarms: Readonly<Partial<Record<State, true>>> | null;
   light: Light | null;
+  /** What is seen again and again from its middle while a state lasts. */
+  goesOn?: Readonly<Partial<Record<State, Show>>>;
   /** Each one plays once, when its state starts, and ends with whoever makes it. */
   sounds: Readonly<Record<State, Cue>>;
   /**

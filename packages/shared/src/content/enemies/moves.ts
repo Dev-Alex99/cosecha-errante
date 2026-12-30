@@ -67,14 +67,41 @@ export function bite<State extends string>(
 export function attackHeart<State extends string>(w: World, e: Enemy<State | Common>): void {
   const { radius, damage } = w.defOf(e);
   if (!bite(w, e, 0, 0, HEART_RADIUS + radius + 3)) return;
-  biteHeart(w, damage);
+  biteHeart(w, shared(w, damage));
 }
 
-function biteHeart(w: World, damage: number): void {
-  const { bark } = w.shell();
-  w.hurtBeast(damage * (1 - bark) * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers()));
+/** Of a bite of those there are more of with more players. */
+const shared = (w: World, damage: number): number =>
+  damage * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers());
+
+export function biteHeart(w: World, damage: number): void {
+  w.hurtBeast(damage * (1 - w.shell().bark));
   w.emit(Ev.HeartHurt, 0, 0, 0);
 }
+
+/** Whom somebody goes for: a player, or for an awakened plant also a boss. */
+export interface Prey {
+  x: number;
+  y: number;
+  d: number;
+}
+
+export function nearestOf(w: World, e: Enemy): Prey | null {
+  const { p, d } = w.nearestPlayer(e.x, e.y);
+  return p && { x: p.mover.x, y: p.mover.y, d };
+}
+
+/** Of an awakened plant: a boss that is close comes before any player. */
+export function preyOf(w: World, e: Enemy): Prey | null {
+  for (const boss of w.enemies) {
+    if (w.defOf(boss).family !== 'boss' || !canBeHurt(w, boss)) continue;
+    const d = Math.hypot(boss.x - e.x, boss.y - e.y);
+    // To its side, and not to the middle of it.
+    if (d < AWAKENED.hunts) return { x: boss.x, y: boss.y, d: Math.max(0, d - w.defOf(boss).radius) };
+  }
+  return nearestOf(w, e);
+}
+const canBeHurt = (w: World, e: Enemy): boolean => e.hp > 0 && !w.defOf(e).states[e.state].untouchable;
 
 /** The states `goLoose` goes through: every awakened plant declares them. */
 export const LOOSE = {
@@ -86,18 +113,18 @@ export const LOOSE = {
 export type Loose = keyof typeof LOOSE;
 
 /**
- * An awakened plant goes for whoever is close, and for the heart when nobody is: leaving it alone has a price. True
+ * An awakened plant goes for whoever is close (`prey`), and for the heart when nobody is: leaving it alone has a price. True
  * while it goes for the heart, and then it does nothing else. It ends the blow it has begun first.
  */
-export function goLoose<State extends string>(w: World, e: Enemy<State | Loose | 'walk'>): boolean {
+export function goLoose<State extends string>(w: World, e: Enemy<State | Loose | 'walk'>, prey: Prey | null): boolean {
   if (e.state === 'gnaw') {
     if (e.age < LOOSE.gnaw.ticks) return true;
     enter(e, 'loose');
     e.cooldown = sec(0.8);
-    biteHeart(w, AWAKENED.bite);
+    biteHeart(w, shared(w, AWAKENED.bite));
     return true;
   }
-  const alone = w.nearestPlayer(e.x, e.y).d > AWAKENED.leash;
+  const alone = !prey || prey.d > AWAKENED.leash;
   if (alone && e.state === 'walk') enter(e, 'loose');
   if (!alone && e.state === 'loose') enter(e, 'walk');
   if (e.state !== 'loose') return false;
@@ -106,20 +133,20 @@ export function goLoose<State extends string>(w: World, e: Enemy<State | Loose |
   return true;
 }
 
-/** Keeps more or less that far from the nearest player, warns and fires. With nobody standing it goes for the heart. */
+/** Keeps more or less that far from its prey, warns and fires. With nobody standing it goes for the heart. */
 export function shootFrom<State extends string>(
   w: World,
   e: Enemy<State | Common>,
+  prey: Prey | null,
   distance: number,
   volley: (aim: number) => ShotBirth[],
 ): void {
-  const { p, d } = w.nearestPlayer(e.x, e.y);
-  if (!p) {
+  if (!prey) {
     attackHeart(w, e);
     return;
   }
   recover(e);
-  const { x, y } = p.mover;
+  const { x, y, d } = prey;
   if (e.state === 'warn') {
     if (e.age < COMMON.warn.ticks) return;
     for (const shot of volley(Math.atan2(y - e.y, x - e.x))) w.shoot(shot, NO_OWNER, e.x, e.y);
@@ -132,7 +159,8 @@ export function shootFrom<State extends string>(
   if (d < distance + 40 && e.cooldown === 0) enter(e, 'warn');
 }
 
-/** Hurts whoever is that close. With `trample`, parasites too: people can use the awakened plants as a weapon. */
+/** Hurts whoever is that close. With `trample`, parasites and bosses too: people can use the awakened plants as a weapon,
+ * and an armour does nothing against them. */
 export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radius: number; damage: number }): void {
   const { damage } = w.defOf(e);
   for (const p of w.players.values()) {
@@ -140,11 +168,13 @@ export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radi
   }
   if (!trample) return;
   for (const o of w.targets()) {
-    const { family, radius } = w.defOf(o);
-    if (o === e || family !== 'parasite') continue;
+    const def = w.defOf(o),
+      { family, radius } = def;
+    if (o === e || (family !== 'parasite' && family !== 'boss')) continue;
     const dx = o.x - e.x,
       dy = o.y - e.y;
-    if (hypot(dx, dy) < trample.radius + radius) w.hurtEnemy(o, trample.damage, dx, dy, 120, NO_OWNER);
+    if (hypot(dx, dy) < trample.radius + radius)
+      w.hurtEnemy(o, trample.damage + ('armour' in def ? def.armour : 0), dx, dy, 120, NO_OWNER);
   }
 }
 

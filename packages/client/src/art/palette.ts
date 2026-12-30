@@ -88,3 +88,6 @@ export const COLORS: ReadonlySet<string> = new Set([
   INK,
   SHADOW,
 ]);
+
+/** One of them, for what is painted on the graphics card. */
+export const colour = (hex: string): number => Number.parseInt(hex.slice(1), 16);

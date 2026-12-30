@@ -18,7 +18,7 @@ export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5 } as const satisfies Rec
 export type AwakenedKind = (typeof Awakened)[keyof typeof Awakened];
 
 /** Reserved: 18 to 20. */
-export const Boss = {} as const;
+export const Boss = { NestQueen: 18 } as const;
 export type BossKind = (typeof Boss)[keyof typeof Boss];
 
 /** Reserved: 21 to 23. */

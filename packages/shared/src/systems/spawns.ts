@@ -10,7 +10,7 @@ import {
   sec,
   type Difficulty,
 } from '../config.ts';
-import { BOSSES, Nest, PARASITES, type EnemyKind } from '../content/index.ts';
+import { BOSSES, ENEMIES, Nest, PARASITES, type EnemyDef, type EnemyKind } from '../content/index.ts';
 import { Ev, Leg, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
@@ -46,6 +46,10 @@ export function stepClock(w: World, wave: Wave): void {
   w.clock++;
   if (!w.night) wave.worked += w.activePlayers();
   if (w.clock < (w.night ? NIGHT_TICKS : DAY_TICKS)) return;
+  if (w.night && w.enemies.some(isBoss)) {
+    w.clock = NIGHT_TICKS;
+    return;
+  }
   w.clock = 0;
   w.night = !w.night;
   if (w.night) {
@@ -58,8 +62,11 @@ export function stepClock(w: World, wave: Wave): void {
       wave.budget *= lastNight(w, LAST_NIGHT.planned);
       for (const { kind } of BOSSES) comeIn(w, kind, true);
     }
-  } else if (w.leg === Leg.LastNight) w.phase = Phase.Won;
-  else {
+  } else if (w.leg === Leg.LastNight) {
+    w.phase = Phase.Won;
+    // Those who have just died are already told: the light finds only the rest.
+    w.enemies = w.enemies.filter(({ hp }) => hp > 0);
+  } else {
     w.day++;
     // At the pass it no longer walks: the last days dawn where it stopped.
     if (w.leg === Leg.Road) w.biome = biomeOn(w.route, w.seed, w.day);
@@ -112,6 +119,7 @@ function farthestSpot(w: World): Point {
 }
 
 export const isNest = (e: Enemy): boolean => e.kind === Nest.Nest;
+const isBoss = (e: Enemy): boolean => e.hp > 0 && ENEMIES[e.kind].family === 'boss';
 const isShut = (e: Enemy): boolean => isNest(e) && e.state === 'shut';
 
 /** Shares among the nests of the day their part of a night of `all`, and says how much is for each one. */
@@ -134,7 +142,8 @@ function overTheEdge(w: World, wave: Wave): number {
  * fewer than players, and all of them hold what that team would get. So no moment is a good one to hide.
  */
 export function changeTeam(w: World, wave: Wave, change: () => void): void {
-  const before = tonight(w, wave);
+  const before = tonight(w, wave),
+    lives = w.enemies.filter(isBoss).map((e) => lifeOf(w, wave, ENEMIES[e.kind]));
   change();
   const now = tonight(w, wave);
   if (w.phase !== Phase.Playing) return;
@@ -142,6 +151,11 @@ export function changeTeam(w: World, wave: Wave, change: () => void): void {
     // Squared, because those of the first seconds are few and the last ones find the rest still there.
     const left = Math.max(0, 1 - (w.clock / LAST_IN) ** 2),
       edge = w.leg === Leg.LastNight ? lastNight(w, LAST_NIGHT.planned) : 1;
+    // Those who stay do not have to beat one made for more: what it has lost, as a part of its life, stays the same.
+    w.enemies.filter(isBoss).forEach((e, i) => {
+      const times = lifeOf(w, wave, ENEMIES[e.kind]) / lives[i];
+      Object.assign(e, { hp: e.hp * times, maxHp: e.maxHp * times });
+    });
     // In the last night, the next assault brings them.
     wave.budget += (now - before) * left * (NESTS.share + (1 - NESTS.share) * edge);
     return;
@@ -168,10 +182,11 @@ export function hatch(w: World, wave: Wave, nest: Enemy): void {
 
 /** Over the edge of the shell, from anywhere. */
 function comeIn(w: World, kind: EnemyKind, force = false): void {
-  const { x, y } = atEdge(w.random() * Math.PI * 2);
+  const { x, y } = anywhere(w);
   w.spawnEnemy(kind, x, y, force);
 }
 
+export const anywhere = (w: World): Point => atEdge(w.random() * Math.PI * 2);
 export const atEdge = (angle: number): Point => ({ x: Math.cos(angle) * ARENA_RX, y: Math.sin(angle) * ARENA_RY });
 
 /** Who comes on that night for that draw, from 0 to 1: each one as often as its weight says. */
@@ -185,13 +200,24 @@ export function parasiteFor(night: number, draw: number): (typeof PARASITES)[num
 }
 
 /** How many the enemies that are born now are made for: hiding while they come does not make them weaker. */
-export function teamOf(w: World, wave: Wave): number {
+function teamOf(w: World, wave: Wave): number {
   return Math.max(w.activePlayers(), workers(w, wave));
+}
+
+/** The life with which one is born now. */
+export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
+  // One unit breaks a nest, however many they are.
+  if (def.family === 'nest') return def.hp;
+  if (def.family === 'boss')
+    return def.hp * def.takes * tonight(w, wave) * forTeam(LAST_NIGHT.toughness[w.difficulty], w.activePlayers());
+  return def.hp * (1 + 0.15 * Math.max(0, teamOf(w, wave) - 1));
 }
 
 /** What comes over the edge the last night, times that of any other night like it. */
 export const lastNight = (w: World, byTeam: readonly (readonly number[])[]): number =>
-  forTeam(byTeam[w.difficulty], w.activePlayers()) * (1 + LAST_NIGHT.late * Math.max(0, w.day - LAST_NIGHT.expected));
+  BOSSES.reduce((rest, { def }) => rest - def.takes, 1) *
+  forTeam(byTeam[w.difficulty], w.activePlayers()) *
+  (1 + LAST_NIGHT.late * Math.max(0, w.day - LAST_NIGHT.expected));
 
 /** Players there have been this day, on average: until now, or the whole day once it is night. */
 const workers = (w: World, { worked }: Wave): number => worked / (w.night ? DAY_TICKS : Math.max(1, w.clock));

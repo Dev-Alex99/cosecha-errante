@@ -18,6 +18,8 @@ export const PACKS = [
   'night',
   // Where the journey ends, minutes later.
   'pass',
+  // Whoever comes the last night.
+  'boss',
 ] as const;
 /** One for each biome. It is asked for when the beast gets there, and until it arrives the land before it goes on. */
 export const BIOME_PACKS = ['forest', 'volcano', 'ice'] as const;

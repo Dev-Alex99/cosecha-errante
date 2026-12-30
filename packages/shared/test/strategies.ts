@@ -14,6 +14,10 @@ export interface Policy {
   rests: readonly [from: number, to: number];
   /** In the last night, leaves the last ones of an assault alive, so that the next one does not come sooner. */
   spares: boolean;
+  /** Fights the boss of the last night. If not, it lets it eat and bite, and looks after the rest. */
+  hunts: boolean;
+  /** In the last night it leaves every plant where it is. */
+  leaves: boolean;
   /**
    * What it gives it. `adapt`: pumpkin if it is hurt, chilli to spare if with it the beast may arrive before the next night,
    * and otherwise whatever abounds of the rest. Or all the chilli, which is then not a weapon, as soon as there is any;
@@ -52,6 +56,8 @@ export const ADAPTIVE: Policy = {
   feed: [82, 97],
   rests: [55, 75],
   spares: false,
+  hunts: true,
+  leaves: false,
   gives: 'adapt',
   careful: true,
   nests: 'spare',
@@ -92,6 +98,8 @@ export const STRATEGIES = {
   siemprePozo: { boon: Boon.Well },
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
+  ignoraReina: { hunts: false },
+  dejaPlantas: { leaves: true },
   seEsconde: { away: 'nights' },
   parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },

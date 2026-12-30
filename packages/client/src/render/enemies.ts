@@ -4,7 +4,7 @@ import { frameAt, lengthOf } from '../art/timeline.ts';
 import type { Burning } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { victimOf } from '../entities/victim.ts';
-import { Actors, showAlarm, showBar, showHurt, showWarning, type Actor } from './actors.ts';
+import { Actors, showAlarm, showBar, showBossBar, showHurt, showWarning, type Actor } from './actors.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
@@ -12,6 +12,8 @@ import { arrived, lerp, present, stateAt, type FrameData } from './moment.ts';
 
 /** From the centre of an enemy to its feet. */
 const FEET = 5;
+/** Over the head of a boss, whatever it does. */
+const BOSS_BAR = 78;
 
 export class Enemies {
   private readonly actors: Actors;
@@ -89,10 +91,14 @@ export class Enemies {
     s.figure.depth = y;
     if (e.hurt) s.figure.body.tint = card.hurt.tint;
     showHurt(this.scene, s, card.hurt.clip, stance);
-    showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, e.hp < 1);
+    if (def.family === 'boss') showBossBar(this.scene, s, x, y - BOSS_BAR, e.hp);
+    else showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, e.hp < 1);
 
     showWarning(s, x, y, card.rings?.[state]);
     if (card.alarms?.[state]) showAlarm(s, x, y, def.radius, time);
+    // Asked before the dice: the rest of the particles do not change because of it.
+    const goesOn = card.goesOn?.[state];
+    if (goesOn && Math.random() < 0.25) goesOn(this.scene.fx, x, y, 0);
     this.drawFire(s, card.burning, e.burning);
     if (!e.burning && card.light) lights.add(x, y, card.light);
   }

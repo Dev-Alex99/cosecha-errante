@@ -122,6 +122,14 @@ export const LAST_NIGHT = {
     [0.4, 0.6, 0.6, 0.6],
     [0.25, 0.25, 0.25, 0.25],
   ],
+  /**
+   * The life of a boss, for each difficulty and with 1, 2, 3 and 4 players: times what its file says for each enemy whose
+   * place it takes. The enemies of the high one are so many that a shot hits several, and a boss is only one.
+   */
+  toughness: [
+    [1, 1, 1, 1],
+    [1.7, 1, 1, 0.6],
+  ],
   /** Arriving late has a price: for each night after this one, all that comes over the edge grows by `late` times. */
   expected: 4,
   late: 2.5,
@@ -191,7 +199,12 @@ export const PEBBLE = { damage: 5, speed: 320, life: 20, radius: 3 } as const;
 export const RESTLESS_MULT = 2;
 export const AWAKENED_MULT = 3;
 /** `leash`: with nobody this close, an awakened plant goes for the heart. `bite`: life each bite takes from it. */
-export const AWAKENED = { leash: 120, bite: 10 } as const;
+export const AWAKENED = {
+  leash: 120,
+  bite: 10,
+  /** With a boss this close, which eats its own, an awakened plant forgets everybody else and goes for it. */
+  hunts: 200,
+} as const;
 /**
  * Each awakened plant that dies leaves one, for the whole team. With each of these amounts since the start, everybody
  * takes one upgrade more, out of `choices`.

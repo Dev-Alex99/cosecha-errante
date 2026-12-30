@@ -2,7 +2,7 @@ import { sec } from '../../config.ts';
 import { Ev } from '../../entities.ts';
 import type { AwakenedDef } from '../defs.ts';
 import { Crop } from '../ids.ts';
-import { COMMON, LOOSE, enter, goLoose, moveTo, strikeAround, type Loose } from './moves.ts';
+import { COMMON, LOOSE, enter, goLoose, moveTo, preyOf, strikeAround, type Loose } from './moves.ts';
 
 export const SLAM_RADIUS = 46;
 const WARNING = 24;
@@ -28,10 +28,10 @@ export const awakenedPumpkin: AwakenedDef<'walk' | 'raise' | 'slam' | Loose> = {
       return;
     }
     if (e.state === 'slam' && e.age >= COMMON.strike.ticks) enter(e, 'walk');
-    if (goLoose(w, e)) return;
-    const { p, d } = w.nearestPlayer(e.x, e.y);
-    if (!p) return;
+    const prey = preyOf(w, e);
+    if (goLoose(w, e, prey) || !prey) return;
+    const { x, y, d } = prey;
     if (d < 34 && e.cooldown === 0) enter(e, 'raise');
-    else moveTo(w, e, p.mover.x, p.mover.y);
+    else moveTo(w, e, x, y);
   },
 };

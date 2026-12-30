@@ -9,6 +9,7 @@ import {
   MOUTH,
   Nest,
   PLOTS,
+  QUEEN,
   Stage,
   sec,
   type Enemy,
@@ -145,7 +146,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     input.ay = Math.round(foe.y + Math.cos(w.tick * 0.23 + p.id) * miss);
     input.buttons |= Btn.Fire;
     // With the store full, it shoots at anything: whatever else it harvests would fall to the ground.
-    const worth = ENEMIES[foe.kind].hp > 25 || w.room() === 0;
+    const worth = ENEMIES[foe.kind].hp > 25 || foe.kind === EnemyKind.NestQueen || w.room() === 0;
     if (worth && w.tick % reaction === 0) {
       // What there is most of, of what reaches that far.
       const near = w.stock.map((n, crop) => (fd < (crop === Crop.Chili ? CHILI_CONE.range : 130) ? n : 0));
@@ -155,7 +156,14 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
         input.buttons |= Btn.Use;
       }
     }
-    const danger = foe.kind === EnemyKind.Pumpkin ? 62 : 34;
+    const danger =
+      foe.kind === EnemyKind.NestQueen
+        ? foe.state === 'raise'
+          ? QUEEN.slam + 12
+          : 44
+        : foe.kind === EnemyKind.Pumpkin
+          ? 62
+          : 34;
     if (fd < danger) {
       go(2 * x - foe.x, 2 * y - foe.y, 0);
       if (w.tick % reaction === 0) input.buttons |= Btn.Dash;

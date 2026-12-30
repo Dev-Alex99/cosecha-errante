@@ -112,7 +112,8 @@ export class Hud {
   update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean): void {
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, s.beastHp < BEAST.hp * 0.3, 'heartLow');
-    this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20, 'foodLow');
+    // Once it has won, hunger no longer hurts it.
+    this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20 && s.phase !== Phase.Won, 'foodLow');
     this.set('fast', s.food > BEAST.wellFed, (v) => $('#fast').classList.toggle('on', v));
     this.set('content', s.content, (v, before) => {
       this.icons.paint(this.flower, v ? 'beast.badge' : 'beast.bud');

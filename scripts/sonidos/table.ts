@@ -3,14 +3,23 @@ import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sou
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP, beast } from '../../packages/client/src/entities/beast.ts';
 import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
-import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
+import { BOON_CARDS, CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import { BED_OPENS } from '../../packages/client/src/entities/land.ts';
 import { pass } from '../../packages/client/src/entities/pass.ts';
 import { COMINGS, DEED_CARDS, PLAYER_CARDS, UPGRADED } from '../../packages/client/src/entities/player.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
-import { CROPS, ENEMIES, Ev, Shot, type CropKind, type EnemyKind } from '../../packages/shared/src/index.ts';
+import {
+  BOONS,
+  CROPS,
+  ENEMIES,
+  Ev,
+  Shot,
+  type BoonId,
+  type CropKind,
+  type EnemyKind,
+} from '../../packages/shared/src/index.ts';
 
 /** Something that happens in the game, and the sound its card asks for. */
 export interface Row {
@@ -60,6 +69,8 @@ export function rows(): Row[] {
   add('Bestia', BEAST_SOUNDS);
   acts('Bestia', { step: STEP, ...beast });
   acts('Caparazón', { bed: BED_OPENS });
+  for (const [id, { gained }] of Object.entries(BOON_CARDS))
+    acts('Caparazón', { [BOONS[Number(id) as BoonId].name]: gained });
   acts('Paso', pass);
   add('Mejoras', { cradle: CRADLE.sound });
   add('Travesía', { ...JOURNEY_SOUNDS, newLand: NEW_LAND.sound });

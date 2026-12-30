@@ -182,6 +182,21 @@ describe('what a team uses', () => {
     expect(usage.haste).toBeCloseTo(chili.effect!.haste! / sec(1));
   });
 
+  it('tells how long somebody stands still, by day and by night', () => {
+    const { w, usage, play } = game();
+    const second = (input: Partial<PlayerInput>): void => {
+      for (let i = 0; i < sec(1); i++) play(input);
+    };
+    second({ mx: 127 });
+    expect([usage.idle, usage.idleAtNight]).toEqual([0, 0]);
+    w.night = true;
+    second({ mx: 127 });
+    // The first half second is only a pause.
+    second({});
+    expect(usage.idle).toBe(0);
+    expect(usage.idleAtNight).toBeCloseTo(0.25, 1);
+  });
+
   it('does not count as alone who gets up with help', () => {
     const { w, usage, play } = game(2);
     Object.assign(w.players.get(1)!, { hp: 0, downed: true });

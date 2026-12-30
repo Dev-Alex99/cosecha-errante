@@ -162,6 +162,12 @@ describe('la dificultad', () => {
       expect(hard).toBeGreaterThan(normal);
     }
   });
+
+  it('en la normal, a cada persona le tocan los mismos enemigos que jugando solo', () => {
+    const each = (players: number, day: number): number => nightBudget(day, players, Difficulty.Normal) / players;
+    for (const day of [1, 2, 3])
+      for (const players of [2, 3, 4]) expect(each(players, day) / each(1, day)).toBeCloseTo(1, 1);
+  });
 });
 
 describe('bestia', () => {

@@ -55,6 +55,7 @@ const GAME: RunResult = {
   crowd: 0,
   nests: 0,
   idle: 0,
+  idleAtNight: 0,
   together: 0,
   maxBytes: 0,
   hash: '',
@@ -233,7 +234,7 @@ describe('other numbers', () => {
     ['NOTHING=1', '"NOTHING" no existe; hay '],
     ['BEAST.legs=4', '"legs" no existe; hay hp, foodMax'],
     ['BEAST.hp=[1, 2]', '"[1, 2]" no puede sustituir a 240'],
-    ['BEAST.foodPerSec=[1, 2]', 'no puede sustituir a [2, 2.7, 3.2, 3.6]'],
+    ['BEAST.foodPerSec=[1, 2]', 'no puede sustituir a [2, 3.2, 4, 4.8]'],
     ['BEAST=3', 'no puede sustituir a {'],
   ])('that mean nothing are refused: %s', (text, message) => {
     expect(() => make(text)).toThrow(message);

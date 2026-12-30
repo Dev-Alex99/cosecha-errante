@@ -40,7 +40,7 @@ export const BEAST = {
   hp: 240,
   foodMax: 100,
   foodStart: 65,
-  /** With 1, 2, 3 and 4 players who are there. More hands grow more, and they must not have food to spare. */
+  /** With 1, 2, 3 and 4 players who are there. More hands and more plots grow more, and they must not have food to spare. */
   foodPerSec: [2, 3.2, 4, 4.8],
   starvingHpPerSec: 2,
   /** Por encima de esto camina más rápido. */
@@ -64,12 +64,15 @@ export const forTeam = (numbers: readonly number[], players: number): number => 
   return below + (at % 1) * (above - below);
 };
 
-/** `byTeam` multiplies the enemies of a night: for each difficulty, with 1, 2, 3 and 4 players. */
+/**
+ * `byTeam` multiplies the enemies of a night: for each difficulty, with 1, 2, 3 and 4 players. In the normal one, each
+ * person gets the same enemies as somebody who plays alone.
+ */
 export const NIGHT = {
   base: 8,
   perDay: 11,
   byTeam: [
-    [0.61, 2.57, 2.57, 3.65],
+    [0.49, 1, 1.5, 2],
     [1, 4.1, 4.7, 5.8],
   ],
   /**

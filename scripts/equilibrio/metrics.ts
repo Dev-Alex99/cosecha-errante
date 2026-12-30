@@ -44,6 +44,7 @@ export const METRICS = {
   sinAyuda: { read: (r) => r.alone, unit: 'vida que cuesta a la bestia levantarse solo' },
   nidosRotos: { read: (r) => r.nests, unit: 'antes de que anochezca' },
   ocioDeDia: { read: (r) => r.idle * 100, unit: '% del día, quietos y sin tocar nada' },
+  ocioDeNoche: { read: (r) => r.idleAtNight * 100, unit: '% de la noche, quietos y sin tocar nada' },
   juntosDeDia: { read: (r) => r.together * 100, unit: '% del día, haciendo algo al lado de otro que también' },
 } as const satisfies Record<string, MetricDef>;
 

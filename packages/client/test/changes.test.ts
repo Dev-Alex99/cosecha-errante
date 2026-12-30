@@ -301,10 +301,10 @@ describe('los bancales que se abren', () => {
 
   it('al empezar, uno tras otro, y el primero dice desde cuál', () => {
     const all = opened(starts(teamOf(4)));
-    expect(all.map(({ act }) => act.after)).toEqual([0, 1, 2, 3].map((i) => i * BED_EVERY));
+    expect(all.map(({ act }) => act.after)).toEqual([0, 1, 2].map((i) => i * BED_EVERY));
     // In the middle of each one.
-    expect(all.map(({ x, y }) => ({ x, y }))).toEqual([13, 16, 19, 22].map((i) => PLOTS[i]));
-    expect(all.map(({ beds }) => beds)).toEqual([4, undefined, undefined, undefined]);
+    expect(all.map(({ x, y }) => ({ x, y }))).toEqual([13, 16, 19].map((i) => PLOTS[i]));
+    expect(all.map(({ beds }) => beds)).toEqual([4, undefined, undefined]);
     expect(opened(starts(teamOf(1)))).toEqual([]);
   });
 
@@ -321,7 +321,7 @@ describe('los bancales que se abren', () => {
       );
     const [third, ...rest] = comes(2);
     expect(rest).toEqual([]);
-    expect(third).toMatchObject({ beds: 18 / BED_PLOTS, ...PLOTS[19] });
+    expect(third).toMatchObject({ beds: 15 / BED_PLOTS, ...PLOTS[16] });
     expect(
       opened(
         after(w, () => {
@@ -342,7 +342,7 @@ describe('los bancales que se abren', () => {
     const again = teamOf(3);
     again.start();
     again.step();
-    expect(opened(changesBetween(before, see(again)))).toHaveLength(3);
+    expect(opened(changesBetween(before, see(again)))).toHaveLength(2);
     // The end of a game opens nothing.
     expect(opened(changesBetween(see(again), before))).toEqual([]);
   });

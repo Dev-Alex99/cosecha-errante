@@ -128,7 +128,11 @@ describe('an id does not compile', () => {
     ['a boss without its file or its card', broken([IDS, 'Boss = {', 'Boss = { New: 99,']), [CARDS, REGISTRY]],
     ['a shot without its file or its card', broken([IDS, 'Shot = {', 'Shot = { New: 99,']), [CARDS, REGISTRY]],
     ['an upgrade without its file', broken([IDS, 'Upgrade = {', 'Upgrade = { New: 99,']), [CARDS, REGISTRY]],
-    ['a biome without its file', broken([IDS, 'Biome = {', 'Biome = { New: 99,']), [REGISTRY]],
+    [
+      'a biome without its file, its painter or its card',
+      broken([IDS, 'Biome = {', 'Biome = { New: 99,']),
+      ['client/src/art/biomes/index.ts', 'client/src/entities/biomes/index.ts', REGISTRY],
+    ],
     [
       'a biome without what the players are told of it',
       broken([`packages/${VOLCANO}`, '  rule: ', '  // ']),

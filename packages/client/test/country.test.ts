@@ -64,7 +64,8 @@ describe.each(Object.entries(PAINTERS))('the country %s', (_, painter) => {
     for (const [i, [x0, y0, x1, y1]] of TRAILS.entries()) {
       const seen = [0.55, 0.95].map((part) => {
         const [x, y] = [x0 + (x1 - x0) * part, y0 + (y1 - y0) * part].map(Math.round);
-        return at(shell, corner.x + x - left, corner.y + y - top)[3];
+        // One dot may be the same trodden or not, as the snow that a step leaves.
+        return Math.max(...[0, 1, 2].map((dx) => at(shell, corner.x + x + dx - left, corner.y + y - top)[3]));
       });
       const first = 1 + i * TREADS;
       expect(seen[0]).toBeGreaterThanOrEqual(first);
@@ -78,7 +79,7 @@ describe.each(Object.entries(PAINTERS))('the country %s', (_, painter) => {
 
 it('puts each thing where it goes, and the last one over the others', () => {
   const dot = (color: number): Picture => ({ width: 1, height: 1, data: new Uint8ClampedArray([color, 0, 0, 255]) });
-  const { shell } = paintCountry(PAINTERS[Biome.Forest]!, {
+  const { shell } = paintCountry(PAINTERS[Biome.Forest], {
     fixed: [1, 2].map((color) => ({ stamp: { picture: dot(color), left: 3, top: -5 }, x: 10, y: 20 })),
     small: [
       { many: 5, stamps: [{ picture: dot(3), left: 0, top: 0 }] },

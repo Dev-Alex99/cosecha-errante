@@ -161,14 +161,13 @@ Los jefes, por diseñar: avisos de 800 a 1200 ms.
 
 ## Biomas
 
-Un bioma son cuatro archivos con su nombre y su línea en cada registro. El motor (`render/`) no nombra a ninguno.
+Un bioma son tres archivos con su nombre y su línea en cada registro. El motor (`render/`) no nombra a ninguno.
 
 | Archivo de `packages/client/src/` | Qué dice |
 |---|---|
 | `art/biomes/<bioma>.ts` | Cómo es cada punto del suelo, del caparazón, de sus costados, de las patas y de la cola. Se pinta en otro hilo cuando la bestia va a andar por allí |
 | `art/drawings/<bioma>.ts` | Árboles, rocas, animales, copos y huellas: su parte de los dibujos (`BIOME_PACKS`) |
-| `entities/biomes/<bioma>.ts` | La **ficha**: qué hay en el paisaje y cuánto, qué vuela, qué se mueve en el agua y en el suelo, qué luz hay a cada hora, qué deja cada pisada y qué se oye |
-| `sound/airs.ts` | Su ambiente, generado |
+| `entities/biomes/<bioma>.ts` | La **ficha**: qué hay en el paisaje y cuánto, qué vuela, qué se mueve en el agua y en el suelo, qué luz hay a cada hora, qué deja cada pisada y qué se oye allí |
 
 - **Lo que se queda quieto va en el suelo pintado,** y no cuesta nada al dibujar. Lo que se mueve en él son cuatro funciones cortas en GLSL (`Surfaces`): añadir otra capa a la escena cuesta una llamada de dibujo, y quedan dos.
 - **La luz de la noche** (`sky`) la decide `pnpm luz <bioma>`: las brasas y la aurora son bonitas hasta que no se ve la garrapata.

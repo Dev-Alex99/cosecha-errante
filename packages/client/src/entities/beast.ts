@@ -110,6 +110,9 @@ export const beast = {
   heal: { show: null, clip: 'heart.heal', sound: 'beastHeal', after: SWALLOWS },
 } as const satisfies Record<string, Act>;
 
+/** It sees another biome ahead, and gets into it: as when it sets off again. */
+export const NEW_LAND = { sound: 'beastSnort' } as const satisfies { sound: Cue };
+
 /** How the journey ends. */
 export const JOURNEY_SOUNDS: Readonly<Record<keyof typeof Phase, Cue>> = {
   Lobby: 'silent',

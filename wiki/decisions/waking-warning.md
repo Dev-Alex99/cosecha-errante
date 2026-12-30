@@ -10,7 +10,7 @@ El aviso era un temblor y un halo pequeño: desde el otro lado del caparazón no
 - **Las raíces van al corazón** porque ahí va la planta si nadie la atiende: enseñan la regla.
 
 - **Lo que se celebra lo confirma el servidor.** La cosecha se ve al pulsar, pero con 60 ms de red por sentido salía «¡Justo a tiempo!» y la planta despertaba igual cuando quedaba menos de medio segundo.
-- **El latido no suena hasta los 4,1 s.** Con cuatro que juegan bien hay alguna planta inquieta el 73% del tiempo. Antes de eso basta la llamada del cultivo: con `adaptativa` y 4 se pasa de 58,6 a 46,0 latidos por minuto.
+- **El latido no suena hasta los 4,1 s.** Con cuatro que juegan bien hay alguna planta inquieta el 77% del tiempo. Antes de eso basta la llamada del cultivo: con `adaptativa` y 4 se pasa de 60,7 a 47,4 latidos por minuto.
 
 ## Qué se descartó
 

@@ -65,7 +65,8 @@ describe('how many beds there are', () => {
   it('opens whole beds, up to all there are', () => {
     expect(PLOTS_OPEN).toHaveLength(MAX_PLAYERS);
     for (const plots of PLOTS_OPEN) expect(plots % BED_PLOTS).toBe(0);
-    expect(PLOTS_OPEN.at(-1)).toBe(PLOTS.length);
+    // One more, for the team that wins it in a night.
+    expect(PLOTS_OPEN.at(-1)! + BED_PLOTS).toBe(PLOTS.length);
   });
 
   it('whoever comes in halfway brings theirs, by day or by night, and what was growing goes on', () => {
@@ -152,7 +153,7 @@ describe('a bed that is not open', () => {
     const { world: w } = playing(4);
     w.step();
     w.enemies = [];
-    w.plots[20] = { stage: Stage.Growing, crop: Crop.Corn, t: 0, patience: 1 };
+    w.plots[20] = { stage: Stage.Growing, crop: Crop.Corn, t: 0, patience: 1, compost: false };
     const locust = w.spawnEnemy(EnemyKind.Locust, PLOTS[20].x + 30, PLOTS[20].y)!;
     locust.cooldown = 0;
     for (const p of w.players.values()) Object.assign(p.mover, { x: -200, y: 0 });

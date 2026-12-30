@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   BEAST,
   Biome,
+  Boon,
   Deed,
   Difficulty,
   ENEMIES,
@@ -30,7 +31,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '16 0f0fa66ba352';
+const EXPECTED = '17 eab9cbec1c24';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -43,6 +44,7 @@ const FROM_CLIENT: ByName<ClientMessage> = {
   restart: { t: 'restart' },
   difficulty: { t: 'difficulty', difficulty: Difficulty.Hard },
   upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
+  boon: { t: 'boon', boon: Boon.Well },
   leave: { t: 'leave' },
 };
 const fromServer = (w: World): ByName<ServerMessage> => ({
@@ -64,15 +66,17 @@ function sample(): World {
   const w = new World(1);
   const p = w.addPlayer(1);
   Object.assign(p, { aim: 1, hp: 61, crop: 2, invuln: 5, downed: true, moving: false, absent: true, kills: 300 });
-  Object.assign(p, { revive: PLAYER.reviveTicks / 5, upgrades: [Upgrade.Trial], offer: [Upgrade.HardGrain] });
+  Object.assign(p, { revive: PLAYER.reviveTicks / 5, upgrades: [Upgrade.Trial], offer: [Upgrade.HardGrain], vote: 4 });
   Object.assign(p, { deed: Deed.Water, deedCrop: 1, deedAt: 70_000 - 22 });
   Object.assign(p.mover, { x: 10.5, y: -20.25, dashT: 3, dashCd: 4, dashX: -5, dashY: 6, fireCd: 7, useCd: 8 });
   Object.assign(w, { tick: 70_000, phase: Phase.Won, night: true, clock: NIGHT_TICKS / 3, day: 9, beastHp: 260 });
   Object.assign(w, { food: 33, haste: BEAST.hasteMax / 2, distance: BEAST.journey / 4, sap: 3, stock: [500, 11, 12] });
   w.biome = Biome.Ice;
+  Object.assign(w, { boons: [Boon.DeepBarn], choice: [Boon.ExtraBed, Boon.Well] });
   w.leg = Leg.LastNight;
   w.plots.forEach((plot, i) => Object.assign(plot, { stage: i % 2 ? Stage.Dry : Stage.Empty, crop: i % 3 }));
   Object.assign(w.plots[4], { stage: Stage.Growing, patience: 1.5 });
+  w.plots[5].compost = true;
   const enemy = { id: 401, kind: KIND, x: 30, y: 40, hp: 1, maxHp: 4, state: 'two', age: 21, hurt: 0, burn: 1 };
   w.enemies = [{ ...enemy, cooldown: 0, brood: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 }];
   w.projectiles = [

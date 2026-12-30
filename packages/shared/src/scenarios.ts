@@ -15,6 +15,7 @@ import {
 import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
 import { Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
+import { OF_SHELL } from './scenarios-shell.ts';
 import {
   atThePass,
   fallNight,
@@ -25,19 +26,12 @@ import {
   ripenAll,
   startWithBeds,
   surround,
+  type Scenario,
 } from './scenario-parts.ts';
 import { gainSap } from './systems/sap.ts';
 import { World } from './world.ts';
 
-/**
- * Named situations, used by the tests and by `pnpm ver`. Not exported by index.ts, so that they never reach a build.
- * Each one always gives the same world: it has a fixed seed and players with ids from 0.
- */
-export interface Scenario {
-  readonly seed: number;
-  readonly players: number;
-  readonly setUp: (w: World) => void;
-}
+export type { Scenario } from './scenario-parts.ts';
 
 const { Tick, Wasp, Locust, Corn, Chili, Pumpkin } = EnemyKind;
 /** In more or less the proportions of a real night. */
@@ -46,6 +40,7 @@ const HORDE: readonly EnemyKind[] = [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp,
 const COMERS = Object.values(EnemyKind).filter((kind) => ENEMIES[kind].family !== 'nest');
 const EVERY_KIND = [...HORDE, ...COMERS.filter((kind) => !HORDE.includes(kind))];
 
+/** Named situations, used by the tests and by `pnpm ver`. Not exported by index.ts, so that they never reach a build. */
 export const SCENARIOS = {
   /** A new game, still in the lobby: whoever uses it goes through the real start. */
   humo: { seed: 7, players: 1, setUp: () => {} },
@@ -182,7 +177,7 @@ export const SCENARIOS = {
       ] as const;
       restless.forEach(([plot, crop], i) => {
         const t = CROPS[crop].ripe - sec(0.5 + i * 8);
-        w.plots[plot] = { stage: Stage.Ripe, crop, t, patience: 1 };
+        w.plots[plot] = { stage: Stage.Ripe, crop, t, patience: 1, compost: false };
       });
       place(w, 0, -84, 100);
     },
@@ -246,7 +241,7 @@ export const SCENARIOS = {
       ] as const) {
         const { grow, ripe, restless } = CROPS[crop];
         const t = Math.round((stage === Growing ? grow : stage === Ripe ? ripe : restless) * age);
-        w.plots[plot] = { stage, crop, t, patience: own };
+        w.plots[plot] = { stage, crop, t, patience: own, compost: false };
       }
       place(w, 0, PLOTS[4].x + 2, PLOTS[4].y + 14);
     },
@@ -265,7 +260,7 @@ export const SCENARIOS = {
       fillStore(w);
       const [ripe] = PLOTS;
       place(w, 0, ripe.x, ripe.y + 14);
-      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1 };
+      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false };
       for (let i = 0; i < 6; i++)
         w.dropPickup(i % CROPS.length === 0 ? Crop.Corn : Crop.Chili, ripe.x - 40, ripe.y + 30);
       w.pickups.forEach((pickup, i) => (pickup.life = i % 2 ? PICKUP.life : sec(4)));
@@ -341,6 +336,8 @@ export const SCENARIOS = {
       plantAll(w);
     },
   },
+
+  ...OF_SHELL,
 
   /** A full team shoulder to shoulder at night, next to the heart and with no enemies: all their lights in one place. */
   juntos: {

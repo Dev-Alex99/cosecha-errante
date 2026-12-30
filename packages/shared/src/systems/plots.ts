@@ -1,10 +1,24 @@
-import { BEAST, MOUTH, PLAYER, PLOTS, PLOTS_OPEN, RESTLESS_MULT, Stage, roomIn } from '../config.ts';
+import {
+  BEAST,
+  BED_PLOTS,
+  COMPOST_GROWTH,
+  MOUTH,
+  PLAYER,
+  PLOTS,
+  PLOTS_OPEN,
+  RESTLESS_MULT,
+  Stage,
+  roomIn,
+} from '../config.ts';
 import { BIOMES, CROPS, type CropKind } from '../content/index.ts';
-import { Deed, Ev, Phase, type GameEvent, type Player } from '../entities.ts';
+import { Deed, Ev, Phase, type GameEvent, type Player, type Plot } from '../entities.ts';
+import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
 import { feel } from './beast.ts';
 import { hypot } from '../hypot.ts';
+
+export const emptyPlot = (): Plot => ({ stage: Stage.Empty, crop: 0, t: 0, patience: 1, compost: false });
 
 /** The farm as the server has it, or as the client sees it. */
 export interface Farm {
@@ -42,12 +56,24 @@ export const unitsOf = (
 /** What a unit feeds the beast, given by whoever has those statistics. */
 export const foodOf = (crop: CropKind, { ration }: Pick<PlayerStats, 'ration'>): number => CROPS[crop].food * ration;
 
+/** The plots that a chore changes: its own first. With a well, the water goes on to the dry ones next to it in its bed. */
+export function reachOf(farm: Farm, { deed, plot }: Chore, { spill }: Pick<ShellStats, 'spill'>): number[] {
+  if (plot < 0) return [];
+  const reach = [plot];
+  if (deed !== Deed.Water) return reach;
+  const bed = plot - (plot % BED_PLOTS);
+  for (let i = Math.max(bed, plot - spill); i <= Math.min(bed + BED_PLOTS - 1, plot + spill); i++)
+    if (i !== plot && farm.plots[i].stage === Stage.Dry) reach.push(i);
+  return reach;
+}
+
 /**
  * What a chore changes, on the server and in the client, which shows it without waiting. The statistics are those of
- * whoever does it. Returns the units that did not fit in the store.
+ * whoever does it, and those of the shell are the same for all. Returns the units that did not fit in the store.
  */
-export function doChore(farm: Farm, { deed, crop, plot }: Chore, stats: PlayerStats): number {
+export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: ShellStats): number {
   const { stock } = farm,
+    { deed, crop, plot } = chore,
     there = farm.plots[plot];
   if (deed === Deed.Feed) {
     stock[crop]--;
@@ -56,13 +82,13 @@ export function doChore(farm: Farm, { deed, crop, plot }: Chore, stats: PlayerSt
   }
   if (deed === Deed.Harvest) {
     const units = unitsOf(there, stats);
-    const kept = Math.min(units, roomIn(stock));
+    const kept = Math.min(units, roomIn(stock, shell.barn));
     stock[crop] += kept;
     there.stage = Stage.Empty;
     return units - kept;
   }
-  there.stage = deed === Deed.Plant ? Stage.Dry : Stage.Growing;
-  there.crop = crop;
+  if (deed === Deed.Plant) Object.assign(there, { stage: Stage.Dry, crop });
+  else for (const i of reachOf(farm, chore, shell)) farm.plots[i].stage = Stage.Growing;
   return 0;
 }
 
@@ -70,13 +96,17 @@ export function doChore(farm: Farm, { deed, crop, plot }: Chore, stats: PlayerSt
  * The events of a chore that is about to be done, and where they happen: its own and, if an upgrade of whoever does it
  * makes it better, another one, so that everybody sees it. The client also makes them, for those it does not wait for.
  */
-export function eventsOf(farm: Farm, { deed, crop, plot }: Chore, stats: PlayerStats): GameEvent[] {
+export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: ShellStats): GameEvent[] {
+  const { deed, crop, plot } = chore;
   const at = plot < 0 ? { x: MOUTH.x + 20, y: MOUTH.y } : PLOTS[plot];
   const event = (type: number): GameEvent => ({ type, ...at, a: crop, target: 0 });
   if (deed === Deed.Feed) return stats.ration > 1 ? [event(Ev.Feed), event(Ev.Feast)] : [event(Ev.Feed)];
   if (deed === Deed.Plant) return [event(Ev.Plant)];
   // That of patience stays on the plant, and is seen there.
-  if (deed === Deed.Water) return [event(Ev.Water)];
+  if (deed === Deed.Water)
+    return reachOf(farm, chore, shell).map((i) =>
+      i === plot ? event(Ev.Water) : { ...event(Ev.Spill), ...PLOTS[i], a: farm.plots[i].crop },
+    );
   const better = farm.plots[plot].stage === Stage.Restless && stats.restlessYield > RESTLESS_MULT;
   return better ? [event(Ev.Harvest), event(Ev.Bounty)] : [event(Ev.Harvest)];
 }
@@ -86,11 +116,17 @@ export function interact(w: World, p: Player): Chore | null {
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
   const stats = w.statsOf(p.id);
-  const events = eventsOf(w, chore, stats);
-  const spilt = doChore(w, chore, stats);
+  const shell = w.shell();
+  const events = eventsOf(w, chore, stats, shell);
+  const touched = reachOf(w, chore, shell);
+  const spilt = doChore(w, chore, stats, shell);
   if (chore.deed === Deed.Feed) feel(w, chore.crop);
-  if (chore.plot >= 0)
-    Object.assign(w.plots[chore.plot], { t: 0, patience: chore.deed === Deed.Water ? stats.patience : 1 });
+  for (const i of touched)
+    Object.assign(w.plots[i], { t: 0, patience: chore.deed === Deed.Water ? stats.patience : 1 });
+  if (chore.deed === Deed.Plant) {
+    w.plots[chore.plot].compost = w.compost > 0;
+    w.compost = Math.max(0, w.compost - 1);
+  }
   for (let i = 0; i < spilt; i++) w.dropPickup(chore.crop, events[0].x, events[0].y);
   for (const { type, x, y, a } of events) w.emit(type, x, y, a);
   return chore;
@@ -98,18 +134,23 @@ export function interact(w: World, p: Player): Chore | null {
 
 /** One more player there than ever, more beds. Those of whoever leaves stay, with what grows in them. */
 export function openPlots(w: World): void {
-  const open = PLOTS_OPEN[Math.max(1, w.activePlayers()) - 1];
-  while (w.plots.length < open) w.plots.push({ stage: Stage.Empty, crop: 0, t: 0, patience: 1 });
+  const open = PLOTS_OPEN[Math.max(1, w.activePlayers()) - 1] + w.shell().beds * BED_PLOTS;
+  while (w.plots.length < open) w.plots.push(emptyPlot());
 }
 
+const NOTHING = { patience: 1, compost: false };
 /**
  * How much a plant in that stage moves on in each tick: 1 is what the file of its crop says. The only place that knows
  * what makes them go faster or slower. What is added up is their own time and not that of the clock, so whatever changes
- * the pace, each one goes on from where it was. `patience`: that of the plant, if it is a certain one.
+ * the pace, each one goes on from where it was. `plant`: if it is a certain one, what it has of its own.
  */
-export function paceOf(w: Pick<World, 'biome' | 'content'>, stage: number, patience = 1): number {
+export function paceOf(
+  w: Pick<World, 'biome' | 'content'>,
+  stage: number,
+  { patience, compost }: Pick<Plot, 'patience' | 'compost'> = NOTHING,
+): number {
   const { grow, ripe } = BIOMES[w.biome];
-  if (stage === Stage.Growing) return (w.content ? BEAST.contentGrowth : 1) / grow;
+  if (stage === Stage.Growing) return ((w.content ? BEAST.contentGrowth : 1) * (compost ? COMPOST_GROWTH : 1)) / grow;
   // A content beast does not count here: what is already ripe must not go to waste earlier because of it.
   if (stage === Stage.Ripe) return 1 / ripe;
   // The warning that it is about to wake up lasts the same everywhere, and only patience makes it longer: it lasts as
@@ -122,7 +163,7 @@ export function stepPlots(w: World): void {
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];
     if (plot.stage < Stage.Growing) continue;
-    plot.t += paceOf(w, plot.stage, plot.patience);
+    plot.t += paceOf(w, plot.stage, plot);
     const def = CROPS[plot.crop];
     if (plot.stage === Stage.Growing && plot.t >= def.grow) {
       plot.stage = Stage.Ripe;

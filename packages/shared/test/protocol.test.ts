@@ -75,6 +75,9 @@ describe('órdenes de texto', () => {
     '{"t":"upgrade","upgrade":[255]}',
     '{"t":"upgrade","upgrade":"toString"}',
     '{"t":"upgrade","upgrade":{"toString":null}}',
+    '{"t":"boon"}',
+    '{"t":"boon","boon":6}',
+    '{"t":"boon","boon":"1"}',
     '{"t":["start"]}',
     '{"__proto__":{"t":"start"}}',
     '[[[',
@@ -147,7 +150,7 @@ describe('snapshot', () => {
       // It goes on a little after it has arrived.
       distance: BEAST.journey + 1,
       stock: Array.from({ length: 15 }, (_, crop) => 65_535 - crop),
-      plots: w.plots.map(() => ({ stage: Stage.Dry, crop: 15, t: 0, patience: 1 })),
+      plots: w.plots.map(() => ({ stage: Stage.Dry, crop: 15, t: 0, patience: 1, compost: false })),
       enemies: many({ ...enemy, ...at }),
       projectiles: many({ id: 0, kind: LAST, owner: NO_OWNER, ...twice(at), vx: 0, vy: 0, life: 255, damage: 1 }),
       pickups: many({ id: 0, crop: 15, ...at, life: PICKUP.life }),
@@ -177,7 +180,9 @@ describe('snapshot', () => {
     const mover = { x: -295, y: 167, dashT: 255, dashCd: 255, dashX: -127, dashY: 127, fireCd: 255, useCd: 255 };
     expect(s.players[3]).toMatchObject({ id: 3, hp: 255, crop: 255, revive: 1, ...mover });
     expect(s.players[3]).toMatchObject({ deed: 15, deedCrop: 15, deedAge: 254 });
-    expect(s.plots).toEqual(w.plots.map(() => ({ stage: Stage.Dry, crop: 15, progress: 0, patient: false })));
+    expect(s.plots).toEqual(
+      w.plots.map(() => ({ stage: Stage.Dry, crop: 15, progress: 0, patient: false, compost: false })),
+    );
     const ids = Array.from({ length: 255 }, (_, i) => idOf(i));
     for (const list of [s.enemies, s.shots, s.pickups]) expect([...list.keys()]).toEqual(ids);
     const flags = { ...doing, hurt: false, burning: true };
@@ -275,8 +280,8 @@ describe('snapshot', () => {
   it('lo que lleva cada parcela se cuenta sobre lo que dura su etapa', () => {
     const w = buildWorld(SCENARIOS['cuatro-jugadores']);
     const all = CROPS.flatMap(({ grow, ripe, restless }, crop) => [
-      { stage: Stage.Growing, crop, t: grow / 2, patience: 1 },
-      { stage: Stage.Ripe, crop, t: ripe / 3, patience: 1 },
+      { stage: Stage.Growing, crop, t: grow / 2, patience: 1, compost: false },
+      { stage: Stage.Ripe, crop, t: ripe / 3, patience: 1, compost: false },
       { stage: Stage.Restless, crop, t: restless / 4, patience: 1.5 },
     ]);
     Object.assign(w, { plots: w.plots.map((plot, i) => all[i] ?? plot) });

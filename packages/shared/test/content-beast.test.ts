@@ -109,7 +109,7 @@ describe('una bestia contenta', () => {
 describe('las plantas de una bestia contenta', () => {
   const growing = (food: number, t = 0): World => {
     const w = playing(food);
-    w.plots[0] = { stage: Stage.Growing, crop: Crop.Corn, t, patience: 1 };
+    w.plots[0] = { stage: Stage.Growing, crop: Crop.Corn, t, patience: 1, compost: false };
     return w;
   };
   /** Keeps its food where it was. */
@@ -143,7 +143,13 @@ describe('las plantas de una bestia contenta', () => {
     w.food = BEAST.contentUntil - 5;
     w.step();
     // That tick it grew before the beast noticed.
-    expect(w.plots[0]).toEqual({ stage: Stage.Growing, crop: Crop.Corn, t: t + BEAST.contentGrowth, patience: 1 });
+    expect(w.plots[0]).toEqual({
+      stage: Stage.Growing,
+      crop: Crop.Corn,
+      t: t + BEAST.contentGrowth,
+      patience: 1,
+      compost: false,
+    });
     w.step();
     expect(w.plots[0].t).toBeCloseTo(t + BEAST.contentGrowth + 1);
     w.food = BEAST.content + 5;
@@ -156,7 +162,7 @@ describe('las plantas de una bestia contenta', () => {
   it('una vez maduras no se pasan antes: es una ayuda', () => {
     for (const food of [BEAST.content + 5, BEAST.contentUntil - 5]) {
       const w = playing(food);
-      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1 };
+      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false };
       grow(w, corn.ripe - 1);
       expect(w.plots[0].stage).toBe(Stage.Ripe);
       grow(w, corn.restless);

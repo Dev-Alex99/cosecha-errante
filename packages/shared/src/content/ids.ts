@@ -47,3 +47,14 @@ export const Upgrade = {
   Trial: 255,
 } as const;
 export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];
+
+/** What the whole team gets for the shell when it outlives a night. Free from 6. */
+export const Boon = {
+  ExtraBed: 0,
+  DeepBarn: 1,
+  LiveLanterns: 2,
+  StrongRoots: 3,
+  Compost: 4,
+  Well: 5,
+} as const;
+export type BoonId = (typeof Boon)[keyof typeof Boon];

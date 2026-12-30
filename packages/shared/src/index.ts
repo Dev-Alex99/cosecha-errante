@@ -3,11 +3,13 @@ export * from './content/index.ts';
 export * from './movement.ts';
 export * from './entities.ts';
 export * from './stats.ts';
+export * from './shell.ts';
 export { canUseCrop, helps } from './systems/players.ts';
 export {
   choreAt,
   doChore,
   eventsOf,
+  reachOf,
   foodOf,
   nearestPlot,
   paceOf,

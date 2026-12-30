@@ -1,5 +1,6 @@
 import type { Enemy, Player, Projectile } from '../entities.ts';
 import type { PlayerInput } from '../movement.ts';
+import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
 import type { AwakenedKind, CropKind, ShotKind } from './ids.ts';
@@ -134,6 +135,15 @@ export interface UpgradeDef {
   family: 'weapon' | 'farm';
   /** What each statistic of the player is multiplied by. */
   stats: Partial<PlayerStats>;
+}
+
+/** What a night that is over gives to the shell, for the whole team and until the end of the game. */
+export interface BoonDef {
+  name: string;
+  /** What each statistic of the shell gets on top of what it had. */
+  adds: Partial<ShellStats>;
+  /** Whether it can be chosen more than once. It is offered as long as it still changes something. */
+  again: boolean;
 }
 
 /** One rule of the farm that is another way while the beast walks there. */

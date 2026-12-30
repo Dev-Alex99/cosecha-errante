@@ -1,12 +1,19 @@
 import { forest } from './biomes/forest.ts';
 import { ice } from './biomes/ice.ts';
 import { volcano } from './biomes/volcano.ts';
+import { compost } from './boons/compost.ts';
+import { deepBarn } from './boons/deep-barn.ts';
+import { extraBed } from './boons/extra-bed.ts';
+import { liveLanterns } from './boons/live-lanterns.ts';
+import { strongRoots } from './boons/strong-roots.ts';
+import { well } from './boons/well.ts';
 import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
 import type {
   AwakenedDef,
   BiomeDef,
+  BoonDef,
   BossDef,
   CropDef,
   EnemyDef,
@@ -25,6 +32,7 @@ import { spit, wasp } from './enemies/wasp.ts';
 import {
   Awakened,
   Biome,
+  Boon,
   Boss,
   Crop,
   Nest,
@@ -33,6 +41,7 @@ import {
   Upgrade,
   type AwakenedKind,
   type BiomeId,
+  type BoonId,
   type BossKind,
   type CropKind,
   type EnemyKind,
@@ -133,3 +142,13 @@ export const isBiome = (id: unknown): id is BiomeId => typeof id === 'number' &&
 /** Those of a real game, by id: in the order they are offered. */
 export const OFFERED: readonly UpgradeId[] = Object.values(Upgrade).filter((id) => id !== Upgrade.Trial);
 export const isUpgrade = (id: unknown): id is UpgradeId => typeof id === 'number' && id in UPGRADES;
+
+export const BOONS: Readonly<Record<BoonId, BoonDef>> = {
+  [Boon.ExtraBed]: extraBed,
+  [Boon.DeepBarn]: deepBarn,
+  [Boon.LiveLanterns]: liveLanterns,
+  [Boon.StrongRoots]: strongRoots,
+  [Boon.Compost]: compost,
+  [Boon.Well]: well,
+};
+export const isBoon = (id: unknown): id is BoonId => typeof id === 'number' && id in BOONS;

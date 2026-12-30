@@ -93,8 +93,8 @@ export const forTeam = (numbers: readonly number[], players: number): number => 
  * person gets the same enemies as somebody who plays alone.
  */
 export const NIGHT = {
-  base: 8,
-  perDay: 11,
+  base: 6,
+  perDay: 13,
   byTeam: [
     [0.4, 0.8, 1.2, 1.6],
     [1, 4.1, 4.7, 5.8],
@@ -174,9 +174,11 @@ export const isDifficulty = (n: unknown): n is Difficulty => Object.values<unkno
 
 /** Units that fit in the store, of all the crops together and for the whole team. */
 export const BARN = 10;
-/** Units that still fit. */
-export function roomIn(stock: readonly number[]): number {
-  let room = BARN;
+/** With all that makes it bigger. `computeShell` is the only place that adds it up. */
+export const BARN_MOST = 16;
+/** Units that still fit in a store of that size. */
+export function roomIn(stock: readonly number[], barn: number): number {
+  let room = barn;
   for (const units of stock) room -= units;
   return Math.max(0, room);
 }
@@ -195,12 +197,32 @@ export const AWAKENED = { leash: 120, bite: 10 } as const;
  * takes one upgrade more, out of `choices`.
  */
 export const SAP = { opens: [2, 5, 9], choices: 3 } as const;
+/**
+ * What the team chooses at each dawn, out of `choices`. `open`: ticks they have since then, unless all of them have
+ * already said which one.
+ */
+export const BOON = { choices: 3, open: sec(25) } as const;
+/** What grew with compost does it this much faster. */
+export const COMPOST_GROWTH = 1.6;
+/** The lanterns of the shell, from the mouth of the beast backwards, and how far from one it is still bright. */
+export const LANTERNS: readonly { x: number; y: number }[] = [
+  { x: 236, y: -30 },
+  { x: 160, y: -34 },
+  { x: 160, y: 104 },
+  { x: 48, y: -104 },
+  { x: 48, y: 104 },
+  { x: -56, y: -104 },
+  { x: -56, y: 104 },
+  { x: -168, y: -36 },
+  { x: -168, y: 40 },
+];
+export const LANTERN_REACH = 60;
 /** How often a dead parasite leaves a crop. */
 export const LOOT_CHANCE = 0.25;
 
 /**
  * Beds of three, around the heart. Few enough that what to plant is a choice. The first four are always there, and the
- * rest open in this order: `PLOTS_OPEN`.
+ * rest open in this order: `PLOTS_OPEN`. The last one is there only with four players and `Boon.ExtraBed`.
  */
 export const BED_PLOTS = 3;
 export const PLOTS: readonly { x: number; y: number }[] = [
@@ -211,6 +233,7 @@ export const PLOTS: readonly { x: number; y: number }[] = [
   [-4, -104],
   [-4, 104],
   [-172, 2],
+  [168, 35],
 ].flatMap(([x, y]) => [-24, 0, 24].map((dx) => ({ x: x + dx, y })));
 /** Plots there are once 1, 2, 3 or 4 players have been there at the same time. Whole beds, and those stay. */
 export const PLOTS_OPEN: readonly number[] = [12, 15, 18, 21];

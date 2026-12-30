@@ -1,5 +1,17 @@
 import { isDifficulty, type Difficulty } from './config.ts';
-import { Biome, Crop, ENEMIES, EnemyKind, Shot, Upgrade, isUpgrade, type UpgradeId } from './content/index.ts';
+import {
+  Biome,
+  Boon,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  Shot,
+  Upgrade,
+  isBoon,
+  isUpgrade,
+  type BoonId,
+  type UpgradeId,
+} from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import type { RunState } from './run.ts';
 
@@ -12,7 +24,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 16;
+const FORMAT = 17;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -27,7 +39,7 @@ const STATES = Object.entries(ENEMIES).map(([kind, { states }]) => [kind, Object
  * What client and server compare. It changes by itself with every id and every state of an enemy, so a tab opened before
  * a deploy is told to reload instead of receiving content it does not have.
  */
-export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade, Biome, STATES]))}`;
+export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade, Biome, Boon, STATES]))}`;
 
 /** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
 export const SEAT_GRACE_MS = 45_000;
@@ -38,7 +50,9 @@ export type GameCommand =
   | { t: 'restart' }
   /** Only from the leader and while nobody plays. A restart keeps it. */
   | { t: 'difficulty'; difficulty: Difficulty }
-  | { t: 'upgrade'; upgrade: UpgradeId };
+  | { t: 'upgrade'; upgrade: UpgradeId }
+  /** For what the whole team gets at dawn. */
+  | { t: 'boon'; boon: BoonId };
 
 /** The others are about the room, so alone they do nothing. */
 export type ClientMessage =
@@ -59,6 +73,7 @@ const GAME_COMMANDS: {
   restart: () => ({ t: 'restart' }),
   difficulty: ({ difficulty }) => (isDifficulty(difficulty) ? { t: 'difficulty', difficulty } : null),
   upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
+  boon: ({ boon }) => (isBoon(boon) ? { t: 'boon', boon } : null),
 };
 const isGameCommandName = (t: unknown): t is GameCommand['t'] =>
   typeof t === 'string' && Object.hasOwn(GAME_COMMANDS, t);

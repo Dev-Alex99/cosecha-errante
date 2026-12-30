@@ -6,6 +6,13 @@ import { World } from './world.ts';
 
 // What several scenarios share. As them, it is not exported by index.ts.
 
+/** It always gives the same world: it has a fixed seed and players with ids from 0. */
+export interface Scenario {
+  readonly seed: number;
+  readonly players: number;
+  readonly setUp: (w: World) => void;
+}
+
 export function place(w: World, id: number, x: number, y: number): void {
   const m = w.players.get(id)!.mover;
   m.x = x;
@@ -34,13 +41,16 @@ export function plantAll(w: World, restless = true): void {
       const total = stage === Stage.Growing ? def.grow : stage === Stage.Ripe ? def.ripe : def.restless;
       const plot = row * CROPS.length + crop;
       // With more crops than fit, scenarios.test.ts asks for another way to show them.
-      if (plot < w.plots.length) w.plots[plot] = { stage, crop, t: Math.round(total * age), patience: 1 };
+      if (plot < w.plots.length)
+        w.plots[plot] = { stage, crop, t: Math.round(total * age), patience: 1, compost: false };
     }
   });
 }
 
 export function ripenAll(w: World): void {
-  w.plots.forEach((plot, i) => Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0, patience: 1 }));
+  w.plots.forEach((plot, i) =>
+    Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0, patience: 1, compost: false }),
+  );
 }
 
 export function fillStore(w: World): void {

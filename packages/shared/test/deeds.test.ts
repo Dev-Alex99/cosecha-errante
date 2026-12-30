@@ -65,7 +65,7 @@ describe('lo que hace un jugador dice quién, con qué y desde cuándo', () => {
   ])('%s', (_, stage, crop, deed) => {
     const w = playing();
     stand(w, PLOTS[3].x, PLOTS[3].y);
-    w.plots[3] = { stage, crop: Crop.Pumpkin, t: 0, patience: 1 };
+    w.plots[3] = { stage, crop: Crop.Pumpkin, t: 0, patience: 1, compost: false };
     press(w, Btn.Interact, Crop.Chili);
     expect(seen(w)).toMatchObject({ deed, deedCrop: crop, deedAge: 0 });
   });

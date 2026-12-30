@@ -96,7 +96,7 @@ describe('cultivos', () => {
   it('si nadie cosecha, despierta como enemigo y al morir suelta el triple', () => {
     const w = playing();
     const def = CROPS[Crop.Pumpkin];
-    w.plots[0] = { stage: Stage.Growing, crop: Crop.Pumpkin, t: 0, patience: 1 };
+    w.plots[0] = { stage: Stage.Growing, crop: Crop.Pumpkin, t: 0, patience: 1, compost: false };
     run(w, def.grow + def.ripe + def.restless);
     const e = w.enemies.find((q) => q.kind === EnemyKind.Pumpkin)!;
     expect(e).toBeDefined();
@@ -113,7 +113,7 @@ describe('el almacén', () => {
     w.stock.fill(0);
     w.stock[Crop.Corn] = corn;
     standOn(w, PLOTS[0].x, PLOTS[0].y);
-    w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1 };
+    w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false };
     return w;
   }
 
@@ -375,7 +375,7 @@ describe('red', () => {
 
     const w = playing();
     w.spawnEnemy(EnemyKind.Wasp, -120.5, 60.25);
-    w.plots[3] = { stage: Stage.Ripe, crop: 2, t: 10, patience: 1 };
+    w.plots[3] = { stage: Stage.Ripe, crop: 2, t: 10, patience: 1, compost: false };
     w.applyInput(0, input({ buttons: Btn.Fire | Btn.Use }));
     const s = decodeSnapshot(withAck(encodeSnapshot(w), 4242));
     expect(s.ack).toBe(4242);

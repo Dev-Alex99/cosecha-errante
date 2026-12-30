@@ -16,6 +16,7 @@ import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
 import { biomeOn } from './biomes.ts';
 import { hypot } from '../hypot.ts';
+import { offerBoons } from './boons.ts';
 
 export type Point = Record<'x' | 'y', number>;
 
@@ -63,6 +64,8 @@ export function stepClock(w: World, wave: Wave): void {
     // At the pass it no longer walks: the last days dawn where it stopped.
     if (w.leg === Leg.Road) w.biome = biomeOn(w.route, w.seed, w.day);
     layNests(w, wave);
+    w.compost = w.shell().compost;
+    offerBoons(w);
     w.emit(Ev.Dawn, 0, 0, w.day);
   }
 }

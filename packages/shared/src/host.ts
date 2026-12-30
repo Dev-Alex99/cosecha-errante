@@ -112,6 +112,9 @@ export class GameHost {
       case 'upgrade':
         this.world.takeUpgrade(id, command.upgrade);
         break;
+      case 'boon':
+        this.world.vote(id, command.boon);
+        break;
       default:
         command satisfies never;
     }

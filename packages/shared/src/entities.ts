@@ -1,4 +1,4 @@
-import type { CropKind, EnemyKind, ShotKind, UpgradeId } from './content/ids.ts';
+import type { BoonId, CropKind, EnemyKind, ShotKind, UpgradeId } from './content/ids.ts';
 import type { Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
@@ -34,6 +34,8 @@ export const Ev = {
   Feast: 20,
   /** Of the last night: in a moment they come over the edge, there. `a`: the kind of most of them. */
   Assault: 21,
+  /** Right after watering, for each plant that the water of the well also reaches. `a`: its crop. */
+  Spill: 22,
 } as const;
 
 /**
@@ -87,6 +89,8 @@ export interface Player {
   upgrades: readonly UpgradeId[];
   /** What they can take now: one of these. It waits, the same, until they take one. */
   offer: UpgradeId[];
+  /** Of those in `World.choice`, the one they want for the team. They can change it until it closes. */
+  vote: BoonId | null;
 }
 
 export interface Plot {
@@ -96,6 +100,8 @@ export interface Plot {
   t: number;
   /** The statistic of whoever watered it: how many times longer it stays restless. */
   patience: number;
+  /** It was one of the first of its day, and the team has compost. */
+  compost: boolean;
 }
 
 /** `State`: the names its own file declares. */

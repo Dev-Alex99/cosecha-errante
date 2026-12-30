@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Crop, EnemyKind, Ev, type GameEvent } from '@ce/shared';
+import { Crop, EnemyKind, Ev, MOUTH, type GameEvent } from '@ce/shared';
 import { clipFor, soundOf } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
@@ -38,4 +38,43 @@ it('la piedra que rebota en un nido se ve y suena distinta de lo que le hace daÃ
   };
   expect(hit(0)).toEqual(['nest.ping', 'bounce']);
   expect(hit(20)).toEqual(['blow.parasite', 'hitPlant']);
+});
+
+describe('lo que hacen las mejoras de la granja', () => {
+  interface Thrown {
+    clip: string;
+    x: number;
+    vx: number;
+    vy: number;
+    g: number;
+    life: number;
+  }
+  /** What flies off of those events, all at once. */
+  function thrown(crop: number, ...types: GameEvent['type'][]): Thrown[] {
+    const all: Thrown[] = [];
+    const fx = {
+      add: (clip: string, x: number, _y: number, how: object) =>
+        void all.push({ clip, x, vx: 0, vy: 0, g: 0, life: 0, ...how }),
+      flash() {},
+    };
+    for (const type of types) cardOf({ type, a: crop } as GameEvent).show?.(fx as never, 10, 20, crop);
+    return all;
+  }
+
+  it.each(Object.values(Crop))('con buena mano saltan tres frutos y cada uno va por su lado (%i)', (crop) => {
+    const fruit = thrown(crop, Ev.Harvest, Ev.Bounty);
+    expect(new Set(fruit.map(({ clip }) => clip))).toEqual(new Set([CROP_CARDS[crop].pickup.lie.clip]));
+    expect(fruit.map(({ vx }) => Math.sign(vx)).toSorted((a, b) => a - b)).toEqual([-1, 0, 1]);
+    expect(fruit.every(({ vy }) => vy < 0)).toBe(true);
+  });
+
+  it.each(Object.values(Crop))('la raciÃ³n generosa son tres frutos que entran a la vez en la boca (%i)', (crop) => {
+    const fruit = thrown(crop, Ev.Feed, Ev.Feast);
+    expect(fruit.map(({ clip }) => clip)).toEqual(Array(3).fill(CROP_CARDS[crop].pickup.lie.clip));
+    expect(new Set(fruit.map(({ life }) => life)).size).toBe(1);
+    const lands = fruit.map(({ x, vx, life }) => x + vx * life);
+    for (const x of lands) expect(x).toBeGreaterThan(MOUTH.x + 100);
+    expect(Math.max(...lands) - Math.min(...lands)).toBeLessThan(20);
+    expect(new Set(fruit.map(({ vy }) => vy)).size).toBe(3);
+  });
 });

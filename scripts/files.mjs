@@ -3,8 +3,11 @@ import { globSync, readFileSync, readdirSync } from 'node:fs';
 /** The only place tests live. Vitest runs exactly these; check-files.mjs rejects tests anywhere else. */
 export const TEST_FILES = ['packages/*/test/**/*.test.ts', 'scripts/**/*.test.ts'];
 
-/** Those that open the game in a browser, with sharedBrowser (scripts/ver/shared.ts). The longest first. */
-export const BROWSER_TESTS = ['live', 'medir', 'luz', 'contra', 'sound', 'ver'].map(
+/**
+ * Those that open the game in a browser, with sharedBrowser (scripts/ver/shared.ts), in the order they run (order.ts). The
+ * longest first. `luz` paints the most: in CI it takes the whole processor, and `live` waits for the real clock.
+ */
+export const BROWSER_TESTS = ['live', 'medir', 'sound', 'contra', 'luz', 'ver'].map(
   (name) => `scripts/${name}.test.ts`,
 );
 

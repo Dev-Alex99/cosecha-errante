@@ -141,6 +141,8 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
   }) => {
     const { live, asked, level, jump } = road;
     const { world } = await live.play(0);
+    // On a slow machine the night has time to hurt the beast, and the sounds of the end would be asked for too.
+    world.hurtBeast = () => {};
     jump(world, 1);
     await expect.poll(() => world.night).toBe(true);
     await expect.poll(live.tick).toBeGreaterThan(0);

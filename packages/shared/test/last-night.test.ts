@@ -300,8 +300,8 @@ describe('los asaltos de la última noche', () => {
     expect(told.at(-1)!.came.length).toBeGreaterThan(3);
   });
 
-  it('quien se queda solo a mitad de la noche tiene asaltos más pequeños que el equipo entero', () => {
-    const sizes = [4, 1].map((stay) => {
+  it('si alguien se va a mitad de la noche, los asaltos que quedan son más pequeños que los del equipo entero', () => {
+    const sizes = [4, 3].map((stay) => {
       const told = lastNight(playing(4), (w) => {
         if (w.clock === assaults[0].at) for (let id = stay; id < 4; id++) w.setAbsent(id, true);
       });
@@ -309,6 +309,80 @@ describe('los asaltos de la última noche', () => {
     });
     expect(sizes[1]).toBeLessThan(sizes[0]);
     expect(sizes[1]).toBeGreaterThan(0);
+  });
+
+  describe('cuando el equipo cambia a mitad de la noche', () => {
+    const at = (when: Record<number, (w: World) => void>) => (w: World) => when[w.clock]?.(w);
+    const goes =
+      (...ids: number[]) =>
+      (w: World) =>
+        ids.forEach((id) => w.setAbsent(id, true));
+    const back =
+      (...ids: number[]) =>
+      (w: World) =>
+        ids.forEach((id) => w.setAbsent(id, false));
+    const comes = (w: World): void => void w.addPlayer(w.players.size);
+    const changes: [string, number, (w: World) => void][] = [
+      ['entra uno entre dos asaltos', 3, at({ [sec(11)]: comes })],
+      ['entran tres', 1, at({ [sec(11)]: (w) => [1, 2, 3].forEach(() => comes(w)) })],
+      ['entra uno mientras llegan', 3, at({ [sec(6)]: comes })],
+      ['uno se va y vuelve', 4, at({ [sec(8)]: goes(3), [sec(12)]: back(3) })],
+      ['tres se van y vuelven', 4, at({ [sec(3)]: goes(1, 2, 3), [sec(14)]: back(1, 2, 3) })],
+      ['uno se va', 2, at({ [sec(3)]: goes(1) })],
+      ['uno se va, y casi nada queda por venir', 2, at({ [sec(4)]: goes(1) })],
+      ['tres se van al caer la noche', 4, at({ 1: goes(1, 2, 3) })],
+    ];
+    const cases = changes.flatMap(([name, players, change]) =>
+      [Difficulty.Normal, Difficulty.Hard].flatMap((difficulty) =>
+        [true, false].map((clears) => ({ name, players, change, difficulty, clears })),
+      ),
+    );
+
+    it.each(cases)(
+      '$name ($players, dificultad $difficulty, limpian: $clears): nadie llega de golpe ni sin aviso, y ningún aviso es falso',
+      ({ players, change, difficulty, clears }) => {
+        for (const seed of [1, 2, 3, 4, 5, 6]) {
+          const told = lastNight(playing(players, seed, difficulty), (w) => {
+            change(w);
+            if (clears) kill(w);
+          });
+          for (const { clock, came } of told) {
+            expect(came.length).toBeGreaterThan(0);
+            expect(came.at(-1)!.clock - clock).toBeLessThanOrEqual(warns + lasts + 1);
+            for (const { clock: tick } of came) expect(came.filter((c) => c.clock === tick)).toHaveLength(1);
+          }
+        }
+      },
+    );
+
+    it('quien entra trae a los suyos en el asalto siguiente', () => {
+      const third = (each: (w: World) => void): number => size(lastNight(hard(1), each)[1]);
+      expect(third(at({ [sec(11)]: comes }))).toBeGreaterThan(2 * third(nobody));
+    });
+
+    it('quien se queda solo y limpia el caparazón sigue teniendo asaltos', () => {
+      const told = lastNight(playing(4), (w) => {
+        at({ 1: goes(1, 2, 3) })(w);
+        kill(w);
+      });
+      expect(told.length).toBeGreaterThan(assaults.length);
+    });
+  });
+
+  it('con el caparazón lleno, cuando mueren muchos los que esperaban entran a su paso y no a la vez', () => {
+    for (const seed of [1, 2, 3]) {
+      const w = hard(4, seed);
+      const full = 20;
+      const born: number[] = [];
+      lastNight(w, () => {
+        const { length } = w.enemies;
+        born.push(length);
+        // A pumpkin takes twenty of them away.
+        if (length === MAX_ENEMIES && w.clock % sec(3) === 0) born.push((w.enemies = w.enemies.slice(full)).length);
+      });
+      expect(Math.max(...born)).toBe(MAX_ENEMIES);
+      expect(Math.max(...born.slice(1).map((n, i) => n - born[i]))).toBe(1);
+    }
   });
 
   it('las demás noches no tienen ninguno, tampoco la que ya caía cuando la bestia llegó', () => {

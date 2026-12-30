@@ -273,9 +273,10 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
         const a = (i / 24) * 2 * Math.PI;
         return { x: Math.cos(a) * ARENA_RX * NESTS.ring, y: Math.sin(a) * ARENA_RY * NESTS.ring };
       });
-      const put = async (spots: { x: number; y: number }[]): Promise<void> => {
+      const put = async (spots: { x: number; y: number }[], loose = false): Promise<void> => {
         world.enemies = [];
         for (const { x, y } of spots) world.spawnEnemy(EnemyKind.Nest, x, y);
+        if (loose) world.spawnEnemy(EnemyKind.Corn, -290, 60)!.state = 'loose';
         const { tick } = world;
         await expect.poll(live.tick).toBeGreaterThan(tick + 6);
       };
@@ -318,13 +319,14 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
         await expect.poll(look, { message: id }).toEqual({ covers: true, background: true, fills: true, text: 1 });
       }
 
-      // What cannot wait stays as it is.
+      // What cannot wait stays as it is. The plant soon finds the player on its way and nothing more is said about it, so it
+      // starts again before each look.
       Object.assign(mover, { x: 40, y: 30 });
-      await put([{ x: 45, y: -150 }]);
-      world.spawnEnemy(EnemyKind.Corn, -150, 60)!.state = 'loose';
-      await expect
-        .poll(() => page.evaluate(readPart, 'alarm'))
-        .toMatchObject({ covers: true, background: false, text: 1 });
+      const lookAtAlarm = async () => {
+        await put([await page.evaluate(findSpot, 'alarm')], true);
+        return page.evaluate(readPart, 'alarm');
+      };
+      await expect.poll(lookAtAlarm).toMatchObject({ covers: true, background: false, text: 1 });
     },
   );
 });

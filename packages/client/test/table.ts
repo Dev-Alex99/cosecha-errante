@@ -1,5 +1,6 @@
 import { Btn, GameHost, decodeInput, encodeInput } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
+import type { News } from '../src/entities/pass.ts';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
@@ -7,6 +8,9 @@ import type { FrameData } from '../src/render/moment.ts';
 import type { Link } from '../src/net.ts';
 import type { View } from '../src/render/view.ts';
 import type { Sight } from '../src/veil.ts';
+
+/** All that whoever listens to the page hears of a banner. */
+export const heardOf = ([text, , word]: News): string => (word ? `${word}. ${text}` : text);
 
 /** The real Game with a real host, and a view that only remembers what it was asked to draw. */
 export function table() {
@@ -75,7 +79,7 @@ export function table() {
         tight.push(doesNotFit);
       },
       clear: (scenery: FrameData, sight: Sight) => void cleared.push([{ ...scenery }, sight]),
-      banner: (text: string) => void banners.push(text),
+      banner: (...news: News) => void banners.push(heardOf(news)),
       tip: (text: string) => void banners.push(text),
       unsay: (text: string) => void unsaid.push(text),
       hold: (on: boolean) => void held.push(on),

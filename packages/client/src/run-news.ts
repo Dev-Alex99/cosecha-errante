@@ -1,10 +1,11 @@
 import { Biome, Difficulty, type BiomeId, type RunState } from '@ce/shared';
-import { biomeText } from './alerts.ts';
+import { biomeNews } from './alerts.ts';
+import type { News } from './entities/pass.ts';
 import { onlyKnownRun } from './known.ts';
 import { happened } from './render/moment.ts';
 
-/** Seconds that it takes to read the difficulty, and the biome with its rule. */
-const READ = { hard: 2.4, biome: 5 } as const;
+/** Seconds that it takes to read the difficulty. */
+const READ_HARD = 2.4;
 
 /** What the server says of the run, until the screen gets to the moment of the snapshot that it came with. */
 export class RunNews {
@@ -62,19 +63,19 @@ export class RunNews {
    * Ask while they look: nobody plays with a rule they have not been told of, neither who comes in halfway nor who had the
    * tab hidden at dawn.
    */
-  headline(dt: number, day: number): [text: string, seconds: number] | null {
+  headline(dt: number, day: number): News | null {
     this.reading -= dt;
     // What is known is still of the game before, though both have come at once.
     const old = this.begunAt === Infinity || (this.waiting.length > 0 && this.waiting[0].tick <= this.begunAt);
     if (this.reading > 0 || old) return null;
     if (this.hard && !this.warned) {
       this.warned = true;
-      this.reading = READ.hard;
-      return ['Dificultad alta', READ.hard];
+      this.reading = READ_HARD;
+      return ['Dificultad alta', READ_HARD];
     }
     if (this.here === this.told) return null;
     this.told = this.here;
-    return [biomeText(this.here, day), READ.biome];
+    return biomeNews(this.here, day);
   }
 
   /** Who has taken an upgrade since the last one that was seen. Whoever has just come in brings those of before. */

@@ -65,7 +65,7 @@ export function contest(teams: readonly Team[]): Contest[] {
  * They play as `adaptativa` but lose the connection, or are the ones of the bands: none of them is a fixed rule.
  * `seEsconde` is: who does it chooses to.
  */
-const NOT_A_RULE: ReadonlySet<StrategyName> = new Set(['todosFuera', 'faltaUno', 'medio']);
+const NOT_A_RULE: ReadonlySet<StrategyName> = new Set(['todosFuera', 'faltaUno', 'medio', 'aLoMismo']);
 /** Ignoring the farm must lose more often than not. */
 const NO_FARM_WINS = 50;
 

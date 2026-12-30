@@ -25,8 +25,11 @@ export interface Policy {
 }
 
 export interface Strategy extends Partial<Policy> {
-  /** Played by `botInput`, the bot that does not coordinate, instead of by a policy. */
-  uncoordinated?: true;
+  /**
+   * Played by `botInput`, the bot that does not coordinate, instead of by a policy. They share the work without talking, or
+   * all of them do the `same`.
+   */
+  uncoordinated?: 'shares' | 'same';
   /**
    * Who loses the connection: `all` of them for 20 s, in the second night, or the `last` one from the first night on,
    * in teams of two or more. With `nights`, that one hides: it goes away at every nightfall and is back at dawn.
@@ -74,11 +77,12 @@ export const STRATEGIES = {
   parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },
   faltaUno: { away: 'last' },
-  medio: { uncoordinated: true },
+  medio: { uncoordinated: 'shares' },
+  aLoMismo: { uncoordinated: 'same' },
 } as const satisfies Record<string, Strategy>;
 
 export type StrategyName = keyof typeof STRATEGIES;
 
-/** Whether a team of that size can play it: alone, whoever leaves stops the game. */
+/** Whether a team of that size can play it: alone, whoever leaves stops the game, and nobody does the same. */
 export const suits = (strategy: Strategy, players: number): boolean =>
-  players > 1 || strategy.away === undefined || strategy.away === 'all';
+  players > 1 || (strategy.uncoordinated !== 'same' && (strategy.away === undefined || strategy.away === 'all'));

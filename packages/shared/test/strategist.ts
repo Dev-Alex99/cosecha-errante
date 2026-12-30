@@ -1,5 +1,6 @@
 import {
   BEAST,
+  BED_PLOTS,
   BOMB,
   Btn,
   CHILI_CONE,
@@ -75,8 +76,11 @@ const WARNINGS: ReadonlySet<string> = new Set(['warn', 'brace', 'raise', 'eat'])
 /** Several times faster than `Math.hypot`, and a report spends most of its time here. */
 const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
 const distance = (a: Point, b: Point): number => length(a.x - b.x, a.y - b.y);
-/** The plots each one looks after, the ones near the mouth first. */
-const ORDER = [...PLOTS.keys()].sort((a, b) => Number(PLOTS[a].x < 0) - Number(PLOTS[b].x < 0) || a - b);
+const bedOf = (plot: number): Point => PLOTS[plot - (plot % BED_PLOTS) + 1];
+/** From the top, clockwise: past the mouth first. */
+const turnOf = ({ x, y }: Point): number => (Math.atan2(x, -y) + Math.PI * 2.1) % (Math.PI * 2);
+/** The plots by their turn around the heart, whole beds, so that what each one looks after is together. */
+const ORDER = [...PLOTS.keys()].sort((a, b) => turnOf(bedOf(a)) - turnOf(bedOf(b)) || a - b);
 
 /** A team that shares the plots out, takes turns to feed the beast and follows one policy. */
 export class Team {
@@ -356,9 +360,10 @@ class Strategist {
     if (plants.length === 0) return false;
     const team = teamOf(w);
     const turn = team.indexOf(p.id);
-    const mine = ORDER.slice(
-      Math.ceil((turn * ORDER.length) / team.length),
-      Math.ceil(((turn + 1) * ORDER.length) / team.length),
+    const open = ORDER.filter((i) => i < w.plots.length);
+    const mine = open.slice(
+      Math.ceil((turn * open.length) / team.length),
+      Math.ceil(((turn + 1) * open.length) / team.length),
     );
     const piling = mine.filter((i) => w.plots[i].stage >= Stage.Ripe).length > PILE;
     const planted = mine.filter((i) => w.plots[i].stage !== Stage.Empty).length;

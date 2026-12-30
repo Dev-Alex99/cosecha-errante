@@ -93,7 +93,8 @@ interface Bots {
 
 function playersOf(strategy: Strategy, seed: number): Bots {
   if (!strategy.uncoordinated) return new Team({ ...ADAPTIVE, ...strategy }, seed);
-  return { input: (w, p, seq) => botInput(w, p, seq, 22), upgrade: (_, { offer }) => offer[0] };
+  const same = strategy.uncoordinated === 'same';
+  return { input: (w, p, seq) => botInput(w, p, seq, 22, same), upgrade: (_, { offer }) => offer[0] };
 }
 
 const AWAY_STEPS = sec(20);

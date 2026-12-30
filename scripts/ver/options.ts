@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
-import { Biome, CROP_COUNT, EnemyKind, type BiomeId } from '../../packages/shared/src/index.ts';
+import { BIOMES_BY_NAME, type BiomeName } from '../../packages/client/src/tour.ts';
+import { CROP_COUNT, EnemyKind, type BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
 import type { Net } from './wire.ts';
 
@@ -7,9 +8,8 @@ const DIRECTIONS = ['w', 'a', 's', 'd', 'wa', 'wd', 'sa', 'sd'] as const;
 /** By the name of its id: tick, wasp... */
 const KINDS = Object.keys(EnemyKind).map((name) => name.toLowerCase()) as Lowercase<keyof typeof EnemyKind>[];
 const FOCUSES = ['jugador', 'mira', 'todo', 'parcela', 'enemigo', ...KINDS] as const;
-/** As the game calls them, without accents. */
-export const BIOMES = { bosque: Biome.Forest, volcan: Biome.Volcano, hielo: Biome.Ice } as const;
-type BiomeName = keyof typeof BIOMES;
+/** As in the address of the game: `?bioma=hielo`. */
+export const BIOMES = BIOMES_BY_NAME;
 const BIOME_NAMES = Object.keys(BIOMES) as BiomeName[];
 const BROWSERS = ['chrome', 'firefox'] as const;
 

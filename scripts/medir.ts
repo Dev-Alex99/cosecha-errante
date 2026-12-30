@@ -1,6 +1,7 @@
 // `pnpm medir`: performance, leaks, download and network, each one with its budget. Fails when one is over it.
 import { parseArgs } from 'node:util';
 import { SCENARIOS, type ScenarioName } from '../packages/shared/src/scenarios.ts';
+import { measureBiomes } from './medir/biomes.ts';
 import type { Verdict } from './medir/budgets.ts';
 import type { Garbage } from './medir/garbage.ts';
 import {
@@ -16,6 +17,7 @@ import { medir } from './medir/run.ts';
 
 const USAGE = `uso: pnpm medir [--ci]      mide el juego y falla si algo pasa de su presupuesto (scripts/medir/budgets.ts)
      pnpm medir <escenario> lo que cuesta dibujar ese, y qué funciones dejan la basura
+     pnpm medir biomas      lo que cuesta dibujar cada bioma, y pasar de uno a otro
      pnpm medir red         compara reglas para la cola de órdenes (scripts/medir/rules.ts) con la del juego
 Sin escenario, la carga es estres: mírala con pnpm ver estres.
 escenarios: ${Object.keys(SCENARIOS).join(', ')}
@@ -91,13 +93,15 @@ function compareRules(): void {
 
 let ci = false,
   red = false,
+  biomes = false,
   scenario: ScenarioName | null = null;
 try {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { ci: { type: 'boolean' } } });
   ci = values.ci ?? false;
   red = positionals[0] === 'red';
+  biomes = positionals[0] === 'biomas';
   if (positionals.length > 1 || (positionals.length > 0 && ci)) throw new Error('argumentos de más');
-  if (positionals.length > 0 && !red) {
+  if (positionals.length > 0 && !red && !biomes) {
     const known = (Object.keys(SCENARIOS) as ScenarioName[]).find((name) => name === positionals[0]);
     if (!known) throw new Error(`"${positionals[0]}" no es un escenario`);
     scenario = known;
@@ -108,7 +112,21 @@ try {
 }
 
 if (red) compareRules();
-else {
+else if (biomes) {
+  try {
+    const { renderer, stages } = await measureBiomes();
+    for (const { name, verdicts } of stages) {
+      console.log(name);
+      for (const verdict of verdicts) console.log(`  ${line(verdict)}`);
+    }
+    const ok = stages.every(({ verdicts }) => verdicts.every((v) => v.ok));
+    console.log(`${ok ? 'ok ' : 'FALLO '}(${renderer})`);
+    process.exitCode = ok ? 0 : 1;
+  } catch (error) {
+    console.log(`FALLO ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
+} else {
   const start = performance.now();
   try {
     const { renderer, software, verdicts, garbage } = await medir(ci, {}, scenario);

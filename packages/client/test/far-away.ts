@@ -43,6 +43,7 @@ export function farAway({ mates = 0 } = {}) {
   const shown: Act[] = [];
   const undone: number[] = [];
   const beds: number[] = [];
+  const banners: string[] = [];
   /** The enemies that a blow reached, by their kind. */
   const struck: number[] = [];
   /** How many times the link was given time: alone, that is what moves the game. */
@@ -81,7 +82,7 @@ export function farAway({ mates = 0 } = {}) {
     undo: (seq: number) => void undone.push(seq),
     hurtShake() {},
   };
-  const hud = { update() {}, clear() {}, banner() {}, tip() {}, hand() {} };
+  const hud = { update() {}, clear() {}, banner: (text: string) => void banners.push(text), tip() {}, hand() {} };
   const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
   /** Where each input left the body on the server. */
   const reached = new Map<number, Spot>();
@@ -118,6 +119,7 @@ export function farAway({ mates = 0 } = {}) {
   pass(4 * DELAY);
   return {
     host,
+    banners,
     game,
     link,
     connect,

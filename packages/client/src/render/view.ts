@@ -161,8 +161,12 @@ export class View {
     this.oneShots.draw();
     const { x, y } = this.layers.world;
     if (f) {
-      Object.assign(this.window, { left: -x, top: -y, width: w, height: h });
-      this.farm.waking.drawSigns(f.plots, this.window);
+      const { window } = this;
+      window.left = -x;
+      window.top = -y;
+      window.width = w;
+      window.height = h;
+      this.farm.waking.drawSigns(f.plots, window);
     }
     lights.end(-x, -y, w, h);
     this.sight.x = -x;

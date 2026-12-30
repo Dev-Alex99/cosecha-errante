@@ -324,6 +324,19 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
         await expect.poll(look, { message: id }).toEqual({ covers: true, background: true, fills: true, text: 1 });
       }
 
+      // The same goes for what explains something in the middle of a fight. Something else can end it before this looks.
+      Object.assign(mover, { x: 0, y: 30 });
+      const lookAtBanner = async () => {
+        await put([await page.evaluate(findSpot, 'banner')]);
+        await page.evaluate(() => {
+          const banner = document.querySelector('#banner')!;
+          banner.textContent = 'Las plantas despiertas dejan savia al morir. Con 2, cada uno elige una mejora';
+          banner.classList.add('show', 'tip');
+        });
+        return page.evaluate(readPart, 'banner');
+      };
+      await expect.poll(lookAtBanner).toMatchObject({ covers: true, background: true, text: 1 });
+
       // What cannot wait stays as it is. The plant soon finds the player on its way and nothing more is said about it, so it
       // starts again before each look.
       Object.assign(mover, { x: 40, y: 30 });

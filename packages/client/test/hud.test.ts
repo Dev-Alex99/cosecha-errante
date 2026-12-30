@@ -297,6 +297,24 @@ it('sabe hasta dónde llega cada parte de la interfaz cuando cambia lo que dice'
   expect(veiled()).toBe(false);
 });
 
+it('lo que se explica en plena pelea deja ver lo que tiene detrás, también cuando un aviso sigue a otro', () => {
+  const { hud, w } = table();
+  vi.stubGlobal('innerWidth', 1280);
+  vi.stubGlobal('innerHeight', 720);
+  const banner = document.querySelector('#banner')!;
+  const veiled = (): boolean => {
+    hud.clear({ me: 0, x: 150, y: 10, b: decodeSnapshot(encodeSnapshot(w)) }, { x: 0, y: 0, scale: 1 });
+    return banner.classList.contains('veiled');
+  };
+  w.enemies = [];
+  hud.banner('corto');
+  banner.getBoundingClientRect = () => ({ left: 0, top: 0, right: 40, bottom: 20 }) as DOMRect;
+  expect(veiled()).toBe(false);
+  banner.getBoundingClientRect = () => ({ left: 0, top: 0, right: 160, bottom: 20 }) as DOMRect;
+  hud.banner('Las plantas despiertas dejan savia al morir');
+  expect(veiled()).toBe(true);
+});
+
 it('mide otra vez el equipo cuando cambia, aunque el reloj diga siempre lo mismo', () => {
   const { hud, w, see } = table();
   vi.stubGlobal('innerWidth', 1280);

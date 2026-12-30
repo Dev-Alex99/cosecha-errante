@@ -865,7 +865,7 @@ input[type='range'] {
  * What there is to play with behind a part is seen through its background (veil.ts). What it says stays: it can be read
  * at any moment, also over the grass. The alarm is never like this, because it cannot wait.
  */
-#hud .veiled:is(#hint)::before,
+#hud .veiled:is(#hint, #banner)::before,
 #hud .veiled :is(#sap, .slot, button)::before {
   opacity: 0.3;
 }

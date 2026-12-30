@@ -84,7 +84,9 @@ export class Hud {
   private readonly beads = new Beads($('#beads'));
   private readonly title = new Title($('#title'));
   private ate = 0;
-  private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint', '#cards'].map((sel) => $(sel)));
+  private readonly veil = new Veil(
+    ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
+  );
 
   readonly icons: Icons;
 
@@ -300,6 +302,7 @@ export class Hud {
     } else this.title.hide();
     el.classList.toggle('tip', word === '' && text.length > SHORT);
     el.classList.add('show');
+    this.veil.stale = true;
     mark('banner', el);
     this.endBanner(seconds * 1000);
   }
@@ -312,6 +315,7 @@ export class Hud {
     this.told.add(text);
     this.banner(text);
     $('#banner').classList.add('tip');
+    this.veil.stale = true;
   }
   /** Takes that away before its time, if it is still what it says. */
   unsay(text: string): void {

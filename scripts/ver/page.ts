@@ -218,12 +218,15 @@ export function installBench(): void {
     }
   }
 
-  /** CSS transitions and animations run on the browser's clock: stop them and set their time by hand. */
+  /**
+   * CSS transitions and animations run on the browser's clock: stop them and set their time by hand. They start when they
+   * are first seen: what the browser has already moved them is real time, which is never the same twice.
+   */
   function moveAnimations(): void {
     for (const a of document.getAnimations()) {
       let start = animations.get(a);
       if (start === undefined) {
-        start = now - Number(a.currentTime ?? 0);
+        start = now;
         animations.set(a, start);
         a.pause();
       }
@@ -252,6 +255,8 @@ export function installBench(): void {
   const bench: Bench = {
     draws: 0,
     async frame(ms, messages, how) {
+      // What a key has set in motion since the last one: while this waits, the browser would go on with it.
+      moveAnimations();
       while (received < messages) await new Promise<void>((resolve) => (wake = resolve));
       // The game's own handler of the last message runs after the count: let it finish.
       await new Promise((resolve) => realTimeout(resolve, 0));

@@ -39,7 +39,7 @@ describe('the last dawn', () => {
         open: document.querySelector<HTMLDialogElement>('#lobby')!.open,
         says: document.querySelector('#banner')!.textContent,
       }));
-    await expect.poll(read).toEqual({ open: false, says: `${PASS_NEWS.won[2]}. ${PASS_NEWS.won[0]}` });
+    await expect.poll(read).toEqual({ open: false, says: `${PASS_NEWS.won[2]} ${PASS_NEWS.won[0]}` });
     await expect.poll(async () => (await read()).open).toBe(true);
     expect(await live.page.$eval('#lobbyText', (el) => el.textContent)).toContain('la última noche');
   });

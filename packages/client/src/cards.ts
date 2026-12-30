@@ -78,6 +78,11 @@ export class Cards<Id> {
   /** What there is to choose from now. With nothing, it closes. */
   offer(cards: readonly Card<Id>[]): void {
     this.cards = cards;
+    // They go away with what they said.
+    if (cards.length === 0) {
+      this.close();
+      return;
+    }
     this.buttons.forEach((button, i) => {
       const card = cards.at(i);
       button.hidden = !card;
@@ -87,8 +92,7 @@ export class Cards<Id> {
       name.textContent = card.name;
       text.textContent = card.text;
     });
-    if (cards.length === 0) this.close();
-    else this.parts.onChange();
+    this.parts.onChange();
   }
 
   private toggle(): void {

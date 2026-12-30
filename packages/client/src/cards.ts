@@ -1,4 +1,5 @@
 import type { ClipName } from './art/atlas.ts';
+import { Bloom } from './growth/bloom.ts';
 import { $, mark } from './hud.ts';
 import type { Icons } from './icons.ts';
 import { KEYS, isKey } from './input.ts';
@@ -35,6 +36,7 @@ export class Cards<Id> {
   private cards: readonly Card<Id>[] = [];
   private readonly box = $('#cards');
   private readonly buttons: HTMLButtonElement[];
+  private readonly blooms: Bloom[] = [];
   private readonly parts: Parts<Id>;
   /** The last key that chose one, and until when it does nothing else, on the clock of the page. */
   private readonly spent = { choice: -1, until: 0 };
@@ -57,7 +59,9 @@ export class Cards<Id> {
         icon = document.createElement('canvas');
       key.textContent = String(i + 1);
       icon.width = icon.height = 20;
-      button.append(key, icon, document.createElement('b'), document.createElement('small'));
+      const bloom = new Bloom(i);
+      this.blooms.push(bloom);
+      button.append(key, icon, document.createElement('b'), document.createElement('small'), bloom.el);
       return button;
     });
     this.box.append(...this.buttons);
@@ -97,6 +101,7 @@ export class Cards<Id> {
       return;
     }
     this.box.hidden = false;
+    for (const bloom of this.blooms) bloom.grow();
     mark('open', this.box);
     this.parts.onChange();
   }
@@ -114,6 +119,7 @@ export class Cards<Id> {
     if (!card) return true;
     Object.assign(this.spent, { choice, until: performance.now() + QUIET });
     const from = this.buttons[choice].children[1].getBoundingClientRect();
+    mark('pick', this.buttons[choice].children[1] as HTMLElement);
     this.close();
     this.parts.onTake(card.id);
     this.fly(card.icon, from);

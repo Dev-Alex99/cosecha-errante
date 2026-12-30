@@ -201,7 +201,13 @@ export const SCENARIOS = {
         [7, Crop.Pumpkin, 7, patience],
         [10, Crop.Corn, 8.5, patience],
       ] as const)
-        w.plots[plot] = { stage: Stage.Restless, crop, t: CROPS[crop].restless - sec(left) / own, patience: own };
+        w.plots[plot] = {
+          stage: Stage.Restless,
+          crop,
+          t: CROPS[crop].restless - sec(left) / own,
+          patience: own,
+          compost: false,
+        };
       place(w, 0, 262, 20);
       place(w, 1, -40, -60);
       place(w, 2, 30, 70);

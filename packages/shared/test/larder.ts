@@ -1,5 +1,6 @@
 import {
   atNightfall,
+  BARN,
   BEAST,
   Boon,
   CORN_SHOT,
@@ -45,7 +46,7 @@ const GAINED = BEAST.wellFedSpeed * (BEAST.hasteSpeed - 1);
 const FLAMES = 2;
 /** Seconds of food that `missing` plants for. */
 const FORESEEN = 60;
-/** Units that the team wants among the store and what grows, with one player and for each of the others, in stores. */
+/** Units that the team wants among the store and what grows, with one player and for each of the others, in usual stores. */
 const PLANNED = { one: 1.95, more: 1.05 };
 /** What the first thing that breaks a nest is worth, as a part of all that the team lacks. */
 const KEY = 0.04;
@@ -187,8 +188,8 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   const keys = (units[Crop.Chili] + units[Crop.Pumpkin]) / shut;
   const breaks = (crop: number): number => (nests === 'never' || crop === Crop.Corn ? 0 : (KEY * lack(keys)) / shut);
   const slow = 1 / paceOf(w, Stage.Growing);
-  // The longer they take to grow, the more is spent meanwhile.
-  const planned = w.shell().barn * (PLANNED.one + PLANNED.more * (players - 1)) * slow;
+  // The longer they take to grow, the more is spent meanwhile. More room keeps more, but nobody spends it faster.
+  const planned = (BARN * (PLANNED.one + PLANNED.more * (players - 1)) + w.shell().barn - BARN) * slow;
   const free = Math.max(1, planned - sum(units));
   /** How long each harvest keeps the plot and whoever looks after it. The restless plant takes longer and gives twice as much. */
   const keeps = ({ grow, ripe }: CropDef): number =>

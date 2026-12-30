@@ -44,7 +44,7 @@ describe('una planta inquieta', () => {
     w.start();
     w.enemies = [];
     plots.forEach(({ crop, left }, i) => {
-      w.plots[i] = { stage: Stage.Restless, crop, t: CROPS[crop].restless - sec(left), patience: 1 };
+      w.plots[i] = { stage: Stage.Restless, crop, t: CROPS[crop].restless - sec(left), patience: 1, compost: false };
     });
     const sounds = new StateSounds();
     const beats: { cue: string; at: number; maker: unknown }[] = [];
@@ -94,6 +94,7 @@ describe('una planta inquieta', () => {
       crop: Crop.Corn,
       t: CROPS[Crop.Corn].restless - sec(7.5) / patience,
       patience,
+      compost: false,
     };
     const sounds = new StateSounds();
     const look = (): string[] => {
@@ -103,7 +104,7 @@ describe('una planta inquieta', () => {
       return said.map(({ cue }) => cue).filter((cue) => cue.startsWith('waking') || cue.startsWith('restless'));
     };
     look();
-    w.plots[1] = { stage: Stage.Restless, crop: Crop.Chili, t: 0, patience: 1 };
+    w.plots[1] = { stage: Stage.Restless, crop: Crop.Chili, t: 0, patience: 1, compost: false };
     expect(look()).toEqual(['restlessChili']);
   });
 
@@ -125,7 +126,7 @@ describe('una planta inquieta', () => {
     w.start();
     w.enemies = [];
     plots.forEach(({ crop, left, patience = 1 }, i) => {
-      w.plots[i] = { stage: Stage.Restless, crop, t: CROPS[crop].restless - left / patience, patience };
+      w.plots[i] = { stage: Stage.Restless, crop, t: CROPS[crop].restless - left / patience, patience, compost: false };
     });
     const sounds = new StateSounds();
     const look = (): { cue: string; from: Record<string, unknown> }[] => {

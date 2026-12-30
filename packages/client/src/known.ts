@@ -8,6 +8,7 @@ import {
   SHOTS,
   Stage,
   isBiome,
+  isBoon,
   isCrop,
   isUpgrade,
   type RunState,
@@ -43,7 +44,8 @@ export function onlyKnown(s: Snapshot): Snapshot {
   }
   s.plots.splice(PLOTS.length);
   for (const p of s.plots)
-    if (!isCrop(p.crop)) Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false });
+    if (!isCrop(p.crop))
+      Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false });
   s.events = s.events.filter(({ type, a, target }) => {
     if (type === Ev.Kill) return a in ENEMIES;
     if (type === Ev.Hit) return target in ENEMIES;
@@ -57,6 +59,8 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
   return {
     ...run,
     biome: isBiome(run.biome) ? run.biome : Biome.Forest,
+    boons: run.boons.filter(isBoon),
+    choice: run.choice.filter(isBoon),
     players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })),
   };
 }

@@ -4,9 +4,11 @@ import {
   PLAYER,
   PLOTS,
   choreAt,
+  computeShell,
   computeStats,
   doChore,
   eventsOf,
+  reachOf,
   type Chore,
   type CropKind,
   type Farm,
@@ -27,6 +29,8 @@ interface Waiting {
   chore: Chore | null;
   /** What everybody would see of that chore. The first one is always there; the rest, if it was better than usual. */
   events: readonly GameEvent[];
+  /** The plots it changes. */
+  plots: readonly number[];
 }
 
 interface FarmView extends Farm {
@@ -47,6 +51,8 @@ export class OwnDeeds {
   farm: FarmView | null = null;
   /** Of this player, with the last upgrade that the server has given them. */
   stats = computeStats([]);
+  /** The same with the shell, which is that of all. */
+  shell = computeShell([]);
   readonly rescues = new Rescues();
   private last = 0;
   private waiting: Waiting[] = [];
@@ -75,10 +81,11 @@ export class OwnDeeds {
   }
 
   begin(s: Snapshot, seq: number, deed: Deed, crop: CropKind, chore: Chore | null = null): void {
-    const events = chore ? eventsOf(this.farm ?? s, chore, this.stats) : [];
+    const events = chore ? eventsOf(this.farm ?? s, chore, this.stats, this.shell) : [];
+    const plots = chore ? reachOf(this.farm ?? s, chore, this.shell) : [];
     Object.assign(this.now, { deed, crop, age: 0 });
     this.last = seq;
-    this.waiting.push({ seq, deed, crop, chore, events });
+    this.waiting.push({ seq, deed, crop, chore, events, plots });
     this.guess(s);
   }
 
@@ -88,8 +95,9 @@ export class OwnDeeds {
     if (!chore) return [];
     this.rest = PLAYER.interactCooldown;
     this.begin(s, seq, chore.deed, chore.crop, chore);
-    this.ahead.set(chore.plot, Infinity);
-    return this.waiting.at(-1)!.events;
+    const { events, plots } = this.waiting.at(-1)!;
+    for (const plot of plots) this.ahead.set(plot, Infinity);
+    return events;
   }
 
   /**
@@ -113,8 +121,8 @@ export class OwnDeeds {
     if (this.shown) me.deed = Deed.None;
 
     const undone = read.filter(({ events }, i) => i > done || !takeEvents(s, events));
-    for (const { chore } of read)
-      if (chore && !this.waiting.some((w) => w.chore?.plot === chore.plot)) this.ahead.set(chore.plot, s.tick);
+    for (const { plots } of read)
+      for (const plot of plots) if (!this.waiting.some((w) => w.plots.includes(plot))) this.ahead.set(plot, s.tick);
     if (undone.some(({ seq }) => seq === this.last)) this.now.deed = Deed.None;
     this.guess(s);
     const never = undone.map(({ seq }) => seq);
@@ -140,9 +148,10 @@ export class OwnDeeds {
       // Somebody else may have got there first.
       const { x, y } = placeOf(chore);
       if (choreAt(farm, x, y, crop)?.deed !== chore.deed) continue;
-      doChore(farm, chore, this.stats);
+      const touched = reachOf(farm, chore, this.shell);
+      doChore(farm, chore, this.stats, this.shell);
       const patient = chore.deed === Deed.Water && this.stats.patience > 1;
-      if (chore.plot >= 0) Object.assign(farm.plots[chore.plot], { progress: 0, patient });
+      for (const i of touched) Object.assign(farm.plots[i], { progress: 0, patient });
     }
     this.farm = farm;
   }

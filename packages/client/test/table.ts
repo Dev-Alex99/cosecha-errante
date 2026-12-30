@@ -62,6 +62,7 @@ export function table() {
     enemyBorn: (id: number) => void born.push(id),
     enemyStruck() {},
     playerStruck() {},
+    raise() {},
     bedsOpen: (first: number) => void beds.push(first),
     undo() {},
     hurtShake() {},

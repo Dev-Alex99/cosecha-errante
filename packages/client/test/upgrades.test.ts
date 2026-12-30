@@ -37,9 +37,11 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   biome: Biome.Forest,
   leader: 0,
   sap,
+  boons: [],
+  choice: [],
   players: [
-    { id: 0, upgrades: [HeavyPulp], offer: [], kills: null },
-    { id: 1, upgrades, offer, kills: null },
+    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, kills: null },
+    { id: 1, upgrades, offer, vote: null, kills: null },
   ],
 });
 
@@ -145,7 +147,15 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       biome: Biome.Forest,
       leader: 0,
       sap: 5,
-      players: players.map(([id, count]) => ({ id, upgrades: OFFERED.slice(0, count), offer: [], kills: null })),
+      boons: [],
+      choice: [],
+      players: players.map(([id, count]) => ({
+        id,
+        upgrades: OFFERED.slice(0, count),
+        offer: [],
+        vote: null,
+        kills: null,
+      })),
     });
     deliver(8);
   };

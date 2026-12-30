@@ -203,7 +203,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     live: { page },
   }) => {
     // The slots are made on loading; the rest is what the game would write in them.
-    await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+    await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true));
     const wrong: string[] = [];
     for (const [width, height] of [
       [1920, 1080],
@@ -247,7 +247,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
   it('the cards leave the heart and its warning alone in any window', async ({ expect, live }) => {
     const { page } = live;
     await live.play(0);
-    await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+    await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true));
     const covered: string[] = [];
     for (const [width, height] of [
       [1920, 1080],
@@ -390,7 +390,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       await expect.poll(hasStopped, { interval: 200 }).toBe(true);
       const over = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
       expect(PARTS.filter((_, i) => over[i].covers)).toEqual([]);
-      await page.evaluate(fillScreen, storeText([BARN, 0, 0], true));
+      await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true));
       // With all there is to say some reach the nests: they are seen through all but the alarm, which never fades.
       const inTheWay = async (): Promise<string[]> => {
         const full = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));

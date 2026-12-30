@@ -1,5 +1,5 @@
 import {
-  BEAST,
+  BOONS,
   Btn,
   CROPS,
   DT,
@@ -12,6 +12,7 @@ import {
   Stage,
   TICK_RATE,
   canUseCrop,
+  computeShell,
   computeStats,
   copyMover,
   createMover,
@@ -23,11 +24,10 @@ import {
   stepFlight,
   stepMover,
   unitsOf,
+  type BoonId,
   type CropKind,
   type EnemyKind,
-  type Farm,
   type GameEvent,
-  type Mover,
   type PlayerInput,
   type PlayerView,
   type PlotView,
@@ -35,29 +35,38 @@ import {
   type Volley,
   type Snapshot,
 } from '@ce/shared';
-import { isTight, nestText, newsOf, plotText } from './alerts.ts';
+import { isTight, newsOf } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
+import { BOON_CARDS } from './entities/index.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
 import { JUST_IN_TIME } from './entities/waking.ts';
+import { hintText, isDenied } from './hint.ts';
 import type { Hud } from './hud.ts';
-import { keyName, type Controls } from './input.ts';
+import type { Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
-import { mealText } from './meal.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { Playback } from './playback.ts';
-import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
+import {
+  arrived,
+  createDeed,
+  createFrame,
+  deedAt,
+  happened,
+  playerOf,
+  type FrameData,
+  type Ghost,
+} from './render/moment.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
 import { RunNews } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
+import { Slip } from './slip.ts';
 import { StateSounds } from './sound/states.ts';
 import { touched } from './touched.ts';
-
-const E = keyName('interact');
 
 /**
  * Inputs without an answer that are remembered: 5 s of them. A live connection never owes more, because after 3 s of
@@ -81,6 +90,8 @@ export class Game {
   latest: Snapshot | null = null;
   /** Of this player. */
   stats = computeStats([]);
+  /** Of the shell, with what the team has chosen. */
+  shell = computeShell([]);
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
@@ -98,8 +109,7 @@ export class Game {
   private readonly mover = createMover();
   /** Where it was a tick ago. */
   private readonly prev = { x: this.mover.x, y: this.mover.y };
-  /** Error de predicción que se disuelve poco a poco en vez de dar un salto. */
-  private readonly slip = { x: 0, y: 0 };
+  private readonly slip = new Slip();
   private ghosts: Ghost[] = [];
   private readonly own = new OwnDeeds();
   /** When each player started the last thing they were seen doing. */
@@ -147,7 +157,9 @@ export class Game {
 
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    this.own.stats = this.stats = computeStats(onlyKnownRun(run).players.find((p) => p.id === this.me)?.upgrades ?? []);
+    const { players, boons } = onlyKnownRun(run);
+    this.own.stats = this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
+    this.own.shell = this.shell = computeShell(boons);
     this.news.add(run);
   }
 
@@ -155,6 +167,9 @@ export class Game {
   private showRuns(now: number): void {
     for (let run = this.news.next(now); run; run = this.news.next(now)) {
       for (const id of this.news.takers(run)) this.showUpgrade(id);
+      const { boons, gained } = this.news.shell(run);
+      this.view.raise(computeShell(boons), gained !== null);
+      if (gained !== null) this.showBoon(gained);
       this.onRun(run);
     }
   }
@@ -164,6 +179,13 @@ export class Game {
     if (!p || document.hidden) return;
     const { x, y } = id === this.me ? this.mover : p;
     this.perform(UPGRADED, x, y, id);
+  }
+
+  private showBoon(id: BoonId): void {
+    if (document.hidden) return;
+    const { gained, at } = BOON_CARDS[id];
+    this.perform(gained, at.x, at.y, id);
+    this.hud.banner(BOONS[id].name);
   }
 
   private receive(data: Uint8Array): void {
@@ -229,12 +251,7 @@ export class Game {
       dy = m.y - by;
     this.prev.x += dx;
     this.prev.y += dy;
-    this.slip.x -= dx;
-    this.slip.y -= dy;
-    if (unseen || Math.hypot(this.slip.x, this.slip.y) > 48) {
-      this.slip.x = 0;
-      this.slip.y = 0;
-    }
+    this.slip.push(-dx, -dy, unseen);
   }
 
   private tick(): void {
@@ -271,7 +288,8 @@ export class Game {
       if (input.buttons & Btn.Interact) {
         for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s)) this.trigger(e, input.seq);
       }
-      if (this.denied(input, m, farm)) this.hud.hand('denied', input.crop);
+      if (isDenied(input, this.buttons, m, farm)) this.hud.hand('denied', input.crop);
+      this.buttons = input.buttons;
     }
     if (this.pending.length < OWED_MAX) this.pending.push(input);
     this.link.sendInput(input);
@@ -282,15 +300,6 @@ export class Game {
       const e = SHOTS[g.kind].land ? undefined : touched(g, s);
       return !e || goesOn(g, e);
     });
-  }
-
-  /** Whether a key that has just been pressed can do nothing there. Resting from the last time is not that. */
-  private denied({ buttons, crop }: PlayerInput, { x, y }: Mover, farm: Farm): boolean {
-    const pressed = buttons & ~this.buttons;
-    this.buttons = buttons;
-    if (pressed & Btn.Use && farm.stock[crop] === 0) return true;
-    const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
-    return (pressed & Btn.Interact) !== 0 && atMouth && (farm.stock[crop] === 0 || farm.food >= BEAST.foodMax - 1);
   }
 
   /**
@@ -407,9 +416,7 @@ export class Game {
     const headline = last.phase === Phase.Playing ? this.news.headline(dt, last.day) : null;
     if (headline) this.hud.banner(...headline);
 
-    const fade = Math.exp(-dt * 12);
-    this.slip.x *= fade;
-    this.slip.y *= fade;
+    this.slip.fade(dt);
     const k = this.acc / DT,
       m = this.mover;
     const x = this.prev.x + (m.x - this.prev.x) * k + this.slip.x,
@@ -419,21 +426,7 @@ export class Game {
     const farm = this.own.farm ?? last;
     const plot = me && !me.downed && last.phase === Phase.Playing ? nearestPlot(farm.plots, x, y) : -1;
     const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
-    const f = (this.drawn ??= {
-      a,
-      b,
-      t,
-      me: -1,
-      x,
-      y,
-      aim: 0,
-      ghosts: [],
-      hintPlot: -1,
-      mine: { moving: false, dashT: 0, deed: createDeed() },
-      plots: this.plots,
-      biome: this.news.here,
-      anew: true,
-    });
+    const f = (this.drawn ??= createFrame({ a, b, t }, this.plots, this.news.here));
     f.a = a;
     f.b = b;
     f.t = t;
@@ -455,8 +448,29 @@ export class Game {
     this.hud.clear(f, this.view.sight);
     const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;
     // What is seen on the ground: the last snapshot knows of it before it falls.
-    const tight = isTight(last.stock, a.pickups.size, ripe ? unitsOf(farm.plots[plot], this.stats) : 0);
-    this.hud.update(last, this.me, this.controls.crop, this.hint(last, farm, me, plot, atMouth), tight);
+    const tight = isTight(
+      last.stock,
+      this.shell.barn,
+      a.pickups.size,
+      ripe ? unitsOf(farm.plots[plot], this.stats) : 0,
+    );
+    this.hud.update(
+      last,
+      this.me,
+      this.controls.crop,
+      hintText({
+        s: last,
+        farm,
+        me,
+        plot,
+        atMouth,
+        crop: this.controls.crop as CropKind,
+        stats: this.stats,
+        shell: this.shell,
+      }),
+      tight,
+      this.shell.barn,
+    );
   }
 
   /** `k`: the part of the next tick that has gone by. */
@@ -470,22 +484,5 @@ export class Game {
     const { plots } = arrived(f) ? f.b : f.a;
     this.plots.length = plots.length;
     for (let i = 0; i < plots.length; i++) this.plots[i] = this.own.plot(i, this.playback.now) ?? plots[i];
-  }
-
-  private hint(s: Snapshot, farm: Farm, me: PlayerView | undefined, plot: number, atMouth: boolean): string {
-    if (s.phase !== Phase.Playing || !me) return '';
-    if (me.downed)
-      return s.players.some((p) => p.id !== me.id && !p.absent)
-        ? 'Caíste: que un compañero se acerque'
-        : 'Caíste: te levantarás en unos segundos';
-    const name = CROPS[this.controls.crop].name.toLowerCase();
-    if (atMouth)
-      return farm.stock[this.controls.crop] === 0
-        ? `No queda ${name}`
-        : farm.food >= 99
-          ? 'La bestia está llena'
-          : `${E} · ${mealText(this.controls.crop as CropKind, farm.food, s, this.stats)}`;
-    if (plot < 0) return nestText(s, farm.stock, me, this.controls.crop);
-    return plotText(farm.plots[plot], farm.stock, name, this.stats);
   }
 }

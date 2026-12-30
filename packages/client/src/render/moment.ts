@@ -75,6 +75,21 @@ export interface FrameData extends Moment {
   anew: boolean;
 }
 
+/** The one that is filled in before each frame. */
+export const createFrame = (moment: Moment, plots: readonly PlotView[], biome: BiomeId): FrameData => ({
+  ...moment,
+  me: -1,
+  x: 0,
+  y: 0,
+  aim: 0,
+  ghosts: [],
+  mine: { moving: false, dashT: 0, deed: createDeed() },
+  plots,
+  hintPlot: -1,
+  biome,
+  anew: true,
+});
+
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export function playerOf({ players }: Snapshot, id: number): PlayerView | undefined {

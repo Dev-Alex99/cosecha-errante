@@ -5,6 +5,7 @@ import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
 import { BED, BED_EVERY, SOIL, VIGOR } from '../entities/land.ts';
+import { RICH } from '../entities/works.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
@@ -23,6 +24,8 @@ export class Farm {
   private readonly soils: Sprite[] = [];
   private readonly plants: Figure[] = [];
   private readonly vigor: Figure[] = [];
+  /** The dark earth under what grows with compost. */
+  private readonly rich: Figure[] = [];
   private readonly pickups: Figure[] = [];
   /** The wicker around what somebody with patience watered, whether it was there and since when it is or is not. */
   private readonly cradles: Figure[] = [];
@@ -59,6 +62,7 @@ export class Farm {
       this.soils.push(soil);
       this.plants.push(new Figure(layers, assets.sprite('px')));
       this.vigor.push(new Figure(layers, assets.sprite('px')));
+      this.rich.push(new Figure(layers, assets.sprite('px')));
       this.cradles.push(new Figure(layers, assets.sprite('px')));
     }
     this.waking = new Waking(scene);
@@ -135,6 +139,18 @@ export class Farm {
     else playOnce(cradle, assets.clip(CRADLE.opens), age, x, y + 6, this.stance);
   }
 
+  private drawRich(i: number, { compost }: PlotView): void {
+    const { x, y } = PLOTS[i],
+      rich = this.rich[i];
+    if (!compost) {
+      rich.hide();
+      return;
+    }
+    this.stance.id = i;
+    pose(this.scene.assets, rich, RICH, x, y + 6, this.stance);
+    rich.depth = y + 6;
+  }
+
   drawPlots(f: FrameData): void {
     const { plots, hintPlot } = f,
       { content } = arrived(f) ? f.b : f.a;
@@ -151,6 +167,7 @@ export class Farm {
         this.breaks[i].hide();
         plant.hide();
         vigor.hide();
+        this.rich[i].hide();
         this.cradles[i].hide();
         continue;
       }
@@ -158,6 +175,7 @@ export class Farm {
       this.soils[i].visible = this.isOpen(i, plot.stage === Stage.Empty);
       this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing ? SOIL.wet : SOIL.dry);
       this.drawCradle(i, plot);
+      this.drawRich(i, plot);
       const growth = growthOf(plot);
       if (growth === null) {
         plant.hide();

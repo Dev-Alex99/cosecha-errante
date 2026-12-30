@@ -1,0 +1,210 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  BARN,
+  BOONS,
+  Boon,
+  Btn,
+  Deed,
+  Ev,
+  LANTERNS,
+  LANTERN_REACH,
+  PLOTS,
+  Stage,
+  World,
+  Crop,
+  EnemyKind,
+  computeShell,
+  decodeSnapshot,
+  encodeSnapshot,
+  runState,
+  type BoonId,
+  type RunState,
+} from '@ce/shared';
+import { cardOf } from '../src/entities/events.ts';
+import { BOON_CARDS } from '../src/entities/index.ts';
+import { EXTRA_BED_NEWS } from '../src/entities/land.ts';
+import { SWARM, WORKS } from '../src/entities/works.ts';
+import { OwnDeeds } from '../src/own.ts';
+import type { FrameData } from '../src/render/moment.ts';
+import type { Scene } from '../src/render/layers.ts';
+import { Works } from '../src/render/works.ts';
+import { RunNews } from '../src/run-news.ts';
+import { table } from './table.ts';
+
+const { ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well } = Boon;
+
+beforeEach(() => vi.stubGlobal('document', { hidden: false }));
+
+/** Without a screen: what each figure shows, and where. */
+const posed = vi.hoisted((): { clip: string; x: number; y: number }[] => []);
+vi.mock('../src/render/figure.ts', () => ({
+  Figure: class {
+    depth = 0;
+    draw(art: { name: string }, _: number, x: number, y: number) {
+      posed.push({ clip: art.name, x, y });
+    }
+    hide() {}
+  },
+}));
+
+describe('lo que dice cada mejora del caparazón', () => {
+  it('sale de los números del juego', () => {
+    const says = (id: BoonId, has: BoonId[] = []): string =>
+      BOON_CARDS[id].text(computeShell(has), computeShell([...has, id]));
+    expect(Object.values(Boon).map((id) => [BOONS[id].name, says(id)])).toEqual([
+      ['Huerto extra', 'Se abre otro bancal, con 3 parcelas más'],
+      ['Granero más hondo', `En el almacén caben ${BARN + 2} y no ${BARN}`],
+      ['Faroles vivos', 'Junto a un farol, los parásitos van un 45% más despacio'],
+      ['Raíces fuertes', 'Cada mordisco al corazón le quita un 35% menos'],
+      ['Abono', 'Lo primero que plantan cada día, hasta 4 plantas, crece mucho antes'],
+      ['Pozo', 'Al regar una planta se riegan también las de al lado'],
+    ]);
+    expect(says(DeepBarn, [DeepBarn, DeepBarn])).toBe('En el almacén caben 16 y no 14');
+  });
+});
+
+describe('cuando el equipo gana una', () => {
+  const having = (boons: BoonId[]): RunState => ({ ...runState(new World(1), 0), boons });
+
+  it('la ve quien estaba, y quien entra después la encuentra hecha', () => {
+    const news = new RunNews();
+    expect(news.shell(having([DeepBarn])).gained).toBeNull();
+    expect(news.shell(having([DeepBarn])).gained).toBeNull();
+    expect(news.shell(having([DeepBarn, Well]))).toEqual({ boons: [DeepBarn, Well], gained: Well });
+    // Another game starts without any.
+    expect(news.shell(having([])).gained).toBeNull();
+    expect(news.shell(having([DeepBarn])).gained).toBe(DeepBarn);
+    news.clear();
+    expect(news.shell(having([DeepBarn, Well])).gained).toBeNull();
+  });
+
+  it('se anuncia, y el almacén cuenta desde entonces con lo que cabe', () => {
+    const { host, game, deliver, banners, shown } = table();
+    game.welcome(0, 2);
+    game.updateRun(runState(host.world, 0));
+    deliver(20);
+    host.world.boons = [DeepBarn];
+    game.updateRun(runState(host.world, 0));
+    deliver(20);
+    expect(game.shell.barn).toBe(BARN + 2);
+    expect(banners).toEqual(['Granero más hondo']);
+    expect(shown).toContain(BOON_CARDS[DeepBarn].gained);
+  });
+
+  it('el bancal que abre no habla de más manos', () => {
+    const { host, game, deliver, banners, beds } = table();
+    game.welcome(0, 2);
+    deliver(60);
+    host.world.boons = [ExtraBed];
+    deliver(90);
+    expect(beds).toEqual([5]);
+    expect(banners).toEqual([EXTRA_BED_NEWS]);
+  });
+});
+
+describe('con un pozo', () => {
+  function watering(boons: BoonId[]) {
+    const w = new World(1),
+      own = new OwnDeeds(),
+      { x, y } = PLOTS[1];
+    w.addPlayer(0);
+    w.start();
+    w.boons = boons;
+    for (const i of [0, 1, 2, 3]) w.plots[i].stage = Stage.Dry;
+    Object.assign(w.players.get(0)!.mover, { x, y });
+    own.shell = computeShell(boons);
+    const news = () => decodeSnapshot(encodeSnapshot(w));
+    const events = own.interact(1, x, y, Crop.Corn, news());
+    return { w, own, news, events };
+  }
+
+  it('se ve regar a las de al lado sin esperar al servidor, y no se repite cuando contesta', () => {
+    const { w, own, news, events } = watering([Well]);
+    expect(events.map(({ type, x }) => [type, x])).toEqual([
+      [Ev.Water, PLOTS[1].x],
+      [Ev.Spill, PLOTS[0].x],
+      [Ev.Spill, PLOTS[2].x],
+    ]);
+    const { Dry, Growing } = Stage;
+    expect([0, 1, 2, 3].map((i) => own.plot(i, 0)?.stage)).toEqual([Growing, Growing, Growing, undefined]);
+    expect(own.farm!.plots[3].stage).toBe(Dry);
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: Crop.Corn });
+    const answer = news();
+    expect(answer.players[0].deed).toBe(Deed.Water);
+    expect(own.settle({ ...answer, ack: 1 }, answer.players[0])).toEqual([]);
+    expect(cardOf(events[1]).clip).toBe('works.spring');
+    // From then on, it is what everybody sees.
+    expect([0, 1, 2].map((i) => own.plot(i, answer.tick))).toEqual([null, null, null]);
+  });
+
+  it('y sin él, solo la que se riega', () => {
+    const { own, events } = watering([]);
+    expect(events.map(({ type }) => type)).toEqual([Ev.Water]);
+    expect(own.farm!.plots.slice(0, 4).filter(({ stage }) => stage === Stage.Growing)).toHaveLength(1);
+  });
+});
+
+describe('lo que queda en el caparazón', () => {
+  function shell(): { works: Works; scene: Scene; lit: number[]; look: (f?: Partial<FrameData>) => string[] } {
+    const lit: number[] = [];
+    const timeline = { ends: [6], loop: false, blow: 0 };
+    const scene = {
+      time: 10,
+      layers: {},
+      lights: { add: (_x: number, _y: number, { radius }: { radius: number }) => void lit.push(radius) },
+      assets: { sprite: () => null, clip: (name: string) => ({ name, timeline }) },
+    } as unknown as Scene;
+    const works = new Works(scene);
+    const empty = { tick: 2, enemies: new Map() };
+    const look = (f: Partial<FrameData> = {}): string[] => {
+      posed.length = lit.length = 0;
+      works.draw({ a: empty, b: empty, t: 1, ...f } as unknown as FrameData);
+      return posed.map(({ clip }) => clip);
+    };
+    return { works, scene, lit, look };
+  }
+  const all = [DeepBarn, StrongRoots, Compost, Well];
+
+  it('al principio no hay nada, y lo que se elige se ve construir una vez', () => {
+    const { works, scene, look } = shell();
+    works.build(computeShell([]), false);
+    expect(look()).toEqual([]);
+    works.build(computeShell(all), true);
+    expect(look()).toEqual(Object.values(WORKS).map(({ stages }) => stages[0].rises.clip));
+    scene.time += 2;
+    expect(look()).toEqual(Object.values(WORKS).map(({ stages }) => stages[0].stands.clip));
+    // Something else is chosen: what was there already is not built again.
+    works.build(computeShell([...all, DeepBarn]), true);
+    expect(look()).toEqual(['works.barnWider', 'works.well', 'works.heap', 'works.bark']);
+    works.build(computeShell([]), false);
+    expect(look()).toEqual([]);
+  });
+
+  it('quien entra tarde lo encuentra hecho, y en el menú no está', () => {
+    const { works, look } = shell();
+    works.build(computeShell([DeepBarn, DeepBarn, DeepBarn]), false);
+    expect(look()).toEqual(['works.barnFull']);
+    posed.length = 0;
+    works.draw(null);
+    expect(posed).toEqual([]);
+  });
+
+  it('los faroles se llenan uno a uno, alumbran también de día y rodean a los parásitos que frenan', () => {
+    const { works, scene, lit, look } = shell();
+    works.build(computeShell([LiveLanterns]), true);
+    expect(look()).toEqual([SWARM.clip.clip]);
+    scene.time += 5;
+    expect(look()).toEqual(LANTERNS.map(() => SWARM.clip.clip));
+    expect(lit).toHaveLength(LANTERNS.length);
+    const [{ x, y }] = LANTERNS;
+    const enemy = (id: number, kind: EnemyKind, away: number) => [id, { id, kind, x: x + away, y }] as const;
+    const enemies = new Map([
+      enemy(1, EnemyKind.Tick, LANTERN_REACH - 1),
+      enemy(2, EnemyKind.Tick, LANTERN_REACH + 1),
+      enemy(3, EnemyKind.Corn, 0),
+    ]);
+    const s = { tick: 2, enemies } as unknown as FrameData['a'];
+    expect(look({ a: s, b: s }).filter((clip) => clip === SWARM.dazzled.clip)).toHaveLength(1);
+    expect(posed.at(-1)).toMatchObject({ x: x + LANTERN_REACH - 1 });
+  });
+});

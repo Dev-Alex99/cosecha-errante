@@ -1,4 +1,4 @@
-import { Stage, type Deed, type PlayerStats, type PlotView } from '@ce/shared';
+import { Stage, type Deed, type PlayerStats, type PlotView, type ShellStats } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import type { Clip, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
@@ -197,6 +197,16 @@ export interface UpgradeCard {
   icon: ClipName;
   /** What changes, in one line. From the numbers of the game, so that it never says others. */
   text(before: PlayerStats, after: PlayerStats): string;
+}
+
+/** Something the team chose for the shell. What stays there of it is drawn by `Works` (render/works.ts). */
+export interface BoonCard {
+  icon: ClipName;
+  /** What changes, in one line. From the numbers of the game, as that of an upgrade. */
+  text(before: ShellStats, after: ShellStats): string;
+  /** When it is chosen, and where it is seen. */
+  gained: Act;
+  at: { readonly x: number; readonly y: number };
 }
 
 /** `Use` is in the card of each crop. */

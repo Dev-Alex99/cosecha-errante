@@ -43,9 +43,9 @@ it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () =>
 });
 
 it('dice cuánto hay en el almacén y, cuando algo no cabe, qué pasa con ello', () => {
-  expect(storeText([2, 1, 0], false)).toBe(`Almacén 3/${BARN}`);
-  expect(storeText([BARN, 0, 0], false)).toBe(`Almacén ${BARN}/${BARN}`);
-  expect(storeText([BARN - 1, 0, 0], true)).toBe(
+  expect(storeText([2, 1, 0], BARN, false)).toBe(`Almacén 3/${BARN}`);
+  expect(storeText([BARN, 0, 0], BARN, false)).toBe(`Almacén ${BARN}/${BARN}`);
+  expect(storeText([BARN - 1, 0, 0], BARN, true)).toBe(
     `Almacén ${BARN - 1}/${BARN} · lo que no cabe cae al suelo y dura 25 s`,
   );
 });
@@ -54,24 +54,24 @@ it('el almacén lleno solo importa si hay algo que no cabe', () => {
   const full = [BARN - 1, 1, 0],
     almost = [BARN - 2, 1, 0];
   // As a game starts.
-  expect(isTight(full, 0, 0)).toBe(false);
-  expect(isTight(full, 0, 1)).toBe(true);
-  expect(isTight(full, 1, 0)).toBe(true);
+  expect(isTight(full, BARN, 0, 0)).toBe(false);
+  expect(isTight(full, BARN, 0, 1)).toBe(true);
+  expect(isTight(full, BARN, 1, 0)).toBe(true);
   // What fits is not news, and what is on the ground can be picked up.
-  expect(isTight(almost, 1, 0)).toBe(false);
-  expect(isTight(almost, 0, 1)).toBe(false);
-  expect(isTight(almost, 0, 2)).toBe(true);
+  expect(isTight(almost, BARN, 1, 0)).toBe(false);
+  expect(isTight(almost, BARN, 0, 1)).toBe(false);
+  expect(isTight(almost, BARN, 0, 2)).toBe(true);
 });
 
 it('antes de cosechar dice lo que no cabe', () => {
-  expect(spillText(3, [BARN - 3, 0, 0])).toBe('');
-  expect(spillText(3, [BARN - 1, 0, 0])).toBe(' · caben 1 de 3');
-  expect(spillText(3, [BARN, 0, 0])).toBe(' · al suelo: no cabe');
+  expect(spillText(3, [BARN - 3, 0, 0], BARN)).toBe('');
+  expect(spillText(3, [BARN - 1, 0, 0], BARN)).toBe(' · caben 1 de 3');
+  expect(spillText(3, [BARN, 0, 0], BARN)).toBe(' · al suelo: no cabe');
 });
 
 it('junto a una parcela dice qué hará la tecla allí', () => {
   const says = (stage: number, stock = [0, 0, 0], mine: UpgradeId[] = []): string =>
-    plotText({ stage, crop: Crop.Corn }, stock, 'chile', computeStats(mine));
+    plotText({ stage, crop: Crop.Corn }, stock, 'chile', computeStats(mine), BARN);
   expect(says(Stage.Empty)).toBe('E · Plantar chile');
   expect(says(Stage.Dry)).toBe('E · Regar maíz');
   expect(says(Stage.Ripe)).toBe('E · Cosechar maíz');

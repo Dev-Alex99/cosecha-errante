@@ -236,6 +236,32 @@ describe('sus golpes', () => {
     expect(done).toEqual(new Set(['walk', 'gape', 'bite']));
     expect([w.phase, w.clock]).toEqual([Phase.Playing, NIGHT_TICKS]);
   });
+
+  it('entonces solo se para por las plantas despiertas, que si no la vencerían solas', () => {
+    const { w, queen } = facing(0, -60);
+    w.clock = NIGHT_TICKS;
+    w.spawnEnemy(EnemyKind.Pumpkin, 30, -60);
+    until(w, () => queen.state === 'raise', 2);
+    until(w, () => queen.state === 'slam', 2);
+    expect(w.enemies[1].hp).toBeCloseTo(w.enemies[1].maxHp - QUEEN.crushes);
+  });
+});
+
+it.each([1, 4])('un equipo de %i que solo cultiva y alimenta, sin tocarla, pierde antes de tres minutos', (players) => {
+  const { w } = facing(0, -100, players);
+  let ticks = 0;
+  for (; w.phase === Phase.Playing && ticks < sec(180); ticks++) {
+    // A garden that never runs out, a beast that is never hungry and a pumpkin for it every six seconds.
+    if (ticks % sec(6) === 0) {
+      ripe(w, 0, 1, 2, 6, 7, 8);
+      w.beastHp = Math.min(BEAST.hp, w.beastHp + CROPS[Crop.Pumpkin].effect!.heal!);
+    }
+    w.food = 80;
+    w.enemies = w.enemies.filter(({ kind }) => kind === EnemyKind.NestQueen);
+    w.step();
+  }
+  expect(w.phase).toBe(Phase.Lost);
+  expect(ticks).toBeGreaterThan(sec(40));
 });
 
 describe('las plantas despiertas van contra ella', () => {

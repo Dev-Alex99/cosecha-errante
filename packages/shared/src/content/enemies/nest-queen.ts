@@ -61,9 +61,9 @@ export function tastiest({ plots }: Pick<World, 'plots'>, { x, y }: { x: number;
   return best;
 }
 
-/** Whether somebody she would strike is near. */
+/** Whether somebody she would strike is near. Once the night is over, people no longer stop her, but plants do. */
 const isCrowded = (w: World, e: Enemy): boolean =>
-  w.nearestPlayer(e.x, e.y).d < QUEEN.near ||
+  (!isDone(w) && w.nearestPlayer(e.x, e.y).d < QUEEN.near) ||
   w.enemies.some((o) => w.defOf(o).family === 'awakened' && Math.hypot(o.x - e.x, o.y - e.y) < QUEEN.near);
 
 /** For good after the length of any other night, so that nobody can make the last one longer by feeding her and the beast. */
@@ -142,7 +142,7 @@ export const nestQueen: BossDef<State> = {
     }
     const plot = isDone(w) ? -1 : tastiest(w, e);
     if (e.state === 'eat') return eat(w, e);
-    if (!isDone(w) && e.cooldown === 0 && isCrowded(w, e)) return enter(e, 'raise');
+    if (e.cooldown === 0 && isCrowded(w, e)) return enter(e, 'raise');
     if (plot < 0) {
       if (Math.hypot(e.x, e.y) > HEART_RADIUS + nestQueen.radius + 3) moveTo(w, e, 0, 0);
       else if (e.cooldown === 0) enter(e, 'gape');

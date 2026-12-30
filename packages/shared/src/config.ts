@@ -128,7 +128,7 @@ export const LAST_NIGHT = {
    */
   toughness: [
     [1, 1, 1, 1],
-    [1.7, 1, 1, 0.6],
+    [1.7, 0.9, 1, 0.6],
   ],
   /** Arriving late has a price: for each night after this one, all that comes over the edge grows by `late` times. */
   expected: 4,

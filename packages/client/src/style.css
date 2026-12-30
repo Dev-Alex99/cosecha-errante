@@ -381,6 +381,38 @@ input[type='range'] {
     0 0 0 2px var(--gold),
     0 0 10px 3px var(--gold);
 }
+/* At the pass, what is left until the last night, which waits at the end; and that night, until the sun that ends it. */
+#route:is(.pass, .last, .won) em {
+  display: none;
+}
+#route.pass b {
+  top: -4px;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow:
+    inset 5px -1px 0 1px var(--paper),
+    0 0 0 2px var(--gold);
+}
+#route.last i {
+  background: linear-gradient(90deg, var(--red), var(--gold));
+}
+#route.won i {
+  background: var(--gold);
+}
+#route:is(.last, .won) b {
+  top: -4px;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 10px 3px var(--gold);
+}
 #route b {
   position: absolute;
   right: -4px;

@@ -74,6 +74,8 @@ export const SCREEN_CARDS = {
       ms: 700,
     },
   },
+  /** The bar of the journey is about something else: the pass, the last night or the dawn. Each one already sounds. */
+  leg: { sound: 'silent', motion: swell },
   heartLow: { sound: 'heartLow', motion: 'css' },
   // Its belly, as when it asks for food.
   foodLow: { sound: 'beastRumble', motion: 'css' },

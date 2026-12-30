@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST, Phase, type Snapshot } from '@ce/shared';
+import { BEAST, Leg, Phase, type Snapshot } from '@ce/shared';
 import { occasionsOf, turned } from '../src/sound/occasions.ts';
 
-const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'progress'> = {
+const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'leg'> = {
   phase: Phase.Playing,
   night: false,
   clock: 0,
   day: 1,
   beastHp: BEAST.hp,
   food: BEAST.foodStart,
-  progress: 0,
+  leg: Leg.Road,
 };
 const at = (change: Partial<Snapshot>): string[] => occasionsOf({ ...CALM, ...change } as Snapshot);
 
@@ -29,14 +29,17 @@ describe('qué sonidos hacen falta en cada momento', () => {
   it.each([
     ['la bestia está herida', { beastHp: BEAST.hp * 0.89 }],
     ['le queda poca comida', { food: 29 }],
-    ['se acerca al final del camino', { progress: 0.91 }],
   ])('los del final, antes que la música, cuando %s', (_, change) => {
     expect(at(change)).toEqual(['menu', 'game', 'end', 'day']);
     expect(at({ ...change, night: true })).toEqual(['menu', 'game', 'end', 'night']);
   });
 
+  it('en el paso, los del final y los del jefe', () => {
+    for (const leg of [Leg.Pass, Leg.LastNight]) expect(at({ leg })).toEqual(['menu', 'game', 'end', 'boss', 'day']);
+  });
+
   it('justo antes de eso, todavía no', () => {
-    expect(at({ beastHp: BEAST.hp * 0.9, food: 30, progress: 0.9 })).not.toContain('end');
+    expect(at({ beastHp: BEAST.hp * 0.9, food: 30 })).not.toContain('end');
   });
 
   it('cuando la travesía acaba de noche suena la calma, y es la que hace falta', () => {

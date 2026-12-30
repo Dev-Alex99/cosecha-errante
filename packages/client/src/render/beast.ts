@@ -22,7 +22,8 @@ import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
-import { arrived, moodOf, stepsAt, Swallowed, type Moment } from './moment.ts';
+import { ARRIVED, Onward, arrived, moodOf, stepsAt, Swallowed, type Moment } from './moment.ts';
+import { Pass } from './pass.ts';
 
 /** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
 const LEGS = [
@@ -47,8 +48,8 @@ const WEAK = 0.3;
 const GLADDENS = 0.5;
 /** The trees and rocks that pass by come back on the other side. */
 const FAR = { x: 620, y: 330 } as const;
-/** Its flowers wait for the game to start, and are still there when it arrives. */
-const blossoms = ({ phase, content }: Snapshot): boolean => content && phase !== Phase.Lobby && phase !== Phase.Lost;
+/** Its flowers wait for the game to start, and with the last dawn they all open. */
+const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 
 /** The land that goes by and the beast that walks over it, heart included. */
 export class Beast {
@@ -71,6 +72,8 @@ export class Beast {
   private readonly fed = new Swallowed();
   private readonly blooms: Blooms;
   private readonly crown: Figure;
+  private readonly pass: Pass;
+  private readonly onward = new Onward();
   /** How open its flowers are, from 0 to 1. */
   private glad = 0;
   private readonly stance = createStance();
@@ -86,6 +89,7 @@ export class Beast {
       s.position.set(rnd(-FAR.x, FAR.x), rnd(-FAR.y, FAR.y));
       this.props.push(s);
     }
+    this.pass = new Pass(scene);
     const shade = addSprite(layers.land, assets.shade);
     shade.position.set(6, LIP + 10);
     shade.alpha = 0.4;
@@ -113,7 +117,8 @@ export class Beast {
   /** In the menu, without a game, it walks by itself. The rest is the part of the world on the screen. */
   draw(dt: number, f: Moment | null, cameraY: number, width: number, height: number): void {
     const { assets, lights, time } = this.scene;
-    const steps = f ? stepsAt(f) : this.steps + dt / STEP_SECONDS;
+    const now = f && (arrived(f) ? f.b : f.a);
+    const steps = f ? stepsAt(f) + this.onward.pass(now!, dt) : this.steps + dt / STEP_SECONDS;
     // Another game starts from the beginning, and the land does not go back.
     const v = Math.max(0, steps - this.steps) * STRIDE;
     const lands = Math.floor(steps) > Math.floor(this.steps);
@@ -139,9 +144,11 @@ export class Beast {
         s.y = rnd(-FAR.y, FAR.y);
       }
     }
+    this.pass.draw(dt, now, (ARRIVED - steps) * STRIDE);
     this.stance.time = time;
-    const now = f && (arrived(f) ? f.b : f.a);
-    const mood = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
+    const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
+      // It has looked at the sun enough: it goes on.
+      mood = does === 'arrive' && this.onward.walks ? 'content' : does,
       runs = mood === 'run',
       content = this.fed.seen(now !== null && blossoms(now), time * TICK_RATE);
     this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));

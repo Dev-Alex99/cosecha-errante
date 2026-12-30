@@ -40,13 +40,15 @@ export class Shade {
   count = 0;
   /** What is left of the colour of a body where no light reaches. */
   private least = WHITE;
-  private readonly sky: Sky;
+  private sky: Sky;
 
   constructor(sky: Sky) {
     this.sky = sky;
   }
 
-  begin(dt: number, night: boolean): void {
+  /** Another sky comes in by day, or in the middle of a night that is as dark as its own. */
+  begin(dt: number, night: boolean, sky = this.sky): void {
+    if (this.dark === 0 || sky.night === this.sky.night) this.sky = sky;
     const step = dt / this.sky.seconds;
     this.dark = clamp(this.dark + (night ? step : -step));
     this.count = 0;

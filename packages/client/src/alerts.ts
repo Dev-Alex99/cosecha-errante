@@ -7,7 +7,9 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  Leg,
   PICKUP,
+  Phase,
   SAP,
   Stage,
   TICK_RATE,
@@ -26,7 +28,8 @@ import { keyName } from './input.ts';
 // What the rules ask the player to notice, in words.
 
 /** Names the plant that nobody attends, or says how many. Empty if there are none. */
-export function alarmText({ enemies }: Snapshot): string {
+export function alarmText({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'>): string {
+  if (phase !== Phase.Playing) return '';
   let loose = 0,
     name = '';
   for (const { kind, state } of enemies.values()) {
@@ -106,6 +109,24 @@ export function nestText(
   if (!near || night) return '';
   if (crop === Crop.Corn || stock[crop] === 0) return 'Nido: ábrelo con chile o calabaza';
   return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
+}
+
+/** How far they got, once it is lost. */
+export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, solo: boolean): string {
+  const got = solo ? 'Llegaste' : 'Llegaron';
+  if (!s) return '';
+  if (s.leg === Leg.LastNight) return `${got} al paso y cayó en la última noche, la ${s.day}. Faltó muy poco.`;
+  if (s.leg === Leg.Pass) return `${got} al paso, el día ${s.day}. Faltaba la última noche.`;
+  return `${got} al ${Math.round(s.progress * 100)}% del camino, día ${s.day}.`;
+}
+
+/** What there is until the sun comes up or goes down, and what that means. `left`: in seconds. */
+export function clockText({ phase, leg, food, night, day }: Snapshot, left: number): string {
+  if (phase === Phase.Won) return '¡Amaneció!';
+  if (food <= 0) return leg === Leg.Road ? '¡La bestia no camina: tiene hambre!' : '¡La bestia tiene hambre!';
+  if (leg === Leg.LastNight) return `Última noche · ganas en ${left}s`;
+  if (leg === Leg.Pass && !night) return `En el paso · la última noche en ${left}s`;
+  return `${night ? 'Noche' : 'Día'} ${day} · ${night ? 'amanece' : 'anochece'} en ${left}s`;
 }
 
 /** Where the beast walks that day and what is another way there. */

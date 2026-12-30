@@ -9,7 +9,7 @@ export type Bands = Partial<Record<Judged, readonly Partial<Record<Metric, reado
 
 /** Shown with every report. Change it together with the bands. */
 export const BANDS_ORIGIN =
-  'victorias de medio con 1 jugador en la normal, el objetivo (60-75%); lo demás, lo que daba el juego el 2026-12-30';
+  'victorias de medio con 1 jugador en la normal, el objetivo (60-75%); lo demás, lo que daba el juego el 2026-12-30, con la última noche';
 
 /**
  * Only one is the DESIGN TARGET: who plays alone without a plan wins from 60 to 75% of the
@@ -20,72 +20,69 @@ export const BANDS_ORIGIN =
  */
 const NORMAL: Bands = {
   medio: [
-    // Measured: 73%, 332 s, 118, 37, 3.9, 0.02
+    // Measured: 64%, 393 s, 91, 48, 5.4, 0.01
     {
       victorias: [60, 75],
-      segundos: [322, 352],
-      vidaBestia: [102, 134],
-      bajas: [31, 44],
-      despertadas: [2, 5.4],
+      segundos: [378, 408],
+      vidaBestia: [75, 107],
+      bajas: [41, 55],
+      despertadas: [3.7, 7.1],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 325 s, 230, 94, 14.4, 0
+    // Measured: 100%, 420 s, 193, 133, 19.2, 0
     {
-      victorias: [95, 100],
-      segundos: [310, 338],
-      vidaBestia: [208, 240],
-      bajas: [80, 102],
-      despertadas: [10.8, 15.8],
+      victorias: [94, 100],
+      segundos: [410, 430],
+      vidaBestia: [175, 211],
+      bajas: [120, 146],
+      despertadas: [16.4, 22],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 315 s, 240, 119, 9.4, 0
+    // Measured: 99%, 420 s, 197, 197, 12.6, 0
     {
-      victorias: [95, 100],
-      segundos: [301, 329],
-      vidaBestia: [221, 240],
-      bajas: [104, 132],
-      despertadas: [6.8, 10.4],
+      victorias: [94, 100],
+      segundos: [410, 430],
+      vidaBestia: [179, 215],
+      bajas: [180, 214],
+      despertadas: [10.6, 14.6],
       caidas: [0, 0.4],
     },
-    // Measured: 100%, 318 s, 240, 163, 8.8, 0
+    // Measured: 99%, 420 s, 198, 262, 11.6, 0
     {
-      victorias: [95, 100],
-      segundos: [303, 331],
-      vidaBestia: [221, 240],
-      bajas: [142, 178],
-      despertadas: [6.1, 9.7],
+      victorias: [94, 100],
+      segundos: [410, 430],
+      vidaBestia: [180, 216],
+      bajas: [240, 284],
+      despertadas: [9.7, 13.5],
       caidas: [0, 0.4],
     },
   ],
   aLoMismo: [
-    // Measured: 87%, 324 s, 9.3, 46. Without the help of a content beast it was 51%, but with `contentGrowth` at 1.005 or
+    // Measured: 79%, 407 s, 12.6, 59. Without the help of a content beast it was 51%, but with `contentGrowth` at 1.005 or
     // at 0.96 it is more than 80% too: the times of this bot and of the plants fall in step, and every seed has the same.
-    { victorias: [80, 94], segundos: [307, 341], despertadas: [7.6, 11.4], bajas: [39, 53] },
-    // Measured: 19%, 205 s, 11.6, 47. In a team, most of what they gained with the upgrades of the farm is because of
-    // the bigger rations: they win from 5 to 14 more than before.
-    { victorias: [12, 26], segundos: [188, 222], despertadas: [9.5, 13.7], bajas: [39, 55] },
-    // Measured: 30%, 232 s, 16.1, 83
-    { victorias: [23, 37], segundos: [215, 249], despertadas: [13.9, 18.3], bajas: [73, 93] },
-    // Measured: 6%, 113 s, 11.5, 37
-    { victorias: [0, 12], segundos: [97, 129], despertadas: [9.4, 13.6], bajas: [29, 45] },
+    { victorias: [72, 86], segundos: [394, 420], despertadas: [10.7, 14.5], bajas: [51, 67] },
+    // Measured: 12%, 242 s, 14.2, 57
+    { victorias: [5, 19], segundos: [222, 262], despertadas: [12, 16.4], bajas: [48, 66] },
+    // Measured: 17%, 293 s, 20.6, 107
+    { victorias: [10, 24], segundos: [273, 313], despertadas: [18.3, 22.9], bajas: [95, 119] },
+    // Measured: 2%, 137 s, 13.3, 48
+    { victorias: [0, 9], segundos: [120, 154], despertadas: [11.2, 15.4], bajas: [38, 58] },
   ],
 };
 
 /**
  * In the normal difficulty a team of `medio` always wins, and what makes the game a little easier or harder is not seen.
- * Here it wins about seven of every ten times with four. Nothing is a target. The margin is 0.15 times the spread of one game,
- * measured in 1000 on 2026-12-30. The gate plays 40 games: of the same rules, 1 of 60 reports fails by chance, and with 20
- * it was 13 of 120. With `NIGHT.perDay` 9 or 13 all of them fail, with `CORN_SHOT.damage` 7, 24 of 25, and with 15, 18.
+ * Here it loses, but by how much says it. Nothing is a target. The margin is 0.15 times the spread of one game, measured in
+ * 2000 on 2026-12-30.
  */
 const HARD: Bands = {
   medio: [
     {},
     {},
-    // Measured in 2000: 22%, 280 s, 260. The beast ends with 41 of life, because it loses three of every four games: that
-    // says the same as the wins.
-    { victorias: [16, 28], segundos: [271, 289], bajas: [251, 271] },
-    // Measured in 2000: 67%, 331 s, 120, 420. The first 20 games of the gate win 40%, and the first 60, 58%.
-    { victorias: [60, 75], segundos: [326, 336], vidaBestia: [107, 133], bajas: [414, 427] },
+    // Measured: 6%, 294 s, 288. The life of the beast is almost always 0: that says the same as the wins.
+    { victorias: [0, 11], segundos: [282, 305], bajas: [270, 306] },
+    // Measured: 16%, 375 s, 23, 529
+    { victorias: [10, 22], segundos: [368, 383], vidaBestia: [14, 32], bajas: [511, 547] },
   ],
 };
 

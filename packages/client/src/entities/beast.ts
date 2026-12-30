@@ -27,11 +27,22 @@ export const BREATH = {
 /** The sparks that its nose throws while it hurries. */
 export const SPARKS: Light = { radius: 34, color: 0xffa050, night: 0.9, halo: 0, up: 0 };
 
-/** What the beast goes on doing. In `content` it has more than half its food, and in `trot` even more. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. */
-export type Mood = 'rest' | 'walk' | 'content' | 'trot' | 'run' | 'hungry' | 'stop' | 'arrive' | 'die';
+/** What the beast goes on doing. In `content` it has more than half its food, and in `trot` even more. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. At the pass it does not walk: it waits, and the last night it braces itself. */
+export type Mood =
+  | 'rest'
+  | 'wait'
+  | 'brace'
+  | 'walk'
+  | 'content'
+  | 'trot'
+  | 'run'
+  | 'hungry'
+  | 'stop'
+  | 'arrive'
+  | 'die';
 
 /** What it does once, over its mood. */
-export type Reaction = 'eat' | 'eatChili' | 'eatPumpkin' | 'pain' | 'go' | 'pleased' | 'sigh';
+export type Reaction = 'halt' | 'eat' | 'eatChili' | 'eatPumpkin' | 'pain' | 'go' | 'pleased' | 'sigh';
 
 /** What its head shows, and the sound each mood starts with. */
 export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
@@ -41,6 +52,8 @@ export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
   trot: stride('beast.trot'),
   run: stride('beast.run'),
   hungry: play('beast.hungry'),
+  wait: play('beast.wait'),
+  brace: play('beast.brace'),
   stop: play('beast.stop'),
   arrive: play('beast.arrive'),
   die: play('beast.die'),
@@ -54,12 +67,16 @@ export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   trot: 'beastSnort',
   run: 'beastRun',
   hungry: 'beastRumble',
+  // Getting there is what sounds, and the night that falls.
+  wait: 'silent',
+  brace: 'silent',
   stop: 'beastHungry',
   // The end of the journey sounds at the same time.
   arrive: 'silent',
   die: 'silent',
 };
 export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
+  halt: play('beast.halt'),
   eat: play('beast.eat'),
   eatChili: play('beast.eatChili'),
   eatPumpkin: play('beast.eatPumpkin'),

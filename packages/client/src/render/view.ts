@@ -1,6 +1,6 @@
 import { RAMPS } from '../art/palette.ts';
 import { Application, Container, TilingSprite } from 'pixi.js';
-import { ARENA_RY, type EnemyKind } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, Leg, Phase, type EnemyKind } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
 import { PACKS } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
@@ -8,6 +8,7 @@ import { Later } from '../download.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { aimOf } from '../entities/aim.ts';
+import { skyOf } from '../entities/sky.ts';
 import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
@@ -145,7 +146,7 @@ export class View {
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h);
-    lights.begin(dt, f?.b.night ?? false);
+    lights.begin(dt, f?.b.night ?? false, skyOf(f?.b ?? null));
     this.beast.draw(dt, f, this.camY, w, h);
     this.lanterns.draw();
     if (f) {
@@ -171,7 +172,8 @@ export class View {
   private moveCamera(dt: number, f: FrameData | null, w: number, h: number): void {
     const { fx } = this.scene;
     let tx = menuCenter(w),
-      ty = 0;
+      ty = 0,
+      follows = 7;
     if (f) {
       tx = f.x + Math.cos(f.aim) * 16;
       ty = f.y + Math.sin(f.aim) * 10;
@@ -179,8 +181,14 @@ export class View {
         my = Math.max(0, ARENA_RY + 48 - h / 2);
       tx = Math.max(Math.min(0, left + w / 2), Math.min(Math.max(0, right - w / 2), tx));
       ty = Math.max(-my, Math.min(my, ty));
+      // The sun comes up ahead of the beast, and everybody looks at it.
+      if (f.b.phase === Phase.Won && f.b.leg === Leg.LastNight && !this.calm) {
+        tx = Math.max(0, lastSeen(ARENA_RX).right - w / 2);
+        ty = 0;
+        follows = 1.6;
+      }
     }
-    const k = 1 - Math.exp(-dt * 7);
+    const k = 1 - Math.exp(-dt * follows);
     this.camX += (tx - this.camX) * k;
     this.camY += (ty - this.camY) * k;
     fx.shake = Math.max(0, fx.shake - dt * 22);

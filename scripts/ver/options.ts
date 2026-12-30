@@ -92,6 +92,10 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   // By day: water, pull out and go to the mouth. Then the same plants at night.
   'mejoras-granja':
     'captura interactuar rafaga:16:40:parcela mover:d:160 interactuar rafaga:16:40:parcela mover:s:500 mover:d:1300 interactuar rafaga:16:60:todo esperar:7000 captura',
+  llegada: 'captura esperar:5500 rafaga:16:200:todo captura',
+  'ultima-noche': 'captura esperar:1600 rafaga:16:200:todo captura esperar:1500 rafaga:16:200:todo captura',
+  'ultima-noche-4': 'captura esperar:1600 rafaga:16:200:todo captura esperar:1500 rafaga:16:200:todo captura',
+  'ultimo-amanecer': 'captura esperar:800 rafaga:24:200:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
 };
 

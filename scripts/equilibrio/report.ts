@@ -1,6 +1,6 @@
 import { BIOMES } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
-import { compareVersions, contest, measureTeam, twins, type Contest, type Move, type Row } from './compare.ts';
+import { compareVersions, contest, has, measureTeam, twins, type Contest, type Move, type Row } from './compare.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
 import type { Team } from './run.ts';
 import { estimate, together, type Estimate } from './stats.ts';
@@ -47,8 +47,10 @@ export function winsTable(teams: readonly Team[]): string {
 /** What each strategy uses and what it costs, with all the numbers of players together. */
 export function usageTable(teams: readonly Team[]): string {
   const strategies = unique(teams.map((t) => t.strategy));
-  const mean = (strategy: StrategyName, metric: Metric): string =>
-    show(together(teams.filter((t) => t.strategy === strategy).map((team) => measureTeam(team, metric))));
+  const mean = (strategy: StrategyName, metric: Metric): string => {
+    const those = teams.filter((t) => t.strategy === strategy && has(t, metric));
+    return those.length === 0 ? '-' : show(together(those.map((team) => measureTeam(team, metric))));
+  };
   return table([
     ['por partida', ...strategies, ''],
     ...METRIC_NAMES.filter((metric) => metric !== 'victorias').map((metric) => [
@@ -174,7 +176,7 @@ export class VariantsTable {
       const mine = <T extends { strategy: StrategyName; players: number }>(t: T): boolean =>
         t.strategy === strategy && t.players === players;
       const team = teams.find(mine);
-      if (!team) return '-';
+      if (!team || !has(team, metric)) return '-';
       const { mean } = measureTeam(team, metric);
       const wins = metric === 'victorias' && verdicts.find(mine)?.verdict === 'more';
       const moved = moves.some((m) => mine(m) && m.metric === metric && m.real);

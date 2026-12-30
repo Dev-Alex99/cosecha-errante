@@ -1,4 +1,4 @@
-import { BEAST, CROPS, TICK_RATE, foodOf, type CropKind, type PlayerStats, type Snapshot } from '@ce/shared';
+import { BEAST, CROPS, Leg, TICK_RATE, foodOf, type CropKind, type PlayerStats, type Snapshot } from '@ce/shared';
 
 /** With one decimal at most, and none if it is not needed. */
 export const decimal = (n: number): string => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -10,13 +10,14 @@ export const decimal = (n: number): string => String(Math.round(n * 10) / 10).re
 export function mealText(
   crop: CropKind,
   food: number,
-  { beastHp, haste, content }: Pick<Snapshot, 'beastHp' | 'haste' | 'content'>,
+  { beastHp, haste, content, leg }: Pick<Snapshot, 'beastHp' | 'haste' | 'content' | 'leg'>,
   stats: PlayerStats,
 ): string {
   const { name, effect } = CROPS[crop],
     feeds = foodOf(crop, stats);
   const parts = [`+${decimal(Math.min(feeds, Math.round(BEAST.foodMax - food)))} de comida`];
-  if (effect?.haste !== undefined) {
+  if (effect?.haste !== undefined && leg !== Leg.Road) parts.push('ya no hace falta que corra');
+  else if (effect?.haste !== undefined) {
     const seconds = Math.round(Math.min(effect.haste, BEAST.hasteMax - haste) / TICK_RATE);
     parts.push(seconds > 0 ? `corre ${seconds} s más` : 'ya no puede correr más tiempo');
   }

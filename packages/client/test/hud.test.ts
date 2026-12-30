@@ -8,6 +8,7 @@ import {
   DT,
   EnemyKind,
   NIGHT_TICKS,
+  Leg,
   TICK_RATE,
   Upgrade,
   World,
@@ -127,7 +128,7 @@ it('la barra de la comida enseña qué da cada marca, y su flor se abre y se cie
   // Losing it is not explained in large letters: it is seen.
   expect(document.querySelector('#banner')!.textContent).toBe('');
   // It no longer matters once the game is over.
-  expect(see(() => Object.assign(w, { content: false, phase: Phase.Won }))).toEqual([]);
+  expect(see(() => Object.assign(w, { content: false, phase: Phase.Lost }))).toEqual([]);
 });
 
 it('lo que se explica una vez espera a que no haya nada más urgente que leer', () => {
@@ -435,4 +436,24 @@ it('el dibujo de una mejora que aún no ha llegado se pinta cuando llega', () =>
   expect(painted).toHaveLength(CROP_COUNT + 2);
   see();
   expect(painted).toHaveLength(CROP_COUNT + 2);
+});
+
+it('la barra del viaje enseña en el paso lo que falta para la última noche, y en ella, para ganar', () => {
+  const { w, see } = table();
+  const route = document.querySelector<HTMLElement>('#route')!,
+    fill = document.querySelector<HTMLElement>('#route i')!;
+  const seen = (change: object): unknown[] => {
+    const noticed = see(() => Object.assign(w, change)).filter((name) => name === 'leg');
+    const goal = ['pass', 'last', 'won'].find((name) => route.classList.contains(name));
+    return [goal, fill.style.transform, noticed.length];
+  };
+  expect(seen({ distance: BEAST.journey / 2 })).toEqual([undefined, 'scaleX(0.5)', 0]);
+  const there = { distance: BEAST.journey, leg: Leg.Pass };
+  expect(seen({ ...there, clock: DAY_TICKS / 4 })).toEqual(['pass', 'scaleX(0.25)', 1]);
+  // That night is not the last one: what is left has not started.
+  expect(seen({ night: true, clock: NIGHT_TICKS / 2 })).toEqual(['pass', 'scaleX(0)', 0]);
+  expect(seen({ leg: Leg.LastNight })).toEqual(['last', 'scaleX(0.5)', 1]);
+  expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', 'scaleX(1)', 1]);
+  // Another game.
+  expect(seen({ phase: Phase.Playing, leg: Leg.Road, night: false, distance: 0 })).toEqual([undefined, 'scaleX(0)', 0]);
 });

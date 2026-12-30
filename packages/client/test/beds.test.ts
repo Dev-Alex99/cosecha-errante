@@ -73,13 +73,13 @@ it('el reloj de otra partida empieza de nuevo, y lo que se abrió en la anterior
   const say = (text: string): void => void said.push(text);
   const hud = { banner: say, tip: say, unsay: () => {} } as unknown as Hud;
   const news = new BedNews();
-  const tell = (tick: number, what: { beds?: number; news?: string; tip?: string }): void =>
+  const tell = (tick: number, what: { beds?: number; news?: [string]; tip?: string }): void =>
     news.tell({ bedsOpen: () => {} }, hud, { beds: undefined, news: undefined, ...what }, tick);
   tell(5000, { beds: 4 });
-  tell(5000 + BED.lasts - 1, { news: BED_NEWS });
+  tell(5000 + BED.lasts - 1, { news: [BED_NEWS] });
   tell(5000 + BED.lasts - 1, { tip: CONTENT_NEWS });
   expect(said).toEqual([]);
-  tell(50, { news: BED_NEWS });
+  tell(50, { news: [BED_NEWS] });
   expect(said).toEqual([BED_NEWS]);
   tell(80, { tip: CONTENT_NEWS });
   expect(said).toEqual([BED_NEWS, CONTENT_NEWS]);

@@ -2,7 +2,8 @@ import { Crop, Upgrade } from '../../packages/shared/src/index.ts';
 import type { RunResult } from '../../packages/shared/test/run.ts';
 
 export interface MetricDef {
-  read: (r: RunResult) => number;
+  /** Null in the games where that did not happen: they do not count. */
+  read: (r: RunResult) => number | null;
   /** For the report, next to the name. */
   unit: string;
   /** The game either has it or not, so its mean is a percentage. */
@@ -13,6 +14,11 @@ export interface MetricDef {
 export const METRICS = {
   victorias: { read: (r) => (r.won ? 100 : 0), unit: '%', percentage: true },
   segundos: { read: (r) => r.seconds, unit: 'que dura la partida' },
+  nocheFinal: { read: (r) => r.finale?.night ?? null, unit: 'cuál es la última, de las partidas que llegan a ella' },
+  espera: { read: (r) => r.waited || null, unit: 'segundos en el paso hasta la última noche, si se llega' },
+  finalALaVez: { read: (r) => r.finale?.crowd ?? null, unit: 'enemigos a la vez, de media, en la última noche' },
+  finalVacio: { read: (r) => r.finale && r.finale.quiet * 100, unit: '% de la última noche sin ningún enemigo' },
+  finalOcio: { read: (r) => r.finale && r.finale.idle * 100, unit: '% de la última noche, quietos' },
   vidaBestia: { read: (r) => r.beastHp, unit: 'al final' },
   mordiscos: { read: (r) => r.bites, unit: 'vida que quitan a la bestia' },
   hambre: { read: (r) => r.hungry, unit: 'segundos sin comida' },

@@ -5,6 +5,8 @@ import {
   Crop,
   EnemyKind,
   Ev,
+  Leg,
+  Phase,
   Stage,
   Upgrade,
   computeStats,
@@ -15,7 +17,9 @@ import {
 import {
   SAP_NEWS,
   alarmText,
+  clockText,
   isTight,
+  lostText,
   nestText,
   newsOf,
   offerText,
@@ -27,13 +31,15 @@ import {
 
 it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () => {
   const with_ = (...enemies: Partial<EnemyView>[]): Snapshot =>
-    ({ enemies: new Map(enemies.map((e, i) => [i, e])) }) as unknown as Snapshot;
+    ({ phase: Phase.Playing, enemies: new Map(enemies.map((e, i) => [i, e])) }) as unknown as Snapshot;
   const tick = { kind: EnemyKind.Tick, state: 'walk' },
     chili = { kind: EnemyKind.Chili, state: 'loose' },
     corn = { kind: EnemyKind.Corn, state: 'gnaw' };
   expect(alarmText(with_(tick, { ...chili, state: 'walk' }))).toBe('');
   expect(alarmText(with_(tick, chili))).toBe('¡Chile va al corazón! Acércate');
   expect(alarmText(with_(chili, tick, corn))).toBe('¡2 plantas van al corazón! Acércate');
+  // The light is already taking them.
+  expect(alarmText({ ...with_(chili), phase: Phase.Won })).toBe('');
 });
 
 it('dice cuánto hay en el almacén y, cuando algo no cabe, qué pasa con ello', () => {
@@ -118,4 +124,27 @@ it('de la savia dice cuánta falta para la próxima mejora, y mientras espera un
   expect(says).toEqual(['', 'Savia 1/2', 'Savia 2/5', 'Savia 4/5', 'Savia 5/9', 'Savia 9', 'Savia 12']);
   expect(sapText({ sap: 2, waiting: 1 })).toBe('Q · Elige una mejora');
   expect(sapText({ sap: 5, waiting: 2 })).toBe('Q · Elige una mejora (2)');
+});
+
+it('el reloj dice qué falta: en el paso, la última noche, y en ella, para ganar', () => {
+  const at = (change: Partial<Snapshot>): string =>
+    clockText({ phase: Phase.Playing, leg: Leg.Road, food: 50, night: false, day: 3, ...change } as Snapshot, 20);
+  expect(at({})).toBe('Día 3 · anochece en 20s');
+  expect(at({ night: true })).toBe('Noche 3 · amanece en 20s');
+  expect(at({ food: 0 })).toContain('no camina');
+  expect(at({ leg: Leg.Pass })).toBe('En el paso · la última noche en 20s');
+  // Whoever gets there at night does not win at that dawn.
+  expect(at({ leg: Leg.Pass, night: true })).toBe('Noche 3 · amanece en 20s');
+  expect(at({ leg: Leg.LastNight, night: true })).toBe('Última noche · ganas en 20s');
+  // There is nowhere to walk to.
+  expect(at({ leg: Leg.LastNight, night: true, food: 0 })).toBe('¡La bestia tiene hambre!');
+  expect(at({ leg: Leg.LastNight, phase: Phase.Won, food: 0 })).toBe('¡Amaneció!');
+});
+
+it('al perder dice hasta dónde se llegó', () => {
+  const s = { leg: Leg.Road, progress: 0.426, day: 2 } as Snapshot;
+  expect(lostText(s, true)).toBe('Llegaste al 43% del camino, día 2.');
+  expect(lostText({ ...s, leg: Leg.Pass, day: 4 }, false)).toBe('Llegaron al paso, el día 4. Faltaba la última noche.');
+  expect(lostText({ ...s, leg: Leg.LastNight, day: 4 }, true)).toContain('cayó en la última noche, la 4');
+  expect(lostText(null, true)).toBe('');
 });

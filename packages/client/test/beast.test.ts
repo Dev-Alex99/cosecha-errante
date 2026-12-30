@@ -2,8 +2,10 @@ import { Container, Point, Texture, TextureSource, type Sprite, type TilingSprit
 import { beforeEach, expect, it } from 'vitest';
 import {
   ARENA_RX,
+  BEAST,
   Crop,
   Ev,
+  Leg,
   MOUTH,
   Phase,
   TICK_RATE,
@@ -30,6 +32,7 @@ import { BEAT, RACE, heartbeat } from '../src/render/clips.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { stepsAt } from '../src/render/moment.ts';
+import { PASS_CLIPS, SUNRISE } from '../src/entities/pass.ts';
 import { packedClips } from './packed.ts';
 
 const source = new TextureSource({ width: 2048, height: 2048 });
@@ -270,7 +273,7 @@ it('su cabeza va con sus pasos: si no anda, no se mueve', () => {
     return frameOf('beast.walk');
   };
   /** Of the journey, one step. */
-  const step = 1 / stepsAt({ a: { ...s, progress: 1 }, b: { ...s, progress: 1 }, t: 1 });
+  const step = 0.5 / stepsAt({ a: { ...s, progress: 0.5 }, b: { ...s, progress: 0.5 }, t: 1 });
   expect(at(0)).toBe(at(0));
   expect(at(step * 0.6)).not.toBe(at(0));
   expect(at(step * 2.01)).toBe(at(step * 0.01));
@@ -388,7 +391,7 @@ it('cambia cuando la pantalla llega, no antes', () => {
 });
 
 it('con prisa levanta polvo a cada paso, y sin ella no', () => {
-  const step = 1 / stepsAt({ a: { ...see(), progress: 1 }, b: { ...see(), progress: 1 }, t: 1 });
+  const step = 0.5 / stepsAt({ a: { ...see(), progress: 0.5 }, b: { ...see(), progress: 0.5 }, t: 1 });
   let drawn = false;
   const walk = (s: Snapshot): number => {
     let clouds = 0;
@@ -414,7 +417,7 @@ it('en el aire la pata avanza, y apoyada se queda donde pisa', () => {
   const { leg: texture } = scene.assets;
   const legs = scene.layers.land.children.filter((s) => (s as Sprite).texture === texture);
   const s = see();
-  const step = 1 / stepsAt({ a: { ...s, progress: 1 }, b: { ...s, progress: 1 }, t: 1 });
+  const step = 0.5 / stepsAt({ a: { ...s, progress: 0.5 }, b: { ...s, progress: 0.5 }, t: 1 });
   /** Where each foot is, and how far the land has gone by. */
   const at = (steps: number): { x: number; y: number; land: number }[] => {
     draw({ ...s, progress: steps * step });
@@ -456,4 +459,34 @@ it('las patas se mueven con lo que anda, y paradas no', () => {
   expect(place(still)).toBe(place(still));
   expect(place({ ...still, progress: 0.1 })).not.toBe(place(still));
   expect(place(null)).not.toBe(place(null));
+});
+
+it('las rocas del paso llegan con el terreno, y su puerta se enciende al amanecer', () => {
+  const rocks = (): number[] => {
+    const kinds = new Set(packed.get(PASS_CLIPS.crag)!.layers.body!.map((frame) => frame!.texture));
+    const shown = (scene.layers.land.children as Sprite[]).filter((s) => s.visible && kinds.has(s.texture));
+    return shown.map(({ x }) => x);
+  };
+  const at = (part: number, change: object = {}): Snapshot => see({ distance: BEAST.journey * part, ...change });
+  expect(draw(at(0.3))).not.toContain(PASS_CLIPS.gate);
+  expect(rocks()).toEqual([]);
+  // The land takes them back as it goes.
+  draw(at(0.99));
+  const [before, land] = [Math.min(...rocks()), ground.tilePosition.x];
+  draw(at(0.992));
+  expect(Math.min(...rocks()) - before).toBeCloseTo(ground.tilePosition.x - land);
+
+  expect(draw(at(1, { leg: Leg.Pass }))).toEqual([PASS_CLIPS.gate, 'beast.wait', 'heart.beat']);
+  const night = { leg: Leg.LastNight, night: true };
+  expect(draw(at(1, night))).toEqual([PASS_CLIPS.gate, PASS_CLIPS.eyes.clip, 'beast.brace', 'heart.beat']);
+  const won = at(1, { ...night, phase: Phase.Won });
+  expect(draw(won)).toContain(PASS_CLIPS.gate);
+  const seen = draw(won, SUNRISE.from);
+  expect(seen).toContain(PASS_CLIPS.lit);
+  expect(seen).not.toContain(PASS_CLIPS.eyes.clip);
+  // It has looked at the sun: it goes on, and the rocks stay behind.
+  const waits = Math.min(...rocks());
+  draw(won, 3);
+  expect(Math.min(...rocks())).toBeLessThan(waits);
+  expect(draw(won)).toContain('beast.content');
 });

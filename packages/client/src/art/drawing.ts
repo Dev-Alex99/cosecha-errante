@@ -14,6 +14,8 @@ export const PACKS = [
   'awakened',
   // Whoever does not come until the second night.
   'night',
+  // Where the journey ends, minutes later.
+  'pass',
 ] as const;
 export type PackName = (typeof PACKS)[number];
 

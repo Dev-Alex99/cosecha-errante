@@ -83,6 +83,10 @@ export const SOUND_NAMES = [
   'cradle',
   'bounty',
   'feast',
+  'nearPass',
+  'arrivePass',
+  'lastNight',
+  'assault',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -147,7 +151,7 @@ export interface Loop {
 
 /**
  * When a file is needed, in the order in which it matters. `menu`: with the page open. `game`: as soon as there is one,
- * and before its first night. `end`: near the end of the journey, good or bad. `boss`: the day it comes. `day` and
+ * and before its first night. `end`: near the end of the journey, good or bad. `boss`: once at the pass. `day` and
  * `night`: what plays then. `occasions.ts` says when each one comes.
  */
 export const OCCASIONS = ['menu', 'game', 'end', 'boss', 'day', 'night'] as const;

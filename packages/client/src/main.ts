@@ -10,6 +10,7 @@ import {
   type ServerMessage,
 } from '@ce/shared';
 import { Cards } from './cards.ts';
+import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
 import { $, Hud, mark } from './hud.ts';
@@ -22,6 +23,7 @@ import { Library } from './sound/library.ts';
 import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
 import type { OfferedId } from './entities/index.ts';
+import { DAWN_LASTS, PASS_NEWS } from './entities/pass.ts';
 import { standingOf, stillAsked } from './upgrades.ts';
 import { setUpVolume } from './volume.ts';
 
@@ -105,9 +107,13 @@ function setBusy(busy: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#play button')) b.disabled = busy;
 }
 
+/** Of the window with the results, which waits for the sun to come up. */
+let sunrise = 0;
 function showLobby(phase: number): void {
-  const solo = code === '';
+  const solo = code === '',
+    before = playing;
   playing = phase === Phase.Playing;
+  clearTimeout(sunrise);
   // It ended while this player looked at the menu.
   if (!playing) for (const menu of [volume, pause, cards]) menu.close();
   attend();
@@ -115,6 +121,12 @@ function showLobby(phase: number): void {
     askAgain();
     if (lobby.open) mark('close', lobby);
     lobby.close();
+    return;
+  }
+  // Whoever has lived the last night sees how it ends.
+  if (phase === Phase.Won && before && !document.hidden) {
+    hud.banner(...PASS_NEWS.won);
+    sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
     return;
   }
   const kills =
@@ -126,13 +138,13 @@ function showLobby(phase: number): void {
       .join('\n') ?? '';
   const [title, text, go] =
     phase === Phase.Won
-      ? [solo ? '¡Llegaste!' : '¡Llegaron!', `La bestia descansa en tierras nuevas.\n${kills}`, 'Otra travesía']
+      ? [
+          solo ? '¡Llegaste!' : '¡Llegaron!',
+          `${solo ? 'Superaste' : 'Superaron'} la última noche y la bestia cruza el paso hacia tierras nuevas.\n${kills}`,
+          'Otra travesía',
+        ]
       : phase === Phase.Lost
-        ? [
-            'La bestia cayó',
-            `${solo ? 'Llegaste' : 'Llegaron'} al ${Math.round((game?.latest?.progress ?? 0) * 100)}% del camino, día ${game?.latest?.day ?? 1}.\n${kills}`,
-            'Intentar de nuevo',
-          ]
+        ? ['La bestia cayó', `${lostText(game?.latest ?? null, solo)}\n${kills}`, 'Intentar de nuevo']
         : solo
           ? ['Jugar solo', 'Elige cómo quieres la travesía.', 'Zarpar']
           : [

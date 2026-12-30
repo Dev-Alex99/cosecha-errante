@@ -93,6 +93,7 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   day: 'tick.walk',
   awakened: 'awakened-corn.walk',
   night: 'wasp.fly',
+  pass: 'pass.eyes',
 };
 
 it.concurrent('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {

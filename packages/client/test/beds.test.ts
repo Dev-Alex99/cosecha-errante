@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Crop, PLOTS, PLOTS_OPEN, Stage, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { BEAST, Crop, PLOTS, PLOTS_OPEN, Stage, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import { BED, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
 import { CONTENT_NEWS } from '../src/alerts.ts';
 import { BedNews } from '../src/changes.ts';
@@ -54,6 +54,18 @@ it('si se abre otro antes o mientras se dice, se calla y se dice una vez al fina
     expect(second.says[0] - second.opens[0]).toBeGreaterThanOrEqual(BED.lasts - 1);
     expect(t.unsaid).toEqual([BED_NEWS, CONTENT_NEWS]);
   }
+});
+
+it('lo que gana una bestia contenta se dice cuando lo que le dan la pone así, y no al empezar ni al perderlo', () => {
+  const t = table();
+  t.game.welcome(0, 2);
+  t.deliver(60);
+  t.host.world.food = BEAST.contentUntil - 10;
+  t.deliver(60);
+  expect(t.banners).toEqual([]);
+  t.host.world.food = BEAST.content + 10;
+  t.deliver(60);
+  expect(t.banners).toEqual([CONTENT_NEWS]);
 });
 
 it('el reloj de otra partida empieza de nuevo, y lo que se abrió en la anterior no calla nada', () => {

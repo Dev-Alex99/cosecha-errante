@@ -46,7 +46,7 @@ export class Shade {
     this.sky = sky;
   }
 
-  /** Another sky comes in by day, or in the middle of a night that is as dark as its own. */
+  /** Another sky comes in by day, or in the middle of a night that is as dark as its own. One that changes by itself, always. */
   begin(dt: number, night: boolean, sky = this.sky): void {
     if (this.dark === 0 || sky.night === this.sky.night) this.sky = sky;
     const step = dt / this.sky.seconds;

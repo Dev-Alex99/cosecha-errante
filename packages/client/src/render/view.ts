@@ -1,7 +1,8 @@
 import { RAMPS } from '../art/palette.ts';
-import { Application, Container, TilingSprite } from 'pixi.js';
+import { Application, Container } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, Leg, Phase, type EnemyKind } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
+import { paintApart } from '../art/biomes/studio.ts';
 import { PACKS } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
 import { Later } from '../download.ts';
@@ -11,6 +12,8 @@ import { aimOf } from '../entities/aim.ts';
 import { skyOf } from '../entities/pass.ts';
 import { WAKING } from '../entities/waking.ts';
 import { Beast } from './beast.ts';
+import { Outing, WHOLE, farScale } from './camera.ts';
+import { Countries } from './countries.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { Lanterns } from './lanterns.ts';
@@ -18,10 +21,13 @@ import { cheerPlace, gameScale, lastSeen, menuCenter, menuScale, type Rect } fro
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
+import { meadowGround } from './meadow.ts';
 import type { FrameData } from './moment.ts';
 import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
+import { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
+import { Terrain } from './terrain.ts';
 import type { Sight } from '../veil.ts';
 
 const [FIRST, ...LATER] = PACKS;
@@ -34,17 +40,23 @@ export class View {
   readonly app = new Application();
   assets!: Assets;
   private scale = 3;
+  /** What it would be without moving away, and from the furthest. */
+  private readonly scales = { near: 3, far: 3 };
+  private readonly outing = new Outing();
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
   /** The same, as the part of the world that it is. */
   private readonly window: Rect = { left: 0, top: 0, width: 0, height: 0 };
   private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
-  private camX = -160;
-  private camY = 0;
+  /** The part of the world on the screen. The same object every time. */
+  private readonly frame = { x: -160, y: 0, width: 0, height: 0 };
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly root = new Container();
   private readonly layers = new Layers();
   private scene!: Scene;
+  /** The biomes, which are asked for when the beast gets to each one. */
+  countries!: Countries;
+  private scenery!: Scenery;
   private beast!: Beast;
   private farm!: Farm;
   private lanterns!: Lanterns;
@@ -85,10 +97,11 @@ export class View {
 
   private build(): void {
     const { assets, layers } = this;
-    const ground = new TilingSprite({ texture: assets.ground, width: 100, height: 100 });
+    const { renderer } = this.app;
+    const ground = meadowGround(assets);
     this.app.stage.addChild(this.root);
     this.root.addChild(ground, layers.world);
-    const lights = new Lights(assets, layers, this.app.renderer);
+    const lights = new Lights(assets, layers, renderer);
     this.scene = {
       assets,
       layers,
@@ -99,8 +112,10 @@ export class View {
       frame: 0,
     };
     this.scene.fx.calm = this.calm;
-    this.farm = new Farm(this.scene);
-    this.beast = new Beast(this.scene, ground, this.calm);
+    this.countries = Countries.for(assets, renderer, { load: loadPack, paint: paintApart });
+    this.scenery = new Scenery(this.scene, ground, this.countries, Terrain.make(renderer, this.countries.clouds));
+    this.farm = new Farm(this.scene, this.scenery);
+    this.beast = new Beast(this.scene, this.scenery, this.calm);
     this.lanterns = new Lanterns(this.scene);
     this.players = new Players(this.scene);
     this.enemies = new Enemies(this.scene);
@@ -127,7 +142,15 @@ export class View {
     this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu };
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
-    this.scale = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
+    const { scales } = this;
+    scales.near = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
+    scales.far = inMenu ? scales.near : farScale(innerWidth, innerHeight, resolution);
+  }
+
+  /** `away`: how far the camera is, from 0 to 1. */
+  private zoom(away: number): void {
+    const { near, far } = this.scales;
+    this.scale = near * (far / near) ** away;
     this.root.scale.set(this.scale);
   }
 
@@ -148,11 +171,16 @@ export class View {
     scene.time += dt;
     scene.frame++;
     this.fit(!f);
+    const away = this.outing.step(dt, f !== null && this.scenery.crosses);
+    this.zoom(away);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
-    this.moveCamera(dt, f, w, h);
-    lights.begin(dt, f?.b.night ?? false, skyOf(f?.b ?? null));
-    this.beast.draw(dt, f, this.camY, w, h);
+    this.moveCamera(dt, f, w, h, away);
+    lights.begin(dt, f?.b.night ?? false, skyOf(f?.b ?? null) ?? this.scenery.sky);
+    this.frame.width = w;
+    this.frame.height = h;
+    this.beast.draw(dt, f, this.frame);
+    if (this.scenery.begins && !this.calm) this.outing.start();
     this.lanterns.draw();
     if (f) {
       this.farm.drawPlots(f);
@@ -181,7 +209,7 @@ export class View {
   }
 
   /** It follows the player and looks a little towards where they aim, without leaving the beast. */
-  private moveCamera(dt: number, f: FrameData | null, w: number, h: number): void {
+  private moveCamera(dt: number, f: FrameData | null, w: number, h: number, away: number): void {
     const { fx } = this.scene;
     let tx = menuCenter(w),
       ty = 0,
@@ -193,6 +221,8 @@ export class View {
         my = Math.max(0, ARENA_RY + 48 - h / 2);
       tx = Math.max(Math.min(0, left + w / 2), Math.min(Math.max(0, right - w / 2), tx));
       ty = Math.max(-my, Math.min(my, ty));
+      tx += (WHOLE.x - tx) * away;
+      ty -= ty * away;
       // The sun comes up ahead of the beast, and everybody looks at it.
       if (f.b.phase === Phase.Won && f.b.leg === Leg.LastNight && !this.calm) {
         tx = Math.max(0, lastSeen(ARENA_RX).right - w / 2);
@@ -201,12 +231,12 @@ export class View {
       }
     }
     const k = 1 - Math.exp(-dt * follows);
-    this.camX += (tx - this.camX) * k;
-    this.camY += (ty - this.camY) * k;
+    this.frame.x += (tx - this.frame.x) * k;
+    this.frame.y += (ty - this.frame.y) * k;
     fx.shake = Math.max(0, fx.shake - dt * 22);
     const sx = this.calm ? 0 : rnd(-1, 1) * fx.shake,
       sy = this.calm ? 0 : rnd(-1, 1) * fx.shake;
-    this.layers.world.position.set(this.snap(w / 2 - this.camX + sx), this.snap(h / 2 - this.camY + sy));
+    this.layers.world.position.set(this.snap(w / 2 - this.frame.x + sx), this.snap(h / 2 - this.frame.y + sy));
   }
 
   private snap(n: number): number {

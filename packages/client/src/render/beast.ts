@@ -1,6 +1,6 @@
-import type { Sprite, TilingSprite } from 'pixi.js';
+import type { Sprite, Texture } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
-import { LIP, SHELL_H, SHELL_W } from '../art/land.ts';
+import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import {
   BEAST_CLIPS,
@@ -9,21 +9,22 @@ import {
   BREATH,
   CROWN,
   DUST,
+  HAT,
   HEART,
   SPARKS,
   heart,
   type Mood,
   type Reaction,
 } from '../entities/beast.ts';
-import { LANDSCAPE } from '../entities/land.ts';
 import { Blooms } from './blooms.ts';
 import { BEAT, RACE, createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
-import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
-import { ARRIVED, Onward, arrived, moodOf, stepsAt, Swallowed, type Moment } from './moment.ts';
+import { ARRIVED, Onward, arrived, moodOf, stepsAt, Swallowed, type FrameData } from './moment.ts';
 import { Pass } from './pass.ts';
+import { show } from './props.ts';
+import type { Frame, Scenery } from './scenery.ts';
 
 /** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
 const LEGS = [
@@ -46,12 +47,14 @@ const FIRE = { x: NECK + 134, y: 10 };
 const WEAK = 0.3;
 /** Seconds that the flowers of its head take to open. */
 const GLADDENS = 0.5;
-/** The trees and rocks that pass by come back on the other side. */
-const FAR = { x: 620, y: 330 } as const;
 /** Its flowers wait for the game to start, and with the last dawn they all open. */
 const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 
-/** The land that goes by and the beast that walks over it, heart included. */
+const wear = (s: Sprite, texture: Texture): void => {
+  if (s.texture !== texture) s.texture = texture;
+};
+
+/** The beast that walks, heart included. With its steps, the land goes by. */
 export class Beast {
   /** Steps it has taken, and the last time it did something with its head. */
   private steps = 0;
@@ -61,12 +64,12 @@ export class Beast {
   private reactedAt = 0;
   /** It is content, and will show it when it has finished what it chews. */
   private pleased = false;
-  private readonly ground: TilingSprite;
   private readonly head: Figure;
   private readonly heart: Figure;
   private readonly legs: Sprite[];
   private readonly tail: Sprite;
-  private readonly props: Sprite[] = [];
+  /** What the biome has left on its head. */
+  private readonly hat: Sprite;
   private readonly dust: OneShots;
   private readonly hurry = new Swallowed();
   private readonly fed = new Swallowed();
@@ -78,26 +81,24 @@ export class Beast {
   private glad = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
+  private readonly scenery: Scenery;
 
-  constructor(scene: Scene, ground: TilingSprite, calm = false) {
+  /** Over the land that `scenery` has already put there. `calm`: for whoever asked for less motion. */
+  constructor(scene: Scene, scenery: Scenery, calm = false) {
     this.scene = scene;
-    this.ground = ground;
+    this.scenery = scenery;
     const { assets, layers } = scene;
-    for (let i = 0; i < 34; i++) {
-      const kinds = assets.clip(LANDSCAPE[i % LANDSCAPE.length]).layers.body!;
-      const s = crisp(addSprite(layers.land, kinds[i % kinds.length]!.texture));
-      s.position.set(rnd(-FAR.x, FAR.x), rnd(-FAR.y, FAR.y));
-      this.props.push(s);
-    }
     this.pass = new Pass(scene, calm);
     const shade = addSprite(layers.land, assets.shade);
     shade.position.set(6, LIP + 10);
     shade.alpha = 0.4;
     this.legs = LEGS.map(() => addSprite(layers.land, assets.leg));
     this.head = new Figure(layers, assets.sprite('px'), layers.land);
+    this.hat = crisp(addSprite(layers.land, assets.sprite('px')));
+    this.hat.visible = false;
     this.tail = addSprite(layers.land, assets.tail, 1);
     this.tail.x = -ARENA_RX - 12;
-    addSprite(layers.land, assets.shell, 0, 0).position.set(-SHELL_W / 2, -(SHELL_H - LIP) / 2);
+    scenery.cover();
     this.blooms = new Blooms(scene);
     this.crown = new Figure(layers, assets.sprite('px'), layers.land);
     this.heart = new Figure(layers, assets.sprite('px'));
@@ -114,18 +115,18 @@ export class Beast {
     this.reactedAt = this.scene.time;
   }
 
-  /** In the menu, without a game, it walks by itself. The rest is the part of the world on the screen. */
-  draw(dt: number, f: Moment | null, cameraY: number, width: number, height: number): void {
+  /** In the menu, without a game, it walks by itself. */
+  draw(dt: number, f: FrameData | null, frame: Frame): void {
     const { assets, lights, time } = this.scene;
     const now = f && (arrived(f) ? f.b : f.a);
     const steps = f ? stepsAt(f) + this.onward.pass(now!, dt) : this.steps + dt / STEP_SECONDS;
     // Another game starts from the beginning, and the land does not go back.
-    const v = Math.max(0, steps - this.steps) * STRIDE;
-    const lands = Math.floor(steps) > Math.floor(this.steps);
+    const taken = Math.max(0, steps - this.steps),
+      lands = Math.floor(steps) > Math.floor(this.steps);
+    // No frame is so long: it is another game, or whoever plays was looking somewhere else.
+    const unseen = steps < this.steps || taken > 1;
     this.steps = steps;
-    this.ground.width = width + 2;
-    this.ground.height = height + 2;
-    this.ground.tilePosition.set(this.ground.tilePosition.x - v, -cameraY);
+    this.scenery.draw(dt, f, taken * STRIDE, unseen, frame);
     for (let i = 0; i < this.legs.length; i++) {
       // Up to 1 it is in the air, and from there to 2, on the ground.
       const p = (steps + (i === 0 || i === 3 ? 0 : 1)) % 2;
@@ -137,13 +138,6 @@ export class Beast {
     }
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
-    for (const s of this.props) {
-      s.x -= v;
-      if (s.x < -FAR.x) {
-        s.x += FAR.x * 2;
-        s.y = rnd(-FAR.y, FAR.y);
-      }
-    }
     this.pass.draw(dt, now, (ARRIVED - steps) * STRIDE);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
@@ -155,7 +149,8 @@ export class Beast {
     this.blooms.draw(dt, content);
     this.drawHead(mood);
     this.drawCrown();
-    if (runs && lands) this.kickDust();
+    this.dress();
+    if (lands) this.stamp(runs);
     this.dust.draw();
     const beat = now && now.beastHp < BEAST.hp * WEAK ? 'weak' : runs ? 'race' : 'beat';
     pose(assets, this.heart, heart.clips[beat], 0, HEART, this.stance);
@@ -173,28 +168,55 @@ export class Beast {
     else if (runs && since >= BREATH.to) lights.add(NOSE.x, NOSE.y, SPARKS);
   }
 
-  /** The two feet that have just landed. */
-  private kickDust(): void {
-    const even = Math.floor(this.steps) % 2 === 0;
-    for (let i = 0; i < this.legs.length; i++)
-      if ((i === 0 || i === 3) !== even)
-        this.dust.add(this.scene.assets.clip(DUST.clip), this.legs[i].x, this.legs[i].y);
+  /** The two feet that have just landed: what they leave on the ground and what they raise. */
+  private stamp(runs: boolean): void {
+    const { assets } = this.scene,
+      even = Math.floor(this.steps) % 2 === 0;
+    for (let i = 0; i < this.legs.length; i++) {
+      if ((i === 0 || i === 3) === even) continue;
+      const { x, y } = this.legs[i];
+      const card = this.scenery.cardAt(x);
+      if (card) this.dust.add(assets.clip(card.puff), x, y + 4);
+      if (runs) this.dust.add(assets.clip(DUST.clip), x, y);
+      this.scenery.step(x, y);
+    }
+    const breath = even && this.scenery.cardAt(NOSE.x)?.breath;
+    if (breath) this.dust.add(assets.clip(breath), NOSE.x + 6, NOSE.y + 6);
   }
 
-  /** Its flowers go wherever its head is: as far from their place as its picture is from its own. */
+  /** How far its head is from its place, on each axis: whatever it wears goes with it. */
+  private nod(axis: 'x' | 'y'): number {
+    const still = this.scene.assets.clip(BEAST_CLIPS.walk.clip).layers.body![0]!,
+      { anchor } = this.head.body;
+    return axis === 'x' ? (still.ax - anchor.x) * still.texture.width : (still.ay - anchor.y) * still.texture.height;
+  }
+
+  /** What the biome has left on it. */
+  private dress(): void {
+    const { scenery, tail, hat } = this,
+      { assets, time } = this.scene;
+    for (const s of this.legs) wear(s, scenery.skinAt(s.x + 40, 'leg'));
+    wear(tail, scenery.skinAt(tail.x, 'tail'));
+    const card = scenery.cardAt(ARENA_RX + 60);
+    if (!card) {
+      show(hat, null);
+      return;
+    }
+    const { timeline, layers } = assets.clip(card.head);
+    const frame = timeline.loop ? frameAt(timeline, time * TICK_RATE) : 0;
+    show(hat, layers.body?.[frame]);
+    hat.position.set(Math.round(NECK + HAT.x + this.nod('x')), Math.round(HAT.y + this.nod('y')));
+  }
+
   private drawCrown(): void {
     const { assets } = this.scene;
-    const { body } = this.head;
     if (this.glad === 0) {
       this.crown.hide();
       return;
     }
-    const still = assets.clip(BEAST_CLIPS.walk.clip).layers.body![0]!,
-      art = assets.clip(CROWN.clip),
+    const art = assets.clip(CROWN.clip),
       frame = frameAt(art.timeline, this.glad * lengthOf(art.timeline));
-    const x = NECK + (still.ax - body.anchor.x) * still.texture.width,
-      y = (still.ay - body.anchor.y) * still.texture.height;
-    this.crown.draw(art, frame, Math.round(x), Math.round(y), this.stance);
+    this.crown.draw(art, frame, Math.round(NECK + this.nod('x')), Math.round(this.nod('y')), this.stance);
   }
 
   private drawHead(mood: Mood): void {

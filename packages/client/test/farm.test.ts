@@ -14,12 +14,16 @@ const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
 const trails = [4, 5, 6].map((bed) => ({ x: bed, y: 0, steps: [new Texture(), new Texture()] }));
 const assets = { sprite: () => new Texture(), clip: (name: string) => clips.get(name), trails };
 
+/** The meadow, where the paths of the beds are pictures of their own. */
+const trodden: number[] = [];
+const land = { cardAt: () => undefined, tread: (bed: number, steps: number) => void (trodden[bed] = steps) };
+
 // One that is drawn frame by frame, and one that is still an image.
 it.each([Crop.Corn, Crop.Chili])(
   'lo que hay en el suelo parpadea solo cuando está a punto de desaparecer (%i)',
   (crop) => {
     const scene = { assets, layers: new Layers(), time: 0 } as unknown as Scene;
-    const farm = new Farm(scene);
+    const farm = new Farm(scene, land);
     /** In how many of the frames of a second it is seen. */
     const seen = (life: number): number => {
       const pickup: PickupView = { id: 1, crop, x: 0, y: 0, life };
@@ -39,7 +43,7 @@ it.each([Crop.Corn, Crop.Chili])(
 
 it('lo que cae al suelo se ve al llegar la pantalla, y lo que alguien recoge, hasta entonces', () => {
   const scene = { assets, layers: new Layers(), time: 0 } as unknown as Scene;
-  const farm = new Farm(scene);
+  const farm = new Farm(scene, land);
   const loot = (...ids: number[]): Snapshot => {
     const pickups = new Map(ids.map((id) => [id, { id, crop: Crop.Corn, x: id * 10, y: 0, life: 1 }]));
     return { tick: 0, pickups } as Partial<Snapshot> as Snapshot;
@@ -68,7 +72,7 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
   /** Which of its clips is seen those ticks after the page opened, in the first plot. */
   function watch() {
     const s = scene(),
-      farm = new Farm(s);
+      farm = new Farm(s, land);
     const names = [CRADLE.woven, CRADLE.still, CRADLE.holds, CRADLE.opens];
     // What shines is what tells one from another: they share the wicker.
     const owned = names.map((name) => {
@@ -108,7 +112,7 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
 
   it('se va con su bancal si en otra partida hay menos', () => {
     const s = scene(),
-      farm = new Farm(s),
+      farm = new Farm(s, land),
       news = { tick: 0, content: false };
     const see = (plots: PlotView[]): number => {
       farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
@@ -134,7 +138,7 @@ describe('un bancal que se abre', () => {
   const EMPTY: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false };
   function scenery() {
     const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
-    const farm = new Farm(scene);
+    const farm = new Farm(scene, land);
     const { soil, bodies } = scene.layers;
     const at = (s: Sprite, { x, y }: { x: number; y: number }): boolean => s.x === x && s.y === y;
     return {
@@ -218,7 +222,7 @@ describe('un bancal que se abre', () => {
 
 it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no', () => {
   const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 0 } as unknown as Scene;
-  const farm = new Farm(scene);
+  const farm = new Farm(scene, land);
   const leaves = new Set(clips.get('bloom.vigor')!.layers.glow!.flatMap((frame) => frame?.texture ?? []));
   const STAGES: number[] = [Stage.Growing, Stage.Ripe, Stage.Dry, Stage.Growing];
   const plots = PLOTS.map((_, i) => ({

@@ -3,6 +3,7 @@ import { beforeEach, expect, it } from 'vitest';
 import {
   ARENA_RX,
   BEAST,
+  Biome,
   Crop,
   Ev,
   Leg,
@@ -31,8 +32,9 @@ import { Beast } from '../src/render/beast.ts';
 import { BEAT, RACE, heartbeat } from '../src/render/clips.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
-import { stepsAt } from '../src/render/moment.ts';
+import { stepsAt, type FrameData } from '../src/render/moment.ts';
 import { PASS_CLIPS, SUNRISE } from '../src/entities/pass.ts';
+import { Scenery } from '../src/render/scenery.ts';
 import { packedClips } from './packed.ts';
 
 const source = new TextureSource({ width: 2048, height: 2048 });
@@ -57,9 +59,11 @@ beforeEach(() => {
   scene = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 0, frame: 0 } as unknown as Scene;
   ground = Object.assign(new Container(), { tilePosition: new Point() }) as unknown as TilingSprite;
   asked = [];
-  beast = new Beast(scene, ground);
+  beast = new Beast(scene, new Scenery(scene, ground, { get: () => null, want() {} }, null));
 });
 
+const FRAME = { x: 0, y: 0, width: 100, height: 100 };
+const moment = (a: Snapshot, b: Snapshot, t: number): FrameData => ({ a, b, t, biome: Biome.Forest }) as FrameData;
 const see = (change: object = {}): Snapshot => {
   const w = new World(1);
   w.addPlayer(0);
@@ -76,7 +80,7 @@ const HEADS = Object.fromEntries(
 function draw(s: Snapshot | null, seconds = 0.1): string[] {
   scene.time += seconds;
   asked = [];
-  beast.draw(seconds, s && { a: s, b: s, t: 1 }, 0, 100, 100);
+  beast.draw(seconds, s && moment(s, s, 1), FRAME);
   return [...new Set(asked)];
 }
 /** Long enough for it to swallow whatever makes it hurry. */
@@ -86,7 +90,9 @@ function swallow(s: Snapshot): void {
 }
 /** Which frame of that clip its head shows. */
 function frameOf(clip: string): number {
-  const shown = new Set((scene.layers.land.children as Sprite[]).filter((s) => s.visible).map((s) => s.anchor.y));
+  const shown = new Set(
+    (scene.layers.land.children as Sprite[]).flatMap((s) => (s.visible && s.anchor ? [s.anchor.y] : [])),
+  );
   return packed.get(clip)!.layers.body!.findIndex((frame) => shown.has(frame!.ay));
 }
 
@@ -381,7 +387,7 @@ it('cambia cuando la pantalla llega, no antes', () => {
   const [a, b] = [see(), { ...see({ food: 0 }), tick: 2 }];
   const at = (t: number): string[] => {
     asked = [];
-    beast.draw(0.1, { a, b, t }, 0, 100, 100);
+    beast.draw(0.1, moment(a, b, t), FRAME);
     return [...new Set(asked)];
   };
   expect([at(0.5), at(1)]).toEqual([

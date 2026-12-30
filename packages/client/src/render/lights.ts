@@ -1,4 +1,4 @@
-import type { Renderer, Sprite } from 'pixi.js';
+import type { Container, Renderer, Sprite } from 'pixi.js';
 import type { Assets } from '../art/atlas.ts';
 import { MEADOW, type Sky } from '../entities/sky.ts';
 import { Darkness } from './darkness.ts';
@@ -52,11 +52,17 @@ export class Lights {
     this.darkness = new Darkness(renderer, layers.dark);
   }
 
+  /** What gives light without being a round one: see `Darkness`. */
+  shine(what: Container): void {
+    this.darkness.shine(what);
+  }
+
   /** 0 by day and 1 at night. */
   get dark(): number {
     return this.shade.dark;
   }
 
+  /** `sky`: the one of that place and that night. */
   begin(dt: number, night: boolean, sky?: Sky): void {
     this.shade.begin(dt, night, sky);
     this.shown = 0;

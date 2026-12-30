@@ -75,6 +75,7 @@ const hud = new Hud(view.assets);
  */
 function askAgain(): void {
   void view.later.load();
+  void view.countries.load();
   void library.later.load();
 }
 addEventListener('online', () => {
@@ -174,7 +175,7 @@ function noticeNewVersion(): void {
   if (outdated === 'no') outdated = 'untold';
   attend();
 }
-view.later.onGone = noticeNewVersion;
+view.later.onGone = view.countries.onGone = noticeNewVersion;
 
 /** What has been asked for and the server has not given yet. */
 let asked: OfferedId | null = null;

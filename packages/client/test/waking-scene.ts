@@ -50,7 +50,7 @@ export function watch({ calm = false } = {}) {
     calm,
     time: 50,
   } as unknown as Scene;
-  const farm = new Farm(scene);
+  const farm = new Farm(scene, { tread() {}, cardAt: () => undefined });
   const all = function* (from: Container): Generator<Sprite> {
     for (const child of from.children) {
       if (!child.visible) continue;

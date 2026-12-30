@@ -33,7 +33,6 @@ import { Layers } from '../src/render/layers.ts';
 import type { Light } from '../src/render/lights.ts';
 import { Pass } from '../src/render/pass.ts';
 import { packedClips } from './packed.ts';
-import { MEADOW } from '../src/entities/sky.ts';
 
 const see = (change: object = {}, prepare: (w: World) => void = () => {}): Snapshot => {
   const w = new World(1);
@@ -155,8 +154,8 @@ describe('el amanecer con el que se gana', () => {
   });
 
   it('la última noche tiene su cielo, y al ganar se va en oro', () => {
-    expect(skyOf(null)).toBe(MEADOW);
-    expect(skyOf({ phase: Phase.Playing, leg: Leg.Pass })).toBe(MEADOW);
+    expect(skyOf(null)).toBeNull();
+    expect(skyOf({ phase: Phase.Playing, leg: Leg.Pass })).toBeNull();
     expect(skyOf({ phase: Phase.Playing, leg: Leg.LastNight })).toBe(LAST);
     expect(skyOf({ phase: Phase.Lost, leg: Leg.LastNight })).toBe(LAST);
     expect(skyOf({ phase: Phase.Won, leg: Leg.LastNight })).toBe(GOLDEN);

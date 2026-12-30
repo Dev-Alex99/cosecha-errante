@@ -3,7 +3,7 @@ import { Living } from './living.ts';
 import { PALE, PINK, VINE } from './pieces.ts';
 
 /** How large the letters may be, as a part of the window. */
-const HIGH = 0.11,
+const HIGH = 0.095,
   WIDEST = 0.62;
 const GROWS = 0.7,
   GOES = 0.4;

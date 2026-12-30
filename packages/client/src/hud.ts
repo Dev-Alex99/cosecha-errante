@@ -47,6 +47,8 @@ export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => docume
 const TREMBLE = 1;
 /** The least food that is seen to get in: it also grows by itself, a little, when some rules change. */
 const MEAL = 3;
+/** What is longer explains something: it goes on a leaf, smaller, and not in the middle of what is happening. */
+const SHORT = 40;
 
 /** What the bar of the journey measures in each leg of it, and once it is over. */
 const ROUTE_NAMES = ['Travesía', 'Hasta la última noche', 'Hasta el amanecer', 'Travesía terminada'];
@@ -296,7 +298,7 @@ export class Hud {
       el.prepend(heard);
       this.title.show(word);
     } else this.title.hide();
-    el.classList.remove('tip');
+    el.classList.toggle('tip', word === '' && text.length > SHORT);
     el.classList.add('show');
     mark('banner', el);
     this.endBanner(seconds * 1000);

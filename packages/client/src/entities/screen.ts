@@ -71,8 +71,8 @@ export const SCREEN_CARDS = {
   offer: { sound: 'offer', motion: swell },
   /** One of the cards is chosen. What it does is seen on whoever takes it. */
   take: { sound: 'accept', motion: press },
-  /** Its flower loses the petals at once. */
-  pick: { sound: 'silent', motion: null, bits: { ...PETALS, many: 18, wide: 110, up: 80 } },
+  /** Its flower loses the petals at once, and all three go back into the beast. */
+  pick: { sound: 'silent', motion: 'css', bits: { ...PETALS, many: 18, wide: 110, up: 80 } },
   /** The beast gets food. It already sounds when it eats. */
   fed: {
     sound: 'silent',

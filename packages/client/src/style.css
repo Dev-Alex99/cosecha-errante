@@ -901,7 +901,7 @@ input[type='range'] {
   text-align: center;
   text-wrap: balance;
   width: max-content;
-  max-width: 92vw;
+  max-width: min(92vw, 25em);
 }
 #banner {
   /* Its letters are twice as big as those of the rest. */
@@ -1106,9 +1106,35 @@ input[type='range'] {
     display: none;
   }
 }
-@media (max-height: 560px) {
+/* With room at the sides, all three over the crops: below them there is only the edge of the shell. */
+@media (max-height: 560px) and (min-width: 821px) {
+  #below {
+    grid-template: 'mine hint' auto 'mine slots' auto / auto minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+  #store.full {
+    max-width: 14rem;
+  }
   #below:has(#cards:not([hidden])) {
-    grid-template: 'cards cards hint' auto 'mine slots slots' auto / auto auto 1fr;
+    grid-template: 'hint hint' auto 'mine cards' auto 'mine slots' auto / auto minmax(0, 1fr);
+  }
+  #cards {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    justify-self: stretch;
+    gap: 0.3rem;
+  }
+  #cards button {
+    grid-template: 'key icon name' auto 'text text text' 1fr / auto 20px 1fr;
+    gap: 0 0.35rem;
+    min-height: 0;
+    padding: 0.2rem 0.7rem 0.3rem;
+  }
+  #cards b {
+    font-size: 0.9rem;
+  }
+  #cards small {
+    font-size: 0.72rem;
   }
 }
 @media (max-width: 820px) and (min-width: 600px) and (max-height: 560px) {

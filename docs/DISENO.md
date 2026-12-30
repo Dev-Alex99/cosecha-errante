@@ -88,7 +88,7 @@ Todos los días se jugaban igual. Cada día de viaje tendrá su bioma, que cambi
 
 - **Se cambia al amanecer,** y nunca se repite el del día anterior. Hasta que se vote el camino, lo decide la semilla de la partida.
 - **Lo ya plantado sigue desde donde iba.** Cambia su paso, no la fase en la que está.
-- **El aviso de que va a despertar dura lo mismo en todos.** El volcán deja menos tiempo para decidir, no para reaccionar.
+- **El aviso de que va a despertar dura lo mismo en todos.** El volcán deja menos tiempo para decidir, no para reaccionar. La mejora Paciencia alarga solo ese aviso, así que da sus 9 s en cualquier bioma.
 - **Se dice al amanecer,** con su nombre y lo que cambia, también a quien entra tarde o no estaba mirando.
 - **Todavía no sale en las partidas:** hasta que cada bioma tenga su paisaje, todas van por el bosque (`ROUTE`, en `config.ts`).
 

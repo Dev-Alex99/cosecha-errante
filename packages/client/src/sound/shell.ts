@@ -33,13 +33,14 @@ export const OF_SHELL = {
   spill: {
     ...COMMON,
     gain: -3,
-    seconds: 0.4,
+    seconds: 0.24,
+    takes: 2,
     priority: 2,
     distance: { full: 160, half: 200 },
     write({ tone, hiss }) {
-      hiss(1500, 0.16, 0.2, 2600, 0.04);
-      tone('sine', 520, 980, 0.1, 0.16, 0.06);
-      tone('sine', 700, 1240, 0.09, 0.12, 0.17);
+      hiss(1500, 0.16, 0.2, 2600);
+      tone('sine', 520, 980, 0.1, 0.16, 0.02);
+      tone('sine', 700, 1240, 0.09, 0.12, 0.13);
     },
   },
 } as const satisfies Partial<Record<SoundName, Recipe>>;

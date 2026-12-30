@@ -6,6 +6,7 @@ import {
   Crop,
   DT,
   ENEMIES,
+  EnemyKind,
   Ev,
   Leg,
   Nest,
@@ -81,6 +82,8 @@ export interface Usage {
   waited: number;
   /** What the last night was like. Null if it did not fall. */
   finale: Finale | null;
+  /** Null if she did not come. */
+  hunt: Hunt | null;
 }
 
 export interface Finale {
@@ -100,6 +103,19 @@ export interface Finale {
   downs: number;
 }
 
+/** The fight with the Queen of the nest. */
+export interface Hunt {
+  /** Seconds from when she comes until she falls. Null if she does not. */
+  seconds: number | null;
+  /** Of all her life, from 0 to 1: what she got back by eating, and what each thing took from her. */
+  healed: number;
+  plants: number;
+  sling: number;
+  /** Plants she ate, and times that she dropped one. */
+  eaten: number;
+  dropped: number;
+}
+
 /** Two of them fit on the same screen from much further: this is helping each other. */
 const NEAR = 40;
 /** Ticks. Less than that is only the pause between two actions. */
@@ -111,7 +127,7 @@ interface Share {
   part: number;
 }
 
-type Seen = Pick<Enemy, 'id' | 'kind' | 'x' | 'y' | 'hp' | 'burn'>;
+type Seen = Pick<Enemy, 'id' | 'kind' | 'x' | 'y' | 'hp' | 'maxHp' | 'burn'>;
 type Flying = Pick<Projectile, 'id' | 'kind' | 'owner' | 'x' | 'y' | 'vx' | 'vy' | 'damage' | 'struck'>;
 type Standing = Pick<Player, 'hp' | 'downed' | 'revive'> & { p: Player };
 
@@ -199,6 +215,7 @@ export function measure(w: World): Usage {
     lastNight: null,
     waited: 0,
     finale: null,
+    hunt: null,
   };
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
@@ -208,13 +225,14 @@ export function measure(w: World): Usage {
 
   /** The enemies, the last time their life was counted. */
   const known = new Copies<Seen>(
-    ({ id, kind, x, y, hp, burn }) => ({ id, kind, x, y, hp, burn }),
-    (to, { id, kind, x, y, hp, burn }) => {
+    ({ id, kind, x, y, hp, maxHp, burn }) => ({ id, kind, x, y, hp, maxHp, burn }),
+    (to, { id, kind, x, y, hp, maxHp, burn }) => {
       to.id = id;
       to.kind = kind;
       to.x = x;
       to.y = y;
       to.hp = hp;
+      to.maxHp = maxHp;
       to.burn = burn;
     },
   );
@@ -230,6 +248,8 @@ export function measure(w: World): Usage {
       for (const { weapon, part } of shares) {
         if (typeof weapon === 'number') usage.damage.crops[weapon] += (lost * part) / whole;
         else usage.damage[weapon] += (lost * part) / whole;
+        if (enemy.kind === EnemyKind.NestQueen && usage.hunt && (weapon === 'plants' || weapon === 'sling'))
+          usage.hunt[weapon] += (lost * part) / whole / enemy.maxHp;
       }
     }
     known.length = 0;
@@ -337,6 +357,25 @@ export function measure(w: World): Usage {
     return [{ weapon: burn > 0 ? Crop.Chili : 'plants', part: 1 }];
   };
 
+  /** What she was doing, and her life. */
+  let queen: Pick<Enemy, 'state' | 'hp' | 'maxHp'> | null = null;
+  let hunted = 0;
+  const hunting = (): void => {
+    const now = w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen);
+    if (now) {
+      usage.hunt ??= { seconds: null, healed: 0, plants: 0, sling: 0, eaten: 0, dropped: 0 };
+      hunted++;
+      if (queen && now.state !== queen.state) {
+        if (now.state === 'swallow') {
+          usage.hunt.eaten++;
+          usage.hunt.healed += Math.max(0, now.hp - queen.hp) / now.maxHp;
+        }
+        if (now.state === 'reel') usage.hunt.dropped++;
+      }
+    } else if (queen && usage.hunt) usage.hunt.seconds = hunted * DT;
+    queen = now ? { state: now.state, hp: now.hp, maxHp: now.maxHp } : null;
+  };
+
   const step = w.step.bind(w);
   w.step = () => {
     const playing = w.phase === Phase.Playing;
@@ -367,6 +406,7 @@ export function measure(w: World): Usage {
     }
     credit(sharesOf);
 
+    hunting();
     let bitten = false;
     let downs = 0;
     for (let i = seen; i < w.events.length; i++) {

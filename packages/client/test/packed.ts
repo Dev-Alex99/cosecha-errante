@@ -1,6 +1,7 @@
 import type { TextureSource } from 'pixi.js';
 import { clipsOf, type ClipArt } from '../src/art/atlas.ts';
 import awakened from '../src/art/packed/awakened.json' with { type: 'json' };
+import boss from '../src/art/packed/boss.json' with { type: 'json' };
 import day from '../src/art/packed/day.json' with { type: 'json' };
 import forest from '../src/art/packed/forest.json' with { type: 'json' };
 import ice from '../src/art/packed/ice.json' with { type: 'json' };
@@ -19,6 +20,7 @@ export const PACKED: Readonly<Record<PackName, Written>> = {
   awakened,
   night,
   pass,
+  boss,
   forest,
   volcano,
   ice,

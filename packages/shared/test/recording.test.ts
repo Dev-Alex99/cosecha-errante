@@ -56,6 +56,7 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   dropPickup: false,
   newId: false,
   random: false,
+  edge: false,
 };
 
 const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({

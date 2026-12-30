@@ -1,6 +1,7 @@
 import { download, type Asking } from '../download.ts';
 import type { PackName } from './drawing.ts';
 import type awakened from './packed/awakened.json' with { type: 'json' };
+import type boss from './packed/boss.json' with { type: 'json' };
 import type day from './packed/day.json' with { type: 'json' };
 import type forest from './packed/forest.json' with { type: 'json' };
 import type ice from './packed/ice.json' with { type: 'json' };
@@ -19,6 +20,7 @@ interface Packed {
   awakened: typeof awakened;
   night: typeof night;
   pass: typeof pass;
+  boss: typeof boss;
   forest: typeof forest;
   volcano: typeof volcano;
   ice: typeof ice;

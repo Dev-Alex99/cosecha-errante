@@ -14,6 +14,7 @@ import {
   MOUTH,
   Nest,
   PLOTS,
+  QUEEN,
   RESTLESS_MULT,
   Stage,
   angleDiff,
@@ -29,6 +30,7 @@ import {
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
 import { choose, chooseBoon, isTreat, meal, missing, rationOf, secondsOfFood, sum } from './larder.ts';
+import { berth, hurts, isAlly, isQueen } from './queen.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
 
@@ -68,6 +70,7 @@ const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70 };
 /** Farthest it shoots corn, and how wide a small enemy is for the pellets, which spread out on the way. */
 const CORN_REACH = 170;
 const CORN_WIDTH = 24;
+const QUEEN_WIDTH = 52;
 
 interface Point {
   x: number;
@@ -174,7 +177,10 @@ class Strategist {
     if (p.downed) return input;
     if (w.tick % 10 < SKILL.decide) this.miss = (this.random() + this.random() - 1) * SKILL.aim;
 
-    const foes = noticed.map((e) => ({ e, d: distance(e, p.mover) }));
+    const queen = this.policy.hunts && noticed.find(isQueen);
+    const foes = noticed
+      .filter((e) => (this.policy.hunts || !isQueen(e)) && !(queen && isAlly(w, e, queen)))
+      .map((e) => ({ e, d: distance(e, p.mover) }));
     this.attack(w, p, foes, input);
     this.work(w, p, foes, input);
     return input;
@@ -206,7 +212,8 @@ class Strategist {
     let target: Enemy | null = null,
       best = Infinity;
     for (const { e, d } of foes) {
-      const urgency = (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0);
+      const urgency =
+        (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) - (isQueen(e) ? 60 : 0);
       if (d < 200 && d - urgency < best) {
         best = d - urgency;
         target = e;
@@ -239,11 +246,12 @@ class Strategist {
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
     const ahead = (e: Enemy, halfAngle: number): boolean =>
       Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), facing)) < halfAngle;
-    const total = (hit: readonly Foe[], most: (d: number) => number): number =>
-      sum(hit.map(({ e, d }) => Math.min(e.hp, most(d))));
+    const total = (hit: readonly Foe[], most: (foe: Foe) => number): number =>
+      sum(hit.map((foe) => Math.min(foe.e.hp, most(foe)) + saved(foe.e)));
+    /** What she would get back, if this makes her drop it. */
+    const saved = (e: Enemy): number => (isQueen(e) && e.state === 'eat' ? QUEEN.heals * e.maxHp : 0);
 
-    const flame = CHILI_CONE.damage + (CHILI_CONE.burnPerSec * burnTicks) / sec(1);
-    const pellets = CORN_SHOT.pellets * CORN_SHOT.damage;
+    const fire = (CHILI_CONE.burnPerSec * burnTicks) / sec(1);
     const options = [
       ...foes
         .filter(({ d }) => d <= BOMB.range)
@@ -252,7 +260,7 @@ class Strategist {
           at: e,
           damage: total(
             foes.filter((f) => distance(f.e, e) < bombRadius),
-            () => BOMB.damage,
+            ({ e }) => hurts(e, BOMB.damage),
           ),
         })),
       {
@@ -260,7 +268,7 @@ class Strategist {
         at: target,
         damage: total(
           foes.filter(({ e, d }) => d < CHILI_CONE.range && ahead(e, CHILI_CONE.halfAngle)),
-          () => flame,
+          ({ e }) => hurts(e, CHILI_CONE.damage) + fire,
         ),
       },
       {
@@ -269,7 +277,10 @@ class Strategist {
         damage: total(
           foes.filter(({ e, d }) => d < CORN_REACH && ahead(e, CORN_SHOT.spread / 2)),
           // From afar only some of the pellets hit.
-          (d) => pellets * Math.min(1, CORN_WIDTH / (CORN_SHOT.spread * d)),
+          ({ e, d }) =>
+            CORN_SHOT.pellets *
+            hurts(e, CORN_SHOT.damage) *
+            Math.min(1, (isQueen(e) ? QUEEN_WIDTH : CORN_WIDTH) / (CORN_SHOT.spread * d)),
         ),
       },
     ];
@@ -308,7 +319,7 @@ class Strategist {
     let threat: Enemy | null = null,
       closest = 0;
     for (const { e, d } of foes) {
-      const margin = d - (e.kind === EnemyKind.Pumpkin ? 60 : e.kind === EnemyKind.Chili ? 50 : 34);
+      const margin = d - berth(e);
       if (margin < closest) {
         closest = margin;
         threat = e;
@@ -425,7 +436,8 @@ class Strategist {
 
   /** Whether to harvest that plant, ripe or restless, now. */
   private takes(w: World, p: Player, i: number, foes: readonly Foe[], piling: boolean): boolean {
-    const { harvest } = this.policy;
+    const { harvest, leaves } = this.policy;
+    if (leaves && w.leg === Leg.LastNight) return false;
     const plot = w.plots[i],
       { stage, crop, t, patience } = plot;
     const restless = stage === Stage.Restless;

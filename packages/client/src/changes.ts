@@ -12,7 +12,7 @@ import {
   type PlayerView,
   type Snapshot,
 } from '@ce/shared';
-import { CONTENT_NEWS } from './alerts.ts';
+import { CONTENT_NEWS, QUEEN_TIPS, bossOf } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
@@ -66,6 +66,7 @@ export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
     shots(a, b, all);
     ofBeast(a, b, all);
     ofPass(a, b, all);
+    ofBoss(a, b, all);
   }
   if (b.phase === Phase.Won)
     for (const { type, x, y } of b.events) if (type === Ev.Kill) all.push({ act: pass.sunned, x, y, a: 0 });
@@ -189,6 +190,13 @@ function ofPass(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (passed) all.push({ ...change(passed.act), news: passed.news });
   const fronts = b.events.filter(({ type }) => type === Ev.Assault);
   if (fronts.length > 0) all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] }, ...fronts.flatMap(climbers));
+}
+
+/** What she starts to do, which is a lesson the first time. */
+function ofBoss(a: Snapshot, b: Snapshot, all: Change[]): void {
+  const now = bossOf(b),
+    tip = now && QUEEN_TIPS[now.state];
+  if (tip && bossOf(a)?.state !== now.state) all.push({ ...change(UNSEEN), tip });
 }
 
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>

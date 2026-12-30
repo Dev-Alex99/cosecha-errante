@@ -4,6 +4,7 @@ import {
   Difficulty,
   LOOT_CHANCE,
   MAX_ENEMIES,
+  NIGHT_TICKS,
   PICKUP,
   PLAYER,
   PLOTS_OPEN,
@@ -54,7 +55,17 @@ import { emptyPlot, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
 import { stepSunrise } from './systems/sunrise.ts';
-import { changeTeam, createWave, hatch, layNests, stepClock, stepSpawns, teamOf, type Wave } from './systems/spawns.ts';
+import {
+  anywhere,
+  changeTeam,
+  createWave,
+  hatch,
+  layNests,
+  lifeOf,
+  stepClock,
+  stepSpawns,
+  type Wave,
+} from './systems/spawns.ts';
 import { hypot } from './hypot.ts';
 
 /**
@@ -312,8 +323,7 @@ export class World {
   spawnEnemy(kind: EnemyKind, x: number, y: number, force = false): Enemy | null {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
     const def = ENEMIES[kind];
-    // One unit breaks a nest, however many they are.
-    const hp = def.family === 'nest' ? def.hp : def.hp * (1 + 0.15 * Math.max(0, teamOf(this, this.wave) - 1));
+    const hp = lifeOf(this, this.wave, def);
     const e: Enemy = {
       id: this.newId(),
       kind,
@@ -341,7 +351,7 @@ export class World {
   hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
     if (!canBeHit(e)) return;
     const def = ENEMIES[e.kind];
-    if (def.family === 'nest') damage -= def.armour;
+    if ('armour' in def) damage -= def.armour;
     if (damage <= 0) {
       this.emit(Ev.Hit, e.x, e.y, 0, e.kind);
       return;
@@ -355,6 +365,7 @@ export class World {
     }
     if (by !== NO_OWNER) e.lastHitBy = by;
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
+    if (def.family === 'boss') def.struck(e, damage);
     if (e.hp <= 0) this.killEnemy(e);
   }
 
@@ -374,6 +385,13 @@ export class World {
       this.wave.opened += e.brood;
       def.crack(e);
     }
+    // With it the night is over.
+    else if (def.family === 'boss') this.clock = NIGHT_TICKS;
+  }
+
+  /** Somewhere over which they climb. */
+  edge(): { x: number; y: number } {
+    return anywhere(this);
   }
 
   /** The next one comes out of an open nest. */

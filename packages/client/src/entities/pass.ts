@@ -1,5 +1,5 @@
 import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, Phase, type GameEvent, type Snapshot } from '@ce/shared';
-import { RAMPS } from '../art/palette.ts';
+import { RAMPS, colour } from '../art/palette.ts';
 import { play } from '../render/clips.ts';
 import type { Flash, Light } from '../render/lights.ts';
 import type { Act } from './card.ts';
@@ -7,7 +7,6 @@ import type { LastSky, Sky } from './sky.ts';
 
 // Where the journey ends: the mountains that the beast gets to, what is seen and heard there, and what is said of it.
 
-const colour = (hex: string): number => Number.parseInt(hex.slice(1), 16);
 const DUST = colour(RAMPS.soil[4]);
 const GOLD = [colour(RAMPS.straw[3]), colour(RAMPS.straw[4]), colour(RAMPS.fire[2])] as const;
 
@@ -127,7 +126,7 @@ export const PASS_NEWS = {
   near: ['El paso está cerca: allí, una última noche', 4],
   byDay: ['La bestia se detiene: la próxima noche es la última', 4, 'El paso'],
   byNight: ['Después de esta noche queda la última', 4, 'El paso'],
-  lastNight: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
+  lastNight: ['No amanece hasta que caiga', 4, 'Reina del nido'],
   won: ['El paso se abre', 4, '¡Amanece!'],
 } as const satisfies Record<string, News>;
 

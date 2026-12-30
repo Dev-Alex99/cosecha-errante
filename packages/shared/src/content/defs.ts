@@ -68,6 +68,8 @@ export interface ShotDef {
   predicted: boolean;
   /** For those that fly over everything until the end of their life. Without this, it hits the first one it touches. */
   land?(w: World, s: Projectile): void;
+  /** That of an awakened plant: besides the players it hurts a boss, whatever its armour. */
+  hurtsBosses?: true;
   /** For those that can go through somebody: the part of its blow, and of its push, that is left for the next one. */
   keeps?: number;
 }
@@ -116,8 +118,17 @@ export interface AwakenedDef<State extends string = string> extends EnemyBase<St
 }
 
 export interface BossDef<State extends string = string> extends EnemyBase<State> {
-  /** It comes once, when the last night falls, however many enemies there are. */
+  /** It comes once, when the last night falls, however many enemies there are. That night does not end while it lives. */
   family: 'boss';
+  /**
+   * Of all the enemies of that night, the part whose place it takes: that much less comes over the edge. Its `hp` is for
+   * each point of what they cost, so it is made for the team and the difficulty of the game.
+   */
+  takes: number;
+  /** What it takes from each blow. */
+  armour: number;
+  /** A blow has just taken that much life from it. It may still live after one that takes all it had. */
+  struck(e: Enemy<State>, damage: number): void;
 }
 
 /** What waits by day with a part of the coming night inside. */

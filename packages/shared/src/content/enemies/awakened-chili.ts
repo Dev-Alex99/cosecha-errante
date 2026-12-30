@@ -1,7 +1,7 @@
 import { DT, sec } from '../../config.ts';
 import type { AwakenedDef } from '../defs.ts';
 import { Crop } from '../ids.ts';
-import { LOOSE, enter, goLoose, moveTo, strikeAround, touching, type Loose } from './moves.ts';
+import { LOOSE, enter, goLoose, moveTo, preyOf, strikeAround, touching, type Loose } from './moves.ts';
 
 const CHARGE = { from: 95, speed: 250, ticks: 14, warning: 16 } as const;
 
@@ -31,13 +31,13 @@ export const awakenedChili: AwakenedDef<'walk' | 'brace' | 'charge' | Loose> = {
       if (e.age >= CHARGE.warning) enter(e, 'charge');
       return;
     }
-    if (goLoose(w, e)) return;
-    const { p, d } = w.nearestPlayer(e.x, e.y);
-    if (!p) return;
+    const prey = preyOf(w, e);
+    if (goLoose(w, e, prey) || !prey) return;
+    const { x, y, d } = prey;
     if (d < CHARGE.from && e.cooldown === 0) {
-      e.dx = (p.mover.x - e.x) / (d || 1);
-      e.dy = (p.mover.y - e.y) / (d || 1);
+      e.dx = (x - e.x) / (d || 1);
+      e.dy = (y - e.y) / (d || 1);
       enter(e, 'brace');
-    } else moveTo(w, e, p.mover.x, p.mover.y);
+    } else moveTo(w, e, x, y);
   },
 };

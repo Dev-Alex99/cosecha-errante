@@ -170,8 +170,9 @@ describe('las noches', () => {
   it('no traen a ningún jefe, menos la última, que los trae una vez aunque no quepan más enemigos', () => {
     const kind = 200 as BossKind;
     const { family: _, ...body } = ENEMIES[EnemyKind.Tick];
-    const def: BossDef = { ...body, family: 'boss', think() {} };
+    const def: BossDef = { ...body, family: 'boss', takes: 0, armour: 0, struck() {}, think() {} };
     const list = BOSSES as { kind: BossKind; def: BossDef }[];
+    const others = list.splice(0);
     list.push({ kind, def });
     Object.assign(ENEMIES, { [kind]: def });
     const came = [Leg.Road, Leg.Pass].map((leg) => {
@@ -186,7 +187,7 @@ describe('las noches', () => {
       }
       return bosses;
     });
-    list.pop();
+    list.splice(0, 1, ...others);
     Reflect.deleteProperty(ENEMIES, kind);
     expect(came).toEqual([0, 1]);
   });

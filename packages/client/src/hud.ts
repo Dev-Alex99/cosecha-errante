@@ -15,7 +15,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { SAP_NEWS, alarmText, clockText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, bossOf, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
@@ -54,6 +54,9 @@ const SHORT = 40;
 
 /** What the bar of the journey measures in each leg of it, and once it is over. */
 const ROUTE_NAMES = ['Travesía', 'Hasta la última noche', 'Hasta el amanecer', 'Travesía terminada'];
+
+/** The last night does not end with the clock but when its boss falls: how much of it is done. Eating takes it back. */
+const beaten = (s: Snapshot): number => 1 - (bossOf(s)?.hp ?? 1 - s.clock);
 
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
@@ -188,9 +191,9 @@ export class Hud {
         if (leaf) mark('hurt', leaf);
       },
     });
-    // At the pass there is no way left: the bar goes with the time to the last night, and then to the dawn that wins.
+    // At the pass there is no way left: the bar goes with the time to the last night, and then with the life of the Queen.
     const won = s.phase === Phase.Won,
-      part = won ? 1 : s.leg === Leg.Road ? s.progress : s.leg === Leg.Pass && s.night ? 0 : s.clock;
+      part = won ? 1 : s.leg === Leg.Road ? s.progress : s.leg === Leg.Pass && s.night ? 0 : beaten(s);
     this.set('leg', won ? 3 : s.leg, (v, before) => {
       for (const [name, leg] of Object.entries({ pass: Leg.Pass, last: Leg.LastNight, won: 3 }))
         $('#route').classList.toggle(name, v === leg);

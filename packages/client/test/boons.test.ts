@@ -4,12 +4,14 @@ import {
   BOONS,
   Boon,
   Btn,
+  DAY_TICKS,
   Deed,
   Ev,
   LANTERNS,
   LANTERN_REACH,
   PLOTS,
   Stage,
+  TICK_RATE,
   World,
   Crop,
   EnemyKind,
@@ -20,6 +22,7 @@ import {
   type BoonId,
   type RunState,
 } from '@ce/shared';
+import { councilOf, councilText } from '../src/council.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { BOON_CARDS } from '../src/entities/index.ts';
 import { EXTRA_BED_NEWS } from '../src/entities/land.ts';
@@ -87,7 +90,7 @@ describe('cuando el equipo gana una', () => {
     game.updateRun(runState(host.world, 0));
     deliver(20);
     expect(game.shell.barn).toBe(BARN + 2);
-    expect(banners).toEqual(['Granero más hondo']);
+    expect(banners).toEqual([`Granero más hondo. En el almacén caben ${BARN + 2} y no ${BARN}`]);
     expect(shown).toContain(BOON_CARDS[DeepBarn].gained);
   });
 
@@ -99,6 +102,46 @@ describe('cuando el equipo gana una', () => {
     deliver(90);
     expect(beds).toEqual([5]);
     expect(banners).toEqual([EXTRA_BED_NEWS]);
+  });
+});
+
+describe('lo que se elige entre todos', () => {
+  const world = new World(1);
+  for (const id of [0, 1, 2]) world.addPlayer(id);
+  world.boons = [DeepBarn];
+  world.choice = [DeepBarn, Compost, Well];
+  world.players.get(1)!.vote = Well;
+  world.players.get(2)!.vote = Well;
+  const run = runState(world, 0);
+
+  it('son cartas con los números de ahora y con quién ha pedido cada una', () => {
+    const { mine, cards } = councilOf(run, 0)!;
+    expect(mine).toBeNull();
+    expect(cards.map(({ name, votes }) => [name, votes])).toEqual([
+      ['Granero más hondo', []],
+      ['Abono', []],
+      ['Pozo', [1, 2]],
+    ]);
+    expect(cards[0].text).toBe('En el almacén caben 14 y no 12');
+    expect(councilOf(run, 1)!.mine).toBe(Well);
+    expect(councilOf({ ...run, choice: [] }, 0)).toBeNull();
+  });
+
+  it('a solas no se enseña quién pide qué, y aun así elegir no la da todavía', () => {
+    const alone = councilOf({ ...run, players: [{ ...run.players[1] }] }, 1)!;
+    expect(alone.cards.map(({ votes }) => votes)).toEqual([[], [], []]);
+  });
+
+  it('se dice cuánto queda, y a quien ya la ha pedido, cuál', () => {
+    const at = (seconds: number, me = 0, night = false): string =>
+      councilText({ clock: (seconds * TICK_RATE) / DAY_TICKS, night }, councilOf(run, me));
+    expect([at(0), at(7.2), at(90)]).toEqual([
+      'Q · Mejora el caparazón · 25 s',
+      'Q · Mejora el caparazón · 18 s',
+      'Q · Mejora el caparazón · 0 s',
+    ]);
+    expect(at(5, 1)).toBe('Pides pozo · 20 s');
+    expect(councilText({ clock: 0, night: false }, null)).toBe('');
   });
 });
 

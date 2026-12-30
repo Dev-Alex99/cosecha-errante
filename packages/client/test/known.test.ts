@@ -24,7 +24,18 @@ it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él'
   expect(s.plots[0]).toMatchObject({ stage: Stage.Ripe, patient: true });
   expect(s.plots[0].progress).toBeGreaterThan(0);
   s.plots[0].crop = 9 as CropKind;
-  const about = [Ev.Plant, Ev.Water, Ev.Harvest, Ev.Awaken, Ev.Eaten, Ev.Pickup, Ev.Feed, Ev.Bounty, Ev.Feast];
+  const about = [
+    Ev.Plant,
+    Ev.Water,
+    Ev.Harvest,
+    Ev.Awaken,
+    Ev.Eaten,
+    Ev.Pickup,
+    Ev.Feed,
+    Ev.Bounty,
+    Ev.Feast,
+    Ev.Spill,
+  ];
   s.events = [9, Crop.Chili].flatMap((a) => about.map((type) => ({ type, x: 0, y: 0, a, target: 0 })));
   const { plots, events } = onlyKnown(s);
   expect(plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false });

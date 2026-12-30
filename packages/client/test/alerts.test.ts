@@ -105,7 +105,7 @@ it('junto a un nido cerrado dice qué lo abre, solo de día', () => {
 it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido que se abre de día', () => {
   const news = (type: number, a: number, night = false) => newsOf({ type, x: 0, y: 0, a, target: 0 }, night);
   expect(news(Ev.Night, 2)).toEqual(['Vienen a por el calor de la bestia', 2.4, 'Noche 2']);
-  expect(news(Ev.Dawn, 3)).toEqual(['Amanece, y la bestia sigue en pie', 2.4, 'Día 3']);
+  expect(news(Ev.Dawn, 3)).toEqual(['La bestia sigue en pie: mejora su caparazón con Q', 3.5, 'Día 3']);
   expect(news(Ev.Awaken, Crop.Chili)).toEqual(['¡Chile despierta!', 1.6]);
   expect(news(Ev.Kill, EnemyKind.Nest)).toEqual(['¡Nido abierto! Estos ya no vendrán de noche', 2]);
   expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeNull();

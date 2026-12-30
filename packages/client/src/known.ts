@@ -20,6 +20,7 @@ const EVENTS: ReadonlySet<number> = new Set(Object.values(Ev));
 const CROP_EVENTS: ReadonlySet<number> = new Set([
   Ev.Plant,
   Ev.Water,
+  Ev.Spill,
   Ev.Harvest,
   Ev.Feed,
   Ev.Awaken,

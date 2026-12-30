@@ -89,7 +89,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   anochecer: 'rafaga:12:300:todo',
   // The night light goes out meanwhile: with a wait instead, nobody would paint its last frame.
   amanecer: 'esperar:1200 captura rafaga:12:300:todo captura',
-  eleccion: 'esperar:1500 captura rafaga:12:200:todo captura',
+  eleccion: 'esperar:900 captura mejoras rafaga:8:90:todo captura elegir:1 rafaga:18:120:todo captura',
+  'eleccion-4': 'esperar:300 mejoras esperar:600 captura elegir:2 rafaga:8:90:todo captura mejoras esperar:600 captura',
   caparazon: 'captura interactuar rafaga:16:50:parcela rafaga:12:200:todo esperar:4000 captura',
   juntos: 'captura',
   nidos: 'captura apuntar:-60:110 usar:1 rafaga:8:60:nest usar:2 rafaga:12:200:todo captura',

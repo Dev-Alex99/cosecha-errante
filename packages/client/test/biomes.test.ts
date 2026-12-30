@@ -5,7 +5,7 @@ import { onlyKnownRun } from '../src/known.ts';
 import { heardOf, table } from './table.ts';
 
 const saidOf = (biome: BiomeId, day: number): string => heardOf(biomeNews(biome, day));
-const sunrise = (day: number): string => `Día ${day}. Amanece, y la bestia sigue en pie`;
+const sunrise = (day: number): string => `Día ${day}. La bestia sigue en pie: mejora su caparazón con Q`;
 
 let tab: { hidden: boolean };
 beforeEach(() => vi.stubGlobal('document', (tab = { hidden: false })));

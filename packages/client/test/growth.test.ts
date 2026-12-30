@@ -219,7 +219,7 @@ it('el almacén pinta cada sitio con lo que hay en él, y solo los que cambian',
   const [row] = box.children;
   const change = (stock: number[]): number[] => {
     row.puts.length = 0;
-    beads.set(stock);
+    beads.set(stock, BARN);
     return row.puts.map(({ x }) => x / 12);
   };
   expect(change([5, 3, 2])).toHaveLength(BARN);

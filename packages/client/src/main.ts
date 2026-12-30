@@ -3,6 +3,7 @@ import './style.css';
 import {
   Difficulty,
   Phase,
+  type BoonId,
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
@@ -10,6 +11,7 @@ import {
   type ServerMessage,
 } from '@ce/shared';
 import { Cards } from './cards.ts';
+import { councilOf } from './council.ts';
 import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
@@ -181,13 +183,18 @@ view.later.onGone = view.countries.onGone = noticeNewVersion;
 
 /** What has been asked for and the server has not given yet. */
 let asked: OfferedId | null = null;
-const cards = new Cards<OfferedId>({
+/** For this player, with the sap of all, or for the shell of all. */
+type Choice = { upgrade: OfferedId } | { boon: BoonId };
+const cards = new Cards<Choice>({
   icons: hud.icons,
   listens: () => controls.enabled && !volume.open,
-  onTake(upgrade) {
-    asked = upgrade;
-    current?.send({ t: 'upgrade', upgrade });
-    showSap();
+  onTake(taken) {
+    if ('boon' in taken) current?.send({ t: 'boon', ...taken });
+    else {
+      asked = taken.upgrade;
+      current?.send({ t: 'upgrade', ...taken });
+    }
+    showChoices();
   },
   onChange: () => hud.moved(),
 });
@@ -195,11 +202,21 @@ controls.over = $('#cards');
 controls.choosesElse = (choice) => !volume.open && cards.choose(choice);
 /** The run as the rest of the screen shows it, a little after the news of it. */
 let seen: RunState | null = null;
-function showSap(): void {
+/** Whether the cards were last those of the shell. */
+let together = false;
+/** Those of the shell go first: they do not wait. What this player has already said can be changed once nothing else is left. */
+function showChoices(): void {
   if (!seen) return;
-  const standing = standingOf(seen, me, asked);
+  const standing = standingOf(seen, me, asked),
+    council = councilOf(seen, me);
   hud.sap(standing);
-  cards.offer(standing.cards);
+  hud.shell(council);
+  const shell = council !== null && (council.mine === null || standing.cards.length === 0);
+  // Never others in the place of those that somebody is about to press.
+  if (shell !== together) cards.close();
+  together = shell;
+  if (shell) cards.offer(council.cards.map((card) => ({ ...card, id: { boon: card.id } })));
+  else cards.offer(standing.cards.map((card) => ({ ...card, id: { upgrade: card.id } })));
 }
 
 const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
@@ -231,7 +248,7 @@ function connect(link: Link, open: () => void, returning = false): void {
   next.onRun = (now) => {
     seen = now;
     asked = stillAsked(now, me, asked);
-    showSap();
+    showChoices();
   };
   link.onMessage = (m: ServerMessage) => {
     if (m.t === 'welcome') {

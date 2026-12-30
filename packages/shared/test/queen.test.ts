@@ -20,6 +20,7 @@ import {
   PLOTS,
   Phase,
   QUEEN,
+  Shot,
   Stage,
   World,
   nightBudget,
@@ -315,6 +316,13 @@ describe('las plantas despiertas van contra ella', () => {
     expect(preyOf(w, plant)).toMatchObject({ x: 0, y: -100 });
     queen.state = 'dive';
     expect(preyOf(w, plant)).toMatchObject({ x: 260, y: 0 });
+  });
+
+  it('cada grano del maíz le da una sola vez, y su coraza no lo frena', () => {
+    const { w, queen } = facing(0, -100);
+    w.shoot({ kind: Shot.EnemyKernel, angle: 0, speed: 150, life: 45, damage: 8 }, NO_OWNER, -30, -100);
+    for (let i = 0; i < sec(1); i++) live(w);
+    expect(queen.maxHp - queen.hp).toBeCloseTo(8);
   });
 
   it('y ella las golpea', () => {

@@ -1,0 +1,117 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { TextureSource } from 'pixi.js';
+import { Biome } from '@ce/shared';
+import type { Assets } from '../src/art/atlas.ts';
+import { ANNEX, SHELL_PICTURE, TILE } from '../src/art/biomes/places.ts';
+import type { Order, Painted } from '../src/art/biomes/worker.ts';
+import { blank } from '../src/art/pixels.ts';
+import { RETRIES } from '../src/download.ts';
+import { Countries, stampsOf } from '../src/render/countries.ts';
+import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
+
+const { Forest } = Biome;
+const stamp = { picture: blank(1, 1), left: 0, top: 0 };
+const assets = { add: () => ({}) as TextureSource, stamps: () => [stamp, stamp] } as unknown as Assets;
+const painted = (order: Order): Painted => ({
+  biome: order.biome,
+  land: blank(TILE, TILE),
+  shell: blank(SHELL_PICTURE.width, SHELL_PICTURE.height),
+  clouds: Object.assign(blank(256, 256), { data: new Uint8ClampedArray(256 * 256 * 4).fill(9) }),
+});
+
+/** What each part of the way does, in order. */
+let done: string[] = [];
+beforeEach(() => {
+  done = [];
+  vi.useFakeTimers();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  return () => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  };
+});
+
+function shop({ load = () => Promise.resolve({}), paint = (order: Order) => Promise.resolve(painted(order)) } = {}) {
+  return new Countries(assets, {
+    load: (name: string) => {
+      done.push(`load ${name}`);
+      return load() as never;
+    },
+    paint: (order) => {
+      done.push('paint');
+      return paint(order);
+    },
+    send: () => void done.push('send'),
+  });
+}
+
+it('nada se pide hasta que la bestia va a andar por allí, y se pide una sola vez', async () => {
+  const countries = shop();
+  await countries.load();
+  expect(done).toEqual([]);
+  expect(countries.get(Forest)).toBeNull();
+  for (let frame = 0; frame < 5; frame++) countries.want(Forest);
+  await vi.runAllTimersAsync();
+  expect(done).toEqual(['load forest', 'send', 'paint', 'send', 'send']);
+  const { leg, tail, shell } = countries.get(Forest)!;
+  expect([leg, tail].map(({ frame }) => [frame.width, frame.height])).toEqual(
+    [ANNEX.leg, ANNEX.tail].map(({ width, height }) => [width, height]),
+  );
+  // In the picture of the shell, so that the beast is one draw call.
+  expect([leg.source, tail.source]).toEqual([shell, shell]);
+  expect((countries.clouds.resource as Uint8Array)[0]).toBe(9);
+  countries.want(Forest);
+  await countries.load();
+  expect(done).toHaveLength(5);
+});
+
+it('las dos imágenes grandes no llegan a la tarjeta gráfica en el mismo cuadro', async () => {
+  const countries = shop();
+  countries.want(Forest);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(done.filter((one) => one === 'send')).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(31);
+  expect(done.filter((one) => one === 'send')).toHaveLength(2);
+  expect(countries.get(Forest)).toBeNull();
+  await vi.advanceTimersByTimeAsync(31);
+  expect(countries.get(Forest)).not.toBeNull();
+});
+
+it.each(['load', 'paint'] as const)('si falla (%s) se vuelve a intentar, y mientras tanto no está', async (step) => {
+  let failures = 1;
+  const fails = <T>(value: T): Promise<T> =>
+    failures-- > 0 ? Promise.reject(new Error('no')) : Promise.resolve(value);
+  const countries = shop(
+    step === 'load' ? { load: () => fails({}) } : { paint: (order: Order) => fails(painted(order)) },
+  );
+  countries.want(Forest);
+  await vi.advanceTimersByTimeAsync(RETRIES[0] - 1);
+  expect(countries.get(Forest)).toBeNull();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(countries.get(Forest)).not.toBeNull();
+});
+
+it('lo que se dio por perdido se vuelve a pedir cuando la partida lo dice', async () => {
+  let works = false;
+  const countries = shop({ load: () => (works ? Promise.resolve({}) : Promise.reject(new Error('no'))) });
+  countries.want(Forest);
+  await vi.advanceTimersByTimeAsync(60_000);
+  const asked = done.length;
+  countries.want(Forest);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(done).toHaveLength(asked);
+  works = true;
+  void countries.load();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(countries.get(Forest)).not.toBeNull();
+});
+
+it('lo que crece en el caparazón es lo que dice su ficha', () => {
+  const card = BIOME_CARDS[Forest]!;
+  const { small, rim, fixed } = stampsOf(card, assets);
+  expect(small.map(({ many }) => many)).toEqual(card.small.map(([, many]) => many));
+  expect(rim).toHaveLength(2);
+  // The roots of the heart, always.
+  expect(fixed[0]).toMatchObject({ x: 0, y: 6 });
+  expect(fixed).toHaveLength(1 + card.fixed.reduce((sum, { places }) => sum + places.length, 0));
+});

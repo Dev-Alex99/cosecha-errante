@@ -12,6 +12,9 @@ export const heart: { clips: Readonly<Record<'beat' | 'weak' | 'race', Clip>>; l
 /** From the middle of the shell to where the heart took root. */
 export const HEART = 11;
 
+/** From its neck, where what it wears on its head is held: see the clips `head` of the biomes. */
+export const HAT = { x: 46, y: 54 } as const;
+
 /** Its eye, at night. */
 export const BEAST_EYE: Light = { radius: 40, color: 0xffe0a0, night: 0.9, halo: 0, up: 0 };
 

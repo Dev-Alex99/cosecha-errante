@@ -3,7 +3,7 @@ import { RAMPS } from '../art/palette.ts';
 import { play } from '../render/clips.ts';
 import type { Flash, Light } from '../render/lights.ts';
 import type { Act } from './card.ts';
-import { MEADOW, type Sky } from './sky.ts';
+import type { Sky } from './sky.ts';
 
 // Where the journey ends: the mountains that the beast gets to, what is seen and heard there, and what is said of it.
 
@@ -135,9 +135,9 @@ export const LAST: Sky = { dusk: 0xa85068, night: 0x50346c, body: 0xc4a8d6, seco
 /** What it turns into when it ends: the same night, and gold until it is day. */
 export const GOLDEN: Sky = { ...LAST, dusk: 0xffb878, seconds: 4 };
 
-/** The one there is over the beast. */
-export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null): Sky {
-  if (s?.leg !== Leg.LastNight) return MEADOW;
+/** The one there is over the beast. None of its own until the last night: then it is that of the place it walks through. */
+export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null): Sky | null {
+  if (s?.leg !== Leg.LastNight) return null;
   return s.phase === Phase.Won ? GOLDEN : LAST;
 }
 

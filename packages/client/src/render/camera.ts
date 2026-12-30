@@ -1,0 +1,43 @@
+import { gameScale } from './framing.ts';
+
+/** What it shows from far: the whole beast, with its head, its tail and some land around. */
+export const WHOLE = { x: 46, width: 900, height: 480 } as const;
+/** No screen shows more than this: beyond it, nothing stands on the land. */
+const MOST = { width: 1400, height: 740 } as const;
+/** Seconds to move away, to stay there and to come back. */
+const AWAY = { out: 1.2, stays: 6.5, back: 1.4 } as const;
+const ENDS = AWAY.out + AWAY.stays + AWAY.back;
+
+const smooth = (t: number): number => t * t * (3 - 2 * t);
+
+/** CSS pixels per unit from far. A whole number of pixels of the canvas, unless that is much further: see `gameScale`. */
+export function farScale(width: number, height: number, resolution: number): number {
+  const fit = Math.min(width / WHOLE.width, height / WHOLE.height) * resolution,
+    least = Math.max(width / MOST.width, height / MOST.height) * resolution;
+  const whole = Math.floor(fit);
+  const far = whole >= Math.max(fit * 0.8, least) ? whole : Math.max(fit, least);
+  return Math.min(far / resolution, gameScale(width, height, resolution));
+}
+
+/** When the beast gets to another biome, the camera moves away for a moment to show it whole. The game goes on. */
+export class Outing {
+  private time = ENDS;
+
+  start(): void {
+    this.time = 0;
+  }
+
+  /** How far it is, from 0 to 1. `goesOn`: there is still something to see. */
+  step(dt: number, goesOn: boolean): number {
+    if (this.time >= ENDS) return 0;
+    this.time += dt;
+    const { out, stays, back } = AWAY;
+    if (!goesOn && this.time < out + stays) {
+      // From where it is. It may not have got far.
+      const reached = Math.min(1, this.time / out);
+      this.time = ENDS - back * reached;
+    }
+    if (this.time >= ENDS) return 0;
+    return smooth(Math.min(1, this.time / out, (ENDS - this.time) / back));
+  }
+}

@@ -8,6 +8,7 @@ import { BED, BED_EVERY, SOIL, VIGOR } from '../entities/land.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
+import type { Scenery } from './scenery.ts';
 import { arrived, lerp, present, type FrameData } from './moment.ts';
 import { Waking } from './waking.ts';
 
@@ -39,9 +40,11 @@ export class Farm {
   private readonly marker: Sprite;
   private readonly stance = createStance();
   private readonly scene: Scene;
+  private readonly scenery: Pick<Scenery, 'cardAt' | 'tread'>;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, scenery: Farm['scenery']) {
     this.scene = scene;
+    this.scenery = scenery;
     const { assets, layers } = scene;
     this.trails = assets.trails.map(({ x, y, steps }) => {
       const trail = addSprite(layers.soil, steps[0], 0, 0);
@@ -82,10 +85,12 @@ export class Farm {
       const bed = FIRST + i,
         { steps } = assets.trails[i],
         age = bed * BED_PLOTS < plots ? this.ageOf(bed) : -1;
-      this.trails[i].visible = age >= 0;
-      if (age >= 0)
-        this.trails[i].texture = steps[Math.min(steps.length - 1, Math.floor((age / BED.trail) * steps.length))];
-      const middle = PLOTS[bed * BED_PLOTS + 1];
+      const middle = PLOTS[bed * BED_PLOTS + 1],
+        trodden = age < 0 ? 0 : Math.min(steps.length, Math.floor((age / BED.trail) * steps.length) + 1);
+      // The shell of a biome shows its own.
+      this.scenery.tread(i, trodden);
+      this.trails[i].visible = trodden > 0 && !this.scenery.cardAt(middle.x);
+      if (trodden > 0) this.trails[i].texture = steps[trodden - 1];
       for (let j = 0; j < BED.hems.length; j++) {
         const { x, y, after } = BED.hems[j],
           hem = this.hems[i * BED.hems.length + j];

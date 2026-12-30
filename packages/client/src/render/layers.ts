@@ -17,9 +17,13 @@ export class Layers {
   readonly land = new Container();
   readonly soil = new Container();
   readonly shadows = new Container();
+  /** What passes over the floor: shadows of clouds, snow that the wind drags. */
+  readonly veil = new Container();
   /** The night, over everything that is stuck to the floor and under the rest. */
   readonly dark = new Container();
   readonly halos = new Container();
+  /** What shines by itself on the land: the night does not touch it, and bodies cover it. */
+  readonly emit = new Container();
   /** What comes out of the ground and is no higher than a foot: under the rings, so that no blow lands without its warning. */
   readonly roots = new Container();
   readonly low = new Crowd(this.roots);
@@ -32,10 +36,13 @@ export class Layers {
   readonly fx = new Container();
   /** What must be known wherever one is: the dials of the plants that are about to wake up. */
   readonly signs = new Container();
+  /** What falls or flies between the shell and whoever looks. */
+  readonly air = new Container();
 
   constructor() {
-    this.world.addChild(this.land, this.soil, this.shadows, this.dark);
-    this.world.addChild(this.halos, this.roots, this.marks, this.bodies, this.shots, this.fx, this.signs);
+    this.world.addChild(this.land, this.soil, this.shadows, this.veil, this.dark);
+    this.world.addChild(this.halos, this.emit, this.roots, this.marks, this.bodies);
+    this.world.addChild(this.shots, this.fx, this.air, this.signs);
   }
 }
 

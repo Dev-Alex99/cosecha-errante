@@ -56,13 +56,13 @@ describe('la escena de cada planta', () => {
   it('las raíces van por debajo de los aros que avisan de un golpe, y la noche las oscurece como a los cuerpos', () => {
     const on = watch();
     run(on, 0, 3, (left) => [restless(left)]);
-    const { roots, bodies, low } = on.layers;
+    const { roots, bodies } = on.layers;
     const drawn = roots.children.filter(({ visible }) => visible).length;
     expect(drawn).toBeGreaterThan(5);
     const own = new Set(clips.get(WAKING.root)!.layers.body!.map((frame) => frame?.texture));
     expect((bodies.children as Sprite[]).some(({ visible, texture }) => visible && own.has(texture))).toBe(false);
     const night = { dark: 1, tint: () => 0x123456 } as unknown as Shade;
-    shadeBodies(night, low);
+    shadeBodies(night, on.layers);
     expect(new Set((roots.children as Sprite[]).filter((s) => s.visible).map(({ tint }) => tint))).toEqual(
       new Set([0x123456]),
     );

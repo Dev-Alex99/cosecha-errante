@@ -1,4 +1,4 @@
-import { BEAST, MOUTH, PLAYER, PLOTS, RESTLESS_MULT, Stage, roomIn } from '../config.ts';
+import { BEAST, MOUTH, PLAYER, PLOTS, PLOTS_OPEN, RESTLESS_MULT, Stage, roomIn } from '../config.ts';
 import { CROPS, type CropKind } from '../content/index.ts';
 import { Deed, Ev, Phase, type GameEvent, type Player } from '../entities.ts';
 import type { World } from '../world.ts';
@@ -80,7 +80,14 @@ export function interact(w: World, p: Player): Chore | null {
   return chore;
 }
 
+/** One more player there than ever, more beds. Those of whoever leaves stay, with what grows in them. */
+export function openPlots(w: World): void {
+  const open = PLOTS_OPEN[Math.max(1, w.activePlayers()) - 1];
+  while (w.plots.length < open) w.plots.push({ stage: Stage.Empty, crop: 0, t: 0 });
+}
+
 export function stepPlots(w: World): void {
+  openPlots(w);
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];
     if (plot.stage < Stage.Growing) continue;
@@ -105,7 +112,7 @@ export function stepPlots(w: World): void {
 export function nearestPlot(plots: readonly { stage: number }[], x: number, y: number): number {
   let best = -1,
     bestD: number = PLAYER.interactRange;
-  for (let i = 0; i < PLOTS.length; i++) {
+  for (let i = 0; i < plots.length; i++) {
     // Lo que está creciendo no admite acciones: se busca la siguiente parcela.
     if (plots[i].stage === Stage.Growing) continue;
     const d = Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);

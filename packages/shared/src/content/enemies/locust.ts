@@ -20,7 +20,7 @@ export const locust: ParasiteDef<Common | 'eat'> = {
   think(w, e) {
     let best = -1,
       bestD = Infinity;
-    for (let i = 0; i < PLOTS.length; i++) {
+    for (let i = 0; i < w.plots.length; i++) {
       if (w.plots[i].stage === Stage.Empty) continue;
       const d = Math.hypot(PLOTS[i].x - e.x, PLOTS[i].y - e.y);
       if (d < bestD) {

@@ -122,13 +122,23 @@ export const SAP = { opens: [2, 5, 9] } as const;
 /** How often a dead parasite leaves a crop. */
 export const LOOT_CHANCE = 0.25;
 
-/** Four beds of three, around the heart. Few enough that what to plant is a choice. */
+/**
+ * Beds of three, around the heart. Few enough that what to plant is a choice. The first four are always there, and the
+ * rest open in this order: `PLOTS_OPEN`.
+ */
+export const BED_PLOTS = 3;
 export const PLOTS: readonly { x: number; y: number }[] = [
   [-112, -74],
   [104, -74],
   [-112, 74],
   [104, 74],
+  [-4, -104],
+  [-4, 104],
+  [-172, 2],
+  [164, 40],
 ].flatMap(([x, y]) => [-24, 0, 24].map((dx) => ({ x: x + dx, y })));
+/** Plots there are once 1, 2, 3 or 4 players have been there at the same time. Whole beds, and those stay. */
+export const PLOTS_OPEN: readonly number[] = [12, 18, 21, 24];
 
 export const Stage = { Empty: 0, Dry: 1, Growing: 2, Ripe: 3, Restless: 4 } as const;
 

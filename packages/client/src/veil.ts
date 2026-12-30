@@ -42,7 +42,7 @@ const touches = (a: Area, x: number, y: number, half: number, up: number, down: 
 export function isBusy(a: Area, { me, x, y, b }: Scenery): boolean {
   if (touches(a, x, y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
   for (const p of b.players) if (p.id !== me && touches(a, p.x, p.y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
-  for (let i = 0; i < PLOTS.length; i++) {
+  for (let i = 0; i < b.plots.length; i++) {
     const up = b.plots[i].stage === Stage.Empty ? BED.up : PLANT_UP;
     if (touches(a, PLOTS[i].x, PLOTS[i].y, BED.half, up, BED.down)) return true;
   }

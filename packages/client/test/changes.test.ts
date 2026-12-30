@@ -242,7 +242,7 @@ describe('la bestia', () => {
     const sad = after(w, () => (w.content = false));
     expect([acts(sad), sad[0].act.beast]).toEqual([['sigh'], 'sigh']);
     const again = after(w, () => (w.content = true));
-    expect(acts(again)).toEqual(['pleased']);
+    expect([acts(again), again[0].act.beast]).toEqual([['pleased'], 'pleased']);
     expect(again[0].act.after).toBe(SWALLOWS);
     expect(acts(after(w, () => {}))).toEqual([]);
     const fresh = new World(1);

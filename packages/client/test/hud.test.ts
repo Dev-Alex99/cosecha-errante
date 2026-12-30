@@ -14,6 +14,7 @@ import {
   decodeSnapshot,
   encodeSnapshot,
   sec,
+  Phase,
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
@@ -121,7 +122,11 @@ it('la barra de la comida enseña qué da cada marca, y la primera vez que se pi
   see(() => (w.food = BEAST.wellFed + 1));
   expect(on()).toEqual([true, true]);
   expect(said()).toBe('');
-  see(() => Object.assign(w, { food: 40, content: false }));
+  // It no longer matters once the game is over.
+  see(() => Object.assign(w, { food: 40, content: false, phase: Phase.Won }));
+  expect(said()).toBe('');
+  see(() => Object.assign(w, { content: true, phase: Phase.Playing }));
+  see(() => (w.content = false));
   expect([on(), said()]).toEqual([[false, false], DISCONTENT]);
   document.querySelector('#banner')!.textContent = '';
   expect(see(() => (w.content = true))).toEqual(['content']);

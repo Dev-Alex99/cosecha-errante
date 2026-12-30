@@ -60,11 +60,13 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 - Si usa `attackHeart`, `bite` o `shootFrom`, declara también `...COMMON`. Un golpe propio lleva nombres propios, no `warn`.
 - Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. Aparte de los estados están `birth` (aparece), `struck` (qué se ve y se oye de cada golpe que recibe), `burning` (encima de lo que haga, mientras arde) y `death`. `rings` dibuja en el suelo hasta dónde llega el golpe, y `alarms`, un aviso mientras va al corazón porque nadie la atiende.
 - **Planta despierta:** declara `...LOOSE` y empieza `think` con `if (goLoose(w, e)) return;`.
-- **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** `night`, la noche en que viene; al morir no suelta nada. **Nido:** `armour` es lo que resta a cada golpe, y `crack`, lo que hace al romperse; lo que suelta lo decide `hatch` (`systems/spawns.ts`).
+- **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** entra en `BOSSES` y viene la última noche; al morir no suelta nada. **Nido:** `armour` es lo que resta a cada golpe, y `crack`, lo que hace al romperse; lo que suelta lo decide `hatch` (`systems/spawns.ts`).
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 **Un cultivo** declara en `effect` qué le hace a la bestia que se lo come, además de alimentarla, o `null`. Su ficha dice en `given` cómo reacciona ella.
+
+**Antes de despertar,** su ficha dice en `waking` lo que hace la planta (`rises`, `bursts`, `gathers`), su cara (`face`) y su color; los dibujos salen de `waker` (`art/waking.ts`), y su llamada es el sonido de `restless`. Lo común (latidos, grietas, raíces y flor) está en `entities/waking.ts` y `render/waking.ts`. Míralo con `pnpm ver aviso` y `pnpm ver avisos`.
 
 **La ficha lo dice todo, también lo que no hay.** Sin efecto o sin luz se escribe `null`. Sin sonido, `'silent'` si es a propósito y `'missing'` si falta por hacer. Cuando otro suceso ya suena, un comentario dice cuál.
 
@@ -73,6 +75,8 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 **Lo que hace un jugador** (`Deed`: disparar, plantar, caer…) viaja en su estado con los ticks que hace que empezó, no en un suceso. `World.begin` lo empieza y `DEED_CARDS` (`entities/player.ts`) o `use`, en la ficha del cultivo, dicen el gesto del cuerpo, lo que se ve y lo que suena. El jugador local no espera al servidor: `own.ts` lo empieza al pulsar y lo deshace si el servidor no lo hizo. Una acción nueva que se pueda predecir se añade en los dos lados: en `act` (`systems/players.ts`) y en `Game.tick`.
 
 **Lo que ningún suceso cuenta** pero se deduce de comparar dos snapshots (nace un enemigo, el botín está a punto de caducar, un disparo se acaba sin dar a nadie o atraviesa a alguien, alguien entra o se va) está en `changes.ts`. Mira ahí antes de añadir un suceso, que ocupa sitio en cada snapshot.
+
+**Dónde está el viaje** (`Leg`: camino, paso, última noche) va en cada snapshot. Lo que se ve y se oye allí está en `entities/pass.ts`, y sus números, en `LAST_NIGHT`.
 
 **Un disparo que puede dar a más de uno** lleva en `hits` a cuántos. En `content/`, `keeps` es la parte de su golpe que queda para el siguiente; en su ficha, `through` es cómo se ve salir.
 
@@ -179,6 +183,8 @@ La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con
 
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 
+`llegada`, `ultima-noche`, `ultima-noche-4` y `ultimo-amanecer` enseñan el final de la partida.
+
 Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` con su prueba.
 
 ## Medir el equilibrio
@@ -194,7 +200,7 @@ pnpm equilibrio --bioma volcan         # la partida entera en un bioma; con sort
 - **Para buscar un número,** `--variante` lo prueba sin tocar tus archivos: `5|6` son dos variantes, y `--variantes` lee un conjunto por línea de un archivo. Sale una línea por conjunto. El mejor de muchos también tuvo suerte: confírmalo con `--semilla 1`.
 - **`AVISO: … juegan partidas idénticas`:** el bot no se adapta o la regla no cuenta. Arréglalo antes de leer la tabla.
 - **Si cambias cómo se juega,** pon en el PR lo que dice `--contra origin/main`. Solo señala lo que el azar no explica: compara miles de cifras a la vez y, con un margen del 95%, una de cada veinte saldría por casualidad.
-- **Qué mirar:** la primera tabla dice si una regla fija gana a `adaptativa` (▲) y si ignorar la granja (`sinGranja`) pierde (▼); la segunda, qué usa cada estrategia. `todosFuera` y `faltaUno` juegan como `adaptativa` y se desconectan: si `todosFuera` sale peor, irse castiga. `seEsconde` también, pero a propósito y cada noche, y en `parpadea` se esconden todos menos uno durante dos segundos en cada amanecer y anochecer: ninguna de las dos debe ganar más que `adaptativa`. `sinNidos` y `nidosYa` dicen si abrir nidos de día importa; `ocioDeDia` y `ocioDeNoche`, qué parte del tiempo pasa cada uno sin nada que hacer, y `masDeMedia`, qué parte de la partida tuvo la bestia más de la mitad de la comida. `daChile` le da todo el chile, `daMaiz` solo maíz y `sinChile` todo menos chile: dicen si importa qué se le da. `soloArmas` y `soloGranja` eligen siempre mejoras de una clase: ninguna debe ganar más que `adaptativa`. `aLoMismo` juega como gente en su primera partida, que no se reparte nada. Una cifra que es 0 en todas avisa de que ahí la tabla no ve nada.
+- **Qué mirar:** la primera tabla dice si una regla fija gana a `adaptativa` (▲) y si ignorar la granja (`sinGranja`) pierde (▼); la segunda, qué usa cada estrategia. `todosFuera` y `faltaUno` juegan como `adaptativa` y se desconectan: si `todosFuera` sale peor, irse castiga. `seEsconde` también, pero a propósito y cada noche, y en `parpadea` se esconden todos menos uno durante dos segundos en cada amanecer y anochecer: ninguna de las dos debe ganar más que `adaptativa`. Tampoco `frena`, que retrasa la llegada, ni `perdona`, que deja enemigos vivos para que no venga la siguiente oleada. `espera` y las cifras `final…` solo cuentan las partidas que llegan al paso. `sinNidos` y `nidosYa` dicen si abrir nidos de día importa; `ocioDeDia` y `ocioDeNoche`, qué parte del tiempo pasa cada uno sin nada que hacer, y `masDeMedia`, qué parte de la partida tuvo la bestia más de la mitad de la comida. `daChile` le da todo el chile, `daMaiz` solo maíz y `sinChile` todo menos chile: dicen si importa qué se le da. `soloArmas` y `soloGranja` eligen siempre mejoras de una clase: ninguna debe ganar más que `adaptativa`. `aLoMismo` juega como gente en su primera partida, que no se reparte nada. Una cifra que es 0 en todas avisa de que ahí la tabla no ve nada.
 - **Si añades una regla o un número,** comprueba que alguna cifra se mueve al cambiarlo. Si no, falta una estrategia (`packages/shared/test/strategies.ts`) o una medida (`usage.ts`, en la misma carpeta, y `scripts/equilibrio/metrics.ts`).
 - **`--dificultad alta`** es donde se comparan las estrategias: en la normal, casi todas las que cuidan la granja ganan siempre y la tabla no las distingue.
 - Falla si una regla fija gana más que `adaptativa` o si `sinGranja` gana, cuando el azar no lo explica. También falla cuando los bots `medio` o `aLoMismo` salen de su banda (`scripts/equilibrio/bands.ts`, una lista para cada dificultad y solo del bosque): la de victorias de `medio` en solitario en la normal es el objetivo (60-75%), y las demás describen lo que daba el juego, no lo que debería dar. `verify` solo juega esos, y `medio` con 3 y 4 también en la alta.

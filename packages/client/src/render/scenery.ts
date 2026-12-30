@@ -121,7 +121,7 @@ export class Scenery {
    */
   draw(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number): void {
     const { crossing, countries, terrain } = this,
-      { lights, time } = this.scene;
+      { lights, time, calm } = this.scene;
     const { x, y, width, height } = frame;
     this.scroll += gone;
     this.begins = false;
@@ -142,7 +142,8 @@ export class Scenery {
     if (!terrain || crossing.ahead === null) return;
     const left = x - width / 2,
       top = y - height / 2;
-    terrain.draw(this.scroll, crossing.border, time, lights.dark, left, top, width, height);
+    // For whoever asked for less motion, what glitters, flows or waves stays as it is, and only the land goes by.
+    terrain.draw(this.scroll, crossing.border, calm ? 0 : time, lights.dark, left, top, width, height);
     this.props.draw(crossing, this.scroll, frame);
     this.prints.draw(f, this.scroll, crossing);
     this.air.draw(crossing, lights.body, left, top, width, height);

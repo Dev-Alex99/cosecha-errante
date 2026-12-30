@@ -112,11 +112,20 @@ describe('un bancal que se abre', () => {
     farm.open(4);
     expect(see(BED_EVERY - 0.5, many(18)).paths).toEqual([expect.any(Number), -1, -1]);
     expect(see(BED_EVERY + 0.5, many(18)).paths[1]).toBe(0);
-    // A game with fewer that starts right then leaves nothing halfway.
-    see(BED.after[0] + 2, many(18));
-    expect(see(BED.after[0] + 2, many(12))).toMatchObject({ hems: 0, breaking: 0 });
     const plots = many(18);
     plots[17] = { ...EMPTY, stage: Stage.Dry };
     expect(see(0.5, plots).soils).toContain(17);
+  });
+
+  it('una travesía con menos que empieza a mitad de abrirse no deja nada a medias', () => {
+    const { farm, see } = scenery();
+    farm.open(4);
+    const halfway = BED.after[0] + BREAKS - 0.5;
+    expect(see(halfway, many(18)).breaking).toBeGreaterThan(0);
+    expect(see(halfway, many(12))).toMatchObject({ paths: [-1, -1, -1], hems: 0, breaking: 0 });
+    const plots = many(18);
+    plots[17] = { ...EMPTY, stage: Stage.Ripe };
+    expect(see(200, plots).breaking).toBeGreaterThan(0);
+    expect(see(200, many(12)).breaking).toBe(0);
   });
 });

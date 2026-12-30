@@ -260,13 +260,12 @@ describe('strategies that play the same games', () => {
   });
 });
 
-// At once with the next ones: each plays its games in processes of its own.
-describe.concurrent('before and after', SLOW, () => {
+describe('before and after', SLOW, () => {
   const maker = new VariantMaker(`${LAB}-games`);
   afterAll(() => rmSync(`${LAB}-games`, { recursive: true, force: true }));
 
   // The first three moved nothing when the only bots were those of `medio`.
-  it.each<[string, StrategyName, string, number]>([
+  it.concurrent.each<[string, StrategyName, string, number]>([
     // Whoever harvests fewer pumpkins gives fewer. It is seen with any seed, but not with 6 games.
     ['RESTLESS_MULT=1', 'inquieta', 'calabazaDada', 24],
     ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre', 6],

@@ -36,8 +36,9 @@ export default defineConfig({
     // A limit is for what hangs, not to judge how long something takes: `ritmo`, `medir` and SLOW do that. Some machines of
     // CI take up to eight times as long as here, and what only computes went over the five seconds of a test by default.
     ...(process.env.CI ? { testTimeout: 60_000, hookTimeout: 60_000 } : {}),
-    // The tests that run at once in a file are waiting for the real clock, not working.
-    maxConcurrency: 12,
+    // The tests that run at once in a file are waiting for the real clock, not working. In CI the processor also draws their
+    // pages: with 12, some waited in vain for what they had asked of a page.
+    maxConcurrency: process.env.CI ? 8 : 12,
     // Node loads the code itself, as in the server. Vite's loader makes every call between files slower, and the games of the
     // tests took twice as long.
     experimental: { viteModuleRunner: false },

@@ -28,8 +28,9 @@ export const restless = (left: number, crop: CropKind = Crop.Corn, patient = fal
   crop,
   progress: 1 - left / (CROPS[crop].restless * (patient ? PATIENCE : 1)),
   patient,
+  compost: false,
 });
-export const empty: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false };
+export const empty: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false };
 
 export interface Around {
   phase?: Snapshot['phase'];

@@ -1,5 +1,6 @@
 import { Ev, MOUTH, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
+import { spill } from './boons/well.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
 import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
@@ -37,6 +38,7 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
     clip: 'event.water',
     sound: 'water',
   },
+  [Ev.Spill]: spill,
   [Ev.Harvest]: {
     show(fx, x, y, crop) {
       fx.add(fruit(crop), x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 });

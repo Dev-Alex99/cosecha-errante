@@ -35,7 +35,7 @@ describe('cuánto le queda a una planta inquieta', () => {
     const w = new World(1);
     w.addPlayer(0);
     w.start();
-    w.plots[0] = { stage: Stage.Restless, crop: Crop.Chili, t: 0, patience: patient ? PATIENCE : 1 };
+    w.plots[0] = { stage: Stage.Restless, crop: Crop.Chili, t: 0, patience: patient ? PATIENCE : 1, compost: false };
     const said: number[] = [];
     while (w.plots[0].stage === Stage.Restless) {
       said.push(ticksLeft(decodeSnapshot(encodeSnapshot(w)).plots[0]));

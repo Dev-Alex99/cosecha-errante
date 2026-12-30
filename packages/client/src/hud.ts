@@ -147,8 +147,8 @@ export class Hud {
     });
   }
 
-  /** `tight`: something does not fit in the store. See `isTight`. */
-  update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean): void {
+  /** `tight`: something does not fit in the store, which holds up to `barn`. See `isTight`. */
+  update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean, barn: number): void {
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, {
       steps: 200,
@@ -220,7 +220,7 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
-    this.text('#store', storeText(s.stock, tight));
+    this.text('#store', storeText(s.stock, barn, tight));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));

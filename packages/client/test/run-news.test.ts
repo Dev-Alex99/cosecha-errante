@@ -9,7 +9,15 @@ vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}
 beforeEach(() => vi.stubGlobal('document', { hidden: false }));
 
 describe('lo que dice el servidor de la travesía', () => {
-  const news = (sap: number) => ({ difficulty: Difficulty.Normal, biome: Biome.Forest, leader: 0, sap, players: [] });
+  const news = (sap: number) => ({
+    difficulty: Difficulty.Normal,
+    biome: Biome.Forest,
+    leader: 0,
+    sap,
+    boons: [],
+    choice: [],
+    players: [],
+  });
 
   it('se ve cuando la pantalla llega a ese momento, con lo demás que pasó entonces', () => {
     const { host, game, deliver, deaths } = table();
@@ -78,7 +86,7 @@ describe('lo que dice el servidor de la travesía', () => {
   it('cambia lo que se predice en cuanto llega', () => {
     const { game } = table();
     game.welcome(0, 2);
-    const mine = { id: 0, upgrades: [Upgrade.HardGrain], offer: [], kills: null };
+    const mine = { id: 0, upgrades: [Upgrade.HardGrain], offer: [], vote: null, kills: null };
     game.updateRun({ ...news(2), players: [mine] });
     expect(game.stats.kernelHits).toBe(2);
   });
@@ -104,7 +112,9 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       biome: Biome.Forest,
       leader: 0,
       sap: 0,
-      players: [{ id: 0, upgrades, offer: [], kills: null }],
+      boons: [],
+      choice: [],
+      players: [{ id: 0, upgrades, offer: [], vote: null, kills: null }],
     });
     deliver(6);
     Object.assign(controls, { buttons: Btn.Use });

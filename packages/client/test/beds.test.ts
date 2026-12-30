@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { BEAST, Crop, PLOTS, PLOTS_OPEN, Stage, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
-import { BED, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
+import { BED, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from '../src/entities/land.ts';
 import { CONTENT_NEWS } from '../src/alerts.ts';
 import { BedNews } from '../src/changes.ts';
 import { onlyKnown } from '../src/known.ts';
@@ -70,7 +70,7 @@ it('si se abre otro antes o mientras se dice, se calla y se dice una vez al fina
     expect([first.opens.length, second.opens.length]).toEqual([1, 1]);
     expect(second.says).toHaveLength(1);
     expect(second.says[0] - second.opens[0]).toBeGreaterThanOrEqual(BED.lasts - 1);
-    expect(t.unsaid).toEqual([BED_NEWS, CONTENT_NEWS]);
+    expect(t.unsaid).toEqual([BED_NEWS, EXTRA_BED_NEWS, CONTENT_NEWS]);
   }
 });
 
@@ -121,7 +121,7 @@ it('otra travesía con menos gente solo enseña los bancales de quienes la juega
 
 it('no pinta más parcelas de las que tienen sitio', () => {
   const s = decodeSnapshot(encodeSnapshot(new World(1)));
-  const extra = { stage: Stage.Ripe, crop: Crop.Corn, progress: 0, patient: false };
+  const extra = { stage: Stage.Ripe, crop: Crop.Corn, progress: 0, patient: false, compost: false };
   while (s.plots.length <= PLOTS.length) s.plots.push(extra);
   expect(onlyKnown(s).plots).toHaveLength(PLOTS.length);
 });

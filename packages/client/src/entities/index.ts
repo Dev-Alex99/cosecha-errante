@@ -1,5 +1,22 @@
-import { Crop, EnemyKind, Shot, Upgrade, type CropKind, type ShotKind, type StateOf, type UpgradeId } from '@ce/shared';
-import type { CropCard, EnemyCard, ShotCard, UpgradeCard } from './card.ts';
+import {
+  Boon,
+  Crop,
+  EnemyKind,
+  Shot,
+  Upgrade,
+  type BoonId,
+  type CropKind,
+  type ShotKind,
+  type StateOf,
+  type UpgradeId,
+} from '@ce/shared';
+import type { BoonCard, CropCard, EnemyCard, ShotCard, UpgradeCard } from './card.ts';
+import { compost } from './boons/compost.ts';
+import { deepBarn } from './boons/deep-barn.ts';
+import { extraBed } from './boons/extra-bed.ts';
+import { liveLanterns } from './boons/live-lanterns.ts';
+import { strongRoots } from './boons/strong-roots.ts';
+import { well } from './boons/well.ts';
 import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
@@ -57,4 +74,13 @@ export const UPGRADE_CARDS: Readonly<Record<OfferedId, UpgradeCard>> = {
   [Upgrade.GoodHand]: goodHand,
   [Upgrade.Patience]: patience,
   [Upgrade.BigRation]: bigRation,
+};
+
+export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {
+  [Boon.ExtraBed]: extraBed,
+  [Boon.DeepBarn]: deepBarn,
+  [Boon.LiveLanterns]: liveLanterns,
+  [Boon.StrongRoots]: strongRoots,
+  [Boon.Compost]: compost,
+  [Boon.Well]: well,
 };

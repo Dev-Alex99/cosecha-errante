@@ -17,7 +17,7 @@ import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
-import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from './entities/land.ts';
+import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
 import { assaultText, climbers, pass, passedBetween, type News } from './entities/pass.ts';
 import { COMINGS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
@@ -95,7 +95,8 @@ function beds(a: Snapshot, b: Snapshot, all: Change[]): void {
   }
   // At the start everybody is looking, and nothing else has happened yet.
   if (a.phase !== Phase.Playing || b.plots.length <= before) return;
-  all.push({ act: { ...UNSEEN, after: after + BED.lasts }, x: 0, y: 0, a: 0, news: [BED_NEWS] });
+  const news = b.players.length > a.players.length ? BED_NEWS : EXTRA_BED_NEWS;
+  all.push({ act: { ...UNSEEN, after: after + BED.lasts }, x: 0, y: 0, a: 0, news: [news] });
 }
 
 /** Opens them and says it, but never while there is one opening: the words would be on top of it. */
@@ -108,6 +109,7 @@ export class BedNews {
       this.openedAt = tick;
       view.bedsOpen(beds);
       hud.unsay(BED_NEWS);
+      hud.unsay(EXTRA_BED_NEWS);
       hud.unsay(CONTENT_NEWS);
     }
     // What was going to be said of those before is left to the ones that open now, which bring their own.

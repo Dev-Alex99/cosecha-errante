@@ -34,7 +34,7 @@ const hungry = (_: World, { mover }: Player): void => void Object.assign(mover, 
 describe('con las mejoras de la granja', () => {
   const { GoodHand, Patience, BigRation } = Upgrade;
   const restless = (w: World): void =>
-    void Object.assign(w.plots[0], { stage: Stage.Restless, crop: Crop.Chili, patience: 1 });
+    void Object.assign(w.plots[0], { stage: Stage.Restless, crop: Crop.Chili, patience: 1, compost: false });
   /** Whoever plays has that one, or it is the other player who does. */
   function having(upgrade: UpgradeId, prepare: (w: World, p: Player) => void, mine = true): Far {
     const far = standing(prepare, 1);

@@ -68,7 +68,13 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
       lights: { add: (_x: number, _y: number, light: unknown) => void lights.push(light) },
       time: 50,
     }) as unknown as Scene;
-  const plot = (stage: number, patient: boolean): PlotView => ({ stage, crop: Crop.Corn, progress: 0, patient });
+  const plot = (stage: number, patient: boolean): PlotView => ({
+    stage,
+    crop: Crop.Corn,
+    progress: 0,
+    patient,
+    compost: false,
+  });
   /** Which of its clips is seen those ticks after the page opened, in the first plot. */
   function watch() {
     const s = scene(),
@@ -135,7 +141,7 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
 });
 
 describe('un bancal que se abre', () => {
-  const EMPTY: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false };
+  const EMPTY: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false };
   function scenery() {
     const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
     const farm = new Farm(scene, land);
@@ -230,6 +236,7 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
     crop: Crop.Corn,
     progress: 0.5,
     patient: false,
+    compost: false,
   }));
   const news = (content: boolean, tick: number): Snapshot => ({ content, tick }) as Partial<Snapshot> as Snapshot;
   /** Over which plots some are seen in that frame. */

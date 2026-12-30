@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  BARN,
   atNightfall,
   BEAST,
   CROP_COUNT,
@@ -107,7 +108,7 @@ function table(image: (clip: string) => unknown = () => PICTURE) {
   const see = (change: () => void = () => {}, tight = false): string[] => {
     heard.length = 0;
     change();
-    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', tight);
+    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', tight, BARN);
     return [...heard];
   };
   return { hud, w, player, see };
@@ -271,10 +272,10 @@ it('una partida empieza con el almacén lleno y sin avisos: solo avisa, una vez,
   expect(see()).toEqual([]);
   expect(warns()).toBe(false);
   const says = (): string => document.querySelector('#store')!.textContent;
-  expect(says()).toBe(storeText(w.stock, false));
+  expect(says()).toBe(storeText(w.stock, BARN, false));
   expect(see(() => {}, true)).toEqual(['full']);
   expect(warns()).toBe(true);
-  expect(says()).toBe(storeText(w.stock, true));
+  expect(says()).toBe(storeText(w.stock, BARN, true));
   expect(see(() => {}, true)).toEqual([]);
   expect(see()).toEqual([]);
   expect(warns()).toBe(false);
@@ -291,9 +292,9 @@ it('sabe hasta dónde llega cada parte de la interfaz cuando cambia lo que dice'
   w.enemies = [];
   see();
   expect(veiled()).toBe(false);
-  hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, 'x'.repeat(16), false);
+  hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, 'x'.repeat(16), false, BARN);
   expect(veiled()).toBe(true);
-  hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false);
+  hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false, BARN);
   expect(veiled()).toBe(false);
 });
 

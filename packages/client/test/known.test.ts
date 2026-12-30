@@ -19,7 +19,7 @@ it('de lo que hace un jugador y de a quién da un golpe tampoco llega lo que no 
 
 it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él', () => {
   const w = new World(1);
-  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Chili, t: 5, patience: 1.5 };
+  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Chili, t: 5, patience: 1.5, compost: false };
   const s = decodeSnapshot(encodeSnapshot(w));
   expect(s.plots[0]).toMatchObject({ stage: Stage.Ripe, patient: true });
   expect(s.plots[0].progress).toBeGreaterThan(0);
@@ -27,6 +27,6 @@ it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él'
   const about = [Ev.Plant, Ev.Water, Ev.Harvest, Ev.Awaken, Ev.Eaten, Ev.Pickup, Ev.Feed, Ev.Bounty, Ev.Feast];
   s.events = [9, Crop.Chili].flatMap((a) => about.map((type) => ({ type, x: 0, y: 0, a, target: 0 })));
   const { plots, events } = onlyKnown(s);
-  expect(plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false });
+  expect(plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false });
   expect(events.map(({ type, a }) => [type, a])).toEqual(about.map((type) => [type, Crop.Chili]));
 });

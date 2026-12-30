@@ -1,6 +1,6 @@
 import { RAMPS } from '../art/palette.ts';
 import { Application, Container } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, Leg, Phase, type EnemyKind } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, Leg, Phase, type EnemyKind, type ShellStats } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
 import { paintApart } from '../art/biomes/studio.ts';
 import { PACKS } from '../art/drawing.ts';
@@ -30,6 +30,7 @@ import { Players } from './players.ts';
 import { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
 import { Terrain } from './terrain.ts';
+import { Works } from './works.ts';
 import type { Sight } from '../veil.ts';
 
 const [FIRST, ...LATER] = PACKS;
@@ -62,6 +63,7 @@ export class View {
   private beast!: Beast;
   private farm!: Farm;
   private lanterns!: Lanterns;
+  private works!: Works;
   private players!: Players;
   private enemies!: Enemies;
   private shots!: Shots;
@@ -119,6 +121,7 @@ export class View {
     this.farm = new Farm(this.scene, this.scenery);
     this.beast = new Beast(this.scene, this.scenery, this.calm);
     this.lanterns = new Lanterns(this.scene);
+    this.works = new Works(this.scene);
     this.players = new Players(this.scene, this.scenery);
     this.enemies = new Enemies(this.scene);
     this.shots = new Shots(this.scene);
@@ -187,6 +190,7 @@ export class View {
       if (!this.calm) this.outing.start();
     }
     this.lanterns.draw();
+    this.works.draw(f);
     if (f) {
       this.farm.drawPlots(f);
       this.players.draw(f);
@@ -298,6 +302,11 @@ export class View {
   /** A blow landed on an enemy of that kind, there. */
   enemyStruck(kind: EnemyKind, x: number, y: number): void {
     this.enemies.struck(kind, x, y);
+  }
+
+  /** What the team has for the shell. `now`: it has just been chosen, and everybody sees how it is built. */
+  raise(shell: ShellStats, now: boolean): void {
+    this.works.build(shell, now);
   }
 
   /** Beds that were not there open, from that one on. */

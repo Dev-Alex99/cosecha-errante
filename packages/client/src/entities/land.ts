@@ -1,3 +1,4 @@
+import { LANTERNS } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
@@ -28,6 +29,8 @@ export const BED = {
 export const BED_EVERY = 9;
 /** Said once they are open: before, the words would be on top of them. */
 export const BED_NEWS = '¡Más manos, más huerto!';
+/** When nobody has come: it is what the team has chosen. */
+export const EXTRA_BED_NEWS = '¡Un bancal más!';
 /** The shell gives way: what each bed adds to its drawing. */
 export const BED_OPENS: Act = {
   show(fx, x, y) {
@@ -61,15 +64,5 @@ interface Lantern {
 export const lantern: Lantern = {
   clips: { out: play('land.lantern'), lit: play('land.lit') },
   light: { radius: 60, color: 0xffcd90, night: 0.75, halo: 0, up: 14 },
-  places: [
-    { x: 236, y: -30 },
-    { x: 160, y: -34 },
-    { x: 160, y: 104 },
-    { x: 48, y: -104 },
-    { x: 48, y: 104 },
-    { x: -56, y: -104 },
-    { x: -56, y: 104 },
-    { x: -168, y: -36 },
-    { x: -168, y: 40 },
-  ],
+  places: LANTERNS,
 };

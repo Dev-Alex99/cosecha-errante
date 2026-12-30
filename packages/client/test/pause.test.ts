@@ -11,7 +11,7 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
   const { host, game, banners, deliver } = table();
   const { Normal, Hard } = Difficulty;
   const tell = (difficulty: Difficulty): void =>
-    game.updateRun({ difficulty, biome: Biome.Forest, leader: 0, sap: 0, players: [] });
+    game.updateRun({ difficulty, biome: Biome.Forest, leader: 0, sap: 0, boons: [], choice: [], players: [] });
   host.world.phase = Phase.Lobby;
   game.welcome(0, 2);
   for (const difficulty of [Normal, Hard, Normal, Hard]) {

@@ -1,5 +1,4 @@
 import {
-  BARN,
   BIOMES,
   CHILI_CONE,
   CROPS,
@@ -47,15 +46,15 @@ export function alarmText({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'
  * Whether something does not fit in the store: a harvest of that many units within reach, or what is already on the
  * ground. A full store is not news by itself: every game starts with one.
  */
-export const isTight = (stock: readonly number[], onGround: number, harvest: number): boolean =>
-  harvest > roomIn(stock) || (onGround > 0 && roomIn(stock) === 0);
+export const isTight = (stock: readonly number[], barn: number, onGround: number, harvest: number): boolean =>
+  harvest > roomIn(stock, barn) || (onGround > 0 && roomIn(stock, barn) === 0);
 
-export const storeText = (stock: readonly number[], tight: boolean): string =>
-  `Almacén ${BARN - roomIn(stock)}/${BARN}${tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : ''}`;
+export const storeText = (stock: readonly number[], barn: number, tight: boolean): string =>
+  `Almacén ${barn - roomIn(stock, barn)}/${barn}${tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : ''}`;
 
 /** What a harvest leaves on the ground, or nothing if it all fits. */
-export function spillText(units: number, stock: readonly number[]): string {
-  const room = roomIn(stock);
+export function spillText(units: number, stock: readonly number[], barn: number): string {
+  const room = roomIn(stock, barn);
   if (units <= room) return '';
   return room === 0 ? ' · al suelo: no cabe' : ` · caben ${room} de ${units}`;
 }
@@ -66,6 +65,7 @@ export function plotText(
   stock: readonly number[],
   inHand: string,
   stats: PlayerStats,
+  barn: number,
 ): string {
   const key = keyName('interact'),
     { name, restless } = CROPS[plot.crop],
@@ -77,7 +77,7 @@ export function plotText(
   }
   const { restlessYield } = stats,
     what = plot.stage === Stage.Restless ? `¡Arrancar ${crop} ya! (${TIMES[restlessYield]})` : `Cosechar ${crop}`;
-  return `${key} · ${what}${spillText(unitsOf(plot, stats), stock)}`;
+  return `${key} · ${what}${spillText(unitsOf(plot, stats), stock, barn)}`;
 }
 
 /** For whoever sees the first one of the game: where it came from and what it is for. */

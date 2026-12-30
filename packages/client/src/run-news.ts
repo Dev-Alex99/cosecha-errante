@@ -1,4 +1,4 @@
-import { Biome, Difficulty, type BiomeId, type RunState } from '@ce/shared';
+import { Biome, Difficulty, type BiomeId, type BoonId, type RunState } from '@ce/shared';
 import { biomeNews } from './alerts.ts';
 import type { News } from './entities/pass.ts';
 import { onlyKnownRun } from './known.ts';
@@ -13,6 +13,8 @@ export class RunNews {
   private waiting: { tick: number; run: RunState }[] = [];
   /** How many upgrades each player had. */
   private taken = new Map<number, number>();
+  /** How many things the shell had. Null before the first news: what was there already is no news. */
+  private built: number | null = null;
   /** The tick of the first snapshot of this game. Until it arrives, what is on the screen is another one. */
   private begunAt = Infinity;
   /** Where the beast walks, as of what is seen, and where this player knows that it does. */
@@ -27,6 +29,7 @@ export class RunNews {
   clear(): void {
     this.waiting = [];
     this.taken.clear();
+    this.built = null;
     this.begunAt = Infinity;
     this.told = Biome.Forest;
   }
@@ -76,6 +79,14 @@ export class RunNews {
     if (this.here === this.told) return null;
     this.told = this.here;
     return biomeNews(this.here, day);
+  }
+
+  /** What the shell has, and what the team has just got for it, if this player has not seen it yet. */
+  shell(run: RunState): { boons: readonly BoonId[]; gained: BoonId | null } {
+    const { boons } = onlyKnownRun(run),
+      before = this.built ?? boons.length;
+    this.built = boons.length;
+    return { boons, gained: boons.length > before ? boons.at(-1)! : null };
   }
 
   /** Who has taken an upgrade since the last one that was seen. Whoever has just come in brings those of before. */

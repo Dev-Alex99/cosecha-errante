@@ -5,32 +5,32 @@ import { INK, RAMPS } from './palette.ts';
 // The big pictures, made by code when the game starts so that nobody has to download them: the shell with its farm, the
 // legs and the tail that come out of it and the land it walks on.
 
-type Rgb = [number, number, number];
-const steps = (ramp: readonly string[]): Rgb[] => ramp.map(hex);
-const GRASS = steps(RAMPS.grass),
-  SOIL = steps(RAMPS.soil),
+export type Rgb = [number, number, number];
+export const steps = (ramp: readonly string[]): Rgb[] => ramp.map(hex);
+export const GRASS = steps(RAMPS.grass);
+const SOIL = steps(RAMPS.soil),
   SHELL = steps(RAMPS.shell),
   HIDE = steps(RAMPS.hide),
   MEADOW = steps(RAMPS.meadow),
   EDGE = hex(INK);
-const clamp = (n: number, from = 0, to = 1): number => Math.max(from, Math.min(to, n));
+export const clamp = (n: number, from = 0, to = 1): number => Math.max(from, Math.min(to, n));
 /** The step of a ramp for that much light, from 0 to 1. */
-const step = (ramp: readonly Rgb[], light: number): Rgb =>
+export const step = (ramp: readonly Rgb[], light: number): Rgb =>
   ramp[clamp(Math.floor(light * ramp.length), 0, ramp.length - 1)];
 
 const RIM = 26;
 /** How much of its side is seen under the edge. */
 export const LIP = 24;
-const [RX, RY] = [ARENA_RX + RIM, ARENA_RY + RIM];
+export const [RX, RY] = [ARENA_RX + RIM, ARENA_RY + RIM];
 /** Where the grass ends. */
-const [AX, AY] = [ARENA_RX + 4, ARENA_RY + 4];
+export const [AX, AY] = [ARENA_RX + 4, ARENA_RY + 4];
 export const SHELL_W = RX * 2;
 export const SHELL_H = RY * 2 + LIP;
-const PLATES = 30;
+export const PLATES = 30;
 
 /** Half the width of a path, and that of the trodden grass beside it. */
-const PATH = 13,
-  WORN = 2.5;
+export const PATH = 13;
+const WORN = 2.5;
 const apart = (x: number, y: number, x0: number, y0: number, x1: number, y1: number): number =>
   Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1));
 /** How far that point is from the nearest path of those that are always there. */
@@ -46,7 +46,7 @@ const toOldPath = (x: number, y: number): number =>
 /** What the grass eats away from the edges. */
 const eaten = (x: number, y: number): number => noise(x + 700, y + 700, 9) * 8 + noise(x + 900, y + 900, 3) * 3;
 type ToPath = (x: number, y: number) => number;
-const toPath: ToPath = (x, y) => toOldPath(x, y) + eaten(x, y);
+export const toPath: ToPath = (x, y) => toOldPath(x, y) + eaten(x, y);
 
 function plate(x: number, y: number, out: number, inside: number): Rgb {
   if (out > 0.994 || inside < 1.012) return EDGE;

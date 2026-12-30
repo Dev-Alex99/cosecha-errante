@@ -149,7 +149,7 @@ function eye({ look = [0.5, 0], lid = 0.25, smile = 0 }: Look): Sketch {
 }
 
 // Its contour goes with it, and not around what shines: with fire over it, each frame would be another picture.
-const HEAD = head().contour(INK);
+export const HEAD = head().contour(INK);
 const CHIN = chin();
 
 interface Pose extends Look {

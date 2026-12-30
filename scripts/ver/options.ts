@@ -38,6 +38,8 @@ export interface Options {
   size: { width: number; height: number };
   /** Only the first pack of drawings arrives. */
   plain?: boolean;
+  /** What goes after the address, for the prototype of the biomes (#128). */
+  query?: string;
 }
 
 /** Two versions to be compared: a commit and this copy. */

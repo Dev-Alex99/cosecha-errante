@@ -22,7 +22,9 @@ import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
-import { arrived, moodOf, stepsAt, Swallowed, type Moment } from './moment.ts';
+import type { Route } from '../entities/biomes.ts';
+import { Scenery } from './country.ts';
+import { arrived, moodOf, stepsAt, Swallowed, type FrameData } from './moment.ts';
 
 /** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
 const LEGS = [
@@ -75,12 +77,16 @@ export class Beast {
   private glad = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
+  /** Only in the prototype of the biomes (#128). */
+  private readonly scenery: Scenery | null;
 
-  constructor(scene: Scene, ground: TilingSprite) {
+  constructor(scene: Scene, ground: TilingSprite, route: Route | null) {
     this.scene = scene;
     this.ground = ground;
     const { assets, layers } = scene;
-    for (let i = 0; i < 34; i++) {
+    this.scenery = route && new Scenery(scene, route);
+    ground.visible = !route;
+    for (let i = 0; i < (route ? 0 : 34); i++) {
       const kinds = assets.clip(LANDSCAPE[i % LANDSCAPE.length]).layers.body!;
       const s = crisp(addSprite(layers.land, kinds[i % kinds.length]!.texture));
       s.position.set(rnd(-FAR.x, FAR.x), rnd(-FAR.y, FAR.y));
@@ -93,7 +99,10 @@ export class Beast {
     this.head = new Figure(layers, assets.sprite('px'), layers.land);
     this.tail = addSprite(layers.land, assets.tail, 1);
     this.tail.x = -ARENA_RX - 12;
-    addSprite(layers.land, assets.shell, 0, 0).position.set(-SHELL_W / 2, -(SHELL_H - LIP) / 2);
+    if (this.scenery) {
+      layers.land.addChildAt(this.scenery.hat, layers.land.getChildIndex(this.head.body) + 1);
+      layers.land.addChild(this.scenery.terrain.shell);
+    } else addSprite(layers.land, assets.shell, 0, 0).position.set(-SHELL_W / 2, -(SHELL_H - LIP) / 2);
     this.blooms = new Blooms(scene);
     this.crown = new Figure(layers, assets.sprite('px'), layers.land);
     this.heart = new Figure(layers, assets.sprite('px'));
@@ -111,7 +120,7 @@ export class Beast {
   }
 
   /** In the menu, without a game, it walks by itself. The rest is the part of the world on the screen. */
-  draw(dt: number, f: Moment | null, cameraY: number, width: number, height: number): void {
+  draw(dt: number, f: FrameData | null, cameraX: number, cameraY: number, width: number, height: number): void {
     const { assets, lights, time } = this.scene;
     const steps = f ? stepsAt(f) : this.steps + dt / STEP_SECONDS;
     // Another game starts from the beginning, and the land does not go back.
@@ -148,6 +157,12 @@ export class Beast {
     this.blooms.draw(dt, content);
     this.drawHead(mood);
     this.drawCrown();
+    if (this.scenery) {
+      this.scenery.draw(steps * STRIDE, v, f, cameraX, cameraY, width, height);
+      this.scenery.clothe(this.legs, this.tail);
+      this.scenery.wear(this.head.body, assets.clip('beast.eat'));
+      if (lands && v > 0) this.leavePrints(this.scenery);
+    }
     if (runs && lands) this.kickDust();
     this.dust.draw();
     const beat = now && now.beastHp < BEAST.hp * WEAK ? 'weak' : runs ? 'race' : 'beat';
@@ -164,6 +179,17 @@ export class Beast {
     const since = this.reaction === 'eatChili' ? this.stance.age : this.reaction ? 0 : BREATH.to;
     if (since >= BREATH.from && since < BREATH.to) lights.add(FIRE.x, FIRE.y, BREATH.light);
     else if (runs && since >= BREATH.to) lights.add(NOSE.x, NOSE.y, SPARKS);
+  }
+
+  private leavePrints(scenery: Scenery): void {
+    const even = Math.floor(this.steps) % 2 === 0;
+    for (let i = 0; i < this.legs.length; i++) {
+      if ((i === 0 || i === 3) === even) continue;
+      const { x, y } = this.legs[i];
+      this.dust.add(this.scene.assets.clip(scenery.step(x, y).puff), x, y + 4);
+    }
+    if (even && scenery.at(NOSE.x).name === 'ice')
+      this.dust.add(this.scene.assets.clip('ice.breath'), NOSE.x + 6, NOSE.y + 6);
   }
 
   /** The two feet that have just landed. */

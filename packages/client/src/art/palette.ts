@@ -36,6 +36,20 @@ export const RAMPS = {
   stone: ['#767089', '#e8e4f0'],
   fire: ['#cf3339', '#f4683d', '#ffb465', '#fff2a8'],
 
+  // Prototype of the biomes (#128). Out of the shell they are duller than the farm; what falls on it is one step lighter.
+  spring: ['#2c5a55', '#3d7659', '#5a955b', '#85b361', '#bcd57c'],
+  woods: ['#1f4650', '#2c6857', '#468c55', '#79b257', '#bfd873'],
+  blossom: ['#7d3f72', '#b8638f', '#e893ad', '#fbc6cb', '#fff0e8'],
+  stream: ['#2b4a78', '#3d77a0', '#6fb3bf', '#c4e6d8'],
+  basalt: ['#1c1229', '#2e1e36', '#473046', '#664556', '#8d6468'],
+  ash: ['#4b3a4a', '#6d5560', '#937676', '#bb9d8d', '#dcc5ac'],
+  lava: ['#7a1f35', '#c23a34', '#f0702f', '#ffb046', '#ffe98a'],
+  scorched: ['#3d2f3a', '#5d4740', '#806340', '#a58649', '#c9ac62'],
+  snow: ['#5672a6', '#83a3cf', '#a9c7e3', '#cbe0ed', '#f4f9f2'],
+  ice: ['#24407a', '#3470ae', '#5fa9d3', '#a2dcea', '#e2faf6'],
+  frost: ['#2a5260', '#3b6c6a', '#5d8f7b', '#8db593'],
+  pine: ['#183a4c', '#24595c', '#387866', '#67a07c'],
+
   /** Only for the layer `team`, which takes the colour of each player. */
   team: ['#6e6e6e', '#a8a8a8', '#d8d8d8', '#ffffff'],
 } as const;

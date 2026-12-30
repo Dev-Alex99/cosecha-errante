@@ -96,7 +96,8 @@ export class Session {
   async open(url: string, scenario: Scenario, acceptSoftware: boolean): Promise<void> {
     const { page, server } = this;
     await page.evaluateOnNewDocument(installBench);
-    await page.goto(url);
+    const { BIOMA } = process.env;
+    await page.goto(url + (this.options.query ?? (BIOMA ? `/?bioma=${BIOMA}` : '')));
     // main.ts ends either with the test access or with the notice.
     await this.until(
       () => !!window.__ce || document.querySelector('#unsupported:not([hidden])') !== null,

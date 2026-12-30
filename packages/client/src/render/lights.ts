@@ -1,11 +1,11 @@
-import type { Renderer, Sprite } from 'pixi.js';
+import type { Container, Renderer, Sprite } from 'pixi.js';
 import type { Assets } from '../art/atlas.ts';
-import { MEADOW } from '../entities/sky.ts';
+import { MEADOW, type Sky } from '../entities/sky.ts';
 import { Darkness } from './darkness.ts';
 import { GLOW } from './figure.ts';
 import type { Crowd } from './crowd.ts';
 import { addSprite, type Layers } from './layers.ts';
-import { Shade } from './shade.ts';
+import { blend, Shade } from './shade.ts';
 
 export interface Light {
   /** How far it reaches on the floor. */
@@ -51,6 +51,20 @@ export class Lights {
     layers.halos.blendMode = 'add';
     this.darkness = new Darkness(renderer, layers.dark);
   }
+
+  shine(what: Container): void {
+    this.darkness.shine(what);
+  }
+
+  /** On the way from one sky to another. */
+  under(from: Sky, to: Sky, part: number): void {
+    const { sky } = this;
+    sky.dusk = blend(from.dusk, to.dusk, part);
+    sky.night = blend(from.night, to.night, part);
+    sky.body = blend(from.body, to.body, part);
+    this.shade.sky = sky;
+  }
+  private readonly sky: Sky = { ...MEADOW };
 
   /** 0 by day and 1 at night. */
   get dark(): number {

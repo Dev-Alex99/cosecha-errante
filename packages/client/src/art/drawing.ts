@@ -14,6 +14,10 @@ export const PACKS = [
   'awakened',
   // Whoever does not come until the second night.
   'night',
+  // One for each biome (#128).
+  'forest',
+  'volcano',
+  'ice',
 ] as const;
 export type PackName = (typeof PACKS)[number];
 

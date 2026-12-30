@@ -2,8 +2,11 @@ import { download, type Asking } from '../download.ts';
 import type { PackName } from './drawing.ts';
 import type awakened from './packed/awakened.json' with { type: 'json' };
 import type day from './packed/day.json' with { type: 'json' };
+import type forest from './packed/forest.json' with { type: 'json' };
+import type ice from './packed/ice.json' with { type: 'json' };
 import type night from './packed/night.json' with { type: 'json' };
 import type start from './packed/start.json' with { type: 'json' };
+import type volcano from './packed/volcano.json' with { type: 'json' };
 import type { Written } from './sheet.ts';
 
 /** Only their names are known beforehand. Their times and places travel with each pack, next to its picture. */
@@ -12,6 +15,9 @@ interface Packed {
   day: typeof day;
   awakened: typeof awakened;
   night: typeof night;
+  forest: typeof forest;
+  volcano: typeof volcano;
+  ice: typeof ice;
 }
 
 /** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */

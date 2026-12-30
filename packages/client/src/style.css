@@ -504,6 +504,12 @@ input[type='range'] {
   background: var(--gold);
   color: #33230f;
   text-shadow: none;
+  animation: call 0.9s infinite alternate;
+}
+@keyframes call {
+  to {
+    box-shadow: 0 0 9px 2px var(--gold);
+  }
 }
 #taken {
   display: flex;
@@ -521,6 +527,9 @@ input[type='range'] {
   display: grid;
   gap: 0.3rem;
   width: min(20rem, 100%);
+}
+/* Whoever shoots goes on through the cards: only the number and the picture take the mouse. */
+#cards :is(kbd, canvas) {
   pointer-events: auto;
 }
 #cards button {
@@ -536,9 +545,35 @@ input[type='range'] {
   text-shadow: inherit;
   box-shadow: none;
   transition: background-color 0.15s;
+  /* They are dealt one after another. What they say can be read from the start. */
+  animation: deal 0.24s cubic-bezier(0.2, 1.5, 0.5, 1) backwards;
+}
+#cards button:nth-child(2) {
+  animation-delay: 0.05s;
+}
+#cards button:nth-child(3) {
+  animation-delay: 0.1s;
+}
+@keyframes deal {
+  from {
+    transform: translateX(-14px);
+  }
+}
+/* The picture of the one that is chosen, on its way to those already taken. */
+.flying {
+  position: fixed;
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 #cards button:hover {
   border-color: var(--gold);
+}
+/* It does not sink like the others: near its edge, the picture would leave the mouse before the click ends. */
+#cards button:active {
+  transform: none;
+  background: #6b5320;
 }
 #cards kbd {
   grid-area: key;
@@ -682,6 +717,10 @@ input[type='range'] {
   .bar.low {
     animation: none;
     box-shadow: 0 0 0 3px var(--red);
+  }
+  #sap.waits,
+  #cards button {
+    animation: none;
   }
 }
 /* Between the corners there is room for the longest hint, and lower it hides less. */

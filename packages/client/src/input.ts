@@ -51,6 +51,8 @@ export class Controls {
   crop = 0;
   /** Whether that key, from 0, is now for something else than the crops. */
   choosesElse: (choice: number) => boolean = () => false;
+  /** What is over the surface and only takes the main button: the others pass through it. */
+  over: HTMLElement | null = null;
   private playing = false;
   private x = 0;
   private y = 0;
@@ -81,7 +83,9 @@ export class Controls {
     addEventListener('pointercancel', () => {
       for (const [code] of POINTER) this.held.delete(code);
     });
-    surface.addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('contextmenu', (e) => {
+      if (surface.contains(e.target as Node) || this.isOver(e)) e.preventDefault();
+    });
     addEventListener(
       'wheel',
       (e) => {
@@ -119,10 +123,15 @@ export class Controls {
     this.y = e.clientY;
     // It has only moved.
     if (e.button < 0) return;
-    const canPress = this.enabled && surface.contains(e.target as Node);
+    const canPress = this.enabled && surface.contains(e.target as Node),
+      passes = this.enabled && this.isOver(e);
     for (const [code, bit] of POINTER)
       if (!(e.buttons & bit)) this.held.delete(code);
-      else if (canPress && !this.held.has(code)) this.press(code);
+      else if ((canPress || (passes && code !== KEYS.fire[0])) && !this.held.has(code)) this.press(code);
+  }
+
+  private isOver({ target }: Event): boolean {
+    return this.over?.contains(target as Node) ?? false;
   }
 
   private isDown(action: Action): boolean {

@@ -59,7 +59,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   const at = { x: 60, y: 0 };
   const known = w.spawnEnemy(EnemyKind.Tick, 200, 0)!;
   const enemy = { ...known, kind: NEW, ...at };
-  const shot = { owner: 1, ...at, vx: 0, vy: 0, life: 99, damage: 0 };
+  const shot = { owner: 1, ...at, vx: 0, vy: 0, life: 99, damage: 0, hits: 1, struck: 0 };
   // As they come from a server that has them. Its own World is not run: it does not have them either.
   w.step = () => {
     w.tick++;

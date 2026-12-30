@@ -236,6 +236,8 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     expect(world.tick).toBeGreaterThan(tick);
     for (let i = 0; i < 4; i++) await keyboard.down('Digit3');
     await keyboard.up('Digit3');
+    // Nor pressed again in a hurry.
+    await keyboard.press('Digit3');
     const first = { ...closed, says: 'Q · Elige una mejora', taken: ['Pulpa pesada'] };
     await expect.poll(read).toEqual(first);
     expect(me.upgrades).toEqual([Upgrade.HeavyPulp]);
@@ -266,6 +268,82 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await keyboard.press('KeyQ');
     world.hurtBeast(9999);
     await expect.poll(read).toMatchObject({ cards: [], menus: ['lobby'] });
+  });
+
+  it('whoever took an upgrade chooses again in the next game, alone and in a room', async ({ expect, live }) => {
+    const { page, manager } = live,
+      { keyboard } = page;
+    const cards = () => page.$$eval('#cards:not([hidden]) button:not([hidden])', (all) => all.length);
+    const says = () => page.$eval('#sapText', (el) => el.textContent);
+    const offer = 'Q · Elige una mejora';
+    const { code } = await live.play(0);
+    const { host } = manager.rooms.get(code)!;
+    const collect = (): void => {
+      const { world } = host;
+      for (let i = 0; i < SAP.opens[0]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
+    };
+    collect();
+    await expect.poll(says).toBe(offer);
+    await keyboard.press('KeyQ');
+    await keyboard.press('Digit1');
+    await expect.poll(() => host.world.players.get(0)!.upgrades).toEqual([Upgrade.HardGrain]);
+    host.world.hurtBeast(9999);
+    await page.waitForSelector('#lobby[open]');
+    await keyboard.press('Enter');
+    await page.waitForSelector('#lobby:not([open])');
+    collect();
+    await expect.poll(says).toBe(offer);
+    await keyboard.press('KeyQ');
+    expect(await cards()).toBe(3);
+    await keyboard.press('Digit1');
+    await expect.poll(() => host.world.players.get(0)!.upgrades).toEqual([Upgrade.HardGrain]);
+  });
+
+  it('whoever shoots through the cards takes none, and with the mouse only what is pressed counts', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live,
+      { keyboard, mouse } = page;
+    const { world } = await live.play(0);
+    const me = world.players.get(0)!;
+    const cards = () => page.$$eval('#cards:not([hidden]) button:not([hidden])', (all) => all.length);
+    const middle = (sel: string) =>
+      page.$eval(sel, (el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return [left + width / 2, top + height / 2] as const;
+      });
+    let pressed = 0;
+    const apply = world.applyInput.bind(world);
+    world.applyInput = (id, input) => {
+      pressed |= input.buttons;
+      apply(id, input);
+    };
+    const does = async (button: number): Promise<void> => {
+      await expect.poll(() => pressed & (Btn.Fire | Btn.Use)).toBe(button);
+      await sleep(100);
+      pressed = 0;
+    };
+    for (let i = 0; i < SAP.opens[0]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
+    await expect.poll(() => page.$eval('#sapText', (el) => el.textContent)).toBe('Q · Elige una mejora');
+    await keyboard.press('KeyQ');
+    const icon = () => middle('#cards button:nth-child(2) canvas');
+    // What it says lets the shot through.
+    await mouse.click(...(await middle('#cards button:nth-child(2) small')));
+    await does(Btn.Fire);
+    // Whoever gets to the picture with the button down goes on shooting, and lets go there.
+    await mouse.move(400, 100);
+    await mouse.down();
+    await mouse.move(...(await icon()));
+    await mouse.up();
+    await does(Btn.Fire);
+    await mouse.click(...(await icon()), { button: 'right' });
+    await does(Btn.Use);
+    expect([await cards(), me.upgrades]).toEqual([3, []]);
+    await mouse.click(...(await icon()));
+    await expect.poll(() => me.upgrades).toEqual([Upgrade.LongEmber]);
+    expect([await cards(), pressed & (Btn.Fire | Btn.Use)]).toEqual([0, 0]);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   });
 
   it('without a connection the menu says so, and does not promise what leaving cannot do', async ({ expect, live }) => {

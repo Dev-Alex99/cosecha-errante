@@ -18,7 +18,7 @@ import { ENEMY_CARDS, UPGRADE_CARDS } from '../src/entities/index.ts';
 import { UPGRADED } from '../src/entities/player.ts';
 import { Icons } from '../src/icons.ts';
 import type { Fx } from '../src/render/fx.ts';
-import { standingOf } from '../src/upgrades.ts';
+import { standingOf, stillAsked } from '../src/upgrades.ts';
 import { table } from './table.ts';
 
 const places = vi.hoisted((): Record<string, { x?: number }> => ({}));
@@ -36,15 +36,15 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   leader: 0,
   sap,
   players: [
-    { id: 0, upgrades: [HeavyPulp], offer: [] },
-    { id: 1, upgrades, offer },
+    { id: 0, upgrades: [HeavyPulp], offer: [], kills: null },
+    { id: 1, upgrades, offer, kills: null },
   ],
 });
 
 it('cada carta dice con los números del juego qué cambia para quien la lee', () => {
   const { cards } = standingOf(run(2, [], [...OFFERED]), 1, null);
   expect(cards.map(({ id, name, text }) => [id, name, text])).toEqual([
-    [HardGrain, 'Grano duro', 'Cada grano quita 12 y no 11, y abre nidos'],
+    [HardGrain, 'Grano duro', 'Cuatro granos atraviesan a quien dan y hieren algo al siguiente'],
     [LongEmber, 'Brasa larga', 'El chile quema 3 s y no 2'],
     [HeavyPulp, 'Pulpa pesada', 'La calabaza alcanza un 20% más lejos'],
   ]);
@@ -70,6 +70,16 @@ it('lo que se acaba de pedir no se vuelve a ofrecer mientras no contesta el serv
   expect(standingOf(waiting, 1, LongEmber).waiting).toBe(1);
   // It answers, and there is another choice.
   expect(ids(run(5, [LongEmber], [HardGrain, HeavyPulp]), LongEmber)).toEqual([HardGrain, HeavyPulp]);
+});
+
+it('lo pedido deja de esperar cuando llega, y también si empieza otra partida sin que llegara', () => {
+  const offer = [HardGrain, LongEmber];
+  expect(stillAsked(run(2, [], offer), 1, LongEmber)).toBe(LongEmber);
+  expect(stillAsked(run(2, [LongEmber], []), 1, LongEmber)).toBeNull();
+  expect(stillAsked(run(0, [], []), 1, LongEmber)).toBeNull();
+  // What waits for somebody else says nothing of this one.
+  expect(stillAsked(run(2, [], offer), 0, LongEmber)).toBeNull();
+  expect(stillAsked(run(2, [], offer), 1, null)).toBeNull();
 });
 
 it('la savia de cualquier planta despierta sube y acaba en el corazón, y quien no da savia no la suelta', () => {
@@ -123,13 +133,16 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
   vi.stubGlobal('document', { hidden: false });
   const { host, game, shown, controls, deliver } = table();
   host.world.addPlayer(1).mover.x = -90;
-  const run = (...players: [id: number, upgrades: number][]): void =>
+  // Each piece of news is seen with the snapshot that comes after it.
+  const run = (...players: [id: number, upgrades: number][]): void => {
     game.updateRun({
       difficulty: Difficulty.Normal,
       leader: 0,
       sap: 5,
-      players: players.map(([id, count]) => ({ id, upgrades: OFFERED.slice(0, count), offer: [] })),
+      players: players.map(([id, count]) => ({ id, upgrades: OFFERED.slice(0, count), offer: [], kills: null })),
     });
+    deliver(8);
+  };
   const seen = (): number => shown.splice(0).filter((act) => act === UPGRADED).length;
   game.welcome(0, 2);
   run([0, 1]);
@@ -140,11 +153,14 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
   expect([seen(), places.upgrade.x]).toEqual([1, -90]);
   // Where they see themselves, which is not yet where the server has them.
   controls.mx = 127;
+  const { mover } = game as unknown as { mover: { x: number } };
+  /** Where they are when it is seen, and where the server has them. */
+  const way: number[] = [];
+  game.onRun = () => void way.push(mover.x, game.latest!.players[0].x);
   for (let i = 0; i < 6; i++) game.frame(1 / 30);
   run([0, 2], [1, 3]);
-  const { mover } = game as unknown as { mover: { x: number } };
-  expect(mover.x).toBeGreaterThan(game.latest!.players[0].x + 5);
-  expect([seen(), places.upgrade.x]).toEqual([1, mover.x]);
+  expect(way[0]).toBeGreaterThan(way[1] + 5);
+  expect([seen(), places.upgrade.x]).toEqual([1, way[0]]);
   run([0, 2], [1, 3]);
   // Nobody looks at the page, and it would come out later.
   vi.stubGlobal('document', { hidden: true });

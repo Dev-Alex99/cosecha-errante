@@ -16,7 +16,6 @@ export const BROWSER_TESTS = ['live', 'medir', 'sound', 'contra', 'luz', 'ver'].
  * same time. None of them opens the game, so the browser is started only once. The longest first.
  */
 export const LATE_TESTS = [
-  'romper',
   'equilibrio',
   'repetir',
   'guardrails',

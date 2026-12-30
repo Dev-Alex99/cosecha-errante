@@ -41,6 +41,18 @@ const fight = (w: World): void => {
   Object.assign(w, { night: true, day: 2, clock: sec(5) });
   KINDS.forEach((kind, i) => w.spawnEnemy(kind, Math.cos(i * 0.9) * 170, Math.sin(i * 0.9) * 110));
 };
+/** Nobody plays in a film of the land: nothing wakes up, nothing attacks and the beast wants for nothing. */
+const calm = (w: World): void => {
+  const step = w.step.bind(w);
+  const plots = structuredClone(w.plots);
+  const { beastHp, food } = w;
+  w.step = () => {
+    w.enemies = [];
+    Object.assign(w, { beastHp, food });
+    w.plots.forEach((plot, i) => Object.assign(plot, plots[i]));
+    return step();
+  };
+};
 const dusk = (w: World): void => {
   w.clock = DAY_TICKS - sec(0.5);
 };
@@ -195,13 +207,18 @@ try {
   }
   const all = 'bioma=bosque,volcan,hielo';
   if (wants('paso')) {
-    await burst('paso-1-rafaga-bosque-a-volcan', play(CORNER), `${all}&vista=lejos&primero=1`, 8, 5000);
-    await burst('paso-2-rafaga-en-el-juego', play([200, 60]), 'bioma=volcan,hielo&primero=1', 8, 3200);
+    await burst('paso-1-rafaga-bosque-a-volcan', play([20, 30], calm), `${all}&vista=lejos&primero=1`, 8, 5000);
+    await burst('paso-2-rafaga-en-el-juego', play([200, 60], calm), 'bioma=volcan,hielo&primero=1', 8, 3200);
   }
+  if (wants('juegovideo'))
+    await film('paso-video-en-el-juego', play([150, 60], calm), 'bioma=bosque,hielo,volcan&primero=1&cada=26', 50);
   if (wants('pasovideo'))
     await film(
       'paso-video',
-      play([20, 30], (w) => void (w.clock = 0)),
+      play([20, 30], (w) => {
+        w.clock = 0;
+        calm(w);
+      }),
       `${all}&vista=lejos&primero=1&cada=26`,
       58,
     );

@@ -107,7 +107,7 @@ export class Scenery {
     for (let i = 0; i < PRINTS; i++) this.prints.push({ s: add(floor), x: 0, y: 0, since: -1e3, biome: null });
     for (let i = 0; i < SLOTS; i++) {
       const y = -FAR.y + ((i + dice(i, 1) * 0.8) / SLOTS) * (FAR.y * 2 + 60);
-      const x = ((i * 0.6180339887) % 1) * FAR.x * 2;
+      const x = (((i * 0.6180339887) % 1) + dice(i, 15) * 0.07) * FAR.x * 2;
       this.slots.push({
         x,
         y,
@@ -277,15 +277,22 @@ export class Scenery {
   private choose(slot: Slot, i: number, x: number): void {
     const { props } = this.at(x + 60);
     const aside = Math.abs(slot.y - 20) > ASIDE + 30 * dice(i, slot.lap, 4);
-    const fits = props.filter(({ big }) => aside || !big);
+    slot.pick = dice(i, slot.lap, 6);
+    // Animals are not land: there is one here and there, wherever it is.
+    const animal = props.find(({ alive }) => alive);
+    if (animal && dice(i, slot.lap, 13) < 0.055) {
+      slot.prop = animal;
+      return;
+    }
+    const fits = props.filter(({ big, alive }) => !alive && (aside || !big));
     // Each kind with its own: groves, and clearings between them.
     const land = noise(Math.floor(x + this.scroll), slot.y + 1000, 170);
-    const where = Math.max(0, Math.min(0.999, land * 1.9 - 0.45 + (dice(i, slot.lap, 5) - 0.5) * 0.55));
+    const even = Math.max(0, Math.min(1, (land - 0.2) / 0.6));
+    const where = Math.abs(even * even * (3 - 2 * even) + (dice(i, slot.lap, 5) - 0.5) * 0.5) % 1;
     let left = where * fits.reduce((sum, { many }) => sum + many, 0);
     slot.prop = fits.find(({ many }) => (left -= many) < 0) ?? null;
-    slot.pick = dice(i, slot.lap, 6);
     // A volcano needs room.
-    if (slot.prop?.clip === 'volcano.cone' && slot.y > FAR.y - 40) slot.prop = props[1];
+    if (slot.prop?.clip === 'volcano.cone' && slot.y > FAR.y - 40) slot.prop = props[0];
   }
 
   /** Its legs and its tail bring something of where they are. */
@@ -298,7 +305,8 @@ export class Scenery {
   step(x: number, y: number): Biome {
     const biome = this.at(x);
     const mark = this.prints[this.printed++ % PRINTS];
-    Object.assign(mark, { x, y, since: this.scene.time, biome });
+    // The border is ragged: near it, the print is already of the next one.
+    Object.assign(mark, { x, y, since: this.scene.time, biome: this.at(x + 40) });
     return biome;
   }
 

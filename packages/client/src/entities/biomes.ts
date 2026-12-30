@@ -16,6 +16,7 @@ export interface Prop {
   /** Out of a hundred. */
   many: number;
   light?: Light;
+  alive?: true;
 }
 /** Something in the air. Speeds are in units per second, over the beast. */
 export interface Flake {
@@ -71,7 +72,7 @@ const FOREST: Biome = {
       many: 8,
       light: { radius: 44, color: 0xffb8d8, night: 0.85, halo: 0, up: 10 },
     },
-    { clip: 'forest.deer', big: false, many: 7 },
+    { clip: 'forest.deer', big: false, many: 0, alive: true },
   ],
   air: [
     { clip: 'forest.petal', many: 46, near: 1.1, vx: -34, vy: 20, sway: 13, beat: 0.45, day: 1 },
@@ -100,6 +101,7 @@ const VOLCANO: Biome = {
   name: 'volcano',
   sky: { dusk: 0xc4646c, night: 0x5c3a6c, body: 0xc8a8cc, seconds: 3 },
   props: [
+    { clip: 'volcano.columns', big: true, many: 32 },
     {
       clip: 'volcano.cone',
       crown: { clip: 'volcano.smoke', up: 58 },
@@ -107,11 +109,10 @@ const VOLCANO: Biome = {
       many: 12,
       light: { ...LAVA_LIGHT, radius: 110, up: 34 },
     },
-    { clip: 'volcano.columns', big: true, many: 32 },
     { clip: 'volcano.spout', big: false, many: 10, light: { ...LAVA_LIGHT, radius: 84, up: 14 } },
     { clip: 'volcano.burnt', big: true, many: 18, light: { ...LAVA_LIGHT, radius: 46, up: 30 } },
     { clip: 'volcano.shards', big: false, many: 20 },
-    { clip: 'volcano.salamander', big: false, many: 8, light: { ...LAVA_LIGHT, radius: 30, up: 8 } },
+    { clip: 'volcano.salamander', big: false, many: 0, alive: true, light: { ...LAVA_LIGHT, radius: 30, up: 8 } },
   ],
   air: [
     { clip: 'volcano.ash', many: 60, near: 1.05, vx: -26, vy: 17, sway: 9, beat: 0.3, day: 1 },
@@ -137,13 +138,13 @@ const ICE: Biome = {
   name: 'ice',
   sky: { dusk: 0xb096cc, night: 0x3a5a9c, body: 0xacc0ea, seconds: 3 },
   props: [
-    { clip: 'ice.spires', big: true, many: 11, light: { radius: 74, color: 0xa8e8ff, night: 0.62, halo: 0, up: 26 } },
     { clip: 'ice.fir', big: true, many: 34 },
+    { clip: 'ice.spires', big: true, many: 11, light: { radius: 74, color: 0xa8e8ff, night: 0.62, halo: 0, up: 26 } },
     { clip: 'ice.sapling', big: false, many: 15 },
     { clip: 'ice.spire', big: false, many: 11 },
     { clip: 'ice.boulder', big: false, many: 12 },
     { clip: 'ice.crystals', big: false, many: 6, light: { radius: 44, color: 0xb0fff0, night: 0.8, halo: 0, up: 10 } },
-    { clip: 'ice.penguin', big: false, many: 7 },
+    { clip: 'ice.penguin', big: false, many: 0, alive: true },
   ],
   air: [
     { clip: 'ice.far', many: 80, near: 1, vx: -62, vy: 26, sway: 7, beat: 0.5, day: 1 },

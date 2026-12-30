@@ -121,7 +121,7 @@ function forestLand(x: number, y: number): Point {
 
 function volcanoLand(x: number, y: number): Point {
   const [u, v] = [x + tiled(x, y, 16) * 18, y + tiled(x + 90, y + 90, 16) * 18];
-  const bed = Math.abs(tiled(u, v, 128) * 0.7 + tiled(u + 50, v, 64) * 0.3 - 0.5);
+  const bed = Math.abs(tiled(u, v, 128) * 0.7 + tiled(u + 210, v + 330, 64) * 0.3 - 0.5);
   const river = bed - 0.034;
   const glow = 1 - smooth(0, 0.075, river);
   if (river < 0) return { color: LAVA[2], deep: clamp(-river / 0.034), glow: 1 };
@@ -246,11 +246,11 @@ const COVERS: Record<BiomeName, (x: number, y: number, inside: number, own: Rgb,
     if (path < PATH + 3) return dice(x, y, 21) < 0.012 ? BLOSSOM[3] : own;
     // Petals, more of them where the wind leaves them.
     const drift = noise(x + 40, y + 700, 38) * 0.6 + noise(x + 40, y, 9) * 0.4 + smooth(0.75, 1, inside) * 0.12;
-    const petal = (px: number, py: number): boolean => dice(px >> 1, py, 22) < (drift - 0.64) * 1.5;
-    if (drift < 0.64) return own;
+    const petal = (px: number, py: number): boolean => dice(px >> 1, py, 22) < (drift - 0.62) * 2.2;
+    if (drift < 0.62) return own;
     if (petal(x, y)) return BLOSSOM[dice(x >> 1, y, 23) < 0.3 ? 4 : 3];
     // Where they pile up, there is no grass to be seen.
-    if (drift > 0.75) return BLOSSOM[noise(x, y, 5) > 0.52 ? 3 : 2];
+    if (drift > 0.8) return BLOSSOM[noise(x, y, 5) > 0.52 ? 3 : 2];
     return petal(x, y - 1) ? GRASS[1] : own;
   },
   volcano(x, y, inside, own, path) {

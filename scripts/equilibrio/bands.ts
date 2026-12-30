@@ -72,18 +72,18 @@ const NORMAL: Bands = {
 
 /**
  * In the normal difficulty a team of `medio` always wins, and what makes the game a little easier or harder is not seen.
- * Here it loses, but by how much says it. Nothing is a target. The margin is 0.15 times the spread of one game, measured in
- * 2000 on 2026-12-30. The gate plays 40 games: of the same rules, 1 of 30 reports fails by chance, and with 20 it was 15 of
- * 60. With `NIGHT.perDay` 9 or 13, or with `CORN_SHOT.damage` 7, all of them fail.
+ * Here it loses, but by how much says it. Nothing is a target. The margin is 0.3 times the spread of one game, measured in
+ * 2000 on 2026-12-30: with half of it, 1 of 10 reports of the same rules failed by chance. The gate plays 30 games: of the
+ * same rules, none of 40 reports fails; with `NIGHT.perDay` 9 or 13, 12 of 13, and with `CORN_SHOT.damage` 7, 11 of 13.
  */
 const HARD: Bands = {
   medio: [
     {},
     {},
     // Measured: 6%, 294 s, 288. The life of the beast is almost always 0: that says the same as the wins.
-    { victorias: [0, 11], segundos: [282, 305], bajas: [270, 306] },
+    { victorias: [0, 13], segundos: [271, 316], bajas: [252, 324] },
     // Measured: 16%, 375 s, 23, 529
-    { victorias: [10, 22], segundos: [368, 383], vidaBestia: [14, 32], bajas: [511, 547] },
+    { victorias: [7, 26], segundos: [360, 391], vidaBestia: [6, 41], bajas: [494, 564] },
   ],
 };
 

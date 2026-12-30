@@ -30,7 +30,7 @@ const scene = (o: {
     y: o.y ?? 0,
     b: {
       players: [{ id: 0, x: 0, y: 0 }, ...(o.team ?? [])] as PlayerView[],
-      plots: PLOTS.map(() => ({ stage: o.stage ?? Stage.Empty, crop: 0, progress: 0 })),
+      plots: PLOTS.map(() => ({ stage: o.stage ?? Stage.Empty, crop: 0, progress: 0, patient: false })),
       enemies: new Map((o.enemies ?? []).map((e, i) => [i, e as EnemyView])),
       shots: new Map((o.shots ?? []).map((s, i) => [i, s as ShotView])),
       pickups: new Map((o.loot ?? []).map((k, i) => [i, k as PickupView])),

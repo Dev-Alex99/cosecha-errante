@@ -17,6 +17,7 @@ import {
 import { SWALLOWS } from '../src/entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { PLAYER_CARDS, bearingOf } from '../src/entities/player.ts';
+import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { StateSounds } from '../src/sound/states.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -104,6 +105,32 @@ it('las plantas y los jugadores también, y quien se va y vuelve empieza de nuev
   expect(update()).toEqual(['down']);
   plot.stage = Stage.Ripe;
   expect(update()).toEqual(['ripe']);
+});
+
+it('la cesta de quien tiene paciencia suena al tejerse, una vez, y no si ya estaba al llegar', () => {
+  const w = alone();
+  const sounds = new StateSounds();
+  const woven = (): number => {
+    const b = see(w);
+    heard.length = 0;
+    sounds.update({ a: b, b, t: 1 }, 0);
+    return heard.filter((cue) => cue === CRADLE.sound).length;
+  };
+  const [old, plot, plain] = w.plots;
+  const water = (one: typeof plot, patience: number): void =>
+    void Object.assign(one, { stage: Stage.Growing, crop: Crop.Corn, t: 0, patience });
+  water(old, 1.5);
+  expect(woven()).toBe(0);
+  water(plot, 1.5);
+  water(plain, 1);
+  expect([woven(), woven()]).toEqual([1, 0]);
+  // It is still the same one when the plant ripens, and another one after it.
+  plot.stage = Stage.Ripe;
+  expect(woven()).toBe(0);
+  plot.stage = Stage.Empty;
+  expect(woven()).toBe(0);
+  water(plot, 1.5);
+  expect(woven()).toBe(1);
 });
 
 it('de quien ya no está no se acuerda, aunque otro lleve luego su número', () => {

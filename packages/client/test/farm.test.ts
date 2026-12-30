@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Crop, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
 import { lengthOf } from '../src/art/timeline.ts';
 import { BED, BED_EVERY } from '../src/entities/land.ts';
+import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { Farm } from '../src/render/farm.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
@@ -54,8 +55,62 @@ it('lo que cae al suelo se ve al llegar la pantalla, y lo que alguien recoge, ha
   expect(seen(loot(2), loot(2), 1)).toEqual([20]);
 });
 
+describe('la cesta de lo que riega quien tiene paciencia', () => {
+  const lights: { x: number }[] = [];
+  const scene = (): Scene =>
+    ({
+      assets,
+      layers: new Layers(),
+      lights: { add: (x: number) => void lights.push({ x }) },
+      time: 50,
+    }) as unknown as Scene;
+  const plot = (stage: number, patient: boolean): PlotView => ({ stage, crop: Crop.Corn, progress: 0, patient });
+  /** Which of its clips is seen those ticks after the page opened, in the first plot. */
+  function watch() {
+    const s = scene(),
+      farm = new Farm(s);
+    const names = [CRADLE.woven, CRADLE.still, CRADLE.holds, CRADLE.opens];
+    // What shines is what tells one from another: they share the wicker.
+    const owned = names.map((name) => {
+      const { glow } = clips.get(name)!.layers;
+      return [name, new Set(glow!.map((frame) => frame?.texture))] as const;
+    });
+    return (ticks: number, view: PlotView): string[] => {
+      s.time = 50 + ticks / TICK_RATE;
+      const news = { tick: 0, content: false };
+      farm.drawPlots({ a: news, b: news, t: 1, plots: [view], hintPlot: -1 } as unknown as FrameData);
+      const drawn = (s.layers.bodies.children as Sprite[]).filter((sprite) => sprite.visible);
+      return owned.filter(([, own]) => drawn.some(({ texture }) => own.has(texture))).map(([name]) => name);
+    };
+  }
+
+  it('se teje al regar, aguanta cuando la planta se inquieta y se abre con ella', () => {
+    const see = watch();
+    expect(see(0, plot(Stage.Dry, false))).toEqual([]);
+    expect(see(1, plot(Stage.Growing, true))).toEqual([]);
+    expect(see(5, plot(Stage.Growing, true))).toEqual([CRADLE.woven]);
+    expect(see(30, plot(Stage.Growing, true))).toEqual([CRADLE.still]);
+    expect(see(60, plot(Stage.Ripe, true))).toEqual([CRADLE.still]);
+    expect(see(90, plot(Stage.Restless, true))).toEqual([CRADLE.holds]);
+    see(120, plot(Stage.Empty, false));
+    expect(see(122, plot(Stage.Empty, false))).toEqual([CRADLE.opens]);
+    expect(see(150, plot(Stage.Empty, false))).toEqual([]);
+  });
+
+  it('no sale en lo que regó otro', () => {
+    const see = watch();
+    for (const stage of Object.values(Stage)) expect(see(stage * 5, plot(stage, false))).toEqual([]);
+  });
+
+  it('está hecha para quien llega después, y si el servidor no riega desaparece sin más', () => {
+    const see = watch();
+    expect(see(0, plot(Stage.Growing, true))).toEqual([CRADLE.still]);
+    expect(see(1, plot(Stage.Dry, false))).toEqual([]);
+  });
+});
+
 describe('un bancal que se abre', () => {
-  const EMPTY: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0 };
+  const EMPTY: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false };
   function scenery() {
     const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
     const farm = new Farm(scene);
@@ -145,7 +200,12 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
   const farm = new Farm(scene);
   const leaves = new Set(clips.get('bloom.vigor')!.layers.glow!.flatMap((frame) => frame?.texture ?? []));
   const STAGES: number[] = [Stage.Growing, Stage.Ripe, Stage.Dry, Stage.Growing];
-  const plots = PLOTS.map((_, i) => ({ stage: STAGES[i] ?? Stage.Empty, crop: Crop.Corn, progress: 0.5 }));
+  const plots = PLOTS.map((_, i) => ({
+    stage: STAGES[i] ?? Stage.Empty,
+    crop: Crop.Corn,
+    progress: 0.5,
+    patient: false,
+  }));
   const news = (content: boolean, tick: number): Snapshot => ({ content, tick }) as Partial<Snapshot> as Snapshot;
   /** Over which plots some are seen in that frame. */
   const over = (frame: number, a: boolean, b: boolean, t = 1): number[] => {

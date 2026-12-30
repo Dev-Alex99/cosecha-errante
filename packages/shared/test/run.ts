@@ -18,6 +18,7 @@ import { StateHash } from '../src/hash.ts';
 import { Beginners, botInput } from './bot.ts';
 import { ADAPTIVE, STRATEGIES, type Strategy, type StrategyName } from './strategies.ts';
 import { Team } from './strategist.ts';
+import { seeded } from './random.ts';
 import { measure, type Usage } from './usage.ts';
 
 export interface RunResult extends Usage {
@@ -97,10 +98,12 @@ interface Bots {
 
 function playersOf(strategy: Strategy, seed: number): Bots {
   if (!strategy.uncoordinated) return new Team({ ...ADAPTIVE, ...strategy }, seed);
+  const any = seeded(seed * 17 + 3);
   const beginners = strategy.uncoordinated === 'same' ? new Beginners() : null;
   return {
     input: (w, p, seq) => beginners?.input(w, p, seq) ?? botInput(w, p, seq, 22),
-    upgrade: (_, { offer }) => offer[0],
+    // They have no plan: any of them.
+    upgrade: (_, { offer }) => offer[Math.floor(any() * offer.length)],
   };
 }
 

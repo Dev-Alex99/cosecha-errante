@@ -21,7 +21,7 @@ import { cardOf } from '../src/entities/events.ts';
 import { deedCard } from '../src/entities/player.ts';
 import { bodyAt, createBody, type FrameData } from '../src/render/moment.ts';
 import { OwnDeeds } from '../src/own.ts';
-import { DELAY, farAway } from './far-away.ts';
+import { DELAY, ROUND, farAway, press, standing } from './far-away.ts';
 
 const silenced = vi.hoisted((): number[] => []);
 const heard = vi.hoisted((): { cue: string; maker?: number }[] => []);
@@ -33,8 +33,6 @@ vi.mock('../src/sound/audio.ts', () => ({
   prepare() {},
 }));
 
-/** What it takes to go, to come back and to be drawn. */
-const ROUND = 2 * DELAY + 8;
 const [PLOT] = PLOTS;
 
 beforeEach(() => {
@@ -53,28 +51,6 @@ const deedOf = (f: FrameData, id = 0): Deed => {
   );
   return deed.deed;
 };
-
-/** A quiet game in which that player stands on a plot, and the network has already told it. */
-function standing(prepare: (w: World, body: Player) => void = () => {}, mates = 0) {
-  const far = farAway({ mates });
-  const { world, body, shown, drawn, undone, pass } = far;
-  Object.assign(body.mover, PLOT);
-  world.plots.forEach((plot) => Object.assign(plot, { stage: Stage.Empty, crop: Crop.Corn, t: 0 }));
-  Object.assign(world, { food: 50, content: false });
-  prepare(world, body);
-  pass(ROUND);
-  shown.length = drawn.length = undone.length = 0;
-  return far;
-}
-
-type Far = ReturnType<typeof farAway>;
-/** The key goes down for a tick. */
-function press({ hands, pass }: Far, buttons: number): void {
-  // Standing still there is nowhere to dash to.
-  Object.assign(hands, { buttons, mx: buttons & Btn.Dash ? 127 : 0 });
-  pass(1);
-  Object.assign(hands, { buttons: 0, mx: 0 });
-}
 
 const ripe = (w: World): void => void Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Chili });
 const dry = (w: World): void => void Object.assign(w.plots[0], { stage: Stage.Dry, crop: Crop.Chili });
@@ -369,7 +345,7 @@ it('lo rechazado no se lleva los sucesos de otros', () => {
   const own = new OwnDeeds();
   Object.assign(s, { ack: 5, events: [{ type: Ev.Boom, x: 1, y: 2, a: 3, target: 0 }] });
   s.plots[0].stage = Stage.Empty;
-  expect(own.interact(5, PLOT.x, PLOT.y, Crop.Corn, s)).toMatchObject({ deed: Deed.Plant });
+  expect(own.interact(5, PLOT.x, PLOT.y, Crop.Corn, s)).toMatchObject([{ type: Ev.Plant }]);
   expect(own.settle(s, s.players[0])).toEqual([5]);
   expect(s.events).toHaveLength(1);
 });
@@ -470,7 +446,7 @@ describe('la parcela que toca este jugador', () => {
     const { s, own, act } = plant();
     own.forget();
     expect([own.now.deed, own.farm, own.plot(0, s.tick)]).toEqual([Deed.None, null, null]);
-    expect(act(1)).toMatchObject({ deed: Deed.Plant });
+    expect(act(1)).toMatchObject([{ type: Ev.Plant }]);
     own.forget();
     expect(own.settle({ ...s, ack: 9 }, { ...s.players[0], deed: Deed.None })).toEqual([]);
     expect(own.plot(0, s.tick)).toBeNull();

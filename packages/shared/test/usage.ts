@@ -8,6 +8,7 @@ import {
   ENEMIES,
   Ev,
   Nest,
+  OFFERED,
   PEBBLE,
   PLAYER,
   Phase,
@@ -17,6 +18,7 @@ import {
   type Enemy,
   type PlayerInput,
   type Projectile,
+  type UpgradeId,
   type World,
   sec,
 } from '../src/index.ts';
@@ -59,6 +61,8 @@ export interface Usage {
   /** Sap collected, and upgrades taken by each player on average. */
   sap: number;
   upgrades: number;
+  /** Of each upgrade, the part of the players who took it. */
+  took: Readonly<Partial<Record<UpgradeId, number>>>;
   /**
    * Part of the time by day, from 0 to 1, that the players who are standing have been `STILL`: neither walking nor
    * pressing anything. And the part that they do something with someone else who also does, at less than `NEAR`.
@@ -118,6 +122,7 @@ export function measure(w: World): Usage {
     nests: 0,
     sap: 0,
     upgrades: 0,
+    took: {},
     idle: 0,
     idleAtNight: 0,
     together: 0,
@@ -195,6 +200,8 @@ export function measure(w: World): Usage {
     takeUpgrade(id, upgrade);
     const team = [...w.players.values()];
     usage.upgrades = total(team.map(({ upgrades }) => upgrades.length)) / team.length;
+    const took = (which: UpgradeId): number => team.filter((p) => p.upgrades.includes(which)).length / team.length;
+    usage.took = Object.fromEntries(OFFERED.map((which) => [which, took(which)]));
   };
 
   const step = w.step.bind(w);

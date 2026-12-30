@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  BARN,
   Biome,
   Btn,
   CORN_SHOT,
@@ -19,6 +20,7 @@ import {
   computeStats,
   decodeSnapshot,
   encodeSnapshot,
+  runState,
   type EnemyState,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
@@ -73,7 +75,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
       { ...at, id: 903, crop: CROP, life: 9 },
       { ...at, id: 904, crop: Crop.Chili, life: 9 },
     ];
-    w.plots[0] = { stage: Stage.Dry, crop: CROP, t: 0 };
+    w.plots[0] = { stage: Stage.Dry, crop: CROP, t: 0, patience: 1 };
     w.players.get(1)!.crop = NEW;
     Object.assign(w.players.get(0)!.mover, PLOTS[0]);
     const more = { ...at, target: 0 };
@@ -101,7 +103,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect([...b.enemies.keys()]).toEqual([known.id]);
   expect([...b.shots.keys()]).toEqual([902]);
   expect([...b.pickups.keys()]).toEqual([904]);
-  expect(b.plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
+  expect(b.plots[0]).toEqual({ stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false });
   expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
   const of = (type: number, a: number): Act => cardOf({ type, ...at, a, target: 0 });
   expect(new Set(deaths.map(String))).toEqual(new Set([[EnemyKind.Tick, at.x, at.y].join()]));
@@ -237,11 +239,11 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   expect([f.x, f.y].map(Math.round)).toEqual([PLOTS[0].x, PLOTS[0].y]);
   expect(f.aim).toBeCloseTo(Math.atan2(-PLOTS[0].y, 50 - PLOTS[0].x));
   expect(hints.at(-1)).toBe('E · Plantar chile');
-  w.plots[0] = { stage: Stage.Dry, crop: Crop.Corn, t: 0 };
+  w.plots[0] = { stage: Stage.Dry, crop: Crop.Corn, t: 0, patience: 1 };
   deliver(4);
   expect(hints.at(-1)).toBe('E · Regar maíz');
   expect(tight.at(-1)).toBe(false);
-  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0 };
+  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1 };
   deliver(4);
   // The store starts full.
   expect(hints.at(-1)).toBe('E · Cosechar maíz · al suelo: no cabe');
@@ -253,13 +255,34 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   w.stock[Crop.Chili] = 1;
   deliver(4);
   expect(hints.at(-1)).toBe('E · Cosechar maíz');
-  w.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0 };
+  w.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1 };
   deliver(4);
   expect(hints.at(-1)).toBe('E · ¡Arrancar maíz ya! (doble)');
   w.stock[Crop.Chili] = 6;
   deliver(4);
   expect(hints.at(-1)).toBe('E · ¡Arrancar maíz ya! (doble) · caben 4 de 6');
   expect(tight.at(-1)).toBe(true);
+  // With the upgrades of whoever looks, and not with those of the other player.
+  const upgraded = (id: number, stage: number, chilli = 0): string => {
+    for (const p of w.players.values())
+      p.upgrades = p.id === id ? [Upgrade.GoodHand, Upgrade.Patience, Upgrade.BigRation] : [];
+    game.updateRun(runState(w, 0));
+    w.plots[0] = { stage, crop: Crop.Corn, t: 0, patience: 1 };
+    w.stock.fill(0);
+    w.stock[Crop.Chili] = chilli;
+    deliver(4);
+    return hints.at(-1)!;
+  };
+  expect(upgraded(1, Stage.Restless)).toBe('E · ¡Arrancar maíz ya! (triple)');
+  expect(upgraded(0, Stage.Restless)).toBe('E · ¡Arrancar maíz ya! (doble)');
+  // Twice as much still fits, and three times does not.
+  expect(upgraded(1, Stage.Restless, BARN - 7)).toBe('E · ¡Arrancar maíz ya! (triple) · caben 7 de 9');
+  expect(tight.at(-1)).toBe(true);
+  expect(upgraded(0, Stage.Restless, BARN - 7)).toBe('E · ¡Arrancar maíz ya! (doble)');
+  expect(tight.at(-1)).toBe(false);
+  expect(upgraded(1, Stage.Dry)).toBe('E · Regar maíz: inquieta 9 s');
+  expect(upgraded(0, Stage.Dry)).toBe('E · Regar maíz');
+  w.stock[Crop.Chili] = 6;
   // At the mouth, nothing on the ground is offered.
   Object.assign(mover, { x: MOUTH.x, y: MOUTH.y });
   deliver(30);

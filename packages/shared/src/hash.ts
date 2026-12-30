@@ -167,7 +167,7 @@ const world = record<World>({
       offer: list(number),
     }),
   ),
-  plots: list(record({ stage: number, crop: number, t: number })),
+  plots: list(record({ stage: number, crop: number, t: number, patience: number })),
   enemies: list(
     record({
       id: number,

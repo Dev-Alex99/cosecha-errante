@@ -80,6 +80,9 @@ export const SOUND_NAMES = [
   'pierce',
   'beastPleased',
   'beastSigh',
+  'cradle',
+  'bounty',
+  'feast',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

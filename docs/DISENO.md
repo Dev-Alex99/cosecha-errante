@@ -93,18 +93,22 @@ Todos los días se jugaban igual. Cada día de viaje tendrá su bioma, que cambi
 - **Todavía no sale en las partidas:** hasta que cada bioma tenga su paisaje, todas van por el bosque (`ROUTE`, en `config.ts`).
 
 ## Savia: elegir una mejora de tres
-Dejar que una planta despierte costaba caro y no daba nada más que lo que soltaba. Ahora cada planta despierta que muere, la mate quien la mate, deja una savia que vuela sola al corazón y es de todo el equipo. Al llegar a 2, a 5 y a 9, cada jugador elige una mejora para sí:
+Dejar que una planta despierte costaba caro y no daba nada más que lo que soltaba. Ahora cada planta despierta que muere, la mate quien la mate, deja una savia que vuela sola al corazón y es de todo el equipo. Al llegar a 2, a 5 y a 9, cada jugador elige una mejora para sí, entre tres distintas. Hay seis, tres armas y tres de granja, y en cada oferta hay al menos una de cada clase mientras queden:
 
 | Mejora | Qué cambia |
 |---|---|
 | Grano duro | Los cuatro granos del centro de la ráfaga atraviesan al primero que tocan y dan al siguiente con un cuarto del daño y del empuje. En los nidos rebotan igual |
 | Brasa larga | El chile quema 3 s y no 2 |
 | Pulpa pesada | La calabaza alcanza un 20% más lejos |
+| Buena mano | Arrancar una planta inquieta da el triple y no el doble |
+| Paciencia | Lo que riegas aguanta inquieto 9 s y no 6 |
+| Ración generosa | Lo que das a la bestia alimenta un 30% más |
 
 - **La partida no se detiene.** Un aviso dice que hay una mejora esperando, también a quien entra a mitad. Con Q se abren las cartas, con las teclas de los cultivos se elige, y con Q o Escape se cierran sin elegir. La oferta espera y no cambia. Escape cierra primero las cartas; el siguiente abre la pausa.
 - **Las cartas no quitan el arma de las manos.** Se dispara a través de ellas. Con el ratón solo se elige al pulsar en el número o en el dibujo, nunca al llegar con el botón ya pulsado, y el botón derecho usa el cultivo como siempre. La tecla que elige no cambia además de cultivo si se pulsa dos veces seguidas.
 - **La primera savia de la partida se explica:** de dónde sale y para qué sirve. Cada savia se cuenta cuando se ve morir la planta.
-- **La siguiente elección ofrece lo que queda:** dos y luego una. Quien entra a mitad elige tantas como haya abierto el equipo; quien se va y vuelve conserva las suyas.
+- **Las de granja valen solo para lo que hace quien las eligió,** y se ven cuando actúan. Paciencia teje un cesto de mimbre alrededor de lo que riega, que todos distinguen y que dura hasta que la planta se va; Buena mano abre una flor y saltan tres frutos; con Ración generosa vuelan tres y la bestia los muerde con jugo. Las pistas junto a la parcela y a la boca dicen los números de quien mira.
+- **La siguiente elección ofrece otras tres,** sin las que ya tiene. Quien entra a mitad elige tantas como haya abierto el equipo; quien se va y vuelve conserva las suyas.
 - **No pide jugar mal.** Dejando despertar todo a propósito se tienen las tres mejoras antes, y aun así se gana mucho menos que cosechando a tiempo.
 
 **Dificultad.** La normal es la de las pruebas con personas; en la alta, las noches son × 1 / 4,1 / 4,7 / 5,8. Se elige antes de zarpar y, al acabar, para la siguiente travesía; en una sala, quien lleva más tiempo en ella, y los demás ven cuál es y quién la elige. Con `?dificultad=alta` en la dirección, quien crea la sala o juega solo la encuentra ya elegida.
@@ -138,7 +142,7 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 - 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-día-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
 - **Bifurcaciones:** cada amanecer el equipo vota por cuál de dos biomas seguir.
 - **Ganar** exige superar la última noche, con su jefe.
-- **Mutaciones:** más mejoras entre las que ofrece la savia, también de granja.
+- **Mutaciones:** más mejoras entre las que ofrece la savia.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.
 - Partida objetivo: 25-35 minutos. La del prototipo dura unos 6.

@@ -100,7 +100,7 @@ it('otra travesía con menos gente solo enseña los bancales de quienes la juega
 
 it('no pinta más parcelas de las que tienen sitio', () => {
   const s = decodeSnapshot(encodeSnapshot(new World(1)));
-  const extra = { stage: Stage.Ripe, crop: Crop.Corn, progress: 0 };
+  const extra = { stage: Stage.Ripe, crop: Crop.Corn, progress: 0, patient: false };
   while (s.plots.length <= PLOTS.length) s.plots.push(extra);
   expect(onlyKnown(s).plots).toHaveLength(PLOTS.length);
 });

@@ -31,7 +31,7 @@ vi.mock('../src/sound/audio.ts', () => ({
   prepare() {},
 }));
 
-const { HardGrain, LongEmber, HeavyPulp } = Upgrade;
+const { HardGrain, LongEmber, HeavyPulp, GoodHand, Patience, BigRation } = Upgrade;
 const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState => ({
   difficulty: Difficulty.Normal,
   biome: Biome.Forest,
@@ -49,6 +49,9 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [HardGrain, 'Grano duro', 'Cuatro granos atraviesan a quien dan y hieren algo al siguiente'],
     [LongEmber, 'Brasa larga', 'El chile quema 3 s y no 2'],
     [HeavyPulp, 'Pulpa pesada', 'La calabaza alcanza un 20% más lejos'],
+    [GoodHand, 'Buena mano', 'Arrancar una planta inquieta te da el triple y no el doble'],
+    [Patience, 'Paciencia', 'Lo que riegas aguanta inquieto 9 s y no 6'],
+    [BigRation, 'Ración generosa', 'Lo que das a la bestia alimenta un 30% más'],
   ]);
   for (const id of OFFERED) expect(Object.keys(UPGRADE_CARDS)).toContain(String(id));
   expect(new Set(OFFERED.map((id) => UPGRADES[id].name)).size).toBe(OFFERED.length);

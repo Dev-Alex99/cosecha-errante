@@ -1,5 +1,17 @@
 import { expect, it } from 'vitest';
-import { BARN, CHILI_CONE, Crop, EnemyKind, Ev, Stage, type EnemyView, type Snapshot } from '@ce/shared';
+import {
+  BARN,
+  CHILI_CONE,
+  Crop,
+  EnemyKind,
+  Ev,
+  Stage,
+  Upgrade,
+  computeStats,
+  type EnemyView,
+  type Snapshot,
+  type UpgradeId,
+} from '@ce/shared';
 import {
   SAP_NEWS,
   alarmText,
@@ -52,12 +64,18 @@ it('antes de cosechar dice lo que no cabe', () => {
 });
 
 it('junto a una parcela dice qué hará la tecla allí', () => {
-  const says = (stage: number, stock = [0, 0, 0]): string => plotText({ stage, crop: Crop.Corn }, stock, 'chile');
+  const says = (stage: number, stock = [0, 0, 0], mine: UpgradeId[] = []): string =>
+    plotText({ stage, crop: Crop.Corn }, stock, 'chile', computeStats(mine));
   expect(says(Stage.Empty)).toBe('E · Plantar chile');
   expect(says(Stage.Dry)).toBe('E · Regar maíz');
   expect(says(Stage.Ripe)).toBe('E · Cosechar maíz');
   expect(says(Stage.Restless)).toBe('E · ¡Arrancar maíz ya! (doble)');
   expect(says(Stage.Restless, [BARN - 4, 0, 0])).toBe('E · ¡Arrancar maíz ya! (doble) · caben 4 de 6');
+  // It counts with what whoever looks gets out of it.
+  expect(says(Stage.Restless, [BARN - 7, 0, 0], [Upgrade.GoodHand])).toBe(
+    'E · ¡Arrancar maíz ya! (triple) · caben 7 de 9',
+  );
+  expect(says(Stage.Dry, [0, 0, 0], [Upgrade.Patience])).toBe('E · Regar maíz: inquieta 9 s');
 });
 
 it('junto a un nido cerrado dice qué lo abre, solo de día', () => {

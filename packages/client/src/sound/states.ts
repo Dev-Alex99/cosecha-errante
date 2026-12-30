@@ -2,6 +2,7 @@ import { DT, ENEMIES, PLOTS, Phase, type EnemyView, type PlotView, type Snapshot
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, STEP } from '../entities/beast.ts';
 import { growthOf, soundOf } from '../entities/card.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
+import { CRADLE } from '../entities/upgrades/patience.ts';
 import { victimOf } from '../entities/victim.ts';
 import { PLAYER_CARDS, bearingOf } from '../entities/player.ts';
 import {
@@ -87,6 +88,7 @@ export class StateSounds {
   private readonly players = new Known();
   private readonly enemies = new Known();
   private readonly plots = new Known();
+  private readonly cradles = new Known();
   private readonly shots = new Known();
   private readonly beast = new Known();
   private readonly journey = new Known();
@@ -185,10 +187,12 @@ export class StateSounds {
   private updatePlots(plots: readonly PlotView[]): void {
     for (let i = 0; i < plots.length; i++) {
       const growth = growthOf(plots[i]);
+      if (plots[i].patient && this.cradles.starts(i, 'woven') && this.rooted) play(CRADLE.sound, PLOTS[i]);
       if (growth === null || !this.plots.starts(i, growth) || !this.rooted) continue;
       play(CROP_CARDS[plots[i].crop].sounds[growth], PLOTS[i]);
     }
     this.plots.sweep();
+    this.cradles.sweep();
     this.rooted = true;
   }
 

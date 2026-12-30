@@ -29,7 +29,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '14 78484a3ec7c6';
+const EXPECTED = '15 dd74cb2522fc';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -70,6 +70,7 @@ function sample(): World {
   Object.assign(w, { food: 33, haste: BEAST.hasteMax / 2, distance: BEAST.journey / 4, sap: 3, stock: [500, 11, 12] });
   w.biome = Biome.Ice;
   w.plots.forEach((plot, i) => Object.assign(plot, { stage: i % 2 ? Stage.Dry : Stage.Empty, crop: i % 3 }));
+  Object.assign(w.plots[4], { stage: Stage.Growing, patience: 1.5 });
   const enemy = { id: 401, kind: KIND, x: 30, y: 40, hp: 1, maxHp: 4, state: 'two', age: 21, hurt: 0, burn: 1 };
   w.enemies = [{ ...enemy, cooldown: 0, brood: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 }];
   w.projectiles = [

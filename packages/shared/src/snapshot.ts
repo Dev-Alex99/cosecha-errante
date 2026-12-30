@@ -52,6 +52,8 @@ export interface PlotView {
   stage: number;
   crop: CropKind;
   progress: number;
+  /** It will stay restless for longer: whoever watered it has the upgrade. */
+  patient: boolean;
 }
 
 /** Todo lo que se ve en un momento. Cada uno es completo: no hay deltas que se puedan desincronizar. */
@@ -184,6 +186,8 @@ export function encodeSnapshot(w: World): Uint8Array {
   for (const pl of w.plots) {
     out.put(pl.stage, STAGE);
     out.put(pl.crop, CROP);
+    // What woke up or was eaten leaves nothing behind.
+    out.put(pl.stage >= Stage.Growing && pl.patience > 1 ? 1 : 0, 1);
     u8(pl.stage >= Stage.Growing ? Math.round((pl.t / stageTicks(pl.stage, pl.crop)) * 255) : 0);
   }
   listWithIds(w.enemies, (e) => {
@@ -305,7 +309,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     });
   }
   for (let n = take(PLOT_COUNT); n > 0; n--) {
-    s.plots.push({ stage: take(STAGE), crop: take(CROP) as CropKind, progress: u8() / 255 });
+    const [stage, crop, patient] = [take(STAGE), take(CROP) as CropKind, flag()];
+    s.plots.push({ stage, crop, patient, progress: u8() / 255 });
   }
   s.enemies = listWithIds((id) => {
     const kind = take(KIND) as EnemyKind;

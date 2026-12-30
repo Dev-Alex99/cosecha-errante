@@ -131,6 +131,8 @@ export interface NestDef<State extends string = string> extends EnemyBase<State>
 
 export interface UpgradeDef {
   name: string;
+  /** What it helps with. While there are some left of each, an offer brings both. */
+  family: 'weapon' | 'farm';
   /** What each statistic of the player is multiplied by. */
   stats: Partial<PlayerStats>;
 }

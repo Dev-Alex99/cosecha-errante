@@ -55,13 +55,13 @@ function plantAll(w: World): void {
       const total = stage === Stage.Growing ? def.grow : stage === Stage.Ripe ? def.ripe : def.restless;
       const plot = row * CROPS.length + crop;
       // With more crops than fit, scenarios.test.ts asks for another way to show them.
-      if (plot < w.plots.length) w.plots[plot] = { stage, crop, t: Math.round(total * age) };
+      if (plot < w.plots.length) w.plots[plot] = { stage, crop, t: Math.round(total * age), patience: 1 };
     }
   });
 }
 
 function ripenAll(w: World): void {
-  w.plots.forEach((plot, i) => Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0 }));
+  w.plots.forEach((plot, i) => Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0, patience: 1 }));
 }
 
 function fillStore(w: World): void {
@@ -128,9 +128,12 @@ export const SCENARIOS = {
     },
   },
 
-  /** By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. */
+  /**
+   * By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. With this
+   * seed, the heavy pulp is the first card.
+   */
   savia: {
-    seed: 7,
+    seed: 9,
     players: 1,
     setUp: (w) => {
       w.start();
@@ -160,6 +163,44 @@ export const SCENARIOS = {
   },
 
   /**
+   * Whoever has the three of the farm, among plants that they watered and one that they did not, of each stage. Next to
+   * them there is one to water and one to pull out, and the mouth is not far. Night falls after 10 seconds.
+   */
+  'mejoras-granja': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.clock = DAY_TICKS - sec(10);
+      Object.assign(w, { enemies: [], food: 40 });
+      w.stock.splice(0, w.stock.length, 2, 1, 1);
+      const me = w.players.get(0)!;
+      me.upgrades = [Upgrade.GoodHand, Upgrade.Patience, Upgrade.BigRation];
+      const { patience } = w.statsOf(0);
+      const { Dry, Growing, Ripe, Restless } = Stage;
+      for (const [plot, stage, crop, age, own] of [
+        [0, Restless, Crop.Corn, 0, 1],
+        [1, Restless, Crop.Corn, 0, patience],
+        [2, Ripe, Crop.Chili, 0.2, patience],
+        [3, Restless, Crop.Pumpkin, 0, patience],
+        [4, Dry, Crop.Corn, 0, 1],
+        [5, Restless, Crop.Corn, 0, patience],
+        [6, Growing, Crop.Corn, 0.1, patience],
+        [7, Growing, Crop.Chili, 0.6, patience],
+        [8, Growing, Crop.Chili, 0.6, 1],
+        [9, Ripe, Crop.Corn, 0.2, 1],
+        [10, Ripe, Crop.Corn, 0.2, patience],
+        [11, Ripe, Crop.Pumpkin, 0.2, patience],
+      ] as const) {
+        const { grow, ripe, restless } = CROPS[crop];
+        const t = Math.round((stage === Growing ? grow : stage === Ripe ? ripe : restless) * age);
+        w.plots[plot] = { stage, crop, t, patience: own };
+      }
+      place(w, 0, PLOTS[4].x + 2, PLOTS[4].y + 14);
+    },
+  },
+
+  /**
    * What scarcity must make clear: a full store, a restless plant that does not fit in it, a harvest on the ground of
    * which a part is about to disappear, and an awakened plant nobody attends on its way to the heart.
    */
@@ -172,7 +213,7 @@ export const SCENARIOS = {
       fillStore(w);
       const [ripe] = PLOTS;
       place(w, 0, ripe.x, ripe.y + 14);
-      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0 };
+      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1 };
       for (let i = 0; i < 6; i++)
         w.dropPickup(i % CROPS.length === 0 ? Crop.Corn : Crop.Chili, ripe.x - 40, ripe.y + 30);
       w.pickups.forEach((pickup, i) => (pickup.life = i % 2 ? PICKUP.life : sec(4)));

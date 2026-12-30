@@ -42,9 +42,12 @@ import {
   type UpgradeId,
 } from './ids.ts';
 import { pebble } from './sling.ts';
+import { bigRation } from './upgrades/big-ration.ts';
+import { goodHand } from './upgrades/good-hand.ts';
 import { hardGrain } from './upgrades/hard-grain.ts';
 import { heavyPulp } from './upgrades/heavy-pulp.ts';
 import { longEmber } from './upgrades/long-ember.ts';
+import { patience } from './upgrades/patience.ts';
 import { trial } from './upgrades/trial.ts';
 
 export * from './defs.ts';
@@ -115,6 +118,9 @@ export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
   [Upgrade.HardGrain]: hardGrain,
   [Upgrade.LongEmber]: longEmber,
   [Upgrade.HeavyPulp]: heavyPulp,
+  [Upgrade.GoodHand]: goodHand,
+  [Upgrade.Patience]: patience,
+  [Upgrade.BigRation]: bigRation,
   [Upgrade.Trial]: trial,
 };
 export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {

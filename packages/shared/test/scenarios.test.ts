@@ -6,14 +6,16 @@ import {
   Crop,
   ENEMIES,
   EnemyKind,
+  Ev,
   MAX_ENEMIES,
   MAX_PLAYERS,
-  OFFERED,
   PLAYER,
   PLOTS,
   Phase,
+  SAP,
   Stage,
   TICK_RATE,
+  UPGRADES,
   decodeSnapshot,
   encodeSnapshot,
   sec,
@@ -115,7 +117,26 @@ describe('escenarios', () => {
     const { x, y } = w.enemies[0];
     w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y, buttons: Btn.Fire, crop: 0 });
     for (let i = 0; i < TICK_RATE; i++) w.step();
-    expect(me.offer).toEqual(OFFERED);
+    expect(me.offer).toHaveLength(SAP.choices);
+  });
+
+  it('en mejoras-granja hay plantas pacientes y de las otras en cada edad, y al lado una que regar y otra que arrancar', () => {
+    const w = buildWorld(SCENARIOS['mejoras-granja']),
+      me = w.players.get(0)!;
+    expect(me.upgrades.map((id) => UPGRADES[id].family)).toEqual(['farm', 'farm', 'farm']);
+    for (const stage of [Stage.Growing, Stage.Ripe, Stage.Restless]) {
+      const kinds = w.plots.filter((plot) => plot.stage === stage).map(({ patience }) => patience > 1);
+      expect(new Set(kinds)).toEqual(new Set([true, false]));
+    }
+    const press = (): void => {
+      me.interactCd = 0;
+      w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: 0 });
+    };
+    press();
+    expect(w.plots[4]).toMatchObject({ stage: Stage.Growing, patience: w.statsOf(0).patience });
+    me.mover.x += 24;
+    press();
+    expect(w.events.map(({ type }) => type)).toContain(Ev.Bounty);
   });
 
   it('en grano-duro, una ráfaga hiere a los de delante y a alguno de los de detrás', () => {

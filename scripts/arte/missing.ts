@@ -16,6 +16,7 @@ import {
   UPGRADE_CARDS,
   type OfferedId,
 } from '../../packages/client/src/entities/index.ts';
+import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BED } from '../../packages/client/src/entities/land.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
 import { FLOWERS, VIGOR } from '../../packages/client/src/entities/land.ts';
@@ -104,6 +105,7 @@ export function looks(): Look[] {
     add('Mejoras', UPGRADES[Number(name) as OfferedId].name, [icon]);
   add('Mejoras', 'upgraded', ofAct(UPGRADED));
   add('Mejoras', 'sap', ['sap.drop']);
+  add('Mejoras', 'cradle', [CRADLE.woven, CRADLE.still, CRADLE.holds, CRADLE.opens]);
   each('Corazón', heart.clips);
   each('Bestia', BEAST_CLIPS);
   each('Bestia', BEAST_GESTURES);

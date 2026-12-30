@@ -15,10 +15,12 @@ import {
   unitsOf,
   type BiomeId,
   type GameEvent,
+  type PlayerStats,
   type PlotView,
   type Snapshot,
 } from '@ce/shared';
 import { ENEMY_CARDS } from './entities/index.ts';
+import { TIMES } from './entities/upgrades/good-hand.ts';
 import { keyName } from './input.ts';
 
 // What the rules ask the player to notice, in words.
@@ -54,14 +56,24 @@ export function spillText(units: number, stock: readonly number[]): string {
   return room === 0 ? ' · al suelo: no cabe' : ` · caben ${room} de ${units}`;
 }
 
-/** Next to a plot, with that crop in the hand. */
-export function plotText(plot: Pick<PlotView, 'stage' | 'crop'>, stock: readonly number[], inHand: string): string {
+/** Next to a plot, with that crop in the hand and for whoever has those statistics. */
+export function plotText(
+  plot: Pick<PlotView, 'stage' | 'crop'>,
+  stock: readonly number[],
+  inHand: string,
+  stats: PlayerStats,
+): string {
   const key = keyName('interact'),
-    crop = CROPS[plot.crop].name.toLowerCase();
+    { name, restless } = CROPS[plot.crop],
+    crop = name.toLowerCase();
   if (plot.stage === Stage.Empty) return `${key} · Plantar ${inHand}`;
-  if (plot.stage === Stage.Dry) return `${key} · Regar ${crop}`;
-  const what = plot.stage === Stage.Restless ? `¡Arrancar ${crop} ya! (doble)` : `Cosechar ${crop}`;
-  return `${key} · ${what}${spillText(unitsOf(plot), stock)}`;
+  if (plot.stage === Stage.Dry) {
+    const lasts = Math.round((restless * stats.patience) / TICK_RATE);
+    return `${key} · Regar ${crop}${stats.patience > 1 ? `: inquieta ${lasts} s` : ''}`;
+  }
+  const { restlessYield } = stats,
+    what = plot.stage === Stage.Restless ? `¡Arrancar ${crop} ya! (${TIMES[restlessYield]})` : `Cosechar ${crop}`;
+  return `${key} · ${what}${spillText(unitsOf(plot, stats), stock)}`;
 }
 
 /** For whoever sees the first one of the game: where it came from and what it is for. */

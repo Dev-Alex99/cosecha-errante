@@ -1,4 +1,16 @@
-import { DT, GameHost, decodeInput, encodeInput, type Player, type PlayerInput } from '@ce/shared';
+import {
+  Btn,
+  Crop,
+  DT,
+  GameHost,
+  PLOTS,
+  Stage,
+  decodeInput,
+  encodeInput,
+  type Player,
+  type PlayerInput,
+  type World,
+} from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { Game } from '../src/game.ts';
 import type { Hud } from '../src/hud.ts';
@@ -9,6 +21,8 @@ import type { View } from '../src/render/view.ts';
 
 /** What the network takes each way, in ticks: 200 ms, so that there are always inputs without an answer. */
 export const DELAY = 6;
+/** What it takes to go, to come back and to be drawn. */
+export const ROUND = 2 * DELAY + 8;
 export interface Spot {
   x: number;
   y: number;
@@ -120,4 +134,26 @@ export function farAway({ mates = 0 } = {}) {
     reached,
     pass,
   };
+}
+
+/** A quiet game in which that player stands on a plot, and the network has already told it. */
+export function standing(prepare: (w: World, body: Player) => void = () => {}, mates = 0) {
+  const far = farAway({ mates });
+  const { world, body, shown, drawn, undone, pass } = far;
+  Object.assign(body.mover, PLOTS[0]);
+  world.plots.forEach((plot) => Object.assign(plot, { stage: Stage.Empty, crop: Crop.Corn, t: 0 }));
+  Object.assign(world, { food: 50, content: false });
+  prepare(world, body);
+  pass(ROUND);
+  shown.length = drawn.length = undone.length = 0;
+  return far;
+}
+
+export type Far = ReturnType<typeof farAway>;
+/** The key goes down for a tick. */
+export function press({ hands, pass }: Far, buttons: number): void {
+  // Standing still there is nowhere to dash to.
+  Object.assign(hands, { buttons, mx: buttons & Btn.Dash ? 127 : 0 });
+  pass(1);
+  Object.assign(hands, { buttons: 0, mx: 0 });
 }

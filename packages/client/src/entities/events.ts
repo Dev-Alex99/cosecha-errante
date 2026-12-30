@@ -1,8 +1,11 @@
-import { Ev, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
+import { Ev, MOUTH, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
 import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
+import type { Flash } from '../render/lights.ts';
+
+const BOUNTY_FLASH: Flash = { radius: 46, color: 0xffe28a, night: 0.8, halo: 0.2, up: 4, seconds: 0.4 };
 
 type EventKind = (typeof Ev)[keyof typeof Ev];
 
@@ -12,6 +15,11 @@ export const ENDINGS: Readonly<Partial<Record<EventKind, Ending>>> = {
   [Ev.Eaten]: 'eaten',
   [Ev.Awaken]: 'awaken',
 };
+/** Those that a generous ration throws besides the usual one, which `given` throws: a bit before and after it. */
+const EXTRA = [
+  { back: 9, vy: -122 },
+  { back: -7, vy: -64 },
+];
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
 /** All of them but the blows an enemy takes, its death and what the beast eats, which are in the card of each one. */
@@ -73,6 +81,24 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
     show: null,
     clip: 'event.pickup',
     sound: 'pickup',
+  },
+  // With the harvest, whose fruit goes up: these go to its sides, and there are three.
+  [Ev.Bounty]: {
+    show(fx, x, y, crop) {
+      for (const side of [-1, 1]) fx.add(fruit(crop), x, y - 8, { vx: side * 62, vy: -54, g: 110, life: 0.62 });
+      fx.flash(x, y, BOUNTY_FLASH);
+    },
+    clip: 'bounty.bloom',
+    sound: 'bounty',
+  },
+  // With what the beast eats: its mouth shuts on all of it at once.
+  [Ev.Feast]: {
+    show(fx, _x, _y, crop) {
+      for (const { back, vy } of EXTRA)
+        fx.add(fruit(crop), MOUTH.x + 26 - back, -6, { vx: 290, vy, g: 520, life: 0.43 });
+    },
+    clip: 'feast.bite',
+    sound: 'feast',
   },
 };
 

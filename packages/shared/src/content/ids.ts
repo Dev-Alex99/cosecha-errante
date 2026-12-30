@@ -36,6 +36,14 @@ export type ShotKind = (typeof Shot)[keyof typeof Shot];
 export const Biome = { Forest: 0, Volcano: 1, Ice: 2 } as const;
 export type BiomeId = (typeof Biome)[keyof typeof Biome];
 
-/** What a player takes during a game. Free from 3; the last one is only for the tests. */
-export const Upgrade = { HardGrain: 0, LongEmber: 1, HeavyPulp: 2, Trial: 255 } as const;
+/** What a player takes during a game. Free from 6; the last one is only for the tests. */
+export const Upgrade = {
+  HardGrain: 0,
+  LongEmber: 1,
+  HeavyPulp: 2,
+  GoodHand: 3,
+  Patience: 4,
+  BigRation: 5,
+  Trial: 255,
+} as const;
 export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];

@@ -152,16 +152,17 @@ const firstOf = ({ layers }: ClipArt): Texture =>
 /** Its place in the picture, in whole pixels. */
 const placeOf = ({ frame: { x, y, width, height } }: Texture) => [x - INSIDE, y - INSIDE, width, height] as const;
 
-function cut(sheet: HTMLImageElement, from: Texture): HTMLCanvasElement {
+function cut(sheet: HTMLImageElement, from: Texture, how?: CanvasRenderingContext2DSettings): HTMLCanvasElement {
   const [x, y, width, height] = placeOf(from);
-  const [c, g] = canvas(width, height);
+  const [c, g] = canvas(width, height, how);
   g.drawImage(sheet, x, y, width, height, 0, 0, width, height);
   return c;
 }
 
 function stampOf(sheet: HTMLImageElement, { texture: from, ax, ay }: Frame): Stamp {
   const { width, height } = from.frame;
-  const { data } = cut(sheet, from).getContext('2d')!.getImageData(0, 0, width, height);
+  const picture = cut(sheet, from, { willReadFrequently: true });
+  const { data } = picture.getContext('2d')!.getImageData(0, 0, width, height);
   return { picture: { width, height, data }, left: -ax * width, top: -ay * height };
 }
 

@@ -263,6 +263,25 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(text).toContain('consola.log (1 errores)');
   });
 
+  it.concurrent('a biome arrives without waiting for the graphics card to read what it has drawn', async () => {
+    const spied = join(OUT, 'dist-reads');
+    cpSync(dist, spied, { recursive: true });
+    const index = join(spied, 'index.html');
+    const spy = `<script>{
+      const { prototype } = CanvasRenderingContext2D, read = prototype.getImageData;
+      prototype.getImageData = function (...where) {
+        // Pixi looks at what the browser can do before there is a game.
+        if (window.__ce) console.log('reads from ' + (this.getContextAttributes().willReadFrequently ? 'memory' : 'the card'));
+        return read.apply(this, where);
+      };
+    }</script></head>`;
+    writeFileSync(index, readFileSync(index, 'utf8').replace('</head>', spy));
+    const { dir } = await play('reads', 'captura', { dist: spied, open: sharedBrowser });
+    const said = readFileSync(join(dir, 'consola.log'), 'utf8');
+    expect(said).toContain('reads from memory');
+    expect(said).not.toContain('reads from the card');
+  });
+
   it.concurrent('fails when the server throws, and still leaves a picture and nothing running', async () => {
     const scenario: Scenario = {
       ...SCENARIOS.granja,

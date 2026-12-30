@@ -3,11 +3,12 @@ import type { Picture } from './pixels.ts';
 
 export type Img = HTMLCanvasElement;
 
-export function canvas(w: number, h: number): [Img, CanvasRenderingContext2D] {
+/** With `willReadFrequently` it stays away from the graphics card: reading from there waits for all it has to draw. */
+export function canvas(w: number, h: number, how?: CanvasRenderingContext2DSettings): [Img, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  return [c, c.getContext('2d')!];
+  return [c, c.getContext('2d', how)!];
 }
 
 export function paint(a: Drawing): Img {

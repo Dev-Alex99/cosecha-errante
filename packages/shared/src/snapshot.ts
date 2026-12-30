@@ -1,5 +1,5 @@
 import { BitReader, BitWriter } from './bits.ts';
-import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, PLOTS, Stage } from './config.ts';
+import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, Stage } from './config.ts';
 import { CROPS, ENEMIES, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
 import { Deed, Ev, NO_OWNER, type GameEvent } from './entities.ts';
 import type { Mover } from './movement.ts';
@@ -89,6 +89,8 @@ const KIND = 5;
 const STATE = 5;
 const CROP = 4;
 const STAGE = 3;
+/** How many plots there are. */
+const PLOT_COUNT = 5;
 const PLACE = 14;
 const SHOT_PLACE = 15;
 const OWNER = 3;
@@ -177,6 +179,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(p.deedCrop, CROP);
     u8(Math.min(255, w.tick - p.deedAt));
   }
+  out.put(w.plots.length, PLOT_COUNT);
   for (const pl of w.plots) {
     out.put(pl.stage, STAGE);
     out.put(pl.crop, CROP);
@@ -299,7 +302,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       ...lastDeed(take(4), take(CROP), u8()),
     });
   }
-  for (let i = 0; i < PLOTS.length; i++) {
+  for (let n = take(PLOT_COUNT); n > 0; n--) {
     s.plots.push({ stage: take(STAGE), crop: take(CROP) as CropKind, progress: u8() / 255 });
   }
   s.enemies = listWithIds((id) => {

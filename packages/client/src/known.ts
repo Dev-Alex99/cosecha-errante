@@ -1,4 +1,16 @@
-import { Crop, Deed, ENEMIES, Ev, SHOTS, Stage, isCrop, isUpgrade, type RunState, type Snapshot } from '@ce/shared';
+import {
+  Crop,
+  Deed,
+  ENEMIES,
+  Ev,
+  PLOTS,
+  SHOTS,
+  Stage,
+  isCrop,
+  isUpgrade,
+  type RunState,
+  type Snapshot,
+} from '@ce/shared';
 
 const DEEDS: ReadonlySet<number> = new Set(Object.values(Deed));
 const EVENTS: ReadonlySet<number> = new Set(Object.values(Ev));
@@ -25,6 +37,7 @@ export function onlyKnown(s: Snapshot): Snapshot {
     if (!isCrop(p.crop)) p.crop = Crop.Corn;
     if (!(DEEDS.has(p.deed) && isCrop(p.deedCrop))) Object.assign(p, { deed: Deed.None, deedCrop: Crop.Corn });
   }
+  s.plots.splice(PLOTS.length);
   for (const p of s.plots) if (!isCrop(p.crop)) Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0 });
   s.events = s.events.filter(({ type, a, target }) => {
     if (type === Ev.Kill) return a in ENEMIES;

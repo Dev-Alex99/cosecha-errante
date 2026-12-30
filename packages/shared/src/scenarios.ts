@@ -15,6 +15,7 @@ import {
   sec,
 } from './config.ts';
 import { CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
+import { openPlots } from './systems/plots.ts';
 import { World } from './world.ts';
 
 /**
@@ -33,6 +34,12 @@ function place(w: World, id: number, x: number, y: number): void {
   m.y = y;
 }
 
+/** With the beds of that team already there: otherwise they open in the first tick, and that is what is seen. */
+function startWithBeds(w: World): void {
+  w.start();
+  openPlots(w);
+}
+
 /** One bed per stage and one of its plots per crop, so that a single picture shows every plant. */
 function plantAll(w: World): void {
   const rows: { stage: number; age: number }[] = [
@@ -47,7 +54,7 @@ function plantAll(w: World): void {
       const total = stage === Stage.Growing ? def.grow : stage === Stage.Ripe ? def.ripe : def.restless;
       const plot = row * CROPS.length + crop;
       // With more crops than fit, scenarios.test.ts asks for another way to show them.
-      if (plot < PLOTS.length) w.plots[plot] = { stage, crop, t: Math.round(total * age) };
+      if (plot < w.plots.length) w.plots[plot] = { stage, crop, t: Math.round(total * age) };
     }
   });
 }
@@ -190,7 +197,7 @@ export const SCENARIOS = {
     seed: 7,
     players: 4,
     setUp: (w) => {
-      w.start();
+      startWithBeds(w);
       fallNight(w, 2, sec(5));
       fillStore(w);
       ripenAll(w);
@@ -221,7 +228,7 @@ export const SCENARIOS = {
     seed: 7,
     players: 4,
     setUp: (w) => {
-      w.start();
+      startWithBeds(w);
       fallNight(w, 2, 0);
       place(w, 0, 32, 24);
       place(w, 1, 56, 24);
@@ -238,7 +245,7 @@ export const SCENARIOS = {
     seed: 7,
     players: 2,
     setUp: (w) => {
-      w.start();
+      startWithBeds(w);
       w.clock = sec(20);
       fillStore(w);
       w.enemies = [];
@@ -292,7 +299,7 @@ export const SCENARIOS = {
     seed: 7,
     players: 4,
     setUp: (w) => {
-      w.start();
+      startWithBeds(w);
       fallNight(w, 2, sec(10));
       fillStore(w);
       plantAll(w);
@@ -317,7 +324,7 @@ export const SCENARIOS = {
     players: 4,
     setUp: (w) => {
       const ENDLESS = 60_000;
-      w.start();
+      startWithBeds(w);
       fallNight(w, 2, 0);
       w.beastHp = ENDLESS;
       w.stock.fill(ENDLESS);
@@ -328,12 +335,23 @@ export const SCENARIOS = {
     },
   },
 
+  /** A team of four sets off, and the beds that a single player does not have open in front of them. */
+  huertos: {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      w.start();
+      w.enemies = [];
+      fillStore(w);
+    },
+  },
+
   /** At night, a teammate without a connection between the player and the enemies: nothing touches them. */
   ausente: {
     seed: 7,
     players: 2,
     setUp: (w) => {
-      w.start();
+      startWithBeds(w);
       fallNight(w, 2, sec(10));
       place(w, 0, 60, 40);
       place(w, 1, 100, 40);

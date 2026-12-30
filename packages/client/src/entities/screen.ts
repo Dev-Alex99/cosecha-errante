@@ -94,6 +94,12 @@ export const SCREEN_CARDS = {
   heartLow: { sound: 'heartLow', motion: 'css' },
   // Its belly, as when it asks for food.
   foodLow: { sound: 'beastRumble', motion: 'css' },
+  /** Whoever plays has been hit, which already sounds: pieces of the leaf that withers. */
+  hurt: {
+    sound: 'silent',
+    motion: glow,
+    bits: { colors: [...RAMPS.leaf.slice(1), RAMPS.straw[2]], many: 6, wide: 16, up: 12, down: 34, ms: 700 },
+  },
   lifeLow: { sound: 'lifeLow', motion: 'css' },
   /** A plant goes for the heart and nobody attends it. */
   alarm: { sound: 'alarm', motion: swell },

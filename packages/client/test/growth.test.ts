@@ -132,9 +132,9 @@ it('están todas las letras del español y los números, para quien quiera decir
 
 it('una palabra cabe en el ancho que hay, y crece letra a letra', () => {
   const wood = { tones: PALE, leaves: VINE, petals: PINK };
-  const [wide, narrow] = [600, 120].map((widest) => carve('Última noche', wood, 40, widest));
+  const [wide, narrow] = [600, 160].map((widest) => carve('Última noche', wood, 40, widest)!);
   expect(wide.width).toBeLessThanOrEqual(600);
-  expect(narrow.width).toBeLessThanOrEqual(121);
+  expect(narrow.width).toBeLessThanOrEqual(161);
   expect(narrow.height).toBeLessThan(wide.height);
   const early = shown(wide, 0.35);
   const half = (from: number, to: number): number =>
@@ -144,6 +144,34 @@ it('una palabra cabe en el ancho que hay, y crece letra a letra', () => {
   // Each letter in its own place, up to the last one.
   const end = shown(wide, 1).filter((_, i) => i % wide.width > 0.85 * wide.width);
   expect(count(end)).toBeGreaterThan(100);
+});
+
+it('donde las letras no se leerían no hay letras, y donde no hay ni sitio, tampoco', () => {
+  const wood = { tones: PALE, leaves: VINE, petals: PINK };
+  expect([90, 1, 0, -17].map((widest) => carve('Noche 2', wood, 40, widest) === null)).toEqual([
+    false,
+    true,
+    true,
+    true,
+  ]);
+});
+
+it('un adorno que falla al crecer se deja, se dice una vez y no para a los demás', () => {
+  const reported = vi.fn<(error: unknown) => void>();
+  vi.stubGlobal('reportError', reported);
+  const [broken, sound] = [new Living(root()), new Living(root())];
+  const failure = new Error('no canvas');
+  vi.spyOn((broken.el as unknown as Canvas).puts, 'push').mockImplementation(() => {
+    throw failure;
+  });
+  broken.turn(true);
+  sound.turn(true);
+  const { puts } = sound.el as unknown as Canvas;
+  growAll(0.1);
+  growAll(0.1);
+  expect(puts).toHaveLength(2);
+  expect(reported.mock.calls).toEqual([[failure]]);
+  growAll(9);
 });
 
 it('lo vivo solo se pinta mientras crece o se va, y para quien pide calma, de una vez', () => {

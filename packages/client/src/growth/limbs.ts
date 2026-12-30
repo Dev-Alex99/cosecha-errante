@@ -8,11 +8,11 @@ import { CREAM, DRY, GOLD, HURT, PINK, RED, VINE, bead, flowerOf, lightOf, moon,
 // Each thing that the interface tells, as something that grows. Nothing here moves by itself in the frames of the game:
 // they are painted when what they say changes, and style.css moves them.
 
-/** How long a root is from where it starts to tell, and what there is of it before, under the heart. In its pixels. */
-const ROOT = { long: 74, before: 14, high: 16 } as const;
+/** How long a root is, all of which tells, and where it stops falling from the heart. In its pixels. */
+const ROOT = { long: 88, falls: 14, high: 16 } as const;
 /** How long what has been lost is seen, in ms. */
 const LOST_LASTS = 750;
-const ROOT_WIDTH = ROOT.before + ROOT.long + 2;
+const ROOT_WIDTH = ROOT.long + 2;
 
 /** A root with something that can run out: its sap gets as far as there is of it, and from there on it is dry and thin. */
 export class RootBar {
@@ -29,9 +29,9 @@ export class RootBar {
   ) {
     const line = lineThrough([
       [0, start],
-      [ROOT.before - 2, 8],
-      [ROOT.before + ROOT.long * 0.5, 7],
-      [ROOT.before + ROOT.long, 9],
+      [ROOT.falls - 2, 8],
+      [(ROOT.falls + ROOT.long) / 2, 7],
+      [ROOT.long, 9],
     ]).map(([x, y], i): Point => [x, y + Math.sin(i * 0.11 + start) * 0.8]);
     const root = (width: readonly [number, number], colors: Tones): Growth =>
       new Growth(ROOT_WIDTH, ROOT.high).root({ line, wide: width, tones: colors });
@@ -134,10 +134,11 @@ export class Trip {
   }
 }
 
-/** The life of whoever plays, in leaves: each one that falls is that much of it. */
-export const LEAVES = 10;
+/** The life of whoever plays, in leaves: each one that falls is that much of it, and the last one withers little by little. */
+const LEAVES = 10;
 export class LeafBar {
   private readonly leaves: HTMLElement[];
+  private life = 0;
 
   constructor(box: HTMLElement) {
     const line = lineThrough([
@@ -147,18 +148,27 @@ export class LeafBar {
       [60, 9],
       [118, 11],
     ]);
-    // Those of whoever is about to fall are red: style.css shows one of the two.
+    // Those of whoever is about to fall are red, and the one that withers is dry: style.css shows one of the three.
     this.leaves = Array.from({ length: LEAVES }, (_, i) => {
       const one = document.createElement('b'),
         [y, angle] = i % 2 ? [2, 0.7] : [11, -0.8];
       one.style.setProperty('--at', String(i));
-      one.append(...[VINE, HURT].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, 11, tones))));
+      one.append(...[VINE, HURT, DRY].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, 11, tones))));
       return one;
     });
     box.append(still(new Growth(120, 33).root({ line, wide: [2.6, 1.2], tones: VINE })), ...this.leaves);
   }
-  set(count: number): void {
-    this.leaves.forEach((one, i) => one.classList.toggle('off', i >= count));
+  /** From 0 to 1. Returns the leaf that has lost something, if any. */
+  set(life: number): HTMLElement | null {
+    const hurt = life < this.life;
+    this.life = life;
+    this.leaves.forEach((one, i) => {
+      const left = life * LEAVES - i;
+      one.classList.toggle('off', left <= 0);
+      one.classList.toggle('dry', left > 0 && left < 0.99);
+      one.style.setProperty('--left', String(Math.max(0, Math.min(1, left))));
+    });
+    return hurt ? this.leaves[Math.max(0, Math.ceil(life * LEAVES) - 1)] : null;
   }
 }
 

@@ -21,7 +21,8 @@ import { RAMPS } from './art/palette.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
 import { scatter } from './growth/bits.ts';
-import { Beads, Blossom, LEAVES, LeafBar, RootBar, Trip } from './growth/limbs.ts';
+import { Beads, Blossom, LeafBar, RootBar, Trip } from './growth/limbs.ts';
+import { adorn } from './growth/living.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import { Title } from './growth/title.ts';
 import { Icons } from './icons.ts';
@@ -33,7 +34,7 @@ import { Veil, type Scenery, type Sight } from './veil.ts';
 export function mark(moment: ScreenMoment, on?: HTMLElement): void {
   const { sound, motion, bits }: ScreenCard = SCREEN_CARDS[moment];
   play(sound);
-  if (on && bits) scatter(on, bits);
+  if (on && bits) adorn(() => scatter(on, bits));
   if (on && motion && motion !== 'css' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     on.animate(motion.frames, motion.ms);
 }
@@ -61,6 +62,8 @@ export class Hud {
   /** When the banner goes away, on the clock of the page. While it is held, what it has left. In ms. */
   private bannerEnds = 0;
   private bannerLeft = 0;
+  /** What it says in the largest letters, if anything. */
+  private word = '';
   /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
   private dusk = 0;
   private arrives = false;
@@ -133,7 +136,8 @@ export class Hud {
     ratio: number,
     { steps, low, moment, show }: { steps: number; low: boolean; moment: ScreenMoment; show: (ratio: number) => void },
   ): void {
-    this.set(`${sel}w`, Math.ceil(ratio * steps) / steps, (v) => {
+    // Only what is empty says so. What is left over is of the division: 7 of 100 are 7 steps.
+    this.set(`${sel}w`, Math.ceil(ratio * steps - 1e-6) / steps, (v) => {
       show(v);
       $(sel).setAttribute('aria-valuenow', String(Math.round(v * 100)));
     });
@@ -171,10 +175,13 @@ export class Hud {
       if (before !== undefined && s.phase === Phase.Playing) mark(v ? 'content' : 'discontent', $('#content'));
     });
     this.bar('.bar.me', (p?.hp ?? 0) / 100, {
-      steps: LEAVES,
+      steps: 100,
       low: (p?.hp ?? 100) < 30,
       moment: 'lifeLow',
-      show: (v) => this.mine.set(Math.round(v * LEAVES)),
+      show: (v) => {
+        const leaf = this.mine.set(v);
+        if (leaf) mark('hurt', leaf);
+      },
     });
     // At the pass there is no way left: the bar goes with the time to the last night, and then to the dawn that wins.
     const won = s.phase === Phase.Won,
@@ -292,19 +299,32 @@ export class Hud {
   banner(text: string, seconds = 2.4, word = ''): void {
     const el = $('#banner');
     el.textContent = text;
-    el.classList.toggle('under', word !== '');
+    this.word = word;
     if (word) {
-      const heard = document.createElement('span');
-      heard.className = 'heard';
-      heard.textContent = `${word}. `;
-      el.prepend(heard);
-      this.title.show(word);
-    } else this.title.hide();
+      const said = document.createElement('span');
+      said.textContent = word + (word.endsWith('!') ? ' ' : '. ');
+      el.prepend(said);
+    }
+    this.fit();
     el.classList.toggle('tip', word === '' && text.length > SHORT);
     el.classList.add('show');
     this.veil.stale = true;
     mark('banner', el);
     this.endBanner(seconds * 1000);
+  }
+  /** The word grows where there is room for it. Where there is not, the banner says it. Also when the window changes. */
+  fit(): void {
+    const el = $('#banner'),
+      grows = this.word !== '' && this.title.show(this.word);
+    if (!grows) this.title.hide();
+    el.classList.toggle('under', grows);
+    this.veil.stale = true;
+  }
+  /** Another game starts: nothing of the one before is left to say, and nothing that is different has just happened. */
+  begin(): void {
+    this.endBanner(0);
+    this.ate = 0;
+    this.cache.delete('content');
   }
   /**
    * Something that is good to know, once. It never takes the place of anything else, nor speaks while a plant goes for the
@@ -329,6 +349,7 @@ export class Hud {
   }
   private hideBanner(): void {
     $('#banner').classList.remove('show');
+    this.word = '';
     this.title.hide();
   }
   /** The game stops, or goes on: what the banner says stays there meanwhile. */

@@ -356,6 +356,8 @@ let last = performance.now(),
   frames = 0,
   since = last;
 function loop(now: number): void {
+  // First of all: whatever fails in a frame costs that one, and is told, but the game goes on.
+  requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (game) game.frame(dt);
@@ -367,8 +369,8 @@ function loop(now: number): void {
     frames = 0;
     since = now;
   }
-  requestAnimationFrame(loop);
 }
+addEventListener('resize', () => hud.fit());
 requestAnimationFrame(loop);
 
 const { library, player } = startSound(recorded);

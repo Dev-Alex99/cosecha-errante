@@ -8,8 +8,11 @@ import { RATE } from './measure.ts';
 // Cuts a loop into parts that are decoded by themselves. The packets go from one file to the other as they are: nothing
 // is compressed again, and what is heard is the same.
 
-/** How long each part lasts, more or less, in seconds. Shorter takes less memory; longer, less to download. */
-const PART = 8;
+/**
+ * How long each part lasts, more or less, in seconds. Shorter takes less memory; longer, less to download: each cut adds
+ * between 1 and 2 kB. With this one, those of 48 s come in 9 and those of 40 s in 8.
+ */
+const PART = 5.2;
 /**
  * What goes along at each side, in seconds. Before: the decoder needs it to reach the wave it would give with the whole
  * file, and there each part fades in. After: some browsers drop the first milliseconds, and the end would come early.

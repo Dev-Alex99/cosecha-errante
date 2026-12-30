@@ -31,7 +31,7 @@ function fadeEdges(buffer: AudioBuffer, from: number, step: number): void {
 
 /**
  * Plays a loop part after part, always where it would be if it had never stopped. Whole and decoded, one of 48 s takes
- * 18 MB; this only keeps the part that is heard and the next one.
+ * 18 MB; this only keeps the part that is heard and the next one: 4.
  */
 export class Tape {
   private readonly ctx: BaseAudioContext;

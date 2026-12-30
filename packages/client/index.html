@@ -111,12 +111,18 @@
       </dl>
       <div class="row">
         <button type="button" id="openVolume" class="quiet">Volumen</button>
+        <button type="button" id="openKeys" class="quiet dressed-only">Controles</button>
+        <button type="button" id="openStory" class="quiet dressed-only">La historia</button>
         <button type="button" id="openCredits" class="quiet">Créditos</button>
       </div>
     </main>
+    <p id="caption" role="status"></p>
     <dialog id="lobby" closedby="none" aria-labelledby="lobbyTitle">
       <h2 id="lobbyTitle"></h2>
       <p id="lobbyText"></p>
+      <div id="tale"></div>
+      <div id="seats"></div>
+      <p id="invite"></p>
       <fieldset id="difficulty">
         <legend></legend>
       </fieldset>

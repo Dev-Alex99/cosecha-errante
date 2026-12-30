@@ -194,7 +194,7 @@ export function routeOf(search: string): Route | null {
 /** The pairs of the address that must stay when the page changes it. */
 export function keepRoute(search: string): string {
   const asked = new URLSearchParams(search);
-  return ['bioma', 'cada', 'primero', 'vista']
+  return ['bioma', 'cada', 'primero', 'vista', 'estilo']
     .flatMap((key) => (asked.has(key) ? `&${key}=${asked.get(key)}` : []))
     .join('');
 }

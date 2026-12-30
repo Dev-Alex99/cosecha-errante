@@ -10,7 +10,10 @@
   },
   "dependencies": {
     "@ce/shared": "workspace:*",
+    "@fontsource/jacquarda-bastarda-9": "^6.0.0",
+    "@fontsource/jersey-10": "^6.0.0",
     "@fontsource/jersey-15": "^6.0.0",
+    "@fontsource/jersey-25": "^6.0.0",
     "pixi.js": "^8.24.0"
   }
 }

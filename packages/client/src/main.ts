@@ -24,6 +24,7 @@ import { Mixer } from './sound/mixer.ts';
 import { recorded } from './sound/set.ts';
 import type { OfferedId } from './entities/index.ts';
 import { standingOf, stillAsked } from './upgrades.ts';
+import { dress } from './ui/index.ts';
 import { setUpVolume } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -70,6 +71,10 @@ try {
   throw cause;
 }
 const hud = new Hud(view.assets);
+// Prototype of the interface (#149): `?estilo=bordado` or `?estilo=savia`.
+const skin = await dress(view);
+hud.skin = skin;
+if (skin) view.wide = 1;
 /**
  * Whatever could not be brought before, a limited number of times more. The browser does not always know that the
  * network is back, so it is also said whenever the game or its connection shows that it may be worth it.
@@ -111,6 +116,15 @@ function setBusy(busy: boolean): void {
 function showLobby(phase: number): void {
   const solo = code === '';
   playing = phase === Phase.Playing;
+  skin?.lobby(phase === Phase.Lobby, code, roster, me);
+  skin?.end(
+    phase === Phase.Won || phase === Phase.Lost ? { won: phase === Phase.Won, log: hud.journal, roster, me } : null,
+  );
+  if (skin) document.body.dataset.phase = ['lobby', 'playing', 'won', 'lost'][phase];
+  if (skin && playing) {
+    view.toWide = 0;
+    skin.dive();
+  } else if (skin) view.toWide = 1;
   // It ended while this player looked at the menu.
   if (!playing) for (const menu of [volume, pause, cards]) menu.close();
   attend();
@@ -231,6 +245,7 @@ function connect(link: Link, open: () => void, returning = false): void {
       asked = null;
       $('#menu').hidden = true;
       $('#hud').hidden = false;
+      skin?.menu(false);
       if (code) {
         askDifficulty(link);
         history.replaceState(null, '', `?sala=${code}${keepRoute(location.search)}`);
@@ -347,6 +362,7 @@ function loop(now: number): void {
   last = now;
   if (game) game.frame(dt);
   else view.render(dt, null);
+  skin?.frame(dt);
   frames++;
   if (showsFps && now - since >= 1000) {
     hud.stats(`${Math.round((frames * 1000) / (now - since))} fps`);
@@ -358,6 +374,7 @@ function loop(now: number): void {
 requestAnimationFrame(loop);
 
 const { library, player } = startSound(recorded);
+skin?.menu(true);
 library.later.onGone = noticeNewVersion;
 setUpPause({
   canOpen: () => controls.enabled && !volume.open,

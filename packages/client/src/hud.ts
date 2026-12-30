@@ -21,6 +21,7 @@ import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/scr
 import { Icons } from './icons.ts';
 import { play } from './sound/audio.ts';
 import type { Standing } from './upgrades.ts';
+import type { Journal, Skin } from './ui/common.ts';
 import { Veil, type Scenery, type Sight } from './veil.ts';
 
 /** Shows and sounds something of the interface, on whatever it is about. */
@@ -57,6 +58,9 @@ export class Hud {
   private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint', '#cards'].map((sel) => $(sel)));
 
   readonly icons: Icons;
+  /** Prototype of the interface (#149). */
+  skin: Skin | null = null;
+  readonly journal: Journal = { days: [], sap: 0, by: new Map() };
 
   constructor(assets: Assets) {
     this.icons = new Icons(assets);
@@ -144,6 +148,16 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
+    this.skin?.tell({
+      s,
+      me,
+      crop,
+      hint,
+      alarm,
+      tight,
+      dusk: Math.min(1, this.dusk / BEAST.journey),
+      arrives: this.arrives,
+    });
     this.text('#store', storeText(s.stock, tight));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
@@ -166,6 +180,12 @@ export class Hud {
     // Whoever comes in when there already was some knows as little of it as whoever sees the first one.
     const first = !this.cache.get('sap');
     this.text('#sapText', sapText(standing));
+    this.skin?.sap(
+      sap,
+      SAP.opens.find((amount) => amount > sap),
+      waiting,
+      taken.map((id) => UPGRADE_CARDS[id].icon),
+    );
     $('#sap').hidden = sap === 0;
     this.set('taken', taken.join(), (_, before) => {
       $('#taken').replaceChildren(
@@ -203,6 +223,7 @@ export class Hud {
 
   team(players: readonly RosterEntry[], me: number): void {
     this.veil.stale = true;
+    this.skin?.team(players, me);
     $('#team').replaceChildren(
       ...players.map((p) => {
         const li = document.createElement('li');
@@ -221,6 +242,7 @@ export class Hud {
     el.classList.remove('tip');
     el.classList.add('show');
     mark('banner', el);
+    this.skin?.say(text, seconds, false);
     this.endBanner(seconds * 1000);
   }
   /**
@@ -231,6 +253,7 @@ export class Hud {
     if (this.told.has(text) || $('#banner').classList.contains('show') || $('#alarm').textContent !== '') return;
     this.told.add(text);
     this.banner(text);
+    this.skin?.say(text, 2.4, true);
     $('#banner').classList.add('tip');
   }
   /** Takes that away before its time, if it is still what it says. */

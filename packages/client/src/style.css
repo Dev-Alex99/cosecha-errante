@@ -886,3 +886,42 @@ input[type='range'] {
     margin-bottom: 0.8rem;
   }
 }
+
+/* Prototype of the interface (#149): what both styles share. Each one brings its own sheet. */
+body:not(.dressed) :is(.dressed-only, #tale, #seats, #invite, #caption) {
+  display: none;
+}
+.dressed #menu .keys,
+.dressed #menu .lead,
+.dressed :is(#beast, #trip, #mine) .bar,
+.dressed :is(#route, #store, #content, #fast) {
+  display: none;
+}
+.dressed #banner {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.dressed #menu,
+.dressed.dressed #menu {
+  background: none;
+}
+.dressed[data-phase='lobby'] #hud > * {
+  visibility: hidden;
+}
+.dressed:is([data-phase='won'], [data-phase='lost']) #hud > * {
+  visibility: hidden;
+}
+.dressed #caption {
+  position: fixed;
+  left: 50%;
+  bottom: 9%;
+  translate: -50% 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.dressed dialog::backdrop {
+  background: none;
+}

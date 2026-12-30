@@ -36,8 +36,18 @@ export class View {
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
   private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
+  /** Prototype of the interface (#149): from the game (0) to the whole beast (1), and where it goes. Null: as always. */
+  wide: number | null = null;
+  toWide = 1;
+  /** Seconds that it takes. */
+  glide = 1.5;
+  /** Of a scene: what is in the middle of the screen, and how close. */
+  shot: { x: number; y: number; scale: number } | null = null;
+  menuShift = 0;
   private camX = -160;
   private camY = 0;
+  private followX = 0;
+  private followY = 0;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly route = routeOf(location.search);
   private readonly root = new Container();
@@ -120,6 +130,10 @@ export class View {
   }
 
   private fit(inMenu: boolean): void {
+    if (this.wide !== null || this.shot) {
+      this.fitWide();
+      return;
+    }
     if (this.fits(inMenu)) return;
     this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu };
     const resolution = Math.min(devicePixelRatio, 2);
@@ -127,6 +141,24 @@ export class View {
     this.scale = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
     if (this.route?.far) this.scale = Math.max(1, Math.round((innerWidth * resolution) / 1280)) / resolution;
     this.root.scale.set(this.scale);
+  }
+
+  private fitWide(): void {
+    const resolution = Math.min(devicePixelRatio, 2);
+    const { shown } = this;
+    if (shown.width !== innerWidth || shown.height !== innerHeight || shown.ratio !== devicePixelRatio) {
+      Object.assign(shown, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio });
+      this.app.renderer.resize(innerWidth, innerHeight, resolution);
+    }
+    const near = gameScale(innerWidth, innerHeight, resolution),
+      far = menuScale(innerWidth, innerHeight);
+    const k = this.eased;
+    this.scale = this.shot ? this.shot.scale : near * (far / near) ** k;
+    this.root.scale.set(this.scale);
+  }
+  private get eased(): number {
+    const w = this.wide ?? 0;
+    return w * w * w * (w * (6 * w - 15) + 10);
   }
 
   screenToWorld(x: number, y: number): { x: number; y: number } {
@@ -145,6 +177,11 @@ export class View {
       { lights, fx } = scene;
     scene.time += dt;
     scene.frame++;
+    if (this.wide !== null) {
+      const by = this.calm ? 1 : dt / this.glide;
+      this.wide =
+        this.toWide > this.wide ? Math.min(this.toWide, this.wide + by) : Math.max(this.toWide, this.wide - by);
+    }
     this.fit(!f);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
@@ -186,8 +223,25 @@ export class View {
       ty = Math.max(-my, Math.min(my, ty));
     }
     const k = 1 - Math.exp(-dt * 7);
-    this.camX += (tx - this.camX) * k;
-    this.camY += (ty - this.camY) * k;
+    if (this.wide !== null && this.wide > 0) {
+      // The size of the screen changes while it goes: what counts is where each end of the way would be.
+      const e = this.eased,
+        far = innerWidth / menuScale(innerWidth, innerHeight);
+      this.followX += (tx - this.followX) * k;
+      this.followY += (ty - this.followY) * k;
+      if (!f) this.followX = this.followY = 0;
+      this.camX = this.followX * (1 - e) + (menuCenter(far) + this.menuShift) * e;
+      this.camY = this.followY * (1 - e);
+    } else {
+      this.camX += (tx - this.camX) * k;
+      this.camY += (ty - this.camY) * k;
+      this.followX = this.camX;
+      this.followY = this.camY;
+    }
+    if (this.shot) {
+      this.camX = this.shot.x;
+      this.camY = this.shot.y;
+    }
     fx.shake = Math.max(0, fx.shake - dt * 22);
     const sx = this.calm ? 0 : rnd(-1, 1) * fx.shake,
       sy = this.calm ? 0 : rnd(-1, 1) * fx.shake;

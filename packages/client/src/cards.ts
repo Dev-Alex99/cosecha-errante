@@ -23,6 +23,7 @@ interface Parts<Id> {
   listens: () => boolean;
   /** What the choice is for, and who makes it, is a matter of whoever opens it. */
   onTake: (id: Id) => void;
+  onShow?: (open: boolean) => void;
   /** It has just appeared, or it is gone. */
   onChange: () => void;
 }
@@ -97,6 +98,7 @@ export class Cards<Id> {
       return;
     }
     this.box.hidden = false;
+    this.parts.onShow?.(true);
     mark('open', this.box);
     this.parts.onChange();
   }
@@ -104,6 +106,7 @@ export class Cards<Id> {
   close(): void {
     if (this.box.hidden) return;
     this.box.hidden = true;
+    this.parts.onShow?.(false);
     this.parts.onChange();
   }
 

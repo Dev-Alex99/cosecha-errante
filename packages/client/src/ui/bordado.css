@@ -1,0 +1,612 @@
+/* Prototype of the interface (#149), first style: all of it is sewn on cloth. */
+.bordado {
+  --cloth: #efd9ae;
+  --thread: #1d1230;
+  --soft: #64403c;
+  --red: #9c2450;
+  --hole: #c39d84;
+}
+.bordado.night {
+  --cloth: #2b2352;
+  --thread: #fff4d0;
+  --soft: #d9ba84;
+  --hole: #54497e;
+}
+.bordado ::selection {
+  background: #9c2450;
+  color: #fff4d0;
+}
+.bordado canvas {
+  image-rendering: pixelated;
+}
+.bordado .needle {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 27px;
+  height: 27px;
+  z-index: 9;
+  pointer-events: none;
+  filter: drop-shadow(2px 4px 0 rgb(29 18 48 / 0.35));
+}
+
+/* The big cloth, and what is written on it. */
+#manto {
+  position: fixed;
+  left: 36px;
+  top: 0;
+  z-index: 1;
+  filter: drop-shadow(5px 7px 0 rgb(29 18 48 / 0.4));
+}
+#manto canvas {
+  display: block;
+}
+#manto .rod {
+  display: none;
+}
+#manto.rolling .rod {
+  display: block;
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: calc(var(--roll) - 13px);
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(#c39d84 0 3px, #f7e6c0 3px 9px, #efd9ae 9px 16px, #c39d84 16px 21px, #64403c 21px);
+}
+.bordado #menu {
+  left: 36px;
+  width: 480px;
+  right: auto;
+  z-index: 2;
+  align-content: start;
+  gap: 0;
+  padding: 274px 52px 0;
+  color: #1d1230;
+  overflow: visible;
+}
+.bordado #menu h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.bordado #play {
+  width: 100%;
+  gap: 2px;
+}
+.bordado #play .row {
+  display: contents;
+}
+.bordado button {
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-align: left;
+  border-radius: 0;
+}
+.bordado #menu button,
+.bordado #lobby button {
+  position: relative;
+  padding: 0.1em 0;
+  font: 41px/1.12 'Jersey 25';
+  color: #1d1230;
+  justify-self: start;
+}
+/* A running stitch that goes under whatever is chosen. */
+.bordado :is(#menu, #lobby, #pause, #volume, #credits) button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #dd3f55 0 9px, transparent 9px 12px);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.28s steps(12);
+}
+.bordado :is(#menu, #lobby, #pause, #volume, #credits) button:is(:hover, :focus-visible)::after {
+  clip-path: inset(0);
+}
+.bordado :is(#menu, #lobby, #pause, #volume, #credits) button:is(:hover, :focus-visible) {
+  color: #9c2450;
+  background: none;
+  outline: none;
+}
+.bordado button:active {
+  transform: none;
+  color: #5a1540;
+}
+.bordado #menu label {
+  color: #64403c;
+}
+.bordado input:not([type='radio'], [type='range']) {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px dashed #96694a;
+  padding: 0;
+  color: #1d1230;
+  font: 27px/1.2 'Jersey 15';
+  caret-color: #dd3f55;
+}
+.bordado input:not([type='radio'], [type='range']):focus {
+  outline: none;
+  border-bottom-color: #dd3f55;
+}
+.bordado #play {
+  gap: 7px !important;
+}
+.bordado #play > label {
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.7rem;
+  margin-bottom: 8px;
+}
+.bordado #play .join.join {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+}
+.bordado #play .join label {
+  order: 2;
+  flex: 1;
+  font-size: 0;
+}
+.bordado #menu > .row {
+  margin-top: 26px;
+  gap: 1.1rem;
+  flex-wrap: nowrap;
+}
+.bordado #menu > .row button {
+  flex: none;
+  font: 21px/1.2 'Jersey 15';
+  color: #64403c;
+  white-space: nowrap;
+}
+.bordado :is(#status, #error) {
+  min-height: 0;
+  color: #9c2450;
+}
+
+/* What is written appears with what is sewn. */
+.bordado #menu > *,
+.bordado #lobby > * {
+  animation: written 0.5s 0.5s backwards;
+}
+@keyframes written {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The room: on the same cloth. */
+.bordado #lobby {
+  position: fixed;
+  left: 36px;
+  top: 0;
+  margin: 0;
+  width: 480px;
+  height: 100%;
+  max-height: none;
+  padding: 262px 52px 0;
+  background: none;
+  border: 0;
+  color: #1d1230;
+  overflow: visible;
+}
+.bordado #lobby :is(#lobbyTitle, #lobbyText) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.bordado #seats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 -8px 6px;
+  text-align: center;
+  font-size: 20px;
+}
+.alone.bordado #seats {
+  grid-template-columns: 1fr;
+}
+.bordado #seats .free {
+  color: #96694a;
+}
+.alone.bordado #seats .free,
+.alone.bordado #invite {
+  display: none;
+}
+.bordado #invite {
+  font-size: 18px;
+  color: #64403c;
+  margin: 0 0 10px;
+  user-select: all;
+}
+.bordado #difficulty {
+  gap: 2px;
+  margin: 6px 0 8px;
+}
+.bordado #difficulty legend {
+  color: #64403c;
+  margin: 0;
+}
+.bordado #difficulty label {
+  border: 0;
+  border-radius: 0;
+  padding: 2px 0;
+  color: #64403c;
+  font-size: 18px;
+  gap: 0 0.6rem;
+  background: none;
+}
+.bordado #difficulty label b {
+  font: 27px/1.1 'Jersey 15';
+  color: #1d1230;
+}
+.bordado #difficulty label:has(:checked) {
+  background: none;
+}
+.bordado #difficulty label:has(:focus-visible) {
+  outline: 3px dashed #dd3f55;
+}
+/* A cross that is made or is still to be made. */
+.bordado #difficulty input {
+  width: 21px;
+  height: 21px;
+  border: 0;
+  border-radius: 0;
+  background: conic-gradient(from 45deg, #c39d84 0 25%, #96694a 0 50%, #c39d84 0 75%, #96694a 0) center/6px 6px
+    no-repeat;
+}
+.bordado #difficulty input:checked {
+  box-shadow: none;
+  background:
+    linear-gradient(45deg, transparent 38%, #dd3f55 38% 62%, transparent 62%),
+    linear-gradient(-45deg, transparent 38%, #9c2450 38% 62%, transparent 62%);
+}
+.bordado #lobby .row {
+  align-items: baseline;
+  gap: 1.6rem;
+}
+.bordado #lobby .row button {
+  flex: none;
+}
+.bordado #lobby #leave {
+  font: 27px/1.2 'Jersey 15';
+  color: #64403c;
+}
+
+/* In the game. */
+.bordado #hud {
+  text-shadow: none;
+  color: var(--thread);
+}
+.bordado .patch {
+  display: block;
+  filter: drop-shadow(3px 4px 0 rgb(29 18 48 / 0.45));
+}
+.bordado #above {
+  left: 10px;
+  right: 10px;
+  top: 10px;
+}
+.bordado #below {
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+}
+.bordado #beast,
+.bordado #trip {
+  width: auto;
+}
+.bordado #trip {
+  position: relative;
+}
+.bordado #clock {
+  position: absolute;
+  left: 27px;
+  top: 66px;
+  white-space: nowrap;
+  text-align: left;
+  font: 21px/1 'Jersey 15';
+}
+.bordado #team {
+  gap: 4px;
+}
+.bordado #team li {
+  background: var(--cloth);
+  border: 2px dashed var(--hole);
+  padding: 0 8px;
+  font-size: 18px;
+}
+.bordado #team li:only-child {
+  display: none;
+}
+.bordado #slots {
+  gap: 8px;
+}
+.bordado .slot {
+  position: relative;
+  width: 102px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: block;
+  transition: translate 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: drop-shadow(3px 4px 0 rgb(29 18 48 / 0.45));
+}
+.bordado .slot.on {
+  translate: 0 -10px;
+  filter: drop-shadow(5px 9px 0 rgb(29 18 48 / 0.4));
+}
+.bordado .slot.none {
+  opacity: 1;
+}
+.bordado .slot canvas {
+  width: auto;
+  height: auto;
+}
+.bordado .slot canvas ~ canvas,
+.bordado .slot b {
+  display: none;
+}
+.bordado .slot small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  text-align: center;
+  font: 17px/1 'Jersey 15';
+  color: var(--soft);
+}
+.bordado .slot.on small {
+  color: #ffeb9c;
+}
+.bordado.night .slot.on small {
+  color: #1d1230;
+}
+.bordado #sap {
+  background: var(--cloth);
+  border: 2px dashed var(--hole);
+  border-radius: 0;
+  padding: 1px 10px;
+}
+.bordado #sap.waits {
+  background: #9c2450;
+  border-color: #ffb465;
+  color: #fff4d0;
+  animation: none;
+}
+.bordado #hint {
+  background: var(--cloth);
+  color: var(--thread);
+  border: 2px dashed var(--hole);
+  border-radius: 0;
+  font-size: 22px;
+  padding: 1px 14px;
+}
+.bordado #alarm {
+  background: #9c2450;
+  color: #fff4d0;
+  border: 2px dashed #ff7a63;
+  border-radius: 0;
+  font-size: 22px;
+}
+.bordado #hud .veiled .patch,
+.bordado #hud .veiled .slot {
+  opacity: 0.62;
+}
+.bordado #hud .veiled {
+  text-shadow: none;
+}
+.bordado #hud #hint.veiled {
+  background-color: var(--cloth);
+}
+
+/* Large letters: a band from side to side. */
+#ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 17%;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+}
+#ribbon canvas {
+  filter: none;
+}
+#ribbon.grand p {
+  background: #1d1230;
+  color: #fff4d0;
+  font-size: 24px;
+  padding: 3px 20px 5px;
+  max-width: 92vw;
+}
+#ribbon.plain {
+  top: 13%;
+}
+#ribbon.plain p {
+  background: var(--cloth);
+  color: var(--thread);
+  border: 3px dashed var(--hole);
+  font-size: 26px;
+  line-height: 1.15;
+  padding: 4px 20px;
+  max-width: min(92vw, 34em);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The cards: three cloths that are hung up. */
+.bordado #cards {
+  display: flex;
+  gap: 10px;
+  width: auto;
+  justify-self: center;
+}
+.bordado #cards button {
+  position: relative;
+  display: block;
+  width: 210px;
+  height: 192px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d1230;
+  text-align: center;
+  filter: drop-shadow(4px 6px 0 rgb(29 18 48 / 0.45));
+  transform-origin: 50% -20px;
+  animation: hang 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes hang {
+  from {
+    transform: translateY(26px) rotate(-5deg);
+    opacity: 0;
+  }
+}
+.bordado #cards button > canvas:not(:last-child) {
+  opacity: 0;
+  position: absolute;
+  z-index: 3;
+  left: 75px;
+  top: 30px;
+  width: 60px;
+  height: 60px;
+}
+.bordado #cards button > canvas:last-child {
+  position: absolute;
+  inset: 0;
+  width: 210px;
+  height: 192px;
+  pointer-events: none;
+}
+.bordado #cards :is(kbd, b, small) {
+  position: absolute;
+  z-index: 2;
+}
+.bordado #cards kbd {
+  left: 10px;
+  top: 6px;
+  font: 27px/1 'Jersey 15';
+  color: #9c2450;
+}
+.bordado #cards b {
+  left: 8px;
+  right: 8px;
+  top: 126px;
+  font: 27px/1 'Jersey 15';
+  color: #9c2450;
+}
+.bordado #cards small {
+  left: 12px;
+  right: 12px;
+  top: 153px;
+  font-size: 17px;
+  line-height: 1;
+  color: #1d1230;
+}
+.bordado #cards button:hover {
+  translate: 0 -5px;
+}
+
+/* The end: the whole journey. */
+.bordado:is([data-phase='won'], [data-phase='lost']) #lobby {
+  left: 0;
+  width: 100%;
+  padding: 0;
+  display: none;
+  align-content: center;
+  justify-items: center;
+}
+.bordado:is([data-phase='won'], [data-phase='lost']) #lobby[open] {
+  display: grid;
+}
+.bordado:is([data-phase='won'], [data-phase='lost']) #lobby :is(#seats, #invite, #difficulty) {
+  display: none;
+}
+.bordado #tale {
+  display: grid;
+  justify-items: center;
+}
+.tapestry {
+  position: relative;
+  filter: drop-shadow(5px 8px 0 rgb(29 18 48 / 0.45));
+}
+.tapestry p {
+  position: absolute;
+  top: 268px;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  font-size: 18px;
+  line-height: 1.02;
+  color: #64403c;
+}
+.tapestry p b {
+  font: 22px/1 'Jersey 15';
+  color: #9c2450;
+}
+.sums {
+  margin-top: -6px;
+  padding: 10px 26px 12px;
+  background: #1d1230;
+  color: #fff4d0;
+  text-align: center;
+  font-size: 22px;
+}
+.sums p {
+  margin: 0;
+  line-height: 1.2;
+}
+.sums b {
+  font: 27px/1 'Jersey 15';
+  color: #ffb465;
+}
+.sums ul {
+  list-style: none;
+  padding: 6px 0 0;
+  display: flex;
+  gap: 26px;
+  justify-content: center;
+}
+.sums li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 18px;
+  line-height: 1.05;
+}
+.sums li canvas {
+  zoom: 2;
+}
+.sums li b {
+  display: block;
+  font-size: 21px;
+  color: #ffeb9c;
+}
+.bordado:is([data-phase='won'], [data-phase='lost']) #lobby .row {
+  margin-top: 8px;
+  padding: 2px 30px 8px;
+  background: #efd9ae;
+}
+
+@media (max-height: 560px) {
+  .bordado #manto,
+  .bordado #menu,
+  .bordado #lobby {
+    left: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bordado #cards button {
+    animation: none;
+  }
+  .bordado :is(#menu, #lobby) button::after {
+    transition: none;
+  }
+}

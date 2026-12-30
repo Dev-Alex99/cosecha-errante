@@ -54,6 +54,7 @@ import { OwnDeeds } from './own.ts';
 import { arrived, createDeed, deedAt, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
+import { note } from './ui/journal.ts';
 import { RunNews } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
 import { StateSounds } from './sound/states.ts';
@@ -83,6 +84,7 @@ export class Game {
   /** Of this player. */
   stats = computeStats([]);
   private hard = false;
+  private biome = 0;
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
@@ -152,6 +154,7 @@ export class Game {
   updateRun(run: RunState): void {
     this.own.stats = this.stats = computeStats(onlyKnownRun(run).players.find((p) => p.id === this.me)?.upgrades ?? []);
     this.hard = run.difficulty === Difficulty.Hard;
+    this.biome = run.biome;
     this.news.add(run);
   }
 
@@ -182,6 +185,7 @@ export class Game {
     }
     const before = first ? null : this.latest;
     this.latest = s;
+    note(this.hud.journal, before, s, this.biome);
     // While nobody plays, the server repeats the same moment: two of them leave no time between to interpolate.
     if (this.buffer.at(-1)?.tick === s.tick) this.buffer.pop();
     this.buffer.push(s);

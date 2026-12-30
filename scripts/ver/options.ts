@@ -40,6 +40,8 @@ export interface Options {
   plain?: boolean;
   /** What goes after the address, for the prototype of the biomes (#128). */
   query?: string;
+  /** Only the prototype of the interface (#149): it stays in the menu. */
+  stay?: boolean;
 }
 
 /** Two versions to be compared: a commit and this copy. */

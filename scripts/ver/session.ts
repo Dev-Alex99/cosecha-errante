@@ -94,7 +94,7 @@ export class Session {
   }
 
   async open(url: string, scenario: Scenario, acceptSoftware: boolean): Promise<void> {
-    const { page, server } = this;
+    const { page } = this;
     await page.evaluateOnNewDocument(installBench);
     const { BIOMA } = process.env;
     await page.goto(url + (this.options.query ?? (BIOMA ? `/?bioma=${BIOMA}` : '')));
@@ -124,11 +124,23 @@ export class Session {
     if (isSoftware(renderer) && !acceptSoftware)
       throw new Error(`el navegador dibuja por software (${renderer}): las capturas y tiempos no valdrían`);
 
+    if (this.options.stay) return;
     await page.click('#create');
+    await this.enterRoom(scenario);
+    await this.start();
+  }
+
+  /** The prototype of the interface (#149) films also what comes before. */
+  async enterRoom(scenario: Scenario): Promise<void> {
+    const { page, server } = this;
     await this.until(() => !!window.__ce?.game, 'el servidor no deja entrar en la sala');
     server.enter(scenario);
     await page.evaluate(() => window.__ver.reseed());
     await this.advance(200);
+  }
+
+  async start(): Promise<void> {
+    const { page, server } = this;
     if (this.last.phase === Phase.Lobby) {
       await page.click('#go');
       await this.advance(200);

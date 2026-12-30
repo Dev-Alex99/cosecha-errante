@@ -2,7 +2,6 @@ import type { Cue } from '../../packages/client/src/sound/audio.ts';
 import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sounds.ts';
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP, beast } from '../../packages/client/src/entities/beast.ts';
 import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
-import { BIOME_CARDS } from '../../packages/client/src/entities/biomes/index.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import { BED_OPENS } from '../../packages/client/src/entities/land.ts';
@@ -64,7 +63,6 @@ export function rows(): Row[] {
   acts('Paso', pass);
   add('Mejoras', { cradle: CRADLE.sound });
   add('Travesía', { ...JOURNEY_SOUNDS, newLand: NEW_LAND.sound });
-  for (const { pack, ambience } of Object.values(BIOME_CARDS)) add('Ambiente', { [pack]: ambience });
   for (const [name, { sound }] of Object.entries(SCREEN_CARDS)) add('Interfaz', { [name]: sound });
   return all;
 }

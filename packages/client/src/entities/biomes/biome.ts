@@ -3,7 +3,6 @@ import type { BiomePack } from '../../art/drawing.ts';
 import { hex } from '../../art/pixels.ts';
 import type { Fx } from '../../render/fx.ts';
 import type { Light } from '../../render/lights.ts';
-import type { Cue } from '../../sound/audio.ts';
 import type { LastSky, Sky } from '../sky.ts';
 
 /** Something that stands on the land. */
@@ -56,7 +55,7 @@ export interface Surfaces {
   glow: string;
 }
 
-/** How a biome is seen and heard. What it changes of the game is in shared. */
+/** How a biome is seen. What it changes of the game is in shared. */
 export interface BiomeCard {
   /** Its drawings. Its pictures of code are in art/biomes/. */
   pack: BiomePack;
@@ -86,8 +85,6 @@ export interface BiomeCard {
   bright: boolean;
   /** The air that they breathe out, to the side they look at. */
   exhale: ((fx: Fx, x: number, y: number, way: 1 | -1) => void) | null;
-  /** What is always heard there, over the birds and the crickets of every place. */
-  ambience: Cue;
 }
 
 /** A colour of the palette for a shader. */

@@ -765,6 +765,13 @@ input[type='range'] {
   max-width: 92vw;
 }
 #banner {
+  /* Its letters are twice as big as those of the rest. */
+  text-shadow:
+    2px 0 0 var(--ink),
+    -2px 0 0 var(--ink),
+    0 -2px 0 var(--ink),
+    0 3px 0 var(--ink),
+    0 0 6px var(--ink);
   opacity: 0;
   transition: opacity 0.3s;
 }

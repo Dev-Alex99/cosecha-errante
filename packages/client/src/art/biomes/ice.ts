@@ -17,6 +17,8 @@ const height = (x: number, y: number): number => {
   return (tiled(s, t, 64) * 0.62 + tiled(s + 200, t, 32) * 0.38) * 4.6;
 };
 
+const ground = terraces(height, 4);
+
 function land(x: number, y: number): Point {
   const [u, v] = [x + tiled(x, y, 16) * 20, y + tiled(x + 90, y + 90, 16) * 20];
   const lake = tiled(u, v, 128) * 0.7 + tiled(u + 70, v + 20, 64) * 0.3 - 0.35;
@@ -26,7 +28,7 @@ function land(x: number, y: number): Point {
     return { color: ICE[1], deep: clamp(-lake / 0.16) };
   }
   if (lake < 0.022) return { color: SNOW[lake < 0.008 ? 4 : 1] };
-  const { here, shade, lip } = terraces(height, x, y, 4);
+  const { here, shade, lip } = ground(x, y);
   if (shade > 0) return { color: SNOW[shade > 2 ? 1 : 2] };
   if (lip) return { color: SNOW[4] };
   // The wind leaves long waves on it.

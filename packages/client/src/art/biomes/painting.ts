@@ -70,12 +70,25 @@ export const smooth = (from: number, to: number, n: number): number => {
 export const tiled = (x: number, y: number, cell: number): number => noise(x, y, cell, TILE);
 export const around = (n: number): number => ((n % TILE) + TILE) % TILE;
 
-/** Terraces: ground that goes up in steps, each one with its lip lit from above and its shade below. */
-export function terraces(height: (x: number, y: number) => number, x: number, y: number, drop: number) {
-  const here = Math.floor(height(x, y));
-  let shade = 0;
-  for (let up = 1; up <= drop; up++) if (Math.floor(height(x, y - up)) > here) shade = Math.max(shade, drop - up + 1);
-  return { here, shade, lip: Math.floor(height(x, y - 1)) < here || Math.floor(height(x - 1, y)) < here };
+/**
+ * Terraces: ground that goes up in steps, each one with its lip lit from above and its shade below. Every point asks for
+ * those around it, and working out how high each one is takes most of the time, so it is done only once.
+ */
+export function terraces(height: (x: number, y: number) => number, drop: number) {
+  const UNKNOWN = -128;
+  let known: Int8Array | undefined;
+  const level = (x: number, y: number): number => {
+    known ??= new Int8Array(TILE * TILE).fill(UNKNOWN);
+    const i = around(y) * TILE + around(x);
+    if (known[i] === UNKNOWN) known[i] = Math.floor(height(x, y));
+    return known[i];
+  };
+  return (x: number, y: number) => {
+    const here = level(x, y);
+    let shade = 0;
+    for (let up = 1; up <= drop; up++) if (level(x, y - up) > here) shade = Math.max(shade, drop - up + 1);
+    return { here, shade, lip: level(x, y - 1) < here || level(x - 1, y) < here };
+  };
 }
 
 /** How far a point of the shell is from what people use: what settles there gathers away from it. */

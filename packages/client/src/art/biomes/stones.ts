@@ -24,7 +24,7 @@ export function stones(x: number, y: number, size: number, wrap = 0): Stone {
       const [a, b] = [of(u), of(v)];
       const px = (u + 0.15 + dice(a, b, size) * 0.7) * size - x,
         py = (v + 0.15 + dice(a, b, size + 1) * 0.7) * size - y;
-      const far = Math.hypot(px, py * 1.25);
+      const far = Math.sqrt(px * px + (py * 1.25) ** 2);
       if (far >= first) {
         second = Math.min(second, far);
         continue;

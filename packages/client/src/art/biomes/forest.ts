@@ -31,13 +31,15 @@ const height = (x: number, y: number): number => {
   return (tiled(s, t, 64) * 0.55 + tiled(s + 200, t, 32) * 0.45) * 5.4 + (dice(around(x), 3) - 0.5) * 0.16;
 };
 
+const ground = terraces(height, 3);
+
 function land(x: number, y: number): Point {
   const [u, v] = [x + tiled(x, y, 16) * 22, y + tiled(x + 90, y + 90, 16) * 22];
   const river =
     Math.abs(tiled(u, v + 40, TILE / 2) * 0.62 + tiled(u, v + 40, 128) * 0.28 + tiled(x, y, 64) * 0.1 - 0.46) - 0.02;
   if (river < 0) return { color: STREAM[1], deep: clamp(-river / 0.02) };
   if (river < 0.008) return { color: river < 0.003 ? SOIL[2] : river < 0.006 ? SOIL[4] : SOIL[3] };
-  const { here, shade, lip } = terraces(height, x, y, 3);
+  const { here, shade, lip } = ground(x, y);
   let light = clamp(here - 1, 0, 3);
   if (shade > 0) light = Math.max(0, light - (shade > 1 ? 2 : 1));
   else if (lip) light++;

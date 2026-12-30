@@ -231,6 +231,8 @@ describe('the atlas', () => {
       ['night', ['nighter.go']],
       ['pass', ['passer.go']],
       ['forest', ['forester.go']],
+      ['volcano', []],
+      ['ice', []],
     ]);
     expect([...files.keys()].toSorted()).toEqual(FILES.toSorted());
     // As it is when it starts: one pixel, under and to the right of its feet.

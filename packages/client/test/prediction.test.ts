@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Btn, Ev, PLAYER, TICK_RATE, type PlayerInput } from '@ce/shared';
+import { Btn, ENEMIES, EnemyKind, Ev, PLAYER, TICK_RATE, type PlayerInput } from '@ce/shared';
 import { cardOf } from '../src/entities/events.ts';
 import type { Moment } from '../src/render/moment.ts';
 import { DELAY, farAway, type Spot } from './far-away.ts';
@@ -145,6 +145,35 @@ it('si se retrasan mucho y llegan juntas, lo que se ve queda a medio segundo de 
   quiet(80);
   pass(82);
   expect(world.tick - DELAY - momentOf(drawn.at(-1)!)).toBeLessThan(TICK_RATE / 2 + 5);
+});
+
+// How far from the edge of the first one it goes by, on its way to the middle of the second.
+it.each([
+  [0, 'near'],
+  [5.5, 'near'],
+  [6.5, 'far'],
+] as const)('una piedra que pasa a %f de alguien da en la pantalla al mismo que en el servidor', (gap, whom) => {
+  const { body, world, hands, drawn, pass } = farAway();
+  Object.assign(body.mover, { x: 0, y: 100 });
+  // Neither moves nor breaks.
+  const nest = EnemyKind.Nest;
+  world.enemies = [];
+  const near = world.spawnEnemy(nest, 40, 100 - ENEMIES[nest].radius - gap)!,
+    far = world.spawnEnemy(nest, 80, 100)!;
+  const struck: number[] = [];
+  const hurt = world.hurtEnemy.bind(world);
+  world.hurtEnemy = (e, ...how) => {
+    struck.push(e.id);
+    hurt(e, ...how);
+  };
+  pass(30);
+  Object.assign(hands, { ax: 300, ay: 100, buttons: Btn.Fire });
+  pass(1);
+  hands.buttons = 0;
+  const [stone] = drawn.at(-1)!.ghosts;
+  pass(30);
+  const { id } = { near, far }[whom];
+  expect([stone.struck, struck]).toEqual([id, [id]]);
 });
 
 describe('con la pestaña oculta', () => {

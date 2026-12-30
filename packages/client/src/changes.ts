@@ -2,12 +2,12 @@ import {
   BED_PLOTS,
   ENEMIES,
   Ev,
-  PEBBLE,
   PICKUP,
   PLOTS,
   PLOTS_OPEN,
   Phase,
   SHOTS,
+  hitReach,
   type EnemyKind,
   type PlayerView,
   type Snapshot,
@@ -142,7 +142,7 @@ function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
       far = Math.hypot(dx, dy) || 1;
     for (const e of b.events) {
       if (e.type !== Ev.Hit) continue;
-      const reach = ENEMIES[e.target as EnemyKind].radius + PEBBLE.radius + 3;
+      const reach = hitReach(e.target as EnemyKind);
       // It has got to them since the last news, and not before.
       const along = ((e.x - from.x) * dx + (e.y - from.y) * dy) / far;
       const aside = Math.hypot(e.x - from.x - (dx / far) * along, e.y - from.y - (dy / far) * along);

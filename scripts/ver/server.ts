@@ -4,7 +4,14 @@ import { createGameServer, type GameServer, type Rooms } from '../../packages/se
 import type { LogEvent } from '../../packages/server/src/log.ts';
 import type { Client } from '../../packages/server/src/connection.ts';
 import { RoomManager } from '../../packages/server/src/rooms.ts';
-import { Phase, TICK_RATE, encodeCommand, encodeInput, type World } from '../../packages/shared/src/index.ts';
+import {
+  Phase,
+  TICK_RATE,
+  encodeCommand,
+  encodeInput,
+  type BiomeId,
+  type World,
+} from '../../packages/shared/src/index.ts';
 import { buildWorld, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { botInput } from '../../packages/shared/test/bot.ts';
 import type { Options } from './options.ts';
@@ -130,6 +137,11 @@ export class ScenarioServer {
     this.world = world;
     this.current = () => room.host.world;
     this.freeze();
+  }
+
+  /** The beast walks there, from now on and every day. */
+  sail(biome: BiomeId): void {
+    this.world.route = this.world.biome = biome;
   }
 
   /** The world stays as it is, also what the bots do, until `run`. */

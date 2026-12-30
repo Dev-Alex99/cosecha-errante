@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { CROP_COUNT, EnemyKind } from '../../packages/shared/src/index.ts';
+import { Biome, CROP_COUNT, EnemyKind, type BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
 import type { Net } from './wire.ts';
 
@@ -7,6 +7,10 @@ const DIRECTIONS = ['w', 'a', 's', 'd', 'wa', 'wd', 'sa', 'sd'] as const;
 /** By the name of its id: tick, wasp... */
 const KINDS = Object.keys(EnemyKind).map((name) => name.toLowerCase()) as Lowercase<keyof typeof EnemyKind>[];
 const FOCUSES = ['jugador', 'mira', 'todo', 'parcela', 'enemigo', ...KINDS] as const;
+/** As the game calls them, without accents. */
+export const BIOMES = { bosque: Biome.Forest, volcan: Biome.Volcano, hielo: Biome.Ice } as const;
+type BiomeName = keyof typeof BIOMES;
+const BIOME_NAMES = Object.keys(BIOMES) as BiomeName[];
 const BROWSERS = ['chrome', 'firefox'] as const;
 
 export type Direction = (typeof DIRECTIONS)[number];
@@ -26,6 +30,8 @@ export type Step =
   /** Opens or closes the choice of an upgrade. With it open, `choose` takes one of the cards. */
   | { do: 'upgrades' }
   | { do: 'dash'; to: Direction }
+  /** The beast gets to another biome, as at dawn. */
+  | { do: 'sail'; to: BiomeId }
   | { do: 'wait'; ms: number }
   | { do: 'capture' }
   | { do: 'burst'; frames: number; every: number; focus: Focus };
@@ -36,6 +42,8 @@ export interface Options {
   net: Net | null;
   browser: BrowserName;
   size: { width: number; height: number };
+  /** Where the beast walks. Without it, wherever the scenario says. */
+  biome?: BiomeId;
   /** Only the first pack of drawings arrives. */
   plain?: boolean;
 }
@@ -46,7 +54,7 @@ export interface Contest {
   games: Options[];
 }
 
-export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--sin-partes]
+export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--bioma <nombre>] [--sin-partes]
      pnpm ver <escenarios|todos> --contra <commit> [--pasos "..."] [--red ms,variación] [--tam 1280x720]
 escenarios: ${Object.keys(SCENARIOS).join(', ')}
 pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300, y=-172..172, con el corazón en 0,0):
@@ -55,6 +63,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   disparar[:ms]                      sin ms, un tiro
   usar:<1-${CROP_COUNT}>  elegir:<1-${CROP_COUNT}>  interactuar  esquivar:<dirección>
   mejoras                            abre o cierra las cartas de la savia; con ellas abiertas, elegir:<n> toma una
+  bioma:<${BIOME_NAMES.join('|')}>       la bestia llega a otro bioma, como al amanecer
   esperar:<ms>
   captura                            pantalla entera
   rafaga:<n>:<ms>[:foco]             n fotogramas (2-24), uno cada ms, en una sola imagen. Foco: jugador, mira, todo,
@@ -62,6 +71,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
                                      el más cercano al jugador cuando empieza, y lo sigue
 Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomba desde el principio.
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
+--bioma empieza en ese bioma: ${BIOME_NAMES.join(', ')}.
 --sin-partes enseña el juego mientras solo ha llegado la primera parte de los dibujos: el resto son figuras sencillas.
 estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye. sonido.wav es la mezcla.
 --contra juega lo mismo con el código de ese commit y con el de esta copia, con sus cambios sin guardar, y compara cada
@@ -146,6 +156,7 @@ const STEPS: Record<string, { args: [min: number, max: number]; read: (args: str
   mejoras: { args: [0, 0], read: () => ({ do: 'upgrades' }) },
   interactuar: { args: [0, 0], read: () => ({ do: 'interact' }) },
   esquivar: { args: [1, 1], read: ([to], step) => ({ do: 'dash', to: oneOf(to, DIRECTIONS, step) }) },
+  bioma: { args: [1, 1], read: ([name], step) => ({ do: 'sail', to: BIOMES[oneOf(name, BIOME_NAMES, step)] }) },
   esperar: { args: [1, 1], read: ([ms], step) => ({ do: 'wait', ms: whole(ms, 1, MAX_MS, step) }) },
   captura: { args: [0, 0], read: () => ({ do: 'capture' }) },
   rafaga: {
@@ -203,7 +214,12 @@ export function parseOptions(argv: string[]): Options {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { ...SHARED_FLAGS, navegador: { type: 'string', default: 'chrome' }, 'sin-partes': { type: 'boolean' } },
+    options: {
+      ...SHARED_FLAGS,
+      navegador: { type: 'string', default: 'chrome' },
+      bioma: { type: 'string' },
+      'sin-partes': { type: 'boolean' },
+    },
   });
   if (positionals.length !== 1) throw new Error('hace falta un escenario');
   const scenario = oneOf(positionals[0], ALL, 'escenario');
@@ -213,6 +229,7 @@ export function parseOptions(argv: string[]): Options {
     steps: parseSteps(values.pasos ?? DEFAULT_STEPS[scenario]),
     browser: oneOf(values.navegador, BROWSERS, '--navegador'),
     size: readSize(values.tam),
+    biome: values.bioma === undefined ? undefined : BIOMES[oneOf(values.bioma, BIOME_NAMES, '--bioma')],
     plain: values['sin-partes'] ?? false,
   };
 }

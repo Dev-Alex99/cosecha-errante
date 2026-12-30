@@ -23,7 +23,7 @@ export interface Frame {
   height: number;
 }
 
-const skyOf = (place: Place): Sky => (place === null ? undefined : BIOME_CARDS[place]?.sky) ?? MEADOW;
+const skyOf = (place: Place): Sky => (place === null ? MEADOW : BIOME_CARDS[place].sky);
 
 /**
  * Where the beast walks: the land, what stands on it, what settles on the shell, what is in the air and the colour of the

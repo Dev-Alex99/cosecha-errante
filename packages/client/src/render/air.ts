@@ -43,7 +43,7 @@ export class Air {
 
   /** Those of a biome that can already be seen. */
   add(biome: BiomeId): void {
-    for (const flake of BIOME_CARDS[biome]!.air) {
+    for (const flake of BIOME_CARDS[biome].air) {
       const k = this.swarms.length;
       const homes = new Float32Array(flake.many * 2),
         phases = new Float32Array(flake.many);

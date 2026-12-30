@@ -107,7 +107,7 @@ it('lo que se dio por perdido se vuelve a pedir cuando la partida lo dice', asyn
 });
 
 it('lo que crece en el caparazón es lo que dice su ficha', () => {
-  const card = BIOME_CARDS[Forest]!;
+  const card = BIOME_CARDS[Forest];
   const { small, rim, fixed } = stampsOf(card, assets);
   expect(small.map(({ many }) => many)).toEqual(card.small.map(([, many]) => many));
   expect(rim).toHaveLength(2);

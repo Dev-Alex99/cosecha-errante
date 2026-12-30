@@ -80,7 +80,7 @@ vec4 onShell(sampler2D picture, ivec2 at) {
 }
 `;
 
-type Cards = Readonly<Partial<Record<BiomeId, BiomeCard>>>;
+type Cards = Readonly<Record<BiomeId, BiomeCard>>;
 /** One function for each biome, and another one that chooses. `rest`: what there is where none of them is. */
 function choice(cards: Cards, part: keyof Surfaces, type: string, params: string, rest: string): string {
   const all = Object.entries(cards),

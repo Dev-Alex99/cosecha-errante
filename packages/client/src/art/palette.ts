@@ -43,6 +43,12 @@ export const RAMPS = {
   stream: ['#2b4a78', '#3d77a0', '#6fb3bf', '#c4e6d8'],
   snow: ['#5672a6', '#83a3cf', '#a9c7e3', '#cbe0ed', '#f4f9f2'],
   ash: ['#4b3a4a', '#6d5560', '#937676', '#bb9d8d', '#dcc5ac'],
+  basalt: ['#1c1229', '#2e1e36', '#473046', '#664556', '#8d6468'],
+  lava: ['#7a1f35', '#c23a34', '#f0702f', '#ffb046', '#ffe98a'],
+  scorched: ['#3d2f3a', '#5d4740', '#806340', '#a58649', '#c9ac62'],
+  ice: ['#24407a', '#3470ae', '#5fa9d3', '#a2dcea', '#e2faf6'],
+  frost: ['#2a5260', '#3b6c6a', '#5d8f7b', '#8db593'],
+  pine: ['#183a4c', '#24595c', '#387866', '#67a07c'],
 
   /** Only for the layer `team`, which takes the colour of each player. */
   team: ['#6e6e6e', '#a8a8a8', '#d8d8d8', '#ffffff'],

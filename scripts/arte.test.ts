@@ -221,6 +221,7 @@ describe('the atlas', () => {
       ...drawing('waking'),
       ...drawing('awakened'),
       ...drawing('pass'),
+      ...drawing('boss', { stays: true }),
       ...drawing('forest', { loop: true }),
     ]);
     expect([...atlases].map(([name, atlas]) => [name, Object.keys(atlas.clips)])).toEqual([
@@ -230,6 +231,7 @@ describe('the atlas', () => {
       ['awakened', ['awakeneder.go']],
       ['night', ['nighter.go']],
       ['pass', ['passer.go']],
+      ['boss', ['bosser.go']],
       ['forest', ['forester.go']],
       ['volcano', []],
       ['ice', []],
@@ -246,6 +248,8 @@ describe('the atlas', () => {
         blows: ['go'],
       },
       nighter: { body: [0, 0, 1, 1], rows: [0, 1], color: '#ff0000', clips: ['go'], blows: [] },
+      // It ends, but nothing else is seen of whoever does it.
+      bosser: { body: [0, 0, 1, 1], rows: [0, 1], color: '#ff0000', clips: ['go'], blows: [] },
     });
   });
 
@@ -441,6 +445,7 @@ describe('the table of what is missing', () => {
     // What needs no drawing, because something else shows it.
     expect(all.filter(({ clips }) => clips === null).map(({ who, what }) => `${who} ${what}`)).toEqual([
       'Jugador Dash',
+      'Reina del nido birth',
       'Maíz expiring',
       'Chile expiring',
       'Calabaza expiring',

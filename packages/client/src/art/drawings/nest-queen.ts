@@ -19,12 +19,12 @@ import { Sketch, mix } from '../sketch.ts';
 // The mother of the nests: she carries one on her back, with somebody looking out of it, on the body of a tick as big as
 // four people. Until issue #101 draws her for good. She looks to the right.
 
-const SIZE = { width: 164, height: 132 };
-const [X, Y] = [82, 112];
+const SIZE = { width: 190, height: 132 };
+const [X, Y] = [108, 112];
 const { stone: STONE, stripe: DARK, tick: HIDE, maw: MAW, linen: LINEN, leaf: LEAF } = RAMPS;
 const PAPER = [DARK[1], RAMPS.wasp[0], STONE[0], RAMPS.wasp[1], STONE[1]];
 /** How far back she is while she eats: her head hangs over the plant. */
-const EATS = 25;
+const EATS = 45;
 const BITES = [1, 2, 3, 4, 5, 6];
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
 
@@ -310,7 +310,7 @@ export default {
         queen({ arms: 0.6, jaws: 1, bite: -0.8, up: 1, eyes: SIGNS.spark }),
         queen({ flat: 0.2 }),
       ],
-      { ticks: [16, 9, 12, 8, 10, 7, 6, 5, 8, 12, 6] },
+      { stays: true, ticks: [16, 9, 12, 8, 10, 7, 6, 5, 8, 12, 6] },
     ),
     dive: film(
       [
@@ -321,28 +321,28 @@ export default {
         climbing(66, 0.55, { arms: 1 }),
         climbing(94, 0.8, { arms: 1 }),
       ],
-      { ticks: [5, 9, 5, 5, 5, 7] },
+      { stays: true, ticks: [5, 9, 5, 5, 5, 7] },
     ),
     /** The 72 ticks that a plant lasts: she goes back a step, and her jaws close on it six times. */
     eat: film(
       [
-        queen({ bite: -0.3, jaws: 0.8, behind: 14, up: 2 }),
+        queen({ bite: -0.3, jaws: 0.8, behind: 12, up: 2 }),
         ...BITES.flatMap(() => [
           queen({ bite: 0.8, jaws: 1, behind: EATS }),
           queen({ bite: 1, jaws: 0, behind: EATS, flat: 0.1 }),
           queen({ bite: 0.55, jaws: 0.1, behind: EATS, up: 1.5 }),
         ]),
       ],
-      { ticks: [6, ...BITES.flatMap(() => [4, 3, 4])] },
+      { stays: true, ticks: [6, ...BITES.flatMap(() => [4, 3, 4])] },
     ),
     swallow: film(
       [
         queen({ bite: -0.4, jaws: 0, gulp: 0, behind: 16 }),
-        queen({ bite: -0.5, jaws: 0, gulp: 0.35, up: 1, behind: 8 }),
+        queen({ bite: -0.5, jaws: 0, gulp: 0.35, up: 1, behind: 7 }),
         queen({ gulp: 0.7, up: 2 }),
         queen({ gulp: 1, up: 3 }),
       ],
-      { ticks: [6, 5, 5, 5] },
+      { stays: true, ticks: [6, 5, 5, 5] },
     ),
     /** Thrown back, with nothing in her jaws. */
     reel: film(
@@ -353,7 +353,7 @@ export default {
         queen({ bite: 0.1, jaws: 0.4, flat: 0.55, eyes: null }),
         queen({ flat: 0.25 }),
       ],
-      { ticks: [6, 6, 9, 9, 6] },
+      { stays: true, ticks: [6, 6, 9, 9, 6] },
     ),
     /** She sits back, holds her front legs over her head, shaking, and they land on frame 5. */
     raise: film(

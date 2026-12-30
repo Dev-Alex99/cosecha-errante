@@ -60,7 +60,7 @@ export function stepClock(w: World, wave: Wave): void {
     else {
       w.leg = Leg.LastNight;
       wave.budget *= lastNight(w, LAST_NIGHT.planned);
-      for (const { kind } of BOSSES) comeIn(w, kind, true);
+      for (const { kind } of bossesOf(w)) comeIn(w, kind, true);
     }
   } else if (w.leg === Leg.LastNight) {
     w.phase = Phase.Won;
@@ -213,9 +213,12 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   return def.hp * (1 + 0.15 * Math.max(0, teamOf(w, wave) - 1));
 }
 
+/** Those that come the last night of this journey. The only place that says which: all there are, for now. */
+const bossesOf = (_w: World): typeof BOSSES => BOSSES;
+
 /** What comes over the edge the last night, times that of any other night like it. */
 export const lastNight = (w: World, byTeam: readonly (readonly number[])[]): number =>
-  BOSSES.reduce((rest, { def }) => rest - def.takes, 1) *
+  bossesOf(w).reduce((rest, { def }) => rest - def.takes, 1) *
   forTeam(byTeam[w.difficulty], w.activePlayers()) *
   (1 + LAST_NIGHT.late * Math.max(0, w.day - LAST_NIGHT.expected));
 

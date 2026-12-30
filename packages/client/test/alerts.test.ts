@@ -133,7 +133,18 @@ it('de la savia dice cuánta falta para la próxima mejora, y mientras espera un
 
 it('el reloj dice qué falta: en el paso, la última noche, y en ella, para ganar', () => {
   const at = (change: Partial<Snapshot>): string =>
-    clockText({ phase: Phase.Playing, leg: Leg.Road, food: 50, night: false, day: 3, ...change } as Snapshot, 20);
+    clockText(
+      {
+        phase: Phase.Playing,
+        leg: Leg.Road,
+        food: 50,
+        night: false,
+        day: 3,
+        enemies: new Map(),
+        ...change,
+      } as Snapshot,
+      20,
+    );
   expect(at({})).toBe('Día 3 · anochece en 20s');
   expect(at({ night: true })).toBe('Noche 3 · amanece en 20s');
   expect(at({ food: 0 })).toContain('no camina');
@@ -144,6 +155,8 @@ it('el reloj dice qué falta: en el paso, la última noche, y en ella, para gana
   // There is nowhere to walk to.
   expect(at({ leg: Leg.LastNight, night: true, food: 0 })).toBe('¡Tiene hambre! · ganas en 20s');
   expect(at({ leg: Leg.Pass, food: 0 })).toBe('¡La bestia tiene hambre!');
+  const enemies = new Map([[1, { kind: EnemyKind.NestQueen }]]) as unknown as Snapshot['enemies'];
+  expect(at({ leg: Leg.LastNight, night: true, enemies })).toBe('Última noche · amanece cuando caiga la Reina');
   expect(at({ leg: Leg.LastNight, phase: Phase.Won, food: 0 })).toBe('¡Amaneció!');
 });
 

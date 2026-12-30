@@ -126,7 +126,7 @@ export const PASS_NEWS = {
   near: ['El paso está cerca: allí, una última noche', 4],
   byDay: ['La bestia se detiene: la próxima noche es la última', 4, 'El paso'],
   byNight: ['Después de esta noche queda la última', 4, 'El paso'],
-  lastNight: ['No amanece hasta que caiga', 4, 'Reina del nido'],
+  lastNight: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
   won: ['El paso se abre', 4, '¡Amanece!'],
 } as const satisfies Record<string, News>;
 

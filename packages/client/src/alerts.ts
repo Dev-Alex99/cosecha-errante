@@ -125,19 +125,11 @@ export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, s
   return `${got} al ${Math.round(s.progress * 100)}% del camino, día ${s.day}.`;
 }
 
-/** Whoever has to fall before the last night ends. */
+/** Whoever has to fall before the last night ends. With several, the first one that came. */
 export function bossOf({ enemies }: Pick<Snapshot, 'enemies'>): EnemyView | null {
   for (const e of enemies.values()) if (ENEMIES[e.kind].family === 'boss') return e;
   return null;
 }
-
-/** What is good to know of the Queen the first time that she does each thing. */
-export const QUEEN_TIPS: Readonly<Partial<Record<string, string>>> = {
-  eat: 'Comer la cura: un disparo de cultivo se lo quita de la boca, una piedra no',
-  swallow: 'La Reina ha recuperado vida. Sin plantas maduras no tiene qué comer',
-  dive: 'La Reina se esconde: vuelve a subir por otro lado',
-  gape: '¡La Reina muerde el corazón!',
-};
 
 /** What there is until the sun comes up or goes down, and what that means. `left`: in seconds. */
 export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, left: number): string {
@@ -145,7 +137,9 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
   if (food <= 0 && leg === Leg.Road) return '¡La bestia no camina: tiene hambre!';
   // What is left matters more than ever: the bar of the food already says the rest.
   if (leg === Leg.LastNight) {
-    const until = bossOf({ enemies }) ? 'amanece cuando caiga la Reina' : `ganas en ${left}s`;
+    const boss = bossOf({ enemies }),
+      name = boss && ENEMY_CARDS[boss.kind].words?.name;
+    const until = name ? `amanece cuando caiga ${name}` : `ganas en ${left}s`;
     return `${food > 0 ? 'Última noche' : '¡Tiene hambre!'} · ${until}`;
   }
   if (food <= 0) return '¡La bestia tiene hambre!';

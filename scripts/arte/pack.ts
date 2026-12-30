@@ -221,11 +221,11 @@ function mainColor({ data }: Picture): string {
 /** What the game shows of each entity while its pack is on its way: see `Outline`. */
 export function outline(clips: readonly DrawnClip[]): Record<string, Outline> {
   const outlines: Record<string, Outline> = {};
-  for (const { name, loop, impact, feet, layers } of clips) {
+  for (const { name, loop, stays, impact, feet, layers } of clips) {
     const [entity, clip] = name.split('.');
     // What it goes on doing and its blows. Whatever only passes by is not missed.
     const [first] = layers.body ?? [];
-    const body = loop || impact !== null ? boxOf(first, feet) : undefined;
+    const body = loop || stays || impact !== null ? boxOf(first, feet) : undefined;
     if (!first || !body) continue;
     outlines[entity] ??= {
       body,

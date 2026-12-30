@@ -97,7 +97,7 @@ async function moveDrawings(dist: string): Promise<void> {
       picture.data.fill(255 - i);
       return picture;
     });
-    const how = { ticks: body.map(() => 1), loop: true, impact: null, feet: { x: 0, y: 0 } };
+    const how = { ticks: body.map(() => 1), loop: true, stays: false, impact: null, feet: { x: 0, y: 0 } };
     return { name: `${pack}er.extra`, pack, ...how, layers: { body } };
   });
   const { files } = await build([...clips, ...extra]);

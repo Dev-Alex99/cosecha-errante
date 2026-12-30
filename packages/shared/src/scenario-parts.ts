@@ -1,17 +1,21 @@
-import { ARENA_RX, ARENA_RY, BARN, BEAST, Stage } from './config.ts';
-import { CROPS, Crop, EnemyKind } from './content/index.ts';
-import { Leg } from './entities.ts';
+import { ARENA_RX, ARENA_RY, BARN, BEAST, Stage, sec } from './config.ts';
+import { CROPS, Crop, ENEMIES, EnemyKind } from './content/index.ts';
+import { Leg, type Enemy } from './entities.ts';
 import { openPlots } from './systems/plots.ts';
 import { World } from './world.ts';
 
 // What several scenarios share. As them, it is not exported by index.ts.
 
-/** It always gives the same world: it has a fixed seed and players with ids from 0. */
-export interface Scenario {
-  readonly seed: number;
-  readonly players: number;
-  readonly setUp: (w: World) => void;
-}
+const { Tick, Wasp, Locust, Corn, Chili, Pumpkin } = EnemyKind;
+/** In more or less the proportions of a real night. */
+export const HORDE: readonly EnemyKind[] = [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin];
+/** All that comes at night: nests are of the day. */
+export const COMERS = Object.values(EnemyKind).filter((kind) => ENEMIES[kind].family !== 'nest');
+/** Those of any night. */
+export const EVERY_KIND = [
+  ...HORDE,
+  ...COMERS.filter((kind) => !HORDE.includes(kind) && ENEMIES[kind].family !== 'boss'),
+];
 
 export function place(w: World, id: number, x: number, y: number): void {
   const m = w.players.get(id)!.mover;
@@ -72,6 +76,14 @@ export function atThePass(w: World, day = 4): void {
   Object.assign(w, { leg: Leg.Pass, distance: BEAST.journey, day, enemies: [], food: 70 });
   fillStore(w);
 }
+/** The last night, some seconds after the Queen has come up there. */
+export function queenOn(w: World, x: number, y: number): Enemy {
+  atThePass(w);
+  Object.assign(w, { leg: Leg.LastNight, night: true, clock: sec(5) });
+  const queen = w.spawnEnemy(EnemyKind.NestQueen, x, y)!;
+  queen.state = 'walk';
+  return queen;
+}
 /** A team that has been farming until now: each one next to a bed. */
 export function plantFor(w: World): void {
   plantAll(w, false);
@@ -85,4 +97,17 @@ export function surround(w: World, count: number, from: number, to: number, kind
     const r = Math.sqrt(from ** 2 + (to ** 2 - from ** 2) * ((i + 0.5) / count));
     w.spawnEnemy(kinds[i % kinds.length], Math.cos(i * golden) * ARENA_RX * r, Math.sin(i * golden) * ARENA_RY * r);
   }
+}
+
+export interface Scenario {
+  readonly seed: number;
+  readonly players: number;
+  readonly setUp: (w: World) => void;
+}
+
+export function buildWorld({ seed, players, setUp }: Scenario): World {
+  const w = new World(seed);
+  for (let id = 0; id < players; id++) w.addPlayer(id);
+  setUp(w);
+  return w;
 }

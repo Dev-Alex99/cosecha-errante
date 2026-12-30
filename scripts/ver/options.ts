@@ -85,6 +85,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   escasez: 'captura interactuar captura esperar:3000 captura',
   'noche-48': 'captura',
   'pelea-48': 'captura',
+  'mejoras-noche': 'esperar:200 mejoras rafaga:8:90:todo captura elegir:2 rafaga:8:90:todo',
   anochecer: 'rafaga:12:300:todo',
   // The night light goes out meanwhile: with a wait instead, nobody would paint its last frame.
   amanecer: 'esperar:1200 captura rafaga:12:300:todo captura',

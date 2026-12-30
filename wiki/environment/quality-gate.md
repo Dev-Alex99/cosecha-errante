@@ -70,6 +70,13 @@
 - Aprendizaje: si lo que mira una prueba con el reloj real dura poco, esperar más no la arregla. Hay que volver a provocarlo antes de cada mirada, o quitar lo que se lo lleva.
 - Aprendizaje: una lista que solo cambia el orden caduca en silencio, y renovarla a mano no lo arregla. Que la escriba quien la usa.
 
+- 2026-12-30 (issue #151): `verify` tardaba 36 s. Las partidas difíciles que añadió el PR #150 dejaban `equilibrio:corto` en 17-18 s, y ya no quedaba dónde esconderlas. Ahora tarda 26 s con las mismas partidas, las mismas bandas y las mismas pruebas.
+- **La simulación, más barata.** El `Math.hypot` de V8 crea una lista en cada llamada y era una octava parte de una partida. `packages/shared/src/hypot.ts` da lo mismo bit por bit en la mitad de tiempo. Con lo que los bots y sus medidas dejaban de basura en cada tick, las partidas de `equilibrio:corto` pasan de 12,5 a 7,9 s de procesador; en la puerta, con todo lo demás a la vez, de 17,6 a 12,7 s.
+- **El orden.** En la mitad que no es Vitest iba todo en fila. Ahora las partidas se juegan al principio, mientras `live` espera al reloj real, y las pruebas van en tres partes: las del navegador, las de los paquetes y las de las herramientas. Desaparece `LATE_TESTS`, otra lista escrita a mano.
+- El tiempo de procesador no baja (unos 140 s antes y después): lo que se ahorra en las partidas se va en que todo se estorba más. La puerta ocupa la máquina menos rato, no menos máquina.
+- Se probó y no sirvió: `live` en una fila propia (frena a las demás pruebas de navegador), un `StateHash` desenrollado, `NODE_COMPILE_CACHE` y menos memoria joven para los procesos de las partidas. Jugar solo las difíciles mientras espera `live` se quedaba en 30,4 s.
+- Aprendizaje: lo que abre muchos procesos (`equilibrio.test.ts`, `content.test.ts`) no puede ir al lado de `live`. Con esas pruebas al principio, `live` pasaba de 13 a 17 s, y una prueba suya con el límite normal de 5 s, de 2,9 a 4,1.
+
 ## Puntos ciegos conocidos
 
 A 26 dic 2026, según los PR #31 a #52:

@@ -6,6 +6,9 @@ import type { World } from '../world.ts';
 /** Food per second. */
 export const hunger = (players: number): number => forTeam(BEAST.foodPerSec, players);
 
+/** Whether it is content with that much food. `was`: whether it was already. */
+export const isContent = (food: number, was: boolean): boolean => food > (was ? BEAST.contentUntil : BEAST.content);
+
 /** Ticks until the next night falls. `clock` is those since dawn or since nightfall. */
 export const untilNightfall = (night: boolean, clock: number): number => (night ? NIGHT_TICKS : 0) + DAY_TICKS - clock;
 
@@ -32,6 +35,7 @@ export function feel(w: World, crop: CropKind): void {
 
 export function stepBeast(w: World): void {
   w.food = Math.max(0, w.food - hunger(w.activePlayers()) * DT);
+  w.content = isContent(w.food, w.content);
   if (w.food === 0) w.hurtBeast(BEAST.starvingHpPerSec * DT);
   w.distance += w.walkSpeed() * DT;
   if (w.haste > 0) w.haste--;

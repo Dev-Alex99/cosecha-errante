@@ -16,6 +16,7 @@ export const METRICS = {
   vidaBestia: { read: (r) => r.beastHp, unit: 'al final' },
   mordiscos: { read: (r) => r.bites, unit: 'vida que quitan a la bestia' },
   hambre: { read: (r) => r.hungry, unit: 'segundos sin comida' },
+  masDeMedia: { read: (r) => r.half * 100, unit: '% de la partida con más de la mitad de la comida' },
   comidaDada: { read: (r) => r.fed.reduce((sum, food) => sum + food, 0), unit: 'puntos' },
   maizDado: { read: (r) => r.fed[Crop.Corn], unit: 'puntos de comida' },
   chileDado: { read: (r) => r.fed[Crop.Chili], unit: 'puntos de comida' },

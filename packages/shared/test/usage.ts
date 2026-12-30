@@ -1,4 +1,5 @@
 import {
+  BEAST,
   Btn,
   CROPS,
   Crop,
@@ -37,6 +38,8 @@ export interface Usage {
   spare: number;
   /** Seconds the beast spent without food. */
   hungry: number;
+  /** Part of the game, from 0 to 1, that it had more than half of the food that fits in it. */
+  half: number;
   /** Life the enemies took from the players. */
   wounds: number;
   /** Seconds the players spent on the ground, all together. */
@@ -99,6 +102,7 @@ export function measure(w: World): Usage {
     healed: 0,
     spare: 0,
     hungry: 0,
+    half: 0,
     wounds: 0,
     down: 0,
     downs: 0,
@@ -116,6 +120,7 @@ export function measure(w: World): Usage {
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
   const night = { all: 0, idle: 0 };
+  const played = { all: 0, half: 0 };
   const active = new Map<number, number>();
 
   /** The enemies, the last time their life was counted. */
@@ -238,6 +243,9 @@ export function measure(w: World): Usage {
     // Harvests go through an input, so what the tick adds came from the ground.
     usage.harvested.ground += taken;
     if (w.food === 0) usage.hungry += DT;
+    played.all++;
+    if (w.food > BEAST.foodMax / 2) played.half++;
+    usage.half = played.half / played.all;
     if (hurries) usage.haste += DT;
     usage.sap = w.sap;
     usage.crowd = Math.max(usage.crowd, w.enemies.length);

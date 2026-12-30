@@ -44,6 +44,7 @@ const GAME: RunResult = {
   healed: 0,
   spare: 0,
   hungry: 0,
+  half: 0,
   wounds: 0,
   down: 0,
   downs: 50,

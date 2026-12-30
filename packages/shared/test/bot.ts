@@ -19,8 +19,13 @@ import {
 /** Whether it is a nest that still has everything inside. */
 export const canBeBroken = ({ kind, state }: Enemy): boolean => kind === Nest.Nest && state === 'shut';
 
-/** Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. */
-export function botInput(w: World, p: Player, seq: number, reaction: number): PlayerInput {
+/**
+ * Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. Without talking,
+ * each one keeps to some of the plots, and the first one feeds the beast. With `same`, not even that: each one does what
+ * they would do alone, so all of them go for the same plant, for the mouth and for the heart. It is the closest to people
+ * in their first game.
+ */
+export function botInput(w: World, p: Player, seq: number, reaction: number, same = false): PlayerInput {
   const { x, y } = p.mover;
   const input: PlayerInput = { seq, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: p.crop };
   const go = (tx: number, ty: number, stop = 6): boolean => {
@@ -80,7 +85,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
     feeder = true;
   for (const id of w.players.keys()) {
     if (id === p.id) turn = place;
-    if (id < p.id) feeder = false;
+    if (id < p.id && !same) feeder = false;
     place++;
   }
   const foodStock = CROPS.map((c, i) => c.food * w.stock[i]);
@@ -99,7 +104,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
   if (feeder && w.food < 20 && units > 0) return feed();
 
   // Si muerden el corazón, defenderlo va antes que la granja (la mitad del equipo acude).
-  if (p.id % 2 === 0 && w.enemies.some((e) => Math.abs(e.x) < 45 && Math.hypot(e.x, e.y) < 45)) {
+  if ((same || p.id % 2 === 0) && w.enemies.some((e) => Math.abs(e.x) < 45 && Math.hypot(e.x, e.y) < 45)) {
     go(0, 0, 75);
     return input;
   }
@@ -122,12 +127,12 @@ export function botInput(w: World, p: Player, seq: number, reaction: number): Pl
   for (const plot of w.plots) if (plot.stage !== Stage.Empty) planted++;
   let best = -1,
     score = Infinity;
-  for (let i = 0; i < PLOTS.length; i++) {
+  for (let i = 0; i < w.plots.length; i++) {
     const s = w.plots[i].stage;
     if (s === Stage.Ripe && w.room() === 0) continue;
     // One person cannot look after them all.
-    if (s === Stage.Empty && planted >= 8 * w.players.size) continue;
-    if (s === Stage.Growing || i % w.players.size !== turn) continue;
+    if (s === Stage.Empty && planted >= 8 * (same ? 1 : w.players.size)) continue;
+    if (s === Stage.Growing || (!same && i % w.players.size !== turn)) continue;
     const pr = s === Stage.Restless ? 0 : s === Stage.Ripe ? 60 : s === Stage.Dry ? 90 : 140;
     const v = pr + Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
     if (v < score) {

@@ -7,7 +7,6 @@ import {
   Crop,
   NESTS,
   NIGHT_TICKS,
-  PLOTS,
   SHOTS,
   Shot,
   Stage,
@@ -142,7 +141,7 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
       (Math.min(free, c.yield) *
         ((lack(food) * feeds[crop]) / hunger(players) / FORESEEN + (lack(harm) * harms[crop]) / life + breaks(crop))) /
       // With few plots each, what is scarce is the ground; with many, the hands.
-      ((c.grow * players) / PLOTS.length + sec(CARE)),
+      ((c.grow * players) / w.plots.length + sec(CARE)),
   );
   return value.indexOf(Math.max(...value)) as CropKind;
 }

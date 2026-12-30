@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fromDb, type Manifest, type Sound } from '../packages/client/src/sound/sounds.ts';
 import { RECIPES } from '../packages/client/src/sound/synth.ts';
 import { MAX_VOICES } from '../packages/client/src/sound/voices.ts';
-import { FIGHT, LIMITS, checkSounds, crowd, readLoop, warningOver } from './sonidos/checks.ts';
+import { FIGHT, LIMITS, checkSounds, crowd, readLoop, unpacked, warningOver } from './sonidos/checks.ts';
 import { SoundLab, only, type Request } from './sonidos/lab.ts';
 import { problemsOf, listSet, readManifest } from './sonidos/manifest.ts';
 import { RATE, loudest, mismatch, toDb, truePeak } from './sonidos/measure.ts';
@@ -389,6 +389,22 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
       await page.close();
     }
   });
+});
+
+it('what is heard at once takes what the longest voices that fit take, and no more', () => {
+  const take = (seconds: number, voices: number): Sound => ({
+    ...SOUND,
+    voices,
+    takes: [
+      [0, 0.1],
+      [1, seconds],
+    ],
+  });
+  const bytes = (seconds: number): number => seconds * RATE * 4;
+  expect(unpacked({ sounds: { night: take(4, 1), hit: take(0.5, 2) } })).toBeCloseTo(bytes(5));
+  expect(unpacked({ sounds: { night: take(4, 1), hit: take(0.5, 99) } })).toBeCloseTo(
+    bytes(4 + 0.5 * (MAX_VOICES - 1)),
+  );
 });
 
 describe('what sounds with each thing', () => {

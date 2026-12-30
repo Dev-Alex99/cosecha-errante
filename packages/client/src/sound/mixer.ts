@@ -1,4 +1,5 @@
 import { fromDb, type Group, type Loop, type Scene, type Volume } from './sounds.ts';
+import type { Pressed } from './pressed.ts';
 import { Tape, type Reel } from './tape.ts';
 import type { Voice } from './voices.ts';
 
@@ -96,7 +97,7 @@ interface Running {
 /** Everything that sounds, from the files to the speakers. It does what it is told, at the time it is told. */
 export class Mixer {
   private readonly ctx: BaseAudioContext;
-  private readonly buffers: ReadonlyMap<string, AudioBuffer>;
+  private readonly buffers: ReadonlyMap<string, Pressed>;
   private readonly whole: number;
   private readonly master: GainNode;
   private readonly volumes: Readonly<Record<Volume, GainNode>>;
@@ -119,7 +120,7 @@ export class Mixer {
    */
   constructor(
     ctx: BaseAudioContext,
-    buffers: ReadonlyMap<string, AudioBuffer>,
+    buffers: ReadonlyMap<string, Pressed>,
     { limited = true, whole = 0 }: { limited?: boolean; whole?: number } = {},
   ) {
     this.ctx = ctx;
@@ -166,13 +167,13 @@ export class Mixer {
   }
 
   start(voice: Voice, at = this.ctx.currentTime): void {
-    const buffer = this.buffers.get(voice.pack);
-    if (!buffer) return;
+    const cut = this.buffers.get(voice.pack)?.cut(voice.from, voice.seconds);
+    if (!cut) return;
     const { ctx } = this;
     const source = ctx.createBufferSource(),
       gain = ctx.createGain(),
       pan = ctx.createStereoPanner();
-    source.buffer = buffer;
+    source.buffer = cut.buffer;
     source.playbackRate.value = voice.rate;
     gain.gain.value = voice.gain;
     pan.pan.value = voice.pan;
@@ -180,7 +181,7 @@ export class Mixer {
       .connect(gain)
       .connect(pan)
       .connect(voice.aimed ? this.volumes.effects : this.groups[voice.group]);
-    source.start(at, voice.from, voice.seconds);
+    source.start(at, cut.offset, voice.seconds);
     // Not when the next one starts: after the last one there is none.
     source.onended = () => this.voices.delete(voice.id);
     const long = voice.seconds / voice.rate;

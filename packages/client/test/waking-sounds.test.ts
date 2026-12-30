@@ -152,6 +152,13 @@ describe('una planta inquieta', () => {
     expect(gone).toEqual([]);
   });
 
+  it('cada latido suena donde está la planta', () => {
+    const { w, look } = hears([{ crop: Crop.Corn, left: sec(3.5) }]);
+    look();
+    w.plots[0].t += sec(0.4);
+    expect(look()).toEqual([{ cue: 'wakingRise', from: { ...PLOTS[0], maker: wakerOf(0) } }]);
+  });
+
   it('se calla cuando la partida acaba, aunque el mundo siga', () => {
     for (const phase of [Phase.Won, Phase.Lost, Phase.Lobby]) {
       gone.length = 0;
@@ -171,6 +178,7 @@ describe('una planta inquieta', () => {
     sounds.resume();
     const [{ cue, from }] = look();
     expect(cue).toBe('wakingGather');
+    expect(from).toMatchObject({ ...PLOTS[0], maker: wakerOf(0) });
     expect(from.late).toBeCloseTo(0.3, 1);
     expect(look()).toEqual([]);
     // A beat is over before anybody misses it.

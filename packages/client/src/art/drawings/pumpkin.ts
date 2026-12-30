@@ -92,7 +92,7 @@ function tall(how: Growing): Pose {
   return { ground: shadow(blank(), X, Y, 11), body };
 }
 
-function ripe(how: Growing = {}, shine?: number): Required<Pose> {
+export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
   const { lean = 0, up = 0, stretch = 1, eyes = 0 } = how;
   const body = blank(),
     glow = blank();

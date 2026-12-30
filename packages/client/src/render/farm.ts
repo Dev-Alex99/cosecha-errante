@@ -9,6 +9,7 @@ import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
 import { arrived, lerp, present, type FrameData } from './moment.ts';
+import { Waking } from './waking.ts';
 
 /** The first bed that a single player does not have. */
 const FIRST = PLOTS_OPEN[0] / BED_PLOTS;
@@ -33,6 +34,8 @@ export class Farm {
   private readonly breaks: Figure[];
   /** When each one of them was seen to open. */
   private readonly openedAt: number[] = [];
+  /** What goes with the plants that are about to wake up. */
+  readonly waking: Waking;
   private readonly marker: Sprite;
   private readonly stance = createStance();
   private readonly scene: Scene;
@@ -55,6 +58,7 @@ export class Farm {
       this.vigor.push(new Figure(layers, assets.sprite('px')));
       this.cradles.push(new Figure(layers, assets.sprite('px')));
     }
+    this.waking = new Waking(scene);
     this.marker = addSprite(layers.marks, assets.sprite('ring'));
     this.marker.scale.set(0.28);
     this.marker.visible = false;
@@ -129,9 +133,10 @@ export class Farm {
   drawPlots(f: FrameData): void {
     const { plots, hintPlot } = f,
       { content } = arrived(f) ? f.b : f.a;
-    const { assets, lights, time } = this.scene;
+    const { assets, lights, time, calm } = this.scene;
     this.stance.time = time;
     this.drawBeds(plots.length);
+    this.waking.draw(f);
     for (let i = 0; i < PLOTS.length; i++) {
       const { x, y } = PLOTS[i],
         plant = this.plants[i],
@@ -156,14 +161,20 @@ export class Farm {
       }
       const card = CROP_CARDS[plot.crop];
       this.stance.id = i;
-      pose(assets, plant, card.clips[growth], x, y + 6, this.stance);
+      const waking = this.waking.clipOf(i, plot);
+      this.stance.left = this.waking.left[i];
+      // For whoever wants less movement, each thing it does is a pose.
+      if (calm && growth === 'restless') this.stance.time = 0;
+      pose(assets, plant, waking ?? card.clips[growth], x, y + 6, this.stance);
+      this.stance.time = time;
       plant.depth = y + 5;
       if (content && plot.stage === Stage.Growing) {
         pose(assets, vigor, VIGOR, x, y + 6, this.stance);
         vigor.depth = y + 6;
       } else vigor.hide();
+      // The other one is of `waking`, and goes with its beats.
       const light = card.lights[growth];
-      if (light) lights.add(x, y, light);
+      if (light && growth !== 'restless') lights.add(x, y, light);
     }
     this.marker.visible = hintPlot >= 0;
     if (hintPlot >= 0) {

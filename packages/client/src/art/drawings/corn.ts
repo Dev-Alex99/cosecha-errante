@@ -163,7 +163,7 @@ function cobs(body: Sketch, glow: Sketch, { lean = 0, eyes = 0, stretch = 1, up 
   }
 }
 
-function ripe(how: Growing = {}, shine?: number): Required<Pose> {
+export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
   const { lean = 0, up = 0 } = how;
   const body = blank(),
     glow = blank();

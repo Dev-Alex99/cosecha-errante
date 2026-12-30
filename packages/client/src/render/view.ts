@@ -13,7 +13,7 @@ import { Beast } from './beast.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { Lanterns } from './lanterns.ts';
-import { gameScale, lastSeen, menuCenter, menuScale } from './framing.ts';
+import { gameScale, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -35,6 +35,8 @@ export class View {
   private scale = 3;
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
+  /** The same, as the part of the world that it is. */
+  private readonly window: Rect = { left: 0, top: 0, width: 0, height: 0 };
   private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
   private camX = -160;
   private camY = 0;
@@ -91,6 +93,7 @@ export class View {
       layers,
       lights,
       fx: new Fx(assets, layers.fx, lights),
+      calm: this.calm,
       time: 0,
       frame: 0,
     };
@@ -157,6 +160,10 @@ export class View {
     }
     this.oneShots.draw();
     const { x, y } = this.layers.world;
+    if (f) {
+      Object.assign(this.window, { left: -x, top: -y, width: w, height: h });
+      this.farm.waking.drawSigns(f.plots, this.window);
+    }
     lights.end(-x, -y, w, h);
     this.sight.x = -x;
     this.sight.y = -y;

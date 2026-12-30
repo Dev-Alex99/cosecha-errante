@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Frame } from '../../packages/client/src/art/atlas.ts';
 import { PACKS, type PackName } from '../../packages/client/src/art/drawing.ts';
 import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
-import { BEAST, DAY_TICKS, EnemyKind, Leg } from '../../packages/shared/src/index.ts';
+import { BEAST, CROPS, Crop, DAY_TICKS, EnemyKind, Leg, Stage } from '../../packages/shared/src/index.ts';
 import type { Outline } from '../../packages/client/src/art/sheet.ts';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
@@ -91,6 +91,7 @@ function damage(live: Live, cuts: Partial<Record<PackName, number>>): string[] {
 /** One that is seen all the time in each pack. */
 const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   day: 'tick.walk',
+  waking: 'waking-corn.rises',
   awakened: 'awakened-corn.walk',
   night: 'wasp.fly',
   pass: 'pass.crag',
@@ -123,7 +124,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // Neither yes nor no.
     meet(() => {});
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
-      expect.not.arrayContaining([expect.stringMatching(/\/(day|awakened|night|pass)-[^/]*\.webp$/)]),
+      expect.not.arrayContaining([expect.stringMatching(/\/(day|waking|awakened|night|pass)-[^/]*\.webp$/)]),
     );
     await live.hurry();
     // Only the downloads that nobody waits for use it, and here none of them has to come.
@@ -183,7 +184,8 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         (warning && (warning.part < 0.3 || warning.height > body.height * 0.7 || warning.width < body.width * 1.2)),
     );
     expect(badlySeen).toEqual([]);
-    expect(shapes.filter(({ warning }) => warning).length).toBe(6);
+    // Those that attack, and the plant of each crop while it takes the breath with which it wakes up.
+    expect(shapes.filter(({ warning }) => warning).length).toBe(6 + CROPS.length);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({
@@ -225,6 +227,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // From here on everything is seen as it was drawn, and nothing of it depends on its place in the atlas: see `crisp`.
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
+    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1 };
     const looked = () =>
       live.page.evaluate(
         (names) => {

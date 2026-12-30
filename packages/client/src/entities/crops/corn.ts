@@ -2,14 +2,12 @@ import { CORN_SHOT } from '@ce/shared';
 import { play, seen } from '../../render/clips.ts';
 import type { CropCard, ShotCard } from '../card.ts';
 import { aimOf } from '../aim.ts';
-import { CHEST, PLANT_LIGHTS, PLANT_SOUNDS, given, plantClips } from './common.ts';
+import { CHEST, PLANT_SOUNDS, given, plantClips } from './common.ts';
 
 export const corn: CropCard = {
-  ...plantClips('corn'),
+  ...plantClips('corn', 0xffd84a),
 
-  lights: PLANT_LIGHTS,
-
-  sounds: { ...PLANT_SOUNDS, awaken: 'awakenCorn' },
+  sounds: { ...PLANT_SOUNDS, restless: 'restlessCorn', awaken: 'awakenCorn' },
   given: given('corn', 'eat', 'feed'),
   use: {
     gesture: seen('player.corn'),

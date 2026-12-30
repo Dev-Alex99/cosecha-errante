@@ -5,12 +5,14 @@ import type day from './packed/day.json' with { type: 'json' };
 import type night from './packed/night.json' with { type: 'json' };
 import type pass from './packed/pass.json' with { type: 'json' };
 import type start from './packed/start.json' with { type: 'json' };
+import type waking from './packed/waking.json' with { type: 'json' };
 import type { Written } from './sheet.ts';
 
 /** Only their names are known beforehand. Their times and places travel with each pack, next to its picture. */
 interface Packed {
   start: typeof start;
   day: typeof day;
+  waking: typeof waking;
   awakened: typeof awakened;
   night: typeof night;
   pass: typeof pass;

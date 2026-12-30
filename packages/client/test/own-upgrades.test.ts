@@ -20,6 +20,7 @@ import {
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
+import { SAVED } from '../src/entities/waking.ts';
 import { OwnDeeds } from '../src/own.ts';
 import { ROUND, press, standing, type Far } from './far-away.ts';
 
@@ -45,20 +46,20 @@ describe('con las mejoras de la granja', () => {
     return far;
   }
 
-  it.each<[string, UpgradeId, (w: World, p: Player) => void, Act[], Act]>([
+  it.each<[string, UpgradeId, (w: World, p: Player) => void, Act[], Act[]]>([
     [
       'buena mano',
       GoodHand,
       restless,
-      [eventCard(Ev.Harvest, Crop.Chili), eventCard(Ev.Bounty, Crop.Chili)],
-      eventCard(Ev.Harvest, Crop.Chili),
+      [eventCard(Ev.Harvest, Crop.Chili), SAVED, eventCard(Ev.Bounty, Crop.Chili)],
+      [eventCard(Ev.Harvest, Crop.Chili), SAVED],
     ],
     [
       'ración generosa',
       BigRation,
       hungry,
       [eventCard(Ev.Feed, Crop.Corn), eventCard(Ev.Feast, Crop.Corn)],
-      eventCard(Ev.Feed, Crop.Corn),
+      [eventCard(Ev.Feed, Crop.Corn)],
     ],
   ])('%s se ve al pulsar, una vez, y solo en quien la tiene', (_, upgrade, prepare, better, usual) => {
     const mine = having(upgrade, prepare);
@@ -69,7 +70,7 @@ describe('con las mejoras de la granja', () => {
     const theirs = having(upgrade, prepare, false);
     press(theirs, Btn.Interact);
     theirs.pass(ROUND);
-    expect([theirs.shown, theirs.undone]).toEqual([[usual], []]);
+    expect([theirs.shown, theirs.undone]).toEqual([usual, []]);
   });
 
   it('la cosecha de quien tiene buena mano llega entera al almacén antes que la respuesta', () => {

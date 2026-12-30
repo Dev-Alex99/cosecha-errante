@@ -7,6 +7,8 @@ import type { Flash } from '../render/lights.ts';
 
 const BOUNTY_FLASH: Flash = { radius: 46, color: 0xffe28a, night: 0.8, halo: 0.2, up: 4, seconds: 0.4 };
 
+const WAKES: Flash = { radius: 130, color: 0xffb060, night: 1, halo: 0.6, up: 4, seconds: 0.5 };
+
 type EventKind = (typeof Ev)[keyof typeof Ev];
 
 /** The three that end a plant look different for each crop: its card says how. */
@@ -43,8 +45,8 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
   },
   [Ev.Awaken]: {
     show(fx, x, y) {
-      fx.jolt(4);
-      fx.add('ring', x, y, { from: 0.1, to: 0.8, life: 0.4, tint: 0xff5040 });
+      fx.jolt(5);
+      fx.flash(x, y, WAKES);
     },
     sound: (crop) => CROP_CARDS[crop as CropKind].sounds.awaken,
   },

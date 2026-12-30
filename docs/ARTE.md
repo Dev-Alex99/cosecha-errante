@@ -85,7 +85,7 @@ Están en `SIGNS` y no se usan para nada más.
 
 - **Tres tiempos:** destello claro (1-2 fotogramas), forma llena y restos que se rompen en trozos cada vez menores. No se desvanecen con transparencia.
 - **Tres colores como mucho,** de la rampa de lo que los causa. El destello puede ser `flash` o `spark`.
-- **Tamaño según importancia:** un golpe normal ocupa hasta 16 px y 130 ms. Solo la bomba, el golpe sísmico y los jefes pasan de 48 px.
+- **Tamaño según importancia:** un golpe normal ocupa hasta 16 px y 130 ms. Solo la bomba, el golpe sísmico, los jefes y una planta que despierta o se salva en el último momento pasan de 48 px.
 - **No tapan** el aviso ni la silueta de quien ataca.
 - **Temblor de cámara:** 1 px al herir y 3 px como máximo. Con movimiento reducido no hay temblor, destellos ni parpadeo; quedan los avisos y los estados.
 
@@ -121,10 +121,28 @@ Un tick son 33,3 ms. Los fotogramas son una referencia, no una cuota.
 |---|---|---|
 | Semilla, brote, mata | 2-4 por fase, bucle lento | Cada fase se mece según su altura |
 | Madura | 4 a unos 4 por segundo | Se mece y da un destello: está lista |
-| Inquieta | 4 a unos 10 por segundo | Tiembla, abre los ojos y remueve la tierra. Dura 6 s |
-| Despertar | 4-6 | La tierra se abomba, estalla y sale el cuerpo |
+| Inquieta | Bucles de 4 y un gesto final | [Una escena que va a más](#la-planta-que-va-a-despertar). Dura 6 s, o 9 con Paciencia |
+| Despertar | 6 | La tierra revienta, con un anillo en el suelo, y sale el cuerpo |
 | Cosechada, devorada, perdida | 4-6 | Tirón y hojas al aire, bocados, o se marchita |
 | Botín | 4, bucle | Bota y destella; los últimos 5 s parpadea más deprisa |
+
+### La planta que va a despertar
+
+Todo va por lo que le queda, no por lo que lleva: así Paciencia solo alarga el principio.
+
+| Le quedan | Clip | Qué hace |
+|---|---|---|
+| Más de 4,1 s | `restless` | Tiembla y abre los ojos |
+| De 4,1 a 2,2 s | `rises` | Se levanta sobre la tierra que empuja |
+| De 2,2 a 0,7 s | `bursts` | Raíces fuera, y lo suyo: el maíz salta, el chile arde y la calabaza se enciende |
+| Los últimos 0,7 s | `gathers` | Se encoge y toma aire. La luz y la onda vuelven a ella, y nada más se mueve |
+
+- **La tierra late** (`BEATS`), cada vez más deprisa. Cada latido es a la vez una onda, un golpe de luz, un salto de la flor y un sonido.
+- **La flor cuenta los segundos:** un pétalo es uno. En el centro, la cara del cultivo, dormida, entornada o despierta. Se ve siempre; fuera de la pantalla se queda en el borde con una flecha, una por bancal.
+- **La primera en despertar manda.** Solo ella tiene ondas, raíces hacia el corazón y flor de color; las demás alumbran menos.
+- **No usa el rojo de peligro,** ni un borde fijo en el suelo: la onda es fina y se mueve, y no hace daño.
+- **Con movimiento reducido** no hay ondas, saltos ni pétalos que caen. Grietas, raíces, pétalos y cara dicen lo mismo.
+- **Salvarla** la cierra con hojas (`saved`). En los últimos 1,8 s se abre una flor de oro (`justInTime`).
 
 ### Jugador
 

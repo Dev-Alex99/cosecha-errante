@@ -21,6 +21,7 @@ import { BED } from '../../packages/client/src/entities/land.ts';
 import { CLIMB, PASS_CLIPS, pass } from '../../packages/client/src/entities/pass.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
 import { FLOWERS, VIGOR } from '../../packages/client/src/entities/land.ts';
+import { JUST_IN_TIME, SAVED, WAKING } from '../../packages/client/src/entities/waking.ts';
 import {
   COMINGS,
   DEED_CARDS,
@@ -85,9 +86,11 @@ export function looks(): Look[] {
     add(name, 'death', ofAct(death));
   }
   for (const crop of Object.values(Crop)) {
-    const { clips, endings, pickup, given, use } = CROP_CARDS[crop],
+    const { clips, waking, endings, pickup, given, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];
     each(name, clips);
+    for (const what of ['rises', 'bursts', 'gathers'] as const) add(name, what, ofClip(waking[what]));
+    add(name, 'face', [waking.face]);
     for (const how of ['harvested', 'eaten', 'awaken'] as const) add(name, how, ofName(endings[how]));
     add(name, 'lie', ofClip(pickup.lie));
     add(name, 'last', ofClip(pickup.last));
@@ -119,6 +122,9 @@ export function looks(): Look[] {
   add('Paso', 'land', [PASS_CLIPS.crag, PASS_CLIPS.gate, PASS_CLIPS.lit, ...ofClip(PASS_CLIPS.eyes)]);
   add('Paso', 'assault', ofAct(CLIMB));
   for (const [name, act] of Object.entries(pass)) add('Paso', name, ofAct(act));
+  add('Planta inquieta', 'scene', Object.values(WAKING));
+  add('Planta inquieta', 'saved', ofAct(SAVED));
+  add('Planta inquieta', 'justInTime', ofAct(JUST_IN_TIME));
   add('Caparazón', 'bed', [BED.breaks, BED.hem]);
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);

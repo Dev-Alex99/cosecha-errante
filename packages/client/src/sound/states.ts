@@ -5,6 +5,7 @@ import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
 import { victimOf } from '../entities/victim.ts';
 import { PLAYER_CARDS, bearingOf } from '../entities/player.ts';
+import { BEAT_SOUNDS, actOf, beatsGone, mostUrgent, ticksLeft, wakerOf } from '../entities/waking.ts';
 import {
   arrived,
   bodyAt,
@@ -90,6 +91,9 @@ export class StateSounds {
   private readonly enemies = new Known();
   private readonly plots = new Known();
   private readonly cradles = new Known();
+  /** The plant that wakes up first, or -1, and how many of its beats have gone by. */
+  private waking = -1;
+  private beats = 0;
   private readonly shots = new Known();
   private readonly beast = new Known();
   private readonly journey = new Known();
@@ -195,7 +199,26 @@ export class StateSounds {
     }
     this.plots.sweep();
     this.cradles.sweep();
+    this.updateWaking(plots);
     this.rooted = true;
+  }
+
+  /** The ground beats with the plant that wakes up first. With all of them nobody would know how long is left. */
+  private updateWaking(plots: readonly PlotView[]): void {
+    const first = mostUrgent(plots);
+    if (first !== this.waking) {
+      if (this.waking >= 0) silence(wakerOf(this.waking));
+      this.waking = first;
+      this.beats = 0;
+    }
+    if (first < 0) return;
+    const left = ticksLeft(plots[first]),
+      act = actOf(left),
+      // The breath is one more beat, the last one.
+      beats = beatsGone(left) + (act === 'gathers' ? 1 : 0);
+    // The first one that is seen of a plant comes with its call, or in the middle of its time.
+    if (this.beats > 0 && beats > this.beats) play(BEAT_SOUNDS[act], { ...PLOTS[first], maker: wakerOf(first) });
+    this.beats = beats;
   }
 
   private updateBeast(moment: Moment, now: Snapshot, seconds: number): void {

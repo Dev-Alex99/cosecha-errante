@@ -10,6 +10,8 @@ export const PACKS = [
   'start',
   // Whoever comes out of a nest: it can be broken as soon as one gets there.
   'day',
+  // The plants that are about to wake up. The first one can be after 37 s, and until then nobody misses them.
+  'waking',
   // The plants that wake up. The first one can do it after 43 s.
   'awakened',
   // Whoever does not come until the second night.

@@ -212,12 +212,14 @@ describe('the atlas', () => {
       // Whoever attacks, whoever only goes on, and what happens once.
       ...drawing('day', { impact: 1, ground: 'sss\n...' }),
       ...drawing('night', { loop: true }),
+      ...drawing('waking'),
       ...drawing('awakened'),
       ...drawing('pass'),
     ]);
     expect([...atlases].map(([name, atlas]) => [name, Object.keys(atlas.clips)])).toEqual([
       ['start', ['starter.go']],
       ['day', ['dayer.go']],
+      ['waking', ['wakinger.go']],
       ['awakened', ['awakeneder.go']],
       ['night', ['nighter.go']],
       ['pass', ['passer.go']],
@@ -403,6 +405,10 @@ describe('the table of what is missing', () => {
       'tall',
       'ripe',
       'restless',
+      'rises',
+      'bursts',
+      'gathers',
+      'face',
       'harvested',
       'eaten',
       'awaken',

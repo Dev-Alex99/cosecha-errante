@@ -119,11 +119,26 @@ export interface Loot {
   lost: Act;
 }
 
+/**
+ * What a restless plant does when it is about to wake up, one after another: it stands up, pushes and takes a breath,
+ * which ends when it wakes up. Before that it does what `clips.restless` says. `entities/waking.ts` says when.
+ */
+export interface WakingCard {
+  rises: Clip;
+  bursts: Clip;
+  gathers: Clip;
+  /** Its fruit asleep, half awake and wide awake, for the dial that says how long is left. */
+  face: ClipName;
+  /** Of the light in the cracks, of what goes along the ground and of the tips of its roots. */
+  color: number;
+}
+
 /** How a plant leaves its plot: a player takes it, a locust finishes it or it wakes up. */
 export type Ending = 'harvested' | 'eaten' | 'awaken';
 
 export interface CropCard {
   clips: Readonly<Record<Growth, Clip>>;
+  waking: WakingCard;
   /** Each one plays whole in the middle of the plot. Without one, it is still to be drawn. */
   endings: Readonly<Partial<Record<Ending, ClipName | null>>>;
   /** Harvested. */

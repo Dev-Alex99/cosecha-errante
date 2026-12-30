@@ -10,6 +10,7 @@ Esta guía dice **cómo debe sonar**. Cómo se añade un sonido está en [AGENTS
 |---|---|
 | Parásitos | Chasquidos, quitina y zumbido |
 | Plantas despiertas | Fibra que se rompe y arcos de cuerda que gimen |
+| Planta que va a despertar | Una llamada propia de cada cultivo y la tierra que late, con dos cuerdas que no afinan y suben. Al salvarla, las mismas cuerdas resuelven en re mayor |
 | Bestia | Bisontes de Yellowstone, bajados de tono, con contrabajo |
 | Interfaz y momentos | Madera y lira, en la tonalidad de la música |
 | Música | Re mayor o si menor, 80 pulsos por minuto, 16 compases (48 s). `calm`: lira, banjo, contrabajo y violonchelo. `combat`: tambores, violonchelo cortado y tuba |

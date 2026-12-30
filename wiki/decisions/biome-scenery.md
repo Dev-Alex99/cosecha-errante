@@ -19,6 +19,7 @@ Cómo se hace uno está en [la guía de arte](../../docs/ARTE.md#biomas). Aquí,
 ## El ambiente no cupo
 
 - 2026-12-30: cada bioma tenía el suyo (hojas; brasas; viento), generado por el juego en 14 s sin costura. Descodificado, cada uno son 1,3 MB, y en el paso suenan dos. `main` ocupa 59,8 de los 60 MB que se permiten a los sonidos, así que se quedó fuera hasta que haya sitio.
+- 2026-12-30: ya hay sitio ([cómo](art-and-sound-systems.md#sitio-en-memoria-issue-157)).
 - La llamada propia de la bestia al entrar en un bioma (0,5 MB) tampoco cupo: hace el resoplido con el que echa a andar.
 
 ## Con el paso y con los demás

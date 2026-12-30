@@ -95,7 +95,7 @@ export class View {
       frame: 0,
     };
     this.farm = new Farm(this.scene);
-    this.beast = new Beast(this.scene, ground);
+    this.beast = new Beast(this.scene, ground, this.calm);
     this.lanterns = new Lanterns(this.scene);
     this.players = new Players(this.scene);
     this.enemies = new Enemies(this.scene);

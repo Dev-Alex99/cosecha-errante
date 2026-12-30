@@ -79,7 +79,7 @@ export class Beast {
   private readonly stance = createStance();
   private readonly scene: Scene;
 
-  constructor(scene: Scene, ground: TilingSprite) {
+  constructor(scene: Scene, ground: TilingSprite, calm = false) {
     this.scene = scene;
     this.ground = ground;
     const { assets, layers } = scene;
@@ -89,7 +89,7 @@ export class Beast {
       s.position.set(rnd(-FAR.x, FAR.x), rnd(-FAR.y, FAR.y));
       this.props.push(s);
     }
-    this.pass = new Pass(scene);
+    this.pass = new Pass(scene, calm);
     const shade = addSprite(layers.land, assets.shade);
     shade.position.set(6, LIP + 10);
     shade.alpha = 0.4;

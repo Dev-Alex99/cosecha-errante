@@ -131,7 +131,7 @@ export const PASS_NEWS = {
 } as const satisfies Record<string, readonly [string, number]>;
 
 /** The last one falls red. */
-export const LAST: Sky = { dusk: 0xa85068, night: 0x583670, body: 0xc4a8d6, seconds: 3 };
+export const LAST: Sky = { dusk: 0xa85068, night: 0x50346c, body: 0xc4a8d6, seconds: 3 };
 /** What it turns into when it ends: the same night, and gold until it is day. */
 export const GOLDEN: Sky = { ...LAST, dusk: 0xffb878, seconds: 4 };
 

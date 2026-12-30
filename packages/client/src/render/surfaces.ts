@@ -67,7 +67,7 @@ vec2 more(float a) {
 const ON_SHELL = `ivec2(floor(vWorld)) + ivec2(${SHELL_W / 2}, ${(SHELL_H - LIP) / 2})`;
 const { beds } = ANNEX;
 const PATHS = `
-uniform vec3 uTrodden;
+uniform vec4 uTrodden;
 // The shell, with the paths that are open.
 vec4 onShell(sampler2D picture, ivec2 at) {
   ivec2 on = ivec2(floor(vWorld)) - ivec2(${beds.x}, ${beds.y});

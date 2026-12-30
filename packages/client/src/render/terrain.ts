@@ -22,6 +22,7 @@ export class Terrain {
   readonly planes: Readonly<Record<Surface, Plane>>;
   private readonly now = new Float32Array(4);
   private readonly kinds = new Int32Array([MEADOW, MEADOW]);
+  /** One for each bed that opens: `uTrodden` has room for as many. */
   private readonly trodden = new Float32Array(TRAILS.length);
   /** The part of the world that each one covers. The shell never changes. */
   private readonly screen = new Float32Array(4);
@@ -38,7 +39,7 @@ export class Terrain {
     const shared = new UniformGroup({
       uNow: { value: this.now, type: 'vec4<f32>' },
       uKinds: { value: this.kinds, type: 'vec2<i32>' },
-      uTrodden: { value: this.trodden, type: 'vec3<f32>' },
+      uTrodden: { value: this.trodden, type: 'vec4<f32>' },
     });
     const everywhere = new Float32Array([-SHELL_W / 2, -(SHELL_H - LIP) / 2, SHELL_W, SHELL_H]);
     const names = Object.keys(PROGRAMS) as Surface[];

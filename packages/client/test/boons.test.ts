@@ -59,7 +59,7 @@ describe('lo que dice cada mejora del caparazón', () => {
       ['Granero más hondo', `En el almacén caben ${BARN + 2} y no ${BARN}`],
       ['Faroles vivos', 'Junto a un farol, los parásitos van un 45% más despacio'],
       ['Raíces fuertes', 'Cada mordisco al corazón le quita un 35% menos'],
-      ['Abono', 'Lo primero que plantan cada día, hasta 4 plantas, crece mucho antes'],
+      ['Abono', 'Las 4 primeras plantas de cada día crecen mucho antes'],
       ['Pozo', 'Al regar una planta se riegan también las de al lado'],
     ]);
     expect(says(DeepBarn, [DeepBarn, DeepBarn])).toBe('En el almacén caben 16 y no 14');

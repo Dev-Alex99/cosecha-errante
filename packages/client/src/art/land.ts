@@ -30,8 +30,9 @@ export const PLATES = 30;
 /** Half the width of a path, and that of the trodden grass beside it. */
 export const PATH = 13;
 const WORN = 2.5;
+// With a square root: it is called for every point of the shell, several times for each biome, and `Math.hypot` is slower.
 const apart = (x: number, y: number, x0: number, y0: number, x1: number, y1: number): number =>
-  Math.hypot(x - clamp(x, x0, x1), y - clamp(y, y0, y1));
+  Math.sqrt((x - clamp(x, x0, x1)) ** 2 + (y - clamp(y, y0, y1)) ** 2);
 /** How far that point is from the nearest path of those that are always there. */
 const toOldPath = (x: number, y: number): number =>
   Math.min(

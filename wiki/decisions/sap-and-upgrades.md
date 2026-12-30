@@ -18,6 +18,7 @@ Qué parte de la ráfaga atraviesa y qué le queda al grano para el segundo (`me
 | **4 del centro** | **un cuarto** | **50 57 49 55** | **88 91 81 77** | **93 90 91 92** |
 
 - Se queda la última: es la que más se parece a que atraviesen todos sin que `medio` salga de su banda. Las filas de `medio` con 6 son de 600 partidas; las otras dos, de 1000.
+- **Con 2 jugadores, `maiz` y `adaptativa` empatan en la alta:** 91 y 90 (600 partidas, semilla 7), 92 y 90 (600, semilla 11) y 91,7 y 91,2 (2000, semilla 23). Sin que ningún grano atraviese, 87,4 y 89,6: la mejora los acerca, no da la vuelta. Con 1, 3 y 4, `maiz` queda de 5 a 16 puntos por debajo.
 - Con 2 jugadores `medio` es muy sensible a esto: bastan los seis granos con un cuarto del daño para pasar de 54 a 63.
 - Dejar que todo despierte junta 54 savias, seis veces lo que hace falta para las tres mejoras, y aun así pierde: la savia no paga lo que cuestan las plantas sueltas.
 - No elegir nunca pierde poco: de 3 a 5 puntos con 3 y 4 jugadores, y nada en solitario. Las mejoras ayudan, pero no deciden la partida.

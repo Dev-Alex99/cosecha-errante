@@ -60,6 +60,21 @@ describe('lo que dice el servidor de la travesía', () => {
     expect(seen).toEqual([3, 4, 0]);
   });
 
+  it('de la conexión anterior no queda nada por ver', () => {
+    const { game, deliver } = table();
+    const seen: number[] = [];
+    game.onRun = ({ sap }) => {
+      seen.push(sap);
+    };
+    game.welcome(0, 2);
+    deliver(20);
+    game.updateRun(news(4));
+    game.welcome(0, 2);
+    game.updateRun(news(5));
+    deliver(10);
+    expect(seen).toEqual([5]);
+  });
+
   it('cambia lo que se predice en cuanto llega', () => {
     const { game } = table();
     game.welcome(0, 2);

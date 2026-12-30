@@ -43,12 +43,13 @@ afterEach(() => {
 });
 
 const card = (id: number): Card<number> => ({ id, icon: 'sap.drop', name: `${id}`, text: '' });
-function table() {
+function table(listens = true) {
+  const painted: unknown[] = [];
   const taken: number[] = [];
   let changes = 0;
   const cards = new Cards<number>({
-    icons: { paint() {} } as unknown as Icons,
-    listens: () => true,
+    icons: { paint: (_: unknown, clip: string) => painted.push(clip) } as unknown as Icons,
+    listens: () => listens,
     onTake: (id) => void taken.push(id),
     onChange: () => {
       changes++;
@@ -59,7 +60,7 @@ function table() {
   };
   /** How many times it has said that it takes another place since the last time. */
   const moved = (): number => [changes, (changes = 0)][0];
-  return { cards, taken, press, moved };
+  return { cards, taken, press, moved, painted };
 }
 
 it('la tecla que las abre no las cierra por seguir pulsada', () => {
@@ -113,4 +114,25 @@ it('la tecla que elige no hace nada más durante un momento, y las otras sí', (
   vi.advanceTimersByTime(700);
   expect(cards.choose(1)).toBe(false);
   expect(taken).toEqual([8]);
+});
+
+it('cada una dice su nombre, qué cambia y enseña su dibujo', () => {
+  const { cards, painted } = table();
+  cards.offer([{ id: 7, icon: 'upgrade.longEmber', name: 'Brasa larga', text: 'Quema más' }]);
+  expect(box.children[0].children.map(({ textContent }) => textContent)).toEqual(['1', '', 'Brasa larga', 'Quema más']);
+  expect(painted).toEqual(['upgrade.longEmber']);
+});
+
+it('solo las abre su tecla, y ninguna mientras no se juega', () => {
+  for (const [listens, code] of [
+    [true, 'KeyW'],
+    [false, 'KeyQ'],
+  ] as const) {
+    const { cards, press } = table(listens);
+    cards.offer([card(7)]);
+    press(code);
+    expect([code, box.hidden]).toEqual([code, true]);
+    page = new EventTarget();
+    vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  }
 });

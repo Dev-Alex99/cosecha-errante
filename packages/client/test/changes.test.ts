@@ -180,6 +180,29 @@ describe('un grano que atraviesa', () => {
     }
   });
 
+  it('solo sale de quien ha alcanzado, y no de otro al que hieren a la vez', () => {
+    const w = game();
+    const start = { x: -60, y: 100 };
+    Object.assign(w.players.get(0)!.mover, start);
+    const news = (at: number, hit: number, first: boolean): unknown[] => {
+      w.projectiles = [];
+      const shot = { kind: Shot.HardKernel, owner: 0, ...start, vx: 380, vy: 0, life: 15, damage: 11, hits: 2 };
+      if (!first) w.launch(shot);
+      const a = see(w);
+      if (first) w.launch(shot);
+      w.projectiles[0].x = at;
+      w.events = [];
+      w.emit(Ev.Hit, hit, 100, 11, EnemyKind.Tick);
+      return acts(changesBetween(a, see(w)));
+    };
+    for (const first of [true, false]) {
+      expect([first, news(-20, -40, first)]).toEqual([first, ['through']]);
+      // Behind whoever fires, and where it has not got to.
+      expect([first, news(-20, -80, first)]).toEqual([first, []]);
+      expect([first, news(-20, 10, first)]).toEqual([first, []]);
+    }
+  });
+
   it('en el último no sale, ni en un nido, ni del que pasa de largo', () => {
     expect(cross(-60, 2, [0, 50])).toHaveLength(1);
     expect(cross(-60, 1, [0])).toEqual([]);

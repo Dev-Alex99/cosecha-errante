@@ -1,11 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import type { Game } from '../packages/client/src/game.ts';
-import { Btn, Difficulty, EnemyKind, SAP, Upgrade, type World } from '../packages/shared/src/index.ts';
-import { unwatched, type OpenBrowser } from './ver/browser.ts';
-import { Live, loaded } from './ver/live.ts';
-import { sharedBrowser, sharedClient } from './ver/shared.ts';
+import type { Game } from '../../packages/client/src/game.ts';
+import { Btn, Difficulty, EnemyKind, SAP, Upgrade, type World } from '../../packages/shared/src/index.ts';
+import { unwatched, type OpenBrowser } from '../ver/browser.ts';
+import { Live, loaded } from '../ver/live.ts';
+import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // The windows over a game, with the real server: what they stop, what they say and what they choose.
 

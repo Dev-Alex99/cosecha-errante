@@ -4,18 +4,18 @@ import { createServer as createSite } from 'node:http';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test, vi } from 'vitest';
-import { createGameServer } from '../packages/server/src/http.ts';
-import { ABSENT_AFTER_MS, RoomManager, startClock } from '../packages/server/src/rooms.ts';
-import { serveFile } from '../packages/server/src/static.ts';
-import { SEAT_GRACE_MS, Upgrade, computeStats } from '../packages/shared/src/index.ts';
-import { unwatched, type OpenBrowser } from './ver/browser.ts';
-import { Live, loaded, portOf, tickOf } from './ver/live.ts';
-import { buildClient } from './ver/run.ts';
-import { browserFor, sharedClient } from './ver/shared.ts';
+import { createGameServer } from '../../packages/server/src/http.ts';
+import { ABSENT_AFTER_MS, RoomManager, startClock } from '../../packages/server/src/rooms.ts';
+import { serveFile } from '../../packages/server/src/static.ts';
+import { SEAT_GRACE_MS, Upgrade, computeStats } from '../../packages/shared/src/index.ts';
+import { unwatched, type OpenBrowser } from '../ver/browser.ts';
+import { Live, loaded, portOf, tickOf } from '../ver/live.ts';
+import { buildClient } from '../ver/run.ts';
+import { browserFor, sharedClient } from '../ver/shared.ts';
 
 /** Reloading and losing the network in a real browser, with the real clock: `pnpm ver` replaces both. */
-const OUT = resolve(import.meta.dirname, '../.verify/session-test');
-/** `NAVEGADOR=firefox pnpm test scripts/session.test.ts`: slower, so `verify` only uses Chrome. */
+const OUT = resolve(import.meta.dirname, '../../.verify/session-test');
+/** `NAVEGADOR=firefox pnpm test scripts/live.test.ts -t 'a real browser'`: slower, so `verify` only uses Chrome. */
 const BROWSER = process.env.NAVEGADOR === 'firefox' ? 'firefox' : 'chrome';
 
 let opened: OpenBrowser, dist: string;
@@ -106,7 +106,10 @@ together('a real browser', { timeout: 60_000 }, () => {
     const { world } = await live.play(1);
     const second = await live.duplicate();
     await expect.poll(live.notice).toContain('otra pestaña');
+    // Whoever goes back to look at it: a tab that nobody sees gets no keys.
+    await live.page.bringToFront();
     expect(await live.noticeAfterKeys()).toContain('otra pestaña');
+    await second.bringToFront();
     const { tick } = world;
     await expect.poll(() => tickOf(second)).toBeGreaterThan(tick);
     expect(world.players.size).toBe(2);
@@ -139,6 +142,9 @@ together('a real browser', { timeout: 60_000 }, () => {
       const { world } = await live.play(1);
       await expect.poll(live.tick).toBeGreaterThan(0);
       const wake = await live.freeze();
+      // What was on its way has arrived, and from here on it is silent.
+      await sleep(200);
+      live.later(ABSENT_AFTER_MS);
       await expect.poll(() => world.players.get(0)!.absent).toBe(true);
       live.later(2 * SEAT_GRACE_MS);
       const { tick } = world;

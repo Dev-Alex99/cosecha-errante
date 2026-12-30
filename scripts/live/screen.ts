@@ -1,11 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { storeText } from '../packages/client/src/alerts.ts';
-import { ARENA_RX, ARENA_RY, BARN, Crop, EnemyKind, NESTS, PLOTS } from '../packages/shared/src/index.ts';
-import { unwatched, type OpenBrowser } from './ver/browser.ts';
-import { Live, loaded } from './ver/live.ts';
-import { sharedBrowser, sharedClient } from './ver/shared.ts';
+import { storeText } from '../../packages/client/src/alerts.ts';
+import { ARENA_RX, ARENA_RY, BARN, Crop, EnemyKind, NESTS, PLOTS } from '../../packages/shared/src/index.ts';
+import { unwatched, type OpenBrowser } from '../ver/browser.ts';
+import { Live, loaded } from '../ver/live.ts';
+import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // What only a browser knows of the interface: where each thing ends up, and what the player can get to.
 

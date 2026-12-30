@@ -16,8 +16,6 @@ import {
 import { unwatched } from './browser.ts';
 
 const STILL: PlayerInput = { seq: 0, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 };
-/** Longer than any message of the game stays on the screen, except the ones about the connection. */
-const MESSAGES_GONE_MS = 3000;
 
 export const portOf = (s: { address(): AddressInfo | string | null }): number => (s.address() as AddressInfo).port;
 
@@ -224,12 +222,13 @@ export class Live {
     return () => seen.evaluate((notices) => notices);
   }
 
-  /** What is left of the notice once the player has pressed what makes the game say something else. */
+  /** What is left of the notice once the player has pressed what makes the game say something else, and that has gone. */
   async noticeAfterKeys(): Promise<string> {
     const { page } = this;
     await page.mouse.click(200, 200, { button: 'right' });
     await page.keyboard.press('KeyM');
-    await sleep(MESSAGES_GONE_MS);
+    await page.waitForSelector('#banner.show');
+    await page.waitForSelector('#banner:not(.show)');
     return this.notice();
   }
 }

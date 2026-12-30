@@ -61,7 +61,7 @@ export interface Report {
  */
 const TOOL_TESTS = ['arte', 'room-recording'].map((name) => `scripts/${name}.test.ts`);
 /** Those that play the game in a browser. */
-const GAME_TESTS = ['sound', 'session', 'ver'].map((name) => `scripts/${name}.test.ts`);
+const GAME_TESTS = ['sound', 'live', 'ver'].map((name) => `scripts/${name}.test.ts`);
 
 /** What opening a process for a test file takes. */
 const START_SECONDS = 0.2;

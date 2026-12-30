@@ -25,7 +25,7 @@ Cada worktree usa sus propios puertos, derivados de su ruta, así que varios `pn
 | `pnpm ver <escenario>` | Juega una situación en un navegador real y deja capturas, estado y registros en `.verify/ver/`. Sin argumentos explica sus opciones |
 | `pnpm ver <escenarios> --contra <commit>` | Juega lo mismo con el código de ese commit y con el tuyo, compara cada cuadro y enseña el primero distinto |
 | `pnpm sonidos` | Qué suena con cada cosa que pasa y qué falta. `pnpm sonidos medir` mide cada sonido y la mezcla; `pnpm sonidos avisos`, si se distinguen en una pelea |
-| `pnpm medir` | Rendimiento, fugas, descarga y red en el peor caso, con el presupuesto al lado: falla si algo se pasa. `pnpm medir <escenario>` dice qué funciones dejan la basura; `pnpm medir red` compara reglas de red |
+| `pnpm medir` | Rendimiento, fugas, descarga y red en el peor caso, con el presupuesto al lado: falla si algo se pasa. `pnpm medir <escenario>` dice qué funciones dejan la basura; `pnpm medir biomas`, lo que cuesta cada bioma y el paso de uno a otro; `pnpm medir red` compara reglas de red |
 | `pnpm repetir --contra <commit>` | Graba partidas de bots con el código de ese commit, las repite con el tuyo y dice el primer tick y los campos en que difieren el estado o el snapshot |
 | `pnpm repetir <archivo>` | Repite una partida guardada y muestra el hash de su estado, o el error que lanzó |
 | `pnpm romper` | Rompe en una copia las líneas que añade tu rama, de una en una, y lista lo que ninguna prueba nota. `pnpm romper --ayuda` explica sus opciones |

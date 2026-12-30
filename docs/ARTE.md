@@ -14,7 +14,7 @@ Está en [`art/palette.ts`](../packages/client/src/art/palette.ts) y es la únic
 - **Lo que debe verse a oscuras** (ojos, farol, llama) va en la capa `glow`. Lo pegado al suelo, en `ground`.
 - **Un color nuevo** se añade a la paleta explicando en el PR por qué no sirve ninguno.
 
-Un bioma cambia el paisaje, el tiempo que hace, la luz y lo que se posa sobre el caparazón y la bestia (nieve, hollín, flores). Personajes, cultivos y parásitos conservan su rampa, para no tener que reaprender nada.
+Un bioma cambia el paisaje, el tiempo que hace, la luz y lo que se posa sobre el caparazón y la bestia (nieve, hollín, flores). Personajes, cultivos y parásitos conservan su rampa, para no tener que reaprender nada. [Cómo se hace uno](#biomas).
 
 ## Forma
 
@@ -158,6 +158,24 @@ Todo va por lo que le queda, no por lo que lleva: así Paciencia solo alarga el 
 | Caer, levantarse | 4 | Levantar a otro tarda 2,5 s; solo, 9 s |
 
 Los jefes, por diseñar: avisos de 800 a 1200 ms.
+
+## Biomas
+
+Un bioma son cuatro archivos con su nombre y su línea en cada registro. El motor (`render/`) no nombra a ninguno.
+
+| Archivo de `packages/client/src/` | Qué dice |
+|---|---|
+| `art/biomes/<bioma>.ts` | Cómo es cada punto del suelo, del caparazón, de sus costados, de las patas y de la cola. Se pinta en otro hilo cuando la bestia va a andar por allí |
+| `art/drawings/<bioma>.ts` | Árboles, rocas, animales, copos y huellas: su parte de los dibujos (`BIOME_PACKS`) |
+| `entities/biomes/<bioma>.ts` | La **ficha**: qué hay en el paisaje y cuánto, qué vuela, qué se mueve en el agua y en el suelo, qué luz hay a cada hora, qué deja cada pisada y qué se oye |
+| `sound/airs.ts` | Su ambiente, generado |
+
+- **Lo que se queda quieto va en el suelo pintado,** y no cuesta nada al dibujar. Lo que se mueve en él son cuatro funciones cortas en GLSL (`Surfaces`): añadir otra capa a la escena cuesta una llamada de dibujo, y quedan dos.
+- **La luz de la noche** (`sky`) la decide `pnpm luz <bioma>`: las brasas y la aurora son bonitas hasta que no se ve la garrapata.
+- **De noche vuela menos sobre el caparazón,** que es donde se pelea.
+- **Un suelo claro** (`bright`) pone a los jugadores una línea de tinta alrededor de su color mientras es de día.
+- **Míralo** de día, al anochecer y de noche con `pnpm ver granja --bioma hielo`, y el paso con `--pasos "bioma:volcan rafaga:12:1500:todo"`. Jugando, `pnpm dev` y `?bioma=bosque,hielo&cada=40` en la dirección, solo.
+- **Mide** con `pnpm medir biomas` y `pnpm luz <bioma>`.
 
 ## Antes de darlo por terminado
 

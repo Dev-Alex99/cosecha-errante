@@ -33,6 +33,16 @@ Sonoridad ya mezclada, antes del limitador. La de un sonido corto es su máximo 
 
 `pnpm sonidos medir` da la de cada uno. Uno nuevo se iguala con los de su familia cambiando `gain`, no el archivo.
 
+## El ambiente de cada bioma
+
+Lo genera el juego (`sound/airs.ts`): 14 s que se repiten sin costura, hechos en otro hilo con el suelo del bioma. No se descarga nada.
+
+- **Bosque:** hojas y un arroyo, encima de los pájaros y los grillos grabados.
+- **Volcán:** la tierra que retumba, lava que borbotea y chasquidos. Sin pájaros ni grillos.
+- **Tierras heladas:** viento que silba cuando arrecia y, lejos, hielo que tintinea. Tampoco hay pájaros.
+
+Al llegar la frontera a donde está el jugador, uno sale y otro entra en 4 s. `scripts/airs.test.ts` comprueba su nivel y que no salte al repetirse.
+
 ## Reglas de mezcla
 
 Los números viven en `sound/mixer.ts` y `sound/voices.ts`.

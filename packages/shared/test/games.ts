@@ -56,7 +56,7 @@ export const GAMES: readonly GameSetup[] = [
   ...games('team', 2),
   ...games('away', 3),
   // The first one where someone takes the body of who left while down.
-  { style: 'away', players: 2, seed: 5, restarted: false },
+  { style: 'away', players: 1, seed: 5, restarted: false },
 ];
 
 /** Ticks of play in the lobby, before the start. */

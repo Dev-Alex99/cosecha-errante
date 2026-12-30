@@ -27,6 +27,8 @@ export const BUDGETS = {
    * uses the same card and the p95 changes a lot from one run to the next. Ours, not from the audit.
    */
   image: { label: 'CPU + GPU por cuadro, mediana', unit: 'ms', max: 5, ci: null },
+  /** From #134: also while the next biome arrives and goes to the graphics card. Nobody measures it in CI. */
+  crossing: { label: 'de un bioma a otro, el cuadro más largo', unit: 'ms', max: 16, ci: null },
   draws: { label: 'llamadas de dibujo, máximo', unit: '', max: 12, ci: 12 },
   /**
    * It is 3.5, and 4 with every body drawn in its four layers. A fifth shape in the scene (`Layers`) adds 2. Ours: the

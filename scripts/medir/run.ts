@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CDPSession, Page } from 'puppeteer-core';
 import { build } from 'vite';
+import type { BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
 import { SOFTWARE_GPU, isSoftware, openBrowser, type OpenBrowser } from '../ver/browser.ts';
 import type { Options } from '../ver/options.ts';
@@ -19,7 +20,7 @@ import type { QueueRule } from './rules.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 /** The compiler and the memory reach their usual rhythm before anything is written down. */
-const PLAY_MS = { before: 1500, measured: 6000 };
+export const PLAY_MS = { before: 1500, measured: 6000 };
 const LEAK_FRAME_MS = 50;
 /** The page keeps the last 24 snapshots, 1.6 s, and what jumps or burns takes less to disappear. */
 const CALM_MS = 2000;
@@ -31,6 +32,8 @@ const NETWORK_SEEDS = 5;
 
 /** What the tests change to see each budget fail. The command line cannot reach it. */
 export interface Lab {
+  /** Where the beast walks. Without it, where games start. */
+  biome?: BiomeId;
   /** Folder for this run. */
   work?: string;
   /** A client with the test access already built, and a browser already open, instead of its own. */
@@ -57,7 +60,7 @@ function percentile(values: readonly number[], q: number): number {
 }
 const tenths = (n: number): string => n.toFixed(1);
 
-async function measureFrames(
+export async function measureFrames(
   page: Page,
   cdp: CDPSession,
   session: Session,
@@ -195,6 +198,7 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     net: null,
     browser: 'chrome',
     size: ci ? { width: 640, height: 360 } : { width: 1920, height: 1080 },
+    biome: lab.biome,
   };
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });

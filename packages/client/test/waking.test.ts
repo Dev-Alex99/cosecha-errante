@@ -295,6 +295,10 @@ describe('lo que se dibuja', () => {
     expect(on.seen(WAKING.dial).map(({ x }) => x)).toEqual([0, 1, 2].map((i) => PLOTS[i].x));
     const sizes = on.lights.toSorted((a, b) => b.size - a.size);
     expect(sizes[0].x).toBe(PLOTS[1].x);
+    expect(sizes[1].size).toBeLessThan(0.75 * sizes[0].size);
+    // Only what the first one does is told petal by petal.
+    run(on, 3, 5.9, (left) => [restless(left + 60), restless(left)]);
+    expect(on.thrown).toHaveLength(4);
     const last = on.layers.signs.children.filter(({ visible }) => visible).at(-1)!;
     expect((last.children as Sprite[]).find(({ visible }) => visible)!.x).toBe(PLOTS[1].x);
   });
@@ -374,6 +378,51 @@ describe('lo que se dibuja', () => {
     };
     expect(poses(true)).toEqual([1, 1]);
     for (const many of poses(false)) expect(many).toBeGreaterThan(1);
+  });
+
+  it('con menos movimiento, solo se queda quieta la que va a despertar', () => {
+    const on = watch({ calm: true });
+    const ripe: PlotView = { ...empty, stage: Stage.Ripe };
+    const frames = new Set<number>();
+    for (let s = 0; s < 2; s += 1 / 30) {
+      on.draw(s, [restless(4 * SECOND, Crop.Chili), ripe]);
+      frames.add(on.seen(CROP_CARDS[Crop.Corn].clips.ripe.clip)[0].frame);
+    }
+    expect(frames.size).toBeGreaterThan(1);
+  });
+
+  it('cada raíz asoma antes de levantarse', () => {
+    const on = watch();
+    const born = new Map<number, number>();
+    for (let s = 0; s < 3; s += 1 / 30) {
+      on.draw(s, [restless((6 - s) * SECOND)]);
+      for (const { x, frame } of [...on.seen(WAKING.tip), ...on.seen(WAKING.root)])
+        if (!born.has(x)) born.set(x, frame);
+    }
+    expect(born.size).toBeGreaterThan(3);
+    expect(new Set(born.values())).toEqual(new Set([0]));
+  });
+
+  it('la que vuelve a plantarse en el mismo sitio late desde el principio', () => {
+    const on = watch();
+    on.draw(0, [restless(6 * SECOND)]);
+    on.draw(5, [empty]);
+    on.draw(10, [restless(6 * SECOND)]);
+    on.draw(10.1, [restless(5.9 * SECOND)]);
+    expect(on.seen(WAKING.wave)).toHaveLength(1);
+  });
+
+  it('su luz crece con la prisa, y la recoge al tomar aire', () => {
+    const { draw, lights } = watch();
+    const size = (left: number): number => {
+      draw(0, [empty]);
+      draw(1, [restless(left * SECOND)]);
+      draw(2, [restless(left * SECOND)]);
+      return lights[0].size;
+    };
+    const [early, late, last] = [size(4.5), size(0.9), size(0.1)];
+    expect(late).toBeGreaterThan(1.3 * early);
+    expect(last).toBeLessThan(late / 2);
   });
 
   it('el último gesto va por lo que queda, y no por lo que lleva en la pantalla', () => {

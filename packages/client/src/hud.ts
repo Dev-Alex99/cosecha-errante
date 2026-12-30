@@ -17,8 +17,13 @@ import {
 import type { Assets } from './art/atlas.ts';
 import { SAP_NEWS, alarmText, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
+import { RAMPS } from './art/palette.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from './entities/screen.ts';
+import { scatter } from './growth/bits.ts';
+import { Beads, Blossom, LEAVES, LeafBar, RootBar, Trip } from './growth/limbs.ts';
+import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
+import { Title } from './growth/title.ts';
 import { Icons } from './icons.ts';
 import { play } from './sound/audio.ts';
 import type { Standing } from './upgrades.ts';
@@ -26,8 +31,9 @@ import { Veil, type Scenery, type Sight } from './veil.ts';
 
 /** Shows and sounds something of the interface, on whatever it is about. */
 export function mark(moment: ScreenMoment, on?: HTMLElement): void {
-  const { sound, motion }: ScreenCard = SCREEN_CARDS[moment];
+  const { sound, motion, bits }: ScreenCard = SCREEN_CARDS[moment];
   play(sound);
+  if (on && bits) scatter(on, bits);
   if (on && motion && motion !== 'css' && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     on.animate(motion.frames, motion.ms);
 }
@@ -39,6 +45,8 @@ export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => docume
  * steps, of a quarter of a second and of one point. A little more than those two at the fastest pace.
  */
 const TREMBLE = 1;
+/** The least food that is seen to get in: it also grows by itself, a little, when some rules change. */
+const MEAL = 3;
 
 /** What the bar of the journey measures in each leg of it, and once it is over. */
 const ROUTE_NAMES = ['Travesía', 'Hasta la última noche', 'Hasta el amanecer', 'Travesía terminada'];
@@ -46,7 +54,7 @@ const ROUTE_NAMES = ['Travesía', 'Hasta la última noche', 'Hasta el amanecer',
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
-  private readonly slots: { box: HTMLElement; count: HTMLElement }[] = [];
+  private readonly slots: { box: HTMLElement; count: HTMLElement; flower: Blossom }[] = [];
   private bannerTimer = 0;
   /** When the banner goes away, on the clock of the page. While it is held, what it has left. In ms. */
   private bannerEnds = 0;
@@ -56,22 +64,39 @@ export class Hud {
   private arrives = false;
   /** What this page has already explained. */
   private readonly told = new Set<string>();
-  /** On the bar of the food, a flower that opens when the beast is content. */
-  private readonly flower: HTMLCanvasElement;
+  private readonly life = new RootBar($('.bar.heart'), $('.bar.heart i'), {
+    tones: LIFE,
+    start: 13,
+    light: RAMPS.heart[4],
+  });
+  private readonly food = new RootBar($('.bar.food'), $('.bar.food i'), {
+    tones: FOOD,
+    start: 3,
+    light: RAMPS.corn[4],
+  });
+  /** On the root of the food: the one of a content beast and the one of a beast that hurries. */
+  private readonly content = new Blossom($('#content'), 2.6, 6.5, PINK, 5);
+  private readonly fast = new Blossom($('#fast'), 2.6, 6.5, GOLD, 8);
+  private readonly trip = new Trip($('#route'), $('#route i'), $('#route em'), $('#route b'));
+  private readonly mine = new LeafBar($('.bar.me i'));
+  private readonly beads = new Beads($('#beads'));
+  private readonly title = new Title($('#title'));
+  private ate = 0;
   private readonly veil = new Veil(['#beast', '#trip', '#mine', '#slots', '#hint', '#cards'].map((sel) => $(sel)));
 
   readonly icons: Icons;
 
   constructor(assets: Assets) {
     this.icons = new Icons(assets);
+    layLeaves();
     // What each amount of food gives: flowers, as those of its shell, and a faster pace.
     for (const [id, food] of [
       ['#content', BEAST.content],
       ['#fast', BEAST.wellFed],
     ] as const)
-      $(id).style.left = `${(food / BEAST.foodMax) * 100}%`;
-    this.flower = this.icons.make('beast.bud', 12);
-    $('#content').append(this.flower);
+      $(id).style.setProperty('--at', String(food / BEAST.foodMax));
+    // The heart of which both come out.
+    $('#beast').prepend(this.icons.make('heart.beat', 42));
     for (const crop of Object.values(Crop)) {
       const box = document.createElement('div');
       box.className = 'slot';
@@ -81,7 +106,7 @@ export class Hud {
       label.textContent = `${crop + 1} · ${CROPS[crop].weapon}`;
       box.append(icon, count, label);
       $('#slots').append(box);
-      this.slots.push({ box, count });
+      this.slots.push({ box, count, flower: new Blossom(box, 0, 8, GOLD, 7) });
     }
   }
 
@@ -98,9 +123,15 @@ export class Hud {
       this.veil.stale = true;
     });
   }
-  private bar(sel: string, ratio: number, low: boolean, moment: ScreenMoment): void {
-    this.set(`${sel}w`, Math.round(ratio * 200) / 200, (v) => {
-      $(`${sel} i`).style.transform = `scaleX(${v})`;
+  /** `show` is only for what changes on the screen: there are `steps` of it. */
+  private bar(
+    sel: string,
+    ratio: number,
+    { steps, low, moment, show }: { steps: number; low: boolean; moment: ScreenMoment; show: (ratio: number) => void },
+  ): void {
+    this.set(`${sel}w`, Math.ceil(ratio * steps) / steps, (v) => {
+      show(v);
+      $(sel).setAttribute('aria-valuenow', String(Math.round(v * 100)));
     });
     this.set(`${sel}l`, low, (v, before) => {
       $(sel).classList.toggle('low', v);
@@ -111,15 +142,36 @@ export class Hud {
   /** `tight`: something does not fit in the store. See `isTight`. */
   update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean): void {
     const p = s.players.find((q) => q.id === me);
-    this.bar('.bar.heart', s.beastHp / BEAST.hp, s.beastHp < BEAST.hp * 0.3, 'heartLow');
-    // Once it has won, hunger no longer hurts it.
-    this.bar('.bar.food', s.food / BEAST.foodMax, s.food < 20 && s.phase !== Phase.Won, 'foodLow');
-    this.set('fast', s.food > BEAST.wellFed, (v) => $('#fast').classList.toggle('on', v));
-    this.set('content', s.content, (v, before) => {
-      this.icons.paint(this.flower, v ? 'beast.badge' : 'beast.bud');
-      if (before !== undefined && s.phase === Phase.Playing) mark(v ? 'content' : 'discontent', this.flower);
+    this.bar('.bar.heart', s.beastHp / BEAST.hp, {
+      steps: 200,
+      low: s.beastHp < BEAST.hp * 0.3,
+      moment: 'heartLow',
+      show: (v) => this.life.set(v),
     });
-    this.bar('.bar.me', (p?.hp ?? 0) / 100, (p?.hp ?? 100) < 30, 'lifeLow');
+    this.bar('.bar.food', s.food / BEAST.foodMax, {
+      steps: 200,
+      // Once it has won, hunger no longer hurts it.
+      low: s.food < 20 && s.phase !== Phase.Won,
+      moment: 'foodLow',
+      show: (v) => this.food.set(v),
+    });
+    if (this.ate > 0 && s.food > this.ate + MEAL) mark('fed', $('.bar.food i'));
+    this.ate = s.food;
+    this.set('fast', s.food > BEAST.wellFed, (v) => {
+      $('#fast').classList.toggle('on', v);
+      this.fast.open(v);
+    });
+    this.set('content', s.content, (v, before) => {
+      $('#content').classList.toggle('on', v);
+      this.content.open(v);
+      if (before !== undefined && s.phase === Phase.Playing) mark(v ? 'content' : 'discontent', $('#content'));
+    });
+    this.bar('.bar.me', (p?.hp ?? 0) / 100, {
+      steps: LEAVES,
+      low: (p?.hp ?? 100) < 30,
+      moment: 'lifeLow',
+      show: (v) => this.mine.set(Math.round(v * LEAVES)),
+    });
     // At the pass there is no way left: the bar goes with the time to the last night, and then to the dawn that wins.
     const won = s.phase === Phase.Won,
       part = won ? 1 : s.leg === Leg.Road ? s.progress : s.leg === Leg.Pass && s.night ? 0 : s.clock;
@@ -127,10 +179,11 @@ export class Hud {
       for (const [name, leg] of Object.entries({ pass: Leg.Pass, last: Leg.LastNight, won: 3 }))
         $('#route').classList.toggle(name, v === leg);
       $('#route').setAttribute('aria-label', ROUTE_NAMES[v]);
+      this.trip.setLeg(v);
       if (before !== undefined && v > 0) mark('leg', $('#route'));
     });
     this.set('route', Math.round(part * 200) / 2, (v) => {
-      $('#route i').style.transform = `scaleX(${v / 100})`;
+      this.trip.set(v / 100);
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));
     });
     const span = s.night ? NIGHT_TICKS : DAY_TICKS;
@@ -140,11 +193,14 @@ export class Hud {
     const dusk = atNightfall(s.progress * BEAST.journey, s.food, s.haste, there, ticks);
     if (Math.abs(dusk - this.dusk) >= TREMBLE) this.dusk = dusk;
     this.set('dusk', Math.round(Math.min(1, this.dusk / BEAST.journey) * 200) / 2, (v) => {
-      $('#route em').style.width = `${v}%`;
+      $('#route em').style.left = `${v}%`;
     });
     // It is promised only with that much to spare, and taken back when it is no longer true.
     this.arrives = s.leg === Leg.Road && dusk >= BEAST.journey + (this.arrives ? 0 : TREMBLE);
-    this.set('arrives', this.arrives, (v) => $('#route').classList.toggle('arrives', v));
+    this.set('arrives', this.arrives, (v) => {
+      $('#route').classList.toggle('arrives', v);
+      this.trip.arrive(v);
+    });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
     this.text('#clock', clockText(s, left));
     this.text('#hint', hint);
@@ -158,14 +214,18 @@ export class Hud {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));
     });
+    this.set('stock', s.stock.join(), () => this.beads.set(s.stock));
     this.icons.retry();
-    this.slots.forEach(({ box, count }, i) => {
+    this.slots.forEach(({ box, count, flower }, i) => {
       this.set(`c${i}`, s.stock[i], (v, before) => {
         count.textContent = String(v);
         box.classList.toggle('none', v === 0);
         if (before !== undefined) mark(v > before ? 'gain' : 'spend', box);
       });
-      this.set(`s${i}`, crop === i, (v) => box.classList.toggle('on', v));
+      this.set(`s${i}`, crop === i, (v) => {
+        box.classList.toggle('on', v);
+        flower.open(v);
+      });
     });
   }
 
@@ -224,9 +284,18 @@ export class Hud {
     );
   }
 
-  banner(text: string, seconds = 2.4): void {
+  /** `word`: what grows over it, in the largest letters. Whoever listens to the page hears both. */
+  banner(text: string, seconds = 2.4, word = ''): void {
     const el = $('#banner');
     el.textContent = text;
+    el.classList.toggle('under', word !== '');
+    if (word) {
+      const heard = document.createElement('span');
+      heard.className = 'heard';
+      heard.textContent = `${word}. `;
+      el.prepend(heard);
+      this.title.show(word);
+    } else this.title.hide();
     el.classList.remove('tip');
     el.classList.add('show');
     mark('banner', el);
@@ -245,12 +314,17 @@ export class Hud {
   /** Takes that away before its time, if it is still what it says. */
   unsay(text: string): void {
     const el = $('#banner');
-    if (el.textContent === text) el.classList.remove('show');
+    if (el.textContent === text) this.endBanner(0);
   }
   private endBanner(ms: number): void {
     clearTimeout(this.bannerTimer);
     this.bannerEnds = performance.now() + ms;
-    this.bannerTimer = window.setTimeout(() => $('#banner').classList.remove('show'), ms);
+    if (ms > 0) this.bannerTimer = window.setTimeout(() => this.hideBanner(), ms);
+    else this.hideBanner();
+  }
+  private hideBanner(): void {
+    $('#banner').classList.remove('show');
+    this.title.hide();
   }
   /** The game stops, or goes on: what the banner says stays there meanwhile. */
   hold(on: boolean): void {

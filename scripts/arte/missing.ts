@@ -119,7 +119,6 @@ export function looks(): Look[] {
   add('Bestia', 'dust', ofClip(DUST));
   add('Bestia', 'flowers', [CROWN, ...FLOWERS.flat()].flatMap(ofClip));
   add('Bestia', 'vigor', ofClip(VIGOR));
-  add('Bestia', 'badge', ['beast.badge', 'beast.bud']);
   for (const [name, act] of Object.entries(beast)) add('Bestia', `${name}.effect`, ofAct(act));
   add('Paso', 'land', [PASS_CLIPS.crag, PASS_CLIPS.gate, PASS_CLIPS.lit, ...ofClip(PASS_CLIPS.eyes)]);
   add('Paso', 'assault', ofAct(CLIMB));

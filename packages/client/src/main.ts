@@ -13,6 +13,7 @@ import { Cards } from './cards.ts';
 import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
+import { growAll } from './growth/living.ts';
 import { $, Hud, mark } from './hud.ts';
 import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
@@ -359,6 +360,7 @@ function loop(now: number): void {
   last = now;
   if (game) game.frame(dt);
   else view.render(dt, null);
+  growAll(dt);
   frames++;
   if (showsFps && now - since >= 1000) {
     hud.stats(`${Math.round((frames * 1000) / (now - since))} fps`);

@@ -1,3 +1,5 @@
+import { RAMPS } from '../art/palette.ts';
+import type { Bits } from '../growth/bits.ts';
 import type { Cue } from '../sound/audio.ts';
 
 /** How something of the interface moves once. `css` is that style.css already does it. */
@@ -7,6 +9,8 @@ export interface ScreenCard {
   sound: Cue;
   /** Null if there is nothing to move. Without it, it is still to be done: `pnpm arte faltan` lists it. */
   motion?: ScreenMotion | null;
+  /** What comes off it. */
+  bits?: Bits;
 }
 
 // With `transform`, because style.css already puts some of them in their place with `translate`. They are short, and what
@@ -22,6 +26,9 @@ const swell: ScreenMotion = {
   frames: [{ scale: 1 }, { scale: 1.07 }, { scale: 1 }, { scale: 1.05 }, { scale: 1 }],
   ms: 420,
 };
+/** Lit from inside, and back. */
+const glow: ScreenMotion = { frames: [{ filter: 'brightness(1.7)' }, { filter: 'none' }], ms: 500 };
+const PETALS = { colors: RAMPS.locustWing.slice(1), many: 14, wide: 60, up: 34, down: 70, ms: 1300 };
 const enter: ScreenMotion = { frames: [{ transform: 'translateY(-10px)' }, { transform: 'none' }], ms: 140 };
 
 /** All that happens in the interface, outside the world. `Hud.mark` shows each one on whatever it is about. */
@@ -64,8 +71,16 @@ export const SCREEN_CARDS = {
   offer: { sound: 'offer', motion: swell },
   /** One of the cards is chosen. What it does is seen on whoever takes it. */
   take: { sound: 'accept', motion: press },
+  /** Its flower loses the petals at once. */
+  pick: { sound: 'silent', motion: null, bits: { ...PETALS, many: 18, wide: 110, up: 80 } },
+  /** The beast gets food. It already sounds when it eats. */
+  fed: {
+    sound: 'silent',
+    motion: glow,
+    bits: { colors: RAMPS.corn.slice(2), many: 8, wide: 14, up: 16, down: 8, ms: 600 },
+  },
   /** Its food gets past the mark of the flower. The beast itself sounds. */
-  content: { sound: 'silent', motion: swell },
+  content: { sound: 'silent', motion: swell, bits: PETALS },
   /** And back under it: the flower droops and shuts. */
   discontent: {
     sound: 'silent',

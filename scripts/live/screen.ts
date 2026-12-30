@@ -117,20 +117,25 @@ const readPart = (id: string) => {
     right > left &&
     [...game!.latest!.enemies.values()].some(({ x, y }) => x + 17 > a.x && x - 17 < b.x && y + 4 > a.y && y - 22 < b.y);
   const all = [part, ...part.querySelectorAll('*')];
-  const alpha = (one: Element): number => {
-    const [, , , last = '1'] = getComputedStyle(one).backgroundColor.match(/[\d.]+/g)!;
-    return Number(last) * Number(getComputedStyle(one).opacity);
-  };
-  /** What fills a bar says how much there is left. */
-  const isFill = (one: Element): boolean => one.tagName === 'I';
   const opacity = (one: Element | null): number =>
     one ? Number(getComputedStyle(one).opacity) * opacity(one.parentElement) : 1;
+  /** How much each thing that is behind some words hides: a plain colour, or the leaf painted under them. */
+  const grounds = all.flatMap((one) => {
+    const [plain, leaf] = [getComputedStyle(one), getComputedStyle(one, '::before')];
+    const [, , , alpha = '1'] = plain.backgroundColor.match(/[\d.]+/g)!;
+    return [
+      Number(alpha) * opacity(one),
+      ...(leaf.borderImageSource === 'none' ? [] : [Number(leaf.opacity) * opacity(one)]),
+    ];
+  });
+  /** What grows there, which says how much there is left, or how far. */
+  const fills = [...part.querySelectorAll('.bar > i, #route > i')].map(opacity);
   const written = all.filter((one) => one.children.length === 0 && one.textContent.trim() !== '');
   return {
     covers,
     /** Whether what is behind is seen through them. */
-    background: all.filter((one) => !isFill(one) && one.tagName !== 'B').every((one) => alpha(one) <= 0.35),
-    fills: all.filter(isFill).every((one) => alpha(one) >= 0.5 && alpha(one) < 0.8),
+    background: grounds.every((alpha) => alpha <= 0.35),
+    fills: fills.every((alpha) => alpha >= 0.5 && alpha < 0.8),
     /** The least visible thing that has to be read. */
     text: Math.min(...written.map(opacity)),
   };

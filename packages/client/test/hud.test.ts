@@ -30,9 +30,13 @@ vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push
 const painted: unknown[] = [];
 /** As much of an element as the interface touches. */
 function element() {
-  const classes = new Set<string>();
+  const classes = new Set<string>(),
+    vars = new Map<string, string>();
   return {
-    style: { setProperty() {} },
+    style: {
+      setProperty: (name: string, value: string) => void vars.set(name, value),
+      getPropertyValue: (name: string) => vars.get(name) ?? '',
+    },
     dataset: {},
     textContent: '',
     animated: [] as unknown[],
@@ -52,11 +56,24 @@ function element() {
       return { left: 0, top: 0, right: this.textContent.length * 10, bottom: 20 };
     },
     append() {},
-    getContext: () => ({ clearRect() {}, drawImage: (picture: unknown) => void painted.push(picture) }),
+    prepend() {},
+    getContext: () => ({
+      clearRect() {},
+      drawImage: (picture: unknown) => void painted.push(picture),
+      putImageData() {},
+    }),
+    toDataURL: () => '',
     animate(...how: unknown[]) {
       this.animated.push(how);
     },
   };
+}
+
+class Pixels {
+  readonly data: Uint8ClampedArray;
+  constructor(width: number, height: number) {
+    this.data = new Uint8ClampedArray(4 * width * height);
+  }
 }
 
 const cards = SCREEN_CARDS as Record<ScreenMoment, ScreenCard>;
@@ -69,7 +86,8 @@ beforeEach(() => {
   for (const name of Object.keys(cards) as ScreenMoment[]) cards[name] = { sound: name as never };
   const page = new Map<string, ReturnType<typeof element>>();
   const querySelector = (sel: string) => page.get(sel) ?? page.set(sel, element()).get(sel);
-  vi.stubGlobal('document', { querySelector, createElement: element });
+  vi.stubGlobal('document', { querySelector, createElement: element, documentElement: element() });
+  vi.stubGlobal('ImageData', Pixels);
   vi.stubGlobal('matchMedia', () => ({ matches: calm }));
   vi.stubGlobal('window', { setTimeout: () => 0 });
 });
@@ -111,19 +129,19 @@ it('al entrar no ha cambiado nada, y lo que baja mucho se nota una vez', () => {
 });
 
 it('la barra de la comida enseña qué da cada marca, y su flor se abre y se cierra con la bestia', () => {
-  const { w, see } = table((clip) => clip);
-  /** Whether the flower and the arrows are lit. */
-  const on = () => [painted.at(-1), document.querySelector('#fast')!.classList.contains('on')];
-  expect(['#content', '#fast'].map((sel) => document.querySelector<HTMLElement>(sel)!.style.left)).toEqual([
-    `${BEAST.content}%`,
-    `${BEAST.wellFed}%`,
-  ]);
+  const { w, see } = table();
+  const marks = ['#content', '#fast'].map((sel) => document.querySelector<HTMLElement>(sel)!);
+  /** Whether each of the two flowers is open. */
+  const on = () => marks.map(({ classList }) => classList.contains('on'));
+  expect(marks.map(({ style }) => style.getPropertyValue('--at'))).toEqual(
+    [BEAST.content, BEAST.wellFed].map((food) => String(food / BEAST.foodMax)),
+  );
   expect(see()).toEqual([]);
-  expect(on()).toEqual(['beast.badge', false]);
+  expect(on()).toEqual([true, false]);
   see(() => (w.food = BEAST.wellFed + 1));
-  expect(on()).toEqual(['beast.badge', true]);
+  expect(on()).toEqual([true, true]);
   expect(see(() => Object.assign(w, { food: 40, content: false }))).toEqual(['discontent']);
-  expect(on()).toEqual(['beast.bud', false]);
+  expect(on()).toEqual([false, false]);
   expect(see(() => (w.content = true))).toEqual(['content']);
   // Losing it is not explained in large letters: it is seen.
   expect(document.querySelector('#banner')!.textContent).toBe('');
@@ -155,7 +173,7 @@ it('lo que se explica una vez espera a que no haya nada más urgente que leer', 
 
 it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si para entonces habrá llegado', () => {
   const { w, see } = table();
-  const line = () => document.querySelector<HTMLElement>('#route em')!.style.width;
+  const line = () => document.querySelector<HTMLElement>('#route em')!.style.left;
   const arrives = () => document.querySelector('#route')!.classList.contains('arrives');
   const at = (part: number): string => `${Math.round(Math.min(1, part) * 200) / 2}%`;
   see(() => Object.assign(w, { food: 40, distance: 215 }));
@@ -217,7 +235,7 @@ it('con la noche al borde de la llegada, la meta no parpadea y la luna no tiembl
       });
       const now = {
         lit: document.querySelector('#route')!.classList.contains('arrives'),
-        line: document.querySelector<HTMLElement>('#route em')!.style.width,
+        line: document.querySelector<HTMLElement>('#route em')!.style.left,
       };
       if (i > 0 && now.lit !== last.lit) changes++;
       if (i > 0 && now.line !== last.line) moves++;
@@ -432,7 +450,7 @@ it('el dibujo de una mejora que aún no ha llegado se pinta cuando llega', () =>
   expect(painted).toEqual([]);
   arrived = true;
   see();
-  // Those of the crops and of the bar of the food too, which here have not arrived either.
+  // Those of the crops and the heart too, which here have not arrived either.
   expect(painted).toHaveLength(CROP_COUNT + 2);
   see();
   expect(painted).toHaveLength(CROP_COUNT + 2);
@@ -445,18 +463,20 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
   const seen = (change: object): unknown[] => {
     const noticed = see(() => Object.assign(w, change)).filter((name) => name === 'leg');
     const goal = ['pass', 'last', 'won'].find((name) => route.classList.contains(name));
-    return [goal, fill.style.transform, noticed.length];
+    return [goal, fill.style.clipPath, noticed.length];
   };
-  expect(seen({ distance: BEAST.journey / 2 })).toEqual([undefined, 'scaleX(0.5)', 0]);
+  /** What is still to be walked, in %. */
+  const leaves = (part: number): string => `inset(0 ${part}% 0 0)`;
+  expect(seen({ distance: BEAST.journey / 2 })).toEqual([undefined, leaves(50), 0]);
   const there = { distance: BEAST.journey, leg: Leg.Pass };
-  expect(seen({ ...there, clock: DAY_TICKS / 4 })).toEqual(['pass', 'scaleX(0.25)', 1]);
+  expect(seen({ ...there, clock: DAY_TICKS / 4 })).toEqual(['pass', leaves(75), 1]);
   // That night is not the last one: what is left has not started.
-  expect(seen({ night: true, clock: NIGHT_TICKS / 2 })).toEqual(['pass', 'scaleX(0)', 0]);
-  expect(seen({ leg: Leg.LastNight })).toEqual(['last', 'scaleX(0.5)', 1]);
+  expect(seen({ night: true, clock: NIGHT_TICKS / 2 })).toEqual(['pass', leaves(100), 0]);
+  expect(seen({ leg: Leg.LastNight })).toEqual(['last', leaves(50), 1]);
   expect(document.querySelector('#clock')!.textContent).toMatch(/^Última noche · ganas en \d+s$/);
-  expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', 'scaleX(1)', 1]);
+  expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', leaves(0), 1]);
   // Nobody has to feed it any more.
   expect(see(() => (w.food = 5))).not.toContain('foodLow');
   // Another game.
-  expect(seen({ phase: Phase.Playing, leg: Leg.Road, night: false, distance: 0 })).toEqual([undefined, 'scaleX(0)', 0]);
+  expect(seen({ phase: Phase.Playing, leg: Leg.Road, night: false, distance: 0 })).toEqual([undefined, leaves(100), 0]);
 });

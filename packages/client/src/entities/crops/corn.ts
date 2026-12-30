@@ -6,6 +6,13 @@ import { CHEST, PLANT_SOUNDS, given, plantClips } from './common.ts';
 
 export const corn: CropCard = {
   ...plantClips('corn', 0xffd84a),
+  bead: `
+    ...yy.
+    ..yYya
+    .yyyya
+    lyyya.
+    llyag.
+    .lgg..`,
 
   sounds: { ...PLANT_SOUNDS, restless: 'restlessCorn', awaken: 'awakenCorn' },
   given: given('corn', 'eat', 'feed'),

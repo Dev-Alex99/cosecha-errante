@@ -1,0 +1,188 @@
+import { BARN } from '@ce/shared';
+import { CROP_CARDS } from '../entities/index.ts';
+import { RAMPS } from '../art/palette.ts';
+import { Growth, lineThrough, type Point, type Tones } from './brush.ts';
+import { Living, isCalm, pixelsOf, still } from './living.ts';
+import { CREAM, DRY, GOLD, HURT, PINK, RED, VINE, bead, flowerOf, lightOf, moon, walker } from './pieces.ts';
+
+// Each thing that the interface tells, as something that grows. Nothing here moves by itself in the frames of the game:
+// they are painted when what they say changes, and style.css moves them.
+
+/** How long a root is from where it starts to tell, and what there is of it before, under the heart. In its pixels. */
+const ROOT = { long: 74, before: 14, high: 16 } as const;
+/** How long what has been lost is seen, in ms. */
+const LOST_LASTS = 750;
+const ROOT_WIDTH = ROOT.before + ROOT.long + 2;
+
+/** A root with something that can run out: its sap gets as far as there is of it, and from there on it is dry and thin. */
+export class RootBar {
+  private readonly full: HTMLElement;
+  private readonly lost: HTMLElement;
+  /** From where on there is nothing, from its end and in %. */
+  private dry = 0;
+
+  /** `start`: how high it comes out of the heart. */
+  constructor(
+    box: HTMLElement,
+    full: HTMLElement,
+    { tones, start, light }: { tones: Tones; start: number; light: string },
+  ) {
+    const line = lineThrough([
+      [0, start],
+      [ROOT.before - 2, 8],
+      [ROOT.before + ROOT.long * 0.5, 7],
+      [ROOT.before + ROOT.long, 9],
+    ]).map(([x, y], i): Point => [x, y + Math.sin(i * 0.11 + start) * 0.8]);
+    const root = (width: readonly [number, number], colors: Tones): Growth =>
+      new Growth(ROOT_WIDTH, ROOT.high).root({ line, wide: width, tones: colors });
+    this.full = full;
+    this.lost = document.createElement('u');
+    this.lost.append(still(root([4.4, 2.8], lightOf(CREAM))));
+    const sap = document.createElement('s'),
+      lit = new Growth(ROOT_WIDTH, ROOT.high);
+    for (const [x, y] of line) lit.disc(x, y - 1, 1, light);
+    sap.append(still(lit));
+    full.append(still(root([4.4, 2.8], tones)), sap);
+    box.prepend(still(root([2.6, 1.2], DRY)), this.lost);
+  }
+
+  /** From 0 to 1. */
+  set(ratio: number): void {
+    const before = this.dry;
+    this.dry = (((1 - ratio) * ROOT.long + 2) / ROOT_WIDTH) * 100;
+    this.full.style.clipPath = `inset(0 ${this.dry}% 0 0)`;
+    if (before === 0 || before >= this.dry || isCalm()) return;
+    // What it has just lost stays lit for a moment.
+    this.lost.style.clipPath = `inset(0 ${before}% 0 ${100 - this.dry}%)`;
+    this.lost.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], LOST_LASTS);
+  }
+}
+
+/** A bud, and over it the flower that it turns into. */
+export class Blossom {
+  private readonly flower: Living;
+
+  /** `bud`: its size, or 0 if there is nothing until it opens. */
+  constructor(on: HTMLElement, bud: number, radius: number, tones: Tones, petals: number) {
+    this.flower = new Living(flowerOf(radius, tones, petals));
+    this.flower.el.classList.add('flower');
+    if (bud > 0) on.append(still(flowerOf(bud, tones, 4, tones[1])));
+    on.append(this.flower.el);
+  }
+  open(yes: boolean): void {
+    this.flower.turn(yes, yes ? 0.45 : 0.7);
+  }
+}
+
+/** The stem of the journey, from the edge of the screen: what has been walked is in flower. */
+const STEM = { long: 130, out: 12, high: 22, y: 14 } as const;
+const stemLine = lineThrough([
+  [STEM.long + STEM.out, 0],
+  [STEM.long + 2, 8],
+  [STEM.long - 10, STEM.y - 1],
+  [STEM.long / 2, STEM.y],
+  [1, STEM.y - 1],
+]);
+/** In flower on the road and at the pass, red as embers the last night, and gold once the sun is up. */
+const WALKED: readonly (readonly [string, string])[] = [
+  [PINK[2], GOLD[3]],
+  [PINK[2], GOLD[3]],
+  [RAMPS.fire[0], RAMPS.fire[2]],
+  [GOLD[2], CREAM],
+];
+
+export class Trip {
+  private readonly walked: HTMLElement;
+  private readonly goal: Blossom;
+  private readonly beast: HTMLElement;
+
+  constructor(route: HTMLElement, walked: HTMLElement, dusk: HTMLElement, goal: HTMLElement) {
+    this.walked = walked;
+    this.beast = document.createElement('u');
+    this.beast.append(still(walker()));
+    const stem = new Growth(STEM.long + STEM.out, STEM.high).root({ line: stemLine, wide: [3, 1.7], tones: VINE });
+    stem
+      .leaf(104, STEM.y + 1, 2.2, 7, VINE)
+      .leaf(52, STEM.y - 2, -2.4, 6, VINE)
+      .leaf(24, STEM.y + 1, 2.4, 6, VINE);
+    route.prepend(still(stem));
+    route.append(this.beast);
+    dusk.append(still(moon(4.6)));
+    this.goal = new Blossom(goal, 5, 9.5, RED, 7);
+    // What waits at the end of the pass, and of the last night. style.css shows one of the three.
+    goal.append(still(moon(8)), still(flowerOf(9.5, GOLD, 10, CREAM)));
+  }
+
+  /** `leg`: that of the snapshot, or 3 once it is over. */
+  setLeg(leg: number): void {
+    const flowers = new Growth(STEM.long, STEM.high);
+    for (let i = 6; i < stemLine.length; i += 6) {
+      const [x, y] = stemLine[i];
+      if (x > STEM.long - 10) continue;
+      flowers.disc(x, y, 2.2, RAMPS.leaf[0]);
+      flowers.disc(x, y, 1.2, WALKED[leg][(i / 6) % 2]);
+    }
+    this.walked.replaceChildren(still(flowers));
+  }
+  /** From 0 to 1. */
+  set(part: number): void {
+    this.walked.style.clipPath = `inset(0 ${(1 - part) * 100}% 0 0)`;
+    this.beast.style.left = `${part * 100}%`;
+  }
+  arrive(yes: boolean): void {
+    this.goal.open(yes);
+  }
+}
+
+/** The life of whoever plays, in leaves: each one that falls is that much of it. */
+export const LEAVES = 10;
+export class LeafBar {
+  private readonly leaves: HTMLElement[];
+
+  constructor(box: HTMLElement) {
+    const line = lineThrough([
+      [3, 33],
+      [4, 18],
+      [12, 11],
+      [60, 9],
+      [118, 11],
+    ]);
+    // Those of whoever is about to fall are red: style.css shows one of the two.
+    this.leaves = Array.from({ length: LEAVES }, (_, i) => {
+      const one = document.createElement('b'),
+        [y, angle] = i % 2 ? [2, 0.7] : [11, -0.8];
+      one.style.setProperty('--at', String(i));
+      one.append(...[VINE, HURT].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, 11, tones))));
+      return one;
+    });
+    box.append(still(new Growth(120, 33).root({ line, wide: [2.6, 1.2], tones: VINE })), ...this.leaves);
+  }
+  set(count: number): void {
+    this.leaves.forEach((one, i) => one.classList.toggle('off', i >= count));
+  }
+}
+
+/** How far each place of the store is from the one before it, in its pixels. */
+const STEP = 12;
+/** What there is in the store, crop by crop, each one in its place. */
+export class Beads {
+  private readonly g: CanvasRenderingContext2D;
+  private readonly kinds = [...Object.values(CROP_CARDS).map((card) => bead(card.bead)), bead('')].map(pixelsOf);
+  private readonly shown = Array.from({ length: BARN }, () => -1);
+
+  constructor(box: HTMLElement) {
+    const row = still(new Growth(BARN * STEP + 1, 14));
+    this.g = row.getContext('2d')!;
+    box.append(row);
+  }
+  set(stock: readonly number[]): void {
+    let crop = 0,
+      before = 0;
+    for (let i = 0; i < BARN; i++) {
+      while (crop < stock.length && i >= before + stock[crop]) before += stock[crop++];
+      if (this.shown[i] === crop) continue;
+      this.shown[i] = crop;
+      this.g.putImageData(this.kinds[crop], i * STEP, i % 2);
+    }
+  }
+}

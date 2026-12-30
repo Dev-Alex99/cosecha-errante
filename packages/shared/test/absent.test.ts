@@ -246,8 +246,9 @@ describe('una partida entera', () => {
     structuredClone({ clock, day, food, beastHp, distance, stock, plots, enemies });
 
   /** Bots play to the end. Ten seconds into night 2, everybody loses the connection for a while. */
-  function wins(players: number, awaySeconds: number | null): number {
-    let won = 0;
+  function wins(players: number, awaySeconds: number | null): { won: number; reached: number } {
+    let won = 0,
+      reached = 0;
     for (let i = 0; i < 20; i++) {
       // Nobody reads the snapshots, and writing one costs as much as playing the tick.
       const host = game(players, i * 7919 + 1, TICK_RATE);
@@ -266,11 +267,11 @@ describe('una partida entera', () => {
         for (const p of w.players.values()) host.input(p.id, botInput(w, p, seq, 22));
         host.step();
       }
-      expect(gone).toBe(awaySeconds !== null);
       expect(left[1]).toEqual(left[0]);
+      if (gone) reached++;
       if (w.phase === Phase.Won) won++;
     }
-    return won;
+    return { won, reached };
   }
 
   it.each([1, 2, 4])(
@@ -278,7 +279,10 @@ describe('una partida entera', () => {
     { timeout: 30_000 },
     (players) => {
       // They come back standing still, so what follows is another game and by chance one may end in another way.
-      expect(Math.abs(wins(players, 20) - wins(players, null))).toBeLessThanOrEqual(2);
+      const away = wins(players, 20);
+      expect(Math.abs(away.won - wins(players, null).won)).toBeLessThanOrEqual(2);
+      // Whoever plays alone may lose before that night, and then nobody goes: the two games are the same one.
+      expect(away.reached).toBeGreaterThanOrEqual(15);
     },
   );
 });

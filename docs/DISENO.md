@@ -84,7 +84,7 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 **Pausa.** Con Escape, quien juega solo detiene la partida entera. En una sala el juego sigue, y quien mira el menú se queda quieto donde está.
 
 **Qué se busca**, medido con bots (`pnpm equilibrio`):
-- En la dificultad normal, quien juega solo y sin plan (`medio`) gana entre el 60 y el 75% de las veces. A un equipo le tocan por persona los mismos enemigos, y con más manos gana más. La dificultad está en la alta.
+- En la dificultad normal, quien juega solo y sin plan (`medio`) gana entre el 60 y el 75% de las veces. A un equipo le tocan por persona los mismos enemigos, pero los mata más deprisa: uno que ya juega bien verá la normal tranquila, y para él está la alta.
 - Ninguna regla fija gana más que mirar la situación, e ignorar la granja pierde. Se compara en la alta: en la normal, un equipo coordinado gana casi siempre con cualquier regla.
 
 ## Ritmo

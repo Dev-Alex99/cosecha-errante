@@ -1,7 +1,20 @@
+import { forest } from './biomes/forest.ts';
+import { ice } from './biomes/ice.ts';
+import { volcano } from './biomes/volcano.ts';
 import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
-import type { AwakenedDef, BossDef, CropDef, EnemyDef, NestDef, ParasiteDef, ShotDef, UpgradeDef } from './defs.ts';
+import type {
+  AwakenedDef,
+  BiomeDef,
+  BossDef,
+  CropDef,
+  EnemyDef,
+  NestDef,
+  ParasiteDef,
+  ShotDef,
+  UpgradeDef,
+} from './defs.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
@@ -11,6 +24,7 @@ import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import {
   Awakened,
+  Biome,
   Boss,
   Crop,
   Nest,
@@ -18,6 +32,7 @@ import {
   Shot,
   Upgrade,
   type AwakenedKind,
+  type BiomeId,
   type BossKind,
   type CropKind,
   type EnemyKind,
@@ -102,6 +117,13 @@ export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
   [Upgrade.HeavyPulp]: heavyPulp,
   [Upgrade.Trial]: trial,
 };
+export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {
+  [Biome.Forest]: forest,
+  [Biome.Volcano]: volcano,
+  [Biome.Ice]: ice,
+};
+export const isBiome = (id: unknown): id is BiomeId => typeof id === 'number' && id in BIOMES;
+
 /** Those of a real game, by id: in the order they are offered. */
 export const OFFERED: readonly UpgradeId[] = Object.values(Upgrade).filter((id) => id !== Upgrade.Trial);
 export const isUpgrade = (id: unknown): id is UpgradeId => typeof id === 'number' && id in UPGRADES;

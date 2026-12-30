@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import {
   BOMB,
+  Biome,
   Difficulty,
   ENEMIES,
   EnemyKind,
@@ -33,6 +34,7 @@ vi.mock('../src/sound/audio.ts', () => ({
 const { HardGrain, LongEmber, HeavyPulp } = Upgrade;
 const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState => ({
   difficulty: Difficulty.Normal,
+  biome: Biome.Forest,
   leader: 0,
   sap,
   players: [
@@ -137,6 +139,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
   const run = (...players: [id: number, upgrades: number][]): void => {
     game.updateRun({
       difficulty: Difficulty.Normal,
+      biome: Biome.Forest,
       leader: 0,
       sap: 5,
       players: players.map(([id, count]) => ({ id, upgrades: OFFERED.slice(0, count), offer: [], kills: null })),

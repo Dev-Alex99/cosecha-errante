@@ -1,4 +1,4 @@
-import type { Difficulty } from './config.ts';
+import type { Difficulty, Route } from './config.ts';
 import type { UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { decodeSnapshot, encodeSnapshot, type Snapshot } from './snapshot.ts';
@@ -37,11 +37,12 @@ const CALLS = {
   // The world checks it, as it does with the one that comes from a client.
   takeUpgrade: (w, seat, value) => w.takeUpgrade(seat, value as UpgradeId),
   setDifficulty: (w, _seat, value) => w.setDifficulty(value as Difficulty),
+  setRoute: (w, _seat, value) => w.setRoute(value as Route),
 } satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
 /** Their number follows the call, in a byte of its own. */
-const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade', 'setDifficulty']);
+const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade', 'setDifficulty', 'setRoute']);
 
 /**
  * One byte per call: the seat in the 3 low bits and the call in the next 4. An input sets the high bit instead, and
@@ -61,7 +62,6 @@ const fitsByte = (n: number): boolean => n >= -128 && n <= 127;
 
 /** The world of a game, which also writes down each call that changes it. Inputs must be as the network sends them. */
 export class RecordedWorld extends World {
-  private readonly seed: number;
   private readonly firstTick: number;
   private readonly snapshotEvery: number;
   private bytes = new DataView(new ArrayBuffer(1024));
@@ -72,7 +72,6 @@ export class RecordedWorld extends World {
   constructor(seed: number, tick: number, snapshotEvery: number) {
     super(seed);
     this.tick = tick;
-    this.seed = seed;
     this.firstTick = tick;
     this.snapshotEvery = snapshotEvery;
   }
@@ -98,6 +97,11 @@ export class RecordedWorld extends World {
   override setDifficulty(difficulty: Difficulty): void {
     this.write('setDifficulty', 0, difficulty);
     super.setDifficulty(difficulty);
+  }
+
+  override setRoute(route: Route): void {
+    this.write('setRoute', 0, route);
+    super.setRoute(route);
   }
 
   override start(): void {

@@ -2,6 +2,7 @@ import { ARENA_RX, ARENA_RY, DAY_TICKS, NESTS, NIGHT, NIGHT_TICKS, forTeam, sec,
 import { BOSSES, Nest, PARASITES, type EnemyKind } from '../content/index.ts';
 import { Ev, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
+import { biomeOn } from './biomes.ts';
 
 type Point = Record<'x' | 'y', number>;
 
@@ -33,6 +34,7 @@ export function stepClock(w: World, wave: Wave): void {
     for (const { kind, def } of BOSSES) if (def.night === w.day) comeIn(w, kind, true);
   } else {
     w.day++;
+    w.biome = biomeOn(w.route, w.seed, w.day);
     layNests(w, wave);
     w.emit(Ev.Dawn, 0, 0, w.day);
   }

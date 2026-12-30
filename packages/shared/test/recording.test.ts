@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  DRAWN,
   GameHost,
   Phase,
   RECORDING_LIMIT,
@@ -12,6 +13,7 @@ import {
   sec,
   type PlayerInput,
   type Recording,
+  type Route,
 } from '../src/index.ts';
 import { StateHash } from '../src/hash.ts';
 import { recordGame, type Style } from './games.ts';
@@ -31,6 +33,7 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   setAbsent: true,
   takeUpgrade: true,
   setDifficulty: true,
+  setRoute: true,
   activePlayers: false,
   room: false,
   walkSpeed: false,
@@ -78,7 +81,7 @@ describe('a recorded game', () => {
       expect([name, recorded(name)]).toEqual([name, changes]);
   });
 
-  it.each<[Style, number, number, boolean]>([
+  it.each<[Style, number, number, boolean, Route?]>([
     ['team', 1, 5, false],
     ['team', 1, 2, false],
     ['team', 2, 2, false],
@@ -90,11 +93,12 @@ describe('a recorded game', () => {
     ['away', 1, 1, false],
     ['away', 3, 3, false],
     ['away', 4, 2, true],
+    ['team', 2, 3, false, DRAWN],
   ])(
-    'replays the same state after every tick: %s, players %i, seed %i, restarted %s',
-    (style, players, seed, restarted) => {
+    'replays the same state after every tick: %s, players %i, seed %i, restarted %s, route %s',
+    (style, players, seed, restarted, route) => {
       const live = new StateHash();
-      const recording = recordGame({ style, players, seed, restarted }, (world) => live.add(world));
+      const recording = recordGame({ style, players, seed, restarted, route }, (world) => live.add(world));
       const again = new StateHash();
       const w = replay(recording, (world) => again.add(world));
       expect(again.toString()).toBe(live.toString());

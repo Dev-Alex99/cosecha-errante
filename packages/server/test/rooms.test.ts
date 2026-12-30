@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { Difficulty, PROTOCOL_VERSION, Upgrade, encodeInput, type GameHost, type ServerMessage } from '@ce/shared';
+import {
+  Biome,
+  Difficulty,
+  PROTOCOL_VERSION,
+  Upgrade,
+  encodeInput,
+  type GameHost,
+  type ServerMessage,
+} from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 import { Connection, type Client } from '../src/connection.ts';
 import { RoomManager } from '../src/rooms.ts';
@@ -82,7 +90,7 @@ describe('salas', () => {
       { id: 0, upgrades: [], offer: [Upgrade.Trial], kills: null },
       { id: 1, upgrades: [Upgrade.Trial], offer: [], kills: null },
     ];
-    const run = { difficulty, leader: 0, sap: 0, players };
+    const run = { difficulty, biome: Biome.Forest, leader: 0, sap: 0, players };
     for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run });
     expect([runs(a), runs(b)]).toEqual([2, 2]);
 

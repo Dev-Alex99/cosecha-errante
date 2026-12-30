@@ -4,11 +4,13 @@ import {
   GameHost,
   NIGHT_TICKS,
   Phase,
+  ROUTE,
   TICK_RATE,
   World,
   encodeSnapshot,
   type Player,
   type PlayerInput,
+  type Route,
   type UpgradeId,
   sec,
 } from '../src/index.ts';
@@ -39,12 +41,14 @@ export function playRun(
   name: StrategyName = 'medio',
   act = true,
   difficulty: Difficulty = Difficulty.Normal,
+  route: Route = ROUTE,
 ): RunResult {
   // It never sends anything: nobody is listening, and it is a fourth of the time.
   const host = new GameHost(Infinity, () => seed);
   // Nor does it need the recording: the seed is enough to play it again.
   host.world = new World(seed);
   host.world.setDifficulty(difficulty);
+  host.world.setRoute(route);
   for (let i = 0; i < players; i++) host.join();
   host.command(0, { t: 'start' });
   const w = host.world;

@@ -1,5 +1,5 @@
 import { BEAST, MOUTH, PLAYER, PLOTS, PLOTS_OPEN, RESTLESS_MULT, Stage, roomIn } from '../config.ts';
-import { CROPS, type CropKind } from '../content/index.ts';
+import { BIOMES, CROPS, type CropKind } from '../content/index.ts';
 import { Deed, Ev, Phase, type GameEvent, type Player } from '../entities.ts';
 import type { World } from '../world.ts';
 import { feel } from './beast.ts';
@@ -86,13 +86,26 @@ export function openPlots(w: World): void {
   while (w.plots.length < open) w.plots.push({ stage: Stage.Empty, crop: 0, t: 0 });
 }
 
+/**
+ * How much a plant in that stage moves on in each tick: 1 is what the file of its crop says. The only place that knows
+ * what makes them go faster or slower. What is added up is their own time and not that of the clock, so whatever changes
+ * the pace, each one goes on from where it was.
+ */
+export function paceOf(w: World, stage: number): number {
+  const { grow, ripe } = BIOMES[w.biome];
+  if (stage === Stage.Growing) return (w.content ? BEAST.contentGrowth : 1) / grow;
+  // A content beast does not count here: what is already ripe must not go to waste earlier because of it.
+  if (stage === Stage.Ripe) return 1 / ripe;
+  // The warning that it is about to wake up lasts the same everywhere.
+  return 1;
+}
+
 export function stepPlots(w: World): void {
   openPlots(w);
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];
     if (plot.stage < Stage.Growing) continue;
-    // Only that: what is already ripe must not go to waste earlier because of a content beast.
-    plot.t += plot.stage === Stage.Growing && w.content ? BEAST.contentGrowth : 1;
+    plot.t += paceOf(w, plot.stage);
     const def = CROPS[plot.crop];
     if (plot.stage === Stage.Growing && plot.t >= def.grow) {
       plot.stage = Stage.Ripe;

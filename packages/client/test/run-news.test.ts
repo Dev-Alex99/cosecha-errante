@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Btn, Crop, Difficulty, EnemyKind, Upgrade, type RunState } from '@ce/shared';
+import { Biome, Btn, Crop, Difficulty, EnemyKind, Upgrade, type RunState } from '@ce/shared';
 import { table } from './table.ts';
 
 type Upgrades = RunState['players'][number]['upgrades'];
@@ -9,7 +9,7 @@ vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}
 beforeEach(() => vi.stubGlobal('document', { hidden: false }));
 
 describe('lo que dice el servidor de la travesía', () => {
-  const news = (sap: number) => ({ difficulty: Difficulty.Normal, leader: 0, sap, players: [] });
+  const news = (sap: number) => ({ difficulty: Difficulty.Normal, biome: Biome.Forest, leader: 0, sap, players: [] });
 
   it('se ve cuando la pantalla llega a ese momento, con lo demás que pasó entonces', () => {
     const { host, game, deliver, deaths } = table();
@@ -101,6 +101,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
   const reach = (upgrades: Upgrades): { x: number; y: number }[] => {
     game.updateRun({
       difficulty: Difficulty.Normal,
+      biome: Biome.Forest,
       leader: 0,
       sap: 0,
       players: [{ id: 0, upgrades, offer: [], kills: null }],

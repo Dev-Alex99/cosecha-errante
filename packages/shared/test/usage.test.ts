@@ -3,13 +3,16 @@ import {
   BARN,
   BEAST,
   BOMB,
+  Biome,
   Btn,
   CHILI_CONE,
   CORN_SHOT,
   CROPS,
   Crop,
+  DAY_TICKS,
   EnemyKind,
   MOUTH,
+  NIGHT_TICKS,
   PEBBLE,
   PICKUP,
   PLAYER,
@@ -205,6 +208,26 @@ describe('what a team uses', () => {
     second({});
     expect(usage.idle).toBe(0);
     expect(usage.idleAtNight).toBeCloseTo(0.25, 1);
+  });
+
+  it('tells in which biomes the days go by, also the one that is not over, and where the last night fell', () => {
+    const { w, usage, play } = game();
+    w.route = Biome.Volcano;
+    play({}, DAY_TICKS - 1);
+    expect([usage.days, usage.lastNight]).toEqual([[1, 0, 0], null]);
+    play({});
+    expect(usage.lastNight).toBe(Biome.Forest);
+    // Nothing happens to the beast, nor does it get there.
+    const pass = (ticks: number): void => {
+      for (let i = 0; i < ticks; i++) {
+        Object.assign(w, { beastHp: BEAST.hp, food: BEAST.foodMax, distance: 0 });
+        play({});
+      }
+    };
+    pass(NIGHT_TICKS);
+    expect([w.day, usage.days, usage.lastNight]).toEqual([2, [1, 1, 0], Biome.Forest]);
+    pass(DAY_TICKS);
+    expect([usage.days, usage.lastNight]).toEqual([[1, 1, 0], Biome.Volcano]);
   });
 
   it('does not count as alone who gets up with help', () => {

@@ -5,8 +5,8 @@ import {
   CORN_SHOT,
   CROPS,
   Crop,
-  NESTS,
   NIGHT_TICKS,
+  RESTLESS_MULT,
   SHOTS,
   Shot,
   Stage,
@@ -14,8 +14,10 @@ import {
   computeStats,
   hunger,
   nightBudget,
+  paceOf,
   sec,
   untilNightfall,
+  type CropDef,
   type CropKind,
   type Player,
   type UpgradeId,
@@ -34,6 +36,10 @@ const HURT = 20;
 const FLAMES = 2;
 /** Seconds of food that `missing` plants for. */
 const FORESEEN = 60;
+/** Units that the team wants among the store and what grows, with one player and for each of the others, in stores. */
+const PLANNED = { one: 1.95, more: 1.05 };
+/** What the first thing that breaks a nest is worth, as a part of all that the team lacks. */
+const KEY = 0.04;
 
 export const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
 const storedFood = (w: World): number => sum(CROPS.map((c, i) => c.food * w.stock[i]));
@@ -133,15 +139,19 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   // At night, those of the next day.
   const shut = w.enemies.filter(canBeBroken).length || players;
   const keys = (units[Crop.Chili] + units[Crop.Pumpkin]) / shut;
-  const breaks = (crop: number): number =>
-    nests === 'never' || crop === Crop.Corn ? 0 : (NESTS.share * lack(keys)) / shut;
-  const free = Math.max(1, BARN * (0.6 + 0.7 * players) - sum(units));
+  const breaks = (crop: number): number => (nests === 'never' || crop === Crop.Corn ? 0 : (KEY * lack(keys)) / shut);
+  const slow = 1 / paceOf(w, Stage.Growing);
+  // The longer they take to grow, the more is spent meanwhile.
+  const planned = BARN * (PLANNED.one + PLANNED.more * (players - 1)) * slow;
+  const free = Math.max(1, planned - sum(units));
+  /** How long each harvest keeps the plot and whoever looks after it. The restless plant takes longer and gives twice as much. */
+  const keeps = ({ grow, ripe }: CropDef): number =>
+    Math.min(grow * slow + sec(CARE), (grow * slow + ripe / paceOf(w, Stage.Ripe) + sec(CARE)) / RESTLESS_MULT);
   const value = CROPS.map(
     (c, crop) =>
       (Math.min(free, c.yield) *
         ((lack(food) * feeds[crop]) / hunger(players) / FORESEEN + (lack(harm) * harms[crop]) / life + breaks(crop))) /
-      // With few plots each, what is scarce is the ground; with many, the hands.
-      ((c.grow * players) / w.plots.length + sec(CARE)),
+      keeps(c),
   );
   return value.indexOf(Math.max(...value)) as CropKind;
 }

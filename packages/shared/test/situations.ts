@@ -1,6 +1,7 @@
 import {
   Awakened,
   BEAST,
+  BIOMES,
   CROPS,
   CROP_COUNT,
   Difficulty,
@@ -14,6 +15,7 @@ import {
   OFFERED,
   Replay,
   SAP,
+  Stage,
   UPGRADES,
   sec,
   type Enemy,
@@ -35,6 +37,9 @@ export const SITUATIONS: readonly string[] = [
   ...Object.keys(Ev).map((name) => `event ${name}`),
   ...Object.keys(EnemyKind).map((name) => `enemy ${name}`),
   ...CROPS.map((_, crop) => `crop ${crop} used`),
+  ...Object.values(BIOMES).map(({ name }) => `the beast walks through ${name}`),
+  'a plant that grows goes on in another biome',
+  'a ripe plant goes on in another biome',
   'the beast starves',
   'the beast is well fed',
   'the beast stops being content',
@@ -129,7 +134,7 @@ export function situationsOf(recording: Recording): Set<string> {
     return p;
   };
 
-  let { content } = w;
+  let { biome, content } = w;
   let enemies: Enemy[] = [];
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
@@ -139,6 +144,14 @@ export function situationsOf(recording: Recording): Set<string> {
     for (const { type } of w.events) seen.add(`event ${nameOf(Ev, type)}`);
     for (const { kind } of w.enemies) seen.add(`enemy ${nameOf(EnemyKind, kind)}`);
 
+    if (playing) seen.add(`the beast walks through ${BIOMES[w.biome].name}`);
+    if (playing && w.biome !== biome)
+      for (const { stage, t } of w.plots) {
+        // With a new stage it starts from zero.
+        saw(stage === Stage.Growing && t > 2, 'a plant that grows goes on in another biome');
+        saw(stage === Stage.Ripe && t > 2, 'a ripe plant goes on in another biome');
+      }
+    ({ biome } = w);
     saw(playing && w.food === 0, 'the beast starves');
     saw(playing && w.food > BEAST.wellFed, 'the beast is well fed');
     if (playing && w.content !== content)

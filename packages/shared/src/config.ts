@@ -2,6 +2,8 @@
  * The numbers of the game as a whole; those of a crop or an enemy are in its own file, under content/. Times are in
  * ticks, except where it says otherwise.
  */
+import { Biome, type BiomeId } from './content/ids.ts';
+
 export const TICK_RATE = 30;
 export const DT = 1 / TICK_RATE;
 export const sec = (s: number): number => Math.round(s * TICK_RATE);
@@ -58,6 +60,13 @@ export const BEAST = {
   hasteMax: sec(12),
   journey: 430,
 } as const;
+
+/** Another biome for each day, drawn with the seed of the game. The first day is always in the forest. */
+export const DRAWN = 255;
+/** Where a game goes through: the same biome from the first day to the last, or `DRAWN`. */
+export type Route = BiomeId | typeof DRAWN;
+/** That of the games people play. With `DRAWN` they go through all the biomes. */
+export const ROUTE: Route = Biome.Forest;
 
 export const DAY_TICKS = sec(60);
 export const NIGHT_TICKS = sec(45);

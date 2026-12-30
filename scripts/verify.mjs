@@ -5,32 +5,26 @@ import { spawn } from 'node:child_process';
 import { closeSync, globSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
-import { LATE_TESTS, TEST_FILES, packageUses } from './files.mjs';
+import { BROWSER_TESTS, TEST_FILES, packageUses } from './files.mjs';
 import { LIMIT, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
 
-/** Phases that are not a script of package.json, but one of them with other arguments. */
-const LATE = 'test:late';
+/** Phases that are not a script of package.json, but `test` with a part of the files. */
+const BROWSER = 'test:browser',
+  PACKAGES = 'test:packages',
+  TOOLS = 'test:tools';
+const FAST = ['typecheck', 'format:check', 'lint', 'arte:check'];
+const GAMES = ['equilibrio:corto', 'ritmo'];
+/** `humo` goes after `arte:check`, and then it does not pack the drawings again. */
+const PAGE = ['build', 'humo', 'medir:ci'];
 /**
- * The lanes run at the same time, and use about three cores together: Vitest takes two. The second one starts with what
- * fails most and answers soonest, and then takes some of the tests, so that both end at about the same time. Not in CI:
- * without a graphics card its few cores are already busy painting, and what shares them runs out of time.
+ * The lanes run at the same time and end at about the same time. For the first dozen seconds the one of the browser
+ * leaves a core free, because `live` waits for the real clock, but it wants the others quick: what opens many processes,
+ * the tests of the tools, goes after the light ones. In CI there are only two lanes: without a graphics card its few
+ * cores are already busy painting, and what shares them runs out of time.
  */
-const LANES = [
-  ['test'],
-  [
-    'typecheck',
-    'format:check',
-    'lint',
-    // Before `humo`, which then does not pack the drawings again.
-    'arte:check',
-    'equilibrio:corto',
-    'build',
-    'humo',
-    'medir:ci',
-    'ritmo',
-    ...(process.env.CI ? [] : [LATE]),
-  ],
-];
+const LANES = process.env.CI
+  ? [['test'], [...FAST, ...GAMES, ...PAGE]]
+  : [[BROWSER], [...FAST, PACKAGES, TOOLS], [...GAMES, ...PAGE]];
 const EXCERPT_LINES = 25;
 
 /** What a pass would hide: how many tests ran, which game was played, what drew it. */
@@ -52,9 +46,11 @@ const all = globSync(TEST_FILES);
 const tests = all.filter((file) => !skipped.some((name) => file.startsWith(`packages/${name}/`)));
 /** Vitest runs the files whose path contains one of these. Its --exclude does nothing to its projects.
  * @type {Record<string, string[]>} */
-const ARGUMENTS = process.env.CI
-  ? {}
-  : { test: tests.filter((file) => !LATE_TESTS.includes(file)), [LATE]: LATE_TESTS };
+const PARTS = {
+  [BROWSER]: tests.filter((file) => BROWSER_TESTS.includes(file)),
+  [PACKAGES]: tests.filter((file) => file.startsWith('packages/')),
+  [TOOLS]: tests.filter((file) => file.startsWith('scripts/') && !BROWSER_TESTS.includes(file)),
+};
 
 /** @type {Set<import('node:child_process').ChildProcess>} */
 const running = new Set();
@@ -90,7 +86,7 @@ async function run(phase) {
   const fd = openSync(log, 'w');
   const start = performance.now();
   // The scripts of package.json, without the third of a second that pnpm takes to start each one.
-  const child = spawn(process.execPath, ['--run', phase === LATE ? 'test' : phase, '--', ...(ARGUMENTS[phase] ?? [])], {
+  const child = spawn(process.execPath, ['--run', PARTS[phase] ? 'test' : phase, '--', ...(PARTS[phase] ?? [])], {
     stdio: ['ignore', fd, fd],
     detached: true,
     // `arte.test.ts` and `humo` leave out what `arte:check` does: it takes seconds, and more with each drawing.
@@ -136,7 +132,7 @@ await Promise.all(
 if (!stopping) {
   const seconds = (performance.now() - start) / 1000;
   console.log(`ok    all in ${seconds.toFixed(1)}s`);
-  const logs = (process.env.CI ? ['test'] : ['test', 'test-late']).map((name) =>
+  const logs = (process.env.CI ? ['test'] : ['test-browser', 'test-packages', 'test-tools']).map((name) =>
     stripVTControlCharacters(readFileSync(`.verify/${name}.log`, 'utf8')),
   );
   const slowest = slowestOf(logs);

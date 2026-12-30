@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, wr
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
-import { BROWSER_TESTS, LATE_TESTS, packageUses } from './files.mjs';
+import { BROWSER_TESTS, packageUses } from './files.mjs';
 import { changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
 import ListOrder from './order.ts';
 import { problems, readPushes } from './push.ts';
@@ -35,11 +35,11 @@ describe('the tests that open the game', () => {
   });
 });
 
-describe('the tests that run late', () => {
-  it('exist, or nobody would run them', () => {
-    expect(LATE_TESTS.filter((file) => !existsSync(join(ROOT, file)))).toEqual([]);
+describe('the tests that run apart', () => {
+  it('exist, or their list would be out of date', () => {
+    expect(BROWSER_TESTS.filter((file) => !existsSync(join(ROOT, file)))).toEqual([]);
   });
-  it('are among the slowest like any other', () => {
+  it('are among the slowest, whichever part they are in', () => {
     const logs = ['\n    Slowest  medir 5.5s, ver 3.8s\n', 'nothing slow', '    Slowest  session 10.2s, repetir 2.5s'];
     expect(slowestOf(logs)).toBe('session 10.2s, medir 5.5s, ver 3.8s, repetir 2.5s');
     expect(slowestOf(['nothing slow'])).toBe('');

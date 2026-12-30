@@ -21,7 +21,7 @@ import {
   winsTable,
 } from './equilibrio/report.ts';
 import { hashAll, hashGames, playAll, loadStrategies, type Settings, type Team } from './equilibrio/run.ts';
-import { VariantMaker, readVariants, type Variant } from './equilibrio/variants.ts';
+import type { Variant } from './equilibrio/variants.ts';
 import { extractBots, warnings } from './equilibrio/versions.ts';
 
 const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
@@ -44,6 +44,9 @@ lista para cada dificultad), que una regla fija gane más que "adaptativa" o que
 En la normal casi todas las que cuidan la granja ganan siempre: para compararlas, --dificultad alta.
 Con más partidas, detecta cambios más pequeños.`;
 
+/** Only for those who ask for other numbers: it brings Vite, which takes longer to load than everything else. */
+const variantTools = () => import('./equilibrio/variants.ts');
+
 /** `volcan`, `tierras-heladas`... */
 const optionOf = ({ name }: { name: string }): string =>
   name.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase().replaceAll(' ', '-');
@@ -63,7 +66,7 @@ interface Options extends Settings {
   metrics: Metric[];
 }
 
-function read(): Options {
+async function read(): Promise<Options> {
   const { values } = parseArgs({
     options: {
       partidas: { type: 'string', default: '15' },
@@ -103,7 +106,7 @@ function read(): Options {
   const written = [...values.variante, ...(values.variantes ? [readFileSync(values.variantes, 'utf8')] : [])];
   if (written.length > 0 && (values.contra ?? values.hash) !== undefined)
     throw new Error('las variantes se comparan con tus archivos de ahora: no valen con --contra ni con --hash');
-  const variants = readVariants(written.join('\n'));
+  const variants = written.length > 0 ? (await variantTools()).readVariants(written.join('\n')) : [];
   if (written.length > 0 && variants.length === 0) throw new Error(`${values.variantes}: no hay ninguna variante`);
   return {
     games: whole(values.partidas, 5, 2000, '--partidas'),
@@ -142,6 +145,7 @@ const FIGURES = '.verify/variantes.tsv';
 async function tryVariants({ variants, metrics, ...options }: Options): Promise<void> {
   process.on('exit', () => rmSync(VARIANTS_DIR, { recursive: true, force: true }));
   process.on('SIGINT', () => process.exit(130));
+  const { VariantMaker } = await variantTools();
   const maker = new VariantMaker(VARIANTS_DIR);
   // All of them first: a mistake in the last one must not be found out after playing the others.
   const copies = variants.map((variant) => ({ ...variant, shared: maker.make(variant) }));
@@ -219,7 +223,7 @@ function fail(error: unknown, help = ''): never {
 
 let options: Options;
 try {
-  options = read();
+  options = await read();
 } catch (error) {
   fail(error, `\n\n${USAGE}`);
 }

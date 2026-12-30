@@ -167,4 +167,8 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
   expect(seen(false, false)).toEqual([]);
   // When the screen gets there.
   expect(seen(false, true, 0.2)).toEqual([]);
+  // A new game with fewer plots leaves none in the air.
+  expect(seen(true, true)).toEqual([3]);
+  plots.length = 3;
+  expect(seen(true, true)).toEqual([]);
 });

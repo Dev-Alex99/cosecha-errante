@@ -337,11 +337,13 @@ input[type='range'] {
   pointer-events: none;
   font-size: 1rem;
   color: var(--cream);
+  /* The last one, soft, is for the snow, which is nearly as light as the letters. */
   text-shadow:
     0 2px 0 var(--contour),
     2px 0 0 var(--contour),
     -2px 0 0 var(--contour),
-    0 -2px 0 var(--contour);
+    0 -2px 0 var(--contour),
+    0 0 5px var(--contour);
 }
 /*
  * The shell is an ellipse as wide and as tall as the screen: what is played with leaves the corners free, and only them.
@@ -874,9 +876,11 @@ input[type='range'] {
 }
 #hud .veiled {
   text-shadow:
-    0 0 3px var(--contour),
-    0 0 3px var(--contour),
-    0 2px 0 var(--contour);
+    1px 0 0 var(--contour),
+    -1px 0 0 var(--contour),
+    0 -1px 0 var(--contour),
+    0 2px 0 var(--contour),
+    0 0 4px var(--contour);
 }
 #hud .veiled :is(.slot, #sap, button) {
   text-shadow: inherit;

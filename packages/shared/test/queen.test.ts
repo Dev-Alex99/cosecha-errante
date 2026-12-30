@@ -164,6 +164,16 @@ describe('come lo que está maduro', () => {
     expect(queen.state).toBe('swallow');
   });
 
+  it('tarda en comer lo que dice su estado, que es como el cliente sabe cuándo acaba', () => {
+    const { w, queen } = eating();
+    let last = 0;
+    until(w, () => {
+      if (queen.state === 'eat') last = queen.age;
+      return queen.state === 'swallow';
+    });
+    expect(DEF.states.eat.ticks).toBe(last + 1);
+  });
+
   it('un cultivo se la quita de la boca y una piedra no', () => {
     const stone = eating();
     stone.w.hurtEnemy(stone.queen, 5, 1, 0, 0, 0);
@@ -284,10 +294,12 @@ describe('las plantas despiertas van contra ella', () => {
 
   it('y ella las golpea', () => {
     const { w, queen } = facing(0, -100);
-    const plant = w.spawnEnemy(EnemyKind.Pumpkin, 30, -100)!;
+    const plant = w.spawnEnemy(EnemyKind.Pumpkin, 30, -100)!,
+      far = w.spawnEnemy(EnemyKind.Pumpkin, 230, -100)!;
     queen.state = 'raise';
     until(w, () => queen.state === 'slam', 2);
     expect(plant.maxHp - plant.hp).toBeCloseTo(QUEEN.crushes);
+    expect(far.hp).toBe(far.maxHp);
   });
 });
 

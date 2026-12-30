@@ -4,6 +4,7 @@ import {
   EnemyKind,
   NO_OWNER,
   PLOTS,
+  PLOTS_OPEN,
   Stage,
   type EnemyView,
   type PickupView,
@@ -50,7 +51,11 @@ it('ve lo que hay detrás: jugadores, enemigos, parcelas y botín, y nada más',
   expect([shot(NO_OWNER), shot(NO_OWNER, 60), shot(1)]).toEqual([true, false, false]);
   const elsewhere = { x: 60, y: 5 };
   expect(isBusy(middle, scene({ team: [{ id: 1, ...elsewhere }], loot: [elsewhere] }))).toBe(false);
-  expect(isBusy(around(PLOTS[0].x, PLOTS[0].y), scene({}))).toBe(true);
+  // Each of them, also those that opened with the team, and only while they are there.
+  for (const { x, y } of PLOTS) expect(isBusy(around(x, y), scene({}))).toBe(true);
+  const alone = scene({});
+  alone.b.plots.length = PLOTS_OPEN[0];
+  expect(isBusy(around(PLOTS.at(-1)!.x, PLOTS.at(-1)!.y), alone)).toBe(false);
 });
 
 it('cuenta lo que ocupa el dibujo, no solo el sitio en el que está', () => {

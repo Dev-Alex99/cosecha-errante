@@ -10,7 +10,8 @@ const DUST = Number.parseInt(RAMPS.soil[4].slice(1), 16);
 
 /**
  * A bed that opens with the team, in ticks since it starts to: how long the path to it takes to be trodden, when the earth
- * of each of its plots starts to break, and when and where, from its middle, something comes up around it.
+ * of each of its plots starts to break, when and where, from its middle, something comes up around it, and when there is
+ * nothing left to see.
  */
 export const BED = {
   trail: 12,
@@ -21,9 +22,12 @@ export const BED = {
     { x: -41, y: 9, after: 22 },
     { x: 42, y: -5, after: 27 },
   ],
+  lasts: 37,
 } as const satisfies { breaks: ClipName; hem: ClipName; [part: string]: unknown };
 /** Ticks between one bed and the next, when several open. */
 export const BED_EVERY = 9;
+/** Said once they are open: before, the words would be on top of them. */
+export const BED_NEWS = '¡Más manos, más huerto!';
 /** The shell gives way: what each bed adds to its drawing. */
 export const BED_OPENS: Act = {
   show(fx, x, y) {

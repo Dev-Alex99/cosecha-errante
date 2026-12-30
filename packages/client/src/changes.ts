@@ -16,8 +16,10 @@ import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
-import { BED_EVERY, BED_OPENS } from './entities/land.ts';
+import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from './entities/land.ts';
 import { COMINGS } from './entities/player.ts';
+import type { Hud } from './hud.ts';
+import type { View } from './render/view.ts';
 
 /** Something that no event tells, but that can be known by comparing what the server says with what it said before. */
 export interface Change {
@@ -33,6 +35,9 @@ export interface Change {
   /** What the screen says about it. */
   news?: string;
 }
+
+/** Only words. */
+const UNSEEN: Act = { show: null, clip: null, sound: 'silent' };
 
 /** Part of its life in which what lies on the ground is about to disappear: 5 of its 25 seconds. */
 export const LAST = 0.2;
@@ -72,15 +77,31 @@ function comings(a: Snapshot, b: Snapshot, all: Change[]): void {
 function beds(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (b.phase !== Phase.Playing) return;
   const before = a.phase === Phase.Playing ? a.plots.length : PLOTS_OPEN[0];
+  let after = 0;
   for (let i = before; i < b.plots.length; i += BED_PLOTS) {
-    const after = ((i - before) / BED_PLOTS) * BED_EVERY;
+    after = ((i - before) / BED_PLOTS) * BED_EVERY;
     const change: Change = { act: { ...BED_OPENS, after }, ...PLOTS[i + 1], a: 0 };
-    if (after === 0) {
-      change.beds = i / BED_PLOTS;
-      // At the start everybody is looking, and nothing else has happened yet.
-      if (a.phase === Phase.Playing) change.news = '¡Más manos, más huerto!';
-    }
+    if (after === 0) change.beds = i / BED_PLOTS;
     all.push(change);
+  }
+  // At the start everybody is looking, and nothing else has happened yet.
+  if (a.phase !== Phase.Playing || b.plots.length <= before) return;
+  all.push({ act: { ...UNSEEN, after: after + BED.lasts }, x: 0, y: 0, a: 0, news: BED_NEWS });
+}
+
+/** Opens them and says it, but never while there is one opening: the words would be on top of it. */
+export class BedNews {
+  private openedAt = -Infinity;
+
+  tell(view: Pick<View, 'bedsOpen'>, hud: Hud, { beds, news }: Pick<Change, 'beds' | 'news'>, tick: number): void {
+    if (beds !== undefined) {
+      this.openedAt = tick;
+      view.bedsOpen(beds);
+      hud.unsay(BED_NEWS);
+    }
+    // What was going to be said of those before is left to the ones that open now, which bring their own.
+    const opening = tick >= this.openedAt && tick < this.openedAt + BED.lasts;
+    if (news && !opening) hud.banner(news);
   }
 }
 

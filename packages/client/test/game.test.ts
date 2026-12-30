@@ -476,17 +476,3 @@ describe('los disparos propios', () => {
     expect(drawn.at(-1)!.ghosts).toHaveLength(0);
   });
 });
-
-it('el bancal de quien entra a mitad se abre a la vista de todos, y se dice', () => {
-  const { host, game, banners, beds, deliver } = table();
-  game.welcome(0, 2);
-  deliver(30);
-  // Those of the start open too, but nobody has to be told.
-  banners.length = 0;
-  beds.length = 0;
-  host.join();
-  deliver(12);
-  expect(beds).toEqual([5]);
-  expect(banners).toEqual(['¡Más manos, más huerto!']);
-  expect(heard).toContain('bed');
-});

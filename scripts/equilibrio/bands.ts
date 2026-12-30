@@ -1,3 +1,4 @@
+import { Difficulty } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Metric } from './metrics.ts';
 
@@ -8,16 +9,16 @@ export type Bands = Partial<Record<Judged, readonly Partial<Record<Metric, reado
 
 /** Shown with every report. Change it together with the bands. */
 export const BANDS_ORIGIN =
-  'victorias de medio con 1 jugador, el objetivo (60-75%); lo demás, lo que daba el juego el 2026-12-30';
+  'victorias de medio con 1 jugador en la normal, el objetivo (60-75%); lo demás, lo que daba el juego el 2026-12-30';
 
 /**
- * Of the normal difficulty. Only one is the DESIGN TARGET: who plays alone without a plan wins from 60 to 75% of the
+ * Only one is the DESIGN TARGET: who plays alone without a plan wins from 60 to 75% of the
  * times (docs/DISENO.md). A bigger team gets as many enemies for each one, so it wins more, and nobody has to bring that
  * down. The rest is what the game gave on 2026-12-30, the mean of 1000 games with room around it, and only says that the
  * balance has moved: also those of `aLoMismo`, the beginners, whose own plants beat them (issue #130). A metric without a
  * band is shown but not judged.
  */
-export const BANDS: Bands = {
+const NORMAL: Bands = {
   medio: [
     // Measured: 72%, 337 s, 118, 37, 3.7, 0.03
     {
@@ -67,3 +68,22 @@ export const BANDS: Bands = {
     { victorias: [0, 6], segundos: [103, 135], despertadas: [8.9, 12.9], bajas: [31, 47] },
   ],
 };
+
+/**
+ * In the normal difficulty a team of `medio` always wins, and what makes the game a little easier or harder is not seen.
+ * Here it wins about half of the times with four. Nothing is a target. The margin is 0.15 times the spread of one game,
+ * measured in 1000 on 2026-12-30: with 20 games of the same rules, one report in 50 fails by chance, and with
+ * `NIGHT.perDay` 9 or 13, or `CORN_SHOT.damage` 7 or 15, from 41 to 50 do.
+ */
+const HARD: Bands = {
+  medio: [
+    {},
+    {},
+    // Measured: 259 s, 225. It wins 2%, and the life of the beast is almost always 0: neither says anything.
+    { segundos: [250, 267], bajas: [216, 235] },
+    // Measured: 51%, 332 s, 78, 411
+    { victorias: [43, 58], segundos: [327, 337], vidaBestia: [65, 91], bajas: [404, 418] },
+  ],
+};
+
+export const BANDS: Readonly<Record<Difficulty, Bands>> = { [Difficulty.Normal]: NORMAL, [Difficulty.Hard]: HARD };

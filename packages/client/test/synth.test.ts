@@ -65,6 +65,20 @@ it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se des
   }
 });
 
+it('lo del paso es de todos, y una oleada se oye del lado del que viene', () => {
+  const { sounds } = plan(ALL, SYNTH);
+  for (const name of ['nearPass', 'arrivePass', 'lastNight'] as const)
+    expect(sounds[name]).toMatchObject({ distance: null, voices: 1, pitch: 0 });
+  // Nothing covers the two that change the game.
+  for (const name of ['arrivePass', 'lastNight'] as const)
+    expect(sounds[name]).toMatchObject({ priority: 5, ducks: 'hard' });
+  expect(sounds.assault!.distance).not.toBeNull();
+  // Two sides at once are heard, and six are not six times as loud.
+  const voices = new Voices();
+  const refused = [0, 1, 2, 3, 4, 5].map(() => voices.ask('assault', sounds.assault!, 1)!.refused);
+  expect(refused.filter((why) => why === null).length).toBeLessThanOrEqual(2);
+});
+
 it('dar varios seguidos suena cada vez', () => {
   const { sounds } = plan(ALL, SYNTH);
   for (const name of ['feedChili', 'feedPumpkin', 'beastHeal'] as const) {

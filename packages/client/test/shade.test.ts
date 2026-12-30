@@ -51,6 +51,32 @@ describe('la caída de la noche', () => {
   });
 });
 
+describe('otro cielo', () => {
+  const OTHER: Sky = { dusk: 0x905050, night: 0x401030, body: 0xa080c0, seconds: 3 };
+  const fall = (shade: Shade, frames: number, night: boolean, sky?: Sky): Shade => {
+    for (let i = 0; i < frames; i++) shade.begin(1 / 60, night, sky);
+    return shade;
+  };
+
+  it('entra de día, y no en mitad de una noche', () => {
+    expect(fall(new Shade(SKY), 200, true, OTHER).floor).toBe(OTHER.night);
+    // The colour of a night that has already fallen does not jump.
+    const shade = fall(after(3), 60, true, OTHER);
+    expect(shade.floor).toBe(SKY.night);
+    // Once it is over, the next one is the other.
+    fall(fall(shade, 200, false, OTHER), 200, true, OTHER);
+    expect(shade.floor).toBe(OTHER.night);
+  });
+
+  it('con la misma noche puede cambiar cómo amanece', () => {
+    const dawn: Sky = { ...SKY, dusk: 0xffb070 };
+    // Half way, which is where its dusk is.
+    const floor = (sky: Sky): number => fall(after(3), 99, false, sky).floor;
+    expect(floor(dawn)).not.toBe(floor(SKY));
+    expect(fall(after(3), 1, true, dawn).floor).toBe(SKY.night);
+  });
+});
+
 describe('las luces', () => {
   it('se encienden poco a poco cuando ya oscurece', () => {
     const strength = (seconds: number): number => {

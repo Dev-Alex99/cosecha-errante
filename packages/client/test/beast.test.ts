@@ -489,4 +489,7 @@ it('las rocas del paso llegan con el terreno, y su puerta se enciende al amanece
   draw(won, 3);
   expect(Math.min(...rocks())).toBeLessThan(waits);
   expect(draw(won)).toContain('beast.content');
+  // Another game is somewhere else.
+  expect(draw(at(0))).not.toContain(PASS_CLIPS.gate);
+  expect(rocks()).toEqual([]);
 });

@@ -57,13 +57,13 @@ export class Pass {
   draw(dt: number, now: Snapshot | null, ahead: number): void {
     const { stance } = this,
       { lights, time } = this.scene;
-    const near = now !== null && now.phase !== Phase.Lobby && Math.abs(ahead) < SEEN - CRAGS[0][0];
+    const near = now !== null && Math.abs(ahead) < SEEN - CRAGS[0][0];
     if (near && !this.dressed) this.dress();
     for (const { sprite, x } of this.rocks) {
       sprite.x = x + ahead;
       sprite.visible = near && Math.abs(sprite.x) < SEEN;
     }
-    const won = now?.phase === Phase.Won && now.leg === Leg.LastNight;
+    const won = now?.phase === Phase.Won;
     this.risen = won ? this.risen + dt : 0;
     stance.time = time;
     this.drawGates(near, ahead);

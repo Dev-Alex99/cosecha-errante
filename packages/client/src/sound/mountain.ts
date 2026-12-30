@@ -11,7 +11,7 @@ export const MADE_OF_STONE = {
   nearPass: {
     ...MELODY,
     gain: -2,
-    seconds: 2,
+    seconds: 1.7,
     voices: 1,
     priority: 4,
     distance: null,
@@ -33,7 +33,7 @@ export const MADE_OF_STONE = {
   arrivePass: {
     ...MELODY,
     gain: -2,
-    seconds: 2.6,
+    seconds: 2.46,
     voices: 1,
     priority: 5,
     distance: null,
@@ -54,7 +54,7 @@ export const MADE_OF_STONE = {
     ...MELODY,
     ...EVERYWHERE,
     gain: -2.5,
-    seconds: 3,
+    seconds: 2.62,
     voices: 1,
     write({ tone, hiss, knock }) {
       for (const at of [0, 0.9, 1.8]) {
@@ -74,7 +74,7 @@ export const MADE_OF_STONE = {
   assault: {
     ...COMMON,
     gain: 0.5,
-    seconds: 1.7,
+    seconds: 1.61,
     takes: 2,
     priority: 4,
     voices: 2,

@@ -7,14 +7,16 @@ import type { SoundName } from './sounds.ts';
 const [D4, F4S, A4, D5, F5S, A5, D6] = [293.7, 370, 440, 587.3, 740, 880, 1174.7];
 /** Heard from every place of the shell, and from which side it comes. */
 const SHELL = { full: 240, half: 420 } as const;
+// One take each: another one is the same thing a bit higher or lower, which is what `pitch` does without taking memory.
 /** What each crop says when it gets restless. Whoever has learnt it knows which one it is without looking. */
-const CALL = { ...COMMON, seconds: 0.9, takes: 2, pitch: 0.3, priority: 4, gap: 200, distance: SHELL } as const;
-const BEAT = { ...COMMON, takes: 2, pitch: 0.2, priority: 4, voices: 1, distance: SHELL } as const;
+const CALL = { ...COMMON, takes: 1, pitch: 0.6, priority: 4, gap: 200, distance: SHELL } as const;
+const BEAT = { ...COMMON, takes: 1, pitch: 0.6, priority: 4, voices: 1, distance: SHELL } as const;
 
 export const OF_WAKING = {
   /** Dry grains that jump on wood, more and more of them, and a string that does not know where to go. */
   restlessCorn: {
     ...CALL,
+    seconds: 0.81,
     gain: 3,
     write({ knock, pluck }) {
       [0, 0.2, 0.36, 0.48, 0.57, 0.64, 0.7].forEach((at, i) => knock(1250 + (i % 3) * 340, 0.3, at));
@@ -24,6 +26,7 @@ export const OF_WAKING = {
   /** Something that sizzles and climbs. */
   restlessChili: {
     ...CALL,
+    seconds: 0.86,
     gain: 3,
     write({ hiss, tone, pluck }) {
       hiss(1500, 0.85, 0.3, 5200);
@@ -34,6 +37,7 @@ export const OF_WAKING = {
   /** A big hollow thing that is knocked from inside. */
   restlessPumpkin: {
     ...CALL,
+    seconds: 0.82,
     gain: 0.7,
     write({ knock, tone, hiss }) {
       for (const [at, high] of [
@@ -54,7 +58,7 @@ export const OF_WAKING = {
   wakingRise: {
     ...BEAT,
     gain: -0.7,
-    seconds: 0.36,
+    seconds: 0.33,
     write({ knock, tone, pluck, hiss }) {
       tone('sine', 112, 56, 0.2, 0.75);
       knock(560, 0.3);
@@ -69,7 +73,7 @@ export const OF_WAKING = {
   wakingLast: {
     ...BEAT,
     gain: 0,
-    seconds: 0.32,
+    seconds: 0.29,
     priority: 5,
     write({ knock, tone, pluck, hiss }) {
       tone('sine', 130, 62, 0.18, 0.8);
@@ -104,7 +108,7 @@ export const OF_WAKING = {
   saved: {
     ...MELODY,
     gain: -5,
-    seconds: 0.8,
+    seconds: 0.68,
     priority: 4,
     distance: SHELL,
     write({ pluck, hiss }) {
@@ -116,7 +120,7 @@ export const OF_WAKING = {
   justInTime: {
     ...MELODY,
     gain: -0.5,
-    seconds: 1.5,
+    seconds: 1.4,
     priority: 5,
     distance: SHELL,
     ducks: 'soft',

@@ -4,7 +4,7 @@ import { hex } from '../../art/pixels.ts';
 import type { Fx } from '../../render/fx.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
-import type { Sky } from '../sky.ts';
+import type { LastSky, Sky } from '../sky.ts';
 
 /** Something that stands on the land. */
 export interface Prop {
@@ -61,6 +61,8 @@ export interface BiomeCard {
   /** Its drawings. Its pictures of code are in art/biomes/. */
   pack: BiomePack;
   sky: Sky;
+  /** Of the last night, if the pass is there. */
+  last: LastSky;
   props: readonly Prop[];
   /** Here and there, wherever it is. */
   animal: Prop;

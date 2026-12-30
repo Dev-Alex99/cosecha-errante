@@ -1,5 +1,6 @@
 import { RAMPS } from '../../art/palette.ts';
 import { rnd } from '../../render/fx.ts';
+import { lastSky } from '../sky.ts';
 import { glsl, glslRamp, type BiomeCard } from './biome.ts';
 
 const LAVA_LIGHT = { color: 0xffa060, night: 1, halo: 0 } as const;
@@ -9,6 +10,7 @@ const ASH_TINT = 0x937676;
 export const volcano: BiomeCard = {
   pack: 'volcano',
   sky: { dusk: 0xc4646c, night: 0x4a2e60, body: 0xccb0d0, seconds: 3 },
+  last: lastSky(0x3e2650, 0xc4a8d6),
   props: [
     { clip: 'volcano.columns', big: true, many: 32 },
     {

@@ -17,12 +17,14 @@ import {
   Stage,
   type BiomeId,
   type Enemy,
+  type Player,
   type PlayerInput,
   type Projectile,
   type UpgradeId,
   type World,
   sec,
 } from '../src/index.ts';
+import { hypot } from '../src/hypot.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
 export interface Usage {
@@ -109,7 +111,52 @@ interface Share {
   part: number;
 }
 
-type Seen = Pick<Enemy, 'kind' | 'x' | 'y' | 'hp' | 'burn'>;
+type Seen = Pick<Enemy, 'id' | 'kind' | 'x' | 'y' | 'hp' | 'burn'>;
+type Flying = Pick<Projectile, 'id' | 'kind' | 'owner' | 'x' | 'y' | 'vx' | 'vy' | 'damage' | 'struck'>;
+type Standing = Pick<Player, 'hp' | 'downed' | 'revive'> & { p: Player };
+
+/**
+ * What some things were like before a tick. It writes over the copies of the last one: new objects for all of them, tick
+ * after tick, cost as much as the game that is measured.
+ */
+class Copies<T, From = T> {
+  length = 0;
+  private readonly items: T[] = [];
+  private readonly create: (from: From) => T;
+  private readonly write: (to: T, from: From) => void;
+
+  constructor(create: (from: From) => T, write: (to: T, from: From) => void) {
+    this.create = create;
+    this.write = write;
+  }
+
+  add(from: From): void {
+    if (this.length === this.items.length) this.items.push(this.create(from));
+    else this.write(this.items[this.length], from);
+    this.length++;
+  }
+
+  at(i: number): T {
+    return this.items[i];
+  }
+}
+
+/**
+ * Finds by id in a list that keeps its order from one tick to the next, whoever asks for them in that order too: almost
+ * always it is the next one. In any other order it also finds them, only later.
+ */
+function finder<T extends { id: number }>(list: readonly T[]): (id: number) => T | undefined {
+  let next = 0;
+  return (id) => {
+    for (let i = 0; i < list.length; i++) {
+      const at = (next + i) % list.length;
+      if (list[at].id !== id) continue;
+      next = at + 1;
+      return list[at];
+    }
+    return undefined;
+  };
+}
 
 /** The crop each shot comes from. The flame leaves no shot. */
 const CROP_OF: Readonly<Record<number, number>> = {
@@ -160,14 +207,23 @@ export function measure(w: World): Usage {
   const active = new Map<number, number>();
 
   /** The enemies, the last time their life was counted. */
-  let known = new Map<number, Seen>();
+  const known = new Copies<Seen>(
+    ({ id, kind, x, y, hp, burn }) => ({ id, kind, x, y, hp, burn }),
+    (to, { id, kind, x, y, hp, burn }) => {
+      to.id = id;
+      to.kind = kind;
+      to.x = x;
+      to.y = y;
+      to.hp = hp;
+      to.burn = burn;
+    },
+  );
   /** Credits what each enemy lost since then. One that is no longer there lost all it had. */
   const credit = (sharesOf: (enemy: Seen) => Share[]): void => {
-    const now = new Map<number, Seen>();
-    for (const { id, kind, x, y, hp, burn } of w.enemies)
-      if (kind !== Nest.Nest) now.set(id, { kind, x, y, hp: Math.max(0, hp), burn });
-    for (const [id, enemy] of known) {
-      const lost = enemy.hp - (now.get(id)?.hp ?? 0);
+    const now = finder(w.enemies);
+    for (let i = 0; i < known.length; i++) {
+      const enemy = known.at(i);
+      const lost = Math.max(0, enemy.hp) - Math.max(0, now(enemy.id)?.hp ?? 0);
       if (lost <= 0) continue;
       const shares = sharesOf(enemy);
       const whole = total(shares.map(({ part }) => part));
@@ -176,7 +232,8 @@ export function measure(w: World): Usage {
         else usage.damage[weapon] += (lost * part) / whole;
       }
     }
-    known = now;
+    known.length = 0;
+    for (const enemy of w.enemies) if (enemy.kind !== Nest.Nest) known.add(enemy);
   };
 
   const apply = w.applyInput.bind(w);
@@ -186,7 +243,7 @@ export function measure(w: World): Usage {
     const useCd = p?.mover.useCd ?? 0,
       units = total(w.stock),
       { food, beastHp } = w,
-      stages = input.buttons & Btn.Interact ? w.plots.map(({ stage }) => stage) : [];
+      stages = input.buttons & Btn.Interact ? w.plots.map(({ stage }) => stage) : NONE;
     apply(id, input);
     const shot = p !== undefined && p.mover.useCd > useCd;
     // Whatever is hurt before the next tick, the crop did it.
@@ -196,6 +253,7 @@ export function measure(w: World): Usage {
     }
     if (w.food > food) usage.fed[p!.crop] += w.food - food;
     usage.healed += w.beastHp - beastHp;
+    if (stages.length === 0) return;
     const plot = stages.findIndex((stage, i) => stage >= Stage.Ripe && w.plots[i].stage === Stage.Empty);
     if (plot >= 0)
       usage.harvested[stages[plot] === Stage.Restless ? 'restless' : 'ripe'] += total(w.stock) - units + Number(shot);
@@ -203,23 +261,31 @@ export function measure(w: World): Usage {
 
   let today = 0;
   const finale = { ticks: 0, crowd: 0, quiet: 0, all: 0, idle: 0 };
+  /** Those who are standing and doing something. */
+  const busy: Player['mover'][] = [];
+  const isBeside = (a: Player['mover']): boolean => busy.some((b) => a !== b && hypot(a.x - b.x, a.y - b.y) < NEAR);
   const spend = (): void => {
-    const here = [...w.players.values()].filter((p) => !p.absent && !p.downed);
-    const busy = here.filter(({ id }) => w.tick - (active.get(id) ?? 0) < STILL).map(({ mover }) => mover);
+    let here = 0;
+    busy.length = 0;
+    for (const p of w.players.values()) {
+      if (p.absent || p.downed) continue;
+      here++;
+      if (w.tick - (active.get(p.id) ?? 0) < STILL) busy.push(p.mover);
+    }
+    const idle = here - busy.length;
     if (w.night) {
-      night.all += here.length;
-      night.idle += here.length - busy.length;
+      night.all += here;
+      night.idle += idle;
       if (w.leg === Leg.LastNight) {
-        finale.all += here.length;
-        finale.idle += here.length - busy.length;
+        finale.all += here;
+        finale.idle += idle;
       }
       usage.idleAtNight = night.idle / Math.max(1, night.all);
       return;
     }
-    const beside = busy.filter((a) => busy.some((b) => a !== b && Math.hypot(a.x - b.x, a.y - b.y) < NEAR));
-    day.all += here.length;
-    day.idle += here.length - busy.length;
-    day.together += beside.length;
+    day.all += here;
+    day.idle += idle;
+    if (busy.length > 1) for (const mover of busy) if (isBeside(mover)) day.together++;
     usage.idle = day.idle / Math.max(1, day.all);
     usage.together = day.together / Math.max(1, day.all);
   };
@@ -233,18 +299,58 @@ export function measure(w: World): Usage {
     usage.took = Object.fromEntries(OFFERED.map((which) => [which, took(which)]));
   };
 
+  /** The shots of the players and the players themselves, before the tick. */
+  const shots = new Copies<Flying>(
+    ({ id, kind, owner, x, y, vx, vy, damage, struck }) => ({ id, kind, owner, x, y, vx, vy, damage, struck }),
+    (to, { id, kind, owner, x, y, vx, vy, damage, struck }) => {
+      to.id = id;
+      to.kind = kind;
+      to.owner = owner;
+      to.x = x;
+      to.y = y;
+      to.vx = vx;
+      to.vy = vy;
+      to.damage = damage;
+      to.struck = struck;
+    },
+  );
+  const team = new Copies<Standing, Player>(
+    (p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }),
+    (to, p) => {
+      to.p = p;
+      to.hp = p.hp;
+      to.downed = p.downed;
+      to.revive = p.revive;
+    },
+  );
+  /** Where those that hurt somebody in the tick did it. */
+  const landed: Flying[] = [];
+  const sharesOf = ({ x, y, kind, burn }: Seen): Share[] => {
+    const hits = landed.filter((s) => {
+      // A little more than the reach of a stone.
+      const reach = s.kind === Shot.Bomb ? w.statsOf(s.owner).bombRadius : PEBBLE.radius + 5;
+      return hypot(s.x - x, s.y - y) < ENEMIES[kind].radius + reach;
+    });
+    // Several often land in the same tick: each one gets a part according to its strength.
+    if (hits.some((s) => s.damage > 0))
+      return hits.map((s) => ({ weapon: CROP_OF[s.kind] ?? 'sling', part: s.damage }));
+    return [{ weapon: burn > 0 ? Crop.Chili : 'plants', part: 1 }];
+  };
+
   const step = w.step.bind(w);
   w.step = () => {
     const playing = w.phase === Phase.Playing;
     const seen = w.events.length,
       units = total(w.stock);
-    const shots: Projectile[] = [];
-    for (const s of w.projectiles) if (w.players.has(s.owner)) shots.push({ ...s });
+    shots.length = 0;
+    for (const s of w.projectiles) if (w.players.has(s.owner)) shots.add(s);
     const { beastHp } = w;
     const hurries = w.haste > 0 && w.walkSpeed() > 0;
-    const dying = w.pickups.filter(({ life }) => life <= 1).map(({ id }) => id);
+    let dying = 0;
+    for (const { life } of w.pickups) if (life <= 1) dying++;
     spend();
-    const falls = [...w.players.values()].map((p) => ({ p, hp: p.hp, downed: p.downed, revive: p.revive }));
+    team.length = 0;
+    for (const p of w.players.values()) team.add(p);
     step();
     if (!playing) return;
     if (w.day !== today) usage.days[w.biome]++;
@@ -252,32 +358,31 @@ export function measure(w: World): Usage {
     if (w.night) usage.lastNight = w.biome;
     if (w.leg === Leg.Pass) usage.waited += DT;
 
-    const flying = new Map(shots.length > 0 ? w.projectiles.map(({ id, struck }) => [id, struck]) : []);
-    const landed = shots
+    landed.length = 0;
+    const flying = finder(w.projectiles);
+    for (let i = 0; i < shots.length; i++) {
+      const s = shots.at(i);
       // Also those that go on after hurting somebody.
-      .filter(({ id, struck }) => flying.get(id) !== struck)
-      .map((s) => ({ ...s, x: s.x + s.vx * DT, y: s.y + s.vy * DT }));
-    credit(({ x, y, kind, burn }) => {
-      const hits = landed.filter((s) => {
-        // A little more than the reach of a stone.
-        const reach = s.kind === Shot.Bomb ? w.statsOf(s.owner).bombRadius : PEBBLE.radius + 5;
-        return Math.hypot(s.x - x, s.y - y) < ENEMIES[kind].radius + reach;
-      });
-      // Several often land in the same tick: each one gets a part according to its strength.
-      if (hits.some((s) => s.damage > 0))
-        return hits.map((s) => ({ weapon: CROP_OF[s.kind] ?? 'sling', part: s.damage }));
-      return [{ weapon: burn > 0 ? Crop.Chili : 'plants', part: 1 }];
-    });
+      if (flying(s.id)?.struck !== s.struck) landed.push({ ...s, x: s.x + s.vx * DT, y: s.y + s.vy * DT });
+    }
+    credit(sharesOf);
 
     let bitten = false;
-    for (const { type, a } of w.events.slice(seen)) {
+    let downs = 0;
+    for (let i = seen; i < w.events.length; i++) {
+      const { type, a } = w.events[i];
       if (type === Ev.HeartHurt) bitten = true;
       else if (type === Ev.Awaken) usage.awakened++;
-      else if (type === Ev.Down) usage.downs++;
+      else if (type === Ev.Down) downs++;
       else if (type === Ev.Kill && a === Nest.Nest && !w.night) usage.nests++;
     }
-    let alone = false;
-    for (const { p, ...before } of falls) {
+    usage.downs += downs;
+    let alone = false,
+      wounds = 0;
+    for (let i = 0; i < team.length; i++) {
+      const before = team.at(i),
+        { p } = before;
+      wounds += Math.max(0, before.hp - p.hp);
       if (p.absent) continue;
       if (p.downed) usage.down += DT;
       else if (before.downed && before.revive + 1 < PLAYER.reviveTicks) alone = true;
@@ -287,7 +392,7 @@ export function measure(w: World): Usage {
     else if (bitten) usage.bites += beastHp - w.beastHp;
     // Someone may take it in its last tick.
     const taken = total(w.stock) - units;
-    usage.lost += Math.max(0, dying.length - taken);
+    usage.lost += Math.max(0, dying - taken);
     // Harvests go through an input, so what the tick adds came from the ground.
     usage.harvested.ground += taken;
     if (w.food === 0) usage.hungry += DT;
@@ -296,7 +401,8 @@ export function measure(w: World): Usage {
     usage.half = played.half / played.all;
     if (hurries) usage.haste += DT;
     if (w.leg === Leg.LastNight) {
-      const there = w.enemies.filter(({ kind }) => kind !== Nest.Nest).length;
+      let there = 0;
+      for (const { kind } of w.enemies) if (kind !== Nest.Nest) there++;
       const last = (usage.finale ??= {
         night: w.day,
         seconds: 0,
@@ -317,14 +423,21 @@ export function measure(w: World): Usage {
       last.quiet = finale.quiet / finale.ticks;
       last.idle = finale.idle / Math.max(1, finale.all);
       last.bites += Math.max(0, beastHp - w.beastHp);
-      for (const { p, hp } of falls) last.wounds += Math.max(0, hp - p.hp);
-      last.downs += w.events.slice(seen).filter(({ type }) => type === Ev.Down).length;
+      last.wounds += wounds;
+      last.downs += downs;
     }
     usage.sap = w.sap;
     usage.crowd = Math.max(usage.crowd, w.enemies.length);
-    usage.spare = CROPS.reduce((sum, crop, i) => sum + crop.food * w.stock[i], 0);
+    usage.spare = 0;
+    for (let i = 0; i < CROPS.length; i++) usage.spare += CROPS[i].food * w.stock[i];
   };
   return usage;
 }
 
-const total = (stock: readonly number[]): number => stock.reduce((a, b) => a + b, 0);
+const NONE: readonly number[] = [];
+
+function total(stock: readonly number[]): number {
+  let sum = 0;
+  for (const units of stock) sum += units;
+  return sum;
+}

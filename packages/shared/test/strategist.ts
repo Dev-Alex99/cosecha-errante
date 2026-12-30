@@ -96,7 +96,7 @@ export class Team {
   readonly policy: Policy;
   private readonly seed: number;
   /** Tick at which each enemy was first there. */
-  private seen = new Map<number, number>();
+  private readonly seen = new Map<number, number>();
   private noticed: Enemy[] = [];
   private tick = -1;
 
@@ -118,9 +118,8 @@ export class Team {
 
   /** All of them take the same time to notice an enemy, so it is worked out once for the team. */
   private notice(w: World): void {
-    const before = this.seen;
     this.tick = w.tick;
-    this.seen = new Map(w.enemies.map(({ id }) => [id, before.get(id) ?? w.tick]));
+    for (const { id } of w.enemies) if (!this.seen.has(id)) this.seen.set(id, w.tick);
     this.noticed = w.enemies.filter(({ id, kind }) => kind !== Nest.Nest && w.tick - this.seen.get(id)! >= SKILL.react);
   }
 }
@@ -161,19 +160,22 @@ class Strategist {
 
     const foes = noticed.map((e) => ({ e, d: distance(e, p.mover) }));
     this.attack(w, p, foes, input);
-    // The first one with something to do decides where to go.
-    const tasks = [
-      () => (this.policy.careful ? this.avoid(w, p.mover, foes, input) : this.charge(p.mover, foes, input)),
-      () => this.help(w, p, input),
-      () => this.defend(w, p, foes, input),
-      () => this.feed(w, p, foes, input),
-      () => this.collect(w, p.mover, input),
-      () => this.farm(w, p, foes, input),
-      () => this.breakNest(w, p, input),
-      () => this.approach(p.mover, foes, input),
-    ];
-    tasks.some((starts) => starts());
+    this.work(w, p, foes, input);
     return input;
+  }
+
+  /** The first of these with something to do decides where to go. */
+  private work(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
+    return (
+      (this.policy.careful ? this.avoid(w, p.mover, foes, input) : this.charge(p.mover, foes, input)) ||
+      this.help(w, p, input) ||
+      this.defend(w, p, foes, input) ||
+      this.feed(w, p, foes, input) ||
+      this.collect(w, p.mover, input) ||
+      this.farm(w, p, foes, input) ||
+      this.breakNest(w, p, input) ||
+      this.approach(p.mover, foes, input)
+    );
   }
 
   private dodges(blow: string): boolean {

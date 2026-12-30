@@ -27,6 +27,7 @@ import {
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
 import type { Policy } from './strategies.ts';
+import { hypot } from '../src/hypot.ts';
 
 // What the team has, what it gives to the beast and what it will lack.
 
@@ -107,7 +108,7 @@ const IMPROVES: Partial<Record<UpgradeId, CropKind>> = {
 };
 /** Whether what threatens the beast is what bites it: it has lost a good part of its life, or somebody is at its heart. */
 const isBitten = (w: World): boolean =>
-  w.beastHp < BEAST.hp - BITTEN || w.enemies.some(({ x, y }) => Math.hypot(x, y) < AT_HEART);
+  w.beastHp < BEAST.hp - BITTEN || w.enemies.some(({ x, y }) => hypot(x, y) < AT_HEART);
 
 /**
  * Of those on offer, a weapon if the beast is bitten and otherwise one for the farm, unless there is food to spare. Null,

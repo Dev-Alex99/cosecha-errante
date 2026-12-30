@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Biome, Difficulty, NIGHT_TICKS, Phase, runState, type BiomeId, type RunState } from '@ce/shared';
+import { Biome, Difficulty, NIGHT_TICKS, Phase, TICK_RATE, runState, type BiomeId, type RunState } from '@ce/shared';
 import { biomeText } from '../src/alerts.ts';
 import { onlyKnownRun } from '../src/known.ts';
 import { table } from './table.ts';
@@ -101,6 +101,58 @@ it('a quien llega con la travesía acabada no se le dice: ya no se juega con esa
   game.welcome(0, 2);
   deliver(20);
   expect(banners).toEqual([]);
+});
+
+it('quien entra tarde a una partida en alta lee primero la dificultad y luego el bioma, sin que uno tape al otro', () => {
+  const { game, host, banners, deliver } = sailing();
+  Object.assign(host.world, { biome: Biome.Ice, difficulty: Difficulty.Hard, day: 3 });
+  banners.length = 0;
+  // Its page has just opened.
+  Object.assign(game, { phase: -1 });
+  game.welcome(0, 2);
+  game.updateRun({ ...run(Biome.Ice), difficulty: Difficulty.Hard });
+  deliver(20);
+  expect(banners).toEqual(['Dificultad alta']);
+  deliver(3 * TICK_RATE);
+  expect(banners).toEqual(['Dificultad alta', biomeText(Biome.Ice, 3)]);
+});
+
+it('si la derrota y la partida nueva llegan juntas, nadie ve ni lee el bioma de la anterior en la nueva', () => {
+  const { game, host, link, drawn, banners, deliver, dawn } = sailing();
+  dawn(Biome.Volcano);
+  deliver(60);
+  // The network stops, the beast dies, somebody starts again, and then everything comes at once.
+  const late: (() => void)[] = [];
+  const send = link.onSnapshot;
+  link.onSnapshot = (data) => void late.push(() => send(data));
+  const updateRun = game.updateRun.bind(game);
+  game.updateRun = (now) => void late.push(() => updateRun(now));
+  host.world.phase = Phase.Lost;
+  deliver(3);
+  host.world.route = Biome.Forest;
+  host.command(0, { t: 'restart' });
+  deliver(3);
+  banners.length = 0;
+  drawn.length = 0;
+  Object.assign(game, { updateRun });
+  link.onSnapshot = send;
+  for (const one of late) one();
+  deliver(40);
+  expect(banners).toEqual([]);
+  const seen = drawn.map((f) => ({ ...(f!.t < 1 ? f!.a : f!.b), biome: f!.biome }));
+  const wrong = seen.filter(({ phase, day, biome }) => phase === Phase.Playing && day === 1 && biome !== Biome.Forest);
+  expect(wrong).toEqual([]);
+  expect(drawn.at(-1)!.biome).toBe(Biome.Forest);
+});
+
+it('el paisaje es el del momento que se dibuja: cambia con el amanecer y no con la noticia', () => {
+  const { drawn, dawn } = sailing();
+  drawn.length = 0;
+  dawn(Biome.Ice);
+  const biomeOn = (day: number): Set<BiomeId> =>
+    new Set(drawn.flatMap((f) => (f && (f.t < 1 ? f.a : f.b).day === day ? [f.biome] : [])));
+  expect(biomeOn(1)).toEqual(new Set([Biome.Forest]));
+  expect(biomeOn(2)).toEqual(new Set([Biome.Ice]));
 });
 
 it('un bioma que esta versión no tiene es el bosque, y el juego sigue', () => {

@@ -5,6 +5,7 @@ import {
   Phase,
   TICK_RATE,
   helps,
+  type BiomeId,
   type CropKind,
   type EnemyView,
   type Flight,
@@ -65,6 +66,8 @@ export interface FrameData extends Moment {
   plots: readonly PlotView[];
   /** The plot they can reach, or -1. */
   hintPlot: number;
+  /** Where the beast walks. */
+  biome: BiomeId;
 }
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

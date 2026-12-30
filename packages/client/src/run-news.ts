@@ -1,6 +1,10 @@
-import { Biome, type BiomeId, type RunState } from '@ce/shared';
+import { Biome, Difficulty, type BiomeId, type RunState } from '@ce/shared';
+import { biomeText } from './alerts.ts';
 import { onlyKnownRun } from './known.ts';
 import { happened } from './render/moment.ts';
+
+/** Seconds that it takes to read the difficulty, and the biome with its rule. */
+const READ = { hard: 2.4, biome: 5 } as const;
 
 /** What the server says of the run, until the screen gets to the moment of the snapshot that it came with. */
 export class RunNews {
@@ -8,19 +12,30 @@ export class RunNews {
   private waiting: { tick: number; run: RunState }[] = [];
   /** How many upgrades each player had. */
   private taken = new Map<number, number>();
-  /** Where the beast walks, and where this player has been told that it does. Every game starts in the forest. */
-  private biome: BiomeId = Biome.Forest;
+  /** The tick of the first snapshot of this game. Until it arrives, what is on the screen is another one. */
+  private begunAt = Infinity;
+  /** Where the beast walks, as of what is seen, and where this player knows that it does. */
+  here: BiomeId = Biome.Forest;
   private told: BiomeId = Biome.Forest;
+  /** Whoever comes in with the game already started has not seen the difficulty chosen. */
+  private hard = false;
+  private warned = false;
+  /** Seconds left to read what was said last. */
+  private reading = 0;
 
   clear(): void {
     this.waiting = [];
     this.taken.clear();
-    this.begin();
+    this.begunAt = Infinity;
+    this.told = Biome.Forest;
   }
 
-  /** A game starts or ends: what the server says of where the beast walks now is still to be seen. */
-  begin(): void {
-    this.biome = this.told = Biome.Forest;
+  /** A game starts or ends with that tick. Nobody has to be told of the forest, which is as always. */
+  begin(tick: number): void {
+    this.begunAt = tick;
+    this.told = Biome.Forest;
+    this.warned = false;
+    this.reading = 0;
   }
 
   add(run: RunState): void {
@@ -29,6 +44,7 @@ export class RunNews {
 
   /** That snapshot is here. What came with an earlier one keeps its own tick. */
   date(tick: number): void {
+    this.begunAt = Math.min(this.begunAt, tick);
     for (const one of this.waiting) if (one.tick === Infinity) one.tick = tick;
   }
 
@@ -36,17 +52,29 @@ export class RunNews {
   next(now: number): RunState | undefined {
     if (this.waiting.length === 0 || !happened(this.waiting[0].tick, now)) return undefined;
     const { run } = this.waiting.shift()!;
-    this.biome = onlyKnownRun(run).biome;
+    this.here = onlyKnownRun(run).biome;
+    this.hard = run.difficulty === Difficulty.Hard;
     return run;
   }
 
   /**
-   * Where the beast walks, once, if this player does not know it yet. Ask while they look: nobody plays with a rule they
-   * have not been told of, neither who comes in halfway nor who had the tab hidden at dawn.
+   * What whoever plays has to know of this game and has not been told, one thing after another, and for how many seconds.
+   * Ask while they look: nobody plays with a rule they have not been told of, neither who comes in halfway nor who had the
+   * tab hidden at dawn.
    */
-  arrival(): BiomeId | null {
-    if (this.biome === this.told) return null;
-    return (this.told = this.biome);
+  headline(dt: number, day: number): [text: string, seconds: number] | null {
+    this.reading -= dt;
+    // What is known is still of the game before, though both have come at once.
+    const old = this.begunAt === Infinity || (this.waiting.length > 0 && this.waiting[0].tick <= this.begunAt);
+    if (this.reading > 0 || old) return null;
+    if (this.hard && !this.warned) {
+      this.warned = true;
+      this.reading = READ.hard;
+      return ['Dificultad alta', READ.hard];
+    }
+    if (this.here === this.told) return null;
+    this.told = this.here;
+    return [biomeText(this.here, day), READ.biome];
   }
 
   /** Who has taken an upgrade since the last one that was seen. Whoever has just come in brings those of before. */

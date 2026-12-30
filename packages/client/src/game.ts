@@ -5,7 +5,6 @@ import {
   DT,
   Deed,
   Did,
-  Difficulty,
   Ev,
   MOUTH,
   Phase,
@@ -36,7 +35,7 @@ import {
   type Volley,
   type Snapshot,
 } from '@ce/shared';
-import { biomeText, isTight, nestText, newsOf, plotText } from './alerts.ts';
+import { isTight, nestText, newsOf, plotText } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
@@ -81,7 +80,6 @@ export class Game {
   latest: Snapshot | null = null;
   /** Of this player. */
   stats = computeStats([]);
-  private hard = false;
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
@@ -150,7 +148,6 @@ export class Game {
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
     this.own.stats = this.stats = computeStats(onlyKnownRun(run).players.find((p) => p.id === this.me)?.upgrades ?? []);
-    this.hard = run.difficulty === Difficulty.Hard;
     this.news.add(run);
   }
 
@@ -217,9 +214,7 @@ export class Game {
     if (before && turned(before, s)) this.onTurn();
     if (s.phase !== this.phase) {
       this.phase = s.phase;
-      this.news.begin();
-      // Whoever comes in with the game already started has not seen it chosen.
-      if (s.phase === Phase.Playing && this.hard) this.hud.banner('Dificultad alta');
+      this.news.begin(s.tick);
       this.onPhase(s.phase);
     }
     // Nobody has seen what came before, or nobody looks: there is nothing to wait for.
@@ -413,8 +408,8 @@ export class Game {
       else this.trigger(e);
     }
     this.showRuns(this.renderTick);
-    const arrival = last.phase === Phase.Playing ? this.news.arrival() : null;
-    if (arrival !== null) this.hud.banner(biomeText(arrival, last.day), 5);
+    const headline = last.phase === Phase.Playing ? this.news.headline(dt, last.day) : null;
+    if (headline) this.hud.banner(...headline);
 
     const fade = Math.exp(-dt * 12);
     this.slip.x *= fade;
@@ -440,6 +435,7 @@ export class Game {
       hintPlot: -1,
       mine: { moving: false, dashT: 0, deed: createDeed() },
       plots: this.plots,
+      biome: this.news.here,
     });
     f.a = a;
     f.b = b;
@@ -448,6 +444,7 @@ export class Game {
     f.x = x;
     f.y = y;
     f.aim = this.aim;
+    f.biome = this.news.here;
     f.ghosts = this.ghosts;
     this.drawOwn(f, k);
     f.hintPlot = atMouth ? -1 : plot;

@@ -1,4 +1,14 @@
-import { CROPS, ENEMIES, EnemyKind, Ev, Shot, Crop, UPGRADES } from '../../packages/shared/src/index.ts';
+import {
+  BOONS,
+  CROPS,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  Shot,
+  Crop,
+  UPGRADES,
+  type BoonId,
+} from '../../packages/shared/src/index.ts';
 import {
   BEAST_CLIPS,
   BEAST_GESTURES,
@@ -10,6 +20,7 @@ import {
 } from '../../packages/client/src/entities/beast.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import {
+  BOON_CARDS,
   CROP_CARDS,
   ENEMY_CARDS,
   SHOT_CARDS,
@@ -32,6 +43,7 @@ import {
   UPGRADED,
 } from '../../packages/client/src/entities/player.ts';
 import { SCREEN_CARDS, type ScreenCard } from '../../packages/client/src/entities/screen.ts';
+import { RICH, SWARM, WORKS } from '../../packages/client/src/entities/works.ts';
 import type { Clip } from '../../packages/client/src/render/clips.ts';
 
 /** One thing that the game shows. */
@@ -127,6 +139,16 @@ export function looks(): Look[] {
   add('Planta inquieta', 'saved', ofAct(SAVED));
   add('Planta inquieta', 'justInTime', ofAct(JUST_IN_TIME));
   add('Caparazón', 'bed', [BED.breaks, BED.hem]);
+  for (const [id, { icon, gained }] of Object.entries(BOON_CARDS))
+    add('Caparazón', BOONS[Number(id) as BoonId].name, [icon, ...(ofAct(gained) ?? [])]);
+  for (const [name, { stages }] of Object.entries(WORKS))
+    add(
+      'Caparazón',
+      name,
+      stages.flatMap(({ rises, stands }) => [rises, stands].flatMap(ofClip)),
+    );
+  add('Caparazón', 'swarm', [SWARM.clip, SWARM.dazzled].flatMap(ofClip));
+  add('Caparazón', 'rich', ofClip(RICH));
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);
   // The blows an enemy takes are in its card, and the end of a plant in that of its crop. Any player gives the same one.

@@ -2,6 +2,7 @@ import { sec } from '../../config.ts';
 import { angleDiff } from '../../movement.ts';
 import type { CropDef } from '../defs.ts';
 import { Awakened } from '../ids.ts';
+import { hypot } from '../../hypot.ts';
 
 export const CHILI_CONE = { range: 80, halfAngle: 0.5, damage: 20, burnTicks: sec(2), burnPerSec: 9 } as const;
 
@@ -23,7 +24,7 @@ export const chili: CropDef = {
     for (const e of w.targets()) {
       const dx = e.x - x,
         dy = e.y - y,
-        d = Math.hypot(dx, dy);
+        d = hypot(dx, dy);
       const r = w.defOf(e).radius;
       if (d > CHILI_CONE.range + r) continue;
       if (d > r + 8 && Math.abs(angleDiff(Math.atan2(dy, dx), p.aim)) > CHILI_CONE.halfAngle) continue;

@@ -175,8 +175,11 @@ export const isDifficulty = (n: unknown): n is Difficulty => Object.values<unkno
 /** Units that fit in the store, of all the crops together and for the whole team. */
 export const BARN = 10;
 /** Units that still fit. */
-export const roomIn = (stock: readonly number[]): number =>
-  Math.max(0, BARN - stock.reduce((sum, units) => sum + units, 0));
+export function roomIn(stock: readonly number[]): number {
+  let room = BARN;
+  for (const units of stock) room -= units;
+  return Math.max(0, room);
+}
 /** What stays on the ground until someone picks it up: what does not fit in the store and what the dead leave. */
 export const PICKUP = { life: sec(25), pull: 48, touch: 10, speed: 170 } as const;
 

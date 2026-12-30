@@ -4,6 +4,7 @@ import { Deed, Ev, Phase, type GameEvent, type Player } from '../entities.ts';
 import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
 import { feel } from './beast.ts';
+import { hypot } from '../hypot.ts';
 
 /** The farm as the server has it, or as the client sees it. */
 export interface Farm {
@@ -24,7 +25,7 @@ export interface Chore {
 /** A single key: what it does depends on what is near. Null if it does nothing there. */
 export function choreAt(farm: Farm, x: number, y: number, crop: CropKind): Chore | null {
   if (farm.phase !== Phase.Playing) return null;
-  if (Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r)
+  if (hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r)
     return farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1 ? { deed: Deed.Feed, crop, plot: -1 } : null;
   const plot = nearestPlot(farm.plots, x, y);
   if (plot < 0) return null;
@@ -145,7 +146,7 @@ export function nearestPlot(plots: readonly { stage: number }[], x: number, y: n
   for (let i = 0; i < plots.length; i++) {
     // Lo que está creciendo no admite acciones: se busca la siguiente parcela.
     if (plots[i].stage === Stage.Growing) continue;
-    const d = Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
+    const d = hypot(PLOTS[i].x - x, PLOTS[i].y - y);
     if (d < bestD) {
       bestD = d;
       best = i;

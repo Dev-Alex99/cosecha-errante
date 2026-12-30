@@ -4,6 +4,7 @@ import { Deed, Ev, Phase, type Player } from '../entities.ts';
 import { Btn, Did, stepMover, type PlayerInput } from '../movement.ts';
 import type { World } from '../world.ts';
 import { interact } from './plots.ts';
+import { hypot } from '../hypot.ts';
 
 /** What one input of a player who is there does. */
 export function act(w: World, p: Player, input: PlayerInput): void {
@@ -44,7 +45,7 @@ export const helps = (
   helper: { downed: boolean; absent: boolean },
   at: { x: number; y: number },
   { x, y }: { x: number; y: number },
-): boolean => !helper.downed && !helper.absent && Math.hypot(at.x - x, at.y - y) < PLAYER.reviveRange;
+): boolean => !helper.downed && !helper.absent && hypot(at.x - x, at.y - y) < PLAYER.reviveRange;
 
 export function stepPlayers(w: World): void {
   for (const p of w.players.values()) {

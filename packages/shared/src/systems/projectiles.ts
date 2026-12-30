@@ -5,6 +5,7 @@ import { stepFlight } from '../movement.ts';
 import type { World } from '../world.ts';
 import { vulnerable } from './players.ts';
 import { walk } from './walk.ts';
+import { isWithin } from '../hypot.ts';
 
 /**
  * How near the middle of an enemy a shot has to be to hit it. The client asks the same for those that it shows without
@@ -41,7 +42,7 @@ export function stepProjectiles(w: World): void {
     if (s.owner === NO_OWNER) {
       for (const p of w.players.values()) {
         if (!vulnerable(p)) continue;
-        if (Math.hypot(p.mover.x - s.x, p.mover.y - s.y) < PLAYER.radius + 3) {
+        if (isWithin(p.mover.x - s.x, p.mover.y - s.y, PLAYER.radius + 3)) {
           w.hurtPlayer(p, s.damage);
           return false;
         }
@@ -49,7 +50,7 @@ export function stepProjectiles(w: World): void {
     } else {
       for (const e of w.enemies) {
         if (e.id === s.struck) continue;
-        if (Math.hypot(e.x - s.x, e.y - s.y) < hitReach(e.kind) && canBeHit(e)) {
+        if (isWithin(e.x - s.x, e.y - s.y, hitReach(e.kind)) && canBeHit(e)) {
           const left = s.struck === 0 ? 1 : (def.keeps ?? 1);
           w.hurtEnemy(e, s.damage * left, s.vx, s.vy, 70 * left, s.owner);
           return goesOn(s, e) && s.life > 0;

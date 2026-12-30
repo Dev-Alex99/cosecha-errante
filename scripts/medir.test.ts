@@ -7,6 +7,7 @@ import { BUDGETS, judge, type BudgetName } from './medir/budgets.ts';
 import { readGarbage, type AllocationNode } from './medir/garbage.ts';
 import { keptSince, readHeap } from './medir/heap.ts';
 import { measureCorrection, measureNetwork, measureRecovery } from './medir/net.ts';
+import { installMeter } from './medir/page.ts';
 import { measureNet, medir } from './medir/run.ts';
 import { RULES, type QueueRule } from './medir/rules.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
@@ -81,7 +82,9 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
     });
     const broken = verdicts.filter((v) => !v.ok).map((v) => v.name);
     // With --ci the time of the image is not even measured, and nobody goes to another biome.
-    const all = (Object.keys(BUDGETS) as BudgetName[]).filter((name) => name !== 'image' && name !== 'crossing');
+    const all = (Object.keys(BUDGETS) as BudgetName[]).filter(
+      (name) => !['image', 'crossing', 'arrival'].includes(name),
+    );
     expect(broken.toSorted()).toEqual(all.toSorted());
   });
 
@@ -97,6 +100,44 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
     ]);
     expect(judge({ cpu: { value: NaN } }, false)[0].ok).toBe(false);
   });
+});
+
+it('sees how long the page has been busy, without what a frame takes', async () => {
+  const opened = await sharedBrowser();
+  try {
+    const page = await opened.tabs.newPage();
+    await page.evaluate(installMeter);
+    const [busy, frame] = await page.evaluate(async () => {
+      const wait = (ms: number): void => {
+        for (const until = performance.now() + ms; performance.now() < until;);
+      };
+      const later = (run: () => void): Promise<void> =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            run();
+            resolve();
+          }, 20);
+        });
+      Object.assign(window, { __ce: { view: { app: { renderer: {} } } }, __ver: { draws: 0 } });
+      const { __meter: meter } = window;
+      meter.start(false);
+      meter.watch();
+      await later(() => wait(60));
+      await later(() => {});
+      const first = meter.blocked();
+      meter.watch();
+      await later(() => {
+        wait(200);
+        window.__ver.drawn(200);
+      });
+      await later(() => {});
+      return [first, meter.blocked()];
+    });
+    expect(busy).toBeGreaterThanOrEqual(60);
+    expect(frame).toBeLessThan(150);
+  } finally {
+    await opened.close();
+  }
 });
 
 it('says which function leaves the garbage, and in which file it is written', () => {

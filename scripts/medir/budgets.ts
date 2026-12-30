@@ -29,6 +29,11 @@ export const BUDGETS = {
   image: { label: 'CPU + GPU por cuadro, mediana', unit: 'ms', max: 5, ci: null },
   /** From #134: also while the next biome arrives and goes to the graphics card. Nobody measures it in CI. */
   crossing: { label: 'de un bioma a otro, el cuadro más largo', unit: 'ms', max: 16, ci: null },
+  /**
+   * From #170: what is left of a frame at 60 Hz, 16.7 ms, once the game has worked out its own, which can take 4 (`cpu`).
+   * With more than this in one go, a frame is lost.
+   */
+  arrival: { label: 'llega un bioma: lo más que para el juego', unit: 'ms', max: 12, ci: null },
   draws: { label: 'llamadas de dibujo, máximo', unit: '', max: 12, ci: 12 },
   /**
    * It is 3.5, and 4 with every body drawn in its four layers. A fifth shape in the scene (`Layers`) adds 2. Ours: the

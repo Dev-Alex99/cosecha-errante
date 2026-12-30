@@ -59,7 +59,8 @@ export function stepClock(w: World, wave: Wave): void {
   } else if (w.leg === Leg.LastNight) w.phase = Phase.Won;
   else {
     w.day++;
-    w.biome = biomeOn(w.route, w.seed, w.day);
+    // At the pass it no longer walks: the last days dawn where it stopped.
+    if (w.leg === Leg.Road) w.biome = biomeOn(w.route, w.seed, w.day);
     layNests(w, wave);
     w.emit(Ev.Dawn, 0, 0, w.day);
   }

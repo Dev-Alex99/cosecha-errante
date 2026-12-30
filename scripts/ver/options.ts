@@ -102,7 +102,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   ausente: 'captura',
   huertos: 'rafaga:20:100:todo captura',
   reina: 'rafaga:24:250:nestqueen rafaga:24:250:nestqueen rafaga:24:250:nestqueen',
-  'reina-cae': 'apuntar:120:-40 disparar:900 rafaga:24:150:todo captura',
+  'reina-cae': 'apuntar:120:-40 disparar:900 rafaga:16:150:todo',
   aviso: 'rafaga:24:300:parcela esperar:1200 rafaga:24:300:parcela',
   avisos: 'captura rafaga:18:450:todo',
   savia:

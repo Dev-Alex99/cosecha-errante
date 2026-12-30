@@ -334,15 +334,19 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
         const { left, top, width, height } = el.getBoundingClientRect();
         return [left + width / 2, top + height / 2] as const;
       });
-    let pressed = 0;
+    let pressed = 0,
+      last = 0;
     const apply = world.applyInput.bind(world);
     world.applyInput = (id, input) => {
-      pressed |= input.buttons;
+      last = input.buttons & (Btn.Fire | Btn.Use);
+      pressed |= last;
       apply(id, input);
     };
     const does = async (button: number): Promise<void> => {
-      await expect.poll(() => pressed & (Btn.Fire | Btn.Use)).toBe(button);
-      await sleep(100);
+      await expect.poll(() => pressed).toBe(button);
+      // On a slow machine there can still be some on their way with it down.
+      await expect.poll(() => last).toBe(0);
+      expect(pressed).toBe(button);
       pressed = 0;
     };
     for (let i = 0; i < SAP.opens[0]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
@@ -363,7 +367,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     expect([await cards(), me.upgrades]).toEqual([3, []]);
     await mouse.click(...(await icon()));
     await expect.poll(() => me.upgrades).toEqual([Upgrade.LongEmber]);
-    expect([await cards(), pressed & (Btn.Fire | Btn.Use)]).toEqual([0, 0]);
+    expect([await cards(), pressed]).toEqual([0, 0]);
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   });
 

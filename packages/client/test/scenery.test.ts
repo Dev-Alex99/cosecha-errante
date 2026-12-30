@@ -1,40 +1,10 @@
-import { Container, Point, Texture, TextureSource, type TilingSprite } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { Biome, World, decodeSnapshot, encodeSnapshot, type BiomeId } from '@ce/shared';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
 import { Beast } from '../src/render/beast.ts';
-import type { Countries } from '../src/render/countries.ts';
-import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
-import { Scenery } from '../src/render/scenery.ts';
-import type { Terrain } from '../src/render/terrain.ts';
-import { packedClips } from './packed.ts';
-
-const FRAME = { x: 0, y: 0, width: 640, height: 360 };
-
-/** A scenery with every biome ready, and what it does while the beast walks. */
-function walking(isReady: (biome: BiomeId) => boolean = () => true) {
-  const packed = packedClips(new TextureSource({ width: 2048, height: 2048 }));
-  const assets = {
-    sprite: () => Texture.EMPTY,
-    clip: (name: string) => packed.get(name)!,
-    shell: new Texture(),
-    leg: new Texture(),
-  };
-  const lights = { add() {}, shine() {}, dark: 0, body: 0xffffff };
-  const scene = { assets, layers: new Layers(), lights, fx: { add() {} }, time: 0, frame: 0 } as unknown as Scene;
-  const ground = Object.assign(new Container(), { tilePosition: new Point() }) as unknown as TilingSprite;
-  const planes = { land: new Container(), veil: new Container(), shell: new Container(), glow: new Container() };
-  const terrain = { planes, between() {}, draw() {}, tread() {} } as unknown as Terrain;
-  const countries = { get: (biome: BiomeId) => (isReady(biome) ? {} : null), want() {} } as unknown as Countries;
-  const scenery = new Scenery(scene, ground, countries, terrain);
-  const go = (biome: BiomeId, frames: number, unseen = false): boolean[] =>
-    Array.from({ length: frames }, () => {
-      scenery.draw(1 / 30, { biome, b: { players: [] } } as unknown as FrameData, 1, unseen, FRAME, Infinity);
-      return scenery.begins;
-    });
-  return { scene, scenery, go };
-}
+import { FRAME, walking } from './walk.ts';
 
 it('el cielo, también el de la última noche, pasa de un bioma a otro con la frontera', () => {
   const { scenery, go } = walking();
@@ -89,18 +59,24 @@ it('los árboles y las rocas del bioma se ven, y se van con el terreno', () => {
   expect(after.filter((x) => before.includes(x + 5)).length).toBeGreaterThan(8);
 });
 
-it('lo que la bestia anda a la vista se cruza, y lo que anduvo sin que nadie mirara, no', () => {
+/** What the beast has walked, said by hand. */
+function strolling() {
   const { scene, scenery } = walking();
   const beast = new Beast(scene, scenery);
   const w = new World(1);
   w.addPlayer(0);
   w.start();
-  const go = (biome: BiomeId, distance: number): void => {
+  const go = (biome: BiomeId, distance: number, anew = false): void => {
     w.distance = distance;
     const s = decodeSnapshot(encodeSnapshot(w));
-    beast.draw(1 / 30, { a: s, b: s, t: 1, biome } as FrameData, FRAME);
+    beast.draw(1 / 30, { a: s, b: s, t: 1, biome, anew } as FrameData, FRAME);
   };
-  go(Biome.Forest, 1);
+  return { scenery, go };
+}
+
+it('lo que la bestia anda a la vista se cruza, y lo que anduvo sin que nadie mirara, no', () => {
+  const { scenery, go } = strolling();
+  go(Biome.Forest, 1, true);
   go(Biome.Forest, 1.01);
   go(Biome.Volcano, 1.02);
   expect(scenery.crosses).toBe(true);
@@ -108,7 +84,17 @@ it('lo que la bestia anda a la vista se cruza, y lo que anduvo sin que nadie mir
   go(Biome.Volcano, 30);
   expect(scenery.crosses).toBe(false);
   expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Volcano]);
-  // Another game.
-  go(Biome.Forest, 0);
+});
+
+it('otra partida no se cruza, esté la bestia donde esté; volver a empezar el camino en la misma, sí', () => {
+  const { scenery, go } = strolling();
+  go(Biome.Forest, 20, true);
+  go(Biome.Volcano, 20.01);
+  expect(scenery.crosses).toBe(true);
+  // The land of the first one is still there, and the way starts again from the beginning.
+  go(Biome.Volcano, 0);
+  expect(scenery.crosses).toBe(true);
+  go(Biome.Forest, 0.01, true);
   expect(scenery.crosses).toBe(false);
+  expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Forest]);
 });

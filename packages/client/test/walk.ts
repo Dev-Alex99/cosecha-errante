@@ -1,0 +1,37 @@
+import { Container, Point, Texture, TextureSource, type TilingSprite } from 'pixi.js';
+import type { BiomeId } from '@ce/shared';
+import type { Countries } from '../src/render/countries.ts';
+import { Layers, type Scene } from '../src/render/layers.ts';
+import type { FrameData } from '../src/render/moment.ts';
+import { Scenery } from '../src/render/scenery.ts';
+import type { Terrain } from '../src/render/terrain.ts';
+import { packedClips } from './packed.ts';
+
+export const FRAME = { x: 0, y: 0, width: 640, height: 360 };
+
+/** A scenery with every biome ready, and what it does while the beast walks. */
+export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
+  const packed = packedClips(new TextureSource({ width: 2048, height: 2048 }));
+  const assets = {
+    sprite: () => Texture.EMPTY,
+    clip: (name: string) => packed.get(name)!,
+    shell: new Texture(),
+    leg: new Texture(),
+  };
+  const lights = { add() {}, shine() {}, dark: 0, body: 0xffffff };
+  const scene = { assets, layers: new Layers(), lights, fx: { add() {} }, time: 0, frame: 0 } as unknown as Scene;
+  const ground = Object.assign(new Container(), { tilePosition: new Point() }) as unknown as TilingSprite;
+  const planes = { land: new Container(), veil: new Container(), shell: new Container(), glow: new Container() };
+  /** The seconds with which the surfaces were last drawn. */
+  const surfaces = { time: NaN };
+  const draw = (_scroll: number, _border: number, time: number): void => void (surfaces.time = time);
+  const terrain = { planes, between() {}, draw, tread() {} } as unknown as Terrain;
+  const countries = { get: (biome: BiomeId) => (isReady(biome) ? {} : null), want() {} } as unknown as Countries;
+  const scenery = new Scenery(scene, ground, countries, terrain);
+  const go = (biome: BiomeId, frames: number, unseen = false): boolean[] =>
+    Array.from({ length: frames }, () => {
+      scenery.draw(1 / 30, { biome, b: { players: [] } } as unknown as FrameData, 1, unseen, FRAME, Infinity);
+      return scenery.begins;
+    });
+  return { scene, scenery, surfaces, go };
+}

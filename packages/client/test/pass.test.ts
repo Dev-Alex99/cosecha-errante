@@ -1,5 +1,5 @@
 import { Texture, TextureSource } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ARENA_RX,
   ARENA_RY,
@@ -7,6 +7,7 @@ import {
   EnemyKind,
   Ev,
   Leg,
+  NIGHT_TICKS,
   Phase,
   World,
   decodeSnapshot,
@@ -33,6 +34,7 @@ import { Layers } from '../src/render/layers.ts';
 import type { Light } from '../src/render/lights.ts';
 import { Pass } from '../src/render/pass.ts';
 import { packedClips } from './packed.ts';
+import { table } from './table.ts';
 
 const see = (change: object = {}, prepare: (w: World) => void = () => {}): Snapshot => {
   const w = new World(1);
@@ -162,4 +164,19 @@ describe('el amanecer con el que se gana', () => {
     // The night does not change of colour in the middle.
     for (const { last } of Object.values(BIOME_CARDS)) expect(last.ends.night).toBe(last.falls.night);
   });
+});
+
+afterEach(() => void vi.unstubAllGlobals());
+
+it('con la travesía ya ganada, lo que la pantalla enseña con retraso no tapa cómo acaba', () => {
+  vi.stubGlobal('document', { hidden: false });
+  const { host, game, banners, deliver } = table();
+  deliver(10);
+  const said = banners.length;
+  // The night that wins the game is so short that the screen has not got to its beginning.
+  Object.assign(host.world, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 2 });
+  deliver(4);
+  expect(game.latest!.phase).toBe(Phase.Won);
+  deliver(20);
+  expect(banners.slice(said)).toEqual([]);
 });

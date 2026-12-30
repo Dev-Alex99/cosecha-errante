@@ -96,3 +96,14 @@ Relacionado: [prioridad de arte y audio](art-and-audio-priority.md), [contenido 
 - 2026-12-29: lo que espera para volver a pedirse lleva su propio plazo (`Later`). Con uno común, lo que la partida necesitaba de pronto esperaba hasta 8 s por un archivo que había fallado.
 - 2026-12-29: un sonido tiene 60 s para llegar y un dibujo, 20. Con 20, por debajo de 18 kB/s (25 en AAC) la música se cortaría a medias y se volvería a pedir entera.
 - 2026-12-29: lo que se dio por perdido, sonido o dibujo, tiene otros tres intentos en cada mediodía, anochecer, medianoche y amanecer, y al volver a la sala. Antes solo los tenía al empezar otra partida o con el suceso `online` del navegador (los dibujos, también al volver a la sala), y `online` no salta si lo que cae es el servidor: un corte de unos 10 s podía dejar el resto de la partida sin música de noche. El anochecer cuenta porque lo que se pierde a mediodía hace falta 30 s después, no a medianoche.
+
+### Sitio en memoria (issue #157)
+
+De 59,8 a 41,4 MB, y eso contando por primera vez lo que está sonando (9,8). En Chrome, el proceso de la página baja 30 MB al anochecer.
+
+- 2026-12-30: **los sonidos cortos se guardan a 16 bits** (`Pressed`), cada toma con su propia escala, y sin los trozos que ninguna toma usa: de 33,7 a 14,0 MB. En las 212 tomas, la diferencia queda al menos 78 dB por debajo de la propia toma.
+- 2026-12-30: **los bucles, en partes de 5 s y no de 8:** de 26,1 a 17,6 MB. No se recodificaron: se volvieron a unir paquete a paquete y se cortaron otra vez. Queda una reserva: con partes de 4 s se ganan otros 4 MB por unos 11 kB más de descarga.
+- 2026-12-30: los 0,16 s que cada parte trae de antes no se pueden acortar. Con 0,1, la unión de la música se aparta de lo que daría el archivo entero entre 11 y 18 dB más.
+- 2026-12-30: `later` perdió sus 9 s del principio, que no usaba nadie: 46 kB menos de descarga y los mismos sonidos, muestra a muestra en Opus. Se quitan de 0,32 en 0,32 s, que son paquetes enteros en Opus y en AAC. Al primer bloque hay que dejarle su tiempo original (−7 ms): con −6, Chrome lo daba 0,5 ms corrido.
+- 2026-12-30: pasar un sonido a 32 bits cuesta, con el procesador seis veces más lento, 2,4 ms en el peor aviso y 5,6 en el cuerno de la noche, el más largo. Descodificar o generar al sonar sí habría hecho esperar a los avisos.
+- 2026-12-30: **lo que viene, unos 16 MB de los 18,6 libres:** ambientes y llamada, 2,9; un jefe con tres fases (35 s de sonidos), 3,4, y hasta 3 más por lo que suena a la vez; un bucle de más en un cambio de música, 4,4; pueblo, interfaz y entrada, 2,5. Cuenta con **un solo jefe en memoria**: con los tres a la vez faltarían 4. Hoy nada se suelta al acabar su momento; hay que hacerlo con el primer jefe grabado o generado (#161).

@@ -35,7 +35,7 @@ Sonoridad ya mezclada, antes del limitador. La de un sonido corto es su máximo 
 
 ## El ambiente de cada bioma
 
-Falta: en todos se oyen los pájaros y los grillos de siempre. Los tres ambientes están hechos y no caben en la memoria ([por qué](../wiki/decisions/biome-scenery.md#el-ambiente-no-cupo)).
+Falta: en todos se oyen los pájaros y los grillos de siempre. Los tres ambientes están hechos y ya caben en la memoria; falta traerlos ([historia](../wiki/decisions/biome-scenery.md#el-ambiente-no-cupo)).
 
 ## Reglas de mezcla
 
@@ -64,24 +64,26 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 |---|---|---|
 | `menu` | Con el menú ya dibujado, para no retrasarlo | 140 kB |
 | `game` | Al entrar en una partida: lo que suena antes de la primera noche y durante ella, sin la música | 337 kB |
-| `day` | De día, y desde la mitad de la noche | 534 kB |
-| `night` | De noche, y desde la mitad del día: 30 s antes | 548 kB |
-| `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 119 kB |
+| `day` | De día, y desde la mitad de la noche | 544 kB |
+| `night` | De noche, y desde la mitad del día: 30 s antes | 558 kB |
+| `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 73 kB |
 | `boss` | El día en que viene un jefe | Nada |
 
 | Qué | Límite | Hoy (Opus) |
 |---|---|---|
 | Lo de la primera noche: `menu` y `game` | 500 kB | 477 kB |
-| Una partida corriente: todo menos `boss` | 1.700 kB | 1.678 kB |
+| Una partida corriente: todo menos `boss` | 1.700 kB | 1.652 kB |
 | Lo que solo oyen algunas partidas: `boss` | 0 kB, hasta que el propietario ponga uno | 0 kB |
-| En memoria, descodificado, en el peor momento | 60 MB | 59,8 MB |
+| En memoria, en el peor momento: el anochecer, con los cuatro bucles y las 24 voces más largas a la vez | 60 MB | 41,4 MB |
 
 - **Qué va antes:** si faltan varios, el orden de la primera tabla. De la música, primero la que toca: quien entra de noche pide `night` antes que `day`.
 - **Un momento nuevo** se añade en `OCCASIONS` (`sound/sounds.ts`) y dice cuándo llega en `sound/occasions.ts`. Un archivo sin momento hace fallar `verify`.
 - **Lo que falla** deja pasar a los demás y se pide otras dos veces. Si tampoco llega, tiene otros tres intentos en cada mediodía, anochecer, medianoche y amanecer, al empezar otra partida y cuando vuelve la conexión.
 - **Un bucle que llega tarde** entra poco a poco, en su pulso y por donde iría. Con la partida en pausa, no se oye hasta que sigue.
 - **Mientras un sonido grabado no llega,** se oye el que genera el juego, si lo hay.
-- **Los bucles van cortados en partes** de unos 8 s y solo hay dos descodificadas a la vez. `pnpm sonidos partir` los corta sin recodificarlos.
+- **Los bucles van cortados en partes** de unos 5 s y solo hay dos descodificadas a la vez: 4,4 MB cada bucle. `pnpm sonidos partir` los corta sin recodificarlos; cada corte añade entre 1 y 2 kB a la descarga.
+- **Los sonidos cortos se guardan a 16 bits,** como en un CD, y se pasan a los 32 que pide el navegador al sonar: 0,1 MB por segundo guardado. Se generan y descodifican enteros antes de que hagan falta; un aviso no espera a nada.
+- **Un sonido nuevo largo cuenta dos veces:** guardado y, si está entre los 24 más largos, sonando. `pnpm sonidos medir` dice cuánto ocupa cada parte.
 - **No se recodifica a menos calidad** para cumplir una cifra: es la que se aprobó.
 
 ## Fuentes

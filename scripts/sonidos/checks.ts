@@ -147,8 +147,7 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const checks: Check[] = [];
   const say = (ok: boolean, text: string): void => void checks.push({ ok, text });
   const { sounds, loops, files, reels } = lab.loaded;
-  const waves = new Map<string, Float32Array[]>();
-  for (const file of files) waves.set(file, await lab.file(file));
+  const waves = new Map(await Promise.all(files.map(async (file) => [file, await lab.file(file)] as const)));
   let memory = [...waves.values()].flat().reduce((sum, { byteLength }) => sum + byteLength, 0);
 
   for (const [name, { pack, takes, gain }] of Object.entries(sounds)) {

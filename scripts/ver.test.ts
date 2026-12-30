@@ -112,7 +112,8 @@ describe('in a browser', { timeout: 60_000 }, () => {
   });
   afterAll(() => rmSync(OUT, { recursive: true, force: true }));
 
-  it('the same command gives the same pictures and state, and leaves nothing running', async () => {
+  // All at once: each one waits for its page or its browser, and time in the game is moved by hand.
+  it.concurrent('the same command gives the same pictures and state, and leaves nothing running', async () => {
     const steps = 'mover:d rafaga:3:50 mover:alto usar:3 captura';
     const playAndCheck = async (name: string): Promise<void> => {
       const { ok, text } = await play(name, steps);
@@ -141,7 +142,6 @@ describe('in a browser', { timeout: 60_000 }, () => {
     ]);
   });
 
-  // From here on, all at once: each one waits for its page or its browser, and time in the game is moved by hand.
   it.concurrent('writes down each sound when it plays, and a burst follows an enemy until after its death', async () => {
     const scenario: Scenario = {
       ...SCENARIOS.granja,

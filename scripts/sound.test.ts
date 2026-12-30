@@ -299,15 +299,6 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     expect(quiet.filter(({ what }) => what === 'voice')).toHaveLength(MAX_VOICES);
   });
 
-  it('measures every sound of the game, and all is within its limits', async () => {
-    await lab.use(null);
-    const checks = await checkSounds(lab).finally(() => lab.use(TONES));
-    expect(checks.filter(({ ok }) => !ok)).toEqual([]);
-    expect(checks.length).toBeGreaterThanOrEqual(Object.keys(RECIPES).length + 3);
-    // With no more voices than those that fit.
-    expect(crowd(lab, 1).filter(({ what }) => what === 'voice').length).toBeGreaterThanOrEqual(MAX_VOICES);
-  });
-
   it('notices a warning that the fight hides', async () => {
     const { bands } = await warningOver(lab, 'tickWarn', [[0, 'hit']], 0.1);
     expect(bands).toBeGreaterThanOrEqual(1);
@@ -321,7 +312,17 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     expect(only(lab.orders([...FIGHT]), () => false).every((o) => o.what !== 'voice' || o.voice.gain === 0)).toBe(true);
   });
 
-  it('asks for sound at the first gesture, sleeps with the tab hidden and wakes up with it', async () => {
+  // At once with the next one, which only shares the browser: this one has the page of the laboratory for itself.
+  it.concurrent('measures every sound of the game, and all is within its limits', async () => {
+    await lab.use(null);
+    const checks = await checkSounds(lab).finally(() => lab.use(TONES));
+    expect(checks.filter(({ ok }) => !ok)).toEqual([]);
+    expect(checks.length).toBeGreaterThanOrEqual(Object.keys(RECIPES).length + 3);
+    // With no more voices than those that fit.
+    expect(crowd(lab, 1).filter(({ what }) => what === 'voice').length).toBeGreaterThanOrEqual(MAX_VOICES);
+  });
+
+  it.concurrent('asks for sound at the first gesture, sleeps with the tab hidden and wakes up with it', async () => {
     const page = await unwatched(await lab.opened.tabs.newPage());
     try {
       await page.evaluateOnNewDocument(() => {

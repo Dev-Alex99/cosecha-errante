@@ -81,20 +81,6 @@ export const MADE_OF_WOOD = {
       pluck(D5, 0.5, 0.25, 0.1);
     },
   },
-  /** Two strings too close to each other, that go faster: it is about to wake up. */
-  restless: {
-    ...COMMON,
-    gain: 1.5,
-    seconds: 0.75,
-    takes: 2,
-    priority: 4,
-    gap: 200,
-    distance: FARM,
-    write({ pluck, hiss }) {
-      [0, 0.17, 0.31, 0.42, 0.51, 0.58].forEach((at, i) => pluck(i % 2 ? 392 : F4S, 0.16, 0.26, at));
-      hiss(700, 0.7, 0.14, 1500);
-    },
-  },
   /** Wicker that goes over and under, tighter each time, and a knot. It comes with the water. */
   cradle: {
     ...COMMON,

@@ -1,9 +1,9 @@
 import { MOUTH } from '@ce/shared';
-import { play } from '../../render/clips.ts';
+import { play, toBlow } from '../../render/clips.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
 import type { Reaction } from '../beast.ts';
-import type { Act, CropCard, Growth } from '../card.ts';
+import type { Act, CropCard } from '../card.ts';
 
 // What every crop shares.
 
@@ -11,8 +11,12 @@ import type { Act, CropCard, Growth } from '../card.ts';
 export const CHEST = 5;
 
 type Fruit = 'corn' | 'chili' | 'pumpkin';
-/** The clips that every crop has with the same names. */
-export const plantClips = (fruit: Fruit): Pick<CropCard, 'clips' | 'endings' | 'pickup'> => ({
+const RIPE: Light = { radius: 24, color: 0xffe28a, night: 0.35, halo: 0.22, up: 4 };
+/** What every crop has with the same names. `color`: that of its light when it is about to wake up. */
+export const plantClips = (
+  fruit: Fruit,
+  color: number,
+): Pick<CropCard, 'clips' | 'waking' | 'endings' | 'pickup' | 'lights'> => ({
   clips: {
     dry: play(`${fruit}.dry`),
     sprout: play(`${fruit}.sprout`),
@@ -20,10 +24,17 @@ export const plantClips = (fruit: Fruit): Pick<CropCard, 'clips' | 'endings' | '
     ripe: play(`${fruit}.ripe`),
     restless: play(`${fruit}.restless`),
   },
+  waking: {
+    rises: play(`waking-${fruit}.rises`),
+    bursts: play(`waking-${fruit}.bursts`),
+    gathers: toBlow(`waking-${fruit}.gathers`),
+    face: `waking-${fruit}.face`,
+    color,
+  },
   endings: {
     harvested: `${fruit}.harvested`,
     eaten: `${fruit}.eaten`,
-    awaken: 'crop.awaken',
+    awaken: `waking-${fruit}.wakes`,
   },
   pickup: {
     lie: play(`${fruit}.lie`),
@@ -32,6 +43,14 @@ export const plantClips = (fruit: Fruit): Pick<CropCard, 'clips' | 'endings' | '
     // From then on it is drawn as `last`.
     expiring: { show: null, clip: null, sound: 'expiring' },
     lost: { show: null, clip: `${fruit}.lost`, sound: 'wither' },
+  },
+  lights: {
+    dry: null,
+    sprout: null,
+    tall: null,
+    ripe: RIPE,
+    // It grows with what the plant does.
+    restless: { radius: 40, color, night: 0.65, halo: 0.42, up: 4 },
   },
 });
 
@@ -43,19 +62,10 @@ export const given = (fruit: Fruit, beast: Reaction, sound: Cue): Act => ({
   sound,
 });
 
-export const PLANT_LIGHTS: Readonly<Record<Growth, Light | null>> = {
-  dry: null,
-  sprout: null,
-  tall: null,
-  ripe: { radius: 24, color: 0xffe28a, night: 0.35, halo: 0.22, up: 4 },
-  restless: { radius: 34, color: 0xff4030, night: 0.6, halo: 0.5, up: 4 },
-};
-
-export const PLANT_SOUNDS: Readonly<Record<Growth, Cue>> = {
+export const PLANT_SOUNDS = {
   // Planting and watering it already sound.
   dry: 'silent',
   sprout: 'silent',
   tall: 'silent',
   ripe: 'ripe',
-  restless: 'restless',
-};
+} as const satisfies Record<string, Cue>;

@@ -107,7 +107,7 @@ const PODS = [
   [1, 11, 1, 11],
 ] as const;
 
-function ripe(how: Growing = {}, shine?: number): Required<Pose> {
+export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
   const { lean = 0, up = 0, eyes = 0, stretch = 1 } = how;
   const body = blank(),
     glow = blank();

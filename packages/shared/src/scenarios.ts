@@ -17,6 +17,7 @@ import {
 } from './config.ts';
 import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
 import { Leg } from './entities.ts';
+import { computeStats } from './stats.ts';
 import { openPlots } from './systems/plots.ts';
 import { World } from './world.ts';
 
@@ -224,6 +225,55 @@ export const SCENARIOS = {
       Object.assign(w.players.get(0)!, { upgrades: [Upgrade.HardGrain] });
       place(w, 0, -120, 80);
       for (let i = 0; i < 6; i++) w.spawnEnemy(i === 2 ? Corn : Tick, -70 + (i >> 1) * 26, 74 + (i % 2) * 12);
+    },
+  },
+
+  /**
+   * By day and with nobody around, one plant of each crop that gets restless, 8 seconds after the one before: the first
+   * one, next to the player, after half a second.
+   */
+  aviso: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.enemies = [];
+      const restless = [
+        [7, Crop.Corn],
+        [10, Crop.Chili],
+        [1, Crop.Pumpkin],
+      ] as const;
+      restless.forEach(([plot, crop], i) => {
+        const t = CROPS[crop].ripe - sec(0.5 + i * 8);
+        w.plots[plot] = { stage: Stage.Ripe, crop, t, patience: 1 };
+      });
+      place(w, 0, -84, 100);
+    },
+  },
+
+  /**
+   * At night, a team of four with several plants about to wake up, each one with its own time. The player is at the
+   * other end of the shell, from where some of them are not seen.
+   */
+  avisos: {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      startWithBeds(w);
+      fallNight(w, 2, sec(10));
+      const { patience } = computeStats([Upgrade.Patience]);
+      for (const [plot, crop, left, own] of [
+        [19, Crop.Chili, 3, 1],
+        [6, Crop.Corn, 4.5, 1],
+        [1, Crop.Pumpkin, 6, 1],
+        [7, Crop.Pumpkin, 7, patience],
+        [10, Crop.Corn, 8.5, patience],
+      ] as const)
+        w.plots[plot] = { stage: Stage.Restless, crop, t: CROPS[crop].restless - sec(left) / own, patience: own };
+      place(w, 0, 262, 20);
+      place(w, 1, -40, -60);
+      place(w, 2, 30, 70);
+      place(w, 3, 150, -40);
     },
   },
 

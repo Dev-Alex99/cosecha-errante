@@ -8,6 +8,7 @@ import { BED_OPENS } from '../../packages/client/src/entities/land.ts';
 import { pass } from '../../packages/client/src/entities/pass.ts';
 import { COMINGS, DEED_CARDS, PLAYER_CARDS, UPGRADED } from '../../packages/client/src/entities/player.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
+import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
 import { CROPS, ENEMIES, Ev, Shot, type CropKind, type EnemyKind } from '../../packages/shared/src/index.ts';
 
@@ -54,6 +55,8 @@ export function rows(): Row[] {
   for (const [name, type] of Object.entries(Ev))
     if (type !== Ev.Kill && type !== Ev.Hit && type !== Ev.Awaken && type !== Ev.Feed)
       add('Suceso', { [name]: soundOf(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }), 0) });
+  add('Planta inquieta', BEAT_SOUNDS);
+  acts('Planta inquieta', { saved: SAVED, justInTime: JUST_IN_TIME });
   add('Bestia', BEAST_SOUNDS);
   acts('Bestia', { step: STEP, ...beast });
   acts('Caparazón', { bed: BED_OPENS });

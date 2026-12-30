@@ -45,6 +45,7 @@ import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
+import { JUST_IN_TIME, rescueOf } from './entities/waking.ts';
 import type { Hud } from './hud.ts';
 import { keyName, type Controls } from './input.ts';
 import { onlyKnown, onlyKnownRun } from './known.ts';
@@ -367,6 +368,10 @@ export class Game {
       this.view.showDeath(e.a as EnemyKind, e.x, e.y);
       play(soundOf(card, e.a), e);
     } else this.perform(card, e.x, e.y, e.a, seq);
+    // The screen still shows the plant that has just been pulled out.
+    const rescue = rescueOf(this.plots, e);
+    if (rescue) this.perform(rescue, e.x, e.y, e.a, seq);
+    if (rescue === JUST_IN_TIME && seq !== undefined) this.hud.banner('¡Justo a tiempo!', 1);
     if (e.type === Ev.Hit && e.a > 0) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
     if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();

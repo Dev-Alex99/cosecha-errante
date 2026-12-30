@@ -86,6 +86,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   estres: 'captura',
   ausente: 'captura',
   huertos: 'rafaga:20:100:todo captura',
+  aviso: 'rafaga:24:300:parcela esperar:1200 rafaga:24:300:parcela',
+  avisos: 'captura rafaga:18:450:todo',
   savia:
     'apuntar:-20:72 disparar:300 rafaga:12:80:todo mejoras captura elegir:1 rafaga:12:60 apuntar:-150:80 usar:3 rafaga:12:60:todo captura',
   'grano-duro': 'apuntar:0:80 rafaga:12:40:todo usar:1 rafaga:16:33:tick esperar:300 usar:1 rafaga:12:33:todo captura',

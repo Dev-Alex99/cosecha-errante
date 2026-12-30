@@ -27,10 +27,12 @@ export class Layers {
   readonly crowd = new Crowd(this.bodies);
   readonly shots = new Container();
   readonly fx = new Container();
+  /** What must be known wherever one is: the dials of the plants that are about to wake up. */
+  readonly signs = new Container();
 
   constructor() {
     this.world.addChild(this.land, this.soil, this.shadows, this.dark);
-    this.world.addChild(this.halos, this.marks, this.bodies, this.shots, this.fx);
+    this.world.addChild(this.halos, this.marks, this.bodies, this.shots, this.fx, this.signs);
   }
 }
 
@@ -40,6 +42,8 @@ export interface Scene {
   layers: Layers;
   lights: Lights;
   fx: Fx;
+  /** Whoever looks has asked for less movement: nothing shakes, blinks or crosses the floor. */
+  calm: boolean;
   /** Seconds and frames since the page opened. */
   time: number;
   frame: number;

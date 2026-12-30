@@ -27,6 +27,8 @@ interface Area {
 const PLAYER = { half: 10, up: 24, down: 8 };
 const BED = { half: 13, up: 10, down: 10 };
 const PLANT_UP = 30;
+/** With the dial that says when it wakes up. */
+const WAKING_UP = 66;
 const LOOT = { half: 7, up: 10, down: 7 };
 /** Of an enemy. Those of the team are no danger, so nobody has to see them coming. */
 const SHOT = 6;
@@ -43,7 +45,8 @@ export function isBusy(a: Area, { me, x, y, b }: Scenery): boolean {
   if (touches(a, x, y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
   for (const p of b.players) if (p.id !== me && touches(a, p.x, p.y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
   for (let i = 0; i < b.plots.length; i++) {
-    const up = b.plots[i].stage === Stage.Empty ? BED.up : PLANT_UP;
+    const { stage } = b.plots[i],
+      up = stage === Stage.Restless ? WAKING_UP : stage === Stage.Empty ? BED.up : PLANT_UP;
     if (touches(a, PLOTS[i].x, PLOTS[i].y, BED.half, up, BED.down)) return true;
   }
   for (const e of b.enemies.values()) {

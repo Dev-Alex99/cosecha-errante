@@ -54,6 +54,37 @@ describe('escenarios', () => {
     expect(w.phase).toBe(Phase.Playing);
   });
 
+  /** Seconds after which each plant gets restless and wakes up, by its plot. */
+  function warnings(name: ScenarioName, seconds: number): Record<number, (number | undefined)[]> {
+    const w = buildWorld(SCENARIOS[name]);
+    const at: Record<number, (number | undefined)[]> = {};
+    for (let tick = 0; tick <= seconds * TICK_RATE; tick++) {
+      w.plots.forEach(({ stage }, i) => {
+        if (stage === Stage.Restless) (at[i] ??= [])[0] ??= tick / TICK_RATE;
+        else if (at[i]) at[i][1] ??= tick / TICK_RATE;
+      });
+      w.step();
+    }
+    return at;
+  }
+
+  it('en aviso se inquieta una planta de cada cultivo, cuando la anterior ya ha despertado', () => {
+    expect(warnings('aviso', 24)).toEqual({ 7: [0.5, 6.5], 10: [8.5, 14.5], 1: [16.5, 22.5] });
+    const w = buildWorld(SCENARIOS.aviso);
+    expect(new Set([7, 10, 1].map((i) => w.plots[i].crop)).size).toBe(CROPS.length);
+  });
+
+  it('en avisos hay varias inquietas a la vez, y las de quien tiene paciencia son las últimas', () => {
+    const at = warnings('avisos', 9);
+    expect(Object.fromEntries(Object.entries(at).map(([i, [, wakes]]) => [i, Math.round(wakes! * 2) / 2]))).toEqual({
+      19: 3,
+      6: 4.5,
+      1: 6,
+      7: 7,
+      10: 8.5,
+    });
+  });
+
   it('granja enseña cada cultivo en cada etapa', () => {
     const w = buildWorld(SCENARIOS.granja);
     for (const stage of [Stage.Dry, Stage.Growing, Stage.Ripe, Stage.Restless])

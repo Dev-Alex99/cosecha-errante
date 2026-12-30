@@ -8,6 +8,7 @@ import {
   TICK_RATE,
   World,
   encodeSnapshot,
+  type BoonId,
   type Player,
   type PlayerInput,
   type Route,
@@ -67,6 +68,7 @@ export function playRun(
         host.input(p.id, bots.input(w, p, seq));
         const upgrade = p.offer.length > 0 ? bots.upgrade(w, p) : null;
         if (upgrade !== null) host.command(p.id, { t: 'upgrade', upgrade });
+        if (w.choice.length > 0 && p.vote === null) host.command(p.id, { t: 'boon', boon: bots.boon(w) });
       }
     host.step();
     if (w.tick % SNAPSHOT_EVERY !== 0) continue;
@@ -94,6 +96,8 @@ export function playRun(
 interface Bots {
   input(w: World, p: Player, seq: number): PlayerInput;
   upgrade(w: World, p: Player): UpgradeId | null;
+  /** What they want for the shell, out of what there is to choose. */
+  boon(w: World): BoonId;
 }
 
 function playersOf(strategy: Strategy, seed: number): Bots {
@@ -104,6 +108,7 @@ function playersOf(strategy: Strategy, seed: number): Bots {
     input: (w, p, seq) => beginners?.input(w, p, seq) ?? botInput(w, p, seq, 22),
     // They have no plan: any of them.
     upgrade: (_, { offer }) => offer[Math.floor(any() * offer.length)],
+    boon: ({ choice }) => choice[Math.floor(any() * choice.length)],
   };
 }
 

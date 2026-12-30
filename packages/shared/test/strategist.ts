@@ -20,6 +20,7 @@ import {
   computeStats,
   paceOf,
   sec,
+  type BoonId,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -27,7 +28,7 @@ import {
   type World,
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
-import { choose, isTreat, meal, missing, rationOf, secondsOfFood, sum } from './larder.ts';
+import { choose, chooseBoon, isTreat, meal, missing, rationOf, secondsOfFood, sum } from './larder.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
 
@@ -114,6 +115,11 @@ export class Team {
 
   upgrade(w: World, p: Player): UpgradeId | null {
     return choose(w, this.policy, p);
+  }
+
+  /** They talk: all of them say the same one. */
+  boon(w: World): BoonId {
+    return chooseBoon(w, this.policy);
   }
 
   /** All of them take the same time to notice an enemy, so it is worked out once for the team. */
@@ -409,7 +415,8 @@ class Strategist {
   /** Whether to harvest that plant, ripe or restless, now. */
   private takes(w: World, p: Player, i: number, foes: readonly Foe[], piling: boolean): boolean {
     const { harvest } = this.policy;
-    const { stage, crop, t, patience } = w.plots[i];
+    const plot = w.plots[i],
+      { stage, crop, t, patience } = plot;
     const restless = stage === Stage.Restless;
     if (harvest !== 'adapt') return restless ? harvest !== 'awaken' : harvest === 'ripe';
     const { yield: units, ripe, restless: lasts } = CROPS[crop];

@@ -76,7 +76,11 @@ interface Share {
 type Seen = Pick<Enemy, 'kind' | 'x' | 'y' | 'hp' | 'burn'>;
 
 /** The crop each shot comes from. The flame leaves no shot. */
-const CROP_OF: Readonly<Record<number, number>> = { [Shot.Kernel]: Crop.Corn, [Shot.Bomb]: Crop.Pumpkin };
+const CROP_OF: Readonly<Record<number, number>> = {
+  [Shot.Kernel]: Crop.Corn,
+  [Shot.HardKernel]: Crop.Corn,
+  [Shot.Bomb]: Crop.Pumpkin,
+};
 
 /**
  * Measures a game from what the world makes public, before and after each input and each tick, so that it does not
@@ -185,9 +189,10 @@ export function measure(w: World): Usage {
     step();
     if (!playing) return;
 
-    const flying = new Set(shots.length > 0 ? w.projectiles.map(({ id }) => id) : []);
+    const flying = new Map(shots.length > 0 ? w.projectiles.map(({ id, struck }) => [id, struck]) : []);
     const landed = shots
-      .filter(({ id }) => !flying.has(id))
+      // Also those that go on after hurting somebody.
+      .filter(({ id, struck }) => flying.get(id) !== struck)
       .map((s) => ({ ...s, x: s.x + s.vx * DT, y: s.y + s.vy * DT }));
     credit(({ x, y, kind, burn }) => {
       const hits = landed.filter((s) => {

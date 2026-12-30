@@ -135,7 +135,8 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
       owner: 0,
       ...shot,
     }));
-    expect(w.projectiles.filter((s) => SHOTS[s.kind].predicted).map(({ id: _id, ...shot }) => shot)).toEqual(shown);
+    const fired = w.projectiles.filter((s) => SHOTS[s.kind].predicted);
+    expect(fired.map(({ id: _id, struck: _none, ...shot }) => shot)).toEqual(shown);
     expect(shown.every((s) => SHOTS[s.kind].predicted)).toBe(true);
   });
 });

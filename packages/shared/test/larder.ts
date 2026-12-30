@@ -5,11 +5,11 @@ import {
   CORN_SHOT,
   CROPS,
   Crop,
-  ENEMIES,
   NESTS,
   NIGHT_TICKS,
-  Nest,
   PLOTS,
+  SHOTS,
+  Shot,
   Stage,
   Upgrade,
   computeStats,
@@ -18,7 +18,6 @@ import {
   sec,
   untilNightfall,
   type CropKind,
-  type NestDef,
   type Player,
   type UpgradeId,
   type World,
@@ -27,8 +26,6 @@ import { canBeBroken } from './bot.ts';
 import type { Policy } from './strategies.ts';
 
 // What the team has, what it gives to the beast and what it will lack.
-
-const NEST = ENEMIES[Nest.Nest] as NestDef;
 
 /** Seconds that a plant takes from whoever looks after it: walking to it, planting, watering and harvesting. Measured: from 3.4 to 5.5. */
 const CARE = 4;
@@ -87,22 +84,16 @@ const unitsAhead = (w: World): number[] =>
     return w.stock[crop] + growing * units;
   });
 
-/** Those that are shut or, at night, those of the next day. */
-const nestsAhead = (w: World): number => w.enemies.filter(canBeBroken).length || w.activePlayers();
-
 /** The crop that each upgrade of a weapon makes better. */
 const IMPROVES: Partial<Record<UpgradeId, CropKind>> = {
   [Upgrade.HardGrain]: Crop.Corn,
   [Upgrade.LongEmber]: Crop.Chili,
   [Upgrade.HeavyPulp]: Crop.Pumpkin,
 };
-/** Of those on offer: what makes keys of the corn there is, or that of the crop the team has most to shoot. Null, none. */
-export function choose(w: World, { upgrades, nests }: Policy, p: Player): UpgradeId | null {
-  const { offer } = p;
+/** Of those on offer, that of the crop the team has most to shoot. Null, none. */
+export function choose(w: World, { upgrades }: Policy, { offer }: Player): UpgradeId | null {
   if (upgrades === 'never' || offer.length === 0) return null;
   const units = unitsAhead(w);
-  const opens = cornToOpen({ upgrades: [...p.upgrades, Upgrade.HardGrain] }) * nestsAhead(w);
-  if (nests !== 'never' && offer.includes(Upgrade.HardGrain) && units[Crop.Corn] >= opens) return Upgrade.HardGrain;
   const harm = (id: UpgradeId): number => {
     const crop = IMPROVES[id];
     return crop === undefined ? 0 : units[crop] * HARM[crop];
@@ -110,12 +101,8 @@ export function choose(w: World, { upgrades, nests }: Policy, p: Player): Upgrad
   return offer.reduce((best, id) => (harm(id) > harm(best) ? id : best));
 }
 
-/** Units of corn that this player needs to open a nest. None are enough if its grains bounce. */
-export function cornToOpen({ upgrades }: Pick<Player, 'upgrades'>, hp = NEST.hp): number {
-  const each = (computeStats(upgrades).kernelDamage - NEST.armour) * CORN_SHOT.pellets;
-  return each > 0 ? Math.ceil(hp / each) : Infinity;
-}
-
+/** What each enemy that the grains go through adds to what corn does, of its part, if there is always another behind. */
+const BEHIND = (CORN_SHOT.core / CORN_SHOT.pellets) * SHOTS[Shot.HardKernel].keeps!;
 /** What a unit of each crop does to the enemies, more or less, without upgrades. */
 const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 35, [Crop.Pumpkin]: 55 };
 /** Life of an enemy for each point of the budget of a night, and the part of it that the crops should take. */
@@ -132,8 +119,9 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
     (gives === 'corn' && crop !== Crop.Corn) || (gives === 'mild' && crop === Crop.Chili);
   const feeds = CROPS.map(({ food }, crop) => (never(crop) ? 0 : food));
   const team = [...w.players.values()].filter((p) => !p.absent);
-  // A team whose grains hurt more has more use for them.
-  const corn = sum(team.map(({ upgrades }) => computeStats(upgrades).kernelDamage)) / team.length / CORN_SHOT.damage;
+  // A team whose grains go through has more use for them.
+  const through = sum(team.map(({ upgrades }) => computeStats(upgrades).kernelHits - 1)) / team.length;
+  const corn = 1 + through * BEHIND;
   const harms = CROPS.map((_, crop) =>
     gives === 'chili' && crop === Crop.Chili ? 0 : HARM[crop as CropKind] * (crop === Crop.Corn ? corn : 1),
   );
@@ -143,10 +131,11 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   const life = nightBudget(w.day, players, w.difficulty) * LIFE_PER_COST * CROPS_SHARE;
   const harm = sum(units.map((n, crop) => n * harms[crop])) / life;
   const lack = (have: number): number => Math.max(0.05, 1 - have / 2);
-  const shut = nestsAhead(w);
-  const opens = (crop: number): number => (crop === Crop.Corn ? 1 / Math.min(...team.map((p) => cornToOpen(p))) : 1);
-  const keys = sum(units.map((n, crop) => n * opens(crop))) / shut;
-  const breaks = (crop: number): number => (nests === 'never' ? 0 : (NESTS.share * lack(keys) * opens(crop)) / shut);
+  // At night, those of the next day.
+  const shut = w.enemies.filter(canBeBroken).length || players;
+  const keys = (units[Crop.Chili] + units[Crop.Pumpkin]) / shut;
+  const breaks = (crop: number): number =>
+    nests === 'never' || crop === Crop.Corn ? 0 : (NESTS.share * lack(keys)) / shut;
   const free = Math.max(1, BARN * (0.6 + 0.7 * players) - sum(units));
   const value = CROPS.map(
     (c, crop) =>

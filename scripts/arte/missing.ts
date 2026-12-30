@@ -85,7 +85,9 @@ export function looks(): Look[] {
   }
   for (const [name, shot] of Object.entries(Shot)) {
     add('Disparos', name, ofClip(SHOT_CARDS[shot].clip));
-    add('Disparos', `${name}.spent`, ofAct(SHOT_CARDS[shot].spent));
+    const { spent, through } = SHOT_CARDS[shot];
+    add('Disparos', `${name}.spent`, ofAct(spent));
+    if (through) add('Disparos', `${name}.through`, ofAct(through));
   }
   for (const [name, { icon }] of Object.entries(UPGRADE_CARDS))
     add('Mejoras', UPGRADES[Number(name) as OfferedId].name, [icon]);

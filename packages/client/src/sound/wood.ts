@@ -44,6 +44,22 @@ export const MADE_OF_WOOD = {
     write: ({ knock }) => knock(860, 0.2),
   },
 
+  /** A hard grain comes out of the other side: a shell that cracks and what whistles away. */
+  pierce: {
+    ...COMMON,
+    gain: 0,
+    seconds: 0.14,
+    priority: 2,
+    voices: 3,
+    pitch: 1.2,
+    gap: 60,
+    write({ knock, hiss, tone }) {
+      knock(1150, 0.35);
+      hiss(2600, 0.06, 0.3, 1300);
+      tone('sine', 1700, 2500, 0.1, 0.08, 0.03);
+    },
+  },
+
   // Plants: fibre that is torn and strings that groan.
   loose: {
     ...COMMON,

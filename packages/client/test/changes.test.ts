@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Crop,
+  ENEMIES,
   EnemyKind,
   Ev,
   PICKUP,
@@ -19,6 +20,7 @@ import type { Act } from '../src/entities/card.ts';
 import { HEART, SWALLOWS, beast } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
+import { aimOf } from '../src/entities/aim.ts';
 import { COMINGS } from '../src/entities/player.ts';
 
 const see = (w: World): Snapshot => decodeSnapshot(encodeSnapshot(w));
@@ -59,6 +61,7 @@ const NAMES = new Map<Act, string>([
   ...Object.entries({ ...COMINGS, ...beast }).map(([name, act]) => [act, name] as const),
   ...Object.entries(CROP_CARDS[Crop.Chili].pickup).map(([name, act]) => [act as Act, name] as const),
   [SHOT_CARDS[Shot.Spit].spent, 'spent'],
+  [SHOT_CARDS[Shot.HardKernel].through!, 'through'],
 ]);
 const acts = (some: Change[]): (string | undefined)[] => some.map(({ act }) => NAMES.get(act));
 
@@ -105,7 +108,19 @@ describe('lo que hay en el suelo', () => {
 
 describe('un disparo', () => {
   const shoot = (w: World, kind: typeof Shot.Spit | typeof Shot.Bomb): void =>
-    void w.projectiles.push({ id: 900, kind, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 6, damage: 1 });
+    void w.projectiles.push({
+      id: 900,
+      kind,
+      owner: 255,
+      x: 90,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      life: 6,
+      damage: 1,
+      hits: 1,
+      struck: 0,
+    });
 
   it('que se acaba en el aire se nota, y el que cae tiene su suceso', () => {
     const w = game();
@@ -132,6 +147,44 @@ describe('un disparo', () => {
     w.projectiles[0].life = 2;
     Object.assign(w.players.get(0)!.mover, { x: 90, y: 0 });
     expect(live(w, 4)).toEqual([]);
+  });
+});
+
+describe('un grano que atraviesa', () => {
+  /** Straight to the right from there, with an enemy that does not move at each of those places. */
+  const cross = (from: number, hits: number, enemies: number[], kind: EnemyKind = EnemyKind.Tick, up = 0) => {
+    const w = game();
+    w.enemies = [];
+    const foes = enemies.map((x) => Object.assign(w.spawnEnemy(kind, x, 100)!, { hp: 900 }));
+    const step = w.step.bind(w);
+    let left = false;
+    w.step = () => {
+      // Between two pieces of news, as whoever presses the key does.
+      if (!left)
+        w.launch({ kind: Shot.HardKernel, owner: 0, x: from, y: 100 + up, vx: 380, vy: 0, life: 15, damage: 11, hits });
+      left = true;
+      foes.forEach((e, i) => Object.assign(e, { x: enemies[i], y: 100, kx: 0, ky: 0 }));
+      step();
+    };
+    Object.assign(w.players.get(0)!.mover, { x: from, y: 100 + up });
+    return live(w, 16).filter(({ act }) => act === SHOT_CARDS[Shot.HardKernel].through);
+  };
+
+  it('se ve salir una vez, por el otro lado y hacia donde iba', () => {
+    for (const from of [-60, -48, -20, -8]) {
+      const [out, ...rest] = cross(from, 2, [0]);
+      expect([from, rest]).toEqual([from, []]);
+      expect(out.x).toBeCloseTo(ENEMIES[EnemyKind.Tick].radius, 0);
+      expect(out.y).toBeCloseTo(100, 0);
+      expect(aimOf(out.a)).toBeCloseTo(0, 1);
+    }
+  });
+
+  it('en el último no sale, ni en un nido, ni del que pasa de largo', () => {
+    expect(cross(-60, 2, [0, 50])).toHaveLength(1);
+    expect(cross(-60, 1, [0])).toEqual([]);
+    expect(cross(-60, 2, [0], EnemyKind.Nest)).toEqual([]);
+    expect(cross(-60, 2, [0], EnemyKind.Tick, 25)).toEqual([]);
   });
 });
 

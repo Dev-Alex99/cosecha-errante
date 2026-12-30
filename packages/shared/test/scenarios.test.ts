@@ -116,6 +116,22 @@ describe('escenarios', () => {
     expect(me.offer).toEqual(OFFERED);
   });
 
+  it('en grano-duro, una ráfaga hiere a los de delante y a alguno de los de detrás', () => {
+    const w = buildWorld(SCENARIOS['grano-duro']);
+    const foes = [...w.enemies],
+      whole = foes.map(({ hp }) => hp);
+    const { x, y } = foes[1];
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y - 6, buttons: Btn.Use, crop: Crop.Corn });
+    const crossed = new Set<number>();
+    for (let i = 0; i < 12; i++) {
+      w.step();
+      for (const { id, struck } of w.projectiles) if (struck > 0) crossed.add(id);
+    }
+    expect(crossed.size).toBeGreaterThan(0);
+    // The two in front, and somebody behind them.
+    expect(foes.filter(({ hp }, i) => hp < whole[i]).length).toBeGreaterThan(2);
+  });
+
   it('escasez tiene el almacén lleno, cosas en el suelo y una planta que muerde el corazón si nadie va', () => {
     const w = buildWorld(SCENARIOS.escasez);
     expect(w.room()).toBe(0);

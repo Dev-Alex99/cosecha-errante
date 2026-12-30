@@ -11,8 +11,6 @@ import {
   NO_OWNER,
   PLAYER,
   Phase,
-  Upgrade,
-  computeStats,
   OFFERED,
   Replay,
   SAP,
@@ -23,13 +21,9 @@ import {
   type PlayerInput,
   type Recording,
 } from '../src/index.ts';
-import { nest } from '../src/content/enemies/nest.ts';
 
 const nameOf = (names: Record<string, number>, value: number): string =>
   Object.keys(names).find((name) => names[name] === value)!;
-
-/** What a grain takes from a nest, with the upgrade that lets it. */
-const GRAIN_IN_NEST = computeStats([Upgrade.HardGrain]).kernelDamage - nest.armour;
 
 const AWAKENED = Object.entries(Awakened);
 
@@ -56,7 +50,8 @@ export const SITUATIONS: readonly string[] = [
   'two choices wait for the same player',
   'someone comes in halfway with choices waiting',
   'someone takes the body of who left, with an upgrade',
-  'corn hurts a nest',
+  'a grain goes through an enemy',
+  'and hurts another',
   'a bomb that reaches further',
   'the high difficulty',
   'as many enemies as the game allows',
@@ -133,6 +128,7 @@ export function situationsOf(recording: Recording): Set<string> {
   };
 
   let enemies: Enemy[] = [];
+  let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
   while (game.next()) {
     const players = [...w.players.values()];
@@ -170,10 +166,14 @@ export function situationsOf(recording: Recording): Set<string> {
       players.some(({ upgrades }) => opened - upgrades.length > 1),
       'two choices wait for the same player',
     );
+    saw(through.size > 0, 'a grain goes through an enemy');
+    const flying = new Map(w.projectiles.map((s) => [s.id, s]));
     saw(
-      w.events.some((e) => e.type === Ev.Hit && e.a === GRAIN_IN_NEST && e.target === Nest.Nest),
-      'corn hurts a nest',
+      [...through].some((id) => !flying.has(id)),
+      'and hurts another',
     );
+    // In its last tick it could also end in the air.
+    through = new Set(w.projectiles.filter((s) => s.struck > 0 && s.life > 1).map(({ id }) => id));
     saw(
       w.events.some((e) => e.type === Ev.Boom && e.a > 0),
       'a bomb that reaches further',

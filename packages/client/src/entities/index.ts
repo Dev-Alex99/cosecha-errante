@@ -1,7 +1,7 @@
 import { Crop, EnemyKind, Shot, Upgrade, type CropKind, type ShotKind, type StateOf, type UpgradeId } from '@ce/shared';
 import type { CropCard, EnemyCard, ShotCard, UpgradeCard } from './card.ts';
 import { chili } from './crops/chili.ts';
-import { corn, kernel } from './crops/corn.ts';
+import { corn, hardKernel, kernel } from './crops/corn.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
@@ -42,6 +42,7 @@ export const SHOT_CARDS: Readonly<Record<ShotKind, ShotCard>> = {
   [Shot.Bomb]: bomb,
   [Shot.Spit]: spit,
   [Shot.EnemyKernel]: enemyKernel,
+  [Shot.HardKernel]: hardKernel,
 };
 
 /** Those that a game offers: the one of the tests has none. */

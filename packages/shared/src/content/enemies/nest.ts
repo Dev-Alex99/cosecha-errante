@@ -6,7 +6,7 @@ export const nest: NestDef<'shut' | 'open'> = {
   family: 'nest',
   name: 'Nido',
   states: { shut: {}, open: { untouchable: true } },
-  /** One flame breaks it, once it has burnt, and so does one bomb. Stones bounce off, and corn too without `hardGrain`. */
+  /** One flame breaks it, once it has burnt, and so does one bomb. Stones and corn bounce off. */
   hp: 27,
   armour: 11,
   speed: 0,

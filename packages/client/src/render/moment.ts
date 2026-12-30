@@ -24,6 +24,10 @@ export interface Moment {
 /** A shot of this player, shown without waiting for the server. */
 export interface Ghost extends Flight {
   kind: ShotKind;
+  damage: number;
+  /** As those of the server: see `Projectile`. */
+  hits: number;
+  struck: number;
   /** Of the input that fired it. */
   seq: number;
   /** Ticks of its flight that go by in each tick. Less than 1 if it must land when the rest of the screen gets there. */

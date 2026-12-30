@@ -22,6 +22,8 @@ export const bomb: ShotCard = {
   sound: 'silent',
   // It lands, and that is another event.
   spent: { show: null, clip: null, sound: 'silent' },
+  through: null,
+  tail: null,
 };
 
 const BOOM_FLASH: Flash = { radius: 100, color: 0xffdc96, night: 1, halo: 0, up: 0, seconds: 0.35 };

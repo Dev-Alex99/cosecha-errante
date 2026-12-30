@@ -39,4 +39,6 @@ export const enemyKernel: ShotCard = {
   light: { radius: 20, color: 0xff7050, night: 0.6, halo: 0.5, up: 5 },
   sound: 'cornFire',
   spent: { show: null, clip: 'kernel.threatSpent', sound: 'spent' },
+  through: null,
+  tail: null,
 };

@@ -90,6 +90,56 @@ describe('de un bioma a otro', () => {
   });
 });
 
+describe('con el paso cerca', () => {
+  /** It walks until the pass, and stops there. `late`: seconds that the border was still seen after that. */
+  function arrive(left: number): { late: number; most: number; seconds: number } {
+    const { crossing, step, at } = road(Forest, Ice);
+    at(Forest);
+    crossing.left = left;
+    step(Ice);
+    let frames = 0,
+      stopped = 0,
+      most = 0;
+    for (; crossing.crosses && frames < 1e4; frames++) {
+      if (crossing.left <= 0) stopped++;
+      const { border } = crossing,
+        gone = crossing.left > 0 ? WALKS : 0;
+      crossing.left -= gone;
+      step(Ice, { gone });
+      if (crossing.crosses) most = Math.max(most, border - crossing.border);
+    }
+    return { late: stopped * FRAME, most, seconds: frames * FRAME };
+  }
+
+  it('la frontera se da la prisa justa para no estar cuando la bestia se para allí', () => {
+    for (const left of [250, 700, 1200]) {
+      const { late, most } = arrive(left);
+      expect(late).toBeLessThan(0.1);
+      expect(most / WALKS).toBeLessThan(1 + 1300 / left);
+    }
+  });
+
+  it('desde lejos no cambia nada: va con el terreno', () => {
+    expect(arrive(4000).most).toBeCloseTo(WALKS);
+  });
+
+  it('si llega cuando la bestia ya está allí, corre y no se queda a medias', () => {
+    const { seconds, most } = arrive(0);
+    expect(seconds).toBeLessThan(5);
+    expect(most / FRAME).toBeLessThan(430);
+    // With hardly any land left it does not jump either.
+    expect(arrive(40).most / FRAME).toBeLessThan(430);
+  });
+
+  it('allí la cámara no se aleja', () => {
+    const { crossing, step, at } = road(Forest, Ice);
+    at(Forest);
+    crossing.left = 0;
+    step(Ice);
+    expect(crossing).toMatchObject({ crosses: true, walks: false });
+  });
+});
+
 describe('cuando las cosas no van como deben', () => {
   it('si el siguiente no está listo sigue el anterior, y en cuanto llega empieza el paso', () => {
     const { crossing, ready, step, at } = road(Forest);

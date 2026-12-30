@@ -62,6 +62,11 @@ export class Lights {
     return this.shade.dark;
   }
 
+  /** What is left of the colour of a body where no light reaches. */
+  get body(): number {
+    return this.shade.least;
+  }
+
   /** `sky`: the one of that place and that night. */
   begin(dt: number, night: boolean, sky?: Sky): void {
     this.shade.begin(dt, night, sky);

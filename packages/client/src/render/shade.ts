@@ -39,7 +39,7 @@ export class Shade {
   readonly lights: Lit[] = [];
   count = 0;
   /** What is left of the colour of a body where no light reaches. */
-  private least = WHITE;
+  least = WHITE;
   private sky: Sky;
 
   constructor(sky: Sky) {

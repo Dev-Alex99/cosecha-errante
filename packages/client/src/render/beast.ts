@@ -126,7 +126,8 @@ export class Beast {
     // No frame is so long: it is another game, or whoever plays was looking somewhere else.
     const unseen = steps < this.steps || taken > 1;
     this.steps = steps;
-    this.scenery.draw(dt, f, taken * STRIDE, unseen, frame);
+    const far = f ? (ARRIVED - steps) * STRIDE : Infinity;
+    this.scenery.draw(dt, f, taken * STRIDE, unseen, frame, far);
     for (let i = 0; i < this.legs.length; i++) {
       // Up to 1 it is in the air, and from there to 2, on the ground.
       const p = (steps + (i === 0 || i === 3 ? 0 : 1)) % 2;
@@ -138,7 +139,7 @@ export class Beast {
     }
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
-    this.pass.draw(dt, now, (ARRIVED - steps) * STRIDE);
+    this.pass.draw(dt, now, far);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // It has looked at the sun enough: it goes on.

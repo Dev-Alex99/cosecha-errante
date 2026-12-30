@@ -22,6 +22,8 @@ export class Crossing {
   ahead: Place = null;
   /** In the world. */
   border = NOWHERE;
+  /** Units of land until the beast stops at the pass, where it stays. By then there must be no border on the screen. */
+  left = Infinity;
   private wanted: Place = null;
   private waited = 0;
   private pace = LEAST;
@@ -62,18 +64,24 @@ export class Crossing {
       this.wanted = wanted;
       this.waited = 0;
     }
-    if (this.crosses) this.border -= Math.max(gone, this.pace * dt);
+    const end = Math.max(edge + RAGGED.land, SHELL_END);
+    if (this.crosses) this.border -= Math.max(gone, this.pace * dt, this.hurry(gone, end, LATE * dt));
     const ready = wanted === null || isReady(wanted);
     if (!ready) this.waited += dt;
     if (unseen && ready && (this.crosses || wanted !== this.behind)) return this.settle(wanted);
     if (this.crosses) {
-      return this.border < -Math.max(edge + RAGGED.land, SHELL_END) && this.settle(this.ahead);
+      return this.border < -end && this.settle(this.ahead);
     }
     if (!ready || wanted === this.behind) return false;
     this.ahead = wanted;
-    this.pace = this.behind === null || this.waited > PATIENCE ? LATE : LEAST;
+    this.pace = this.behind === null || this.waited > PATIENCE || this.left <= 0 ? LATE : LEAST;
     this.border = Math.max(HEAD, edge + RAGGED.land);
     return true;
+  }
+
+  /** What it has to move so that it is gone when the beast stops at the pass, up to `most`. */
+  private hurry(gone: number, end: number, most: number): number {
+    return this.left <= 0 ? most : Math.min(most, ((this.border + end) * gone) / (this.left + gone));
   }
 
   private settle(place: Place): boolean {

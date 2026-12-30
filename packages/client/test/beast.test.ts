@@ -457,10 +457,7 @@ it('en el aire la pata avanza, y apoyada se queda donde pisa', () => {
 it('las patas se mueven con lo que anda, y paradas no', () => {
   const { leg: texture } = scene.assets;
   const leg = scene.layers.land.children.find((s) => (s as Sprite).texture === texture)!;
-  const place = (s: Snapshot | null): number => {
-    draw(s);
-    return leg.x;
-  };
+  const place = (s: Snapshot | null): number => (draw(s), leg.x);
   const still = see({ food: 0 });
   expect(place(still)).toBe(place(still));
   expect(place({ ...still, progress: 0.1 })).not.toBe(place(still));

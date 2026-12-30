@@ -98,8 +98,9 @@ it('las flores de la bestia contenta no estorban en las parcelas ni en el corazÃ
   expect(all.map(({ far }) => far)).toEqual(all.map(({ x, y }) => Math.hypot(x, y)).toSorted((a, b) => a - b));
   for (const [i, { x, y }] of all.entries()) {
     expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(0.93);
-    expect(Math.hypot(x, y)).toBeGreaterThan(HEART_RADIUS + 10);
-    expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 20 && Math.abs(y - plot.y) < 18)).toBe(false);
+    // The heart rises from its roots.
+    expect(Math.hypot(x, y + 8)).toBeGreaterThan(33);
+    expect(PLOTS.some((plot) => Math.abs(x - plot.x) < 23 && Math.abs(y - plot.y) < 21)).toBe(false);
     for (const other of all.slice(0, i)) expect(Math.hypot(other.x - x, other.y - y)).toBeGreaterThan(20);
   }
 });

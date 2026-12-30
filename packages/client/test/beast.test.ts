@@ -145,11 +145,18 @@ it('contenta, su caparazón florece desde el corazón, y al dejar de estarlo se 
     spread.push(reach());
     opening ||= flowers().includes('bloom.white');
   }
-  const swaying = new Set((scene.layers.land.children as Sprite[]).filter(isFlower).map((one) => one.texture));
+  const clumps = (scene.layers.land.children as Sprite[]).filter(isFlower);
+  const swaying = new Set(clumps.map((one) => one.texture));
+  const first = new Set<Texture>();
+  for (let i = 0; i < 60; i++) {
+    draw(s, 0.05);
+    first.add(clumps[0].texture);
+  }
   const [some, all] = [spread[9], spread[39]];
   // First they open, and then each one sways by itself.
   expect(opening).toBe(true);
   expect(swaying.size).toBeGreaterThan(OPEN.length);
+  expect(first.size).toBeGreaterThan(1);
   expect(some.length).toBeGreaterThan(0);
   expect(some.length).toBeLessThan(all.length);
   // Nobody opens before those that are closer.
@@ -164,6 +171,8 @@ it('contenta, su caparazón florece desde el corazón, y al dejar de estarlo se 
   expect(Math.max(...left)).toBeLessThan(Math.max(...all));
   for (let i = 0; i < 40; i++) draw(sad, 0.05);
   expect([reach(), flowers()]).toEqual([[], []]);
+  const crowns = new Set(packed.get('beast.crown')!.layers.body!.map((f) => f?.texture));
+  expect((scene.layers.land.children as Sprite[]).some((one) => one.visible && crowns.has(one.texture))).toBe(false);
 });
 
 it('florece cuando empieza la partida, sigue así si llega y no si muere', () => {

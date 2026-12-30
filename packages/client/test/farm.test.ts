@@ -144,7 +144,7 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
   const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 0 } as unknown as Scene;
   const farm = new Farm(scene);
   const leaves = new Set(clips.get('bloom.vigor')!.layers.glow!.flatMap((frame) => frame?.texture ?? []));
-  const STAGES = [Stage.Growing, Stage.Ripe, Stage.Dry, Stage.Growing];
+  const STAGES: number[] = [Stage.Growing, Stage.Ripe, Stage.Dry, Stage.Growing];
   const plots = PLOTS.map((_, i) => ({ stage: STAGES[i] ?? Stage.Empty, crop: Crop.Corn, progress: 0.5 }));
   /** Over which plots some are seen in a few seconds. */
   const seen = (a: boolean, b: boolean, t = 1): number[] => {
@@ -160,6 +160,10 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
     return [...over].toSorted((x, y) => x - y);
   };
   expect(seen(true, true)).toEqual([0, 3]);
+  expect(seen(false, true)).toEqual([0, 3]);
+  // Until it is harvested.
+  plots[0].stage = Stage.Empty;
+  expect(seen(true, true)).toEqual([3]);
   expect(seen(false, false)).toEqual([]);
   // When the screen gets there.
   expect(seen(false, true, 0.2)).toEqual([]);

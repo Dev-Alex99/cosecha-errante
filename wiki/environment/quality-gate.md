@@ -56,6 +56,14 @@
 - Ahora se cuenta con el campo vacío y el mundo parado, sin transiciones, y no se suman esas tablas y listas, pero sí lo que hay en ellas. Lo del navegador se compara nombre por nombre, para que lo que suelta de una cosa no tape lo que crece de otra. En CI, 20 medidas de cada: `main`, de 0,10 a 0,36; con una fuga de 2 kB de listas, de objetos, de textos o de búferes, nunca menos de 2,11. El límite sigue en 2 y tarda lo mismo (4,6 s).
 - Aprendizaje: antes de subir un límite o de contar más veces, mira si las dos fotos son del mismo momento. Que con más reinicios baje la cifra solo dice que no crece siempre, no qué es.
 
+- 2026-12-29 (issue #124): `verify` volvía a tardar 37-40 s. No había una prueba culpable: las de navegador sumaban 47 s en dos procesos, y cinco archivos (`session`, `screen`, `moments`, `packs`, `menus`) pasaban casi todo su tiempo esperando al reloj real, uno detrás de otro. Vitest solo hace a la vez las pruebas de un mismo archivo, así que ahora son partes de `scripts/live.test.ts`: de 21 a 9-10 s, con las mismas pruebas.
+- Dentro de un archivo empiezan en el orden en que están escritas, de 12 en 12. Las más largas van delante; detrás, una sola alargaba el total 3 s. Con 18 a la vez solo se ganaban 0,2 s, y con 26 o 40 fallaban: abrir una página cuesta unos 0,1 s del proceso de la tarjeta gráfica, que es uno para todas.
+- `situations.test.ts` tardaba 4 s porque su lista de partidas que van primero se había quedado vieja: ya no pasaban por «victoria» ni por «una planta despierta con el tope de enemigos», y la prueba seguía con casi todas las demás. No falla cuando ocurre, solo tarda. Se eligió la lista más barata probando todas las combinaciones con lo que tarda cada partida: 0,8 s.
+- `content.test.ts` arrancaba el compilador 23 veces; con una copia por caso y `tsc --build` son una sola vez, de 2,6 a 1 s. `humo` volvía a empaquetar los dibujos que `arte:check` acababa de comprobar (0,9 s), `ritmo` jugaba sus dos estrategias una tras otra (0,6 s) y `build` arrancaba `pnpm` para llamar a `vite` (0,3 s).
+- En `medir`, abrir la página de medida a la vez que la de descarga hacía que se estorbaran. Ahora la descarga, que es casi toda esperar, va junto a la cuenta de fugas, donde no se cronometra nada: 1,2 s menos y las mismas fugas (de 0,1 a 0,2 kB en ocho repeticiones).
+- Se probó y no sirvió: que el bot de las pruebas dejara para el final lo caro (2,50 s antes y después en 90 partidas), medir la red de `medir` mientras se construye el cliente (710-860 ms frente a 713-725: se quitan el procesador) y no subir las texturas en las páginas que nadie mira.
+- Aprendizaje: una lista que solo cambia el orden caduca en silencio. Cuando una prueba tarde más que hace una semana, mira primero si la razón de su orden sigue siendo cierta.
+
 ## Puntos ciegos conocidos
 
 A 26 dic 2026, según los PR #31 a #52:

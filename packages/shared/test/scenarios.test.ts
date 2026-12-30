@@ -124,6 +124,8 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS['mejoras-granja']),
       me = w.players.get(0)!;
     expect(me.upgrades.map((id) => UPGRADES[id].family)).toEqual(['farm', 'farm', 'farm']);
+    expect(w.plots.filter(({ stage }) => stage === Stage.Empty)).toEqual([]);
+    expect([w.enemies, w.food, w.plots[9].t]).toEqual([[], 40, Math.round(CROPS[Crop.Corn].ripe * 0.2)]);
     for (const stage of [Stage.Growing, Stage.Ripe, Stage.Restless]) {
       const kinds = w.plots.filter((plot) => plot.stage === stage).map(({ patience }) => patience > 1);
       expect(new Set(kinds)).toEqual(new Set([true, false]));

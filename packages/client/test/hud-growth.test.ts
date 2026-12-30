@@ -11,7 +11,15 @@ vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 /** As much of an element as what grows on the page touches, with what is inside. */
 class Fake {
   readonly tag: string;
-  textContent = '';
+  private text = '';
+  get textContent(): string {
+    return this.text;
+  }
+  /** As in a page, it takes the place of all that there was inside. */
+  set textContent(text: string) {
+    this.text = text;
+    this.children.length = 0;
+  }
   className = '';
   children: Fake[] = [];
   width = 0;
@@ -309,6 +317,8 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   const [title, banner] = [at('#title'), at('#banner')];
   hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
   expect(banner.children[0].textContent).toBe('Noche 2. ');
+  // Little by little, and not at once.
+  expect(title.children[0].painted).toEqual([]);
   expect([title.classList.contains('show'), banner.classList.contains('under')]).toEqual([true, true]);
   const [letters] = title.children;
   // In a window 720 px high, with 2 px for each of its own.
@@ -320,6 +330,7 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   expect(title.children[0]).toBe(letters);
   // What comes next has no word: the letters go back.
   hud.banner('¡Maíz despierta!');
+  expect(banner.children).toEqual([]);
   expect([title.classList.contains('show'), banner.classList.contains('under')]).toEqual([false, false]);
   expect(seen(letters)).toBe(0);
   // On another night it grows again, and when its time is over it goes by itself.

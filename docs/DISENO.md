@@ -107,8 +107,9 @@ Dejar que una planta despierte costaba caro y no daba nada más que lo que solta
 | Avispa | A ti, desde lejos (desde la noche 2) |
 
 ## Versión 1.0
-- 10 cultivos, 8 parásitos, 3 jefes y 3 biomas; el bioma cambia qué crece bien y quién ataca.
-- **Bifurcaciones:** cada amanecer el equipo vota el camino (más corto, más rico o más peligroso).
+- 10 cultivos, 8 parásitos, 3 jefes y 4 biomas: bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
+- **Bifurcaciones:** cada amanecer el equipo vota por cuál de dos biomas seguir.
+- **Ganar** exige superar la última noche, con su jefe.
 - **Mutaciones:** más mejoras entre las que ofrece la savia, también de granja.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.

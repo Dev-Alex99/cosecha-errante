@@ -14,7 +14,7 @@ Está en [`art/palette.ts`](../packages/client/src/art/palette.ts) y es la únic
 - **Lo que debe verse a oscuras** (ojos, farol, llama) va en la capa `glow`. Lo pegado al suelo, en `ground`.
 - **Un color nuevo** se añade a la paleta explicando en el PR por qué no sirve ninguno.
 
-Un bioma solo cambia el suelo de fuera, la hierba y el color de la noche. Personajes, cultivos y parásitos conservan su rampa, para no tener que reaprender nada.
+Un bioma cambia el paisaje, el tiempo que hace, la luz y lo que se posa sobre el caparazón y la bestia (nieve, hollín, flores). Personajes, cultivos y parásitos conservan su rampa, para no tener que reaprender nada.
 
 ## Forma
 

@@ -16,8 +16,10 @@
     <div id="hud" hidden>
       <div id="above">
         <div id="beast">
-          <div class="bar heart"><span>Bestia</span><i></i></div>
-          <div class="bar food"><span>Comida</span><i></i><b id="content"></b><b id="fast"></b></div>
+          <div class="bar heart" role="progressbar" aria-label="Vida de la bestia"><i></i></div>
+          <div class="bar food" role="progressbar" aria-label="Comida de la bestia">
+            <i></i><b id="content"></b><b id="fast"></b><span>Comida</span>
+          </div>
         </div>
         <div id="alarm" role="status"></div>
         <div id="trip">
@@ -29,14 +31,16 @@
         </div>
       </div>
       <div id="notice" role="status"></div>
+      <div id="title" aria-hidden="true"></div>
       <div id="banner" role="status"></div>
       <div id="below">
         <section id="cards" aria-label="Elige una mejora" hidden></section>
         <div id="hint"></div>
         <div id="mine">
-          <div class="bar me"><span>Tú</span><i></i></div>
-          <div id="store"></div>
           <div id="sap" hidden><span id="sapText"></span><span id="taken"></span></div>
+          <div id="store"></div>
+          <div class="bar me" role="progressbar" aria-label="Tu vida"><i></i></div>
+          <div id="beads" aria-hidden="true"></div>
         </div>
         <div id="slots"></div>
       </div>

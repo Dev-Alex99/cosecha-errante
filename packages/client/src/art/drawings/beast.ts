@@ -1,5 +1,4 @@
 import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
-import { BUD, FLOWER, STALK } from '../badge.ts';
 import { noise } from '../pixels.ts';
 import { INK, RAMPS, type Ramp } from '../palette.ts';
 import { PETALS, around, blossom, burst, wave } from '../parts.ts';
@@ -460,10 +459,6 @@ export default {
       outline: false,
       body: [0.3, 0.55, 0.8, 1.1, 1].map(crown),
     },
-    /** On the bar of its food: over this it is content, and the flower opens. */
-    badge: { ticks: 1, outline: false, body: blank().stamp(FLOWER, STALK, X, Y).contour(INK) },
-    /** While it is not. */
-    bud: { ticks: 1, outline: false, body: blank().stamp(BUD, STALK, X, Y).contour(INK) },
     /** It has eaten and sets off again: it lifts its head and says so. */
     go: clip(
       [

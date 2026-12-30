@@ -72,7 +72,7 @@ const teamsWinning = (wins: Partial<Record<StrategyName, number[]>>): Team[] =>
 
 describe('the balance report', () => {
   // With five, chance alone still explains that none is won.
-  const idleGames = { games: 6, strategies: ['medio'], act: false } as const;
+  const idleGames = { games: 6, strategies: ['medio', 'aLoMismo'], act: false } as const;
   let idle: Team[] = [];
   beforeAll(async () => {
     idle = await playAll({ ...idleGames, workers: 1 });
@@ -80,21 +80,24 @@ describe('the balance report', () => {
 
   it('fails when nobody plays: the beast falls and the bands say so', () => {
     const failed = judge(idle, BANDS).filter((r) => !r.ok);
+    const of = (strategy: StrategyName, players: number) =>
+      failed.filter((r) => r.strategy === strategy && r.players === players).map((r) => r.metric);
     for (const players of [1, 2, 3, 4])
-      expect(failed.filter((r) => r.players === players).map((r) => r.metric)).toEqual(
-        expect.arrayContaining(['victorias', 'segundos', 'vidaBestia', 'bajas']),
-      );
+      expect(of('medio', players)).toEqual(expect.arrayContaining(['victorias', 'segundos', 'vidaBestia', 'bajas']));
+    for (const players of [2, 3, 4]) expect(of('aLoMismo', players)).toEqual(['victorias']);
   });
 
   it('judges every metric by its band, on both sides, and only those with a band', () => {
     const teams = teamsWinning({ medio: [100, 100, 100, 100], madura: [0, 0, 0, 0] });
     const verdict = (band: readonly [number, number]) => {
-      const bands: Bands = [
-        { segundos: band, vidaBestia: band, bajas: band, despertadas: band, caidas: band },
-        { victorias: [0, 80] },
-        {},
-        {},
-      ];
+      const bands: Bands = {
+        medio: [
+          { segundos: band, vidaBestia: band, bajas: band, despertadas: band, caidas: band },
+          { victorias: [0, 80] },
+          {},
+          {},
+        ],
+      };
       return judge(teams, bands)
         .filter((r) => !r.ok)
         .map((r) => `${r.players} ${r.metric}`)

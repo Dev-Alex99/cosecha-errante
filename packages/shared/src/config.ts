@@ -41,7 +41,7 @@ export const BEAST = {
   foodMax: 100,
   foodStart: 65,
   /** With 1, 2, 3 and 4 players who are there. More hands grow more, and they must not have food to spare. */
-  foodPerSec: [2, 2.7, 3.2, 3.6],
+  foodPerSec: [2, 3.2, 4, 4.8],
   starvingHpPerSec: 2,
   /** Por encima de esto camina más rápido. */
   wellFed: 70,
@@ -135,10 +135,9 @@ export const PLOTS: readonly { x: number; y: number }[] = [
   [-4, -104],
   [-4, 104],
   [-172, 2],
-  [164, 40],
 ].flatMap(([x, y]) => [-24, 0, 24].map((dx) => ({ x: x + dx, y })));
 /** Plots there are once 1, 2, 3 or 4 players have been there at the same time. Whole beds, and those stay. */
-export const PLOTS_OPEN: readonly number[] = [12, 18, 21, 24];
+export const PLOTS_OPEN: readonly number[] = [12, 15, 18, 21];
 
 export const Stage = { Empty: 0, Dry: 1, Growing: 2, Ripe: 3, Restless: 4 } as const;
 

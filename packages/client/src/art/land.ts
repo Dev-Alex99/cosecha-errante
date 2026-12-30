@@ -108,7 +108,6 @@ export const TRAILS: readonly (readonly [x0: number, y0: number, x1: number, y1:
   [0, -74, 0, -92],
   [0, 74, 0, 92],
   [-30, 3, -138, 3],
-  [164, 3, 164, 28],
 ];
 const NEW_BEDS = (PLOTS.length - PLOTS_OPEN[0]) / BED_PLOTS;
 /** Steps in which a path is trodden. */

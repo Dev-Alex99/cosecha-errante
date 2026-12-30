@@ -10,6 +10,7 @@ import {
   Nest,
   PLOTS,
   Stage,
+  sec,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -19,13 +20,101 @@ import {
 /** Whether it is a nest that still has everything inside. */
 export const canBeBroken = ({ kind, state }: Enemy): boolean => kind === Nest.Nest && state === 'shut';
 
+/** What a beginner has in mind, until the next time they look at the farm. */
+interface Mind {
+  /** Tick of the next look. */
+  next: number;
+  /** 2 when the bar of the food blinks, 1 when there is room for a good meal. */
+  hungry: number;
+  siege: boolean;
+  /** The one they are going to, or -1. */
+  plot: number;
+}
+
+/** Ticks between two looks at the farm: in the middle, whatever they were going for may be done already. */
+const LOOK = sec(1.5);
+/** After doing something themselves they look for the next thing sooner. */
+const NEXT = sec(0.5);
+
+/**
+ * People in their first game, who neither talk nor share anything out. What they do worse than `botInput` alone:
+ * - each one goes for the closest thing to do. They see where the others are but not where they are going, so two often
+ *   go for the same plant, or for the mouth, and one has walked for nothing;
+ * - they only notice that a plant is about to wake up when it is close, so others do;
+ * - all of them go to the heart when it is bitten, and nobody is left on the farm;
+ * - they notice all that late, and aim worse.
+ */
+export class Beginners {
+  private readonly minds = new Map<number, Mind>();
+
+  input(w: World, p: Player, seq: number): PlayerInput {
+    let mind = this.minds.get(p.id);
+    // Each one looks at their own moment.
+    if (!mind) this.minds.set(p.id, (mind = { next: w.tick + p.id * 13, hungry: 0, siege: false, plot: -1 }));
+    if (w.tick >= mind.next) {
+      const units = w.stock.reduce((a, b) => a + b);
+      mind.next = w.tick + LOOK;
+      const fed = isTaken(w, p, MOUTH.x, MOUTH.y, MOUTH.r);
+      mind.hungry = fed ? 0 : w.food < 20 && units > 0 ? 2 : w.food < BEAST.foodMax - 30 && units > 2 ? 1 : 0;
+      mind.siege = isBitten(w);
+      mind.plot = toDo(w, p, true);
+    }
+    const input = botInput(w, p, seq, 30, mind);
+    if (input.buttons & Btn.Interact) mind.next = Math.min(mind.next, w.tick + NEXT);
+    return input;
+  }
+}
+
+/** How far a beginner notices that a plant is about to wake up. */
+const NOTICES = 90;
+
+/** Whether something bites the heart. */
+const isBitten = (w: World): boolean => w.enemies.some((e) => Math.abs(e.x) < 45 && Math.hypot(e.x, e.y) < 45);
+
+/** Whether somebody else is already there. */
+function isTaken(w: World, p: Player, x: number, y: number, r: number): boolean {
+  for (const o of w.players.values())
+    if (o !== p && !o.absent && Math.hypot(o.mover.x - x, o.mover.y - y) < r) return true;
+  return false;
+}
+
+/** The plot to go to, or -1. Without talking, each one keeps to some of them; a beginner, to none. */
+function toDo(w: World, p: Player, beginner: boolean): number {
+  const { x, y } = p.mover;
+  let turn = 0;
+  for (const id of w.players.keys()) {
+    if (id === p.id) break;
+    turn++;
+  }
+  let planted = 0;
+  for (const plot of w.plots) if (plot.stage !== Stage.Empty) planted++;
+  let best = -1,
+    score = Infinity;
+  for (let i = 0; i < w.plots.length; i++) {
+    const s = w.plots[i].stage;
+    if (s === Stage.Ripe && w.room() === 0) continue;
+    // One person cannot look after them all.
+    if (s === Stage.Empty && planted >= 8 * w.players.size) continue;
+    if (s === Stage.Growing || (!beginner && i % w.players.size !== turn)) continue;
+    if (beginner && isTaken(w, p, PLOTS[i].x, PLOTS[i].y, 16)) continue;
+    const d = Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
+    let pr = s === Stage.Restless ? 0 : s === Stage.Ripe ? 60 : s === Stage.Dry ? 90 : 140;
+    // Nobody measures: a beginner takes one or another that looks close, or the one that blinks if it is by their side.
+    if (beginner) pr = s === Stage.Restless && d < NOTICES ? 0 : 40 + ((w.tick * 31 + p.id * 977 + i * 613) % 97);
+    const v = pr + d;
+    if (v < score) {
+      score = v;
+      best = i;
+    }
+  }
+  return best;
+}
+
 /**
  * Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. Without talking,
- * each one keeps to some of the plots, and the first one feeds the beast. With `same`, not even that: each one does what
- * they would do alone, so all of them go for the same plant, for the mouth and for the heart. It is the closest to people
- * in their first game.
+ * each one keeps to some of the plots, the first one feeds the beast and half of them defend the heart.
  */
-export function botInput(w: World, p: Player, seq: number, reaction: number, same = false): PlayerInput {
+export function botInput(w: World, p: Player, seq: number, reaction: number, mind: Mind | null = null): PlayerInput {
   const { x, y } = p.mover;
   const input: PlayerInput = { seq, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: p.crop };
   const go = (tx: number, ty: number, stop = 6): boolean => {
@@ -50,8 +139,9 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, sam
   }
   if (foe) {
     // Error de puntería, para no simular a un jugador perfecto.
-    input.ax = Math.round(foe.x + Math.sin(w.tick * 0.31 + p.id) * 9);
-    input.ay = Math.round(foe.y + Math.cos(w.tick * 0.23 + p.id) * 9);
+    const miss = mind ? 14 : 9;
+    input.ax = Math.round(foe.x + Math.sin(w.tick * 0.31 + p.id) * miss);
+    input.ay = Math.round(foe.y + Math.cos(w.tick * 0.23 + p.id) * miss);
     input.buttons |= Btn.Fire;
     // With the store full, it shoots at anything: whatever else it harvests would fall to the ground.
     const worth = ENEMIES[foe.kind].hp > 25 || w.room() === 0;
@@ -79,21 +169,13 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, sam
     if (w.stock[input.crop] > 0) input.buttons |= Btn.Use;
   }
 
-  // Whole games are played in many tests: here a loop takes a tenth of what spreading a list of four does.
-  let turn = 0,
-    place = 0,
-    feeder = true;
-  for (const id of w.players.keys()) {
-    if (id === p.id) turn = place;
-    if (id < p.id && !same) feeder = false;
-    place++;
-  }
+  let feeder = true;
+  if (!mind) for (const id of w.players.keys()) if (id < p.id) feeder = false;
   const foodStock = CROPS.map((c, i) => c.food * w.stock[i]);
   const units = w.stock.reduce((a, b) => a + b);
   const feed = (): PlayerInput => {
     input.buttons &= ~Btn.Use;
     input.crop = foodStock.indexOf(Math.max(...foodStock));
-    // It knows what each one is for, but not when it is worth it nor what is left for the night.
     // It knows what each one is for, but it does not look at what the coming night will need.
     if (w.beastHp < BEAST.hp / 2 && w.stock[Crop.Pumpkin] > 0) input.crop = Crop.Pumpkin;
     else if (w.food >= 20 && w.haste === 0 && w.stock[Crop.Chili] > 2) input.crop = Crop.Chili;
@@ -101,10 +183,10 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, sam
     return input;
   };
   // The bar of the food blinks in red: nothing else matters more.
-  if (feeder && w.food < 20 && units > 0) return feed();
+  if (units > 0 && (mind ? mind.hungry === 2 : feeder && w.food < 20)) return feed();
 
   // Si muerden el corazón, defenderlo va antes que la granja (la mitad del equipo acude).
-  if ((same || p.id % 2 === 0) && w.enemies.some((e) => Math.abs(e.x) < 45 && Math.hypot(e.x, e.y) < 45)) {
+  if (mind ? mind.siege : p.id % 2 === 0 && isBitten(w)) {
     go(0, 0, 75);
     return input;
   }
@@ -115,7 +197,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, sam
       return input;
     }
 
-  if (feeder && w.food < BEAST.foodMax - 30 && units > 2) return feed();
+  if (mind ? mind.hungry > 0 && units > 0 : feeder && w.food < BEAST.foodMax - 30 && units > 2) return feed();
 
   const loose = w.room() > 0 ? w.pickups.find((k) => Math.hypot(k.x - x, k.y - y) < 80) : undefined;
   if (loose) {
@@ -123,23 +205,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, sam
     return input;
   }
 
-  let planted = 0;
-  for (const plot of w.plots) if (plot.stage !== Stage.Empty) planted++;
-  let best = -1,
-    score = Infinity;
-  for (let i = 0; i < w.plots.length; i++) {
-    const s = w.plots[i].stage;
-    if (s === Stage.Ripe && w.room() === 0) continue;
-    // One person cannot look after them all.
-    if (s === Stage.Empty && planted >= 8 * (same ? 1 : w.players.size)) continue;
-    if (s === Stage.Growing || (!same && i % w.players.size !== turn)) continue;
-    const pr = s === Stage.Restless ? 0 : s === Stage.Ripe ? 60 : s === Stage.Dry ? 90 : 140;
-    const v = pr + Math.hypot(PLOTS[i].x - x, PLOTS[i].y - y);
-    if (v < score) {
-      score = v;
-      best = i;
-    }
-  }
+  const best = mind ? mind.plot : toDo(w, p, false);
   if (best >= 0) {
     if (w.plots[best].stage === Stage.Empty) input.crop = best % CROPS.length;
     if (go(PLOTS[best].x, PLOTS[best].y)) input.buttons |= Btn.Interact;

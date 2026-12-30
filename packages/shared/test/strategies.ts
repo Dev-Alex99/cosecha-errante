@@ -83,6 +83,6 @@ export const STRATEGIES = {
 
 export type StrategyName = keyof typeof STRATEGIES;
 
-/** Whether a team of that size can play it: alone, whoever leaves stops the game, and nobody does the same. */
+/** Whether a team of that size can play it: alone, whoever leaves stops the game. */
 export const suits = (strategy: Strategy, players: number): boolean =>
-  players > 1 || (strategy.uncoordinated !== 'same' && (strategy.away === undefined || strategy.away === 'all'));
+  players > 1 || strategy.away === undefined || strategy.away === 'all';

@@ -82,6 +82,29 @@ describe('the way between the beast and the village', () => {
     }
   });
 
+  it('the bots get to every door they work at and back to the shell, also from the other side of the fountain', () => {
+    const stats = computeStats([]),
+      shell = { x: WAY.from.x - 60, y: WAY.from.y };
+    /** How far from there they are after 12 seconds of going. */
+    const left = (from: Point, to: Point): number => {
+      const m = createMover(from.x, from.y);
+      for (let seq = 0; seq < sec(12); seq++) {
+        const next = wayTo(m, to),
+          d = Math.hypot(next.x - m.x, next.y - m.y) || 1;
+        const [mx, my] = [((next.x - m.x) / d) * 127, ((next.y - m.y) / d) * 127];
+        stepMover(m, { seq, mx, my, ax: 0, ay: 0, buttons: 0, crop: 0 }, stats, false, true);
+      }
+      return Math.hypot(m.x - to.x, m.y - to.y);
+    };
+    const raisable = Object.values(BUILDINGS).filter(({ levels }) => levels.length > 0);
+    expect(raisable.length).toBeGreaterThan(1);
+    for (const { name, at } of raisable) {
+      expect([name, left(shell, at) < 8]).toEqual([name, true]);
+      expect([name, left(at, shell) < 8]).toEqual([name, true]);
+      expect([name, left(at, DOOR) < 8, left(DOOR, at) < 8]).toEqual([name, true, true]);
+    }
+  });
+
   it('whoever keeps walking to the right finds it from most of the shell, and to the left, from most of the village', () => {
     const stats = computeStats([]);
     /** Where they are after walking that way for so long, with nothing else pressed. */

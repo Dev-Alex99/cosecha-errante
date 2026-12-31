@@ -1,6 +1,8 @@
 import type { Difficulty } from './config.ts';
 import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import { Phase } from './entities.ts';
+import { biomeOn } from './systems/biomes.ts';
+import { isLastStretch } from './systems/stretches.ts';
 import type { World } from './world.ts';
 
 /**
@@ -15,6 +17,8 @@ export interface RunState {
   since: number;
   /** Where the beast walks in it: its rule is another one in each place. */
   biome: BiomeId;
+  /** The one beyond the next pass, so that it is there when the beast crosses it. Null in the last stretch. */
+  ahead: BiomeId | null;
   /** The player who can change the difficulty while nobody plays. */
   leader: number;
   /** Collected by the team: `SAP` says what each amount opens. */
@@ -44,6 +48,7 @@ export function runState(w: World, leader: number): RunState {
     stretch: w.stretch,
     since: w.since,
     biome: w.biome,
+    ahead: isLastStretch(w) ? null : biomeOn(w.route, w.seed, w.stretch + 1),
     leader,
     sap: w.sap,
     boons: w.boons,

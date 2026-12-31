@@ -3,7 +3,6 @@ import {
   Deed,
   Leg,
   Phase,
-  TICK_RATE,
   helps,
   type BiomeId,
   type CropKind,
@@ -15,7 +14,6 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { SWALLOWS, type Mood } from '../entities/beast.ts';
-import { ONWARD } from '../entities/pass.ts';
 
 /** The moment that is drawn: between two snapshots, from 0 (`a`) to 1 (`b`). */
 export interface Moment {
@@ -66,8 +64,11 @@ export interface FrameData extends Moment {
   plots: readonly PlotView[];
   /** The plot they can reach, or -1. */
   hintPlot: number;
-  /** Where the beast walks. */
+  /** Where the beast walks, and where it will after the next pass. */
   biome: BiomeId;
+  ahead: BiomeId | null;
+  /** Which part of the journey this is, from 0. */
+  stretch: number;
   /**
    * The first frame of another game, or of another connection: it does not follow from the one before. Whoever draws has
    * no other way to know. That the beast is further back on its way does not say so.
@@ -87,6 +88,8 @@ export const createFrame = (moment: Moment, plots: readonly PlotView[], biome: B
   plots,
   hintPlot: -1,
   biome,
+  ahead: null,
+  stretch: 0,
   anew: true,
 });
 
@@ -163,42 +166,6 @@ export function helpedBy({ b }: Moment, helper: PlayerView, x: number, y: number
     if (p.downed && !p.absent && helps(helper, at, p)) return p;
   }
   return undefined;
-}
-
-/** Ticks from one step of the beast to the next, at its usual pace. */
-const BEAST_STRIDE = (Math.PI / 1.7) * TICK_RATE;
-
-/** Those of the whole journey, if it did not slow down. */
-const JOURNEY = (BEAST.journey * TICK_RATE) / BEAST_STRIDE;
-/** The last ones, in which it slows down until it stops. */
-const BRAKES = 2;
-/** What it does not walk because of it. */
-const SHORT = BRAKES / 2;
-
-/** Steps the beast has taken by then, with decimals. Two of its feet touch the ground at each whole one. */
-export function stepsAt({ a, b, t }: Moment): number {
-  const left = (1 - lerp(a.progress, b.progress, t)) * JOURNEY;
-  return JOURNEY - (left < BRAKES ? left ** 2 / (2 * BRAKES) + SHORT : left);
-}
-/** The same at the pass. */
-export const ARRIVED = JOURNEY - SHORT;
-
-/** The steps that it takes past the end, once the last night is over. Nobody counts them but whoever looks. */
-export class Onward {
-  steps = 0;
-  private since = 0;
-
-  /** Whether it has already set off. */
-  get walks(): boolean {
-    return this.since > ONWARD.from;
-  }
-
-  pass({ phase }: Snapshot, seconds: number): number {
-    if (phase !== Phase.Won) return (this.since = this.steps = 0);
-    this.since += seconds;
-    const part = Math.max(0, Math.min(1, (this.since - ONWARD.from) / ONWARD.eases));
-    return (this.steps += (part * seconds * TICK_RATE) / BEAST_STRIDE);
-  }
 }
 
 /** Food under which it looks for something to eat. */

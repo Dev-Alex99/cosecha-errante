@@ -132,7 +132,7 @@ it('de la savia dice cuánta falta para la próxima mejora, y mientras espera un
 });
 
 it('el reloj dice qué falta: en el paso, la última noche, y en ella, para ganar', () => {
-  const at = (change: Partial<Snapshot>): string =>
+  const at = (change: Partial<Snapshot>, last = false): string =>
     clockText(
       {
         phase: Phase.Playing,
@@ -144,6 +144,7 @@ it('el reloj dice qué falta: en el paso, la última noche, y en ella, para gana
         ...change,
       } as Snapshot,
       20,
+      last,
     );
   expect(at({})).toBe('Día 3 · anochece en 20s');
   expect(at({ night: true })).toBe('Noche 3 · amanece en 20s');
@@ -151,9 +152,11 @@ it('el reloj dice qué falta: en el paso, la última noche, y en ella, para gana
   expect(at({ leg: Leg.Pass })).toBe('En el paso · la última noche en 20s');
   // Whoever gets there at night does not win at that dawn.
   expect(at({ leg: Leg.Pass, night: true })).toBe('Noche 3 · amanece en 20s');
-  expect(at({ leg: Leg.LastNight, night: true })).toBe('Última noche · ganas en 20s');
+  expect(at({ leg: Leg.LastNight, night: true })).toBe('Última noche · amanece en 20s');
+  // That of the last stretch.
+  expect(at({ leg: Leg.LastNight, night: true }, true)).toBe('Última noche · ganas en 20s');
   // There is nowhere to walk to.
-  expect(at({ leg: Leg.LastNight, night: true, food: 0 })).toBe('¡Tiene hambre! · ganas en 20s');
+  expect(at({ leg: Leg.LastNight, night: true, food: 0 }, true)).toBe('¡Tiene hambre! · ganas en 20s');
   expect(at({ leg: Leg.Pass, food: 0 })).toBe('¡La bestia tiene hambre!');
   const enemies = new Map([[1, { kind: EnemyKind.NestQueen }]]) as unknown as Snapshot['enemies'];
   const late = clockText({ phase: Phase.Playing, food: 50, leg: Leg.LastNight, night: true, enemies } as Snapshot, 0);
@@ -164,8 +167,12 @@ it('el reloj dice qué falta: en el paso, la última noche, y en ella, para gana
 
 it('al perder dice hasta dónde se llegó', () => {
   const s = { leg: Leg.Road, progress: 0.426, day: 2 } as Snapshot;
-  expect(lostText(s, true)).toBe('Llegaste al 43% del camino, día 2.');
-  expect(lostText({ ...s, leg: Leg.Pass, day: 4 }, false)).toBe('Llegaron al paso, el día 4. Faltaba la última noche.');
-  expect(lostText({ ...s, leg: Leg.LastNight, day: 4 }, true)).toContain('cayó en la última noche, la 4');
+  expect(lostText(s, true)).toBe('Llegaste a la etapa 1 de 3 y al 43% de su camino, el día 2.');
+  expect(lostText({ ...s, leg: Leg.Pass, day: 6 }, false, 1)).toBe(
+    'Llegaron a la etapa 2 de 3 y hasta su paso, el día 6. Faltaba la última noche.',
+  );
+  const nights = [1, 2].map((stretch) => lostText({ ...s, leg: Leg.LastNight, day: 9 }, true, stretch));
+  expect(nights[0]).toBe('Llegaste a la etapa 2 de 3, y cayó en su última noche, la 9.');
+  expect(nights[1]).toContain('Faltó muy poco');
   expect(lostText(null, true)).toBe('');
 });

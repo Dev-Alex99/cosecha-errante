@@ -8,6 +8,7 @@ import {
   NIGHT_TICKS,
   Phase,
   SAP,
+  STRETCHES,
   TICK_RATE,
   UPGRADES,
   untilNightfall,
@@ -20,7 +21,7 @@ import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import type { ScreenMoment } from './entities/screen.ts';
-import { Beads, Blossom, LeafBar, RootBar, Trip } from './growth/limbs.ts';
+import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip } from './growth/limbs.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import type { Title } from './growth/title.ts';
 import { councilText, type Council } from './council.ts';
@@ -57,6 +58,8 @@ export function* growLimbs() {
   yield;
   const trip = new Trip($('#route'), $('#route i'), $('#route em'), $('#route b'));
   yield;
+  const stretches = new Stretches($('#stages'));
+  yield;
   const mine = new LeafBar($('.bar.me i'));
   yield;
   const beads = new Beads($('#beads'));
@@ -64,7 +67,7 @@ export function* growLimbs() {
   const content = new Blossom($('#content'), 2.6, 6.5, PINK, 5),
     fast = new Blossom($('#fast'), 2.6, 6.5, GOLD, 8);
   yield;
-  return { life, food, trip, mine, beads, content, fast };
+  return { life, food, trip, stretches, mine, beads, content, fast };
 }
 type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> ? All : never;
 
@@ -150,8 +153,8 @@ export class Hud {
     });
   }
 
-  /** `tight`: something does not fit in the store, which holds up to `barn`. See `isTight`. */
-  update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean, barn: number): void {
+  /** `tight`: something does not fit in the store, which holds up to `barn`. See `isTight`. `stretch`: which part of the journey it is. */
+  update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean, barn: number, stretch = 0): void {
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, {
       steps: 200,
@@ -196,6 +199,11 @@ export class Hud {
       this.limbs.trip.setLeg(v);
       if (before !== undefined && v > 0) mark('leg', $('#route'));
     });
+    this.set('stretch', won ? STRETCHES : stretch, (v, before) => {
+      this.limbs.stretches.set(v);
+      if (before !== undefined && v > before) mark('stretch', $('#stages'));
+    });
+    this.text('#stages span', `Etapa ${stretch + 1} de ${STRETCHES}`);
     this.set('route', Math.round(part * 200) / 2, (v) => {
       this.limbs.trip.set(v / 100);
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));
@@ -216,7 +224,7 @@ export class Hud {
       this.limbs.trip.arrive(v);
     });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
-    this.text('#clock', clockText(s, left));
+    this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
     this.text('#hint', hint);
     const alarm = alarmText(s);
     this.text('#alarm', alarm);

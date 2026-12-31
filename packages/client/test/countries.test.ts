@@ -6,12 +6,17 @@ import { ANNEX, SHELL_PICTURE, TILE } from '../src/art/biomes/places.ts';
 import type { Order, Painted } from '../src/art/biomes/worker.ts';
 import { blank } from '../src/art/pixels.ts';
 import { RETRIES } from '../src/download.ts';
-import { Countries, stampsOf } from '../src/render/countries.ts';
+import { Countries, LINGERS, stampsOf } from '../src/render/countries.ts';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
 
-const { Forest } = Biome;
+const { Forest, Volcano, Ice } = Biome;
 const stamp = { picture: blank(1, 1), left: 0, top: 0 };
-const assets = { add: () => ({}) as TextureSource, stamps: () => [stamp, stamp] } as unknown as Assets;
+const dropped: unknown[] = [];
+const assets = {
+  add: () => ({}) as TextureSource,
+  drop: (source: TextureSource) => void dropped.push(source),
+  stamps: () => [stamp, stamp],
+} as unknown as Assets;
 const painted = (order: Order): Painted => ({
   biome: order.biome,
   land: blank(TILE, TILE),
@@ -127,6 +132,35 @@ it('lo que se dio por perdido se vuelve a pedir cuando la partida lo dice', asyn
   void countries.load();
   await vi.advanceTimersByTimeAsync(200);
   expect(countries.get(Forest)).not.toBeNull();
+});
+
+it('la etapa que viene se trae después de la de ahora, y la que quedó atrás se suelta', async () => {
+  const countries = shop();
+  countries.want(Forest, Volcano);
+  await vi.runAllTimersAsync();
+  expect(done.filter((one) => one.startsWith('load'))).toEqual(['load forest', 'load volcano']);
+  const { land, shell } = countries.get(Forest)!;
+  const here = (): boolean[] => [Forest, Volcano].map((id) => countries.get(id) !== null);
+  // It crosses to the next one, which knows nothing of the one after.
+  countries.tidy(100, Forest, Forest);
+  countries.want(Volcano);
+  countries.tidy(200, Forest, Volcano);
+  countries.tidy(200 + LINGERS, Volcano, Volcano);
+  expect(here()).toEqual([true, true]);
+  dropped.length = 0;
+  countries.tidy(200.1 + LINGERS, Volcano, Volcano);
+  expect(here()).toEqual([false, true]);
+  expect([land.destroyed, shell.destroyed, dropped.length]).toEqual([true, true, 1]);
+  expect(countries.airs()).toHaveLength(1);
+  // What is wanted stays, though it is not on the screen yet.
+  for (const time of [1e3, 2e3, 3e3]) countries.tidy(time, null, null);
+  expect(here()).toEqual([false, true]);
+  // Another journey starts where the first one did.
+  countries.want(Volcano, Forest);
+  await vi.runAllTimersAsync();
+  expect(here()).toEqual([true, true]);
+  expect(countries.get(Forest)!.land.destroyed).toBe(false);
+  expect(countries.get(Ice)).toBeNull();
 });
 
 it('lo que crece en el caparazón es lo que dice su ficha', () => {

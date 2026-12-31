@@ -49,6 +49,21 @@ describe('de un bioma a otro', () => {
     expect([crossing.at(-300), crossing.at(300)]).toEqual([Ice, Ice]);
   });
 
+  it('al abrirse un paso entra con la luz: más deprisa que andando, y espera a la bestia mientras mira el sol', () => {
+    const { crossing, step, cross, at } = road(Forest, Ice);
+    at(Forest);
+    crossing.opens = true;
+    step(Ice);
+    expect(crossing.walks).toBe(true);
+    const { border } = crossing;
+    crossing.step(0, 0, Ice, EDGE, false, () => true);
+    expect(crossing.border).toBe(border);
+    crossing.opens = false;
+    const { seconds } = cross(Ice);
+    expect(seconds).toBeGreaterThan(9);
+    expect(seconds).toBeLessThan(18);
+  });
+
   it('no se quita hasta que todo el caparazón ha cambiado y ha salido de la pantalla', () => {
     for (const edge of [EDGE, 900]) {
       const { crossing, step, at } = road(Forest, Ice);

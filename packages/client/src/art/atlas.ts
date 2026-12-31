@@ -50,6 +50,8 @@ export interface ClipArt {
 export interface Assets {
   /** One more pack is here. Returns what the graphics card needs of it. */
   add(pack: Pack): TextureSource;
+  /** Its drawings are no longer needed. Nothing that is on the screen may be one of them. */
+  drop(source: TextureSource): void;
   /** Of a clip, how it starts. Nothing if it has not arrived. */
   sprite(name: SpriteName | ClipName): Texture;
   /** For the interface. Null for a clip whose pack has not arrived. */
@@ -288,9 +290,17 @@ export function buildAssets(first: Pack): Assets {
   };
   add(first);
   const clip = (name: ClipName): ClipArt => clips.get(name) ?? NOTHING;
+  const drop = (gone: TextureSource): void => {
+    for (const [name, { layers }] of clips) {
+      if (!Object.values(layers).some((frames) => frames.some((frame) => frame?.texture.source === gone))) continue;
+      for (const all of [clips, sheets, textures]) all.delete(name);
+    }
+    gone.destroy();
+  };
 
   return {
     add,
+    drop,
     sprite: (n) => textures.get(n) ?? Texture.EMPTY,
     image(name) {
       const sheet = sheets.get(name);

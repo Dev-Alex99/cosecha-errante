@@ -10,6 +10,7 @@ import {
   PICKUP,
   Phase,
   SAP,
+  STRETCHES,
   Stage,
   TICK_RATE,
   roomIn,
@@ -119,12 +120,13 @@ export function nestText(
 }
 
 /** How far they got, once it is lost. */
-export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, solo: boolean): string {
-  const got = solo ? 'Llegaste' : 'Llegaron';
+export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, solo: boolean, stretch = 0): string {
+  const got = `${solo ? 'Llegaste' : 'Llegaron'} a la etapa ${stretch + 1} de ${STRETCHES}`;
   if (!s) return '';
-  if (s.leg === Leg.LastNight) return `${got} al paso y cayó en la última noche, la ${s.day}. Faltó muy poco.`;
-  if (s.leg === Leg.Pass) return `${got} al paso, el día ${s.day}. Faltaba la última noche.`;
-  return `${got} al ${Math.round(s.progress * 100)}% del camino, día ${s.day}.`;
+  if (s.leg === Leg.LastNight)
+    return `${got}, y cayó en su última noche, la ${s.day}.${stretch === STRETCHES - 1 ? ' Faltó muy poco.' : ''}`;
+  if (s.leg === Leg.Pass) return `${got} y hasta su paso, el día ${s.day}. Faltaba la última noche.`;
+  return `${got} y al ${Math.round(s.progress * 100)}% de su camino, el día ${s.day}.`;
 }
 
 /** Whoever has to fall before the last night ends. With several, the first one that came. */
@@ -133,8 +135,8 @@ export function bossOf({ enemies }: Pick<Snapshot, 'enemies'>): EnemyView | null
   return null;
 }
 
-/** What there is until the sun comes up or goes down, and what that means. `left`: in seconds. */
-export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, left: number): string {
+/** What there is until the sun comes up or goes down, and what that means. `left`: in seconds. `last`: there is no other stretch. */
+export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, left: number, last = false): string {
   if (phase === Phase.Won) return '¡Amaneció!';
   if (food <= 0 && leg === Leg.Road) return '¡La bestia no camina: tiene hambre!';
   // What is left matters more than ever: the bar of the food already says the rest.
@@ -143,7 +145,7 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
       name = boss && ENEMY_CARDS[boss.kind].words?.name;
     // The night should be over: from then on, each of its bites is worse than the last.
     const until = !name
-      ? `ganas en ${left}s`
+      ? `${last ? 'ganas' : 'amanece'} en ${left}s`
       : left > 0
         ? `amanece cuando caiga ${name}`
         : `¡${name} muerde cada vez más fuerte!`;
@@ -154,9 +156,9 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
   return `${night ? 'Noche' : 'Día'} ${day} · ${night ? 'amanece' : 'anochece'} en ${left}s`;
 }
 
-/** Where the beast walks that day and what is another way there. */
-export const biomeNews = (biome: BiomeId, day: number): News => [
-  `Día ${day}: ${BIOMES[biome].rule ?? 'las plantas crecen como siempre'}`,
+/** In which part of the journey the beast is, where it walks and what is another way there. */
+export const biomeNews = (biome: BiomeId, stretch: number): News => [
+  `Etapa ${stretch + 1} de ${STRETCHES}: ${BIOMES[biome].rule ?? 'las plantas crecen como siempre'}`,
   5,
   BIOMES[biome].name,
 ];

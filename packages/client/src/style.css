@@ -459,6 +459,33 @@ input[type='range'] {
 #route:is(.arrives, .won) b {
   filter: drop-shadow(0 0 5px var(--gold));
 }
+/* A bud for each part of the journey: those that are over are in flower. */
+#stages {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+#stages span {
+  order: -1;
+}
+#stages b {
+  display: grid;
+  place-items: center;
+  width: calc(9 * var(--px));
+  height: calc(9 * var(--px));
+  opacity: 0.55;
+}
+#stages b > * {
+  grid-area: 1 / 1;
+}
+#stages b.on {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px var(--gold));
+}
+#stages b:has(~ .on),
+#stages:not(:has(.on)) b {
+  opacity: 1;
+}
 #clock {
   justify-self: stretch;
   text-wrap: balance;

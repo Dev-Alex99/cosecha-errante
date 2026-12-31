@@ -23,6 +23,8 @@ export interface Country extends Ground {
   air: Ambience;
 }
 
+/** Seconds that one stays after the last time it was seen: something of it may still be flying. */
+export const LINGERS = 10;
 /** Ms. A frame, even on a slow screen. */
 const BREATHER = 30;
 
@@ -63,16 +65,20 @@ interface Means {
 
 /**
  * The biomes of this game: each one is brought, painted and sent to the graphics card when the beast is to walk there.
- * Nobody waits for any of them, and one that has been seen stays for the next time.
+ * Nobody waits for any of them. The one that is left behind is let go: with its drawings, each one is many megabytes.
  */
 export class Countries {
   /** What everything that moves over a surface comes from. Empty until the first biome arrives. */
   readonly clouds = sourceOf({ width: 256, height: 256, data: new Uint8ClampedArray(256 * 256 * 4) });
   private readonly later: Later<BiomePack>;
   private readonly ready = new Map<BiomeId, Country>();
+  /** Those of `ready`, with the last time that each one was needed. */
+  private readonly seen: { id: BiomeId; at: number }[] = [];
   private wanted: readonly BiomePack[] = [];
-  /** Their drawings are here, and in the graphics card. If the rest fails, only the rest is tried again. */
-  private readonly drawn = new Set<BiomeId>();
+  private now: BiomeId | null = null;
+  private next: BiomeId | null = null;
+  /** The drawings that are in the graphics card. If the rest fails, only the rest is tried again. */
+  private readonly drawn = new Map<BiomeId, TextureSource>();
   private cloudy = false;
   /** Between one picture and the next that goes to the graphics card: each one, in a frame of its own. */
   breathe = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, BREATHER));
@@ -109,12 +115,36 @@ export class Countries {
     return [...this.ready.values()].map(({ air }) => air);
   }
 
-  /** The beast walks there now. It can be said in every frame. */
-  want(id: BiomeId): void {
-    const { pack } = BIOME_CARDS[id];
-    if (this.wanted[0] === pack) return;
-    this.wanted = [pack];
+  /** The beast walks there now, and later in `next`, if it is known. It can be said in every frame. */
+  want(id: BiomeId, next: BiomeId | null = null): void {
+    if (this.now === id && this.next === next) return;
+    this.now = id;
+    this.next = next;
+    this.wanted = (next === null ? [id] : [id, next]).map((one) => BIOME_CARDS[one].pack);
     void this.later.want(this.wanted);
+  }
+
+  /** Lets go of those that are neither wanted nor on the screen, where there are `behind` and `ahead`. In every frame. */
+  tidy(time: number, behind: BiomeId | null, ahead: BiomeId | null): void {
+    for (let i = this.seen.length - 1; i >= 0; i--) {
+      const one = this.seen[i],
+        { id } = one;
+      if (id === behind || id === ahead || id === this.now || id === this.next || one.at === -1) one.at = time;
+      else if (time - one.at > LINGERS) {
+        this.seen.splice(i, 1);
+        this.leave(id);
+      }
+    }
+  }
+
+  private leave(id: BiomeId): void {
+    const { land, shell } = this.ready.get(id)!;
+    this.ready.delete(id);
+    this.assets.drop(this.drawn.get(id)!);
+    this.drawn.delete(id);
+    for (const source of [land, shell]) source.destroy();
+    // If the beast comes back here, it is asked for again.
+    this.later.forget(BIOME_CARDS[id].pack);
   }
 
   /** Asks again for what was given up. Resolves once there is nothing else to wait for. */
@@ -126,8 +156,9 @@ export class Countries {
     const { assets, means } = this,
       card = BIOME_CARDS[id];
     if (!this.drawn.has(id)) {
-      means.send(assets.add(await means.load(pack, how)));
-      this.drawn.add(id);
+      const source = assets.add(await means.load(pack, how));
+      means.send(source);
+      this.drawn.set(id, source);
     }
     const { air: name, gain, meadow } = card.ambience;
     const order = { biome: id, stamps: stampsOf(card, assets), air: name };
@@ -145,6 +176,7 @@ export class Countries {
     const [ground, coat] = sources;
     const part = ({ at, width, height }: (typeof ANNEX)['leg' | 'tail']): Texture =>
       new Texture({ source: coat, frame: new Rectangle(at.x, at.y, width, height) });
+    this.seen.push({ id, at: -1 });
     this.ready.set(id, {
       card,
       land: ground,

@@ -41,6 +41,9 @@ export const GATE: readonly (readonly [x: number, y: number])[] = [
 export const CARVED_UP = 58;
 export const CARVED: Light = { radius: 70, color: 0xffdf90, night: 0.9, halo: 0.35, up: 0 };
 
+/** What flies from its suns when the way is free. */
+export const GILT = colour(RAMPS.straw[4]);
+
 export const PASS_CLIPS = {
   crag: 'pass.crag',
   gate: 'pass.gate',

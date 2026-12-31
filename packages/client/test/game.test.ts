@@ -387,6 +387,7 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
       stretch: 0,
       since: 1,
       biome: Biome.Forest,
+      ahead: null,
       leader: 0,
       sap: 0,
       boons: [],

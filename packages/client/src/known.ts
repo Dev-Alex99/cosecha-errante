@@ -60,6 +60,7 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
   return {
     ...run,
     biome: isBiome(run.biome) ? run.biome : Biome.Forest,
+    ahead: run.ahead !== null && isBiome(run.ahead) ? run.ahead : null,
     boons: run.boons.filter(isBoon),
     choice: run.choice.filter(isBoon),
     players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })),

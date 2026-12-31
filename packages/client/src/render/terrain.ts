@@ -35,7 +35,11 @@ export class Terrain {
     return (await compileApart(renderer, programs)) ? new Terrain(programs, clouds) : null;
   }
 
+  /** What every surface has, and what stands for the pictures of the meadow. */
+  private readonly clouds: TextureSource;
+
   private constructor(programs: readonly GlProgram[], clouds: TextureSource) {
+    this.clouds = clouds;
     const shared = new UniformGroup({
       uNow: { value: this.now, type: 'vec4<f32>' },
       uKinds: { value: this.kinds, type: 'vec2<i32>' },
@@ -61,14 +65,18 @@ export class Terrain {
     this.planes = Object.fromEntries(planes) as Record<Surface, Plane>;
   }
 
-  /** Behind the border, `behind`, and beyond it, `ahead`. What is not the meadow needs its pictures. */
+  /**
+   * Behind the border, `behind`, and beyond it, `ahead`. What is not the meadow needs its pictures. Those that were there
+   * before are let go, since they may be taken away from the graphics card.
+   */
   between(behind: Place, a: Ground | null, ahead: Place, b: Ground | null): void {
+    const { clouds } = this;
     this.kinds.set([behind ?? MEADOW, ahead ?? MEADOW]);
     for (const { shader } of Object.values(this.planes)) {
       if (!shader) continue;
       const { resources } = shader;
-      if (a) [resources.uLandA, resources.uShellA] = [a.land, a.shell];
-      if (b) [resources.uLandB, resources.uShellB] = [b.land, b.shell];
+      [resources.uLandA, resources.uShellA] = [a?.land ?? clouds, a?.shell ?? clouds];
+      [resources.uLandB, resources.uShellB] = [b?.land ?? clouds, b?.shell ?? clouds];
     }
   }
 

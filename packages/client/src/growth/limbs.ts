@@ -1,4 +1,4 @@
-import { BARN } from '@ce/shared';
+import { BARN, STRETCHES } from '@ce/shared';
 import { CROP_CARDS } from '../entities/index.ts';
 import { RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Point, type Tones } from './brush.ts';
@@ -131,6 +131,26 @@ export class Trip {
   }
   arrive(yes: boolean): void {
     this.goal.open(yes);
+  }
+}
+
+/** The parts of the journey, one bud each: those that are over are in flower. */
+export class Stretches {
+  private readonly buds: { el: HTMLElement; flower: Blossom }[];
+
+  constructor(box: HTMLElement) {
+    this.buds = Array.from({ length: STRETCHES }, () => {
+      const el = document.createElement('b');
+      box.append(el);
+      return { el, flower: new Blossom(el, 3.2, 6, GOLD, 8) };
+    });
+  }
+  /** `now`: the one where they are, from 0. With all of them over, the one after the last. */
+  set(now: number): void {
+    this.buds.forEach(({ el, flower }, i) => {
+      flower.open(i < now);
+      el.classList.toggle('on', i === now);
+    });
   }
 }
 

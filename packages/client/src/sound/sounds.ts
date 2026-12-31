@@ -95,6 +95,7 @@ export const SOUND_NAMES = [
   'spill',
   'nearPass',
   'arrivePass',
+  'passOpens',
   'lastNight',
   'assault',
   'onward',

@@ -1,5 +1,5 @@
 import type { Container, Renderer, Texture } from 'pixi.js';
-import type { BiomeId } from '@ce/shared';
+import { Biome, Leg, Phase, type BiomeId } from '@ce/shared';
 import { paintApart } from '../art/biomes/studio.ts';
 import { loadPack } from '../art/packs.ts';
 import type { BiomeCard } from '../entities/biomes/biome.ts';
@@ -38,13 +38,17 @@ function mix(out: Sky, from: Sky, to: Sky, part: number): void {
   out.seconds = from.seconds + (to.seconds - from.seconds) * part;
 }
 
+/** Where it will walk next: at the pass, that of the next stretch, and when the journey is over, where another starts. */
+const comes = ({ b: { phase, leg }, ahead }: FrameData): BiomeId | null =>
+  phase === Phase.Won || phase === Phase.Lost ? Biome.Forest : leg === Leg.Road ? null : ahead;
+
 /**
  * The biomes: the land, what stands on it, what settles on the shell, what is in the air and the colour of the sky. It
  * goes from one to another as their pictures arrive, and `crossing` says which one there is at each point.
  */
 export class Lands {
   readonly crossing = new Crossing();
-  readonly countries: Pick<Countries, 'get' | 'want'>;
+  readonly countries: Pick<Countries, 'get' | 'want' | 'tidy'>;
   private readonly props: Props;
   private readonly prints: Prints;
   private readonly air: Air;
@@ -107,12 +111,13 @@ export class Lands {
     const { crossing, countries, terrain } = this;
     if (!terrain) return false;
     const wanted = f ? f.biome : null;
-    if (wanted !== null) countries.want(wanted);
+    if (wanted !== null) countries.want(wanted, comes(f!));
     const edge = Math.abs(frame.x) + frame.width / 2;
     crossing.left = far;
-    if (!crossing.step(dt, gone, wanted, edge, unseen, this.isReady)) return false;
-    this.arrange();
-    return crossing.walks;
+    const changes = crossing.step(dt, gone, wanted, edge, unseen, this.isReady);
+    if (changes) this.arrange();
+    countries.tidy(this.scene.time, crossing.behind, crossing.ahead);
+    return changes && crossing.walks;
   }
 
   /** The sky between those of the two biomes. */

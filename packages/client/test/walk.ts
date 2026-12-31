@@ -27,7 +27,11 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
   const surfaces = { time: NaN };
   const draw = (_scroll: number, _border: number, time: number): void => void (surfaces.time = time);
   const terrain = { planes, between() {}, draw, tread() {} } as unknown as Terrain;
-  const countries = { get: (biome: BiomeId) => (isReady(biome) ? {} : null), want() {} } as unknown as Countries;
+  const countries = {
+    get: (biome: BiomeId) => (isReady(biome) ? {} : null),
+    want() {},
+    tidy() {},
+  } as unknown as Countries;
   const scenery = new Scenery(scene, ground);
   scenery.lands = new Lands(scene, scenery.grounds, countries, terrain);
   const go = (biome: BiomeId, frames: number, unseen = false): boolean[] =>

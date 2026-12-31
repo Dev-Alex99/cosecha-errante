@@ -1,5 +1,5 @@
 import { DT, ENEMIES, PLOTS, Phase, type EnemyView, type PlotView, type Snapshot } from '@ce/shared';
-import { BEAST_SOUNDS, JOURNEY_SOUNDS, STEP } from '../entities/beast.ts';
+import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP } from '../entities/beast.ts';
 import { growthOf, soundOf } from '../entities/card.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
@@ -14,14 +14,13 @@ import {
   helpedBy,
   lerp,
   moodOf,
-  Onward,
   present,
   stateAt,
-  stepsAt,
   Swallowed,
   type FrameData,
   type Moment,
 } from '../render/moment.ts';
+import { Way } from '../render/way.ts';
 import { play, setScene, silence } from './audio.ts';
 import type { Scene } from './sounds.ts';
 
@@ -109,7 +108,7 @@ export class StateSounds {
   private readonly fires = new Map<number, Pace>();
   private readonly body = createBody();
   private readonly hurry = new Swallowed();
-  private readonly onward = new Onward();
+  private readonly way = new Way();
   private steps = Infinity;
   /** Whether what grows is known. What was already there when this player came in does not start now. */
   private rooted = false;
@@ -262,7 +261,11 @@ export class StateSounds {
     // While it swallows, what comes next is that it runs: the trot of being well fed would sound right before.
     const swallows = now.haste > 0 && mood === 'trot';
     if (!swallows && this.beast.starts(0, mood)) play(BEAST_SOUNDS[mood]);
-    const steps = Math.floor(stepsAt(moment) + this.onward.pass(now, seconds));
+    const { rests } = this.way;
+    this.way.step(moment, now, seconds);
+    // It has seen the sun come up, and calls as it goes through the pass.
+    if (rests && !this.way.rests && this.way.opens) play(NEW_LAND.sound);
+    const steps = Math.floor(this.way.steps);
     if (steps > this.steps) play(soundOf(STEP, 0));
     this.steps = steps;
   }

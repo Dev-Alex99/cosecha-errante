@@ -85,6 +85,12 @@
 - Se descartó: que el navegador olvidara las animaciones que guarda la página (forzando la recogida de basura da lo mismo) y bajar los cuadros por segundo de las páginas que nadie mira (de 149% a 120% de un núcleo a 30 por segundo).
 - Aprendizaje: «es la máquina, repítelo» tapaba fallos con causa. Lo que la dio en cada caso fue que la prueba dijera todo lo que había pasado y cuándo, no repetirla.
 
+- 2026-12-31 (PR #233): tres pruebas cayeron por tiempo en un día, en máquinas de CI a media velocidad.
+- **El primer Chrome de una máquina recién encendida** tardó en abrirse 0,7, 2,0, 8,4 y 10,5 s en cuatro de ellas; el segundo, de 0,3 a 0,6. «sees every budget broken» lo pagaba dentro de su tiempo, y por eso `medir` y `sound` tardaban unas veces 26 s y otras 56. Va en un `beforeAll`.
+- **`equilibrio:corto`** dedicaba unas tres cuartas partes de su tiempo a las etapas segunda y tercera, que ninguna banda juzga. Con `--etapas 1`, de 41-89 s a 23-28 en CI.
+- **`luz`** gasta casi todo su tiempo en abrir páginas: de 1 a 4 s cada una, y unos 0,1 s en la foto. Dos de sus pruebas juntaban tres medidas y una llegó al 82% de su límite; ahora hay una prueba por medida.
+- Aprendizaje: una prueba cerca de su límite no se ve mientras pasa. Desde entonces `verify` dice al final cuáles lo están más (`close to its limit`): con una máquina de CI normal, por encima del 35% ya puede caer en una lenta.
+
 ## Puntos ciegos conocidos
 
 A 26 dic 2026, según los PR #31 a #52:

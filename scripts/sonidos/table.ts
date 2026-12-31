@@ -3,6 +3,7 @@ import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sou
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP, beast } from '../../packages/client/src/entities/beast.ts';
 import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
 import { emberSlam } from '../../packages/client/src/entities/enemies/ember-colossus.ts';
+import { completeEmber } from '../../packages/client/src/entities/enemies/ember-later.ts';
 import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { BOON_CARDS, CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
@@ -29,6 +30,9 @@ export interface Row {
   what: string;
   cue: Cue;
 }
+
+// What arrives with a part of the code says sounds too.
+completeEmber();
 
 /** Everything the cards know that happens. What an enemy, a plant or a shot brings of new appears here by itself. */
 export function rows(): Row[] {

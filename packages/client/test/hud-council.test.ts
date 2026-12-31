@@ -16,6 +16,9 @@ import { councilOf } from '../src/council.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { feedingText } from '../src/feeding.ts';
 import { hudOn } from './interface.ts';
+import { withLateCards } from './late-cards.ts';
+
+withLateCards();
 
 const heard = vi.hoisted((): string[] => []);
 vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));

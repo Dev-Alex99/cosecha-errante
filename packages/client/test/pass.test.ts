@@ -32,6 +32,9 @@ import type { Light } from '../src/render/lights.ts';
 import { Pass } from '../src/render/pass.ts';
 import { packedClips } from './packed.ts';
 import { table } from './table.ts';
+import { withLateCards } from './late-cards.ts';
+
+withLateCards();
 
 const see = (change: object = {}, prepare: (w: World) => void = () => {}): Snapshot => {
   const w = new World(1);

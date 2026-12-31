@@ -5,6 +5,7 @@ import {
   ENEMIES,
   armourOf,
   canBeHit,
+  pierces,
   type BiomeId,
   type BoonId,
   type CropKind,
@@ -98,6 +99,8 @@ export class World {
   content = isContent(BEAST.foodStart, false);
   /** Ticks that the beast will still hurry for. */
   haste = 0;
+  /** Those that the beast goes on crying for, without hunger. */
+  tearful = 0;
   distance = 0;
   leg: Leg = Leg.Road;
   /** Collected by the team since the start: see `SAP`. */
@@ -410,9 +413,13 @@ export class World {
 
   /** The blow pushes it `knock` towards (dx, dy). One that does nothing is told with a 0. `by` is the player who gets the credit, or NO_OWNER. */
   hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
+    this.land(e, pierces(damage, armourOf(ENEMIES[e.kind], e.state), e), dx, dy, knock, by);
+  }
+
+  /** What is left of a blow once the armour has taken its share. */
+  private land(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
     if (!canBeHit(e)) return;
     const def = ENEMIES[e.kind];
-    damage -= armourOf(def, e.state);
     if (damage <= 0) {
       this.emit(Ev.Hit, e.x, e.y, 0, e.kind);
       return;
@@ -434,9 +441,8 @@ export class World {
 
   /** The blow of an awakened plant, against which no armour does anything. */
   trample(e: Enemy, damage: number, dx: number, dy: number, knock: number): void {
-    const def = ENEMIES[e.kind],
-      { frail = 1 } = def.states[e.state];
-    this.hurtEnemy(e, damage * frail + armourOf(def, e.state), dx, dy, knock, NO_OWNER);
+    const { frail = 1 } = ENEMIES[e.kind].states[e.state];
+    this.land(e, pierces(damage * frail, 0, e), dx, dy, knock, NO_OWNER);
   }
 
   killEnemy(e: Enemy): void {

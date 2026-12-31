@@ -100,6 +100,7 @@ export interface Snapshot {
   walk: number;
   /** Ticks that it will still hurry for, more or less. 0 only if it does not. */
   haste: number;
+  tearful: number;
   progress: number;
   stock: number[];
   players: PlayerView[];
@@ -155,7 +156,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     phase: take(3),
     clock: u8() / 255,
     day: u8(),
-    beastHp: u16(),
+    beastHp: take(10),
+    tearful: (take(6) / 63) * BEAST.tearfulMax,
     food: u8(),
     walk: u8() / 100,
     haste: (u8() / 255) * BEAST.hasteMax,

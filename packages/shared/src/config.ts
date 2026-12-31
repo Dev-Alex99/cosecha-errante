@@ -69,6 +69,10 @@ export const BEAST = {
   /** With haste it walks this much faster, also when it is well fed. More haste lasts longer, up to these ticks. */
   hasteSpeed: 1.25,
   hasteMax: sec(12),
+  /** And its tears, up to these. */
+  tearfulMax: sec(24),
+  /** What is left of its hunger meanwhile. */
+  tearfulHunger: 0.5,
   /** What it walks in each stretch of the journey, up to the pass. */
   journey: 300,
   /** Part of the life it has lost that it gets back when it goes down from a pass: whoever gets there worst needs it most. */

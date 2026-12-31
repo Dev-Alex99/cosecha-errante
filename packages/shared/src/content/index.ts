@@ -77,7 +77,7 @@ export * from './ids.ts';
 export { BUILDINGS, isBuilding } from './buildings/index.ts';
 export { CHILI_CONE, SLOW_FIRE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
-export { TEARS, Weeps, bossPace, dry, isInTears, weepsOf } from './crops/onion.ts';
+export { TEARS, Weeps, bossPace, dry, isInTears, pierces, weepsOf } from './crops/onion.ts';
 export { BOMB } from './crops/pumpkin.ts';
 export { EMBER_BLOWS } from './enemies/ember-colossus.ts';
 export { LAVA, isInLava } from './enemies/ember-lava.ts';

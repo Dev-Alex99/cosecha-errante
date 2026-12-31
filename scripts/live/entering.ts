@@ -263,24 +263,33 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     },
   );
 
-  it('in a version that the server no longer has, not even after reloading once, it says so', async ({
-    expect,
-    door,
-  }) => {
-    const page = await door.open('gone');
-    let menus = 0;
-    page.on('request', (request) => void (menus += Number(request.isNavigationRequest())));
-    // Why each file did not come, in case it says something else.
-    const warned: string[] = [];
-    page.on('console', (message) => {
-      if (message.type() === 'warn') warned.push(message.text());
-    });
-    await opens(page);
-    await page.click('#create');
-    await page.waitForFunction(() => document.querySelector('#error')?.textContent !== '', { timeout: 60_000 });
-    expect((await door.menu()).error, warned.join('\n')).toBe('Hay una versión nueva del juego. Recarga la página.');
-    expect(menus).toBe(1);
-  });
+  it.for([
+    ['the server says that it still has the rest', false],
+    ['the server does not say anything of the rest', true],
+  ] as const)(
+    'in a version that the server no longer has, not even after reloading once, it says so: %s',
+    async ([, isSilent], { expect, door }) => {
+      const page = await door.open('gone');
+      let menus = 0;
+      page.on('request', (request) => void (menus += Number(request.isNavigationRequest())));
+      // Why each file did not come, in case it says something else.
+      const warned: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'warn') warned.push(message.text());
+      });
+      await opens(page);
+      // The code is given up while the page still waits for that answer.
+      if (isSilent)
+        door.live.meet((path, _answer, give) => {
+          if (menus > 0 || !path.endsWith('.js')) give();
+        });
+      await page.click('#create');
+      await page.waitForFunction(() => document.querySelector('#error')?.textContent !== '', { timeout: 60_000 });
+      const { error } = await door.menu();
+      expect(error, warned.join('\n')).toBe('Hay una versión nueva del juego. Recarga la página.');
+      expect(menus).toBe(1);
+    },
+  );
 
   it('with a server that does not answer, it starts all the same', async ({ expect, door }) => {
     const page = await door.open('arrives');

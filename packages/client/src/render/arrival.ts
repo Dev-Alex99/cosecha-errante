@@ -28,10 +28,7 @@ export class Arrival {
     const isElsewhere = !inMenu && shown !== null && shown !== wanted;
     if (wanted !== this.wanted) this.isLate = isElsewhere && !isReady;
     this.wanted = wanted;
-    if (isElsewhere && (this.inMenu || (this.isLate && isReady))) {
-      this.left = PATIENCE;
-      this.isLate = false;
-    }
+    if (isElsewhere && (this.inMenu || (this.isLate && isReady))) this.left = PATIENCE;
     this.inMenu = inMenu;
     if (this.left > 0) {
       this.left -= dt;

@@ -1480,12 +1480,16 @@ input[type='range'] {
   #cards::before {
     font-size: 0.85rem;
   }
+  /* The number goes over the corner of the picture, which is what the mouse presses. */
   #cards button {
     padding: 0.15rem 0.5rem 0.2rem;
-    grid-template: 'key name' auto 'text text' 1fr / auto 1fr;
+    grid-template: 'icon name' auto 'text text' 1fr / 20px 1fr;
   }
-  #cards button > canvas:where(:not(.land)) {
-    display: none;
+  #cards kbd {
+    position: absolute;
+    left: 0.2rem;
+    top: -0.15rem;
+    z-index: 1;
   }
 }
 @media (max-width: 760px) {

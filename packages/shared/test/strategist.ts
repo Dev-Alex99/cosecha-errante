@@ -30,7 +30,7 @@ import {
 import { canBeBroken } from './bot.ts';
 import { Errand } from './errand.ts';
 import { choose, chooseBoon, isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
-import { berth, hurts, isDeaf, savedFrom, toFight, urgencyOf, widthOf } from './bosses.ts';
+import { berth, hurts, isBoss, isDeaf, savedFrom, toFight, urgencyOf, widthOf } from './bosses.ts';
 import { burns, isCold, isEmber, lavaAt, outOf } from './ember.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import { seeded } from './random.ts';
@@ -185,6 +185,7 @@ class Strategist {
   // ------------------------------------------------------------------ fighting
 
   private attack(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): void {
+    if (!this.policy.fights && w.enemies.some(isBoss)) return;
     let target: Enemy | null = null,
       best = Infinity;
     const flames = this.flames(w);

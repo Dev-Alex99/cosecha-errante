@@ -131,9 +131,9 @@ describe('an id does not compile', () => {
       [CARDS, REGISTRY, MINDS],
     ],
     [
-      'a boss without its file, what it does or how it is seen until its card arrives',
+      'a boss without its file, what it does, when its part is asked for or how it is seen until then',
       broken([IDS, 'Boss = {', 'Boss = { New: 99,']),
-      [STAND_IN, REGISTRY, MINDS],
+      [COMING, STAND_IN, REGISTRY, MINDS],
     ],
     [
       // It would travel with the start.

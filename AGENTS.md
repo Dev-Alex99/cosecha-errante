@@ -139,6 +139,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 |---|---|
 | Los dibujos y sus atlas, uno por parte | `art/`; cómo llega una parte, `art/packs.ts` |
 | En qué orden se descarga lo que no espera nadie, y cuándo se vuelve a pedir | `download.ts` |
+| Qué código llega aparte | `code.ts` y `parts/` ([cómo](#código-que-llega-después)) |
 | El caparazón, las patas y el terreno mientras no llega el bioma, que pinta el código al empezar | `art/land.ts` |
 | El paisaje de un bioma | Su ficha, en `entities/biomes/`; quién lo dibuja, `render/scenery.ts` |
 | Cómo se pasa de un bioma a otro | `render/crossing.ts`; cuándo llega y se pinta el siguiente, `render/countries.ts` |
@@ -163,6 +164,16 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 - **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts` y en `PARTS`, de `scripts/live/screen.ts`.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
+
+## Código que llega después
+
+El menú solo espera a lo que necesita para verse y para empezar a jugar. Lo demás (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso) llega por partes en cuanto se ve el menú, por el mismo camino que los dibujos.
+
+- **Va en una parte** lo que no sale en los primeros segundos y pesa más de 1 kB: un jefe, el pueblo, el final, una escena. En el inicio se queda su ficha de `entities/`, que consulta todo el mundo.
+- **Cómo:** un archivo en `parts/`, con el nombre de su `pack` si tiene dibujos; su línea en `CODE` (`code.ts`), en el orden en que hace falta; qué se hace con ella al llegar, en `main.ts`; y su presupuesto, `part:<nombre>`, en `scripts/medir/budgets.ts`.
+- **Quien la usa la tiene en `null` hasta que llega,** y de ella solo importa tipos. Decide qué se ve mientras tanto, porque puede no llegar nunca: sin letras grandes, el aviso dice la palabra; sin biomas, hay pradera. Nada se queda esperando.
+- **El build falla** si algo que nombra un archivo de `parts/` vuelve al inicio, y dice quién lo ha traído. Nombra ahí también lo que más pese por debajo.
+- `scripts/live/code.ts` prueba, con todas, una que tarda, una que falla y una que ya no está en el servidor. Quien quiera ver cómo llegan abre un build de prueba con `#partes`.
 
 ## Añadir un sonido
 

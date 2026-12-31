@@ -49,7 +49,7 @@ export class LocalLink implements Link {
   guide: ((world: World) => void) | null = null;
 
   open(name: string): void {
-    const id = this.host.join()!;
+    const id = this.host.join(0)!;
     this.onMessage({ t: 'welcome', id, code: '', token: '', snapshotEvery: 1 });
     this.onMessage({ t: 'roster', players: [{ id, name, online: true }] });
     if (this.before) this.tell(true);

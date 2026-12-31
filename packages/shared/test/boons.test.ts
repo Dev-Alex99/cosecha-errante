@@ -122,7 +122,7 @@ describe('who decides', () => {
   it('whoever comes in while it is open too, and does not inherit what the one who left said', () => {
     const { host, choice } = dawn(0, 1, null);
     host.leave(1);
-    host.join();
+    host.join(1);
     expect(told(host).players.find(({ id }) => id === 1)!.vote).toBeNull();
     vote(host, 1, choice[2]);
     vote(host, 2, choice[2]);

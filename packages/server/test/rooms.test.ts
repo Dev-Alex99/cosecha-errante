@@ -84,7 +84,7 @@ describe('salas', () => {
     };
     for (const id of [1, 2, 3]) say(m, players[id], { t: 'leave' });
     expect(world().players.size).toBe(1);
-    // They say which one it was, but not the key: they are as anybody else who comes in.
+    // They say which one it was, but not the key: they are as anybody else who comes in, and whoever left first goes first.
     expect(comes({ seat: 3 })).toBe(30);
     expect(comes({ seat: 3, token: 'x' })).toBe(20);
     for (const { id, client } of m.rooms.get(code)!.members.values()) if (id > 0) say(m, client!, { t: 'leave' });

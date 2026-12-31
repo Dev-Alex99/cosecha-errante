@@ -293,16 +293,10 @@ describe('salir y volver a entrar', () => {
     place(host, 0, -200, 30);
     Object.assign(player(host, 0), { hp: 0, downed: true, downT: 50 });
     host.leave(0);
-    expect(host.join()).toBe(0);
+    expect(host.join(0)).toBe(0);
     expect(player(host, 0)).toMatchObject({ hp: 0, downed: true, downT: 50, mover: { x: -200, y: 30 } });
 
-    // With another seat of their own, they cannot choose which body they get either.
-    host.join();
-    for (const id of [0, 1]) host.leave(id);
-    const back = [host.join()!, host.join()!].map((id) => player(host, id).hp);
-    expect(back.toSorted((a, b) => a - b)).toEqual([0, PLAYER.hp]);
-    host.join();
-    host.join();
+    for (let i = 0; i < 3; i++) host.join();
     for (const id of [0, 1, 2, 3]) Object.assign(player(host, id), { hp: 10 });
     for (let i = 0; i < 20; i++) {
       host.leave(i % 4);
@@ -310,12 +304,31 @@ describe('salir y volver a entrar', () => {
     }
   });
 
+  it('quien es nuevo solo recibe lo de otro si no queda un sitio sin dueño, y entonces lo de quien antes salió', () => {
+    const host = game(3);
+    for (const id of [0, 1, 2]) player(host, id).hp = 10 + id;
+    for (const id of [2, 0, 1]) host.leave(id);
+    const comes = (wish?: number): number[] => {
+      const id = host.join(wish)!;
+      return [id, player(host, id).hp];
+    };
+    // Whoever asks for a seat where there is nothing gets nothing of anybody.
+    expect(comes(3)).toEqual([3, PLAYER.hp]);
+    expect(comes()).toEqual([2, 12]);
+    expect(comes(1)).toEqual([1, 11]);
+    expect(comes()).toEqual([0, 10]);
+    expect(host.join()).toBeNull();
+    host.leave(3);
+    host.leave(1);
+    expect(comes()).toEqual([3, PLAYER.hp]);
+  });
+
   it('quien ocupa el sitio de otro empieza su propia cuenta de bajas, y no hereda la ausencia', () => {
     const host = game(2);
     player(host, 1).kills = 12;
     host.setAbsent(1, true);
     host.leave(1);
-    host.join();
+    host.join(1);
     expect(player(host, 1)).toMatchObject({ id: 1, kills: 0, absent: false });
   });
 

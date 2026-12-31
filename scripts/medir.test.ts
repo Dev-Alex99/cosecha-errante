@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { CDPSession } from 'puppeteer-core';
 import { BUDGETS, judge, type BudgetName } from './medir/budgets.ts';
 import { readGarbage, type AllocationNode } from './medir/garbage.ts';
-import { keptSince, readHeap } from './medir/heap.ts';
+import { keptThrough, readHeap } from './medir/heap.ts';
 import { measureCorrection, measureNetwork, measureRecovery } from './medir/net.ts';
 import { installMeter } from './medir/page.ts';
 import { measureNet, medir } from './medir/run.ts';
@@ -225,8 +225,21 @@ describe('the memory that stays', () => {
 
   it('is what grows, whatever the browser lets go of meanwhile', () => {
     const before = { array: 500, 'native Text': 40_000, 'native Font': 80 };
-    expect(keptSince(before, { array: 500, 'native Text': 10_000 })).toBe(0);
-    expect(keptSince(before, { array: 580, 'native Text': 10_000, 'native Animation': 300 })).toBe(380);
+    expect(keptThrough([before, { array: 500, 'native Text': 10_000 }])).toEqual([]);
+    const after = { array: 580, 'native Text': 10_000, 'native Animation': 300 };
+    expect(keptThrough([before, after])).toEqual([
+      ['native Animation', 300],
+      ['array', 80],
+    ]);
+  });
+
+  it('is what goes on growing: what is made once and kept is not a leak, whenever it is made', () => {
+    const [before, middle, after] = [
+      { object: 100, string: 50 },
+      { object: 140, string: 50, 'native Animation': 1900 },
+      { object: 200, string: 950, 'native Animation': 1900 },
+    ];
+    expect(keptThrough([before, middle, after])).toEqual([['object', 80]]);
   });
 });
 

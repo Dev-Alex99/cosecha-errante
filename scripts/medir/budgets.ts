@@ -41,7 +41,7 @@ export const BUDGETS = {
    */
   garbage: { label: 'basura', unit: 'MB/s', max: 5, ci: 5 },
 
-  /** From #120. The game gives between 0.1 and 0.4, here and in CI, and a leak of 2, never less than 2.1: see `readHeap`. */
+  /** From #120. The game gives between 0.1 and 0.4, and a leak of 2 adds as much: see `readHeap` and `keptThrough`. */
   leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 2, ci: 2 },
   leakedListeners: { label: 'oyentes que quedan tras reiniciar', unit: '', max: 0, ci: 0 },
   leakedNodes: { label: 'nodos del DOM que quedan', unit: '', max: 0, ci: 0 },

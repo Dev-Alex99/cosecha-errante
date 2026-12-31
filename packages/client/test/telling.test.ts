@@ -125,6 +125,18 @@ describe('lo que queda en el pueblo', () => {
     expect(left(village(0, [1, 0, 0])) - left(village(0, [3, 0, 0]))).toBe(2);
   });
 
+  it('ya no le espera a quien llegó, ni a quien algo dejó allí en otro viaje', () => {
+    expect(stays(RUINS, 1)[0]).toBe('Granero en ruinas');
+    expect(stays(village(0, [1, 0, 0]), 0)[0]).toBe('Granero en ruinas');
+    expect(stays(village(0, [0, 0, 0], true), 0)[0]).toBe('Granero en ruinas');
+    expect(stays(village(1, []), 0)[0]).toBe('Granero 1, para siempre');
+    expect(stays(village(0, [0, 0, 0]), 0)).toEqual(['todavía te espera']);
+  });
+
+  it('de una sola cosecha dice que falta', () => {
+    expect(stays(village(0, [3, 2, 0]))[1]).toBe('Falta 1 cosecha para levantarlo');
+  });
+
   it('con todas las cosechas, falta la reliquia', () => {
     expect(stays(village(0, [999, 999, 999]))[1]).toBe('Falta la reliquia de un jefe para levantarlo');
   });

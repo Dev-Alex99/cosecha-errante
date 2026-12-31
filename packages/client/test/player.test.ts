@@ -307,3 +307,12 @@ describe('el volumen', () => {
     expect(player.usedVolumes()).toEqual(['interface']);
   });
 });
+
+it('lo que se pide más agudo suena más agudo', () => {
+  open();
+  gesture();
+  player.play('hit', {});
+  player.play('hit', { up: 12 });
+  const [low, high] = heard.flatMap((one) => (one.what === 'voice' ? one.voice.rate : []));
+  expect(high / low).toBeCloseTo(2);
+});

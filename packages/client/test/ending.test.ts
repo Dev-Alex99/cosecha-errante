@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Biome, Boss, type DayTale } from '@ce/shared';
 import { LANDS, TREE, crownOf, fellIn, momentsOf, treeOf, unseen, type Tree } from '../src/growth/ending.ts';
 import { pixelOf } from '../src/growth/end.ts';
-import { landOf } from '../src/growth/apart.ts';
+import { RAMPS } from '../src/art/palette.ts';
+import { hamletOf, landOf, queenOf } from '../src/growth/apart.ts';
+import { toPixel, type Growth } from '../src/growth/brush.ts';
 import * as journey from '../src/growth/journey.ts';
+import { BARK, BLUE, DRY, PINK, RED } from '../src/growth/pieces.ts';
 
 const day = (n: number, life = 0): DayTale => ({
   day: n,
@@ -36,7 +39,61 @@ function out(tree: Tree, t: number): number {
   return seen.reduce((sum, pixel) => sum + Number(pixel !== 0), 0);
 }
 
+/** Where those colours are. */
+function placesOf({ pixels, width }: Growth, ...colours: readonly string[]): { x: number; y: number }[] {
+  const wanted = new Set(colours.map(toPixel));
+  return Array.from(pixels.keys())
+    .filter((i) => wanted.has(pixels[i]))
+    .map((i) => ({ x: i % width, y: Math.floor(i / width) }));
+}
+const NIGHT = RAMPS.hide[1];
+
 describe('el árbol del viaje', () => {
+  it('da flores del color de cada tierra, y solo de las que se vieron', () => {
+    const seen = (tree: Tree): boolean[] =>
+      [PINK, BLUE, RED].map((petals) => placesOf(treeOf(tree), petals[1], petals[2]).length > 0);
+    expect(seen(after(3))).toEqual([true, false, false]);
+    expect(seen(after(5))).toEqual([true, true, false]);
+    expect(seen(after(9, true))).toEqual([true, true, true]);
+  });
+
+  it('un día da más flores cuanto más se cosechó, y hojas secas por lo que despertó', () => {
+    const second = (more: Partial<DayTale>): Growth =>
+      treeOf({ ...after(3, true), days: [day(1), { ...day(2), ...more }, day(3)] });
+    const count = (growth: Growth, tones: readonly string[]): number => placesOf(growth, ...tones).length;
+    expect(count(second({ harvested: 5 }), PINK)).toBeGreaterThan(count(second({ harvested: 0, saved: 0 }), PINK));
+    const dry = [0, 1, 3, 9].map((awakened) => count(second({ awakened }), DRY));
+    expect(dry[1]).toBeGreaterThan(dry[0]);
+    expect(dry[2]).toBeGreaterThan(dry[1]);
+    // More than three would not be seen.
+    expect(dry[3]).toBe(dry[2]);
+  });
+
+  it('un día muy duro deja una rama seca y sin flores', () => {
+    const only = (life: number): Growth => treeOf({ ...after(1, true), days: [{ ...day(1, life), awakened: 0 }] });
+    expect(placesOf(only(0), ...PINK).length).toBeGreaterThan(0);
+    expect(placesOf(only(0), ...DRY)).toEqual([]);
+    expect(placesOf(only(99), ...PINK)).toEqual([]);
+    expect(placesOf(only(99), ...DRY).length).toBeGreaterThan(0);
+  });
+
+  it('lo que no se vio queda a oscuras: menos cuanto más lejos se llegó, y nada al ganar', () => {
+    const dark = [after(2), after(5), after(8), after(9, true)].map((tree) => placesOf(treeOf(tree), NIGHT).length);
+    expect(dark[0]).toBeGreaterThan(dark[1]);
+    expect(dark[1]).toBeGreaterThan(dark[2]);
+    expect(dark[3]).toBe(0);
+  });
+
+  it('el tronco acaba donde se paró el viaje, y las raíces dejan sitio a lo que se dice al ganar', () => {
+    const top = (tree: Tree): number =>
+      Math.min(...placesOf(treeOf(tree), ...BARK).flatMap(({ x, y }) => (Math.abs(x - TREE.middle) < 6 ? [y] : [])));
+    expect(top(after(2))).toBeGreaterThan(top(after(5)));
+    expect(top(after(5))).toBeGreaterThan(top(after(9, true)));
+    const reach = (tree: Tree): number =>
+      Math.min(...placesOf(treeOf(tree), ...BARK).flatMap(({ x, y }) => (y > TREE.foot ? [x] : [])));
+    expect(reach(after(9))).toBeLessThan(reach(after(9, true)));
+  });
+
   it('abre los días en su orden, cada tierra antes que los suyos, y lo último al final', () => {
     for (const tree of [after(9, true), after(5), after(1)]) {
       const { days, lands: there, last } = momentsOf(tree);
@@ -87,6 +144,25 @@ describe('el árbol del viaje', () => {
       expect(y).toBeLessThan(TREE.height);
     }
   });
+});
+
+it('cada tierra suelta lleva su suelo, su paisaje y a quien la guarda, y el pueblo y la Reina van aparte', () => {
+  const scene = vi.fn<(typeof journey.SCENES)[typeof Biome.Ice]>(),
+    lent = {
+      ...pieces,
+      SCENES: { ...journey.SCENES, [Biome.Ice]: scene },
+      hill: vi.fn<typeof journey.hill>(),
+      boss: vi.fn<typeof journey.boss>(),
+      village: vi.fn<typeof journey.village>(),
+    };
+  const land = landOf(lent, Biome.Ice, true);
+  for (const one of [scene, lent.hill, lent.boss]) expect(one).toHaveBeenCalledOnce();
+  expect(lent.hill.mock.calls[0][3]).toBe(journey.FLOORS[Biome.Ice]);
+  expect(lent.boss.mock.calls[0]).toEqual([land, Biome.Ice, expect.any(Number), true, expect.anything()]);
+  queenOf(lent, false);
+  expect(lent.boss.mock.calls[1]).toEqual([expect.anything(), Biome.Forest, expect.any(Number), false, [0, 1]]);
+  hamletOf(lent, 'half');
+  expect(lent.village.mock.calls[0][2]).toBe('half');
 });
 
 it('quien guarda una tierra ha caído solo si cayó en este viaje', () => {

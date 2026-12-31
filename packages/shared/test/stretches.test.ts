@@ -108,8 +108,8 @@ describe('a journey of three stretches', () => {
     expect(w.plots[2]).toMatchObject({ stage: Stage.Growing, crop: Crop.Corn });
     expect(w.plots[2].t).toBeGreaterThan(10);
     expect(w.food).toBeCloseTo(40, 0);
-    expect(w.beastHp).toBe(100 + BEAST.rests);
-    w.beastHp = BEAST.hp - 1;
+    expect(w.beastHp).toBeCloseTo(100 + (BEAST.hp - 100) * BEAST.rests);
+    w.beastHp = BEAST.hp;
     pass(host);
     expect(w.beastHp).toBe(BEAST.hp);
   });

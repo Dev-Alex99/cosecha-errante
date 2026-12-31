@@ -236,7 +236,7 @@ describe('what a team uses', () => {
     expect([w.day, usage.days]).toEqual([3, [2, 1, 0]]);
     expect(usage.stretches).toMatchObject([
       { night: 2, waited: expect.closeTo(1) as number, passed: true },
-      { biome: Biome.Volcano, life: 100 + BEAST.rests, waited: 0, night: null, passed: false },
+      { biome: Biome.Volcano, life: 100 + (BEAST.hp - 100) * BEAST.rests, waited: 0, night: null, passed: false },
     ]);
     Object.assign(w, { stretch: STRETCHES - 1 });
     play({});

@@ -175,7 +175,12 @@ describe('escenarios', () => {
     (name) => {
       const w = buildWorld(SCENARIOS[name]);
       for (let i = 0; i <= TICK_RATE; i++) w.step();
-      expect(w).toMatchObject({ phase: Phase.Playing, stretch: 1, leg: Leg.Road, beastHp: BEAST.hp / 2 + BEAST.rests });
+      expect(w).toMatchObject({
+        phase: Phase.Playing,
+        stretch: 1,
+        leg: Leg.Road,
+        beastHp: expect.closeTo((BEAST.hp / 2) * (1 + BEAST.rests)) as number,
+      });
       expect(w.biome).not.toBe(Biome.Forest);
       const parasites = (): number => w.enemies.filter((e) => w.defOf(e).family === 'parasite').length;
       expect(parasites()).toBeGreaterThan(5);

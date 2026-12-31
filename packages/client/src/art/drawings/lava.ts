@@ -68,9 +68,10 @@ export default {
   size: SIZE,
   feet: FEET,
   clips: {
+    // The first one: until it arrives, its shape is seen in its place.
+    pool: film(cycle(4, pool), { ticks: 6, loop: true }),
     // As long as the warning lasts: `LAVA.warns`.
     swell: film([0, 0.25, 0.5, 0.75, 1, 1].map(swells), { ticks: 18, impact: 5 }),
-    pool: film(cycle(4, pool), { ticks: 6, loop: true }),
     cools: film([0.1, 0.4, 0.8].map(cools), { ticks: [6, 8, 8] }),
   },
 } satisfies EntityDrawing;

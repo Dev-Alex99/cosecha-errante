@@ -350,14 +350,19 @@ describe('lo que se ve de ella es lo que se golpea', () => {
 
   it('una llamarada a su cabeza la quema', () => {
     const { w, queen } = facing(0, 0);
-    const burnt = (y: number): boolean => {
-      Object.assign(queen, { burn: 0, state: 'reel', age: 0 });
+    const burnt = (x: number, y: number, aim: number): boolean => {
+      Object.assign(queen, { burn: 0, state: 'reel', age: 0, hp: queen.maxHp });
       const player = w.players.get(0)!;
-      Object.assign(player.mover, { x: -70, y });
-      player.aim = 0;
+      Object.assign(player.mover, { x, y });
+      player.aim = aim;
       CROPS[Crop.Chili].use(w, player, { mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: Crop.Chili, seq: 0 });
       return queen.burn > 0;
     };
-    expect([-DEF.tall!, 60, -150].map(burnt)).toEqual([true, false, false]);
+    expect([-DEF.tall!, 60, -150].map((y) => burnt(-70, y, 0))).toEqual([true, false, false]);
+    // From behind, only towards her: down, and not up nor to the side where she is not.
+    const DOWN = Math.PI / 2;
+    for (const y of [-45, -72]) expect([DOWN, -DOWN, 0].map((aim) => burnt(4, y, aim))).toEqual([true, false, false]);
+    // Next to her feet, as next to anybody.
+    expect([0, Math.PI].map((aim) => burnt(-20, 0, aim))).toEqual([true, true]);
   });
 });

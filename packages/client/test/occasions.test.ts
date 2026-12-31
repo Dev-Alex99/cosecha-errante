@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST, Biome, Leg, Phase, type BiomeId, type Snapshot } from '@ce/shared';
+import { BEAST, BIOMES, Biome, Leg, Phase, type BiomeId, type Snapshot } from '@ce/shared';
 import { occasionsOf, turned } from '../src/sound/occasions.ts';
 
 const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'leg'> = {
@@ -12,7 +12,7 @@ const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'fo
   leg: Leg.Road,
 };
 const at = (change: Partial<Snapshot>, here: BiomeId = Biome.Forest): string[] =>
-  occasionsOf({ ...CALM, ...change } as Snapshot, here);
+  occasionsOf({ ...CALM, ...change } as Snapshot, BIOMES[here].boss);
 
 describe('qué sonidos hacen falta en cada momento', () => {
   it('en la sala y al empezar, los de la partida y los del día', () => {

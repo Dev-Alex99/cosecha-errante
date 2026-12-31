@@ -83,8 +83,8 @@ export interface Treads<State extends PropertyKey = string> {
 
 /** What moves in a boss while its clip holds a pose. Somebody so big has few drawings of each one: they take too much. */
 export interface Vigour<State extends PropertyKey = string> {
-  /** The tint of what shines on it between two of its beats. */
-  dim: number;
+  /** How much redder what shines on it gets between two of its beats, up to 127. */
+  dims: number;
   /** The light of what it is gathering, brighter the closer its blow is. */
   gathers: Light;
   /** How strained it is while it does that, from 0 to 1. What warns of a blow is not here: it goes from 0 to 1 by itself. */

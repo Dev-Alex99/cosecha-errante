@@ -219,7 +219,7 @@ export function openSession(menu: Menu) {
     const next = cards?.next;
     // Also while what was asked for has not arrived: the picture flies to where the row is going to be.
     hud.sap(standing, next !== 'shell' && next !== 'road');
-    hud.agree(council, crossroads, next);
+    hud.agree(council, choosing?.tellRoad(crossroads, next === 'road') ?? null, next);
   }
 
   const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
@@ -394,10 +394,13 @@ export function openSession(menu: Menu) {
       bloom = (i) => new Bloom(i);
       cards?.adorn(bloom);
     },
+    cards({ Cards }) {
+      cards = new Cards<Choice>(table);
+      if (bloom) cards.adorn(bloom);
+      showChoices();
+    },
     choices(part) {
       choosing = part;
-      cards = new part.Cards<Choice>(table);
-      if (bloom) cards.adorn(bloom);
       hud.iconOf = part.iconOf;
       if (latest) latest.gainOf = part.gainOf;
       view.addWorks(part);
@@ -421,12 +424,11 @@ export function openSession(menu: Menu) {
       addSounds('village', part.made);
     },
     boss(part) {
-      addCards(part.cards);
       view.addBosses(part);
       addSounds('boss', part.made);
     },
+    queen: (part) => part.cards.forEach(addCards),
     fury(part) {
-      addCards(part.cards);
       view.addFury(part);
       addSounds('fury', part.made);
     },

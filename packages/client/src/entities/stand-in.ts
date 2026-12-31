@@ -1,8 +1,9 @@
-import { Boss, ENEMIES, Shot, type BossKind } from '@ce/shared';
+import { Boss, ENEMIES, Shot, type BossKind, type EnemyKind, type StateOf } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { play } from '../render/clips.ts';
 import type { Act, EnemyCard, ShotCard } from './card.ts';
 import { HURT, PARASITE, PARASITE_DEATH } from './enemies/common.ts';
+import { nest } from './enemies/nest.ts';
 
 // The cards of a boss, its words and its sounds arrive with its own part of the code, and nobody waits for them. Until
 // then it is seen like this: still walking whatever it does, and with its silhouette if its drawings are
@@ -43,6 +44,22 @@ export const bossesToCome = Object.fromEntries(Object.values(Boss).map((kind) =>
   BossKind,
   EnemyCard
 >;
+
+const { birth, struck, hurt, burning, death } = nest;
+/** What the Queen lays: as any other nest, which is what a player does with it. */
+export const broodToCome: EnemyCard<StateOf<typeof EnemyKind.Brood>> = {
+  birth,
+  struck,
+  hurt,
+  burning,
+  death,
+  rings: null,
+  alarms: null,
+  light: null,
+  threatens: {},
+  clips: { laid: play('brood.laid'), open: play('brood.open') },
+  sounds: { laid: 'silent', open: 'nestBreak' },
+};
 
 const NOTHING: Act = { show: null, clip: null, sound: 'silent' };
 /** Something on the ground that hurts whoever stands in it: that is seen from the first moment. */

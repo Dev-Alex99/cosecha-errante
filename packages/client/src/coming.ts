@@ -12,12 +12,14 @@ export const CODE_NAMES = [
   'outlines',
   'sound',
   'choices',
+  'cards',
   'letters',
   'map',
   'lands',
   'waking',
   'pass',
   'boss',
+  'queen',
   'fury',
   'ember',
   'hunger',
@@ -37,17 +39,17 @@ export interface Things {
 export const WITH_MENU: readonly LaterCode[] = ['sound', 'lands'];
 /** Of any day and any night, from when somebody goes into a game. The map is seen as soon as it starts. */
 export const OF_THE_ROAD: Things = {
-  code: ['outlines', 'sound', 'map', 'letters', 'lands', 'choices', 'waking'],
+  code: ['outlines', 'sound', 'map', 'letters', 'lands', 'cards', 'choices', 'waking'],
   drawings: ['day', 'waking', 'awakened', 'night'],
 };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 export const OF_THE_VILLAGE: Things = { code: ['village'], drawings: ['village'] };
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
 export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
-  [Boss.NestQueen]: { code: ['boss', 'fury'], drawings: ['boss', 'turns', 'freed'] },
+  [Boss.NestQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['boss', 'turns', 'freed'] },
   [Boss.EmberColossus]: { code: ['boss', 'ember'], drawings: ['ember', 'molten'] },
   [Boss.WhiteHunger]: { code: ['boss', 'hunger'], drawings: ['hunger', 'blizzard', 'famine'] },
-  [Boss.LastQueen]: { code: ['boss', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
+  [Boss.LastQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
 };
 
 /** The part of a stretch from which the beast is close to its pass. There is at least a day and a night left. */

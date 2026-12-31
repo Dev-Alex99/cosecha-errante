@@ -1,6 +1,6 @@
-import type { Nest, StateOf } from '@ce/shared';
+import { EnemyKind, type StateOf } from '@ce/shared';
 import { play, toBlow } from '../../render/clips.ts';
-import type { EnemyCard, ShotCard } from '../card.ts';
+import type { BossCards, EnemyCard, ShotCard } from '../card.ts';
 import { nest } from './nest.ts';
 import { PAPER, ROSE } from './queen.ts';
 
@@ -8,7 +8,7 @@ import { PAPER, ROSE } from './queen.ts';
 const { struck, hurt, burning, rings, alarms, threatens } = nest;
 
 /** A nest that the Queen has laid. Its clip lasts as much as it takes to open, and beats faster each time. */
-export const brood: EnemyCard<StateOf<typeof Nest.Brood>> = {
+const brood: EnemyCard<StateOf<typeof EnemyKind.Brood>> = {
   struck,
   hurt,
   burning,
@@ -31,6 +31,8 @@ export const brood: EnemyCard<StateOf<typeof Nest.Brood>> = {
   light: { radius: 46, color: 0xff9ac8, night: 0.8, halo: 0.14, up: 10 },
   sounds: { laid: 'broodBeats', open: 'nestBreak' },
 };
+
+export const THE_BROOD: BossCards = { enemies: { [EnemyKind.Brood]: brood } };
 
 /** Where the charge of the Queen will end. What there is in between is drawn by `render/lane.ts`. */
 export const rush: ShotCard = {

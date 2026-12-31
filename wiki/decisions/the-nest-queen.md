@@ -45,7 +45,7 @@ Medido con `pnpm equilibrio`, de 40 a 120 partidas por equipo, sobre `main` con 
 - **Se estiraba hasta desaparecer** al poner un nido o romperse el vestido. Su altura salía del primer clip que se repite, y esa parte del arte no tiene ninguno: medía 0.
 - **Cada parte del código con sonidos necesita su momento.** Con `boss` para las dos, la segunda en llegar borraba los de la primera, y los avisos salían tarde.
 - **Sus dibujos nuevos no caben entre los que se descargan siempre.** Se piden al acercarse el paso, y los de un jefe que ya no va a volver se sueltan.
-- **La ficha de las dos llega con `boss`,** y lo que solo hace sin vestido (la carrera, la caída y sus sonidos), con `fury`: quien juega el bosque no espera a la que vuelve.
+- **La ficha de las dos llega con `queen`** (hasta el 2026-12-31, con `boss` y `fury`), y lo que solo hace sin vestido (la carrera, la caída y sus sonidos), con `fury`.
 
 ## Para los jefes que vengan
 

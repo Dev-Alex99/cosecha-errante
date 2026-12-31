@@ -19,6 +19,7 @@ import {
 import { waitingFor } from '../src/choices.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { feedingText } from '../src/feeding.ts';
+import { tellRoad } from '../src/hands.ts';
 import { hudOn } from './interface.ts';
 import './all-cards.ts';
 
@@ -89,7 +90,8 @@ function table() {
   /** `next`: what the key is for, if it is not for what the corner says. */
   const see = (next?: string): void => {
     const { council, crossroads } = waitingFor(runState(w, 0), 0, null, true);
-    hud.agree(council, crossroads, next ?? (council ? 'shell' : crossroads ? 'road' : null));
+    const key = next ?? (council ? 'shell' : crossroads ? 'road' : null);
+    hud.agree(council, tellRoad(crossroads, key === 'road'), key);
     hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false, w.shell().barn);
   };
   return { hud, w, see };

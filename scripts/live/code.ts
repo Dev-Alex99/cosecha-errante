@@ -89,6 +89,7 @@ const it = test.extend<{ road: Road }>({
           const all = {
             // Whoever makes its sounds must have come too.
             boss: sound?.library.sounds.queenClimb,
+            ember: sound?.library.sounds.emberClimb,
             lands: game.countries,
             letters: document.querySelector('#cards .bloom'),
             pass: game.beast.pass,

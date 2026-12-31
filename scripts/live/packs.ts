@@ -207,8 +207,9 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         (warning && (warning.part < 0.3 || warning.height > body.height * 0.7 || warning.width < body.width * 1.2)),
     );
     expect(badlySeen).toEqual([]);
-    // Those that attack, and the plant of each crop while it takes the breath with which it wakes up.
-    expect(shapes.filter(({ warning }) => warning).length).toBe(9 + CROPS.length);
+    // Those that attack, with two drawings of the Rescoldo, and the plant of each crop while it takes the breath with
+    // which it wakes up.
+    expect(shapes.filter(({ warning }) => warning).length).toBe(10 + CROPS.length);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({
@@ -251,6 +252,8 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
     world.spawnEnemy(EnemyKind.NestQueen, -60, 40)!.state = 'walk';
     world.spawnEnemy(EnemyKind.EmberColossus, 60, -40)!.state = 'walk';
+    // The same one without its crust is another pack.
+    Object.assign(world.spawnEnemy(EnemyKind.EmberColossus, 120, 40)!, { state: 'flow', brood: 3 });
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
     world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
     const looked = (...clips: string[]) =>

@@ -156,7 +156,7 @@ describe('who decides', () => {
 
   it('the majority, once everybody has said one', () => {
     const { host, choice } = dawn(2, 0, 2);
-    expect(told(host).boons).toEqual([choice[2]]);
+    expect(told(host)).toMatchObject({ boons: [choice[2]], luck: false });
   });
 
   it('nobody has to wait for the slow ones longer than what there is, and the game goes on meanwhile', () => {
@@ -177,6 +177,8 @@ describe('who decides', () => {
       const { choice } = told(host);
       [0, 2, 2, 0].forEach((which, id) => vote(host, id, choice[which]));
       host.step();
+      // Whoever asked for the other one is told why.
+      expect(told(host).luck).toBe(true);
       winners.add(choice.indexOf(told(host).boons[0]));
     }
     expect([...winners].toSorted((a, b) => a - b)).toEqual([0, 2]);

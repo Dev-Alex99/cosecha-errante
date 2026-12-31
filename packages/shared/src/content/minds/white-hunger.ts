@@ -57,8 +57,11 @@ export const HUNGER = {
   craves: sec(11),
   /** Life that each unit gives back, as a part of all that it has. It never gets back what it lost before its last step. */
   feeds: 0.012,
-  /** Life of the beast that each blow at its heart takes, and ticks from one to the next warning. */
-  bite: 2,
+  /**
+   * Life of the beast that each blow at its heart takes, half as much as those of the others: it is the farm that it
+   * leaves without food. And ticks from one to the next warning.
+   */
+  bite: 1.1,
   rests: sec(2),
   /**
    * After the length of any other night its blows grow, slowly at first: by one more of themselves after these ticks, by
@@ -240,4 +243,6 @@ export const whiteHungerMind: BossMind<State> = {
     fight(w, e, way);
   },
   falls: thawAll,
+  // Less than the Ember: it burns nothing.
+  yields: 1,
 };

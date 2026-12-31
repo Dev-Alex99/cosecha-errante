@@ -1,5 +1,5 @@
-import { INK, RAMPS } from '../palette.ts';
-import { shadow, type Pose } from '../parts.ts';
+import { INK, RAMPS, type Ramp } from '../palette.ts';
+import { shadow, type Halves } from '../parts.ts';
 import { bust, type Bust } from './bust.ts';
 import { PAPER } from './gown.ts';
 import { Pen, dice, lit, stepOf, type P } from './pen.ts';
@@ -40,7 +40,7 @@ const LEGS: Readonly<Record<'near' | 'far', readonly (readonly [knee: P, foot: P
 
 function legs(pen: Pen, which: 'near' | 'far', hip: P, { low = 0, run }: Freed): void {
   const near = which === 'near',
-    ramp = near ? HIDE.slice(1, 5) : [INK, ...HIDE.slice(0, 2)];
+    ramp: Ramp = near ? HIDE.slice(1, 5) : [INK, HIDE[0], HIDE[1]];
   for (const [knee, foot, half] of LEGS[which]) {
     const turn = run === undefined ? 0.25 : (run + half * 0.5) % 1;
     const air = turn < 0.5 ? 0 : Math.sin((turn - 0.5) * 2 * Math.PI);
@@ -100,7 +100,7 @@ function belly(pen: Pen, light: Pen, hip: P, shine: number): void {
   pen.ball(hip, 7, 6, HIDE, { edge: INK });
 }
 
-export function freed(how: Freed = {}): Required<Pose> {
+export function freed(how: Freed = {}): Required<Halves> {
   const { low = 0, sway = 0, lit: shine = 0.6, shell: left = 0, shift = 0 } = how;
   const under = new Pen(STAGE),
     inside = new Pen(STAGE),

@@ -1,8 +1,8 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
-import { blaze, cycle, film, sparks, wave, type Pose } from '../parts.ts';
+import { blaze, cycle, film, sparks, wave, type Halves } from '../parts.ts';
 import { ARMS, between } from '../queen/bust.ts';
-import { ENDING } from '../queen/ending.ts';
+import { ENDING, SHED } from '../queen/ending.ts';
 import { DIP, FULL, HIT, LOW, STAGE, blank, clods, queen, sunk, type Queenly } from '../queen/queen.ts';
 
 // The Queen of the nest, who wears it. She looks to the right.
@@ -37,7 +37,7 @@ const held: Queenly = {
     [15, 7],
   ],
 };
-const leaves = (pose: Pose, t: number): Pose => {
+const leaves = (pose: Halves, t: number): Halves => {
   const glow = pose.glow!;
   for (const [i, [dx, dy]] of (
     [
@@ -52,9 +52,9 @@ const leaves = (pose: Pose, t: number): Pose => {
   return pose;
 };
 /** Her jaws open over it, shut, and pull until something gives. */
-const bites = [0, 1, 2, 3, 4].flatMap((i) => [
-  queen({ ...held, sway: 1, lean: 0.85 + (i % 2) * 0.08, nod: 0.15, jaws: 1 }),
-  queen({ ...held, sway: 6, flat: 0.1, lean: 1.12 + (i % 2) * 0.06, nod: 0.25, jaws: 0.1 }),
+const bites = [0, 1, 2, 3, 4].flatMap(() => [
+  queen({ ...held, sway: 1, lean: 0.85, nod: 0.15, jaws: 1 }),
+  queen({ ...held, sway: 6, flat: 0.1, lean: 1.15, nod: 0.25, jaws: 0.1 }),
   leaves(queen({ ...held, sway: 1, lean: 0.62, nod: 0.05, jaws: 0, ruff: 0.4 }), 0.5),
 ]);
 
@@ -77,8 +77,30 @@ const out = {
   gown: sunk(24, 1, { ...grip, jaws: 0.9, lean: 0.2, swing: 3, looks: 'shut' }),
 };
 
+/** All that she is, before a blow and to be heard. */
+const screams: Queenly = { ...FULL, up: 4, lean: -0.3, jaws: 1, ruff: 1, eyes: spark };
+/** Both blades in the ground, as far as she gets. */
+const strikes: Queenly = {
+  ...LOW,
+  nailed: [
+    [-54, 4],
+    [54, 4],
+  ],
+};
+/** Her jaws go for the heart, and shut on it. */
+const lunges: Queenly = {
+  shift: 8,
+  sway: 9,
+  swing: -4,
+  flat: 0.2,
+  nailed: [
+    [45, -8],
+    [58, -26],
+  ],
+};
+
 /** Something bright goes by so fast that it leaves its way behind. */
-function swipe(pose: Required<Pose>, sides: readonly number[]): Required<Pose> {
+function swipe(pose: Required<Halves>, sides: readonly number[]): Required<Halves> {
   for (const side of sides)
     for (const [r, color] of [
       [3.4, RAMPS.linen[3]],
@@ -117,24 +139,16 @@ export default {
         queen({ over: 10, arms: ready, jaws: 0.8, looks: 'shut' }),
         queen({ ...LOW, lean: 0.5, arms: guard, jaws: 0.4 }),
         queen({ ...DIP, lean: -0.1, nod: 0.2, arms: ready, jaws: 0.4 }),
-        queen({ ...FULL, up: 4, lean: -0.3, nod: -0.25, arms: high, jaws: 1, ruff: 1, eyes: spark }),
-        queen({ ...FULL, up: 4, lean: -0.3, nod: -0.25, arms: cocked, jaws: 1, ruff: 1, eyes: spark }),
+        queen({ ...screams, arms: high }),
+        queen({ ...screams, arms: cocked }),
         queen({ arms: between(folded, ready, 0.6), ruff: 0.4 }),
       ],
-      { ticks: [3, 8, 9, 8, 7, 14, 6, 5, 4, 5, 4, 8, 10, 8] },
+      { stays: true, ticks: [3, 8, 9, 8, 7, 14, 6, 5, 4, 5, 4, 8, 10, 8] },
     ),
     dive: film(
       [
         queen({ lean: -0.55, nod: -0.3, ...HIT, arms: cocked, jaws: 1, ruff: 1, eyes: spark }),
-        queen({
-          ...LOW,
-          lean: 0.5,
-          nailed: [
-            [-50, 4],
-            [52, 4],
-          ],
-          jaws: 0.6,
-        }),
+        queen({ ...strikes, lean: 0.62, jaws: 0.7, ruff: 0.6 }),
         out.gown,
         out.chest,
         out.looks,
@@ -143,7 +157,7 @@ export default {
         out.first,
         { body: blank() },
       ],
-      { ticks: [6, 6, 4, 3, 4, 3, 3, 4, 3] },
+      { stays: true, ticks: [6, 6, 4, 3, 4, 3, 3, 4, 3] },
     ),
     eat: film(
       [
@@ -152,7 +166,7 @@ export default {
         queen({ ...held, flat: 0.1, sway: 6, lean: 0.8, jaws: 1, ruff: 0.6 }),
         ...bites,
       ],
-      { ticks: [4, 5, 3, ...[0, 1, 2, 3, 4].flatMap(() => [4, 3, 5])] },
+      { stays: true, ticks: [4, 5, 3, ...[0, 1, 2, 3, 4].flatMap(() => [4, 3, 5])] },
     ),
     swallow: film(
       [
@@ -162,7 +176,7 @@ export default {
         queen({ fed: 1, full: 1, up: 3, ruff: 0.8, arms: ready }),
         queen({ fed: 0.6, up: 1 }),
       ],
-      { ticks: [4, 4, 4, 5, 4] },
+      { stays: true, ticks: [4, 4, 4, 5, 4] },
     ),
     reel: film(
       [
@@ -173,43 +187,18 @@ export default {
         queen({ shift: -5, sway: 5, swing: -3, flat: 0.5, lean: 0.4, nod: 0.4, arms: limp, jaws: 0.4, eyes: null }),
         queen({ lean: 0.1, arms: between(limp, folded, 0.6) }),
       ],
-      { ticks: [4, 5, 8, 7, 7, 5] },
+      { stays: true, ticks: [4, 5, 8, 7, 7, 5] },
     ),
     raise: film(
       [
         queen({ ...DIP, lean: 0.28, arms: guard }),
         queen({ lit: 0.35, up: 1, lean: -0.05, arms: between(ready, high, 0.6), jaws: 0.4, ruff: 0.5 }),
-        queen({ full: 0.5, lit: 0.7, up: 3, lean: -0.15, arms: high, jaws: 0.7, ruff: 0.8, eyes: spark }),
-        queen({ ...FULL, up: 4, lean: -0.3, arms: cocked, jaws: 1, ruff: 1, eyes: spark }),
-        queen({ shift: 1, ...FULL, up: 4, lean: -0.3, arms: cocked, jaws: 1, ruff: 1, eyes: spark }),
-        queen({ ...FULL, up: 4, lean: -0.3, arms: cocked, jaws: 1, ruff: 1, eyes: spark }),
-        queen({ shift: 1, ...FULL, up: 4, lean: -0.3, arms: cocked, jaws: 1, ruff: 1, eyes: spark }),
-        queen({ shift: -2, ...FULL, up: 5, lean: -0.42, arms: cocked, jaws: 1, ruff: 1, eyes: spark }),
-        swipe(
-          queen({
-            ...LOW,
-            lean: 0.75,
-            nod: 0.1,
-            jaws: 1,
-            ruff: 1,
-            eyes: spark,
-            nailed: [
-              [-54, 4],
-              [54, 4],
-            ],
-          }),
-          [-1, 1],
-        ),
-        queen({
-          ...LOW,
-          lean: 0.62,
-          jaws: 0.7,
-          ruff: 0.6,
-          nailed: [
-            [-54, 4],
-            [54, 4],
-          ],
-        }),
+        queen({ lit: 0.7, up: 3, lean: -0.15, arms: high, jaws: 0.7, ruff: 0.8, eyes: spark }),
+        // Holding it is what makes her tremble.
+        ...[0, 1, 0, 1].map((shift) => queen({ ...screams, shift, arms: cocked })),
+        queen({ ...screams, shift: -2, up: 5, lean: -0.42, arms: cocked }),
+        swipe(queen({ ...strikes, lean: 0.75, nod: 0.1, jaws: 1, ruff: 1, eyes: spark }), [-1, 1]),
+        queen({ ...strikes, lean: 0.62, jaws: 0.7, ruff: 0.6 }),
         queen({ ...DIP, lean: 0.3, arms: guard, jaws: 0.4 }),
         queen({ lean: 0.05, arms: between(guard, folded, 0.7) }),
       ],
@@ -219,60 +208,11 @@ export default {
       [
         queen({ ...DIP, lean: 0.15, arms: folded, jaws: 0.4 }),
         queen({ ...HIT, lean: -0.3, arms: ready, jaws: 0.8, ruff: 0.5 }),
-        queen({
-          sway: -7,
-          swing: 2,
-          lean: -0.55,
-          nod: -0.2,
-          up: 2,
-          arms: high,
-          jaws: 1,
-          ruff: 1,
-          eyes: spark,
-          lit: 0.5,
-        }),
-        queen({
-          shift: -1,
-          sway: -7,
-          swing: 2,
-          lean: -0.6,
-          nod: -0.25,
-          up: 3,
-          arms: high,
-          jaws: 1,
-          ruff: 1,
-          eyes: spark,
-          lit: 0.5,
-        }),
-        queen({
-          shift: 8,
-          sway: 9,
-          swing: -4,
-          flat: 0.2,
-          lean: 0.95,
-          nod: -0.35,
-          up: 7,
-          jaws: 1,
-          eyes: spark,
-          nailed: [
-            [45, -8],
-            [58, -26],
-          ],
-        }),
-        queen({
-          shift: 8,
-          sway: 9,
-          swing: -4,
-          flat: 0.2,
-          lean: 1,
-          nod: -0.2,
-          up: 6,
-          jaws: 0,
-          nailed: [
-            [45, -8],
-            [58, -26],
-          ],
-        }),
+        ...[0, -2].map((shift) =>
+          queen({ ...HIT, shift, lit: 0.5, lean: -0.55, nod: -0.2, up: 2, arms: high, jaws: 1, ruff: 1, eyes: spark }),
+        ),
+        queen({ ...lunges, lean: 0.95, nod: -0.35, up: 7, jaws: 1, eyes: spark }),
+        queen({ ...lunges, lean: 1, nod: -0.2, up: 6, jaws: 0 }),
         queen({ shift: 3, lean: 0.4, jaws: 0.1, arms: guard }),
         queen({ lean: 0.1, arms: folded }),
       ],
@@ -293,5 +233,7 @@ export default {
       ENDING.map(([pose]) => pose),
       { ticks: ENDING.map(([, ticks]) => ticks) },
     ),
+    // Nobody plays it yet: it is for her last phase (issue #161), and its frames are those of her end.
+    shed: film(SHED, { ticks: [5, 3, 3, 3, 4, 5] }),
   },
 } satisfies EntityDrawing;

@@ -1,5 +1,5 @@
 import { INK, RAMPS } from '../palette.ts';
-import { around, burst, shadow, type Pose } from '../parts.ts';
+import { around, burst, shadow, type Halves, type Pose } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
 import { bust, type Bust } from './bust.ts';
 import { gown, scrap, waistOf, type Gown } from './gown.ts';
@@ -39,7 +39,7 @@ function dressed({ flat, full, sway, swing, step, lit, cracks, fed, looks }: Gow
   return known;
 }
 
-export function queen(how: Queenly = {}): Required<Pose> {
+export function queen(how: Queenly = {}): Required<Halves> {
   const { shift = 0, over = 0, flat = 0, full = 0 } = how;
   const { gown: under, light: inside } = dressed(how);
   const body = new Pen(STAGE),
@@ -61,7 +61,7 @@ export function queen(how: Queenly = {}): Required<Pose> {
 }
 
 /** Everything in the same layer, for what happens to her when she is no longer in two. */
-export const joined = ({ ground, legs, body, glow }: Pose): Pose => ({
+export const joined = ({ ground, legs, body, glow }: Halves): Pose => ({
   ground,
   body: [legs, body, glow].reduce<Sketch>((all, one) => (one ? all.add(one) : all), blank()),
 });
@@ -114,7 +114,7 @@ export function scraps(on: Sketch, [x, y]: P, t: number, reach: number, size: nu
  * On her way in or out of the ground, that many pixels under her place. Her blades hold on to the edge, at both sides,
  * and nothing of her is seen in front of the hole.
  */
-export function sunk(depth: number, open: number, how: Queenly = {}): Required<Pose> {
+export function sunk(depth: number, open: number, how: Queenly = {}): Required<Halves> {
   const lifted = (at: P | null | undefined): P | null => (at ? [at[0], at[1] - depth / STAGE.k] : null);
   const { nailed } = how;
   const { legs, body, glow } = queen({ ...how, nailed: nailed && [lifted(nailed[0]), lifted(nailed[1])] });

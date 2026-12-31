@@ -248,6 +248,15 @@ describe('handing over', () => {
     ]);
   });
 
+  it('what was done in another building stays as it was', () => {
+    const inn = { level: 0, given: [1], relic: false };
+    const before: Village = { ...RUINS, works: { [Building.Inn]: inn } };
+    expect(handOver(before, Granary, Corn).works).toEqual({
+      [Building.Inn]: inn,
+      [Granary]: { level: 0, given: [1], relic: false },
+    });
+  });
+
   it('nothing while the beast is still on its way', () => {
     const host = goDown();
     const w = host.world;

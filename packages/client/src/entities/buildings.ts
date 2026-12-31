@@ -47,12 +47,15 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
   },
 };
 
+/** Of the crops that some building asks for. */
+const BOARDS: Readonly<Partial<Record<CropKind, ClipName>>> = {
+  [Crop.Corn]: 'wants.corn',
+  [Crop.Chili]: 'wants.chili',
+  [Crop.Pumpkin]: 'wants.pumpkin',
+};
 /** What its next level asks for, on boards over its roof: the relic goes last. On `count` goes how many are missing. */
 export const WANTS = {
-  crops: { [Crop.Corn]: 'wants.corn', [Crop.Chili]: 'wants.chili', [Crop.Pumpkin]: 'wants.pumpkin' } satisfies Record<
-    CropKind,
-    ClipName
-  >,
+  crops: BOARDS,
   relic: 'wants.relic',
   count: 'wants.count',
   /** From the middle of one to that of the next, and up from the roof. */

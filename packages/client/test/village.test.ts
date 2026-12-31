@@ -1,6 +1,7 @@
 import { Sprite, Texture, TextureSource } from 'pixi.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  BUILDINGS,
   Biome,
   Btn,
   Building,
@@ -15,7 +16,7 @@ import {
   type Village as Rebuilt,
 } from '@ce/shared';
 import { doorText, readyText } from '../src/doors.ts';
-import { BUILDING_CARDS } from '../src/entities/buildings.ts';
+import { BUILDING_CARDS, WANTS } from '../src/entities/buildings.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { Village } from '../src/render/village.ts';
@@ -196,6 +197,12 @@ describe('el pueblo que se ve', () => {
       );
       for (const { y } of seen) expect(y).toBeLessThan(roof);
     }
+  });
+
+  it('todo lo que alguna obra pide tiene su cartel', () => {
+    const crops = Object.values(BUILDINGS).flatMap(({ levels }) => levels.flatMap(({ needs }) => Object.keys(needs)));
+    expect(crops.length).toBeGreaterThan(0);
+    for (const crop of crops) expect(WANTS.crops[Number(crop) as CropKind]).toBeDefined();
   });
 
   it('quien está más abajo tapa a la obra, y ella a quien está detrás', () => {

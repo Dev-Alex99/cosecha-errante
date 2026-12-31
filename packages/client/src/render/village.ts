@@ -44,9 +44,10 @@ class Wants {
       i = 0;
     for (const key in next.needs) {
       const crop = Number(key);
-      if (!isCrop(crop)) continue;
+      const board = isCrop(crop) && WANTS.crops[crop];
+      if (!board) continue;
       const { needs, has } = asked(village, id, crop);
-      this.put(i++, WANTS.crops[crop], needs - has, at, top);
+      this.put(i++, board, needs - has, at, top);
       at += WANTS.apart;
     }
     this.put(i, WANTS.relic, Number(!worksOf(village, id).relic), at, top);

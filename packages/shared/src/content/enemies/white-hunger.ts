@@ -215,8 +215,8 @@ export const whiteHunger: BossDef<State> = {
   takes: 0.8,
   hp: 50,
   toughness: [
-    [2.2, 1.95, 1.85, 1.8],
-    [0.65, 0.8, 1.05, 1.15],
+    [2.3, 2.1, 2, 1.9],
+    [0.65, 0.85, 1.1, 1.15],
   ],
   late: [
     [0.6, 0.5, 0.5, 0.5],
@@ -225,6 +225,7 @@ export const whiteHunger: BossDef<State> = {
   armour: FUR.armour,
   speed: 30,
   radius: 22,
+  tall: 56,
   damage: 24,
   flies: false,
   rooted: true,

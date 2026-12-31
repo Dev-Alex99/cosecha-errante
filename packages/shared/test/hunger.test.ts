@@ -104,6 +104,19 @@ describe('el Hambre Blanca guarda el paso de las tierras heladas', () => {
     expect(lives[2] / lives[0]).toBeCloseTo((ENEMIES[KIND] as BossDef).late?.[0][1] ?? NaN);
   });
 
+  it('lo que se ve de ella es lo que alcanza un disparo: el cuerpo entero, y no las astas', () => {
+    const hits = (up: number): boolean => {
+      const { w, hunger } = facing('walk');
+      Object.assign(hunger, { x: 0, y: 0 });
+      const { hp } = hunger;
+      stand(w, -90, -up);
+      press(w, Btn.Fire, Crop.Corn, { x: 0, y: -up });
+      wait(w, 20);
+      return hunger.hp < hp;
+    };
+    expect([0, 50, 100].map(hits)).toEqual([true, true, false]);
+  });
+
   it('cuando cae, todo su hielo se va con él', () => {
     const { w, hunger } = facing('starve', 8);
     Object.assign(w, { stock: [2, 1, 1], iced: [3, 0, 1], dimmed: [2, 5] });

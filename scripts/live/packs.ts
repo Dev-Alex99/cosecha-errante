@@ -195,7 +195,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     );
     expect(badlySeen).toEqual([]);
     // Those that attack, and the plant of each crop while it takes the breath with which it wakes up.
-    expect(shapes.filter(({ warning }) => warning).length).toBe(10 + CROPS.length);
+    expect(shapes.filter(({ warning }) => warning).length).toBe(11 + CROPS.length);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({

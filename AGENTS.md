@@ -49,7 +49,7 @@ Vive en dos archivos con el mismo nombre: en `packages/shared/src/content/`, sus
 2. **Archivos:** `crops/<cultivo>.ts` con `enemies/awakened-<cultivo>.ts`, o `enemies/<enemigo>.ts`. Lo que **hace** un enemigo (`think`, `struck`, `crack`) va aparte, en `minds/<enemigo>.ts`, y lo que hacen varios, en `minds/moves.ts`: quien juega con servidor no descarga `minds/`, `systems/` ni `world.ts`, y el build falla si algo del cliente los necesita para jugar.
 3. **Ficha:** `entities/crops/` o `entities/enemies/`. Sus dibujos, en `art/drawings/` ([cómo](#dibujar-un-clip)). `art/drawings.ts` solo tiene las cifras y la flecha. `pnpm romper` no quita píxeles de ninguno.
 4. **Registro:** los `index.ts` de `content/`, `content/minds/` y `entities/`. **La ficha de un jefe, no:** exporta con sus disparos y sus golpes un `BossCards`, que `parts/<jefe>.ts` da como `cards`, y una línea de `entities/stand-in.ts` dice cómo se le ve hasta que llega; cómo se le nombra al contar el viaje, en `telling.ts`. `pnpm typecheck` nombra lo que falte.
-5. **Míralo:** `pnpm ver granja` enseña todos los cultivos, y `pnpm ver enemigos`, un enemigo de cada.
+5. **Míralo:** `pnpm ver granja` enseña los tres de siempre, `pnpm ver cebollas`, la cebolla, y `pnpm ver enemigos`, un enemigo de cada.
 
 Actúa sobre la partida con los métodos del `World` que recibe; no importa el registro ni `world.ts`, y el lint rechaza ese ciclo. `content.test.ts` prueba por sí solo las reglas comunes a todo contenido: en la prueba nueva va lo que solo hace el tuyo.
 
@@ -93,7 +93,13 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 - `situations.test.ts`: ninguna partida grabada pasa por esa situación. Añade partidas en `games.ts`.
 - Otra prueba: es un fallo tuyo, o la prueba dependía del contenido que había. Entonces se corrige sin que deje de notar lo suyo.
 
-Un viaje lleva tres cultivos (`w.seeds`, `seeds.ts`), y los demás se quedan en casa: lo que reparta cultivos elige ahí, no en `CROPS`, y `test/fourth.ts` da uno de más para probarlo.
+Un viaje lleva tres cultivos (`w.seeds`, `seeds.ts`), y los demás se quedan en casa: lo que reparta cultivos elige ahí, no en `CROPS`. Uno que no es de los de siempre no se puede pedir sin más: `canAskFor` decide lo que vale de una orden o de un archivo, y `World.setSeeds` acepta cualquiera, para las escenas y los bots.
+
+**Un cultivo que no llevan todos** (la cebolla) no pesa a quien no lo lleva: sus dibujos, su planta despierta, sus sonidos y sus siluetas llegan con su parte, `parts/onion.ts`, que pide `OF_EACH_CROP` (`coming.ts`), y `stand-in.ts` dice cómo se ve hasta entonces. Míralo con `pnpm ver cebollas`, `llanto`, `cebolla-despierta` y `cebolla-boca`.
+
+**Una vida por capas** (`layers`): un golpe quita como mucho una, y el resto se pierde. Si se pierde más de la mitad, el suceso es `Dull` en lugar de `Hit`. La ficha dice en `bare` cómo se ve con cada capa menos, y en `peels`, cómo salta.
+
+**Lo que hace llorar** no detiene a un jefe: lo frena cada vez menos y, a los `TEARS.tires` ticks, sacude la cabeza y deja de notarlo un rato (`weepsOf`). Dos nubes no suman.
 
 El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo, su disparo o el aviso de un enemigo cuando se lo enseñas (`strategies.ts`, `strategist.ts` y `CROP_OF` en `usage.ts`).
 

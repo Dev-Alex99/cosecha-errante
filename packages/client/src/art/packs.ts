@@ -44,10 +44,22 @@ export interface Pack {
   sheet: HTMLImageElement;
 }
 
+/** What is written of it, and its picture. */
+const filesOf = (name: PackName): readonly [string, string] => [
+  new URL(`./packed/${name}.json`, import.meta.url).href,
+  new URL(`./packed/${name}.webp`, import.meta.url).href,
+];
+
+/** Only leaves its files in the browser, which gives them later even if the server no longer has them. */
+export async function keepPack(name: PackName, how: Asking = {}): Promise<void> {
+  await Promise.all(filesOf(name).map((url) => download(url, how).then((r) => r.arrayBuffer())));
+}
+
 export async function loadPack(name: PackName, how: Asking = {}): Promise<Pack> {
+  const [words, sheetUrl] = filesOf(name);
   const [written, picture] = await Promise.all([
-    download(new URL(`./packed/${name}.json`, import.meta.url).href, how).then((r) => r.json() as Promise<Written>),
-    download(new URL(`./packed/${name}.webp`, import.meta.url).href, how).then((r) => r.blob()),
+    download(words, how).then((r) => r.json() as Promise<Written>),
+    download(sheetUrl, how).then((r) => r.blob()),
   ]);
   // An image element gives a damaged picture for good, and it is the graphics card that refuses it later. This does not.
   (await createImageBitmap(picture)).close();

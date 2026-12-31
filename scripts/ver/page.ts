@@ -31,7 +31,7 @@ interface Hook {
     scenery: { crosses: boolean };
     layers: { air?: { visible: boolean } };
     /** As `layers.air`. */
-    later?: Rests & { load(): Promise<unknown> };
+    later?: Rests & Record<'load' | 'want', () => Promise<unknown>> & { everything?(): Promise<unknown> };
     /** As `later`. */
     countries?: {
       get(biome: number): unknown;

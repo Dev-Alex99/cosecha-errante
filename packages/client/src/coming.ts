@@ -1,0 +1,88 @@
+import { Boss, Leg, type BossKind, type Snapshot } from '@ce/shared';
+import type { LaterPack } from './art/drawing.ts';
+
+// When each part of the code and each pack of drawings is asked for. Of those of a stretch of the journey, nothing
+// travels until the beast gets close: whoever opens the menu downloads only what is seen there and in the first minutes.
+// The biomes have their own way (render/countries.ts), and so have the sounds (sound/occasions.ts).
+
+/** The parts of the code: see `CODE` (code.ts), which says where each one is. */
+export const CODE_NAMES = [
+  'play',
+  'solo',
+  'outlines',
+  'sound',
+  'choices',
+  'letters',
+  'lands',
+  'waking',
+  'pass',
+  'boss',
+  'ember',
+  'village',
+] as const;
+export type CodeName = (typeof CODE_NAMES)[number];
+/** For the first two somebody waits: see main.ts. */
+type LaterCode = Exclude<CodeName, 'play' | 'solo'>;
+
+/** Each list, in the order in which it is needed. */
+export interface Things {
+  code: readonly LaterCode[];
+  drawings: readonly LaterPack[];
+}
+
+/** With the menu, after what nobody plays without: what is heard there, and what takes a while to be painted. */
+export const WITH_MENU: readonly LaterCode[] = ['sound', 'lands'];
+/** Of any day and any night, from when somebody goes into a game. */
+export const OF_THE_ROAD: Things = {
+  code: ['outlines', 'sound', 'letters', 'lands', 'choices', 'waking'],
+  drawings: ['day', 'waking', 'awakened', 'night'],
+};
+export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
+export const OF_THE_VILLAGE: Things = { code: ['village'], drawings: ['village'] };
+/** `boss` has also what is common to all of them. A new one does not compile without its line. */
+export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
+  [Boss.NestQueen]: { code: ['boss'], drawings: ['boss'] },
+  [Boss.EmberColossus]: { code: ['boss', 'ember'], drawings: ['ember', 'molten'] },
+};
+
+/** The part of a stretch from which the beast is close to its pass. There is at least a day and a night left. */
+export const CLOSE = 0.5;
+
+/** Where the beast is, as far as this goes. */
+const chapterOf = ({ leg, progress }: Pick<Snapshot, 'leg' | 'progress'>): 'road' | 'close' | 'pass' | 'village' => {
+  if (leg === Leg.Road) return progress < CLOSE ? 'road' : 'close';
+  return leg === Leg.Pass || leg === Leg.LastNight ? 'pass' : 'village';
+};
+
+/** What is needed by then, first what is already on the screen: somebody may have just come in. */
+function thingsOf(chapter: ReturnType<typeof chapterOf>, boss: BossKind | null, isLast: boolean): Things {
+  const end = boss === null ? [OF_THE_PASS] : [OF_THE_PASS, OF_EACH_BOSS[boss]];
+  const all = {
+    road: [OF_THE_ROAD],
+    close: [OF_THE_ROAD, ...end],
+    // After the last one there is no village.
+    pass: [...end, OF_THE_ROAD, ...(isLast ? [] : [OF_THE_VILLAGE])],
+    // The light of the pass goes on over the shell while the beast goes down.
+    village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD],
+  }[chapter];
+  return { code: all.flatMap(({ code }) => code), drawings: all.flatMap(({ drawings }) => drawings) };
+}
+
+/** Follows the beast, and says once what each part of its way needs. */
+export class Coming {
+  private told = '';
+  private readonly ask: (things: Things) => void;
+
+  constructor(ask: (things: Things) => void) {
+    this.ask = ask;
+  }
+
+  /** With each snapshot. `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. */
+  step(s: Pick<Snapshot, 'leg' | 'progress'>, boss: BossKind | null, isLast: boolean): void {
+    const chapter = chapterOf(s),
+      now = `${chapter} ${boss} ${isLast}`;
+    if (now === this.told) return;
+    this.told = now;
+    this.ask(thingsOf(chapter, boss, isLast));
+  }
+}

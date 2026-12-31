@@ -123,8 +123,14 @@ export class Session {
     await page.evaluate(
       async (plain, silent) => {
         const { view, sound } = window.__ce!;
-        if (plain && view.later) view.later.load = () => Promise.resolve();
-        await Promise.all([view.later?.load(), silent ? null : sound.library.load()]);
+        const { later } = view;
+        // Nothing comes, whatever the game asks for on its way.
+        if (plain && later) later.load = later.want = () => Promise.resolve();
+        // Before #204, `load` was already everything.
+        await Promise.all([
+          plain ? null : (later?.everything?.() ?? later?.load()),
+          silent ? null : sound.library.load(),
+        ]);
       },
       this.options.plain ?? false,
       this.silent,

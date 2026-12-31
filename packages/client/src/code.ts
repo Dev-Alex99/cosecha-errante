@@ -1,9 +1,10 @@
+import { CODE_NAMES, type CodeName } from './coming.ts';
 import { Later, PATIENCE, download, type Asking } from './download.ts';
 
 /**
- * The code that the menu can do without, in the order in which it is asked for: each part is a file of parts/, which says
- * what goes in it. That of whoever has drawings of their own has the name of their pack. Nobody plays without the first
- * one, nor alone without the second: see main.ts. For the rest nobody waits: what each one gives is not there until it
+ * The code that the menu can do without: each part is a file of parts/, which says what goes in it. That of whoever has
+ * drawings of their own has the name of their pack. Nobody plays without the first one, nor alone without the second: see
+ * main.ts. For the rest nobody waits: coming.ts says when each one is asked for, and what it gives is not there until it
  * arrives.
  */
 const CODE = {
@@ -20,12 +21,9 @@ const CODE = {
   boss: () => import('./parts/boss.ts'),
   ember: () => import('./parts/ember.ts'),
   village: () => import('./parts/village.ts'),
-};
-export type CodeName = keyof typeof CODE;
+} satisfies Record<CodeName, () => Promise<unknown>>;
 /** What each part gives. */
 export type Code = { [Name in CodeName]: Awaited<ReturnType<(typeof CODE)[Name]>> };
-
-const CODE_NAMES = Object.keys(CODE) as CodeName[];
 
 /** Where its files are, first its own. None with `pnpm dev`: only a build knows. See scripts/build/parts.ts. */
 const placesOf = (name: CodeName): string[] =>
@@ -52,6 +50,10 @@ function bring(place: string, { signal, again }: Asking): Promise<unknown> {
 /** The files of that part start to travel now. Whoever waits for it will be told how it went. */
 export function askEarly(name: CodeName): void {
   for (const place of placesOf(name)) void bring(place, { signal: AbortSignal.timeout(PATIENCE) });
+}
+/** The same, for a part that nobody needs yet: it is not run. */
+export async function keepCode(name: CodeName, how: Asking): Promise<void> {
+  await Promise.all(placesOf(name).map((place) => bring(place, how)));
 }
 
 /**

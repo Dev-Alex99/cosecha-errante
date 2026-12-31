@@ -5,12 +5,25 @@ import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Frame } from '../../packages/client/src/art/atlas.ts';
 import { PACKS } from '../../packages/client/src/art/drawing.ts';
+import { OF_EACH_BOSS, OF_THE_PASS, OF_THE_ROAD, OF_THE_VILLAGE } from '../../packages/client/src/coming.ts';
 import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
-import { BEAST, CROPS, Crop, DAY_TICKS, EnemyKind, Leg, Stage } from '../../packages/shared/src/index.ts';
+import {
+  BEAST,
+  Biome,
+  Boss,
+  CROPS,
+  Crop,
+  DAY_TICKS,
+  EnemyKind,
+  Leg,
+  Stage,
+  type BiomeId,
+  type World,
+} from '../../packages/shared/src/index.ts';
 import type { Outline } from '../../packages/client/src/art/sheet.ts';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live } from '../ver/live.ts';
+import { Live, loaded } from '../ver/live.ts';
 import { parseOptions } from '../ver/options.ts';
 import type { Drawable } from '../ver/page.ts';
 import { ver } from '../ver/run.ts';
@@ -26,6 +39,16 @@ beforeAll(async () => {
 afterAll(() => opened.close());
 
 const [, ...LATER] = PACKS;
+/** Those that are asked for when a game starts. */
+const ROAD = OF_THE_ROAD.drawings;
+/** After them, at the pass of the forest and then at that of the volcano. */
+const ENDS = [
+  [Biome.Forest, [...OF_THE_PASS.drawings, ...OF_EACH_BOSS[Boss.NestQueen].drawings, ...OF_THE_VILLAGE.drawings]],
+  [Biome.Volcano, OF_EACH_BOSS[Boss.EmberColossus].drawings],
+] as const;
+/** The beast is at the pass of that biome. */
+const atThePass = (world: World, biome: BiomeId = Biome.Forest): object =>
+  Object.assign(world, { route: biome, biome, distance: BEAST.journey, leg: Leg.Pass });
 /** The one of the biome comes as well, and it has its own tests. */
 type GamePack = (typeof PACKS)[number];
 const PICTURE = /\/(\w+)-[^/]*\.webp$/;
@@ -160,7 +183,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
     await expect.poll(live.tick).toBeGreaterThan(tick + 30);
     // Each one has its time, and then it is the turn of the next.
-    await expect.poll(() => asked.slice(0, LATER.length + 1)).toEqual([...LATER, 'day']);
+    await expect.poll(() => asked.slice(0, ROAD.length + 1)).toEqual([...ROAD, 'day']);
     expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual(LATER.map(() => false));
     expect(errors).toEqual([]);
   });
@@ -230,15 +253,24 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       return sources;
     });
     const { world } = await live.play(0);
-    for (const [i, name] of LATER.entries()) {
+    let arrived = 0;
+    const arrive = async (name: (typeof LATER)[number]): Promise<void> => {
+      const i = arrived++;
       await expect.poll(() => waiting.length).toBe(i + 1);
       const { tick } = world;
       await expect.poll(live.tick).toBeGreaterThan(tick);
       expect(await drawn(SEEN[name])).toBe(false);
       void waiting[i].continue();
       await expect.poll(() => drawn(SEEN[name])).toBe(true);
+    };
+    for (const name of ROAD) await arrive(name);
+    for (const [biome, packs] of ENDS) {
+      // Until then, nobody asks for them.
+      expect(asked).toHaveLength(arrived);
+      atThePass(world, biome);
+      for (const name of packs) await arrive(name);
     }
-    expect(asked).toEqual(LATER);
+    expect(asked.toSorted()).toEqual(LATER.toSorted());
     // Before anybody needs it: it would be noticed in the middle of a fight.
     const ready = (clips: string[]) =>
       uploaded.evaluate(
@@ -254,7 +286,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     world.spawnEnemy(EnemyKind.EmberColossus, 60, -40)!.state = 'walk';
     // The same one without its crust is another pack.
     Object.assign(world.spawnEnemy(EnemyKind.EmberColossus, 120, 40)!, { state: 'flow', brood: 3 });
-    Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
+    atThePass(world);
     world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
     const looked = (...clips: string[]) =>
       live.page.evaluate((names) => {
@@ -279,6 +311,22 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await expect.poll(() => looked(village)).toEqual(seen);
   });
 
+  it('are first those of the fight for whoever reloads in the middle of it', async ({ expect, road }) => {
+    const { live, asked, drawn } = road;
+    const { world } = await live.play(0);
+    await expect.poll(live.tick).toBeGreaterThan(0);
+    atThePass(world, Biome.Volcano);
+    Object.assign(world, { leg: Leg.LastNight, night: true });
+    world.spawnEnemy(EnemyKind.EmberColossus, 60, 0, true);
+    await settled(live.page);
+    asked.length = 0;
+    await live.page.reload();
+    await loaded(live.page);
+    await expect.poll(() => drawn(SEEN.ember)).toBe(true);
+    await expect.poll(() => asked.length).toBeGreaterThan(5);
+    expect(asked.slice(0, 5)).toEqual(['start', 'pass', 'ember', 'molten', ROAD[0]]);
+  });
+
   it('are asked for again if they fail, after the rest', async ({ expect, road }) => {
     const { live, asked, meet, drawn } = road;
     const days: HTTPRequest[] = [];
@@ -289,10 +337,10 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await live.hurry();
     await live.play(0);
     await expect.poll(() => days.length).toBe(2);
-    expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual(LATER.map((name) => name !== 'day'));
+    expect(await Promise.all(ROAD.map((name) => drawn(SEEN[name])))).toEqual(ROAD.map((name) => name !== 'day'));
     void days[1].continue();
     await expect.poll(() => drawn(SEEN.day)).toBe(true);
-    expect(asked).toEqual([...LATER, 'day']);
+    expect(asked).toEqual([...ROAD, 'day']);
   });
 
   it('that were given up are asked for again at midday', async ({ expect, road }) => {
@@ -320,9 +368,13 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await live.open();
     await live.hurry();
     await live.play(0);
-    const drawn = () => drawnOf(live.page, Object.values(SEEN));
-    await expect.poll(drawn).toEqual(LATER.map(() => true));
-    expect(asked).toEqual(['start', 'start', ...LATER, 'day', 'night']);
+    const drawn = () =>
+      drawnOf(
+        live.page,
+        ROAD.map((name) => SEEN[name]),
+      );
+    await expect.poll(drawn).toEqual(ROAD.map(() => true));
+    expect(asked).toEqual(['start', 'start', ...ROAD, 'day', 'night']);
   });
 
   it('that are not in the server any more are said once, and asked for again with the network or another game', async ({

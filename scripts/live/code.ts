@@ -2,7 +2,19 @@ import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { BEAST, Biome, Crop, DAY_TICKS, EnemyKind, Leg, Stage } from '../../packages/shared/src/index.ts';
+import {
+  BEAST,
+  Biome,
+  Crop,
+  DAY_TICKS,
+  EnemyKind,
+  Leg,
+  NIGHT_TICKS,
+  Stage,
+  type GameHost,
+  type World,
+} from '../../packages/shared/src/index.ts';
+import { CLOSE, OF_THE_ROAD, WITH_MENU } from '../../packages/client/src/coming.ts';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { Lands } from '../../packages/client/src/render/lands.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
@@ -10,7 +22,7 @@ import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, hurryParts } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
-/** The code that arrives once the menu is seen, over a network that does not bring it as it should. */
+/** The code that arrives once the menu is seen, each part before its moment, over a network that does not bring it as it should. */
 
 let opened: OpenBrowser, dist: string;
 beforeAll(async () => {
@@ -24,6 +36,9 @@ const PARTS = readdirSync(resolve(import.meta.dirname, '../../packages/client/sr
   .toSorted();
 /** Nothing else arrives until this one has: what the others give is for whoever plays. */
 const FIRST = 'play';
+/** Those that come with the menu, and those that are there when a game starts. */
+const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
+  ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
 const FILE = /^\/assets\/((\w+)-[^/]*\.js)$/;
 const NEWER = 'Hay una versión nueva del juego';
 
@@ -35,10 +50,16 @@ interface Order {
   refuse: (status: 404 | 503) => void;
 }
 
+/** The beast walks through the volcano, and is that part of the way to its pass. */
+const inTheVolcano = (world: World, part: number): object =>
+  Object.assign(world, { route: Biome.Volcano, biome: Biome.Volcano, distance: BEAST.journey * part });
+
 interface Road {
   live: Live;
   /** The files of the parts that the server has been asked for, in order. What the browser keeps does not count. */
   asked: string[];
+  /** From then on, the server has nothing of this version. Returns what it is asked for. */
+  vanish: () => string[];
   /** The parts whose code is working. */
   here: () => Promise<string[]>;
   errors: unknown[];
@@ -57,13 +78,20 @@ const it = test.extend<{ road: Road }>({
     onTestFinished(() => live.close());
     const asked: string[] = [],
       errors: unknown[] = [];
+    let lost: string[] | null = null;
     await use({
       live,
       asked,
       errors,
+      vanish: () => (lost = []),
       async open(meet, impatient = false) {
         // Not in the browser: whoever gets in between there leaves it without what it keeps, and each file comes twice.
         live.meet((path, answer, give) => {
+          if (lost && path.startsWith('/assets/')) {
+            lost.push(path);
+            answer.writeHead(404).end();
+            return;
+          }
           const [, file, part] = FILE.exec(path) ?? [];
           if (!file || !PARTS.includes(part)) return give();
           asked.push(file);
@@ -115,18 +143,141 @@ const give = ({ give: pass }: Order): void => pass();
 const partOf = (file: string): string => file.split('-')[0];
 /** Those that were asked for more than once, one time less. */
 const twice = (files: readonly string[]): string[] => files.filter((file, i) => files.indexOf(file) !== i);
-const without = (name: string): string[] => PARTS.filter((one) => one !== name);
+const without = (name: string): string[] => ROAD.filter((one) => one !== name);
 
 describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
-  it('arrive with the menu, each one once, and in a game nothing more is asked for', async ({ expect, road }) => {
+  it('arrive each one before its moment, and only once', async ({ expect, road }) => {
     const { live, asked, here, errors, open, settled } = road;
+    const parts = () => [...new Set(asked.map(partOf))].toSorted();
     await open(give);
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(MENU);
     await settled();
-    await live.play(0);
-    await expect.poll(live.tick).toBeGreaterThan(30);
-    expect([...new Set(asked.map(partOf))].toSorted()).toEqual(PARTS);
+    expect(parts()).toEqual(MENU);
+    const { world } = await live.play(0);
+    await expect.poll(here).toEqual(ROAD);
+    const { tick } = world;
+    await expect.poll(live.tick).toBeGreaterThan(tick + 30);
+    // In the forest, and with the volcano next, nothing of whoever waits in it.
+    Object.assign(world, { distance: BEAST.journey * (CLOSE - 0.02) });
+    const before = world.tick;
+    await expect.poll(live.tick).toBeGreaterThan(before + 10);
+    expect(parts()).toEqual(ROAD);
+    world.distance = BEAST.journey * CLOSE;
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'pass'].toSorted());
+    Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'pass', 'village'].toSorted());
+    expect(asked.map(partOf)).not.toContain('ember');
+    Object.assign(world, { leg: Leg.Road });
+    inTheVolcano(world, CLOSE);
+    await expect.poll(here).toEqual(PARTS);
     expect(twice(asked)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('are first those of the fight for whoever reloads in the middle of it, and nobody waits', async ({
+    expect,
+    road,
+  }) => {
+    const { live, asked, here, errors, open } = road;
+    let ember: Order | undefined;
+    await open((order) => {
+      if (order.part === 'ember') ember = order;
+      else order.give();
+    });
+    const { world } = await live.play(0);
+    await expect.poll(here).toEqual(ROAD);
+    inTheVolcano(world, 1);
+    Object.assign(world, { leg: Leg.LastNight, night: true });
+    const boss = world.spawnEnemy(EnemyKind.EmberColossus, 60, 0, true)!;
+    await expect.poll(() => ember).toBeDefined();
+    ember = undefined;
+    asked.length = 0;
+    const seen = (): Promise<string | undefined> =>
+      live.page.evaluate(() => {
+        const enemies = window.__ce?.game?.latest?.enemies as unknown as Map<number, { state: string }> | undefined;
+        return enemies && [...enemies.values()][0]?.state;
+      });
+    // Going into a room takes away what `open` wrote in the address.
+    await live.page.evaluate(() => (location.hash = 'partes'));
+    await live.page.reload();
+    await expect.poll(seen, { timeout: 20_000 }).toBeDefined();
+    // It fights with its silhouette, or as if it walked, and the game goes on.
+    Object.assign(boss, { state: 'slam', age: 0 });
+    const { tick } = world;
+    await expect.poll(live.tick).toBeGreaterThan(tick + 20);
+    await expect.poll(() => ember).toBeDefined();
+    expect(await here()).not.toContain('ember');
+    ember!.give();
+    await expect.poll(here).toContain('ember');
+    await expect.poll(here).toEqual(PARTS);
+    expect(errors).toEqual([]);
+  });
+
+  it('of a boss that fail until its night are there for it all the same', async ({ expect, road }) => {
+    const { live, asked, here, errors, open, settled } = road;
+    let fails = true;
+    await open(({ part, give: pass, refuse }) => (fails && ['boss', 'ember'].includes(part) ? refuse(503) : pass()));
+    const { world } = await live.play(0);
+    await expect.poll(here).toEqual(ROAD);
+    inTheVolcano(world, CLOSE);
+    const times = (): number => asked.filter((file) => partOf(file) === 'ember').length;
+    await expect.poll(times).toBe(3);
+    await settled();
+    // Given up. The night falls at the pass, and whoever comes then is fought without it.
+    Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass, clock: DAY_TICKS - 5 });
+    await expect.poll(() => world.leg).toBe(Leg.LastNight);
+    await expect.poll(times).toBeGreaterThan(3);
+    expect(world.enemies.some(({ kind }) => kind === EnemyKind.EmberColossus)).toBe(true);
+    const { tick } = world;
+    await expect.poll(live.tick).toBeGreaterThan(tick + 20);
+    expect(await here()).not.toContain('ember');
+    await settled();
+    fails = false;
+    // At midnight, as at dusk, whatever was given up is asked for again.
+    world.clock = NIGHT_TICKS / 2 - 5;
+    await expect.poll(here).toEqual(PARTS);
+    expect(errors).toEqual([]);
+  });
+
+  it('of the rest of the journey are kept by whoever plays alone, and a newer version takes nothing away', async ({
+    expect,
+    road,
+  }) => {
+    const { live, here, errors, open, vanish } = road;
+    await open(give);
+    const { page } = live;
+    await page.waitForFunction(() => (window.__ce!.parts as Later<string>[])[1].isDone);
+    await page.click('#solo');
+    await page.waitForSelector('#lobby[open]');
+    await page.click('#go');
+    // All the drawings, also those of the other biomes. The browser has them, and nobody has run or drawn anything.
+    await page.waitForFunction(
+      () =>
+        performance.getEntriesByType('resource').some(({ name }) => /\/ice-[^/]*\.webp$/.test(name)) &&
+        performance.getEntriesByType('resource').some(({ name }) => /\/village-[^/]*\.webp$/.test(name)),
+      { timeout: 30_000 },
+    );
+    await page.waitForNetworkIdle({ idleTime: 300 });
+    expect(await here()).toEqual(ROAD);
+    const lost = vanish();
+    await page.evaluate(
+      (volcano, leg) => {
+        const { host } = (window.__ce!.game as unknown as { link: { host: GameHost } }).link;
+        Object.assign(host.world, { route: volcano, biome: volcano, leg });
+      },
+      Biome.Volcano,
+      Leg.Pass,
+    );
+    await expect.poll(here).toEqual(PARTS);
+    const drawn = () =>
+      page.evaluate(() =>
+        ['ember-colossus.walk', 'molten.flow', 'village.hill'].map(
+          (clip) => window.__ce!.view.assets.clip(clip).timeline.ends.length > 1,
+        ),
+      );
+    await expect.poll(drawn).toEqual([true, true, false]);
+    // The sounds are not kept: until they arrive, the game makes them.
+    expect(lost.filter((path) => !/\.(webm|m4a)$/.test(path))).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -184,12 +335,12 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     const { live, asked, here, errors, open } = road;
     const failed: string[] = [];
     await open(({ part, file, give: pass, refuse }) => {
-      if (part !== 'waking' || failed.length > 0) return pass();
+      if (part !== 'choices' || failed.length > 0) return pass();
       failed.push(file);
       refuse(503);
     });
     await live.play(0);
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(ROAD);
     expect(twice(asked)).toEqual(failed);
     expect(asked.at(-1)).toBe(failed[0]);
     expect(errors).toEqual([]);
@@ -209,7 +360,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
       if (file === largest && !twice(asked).includes(file)) refuse(503);
       else pass();
     });
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(MENU);
     await settled();
     expect(twice(asked)).toEqual([largest]);
     expect(errors).toEqual([]);
@@ -240,7 +391,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     // It has time to be used, and to come out wrong.
     await sleep(500);
     await lost.evaluate((loses) => loses.restoreContext());
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(ROAD);
     const place = () =>
       live.page.evaluate(() => {
         const lands = (window.__ce!.view as unknown as View).scenery.lands as Lands | null;
@@ -275,16 +426,34 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     road,
   }) => {
     const { live, asked, here, errors, open, settled } = road;
-    await open(({ part, give: pass, refuse }) => (part === 'pass' ? refuse(404) : pass()));
+    await open(({ part, give: pass, refuse }) => (part === 'lands' ? refuse(404) : pass()));
     const { page } = live;
     await expect.poll(() => page.$eval('#status', (el) => el.textContent)).toContain(NEWER);
-    expect(asked.map(partOf).filter((part) => part === 'pass')).toHaveLength(3);
+    expect(asked.map(partOf).filter((part) => part === 'lands')).toHaveLength(3);
     const { world } = await live.play(0);
     await expect.poll(() => page.$eval('#banner', (el) => el.textContent)).toContain(NEWER);
     await settled();
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick);
-    expect(await here()).toEqual(without('pass'));
+    expect(await here()).toEqual(without('lands'));
+    expect(errors).toEqual([]);
+  });
+
+  it('of a boss that are not in the server any more are said when the beast gets close, and the game goes on', async ({
+    expect,
+    road,
+  }) => {
+    const { live, here, errors, open } = road;
+    await open(({ part, give: pass, refuse }) => (part === 'ember' ? refuse(404) : pass()));
+    const { world } = await live.play(0);
+    await expect.poll(here).toEqual(ROAD);
+    const banner = () => live.page.$eval('#banner', (el) => el.textContent);
+    expect(await banner()).not.toContain(NEWER);
+    inTheVolcano(world, CLOSE);
+    await expect.poll(banner).toContain(NEWER);
+    const { tick } = world;
+    await expect.poll(live.tick).toBeGreaterThan(tick);
+    expect(await here()).toEqual([...ROAD, 'boss', 'pass'].toSorted());
     expect(errors).toEqual([]);
   });
 
@@ -292,14 +461,14 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     const { live, here, errors, open } = road;
     let newer = false;
     await open(({ give: pass, refuse }) => (newer ? refuse(404) : pass()));
-    await expect.poll(here).toEqual(PARTS);
-    newer = true;
     const { world } = await live.play(0);
+    await expect.poll(here).toEqual(ROAD);
+    newer = true;
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 30);
     await live.page.evaluate(() => dispatchEvent(new Event('online')));
     expect(await live.page.$eval('#banner', (el) => el.textContent)).not.toContain(NEWER);
-    expect(await here()).toEqual(PARTS);
+    expect(await here()).toEqual(ROAD);
     expect(errors).toEqual([]);
   });
 });

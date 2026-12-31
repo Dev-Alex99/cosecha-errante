@@ -26,7 +26,9 @@ it('los sonidos se preparan con cada snapshot, también con la pestaña oculta',
 it('dice cada cambio de momento una vez, también con la pestaña oculta y con lo que hace falta ya sabido', () => {
   const { host, game, deliver } = table();
   const turns: [boolean, boolean][] = [];
-  game.onTurn = () => turns.push([game.latest!.night, prepared.at(-1) === game.latest!.tick]);
+  game.onStep = ({ night, tick }, turned) => {
+    if (turned) turns.push([night, prepared.at(-1) === tick]);
+  };
   game.welcome(0, 2);
   deliver(4);
   vi.stubGlobal('document', { hidden: true });

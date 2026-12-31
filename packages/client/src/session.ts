@@ -1,7 +1,9 @@
 import {
+  BIOMES,
   Difficulty,
   Leg,
   Phase,
+  isLastStretch,
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
@@ -11,12 +13,14 @@ import {
 import type { Cards } from './cards.ts';
 import { waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
+import { Coming } from './coming.ts';
 import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
+import { onlyKnownRun } from './known.ts';
 import { $, OUTDATED, mark } from './page.ts';
 import { setUpPause } from './pause.ts';
 import type { Cast } from './render/cast.ts';
@@ -28,6 +32,7 @@ import type { OfferedId } from './entities/gifts.ts';
 import { addCards } from './entities/index.ts';
 import { DAWN_LASTS, WON_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
+import { Reserve } from './reserve.ts';
 import { stillAsked } from './upgrades.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -75,7 +80,9 @@ export function openSession(menu: Menu) {
   let game: Game | null = null;
   let current: Link | null = null;
   let roster: RosterEntry[] = [];
-  let run: RunState | null = null;
+  let run: RunState | null = null,
+    /** Of it, what this version knows. */
+    known: ReturnType<typeof onlyKnownRun> | null = null;
   let playing = false;
   /** Whether what the player asks for arrives. */
   let connected = true;
@@ -231,7 +238,10 @@ export function openSession(menu: Menu) {
       showLobby(phase, falls);
       showChoices();
     };
-    next.onTurn = askAgain;
+    next.onStep = (s, turns) => {
+      if (known) coming.step(s, BIOMES[known.biome].boss, isLastStretch(known));
+      if (turns) askAgain();
+    };
     next.onRun = (now) => {
       seen = now;
       hud.ready = new Set(now.players.flatMap(({ id, ready }) => (ready ? id : [])));
@@ -261,6 +271,7 @@ export function openSession(menu: Menu) {
         if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
       } else if (m.t === 'run') {
         ({ run } = m);
+        known = onlyKnownRun(run);
         next.updateRun(run);
         showDifficulty();
       } else {
@@ -387,6 +398,13 @@ export function openSession(menu: Menu) {
     },
   });
   parts.onGone = menu.onGone;
+  const reserve = new Reserve(menu.onGone);
+  /** What the way of the beast needs, before it gets there. */
+  const coming = new Coming(({ code, drawings }) => {
+    const here = Promise.all([parts.want(code), view.later.want(drawings)]);
+    // The files of a room are in its server for as long as it lasts, unless the page came from another one.
+    if (current?.waits || import.meta.env.VITE_SERVIDOR) void here.then(() => reserve.fill());
+  });
 
   setUpPause({
     canOpen: () => controls.enabled && !volume.open,

@@ -98,6 +98,16 @@ export const SOUND_NAMES = [
   'lastNight',
   'assault',
   'onward',
+  'queenClimb',
+  'queenStep',
+  'queenEat',
+  'queenSwallow',
+  'queenReel',
+  'queenWarn',
+  'queenSlam',
+  'queenGape',
+  'queenDive',
+  'queenDeath',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -133,7 +143,9 @@ export interface Sound {
 }
 
 /** What the game is like now, for the music and the ambience. */
-export type Scene = 'day' | 'night' | 'won' | 'lost';
+export const SCENES = ['day', 'night', 'boss', 'beneath', 'won', 'lost'] as const;
+/** `boss`: there is one on the shell, and nothing else dares to sing. `beneath`: it is under it, on its way up. */
+export type Scene = (typeof SCENES)[number];
 
 /** What a recording comes in. Every browser plays one of them. */
 export type Format = 'webm' | 'm4a';

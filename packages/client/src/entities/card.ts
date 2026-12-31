@@ -68,6 +68,17 @@ export interface Burning {
   sound: Cue;
 }
 
+/** Somebody so heavy that each of its steps is seen and heard. */
+export interface Treads<State extends PropertyKey = string> {
+  /** The state in which it walks. Its clip repeats. */
+  state: State;
+  /** Ticks of that clip until its weight falls for the first time, and between one time and the next. */
+  from: number;
+  every: number;
+  show: Show | null;
+  sound: Cue;
+}
+
 export interface BossWords<State extends PropertyKey = string> {
   /** When it comes. */
   comes: News;
@@ -95,6 +106,11 @@ export interface EnemyCard<State extends PropertyKey = string> {
   /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */
   alarms: Readonly<Partial<Record<State, true>>> | null;
   light: Light | null;
+  /** Pixels from its middle down to its feet, if it is not as small as the rest. */
+  feet?: number;
+  treads?: Treads<State>;
+  /** The states of a boss in which it is under the shell, and for how many ticks: the music is heard from there. */
+  beneath?: Readonly<Partial<Record<State, number>>>;
   /** What is said of a boss. */
   words?: BossWords<State>;
   /** What is seen again and again from its middle while a state lasts. */

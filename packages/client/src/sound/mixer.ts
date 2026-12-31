@@ -21,6 +21,11 @@ const GONE = 2.3;
 /** A wave that starts or ends halfway clicks. */
 const CUT = 0.008;
 
+/** What is heard of the music from under the shell, in Hz: what a wall lets through. And all of it. */
+const THROUGH = { beneath: 340, other: 20_000 } as const;
+/** What it takes to be shut in, or to come out. In seconds. */
+const SHUTS = 0.7;
+
 /** What nothing goes over, in dB. */
 const CEILING = -1.5;
 const PRESS = { threshold: -4, ratio: 20 } as const;
@@ -108,6 +113,8 @@ export class Mixer {
   private readonly background: readonly [Duck, Duck];
   /** Between the background and its volumes. Closed while the game is stopped: the loops go on, so none loses its beat. */
   private readonly gates: readonly [GainNode, GainNode];
+  /** Over the music only. */
+  private readonly wall: BiquadFilterNode;
   private readonly voices = new Map<number, { source: AudioBufferSourceNode; gain: GainNode }>();
   private readonly loops: Running[] = [];
   private readonly tapes: Promise<void>[] = [];
@@ -147,7 +154,10 @@ export class Mixer {
     const { effects } = this.volumes;
     this.effects.node.connect(effects);
     this.gates = [ctx.createGain(), ctx.createGain()];
-    music.node.connect(this.gates[0]).connect(this.volumes.music);
+    this.wall = ctx.createBiquadFilter();
+    this.wall.type = 'lowpass';
+    this.wall.frequency.value = THROUGH.other;
+    music.node.connect(this.wall).connect(this.gates[0]).connect(this.volumes.music);
     ambience.node.connect(this.gates[1]).connect(effects);
     this.meadow = ctx.createGain();
     this.meadow.connect(ambience.node);
@@ -223,6 +233,8 @@ export class Mixer {
   }
 
   setScene(scene: Scene, at = this.ctx.currentTime): void {
+    if ((scene === 'beneath') !== (this.scene === 'beneath'))
+      this.wall.frequency.setTargetAtTime(THROUGH[scene === 'beneath' ? scene : 'other'], at, inSeconds(SHUTS));
     this.scene = scene;
     for (const running of this.loops) this.follow(running, at);
   }

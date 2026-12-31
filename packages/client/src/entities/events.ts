@@ -3,6 +3,7 @@ import type { Act, Ending } from './card.ts';
 import { spill } from './boons/well.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
+import { queenSlam } from './enemies/nest-queen.ts';
 import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
 import type { Flash } from '../render/lights.ts';
 
@@ -131,6 +132,8 @@ const ENDED: ReadonlyMap<number, Readonly<Record<number, Act>>> = new Map(
 export function cardOf({ type, a, target }: GameEvent): Act {
   if (type === Ev.Kill) return ENEMY_CARDS[a as EnemyKind].death;
   if (type === Ev.Hit) return ENEMY_CARDS[target as EnemyKind].struck;
+  // Of whom: 0 is a pumpkin, and 1, the Queen.
+  if (type === Ev.Slam && a === 1) return queenSlam;
   if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;
   return ENDED.get(type)?.[a] ?? EVENT_CARDS[type as keyof typeof EVENT_CARDS];
 }

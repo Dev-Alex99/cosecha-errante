@@ -792,7 +792,7 @@
     "combat": {
       "group": "music",
       "gain": -2.9,
-      "scenes": ["night"],
+      "scenes": ["night", "boss", "beneath"],
       "beat": 0.75,
       "seconds": 48,
       "parts": {

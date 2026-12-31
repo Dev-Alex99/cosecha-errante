@@ -16,6 +16,7 @@ import {
 } from '@ce/shared';
 import { SWALLOWS } from '../src/entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
+import { SUN_COMES } from '../src/entities/pass.ts';
 import { PLAYER_CARDS, bearingOf } from '../src/entities/player.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { StateSounds } from '../src/sound/states.ts';
@@ -349,9 +350,47 @@ it('la música sigue a la partida, y el final suena una vez', () => {
   look({ night: false });
   look({ night: true });
   look({ phase: Phase.Won });
+  // It comes with the sun, a moment after.
+  expect(heard).not.toContain('victory');
+  w.tick += sec(SUN_COMES) + 1;
+  look({ phase: Phase.Won });
   look({ phase: Phase.Lost });
   expect(scenes.filter((scene, i) => scene !== scenes[i - 1])).toEqual(['day', 'night', 'won', 'lost']);
   expect(heard.filter((cue) => cue === 'victory' || cue === 'defeat')).toEqual(['victory', 'defeat']);
+});
+
+it('con la Reina la música es otra, y desde debajo del caparazón se oye apagada', () => {
+  const w = alone();
+  w.night = true;
+  const queen = w.spawnEnemy(EnemyKind.NestQueen, 0, -100)!;
+  const sounds = new StateSounds();
+  const look = (state: string, age: number): string => {
+    Object.assign(queen, { state, age });
+    const b = see(w);
+    sounds.update({ a: b, b, t: 1 }, 0);
+    return scenes.at(-1)!;
+  };
+  expect([look('climb', 5), look('climb', 90), look('walk', 0), look('dive', 20)]).toEqual([
+    'beneath',
+    'boss',
+    'boss',
+    'beneath',
+  ]);
+});
+
+it('lo que un golpe interrumpe a la Reina deja de sonar', () => {
+  const w = alone();
+  const queen = w.spawnEnemy(EnemyKind.NestQueen, 0, -100)!;
+  const sounds = new StateSounds();
+  const look = (state: string): void => {
+    Object.assign(queen, { state, age: 3 });
+    const b = see(w);
+    gone.length = 0;
+    for (let i = 0; i < 2; i++) sounds.update({ a: b, b, t: 1 }, 0);
+  };
+  look('eat');
+  look('reel');
+  expect(gone).toEqual([queen.id]);
 });
 
 it('lo que ya crecía cuando llega este jugador no suena', () => {

@@ -1,6 +1,6 @@
 import { RAMPS } from '../art/palette.ts';
 import { Application, Container } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, Leg, Phase, type EnemyKind, type ShellStats } from '@ce/shared';
+import { ARENA_RY, ENEMIES, Leg, Phase, type EnemyKind, type ShellStats } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
 import { PACKS } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
@@ -21,7 +21,7 @@ import type { Countries } from './countries.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { Lanterns } from './lanterns.ts';
-import { cheerPlace, gameScale, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
+import { cheerPlace, gameScale, lastLook, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -39,9 +39,15 @@ const [FIRST, ...LATER] = PACKS;
 /** The drawings without which there is no game did not arrive. */
 export class MissingArt extends Error {}
 
+/** From the feet of whoever falls at the end to the middle of what is seen of it. */
+const FALLS_UP = 34;
+
 /** The screen: which part of the world it shows, and in what order everything is drawn. */
 export class View {
   readonly app = new Application();
+  /** Where the last boss fell, and when. */
+  private readonly fell = { x: 0, y: 0, at: -Infinity };
+  private readonly look = { x: 0, y: 0, follows: 0 };
   assets!: Assets;
   private scale = 3;
   /** What it would be without moving away, and from the furthest. */
@@ -249,9 +255,11 @@ export class View {
       ty -= ty * away;
       // The sun comes up ahead of the beast, and everybody looks at it.
       if (f.b.phase === Phase.Won && f.b.leg === Leg.LastNight && !this.calm) {
-        tx = Math.max(0, lastSeen(ARENA_RX).right - w / 2);
-        ty = 0;
-        follows = 1.6;
+        const { look } = this;
+        lastLook(this.fell, this.scene.time - this.fell.at, w, look);
+        tx = look.x;
+        ty = look.y;
+        ({ follows } = look);
       }
     }
     const k = 1 - Math.exp(-dt * follows);
@@ -306,7 +314,10 @@ export class View {
     show?.(this.scene.fx, x, y, kind);
     if (!clip) return;
     const { feet, lift, flip } = this.enemies.last(kind, x, y);
-    this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, { flip, lift });
+    const boss = ENEMIES[kind].family === 'boss';
+    if (boss) Object.assign(this.fell, { x: feet.x, y: feet.y - FALLS_UP, at: this.scene.time });
+    // She turns to the light, which comes from ahead.
+    this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, { flip: boss ? 1 : flip, lift });
   }
 
   /** That enemy has just come into the game. It must be drawn in the next frame. */

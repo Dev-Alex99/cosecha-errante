@@ -3,6 +3,7 @@ import { BEAST_SOUNDS, JOURNEY_SOUNDS, STEP } from '../entities/beast.ts';
 import { growthOf, soundOf } from '../entities/card.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
+import { SUN_COMES } from '../entities/pass.ts';
 import { victimOf } from '../entities/victim.ts';
 import { PLAYER_CARDS, bearingOf } from '../entities/player.ts';
 import { BEAT_SOUNDS, BREATH, actOf, beatsGone, mostUrgent, ticksLeft, wakerOf } from '../entities/waking.ts';
@@ -22,6 +23,7 @@ import {
   type Moment,
 } from '../render/moment.ts';
 import { play, setScene, silence } from './audio.ts';
+import type { Scene } from './sounds.ts';
 
 /** What each one of a kind was doing in the last frame. */
 class Known {
@@ -112,6 +114,8 @@ export class StateSounds {
   };
   private readonly doing = { state: '', age: 0 };
   private drawn = Infinity;
+  /** Seconds since the last night was over. */
+  private won = 0;
 
   /** What comes next has nothing to do with what was seen before. */
   forget(): void {
@@ -166,8 +170,12 @@ export class StateSounds {
       if (!present(moment, moment.a.enemies.get(e.id))) continue;
       this.crackle(e, now.enemies.get(e.id)?.burning ?? false, seconds);
       const { state, age } = stateAt(moment, e, this.doing);
-      const timed = ENEMIES[e.kind].states[state].ticks !== undefined;
-      if (!this.enemies.starts(e.id, state) && !(this.resumed && timed)) continue;
+      const { states, family } = ENEMIES[e.kind];
+      const timed = states[state].ticks !== undefined,
+        starts = this.enemies.starts(e.id, state);
+      if (!starts && !(this.resumed && timed)) continue;
+      // What a boss does is long, and a blow can cut it short.
+      if (starts && family === 'boss') silence(e.id);
       play(ENEMY_CARDS[e.kind].sounds[state], {
         x: e.x,
         y: e.y,
@@ -225,10 +233,23 @@ export class StateSounds {
     this.beats = beats;
   }
 
+  /** The night changes with a boss, and also while it is under the shell. */
+  private nightOf(moment: Moment): Scene {
+    for (const e of moment.b.enemies.values()) {
+      if (ENEMIES[e.kind].family !== 'boss' || !present(moment, moment.a.enemies.get(e.id))) continue;
+      const { state, age } = stateAt(moment, e, this.doing);
+      return age < (ENEMY_CARDS[e.kind].beneath?.[state] ?? 0) ? 'beneath' : 'boss';
+    }
+    return 'night';
+  }
+
   private updateBeast(moment: Moment, now: Snapshot, seconds: number): void {
     const { phase, night } = moment.b;
-    setScene(phase === Phase.Won ? 'won' : phase === Phase.Lost ? 'lost' : night ? 'night' : 'day');
-    if (this.journey.starts(0, String(phase))) play(JOURNEY_SOUNDS[PHASES[phase]]);
+    setScene(phase === Phase.Won ? 'won' : phase === Phase.Lost ? 'lost' : night ? this.nightOf(moment) : 'day');
+    this.won = phase === Phase.Won ? this.won + seconds : 0;
+    // Victory comes with the sun, and not with the blow.
+    const waits = phase === Phase.Won && this.won < SUN_COMES;
+    if (!waits && this.journey.starts(0, String(phase))) play(JOURNEY_SOUNDS[PHASES[phase]]);
     const mood = moodOf(now, this.hurry.seen(now.haste > 0, this.drawn));
     // While it swallows, what comes next is that it runs: the trot of being well fed would sound right before.
     const swallows = now.haste > 0 && mood === 'trot';

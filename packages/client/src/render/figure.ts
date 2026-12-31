@@ -111,6 +111,12 @@ export class Figure {
     if (legs) this.place(legs, frame, x, y - lift, flip, 0xffffff);
   }
 
+  /** Over all that is lit of it, until it is drawn again. */
+  tint(tint: number): void {
+    this.body.tint = tint;
+    if (this.rest.legs) this.rest.legs.tint = tint;
+  }
+
   hide(): void {
     const { ground, legs, team, mark, glow } = this.rest;
     this.body.visible = false;

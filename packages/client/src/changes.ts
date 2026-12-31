@@ -7,6 +7,7 @@ import {
   PLOTS_OPEN,
   Phase,
   SHOTS,
+  heightTo,
   hitReach,
   type EnemyKind,
   type PlayerView,
@@ -158,13 +159,16 @@ function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
       far = Math.hypot(dx, dy) || 1;
     for (const e of b.events) {
       if (e.type !== Ev.Hit) continue;
-      const reach = hitReach(e.target as EnemyKind);
+      const reach = hitReach(e.target as EnemyKind),
+        def = ENEMIES[e.target as EnemyKind];
+      // Somebody tall is hit at the height of the shot.
+      const ey = from.y + heightTo(def, e.y - from.y);
       // It has got to them since the last news, and not before.
-      const along = ((e.x - from.x) * dx + (e.y - from.y) * dy) / far;
-      const aside = Math.hypot(e.x - from.x - (dx / far) * along, e.y - from.y - (dy / far) * along);
+      const along = ((e.x - from.x) * dx + (ey - from.y) * dy) / far;
+      const aside = Math.hypot(e.x - from.x - (dx / far) * along, ey - from.y - (dy / far) * along);
       const enters = along - Math.sqrt(Math.max(0, reach ** 2 - aside ** 2));
       if (aside >= reach || enters > far || (before ? enters < 0 : along < 0)) continue;
-      const out = along + ENEMIES[e.target as EnemyKind].radius;
+      const out = along + def.radius;
       const angle = aimByte(Math.atan2(dy, dx));
       all.push({ act: through, x: from.x + (dx / far) * out, y: from.y + (dy / far) * out, a: angle });
       break;

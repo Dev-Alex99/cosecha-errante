@@ -232,13 +232,14 @@ describe('quien todavía no tiene su dibujo', () => {
     for (const name of missing) {
       const { layers, timeline, height } = plain.get(name)!;
       const [body] = layers.body!;
-      const real = drawn.get(name)!.layers.body!.find((frame) => frame)!;
+      const real = drawn.get(name)!.layers.body!.flatMap((frame) => frame ?? []);
       expect(body).not.toBeNull();
       expect(Object.keys(layers)).toEqual(doing.includes(name) ? ['body', 'ground'] : ['body']);
       // Without a blow it is over at once: nobody waits for it.
       expect(lengthOf(timeline)).toBe(timeline.blow * 2);
       // Held by its feet, as the drawing: it does not jump when that one arrives.
-      expect(Math.abs(body!.ax - real.ax)).toBeLessThan(0.25);
+      // Whoever leans or comes up from below is not so in every frame, but it does pass by there.
+      expect(Math.min(...real.map(({ ax }) => Math.abs(body!.ax - ax)))).toBeLessThan(0.25);
       expect(height).toBeGreaterThan(0);
     }
     // What only passes by is not there: it would cover whoever does it.

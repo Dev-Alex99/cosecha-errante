@@ -2,6 +2,7 @@ import type { Cue } from '../../packages/client/src/sound/audio.ts';
 import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sounds.ts';
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP, beast } from '../../packages/client/src/entities/beast.ts';
 import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
+import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { BOON_CARDS, CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import { BED_OPENS } from '../../packages/client/src/entities/land.ts';
@@ -14,11 +15,11 @@ import {
   BOONS,
   CROPS,
   ENEMIES,
+  EnemyKind,
   Ev,
   Shot,
   type BoonId,
   type CropKind,
-  type EnemyKind,
 } from '../../packages/shared/src/index.ts';
 
 /** Something that happens in the game, and the sound its card asks for. */
@@ -45,6 +46,7 @@ export function rows(): Row[] {
       struck: soundOf(card.struck, 0),
       burning: card.burning.sound,
       death: soundOf(card.death, 0),
+      ...(card.treads && { treads: card.treads.sound }),
     });
   }
   CROPS.forEach(({ name }, crop) => {
@@ -64,6 +66,8 @@ export function rows(): Row[] {
   for (const [name, type] of Object.entries(Ev))
     if (type !== Ev.Kill && type !== Ev.Hit && type !== Ev.Awaken && type !== Ev.Feed)
       add('Suceso', { [name]: soundOf(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }), 0) });
+  // Two enemies share that of the blow on the ground, and each has its own card.
+  acts(ENEMIES[EnemyKind.NestQueen].name, { lands: queenSlam });
   add('Planta inquieta', BEAT_SOUNDS);
   acts('Planta inquieta', { saved: SAVED, justInTime: JUST_IN_TIME });
   add('Bestia', BEAST_SOUNDS);

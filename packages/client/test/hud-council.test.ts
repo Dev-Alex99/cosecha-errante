@@ -15,6 +15,7 @@ import {
   decodeSnapshot,
   encodeSnapshot,
   runState,
+  sec,
 } from '@ce/shared';
 import { waitingFor } from '../src/choices.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
@@ -228,6 +229,35 @@ it('lo que hay que saber de un jefe espera a que acabe el cartel de su llegada, 
   hud.unsay(comes[0]);
   expect(says()).toBe(tips.walk);
   hud.unsay(tips.walk!);
+  expect(says()).toBe('');
+});
+
+it('que un jefe vaya a perder fuerza espera a que se lea el peligro, y le deja el sitio al siguiente', () => {
+  const { w, hud, see } = table();
+  const banner = at('#banner');
+  const says = (): string => (banner.classes.has('show') ? banner.textContent : '');
+  const fewer = 'Son menos: la Reina irá perdiendo fuerza';
+  w.addPlayer(1);
+  Object.assign(w, { leg: Leg.LastNight, night: true });
+  w.spawnEnemy(EnemyKind.NestQueen, 0, 0);
+  see();
+  hud.banner('¡La Reina se enfurece!');
+  w.setAbsent(1, true);
+  see();
+  w.tick += sec(2);
+  see();
+  expect(says()).toBe('¡La Reina se enfurece!');
+  hud.unsay('¡La Reina se enfurece!');
+  w.tick++;
+  see();
+  expect(says()).toBe(fewer);
+  hud.banner('¡Vuelve la Reina por la derecha!');
+  w.tick++;
+  see();
+  expect(says()).toBe('¡Vuelve la Reina por la derecha!');
+  hud.unsay('¡Vuelve la Reina por la derecha!');
+  w.tick++;
+  see();
   expect(says()).toBe('');
 });
 

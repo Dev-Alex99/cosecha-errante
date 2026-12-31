@@ -17,6 +17,7 @@ import {
 } from '@ce/shared';
 import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
+import { Fewer } from './fewer.ts';
 import { RAMPS } from './art/palette.ts';
 import type { Assets, ClipName } from './art/atlas.ts';
 import type { OfferedId } from './entities/gifts.ts';
@@ -110,6 +111,7 @@ export class Hud {
   private readonly told = new Set<string>();
   private roster: readonly RosterEntry[] = [];
   private feeding = new Feeding();
+  private readonly fewer = new Fewer();
   private readonly limbs: Limbs;
   /** The largest letters. Until they arrive, the banner says it all. */
   title: Title | null = null;
@@ -283,6 +285,8 @@ export class Hud {
     // Asked for as long as it does that: the news of its arrival are longer than what it takes to climb.
     const tip = bossTip(s);
     if (tip) this.tip(tip, BOSS_TIP);
+    const fewer = this.fewer.see(s);
+    if (fewer && this.advise(fewer, 3)) this.fewer.said();
     const feeds = this.feeding.see(s, me, crop);
     if (feeds !== null && this.advise(feedingText(this.roster.find(({ id }) => id === feeds)?.name), 3.5))
       this.feeding.said(s.tick);

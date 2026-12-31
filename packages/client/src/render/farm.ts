@@ -10,6 +10,7 @@ import {
   type PlotView,
   type Snapshot,
 } from '@ce/shared';
+import { HEART_DEPTH } from '../entities/beast.ts';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
@@ -46,6 +47,9 @@ const HEAP = [
 
 /** How many of them are drawn: one by one up to six, and from there on one more for every four. */
 const heapOf = (units: number): number => Math.min(HEAP.length, units <= 6 ? units : 6 + Math.ceil((units - 6) / 4));
+
+/** What lies behind the heart is drawn in front of it: nobody would know that it is there. */
+const BEHIND_HEART = { aside: 22, up: 48 };
 
 /** The plots with what grows in them, and the crops lying on the shell. */
 export class Farm {
@@ -304,7 +308,8 @@ export class Farm {
     const { assets, layers } = this.scene;
     this.stance.time = this.scene.time;
     this.stance.id = id;
-    const { lie, last } = CROP_CARDS[crop].pickup;
+    const { lie, last } = CROP_CARDS[crop].pickup,
+      hidden = Math.abs(x) < BEHIND_HEART.aside && y <= HEART_DEPTH && y > -BEHIND_HEART.up;
     const count = heapOf(units),
       stay = count - Math.ceil((count * going) / units);
     for (let i = 0; i < count; i++) {
@@ -313,7 +318,7 @@ export class Farm {
       const { aside, down, up } = HEAP[i];
       // Those on top go first.
       pose(assets, s, i < stay ? lie : last, x + aside, y + 3 + down - up, this.stance);
-      s.depth = y + down;
+      s.depth = (hidden ? HEART_DEPTH + 1 : y) + down;
     }
   }
 }

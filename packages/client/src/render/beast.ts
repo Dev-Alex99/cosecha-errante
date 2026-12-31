@@ -13,6 +13,7 @@ import {
   DUST,
   HAT,
   HEART,
+  HEART_DEPTH,
   LIES,
   SPARKS,
   heart,
@@ -231,7 +232,7 @@ export class Beast {
     this.dust.draw();
     const beat = now && now.beastHp < BEAST.hp * WEAK ? 'weak' : runs ? 'race' : 'beat';
     pose(assets, this.heart, heart.clips[beat], 0, HEART, this.stance);
-    this.heart.depth = 4;
+    this.heart.depth = HEART_DEPTH;
     lights.add(0, 0, heart.light, heartbeat(time, runs ? RACE : BEAT));
     if (this.mood !== 'die' && this.mood !== 'doze') lights.add(EYE.x, EYE.y, BEAST_EYE);
     this.lightFire(runs);

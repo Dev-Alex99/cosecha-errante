@@ -341,6 +341,20 @@ it('lo que salta de un dibujo va a puntos enteros, y no comparte sprites con las
   expect(crisp()).toEqual([true, false]);
 });
 
+it('lo que salta se desvanece, salvo lo que se queda donde cae', () => {
+  const { fx: layer } = scene.layers;
+  const fx = new Fx({ ...scene.assets, sprite: () => Texture.EMPTY }, layer, {} as Lights);
+  const had = layer.children.length;
+  fx.add('px', 0, 0, { life: 1 });
+  fx.add('px', 0, 0, { life: 1, whole: true });
+  fx.step(0.9);
+  const [fades, stays] = layer.children.slice(had).map(({ alpha }) => alpha);
+  expect(fades).toBeCloseTo(0.2);
+  expect(stays).toBe(1);
+  fx.step(0.2);
+  expect(layer.children.slice(had).some(({ visible }) => visible)).toBe(false);
+});
+
 it('lo que se dibuja entero en un sitio también se quita si no pasó', () => {
   const art = {
     timeline: timelineOf({ ticks: [30], loop: false, impact: null }),

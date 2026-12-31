@@ -19,8 +19,8 @@ const LOOKS_OVER = 79;
 
 /** Ticks between two beats of whoever is at ease, and of whoever is about to hit. */
 const BEATS = { calm: 40, strained: 7 } as const;
-/** From how strained it is that it trembles, and how many times per second it goes to the other side. */
-const TREMBLES = { from: 0.35, rate: 18 } as const;
+/** How many times per second it goes to the other side when it trembles. */
+const TREMBLES = 18;
 /** How many pixels it shrinks under its own blow until it lands, and how much it grows when it takes a breath. */
 const CROUCHES = 6,
   BREATH = 1.5;
@@ -83,9 +83,10 @@ export class Bosses {
     const taller = bounce || (warns ? -CROUCHES * strain ** 2 : swell * BREATH);
     // Of the green and the blue of what shines: without them, fire is red.
     const cold = Math.round(255 - dims * (1 - swell) * (1 - strain * 0.5));
-    const shakes = strain > TREMBLES.from && !calm;
-    const side = Math.floor(time * TREMBLES.rate) % 2 ? 1 : -1;
-    s.figure.strain(shakes ? side * Math.ceil(strain * 1.8 - 0.8) : 0, Math.round(taller), 0xff0000 | (cold * 0x101));
+    const side = Math.floor(time * TREMBLES) % 2 ? 1 : -1;
+    // Until it is halfway, less than a pixel: nothing.
+    const shakes = calm ? 0 : side * Math.max(0, Math.ceil(strain * 1.8 - 0.8));
+    s.figure.strain(shakes, Math.round(taller), 0xff0000 | (cold * 0x101));
     if (strain > 0) lights.add(s.x, s.y, gathers, 0.6 + strain * 0.4, strain);
     if (Math.random() < ticks * lerp(SHEDS.calm, SHEDS.strained, strain)) sheds(fx, s.x, s.y, strain);
   }

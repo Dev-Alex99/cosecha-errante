@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { EnemyKind, Shot, type EnemyView, type Snapshot } from '@ce/shared';
 import type { Ghost } from '../src/render/moment.ts';
 import { touched } from '../src/touched.ts';
+import './all-cards.ts';
 
 it('un disparo de este jugador se para en la Reina por alto que le dé, y no si sale de detrás de ella', () => {
   const queen = { id: 4, kind: EnemyKind.NestQueen, x: 0, y: 0, hp: 9, state: 'walk' } as EnemyView;

@@ -375,7 +375,7 @@ it('una savia más y una mejora que espera se notan al llegar, y la que ya esper
   const says = (): string => document.querySelector('#banner')!.textContent;
   const hears = (standing: Partial<Standing>): string[] => {
     heard.length = 0;
-    hud.sap({ sap: 0, waiting: 0, taken: [], cards: [], ...standing });
+    hud.sap({ sap: 0, waiting: 0, taken: [], offer: [], ...standing });
     return [...heard];
   };
   const row = document.querySelector('#sap') as HTMLElement;
@@ -406,7 +406,7 @@ it('si la primera savia llega de golpe con una mejora, el cartel dice también d
   let lasts = 0;
   vi.stubGlobal('window', { setTimeout: (_: unknown, ms: number) => (lasts = ms) });
   const says = (standing: Partial<Standing>): [string, number] => {
-    hud.sap({ sap: 0, waiting: 0, taken: [], cards: [], ...standing });
+    hud.sap({ sap: 0, waiting: 0, taken: [], offer: [], ...standing });
     return [document.querySelector('#banner')!.textContent, lasts];
   };
   says({});
@@ -425,7 +425,7 @@ it('quien entra con las suyas ya elegidas no recibe ningún aviso, y con la prim
     [1, ['banner']],
   ] as const) {
     heard.length = 0;
-    table().hud.sap({ sap, waiting: 0, taken: [], cards: [] });
+    table().hud.sap({ sap, waiting: 0, taken: [], offer: [] });
     expect([sap, heard]).toEqual([sap, banner]);
   }
 });
@@ -433,7 +433,7 @@ it('quien entra con las suyas ya elegidas no recibe ningún aviso, y con la prim
 it('el dibujo de una mejora que aún no ha llegado se pinta cuando llega', () => {
   let arrived = false;
   const { hud, see } = table(() => (arrived ? PICTURE : null));
-  hud.sap({ sap: 2, waiting: 0, taken: [Upgrade.LongEmber], cards: [] });
+  hud.sap({ sap: 2, waiting: 0, taken: [Upgrade.LongEmber], offer: [] });
   painted.length = 0;
   see();
   expect(painted).toEqual([]);

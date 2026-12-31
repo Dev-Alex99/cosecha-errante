@@ -10,6 +10,7 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  MINDS,
   MOUTH,
   PLOTS,
   Shot,
@@ -28,6 +29,7 @@ import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS } from '../src/entities/index.ts';
 import { deedCard } from '../src/entities/player.ts';
 import { table } from './table.ts';
+import './all-cards.ts';
 
 const heard = vi.hoisted((): string[] => []);
 const places = vi.hoisted((): Record<string, { x?: number; y?: number }> => ({}));
@@ -458,7 +460,8 @@ describe('los disparos propios', () => {
   ])('la honda %s, sin esperar al servidor', (_, state, left) => {
     const { host, game, controls, drawn, deliver } = table();
     const KIND = 30 as EnemyKind;
-    Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { still: state }, think() {} } });
+    Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { still: state } } });
+    Object.assign(MINDS, { [KIND]: { think() {} } });
     Object.assign(ENEMY_CARDS, { [KIND]: { ...ENEMY_CARDS[EnemyKind.Tick], sounds: { still: 'silent' } } });
     // Halfway to where they aim.
     const { x, y } = host.world.players.get(0)!.mover;
@@ -469,7 +472,7 @@ describe('los disparos propios', () => {
     game.frame(1 / 30);
     controls.buttons = 0;
     for (let i = 0; i < 5; i++) game.frame(1 / 30);
-    for (const registry of [ENEMIES, ENEMY_CARDS]) Reflect.deleteProperty(registry, KIND);
+    for (const registry of [ENEMIES, MINDS, ENEMY_CARDS]) Reflect.deleteProperty(registry, KIND);
     expect(drawn.at(-1)!.ghosts).toHaveLength(left);
   });
 

@@ -1,9 +1,9 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENEMIES, EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
-import { plainOnes, type ClipArt } from '../src/art/atlas.ts';
+import type { ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
-import { crouched } from '../src/art/plain.ts';
+import { crouched, plainOnes } from '../src/art/plain.ts';
 import { lengthOf } from '../src/art/timeline.ts';
 import { HURRY, Gone, Later, download } from '../src/download.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';

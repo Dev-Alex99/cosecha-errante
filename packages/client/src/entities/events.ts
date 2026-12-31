@@ -1,11 +1,9 @@
 import { Ev, MOUTH, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
-import { spill } from './boons/well.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
-import { emberSlam } from './enemies/ember-colossus.ts';
-import { queenSlam } from './enemies/nest-queen.ts';
-import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
+import { CROP_CARDS, ENEMY_CARDS, SLAMS } from './index.ts';
+import { spill } from './land.ts';
 import { BUILT, relicGiven } from './village.ts';
 import type { Flash } from '../render/lights.ts';
 
@@ -145,7 +143,7 @@ export function cardOf({ type, a, target }: GameEvent): Act {
   if (type === Ev.Kill) return ENEMY_CARDS[a as EnemyKind].death;
   if (type === Ev.Hit) return ENEMY_CARDS[target as EnemyKind].struck;
   // Of whom: 0 is a pumpkin, and 1, the Queen. That of the Rescoldo says how far it gets.
-  if (type === Ev.Slam && a > 0) return a === 1 ? queenSlam : emberSlam;
+  if (type === Ev.Slam) return SLAMS[a] ?? slam;
   if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;
   return ENDED.get(type)?.[a] ?? EVENT_CARDS[type as keyof typeof EVENT_CARDS];
 }

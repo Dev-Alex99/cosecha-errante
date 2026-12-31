@@ -7,6 +7,7 @@ import {
   EnemyKind,
   Leg,
   MOUTH,
+  Upgrade,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -16,9 +17,7 @@ import { councilOf } from '../src/council.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { feedingText } from '../src/feeding.ts';
 import { hudOn } from './interface.ts';
-import { withLateCards } from './late-cards.ts';
-
-withLateCards();
+import './all-cards.ts';
 
 const heard = vi.hoisted((): string[] => []);
 vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
@@ -179,4 +178,17 @@ it('lo que hay que saber de un jefe espera a que acabe el cartel de su llegada, 
   expect(says()).toBe(tips.walk);
   hud.unsay(tips.walk!);
   expect(says()).toBe('');
+});
+
+it('hasta que llegan las fichas de las mejoras no se enseña ninguna, y entonces nadie cree que la acaba de coger', () => {
+  const hud = hudOn(),
+    { iconOf } = hud;
+  hud.iconOf = null;
+  const standing = { sap: 2, waiting: 0, taken: [Upgrade.LongEmber], offer: [] };
+  hud.sap(standing);
+  expect(at('#taken').children).toEqual([]);
+  hud.iconOf = iconOf;
+  heard.length = 0;
+  hud.sap(standing);
+  expect([at('#taken').children.length, heard]).toEqual([1, []]);
 });

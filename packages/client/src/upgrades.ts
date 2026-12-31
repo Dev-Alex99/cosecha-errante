@@ -1,7 +1,6 @@
-import { OFFERED, SAP, UPGRADES, computeStats, type RunState, type UpgradeId } from '@ce/shared';
-import type { Card } from './cards.ts';
+import { OFFERED, SAP, type RunState, type UpgradeId } from '@ce/shared';
 import { onlyKnownRun } from './known.ts';
-import { UPGRADE_CARDS, type OfferedId } from './entities/index.ts';
+import type { OfferedId } from './entities/gifts.ts';
 
 /** What a player has of the sap, as the interface tells it. */
 export interface Standing {
@@ -9,8 +8,8 @@ export interface Standing {
   /** Choices they have not made. */
   waiting: number;
   taken: OfferedId[];
-  /** What they can choose now. */
-  cards: Card<OfferedId>[];
+  /** What they can choose now. Their cards arrive apart: see hands.ts. */
+  offer: OfferedId[];
 }
 
 const isOffered = (id: UpgradeId): id is OfferedId => OFFERED.includes(id);
@@ -26,17 +25,10 @@ export function standingOf(run: RunState, me: number, asked: UpgradeId | null): 
   const { upgrades = [], offer = [] } = players.find(({ id }) => id === me) ?? {};
   const opened = SAP.opens.filter((amount) => sap >= amount).length;
   const pending = asked !== null && offer.includes(asked);
-  const before = computeStats(upgrades);
   return {
     sap,
     waiting: offer.length === 0 ? 0 : opened - upgrades.length - Number(pending),
     taken: upgrades.filter(isOffered),
-    cards: pending
-      ? []
-      : offer.filter(isOffered).map((id) => {
-          const card = UPGRADE_CARDS[id],
-            after = computeStats([...upgrades, id]);
-          return { id, icon: card.icon, name: UPGRADES[id].name, text: card.text(before, after) };
-        }),
+    offer: pending ? [] : offer.filter(isOffered),
   };
 }

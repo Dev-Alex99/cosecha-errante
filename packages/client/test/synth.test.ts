@@ -13,6 +13,7 @@ import { MADE_OF_WOOD } from '../src/sound/wood.ts';
 import { DT, ENEMIES, EnemyKind } from '@ce/shared';
 import { Voices } from '../src/sound/voices.ts';
 import { RECIPES, SYNTH, plan } from '../src/sound/synth.ts';
+import './all-cards.ts';
 
 const ALL = Object.keys(RECIPES) as SoundName[];
 

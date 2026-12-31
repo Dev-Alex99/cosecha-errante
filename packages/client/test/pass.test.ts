@@ -21,9 +21,10 @@ import {
 import type { ClipArt } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { bossTip } from '../src/alerts.ts';
-import { changesBetween, type Change } from '../src/changes.ts';
+import { changesBetween as changesOf, type Change } from '../src/changes.ts';
 import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
-import { PASS_NEWS, assaultText, climbers, pass, passedBetween, skyOf } from '../src/entities/pass.ts';
+import { skyOf } from '../src/entities/pass.ts';
+import { PASS_NEWS, assaultText, climbers, pass, passedBetween } from '../src/entities/passing.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
 import { RESTS } from '../src/entities/resting.ts';
@@ -32,12 +33,16 @@ import type { Fx } from '../src/render/fx.ts';
 import type { Scene } from '../src/render/layers.ts';
 import { Layers } from '../src/render/layers.ts';
 import type { Light } from '../src/render/lights.ts';
+import { passing } from '../src/passing.ts';
 import { Pass } from '../src/render/pass.ts';
 import { packedClips } from './packed.ts';
 import { table } from './table.ts';
-import { withLateCards } from './late-cards.ts';
 
-withLateCards();
+/** With what the part of the pass adds to it, as in a game in which it has arrived. */
+const changesBetween = (a: Snapshot, b: Snapshot, where?: { stretch: number }): Change[] => [
+  ...changesOf(a, b),
+  ...passing(a, b, where),
+];
 
 const see = (change: object = {}, prepare: (w: World) => void = () => {}): Snapshot => {
   const w = new World(1);

@@ -28,6 +28,7 @@ import {
   spillText,
   storeText,
 } from '../src/alerts.ts';
+import './all-cards.ts';
 
 it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () => {
   const with_ = (...enemies: Partial<EnemyView>[]): Snapshot =>

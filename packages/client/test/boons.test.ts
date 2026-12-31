@@ -24,18 +24,18 @@ import {
   type BoonId,
   type RunState,
 } from '@ce/shared';
-import { handsOf, waitingFor } from '../src/choices.ts';
-import { councilOf, councilText, gainedText } from '../src/council.ts';
+import { waitingFor, type Waiting } from '../src/choices.ts';
+import { councilOf, councilText } from '../src/council.ts';
 import { cardOf } from '../src/entities/events.ts';
-import { BOON_CARDS } from '../src/entities/index.ts';
+import { BOON_CARDS } from '../src/entities/gifts.ts';
 import { EXTRA_BED_NEWS } from '../src/entities/land.ts';
 import { SWARM, WORKS } from '../src/entities/works.ts';
+import { gainOf, handsOf } from '../src/hands.ts';
 import { OwnDeeds } from '../src/own.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import type { Scene } from '../src/render/layers.ts';
 import { Works } from '../src/render/works.ts';
 import { RunNews } from '../src/run-news.ts';
-import type { Standing } from '../src/upgrades.ts';
 import { table } from './table.ts';
 
 const { ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well } = Boon;
@@ -92,23 +92,35 @@ describe('cuando el equipo gana una', () => {
     expect(news.shell(having([DeepBarn, Well])).gained).toBeNull();
   });
 
-  it('se anuncia, y el almacén cuenta desde entonces con lo que cabe', () => {
+  /** What is said and seen when the team gets the second, with its cards here or still on their way. */
+  function getting(luck: boolean, late = false) {
     const { host, game, deliver, banners, shown } = table();
+    if (!late) game.gainOf = gainOf;
     game.welcome(0, 2);
     game.updateRun(runState(host.world, 0));
     deliver(20);
     host.world.boons = [DeepBarn];
-    game.updateRun(runState(host.world, 0));
+    game.updateRun({ ...runState(host.world, 0), luck });
     deliver(20);
+    return { game, banners, shown };
+  }
+  const HOLDS = `En el almacén caben ${BARN + 2} y no ${BARN}`;
+
+  it('se anuncia, y el almacén cuenta desde entonces con lo que cabe', () => {
+    const { game, banners, shown } = getting(false);
     expect(game.shell.barn).toBe(BARN + 2);
-    expect(banners).toEqual([`Granero más hondo. En el almacén caben ${BARN + 2} y no ${BARN}`]);
+    expect(banners).toEqual([`Granero más hondo. ${HOLDS}`]);
     expect(shown).toContain(BOON_CARDS[DeepBarn].gained);
   });
 
   it('dice si lo decidió la suerte, para quien pidió otra', () => {
-    expect(gainedText([Well, DeepBarn], true)).toBe(
-      `Lo decidió la suerte: Granero más hondo. En el almacén caben ${BARN + 2} y no ${BARN}`,
-    );
+    expect(getting(true).banners).toEqual([`Lo decidió la suerte: Granero más hondo. ${HOLDS}`]);
+  });
+
+  it('si sus fichas aún no han llegado, se dice cuál es y vale igual', () => {
+    const { game, banners, shown } = getting(false, true);
+    expect([game.shell.barn, banners]).toEqual([BARN + 2, ['Granero más hondo']]);
+    expect(shown).not.toContain(BOON_CARDS[DeepBarn].gained);
   });
 
   it('se predice desde la noticia, antes de que se vea', () => {
@@ -162,8 +174,8 @@ describe('lo que se elige entre todos', () => {
   const run = runState(world, 0);
 
   it('son cartas con los números de ahora y con quién ha pedido cada una', () => {
-    const { mine, cards } = councilOf(run, 0)!;
-    expect(mine).toBeNull();
+    expect(councilOf(run, 0)!.mine).toBeNull();
+    const [{ cards }] = handsOf(run, 0, waitingFor(run, 0, null, true));
     expect(cards.map(({ name, votes }) => [name, votes])).toEqual([
       ['Granero más hondo', []],
       ['Abono', []],
@@ -175,8 +187,12 @@ describe('lo que se elige entre todos', () => {
   });
 
   it('a solas no se enseña quién pide qué, y aun así elegir no la da todavía', () => {
-    const alone = councilOf({ ...run, players: [{ ...run.players[1] }] }, 1)!;
-    expect(alone.cards.map(({ votes }) => votes)).toEqual([[], [], []]);
+    const alone = { ...run, players: [{ ...run.players[1] }] };
+    expect(handsOf(alone, 1, waitingFor(alone, 1, null, true))[0].cards.map(({ votes }) => votes)).toEqual([
+      [],
+      [],
+      [],
+    ]);
   });
 
   it('se dice cuánto queda, y a quien ya la ha pedido, cuál', () => {
@@ -198,34 +214,36 @@ describe('con savia y caparazón a la vez', () => {
   const world = new World(1);
   world.addPlayer(0);
   world.choice = [DeepBarn, Well];
-  const sap: Pick<Standing, 'cards'> = {
-    cards: [{ id: Upgrade.HeavyPulp, icon: 'sap.drop', name: '', text: '' }],
+  const hands = (offer: Waiting['standing']['offer'], voting = true): ReturnType<typeof handsOf> => {
+    const run = runState(world, 0);
+    return handsOf(run, 0, {
+      standing: { sap: 0, waiting: 0, taken: [], offer },
+      council: voting ? councilOf(run, 0) : null,
+    });
   };
-  const keys = (cards: Pick<Standing, 'cards'>, council: ReturnType<typeof councilOf>): string[] =>
-    handsOf(cards, council).map(({ key }) => key);
+  const keys = (...of: Parameters<typeof hands>): string[] => hands(...of).map(({ key }) => key);
 
   it('se puede llegar a las dos, primero a la que no espera, y tras pedir, a cambiar de idea', () => {
-    expect(keys(sap, councilOf(runState(world, 0), 0))).toEqual(['shell', 'own']);
+    const { HeavyPulp } = Upgrade;
+    expect(keys([HeavyPulp])).toEqual(['shell', 'own']);
     world.players.get(0)!.vote = Well;
-    const asked = councilOf(runState(world, 0), 0);
-    expect(keys(sap, asked)).toEqual(['own', 'shell']);
-    expect(keys({ cards: [] }, asked)).toEqual(['shell']);
-    expect(keys(sap, null)).toEqual(['own']);
-    expect(keys({ cards: [] }, null)).toEqual([]);
+    expect(keys([HeavyPulp])).toEqual(['own', 'shell']);
+    expect(keys([])).toEqual(['shell']);
+    expect(keys([HeavyPulp], false)).toEqual(['own']);
+    expect(keys([], false)).toEqual([]);
   });
 
   it('cuando acaba la partida ya no espera nada, aunque se quedara a medias', () => {
     world.sap = SAP.opens[0];
     world.players.get(0)!.offer = [Upgrade.HeavyPulp];
     const during = waitingFor(runState(world, 0), 0, null, true);
-    expect([during.standing.waiting, during.council?.cards.length]).toEqual([1, 2]);
+    expect([during.standing.waiting, during.council?.choice.length]).toEqual([1, 2]);
     const after = waitingFor(runState(world, 0), 0, null, false);
-    expect(after).toMatchObject({ standing: { sap: SAP.opens[0], waiting: 0, cards: [] }, council: null });
+    expect(after).toMatchObject({ standing: { sap: SAP.opens[0], waiting: 0, offer: [] }, council: null });
   });
 
   it('cada carta dice para qué es, y lo que se elige llega como lo que es', () => {
-    const hands = handsOf(sap, councilOf(runState(world, 0), 0));
-    expect(hands.map(({ title, cards }) => [title, cards.map(({ id }) => id)])).toEqual([
+    expect(hands([Upgrade.HeavyPulp]).map(({ title, cards }) => [title, cards.map(({ id }) => id)])).toEqual([
       ['Para ti', [{ upgrade: Upgrade.HeavyPulp }]],
       ['Para el caparazón', [{ boon: DeepBarn }, { boon: Well }]],
     ]);

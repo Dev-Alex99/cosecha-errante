@@ -11,6 +11,7 @@ import { play, surround } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
 import type { Outing } from './camera.ts';
 import type * as BossPart from '../parts/boss.ts';
+import type * as ChoicesPart from '../parts/choices.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
 import type * as VillagePart from '../parts/village.ts';
@@ -121,9 +122,11 @@ export class View {
     this.cast = new Everybody(this);
     return this.cast;
   }
-  async addLands({ Lands, Works, Outing }: typeof LandsPart): Promise<void> {
+  async addLands({ Lands, Outing }: typeof LandsPart): Promise<void> {
     this.outing = new Outing();
     this.countries = await Lands.open(this.scene, this.scenery, this.app.renderer);
+  }
+  addWorks({ Works }: typeof ChoicesPart): void {
     this.cast?.addWorks(new Works(this.scene));
   }
   addWaking({ Waking }: typeof WakingPart): void {

@@ -8,6 +8,7 @@ import { Cast, type Stage } from '../src/render/cast.ts';
 import type { Fx } from '../src/render/fx.ts';
 import type { Works } from '../src/render/works.ts';
 import { table } from './table.ts';
+import './all-cards.ts';
 
 /** The real cast, without a browser: it only says which clips it plays, and where. */
 function screen({ calm = false } = {}) {

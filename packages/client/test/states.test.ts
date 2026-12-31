@@ -20,6 +20,7 @@ import { SUNRISE } from '../src/entities/gate.ts';
 import { PLAYER_CARDS, bearingOf } from '../src/entities/player.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { StateSounds } from '../src/sound/states.ts';
+import './all-cards.ts';
 
 const heard = vi.hoisted((): string[] => []);
 const said = vi.hoisted((): { cue: string; from: Record<string, unknown> }[] => []);
@@ -36,11 +37,8 @@ vi.mock('../src/sound/audio.ts', () => ({
 }));
 
 /** Every state of these says its own name, so that what is heard is what starts. */
-const named = [
-  ...Object.values(PLAYER_CARDS).map(({ sounds }) => sounds),
-  ENEMY_CARDS[EnemyKind.Tick].sounds,
-  CROP_CARDS[Crop.Corn].sounds,
-];
+const speaks = [...Object.values(PLAYER_CARDS), ENEMY_CARDS[EnemyKind.Tick], CROP_CARDS[Crop.Corn]];
+const named = speaks.map(({ sounds }) => sounds);
 const before = named.map((sounds) => ({ ...sounds }));
 beforeEach(() => {
   heard.length = said.length = gone.length = scenes.length = 0;

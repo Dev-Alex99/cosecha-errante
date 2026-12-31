@@ -1,8 +1,8 @@
-import { QUEEN, type EnemyKind, type StateOf } from '@ce/shared';
+import { EnemyKind, QUEEN, type StateOf } from '@ce/shared';
 import { RAMPS, colour } from '../../art/palette.ts';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
-import type { Act, EnemyCard } from '../card.ts';
+import type { Act, BossCards, EnemyCard } from '../card.ts';
 import { BURNING } from './common.ts';
 
 const LEAF = colour(RAMPS.leaf[3]);
@@ -113,3 +113,5 @@ export const queenSlam: Act = {
   clip: 'nest-queen-quake.slam',
   sound: 'queenSlam',
 };
+
+export const THE_QUEEN: BossCards = { enemies: { [EnemyKind.NestQueen]: nestQueen }, slams: { 1: queenSlam } };

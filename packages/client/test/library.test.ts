@@ -220,6 +220,26 @@ it('los de un jefe se hacen cuando llega su momento, venga antes o después que 
   expect(late.soundOf('hit')).toEqual(HIT);
 });
 
+it('los del jefe de una tierra se olvidan cuando llega el de la otra, y en otro viaje se vuelven a hacer', async () => {
+  const roar = { ...COMMON, gain: 0, seconds: 1, write() {} };
+  const library = new Library(set());
+  library.add('ember', { emberWarn: roar });
+  library.add('hunger', { hungerWarn: roar });
+  const kept = (): boolean[] => (['ember', 'hunger'] as const).map((one) => library.buffers.has(one));
+  await library.prepare(['menu', 'ember']);
+  expect(kept()).toEqual([true, false]);
+  // On the way it may still be heard.
+  await library.prepare(['menu', 'village']);
+  expect(kept()).toEqual([true, false]);
+  await library.prepare(['menu', 'hunger']);
+  expect(kept()).toEqual([false, true]);
+  await library.prepare(['menu', 'ember']);
+  expect(kept()).toEqual([true, false]);
+  // For the tools, all at once.
+  await library.load();
+  expect(kept()).toEqual([true, true]);
+});
+
 it('no guarda los que hace el juego por uno grabado que no tiene sustituto', async () => {
   const { manifest, urls } = set({ hit: HIT, victory: { ...HIT, pack: 'night' } });
   const library = new Library({ manifest: { ...manifest, files: { ...FILES, night: 'end' } }, urls });

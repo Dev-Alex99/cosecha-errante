@@ -13,6 +13,9 @@ import { Pressed } from './pressed.ts';
 import type { Recipes } from './recipe.ts';
 import type { Reel } from './tape.ts';
 
+/** Each of them is met once in a journey, so when the other one comes nobody will hear it again. */
+const INSTEAD: Partial<Record<Occasion, Occasion>> = { ember: 'hunger', hunger: 'ember' };
+
 /** A set of recorded sounds: what its manifest says, and the address of each file. */
 export interface RecordedSet {
   manifest: Manifest;
@@ -51,6 +54,8 @@ export class Library {
   private readonly made: Readonly<Record<typeof SYNTH | typeof STAND_IN, readonly SoundName[]>>;
   /** Those whose code has come apart. They are made when their moment comes, and until then they take no memory. */
   private readonly apart = new Map<Occasion, Later<Occasion>>();
+  /** How to make them again, for another journey. */
+  private readonly anew = new Map<Occasion, () => Later<Occasion>>();
   /** The last moments that were asked for. */
   private occasions: readonly Occasion[] = [];
   private readonly standIns: Sounds;
@@ -84,7 +89,9 @@ export class Library {
     const names = (Object.keys(recipes) as SoundName[]).filter((name) => !this.sounds[name]);
     Object.assign(this.sounds, plan(names, occasion, recipes).sounds);
     const bring = async (): Promise<void> => this.press(occasion, await synthesize(names, recipes));
-    this.apart.set(occasion, new Later([occasion], bring, PATIENCE));
+    const later = (): Later<Occasion> => new Later([occasion], bring, PATIENCE);
+    this.anew.set(occasion, later);
+    this.apart.set(occasion, later());
     if (this.occasions.includes(occasion)) void this.make();
   }
 
@@ -97,7 +104,11 @@ export class Library {
   /** What is needed now, in that order. It can be said as often as wanted: nothing is asked for twice. */
   async prepare(occasions: readonly Occasion[]): Promise<void> {
     this.occasions = this.all ? OCCASIONS : occasions;
+    if (!this.all) for (const occasion of occasions) this.forget(INSTEAD[occasion]);
     await Promise.all([this.make(), this.later.want(this.filesOf(this.occasions))]);
+  }
+  private forget(occasion: Occasion | undefined): void {
+    if (occasion && this.buffers.delete(occasion)) this.apart.set(occasion, this.anew.get(occasion)!());
   }
   /** Everything, without waiting for its moment, whatever the game says from then on. For the tools. */
   async load(): Promise<void> {

@@ -14,7 +14,6 @@ import {
   MOUTH,
   Nest,
   PLOTS,
-  QUEEN,
   RESTLESS_MULT,
   Stage,
   angleDiff,
@@ -30,7 +29,7 @@ import {
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
 import { choose, chooseBoon, isTreat, meal, missing, rationOf, secondsOfFood, sum } from './larder.ts';
-import { berth, hurts, isAlly, isQueen } from './queen.ts';
+import { berth, hurts, isQueen, savedFrom, toFight, widthOf } from './queen.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
 
@@ -67,15 +66,10 @@ const ARMED = 3;
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
 const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70 };
-/** Farthest it shoots corn, and how wide a small enemy is for the pellets, which spread out on the way. */
+/** Farthest it shoots corn. */
 const CORN_REACH = 170;
-const CORN_WIDTH = 24;
-const QUEEN_WIDTH = 52;
 
-interface Point {
-  x: number;
-  y: number;
-}
+type Point = Record<'x' | 'y', number>;
 
 interface Foe {
   e: Enemy;
@@ -177,10 +171,7 @@ class Strategist {
     if (p.downed) return input;
     if (w.tick % 10 < SKILL.decide) this.miss = (this.random() + this.random() - 1) * SKILL.aim;
 
-    const queen = this.policy.hunts && noticed.find(isQueen);
-    const foes = noticed
-      .filter((e) => (this.policy.hunts || !isQueen(e)) && !(queen && isAlly(w, e, queen)))
-      .map((e) => ({ e, d: distance(e, p.mover) }));
+    const foes = toFight(w, noticed, this.policy.hunts).map((e) => ({ e, d: distance(e, p.mover) }));
     this.attack(w, p, foes, input);
     this.work(w, p, foes, input);
     return input;
@@ -247,9 +238,7 @@ class Strategist {
     const ahead = (e: Enemy, halfAngle: number): boolean =>
       Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), facing)) < halfAngle;
     const total = (hit: readonly Foe[], most: (foe: Foe) => number): number =>
-      sum(hit.map((foe) => Math.min(foe.e.hp, most(foe)) + saved(foe.e)));
-    /** What she would get back, if this makes her drop it. */
-    const saved = (e: Enemy): number => (isQueen(e) && e.state === 'eat' ? QUEEN.heals * e.maxHp : 0);
+      sum(hit.map((foe) => Math.min(foe.e.hp, most(foe)) + savedFrom(foe.e)));
 
     const fire = (CHILI_CONE.burnPerSec * burnTicks) / sec(1);
     const options = [
@@ -278,9 +267,7 @@ class Strategist {
           foes.filter(({ e, d }) => d < CORN_REACH && ahead(e, CORN_SHOT.spread / 2)),
           // From afar only some of the pellets hit.
           ({ e, d }) =>
-            CORN_SHOT.pellets *
-            hurts(e, CORN_SHOT.damage) *
-            Math.min(1, (isQueen(e) ? QUEEN_WIDTH : CORN_WIDTH) / (CORN_SHOT.spread * d)),
+            CORN_SHOT.pellets * hurts(e, CORN_SHOT.damage) * Math.min(1, widthOf(e) / (CORN_SHOT.spread * d)),
         ),
       },
     ];

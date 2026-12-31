@@ -281,8 +281,9 @@ describe('los asaltos de la última noche', () => {
   });
 
   it('llegar una noche más tarde se paga: vienen muchos más por el borde', () => {
-    const all = (day: number): number =>
-      lastNight(playing(), nobody, { day }).reduce((sum, told) => sum + size(told), 0);
+    // Alone they are so few that one more or less is a lot. With somebody killing, the shell never fills up.
+    const some = (w: World): void => void (w.enemies = w.enemies.slice(-20));
+    const all = (day: number): number => sum(lastNight(playing(3), some, { day }).map(size));
     const { expected, late } = LAST_NIGHT;
     expect(all(expected + 1) / all(expected)).toBeGreaterThan(1 + late);
     // Before that one, nothing changes but what every night grows.

@@ -55,6 +55,11 @@ export class Weeping {
     s.weeps = weeps;
   }
 
+  /** With its eyes shut each blow does more: the tears jump, and the number is larger. */
+  struck({ weeps, x, y }: Actor): void {
+    if (cries(weeps)) this.scene.fx.puff(x, y - 12, 0xcfeaf2, 7, 62, 150);
+  }
+
   /** How far to one side its head is. */
   shaking({ shookAt }: Actor): number {
     const since = this.scene.time - shookAt;

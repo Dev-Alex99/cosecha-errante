@@ -1,5 +1,5 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Crop,
   ENEMIES,
@@ -121,6 +121,22 @@ describe('la cebolla despierta', () => {
 });
 
 describe('el llanto', () => {
+  it('salta de quien recibe un golpe mientras llora, que le hace más', () => {
+    const { w } = facing(EnemyKind.Tick);
+    const puffs = vi.fn<() => void>();
+    Object.assign(scene.fx, { puff: puffs });
+    const enemies = crowd();
+    const strike = (): void => {
+      enemies.draw(frameOf(see(w)));
+      enemies.struck(EnemyKind.Tick, 100, 0);
+    };
+    strike();
+    expect(puffs).not.toHaveBeenCalled();
+    cloud(w);
+    strike();
+    expect(puffs).toHaveBeenCalledOnce();
+  });
+
   it('hace llorar a quien está dentro, y a nadie más', () => {
     const { w } = facing(EnemyKind.Tick);
     w.spawnEnemy(EnemyKind.Tick, 100 + TEARS.rx + 30, 0, true);

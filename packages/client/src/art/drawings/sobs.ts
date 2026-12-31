@@ -49,6 +49,18 @@ function sob(force: number, turn: number, dx: number, dy: number): Pose {
   return { glow };
 }
 
+/** What still runs down its cheek after the meal, one drop after another. */
+function drip(turn: number): Pose {
+  const glow = blank();
+  for (const [i, side] of [-1, 1, 1].entries()) {
+    const t = (turn + i / 3) % 1;
+    // It swells at the corner of its eye before it lets go.
+    const falls = Math.max(0, t - 0.25) / 0.75;
+    tear(glow, EYE.x + side * 9 + falls * side * 3, EYE.y + 8 + falls * falls * 44, t < 0.25 ? 1 + t * 8 : 3 - falls);
+  }
+  return { glow };
+}
+
 export default {
   pack: 'onion',
   size: SIZE,
@@ -72,6 +84,11 @@ export default {
         sob(0.1, 0.6, 0, -1),
       ],
       { ticks: [22, 7, 5, 5, 4, 3, 4, 4, 4, 3, 5, 6, 6], outline: false },
+    ),
+    /** While it goes on crying, half as hungry. */
+    drips: film(
+      Array.from({ length: 9 }, (_, i) => drip(i / 9)),
+      { ticks: Array(9).fill(3), outline: false, loop: true },
     ),
   },
 } satisfies EntityDrawing;

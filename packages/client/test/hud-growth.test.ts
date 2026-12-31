@@ -469,3 +469,15 @@ it('la savia que sueltan las plantas al amanecer no tapa lo que se dice con letr
   sap({ sap: 5, waiting: 2 });
   expect(says()).toBe(offerText(false));
 });
+
+it('mientras la bestia llora, su barra es de agua, y avisa igual si le queda poco', () => {
+  const { w, see } = table();
+  const shown = (change: object): boolean[] => {
+    see(() => Object.assign(w, change));
+    const { classList } = at('.bar.food');
+    return [classList.contains('cries'), classList.contains('low')];
+  };
+  expect(shown({ food: 5 })).toEqual([false, true]);
+  expect(shown({ food: 5, tearful: 90 })).toEqual([true, true]);
+  expect(shown({ food: 5, tearful: 0 })).toEqual([false, true]);
+});

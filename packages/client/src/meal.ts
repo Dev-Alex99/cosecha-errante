@@ -13,7 +13,7 @@ export const seconds = (ticks: number): string => `${decimal(ticks / TICK_RATE)}
 export function mealText(
   crop: CropKind,
   food: number,
-  { beastHp, haste, content, leg }: Pick<Snapshot, 'beastHp' | 'haste' | 'content' | 'leg'>,
+  { beastHp, haste, tearful, content, leg }: Pick<Snapshot, 'beastHp' | 'haste' | 'tearful' | 'content' | 'leg'>,
   stats: PlayerStats,
 ): string {
   const { name, effect } = CROPS[crop],
@@ -27,6 +27,10 @@ export function mealText(
   if (effect?.heal !== undefined) {
     const life = Math.min(effect.heal, BEAST.hp - beastHp);
     parts.push(life > 0 ? `+${life} de vida` : 'no está herida');
+  }
+  if (effect?.weeps !== undefined) {
+    const longer = Math.min(effect.weeps.lasts, BEAST.tearfulMax - tearful);
+    parts.push('riega', longer > 0 ? `${seconds(longer)} con la mitad de hambre` : 'ya no puede llorar más tiempo');
   }
   if (!content && food + feeds > BEAST.content) parts.push('la pone contenta');
   return `Dar ${name.toLowerCase()}: ${parts.join(', ')}`;

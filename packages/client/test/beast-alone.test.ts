@@ -65,3 +65,22 @@ it('en el menú, para quien pide calma, se queda quieta', () => {
   expect(legs).toHaveLength(4);
   expect(new Set(seen).size).toBe(1);
 });
+
+it('sigue llorando mientras no tiene hambre, y no a la vez que hace otra cosa', () => {
+  const drips = 'sobs.drips';
+  expect(draw(playing)).not.toContain(drips);
+  const s = { ...playing.b, tearful: 60 },
+    cries = { ...playing, a: s, b: s };
+  expect(draw(cries)).toContain(drips);
+  const tears = (scene.layers.land.children as Sprite[]).filter(
+    ({ visible, texture }) => visible && packed.get(drips)!.layers.glow!.some((frame) => frame?.texture === texture),
+  );
+  expect(tears).toHaveLength(1);
+  beast.react('eatOnion');
+  draw(cries);
+  expect(tears[0].visible).toBe(false);
+  draw(cries, 20);
+  expect(tears[0].visible).toBe(true);
+  draw(playing);
+  expect(tears[0].visible).toBe(false);
+});

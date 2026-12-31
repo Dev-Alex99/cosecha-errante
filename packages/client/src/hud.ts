@@ -212,6 +212,8 @@ export class Hud {
       moment: 'foodLow',
       show: (v) => this.limbs.food.set(v),
     });
+    // With its tears it is half as hungry: the root of the food turns the colour of water.
+    this.set('cries', s.tearful > 0, (v) => $('.bar.food').classList.toggle('cries', v));
     if (this.ate > 0 && s.food > this.ate + MEAL) mark('fed', $('.bar.food i'));
     this.ate = s.food;
     this.set('fast', s.food > BEAST.wellFed, (v) => {
@@ -254,7 +256,7 @@ export class Hud {
     let there = 0;
     for (const { absent } of s.players) if (!absent) there++;
     const ticks = untilNightfall(s.night, s.clock * span);
-    const dusk = atNightfall(s.progress * BEAST.journey, s.food, s.haste, there, ticks);
+    const dusk = atNightfall(s.progress * BEAST.journey, s, there, ticks);
     if (Math.abs(dusk - this.dusk) >= TREMBLE) this.dusk = dusk;
     this.set('dusk', Math.round(Math.min(1, this.dusk / BEAST.journey) * 200) / 2, (v) => {
       $('#route em').style.left = `${v}%`;

@@ -42,7 +42,6 @@ export const OF_ONION = {
       hiss(700, 0.22, 0.4, 260);
       tone('sawtooth', 262, 523, 0.2, 0.14, 0.12);
       tone('triangle', 659, 392, 0.46, 0.34, 0.3);
-      tone('triangle', 698, 415, 0.42, 0.14, 0.32);
     },
   },
   /** It breathes in three times, each one higher and with a squeak: at the end of the third it bursts. */
@@ -115,7 +114,6 @@ export const OF_ONION = {
     write({ tone, knock }) {
       knock(190, 0.5);
       tone('triangle', 210, 128, 0.2, 0.5);
-      tone('sine', 420, 262, 0.12, 0.2, 0.01);
     },
   },
   /** Somebody huge sniffs and shakes its head: two swings, with drops all around. */
@@ -155,7 +153,6 @@ export const OF_ONION = {
         hiss(500, 0.12, 0.3, 1200, at - 0.1);
         tone('sawtooth', 196, 147, long, 0.2, at);
         tone('triangle', 392, 262, long, 0.36, at);
-        tone('triangle', 415, 277, long * 0.9, 0.16, at + 0.02);
       }
       [1.3, 1.45, 1.62, 1.98, 2.1, 2.24].forEach((at, i) => knock(1200 + ((i * 2) % 3) * 330, 0.12, at));
     },

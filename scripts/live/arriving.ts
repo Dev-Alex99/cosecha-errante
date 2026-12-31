@@ -192,6 +192,35 @@ describe.concurrent('entering a journey that is under way', { timeout: 60_000 },
     else expect(scales).toBeGreaterThan(3);
   });
 
+  it('the beast asks for nothing until the camera is there and the name of the land has gone', async ({
+    expect,
+    live: { page },
+  }) => {
+    await page.evaluate(() => {
+      const view = window.__ce!.view as unknown as { travels: boolean };
+      const seen = { travels: 0, large: 0, first: '' };
+      Object.assign(window, { seen });
+      const look = (): void => {
+        const isLarge = document.querySelector('#banner.show > span') !== null;
+        if (view.travels) seen.travels++;
+        if (isLarge) seen.large++;
+        if (document.querySelector('#lesson.on')) seen.first = `${view.travels} ${isLarge}`;
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.click('#solo');
+    await page.waitForSelector('#lobby[open]');
+    await page.click('#go');
+    await page.waitForSelector('#lesson.on');
+    const seen = () =>
+      page.evaluate(() => (window as unknown as { seen: { travels: number; large: number; first: string } }).seen);
+    await expect.poll(async () => (await seen()).first).toBe('false false');
+    const { travels, large } = await seen();
+    expect(travels).toBeGreaterThan(0);
+    expect(large).toBeGreaterThan(0);
+  });
+
   it.for([1, 2])('alone, before stretch %i, it is at the village', async (stretch, { expect, live: { page } }) => {
     const world = new World(5);
     world.addPlayer(0);

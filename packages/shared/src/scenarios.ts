@@ -4,6 +4,7 @@ import { Deed, Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
 import { OF_ONION } from './scenarios-onion.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
+import { OF_TWILIGHT } from './scenarios-twilight.ts';
 import {
   COMERS,
   EVERY_KIND,
@@ -319,19 +320,7 @@ export const SCENARIOS = {
     },
   },
 
-  /** Night falls after half a second, with enemies already there. */
-  anochecer: {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      w.day = 2;
-      w.clock = DAY_TICKS - sec(0.5);
-      fillStore(w);
-      plantAll(w);
-      surround(w, 18, 0.3, 0.6, HORDE);
-    },
-  },
+  ...OF_TWILIGHT,
 
   /** Half a second before the beast leaves the village for the volcano: some plants are halfway through a stage. */
   amanecer: {

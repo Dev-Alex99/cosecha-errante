@@ -31,6 +31,7 @@ const FRAME = 100;
 /** Together they ask for every late clip that any scenario does. In CI all of them are played, and see that it is so. */
 const ENOUGH: readonly ScenarioName[] = [
   'anochecer',
+  'eleccion',
   'caparazon',
   'mejoras-noche',
   'reina',

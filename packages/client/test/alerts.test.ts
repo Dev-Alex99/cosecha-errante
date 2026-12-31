@@ -122,9 +122,9 @@ it('la primera savia dice de dónde sale y para qué sirve, también cuando ya t
   expect(offerText(true)).toBe('Las plantas despiertas dejan savia al morir: elige una mejora con Q');
 });
 
-it('de la savia dice cuánta falta para la próxima mejora, y mientras espera una, con qué tecla se elige', () => {
+it('de la savia dice cuánta falta para la próxima mejora, nada cuando ya no queda ninguna, y mientras espera una, con qué tecla se elige', () => {
   const says = [0, 1, 2, 4, 5, 9, 12].map((sap) => sapText({ sap, waiting: 0 }, true));
-  expect(says).toEqual(['', 'Savia 1/2', 'Savia 2/5', 'Savia 4/5', 'Savia 5/9', 'Savia 9', 'Savia 12']);
+  expect(says).toEqual(['', 'Savia 1/2', 'Savia 2/5', 'Savia 4/5', 'Savia 5/9', '', '']);
   expect(sapText({ sap: 2, waiting: 1 }, true)).toBe('Q · Elige una mejora');
   expect(sapText({ sap: 5, waiting: 2 }, true)).toBe('Q · Elige una mejora (2)');
   // The key is for the shell first.

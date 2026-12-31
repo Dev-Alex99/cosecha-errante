@@ -292,7 +292,8 @@ export class Hud {
       mark('offer', $('#sap'));
       this.banner(offerText(first), first ? 5 : undefined);
     });
-    this.set('sap', sap, (v, before) => {
+    // Beyond the last choice it opens nothing.
+    this.set('sap', Math.min(sap, SAP.opens.at(-1) ?? 0), (v, before) => {
       if (before !== undefined && v > before) mark('sap', $('#sap'));
       if (v > 0 && v < SAP.opens[0]) this.banner(SAP_NEWS, 5);
     });

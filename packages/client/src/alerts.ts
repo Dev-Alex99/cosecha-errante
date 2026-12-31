@@ -95,11 +95,11 @@ export const offerText = (first: boolean): string =>
 /** Two things can wait at once, and the key is for one of them. `next`: whether it is this one. */
 export const withKey = (next: boolean, text: string): string => (next ? `${keyName('upgrade')} · ${text}` : text);
 
-/** Below the store: what the team has, or that this player has something to choose. Empty until there is any. */
+/** Below the store: what the team has, or that this player has something to choose. Empty until there is any, and once it opens nothing more. */
 export function sapText({ sap, waiting }: { sap: number; waiting: number }, next: boolean): string {
   if (waiting > 0) return withKey(next, `Elige una mejora${waiting > 1 ? ` (${waiting})` : ''}`);
   const more = SAP.opens.find((amount) => amount > sap);
-  return sap === 0 ? '' : `Savia ${sap}${more === undefined ? '' : `/${more}`}`;
+  return sap === 0 || more === undefined ? '' : `Savia ${sap}/${more}`;
 }
 
 /** Next to a nest by day. Stones and corn bounce off it, and nothing else on the screen would say what does not. */

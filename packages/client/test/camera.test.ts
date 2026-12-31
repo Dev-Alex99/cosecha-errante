@@ -21,6 +21,15 @@ describe('la cámara se aleja al cambiar de bioma', () => {
     expect(Math.max(...jumps)).toBeLessThan(0.03);
   });
 
+  it('en un paso se queda más: la bestia mira antes el sol', () => {
+    const lasts = (atPass: boolean): number => {
+      const outing = new Outing();
+      outing.start(atPass);
+      return watch(outing, 20).filter((far) => far === 1).length * FRAME;
+    };
+    expect(lasts(true) - lasts(false)).toBeCloseTo(4, 1);
+  });
+
   it('si hay algo que ver antes de cerca, espera a que acabe; si ya se había ido, no vuelve', () => {
     const outing = new Outing();
     outing.start(true);

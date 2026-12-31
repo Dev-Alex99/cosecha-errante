@@ -2,7 +2,9 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
-import type { BiomeId } from '../../packages/shared/src/index.ts';
+import { BEAST, Biome, EnemyKind, Leg, type BiomeId } from '../../packages/shared/src/index.ts';
+import { OF_THE_ROAD } from '../../packages/client/src/coming.ts';
+import type { Later } from '../../packages/client/src/download.ts';
 import { SCENARIOS } from '../../packages/shared/src/scenarios.ts';
 import { openBrowser, type OpenBrowser } from '../ver/browser.ts';
 import { Live } from '../ver/live.ts';
@@ -186,6 +188,82 @@ async function joins(): Promise<number> {
   }
 }
 
+/** Whoever fights while the pass gets close: as many as can be alive at once with four players. */
+const CROWD = 48;
+
+/**
+ * The longest that the game is stopped by each part that arrives on the way, of the code and of the drawings: in the
+ * middle of a night, with four players and all the enemies that there can be. As in `joins`, with the real clock and with
+ * the frames, in a browser that has drawn none of it. One is given each time, and the rest wait.
+ */
+async function approaches(): Promise<Map<string, number>> {
+  rmSync(join(WORK, 'cerca'), { recursive: true, force: true, maxRetries: 3 });
+  const opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'cerca'));
+  const live = new Live(opened.browser, join(WORK, 'cliente'));
+  try {
+    const held: { name: string; pass: () => void }[] = [];
+    let holds = false;
+    live.meet((path, _, pass) => {
+      const [, name, kind] = /\/assets\/(\w+)-.*\.(js|webp)$/.exec(path) ?? [];
+      if (holds && name) held.push({ name: `${name} (${kind === 'js' ? 'código' : 'dibujos'})`, pass });
+      else pass();
+    });
+    await live.open(async (page) => {
+      await page.evaluateOnNewDocument(installMeter);
+    }, true);
+    const { world } = await live.play(3);
+    const { page } = live;
+    const isQuiet = (): boolean => {
+      const { parts, view } = window.__ce!;
+      return [...(parts as Later<string>[]), view.later as unknown as Later<string>].every((one) => !one['running']);
+    };
+    await page.waitForFunction(
+      (least) => window.__ce!.parts!.length > 2 && window.__ce!.game!.latest!.tick > least,
+      {},
+      30,
+    );
+    await page.waitForFunction(isQuiet);
+    holds = true;
+    const took = new Map<string, number>();
+    const step = world.step.bind(world);
+    // The same night goes on, and nobody dies in it.
+    world.step = () => {
+      Object.assign(world, { night: true, clock: 100, beastHp: BEAST.hp });
+      for (const p of world.players.values()) p.hp = 100;
+      while (world.enemies.length < CROWD) world.spawnEnemy(EnemyKind.Tick, 200, world.enemies.length * 6 - 140);
+      step();
+    };
+    for (const [biome, leg] of [
+      [Biome.Forest, Leg.Pass],
+      [Biome.Volcano, Leg.Pass],
+    ] as const) {
+      Object.assign(world, { route: biome, biome, leg });
+      // The code and the drawings come at the same time, each one by its way.
+      for (let idle = 0; idle < 10;) {
+        const next = held.shift();
+        if (!next) {
+          idle++;
+          await sleep(100);
+          continue;
+        }
+        idle = 0;
+        // What is heard and the biome have their own: here they only pass.
+        const counts = !OF_THE_ROAD.code.some((one) => next.name.startsWith(`${one} `));
+        await sleep(200);
+        await page.evaluate(() => window.__meter.watch());
+        next.pass();
+        await sleep(700);
+        const ms = await page.evaluate(() => window.__meter.blocked());
+        if (counts) took.set(next.name, ms);
+      }
+    }
+    return took;
+  } finally {
+    await live.close();
+    await opened.close();
+  }
+}
+
 const eachTime = (all: number[]): string => `cada vez: ${all.map((ms) => ms.toFixed(1)).join(' y ')}`;
 
 /** What it costs to draw each biome with the load of `estres`, and to go from each one to the next. */
@@ -201,6 +279,11 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
     for (let time = 0; time < TIMES; time++) first.push(await joins());
     const arrival = { value: Math.max(...first), note: eachTime(first) };
     const stages: Stage[] = [{ name: 'llegan', verdicts: judge({ arrival }, false) }];
+    const near = [await approaches(), await approaches()];
+    for (const name of near[0].keys()) {
+      const each = near.map((took) => took.get(name) ?? NaN);
+      stages.push({ name, verdicts: judge({ arrival: { value: Math.max(...each), note: eachTime(each) } }, false) });
+    }
     opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'perfil'));
     for (const [name, biome] of all)
       stages.push(

@@ -50,7 +50,7 @@ it('el Rescoldo pisa igual de fuerte en sus tres fases, y no mientras avisa', ()
 describe('el Rescoldo no está nunca quieto', () => {
   /** How many times its light goes from one side of the middle to the other. */
   const beats = (all: { tint: number }[]): number => {
-    const bright = all.map(({ tint }) => (tint & 255) > 163);
+    const bright = all.map(({ tint }) => (tint & 255) > 183);
     return bright.filter((one, i) => i > 0 && one !== bright[i - 1]).length;
   };
 

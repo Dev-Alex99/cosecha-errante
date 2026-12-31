@@ -29,12 +29,6 @@ const REBOUND = [-9, -8, -5, -1, 3, 4, 3, 1, -1, -2, -1] as const;
 /** How many times it lets go of something in each tick, at ease and strained. */
 const SHEDS = { calm: 0.12, strained: 0.6 } as const;
 
-/** From white to that tint. */
-const dimmed = (tint: number, part: number): number =>
-  (Math.round(lerp(255, tint >> 16, part)) << 16) |
-  (Math.round(lerp(255, (tint >> 8) & 255, part)) << 8) |
-  Math.round(lerp(255, tint & 255, part));
-
 interface Kept {
   /** Heavy steps it has taken, counted from any moment. */
   treads: number;
@@ -79,7 +73,7 @@ export class Bosses {
   /** It is never still: it breathes, its light beats, and before a blow it gathers itself until it lands. */
   private stir(s: Actor, kept: Kept, vigour: Vigour, pace: string, state: string, { age, left }: Stance): void {
     const { time, calm, fx, lights } = this.scene,
-      { dim, gathers, strains, lands, sheds } = vigour;
+      { dims, gathers, strains, lands, sheds } = vigour;
     const warns = pace === 'toBlow',
       strain = warns ? age / Math.max(1, age + left) : (strains[state] ?? 0);
     const ticks = Math.min(3, (time - kept.at) * TICK_RATE);
@@ -87,13 +81,11 @@ export class Bosses {
     const swell = Math.sin(kept.beats * Math.PI * 2);
     const bounce = pace === 'fromBlow' || lands[state] ? (REBOUND[Math.floor(age)] ?? 0) : 0;
     const taller = bounce || (warns ? -CROUCHES * strain ** 2 : swell * BREATH);
+    // Of the green and the blue of what shines: without them, fire is red.
+    const cold = Math.round(255 - dims * (1 - swell) * (1 - strain * 0.5));
     const shakes = strain > TREMBLES.from && !calm;
     const side = Math.floor(time * TREMBLES.rate) % 2 ? 1 : -1;
-    s.figure.strain(
-      shakes ? side * Math.ceil(strain * 1.8 - 0.8) : 0,
-      Math.round(taller),
-      dimmed(dim, ((1 - swell) / 2) * (1 - strain * 0.5)),
-    );
+    s.figure.strain(shakes ? side * Math.ceil(strain * 1.8 - 0.8) : 0, Math.round(taller), 0xff0000 | (cold * 0x101));
     if (strain > 0) lights.add(s.x, s.y, gathers, 0.6 + strain * 0.4, strain);
     if (Math.random() < ticks * lerp(SHEDS.calm, SHEDS.strained, strain)) sheds(fx, s.x, s.y, strain);
   }

@@ -15,33 +15,15 @@ const [FIRST, SECOND, THIRD] = EMBER.chain;
 const FIRE = colour(RAMPS.lava[4]),
   SMOKE = colour(RAMPS.ash[1]);
 const embers = (fx: Fx, x: number, y: number): void => fx.puff(x, y - 30, LAVA, 2, 40, -70);
-/** Lava that lets go of its fists, of its mouth and of its chest. */
-const drips = (fx: Fx, x: number, y: number): void =>
-  fx.add('px', x + rnd(-36, 40), y - rnd(8, 44), { vy: 8, g: 190, life: 0.5, from: 0.7, to: 0.35, tint: LAVA });
-/** Its chimneys never stop, and before a blow sparks go up with the smoke. */
+/** Its chimneys never stop, and lava drips from it. Before a blow, sparks go up with the smoke. */
 function fumes(fx: Fx, x: number, y: number, strain: number): void {
   const at = x + rnd(-20, 20);
   fx.add('px', at, y - 88, { vx: rnd(-9, 9), vy: -20, g: -6, life: 1.1, from: 0.4, to: 1, alpha: 0.45, tint: SMOKE });
+  fx.add('px', x + rnd(-36, 40), y - rnd(8, 44), { vy: 8, g: 190, life: 0.5, from: 0.7, to: 0.35, tint: LAVA });
   if (Math.random() >= strain) return;
   const up = { vx: rnd(-34, 34), vy: rnd(-90, -40), g: 70, life: rnd(0.4, 0.9), from: 0.6, to: 0.15 };
   fx.add('px', x + rnd(-38, 38), y - rnd(0, 70), { ...up, tint: Math.random() < 0.5 ? FIRE : LAVA });
 }
-/** All that it does with lava in its cracks. */
-const DRIPS = {
-  flow: drips,
-  heave: drips,
-  pound: drips,
-  stoke: drips,
-  pour: drips,
-  lunge: drips,
-  gnaw: drips,
-  first: drips,
-  second: drips,
-  third: drips,
-  kindle: drips,
-  reach: drips,
-  clutch: drips,
-} as const;
 const slag = (fx: Fx, x: number, y: number): void => fx.puff(x, y - 40, ASH, 3, 60, 90);
 
 /** In each phase it walks in its own way, and always with the same weight: in its clips it falls twice in each turn. */
@@ -113,7 +95,7 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
     sound: 'emberStep',
   },
   vigour: {
-    dim: 0xe07048,
+    dims: 72,
     gathers: { radius: 120, color: 0xff8a3c, night: 0.5, halo: 0.18, up: 34 },
     strains: { climb: 0.3, glow: 0.7, crack: 0.6, shed: 0.9, pour: 0.6, open: 1, spent: 0.2, kindle: 0.8 },
     lands: { second: true, third: true, spent: true },
@@ -132,7 +114,7 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
       first: 'Tres golpes seguidos: tras el primero, métete dentro',
     },
   },
-  goesOn: { glow: embers, shed: slag, crack: slag, open: slag, spent: embers, burn: embers, ...DRIPS },
+  goesOn: { glow: embers, shed: slag, crack: slag, open: slag, spent: embers, burn: embers },
   sounds: {
     climb: 'emberClimb',
     // Its steps, one by one.
@@ -170,18 +152,16 @@ export const emberSlam: Act = {
   show(fx, x, y, reach) {
     fx.jolt(9);
     fx.flash(x, y, LANDS);
-    // Stones that jump out of what opens.
-    for (let i = 0; i < 16; i++) {
-      const turn = rnd(0, Math.PI * 2),
-        far = rnd(10, 50);
-      const up = { vx: Math.cos(turn) * 34, vy: rnd(-150, -70), g: 420, life: rnd(0.45, 0.7), to: 0.5 };
-      const stone = { ...up, from: rnd(0.6, 1.5), tint: i % 4 ? DUST : LAVA };
-      fx.add('px', x + Math.cos(turn) * far, y + 14 + Math.sin(turn) * far * 0.6, stone);
-    }
     const many = Math.round(reach / 6);
     for (let i = 0; i < many; i++) {
-      const turn = (i / many) * Math.PI * 2;
-      fx.puff(x + Math.cos(turn) * reach * 0.92, y + Math.sin(turn) * reach * 0.92, i % 3 ? DUST : LAVA, 2, 46, 120);
+      const turn = (i / many) * Math.PI * 2,
+        cos = Math.cos(turn),
+        sin = Math.sin(turn);
+      const tint = i % 3 ? DUST : LAVA;
+      fx.puff(x + cos * reach * 0.92, y + sin * reach * 0.92, tint, 2, 46, 120);
+      // Stones that jump out of what opens.
+      const jump = { vx: cos * 34, vy: rnd(-150, -70), g: 420, life: rnd(0.45, 0.7), from: rnd(0.6, 1.5), to: 0.5 };
+      fx.add('px', x + cos * rnd(10, 50), y + 14 + sin * rnd(6, 30), { ...jump, tint });
     }
   },
   clip: 'fissure.opens',

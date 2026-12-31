@@ -43,6 +43,7 @@ const ENOUGH: readonly ScenarioName[] = [
   'rescoldo-lava',
   'rescoldo-corazon',
   'rescoldo-4',
+  'rescoldo-cae',
   'mejoras-granja',
   'cuatro-jugadores',
   'pueblo',

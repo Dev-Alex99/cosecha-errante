@@ -72,8 +72,8 @@ export class Countries {
   readonly clouds = sourceOf({ width: 256, height: 256, data: new Uint8ClampedArray(256 * 256 * 4) });
   private readonly later: Later<BiomePack>;
   private readonly ready = new Map<BiomeId, Country>();
-  /** Those of `ready`, with the last time that each one was needed. */
-  private readonly seen: { id: BiomeId; at: number }[] = [];
+  /** Those of `ready`, with what each one has in the graphics card and the last time that it was needed. */
+  private readonly seen: { id: BiomeId; at: number; drawings: TextureSource; painted: TextureSource[] }[] = [];
   private wanted: readonly BiomePack[] = [];
   private now: BiomeId | null = null;
   private next: BiomeId | null = null;
@@ -132,17 +132,16 @@ export class Countries {
       if (id === behind || id === ahead || id === this.now || id === this.next || one.at === -1) one.at = time;
       else if (time - one.at > LINGERS) {
         this.seen.splice(i, 1);
-        this.leave(id);
+        this.leave(one);
       }
     }
   }
 
-  private leave(id: BiomeId): void {
-    const { land, shell } = this.ready.get(id)!;
+  private leave({ id, drawings, painted }: Countries['seen'][number]): void {
     this.ready.delete(id);
-    this.assets.drop(this.drawn.get(id)!);
+    this.assets.drop(drawings);
     this.drawn.delete(id);
-    for (const source of [land, shell]) source.destroy();
+    for (const source of painted) source.destroy();
     // If the beast comes back here, it is asked for again.
     this.later.forget(BIOME_CARDS[id].pack);
   }
@@ -155,10 +154,11 @@ export class Countries {
   private async bring(id: BiomeId, pack: BiomePack, how: Parameters<Means['load']>[1] = {}): Promise<void> {
     const { assets, means } = this,
       card = BIOME_CARDS[id];
-    if (!this.drawn.has(id)) {
-      const source = assets.add(await means.load(pack, how));
-      means.send(source);
-      this.drawn.set(id, source);
+    let drawings = this.drawn.get(id);
+    if (!drawings) {
+      drawings = assets.add(await means.load(pack, how));
+      means.send(drawings);
+      this.drawn.set(id, drawings);
     }
     const { air: name, gain, meadow } = card.ambience;
     const order = { biome: id, stamps: stampsOf(card, assets), air: name };
@@ -176,7 +176,7 @@ export class Countries {
     const [ground, coat] = sources;
     const part = ({ at, width, height }: (typeof ANNEX)['leg' | 'tail']): Texture =>
       new Texture({ source: coat, frame: new Rectangle(at.x, at.y, width, height) });
-    this.seen.push({ id, at: -1 });
+    this.seen.push({ id, at: -1, drawings, painted: sources });
     this.ready.set(id, {
       card,
       land: ground,

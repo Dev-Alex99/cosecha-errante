@@ -131,7 +131,7 @@ export class Beast {
     const { assets, lights, time } = this.scene;
     const now = f && (arrived(f) ? f.b : f.a);
     const { way } = this;
-    if (f) way.step(f, now!, dt);
+    if (f && now) way.step(f, now, dt);
     const steps = f ? way.steps : this.steps + dt / STEP_SECONDS;
     // Its way can start again from the beginning, and the land does not go back.
     const taken = Math.max(0, steps - this.steps),

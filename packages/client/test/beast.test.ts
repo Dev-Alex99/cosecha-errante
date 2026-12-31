@@ -75,6 +75,8 @@ const see = (change: object = {}): Snapshot => {
   Object.assign(w, { food: 40, content: false }, change);
   return decodeSnapshot(encodeSnapshot(w));
 };
+/** What it advances on its journey in one step. */
+const step = 0.5 / stepsAt(moment({ ...see(), progress: 0.5 }, { ...see(), progress: 0.5 }, 1));
 /** The clips of its head. */
 const HEADS = Object.fromEntries(
   [...Object.values(BEAST_CLIPS), ...Object.values(BEAST_GESTURES)].map((clip) => [clip.clip, clip]),
@@ -282,7 +284,6 @@ it('su cabeza va con sus pasos: si no anda, no se mueve', () => {
     return frameOf('beast.walk');
   };
   /** Of the journey, one step. */
-  const step = 0.5 / stepsAt({ a: { ...s, progress: 0.5 }, b: { ...s, progress: 0.5 }, t: 1 });
   expect(at(0)).toBe(at(0));
   expect(at(step * 0.6)).not.toBe(at(0));
   expect(at(step * 2.01)).toBe(at(step * 0.01));
@@ -400,7 +401,6 @@ it('cambia cuando la pantalla llega, no antes', () => {
 });
 
 it('con prisa levanta polvo a cada paso, y sin ella no', () => {
-  const step = 0.5 / stepsAt({ a: { ...see(), progress: 0.5 }, b: { ...see(), progress: 0.5 }, t: 1 });
   let drawn = false;
   const walk = (s: Snapshot): number => {
     let clouds = 0;
@@ -426,7 +426,6 @@ it('en el aire la pata avanza, y apoyada se queda donde pisa', () => {
   const { leg: texture } = scene.assets;
   const legs = scene.layers.land.children.filter((s) => (s as Sprite).texture === texture);
   const s = see();
-  const step = 0.5 / stepsAt({ a: { ...s, progress: 0.5 }, b: { ...s, progress: 0.5 }, t: 1 });
   /** Where each foot is, and how far the land has gone by. */
   const at = (steps: number): { x: number; y: number; land: number }[] => {
     draw({ ...s, progress: steps * step });

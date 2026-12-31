@@ -119,7 +119,11 @@ export function openSession(menu: Menu) {
             'Otra travesía',
           ]
         : phase === Phase.Lost
-          ? ['La bestia cayó', `${lostText(game?.latest ?? null, solo, game?.where.stretch)}\n${kills}`, 'Intentar de nuevo']
+          ? [
+              'La bestia cayó',
+              `${lostText(game?.latest ?? null, solo, game?.where.stretch)}\n${kills}`,
+              'Intentar de nuevo',
+            ]
           : solo
             ? ['Jugar solo', 'Elige cómo quieres la travesía.', 'Zarpar']
             : [

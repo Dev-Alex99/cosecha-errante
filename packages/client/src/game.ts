@@ -462,12 +462,8 @@ export class Game {
     this.hud.clear(f, this.view.sight);
     const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;
     // What is seen on the ground: the last snapshot knows of it before it falls.
-    const tight = isTight(
-      last.stock,
-      this.shell.barn,
-      a.pickups.size,
-      ripe ? unitsOf(farm.plots[plot], this.stats) : 0,
-    );
+    const { barn } = this.shell;
+    const tight = isTight(last.stock, barn, a.pickups.size, ripe ? unitsOf(farm.plots[plot], this.stats) : 0);
     this.hud.update(
       last,
       this.me,
@@ -483,7 +479,7 @@ export class Game {
         shell: this.shell,
       }),
       tight,
-      this.shell.barn,
+      barn,
       this.where.stretch,
     );
   }

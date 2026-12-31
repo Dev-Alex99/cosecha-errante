@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Biome,
   RUINS,
+  USUAL_SEEDS,
   Difficulty,
   PROTOCOL_VERSION,
   Upgrade,
@@ -153,6 +154,7 @@ describe('salas', () => {
       choice: [],
       luck: false,
       resumes: false,
+      seeds: USUAL_SEEDS,
       village: RUINS,
       tale: null,
       players,

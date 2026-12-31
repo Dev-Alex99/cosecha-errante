@@ -9,7 +9,7 @@ import { keyName, type Action } from './input.ts';
 import { $, OUTDATED, mark, turn } from './page.ts';
 import { MissingArt, View } from './render/view.ts';
 import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
-import { savedSeat } from './seat.ts';
+import { keyTo, savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
 import { awaitGesture } from './sound/audio.ts';
 import { describeVillage, forgetVillage, knownVillages, plainCode, spelled } from './villages.ts';
@@ -99,7 +99,22 @@ function showVillages(shown = VILLAGES_SHOWN): void {
       line.textContent = describeVillage(village);
       button.append(code, line);
       button.onclick = () => ask({ room: village.code });
-      return button;
+      away.type = 'button';
+      away.className = 'quiet away';
+      away.textContent = 'Quitar';
+      away.ariaLabel = `Quitar el pueblo ${spelled(village.code)} de este navegador`;
+      away.onclick = () => {
+        // With the first one it only asks: nobody else may have the code written.
+        if (away.dataset.sure) {
+          forgetVillage(village.code);
+          return showVillages(shown);
+        }
+        away.dataset.sure = 'yes';
+        away.textContent = '¿Seguro?';
+        away.ariaLabel = '¿Seguro? Sin el código no se puede volver a ese pueblo';
+      };
+      row.append(button, away);
+      return row;
     }),
   );
   if (all.length <= shown) return;
@@ -256,13 +271,14 @@ function ask(wish: Wish): void {
     start([play, solo], () => session!.alone(new LocalLink!(), name), wish);
   } else if (wish === 'create') online({ t: 'create', name: playerName() }, wish);
   else {
+    // It can also be the code of a village, where this browser may remember the seat.
     const { room } = wish,
       own = savedSeat(),
-      // To the village of a group, in the seat that this player had there.
       before = knownVillages().find(({ code }) => code === room);
     // Whoever still has a seat there would take up two.
-    if (own?.code === room) online({ t: 'resume', ...own }, null);
-    else online({ t: 'join', name: playerName(), code: room, ...(before && { seat: before.seat }) }, wish);
+    if (own?.code === room) return online({ t: 'resume', ...own }, null);
+    const { seat, token } = before ?? { token: keyTo(room) };
+    online({ t: 'join', name: playerName(), code: room, seat, token }, wish);
   }
 }
 $('#solo').onclick = () => ask('solo');
@@ -270,7 +286,8 @@ $('#create').onclick = () => ask('create');
 $('#play').onsubmit = (e) => {
   e.preventDefault();
   const room = plainCode(codeInput.value);
-  if (room.length === 4 || room.length === 8) ask({ room });
+  if (/[01OI]/.test(room)) fail('Ningún código lleva 0, 1, O ni I. Revisa si es otra letra u otro número.');
+  else if (room.length === 4 || room.length === 8) ask({ room });
   else {
     fail('El código de una sala tiene 4 caracteres, y el de un pueblo, 8.');
     codeInput.focus();

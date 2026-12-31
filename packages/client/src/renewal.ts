@@ -1,4 +1,4 @@
-/** What was asked for in the menu, for the next page to go on with it: a game alone, a room of one's own or that one. */
+/** What was asked for in the menu, for the next page to go on with it: a game alone, a room of one's own, or that room or village. */
 export type Wish = 'solo' | 'create' | { room: string };
 
 /** Of this tab only, and only for the page that comes right after. */

@@ -72,6 +72,30 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     expect(again.host.world.players.get(0)!.upgrades).toEqual([Upgrade.HeavyPulp]);
   });
 
+  it.for(['#villages button', '#join'])(
+    'with a newer version since the menu was opened, %s reloads and goes on to the same seat of the village',
+    async (button, { expect, live }) => {
+      const { page } = live;
+      const { world } = await live.play(0);
+      Object.assign(world, { ...NEARLY, village: { ...world.village, relics: [Biome.Forest] } });
+      world.players.get(0)!.upgrades = [Upgrade.HeavyPulp];
+      await page.waitForFunction(() => localStorage.getItem('ce:villages') !== null);
+      await page.keyboard.press('Escape');
+      await page.click('#pauseLeave');
+      await page.waitForSelector('#villages button');
+      const code = (await text(page, '#villages b')).slice(-9);
+      if (button === '#join') await page.goto(`${new URL(page.url()).origin}/#pueblo=${code}`);
+      await loaded(page);
+      const { reloads } = live.publish();
+      await page.click(button);
+      await lobby(page);
+      expect(reloads()).toBe(1);
+      expect(await text(page, '#go')).toBe('Seguir el viaje');
+      const [room] = live.manager.rooms.values();
+      expect(room.host.world.players.get(0)!.upgrades).toEqual([Upgrade.HeavyPulp]);
+    },
+  );
+
   it('a link opens it in a browser that had never been there, and one that does not exist is told', async ({
     expect,
     live,

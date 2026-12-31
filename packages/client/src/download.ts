@@ -3,6 +3,9 @@ export const RETRIES = [2000, 8000] as const;
 /** What a file may take, in ms: over a slow network, much less than this. After it, it counts as one that failed. */
 export const PATIENCE = 20_000;
 
+/** The same two when somebody waits for it, in ms: before half a minute they know whether it is going to come. */
+export const HURRY = { rest: 500, patience: 8000 } as const;
+
 export interface Asking {
   signal?: AbortSignal;
   /** It came wrong before. The browser may have kept it as it came, and would give the same one for ever. */
@@ -41,6 +44,10 @@ export class Later<T extends string> {
   private running: Promise<void> | null = null;
   /** Those of `RETRIES`. The tests that wait for the real clock make them shorter. */
   private rests: readonly number[] = RETRIES;
+  /** Somebody cannot go on without it. */
+  private isHurried = false;
+  /** What gives up the one that is on its way. */
+  private asking: AbortController | null = null;
   /** There may be something to ask for before the wait is over. */
   private wake = (): void => {};
   private readonly bring: (name: T, how: Asking) => Promise<void>;
@@ -76,13 +83,22 @@ export class Later<T extends string> {
     return this.missing.size === 0;
   }
 
-  /** As `load`, for somebody who cannot go on without it: nothing waits before it is asked for again. */
-  hurry(): Promise<void> {
+  /** As `load`, for somebody who cannot go on without it: see `HURRY`. */
+  async hurry(): Promise<void> {
+    this.isHurried = true;
+    this.limit(HURRY.patience);
     for (const one of this.missing.values()) {
       if (one.rest !== null) clearTimeout(one.rest);
       one.rest = null;
     }
-    return this.load();
+    await this.load();
+    this.isHurried = false;
+  }
+
+  /** What is on its way is given up after that long. */
+  private limit(ms: number): void {
+    const { asking } = this;
+    if (asking) AbortSignal.timeout(ms).addEventListener('abort', () => asking.abort());
   }
 
   /** What is wanted, has not arrived and has not been given up. First, what has failed the least. */
@@ -105,18 +121,23 @@ export class Later<T extends string> {
   }
 
   private async attempt(name: T, one: Missing): Promise<void> {
+    this.asking = new AbortController();
+    this.limit(this.isHurried ? Math.min(HURRY.patience, this.patience) : this.patience);
     try {
-      await this.bring(name, { signal: AbortSignal.timeout(this.patience), again: one.again });
+      await this.bring(name, { signal: this.asking.signal, again: one.again });
       this.missing.delete(name);
     } catch (cause) {
       console.warn(`No se pudo descargar ${name}`, cause);
       one.again = true;
       const wait = this.rests[one.failures++];
       if (wait !== undefined) {
-        one.rest = setTimeout(() => {
-          one.rest = null;
-          this.wake();
-        }, wait);
+        one.rest = setTimeout(
+          () => {
+            one.rest = null;
+            this.wake();
+          },
+          this.isHurried ? Math.min(HURRY.rest, wait) : wait,
+        );
       } else if (cause instanceof Gone && !this.told) {
         this.told = true;
         this.onGone();

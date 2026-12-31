@@ -1,5 +1,4 @@
-import type { HTTPRequest } from 'puppeteer-core';
-import { readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { BEAST, Crop, DAY_TICKS, Leg, Stage } from '../../packages/shared/src/index.ts';
@@ -23,19 +22,29 @@ const PARTS = readdirSync(resolve(import.meta.dirname, '../../packages/client/sr
   .toSorted();
 /** Nothing else arrives until this one has: what the others give is for whoever plays. */
 const FIRST = 'play';
-const FILE = /\/assets\/(\w+)-[^/]*\.js(\?\d+)?$/;
+const FILE = /^\/assets\/((\w+)-[^/]*\.js)$/;
 const NEWER = 'Hay una versión nueva del juego';
+
+/** A file that the page asks for. */
+interface Order {
+  part: string;
+  file: string;
+  give: () => void;
+  refuse: (status: 404 | 503) => void;
+}
 
 interface Road {
   live: Live;
-  /** The parts that have been asked for through the network, in order. */
+  /** The files of the parts that the server has been asked for, in order. What the browser keeps does not count. */
   asked: string[];
   /** The parts whose code is working. */
   here: () => Promise<string[]>;
   errors: unknown[];
-  /** Opens the menu. `meet` says what happens with each time that a part is asked for, by anybody.
-   * `impatient`: the page gives up soon on what does not answer. */
-  open: (meet: (name: string, request: HTTPRequest) => void, impatient?: boolean) => Promise<void>;
+  /**
+   * Opens the menu. `meet` says what happens with each file that is asked for, by anybody. `impatient`: the page gives up
+   * soon on what does not answer.
+   */
+  open: (meet: (order: Order) => void, impatient?: boolean) => Promise<void>;
   /** All of them have arrived or were given up. */
   settled: () => Promise<unknown>;
 }
@@ -51,22 +60,15 @@ const it = test.extend<{ road: Road }>({
       asked,
       errors,
       async open(meet, impatient = false) {
+        // Not in the browser: whoever gets in between there leaves it without what it keeps, and each file comes twice.
+        live.meet((path, answer, give) => {
+          const [, file, part] = FILE.exec(path) ?? [];
+          if (!file || !PARTS.includes(part)) return give();
+          asked.push(file);
+          meet({ part, file, give, refuse: (status) => void answer.writeHead(status).end() });
+        });
         await live.open(async (page) => {
-          /** What the browser already has: it gives it again without the network. */
-          const had = new Set<string>();
-          page.on('response', (response) => response.ok() && had.add(response.url()));
           page.on('pageerror', (error) => errors.push(error));
-          await page.setRequestInterception(true);
-          page.on('request', (request) => {
-            const name = FILE.exec(request.url())?.[1];
-            if (!name || !PARTS.includes(name) || had.has(request.url())) {
-              void request.continue();
-              return;
-            }
-            // Of the first one there are two files, and they are asked for together.
-            if (name !== FIRST || asked.at(-1) !== FIRST) asked.push(name);
-            meet(name, request);
-          });
           // Only for what never arrives. On a slow machine, what does arrive takes longer than this.
           if (impatient)
             await page.evaluateOnNewDocument(() => {
@@ -101,35 +103,42 @@ const it = test.extend<{ road: Road }>({
   },
 });
 
+const give = ({ give: pass }: Order): void => pass();
+const partOf = (file: string): string => file.split('-')[0];
+/** Those that were asked for more than once, one time less. */
+const twice = (files: readonly string[]): string[] => files.filter((file, i) => files.indexOf(file) !== i);
 const without = (name: string): string[] => PARTS.filter((one) => one !== name);
 
 describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
   it('arrive with the menu, each one once, and in a game nothing more is asked for', async ({ expect, road }) => {
     const { live, asked, here, errors, open, settled } = road;
-    await open((_, request) => void request.continue());
+    await open(give);
     await expect.poll(here).toEqual(PARTS);
     await settled();
     await live.play(0);
     await expect.poll(live.tick).toBeGreaterThan(30);
-    expect(asked.toSorted()).toEqual(PARTS);
+    expect([...new Set(asked.map(partOf))].toSorted()).toEqual(PARTS);
+    expect(twice(asked)).toEqual([]);
     expect(errors).toEqual([]);
   });
 
   it('that never come hold nobody: neither the menu, nor the game, nor the other parts', async ({ expect, road }) => {
     const { live, asked, here, errors, open } = road;
     // Neither yes nor no.
-    await open((name, request) => void (name === 'lands' || request.continue()), true);
+    await open(({ part, give: pass }) => {
+      if (part !== 'lands') pass();
+    }, true);
     const { world } = await live.play(0);
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 30);
     await expect.poll(here).toEqual(without('lands'));
-    expect(asked.filter((name) => name === 'lands').length).toBeGreaterThan(0);
+    expect(asked.map(partOf)).toContain('lands');
     expect(errors).toEqual([]);
   });
 
   it('are nowhere at all, and the game goes on without them', async ({ expect, road }) => {
     const { live, here, errors, open, settled } = road;
-    await open((name, request) => void (name === FIRST ? request.continue() : request.respond({ status: 503 })));
+    await open(({ part, give: pass, refuse }) => (part === FIRST ? pass() : refuse(503)));
     const { world } = await live.play(0);
     await live.page.keyboard.press('KeyM');
     await settled();
@@ -150,29 +159,49 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
   }) => {
     const { live, asked, here, errors, open } = road;
     const failed: string[] = [];
-    await open((name, request) => {
-      if (name !== 'waking' || failed.length > 0) return void request.continue();
-      failed.push(name);
-      void request.respond({ status: 503 });
+    await open(({ part, file, give: pass, refuse }) => {
+      if (part !== 'waking' || failed.length > 0) return pass();
+      failed.push(file);
+      refuse(503);
     });
     await live.play(0);
     await expect.poll(here).toEqual(PARTS);
-    expect(asked.toSorted()).toEqual([...PARTS, 'waking'].toSorted());
-    expect(asked.at(-1)).toBe('waking');
+    expect(twice(asked)).toEqual(failed);
+    expect(asked.at(-1)).toBe(failed[0]);
+    expect(errors).toEqual([]);
+  });
+
+  it('lose a file that several of them need while the menu opens, and only that one is asked for again', async ({
+    expect,
+    road,
+  }) => {
+    const { asked, here, errors, open, settled } = road;
+    // Its own only names the one that has it all, which the rest use too.
+    const folder = resolve(dist, 'assets'),
+      [largest] = readdirSync(folder)
+        .filter((file) => file.endsWith('.js') && partOf(file) === FIRST)
+        .toSorted((a, b) => statSync(resolve(folder, b)).size - statSync(resolve(folder, a)).size);
+    await open(({ file, give: pass, refuse }) => {
+      if (file === largest && !twice(asked).includes(file)) refuse(503);
+      else pass();
+    });
+    await expect.poll(here).toEqual(PARTS);
+    await settled();
+    expect(twice(asked)).toEqual([largest]);
     expect(errors).toEqual([]);
   });
 
   it('that bring the sound after the first gesture are heard without another one', async ({ expect, road }) => {
     const { live, errors, open } = road;
-    let sound: HTTPRequest | undefined;
-    await open((name, request) => {
-      if (name === 'sound' && !sound) sound = request;
-      else void request.continue();
+    let sound: Order | undefined;
+    await open((order) => {
+      if (order.part === 'sound' && !sound) sound = order;
+      else order.give();
     });
     await expect.poll(() => sound).toBeDefined();
     await live.page.click('#create');
     await live.page.waitForSelector('#lobby[open]');
-    void sound!.continue();
+    sound!.give();
     const state = () =>
       live.page.evaluate(() => {
         const hook = window.__ce!.sound as (typeof window.__ce & object)['sound'] | null;
@@ -187,10 +216,10 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     road,
   }) => {
     const { live, asked, here, errors, open, settled } = road;
-    await open((name, request) => void (name === 'pass' ? request.respond({ status: 404 }) : request.continue()));
+    await open(({ part, give: pass, refuse }) => (part === 'pass' ? refuse(404) : pass()));
     const { page } = live;
     await expect.poll(() => page.$eval('#status', (el) => el.textContent)).toContain(NEWER);
-    expect(asked.filter((name) => name === 'pass')).toHaveLength(3);
+    expect(asked.map(partOf).filter((part) => part === 'pass')).toHaveLength(3);
     const { world } = await live.play(0);
     await expect.poll(() => page.$eval('#banner', (el) => el.textContent)).toContain(NEWER);
     await settled();
@@ -203,7 +232,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
   it('that have arrived are not asked for again when a newer version takes them away', async ({ expect, road }) => {
     const { live, here, errors, open } = road;
     let newer = false;
-    await open((_, request) => void (newer ? request.respond({ status: 404 }) : request.continue()));
+    await open(({ give: pass, refuse }) => (newer ? refuse(404) : pass()));
     await expect.poll(here).toEqual(PARTS);
     newer = true;
     const { world } = await live.play(0);

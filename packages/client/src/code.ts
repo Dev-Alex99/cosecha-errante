@@ -29,20 +29,24 @@ const placesOf = (name: CodeName): string[] =>
     .filter(Boolean)
     .map((path) => new URL(path, document.baseURI).href);
 
-async function bring(place: string, how: Asking): Promise<void> {
-  await (await download(place, how)).arrayBuffer();
+/** By its address, each file that is here or on its way, and what gives it up. Several parts can share one. */
+const files = new Map<string, { arrives: Promise<unknown>; stop: () => void }>();
+/** Once for everybody. One that fails is forgotten, so that whoever wants it next asks for it again. */
+function bring(place: string, { signal, again }: Asking): Promise<unknown> {
+  let file = files.get(place);
+  if (!file) {
+    const asking = new AbortController();
+    const arrives = download(place, { signal: asking.signal, again }).then((answer) => answer.arrayBuffer());
+    file = { arrives, stop: () => asking.abort() };
+    files.set(place, file);
+    arrives.catch(() => files.delete(place));
+  }
+  signal?.addEventListener('abort', file.stop);
+  return file.arrives;
 }
-
-/** By its address, each file that was asked for before anybody could use it. Two parts can share one. */
-const early = new Map<string, Promise<void>>();
 /** The files of that part start to travel now. Whoever waits for it will be told how it went. */
 export function askEarly(name: CodeName): void {
-  for (const place of placesOf(name)) {
-    if (early.has(place)) continue;
-    const file = bring(place, { signal: AbortSignal.timeout(PATIENCE) });
-    file.catch(() => {});
-    early.set(place, file);
-  }
+  for (const place of placesOf(name)) void bring(place, { signal: AbortSignal.timeout(PATIENCE) });
 }
 
 /**
@@ -55,8 +59,14 @@ async function loadCode<Name extends CodeName>(name: Name, how: Asking): Promise
   if (places.length === 0) return load();
   // The one that came wrong has kept its address.
   if (how.again) places[0] += `?${Date.now()}`;
-  await Promise.all(places.map((place) => (how.again ? undefined : early.get(place)) ?? bring(place, how)));
-  return how.again ? (import(/* @vite-ignore */ places[0]) as Promise<Code[Name]>) : load();
+  await Promise.all(places.map((place) => bring(place, how)));
+  try {
+    return await (how.again ? (import(/* @vite-ignore */ places[0]) as Promise<Code[Name]>) : load());
+  } catch (cause) {
+    // Something came that was not the code, and nobody says which of them it was.
+    for (const place of places) files.delete(place);
+    throw cause;
+  }
 }
 
 /** Brings those parts when they are wanted, and gives each one to whoever was waiting for it. */

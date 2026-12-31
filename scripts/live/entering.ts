@@ -19,7 +19,8 @@ interface Door {
   live: Live;
   /** What happens from now on with the code of a game, and with whatever was waiting. The rest of the files arrive. */
   code: (fate: Fate) => void;
-  open: (fate: Fate) => Promise<Page>;
+  /** `never`: the files that neither come nor fail. */
+  open: (fate: Fate, never?: RegExp) => Promise<Page>;
   /** What the menu says, whether its buttons can be pressed and what is written in it. */
   menu: () => Promise<{ status: string; error: string; free: boolean; name: string; room: string }>;
 }
@@ -42,11 +43,12 @@ const it = test.extend<{ door: Door }>({
     await use({
       live,
       code,
-      async open(fate) {
+      async open(fate, never) {
         now = fate;
         await live.open(async (page) => {
           await page.setRequestInterception(true);
           page.on('request', (request) => {
+            if (never?.test(request.url())) return;
             if (/\/assets\/(play|solo)-/.test(request.url())) meet(request);
             else void request.continue();
           });
@@ -99,7 +101,7 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     const page = await door.open('waits');
     await page.type('#name', 'Ana');
     await page.click(button);
-    expect(await door.menu()).toEqual({ status: LOADS, error: '', free: false, name: 'Ana', room: '' });
+    expect(await door.menu()).toEqual({ status: LOADS, error: '', free: true, name: 'Ana', room: '' });
     door.code('arrives');
     await inLobby(page);
     expect(await page.$eval('#team', (el) => el.textContent)).toContain('Ana');
@@ -174,6 +176,54 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     await page.reload();
     await expect.poll(door.live.tick).toBeGreaterThan(0);
     expect(playersOf(door, code)).toBe(1);
+  });
+
+  it.for(['the network comes back', 'they join their own room'])(
+    'whoever could not go back does when %s, and takes up one seat',
+    async (how, { expect, door }) => {
+      const page = await door.open('arrives');
+      const { code } = await door.live.play(0);
+      door.code('fails');
+      await again(page);
+      await page.waitForFunction(() => document.querySelector('#error')!.textContent !== '', { timeout: 30_000 });
+      door.code('arrives');
+      if (how === 'they join their own room') await page.click('#join');
+      else await page.evaluate(() => dispatchEvent(new Event('online')));
+      await expect.poll(door.live.tick).toBeGreaterThan(0);
+      expect(playersOf(door, code)).toBe(1);
+    },
+  );
+
+  it('whoever wanted to play alone can make a room if what they wait for does not come', async ({ expect, door }) => {
+    const page = await door.open('arrives', /\/assets\/solo-/);
+    await opens(page);
+    await page.waitForFunction(() => window.__ce!.parts!.length > 2);
+    await page.click('#solo');
+    expect(await door.menu()).toMatchObject({ status: LOADS, free: true });
+    await page.click('#create');
+    await inLobby(page);
+    expect(await page.$eval('#lobbyTitle', (el) => el.textContent)).toMatch(/^Sala /);
+  });
+
+  it('a code that was written is still there after a reload, until it has been used', async ({ expect, door }) => {
+    const page = await door.open('arrives');
+    const code = await roomOf(door);
+    const context = await door.live.browser.createBrowserContext();
+    try {
+      const other = await context.newPage();
+      await other.goto(new URL('/#partes', page.url()).href);
+      await opens(other);
+      await other.type('#code', code);
+      await other.reload();
+      await opens(other);
+      const written = () => other.$eval('#code', (el) => (el as HTMLInputElement).value);
+      expect(await written()).toBe(code);
+      await other.click('#join');
+      await inLobby(other);
+      expect(await other.evaluate(() => sessionStorage.getItem('ce:code'))).toBe(null);
+    } finally {
+      await context.close();
+    }
   });
 
   it('whoever changes their mind while they go back gets only what they asked for last', async ({ expect, door }) => {

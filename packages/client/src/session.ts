@@ -12,7 +12,7 @@ import {
   type ServerMessage,
 } from '@ce/shared';
 import type { Cards } from './cards.ts';
-import { waitingFor, type Choice, type Waiting } from './choices.ts';
+import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
 import { Coming } from './coming.ts';
 import { lostText } from './alerts.ts';
@@ -194,12 +194,8 @@ export function openSession(menu: Menu) {
     landOf: (land: BiomeId) => hud.map?.land(land),
     nameOf: (id: number) => roster.find((r) => r.id === id)?.name ?? 'otro jugador',
     onTake(taken: Choice) {
-      if ('boon' in taken) current?.send({ t: 'boon', ...taken });
-      else if ('road' in taken) current?.send({ t: 'road', ...taken });
-      else {
-        asked = taken.upgrade;
-        current?.send({ t: 'upgrade', ...taken });
-      }
+      if ('upgrade' in taken) asked = taken.upgrade;
+      current?.send(orderOf(taken));
       showChoices();
     },
     onChange() {

@@ -64,7 +64,7 @@ Los números viven en `sound/mixer.ts` y `sound/voices.ts`.
 2. Dura exactamente lo que dura su estado en la simulación, y acaba con el golpe.
 3. Empieza de golpe: antes de 30 ms ya se oye.
 4. Tiene cuerpo por encima de 450 Hz, o un móvil no lo reproduce.
-5. `pnpm sonidos avisos` termina con 0. Juega diez peleas, una contra la Reina, siete de ellas con 48 enemigos, y pide que cada aviso contra quien escucha supere en 6 dB a todo lo demás en al menos dos tercios de octava. **Ejecútalo también al cambiar niveles o reglas de mezcla:** `verify` solo comprueba una pelea fija.
+5. `pnpm sonidos avisos` termina con 0. Juega catorce peleas, cinco contra la Reina, siete de ellas con 48 enemigos, y pide que cada aviso contra quien escucha supere en 6 dB a todo lo demás en al menos dos tercios de octava. **Ejecútalo también al cambiar niveles o reglas de mezcla:** `verify` solo comprueba una pelea fija.
 
 ## Descarga y memoria
 
@@ -77,7 +77,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `day` | De día, y desde la mitad de la noche | 544 kB |
 | `night` | De noche, y desde la mitad del día: 30 s antes | 558 kB |
 | `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 73 kB |
-| `boss`, `ember`, `hunger` | El día en que viene ese jefe: la Reina, el Rescoldo y el Hambre Blanca | Nada: los genera el juego, y desde entonces ocupan 1,4, 2,7 y 2,6 MB de memoria |
+| `boss` y `fury`, `ember`, `hunger` | En el paso donde espera ese jefe: la Reina, con su vestido y sin él, el Rescoldo y el Hambre Blanca. En la última etapa, también los de ella | Nada: los genera el juego, y desde entonces ocupan 1,4, 2,7 y 2,6 MB de memoria |
 | `village` | Desde que se abre el paso hacia el pueblo | Nada: los genera el juego, y ocupan 1 MB de memoria |
 
 | Qué | Límite | Hoy (Opus) |

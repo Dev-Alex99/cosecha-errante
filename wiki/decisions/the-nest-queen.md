@@ -26,10 +26,29 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#la-reina-del-nido). Aqu�
 - **Su muerte sonaba a −6,7 LUFS,** más de cuatro por encima de la explosión. Bajó a unos −9, que sigue siendo lo más fuerte del juego.
 - **Ya dibujado para la última fase (#161):** `nest-queen.shed`, el vestido que revienta con ella viva; no pesa nada, porque usa los fotogramas de su muerte. Las posturas de correr y embestir sin vestido están en `freed` (`art/queen/freed.ts`), sin empaquetar: unos 2 kB por fotograma.
 
+## Sus tres fases y su vuelta (issue #161)
+
+Medido con `pnpm equilibrio`, de 40 a 120 partidas por equipo, sobre `main` con el Rescoldo y el pueblo.
+
+- 2026-12-31, **las plantas ya no la vencen solas.** Como al Rescoldo: gastan cada parte de su vida, y arrancarla pide un disparo. `noDispara` pasa del bosque 0 de 240 veces; antes, unas dos de cada tres con tres personas.
+- **Eso volvió eterna otra pelea.** Pasada su paciencia aún se paraba a golpear a las plantas, porque si no la mataban. Ya no pueden, y la tenían quieta: `aguantaReina` llegó a 341 s con cuatro. Ahora no se para por nadie, y en la tercera fase, medio minuto más tarde, deja de embestir y se queda en el corazón: embistiendo mordía una vez cada 10 s, y la calabaza curaba más.
+- **En el bosque, aguantarla aún sale a cuenta:** `aguantaReina` pasa ese tramo el 20, 47 y 58% de las veces con 1, 2 y 4 personas (antes de las fases, el 22-23%). El viaje no lo gana. Queda para el ajuste final, con los tres jefes dentro.
+- **Va a por quien la hirió el último, no a por quien más la ha herido,** como pedía el ticket. Así se la puede llamar para que choque; con el que más, siempre iba a por la misma persona, que no podía hacer nada por cambiarlo.
+- **El primer tramo no debía cambiar, y cambió en un sitio:** en la alta, `medio` con cuatro lo pasaba el 21% y bajó al 5. Ni las embestidas ni lo que se cura movían esa cifra; sus nidos, casi nada (7,5% con la mitad dentro); su vida, sí. En la alta tiene menos con tres y con cuatro (`toughness`, en su archivo), y vuelve al 19. Bajar solo la de cuatro la dejaba por debajo de la de tres, y quien se va no debe hacerla más dura.
+- **En la normal, `medio` en solitario lo pasa el 65%** (era el 68), y en equipo, siempre. `ignoraReina` lo pasa el 18%, y no gana el viaje casi nunca (5% en solitario, 0 en equipo; antes, 5, 7, 15 y 12).
+- **La que vuelve necesitó 85 de vida, no 50.** Con 50, `medio` en equipo ganaba el viaje el 79, 90 y 93%. Con 85 y un factor por equipo, 33, 62, 54 y 65% con 1, 2, 3 y 4, y `adaptativa`, casi siempre. En la alta, `adaptativa` gana el 49, 41, 51 y 56%.
+- **Quitarle vida a la bestia no servía para ajustarla:** que muerda 9 y no 6, o que el falso amanecer cure un 20% y no la mitad, no movía nada.
+- **Las dos peleas de la última noche duran, juntas, entre dos y tres minutos:** el Rescoldo cae hacia el segundo 60 con `adaptativa` y al 89 con `medio`, y ella, 63 y 90 s después de subir. En el bosque cae en 24 y 38 s.
+- **Los principiantes (`aLoMismo`) en equipo no ganan el viaje ninguna vez.** La mayoría cae antes de verla: pasan el segundo tramo un tercio de las veces. Queda para el ajuste de los tres tramos juntos.
+- **Se estiraba hasta desaparecer** al poner un nido o romperse el vestido. Su altura salía del primer clip que se repite, y esa parte del arte no tiene ninguno: medía 0.
+- **Cada parte del código con sonidos necesita su momento.** Con `boss` para las dos, la segunda en llegar borraba los de la primera, y los avisos salían tarde.
+- **Sus dibujos nuevos no caben entre los que se descargan siempre.** Se piden al acercarse el paso, y los de un jefe que ya no va a volver se sueltan.
+- **La ficha de las dos llega con `boss`,** y lo que solo hace sin vestido (la carrera, la caída y sus sonidos), con `fury`: quien juega el bosque no espera a la que vuelve.
+
 ## Para los jefes que vengan
 
 - **Cuál viene** lo dice una sola función, `bossesOf` (`systems/spawns.ts`). Hoy devuelve todos; para que dependa del bioma basta con que mire `w.biome`. Lo que se dice de cada uno está en su ficha (`words`).
 - **Fases:** `brood` cuenta las veces que se ha escondido, que es la parte de su vida que le queda. `think` puede mirarlo sin campos nuevos, pero por la red no viaja: una fase que se vea ha de ser un estado propio.
-- **Topes:** cada enemigo ocupa lo mismo en el snapshot, sea o no jefe, y caben hasta 32 estados por jefe (hoy ella tiene 10). Lo que alarga la pelea es otra cosa: a los 45 s deja de comer, y después del segundo 37 no llegan oleadas.
+- **Topes:** cada enemigo ocupa lo mismo en el snapshot, sea o no jefe, y caben hasta 32 estados por jefe (hoy ella tiene 19). Lo que alarga la pelea es otra cosa: a los 45 s deja de comer, y después del segundo 37 no llegan oleadas.
 
 Relacionado: [la última noche](the-last-night.md), [biomas y última noche](biomes-and-last-night.md).

@@ -93,39 +93,42 @@ export const savedOf = (w: World): Saved => ({ v: 1, village: w.village, journey
 
 /** Everything of the journey but its players, in a world that has its seed and has not started. */
 export function resume(w: World, journey: Journey): void {
-  const { route, difficulty, stretch, since, day, clock, beastHp, food, content, sap, boons, compost } = journey;
-  Object.assign(w, { route, difficulty, stretch, since, day, clock, beastHp, food, content, sap, boons, compost });
-  w.leg = Leg.Village;
-  w.biome = VALLEY;
-  w.choice = [...journey.choice];
-  w.stock = [...journey.stock];
-  w.plots.splice(0, Infinity, ...journey.plots.map((plot) => ({ ...plot })));
+  Object.assign(w, {
+    ...journey,
+    leg: Leg.Village,
+    biome: VALLEY,
+    choice: [...journey.choice],
+    stock: [...journey.stock],
+    plots: journey.plots.map((plot) => ({ ...plot })),
+    players: w.players,
+  });
   // Chance starts with the seed: otherwise, this day would have the same luck as the first one.
-  for (let i = 0; i < day; i++) w.random();
+  for (let i = 0; i < journey.day; i++) w.random();
 }
 
-/** What is read is not what it should be. */
-class Unreadable extends Error {}
-
+/** Otherwise, what is read is not what it should be, and none of it is good. */
+function must(ok: boolean): asserts ok {
+  if (!ok) throw new Error('it cannot be read');
+}
 /** A number that another version of the game may have written with other limits. */
 function number(raw: unknown, least: number, most: number): number {
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) throw new Unreadable();
+  must(typeof raw === 'number' && Number.isFinite(raw));
   return Math.max(least, Math.min(most, raw));
 }
 function whole(raw: unknown, least: number, most: number): number {
-  if (!Number.isInteger(raw)) throw new Unreadable();
+  must(Number.isInteger(raw));
   return number(raw, least, most);
 }
 function sure(raw: unknown): boolean {
-  if (typeof raw !== 'boolean') throw new Unreadable();
+  must(typeof raw === 'boolean');
   return raw;
 }
 function one<T>(raw: unknown, is: (raw: unknown) => raw is T): T {
-  if (!is(raw)) throw new Unreadable();
+  must(is(raw));
   return raw;
 }
 function list<T>(raw: unknown, most: number, read: (raw: unknown) => T): T[] {
-  if (!Array.isArray(raw) || raw.length > most) throw new Unreadable();
+  must(Array.isArray(raw) && raw.length <= most);
   return raw.map(read);
 }
 const upgrades = (raw: unknown): UpgradeId[] => [...new Set(list(raw, IDS_MOST, (id) => one(id, isUpgrade)))];
@@ -135,8 +138,7 @@ const IDS_MOST = 60;
 
 const STAGES: ReadonlySet<unknown> = new Set(Object.values(Stage));
 function plot(raw: unknown): Plot {
-  if (!isRecord(raw) || !STAGES.has(raw.stage) || typeof raw.crop !== 'number' || !isCrop(raw.crop))
-    throw new Unreadable();
+  must(isRecord(raw) && STAGES.has(raw.stage) && typeof raw.crop === 'number' && isCrop(raw.crop));
   return {
     stage: Number(raw.stage),
     crop: raw.crop,
@@ -147,7 +149,7 @@ function plot(raw: unknown): Plot {
 }
 
 function traveller(raw: unknown): Traveller {
-  if (!isRecord(raw)) throw new Unreadable();
+  must(isRecord(raw));
   return {
     id: whole(raw.id, 0, MAX_PLAYERS - 1),
     hp: number(raw.hp, 0, PLAYER.hp),
@@ -157,13 +159,13 @@ function traveller(raw: unknown): Traveller {
 }
 
 function readJourney(raw: unknown): Journey {
-  if (!isRecord(raw)) throw new Unreadable();
+  must(isRecord(raw));
   // The last stretch has no village after it.
   const day = whole(raw.day, 1, 1000),
     stock = list(raw.stock, 100, (units) => whole(units, 0, BARN_MOST)),
     plots = list(raw.plots, 100, plot),
     players = list(raw.players, MAX_PLAYERS, traveller);
-  if (new Set(players.map(({ id }) => id)).size < players.length) throw new Unreadable();
+  must(new Set(players.map(({ id }) => id)).size === players.length);
   return {
     seed: whole(raw.seed, 0, 2 ** 32 - 1),
     route: raw.route === DRAWN ? DRAWN : one(raw.route, isBiome),
@@ -199,8 +201,7 @@ export function readSaved(raw: unknown): Saved | null {
   if (!village) return null;
   try {
     return { v: 1, village, journey: raw.journey === null ? null : readJourney(raw.journey) };
-  } catch (error) {
-    if (error instanceof Unreadable) return null;
-    throw error;
+  } catch {
+    return null;
   }
 }

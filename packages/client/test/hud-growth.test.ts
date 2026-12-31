@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
-import { BEAST, Crop, Leg, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { BEAST, Crop, EnemyKind, Leg, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
@@ -279,6 +279,21 @@ it('el tallo del viaje florece hasta donde va la bestia, y cambia de flores en c
   see(() => (w.leg = Leg.LastNight));
   expect(walked.children).toHaveLength(1);
   expect(walked.children[0]).not.toBe(road);
+});
+
+it('con un jefe, la última noche se recorre quitándole vida, y si se cura, retrocede', () => {
+  const { w, see } = table();
+  const walked = at('#route i');
+  see(() => Object.assign(w, { leg: Leg.LastNight, night: true }));
+  const queen = w.spawnEnemy(EnemyKind.NestQueen, 0, 0)!;
+  const lost = (part: number): number => {
+    see(() => (queen.hp = queen.maxHp * (1 - part)));
+    return Math.round(cut(walked));
+  };
+  expect([lost(0), lost(0.75), lost(0.5)]).toEqual([100, 25, 50]);
+  // Almost beaten is not beaten.
+  expect(see(() => (queen.hp = 0.01)) ?? cut(walked)).toBeGreaterThan(0);
+  expect(at('#clock').textContent).toBe('Última noche · amanece cuando caiga la Reina');
 });
 
 it('la flor del final se abre si la bestia llega antes de la noche', () => {

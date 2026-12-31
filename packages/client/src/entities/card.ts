@@ -5,6 +5,7 @@ import type { Fx } from '../render/fx.ts';
 import type { Light } from '../render/lights.ts';
 import type { Cue } from '../sound/audio.ts';
 import type { Reaction } from './beast.ts';
+import type { News } from './pass.ts';
 
 // The card of each entity says how it looks, what light it gives and how it sounds. A missing part does not compile.
 // What is not seen, lit or heard is said too: `null` for the first two, and for a sound `silent` or `missing`.
@@ -69,7 +70,9 @@ export interface Burning {
 
 export interface BossWords<State extends PropertyKey = string> {
   /** When it comes. */
-  comes: string;
+  comes: News;
+  /** When it has stood for as long as any other night lasts, and its blows start to grow. */
+  rages: News;
   /** Next to the clock, after "amanece cuando caiga". */
   name: string;
   /** What is good to know the first time that it does each thing. */

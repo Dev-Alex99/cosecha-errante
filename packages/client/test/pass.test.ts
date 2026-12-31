@@ -64,7 +64,7 @@ describe('el paso', () => {
     const last = { ...at(1, Leg.LastNight), night: true };
     expect(newsOf(changesBetween(before, see(last)))).toEqual([PASS_NEWS.lastNight[0]]);
     const comes = see(last, (w) => void w.spawnEnemy(EnemyKind.NestQueen, 0, 0));
-    expect(newsOf(changesBetween(before, comes))).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.comes]);
+    expect(newsOf(changesBetween(before, comes))).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.comes[0]]);
   });
 
   it('lo que hace un jefe se explica al empezar a hacerlo', () => {
@@ -115,6 +115,35 @@ describe('las oleadas de la última noche', () => {
     expect(newsOf(all)).toEqual(['¡Vienen por la derecha y por la izquierda!']);
     expect(all.filter(({ act }) => act.clip === 'pass.horde')).toHaveLength(10);
   });
+});
+
+it('dice por dónde vuelve a subir la Reina, y se la ve en ese borde, aunque vengan otros a la vez', () => {
+  const night = { ...at(1, Leg.LastNight), night: true };
+  const back = { ...front(-ARENA_RX, 0), a: EnemyKind.NestQueen };
+  const hidden = (...events: GameEvent[]): Change[] =>
+    changesBetween(
+      see(night, (w) => void w.spawnEnemy(EnemyKind.NestQueen, 0, 0)),
+      see(night, (w) => {
+        w.spawnEnemy(EnemyKind.NestQueen, 0, 0);
+        w.events.push(...events);
+      }),
+    );
+  const alone = hidden(back);
+  expect(newsOf(alone)).toEqual(['¡Vuelve la Reina por la izquierda!']);
+  expect(alone.filter(({ act, x }) => act.clip === 'pass.horde' && x < -ARENA_RX / 2)).toHaveLength(5);
+  expect(newsOf(hidden(back, front(0, ARENA_RY)))).toEqual([
+    '¡Vienen por abajo!',
+    '¡Vuelve la Reina por la izquierda!',
+  ]);
+});
+
+it('cuando la noche debería acabar y la Reina sigue en pie, se dice una vez que se enfurece', () => {
+  const at45 = (clock: number, boss = true): Snapshot =>
+    see({ ...at(1, Leg.LastNight), night: true, clock }, (w) => boss && void w.spawnEnemy(EnemyKind.NestQueen, 0, 0));
+  const [before, after] = [at45(NIGHT_TICKS - 30), at45(NIGHT_TICKS)];
+  expect(newsOf(changesBetween(before, after))).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.rages[0]]);
+  expect(newsOf(changesBetween(after, after))).toEqual([]);
+  expect(newsOf(changesBetween(at45(NIGHT_TICKS - 30, false), at45(NIGHT_TICKS, false)))).toEqual([]);
 });
 
 describe('el amanecer con el que se gana', () => {

@@ -156,7 +156,7 @@ export function climbers({ x, y }: GameEvent): { act: Act; x: number; y: number;
   });
 }
 
-const sideOf = ({ x, y }: GameEvent): string => {
+export const sideOf = ({ x, y }: GameEvent): string => {
   const [across, down] = [x / ARENA_RX, y / ARENA_RY];
   if (Math.abs(across) > Math.abs(down)) return across > 0 ? 'la derecha' : 'la izquierda';
   return down > 0 ? 'abajo' : 'arriba';

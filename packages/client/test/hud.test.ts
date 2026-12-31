@@ -492,14 +492,6 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
   expect(seen({ night: true, clock: NIGHT_TICKS / 2 })).toEqual(['pass', leaves(100), 0]);
   expect(seen({ leg: Leg.LastNight })).toEqual(['last', leaves(50), 1]);
   expect(document.querySelector('#clock')!.textContent).toMatch(/^Última noche · ganas en \d+s$/);
-  // With a boss, it is its life and not the time: when it heals, the bar goes back.
-  const queen = w.spawnEnemy(EnemyKind.NestQueen, 0, 0)!;
-  queen.hp = queen.maxHp * 0.25;
-  expect(seen({})).toEqual(['last', leaves(25), 0]);
-  queen.hp = queen.maxHp * 0.5;
-  expect(seen({})).toEqual(['last', leaves(50), 0]);
-  expect(document.querySelector('#clock')!.textContent).toBe('Última noche · amanece cuando caiga la Reina');
-  w.enemies = [];
   expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', leaves(0), 1]);
   // Nobody has to feed it any more.
   expect(see(() => (w.food = 5))).not.toContain('foodLow');

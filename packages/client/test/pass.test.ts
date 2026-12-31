@@ -25,7 +25,8 @@ import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
 import { PASS_NEWS, assaultText, climbers, pass, passedBetween, skyOf } from '../src/entities/pass.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
-import { LAST_SKY } from '../src/entities/sky.ts';
+import { EVENING, LAST_SKY } from '../src/entities/sky.ts';
+import type { Fx } from '../src/render/fx.ts';
 import type { Scene } from '../src/render/layers.ts';
 import { Layers } from '../src/render/layers.ts';
 import type { Light } from '../src/render/lights.ts';
@@ -104,6 +105,12 @@ describe('el paso', () => {
     expect(both.filter(({ news }) => news).map(({ act }) => act.after ?? 0)).toEqual([0]);
     expect(both.find(({ act }) => act === pass.liesDown)?.news ?? null).toBeNull();
     expect(pass.liesDown.after).toBeGreaterThan(0);
+    const dust: number[] = [];
+    pass.liesDown.show({ jolt() {}, puff: (_x: number, y: number) => void dust.push(y) } as unknown as Fx);
+    // On the side of the shell that is seen to touch the ground.
+    expect(Math.min(...dust)).toBeGreaterThan(0);
+    expect(skyOf(rests, LAST_SKY)).toBe(EVENING.sky);
+    expect(skyOf(goes, LAST_SKY)).toBeNull();
     const falls = [0, 1, 2].map((stretch) => newsOf(changesBetween(see(at(1, Leg.Pass)), night, { stretch })));
     expect(falls).toEqual([[PASS_NEWS.lastNight[0]], [PASS_NEWS.lastNight[0]], [PASS_NEWS.lastOfAll[0]]]);
   });

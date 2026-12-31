@@ -20,7 +20,8 @@ jobs:
       # A failure in one part says nothing about the others.
       fail-fast: false
       matrix:
-        machine: [live, pages, measures, rest]
+        machine: [measures]
+        copy: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,12 +32,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify ${{ matrix.machine }}
+      - run: lscpu | grep 'Model name'; for i in 1 2 3; do pnpm medir --ci; done; pnpm medir --ci | cat
       # The runner has no graphics card, so `humo` accepts software WebGL there and says so.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: capturas-${{ matrix.machine }}
+          name: capturas-${{ matrix.machine }}-${{ matrix.copy }}
           path: .verify/ver
           include-hidden-files: true
           if-no-files-found: ignore

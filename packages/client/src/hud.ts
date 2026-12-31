@@ -16,7 +16,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { SAP_NEWS, alarmText, bossOf, clockText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
@@ -37,6 +37,8 @@ import { Veil, type Scenery, type Sight } from './veil.ts';
  * steps, of a quarter of a second and of one point. A little more than those two at the fastest pace.
  */
 const TREMBLE = 1;
+/** Seconds to read what a boss does: they are the longest texts, and nobody reads them in peace. */
+const BOSS_TIP = 4.5;
 /** The least food that is seen to get in: it also grows by itself, a little, when some rules change. */
 const MEAL = 3;
 /** What is longer explains something: it goes on a leaf, smaller, and not in the middle of what is happening. */
@@ -255,6 +257,9 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
+    // Asked for as long as it does that: the news of its arrival are longer than what it takes to climb.
+    const tip = bossTip(s);
+    if (tip) this.tip(tip, BOSS_TIP);
     const feeds = this.feeding.see(s, me, crop);
     if (feeds !== null && this.advise(feedingText(this.roster.find(({ id }) => id === feeds)?.name), 3.5))
       this.feeding.said(s.tick);
@@ -386,10 +391,10 @@ export class Hud {
   }
   /**
    * Something that is good to know, once. It never takes the place of anything else, nor speaks while a plant goes for the
-   * heart: then it waits for the next time that it happens.
+   * heart: then it waits until it is asked for again.
    */
-  tip(text: string): void {
-    if (!this.told.has(text) && this.advise(text)) this.told.add(text);
+  tip(text: string, seconds?: number): void {
+    if (!this.told.has(text) && this.advise(text, seconds)) this.told.add(text);
   }
   /** The same, as many times as it is asked for. Returns whether it has been said. */
   advise(text: string, seconds?: number): boolean {

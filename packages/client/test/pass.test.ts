@@ -19,6 +19,7 @@ import {
 } from '@ce/shared';
 import type { ClipArt } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
+import { bossTip } from '../src/alerts.ts';
 import { changesBetween, type Change } from '../src/changes.ts';
 import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
 import { PASS_NEWS, assaultText, climbers, pass, passedBetween, skyOf } from '../src/entities/pass.ts';
@@ -62,17 +63,16 @@ describe('el paso', () => {
     expect(newsOf(changesBetween(before, comes))).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.comes[0]]);
   });
 
-  it('lo que hace un jefe se explica al empezar a hacerlo', () => {
+  it('de lo que hace un jefe se explica lo que se puede aprovechar, mientras se juega', () => {
     const doing = (state: string): Snapshot =>
       see({ ...at(1, Leg.LastNight), night: true }, (w) => {
         w.spawnEnemy(EnemyKind.NestQueen, 0, 0)!.state = state;
       });
-    const tips = (a: string, b: string): unknown[] =>
-      changesBetween(doing(a), doing(b)).flatMap(({ tip }) => tip ?? []);
-    expect(tips('walk', 'eat')).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.tips.eat]);
-    expect(tips('eat', 'swallow')[0]).toMatch(/recuperado vida/);
-    expect(tips('eat', 'eat')).toEqual([]);
-    expect(tips('eat', 'walk')).toEqual([]);
+    expect(bossTip(doing('eat'))).toBe(ENEMY_CARDS[EnemyKind.NestQueen].words!.tips.eat);
+    expect(bossTip(doing('swallow'))).toMatch(/recuperado vida/);
+    expect(bossTip(doing('walk'))).toBeNull();
+    expect(bossTip({ ...doing('eat'), phase: Phase.Lost })).toBeNull();
+    expect(bossTip(see(at(0.5)))).toBeNull();
   });
 
   it('a quien llega de noche le dice que después queda otra', () => {

@@ -8,6 +8,8 @@ import { BURNING, HURT } from './common.ts';
 
 const LAVA = colour(RAMPS.lava[3]),
   ASH = colour(RAMPS.ash[4]);
+/** It is as useful when the ground already swells: whoever was reading something else still has time. */
+const LAVA_TIP = 'Llama a la lava: cosecha ese bancal, o deja que lo que ha crecido despierte de golpe';
 const DUST = colour(RAMPS.basalt[4]);
 const LANDS: Flash = { radius: 130, color: 0xffb46a, night: 1, halo: 0.1, up: 0, seconds: 0.35 };
 const FALLS: Flash = { radius: 210, color: 0xffb046, night: 1, halo: 0.6, up: 30, seconds: 1.6 };
@@ -109,8 +111,9 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
     tips: {
       walk: 'Las piedras rebotan en su costra. El chile la pone al rojo; las plantas despiertas la pisotean',
       glow: '¡Al rojo! Una calabaza le arranca una placa entera',
-      stoke: 'Llama a la lava: cosecha ese bancal, o deja que lo que ha crecido despierte de golpe',
-      burn: 'Tiene el corazón al aire: las plantas despiertas le hacen casi el doble',
+      stoke: LAVA_TIP,
+      pour: LAVA_TIP,
+      burn: 'Tiene el corazón al aire: las plantas despiertas le hacen casi el doble, pero remátalo tú',
       first: 'Tres golpes seguidos: tras el primero, métete dentro',
     },
   },

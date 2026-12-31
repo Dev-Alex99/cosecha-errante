@@ -39,7 +39,7 @@ import {
 import { isTight, newsOf } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { gainedText } from './council.ts';
-import { BedNews, changesBetween, type Change } from './changes.ts';
+import { BedNews, changesBetween, fallsFor, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
 import { BOON_CARDS } from './entities/index.ts';
@@ -82,7 +82,7 @@ const makerOf = (seq: number): number => -seq;
 
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
-  onPhase: (phase: number) => void = () => {};
+  onPhase: (phase: number, falls: number) => void = () => {}; // `falls`: see `fallsFor`
   /** Midday, dusk, midnight or dawn has come. What is needed then has already been asked for. */
   onTurn: () => void = () => {};
   /** What the server says of the run, when the screen gets to that moment and not when the news arrive. */
@@ -241,7 +241,7 @@ export class Game {
       this.phase = s.phase;
       this.news.begin(s.tick);
       if (s.phase === Phase.Playing) this.hud.begin();
-      this.onPhase(s.phase);
+      this.onPhase(s.phase, before ? fallsFor(before, s) : 0);
     }
     // Nobody has seen what came before, or nobody looks: there is nothing to wait for.
     if (unseen) this.showRuns(Infinity);

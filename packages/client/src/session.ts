@@ -86,7 +86,7 @@ export function openSession(menu: Menu) {
 
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
-  function showLobby(phase: number): void {
+  function showLobby(phase: number, falls = 0): void {
     const solo = code === '',
       before = playing;
     playing = phase === Phase.Playing;
@@ -102,8 +102,14 @@ export function openSession(menu: Menu) {
     }
     // Whoever has lived the last night sees how it ends.
     if (phase === Phase.Won && before && !document.hidden) {
-      hud.banner(...PASS_NEWS.won);
-      sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
+      const [text, seconds, word] = PASS_NEWS.won;
+      const say = (): void => {
+        hud.banner(text, seconds, word);
+        sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
+      };
+      if (falls === 0) return say();
+      hud.banner('', 0);
+      sunrise = window.setTimeout(say, falls * 1000);
       return;
     }
     const kills =
@@ -215,8 +221,8 @@ export function openSession(menu: Menu) {
     $('#status').textContent = returning ? 'Volviendo a tu partida…' : '';
     const next = (latest = new Game(link, view, cast, hud, controls));
     if (States) next.states = new States();
-    next.onPhase = (phase) => {
-      showLobby(phase);
+    next.onPhase = (phase, falls) => {
+      showLobby(phase, falls);
       showChoices();
     };
     next.onTurn = askAgain;

@@ -17,6 +17,7 @@ import {
   sec,
   Phase,
 } from '@ce/shared';
+import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { CONTENT_NEWS, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
 import { hudOn } from './interface.ts';
@@ -162,6 +163,26 @@ it('lo que se explica una vez espera a que no haya nada más urgente que leer', 
   expect([says(), banner.classList.contains('tip')]).toEqual(['¡Maíz despierta!', false]);
   hud.unsay('¡Maíz despierta!');
   hud.tip(CONTENT_NEWS);
+  expect(says()).toBe('');
+});
+
+it('lo que hay que saber de un jefe espera a que acabe el cartel de su llegada, y se dice una vez', () => {
+  const { w, hud, see } = table();
+  const banner = document.querySelector('#banner')!;
+  const says = (): string => (banner.classList.contains('show') ? banner.textContent : '');
+  const kind = EnemyKind.EmberColossus,
+    { comes, tips } = ENEMY_CARDS[kind].words!;
+  Object.assign(w, { leg: Leg.LastNight, night: true });
+  const boss = w.spawnEnemy(kind, 0, -80)!;
+  hud.banner(...comes);
+  boss.state = 'walk';
+  see(() => {});
+  expect(says()).toContain(comes[0]);
+  hud.banner('', 0);
+  see(() => {});
+  expect(says()).toBe(tips.walk);
+  hud.banner('', 0);
+  see(() => {});
   expect(says()).toBe('');
 });
 

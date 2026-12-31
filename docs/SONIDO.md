@@ -13,6 +13,7 @@ Esta guía dice **cómo debe sonar**. Cómo se añade un sonido está en [AGENTS
 | Planta que va a despertar | Una llamada propia de cada cultivo y, en los últimos 4,1 s, la tierra que late, con dos cuerdas que no afinan y suben. Al salvarla, las mismas cuerdas resuelven en re mayor |
 | Reina del nido | Una coraza que chasquea, papel que se rasga y una garganta de dos cuerdas que nunca afinan |
 | El Rescoldo | Losas de basalto que cantan al golpearlas, brasas que crujen y un horno que respira |
+| Pueblo | Madera contra madera y la lira. La bestia suelta todo el aire al tumbarse |
 | Bestia | Bisontes de Yellowstone, bajados de tono, con contrabajo |
 | Interfaz y momentos | Madera y lira, en la tonalidad de la música |
 | Música | Re mayor o si menor, 80 pulsos por minuto, 16 compases (48 s). `calm`: lira, banjo, contrabajo y violonchelo. `combat`: tambores, violonchelo cortado y tuba |
@@ -76,11 +77,12 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `night` | De noche, y desde la mitad del día: 30 s antes | 558 kB |
 | `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 73 kB |
 | `boss`, `ember` | El día en que viene ese jefe: la Reina y el Rescoldo | Nada: los genera el juego, y desde entonces ocupan 1,4 y 2,7 MB de memoria |
+| `village` | Desde que se abre el paso hacia el pueblo | Nada: los genera el juego, y ocupan 1 MB de memoria |
 
 | Qué | Límite | Hoy (Opus) |
 |---|---|---|
 | Lo de la primera noche: `menu` y `game` | 500 kB | 477 kB |
-| Una partida corriente: todo menos `boss` | 1.700 kB | 1.652 kB |
+| Una partida corriente: todo menos `boss` y `village` | 1.700 kB | 1.652 kB |
 | Lo que solo oyen algunas partidas: `boss` | 0 kB, hasta que el propietario ponga uno | 0 kB |
 | En memoria, en el peor momento: el anochecer, con los cuatro bucles, los dos ambientes que puede haber y las 24 voces más largas a la vez | 60 MB | 47,7 MB |
 

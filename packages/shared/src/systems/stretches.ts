@@ -45,6 +45,8 @@ export function stepStop(w: World): void {
   if (w.leg !== Leg.Village || w.choice.length > 0) return;
   const here = [...w.players.values()].filter(({ absent }) => !absent),
     ready = here.filter((p) => p.ready).length;
+  // With everybody away, the day waits for them at its own pace.
+  if (ready === 0) return;
   if (ready === here.length) w.clock = Math.max(w.clock, DAY_TICKS - STOP.all);
   else if (ready > here.length / 2) w.clock = Math.max(w.clock, DAY_TICKS - STOP.most);
 }

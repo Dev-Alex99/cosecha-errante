@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { build, type Plugin } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { codeParts } from './build/parts.ts';
-import { onlyWebGL } from './build/pixi.ts';
+import { ONLY_HEX, onlyWebGL } from './build/pixi.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/build-test');
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
@@ -98,4 +98,18 @@ it('of a file of Pixi only one thing can be left out, and the build stops if it 
 
 it('a file of Pixi that is left out and no longer exists stops the build', async () => {
   await expect(make('pixi', {}, [onlyWebGL({ 'gone.mjs': '' })])).rejects.toThrow(/Pixi no longer has gone\.mjs/);
+});
+
+it('Pixi reads the colours of this game without the library for all the others', async () => {
+  const { colord } = await import(`data:text/javascript,${encodeURIComponent(ONLY_HEX)}`);
+  expect(colord('#ff8000').rgba).toEqual({ r: 255, g: 128, b: 0, a: 1 });
+  expect(colord('#F80').rgba).toEqual({ r: 255, g: 136, b: 0, a: 1 });
+  expect(colord('#ff800000').rgba.a).toBe(0);
+  // Pixi says then which one it does not know.
+  expect(['red', 'rgb(1, 2, 3)', '#ff80'.slice(0, 3), '#ff800'].map((name) => colord(name).isValid())).toEqual([
+    false,
+    false,
+    false,
+    false,
+  ]);
 });

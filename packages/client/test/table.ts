@@ -1,4 +1,4 @@
-import { Btn, GameHost, decodeInput, encodeInput, type ShellStats } from '@ce/shared';
+import { Btn, GameHost, decodeInput, encodeInput, type Seeds, type ShellStats } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { SETS_OFF } from '../src/alerts.ts';
 import type { News } from '../src/entities/pass.ts';
@@ -83,7 +83,9 @@ export function table() {
     crop: 0,
     buttons: 0,
     mx: 0,
-    carry() {},
+    /** Those that the keys choose among, once the game has said which. */
+    carried: [] as Seeds,
+    carry: (seeds: Seeds) => void (controls.carried = seeds),
     sample: () => ({ mx: controls.mx, my: 0, ax: 50, ay: 0, buttons: controls.buttons, crop: controls.crop }),
   };
   const game = new Game(

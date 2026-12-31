@@ -22,6 +22,7 @@ import {
   isSeeds,
   journeyOf,
   readSaved,
+  resume,
   runState,
   savedOf,
   seedBits,
@@ -117,6 +118,24 @@ describe('which crops a journey takes', () => {
     });
   });
 
+  it('cannot change either in one that waits at the village', () => {
+    const w = started(USUAL_SEEDS);
+    w.leg = Leg.Village;
+    const again = new World(w.seed);
+    resume(again, journeyOf(w)!);
+    expect(again.phase).toBe(Phase.Lobby);
+    withFourth((fourth) => {
+      again.setSeeds(without(Crop.Chili, fourth));
+      expect(again.seeds).toEqual(USUAL_SEEDS);
+    });
+  });
+
+  it('stays as it was if what is asked for makes no sense', () => {
+    const w = new World();
+    w.setSeeds([Crop.Corn, Crop.Chili]);
+    expect(w.seeds).toEqual(USUAL_SEEDS);
+  });
+
   it('can be chosen for the next one when it ends, and what was left does not change', () => {
     withFourth((fourth) => {
       const w = started(USUAL_SEEDS);
@@ -146,8 +165,11 @@ describe('the crop that stays at home', () => {
       for (const crop of USUAL_SEEDS) {
         const w = started(without(crop, fourth));
         w.beastHp = 1e6;
+        w.pickups = [];
         for (let i = 0; i < 80; i++) w.killEnemy(w.spawnEnemy(EnemyKind.Tick, 100, 100, true)!);
-        expect(w.pickups.length, 'some leave something').toBeGreaterThan(0);
+        const left = w.pickups.reduce((sum, { lives }) => sum + lives.length, 0);
+        expect(left, 'some leave something').toBeGreaterThan(0);
+        expect(left, 'and some do not').toBeLessThan(60);
         for (let i = 0; i < 20; i++) {
           for (const plot of w.plots) plot.stage = Stage.Empty;
           sprout(w);

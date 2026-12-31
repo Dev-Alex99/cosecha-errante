@@ -7,6 +7,7 @@ import {
   EnemyKind,
   Ev,
   Stage,
+  USUAL_SEEDS,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -14,6 +15,7 @@ import {
   type BiomeId,
   type BoonId,
   type CropKind,
+  type Seeds,
 } from '@ce/shared';
 import { onlyKnown, onlyKnownRun } from '../src/known.ts';
 
@@ -83,4 +85,11 @@ it('de un sitio adonde ir que no conoce no llega ni que se ofrece ni que alguien
   run.players = run.players.map((p) => ({ ...p, road: p.id === 0 ? unknown : Biome.Ice }));
   const { roads, ahead, players } = onlyKnownRun(run);
   expect([roads, ahead, players.map(({ road }) => road)]).toEqual([[Biome.Ice], null, [null, Biome.Ice]]);
+});
+
+it('de unos cultivos entre los que hay alguno que no conoce, llegan los de siempre', () => {
+  const run = runState(new World(1), 0),
+    other: Seeds = [Crop.Pumpkin, Crop.Chili, Crop.Corn];
+  expect(onlyKnownRun({ ...run, seeds: other }).seeds).toEqual(other);
+  expect(onlyKnownRun({ ...run, seeds: [Crop.Corn, 9 as CropKind, Crop.Chili] }).seeds).toEqual(USUAL_SEEDS);
 });

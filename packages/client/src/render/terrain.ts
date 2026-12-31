@@ -65,7 +65,8 @@ export class Terrain {
   between(behind: Place, a: Ground | null, ahead: Place, b: Ground | null): void {
     this.kinds.set([behind ?? MEADOW, ahead ?? MEADOW]);
     for (const { shader } of Object.values(this.planes)) {
-      const { resources } = shader!;
+      if (!shader) continue;
+      const { resources } = shader;
       if (a) [resources.uLandA, resources.uShellA] = [a.land, a.shell];
       if (b) [resources.uLandB, resources.uShellB] = [b.land, b.shell];
     }

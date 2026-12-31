@@ -127,6 +127,12 @@ describe('lint rejects', () => {
     ['client files from the server', server, "export * from '../../client/src/net.ts';", 'no-restricted-imports'],
     ['shared files by path', client, "export * from '../../shared/src/world.ts';", 'no-restricted-imports'],
     ['unhandled promises', server, 'Promise.resolve(1);', 'no-floating-promises'],
+    [
+      'a drawing that is taken for granted',
+      'packages/client/src/render/bad.ts',
+      'export const first = ({ body }: { body?: number[] }) => body![0];',
+      'no-non-null-assertion',
+    ],
     ['files over the size cap', client, 'export {};\n'.repeat(501), 'max-lines'],
   ] as const;
   /** Where each case is written: they all go through one run, because starting the tool takes longer than its work. */

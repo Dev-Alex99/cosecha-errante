@@ -9,7 +9,8 @@ export function compiles(renderer: Renderer, { vertex = '', fragment = '' }: GlP
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
   ] as const) {
-    const shader = gl.createShader(type)!;
+    const shader = gl.createShader(type);
+    if (!shader) return false;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(program, shader);

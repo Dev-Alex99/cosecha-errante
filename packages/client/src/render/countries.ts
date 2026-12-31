@@ -82,8 +82,13 @@ export class Countries {
   constructor(assets: Assets, means: Means) {
     this.assets = assets;
     this.means = means;
-    const ids = new Map<BiomePack, BiomeId>(Object.values(Biome).map((id) => [BIOME_CARDS[id].pack, id]));
-    this.later = new Later([...ids.keys()], (pack, how) => this.bring(ids.get(pack)!, pack, how));
+    const ids = Object.values(Biome);
+    this.later = new Later(
+      ids.map((id) => BIOME_CARDS[id].pack),
+      async (pack, how) => {
+        for (const id of ids) if (BIOME_CARDS[id].pack === pack) await this.bring(id, pack, how);
+      },
+    );
   }
 
   static for(assets: Assets, renderer: Renderer, means: Omit<Means, 'send'>): Countries {

@@ -75,6 +75,11 @@
       }
     },
     {
+      // A drawing may arrive late or never, and one `!` too many stops the screen: see Assets in art/atlas.ts.
+      "files": ["packages/client/src/render/**", "packages/client/src/entities/**"],
+      "rules": { "typescript/no-non-null-assertion": "error" }
+    },
+    {
       "files": ["packages/server/src/**"],
       "rules": {
         "no-restricted-properties": [

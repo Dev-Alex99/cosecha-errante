@@ -1,5 +1,5 @@
 import { Deed, Phase, type CropKind } from '@ce/shared';
-import type { ClipName } from '../art/atlas.ts';
+import type { ClipName, StartClip } from '../art/atlas.ts';
 import { PLAYER_COLORS } from '../art/drawings.ts';
 import { play, seen } from '../render/clips.ts';
 import type { Act, Bearing, DeedCard, DeedCards, PlayerCard } from './card.ts';
@@ -76,8 +76,8 @@ export const deedCard = (deed: Deed, crop: CropKind): DeedCard | undefined =>
   deed === Deed.Use ? CROP_CARDS[crop].use : BY_DEED.get(deed);
 
 /** The shape of each one, in the order of the team: on their hat, on the ground and in the list. */
-export const MARK: ClipName = 'player.mark';
-export const RING: ClipName = 'player.ring';
+export const MARK: StartClip = 'player.mark';
+export const RING: StartClip = 'player.ring';
 
 /** Over whatever they are doing when a blow reaches them. Its event says the rest. */
 export const PLAYER_HURT: { clip: ClipName } = { clip: 'player.hurt' };

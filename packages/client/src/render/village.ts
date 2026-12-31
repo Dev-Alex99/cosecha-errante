@@ -20,7 +20,9 @@ import { Neighbours } from './neighbours.ts';
 import { Raising } from './raising.ts';
 import { Rest } from './rest.ts';
 import { signPlace } from './signs.ts';
+import type { View } from './view.ts';
 import { Walkway } from './walkway.ts';
+import type { Sight } from '../veil.ts';
 
 /** Further than this from where it stops, nothing of it is on any screen. */
 const SEEN = 900;
@@ -52,7 +54,8 @@ export function partOf(village: Rebuilt, id: BuildingId): number {
 /** What the next level of a building asks for, over it. */
 class Wants {
   private readonly id: BuildingId;
-  private readonly boards: { board: Sprite; count: Sprite }[] = [];
+  /** Each board and its figure, from left to right. */
+  readonly sprites: Sprite[] = [];
   private readonly scene: Scene;
 
   constructor(scene: Scene, id: BuildingId) {
@@ -63,7 +66,7 @@ class Wants {
   /** `y`: that of its roof. */
   draw(village: Rebuilt | null, x: number, y: number): void {
     const { id } = this;
-    for (const { board, count } of this.boards) board.visible = count.visible = false;
+    for (const one of this.sprites) one.visible = false;
     const next = village && BUILDINGS[id].levels[worksOf(village, id).level];
     if (!village || !next) return;
     let all = 1;
@@ -85,7 +88,8 @@ class Wants {
   private put(i: number, clip: ClipName, missing: number, x: number, y: number): void {
     const { assets, layers } = this.scene;
     const make = (): Sprite => crisp(addSprite(layers.signs, assets.sprite('px')));
-    const { board, count } = (this.boards[i] ??= { board: make(), count: make() });
+    const board = (this.sprites[2 * i] ??= make()),
+      count = (this.sprites[2 * i + 1] ??= make());
     show(board, assets.clip(clip).layers.body?.[0]);
     const figures = assets.clip(WANTS.count).layers.body;
     show(count, figures?.[missing > 0 ? Math.min(missing, 9) : figures.length - 1]);
@@ -104,7 +108,7 @@ class House {
   private readonly raising: Raising | null;
   private readonly figure: Figure;
   private readonly sign: Figure;
-  private readonly wants: Wants;
+  readonly wants: Wants;
   private readonly scene: Scene;
   private readonly id: BuildingId;
   private readonly card: BuildingCard;
@@ -273,8 +277,9 @@ export class Village {
     }
   }
 
-  /** Once the camera is in its place. `window`: what the screen shows. */
-  point(window: Rect): void {
+  /** Once the camera is in its place. `window`: what the screen shows. `below`: see `View`. */
+  point(window: Rect, sight: Sight, below: View['below']): void {
+    if (below && this.isSeen) for (const house of this.houses) below(house.wants.sprites, sight);
     const { scene, place, stance } = this,
       { clip, at, swings } = WAY_SIGN;
     if (!this.isBeside || at.x < window.left + window.width) {

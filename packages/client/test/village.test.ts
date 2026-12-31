@@ -172,7 +172,7 @@ describe('el pueblo que se ve', () => {
   it('un cartel en el borde dice hacia dónde está, solo si se puede ir y no se ve', () => {
     const { village, draw, sign } = standing();
     const from = (left: number, top = -180): Sprite[] => {
-      village.point({ left, top, width: 640, height: 360 });
+      village.point({ left, top, width: 640, height: 360 }, { x: left, y: top, scale: 2 }, null);
       return sign();
     };
     draw(RUINS, 0);
@@ -192,6 +192,8 @@ describe('el pueblo que se ve', () => {
     draw(RUINS, 0);
     expect(from(-300)).toHaveLength(1);
     draw(null, 0);
+    // At once, and not when somebody looks for where to put it.
+    expect(sign()).toEqual([]);
     expect(from(-300)).toEqual([]);
   });
 
@@ -245,6 +247,30 @@ describe('el pueblo que se ve', () => {
       );
       for (const { y } of seen) expect(y).toBeLessThan(roof);
     }
+  });
+
+  it('todo lo que pide se aparta de la interfaz, y solo mientras hay pueblo', () => {
+    const { village, draw, layers } = standing();
+    const window = { left: 0, top: 0, width: 640, height: 360 },
+      sight = { x: 0, y: 0, scale: 2 };
+    const seen = (): Sprite[] => layers.signs.children.filter((s): s is Sprite => s instanceof Sprite && s.visible);
+    const below = vi.fn<(pictures: readonly Sprite[], from: object) => void>();
+    draw(RUINS);
+    village.point(window, sight, below);
+    // Once the camera is in its place, and with the only building that asks for something.
+    const asks = below.mock.calls.flatMap(([pictures]) => pictures.filter(({ visible }) => visible));
+    expect(asks).toHaveLength(8);
+    expect(new Set(asks)).toEqual(new Set(seen()));
+    expect(below.mock.calls.every(([, from]) => from === sight)).toBe(true);
+    // It is put again in its place in each frame.
+    const [{ y }] = asks;
+    asks[0].y += 9;
+    draw(RUINS);
+    expect(asks[0].y).toBe(y);
+    draw(null);
+    below.mockClear();
+    village.point(window, sight, below);
+    expect(below).not.toHaveBeenCalled();
   });
 
   it('todo lo que alguna obra pide tiene su cartel', () => {

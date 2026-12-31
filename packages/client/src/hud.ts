@@ -386,6 +386,9 @@ export class Hud {
     this.veil.update(scenery, sight);
   }
 
+  /** See `Veil.below`. */
+  readonly below: Veil['below'] = (pictures, sight) => this.veil.below(pictures, sight);
+
   team(players: readonly RosterEntry[], me: number): void {
     this.roster = players;
     this.veil.stale = true;

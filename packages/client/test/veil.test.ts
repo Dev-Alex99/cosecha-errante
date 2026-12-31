@@ -172,3 +172,33 @@ it('solo vuelve a medir la interfaz si ha cambiado ella o la ventana', () => {
   vi.stubGlobal('innerHeight', 600);
   expect([look(), look()]).toEqual([4, 4]);
 });
+
+it('baja lo que taparían las esquinas de arriba, todo junto, y nada por las demás partes', () => {
+  const veil = veilOver(panel(0, 0, 100, 60), panel(500, 0, 600, 90), panel(200, 0, 400, 50));
+  const sight = { x: -300, y: -100, scale: 2 };
+  veil.update(scene({ x: FAR }), sight);
+  /** Two of 20 by 10 side by side, held by the middle of their foot, and one that is not seen. */
+  const moved = (left: number, top: number): number[] => {
+    const one = (x: number, visible = true) => ({
+      x,
+      y: top + 10,
+      width: 20,
+      height: 10,
+      anchor: { x: 0.5, y: 1 },
+      visible,
+    });
+    const pictures = [one(left + 10), one(left + 30), one(FAR, false)];
+    veil.below(pictures, sight);
+    return pictures.slice(0, 2).map(({ y }) => y - 10 - top);
+  };
+  // The second panel takes from -50 to 0 across, and down to -55.
+  expect(moved(-60, -90)).toEqual([35, 35]);
+  expect(moved(-60, -60.4)).toEqual([6, 6]);
+  // Beside it, under it and out of the screen. With the second picture alone it is enough.
+  expect([moved(-60, -55), moved(-90, -90), moved(0, -90), moved(-60, -110)].flat()).toEqual(Array(8).fill(0));
+  expect(moved(-89, -90)).toEqual([35, 35]);
+  expect(moved(-290, -90)).toEqual([20, 20]);
+  // The third one says things that come and go: nothing jumps because of them.
+  expect(moved(-180, -90)).toEqual([0, 0]);
+  expect(() => veil.below([], sight)).not.toThrow();
+});

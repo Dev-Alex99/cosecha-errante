@@ -1,3 +1,4 @@
+import type { Sprite } from 'pixi.js';
 import { ENEMIES, NO_OWNER, PLOTS, Stage, type Snapshot } from '@ce/shared';
 
 /** Where the screen is in the world: its top left corner, and how many CSS pixels a unit takes. */
@@ -74,6 +75,11 @@ export function isBusy(a: Area, scenery: Scenery): boolean {
   return false;
 }
 
+type Picture = Pick<Sprite, 'x' | 'y' | 'width' | 'height' | 'visible'> & { anchor: { x: number; y: number } };
+
+/** The first panels are those of the upper corners, which are always there. */
+const CORNERS = 2;
+
 /** Marks the parts of the interface that have something to play with behind: style.css lets it be seen through them. */
 export class Veil {
   /** Something on them has changed, and with it perhaps their size. */
@@ -111,6 +117,31 @@ export class Veil {
       if (seen === panel.seen) continue;
       panel.seen = seen;
       panel.el.classList.toggle('veiled', seen);
+    }
+  }
+
+  /** All of them together, so that none of the panels of the upper corners covers any. They are of the world. */
+  below(pictures: readonly Picture[], { x, y, scale }: Sight): void {
+    let left = Infinity,
+      top = Infinity,
+      right = -Infinity,
+      bottom = -Infinity;
+    for (const one of pictures) {
+      if (!one.visible) continue;
+      const { anchor, width, height } = one,
+        l = one.x - anchor.x * width,
+        t = one.y - anchor.y * height;
+      left = Math.min(left, l);
+      top = Math.min(top, t);
+      right = Math.max(right, l + width);
+      bottom = Math.max(bottom, t + height);
+    }
+    for (let i = 0; i < CORNERS; i++) {
+      const { box } = this.panels[i],
+        low = y + box.bottom / scale;
+      if (right <= x + box.left / scale || left >= x + box.right / scale || top >= low || bottom <= y) continue;
+      for (const one of pictures) one.y += Math.ceil(low - top);
+      return;
     }
   }
 

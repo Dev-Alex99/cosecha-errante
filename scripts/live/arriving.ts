@@ -24,6 +24,9 @@ const it = test.extend<{ live: Live }>({
   },
 });
 
+/** Part of its way down that the camera moves in a second, at most: halfway through the 1.4 s that it takes. */
+const FASTEST = 1.875 / 1.4;
+
 /** Where the beast is, and how many times it has been said that it gets to another land since `listen`. */
 const land = (page: Page) =>
   page.evaluate(() => {
@@ -122,29 +125,35 @@ describe.concurrent('entering a journey that is under way', { timeout: 60_000 },
     expect(await page.$$('#roots canvas')).toEqual([]);
     await page.waitForFunction(() => !document.querySelector('.leaving'));
     await page.evaluate(() => {
-      const view = window.__ce!.view as unknown as { scale: number };
-      const seen = { scales: [view.scale], left: 0 };
+      const view = window.__ce!.view as unknown as { scale: number; travels: boolean; scene: { time: number } };
+      const seen = { way: [{ time: view.scene.time, scale: view.scale }], left: 0, goes: false, over: false };
       Object.assign(window, { seen });
       const look = (): void => {
-        seen.scales.push(view.scale);
+        seen.way.push({ time: view.scene.time, scale: view.scale });
+        seen.over ||= seen.goes && !view.travels;
+        seen.goes ||= view.travels;
         seen.left = Math.max(seen.left, document.querySelectorAll('.leaving canvas').length);
         requestAnimationFrame(look);
       };
       look();
     });
-    const seen = () => page.evaluate(() => (window as unknown as { seen: { scales: number[]; left: number } }).seen);
-    const { scales: before } = await seen();
-    const whole = before[0];
     await page.click('#go');
-    await page.waitForFunction(() => window.__ce!.game!.latest!.tick > 70);
-    const { scales, left } = await seen();
-    const near = scales.at(-1)!;
-    expect(near).toBeGreaterThan(whole);
-    // Slow as the machine may be, it is seen on its way, and it never goes back.
-    expect(scales.filter((one) => one > whole * 1.05 && one < near * 0.95).length).toBeGreaterThan(2);
-    expect(scales).toEqual(scales.toSorted((a, b) => a - b));
+    // By its own clock: on a slow machine the game goes on for longer than the camera has moved.
+    await page.waitForFunction(() => (window as unknown as { seen: { over: boolean } }).seen.over);
+    const { way, left } = await page.evaluate(
+      () => (window as unknown as { seen: { way: { time: number; scale: number }[]; left: number } }).seen,
+    );
+    const [whole, near] = [way[0].scale, way.at(-1)!.scale];
+    expect(near).toBeGreaterThan(whole * 1.1);
+    // From one frame to the next, no more of its way than what the time in between gives for, and nothing back.
+    const jumps = way.slice(1).flatMap(({ time, scale }, i) => {
+      const seconds = time - way[i].time,
+        part = Math.log(scale / way[i].scale) / Math.log(near / whole);
+      return part < -1e-9 || part > seconds * FASTEST + 1e-9 ? [`${part} in ${seconds} s`] : [];
+    });
+    expect(jumps).toEqual([]);
     expect(left).toBeGreaterThan(0);
-    expect(await page.$$('.leaving')).toEqual([]);
+    await page.waitForFunction(() => !document.querySelector('.leaving'));
   });
 
   it.for([

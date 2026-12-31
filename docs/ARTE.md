@@ -171,11 +171,19 @@ Lleva puesto su nido como un vestido de papel, y en cada boca asoman ojos. Lo qu
 | Morder el corazón | 0,8 s | Lo sujeta con las cuchillas, echa atrás el cuello y abre la mandíbula. No las levanta: ese es el golpe |
 | Esconderse | 1,2 s | Golpea el caparazón y se hunde en él, con los ojos lo último |
 | Volver | 1,2 s antes de subir | Llama tres veces desde abajo, y la tierra se abre donde va a salir |
-| Morir | 4 s, y lo que queda | El vestido se agrieta y revienta con la luz que tenía dentro; queda ella, flaca, y se deshace en pétalos. Donde cae nacen flores alrededor de su corona |
+| Poner un nido | 1,6 s | Se agacha y aprieta, y el vestido se enciende por abajo. El nido late cada vez más deprisa durante 8 s |
+| Romperse el vestido | 2,2 s | Se hincha con la luz de dentro, revienta en papeles y queda ella, flaca y de pie |
+| Embestir | 1 s de aviso | Baja los cuernos y rasca el suelo. Su camino se llena en rojo desde ella hasta donde va, y sale cuando está lleno |
+| Clavarse | 2,4 s | Los cuernos en el suelo, tira para sacarlos y las patas le resbalan |
+| Huir del bosque | 2,8 s | Se le parte un cuerno, se vuelve a mirar y cae por el borde |
+| Morir, al final del viaje | 4 s, y lo que queda | Se agrieta con la luz que tenía dentro y se deshace en pétalos que se lleva el viento. Donde cae nacen flores alrededor de su corona |
 
 - **Lo que se ve es lo que se golpea:** un disparo que va hacia ella le da también en el cuerpo y la cabeza, no solo en los pies (`tall`, en su definición).
 - **Quien está detrás se ve a través de ella,** sea quien juega en esa pantalla o alguien de su equipo.
-- **Su muerte trae el sol.** Sale cuando el vestido revienta (`SUNRISE.from`), y la cámara la mira a ella antes que a él.
+- **El camino de la embestida es del suelo** (`render/lane.ts`): la oscuridad no lo toca y va por debajo de todos.
+- **La que vuelve es otro dibujo, no el mismo más grande:** 1,41 veces, con el cuerno roto y más luz. Ampliar los píxeles habría dado un tamaño que no tiene nadie más.
+- **Lo que trae el final del viaje se descarga al acercarse el paso** (`coming.ts`), y lo de un jefe que queda atrás se suelta de la memoria (`render/behind.ts`).
+- **Su muerte trae el sol.** Mientras la luz le sale de dentro no se escribe nada, y la cámara la mira a ella antes que al sol.
 
 ### El Rescoldo
 

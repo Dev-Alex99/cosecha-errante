@@ -107,7 +107,7 @@ Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esp
 Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto.
 
 ## La última noche: la que hay que superar
-Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera un momento. Ahora el camino de cada etapa acaba en **un paso entre montañas**, donde la bestia se para a esperar. **La noche que cae con ella allí es la última de la etapa. En el bosque no amanece hasta que cae su jefe,** la Reina; el volcán y las tierras heladas todavía no tienen el suyo, y allí solo vienen las oleadas.
+Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera un momento. Ahora el camino de cada etapa acaba en **un paso entre montañas**, donde la bestia se para a esperar. **La noche que cae con ella allí es la última de la etapa, y no amanece hasta que cae el jefe de su bioma:** la Reina en el bosque y el Rescoldo en el volcán. Las tierras heladas todavía no tienen el suyo, y allí solo vienen las oleadas. La última de todas acaba con [la Reina, que vuelve](#la-reina-vuelve).
 
 - **Quien llega de noche no cruza con ese amanecer.** Hay que superar entera una noche que empiece en el paso.
 - **La espera no es un castigo.** Parada come igual que andando, así que hay que seguir cosechando y dándole de comer; de día es también cuando se llena el almacén y se abren nidos. Si se queda sin comida, pierde vida como siempre.
@@ -119,19 +119,40 @@ Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera
 - **El amanecer es el premio.** Los soles de los pilares se encienden, la luz barre el caparazón desde la cabeza y deshace a los enemigos que alcanza, vuelan pétalos y la bestia cruza el paso, [hacia la etapa siguiente](#la-travesía-tres-etapas) o hacia el final. Los resultados esperan a que se vea.
 
 ### La Reina del nido
-La bestia abre su corazón para echar raíces, y la Reina ha esperado todo el viaje porque solo puede anidar en un corazón abierto. Trepa cuando cae la última noche. Se la vence con lo aprendido en el viaje: qué disparar, qué cosechar y qué dejar despertar.
+La bestia abre su corazón para echar raíces, y la Reina ha esperado todo el viaje porque solo puede anidar en un corazón abierto. Trepa cuando cae la última noche. Se la vence con lo aprendido en el viaje: qué disparar, qué cosechar y qué dejar despertar. Tiene tres fases, y cada una añade algo a la anterior.
 
+**1. Devora**
 - **Come para curarse.** Va al bancal con más plantas maduras y se las come de una en una, en 2,4 s. Cada una le devuelve un 8% de su vida: se ve bajar por su cuerpo, y su barra crece.
 - **Se le puede quitar de la boca.** Cualquier cultivo que la golpee mientras come la interrumpe y la deja aturdida; una piedra, no. También cosechar esa planta delante de ella, que es arriesgado, o que despierte.
 - **Sin plantas no se cura.** Va al corazón y lo muerde. Cosechar antes de que llegue es dejarla sin comida; dejar algunas es saber dónde estará.
-- **Las plantas despiertas van contra ella** antes que contra nadie si la tienen cerca, y su coraza no las frena. Es la única noche en que dejarlas despertar puede ser el plan.
 - **Con su coraza, una piedra le quita 2 y no 5.** En la normal, un equipo que guarda los cultivos para la bestia puede derribarla a pedradas, con ayuda de las plantas que despiertan; en la alta, no.
 - **A quien se acerca lo avisa durante un segundo:** se alza, un círculo rojo dice hasta dónde llega, y golpea el suelo a su alrededor.
-- **Con cada cuarto de vida que pierde se esconde** y vuelve a subir por otro lado, así que no se la vence de una sola descarga. En cuanto se esconde se lee por qué lado vuelve, y ese borde se ve moverse.
-- **A los 45 s deja de comer** y va a por el corazón para siempre, aunque tenga gente cerca: solo se para a golpear a las plantas despiertas. Desde entonces se enfurece: sus golpes crecen tanto como al principio cada 30 s, y se ve cuánto quita cada mordisco. Alimentar a la bestia no alarga la pelea sin fin: nadie que no la ataque aguanta tres minutos.
+
+**2. Anida,** desde que pierde un 22% de su vida
+- **Pone un nido a su lado cada 9 s,** que late cada vez más deprisa y se abre solo a los 8 s. **Con chile o calabaza se rompe antes y no sale nadie:** es munición que la bestia no se come y que ella no recibe. Nunca hay dos por abrir.
+
+**3. Embiste,** con el 42% de su vida
+- **Se le rompe el vestido.** Tarda 2,2 s, en los que nada le hace daño: es el respiro. Debajo ya no hay coraza, y cada golpe cuenta entero.
+- **Embiste en línea recta a quien la hirió el último,** así que alguien puede llamarla. Durante un segundo se ve en el suelo su camino, que se llena justo cuando sale; desde que lo marca, no cambia.
+- **Esquivada, se queda clavada 2,4 s,** y cada golpe le quita 4 más. Si acierta, se para ahí mismo.
+- **Las plantas deciden también aquí:** se traga las maduras que pisa, y cada una le devuelve vida; las que están a punto de despertar, despiertan delante de ella, y chocar con una la deja clavada.
+
+**En todas**
+- **Las plantas despiertas van contra ella** antes que contra nadie si la tienen cerca, y su coraza no las frena. **La gastan, pero no la vencen solas:** la dejan a punto de perder cada parte de su vida, y arrancársela pide un disparo, aunque sea una piedra.
+- **Ningún golpe se lleva más que una parte de su vida.** Las dos primeras veces que la pierde se esconde y vuelve a subir por otro lado; en cuanto se esconde se lee por cuál, y ese borde se ve moverse.
+- **A los 45 s deja de comer** y va a por el corazón, tenga a quien tenga cerca. Desde entonces se enfurece: sus golpes crecen tanto como al principio cada 30 s, y se ve cuánto quita cada mordisco. Sin vestido, lo muerde después de cada embestida, y medio minuto más tarde ya no se va de allí. Alimentar a la bestia no alarga la pelea sin fin.
 - **Su vida es la de los enemigos cuyo sitio ocupa:** un 40% de los de esa noche, que dejan de venir. No lleva la vida de más que se suma por jugador. Crece con cada jugador, y si alguien se va, baja: nadie la hace más dura por irse. Pero sigue siendo más que la de un equipo menor, porque las parcelas de quien se fue siguen armando a los demás (un 35% de la diferencia). Si se va quien ha trabajado ese día, baja muy poco: esconderse al anochecer no compensa.
 - **Su mordisco no se reparte entre los que juegan:** hay una sola para todos.
-- **Cuando cae, amanece.** La barra de la travesía enseña lo que le falta, y retrocede si se cura.
+- **En el bosque no muere: huye,** herida y sin un cuerno. Entonces amanece y se abre el paso. La barra de la travesía enseña lo que le falta, y retrocede si se cura.
+
+### La Reina vuelve
+El viaje acaba con ella, lo guarde quien lo guarde.
+
+- **Un amanecer falso.** Cae el jefe del último bioma, sale el sol, la luz barre el caparazón y la bestia recupera la mitad de la vida que había perdido. A los 2,7 s la luz se apaga: algo se ha puesto delante. Es ella, más grande y sin aquel cuerno.
+- **Las tres fases más juntas:** anida con el 75% de su vida y se le rompe el vestido con el 45%. Avisa menos de cada embestida y encadena dos antes de clavarse.
+- **Tiene más paciencia:** come y anida 75 s más de lo que dura una noche, porque aquí no hay otra después.
+- **El jefe de antes viene con el 60% de su vida,** porque son dos en la misma noche. Si el tercer bioma es el bosque, ella no viene dos veces: solo la que vuelve.
+- **Aquí sí muere,** y no se escribe nada encima mientras la luz le sale de dentro.
 
 En la normal casi todos llegan al paso el tercer día de la etapa, con entre 20 y 60 s para prepararse. Una etapa dura unos 5 minutos, y la travesía entera, unos 16.
 

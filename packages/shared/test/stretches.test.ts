@@ -318,7 +318,7 @@ describe('who learns of it', () => {
     host.leave(1);
     const before = told(host);
     expect(before.map(({ run }) => run?.stretch)).toEqual([1, 1]);
-    expect(host.join()).toBe(1);
+    expect(host.join(1)).toBe(1);
     host.reconnect(2);
     host.setAbsent(2, false);
     for (const { run, snapshot } of told(host)) {

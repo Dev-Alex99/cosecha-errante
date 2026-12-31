@@ -61,9 +61,11 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 - Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. Aparte de los estados están `birth` (aparece), `struck` (qué se ve y se oye de cada golpe que recibe), `burning` (encima de lo que haga, mientras arde) y `death`. `rings` dibuja en el suelo hasta dónde llega el golpe, o desde dónde si dentro se está a salvo, y `alarms`, un aviso mientras va al corazón porque nadie la atiende.
 - **Planta despierta:** declara `...LOOSE` y empieza `think` con `if (goLoose(w, e)) return;`.
 - **Un estado puede tener su propia coraza** (`armour`), en lugar de la del archivo, y ser más blando con las plantas despiertas (`frail`). Quien reste coraza la pide con `armourOf`, y el golpe de una planta despierta es `w.trample`.
-- **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** entra en `BOSSES`, y viene en la última noche del bioma que lo nombra en `boss` (`content/biomes/`), que no acaba mientras viva uno; al morir no suelta nada. Su `hp` es por cada punto de los enemigos cuyo sitio ocupa (`takes`), y `struck`, lo que hace al recibir un golpe. Su ficha lleva en `words` lo que se dice de él; en `feet`, cuánto por debajo de su sitio pisa; en `treads`, lo que pasa cada vez que cae su peso, en `beneath`, los estados en los que está bajo el caparazón, y en `returns`, lo que se ve donde va a volver a salir. Si es más alto que su círculo, `tall` dice hasta dónde le da un disparo. **Nido:** `armour` es lo que resta a cada golpe, y `crack`, lo que hace al romperse; lo que suelta lo decide `hatch` (`systems/spawns.ts`).
+- **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** entra en `BOSSES`, y viene en la última noche del bioma que lo nombra en `boss` (`content/biomes/`), que no acaba mientras viva uno; al morir no suelta nada. Su `hp` es por cada punto de los enemigos cuyo sitio ocupa (`takes`), y `struck`, lo que hace al recibir un golpe. `falls` es lo que se lleva con él al caer, y `late`, por cuánto se multiplica su vida en la última etapa. Su ficha lleva en `words` lo que se dice de él; en `feet`, cuánto por debajo de su sitio pisa; en `treads`, lo que pasa cada vez que cae su peso, en `beneath`, los estados en los que está bajo el caparazón, y en `returns`, lo que se ve donde va a volver a salir. Si es más alto que su círculo, `tall` dice hasta dónde le da un disparo. **Nido:** `armour` es lo que resta a cada golpe, y `crack`, lo que hace al romperse; lo que suelta lo decide `hatch` (`systems/spawns.ts`).
 
 **Lo que se queda en el suelo** (la lava) es un disparo sin velocidad con `stays`, y en su ficha, `flat`. Quien recorra `w.projectiles` cuenta con que alguno esté quieto.
+
+**El hielo del Hambre Blanca** está en `enemies/hunger-ice.ts`: `frozen` en una parcela, `w.iced` en el almacén y `w.dimmed` en los faroles. El sitio que queda es `w.room()`, y un farol de `w.dimmed` no cuenta como luz.
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
@@ -209,9 +211,9 @@ La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con
 
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 
-`etapa` y `etapa-4` enseñan cómo se cruza un paso a la etapa siguiente; `llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la partida, y los `rescoldo…`, al jefe del volcán.
+`etapa` y `etapa-4` enseñan cómo se cruza un paso a la etapa siguiente; `llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la partida, los `rescoldo…`, al jefe del volcán, y los `hambre…`, al de las tierras heladas.
 
-Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` (las del paso y la última noche, a `scenarios-pass.ts`; las del Rescoldo, a `scenarios-ember.ts`) con su prueba.
+Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` (las del paso y la última noche, a `scenarios-pass.ts`; las del Rescoldo, a `scenarios-ember.ts`, y las del Hambre Blanca, a `scenarios-hunger.ts`) con su prueba.
 
 ## Medir el equilibrio
 

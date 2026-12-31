@@ -42,3 +42,10 @@ Con la Reina, el inicio volvía a llenar sus 160 kB, y faltaban las tres etapas,
 
 - **El tirón.** Montar la partida ocupaba 60 ms seguidos con la CPU a un cuarto y 83 a un sexto, justo cuando el menú empezaba a moverse. Casi todo era dibujar las raíces y las hojas de la interfaz. `growLimbs` las da de una en una y no se pierde ningún cuadro. Con un `setTimeout` entre dos, `pnpm ver` no terminaba de cargar: para los temporizadores de la página.
 - 2026-12-31, **corregido:** `play` se pedía antes de tiempo y su promesa se guardaba aunque fallara. Como todas las partes usan su archivo grande, un solo 503 al abrir el menú las hacía fallar a todas: 8 peticiones y 4,5 s. Ahora cada archivo se trae una vez para todas y, si falla, se olvida. La prueba no lo vio porque se ponía entre el navegador y la red, y así Chrome no guarda nada y todo se pide dos veces; ahora cuenta lo que le llega al servidor.
+
+## Cuando llegan los biomas (#190)
+
+- 2026-12-31: `addLands` paraba el juego 75-87 ms, y casi todo era preguntar a la tarjeta, uno por uno, si aceptaba los cuatro programas del terreno. `compileApart` los pide a la vez y pregunta con `KHR_parallel_shader_compile`: ninguna tarea larga en cuatro veces, y 10,5 ms lo más que para, contando los cuadros. Lo mide `pnpm medir biomas`, en «llegan», con un navegador sin estrenar: si la tarjeta ya los conoce, no se nota nada.
+- Con el contexto perdido, la tarjeta dice que no a todo y eso parecía «no sabe dibujarlo»: pradera para toda la partida. Ahora se espera a que vuelva.
+- **Colores con nombre:** `'white'` funcionaría en `pnpm dev` y no en el build. No se hizo nada: el juego no usa ninguno, y las pruebas con navegador abren el build, donde Pixi lanza un error.
+- **Lo que se quita de Pixi:** si un archivo que se vacía cambia por dentro, da igual, y si le piden un nombre nuevo, el build falla. El único que se copiaba, `sprite-tiling/init.mjs`, ahora se recorta del original.

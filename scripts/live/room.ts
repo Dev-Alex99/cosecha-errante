@@ -235,25 +235,27 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       await expect.poll(() => live.manager.rooms.size).toBe(1);
       comes();
       await page.waitForSelector('#lobby.grown.carved');
-      const ways = await waysOf(page);
-      expect(ways).toEqual(['menu closed', expect.stringMatching(/^grown /)]);
+      // Never as a window, nor without the menu before.
+      const ways = async () => [...new Set((await waysOf(page)).map((way) => way.replace(/ -?[\d.]+,.*/, '')))];
+      await expect.poll(ways).toEqual(['menu closed', 'grown']);
     });
 
     slow('it is a window, and nothing in it moves when that comes', async ({ expect, live }) => {
       const comes = await late(live),
         { page } = live;
-      await watch(page);
       await page.click('#create');
       await page.waitForSelector('#lobby[open]');
       expect(await page.evaluate(readRoom)).toMatchObject({ grown: false, hud: true });
+      // It comes in with a short move of its own.
+      await page.$eval('#lobby', (el) => Promise.all(el.getAnimations().map(({ finished }) => finished)));
+      await watch(page);
       comes();
       await page.waitForFunction(
-        () =>
-          (window.__ce!.parts!.at(-1) as unknown as { missing: Map<string, unknown> }).missing.has('room') === false,
+        () => !(window.__ce!.parts!.at(-1) as unknown as { missing: Map<string, unknown> }).missing.has('room'),
       );
-      await page.waitForFunction(() => new Promise((resolve) => setTimeout(() => resolve(true), 300)));
-      const ways = await waysOf(page);
-      expect(ways).toEqual(['menu closed', expect.stringMatching(/^window /)]);
+      const frames = () => new Promise((resolve) => setTimeout(resolve, 300));
+      await page.evaluate(frames);
+      expect(await waysOf(page)).toEqual([expect.stringMatching(/^window /)]);
       await page.click('#go');
       await page.waitForSelector('#lobby:not([open])');
     });

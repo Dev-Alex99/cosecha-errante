@@ -3,6 +3,7 @@ import { DIFFICULTIES } from './difficulty.ts';
 import type { Hud } from './hud.ts';
 import { $, mark, openDialog } from './page.ts';
 import { isKey } from './input.ts';
+import { lacks, settle } from './learnt.ts';
 
 export interface PauseParts {
   /** Whether there is a game to stop. */
@@ -11,6 +12,8 @@ export interface PauseParts {
   describe: () => void;
   openVolume: () => void;
   leave: () => void;
+  /** The beast has something to teach again, or nothing. */
+  onGuide: () => void;
   /** Something that decides whether the game is stopped has just opened or closed. */
   onChange: () => void;
 }
@@ -38,7 +41,7 @@ export function tellPause(
 }
 
 /** The menu over a game. Without a mouse it is all within reach: a dialog keeps the focus inside and then gives it back. */
-export function setUpPause({ canOpen, describe, openVolume, leave, onChange }: PauseParts): void {
+export function setUpPause({ canOpen, describe, openVolume, leave, onGuide, onChange }: PauseParts): void {
   const dialog = $<HTMLDialogElement>('#pause');
   addEventListener('keydown', (e) => {
     // It has already closed something smaller.
@@ -63,4 +66,12 @@ export function setUpPause({ canOpen, describe, openVolume, leave, onChange }: P
   // Without the sound of the game nobody could tell how loud it is.
   $('#volume').addEventListener('close', onChange);
   $('#pauseLeave').onclick = leave;
+  const guide = $('#pauseGuide');
+  const nameGuide = (): string => (guide.textContent = lacks() ? 'Quitar la guía' : 'Repetir la guía');
+  dialog.addEventListener('beforetoggle', nameGuide);
+  guide.onclick = () => {
+    settle(lacks());
+    nameGuide();
+    onGuide();
+  };
 }

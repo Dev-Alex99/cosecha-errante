@@ -105,6 +105,7 @@ export const BUDGETS = {
   'part:end': { label: 'código del final del viaje', unit: 'kB', max: 9, ci: 9 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
+  'part:guide': { label: 'código de la guía', unit: 'kB', max: 11, ci: 11 },
   /** It was 2: from #204 it brings also what is said there, and warns of the assaults. */
   'part:pass': { label: 'código del paso', unit: 'kB', max: 4, ci: 4 },
   /**

@@ -85,6 +85,9 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS.aviso);
     expect(new Set([7, 10, 1].map((i) => w.plots[i].crop))).toEqual(new Set(USUAL_SEEDS));
     expect(w.enemies).toEqual([]);
+    const late = buildWorld(SCENARIOS['aviso-noche']);
+    for (let i = 0; i < TICK_RATE; i++) late.step();
+    expect([late.night, late.plots[7].stage]).toEqual([true, Stage.Restless]);
   });
 
   it('en avisos hay varias inquietas a la vez, y las de quien tiene paciencia son las últimas', () => {

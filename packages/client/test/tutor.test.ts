@@ -1,0 +1,227 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CROP_COUNT, Deed, EnemyKind, MOUTH, PLOTS, Stage, World, type Snapshot } from '@ce/shared';
+import { ENEMY_CARDS } from '../src/entities/index.ts';
+import { phraseOf } from '../src/guide/label.ts';
+import { ORDER, TEACHES, type Now } from '../src/guide/lessons.ts';
+import { Tutor, Watch } from '../src/guide/tutor.ts';
+import { LESSONS, learn, learnt, type LessonName } from '../src/guide/names.ts';
+import { isOfUse, lacks, settle } from '../src/learnt.ts';
+import { Follower, seenBy } from './follower.ts';
+
+function started(players: number, seed = 1): World {
+  const w = new World(seed);
+  for (let id = 0; id < players; id++) w.addPlayer(id);
+  w.start();
+  return w;
+}
+const but = (...names: LessonName[]): Set<LessonName> => new Set(LESSONS.filter((name) => !names.includes(name)));
+
+/** One player who does whatever the test says, and what the beast tells them. */
+function pupil(known: Set<LessonName>) {
+  const w = started(1);
+  const tutor = new Tutor(known),
+    watch = new Watch();
+  const learnt: [LessonName, boolean][] = [];
+  tutor.onLearn = (...one) => void learnt.push(one);
+  const me = w.players.get(0)!;
+  /** The next moment, with something done in it and the world changed before it is seen. */
+  function see(change: (s: Snapshot) => void = () => {}, covered = false) {
+    w.tick++;
+    const s = seenBy(w);
+    change(s);
+    const { x, y } = me.mover;
+    return tutor.see(
+      { s, me: s.players[0], x, y, crop: 0, barn: w.shell().barn, covered },
+      watch.see(s.players[0].deed, s.players[0].deedAge),
+    );
+  }
+  const does = (deed: Deed) => (s: Snapshot) => void Object.assign(s.players[0], { deed, deedAge: 0 });
+  /** Long enough for whatever it waits for. */
+  const later = (change?: (s: Snapshot) => void) => {
+    let last = see(change);
+    for (let i = 0; i < 60; i++) last = see(change);
+    return last;
+  };
+  return { w, me, see, later, does, learnt };
+}
+
+describe('la guía', () => {
+  it.each([
+    // Alone there is time to spare. Four eat more than twice as fast, and a plant takes the same to grow.
+    [1, 20],
+    [3, 5],
+    [4, 0],
+  ])('con %i, quien solo hace lo que dice acaba el primer día sin que la bestia pase hambre', (players, above) => {
+    for (const seed of [1, 2, 3, 4]) {
+      const w = started(players, seed);
+      const all = Array.from({ length: players }, (_, id) => new Follower(id));
+      let least = Infinity;
+      while (!w.night) {
+        const s = seenBy(w);
+        all.forEach((one, id) => w.applyInput(id, one.input(w, s)));
+        w.step();
+        least = Math.min(least, w.food);
+      }
+      // The work of a farm is shared: with several, each thing is done by somebody.
+      const learnt = new Set(all.flatMap((one) => one.learnt));
+      expect([...learnt]).toEqual(expect.arrayContaining(['feed', 'plant', 'water', 'nest', 'harvest']));
+      expect(least).toBeGreaterThan(above);
+    }
+  });
+
+  it('lo que se hace antes de que lo pida cuenta como aprendido', () => {
+    const { see, does, learnt } = pupil(but('feed', 'plant'));
+    see();
+    expect(see()?.name).toBe('feed');
+    for (let i = 0; i < 3; i++) {
+      see(does(Deed.Plant));
+      if (i < 2) see();
+    }
+    expect(learnt).toEqual([['plant', false]]);
+    expect(see()?.name).toBe('feed');
+  });
+
+  it('una acción que dura no cuenta dos veces', () => {
+    const { see, learnt } = pupil(but('plant'));
+    see();
+    for (let age = 0; age < 9; age++) see((s) => void Object.assign(s.players[0], { deed: Deed.Plant, deedAge: age }));
+    expect(learnt).toEqual([]);
+  });
+
+  it('lo aprendido no se repite, y lo que ya sabía este navegador no se dice', () => {
+    const { see, does, later, learnt } = pupil(but('feed'));
+    see();
+    see();
+    for (let i = 0; i < 3; i++) {
+      see(does(Deed.Feed));
+      if (i < 2) see();
+    }
+    expect(learnt).toEqual([['feed', true]]);
+    expect(later()).toBeNull();
+    expect(pupil(new Set(LESSONS)).later()).toBeNull();
+  });
+
+  it('un peligro la interrumpe, y vuelve cuando pasa', () => {
+    const { w, me, see, later } = pupil(but('feed'));
+    see();
+    expect(see()?.name).toBe('feed');
+    w.spawnEnemy(EnemyKind.Tick, me.mover.x + 30, me.mover.y, true);
+    expect(see()).toBeNull();
+    w.enemies = w.enemies.filter(({ kind }) => kind !== EnemyKind.Tick);
+    // Not at once: whoever has just fought looks around first.
+    expect(see()).toBeNull();
+    expect(later()?.name).toBe('feed');
+  });
+
+  it('calla con la alarma, con las cartas abiertas y con el jugador caído', () => {
+    const { w, see, later } = pupil(but('feed'));
+    later();
+    expect(see()?.name).toBe('feed');
+    expect(see(undefined, true)).toBeNull();
+    expect(later()?.name).toBe('feed');
+    expect(see((s) => void Object.assign(s.players[0], { downed: true }))).toBeNull();
+    expect(later()?.name).toBe('feed');
+    const loose = w.spawnEnemy(EnemyKind.Corn, -200, 100, true)!;
+    const [alarm] = Object.keys(ENEMY_CARDS[EnemyKind.Corn].alarms!);
+    expect(see((s) => void Object.assign(s.enemies.get(loose.id)!, { state: alarm }))).toBeNull();
+  });
+
+  it('a quien entra a mitad de la partida no le cuenta lo que se hizo antes', () => {
+    const { w, see, learnt } = pupil(but('plant'));
+    w.tick += 900;
+    expect(see((s) => void Object.assign(s.players[0], { deed: Deed.Plant, deedAge: 2 }))).toBeNull();
+    expect(see((s) => void Object.assign(s.players[0], { deed: Deed.Plant, deedAge: 3 }))?.name).toBe('plant');
+    expect(learnt).toEqual([]);
+  });
+
+  it('la planta inquieta va antes que lo del primer día, y se aprende al cosecharla', () => {
+    const { w, me, see, does, learnt } = pupil(but('feed', 'restless'));
+    see();
+    expect(see()?.name).toBe('feed');
+    Object.assign(me.mover, { x: PLOTS[2].x, y: PLOTS[2].y + 12 });
+    Object.assign(w.plots[2], { crop: 0, stage: Stage.Restless });
+    expect(see()).toMatchObject({ name: 'restless', at: PLOTS[2] });
+    Object.assign(w.plots[2], { stage: Stage.Empty });
+    see(does(Deed.Harvest));
+    expect(learnt).toEqual([['restless', true]]);
+  });
+
+  it('lo que solo hay que saber se da por sabido tras leerlo', () => {
+    const { later, learnt } = pupil(but('spent'));
+    later();
+    later();
+    later();
+    expect(learnt).toEqual([['spent', true]]);
+  });
+
+  it('todas las lecciones tienen su turno', () => {
+    expect([...ORDER].toSorted()).toEqual([...LESSONS].toSorted());
+  });
+
+  it('ninguna frase pasa de ocho palabras, con su tecla', () => {
+    const { w } = pupil(new Set());
+    const phrases = new Set<string>();
+    for (let crop = 0; crop < CROP_COUNT; crop++)
+      for (let left = 0; left < CROP_COUNT; left++)
+        for (const x of [0, MOUTH.x]) {
+          w.stock.fill(0);
+          w.stock[left] = 3;
+          const s = seenBy(w);
+          const now: Now = {
+            s,
+            me: s.players[0],
+            x,
+            y: 0,
+            crop,
+            barn: 10,
+            covered: false,
+            kept: null,
+            knows: () => false,
+          };
+          for (const [name, { say }] of Object.entries(TEACHES))
+            if (name !== 'nest' || left !== 0) phrases.add(phraseOf(say(now)));
+          w.stock.fill(0);
+          phrases.add(phraseOf(TEACHES.hungry.say({ ...now, s: seenBy(w) })));
+        }
+    expect(phrases.size).toBeGreaterThan(18);
+    for (const phrase of phrases) {
+      const words = phrase.split(/[\s·]+/).filter(Boolean);
+      expect({ phrase, isShort: words.length <= 8 }).toEqual({ phrase, isShort: true });
+      expect(phrase).not.toMatch(/undefined|%/);
+    }
+  });
+});
+
+describe('lo que recuerda el navegador', () => {
+  const kept = new Map<string, string>();
+  beforeEach(() => {
+    kept.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    });
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it('quien empieza no sabe nada, y pide la guía', () => {
+    expect([...learnt()]).toEqual([]);
+    expect(['guide', 'map'].filter(isOfUse)).toEqual(['guide', 'map']);
+  });
+
+  it('lo aprendido sigue otro día, y con todo aprendido la guía ni se descarga', () => {
+    learn(new Set(['feed', 'plant']));
+    expect([...learnt()].toSorted()).toEqual(['feed', 'plant']);
+    expect(lacks()).toBe(true);
+    learn(new Set(LESSONS));
+    expect(learnt().size).toBe(LESSONS.length);
+    expect(['guide', 'map'].filter(isOfUse)).toEqual(['map']);
+  });
+
+  it('desde la pausa se quita entera o se empieza otra vez', () => {
+    learn(new Set(['feed']));
+    settle(true);
+    expect([lacks(), learnt().size]).toEqual([false, LESSONS.length]);
+    settle(false);
+    expect([lacks(), learnt().size]).toEqual([true, 0]);
+  });
+});

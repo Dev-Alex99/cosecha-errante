@@ -1,0 +1,94 @@
+/* What the beast says, on a leaf of its own with a stalk: see `Label` and leaf.ts. */
+#lesson {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  isolation: isolate;
+  font-size: 1.3rem;
+  line-height: 1.1;
+  color: var(--cream);
+  text-shadow: 0 1px 0 var(--contour);
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.25s,
+    visibility 0s 0.25s;
+}
+#lesson > .leaf {
+  position: absolute;
+  z-index: -1;
+  left: calc(-22 * var(--px));
+  top: calc(-10 * var(--px));
+  filter: drop-shadow(0 0 6px #efad3490);
+}
+/* Its start is the middle of the picture. */
+#lesson > .stalk {
+  position: absolute;
+  z-index: -2;
+  left: 0;
+  top: 0;
+  margin: calc(var(--h) / -2 * var(--px)) 0 0 calc(var(--w) / -2 * var(--px));
+  filter: drop-shadow(0 0 4px #efad3490);
+}
+#lesson.on,
+#lesson.known {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.12s;
+}
+#lesson.known {
+  animation: glad 0.9s both;
+}
+#lesson.known > .leaf {
+  filter: brightness(1.5) drop-shadow(0 0 12px #ffeb9c);
+}
+#lesson .buds {
+  display: flex;
+  gap: 3px;
+  margin-bottom: -6px;
+}
+#lesson .buds[hidden] {
+  display: none;
+}
+#lesson .opens {
+  animation: opens 0.5s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+/* One voice only: the hint would say the same. */
+#hud:has(#lesson.on.same) #hint {
+  visibility: hidden;
+}
+@keyframes opens {
+  from {
+    transform: scale(0.2) rotate(-60deg);
+    filter: brightness(2.2);
+  }
+}
+/* It is lit, and goes back to where it came from. */
+@keyframes glad {
+  25% {
+    transform: scale(1.07);
+  }
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+@media (max-height: 500px), (max-width: 700px) {
+  #lesson {
+    --px: 1px;
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lesson.known,
+  #lesson .opens {
+    animation: none;
+  }
+}

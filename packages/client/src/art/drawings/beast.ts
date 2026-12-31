@@ -458,6 +458,26 @@ export default {
       ],
       { ticks: [4, 7, 5, 8, 14, 5] },
     ),
+    /** It tells whoever is on it something: it looks back at them and chews the words. Then, when it gives thanks, it bows. */
+    talk: clip(
+      [
+        { dx: -1, dy: -3, lid: 0, look: [-1, 0] },
+        { dx: -2, dy: -5, lid: 0, look: [-1, 0], open: 7 },
+        { dx: -1, dy: -3, lid: 1, open: 1 },
+        { dx: -2, dy: -6, lid: 0, look: [-1, -0.2], open: 9 },
+        { dx: 0, dy: -2, lid: 0.2, look: [-1, 0], open: 1 },
+      ],
+      { ticks: [5, 5, 3, 6, 11] },
+    ),
+    thanks: clip(
+      [
+        { dx: -2, dy: 1, lid: 0.4, smile: 0.4, look: [-1, 0.2] },
+        { dx: -3, dy: 11, lid: 1 },
+        { dx: -3, dy: 12, lid: 1, open: 2 },
+        { dx: -1, dy: -4, lid: 0.2, smile: 0.8, look: [-1, -0.2], open: 4 },
+      ],
+      { ticks: [6, 4, 7, 13] },
+    ),
     /** Over any of the others, from the first bud to all of them open. */
     crown: {
       ticks: 3,

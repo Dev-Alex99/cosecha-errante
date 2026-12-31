@@ -20,6 +20,7 @@ import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { onlyKnownRun } from './known.ts';
+import { isOfUse } from './learnt.ts';
 import { Opening, fillSeats, leaveMenu, linkTo, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
 import { $, OUTDATED, growDialogs, mark } from './page.ts';
@@ -93,8 +94,8 @@ export function openSession(menu: Menu) {
   /** Whether what the player asks for arrives. */
   let connected = true;
   /** Whether there is a newer version of the game and the player has not been told while playing. */
-  let untold = false;
-  let me = -1,
+  let untold = false,
+    me = -1,
     code = '',
     token = '';
   const village = new OurVillage(
@@ -133,9 +134,8 @@ export function openSession(menu: Menu) {
     }
     // Whoever has lived the last night sees how it ends.
     if (phase === Phase.Won && before && !document.hidden) {
-      const [text, seconds, word] = WON_NEWS;
       const say = (): void => {
-        hud.banner(text, seconds, word);
+        hud.banner(...WON_NEWS);
         sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
       };
       if (falls === 0) return say();
@@ -440,12 +440,13 @@ export function openSession(menu: Menu) {
     },
     ember: (part) => addLate('ember', part),
     hunger: (part) => addLate('hunger', part),
+    guide: ({ startGuide }) => startGuide({ view, controls, addSounds, game: () => game }),
   });
   parts.onGone = menu.onGone;
   const reserve = new Reserve(menu.onGone);
   /** What the way of the beast needs, before it gets there. */
   const coming = new Coming(({ code, drawings }) => {
-    const here = Promise.all([parts.want(code), view.later.want(drawings)]);
+    const here = Promise.all([parts.want(code.filter(isOfUse)), view.later.want(drawings)]);
     // The files of a room are in its server for as long as it lasts, unless the page came from another one.
     if (current?.waits || import.meta.env.VITE_SERVIDOR) void here.then(() => reserve.fill());
   });
@@ -455,11 +456,10 @@ export function openSession(menu: Menu) {
     describe: describePause,
     openVolume: menu.openVolume,
     leave,
+    onGuide: () => coming.again(),
     onChange: attend,
   });
-
   addEventListener('resize', () => hud.fit());
-
   return {
     hud,
     controls,

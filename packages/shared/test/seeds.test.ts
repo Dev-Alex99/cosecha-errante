@@ -30,6 +30,7 @@ import {
   type CropKind,
   type PlayerInput,
   type Seeds,
+  type UpgradeId,
 } from '../src/index.ts';
 import { HUNGER } from '../src/content/minds/white-hunger.ts';
 import { sprout } from '../src/systems/plots.ts';
@@ -166,14 +167,15 @@ describe('the crop that stays at home', () => {
   });
 
   it('has no upgrade that speaks of it', () => {
-    const about = {
+    const about: Readonly<Record<CropKind, UpgradeId>> = {
       [Crop.Corn]: Upgrade.HardGrain,
       [Crop.Chili]: Upgrade.LongEmber,
       [Crop.Pumpkin]: Upgrade.HeavyPulp,
+      [Crop.Onion]: Upgrade.LongCry,
     };
-    for (const crop of USUAL_SEEDS) {
-      expect(UPGRADES[about[crop as keyof typeof about]].crop).toBe(crop);
-      const w = started(without(crop)),
+    for (const crop of Object.values(Crop)) {
+      expect(UPGRADES[about[crop]].crop).toBe(crop);
+      const w = started(crop === Crop.Onion ? USUAL_SEEDS : without(crop)),
         p = w.players.get(0)!;
       w.sap = SAP.opens.at(-1)!;
       const seen = new Set<number>();
@@ -182,7 +184,7 @@ describe('the crop that stays at home', () => {
         offerUpgrade(w, p);
         for (const id of p.offer) seen.add(id);
       }
-      expect(seen).toEqual(new Set(OFFERED.filter((id) => id !== about[crop as keyof typeof about])));
+      expect(seen).toEqual(new Set(OFFERED.filter((id) => id !== about[crop])));
     }
   });
 });

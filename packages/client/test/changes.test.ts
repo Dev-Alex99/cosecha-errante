@@ -220,7 +220,7 @@ describe('un grano que atraviesa', () => {
     const w = game();
     const start = { x: -60, y: 100 };
     Object.assign(w.players.get(0)!.mover, start);
-    const news = (at: number, hit: number, first: boolean): unknown[] => {
+    const news = (at: number, hit: number, first: boolean, type: number = Ev.Hit): unknown[] => {
       w.projectiles = [];
       const shot = { kind: Shot.HardKernel, owner: 0, ...start, vx: 380, vy: 0, life: 15, damage: 11, hits: 2 };
       if (!first) w.launch(shot);
@@ -228,11 +228,14 @@ describe('un grano que atraviesa', () => {
       if (first) w.launch(shot);
       w.projectiles[0].x = at;
       w.events = [];
-      w.emit(Ev.Hit, hit, 100, 11, EnemyKind.Tick);
+      w.emit(type, hit, 100, 11, EnemyKind.Tick);
       return acts(changesBetween(a, see(w)));
     };
     for (const first of [true, false]) {
       expect([first, news(-20, -40, first)]).toEqual([first, ['through']]);
+      // Also when a layer has taken almost all of the blow.
+      expect(news(-20, -40, first, Ev.Dull)).toEqual(['through']);
+      expect(news(-20, -40, first, Ev.Water)).toEqual([]);
       // Behind whoever fires, and where it has not got to.
       expect([first, news(-20, -80, first)]).toEqual([first, []]);
       expect([first, news(-20, 10, first)]).toEqual([first, []]);

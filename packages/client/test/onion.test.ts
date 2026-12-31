@@ -7,6 +7,7 @@ import {
   SOB,
   Shot,
   TEARS,
+  Weeps,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -20,6 +21,7 @@ import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { FLOODED, WEEPING, Weeping, shrugs } from '../src/render/weeping.ts';
 import { tears } from '../src/entities/crops/tears.ts';
 import { ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
+import type { Actor } from '../src/render/actors.ts';
 import { Enemies } from '../src/render/enemies.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
@@ -130,6 +132,48 @@ describe('el llanto', () => {
     expect(seen()).not.toContain(WEEPING);
   });
 
+  it('cae de los ojos de quien llora, vaya donde vaya, y se va con él', () => {
+    const { w, e } = facing(EnemyKind.Tick);
+    const enemies = crowd();
+    const eyes = (): Sprite | undefined =>
+      (scene.layers.bodies.children as Sprite[]).find(({ visible, texture }) => visible && texture.label === WEEPING);
+    // Also at one side of the middle of the cloud and above it.
+    for (const [x, y] of [
+      [100, 0],
+      [110, -20],
+    ]) {
+      Object.assign(e, { x, y });
+      w.projectiles = [];
+      cloud(w);
+      enemies.draw(frameOf(see(w)));
+      expect(eyes()!.x).toBeCloseTo(x, 0);
+      expect(Math.abs(eyes()!.y - y)).toBeLessThan(TEARS.ry);
+    }
+    // Too far above, although it is as far to the side as before.
+    e.y = -TEARS.ry - 30;
+    enemies.draw(frameOf(see(w)));
+    expect(eyes()).toBeUndefined();
+    Object.assign(e, { x: 100, y: 0 });
+    enemies.draw(frameOf(see(w)));
+    w.enemies = [];
+    scene.frame++;
+    enemies.draw(frameOf(see(w)));
+    expect(scene.layers.bodies.children).toHaveLength(0);
+  });
+
+  it('no es el charco de una cebolla despierta', () => {
+    const { w } = facing(EnemyKind.Tick);
+    w.launch({ kind: Shot.Sob, owner: 15, x: 100, y: 0, vx: 0, vy: 0, life: 60, damage: 5, hits: 1 });
+    crowd().draw(frameOf(see(w)));
+    expect(seen()).not.toContain(WEEPING);
+  });
+
+  it('hace arrastrar los pies, también a un jefe mientras le quedan lágrimas', () => {
+    const weeping = new Weeping(scene);
+    const pace = (weeps: Weeps): number => weeping.paceOf({ weeps } as Actor);
+    expect([Weeps.No, Weeps.Less, Weeps.Yes, Weeps.Dry].map(pace)).toEqual([1, TEARS.pace, TEARS.pace, 1]);
+  });
+
   it('pasa también por delante de quien está dentro', () => {
     const { w } = facing(EnemyKind.Tick);
     cloud(w);
@@ -137,6 +181,8 @@ describe('el llanto', () => {
     const over = scene.layers.shots.children as Sprite[];
     expect(over.filter(({ visible }) => visible).map(({ texture }) => texture.label)).toEqual([tears.front!.clip.clip]);
     expect(over[0].alpha).toBe(tears.sheer);
+    const [pool] = (scene.layers.emit.children as Sprite[]).filter(({ visible }) => visible);
+    expect(pool.alpha).toBe(tears.sheer);
   });
 
   describe('en un jefe', () => {

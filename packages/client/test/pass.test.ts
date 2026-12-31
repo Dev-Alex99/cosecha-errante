@@ -171,18 +171,23 @@ describe('las oleadas de la última noche', () => {
     const [text, seconds, word] = PASS_NEWS.opens;
     // The fire can kill it just before the night ends.
     for (const sooner of [true, false]) {
-      for (const [kind, falls] of [
-        [EnemyKind.EmberColossus, 1.5],
+      // The Queen does not die, and it is said with the dawn, once she has been seen to go.
+      const { ends } = ENEMY_CARDS[EnemyKind.NestQueen].words!;
+      expect(ends).toContain('huye');
+      for (const [boss, falls, said] of [
+        [EnemyKind.EmberColossus, 1.5, text],
         // Its antlers blossom last.
-        [EnemyKind.WhiteHunger, 2.8],
+        [EnemyKind.WhiteHunger, 2.8, text],
+        [EnemyKind.NestQueen, 1.5, ends],
       ] as const)
-        expect(dawn(kind, sooner)).toEqual([
+        expect(dawn(boss, sooner)).toEqual([
           // It takes away what the new day says.
           { sound: 'passOpens', news: ['', 0] },
           // It stops being said when it always did: what comes after it is written there.
-          { after: sec(falls), sound: 'silent', news: [text, seconds - falls, word] },
+          { after: sec(falls), sound: 'silent', news: [said, seconds - falls, word] },
         ]);
-      expect(dawn(EnemyKind.NestQueen, sooner)).toEqual([{ sound: 'passOpens', news: PASS_NEWS.opens }]);
+      // Nobody has fallen who has anything to say.
+      expect(dawn(EnemyKind.Tick, sooner)).toEqual([{ sound: 'passOpens', news: PASS_NEWS.opens }]);
     }
   });
 
@@ -377,7 +382,7 @@ it('con la travesía ya ganada, lo que la pantalla enseña con retraso no tapa c
   const said = banners.length;
   // The night that wins the game is so short that the screen has not got to its beginning.
   Object.assign(host.world, {
-    leg: Leg.LastNight,
+    leg: Leg.Return,
     distance: BEAST.journey,
     night: true,
     clock: NIGHT_TICKS - 2,

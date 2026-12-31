@@ -16,6 +16,13 @@ import type start from './packed/start.json' with { type: 'json' };
 import type village from './packed/village.json' with { type: 'json' };
 import type waking from './packed/waking.json' with { type: 'json' };
 import type volcano from './packed/volcano.json' with { type: 'json' };
+import type farewell from './packed/farewell.json' with { type: 'json' };
+import type freed from './packed/freed.json' with { type: 'json' };
+import type comeback from './packed/return.json' with { type: 'json' };
+import type revenge from './packed/revenge.json' with { type: 'json' };
+import type feast from './packed/feast.json' with { type: 'json' };
+import type fury from './packed/fury.json' with { type: 'json' };
+import type turns from './packed/turns.json' with { type: 'json' };
 import type { Written } from './sheet.ts';
 
 /** Only their names are known beforehand. Their times and places travel with each pack, next to its picture. */
@@ -33,6 +40,13 @@ interface Packed {
   blizzard: typeof blizzard;
   famine: typeof famine;
   village: typeof village;
+  turns: typeof turns;
+  freed: typeof freed;
+  return: typeof comeback;
+  feast: typeof feast;
+  revenge: typeof revenge;
+  fury: typeof fury;
+  farewell: typeof farewell;
   forest: typeof forest;
   volcano: typeof volcano;
   ice: typeof ice;

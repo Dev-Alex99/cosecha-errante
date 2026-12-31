@@ -82,8 +82,8 @@ export interface Burning {
 
 /** Somebody so heavy that each of its steps is seen and heard. */
 export interface Treads<State extends PropertyKey = string> {
-  /** The state in which it walks, or all of them if they are several. Their clips repeat. */
-  state: State | readonly State[];
+  /** The states in which it walks like that. Their clips repeat. */
+  states: readonly State[];
   /** Ticks of that clip until its weight falls for the first time, and between one time and the next. */
   from: number;
   every: number;
@@ -114,6 +114,10 @@ export interface BossWords<State extends PropertyKey = string> {
   comes: News;
   /** When it has stood for as long as any other night lasts, and its blows start to grow. */
   rages: News;
+  /** Of one that does not die: what is said with the dawn, once it has gone. */
+  ends?: string;
+  /** Its bites do not grow yet when any other night would be over. */
+  patient?: true;
   /** Next to the clock, after "amanece cuando caiga". */
   name: string;
   /**
@@ -146,13 +150,21 @@ export interface EnemyCard<State extends PropertyKey = string> {
   death: Omit<Act, 'clip'> & { clip?: ClipName | null };
   /** Radius of the circle that shows where the blow of a state will land, or from which one to which one. */
   rings: Readonly<Partial<Record<State, number | readonly [from: number, to: number]>>> | null;
+  /**
+   * Half of how wide the way is that it is about to run over in that state, as a straight line up to its `Shot.Rush`.
+   * Whoever is in it is who the warning is for.
+   */
+  lanes?: Readonly<Partial<Record<State, number>>>;
   /** The states in which it goes for the heart because nobody is near: it stands out until someone attends it. */
   alarms: Readonly<Partial<Record<State, true>>> | null;
   light: Light | null;
   /** Pixels from its middle down to its feet, if it is not as small as the rest. */
   feet?: number;
-  treads?: Treads<State>;
+  /** One for each way that it has of walking. */
+  treads?: readonly Treads<State>[];
   vigour?: Vigour<State>;
+  /** What happens once in a state of a boss, that many ticks into it. */
+  moments?: Readonly<Partial<Record<State, { at: number; show: Show }>>>;
   /** The states of a boss in which it is under the shell, and for how many ticks: the music is heard from there. */
   beneath?: Readonly<Partial<Record<State, number>>>;
   /** Where a boss that has hidden is about to come back, from when it is known. */

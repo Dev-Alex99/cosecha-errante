@@ -5,6 +5,7 @@ import {
   Phase,
   RUINS,
   helps,
+  isLastNight,
   type BiomeId,
   type CropKind,
   type EnemyView,
@@ -194,7 +195,7 @@ export function moodOf({ phase, food, walk, content, leg }: Snapshot, hurries: b
   if (leg === Leg.Descent) return content ? 'content' : 'walk';
   if (leg !== Leg.Road && food > 0) {
     if (food < HUNGRY) return 'hungry';
-    return leg === Leg.LastNight ? 'brace' : leg === Leg.Village ? 'doze' : 'wait';
+    return isLastNight(leg) ? 'brace' : leg === Leg.Village ? 'doze' : 'wait';
   }
   if (walk === 0) return 'stop';
   if (hurries) return 'run';

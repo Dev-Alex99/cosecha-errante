@@ -8,6 +8,7 @@ import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin, slam } from './enemies/awakened-pumpkin.ts';
 import { locust } from './enemies/locust.ts';
 import { nest } from './enemies/nest.ts';
+import { brood } from './enemies/queen-brood.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import { pebble } from './sling.ts';
@@ -30,6 +31,7 @@ const enemies: { readonly [K in Exclude<EnemyKind, BossKind>]: EnemyCard<StateOf
   [EnemyKind.Chili]: awakenedChili,
   [EnemyKind.Pumpkin]: awakenedPumpkin,
   [EnemyKind.Nest]: nest,
+  [EnemyKind.Brood]: brood,
 };
 /** By any state: `onlyKnown` (known.ts) leaves only those of each enemy. */
 export const ENEMY_CARDS: Readonly<Record<EnemyKind, EnemyCard>> = { ...enemies, ...bossesToCome };

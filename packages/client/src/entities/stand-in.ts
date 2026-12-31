@@ -13,6 +13,7 @@ const WALKS: Readonly<Record<BossKind, ClipName>> = {
   [Boss.NestQueen]: 'nest-queen.walk',
   [Boss.EmberColossus]: 'ember-colossus.walk',
   [Boss.WhiteHunger]: 'white-hunger.walk',
+  [Boss.LastQueen]: 'last-queen.walk',
 };
 
 function standIn(kind: BossKind): EnemyCard {
@@ -58,4 +59,5 @@ export const shotsToCome = {
   [Shot.Swell]: onTheGround('lava.swell'),
   [Shot.Lava]: onTheGround('lava.pool'),
   [Shot.Frost]: onTheGround('frost.whitens'),
+  [Shot.Rush]: onTheGround('rush.mark'),
 } as const;

@@ -1,4 +1,4 @@
-import { Leg, Phase, type Snapshot } from '@ce/shared';
+import { Phase, isLastNight, type Snapshot } from '@ce/shared';
 import { RAMPS, colour } from '../art/palette.ts';
 import type { LastSky, Sky } from './sky.ts';
 
@@ -15,6 +15,8 @@ export const SUN_COMES = 1.15;
 export const ONWARD = { from: 3.9, eases: 1.6, lasts: 18 } as const;
 /** The way down to the village: its steps, and the seconds that the beast takes to set off and to stop. */
 export const DOWNHILL = { steps: 3.6, eases: 1.2 } as const;
+/** Seconds that the false dawn of the last night lasts, and those that its light takes to go. */
+export const FALSE_DAWN = { until: 2.7, goes: 0.8 } as const;
 /** What there is to see before the window with the results covers it, in ms. */
 export const DAWN_LASTS = 7000;
 
@@ -33,6 +35,6 @@ export const WON_NEWS: News = ['El último paso se abre', 4, '¡Amanece!'];
 /** The one there is over the beast. None of its own until the last night: then it is that of the place it walks through. `dawns`: the light of the sun is still coming in through the pass. */
 export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }: LastSky, dawns = false): Sky | null {
   if (dawns) return ends;
-  if (s?.leg !== Leg.LastNight) return null;
+  if (!s || !isLastNight(s.leg)) return null;
   return s.phase === Phase.Won ? ends : falls;
 }

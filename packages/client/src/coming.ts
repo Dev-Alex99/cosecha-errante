@@ -1,4 +1,4 @@
-import { Boss, Leg, type BossKind, type Snapshot } from '@ce/shared';
+import { Boss, Leg, isLastNight, waiting, type BossKind, type Snapshot } from '@ce/shared';
 import type { LaterPack } from './art/drawing.ts';
 
 // When each part of the code and each pack of drawings is asked for. Of those of a stretch of the journey, nothing
@@ -18,6 +18,7 @@ export const CODE_NAMES = [
   'waking',
   'pass',
   'boss',
+  'fury',
   'ember',
   'hunger',
   'village',
@@ -43,9 +44,10 @@ export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 export const OF_THE_VILLAGE: Things = { code: ['village'], drawings: ['village'] };
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
 export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
-  [Boss.NestQueen]: { code: ['boss'], drawings: ['boss'] },
+  [Boss.NestQueen]: { code: ['boss', 'fury'], drawings: ['boss', 'turns', 'freed'] },
   [Boss.EmberColossus]: { code: ['boss', 'ember'], drawings: ['ember', 'molten'] },
   [Boss.WhiteHunger]: { code: ['boss', 'hunger'], drawings: ['hunger', 'blizzard', 'famine'] },
+  [Boss.LastQueen]: { code: ['boss', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
 };
 
 /** The part of a stretch from which the beast is close to its pass. There is at least a day and a night left. */
@@ -54,12 +56,12 @@ export const CLOSE = 0.5;
 /** Where the beast is, as far as this goes. */
 const chapterOf = ({ leg, progress }: Pick<Snapshot, 'leg' | 'progress'>): 'road' | 'close' | 'pass' | 'village' => {
   if (leg === Leg.Road) return progress < CLOSE ? 'road' : 'close';
-  return leg === Leg.Pass || leg === Leg.LastNight ? 'pass' : 'village';
+  return leg === Leg.Pass || isLastNight(leg) ? 'pass' : 'village';
 };
 
 /** What is needed by then, first what is already on the screen: somebody may have just come in. */
 function thingsOf(chapter: ReturnType<typeof chapterOf>, boss: BossKind | null, isLast: boolean): Things {
-  const end = boss === null ? [OF_THE_PASS] : [OF_THE_PASS, OF_EACH_BOSS[boss]];
+  const end = [OF_THE_PASS, ...waiting(boss, isLast).map((one) => OF_EACH_BOSS[one])];
   const all = {
     road: [OF_THE_ROAD],
     close: [OF_THE_ROAD, ...end],

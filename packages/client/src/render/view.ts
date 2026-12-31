@@ -1,8 +1,8 @@
 import { RAMPS } from '../art/palette.ts';
-import { Application, Container, type Sprite } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, Leg, Phase } from '@ce/shared';
+import { Application, Container, type Sprite, type TextureSource } from 'pixi.js';
+import { ARENA_RX, ARENA_RY, Leg, Phase, isLastNight } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
-import { PACKS } from '../art/drawing.ts';
+import { PACKS, type PackName } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
 import { Later } from '../download.ts';
 import { NEW_LAND } from '../entities/beast.ts';
@@ -12,12 +12,15 @@ import { Beast } from './beast.ts';
 import type { Outing } from './camera.ts';
 import type * as BossPart from '../parts/boss.ts';
 import type * as ChoicesPart from '../parts/choices.ts';
+import type * as FuryPart from '../parts/fury.ts';
+import type { Bosses } from './boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as WakingPart from '../parts/waking.ts';
 import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
+import type { Behind } from './behind.ts';
 import { Lanterns } from './lanterns.ts';
 import { gameScale, gaze, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
@@ -70,7 +73,12 @@ export class View {
     const source = this.assets.add(await loadPack(name, how));
     // To the graphics card now, and not in the first frame of a fight in which one of them is seen.
     this.app.renderer.texture.initSource(source);
+    this.sources.set(name, source);
   });
+  private readonly sources = new Map<PackName, TextureSource>();
+  private bosses: Bosses | null = null;
+  private fury: typeof FuryPart | null = null;
+  private behind: Behind | null = null;
 
   /** `drawn`: all that the menu shows has arrived, but is not on the screen yet. */
   async init(host: HTMLElement, drawn: () => void): Promise<void> {
@@ -137,8 +145,24 @@ export class View {
   addWaking({ Waking }: typeof WakingPart): void {
     this.cast?.addWaking(new Waking(this.scene));
   }
-  addBosses({ Bosses }: typeof BossPart): void {
-    this.cast?.addBosses(new Bosses(this.scene));
+  addBosses({ Behind, Bosses }: typeof BossPart): void {
+    this.behind = new Behind({
+      sources: this.sources,
+      drop: (source) => this.assets.drop(source),
+      forget: (name) => this.later.forget(name),
+    });
+    this.bosses = new Bosses(this.scene);
+    this.cast?.addBosses(this.bosses);
+    this.enrage();
+  }
+  addFury(part: typeof FuryPart): void {
+    this.fury = part;
+    this.enrage();
+  }
+  /** Any of the two may arrive first. */
+  private enrage(): void {
+    const { bosses, fury, scene } = this;
+    if (fury) bosses?.addFury(new fury.Lane(scene.assets, scene.layers), new fury.Farewell(scene));
   }
   addPass({ Pass }: typeof PassPart): void {
     this.beast.pass = new Pass(this.scene, this.beast.mountains, this.calm);
@@ -203,7 +227,8 @@ export class View {
     this.moveCamera(dt, f, w, h, away);
     const { dawns, village } = this.beast;
     const sky = skyOf(f?.b ?? null, this.scenery.last, dawns) ?? village?.rest.sky ?? this.scenery.sky;
-    lights.begin(dt, f?.b.night ? 1 : (village?.rest.dark ?? 0), sky);
+    // The last dawn but one is a false one, and it is still night.
+    lights.begin(dt, f?.b.night && !dawns ? 1 : (village?.rest.dark ?? 0), sky);
     this.frame.width = w;
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);
@@ -222,6 +247,7 @@ export class View {
       if (!this.calm) this.outing?.start();
     }
     this.lanterns.draw();
+    if (f) this.behind?.step(scene.time, f);
     this.cast?.draw(f);
     const { x, y } = this.layers.world;
     const { window } = this;
@@ -271,7 +297,7 @@ export class View {
       tx += ((this.outing?.middle ?? tx) - tx) * away;
       ty -= ty * away;
       // First at the one that falls. Then the sun comes up ahead of the beast, and everybody looks at it.
-      if (f.b.phase === Phase.Won && f.b.leg === Leg.LastNight && !this.calm) {
+      if (f.b.phase === Phase.Won && isLastNight(f.b.leg) && !this.calm) {
         const fallen = this.cast?.fallen();
         tx = fallen ? fallen.x : Math.max(0, lastSeen(ARENA_RX).right - w / 2);
         ty = fallen ? fallen.y : 0;

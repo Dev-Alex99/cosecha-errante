@@ -20,6 +20,9 @@ export const PACKS = [
   'pass',
   // Whoever comes the last night.
   'boss',
+  // What changes in her fight, and what she is without her gown.
+  'turns',
+  'freed',
   // The same, in the volcano: with its crust, and once that has fallen.
   'ember',
   'molten',
@@ -27,6 +30,12 @@ export const PACKS = [
   'hunger',
   'blizzard',
   'famine',
+  // The one that comes back at the end of the journey, in the order in which each thing is seen.
+  'return',
+  'feast',
+  'revenge',
+  'fury',
+  'farewell',
   // Where the beast rests the day after.
   'village',
 ] as const;

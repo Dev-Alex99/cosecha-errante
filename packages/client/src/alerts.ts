@@ -23,6 +23,7 @@ import {
   type PlayerStats,
   type PlotView,
   type Snapshot,
+  isLastNight,
 } from '@ce/shared';
 import type { News } from './entities/pass.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
@@ -136,7 +137,7 @@ export function nestText(
 export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, solo: boolean, stretch = 0): string {
   const got = `${solo ? 'Llegaste' : 'Llegaron'} a la etapa ${stretch + 1} de ${STRETCHES}`;
   if (!s) return '';
-  if (s.leg === Leg.LastNight)
+  if (isLastNight(s.leg))
     return `${got}, y cayó en su última noche, la ${s.day}.${stretch === STRETCHES - 1 ? ' Faltó muy poco.' : ''}`;
   if (isStop(s)) return `${got}, y cayó junto al pueblo, el día ${s.day}.`;
   if (s.leg === Leg.Pass) return `${got} y hasta su paso, el día ${s.day}. Faltaba la última noche.`;
@@ -149,6 +150,9 @@ export function bossOf({ enemies }: Pick<Snapshot, 'enemies'>): EnemyView | null
   return null;
 }
 
+/** The last night does not end with the clock but when its boss falls: how much of it is done. Eating takes it back. */
+export const beaten = (s: Pick<Snapshot, 'enemies' | 'clock'>): number => 1 - (bossOf(s)?.hp ?? 1 - s.clock);
+
 /** What is good to know of what a boss does now. `Hud.tip` says it once, as soon as there is nothing else to read. */
 export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>): string | null {
   const boss = s.phase === Phase.Playing ? bossOf(s) : null;
@@ -160,13 +164,16 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
   if (phase === Phase.Won) return '¡Amaneció!';
   if (food <= 0 && leg === Leg.Road) return '¡La bestia no camina: tiene hambre!';
   // What is left matters more than ever: the bar of the food already says the rest.
-  if (leg === Leg.LastNight) {
+  if (isLastNight(leg)) {
     const boss = bossOf({ enemies }),
-      name = boss && ENEMY_CARDS[boss.kind].words?.name;
+      words = boss && ENEMY_CARDS[boss.kind].words,
+      name = words?.name;
+    // The sun is coming up, or so it seems.
+    if (leg === Leg.Return && !boss) return 'Última noche · ¡amanece!';
     // The night should be over: from then on, each of its bites is worse than the last.
     const until = !name
       ? `${last ? 'ganas' : 'amanece'} en ${left}s`
-      : left > 0
+      : left > 0 || words?.patient
         ? `amanece cuando caiga ${name}`
         : `¡${name} muerde cada vez más fuerte!`;
     return `${food > 0 ? 'Última noche' : '¡Tiene hambre!'} · ${until}`;

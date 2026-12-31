@@ -1,9 +1,12 @@
-import { ENEMIES, TICK_RATE, type EnemyView } from '@ce/shared';
-import type { Treads, Vigour } from '../entities/card.ts';
+import { ENEMIES, EnemyKind, TICK_RATE, type EnemyView } from '@ce/shared';
+import type { EnemyCard, Treads, Vigour } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
+import { laneOf } from '../entities/victim.ts';
 import { play } from '../sound/audio.ts';
 import type { Actor } from './actors.ts';
 import { loopTicks, type Stance } from './clips.ts';
+import type { Farewell } from './farewell.ts';
+import type { Lane } from './lane.ts';
 import { addSprite, type Scene } from './layers.ts';
 import { lerp, type FrameData } from './moment.ts';
 import type { OneShots } from './one-shots.ts';
@@ -38,7 +41,12 @@ interface Kept {
   /** How much of it is seen, from 0 to 1, and when that was. */
   alpha: number;
   at: number;
+  /** What it was doing, and how many ticks into it. */
+  state: string;
+  age: number;
 }
+
+type Moments = NonNullable<EnemyCard['moments']>;
 
 /** What only somebody that big has. It arrives apart (parts/boss.ts): until then, a boss is one more enemy. */
 export class Bosses {
@@ -46,19 +54,39 @@ export class Bosses {
   private readonly fell = { x: 0, y: 0, at: -Infinity };
   /** What stays on the ground where it has been. */
   lying: Pick<OneShots, 'add'> | null = null;
+  /** What only the Queen has. Null until their code arrives (parts/fury.ts): until then a mark says where she goes. */
+  private lane: Lane | null = null;
+  private farewell: Farewell | null = null;
+  private drawnAt = 0;
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
     this.scene = scene;
+    this.drawnAt = scene.time;
+  }
+
+  addFury(lane: Lane, farewell: Farewell): void {
+    this.lane = lane;
+    this.farewell = farewell;
+  }
+
+  /** Once in every frame, after all of them. */
+  step(): void {
+    const { time, calm } = this.scene,
+      dt = time - this.drawnAt;
+    this.drawnAt = time;
+    this.lane?.draw(dt, time, calm);
+    this.farewell?.step(dt);
   }
 
   /** Once its figure has been drawn there. */
-  draw(f: FrameData, s: Actor, { kind, hp }: EnemyView, state: string, x: number, y: number, stance: Stance): void {
+  draw(f: FrameData, s: Actor, e: EnemyView, state: string, x: number, y: number, stance: Stance): void {
     const { time } = this.scene,
+      { kind, hp } = e,
       def = ENEMIES[kind],
-      { feet = 0, treads, vigour, clips } = ENEMY_CARDS[kind];
+      { feet = 0, treads, vigour, clips, moments, lanes } = ENEMY_CARDS[kind];
     let kept = this.kept.get(s);
-    if (!kept) this.kept.set(s, (kept = { treads: 0, beats: 0, alpha: 1, at: time }));
+    if (!kept) this.kept.set(s, (kept = { treads: 0, beats: 0, alpha: 1, at: time, state: '', age: 0 }));
     const tall = ('tall' in def && def.tall) || 0;
     let covers = false;
     for (const p of f.b.players) {
@@ -69,8 +97,21 @@ export class Bosses {
     this.fade(s, kept, covers);
     this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !def.states[state].untouchable);
     if (vigour) this.stir(s, kept, vigour, clips[state].pace, state, stance);
-    if (treads) this.tread(s, kept, treads, state, feet);
+    for (const one of treads ?? []) if (one.states.includes(state)) this.tread(s, kept, one, state, feet);
+    if (moments) this.happen(kept, moments, state, stance.age, x, y);
+    const wide = lanes?.[state],
+      end = wide === undefined ? null : laneOf(e, state, f.b);
+    if (wide !== undefined && end) this.lane?.tell(x, y, end, wide, stance.age / Math.max(1, stance.age + stance.left));
     kept.at = time;
+    kept.state = state;
+    kept.age = stance.age;
+  }
+
+  /** What happens once in the middle of a state. Whoever comes in later than that has missed it. */
+  private happen(kept: Kept, moments: Moments, state: string, age: number, x: number, y: number): void {
+    const one = moments[state];
+    if (!one || kept.state === '') return;
+    if (age >= one.at && (kept.state !== state || kept.age < one.at)) one.show(this.scene.fx, x, y, 0);
   }
 
   /** It is never still: it breathes, its light beats, and before a blow it gathers itself until it lands. */
@@ -120,24 +161,20 @@ export class Bosses {
   }
 
   /** Each time that its weight falls, in its loop of walking. */
-  private tread(
-    s: Actor,
-    kept: Kept,
-    { state: walks, every, from, show, leaves, sound }: Treads,
-    state: string,
-    feet: number,
-  ): void {
+  private tread(s: Actor, kept: Kept, one: Treads, state: string, feet: number): void {
+    const { every, from, show, leaves, sound } = one;
     const treads = Math.floor((loopTicks(this.scene.time, s.id) - from) / every),
-      falls = treads !== kept.treads;
+      falls = treads !== kept.treads && state === kept.state;
     kept.treads = treads;
-    if (!falls || !s.moving || !(typeof walks === 'string' ? walks === state : walks.includes(state))) return;
+    if (!falls || !s.moving) return;
     show?.(this.scene.fx, s.x, s.y, 0);
     if (leaves) this.lying?.add(this.scene.assets.clip(leaves), s.x, s.y + feet);
     play(sound, { x: s.x, y: s.y, maker: s.id });
   }
 
-  /** The last one has fallen there. */
-  falls(x: number, y: number): void {
+  /** One of them has fallen there. */
+  falls(kind: EnemyKind, x: number, y: number): void {
+    if (kind === EnemyKind.LastQueen) this.farewell?.start(x, y);
     this.fell.x = x;
     this.fell.y = y - LOOKS_OVER;
     this.fell.at = this.scene.time;

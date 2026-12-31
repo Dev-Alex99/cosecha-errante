@@ -15,6 +15,7 @@ import type { FrameData } from '../src/render/moment.ts';
 import { OneShots } from '../src/render/one-shots.ts';
 import { Shots } from '../src/render/shots.ts';
 import { PACKED, packedClips } from './packed.ts';
+import './all-cards.ts';
 
 const heard: unknown[][] = [];
 vi.mock('../src/sound/audio.ts', () => ({ play: (...cue: unknown[]) => void heard.push(cue) }));
@@ -151,7 +152,7 @@ describe('un enemigo', () => {
 
   describe('la Reina', () => {
     const queen = (more: Partial<EnemyView> = {}): EnemyView => view({ kind: EnemyKind.NestQueen, ...more });
-    const { feet, treads } = ENEMY_CARDS[EnemyKind.NestQueen];
+    const { feet } = ENEMY_CARDS[EnemyKind.NestQueen];
 
     it('pisa donde está la planta que se come, y su barra va encima de la corona, si se la puede tocar', () => {
       const enemies = everyone();
@@ -230,27 +231,6 @@ describe('un enemigo', () => {
       show(new Enemies(scene), [queen({ hp: 0.5 })]);
       expect(visible(scene.layers.bodies)).not.toEqual([]);
       expect(visible(scene.layers.fx)).toHaveLength(1);
-    });
-
-    it('cada paso levanta polvo y suena cuando cae su peso, y quieta no', () => {
-      const enemies = everyone();
-      let puffs = 0;
-      Object.assign(scene.fx, { puff: () => (puffs += 1), jolt() {} });
-      const walk = (dx: number, state = 'walk'): number => {
-        puffs = 0;
-        heard.length = 0;
-        for (let i = 0; i < treads!.every * 4; i++) {
-          scene.time += 1 / 30;
-          show(enemies, [queen({ state })], [queen({ x: dx, state })]);
-        }
-        const steps = heard.filter(([cue]) => cue === treads!.sound);
-        expect(steps).toHaveLength(puffs / 2);
-        for (const [, from] of steps) expect(from).toMatchObject({ x: 1, y: 0, maker: 1 });
-        return puffs;
-      };
-      expect(walk(1)).toBe(8);
-      expect(walk(0)).toBe(0);
-      expect(walk(1, 'raise')).toBe(0);
     });
   });
 

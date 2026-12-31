@@ -18,7 +18,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
-import { SAP_NEWS, alarmText, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, beaten, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
@@ -65,12 +65,10 @@ const ROUTE_OF: Readonly<Record<Leg, Route>> = {
   [Leg.Road]: 'road',
   [Leg.Pass]: 'pass',
   [Leg.LastNight]: 'last',
+  [Leg.Return]: 'last',
   [Leg.Descent]: 'stop',
   [Leg.Village]: 'stop',
 };
-
-/** The last night does not end with the clock but when its boss falls: how much of it is done. Eating takes it back. */
-const beaten = (s: Snapshot): number => 1 - (bossOf(s)?.hp ?? 1 - s.clock);
 
 /**
  * What the interface is made of. To draw it all takes a slow computer more than two frames, and the menu is moving
@@ -367,13 +365,18 @@ export class Hud {
       $('#sap').classList.toggle('waits', v > 0);
       if (v <= (before ?? 0)) return;
       mark('offer', $('#sap'));
-      this.banner(offerText(first), first ? 5 : undefined);
+      this.explain(offerText(first), first ? 5 : undefined);
     });
     // Beyond the last choice it opens nothing.
     this.set('sap', Math.min(sap, SAP.opens.at(-1) ?? 0), (v, before) => {
       if (before !== undefined && v > before) mark('sap', $('#sap'));
-      if (v > 0 && v < SAP.opens[0]) this.banner(SAP_NEWS, 5);
+      if (v > 0 && v < SAP.opens[0]) this.explain(SAP_NEWS, 5);
     });
+  }
+
+  /** What the corner also says, and stays there: it does not take away what is said in the largest letters. */
+  private explain(text: string, seconds?: number): void {
+    if (!this.word) this.banner(text, seconds);
   }
 
   /** Something of the interface has another size or another place. */

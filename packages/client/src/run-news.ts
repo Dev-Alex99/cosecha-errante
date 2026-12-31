@@ -4,6 +4,8 @@ import {
   LANTERNS,
   Leg,
   RUINS,
+  isLastNight,
+  isStop,
   type BiomeId,
   type BoonId,
   type RunState,
@@ -22,6 +24,10 @@ const READ_HARD = 2.4;
 
 /** Until which part of the first day the journey is starting. */
 const OPENS = 0.1;
+
+/** Nothing is said of the stretch then: the village is of none, and whoever comes in at the pass has a boss to look at. */
+export const isBusy = (a: Pick<Snapshot, 'leg'>, b: Pick<Snapshot, 'leg'>): boolean =>
+  isStop(a) || isStop(b) || isLastNight(b.leg);
 
 /** What the server says of the run, until the screen gets to the moment of the snapshot that it came with. */
 export class RunNews {
@@ -106,9 +112,9 @@ export class RunNews {
   /**
    * What whoever plays has to know of this game and has not been told, one thing after another, and for how many seconds.
    * Ask while they look: nobody plays with a rule they have not been told of, neither who comes in halfway nor who had the
-   * tab hidden at dawn. `stops`: the beast rests at the village, which is of no stretch.
+   * tab hidden at dawn. `busy`: see `isBusy`.
    */
-  headline(dt: number, stops: boolean): News | null {
+  headline(dt: number, busy: boolean): News | null {
     this.reading -= dt;
     // What is known is still of the game before, though both have come at once.
     const old = this.begunAt === Infinity || (this.waiting.length > 0 && this.waiting[0].tick <= this.begunAt);
@@ -117,7 +123,7 @@ export class RunNews {
       this.rests = false;
       return RESTS_NEWS;
     }
-    if (stops) return null;
+    if (busy) return null;
     if (this.hard && !this.warned) {
       this.warned = true;
       this.reading = READ_HARD;

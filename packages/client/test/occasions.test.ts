@@ -36,7 +36,13 @@ describe('qué sonidos hacen falta en cada momento', () => {
   });
 
   it('en el paso, los del final y los del jefe', () => {
-    for (const leg of [Leg.Pass, Leg.LastNight]) expect(at({ leg })).toEqual(['menu', 'game', 'end', 'boss', 'day']);
+    for (const leg of [Leg.Pass, Leg.LastNight])
+      expect(at({ leg })).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'day']);
+  });
+
+  it('los de la Reina también en el último paso, sea cual sea, porque allí vuelve', () => {
+    const last = occasionsOf({ ...CALM, leg: Leg.Pass } as Snapshot, BIOMES[Biome.Volcano].boss, true);
+    expect(last).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'ember', 'day']);
   });
 
   it('camino del pueblo y en él, los suyos, y ya no los del jefe, que no vuelve hasta el paso siguiente', () => {

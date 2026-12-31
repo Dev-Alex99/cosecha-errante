@@ -19,6 +19,7 @@ const CODE = {
   waking: () => import('./parts/waking.ts'),
   pass: () => import('./parts/pass.ts'),
   boss: () => import('./parts/boss.ts'),
+  fury: () => import('./parts/fury.ts'),
   ember: () => import('./parts/ember.ts'),
   hunger: () => import('./parts/hunger.ts'),
   village: () => import('./parts/village.ts'),

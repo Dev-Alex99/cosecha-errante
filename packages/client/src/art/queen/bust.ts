@@ -48,6 +48,11 @@ export const ARMS = {
     { to: [-12, 36], blade: 1.9, curl: -1 },
     { to: [20, 34], blade: 1.4, curl: 1 },
   ],
+  /** Behind her: nothing in front of her horns. */
+  swept: [
+    { to: [-31, 8], blade: 2.75, curl: -1 },
+    { to: [-24, 0], blade: 2.95, curl: -1 },
+  ],
   /** Against her body, after a blow. */
   guard: [
     { to: [24, 16], blade: 0.25, curl: -0.8 },
@@ -77,6 +82,8 @@ export interface Bust {
   /** How raised her ruff is, from 0 to 1. */
   ruff?: number;
   eyes?: Color | null;
+  /** The horn in the middle is no longer whole. */
+  broken?: boolean;
 }
 
 const BONES = [21.5, 22] as const;
@@ -147,14 +154,36 @@ const HORNS = [
   [[-4, -4], [-13, -14], [-13, -26], 2.8],
   [[2, -5], [2, -18], [-1, -31], 3.1],
 ] as const;
-export function crown(pen: Pen, at: P, angle: number): void {
-  for (const [root, bend, tip, thick] of HORNS)
-    pen.tube(
-      [root, bend, tip].map((p) => plus(at, turned(p, angle))),
-      [thick, thick * 0.8, 0.4],
-      BONE,
-      { edge: INK },
-    );
+/** The one in the middle, the longest: what is left of it, and what she loses. */
+const [, , , LONGEST] = HORNS;
+export function crown(pen: Pen, at: P, angle: number, broken = false): void {
+  const on = (p: P): P => plus(at, turned(p, angle));
+  for (const horn of HORNS) {
+    const [root, bend, tip, thick] = horn;
+    if (broken && horn === LONGEST)
+      pen.tube(
+        [root, [2, -9], [2.4, -14]].map((p) => on(p as P)),
+        [thick, thick, 2.2],
+        BONE,
+        { edge: INK },
+      );
+    else pen.tube([root, bend, tip].map(on), [thick, thick * 0.8, 0.4], BONE, { edge: INK });
+  }
+}
+/** The piece of that horn that is missing, wherever it is. */
+export function lostHorn(pen: Pen, at: P, angle: number): void {
+  pen.tube(
+    (
+      [
+        [2.4, 8],
+        [2, 0],
+        [-1, -13],
+      ] as const
+    ).map((p) => plus(at, turned(p, angle))),
+    [2.3, 2.5, 0.4],
+    BONE,
+    { edge: INK },
+  );
 }
 
 function face(pen: Pen, light: Pen, at: P, angle: number, jaws: number, eyes: Color | null): void {
@@ -188,7 +217,7 @@ function face(pen: Pen, light: Pen, at: P, angle: number, jaws: number, eyes: Co
 
 /** `waist`: where she comes out of the gown. Gives back where her head is. */
 export function bust(pen: Pen, light: Pen, waist: P, how: Bust = {}): { head: P; angle: number } {
-  const { lean = 0, nod = 0, up = 0, arms = ARMS.folded, nailed, jaws = 0.2, ruff = 0, eyes = SIGNS.eye } = how;
+  const { lean = 0, nod = 0, up = 0, arms = ARMS.folded, nailed, jaws = 0.2, ruff = 0, eyes = SIGNS.eye, broken } = how;
   const angle = lean * 0.9 + nod;
   const chest = plus(waist, turned([3, -16 - up * 0.4], lean)),
     head = plus(chest, turned([9, -14 - up * 0.6], lean * 1.05 + nod * 0.35));
@@ -208,7 +237,7 @@ export function bust(pen: Pen, light: Pen, waist: P, how: Bust = {}): { head: P;
     );
   }
   collar(pen, chest, lean, ruff);
-  crown(pen, head, angle);
+  crown(pen, head, angle, broken);
   face(pen, light, head, angle, jaws, eyes);
   arm(pen, true, plus(chest, turned([-1, 4], lean)), arms[0], nailed?.[0]);
   return { head, angle };

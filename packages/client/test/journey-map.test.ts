@@ -346,6 +346,7 @@ it.each<[string, Leg, boolean, boolean]>([
   ['de noche por el camino', Leg.Road, true, false],
   ['en el paso, antes de la última noche', Leg.Pass, false, false],
   ['en la última noche', Leg.LastNight, true, false],
+  ['cuando vuelve la Reina', Leg.Return, true, false],
 ])('quien entra %s', (_, leg, night, comes) => {
   const { hud, w, see, alarm, tell } = table();
   Object.assign(w, { leg, night });

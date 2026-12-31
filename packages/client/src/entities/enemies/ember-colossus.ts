@@ -29,7 +29,7 @@ function fumes(fx: Fx, x: number, y: number, strain: number): void {
 const slag = (fx: Fx, x: number, y: number): void => fx.puff(x, y - 40, ASH, 3, 60, 90);
 
 /** In each phase it walks in its own way, and always with the same weight: in its clips it falls twice in each turn. */
-const WALKS = { state: ['walk', 'flow', 'burn'], from: 5, every: 18 } as const;
+const WALKS = { states: ['walk', 'flow', 'burn'], from: 5, every: 18 } as const;
 
 export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> = {
   clips: {
@@ -87,15 +87,17 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
   alarms: { gape: true, lunge: true, reach: true },
   light: { radius: 90, color: 0xffa050, night: 0.7, halo: 0.16, up: 40 },
   feet: 14,
-  treads: {
-    ...WALKS,
-    show(fx, x, y) {
-      fx.jolt(1.4);
-      fx.puff(x - 30, y + 14, DUST, 3, 34, 60);
-      fx.puff(x + 26, y + 14, DUST, 3, 34, 60);
+  treads: [
+    {
+      ...WALKS,
+      show(fx, x, y) {
+        fx.jolt(1.4);
+        fx.puff(x - 30, y + 14, DUST, 3, 34, 60);
+        fx.puff(x + 26, y + 14, DUST, 3, 34, 60);
+      },
+      sound: 'emberStep',
     },
-    sound: 'emberStep',
-  },
+  ],
   vigour: {
     dims: 72,
     keeps: 0xff0000,

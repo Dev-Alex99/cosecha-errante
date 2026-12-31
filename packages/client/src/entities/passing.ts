@@ -59,6 +59,13 @@ export const pass = {
     sound: 'lieDown',
     beast: 'sigh',
   },
+  /** The light goes out: somebody has got in front of the sun. */
+  darkens: {
+    show: (fx) => fx.jolt(5),
+    clip: null,
+    sound: 'sunShuts',
+    beast: 'pain',
+  },
   /** What the light does to whoever it reaches. It dies as always, and that already sounds. */
   sunned: {
     show(fx, x, y) {
@@ -85,12 +92,16 @@ export const PASS_NEWS = {
   lastOfAll: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
   opens: ['El paso se abre, y la bestia recobra fuerzas', OPENS, '¡Amanece!'],
   village: RESTS_NEWS,
+  /** When the light of the last false dawn goes out. */
+  shut: ['Algo ha tapado el sol', 2.2],
   won: WON_NEWS,
 } as const satisfies Record<string, News>;
 
 /** What has changed of where the journey is, between two snapshots of a game that is being played. `last`: beyond the next pass there is nothing. */
 export function passedBetween(a: Snapshot, b: Snapshot, last = false): { act: Act; news: News } | null {
   if (a.leg === Leg.LastNight && b.leg === Leg.Descent) return { act: pass.opens, news: PASS_NEWS.opens };
+  // As if it was over: it is not, but nobody knows yet.
+  if (a.leg === Leg.LastNight && b.leg === Leg.Return) return { act: pass.opens, news: PASS_NEWS.won };
   if (a.leg === Leg.Descent && b.leg === Leg.Village) return { act: pass.liesDown, news: PASS_NEWS.village };
   if (a.leg === Leg.Road && b.leg === Leg.Pass)
     return { act: pass.arrive, news: b.night ? PASS_NEWS.byNight : PASS_NEWS.byDay };

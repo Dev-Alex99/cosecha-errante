@@ -1,5 +1,5 @@
 import type { Container, Sprite } from 'pixi.js';
-import { ARENA_RX, Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { ARENA_RX, Leg, Phase, TICK_RATE, isLastNight, type Snapshot } from '@ce/shared';
 import { isUnderShell } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import { CARVED, CARVED_UP, CRAGS, GATE, GILT, PASS_CLIPS, SUNRISE } from '../entities/gate.ts';
@@ -29,6 +29,8 @@ export class Pass {
   private leg: Leg | null = null;
   /** Seconds since the sun started to come up. */
   private light = 0;
+  /** How much of its light was gone in the last frame. */
+  private shut = 0;
   private readonly scene: Scene;
   /** For whoever asked for less motion: the light of the dawn appears where it is, and no petals fly. */
   private readonly calm: boolean;
@@ -59,9 +61,9 @@ export class Pass {
 
   /**
    * `ahead`: how far the land still has to go until the beast is there. Less than 0 once it has left it behind. `light`:
-   * seconds since the sun started to come up there, or 0 if it has not.
+   * seconds since the sun started to come up there, or 0 if it has not. `shut`: how much of it is gone again.
    */
-  draw(dt: number, now: Snapshot | null, ahead: number, light: number): void {
+  draw(dt: number, now: Snapshot | null, ahead: number, light: number, shut = 0): void {
     const { stance } = this,
       { lights, time } = this.scene;
     const near = now !== null && Math.abs(ahead) < SEEN - CRAGS[0][0];
@@ -71,19 +73,28 @@ export class Pass {
       sprite.visible = near && this.dressed && Math.abs(sprite.x) < SEEN;
     }
     if (this.leg === Leg.Pass && now?.leg === Leg.LastNight) this.rumble();
-    if (this.leg === Leg.LastNight && now?.leg === Leg.Descent && light > 0 && light < 1) this.open(ahead);
+    if (this.leg === Leg.LastNight && (now?.leg === Leg.Descent || now?.leg === Leg.Return) && light > 0 && light < 1)
+      this.open(ahead);
+    if (shut > 0 && this.shut === 0) this.rumble();
+    this.shut = shut;
     this.light = light;
     this.leg = now?.leg ?? null;
     stance.time = time;
     this.drawGates(near, ahead, light);
-    this.drawEyes(now !== null && now.phase === Phase.Playing && now.leg === Leg.LastNight, ahead);
+    this.drawEyes(now !== null && now.phase === Phase.Playing && isLastNight(now.leg) && light === 0, ahead);
     const part = Math.min(1, Math.max(0, (light - SUNRISE.from) / SUNRISE.lasts));
     if (!near || part === 0) return;
-    this.sun.radius = lerp(SUNRISE.radius[0], SUNRISE.radius[1], this.calm ? 1 : part);
+    this.sun.radius = lerp(SUNRISE.radius[0], SUNRISE.radius[1], (this.calm ? 1 : part) * (1 - shut));
     const [from, lasts] = SUNRISE.fades,
       left = 1 - Math.max(0, light - from) / lasts;
     if (left > 0)
-      lights.add(SUNRISE.at.x + ahead, SUNRISE.at.y, this.sun, 1, Math.min(1, part * (this.calm ? 1 : 3), left));
+      lights.add(
+        SUNRISE.at.x + ahead,
+        SUNRISE.at.y,
+        this.sun,
+        1,
+        Math.min(1, part * (this.calm ? 1 : 3), left) * (1 - shut),
+      );
     if (!this.calm && light < SUNRISE.petalsUntil) this.throwPetals(dt);
   }
 
@@ -99,7 +110,7 @@ export class Pass {
 
   /** The light of its dawn is still coming in. */
   get dawns(): boolean {
-    return this.light > 0 && this.light < SUNRISE.fades[0] + SUNRISE.fades[1];
+    return this.light > 0 && this.shut === 0 && this.light < SUNRISE.fades[0] + SUNRISE.fades[1];
   }
 
   private drawGates(near: boolean, ahead: number, light: number): void {

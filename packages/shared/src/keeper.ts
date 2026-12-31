@@ -23,11 +23,10 @@ export class Keeper {
 
   /** After each tick. Null if there is nothing new to write. */
   after(w: World): Saved | null {
-    if (w !== this.world) this.follow(w);
+    const now = { leg: w.leg, levels: levelsOf(w), wasOver: isOver(w) };
+    if (w !== this.world) Object.assign(this, now, { world: w, last: null });
     const { leg, levels, wasOver } = this;
-    this.leg = w.leg;
-    this.levels = levelsOf(w);
-    this.wasOver = isOver(w);
+    Object.assign(this, now);
     if (this.wasOver) return wasOver ? null : savedOf(w);
     if (w.phase !== Phase.Playing) return null;
     if (!isStop(w)) {
@@ -43,13 +42,5 @@ export class Keeper {
   /** Everybody has gone. Null if that loses nothing that could be written. */
   atTheEnd(w: World): Saved | null {
     return w.phase === Phase.Playing && isStop(w) ? savedOf(w) : null;
-  }
-
-  private follow(w: World): void {
-    this.world = w;
-    this.leg = w.leg;
-    this.levels = levelsOf(w);
-    this.wasOver = isOver(w);
-    this.last = null;
   }
 }

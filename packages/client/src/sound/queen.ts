@@ -169,7 +169,7 @@ export const OF_THE_QUEEN = {
   queenGape: {
     ...HERS,
     group: 'warnings',
-    gain: 0,
+    gain: 3.5,
     seconds: 0.8,
     priority: 5,
     distance: { full: 260, half: 300 },

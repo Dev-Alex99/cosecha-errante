@@ -25,6 +25,8 @@ export interface Ask {
   dy?: number;
   /** The blow it warns of is for whoever listens. */
   aimed?: boolean;
+  /** It is for everybody: no less for whoever listens than for the rest. */
+  shared?: boolean;
   /** Who makes it, by its number. It does not start again while it lasts, and `leave` cuts it. */
   maker?: number;
   /** Seconds ago that it should have started. It ends when it would have ended. */
@@ -98,7 +100,7 @@ export class Voices {
 
   /** Null if whoever makes it is already making it. */
   ask(name: SoundName, sound: Sound, now: number, ask: Ask = {}): Answer | null {
-    const { dx = 0, dy = 0, aimed = false, maker, late = 0 } = ask;
+    const { dx = 0, dy = 0, aimed = false, shared = false, maker, late = 0 } = ask;
     const refuse = (refused: Refusal): Answer => ({ voice: null, refused, cut: [] });
     this.sounding = this.sounding.filter(({ until }) => until > now);
     if (maker !== undefined && this.sounding.some((one) => one.maker === maker && one.name === name)) return null;
@@ -120,7 +122,7 @@ export class Voices {
     const { full, half } = sound.distance ?? { full: 0, half: 1 };
     let db = sound.gain;
     // Of an enemy, and not of the game: somebody else has to dodge it.
-    const foreign = maker !== undefined && sound.group === 'warnings' && !aimed;
+    const foreign = maker !== undefined && sound.group === 'warnings' && !aimed && !shared;
     if (aimed) db += AIMED;
     if (foreign) db += NOT_AIMED;
     if (sound.priority < VARIATION.below) db += this.between(VARIATION.from, VARIATION.to);

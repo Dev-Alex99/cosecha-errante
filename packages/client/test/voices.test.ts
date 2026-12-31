@@ -121,7 +121,11 @@ describe('los avisos', () => {
     expect([dbOf(mine), dbOf(other)].map(Math.round)).toEqual([4, -6]);
     // What an enemy does that is no warning is heard whole.
     expect(dbOf(heard({ distance: null }, 0, near, 'tickBite'))).toBeCloseTo(0);
-    // One that no enemy makes is for everybody.
+    // Against the heart, it is for everybody.
+    const all = heard({ ...WARNING, distance: null }, 0, { ...near, maker: 9, shared: true });
+    expect(all).toMatchObject({ aimed: false, ducks: 'soft' });
+    expect(dbOf(all)).toBeCloseTo(0);
+    // As the one that no enemy makes.
     expect(dbOf(heard({ ...WARNING, distance: null }))).toBeCloseTo(0);
   });
 

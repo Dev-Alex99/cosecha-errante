@@ -7,7 +7,7 @@ import { SAMPLE_RATE } from './synth.ts';
 import { Voices, type Ask, type Refusal, type Voice } from './voices.ts';
 
 /** Where something happens and what is known about it. Without a place, it is heard as if it were here. */
-export interface From extends Pick<Ask, 'aimed' | 'maker' | 'late'> {
+export interface From extends Pick<Ask, 'aimed' | 'shared' | 'maker' | 'late'> {
   x?: number;
   y?: number;
 }
@@ -86,7 +86,7 @@ export class Player {
     this.y = y;
   }
 
-  play(cue: Cue, { x = this.x, y = this.y, aimed, maker, late }: From): void {
+  play(cue: Cue, { x = this.x, y = this.y, aimed, shared, maker, late }: From): void {
     const { library, ctx, mixer } = this;
     if (!ctx || cue === 'silent' || cue === 'missing') return;
     const sound = library.soundOf(cue);
@@ -94,7 +94,7 @@ export class Player {
       this.onHeard({ what: 'refused', name: cue, why: sound ? 'loading' : 'unmade' });
       return;
     }
-    const answer = this.voices.ask(cue, sound, now(), { dx: x - this.x, dy: y - this.y, aimed, maker, late });
+    const answer = this.voices.ask(cue, sound, now(), { dx: x - this.x, dy: y - this.y, aimed, shared, maker, late });
     if (!answer) return;
     const { voice, refused, cut } = answer;
     for (const id of cut) this.stop(id);

@@ -48,7 +48,7 @@ Al llegar la frontera a donde está el jugador, uno sale y otro entra en 4 s, y 
 
 Los números viven en `sound/mixer.ts` y `sound/voices.ts`.
 
-- **Un aviso contra quien escucha manda.** Suena 4 dB más alto, baja los efectos 8 dB y entra aunque no queden voces. Si va contra otro, suena 6 dB más bajo y no baja nada.
+- **Un aviso contra quien escucha manda.** Suena 4 dB más alto, baja los efectos 8 dB y entra aunque no queden voces. Si va contra otro, suena 6 dB más bajo y no baja nada. Si va contra el corazón (`alarms`, en la ficha del enemigo), es de todos: suena tal cual, y baja la música.
 - **Un sonido fuerte** (`ducks`) baja música y ambiente 3,5 o 7 dB, nunca los efectos.
 - **Caben 24 voces.** Si no hay sitio cae la de menos prioridad.
 - **Nada se repite igual:** varias tomas, nunca la misma dos veces seguidas, con el tono y el volumen algo cambiados. Una melodía no cambia de tono.

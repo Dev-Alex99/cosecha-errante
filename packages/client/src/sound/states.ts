@@ -181,6 +181,8 @@ export class StateSounds {
         y: e.y,
         maker: e.id,
         aimed: victimOf(e, state, b)?.id === me,
+        // Against the heart: nobody else is going to deal with it.
+        shared: ENEMY_CARDS[e.kind].alarms?.[state],
         // The end of a warning is the blow, so it must end on time.
         late: timed && age > LATE ? age * DT : 0,
       });

@@ -1,3 +1,6 @@
+import { Difficulty, type RunState } from '@ce/shared';
+import { DIFFICULTIES } from './difficulty.ts';
+import type { Hud } from './hud.ts';
 import { $, mark, openDialog } from './page.ts';
 import { isKey } from './input.ts';
 
@@ -12,15 +15,26 @@ export interface PauseParts {
   onChange: () => void;
 }
 
-/** `ifYouGo`: what whoever plays alone leaves behind. Null in a room. */
-export function pauseText(difficulty: string, ifYouGo: string | null, code: string, connected: boolean): string {
-  const at = `Dificultad ${difficulty.toLowerCase()}`;
-  if (ifYouGo !== null) return `${at}.\nLa partida te espera. ${ifYouGo}`;
-  return `Sala ${code} · ${at}.\n${
-    connected
-      ? 'Mientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.'
-      : 'Sin conexión no se puede avisar a la sala: si sales, tu sitio puede tardar en quedar libre.'
-  }`;
+/** What it says. `village`: what whoever plays alone leaves behind, and how to come back to it. */
+export function tellPause(
+  map: Hud['map'],
+  run: RunState | null,
+  code: string,
+  village: { readonly ifYouGo: string; readonly wayBack: string },
+  isAlone: boolean,
+  connected: boolean,
+): void {
+  map?.copy($('#pauseMap'));
+  const at = `Dificultad ${DIFFICULTIES[run?.difficulty ?? Difficulty.Normal].name.toLowerCase()}`;
+  const warning = connected
+    ? 'Mientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.'
+    : 'Sin conexión no se puede avisar a la sala: si sales, tu sitio puede tardar en quedar libre.';
+  $('#pauseTitle').textContent = isAlone ? 'Pausa' : 'La partida sigue';
+  $('#pauseText').textContent = isAlone
+    ? `${at}.\nLa partida te espera. ${village.ifYouGo}`
+    : `Sala ${code} · ${at}.\n${warning}`;
+  $('#pauseVillage').textContent = village.wayBack;
+  $('#pauseVillage').hidden = village.wayBack === '';
 }
 
 /** The menu over a game. Without a mouse it is all within reach: a dialog keeps the focus inside and then gives it back. */

@@ -165,6 +165,11 @@ export const SOUND_NAMES = [
   'plank',
   'hammer',
   'built',
+  'treeGrows',
+  'dayBlooms',
+  'dayWithers',
+  'treeBlooms',
+  'treeSprouts',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

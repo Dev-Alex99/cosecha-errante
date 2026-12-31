@@ -194,6 +194,11 @@ export class Live {
     );
   }
 
+  /** What grows is whole from the start: a key does what it says, and does not only complete it. */
+  calm(): Promise<void> {
+    return this.page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  }
+
   /** What "Duplicate tab" does: another page at the same address that believes it has the same seat. */
   async duplicate(): Promise<Page> {
     const opened = once(this.page as unknown as EventTarget, 'popup') as Promise<Page[]>;

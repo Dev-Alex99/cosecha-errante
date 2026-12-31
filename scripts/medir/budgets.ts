@@ -94,6 +94,7 @@ export const BUDGETS = {
   'part:room': { label: 'código de la sala', unit: 'kB', max: 4, ci: 4 },
   /** From #154. What there is to read or to move in the menu and in the pause: until it arrives they are windows. */
   'part:pages': { label: 'código de las páginas del menú', unit: 'kB', max: 3, ci: 3 },
+  'part:end': { label: 'código del final del viaje', unit: 'kB', max: 8, ci: 8 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
   /** It was 2: from #204 it brings also what is said there, and warns of the assaults. */

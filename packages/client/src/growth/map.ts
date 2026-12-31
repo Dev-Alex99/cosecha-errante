@@ -10,7 +10,22 @@ import {
   type Snapshot,
   type Village,
 } from '@ce/shared';
-import { MAP, WALKS, journey, landAt, peopled, villageAt, walked, type Rebuilt } from './journey.ts';
+import {
+  FLOORS,
+  HILL,
+  MAP,
+  SCENES,
+  WALKS,
+  boss,
+  hill,
+  journey,
+  landAt,
+  peopled,
+  village,
+  villageAt,
+  walked,
+  type Rebuilt,
+} from './journey.ts';
 import type { Growth } from './brush.ts';
 import { CORNER, Living, adorn, isCalm, still } from './living.ts';
 import { walker } from './pieces.ts';
@@ -32,7 +47,7 @@ const GROWS = 0.9,
   GOES = 0.4;
 
 /** Only what can be rebuilt today counts. */
-function rebuilt({ works }: Village): Rebuilt {
+function rebuiltOf({ works }: Village): Rebuilt {
   const all = Object.values(BUILDINGS).reduce((sum, { levels }) => sum + levels.length, 0),
     done = Object.values(works).reduce((sum, { level }) => sum + level, 0);
   return done === 0 ? 'ruins' : done < all ? 'half' : 'whole';
@@ -55,10 +70,15 @@ const namesOf = (lands: readonly BiomeId[], stretch: number): HTMLElement => {
 
 /** Whoever guarded the pass has fallen once the beast goes down to the village. */
 const pictureOf = (where: Where): Growth =>
-  journey(where.lands, where.stretch + Number(isStop(where)), rebuilt(where.village));
+  journey(where.lands, where.stretch + Number(isStop(where)), rebuiltOf(where.village));
+
+/** What the end of the journey is drawn with: see apart.ts. */
+const PIECES = { FLOORS, HILL, MAP, SCENES, boss, hill, village, rebuiltOf };
+export type Pieces = typeof PIECES;
 
 /** The map of the journey, with the beast on it. Its names are text of the page. */
 export class JourneyMap {
+  readonly pieces = PIECES;
   private growing: Living[] = [];
   private timer = 0;
   /** What is seen in it: those lands, and the beast there. */

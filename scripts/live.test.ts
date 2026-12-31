@@ -21,6 +21,7 @@ const PARTS = [
   'choices',
   'village',
   'dawn',
+  'ending',
 ];
 for (const name of PARTS) await import(`./live/${name}.ts`);
 

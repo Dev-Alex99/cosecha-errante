@@ -161,8 +161,8 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await expect.poll(live.tick).toBeGreaterThan(tick + 15);
     await page.keyboard.up('KeyD');
     expect([me.mover.x, me.absent]).toEqual([x, false]);
-    // The game ends meanwhile: the results take the place of the menu, and of the volume over it or over the game.
-    const { host } = manager.rooms.get(code)!;
+    // The game ends meanwhile: the results take the place of whatever menu is open.
+    await live.calm();
     for (const open of [
       async () => {
         await page.click('#pauseVolume');
@@ -175,10 +175,9 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     ]) {
       const expected = await open();
       expect((await page.evaluate(readMenus)).open.toSorted()).toEqual(expected);
-      for (const p of host.world.players.values()) p.kills = p.id === 0 ? 1 : 300;
-      host.world.hurtBeast(9999);
+      manager.rooms.get(code)!.host.world.hurtBeast(9999);
       await expect.poll(() => page.evaluate(readMenus)).toEqual({ open: ['lobby'], focus: 'go' });
-      expect(await page.$eval('#lobbyText', (el) => el.textContent)).toMatch(/: 1 baja\n.+: 300 bajas$/);
+      expect(await page.$eval('#lobbyText', (el) => el.textContent)).toMatch(/^Llegaron a la etapa 1 de 3/);
       await page.keyboard.press('Enter');
       await page.waitForSelector('#lobby:not([open])');
       expect((await page.evaluate(readMenus)).open).toEqual([]);
@@ -325,6 +324,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
       };
       await page.waitForSelector('#lobby:not([open])');
       await choose();
+      await live.calm();
       await on(({ world }) => world.hurtBeast(9999));
       await page.waitForSelector('#lobby[open]');
       await keyboard.press('Enter');

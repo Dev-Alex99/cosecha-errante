@@ -163,9 +163,10 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     await page.click('#go');
     await expect.poll(room).toMatchObject({ open: false, grown: false, grows: false, hud: true });
     await expect.poll(() => scaleOf(page)).toBeCloseTo(gameScale(1280, 720, 1));
-    // How it ended is told in a window, over the game.
+    // How it ended takes its place, with its own tree: nothing of the room is left, and nobody plays under it.
     manager.rooms.get(code)!.host.world.hurtBeast(9999);
-    await expect.poll(room).toMatchObject({ open: true, grown: false, grows: false, seats: [], hud: true });
+    await expect.poll(room).toEqual({ open: true, grown: false, seats: [], flowers: 0, grows: true, hud: false });
+    expect(await page.$eval('#lobby', (box) => box.classList.contains('told'))).toBe(true);
   });
 
   it('when somebody in the middle leaves, each one keeps their own flower, and it is said who it was', async ({

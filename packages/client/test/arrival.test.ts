@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Biome, type BiomeId } from '@ce/shared';
-import { FRAME, walking } from './walk.ts';
+import { FRAME, STILL, walking } from './walk.ts';
 import type { FrameData } from '../src/render/moment.ts';
 
 const { Forest, Volcano, Ice } = Biome;
@@ -12,7 +12,7 @@ function entering(ready: BiomeId[]) {
   /** `rests`: the beast lies at a village. */
   const frame = (biome: BiomeId | null, { rests = false, anew = false } = {}) => {
     scene.time += DT;
-    const f = biome === null ? null : ({ biome, b: { players: [] } } as unknown as FrameData);
+    const f = biome === null ? null : ({ biome, ...STILL } as unknown as FrameData);
     scenery.draw(rests ? 0 : DT, f, rests ? 0 : 1, anew, FRAME, Infinity);
     const { crossing } = scenery.lands!;
     return { land: crossing.behind, says: scenery.begins, crosses: scenery.crosses, dark: scenery.dark };

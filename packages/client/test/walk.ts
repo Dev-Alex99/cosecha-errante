@@ -10,6 +10,10 @@ import { packedClips } from './packed.ts';
 
 export const FRAME = { x: 0, y: 0, width: 640, height: 360 };
 
+const still = { tick: 0, players: [] };
+/** A moment in which nothing happens. */
+export const STILL = { a: still, b: still, t: 1 };
+
 /** A scenery with every biome ready, and what it does while the beast walks. */
 export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
   const packed = packedClips(new TextureSource({ width: 2048, height: 2048 }));
@@ -39,11 +43,9 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
   } as unknown as Countries;
   const scenery = new Scenery(scene, ground);
   scenery.lands = new Lands(scene, scenery.grounds, countries, terrain);
-  const still = { tick: 0, players: [] },
-    at = { a: still, b: still, t: 1 };
   const go = (biome: BiomeId, frames: number, unseen = false): boolean[] =>
     Array.from({ length: frames }, () => {
-      scenery.draw(1 / 30, { biome, ...at } as unknown as FrameData, 1, unseen, FRAME, Infinity);
+      scenery.draw(1 / 30, { biome, ...STILL } as unknown as FrameData, 1, unseen, FRAME, Infinity);
       return scenery.begins;
     });
   return { scene, scenery, ground, planes, surfaces, asked, go };

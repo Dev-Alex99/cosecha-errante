@@ -37,6 +37,7 @@ describe('lo que dice el servidor de la travesía', () => {
     iced: [0, 0, 0],
     dimmed: [],
     luck: false,
+    resumes: false,
     village: RUINS,
     players: [],
   });
@@ -169,6 +170,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       iced: [0, 0, 0],
       dimmed: [],
       luck: false,
+      resumes: false,
       village: RUINS,
       players: [{ id: 0, upgrades, offer: [], vote: null, ready: false, kills: null }],
     });

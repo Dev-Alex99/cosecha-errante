@@ -400,6 +400,7 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
       iced: [0, 0, 0],
       dimmed: [],
       luck: false,
+      resumes: false,
       village: RUINS,
       players: [
         { id: 1, upgrades: other as never, offer: [], vote: null, ready: false, kills: null },

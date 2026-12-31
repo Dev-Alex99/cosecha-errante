@@ -173,6 +173,38 @@ label input {
   text-transform: uppercase;
   letter-spacing: 0.25em;
 }
+/* Those where this browser has played. */
+#villages {
+  display: grid;
+  gap: 0.55rem;
+}
+#villages:empty {
+  display: none;
+}
+#villages button {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.4em 0.9em;
+  text-align: left;
+}
+#villages b {
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+#villages small {
+  font-size: 0.85em;
+  color: var(--dim);
+}
+#anew {
+  width: 100%;
+  margin-top: 0.8rem;
+}
+/* To copy it. */
+#lobbyText,
+.code {
+  user-select: text;
+  -webkit-user-select: text;
+}
 #status:empty,
 .connection:empty {
   display: none;
@@ -1253,6 +1285,12 @@ input[type='range'] {
   /* The room is for what the cards say. */
   #below:has(#cards:not([hidden])) #store.full {
     max-width: 11rem;
+  }
+}
+/* Whoever has a village already knows what this is. */
+@media (max-height: 560px) {
+  #menu:has(#villages > *) .lead {
+    display: none;
   }
 }
 @media (max-width: 760px) {

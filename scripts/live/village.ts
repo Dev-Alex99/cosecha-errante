@@ -1,0 +1,155 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Page } from 'puppeteer-core';
+import { afterAll, beforeAll, describe, test } from 'vitest';
+import type { Game } from '../../packages/client/src/game.ts';
+import { villagesIn } from '../../packages/server/src/villages.ts';
+import { Biome, Leg, Phase, STOP, Upgrade, type GameHost, type World } from '../../packages/shared/src/index.ts';
+import type { OpenBrowser } from '../ver/browser.ts';
+import { Live, loaded } from '../ver/live.ts';
+import { sharedBrowser, sharedClient } from '../ver/shared.ts';
+
+// Going away from the village and coming back another day, with the real server and the browser that remembers it.
+
+const DIR = resolve(import.meta.dirname, '../../.verify');
+let opened: OpenBrowser, dist: string;
+beforeAll(async () => {
+  dist = await sharedClient();
+  opened = await sharedBrowser();
+}, 60_000);
+afterAll(() => opened.close());
+
+const it = test.extend<{ live: Live }>({
+  live: async ({ onTestFinished }, use) => {
+    const folder = mkdtempSync(`${DIR}/pueblos-`);
+    const villages = villagesIn(folder, () => {});
+    const live = new Live(opened.browser, dist, villages);
+    onTestFinished(async () => {
+      await live.close();
+      await villages.settled();
+      rmSync(folder, { recursive: true, force: true });
+    });
+    await live.open();
+    await use(live);
+  },
+});
+
+/** The last thing before the beast lies down, in the first stretch. */
+const NEARLY = { leg: Leg.Descent, clock: STOP.arrives - 2, enemies: [], food: 90 };
+const text = (page: Page, sel: string): Promise<string> => page.$eval(sel, (el) => el.textContent);
+const lobby = (page: Page): Promise<unknown> => page.waitForSelector('#lobby[open]');
+
+describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
+  it('a room gets a code at the village, and the menu goes back to it, in the same seat', async ({ expect, live }) => {
+    const { page } = live;
+    const { code: room, world } = await live.play(1);
+    Object.assign(world, { ...NEARLY, village: { ...world.village, relics: [Biome.Forest] } });
+    world.players.get(0)!.upgrades = [Upgrade.HeavyPulp];
+    await expect
+      .poll(() => text(page, '#banner'))
+      .toMatch(/Su pueblo se guarda: con el código [A-Z2-9]{4}\u2060-\u2060[A-Z2-9]{4}/);
+    await page.keyboard.press('Escape');
+    const says = await text(page, '#pauseVillage');
+    const code = /pueblo=([A-Z2-9]{8})$/.exec(says)![1];
+    expect(says).toContain(`${code.slice(0, 4)}-${code.slice(4)}`);
+    await page.click('#pauseLeave');
+    await page.waitForSelector('#villages button');
+    expect(await text(page, '#villages')).toMatch(/sigue en la etapa 2 · 0 obras · hoy/);
+    // The other one goes away too, and nothing is left but the file.
+    live.manager.shutdown();
+    live.manager['closing'] = false;
+    expect(live.manager.rooms.size).toBe(0);
+
+    await loaded(page);
+    await page.click('#villages button');
+    await lobby(page);
+    expect(await text(page, '#go')).toBe('Seguir el viaje');
+    expect(await text(page, '#lobbyText')).toContain('Quedan 2 etapas');
+    expect(await page.$eval('#difficulty', (el) => (el as HTMLFieldSetElement).disabled)).toBe(true);
+    await page.click('#go');
+    await page.waitForSelector('#lobby:not([open])');
+    const [again] = live.manager.rooms.values();
+    expect(again.code).not.toBe(room);
+    expect(again.host.world).toMatchObject({ phase: Phase.Playing, leg: Leg.Village });
+    expect(again.host.world.players.get(0)!.upgrades).toEqual([Upgrade.HeavyPulp]);
+  });
+
+  it('a link opens it in a browser that had never been there, and one that does not exist is told', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live;
+    const { world } = await live.play(0);
+    Object.assign(world, { ...NEARLY, village: { ...world.village, relics: [Biome.Forest] } });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ce:villages'))).toContain('code');
+    const link = await page.evaluate(() => {
+      const [{ code }] = JSON.parse(localStorage.getItem('ce:villages')!) as [{ code: string }];
+      localStorage.clear();
+      sessionStorage.clear();
+      return `${location.origin}/?pueblo=${code}`;
+    });
+    await page.goto(link);
+    await loaded(page);
+    await page.click('#join');
+    // It is still open, so it is the same one.
+    await expect.poll(live.tick).toBeGreaterThan(0);
+    expect(live.manager.rooms.size).toBe(1);
+
+    await page.goto(link.replace(/\w{8}$/, 'ZZZZ-ZZZZ'));
+    await loaded(page);
+    await page.evaluate(() => {
+      const known = { code: 'ZZZZZZZZ', seat: 0, at: Date.now(), levels: 0, next: null };
+      localStorage.setItem('ce:villages', JSON.stringify([known]));
+    });
+    await page.click('#join');
+    await expect.poll(() => text(page, '#error')).toContain('No hay ningún pueblo con ese código');
+    expect(await page.$('#villages button')).toBeNull();
+  });
+
+  it('alone, the browser keeps it: going away is not losing it, and another journey starts with the same village', async ({
+    expect,
+    live: { page },
+  }) => {
+    const enter = async (): Promise<void> => {
+      await page.waitForSelector('#solo:not(:disabled)');
+      await page.click('#solo');
+      await lobby(page);
+    };
+    const go = async (): Promise<void> => {
+      await page.click('#go');
+      await page.waitForSelector('#lobby:not([open])');
+    };
+    const read = () =>
+      page.evaluate(() => {
+        const { host } = (window.__ce!.game as unknown as Game)['link'] as unknown as { host: GameHost };
+        const { leg, stretch, day, village } = host.world;
+        return { leg, stretch, day, relics: village.relics.length };
+      });
+    const set = (change: Partial<World>): Promise<void> =>
+      page.evaluate((what) => {
+        const { host } = (window.__ce!.game as unknown as Game)['link'] as unknown as { host: GameHost };
+        Object.assign(host.world, what);
+      }, change);
+    await enter();
+    expect(await page.$eval('#anew', (el) => (el as HTMLElement).hidden)).toBe(true);
+    await go();
+    await set({ ...NEARLY, day: 4, village: { v: 1, relics: [Biome.Forest], works: {} } });
+    await expect.poll(async () => (await read()).leg).toBe(Leg.Village);
+    await page.reload();
+    await loaded(page);
+    await enter();
+    expect(await text(page, '#lobbyTitle')).toBe('Tu viaje te espera');
+    await go();
+    expect(await read()).toMatchObject({ leg: Leg.Village, day: 4, relics: 1 });
+    await page.keyboard.press('Escape');
+    expect(await text(page, '#pauseText')).toContain('otro día sigues desde el último pueblo');
+    await page.click('#pauseLeave');
+    await page.waitForSelector('#menu:not([hidden])');
+    await loaded(page);
+    await enter();
+    await page.click('#anew');
+    await expect.poll(() => text(page, '#go')).toBe('Zarpar');
+    await go();
+    expect(await read()).toEqual({ leg: Leg.Road, stretch: 0, day: 1, relics: 1 });
+  });
+});

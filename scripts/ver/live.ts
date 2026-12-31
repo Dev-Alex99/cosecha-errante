@@ -6,6 +6,7 @@ import type { Browser, BrowserContext, Page } from 'puppeteer-core';
 import { RETRIES } from '../../packages/client/src/download.ts';
 import { createGameServer, type GameServer } from '../../packages/server/src/http.ts';
 import { RoomManager, startClock } from '../../packages/server/src/rooms.ts';
+import { NO_VILLAGES } from '../../packages/server/src/villages.ts';
 import {
   SEAT_GRACE_MS,
   encodeCommand,
@@ -35,7 +36,7 @@ export const portOf = (s: { address(): AddressInfo | string | null }): number =>
 export class Live {
   /** How far ahead of the real one the clock of the rooms is: see `later`. */
   private ahead = 0;
-  readonly manager = new RoomManager(() => Date.now() + this.ahead);
+  readonly manager: RoomManager;
   readonly server: GameServer;
   context!: BrowserContext;
   page!: Page;
@@ -67,8 +68,10 @@ export class Live {
     for (const s of [near, far]) s.on('error', () => {});
   });
 
-  constructor(browser: Browser, dist: string) {
+  /** `villages`: where those of the groups are kept, for whoever wants to come back another day. */
+  constructor(browser: Browser, dist: string, villages = NO_VILLAGES) {
     this.browser = browser;
+    this.manager = new RoomManager(() => Date.now() + this.ahead, undefined, undefined, villages);
     this.server = createGameServer(this.manager, dist);
   }
 

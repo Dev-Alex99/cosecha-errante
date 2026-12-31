@@ -84,7 +84,7 @@ export function journeyOf(w: World): Journey | null {
     choice: [...w.choice],
     stock: [...w.stock],
     plots: w.plots.map((plot) => ({ ...plot })),
-    players: w.travellers.map(({ id, hp, upgrades, offer }) => ({ id, hp, upgrades, offer: [...offer] })),
+    players: w.travellers().map(({ id, hp, upgrades, offer }) => ({ id, hp, upgrades, offer: [...offer] })),
   };
 }
 

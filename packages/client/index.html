@@ -69,10 +69,11 @@
         </div>
         <div class="row join">
           <label
-            >Código <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+            >Código <input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"
           /></label>
           <button type="submit" id="join">Unirse</button>
         </div>
+        <div id="villages" role="group" aria-label="Tus pueblos"></div>
         <p id="status" role="status"></p>
         <p id="error" role="alert"></p>
       </form>
@@ -133,11 +134,13 @@
       <div class="row">
         <button type="button" id="go" autofocus></button><button type="button" id="leave" class="quiet">Salir</button>
       </div>
+      <button type="button" id="anew" class="quiet" hidden>Empezar otro viaje</button>
     </dialog>
     <dialog id="pause" aria-labelledby="pauseTitle" aria-describedby="pauseText">
       <h2 id="pauseTitle"></h2>
       <div id="pauseMap" class="map"></div>
       <p id="pauseText"></p>
+      <p id="pauseVillage" class="code" hidden></p>
       <p id="pauseNotice" class="connection" role="status"></p>
       <form method="dialog">
         <button autofocus>Seguir</button>

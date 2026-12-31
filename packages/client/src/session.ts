@@ -21,6 +21,7 @@ import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { onlyKnownRun } from './known.ts';
+import { OurVillage } from './our-village.ts';
 import { $, OUTDATED, mark } from './page.ts';
 import { setUpPause } from './pause.ts';
 import type { Cast } from './render/cast.ts';
@@ -34,10 +35,13 @@ import { DAWN_LASTS, WON_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
 import { Reserve } from './reserve.ts';
 import { stillAsked } from './upgrades.ts';
+import { forgetVillage } from './villages.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
   full: 'La sala ya tiene 4 jugadores.',
   'not-found': 'No existe ninguna sala con ese código.',
+  'no-village': 'No hay ningún pueblo con ese código. Si nadie lo visita en un año, se pierde.',
+  'strange-village': 'Ese pueblo no se puede abrir ahora, pero no se ha borrado. Prueba más tarde.',
   busy: 'El servidor está lleno. Prueba en unos minutos.',
   'bad-request': 'El servidor no entendió la petición.',
   'room-failed': 'La sala falló. Recarga la página y crea otra.',
@@ -90,6 +94,12 @@ export function openSession(menu: Menu) {
   let untold = false;
   let me = -1,
     code = '';
+  /** The code with which this player asked to come in. */
+  let sought = '';
+  const village = new OurVillage(
+    () => ({ run, me, latest: game?.latest, playing }),
+    (text, seconds) => hud.advise(text, seconds),
+  );
 
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
@@ -140,15 +150,20 @@ export function openSession(menu: Menu) {
               'Intentar de nuevo',
             ]
           : solo
-            ? ['Jugar solo', 'Elige cómo quieres la travesía.', 'Zarpar']
+            ? [
+                run?.resumes ? 'Tu viaje te espera' : 'Jugar solo',
+                `${village.leftBefore}${run?.resumes ? '' : 'Elige cómo quieres la travesía.'}`,
+                run?.resumes ? 'Seguir el viaje' : 'Zarpar',
+              ]
             : [
                 `Sala ${code}`,
-                `Comparte el código o este enlace:\n${new URL(`?sala=${code}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
-                'Zarpar',
+                `${village.leftBefore}Comparte el código o este enlace:\n${new URL(`?sala=${code}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
+                run?.resumes ? 'Seguir el viaje' : 'Zarpar',
               ];
     $('#lobbyTitle').textContent = title;
     $('#lobbyText').textContent = text;
     $('#go').textContent = go;
+    $('#anew').hidden = !(phase === Phase.Lobby && run?.resumes && run.leader === me);
     if (lobby.open) return;
     lobby.showModal();
     mark('open', lobby);
@@ -211,9 +226,10 @@ export function openSession(menu: Menu) {
   /** Who chooses comes with the run, and their name, with the list of players. */
   function showDifficulty(): void {
     if (!run) return;
-    const mine = run.leader === me,
+    const mine = run.leader === me && !run.resumes,
       name = roster.find(({ id }) => id === run?.leader)?.name ?? 'otro jugador';
-    choice.show(run.difficulty, mine, code === '' ? '' : mine ? 'la eliges tú' : `la elige ${name}`);
+    const who = run.resumes ? 'la de este viaje' : code === '' ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
+    choice.show(run.difficulty, mine, who);
   }
 
   /** With `?dificultad=alta`: whoever makes a room, or plays alone, finds it already chosen. */
@@ -235,6 +251,7 @@ export function openSession(menu: Menu) {
     next.journey = journey;
     next.gainOf = choosing?.gainOf ?? null;
     next.onPhase = (phase, falls) => {
+      village.note();
       showLobby(phase, falls);
       showChoices();
     };
@@ -274,7 +291,11 @@ export function openSession(menu: Menu) {
         known = onlyKnownRun(run);
         next.updateRun(run);
         showDifficulty();
-      } else {
+        village.note();
+        if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
+      } else if (m.t === 'village') village.hear(m);
+      else {
+        if (m.reason === 'no-village') forgetVillage(sought);
         const lostSeat = m.reason === 'not-found' && (returning || game);
         // A newer server may give a reason this version does not know, and then reloading is the answer.
         const text = lostSeat ? SEAT_IS_GONE : (ERRORS[m.reason] ?? ERRORS.outdated);
@@ -289,6 +310,7 @@ export function openSession(menu: Menu) {
       else fail('No se pudo conectar con el servidor. Revisa tu red y prueba otra vez.');
     };
     $('#go').onclick = () => link.send({ t: next.latest?.phase === Phase.Lobby ? 'start' : 'restart' });
+    $('#anew').onclick = () => link.send({ t: 'anew' });
     open();
   }
 
@@ -299,12 +321,15 @@ export function openSession(menu: Menu) {
     const alone = current?.waits;
     $('#pauseTitle').textContent = alone ? 'Pausa' : 'La partida sigue';
     $('#pauseText').textContent = alone
-      ? `${difficulty}.\nLa partida te espera. Si sales, se pierde.`
+      ? `${difficulty}.\nLa partida te espera. ${village.ifYouGo}`
       : `Sala ${code} · ${difficulty}.\n${
           connected
             ? 'Mientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.'
             : 'Sin conexión no se puede avisar a la sala: si sales, tu sitio puede tardar en quedar libre.'
         }`;
+    const { wayBack } = village;
+    $('#pauseVillage').textContent = wayBack;
+    $('#pauseVillage').hidden = wayBack === '';
   }
 
   /** While there is one, nothing the player asks for can arrive. The dialogs cover the screen, so they show it too. */
@@ -442,12 +467,17 @@ export function openSession(menu: Menu) {
     online(first: ClientMessage): void {
       const link = new RemoteLink(gamesUrl(location.href, import.meta.env.VITE_SERVIDOR));
       // Browsers freeze the page they leave, with its connection open, in case the player goes back to it.
-      addEventListener('pagehide', () => link.disconnect());
+      addEventListener('pagehide', () => {
+        village.note();
+        link.disconnect();
+      });
+      sought = first.t === 'join' ? first.code : '';
       connect(link, () => link.open(first), first.t === 'resume');
     },
     /** Without a server. */
     alone(link: LocalLink, name: string): void {
       if (import.meta.env.MODE !== 'production') link.guide = tourOf(location.search);
+      addEventListener('pagehide', () => link.putAway());
       connect(link, () => link.open(name));
       askDifficulty(link);
     },

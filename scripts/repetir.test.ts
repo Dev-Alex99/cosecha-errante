@@ -108,20 +108,18 @@ describe('comparing two versions of the code', () => {
     expect(compare(here, other, recording).differences).toEqual([]);
   });
 
-  it('the kills that issue #98 took out of the snapshot do not hide the rest', async () => {
-    const TOLD: Change = [
-      'src/snapshot.ts',
-      '      downed: (f & 1) !== 0,',
-      '      kills: 7,\n      downed: (f & 1) !== 0,',
+  it('the crop that issue #236 added to the lists of units does not hide the rest', async () => {
+    const FEWER: Change[] = [
+      ['src/world.ts', 'iced: number[] = CROPS.map(', 'iced: number[] = CROPS.slice(0, 3).map('],
+      ['src/seeds.ts', '  CROPS.map(({ start }, crop)', '  CROPS.slice(0, 3).map(({ start }, crop)'],
     ];
-    const same = compare(await versionWith('told', TOLD), here, recording);
-    expect([same.differences, same.onlyBase.size, same.ticks]).toEqual([[], 0, play(here, recording).ticks]);
-    const another = await versionWith('told more', TOLD, ['src/world.ts', 'killer.kills++', 'killer.kills += 2']);
+    const same = compare(await versionWith('fewer', ...FEWER), here, recording);
+    expect([same.differences, same.onlyHere.size, same.ticks]).toEqual([[], 0, play(here, recording).ticks]);
+    const another = await versionWith('fewer still', ...FEWER, ['src/world.ts', 'killer.kills++', 'killer.kills += 2']);
     expect(compare(another, here, recording).differences[0].field).toMatch(/^estado\.players\.\d\.kills$/);
-    // Only what the other version no longer says: if this one said it, it would be new.
-    expect([...compare(here, await versionWith('new', TOLD), recording).onlyHere]).toEqual([
-      'snapshot.players.*.kills',
-    ]);
+    // Whoever did not know it had none of it: units of it are a difference.
+    const some = await versionWith('some', ['src/seeds.ts', 'seeds.includes(crop as CropKind) ? start : 0', 'start']);
+    expect(compare(await versionWith('fewest', ...FEWER), some, recording).differences[0].field).toBe('estado.stock.3');
   });
 
   it('a field that only one version has does not hide the rest', async () => {

@@ -111,7 +111,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'llanto-jefe': 'apuntar:-120:-36 usar:3 rafaga:20:120:embercolossus rafaga:20:120:embercolossus',
   'cebolla-despierta':
     'apuntar:300:-2 disparar:600 rafaga:24:60:onion disparar:900 rafaga:24:60:onion disparar:1200 rafaga:24:80:onion',
-  'cebolla-boca': 'elegir:3 apuntar:300:0 interactuar rafaga:24:120:mira rafaga:8:200:todo',
+  'cebolla-boca': 'elegir:3 apuntar:390:0 esperar:4500 interactuar rafaga:24:120:mira interactuar rafaga:16:200:todo',
   reina: 'rafaga:24:250:nestqueen rafaga:24:250:nestqueen rafaga:24:250:nestqueen',
   'reina-vuelve': 'apuntar:-60:-50 disparar:400 rafaga:12:150:todo',
   'reina-furiosa': 'esperar:600 rafaga:12:150:todo',

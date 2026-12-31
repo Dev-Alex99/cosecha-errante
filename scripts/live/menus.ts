@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../../packages/client/src/game.ts';
 import { Btn, Difficulty, EnemyKind, SAP, UPGRADES, type GameHost } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
-import { Live, loaded } from '../ver/live.ts';
+import { Live, loaded, setsOff } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // The windows over a game, with the real server: what they stop, what they say and what they choose.
@@ -303,7 +303,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
       if (where === 'alone') {
         await page.click('#solo');
         await page.waitForSelector('#lobby[open]');
-        await page.click('#go');
+        await setsOff(page);
         // Whoever plays alone has the whole game in the page.
         const host = await page.evaluateHandle(
           () => ((window.__ce!.game as unknown as Game)['link'] as unknown as { host: GameHost }).host,

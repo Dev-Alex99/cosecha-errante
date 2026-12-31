@@ -20,7 +20,7 @@ import type { Later } from '../../packages/client/src/download.ts';
 import type { Lands } from '../../packages/client/src/render/lands.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, hurryParts } from '../ver/live.ts';
+import { Live, hurryParts, setsOff } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The code that arrives once the menu is seen, each part before its moment, over a network that does not bring it as it should. */
@@ -261,7 +261,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await page.waitForFunction(() => (window.__ce!.parts as Later<string>[])[1].isDone);
     await page.click('#solo');
     await page.waitForSelector('#lobby[open]');
-    await page.click('#go');
+    await setsOff(page);
     // All the drawings, also those of the other biomes. The browser has them, and nobody has run or drawn anything.
     await page.waitForFunction(
       () =>

@@ -2,7 +2,7 @@ import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { DAY_TICKS, NIGHT_TICKS, type World } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, loaded } from '../ver/live.ts';
+import { Live, loaded, setsOff } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The recorded sounds, each one asked for when the game is about to need it. */
@@ -129,7 +129,7 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     await expect.poll(here).toContain('later');
     world.hurtBeast(world.beastHp);
     await page.waitForSelector('#lobby[open]');
-    await page.click('#go');
+    await setsOff(page);
     await page.waitForSelector('#lobby:not([open])');
     const again = live.manager.rooms.get(code)!.host.world;
     jump(again, 0.6);
@@ -178,7 +178,7 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     world.hurtBeast(world.beastHp);
     await page.waitForSelector('#lobby[open]');
     expect(times('combat')).toBe(6);
-    await page.click('#go');
+    await setsOff(page);
     await page.waitForSelector('#lobby:not([open])');
     jump(live.manager.rooms.get(code)!.host.world, 1);
     await expect.poll(() => level('combat')).toBeGreaterThan(HEARD);
@@ -218,7 +218,7 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     await live.hurry();
     await page.click('#solo');
     await page.waitForSelector('#lobby[open]');
-    await page.click('#go');
+    await setsOff(page);
     await page.waitForSelector('#lobby:not([open])');
     await expect.poll(here).toEqual(BY_DAY);
     live.cut();
@@ -270,7 +270,7 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     meet((file, request) => void (file === 'calm' ? (calm = request) : request.continue()));
     await page.click('#solo');
     await page.waitForSelector('#lobby[open]');
-    await page.click('#go');
+    await setsOff(page);
     await page.waitForSelector('#lobby:not([open])');
     await expect.poll(() => calm).toBeDefined();
     await page.keyboard.press('Escape');

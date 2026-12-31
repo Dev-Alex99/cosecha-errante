@@ -337,7 +337,8 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
     // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.
     const left = LAST_NIGHT.leftBeds * (night(Math.min(beds, LAST_NIGHT.tends[w.difficulty] * active)) - here),
       gone = LAST_NIGHT.justGone * (night(Math.max(wave.team, active)) - here);
-    const beside = isLater ? forTeam(LAST_NIGHT.beforeHer[w.difficulty], active) : 1;
+    // For as many as have played it: with fewer it is a larger part, and somebody leaving would make it harder.
+    const beside = isLater ? forTeam(LAST_NIGHT.beforeHer[w.difficulty], Math.max(beds, active)) : 1;
     return def.hp * def.takes * beside * (here + Math.max(0, left, gone));
   }
   return def.hp * (1 + 0.15 * Math.max(0, teamOf(w, wave) - 1));

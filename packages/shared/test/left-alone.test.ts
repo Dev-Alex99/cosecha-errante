@@ -10,6 +10,7 @@ import {
   LAST_NIGHT,
   Leg,
   sec,
+  type BiomeId,
   type Enemy,
   type World,
 } from '../src/index.ts';
@@ -92,6 +93,38 @@ describe.each(BOSSES)('quien se queda solo ante %s', (_, biome, steps) => {
       }
     }
   });
+});
+
+/** That boss in that stretch, and its life each second after they are only that many. */
+function shrinking(biome: BiomeId, stretch: number, difficulty: Difficulty, from: number, to: number): number[] {
+  const w = waiting(from, difficulty);
+  Object.assign(w, { biome, stretch });
+  w['wave'].worked = from * DAY_TICKS;
+  live(w);
+  const lives = [bossOf(w).maxHp];
+  goes(w, ...Array.from({ length: from - to }, (_, i) => to + i));
+  lives.push(bossOf(w).maxHp);
+  for (let i = 0; i < 40; i++) {
+    pass(w, sec(1));
+    lives.push(bossOf(w).maxHp);
+  }
+  return lives;
+}
+
+// The Queen is that of the first stretch, and the one that comes back has her own night.
+describe.each([
+  [1, BOSSES],
+  [2, BOSSES.slice(1)],
+  [3, BOSSES.slice(1)],
+] as const)('en la etapa %i, que se vaya alguien nunca endurece al jefe', (stretch, bosses) => {
+  const teams = [2, 3, 4].flatMap((from) => Array.from({ length: from - 1 }, (_, i) => [from, i + 1] as const));
+  for (const [name, biome] of bosses)
+    for (const difficulty of [Difficulty.Normal, Difficulty.Hard])
+      it.each(teams)(`${name}, dificultad ${difficulty}: de %i a %i no sube nunca, y al final es menor`, (from, to) => {
+        const [whole, ...later] = shrinking(biome, stretch - 1, difficulty, from, to);
+        expect(Math.max(...later)).toBeLessThan(whole);
+        expect(later.at(-1)!).toBeLessThan(whole * 0.995);
+      });
 });
 
 describe('cuánto recuerda un jefe a quien se va', () => {

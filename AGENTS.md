@@ -175,7 +175,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 
 El menú solo espera a lo que necesita para verse. Lo demás llega por partes, por el mismo camino que los dibujos:
 
-- **`play`,** todo lo que solo hace falta jugando (`session.ts`, interfaz, red, `Cast`): viaja en cuanto han llegado los dibujos del menú, y sin ella no se juega. Si alguien pulsa antes de que llegue, `start` (`main.ts`) lo dice y entra solo. Algo nuevo de la partida va aquí, no en `main.ts` ni en `view.ts`.
+- **`play`,** todo lo que solo hace falta jugando (`session.ts`, interfaz, red, `Cast`): viaja en cuanto han llegado los dibujos del menú, y sin ella no se juega. Si alguien pulsa antes de que llegue, `start` (`main.ts`) lo dice y entra solo. Al pulsar, si el servidor ya no tiene esta versión, la página se recarga y sigue con lo pedido (`renewal.ts`). Algo nuevo de la partida va aquí, no en `main.ts` ni en `view.ts`.
 - **`solo`,** la simulación, para quien juega sin servidor.
 - **`outlines`,** las siluetas, y luego **`choices`,** las cartas de mejoras y lo construido.
 - **El resto** (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso, lo que solo tienen los jefes) llega después, y nadie lo espera.

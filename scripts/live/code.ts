@@ -125,7 +125,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 60);
     // The banner says what the large letters would.
-    await expect.poll(() => live.page.$eval('#banner', (el) => el.textContent)).toMatch(/noche/i);
+    await expect.poll(() => live.page.$eval('#banner', (el) => el.textContent)).toMatch(/amanece/i);
     expect(await here()).toEqual([]);
     expect(errors).toEqual([]);
   });

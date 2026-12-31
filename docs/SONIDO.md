@@ -76,7 +76,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `game` | Al entrar en una partida: lo que suena antes de la primera noche y durante ella, sin la música. Primero `harvest`: cosechar, recoger y dar de comer, que no se oyen hasta que algo madura | 394 kB |
 | `day` | De día, y desde la mitad de la noche | 544 kB |
 | `night` | De noche, y desde la mitad del día: 30 s antes | 558 kB |
-| `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 73 kB |
+| `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino. También se generan entonces los del árbol del final (`sound/tree.ts`), que ocupan 0,7 MB de memoria | 73 kB |
 | `boss` y `fury`, `ember`, `hunger` | En el paso donde espera ese jefe: la Reina, con su vestido y sin él, el Rescoldo y el Hambre Blanca. En la última etapa, también los de ella | Nada: los genera el juego, y desde entonces ocupan 1,4, 2,7 y 2,6 MB de memoria |
 | `village` | Desde que se abre el paso hacia el pueblo | Nada: los genera el juego, y ocupan 1 MB de memoria |
 

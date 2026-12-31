@@ -169,6 +169,7 @@ export const emberColossus: BossDef<State> = {
   armour: 3,
   speed: 22,
   radius: 26,
+  tall: 62,
   damage: 24,
   flies: false,
   rooted: true,

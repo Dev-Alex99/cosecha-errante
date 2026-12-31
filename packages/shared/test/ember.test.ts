@@ -317,3 +317,14 @@ it('lo que se ve alto es lo que la lava despierta', () => {
     true,
   ]);
 });
+
+it('un disparo de lado le da a la altura de la cabeza, y por encima pasa', () => {
+  const hits = (up: number): boolean => {
+    const { w, ember } = facing('burn', 6);
+    const { hp } = ember;
+    w.shoot({ kind: Shot.Pebble, angle: 0, speed: 300, life: sec(0.5), damage: 12 }, 0, -90, ember.y - up);
+    for (let i = 0; i < sec(0.5); i++) live(w);
+    return ember.hp < hp;
+  };
+  expect([0, 62, 80, 110].map(hits)).toEqual([true, true, true, false]);
+});

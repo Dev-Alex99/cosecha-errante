@@ -135,6 +135,8 @@ export interface BossDef<State extends string = string> extends EnemyBase<State>
    * each point of what they cost, so it is made for the team and the difficulty of the game.
    */
   takes: number;
+  /** Times its life, for each difficulty and with 1, 2, 3 and 4 players. Without it, as `LAST_NIGHT.toughness` says. */
+  toughness?: readonly (readonly number[])[];
   /** What it takes from each blow. */
   armour: number;
   /** A blow has just taken that much life from it. It may still live after one that takes all it had. */

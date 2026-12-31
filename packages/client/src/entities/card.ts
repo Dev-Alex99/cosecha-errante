@@ -194,6 +194,8 @@ export interface CropCard {
 
 export interface ShotCard {
   clip: Clip;
+  /** It lies on the ground, whoever walks over it covers it and the night does not touch it. */
+  flat?: true;
   /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */
   arc?: { ticks: number; height: number };
   light: Light | null;

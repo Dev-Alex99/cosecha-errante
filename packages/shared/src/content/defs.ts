@@ -70,6 +70,8 @@ export interface ShotDef {
   land?(w: World, s: Projectile): void;
   /** That of an awakened plant: besides the players it hurts a boss, whatever its armour. */
   hurtsBosses?: true;
+  /** For what stays in its place until its life ends, and touches nobody by itself: what it does in each tick. */
+  stays?(w: World, s: Projectile): void;
   /** For those that can go through somebody: the part of its blow, and of its push, that is left for the next one. */
   keeps?: number;
 }

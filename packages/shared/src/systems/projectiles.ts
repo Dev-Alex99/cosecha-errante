@@ -60,6 +60,10 @@ export function stepProjectiles(w: World): void {
       def.land(w, s);
       return false;
     }
+    if (def.stays) {
+      def.stays(w, s);
+      return s.life > 0;
+    }
     if (s.owner === NO_OWNER) {
       for (const p of w.players.values()) {
         if (!vulnerable(p)) continue;

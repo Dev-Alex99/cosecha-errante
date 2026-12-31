@@ -10,8 +10,9 @@ export interface Body {
   lift: number;
 }
 
+/** A list of numbers is sorted much faster when it can hold nothing else, and this is most of what measuring takes. */
 const median = (values: readonly number[]): number => {
-  const sorted = values.toSorted((a, b) => a - b),
+  const sorted = Float64Array.from(values).sort(),
     half = sorted.length / 2;
   return sorted.length % 2 ? sorted[Math.floor(half)] : (sorted[half - 1] + sorted[half]) / 2;
 };

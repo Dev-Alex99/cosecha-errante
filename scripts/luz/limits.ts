@@ -16,6 +16,8 @@ export const LIMITS = {
   onions: all(0),
   /** By day the drawings themselves are what is hard to see: from this moment on, the light answers for it. */
   dusk: { fromMs: 1000, normal: 0, protanopia: 6, deuteranopia: 1, tritanopia: 1 },
+  /** At the worst moment of a dawn, how many more than at the worst one of later that day: each biome has its own ones. */
+  dawn: 4,
   /** The least a warning may differ from the floor. */
   warning: { day: all(30), night: all(45) },
   /** The least that the lava may differ from the floor of the volcano, before it comes up and afterwards. */
@@ -57,7 +59,7 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
 });
 
 export function judge(
-  { legibility, warning, lava, ice, lane, players, shimmer, lit }: Partial<Results>,
+  { legibility, dawn, warning, turning, lava, ice, lane, players, shimmer, lit }: Partial<Results>,
   bright = false,
 ): Verdict[] {
   const out: Verdict[] = [];
@@ -73,10 +75,26 @@ export function judge(
       out.push(ms < LIMITS.dusk.fromMs ? { ...verdict, ok: null } : verdict);
     });
   }
+  if (dawn) {
+    const worst = SIGHT_NAMES.map((sight) => {
+      const [rises, day] = [dawn.rises, dawn.day].map((seen) => Math.max(...seen.map((one) => one[sight].hard)));
+      return { rises, most: day + LIMITS.dawn };
+    });
+    out.push({
+      ok: worst.every(({ rises, most }) => rises <= most),
+      label: `amanecer, en el peor momento, de ${dawn.day[0].normal.of}`,
+      values: worst.map(({ rises, most }) => `${rises} (máx. ${most})`),
+    });
+  }
   if (warning) {
     out.push(contrast('aviso contra el suelo, de día', warning.day, LIMITS.warning.day));
     out.push(contrast('aviso contra el suelo, de noche', warning.night, LIMITS.warning.night));
     out.push(contrast('aviso contra el suelo, la última noche', warning.last, LIMITS.warning.night));
+  }
+  if (turning) {
+    // Where the light has not gone yet, the floor is as by day.
+    out.push(contrast('aviso contra el suelo, mientras anochece', turning.falls, LIMITS.warning.day));
+    out.push(contrast('aviso contra el suelo, mientras amanece', turning.rises, LIMITS.warning.day));
   }
   if (lava) {
     out.push(contrast('lava que va a salir, contra el suelo', lava.warns, LIMITS.lava.warns));

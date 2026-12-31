@@ -92,7 +92,7 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
     players: players.map((p) => ({
       ...p,
       upgrades: p.upgrades.filter(isUpgrade),
-      road: p.road !== null && isBiome(p.road) ? p.road : null,
+      road: isBiome(p.road) ? p.road : null,
     })),
   };
 }

@@ -3,9 +3,10 @@ const MARGIN = 0.0005;
 const TOP = 32_767;
 /**
  * A file has millions of samples and can arrive in the middle of a fight, so the game goes on every so often. In ms, or
- * in parts of what the browser took in between: where each frame takes long, short stretches would never end.
+ * in parts of what the browser took in between: where each frame takes long, short stretches would never end. Neither
+ * does it take a whole frame.
  */
-const STRETCH = { least: 4, part: 0.3 } as const;
+const STRETCH = { least: 4, part: 0.3, most: 12 } as const;
 
 interface Piece {
   /** In seconds of the file: what was asked to be kept. */
@@ -46,7 +47,7 @@ export class Pressed {
       if (now - since > stretch) {
         await breath();
         since = performance.now();
-        stretch = Math.max(STRETCH.least, (since - now) * STRETCH.part);
+        stretch = Math.min(STRETCH.most, Math.max(STRETCH.least, (since - now) * STRETCH.part));
       }
       pieces.push(press(file, from, from + seconds));
     }

@@ -318,6 +318,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     atThePass(world, Biome.Volcano);
     Object.assign(world, { leg: Leg.LastNight, night: true });
     world.spawnEnemy(EnemyKind.EmberColossus, 60, 0, true);
+    await expect.poll(() => asked).toContain(OF_THE_VILLAGE.drawings[0]);
     await settled(live.page);
     asked.length = 0;
     await live.page.reload();

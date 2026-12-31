@@ -225,9 +225,19 @@ export class Live {
   /** What is left of the notice once the player has pressed what makes the game say something else, and that has gone. */
   async noticeAfterKeys(): Promise<string> {
     const { page } = this;
+    // It lasts a second, and on a busy machine the first look can come later: it is written down.
+    const said = await page.evaluateHandle(() => {
+      const el = document.querySelector('#banner')!,
+        texts: string[] = [];
+      new MutationObserver(() => el.classList.contains('show') && texts.push(el.textContent)).observe(el, {
+        attributes: true,
+        childList: true,
+      });
+      return texts;
+    });
     await page.mouse.click(200, 200, { button: 'right' });
     await page.keyboard.press('KeyM');
-    await page.waitForSelector('#banner.show');
+    await page.waitForFunction((texts) => texts.length > 0, {}, said);
     await page.waitForSelector('#banner:not(.show)');
     return this.notice();
   }

@@ -463,15 +463,11 @@ describe('the threads that draw and compress', () => {
 
 const arte = (...args: string[]) =>
   spawnSync(process.execPath, [join(ROOT, 'scripts/arte.ts'), ...args], { encoding: 'utf8' });
-// `verify` does it apart. Here it is what tells `pnpm romper` that the brush paints something else, and painting all
-// the drawings while it counts the lines it goes through takes more than five seconds.
-it.skipIf(process.env.ARTE_CHECKED)(
-  'pnpm arte --ci passes with the atlases of the repository',
-  { timeout: 20_000 },
-  () => {
-    expect(arte('--ci')).toMatchObject({ status: 0, stderr: '' });
-  },
-);
+// `verify` does it apart. Here it is what tells `pnpm romper` that the brush paints something else, painting all
+// the drawings while it counts the lines it goes through.
+it.skipIf(process.env.ARTE_CHECKED)('pnpm arte --ci passes with the atlases of the repository', () => {
+  expect(arte('--ci')).toMatchObject({ status: 0, stderr: '' });
+});
 it('pnpm arte explains itself', () => {
   const { status, stderr } = arte('pintar');
   expect(status).toBe(1);

@@ -1,6 +1,8 @@
 import type { ClipName } from './art/atlas.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
+import type { BiomeId } from '@ce/shared';
 import type { Bloom } from './growth/bloom.ts';
+import type { Living } from './growth/living.ts';
 import { $, mark } from './page.ts';
 import type { Icons } from './icons.ts';
 import { KEYS, isKey } from './input.ts';
@@ -10,6 +12,8 @@ import { KEYS, isKey } from './input.ts';
  * the crop.
  */
 const QUIET = 600;
+/** Seconds that a land takes to come up behind its card. */
+const RISES = 0.8;
 
 /** The colour and the shape of somebody, as in the list of the team. */
 function sayOf(id: number, name: string): HTMLElement {
@@ -29,6 +33,8 @@ export interface Card<Id> {
   text: string;
   /** Whoever has asked for it, if it is something to agree on. Then choosing it does not give it yet. */
   votes?: readonly number[];
+  /** The land that comes up behind it, with whoever waits there. */
+  land?: BiomeId;
 }
 
 /** What there is to choose from about one thing. */
@@ -48,6 +54,8 @@ interface Parts<Id> {
   onTake: (id: Id) => void;
   /** It has just appeared, or it is gone. */
   onChange: () => void;
+  /** The picture of that land. Nothing until its part of the code arrives. */
+  landOf: (land: BiomeId) => Living | undefined;
   /** The name of whoever has asked for one. */
   nameOf: (id: number) => string;
 }
@@ -65,6 +73,7 @@ export class Cards<Id> {
   private readonly buttons: HTMLButtonElement[];
   private blooms: readonly Bloom[] = [];
   private readonly votes: HTMLElement[] = [];
+  private lands: readonly Living[] = [];
   private readonly parts: Parts<Id>;
   /** The last key that chose one, and until when it does nothing else, on the clock of the page. */
   private readonly spent = { choice: -1, until: 0 };
@@ -169,8 +178,22 @@ export class Cards<Id> {
     this.show(hand);
     this.box.hidden = false;
     for (const bloom of this.blooms) bloom.grow();
+    this.raise(hand);
     mark('open', this.box);
     this.parts.onChange();
+  }
+
+  /** Each land behind its card. */
+  private raise({ cards }: Hand<Id>): void {
+    for (const { el } of this.lands) el.remove();
+    this.lands = cards.flatMap(({ land }, i) => {
+      const picture = land === undefined ? undefined : this.parts.landOf(land);
+      if (!picture) return [];
+      picture.el.classList.add('land');
+      this.buttons[i].append(picture.el);
+      picture.sprout(RISES);
+      return picture;
+    });
   }
 
   close(): void {

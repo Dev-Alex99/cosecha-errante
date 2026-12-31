@@ -371,6 +371,15 @@ export function journey(lands: readonly BiomeId[], beaten: number, rebuilt: Rebu
   return map;
 }
 
+/** One land by itself, for whoever has to choose where to go: its hill, and the shape of whoever waits there. */
+export function vista(biome: BiomeId): Growth {
+  const land = new Growth(2 * HILL + 12, GROUND + 8);
+  hill(land, HILL + 3, HILL, FLOORS[biome], [0, 0.4]);
+  SCENES[biome](land, HILL + 3, [0.25, 0.7]);
+  boss(land, biome, HILL + 20, false, [0.6, 1]);
+  return land;
+}
+
 /** The flowers of what the beast has walked, up to there. Those from `since` on come out as it goes by. */
 export function walked(to: number, since = to): Growth {
   const flowers = new Growth(MAP.width, MAP.height);

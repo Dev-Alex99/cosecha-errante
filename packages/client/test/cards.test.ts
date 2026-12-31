@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cards, type Card, type Hand } from '../src/cards.ts';
+import { Biome } from '@ce/shared';
 import { Bloom } from '../src/growth/bloom.ts';
+import { vista } from '../src/growth/journey.ts';
+import { Living } from '../src/growth/living.ts';
 import type { Icons } from '../src/icons.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -24,8 +27,14 @@ class Fake {
   children: Fake[] = [];
   onclick?: () => void;
   onmousedown?: (e: Event) => void;
+  classList = { add: (name: string) => void (this.className += ` ${name}`) };
+  private parent: Fake | null = null;
   append(...more: Fake[]): void {
     this.children.push(...more);
+    for (const one of more) one.parent = this;
+  }
+  remove(): void {
+    this.parent!.children.splice(this.parent!.children.indexOf(this), 1);
   }
   insertBefore(one: Fake, next: Fake): void {
     this.children.splice(this.children.indexOf(next), 0, one);
@@ -73,13 +82,14 @@ afterEach(() => {
 const card = (id: number): Card<number> => ({ id, icon: 'sap.drop', name: `${id}`, text: '' });
 /** Of only one thing to choose, which is what there almost always is. */
 const hand = (cards: readonly Card<number>[], key = 'own'): Hand<number> => ({ key, title: `Para ${key}`, cards });
-function table(listens = true) {
+function table(listens = true, hasMap = true) {
   const painted: unknown[] = [];
   const taken: number[] = [];
   let changes = 0;
   const cards = new Cards<number>({
     icons: { paint: (_: unknown, clip: string) => painted.push(clip) } as unknown as Icons,
     listens: () => listens,
+    landOf: (land) => (hasMap ? new Living(vista(land)) : undefined),
     nameOf: (id) => `Pastor ${id}`,
     onTake: (id) => void taken.push(id),
     onChange: () => {
@@ -172,6 +182,33 @@ it('si las flores llegan con las cartas abiertas, salen en ese momento, y hasta 
   expect(flower.children.flatMap(({ drawn }) => drawn).length).toBeGreaterThan(0);
   box.children[1].onclick!();
   expect(taken).toEqual([8]);
+});
+
+it('detrás de cada tierra sale su paisaje, que se va al pasar a otras cartas, y sin él se elige igual', () => {
+  const roads = hand(
+    [Biome.Volcano, Biome.Ice].map((land) => ({ ...card(land), land })),
+    'road',
+  );
+  const landsIn = (): Fake[] =>
+    box.children.flatMap(({ children }) => children.filter((one) => one.width > 0 && one.className.includes('land')));
+  const { cards, press } = table();
+  cards.offer([roads, hand([card(7)])]);
+  press('KeyQ');
+  const [one, other] = landsIn();
+  expect(one.drawn.at(-1)).not.toEqual(other.drawn.at(-1));
+  // Somebody else says something: they do not come up again.
+  cards.offer([roads, hand([card(7)])]);
+  expect(landsIn()).toEqual([one, other]);
+  press('KeyQ');
+  expect(landsIn()).toEqual([]);
+
+  box = Object.assign(new Fake(), { hidden: true });
+  const { cards: early, press: key, taken } = table(true, false);
+  early.offer([roads]);
+  key('KeyQ');
+  expect(landsIn()).toEqual([]);
+  box.children[1].onclick!();
+  expect(taken).toEqual([Biome.Ice]);
 });
 
 it('la tecla que elige no hace nada más durante un momento, y las otras sí', () => {

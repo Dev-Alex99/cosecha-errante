@@ -1046,6 +1046,17 @@ input[type='range'] {
   height: 14px;
   background: var(--c);
 }
+/* A land comes up behind its card, and what they are for goes over it. */
+#cards .land {
+  position: absolute;
+  z-index: -3;
+  right: 0.7rem;
+  bottom: calc(100% - 9 * var(--px));
+}
+#cards:has(.land) {
+  grid-auto-columns: minmax(0, 15.4rem);
+  padding-top: 6.2rem;
+}
 /* The picture of the one that is chosen, on its way to those already taken. */
 .bit {
   position: fixed;
@@ -1260,6 +1271,9 @@ input[type='range'] {
   #below:has(#cards:not([hidden])) #hint {
     bottom: 8.4rem;
   }
+  #below:has(#cards:not([hidden]) .land) #hint {
+    bottom: 12.8rem;
+  }
   #store.full {
     max-width: 13rem;
   }
@@ -1366,8 +1380,13 @@ input[type='range'] {
     width: 20px;
     height: 20px;
   }
-  .bloom {
+  .bloom,
+  #cards .land {
     display: none;
+  }
+  #cards:has(.land) {
+    grid-auto-columns: auto;
+    padding-top: 1.3rem;
   }
 }
 /*
@@ -1390,6 +1409,9 @@ input[type='range'] {
     grid-auto-columns: minmax(0, 1fr);
     justify-self: stretch;
     gap: 0.3rem;
+  }
+  #cards:has(.land) {
+    grid-auto-columns: minmax(0, 1fr);
   }
   #cards button {
     grid-template: 'key icon name' auto 'text text text' 1fr / auto 20px 1fr;

@@ -9,6 +9,7 @@ import { RoomManager, startClock } from '../../packages/server/src/rooms.ts';
 import {
   SEAT_GRACE_MS,
   encodeCommand,
+  type ClientMessage,
   encodeInput,
   type PlayerInput,
   type ServerMessage,
@@ -189,14 +190,25 @@ export class Live {
     return page;
   }
 
+  /** A room that somebody without a browser has made, and its code. */
+  async friendsRoom(): Promise<string> {
+    const answer = await this.enter({ t: 'create', name: 'Bea' });
+    if (answer.t !== 'welcome') throw new Error(JSON.stringify(answer));
+    return answer.code;
+  }
+
   /** Joins without a browser and returns the first answer. From then on it is there, playing still. */
-  async joinRoom(code: string): Promise<ServerMessage> {
+  joinRoom(code: string): Promise<ServerMessage> {
+    return this.enter({ t: 'join', name: 'Bea', code });
+  }
+
+  private async enter(hello: ClientMessage): Promise<ServerMessage> {
     const ws = new WebSocket(`ws://127.0.0.1:${portOf(this.server.http)}/ws`);
     ws.binaryType = 'arraybuffer';
     this.friends.push(ws);
     await once(ws, 'open');
     const answer = once(ws, 'message') as Promise<[MessageEvent<string>]>;
-    ws.send(encodeCommand({ t: 'join', name: 'Bea', code }));
+    ws.send(encodeCommand(hello));
     const first = JSON.parse((await answer)[0].data) as ServerMessage;
     let seq = 0;
     ws.addEventListener('message', () => ws.send(encodeInput({ ...STILL, seq: ++seq })));

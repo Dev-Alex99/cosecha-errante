@@ -8,6 +8,7 @@ import { growAll } from './growth/living.ts';
 import { keyName, type Action } from './input.ts';
 import { $, OUTDATED, mark, turn } from './page.ts';
 import { MissingArt, View } from './render/view.ts';
+import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
 import { savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
 import { awaitGesture } from './sound/audio.ts';
@@ -32,17 +33,19 @@ askForMouse();
 awaitGesture();
 /** The code without which nobody plays, or plays alone. */
 const needed = ['play', 'solo'] as const;
+/** The page has just been reloaded for a newer version, and this is what was asked for. */
+const renewed = takeWish();
 const seat = savedSeat(),
   invitation = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase();
 // An invitation to another room wins over the seat this tab had.
-const returns = seat !== null && (!invitation || invitation === seat.code);
+const returns = !renewed && seat !== null && (!invitation || invitation === seat.code);
 // Whoever goes back to a game does not stop at the menu.
-if (returns) needed.forEach(askEarly);
+if (returns || renewed) needed.forEach(askEarly);
 const view = new View();
 try {
   // Not before, or it would keep the menu waiting: over a slow network it takes as long as its drawings.
   await view.init($('#stage'), () => {
-    if (!returns) needed.forEach(askEarly);
+    if (!returns && !renewed) needed.forEach(askEarly);
   });
 } catch (cause) {
   $('#play').hidden = true;
@@ -79,9 +82,9 @@ function fail(text: string): void {
 function noticeNewVersion(): void {
   if (outdated) return;
   outdated = true;
-  // Now there is nothing to lose. Whoever plays all the same is told again there.
+  // Whoever plays all the same is told again there.
   if (!session?.isBusy)
-    $('#status').textContent = 'Hay una versión nueva del juego. Recarga la página para jugar con ella.';
+    $('#status').textContent = renewed ? OUTDATED : 'Hay una versión nueva del juego. Se cargará al empezar.';
   session?.noticeNewVersion();
 }
 view.later.onGone = noticeNewVersion;
@@ -144,44 +147,60 @@ requestAnimationFrame(() => setTimeout(() => void play.load(), 0));
 
 /** Tries once more to go back to the game of this tab, if it could not be and nobody has asked for anything else. */
 let goBack: (() => void) | null = null;
+/** Goes to the newer version, if there is one, and on with what was asked for. Only once: that one may not be whole. */
+function renew(wish: Wish | null): boolean {
+  if (!wish || renewed || !outdated) return false;
+  leaveWish(wish);
+  location.reload();
+  return true;
+}
 /** How many times the player has asked for a game. Only the last one counts. */
 let wishes = 0;
-/** At once if what it needs is here. Otherwise the player sees that it is on its way, and it starts by itself. */
+/**
+ * As soon as what it needs is here. Meanwhile the player sees that it is on its way, and it starts by itself. In a newer
+ * version, if there is one: a game of this one would lack whatever has not arrived. In the menu there is nothing to lose.
+ * `wish`: null for whoever returns to their game, which a reload does by itself.
+ */
 function start(
   needs: readonly Pick<Later<CodeName>, 'isDone' | 'hurry'>[],
   begin: () => void,
-  returning = false,
+  wish: Wish | null,
 ): void {
-  const wish = ++wishes;
+  const mine = ++wishes;
   goBack = null;
+  const returning = wish === null;
   const isReady = (): boolean => needs.every(({ isDone }) => isDone);
-  if (isReady()) {
+  if (returning && isReady()) {
     begin();
     return;
   }
   // It can take a while: the player may prefer to start something else.
   $('#error').textContent = '';
   $('#status').textContent = returning ? 'Volviendo a tu partida…' : 'Cargando la partida…';
-  void Promise.all(needs.map((one) => one.hurry())).then(() => {
-    if (wish !== wishes) return;
+  const code = Promise.all(needs.filter(({ isDone }) => !isDone).map((one) => one.hurry()));
+  void (async () => {
+    if (wish && !renewed) outdated ||= await isGone(import.meta.url);
+    if (mine !== wishes || renew(wish)) return;
+    await code;
+    if (mine !== wishes || (!isReady() && renew(wish))) return;
     if (isReady()) begin();
     else if (outdated) fail(OUTDATED);
     else {
-      if (returning) goBack = () => start(needs, begin, true);
+      if (returning) goBack = () => start(needs, begin, null);
       fail(
         returning
           ? 'No se pudo cargar la partida. Revisa tu red y recarga la página para volver a tu sitio.'
           : 'No se pudo cargar la partida. Revisa tu red y prueba otra vez.',
       );
     }
-  });
+  })();
 }
-function online(first: ClientMessage): void {
+function online(first: ClientMessage, wish: Wish | null): void {
   const enter = (): void => {
     sessionStorage.removeItem(WRITTEN);
     session!.online(first);
   };
-  start([play], enter, first.t === 'resume');
+  start([play], enter, wish);
 }
 
 function playerName(): string {
@@ -189,24 +208,31 @@ function playerName(): string {
   localStorage.setItem('ce:name', name);
   return name;
 }
-$('#solo').onclick = () => {
-  const name = playerName();
-  start([play, solo], () => session!.alone(new LocalLink!(), name));
-};
-$('#create').onclick = () => online({ t: 'create', name: playerName() });
+function ask(wish: Wish): void {
+  if (wish === 'solo') {
+    const name = playerName();
+    start([play, solo], () => session!.alone(new LocalLink!(), name), wish);
+  } else if (wish === 'create') online({ t: 'create', name: playerName() }, wish);
+  else {
+    const own = savedSeat();
+    // Whoever still has a seat there would take up two.
+    if (own?.code === wish.room) online({ t: 'resume', ...own }, null);
+    else online({ t: 'join', name: playerName(), code: wish.room }, wish);
+  }
+}
+$('#solo').onclick = () => ask('solo');
+$('#create').onclick = () => ask('create');
 $('#play').onsubmit = (e) => {
   e.preventDefault();
   const room = codeInput.value.trim().toUpperCase();
-  if (room.length === 4) {
-    const own = savedSeat();
-    // Whoever still has a seat there would take up two.
-    online(own?.code === room ? { t: 'resume', ...own } : { t: 'join', name: playerName(), code: room });
-  } else {
+  if (room.length === 4) ask({ room });
+  else {
     fail('El código tiene 4 caracteres.');
     codeInput.focus();
   }
 };
-if (returns) online({ t: 'resume', ...seat });
+if (returns) online({ t: 'resume', ...seat }, null);
+else if (renewed) ask(renewed);
 
 // With the tab hidden, browsers give few frames or none. What that means for the game is decided in `Game.frame`.
 const showsFps = new URLSearchParams(location.search).has('fps');

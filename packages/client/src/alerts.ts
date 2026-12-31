@@ -155,7 +155,7 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
   }
   if (food <= 0) return '¡La bestia tiene hambre!';
   if (leg === Leg.Descent) return 'La bestia baja al valle';
-  if (leg === Leg.Village) return `En el pueblo · anochece en ${left}s`;
+  if (leg === Leg.Village) return `En el pueblo · salimos en ${left}s`;
   if (leg === Leg.Pass && !night) return `En el paso · la última noche en ${left}s`;
   return `${night ? 'Noche' : 'Día'} ${day} · ${night ? 'amanece' : 'anochece'} en ${left}s`;
 }

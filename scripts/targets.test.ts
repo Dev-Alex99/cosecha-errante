@@ -69,7 +69,7 @@ describe('the targets of the journey', () => {
     }));
     const { orders, problems: found } = check(new Map([[Difficulty.Hard, lucky]]), new Map([[Biome.Forest, []]]));
     expect(found).toEqual([
-      'alta: medio con 1 jugador, 100 puntos entre un orden de los biomas y el otro, y el tope es 15',
+      'alta: medio con 1 jugador, victorias, 100 puntos entre un orden de los biomas y el otro, y el tope es 15',
     ]);
     expect(gapsTable(['volcán antes', 'hielo antes'], orders.get(Difficulty.Hard)!, 15)).toMatch(
       /medio +1 jugador +victorias +100 ±\d+ +0 ±\d+ +✗ 100/,
@@ -80,6 +80,23 @@ describe('the targets of the journey', () => {
         .get(Biome.Volcano)![0]
         .games.some(({ won }) => !won),
     ).toBe(true);
+  });
+
+  it('nor the last stretch depend on which of them it is', () => {
+    const last = (biome: number) =>
+      passing({ medio: [50] }).map((team) => ({
+        ...team,
+        games: team.games.map((game, i) => {
+          const third = biomeOn(ROUTE, seedOf(i), 2);
+          // Only a fifth of them get there.
+          const far = i % 5 === 0 ? [{ biome: third, passed: third === biome }] : [];
+          return { ...game, stretches: [game.stretches[0], game.stretches[0], ...far] as RunResult['stretches'] };
+        }),
+      }));
+    for (const biome of [Biome.Volcano, Biome.Ice])
+      expect(check(new Map([[Difficulty.Normal, last(biome)]]), new Map([[Biome.Forest, []]])).problems).toContain(
+        'normal: medio con 1 jugador, etapa3, 100 puntos entre un orden de los biomas y el otro, y el tope es 15',
+      );
   });
 
   it('only tell how a whole journey through one biome is, also in its first stretch', () => {

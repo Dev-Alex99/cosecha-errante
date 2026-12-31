@@ -19,6 +19,8 @@ export interface Actor {
   ring: Sprite;
   /** Around the ring of a warning. */
   edge: Sprite;
+  /** Where a warning with a safe place in the middle starts, once it has been needed. */
+  hole: Sprite | null;
   seen: number;
   /** As it was drawn last. */
   kind: number;
@@ -64,6 +66,7 @@ export class Actors {
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),
         edge: addSprite(layers.marks, assets.sprite('ring')),
+        hole: null,
         seen: -1,
         kind: -1,
         x: 0,
@@ -78,6 +81,7 @@ export class Actors {
         doingSince: 0,
       };
       a.ring.visible = a.edge.visible = false;
+      if (a.hole) a.hole.visible = false;
       this.all.set(id, a);
     }
     if (this.countedAt !== frame) {
@@ -118,6 +122,7 @@ export class Actors {
       a.frame?.destroy();
       a.ring.destroy();
       a.edge.destroy();
+      a.hole?.destroy();
       this.all.delete(a.id);
     }
   }
@@ -139,6 +144,16 @@ export function showWarning({ ring, edge }: Actor, x: number, y: number, radius:
   ring.scale.set((radius - RING.line + 0.5) / RING.radius);
   edge.tint = 0xffedd0;
   ring.tint = 0xff3030;
+}
+
+/** Where the blow does not reach yet: whoever is inside is safe. */
+export function showHole({ assets, layers }: Scene, s: Actor, x: number, y: number, radius: number | undefined): void {
+  if (s.hole) s.hole.visible = radius !== undefined;
+  if (radius === undefined) return;
+  s.hole ??= addSprite(layers.marks, assets.sprite('ring'));
+  s.hole.position.set(x, y);
+  s.hole.scale.set(radius / RING.radius);
+  s.hole.tint = 0xffedd0;
 }
 
 /** Someone should attend it. It beats close to its body, so that nobody takes it for the place of a blow. */

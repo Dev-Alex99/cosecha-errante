@@ -4,7 +4,7 @@ import { frameAt, lengthOf } from '../art/timeline.ts';
 import type { Burning } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { victimOf } from '../entities/victim.ts';
-import { Actors, showAlarm, showBar, showHurt, showWarning, type Actor } from './actors.ts';
+import { Actors, showAlarm, showBar, showHole, showHurt, showWarning, type Actor } from './actors.ts';
 import type { Bosses } from './boss.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -101,7 +101,9 @@ export class Enemies {
     if (def.family === 'boss' && this.bosses) this.bosses.draw(f, s, e, state, x, y);
     else showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, e.hp < 1);
 
-    showWarning(s, x, y, card.rings?.[state]);
+    const ring = card.rings?.[state];
+    showWarning(s, x, y, typeof ring === 'object' ? ring[1] : ring);
+    showHole(this.scene, s, x, y, typeof ring === 'object' ? ring[0] : undefined);
     if (card.alarms?.[state]) showAlarm(s, x, y, def.radius, time);
     // Asked before the dice: the rest of the particles do not change because of it.
     const goesOn = card.goesOn?.[state];

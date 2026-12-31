@@ -1,6 +1,5 @@
 import {
   BEAST,
-  BED_PLOTS,
   BOMB,
   Btn,
   CHILI_CONE,
@@ -21,6 +20,7 @@ import {
   paceOf,
   sec,
   type BoonId,
+  type CropKind,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -28,8 +28,10 @@ import {
   type World,
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
-import { choose, chooseBoon, isTreat, meal, missing, rationOf, secondsOfFood, sum } from './larder.ts';
-import { berth, hurts, isQueen, savedFrom, toFight, widthOf } from './queen.ts';
+import { choose, chooseBoon, isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
+import { berth, hurts, isDeaf, savedFrom, toFight, urgencyOf, widthOf } from './bosses.ts';
+import { burns, isCold, isEmber, lavaAt, outOf } from './ember.ts';
+import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
 
@@ -57,8 +59,6 @@ const LAST = 4;
 const HOLD = 12;
 /** The same for whoever gets more out of a restless plant, or if the plant gives more time. */
 const HOLD_BETTER = 4;
-/** Food in the beast under which whoever is closest feeds it. */
-const URGENT = 25;
 /** Seconds of food and units in the store that must be left over to break a nest. */
 const CALM = 10;
 const ARMED = 3;
@@ -66,10 +66,10 @@ const ARMED = 3;
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
 const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70 };
+/** The two of the Rescoldo whose blow has a safe place inside. */
+const isRing = (state: string): boolean => state === 'second' || state === 'third';
 /** Farthest it shoots corn. */
 const CORN_REACH = 170;
-
-type Point = Record<'x' | 'y', number>;
 
 interface Foe {
   e: Enemy;
@@ -78,27 +78,6 @@ interface Foe {
 
 /** The states in which an enemy is about to do something. */
 const WARNINGS: ReadonlySet<string> = new Set(['warn', 'brace', 'raise', 'eat']);
-
-/** Several times faster than `Math.hypot`, and a report spends most of its time here. */
-const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
-const distance = (a: Point, b: Point): number => length(a.x - b.x, a.y - b.y);
-const bedOf = (plot: number): Point => PLOTS[plot - (plot % BED_PLOTS) + 1];
-/** How much farther away than it is a plot looks, by what there is to do in it: what cannot wait goes first. */
-const DRY = 60,
-  EMPTY = 75;
-/** With a well, the whole bed is planted before it is watered, and then from the plant with the most dry ones next to it. */
-function thirst(w: World, i: number): number {
-  if (w.shell().spill === 0) return DRY;
-  const near = [...w.plots.keys()].filter(
-    (j) => j !== i && Math.abs(j - i) <= w.shell().spill && bedOf(j) === bedOf(i),
-  );
-  if (near.some((j) => w.plots[j].stage === Stage.Empty)) return 2 * EMPTY;
-  return DRY - 25 * near.filter((j) => w.plots[j].stage === Stage.Dry).length;
-}
-/** From the top, clockwise: past the mouth first. */
-const turnOf = ({ x, y }: Point): number => (Math.atan2(x, -y) + Math.PI * 2.1) % (Math.PI * 2);
-/** The plots by their turn around the heart, whole beds, so that what each one looks after is together. */
-const ORDER = [...PLOTS.keys()].sort((a, b) => turnOf(bedOf(a)) - turnOf(bedOf(b)) || a - b);
 
 /** A team that shares the plots out, takes turns to feed the beast and follows one policy. */
 export class Team {
@@ -173,7 +152,7 @@ class Strategist {
     if (p.downed) return input;
     if (w.tick % 10 < SKILL.decide) this.miss = (this.random() + this.random() - 1) * SKILL.aim;
 
-    const foes = toFight(w, noticed, this.policy.hunts).map((e) => ({ e, d: distance(e, p.mover) }));
+    const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
     this.attack(w, p, foes, input);
     this.work(w, p, foes, input);
     return input;
@@ -184,6 +163,7 @@ class Strategist {
     return (
       (this.policy.careful ? this.avoid(w, p.mover, foes, input) : this.charge(p.mover, foes, input)) ||
       this.help(w, p, input) ||
+      this.heat(w, p, foes, input) ||
       this.defend(w, p, foes, input) ||
       this.feed(w, p, foes, input) ||
       this.collect(w, p.mover, input) ||
@@ -204,9 +184,11 @@ class Strategist {
   private attack(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): void {
     let target: Enemy | null = null,
       best = Infinity;
+    const flames = this.flames(w);
     for (const { e, d } of foes) {
+      if (isDeaf(e) && !(flames && isCold(e) && d < 100)) continue;
       const urgency =
-        (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) - (isQueen(e) ? 60 : 0);
+        (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) + urgencyOf(e);
       if (d < 200 && d - urgency < best) {
         best = d - urgency;
         target = e;
@@ -239,8 +221,8 @@ class Strategist {
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
     const ahead = (e: Enemy, halfAngle: number): boolean =>
       Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), facing)) < halfAngle;
-    const total = (hit: readonly Foe[], most: (foe: Foe) => number): number =>
-      sum(hit.map((foe) => Math.min(foe.e.hp, most(foe)) + savedFrom(foe.e)));
+    const total = (crop: CropKind, hit: readonly Foe[], most: (foe: Foe) => number): number =>
+      sum(hit.map((foe) => Math.min(foe.e.hp, most(foe)) + savedFrom(foe.e, crop)));
 
     const fire = (CHILI_CONE.burnPerSec * burnTicks) / sec(1);
     const options = [
@@ -250,6 +232,7 @@ class Strategist {
           crop: Crop.Pumpkin,
           at: e,
           damage: total(
+            Crop.Pumpkin,
             foes.filter((f) => distance(f.e, e) < bombRadius),
             ({ e }) => hurts(e, BOMB.damage),
           ),
@@ -258,6 +241,7 @@ class Strategist {
         crop: Crop.Chili,
         at: target,
         damage: total(
+          Crop.Chili,
           foes.filter(({ e, d }) => d < CHILI_CONE.range && ahead(e, CHILI_CONE.halfAngle)),
           ({ e }) => hurts(e, CHILI_CONE.damage) + fire,
         ),
@@ -266,6 +250,7 @@ class Strategist {
         crop: Crop.Corn,
         at: target,
         damage: total(
+          Crop.Corn,
           foes.filter(({ e, d }) => d < CORN_REACH && ahead(e, CORN_SHOT.spread / 2)),
           // From afar only some of the pellets hit.
           ({ e, d }) =>
@@ -277,7 +262,7 @@ class Strategist {
     for (const option of options) {
       const { crop, damage } = option;
       if (w.stock[crop] === 0 || damage <= WORTH[crop] * price) continue;
-      if (crop === Crop.Chili && this.policy.gives === 'chili') continue;
+      if (crop === Crop.Chili && (this.policy.gives === 'chili' || !this.policy.flames)) continue;
       if (!best || damage > best.damage) best = option;
     }
     if (!best) return;
@@ -296,7 +281,9 @@ class Strategist {
 
   private avoid(w: World, me: Point, foes: readonly Foe[], input: PlayerInput): boolean {
     for (const s of w.projectiles) {
-      if (w.players.has(s.owner) || distance(s, me) > 55 || !this.dodges(`shot ${s.id}`)) continue;
+      // The lava stays where it is.
+      if ((s.vx === 0 && s.vy === 0) || w.players.has(s.owner) || distance(s, me) > 55 || !this.dodges(`shot ${s.id}`))
+        continue;
       const v = length(s.vx, s.vy),
         side = ((me.x - s.x) * s.vy - (me.y - s.y) * s.vx) / v,
         ahead = ((me.x - s.x) * s.vx + (me.y - s.y) * s.vy) / v;
@@ -305,20 +292,40 @@ class Strategist {
       go(me, { x: me.x + (s.vy / v) * k, y: me.y - (s.vx / v) * k }, 0, input);
       return true;
     }
+    const lava = lavaAt(w, me, 8);
+    if (lava && burns(lava, sec(1))) {
+      go(me, outOf(lava, me), 0, input);
+      return true;
+    }
     let threat: Enemy | null = null,
       closest = 0;
     for (const { e, d } of foes) {
-      const margin = d - berth(e);
-      if (margin < closest) {
+      const safe = berth(e, d),
+        margin = -Math.abs(d - safe);
+      if ((d < safe || isRing(e.state)) && margin < closest) {
         closest = margin;
         threat = e;
       }
     }
     if (!threat) return false;
+    if (berth(threat, distance(threat, me)) < distance(threat, me)) return !go(me, threat, 0, input);
     // Away from it, and a little towards the centre so as not to end up against the edge.
     go(me, { x: me.x * 1.85 - threat.x, y: me.y * 1.85 - threat.y }, 0, input);
     if (WARNINGS.has(threat.state) && this.dodges(`blow ${threat.id}`)) input.buttons |= Btn.Dash;
     return true;
+  }
+
+  /** Of what there is to shoot, whether there is chilli. */
+  private flames(w: World): boolean {
+    return (
+      w.stock[Crop.Chili] > 0 && this.policy.shoot !== 'never' && this.policy.flames && this.policy.gives !== 'chili'
+    );
+  }
+
+  /** Whoever is closest gets the cold crust of the Rescoldo red hot. */
+  private heat(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
+    const cold = this.flames(w) && foes.find(({ e }) => isCold(e));
+    return cold ? nearest(w, cold.e) === p && !go(p.mover, cold.e, CHILI_CONE.range + 10, input) : false;
   }
 
   private charge(me: Point, foes: readonly Foe[], input: PlayerInput): boolean {
@@ -338,7 +345,8 @@ class Strategist {
 
   /** Half the team, or everybody when there are many, stays near the heart while something goes for it. */
   private defend(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
-    const siege = foes.filter(({ e }) => e.kind === EnemyKind.Tick || length(e.x, e.y) < 70).length;
+    // The Rescoldo stays there for as long as it lives, and meanwhile somebody has to look after the rest.
+    const siege = foes.filter(({ e }) => e.kind === EnemyKind.Tick || (length(e.x, e.y) < 70 && !isEmber(e))).length;
     const team = teamOf(w);
     const guard = team.indexOf(p.id) < Math.ceil(team.length / 2);
     return siege > 0 && (guard || siege > 6) && !go(p.mover, { x: 0, y: 0 }, 90, input);
@@ -402,12 +410,15 @@ class Strategist {
     let best = -1,
       score = Infinity;
     for (const i of mine) {
-      const { stage } = w.plots[i];
-      if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, p, i, foes, piling))) continue;
+      const { stage } = w.plots[i],
+        lava = lavaAt(w, PLOTS[i]);
+      if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, p, i, foes, piling, lava !== undefined)))
+        continue;
+      if (lava && (burns(lava) || stage < Stage.Ripe)) continue;
       if (stage === Stage.Empty && planted >= HANDS) continue;
       const dry = planted < HANDS ? thirst(w, i) : DRY;
       const wait = stage === Stage.Restless ? 0 : stage === Stage.Ripe ? 40 : stage === Stage.Dry ? dry : EMPTY;
-      const cost = wait + distance(PLOTS[i], p.mover);
+      const cost = (lava ? -80 : wait) + distance(PLOTS[i], p.mover);
       if (cost < score) {
         score = cost;
         best = i;
@@ -424,9 +435,11 @@ class Strategist {
   }
 
   /** Whether to harvest that plant, ripe or restless, now. */
-  private takes(w: World, p: Player, i: number, foes: readonly Foe[], piling: boolean): boolean {
+  private takes(w: World, p: Player, i: number, foes: readonly Foe[], piling: boolean, lost: boolean): boolean {
     const { harvest, leaves } = this.policy;
     if (leaves && w.leg === Leg.LastNight) return false;
+    // The lava is about to wake it up.
+    if (lost && harvest !== 'awaken') return w.room() > 0;
     const plot = w.plots[i],
       { stage, crop, t, patience } = plot;
     const restless = stage === Stage.Restless;
@@ -471,30 +484,4 @@ class Strategist {
     input.buttons |= Btn.Interact;
     this.busyUntil = w.tick + pause;
   }
-}
-
-/** Walks to a point. True when it is already there. */
-function go(from: Point, to: Point, stop: number, input: PlayerInput): boolean {
-  const d = distance(from, to);
-  if (d <= stop) return true;
-  input.mx = Math.round(((to.x - from.x) / d) * 127);
-  input.my = Math.round(((to.y - from.y) / d) * 127);
-  return false;
-}
-
-/** The ids of those who are connected: whoever is not has no part of the work. */
-const teamOf = (w: World): number[] => [...w.players.values()].filter((p) => !p.absent).map((p) => p.id);
-
-/** The closest to the mouth. If somebody's rations are bigger, only among them, unless there is no time to wait for them. */
-function feederOf(w: World): Player | null {
-  const best = w.food > URGENT ? rationOf(w) : 1;
-  return nearest(w, MOUTH, (p) => w.statsOf(p.id).ration >= best);
-}
-
-/** Of those standing. */
-function nearest(w: World, to: Point, suits: (p: Player) => boolean = () => true): Player | null {
-  let best: Player | null = null;
-  for (const p of w.players.values())
-    if (!p.absent && !p.downed && suits(p) && (!best || distance(p.mover, to) < distance(best.mover, to))) best = p;
-  return best;
 }

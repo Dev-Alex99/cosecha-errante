@@ -29,7 +29,7 @@ const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyN
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
                      [--bioma bosque|volcan|tierras-heladas|sorteo]
-     pnpm equilibrio --variante "NIGHT.base=9; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
+     pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
 --contra juega también con las reglas y los bots de ese commit, y dice qué cifras cambian más de lo que explica el azar.

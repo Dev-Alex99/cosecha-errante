@@ -4,6 +4,7 @@ import {
   BIOMES,
   Biome,
   Boon,
+  Crop,
   DAY_TICKS,
   DRAWN,
   Difficulty,
@@ -98,13 +99,13 @@ describe('a journey of three stretches', () => {
     const w = host.world;
     const [p] = w.players.values();
     Object.assign(p, { hp: 40, upgrades: [Upgrade.Patience] });
-    const plot = { stage: Stage.Growing, crop: 0, t: 10, patience: 1, compost: false };
+    const plot = { stage: Stage.Growing, crop: Crop.Corn, t: 10, patience: 1, compost: false };
     w.plots[2] = { ...plot };
     Object.assign(w, { sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], beastHp: 100, food: 40, haste: 50 });
     pass(host);
     expect(w).toMatchObject({ sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], haste: 49 });
     expect(p).toMatchObject({ hp: expect.closeTo(40, 0) as number, upgrades: [Upgrade.Patience] });
-    expect(w.plots[2]).toMatchObject({ stage: Stage.Growing, crop: 0 });
+    expect(w.plots[2]).toMatchObject({ stage: Stage.Growing, crop: Crop.Corn });
     expect(w.plots[2].t).toBeGreaterThan(10);
     expect(w.food).toBeCloseTo(40, 0);
     expect(w.beastHp).toBe(100 + BEAST.rests);

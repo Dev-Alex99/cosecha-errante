@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { parseSync } from 'vite';
 import { SHARED } from './run.ts';
 
-/** A set of numbers to try, as it was written: `NIGHT.base=9; corn.food=6`. */
+/** A set of numbers to try, as it was written: `NIGHT.perDay=20; corn.food=6`. */
 export interface Variant {
   name: string;
   changes: { path: string; value: string }[];
@@ -22,7 +22,7 @@ export function readVariants(text: string): Variant[] {
       let all: Variant['changes'][] = [[]];
       for (const part of line.split(';').filter((piece) => piece.trim() !== '')) {
         const [, path, values] = /^\s*([^=\s]+)\s*=(.+)$/.exec(part) ?? [];
-        if (path === undefined) throw new Error(`"${part.trim()}" no es un cambio: escribe NIGHT.base=9`);
+        if (path === undefined) throw new Error(`"${part.trim()}" no es un cambio: escribe NIGHT.perDay=20`);
         const options = values.split('|').map((value) => value.trim());
         all = all.flatMap((changes) => options.map((value) => [...changes, { path, value }]));
       }

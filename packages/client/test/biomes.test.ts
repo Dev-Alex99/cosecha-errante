@@ -196,4 +196,7 @@ it('el paisaje es el del momento que se dibuja: cambia con el amanecer y no con 
 it('un bioma que esta versión no tiene es el bosque, y el juego sigue', () => {
   expect(onlyKnownRun(run(99 as BiomeId)).biome).toBe(Biome.Forest);
   for (const biome of Object.values(Biome)) expect(onlyKnownRun(run(biome)).biome).toBe(biome);
+  // Of the one that comes there is nothing to bring then.
+  const comes = (ahead: number | null) => onlyKnownRun({ ...run(Biome.Forest), ahead: ahead as BiomeId | null }).ahead;
+  expect([comes(99), comes(null), comes(Biome.Ice)]).toEqual([null, null, Biome.Ice]);
 });

@@ -28,9 +28,13 @@ function journey() {
   const beast = new Beast(scene, scenery);
   beast.pass = new Pass(scene, beast.mountains, false);
   const sounds = new StateSounds();
-  const w = new World(1);
-  w.addPlayer(0);
-  w.start();
+  const sail = (): World => {
+    const other = new World(1);
+    other.addPlayer(0);
+    other.start();
+    return other;
+  };
+  let w = sail();
   heard.length = 0;
   /** Draws what there is now, with the news of whether somebody was looking. */
   const look = (anew = false): void => {
@@ -56,18 +60,23 @@ function journey() {
     look(true);
   };
   const calls = (): number => heard.filter((cue) => cue === NEW_LAND.sound).length;
-  return { w, scene, scenery, asked, puffs, clips, beast, live, look, atThePass, calls };
+  /** Another game. */
+  const again = (): void => {
+    w = sail();
+    look(true);
+  };
+  return { now: () => w, again, scene, scenery, asked, puffs, clips, beast, live, look, atThePass, calls };
 }
 
 it('al abrirse un paso, la bestia mira el sol y la tierra nueva la espera; luego entra, y la llama una vez', () => {
-  const { w, scene, scenery, asked, puffs, clips, beast, live, atThePass, calls } = journey();
+  const { now, scene, scenery, asked, puffs, clips, beast, live, atThePass, calls } = journey();
   atThePass();
-  const { ahead } = runState(w, 0);
+  const { ahead } = runState(now(), 0);
   expect(asked.want).toEqual([Biome.Forest, ahead]);
   expect([scenery.isOpening, beast.dawns, puffs.length]).toEqual([false, false, 0]);
 
   live(SUN_COMES);
-  expect(w).toMatchObject({ stretch: 1, leg: Leg.Road });
+  expect(now()).toMatchObject({ stretch: 1, leg: Leg.Road });
   expect(puffs).toEqual(GATE.map(([x]) => expect.closeTo(x, 0)));
   expect([scenery.isOpening, beast.dawns, scenery.crosses]).toEqual([true, true, true]);
   // It is not known yet what there is beyond the next one.
@@ -112,14 +121,13 @@ it('al volver al menú, o al empezar otra partida, no queda nada del paso', () =
   expect(left.scenery.lands!.crossing.left).toBe(Infinity);
   expect(left.clips).not.toContain(BEAST_CLIPS.arrive.clip);
 
-  const again = journey();
-  again.atThePass(2);
-  again.live(1);
-  expect(again.w.phase).toBe(Phase.Won);
+  const won = journey();
+  won.atThePass(2);
+  won.live(1);
+  expect(won.now().phase).toBe(Phase.Won);
   // The next journey starts there, and it is asked for while the results are read.
-  expect(again.asked.want).toEqual([again.w.biome, Biome.Forest]);
-  expect(again.beast.dawns).toBe(true);
-  again.w.start();
-  again.look(true);
-  expect([again.scenery.isOpening, again.beast.dawns, again.puffs.length, again.calls()]).toEqual([false, false, 0, 0]);
+  expect(won.asked.want).toEqual([won.now().biome, Biome.Forest]);
+  expect(won.beast.dawns).toBe(true);
+  won.again();
+  expect([won.scenery.isOpening, won.beast.dawns, won.puffs.length, won.calls()]).toEqual([false, false, 0, 0]);
 });

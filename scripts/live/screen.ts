@@ -14,7 +14,7 @@ import {
   PLOTS,
 } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
-import { OF_A_BOSS, fillScreen, findCollisions } from '../ver/filled.ts';
+import { LONGEST_HANDS, OF_A_BOSS, fillScreen, findCollisions } from '../ver/filled.ts';
 import { Live } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
@@ -119,8 +119,6 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     expect,
     live: { page },
   }) => {
-    // The slots are made on loading; the rest is what the game would write in them.
-    await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true));
     const wrong: string[] = [];
     for (const [width, height] of [
       [1920, 1080],
@@ -134,10 +132,21 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [770, 500],
       [761, 500],
       [760, 500],
+      [640, 360],
       [390, 844],
     ]) {
       await page.setViewport({ width, height });
-      wrong.push(...(await page.evaluate(findCollisions, PARTS)).map((what) => `${width}x${height} ${what}`));
+      for (const hand of LONGEST_HANDS) {
+        // The slots are made on loading; the rest is what the game would write in them.
+        await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true), hand);
+        // The hint gives its place to the lands, and in a narrow window to any card.
+        const isHidden = hand.key === 'road' || width <= 820 || height <= 420,
+          over = await page.evaluate(
+            findCollisions,
+            PARTS.filter((id) => id !== 'hint' || !isHidden),
+          );
+        wrong.push(...over.map((what) => `${width}x${height} ${hand.key}: ${what}`));
+      }
     }
     expect(wrong).toEqual([]);
   });
@@ -197,7 +206,6 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
   it('the cards leave the heart and its warning alone in any window', async ({ expect, live }) => {
     const { page } = live;
     await live.play(0);
-    await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true));
     const covered: string[] = [];
     for (const [width, height] of [
       [1920, 1080],
@@ -206,6 +214,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [1024, 576],
       [844, 390],
       [800, 500],
+      [640, 360],
       [390, 844],
     ]) {
       await page.setViewport({ width, height });
@@ -219,14 +228,17 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
           return a.x < 20 && b.x > -20 && a.y < 15 && b.y > -30;
         });
       await settled(page);
-      if (await over()) covered.push(`${width}x${height}`);
+      for (const hand of LONGEST_HANDS) {
+        await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true), hand);
+        if (await over()) covered.push(`${width}x${height} ${hand.key}`);
+      }
     }
     expect(covered).toEqual([]);
   });
 
   it('the cards are the lowest there can be over the crops, however tall the store is', async ({ expect, live }) => {
     const { page } = live;
-    await page.evaluate(fillScreen, storeText([BARN_MOST, 0, 0], BARN_MOST, true));
+    await page.evaluate(fillScreen, storeText([BARN_MOST, 0, 0], BARN_MOST, true), LONGEST_HANDS[0]);
     const wrong = [];
     for (const tall of [false, true]) {
       // As with 16 places, in two rows.
@@ -363,7 +375,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       await expect.poll(hasStopped, { interval: 200 }).toBe(true);
       const over = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
       expect(PARTS.filter((_, i) => over[i].covers)).toEqual([]);
-      await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true));
+      await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true), LONGEST_HANDS[0]);
       // With all there is to say some reach the nests: they are seen through all but the alarm, which never fades.
       const inTheWay = async (): Promise<string[]> => {
         const full = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));

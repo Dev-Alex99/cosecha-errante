@@ -16,7 +16,18 @@ import {
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, isQuiet, offerText, sapText, storeText } from './alerts.ts';
+import {
+  SAP_NEWS,
+  alarmText,
+  beaten,
+  bossOf,
+  bossTip,
+  clockText,
+  isQuiet,
+  offerText,
+  sapText,
+  storeText,
+} from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
@@ -323,15 +334,16 @@ export class Hud {
   }
 
   /**
-   * What the team chooses for the shell and, after it, where to go from the village, with what this player has said. Null
-   * if there is nothing to choose. `next`: what the key is for.
+   * What the team chooses for the shell and where to go from the village, with what this player has said: first, what they
+   * still have to say. Null if there is nothing to choose. `next`: what the key is for.
    */
   agree(council: Council | null, crossroads: Crossroads | null, next: string | null = null): void {
-    const about = council ? 'shell' : crossroads ? 'road' : null,
-      said = council ?? crossroads;
+    const isShell = council !== null && (council.mine === null || crossroads?.mine !== null);
+    const said = isShell ? council : crossroads,
+      about = said && (isShell ? 'shell' : 'road');
     this.isNext = next === about;
     this.council = council;
-    this.crossroads = council ? null : crossroads;
+    this.crossroads = isShell ? null : crossroads;
     $('#council').hidden = !said;
     this.set('voted', !said || said.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
     this.veil.stale = true;

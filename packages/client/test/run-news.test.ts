@@ -110,6 +110,21 @@ describe('lo que dice el servidor de la travesía', () => {
     expect(one.headline(0, true)).toBeNull();
   });
 
+  it('lo que puede venir después se sabe entero: primero lo que va ganando, y lo demás que se puede votar', () => {
+    const { game, deliver, drawn } = table();
+    game.welcome(0, 2);
+    const comes = (run: object): readonly number[] => {
+      game.updateRun({ ...news(0), ...run });
+      deliver(20);
+      return drawn.at(-1)!.comes;
+    };
+    expect(comes({})).toEqual([]);
+    expect(comes({ ahead: Biome.Ice })).toEqual([Biome.Ice]);
+    const roads = [Biome.Volcano, Biome.Ice];
+    expect(comes({ roads, ahead: Biome.Ice })).toEqual([Biome.Ice, Biome.Volcano]);
+    expect(comes({ roads, ahead: Biome.Volcano })).toEqual([Biome.Volcano, Biome.Ice]);
+  });
+
   it('no espera a nada con la pestaña oculta, ni a la partida anterior si empieza otra', () => {
     const { host, game, deliver } = table();
     const seen: number[] = [];

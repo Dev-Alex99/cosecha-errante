@@ -48,12 +48,17 @@ function mix(out: Sky, from: Sky, to: Sky, part: number): void {
   out.seconds = from.seconds + (to.seconds - from.seconds) * part;
 }
 
+const START: readonly BiomeId[] = [Biome.Forest],
+  NONE: readonly BiomeId[] = [];
 /**
- * What has to be there next: at the pass, the biome of the next stretch. At the last one, the forest, which comes back with
- * the Queen and is also where another journey starts.
+ * What has to be there next: at the pass, where it may walk in the next stretch. At the last one, the forest, which comes
+ * back with the Queen and is also where another journey starts.
  */
-const comes = ({ b: { phase, leg }, ahead }: FrameData): BiomeId | null =>
-  phase === Phase.Won || phase === Phase.Lost ? Biome.Forest : leg === Leg.Road ? null : (ahead ?? Biome.Forest);
+const nextOf = ({ b: { phase, leg }, comes }: FrameData): readonly BiomeId[] => {
+  if (phase === Phase.Won || phase === Phase.Lost) return START;
+  if (leg === Leg.Road) return NONE;
+  return comes.length > 0 ? comes : START;
+};
 
 /**
  * The biomes: the land, what stands on it, what settles on the shell, what is in the air and the colour of the sky. It
@@ -132,7 +137,7 @@ export class Lands {
     if (!terrain) return false;
     // Behind the menu, the beast walks into the first one.
     const wanted = f?.biome ?? Biome.Forest;
-    countries.want(wanted, f && comes(f));
+    countries.want(wanted, f ? nextOf(f) : NONE);
     const edge = Math.abs(frame.x) + frame.width / 2;
     crossing.left = far;
     // `dt` stops while the beast looks at the sun or lies at a village, where many journeys go on.

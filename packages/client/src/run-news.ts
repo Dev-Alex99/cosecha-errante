@@ -44,7 +44,7 @@ export class RunNews {
   private begunAt = Infinity;
   /** Where the beast walks and will walk, as of what is seen, and where this player knows that it does. */
   here: BiomeId = Biome.Forest;
-  ahead: BiomeId | null = null;
+  comes: readonly BiomeId[] = [];
   stretch = 0;
   village = RUINS;
   /** Null when not even that the journey starts. */
@@ -90,9 +90,9 @@ export class RunNews {
   next(now: number): RunState | undefined {
     if (this.waiting.length === 0 || !happened(this.waiting[0].tick, now)) return undefined;
     const { run } = this.waiting.shift()!;
-    const { biome, ahead, stretch, village } = onlyKnownRun(run);
+    const { biome, ahead, roads, stretch, village } = onlyKnownRun(run);
     this.here = biome;
-    this.ahead = ahead;
+    this.comes = [...(ahead === null ? [] : [ahead]), ...roads.filter((road) => road !== ahead)];
     this.village = village;
     // It is said once they have opened their eyes there.
     if (stretch > this.stretch && now !== Infinity) this.reading = NEXT;
@@ -104,7 +104,7 @@ export class RunNews {
   /** Where all that is drawn is, by what is known when it is seen. */
   paint(f: FrameData): void {
     f.biome = this.here;
-    f.ahead = this.ahead;
+    f.comes = this.comes;
     f.stretch = this.stretch;
     f.village = this.village;
   }

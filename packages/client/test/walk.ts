@@ -12,7 +12,7 @@ export const FRAME = { x: 0, y: 0, width: 640, height: 360 };
 
 const still = { tick: 0, players: [] };
 /** A moment in which nothing happens. */
-export const STILL = { a: still, b: still, t: 1 };
+export const STILL = { a: still, b: still, t: 1, comes: [] };
 
 /** A scenery with every biome ready, and what it does while the beast walks. */
 export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
@@ -35,10 +35,10 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
     void (surfaces.kinds = [behind, ahead]);
   const terrain = { planes, between, draw, tread() {} } as unknown as Terrain;
   /** What was asked of them in the last frame. */
-  const asked = { want: [] as (BiomeId | null)[], tidy: [] as (number | null)[] };
+  const asked = { want: [] as BiomeId[], tidy: [] as (number | null)[] };
   const countries = {
     get: (biome: BiomeId) => (isReady(biome) ? {} : null),
-    want: (...ids: (BiomeId | null)[]) => void (asked.want = ids),
+    want: (id: BiomeId, next: readonly BiomeId[]) => void (asked.want = [id, ...next]),
     tidy: (...of: (number | null)[]) => void (asked.tidy = of),
   } as unknown as Countries;
   const scenery = new Scenery(scene, ground);

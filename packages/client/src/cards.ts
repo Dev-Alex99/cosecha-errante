@@ -32,6 +32,8 @@ export interface Card<Id> {
   icon: ClipName;
   name: string;
   text: string;
+  /** The part of the text that is left out where there is no room for all of it. */
+  aside?: string;
   /** Whoever has asked for it, if it is something to agree on. Then choosing it does not give it yet. */
   votes?: readonly number[];
   /** The land that comes up behind it, with whoever waits there. */
@@ -165,6 +167,12 @@ export class Cards<Id> {
       this.parts.icons.paint(icon as HTMLCanvasElement, card.icon);
       name.textContent = card.name;
       text.textContent = card.text;
+      if (card.aside) {
+        const extra = document.createElement('span');
+        extra.textContent = card.aside;
+        const [before, after] = card.text.split(card.aside);
+        text.replaceChildren(before, extra, after);
+      }
       this.votes[i].replaceChildren(...(card.votes ?? []).map((id) => sayOf(id, this.parts.nameOf(id))));
     });
   }

@@ -25,6 +25,7 @@ export interface Country extends Ground {
 
 /** Seconds that one stays after the last time it was seen: something of it may still be flying. */
 export const LINGERS = 10;
+const NONE: readonly BiomeId[] = [];
 /** Ms. A frame, even on a slow screen. */
 const BREATHER = 30;
 
@@ -76,7 +77,7 @@ export class Countries {
   private readonly seen: { id: BiomeId; at: number; drawings: TextureSource; painted: TextureSource[] }[] = [];
   private wanted: readonly BiomePack[] = [];
   private now: BiomeId | null = null;
-  private next: BiomeId | null = null;
+  private next: readonly BiomeId[] = [];
   /** The drawings that are in the graphics card. If the rest fails, only the rest is tried again. */
   private readonly drawn = new Map<BiomeId, TextureSource>();
   private cloudy = false;
@@ -115,12 +116,12 @@ export class Countries {
     return [...this.ready.values()].map(({ air }) => air);
   }
 
-  /** The beast walks there now, and later in `next`, if it is known. It can be said in every frame. */
-  want(id: BiomeId, next: BiomeId | null = null): void {
+  /** The beast walks there now, and later in one of `next`, the most likely first. It can be said in every frame. */
+  want(id: BiomeId, next: readonly BiomeId[] = NONE): void {
     if (this.now === id && this.next === next) return;
     this.now = id;
     this.next = next;
-    this.wanted = (next === null ? [id] : [id, next]).map((one) => BIOME_CARDS[one].pack);
+    this.wanted = [id, ...next].map((one) => BIOME_CARDS[one].pack);
     void this.later.want(this.wanted);
   }
 
@@ -129,7 +130,7 @@ export class Countries {
     for (let i = this.seen.length - 1; i >= 0; i--) {
       const one = this.seen[i],
         { id } = one;
-      if (id === behind || id === ahead || id === this.now || id === this.next || one.at === -1) one.at = time;
+      if (id === behind || id === ahead || id === this.now || this.next.includes(id) || one.at === -1) one.at = time;
       else if (time - one.at > LINGERS) {
         this.seen.splice(i, 1);
         this.leave(one);

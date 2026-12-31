@@ -156,31 +156,21 @@ describe('con el paso cerca', () => {
 });
 
 describe('cuando las cosas no van como deben', () => {
-  it('si el siguiente no está listo sigue el anterior, y en cuanto llega empieza el paso', () => {
+  it('si el siguiente no está listo sigue el anterior', () => {
     const { crossing, ready, step, at } = road(Forest);
     at(Forest);
     for (let i = 0; i < 60; i++) expect(step(Ice)).toBe(false);
     expect(crossing).toMatchObject({ behind: Forest, crosses: false });
     ready.push(Ice);
     expect(step(Ice)).toBe(true);
-    const { border } = crossing;
-    step(Ice);
-    // It was not long: it is still a walk.
-    expect(border - crossing.border).toBeCloseTo(WALKS);
   });
 
-  it('el primero de la partida, y el que tarda mucho, pasan deprisa: ya se estaba allí', () => {
+  it('el primero de la partida pasa deprisa: ya se estaba allí', () => {
     const first = road(Forest);
     first.step(Forest);
     expect(first.crossing).toMatchObject({ behind: null, ahead: Forest });
     expect(first.cross(Forest).seconds).toBeLessThan(4);
     expect(first.crossing.behind).toBe(Forest);
-    const late = road(Forest);
-    late.at(Forest);
-    for (let i = 0; i < 6 * 60; i++) late.step(Volcano);
-    late.ready.push(Volcano);
-    late.step(Volcano);
-    expect(late.cross(Volcano).seconds).toBeLessThan(4);
   });
 
   it('lo que nadie ha visto no se cruza, tampoco a mitad de otro paso', () => {

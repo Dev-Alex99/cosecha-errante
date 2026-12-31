@@ -337,6 +337,37 @@ it('con una alarma espera a que acabe, y otra partida no enseña el de la anteri
   expect(see()).toBe(false);
 });
 
+// Who comes in, or loads the page again, is told of the land where the fight is.
+it.each<[string, Leg, boolean, boolean]>([
+  ['de día por el camino', Leg.Road, false, true],
+  ['bajando al pueblo', Leg.Descent, false, true],
+  ['en el pueblo', Leg.Village, false, true],
+  ['de noche por el camino', Leg.Road, true, false],
+  ['en el paso, antes de la última noche', Leg.Pass, false, false],
+  ['en la última noche', Leg.LastNight, true, false],
+])('quien entra %s', (_, leg, night, comes) => {
+  const { hud, w, see, alarm, tell } = table();
+  Object.assign(w, { leg, night });
+  tell();
+  expect(see()).toBe(comes);
+  if (comes) return;
+  expect(hud.advise('Dispárale al cuello')).toBe(true);
+  // Not when it dawns either, and in the pause as always.
+  vi.advanceTimersByTime(9000);
+  Object.assign(w, { leg: Leg.Road, night: false });
+  expect(see()).toBe(false);
+  hud.map!.copy(at('#pauseMap') as unknown as HTMLElement);
+  expect(at('#pauseMap').classList.contains('show')).toBe(true);
+  // With an alarm in the middle, the same.
+  Object.assign(w, { leg, night });
+  tell();
+  alarm();
+  see();
+  w.enemies = [];
+  Object.assign(w, { leg: Leg.Road, night: false });
+  expect(see()).toBe(false);
+});
+
 it('mientras se ve no se dice nada que pueda esperar; donde no cabe, no quita el sitio a nadie', () => {
   const { hud, see, tell } = table();
   tell();

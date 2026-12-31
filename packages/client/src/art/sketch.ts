@@ -4,6 +4,12 @@ import { INK, type Color, type Ramp } from './palette.ts';
 
 type Point = readonly [x: number, y: number];
 
+/** What is painted at once: which pixels, by their place, and the colour of each. */
+export interface Paint {
+  places: number[];
+  colors: Color[];
+}
+
 export interface Stroke {
   /** Parts it from what is already painted under it, with a line of one pixel. */
   edge?: Color;
@@ -180,7 +186,7 @@ export class Sketch {
 
   /** What another one of the same size has, moved. */
   add(other: Sketch, dx = 0, dy = 0, { edge }: Pick<Stroke, 'edge'> = {}): this {
-    const { width, height, pixels } = this;
+    const { width, height } = this;
     /** Where it goes and what goes there. A drawing is mostly empty: only what is painted is gone through. */
     const places: number[] = [],
       colors: Color[] = [];
@@ -193,8 +199,13 @@ export class Sketch {
       places.push(y * width + x);
       colors.push(color);
     }
+    return this.lay({ places, colors }, edge);
+  }
+
+  /** Those pixels, with a line of that colour around them where something was painted. */
+  lay({ places, colors }: Paint, edge?: Color): this {
     if (edge) this.part(new Set(places), edge);
-    for (let i = 0; i < places.length; i++) pixels[places[i]] = colors[i];
+    for (let i = 0; i < places.length; i++) this.pixels[places[i]] = colors[i];
     return this;
   }
 

@@ -1,5 +1,5 @@
 import { INK, type Color, type Ramp } from './palette.ts';
-import { Sketch, type Stroke } from './sketch.ts';
+import { Sketch, type Paint, type Stroke } from './sketch.ts';
 
 // The brush for bodies of rock: it counts from the feet of whoever is drawn, at any size, and paints in facets. Like the
 // rest of the brush, it only runs when `pnpm arte` packs the drawings.
@@ -27,24 +27,31 @@ export function cell(
   size: number,
   salt: number,
 ): { sx: number; sy: number; id: number; gap: number } {
-  const [cx, cy] = [Math.floor(x / size), Math.floor(y / size)];
+  const cx = Math.floor(x / size),
+    cy = Math.floor(y / size);
   let first = Infinity,
     second = Infinity,
     sx = 0,
     sy = 0,
-    id = 0;
+    of = 0,
+    row = 0;
   for (let j = -1; j <= 1; j++)
     for (let i = -1; i <= 1; i++) {
-      const [gx, gy] = [cx + i, cy + j];
+      const gx = cx + i,
+        gy = cy + j;
       const px = (gx + 0.15 + dice(gx, gy, salt) * 0.7) * size,
         py = (gy + 0.15 + dice(gx, gy, salt + 1) * 0.7) * size;
       const d = Math.hypot(x - px, y - py);
       if (d < first) {
         second = first;
-        [first, sx, sy, id] = [d, px, py, dice(gx, gy, salt + 2)];
+        first = d;
+        sx = px;
+        sy = py;
+        of = gx;
+        row = gy;
       } else if (d < second) second = d;
     }
-  return { sx, sy, id, gap: second - first };
+  return { sx, sy, id: dice(of, row, salt + 2), gap: second - first };
 }
 
 /** A point of a rock: where it is, and where it is in the rock, which does not change when that moves. */
@@ -53,6 +60,17 @@ export interface Spot {
   y: number;
   lx: number;
   ly: number;
+}
+
+interface Rock {
+  size?: number;
+  salt?: number;
+  /** The colour of a point, or null if it is the one of its facet. */
+  seam?: (at: Spot, gap: number, light: number) => Color | null;
+  bias?: number;
+  turn?: number;
+  /** 2 is round, and more, closer to a block. */
+  square?: number;
 }
 
 export class Pen {
@@ -100,61 +118,54 @@ export class Pen {
     shade: (x: number, y: number) => Color | null,
     edge?: Color,
   ): this {
-    const layer = new Sketch(this.on.width, this.on.height);
-    const [l, t, r, b] = [this.x(box[0]), this.y(box[1]), this.x(box[2]), this.y(box[3])];
-    for (let py = Math.max(0, Math.floor(t)); py < Math.min(layer.height, Math.ceil(b)); py++)
-      for (let px = Math.max(0, Math.floor(l)); px < Math.min(layer.width, Math.ceil(r)); px++)
-        layer.pixels[py * layer.width + px] = shade((px + 0.5 - this.ox) / this.k, (py + 0.5 - this.oy) / this.k);
-    this.on.add(layer, 0, 0, edge ? { edge } : {});
+    this.on.lay(this.shaded(box, shade), edge);
     return this;
   }
+  /** The same without painting it. */
+  private shaded(box: readonly [number, number, number, number], shade: (x: number, y: number) => Color | null): Paint {
+    const { width, height } = this.on;
+    const places: number[] = [],
+      colors: Color[] = [];
+    const [l, t, r, b] = [this.x(box[0]), this.y(box[1]), this.x(box[2]), this.y(box[3])];
+    for (let py = Math.max(0, Math.floor(t)); py < Math.min(height, Math.ceil(b)); py++)
+      for (let px = Math.max(0, Math.floor(l)); px < Math.min(width, Math.ceil(r)); px++) {
+        const color = shade((px + 0.5 - this.ox) / this.k, (py + 0.5 - this.oy) / this.k);
+        if (!color) continue;
+        places.push(py * width + px);
+        colors.push(color);
+      }
+    return { places, colors };
+  }
   /** A ball of rock: each facet takes the light of its middle, and the seams between them are asked for apart. */
-  rock(
+  rock(at: P, size: P, ramp: Ramp, how: Rock & { edge?: Color } = {}): this {
+    this.on.lay(this.facets(at, size, ramp, how), how.edge ?? INK);
+    return this;
+  }
+  /** The same without painting it, for whoever has more to do with its pixels. */
+  facets(
     [cx, cy]: P,
     [rx, ry]: P,
     ramp: Ramp,
-    {
-      size = 7,
-      salt = 1,
-      seam,
-      edge = INK,
-      bias = 0,
-      turn = 0,
-      square = 2,
-    }: {
-      size?: number;
-      salt?: number;
-      /** The colour of a point, or null if it is the one of its facet. */
-      seam?: (at: Spot, gap: number, light: number) => Color | null;
-      edge?: Color;
-      bias?: number;
-      turn?: number;
-      /** 2 is round, and more, closer to a block. */
-      square?: number;
-    } = {},
-  ): this {
+    { size = 7, salt = 1, seam, bias = 0, turn = 0, square = 2 }: Rock = {},
+  ): Paint {
     const [c, s] = [Math.cos(turn * Math.PI * 2), Math.sin(turn * Math.PI * 2)];
     const local = (x: number, y: number): P => [((x - cx) * c + (y - cy) * s) / rx, ((y - cy) * c - (x - cx) * s) / ry];
     const far = Math.max(rx, ry) * 1.45;
-    return this.paint(
-      [cx - far, cy - far, cx + far, cy + far],
-      (x, y) => {
-        const [u, v] = local(x, y);
-        if (Math.abs(u) ** square + Math.abs(v) ** square > 1) return null;
-        // The facets are its own: they go where it goes, and turn with it.
-        const [lx, ly] = [u * rx, v * ry];
-        const { sx, sy, id, gap } = cell(lx, ly, size, salt);
-        const [a, b] = [sx / rx, sy / ry];
-        const long = Math.max(1, Math.hypot(a, b) * 1.12);
-        const [nx, ny] = [(a / long) * 0.92, (b / long) * 0.92];
-        const own = lit(nx * c - ny * s, nx * s + ny * c) + (id - 0.5) * 0.34 + bias;
-        const painted = seam?.({ x, y, lx, ly }, gap, own);
-        if (painted) return painted;
-        // The edge of the facet that looks at the light.
-        const up = cell(lx - 1.1 * (c + s), ly - 1.1 * (c - s), size, salt);
-        return stepOf(ramp, own + (up.sx !== sx || up.sy !== sy ? 0.24 : 0));
-      },
-      edge,
-    );
+    return this.shaded([cx - far, cy - far, cx + far, cy + far], (x, y) => {
+      const [u, v] = local(x, y);
+      if (Math.abs(u) ** square + Math.abs(v) ** square > 1) return null;
+      // The facets are its own: they go where it goes, and turn with it.
+      const [lx, ly] = [u * rx, v * ry];
+      const { sx, sy, id, gap } = cell(lx, ly, size, salt);
+      const [a, b] = [sx / rx, sy / ry];
+      const long = Math.max(1, Math.hypot(a, b) * 1.12);
+      const [nx, ny] = [(a / long) * 0.92, (b / long) * 0.92];
+      const own = lit(nx * c - ny * s, nx * s + ny * c) + (id - 0.5) * 0.34 + bias;
+      const painted = seam?.({ x, y, lx, ly }, gap, own);
+      if (painted) return painted;
+      // The edge of the facet that looks at the light.
+      const up = cell(lx - 1.1 * (c + s), ly - 1.1 * (c - s), size, salt);
+      return stepOf(ramp, own + (up.sx !== sx || up.sy !== sy ? 0.24 : 0));
+    });
   }
 }

@@ -7,6 +7,7 @@ import { Sketch } from './sketch.ts';
 /** One frame, with as many layers as it needs. */
 export interface Pose {
   ground?: Sketch;
+  legs?: Sketch;
   body?: Sketch;
   glow?: Sketch;
 }
@@ -14,12 +15,12 @@ export interface Pose {
 /** A clip out of its poses. Where one has nothing in a layer that another has, nothing is seen. */
 export function film(
   poses: readonly Pose[],
-  times: Omit<ClipDrawing, 'ground' | 'body' | 'team' | 'glow'>,
+  times: Omit<ClipDrawing, 'ground' | 'legs' | 'body' | 'team' | 'glow'>,
 ): ClipDrawing {
-  const [{ width, height }] = poses.flatMap(({ ground, body, glow }) =>
-    [ground, body, glow].filter((s) => s !== undefined),
+  const [{ width, height }] = poses.flatMap(({ ground, legs, body, glow }) =>
+    [ground, legs, body, glow].filter((s) => s !== undefined),
   );
-  const layers = (['ground', 'body', 'glow'] as const).flatMap((layer) =>
+  const layers = (['ground', 'legs', 'body', 'glow'] as const).flatMap((layer) =>
     poses.some((pose) => pose[layer])
       ? [[layer, poses.map((pose) => pose[layer] ?? new Sketch(width, height))] as const]
       : [],

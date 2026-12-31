@@ -59,36 +59,55 @@ export const loadStrategies = async (shared = SHARED): Promise<StrategiesModule>
 /** Of each game of a team, by its place among them. `other` gives other games: see `Settings.seed`. */
 export const seedOf = (game: number, other = 0): number => (game + other * 10_000) * 7919 + 1;
 
-/** The same games whatever the number of workers. */
-export async function playAll({
-  games,
-  workers,
-  act = true,
-  shared = SHARED,
-  difficulty = Difficulty.Normal,
-  route = ROUTE,
-  granary = 0,
-  stretches = STRETCHES,
-  lookout = 0,
-  seed = 0,
-  from = 0,
-  ...only
-}: Settings): Promise<Team[]> {
+/** Those that play with these settings, before they do. Always in the same order. */
+export async function teamsOf({
+  shared,
+  strategies,
+  players = Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1),
+}: Pick<Settings, 'shared' | 'strategies' | 'players'>): Promise<Team[]> {
   const { STRATEGIES, suits } = await loadStrategies(shared);
-  const strategies = only.strategies ?? (Object.keys(STRATEGIES) as StrategyName[]);
-  const players = only.players ?? Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1);
-  const teams = strategies.flatMap((strategy) =>
+  return (strategies ?? (Object.keys(STRATEGIES) as StrategyName[])).flatMap((strategy) =>
     players.filter((n) => suits(STRATEGIES[strategy], n)).map((n): Team => ({ strategy, players: n, games: [] })),
   );
+}
+
+/**
+ * What came of each game, by its place among those of all the teams: the same whatever the number of workers. Only of
+ * those that are `mine`, by the place of the game and of its team.
+ */
+export async function playGames(
+  {
+    games,
+    workers,
+    act = true,
+    shared = SHARED,
+    difficulty = Difficulty.Normal,
+    route = ROUTE,
+    granary = 0,
+    stretches = STRETCHES,
+    lookout = 0,
+    seed = 0,
+    from = 0,
+    ...only
+  }: Settings,
+  mine: (game: number, team: number) => boolean = () => true,
+): Promise<Map<number, RunResult>> {
+  const teams = await teamsOf({ shared, ...only });
   const jobs = Array.from({ length: games }, (_, game) =>
-    teams.map((team, i): Job => ({
-      index: game * teams.length + i,
-      strategy: team.strategy,
-      players: team.players,
-      seed: seedOf(from + game, seed),
-    })),
+    teams.flatMap((team, i): Job[] =>
+      mine(game, i)
+        ? [
+            {
+              index: game * teams.length + i,
+              strategy: team.strategy,
+              players: team.players,
+              seed: seedOf(from + game, seed),
+            },
+          ]
+        : [],
+    ),
   ).flat();
-  const results: RunResult[] = [];
+  const results = new Map<number, RunResult>();
   // Some games take ten times longer than others, so each worker asks for the next one when it ends.
   const pending = jobs.values();
   await Promise.all(
@@ -98,16 +117,28 @@ export async function playAll({
       });
       const next = (): void => worker.postMessage(pending.next().value ?? null);
       worker.on('message', ({ index, result }: { index: number; result: RunResult }) => {
-        results[index] = result;
+        results.set(index, result);
         next();
       });
       next();
       await once(worker, 'exit');
     }),
   );
-  results.forEach((result, index) => teams[index % teams.length].games.push(result));
-  return teams;
+  return results;
 }
+
+/** Gives each team its games, in the order of their seeds. */
+export const deal = (teams: readonly Team[], results: ReadonlyMap<number, RunResult>): Team[] =>
+  teams.map((team, i) => ({
+    ...team,
+    games: Array.from({ length: results.size / teams.length }, (_, game) => results.get(game * teams.length + i)!),
+  }));
+
+export const playAll = async (settings: Settings): Promise<Team[]> =>
+  deal(await teamsOf(settings), await playGames(settings));
+
+/** Whoever plays all the games of some settings: `playAll`, or another way of sharing them out. */
+export type Play = typeof playAll;
 
 const SCENARIO_SECONDS = 10;
 

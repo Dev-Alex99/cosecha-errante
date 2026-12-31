@@ -1,0 +1,131 @@
+name: partidas
+run-name: ${{ inputs.orden }} · ${{ inputs.rama }}
+
+# `pnpm equilibrio` and `pnpm objetivos`, by hand and shared out:
+# `gh workflow run partidas.yml -f rama=<branch> -f orden='equilibrio --dificultad alta --partidas 200'`.
+# The same seeds give the same games on any machine, and nobody's turn is taken. Nothing waits for it.
+on:
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: Rama cuyas reglas se juegan, al día con main
+        required: true
+        type: string
+      orden:
+        description: 'La orden, sin pnpm: equilibrio --estrategias adaptativa,maiz --partidas 200, u objetivos'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One at a time: the rest of the machines are for the pull requests. Those that come meanwhile wait in line; without `queue`
+# only the last one would, and it would cancel whoever was waiting.
+concurrency:
+  group: partidas
+  queue: max
+
+jobs:
+  # A branch can move while the machines start, and all of them have to play the same.
+  pin:
+    name: versión
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.pin.outputs.commit }}
+      main: ${{ steps.pin.outputs.main }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.rama }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pin
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "main=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+
+  part:
+    name: parte ${{ matrix.part }} de 8
+    needs: pin
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      MAIN: ${{ needs.pin.outputs.main }}
+      # What somebody writes in a field is never part of the command.
+      ORDEN: ${{ inputs.orden }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.pin.outputs.commit }}
+          # `--contra` plays with the rules of another commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git update-ref refs/remotes/origin/main "$MAIN"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/partidas.ts --parte ${{ matrix.part }}/8
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parte-${{ matrix.part }}
+          path: .verify/partidas
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 5
+
+  # The table of all the games. Without one of the parts there is none, and it says which one.
+  report:
+    name: informe
+    needs: [pin, part]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COMMIT: ${{ needs.pin.outputs.commit }}
+      MAIN: ${{ needs.pin.outputs.main }}
+      ORDEN: ${{ inputs.orden }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.pin.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git update-ref refs/remotes/origin/main "$MAIN"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: parte-*
+          merge-multiple: true
+          path: partes
+      # With this shell, what fails before `tee` also counts.
+      - shell: bash
+        run: node scripts/partidas.ts --juntar partes 2>&1 | tee tabla.txt
+      - if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '```'
+            printf '%s\n%s\n\n' "$ORDEN" "$COMMIT"
+            cat tabla.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: partidas
+          path: |
+            tabla.txt
+            .verify/variantes.tsv
+          include-hidden-files: true

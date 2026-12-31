@@ -20,6 +20,7 @@ import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
 import { alarms, judge, measureTeam } from './equilibrio/compare.ts';
 import { METRIC_NAMES, type Metric } from './equilibrio/metrics.ts';
+import { PARTS, choosePlayer, type Player } from './equilibrio/parts.ts';
 import {
   VariantsTable,
   bandsTable,
@@ -40,7 +41,7 @@ const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyN
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
                      [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--mirador 0|1]
-                     [--etapas 1|2|3]
+                     [--etapas 1|2|3] [--parte 1/8 | --juntar carpeta]
      pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
@@ -54,6 +55,9 @@ el orden que da la semilla (sorteo).
 --granero y --mirador empiezan cada viaje con esos niveles en el pueblo, y tampoco miran las bandas.
 --etapas acaba cada partida al salir de esa etapa. Las bandas solo juzgan la primera: con 1 se mira lo mismo en la cuarta
 parte del tiempo, y no se enseña lo del resto del viaje.
+--parte juega solo la primera de ocho partes de esas partidas y la deja en ${PARTS}; --juntar no juega nada: con las que hay
+en esa carpeta dice lo mismo que si se hubieran jugado aquí. Lo hace la CI, para lo que aquí tarda más de un par de minutos:
+gh workflow run partidas.yml -f rama=<rama> -f orden='equilibrio --partidas 200'.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
 Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, una
 lista para cada dificultad), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
@@ -81,6 +85,7 @@ interface Options extends Settings {
   lookout: number;
   hash: string | undefined;
   against: string | undefined;
+  player: Player;
   variants: Variant[];
   metrics: Metric[];
 }
@@ -103,6 +108,8 @@ async function read(): Promise<Options> {
       variante: { type: 'string', multiple: true, default: [] },
       variantes: { type: 'string' },
       cifras: { type: 'string', default: 'victorias' },
+      parte: { type: 'string' },
+      juntar: { type: 'string' },
     },
   });
   const whole = (value: string, min: number, max: number, what: string): number => {
@@ -148,13 +155,14 @@ async function read(): Promise<Options> {
     hash: values.hash,
     against: values.contra,
     seed: whole(values.semilla, 0, 1000, '--semilla'),
+    player: choosePlayer(values, playAll),
     variants,
     metrics: METRIC_NAMES.filter((name) => (metrics as string[]).includes(name)),
   };
 }
 
 /** The same games with the rules and the bots of another commit. */
-async function playBefore(against: string, settings: Options): Promise<Team[]> {
+async function playBefore(against: string, { player, ...settings }: Options): Promise<Team[]> {
   const base = extractBots(against);
   if (settings.route !== Biome.Forest && !existsSync(join(base.shared, 'src/content/biomes')))
     throw new Error(`--bioma: ${against} todavía no tenía biomas y jugaría en el bosque`);
@@ -162,22 +170,27 @@ async function playBefore(against: string, settings: Options): Promise<Team[]> {
   const known = Object.keys((await loadStrategies(base.shared)).STRATEGIES);
   const strategies = settings.strategies.filter((name) => known.includes(name));
   if (strategies.length === 0) throw new Error(`ninguna de esas estrategias existe en ${against}`);
-  return playAll({ ...settings, strategies, shared: base.shared });
+  return player.play({ ...settings, strategies, shared: base.shared });
 }
 
 const VARIANTS_DIR = `.verify/variantes-${process.pid}`;
 const FIGURES = '.verify/variantes.tsv';
 
 /** Every set of numbers with the same games. A line as soon as each one is played: with dozens, nobody waits for all. */
-async function tryVariants({ variants, metrics, ...options }: Options): Promise<void> {
+async function tryVariants({ variants, metrics, player, ...options }: Options): Promise<void> {
   process.on('exit', () => rmSync(VARIANTS_DIR, { recursive: true, force: true }));
   process.on('SIGINT', () => process.exit(130));
   const { VariantMaker } = await variantTools();
   const maker = new VariantMaker(VARIANTS_DIR);
   // All of them first: a mistake in the last one must not be found out after playing the others.
   const copies = variants.map((variant) => ({ ...variant, shared: maker.make(variant) }));
+  if (player.end) {
+    await player.play(options);
+    for (const { shared } of copies) await player.play({ ...options, shared });
+    return;
+  }
   const figures = [['números', 'estrategia', 'jugadores', 'cifra', 'media', 'desde', 'hasta'].join('\t')];
-  const base = await playAll(options);
+  const base = await player.play(options);
   const table = new VariantsTable(base, metrics);
   const hash = hashGames(base);
   const say = (name: string, teams: Team[]): void => {
@@ -196,7 +209,7 @@ async function tryVariants({ variants, metrics, ...options }: Options): Promise<
   console.log(table.header());
   say('los de ahora', base);
   for (const { name, shared } of copies) {
-    const teams = await playAll({ ...options, shared }).catch((cause: unknown) => {
+    const teams = await player.play({ ...options, shared }).catch((cause: unknown) => {
       throw new Error(`con ${name} no se puede jugar: ${String(cause)}`, { cause });
     });
     say(name, teams);
@@ -205,15 +218,21 @@ async function tryVariants({ variants, metrics, ...options }: Options): Promise<
 }
 
 async function run(options: Options): Promise<boolean> {
+  const { player, ...settings } = options;
   if (options.variants.length > 0) {
     await tryVariants(options);
+    player.end?.();
     return true;
   }
   // What they say is of the journeys that people make.
   const bands = options.route === ROUTE && options.granary + options.lookout === 0 ? BANDS[options.difficulty] : {};
   const before = options.against === undefined ? null : await playBefore(options.against, options);
-  const teams = await playAll(options);
+  const teams = await player.play(settings);
   if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');
+  if (player.end) {
+    player.end();
+    return true;
+  }
   if (before) console.log(`${movesReport(before, teams)}\n`);
   else if (teams.some(({ strategy }) => !Object.hasOwn(bands, strategy))) {
     console.log(`${winsTable(teams)}\n▲ gana más que adaptativa, ▼ gana menos: solo cuando el azar no lo explica\n`);

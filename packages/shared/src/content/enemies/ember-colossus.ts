@@ -163,7 +163,7 @@ export const emberColossus: BossDef<State> = {
   takes: 0.8,
   hp: 80,
   toughness: [
-    [0.65, 0.95, 0.68, 0.84],
+    [0.5, 0.95, 0.68, 0.84],
     [1.1, 1, 0.9, 1],
   ],
   armour: 3,

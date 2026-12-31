@@ -56,7 +56,7 @@ function pupil(known: Set<LessonName>) {
     for (let i = 0; i < 60; i++) last = see(change);
     return last;
   };
-  return { w, me, see, later, does, learnt };
+  return { w, me, tutor, see, later, does, learnt };
 }
 
 describe('la guía', () => {
@@ -244,6 +244,25 @@ describe('la guía', () => {
     expect(see(does(Deed.Use))).toBeNull();
     expect(learnt).toEqual([]);
     expect(see((s) => void (s.phase = Phase.Lobby))).toBeNull();
+  });
+
+  it('lo que calló un peligro no se lo lleva la partida siguiente, que empieza a contar de cero', () => {
+    const { w, me, see, later } = pupil(but('feed'));
+    w.spawnEnemy(EnemyKind.Tick, me.mover.x + 30, me.mover.y);
+    expect(later()).toBeNull();
+    w.enemies = w.enemies.filter(({ kind }) => kind !== EnemyKind.Tick);
+    w.tick = 0;
+    see();
+    expect(see()?.name).toBe('feed');
+  });
+
+  it('empezar la guía otra vez olvida también lo que estaba a medias', () => {
+    const { tutor, see, later, does } = pupil(but('feed'));
+    later();
+    see(does(Deed.Feed));
+    expect(see()?.done).toBe(1);
+    tutor.forget();
+    expect(see()?.done).toBe(0);
   });
 
   it('lo que se dice para saberlo sigue ahí el tiempo de leerlo', () => {

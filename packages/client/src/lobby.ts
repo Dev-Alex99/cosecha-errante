@@ -3,9 +3,9 @@ import { lostText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { $ } from './page.ts';
 
-/** Their name, and what there is to know of them, on the list of players and in the room. */
+/** Their name, and what there is to know of them, on the list of players and in the room, where the long word may not fit in a line. */
 const calledIn = ({ id, name, online }: RosterEntry, me: number): string =>
-  name + (id === me ? ' (tú)' : online ? '' : ' (reconectando)');
+  name + (id === me ? ' (tú)' : online ? '' : ' (reconec\u00ADtando)');
 
 /** Each player, in the corner of a game, with their colour and their shape. */
 export function teamMate(one: RosterEntry, me: number): HTMLElement {

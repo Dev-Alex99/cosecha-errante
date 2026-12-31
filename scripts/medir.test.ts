@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CDPSession } from 'puppeteer-core';
 import { BUDGETS, PART_NAMES, judge, type BudgetName } from './medir/budgets.ts';
 import { readGarbage, type AllocationNode } from './medir/garbage.ts';
@@ -72,6 +72,11 @@ const WORST: QueueRule = {
 };
 
 describe('pnpm medir', { timeout: 60_000 }, () => {
+  // On a machine just started, the first Chrome alone took from 1 to 10 s, and up to 40 beside another process.
+  beforeAll(async () => {
+    await sharedClient();
+    await (await sharedBrowser()).close();
+  }, 60_000);
   afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 
   it('sees every budget broken', async () => {

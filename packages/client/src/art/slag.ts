@@ -71,12 +71,12 @@ export function colossus(how: Slag = {}): Whole {
     size: P,
     { salt = 1, cell: facet = 8, bias = 0, turn = 0, square = 2.5, far = false, more = 0 } = {},
   ): void => {
-    const covered = pen.blank();
-    const shine = pen.blank();
+    /** What shines on it, by its place. */
+    const shine = new Map<number, Color>();
     const w = pen.on.width;
     const h = clamp(heat + more);
     const ramp = rampOf(h);
-    covered.rock(at, size, far ? ramp.slice(0, -2) : ramp, {
+    const rock = pen.facets(at, size, far ? ramp.slice(0, -2) : ramp, {
       size: h > 0.5 ? facet * 1.25 : facet,
       salt,
       turn,
@@ -94,22 +94,16 @@ export function colossus(how: Slag = {}): Whole {
         // What beats in them goes down to its fists. Only what shines changes: the rock under it is the same one.
         const beat = wave((y - Math.abs(x) * 0.4) / 44 - flow);
         const at = Math.floor(pen.y(y)) * w + Math.floor(pen.x(x));
-        shine.on.pixels[at] = gap < wide * (0.42 + beat * 0.4) ? LAVA[4] : beat < -0.45 ? LAVA[2] : LAVA[3];
+        shine.set(at, gap < wide * (0.42 + beat * 0.4) ? LAVA[4] : beat < -0.45 ? LAVA[2] : LAVA[3]);
         return LAVA[2];
       },
     });
-    covered.on.pixels.forEach((color, i) => {
-      if (!color) return;
-      light.on.pixels[i] = null;
-      if ((h > 0.5 && color === LAVA[2]) || (h < 0.3 && color === LAVA[1])) shine.on.pixels[i] = color;
-    });
-    pen.add(covered, INK);
+    for (const [i, color] of rock.colors.entries())
+      if ((h > 0.5 && color === LAVA[2]) || (h < 0.3 && color === LAVA[1])) shine.set(rock.places[i], color);
+    pen.on.lay(rock, INK);
     // Neither does it shine on the line that parts it from what is behind.
-    covered.on.pixels.forEach((color, i) => {
-      if (color)
-        for (const near of [i - 1, i + 1, i - w, i + w]) if (!covered.on.pixels[near]) light.on.pixels[near] = null;
-    });
-    light.add(shine);
+    for (const i of rock.places) for (const near of [i, i - 1, i + 1, i - w, i + w]) light.on.pixels[near] = null;
+    for (const [i, color] of shine) light.on.pixels[i] = color;
   };
   /** Ash that has settled on what looks up. */
   const settled = (at: P, size: P, much: number, salt: number): void => {

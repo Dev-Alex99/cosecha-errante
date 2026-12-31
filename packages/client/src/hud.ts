@@ -17,7 +17,6 @@ import {
 } from '@ce/shared';
 import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
-import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
 import type { Assets, ClipName } from './art/atlas.ts';
 import type { OfferedId } from './entities/gifts.ts';
@@ -30,11 +29,12 @@ import type { Title } from './growth/title.ts';
 import { councilText, type Council, type Told } from './council.ts';
 import { readyText } from './doors.ts';
 import { Icons } from './icons.ts';
-import { calledIn } from './lobby.ts';
+import { teamMate } from './lobby.ts';
 import { $, mark } from './page.ts';
 import type { Standing } from './upgrades.ts';
 import { Slots } from './slots.ts';
-import { Veil, type Scenery, type Sight } from './veil.ts';
+import type { Scenery, Sight } from './sight.ts';
+import type { Veil } from './veil.ts';
 
 /**
  * How much the forecast of the next night goes up and down by itself, along the journey: the clock and the food come in
@@ -129,10 +129,8 @@ export class Hud {
   ready: ReadonlySet<number> = new Set();
   /** Whether the key of the cards is for them. */
   private isNext = false;
-  private readonly veil = new Veil(
-    ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
-    [$('#journey')],
-  );
+  /** Until it arrives, nothing is seen through the panels. */
+  private veil: Veil | null = null;
 
   readonly icons: Icons;
 
@@ -160,7 +158,7 @@ export class Hud {
   private text(sel: string, value: string): void {
     this.set(sel, value, (v) => {
       $(sel).textContent = v;
-      this.veil.stale = true;
+      this.moved();
     });
   }
   /** `show` is only for what changes on the screen: there are `steps` of it. */
@@ -277,7 +275,7 @@ export class Hud {
     else if (this.ahead && !$('#banner').classList.contains('show')) {
       this.ahead = false;
       this.map?.cross();
-      this.veil.stale = true;
+      this.moved();
     }
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
@@ -313,7 +311,7 @@ export class Hud {
     this.road = isShell ? null : (crossroads?.says ?? null);
     $('#council').hidden = !said;
     this.set('voted', !said || said.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
-    this.veil.stale = true;
+    this.moved();
     // The banner says that the day starts: here it only calls whoever looks at the corner.
     if (about !== null && about !== this.about) mark('offer', $('#council'));
     this.about = about;
@@ -361,30 +359,28 @@ export class Hud {
 
   /** Something of the interface has another size or another place. */
   moved(): void {
-    this.veil.stale = true;
+    if (this.veil) this.veil.stale = true;
   }
 
   /** Nothing to play with stays hidden behind the interface. After drawing it, which decides where the screen is. */
   clear(scenery: Scenery, sight: Sight): void {
-    this.veil.update(scenery, sight);
+    this.veil?.update(scenery, sight);
   }
 
   /** See `Veil.below`. */
-  readonly below: Veil['below'] = (pictures, sight) => this.veil.below(pictures, sight);
+  readonly below: Veil['below'] = (pictures, sight) => this.veil?.below(pictures, sight);
+
+  addVeil(Made: typeof Veil): void {
+    this.veil = new Made(
+      ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
+      [$('#journey')],
+    );
+  }
 
   team(players: readonly RosterEntry[], me: number): void {
     this.roster = players;
-    this.veil.stale = true;
-    $('#team').replaceChildren(
-      ...players.map((p) => {
-        const li = document.createElement('li');
-        li.style.setProperty('--c', PLAYER_COLORS[p.id]);
-        li.dataset.mark = String(p.id);
-        li.classList.toggle('off', !p.online);
-        li.textContent = calledIn(p, me);
-        return li;
-      }),
-    );
+    this.moved();
+    $('#team').replaceChildren(...players.map((one) => teamMate(one, me)));
   }
 
   /** `word`: what grows over it, in the largest letters. Whoever listens to the page hears both. */
@@ -402,7 +398,7 @@ export class Hud {
     this.fit();
     el.classList.toggle('tip', word === '' && text.length > SHORT);
     el.classList.add('show');
-    this.veil.stale = true;
+    this.moved();
     mark('banner', el);
     this.endBanner(seconds * 1000);
   }
@@ -412,7 +408,7 @@ export class Hud {
       grows = this.word !== '' && this.title?.show(this.word) === true;
     if (!grows) this.title?.hide();
     el.classList.toggle('under', grows);
-    this.veil.stale = true;
+    this.moved();
   }
   /** Another game starts: nothing of the one before is left to say, and nothing that is different has just happened. */
   begin(): void {

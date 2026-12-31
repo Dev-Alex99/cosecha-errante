@@ -20,7 +20,7 @@ import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { onlyKnownRun } from './known.ts';
-import { fillSeats, linkTo, newsOfRoom, tellRoom } from './lobby.ts';
+import { fillSeats, linkTo, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
 import { $, OUTDATED, mark } from './page.ts';
 import { setUpPause } from './pause.ts';
@@ -104,8 +104,6 @@ export function openSession(menu: Menu) {
 
   /** What grows around the room, once it has arrived. Until then, and for the results, it is a window. */
   let room: InstanceType<Code['room']['RoomPage']> | null = null;
-  /** Who was in it when it was last shown. */
-  let told: readonly RosterEntry[] = [];
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
   function showLobby(phase: number, falls = 0): void {
@@ -152,12 +150,6 @@ export function openSession(menu: Menu) {
     if ($('#lobbyLink').textContent !== link) $('#lobbyLink').textContent = link;
     $('#go').textContent = go;
     $('#anew').hidden = !(phase === Phase.Lobby && run?.resumes && run.leader === me);
-    // Whoever has just opened it hears the whole of it.
-    if (lobby.open && waits) {
-      const news = newsOfRoom(told, roster);
-      if (news !== '') $('#lobbyNews').textContent = news;
-    } else $('#lobbyNews').textContent = '';
-    told = roster;
     fillSeats($('#seats'), link === '' ? null : roster, me);
     if (!lobby.open) {
       lobby.showModal();
@@ -385,7 +377,8 @@ export function openSession(menu: Menu) {
       if (latest) latest.states = new StateSounds();
       showVolumes(sound.player);
     },
-    letters({ Title, Bloom }) {
+    letters({ Title, Bloom, Veil }) {
+      hud.addVeil(Veil);
       hud.title = new Title($('#title'));
       bloom = (i) => new Bloom(i);
       cards?.adorn(bloom);
@@ -402,8 +395,9 @@ export function openSession(menu: Menu) {
       view.addWorks(part);
       showChoices();
     },
-    room({ RoomPage }) {
+    room({ RoomPage, Newcomers }) {
       room = new RoomPage(view.assets);
+      view.cast?.addNewcomers(new Newcomers());
       if (game?.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
     },
     map({ JourneyMap }) {

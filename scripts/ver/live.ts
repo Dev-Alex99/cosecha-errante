@@ -245,7 +245,8 @@ export class Live {
     await page.waitForSelector('#lobby[open]');
     const code = new URL(page.url()).searchParams.get('sala')!;
     for (let i = 0; i < others; i++) await this.joinRoom(code);
-    await page.click('#go');
+    // It moves when what grows around the room arrives.
+    await page.locator('#go').click();
     await page.waitForSelector('#lobby:not([open])');
     return { code, world: this.manager.rooms.get(code)!.host.world };
   }

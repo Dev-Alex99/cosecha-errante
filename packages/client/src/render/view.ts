@@ -31,7 +31,7 @@ import type { FrameData } from './moment.ts';
 import { Scenery } from './scenery.ts';
 import { soilsOf } from './soils.ts';
 import type { Hud } from '../hud.ts';
-import type { Sight } from '../veil.ts';
+import type { Sight } from '../sight.ts';
 
 const [FIRST, ...LATER] = PACKS;
 

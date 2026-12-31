@@ -10,7 +10,7 @@ import type { FrameData } from '../src/render/moment.ts';
 import type { Link } from '../src/net.ts';
 import type { Cast } from '../src/render/cast.ts';
 import type { View } from '../src/render/view.ts';
-import type { Sight } from '../src/veil.ts';
+import type { Sight } from '../src/sight.ts';
 
 /** All that whoever listens to the page hears of a banner. */
 export const heardOf = ([text, , word]: News): string => (word ? `${word}. ${text}` : text);

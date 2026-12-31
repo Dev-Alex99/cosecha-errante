@@ -16,7 +16,7 @@ import { createStance, playOnce, type Clip, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Rect } from './framing.ts';
 import { signPlace } from './signs.ts';
-import { hasSomeone, type Area } from '../veil.ts';
+import { hasSomeone, type Area } from '../sight.ts';
 import type { Scene } from './layers.ts';
 import { arrived, type FrameData } from './moment.ts';
 

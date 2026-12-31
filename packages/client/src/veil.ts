@@ -1,31 +1,8 @@
 import type { Sprite } from 'pixi.js';
-import { ENEMIES, NO_OWNER, PLOTS, Stage, type Snapshot } from '@ce/shared';
+import { NO_OWNER, PLOTS, Stage } from '@ce/shared';
+import { hasSomeone, touches, type Area, type Scenery, type Sight } from './sight.ts';
 
-/** Where the screen is in the world: its top left corner, and how many CSS pixels a unit takes. */
-export interface Sight {
-  x: number;
-  y: number;
-  scale: number;
-}
-
-/** What is played with, where it is drawn. The player goes apart: only the client knows where they are. */
-export interface Scenery {
-  me: number;
-  x: number;
-  y: number;
-  b: Pick<Snapshot, 'players' | 'enemies' | 'shots' | 'pickups' | 'plots'>;
-}
-
-/** A part of the world, in its units. */
-export interface Area {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-// How much each thing takes around its place, in units. A little more than its drawing, so that nothing touches a letter.
-const PLAYER = { half: 10, up: 24, down: 8 };
+// How much each thing takes around its place, in units, as in sight.ts.
 const BED = { half: 13, up: 10, down: 10 };
 const PLANT_UP = 30;
 /** With the dial that says when it wakes up. */
@@ -33,24 +10,6 @@ const WAKING_UP = 66;
 const LOOT = { half: 17, up: 24, down: 12 };
 /** Of an enemy. Those of the team are no danger, so nobody has to see them coming. */
 const SHOT = 6;
-/** Of an enemy, in times its radius: they are drawn wider and taller than what can be hit. */
-const ENEMY = { half: 1.8, up: 3, down: 8 };
-/** How high a wasp goes. */
-const FLIGHT = 15;
-
-const touches = (a: Area, x: number, y: number, half: number, up: number, down: number): boolean =>
-  x + half > a.left && x - half < a.right && y + down > a.top && y - up < a.bottom;
-
-/** Whether a player, fallen or not, or an enemy is seen in that part of the world. */
-export function hasSomeone(a: Area, { me, x, y, b }: Scenery): boolean {
-  if (touches(a, x, y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
-  for (const p of b.players) if (p.id !== me && touches(a, p.x, p.y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
-  for (const e of b.enemies.values()) {
-    const { radius, flies } = ENEMIES[e.kind];
-    if (touches(a, e.x, e.y, radius * ENEMY.half, radius * ENEMY.up + (flies ? FLIGHT : 0), ENEMY.down)) return true;
-  }
-  return false;
-}
 
 /** Whether something there cannot wait: somebody, a blow that comes or a plant that is about to wake up. */
 export function isUrgent(a: Area, scenery: Scenery): boolean {

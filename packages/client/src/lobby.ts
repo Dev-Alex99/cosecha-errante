@@ -1,9 +1,20 @@
 import { MAX_PLAYERS, Phase, type RosterEntry, type RunState, type Snapshot } from '@ce/shared';
 import { lostText } from './alerts.ts';
+import { PLAYER_COLORS } from './art/drawings.ts';
 
 /** Their name, and what there is to know of them, on the list of players and in the room. */
-export const calledIn = ({ id, name, online }: RosterEntry, me: number): string =>
+const calledIn = ({ id, name, online }: RosterEntry, me: number): string =>
   name + (id === me ? ' (tú)' : online ? '' : ' (reconectando)');
+
+/** Each player, in the corner of a game, with their colour and their shape. */
+export function teamMate(one: RosterEntry, me: number): HTMLElement {
+  const li = document.createElement('li');
+  li.style.setProperty('--c', PLAYER_COLORS[one.id]);
+  li.dataset.mark = String(one.id);
+  li.classList.toggle('off', !one.online);
+  li.textContent = calledIn(one, me);
+  return li;
+}
 
 /** Each seat of a room, with whoever is in it. Always the same elements: they may be moving. None without `roster`. */
 export function fillSeats(list: HTMLElement, roster: readonly RosterEntry[] | null, me: number): void {
@@ -18,16 +29,6 @@ export function fillSeats(list: HTMLElement, roster: readonly RosterEntry[] | nu
 
 /** What brings somebody else to that room. */
 export const linkTo = (code: string): string => new URL(`?sala=${code}`, location.href).href;
-
-/** For whoever does not see the flowers: who has come in and who has gone, and nothing of those who were already there. */
-export function newsOfRoom(before: readonly RosterEntry[], now: readonly RosterEntry[]): string {
-  const without = (all: readonly RosterEntry[], some: readonly RosterEntry[]): string[] =>
-    all.filter(({ id, name }) => !some.some((one) => one.id === id && one.name === name)).map((one) => one.name);
-  return [
-    ...without(before, now).map((name) => `Se ha ido ${name}.`),
-    ...without(now, before).map((name) => `Ha entrado ${name}.`),
-  ].join(' ');
-}
 
 export interface Told {
   phase: number;

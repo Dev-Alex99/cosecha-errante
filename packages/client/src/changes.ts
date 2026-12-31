@@ -20,8 +20,7 @@ import { freezes, thaws } from './entities/ice.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
 import type { News } from './entities/pass.ts';
-import { COMINGS } from './entities/player.ts';
-import { CLIMBS } from './render/newcomers.ts';
+import { CLIMBS, COMINGS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import type { Cast } from './render/cast.ts';
 

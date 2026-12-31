@@ -40,6 +40,9 @@ export interface Usage {
   damage: { sling: number; crops: number[]; plants: number };
   /** Units that entered the store by when the plant was harvested, and picked up from the ground. */
   harvested: { ripe: number; restless: number; ground: number };
+  /** Plants pulled out, by when, and units that the beast ate. */
+  plants: { ripe: number; restless: number };
+  meals: number;
   /** Units of each crop that were shot. */
   shot: number[];
   /** Units that vanished on the ground before anyone picked them up. */
@@ -63,6 +66,8 @@ export interface Usage {
   /** Life the beast lost to bites in the heart, and to players who got up without help. */
   bites: number;
   alone: number;
+  /** All the life that it lost, also to hunger. */
+  suffered: number;
   /** Plants that woke up. */
   awakened: number;
   /** Most enemies at once. */
@@ -145,6 +150,8 @@ export function measure(w: World): Usage {
   const usage: Usage = {
     damage: { sling: 0, crops: CROPS.map(() => 0), plants: 0 },
     harvested: { ripe: 0, restless: 0, ground: 0 },
+    plants: { ripe: 0, restless: 0 },
+    meals: 0,
     shot: CROPS.map(() => 0),
     lost: 0,
     fed: CROPS.map(() => 0),
@@ -157,6 +164,7 @@ export function measure(w: World): Usage {
     down: 0,
     downs: 0,
     alone: 0,
+    suffered: 0,
     bites: 0,
     awakened: 0,
     crowd: 0,
@@ -229,7 +237,8 @@ export function measure(w: World): Usage {
       units = total(w.stock),
       { food, beastHp } = w,
       stages = input.buttons & Btn.Interact ? w.plots.map(({ stage }) => stage) : NONE;
-    const { village } = w;
+    const { village } = w,
+      seen = w.events.length;
     apply(id, input);
     // A relic is not a unit.
     if (w.village !== village && w.village.relics === village.relics) usage.stretches[w.stretch].given++;
@@ -239,12 +248,16 @@ export function measure(w: World): Usage {
       usage.shot[p.crop]++;
       credit(() => [{ weapon: p.crop, part: 1 }]);
     }
+    // Not by what leaves the store: what it eats also warms it, and what was under the ice comes back.
+    for (let i = seen; i < w.events.length; i++) if (w.events[i].type === Ev.Feed) usage.meals++;
     if (w.food > food) usage.fed[p!.crop] += w.food - food;
     usage.healed += w.beastHp - beastHp;
     if (stages.length === 0) return;
     const plot = stages.findIndex((stage, i) => stage >= Stage.Ripe && w.plots[i].stage === Stage.Empty);
-    if (plot >= 0)
-      usage.harvested[stages[plot] === Stage.Restless ? 'restless' : 'ripe'] += total(w.stock) - units + Number(shot);
+    if (plot < 0) return;
+    const when = stages[plot] === Stage.Restless ? 'restless' : 'ripe';
+    usage.plants[when]++;
+    usage.harvested[when] += total(w.stock) - units + Number(shot);
   };
 
   let today = 0;
@@ -384,6 +397,7 @@ export function measure(w: World): Usage {
       else if (before.downed && before.revive + 1 < PLAYER.reviveTicks) alone = true;
       usage.wounds += Math.max(0, before.hp - p.hp);
     }
+    usage.suffered += Math.max(0, beastHp - w.beastHp);
     if (alone) usage.alone += beastHp - w.beastHp;
     else if (bitten) usage.bites += beastHp - w.beastHp;
     // Someone may take it in its last tick.

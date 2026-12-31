@@ -41,6 +41,7 @@ describe('lo que dice el servidor de la travesía', () => {
     luck: false,
     resumes: false,
     village: RUINS,
+    tale: null,
     players: [],
   });
 
@@ -187,6 +188,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       luck: false,
       resumes: false,
       village: RUINS,
+      tale: null,
       players: [{ id: 0, upgrades, offer: [], vote: null, ready: false, kills: null }],
     });
     deliver(6);

@@ -76,16 +76,16 @@ export function bite<State extends string>(
 export function attackHeart<State extends string>(w: World, e: Enemy<State | Common>): void {
   const { radius, damage } = w.defOf(e);
   if (!bite(w, e, 0, 0, HEART_RADIUS + radius + 3)) return;
-  biteHeart(w, shared(w, damage));
+  biteHeart(w, e, shared(w, damage));
 }
 
 /** Of a bite of those there are more of with more players. */
 const shared = (w: World, damage: number): number =>
   damage * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers());
 
-export function biteHeart(w: World, damage: number): void {
+export function biteHeart(w: World, { kind }: Pick<Enemy, 'kind'>, damage: number): void {
   const taken = damage * (1 - w.shell().bark);
-  w.hurtBeast(taken);
+  w.hurtBeast(taken, kind);
   w.emit(Ev.HeartHurt, 0, 0, Math.round(taken));
 }
 
@@ -122,7 +122,7 @@ export function goLoose<State extends string>(w: World, e: Enemy<State | Loose |
     if (e.age < LOOSE.gnaw.ticks) return true;
     enter(e, 'loose');
     e.cooldown = sec(0.8);
-    biteHeart(w, shared(w, AWAKENED.bite));
+    biteHeart(w, e, shared(w, AWAKENED.bite));
     return true;
   }
   const alone = !prey || prey.d > AWAKENED.leash;

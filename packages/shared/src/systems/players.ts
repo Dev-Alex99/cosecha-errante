@@ -59,6 +59,8 @@ export function act(w: World, p: Player, input: PlayerInput): void {
   if (did & Did.Use) {
     w.begin(p, Deed.Use, p.crop, next);
     w.stock[p.crop]--;
+    w.chronicle().today(w).shot++;
+    w.chronicle().did(p.id, 'shot');
     CROPS[p.crop].use(w, p, input);
   }
   if (input.buttons & Btn.Interact && p.interactCd === 0) {
@@ -76,13 +78,13 @@ export function stepPlayers(w: World): void {
       if (!w.night) p.hp = Math.min(PLAYER.hp, p.hp + PLAYER.dayRegenPerSec * DT);
       continue;
     }
-    let helped = false;
-    for (const o of w.players.values()) if (helps(o, o.mover, p.mover)) helped = true;
-    p.revive = helped ? p.revive + 1 : Math.max(0, p.revive - 1);
+    const helpers = [...w.players.values()].filter((o) => helps(o, o.mover, p.mover));
+    p.revive = helpers.length > 0 ? p.revive + 1 : Math.max(0, p.revive - 1);
     p.downT++;
     const alone = p.downT >= PLAYER.selfReviveTicks;
     if (p.revive >= PLAYER.reviveTicks || alone) {
-      if (alone && p.revive < PLAYER.reviveTicks) w.hurtBeast(PLAYER.selfReviveBeastCost);
+      if (alone && p.revive < PLAYER.reviveTicks) w.hurtBeast(PLAYER.selfReviveBeastCost, 'alone');
+      if (p.revive >= PLAYER.reviveTicks) for (const { id } of helpers) w.chronicle().did(id, 'raised');
       p.downed = false;
       p.hp = PLAYER.hp / 2;
       p.invuln = sec(1.5);

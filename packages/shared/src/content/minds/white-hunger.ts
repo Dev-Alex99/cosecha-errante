@@ -115,7 +115,7 @@ function strike(w: World, e: Enemy<State>): void {
 }
 
 function chew(w: World, e: Enemy<State>): void {
-  biteHeart(w, HUNGER.bite * rage(w, HUNGER.rages));
+  biteHeart(w, e, HUNGER.bite * rage(w, HUNGER.rages));
   // Her cold does not tell those that came with her from the rest.
   crushAround(w, e, HUNGER.slam, HUNGER.crushes * rage(w, HUNGER.rages));
   e.cooldown = HUNGER.rests;

@@ -411,6 +411,8 @@ const LEFT_OUT: Record<string, string> = {
 
 it('has all that there is in the world, or says why not', () => {
   const { world } = atTheVillage(),
-    kept = Object.keys({ ...journeyOf(world), village: null });
+    // What is told of the days before is not part of the state: nothing of the game reads it.
+    { past: _, ...journey } = journeyOf(world)!,
+    kept = Object.keys({ ...journey, village: null });
   expect(Object.keys(readState(world)).toSorted()).toEqual([...kept, ...Object.keys(LEFT_OUT)].toSorted());
 });

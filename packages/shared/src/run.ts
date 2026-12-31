@@ -3,6 +3,7 @@ import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import { isOver } from './journey.ts';
 import { biomeOn } from './systems/biomes.ts';
 import { biomeAhead } from './systems/stretches.ts';
+import type { Tale } from './tale.ts';
 import type { Village } from './village.ts';
 import type { World } from './world.ts';
 
@@ -38,6 +39,8 @@ export interface RunState {
   resumes: boolean;
   /** What the group has rebuilt, in this journey and in those before. */
   village: Village;
+  /** What there is to tell of the journey. Null until it ends. */
+  tale: Tale | null;
   /**
    * What each one has taken, and what they can take now. The kills are null until the game ends: nobody sees them
    * before, and they change all the time. What whoever is absent asked for does not count until they are back: nor that they
@@ -71,6 +74,7 @@ export function runState(w: World, leader: number): RunState {
     luck: w.luck,
     resumes: w.isResumed(),
     village: w.village,
+    tale: ended ? w.tale() : null,
     players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, ready, absent, kills }) => ({
       id,
       upgrades,

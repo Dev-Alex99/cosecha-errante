@@ -71,7 +71,7 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 **Un cultivo** declara en `effect` qué le hace a la bestia que se lo come, además de alimentarla, o `null`. Su ficha dice en `given` cómo reacciona ella, y en `bead`, cómo es de pequeño en el almacén de la interfaz.
 
-**Antes de despertar,** su ficha dice en `waking` lo que hace la planta (`rises`, `bursts`, `gathers`), su cara (`face`) y su color; los dibujos salen de `waker` (`art/waking.ts`), y su llamada es el sonido de `restless`. Lo común (latidos, grietas, raíces y flor) está en `entities/waking.ts` y `render/waking.ts`. Míralo con `pnpm ver aviso` y `pnpm ver avisos`. Dormida, mientras la bestia la vela, es un clip de `art/drawings/asleep.ts` con tres posturas, que mueve `render/vigil.ts`: `pnpm ver vela`.
+**Antes de despertar,** su ficha dice en `waking` lo que hace la planta (`rises`, `bursts`, `gathers`), su cara (`face`) y su color; los dibujos salen de `waker` (`art/waking.ts`), y su llamada es el sonido de `restless`. Lo común (latidos, grietas, raíces y flor) está en `entities/waking.ts` y `render/waking.ts`. Míralo con `pnpm ver aviso` y `pnpm ver avisos`. Dormida, mientras la bestia la vela, es un clip con tres posturas (`asleep` en su ficha), que sale de `sleeper` (`art/plants.ts`) y que mueve `render/vigil.ts`: `pnpm ver vela`.
 
 **La ficha lo dice todo, también lo que no hay.** Sin efecto o sin luz se escribe `null`. Sin sonido, `'silent'` si es a propósito y `'missing'` si falta por hacer. Cuando otro suceso ya suena, un comentario dice cuál.
 
@@ -95,7 +95,7 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 Un viaje lleva tres cultivos (`w.seeds`, `seeds.ts`), y los demás se quedan en casa: lo que reparta cultivos elige ahí, no en `CROPS`. Uno que no es de los de siempre no se puede pedir sin más: `canAskFor` decide lo que vale de una orden o de un archivo, y `World.setSeeds` acepta cualquiera, para las escenas y los bots.
 
-**Un cultivo que no llevan todos** (la cebolla) no pesa a quien no lo lleva: sus dibujos, su planta despierta, sus sonidos y sus siluetas llegan con su parte, `parts/onion.ts`, que pide `OF_EACH_CROP` (`coming.ts`), y `stand-in.ts` dice cómo se ve hasta entonces. Míralo con `pnpm ver cebollas`, `llanto`, `cebolla-despierta` y `cebolla-boca`.
+**Un cultivo que no llevan todos** (la cebolla) no pesa a quien no lo lleva: sus dibujos, su planta despierta, sus sonidos y sus siluetas llegan con su parte, `parts/onion.ts`, que pide `OF_EACH_CROP` (`coming.ts`), y `stand-in.ts` dice cómo se ve hasta entonces. Quién llora y cuánto lo dibuja `render/weeping.ts`, que llega con ella; de dónde le caen las lágrimas a un jefe lo dice `eyes`, en su ficha. Míralo con `pnpm ver cebollas`, `llanto`, `llanto-jefe`, `cebolla-despierta` y `cebolla-boca`.
 
 **Una vida por capas** (`layers`): un golpe quita como mucho una, y el resto se pierde. Si se pierde más de la mitad, el suceso es `Dull` en lugar de `Hit`. La ficha dice en `bare` cómo se ve con cada capa menos, y en `peels`, cómo salta.
 

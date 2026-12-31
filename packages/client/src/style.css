@@ -461,6 +461,7 @@ input[type='range'] {
 }
 #clock {
   justify-self: stretch;
+  text-wrap: balance;
 }
 /* A root for what can run out. The dry part is thinner, so that nobody needs its colour to see how much there is. */
 .bar {

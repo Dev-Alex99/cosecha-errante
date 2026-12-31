@@ -7,6 +7,9 @@ import { precompress } from '../../scripts/precompress.ts';
 
 const ports = devPorts();
 
+/** What runs a game: whoever plays on a server never needs it, and what the client also asks is in other files. */
+const SIMULATION = /shared\/src\/(systems\/|content\/minds\/|(world|host|encode|orders|recording)\.ts$)/;
+
 export default defineConfig(({ mode }) => {
   const server = loadEnv(mode, import.meta.dirname).VITE_SERVIDOR;
   // Here and not in the game: a wrong address must stop whoever builds it, not whoever plays.
@@ -45,6 +48,6 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    plugins: [onlyWebGL(), codeParts(), precompress(), packDrawings()],
+    plugins: [onlyWebGL(), codeParts({ solo: SIMULATION }), precompress(), packDrawings()],
   };
 });

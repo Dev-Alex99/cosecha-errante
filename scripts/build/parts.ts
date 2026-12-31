@@ -3,6 +3,13 @@ import type { Plugin, Rolldown } from 'vite';
 
 const isChunk = (one: Rolldown.OutputAsset | Rolldown.OutputChunk): one is Rolldown.OutputChunk => one.type === 'chunk';
 
+const chunksOf = (bundle: Rolldown.OutputBundle): Map<string, Rolldown.OutputChunk> =>
+  new Map(
+    Object.values(bundle)
+      .filter(isChunk)
+      .map((chunk) => [chunk.fileName, chunk]),
+  );
+
 /** Those that arrive with these, themselves included. */
 function closure(from: readonly string[], chunks: ReadonlyMap<string, Rolldown.OutputChunk>): Set<string> {
   const all = new Set(from);
@@ -14,8 +21,11 @@ function closure(from: readonly string[], chunks: ReadonlyMap<string, Rolldown.O
 /**
  * The code of the game that travels apart: a file of `src/parts/` for each part. It writes in the page where each one is,
  * for `loadCode` (code.ts), and stops the build if something that a part names arrives with the start.
+ *
+ * `only`: the files, by their path from the root, that nobody may have to wait for, and the part that wants them. A new
+ * one in those folders needs no other line: whoever makes it arrive with the start or with `play` is told.
  */
-export function codeParts(): Plugin {
+export function codeParts(only: Readonly<Record<string, RegExp>> = {}): Plugin {
   let folder = '',
     root = '';
   return {
@@ -31,6 +41,28 @@ export function codeParts(): Plugin {
           .filter(isChunk)
           .flatMap((chunk) => chunk.moduleIds.map((id) => [id, chunk] as const)),
       );
+      const show = (path: string): string => relative(root, path);
+      const chunks = chunksOf(bundle);
+      const partOf = ({ facadeModuleId }: Rolldown.OutputChunk): string | null =>
+        facadeModuleId?.startsWith(folder) ? basename(facadeModuleId, '.ts') : null;
+      const waited = closure(
+        [...chunks.values()]
+          .filter((chunk) => chunk.isEntry || partOf(chunk) === 'play')
+          .map((chunk) => chunk.fileName),
+        chunks,
+      );
+      for (const [id, { fileName }] of home) {
+        const part = Object.keys(only).find((name) => only[name].test(show(id)));
+        if (part === undefined || !waited.has(fileName)) continue;
+        const users = (this.getModuleInfo(id)?.importers ?? []).filter((user) => {
+          const at = home.get(user);
+          return at !== undefined && waited.has(at.fileName);
+        });
+        this.error(
+          `${show(id)} is only for the part "${part}", and nobody may have to wait for it to play. It is used by ` +
+            `${users.map(show).join(', ') || 'another part'}: import only its types there, or move what both need out of it.`,
+        );
+      }
       for (const id of this.getModuleIds()) {
         if (!id.startsWith(folder)) continue;
         const part = basename(id, '.ts');
@@ -40,7 +72,6 @@ export function codeParts(): Plugin {
           // In a file of its own, or in the group of vite.config.ts with its name.
           if (!where || where === chunk || where.name === part) continue;
           const users = (this.getModuleInfo(named)?.importers ?? []).filter((user) => home.get(user) === where);
-          const show = (path: string): string => relative(root, path);
           this.error(
             `${show(named)} belongs to the part "${part}", but it arrives with "${where.name}" because of ` +
               `${users.map(show).join(', ') || 'another part'}. Import only its types there, or take it out of ${show(id)}.`,
@@ -52,11 +83,7 @@ export function codeParts(): Plugin {
       order: 'post',
       handler(_html, { bundle, chunk: entry }) {
         if (!bundle || !entry) return [];
-        const chunks = new Map(
-          Object.values(bundle)
-            .filter(isChunk)
-            .map((chunk) => [chunk.fileName, chunk]),
-        );
+        const chunks = chunksOf(bundle);
         const parts = [...chunks.values()].filter(({ facadeModuleId }) => facadeModuleId?.startsWith(folder));
         const names = new Set(parts.map(({ fileName }) => fileName));
         const start = closure([entry.fileName, ...entry.dynamicImports.filter((name) => !names.has(name))], chunks);

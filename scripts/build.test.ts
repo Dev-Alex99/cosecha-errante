@@ -53,6 +53,33 @@ describe('the parts of the code', () => {
       /src\/queen\.ts belongs to the part "boss".*because of src\/shared\.ts/,
     );
   });
+
+  describe('of what is only for one of them', () => {
+    const only = [codeParts({ boss: /rules\// })];
+    const rules = { 'src/rules/bite.ts': `export const bite = () => console.log('bite');` };
+
+    it('stop the build if a new file arrives with the start, though no part names it', async () => {
+      const main = `import { bite } from './rules/bite.ts'; void import('./parts/boss.ts').then(bite);`;
+      await expect(make('early', { ...rules, 'src/main.ts': main }, only)).rejects.toThrow(
+        /src\/rules\/bite\.ts is only for the part "boss".*used by src\/main\.ts/,
+      );
+    });
+
+    it('stop it too if it arrives with what is needed to play', async () => {
+      const files = {
+        ...rules,
+        'src/main.ts': `void import('./parts/play.ts').then(() => import('./parts/boss.ts'));`,
+        'src/parts/play.ts': `import { bite } from '../rules/bite.ts'; bite();`,
+      };
+      await expect(make('waits', files, only)).rejects.toThrow(/used by src\/parts\/play\.ts/);
+    });
+
+    it('do not if it arrives with its part', async () => {
+      const queen = `import { bite } from './rules/bite.ts'; export const fight = bite;`;
+      const page = await make('late', { ...rules, 'src/queen.ts': queen }, only);
+      expect(page).toMatch(/<meta name="part:boss"/);
+    });
+  });
 });
 
 it('of a file of Pixi only one thing can be left out, and the build stops if it is not there', async () => {

@@ -17,12 +17,24 @@ Toda mecánica nueva debe reforzar una de esas dos decisiones. Si no lo hace, no
 Una partida es un viaje de **tres etapas**, y cada una es un [bioma](#los-biomas-cada-etapa-otra-apuesta): tres días de camino que acaban en [un paso, con su última noche](#la-última-noche-la-que-hay-que-superar). Primero el bosque, donde se aprende; después el volcán y las tierras heladas, en el orden que diga la semilla.
 
 - **Todo se conserva** de una etapa a otra: lo plantado, el almacén, la savia, las mejoras y lo construido. Lo que se hizo bien en el bosque se nota en la última.
+- **Tras el paso, un día en [el pueblo](#el-pueblo-lo-que-queda-de-un-viaje-para-otro),** sin enemigos y sin nada que andar.
 - **La bestia recobra dos tercios de la vida perdida al cruzar un paso.** Quien llega peor es a quien más ayuda: nadie empieza una etapa condenado, y quien la cuidó sigue saliendo con más.
 - **Cada etapa es más dura.** Su primera noche vuelve a ser pequeña, y todas llevan un factor que crece con la etapa y con la gente que juega (`NIGHT.byStretch`). La primera es la de siempre, para quien empieza. En solitario crece menos: la segunda es como la primera, y solo la tercera es más dura.
 - **Si la bestia muere, acaba el viaje,** y el final dice en qué etapa fue. Se gana al amanecer de la tercera última noche.
 - **Se sabe cuánto queda:** «Etapa 1 de 3» y tres brotes, que florecen según se dejan atrás.
 
-**Cruzar un paso es el gran momento de la partida.** Amanece y la luz deshace a los enemigos que quedan, que sueltan lo mismo que si los mata alguien. La bestia se para a mirar el sol, y la cámara se aleja para verla entera entre los dos pilares. Se abre el paso, la tierra nueva entra por él y avanza sobre el caparazón a la vez que ella lo cruza, algo más deprisa que de costumbre. Entonces se lee su nombre y lo que cambia. No detiene el juego: mientras, se puede plantar, elegir y pelear.
+**Cruzar un paso es el gran momento de la partida.** Amanece y la luz deshace a los enemigos que quedan, que sueltan lo mismo que si los mata alguien. La bestia se para a mirar el sol, y la cámara se aleja para verla entera entre los dos pilares. Se abre el paso, ella baja al valle y se tumba junto al pueblo. Al anochecer todos duermen, y despiertan camino de la tierra nueva: entonces se lee su nombre y lo que cambia. Nada detiene el juego: mientras, se puede plantar y elegir.
+
+## El pueblo: lo que queda de un viaje para otro
+Entre dos etapas, la bestia descansa un día junto a un pueblo en ruinas, sobre el lomo de otra que se tumbó allí hace mucho y echó raíces. Son dos paradas en cada viaje. Se baja andando por el cuello, y la cosecha que se entrega a una obra la levanta.
+
+- **Lo que se entrega sale del almacén,** el mismo del que se dispara y del que come la bestia. Todo lo que recibe el pueblo falta en la etapa siguiente. Es la primera decisión, darlo o guardarlo, con una tercera respuesta.
+- **Nadie puede alargar el día.** Dura lo que los demás y las plantas crecen a su ritmo de siempre. Acaba antes si quieren: con más de la mitad lista quedan 12 s, y con todos, 3. Quien se ausenta no cuenta.
+- **Un día normal en la granja:** la bestia tiene hambre, se planta y se cosecha. Lo que no hay son enemigos.
+- **El granero** es la única obra que ya se puede levantar. Tiene tres niveles y cada uno da un sitio más en el almacén desde que empieza el viaje; con las mejoras, nunca más de 16. Cada nivel pide maíz, chile y calabaza, y una reliquia.
+- **La reliquia es del jefe que se ha vencido,** una por etapa. Sin ella ningún nivel se termina: por eso el pueblo tarda más de un viaje.
+- **Las otras cuatro obras** (semillero, taller, posada y atalaya) se ven en ruinas, con un cartel de lo que serán.
+- **Lo reconstruido sigue en el viaje siguiente de la misma sala.** Al cerrarla se pierde, hasta que se guarde (#165).
 
 ## Escasez: por qué hay que elegir
 Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([auditoría](auditorias/2026-12-26-nucleo-del-juego.md)). Cada regla quita una salida fácil. Los números están en `packages/shared/src/config.ts` y en el archivo de cada cultivo.
@@ -168,7 +180,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 
 | Mejora | Qué cambia | Cómo se ve |
 |---|---|---|
-| Granero más hondo | Caben 2 unidades más cada vez, hasta 16 | Un granero junto al camino de la boca, que crece cada vez y enseña lo que guarda; dos cuentas más bajo la rama del almacén |
+| Granero más hondo | Caben 2 unidades más cada vez, hasta 16 con el del pueblo | Un granero junto al camino de la boca, que crece cada vez y enseña lo que guarda; dos cuentas más bajo la rama del almacén |
 | Huerto extra | Un bancal más, de tres parcelas. Solo una vez, y con cuatro personas no cabe | Se abre como los que trae una persona |
 | Faroles vivos | Junto a un farol, los parásitos van un 45% más despacio; después, un 60 y un 70 | Luciérnagas alrededor de cada farol, más cada vez, y sobre el parásito al que deslumbran |
 | Raíces fuertes | Cada mordisco al corazón quita un 35% menos; después, un 50 y un 60 | Una corteza que abraza el corazón, que engorda y florece |
@@ -193,6 +205,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 ## Ritmo
 - **Día (60 s):** plantar, regar, cosechar, alimentar.
 - **Noche (45 s):** los parásitos suben al caparazón y van a por el corazón, los cultivos o los jugadores.
+- **Pueblo (60 s como mucho):** un día sin enemigos entre dos etapas.
 - **Etapa (unos 5 minutos):** tres días de camino y su última noche. Son [tres](#la-travesía-tres-etapas).
 - **Final:** ganas al amanecer de la última noche de la tercera etapa; pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
 

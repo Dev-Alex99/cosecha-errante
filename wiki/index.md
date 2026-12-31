@@ -18,6 +18,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [Una bestia contenta ayuda, pero poco](decisions/content-beast.md): por qué un 4% y no un 10%, y por qué un bot puede ganar 30 puntos más por un cambio del 0,5% (30 dic 2026).
 - [Cada día, un bioma](decisions/a-biome-a-day.md): por qué el hielo crece × 1,15 y no × 1,25, por qué el volcán sale fácil y qué aprendió el bot (30 dic 2026).
 - [Tres etapas](decisions/three-stretches.md): cuánto recobra la bestia en cada paso y por qué no una cantidad fija, por qué las noches crecen también con la etapa, qué aprendió el bot y por qué hay un tope de cosas en el suelo (31 dic 2026).
+- [El pueblo entre etapas](decisions/the-village.md): por qué la parada es un día más y no un menú, qué frena la reconstrucción y cuánto cambia el juego con el granero terminado (31 dic 2026).
 - [El aviso de que una planta despierta](decisions/waking-warning.md): por qué una flor de pétalos, por qué solo la primera tiene ondas y raíces, y qué no cupo (30 dic 2026).
 - [El paisaje de los biomas](decisions/biome-scenery.md): qué se apartó de la prueba visual y por qué, qué hace que el paso no se note y cómo se mide (30 dic 2026).
 - [La interfaz de savia](decisions/the-sap-interface.md): por qué no está en Pixi, por qué las cartas van al pie y qué costaba demasiado (30 dic 2026).

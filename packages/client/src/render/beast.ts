@@ -10,6 +10,7 @@ import {
   BREATH,
   CROWN,
   DUST,
+  GOODBYE,
   HAT,
   HEART,
   LIES,
@@ -18,7 +19,6 @@ import {
   type Mood,
   type Reaction,
 } from '../entities/beast.ts';
-import { GOODBYE } from '../entities/neighbours.ts';
 import { Blooms } from './blooms.ts';
 import { BEAT, RACE, createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';

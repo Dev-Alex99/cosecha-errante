@@ -28,9 +28,13 @@ it('sale de donde estaba y acaba en su sitio, sin ningún salto', () => {
 
 it('hay un punto de la pantalla que no se mueve en todo el camino', () => {
   // Where the straight way between the two leaves the same point of the world.
-  const still = (-140 * WHOLE - 100 * NEAR) / (WHOLE - NEAR);
-  const places = down(1.3).map(({ x, scale }) => (still - x) * scale);
-  expect(Math.max(...places) - Math.min(...places)).toBeLessThan(0.01);
+  const still = (from: number, to: number) => (from * WHOLE - to * NEAR) / (WHOLE - NEAR);
+  const all = down(1.3);
+  for (const places of [
+    all.map(({ x, scale }) => (still(-140, 100) - x) * scale),
+    all.map(({ y, scale }) => (still(-20, 50) - y) * scale),
+  ])
+    expect(Math.max(...places) - Math.min(...places)).toBeLessThan(0.01);
 });
 
 it('va también entre dos sitios que se ven igual de lejos', () => {
@@ -47,6 +51,26 @@ it('sin nada que bajar, va detrás de quien juega como siempre', () => {
   descent.move(camera, 10, 20, 0.5);
   expect(camera).toEqual({ x: 5, y: 10 });
   expect(descent.goes).toBe(false);
+});
+
+it('al llegar va detrás de quien juega, y otra bajada sale de donde esté entonces', () => {
+  const descent = new Descent(false),
+    camera = { x: -140, y: -20 };
+  const go = (seconds: number, x: number, y: number) => {
+    for (let i = 0; i < seconds / DT; i++) {
+      descent.step(DT, NEAR);
+      descent.move(camera, x, y, 1 - Math.exp(-DT * 7));
+    }
+  };
+  descent.begin(WHOLE, camera, true);
+  go(2, 100, 50);
+  go(2, 300, -80);
+  expect(camera).toEqual({ x: expect.closeTo(300, 1), y: expect.closeTo(-80, 1) });
+  descent.begin(WHOLE, camera, true);
+  go(DT, -200, 90);
+  expect(camera).toEqual({ x: expect.closeTo(300, 0), y: expect.closeTo(-80, 0) });
+  go(1.4, -200, 90);
+  expect(camera).toEqual({ x: expect.closeTo(-200, 0), y: expect.closeTo(90, 0) });
 });
 
 it('dice que va hasta que llega, y a quien entra en una partida empezada lo lleva antes', () => {

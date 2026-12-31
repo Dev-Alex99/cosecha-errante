@@ -95,7 +95,7 @@ const crops: Readonly<Record<CropKind, CropDef>> = {
 /** In the order of the store, that is, by id. */
 export const CROPS: readonly CropDef[] = Object.values(crops);
 export const CROP_COUNT = CROPS.length;
-export const isCrop = (id: number): id is CropKind => id in crops;
+export const isCrop = (id: number): id is CropKind => id in CROPS;
 /** What the parasites leave. */
 export const LOOT: readonly CropKind[] = Object.values(Crop).filter((crop) => crops[crop].looted);
 

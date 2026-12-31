@@ -1,5 +1,5 @@
 import { SAP } from '../config.ts';
-import { OFFERED, UPGRADES, type UpgradeId } from '../content/index.ts';
+import { OFFERED, UPGRADES, type UpgradeDef, type UpgradeId } from '../content/index.ts';
 import type { Player } from '../entities.ts';
 import type { World } from '../world.ts';
 
@@ -15,7 +15,8 @@ export function gainSap(w: World): void {
 export function offerUpgrade(w: World, p: Player): void {
   const opened = SAP.opens.filter((amount) => w.sap >= amount).length;
   if (p.offer.length > 0 || p.upgrades.length >= opened) return;
-  const left = OFFERED.filter((id) => !p.upgrades.includes(id));
+  const goes = ({ crop }: UpgradeDef): boolean => crop === undefined || w.seeds.includes(crop);
+  const left = OFFERED.filter((id) => !p.upgrades.includes(id) && goes(UPGRADES[id]));
   const drawn = new Set<UpgradeId>();
   const draw = (from: readonly UpgradeId[]): void => {
     const rest = from.filter((id) => !drawn.has(id));

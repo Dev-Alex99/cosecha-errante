@@ -13,6 +13,7 @@ import {
   type RunState,
   type UpgradeId,
   RUINS,
+  USUAL_SEEDS,
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { cardOf } from '../src/entities/events.ts';
@@ -45,6 +46,7 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   lands: [],
   roads: [],
   ahead: null,
+  seeds: USUAL_SEEDS,
   leader: 0,
   sap,
   boons: [],
@@ -167,6 +169,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       lands: [],
       roads: [],
       ahead: null,
+      seeds: USUAL_SEEDS,
       leader: 0,
       sap: 5,
       boons: [],

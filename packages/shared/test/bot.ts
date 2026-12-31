@@ -303,7 +303,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
 
   const best = mind ? mind.plot : toDo(w, p, false);
   if (best >= 0) {
-    if (w.plots[best].stage === Stage.Empty) input.crop = best % CROPS.length;
+    if (w.plots[best].stage === Stage.Empty) input.crop = w.seeds[best % w.seeds.length];
     if (go(PLOTS[best].x, PLOTS[best].y)) input.buttons |= Btn.Interact;
   }
   return input;

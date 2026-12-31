@@ -4,7 +4,6 @@ import { isWithin } from '../../hypot.ts';
 import type { World } from '../../world.ts';
 import type { BossMind, EnemyState } from '../defs.ts';
 import { HUNGER_BLOWS, STATES } from '../enemies/white-hunger.ts';
-import { Crop } from '../ids.ts';
 import {
   LARDER,
   callFrost,
@@ -101,9 +100,8 @@ function breaks(w: World, e: Enemy<State>): void {
   e.dy = 0;
   enter(e, BREAKS[e.brood - 1]);
   // What it had eaten on other nights falls out of its ice.
-  const crops = Object.values(Crop);
   for (let i = Math.round(forTeam(HUNGER.drops, w.activePlayers())); i > 0; i--)
-    w.dropPickup(crops[Math.floor(w.random() * crops.length)], e.x, e.y);
+    w.dropPickup(w.seeds[Math.floor(w.random() * w.seeds.length)], e.x, e.y);
 }
 
 function strike(w: World, e: Enemy<State>): void {

@@ -30,6 +30,7 @@ import {
 import type { Past } from './chronicle.ts';
 import { Leg, Phase, type Plot } from './entities.ts';
 import { isStop } from './journey.ts';
+import { USUAL_SEEDS, inOrder, isSeeds, type Seeds } from './seeds.ts';
 import { VALLEY } from './systems/stretches.ts';
 import { emptyPlot } from './systems/plots.ts';
 import type { Culprit, DayTale, Harm } from './tale.ts';
@@ -65,6 +66,8 @@ export interface Journey {
   readonly boons: readonly BoonId[];
   readonly choice: readonly BoonId[];
   readonly compost: number;
+  /** The crops that it carries. */
+  readonly seeds: Seeds;
   readonly stock: readonly number[];
   readonly plots: readonly Readonly<Plot>[];
   readonly players: readonly Traveller[];
@@ -82,7 +85,7 @@ export interface Saved {
 /** Null if it is not at a village: nowhere else can it wait. */
 export function journeyOf(w: World): Journey | null {
   if (w.phase !== Phase.Playing || !isStop(w)) return null;
-  const { seed, route, turn, difficulty, stretch, since, day, beastHp, food, content, sap, boons, compost } = w;
+  const { seed, route, turn, difficulty, stretch, since, day, beastHp, food, content, sap, boons, compost, seeds } = w;
   return {
     seed,
     route,
@@ -97,6 +100,7 @@ export function journeyOf(w: World): Journey | null {
     sap,
     boons,
     compost,
+    seeds,
     // On the way down the beast has not got there yet, and without those who were ready the day would go on.
     clock: Math.max(STOP.arrives, w.clock - w.hurry.jumped),
     choice: [...w.choice],
@@ -235,6 +239,8 @@ function readJourney(raw: unknown): Journey {
     boons: ids(raw.boons, isBoon),
     choice: ids(raw.choice, isBoon),
     compost: whole(raw.compost, 0, PLOTS.length),
+    // Those of before could not choose.
+    seeds: raw.seeds === undefined ? USUAL_SEEDS : inOrder(one(raw.seeds, isSeeds)),
     // A later version of the game may have more crops, or more plots.
     stock: CROPS.map((_, crop) => stock[crop] ?? 0),
     plots: Array.from(

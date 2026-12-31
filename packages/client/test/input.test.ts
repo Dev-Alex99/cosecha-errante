@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Btn, CROP_COUNT } from '@ce/shared';
+import { Btn, USUAL_SEEDS, type CropKind } from '@ce/shared';
 import { Controls, isPressed, keyName } from '../src/input.ts';
 
 /** The page without a browser. Everything happens on the surface of the game. */
@@ -34,9 +34,16 @@ beforeEach(() => {
 it('da la intención completa, con la mira en el mundo', () => {
   d.key('keydown', 'KeyD');
   d.key('keydown', 'ArrowUp');
-  d.key('keydown', `Digit${CROP_COUNT}`);
+  d.key('keydown', `Digit${USUAL_SEEDS.length}`);
   d.pointer('pointerdown', 0, 1, { clientX: 100, clientY: -60 });
-  expect(d.controls.sample()).toEqual({ mx: 90, my: -90, ax: 50, ay: -30, buttons: Btn.Fire, crop: CROP_COUNT - 1 });
+  expect(d.controls.sample()).toEqual({
+    mx: 90,
+    my: -90,
+    ax: 50,
+    ay: -30,
+    buttons: Btn.Fire,
+    crop: USUAL_SEEDS.at(-1),
+  });
 });
 
 it('en línea recta va igual de rápido que en diagonal, y otra tecla no cambia el cultivo', () => {
@@ -62,6 +69,22 @@ it('las teclas de los cultivos son de las cartas mientras hay unas abiertas, y n
   expect([chosen, d.controls.sample().crop]).toEqual([[2], 0]);
   d.key('keydown', 'Digit2');
   expect([chosen, d.controls.sample().crop]).toEqual([[2], 1]);
+});
+
+it('las teclas y la rueda eligen entre los cultivos que lleva la bestia', () => {
+  const other = 7 as CropKind;
+  d.key('keydown', 'Digit2');
+  d.controls.carry([0, other, 2]);
+  expect(d.controls.sample().crop, 'el que tenía en la mano se ha quedado en casa').toBe(0);
+  d.key('keydown', 'Digit2');
+  expect(d.controls.sample().crop).toBe(other);
+  const turn = (deltaY: number): number => {
+    d.send('wheel', { deltaY });
+    return d.controls.sample().crop;
+  };
+  expect([turn(1), turn(1), turn(-1), turn(-1)]).toEqual([2, 0, 2, other]);
+  d.controls.carry([0, other, 2]);
+  expect(d.controls.sample().crop, 'sigue en la mano').toBe(other);
 });
 
 it('la página no se desplaza con las teclas del juego, y las demás siguen con lo suyo', () => {

@@ -9,6 +9,7 @@ export * from './movement.ts';
 export * from './entities.ts';
 export * from './stats.ts';
 export * from './shell.ts';
+export * from './seeds.ts';
 export * from './village.ts';
 export * from './crew.ts';
 export * from './farm.ts';

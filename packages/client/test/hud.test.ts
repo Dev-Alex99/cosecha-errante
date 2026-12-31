@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   atNightfall,
   BEAST,
-  CROP_COUNT,
   Crop,
   DAY_TICKS,
   DT,
@@ -10,6 +9,7 @@ import {
   NIGHT_TICKS,
   Leg,
   TICK_RATE,
+  USUAL_SEEDS,
   Upgrade,
   World,
   decodeSnapshot,
@@ -106,6 +106,7 @@ function table(image: (clip: string) => unknown = () => PICTURE) {
       lands: [],
       village: w.village,
       iced: w.iced,
+      seeds: w.seeds,
     });
     return [...heard];
   };
@@ -450,9 +451,9 @@ it('el dibujo de una mejora que aún no ha llegado se pinta cuando llega', () =>
   arrived = true;
   see();
   // Those of the crops and the heart too, which here have not arrived either.
-  expect(painted).toHaveLength(CROP_COUNT + 2);
+  expect(painted).toHaveLength(USUAL_SEEDS.length + 2);
   see();
-  expect(painted).toHaveLength(CROP_COUNT + 2);
+  expect(painted).toHaveLength(USUAL_SEEDS.length + 2);
 });
 
 it('la barra del viaje enseña en el paso lo que falta para la última noche, y en ella, para ganar', () => {

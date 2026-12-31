@@ -1,6 +1,7 @@
 import type { Difficulty } from './config.ts';
 import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import { isOver } from './journey.ts';
+import type { Seeds } from './seeds.ts';
 import { biomeAhead, landsNow, roadsOf } from './systems/stretches.ts';
 import type { Tale } from './tale.ts';
 import type { Village } from './village.ts';
@@ -24,6 +25,8 @@ export interface RunState {
   roads: readonly BiomeId[];
   /** Where it goes from here, so that it is there when the beast arrives: null in the last stretch. */
   ahead: BiomeId | null;
+  /** The crops that the beast carries, by the key that takes each one. */
+  seeds: Seeds;
   /** The player who can change the difficulty while nobody plays. */
   leader: number;
   /** Collected by the team: `SAP` says what each amount opens. */
@@ -68,6 +71,7 @@ export function runState(w: World, leader: number): RunState {
     lands: landsNow(w),
     roads: roadsOf(w),
     ahead: biomeAhead(w),
+    seeds: w.seeds,
     leader,
     sap: w.sap,
     iced: w.iced,

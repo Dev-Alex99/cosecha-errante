@@ -322,6 +322,7 @@ function table() {
       stretch: w.stretch,
       village: w.village,
       iced: w.iced,
+      seeds: w.seeds,
     });
     return isOut();
   };

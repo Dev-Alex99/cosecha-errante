@@ -40,14 +40,14 @@ export function plantAll(w: World, restless = true): void {
   // Without the ones that are about to wake up there is something else to look at.
   if (!restless) rows.length = 3;
   rows.forEach(({ stage, age }, row) => {
-    for (const crop of Object.values(Crop)) {
+    w.seeds.forEach((crop, i) => {
       const def = CROPS[crop];
       const total = stage === Stage.Growing ? def.grow : stage === Stage.Ripe ? def.ripe : def.restless;
-      const plot = row * CROPS.length + crop;
+      const plot = row * w.seeds.length + i;
       // With more crops than fit, scenarios.test.ts asks for another way to show them.
       if (plot < w.plots.length)
         w.plots[plot] = { stage, crop, t: Math.round(total * age), patience: 1, compost: false, frozen: false };
-    }
+    });
   });
 }
 
@@ -55,7 +55,7 @@ export function ripenAll(w: World): void {
   w.plots.forEach((plot, i) =>
     Object.assign(plot, {
       stage: Stage.Ripe,
-      crop: i % CROPS.length,
+      crop: w.seeds[i % w.seeds.length],
       t: 0,
       patience: 1,
       compost: false,

@@ -124,6 +124,9 @@ export class GameHost {
       case 'difficulty':
         if (id === this.leader) this.world.setDifficulty(command.difficulty);
         break;
+      case 'seeds':
+        if (id === this.leader) this.world.setSeeds(command.seeds);
+        break;
       case 'upgrade':
         this.world.takeUpgrade(id, command.upgrade);
         break;
@@ -144,10 +147,11 @@ export class GameHost {
   /** Another journey of the same group, which has not started. */
   private renew(): void {
     // El tick sigue subiendo para no romper la interpolación de los clientes.
-    const { tick, players, difficulty, route, village } = this.world;
+    const { tick, players, difficulty, route, seeds, village } = this.world;
     this.world = this.newWorld(this.newSeed(), tick);
     this.world.setDifficulty(difficulty);
     this.world.setRoute(route);
+    this.world.setSeeds(seeds);
     // What was rebuilt stays, also after losing.
     this.world.setVillage(village);
     for (const id of this.seats.keys()) {

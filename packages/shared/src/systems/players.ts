@@ -1,5 +1,5 @@
 import { DT, PLAYER, sec } from '../config.ts';
-import { CROPS, Crop, isCrop, slingshot } from '../content/index.ts';
+import { CROPS, slingshot } from '../content/index.ts';
 import { canUseCrop, helps } from '../crew.ts';
 import { Deed, Ev, Leg, type Player } from '../entities.ts';
 import { Btn, Did, createMover, stepMover, type PlayerInput } from '../movement.ts';
@@ -36,7 +36,7 @@ export function createPlayer(id: number): Player {
 
 /** What one input of a player who is there does. */
 export function act(w: World, p: Player, input: PlayerInput): void {
-  p.crop = isCrop(input.crop) ? input.crop : Crop.Corn;
+  p.crop = w.seeds.find((crop) => crop === input.crop) ?? w.seeds[0];
   p.moving = input.mx !== 0 || input.my !== 0;
   if (p.downed) {
     p.moving = false;

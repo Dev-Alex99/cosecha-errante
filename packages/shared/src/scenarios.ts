@@ -243,7 +243,7 @@ export const SCENARIOS = {
       for (let i = 0; i < 6; i++) {
         // Half of them fell long ago.
         if (i === 3) for (const { lives } of w.pickups) lives.fill(sec(4));
-        w.dropPickup(i % CROPS.length === 0 ? Crop.Corn : Crop.Chili, ripe.x - 40, ripe.y + 30);
+        w.dropPickup(i % w.seeds.length === 0 ? Crop.Corn : Crop.Chili, ripe.x - 40, ripe.y + 30);
       }
       w.spawnEnemy(Chili, 150, 60);
     },
@@ -263,7 +263,7 @@ export const SCENARIOS = {
       place(w, 0, PLOTS[8].x, PLOTS[8].y);
       Object.assign(w.plots[8], { stage: Stage.Ripe, crop: Crop.Corn });
       [1, 2, 3, 5, 8, 24].forEach((units, i) => {
-        for (const crop of Object.values(Crop)) {
+        for (const crop of w.seeds) {
           const lives = Array.from({ length: units }, (_, n) => (n < units / 3 ? sec(12) : PICKUP.life));
           w.pickups.push({ id: w.newId(), crop, x: -190 + i * 76, y: crop === Crop.Corn ? 60 : 30 - crop * 60, lives });
         }

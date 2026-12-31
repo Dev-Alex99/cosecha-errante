@@ -120,7 +120,8 @@ export function sprout(w: World): void {
   for (const i of OUTWARDS) {
     const plot = w.plots[i];
     if (!plot || plot.stage > Stage.Growing) continue;
-    if (plot.stage === Stage.Empty) Object.assign(plot, emptyPlot(), { crop: Math.floor(w.random() * CROPS.length) });
+    if (plot.stage === Stage.Empty)
+      Object.assign(plot, emptyPlot(), { crop: w.seeds[Math.floor(w.random() * w.seeds.length)] });
     plot.t = Math.max(plot.stage === Stage.Growing ? plot.t : 0, CROPS[plot.crop].grow - wait);
     plot.stage = Stage.Growing;
     wait += LAST_NIGHT.follows / Math.max(1, w.activePlayers());

@@ -240,9 +240,10 @@ export function leaves(w: World, wave: Wave, e: Enemy): void {
     gainSap(w);
     const units = CROPS[def.crop].yield * AWAKENED_MULT;
     for (let i = 0; i < units; i++) w.dropPickup(def.crop, x, y);
-  } else if (def.family === 'parasite' && w.random() < LOOT_CHANCE)
-    w.dropPickup(LOOT[Math.floor(w.random() * LOOT.length)], x, y);
-  else if (def.family === 'nest') {
+  } else if (def.family === 'parasite' && w.random() < LOOT_CHANCE) {
+    const loot = LOOT.filter((crop) => w.seeds.includes(crop));
+    w.dropPickup(loot[Math.floor(w.random() * loot.length)], x, y);
+  } else if (def.family === 'nest') {
     wave.opened += e.brood;
     MINDS[e.kind].crack?.(e);
   }

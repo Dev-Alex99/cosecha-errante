@@ -59,6 +59,7 @@ import {
 } from './systems/spawns.ts';
 import type { Tale } from './tale.ts';
 import { hypot } from './hypot.ts';
+import { USUAL_SEEDS, firstStock, inOrder, isSeeds, type Seeds } from './seeds.ts';
 import { RUINS, type Village } from './village.ts';
 
 /**
@@ -110,7 +111,9 @@ export class World {
   compost = 0;
   /** What the group has rebuilt, also in other journeys. `handOver` and `withRelic` make the next one. */
   village: Village = RUINS;
-  stock: number[] = CROPS.map((crop) => crop.start);
+  /** The crops that the beast carries. The others stay at home. */
+  seeds: Seeds = USUAL_SEEDS;
+  stock: number[] = firstStock(USUAL_SEEDS);
   /** Units of each crop that are in the store under the ice: they take room, but nobody can use them. */
   iced: number[] = CROPS.map(() => 0);
   /** The lanterns that the ice has put out, by their place in `LANTERNS`. */
@@ -197,6 +200,14 @@ export class World {
   /** Before the game starts or once it has ended, for the next one. A journey that goes on has its own. */
   setDifficulty(difficulty: Difficulty): void {
     if (this.phase !== Phase.Playing && !this.isResumed()) this.difficulty = difficulty;
+  }
+
+  /** When the difficulty can change, and for the same journey. */
+  setSeeds(seeds: Seeds): void {
+    if (this.phase === Phase.Playing || this.isResumed() || !isSeeds(seeds)) return;
+    this.seeds = inOrder(seeds);
+    // Of one that is over, what was left is still seen.
+    if (this.phase === Phase.Lobby) this.stock = firstStock(this.seeds);
   }
 
   /** Before the game starts. Nobody asks for it yet: it is for the bots, the tests and whoever starts another one. */

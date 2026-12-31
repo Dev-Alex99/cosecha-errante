@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Biome, Difficulty, Phase, RUINS } from '@ce/shared';
+import { Biome, Difficulty, Phase, RUINS, USUAL_SEEDS } from '@ce/shared';
 import { StateSounds } from '../src/sound/states.ts';
 import { table } from './table.ts';
 
@@ -19,6 +19,7 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
       lands: [],
       roads: [],
       ahead: null,
+      seeds: USUAL_SEEDS,
       leader: 0,
       sap: 0,
       boons: [],

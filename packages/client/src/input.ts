@@ -1,4 +1,4 @@
-import { Btn, CROPS, type PlayerInput } from '@ce/shared';
+import { Btn, USUAL_SEEDS, type PlayerInput, type Seeds } from '@ce/shared';
 
 /** What starts each action: codes of KeyboardEvent, and `Mouse` with the number of the button. The hints name the first. */
 export const KEYS = {
@@ -17,8 +17,8 @@ export const KEYS = {
   mute: ['KeyM'],
   volume: ['KeyV'],
   pause: ['Escape'],
-  /** One for each crop, in the order of the store, and for each card while there are some to choose from. */
-  choose: CROPS.map((_, crop) => `Digit${crop + 1}`),
+  /** One for each crop that the beast carries, and for each card while there are some to choose from. */
+  choose: USUAL_SEEDS.map((_, i) => `Digit${i + 1}`),
 } as const satisfies Record<string, readonly string[]>;
 export type Action = keyof typeof KEYS;
 
@@ -55,7 +55,9 @@ export type Intent = Omit<PlayerInput, 'seq'>;
 
 /** Turns keyboard and pointer into what the player wants. A touch shorter than a tick is kept, so that none is lost. */
 export class Controls {
-  crop = 0;
+  /** The one in the hand. It is always one of `seeds`. */
+  crop: number = USUAL_SEEDS[0];
+  private seeds: Seeds = USUAL_SEEDS;
   /** Whether that key, from 0, is now for something else than the crops. */
   choosesElse: (choice: number) => boolean = () => false;
   /** What is over the surface and only takes the main button: the others pass through it. */
@@ -71,9 +73,9 @@ export class Controls {
     this.toWorld = toWorld;
     addEventListener('keydown', (e) => {
       if (!this.enabled || e.ctrlKey || e.metaKey) return;
-      const crop = KEYS.choose.indexOf(e.code);
+      const choice = KEYS.choose.indexOf(e.code);
       // Held down, it would also take the crop of the card that it has just chosen.
-      if (crop >= 0 && !e.repeat && !this.choosesElse(crop)) this.crop = crop;
+      if (choice >= 0 && !e.repeat && !this.choosesElse(choice)) this.crop = this.seeds[choice];
       // They would scroll the page.
       if ((['up', 'left', 'down', 'right', 'dash'] as const).some((action) => isKey(action, e.code)))
         e.preventDefault();
@@ -96,10 +98,20 @@ export class Controls {
     addEventListener(
       'wheel',
       (e) => {
-        if (this.enabled) this.crop = (this.crop + (e.deltaY > 0 ? 1 : CROPS.length - 1)) % CROPS.length;
+        if (this.enabled) this.crop = this.after(e.deltaY > 0 ? 1 : -1);
       },
       { passive: true },
     );
+  }
+
+  /** What the keys and the wheel choose among. */
+  carry(seeds: Seeds): void {
+    this.seeds = seeds;
+    if (!seeds.some((crop) => crop === this.crop)) this.crop = seeds[0];
+  }
+  private after(steps: number): number {
+    const { seeds } = this;
+    return seeds[(seeds.findIndex((crop) => crop === this.crop) + steps + seeds.length) % seeds.length];
   }
 
   /** Whether what is pressed is for the game. What was pressed before a menu does not come out after it. */

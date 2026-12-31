@@ -53,6 +53,7 @@ describe('the last dawn', () => {
       new MutationObserver(() => void seen.push([banner.textContent, performance.now()])).observe(banner, {
         childList: true,
       });
+      banner.textContent = 'What was being said';
     });
     const last = { stretch: STRETCHES - 1, leg: Leg.LastNight, distance: BEAST.journey, biome: Biome.Volcano };
     Object.assign(world, { ...last, night: true, clock: NIGHT_TICKS });

@@ -136,14 +136,14 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 | Huerto extra | Un bancal más, de tres parcelas | Se abre como los que trae una persona |
 | Faroles vivos | Junto a un farol, los parásitos van un 45% más despacio | Luciérnagas alrededor de cada farol, y sobre el parásito al que deslumbran |
 | Raíces fuertes | Cada mordisco al corazón quita un 35% menos | Una corteza que abraza el corazón |
-| Abono | Las 4 primeras plantas de cada día crecen un 60% más deprisa | Una compostera, y tierra oscura con brotes en lo abonado |
+| Abono | Las 4 primeras plantas de cada día crecen un 60% más deprisa. Lo que no se usa no se guarda para el siguiente | Una compostera, y tierra oscura con brotes en lo abonado |
 | Pozo | Al regar una planta se riegan las secas de al lado, en su bancal | Un pozo, y el agua que salta de una a otra |
 
 - **Refuerzan las dos decisiones.** Con más almacén se puede guardar para disparar y para dar; abono, pozo y huerto cambian cuándo hay cosecha; faroles y raíces dejan estar lejos del corazón un rato más.
 - **El granero sale siempre hasta que se elige una vez:** es lo que todo el mundo echa de menos. Las demás salen una sola vez.
-- **Se vota sin que el juego pare.** Son las mismas cartas que las de la savia y la misma tecla. Se cierra cuando todos han elegido o a los 25 s, gana la más pedida y el azar desempata; si nadie pide nada, también decide el azar. Hasta entonces se puede cambiar de idea, y cada carta enseña quién la pide.
-- **Quien está ausente no vota ni hace esperar,** y quien entra a mitad vota como los demás.
-- **Las noches empiezan con menos enemigos y crecen más deprisa** que antes, para que la normal siga igual de difícil con el caparazón ya mejorado.
+- **Se vota sin que el juego pare.** Son cartas como las de la savia, con la misma tecla, y encima de ellas pone para quién son. Si esperan las dos, Q abre primero las del caparazón, que tienen prisa, y otra vez Q, las tuyas; cuando ya has pedido, al revés. El letrero que lleva la Q es el de las que toca abrir. Se cierra cuando todos han elegido o a los 25 s, gana la más pedida y el azar desempata; si nadie pide nada, también decide el azar, y el cartel dice que lo decidió la suerte. Hasta entonces se puede cambiar de idea, y cada carta enseña quién la pide.
+- **Quien está ausente no vota ni hace esperar,** y su marca no sale en ninguna carta hasta que vuelve, y quien entra a mitad vota como los demás.
+- **Las noches crecen más deprisa que antes** (`NIGHT`): la primera, que llega sin nada construido, trae los mismos enemigos, y cada una de las siguientes, más que antes. Así la normal sigue igual de difícil con el caparazón ya mejorado.
 
 **Dificultad.** La normal es la de las pruebas con personas; en la alta, las noches son × 1 / 4,1 / 4,7 / 5,8. Se elige antes de zarpar y, al acabar, para la siguiente travesía; en una sala, quien lleva más tiempo en ella, y los demás ven cuál es y quién la elige. Con `?dificultad=alta` en la dirección, quien crea la sala o juega solo la encuentra ya elegida.
 

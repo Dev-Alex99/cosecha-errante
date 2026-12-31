@@ -4,7 +4,7 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#lo-que-se-construye-una-
 
 - **Un solo sitio calcula el almacén:** `computeShell` (`shell.ts`), con el tope de 16. Lo que añada el pueblo (#164) entra ahí.
 - **El huerto extra es un bancal de tres,** no de dos como decía el issue: así es igual que los que trae cada persona, se planta, se riega y se abre como ellos, y el pozo tiene sentido en él.
-- **Las noches empiezan con menos y crecen más** (`NIGHT.base` 8 → 6, `perDay` 11 → 13). Con las mejoras y las noches de antes, `medio` con 4 en la alta pasaba de ganar el 13% al 42, y en solitario en la normal, del 68 al 72. La primera noche es más suave porque aún no hay nada construido. En la normal, solo (600 partidas por fila):
+- **Las noches crecen más deprisa** (`NIGHT.base` 8 → 6, `perDay` 11 → 13). La primera se queda igual, en 19, porque aún no hay nada construido; las siguientes pasan de 30, 41 y 52 a 32, 45 y 58. Con las mejoras y las noches de antes, `medio` con 4 en la alta pasaba de ganar el 13% al 42, y en solitario en la normal, del 68 al 72. En la normal, solo (600 partidas por fila):
 
 | `base` / `perDay` | `medio` | `aLoMismo` |
 |---|---|---|

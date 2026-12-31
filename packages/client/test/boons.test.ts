@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BARN,
+  Biome,
   BOONS,
   Boon,
   Btn,
@@ -264,8 +265,10 @@ describe('con savia y caparazón a la vez', () => {
         [{ road: other }, [0, 2]],
       ],
     ]);
-    // Each one says how it is there.
-    expect(roads.cards.map(({ text }) => text)).toContain('Las plantas crecen deprisa y maduran de más enseguida');
+    // Each one says how it is there, and who waits.
+    const says = Object.fromEntries(roads.cards.map(({ land, text }) => [land!, text]));
+    expect(says[Biome.Volcano]).toMatch(/^Las plantas crecen deprisa.*: repones antes.* Jefe: El Rescoldo$/);
+    expect(says[Biome.Ice]).toMatch(/^Las plantas crecen despacio.*: tardas en reponer.* Jefe: El Hambre Blanca$/);
     for (const id of [1, 2, 3]) w.removePlayer(id);
     expect(
       hand()

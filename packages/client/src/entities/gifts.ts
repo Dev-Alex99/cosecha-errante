@@ -37,9 +37,9 @@ export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {
   [Boon.Well]: well,
 };
 
-/** Of each land, when the team says where to go from the village. */
-export const ROAD_ICONS: Readonly<Record<BiomeId, ClipName>> = {
-  [Biome.Forest]: 'road.forest',
-  [Biome.Volcano]: 'road.volcano',
-  [Biome.Ice]: 'road.ice',
+/** Of each land, when the team says where to go from the village: `means` is what its rule is for whoever takes a farm there. */
+export const ROAD_CARDS: Readonly<Record<BiomeId, { icon: ClipName; means: string }>> = {
+  [Biome.Forest]: { icon: 'road.forest', means: '' },
+  [Biome.Volcano]: { icon: 'road.volcano', means: ': repones antes, pero no esperan' },
+  [Biome.Ice]: { icon: 'road.ice', means: ': tardas en reponer, pero te esperan' },
 };

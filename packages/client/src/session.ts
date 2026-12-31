@@ -4,6 +4,7 @@ import {
   Leg,
   Phase,
   isLastStretch,
+  type BiomeId,
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
@@ -190,6 +191,7 @@ export function openSession(menu: Menu) {
   const table = {
     icons: hud.icons,
     listens: () => controls.enabled && !volume.open,
+    landOf: (land: BiomeId) => hud.map?.land(land),
     nameOf: (id: number) => roster.find((r) => r.id === id)?.name ?? 'otro jugador',
     onTake(taken: Choice) {
       if ('boon' in taken) current?.send({ t: 'boon', ...taken });

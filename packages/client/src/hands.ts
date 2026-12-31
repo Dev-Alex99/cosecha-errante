@@ -1,6 +1,7 @@
 import {
   BIOMES,
   BOONS,
+  ENEMIES,
   RUINS,
   UPGRADES,
   computeShell,
@@ -13,7 +14,7 @@ import type { ClipName } from './art/atlas.ts';
 import type { Hand } from './cards.ts';
 import type { Choice, Waiting } from './choices.ts';
 import type { Act } from './entities/card.ts';
-import { BOON_CARDS, ROAD_ICONS, UPGRADE_CARDS, type OfferedId } from './entities/gifts.ts';
+import { BOON_CARDS, ROAD_CARDS, UPGRADE_CARDS, type OfferedId } from './entities/gifts.ts';
 import { onlyKnownRun } from './known.ts';
 
 /**
@@ -55,9 +56,10 @@ export function handsOf(run: RunState, me: number, { standing, council, crossroa
     title: 'La próxima tierra',
     cards: (crossroads?.roads ?? []).map((id) => ({
       id: { road: id },
-      icon: ROAD_ICONS[id],
+      icon: ROAD_CARDS[id].icon,
       name: BIOMES[id].name,
-      text: ruleOf(id),
+      text: roadText(id),
+      land: id,
       votes: votes(({ road }) => road === id),
     })),
   };
@@ -66,11 +68,13 @@ export function handsOf(run: RunState, me: number, { standing, council, crossroa
   return [...waits, ...said].filter(({ cards }) => cards.length > 0);
 }
 
-/** How it is different there, as a line of its own. */
-const ruleOf = (id: BiomeId): string => {
-  const rule = BIOMES[id].rule ?? 'como al principio del viaje';
-  return rule.charAt(0).toUpperCase() + rule.slice(1);
-};
+/** How the farm is there, what it means for whoever takes theirs, and who guards the pass. */
+function roadText(id: BiomeId): string {
+  const { rule, boss } = BIOMES[id],
+    farm = rule ?? 'como al principio del viaje';
+  const waits = boss === null ? '' : `. Jefe: ${ENEMIES[boss].name}`;
+  return `${farm.charAt(0).toUpperCase()}${farm.slice(1)}${ROAD_CARDS[id].means}${waits}`;
+}
 
 /** What the team has just got: what is seen and where, and what it changes. */
 export function gainOf(

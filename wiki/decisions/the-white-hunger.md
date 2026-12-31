@@ -9,8 +9,8 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-hambre-blanca). Aquí
 - **El almacén helado se derrite solo,** uno cada siete segundos. Dando de comer se suelta antes, pero si la bestia estaba llena no había manera, y eso era dejar sin salida.
 - **Los bots parecían perder contra ella, y perdían por estar mirándola.** `medio` manda a la mitad del equipo al corazón mientras algo lo muerde, y ella no se va de allí. En solitario era el único jugador, y no volvía a la granja en toda la pelea.
 - **En solitario mataban las garrapatas, no ella:** le quitaban 60 de vida a la bestia, y ella, 11. Ocupar más sitio de la noche (`takes` de 0,8 a 0,95) no cambió nada, porque las que llegan cuando el caparazón queda limpio no salen de ahí. Desde que su frío se lleva también a los parásitos que tiene al lado, `medio` solo pasa del 25 al 52% con la misma vida.
-- **La etapa se mide empezando en el hielo,** con entre dos tercios y toda la vida. Con los últimos números (40-60 partidas), `medio` la pasa el 77, 77 y 80% con 2, 3 y 4 personas en la normal. `adaptativa`, el 98% o más en la normal y el 90, 100, 82 y 78% en la alta. Ignorarla no gana nunca.
-- **Solo, `medio` no llega al 55%:** entre el 20 y el 45%, según las partidas. Sin ningún jefe pasaría el 53%, porque un tercio largo cae en las noches de antes.
+- **La etapa se mide empezando en el hielo,** con entre dos tercios y toda la vida, y dos tandas de 60 partidas. En la normal, `medio` la pasa entre el 73 y el 90% en equipo, y `adaptativa`, el 98% o más. En la alta, con una vida casi igual, `adaptativa` pasó entre el 74 y el 94%. Ignorarla no gana nunca.
+- **Solo, `medio` se queda corto:** la pasa entre el 18 y el 43%, según la tanda. Sin ningún jefe pasaría el 53%, porque un tercio largo cae en las noches de antes. De quienes llegan a pelear con ella, ganan dos de cada tres.
 - **La vida crece menos en la última etapa** (`late`): lo que crecen las noches de esa etapa es más que lo que dan las mejoras, y la misma pelea se alargaba según cuándo tocara el hielo.
 - **`seEsconde` con dos personas la pasa el 20%, y `parpadea`, el 57%:** esconderse no compensa.
 

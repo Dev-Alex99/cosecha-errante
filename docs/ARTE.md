@@ -261,6 +261,7 @@ Todo lo que se lee en pantalla sale de la bestia: raíces, hojas, flores y letra
 | `carve` (`letters.ts`) | Una palabra de madera, a cualquier tamaño. Mayúsculas, números y ¡! |
 | `Living` y `still` (`living.ts`) | Un lienzo de la página que crece o se retira, y uno que ya está entero |
 | `journey` y `JourneyMap` (`journey.ts`, `map.ts`) | El mapa del viaje: las tierras, quien guarda cada paso, los pueblos y dónde va la bestia. Una tierra nueva necesita ahí su suelo, su paisaje y su jefe |
+| `treeOf` y `Ending` (`ending.ts`, `end.ts`) | El árbol del final del viaje: una rama por tierra y un brote por día, con más flores cuanto más se cosechó y seco si costó mucha vida. Lo que se dice a su lado está en `telling.ts` |
 | `pieces.ts` | Los colores de cada cosa y la hoja sobre la que se escribe (`--leaf`, `--leaf-lit`, `--leaf-red`) |
 | `MenuRoots` (`menu.ts`) | La raíz del menú, de la que cuelga cada opción. `menu.ts`, fuera de `growth/`, mide dónde está lo escrito y la vuelve a dibujar cuando cambia la ventana o la lista de pueblos. La sala usa la misma. Al pasar a otra pantalla, vuelve al corazón por delante de lo que viene (`withdraw`, en `living.ts`) |
 | `Grown` (`grown.ts`, fuera de `growth/`) | Un diálogo tan grande como la ventana, con la raíz, su nombre en madera y lo que cuelga de ella: la sala, la historia, los controles, el volumen, los créditos y la pausa. En una partida la raíz sale del borde (`edge.ts`) y se queda corta, para que se siga viendo |
@@ -273,6 +274,7 @@ Todo lo que se lee en pantalla sale de la bestia: raíces, hojas, flores y letra
 - **Las flores de la interfaz no tienen cara.** La flor con cara es la de una planta que va a despertar.
 - **Las letras grandes son para los momentos:** la noche, el día, el bioma, el paso, la última noche y el amanecer. Lo que pasa en plena pelea va en texto, y lo que explica algo, en una hoja. No llevan sombra de fondo, porque detrás se pelea, y donde no se leerían (`carve` devuelve `null`) lo dice el aviso.
 - **El mapa del viaje sale después** de las letras de cada tierra y del pueblo, sobre una hoja, y se va solo. Cualquier otro aviso, una alarma o la pausa lo quitan, y se ve a través de él a quien esté detrás y lo que va a despertar.
+- **El final se gana de día y se pierde de noche.** Ganar es luz que aplana la granja y texto en tinta, sin sombras. Sale en el orden del viaje, en unos 4 s, y lo último es siempre algo vivo: la flor de la copa, con la última Reina, o un brote verde donde se paró. Una tecla o un clic lo completan y no hacen nada más: quien sigue pulsando las de jugar no ha elegido nada, así que los botones brotan, y responden, un segundo después de la última. No hay reproches ni clasificación.
 - **Un adorno que falla no para el juego:** lo que se dibuja con algo que no se sabe antes (una palabra, el tamaño de la ventana) va dentro de `adorn` (`living.ts`), que dice el error y sigue.
 - **Un píxel de la interfaz** mide `--px`, menos en ventanas bajas o estrechas. Para otro tamaño se cambia eso, no el dibujo.
 

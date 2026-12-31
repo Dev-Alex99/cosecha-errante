@@ -78,6 +78,11 @@ export class Later<T extends string> {
     return this.want(names);
   }
 
+  /** All that has not arrived, whether it is needed or not. For the tools. */
+  everything(): Promise<void> {
+    return this.load([...this.missing.keys()]);
+  }
+
   /** Whether there is nothing left to bring. */
   get isDone(): boolean {
     return this.missing.size === 0;

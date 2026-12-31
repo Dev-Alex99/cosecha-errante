@@ -92,6 +92,8 @@ export class View {
     await Promise.all([ready, first]);
     host.append(this.app.canvas);
     this.assets = buildAssets(await first);
+    // Nothing until a game says what it needs, whoever asks again for what is missing.
+    void this.later.want([]);
     this.build();
   }
 

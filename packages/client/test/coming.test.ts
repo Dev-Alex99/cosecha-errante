@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { BIOMES, Biome, Boss, Leg, type BiomeId, type BossKind } from '@ce/shared';
+import { PACKS } from '../src/art/drawing.ts';
+import { CLOSE, CODE_NAMES, Coming, OF_EACH_BOSS, OF_THE_ROAD, WITH_MENU, type Things } from '../src/coming.ts';
+
+let asked: Things[], coming: Coming;
+beforeEach(() => {
+  asked = [];
+  coming = new Coming((things) => asked.push(things));
+});
+const at = (leg: Leg, progress = 0, boss: BossKind | null = Boss.NestQueen, isLast = false): Things | undefined => {
+  const before = asked.length;
+  coming.step({ leg, progress }, boss, isLast);
+  return asked.length > before ? asked.at(-1) : undefined;
+};
+const { NestQueen, EmberColossus } = Boss;
+
+describe('lo que se pide según por dónde va la bestia', () => {
+  it('lejos del paso, solo lo de cualquier día y cualquier noche', () => {
+    expect(at(Leg.Road)).toEqual(OF_THE_ROAD);
+    expect(at(Leg.Road, CLOSE - 0.01)).toBeUndefined();
+  });
+
+  it('cerca, después de eso, el paso y su jefe, y nada de los demás jefes ni del pueblo', () => {
+    expect(at(Leg.Road, CLOSE)).toEqual({
+      code: [...OF_THE_ROAD.code, 'pass', 'boss'],
+      drawings: [...OF_THE_ROAD.drawings, 'pass', 'boss'],
+    });
+    expect(at(Leg.Road, CLOSE, EmberColossus)!.drawings.slice(-3)).toEqual(['pass', 'ember', 'molten']);
+  });
+
+  it.each([Leg.Pass, Leg.LastNight])(
+    'en el paso (%i), primero lo que ya se ve, por si alguien acaba de entrar',
+    (leg) => {
+      const { code, drawings } = at(leg, 1, EmberColossus)!;
+      expect(code.slice(0, 3)).toEqual(['pass', 'boss', 'ember']);
+      expect(drawings.slice(0, 3)).toEqual(['pass', 'ember', 'molten']);
+      expect([code.at(-1), drawings.at(-1)]).toEqual(['village', 'village']);
+    },
+  );
+
+  it('en el último paso, nada del pueblo: ya no hay otro', () => {
+    const { code, drawings } = at(Leg.Pass, 1, NestQueen, true)!;
+    expect([...code, ...drawings]).not.toContain('village');
+  });
+
+  it.each([Leg.Descent, Leg.Village])('camino del pueblo o en él (%i), primero lo suyo', (leg) => {
+    const { code, drawings } = at(leg)!;
+    expect([code[0], drawings[0]]).toEqual(['village', 'village']);
+    expect(code).toEqual(expect.arrayContaining([...OF_THE_ROAD.code]));
+  });
+
+  it('donde no espera nadie, el paso y nada más', () => {
+    expect(at(Leg.Road, CLOSE, null)!.drawings).toEqual([...OF_THE_ROAD.drawings, 'pass']);
+  });
+
+  it('cada cosa se dice una vez, y otra vez si cambia el jefe', () => {
+    for (let i = 0; i < 3; i++) at(Leg.Road, i / 10);
+    at(Leg.Road, 0, EmberColossus);
+    at(Leg.Road, 0, EmberColossus, true);
+    expect(asked).toHaveLength(3);
+  });
+});
+
+/** All that a whole journey asks for, through those biomes. */
+function journey(...route: BiomeId[]): Set<string> {
+  route.forEach((biome, i) => {
+    const { boss } = BIOMES[biome],
+      isLast = i === route.length - 1;
+    for (const progress of [0, CLOSE]) at(Leg.Road, progress, boss, isLast);
+    for (const leg of [Leg.Pass, Leg.LastNight]) at(leg, 1, boss, isLast);
+    if (!isLast) for (const leg of [Leg.Descent, Leg.Village]) at(leg);
+  });
+  return new Set(asked.flatMap(({ code, drawings }) => [...code, ...drawings.map((name) => `${name} (dibujos)`)]));
+}
+
+it('en una travesía por todos los biomas se pide todo lo que hay', () => {
+  const all = [...CODE_NAMES, ...PACKS.slice(1).map((name) => `${name} (dibujos)`)];
+  // Nobody plays without these two: main.ts waits for them.
+  const waited = ['play', 'solo'];
+  expect(new Set([...journey(...Object.values(Biome)), ...waited])).toEqual(new Set(all));
+});
+
+it('en el bosque no se pide nada de los otros jefes', () => {
+  const { [NestQueen]: queen, ...others } = OF_EACH_BOSS;
+  const here = journey(Biome.Forest);
+  for (const { code, drawings } of Object.values(others))
+    for (const name of [
+      ...code.filter((one) => !queen.code.includes(one)),
+      ...drawings.map((one) => `${one} (dibujos)`),
+    ])
+      expect(here).not.toContain(name);
+});
+
+it('lo que llega con el menú también se pide al jugar, por si no llegó', () => {
+  expect(OF_THE_ROAD.code).toEqual(expect.arrayContaining([...WITH_MENU]));
+});

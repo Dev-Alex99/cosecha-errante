@@ -3,6 +3,7 @@ import { basename, extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser } from 'puppeteer-core';
 import { BIOME_PACKS, PACKS } from '../../packages/client/src/art/drawing.ts';
+import { WITH_MENU } from '../../packages/client/src/coming.ts';
 import { OCCASIONS, type Occasion } from '../../packages/client/src/sound/sounds.ts';
 import { readManifest } from '../sonidos/manifest.ts';
 import { unwatched } from '../ver/browser.ts';
@@ -14,8 +15,8 @@ const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
 /** For all the drawings and sounds to arrive, in ms. */
 const PATIENCE = 20_000;
 
-/** Those that come when a game starts. The one of each biome, when the beast gets there. */
-const LATER = PACKS.slice(1);
+/** Those that come in a game, each one before its moment: here, all of them, because whoever plays alone keeps them. */
+const LATER = [...PACKS.slice(1), ...BIOME_PACKS];
 
 /** Files of sounds that are asked for as soon as a game starts, and those that are only for some games. */
 const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
@@ -35,6 +36,8 @@ const NAMES: Readonly<Record<Occasion, string>> = {
 const PARTS = readdirSync(join(import.meta.dirname, '../../packages/client/src/parts')).map((file) =>
   file.replace(/\.ts$/, ''),
 );
+/** Those that come with the menu. */
+const AT_ONCE = ['play', 'solo', ...WITH_MENU];
 
 /** Without what Vite adds to it. */
 const nameOf = (path: string): string => basename(path).replace(/-.*/, '');
@@ -99,7 +102,9 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const without = PARTS.filter((name) => !PART_NAMES.some((one) => one === `part:${name}`));
     if (without.length > 0) problems.push(`${without.join(', ')}: es una parte del código sin presupuesto`);
     // They are asked for once the menu is seen, and the sound asks then for its first file.
-    await until(() => PARTS.every((name) => parts.has(`part:${name}` as PartName)) && kB.audio > 0);
+    const lacks = (names: readonly string[]): string[] =>
+      names.filter((name) => !parts.has(`part:${name}` as PartName));
+    await until(() => lacks(AT_ONCE).length === 0 && kB.audio > 0);
     const { art, code } = kB;
     const initial = code + art + kB.audio + [...parts.values()].reduce((sum, size) => sum + size, 0);
     const requests = new Set(paths.values()).size;
@@ -108,6 +113,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const files = Object.entries(readManifest()?.files ?? {});
     const arrive = async (occasions: readonly Occasion[], drawings: readonly string[]): Promise<void> => {
       const missing = (): string[] => [
+        ...lacks(PARTS),
         ...drawings.filter((name) => !packs.has(name)),
         ...files.flatMap(([file, occasion]) => (occasions.includes(occasion) && !sounds.has(file) ? file : [])),
       ];
@@ -115,20 +121,17 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
       if (missing().length > 0) problems.push(`no han llegado ${missing().join(', ')}`);
     };
     await arrive(AT_FIRST, LATER);
-    const before = BIOME_PACKS.filter((name) => packs.has(name));
-    if (before.length > 1) problems.push(`han llegado biomas que aún no hacían falta: ${before.join(', ')}`);
-    // Nobody plays here until the night falls, the boss comes or the beast gets to another biome. What the game would ask for then is asked for now, in
-    // the same format.
+    // Nobody plays here until the night falls or the boss comes. What would be heard then is asked for now, in the same
+    // format.
     const format = extname([...paths.values()].find((path) => AUDIO.test(extname(path))) ?? '');
     const rest = readdirSync(join(dist, 'assets')).filter(
       (name) =>
         (extname(name) === format && files.some(([file]) => file === nameOf(name) && !sounds.has(file))) ||
         // Whoever paints apart asks for its own code, and the page does not see it.
-        /^worker-.*\.js$/.test(name) ||
-        (ART.test(extname(name)) && BIOME_PACKS.some((pack) => pack === nameOf(name) && !packs.has(pack))),
+        /^worker-.*\.js$/.test(name),
     );
     await page.evaluate((all) => all.forEach((name) => void fetch(`/assets/${name}`, { cache: 'reload' })), rest);
-    await arrive(OCCASIONS, [...LATER, ...BIOME_PACKS]);
+    await arrive(OCCASIONS, LATER);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
     const when = new Map(files);
     const weigh = (counts: (occasion: Occasion | undefined) => boolean): number =>
@@ -138,7 +141,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const each = (occasions: readonly Occasion[]): string =>
       occasions.map((occasion) => `${NAMES[occasion]} ${heardIn([occasion]).toFixed(0)}`).join(' · ');
     const usual = OCCASIONS.filter((occasion) => !RARE.includes(occasion));
-    const later = [...LATER, ...BIOME_PACKS].map((name) => ({ name, size: packs.get(name)! }));
+    const later = LATER.map((name) => ({ name, size: packs.get(name)! }));
     return {
       code: { value: code },
       playable: { value: code + (parts.get('part:play') ?? NaN) },

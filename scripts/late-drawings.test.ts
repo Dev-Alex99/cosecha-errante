@@ -104,7 +104,11 @@ async function play(name: ScenarioName, place: BiomeId): Promise<string[]> {
       asked.filter((clip) => LATE.has(clip)),
     );
     for (const pack of LATER) {
-      await page.evaluate((one) => (window.__ce!.view.later as unknown as Later<string>).want([one]), pack);
+      // The real one, and not what `Session` put in its place.
+      await page.evaluate((one) => {
+        const later = window.__ce!.view.later as unknown as Later<string>;
+        return (Object.getPrototypeOf(later) as typeof later).want.call(later, [one]);
+      }, pack);
       await session.advance(FRAME * 2, FRAME);
     }
     await page.evaluate(async (id) => {

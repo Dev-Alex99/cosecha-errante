@@ -84,8 +84,8 @@ const makerOf = (seq: number): number => -seq;
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
   onPhase: (phase: number, falls: number) => void = () => {}; // `falls`: see `fallsFor`
-  /** Midday, dusk, midnight or dawn has come. What is needed then has already been asked for. */
-  onTurn: () => void = () => {};
+  /** Each snapshot. `turns`: midday, dusk, midnight or dawn has come. Its sounds have already been asked for. */
+  onStep: (s: Snapshot, turns: boolean) => void = () => {};
   /** What the server says of the run, when the screen gets to that moment and not when the news arrive. */
   onRun: (run: RunState) => void = () => {};
   latest: Snapshot | null = null;
@@ -238,7 +238,7 @@ export class Game {
     }
     this.news.date(s.tick);
     prepare(s, BIOMES[this.news.here].boss);
-    if (before && turned(before, s)) this.onTurn();
+    this.onStep(s, before !== null && turned(before, s));
     if (s.phase !== this.phase) {
       this.phase = s.phase;
       this.news.begin(s);

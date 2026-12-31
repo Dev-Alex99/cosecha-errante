@@ -1,9 +1,9 @@
 // What a file of drawings/ says. `pnpm arte` reads it and packs it: the game only gets the result (packed/).
 
 /**
- * The drawings travel in packs, in the order in which they are needed. The page waits for the first one. The rest are
- * asked for when somebody starts to play, and whoever has not arrived is seen meanwhile as a plain shape of its size.
- * One more, for a boss, is its name here and its line in `Packed` (packs.ts).
+ * The drawings travel in packs, in the order in which they are needed. The page waits for the first one. For the rest,
+ * coming.ts says when each one is asked for, and whoever has not arrived is seen meanwhile as a plain shape of its size.
+ * One more, for a boss, is its name here, its line in `Packed` (packs.ts) and the one of that boss in coming.ts.
  */
 export const PACKS = [
   // What can be seen in the menu and in the first seconds: whoever plays, the farm, their shots and the nest of the day.
@@ -26,6 +26,8 @@ export const PACKS = [
   // Where the beast rests the day after.
   'village',
 ] as const;
+/** All but the first one, without which there is no menu. */
+export type LaterPack = Exclude<(typeof PACKS)[number], 'start'>;
 /** One for each biome. It is asked for when the beast gets there, and until it arrives the land before it goes on. */
 export const BIOME_PACKS = ['forest', 'volcano', 'ice'] as const;
 export type BiomePack = (typeof BIOME_PACKS)[number];

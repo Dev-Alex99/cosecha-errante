@@ -1,7 +1,8 @@
 import '@fontsource/jersey-15/latin-400.css';
 import './style.css';
 import type { ClientMessage } from '@ce/shared';
-import { askEarly, codeLater, type Code, type CodeName } from './code.ts';
+import { askEarly, codeLater, type Code } from './code.ts';
+import { WITH_MENU, type CodeName } from './coming.ts';
 import type { Later } from './download.ts';
 import { growAll } from './growth/living.ts';
 import { keyName, type Action } from './input.ts';
@@ -126,10 +127,9 @@ const play = codeLater({
       openVolume,
     });
     if (outdated) session.noticeNewVersion();
-    // Without waiting for a game: whoever plays finds them all here, and a version published from then on takes away
-    // nothing that this one needs.
+    // Without waiting for a game. The rest is asked for in it: see coming.ts.
     void solo.load();
-    void session.parts.load();
+    void session.parts.want(WITH_MENU);
   },
 });
 /** Only whoever plays alone waits for it. It comes by itself, so that it also works if the network goes away later. */
@@ -265,6 +265,6 @@ if (import.meta.env.MODE !== 'production') {
   else
     void play
       .load()
-      .then(() => Promise.all([solo.load(), session!.parts.load()]))
+      .then(() => Promise.all([solo.load(), session!.parts.everything()]))
       .then(show);
 }

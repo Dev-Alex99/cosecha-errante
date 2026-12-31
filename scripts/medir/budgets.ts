@@ -99,11 +99,10 @@ export const BUDGETS = {
   art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },
   pack: { label: 'arte después, la parte más grande', unit: 'kB', max: 100, ci: 100 },
   /**
-   * Also what nobody waits for: `code` and `playable` are what somebody does. It was 420. On 2026-12-31 it went up for the
-   * village (#164) and the next two bosses, whose code comes with the menu so that a later version takes nothing away from
-   * whoever plays. It goes back to 420 with #204, which asks for each one as the beast gets close to it.
+   * Also what nobody waits for: `code` and `playable` are what somebody does. From #204, a boss, the village or the pass
+   * are not in it: each one is asked for as the beast gets close to it (coming.ts). It was 440, and went down to 407.
    */
-  initial: { label: 'descarga inicial', unit: 'kB', max: 440, ci: 440 },
+  initial: { label: 'descarga inicial', unit: 'kB', max: 420, ci: 420 },
   /**
    * From #66. What the first night needs has to be there before it falls, also with a slow connection. The music and the
    * ambience, which come in when they arrive, do not count.

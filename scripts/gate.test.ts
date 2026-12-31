@@ -285,7 +285,9 @@ describe('a heavy command', () => {
     };
     const without = Object.keys(scripts).filter((name) => !scripts[name].startsWith('sh scripts/turn.sh '));
     // A new one that is light goes in this list. `objetivos` asks for each of its goes: scripts/equilibrio/batches.ts.
-    const light = 'dev arte arte:check objetivos build start typecheck format format:check lint prepare'.split(' ');
+    const light = 'dev arte arte:check letras objetivos build start typecheck format format:check lint prepare'.split(
+      ' ',
+    );
     expect(without.toSorted()).toEqual(light.toSorted());
   });
 });

@@ -94,12 +94,11 @@ interface Picture {
 const pictures = (page: Page): Promise<number> =>
   page.evaluate(() => {
     const { texture } = window.__ce!.view.app.renderer as unknown as {
-      texture: { managedTextures: readonly Picture[] };
+      texture: { managedTextures: readonly (Picture | null)[] };
     };
-    return (
-      texture.managedTextures.reduce((sum, { pixelWidth, pixelHeight }) => sum + pixelWidth * pixelHeight * 4, 0) /
-      2 ** 20
-    );
+    // The place of one that is gone may be empty.
+    const bytes = texture.managedTextures.map((one) => (one ? one.pixelWidth * one.pixelHeight * 4 : 0));
+    return bytes.reduce((sum, each) => sum + each, 0) / 2 ** 20;
   });
 
 /**

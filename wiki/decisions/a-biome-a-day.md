@@ -1,6 +1,6 @@
 # Cada día, un bioma (issue #133)
 
-Cómo es hoy está en [el diseño](../../docs/DISENO.md#los-biomas-cada-día-otra-apuesta). Aquí, qué se midió y qué se descartó. Todo en la dificultad alta, con 200 partidas por casilla si no dice otra cosa y de 1 a 4 jugadores.
+Cómo es hoy está en [el diseño](../../docs/DISENO.md#los-biomas-cada-etapa-otra-apuesta). Aquí, qué se midió y qué se descartó. Desde el 31 dic 2026 no cambia cada día sino [cada etapa](three-stretches.md). Todo en la dificultad alta, con 200 partidas por casilla si no dice otra cosa y de 1 a 4 jugadores.
 
 - 2026-12-30, **un bioma cambia el paso de la planta, no sus plazos:** lo que se suma es su propio tiempo, así que al cambiar de bioma ninguna salta de fase y el progreso que viaja vale en todos. El sitio único es `paceOf`.
 - 2026-12-30, **el aviso no se toca:** el ticket pedía que la madura aguantara más o menos, y eso se aplica solo a la fase madura. Un aviso más corto en el volcán quitaría tiempo para reaccionar, no para decidir.

@@ -102,3 +102,21 @@ A 26 dic 2026, según los PR #31 a #52:
 - **CI dibuja por software:** los límites de tiempo real necesitan otro valor allí. El PR #48 falló al medir un 8% de CPU donde en local salía menos del 2%. Desde el PR #186, el del tiempo por cuadro se compara con un trabajo fijo y es el mismo.
 
 Relacionado: [bases técnicas](../decisions/technical-foundations.md), [lo que nunca se probó](never-tested.md).
+
+## Empaquetar los dibujos, en la mitad
+
+2026-12-31, con 508 clips. Las cifras son de esta máquina, con una carga de 4 a 5.
+
+| | Antes | Ahora |
+|---|---|---|
+| Dibujar | 9,8 s | 4,2 s |
+| Colocar en los atlas y comprimir | 4,4 s | 2,3 s |
+| Total | 14,4 s | 6,6 s |
+| Procesador, sumando los hilos | 23,5 s | 15 s |
+
+- **Lo caro era lo vacío.** Los dibujos hacen 10.500 bocetos con 349 millones de píxeles, y las cajas de lo pintado suman 32. Cada boceto reservaba una lista de colores, 8 bytes por píxel, y casi todo la recorría entera. Ahora guarda el número de cada color, 2 bytes, y sabe entre qué filas y columnas hay algo. Con eso y mirando los píxeles de uno en uno, no por bytes, un solo hilo tarda 10,8 s.
+- **Dos hilos** (`scripts/arte/hands.ts`) dibujan y comprimen. Con tres tardaba entonces 1,8 s menos, pero la máquina se comparte. Cada atlas se comprime en cuanto está colocado: esperar a tenerlos todos costaba 0,6 s.
+- **No sirvió:** un compresor para todos los atlas ahorra 0,35 s de 3, el que usa SIMD no va más rápido, y dar más memoria a V8 antes de que recoja la basura no cambia nada.
+- **No se guarda ningún resultado,** así que un atlas viejo no puede darse por bueno: `arte:check` empaqueta siempre de cero.
+- **Que nada cambió** se miró de dos maneras: `pnpm arte --ci`, y una huella de todos los píxeles de todas las capas antes de empaquetar, también los que el atlas no lleva.
+- Lo que un hilo recorre también le llega a `pnpm romper`: la cobertura de Node se escribe aunque el hilo se pare con `terminate`.

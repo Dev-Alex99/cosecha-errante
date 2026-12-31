@@ -39,9 +39,6 @@ const [FIRST, ...LATER] = PACKS;
 /** The drawings without which there is no game did not arrive. */
 export class MissingArt extends Error {}
 
-/** From the feet of whoever falls at the end to the middle of what is seen of it. */
-const FALLS_UP = 34;
-
 /** The screen: which part of the world it shows, and in what order everything is drawn. */
 export class View {
   readonly app = new Application();
@@ -315,7 +312,7 @@ export class View {
     if (!clip) return;
     const { feet, lift, flip } = this.enemies.last(kind, x, y);
     const boss = ENEMIES[kind].family === 'boss';
-    if (boss) Object.assign(this.fell, { x: feet.x, y: feet.y - FALLS_UP, at: this.scene.time });
+    if (boss) Object.assign(this.fell, { x: feet.x, y: feet.y, at: this.scene.time });
     // She turns to the light, which comes from ahead.
     this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, { flip: boss ? 1 : flip, lift });
   }

@@ -4,6 +4,7 @@ import {
   ARENA_RX,
   ARENA_RY,
   BEAST,
+  ENEMIES,
   EnemyKind,
   Ev,
   Leg,
@@ -16,7 +17,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { ClipArt } from '../src/art/atlas.ts';
-import { timelineOf } from '../src/art/timeline.ts';
+import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { changesBetween, type Change } from '../src/changes.ts';
 import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
 import { PASS_NEWS, assaultText, climbers, pass, passedBetween, skyOf } from '../src/entities/pass.ts';
@@ -123,7 +124,14 @@ it('dice por dónde vuelve a subir la Reina, y se la ve en ese borde, aunque ven
     );
   const alone = hidden(back);
   expect(newsOf(alone)).toEqual(['¡Vuelve la Reina por la izquierda!']);
-  expect(alone.filter(({ act, x }) => act.clip === 'pass.horde' && x < -ARENA_RX / 2)).toHaveLength(5);
+  // The ground opens where she will come up, and nobody else climbs there.
+  expect(alone.filter(({ act }) => act.clip !== null).map(({ act, x }) => [act.clip, x])).toEqual([
+    ['nest-queen.back', -ARENA_RX],
+  ]);
+  const { states } = ENEMIES[EnemyKind.NestQueen];
+  const ends = lengthOf(packedClips(new TextureSource()).get('nest-queen.back')!.timeline);
+  expect(ends).toBeGreaterThanOrEqual(states.dive.ticks!);
+  expect(ends).toBeLessThan(states.dive.ticks! + 6);
   expect(newsOf(hidden(back, front(0, ARENA_RY)))).toEqual([
     '¡Vienen por abajo!',
     '¡Vuelve la Reina por la izquierda!',

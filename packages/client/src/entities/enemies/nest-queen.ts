@@ -65,6 +65,12 @@ export const nestQueen: EnemyCard<StateOf<typeof EnemyKind.NestQueen>> = {
     },
     sound: 'queenStep',
   },
+  returns: {
+    show: (fx, x, y) => fx.puff(x, y, SOIL, 6, 60, 90),
+    clip: 'nest-queen.back',
+    // It is already heard how she hides, and then how she comes up.
+    sound: 'silent',
+  },
   beneath: { dive: Infinity, climb: UP },
   words: {
     comes: ['No amanece hasta que caiga', 4, 'Reina del nido'],

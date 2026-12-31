@@ -60,8 +60,8 @@ it('quien gana mira primero a la que cae y después al sol, que sale por delante
   lastLook(fell, 1, 640, look);
   expect(look.x).toBe(fell.x);
   // All of her, and not her feet, is in the middle.
-  expect(fell.y - look.y).toBeGreaterThan(30);
-  expect(fell.y - look.y).toBeLessThan(60);
+  expect(fell.y - look.y).toBeGreaterThan(50);
+  expect(fell.y - look.y).toBeLessThan(100);
   lastLook(fell, LOOKS_AT_HER, 640, look);
   expect(look.x + 320).toBe(lastSeen(ARENA_RX).right);
   expect(look.y).toBe(0);

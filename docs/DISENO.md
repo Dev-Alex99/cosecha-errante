@@ -134,11 +134,13 @@ En la normal casi todos llegan al paso el tercer día de la etapa, con entre 20 
 Guarda el paso del volcán: un gigante de escoria con un fuego dentro que nunca se apagó. Va al corazón, y sus tres fases vuelven a preguntar lo de siempre: disparar o dar de comer, cosechar o dejar que madure.
 
 - **Una costra fría que nada atraviesa.** Las piedras rebotan. **El chile la pone al rojo cuatro segundos**, y entonces todo le hace daño y **una calabaza le arranca una placa entera**. Hay tres, y cada una que pierde lo echa hacia atrás.
-- **Sin chile cuesta más, pero se puede.** Tras cada golpe suyo se abren las grietas un segundo, y las plantas despiertas lo pisotean esté frío o caliente. Así la costra dura casi el doble.
+- **Sin chile cuesta más, pero se puede.** Tras cada golpe suyo se abren las grietas un segundo, y por ellas entra una calabaza, aunque las piedras sigan rebotando. Además, las plantas despiertas lo pisotean esté frío o caliente. Así la costra dura casi el doble.
 - **Luego, la lava.** Busca el bancal con más que perder y clava el puño. El suelo se hincha y se agrieta durante tres segundos, con un borde rojo que dice hasta dónde llega, y se abre. **Lo que ya había crecido despierta de golpe; lo pequeño se quema.** Hay que elegir: cosecharlo antes, o dejarlo y tener ahí mismo plantas despiertas, que van contra él. Con tres o más personas son dos bancales a la vez.
 - **Al final, el corazón al aire.** Ya no lo protege nada, y las plantas despiertas le hacen casi el doble. Pegarse a él quema, y encadena tres golpes: el primero a su alrededor, y los otros dos en anillos cada vez más lejos. Tras el primero, el sitio seguro es dentro. La lava busca también a quien se queda lejos.
 - **Ningún golpe se lleva más que una parte de su vida.** Son nueve, tres por fase, y no se lo vence de una descarga.
-- **Quedarse a su lado no lo para:** tras golpear el suelo, el siguiente golpe es para el corazón. A los 45 s se aviva, y sus mordiscos crecen, despacio al principio y muy deprisa después. Nadie alarga la pelea sin fin, y quien lo ignora pierde.
+- **Las plantas ayudan, pero no ganan solas.** Sin la costra, lo dejan a punto de perder cada parte, y arrancársela pide un disparo, aunque sea una piedra. Quien solo cultiva mientras dura la pelea no lo ve caer.
+- **Quedarse a su lado no lo para:** tras golpear el suelo, el siguiente golpe es para el corazón. A los 45 s se aviva, y sus mordiscos crecen, despacio al principio y muy deprisa después. Nadie alarga la pelea sin fin, y quien no le dispara pierde.
+- **Si guarda el tercer paso, es algo más duro:** entre un 10 y un 25% más de vida que en el segundo (un 60% con tres en la normal), aunque los enemigos de esa noche sean más del doble, y con más de una persona se aviva antes. Vale para todos los jefes.
 - **Se ve en qué fase está:** ceniza clara con la costra, roca oscura con las grietas encendidas después, y un corazón de brasa en el pecho al final.
 
 ## Los biomas: cada etapa, otra apuesta
@@ -199,7 +201,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 **Pausa.** Con Escape, quien juega solo detiene la partida entera. En una sala el juego sigue, y quien mira el menú se queda quieto donde está.
 
 **Qué se busca**, medido con bots (`pnpm equilibrio`):
-- En la dificultad normal, quien juega solo y sin plan (`medio`) supera la primera etapa entre el 60 y el 75% de las veces. El viaje entero lo acaba el 45% (31 de diciembre de 2026, con un solo jefe), y se busca que sea entre el 25 y el 40% cuando cada etapa tenga el suyo. Quien juega bien lo acaba casi siempre. Un equipo mata más deprisa, aunque en la segunda y la tercera etapa le toquen más enemigos por persona: uno que ya juega bien verá la normal tranquila, y para él está la alta.
+- En la dificultad normal, quien juega solo y sin plan (`medio`) supera la primera etapa entre el 60 y el 75% de las veces. El viaje entero lo acaba el 44% (31 de diciembre de 2026, con dos jefes), y se busca que sea entre el 25 y el 40% cuando cada etapa tenga el suyo. Quien juega bien lo acaba casi siempre. Un equipo mata más deprisa, aunque en la segunda y la tercera etapa le toquen más enemigos por persona: uno que ya juega bien verá la normal tranquila, y para él está la alta.
 - Ninguna regla fija gana más que mirar la situación, e ignorar la granja pierde. Se compara en la alta: en la normal, un equipo coordinado gana casi siempre con cualquier regla.
 
 ## Ritmo

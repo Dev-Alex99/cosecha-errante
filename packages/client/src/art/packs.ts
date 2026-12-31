@@ -41,7 +41,7 @@ export type StartClip = keyof (typeof start)['clips'];
 /** The drawings that travel together: see `PACKS`. */
 export interface Pack {
   written: Written;
-  sheet: HTMLImageElement;
+  sheet: ImageBitmap;
 }
 
 /** What is written of it, and its picture. */
@@ -61,15 +61,8 @@ export async function loadPack(name: PackName, how: Asking = {}): Promise<Pack> 
     download(words, how).then((r) => r.json() as Promise<Written>),
     download(sheetUrl, how).then((r) => r.blob()),
   ]);
-  // An image element gives a damaged picture for good, and it is the graphics card that refuses it later. This does not.
-  (await createImageBitmap(picture)).close();
-  const sheet = new Image();
-  sheet.src = URL.createObjectURL(picture);
-  try {
-    // Away from the thread of the game, which goes on meanwhile.
-    await sheet.decode();
-  } finally {
-    URL.revokeObjectURL(sheet.src);
-  }
+  // Away from the thread of the game, which goes on meanwhile, and as the graphics card wants it: an image element would
+  // be decoded again there, with the game stopped. It also refuses a damaged picture, which the element gives for good.
+  const sheet = await createImageBitmap(picture, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
   return { written, sheet };
 }

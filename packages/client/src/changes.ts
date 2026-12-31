@@ -18,7 +18,7 @@ import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
-import { assaultText, climbers, pass, passedBetween, type News } from './entities/pass.ts';
+import { assaultText, climbers, pass, passedBetween, sideOf, type News } from './entities/pass.ts';
 import { COMINGS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import type { View } from './render/view.ts';
@@ -190,10 +190,19 @@ function ofPass(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (passed) {
     const boss = passed.act === pass.lastNight ? bossOf(b) : null,
       comes = boss && ENEMY_CARDS[boss.kind].words?.comes;
-    all.push({ ...change(passed.act), news: comes ? [comes, passed.news[1]] : passed.news });
+    all.push({ ...change(passed.act), news: comes ?? passed.news });
   }
-  const fronts = b.events.filter(({ type }) => type === Ev.Assault);
-  if (fronts.length > 0) all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] }, ...fronts.flatMap(climbers));
+  const coming = b.events.filter(({ type }) => type === Ev.Assault),
+    boss = bossOf(b),
+    fronts = coming.filter(({ a: kind }) => kind !== boss?.kind),
+    back = coming.find(({ a: kind }) => kind === boss?.kind);
+  if (fronts.length > 0) all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] });
+  // Said last, which is what stays: it matters more than who else comes.
+  if (boss && back) {
+    const name = ENEMY_CARDS[boss.kind].words?.name ?? '';
+    all.push({ ...change(UNSEEN), news: [`¡Vuelve ${name} por ${sideOf(back)}!`, 2] });
+  }
+  all.push(...coming.flatMap(climbers));
 }
 
 /** What a boss starts to do, which is a lesson the first time. */
@@ -201,6 +210,8 @@ function ofBoss(a: Snapshot, b: Snapshot, all: Change[]): void {
   const now = bossOf(b),
     tip = now && ENEMY_CARDS[now.kind].words?.tips[now.state];
   if (tip && bossOf(a)?.state !== now.state) all.push({ ...change(UNSEEN), tip });
+  // The night should be over and is not.
+  if (now && a.clock < 1 && b.clock === 1) all.push({ ...change(UNSEEN), news: ENEMY_CARDS[now.kind].words?.rages });
 }
 
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>

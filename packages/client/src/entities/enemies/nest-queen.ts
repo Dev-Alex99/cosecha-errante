@@ -44,12 +44,12 @@ export const nestQueen: EnemyCard<StateOf<typeof EnemyKind.NestQueen>> = {
   alarms: { gape: true },
   light: { radius: 70, color: 0xb08cff, night: 0.55, halo: 0.12, up: 24 },
   words: {
-    comes: '¡La Reina del nido! No amanece hasta que caiga',
+    comes: ['No amanece hasta que caiga', 4, 'Reina del nido'],
+    rages: ['¡La Reina se enfurece!', 2.4],
     name: 'la Reina',
     tips: {
       eat: 'Comer la cura: un disparo de cultivo se lo quita de la boca, una piedra no',
       swallow: 'La Reina ha recuperado vida. Sin plantas maduras no tiene qué comer',
-      dive: 'La Reina se esconde: vuelve a subir por otro lado',
       gape: '¡La Reina muerde el corazón!',
     },
   },

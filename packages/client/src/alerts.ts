@@ -139,7 +139,12 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
   if (leg === Leg.LastNight) {
     const boss = bossOf({ enemies }),
       name = boss && ENEMY_CARDS[boss.kind].words?.name;
-    const until = name ? `amanece cuando caiga ${name}` : `ganas en ${left}s`;
+    // The night should be over: from then on, each of its bites is worse than the last.
+    const until = !name
+      ? `ganas en ${left}s`
+      : left > 0
+        ? `amanece cuando caiga ${name}`
+        : `¡${name} muerde cada vez más fuerte!`;
     return `${food > 0 ? 'Última noche' : '¡Tiene hambre!'} · ${until}`;
   }
   if (food <= 0) return '¡La bestia tiene hambre!';

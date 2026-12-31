@@ -8,6 +8,8 @@ import type { Flash } from '../render/lights.ts';
 
 const BOUNTY_FLASH: Flash = { radius: 46, color: 0xffe28a, night: 0.8, halo: 0.2, up: 4, seconds: 0.4 };
 
+/** Life of the beast from which a bite says how much: more than any but those of a boss when the night is long over. */
+const SEEN = 11;
 const WAKES: Flash = { radius: 130, color: 0xffb060, night: 1, halo: 0.6, up: 4, seconds: 0.5 };
 
 type EventKind = (typeof Ev)[keyof typeof Ev];
@@ -68,7 +70,10 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
     sound: 'revive',
   },
   [Ev.HeartHurt]: {
-    show: (fx) => fx.jolt(3),
+    show(fx, x, y, damage) {
+      fx.jolt(3 + damage / 12);
+      if (damage >= SEEN) fx.number(x, y - 20, damage);
+    },
     clip: 'heart.hurt',
     beast: 'pain',
     sound: 'heart',

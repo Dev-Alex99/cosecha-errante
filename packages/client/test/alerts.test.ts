@@ -156,6 +156,8 @@ it('el reloj dice qué falta: en el paso, la última noche, y en ella, para gana
   expect(at({ leg: Leg.LastNight, night: true, food: 0 })).toBe('¡Tiene hambre! · ganas en 20s');
   expect(at({ leg: Leg.Pass, food: 0 })).toBe('¡La bestia tiene hambre!');
   const enemies = new Map([[1, { kind: EnemyKind.NestQueen }]]) as unknown as Snapshot['enemies'];
+  const late = clockText({ phase: Phase.Playing, food: 50, leg: Leg.LastNight, night: true, enemies } as Snapshot, 0);
+  expect(late).toBe('Última noche · ¡la Reina muerde cada vez más fuerte!');
   expect(at({ leg: Leg.LastNight, night: true, enemies })).toBe('Última noche · amanece cuando caiga la Reina');
   expect(at({ leg: Leg.LastNight, phase: Phase.Won, food: 0 })).toBe('¡Amaneció!');
 });

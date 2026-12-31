@@ -16,11 +16,11 @@ Cómo se hace uno está en [la guía de arte](../../docs/ARTE.md#biomas). Aquí,
 - **El hormigueo se mide sin lo que vuela.** Un copo que pasa por encima de un punto también cambia y vuelve, y no es un parpadeo del suelo. La luz que da sí se mide.
 - **El cuadro más largo se mide dos veces y vale el menor:** con la bestia quieta también salía alguno de 21 ms, porque el escritorio usa la misma tarjeta.
 
-## El ambiente no cupo
+## El ambiente
 
-- 2026-12-30: cada bioma tenía el suyo (hojas; brasas; viento), generado por el juego en 14 s sin costura. Descodificado, cada uno son 1,3 MB, y en el paso suenan dos. `main` ocupa 59,8 de los 60 MB que se permiten a los sonidos, así que se quedó fuera hasta que haya sitio.
-- 2026-12-30: ya hay sitio ([cómo](art-and-sound-systems.md#sitio-en-memoria-issue-157)).
-- La llamada propia de la bestia al entrar en un bioma (0,5 MB) tampoco cupo: hace el resoplido con el que echa a andar.
+- 2026-12-30: cada bioma tiene el suyo (hojas; brasas; viento), generado por el juego en 14 s sin costura. Descodificado, cada uno son 1,3 MB, y en el paso suenan dos. Al principio no cupo: `main` ocupaba 59,8 de los 60 MB. Entró cuando hubo [sitio](art-and-sound-systems.md#sitio-en-memoria-issue-157), y con la llamada de la bestia (`onward`) quedan en 45,9.
+- 2026-12-30: el bosque lo oye todo el mundo, porque hoy las partidas solo van por él. De día sube el conjunto 0,6 LUFS.
+- 2026-12-30: ninguno tapa los avisos. Con cada ambiente y la música de noche, los cinco avisos que se midieron pierden como mucho 0,2 dB sobre todo lo demás.
 
 ## Con el paso y con los demás
 

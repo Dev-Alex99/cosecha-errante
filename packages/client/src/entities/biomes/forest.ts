@@ -87,4 +87,5 @@ export const forest: BiomeCard = {
   track: null,
   exhale: null,
   bright: false,
+  ambience: { air: 'leaves', gain: -9, meadow: true },
 };

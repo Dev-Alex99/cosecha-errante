@@ -100,4 +100,5 @@ export const volcano: BiomeCard = {
   track: null,
   exhale: null,
   bright: false,
+  ambience: { air: 'embers', gain: -6, meadow: false },
 };

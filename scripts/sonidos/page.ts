@@ -1,6 +1,7 @@
 import type { Player } from '../../packages/client/src/sound/player.ts';
 import type { Library, RecordedSet } from '../../packages/client/src/sound/library.ts';
 import type { Mixer } from '../../packages/client/src/sound/mixer.ts';
+import type { AirName } from '../../packages/client/src/sound/airs.ts';
 import type { Loop, Part, Scene, Sound, SoundName } from '../../packages/client/src/sound/sounds.ts';
 import type { Voice } from '../../packages/client/src/sound/voices.ts';
 
@@ -19,6 +20,7 @@ export type Order = { at: number } & (
   | { what: 'voice'; voice: Voice }
   | { what: 'stop'; id: number }
   | { what: 'scene'; scene: Scene }
+  | { what: 'air'; air: AirName | null }
 );
 
 export interface Loaded {
@@ -78,7 +80,9 @@ export async function renderMix(
   seconds: number,
   { limited, loops }: { limited: boolean; loops: boolean },
 ): Promise<Wave> {
-  const { library } = window.__ce!.sound;
+  const { sound, view } = window.__ce!;
+  const airs = [...(view.countries?.airs?.() ?? [])];
+  const { library } = sound;
   const { buffers, reels } = window.__library ?? library;
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * 48_000), 48_000);
   const mixer = new window.__ce!.sound.Mixer(ctx, buffers, { limited, whole: seconds });
@@ -86,7 +90,9 @@ export async function renderMix(
   for (const order of orders) {
     if (order.what === 'voice') mixer.start(order.voice, order.at);
     else if (order.what === 'stop') mixer.stop(order.id, order.at);
-    else mixer.setScene(order.scene, order.at);
+    else if (order.what === 'scene') mixer.setScene(order.scene, order.at);
+    // Those of the biomes that this page has walked through.
+    else mixer.surround(airs.find((air) => air.name === order.air) ?? null, order.at);
   }
   await mixer.ready();
   const start = performance.now();

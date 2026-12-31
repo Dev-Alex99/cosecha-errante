@@ -8,6 +8,7 @@ import { Air } from './air.ts';
 import type { Countries } from './countries.ts';
 import { Crossing } from './crossing.ts';
 import { addSprite, type Scene } from './layers.ts';
+import type { Ambience } from '../sound/airs.ts';
 import { Meadow } from './meadow.ts';
 import type { FrameData } from './moment.ts';
 import { Prints } from './prints.ts';
@@ -97,6 +98,12 @@ export class Scenery {
   cardAt(x: number): BiomeCard | undefined {
     const place = this.crossing.at(x);
     return place === null ? undefined : BIOME_CARDS[place];
+  }
+
+  /** What is heard at that point of the world. */
+  ambienceAt(x: number): Ambience | null {
+    const place = this.crossing.at(x);
+    return place === null ? null : (this.countries.get(place)?.air ?? null);
   }
 
   /** What the biome has left on a part of the beast that is at that point. */

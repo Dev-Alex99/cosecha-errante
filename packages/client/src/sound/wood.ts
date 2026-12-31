@@ -448,6 +448,22 @@ export const MADE_OF_WOOD = {
       pluck(B3, 0.7, 0.18, 0.4);
     },
   },
+  /** Another land ahead: the beast calls, long and low, the wind comes up and the strings open one by one. */
+  onward: {
+    ...MELODY,
+    gain: 0,
+    seconds: 2.4,
+    priority: 4,
+    voices: 1,
+    gap: 3000,
+    distance: null,
+    write({ tone, pluck, hiss }) {
+      tone('triangle', 74, 110, 1.6, 0.4);
+      tone('sine', 148, 220, 1.4, 0.16, 0.08);
+      hiss(300, 1.9, 0.3, 1900, 0.1);
+      [D4, A4, D5, F5S].forEach((f, i) => pluck(f, 0.9, 0.17, 0.35 + i * 0.24));
+    },
+  },
   /** A hard grain comes out of the other side: a shell that cracks and what whistles away. */
   pierce: {
     ...COMMON,

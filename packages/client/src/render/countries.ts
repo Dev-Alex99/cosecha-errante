@@ -11,6 +11,7 @@ import type { Picture } from '../art/pixels.ts';
 import { Later } from '../download.ts';
 import type { BiomeCard } from '../entities/biomes/biome.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
+import { bufferOf, type Ambience } from '../sound/airs.ts';
 import type { Ground } from './terrain.ts';
 
 /** A biome that can already be shown. */
@@ -19,6 +20,7 @@ export interface Country extends Ground {
   /** Of the beast, after a while there. */
   leg: Texture;
   tail: Texture;
+  air: Ambience;
 }
 
 /** Ms. A frame, even on a slow screen. */
@@ -97,6 +99,11 @@ export class Countries {
     return this.ready.get(id) ?? null;
   }
 
+  /** What is heard in each of those that are here. */
+  airs(): Ambience[] {
+    return [...this.ready.values()].map(({ air }) => air);
+  }
+
   /** The beast walks there now. It can be said in every frame. */
   want(id: BiomeId): void {
     const { pack } = BIOME_CARDS[id];
@@ -117,7 +124,9 @@ export class Countries {
       means.send(assets.add(await means.load(pack, how)));
       this.drawn.add(id);
     }
-    const { land, shell, clouds } = await means.paint({ biome: id, stamps: stampsOf(card, assets) }, how.signal);
+    const { air: name, gain, meadow } = card.ambience;
+    const order = { biome: id, stamps: stampsOf(card, assets), air: name };
+    const { land, shell, clouds, wave } = await means.paint(order, how.signal);
     if (!this.cloudy) {
       this.clouds.resource.set(clouds.data);
       this.clouds.update();
@@ -131,6 +140,13 @@ export class Countries {
     const [ground, coat] = sources;
     const part = ({ at, width, height }: (typeof ANNEX)['leg' | 'tail']): Texture =>
       new Texture({ source: coat, frame: new Rectangle(at.x, at.y, width, height) });
-    this.ready.set(id, { card, land: ground, shell: coat, leg: part(ANNEX.leg), tail: part(ANNEX.tail) });
+    this.ready.set(id, {
+      card,
+      land: ground,
+      shell: coat,
+      leg: part(ANNEX.leg),
+      tail: part(ANNEX.tail),
+      air: { name, buffer: bufferOf(wave), gain, meadow },
+    });
   }
 }

@@ -279,6 +279,38 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     expect(error / size).toBeLessThan(0.02);
   });
 
+  it('one biome goes out while another comes in, and the meadow is only heard where it belongs', async () => {
+    const wave = Float32Array.from(
+      await lab.page.evaluate(async () => {
+        const { Mixer } = window.__ce!.sound;
+        const { buffers, reels } = window.__library!;
+        const air = (hz: number, meadow: boolean) => {
+          const buffer = new AudioBuffer({ length: 24_000, sampleRate: 24_000 });
+          buffer.getChannelData(0).forEach((_, i, all) => (all[i] = 0.1 * Math.sin((2 * Math.PI * hz * i) / 24_000)));
+          return { name: 'leaves' as const, buffer, gain: -6, meadow };
+        };
+        const ctx = new OfflineAudioContext(1, 40 * 48_000, 48_000);
+        const mixer = new Mixer(ctx, buffers, { limited: false, whole: 40 });
+        const low = reels.get('low')!;
+        mixer.addLoop({ ...low, loop: { ...low.loop, group: 'ambience' } }, 0);
+        mixer.setScene('day', 0);
+        mixer.surround(air(500, true), 0);
+        mixer.surround(air(700, false), 12);
+        mixer.surround(null, 26);
+        await mixer.ready();
+        return [...(await ctx.startRendering()).getChannelData(0)];
+      }),
+    );
+    const at = (from: number): number[] => [200, 500, 700].map((hz) => Math.round(levelOf(wave, hz, from, from + 1)));
+    // The meadow, the first one and the second one.
+    expect(at(11)).toEqual([-30, -26, expect.toSatisfy((db: number) => db < -60)]);
+    const [meadow, first, second] = at(24);
+    expect([meadow < -60, first < -60, second]).toEqual([true, true, -26]);
+    expect(at(38).map((db) => db > -60)).toEqual([true, false, false]);
+    // Halfway, both: what goes out has lost 10 dB, and what comes in lacks 4.
+    expect(at(13)).toEqual([-40, -36, -30]);
+  });
+
   it('notices where two parts of a loop do not say the same', async () => {
     const wave = tone(200, 1, -10);
     const from = (seconds: number): Float32Array[] => [wave.subarray(Math.round(seconds * RATE)).subarray(0, 960)];

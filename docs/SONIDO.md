@@ -35,7 +35,13 @@ Sonoridad ya mezclada, antes del limitador. La de un sonido corto es su máximo 
 
 ## El ambiente de cada bioma
 
-Falta: en todos se oyen los pájaros y los grillos de siempre. Los tres ambientes están hechos y ya caben en la memoria; falta traerlos ([historia](../wiki/decisions/biome-scenery.md#el-ambiente-no-cupo)).
+Lo genera el juego (`sound/airs.ts`): 14 s que se repiten sin costura, hechos en otro hilo con el suelo del bioma. No se descarga nada.
+
+- **Bosque:** hojas y un arroyo, encima de los pájaros y los grillos grabados.
+- **Volcán:** la tierra que retumba, lava que borbotea y chasquidos. Sin pájaros ni grillos.
+- **Tierras heladas:** viento que silba cuando arrecia y, lejos, hielo que tintinea. Tampoco hay pájaros.
+
+Al llegar la frontera a donde está el jugador, uno sale y otro entra en 4 s, y la bestia llama (`onward`). `scripts/airs.test.ts` comprueba su nivel y que no salte al repetirse. Cada uno son 1,3 MB, y quien pasa por los tres acaba con los tres en memoria.
 
 ## Reglas de mezcla
 
@@ -74,7 +80,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | Lo de la primera noche: `menu` y `game` | 500 kB | 477 kB |
 | Una partida corriente: todo menos `boss` | 1.700 kB | 1.652 kB |
 | Lo que solo oyen algunas partidas: `boss` | 0 kB, hasta que el propietario ponga uno | 0 kB |
-| En memoria, en el peor momento: el anochecer, con los cuatro bucles y las 24 voces más largas a la vez | 60 MB | 41,4 MB |
+| En memoria, en el peor momento: el anochecer, con los cuatro bucles, los tres ambientes y las 24 voces más largas a la vez | 60 MB | 45,9 MB |
 
 - **Qué va antes:** si faltan varios, el orden de la primera tabla. De la música, primero la que toca: quien entra de noche pide `night` antes que `day`.
 - **Un momento nuevo** se añade en `OCCASIONS` (`sound/sounds.ts`) y dice cuándo llega en `sound/occasions.ts`. Un archivo sin momento hace fallar `verify`.

@@ -1,4 +1,5 @@
 import type { ClipArt } from '../../packages/client/src/art/atlas.ts';
+import type { Ambience } from '../../packages/client/src/sound/airs.ts';
 import type { Heard } from '../../packages/client/src/sound/player.ts';
 import type { SoundHook } from '../sonidos/page.ts';
 
@@ -29,6 +30,8 @@ interface Hook {
       breathe: () => Promise<void>;
       want(biome: number): void;
       load(): Promise<void>;
+      /** As `later`. */
+      airs?(): Iterable<Ambience>;
     };
     assets: { clip(name: string): ClipArt };
   };

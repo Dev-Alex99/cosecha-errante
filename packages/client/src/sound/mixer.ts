@@ -1,3 +1,4 @@
+import type { Ambience } from './airs.ts';
 import { fromDb, type Group, type Loop, type Scene, type Volume } from './sounds.ts';
 import type { Pressed } from './pressed.ts';
 import { Tape, type Reel } from './tape.ts';
@@ -113,6 +114,9 @@ export class Mixer {
   /** When the loops started. All of them count from here, whenever their file arrives. */
   private origin = -1;
   private scene: Scene | null = null;
+  /** What the loops of the ambience go through: shut where the biome has nothing of the meadow. */
+  private readonly meadow: GainNode;
+  private air: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   /**
    * `buffers`, by the name of their file, can arrive later. Without the limiter, each part can be measured alone.
@@ -145,6 +149,8 @@ export class Mixer {
     this.gates = [ctx.createGain(), ctx.createGain()];
     music.node.connect(this.gates[0]).connect(this.volumes.music);
     ambience.node.connect(this.gates[1]).connect(effects);
+    this.meadow = ctx.createGain();
+    this.meadow.connect(ambience.node);
     this.groups = {
       music: music.node,
       ambience: ambience.node,
@@ -205,7 +211,7 @@ export class Mixer {
     if (this.origin < 0) this.origin = at;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    gain.connect(this.groups[loop.group]);
+    gain.connect(loop.group === 'ambience' ? this.meadow : this.groups.music);
     const running = { loop, tape: new Tape(ctx, reel, gain, { origin: this.origin, whole }), gain, on: false };
     this.loops.push(running);
     this.follow(running, at);
@@ -219,6 +225,28 @@ export class Mixer {
   setScene(scene: Scene, at = this.ctx.currentTime): void {
     this.scene = scene;
     for (const running of this.loops) this.follow(running, at);
+  }
+
+  /** One biome goes out while the other comes in. */
+  surround(air: Ambience | null, at = this.ctx.currentTime): void {
+    const { ctx } = this,
+      fade = inSeconds(FADE.ambience.other);
+    this.meadow.gain.setTargetAtTime(air && !air.meadow ? 0 : 1, at, fade);
+    if (this.air) {
+      this.air.gain.gain.setTargetAtTime(0, at, fade);
+      this.air.source.stop(at + FADE.ambience.other * GONE);
+    }
+    this.air = null;
+    if (!air) return;
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain();
+    source.buffer = air.buffer;
+    source.loop = true;
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(fromDb(air.gain), at, fade);
+    source.connect(gain).connect(this.groups.ambience);
+    source.start(at);
+    this.air = { source, gain };
   }
 
   private follow(running: Running, at: number): void {

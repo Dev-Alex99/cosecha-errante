@@ -29,6 +29,9 @@ interface Packed {
 /** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */
 export type ClipName = { [Name in PackName]: keyof Packed[Name]['clips'] & string }[PackName];
 
+/** Those of the first pack, which is here before anything is drawn. */
+export type StartClip = keyof (typeof start)['clips'];
+
 /** The drawings that travel together: see `PACKS`. */
 export interface Pack {
   written: Written;

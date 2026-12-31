@@ -1,5 +1,5 @@
 import { LANTERNS } from '@ce/shared';
-import type { ClipName } from '../art/atlas.ts';
+import type { ClipName, StartClip } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
 import { RAMPS } from '../art/palette.ts';
@@ -44,7 +44,7 @@ export const BED_OPENS: Act = {
 
 export const SOIL = { dry: 'land.dry', wet: 'land.wet' } as const satisfies Record<string, ClipName>;
 /** They pass by. */
-export const LANDSCAPE = ['land.tree', 'land.tree', 'land.boulder'] as const satisfies readonly ClipName[];
+export const LANDSCAPE = ['land.tree', 'land.tree', 'land.boulder'] as const satisfies readonly StartClip[];
 
 /** The clumps of flowers of a content beast: while they open or shut, and once they are open. */
 export const FLOWERS = [

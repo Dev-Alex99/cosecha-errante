@@ -71,7 +71,8 @@ class Pools {
     this.layer = layer;
     const half = LIGHT_SIZE / 2;
     const picture = onCanvas(raster(LIGHT_SIZE, LIGHT_SIZE, () => [255, 255, 255]));
-    const ctx = picture.getContext('2d')!;
+    const ctx = picture.getContext('2d');
+    if (!ctx) throw new Error('no 2D canvas');
     const image = ctx.getImageData(0, 0, LIGHT_SIZE, LIGHT_SIZE);
     for (let i = 0; i < LIGHT_SIZE ** 2; i++) {
       const x = (i % LIGHT_SIZE) + 0.5 - half,

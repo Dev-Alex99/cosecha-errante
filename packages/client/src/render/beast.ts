@@ -1,5 +1,6 @@
 import { Container, type Sprite, type Texture } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import {
@@ -64,6 +65,8 @@ export class Beast {
   /** It is content, and will show it when it has finished what it chews. */
   private pleased = false;
   private readonly head: Figure;
+  /** Its head where it always is. */
+  private readonly still: Picture;
   private readonly heart: Figure;
   private readonly legs: Sprite[];
   private readonly tail: Sprite;
@@ -94,6 +97,7 @@ export class Beast {
     shade.position.set(6, LIP + 10);
     shade.alpha = 0.4;
     this.legs = LEGS.map(() => addSprite(layers.land, assets.leg));
+    [this.still] = framesOf(assets, 'beast.walk', 'body');
     this.head = new Figure(layers, assets.sprite('px'), layers.land);
     this.hat = crisp(addSprite(layers.land, assets.sprite('px')));
     this.hat.visible = false;
@@ -120,7 +124,7 @@ export class Beast {
   draw(dt: number, f: FrameData | null, frame: Frame): void {
     const { assets, lights, time } = this.scene;
     const now = f && (arrived(f) ? f.b : f.a);
-    const steps = f ? stepsAt(f) + this.onward.pass(now!, dt) : this.steps + dt / STEP_SECONDS;
+    const steps = f && now ? stepsAt(f) + this.onward.pass(now, dt) : this.steps + dt / STEP_SECONDS;
     // Its way can start again from the beginning, and the land does not go back.
     const taken = Math.max(0, steps - this.steps),
       lands = Math.floor(steps) > Math.floor(this.steps);
@@ -188,7 +192,7 @@ export class Beast {
 
   /** How far its head is from its place, on each axis: whatever it wears goes with it. */
   private nod(axis: 'x' | 'y'): number {
-    const still = this.scene.assets.clip(BEAST_CLIPS.walk.clip).layers.body![0]!,
+    const { still } = this,
       { anchor } = this.head.body;
     return axis === 'x' ? (still.ax - anchor.x) * still.texture.width : (still.ay - anchor.y) * still.texture.height;
   }

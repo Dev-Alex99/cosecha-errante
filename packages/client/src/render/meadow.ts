@@ -1,6 +1,6 @@
 import { TilingSprite, type Container, type Sprite } from 'pixi.js';
 import type { BiomeId } from '@ce/shared';
-import type { Assets } from '../art/atlas.ts';
+import { framesOf, type Assets } from '../art/atlas.ts';
 import { LANDSCAPE } from '../entities/land.ts';
 import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
@@ -32,8 +32,8 @@ export class Meadow {
   constructor({ assets }: Scene, ground: TilingSprite, stand: Container) {
     this.ground = ground;
     for (let i = 0; i < PROPS; i++) {
-      const kinds = assets.clip(LANDSCAPE[i % LANDSCAPE.length]).layers.body!;
-      const s = crisp(addSprite(stand, kinds[i % kinds.length]!.texture));
+      const kinds = framesOf(assets, LANDSCAPE[i % LANDSCAPE.length], 'body');
+      const s = crisp(addSprite(stand, kinds[i % kinds.length].texture));
       s.position.set(rnd(-FAR.x, FAR.x), rnd(-FAR.y, FAR.y));
       this.props.push(s);
     }

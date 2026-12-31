@@ -130,13 +130,16 @@ export class Figure {
   set alpha(alpha: number) {
     this.body.alpha = alpha;
     if (alpha < 1) for (const s of this.outline) s.alpha *= alpha;
-    for (const layer in this.rest) this.rest[layer as keyof typeof this.rest]!.alpha = alpha;
+    for (const layer in this.rest) {
+      const s = this.rest[layer as keyof typeof this.rest];
+      if (s) s.alpha = alpha;
+    }
   }
 
   destroy(): void {
     for (const one of this.standing) this.layers.crowd.remove(one);
     this.body.destroy();
     for (const s of this.outline) s.destroy();
-    for (const layer in this.rest) this.rest[layer as keyof typeof this.rest]!.destroy();
+    for (const layer in this.rest) this.rest[layer as keyof typeof this.rest]?.destroy();
   }
 }

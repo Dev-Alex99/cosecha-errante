@@ -1,7 +1,7 @@
 import type { Sprite } from 'pixi.js';
 import { Deed, TICK_RATE, type PlayerView } from '@ce/shared';
 import { frameAt, lengthOf } from '../art/timeline.ts';
-import type { Frame } from '../art/atlas.ts';
+import { framesOf, type Frame } from '../art/atlas.ts';
 import type { Bearing } from '../entities/card.ts';
 import { MARK, PLAYER_CARDS, PLAYER_HURT, RING, bearingOf, deedCard } from '../entities/player.ts';
 import { Actors, showBar, showHurt, type Actor } from './actors.ts';
@@ -37,8 +37,8 @@ export class Players {
   private readonly stance = createStance();
   private readonly body = createBody();
   /** The shape of each one, on their hat and on the ground. */
-  private readonly marks: readonly (Frame | null)[];
-  private readonly rings: readonly (Frame | null)[];
+  private readonly marks: readonly Frame[];
+  private readonly rings: readonly Frame[];
   private readonly scene: Scene;
   private readonly scenery: Pick<Scenery, 'cardAt'>;
 
@@ -46,8 +46,8 @@ export class Players {
     this.scene = scene;
     this.scenery = scenery;
     this.actors = new Actors(scene);
-    this.marks = scene.assets.clip(MARK).layers.body!;
-    this.rings = scene.assets.clip(RING).layers.ground!;
+    this.marks = framesOf(scene.assets, MARK, 'body');
+    this.rings = framesOf(scene.assets, RING, 'ground');
     this.shade = addSprite(scene.layers.shots, scene.assets.sprite('arrow'));
     this.arrow = addSprite(scene.layers.shots, scene.assets.sprite('arrow'));
     this.shade.tint = INK_TINT;

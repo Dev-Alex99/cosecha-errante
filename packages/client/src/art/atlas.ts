@@ -16,14 +16,14 @@ import {
   trails,
   UNDERGROWTH,
 } from './land.ts';
-import type { ClipName, Pack } from './packs.ts';
+import type { ClipName, Pack, StartClip } from './packs.ts';
 import outlines from './packed/outlines.json' with { type: 'json' };
 import { canvas, onCanvas, paint, radial, type Img } from './paint.ts';
 import { crouched, plainBody, plainShadow } from './plain.ts';
 import { lengthen, type Outline, type Written } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
 
-export type { ClipName } from './packs.ts';
+export type { ClipName, StartClip } from './packs.ts';
 
 /** Those drawn by hand, and those that code makes below. */
 export type SpriteName = keyof typeof DRAWINGS | 'px' | 'glow' | 'ring' | `d${number}`;
@@ -52,7 +52,10 @@ export interface Assets {
   image(name: SpriteName | ClipName): HTMLCanvasElement | null;
   /** The pixels of each frame of a clip that has arrived, for whoever puts them in a picture. */
   stamps(name: ClipName): Stamp[];
-  /** Of whoever has not arrived, a plain shape: ask for it again in each frame, and its drawing takes its place. */
+  /**
+   * Of whoever has not arrived, a plain shape or nothing at all, not even a layer: ask for it again in each frame, and its
+   * drawing takes its place.
+   */
   clip(name: ClipName): ClipArt;
   shell: Texture;
   /** What it takes the light from. */
@@ -152,6 +155,13 @@ const firstOf = ({ layers }: ClipArt): Texture =>
 /** Its place in the picture, in whole pixels. */
 const placeOf = ({ frame: { x, y, width, height } }: Texture) => [x - INSIDE, y - INSIDE, width, height] as const;
 
+/** What can be kept from the start and never fails: the pictures of a layer, only of the pack that is always here. */
+export function framesOf(assets: Pick<Assets, 'clip'>, name: StartClip, layer: LayerName): readonly Frame[] {
+  const frames = assets.clip(name).layers[layer]?.filter((frame) => frame !== null);
+  if (!frames?.length) throw new Error(`${name} has nothing in ${layer}`);
+  return frames;
+}
+
 function cut(sheet: HTMLImageElement, from: Texture, how?: CanvasRenderingContext2DSettings): HTMLCanvasElement {
   const [x, y, width, height] = placeOf(from);
   const [c, g] = canvas(width, height, how);
@@ -167,12 +177,12 @@ function stampOf(sheet: HTMLImageElement, { texture: from, ax, ay }: Frame): Sta
 }
 
 /** The shell with what grows on it, so that none of it costs anything in each frame. */
-function planted(sheet: HTMLImageElement, clips: ReadonlyMap<string, ClipArt>): HTMLCanvasElement {
+function planted(sheet: HTMLImageElement, assets: Pick<Assets, 'clip'>): HTMLCanvasElement {
   const picture = onCanvas(shell());
   const g = picture.getContext('2d')!;
-  const stamp = (name: ClipName, pick: number, x: number, y: number): void => {
-    const frames = clips.get(name)!.layers.body!;
-    const { texture: from, ax, ay } = frames[Math.floor(pick * frames.length)]!;
+  const stamp = (name: StartClip, pick: number, x: number, y: number): void => {
+    const frames = framesOf(assets, name, 'body');
+    const { texture: from, ax, ay } = frames[Math.floor(pick * frames.length)];
     const [left, top, width, height] = placeOf(from);
     const [toX, toY] = [Math.round(x - ax * width), Math.round(y - ay * height)];
     g.drawImage(sheet, left, top, width, height, SHELL_W / 2 + toX, (SHELL_H - LIP) / 2 + toY, width, height);
@@ -273,6 +283,7 @@ export function buildAssets(first: Pack): Assets {
     return from;
   };
   add(first);
+  const clip = (name: ClipName): ClipArt => clips.get(name) ?? NOTHING;
 
   return {
     add,
@@ -285,8 +296,8 @@ export function buildAssets(first: Pack): Assets {
       const sheet = sheets.get(name);
       return sheet ? (clips.get(name)!.layers.body ?? []).flatMap((frame) => (frame ? stampOf(sheet, frame) : [])) : [];
     },
-    clip: (n) => clips.get(n) ?? NOTHING,
-    shell: texture(planted(first.sheet, clips)),
+    clip,
+    shell: texture(planted(first.sheet, { clip })),
     shade: texture(onCanvas(shade())),
     leg: texture(onCanvas(leg())),
     tail: texture(onCanvas(tail())),

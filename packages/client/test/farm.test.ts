@@ -2,7 +2,7 @@ import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { Crop, Leg, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
 import { lengthOf } from '../src/art/timeline.ts';
-import { BED, BED_EVERY, FOREST, forestAt } from '../src/entities/land.ts';
+import { BED, BED_EVERY, FOREST, SOIL, forestAt } from '../src/entities/land.ts';
 import { RICH } from '../src/entities/land.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
@@ -225,6 +225,41 @@ describe('el bosque que vuelve con la Reina', () => {
           return i === 0 ? 'alta' : since < 0 ? 'nada' : since < FOREST.sprouts ? 'brote' : 'alta';
         }),
       );
+  });
+
+  it('donde hay menos bancales, brotan solo los que están abiertos', () => {
+    const see = watch(),
+      few = PLOTS.slice(0, 6);
+    see(
+      0,
+      Leg.LastNight,
+      few.map(() => EMPTY),
+    );
+    const seen = see(
+      90,
+      Leg.Return,
+      few.map(() => grown),
+    );
+    expect(seen).toEqual(few.map(() => 'alta'));
+  });
+
+  it('la tierra se moja cuando le llega, y seca es la que falta por regar', () => {
+    const wet = new Texture(),
+      sprite = (name: string): Texture => (name === SOIL.wet ? wet : Texture.EMPTY);
+    const scene = { assets: { ...assets, sprite }, layers: new Layers(), lights: { add() {} }, time: 50 };
+    const soils = soilsOf(scene as unknown as Scene),
+      farm = new Farm(scene as unknown as Scene, land, soils);
+    const isWet = (forest: number, leg: Leg, stage: number): boolean => {
+      land.forest = forest;
+      const plots = [{ ...EMPTY, stage }];
+      farm.drawPlots({ a: { tick: 0 }, b: { tick: 0, leg }, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
+      return soils[0].texture === wet;
+    };
+    expect(isWet(0, Leg.Road, Stage.Dry)).toBe(false);
+    expect(isWet(0, Leg.Road, Stage.Ripe)).toBe(true);
+    expect(isWet(0, Leg.LastNight, Stage.Empty)).toBe(false);
+    expect(isWet(0, Leg.Return, Stage.Growing)).toBe(false);
+    expect(isWet(reach(90), Leg.Return, Stage.Growing)).toBe(true);
   });
 
   it('quien llega después lo encuentra crecido', () => {

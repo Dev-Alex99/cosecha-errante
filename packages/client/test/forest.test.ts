@@ -101,6 +101,29 @@ it('quien llega después lo encuentra entero, y si sus dibujos tardan, sale del 
   expect(slow.surfaces.forest).toBeCloseTo(FOREST.speed * 0.5, -1.5);
 });
 
+it('quien entra después y espera a sus dibujos, o vuelve a mirar a mitad, lo encuentra entero', () => {
+  /** With the pictures of the forest there only at the end: whether somebody was looking before, and then. */
+  const whole = (sees: boolean, unseen: boolean): boolean => {
+    let ready = false;
+    const { surfaces, go } = returning(Biome.Ice, (biome) => ready || biome === Biome.Ice);
+    if (sees) go(Leg.LastNight, 1, true);
+    go(Leg.Return, 6, true);
+    ready = true;
+    go(Leg.Return, 0.1, unseen);
+    return surfaces.forest > ARENA_RX;
+  };
+  expect([whole(false, false), whole(true, true), whole(true, false)]).toEqual([true, true, false]);
+});
+
+it('sobre el bosque no sale otro, y por el camino no se pide el que viene hasta saberlo', () => {
+  const { surfaces, asked, petals, go } = returning(Biome.Forest);
+  go(Leg.Road, 1, true);
+  expect(asked.want).toEqual([Biome.Forest]);
+  go(Leg.LastNight, 1);
+  go(Leg.Return, 3);
+  expect([surfaces.forest, petals]).toEqual([0, []]);
+});
+
 it('quien quiere menos movimiento ve el bosque sin pétalos por el aire', () => {
   const { scene, surfaces, petals, go } = returning(Biome.Ice);
   scene.calm = true;

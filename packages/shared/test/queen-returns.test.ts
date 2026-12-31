@@ -250,6 +250,17 @@ describe('la Reina que vuelve', () => {
     expect(crops.size).toBe(3);
   });
 
+  it('a lo que ya crecía no se le quita nada de lo que llevaba', () => {
+    const w = ending(Biome.Ice, 4),
+      last = w.plots.length - 1,
+      { grow } = CROPS[Crop.Corn];
+    Object.assign(w.plots[last], { stage: Stage.Growing, crop: Crop.Corn, t: grow - sec(3) });
+    w.clock -= 2;
+    while (w.leg !== Leg.Return) live(w);
+    expect(w.plots[last]).toMatchObject({ stage: Stage.Growing, crop: Crop.Corn });
+    expect(w.plots[last].t).toBeGreaterThanOrEqual(grow - sec(3));
+  });
+
   it('maduran del corazón hacia fuera y nunca todos a la vez, con uno solo más despacio que con cuatro', () => {
     const all = [1, 4].map((players) => {
       const w = ending(Biome.Ice, players);

@@ -276,13 +276,17 @@ describe('el falso amanecer', () => {
   });
 
   it('el bosque sale del corazón, y cada bancal vacío brota cuando le llega', () => {
-    const before = see({ ...night }, (w) => Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn }));
+    const before = see({ ...night }, (w) => {
+      Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn });
+      Object.assign(w.plots[1], { stage: Stage.Growing, crop: Crop.Chili });
+    });
     const after = see({ leg: Leg.Return, clock: 0 }, (w) => {
       for (const plot of w.plots) Object.assign(plot, { stage: Stage.Growing, crop: Crop.Chili });
       w.plots[0].stage = Stage.Ripe;
     });
     const heard = passing(before, after, where).filter(({ act }) => act.sound === 'plant');
-    expect(heard).toHaveLength(after.plots.length - 1);
+    // What was already growing does not sprout again.
+    expect(heard).toHaveLength(after.plots.length - 2);
     const waits = heard.toSorted((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)).map(({ act }) => act.after!);
     expect(waits).toEqual(waits.toSorted((a, b) => a - b));
     expect(new Set(waits).size).toBeGreaterThan(2);

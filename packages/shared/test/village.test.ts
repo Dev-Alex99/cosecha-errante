@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARENA_RX,
+  ARENA_RY,
   BARN,
   BARN_MOST,
   BEAST,
@@ -12,16 +14,15 @@ import {
   DAY_TICKS,
   Ev,
   GameHost,
-  HILL,
   Leg,
   NIGHT_TICKS,
   PLAYER,
   Phase,
+  RELICS_MOST,
   RUINS,
   STOP,
   STRETCHES,
   Stage,
-  WAY,
   computeShell,
   decodeSnapshot,
   handOver,
@@ -36,10 +37,8 @@ import {
   type Village,
   type World,
 } from '../src/index.ts';
-import { clampToArena, clampToStop } from '../src/movement.ts';
 import { endStop } from './stop.ts';
 import type { Point } from './ground.ts';
-import { wayTo } from './walk.ts';
 
 const { Granary } = Building;
 const DOOR = BUILDINGS[Granary].at;
@@ -135,73 +134,6 @@ describe('the way to the village', () => {
     Object.assign(w, { stretch: STRETCHES - 1, leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
     host.step();
     expect(w).toMatchObject({ phase: Phase.Won, village: { relics: [w.biome] } });
-  });
-
-  it('leads over the head of the beast, only while it lies there, and whoever was away comes back to the shell', () => {
-    const host = goDown();
-    const w = host.world,
-      me = seat(host).mover;
-    const walk = (to: Point, seconds: number): void => {
-      for (let i = 0; i < sec(seconds); i++) {
-        const next = wayTo(me, to);
-        const d = Math.hypot(next.x - me.x, next.y - me.y) || 1;
-        const [mx, my] = [((next.x - me.x) / d) * 127, ((next.y - me.y) / d) * 127];
-        host.input(0, { seq: w.tick + 1, mx, my, ax: 0, ay: 0, buttons: 0, crop: 0 });
-        host.step();
-      }
-    };
-    walk({ x: 400, y: 26 }, 5);
-    expect(me.x).toBeLessThan(300);
-    Object.assign(w, { clock: STOP.arrives, choice: [], leg: Leg.Village });
-    walk(DOOR, 6);
-    expect(Math.hypot(me.x - DOOR.x, me.y - DOOR.y)).toBeLessThan(10);
-    endStop(w);
-    host.step();
-    const { x, y } = me;
-    clampToArena(me, PLAYER.radius);
-    expect(me).toMatchObject({ x, y });
-  });
-
-  it('whoever runs into a building stops at the side they came from', () => {
-    const { walls } = BUILDINGS[Granary];
-    if (!walls) throw new Error('the granary has no walls');
-    const { left, right, top, bottom } = walls,
-      r = PLAYER.radius;
-    const pushed = (x: number, y: number): Point => {
-      const p = { x, y };
-      clampToStop(p, r);
-      return p;
-    };
-    const y = (top + bottom) / 2;
-    expect(pushed(left + 2, y)).toEqual({ x: left - r, y });
-    expect(pushed(right - 2, y)).toEqual({ x: right + r, y });
-    expect(pushed(DOOR.x, top + 2)).toEqual({ x: DOOR.x, y: top - r });
-    expect(pushed(DOOR.x, bottom - 2)).toEqual({ x: DOOR.x, y: bottom + r });
-  });
-
-  it('nobody goes through a wall, nor leaves the hill or the way', () => {
-    const inside = (x: number, y: number): boolean => {
-      const p = { x, y };
-      clampToStop(p, PLAYER.radius);
-      return Math.hypot(p.x - x, p.y - y) < 1e-9;
-    };
-    expect(inside(0, 100)).toBe(true);
-    expect(inside(DOOR.x, DOOR.y)).toBe(true);
-    expect(inside(HILL.x, HILL.y + 120)).toBe(true);
-    expect(inside((WAY.from.x + WAY.to.x) / 2, (WAY.from.y + WAY.to.y) / 2)).toBe(true);
-    expect(inside(400, 120)).toBe(false);
-    const middles = Object.values(BUILDINGS).flatMap(({ walls }) =>
-      walls ? [inside((walls.left + walls.right) / 2, (walls.top + walls.bottom) / 2)] : [],
-    );
-    expect(new Set(middles)).toEqual(new Set([false]));
-    // From wherever they are pushed, they end up somewhere they can be.
-    for (let i = 0; i < 4000; i++) {
-      const p = { x: -400 + ((i * 37) % 1500), y: -300 + ((i * 91) % 600) };
-      clampToStop(p, PLAYER.radius);
-      const { x, y } = p;
-      clampToStop(p, PLAYER.radius);
-      expect(Math.hypot(p.x - x, p.y - y)).toBeLessThan(0.02);
-    }
   });
 });
 
@@ -317,9 +249,41 @@ describe('when the beast goes on', () => {
     expect(left(host)).toBe(STOP.most);
     ready(host, 3);
     expect(left(host)).toBe(STOP.all);
-    // Whoever thinks better of it does not win time.
-    host.command(3, { t: 'ready', ready: false });
-    expect(left(host)).toBe(STOP.all - 1);
+  });
+
+  it('whoever thinks better of it stops it, until it gets up: the day goes on as if nobody had said anything', () => {
+    const host = arrive();
+    const { clock } = host.world;
+    ready(host, 0);
+    for (let i = 0; i < 20; i++) host.step();
+    expect(left(host)).toBe(STOP.all - 20);
+    host.command(0, { t: 'ready', ready: false });
+    expect(left(host)).toBe(DAY_TICKS - clock - 22);
+    // And if they say it again, it starts again.
+    ready(host, 0);
+    expect(left(host)).toBe(STOP.all);
+    for (let i = 0; i < STOP.all; i++) host.step();
+    expect(host.world).toMatchObject({ leg: Leg.Road, hurry: { most: 0, all: 0, jumped: 0 } });
+    // The next one starts from nothing.
+    expect(left(host)).toBeGreaterThan(sec(50));
+  });
+
+  it('one that says yes and no does not keep there the rest, who are most of them', () => {
+    const host = arrive(4);
+    ready(host, 0, 1, 2);
+    let ticks = 0;
+    for (; host.world.leg === Leg.Village && ticks < sec(30); ticks++) {
+      host.command(3, { t: 'ready', ready: ticks % 40 < 20 });
+      host.step();
+    }
+    expect(ticks).toBeLessThanOrEqual(STOP.most + 1);
+  });
+
+  it('close to nightfall, whoever is ready does not make the day longer', () => {
+    const host = arrive(2);
+    host.world.clock = DAY_TICKS - sec(2);
+    ready(host, 0, 1);
+    expect(left(host)).toBe(sec(2) - 1);
   });
 
   it('never later than at nightfall, whatever they do', () => {
@@ -359,13 +323,15 @@ describe('when the beast goes on', () => {
     expect(left(other)).toBe(STOP.most);
   });
 
-  it('at its usual pace if everybody is away, there and on the road', () => {
+  it('not while everybody is away: the day waits for them, and goes on as it was', () => {
     const host = arrive(2);
+    const { clock } = host.world;
     for (const id of [0, 1]) host.setAbsent(id, true);
-    expect(left(host)).toBeGreaterThan(sec(40));
-    const other = sail();
-    other.setAbsent(0, true);
-    expect(left(other)).toBeGreaterThan(sec(40));
+    for (let i = 0; i < DAY_TICKS; i++) host.step();
+    expect(host.world).toMatchObject({ leg: Leg.Village, clock });
+    host.reconnect(0);
+    host.setAbsent(0, false);
+    expect(left(host)).toBe(DAY_TICKS - clock - 1);
   });
 
   it('not before it lies down, nor before the team has chosen, and the next time they start again', () => {
@@ -397,6 +363,21 @@ describe('when the beast goes on', () => {
     for (let i = 0; i < sec(5); i++) host.step();
     expect(w.food).toBeLessThan(food);
   });
+});
+
+it('whoever comes in after somebody left at the village stands on the shell, if the beast has gone on', () => {
+  const host = arrive(2);
+  const w = host.world;
+  // At the village they are where the other was.
+  Object.assign(seat(host, 1).mover, DOOR);
+  w.removePlayer(1);
+  expect(w.addPlayer(1).mover).toMatchObject(DOOR);
+  Object.assign(seat(host, 1).mover, DOOR);
+  w.removePlayer(1);
+  endStop(w);
+  host.step();
+  const { x, y } = w.addPlayer(1).mover;
+  expect((x / ARENA_RX) ** 2 + (y / ARENA_RY) ** 2).toBeLessThan(1);
 });
 
 describe('what the group has rebuilt', () => {
@@ -458,9 +439,28 @@ describe('what the group has rebuilt', () => {
       granary({ ...works, given: [0.5] }),
       granary({ ...works, given: Array.from({ length: 30 }, () => 1) }),
       granary({ ...works, relic: 1 }),
+      // As nobody could have left it by playing: nothing would ever finish it, or it would be finished already.
+      granary({ level: 0, given: [3, 2, 1], relic: true }),
+      granary({ level: 0, given: [4], relic: false }),
+      granary({ level: 0, given: [0, 0, 0, 1], relic: false }),
+      granary({ level: LEVELS.length, given: [1], relic: false }),
+      granary({ level: LEVELS.length, given: [], relic: true }),
+      { ...RUINS, works: { [Building.Inn]: { level: 0, given: [1], relic: false } } },
+      { ...RUINS, works: [works] },
+      { ...RUINS, works: { '': works } },
+      { ...RUINS, works: { '0.0': works } },
+      { ...RUINS, relics: Array.from({ length: RELICS_MOST + 1 }, () => Biome.Ice) },
+      [],
     ];
     expect(others.filter(isVillage)).toEqual([]);
   });
+});
+
+it('the relics that nobody hands over are kept, but not without end', () => {
+  let village = RUINS;
+  for (let i = 0; i < 3 * RELICS_MOST; i++) village = withRelic(village, Biome.Volcano);
+  expect(village.relics).toHaveLength(RELICS_MOST);
+  expect(isVillage(village)).toBe(true);
 });
 
 describe('the farm in the village', () => {

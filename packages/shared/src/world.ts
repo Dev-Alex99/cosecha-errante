@@ -88,6 +88,11 @@ export class World {
   clock = 0;
   /** Ticks that the last night has gone on after the length of any other, because its boss still stands. */
   overtime = 0;
+  /**
+   * At the village, the ticks that are left since most of the team is ready and since all of it is, or 0, and those that
+   * the clock has jumped because of it.
+   */
+  hurry = { most: 0, all: 0, jumped: 0 };
   difficulty: Difficulty = Difficulty.Normal;
   route: Route = ROUTE;
   /** Where the beast walks in this stretch. */
@@ -142,6 +147,8 @@ export class World {
     const p: Player = left
       ? { ...left, id, kills: 0, moving: false, absent: false, vote: null, ready: false }
       : this.createPlayer(id);
+    // They may have left at the village, and the beast has gone on since.
+    if (this.leg !== Leg.Village) clampToArena(p.mover, PLAYER.radius);
     this.changeTeam(() => this.players.set(id, p));
     // As many as the team has opened, also while nobody was in that body.
     offerUpgrade(this, p);

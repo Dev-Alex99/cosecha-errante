@@ -130,6 +130,7 @@ const world = record<World>({
   since: number,
   night: number,
   clock: number,
+  hurry: record({ most: number, all: number, jumped: number }),
   overtime: number,
   difficulty: number,
   route: number,

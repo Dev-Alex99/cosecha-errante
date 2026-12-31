@@ -39,16 +39,26 @@ export function goDown(w: World): void {
   w.beastHp += (BEAST.hp - w.beastHp) * BEAST.rests;
 }
 
-/** The day of the village goes on. Whoever is away does not count, and nobody goes before the team has chosen. */
+/** Another tick of the one that is counting, or none if it is not true any more. */
+const countDown = (isTrue: boolean, left: number, from: number): number => (isTrue ? (left || from + 1) - 1 : 0);
+
+/**
+ * The day of the village goes on. Whoever is away does not count, and nobody goes before the team has chosen. What the
+ * clock jumps because of those who are ready it goes back if they think better of it: the day ends when it always does, or
+ * sooner.
+ */
 export function stepStop(w: World): void {
   if (w.leg === Leg.Descent && w.clock >= STOP.arrives) w.leg = Leg.Village;
   if (w.leg !== Leg.Village || w.choice.length > 0) return;
   const here = [...w.players.values()].filter(({ absent }) => !absent),
     ready = here.filter((p) => p.ready).length;
-  // With everybody away, the day waits for them at its own pace.
-  if (ready === 0) return;
-  if (ready === here.length) w.clock = Math.max(w.clock, DAY_TICKS - STOP.all);
-  else if (ready > here.length / 2) w.clock = Math.max(w.clock, DAY_TICKS - STOP.most);
+  const { hurry } = w;
+  hurry.most = countDown(ready > here.length / 2, hurry.most, STOP.most);
+  hurry.all = countDown(ready > 0 && ready === here.length, hurry.all, STOP.all);
+  const clock = w.clock - hurry.jumped,
+    ends = [hurry.most, hurry.all].map((left) => (left > 0 ? DAY_TICKS - left : clock));
+  w.clock = Math.max(clock, ...ends);
+  hurry.jumped = w.clock - clock;
 }
 
 /** Tomorrow the beast walks in another land, with all that it had. */
@@ -56,6 +66,7 @@ export function setOff(w: World): void {
   w.stretch++;
   w.since = w.day + 1;
   w.leg = Leg.Road;
+  w.hurry = { most: 0, all: 0, jumped: 0 };
   w.biome = biomeOn(w.route, w.seed, w.stretch);
   for (const p of w.players.values()) {
     p.ready = false;

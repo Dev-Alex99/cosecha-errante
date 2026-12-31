@@ -61,7 +61,11 @@ export async function showStill(): Promise<void> {
   const screens = shown.filter(({ id }) => id !== 'stage');
   const moving = document.getAnimations().map(({ effect }) => effect as KeyframeEffect);
   const copies = screens.map((one) => one.cloneNode(true) as HTMLElement);
+  // What comes before or after an element has no style to write on, only rules. Without them the copy would start its
+  // animation again, with the clock of the browser, and no two pictures would be the same.
+  const rules = ['[data-still]{&,*{&::before,&::after{animation:none!important;transition:none!important}}}'];
   for (const [i, one] of screens.entries()) {
+    copies[i].dataset.still = '';
     const parts = [copies[i], ...copies[i].querySelectorAll<HTMLElement>('*')];
     for (const [j, original] of [one, ...one.querySelectorAll('*')].entries()) {
       const part = parts[j];
@@ -69,6 +73,16 @@ export async function showStill(): Promise<void> {
       for (const effect of moving.filter(({ target, pseudoElement }) => target === original && !pseudoElement))
         for (const name of Object.keys(effect.getKeyframes()[0]))
           if (name in part.style) Object.assign(part.style, { [name]: Reflect.get(getComputedStyle(original), name) });
+      for (const effect of moving.filter(({ target, pseudoElement }) => target === original && pseudoElement)) {
+        const { pseudoElement } = effect;
+        const style = getComputedStyle(original, pseudoElement);
+        const stopped = Object.keys(effect.getKeyframes()[0])
+          .filter((name) => name in part.style)
+          .map((name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))
+          .map((name) => `${name}:${style.getPropertyValue(name)}!important`);
+        part.dataset.stopped ??= String(rules.length);
+        rules.push(`[data-stopped="${part.dataset.stopped}"]${pseudoElement}{${stopped.join(';')}}`);
+      }
       // Of all those with the same name only one can be chosen, and it would be the one of the copy.
       if (part instanceof HTMLInputElement) part.name = '';
       // The copy of an icon is empty.
@@ -77,9 +91,12 @@ export async function showStill(): Promise<void> {
     }
   }
   for (const one of shown) one.style.visibility = 'hidden';
+  const sheet = document.createElement('style');
+  sheet.textContent = rules.join('\n');
+  document.head.append(sheet);
   document.body.append(...copies);
   const back = (): void => {
-    for (const copy of copies) copy.remove();
+    for (const added of [sheet, ...copies]) added.remove();
     for (const one of shown) one.style.visibility = '';
   };
   document.addEventListener('still-seen', back, { once: true });

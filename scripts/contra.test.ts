@@ -184,6 +184,36 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     }
   });
 
+  it.concurrent('what beats before or after an element is photographed as it is, and stays so', async () => {
+    const opened = await sharedBrowser();
+    try {
+      const page = await opened.tabs.newPage();
+      await page.setContent(`<style>
+        p::before, p::after { content: ''; opacity: 0; animation: beat 1s infinite linear }
+        p::after { animation-duration: 2s }
+        @keyframes beat { to { opacity: 1 } }
+      </style><p></p>`);
+      await page.evaluate(() => {
+        Object.assign(window, { __ver: { shown: () => Promise.resolve() } });
+        for (const one of document.getAnimations()) {
+          one.pause();
+          one.currentTime = 500;
+        }
+      });
+      await page.evaluate(showStill);
+      const copy = await page.evaluate(() => {
+        const el = document.querySelectorAll('p')[1];
+        const moving = document.getAnimations().filter(({ effect }) => (effect as KeyframeEffect).target === el);
+        return [...['::before', '::after'].map((part) => getComputedStyle(el, part).opacity), moving.length];
+      });
+      expect(copy).toEqual(['0.5', '0.25', 0]);
+      await page.evaluate(() => document.dispatchEvent(new Event('still-seen')));
+      expect(await page.evaluate(() => document.head.querySelectorAll('style').length)).toBe(1);
+    } finally {
+      await opened.close();
+    }
+  });
+
   it.concurrent('are the same picture wherever each drawing is in its atlas: a new one changes only what it draws', async () => {
     // A scale that is not a whole number looks at the very edges of the atlas, which is what `INSIDE` is for. Without a
     // graphics card they are looked up too roughly for any margin, but there it is seen if something is not `crisp`.

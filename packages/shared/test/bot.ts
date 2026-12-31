@@ -73,8 +73,8 @@ export class Beginners {
 /** How far a beginner notices that a plant is about to wake up. */
 const NOTICES = 90;
 
-/** Whether something bites the heart. */
-const isBitten = (w: World): boolean => w.enemies.some((e) => isWithin(e.x, e.y, 45));
+/** Whether something bites the heart. The White Hunger stays there for as long as she lives, and the farm cannot wait for that. */
+const isBitten = (w: World): boolean => w.enemies.some((e) => isWithin(e.x, e.y, 45) && !isHunger(e));
 
 /** Whether somebody else is already there. */
 function isTaken(w: World, p: Player, x: number, y: number, r: number): boolean {

@@ -179,11 +179,11 @@ export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radi
   }
 }
 
-/** The blow of a boss also takes that much life from the awakened plants that are that close. */
+/** The blow of a boss also takes that much life from everybody else that is that close: plants, and those that came with it. */
 export function crushAround(w: World, e: Enemy, reach: number, damage: number): void {
   for (const o of w.targets()) {
     const { family, radius } = w.defOf(o);
-    if (family === 'awakened' && isWithin(o.x - e.x, o.y - e.y, reach + radius))
+    if (family !== 'boss' && isWithin(o.x - e.x, o.y - e.y, reach + radius))
       w.hurtEnemy(o, damage, o.x - e.x, o.y - e.y, 140, NO_OWNER);
   }
 }

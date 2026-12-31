@@ -30,7 +30,7 @@ export const HUNGER = {
   /** With somebody this close it warns and strikes the ground, as far as `slam`. */
   near: 54,
   slam: 66,
-  /** Life that each of those blows takes from an awakened plant. */
+  /** Life that each blow, also at the heart, takes from the plants and the parasites that are as close as that. */
   crushes: 34,
   /** Ticks from one breath to the next, and how far it blows. */
   breathes: sec(10),
@@ -140,6 +140,8 @@ function strike(w: World, e: Enemy<State>): void {
 
 function chew(w: World, e: Enemy<State>): void {
   biteHeart(w, HUNGER.bite * rage(w));
+  // Her cold does not tell those that came with her from the rest.
+  crushAround(w, e, HUNGER.slam, HUNGER.crushes * rage(w));
   e.cooldown = HUNGER.rests;
 }
 
@@ -213,7 +215,7 @@ export const whiteHunger: BossDef<State> = {
   takes: 0.8,
   hp: 50,
   toughness: [
-    [1.8, 1.65, 1.5, 1.7],
+    [2.2, 1.95, 1.85, 1.8],
     [0.65, 0.8, 1.05, 1.15],
   ],
   late: [

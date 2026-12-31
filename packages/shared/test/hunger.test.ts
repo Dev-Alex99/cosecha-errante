@@ -422,6 +422,16 @@ describe('nadie la tiene quieta para siempre', () => {
     expect(ally.hp).toBeLessThan(before);
   });
 
+  it('su frío no distingue: al morder el corazón caen también las garrapatas que estaban en él', () => {
+    const { w, hunger } = facing('gape');
+    Object.assign(hunger, { x: 0, y: -30, age: states.gape.ticks });
+    const tick = w.spawnEnemy(EnemyKind.Tick, 20, 0)!;
+    const far = w.spawnEnemy(EnemyKind.Tick, 200, 0)!;
+    w.step();
+    expect(w.enemies).not.toContain(tick);
+    expect(far.hp).toBe(far.maxHp);
+  });
+
   it('en el camino, ni hiela ni queda hielo', () => {
     const { w } = facing('walk');
     w.launch({ kind: Shot.Frost, owner: 255, ...PLOTS[1], vx: 0, vy: 0, life: 5, damage: 1, hits: 1 });

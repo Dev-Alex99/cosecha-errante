@@ -138,7 +138,7 @@ Guarda el paso de las tierras heladas: un ciervo enorme, todo hueso y crin de ni
 - **La ventisca.** Se deshace en nieve, y así nada le hace daño: solo la encuentran **el fuego, un farol encendido y las plantas despiertas**. Va por turnos a por alguien y a por el corazón, y antes de cada golpe asoman los ojos y las astas durante más de un segundo. Esperarla junto a un farol la descubre, pero ese farol se apaga hasta que un chile lo enciende o ella cae.
 - **El hambre.** Solo queda eso de ella. Aspira el almacén y pone bajo el hielo **la mitad de lo que se puede usar, sin tocar nunca las tres últimas unidades**. Lo helado ocupa sitio. Se suelta dando de comer a la bestia, dos por cada cosa que come, y una más cada siete segundos sin hacer nada. Lo que siga helado cuando vuelve a aspirar se lo come, y con eso se cura.
 - **Ningún golpe se lleva más que una parte de su vida.** Son nueve, tres por fase. Al perder cada una se le cae de dentro algo de lo que comió en otros inviernos: nadie se queda sin nada que disparar ni que dar.
-- **Irse o esconderse no la para.** Con todos lejos va al corazón; con alguien pegado a ella, tras cada golpe al suelo muerde. A los 45 s se enfurece, igual que el Rescoldo.
+- **Irse o esconderse no la para.** Con todos lejos va al corazón; con alguien pegado a ella, tras cada golpe al suelo muerde. A los 45 s se enfurece, igual que el Rescoldo. Su frío no distingue: cada golpe se lleva también a los parásitos que tenga al lado.
 - **Cuando cae, todo su hielo se va con ella:** los bancales, el almacén y los faroles.
 
 ## Los biomas: cada etapa, otra apuesta

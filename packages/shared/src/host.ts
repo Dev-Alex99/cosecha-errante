@@ -66,11 +66,15 @@ export class GameHost {
     return this.seats.size;
   }
 
-  /** In the seat they would like, if nobody has it: what they left in this journey is there. Null if there is none free. */
-  join(wish = 0): number | null {
+  /**
+   * In the seat they would like, if nobody has it: what they left in this journey is there. Otherwise, in one that is
+   * nobody's, and only if there is none, in that of whoever left first. Null if there is none free.
+   */
+  join(wish = -1): number | null {
     const free = [...Array(MAX_PLAYERS).keys()].filter((id) => !this.seats.has(id)),
-      id = free.includes(wish) ? wish : free[0];
-    if (free.length === 0) return null;
+      left = this.world.travellers().flatMap(({ id }) => (free.includes(id) ? id : [])),
+      id = free.includes(wish) ? wish : (free.find((one) => !left.includes(one)) ?? left[0]);
+    if (id === undefined) return null;
     this.seats.set(id, { queue: [], ack: 0, budget: 0, low: QUEUE_MAX, slack: 0, run: '' });
     this.world.addPlayer(id);
     return id;

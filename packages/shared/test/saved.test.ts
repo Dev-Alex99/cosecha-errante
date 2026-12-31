@@ -13,6 +13,7 @@ import {
   Keeper,
   Leg,
   NIGHT_TICKS,
+  PLAYER,
   PLOTS,
   Phase,
   RUINS,
@@ -130,7 +131,7 @@ describe('a journey that waits at the village', () => {
     expect(savedOf(w)).toEqual({ v: 1, village: w.village, journey: null });
   });
 
-  it('each one finds what they had in their seat, and a new one takes what nobody has taken', () => {
+  it('each one finds what they had in their seat, and a new one takes nothing of anybody while there is a seat of nobody', () => {
     const { world: before } = atTheVillage(3);
     before.players.get(2)!.upgrades = [Upgrade.HeavyPulp];
     before.players.get(1)!.hp = 33;
@@ -138,20 +139,22 @@ describe('a journey that waits at the village', () => {
     const host = back(before, [2]);
     expect([...host.world.players.keys()]).toEqual([2]);
     expect(host.world.players.get(2)!.upgrades).toEqual([Upgrade.HeavyPulp]);
+    expect(host.join()).toBe(3);
+    expect(host.world.players.get(3)!.hp).toBe(PLAYER.hp);
+    expect(host.join(0)).toBe(0);
+    expect(host.world.players.get(0)!.hp).toBe(55);
+    // Whoever leaves before it starts leaves it there too, and it is the last one to be given away.
+    host.leave(0);
+    expect(host.join()).toBe(1);
+    expect(host.world.players.get(1)!.hp).toBe(33);
     expect(host.join()).toBe(0);
     expect(host.world.players.get(0)!.hp).toBe(55);
-    // Whoever leaves before it starts leaves it there too.
-    host.leave(0);
-    expect(host.join(3)).toBe(3);
-    expect(host.world.players.get(3)!.hp).toBe(55);
-    expect(host.join(3)).toBe(0);
-    expect(host.world.players.get(0)!.hp).toBe(33);
     host.command(0, { t: 'start' });
     expect(
       journeyOf(host.world)!
         .players.map(({ id }) => id)
         .toSorted((a, b) => a - b),
-    ).toEqual([0, 2, 3]);
+    ).toEqual([0, 1, 2, 3]);
   });
 
   it('keeps what those who left had, and whoever had fallen is still down', () => {

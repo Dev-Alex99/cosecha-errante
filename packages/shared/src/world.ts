@@ -134,7 +134,7 @@ export class World {
   /** Solo cosméticos: el cliente los usa para sonido y partículas. */
   events: GameEvent[] = [];
 
-  /** Of the players who are not in this game any more. Whoever enters next takes one, so leaving never heals nor revives. */
+  /** Of the players who are not in this game any more, whoever has been away the longest first. Each one waits in its seat. */
   private readonly bodies: Player[] = [];
   private readonly wave: Wave = createWave();
   private nextId = 1;
@@ -150,11 +150,8 @@ export class World {
   // --------------------------------------------- what changes a game from outside
 
   addPlayer(id: number): Player {
-    // Their own, if they had one.
-    const [left] = this.bodies.splice(
-      this.bodies.findIndex((body) => body.id === id),
-      1,
-    );
+    const at = this.bodies.findIndex((body) => body.id === id),
+      [left] = at < 0 ? [] : this.bodies.splice(at, 1);
     const p: Player = left
       ? { ...left, id, kills: 0, moving: false, absent: false, vote: null, ready: false }
       : createPlayer(id);
@@ -222,7 +219,7 @@ export class World {
     return this.phase === Phase.Lobby && this.leg === Leg.Village;
   }
 
-  /** Who has something in this journey, also those who are not there now. */
+  /** Who has something in this journey, and then those who are not there now, whoever left first going first. */
   travellers(): readonly Player[] {
     return [...this.players.values(), ...this.bodies];
   }

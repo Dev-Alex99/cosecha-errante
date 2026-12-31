@@ -155,7 +155,7 @@ describe('an offer', () => {
     take(host, 1, first);
     host.leave(1);
     kill(host, 3);
-    expect(host.join()).toBe(1);
+    expect(host.join(1)).toBe(1);
     expect(taken(host)).toEqual([[], [first]]);
     expect(offers(host).map(({ length }) => length)).toEqual([SAP.choices, SAP.choices]);
     expect(offers(host)[1]).not.toContain(first);

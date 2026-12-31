@@ -367,11 +367,11 @@ export class RoomManager {
   }
 
   /**
-   * Their own seat, if it still waits for them, or the one that they left, if nobody has it now: what they had is there.
-   * Whoever only says a number does not get the seat that somebody else left.
+   * With its key, their own seat, also from another tab or before the server knows that the connection was cut, or the one
+   * that they left, if nobody has it now. Whoever only says a number does not get the seat that somebody left here.
    */
   private welcome(client: Client, room: Room, { name, seat, token }: Extract<ClientMessage, { t: 'join' }>): void {
-    const own = [...room.members.values()].find((m) => m.token === token && !m.client);
+    const own = [...room.members.values()].find((m) => m.token === token);
     if (!own) {
       const theirs = [...room.left].find(([, key]) => key === token)?.[0],
         isOfOther = seat !== undefined && room.left.has(seat);

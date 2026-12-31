@@ -82,7 +82,7 @@ Cuando una sala llega al pueblo por primera vez, el servidor le da un código de
 - **Nunca queda uno a medias:** se escribe aparte y sustituye al anterior cuando ya está en el disco. Si el disco está lleno, los jugadores leen que no se ha guardado y el servidor lo intenta cada 10 s.
 - **Un archivo dañado, o de una versión más nueva,** no se abre ni se toca, y el registro lo dice. Una versión nueva del juego sí entiende los de las anteriores.
 - **Se borran solos** los que nadie abre en 365 días. Uno en el que no hay nada hecho no llega a guardarse.
-- **Si el volumen falta,** los jugadores leen que los pueblos no se pueden abrir ahora y que no se ha borrado nada. Su navegador no olvida ningún código por sí solo, así que basta con volver a montarlo.
+- **Si no hay carpeta o no se puede escribir en ella,** los jugadores leen que los pueblos no se pueden abrir ahora y que no se ha borrado nada. **Si el volumen es nuevo y está vacío,** leen que su pueblo no está en este servidor. En los dos casos su navegador no olvida ningún código por sí solo: basta con volver a montar el volumen o recuperar la copia.
 - **Si no cabe ninguno más,** o desde una dirección se han creado demasiados, esa sala juega igual, lee que su pueblo no se guarda y el registro lo dice con una línea `warning`.
 
 **Copia de seguridad.** Se puede hacer con el juego en marcha, porque cada archivo está siempre entero:
@@ -91,15 +91,14 @@ Cuando una sala llega al pueblo por primera vez, el servidor le da un código de
 docker cp <contenedor>:/app/villages ./pueblos-$(date +%F)
 ```
 
-**Recuperarla.** Los archivos se leen al arrancar, así que hay que reiniciar después; vacía antes el servidor para no cortar partidas.
+**Recuperarla.** No hace falta reiniciar: cada archivo se lee cuando alguien abre su pueblo. Si su sala está abierta en ese momento, lo próximo que guarde sustituye al de la copia. Solo hay que reiniciar si el servidor arrancó sin poder usar la carpeta, y eso lo dice el registro.
 
 ```sh
 docker run --rm --volumes-from <contenedor> -v "$PWD/pueblos-2026-12-31:/copia:ro" node:22-slim \
   sh -c 'cp /copia/*.json /app/villages && chown -R node:node /app/villages'
-docker restart <contenedor>
 ```
 
-**Para borrar un pueblo,** borra su archivo y reinicia.
+**Para borrar un pueblo,** borra su archivo cuando no haya nadie en él: una sala abierta lo volvería a guardar.
 
 ## Cambiar de versión sin cortar partidas
 

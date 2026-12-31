@@ -238,12 +238,63 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     expect([...door.live.manager.rooms.keys()]).toEqual([code]);
   });
 
-  it('in a version that the server no longer has, it asks to reload', async ({ expect, door }) => {
+  /** From then on the server has nothing of the version that is open, until the page is asked for again. */
+  function publish({ live }: Door): { reloads: () => number } {
+    let reloads = 0;
+    live.meet((path, answer, give) => {
+      if (path === '/') reloads++;
+      if (reloads === 0 && path.startsWith('/assets/')) answer.writeHead(404).end();
+      else give();
+    });
+    return { reloads: () => reloads };
+  }
+
+  it.for(['#create', '#solo', '#join'])(
+    'with a newer version since the menu was opened, %s reloads and goes on to what was asked for',
+    async (button, { expect, door }) => {
+      const page = await door.open('arrives');
+      await opens(page);
+      await page.waitForFunction(() => (window.__ce!.parts as Later<string>[]).every((one) => !one['running']));
+      const { reloads } = publish(door);
+      await page.type('#name', 'Ana');
+      let code = '';
+      if (button === '#join') {
+        // Somebody's room, made without the page.
+        code = await door.live.friendsRoom();
+        // An invitation that was changed for another code does not win over it after the reload.
+        await page.evaluate(() => history.replaceState(null, '', '?sala=ZZZZ#partes'));
+        await page.type('#code', code);
+      }
+      await page.click(button);
+      await inLobby(page);
+      expect(reloads()).toBe(1);
+      expect(await page.$eval('#team', (el) => el.textContent)).toContain('Ana');
+      if (code) expect(playersOf(door, code)).toBe(2);
+      expect(await page.evaluate(() => sessionStorage.getItem('ce:wish'))).toBe(null);
+    },
+  );
+
+  it('in a version that the server no longer has, not even after reloading once, it says so', async ({
+    expect,
+    door,
+  }) => {
     const page = await door.open('gone');
+    let menus = 0;
+    page.on('request', (request) => void (menus += Number(request.isNavigationRequest())));
     await opens(page);
     await page.click('#create');
-    await page.waitForFunction(() => document.querySelector('#error')!.textContent !== '', { timeout: 30_000 });
+    await page.waitForFunction(() => document.querySelector('#error')?.textContent !== '', { timeout: 60_000 });
     expect((await door.menu()).error).toBe('Hay una versión nueva del juego. Recarga la página.');
+    expect(menus).toBe(1);
+  });
+
+  it('with a server that does not answer, it starts all the same', async ({ expect, door }) => {
+    const page = await door.open('arrives');
+    await page.waitForFunction(() => (window.__ce!.parts as Later<string>[]).slice(0, 2).every((one) => one.isDone));
+    door.live.meet(() => {});
+    await page.click('#solo');
+    await inLobby(page);
+    expect((await door.menu()).status).toBe('');
   });
 
   it('alone, the menu is enough: from then on it works without a network', async ({ expect, door }) => {

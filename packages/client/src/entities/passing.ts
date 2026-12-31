@@ -1,7 +1,8 @@
-import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, type GameEvent, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, PLOTS, Stage, type GameEvent, type Snapshot } from '@ce/shared';
 import { RAMPS, colour } from '../art/palette.ts';
 import type { Flash } from '../render/lights.ts';
 import type { Act } from './card.ts';
+import { forestAt } from './land.ts';
 import { DUST, RESTS_NEWS, WON_NEWS, type News } from './pass.ts';
 
 // What is seen and heard at a pass, and what is said of it. It arrives with its own part of the code: nobody gets there
@@ -59,6 +60,8 @@ export const pass = {
     sound: 'lieDown',
     beast: 'sigh',
   },
+  /** Of one plot, when the forest gets to it. */
+  sprouts: { show: null, clip: 'event.plant', sound: 'plant' },
   /** The light goes out: somebody has got in front of the sun. */
   darkens: {
     show: (fx) => fx.jolt(5),
@@ -113,6 +116,15 @@ export function passedBetween(a: Snapshot, b: Snapshot, last = false): { act: Ac
 
 /** Those who climb over the edge before an assault. */
 export const CLIMB: Act = { show: null, clip: 'pass.horde', sound: 'silent' };
+/** What grows with the false dawn, one plot after another: `Farm` draws each one when it is heard. */
+export function sproutsBetween(a: Snapshot, b: Snapshot): { act: Act; x: number; y: number; a: number }[] {
+  if (a.leg !== Leg.LastNight || b.leg !== Leg.Return) return [];
+  return b.plots.flatMap(({ stage, crop }, i) =>
+    stage === Stage.Growing && (a.plots[i]?.stage ?? Stage.Empty) < stage
+      ? [{ act: { ...pass.sprouts, after: forestAt(i) }, x: PLOTS[i].x, y: PLOTS[i].y, a: crop }]
+      : [],
+  );
+}
 /** Along the part of the edge that they will come over, for as long as the warning lasts: where, and how much later. */
 export function climbers({ x, y }: GameEvent): { act: Act; x: number; y: number; a: number }[] {
   const middle = Math.atan2(y / ARENA_RY, x / ARENA_RX);

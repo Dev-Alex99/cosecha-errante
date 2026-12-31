@@ -1,9 +1,10 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { Crop, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
+import { Crop, Leg, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
 import { lengthOf } from '../src/art/timeline.ts';
-import { BED, BED_EVERY } from '../src/entities/land.ts';
+import { BED, BED_EVERY, FOREST, forestAt } from '../src/entities/land.ts';
 import { RICH } from '../src/entities/land.ts';
+import { CROP_CARDS } from '../src/entities/index.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { Farm } from '../src/render/farm.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -179,6 +180,60 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
     const see = watch();
     expect(see(0, plot(Stage.Growing, true))).toEqual([CRADLE.still]);
     expect(see(1, plot(Stage.Dry, false))).toEqual([]);
+  });
+});
+
+describe('el bosque que vuelve con la Reina', () => {
+  const EMPTY: PlotView = {
+    stage: Stage.Empty,
+    crop: Crop.Corn,
+    progress: 0.8,
+    patient: false,
+    compost: false,
+    frozen: false,
+  };
+  const grown = { ...EMPTY, stage: Stage.Growing };
+  /** Which plots have a plant those ticks later, and which of them is still a sprout. */
+  function watch() {
+    const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
+    const farm = new Farm(scene, land, soilsOf(scene));
+    const { sprout } = CROP_CARDS[Crop.Corn].clips;
+    const young = new Set(clips.get(sprout.clip)!.layers.body!.map((frame) => frame?.texture));
+    return (ticks: number, leg: Leg, plots: readonly PlotView[]) => {
+      scene.time = 50 + ticks / TICK_RATE;
+      farm.drawPlots({ a: { tick: 0 }, b: { tick: 0, leg }, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
+      const shown = (scene.layers.bodies.children as Sprite[]).filter((s) => s.visible);
+      return plots.map((_, i) => {
+        const here = shown.filter(({ x, y }) => x === PLOTS[i].x && Math.abs(y - PLOTS[i].y) < 12);
+        return here.length === 0 ? 'nada' : here.some(({ texture }) => young.has(texture)) ? 'brote' : 'alta';
+      });
+    };
+  }
+
+  it('sale del corazón: cada bancal vacío brota cuando le llega, y lo que ya había no se va', () => {
+    const see = watch(),
+      empty = PLOTS.map((_, i) => (i === 0 ? grown : EMPTY)),
+      full = PLOTS.map(() => grown);
+    expect(see(0, Leg.LastNight, empty).filter((one) => one !== 'nada')).toEqual(['alta']);
+    for (const ticks of [1, 20, 40, 50, 60, 70, 80])
+      expect(see(ticks, Leg.Return, full), `a los ${ticks} ticks`).toEqual(
+        PLOTS.map((_, i) => {
+          const since = ticks - 1 - forestAt(i);
+          return i === 0 ? 'alta' : since < 0 ? 'nada' : since < FOREST.sprouts ? 'brote' : 'alta';
+        }),
+      );
+  });
+
+  it('quien llega después lo encuentra crecido', () => {
+    expect(
+      new Set(
+        watch()(
+          1,
+          Leg.Return,
+          PLOTS.map(() => grown),
+        ),
+      ),
+    ).toEqual(new Set(['alta']));
   });
 });
 

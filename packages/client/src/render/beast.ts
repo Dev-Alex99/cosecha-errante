@@ -1,7 +1,8 @@
 import { Container, type Sprite, type Texture } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BEAST, Leg, NIGHT_TICKS, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
+import { FOREST } from '../entities/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import {
   ALONE,
@@ -54,7 +55,8 @@ const GLADDENS = 0.5;
 /** Its flowers wait for the game to start, and with the last dawn they all open. */
 const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 /** The forest that the Queen brings when she comes back opens the same flowers, whatever the beast has eaten. */
-const isForest = ({ phase, leg }: Snapshot): boolean => leg === Leg.Return && phase === Phase.Playing;
+const isForest = ({ phase, leg, clock }: Snapshot): boolean =>
+  leg === Leg.Return && phase === Phase.Playing && clock * NIGHT_TICKS >= FOREST.from;
 
 const wear = (s: Sprite, texture: Texture): void => {
   if (s.texture !== texture) s.texture = texture;

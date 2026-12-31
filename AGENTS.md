@@ -107,6 +107,7 @@ El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo,
   - **Míralo y mídelo:** `pnpm ver granja --bioma hielo`; el paso a otro, con `--pasos "bioma:volcan rafaga:12:1500:todo"`; y `pnpm luz hielo`. Jugando en solitario con `pnpm dev`, `?bioma=bosque,hielo&cada=40`.
 - **Orden de un jugador** (votar, elegir): su forma en `GameCommand` y cómo se lee en `GAME_COMMANDS` (`orders.ts`), su caso en `GameHost.command` y un método de `World` que comprueba si ahora se puede. Ese método se graba: `CALLS` y `RecordedWorld` en `recording.ts`. Ni `rooms.ts` ni el modo solo se tocan.
 - **Lo que se descarga para una etapa** se suelta al dejarla atrás (`Countries.tidy`): los dibujos, el terreno y el ambiente. `pnpm medir biomas` dice si queda algo.
+- **Lo que se encuentra otro día** (`Saved`): el pueblo y, si espera allí, el viaje (`saved.ts`). Un dato nuevo del mundo que siga contando al día siguiente va también en `Journey`: lo escribe `journeyOf`, lo devuelve `resume` y lo lee `readJourney`, que debe aceptar los archivos que ya hay, sin ese dato. Cuándo se guarda lo dice `Keeper`, igual para el servidor (`villages.ts`) y para el modo solo.
 - **Dato que cambia pocas veces** (votos, bioma): un campo en `RunState` (`run.ts`). `GameHost` lo envía a cada jugador al entrar, al volver y cuando cambia; no hay que avisarle.
 
 La mejora `Trial` es solo de las pruebas: ninguna partida la ofrece.

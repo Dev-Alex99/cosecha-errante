@@ -109,7 +109,12 @@ const CHARGES = (DASH.most / DASH.speed) * TICK_RATE;
 
 describe.each([
   ['la Reina', EnemyKind.NestQueen, QUEENS, ['queenClimb', 'queenDive', 'queenDeath', 'queenShed', 'queenFlees']],
-  ['la Reina de la última noche', EnemyKind.LastQueen, QUEENS, ['queenAimAgain', 'queenRages', 'sunShuts']],
+  [
+    'la Reina de la última noche',
+    EnemyKind.LastQueen,
+    QUEENS,
+    ['queenAimAgain', 'queenRages', 'forestGrows', 'sunShuts'],
+  ],
   ['el Rescoldo', EnemyKind.EmberColossus, OF_THE_RESCOLDO as Recipes, ['emberClimb', 'emberGape', 'emberDeath']],
   ['el Hambre Blanca', EnemyKind.WhiteHunger, OF_THE_HUNGER as Recipes, ['hungerClimb', 'hungerBared', 'hungerDeath']],
 ] as const)('lo que suena de %s', (_, kind, made, everywhere) => {

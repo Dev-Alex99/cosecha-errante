@@ -216,6 +216,22 @@ export const OF_HER_FURY = {
       [1.8, 1.92, 2.02, 2.16, 2.28, 2.44, 2.64].forEach((at, i) => knock(430 - i * 34, 0.3 - i * 0.03, at));
     },
   },
+  /** Leaves that open all around, from here outwards, and a chord that goes up with them. */
+  forestGrows: {
+    ...HERS,
+    gain: 0,
+    seconds: 2.4,
+    pitch: 0,
+    priority: 5,
+    distance: null,
+    ducks: 'soft',
+    write({ tone, hiss, pluck }) {
+      hiss(700, 1.9, 0.35, 5200);
+      hiss(2600, 1.2, 0.18, 6400, 0.7);
+      tone('sine', 73, 147, 1.8, 0.4);
+      [293.7, 370, 440, 587.3, 740, 880, 1174.7].forEach((note, i) => pluck(note, 0.7, 0.14, i * 0.2));
+    },
+  },
   /** The light goes, backwards: what had opened closes. */
   sunShuts: {
     ...HERS,

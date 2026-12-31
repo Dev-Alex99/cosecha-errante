@@ -119,6 +119,7 @@ export const SOUND_NAMES = [
   'queenStuck',
   'queenSkid',
   'queenFlees',
+  'forestGrows',
   'sunShuts',
   'emberClimb',
   'emberStep',

@@ -42,14 +42,15 @@ export class Blooms {
     this.furthest = Math.max(...places.map(({ far }) => far));
   }
 
-  draw(dt: number, content: boolean): void {
+  /** `forest`: how far from the heart they are open anyway. */
+  draw(dt: number, content: boolean, forest = 0): void {
     const { stance, clumps } = this,
       { assets, time } = this.scene;
     this.reach = Math.max(0, Math.min(this.furthest, this.reach + (content ? dt : -dt) * SPREAD));
     stance.time = time;
     for (let i = 0; i < clumps.length; i++) {
       const one = clumps[i];
-      one.open = Math.max(0, Math.min(1, one.open + (one.far <= this.reach ? dt : -dt) / OPENS));
+      one.open = Math.max(0, Math.min(1, one.open + (one.far <= Math.max(this.reach, forest) ? dt : -dt) / OPENS));
       if (one.open === 0) {
         one.figure.hide();
         continue;

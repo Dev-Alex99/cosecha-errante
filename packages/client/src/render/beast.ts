@@ -1,8 +1,7 @@
 import { Container, type Sprite, type Texture } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, Leg, NIGHT_TICKS, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
-import { FOREST } from '../entities/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import {
   ALONE,
@@ -54,9 +53,6 @@ const WEAK = 0.3;
 const GLADDENS = 0.5;
 /** Its flowers wait for the game to start, and with the last dawn they all open. */
 const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
-/** The forest that the Queen brings when she comes back opens the same flowers, whatever the beast has eaten. */
-const isForest = ({ phase, leg, clock }: Snapshot): boolean =>
-  leg === Leg.Return && phase === Phase.Playing && clock * NIGHT_TICKS >= FOREST.from;
 
 const wear = (s: Sprite, texture: Texture): void => {
   if (s.texture !== texture) s.texture = texture;
@@ -226,7 +222,8 @@ export class Beast {
       runs = mood === 'run',
       content = this.fed.seen(now !== null && blossoms(now), time * TICK_RATE);
     this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));
-    this.blooms.draw(dt, content || (now !== null && isForest(now)));
+    // The forest that the Queen brings opens the same ones, whatever it has eaten.
+    this.blooms.draw(dt, content, now?.phase === Phase.Playing ? this.scenery.forest : 0);
     this.drawHead(mood);
     this.drawCrown();
     this.dress();

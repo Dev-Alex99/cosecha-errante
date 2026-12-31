@@ -19,7 +19,7 @@ const assets = { sprite: () => new Texture(), clip: (name: string) => clips.get(
 
 /** The meadow, where the paths of the beds are pictures of their own. */
 const trodden: number[] = [];
-const land = { cardAt: () => undefined, tread: (bed: number, steps: number) => void (trodden[bed] = steps) };
+const land = { forest: 0, cardAt: () => undefined, tread: (bed: number, steps: number) => void (trodden[bed] = steps) };
 
 // One that is drawn frame by frame, and one that is still an image.
 it.each([Crop.Corn, Crop.Chili])(
@@ -193,6 +193,8 @@ describe('el bosque que vuelve con la Reina', () => {
     frozen: false,
   };
   const grown = { ...EMPTY, stage: Stage.Growing };
+  /** How far the forest has got by then. */
+  const reach = (ticks: number): number => (Math.max(0, ticks - FOREST.from) * FOREST.speed) / TICK_RATE;
   /** Which plots have a plant those ticks later, and which of them is still a sprout. */
   function watch() {
     const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
@@ -201,6 +203,7 @@ describe('el bosque que vuelve con la Reina', () => {
     const young = new Set(clips.get(sprout.clip)!.layers.body!.map((frame) => frame?.texture));
     return (ticks: number, leg: Leg, plots: readonly PlotView[]) => {
       scene.time = 50 + ticks / TICK_RATE;
+      land.forest = leg === Leg.Return ? reach(ticks) : 0;
       farm.drawPlots({ a: { tick: 0 }, b: { tick: 0, leg }, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
       const shown = (scene.layers.bodies.children as Sprite[]).filter((s) => s.visible);
       return plots.map((_, i) => {
@@ -215,10 +218,10 @@ describe('el bosque que vuelve con la Reina', () => {
       empty = PLOTS.map((_, i) => (i === 0 ? grown : EMPTY)),
       full = PLOTS.map(() => grown);
     expect(see(0, Leg.LastNight, empty).filter((one) => one !== 'nada')).toEqual(['alta']);
-    for (const ticks of [1, 20, 40, 50, 60, 70, 80])
+    for (const ticks of [1, 20, 41, 51, 61, 71, 81])
       expect(see(ticks, Leg.Return, full), `a los ${ticks} ticks`).toEqual(
         PLOTS.map((_, i) => {
-          const since = ticks - 1 - forestAt(i);
+          const since = ticks - forestAt(i);
           return i === 0 ? 'alta' : since < 0 ? 'nada' : since < FOREST.sprouts ? 'brote' : 'alta';
         }),
       );

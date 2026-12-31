@@ -2,8 +2,8 @@ import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, PLOTS, Stage, type GameEvent, type
 import { RAMPS, colour } from '../art/palette.ts';
 import type { Flash } from '../render/lights.ts';
 import type { Act } from './card.ts';
-import { forestAt } from './land.ts';
-import { DUST, RESTS_NEWS, WON_NEWS, type News } from './pass.ts';
+import { FOREST, forestAt } from './land.ts';
+import { DUST, FALSE_NEWS, RESTS_NEWS, type News } from './pass.ts';
 
 // What is seen and heard at a pass, and what is said of it. It arrives with its own part of the code: nobody gets there
 // in the first seconds.
@@ -60,6 +60,8 @@ export const pass = {
     sound: 'lieDown',
     beast: 'sigh',
   },
+  /** The forest that comes with her comes out of the heart. */
+  forest: { show: null, clip: null, sound: 'forestGrows', after: FOREST.from },
   /** Of one plot, when the forest gets to it. */
   sprouts: { show: null, clip: 'event.plant', sound: 'plant' },
   /** The light goes out: somebody has got in front of the sun. */
@@ -97,14 +99,14 @@ export const PASS_NEWS = {
   village: RESTS_NEWS,
   /** When the light of the last false dawn goes out. */
   shut: ['Algo ha tapado el sol', 2.2],
-  won: WON_NEWS,
+  dawns: FALSE_NEWS,
 } as const satisfies Record<string, News>;
 
 /** What has changed of where the journey is, between two snapshots of a game that is being played. `last`: beyond the next pass there is nothing. */
 export function passedBetween(a: Snapshot, b: Snapshot, last = false): { act: Act; news: News } | null {
   if (a.leg === Leg.LastNight && b.leg === Leg.Descent) return { act: pass.opens, news: PASS_NEWS.opens };
   // As if it was over: it is not, but nobody knows yet.
-  if (a.leg === Leg.LastNight && b.leg === Leg.Return) return { act: pass.opens, news: PASS_NEWS.won };
+  if (a.leg === Leg.LastNight && b.leg === Leg.Return) return { act: pass.opens, news: PASS_NEWS.dawns };
   if (a.leg === Leg.Descent && b.leg === Leg.Village) return { act: pass.liesDown, news: PASS_NEWS.village };
   if (a.leg === Leg.Road && b.leg === Leg.Pass)
     return { act: pass.arrive, news: b.night ? PASS_NEWS.byNight : PASS_NEWS.byDay };

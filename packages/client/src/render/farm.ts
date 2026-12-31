@@ -14,7 +14,7 @@ import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
 import { ICE, ICE_LIGHT } from '../entities/ice.ts';
-import { BED, BED_EVERY, FOREST, forestAt, RICH, SOIL, VIGOR } from '../entities/land.ts';
+import { BED, BED_EVERY, FOREST, RICH, SOIL, VIGOR, sproutedAt } from '../entities/land.ts';
 import { ticksLeft } from '../entities/waking.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -62,9 +62,9 @@ export class Farm {
   private readonly ices: Figure[] = [];
   private readonly iced: boolean[] = [];
   private readonly icedAt: number[] = [];
-  /** Whether there was something in each plot, and when the forest gets to those where there was not. */
+  /** Whether there was something in each plot, and whether it is the forest that has made it grow. */
   private readonly planted: boolean[] = [];
-  private readonly sproutsAt: number[] = [];
+  private readonly fresh: boolean[] = [];
   private leg: Leg | undefined;
   private shown = 0;
   /** The paths to the beds that open with the team, what comes up around them and how the earth of each plot breaks. */
@@ -78,7 +78,7 @@ export class Farm {
   private readonly marker: Sprite;
   private readonly stance = createStance();
   private readonly scene: Scene;
-  private readonly scenery: Pick<Scenery, 'cardAt' | 'tread'>;
+  private readonly scenery: Pick<Scenery, 'cardAt' | 'tread' | 'forest'>;
 
   constructor(scene: Scene, scenery: Farm['scenery'], soils: readonly Sprite[]) {
     this.scene = scene;
@@ -216,10 +216,7 @@ export class Farm {
     const comes = this.leg === Leg.LastNight && leg === Leg.Return;
     this.leg = leg;
     for (let i = 0; i < PLOTS.length; i++)
-      this.sproutsAt[i] =
-        comes && !this.planted[i] && i < plots.length && plots[i].stage === Stage.Growing
-          ? this.scene.time + forestAt(i) / TICK_RATE
-          : -Infinity;
+      this.fresh[i] = comes && !this.planted[i] && i < plots.length && plots[i].stage === Stage.Growing;
   }
 
   drawPlots(f: FrameData): void {
@@ -247,7 +244,7 @@ export class Farm {
       }
       const plot = plots[i],
         // Ticks since the forest got there.
-        sprouted = (time - this.sproutsAt[i]) * TICK_RATE;
+        sprouted = this.fresh[i] ? sproutedAt(i, this.scenery.forest) : Infinity;
       this.planted[i] = plot.stage !== Stage.Empty;
       this.soils[i].visible = this.isOpen(i, plot.stage === Stage.Empty);
       this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing && sprouted >= 0 ? SOIL.wet : SOIL.dry);

@@ -106,7 +106,7 @@ describe('el hielo de una parcela', () => {
       lights: { add: (_x: number, _y: number, light: unknown) => void lit.push(light) },
       time: 50,
     } as unknown as Scene;
-    const farm = new Farm(scene, { cardAt: () => undefined, tread() {} }, soilsOf(scene));
+    const farm = new Farm(scene, { forest: 0, cardAt: () => undefined, tread() {} }, soilsOf(scene));
     const seen = (frozen: boolean, later: number) => {
       scene.time += later;
       lit.length = 0;

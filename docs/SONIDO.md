@@ -58,7 +58,7 @@ Los números viven en `sound/mixer.ts` y `sound/voices.ts`.
 
 ## Descarga y memoria
 
-Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El juego lo pide entonces y no antes, de uno en uno.
+Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El juego lo pide entonces y no antes, de uno en uno. Los que genera el propio juego se hacen a la vez y no retrasan ninguna descarga: en un equipo lento tardan segundos.
 
 | Momento | Se pide | Hoy (Opus) |
 |---|---|---|

@@ -39,12 +39,17 @@ export class Library {
   /** A file is here. */
   onArrive: (file: string) => void = () => {};
   private readonly set: RecordedSet | null;
-  /** All that is not here yet. */
+  /** All the recorded files that are not here yet. */
   readonly later: Later<string>;
+  /**
+   * What the game makes, on its own: one sound after another, each one waiting for the page to have a moment. In a slow
+   * or busy computer that takes seconds, in which the network would have nothing to do.
+   */
+  private readonly making: Later<typeof SYNTH | typeof STAND_IN>;
   /** Those the game makes by itself, by the file they go in. */
   private readonly made: Readonly<Record<typeof SYNTH | typeof STAND_IN, readonly SoundName[]>>;
   private readonly standIns: Sounds;
-  /** Those of each moment. What the game makes takes no download, so it comes before. */
+  /** The recorded ones of each moment. */
   private readonly files: Readonly<Record<string, Occasion>>;
   private readonly decoder = new OfflineAudioContext(1, 1, SAMPLE_RATE);
   private format: Promise<Format> | null = null;
@@ -62,7 +67,8 @@ export class Library {
     this.standIns = plan(this.made[STAND_IN], STAND_IN).sounds;
     this.loops = set?.manifest.loops ?? {};
     const made = ([SYNTH, STAND_IN] as const).filter((file) => this.made[file].length > 0);
-    this.files = { ...Object.fromEntries(made.map((file) => [file, 'menu'])), ...set?.manifest.files };
+    this.making = new Later(made, async (file) => this.press(file, await synthesize(this.made[file])), PATIENCE);
+    this.files = set?.manifest.files ?? {};
     this.later = new Later(Object.keys(this.files), (file, how) => this.bring(file, how), PATIENCE);
     // Nothing until its moment comes, whoever asks again for what is missing.
     void this.later.want([]);
@@ -75,13 +81,16 @@ export class Library {
   }
 
   /** What is needed now, in that order. It can be said as often as wanted: nothing is asked for twice. */
-  prepare(occasions: readonly Occasion[]): Promise<void> {
-    return this.later.want(this.filesOf(this.all ? OCCASIONS : occasions));
+  async prepare(occasions: readonly Occasion[]): Promise<void> {
+    await Promise.all([this.make(), this.later.want(this.filesOf(this.all ? OCCASIONS : occasions))]);
   }
   /** Everything, without waiting for its moment, whatever the game says from then on. For the tools. */
-  load(): Promise<void> {
+  async load(): Promise<void> {
     this.all = true;
-    return this.later.load(this.filesOf(OCCASIONS));
+    await Promise.all([this.make(), this.later.load(this.filesOf(OCCASIONS))]);
+  }
+  private make(): Promise<void> {
+    return this.making.want([SYNTH, STAND_IN]);
   }
   private filesOf(occasions: readonly Occasion[]): string[] {
     const files = Object.keys(this.files);
@@ -89,18 +98,19 @@ export class Library {
   }
 
   private async bring(file: string, how: Asking): Promise<void> {
-    if (file === SYNTH || file === STAND_IN) await this.press(file, await synthesize(this.made[file]));
-    else if (this.loops[file]) this.reels.set(file, await this.wind(file, how));
-    else await this.press(file, await this.decode(await this.download(await this.urlOf(file), how)));
-    // Not every recorded sound has another in its place: the rest may take the whole game to come.
-    if (this.made[STAND_IN].every((name) => this.buffers.has(this.sounds[name]!.pack))) this.buffers.delete(STAND_IN);
-    this.onArrive(file);
+    if (this.loops[file]) {
+      this.reels.set(file, await this.wind(file, how));
+      this.onArrive(file);
+    } else await this.press(file, await this.decode(await this.download(await this.urlOf(file), how)));
   }
 
   private async press(file: string, wave: AudioBuffer): Promise<void> {
     const sounds = Object.values(file === STAND_IN ? this.standIns : this.sounds);
     const takes = sounds.flatMap(({ pack, takes: some }) => (pack === file ? some : []));
     this.buffers.set(file, await Pressed.of(wave, takes));
+    // Not every recorded sound has another in its place: the rest may take the whole game to come.
+    if (this.made[STAND_IN].every((name) => this.buffers.has(this.sounds[name]!.pack))) this.buffers.delete(STAND_IN);
+    this.onArrive(file);
   }
 
   private async wind(file: string, how: Asking): Promise<Reel> {

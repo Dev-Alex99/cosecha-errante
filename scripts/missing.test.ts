@@ -79,6 +79,7 @@ describe('the table of what is missing', () => {
       'Paso lastNight',
       'Paso opens',
       'Paso liesDown',
+      'Paso forest',
       'Paso darkens',
       'Paso sunned',
       'Interfaz close',

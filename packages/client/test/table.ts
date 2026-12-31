@@ -1,4 +1,4 @@
-import { Btn, GameHost, decodeInput, encodeInput } from '@ce/shared';
+import { Btn, GameHost, decodeInput, encodeInput, type ShellStats } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import type { News } from '../src/entities/pass.ts';
 import { Game } from '../src/game.ts';
@@ -23,6 +23,10 @@ export function table() {
   const shown: Act[] = [];
   const deaths: number[][] = [];
   const born: number[] = [];
+  /** Who shows that a blow has landed, in order, and `shake` when the whole screen does. */
+  const struck: string[] = [];
+  /** What the shell has each time that it is built, and whether everybody sees how. */
+  const raised: [ShellStats, boolean][] = [];
   /** The first bed each time that some open. */
   const beds: number[] = [];
   const hints: string[] = [];
@@ -61,12 +65,12 @@ export function table() {
     show: (act: Act) => void shown.push(act),
     showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
     enemyBorn: (id: number) => void born.push(id),
-    enemyStruck() {},
-    playerStruck() {},
-    raise() {},
+    enemyStruck: (kind: number) => void struck.push(`enemy ${kind}`),
+    playerStruck: (id: number) => void struck.push(`player ${id}`),
+    raise: (shell: ShellStats, now: boolean) => void raised.push([shell, now]),
     bedsOpen: (first: number) => void beds.push(first),
     undo() {},
-    hurtShake() {},
+    hurtShake: () => void struck.push('shake'),
   };
   const controls = {
     crop: 0,
@@ -116,6 +120,8 @@ export function table() {
     shown,
     deaths,
     born,
+    struck,
+    raised,
     beds,
     hints,
     tight,

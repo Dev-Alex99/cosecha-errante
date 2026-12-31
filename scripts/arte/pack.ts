@@ -279,8 +279,7 @@ export function outline(clips: readonly DrawnClip[]): Record<string, Outline> {
       clips: [],
       blows: [],
     };
-    outlines[entity].clips.push(clip);
-    if (impact !== null) outlines[entity].blows.push(clip);
+    outlines[entity][impact === null ? 'clips' : 'blows'].push(clip);
   }
   return outlines;
 }

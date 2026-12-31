@@ -263,7 +263,7 @@ describe('the atlas', () => {
         rows: [0, 1],
         ground: [-1, -1, 3, 1],
         color: '#ff0000',
-        clips: ['go'],
+        clips: [],
         blows: ['go'],
       },
       nighter: { body: [0, 0, 1, 1], rows: [0, 1], color: '#ff0000', clips: ['go'], blows: [] },

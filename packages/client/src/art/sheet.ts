@@ -39,7 +39,7 @@ export interface Outline {
   color: string;
   /** The clips in which it is seen whole. The rest go over it or happen once, and until they arrive they are not seen. */
   clips: string[];
-  /** Those of them that strike a blow. */
+  /** And those that strike a blow, which are not in `clips`. */
   blows: string[];
 }
 

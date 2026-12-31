@@ -56,7 +56,7 @@ describe('ante la puerta de una obra', () => {
     expect(at(having(3))).toBe('Granero terminado: +3 de almacén en cada viaje');
     const seen = { ...RUINS, works: { [Building.Lookout]: { level: 1, given: [], relic: false } } };
     expect(doorText(seen, Building.Lookout, Crop.Corn, [1, 1, 1])).toBe(
-      'Mirador terminado: desde el primer pueblo elegís adónde ir',
+      'Mirador terminado: desde el primer pueblo se elige adónde ir',
     );
     expect(doorText(RUINS, Seedhouse, Crop.Corn, [1, 1, 1])).toBe('Semillero en ruinas: todavía nadie sabe levantarlo');
   });

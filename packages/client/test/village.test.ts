@@ -52,9 +52,18 @@ describe('ante la puerta de una obra', () => {
 });
 
 it('seguir el viaje dice cuántos lo piden, y a quien está solo no le habla de nadie más', () => {
-  expect([readyText(false, 0, 1), readyText(true, 1, 1)]).toEqual(['R · Seguir el viaje', 'La bestia se levanta']);
-  expect(readyText(false, 2, 4)).toBe('R · Seguir el viaje (2 de 4)');
-  expect(readyText(true, 3, 4)).toBe('R · Quedarse (3 de 4)');
+  expect([readyText(false, 0, 1, false), readyText(true, 1, 1, false)]).toEqual([
+    'R · Seguir el viaje',
+    'R · Quedarse',
+  ]);
+  expect(readyText(false, 2, 4, false)).toBe('R · Seguir el viaje (2 de 4)');
+  expect(readyText(true, 3, 4, false)).toBe('R · Quedarse (3 de 4)');
+});
+
+it('mientras se vota, a quien ya está listo le dice qué falta para que la bestia se levante', () => {
+  expect(readyText(false, 0, 1, true)).toBe('R · Seguir el viaje');
+  expect(readyText(true, 1, 1, true)).toBe('R · Quedarse: falta votar');
+  expect(readyText(true, 3, 4, true)).toBe('R · Quedarse (3 de 4): falta votar');
 });
 
 describe('quien entrega', () => {
@@ -144,8 +153,41 @@ describe('el pueblo que se ve', () => {
         .toSorted((a, b) => a.x - b.x)
         .map((s) => figures.indexOf((s as Sprite).texture));
     };
-    return { village, drawn, counts, layers };
+    /** The one that says where the village is. */
+    const sign = (): Sprite[] => {
+      const boards = clips.get('way.sign')!.layers.body!.map((frame) => frame?.texture);
+      return layers.signs.children.filter(
+        (s): s is Sprite => s instanceof Sprite && s.visible && boards.includes(s.texture),
+      );
+    };
+    return { village, drawn, counts, sign, layers };
   }
+
+  it('un cartel en el borde dice hacia dónde está, solo si se puede ir y no se ve', () => {
+    const { village, sign } = standing();
+    const from = (left: number, top = -180): Sprite[] => {
+      village.point({ left, top, width: 640, height: 360 });
+      return sign();
+    };
+    village.draw(RUINS, 0);
+    const [beside] = from(-300);
+    // Whole on the screen, and at its right edge.
+    expect(beside.x).toBeGreaterThan(290);
+    expect(beside.x).toBeLessThan(315);
+    const { texture } = beside;
+    expect(from(-300, -700)[0].texture).not.toBe(texture);
+    expect(from(-300, 300)[0].texture).not.toBe(texture);
+    // Its gate is on the screen, or whoever looks is already beyond it.
+    expect([from(-100), from(600)]).toEqual([[], []]);
+    expect(from(-300)).toHaveLength(1);
+    // On the way there, there is nowhere to go yet. And it leaves with the village.
+    village.draw(RUINS, 60);
+    expect(from(-300)).toEqual([]);
+    village.draw(RUINS, 0);
+    expect(from(-300)).toHaveLength(1);
+    village.draw(null, 0);
+    expect(from(-300)).toEqual([]);
+  });
 
   it('sobre la obra dice cuánto falta de cada cosa y qué está ya, hasta que no queda nada que hacer', () => {
     const { village, counts } = standing();

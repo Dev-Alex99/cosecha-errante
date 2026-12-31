@@ -33,6 +33,11 @@ const nameOf = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digi
 export const keyName = (action: Action): string =>
   action === 'choose' ? KEYS.choose.map(nameOf).join(' ') : nameOf(KEYS[action][0]);
 export const isKey = (action: Action, code: string): boolean => (KEYS[action] as readonly string[]).includes(code);
+/** It has just been pressed, and by itself: with Ctrl or Cmd it is for the browser, which may reload the page. */
+export const isPressed = (
+  action: Action,
+  { code, repeat, ctrlKey, metaKey }: Pick<KeyboardEvent, 'code' | 'repeat' | 'ctrlKey' | 'metaKey'>,
+): boolean => isKey(action, code) && !repeat && !ctrlKey && !metaKey;
 
 const BUTTONS = { fire: Btn.Fire, use: Btn.Use, interact: Btn.Interact, dash: Btn.Dash } as const;
 /** These go on for as long as their key is down. */

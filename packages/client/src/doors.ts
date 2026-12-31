@@ -17,9 +17,12 @@ export function doorText(village: Village, id: BuildingId, crop: CropKind, stock
   return stock[crop] > 0 ? `${keyName('interact')} · Entregar ${what}` : `No queda ${what}`;
 }
 
-/** That this player has seen enough of the village, or that they are not in a hurry. `ready` of those `here` are. */
-export function readyText(mine: boolean, ready: number, here: number): string {
-  const key = keyName('ready');
-  if (here <= 1) return mine ? 'La bestia se levanta' : `${key} · Seguir el viaje`;
-  return `${key} · ${mine ? 'Quedarse' : 'Seguir el viaje'} (${ready} de ${here})`;
+/**
+ * That this player has seen enough of the village, or that they are not in a hurry. `ready` of those `here` are. `votes`:
+ * the team has not chosen yet what to build, and until then the beast does not get up.
+ */
+export function readyText(mine: boolean, ready: number, here: number, votes: boolean): string {
+  const does = `${keyName('ready')} · ${mine ? 'Quedarse' : 'Seguir el viaje'}`,
+    text = here > 1 ? `${does} (${ready} de ${here})` : does;
+  return mine && votes ? `${text}: falta votar` : text;
 }

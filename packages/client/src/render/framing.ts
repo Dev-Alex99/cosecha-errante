@@ -1,5 +1,4 @@
 import { ARENA_RX } from '@ce/shared';
-import { LOOKS_AT_HER } from '../entities/pass.ts';
 
 /**
  * Enemies, warnings and shots are designed for a screen that shows at least this much of the world, in units. It is a
@@ -17,24 +16,6 @@ export const lastSeen = (x: number): { left: number; right: number } => ({
   left: -ARENA_RX - EDGE,
   right: ARENA_RX + EDGE + (HEAD - EDGE) * Math.max(0, Math.min(1, (x - 150) / 80)),
 });
-
-/** From the feet of a boss up to what goes in the middle of the screen: what the banner says goes over its head. */
-const LOOKS_OVER = 79;
-/**
- * Writes in `out` where the screen goes once the last night is over, and how fast: to the one that has fallen `seconds`
- * ago, and then to the sun, which comes up ahead of the beast.
- */
-export function lastLook(
-  fell: Readonly<{ x: number; y: number }>,
-  seconds: number,
-  width: number,
-  out: { x: number; y: number; follows: number },
-): void {
-  const falls = seconds < LOOKS_AT_HER;
-  out.x = falls ? fell.x : Math.max(0, lastSeen(ARENA_RX).right - width / 2);
-  out.y = falls ? fell.y - LOOKS_OVER : 0;
-  out.follows = falls ? 3 : 1.6;
-}
 
 /** The menu shows the whole beast, as far to the right as it goes: on the left there are the buttons. */
 export const menuScale = (width: number, height: number): number => Math.min(width / 1180, height / 520);

@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fromDb, type Manifest, type Sound } from '../packages/client/src/sound/sounds.ts';
-import { RECIPES } from '../packages/client/src/sound/synth.ts';
 import { MAX_VOICES } from '../packages/client/src/sound/voices.ts';
 import { FIGHT, LIMITS, checkSounds, crowd, readLoop, unpacked, warningOver } from './sonidos/checks.ts';
 import { SoundLab, only, type Request } from './sonidos/lab.ts';
+import { MADE } from './sonidos/made.ts';
 import { problemsOf, listSet, readManifest } from './sonidos/manifest.ts';
 import { RATE, loudest, mismatch, toDb, truePeak } from './sonidos/measure.ts';
 import type { Order } from './sonidos/page.ts';
@@ -349,7 +349,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     await lab.use(null);
     const checks = await checkSounds(lab).finally(() => lab.use(TONES));
     expect(checks.filter(({ ok }) => !ok)).toEqual([]);
-    expect(checks.length).toBeGreaterThanOrEqual(Object.keys(RECIPES).length + 3);
+    expect(checks.length).toBeGreaterThanOrEqual(Object.keys(MADE).length + 3);
     // With no more voices than those that fit.
     expect(crowd(lab, 1).filter(({ what }) => what === 'voice').length).toBeGreaterThanOrEqual(MAX_VOICES);
   });
@@ -440,7 +440,7 @@ it('what is heard at once takes what the longest voices that fit take, and no mo
 });
 
 describe('what sounds with each thing', () => {
-  const made = new Set(Object.keys(RECIPES));
+  const made = new Set(Object.keys(MADE));
   it('every sound the game has or waits for is asked for by something', () => {
     const { mute, unused } = table(made);
     expect(unused).toEqual([]);

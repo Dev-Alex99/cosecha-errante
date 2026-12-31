@@ -1,6 +1,6 @@
 import { RAMPS } from '../art/palette.ts';
 import { Application, Container } from 'pixi.js';
-import { ARENA_RY, ENEMIES, Leg, Phase, type EnemyKind, type ShellStats } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, ENEMIES, Leg, Phase, type EnemyKind, type ShellStats } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
 import { PACKS } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
@@ -14,6 +14,7 @@ import { WAKING } from '../entities/waking.ts';
 import { play, surround } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
 import { Outing, WHOLE, farScale } from './camera.ts';
+import type * as BossPart from '../parts/boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
 import type * as WakingPart from '../parts/waking.ts';
@@ -21,7 +22,7 @@ import type { Countries } from './countries.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { Lanterns } from './lanterns.ts';
-import { cheerPlace, gameScale, lastLook, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
+import { cheerPlace, gameScale, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -42,9 +43,6 @@ export class MissingArt extends Error {}
 /** The screen: which part of the world it shows, and in what order everything is drawn. */
 export class View {
   readonly app = new Application();
-  /** Where the last boss fell, and when. */
-  private readonly fell = { x: 0, y: 0, at: -Infinity };
-  private readonly look = { x: 0, y: 0, follows: 0 };
   assets!: Assets;
   private scale = 3;
   /** What it would be without moving away, and from the furthest. */
@@ -140,6 +138,9 @@ export class View {
   }
   addWaking({ Waking }: typeof WakingPart): void {
     this.farm.surround(new Waking(this.scene));
+  }
+  addBosses({ Bosses }: typeof BossPart): void {
+    this.enemies.bosses = new Bosses(this.scene);
   }
   addPass({ Pass }: typeof PassPart): void {
     this.beast.pass = new Pass(this.scene, this.beast.mountains, this.calm);
@@ -250,13 +251,12 @@ export class View {
       ty = Math.max(-my, Math.min(my, ty));
       tx += (WHOLE.x - tx) * away;
       ty -= ty * away;
-      // The sun comes up ahead of the beast, and everybody looks at it.
+      // First at the one that falls. Then the sun comes up ahead of the beast, and everybody looks at it.
       if (f.b.phase === Phase.Won && f.b.leg === Leg.LastNight && !this.calm) {
-        const { look } = this;
-        lastLook(this.fell, this.scene.time - this.fell.at, w, look);
-        tx = look.x;
-        ty = look.y;
-        ({ follows } = look);
+        const fallen = this.enemies.bosses?.fallen();
+        tx = fallen ? fallen.x : Math.max(0, lastSeen(ARENA_RX).right - w / 2);
+        ty = fallen ? fallen.y : 0;
+        follows = fallen ? 3 : 1.6;
       }
     }
     const k = 1 - Math.exp(-dt * follows);
@@ -312,7 +312,7 @@ export class View {
     if (!clip) return;
     const { feet, lift, flip } = this.enemies.last(kind, x, y);
     const boss = ENEMIES[kind].family === 'boss';
-    if (boss) Object.assign(this.fell, { x: feet.x, y: feet.y, at: this.scene.time });
+    if (boss) this.enemies.bosses?.falls(feet.x, feet.y);
     // She turns to the light, which comes from ahead.
     this.oneShots.add(this.assets.clip(clip), feet.x, feet.y, { flip: boss ? 1 : flip, lift });
   }

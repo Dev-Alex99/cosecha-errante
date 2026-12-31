@@ -36,9 +36,7 @@ it('solo ocupan sitio los que se piden', () => {
 });
 
 it('siguen todos los que el juego ya tenía', () => {
-  const before = ALL.filter(
-    (name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_THE_QUEEN].some((made) => name in made),
-  );
+  const before = ALL.filter((name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL].some((made) => name in made));
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
     down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;
   expect(before.toSorted()).toEqual(had.split(/\s+/).toSorted());
@@ -101,7 +99,7 @@ it('el salto de la langosta suena justo lo que tarda en llegar', () => {
 it('lo de la Reina dura lo que su estado, y sus dos avisos, ni más ni menos', () => {
   const { states } = ENEMIES[EnemyKind.NestQueen],
     { clips, sounds: cues } = ENEMY_CARDS[EnemyKind.NestQueen],
-    { sounds } = plan(ALL, SYNTH);
+    { sounds } = plan(Object.keys(OF_THE_QUEEN) as SoundName[], SYNTH, OF_THE_QUEEN);
   for (const [state, cue] of Object.entries(cues)) {
     const { ticks } = states[state as keyof typeof states] as { ticks?: number };
     if (cue === 'silent' || cue === 'missing') continue;

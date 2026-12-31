@@ -74,6 +74,8 @@ const it = test.extend<{ road: Road }>({
           const { view, sound } = window.__ce!;
           const game = view as unknown as View;
           const all = {
+            // Whoever makes its sounds must have come too.
+            boss: sound?.library.sounds.queenClimb,
             lands: game.countries,
             letters: document.querySelector('#cards .bloom'),
             pass: game['beast'].pass,

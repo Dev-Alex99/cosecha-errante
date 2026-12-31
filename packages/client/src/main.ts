@@ -370,12 +370,15 @@ addEventListener('keydown', (e) => {
 /** What makes the sounds of the game, and the last game that somebody asked for, which may not have started. */
 let sound: ReturnType<Code['sound']['startSound']> | null = null,
   States: Code['sound']['StateSounds'] | null = null,
+  /** The sounds of the bosses, which may arrive before what makes them. */
+  ofBosses: Code['boss']['made'] | null = null,
   latest: Game | null = null;
 /** What each part of the code is for, when it arrives. */
 const parts = codeLater({
   sound({ startSound, StateSounds }) {
     sound = startSound();
     sound.library.later.onGone = noticeNewVersion;
+    if (ofBosses) sound.library.add('boss', ofBosses);
     States = StateSounds;
     if (latest) latest.states = new StateSounds();
     showVolumes(sound.player);
@@ -390,6 +393,11 @@ const parts = codeLater({
   },
   waking: (part) => view.addWaking(part),
   pass: (part) => view.addPass(part),
+  boss(part) {
+    view.addBosses(part);
+    ofBosses = part.made;
+    sound?.library.add('boss', part.made);
+  },
 });
 parts.onGone = noticeNewVersion;
 // Once the menu has been drawn, and without waiting for a game: whoever plays finds them all here, and a version published

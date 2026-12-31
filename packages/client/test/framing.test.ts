@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_RX, MOUTH } from '@ce/shared';
-import { LOOKS_AT_HER } from '../src/entities/pass.ts';
-import { MIN_VIEW, gameScale, lastLook, lastSeen } from '../src/render/framing.ts';
+import { MOUTH } from '@ce/shared';
+import { MIN_VIEW, gameScale, lastSeen } from '../src/render/framing.ts';
 
 describe('cuánto mundo se ve', () => {
   it('nunca es menos de 560x300, en ninguna ventana ni con ningún zoom', () => {
@@ -52,24 +51,4 @@ it('la cabeza de la bestia entra en la pantalla al acercarse a su boca, poco a p
   // Whoever feeds it is still on the screen, also on the smallest one.
   expect(at[4] - MIN_VIEW.width).toBeLessThan(MOUTH.x - 100);
   expect(lastSeen(290).left).toBe(-370);
-});
-
-it('quien gana mira primero a la que cae y después al sol, que sale por delante de la bestia', () => {
-  const look = { x: 0, y: 0, follows: 0 },
-    fell = { x: -120, y: 40 };
-  lastLook(fell, 1, 640, look);
-  expect(look.x).toBe(fell.x);
-  // All of her, and not her feet, is in the middle.
-  expect(fell.y - look.y).toBeGreaterThan(50);
-  expect(fell.y - look.y).toBeLessThan(100);
-  lastLook(fell, LOOKS_AT_HER, 640, look);
-  expect(look.x + 320).toBe(lastSeen(ARENA_RX).right);
-  expect(look.y).toBe(0);
-  // Slower: everybody goes over the whole shell with it.
-  const { follows } = look;
-  lastLook(fell, 0, 640, look);
-  expect(look.follows).toBeGreaterThan(follows);
-  // Where all of it fits, it stays in the middle.
-  lastLook(fell, Infinity, 2000, look);
-  expect(look.x).toBe(0);
 });

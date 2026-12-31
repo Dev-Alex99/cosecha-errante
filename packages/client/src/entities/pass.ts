@@ -23,8 +23,6 @@ export const SUN_COMES = 1.15;
 export const ONWARD = { from: 3.9, eases: 1.6 } as const;
 /** What there is to see before the window with the results covers it, in ms. */
 export const DAWN_LASTS = 7000;
-/** Whoever has just won looks first at who falls, and then at the sun: seconds until they turn. */
-export const LOOKS_AT_HER = 2.7;
 
 const flash: Flash = { radius: 90, color: 0xffd9a0, night: 0.6, halo: 0.3, up: 0, seconds: 0.5 };
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Biome, Btn, Crop, Difficulty, EnemyKind, Upgrade, type RunState } from '@ce/shared';
+import { Biome, Boon, Btn, Crop, Difficulty, EnemyKind, Upgrade, computeShell, type RunState } from '@ce/shared';
 import { table } from './table.ts';
 
 type Upgrades = RunState['players'][number]['upgrades'];
@@ -43,6 +43,17 @@ describe('lo que dice el servidor de la travesía', () => {
       [0, 0],
       [1, 1],
     ]);
+  });
+
+  it('lo elegido para el caparazón se levanta a la vista de todos, y lo que ya estaba, no', () => {
+    const { game, deliver, raised } = table();
+    game.welcome(0, 2);
+    game.updateRun({ ...news(0), boons: [Boon.Well] });
+    deliver(20);
+    expect(raised).toEqual([[computeShell([Boon.Well]), false]]);
+    game.updateRun({ ...news(0), boons: [Boon.Well, Boon.DeepBarn] });
+    deliver(20);
+    expect(raised.slice(1)).toEqual([[computeShell([Boon.Well, Boon.DeepBarn]), true]]);
   });
 
   it('no espera a nada con la pestaña oculta, ni a la partida anterior si empieza otra', () => {

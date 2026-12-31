@@ -9,10 +9,12 @@ import { table } from './table.ts';
 /** The real cast, without a browser: it only says which clips it plays, and where. */
 function screen({ calm = false } = {}) {
   const played: { clip: unknown; x: number; y: number }[] = [];
+  /** Where there was a flash. */
+  const lit: number[][] = [];
   const stage = {
     scene: {
       assets: { clip: (name: string) => name },
-      fx: { jolt() {}, sudden() {}, add() {}, number() {}, puff() {}, flash() {} },
+      fx: { jolt() {}, sudden() {}, add() {}, flash: (x: number, y: number) => void lit.push([x, y]) },
       calm,
     },
     window: { left: -320, top: -180, width: 640, height: 360 },
@@ -24,7 +26,7 @@ function screen({ calm = false } = {}) {
       add: (clip: unknown, x: number, y: number, { lift = 0 } = {}) => void played.push({ clip, x, y: y - lift }),
     },
   });
-  return { cast, played };
+  return { cast, played, lit, fx: stage.scene.fx };
 }
 
 it('lo que cruza el suelo al despertar o al salvarla no lo ve quien pide menos movimiento', () => {
@@ -108,12 +110,32 @@ it('al empezar otra partida se quita todo lo que se reproducía una vez, antes d
 });
 
 it('lo que se quita, se quita de los dibujos y de las chispas', () => {
-  const { cast } = screen();
+  const { cast, fx } = screen();
   const undone: unknown[] = [];
   const undo = (guess?: number): void => void undone.push(guess);
-  Object.assign(cast.stage.scene.fx, { undo });
+  Object.assign(fx, { undo });
   Object.assign(cast, { oneShots: { undo } });
   cast.undo(7);
   cast.undo();
   expect(undone).toEqual([7, 7, undefined, undefined]);
+});
+
+it('la muerte se dibuja a la altura a la que se le vio, con su destello donde murió', () => {
+  const { cast, played, lit } = screen();
+  Object.assign(cast, {
+    enemies: { last: () => ({ feet: { x: 3, y: 9 }, lift: 4, flip: 1 }), bosses: null },
+  });
+  cast.showDeath(EnemyKind.NestQueen, 5, 7);
+  expect(played).toEqual([{ clip: 'nest-queen.die', x: 3, y: 5 }]);
+  expect(lit).toEqual([[5, 7]]);
+});
+
+it('todo lo que se enseña de lo que hace el jugador se puede deshacer, también su anillo', () => {
+  const { cast } = screen();
+  const guesses: unknown[] = [];
+  Object.assign(cast, {
+    oneShots: { add: (_: unknown, _x: number, _y: number, { guess = 0 } = {}) => void guesses.push(guess) },
+  });
+  cast.show(SAVED, 0, 0, Crop.Corn, 8);
+  expect(guesses).toEqual([8, 8]);
 });

@@ -59,7 +59,9 @@ export type Reaction =
   | 'pleased'
   | 'sigh'
   | 'talk'
-  | 'thanks';
+  | 'thanks'
+  | 'cower'
+  | 'sing';
 
 /** What its head shows, and the sound each mood starts with. */
 export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
@@ -108,6 +110,8 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
   // To whoever plays for the first time: see guide/.
   talk: play('beast.talk'),
   thanks: play('beast.thanks'),
+  cower: play('twilight-beast.cower'),
+  sing: play('twilight-beast.sing'),
 };
 
 /** Each time that two of its feet touch the ground. Its legs and its head already show it. */
@@ -138,6 +142,10 @@ export const beast = {
   sigh: { show: null, clip: null, sound: 'beastSigh', beast: 'sigh' },
   /** It gets some life back, and its heart shows it. */
   heal: { show: null, clip: 'heart.heal', sound: 'beastHeal', after: SWALLOWS },
+  /** The night falls on the road: the lanterns are lit from its heart out, and the air gets cold. */
+  fears: { show: null, clip: null, sound: 'nightfall', beast: 'cower' },
+  /** It ends: it stretches to the light, and sings when its mouth opens. */
+  sings: { show: null, clip: null, sound: 'beastSing', beast: 'sing' },
 } as const satisfies Record<string, Act>;
 
 /** It sees another biome ahead, and gets into it. */

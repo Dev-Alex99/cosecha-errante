@@ -10,13 +10,12 @@ import {
   TICK_RATE,
   UPGRADES,
   isQuiet,
-  roomIn,
   untilNightfall,
   type RosterEntry,
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import { SAP_NEWS, alarmText, beaten, bossOf, clockText, heapsOf, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, beaten, bossOf, clockText, isLeft, offerText, sapText, storeText } from './alerts.ts';
 import type { Facing } from './facing.ts';
 import type { FeedingNews } from './feeding.ts';
 import { RAMPS } from './art/palette.ts';
@@ -30,6 +29,7 @@ import { SETS_OUT } from './known.ts';
 import type { Title } from './growth/title.ts';
 import { councilText, type Council, type Told } from './council.ts';
 import { readyText } from './doors.ts';
+import { hintUnder } from './hint.ts';
 import { Icons } from './icons.ts';
 import { teamMate } from './lobby.ts';
 import { $, mark } from './page.ts';
@@ -260,7 +260,7 @@ export class Hud {
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
     this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => $('#asleep').classList.toggle('on', v));
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
-    this.text('#hint', hint);
+    this.text('#hint', hintUnder(this.word, hint));
     this.dawns = s.leg === Leg.Return && !bossOf(s);
     const alarm = alarmText(s);
     this.text('#alarm', alarm);
@@ -281,8 +281,7 @@ export class Hud {
     });
     this.facing?.explain(this, s);
     this.feeding?.explain(this, s, me, crop, this.roster);
-    const waits = roomIn(s.stock, barn) === 0 && heapsOf(s.pickups, true) > 0;
-    this.text('#store', storeText(s.stock, barn, tight, iced, waits));
+    this.text('#store', storeText(s.stock, barn, tight, iced, isLeft(s, barn)));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));

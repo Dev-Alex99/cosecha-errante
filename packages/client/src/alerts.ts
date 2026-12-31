@@ -65,6 +65,10 @@ export const isTight = (
   harvest: number,
 ): boolean => harvest > roomIn(stock, barn) || (roomIn(stock, barn) === 0 && heapsOf(pickups, false) > 0);
 
+/** Whether what a boss left does not fit in the store. */
+export const isLeft = ({ stock, pickups }: Pick<Snapshot, 'stock' | 'pickups'>, barn: number): boolean =>
+  roomIn(stock, barn) === 0 && heapsOf(pickups, true) > 0;
+
 /** With a full store: what a boss left is in no hurry. */
 const WAITS = ' · lo que dejó el jefe espera en el suelo';
 
@@ -132,6 +136,8 @@ export function sapText({ sap, waiting }: { sap: number; waiting: number }, next
   return sap === 0 || more === undefined ? '' : `Savia ${sap}/${more}`;
 }
 
+/** It teaches, and there is no hurry to read it: see `hintUnder`. */
+export const NEST_TIP = 'Nido: ábrelo con chile o calabaza';
 /** Next to a nest by day. Stones and corn bounce off it, and nothing else on the screen would say what does not. */
 export function nestText(
   { night, enemies }: Pick<Snapshot, 'night' | 'enemies'>,
@@ -145,7 +151,7 @@ export function nestText(
     if (e.kind === EnemyKind.Nest && e.state === 'shut' && Math.hypot(e.x - at.x, e.y - at.y) < CHILI_CONE.range)
       near = true;
   if (!near) return '';
-  if (crop === Crop.Corn || stock[crop] === 0) return 'Nido: ábrelo con chile o calabaza';
+  if (crop === Crop.Corn || stock[crop] === 0) return NEST_TIP;
   return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
 }
 

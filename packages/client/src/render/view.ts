@@ -19,6 +19,7 @@ import type { Bosses } from './boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
 import type * as OnionPart from '../parts/onion.ts';
+import type * as TwilightPart from '../parts/twilight.ts';
 import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as WakingPart from '../parts/waking.ts';
@@ -106,6 +107,7 @@ export class View {
   private fury: typeof FuryPart | null = null;
   private behind: Behind | null = null;
   private crafts: typeof CraftsPart | null = null;
+  private twilight: InstanceType<typeof TwilightPart.Twilight> | null = null;
 
   /** `drawn`: all that the menu shows has arrived, but is not on the screen yet. */
   async init(host: HTMLElement, drawn: () => void): Promise<void> {
@@ -194,6 +196,9 @@ export class View {
   addOnion({ Weeping, outlines }: typeof OnionPart): void {
     this.assets.alsoPlain(outlines);
     this.cast?.addWeeping(new Weeping(this.scene));
+  }
+  addTwilight({ Twilight }: typeof TwilightPart): void {
+    this.twilight = new Twilight(this.scene);
   }
   addVigil({ Vigil }: typeof VigilPart): void {
     this.cast?.addVigil(new Vigil(this.scene));
@@ -311,10 +316,11 @@ export class View {
     const { dawns, village } = this.beast;
     const sky = skyOf(f?.b ?? null, this.scenery.last, dawns) ?? village?.rest.sky ?? this.scenery.sky;
     // The last dawn but one is a false one, and it is still night.
+    const dark = f?.b.night && !dawns ? 1 : (village?.rest.dark ?? 0);
     if (this.look) {
       lights.turnTo(this.look.dark);
       lights.begin(dt, this.look.dark, GOLDEN);
-    } else lights.begin(dt, f?.b.night && !dawns ? 1 : (village?.rest.dark ?? 0), sky);
+    } else lights.begin(dt, this.twilight?.step(dt, f, dark) ?? dark, sky);
     this.frame.width = w;
     this.frame.height = h;
     this.beast.draw(this.look?.still ? 0 : dt, f, this.seen);
@@ -347,6 +353,7 @@ export class View {
     this.sight.y = -y;
     this.sight.scale = this.scale;
     this.beast.village?.point(window, this.sight, this.below);
+    this.twilight?.draw(dt, f && f.b, this.scenery.cardAt(0), -x, -y, w, h);
     lights.end(-x, -y, w, h);
     // After the light, so that the night does not hide what there is to pick up.
     if (f) this.cast?.drawPickups(f);

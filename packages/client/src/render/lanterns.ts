@@ -9,6 +9,10 @@ const FIRST = 0.25,
 /** What each one takes to shine in full. */
 const KINDLE = 0.12;
 
+/** Which ones are lit, from the heart out. */
+const ORDER = lantern.places.toSorted((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+const turnOf = lantern.places.map((one) => ORDER.indexOf(one));
+
 /** The lanterns of the farm. At nightfall they are lit one by one, and at dawn they go out the other way round. */
 export class Lanterns {
   /** Those that the White Hunger has put out. */
@@ -28,7 +32,7 @@ export class Lanterns {
     this.stance.time = time;
     for (let i = 0; i < places.length; i++) {
       const { x, y } = places[i],
-        shining = this.dimmed.includes(i) ? 0 : Math.min(1, (lights.dark - FIRST - i * NEXT) / KINDLE);
+        shining = this.dimmed.includes(i) ? 0 : Math.min(1, (lights.dark - FIRST - turnOf[i] * NEXT) / KINDLE);
       // Each one flickers at its own time.
       this.stance.id = i;
       pose(assets, this.figures[i], shining > 0 ? clips.lit : clips.out, x, y, this.stance);

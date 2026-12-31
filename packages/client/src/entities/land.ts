@@ -69,7 +69,7 @@ export const VIGOR = play('bloom.vigor');
 interface Lantern {
   clips: Readonly<Record<'out' | 'lit', Clip>>;
   light: Light;
-  /** In the order in which they are lit, from the mouth of the beast backwards. */
+  /** From the mouth of the beast backwards. They are lit from its heart out. */
   places: readonly { x: number; y: number }[];
 }
 export const lantern: Lantern = {

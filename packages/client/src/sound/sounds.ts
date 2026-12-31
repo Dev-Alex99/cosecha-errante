@@ -197,6 +197,8 @@ export const SOUND_NAMES = [
   'lessonBud',
   'lessonWarn',
   'lessonThanks',
+  'nightfall',
+  'beastSing',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

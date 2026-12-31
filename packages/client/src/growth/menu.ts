@@ -149,7 +149,7 @@ export class MenuRoots {
     if (carved.includes(null)) return false;
     carved.forEach((word, i) =>
       // The second one starts farther in, as a branch.
-      this.put(word!, { x: x + i * high * 0.35, y: y + i * high * 1.36 }).turn(
+      this.put(word!, { x: x + i * high * 0.2, y: y + i * high * 1.36 }).turn(
         true,
         seconds(1.1),
         wait(0.35 + i * 0.25),

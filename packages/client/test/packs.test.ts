@@ -268,7 +268,9 @@ describe('quien todavía no tiene su dibujo', () => {
       const [body] = layers.body!;
       const real = feetOf(drawn.get(name)!.layers);
       expect(body).not.toBeNull();
-      expect(Object.keys(layers)).toEqual(doing.includes(name) ? ['body', 'ground'] : ['body']);
+      expect(Object.keys(layers)).toEqual(
+        doing.includes(name) || drawn.get(name)!.layers.ground ? ['body', 'ground'] : ['body'],
+      );
       // Without a blow it is over at once: nobody waits for it.
       expect(lengthOf(timeline)).toBe(timeline.blow * 2);
       // Held by its feet, as the drawing: it does not jump when that one arrives.

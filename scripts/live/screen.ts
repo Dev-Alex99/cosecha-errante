@@ -145,8 +145,8 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     const whole = { above: false, below: false, aside: false };
     expect(seen).toMatchObject(sizes.map(() => whole));
     expect(await page.$eval('#menu', (el) => el.className)).toBe('carved');
-    // Common windows show it at once.
-    expect(seen.map(({ scrolls }) => scrolls)).toEqual([true, false, true, false, false]);
+    // Without anything to look for.
+    expect(seen.map(({ scrolls }) => scrolls)).toEqual(sizes.map(() => false));
   });
 
   it('whoever only has a touch screen is told what is missing, and whoever also has a mouse is not', async ({

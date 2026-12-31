@@ -22,7 +22,7 @@ import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
 import type { Behind } from './behind.ts';
 import { Lanterns } from './lanterns.ts';
-import { gameScale, gaze, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
+import { gameScale, gaze, lastSeen, MENU_MIDDLE, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -281,7 +281,7 @@ export class View {
   private moveCamera(dt: number, f: FrameData | null, w: number, h: number, away: number): void {
     const { fx } = this.scene;
     let tx = menuCenter(w),
-      ty = 0,
+      ty: number = MENU_MIDDLE,
       follows = 7;
     if (f) {
       const { gazes } = this,

@@ -37,7 +37,9 @@ export function gaze(x: number, y: number, out: { x: number; y: number }): void 
 
 /** The menu shows the whole beast, as far to the right as it goes: on the left there are the buttons. */
 export const menuScale = (width: number, height: number): number => Math.min(width / 1180, height / 520);
-export const menuCenter = (width: number): number => ARENA_RX + HEAD + 5 - width / 2;
+export const menuCenter = (width: number): number => ARENA_RX + HEAD - 4 - width / 2;
+/** And a little under the middle, so that its shell leaves room for the name of the game. */
+export const MENU_MIDDLE = -20;
 
 /**
  * CSS pixels per unit of the world in a window of that size. A whole number of pixels of the canvas, of which there are

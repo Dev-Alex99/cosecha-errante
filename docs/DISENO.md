@@ -150,8 +150,8 @@ El viaje acaba con ella, lo guarde quien lo guarde.
 
 - **Un amanecer falso.** Cae el jefe del último bioma, sale el sol, la luz barre el caparazón y la bestia recupera la mitad de la vida que había perdido. A los 2,7 s la luz se apaga: algo se ha puesto delante. Es ella, más grande y sin aquel cuerno.
 - **Las tres fases más juntas:** anida con el 75% de su vida y se le rompe el vestido con el 45%. Avisa menos de cada embestida y encadena dos antes de clavarse.
-- **Trae el bosque consigo.** Mientras ella esté, las plantas crecen y maduran como en casa, sea cual sea el último bioma, y el caparazón se llena de flores. **Con el falso amanecer brotan todos los bancales vacíos,** y lo que nace está maduro cuando ella llega: lo que el jefe anterior haya hecho con la granja no decide el final. Así el final no depende de en qué bioma se llegue.
-- **Tiene más paciencia:** come y anida 55 s más de lo que dura una noche, porque aquí no hay otra después.
+- **Trae el bosque consigo.** Mientras ella esté, las plantas crecen y maduran como en casa, sea cual sea el último bioma, y el caparazón se llena de flores. **Con el falso amanecer brotan todos los bancales vacíos,** y lo sembrado crece tal como se sembró: lo que el jefe anterior haya hecho con la granja no decide el final. Lo más cercano al corazón está maduro cuando ella llega, y lo demás va detrás, para que nadie se encuentre con todo a punto de despertar a la vez. Así el final no depende de en qué bioma se llegue.
+- **Tiene más paciencia:** come y anida 55 s más de lo que dura una noche, porque aquí no hay otra después. **Cuando la pierde, ruge, se enrojece y tiembla,** y desde entonces cada mordisco es peor que el anterior: lo dice también el reloj.
 - **El jefe de antes viene con entre el 50 y el 60% de su vida,** porque son dos en la misma noche. Si el tercer bioma es el bosque, ella no viene dos veces: solo la que vuelve.
 - **Aquí sí muere,** y no se escribe nada encima mientras la luz le sale de dentro.
 

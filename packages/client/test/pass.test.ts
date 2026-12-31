@@ -7,6 +7,7 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  LAST_REIGN,
   Leg,
   NIGHT_TICKS,
   Phase,
@@ -20,7 +21,7 @@ import {
 } from '@ce/shared';
 import type { ClipArt } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
-import { bossTip } from '../src/alerts.ts';
+import { bossTip, clockText } from '../src/alerts.ts';
 import { changesBetween as changesOf, type Change } from '../src/changes.ts';
 import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
 import { skyOf } from '../src/entities/pass.ts';
@@ -238,6 +239,21 @@ it('cuando la noche debería acabar y la Reina sigue en pie, se dice una vez que
   expect(newsOf(changesBetween(before, after))).toEqual([ENEMY_CARDS[EnemyKind.NestQueen].words!.rages[0]]);
   expect(newsOf(changesBetween(after, after))).toEqual([]);
   expect(newsOf(changesBetween(at45(NIGHT_TICKS - 30, false), at45(NIGHT_TICKS, false)))).toEqual([]);
+});
+
+it('cuando la que vuelve pierde la paciencia ruge, y desde entonces lo dice el reloj', () => {
+  const at = (overtime: number): Snapshot =>
+    see(
+      { leg: Leg.Return, stretch: 2, night: true, clock: NIGHT_TICKS, overtime },
+      (w) => void w.spawnEnemy(EnemyKind.LastQueen, 60, 0),
+    );
+  const [before, after] = [at(LAST_REIGN.patience - 1), at(LAST_REIGN.patience)];
+  const { rages, roars } = ENEMY_CARDS[EnemyKind.LastQueen].words!;
+  expect(passing(before, after)).toEqual([{ act: roars, x: 60, y: 0, a: 0, news: rages }]);
+  expect(passing(after, after)).toEqual([]);
+  const text = (s: Snapshot): string => clockText(s, Math.ceil(((1 - s.clock) * NIGHT_TICKS) / TICK_RATE), true);
+  expect(text(before)).toBe('Última noche · amanece cuando caiga la Reina');
+  expect(text(after)).toBe('Última noche · ¡la Reina muerde cada vez más fuerte!');
 });
 
 describe('el amanecer con el que se gana', () => {

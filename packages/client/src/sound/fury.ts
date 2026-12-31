@@ -119,6 +119,24 @@ export const OF_HER_FURY = {
   queenAim: aims(1),
   /** The last one gives less time. */
   queenAimAgain: aims(0.8),
+  /** She has no patience left: the lowest scream she has, which does not end until it breaks. */
+  queenRages: {
+    ...HERS,
+    gain: 0,
+    seconds: 2,
+    pitch: 0,
+    priority: 5,
+    distance: null,
+    ducks: 'hard',
+    write(pen) {
+      const { tone, hiss } = pen;
+      scream(pen, 210, 640, 0.5, 0.18);
+      scream(pen, 640, 560, 0.7, 0.2, 0.48);
+      scream(pen, 560, 170, 0.75, 0.16, 1.16);
+      hiss(900, 1.7, 0.5, 2400, 0.1);
+      tone('sine', 95, 40, 1.6, 0.8, 0.2);
+    },
+  },
   /** Something very big goes by very close. */
   queenCharge: {
     ...HERS,

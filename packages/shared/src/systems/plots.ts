@@ -3,6 +3,7 @@ import { CROPS } from '../content/index.ts';
 import { Deed, Ev, type Player, type Plot } from '../entities.ts';
 import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
 import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
+import { hypot } from '../hypot.ts';
 import { feel } from './beast.ts';
 import type { World } from '../world.ts';
 
@@ -73,16 +74,25 @@ function wakeUp(w: World, i: number): void {
   w.emit(Ev.Awaken, x, y, plot.crop);
 }
 
+/** From the closest to the heart to the furthest. */
+const OUTWARDS = PLOTS.map((_, i) => i).toSorted(
+  (a, b) => hypot(PLOTS[a].x, PLOTS[a].y) - hypot(PLOTS[b].x, PLOTS[b].y),
+);
+
 /**
- * The forest that the Queen brings with her: something grows in every plot, as far as it needs to be ripe when she comes.
- * What the boss before her did to the farm is not what decides the end of the journey.
+ * The forest that the Queen brings with her: something grows in every plot, and what the boss before her did to the farm is
+ * not what decides the end of the journey. The closest to the heart are ripe when she comes and the rest follow, so that
+ * nobody has all of them about to wake up at once.
  */
 export function sprout(w: World): void {
-  for (const plot of w.plots) {
-    if (plot.stage > Stage.Growing) continue;
-    if (plot.stage < Stage.Growing)
-      Object.assign(plot, emptyPlot(), { stage: Stage.Growing, crop: Math.floor(w.random() * CROPS.length) });
-    plot.t = Math.max(plot.t, CROPS[plot.crop].grow - LAST_NIGHT.sprouts);
+  let wait = LAST_NIGHT.sprouts;
+  for (const i of OUTWARDS) {
+    const plot = w.plots[i];
+    if (!plot || plot.stage > Stage.Growing) continue;
+    if (plot.stage === Stage.Empty) Object.assign(plot, emptyPlot(), { crop: Math.floor(w.random() * CROPS.length) });
+    plot.t = Math.max(plot.stage === Stage.Growing ? plot.t : 0, CROPS[plot.crop].grow - wait);
+    plot.stage = Stage.Growing;
+    wait += LAST_NIGHT.follows / Math.max(1, w.activePlayers());
   }
 }
 

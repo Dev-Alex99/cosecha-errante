@@ -99,5 +99,7 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
 /** The night should be over and is not. What a boss does is explained by `bossTip`. */
 function ofBoss(a: Snapshot, b: Snapshot, all: Change[]): void {
   const now = bossOf(b);
-  if (now && a.clock < 1 && b.clock === 1) all.push({ ...change(UNSEEN), news: ENEMY_CARDS[now.kind].words?.rages });
+  if (!now || a.clock === 1 || b.clock < 1) return;
+  const { roars = UNSEEN, rages } = ENEMY_CARDS[now.kind].words ?? {};
+  all.push({ act: roars, x: now.x, y: now.y, a: 0, news: rages });
 }

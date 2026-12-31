@@ -37,7 +37,7 @@ export class Live {
   readonly server: GameServer;
   context!: BrowserContext;
   page!: Page;
-  private readonly browser: Browser;
+  readonly browser: Browser;
   private readonly stopClock = startClock(() => this.manager.step());
   private readonly friends: WebSocket[] = [];
   private readonly wires = new Set<{ near: Socket; far: Socket; mute: boolean }>();
@@ -255,6 +255,16 @@ export const noticeOf = (page: Page): Promise<string> =>
     const el = document.querySelector('#notice');
     return el?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent : '';
   });
+
+/** As `hurry`, for the code that arrives apart. What was already waiting ends its wait. */
+export async function hurryParts(page: Page): Promise<void> {
+  await page.evaluate(
+    (rests) => {
+      for (const later of window.__ce!.parts!) (later as { rests: readonly number[] }).rests = rests;
+    },
+    RETRIES.map((ms) => ms / 20),
+  );
+}
 
 /** Until the game answers to the player. */
 export async function loaded(page: Page): Promise<void> {

@@ -1,7 +1,7 @@
 /** What to wait before asking again for what did not arrive, in ms. After the last one it is given up. */
 export const RETRIES = [2000, 8000] as const;
 /** What a file may take, in ms: over a slow network, much less than this. After it, it counts as one that failed. */
-const PATIENCE = 20_000;
+export const PATIENCE = 20_000;
 
 export interface Asking {
   signal?: AbortSignal;
@@ -24,8 +24,8 @@ interface Missing {
   failures: number;
   /** It came wrong some time. */
   again: boolean;
-  /** Its wait is not over. */
-  resting: boolean;
+  /** What ends its wait, while it is not over. */
+  rest: ReturnType<typeof setTimeout> | null;
 }
 
 /**
@@ -48,7 +48,7 @@ export class Later<T extends string> {
 
   /** `patience`: what one may take, in ms. After it, it counts as one that failed. */
   constructor(names: readonly T[], bring: (name: T, how: Asking) => Promise<void>, patience = PATIENCE) {
-    this.missing = new Map(names.map((name) => [name, { failures: 0, again: false, resting: false }]));
+    this.missing = new Map(names.map((name) => [name, { failures: 0, again: false, rest: null }]));
     this.wanted = names;
     this.bring = bring;
     this.patience = patience;
@@ -71,6 +71,20 @@ export class Later<T extends string> {
     return this.want(names);
   }
 
+  /** Whether there is nothing left to bring. */
+  get isDone(): boolean {
+    return this.missing.size === 0;
+  }
+
+  /** As `load`, for somebody who cannot go on without it: nothing waits before it is asked for again. */
+  hurry(): Promise<void> {
+    for (const one of this.missing.values()) {
+      if (one.rest !== null) clearTimeout(one.rest);
+      one.rest = null;
+    }
+    return this.load();
+  }
+
   /** What is wanted, has not arrived and has not been given up. First, what has failed the least. */
   private left(): [T, Missing][] {
     return this.wanted
@@ -83,7 +97,7 @@ export class Later<T extends string> {
 
   private async run(): Promise<void> {
     for (let left = this.left(); left.length > 0; left = this.left()) {
-      const next = left.find(([, { resting }]) => !resting);
+      const next = left.find(([, { rest }]) => rest === null);
       if (next) await this.attempt(...next);
       else await new Promise<void>((resolve) => (this.wake = resolve));
     }
@@ -99,9 +113,8 @@ export class Later<T extends string> {
       one.again = true;
       const wait = this.rests[one.failures++];
       if (wait !== undefined) {
-        one.resting = true;
-        setTimeout(() => {
-          one.resting = false;
+        one.rest = setTimeout(() => {
+          one.rest = null;
           this.wake();
         }, wait);
       } else if (cause instanceof Gone && !this.told) {

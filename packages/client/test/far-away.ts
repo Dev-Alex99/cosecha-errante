@@ -17,6 +17,7 @@ import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
 import type { Link } from '../src/net.ts';
 import type { FrameData } from '../src/render/moment.ts';
+import type { Cast } from '../src/render/cast.ts';
 import type { View } from '../src/render/view.ts';
 
 /** What the network takes each way, in ticks: 200 ms, so that there are always inputs without an answer. */
@@ -94,7 +95,13 @@ export function farAway({ mates = 0 } = {}) {
     begin() {},
     hand() {},
   };
-  const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
+  const game = new Game(
+    link,
+    view as unknown as View,
+    view as unknown as Cast,
+    hud as unknown as Hud,
+    controls as unknown as Controls,
+  );
   /** Where each input left the body on the server. */
   const reached = new Map<number, Spot>();
   const { world } = host;

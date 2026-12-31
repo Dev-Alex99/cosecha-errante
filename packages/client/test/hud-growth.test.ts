@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { BEAST, Crop, EnemyKind, Leg, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
-import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
 import { growAll } from '../src/growth/living.ts';
 import { Title } from '../src/growth/title.ts';
-import { Hud } from '../src/hud.ts';
+import { hudOn } from './interface.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 
@@ -123,7 +122,7 @@ afterEach(() => {
 
 /** `letters`: whether the large ones have arrived. */
 function table(letters = true) {
-  const hud = new Hud({ image: () => ({ width: 8, height: 8 }) } as unknown as Assets);
+  const hud = hudOn();
   if (letters) hud.title = new Title(at('#title') as unknown as HTMLElement);
   const w = new World(1);
   w.addPlayer(0);

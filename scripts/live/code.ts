@@ -6,7 +6,7 @@ import { BEAST, Crop, DAY_TICKS, Leg, Stage } from '../../packages/shared/src/in
 import type { Later } from '../../packages/client/src/download.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live } from '../ver/live.ts';
+import { Live, hurryParts } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The code that arrives once the menu is seen, over a network that does not bring it as it should. */
@@ -21,18 +21,21 @@ afterAll(() => opened.close());
 const PARTS = readdirSync(resolve(import.meta.dirname, '../../packages/client/src/parts'))
   .map((file) => file.replace(/\.ts$/, ''))
   .toSorted();
+/** Nothing else arrives until this one has: what the others give is for whoever plays. */
+const FIRST = 'play';
 const FILE = /\/assets\/(\w+)-[^/]*\.js(\?\d+)?$/;
 const NEWER = 'Hay una versión nueva del juego';
 
 interface Road {
   live: Live;
-  /** The parts that the page has fetched, in order. What the browser itself asks for afterwards does not count. */
+  /** The parts that have been asked for through the network, in order. */
   asked: string[];
   /** The parts whose code is working. */
   here: () => Promise<string[]>;
   errors: unknown[];
-  /** Opens the menu. `meet` says what happens with each time that a part is asked for, by anybody. */
-  open: (meet: (name: string, request: HTTPRequest) => void) => Promise<void>;
+  /** Opens the menu. `meet` says what happens with each time that a part is asked for, by anybody.
+   * `impatient`: the page gives up soon on what does not answer. */
+  open: (meet: (name: string, request: HTTPRequest) => void, impatient?: boolean) => Promise<void>;
   /** All of them have arrived or were given up. */
   settled: () => Promise<unknown>;
 }
@@ -47,44 +50,53 @@ const it = test.extend<{ road: Road }>({
       live,
       asked,
       errors,
-      open: (meet) =>
-        live.open(async (page) => {
+      async open(meet, impatient = false) {
+        await live.open(async (page) => {
+          /** What the browser already has: it gives it again without the network. */
+          const had = new Set<string>();
+          page.on('response', (response) => response.ok() && had.add(response.url()));
           page.on('pageerror', (error) => errors.push(error));
           await page.setRequestInterception(true);
           page.on('request', (request) => {
             const name = FILE.exec(request.url())?.[1];
-            if (!name || !PARTS.includes(name)) {
+            if (!name || !PARTS.includes(name) || had.has(request.url())) {
               void request.continue();
               return;
             }
-            if (request.resourceType() === 'fetch') asked.push(name);
+            // Of the first one there are two files, and they are asked for together.
+            if (name !== FIRST || asked.at(-1) !== FIRST) asked.push(name);
             meet(name, request);
           });
-          // Nobody waits here for what the game waits: see `hurry`.
-          await page.evaluateOnNewDocument(() => {
-            const give = AbortSignal.timeout.bind(AbortSignal),
-              wait = window.setTimeout.bind(window);
-            AbortSignal.timeout = (ms) => give(ms / 20);
-            window.setTimeout = ((what: () => void, ms = 0) =>
-              wait(what, ms === 2000 || ms === 8000 ? ms / 20 : ms)) as typeof window.setTimeout;
-          });
-        }, true),
+          // Only for what never arrives. On a slow machine, what does arrive takes longer than this.
+          if (impatient)
+            await page.evaluateOnNewDocument(() => {
+              const give = AbortSignal.timeout.bind(AbortSignal);
+              AbortSignal.timeout = (ms) => give(ms / 20);
+            });
+        }, true);
+        // The rest of the parts are not asked for until the first one is here.
+        await live.page.waitForFunction(() => window.__ce!.parts!.length > 2);
+        await hurryParts(live.page);
+      },
       here: () =>
         live.page.evaluate(() => {
-          const { view, sound } = window.__ce!;
+          const { view, sound, parts } = window.__ce!;
           const game = view as unknown as View;
           const all = {
             // Whoever makes its sounds must have come too.
             boss: sound?.library.sounds.queenClimb,
             lands: game.countries,
             letters: document.querySelector('#cards .bloom'),
-            pass: game['beast'].pass,
+            pass: game.beast.pass,
+            play: game.cast,
+            solo: (parts as Later<string>[])[1].isDone,
             sound: sound as object | null,
-            waking: game['farm'].waking,
+            waking: game.cast?.['farm'].waking,
           };
           return Object.entries(all).flatMap(([name, one]) => (one ? [name] : []));
         }),
-      settled: () => live.page.waitForFunction(() => !(window.__ce!.parts as unknown as Later<string>)['running']),
+      settled: () =>
+        live.page.waitForFunction(() => (window.__ce!.parts as Later<string>[]).every((later) => !later['running'])),
     });
   },
 });
@@ -106,7 +118,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
   it('that never come hold nobody: neither the menu, nor the game, nor the other parts', async ({ expect, road }) => {
     const { live, asked, here, errors, open } = road;
     // Neither yes nor no.
-    await open((name, request) => void (name === 'lands' || request.continue()));
+    await open((name, request) => void (name === 'lands' || request.continue()), true);
     const { world } = await live.play(0);
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 30);
@@ -117,7 +129,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
 
   it('are nowhere at all, and the game goes on without them', async ({ expect, road }) => {
     const { live, here, errors, open, settled } = road;
-    await open((_, request) => void request.respond({ status: 503 }));
+    await open((name, request) => void (name === FIRST ? request.continue() : request.respond({ status: 503 })));
     const { world } = await live.play(0);
     await live.page.keyboard.press('KeyM');
     await settled();
@@ -128,7 +140,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(live.tick).toBeGreaterThan(tick + 60);
     // The banner says what the large letters would.
     await expect.poll(() => live.page.$eval('#banner', (el) => el.textContent)).toMatch(/amanece/i);
-    expect(await here()).toEqual([]);
+    expect(await here()).toEqual([FIRST]);
     expect(errors).toEqual([]);
   });
 

@@ -1,0 +1,208 @@
+import type { HTTPRequest, Page } from 'puppeteer-core';
+import { afterAll, beforeAll, describe, test } from 'vitest';
+import type { Later } from '../../packages/client/src/download.ts';
+import type { OpenBrowser } from '../ver/browser.ts';
+import { Live, hurryParts, loaded } from '../ver/live.ts';
+import { sharedBrowser, sharedClient } from '../ver/shared.ts';
+
+/** What is needed to play arrives after the menu: whoever is faster than the network, or has a bad one, gets in too. */
+
+let opened: OpenBrowser, dist: string;
+beforeAll(async () => {
+  dist = await sharedClient();
+  opened = await sharedBrowser();
+}, 60_000);
+afterAll(() => opened.close());
+
+type Fate = 'arrives' | 'waits' | 'fails' | 'gone';
+interface Door {
+  live: Live;
+  /** What happens from now on with the code of a game, and with whatever was waiting. The rest of the files arrive. */
+  code: (fate: Fate) => void;
+  open: (fate: Fate) => Promise<Page>;
+  /** What the menu says, whether its buttons can be pressed and what is written in it. */
+  menu: () => Promise<{ status: string; error: string; free: boolean; name: string; room: string }>;
+}
+
+const it = test.extend<{ door: Door }>({
+  door: async ({ onTestFinished }, use) => {
+    const live = new Live(opened.browser, dist);
+    onTestFinished(() => live.close());
+    let now: Fate = 'arrives';
+    const waiting: HTTPRequest[] = [];
+    const meet = (request: HTTPRequest): void => {
+      if (now === 'waits') waiting.push(request);
+      else if (now === 'arrives') void request.continue();
+      else void request.respond({ status: now === 'gone' ? 404 : 503 });
+    };
+    const code = (fate: Fate): void => {
+      now = fate;
+      for (const request of waiting.splice(0)) meet(request);
+    };
+    await use({
+      live,
+      code,
+      async open(fate) {
+        now = fate;
+        await live.open(async (page) => {
+          await page.setRequestInterception(true);
+          page.on('request', (request) => {
+            if (/\/assets\/(play|solo)-/.test(request.url())) meet(request);
+            else void request.continue();
+          });
+        }, true);
+        return live.page;
+      },
+      menu: () =>
+        live.page.evaluate(() => {
+          const text = (id: string) => document.querySelector(id)!.textContent;
+          const written = (id: string) => document.querySelector<HTMLInputElement>(id)!.value;
+          const { disabled } = document.querySelector<HTMLButtonElement>('#create')!;
+          return {
+            status: text('#status'),
+            error: text('#error'),
+            free: !disabled,
+            name: written('#name'),
+            room: written('#code'),
+          };
+        }),
+    });
+  },
+});
+
+/** Reloads, and does not wait for all the code: the address of a room does not say so. */
+async function again(page: Page): Promise<void> {
+  await page.evaluate(() => history.replaceState(null, '', '#partes'));
+  await page.reload();
+  await opens(page);
+}
+
+async function opens(page: Page): Promise<void> {
+  await loaded(page);
+  await hurryParts(page);
+}
+
+const LOADS = 'Cargando la partida…';
+const RETURNS = 'Volviendo a tu partida…';
+/** Somebody's room, to go into. */
+async function roomOf({ live }: Door): Promise<string> {
+  const { page } = live;
+  await page.click('#create');
+  await page.waitForSelector('#lobby[open]');
+  return new URL(page.url()).searchParams.get('sala')!;
+}
+const inLobby = (page: Page) => page.waitForSelector('#lobby[open]');
+const playersOf = ({ live }: Door, code: string): number => live.manager.rooms.get(code)!.host.world.players.size;
+
+describe.concurrent('entering before the code of a game has arrived', { timeout: 60_000 }, () => {
+  it.for(['#create', '#solo'])('%s answers at once and starts by itself', async (button, { expect, door }) => {
+    const page = await door.open('waits');
+    await page.type('#name', 'Ana');
+    await page.click(button);
+    expect(await door.menu()).toEqual({ status: LOADS, error: '', free: false, name: 'Ana', room: '' });
+    door.code('arrives');
+    await inLobby(page);
+    expect(await page.$eval('#team', (el) => el.textContent)).toContain('Ana');
+    expect((await door.menu()).status).toBe('');
+  });
+
+  it('from a link to a room: if it fails it says so, keeps what was written, and the next try gets in', async ({
+    expect,
+    door,
+  }) => {
+    const { live } = door;
+    await door.open('arrives');
+    const code = await roomOf(door);
+    // Another one, who has only the link.
+    const context = await live.browser.createBrowserContext();
+    try {
+      const page = await context.newPage();
+      await page.setRequestInterception(true);
+      let now: Fate = 'fails';
+      const waiting: HTTPRequest[] = [];
+      page.on('request', (request) => {
+        if (now === 'arrives' || !/\/assets\/play-/.test(request.url())) void request.continue();
+        else if (now === 'waits') waiting.push(request);
+        else void request.respond({ status: 503 });
+      });
+      await page.goto(`${live.page.url()}#partes`);
+      await opens(page);
+      const read = (id: string) => page.$eval(id, (el) => (el as HTMLInputElement).value);
+      await page.type('#name', 'Bea');
+      // It does not fail before anybody has read that it was on its way.
+      now = 'waits';
+      await page.click('#join');
+      expect(await page.$eval('#status', (el) => el.textContent)).toBe(LOADS);
+      now = 'fails';
+      for (const request of waiting) void request.respond({ status: 503 });
+      await page.waitForFunction(() => document.querySelector('#error')!.textContent !== '', { timeout: 30_000 });
+      expect(await page.$eval('#error', (el) => el.textContent)).toMatch(/^No se pudo cargar .* prueba otra vez\.$/);
+      expect([await read('#name'), await read('#code')]).toEqual(['Bea', code]);
+      now = 'arrives';
+      await page.click('#join');
+      await inLobby(page);
+      expect(playersOf(door, code)).toBe(2);
+    } finally {
+      await context.close();
+    }
+  });
+
+  it('reloading in the middle of a game goes back to the same seat, also if it took a while', async ({
+    expect,
+    door,
+  }) => {
+    const page = await door.open('arrives');
+    const { code, world } = await door.live.play(0);
+    door.code('waits');
+    await again(page);
+    // Whoever does not want to wait can start something else.
+    expect(await door.menu()).toMatchObject({ status: RETURNS, error: '', free: true, room: code });
+    const { tick } = world;
+    door.code('arrives');
+    await expect.poll(door.live.tick).toBeGreaterThan(tick);
+    expect(playersOf(door, code)).toBe(1);
+  });
+
+  it('reloading without a network says how to go back, and the seat is still there', async ({ expect, door }) => {
+    const page = await door.open('arrives');
+    const { code } = await door.live.play(0);
+    door.code('fails');
+    await again(page);
+    await page.waitForFunction(() => document.querySelector('#error')!.textContent !== '', { timeout: 30_000 });
+    expect((await door.menu()).error).toMatch(/recarga la página para volver/);
+    door.code('arrives');
+    await page.reload();
+    await expect.poll(door.live.tick).toBeGreaterThan(0);
+    expect(playersOf(door, code)).toBe(1);
+  });
+
+  it('whoever changes their mind while they go back gets only what they asked for last', async ({ expect, door }) => {
+    const page = await door.open('arrives');
+    const { code } = await door.live.play(0);
+    door.code('waits');
+    await again(page);
+    await page.click('#solo');
+    door.code('arrives');
+    await inLobby(page);
+    expect(await page.$eval('#lobbyTitle', (el) => el.textContent)).toBe('Jugar solo');
+    expect([...door.live.manager.rooms.keys()]).toEqual([code]);
+  });
+
+  it('in a version that the server no longer has, it asks to reload', async ({ expect, door }) => {
+    const page = await door.open('gone');
+    await opens(page);
+    await page.click('#create');
+    await page.waitForFunction(() => document.querySelector('#error')!.textContent !== '', { timeout: 30_000 });
+    expect((await door.menu()).error).toBe('Hay una versión nueva del juego. Recarga la página.');
+  });
+
+  it('alone, the menu is enough: from then on it works without a network', async ({ expect, door }) => {
+    const page = await door.open('arrives');
+    await page.waitForFunction(() => (window.__ce!.parts as Later<string>[]).slice(0, 2).every((one) => one.isDone));
+    await page.setOfflineMode(true);
+    await page.click('#solo');
+    await inLobby(page);
+    await page.click('#go');
+    await expect.poll(door.live.tick).toBeGreaterThan(30);
+  });
+});

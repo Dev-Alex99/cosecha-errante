@@ -15,6 +15,7 @@ import {
 } from '@ce/shared';
 import type { ClipName } from '../src/art/atlas.ts';
 import { Farm } from '../src/render/farm.ts';
+import { soilsOf } from '../src/render/soils.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { Waking } from '../src/render/waking.ts';
@@ -52,7 +53,7 @@ export function watch({ calm = false } = {}) {
     calm,
     time: 50,
   } as unknown as Scene;
-  const farm = new Farm(scene, { tread() {}, cardAt: () => undefined });
+  const farm = new Farm(scene, { tread() {}, cardAt: () => undefined }, soilsOf(scene));
   const waking = new Waking(scene);
   farm.surround(waking);
   const all = function* (from: Container): Generator<Sprite> {

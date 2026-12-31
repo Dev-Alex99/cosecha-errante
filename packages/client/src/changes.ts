@@ -22,7 +22,7 @@ import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/
 import { assaultText, climbers, pass, passedBetween, sideOf, type News } from './entities/pass.ts';
 import { COMINGS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
-import type { View } from './render/view.ts';
+import type { Cast } from './render/cast.ts';
 
 /** Something that no event tells, but that can be known by comparing what the server says with what it said before. */
 export interface Change {
@@ -105,11 +105,11 @@ function beds(a: Snapshot, b: Snapshot, all: Change[]): void {
 export class BedNews {
   private openedAt = -Infinity;
 
-  tell(view: Pick<View, 'bedsOpen'>, hud: Hud, change: Pick<Change, 'beds' | 'news' | 'tip'>, tick: number): void {
+  tell(cast: Pick<Cast, 'bedsOpen'>, hud: Hud, change: Pick<Change, 'beds' | 'news' | 'tip'>, tick: number): void {
     const { beds, news, tip } = change;
     if (beds !== undefined) {
       this.openedAt = tick;
-      view.bedsOpen(beds);
+      cast.bedsOpen(beds);
       hud.unsay(BED_NEWS);
       hud.unsay(EXTRA_BED_NEWS);
       hud.unsay(CONTENT_NEWS);

@@ -33,14 +33,16 @@ export function codeParts(): Plugin {
       );
       for (const id of this.getModuleIds()) {
         if (!id.startsWith(folder)) continue;
+        const part = basename(id, '.ts');
         const chunk = Object.values(bundle).find((one) => isChunk(one) && one.facadeModuleId === id);
         for (const named of this.getModuleInfo(id)?.importedIds ?? []) {
           const where = home.get(named);
-          if (!where || where === chunk) continue;
+          // In a file of its own, or in the group of vite.config.ts with its name.
+          if (!where || where === chunk || where.name === part) continue;
           const users = (this.getModuleInfo(named)?.importers ?? []).filter((user) => home.get(user) === where);
           const show = (path: string): string => relative(root, path);
           this.error(
-            `${show(named)} belongs to the part "${basename(id, '.ts')}", but it arrives with "${where.name}" because of ` +
+            `${show(named)} belongs to the part "${part}", but it arrives with "${where.name}" because of ` +
               `${users.map(show).join(', ') || 'another part'}. Import only its types there, or take it out of ${show(id)}.`,
           );
         }

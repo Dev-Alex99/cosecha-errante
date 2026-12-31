@@ -51,9 +51,21 @@ export const BUDGETS = {
   leakedNodes: { label: 'nodos del DOM que quedan', unit: '', max: 0, ci: 0 },
   leakedSprites: { label: 'sprites que quedan', unit: '', max: 5, ci: 5 },
 
-  /** What the menu waits for. From #171: whatever a game can start without goes in a part of its own. */
-  code: { label: 'código, estilos y fuente', unit: 'kB', max: 160, ci: 160 },
+  /**
+   * What the menu waits for. From #190, when what only a game needs left it at 127: with 140 there is room for what the
+   * menu itself may still show, and not for something of a game to come back without anybody noticing.
+   */
+  code: { label: 'código, estilos y fuente del menú', unit: 'kB', max: 140, ci: 140 },
+  /**
+   * What nobody plays without: the menu and the part `play`, together, so that moving something from one to the other does
+   * not hide that whoever plays waits more. From #190: it was 158, and the journey in stages and the village have to fit.
+   * Before the code came in parts (#171) it was going to be 200.
+   */
+  playable: { label: 'código hasta poder jugar', unit: 'kB', max: 170, ci: 170 },
   /** From #171. Each file of `src/parts/`, by its name, and what paints the biomes apart, which comes with the first one. */
+  'part:play': { label: 'código de la partida', unit: 'kB', max: 40, ci: 40 },
+  /** Only whoever plays alone waits for it. */
+  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 8, ci: 8 },
   'part:sound': { label: 'código del sonido', unit: 'kB', max: 14, ci: 14 },
   'part:letters': { label: 'código de las letras y las flores', unit: 'kB', max: 3, ci: 3 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },

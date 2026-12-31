@@ -1,4 +1,4 @@
-import { $, mark } from './hud.ts';
+import { $, mark } from './page.ts';
 import { isKey } from './input.ts';
 
 export interface PauseParts {

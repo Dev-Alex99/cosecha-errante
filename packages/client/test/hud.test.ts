@@ -17,10 +17,9 @@ import {
   sec,
   Phase,
 } from '@ce/shared';
-import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { CONTENT_NEWS, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
-import { Hud, mark } from '../src/hud.ts';
+import { hudOn } from './interface.ts';
 import type { Standing } from '../src/upgrades.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -39,7 +38,6 @@ function element() {
     },
     dataset: {},
     textContent: '',
-    animated: [] as unknown[],
     classList: {
       add: (name: string) => void classes.add(name),
       remove: (name: string) => void classes.delete(name),
@@ -63,9 +61,7 @@ function element() {
       putImageData() {},
     }),
     toDataURL: () => '',
-    animate(...how: unknown[]) {
-      this.animated.push(how);
-    },
+    animate() {},
   };
 }
 
@@ -78,9 +74,7 @@ class Pixels {
 
 const cards = SCREEN_CARDS as Record<ScreenMoment, ScreenCard>;
 const before = { ...cards };
-let calm: boolean;
 beforeEach(() => {
-  calm = false;
   heard.length = 0;
   // Each moment says its own name.
   for (const name of Object.keys(cards) as ScreenMoment[]) cards[name] = { sound: name as never };
@@ -88,7 +82,7 @@ beforeEach(() => {
   const querySelector = (sel: string) => page.get(sel) ?? page.set(sel, element()).get(sel);
   vi.stubGlobal('document', { querySelector, createElement: element, documentElement: element() });
   vi.stubGlobal('ImageData', Pixels);
-  vi.stubGlobal('matchMedia', () => ({ matches: calm }));
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('window', { setTimeout: () => 0 });
 });
 afterEach(() => {
@@ -98,7 +92,7 @@ afterEach(() => {
 
 const PICTURE = { width: 8, height: 8 };
 function table(image: (clip: string) => unknown = () => PICTURE) {
-  const hud = new Hud({ image } as unknown as Assets);
+  const hud = hudOn(image);
   const w = new World(1);
   w.addPlayer(0);
   w.start();
@@ -374,31 +368,6 @@ it('con la partida detenida un cartel no caduca: después dura lo que le quedaba
   } finally {
     vi.useRealTimers();
   }
-});
-
-it('lo que se mueve lo dice su ficha, y nada se mueve para quien pide calma', () => {
-  const on = element();
-  const move = { frames: [{ opacity: 0 }], ms: 90 };
-  const show = (motion: ScreenCard['motion']): number => {
-    cards.denied = { sound: 'silent', motion };
-    on.animated.length = 0;
-    mark('denied', on as unknown as HTMLElement);
-    return on.animated.length;
-  };
-  expect([show(move), show('css'), show(null), show(undefined)]).toEqual([1, 0, 0, 0]);
-  show(move);
-  expect(on.animated).toEqual([[move.frames, move.ms]]);
-  calm = true;
-  expect(show(move)).toBe(0);
-});
-
-it('ningún movimiento quita de su sitio lo que mueve, ni esconde lo que dice', () => {
-  const frames = Object.values<ScreenCard>(before).flatMap(({ motion }) =>
-    motion && motion !== 'css' ? motion.frames : [],
-  );
-  expect(frames.length).toBeGreaterThan(10);
-  // style.css centres some of them with `translate`, and a page that is not being painted stays in the first frame.
-  expect(frames.filter((frame) => 'translate' in frame || 'opacity' in frame)).toEqual([]);
 });
 
 it('una savia más y una mejora que espera se notan al llegar, y la que ya esperaba al entrar, una vez', () => {

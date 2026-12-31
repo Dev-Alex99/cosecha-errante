@@ -31,7 +31,16 @@ export default defineConfig(({ mode }) => {
         // file, nobody would ever end.
         output: {
           codeSplitting: {
-            groups: [{ name: 'game', tags: ['$initial'], test: (id) => !/\/(index\.html|src\/main\.ts)$/.test(id) }],
+            groups: [
+              {
+                name: 'game',
+                tags: ['$initial'],
+                test: (id) => !/\/(index\.html|src\/main\.ts)$/.test(id),
+                priority: 1,
+              },
+              // With all that it uses, also what another part uses too: that one comes after it.
+              { name: 'play', test: /\/src\/parts\/play\.ts$/ },
+            ],
           },
         },
       },

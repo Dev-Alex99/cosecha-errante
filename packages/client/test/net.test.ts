@@ -9,7 +9,9 @@ import {
   type GameHost,
   type ServerMessage,
 } from '@ce/shared';
-import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from '../src/net.ts';
+import { RemoteLink, gamesUrl, type Link } from '../src/net.ts';
+import { savedSeat } from '../src/seat.ts';
+import { LocalLink } from '../src/solo.ts';
 
 /** The browser's socket, handled by the test. `closed` only says that the client gave up on it. */
 class Socket {

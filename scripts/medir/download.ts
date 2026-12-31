@@ -139,6 +139,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const later = [...LATER, ...BIOME_PACKS].map((name) => ({ name, size: packs.get(name)! }));
     return {
       code: { value: code },
+      playable: { value: code + (parts.get('part:play') ?? NaN) },
       ...Object.fromEntries(PART_NAMES.map((name) => [name, { value: parts.get(name) ?? NaN }])),
       art: { value: art },
       pack: {

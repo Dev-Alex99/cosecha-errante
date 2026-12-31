@@ -1,10 +1,7 @@
 import {
-  AWAKENED_MULT,
   BEAST,
   Difficulty,
-  LOOT_CHANCE,
   MAX_ENEMIES,
-  NIGHT_TICKS,
   PICKUP,
   PLAYER,
   PLOTS_OPEN,
@@ -18,7 +15,6 @@ import {
   Biome,
   CROPS,
   ENEMIES,
-  LOOT,
   armourOf,
   canBeHit,
   type BiomeId,
@@ -44,7 +40,6 @@ import {
   type Plot,
   type Projectile,
 } from './entities.ts';
-import { isGrown } from './farm.ts';
 import { isStop } from './journey.ts';
 import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
@@ -59,7 +54,7 @@ import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
-import { gainSap, offerUpgrade } from './systems/sap.ts';
+import { offerUpgrade } from './systems/sap.ts';
 import { isSunrise, stepStop } from './systems/stretches.ts';
 import { stepSunrise } from './systems/sunrise.ts';
 import {
@@ -68,6 +63,7 @@ import {
   createWave,
   hatch,
   layNests,
+  leaves,
   lifeOf,
   stepClock,
   stepSpawns,
@@ -124,6 +120,10 @@ export class World {
   /** What the group has rebuilt, also in other journeys. `handOver` and `withRelic` make the next one. */
   village: Village = RUINS;
   stock: number[] = CROPS.map((crop) => crop.start);
+  /** Units of each crop that are in the store under the ice: they take room, but nobody can use them. */
+  iced: number[] = CROPS.map(() => 0);
+  /** The lanterns that the ice has put out, by their place in `LANTERNS`. */
+  dimmed: readonly number[] = [];
   readonly players = new Map<number, Player>();
   /** Those that are open, in the order of `PLOTS`. */
   readonly plots: Plot[] = Array.from({ length: PLOTS_OPEN[0] }, emptyPlot);
@@ -321,7 +321,7 @@ export class World {
 
   /** Units that still fit in the store. */
   room(): number {
-    return roomIn(this.stock, this.shell().barn);
+    return roomIn(this.stock, roomIn(this.iced, this.shell().barn));
   }
 
   walkSpeed(): number {
@@ -412,7 +412,7 @@ export class World {
     }
     if (by !== NO_OWNER) e.lastHitBy = by;
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
-    MINDS[e.kind].struck?.(e, damage, by);
+    MINDS[e.kind].struck?.(e, damage, by, this);
     if (e.hp <= 0) this.killEnemy(e);
   }
 
@@ -428,29 +428,12 @@ export class World {
     this.emit(Ev.Kill, e.x, e.y, e.kind);
     const killer = this.players.get(e.lastHitBy);
     if (killer) killer.kills++;
-    const def = ENEMIES[e.kind];
-    if (def.family === 'awakened') {
-      gainSap(this);
-      const n = CROPS[def.crop].yield * AWAKENED_MULT;
-      for (let i = 0; i < n; i++) this.dropPickup(def.crop, e.x, e.y);
-    } else if (def.family === 'parasite' && this.random() < LOOT_CHANCE)
-      this.dropPickup(LOOT[Math.floor(this.random() * LOOT.length)], e.x, e.y);
-    else if (def.family === 'nest') {
-      this.wave.opened += e.brood;
-      MINDS[e.kind].crack?.(e);
-    }
-    // With it the night is over.
-    else if (def.family === 'boss') this.clock = NIGHT_TICKS;
+    leaves(this, this.wave, e);
   }
 
   /** The lava gets to that plot: what has grown wakes up at once, and the rest burns. */
   scald(plot: number): void {
     scald(this, plot);
-  }
-
-  /** Whether lava would wake up what there is in that plot. */
-  isGrown(plot: number): boolean {
-    return isGrown(this.plots[plot]);
   }
 
   /** Somewhere over which they climb. */

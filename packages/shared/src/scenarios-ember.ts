@@ -23,7 +23,7 @@ function emberOn(w: World, x: number, y: number, state: Doing, lost = 0): Enemy 
 }
 const ripe = (w: World, ...plots: number[]): void => {
   for (const i of plots)
-    Object.assign(w.plots[i], { stage: Stage.Ripe, crop: i % 3, t: 0, patience: 1, compost: false });
+    Object.assign(w.plots[i], { stage: Stage.Ripe, crop: i % 3, t: 0, patience: 1, compost: false, frozen: false });
 };
 
 /** Those of the boss of the volcano. They are used by their name in `SCENARIOS`, as all the others. */
@@ -56,7 +56,14 @@ export const EMBER_SCENARIOS = {
       const ember = emberOn(w, PLOTS[1].x, PLOTS[1].y - EMBER.behind, 'flow', 3);
       ember.dx = sec(0.5);
       ripe(w, 0, 1);
-      Object.assign(w.plots[2], { stage: Stage.Dry, crop: Crop.Corn, t: 0, patience: 1, compost: false });
+      Object.assign(w.plots[2], {
+        stage: Stage.Dry,
+        crop: Crop.Corn,
+        t: 0,
+        patience: 1,
+        compost: false,
+        frozen: false,
+      });
       ripe(w, 6, 7);
       place(w, 0, PLOTS[1].x + 80, PLOTS[1].y + 40);
     },

@@ -1,9 +1,24 @@
-import { AWAKENED, BEAST, DT, HEART_RADIUS, LANTERNS, LANTERN_REACH, PLAYER, forTeam, sec } from '../../config.ts';
-import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
+import {
+  AWAKENED,
+  BEAST,
+  BED_PLOTS,
+  DT,
+  HEART_RADIUS,
+  LANTERNS,
+  LANTERN_REACH,
+  PLAYER,
+  PLOTS,
+  Stage,
+  forTeam,
+  sec,
+} from '../../config.ts';
+import { Ev, NO_OWNER, type Enemy, type Plot } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import type { ShotBirth } from '../defs.ts';
 import { COMMON, LOOSE, type Common, type Loose } from '../enemies/states.ts';
 import { hypot, isWithin } from '../../hypot.ts';
+
+type Point = Record<'x' | 'y', number>;
 
 // What several enemies do. What only one does is in its own file.
 
@@ -21,7 +36,9 @@ export function recover<State extends string>(e: Enemy<State | Common>): void {
 function pace(w: World, e: Enemy): number {
   const { dazzle } = w.shell();
   if (dazzle === 0 || w.defOf(e).family !== 'parasite') return 1;
-  return LANTERNS.some(({ x, y }) => isWithin(e.x - x, e.y - y, LANTERN_REACH)) ? 1 - dazzle : 1;
+  return LANTERNS.some(({ x, y }, i) => !w.dimmed.includes(i) && isWithin(e.x - x, e.y - y, LANTERN_REACH))
+    ? 1 - dazzle
+    : 1;
 }
 
 export function moveTo(w: World, e: Enemy, x: number, y: number): void {
@@ -111,7 +128,7 @@ export function goLoose<State extends string>(w: World, e: Enemy<State | Loose |
   if (alone && e.state === 'walk') enter(e, 'loose');
   if (!alone && e.state === 'loose') enter(e, 'walk');
   if (e.state !== 'loose') return false;
-  if (hypot(e.x, e.y) > HEART_RADIUS + w.defOf(e).radius + 3) moveTo(w, e, 0, 0);
+  if (!isAtHeart(w, e)) moveTo(w, e, 0, 0);
   else if (e.cooldown === 0) enter(e, 'gnaw');
   return true;
 }
@@ -159,5 +176,67 @@ export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radi
   }
 }
 
+/** The blow of a boss also takes that much life from everybody else that is that close: plants, and those that came with it. */
+export function crushAround(w: World, e: Enemy, reach: number, damage: number): void {
+  for (const o of w.targets()) {
+    const { family, radius } = w.defOf(o);
+    if (family !== 'boss' && isWithin(o.x - e.x, o.y - e.y, reach + radius))
+      w.hurtEnemy(o, damage, o.x - e.x, o.y - e.y, 140, NO_OWNER);
+  }
+}
+
 /** From the centre of an enemy of that radius to that of a player it touches. */
 export const touching = (radius: number, margin: number): number => radius + PLAYER.radius + margin;
+
+/** Of a boss: it has lost another of the parts of its life that end at `steps`, and no blow goes past the end of one. */
+export function losesPart(e: Enemy, steps: readonly number[]): boolean {
+  const left = steps[e.brood] * e.maxHp;
+  if (!(e.hp <= left)) return false;
+  Object.assign(e, { hp: left, burn: 0, brood: e.brood + 1 });
+  return true;
+}
+
+export const isAtHeart = (w: World, e: Enemy): boolean => hypot(e.x, e.y) <= HEART_RADIUS + w.defOf(e).radius + 3;
+
+/** Whether a boss has an awakened plant that close, or, if it minds them, somebody. */
+export const isCrowded = (w: World, e: Enemy, near: number, mindsPeople = true): boolean =>
+  (mindsPeople && w.nearestPlayer(e.x, e.y).d < near) ||
+  w.enemies.some((o) => w.defOf(o).family === 'awakened' && isWithin(o.x - e.x, o.y - e.y, near));
+
+/** Times what the blows of a boss do once the night should be over. */
+export const rage = ({ overtime }: World, rages: number): number => 1 + (overtime / rages) ** 2;
+
+/**
+ * The middle of the bed that has the most to lose, or null: what has grown counts for twice as much (`isGrown` says from
+ * when), and what is under the ice, for nothing. The nearest one of those alike.
+ */
+export function richest(
+  w: World,
+  { x, y }: Point,
+  isGrown: (plot: Plot) => boolean,
+  isTaken: (at: Point) => boolean,
+): Point | null {
+  let best = null,
+    most = 0;
+  for (let bed = 0; bed < w.plots.length; bed += BED_PLOTS) {
+    const at = PLOTS[bed + 1];
+    let worth = 0;
+    for (let i = bed; i < bed + BED_PLOTS; i++) {
+      const plot = w.plots[i];
+      if (plot.stage !== Stage.Empty && !plot.frozen) worth += isGrown(plot) ? 2 : 1;
+    }
+    if (worth === 0 || isTaken(at)) continue;
+    // Less than what one plant is worth: distance only decides between those alike.
+    worth += 1 - (Math.abs(at.x - x) + Math.abs(at.y - y)) / 1200;
+    if (worth > most) [most, best] = [worth, at];
+  }
+  return best;
+}
+
+/** Life that a plant leaves to a boss before its next part breaks. */
+const HOLDS = 1;
+
+/** Plants wear a boss out, but a team that does nothing else does not see it fall: its next part breaks off with a shot. */
+export function wearOut(e: Enemy, damage: number, next = 0): void {
+  e.hp = Math.max(e.hp, Math.min(next * e.maxHp + HOLDS, e.hp + damage));
+}

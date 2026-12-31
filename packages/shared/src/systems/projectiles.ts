@@ -19,7 +19,8 @@ function hurtsBoss(w: World, s: Projectile): boolean {
 }
 
 export function stepProjectiles(w: World): void {
-  w.projectiles = walk(w.projectiles, (s) => {
+  const all = w.projectiles;
+  const left = walk(all, (s) => {
     stepFlight(s);
     const def = SHOTS[s.kind];
     if (def.land) {
@@ -52,4 +53,6 @@ export function stepProjectiles(w: World): void {
     }
     return s.life > 0;
   });
+  // A blow may have taken some away meanwhile, and then the list is another one: of those that were here, only what is in both.
+  w.projectiles = w.projectiles === all ? left : w.projectiles.filter((s) => left.includes(s) || !all.includes(s));
 }

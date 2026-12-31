@@ -156,7 +156,9 @@ export interface Mind<State extends string = string> {
   /** What it does each tick, once pushes, burns and the wait after an attack are counted. */
   think(w: World, e: Enemy<State>): void;
   /** Of a boss: a blow of `by`, or of NO_OWNER, has just taken that much life from it. It may still live after one that takes all it had. */
-  struck?(e: Enemy<State>, damage: number, by: number): void;
+  struck?(e: Enemy<State>, damage: number, by: number, w: World): void;
+  /** Of a boss: it has fallen, and what it did to the shell goes with it. */
+  falls?(w: World): void;
   /** Of a nest: it has lost its life or night has fallen. From now on it lets out what it has. */
   crack?(e: Enemy<State>): void;
 }

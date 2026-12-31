@@ -1,8 +1,10 @@
 import {
   ARENA_RX,
   ARENA_RY,
+  AWAKENED_MULT,
   DAY_TICKS,
   LAST_NIGHT,
+  LOOT_CHANCE,
   NESTS,
   NIGHT,
   NIGHT_TICKS,
@@ -12,13 +14,26 @@ import {
   sec,
   type Difficulty,
 } from '../config.ts';
-import { BIOMES, BOSSES, ENEMIES, Nest, PARASITES, SHOTS, type EnemyDef, type EnemyKind } from '../content/index.ts';
+import {
+  BIOMES,
+  BOSSES,
+  CROPS,
+  ENEMIES,
+  LOOT,
+  Nest,
+  PARASITES,
+  SHOTS,
+  type EnemyDef,
+  type EnemyKind,
+} from '../content/index.ts';
+import { MINDS } from '../content/minds/index.ts';
 import { Ev, Leg, NO_OWNER, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
 import { hypot } from '../hypot.ts';
 import { offerBoons } from './boons.ts';
 import { dayOfStretch, isLastStretch, isStop } from '../journey.ts';
+import { gainSap } from './sap.ts';
 import { goDown, outlive, setOff } from './stretches.ts';
 
 export type Point = Record<'x' | 'y', number>;
@@ -193,6 +208,27 @@ export function changeTeam(w: World, wave: Wave, change: () => void): void {
   }
   for (; wave.laid < w.activePlayers(); wave.laid++) layNest(w, farthestSpot(w));
   fillNests(w, wave, now);
+}
+
+/** What stays, or goes with it, when that one dies. */
+export function leaves(w: World, wave: Wave, e: Enemy): void {
+  const def = ENEMIES[e.kind],
+    { x, y } = e;
+  if (def.family === 'awakened') {
+    gainSap(w);
+    const units = CROPS[def.crop].yield * AWAKENED_MULT;
+    for (let i = 0; i < units; i++) w.dropPickup(def.crop, x, y);
+  } else if (def.family === 'parasite' && w.random() < LOOT_CHANCE)
+    w.dropPickup(LOOT[Math.floor(w.random() * LOOT.length)], x, y);
+  else if (def.family === 'nest') {
+    wave.opened += e.brood;
+    MINDS[e.kind].crack?.(e);
+  }
+  // With it the night is over.
+  else if (def.family === 'boss') {
+    w.clock = NIGHT_TICKS;
+    MINDS[e.kind].falls?.(w);
+  }
 }
 
 export function hatch(w: World, wave: Wave, nest: Enemy): void {

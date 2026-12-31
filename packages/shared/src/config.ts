@@ -252,7 +252,7 @@ export const isDifficulty = (n: unknown): n is Difficulty => Object.values<unkno
 export const BARN = 10;
 /** With all that makes it bigger. `computeShell` is the only place that adds it up. */
 export const BARN_MOST = 16;
-/** Units that still fit in a store of that size. */
+/** Units that still fit in a store of that size, or what the ice leaves of it, if `stock` is what is under it. */
 export function roomIn(stock: readonly number[], barn: number): number {
   let room = barn;
   for (const units of stock) room -= units;

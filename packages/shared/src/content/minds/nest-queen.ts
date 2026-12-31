@@ -1,12 +1,12 @@
-import { BED_PLOTS, HEART_RADIUS, NIGHT_TICKS, PLOTS, Stage, sec } from '../../config.ts';
+import { BED_PLOTS, NIGHT_TICKS, PLOTS, Stage, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import { hypot } from '../../hypot.ts';
 import type { World } from '../../world.ts';
 import type { BossMind } from '../defs.ts';
-import { DIVE, EAT, GAPE, PAUSES, QUEEN, RAISE, nestQueen } from '../enemies/nest-queen.ts';
+import { DIVE, EAT, GAPE, PAUSES, QUEEN, RAISE } from '../enemies/nest-queen.ts';
 import type { Boss } from '../ids.ts';
 import type { StateOf } from '../index.ts';
-import { biteHeart, enter, moveTo, strikeAround } from './moves.ts';
+import { biteHeart, enter, isAtHeart, isCrowded, losesPart, moveTo, strikeAround } from './moves.ts';
 
 type State = StateOf<typeof Boss.NestQueen>;
 
@@ -31,11 +31,6 @@ export function tastiest({ plots }: Pick<World, 'plots'>, { x, y }: { x: number;
   }
   return best;
 }
-
-/** Whether somebody she would strike is near. Once the night is over, people no longer stop her, but plants do. */
-const isCrowded = (w: World, e: Enemy): boolean =>
-  (!isDone(w) && w.nearestPlayer(e.x, e.y).d < QUEEN.near) ||
-  w.enemies.some((o) => w.defOf(o).family === 'awakened' && hypot(o.x - e.x, o.y - e.y) < QUEEN.near);
 
 /** For good after the length of any other night, so that nobody can make the last one longer by feeding her and the beast. */
 const isDone = ({ clock }: World): boolean => clock >= NIGHT_TICKS;
@@ -87,9 +82,10 @@ export const nestQueenMind: BossMind<State> = {
     }
     const plot = isDone(w) ? -1 : tastiest(w, e);
     if (e.state === 'eat') return eat(w, e);
-    if (e.cooldown === 0 && isCrowded(w, e)) return enter(e, 'raise');
+    // Once the night is over, people no longer stop her, but plants do.
+    if (e.cooldown === 0 && isCrowded(w, e, QUEEN.near, !isDone(w))) return enter(e, 'raise');
     if (plot < 0) {
-      if (hypot(e.x, e.y) > HEART_RADIUS + nestQueen.radius + 3) moveTo(w, e, 0, 0);
+      if (!isAtHeart(w, e)) moveTo(w, e, 0, 0);
       else if (e.cooldown === 0) enter(e, 'gape');
       return;
     }
@@ -105,10 +101,7 @@ const isAt = ({ x, y }: Enemy, plot: number): boolean =>
 
 /** `brood` counts the times she has. */
 function hide(e: Enemy<State>): void {
-  const left = QUEEN.hides[e.brood] * e.maxHp;
-  if (!(e.hp <= left)) return;
-  Object.assign(e, { hp: left, burn: 0, brood: e.brood + 1 });
-  enter(e, 'dive');
+  if (losesPart(e, QUEEN.hides)) enter(e, 'dive');
 }
 
 function eat(w: World, e: Enemy<State>): void {

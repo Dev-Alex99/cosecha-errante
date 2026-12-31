@@ -24,7 +24,9 @@ import {
   type World,
 } from '../src/index.ts';
 import { hypot, isWithin } from '../src/hypot.ts';
-import { burns, isCold, isEmber, isShut, lavaAt, outOf, refugeOf } from './ember.ts';
+import { berth, burns, dangerAt, fearsFire, isDeaf } from './bosses.ts';
+import { isEmber, isShut, outOf } from './ember.ts';
+import { isHidden, isHunger } from './hunger.ts';
 import { wayTo } from './walk.ts';
 
 /** Whether it is a nest that still has everything inside. */
@@ -78,8 +80,8 @@ export class Beginners {
 /** How far a beginner notices that a plant is about to wake up. */
 const NOTICES = 90;
 
-/** Whether something bites the heart. The Rescoldo stays there for as long as it lives, and the farm cannot wait for that. */
-const isBitten = (w: World): boolean => w.enemies.some((e) => isWithin(e.x, e.y, 45) && !isEmber(e));
+/** Whether something bites the heart. These two stay there for as long as they live, and the farm cannot wait for that. */
+const isBitten = (w: World): boolean => w.enemies.some((e) => isWithin(e.x, e.y, 45) && !isEmber(e) && !isHunger(e));
 
 /** Whether somebody else is already there. */
 function isTaken(w: World, p: Player, x: number, y: number, r: number): boolean {
@@ -104,7 +106,8 @@ function toDo(w: World, p: Player, beginner: boolean): number {
   let best = -1,
     score = Infinity;
   for (let i = beginner ? 0 : turn; i < w.plots.length; i += beginner ? 1 : w.players.size) {
-    const s = w.plots[i].stage;
+    // What is under the ice only wants water.
+    const s = w.plots[i].frozen ? Stage.Dry : w.plots[i].stage;
     if (s === Stage.Growing || (s === Stage.Ripe && full) || (s === Stage.Empty && enough)) continue;
     if (beginner && isTaken(w, p, PLOTS[i].x, PLOTS[i].y, 16)) continue;
     const d = hypot(PLOTS[i].x - x, PLOTS[i].y - y);
@@ -151,18 +154,18 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     return false;
   };
 
-  const lava = lavaAt(w, p.mover, 4);
-  if (lava && burns(lava, sec(0.6))) {
-    const out = outOf(lava, p.mover);
+  const under = dangerAt(w, p.mover, 4);
+  if (under && burns(under, sec(0.6))) {
+    const out = outOf(under, p.mover);
     go(out.x, out.y, 0);
     return input;
   }
-  const ember = w.enemies.find(isEmber);
-  if (ember) {
-    const d = hypot(ember.x - x, ember.y - y),
-      safe = refugeOf(ember, d) - 6;
+  const boss = w.enemies.find((e) => isEmber(e) || isHunger(e));
+  if (boss) {
+    const d = hypot(boss.x - x, boss.y - y),
+      safe = berth(boss, d) - 6;
     if (d < safe) {
-      go(2 * x - ember.x, 2 * y - ember.y, 0);
+      go(2 * x - boss.x, 2 * y - boss.y, 0);
       if (w.tick % reaction === 0) input.buttons |= Btn.Dash;
       return input;
     }
@@ -172,7 +175,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     fd = 150;
   for (const e of w.enemies) {
     // Nobody goes on throwing stones at what they bounce off.
-    if (e.kind === Nest.Nest || (isShut(e) && !(isCold(e) && w.stock[Crop.Chili] > 0))) continue;
+    if (e.kind === Nest.Nest || (isDeaf(e) && !(fearsFire(e) && w.stock[Crop.Chili] > 0))) continue;
     // Most are far away, and this is cheaper than measuring how far.
     if (Math.abs(e.x - x) >= fd || Math.abs(e.y - y) >= fd) continue;
     const d = hypot(e.x - x, e.y - y);
@@ -188,11 +191,12 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     input.ay = Math.round(foe.y + Math.cos(w.tick * 0.23 + p.id) * miss);
     input.buttons |= Btn.Fire;
     // With the store full, it shoots at anything: whatever else it harvests would fall to the ground.
-    const worth = ENEMIES[foe.kind].hp > 25 || foe.kind === EnemyKind.NestQueen || isEmber(foe) || w.room() === 0;
+    const worth =
+      ENEMIES[foe.kind].hp > 25 || foe.kind === EnemyKind.NestQueen || isEmber(foe) || isHunger(foe) || w.room() === 0;
     if (worth && w.tick % reaction === 0) {
       // What there is most of, of what reaches that far.
-      const only = isShut(foe) ? Crop.Chili : null,
-        fire = CHILI_CONE.range + (isEmber(foe) ? 20 : 0);
+      const only = isShut(foe) || isHidden(foe) ? Crop.Chili : null,
+        fire = CHILI_CONE.range + (isEmber(foe) || isHunger(foe) ? 20 : 0);
       const near = w.stock.map((n, crop) =>
         fd < (crop === Crop.Chili ? fire : 130) && (only === null || only === crop) ? n : 0,
       );

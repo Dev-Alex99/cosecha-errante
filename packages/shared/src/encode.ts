@@ -106,6 +106,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   for (const pl of w.plots) {
     out.put(pl.compost && isYoung(pl.stage) ? pl.stage + WITH_COMPOST : pl.stage, STAGE);
     out.put(pl.crop, CROP);
+    out.put(pl.frozen ? 1 : 0, 1);
     // What woke up or was eaten leaves nothing behind.
     out.put(pl.stage >= Stage.Growing && pl.patience > 1 ? 1 : 0, 1);
     u8(pl.stage >= Stage.Growing ? Math.round((pl.t / stageTicks(pl.stage, pl.crop)) * 255) : 0);

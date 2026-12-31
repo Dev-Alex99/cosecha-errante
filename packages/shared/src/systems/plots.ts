@@ -1,22 +1,34 @@
-import { BED_PLOTS, PLAYER, PLOTS, PLOTS_OPEN, Stage } from '../config.ts';
+import { BED_PLOTS, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
 import { CROPS } from '../content/index.ts';
 import { Deed, Ev, type Player, type Plot } from '../entities.ts';
-import { choreAt, doChore, eventsOf, isGrown, paceOf, reachOf, type Chore } from '../farm.ts';
+import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
+import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
 import { feel } from './beast.ts';
 import type { World } from '../world.ts';
 
-export const emptyPlot = (): Plot => ({ stage: Stage.Empty, crop: 0, t: 0, patience: 1, compost: false });
+export const emptyPlot = (): Plot => ({
+  stage: Stage.Empty,
+  crop: 0,
+  t: 0,
+  patience: 1,
+  compost: false,
+  frozen: false,
+});
 
 export function interact(w: World, p: Player): Chore | null {
   const chore = choreAt(w, w.village, p.mover.x, p.mover.y, p.crop);
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
   const stats = w.statsOf(p.id);
-  const shell = w.shell();
+  const shell = { ...w.shell(), barn: roomIn(w.iced, w.shell().barn) };
   const events = eventsOf(w, chore, stats, shell);
-  const touched = reachOf(w, chore, shell);
+  // What comes out from under the ice goes on as it was.
+  const touched = isIced(w, chore) ? [] : reachOf(w, chore, shell);
   const spilt = doChore(w, chore, stats, shell);
-  if (chore.deed === Deed.Feed) feel(w, chore.crop);
+  if (chore.deed === Deed.Feed) {
+    feel(w, chore.crop);
+    thawStore(w, LARDER.warms);
+  }
   for (const i of touched)
     Object.assign(w.plots[i], { t: 0, patience: chore.deed === Deed.Water ? stats.patience : 1 });
   if (chore.deed === Deed.Plant) {
@@ -39,7 +51,7 @@ export function stepPlots(w: World): void {
   openPlots(w);
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];
-    if (plot.stage < Stage.Growing) continue;
+    if (plot.stage < Stage.Growing || plot.frozen) continue;
     plot.t += paceOf(w, plot.stage, plot);
     const def = CROPS[plot.crop];
     if (plot.stage === Stage.Growing && plot.t >= def.grow) {

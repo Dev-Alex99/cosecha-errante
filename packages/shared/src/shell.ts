@@ -1,4 +1,4 @@
-import { BARN, BARN_MOST } from './config.ts';
+import { BARN, BARN_MOST, roomIn } from './config.ts';
 import { BOONS, BUILDINGS, type BoonId, type BuildingId } from './content/index.ts';
 import { RUINS, type Village } from './village.ts';
 
@@ -24,8 +24,19 @@ const NAMES = Object.keys(START) as (keyof ShellStats)[];
 /** It is asked for many times in every tick, and neither a list nor a village changes: whoever adds something makes a new one. */
 const known = new WeakMap<readonly BoonId[], { village: Village; shell: Readonly<ShellStats> }>();
 
-/** The only place that knows what the shell can do, and how big the store is. The server and the client ask it the same. */
-export function computeShell(boons: readonly BoonId[], village = RUINS): Readonly<ShellStats> {
+/**
+ * The only place that knows what the shell can do, and how big the store is. The server and the client ask it the same.
+ * `iced`: what the store has under the ice, which still takes room.
+ */
+export function computeShell(
+  boons: readonly BoonId[],
+  village = RUINS,
+  iced?: readonly number[],
+): Readonly<ShellStats> {
+  if (iced) {
+    const shell = computeShell(boons, village);
+    return { ...shell, barn: roomIn(iced, shell.barn) };
+  }
   const before = known.get(boons);
   if (before?.village === village) return before.shell;
   const shell = { ...START };

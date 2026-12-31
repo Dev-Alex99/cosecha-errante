@@ -1,6 +1,7 @@
-import { AWAKENED, ENEMIES, armourOf, type CropKind, type Enemy, type World } from '../src/index.ts';
-import { distance } from './ground.ts';
-import { isEmber, isRed, isShut, opens, refugeOf } from './ember.ts';
+import { AWAKENED, ENEMIES, armourOf, type CropKind, type Enemy, type Projectile, type World } from '../src/index.ts';
+import { burns, isCold, isEmber, isRed, isShut, lavaAt, opens, refugeOf } from './ember.ts';
+import { clearOf, frostAt, isHidden, isHunger, spares } from './hunger.ts';
+import { hypot } from '../src/hypot.ts';
 import * as queen from './queen.ts';
 import type { Policy } from './strategies.ts';
 
@@ -9,24 +10,35 @@ import type { Policy } from './strategies.ts';
 export const isBoss = (e: Enemy): boolean => ENEMIES[e.kind].family === 'boss';
 
 /** Those worth a shot. Whoever fights a boss leaves alone the plants that go for it. */
-export function toFight(w: World, noticed: readonly Enemy[], { hunts, quenches }: Policy): readonly Enemy[] {
+export function toFight(w: World, noticed: readonly Enemy[], { hunts, quenches, melts }: Policy): readonly Enemy[] {
   const all = queen.toFight(w, noticed, hunts),
-    ember = all.find(isEmber);
-  if (!ember) return all;
-  if (!quenches) return all.filter((e) => e !== ember);
-  const canBeHurt = !ENEMIES[ember.kind].states[ember.state].untouchable;
-  return all.filter((e) => !(canBeHurt && w.defOf(e).family === 'awakened' && distance(e, ember) < AWAKENED.hunts));
+    boss = all.find((e) => isEmber(e) || isHunger(e));
+  if (!boss) return all;
+  if (!(isEmber(boss) ? quenches : melts)) return all.filter((e) => e !== boss);
+  const canBeHurt = !ENEMIES[boss.kind].states[boss.state].untouchable;
+  return all.filter(
+    (e) => !(canBeHurt && w.defOf(e).family === 'awakened' && hypot(e.x - boss.x, e.y - boss.y) < AWAKENED.hunts),
+  );
 }
 /** How much sooner than its distance says somebody is shot at. */
-export const urgencyOf = (e: Enemy): number => (isRed(e) ? 60 : isBoss(e) ? -60 : 0);
+export const urgencyOf = (e: Enemy): number => (isRed(e) ? 60 : isHunger(e) ? -130 : isBoss(e) ? -60 : 0);
 /** Whether a stone does nothing to it. */
-export const isDeaf = isShut;
+export const isDeaf = (e: Enemy): boolean => isShut(e) || isHidden(e);
+/** Whether a flame does to it more than its damage. */
+export const fearsFire = (e: Enemy): boolean => isCold(e) || isHidden(e);
 /** What a blow of that crop gets besides its damage. */
-export const savedFrom = (e: Enemy, crop: CropKind): number => (isEmber(e) ? opens(e, crop) : queen.savedFrom(e));
+export const savedFrom = (e: Enemy, crop: CropKind): number =>
+  isEmber(e) ? opens(e, crop) : isHunger(e) ? spares(e, crop) : queen.savedFrom(e);
 /** How wide it is for the pellets of the corn, which spread out on the way. */
-export const widthOf = (e: Enemy): number => (isEmber(e) ? 60 : queen.widthOf(e));
+export const widthOf = (e: Enemy): number => (isEmber(e) ? 60 : isHunger(e) ? 50 : queen.widthOf(e));
 /** What a blow takes from that enemy. */
 export const hurts = (e: Enemy, damage: number): number =>
-  isEmber(e) ? Math.max(0, damage - armourOf(ENEMIES[e.kind], e.state)) : queen.hurts(e, damage);
+  isEmber(e) || isHunger(e) ? Math.max(0, damage - armourOf(ENEMIES[e.kind], e.state)) : queen.hurts(e, damage);
 /** How far from an enemy is safe, when it is that far. */
-export const berth = (e: Enemy, d: number): number => (isEmber(e) ? refugeOf(e, d) : queen.berth(e));
+export const berth = (e: Enemy, d: number): number =>
+  isEmber(e) ? refugeOf(e, d) : isHunger(e) ? clearOf(e) : queen.berth(e);
+
+/** The ground there burns, or something is about to come up or down on it. */
+export const dangerAt = (w: World, at: { x: number; y: number }, margin = 0): Projectile | undefined =>
+  lavaAt(w, at, margin) ?? frostAt(w, at);
+export { burns };

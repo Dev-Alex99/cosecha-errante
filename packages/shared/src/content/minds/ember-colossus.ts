@@ -1,11 +1,11 @@
-import { DT, HEART_RADIUS, NIGHT_TICKS, forTeam, sec } from '../../config.ts';
+import { DT, NIGHT_TICKS, forTeam, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import { hypot } from '../../hypot.ts';
 import type { World } from '../../world.ts';
 import type { BossMind, EnemyState } from '../defs.ts';
 import { EMBER_BLOWS, STATES, emberColossus } from '../enemies/ember-colossus.ts';
-import { callLava, middleOf, richest } from './ember-lava.ts';
-import { biteHeart, enter, moveTo } from './moves.ts';
+import { besideLava, callLava } from './ember-lava.ts';
+import { biteHeart, enter, isAtHeart, isCrowded, losesPart, moveTo, rage, wearOut } from './moves.ts';
 
 export const EMBER = {
   ...EMBER_BLOWS,
@@ -16,8 +16,6 @@ export const EMBER = {
   steps: [0.93, 0.86, 0.79, 0.66, 0.53, 0.4, 0.27, 0.13],
   /** Life that a blow has to take from its crust, red hot, to tear a whole plate off: that of a pumpkin. */
   cracks: 40,
-  /** Without its crust, what no awakened plant takes from each part of its life: it needs a shot, and any will do. */
-  holds: 1,
   /** With somebody this close it warns and strikes the ground, as far as `slam`. */
   near: 58,
   /** Each plate that it loses throws it back from the heart: pixels per second, and ticks. */
@@ -66,16 +64,9 @@ const SEARS: ReadonlySet<State> = new Set(['burn', 'first', 'second', 'third', '
 const CRUST = 3;
 const wayOf = ({ brood }: Enemy): Way => (brood < CRUST ? 'walk' : brood < 6 ? 'flow' : 'burn');
 
-/** Times what its blows do. */
-const rage = ({ overtime }: World): number => 1 + (overtime / EMBER.rages) ** 2;
-
 /** It has lost another part of its life, if it has. */
 function breaks(e: Enemy<State>): void {
-  const left = EMBER.steps[e.brood] * e.maxHp;
-  if (!(e.hp <= left)) return;
-  const next = BREAKS[e.brood];
-  Object.assign(e, { hp: left, burn: 0, brood: e.brood + 1 });
-  enter(e, next);
+  if (losesPart(e, EMBER.steps)) enter(e, BREAKS[e.brood - 1]);
 }
 
 /** Everybody between two circles around it, and the awakened plants. */
@@ -89,21 +80,17 @@ function quake(w: World, e: Enemy, from: number, to: number): void {
     const { family, radius } = w.defOf(o),
       d = hypot(o.x - e.x, o.y - e.y);
     if (family === 'awakened' && d + radius >= from && d < to + radius)
-      w.hurtEnemy(o, EMBER.crushes * rage(w), o.x - e.x, o.y - e.y, 120, NO_OWNER);
+      w.hurtEnemy(o, EMBER.crushes * rage(w, EMBER.rages), o.x - e.x, o.y - e.y, 120, NO_OWNER);
   }
 }
-
-const isCrowded = (w: World, e: Enemy): boolean =>
-  w.nearestPlayer(e.x, e.y).d < EMBER.near ||
-  w.enemies.some((o) => w.defOf(o).family === 'awakened' && hypot(o.x - e.x, o.y - e.y) < EMBER.near);
 
 /** The ground swells under the beds with the most to lose, and in the last phase under whoever keeps away. */
 function call(w: World, e: Enemy): void {
   e.dx = EMBER.calls;
   const most = Math.round(forTeam(EMBER.beds, w.activePlayers()));
   for (let i = 0; i < most; i++) {
-    const bed = richest(w, e.x, e.y);
-    if (bed >= 0) callLava(w, middleOf(bed));
+    const bed = besideLava(w, e);
+    if (bed) callLava(w, bed);
     else if (i === 0 && wayOf(e) === 'flow') {
       // With nothing growing, it goes for whoever is close.
       const { p } = w.nearestPlayer(e.x, e.y);
@@ -119,8 +106,7 @@ export const emberColossusMind: BossMind<State> = {
   struck(e, damage, by) {
     if (by === NO_OWNER && e.brood >= CRUST) {
       // Plants wear it out, but a team that does nothing else does not see it fall.
-      const left = (EMBER.steps[e.brood] ?? 0) * e.maxHp + EMBER.holds;
-      e.hp = Math.max(e.hp, Math.min(left, e.hp + damage));
+      wearOut(e, damage, EMBER.steps[e.brood]);
     }
     if (e.state === 'glow' && damage >= EMBER.cracks) e.hp = Math.min(e.hp, EMBER.steps[e.brood] * e.maxHp);
     breaks(e);
@@ -165,7 +151,7 @@ export const emberColossusMind: BossMind<State> = {
       case 'gape':
       case 'lunge':
       case 'reach':
-        biteHeart(w, EMBER.bite * rage(w));
+        biteHeart(w, EMBER.bite * rage(w, EMBER.rages));
         e.cooldown = EMBER.rests;
         return enter(e, e.state === 'gape' ? 'bite' : e.state === 'lunge' ? 'gnaw' : 'clutch');
       case 'stoke':
@@ -179,17 +165,14 @@ export const emberColossusMind: BossMind<State> = {
     // What it does while it walks, the most urgent first.
     if (way !== 'walk' && e.dx === 0) return enter(e, way === 'flow' ? 'stoke' : 'kindle');
     // Among its lava it goes to the plants, as long as the night lasts, and with none left or later, to the heart.
-    const bed = way === 'flow' && w.clock < NIGHT_TICKS ? richest(w, e.x, e.y) : -1;
-    const isThere = bed < 0 && hypot(e.x, e.y) <= HEART_RADIUS + emberColossus.radius + 3;
+    const bed = way === 'flow' && w.clock < NIGHT_TICKS ? besideLava(w, e) : null;
+    const isThere = !bed && isAtHeart(w, e);
     // At the heart, after a blow on the ground comes one at it: nobody holds it there by standing next to it.
-    if (e.cooldown === 0 && isCrowded(w, e) && !(isThere && e.dy === 1)) {
+    if (e.cooldown === 0 && isCrowded(w, e, EMBER.near) && !(isThere && e.dy === 1)) {
       e.dy = 1;
       return enter(e, PHASES[way].raise);
     }
-    if (bed >= 0) {
-      const { x, y } = middleOf(bed);
-      return moveTo(w, e, x, y - EMBER.behind);
-    }
+    if (bed) return moveTo(w, e, bed.x, bed.y - EMBER.behind);
     if (!isThere) return moveTo(w, e, 0, 0);
     if (e.cooldown > 0) return;
     e.dy = 0;

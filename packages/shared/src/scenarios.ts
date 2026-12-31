@@ -29,6 +29,7 @@ import {
   type Scenario,
 } from './scenario-parts.ts';
 import { EMBER_SCENARIOS } from './scenarios-ember.ts';
+import { HUNGER_SCENARIOS } from './scenarios-hunger.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
 import { gainSap } from './systems/sap.ts';
@@ -92,6 +93,7 @@ export const SCENARIOS = {
 
   ...PASS_SCENARIOS,
   ...EMBER_SCENARIOS,
+  ...HUNGER_SCENARIOS,
   ...VILLAGE_SCENARIOS,
 
   /**
@@ -145,7 +147,7 @@ export const SCENARIOS = {
       ] as const;
       restless.forEach(([plot, crop], i) => {
         const t = CROPS[crop].ripe - sec(0.5 + i * 8);
-        w.plots[plot] = { stage: Stage.Ripe, crop, t, patience: 1, compost: false };
+        w.plots[plot] = { stage: Stage.Ripe, crop, t, patience: 1, compost: false, frozen: false };
       });
       place(w, 0, -84, 100);
     },
@@ -175,6 +177,7 @@ export const SCENARIOS = {
           t: CROPS[crop].restless - sec(left) / own,
           patience: own,
           compost: false,
+          frozen: false,
         };
       place(w, 0, 262, 20);
       place(w, 1, -40, -60);
@@ -215,7 +218,7 @@ export const SCENARIOS = {
       ] as const) {
         const { grow, ripe, restless } = CROPS[crop];
         const t = Math.round((stage === Growing ? grow : stage === Ripe ? ripe : restless) * age);
-        w.plots[plot] = { stage, crop, t, patience: own, compost: false };
+        w.plots[plot] = { stage, crop, t, patience: own, compost: false, frozen: false };
       }
       place(w, 0, PLOTS[4].x + 2, PLOTS[4].y + 14);
     },
@@ -234,7 +237,7 @@ export const SCENARIOS = {
       fillStore(w);
       const [ripe] = PLOTS;
       place(w, 0, ripe.x, ripe.y + 14);
-      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false };
+      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
       for (let i = 0; i < 6; i++)
         w.dropPickup(i % CROPS.length === 0 ? Crop.Corn : Crop.Chili, ripe.x - 40, ripe.y + 30);
       w.pickups.forEach((pickup, i) => (pickup.life = i % 2 ? PICKUP.life : sec(4)));

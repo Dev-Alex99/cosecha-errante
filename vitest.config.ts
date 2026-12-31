@@ -34,8 +34,9 @@ export default defineConfig({
     // For what waits for the real clock. Generous: a busy machine that draws by software takes seconds to do anything.
     expect: { poll: { timeout: 10_000 } },
     // A limit is for what hangs, not to judge how long something takes: `ritmo`, `medir` and SLOW do that. Some machines of
-    // CI take up to eight times as long as here, and what only computes went over the five seconds of a test by default.
-    ...(process.env.CI ? { testTimeout: 60_000, hookTimeout: 60_000 } : {}),
+    // CI take up to eight times as long as here, and here it is shared: the five seconds of a test by default are not enough.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     // The tests that run at once in a file are waiting for the real clock, not working. In CI the processor also draws their
     // pages: with 12, some waited in vain for what they had asked of a page.
     maxConcurrency: process.env.CI ? 8 : 12,

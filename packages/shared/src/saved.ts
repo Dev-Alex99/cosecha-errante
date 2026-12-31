@@ -109,7 +109,7 @@ function must(ok: boolean): asserts ok {
 }
 /** A number that another version of the game may have written with other limits. */
 function number(raw: unknown, least: number, most: number): number {
-  must(typeof raw === 'number' && Number.isFinite(raw));
+  must(typeof raw === 'number');
   return Math.max(least, Math.min(most, raw));
 }
 function whole(raw: unknown, least: number, most: number): number {
@@ -128,10 +128,8 @@ function list<T>(raw: unknown, most: number, read: (raw: unknown) => T): T[] {
   must(Array.isArray(raw) && raw.length <= most);
   return raw.map(read);
 }
-const upgrades = (raw: unknown): UpgradeId[] => [...new Set(list(raw, IDS_MOST, (id) => one(id, isUpgrade)))];
-const boons = (raw: unknown): BoonId[] => list(raw, IDS_MOST, (id) => one(id, isBoon));
-/** Far more than any journey gives. */
-const IDS_MOST = 60;
+/** At most, far more of them than any journey gives. */
+const ids = <T>(raw: unknown, is: (raw: unknown) => raw is T): T[] => list(raw, 60, (id) => one(id, is));
 
 const STAGES: ReadonlySet<unknown> = new Set(Object.values(Stage));
 function plot(raw: unknown): Plot {
@@ -150,8 +148,8 @@ function traveller(raw: unknown): Traveller {
   return {
     id: whole(raw.id, 0, MAX_PLAYERS - 1),
     hp: number(raw.hp, 0, PLAYER.hp),
-    upgrades: upgrades(raw.upgrades),
-    offer: upgrades(raw.offer),
+    upgrades: [...new Set(ids(raw.upgrades, isUpgrade))],
+    offer: ids(raw.offer, isUpgrade),
   };
 }
 
@@ -175,8 +173,8 @@ function readJourney(raw: unknown): Journey {
     food: number(raw.food, 0, BEAST.foodMax),
     content: sure(raw.content),
     sap: whole(raw.sap, 0, 10_000),
-    boons: boons(raw.boons),
-    choice: boons(raw.choice),
+    boons: ids(raw.boons, isBoon),
+    choice: ids(raw.choice, isBoon),
     compost: whole(raw.compost, 0, PLOTS.length),
     // A later version of the game may have more crops, or more plots.
     stock: CROPS.map((_, crop) => stock[crop] ?? 0),

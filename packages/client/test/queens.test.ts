@@ -314,6 +314,43 @@ describe('el falso amanecer', () => {
   });
 });
 
+describe('cuando se rehace', () => {
+  const WARNS = ENEMIES[EnemyKind.NestQueen].states.mend.ticks!,
+    PART = ENEMY_CARDS[EnemyKind.NestQueen].regains!.mend!;
+  /** Where her health ends and how much longer it says that it is about to be, as parts of all of it, if it says so. */
+  function told(enemies: Enemies, more: Partial<EnemyView>): { from: number; more: number } | null {
+    scene.time += 0.03;
+    scene.frame++;
+    const b = seen(queen({ x: 0, ...more }), [], false);
+    enemies.draw({ a: b, b, t: 1, me: 0, x: 0, y: 0 } as unknown as FrameData);
+    const [frame, health, coming] = (scene.layers.fx.children as Sprite[]).filter(({ visible }) => visible);
+    if (!coming) return null;
+    const whole = frame.scale.x * 4 - 2;
+    return { from: (coming.x - health.x) / whole, more: (coming.scale.x * 4) / whole };
+  }
+
+  it('su barra enseña lo que va a recuperar antes de recuperarlo, cada vez más hasta que está todo', () => {
+    const enemies = everyone();
+    const all = [0.1, 0.4, 0.95].map((part) => told(enemies, { state: 'mend', hp: 0.5, age: WARNS * part })!);
+    for (const { from } of all) expect(from).toBeCloseTo(0.5);
+    expect(all[1].more).toBeGreaterThan(all[0].more);
+    expect(all[2].more).toBeCloseTo(PART);
+    // There is no more than all of it.
+    expect(told(enemies, { state: 'mend', hp: 0.9, age: WARNS - 1 })!.more).toBeCloseTo(0.1);
+  });
+
+  it('si alguien la corta, deja de enseñarlo', () => {
+    const enemies = everyone();
+    expect(told(enemies, { state: 'mend', hp: 0.5, age: 30 })).not.toBeNull();
+    for (const state of ['torn', 'walk']) expect(told(enemies, { state, hp: 0.5 })).toBeNull();
+  });
+
+  it('se dice cómo evitarlo', () => {
+    const { words } = ENEMY_CARDS[EnemyKind.NestQueen];
+    expect(words!.tips.mend).toBe('Se rehace si nadie la ataca');
+  });
+});
+
 describe('los dibujos de los jefes', () => {
   const drawingsOf = (kind: BossKind) => OF_EACH_BOSS[kind].drawings;
   /** What is let go along a journey in which all of them had arrived. */

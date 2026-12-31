@@ -47,6 +47,14 @@ function lastDawn(w: World): void {
   surround(w, 14, 0.55, 0.95, HORDE);
 }
 
+/** In her second phase, hurt, and with half a second to go until she has been left alone for long enough. */
+function almostMends(w: World): void {
+  w.start();
+  const queen = after(queenOn(w, 70, -50), 2, 'walk');
+  Object.assign(queen, { hp: queen.maxHp * 0.5, dx: sec(30), alone: (FIRST_REIGN.mends?.alone ?? 0) - sec(0.5) });
+  place(w, 0, -40, 20);
+}
+
 /** Those of the Queen. They are used by their name in `SCENARIOS`, as all the others. */
 export const QUEEN_SCENARIOS = {
   /** Her second phase: she lays a nest at once, with chilli in the store and somebody close enough to use it. */
@@ -59,6 +67,11 @@ export const QUEEN_SCENARIOS = {
       place(w, 0, 20, -10);
     },
   },
+
+  /** Nobody attacks her: she makes her gown anew, and gets back a good part of her life. */
+  'reina-se-rehace': { seed: 7, players: 1, setUp: almostMends },
+  /** The same, but whoever is there does not let her. */
+  'reina-cortada': { seed: 7, players: 1, setUp: almostMends },
 
   /** A stone more and her gown breaks. */
   'reina-se-rompe': {

@@ -27,6 +27,16 @@ describe('las escenas de la Reina', () => {
     expect(herDoings('ultima-reina-embiste', 3).slice(0, 2)).toEqual(['aim', 'charge']);
   });
 
+  it('en reina-se-rehace nadie la ataca, y en reina-cortada basta una piedra para que lo deje', () => {
+    expect(herDoings('reina-se-rehace', 3).slice(0, 3)).toEqual(['walk', 'mend', 'walk']);
+    const w = buildWorld(SCENARIOS['reina-cortada']);
+    for (let i = 0; i < TICK_RATE; i++) w.step();
+    const [queen] = w.enemies;
+    expect(queen.state).toBe('mend');
+    w.hurtEnemy(queen, 5, 1, 0, 0, 0);
+    expect(queen.state).toBe('torn');
+  });
+
   it('en aurora-falsa la luz se apaga y vuelve ella, y en ultima-reina-cae una piedra acaba el viaje', () => {
     expect(herDoings('aurora-falsa', 9)).toEqual(expect.arrayContaining(['climb']));
     const w = buildWorld(SCENARIOS['ultima-reina-cae']);

@@ -7,6 +7,7 @@ import {
   Nest,
   QUEEN,
   SOB,
+  angleDiff,
   armourOf,
   sec,
   type Enemy,
@@ -17,6 +18,9 @@ import { DASH } from '../src/content/minds/queen.ts';
 import { hypot } from '../src/hypot.ts';
 
 // What the bots know of the Queen, that of the forest and the one that ends the journey.
+
+/** Farther than this nobody fires at anybody, nor do pellets get there. */
+const REACH = 260;
 
 type Point = Record<'x' | 'y', number>;
 const distance = (a: Point, b: Point): number => hypot(a.x - b.x, a.y - b.y);
@@ -34,6 +38,22 @@ const isAlly = (w: World, e: Enemy, queen: Enemy): boolean =>
 export function toFight(w: World, noticed: readonly Enemy[], hunts: boolean): readonly Enemy[] {
   const queen = hunts && noticed.find(isQueen);
   return noticed.filter((e) => e.kind !== Nest.Brood && (hunts || !isQueen(e)) && !(queen && isAlly(w, e, queen)));
+}
+/** Whether a shot from there towards that place, as wide as that many radians to each side, could touch her. */
+export function isInTheWay(w: World, me: Point, to: Point, half: number): boolean {
+  const queen = w.enemies.find(isQueen);
+  if (!queen) return false;
+  const { radius, tall = 0 } = ENEMIES[queen.kind] as { radius: number; tall?: number },
+    aim = Math.atan2(to.y - me.y, to.x - me.x);
+  // From her feet to her head, and with room for the pellet.
+  return [0, 0.5, 1].some((part) => {
+    const at = { x: queen.x, y: queen.y - tall * part },
+      d = distance(me, at);
+    if (d > REACH) return false;
+    return (
+      Math.abs(angleDiff(Math.atan2(at.y - me.y, at.x - me.x), aim)) < half + Math.asin(Math.min(1, (radius + 6) / d))
+    );
+  });
 }
 /** What she would get back, if a blow makes her drop it. */
 export const savedFrom = (e: Enemy): number => (isQueen(e) && e.state === 'eat' ? reignOf(e).heals * e.maxHp : 0);

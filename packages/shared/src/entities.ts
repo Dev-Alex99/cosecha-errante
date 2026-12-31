@@ -153,6 +153,8 @@ export interface Enemy<State extends string = string> {
    */
   dx: number;
   dy: number;
+  /** Of the Queen of the nest, ticks that people have left her alone: each blow of theirs takes some away. */
+  alone: number;
   burn: number;
   /** What burns on it goes slowly, with a low flame: that of whoever lives off slow fire. */
   embers: boolean;

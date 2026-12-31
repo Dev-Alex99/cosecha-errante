@@ -13,6 +13,9 @@ export interface Hunt {
   /** Plants she ate standing, and times that she dropped one. */
   eaten: number;
   dropped: number;
+  /** Times that she made her gown anew because nobody attacked her, and times that somebody stopped her. */
+  mended: number;
+  torn: number;
   /** Nests that she laid, and those broken before they opened. */
   laid: number;
   broken: number;
@@ -55,6 +58,8 @@ export function watchQueens(w: World, usage: Hunts): (seen: number) => void {
         sling: 0,
         eaten: 0,
         dropped: 0,
+        mended: 0,
+        torn: 0,
         laid: 0,
         broken: 0,
         charges: 0,
@@ -65,10 +70,14 @@ export function watchQueens(w: World, usage: Hunts): (seen: number) => void {
       for (let i = seen; i < w.events.length; i++)
         if (w.events[i].type === Ev.Kill && w.events[i].a === Nest.Brood) fight.broken++;
       if (!before) continue;
-      if (now.hp > before.hp) fight.healed += (now.hp - before.hp) / now.maxHp;
+      if (now.hp > before.hp) {
+        if (before.state === 'mend') fight.mended++;
+        else fight.healed += (now.hp - before.hp) / now.maxHp;
+      }
       if (now.state === before.state) continue;
       if (now.state === 'swallow') fight.eaten++;
       if (now.state === 'reel') fight.dropped++;
+      if (now.state === 'torn') fight.torn++;
       if (before.state === 'lay') fight.laid++;
       if (now.state === 'charge') fight.charges++;
       if (now.state === 'skid') fight.caught++;

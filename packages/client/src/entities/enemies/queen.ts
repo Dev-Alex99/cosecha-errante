@@ -26,6 +26,7 @@ export const TIPS: NonNullable<EnemyCard<Doing>['words']>['tips'] = {
   swallow: 'La Reina ha recuperado vida. Sin plantas maduras no tiene qué comer',
   gape: '¡La Reina muerde el corazón!',
   lay: '¡Pone un nido! Ábrelo con chile o calabaza antes de que se abra solo',
+  mend: 'Se rehace si nadie la ataca',
   shed: '¡Se le rompe el vestido! Ahora cada golpe le hace más daño, y embiste',
   aim: 'Embiste a quien la hirió el último: sal de su camino',
   run: 'Una planta despierta en su camino la para en seco, pero el último golpe ha de ser tuyo',
@@ -79,6 +80,18 @@ const bursts = (fx: Fx, x: number, y: number): void => {
   fx.puff(x, y - 30, ROSE, 14, 130, -30);
 };
 
+/** She calls, with all her gown new: what she has made is about to be life. */
+const calls = (fx: Fx, x: number, y: number): void => {
+  fx.jolt(3);
+  fx.flash(x, y, BREAKS);
+};
+/** What she had made comes off in one go. */
+const tears = (fx: Fx, x: number, y: number): void => {
+  fx.jolt(4);
+  fx.puff(x, y - 26, BONE, 22, 170, 120);
+  fx.puff(x, y - 20, PAPER, 8, 110, 150);
+};
+
 /** `size`: times the one of the forest. `wide`: half of what she sweeps when she charges. */
 export const queenly = (size: number, wide: number): Pick<EnemyCard<Doing>, Shared> => ({
   // She climbs, which is her first state and has its own.
@@ -98,6 +111,8 @@ export const queenly = (size: number, wide: number): Pick<EnemyCard<Doing>, Shar
   alarms: { gape: true, gnash: true },
   beneath: { dive: Infinity, climb: UP },
   moments: {
+    mend: { at: 42, show: calls },
+    torn: { at: 0, show: tears },
     shed: { at: 27, show: bursts },
     stuck: { at: 0, show: crashes },
     skid: { at: 0, show: crashes },
@@ -106,13 +121,14 @@ export const queenly = (size: number, wide: number): Pick<EnemyCard<Doing>, Shar
     dims: 40,
     keeps: 0xff0000,
     gathers: { radius: 110 * size, color: 0xff9ac8, night: 0.6, halo: 0.2, up: 34 * size },
-    strains: { lay: 0.8, shed: 1, charge: 0.4, stuck: 0.35 },
+    strains: { mend: 0.6, lay: 0.8, shed: 1, charge: 0.4, stuck: 0.35 },
     lands: {},
     sheds: flakes,
   },
   goesOn: {
     eat: (fx, x, y) => fx.puff(x, y + QUEEN.behind, LEAF, 2, 46, 90),
     swallow: (fx, x, y) => fx.puff(x, y - 26 * size, LEAF, 2, 26, -60),
+    mend: (fx, x, y) => fx.puff(x + rnd(-30, 30), y + 8, BONE, 1, 20, -70),
     lay: (fx, x, y) => fx.puff(x, y - 8, ROSE, 2, 40, -50),
     charge(fx, x, y) {
       fx.jolt(1.6);
@@ -134,6 +150,8 @@ export const queenly = (size: number, wide: number): Pick<EnemyCard<Doing>, Shar
     gape: 'queenGape',
     bite: 'silent',
     lay: 'queenLay',
+    mend: 'queenMend',
+    torn: 'queenTorn',
     shed: 'queenShed',
     run: 'silent',
     aim: 'queenAim',

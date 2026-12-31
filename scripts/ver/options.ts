@@ -119,6 +119,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'reina-48': 'captura esperar:1500 captura esperar:1500 captura',
   'reina-cae': 'apuntar:120:-40 disparar:900 rafaga:24:240:todo captura',
   'reina-anida': 'apuntar:-110:-40 rafaga:24:120:nestqueen usar:2 rafaga:16:90:todo captura',
+  'reina-se-rehace': 'rafaga:24:110:nestqueen captura',
+  'reina-cortada': 'esperar:1500 apuntar:70:-60 disparar:500 rafaga:24:60:nestqueen captura',
   'reina-se-rompe': 'apuntar:90:-40 disparar rafaga:24:110:nestqueen rafaga:24:110:nestqueen',
   'reina-embiste': 'rafaga:24:80:todo rafaga:24:80:nestqueen mover:s:600 rafaga:24:120:nestqueen',
   'reina-choca': 'rafaga:24:90:todo rafaga:16:120:nestqueen',

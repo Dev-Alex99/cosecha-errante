@@ -35,6 +35,9 @@ export const lastQueen: EnemyCard<Doing> = {
     gape: toBlow('last-queen.gnaw'),
     bite: fromBlow('last-queen.gnaw'),
     lay: play('last-feast.lay'),
+    // She never does: see `LAST_REIGN`.
+    mend: play('last-queen.rest'),
+    torn: play('last-queen.rest'),
     shed: play('last-feast.shed'),
     run: play('last-freed.run', 'last-freed.rest'),
     aim: toBlow('last-freed.charge'),

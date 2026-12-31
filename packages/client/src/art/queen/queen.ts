@@ -49,8 +49,8 @@ export function tailor(stage: Stage, broken = false) {
 
   /** Those that repeat are drawn once. */
   const gowns = new Map<string, ReturnType<typeof gown>>();
-  function dressed({ flat, full, sway, swing, step, lit, cracks, fed, looks }: Gown): ReturnType<typeof gown> {
-    const how = { flat, full, sway, swing, step, lit, cracks, fed, looks },
+  function dressed({ flat, full, sway, swing, step, lit, cracks, fresh, fed, looks }: Gown): ReturnType<typeof gown> {
+    const how = { flat, full, sway, swing, step, lit, cracks, fresh, fed, looks },
       key = JSON.stringify(how);
     const known = gowns.get(key) ?? gown(stage, how);
     gowns.set(key, known);
@@ -104,7 +104,7 @@ export function tailor(stage: Stage, broken = false) {
     });
 
   /** Pieces of her gown that fly off from that point, at a moment from 0 to 1. They are paper: flat, torn and turning. */
-  function scraps(on: Sketch, [x, y]: P, t: number, reach: number, thick: number, from = 0): Sketch {
+  function scraps(on: Sketch, [x, y]: P, t: number, reach: number, thick: number, from = 0, colorOf = scrap): Sketch {
     const out = 1 - (1 - t) ** 2;
     around(15, 0.02 + from).forEach((angle, i) => {
       const far = reach * size * out * [1, 0.7, 0.88, 0.58][i % 4],
@@ -121,8 +121,11 @@ export function tailor(stage: Stage, broken = false) {
       const spin = t * 5 * (i % 2 ? 1 : -1) + i,
         thin = 0.35 + 0.4 * Math.abs(Math.cos(spin * 1.7));
       const corner = (dx: number, dy: number): P => plus(at, turned([dx * r, dy * r * thin], spin));
-      on.poly([corner(-1.2, -0.7), corner(0.3, -1), corner(1.3, -0.3), corner(0.7, 0.9), corner(-0.9, 0.8)], scrap(i));
-      on.poly([corner(-1.2, -0.7), corner(0.3, -1), corner(1.3, -0.3)], scrap(i + 1));
+      on.poly(
+        [corner(-1.2, -0.7), corner(0.3, -1), corner(1.3, -0.3), corner(0.7, 0.9), corner(-0.9, 0.8)],
+        colorOf(i),
+      );
+      on.poly([corner(-1.2, -0.7), corner(0.3, -1), corner(1.3, -0.3)], colorOf(i + 1));
     });
     return on;
   }

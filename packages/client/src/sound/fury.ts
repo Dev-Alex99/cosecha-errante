@@ -251,4 +251,45 @@ export const OF_HER_FURY = {
       scream(pen, 240, 520, 0.8, 0.07, 1.3);
     },
   },
+  /** She chews paper and sticks it, a mouthful after another and faster, and with all of it on she calls. */
+  queenMend: {
+    ...HERS,
+    gain: 0,
+    seconds: 2,
+    pitch: 0,
+    priority: 5,
+    distance: { full: 320, half: 340 },
+    ducks: 'soft',
+    write(pen) {
+      const { tone, hiss, knock } = pen;
+      [0.04, 0.27, 0.48, 0.67, 0.84, 0.99, 1.12, 1.23].forEach((at, i) => {
+        hiss(1500 + i * 190, 0.13, 0.36, 3100 + i * 160, at);
+        hiss(700, 0.06, 0.3, 320, at + 0.09);
+        knock(300 + i * 42, 0.3, at + 0.1);
+      });
+      tone('triangle', 98, 262, 1.36, 0.22, 0.02);
+      scream(pen, 392, 784, 0.24, 0.13, 1.38);
+      scream(pen, 784, 698, 0.36, 0.15, 1.6);
+      hiss(1200, 0.5, 0.3, 3600, 1.4);
+    },
+  },
+  /** All that paper comes off in one go, and her call goes back into her throat. */
+  queenTorn: {
+    ...HERS,
+    gain: 0,
+    seconds: 1.2,
+    priority: 5,
+    distance: { full: 320, half: 340 },
+    ducks: 'soft',
+    write(pen) {
+      const { tone, hiss, knock } = pen;
+      knock(520, 0.6);
+      hiss(4200, 0.26, 0.85, 1100, 0.01);
+      hiss(2600, 0.2, 0.6, 700, 0.16);
+      scream(pen, 980, 330, 0.34, 0.14, 0.05);
+      tone('sine', 170, 52, 0.3, 0.7, 0.02);
+      // It falls around her, in pieces.
+      [0.42, 0.55, 0.66, 0.8, 0.96].forEach((at, i) => hiss(2300 - i * 260, 0.14, 0.26 - i * 0.03, 1100 - i * 120, at));
+    },
+  },
 } satisfies Partial<Record<SoundName, Recipe>>;

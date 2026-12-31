@@ -1,3 +1,4 @@
+import type { Sprite } from 'pixi.js';
 import { ENEMIES, EnemyKind, TICK_RATE, type EnemyView } from '@ce/shared';
 import type { EnemyCard, Treads, Vigour } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
@@ -35,6 +36,9 @@ const RAGES = { strain: 0.6, dims: 115 } as const;
 /** How many times it lets go of something in each tick, at ease and strained. */
 const SHEDS = { calm: 0.12, strained: 0.6 } as const;
 
+/** What it is about to get back is all there at that part of the wait, and changes colour that many times per second. */
+const COMES = { whole: 0.7, beats: 8 } as const;
+
 interface Kept {
   /** Heavy steps it has taken, counted from any moment. */
   treads: number;
@@ -60,6 +64,9 @@ export class Bosses {
   private lane: Lane | null = null;
   private farewell: Farewell | null = null;
   private drawnAt = 0;
+  /** After its health, what it is about to get back, and whether somebody is about to. */
+  private coming: Sprite | null = null;
+  private comes = false;
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -79,6 +86,8 @@ export class Bosses {
     this.drawnAt = time;
     this.lane?.draw(dt, time, calm);
     this.farewell?.step(dt);
+    if (this.coming) this.coming.visible = this.comes;
+    this.comes = false;
   }
 
   /** Once its figure has been drawn there. */
@@ -86,7 +95,7 @@ export class Bosses {
     const { time } = this.scene,
       { kind, hp } = e,
       def = ENEMIES[kind],
-      { feet = 0, treads, vigour, clips, moments, lanes } = ENEMY_CARDS[kind];
+      { feet = 0, treads, vigour, clips, moments, lanes, regains } = ENEMY_CARDS[kind];
     let kept = this.kept.get(s);
     if (!kept) this.kept.set(s, (kept = { treads: 0, beats: 0, alpha: 1, at: time, state: '', age: 0 }));
     const tall = ('tall' in def && def.tall) || 0;
@@ -98,6 +107,8 @@ export class Bosses {
     }
     this.fade(s, kept, covers);
     this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !def.states[state].untouchable);
+    const gains = Math.min(1 - hp, regains?.[state] ?? 0);
+    if (gains > 0) this.showComing(s, hp, gains, stance.age / Math.max(1, stance.age + stance.left));
     if (vigour) this.stir(s, kept, vigour, clips[state].pace, state, stance, f.b.clock === 1);
     for (const one of treads ?? []) if (one.states.includes(state)) this.tread(s, kept, one, state, feet);
     if (moments) this.happen(kept, moments, state, stance.age, x, y);
@@ -169,6 +180,18 @@ export class Bosses {
     bar.position.set(x - BAR / 2, y);
     bar.scale.set((BAR * health) / 4, 1);
     bar.tint = 0xe5483f;
+  }
+
+  /** It grows until it is all there, and then beats until it is life. If something stops it, it goes. `part`: of the wait. */
+  private showComing({ bar }: Actor, health: number, gains: number, part: number): void {
+    const { assets, layers, time, calm } = this.scene;
+    this.coming ??= addSprite(layers.fx, assets.sprite('px'), 0, 0.5);
+    this.comes = this.coming.visible = true;
+    // Over a bar that may be newer.
+    layers.fx.addChild(this.coming);
+    this.coming.position.set(bar.x + BAR * health, bar.y);
+    this.coming.scale.set((BAR * gains * Math.min(1, part / COMES.whole)) / 4, 1);
+    this.coming.tint = !calm && Math.floor(time * COMES.beats) % 2 ? 0xffffff : 0xff9ac8;
   }
 
   /** Each time that its weight falls, in its loop of walking. */

@@ -174,7 +174,7 @@ describe('sus golpes', () => {
     const said = Object.entries(DEF.states).flatMap(([state, { ticks }]) =>
       ticks === undefined ? [] : [[state, ticks]],
     );
-    expect(said).toHaveLength(16);
+    expect(said).toHaveLength(18);
     expect(said.map(([state]) => [state, lasts(state as Enemy['state'])])).toEqual(said);
   });
 

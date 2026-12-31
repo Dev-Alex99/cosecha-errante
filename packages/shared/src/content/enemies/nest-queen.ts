@@ -1,4 +1,4 @@
-import { LAST_NIGHT } from '../../config.ts';
+import { LAST_NIGHT, sec } from '../../config.ts';
 import { queen, type Reign } from './queen.ts';
 
 export const FIRST_REIGN: Reign = {
@@ -16,6 +16,7 @@ export const FIRST_REIGN: Reign = {
     [0.6, 'dive'],
     [0.42, 'shed'],
   ],
+  mends: { part: 0.3, alone: sec(12), minds: 0.06 },
   aims: 1,
   chain: 1,
   radius: 22,

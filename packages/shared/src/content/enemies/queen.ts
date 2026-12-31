@@ -50,6 +50,10 @@ export const statesOf = (aims: number) =>
 
     /** She leaves a nest beside her. */
     lay: { ticks: sec(1.6) },
+    /** Only the one of the forest: she makes her gown anew, and with it, at the end, comes life. */
+    mend: { ticks: sec(2) },
+    /** Somebody has hurt her before that, and the new paper comes off. */
+    torn: { ticks: sec(1.2) },
 
     /** Her gown breaks. */
     shed: { ticks: sec(2.2), untouchable: true },
@@ -88,6 +92,12 @@ export interface Reign {
    * fired at once, she is not beaten in one go.
    */
   steps: readonly (readonly [part: number, does: 'dive' | 'shed'])[];
+  /**
+   * While she wears her gown she gives herself back that `part` of her life if people leave her `alone` for that many ticks.
+   * To start counting again they have to take from her the part that she `minds`; less than that only makes her wait more.
+   * Null: never.
+   */
+  mends: { part: number; alone: number; minds: number } | null;
   /** Seconds that she warns before she charges. */
   aims: number;
   /** Charges in a row that somebody has to dodge until she gets stuck. */

@@ -179,6 +179,20 @@ export const LAST_NIGHT = {
     [1.5, 1, 1.7, 1.4],
   ],
   /**
+   * How much harder a boss is in the third stretch than in the second, by difficulty and number of players: times its
+   * life, and times as fast as it gets angrier once the night is over. The enemies of a night grow much more
+   * (`byStretch`), but a shot kills several of them: with a life like that, it would be another boss, twice as long.
+   * What decides a fight between those who fight well is the hurry.
+   */
+  later: [
+    [1.15, 1.25, 1.6, 1.25],
+    [1.15, 1.1, 1.15, 1.15],
+  ],
+  angrier: [
+    [1, 2.2, 3, 2.8],
+    [1, 1.4, 1.5, 1.8],
+  ],
+  /**
    * Of the life that a boss would have with one player for each set of beds, the part that whoever is gone still adds. The
    * second one is for those who worked that day: hiding at nightfall must not be worth it.
    */

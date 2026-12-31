@@ -12,8 +12,8 @@ import {
   sec,
   type Difficulty,
 } from '../config.ts';
-import { BIOMES, BOSSES, ENEMIES, Nest, PARASITES, type EnemyDef, type EnemyKind } from '../content/index.ts';
-import { Ev, Leg, Phase, type Enemy } from '../entities.ts';
+import { BIOMES, BOSSES, ENEMIES, Nest, PARASITES, SHOTS, type EnemyDef, type EnemyKind } from '../content/index.ts';
+import { Ev, Leg, NO_OWNER, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
 import { hypot } from '../hypot.ts';
@@ -50,7 +50,7 @@ export function stepClock(w: World, wave: Wave): void {
   if (w.clock < (w.night ? NIGHT_TICKS : DAY_TICKS)) return;
   if (w.night && w.enemies.some(isBoss)) {
     w.clock = NIGHT_TICKS;
-    w.overtime++;
+    w.overtime += w.stretch > 1 ? forTeam(LAST_NIGHT.angrier[w.difficulty], w.activePlayers()) : 1;
     return;
   }
   w.clock = 0;
@@ -75,6 +75,7 @@ export function stepClock(w: World, wave: Wave): void {
       for (const { kind } of bossesOf(w)) comeIn(w, kind, true);
     }
   } else if (w.leg === Leg.LastNight) {
+    clearGround(w);
     outlive(w);
     if (isLastStretch(w)) {
       w.phase = Phase.Won;
@@ -96,6 +97,13 @@ function startDay(w: World, wave: Wave): void {
   layNests(w, wave);
   w.compost = w.shell().compost;
   w.emit(Ev.Dawn, 0, 0, w.day);
+}
+
+/** What a boss had called to the ground goes away with its night: nobody has to keep away from it any more. */
+function clearGround(w: World): void {
+  w.projectiles = w.projectiles.filter(
+    ({ kind, owner }) => owner !== NO_OWNER || !('land' in SHOTS[kind] || 'stays' in SHOTS[kind]),
+  );
 }
 
 /** That of any night but the last one: they come little by little and from anywhere. */
@@ -232,7 +240,12 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   if (def.family === 'nest') return def.hp;
   if (def.family === 'boss') {
     const { toughness = LAST_NIGHT.toughness } = def;
-    const night = (players: number): number => budgetFor(w, players) * forTeam(toughness[w.difficulty], players);
+    // It is made for the first two stretches, and in the third it is a little more.
+    const later = (players: number): number => (w.stretch > 1 ? forTeam(LAST_NIGHT.later[w.difficulty], players) : 1);
+    const night = (players: number): number =>
+      nightBudget(dayOfStretch(w), players, w.difficulty, Math.min(w.stretch, 1)) *
+      forTeam(toughness[w.difficulty], players) *
+      later(players);
     const here = night(w.activePlayers()),
       beds = PLOTS_OPEN.indexOf(w.plots.length - w.shell().beds * BED_PLOTS) + 1;
     // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.

@@ -6,6 +6,7 @@ import { GameHost } from './host.ts';
 import { encodeSnapshot } from './encode.ts';
 import { decodeSnapshot, type Snapshot } from './snapshot.ts';
 import type { Journey } from './saved.ts';
+import { seedBits, seedsOf, type Seeds } from './seeds.ts';
 import type { Village } from './village.ts';
 import { World } from './world.ts';
 
@@ -51,11 +52,19 @@ const CALLS = {
   isReady: (w, seat) => w.setReady(seat, true),
   waits: (w, seat) => w.setReady(seat, false),
   pointTo: (w, seat, value) => w.pointTo(seat, value as BiomeId),
+  setSeeds: (w, _seat, value) => w.setSeeds(seedsOf(value)),
 } satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
 /** Their number follows the call, in a byte of its own. */
-const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade', 'setDifficulty', 'setRoute', 'vote', 'pointTo']);
+const WITH_VALUE: ReadonlySet<Call> = new Set([
+  'takeUpgrade',
+  'setDifficulty',
+  'setRoute',
+  'vote',
+  'pointTo',
+  'setSeeds',
+]);
 
 /**
  * One byte per call: the seat in the 3 low bits and the call in the next 4. An input sets the high bit instead, and
@@ -120,6 +129,11 @@ export class RecordedWorld extends World {
   override setRoute(route: Route): void {
     this.write('setRoute', 0, route);
     super.setRoute(route);
+  }
+
+  override setSeeds(seeds: Seeds): void {
+    this.write('setSeeds', 0, seedBits(seeds));
+    super.setSeeds(seeds);
   }
 
   override setVillage(village: Village): void {

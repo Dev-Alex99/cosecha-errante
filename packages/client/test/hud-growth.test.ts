@@ -64,6 +64,7 @@ function table(letters = true) {
       lands: [],
       village: w.village,
       iced: w.iced,
+      seeds: w.seeds,
     });
   };
   see();
@@ -216,6 +217,30 @@ it('la flor de los cultivos está sobre el que se lleva en la mano', () => {
     [false, false, true],
     [false, false, true],
   ]);
+});
+
+it('hay un sitio para cada cultivo que lleva la bestia, con su tecla, y al que se queda en casa no le pasa nada', () => {
+  const { hud, w, see } = table();
+  const slots = (): Fake[] => at('#slots').children;
+  const said = (tag: string): string[] =>
+    slots().map(({ children }) => children.find((one) => one.tag === tag)!.textContent);
+  expect(said('small')).toEqual(['1 · Ráfaga', '2 · Llamarada', '3 · Bomba']);
+  see(() => Object.assign(w, { seeds: [Crop.Pumpkin, Crop.Corn], stock: [6, 3, 1] }), Crop.Corn);
+  expect([said('small'), said('b')]).toEqual([
+    ['1 · Bomba', '2 · Ráfaga'],
+    ['1', '6'],
+  ]);
+  expect(slots().map((slot) => [slot.classList.contains('on'), seen(flowerOf(slot)) > 0])).toEqual([
+    [false, false],
+    [true, true],
+  ]);
+  const marked = (): number[] => slots().map(({ animated }) => animated.length);
+  expect(marked()).toEqual([0, 0]);
+  see(() => (w.stock = [6, 4, 2]));
+  expect(marked()).toEqual([1, 0]);
+  hud.hand('choose', Crop.Chili);
+  hud.hand('choose', Crop.Corn);
+  expect(marked()).toEqual([1, 1]);
 });
 
 it('el tallo del viaje florece hasta donde va la bestia, y cambia de flores en cada tramo', () => {

@@ -1,8 +1,6 @@
 import {
   atNightfall,
   BEAST,
-  CROPS,
-  Crop,
   DAY_TICKS,
   Leg,
   NIGHT_TICKS,
@@ -23,7 +21,6 @@ import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
 import type { Assets, ClipName } from './art/atlas.ts';
 import type { OfferedId } from './entities/gifts.ts';
-import { CROP_CARDS } from './entities/index.ts';
 import type { ScreenMoment } from './entities/screen.ts';
 import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip, type Route } from './growth/limbs.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
@@ -35,6 +32,7 @@ import { readyText } from './doors.ts';
 import { Icons } from './icons.ts';
 import { $, mark } from './page.ts';
 import type { Standing } from './upgrades.ts';
+import { Slots } from './slots.ts';
 import { Veil, type Scenery, type Sight } from './veil.ts';
 
 /**
@@ -97,7 +95,7 @@ type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> 
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
-  private readonly slots: { box: HTMLElement; count: HTMLElement; flower: Blossom }[] = [];
+  private readonly slots: Slots;
   private bannerTimer = 0;
   /** When the banner goes away, on the clock of the page. While it is held, what it has left. In ms. */
   private bannerEnds = 0;
@@ -148,17 +146,7 @@ export class Hud {
       $(id).style.setProperty('--at', String(food / BEAST.foodMax));
     // The heart of which both come out.
     $('#beast').prepend(this.icons.make('heart.beat', 42));
-    for (const crop of Object.values(Crop)) {
-      const box = document.createElement('div');
-      box.className = 'slot';
-      const icon = this.icons.make(CROP_CARDS[crop].pickup.lie.clip, 16);
-      const count = document.createElement('b'),
-        label = document.createElement('small');
-      label.textContent = `${crop + 1} · ${CROPS[crop].weapon}`;
-      box.append(icon, count, label);
-      $('#slots').append(box);
-      this.slots.push({ box, count, flower: new Blossom(box, 0, 8, GOLD, 7) });
-    }
+    this.slots = new Slots($('#slots'), this.icons);
   }
 
   /** `before` is undefined the first time: then nothing has changed for whoever looks. */
@@ -202,9 +190,9 @@ export class Hud {
     hint: string,
     tight: boolean,
     barn: number,
-    journey: Journey & Pick<RunState, 'iced'> = SETS_OUT,
+    journey: Journey & Pick<RunState, 'iced' | 'seeds'> = SETS_OUT,
   ): void {
-    const { stretch, iced } = journey;
+    const { stretch, iced, seeds } = journey;
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, {
       steps: 200,
@@ -308,17 +296,7 @@ export class Hud {
     this.text('#council', this.road ?? councilText(s, this.council, this.isNext));
     this.text('#ready', isThere ? readyText(this.ready.has(me), this.ready.size, there, this.council !== null) : '');
     this.icons.retry();
-    this.slots.forEach(({ box, count, flower }, i) => {
-      this.set(`c${i}`, s.stock[i], (v, before) => {
-        count.textContent = String(v);
-        box.classList.toggle('none', v === 0);
-        if (before !== undefined) mark(v > before ? 'gain' : 'spend', box);
-      });
-      this.set(`s${i}`, crop === i, (v) => {
-        box.classList.toggle('on', v);
-        flower.open(v);
-      });
-    });
+    this.slots.show(seeds, s.stock, crop);
   }
 
   /**
@@ -492,7 +470,7 @@ export class Hud {
   }
   /** On the crop in the hand. */
   hand(moment: 'choose' | 'denied' | 'last', crop: number): void {
-    mark(moment, this.slots[crop].box);
+    this.slots.mark(moment, crop);
   }
   stats(text: string): void {
     this.text('#stats', text);

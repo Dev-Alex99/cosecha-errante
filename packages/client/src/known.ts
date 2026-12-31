@@ -9,10 +9,12 @@ import {
   RUINS,
   SHOTS,
   Stage,
+  USUAL_SEEDS,
   isBiome,
   isBoon,
   isBuilding,
   isCrop,
+  isSeeds,
   isUpgrade,
   isVillage,
   type RunState,
@@ -70,11 +72,12 @@ export function onlyKnown(s: Snapshot): Snapshot {
 }
 
 /** Where the journey is until the server says it. */
-export const SETS_OUT: Pick<RunState, 'stretch' | 'lands' | 'village' | 'iced'> = {
+export const SETS_OUT: Pick<RunState, 'stretch' | 'lands' | 'village' | 'iced' | 'seeds'> = {
   stretch: 0,
   lands: [],
   village: RUINS,
   iced: [],
+  seeds: USUAL_SEEDS,
 };
 
 /** The same with the run. */
@@ -85,6 +88,7 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
     biome: isBiome(run.biome) ? run.biome : Biome.Forest,
     lands: run.lands.map((biome) => (isBiome(biome) ? biome : Biome.Forest)),
     roads: run.roads.filter(isBiome),
+    seeds: isSeeds(run.seeds) ? run.seeds : USUAL_SEEDS,
     ahead: run.ahead !== null && isBiome(run.ahead) ? run.ahead : null,
     boons: run.boons.filter(isBoon),
     choice: run.choice.filter(isBoon),

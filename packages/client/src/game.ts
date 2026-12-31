@@ -165,10 +165,11 @@ export class Game {
 
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    const { players, boons, village, iced } = (this.where = onlyKnownRun(run));
+    const { players, boons, village, iced, seeds } = (this.where = onlyKnownRun(run));
     this.own.stats = this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
     this.own.shell = this.shell = computeShell(boons, village, iced);
     this.own.learn(village);
+    this.controls.carry(seeds);
     this.news.add(run);
   }
 

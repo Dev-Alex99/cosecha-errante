@@ -1,6 +1,7 @@
 import { isDifficulty } from './config.ts';
 import { isBiome, isBoon, isUpgrade } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
+import { isSeeds } from './seeds.ts';
 import { INPUT_BYTES, PROTOCOL_VERSION, type ClientMessage, type GameCommand } from './protocol.ts';
 
 // How whoever runs the game reads what the players send. How they write it is in protocol.ts.
@@ -13,6 +14,7 @@ const GAME_COMMANDS: {
   restart: () => ({ t: 'restart' }),
   anew: () => ({ t: 'anew' }),
   difficulty: ({ difficulty }) => (isDifficulty(difficulty) ? { t: 'difficulty', difficulty } : null),
+  seeds: ({ seeds }) => (isSeeds(seeds) ? { t: 'seeds', seeds } : null),
   upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
   boon: ({ boon }) => (isBoon(boon) ? { t: 'boon', boon } : null),
   road: ({ road }) => (isBiome(road) ? { t: 'road', road } : null),

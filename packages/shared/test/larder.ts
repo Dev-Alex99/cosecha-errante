@@ -104,12 +104,6 @@ const unitsAhead = (w: World): number[] =>
     return w.stock[crop] + growing * units;
   });
 
-/** The crop that each upgrade of a weapon makes better. */
-const IMPROVES: Partial<Record<UpgradeId, CropKind>> = {
-  [Upgrade.HardGrain]: Crop.Corn,
-  [Upgrade.LongEmber]: Crop.Chili,
-  [Upgrade.HeavyPulp]: Crop.Pumpkin,
-};
 /** Whether what threatens the beast is what bites it: it has lost a good part of its life, or somebody is at its heart. */
 const isBitten = (w: World): boolean =>
   w.beastHp < BEAST.hp - BITTEN || w.enemies.some(({ x, y }) => hypot(x, y) < AT_HEART);
@@ -124,7 +118,7 @@ export function choose(w: World, { upgrades }: Policy, { offer, upgrades: has }:
   const units = unitsAhead(w);
   /** That of the crop the team has most to shoot. On the farm: more food out of each unit, more units or more time. */
   const worth = (id: UpgradeId): number => {
-    const crop = IMPROVES[id];
+    const { crop } = UPGRADES[id];
     if (crop !== undefined) return units[crop] * HARM[crop];
     if (id === Upgrade.BigRation) return hungry;
     const free = w.room() / w.shell().barn;
@@ -206,5 +200,5 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
         ((lack(food) * feeds[crop]) / hunger(players) / FORESEEN + (lack(harm) * harms[crop]) / life + breaks(crop))) /
       keeps(c),
   );
-  return value.indexOf(Math.max(...value)) as CropKind;
+  return w.seeds.reduce((best, crop) => (value[crop] > value[best] ? crop : best));
 }

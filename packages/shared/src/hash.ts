@@ -161,6 +161,7 @@ const world = record<World>({
       }
     },
   }),
+  seeds: list(number),
   stock: list(number),
   iced: list(number),
   dimmed: list(number),

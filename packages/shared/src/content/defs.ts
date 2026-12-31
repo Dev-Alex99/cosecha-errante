@@ -169,6 +169,8 @@ export interface UpgradeDef {
   name: string;
   /** What it helps with. While there are some left of each, an offer brings both. */
   family: 'weapon' | 'farm';
+  /** The crop it speaks of, if it is only one: nobody is offered it if that one stays at home. */
+  crop?: CropKind;
   /** What each statistic of the player is multiplied by. */
   stats: Partial<PlayerStats>;
 }

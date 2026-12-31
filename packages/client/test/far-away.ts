@@ -72,6 +72,7 @@ export function farAway({ mates = 0 } = {}) {
     get crop() {
       return hands.crop;
     },
+    carry() {},
     sample: () => ({ ax: 50, ay: 0, ...hands }),
   };
   const view = {

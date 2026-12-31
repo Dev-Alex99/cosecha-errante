@@ -83,6 +83,7 @@ export function table() {
     crop: 0,
     buttons: 0,
     mx: 0,
+    carry() {},
     sample: () => ({ mx: controls.mx, my: 0, ax: 50, ay: 0, buttons: controls.buttons, crop: controls.crop }),
   };
   const game = new Game(

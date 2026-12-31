@@ -5,6 +5,7 @@ import {
   Biome,
   Boon,
   Building,
+  Crop,
   Deed,
   Difficulty,
   ENEMIES,
@@ -32,7 +33,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '25 62adab483162';
+const EXPECTED = '26 6383689299a0';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -45,6 +46,7 @@ const FROM_CLIENT: ByName<ClientMessage> = {
   restart: { t: 'restart' },
   anew: { t: 'anew' },
   difficulty: { t: 'difficulty', difficulty: Difficulty.Hard },
+  seeds: { t: 'seeds', seeds: [Crop.Pumpkin, Crop.Corn, Crop.Chili] },
   upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
   boon: { t: 'boon', boon: Boon.Well },
   road: { t: 'road', road: Biome.Volcano },
@@ -85,6 +87,7 @@ function sample(): World {
   Object.assign(w, { food: 33, haste: BEAST.hasteMax / 2, distance: BEAST.journey / 4, sap: 3, stock: [500, 11, 12] });
   w.biome = Biome.Ice;
   Object.assign(w, { boons: [Boon.DeepBarn], choice: [Boon.ExtraBed, Boon.Well], luck: true });
+  w.seeds = [Crop.Pumpkin, Crop.Chili, Crop.Corn];
   w.leg = Leg.LastNight;
   w.village = {
     v: 1,

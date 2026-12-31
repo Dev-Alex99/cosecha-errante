@@ -30,6 +30,8 @@ const CROUCHES = 6,
   BREATH = 1.5;
 /** Pixels taller in each tick since its blow landed: it sinks, comes back too far and settles. */
 const REBOUND = [-9, -8, -5, -1, 3, 4, 3, 1, -1, -2, -1] as const;
+/** How strained it is at least once the night should be over, and how much what shines on it goes down then. */
+const RAGES = { strain: 0.6, dims: 115 } as const;
 /** How many times it lets go of something in each tick, at ease and strained. */
 const SHEDS = { calm: 0.12, strained: 0.6 } as const;
 
@@ -96,7 +98,7 @@ export class Bosses {
     }
     this.fade(s, kept, covers);
     this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !def.states[state].untouchable);
-    if (vigour) this.stir(s, kept, vigour, clips[state].pace, state, stance);
+    if (vigour) this.stir(s, kept, vigour, clips[state].pace, state, stance, f.b.clock === 1);
     for (const one of treads ?? []) if (one.states.includes(state)) this.tread(s, kept, one, state, feet);
     if (moments) this.happen(kept, moments, state, stance.age, x, y);
     const wide = lanes?.[state],
@@ -115,17 +117,26 @@ export class Bosses {
   }
 
   /** It is never still: it breathes, its light beats, and before a blow it gathers itself until it lands. */
-  private stir(s: Actor, kept: Kept, vigour: Vigour, pace: string, state: string, { age, left }: Stance): void {
+  private stir(
+    s: Actor,
+    kept: Kept,
+    vigour: Vigour,
+    pace: string,
+    state: string,
+    { age, left }: Stance,
+    rages: boolean,
+  ): void {
     const { time, calm, fx, lights } = this.scene,
       { dims, keeps = 0, gathers, strains, lands, sheds } = vigour;
     const warns = pace === 'toBlow',
-      strain = warns ? age / Math.max(1, age + left) : (strains[state] ?? 0);
+      gathered = warns ? age / Math.max(1, age + left) : (strains[state] ?? 0),
+      strain = rages ? Math.max(RAGES.strain, gathered) : gathered;
     const ticks = Math.min(3, (time - kept.at) * TICK_RATE);
     kept.beats += ticks / lerp(BEATS.calm, BEATS.strained, strain);
     const swell = Math.sin(kept.beats * Math.PI * 2);
     const bounce = pace === 'fromBlow' || lands[state] ? (REBOUND[Math.floor(age)] ?? 0) : 0;
-    const taller = bounce || (warns ? -CROUCHES * strain ** 2 : swell * BREATH);
-    const low = Math.round(255 - dims * (1 - swell) * (1 - strain * 0.5));
+    const taller = bounce || (warns ? -CROUCHES * gathered ** 2 : swell * BREATH);
+    const low = Math.round(255 - (rages ? RAGES.dims : dims) * (1 - swell) * (1 - strain * 0.5));
     const side = Math.floor(time * TREMBLES) % 2 ? 1 : -1;
     // Until it is halfway, less than a pixel: nothing.
     const shakes = calm ? 0 : side * Math.max(0, Math.ceil(strain * 1.8 - 0.8));

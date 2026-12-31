@@ -3,6 +3,7 @@ import {
   BEAST,
   BIOMES,
   Biome,
+  CROPS,
   Crop,
   Difficulty,
   ENEMIES,
@@ -12,11 +13,14 @@ import {
   LAST_REIGN,
   Leg,
   NIGHT_TICKS,
+  PLOTS,
   Phase,
   STRETCHES,
   Shot,
   Stage,
   World,
+  decodeSnapshot,
+  encodeSnapshot,
   sec,
   type BiomeId,
   type Enemy,
@@ -228,18 +232,65 @@ describe('la Reina que vuelve', () => {
     expect(did.filter((state) => state !== 'run')).toEqual(['aim', 'charge', 'aim', 'charge', 'stuck']);
   });
 
-  it('hace brotar todos los bancales vacíos, y lo que nace está maduro cuando ella sube', () => {
+  it('hace brotar todos los bancales vacíos, de todo, y lo que ya había sigue', () => {
+    const crops = new Set<number>();
+    for (const players of [1, 2, 3, 4]) {
+      const w = ending(Biome.Volcano, players);
+      // Their beds are already open.
+      w.clock -= 2;
+      live(w);
+      Object.assign(w.plots[0], { stage: Stage.Restless, crop: Crop.Chili, t: 5 });
+      Object.assign(w.plots[1], { stage: Stage.Growing, crop: Crop.Pumpkin, t: 1 });
+      while (w.leg !== Leg.Return) live(w);
+      expect(w.plots[0]).toMatchObject({ stage: Stage.Restless, crop: Crop.Chili });
+      expect(w.plots[1].crop).toBe(Crop.Pumpkin);
+      expect(w.plots.slice(1).every(({ stage }) => stage === Stage.Growing)).toBe(true);
+      for (const { crop } of w.plots.slice(2)) crops.add(crop);
+    }
+    expect(crops.size).toBe(3);
+  });
+
+  it('maduran del corazón hacia fuera y nunca todos a la vez, con uno solo más despacio que con cuatro', () => {
+    const all = [1, 4].map((players) => {
+      const w = ending(Biome.Ice, players);
+      w.clock -= 2;
+      while (w.leg !== Leg.Return) live(w);
+      return w.plots.map(({ crop, t }, i) => ({
+        far: Math.hypot(PLOTS[i].x, PLOTS[i].y),
+        ripens: CROPS[crop].grow - t,
+      }));
+    });
+    for (const plots of all) {
+      const first = plots.toSorted((a, b) => a.far - b.far)[0];
+      expect(first.ripens).toBeCloseTo(LAST_NIGHT.sprouts, -1);
+      expect(Math.min(...plots.map(({ ripens }) => ripens))).toBeCloseTo(first.ripens);
+    }
+    // Of those that somebody alone has, how many get ripe in the same two seconds, at most.
+    const ends = all[0].map(({ ripens }) => ripens);
+    expect(
+      Math.max(...ends.map((end) => ends.filter((other) => other >= end && other < end + sec(2)).length)),
+    ).toBeLessThan(6);
+    const lasts = all.map((plots) => Math.max(...plots.map(({ ripens }) => ripens)));
+    expect(lasts[0]).toBeGreaterThan(lasts[1]);
+  });
+
+  it('lo sembrado y sin regar brota tal como se sembró, con su abono', () => {
     const w = ending();
-    Object.assign(w.plots[0], { stage: Stage.Restless, crop: Crop.Chili, t: 5 });
-    Object.assign(w.plots[1], { stage: Stage.Growing, crop: Crop.Pumpkin, t: 1 });
-    w.plots[2].stage = Stage.Dry;
+    for (const [i, crop] of [Crop.Pumpkin, Crop.Chili, Crop.Corn].entries())
+      Object.assign(w.plots[i], { stage: Stage.Dry, crop, t: 0, compost: true });
     while (w.leg !== Leg.Return) live(w);
-    expect(w.plots[0]).toMatchObject({ stage: Stage.Restless, crop: Crop.Chili });
-    expect(w.plots[1].crop).toBe(Crop.Pumpkin);
-    expect(w.plots.slice(1).every(({ stage }) => stage === Stage.Growing)).toBe(true);
-    expect(new Set(w.plots.map(({ crop }) => crop)).size).toBe(3);
-    back(w);
-    expect(w.plots.slice(1).filter(({ stage }) => stage === Stage.Growing)).toEqual([]);
+    for (const [i, crop] of [Crop.Pumpkin, Crop.Chili, Crop.Corn].entries())
+      expect(w.plots[i]).toMatchObject({ stage: Stage.Growing, crop, compost: true });
+  });
+
+  it('el reloj no acaba hasta que pierde la paciencia, que es cuando sus mordiscos empiezan a crecer', () => {
+    const clock = (overtime: number): number => {
+      const { w } = back();
+      Object.assign(w, { clock: NIGHT_TICKS, overtime });
+      return decodeSnapshot(encodeSnapshot(w)).clock;
+    };
+    expect(clock(LAST_REIGN.patience - 1)).toBeLessThan(1);
+    expect(clock(LAST_REIGN.patience)).toBe(1);
   });
 
   it('trae el bosque: las plantas crecen y maduran como en él, sea cual sea el último bioma', () => {

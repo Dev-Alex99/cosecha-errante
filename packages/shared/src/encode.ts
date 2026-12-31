@@ -1,7 +1,8 @@
 import { BitWriter } from './bits.ts';
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, Stage } from './config.ts';
 import { CROPS, ENEMIES, type CropKind } from './content/index.ts';
-import { Ev, NO_OWNER } from './entities.ts';
+import { LAST_REIGN } from './content/enemies/last-queen.ts';
+import { Ev, Leg, NO_OWNER } from './entities.ts';
 import {
   CROP,
   FAR_PLACE,
@@ -93,7 +94,9 @@ export function encodeSnapshot(w: World): Uint8Array {
   out.put(w.content ? 1 : 0, 1);
   out.put(w.leg, 3);
   out.put(w.phase, 3);
-  u8(Math.round((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255));
+  // The night of the one that comes back is over when she has no patience left: from then on her bites grow, and it is said.
+  const patient = w.leg === Leg.Return && w.overtime < LAST_REIGN.patience;
+  u8(Math.min(patient ? 254 : 255, Math.round((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255)));
   u8(w.day);
   u16(Math.ceil(w.beastHp));
   u8(Math.round(w.food));

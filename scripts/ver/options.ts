@@ -120,6 +120,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'aurora-falsa-4': 'rafaga:24:300:todo captura',
   'ultima-reina': 'rafaga:24:200:lastqueen captura rafaga:24:200:lastqueen',
   'ultima-reina-4': 'captura rafaga:24:200:todo captura',
+  'ultima-reina-furiosa': 'esperar:600 rafaga:12:200:todo captura',
   'ultima-reina-embiste': 'rafaga:24:80:todo mover:d:500 rafaga:24:100:todo captura',
   'ultima-reina-cae': 'apuntar:90:-30 disparar rafaga:24:130:todo rafaga:24:200:todo captura',
   'ultima-reina-cae-4': 'apuntar:40:-30 disparar rafaga:24:240:todo captura',

@@ -173,7 +173,7 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
     // The night should be over: from then on, each of its bites is worse than the last.
     const until = !name
       ? `${last ? 'ganas' : 'amanece'} en ${left}s`
-      : left > 0 || words?.patient
+      : left > 0
         ? `amanece cuando caiga ${name}`
         : `¡${name} muerde cada vez más fuerte!`;
     return `${food > 0 ? 'Última noche' : '¡Tiene hambre!'} · ${until}`;

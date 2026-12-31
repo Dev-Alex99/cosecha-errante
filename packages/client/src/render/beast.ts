@@ -52,9 +52,9 @@ const WEAK = 0.3;
 /** Seconds that the flowers of its head take to open. */
 const GLADDENS = 0.5;
 /** Its flowers wait for the game to start, and with the last dawn they all open. */
+const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 /** The forest that the Queen brings when she comes back opens the same flowers, whatever the beast has eaten. */
 const isForest = ({ phase, leg }: Snapshot): boolean => leg === Leg.Return && phase === Phase.Playing;
-const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 
 const wear = (s: Sprite, texture: Texture): void => {
   if (s.texture !== texture) s.texture = texture;

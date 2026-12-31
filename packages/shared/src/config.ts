@@ -236,8 +236,10 @@ export const LAST_NIGHT = {
    */
   returns: sec(3.8),
   relief: 0.5,
-  /** What takes to ripen, from that same sunrise, whatever grows in her forest: see `sprout`. */
+  /** What takes to ripen, from that same sunrise, the first plant of her forest: see `sprout`. */
   sprouts: sec(6),
+  /** Ticks from one of them to the next if there is only one player: as many as somebody needs to harvest it. */
+  follows: sec(2),
   beforeHer: [
     [0.5, 0.5, 0.5, 0.5],
     [0.6, 0.6, 0.6, 0.5],

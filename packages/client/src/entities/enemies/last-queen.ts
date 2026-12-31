@@ -7,6 +7,7 @@ import { NAME, ROSE, SOIL, TIPS, queenly, type Doing } from './queen.ts';
 import { rush } from './queen-brood.ts';
 
 const FALLS: Flash = { radius: 200, color: 0xffb8d8, night: 1, halo: 0.4, up: 40, seconds: 1.3 };
+const FURY: Flash = { radius: 220, color: 0xff5a5a, night: 1, halo: 0.5, up: 40, seconds: 1 };
 /** Times the one of the forest: see `LAST_STAGE` (art/queen/queen.ts). */
 const SIZE = 1.41;
 
@@ -70,8 +71,17 @@ export const lastQueen: EnemyCard<Doing> = {
   words: {
     name: NAME,
     comes: ['La Reina trae el bosque: aquí las plantas crecen como en casa', 4, '¡Ha vuelto!'],
-    rages: ['El sol ya debería estar ahí. ¡Acaba con ella!', 3],
-    patient: true,
+    rages: ['La Reina pierde la paciencia: muerde cada vez más fuerte', 3],
+    roars: {
+      show(fx, x, y) {
+        fx.jolt(7);
+        fx.flash(x, y, FURY);
+        fx.puff(x, y - 40, ROSE, 18, 130, -60);
+      },
+      clip: null,
+      beast: 'pain',
+      sound: 'queenRages',
+    },
     // What is said would cover the light that comes out of her.
     quiet: 1.5,
     tips: {

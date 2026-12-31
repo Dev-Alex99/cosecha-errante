@@ -143,6 +143,17 @@ export const QUEEN_SCENARIOS = {
     },
   },
 
+  /** A second before she loses her patience: she roars, and from then on each bite is worse. */
+  'ultima-reina-furiosa': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      after(returned(w, 40, -30), LAST_BARE, 'run');
+      Object.assign(w, { clock: NIGHT_TICKS, overtime: LAST_REIGN.patience - sec(1) });
+      ripe(w, 0, 1, 4);
+    },
+  },
+
   /** Without her gown: two charges in a row before she gets stuck. */
   'ultima-reina-embiste': {
     seed: 7,

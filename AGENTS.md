@@ -217,7 +217,7 @@ La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con
 
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 
-`etapa` y `etapa-4` enseñan cómo se cruza un paso a la etapa siguiente; `llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la primera etapa; `reina-anida`, `reina-se-rompe`, `reina-embiste` y `reina-choca`, sus otras dos fases; `aurora-falsa`, `ultima-reina`, `ultima-reina-embiste` y `ultima-reina-cae`, el final del viaje, casi todos también con `-4`; los `rescoldo…`, al jefe del volcán, y los `hambre…`, al de las tierras heladas.
+`etapa` y `etapa-4` enseñan cómo se cruza un paso a la etapa siguiente; `llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la primera etapa; `reina-anida`, `reina-se-rompe`, `reina-embiste` y `reina-choca`, sus otras dos fases; `aurora-falsa`, `ultima-reina`, `ultima-reina-embiste`, `ultima-reina-furiosa` y `ultima-reina-cae`, el final del viaje, casi todos también con `-4`; los `rescoldo…`, al jefe del volcán, y los `hambre…`, al de las tierras heladas.
 
 Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` (las del paso y la última noche, a `scenarios-pass.ts`; las del Rescoldo, a `scenarios-ember.ts`, y las del Hambre Blanca, a `scenarios-hunger.ts`) con su prueba.
 

@@ -112,12 +112,11 @@ export interface Vigour<State extends PropertyKey = string> {
 export interface BossWords<State extends PropertyKey = string> {
   /** When it comes. */
   comes: News;
-  /** When it has stood for as long as any other night lasts, and its blows start to grow. */
+  /** When the night should be over and its blows start to grow, and what is seen and heard of it then. */
   rages: News;
+  roars?: Act;
   /** Of one that does not die: what is said with the dawn, once it has gone. */
   ends?: string;
-  /** Its bites do not grow yet when any other night would be over. */
-  patient?: true;
   /** Next to the clock, after "amanece cuando caiga". */
   name: string;
   /**

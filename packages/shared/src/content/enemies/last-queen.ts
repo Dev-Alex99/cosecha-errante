@@ -5,8 +5,8 @@ export const LAST_REIGN: Reign = {
   name: 'Reina de la última noche',
   hp: 72,
   toughness: [
-    [2.8, 2.8, 2.55, 2.75],
-    [1.15, 1.1, 1.25, 1.15],
+    [2.8, 2.8, 2.7, 2.75],
+    [1.25, 1.15, 1.35, 1.25],
   ],
   damage: 32,
   rams: 45,

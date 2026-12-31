@@ -123,16 +123,20 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     const { live, asked, meet, drawn } = road;
     const errors: unknown[] = [];
     live.page.on('pageerror', (error) => errors.push(error));
-    // Neither yes nor no.
-    meet(() => {});
+    // Neither yes nor no: its time passes. Not on the clock, or on a busy machine it would be over before it was asked for.
+    meet(() => void live.page.evaluate(() => dispatchEvent(new Event('patience-ends'))));
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
       expect.not.arrayContaining([expect.stringMatching(/\/(day|waking|awakened|night|pass)-[^/]*\.webp$/)]),
     );
     await live.hurry();
     // Only the downloads that nobody waits for use it, and here none of them has to come.
     await live.page.evaluate(() => {
-      const give = AbortSignal.timeout.bind(AbortSignal);
-      AbortSignal.timeout = (ms) => give(ms / 60);
+      AbortSignal.timeout = () => {
+        const patience = new AbortController();
+        const end = (): void => patience.abort(new DOMException('', 'TimeoutError'));
+        addEventListener('patience-ends', end, { once: true });
+        return patience.signal;
+      };
     });
     const { world } = await live.play(0);
     const { tick } = world;

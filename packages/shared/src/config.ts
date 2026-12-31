@@ -85,10 +85,16 @@ export const STOP = { arrives: sec(10), all: sec(3), most: sec(12) } as const;
 export const DOOR_REACH = 26;
 /**
  * The village, on the back of an old beast: where people can walk, besides the shell, once the beast lies down beside it. The
- * way there goes over its head: from one point to the other, with that much to each side.
+ * way there goes under its head: from one point to the other, with that much to each side. Each end is wider, by so much
+ * and in that length, so that whoever comes along an edge finds it.
  */
 export const HILL = { x: 706, y: 22, rx: 216, ry: 174 } as const;
-export const WAY = { from: { x: 278, y: 6 }, to: { x: 510, y: 52 }, side: 16 } as const;
+export const WAY = {
+  from: { x: 270, y: 52 },
+  to: { x: 510, y: 56 },
+  side: 18,
+  mouth: { wider: 24, long: 60 },
+} as const;
 /** The fountain in the middle of it. */
 export const FOUNTAIN = { left: 692, right: 745, top: 38, bottom: 62 } as const;
 

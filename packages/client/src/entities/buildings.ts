@@ -1,4 +1,4 @@
-import { BUILDINGS, Building, Crop, FOUNTAIN, HILL, type BuildingId, type CropKind } from '@ce/shared';
+import { BUILDINGS, Building, Crop, FOUNTAIN, HILL, WAY, type BuildingId, type CropKind } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
 
@@ -62,6 +62,9 @@ export const WANTS = {
   apart: 27,
   up: 5,
 } as const;
+
+/** While it is beyond the right of the screen: towards where its gate is, and how many units it swings that way. */
+export const WAY_SIGN = { clip: play('way.sign'), at: WAY.to, swings: 3 } as const;
 
 /** The land under all of it. */
 export const LAND = { clip: play('village.hill'), at: HILL } as const;

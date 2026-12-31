@@ -282,7 +282,7 @@ export function situationsOf(recording: Recording): Set<string> {
     saw(w.leg === Leg.Road && leg === Leg.Village && far, 'the beast goes on with someone still at the village');
     ({ leg } = w);
     if (leg === Leg.Village) {
-      far = players.some(({ mover }) => mover.x > WAY.from.x + 20);
+      far = players.some(({ mover }) => mover.x > WAY.from.x + 40);
       const here = players.filter((p) => !p.absent),
         ready = here.filter((p) => p.ready).length;
       const jumps = w.clock > clock + 1;

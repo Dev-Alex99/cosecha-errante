@@ -61,12 +61,42 @@ export function clampToArena(p: { x: number; y: number }, margin = 0): void {
   }
 }
 
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+interface Oval extends Point {
+  rx: number;
+  ry: number;
+}
+/**
+ * Where somebody who is out of that oval goes back into it, towards a point that is inside. The nearer it is, the sooner
+ * whoever keeps walking against that edge slides along it, up to as high as the point.
+ */
+function backInto({ x, y, rx, ry }: Oval, inside: Point, p: Point): Point {
+  const [x0, y0] = [(inside.x - x) / rx, (inside.y - y) / ry],
+    [dx, dy] = [(p.x - inside.x) / rx, (p.y - inside.y) / ry];
+  const far = dx * dx + dy * dy,
+    along = x0 * dx + y0 * dy;
+  const part = (Math.sqrt(along * along + far * (1 - x0 * x0 - y0 * y0)) - along) / far;
+  return { x: inside.x + (p.x - inside.x) * part, y: inside.y + (p.y - inside.y) * part };
+}
+
 const WALLS = [FOUNTAIN, ...Object.values(BUILDINGS).flatMap(({ walls }) => walls ?? [])];
 /** From the start of the way to the village to its end. */
 const [WAY_X, WAY_Y] = [WAY.to.x - WAY.from.x, WAY.to.y - WAY.from.y];
+const WAY_LONG = hypot(WAY_X, WAY_Y);
+/** On the shell and on the hill, as far from its ends: whoever walks against the edge next to them goes that way. */
+const BEFORE = { x: WAY.from.x - 100, y: WAY.from.y },
+  BEYOND = { x: WAY.to.x + 100, y: WAY.to.y };
+/** From the middle of the way to its side, at that part of it. */
+export function halfWay(along: number): number {
+  const { wider, long } = WAY.mouth;
+  return WAY.side + wider * Math.max(0, 1 - (Math.min(along, 1 - along) * WAY_LONG) / long);
+}
 
 /**
- * The same with the beast lying beside the village: the shell, the way over its head and the hill, all in one, but for the
+ * The same with the beast lying beside the village: the shell, the way under its head and the hill, all in one, but for the
  * ground that the buildings stand on.
  */
 export function clampToStop(p: { x: number; y: number }, margin = 0): void {
@@ -85,23 +115,20 @@ export function clampToStop(p: { x: number; y: number }, margin = 0): void {
     else p.x += east;
   }
   const { x, y } = p;
-  if ((x / (ARENA_RX - margin)) ** 2 + (y / (ARENA_RY - margin)) ** 2 <= 1) return;
-  const onHill = Math.sqrt(((x - HILL.x) / (HILL.rx - margin)) ** 2 + ((y - HILL.y) / (HILL.ry - margin)) ** 2);
-  if (onHill <= 1) return;
-  const part = ((x - WAY.from.x) * WAY_X + (y - WAY.from.y) * WAY_Y) / (WAY_X ** 2 + WAY_Y ** 2),
+  const shell = { x: 0, y: 0, rx: ARENA_RX - margin, ry: ARENA_RY - margin },
+    hill = { ...HILL, rx: HILL.rx - margin, ry: HILL.ry - margin };
+  for (const oval of [shell, hill]) if (((x - oval.x) / oval.rx) ** 2 + ((y - oval.y) / oval.ry) ** 2 <= 1) return;
+  const part = ((x - WAY.from.x) * WAY_X + (y - WAY.from.y) * WAY_Y) / WAY_LONG ** 2,
     along = Math.max(0, Math.min(1, part));
   const [mx, my] = [WAY.from.x + WAY_X * along, WAY.from.y + WAY_Y * along];
   const off = hypot(x - mx, y - my),
-    side = WAY.side - margin;
+    side = halfWay(along) - margin;
   if (off <= side) return;
   // The closest of the three edges.
   p.x = mx + ((x - mx) * side) / off;
   p.y = my + ((y - my) * side) / off;
   let least = off - side;
-  const shell = { x, y };
-  clampToArena(shell, margin);
-  const hill = { x: HILL.x + (x - HILL.x) / onHill, y: HILL.y + (y - HILL.y) / onHill };
-  for (const edge of [shell, hill]) {
+  for (const edge of [backInto(shell, BEFORE, { x, y }), backInto(hill, BEYOND, { x, y })]) {
     const d = hypot(edge.x - x, edge.y - y);
     if (d >= least) continue;
     least = d;

@@ -1,3 +1,4 @@
+import { HILL, WAY } from '@ce/shared';
 import beast from '../drawings/beast.ts';
 import { INK, RAMPS, SHADOW, type Color, type Ramp } from '../palette.ts';
 import { leg } from '../land.ts';
@@ -11,6 +12,8 @@ import { cell, clamp, dice, type P } from './pen.ts';
 export const BACK = { rx: 222, ry: 180, rim: 17, lip: 24 } as const;
 const SIZE = { width: 600, height: 480 };
 const FEET = { x: 252, y: 246 };
+/** Where the way that comes from the other beast goes in, on its left: how far down, and half of what is open there. */
+export const GATE = { y: WAY.to.y - HILL.y, half: 36 } as const;
 
 const { grass: GRASS, spring: SPRING, soil: SOIL, ash: ROCK, linen: LINEN, blossom: PINK, straw: STRAW } = RAMPS;
 /** Grass that nobody cuts. */
@@ -21,7 +24,7 @@ const pick = (ramp: Ramp, light: number): Color => ramp[clamp(Math.floor(light *
 const PLAZA = { x: 12, y: 28 } as const;
 const WAYS: readonly (readonly [P, P])[] = [
   [
-    [-248, 32],
+    [-250, GATE.y],
     [PLAZA.x, PLAZA.y],
   ],
   [
@@ -144,6 +147,15 @@ export function ground(x: number, y: number, within: number, alive: boolean): Co
   return pick(alive ? GRASS : DULL, clamp(light, 0, 0.79));
 }
 
+/** Through the gate there are no plates: the path goes on over the edge, down to the land. `null` is anywhere else. */
+function gate(x: number, y: number, out: number): Color | null {
+  const aside = Math.abs(y - GATE.y) - GATE.half + (noise(x + 640, y + 284, 5) - 0.5) * 5;
+  if (x > 0 || aside > 0 || out > 1.05) return null;
+  if (aside > -1.4) return INK;
+  const [u, v] = [x + 640, y + 284];
+  return toWay(x, y) < 11 ? ground(x, y, 0.9, false) : DULL[noise(u, v, 6) > 0.5 ? 2 : 1];
+}
+
 /** Its back, and what it throws on the land around. */
 function shell(): Sketch {
   const { rx, ry, rim, lip } = BACK;
@@ -156,11 +168,12 @@ function shell(): Sketch {
     const turn = (Math.atan2(y / ry, x / rx) / (Math.PI * 2) + 0.5) * 26;
     const shaded = Math.hypot((x - 9) / (rx + rim), (y - lip - 9) / (ry + rim)) < 1 ? SHADOW : null;
     sketch.pixels[i] =
-      out > 1
+      (within > 1 ? gate(x, y, out) : null) ??
+      (out > 1
         ? (side(x, y, turn - Math.floor(turn)) ?? shaded)
         : within > 1
           ? plates(x, y, out, within, turn)
-          : ground(x, y, within, false);
+          : ground(x, y, within, false));
   });
   return sketch;
 }

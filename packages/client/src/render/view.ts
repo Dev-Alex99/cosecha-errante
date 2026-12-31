@@ -220,6 +220,7 @@ export class View {
     window.width = w;
     window.height = h;
     if (f) this.cast?.drawSigns(f);
+    this.beast.village?.point(window);
     lights.end(-x, -y, w, h);
     this.sight.x = -x;
     this.sight.y = -y;

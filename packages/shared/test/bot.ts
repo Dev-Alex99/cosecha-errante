@@ -127,7 +127,7 @@ function toDo(w: World, p: Player, beginner: boolean): number {
 function takesToVillage(w: World, p: Player): boolean {
   if (w.leg !== Leg.Village || [...w.players.values()].findLast((o) => !o.absent && !o.downed) !== p) return false;
   const units = w.stock.reduce((a, b) => a + b),
-    isThere = p.mover.x > WAY.from.x + 20;
+    isThere = p.mover.x > WAY.from.x + 40;
   const needs = CROPS.some((_, crop) => wanted(w.village, Building.Granary, crop as CropKind) && w.stock[crop] > 0);
   return needs && w.food > (isThere ? 40 : 60) && units > (isThere ? 2 : 5);
 }

@@ -1,10 +1,12 @@
 import type { Container, Sprite } from 'pixi.js';
 import { BUILDINGS, asked, isCrop, worksOf, type BuildingId, type Village as Rebuilt } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
-import { BUILDING_CARDS, FOUNTAIN_CARD, LAND, WANTS } from '../entities/buildings.ts';
+import { BUILDING_CARDS, FOUNTAIN_CARD, LAND, WANTS, WAY_SIGN } from '../entities/buildings.ts';
 import { createStance, pose, type Clip } from './clips.ts';
 import { Figure } from './figure.ts';
+import type { Rect } from './framing.ts';
 import { addSprite, crisp, show, type Scene } from './layers.ts';
+import { signPlace } from './signs.ts';
 
 /** Further than this from where it stops, nothing of it is on any screen. */
 const SEEN = 900;
@@ -72,6 +74,10 @@ export class Village {
   private readonly wants: { of: Wants; x: number; y: number }[] = [];
   private readonly stance = createStance();
   private readonly scene: Scene;
+  /** Where it is, on the edge of the screen, while it can be reached and is not seen. */
+  private readonly sign: Figure;
+  private readonly place = { x: 0, y: 0, arrow: 0 };
+  private isBeside = false;
 
   /** In `land`: over the land, and under the beast. */
   constructor(scene: Scene, land: Container) {
@@ -79,6 +85,7 @@ export class Village {
     const { assets, layers } = scene;
     const nothing = assets.sprite('px');
     this.land = new Figure(layers, nothing, land);
+    this.sign = new Figure(layers, nothing, layers.signs);
     this.all = [{ figure: new Figure(layers, nothing), ...FOUNTAIN_CARD.at, clip: () => FOUNTAIN_CARD.clip }];
     for (const [key, { at, stages, sign }] of Object.entries(BUILDING_CARDS)) {
       const id = Number(key) as BuildingId;
@@ -104,6 +111,7 @@ export class Village {
   draw(village: Rebuilt | null, ahead: number): void {
     const { assets, time } = this.scene,
       { stance } = this;
+    this.isBeside = village !== null && Math.abs(ahead) < 1;
     if (!village || ahead > SEEN) {
       this.land.hide();
       for (const { figure } of this.all) figure.hide();
@@ -122,5 +130,21 @@ export class Village {
       figure.depth = y;
     }
     for (const { of, x, y } of this.wants) of.draw(village, x + ahead, y);
+  }
+
+  /** Once the camera is in its place. `window`: what the screen shows. */
+  point(window: Rect): void {
+    const { scene, place, stance } = this,
+      { clip, at, swings } = WAY_SIGN;
+    if (!this.isBeside || at.x < window.left + window.width) {
+      this.sign.hide();
+      return;
+    }
+    signPlace(window, at.x, at.y, place);
+    const art = scene.assets.clip(clip.clip),
+      swing = scene.calm ? 0 : Math.round(Math.sin(scene.time * 5) * swings);
+    // From above it is down there: the eight arrows go clockwise.
+    const frame = place.arrow === 7 ? 0 : place.arrow === 1 ? 2 : 1;
+    this.sign.draw(art, frame, Math.round(place.x) - swings + swing, Math.round(place.y), stance);
   }
 }

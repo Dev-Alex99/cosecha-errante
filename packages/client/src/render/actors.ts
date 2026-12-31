@@ -41,6 +41,9 @@ const BAR = 16;
 /** Each one keeps its own sprites for as long as it is there. */
 export class Actors {
   private readonly all = new Map<number, Actor>();
+  /** How many of them have been asked for in the frame `countedAt`. */
+  private count = 0;
+  private countedAt = -1;
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -61,7 +64,7 @@ export class Actors {
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),
         edge: addSprite(layers.marks, assets.sprite('ring')),
-        seen: 0,
+        seen: -1,
         kind: -1,
         x: 0,
         y: 0,
@@ -77,6 +80,11 @@ export class Actors {
       a.ring.visible = a.edge.visible = false;
       this.all.set(id, a);
     }
+    if (this.countedAt !== frame) {
+      this.countedAt = frame;
+      this.count = 0;
+    }
+    if (a.seen !== frame) this.count++;
     a.seen = frame;
     return a;
   }
@@ -100,6 +108,7 @@ export class Actors {
 
   /** Takes away those who were not drawn in this frame. */
   sweep(): void {
+    if (this.countedAt === this.scene.frame && this.count === this.all.size) return;
     for (const a of this.all.values()) {
       if (a.seen === this.scene.frame) continue;
       a.figure.destroy();

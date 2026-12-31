@@ -93,7 +93,7 @@ export const createFrame = (moment: Moment, plots: readonly PlotView[], biome: B
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export function playerOf({ players }: Snapshot, id: number): PlayerView | undefined {
-  for (const p of players) if (p.id === id) return p;
+  for (let i = 0; i < players.length; i++) if (players[i].id === id) return players[i];
   return undefined;
 }
 
@@ -158,7 +158,10 @@ const at = { x: 0, y: 0 };
 export function helpedBy({ b }: Moment, helper: PlayerView, x: number, y: number): PlayerView | undefined {
   at.x = x;
   at.y = y;
-  for (const p of b.players) if (p.downed && !p.absent && helps(helper, at, p)) return p;
+  for (let i = 0; i < b.players.length; i++) {
+    const p = b.players[i];
+    if (p.downed && !p.absent && helps(helper, at, p)) return p;
+  }
   return undefined;
 }
 

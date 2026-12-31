@@ -1,5 +1,5 @@
 import { Sprite, Texture } from 'pixi.js';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import type { ClipArt } from '../src/art/atlas.ts';
 import { timelineOf } from '../src/art/timeline.ts';
 import { Actors, showAlarm, showBar, showWarning } from '../src/render/actors.ts';
@@ -30,16 +30,20 @@ it('cada cuerpo tapa a los de más arriba, y a igual altura siguen como estaban'
 });
 
 it('quien se mueve sin adelantar a nadie no obliga a montar otra vez la escena', () => {
-  const { crowd, bodies } = new Layers();
+  const { crowd, world } = new Layers();
+  world.enableRenderGroup();
   const [a, b] = [10, 20].map((depth) => Object.assign(crowd.add(new Sprite(texture), 0), { depth }));
-  crowd.sort();
-  const move = vi.spyOn(bodies, 'setChildIndex');
+  /** Whether Pixi has to go through the whole scene again. */
+  const rebuilds = (): boolean => {
+    world.renderGroup.structureDidChange = false;
+    crowd.sort();
+    return world.renderGroup.structureDidChange;
+  };
   a.depth = 19;
-  crowd.sort();
-  expect(move).not.toHaveBeenCalled();
+  expect(rebuilds()).toBe(false);
   b.depth = 18;
-  crowd.sort();
-  expect(move).toHaveBeenCalledOnce();
+  expect(rebuilds()).toBe(true);
+  expect(rebuilds()).toBe(false);
 });
 
 it('quien se va no deja su sitio a otro', () => {
@@ -83,4 +87,42 @@ it('todos los sprites tienen la misma forma, hagan lo que hagan, y todas las cap
   expect(sprites.length).toBeGreaterThan(10);
   expect(new Set(sprites.map(shapeOf)).size).toBe(1);
   expect(new Set([layers.world, ...parts].map(shapeOf)).size).toBe(1);
+});
+
+it('una figura se esconde entera cada vez que se ha visto, también si solo se han dibujado sus piernas', () => {
+  const { bodies, shadows, crowd } = new Layers();
+  const figure = new Figure({ shadows, crowd }, texture);
+  const frame = { texture, ax: 0.5, ay: 1 };
+  const whole: ClipArt = {
+    timeline: timelineOf({ ticks: [1], loop: true, impact: null }),
+    layers: { ground: [frame], legs: [frame], body: [frame] },
+    height: 9,
+  };
+  const seen = (): number => [...bodies.children, ...shadows.children].filter((s) => s.visible).length;
+  const stance = clips.createStance();
+  for (let i = 0; i < 2; i++) {
+    figure.draw(whole, 0, 4, 50, stance);
+    expect(seen()).toBe(3);
+    figure.hide();
+    expect(seen()).toBe(0);
+  }
+  figure.step(frame, 4, 50, stance);
+  expect(seen()).toBe(1);
+  figure.hide();
+  expect(seen()).toBe(0);
+});
+
+it('quien se va desaparece aunque a otro se le pida dos veces en ese cuadro', () => {
+  const layers = new Layers();
+  const scene = { assets: { sprite: () => texture }, layers, frame: 0 } as unknown as Scene;
+  const actors = new Actors(scene);
+  const draw = (...ids: number[]): number => {
+    scene.frame++;
+    for (const id of ids) actors.get(id);
+    actors.sweep();
+    return layers.bodies.children.length;
+  };
+  expect(draw(1, 2)).toBe(2);
+  expect(draw(1, 1)).toBe(1);
+  expect(draw()).toBe(0);
 });

@@ -108,10 +108,12 @@ export function nestText(
   at: { x: number; y: number },
   crop: number,
 ): string {
-  const near = [...enemies.values()].some(
-    (e) => e.kind === EnemyKind.Nest && e.state === 'shut' && Math.hypot(e.x - at.x, e.y - at.y) < CHILI_CONE.range,
-  );
-  if (!near || night) return '';
+  if (night) return '';
+  let near = false;
+  for (const e of enemies.values())
+    if (e.kind === EnemyKind.Nest && e.state === 'shut' && Math.hypot(e.x - at.x, e.y - at.y) < CHILI_CONE.range)
+      near = true;
+  if (!near) return '';
   if (crop === Crop.Corn || stock[crop] === 0) return 'Nido: ábrelo con chile o calabaza';
   return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
 }

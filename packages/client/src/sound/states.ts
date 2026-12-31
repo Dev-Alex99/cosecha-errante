@@ -29,14 +29,18 @@ import type { Scene } from './sounds.ts';
 class Known {
   private readonly all = new Map<number, { id: number; doing: string; frame: number }>();
   private frame = 0;
+  /** How many of them are there in this frame. */
+  private count = 0;
 
   /** Whether it has just started doing it. */
   starts(id: number, doing: string): boolean {
     const one = this.all.get(id);
     if (!one) {
       this.all.set(id, { id, doing, frame: this.frame });
+      this.count++;
       return true;
     }
+    if (one.frame !== this.frame) this.count++;
     one.frame = this.frame;
     if (one.doing === doing) return false;
     one.doing = doing;
@@ -45,11 +49,13 @@ class Known {
 
   /** Forgets whoever was not there in this frame. */
   sweep(gone?: (id: number) => void): void {
-    for (const { id, frame } of this.all.values())
-      if (frame !== this.frame) {
-        this.all.delete(id);
-        gone?.(id);
-      }
+    if (this.count < this.all.size)
+      for (const { id, frame } of this.all.values())
+        if (frame !== this.frame) {
+          this.all.delete(id);
+          gone?.(id);
+        }
+    this.count = 0;
     this.frame++;
   }
 }

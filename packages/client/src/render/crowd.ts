@@ -40,17 +40,23 @@ export class Crowd {
    * are moved. Two at the same depth stay as they were.
    */
   sort(): void {
-    const { all, layer } = this;
+    const { all, layer } = this,
+      { children } = layer;
+    let moved = false;
     for (let i = 1; i < all.length; i++) {
       const one = all[i];
       let to = i;
       while (to > 0 && all[to - 1].depth > one.depth) {
         all[to] = all[to - 1];
+        children[to] = children[to - 1];
         to--;
       }
       if (to === i) continue;
       all[to] = one;
-      layer.setChildIndex(one.sprite, to);
+      children[to] = one.sprite;
+      moved = true;
     }
+    // What `setChildIndex` does, once for everybody: it makes two lists for each one that it moves.
+    if (moved && layer.parentRenderGroup) layer.parentRenderGroup.structureDidChange = true;
   }
 }

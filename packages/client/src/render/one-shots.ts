@@ -59,7 +59,8 @@ export class OneShots {
   draw(): void {
     const { stance } = this,
       { time } = this.scene;
-    for (const one of this.all) {
+    for (let i = 0; i < this.all.length; i++) {
+      const one = this.all[i];
       if (!one.art) continue;
       // It has been asked for, but its moment has not come.
       if (time < one.since) {

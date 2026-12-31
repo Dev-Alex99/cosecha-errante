@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CDPSession } from 'puppeteer-core';
 import { BUDGETS, PART_NAMES, judge, type BudgetName } from './medir/budgets.ts';
 import { readGarbage, type AllocationNode } from './medir/garbage.ts';
-import { keptThrough, readHeap } from './medir/heap.ts';
+import { grownThrough, keptThrough, readHeap } from './medir/heap.ts';
 import { measureCorrection, measureNetwork, measureRecovery } from './medir/net.ts';
 import { installMeter } from './medir/page.ts';
 import { measureNet, medir } from './medir/run.ts';
@@ -241,6 +241,14 @@ describe('the memory that stays', () => {
       ['native Animation', 300],
       ['array', 80],
     ]);
+  });
+
+  it('of what is counted one by one is what grows, though the page lets go of others meanwhile', () => {
+    expect(grownThrough([157, 160, 163])).toBe(6);
+    expect(grownThrough([157, 160, 144])).toBe(3);
+    expect(grownThrough([157, 138, 141])).toBe(3);
+    expect(grownThrough([157, 157, 157])).toBe(0);
+    expect(grownThrough([157, 157, 138])).toBe(0);
   });
 
   it('is what goes on growing: what is made once and kept is not a leak, whenever it is made', () => {

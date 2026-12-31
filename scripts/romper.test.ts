@@ -289,7 +289,8 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
       spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' })
         .stdout.split('\n')
         .filter((args) => args.includes(work));
-    await expect.poll(() => globSync('*/*/waiting', { cwd: work })).toHaveLength(1);
+    // Not the real clock: vitest starts three times until then. It takes 1 s here, and in CI once more than 10.
+    await expect.poll(() => globSync('*/*/waiting', { cwd: work }), { timeout: 50_000 }).toHaveLength(1);
     expect(running()).not.toEqual([]);
 
     child.kill('SIGKILL');

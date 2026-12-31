@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
-import { SOFTWARE_GPU, isSoftware, openBrowser, unwatched } from './ver/browser.ts';
+import { EXACT_GPU, SOFTWARE_GPU, isSoftware, openBrowser, unwatched } from './ver/browser.ts';
 import { parseOptions, parseSteps } from './ver/options.ts';
 import { installBench, type Paint } from './ver/page.ts';
 import { ver, type Lab } from './ver/run.ts';
@@ -109,7 +109,8 @@ describe('in a browser', { timeout: 60_000 }, () => {
   beforeAll(async () => {
     rmSync(OUT, { recursive: true, force: true });
     dist = await sharedClient();
-    lab = software ? { dist, gpu: SOFTWARE_GPU, acceptSoftware: true } : { dist };
+    // Pictures are compared point by point.
+    lab = software ? { dist, gpu: SOFTWARE_GPU, acceptSoftware: true } : { dist, gpu: EXACT_GPU };
   });
   afterAll(() => rmSync(OUT, { recursive: true, force: true }));
 

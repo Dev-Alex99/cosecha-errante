@@ -1,5 +1,5 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOMB, ENEMIES, EnemyKind, QUEEN, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
 import type { Assets, ClipArt, Frame } from '../src/art/atlas.ts';
 import { lengthen } from '../src/art/sheet.ts';
@@ -14,6 +14,9 @@ import type { FrameData } from '../src/render/moment.ts';
 import { OneShots } from '../src/render/one-shots.ts';
 import { Shots } from '../src/render/shots.ts';
 import { PACKED, packedClips } from './packed.ts';
+
+const heard: unknown[][] = [];
+vi.mock('../src/sound/audio.ts', () => ({ play: (...cue: unknown[]) => void heard.push(cue) }));
 
 const FEET = 5;
 const source = new TextureSource({ width: 2048, height: 2048 });
@@ -175,6 +178,9 @@ describe('un enemigo', () => {
       expect(first).toBeLessThan(1);
       expect(first).toBeGreaterThan(0.7);
       expect(alpha(10, -40, 1)).toBe(0.5);
+      const back = alpha(0, 10, 0.05);
+      expect(back).toBeGreaterThan(0.5);
+      expect(back).toBeLessThan(0.9);
       for (const [x, y] of [
         [60, -40],
         [0, -90],
@@ -214,16 +220,20 @@ describe('un enemigo', () => {
       expect(enemies.last(EnemyKind.NestQueen, 0, 0).flip).toBe(-1);
     });
 
-    it('cada paso levanta polvo cuando cae su peso, y quieta no', () => {
+    it('cada paso levanta polvo y suena cuando cae su peso, y quieta no', () => {
       const enemies = new Enemies(scene);
       let puffs = 0;
       Object.assign(scene.fx, { puff: () => (puffs += 1), jolt() {} });
       const walk = (dx: number, state = 'walk'): number => {
         puffs = 0;
+        heard.length = 0;
         for (let i = 0; i < treads!.every * 4; i++) {
           scene.time += 1 / 30;
           show(enemies, [queen({ state })], [queen({ x: dx, state })]);
         }
+        const steps = heard.filter(([cue]) => cue === treads!.sound);
+        expect(steps).toHaveLength(puffs / 2);
+        for (const [, from] of steps) expect(from).toMatchObject({ x: 1, y: 0, maker: 1 });
         return puffs;
       };
       expect(walk(1)).toBe(8);

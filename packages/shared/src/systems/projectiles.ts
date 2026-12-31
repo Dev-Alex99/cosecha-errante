@@ -23,8 +23,7 @@ export const hitReach = (kind: EnemyKind): number =>
 export function reaches(kind: EnemyKind, dx: number, dy: number, vx: number): boolean {
   const reach = hitReach(kind);
   if (isWithin(dx, dy, reach)) return true;
-  const def = ENEMIES[kind];
-  return 'tall' in def && dx * vx > 0 && isWithin(dx, heightTo(def, dy), reach);
+  return dx * vx > 0 && isWithin(dx, heightTo(ENEMIES[kind], dy), reach);
 }
 
 /**

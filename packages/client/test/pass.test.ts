@@ -125,8 +125,8 @@ it('dice por dónde vuelve a subir la Reina, y se la ve en ese borde, aunque ven
   const alone = hidden(back);
   expect(newsOf(alone)).toEqual(['¡Vuelve la Reina por la izquierda!']);
   // The ground opens where she will come up, and nobody else climbs there.
-  expect(alone.filter(({ act }) => act.clip !== null).map(({ act, x }) => [act.clip, x])).toEqual([
-    ['nest-queen.back', -ARENA_RX],
+  expect(alone.filter(({ act }) => act.clip !== null).map(({ act, x, y }) => [act.clip, x, y])).toEqual([
+    ['nest-queen.back', -ARENA_RX, ENEMY_CARDS[EnemyKind.NestQueen].feet],
   ]);
   const { states } = ENEMIES[EnemyKind.NestQueen];
   const ends = lengthOf(packedClips(new TextureSource()).get('nest-queen.back')!.timeline);

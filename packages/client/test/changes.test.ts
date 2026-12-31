@@ -210,6 +210,16 @@ describe('un grano que atraviesa', () => {
     }
   });
 
+  it('por alto que le dé a la Reina, sale a esa altura', () => {
+    const w = game();
+    w.launch({ kind: Shot.HardKernel, owner: 0, x: -60, y: 30, vx: 380, vy: 0, life: 15, damage: 11, hits: 2 });
+    const [out, ...rest] = after(w, () => {
+      w.projectiles[0].x = -20;
+      w.emit(Ev.Hit, 0, 100, 11, EnemyKind.NestQueen);
+    });
+    expect([out.act, out.y, rest]).toEqual([SHOT_CARDS[Shot.HardKernel].through, 30, []]);
+  });
+
   it('en el último no sale, ni en un nido, ni del que pasa de largo', () => {
     expect(cross(-60, 2, [0, 50])).toHaveLength(1);
     expect(cross(-60, 1, [0])).toEqual([]);

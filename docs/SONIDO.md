@@ -13,6 +13,7 @@ Esta guía dice **cómo debe sonar**. Cómo se añade un sonido está en [AGENTS
 | Planta que va a despertar | Una llamada propia de cada cultivo y, en los últimos 4,1 s, la tierra que late, con dos cuerdas que no afinan y suben. Al salvarla, las mismas cuerdas resuelven en re mayor |
 | Reina del nido | Una coraza que chasquea, papel que se rasga y una garganta de dos cuerdas que nunca afinan |
 | El Rescoldo | Losas de basalto que cantan al golpearlas, brasas que crujen y un horno que respira |
+| El Hambre Blanca | Hielo que se raja, huesos huecos, viento entre las astas y una garganta que aspira |
 | Pueblo | Madera contra madera y la lira. La bestia suelta todo el aire al tumbarse |
 | Bestia | Bisontes de Yellowstone, bajados de tono, con contrabajo |
 | Interfaz y momentos | Madera y lira, en la tonalidad de la música |
@@ -76,7 +77,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `day` | De día, y desde la mitad de la noche | 544 kB |
 | `night` | De noche, y desde la mitad del día: 30 s antes | 558 kB |
 | `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 73 kB |
-| `boss`, `ember` | El día en que viene ese jefe: la Reina y el Rescoldo | Nada: los genera el juego, y desde entonces ocupan 1,4 y 2,7 MB de memoria |
+| `boss`, `ember`, `hunger` | El día en que viene ese jefe: la Reina, el Rescoldo y el Hambre Blanca | Nada: los genera el juego, y desde entonces ocupan 1,4, 2,7 y 2,6 MB de memoria |
 | `village` | Desde que se abre el paso hacia el pueblo | Nada: los genera el juego, y ocupan 1 MB de memoria |
 
 | Qué | Límite | Hoy (Opus) |

@@ -15,6 +15,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [La última noche](decisions/the-last-night.md): qué se probó para que dé miedo sin hundir a nadie, por qué oleadas, por qué hubo que bajar las demás noches y por qué en equipo cada mordisco duele menos (30 dic 2026).
 - [La Reina del nido](decisions/the-nest-queen.md): por qué se esconde, por qué las plantas despiertas van contra ella, por qué su mordisco no se reparte y qué cuesta añadir otro jefe (30 dic 2026).
 - [El Rescoldo](decisions/the-ember-colossus.md): por qué ningún golpe pasa de una parte de su vida, por qué la lava no despierta lo recién plantado y qué fallos de los bots parecían suyos (31 dic 2026).
+- [El Hambre Blanca](decisions/the-white-hunger.md): por qué el hielo guarda y no rompe, por qué se derrite solo y quién mataba de verdad a quien jugaba solo (31 dic 2026).
 - [Una bestia contenta ayuda, pero poco](decisions/content-beast.md): por qué un 4% y no un 10%, y por qué un bot puede ganar 30 puntos más por un cambio del 0,5% (30 dic 2026).
 - [Cada día, un bioma](decisions/a-biome-a-day.md): por qué el hielo crece × 1,15 y no × 1,25, por qué el volcán sale fácil y qué aprendió el bot (30 dic 2026).
 - [Tres etapas](decisions/three-stretches.md): cuánto recobra la bestia en cada paso y por qué no una cantidad fija, por qué las noches crecen también con la etapa, qué aprendió el bot y por qué hay un tope de cosas en el suelo (31 dic 2026).

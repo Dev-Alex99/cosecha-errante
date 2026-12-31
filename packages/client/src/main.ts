@@ -1,4 +1,5 @@
 import './font/font.css';
+import fontLicence from './font/OFL.txt?url';
 import './style.css';
 import type { ClientMessage } from '@ce/shared';
 import { askEarly, codeLater, type Code } from './code.ts';
@@ -64,6 +65,8 @@ for (const [button, name] of [
   dialog.addEventListener('close', () => mark('close', dialog));
   $(button).onclick = () => openDialog(dialog);
 }
+// Wherever the font goes, its licence goes with it.
+$<HTMLAnchorElement>('#fontLicence').href = fontLicence;
 const openVolume = setUpVolume(() => session?.controls.enabled ?? false);
 
 const view = new View();

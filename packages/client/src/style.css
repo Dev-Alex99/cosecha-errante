@@ -491,6 +491,9 @@ dialog p {
 #credits p {
   white-space: normal;
 }
+#credits a {
+  color: inherit;
+}
 #credits ul {
   display: grid;
   gap: 0.5rem;

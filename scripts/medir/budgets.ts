@@ -66,9 +66,9 @@ export const BUDGETS = {
   /**
    * What nobody plays without: the menu and the part `play`, together, so that moving something from one to the other does
    * not hide that whoever plays waits more. From #190: it was 158, and the journey in stages and the village have to fit.
-   * Before the code came in parts (#171) it was going to be 200.
+   * Before the code came in parts (#171) it was going to be 200, and until the font was cut (#255), 170.
    */
-  playable: { label: 'código hasta poder jugar', unit: 'kB', max: 170, ci: 170 },
+  playable: { label: 'código hasta poder jugar', unit: 'kB', max: 162, ci: 162 },
   /** From #171. Each file of `src/parts/`, by its name, and what paints the biomes apart, which comes with the first one. */
   'part:play': { label: 'código de la partida', unit: 'kB', max: 40, ci: 40 },
   /**

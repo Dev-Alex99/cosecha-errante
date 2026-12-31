@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cards, type Card, type Hand } from '../src/cards.ts';
 import type { Icons } from '../src/icons.ts';
 
-vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
+const heard = vi.hoisted((): string[] => []);
+vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
 
 class Pixels {
   readonly data: Uint8ClampedArray;
@@ -17,6 +18,7 @@ class Fake {
   textContent = '';
   className = '';
   ariaLabel = '';
+  role = '';
   dataset: Record<string, string> = {};
   children: Fake[] = [];
   onclick?: () => void;
@@ -44,6 +46,7 @@ class Fake {
 let page: EventTarget, box: Fake;
 beforeEach(() => {
   vi.useFakeTimers();
+  heard.length = 0;
   page = new EventTarget();
   box = new Fake();
   box.hidden = true;
@@ -95,10 +98,12 @@ it('la tecla que las abre no las cierra por seguir pulsada', () => {
   expect(box.hidden).toBe(false);
   press('KeyQ');
   expect(box.hidden).toBe(true);
-  // Without any, it stays closed.
+  expect(heard).not.toContain('denied');
+  // Without any, it stays closed, and says so.
   cards.offer([]);
   press('KeyQ');
   expect(box.hidden).toBe(true);
+  expect(heard).toContain('denied');
 });
 
 it('con el ratón se elige la que se pulsa, y ninguna se queda con el foco', () => {
@@ -193,9 +198,9 @@ it('de lo que se elige entre todos, cada carta dice quién la pide', () => {
   press('KeyQ');
   expect(votes().slice(0, 2)).toEqual([['0', '3'], []]);
   // Said too to whoever does not see the marks.
-  expect(box.children[0].children.at(-1)!.children.map(({ ariaLabel }) => ariaLabel)).toEqual([
-    'La pide Pastor 0',
-    'La pide Pastor 3',
+  expect(box.children[0].children.at(-1)!.children.map(({ role, ariaLabel }) => [role, ariaLabel])).toEqual([
+    ['img', 'La pide Pastor 0'],
+    ['img', 'La pide Pastor 3'],
   ]);
   expect(cards.open).toBe(true);
   expect(cards.choose(1)).toBe(true);

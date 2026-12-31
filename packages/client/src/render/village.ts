@@ -19,6 +19,7 @@ import { addSprite, crisp, show, type Scene } from './layers.ts';
 import { Neighbours } from './neighbours.ts';
 import { Raising } from './raising.ts';
 import { signPlace } from './signs.ts';
+import { Walkway } from './walkway.ts';
 
 /** Further than this from where it stops, nothing of it is on any screen. */
 const SEEN = 900;
@@ -175,6 +176,7 @@ export class Village {
   private readonly sign: Figure;
   private readonly place = { x: 0, y: 0, arrow: 0 };
   private isBeside = false;
+  private readonly walkway: Walkway;
   /** How green it is, and how many levels are seen. */
   private grown = 0;
   private levels = 0;
@@ -189,13 +191,14 @@ export class Village {
     this.land = new Figure(layers, nothing, land);
     this.green = new Figure(layers, nothing, land);
     this.sign = new Figure(layers, nothing, layers.signs);
+    this.walkway = new Walkway(scene, land);
     this.houses = Object.entries(BUILDING_CARDS).map(([id, card]) => new House(scene, Number(id) as BuildingId, card));
     this.details = DETAILS.map((of) => ({ of, figures: of.clips.map(() => new Figure(layers, nothing)) }));
     this.neighbours = new Neighbours(scene);
   }
 
-  /** `ahead`: units of land until the beast is beside it. `ends`: it is about to leave. */
-  draw(dt: number, village: Rebuilt | null, ahead: number, ends: boolean, isNew: boolean): void {
+  /** `ahead`: units of land until the beast is beside it. `lies`: it is down there. `ends`: it is about to leave. */
+  draw(dt: number, village: Rebuilt | null, ahead: number, lies: boolean, ends: boolean, isNew: boolean): void {
     const { scene, stance } = this;
     this.isBeside = village !== null && Math.abs(ahead) < 1;
     if (!village || ahead > SEEN) {
@@ -219,6 +222,7 @@ export class Village {
     this.levels = levels;
     if (isDone) this.neighbours.cheer();
     this.neighbours.draw(dt, levels, ahead, isBusy, ends, anew);
+    this.walkway.draw(dt, lies, lit, stance, anew);
   }
 
   private hide(): void {
@@ -228,6 +232,8 @@ export class Village {
     for (const house of this.houses) house.hide();
     for (const { figures } of this.details) for (const figure of figures) figure.hide();
     this.neighbours.hide();
+    this.walkway.hide();
+    this.sign.hide();
   }
 
   private drawLand(dt: number, levels: number, ahead: number, anew: boolean): void {

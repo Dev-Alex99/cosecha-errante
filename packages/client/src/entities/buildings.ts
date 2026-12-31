@@ -1,5 +1,6 @@
 import { BUILDINGS, Building, Crop, FOUNTAIN, HILL, WAY, type BuildingId, type CropKind } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
+import { RAMPS, colour } from '../art/palette.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
 import { GRANARY_RAISED } from './raised.ts';
@@ -81,6 +82,28 @@ export const WANTS = {
   up: 5,
 } as const;
 
+/**
+ * What the beast lays from its shell to the village: `boards` over the roots, that go ahead of them. All of it comes in
+ * `seconds`, and one of each `every` boards is heard. What is before `edge` goes over its shell, and the rest, under its
+ * head.
+ */
+export const WALKWAY = {
+  clips: { boards: play('walkway.boards').clip, roots: play('walkway.roots').clip },
+  at: { x: 232, y: -14 },
+  /** The middle of it. */
+  y: WAY.from.y,
+  boards: { count: 34, wide: 8, long: 148 },
+  edge: 320,
+  seconds: 1.5,
+  every: 4,
+  sound: 'plank',
+  dust: colour(RAMPS.soil[4]),
+  lamps: [
+    { x: 334, y: WAY.from.y + 26 },
+    { x: 414, y: WAY.from.y + 24 },
+  ],
+} as const;
+
 /** While it is beyond the right of the screen: towards where its gate is, and how many units it swings that way. */
 export const WAY_SIGN = { clip: play('way.sign'), at: WAY.to, swings: 3 } as const;
 
@@ -105,6 +128,14 @@ export interface Detail {
   light?: Light;
   lit?: Clip;
 }
+/** Its lamps are on the posts of the gate, which is open where the way from the shell comes in. */
+const post = (side: 1 | -1): Detail => ({
+  from: 0,
+  clips: [play('gate.out')],
+  lit: play('gate.lit'),
+  light: { ...lantern.light, up: 42 },
+  at: { x: 480, y: WAY.to.y + side * 39 },
+});
 const fountain: Place = { x: (FOUNTAIN.left + FOUNTAIN.right) / 2, y: FOUNTAIN.bottom - 8 };
 const lamp = (from: number, x: number, y: number): Detail => ({
   from,
@@ -121,6 +152,8 @@ const tree = (from: number, trunk: ClipName, crown: ClipName, x: number, y: numb
 export const DETAILS: readonly Detail[] = [
   { from: 0, until: 1, clips: [play('fountain.dry')], at: fountain },
   { from: 1, clips: [play('fountain.runs')], at: fountain },
+  post(-1),
+  post(1),
   lamp(1, 518, 40),
   lamp(1, 668, 30),
   lamp(1, 776, 34),

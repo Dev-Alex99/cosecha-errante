@@ -202,7 +202,14 @@ export class Beast {
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
     this.pass?.draw(dt, now, way.near * STRIDE, f ? way.lit : 0);
     const leaves = way.stops && way.stays < GOODBYE;
-    this.village?.draw(dt, f && way.stops ? f.village : null, way.toVillage * STRIDE, leaves, f?.anew === true);
+    this.village?.draw(
+      dt,
+      f && way.stops ? f.village : null,
+      way.toVillage * STRIDE,
+      this.lies > 0.3,
+      leaves,
+      f?.anew === true,
+    );
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // Until it has looked at the sun enough: then it goes on.

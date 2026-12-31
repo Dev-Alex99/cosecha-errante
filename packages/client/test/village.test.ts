@@ -140,7 +140,8 @@ describe('el pueblo que se ve', () => {
     } as unknown as Scene;
     const village = new Village(scene, layers.land);
     /** As whoever has just come in finds it. */
-    const draw = (rebuilt: Rebuilt | null, ahead = 0): void => village.draw(0, rebuilt, ahead, false, true);
+    const draw = (rebuilt: Rebuilt | null, ahead = 0): void =>
+      village.draw(0, rebuilt, ahead, ahead === 0, false, true);
     /** Where there is something, across, with the pictures of that clip. */
     const drawn = (clip: string): number[] => {
       const frames = new Set(Object.values(clips.get(clip)!.layers).flatMap((all) => all.map((f) => f?.texture)));

@@ -37,7 +37,9 @@ Entre dos etapas, la bestia descansa un día junto a un pueblo en ruinas, sobre 
 - **Las otras cuatro obras** (semillero, taller, posada y mirador) se ven en ruinas, con un cartel de lo que serán.
 - **Se ve crecer.** Cada entrega pone unas cuantas piezas de la obra en su sitio, y la última hace caer todas las que faltan. Con el primer nivel vuelve el agua a la fuente y regresan una niña y la panadera; con el segundo, el molinero, sus gallinas y un carro; con el tercero, un puesto y banderines. La tierra reverdece con cada uno.
 - **Es el descanso del viaje.** La bestia mete las patas, apoya la cabeza y dormita. La luz se vuelve de oro a lo largo del día y se encienden los faroles, pero la noche no llega a caer. Al irse, los vecinos se despiden.
-- **Lo reconstruido sigue en el viaje siguiente de la misma sala.** Al cerrarla se pierde, hasta que se guarde (#165).
+- **El pueblo es del grupo, y se puede seguir otro día.** Al llegar por primera vez recibe un código de 8 letras y números, que está en la pausa con su enlace. Quien vuelve con él encuentra el pueblo como quedó y, si el viaje no había acabado, a la bestia descansando allí, con las mismas plantas, mejoras y almacén, y con lo que quedaba del día. El menú recuerda los tres últimos pueblos en los que se ha jugado. No hay cuentas.
+- **Solo se para en el pueblo.** Quien se va en mitad de una etapa vuelve a la última parada. El viaje guardado se puede dejar para empezar otro con el mismo pueblo; al ganar o perder, el viaje se acaba y el pueblo se queda.
+- **Se guarda lo que ha jugado el servidor,** nunca lo que diga un jugador. Quien juega solo lo tiene en su navegador, sin código. Un pueblo que nadie abre en un año se borra.
 
 ## Escasez: por qué hay que elegir
 Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([auditoría](auditorias/2026-12-26-nucleo-del-juego.md)). Cada regla quita una salida fácil. Los números están en `packages/shared/src/config.ts` y en el archivo de cada cultivo.

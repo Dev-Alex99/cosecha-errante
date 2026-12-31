@@ -258,7 +258,6 @@ describe('what a team uses', () => {
 describe('the strategies', () => {
   const crops = ({ damage }: RunResult) => damage.crops.map((life) => life > 0);
   it.each<[StrategyName, string, (r: RunResult) => unknown, unknown]>([
-    ['madura', 'harvests far more ripe plants', (r) => r.harvested.ripe > 5 * r.harvested.restless, true],
     ['inquieta', 'waits for the restless plant', (r) => [r.harvested.ripe, r.harvested.restless > 0], [0, true]],
     ['despierta', 'only harvests from the ground', (r) => [r.harvested.ripe, r.harvested.restless], [0, 0]],
     ['maiz', 'has no pumpkins to throw', (r) => crops(r)[Crop.Pumpkin], false],
@@ -276,6 +275,12 @@ describe('the strategies', () => {
     const result = playRun(2, 1, name);
     // Throwing the few pumpkins of the start is not a choice of the farm.
     expect(read(result)).toEqual(expected);
+  });
+
+  it('madura harvests far more ripe plants, one game with another', () => {
+    const games = [1, 2, 3].map((seed) => playRun(2, seed, 'madura').harvested);
+    const all = (stage: 'ripe' | 'restless'): number => games.reduce((sum, harvested) => sum + harvested[stage], 0);
+    expect(all('ripe')).toBeGreaterThan(5 * all('restless'));
   });
 
   it('give the beast some of each when there is enough of everything', () => {

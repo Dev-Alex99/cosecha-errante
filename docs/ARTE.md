@@ -157,7 +157,26 @@ Todo va por lo que le queda, no por lo que lleva: así Paciencia solo alarga el 
 | Recibir un golpe | 3 | 400 ms sin poder recibir otro |
 | Caer, levantarse | 4 | Levantar a otro tarda 2,5 s; solo, 9 s |
 
-Los jefes avisan de 800 a 1200 ms. El dibujo de la Reina es provisional hasta #101.
+### La Reina del nido
+
+Lleva puesto su nido como un vestido de papel, y en cada boca asoman ojos. Lo que hace se lee en tres sitios a la vez: las cuchillas, la inclinación del cuerpo y la luz de dentro del vestido.
+
+| Momento | Dura | Qué se ve |
+|---|---|---|
+| Subir | 3,3 s | Una cuchilla en el borde, la otra, la corona, los ojos que se abren, y todo su peso que cae |
+| Andar | 1,07 s la vuelta | El peso cae dos veces, y el bajo del vestido llega después |
+| Comer y tragar | 2,4 s y 0,7 s | Clava las cuchillas y da cinco bocados; el trago verde le baja por el cuerpo y sale por las bocas |
+| Perder el bocado | 1,2 s | Se va hacia atrás con las cuchillas flojas y los ojos cerrados |
+| Avisar y golpear | 1 s y 0,5 s | Se yergue con las cuchillas en alto y las bocas se encienden; las clava una a cada lado |
+| Morder el corazón | 0,8 s | Echa atrás el cuello y abre la mandíbula: no levanta las cuchillas como en el golpe |
+| Esconderse | 1,2 s | Golpea el caparazón y se hunde en él, con los ojos lo último |
+| Morir | 4 s, y lo que queda | El vestido se agrieta y revienta con la luz que tenía dentro; queda ella, flaca, y se deshace en pétalos. Donde cae nacen flores alrededor de su corona |
+
+- **Lo que se ve es lo que se golpea:** un disparo que va hacia ella le da también en el cuerpo y la cabeza, no solo en los pies (`tall`, en su definición).
+- **Quien está detrás se ve a través de ella.**
+- **Su muerte trae el sol.** Sale cuando el vestido revienta (`SUNRISE.from`), y la cámara la mira a ella antes que a él.
+
+Un jefe avisa de 800 a 1200 ms, y con un gesto distinto para cada golpe.
 
 ## Biomas
 

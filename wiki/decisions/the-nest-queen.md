@@ -17,6 +17,14 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#la-reina-del-nido). Aqu�
 - **Se la podía aguantar diez minutos** dando calabaza a la bestia y dejando que las plantas despiertas la pararan (`aguantaReina`). Desde los 45 s sus golpes crecen; con eso, la más larga de 98 peleas dura 121 s. Con 15 s en lugar de 30 para cada subida, la más larga bajaba solo 9 s, y las peleas largas y honradas también lo pagaban.
 - **El chile decide partidas en equipo** ([lo que faltaba saber](a-biome-a-day.md#el-bot-plantaba-mal)): en la alta, `sinChile` 88 57 73 76 frente a 87 80 87 82 de `adaptativa` (500 partidas). Es la horda la que lo castiga: con cuatro, donde viene menos, la distancia es corta.
 
+## Su dibujo y su sonido (issue #101)
+
+- 2026-12-30, **el atlas empezó en 118 kB y quedó en unos 87.** Lo que más bajó: partirla en dos capas (el vestido en `legs`, lo demás en `body`), porque medio cuerpo se repite entre fotogramas; usar las mismas cuatro posturas del vestido en todos los clips, y poner en `glow` los ojos que parpadean y los trozos que vuelan.
+- **Los tiros a la cabeza la atravesaban.** Se dibuja con 89 px de ancho y unos 105 de alto, y solo contaba un círculo en los pies. Agrandar el círculo hacía que también la golpeara lo que pasa por detrás. Ahora un disparo le da a cualquier altura solo si va hacia ella (`tall` y `reaches`).
+- **El sol espera a su vestido.** Salía a los 0,4 s, cuando ella aún caía, y la cámara se iba con él: no se la veía morir. Ahora sale al reventar el vestido, a los 1,15 s, y la cámara se queda con ella hasta los 2,7 s.
+- **Su muerte sonaba a −6,7 LUFS,** más de cuatro por encima de la explosión. Bajó a unos −9, que sigue siendo lo más fuerte del juego.
+- **Ya dibujado para la última fase (#161):** `nest-queen.shed`, el vestido que revienta con ella viva; no pesa nada, porque usa los fotogramas de su muerte. Las posturas de correr y embestir sin vestido están en `freed` (`art/queen/freed.ts`), sin empaquetar: unos 2 kB por fotograma.
+
 ## Para los jefes que vengan
 
 - **Cuál viene** lo dice una sola función, `bossesOf` (`systems/spawns.ts`). Hoy devuelve todos; para que dependa del bioma basta con que mire `w.biome`. Lo que se dice de cada uno está en su ficha (`words`).

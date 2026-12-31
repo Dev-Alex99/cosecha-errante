@@ -1,7 +1,7 @@
 import { execFileSync, type StdioOptions } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isVillage, type Recording } from '@ce/shared';
+import { RUINS, isVillage, readSaved, type Recording } from '@ce/shared';
 import type { Log } from './log.ts';
 
 /** Saves the game of a room that failed. Returns the path of the file, or undefined if there is none. */
@@ -40,13 +40,15 @@ export function writeRecording(path: string, { code, recording }: RecordingFile)
 export function readRecording(path: string): RecordingFile {
   const raw: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (typeof raw !== 'object' || raw === null) throw new Error('it is not a recording');
-  const { format, seed, tick, snapshotEvery, complete, code, calls, village } = raw as Record<string, unknown>;
+  const { format, seed, tick, snapshotEvery, complete, code, calls, village, journey } = raw as Record<string, unknown>;
   const whole = (n: unknown, min: number): n is number => Number.isInteger(n) && (n as number) >= min;
   if (!whole(format, 1) || !whole(seed, 0) || !whole(tick, 0) || !whole(snapshotEvery, 1))
     throw new Error('it is not a recording');
   if (typeof complete !== 'boolean' || typeof code !== 'string' || typeof calls !== 'string')
     throw new Error('it is not a recording');
   if (village !== undefined && !isVillage(village)) throw new Error('it is not a recording');
+  const saved = journey === undefined ? null : readSaved({ v: 1, village: RUINS, journey });
+  if (journey !== undefined && !saved?.journey) throw new Error('it is not a recording');
   const recording = {
     format,
     seed,
@@ -54,6 +56,7 @@ export function readRecording(path: string): RecordingFile {
     snapshotEvery,
     complete,
     ...(village && { village }),
+    ...(saved?.journey && { journey: saved.journey }),
     calls: new Uint8Array(Buffer.from(calls, 'base64')),
   };
   return { code, recording };

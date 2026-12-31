@@ -1,5 +1,5 @@
 // `pnpm imagen`: builds the container image and tries it as a host would: behind a proxy with HTTPS, with a browser that
-// plays, visitors who lie about their address, and the signals that stop it.
+// plays, visitors who lie about their address, the signals that stop it, and a village that outlives its container.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -7,7 +7,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import type { LogEvent } from '../packages/server/src/log.ts';
 import { MAX_ROOMS_PER_ADDRESS } from '../packages/server/src/limits.ts';
-import { NAME, build, containerOf, docker, logOf, removeAll, start } from './imagen/docker.ts';
+import { Biome, DAY_TICKS, Leg, RUINS, World, savedOf } from '../packages/shared/src/index.ts';
+import { NAME, VOLUME, build, containerOf, docker, logOf, remove, removeAll, start } from './imagen/docker.ts';
 import { SOFTWARE_GPU, openBrowser } from './ver/browser.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -90,19 +91,20 @@ const text = (page: Page, selector: string): Promise<string> => page.$eval(selec
 /** How long a container that starts or ends goes on changing the network cards. */
 const NETWORK_QUIET_MS = 1500;
 
-/** Opens a room through the proxy and plays until the game moves. */
-async function play(page: Page, name: ServerName): Promise<void> {
+/** Opens the game through the proxy and gets to the room with `open`, which presses what has to be pressed. */
+async function enter(page: Page, name: ServerName, open: string, search = ''): Promise<void> {
   const port = (await docker('port', containerOf('proxy'), String(SERVERS[name]))).split('\n')[0];
   const session = await page.createCDPSession();
   // Nobody has signed the certificate of the proxy.
   await session.send('Security.setIgnoreCertificateErrors', { ignore: true });
-  const url = `https://localhost:${port.split(':').at(-1)}/`;
+  const url = `https://localhost:${port.split(':').at(-1)}/${search}`;
   // Docker adds and removes network cards with each container, and Chrome then drops what it was loading.
   for (let tries = 1; ; tries++) {
     await sleep(NETWORK_QUIET_MS);
     try {
       await page.goto(url);
-      await page.click('#create');
+      await page.waitForSelector(open);
+      await page.click(open);
       await page.waitForSelector('#lobby[open]', { timeout: 10_000 });
       break;
     } catch (cause) {
@@ -110,6 +112,10 @@ async function play(page: Page, name: ServerName): Promise<void> {
       if (tries === 3) throw new Error(`no se pudo abrir una sala en ${name}: ${why || String(cause)}`, { cause });
     }
   }
+}
+
+/** Plays from the room until the game moves. */
+async function play(page: Page, name: ServerName): Promise<void> {
   await page.click('#go');
   await page.waitForSelector('#lobby:not([open])');
   const before = await text(page, '#clock');
@@ -117,6 +123,46 @@ async function play(page: Page, name: ServerName): Promise<void> {
   await until('el reloj de la partida avanza', async () => (await text(page, '#clock')) !== before);
   await page.keyboard.up('d');
   await page.screenshot({ path: join(OUT, `${name}.png`) });
+}
+
+const VILLAGE = 'PUEBLVEZ';
+/** With the day of the village about to end. To get there takes a whole stretch. */
+function atTheVillage(): string {
+  const w = new World(1);
+  w.addPlayer(0);
+  w.start();
+  w.setVillage({ ...RUINS, relics: [Biome.Forest] });
+  Object.assign(w, { leg: Leg.Village, clock: DAY_TICKS - 90 });
+  return JSON.stringify(savedOf(w));
+}
+
+/** Somebody plays in a village, the container is replaced by another one, and the village is still there. */
+async function comeBack(page: Page, options: string[]): Promise<void> {
+  const file = `/app/villages/${VILLAGE}.json`,
+    before = atTheVillage();
+  const inVolume = (code: string, ...args: string[]): Promise<string> =>
+    docker('run', '--rm', '--volume', `${VOLUME}:/app/villages`, NAME, 'node', '-e', code, ...args);
+  const read = (): Promise<string> => inVolume(`console.log(fs.readFileSync('${file}', 'utf8'))`);
+  const replace = async (): Promise<void> => {
+    await remove('cadena');
+    await start('cadena', options, NAME);
+    await until('cadena escucha', async () => (await events('cadena')).some((e) => e.event === 'start'));
+  };
+  await inVolume(`fs.writeFileSync('${file}', process.argv[1])`, before);
+  await replace();
+  await enter(page, 'cadena', '#join', `?pueblo=${VILLAGE}`);
+  await play(page, 'cadena');
+  await until('el servidor escribe el pueblo', async () => (await read()) !== before);
+  const kept = JSON.parse(await read()) as { village: { relics: unknown[] }; journey: { clock: number } | null };
+  check(kept.village.relics.length === 1 && kept.journey !== null, `el pueblo no está entero: ${JSON.stringify(kept)}`);
+  await page.goto('about:blank');
+  await replace();
+  // The browser remembers it.
+  await enter(page, 'cadena', '#villages button');
+  check((await text(page, '#go')) === 'Seguir el viaje', 'el viaje no sigue donde estaba');
+  await page.screenshot({ path: join(OUT, 'pueblo.png') });
+  await page.close();
+  done('un pueblo guardado sigue ahí después de sustituir el contenedor, y su viaje también');
 }
 
 async function main(): Promise<void> {
@@ -139,7 +185,8 @@ async function main(): Promise<void> {
   );
   // As strict as a host can be. Without a disk, only the recordings of the rooms that fail are lost.
   const strict = ['--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges'];
-  await start('cadena', [...strict, '--env', 'ADDRESS_HEADER=X-Forwarded-For'], NAME);
+  const chain = [...strict, '--env', 'ADDRESS_HEADER=X-Forwarded-For', '--volume', `${VOLUME}:/app/villages`];
+  await start('cadena', chain, NAME);
   const only = ['--env', 'ADDRESS_HEADER=X-Real-IP', '--env', `PROXY_ADDRESSES=${proxy}`];
   await start('cabecera', [...strict, ...only], NAME);
   await start('sin-configurar', strict, NAME);
@@ -170,6 +217,7 @@ async function main(): Promise<void> {
     ] as const) {
       // Not one of the greedy visitors. If all of them counted as one, there would be no room left for this one.
       const page = await opened.tabs.newPage();
+      await enter(page, server, '#create');
       await play(page, server);
       await docker(...stop, containerOf(server));
       check((await exitOf(server)) === 0, `${server} no salió con 0`);
@@ -184,6 +232,7 @@ async function main(): Promise<void> {
       console.log(`           ${JSON.stringify(player)}`);
       await page.close();
     }
+    await comeBack(await opened.tabs.newPage(), chain);
   } finally {
     await opened.close();
   }

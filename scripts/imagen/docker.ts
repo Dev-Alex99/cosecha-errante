@@ -22,6 +22,11 @@ export async function start(name: string, options: string[], image: string, ...c
 
 export const containerOf = (name: string): string => `${NAME}-${name}`;
 
+/** What has to outlive a container that is replaced. */
+export const VOLUME = `${NAME}-pueblos`;
+/** Takes it away at once, without letting it say anything. */
+export const remove = (name: string): Promise<string> => docker('rm', '--force', containerOf(name));
+
 /** What the container has written on its standard output, by lines. */
 export const logOf = async (name: string): Promise<string[]> =>
   (await docker('logs', containerOf(name))).split('\n').filter(Boolean);
@@ -45,5 +50,6 @@ export function removeAll(): void {
   };
   for (const name of containers) quietly('rm', '--force', '--volumes', name);
   quietly('network', 'rm', NAME);
+  quietly('volume', 'rm', VOLUME);
   quietly('image', 'rm', NAME);
 }

@@ -13,13 +13,13 @@ Lo que necesita el juego de cualquier alojamiento, y cómo se ajusta.
 - **Memoria,** medida el 31 de diciembre de 2026 en la máquina del proyecto: 115 MB el proceso y hasta 5 MB por sala, con cuatro jugadores que no paran durante una travesía entera; la mitad es la grabación. Con 20 salas así, unos 215 MB.
 - **Red,** medida el 27 de diciembre de 2026: 28 MB por jugador y hora. Una sala ocupa cerca del 1% de un núcleo; en un servidor alquilado está sin medir.
 
-La imagen no necesita permisos especiales ni disco. Si quieres conservar las partidas de las salas que fallan, monta uno en `/app/recordings` en el que pueda escribir el usuario `node` (1000).
+La imagen no necesita permisos especiales. Sí necesita un volumen en `/app/villages` para que los pueblos de los grupos sobrevivan a cada despliegue: [cómo se guardan](#los-pueblos). Si quieres conservar también las partidas de las salas que fallan, monta otro en `/app/recordings`. En los dos debe poder escribir el usuario `node` (1000).
 
 ## En un servidor compartido, con Docker Compose
 
 CI publica en `ghcr.io/dev-alex99/cosecha-errante` la imagen de cada commit de `main` que pasa: `main` es la última, y también está cada una con su commit completo. El servidor la descarga; no compila nada.
 
-[compose.yaml](../compose.yaml) la arranca con medio núcleo, 384 MB, sin permisos y con el disco de solo lectura, para que no pueda estorbar a lo que haya al lado. Falta el proxy, que pone el alojamiento, y debe llegar al puerto 8787 del servicio `game`.
+[compose.yaml](../compose.yaml) la arranca con medio núcleo, 384 MB, sin permisos y con el disco de solo lectura, para que no pueda estorbar a lo que haya al lado. Solo escribe en el volumen `villages`. Falta el proxy, que pone el alojamiento, y debe llegar al puerto 8787 del servicio `game`.
 
 - **En Coolify:** aplicación desde el repositorio público, con *Docker Compose* y `/compose.yaml`. El dominio va en el servicio `game`, con `:8787` al final. Así tiene su propia red; como imagen suelta compartiría la de los demás proyectos. Desactiva el despliegue automático, que cortaría las partidas en cada cambio.
 - **Volver a una versión:** `VERSION=<commit completo>` y desplegar otra vez.
@@ -32,9 +32,10 @@ CI publica en `ghcr.io/dev-alex99/cosecha-errante` la imagen de cada commit de `
 | `ADDRESS_HEADER` | Con un proxy delante, la cabecera en la que escribe la dirección del jugador. Vacía por defecto: cuenta la conexión |
 | `PROXY_ADDRESSES` | Desde dónde se conecta el proxy, separado por comas: `10.0.3.2, 192.0.2.0/24`. Por defecto, cualquier red privada |
 | `ALLOWED_ORIGINS` | Páginas de otros dominios que pueden conectarse, separadas por comas: `https://juegos.example`. Vacía por defecto |
+| `VILLAGES_DIR` | Carpeta donde se guardan los pueblos. En la imagen, `/app/villages`. Vacía, no se guarda ninguno |
 | `RECORDINGS_DIR`, `CODE_VERSION` | Dónde se guardan las salas que fallan, y de qué versión son. En la imagen, `CODE_VERSION` se pasa al construirla |
 
-Un valor mal escrito impide arrancar, y el error dice cuál.
+Un valor mal escrito impide arrancar, y el error dice cuál. La excepción es `VILLAGES_DIR`: si ahí no se puede escribir, el juego funciona igual sin guardar pueblos y el registro lo dice con una línea `warning`.
 
 ## La dirección del jugador
 
@@ -68,8 +69,35 @@ Déjalo abierto y crea una sala desde otra red, como la del móvil: si dice que 
 | Entrar o volver a una sala | 60 seguidas por dirección; después, una por segundo |
 | Códigos equivocados | 10 seguidos por dirección; después, uno cada 6 s |
 | Asiento de quien pierde la conexión | 45 s |
+| Pueblos nuevos | 20 seguidos por dirección; después, uno por hora |
+| Pueblos guardados | 20 000, de 16 kB como mucho |
 
-En IPv6 cuentan como la misma dirección todas las de un /48. Están en `limits.ts` y `rooms.ts`, en `packages/server/src/`.
+En IPv6 cuentan como la misma dirección todas las de un /48. Están en `limits.ts`, `rooms.ts` y `villages.ts`, en `packages/server/src/`.
+
+## Los pueblos
+
+Cuando una sala llega al pueblo por primera vez, el servidor le da un código de 8 letras. Quien lo tenga puede volver otro día, y encuentra el pueblo y el viaje donde los dejaron. No hay cuentas: el archivo solo lleva la partida, sin nombres ni direcciones, y **el código es la única llave**. No lo publiques ni lo pegues en un issue; en el registro sale solo su principio.
+
+- **Un archivo por pueblo,** `<código>.json`, de unos 3 kB. Se escribe al llegar al pueblo, al terminar cada nivel de una obra, al irse, al acabar el viaje y al parar el servidor.
+- **Nunca queda uno a medias:** se escribe aparte y sustituye al anterior cuando ya está en el disco. Si el disco está lleno, los jugadores leen que no se ha guardado y el servidor lo intenta cada 10 s.
+- **Un archivo dañado, o de una versión más nueva,** no se abre ni se toca, y el registro lo dice. Una versión nueva del juego sí entiende los de las anteriores.
+- **Se borran solos** los que nadie abre en 365 días. Uno en el que no hay nada hecho no llega a guardarse.
+
+**Copia de seguridad.** Se puede hacer con el juego en marcha, porque cada archivo está siempre entero:
+
+```sh
+docker cp <contenedor>:/app/villages ./pueblos-$(date +%F)
+```
+
+**Recuperarla.** Los archivos se leen al arrancar, así que hay que reiniciar después; vacía antes el servidor para no cortar partidas.
+
+```sh
+docker cp ./pueblos-2026-12-31/. <contenedor>:/app/villages
+docker exec --user root <contenedor> chown -R node:node /app/villages    # con cap_drop: [ALL], desde un contenedor aparte
+docker restart <contenedor>
+```
+
+**Para borrar un pueblo,** borra su archivo y reinicia.
 
 ## Cambiar de versión sin cortar partidas
 

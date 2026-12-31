@@ -5,12 +5,14 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   Building,
+  Leg,
   RUINS,
   RecordedHost,
   PROTOCOL_VERSION,
   Replay,
   World,
   encodeInput,
+  savedOf,
   type ServerMessage,
 } from '@ce/shared';
 import type { Client } from '../src/connection.ts';
@@ -159,4 +161,21 @@ it('the real server saves the recording where RECORDINGS_DIR says, with the comm
   const [file] = readdirSync(dir);
   expect(failure).toMatchObject({ message: 'broken', recording: join(dir, file) });
   expect(readRecording(join(dir, file)).code).toBe(codeVersion());
+});
+
+it('a journey of another day goes with the game, and has to be one', () => {
+  const first = new RecordedHost(2, () => 1);
+  first.join();
+  first.command(0, { t: 'start' });
+  first.world.leg = Leg.Village;
+  const host = new RecordedHost(2, () => 1, savedOf(first.world));
+  const { recording } = host;
+  if (!recording?.journey) throw new Error('nothing was recorded');
+  const path = join(dir, 'x.json');
+  writeRecording(path, { code: 'abc123', recording });
+  const read = readRecording(path).recording;
+  expect(read.journey).toEqual(recording.journey);
+  expect(new Replay(read).world.isResumed()).toBe(true);
+  writeRecording(path, { code: 'abc123', recording: { ...recording, journey: { ...recording.journey, day: 0.5 } } });
+  expect(() => readRecording(path)).toThrow('not a recording');
 });

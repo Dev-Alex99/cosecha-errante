@@ -34,8 +34,8 @@ Entre dos etapas, la bestia descansa un día junto a un pueblo en ruinas, sobre 
 - **Un día normal en la granja:** la bestia tiene hambre, se planta y se cosecha. Lo que no hay son enemigos.
 - **El granero** tiene tres niveles y cada uno da un sitio más en el almacén desde que empieza el viaje; con las mejoras, nunca más de 16. Cada nivel pide maíz, chile y calabaza, y una reliquia.
 - **La reliquia es del jefe que se ha vencido,** una por etapa. Sin ella ningún nivel se termina: por eso el pueblo tarda más de un viaje.
-- **El mirador** deja elegir. Con su primer nivel, desde el primer pueblo se ven las tierras que quedan y el equipo vota a cuál va antes: la otra será la última, la más dura. No hay una mejor siempre. No da nada más, así que ningún viaje es más fácil por tenerlo.
-  - Cada carta dice qué cambia allí y quién la pide, con su color y su forma. Se puede cambiar de idea hasta que la bestia se levanta, y nadie tiene que esperar a los demás.
+- **El mirador** deja elegir. Con su primer nivel, desde el primer pueblo se ven las tierras que quedan y el equipo vota a cuál va antes: la otra será la última, la más dura. No da nada más.
+  - Detrás de cada carta asoma su tierra, con la silueta de su jefe. La carta dice qué le pasa allí a la granja, para que lo piense quien ha plantado mucho o va justo de munición, y quién la pide, con su color y su forma. Se puede cambiar de idea hasta que la bestia se levanta, y nadie tiene que esperar a los demás.
   - Gana la más pedida. Con empate, o si nadie dice nada, se va a la que tocaba. Quien está ausente no cuenta.
 - **Las otras tres obras** (semillero, taller y posada) se ven en ruinas, con un cartel de lo que serán.
 - **Se ve crecer.** Cada entrega pone unas cuantas piezas de la obra en su sitio, y la última hace caer todas las que faltan. Con el primer nivel vuelve el agua a la fuente y regresan una niña y la panadera; con el segundo, el molinero, sus gallinas y un carro; con el tercero, un puesto y banderines. La tierra reverdece con cada uno.

@@ -14,6 +14,7 @@ import {
   PLOTS,
 } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
+import { OF_A_BOSS, fillScreen, findCollisions } from '../ver/filled.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
@@ -61,50 +62,6 @@ const plugMouse = (): void => {
 
 /** All the parts of the interface that stay on the screen while playing. */
 const PARTS = ['beast', 'trip', 'alarm', 'mine', 'slots', 'hint', 'cards'];
-
-/** The longest that each part can say, with a full team. */
-const fillScreen = (store: string): void => {
-  const say = (sel: string, text: string): void => {
-    document.querySelector(sel)!.textContent = text;
-  };
-  document.querySelector('#menu')!.toggleAttribute('hidden', true);
-  document.querySelector('#hud')!.toggleAttribute('hidden', false);
-  say('#clock', '¡La bestia no camina: tiene hambre!');
-  say('#alarm', '¡10 plantas van al corazón! Acércate');
-  say('#store', store);
-  say('#hint', 'E · ¡Arrancar calabaza ya! (doble) · al suelo: no cabe');
-  const icons = Array.from({ length: 3 }, () => document.createElement('canvas'));
-  document.querySelector('#taken')!.replaceChildren(...icons);
-  say('#sapText', 'Q · Elige una mejora (3)');
-  document.querySelector('#sap')!.classList.add('waits');
-  for (const card of document.querySelectorAll('#cards button')) {
-    card.toggleAttribute('hidden', false);
-    card.querySelector('b')!.textContent = 'Pulpa pesada';
-    card.querySelector('small')!.textContent = 'Cada grano quita 12 y no 11, y abre nidos';
-  }
-  say('#council', 'Q · Pides granero más hondo · 25 s');
-  document.querySelector('#cards')!.ariaLabel = 'Para el caparazón';
-  for (const id of ['#sap', '#council', '#cards']) document.querySelector(id)!.toggleAttribute('hidden', false);
-  const team = Array.from({ length: 4 }, () => {
-    const li = document.createElement('li');
-    li.textContent = 'Maximiliano XX (reconectando)';
-    return li;
-  });
-  document.querySelector('#team')!.replaceChildren(...team);
-};
-
-const findCollisions = (ids: string[]): string[] => {
-  const boxes = ids.map((id) => ({ id, box: document.querySelector(`#${id}`)!.getBoundingClientRect() }));
-  return boxes.flatMap(({ id, box: a }, i) => [
-    ...(a.width === 0 || a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight
-      ? [`${id} out of the window`]
-      : []),
-    ...boxes
-      .slice(i + 1)
-      .filter(({ box: b }) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
-      .map((other) => `${id} over ${other.id}`),
-  ]);
-};
 
 /** Where to put a nest so that it is behind that part: as near to the middle of the shell as the part reaches. */
 const findSpot = (id: string) => {
@@ -240,6 +197,39 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     ]) {
       await page.setViewport({ width, height });
       wrong.push(...(await page.evaluate(findCollisions, PARTS)).map((what) => `${width}x${height} ${what}`));
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('what is said of a boss is beside the clock of its night, whatever its name is', async ({
+    expect,
+    live: { page },
+  }) => {
+    await page.evaluate(({ clock, tip }) => {
+      document.querySelector('#menu')!.toggleAttribute('hidden', true);
+      document.querySelector('#hud')!.toggleAttribute('hidden', false);
+      document.querySelector('#clock')!.textContent = clock;
+      const banner = document.querySelector('#banner')!;
+      banner.textContent = tip;
+      banner.classList.add('show', 'tip');
+    }, OF_A_BOSS);
+    const wrong: string[] = [];
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+      [1161, 720],
+      [1160, 720],
+      [1024, 768],
+      [1024, 576],
+      [920, 500],
+      [844, 390],
+      [820, 500],
+      [640, 360],
+      [390, 844],
+    ]) {
+      await page.setViewport({ width, height });
+      const over = await page.evaluate(findCollisions, ['beast', 'trip', 'banner']);
+      wrong.push(...over.map((what) => `${width}x${height} ${what}`));
     }
     expect(wrong).toEqual([]);
   });

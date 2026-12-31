@@ -5,6 +5,7 @@ import {
   Biome,
   ENEMIES,
   EnemyKind,
+  FROST,
   LAVA,
   Leg,
   NO_OWNER,
@@ -61,6 +62,8 @@ export interface Results {
   warning: { day: Record<Sight, number>; night: Record<Sight, number>; last: Record<Sight, number> };
   /** Against the floor of the volcano: the line of the lava that is about to come up, and the pool. */
   lava: { warns: Record<Sight, number>; pool: Record<Sight, number> };
+  /** Against the floor of the lands of ice: the line of what is about to freeze, and the White Hunger, also with the light of day. */
+  ice: { warns: Record<Sight, number>; night: Record<Sight, number>; day: Record<Sight, number> };
   /** Of the outline of each player against the floor by day: the one that is hardest to see. */
   players: Record<Sight, number>;
   /** Percentage of the floor that flickers when the camera moves alone and when the player walks. */
@@ -69,7 +72,7 @@ export interface Results {
   lit: { alone: number; together: number; last: number };
 }
 export type Part = Exclude<keyof Results, 'renderer'>;
-export const PARTS: readonly Part[] = ['legibility', 'warning', 'lava', 'players', 'shimmer', 'lit'];
+export const PARTS: readonly Part[] = ['legibility', 'warning', 'lava', 'ice', 'players', 'shimmer', 'lit'];
 
 /** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
 export interface Lab {
@@ -132,6 +135,27 @@ const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null): Scenario => 
     if (kind !== null) w.launch({ kind, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: LAVA.warns, damage: 0, hits: 1 });
   },
 });
+
+/** The same in the lands of ice, away from the beds: there the floor is whole. */
+const RIME = { x: 120, y: 60, rx: FROST.rx, ry: FROST.ry };
+/** From its mane to its ribs: the rest of it, that is thinner, has as much floor as body. */
+const TRUNK = { x: RIME.x, y: RIME.y - 34, rx: 22, ry: 12 };
+const iceAt = (night: boolean, put: (w: World) => void = () => {}): Scenario => ({
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.setRoute(Biome.Ice);
+    w.start();
+    w.enemies = [];
+    Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night, clock: sec(5) });
+    put(w);
+  },
+});
+const { x, y } = RIME;
+const breath = (w: World): void => {
+  w.launch({ kind: Shot.Frost, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: FROST.warns, damage: 0, hits: 1 });
+};
+const hunger = (w: World): void => void Object.assign(w.spawnEnemy(EnemyKind.WhiteHunger, x, y)!, { state: 'choke' });
 
 const EMPTY_NIGHT: Scenario = {
   seed: 7,
@@ -258,6 +282,20 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
       [null, Shot.Swell, Shot.Lava].map((kind) => studio.still(lavaAt(kind), undefined, Biome.Volcano)),
     );
     return { warns: stands(warns, bare, POOL, [0.9, 0.99]), pool: stands(pool, bare, POOL, [0, 0.85]) };
+  },
+
+  async ice(studio) {
+    const [dark, warns, night, light, day] = await Promise.all(
+      [iceAt(true), iceAt(true, breath), iceAt(true, hunger), iceAt(false), iceAt(false, hunger)].map((scenario) =>
+        studio.still(scenario, undefined, Biome.Ice),
+      ),
+    );
+    const body = [0, 1] as const;
+    return {
+      warns: stands(warns, dark, RIME, [0.9, 0.99]),
+      night: stands(night, dark, TRUNK, body),
+      day: stands(day, light, TRUNK, body),
+    };
   },
 
   async players(studio) {

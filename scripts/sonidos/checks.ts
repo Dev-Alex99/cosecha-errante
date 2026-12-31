@@ -235,7 +235,17 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   );
 
   const warnings = (
-    ['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn', 'queenWarn', 'emberWarn', 'emberChain'] as const
+    [
+      'tickWarn',
+      'waspWarn',
+      'cornWarn',
+      'chiliWarn',
+      'pumpkinWarn',
+      'queenWarn',
+      'emberWarn',
+      'emberChain',
+      'hungerWarn',
+    ] as const
   ).filter((n) => sounds[n]);
   // One by one: each is already two mixes at once, and in CI other tests are waiting for the same processor.
   for (const name of warnings) {

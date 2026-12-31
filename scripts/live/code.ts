@@ -11,6 +11,7 @@ import {
   Leg,
   NIGHT_TICKS,
   Stage,
+  type BiomeId,
   type GameHost,
   type World,
 } from '../../packages/shared/src/index.ts';
@@ -39,6 +40,8 @@ const FIRST = 'play';
 /** Those that come with the menu, and those that are there when a game starts. */
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
+/** Those of a journey through the forest and the volcano: nobody asks there for whoever waits in the ice. */
+const WARM = PARTS.filter((name) => name !== 'hunger');
 const FILE = /^\/assets\/((\w+)-[^/]*\.js)$/;
 const NEWER = 'Hay una versión nueva del juego';
 
@@ -50,9 +53,9 @@ interface Order {
   refuse: (status: 404 | 503) => void;
 }
 
-/** The beast walks through the volcano, and is that part of the way to its pass. */
-const inTheVolcano = (world: World, part: number): object =>
-  Object.assign(world, { route: Biome.Volcano, biome: Biome.Volcano, distance: BEAST.journey * part });
+/** The beast walks through that biome, and is that part of the way to its pass. */
+const walks = (world: World, part: number, biome: BiomeId = Biome.Volcano): object =>
+  Object.assign(world, { route: biome, biome, distance: BEAST.journey * part });
 
 interface Road {
   live: Live;
@@ -120,6 +123,7 @@ const it = test.extend<{ road: Road }>({
             boss: sound?.library.sounds.queenClimb,
             choices: game.cast?.['works'],
             ember: sound?.library.sounds.emberClimb,
+            hunger: sound?.library.sounds.hungerClimb,
             lands: game.countries,
             letters: !rest['missing'].has('letters'),
             map: !rest['missing'].has('map'),
@@ -168,7 +172,9 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(here).toEqual([...ROAD, 'boss', 'pass', 'village'].toSorted());
     expect(asked.map(partOf)).not.toContain('ember');
     Object.assign(world, { leg: Leg.Road });
-    inTheVolcano(world, CLOSE);
+    walks(world, CLOSE);
+    await expect.poll(here).toEqual(WARM);
+    walks(world, CLOSE, Biome.Ice);
     await expect.poll(here).toEqual(PARTS);
     expect(twice(asked)).toEqual([]);
     expect(errors).toEqual([]);
@@ -186,7 +192,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     });
     const { world } = await live.play(0);
     await expect.poll(here).toEqual(ROAD);
-    inTheVolcano(world, 1);
+    walks(world, 1);
     Object.assign(world, { leg: Leg.LastNight, night: true });
     const boss = world.spawnEnemy(EnemyKind.EmberColossus, 60, 0, true)!;
     await expect.poll(() => ember).toBeDefined();
@@ -209,7 +215,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     expect(await here()).not.toContain('ember');
     ember!.give();
     await expect.poll(here).toContain('ember');
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(WARM);
     expect(errors).toEqual([]);
   });
 
@@ -219,7 +225,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await open(({ part, give: pass, refuse }) => (fails && ['boss', 'ember'].includes(part) ? refuse(503) : pass()));
     const { world } = await live.play(0);
     await expect.poll(here).toEqual(ROAD);
-    inTheVolcano(world, CLOSE);
+    walks(world, CLOSE);
     const times = (): number => asked.filter((file) => partOf(file) === 'ember').length;
     await expect.poll(times).toBe(3);
     await settled();
@@ -235,7 +241,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     fails = false;
     // At midnight, as at dusk, whatever was given up is asked for again.
     world.clock = NIGHT_TICKS / 2 - 5;
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(WARM);
     expect(errors).toEqual([]);
   });
 
@@ -268,7 +274,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
       Biome.Volcano,
       Leg.Pass,
     );
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(WARM);
     const drawn = () =>
       page.evaluate(() =>
         ['ember-colossus.walk', 'molten.flow', 'village.hill'].map(
@@ -306,17 +312,22 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(() => live.page.$eval('#banner', (el) => el.textContent)).toMatch(/^Noche 1\./);
     // Each thing that a part shows: night falls, a plant is about to wake up and the beast is at the pass.
     Object.assign(world, { night: false, clock: DAY_TICKS - 5, distance: BEAST.journey, leg: Leg.Pass });
-    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
+    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 60);
     // Something waits to be chosen, and whoever ends that night comes: they are fought without their cards.
     Object.assign(world, { sap: 40, leg: Leg.LastNight, night: true });
-    const [queen, ember] = [EnemyKind.NestQueen, EnemyKind.EmberColossus].map((kind) =>
+    const [queen, ember, hunger] = [EnemyKind.NestQueen, EnemyKind.EmberColossus, EnemyKind.WhiteHunger].map((kind) =>
       world.spawnEnemy(kind, 60, 0, true)!,
     );
     await live.page.keyboard.press('KeyE');
-    for (const state of ['raise', 'slam', 'walk']) {
+    for (const [state, hers] of [
+      ['raise', 'rear'],
+      ['slam', 'stomp'],
+      ['walk', 'walk'],
+    ]) {
       for (const one of [queen, ember]) Object.assign(one, { state, age: 0 });
+      Object.assign(hunger, { state: hers, age: 0 });
       const now = world.tick;
       await expect.poll(live.tick).toBeGreaterThan(now + 10);
     }
@@ -449,7 +460,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(here).toEqual(ROAD);
     const banner = () => live.page.$eval('#banner', (el) => el.textContent);
     expect(await banner()).not.toContain(NEWER);
-    inTheVolcano(world, CLOSE);
+    walks(world, CLOSE);
     await expect.poll(banner).toContain(NEWER);
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick);

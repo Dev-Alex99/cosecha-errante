@@ -20,6 +20,7 @@ import {
 } from '../../packages/client/src/entities/beast.ts';
 import { emberSlam } from '../../packages/client/src/entities/enemies/ember-colossus.ts';
 import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
+import { hungerSlam } from '../../packages/client/src/entities/enemies/white-hunger.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import { BOON_CARDS, UPGRADE_CARDS, type OfferedId } from '../../packages/client/src/entities/gifts.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
@@ -101,6 +102,7 @@ export function looks(): Look[] {
   // Two enemies share that of the blow on the ground, and each has its own card.
   add(ENEMIES[EnemyKind.NestQueen].name, 'lands', ofAct(queenSlam));
   add(ENEMIES[EnemyKind.EmberColossus].name, 'lands', ofAct(emberSlam));
+  add(ENEMIES[EnemyKind.WhiteHunger].name, 'lands', ofAct(hungerSlam));
   for (const crop of Object.values(Crop)) {
     const { clips, waking, endings, pickup, given, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];

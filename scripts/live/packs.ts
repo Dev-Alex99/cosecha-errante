@@ -41,10 +41,11 @@ afterAll(() => opened.close());
 const [, ...LATER] = PACKS;
 /** Those that are asked for when a game starts. */
 const ROAD = OF_THE_ROAD.drawings;
-/** After them, at the pass of the forest and then at that of the volcano. */
+/** After them, at the pass of the forest and then at that of the volcano and that of the ice. */
 const ENDS = [
   [Biome.Forest, [...OF_THE_PASS.drawings, ...OF_EACH_BOSS[Boss.NestQueen].drawings, ...OF_THE_VILLAGE.drawings]],
   [Biome.Volcano, OF_EACH_BOSS[Boss.EmberColossus].drawings],
+  [Biome.Ice, OF_EACH_BOSS[Boss.WhiteHunger].drawings],
 ] as const;
 /** The beast is at the pass of that biome. */
 const atThePass = (world: World, biome: BiomeId = Biome.Forest): object =>
@@ -134,6 +135,9 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   boss: 'nest-queen.walk',
   ember: 'ember-colossus.walk',
   molten: 'molten.flow',
+  hunger: 'white-hunger.walk',
+  blizzard: 'blizzard.stalk',
+  famine: 'famine.walk',
   village: 'village.hill',
 };
 
@@ -165,7 +169,9 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     meet(() => void live.page.evaluate(() => dispatchEvent(new Event('patience-ends'))));
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
       expect.not.arrayContaining([
-        expect.stringMatching(/\/(day|waking|awakened|night|pass|boss|ember|molten|village)-[^/]*\.webp$/),
+        expect.stringMatching(
+          /\/(day|waking|awakened|night|pass|boss|ember|molten|hunger|blizzard|famine|village)-[^/]*\.webp$/,
+        ),
       ]),
     );
     await live.hurry();
@@ -210,11 +216,12 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
           return { width: at.width, height: at.height, part: count / (at.width * at.height) };
         };
         return Object.entries(all).map(([entity, { color, clips, blows, ground }]) => {
+          // Of what only warns, once it has: until then, it is another shape.
           const still = assets.clip(`${entity}.${clips[0]}`).layers;
           const warning = blows.length > 0 ? assets.clip(`${entity}.${blows[0]}`).layers.body![0] : null;
           return {
             entity,
-            body: look(still.body![0], color),
+            body: look(still.body!.at(-1), color),
             ground: ground ? look(still.ground![0]) : null,
             warning: warning && look(warning, color),
           };
@@ -230,9 +237,9 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         (warning && (warning.part < 0.3 || warning.height > body.height * 0.7 || warning.width < body.width * 1.2)),
     );
     expect(badlySeen).toEqual([]);
-    // Those that attack, with two drawings of the Rescoldo, and the plant of each crop while it takes the breath with
-    // which it wakes up.
-    expect(shapes.filter(({ warning }) => warning).length).toBe(10 + CROPS.length);
+    // Those that attack, with two drawings of the Rescoldo, three of the White Hunger and its frost, and the plant of
+    // each crop while it takes the breath with which it wakes up.
+    expect(shapes.filter(({ warning }) => warning).length).toBe(14 + CROPS.length);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({
@@ -286,8 +293,17 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     world.spawnEnemy(EnemyKind.EmberColossus, 60, -40)!.state = 'walk';
     // The same one without its crust is another pack.
     Object.assign(world.spawnEnemy(EnemyKind.EmberColossus, 120, 40)!, { state: 'flow', brood: 3 });
+    // And each phase of this one, from which it goes on to the next with its life.
+    for (const [x, state, brood] of [
+      [0, 'walk', 0],
+      [-120, 'stalk', 3],
+      [140, 'starve', 6],
+    ] as const) {
+      const hunger = world.spawnEnemy(EnemyKind.WhiteHunger, x, 70)!;
+      Object.assign(hunger, { state, brood, cooldown: DAY_TICKS, dx: DAY_TICKS });
+    }
     atThePass(world);
-    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
+    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
     const looked = (...clips: string[]) =>
       live.page.evaluate((names) => {
         const { app, assets } = window.__ce!.view;

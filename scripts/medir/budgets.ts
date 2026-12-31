@@ -71,8 +71,11 @@ export const BUDGETS = {
   playable: { label: 'código hasta poder jugar', unit: 'kB', max: 170, ci: 170 },
   /** From #171. Each file of `src/parts/`, by its name, and what paints the biomes apart, which comes with the first one. */
   'part:play': { label: 'código de la partida', unit: 'kB', max: 40, ci: 40 },
-  /** Only whoever plays alone waits for it. It was 8: from #204 it also has the rules, which weighed on everybody else. */
-  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 14, ci: 14 },
+  /**
+   * Only whoever plays without a server downloads it, and after the menu. It was 8: from #204 it also has the rules, which
+   * weighed on everybody else. And it was 14: with #163 those are of two bosses with three phases each, and of the village.
+   */
+  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 16, ci: 16 },
   /** From #204. One silhouette for each entity that is not in the first pack: a boss is 0.3. */
   'part:outlines': { label: 'código de las siluetas', unit: 'kB', max: 4, ci: 4 },
   /**
@@ -96,6 +99,7 @@ export const BUDGETS = {
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
   'part:ember': { label: 'código que solo usa el Rescoldo', unit: 'kB', max: 4, ci: 4 },
+  'part:hunger': { label: 'código que solo usa el Hambre Blanca', unit: 'kB', max: 4, ci: 4 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },
   /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */
   art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },

@@ -45,6 +45,8 @@ it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () =>
 it('dice cuánto hay en el almacén y, cuando algo no cabe, qué pasa con ello', () => {
   expect(storeText([2, 1, 0], BARN, false)).toBe(`Almacén 3/${BARN}`);
   expect(storeText([BARN, 0, 0], BARN, false)).toBe(`Almacén ${BARN}/${BARN}`);
+  // What is under the ice takes room, and it is said apart: it cannot be used.
+  expect(storeText([1, 0, 0], BARN - 3, false, [2, 1, 0])).toBe(`Almacén 4/${BARN} · 3 en el hielo`);
   expect(storeText([BARN - 1, 0, 0], BARN, true)).toBe(
     `Almacén ${BARN - 1}/${BARN} · lo que no cabe cae al suelo y dura 25 s`,
   );

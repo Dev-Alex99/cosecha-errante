@@ -20,6 +20,7 @@ import {
   choreAt,
   dayOfStretch,
   nightBudget,
+  reachOf,
   runState,
   sec,
   type BossDef,
@@ -180,6 +181,30 @@ describe('la escarcha', () => {
       expect(w.plots[1]).toMatchObject({ stage, t, frozen: false });
       expect(w.stock).toEqual(stock);
     }
+  });
+
+  it('con un pozo suelta también lo helado de al lado, y lo seco de al lado se queda seco', () => {
+    const { w } = facing('walk');
+    const reach = (frozen: readonly number[], plot: number): number[] => {
+      for (let i = 0; i < 4; i++) {
+        plant(w, i, Stage.Dry);
+        w.plots[i].frozen = frozen.includes(i);
+      }
+      return reachOf(w, { deed: Deed.Water, crop: Crop.Corn, plot }, { spill: 1 }).toSorted((a, b) => a - b);
+    };
+    expect(reach([1, 2, 3], 1)).toEqual([1, 2]);
+    expect(reach([1, 2, 3], 2)).toEqual([1, 2]);
+    expect(reach([1], 0)).toEqual([0]);
+  });
+
+  it('lo que se cosecha y ya no cabe, porque hay hielo en el almacén, cae al suelo', () => {
+    const { w } = facing('walk');
+    plant(w, 1, Stage.Ripe);
+    Object.assign(w, { stock: [0, 0, 0], iced: [w.shell().barn - 1, 0, 0], pickups: [] });
+    stand(w, PLOTS[1].x, PLOTS[1].y);
+    press(w, Btn.Interact);
+    expect(w.stock[Crop.Corn]).toBe(1);
+    expect(w.pickups.length).toBeGreaterThan(0);
   });
 
   it('una llamarada suelta todo lo que alcanza, y nada de lo que tiene detrás', () => {

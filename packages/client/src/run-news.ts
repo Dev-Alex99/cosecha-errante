@@ -1,11 +1,14 @@
-import { Biome, Difficulty, RUINS, type BiomeId, type BoonId, type RunState } from '@ce/shared';
-import { biomeNews } from './alerts.ts';
+import { Biome, Difficulty, RUINS, type BiomeId, type BoonId, type RunState, type Snapshot } from '@ce/shared';
+import { SETS_OFF, biomeNews } from './alerts.ts';
 import { NEXT, type News } from './entities/pass.ts';
 import { onlyKnownRun } from './known.ts';
 import { happened, type FrameData } from './render/moment.ts';
 
 /** Seconds that it takes to read the difficulty. */
 const READ_HARD = 2.4;
+
+/** Until which part of the first day the journey is starting. */
+const OPENS = 0.1;
 
 /** What the server says of the run, until the screen gets to the moment of the snapshot that it came with. */
 export class RunNews {
@@ -24,7 +27,8 @@ export class RunNews {
   ahead: BiomeId | null = null;
   stretch = 0;
   village = RUINS;
-  private told = { biome: Biome.Forest as BiomeId, stretch: 0 };
+  /** Null when not even that the journey starts. */
+  private told: { biome: BiomeId; stretch: number } | null = { biome: Biome.Forest, stretch: 0 };
   /** Whoever comes in with the game already started has not seen the difficulty chosen. */
   private hard = false;
   private warned = false;
@@ -39,10 +43,10 @@ export class RunNews {
     this.told = { biome: Biome.Forest, stretch: 0 };
   }
 
-  /** A game starts or ends with that tick. Nobody has to be told of the forest, which is as always. */
-  begin(tick: number): void {
+  /** A game starts or ends with that tick. Nobody has to be told of the forest later, which is as always. */
+  begin({ tick, day, night, clock }: Pick<Snapshot, 'tick' | 'day' | 'night' | 'clock'>): void {
     this.begunAt = tick;
-    this.told = { biome: Biome.Forest, stretch: 0 };
+    this.told = day === 1 && !night && clock < OPENS ? null : { biome: Biome.Forest, stretch: 0 };
     this.warned = false;
     this.reading = 0;
   }
@@ -97,9 +101,9 @@ export class RunNews {
       return ['Dificultad alta', READ_HARD];
     }
     const { here: biome, stretch, told } = this;
-    if (biome === told.biome && stretch === told.stretch) return null;
+    if (biome === told?.biome && stretch === told.stretch) return null;
     this.told = { biome, stretch };
-    return biomeNews(biome, stretch);
+    return biome === Biome.Forest && stretch === 0 ? SETS_OFF : biomeNews(biome, stretch);
   }
 
   /** What the shell has and what is rebuilt, and what the team has just got for it, if this player has not seen it yet. */

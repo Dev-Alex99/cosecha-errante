@@ -20,6 +20,7 @@ Una partida es un viaje de **tres etapas**, y cada una es un [bioma](#los-biomas
 - **Tras el paso, un día en [el pueblo](#el-pueblo-lo-que-queda-de-un-viaje-para-otro),** sin enemigos y sin nada que andar.
 - **La bestia recobra dos tercios de la vida perdida al cruzar un paso.** Quien llega peor es a quien más ayuda: nadie empieza una etapa condenado, y quien la cuidó sigue saliendo con más.
 - **Cada etapa es más dura.** Su primera noche vuelve a ser pequeña, y todas llevan un factor que crece con la etapa y con la gente que juega (`NIGHT.byStretch`). La primera es la de siempre, para quien empieza. En solitario crece menos: la segunda es como la primera, y solo la tercera es más dura.
+- **El viaje se ve entero en un mapa:** las tres tierras, quién guarda cada paso (en sombra hasta que cae), los pueblos como los haya dejado el equipo y la bestia andando de una a otra. Sale al empezar, en cada pueblo y en cada tierra, después de su nombre, y está siempre en la pausa.
 - **Si la bestia muere, acaba el viaje,** y el final dice en qué etapa fue. Se gana al amanecer de la tercera última noche.
 - **Se sabe cuánto queda:** «Etapa 1 de 3» y tres brotes, que florecen según se dejan atrás.
 

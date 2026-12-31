@@ -1,0 +1,150 @@
+import {
+  BIOMES,
+  BUILDINGS,
+  Leg,
+  Phase,
+  RUINS,
+  isStop,
+  type BiomeId,
+  type RunState,
+  type Snapshot,
+  type Village,
+} from '@ce/shared';
+import { MAP, WALKS, journey, landAt, villageAt, walked, type Rebuilt } from './journey.ts';
+import type { Growth } from './brush.ts';
+import { CORNER, Living, adorn, isCalm, still } from './living.ts';
+import { walker } from './pieces.ts';
+
+export type Journey = Pick<RunState, 'lands' | 'stretch' | 'village'>;
+/** `part`: how far the beast is in the land where it is, from 0 to 1. */
+interface Where extends Journey {
+  leg: Leg;
+  part: number;
+}
+
+/** In seconds: how long it takes to come out, when the beast sets off, how long it walks, how long all of it is seen and how long the map takes to go. */
+const GROWS = 0.9,
+  SETS_OFF = 0.8,
+  WALK = 2.6,
+  LASTS = 6.9,
+  /** What was said before has gone. The same as in the styles. */
+  AFTER = 0.4,
+  GOES = 0.4;
+
+/** Only what can be rebuilt today counts. */
+function rebuilt({ works }: Village): Rebuilt {
+  const all = Object.values(BUILDINGS).reduce((sum, { levels }) => sum + levels.length, 0),
+    done = Object.values(works).reduce((sum, { level }) => sum + level, 0);
+  return done === 0 ? 'ruins' : done < all ? 'half' : 'whole';
+}
+
+const namesOf = (lands: readonly BiomeId[], stretch: number): HTMLElement => {
+  const names = document.createElement('ol');
+  names.append(
+    ...lands.map((biome, i) => {
+      const name = document.createElement('li');
+      name.textContent = BIOMES[biome].name;
+      name.style.setProperty('--at', String(landAt(i)));
+      name.classList.toggle('here', i === stretch);
+      if (i === stretch) name.ariaCurrent = 'step';
+      return name;
+    }),
+  );
+  return names;
+};
+
+/** Whoever guarded the pass has fallen once the beast goes down to the village. */
+const pictureOf = (where: Where): Growth =>
+  journey(where.lands, where.stretch + Number(isStop(where)), rebuilt(where.village));
+
+/** The map of the journey, with the beast on it. Its names are text of the page. */
+export class JourneyMap {
+  private growing: Living[] = [];
+  private timer = 0;
+  private readonly where: Where = { lands: [], stretch: 0, village: RUINS, leg: Leg.Road, part: 0 };
+  private readonly beast = document.createElement('u');
+  private readonly box: HTMLElement;
+
+  constructor(box: HTMLElement) {
+    this.box = box;
+    this.beast.append(still(walker()));
+  }
+
+  /** Where the beast is now. In every frame. */
+  see({ phase, leg, progress }: Pick<Snapshot, 'phase' | 'leg' | 'progress'>, journey: Journey): void {
+    const { where } = this;
+    where.lands = journey.lands;
+    where.village = journey.village;
+    where.stretch = phase === Phase.Won ? journey.lands.length : journey.stretch;
+    where.leg = leg;
+    where.part = leg === Leg.Road ? progress : 1;
+  }
+
+  /** The same in another place, whole: with the game stopped nothing grows. */
+  copy(place: HTMLElement): void {
+    const { where } = this,
+      { lands, stretch, part, leg } = where;
+    if (lands.length === 0) return;
+    const at =
+      stretch >= lands.length
+        ? MAP.width - 10
+        : isStop(where)
+          ? leg === Leg.Village
+            ? villageAt(stretch)
+            : landAt(stretch) + WALKS.to
+          : landAt(stretch) + WALKS.from + (WALKS.to - WALKS.from) * part;
+    adorn(() => new JourneyMap(place).put(where, at, [pictureOf(where), walked(at)].map(still)));
+  }
+
+  /**
+   * It grows, and then the beast walks to where it is from the place before, and what it leaves behind comes into flower.
+   * Says whether there is room for it: it leaves alone what is read in the corners.
+   */
+  cross(): boolean {
+    const { where } = this,
+      { lands, stretch } = where;
+    const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
+    if (lands.length === 0 || MAP.width * pixel > innerWidth - 2 * CORNER) return false;
+    const stops = isStop(where);
+    const from = stops ? landAt(stretch) + WALKS.to : stretch > 0 ? villageAt(stretch - 1) : WALKS.enters,
+      to = stops ? villageAt(stretch) : landAt(stretch) + WALKS.from;
+    return (
+      adorn(() => {
+        const [map, flowers] = [pictureOf(where), walked(to, from)].map((growth) => new Living(growth));
+        this.growing = [map, flowers];
+        this.put(where, to, [map.el, flowers.el]);
+        this.timer = window.setTimeout(() => this.hide(), LASTS * 1000);
+        map.sprout(GROWS, AFTER);
+        flowers.sprout(WALK, AFTER + SETS_OFF);
+        if (!isCalm())
+          this.beast.animate([{ translate: `calc(${from - to} * var(--px)) 0` }, { translate: '0 0' }], {
+            duration: WALK * 1000,
+            delay: (AFTER + SETS_OFF) * 1000,
+            // As the flowers come out: see `Living`.
+            easing: 'cubic-bezier(0.5, 1, 0.89, 1)',
+            fill: 'backwards',
+          });
+        return true;
+      }) === true
+    );
+  }
+
+  /** Whether it is over the game now. */
+  get isOut(): boolean {
+    return this.timer !== 0;
+  }
+  hide(): void {
+    if (this.timer === 0) return;
+    clearTimeout(this.timer);
+    this.timer = 0;
+    for (const one of this.growing) one.turn(false, GOES);
+    this.growing = [];
+    this.box.classList.remove('show');
+  }
+
+  private put(where: Where, at: number, pictures: readonly HTMLCanvasElement[]): void {
+    this.beast.style.setProperty('--at', String(Math.round(at)));
+    this.box.replaceChildren(...pictures, this.beast, namesOf(where.lands, isStop(where) ? -1 : where.stretch));
+    this.box.classList.add('show');
+  }
+}

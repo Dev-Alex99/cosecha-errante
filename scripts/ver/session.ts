@@ -260,6 +260,9 @@ export class Session {
       case 'upgrades':
         await this.tap(() => page.keyboard.press('KeyQ'));
         break;
+      case 'pause':
+        await page.keyboard.press('Escape');
+        break;
       case 'interact':
         await this.tap(() => page.keyboard.press('KeyE'));
         break;

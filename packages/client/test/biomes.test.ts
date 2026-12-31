@@ -13,7 +13,7 @@ import {
   type BiomeId,
   type RunState,
 } from '@ce/shared';
-import { biomeNews } from '../src/alerts.ts';
+import { SETS_OFF, biomeNews } from '../src/alerts.ts';
 import { NEXT } from '../src/entities/pass.ts';
 import { PASS_NEWS, pass } from '../src/entities/passing.ts';
 import { fallsFor, passing } from '../src/passing.ts';
@@ -38,6 +38,7 @@ const run = (biome: BiomeId): RunState => ({
   stretch: biome === Biome.Forest ? 0 : 1,
   since: 1,
   biome,
+  lands: [],
   ahead: null,
   leader: 0,
   sap: 0,
@@ -81,7 +82,7 @@ function sailing() {
 }
 
 it('cada bioma dice su nombre y lo que cambia, y el bosque, que todo es como siempre', () => {
-  const says = (biome: BiomeId, stretch: number): unknown[] => biomeNews(biome, stretch).toReversed();
+  const says = (biome: BiomeId, stretch: number): unknown[] => biomeNews(biome, stretch).slice(0, 3).toReversed();
   expect(says(Biome.Volcano, 1)).toEqual([
     'Volcán',
     5,
@@ -117,6 +118,22 @@ it('en el pueblo no se está en ninguna etapa, tampoco al llegar de otra tierra 
   game.updateRun(runState(host.world, 0));
   deliver(3 * TICK_RATE);
   expect(banners).toEqual([]);
+});
+
+it('el mapa del viaje sale después de lo que se dice de cada tierra y del pueblo', () => {
+  const { mapped, deliver, dawn } = sailing();
+  deliver(4);
+  expect(mapped).toEqual([heardOf(SETS_OFF)]);
+  dawn(Biome.Volcano);
+  expect(mapped.slice(1)).toEqual([heardOf(PASS_NEWS.village), saidOf(Biome.Volcano, 1)]);
+});
+
+it('la interfaz sabe qué tierras tiene el viaje, por dónde va y cómo está el pueblo', () => {
+  const { host, journeys, deliver } = sailing();
+  deliver(4);
+  const { lands, stretch, village } = runState(host.world, 0);
+  expect(journeys.at(-1)).toEqual({ lands, stretch, village });
+  expect(lands).toHaveLength(3);
 });
 
 it('en el mismo sitio de siempre también se dice que es otra etapa', () => {

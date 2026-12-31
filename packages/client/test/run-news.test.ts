@@ -1,5 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Biome, Boon, Btn, Crop, Difficulty, EnemyKind, RUINS, Upgrade, computeShell, type RunState } from '@ce/shared';
+import {
+  Biome,
+  Boon,
+  Btn,
+  Crop,
+  Difficulty,
+  EnemyKind,
+  RUINS,
+  Upgrade,
+  computeShell,
+  type BiomeId,
+  type RunState,
+} from '@ce/shared';
+import { SETS_OFF, biomeNews } from '../src/alerts.ts';
+import { RunNews } from '../src/run-news.ts';
 import { table } from './table.ts';
 
 type Upgrades = RunState['players'][number]['upgrades'];
@@ -14,6 +28,7 @@ describe('lo que dice el servidor de la travesía', () => {
     stretch: 0,
     since: 1,
     biome: Biome.Forest,
+    lands: [],
     ahead: null,
     leader: 0,
     sap,
@@ -58,6 +73,21 @@ describe('lo que dice el servidor de la travesía', () => {
     game.updateRun({ ...news(0), boons: [Boon.Well, Boon.DeepBarn] });
     deliver(20);
     expect(raised.slice(1)).toEqual([[computeShell([Boon.Well, Boon.DeepBarn]), true]]);
+  });
+
+  it('que empieza el viaje se dice a quien está al principio, y no a quien entra más tarde', () => {
+    const start = { tick: 0, day: 1, night: false, clock: 0 };
+    const says = (more: Partial<typeof start>, biome: BiomeId = Biome.Forest) => {
+      const one = new RunNews();
+      one.begin({ ...start, ...more });
+      one.here = biome;
+      return one.headline(0, false);
+    };
+    expect(says({})).toBe(SETS_OFF);
+    expect(says({ clock: 0.09 })).toBe(SETS_OFF);
+    for (const later of [{ clock: 0.1 }, { night: true }, { day: 2 }]) expect(says(later)).toBeNull();
+    expect(says({}, Biome.Volcano)).toEqual(biomeNews(Biome.Volcano, 0));
+    expect(says({ day: 2 }, Biome.Volcano)).toEqual(biomeNews(Biome.Volcano, 0));
   });
 
   it('no espera a nada con la pestaña oculta, ni a la partida anterior si empieza otra', () => {
@@ -128,6 +158,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       stretch: 0,
       since: 1,
       biome: Biome.Forest,
+      lands: [],
       ahead: null,
       leader: 0,
       sap: 0,

@@ -1,11 +1,10 @@
 import { carve } from './letters.ts';
-import { Living, adorn } from './living.ts';
+import { CORNER, Living, adorn } from './living.ts';
 import { PALE, PINK, VINE } from './pieces.ts';
 
-/** How large the letters may be, as a part of the window, and the pixels that each corner needs for what is read there. */
+/** How large the letters may be, as a part of the window. */
 const HIGH = 0.095,
-  WIDEST = 0.62,
-  CORNER = 205;
+  WIDEST = 0.62;
 const GROWS = 0.7,
   GOES = 0.4;
 

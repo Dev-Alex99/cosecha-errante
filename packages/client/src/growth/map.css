@@ -1,0 +1,106 @@
+/* The journey of the beast. It arrives with its part of the code: see parts/map.ts. Its names are under the root, each one in the middle of its land. */
+.map {
+  position: relative;
+  width: calc(244 * var(--px));
+  height: calc(70 * var(--px) + 1.3rem);
+}
+.map:not(.show) :is(u, ol) {
+  opacity: 0;
+}
+.map :is(u, ol) {
+  transition: opacity 0.4s 0.5s;
+}
+.map > .grown {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.map u {
+  position: absolute;
+  left: calc((var(--at) - 7) * var(--px));
+  top: calc(46 * var(--px));
+}
+.map ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map li {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--at) * var(--px));
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.map li.here {
+  color: var(--gold);
+}
+#journey {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  translate: -50% 0;
+  isolation: isolate;
+  transition: opacity 0.25s;
+}
+#journey:not(.show) {
+  visibility: hidden;
+  transition: visibility 0s 0.4s;
+}
+/* The menu over the game has its own. */
+#hud:has(~ #pause[open]) #journey {
+  visibility: hidden;
+  transition: none;
+}
+#journey::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border: 0 solid transparent;
+  border-width: calc(9 * var(--px)) calc(17 * var(--px));
+  border-image: var(--leaf) 9 17 fill / auto / 0 round;
+  image-rendering: pixelated;
+  transition: opacity 0.15s;
+  inset: calc(-4 * var(--px)) calc(-14 * var(--px)) calc(-5 * var(--px));
+  opacity: 0;
+}
+/* What was said before has gone: `AFTER`, in map.ts. */
+#journey.show::before {
+  opacity: 0.88;
+  transition-delay: 0.3s;
+}
+#journey.show :is(u, ol) {
+  transition-delay: 0.9s;
+}
+#journey.veiled {
+  opacity: 0.3;
+}
+#journey:empty,
+#pauseMap:empty {
+  display: none;
+}
+#pauseMap {
+  margin-bottom: 0.8rem;
+}
+#pause:has(#pauseMap.show) {
+  width: min(calc(244 * var(--px) + 4rem), 92vw);
+}
+/* The menu over a game has a map: with its buttons in a row, all of it is seen at once. */
+@media (max-height: 640px) {
+  #pause form {
+    display: flex;
+    gap: 0.5rem;
+  }
+  #pause button {
+    flex: 1;
+    margin: 0;
+  }
+}
+@media (max-height: 480px) {
+  #pauseMap {
+    margin-bottom: 0.3rem;
+  }
+  #pause {
+    padding-block: 0.5rem;
+  }
+}

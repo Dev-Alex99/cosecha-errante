@@ -26,6 +26,8 @@ import { CROP_CARDS } from './entities/index.ts';
 import type { ScreenMoment } from './entities/screen.ts';
 import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip, type Route } from './growth/limbs.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
+import type { Journey, JourneyMap } from './growth/map.ts';
+import { SETS_OUT } from './known.ts';
 import type { Title } from './growth/title.ts';
 import { councilText, type Council } from './council.ts';
 import { readyText } from './doors.ts';
@@ -113,6 +115,11 @@ export class Hud {
   private readonly limbs: Limbs;
   /** The largest letters. Until they arrive, the banner says it all. */
   title: Title | null = null;
+  /** To say, for a while, as soon as nothing else is being said. */
+  untold = '';
+  /** The same with the map of the journey. `ahead`: it still has to be shown. */
+  map: JourneyMap | null = null;
+  private ahead = false;
   private ate = 0;
   private council: Council | null = null;
   /** The picture of each upgrade, once it has arrived (parts/choices.ts). */
@@ -123,6 +130,7 @@ export class Hud {
   private isNext = false;
   private readonly veil = new Veil(
     ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
+    [$('#journey')],
   );
 
   readonly icons: Icons;
@@ -181,8 +189,17 @@ export class Hud {
     });
   }
 
-  /** `tight`: something does not fit in the store, which holds up to `barn`. See `isTight`. `stretch`: which part of the journey it is. */
-  update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean, barn: number, stretch = 0): void {
+  /** `tight`: something does not fit in the store, which holds up to `barn`. See `isTight`. The last one, where in the journey it is. */
+  update(
+    s: Snapshot,
+    me: number,
+    crop: number,
+    hint: string,
+    tight: boolean,
+    barn: number,
+    journey: Journey = SETS_OUT,
+  ): void {
+    const { stretch } = journey;
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, {
       steps: 200,
@@ -258,6 +275,14 @@ export class Hud {
     this.text('#hint', hint);
     const alarm = alarmText(s);
     this.text('#alarm', alarm);
+    if (this.untold && this.advise(this.untold, 8)) this.untold = '';
+    this.map?.see(s, journey);
+    if (alarm || s.phase !== Phase.Playing) this.map?.hide();
+    else if (this.ahead && !$('#banner').classList.contains('show')) {
+      this.ahead = false;
+      this.map?.cross();
+      this.veil.stale = true;
+    }
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
@@ -365,10 +390,12 @@ export class Hud {
   }
 
   /** `word`: what grows over it, in the largest letters. Whoever listens to the page hears both. */
-  banner(text: string, seconds = 2.4, word = ''): void {
+  banner(text: string, seconds = 2.4, word = '', map = false): void {
     const el = $('#banner');
     el.textContent = text;
     this.word = word;
+    this.map?.hide();
+    if (map) this.ahead = true;
     if (word) {
       const said = document.createElement('span');
       said.textContent = word + (word.endsWith('!') ? ' ' : '. ');
@@ -391,6 +418,8 @@ export class Hud {
   }
   /** Another game starts: nothing of the one before is left to say, and nothing that is different has just happened. */
   begin(): void {
+    this.ahead = false;
+    this.map?.hide();
     this.endBanner(0);
     this.ate = 0;
     this.feeding = new Feeding();
@@ -405,7 +434,7 @@ export class Hud {
   }
   /** The same, as many times as it is asked for. Returns whether it has been said. */
   advise(text: string, seconds?: number): boolean {
-    if ($('#banner').classList.contains('show') || $('#alarm').textContent !== '') return false;
+    if (this.map?.isOut || $('#banner').classList.contains('show') || $('#alarm').textContent !== '') return false;
     this.banner(text, seconds);
     $('#banner').classList.add('tip');
     return true;
@@ -429,6 +458,8 @@ export class Hud {
   /** The game stops, or goes on: what the banner says stays there meanwhile. */
   hold(on: boolean): void {
     if (on) {
+      // The menu has its own.
+      this.map?.hide();
       clearTimeout(this.bannerTimer);
       this.bannerLeft = Math.max(0, this.bannerEnds - performance.now());
     } else this.endBanner(this.bannerLeft);

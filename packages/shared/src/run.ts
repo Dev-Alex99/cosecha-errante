@@ -1,6 +1,7 @@
-import type { Difficulty } from './config.ts';
+import { STRETCHES, type Difficulty } from './config.ts';
 import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import { Phase } from './entities.ts';
+import { biomeOn } from './systems/biomes.ts';
 import { biomeAhead } from './systems/stretches.ts';
 import type { Village } from './village.ts';
 import type { World } from './world.ts';
@@ -17,6 +18,8 @@ export interface RunState {
   since: number;
   /** Where the beast walks in it: its rule is another one in each place. */
   biome: BiomeId;
+  /** Those of the whole journey, one for each part of it. */
+  lands: readonly BiomeId[];
   /** Where it goes from here, so that it is there when the beast arrives: null in the last stretch. */
   ahead: BiomeId | null;
   /** The player who can change the difficulty while nobody plays. */
@@ -52,6 +55,7 @@ export function runState(w: World, leader: number): RunState {
     stretch: w.stretch,
     since: w.since,
     biome: w.biome,
+    lands: Array.from({ length: STRETCHES }, (_, n) => biomeOn(w.route, w.seed, n)),
     ahead: biomeAhead(w),
     leader,
     sap: w.sap,

@@ -3,6 +3,9 @@ import type { Growth } from './brush.ts';
 /** Those that are growing or going back now. Nobody else costs anything in a frame. */
 const moving = new Set<Living>();
 
+/** The pixels of the page that each corner needs for what is read there. */
+export const CORNER = 205;
+
 export const isCalm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** What only adorns cannot stop the game: it says what has failed, as any other error, and is left out. */

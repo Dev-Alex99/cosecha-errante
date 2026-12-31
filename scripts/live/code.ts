@@ -94,6 +94,7 @@ const it = test.extend<{ road: Road }>({
             ember: sound?.library.sounds.emberClimb,
             lands: game.countries,
             letters: !rest['missing'].has('letters'),
+            map: !rest['missing'].has('map'),
             outlines: !rest['missing'].has('outlines'),
             pass: game.beast.pass,
             play: game.cast,

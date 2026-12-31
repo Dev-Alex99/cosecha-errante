@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  Biome,
   Boon,
   Crop,
   Deed,
@@ -10,6 +11,7 @@ import {
   decodeSnapshot,
   encodeSnapshot,
   runState,
+  type BiomeId,
   type BoonId,
   type CropKind,
 } from '@ce/shared';
@@ -59,4 +61,9 @@ it('de una mejora del caparazón que no conoce no llega ni que se ofrece ni que 
   const unknown = 251 as BoonId;
   const run = { ...runState(new World(1), 0), boons: [unknown, Boon.Well], choice: [Boon.DeepBarn, unknown] };
   expect(onlyKnownRun(run)).toMatchObject({ boons: [Boon.Well], choice: [Boon.DeepBarn] });
+});
+
+it('una tierra del viaje que no conoce es bosque, y las demás siguen en su sitio', () => {
+  const run = { ...runState(new World(1), 0), lands: [Biome.Volcano, 99 as BiomeId, Biome.Ice] };
+  expect(onlyKnownRun(run).lands).toEqual([Biome.Volcano, Biome.Forest, Biome.Ice]);
 });

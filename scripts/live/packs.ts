@@ -351,7 +351,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await settled(page);
     for (const left of [['pause', 'volume'], ['pause']]) {
       expect(await menus()).toEqual(left);
-      expect(await banner()).toBe('');
+      expect(await banner()).not.toContain('Hay una versión nueva del juego');
       await page.keyboard.press('Escape');
     }
     await expect.poll(banner).toContain('Hay una versión nueva del juego');

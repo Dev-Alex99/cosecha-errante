@@ -20,8 +20,11 @@ export const DAWN_LASTS = 7000;
 
 /** Seconds from when everybody wakes up in another land until it is told which one it is. */
 export const NEXT = 1.5;
-/** What is said, for how many seconds, and what grows over it in the largest letters. */
-export type News = readonly [text: string, seconds?: number, word?: string];
+/**
+ * What is said, for how many seconds, what grows over it in the largest letters, and whether the map of the journey comes
+ * out when that goes away.
+ */
+export type News = readonly [text: string, seconds?: number, word?: string, map?: boolean];
 /** The end of the whole journey. */
 export const WON_NEWS: News = ['El último paso se abre', 4, '¡Amanece!'];
 

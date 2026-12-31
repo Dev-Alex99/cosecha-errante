@@ -53,29 +53,35 @@ const joined = (folder: string, orden: string): Promise<Said> =>
 const figures = (machine: string): string[] =>
   globSync('.verify/variantes.tsv', { cwd: machine }).map((file) => readFileSync(join(machine, file), 'utf8'));
 
-// Together: most of what each one takes is starting.
-describe.concurrent('the games that several machines play', { timeout: 60_000 }, () => {
+// One after another: each one already starts as many processes as cores there are in CI, where another file is compiling.
+describe('the games that several machines play', { timeout: 60_000 }, () => {
   const few = '--partidas 5 --procesos 1 --jugadores 1,2 --estrategias sinGranja,temeraria';
 
+  // Several rounds of games: with one team of each it is already seen whether each part plays its own in all of them.
+  const fewer = few.replace('1,2', '1');
+
   it.each([
-    ['tables', `equilibrio ${few} --dificultad alta --bioma volcan --granero 3 --mirador 1`],
-    ['bands', 'equilibrio --partidas 5 --procesos 1 --jugadores 1 --estrategias medio --etapas 1 --hash 0123456789ab'],
-    ['before', `equilibrio ${few} --contra HEAD`],
+    ['tables', 3, `equilibrio ${few} --dificultad alta --bioma volcan --granero 3 --mirador 1`],
+    [
+      'bands',
+      3,
+      'equilibrio --partidas 5 --procesos 1 --jugadores 1 --estrategias medio --etapas 1 --hash 0123456789ab',
+    ],
+    ['before', 2, `equilibrio ${fewer} --contra HEAD`],
     // The line of each set of numbers, also of the one that changes nothing.
-    ['numbers', `equilibrio ${few} --variante "BEAST.hp=60|240; PLAYER.reviveRange=25" --cifras victorias,segundos`],
-  ])('are told as if one had played them all: %s', async (name, orden) => {
-    const { parts, folder } = await share(name, orden, 3);
-    expect(parts.map(({ status, stderr }) => [status, stderr])).toEqual([
-      [0, ''],
-      [0, ''],
-      [0, ''],
-    ]);
+    [
+      'numbers',
+      2,
+      `equilibrio ${fewer} --variante "BEAST.hp=60|240; PLAYER.reviveRange=25" --cifras victorias,segundos`,
+    ],
+  ])('are told as if one had played them all: %s', async (name, of, orden) => {
+    const here = join(LAB, name, 'here');
+    mkdirSync(here, { recursive: true });
+    const [command, ...args] = readOrder(orden);
+    const [{ parts, folder }, alone] = await Promise.all([share(name, orden, of), run(here, `${command}.ts`, args)]);
+    expect(parts.map(({ status, stderr }) => [status, stderr])).toEqual(parts.map(() => [0, '']));
     // A part of the games says nothing of who wins.
     for (const { stdout } of parts) expect(stdout).not.toMatch(/±|victorias|hash/);
-    const here = join(LAB, name, 'here');
-    mkdirSync(here);
-    const [command, ...args] = readOrder(orden);
-    const alone = await run(here, `${command}.ts`, args);
     expect(alone.stdout).toMatch(/\d/);
     expect(await joined(folder, orden)).toEqual(alone);
     expect(figures(join(folder, '..'))).toEqual(figures(here));

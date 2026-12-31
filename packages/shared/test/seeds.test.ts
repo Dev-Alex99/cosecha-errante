@@ -226,8 +226,12 @@ describe('who says it, and who knows', () => {
     Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Onion });
     Object.assign(w.plots[1], { stage: Stage.Ripe, crop: Crop.Pumpkin });
     Object.assign(w.plots[2], { stage: Stage.Empty, crop: Crop.Onion, compost: true });
+    const mine = { upgrades: [Upgrade.LongCry, Upgrade.LongEmber], offer: [Upgrade.HardGrain, Upgrade.LongCry] };
+    Object.assign(w.players.get(0)!, mine);
     const { journey } = readSaved(JSON.parse(JSON.stringify(savedOf(w))))!;
     expect([journey!.seeds, journey!.stock]).toEqual([USUAL_SEEDS, [6, 0, 1, 0]]);
+    // Nor what only served for it.
+    expect(journey!.players[0]).toMatchObject({ upgrades: [Upgrade.LongEmber], offer: [Upgrade.HardGrain] });
     expect(journey!.plots.slice(0, 3)).toMatchObject([
       { stage: Stage.Empty },
       { stage: Stage.Ripe, crop: Crop.Pumpkin },

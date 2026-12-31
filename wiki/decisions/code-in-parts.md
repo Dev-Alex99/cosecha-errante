@@ -61,3 +61,13 @@ Con las tres etapas, las reglas de los dos jefes y el pueblo, «hasta poder juga
 - El modo solo espera menos aunque su parte haya pasado de 6,5 a 12,7: antes bajaba lo mismo repartido.
 - **Corregido:** al llegar las cartas después que el menú de pausa, Escape abría la pausa en lugar de cerrarlas. Las teclas las oía primero quien antes se había apuntado. Lo vio `scripts/live/menus.ts`.
 - El tipo de una parte entera (`Code['pass']`) no se puede usar en `game.ts`: arrastra `import.meta` a los `tsconfig` de las herramientas.
+
+## Cada parte, cuando la bestia se acerca (#204)
+
+La descarga inicial llegó a 439,94 de 440 con el mapa, y faltaban un jefe y las fases de otro.
+
+- 2026-12-31: **ya no llegan todas con el menú.** Bajó a 407, con el tope en 420. Se pide lo del paso, el jefe y el pueblo desde la mitad de cada etapa, y lo de cualquier día y noche al entrar en una partida (`coming.ts`). Con el menú solo quedan jugar, el sonido y los biomas.
+- **Una versión publicada a media partida** era el motivo para traerlo todo con el menú. En una sala no importa: vive en la memoria del servidor que tiene sus archivos, y acaba con él. Quien juega solo se guarda los archivos en la caché del navegador al empezar (`reserve.ts`), también dibujos, que antes tampoco tenía hasta llegar a cada bioma.
+- **Descartado:** que el servidor guarde los archivos de la versión anterior. Pide un disco que sobreviva al cambio de contenedor, y solo servía a quien juega solo.
+- **Lo que se pierde:** quien deja el menú abierto mientras se publica y luego juega se queda sin cartas ni letras, además de sin los dibujos, que ya le pasaba. El juego le dice que recargue nada más empezar.
+- **Medir un tirón con el reloj real** engaña: la misma parte dio 13,9 ms y luego 4,0. Lo que pone el juego está todas las veces, y lo demás es del navegador; por eso `pnpm medir biomas` da el menor de tres y, al lado, lo que hay sin que llegue nada.

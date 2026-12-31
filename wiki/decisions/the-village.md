@@ -23,6 +23,14 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-pueblo-lo-que-queda-d
 - **Lo que no se entiende no se toca.** Un archivo dañado o de una versión más nueva no se abre, pero tampoco se escribe encima: quizá alguien pueda recuperarlo.
 - **Al leer se ajusta en lugar de rechazar.** `isVillage` sigue siendo estricta con lo que viaja por la red; `mendVillage` y `readSaved` acercan a los límites de ahora lo que escribió otra versión con otros números. Un nivel terminado no se pierde nunca.
 - **El navegador no olvida un código por sí solo.** La primera versión lo borraba cuando el servidor no encontraba el pueblo, y un volumen sin montar habría hecho perder para siempre los de todos los que entrasen ese día.
-- **Quien vuelve por el menú recupera su sitio con la clave que tuvo.** Si solo dijera el número, cualquiera con el código podría quedarse con las mejoras de otro mientras vuelve; y sin él, su sitio seguía reservado 45 s y entraba en uno vacío.
+- **Quien vuelve por el menú recupera su sitio con la clave que tuvo,** aunque parezca ocupado: la conexión nueva sustituye a la anterior. Si solo dijera el número, cualquiera con el código podría quedarse con las mejoras de otro mientras vuelve; y sin ella, su sitio seguía reservado 45 s y entraba en uno vacío. Quien llega sin clave va a un sitio que no sea de nadie, y solo si no queda ninguno, al de quien se fue antes.
 - **Con el juego en dos pestañas, en solitario guarda la primera que llega.** La otra lo dice y no escribe encima.
 - **Si dos personas abren el mismo pueblo a la vez, van a la misma sala.** Con dos copias, la última en guardar borraría lo de la otra.
+
+## El mirador (issue #102)
+
+- **Se vota en el pueblo, y no en cada amanecer.** Allí hay un día entero sin enemigos para pensarlo, y es algo que el pueblo da. Sin mirador, el orden lo sigue decidiendo la semilla.
+- **Solo se elige la segunda tierra.** Quedan dos, así que la otra es la última: con un voto se decide todo lo que queda del viaje.
+- **Hoy los dos órdenes no valen lo mismo.** En la alta, con las mismas 727 partidas jugadas hacia los dos lados desde el primer pueblo, ir antes al volcán gana el 81,3% e ir antes al hielo, el 74,8%: 6,5 puntos más (±4,3). Pasa con 1, 2, 3 y 4 jugadores, y ni la vida, ni la comida, ni el almacén, ni las plantas con que se llega le dan la vuelta. Votar siempre volcán no gana más que `adaptativa` por encima de lo que explica el azar (200 partidas de cada). Hay que repetirlo cuando cambie el final; la elección está bien si ninguno gana por más de unos 5 puntos.
+- **Para comparar dos órdenes, hay que emparejar las partidas.** Con partidas sueltas, 200 de cada dejan un margen de ±6 puntos y no se ve la diferencia.
+- **Un bot atascado parece un juego difícil.** Al volver del mirador, los bots andaban derechos contra la fuente y se quedaban allí hasta que caía la bestia. La tabla decía que tener el pueblo terminado hacía ganar mucho más. Antes de creer una cifra así, hay que mirar dónde acaban las partidas.

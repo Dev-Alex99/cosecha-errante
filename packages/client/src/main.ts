@@ -13,7 +13,7 @@ import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
 import { keyTo, savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
 import { awaitGesture } from './sound/audio.ts';
-import { describeVillage, forgetVillage, knownVillages, plainCode, spelled } from './villages.ts';
+import { describeVillage, forgetVillage, knownVillages, plainCode, spelled, type KnownVillage } from './villages.ts';
 import { setUpVolume } from './volume.ts';
 
 for (const el of document.querySelectorAll<HTMLElement>('[data-keys]'))
@@ -84,44 +84,45 @@ function setBusy(busy: boolean): void {
 
 /** Those that do not take the room of the rest of the menu. */
 const VILLAGES_SHOWN = 3;
-/** Those where this browser has played, the last one first: each one opens where it was left. */
+/** One where this browser has played: what opens it where it was left, and what takes it away from the list. */
+function villageRow(village: KnownVillage, isLatest: boolean, again: () => void): HTMLElement {
+  const row = document.createElement('div'),
+    button = document.createElement('button'),
+    code = document.createElement('b'),
+    line = document.createElement('small'),
+    away = document.createElement('button');
+  row.className = 'village';
+  button.type = 'button';
+  code.textContent = `${isLatest ? 'Seguir: ' : ''}Pueblo ${spelled(village.code)}`;
+  line.textContent = describeVillage(village);
+  button.append(code, line);
+  button.onclick = () => ask({ room: village.code });
+  away.type = 'button';
+  away.className = 'away';
+  away.textContent = 'Quitar';
+  away.ariaLabel = `Quitar el pueblo ${spelled(village.code)} de este navegador`;
+  away.onclick = () => {
+    // With the first one it only asks: nobody else may have the code written.
+    if (away.dataset.sure) {
+      forgetVillage(village.code);
+      return again();
+    }
+    away.dataset.sure = 'yes';
+    away.textContent = '¿Seguro?';
+    away.ariaLabel = '¿Seguro? Sin el código no se puede volver a ese pueblo';
+  };
+  row.append(button, away);
+  return row;
+}
+/** The last one before anything else, as whoever has a village comes to go on with it, and the rest after what is new. */
 function showVillages(shown = VILLAGES_SHOWN): void {
-  const all = knownVillages();
-  $('#villages').replaceChildren(
-    ...all.slice(0, shown).map((village) => {
-      const row = document.createElement('div'),
-        button = document.createElement('button'),
-        code = document.createElement('b'),
-        line = document.createElement('small'),
-        away = document.createElement('button');
-      button.type = 'button';
-      button.className = 'quiet';
-      code.textContent = `Pueblo ${spelled(village.code)}`;
-      line.textContent = describeVillage(village);
-      button.append(code, line);
-      button.onclick = () => ask({ room: village.code });
-      away.type = 'button';
-      away.className = 'quiet away';
-      away.textContent = 'Quitar';
-      away.ariaLabel = `Quitar el pueblo ${spelled(village.code)} de este navegador`;
-      away.onclick = () => {
-        // With the first one it only asks: nobody else may have the code written.
-        if (away.dataset.sure) {
-          forgetVillage(village.code);
-          return showVillages(shown);
-        }
-        away.dataset.sure = 'yes';
-        away.textContent = '¿Seguro?';
-        away.ariaLabel = '¿Seguro? Sin el código no se puede volver a ese pueblo';
-      };
-      row.append(button, away);
-      return row;
-    }),
-  );
+  const all = knownVillages(),
+    rows = all.slice(0, shown).map((one, i) => villageRow(one, i === 0, () => showVillages(shown)));
+  $('#latest').replaceChildren(...rows.splice(0, 1));
+  $('#villages').replaceChildren(...rows);
   if (all.length <= shown) return;
   const rest = document.createElement('button');
   rest.type = 'button';
-  rest.className = 'quiet';
   rest.textContent = `Ver otros ${all.length - shown}`;
   rest.onclick = () => showVillages(Infinity);
   $('#villages').append(rest);

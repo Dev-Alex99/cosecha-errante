@@ -75,7 +75,7 @@ export function setUpMenu(): () => void {
     fitted = fits;
     const unit = Math.min(innerWidth / 1280, innerHeight / 720);
     // By halves, so that they do not come out uneven.
-    const short = $('#villages').children.length > 0;
+    const short = $('#latest').children.length > 0;
     menu.classList.toggle('short', short);
     const px = Math.max(1, Math.round(unit * 4) / 2);
     $('#roots').style.setProperty('--px', `${px}px`);

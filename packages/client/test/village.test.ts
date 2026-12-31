@@ -36,21 +36,15 @@ describe('ante la puerta de una obra', () => {
   const at = (village: Rebuilt, crop: CropKind = Crop.Corn, stock = [1, 1, 1]): string =>
     doorText(village, Granary, crop, stock);
 
-  it('dice qué hará la tecla y todo lo que falta', () => {
-    expect(at(RUINS)).toBe(
-      'E · Entregar maíz · Granero 1 de 3: falta 3 de maíz, 2 de chile, 1 de calabaza y la reliquia de un jefe',
-    );
-    // What has already been handed over is not asked for again.
-    expect(at(having(0, [2, 2, 1]))).toBe(
-      'E · Entregar maíz · Granero 1 de 3: falta 1 de maíz y la reliquia de un jefe',
-    );
-    expect(at(withRelic(RUINS, Biome.Forest))).toMatch(/^E · Entregar la reliquia · /);
+  it('dice qué hará la tecla, y nada más', () => {
+    expect(at(RUINS)).toBe('E · Entregar maíz');
+    expect(at(withRelic(RUINS, Biome.Forest))).toBe('E · Entregar la reliquia');
   });
 
   it('no ofrece lo que no se puede hacer', () => {
     // There is none of it in the store, or it already has enough.
-    expect(at(RUINS, Crop.Corn, [0, 1, 1])).toMatch(/^Granero 1 de 3: falta/);
-    expect(at(having(0, [3]), Crop.Corn)).toMatch(/^Granero 1 de 3: falta 2 de chile/);
+    expect(at(RUINS, Crop.Corn, [0, 1, 1])).toBe('No queda maíz');
+    expect(at(having(0, [3]), Crop.Corn)).toBe('Granero: ya no le falta maíz');
     expect(at(having(3))).toBe('Granero terminado: +3 de almacén en cada viaje');
     expect(doorText(RUINS, Seedhouse, Crop.Corn, [1, 1, 1])).toBe('Semillero en ruinas: todavía nadie sabe levantarlo');
   });
@@ -89,7 +83,7 @@ describe('quien entrega', () => {
 
   it('lo ve en cuanto pulsa, y el servidor hace lo mismo', () => {
     const { host, controls, deliver, hints, shown } = atTheDoor();
-    expect(hints.at(-1)).toMatch(/^E · Entregar maíz/);
+    expect(hints.at(-1)).toBe('E · Entregar maíz');
     controls.buttons = Btn.Interact;
     deliver(1);
     controls.buttons = 0;
@@ -100,7 +94,6 @@ describe('quien entrega', () => {
     expect(host.world.stock[Crop.Corn]).toBe(3);
     // Once, and not again when the news of it comes.
     expect(shown.filter((act) => act === give)).toHaveLength(1);
-    expect(hints.at(-1)).toContain('falta 2 de maíz');
   });
 
   it('al terminar un nivel, en el almacén cabe más', () => {
@@ -142,8 +135,33 @@ describe('el pueblo que se ve', () => {
         .flatMap(({ children }) => children)
         .flatMap((s) => (s instanceof Sprite && s.visible && frames.has(s.texture) ? [s.x] : []));
     };
-    return { village, drawn, layers };
+    /** The figures on the boards, from left to right: which frame of theirs each one is. */
+    const counts = (): number[] => {
+      const figures = clips.get('wants.count')!.layers.body!.map((frame) => frame?.texture);
+      return layers.signs.children
+        .filter((s) => s instanceof Sprite && s.visible && figures.includes(s.texture))
+        .toSorted((a, b) => a.x - b.x)
+        .map((s) => figures.indexOf((s as Sprite).texture));
+    };
+    return { village, drawn, counts, layers };
   }
+
+  it('sobre la obra dice cuánto falta de cada cosa y qué está ya, hasta que no queda nada que hacer', () => {
+    const { village, counts } = standing();
+    const says = (rebuilt: Rebuilt | null, ahead = 0): number[] => {
+      village.draw(rebuilt, ahead);
+      return counts();
+    };
+    // Corn, chili, pumpkin and the relic. The mark comes after the nine.
+    expect(says(RUINS)).toEqual([3, 2, 1, 1]);
+    expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10]);
+    expect(says(having(2))).toEqual([9, 5, 3, 1]);
+    expect(says(having(3))).toEqual([]);
+    says(RUINS);
+    expect(says(RUINS, 5000)).toEqual([]);
+    says(RUINS);
+    expect(says(null)).toEqual([]);
+  });
 
   it('cada obra está como el grupo la dejó, y su cartel se quita cuando ya se tiene en pie', () => {
     const { village, drawn } = standing();

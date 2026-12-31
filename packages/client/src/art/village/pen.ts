@@ -2,8 +2,8 @@ import { INK, type Color, type Ramp } from '../palette.ts';
 import { noise } from '../pixels.ts';
 import { Sketch, along, type Stroke } from '../sketch.ts';
 
-// A prototype for issue #159: the brush of the game, from the feet of whoever is drawn and at any size, plus what big
-// bodies need: turned volumes, cloth, rock in facets and hair. It never reaches the game.
+// The brush of the game, from the feet of whoever is drawn and at any size, plus what big
+// bodies need: turned volumes, cloth, rock in facets and hair.
 
 export type P = readonly [x: number, y: number];
 export type Shade = (x: number, y: number, light: number) => Color | null;

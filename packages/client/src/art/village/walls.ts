@@ -1,7 +1,7 @@
 import { INK, RAMPS, type Color, type Ramp } from '../palette.ts';
 import { Pen, cell, clamp, dice, lerp, noise, stepOf, type P } from './pen.ts';
 
-// A prototype for issue #159: what the buildings of the village are made of. Seen like the rest of the game: the front, and
+// What the buildings of the village are made of. Seen like the rest of the game: the front, and
 // the roof from a bit above. Their feet are the middle of the front.
 
 const {

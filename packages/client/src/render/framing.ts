@@ -26,6 +26,15 @@ export const lastSeen = (x: number, atVillage = false): { left: number; right: n
   };
 };
 
+/** Among the ruins, how much nearer to the middle of the village than the player the screen looks. */
+const LEANS = { x: 0.55, y: 0.3 } as const;
+/** Where the middle of the screen goes with somebody there: at the village, so that most of it is seen from any door. */
+export function gaze(x: number, y: number, out: { x: number; y: number }): void {
+  const among = between(x, WAY.to.x - 60, WAY.to.x + 40);
+  out.x = x + (HILL.x - x) * LEANS.x * among;
+  out.y = y + (HILL.y - y) * LEANS.y * among;
+}
+
 /** The menu shows the whole beast, as far to the right as it goes: on the left there are the buttons. */
 export const menuScale = (width: number, height: number): number => Math.min(width / 1180, height / 520);
 export const menuCenter = (width: number): number => ARENA_RX + HEAD + 5 - width / 2;

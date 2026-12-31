@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HILL, MOUTH, WAY } from '@ce/shared';
-import { MIN_VIEW, gameScale, lastSeen } from '../src/render/framing.ts';
+import { MIN_VIEW, gameScale, gaze, lastSeen } from '../src/render/framing.ts';
 
 describe('cuánto mundo se ve', () => {
   it('nunca es menos de 560x300, en ninguna ventana ni con ningún zoom', () => {
@@ -57,4 +57,19 @@ it('la cabeza de la bestia entra en la pantalla al acercarse a su boca, poco a p
   expect(there).toEqual(there.toSorted((a, b) => a - b));
   expect(there[3]).toBeGreaterThan(HILL.x + HILL.rx);
   expect(there[4]).toBe(there[3]);
+});
+
+it('desde cualquier punto del pueblo se ve casi todo él, y nunca se pierde de vista a quien juega', () => {
+  const half = MIN_VIEW.width / 2,
+    out = { x: 0, y: 0 };
+  for (let x = 530; x <= HILL.x + HILL.rx; x += 20) {
+    gaze(x, HILL.y, out);
+    expect(Math.abs(out.x - x)).toBeLessThan(half - 100);
+    // The buildings go from 541 to 891.
+    expect(out.x - half).toBeLessThan(545);
+    expect(out.x + half).toBeGreaterThan(885);
+  }
+  // Whoever is still on the way there is in the middle of the screen, as always.
+  gaze(WAY.from.x, WAY.from.y, out);
+  expect(out).toEqual(WAY.from);
 });

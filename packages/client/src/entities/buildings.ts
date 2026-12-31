@@ -1,4 +1,5 @@
-import { BUILDINGS, Building, FOUNTAIN, HILL, type BuildingId } from '@ce/shared';
+import { BUILDINGS, Building, Crop, FOUNTAIN, HILL, type BuildingId, type CropKind } from '@ce/shared';
+import type { ClipName } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
 
 // What stands at the village. Only `render/village.ts` uses it, and it arrives with it.
@@ -45,6 +46,19 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
     sign: { clip: play('sign.lookout'), at: { x: 934, y: 38 } },
   },
 };
+
+/** What its next level asks for, on boards over its roof: the relic goes last. On `count` goes how many are missing. */
+export const WANTS = {
+  crops: { [Crop.Corn]: 'wants.corn', [Crop.Chili]: 'wants.chili', [Crop.Pumpkin]: 'wants.pumpkin' } satisfies Record<
+    CropKind,
+    ClipName
+  >,
+  relic: 'wants.relic',
+  count: 'wants.count',
+  /** From the middle of one to that of the next, and up from the roof. */
+  apart: 27,
+  up: 5,
+} as const;
 
 /** The land under all of it. */
 export const LAND = { clip: play('village.hill'), at: HILL } as const;

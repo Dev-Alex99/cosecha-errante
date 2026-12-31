@@ -18,7 +18,7 @@ import type * as WakingPart from '../parts/waking.ts';
 import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
 import { Lanterns } from './lanterns.ts';
-import { gameScale, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
+import { gameScale, gaze, lastSeen, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -41,6 +41,7 @@ export class View {
   /** What it would be without moving away. */
   private near = 3;
   private outing: Outing | null = null;
+  private readonly gazes = { x: 0, y: 0 };
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
   /** The same, as the part of the world that it is. */
@@ -245,9 +246,14 @@ export class View {
       ty = 0,
       follows = 7;
     if (f) {
-      tx = f.x + Math.cos(f.aim) * 16;
-      ty = f.y + Math.sin(f.aim) * 10;
-      const { left, right } = lastSeen(f.x, f.b.leg === Leg.Village),
+      const { gazes } = this,
+        atVillage = f.b.leg === Leg.Village;
+      gazes.x = f.x;
+      gazes.y = f.y;
+      if (atVillage) gaze(f.x, f.y, gazes);
+      tx = gazes.x + Math.cos(f.aim) * 16;
+      ty = gazes.y + Math.sin(f.aim) * 10;
+      const { left, right } = lastSeen(f.x, atVillage),
         my = Math.max(0, ARENA_RY + 48 - h / 2);
       tx = Math.max(Math.min(0, left + w / 2), Math.min(Math.max(0, right - w / 2), tx));
       ty = Math.max(-my, Math.min(my, ty));

@@ -20,6 +20,8 @@ export interface Options {
   seed: number;
   /** Also run the tests that open the game in a browser on what the others miss. */
   browser: boolean;
+  /** Only one of so many shares, for several machines. */
+  part?: { n: number; of: number };
   /** The last report, to leave out what it says that a test notices or that does not compile. */
   last?: Report;
 }
@@ -239,7 +241,10 @@ export async function romper(options: Options, say: (line: string) => void, root
     say('copiado: puedes seguir editando mientras tanto, porque trabaja con los archivos como estaban ahora');
     const breaker = new Breaker(root, lanes);
     const all = breaker.mutations(lines).map((mutation) => ({ ...mutation, key: breaker.key(mutation) }));
-    const { kept, todo, ...plan } = resume(shuffle(all, options.seed), contents, options.last);
+    const { n, of } = options.part ?? { n: 1, of: 1 };
+    // After shuffling, or one of them would get all of the file that takes longest.
+    const share = shuffle(all, options.seed).filter((_, i) => i % of === n - 1);
+    const { kept, todo, ...plan } = resume(share, contents, options.last);
     // The browser may notice what no other test does, changed or not.
     const onlyTests = options.browser ? null : plan.onlyTests;
     const done = (results: Result[], browsed: Report['browsed']): Report => {

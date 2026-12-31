@@ -118,3 +118,31 @@ it('un archivo largo no para el juego: entre toma y toma le deja seguir', async 
   expect(await atOnce(1)).toBe(true);
   vi.restoreAllMocks();
 });
+
+it('donde cada cuadro tarda mucho, deja seguir menos veces: si no, los sonidos no llegarían', async () => {
+  let breaths = 0;
+  const Native = MessageChannel;
+  vi.stubGlobal(
+    'MessageChannel',
+    class extends Native {
+      constructor() {
+        super();
+        breaths++;
+      }
+    },
+  );
+  const breathsAt = async (times: number[]): Promise<number> => {
+    breaths = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => times.shift()!);
+    await Pressed.of(
+      recording(1, 0.5),
+      [0, 1, 2, 3].map((i) => [i * 0.2, 0.1] as const),
+    );
+    return breaths;
+  };
+  // It starts, looks before each take, and looks again after each breath. This one takes 100 ms, and the next one, 1.
+  expect(await breathsAt([0, 0, 5, 105, 125, 130])).toBe(1);
+  expect(await breathsAt([0, 0, 5, 6, 11, 12, 17, 18])).toBe(3);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});

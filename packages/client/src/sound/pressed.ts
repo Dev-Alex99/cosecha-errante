@@ -1,8 +1,11 @@
 /** What is kept at each side of a take, in seconds: played at another speed, the last sample looks at the next ones. */
 const MARGIN = 0.0005;
 const TOP = 32_767;
-/** In ms. A file has millions of samples and can arrive in the middle of a fight, so the game goes on every so often. */
-const STRETCH = 4;
+/**
+ * A file has millions of samples and can arrive in the middle of a fight, so the game goes on every so often. In ms, or
+ * in parts of what the browser took in between: where each frame takes long, short stretches would never end.
+ */
+const STRETCH = { least: 4, part: 0.3 } as const;
 
 interface Piece {
   /** In seconds of the file: what was asked to be kept. */
@@ -36,11 +39,14 @@ export class Pressed {
     const lengths = new Map<number, number>();
     for (const [from, seconds] of takes) lengths.set(from, Math.max(seconds, lengths.get(from) ?? 0));
     const pieces: Piece[] = [];
-    let since = performance.now();
+    let since = performance.now(),
+      stretch: number = STRETCH.least;
     for (const [from, seconds] of lengths) {
-      if (performance.now() - since > STRETCH) {
+      const now = performance.now();
+      if (now - since > stretch) {
         await breath();
         since = performance.now();
+        stretch = Math.max(STRETCH.least, (since - now) * STRETCH.part);
       }
       pieces.push(press(file, from, from + seconds));
     }
@@ -93,7 +99,7 @@ function press(file: AudioBuffer, from: number, to: number): Piece {
 
 function inSteps(wave: Float32Array, step: number): Int16Array {
   const out = new Int16Array(wave.length);
-  // Of silence, 0 / 0, which is kept as 0.
-  for (let i = 0; i < wave.length; i++) out[i] = Math.round(wave[i] / step);
+  // Of silence, 0 / 0, which is kept as 0. The rest is cut towards 0, and Math.round takes twice as long.
+  for (let i = 0; i < wave.length; i++) out[i] = wave[i] / step + (wave[i] < 0 ? -0.5 : 0.5);
   return out;
 }

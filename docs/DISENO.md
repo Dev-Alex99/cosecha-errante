@@ -96,12 +96,22 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 | Maíz | Ráfaga, y rebota en los nidos | 5 | Nada: es la comida | Cuando tiene hambre |
 | Chile | Quema de cerca | 4 | Corre un 25% más durante 4 s | Si por poco no llega al paso antes de la próxima noche. Si no, guardarlo para disparar |
 | Calabaza | Bomba | 15 | Le devuelve 4 de vida, de 240 | Cuando está herida |
+| [Cebolla](#la-cebolla-lo-que-se-elige-en-casa) | Llanto, que frena y desarma | 6 | Llora 4 s: riega y tiene la mitad de hambre | Con los bancales secos, o al anochecer |
 
 - **Dar varios chiles alarga la prisa, no la hace más fuerte,** hasta 12 s. Se multiplica con el paso de la bestia bien alimentada, y sin comida no corre. Parada, la prisa se gasta igual: dársela antes que de comer es tirarla.
 - **Curar solo devuelve lo perdido.** Es la única forma de recuperar vida de la bestia, y por eso es poca.
 - **Correr ahorra noches,** no segundos: quien llega al paso antes de que anochezca hace allí esa noche, que es la última; quien llega después tiene que esperar a la siguiente, que además viene más grande. En el paso ya no sirve, y la pista lo dice. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si nadie le da nada más que la haga correr. Cuenta la prisa solo mientras dure y el paso de bien alimentada solo hasta que se le pase, así que cada chile la adelanta lo que de verdad se gana con él. No cuenta con que se quede sin comida. Si llega antes, no hay luna y la meta brilla.
 - **Se nota sin leer nada.** Con prisa le late el corazón al doble, echa chispas por la nariz y levanta polvo; al curarse, del corazón brotan hojas. Junto a la boca, la pista dice qué hará lo que llevas en la mano.
 - **Llena, lo dice ella.** Si se pierde más de la mitad de lo que se le da y no le hace nada más, no abre la boca: la comida le rebota, echa la cabeza atrás y dice que no. La unidad se gasta igual. Mientras siga llena y haya alguien delante, mantiene la boca cerrada y mira al camino.
+
+## La cebolla: lo que se elige en casa
+Es el cuarto cultivo, y solo lo lleva quien tiene [el semillero](#el-pueblo-lo-que-queda-de-un-viaje-para-otro) y deja otro en casa. No cambia cuánto se puede, sino cómo se juega.
+
+- **El Llanto no mata: prepara.** Se lanza donde apuntas y deja una neblina de 5 s. Quien está dentro anda a menos de la mitad, no ataca, pierde vida poco a poco y **no se defiende**: recibe un 50% más de cualquier golpe, y su coraza no le quita más de 10. Es lo que abre al Rescoldo a quien ha dejado el chile en casa. Vale lo que valga lo que le eches después, y quien, así que en equipo una nube es de todos. Dos en el mismo sitio no suman.
+- **Un jefe solo se frena, y cada vez menos.** A los 8 s de llorar sacude la cabeza y durante 12 no nota ninguna.
+- **La bestia que se la come llora 4 s,** y mientras llora riega los cuatro bancales secos más cercanos al corazón, lo que ya crece gana 3 s y ella tiene **la mitad de hambre**. Varias alargan el llanto hasta 24 s. Dársela de día ahorra regar; guardarla para la noche, que es cuando no hay tiempo de darle de comer, ahorra comida; y lanzada, no hace ninguna de las dos cosas.
+- **Se nota sin leer nada.** Le caen lágrimas mientras dura, y la barra de la comida se vuelve de agua. Lo que recibe un golpe llorando salpica.
+- **Si despierta, se pela.** Tiene cinco capas y ningún golpe quita más de una: con maíz cae antes que con una bomba. Cuando se encierra, llora alrededor y deja un charco que hace daño a quien lo pise, también a los parásitos.
 
 ## Una bestia contenta ayuda
 Antes, entre 20 y 70 de comida daba igual cuánta hubiera. Ahora hay dos marcas en la barra de la comida:
@@ -285,6 +295,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 | Maíz | Ráfaga en abanico | 5 de comida | Dispara a distancia |
 | Chile | Llamarada que quema | 4 de comida y prisa | Embiste |
 | Calabaza | Bomba de área | 15 de comida y vida | Golpe sísmico |
+| Cebolla, con el semillero | Llanto | 6 de comida, riega y calma el hambre | Llora un charco que hace daño |
 
 | Parásito | Qué busca |
 |---|---|

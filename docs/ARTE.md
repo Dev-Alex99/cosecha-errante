@@ -113,6 +113,7 @@ Un tick son 33,3 ms. Los fotogramas son una referencia, no una cuota.
 | Maíz despierto | 400 ms | 300 ms | Hincha los carrillos, dispara y retrocede |
 | Chile despierto | 533 ms | 467 ms de carrera | Baja los cuernos, escarba y embiste |
 | Calabaza despierta | 800 ms | 300 ms | Alza los puños y los descarga; radio 46 |
+| Cebolla despierta | 733 ms | 2,5 s de charco | Se encierra en sus capas y revienta a llorar; radio 40 |
 | Planta que va sola al corazón | 400 ms | sin estado propio | Muerde: otro gesto que el de su ataque |
 
 ### Cultivos
@@ -135,7 +136,7 @@ Todo va por lo que le queda, no por lo que lleva: así Paciencia solo alarga el 
 |---|---|---|
 | Más de 4,1 s | `restless` | Tiembla y abre los ojos |
 | De 4,1 a 2,2 s | `rises` | Se levanta sobre la tierra que empuja |
-| De 2,2 a 0,7 s | `bursts` | Raíces fuera, y lo suyo: el maíz salta, el chile arde y la calabaza se enciende |
+| De 2,2 a 0,7 s | `bursts` | Raíces fuera, y lo suyo: el maíz salta, el chile arde, la calabaza se enciende y la cebolla solloza |
 | Los últimos 0,7 s | `gathers` | Se encoge y toma aire. La luz y la onda vuelven a ella, y nada más se mueve |
 
 - **La tierra late** (`BEATS`), cada vez más deprisa. Cada latido es a la vez una onda, un golpe de luz y un salto de la flor y, desde que se levanta, un sonido.

@@ -936,7 +936,7 @@ input[type='range'] {
   translate: 0 130%;
 }
 /* Whoever shoots goes on through the cards: only the number and the picture take the mouse. */
-#cards:not([hidden]) button > :is(kbd, canvas) {
+#cards:not([hidden]) button > :is(kbd, canvas:where(:not(.land))) {
   pointer-events: auto;
 }
 #cards button {
@@ -1012,7 +1012,7 @@ input[type='range'] {
     -2px 0 0 var(--contour),
     0 -2px 0 var(--contour);
 }
-#cards button > canvas {
+#cards button > canvas:where(:not(.land)) {
   grid-area: icon;
   align-self: start;
   margin-top: 11px;

@@ -90,6 +90,28 @@ describe.concurrent('entering a journey that is under way', { timeout: 60_000 },
     await expect.poll(() => page.$eval('#stage canvas', (el) => (el as HTMLElement).style.opacity)).toBe('1');
   });
 
+  it('the land reaches all the edges of the screen, however much it shakes', async ({ expect, live: { page } }) => {
+    await listen(page);
+    const bare = await page.evaluate(async () => {
+      const { scenery, scene, sight } = window.__ce!.view as unknown as {
+        scenery: { lands: { terrain: { screen: Float32Array } } };
+        scene: { fx: { shake: number } };
+        sight: { x: number; y: number; scale: number };
+      };
+      const seen: string[] = [];
+      for (let i = 0; i < 40; i++) {
+        scene.fx.shake = 12;
+        await new Promise(requestAnimationFrame);
+        const [x, y, width, height] = scenery.lands.terrain.screen;
+        const [right, bottom] = [sight.x + innerWidth / sight.scale, sight.y + innerHeight / sight.scale];
+        if (x > sight.x || y > sight.y || x + width < right || y + height < bottom)
+          seen.push(`${x} ${sight.x} ${y} ${sight.y}`);
+      }
+      return seen;
+    });
+    expect(bare).toEqual([]);
+  });
+
   it('from the menu to the room, and from it to the game, nothing jumps and nothing is left of the root', async ({
     expect,
     live: { page },

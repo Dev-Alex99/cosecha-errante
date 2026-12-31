@@ -49,6 +49,8 @@ export class View {
   private near = 3;
   private outing: Outing | null = null;
   private hidden = 0;
+  /** What is seen, which is not where the camera is while everything shakes. The same object every time. */
+  private readonly seen = { x: 0, y: 0, width: 0, height: 0 };
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly descent = new Descent(this.calm);
   /** Whether there was already a room, and not only the menu. */
@@ -252,7 +254,7 @@ export class View {
     lights.begin(dt, f?.b.night && !dawns ? 1 : (village?.rest.dark ?? 0), sky);
     this.frame.width = w;
     this.frame.height = h;
-    this.beast.draw(dt, f, this.frame);
+    this.beast.draw(dt, f, this.seen);
     surround(f && this.scenery.ambienceAt(f.x));
     this.hide(Math.max(this.scenery.dark, this.descent.dark));
     if (this.scenery.begins) {
@@ -348,7 +350,13 @@ export class View {
     const { fx } = this.scene;
     const sx = this.calm ? 0 : rnd(-1, 1) * fx.shake,
       sy = this.calm ? 0 : rnd(-1, 1) * fx.shake;
-    this.layers.world.position.set(this.snap(w / 2 - this.frame.x + sx), this.snap(h / 2 - this.frame.y + sy));
+    const { world } = this.layers;
+    world.position.set(this.snap(w / 2 - this.frame.x + sx), this.snap(h / 2 - this.frame.y + sy));
+    const { seen } = this;
+    seen.x = w / 2 - world.x;
+    seen.y = h / 2 - world.y;
+    seen.width = w;
+    seen.height = h;
   }
 
   private snap(n: number): number {

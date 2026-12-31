@@ -19,8 +19,9 @@ COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/packages/shared packages/shared
 COPY --from=build /app/packages/server packages/server
 COPY --from=build /app/packages/client/dist packages/client/dist
-# The only folder where the server writes.
-RUN mkdir recordings && chown node:node recordings
+# The only folders where the server writes. Whoever wants the villages to outlive the container mounts a disk in theirs.
+RUN mkdir recordings villages && chown node:node recordings villages
+ENV VILLAGES_DIR=/app/villages
 USER node
 # There is no git inside: whoever builds says which commit it is, for the recordings of the rooms that fail.
 ARG CODE_VERSION=unknown

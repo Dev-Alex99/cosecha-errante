@@ -438,8 +438,8 @@ class Strategist {
   private takes(w: World, p: Player, i: number, foes: readonly Foe[], piling: boolean, lost: boolean): boolean {
     const { harvest, leaves } = this.policy;
     if (leaves && w.leg === Leg.LastNight) return false;
-    // The lava is about to wake it up.
-    if (lost && harvest !== 'awaken') return w.room() > 0;
+    // The lava is about to wake it up. Whoever has a fixed rule keeps it.
+    if (lost && harvest === 'adapt') return w.room() > 0;
     const plot = w.plots[i],
       { stage, crop, t, patience } = plot;
     const restless = stage === Stage.Restless;

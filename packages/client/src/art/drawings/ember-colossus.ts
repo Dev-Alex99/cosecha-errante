@@ -107,7 +107,7 @@ export default {
     ),
     die: film(
       [struckDown(colossus({ ...BARE, open: 1, lean: -1, jaw: 1 })), falls(4, 0.3), falls(30, 0.7), falls(76, 1)],
-      { stays: true, ticks: [6, 14, 12, 12] },
+      { ticks: [6, 14, 12, 12] },
     ),
   },
 } satisfies EntityDrawing;

@@ -117,6 +117,7 @@ describe('la guía', () => {
     see();
     see();
     for (let i = 0; i < 3; i++) {
+      expect(learnt).toEqual([]);
       see(does(Deed.Feed));
       if (i < 2) see();
     }
@@ -207,6 +208,21 @@ describe('la guía', () => {
     expect(near(but('heart', 'feed'), EnemyKind.Tick, true)).toBe('heart');
     expect(near(but('awakened', 'feed'), EnemyKind.Corn, false)).toBe('awakened');
     expect(near(but('feed'), EnemyKind.Tick, false)).toBeUndefined();
+    const { w, me, later } = pupil(but('fallen'));
+    w.addPlayer(1);
+    w.spawnEnemy(EnemyKind.Tick, me.mover.x + 30, me.mover.y, true);
+    const falls = (s: Snapshot): void => void Object.assign(s.players[1], { downed: true });
+    expect(later(falls)?.name).toBe('fallen');
+  });
+
+  it('con un jefe delante, y con las cartas abiertas, calla también lo urgente', () => {
+    const { w, me, see, later } = pupil(but('awakened'));
+    w.spawnEnemy(EnemyKind.Corn, me.mover.x + 90, me.mover.y, true);
+    expect(later()?.name).toBe('awakened');
+    expect(see(undefined, true)).toBeNull();
+    expect(see()?.name).toBe('awakened');
+    w.spawnEnemy(EnemyKind.NestQueen, -200, 0, true);
+    expect(see()).toBeNull();
   });
 
   it('calla en el pueblo, donde hablan los vecinos, y sigue en el paso', () => {
@@ -237,6 +253,39 @@ describe('la guía', () => {
     expect(learnt).toEqual([]);
     for (let i = 0; i < 20; i++) see();
     expect(learnt).toEqual([['spent', true]]);
+  });
+
+  it('si algo corta lo que se estaba leyendo, vuelve a contar desde el principio', () => {
+    const { see, later, learnt } = pupil(but('spent'));
+    see();
+    for (let i = 0; i < 100; i++) see();
+    see(undefined, true);
+    later();
+    for (let i = 0; i < 40; i++) see();
+    expect(learnt).toEqual([]);
+  });
+
+  it('entre dos noticias sigue diciendo lo mismo', () => {
+    const w = started(1),
+      tutor = new Tutor(new Set());
+    const now = (s: Snapshot) => pupilAt(w, s);
+    tutor.see(now(seenBy(w)), Deed.None);
+    w.tick++;
+    const last = now(seenBy(w));
+    const asked = tutor.see(last, Deed.None);
+    expect(asked).not.toBeNull();
+    expect(tutor.see(last, Deed.None)).toBe(asked);
+  });
+
+  it('nota cada cosa cuando empieza, y otra vez si se repite', () => {
+    const watch = new Watch();
+    // What was already being done when it first looks.
+    expect(watch.see(Deed.Plant, 3)).toBe(Deed.None);
+    expect(watch.see(Deed.Plant, 4)).toBe(Deed.None);
+    expect(watch.see(Deed.Plant, 0)).toBe(Deed.Plant);
+    expect(watch.see(Deed.Water, 5)).toBe(Deed.Water);
+    expect(watch.see(Deed.None, 0)).toBe(Deed.None);
+    expect(watch.see(Deed.Water, 1)).toBe(Deed.Water);
   });
 
   it('todas las lecciones tienen su turno', () => {

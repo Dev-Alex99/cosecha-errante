@@ -115,7 +115,8 @@ it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido 
   expect(news(Ev.Dawn, 3)).toEqual(['La bestia sigue en pie: mejora su caparazón con Q', 3.5, 'Día 3']);
   // One day the shell has it all.
   expect(news(Ev.Dawn, 9, false, false)).toEqual(['La bestia sigue en pie', 3.5, 'Día 9']);
-  expect(news(Ev.Awaken, Crop.Chili)).toEqual(['¡Chile despierta!', 1.6]);
+  // What is good to know does not take the place of a danger.
+  expect(news(Ev.Awaken, Crop.Chili)).toEqual(['¡Chile despierta!', 1.6, '', false, true]);
   expect(news(Ev.Kill, EnemyKind.Nest)).toEqual(['¡Nido abierto! Estos ya no vendrán de noche', 2]);
   expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeNull();
   expect(news(Ev.Kill, EnemyKind.Tick)).toBeNull();

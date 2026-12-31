@@ -1,7 +1,9 @@
 import { Btn, GameHost, decodeInput, encodeInput, type ShellStats } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
+import { SETS_OFF } from '../src/alerts.ts';
 import type { News } from '../src/entities/pass.ts';
 import { Game } from '../src/game.ts';
+import type { Journey } from '../src/growth/map.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
 import type { FrameData } from '../src/render/moment.ts';
@@ -34,6 +36,10 @@ export function table() {
   const tight: boolean[] = [];
   const cleared: [FrameData, Sight][] = [];
   const banners: string[] = [];
+  /** After which ones the map of the journey comes out. */
+  const mapped: string[] = [];
+  /** Where in the journey it has been told that it is. */
+  const journeys: Journey[] = [];
   /** What a banner said, when it has to go away before its time. */
   const unsaid: string[] = [];
   /** What happens to the crop in the hand. */
@@ -83,12 +89,25 @@ export function table() {
     view as unknown as View,
     view as unknown as Cast,
     {
-      update(_s: unknown, _me: number, _crop: number, hint: string, doesNotFit: boolean) {
+      update(
+        _s: unknown,
+        _me: number,
+        _crop: number,
+        hint: string,
+        doesNotFit: boolean,
+        _barn: number,
+        where: Journey,
+      ) {
+        journeys.push(where);
         hints.push(hint);
         tight.push(doesNotFit);
       },
       clear: (scenery: FrameData, sight: Sight) => void cleared.push([{ ...scenery }, sight]),
-      banner: (...news: News) => void banners.push(heardOf(news)),
+      banner: (...news: News) => {
+        if (news[3]) mapped.push(heardOf(news));
+        // Every journey starts with it, and it is not what most tests listen for.
+        if (news[0] !== SETS_OFF[0]) banners.push(heardOf(news));
+      },
       tip: (text: string) => void banners.push(text),
       unsay: (text: string) => void unsaid.push(text),
       begin: () => void begun.push(host.world.tick),
@@ -128,6 +147,8 @@ export function table() {
     cleared,
     view,
     banners,
+    mapped,
+    journeys,
     unsaid,
     marks,
     deliver,

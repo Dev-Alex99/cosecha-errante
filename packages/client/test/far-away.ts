@@ -13,6 +13,7 @@ import {
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { Game } from '../src/game.ts';
+import { SETS_OFF } from '../src/alerts.ts';
 import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
 import type { Link } from '../src/net.ts';
@@ -90,7 +91,10 @@ export function farAway({ mates = 0 } = {}) {
   const hud = {
     update() {},
     clear() {},
-    banner: (text: string) => void banners.push(text),
+    // Every journey starts with that one.
+    banner: (text: string) => {
+      if (text !== SETS_OFF[0]) banners.push(text);
+    },
     tip() {},
     begin() {},
     hand() {},

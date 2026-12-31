@@ -51,16 +51,25 @@ export function hasSomeone(a: Area, { me, x, y, b }: Scenery): boolean {
   return false;
 }
 
+/** Whether something there cannot wait: somebody, a blow that comes or a plant that is about to wake up. */
+export function isUrgent(a: Area, scenery: Scenery): boolean {
+  if (hasSomeone(a, scenery)) return true;
+  const { plots, shots } = scenery.b;
+  for (let i = 0; i < plots.length; i++)
+    if (plots[i].stage === Stage.Restless && touches(a, PLOTS[i].x, PLOTS[i].y, BED.half, WAKING_UP, BED.down))
+      return true;
+  for (const s of shots.values()) if (s.owner === NO_OWNER && touches(a, s.x, s.y, SHOT, SHOT, SHOT)) return true;
+  return false;
+}
+
 /** Whether there is something to play with in that part of the world. */
 export function isBusy(a: Area, scenery: Scenery): boolean {
-  if (hasSomeone(a, scenery)) return true;
+  if (isUrgent(a, scenery)) return true;
   const { b } = scenery;
   for (let i = 0; i < b.plots.length; i++) {
-    const { stage } = b.plots[i],
-      up = stage === Stage.Restless ? WAKING_UP : stage === Stage.Empty ? BED.up : PLANT_UP;
+    const up = b.plots[i].stage === Stage.Empty ? BED.up : PLANT_UP;
     if (touches(a, PLOTS[i].x, PLOTS[i].y, BED.half, up, BED.down)) return true;
   }
-  for (const s of b.shots.values()) if (s.owner === NO_OWNER && touches(a, s.x, s.y, SHOT, SHOT, SHOT)) return true;
   for (const k of b.pickups.values()) if (touches(a, k.x, k.y, LOOT.half, LOOT.up, LOOT.down)) return true;
   return false;
 }
@@ -73,10 +82,16 @@ export class Veil {
   private width = 0;
   private height = 0;
   private readonly area: Area = { left: 0, top: 0, right: 0, bottom: 0 };
-  private readonly panels: { el: HTMLElement; box: Pick<DOMRect, keyof Area>; seen: boolean }[];
+  private readonly panels: { el: HTMLElement; box: Pick<DOMRect, keyof Area>; seen: boolean; hides: typeof isBusy }[];
 
-  constructor(els: readonly HTMLElement[]) {
-    this.panels = els.map((el) => ({ el, box: { left: 0, top: 0, right: 0, bottom: 0 }, seen: false }));
+  /** `brief`: those that go away soon. Behind them, only what is urgent is seen. */
+  constructor(els: readonly HTMLElement[], brief: readonly HTMLElement[] = []) {
+    this.panels = [...els, ...brief].map((el) => ({
+      el,
+      box: { left: 0, top: 0, right: 0, bottom: 0 },
+      seen: false,
+      hides: brief.includes(el) ? isUrgent : isBusy,
+    }));
   }
 
   /** Once for each piece of news from the game: nothing goes far in less, and looking in every frame leaves garbage. */
@@ -92,7 +107,7 @@ export class Veil {
       area.right = x + right / scale;
       area.bottom = y + bottom / scale;
       // What is empty is not on the screen.
-      const seen = right > left && isBusy(area, scenery);
+      const seen = right > left && panel.hides(area, scenery);
       if (seen === panel.seen) continue;
       panel.seen = seen;
       panel.el.classList.toggle('veiled', seen);

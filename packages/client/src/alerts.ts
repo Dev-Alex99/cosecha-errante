@@ -1,4 +1,5 @@
 import {
+  Biome,
   BIOMES,
   CHILI_CONE,
   CROPS,
@@ -167,11 +168,13 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
 }
 
 /** In which part of the journey the beast is, where it walks and what is another way there. */
-export const biomeNews = (biome: BiomeId, stretch: number): News => [
-  `Etapa ${stretch + 1} de ${STRETCHES}: ${BIOMES[biome].rule ?? 'las plantas crecen como siempre'}`,
-  5,
-  BIOMES[biome].name,
-];
+export const biomeNews = (
+  biome: BiomeId,
+  stretch: number,
+  rule = BIOMES[biome].rule ?? 'las plantas crecen como siempre',
+): News => [`Etapa ${stretch + 1} de ${STRETCHES}: ${rule}`, 5, BIOMES[biome].name, true];
+/** The first thing that is said of a journey. */
+export const SETS_OFF = biomeNews(Biome.Forest, 0, 'alguien guarda el paso');
 
 /**
  * What is said in large letters about something that happens, and for how many seconds. `offered`: whether there is

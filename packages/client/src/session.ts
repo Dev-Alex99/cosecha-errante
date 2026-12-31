@@ -155,7 +155,7 @@ export function openSession(menu: Menu) {
     // It is said once, so it waits until no menu covers it.
     if (!untold || !controls.enabled || volume.open) return;
     untold = false;
-    hud.banner('Hay una versión nueva del juego. Recarga la página al terminar la partida.', 8);
+    hud.untold = 'Hay una versión nueva del juego. Recarga la página al terminar la partida.';
   }
 
   /** What has been asked for and the server has not given yet. */
@@ -284,6 +284,7 @@ export function openSession(menu: Menu) {
   /** What the menu over a game says. Without a connection the server cannot be told that somebody leaves. */
   function describePause(): void {
     const difficulty = `Dificultad ${DIFFICULTIES[run?.difficulty ?? Difficulty.Normal].name.toLowerCase()}`;
+    hud.map?.copy($('#pauseMap'));
     const alone = current?.waits;
     $('#pauseTitle').textContent = alone ? 'Pausa' : 'La partida sigue';
     $('#pauseText').textContent = alone
@@ -357,6 +358,9 @@ export function openSession(menu: Menu) {
       if (latest) latest.gainOf = part.gainOf;
       view.addWorks(part);
       showChoices();
+    },
+    map({ JourneyMap }) {
+      hud.map = new JourneyMap($('#journey'));
     },
     async lands(part) {
       await view.addLands(part);

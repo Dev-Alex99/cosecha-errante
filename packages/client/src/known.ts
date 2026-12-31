@@ -61,11 +61,15 @@ export function onlyKnown(s: Snapshot): Snapshot {
   return s;
 }
 
+/** Where the journey is until the server says it. */
+export const SETS_OUT: Pick<RunState, 'stretch' | 'lands' | 'village'> = { stretch: 0, lands: [], village: RUINS };
+
 /** The same with the run. */
 export function onlyKnownRun({ players, ...run }: RunState): RunState {
   return {
     ...run,
     biome: isBiome(run.biome) ? run.biome : Biome.Forest,
+    lands: run.lands.map((biome) => (isBiome(biome) ? biome : Biome.Forest)),
     ahead: run.ahead !== null && isBiome(run.ahead) ? run.ahead : null,
     boons: run.boons.filter(isBoon),
     choice: run.choice.filter(isBoon),

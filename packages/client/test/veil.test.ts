@@ -122,6 +122,21 @@ it('deja ver a través de la parte que tapa algo, y solo de esa, mientras lo tap
   expect(over.changes).toEqual([true, false]);
 });
 
+it('lo que se va pronto solo se aparta si tapa a alguien o algo a punto de despertar, no por un bancal', () => {
+  const [stays, brief] = [panel(0, 0, 1280, 720), panel(0, 0, 1280, 720)];
+  const veil = new Veil([stays] as unknown as HTMLElement[], [brief] as unknown as HTMLElement[]);
+  const sight = { x: -320, y: -180, scale: 2 };
+  veil.update(scene({ x: FAR }), sight);
+  expect([stays.changes, brief.changes]).toEqual([[true], []]);
+  veil.update(scene({ x: 0 }), sight);
+  veil.update(scene({ x: FAR, stage: Stage.Ripe }), sight);
+  veil.update(scene({ x: FAR, stage: Stage.Restless }), sight);
+  expect(brief.changes).toEqual([true, false, true]);
+  veil.update(scene({ x: FAR, shots: [{ x: 0, y: 0, owner: 0 }] }), sight);
+  veil.update(scene({ x: FAR, shots: [{ x: 0, y: 0, owner: NO_OWNER }] }), sight);
+  expect(brief.changes.slice(3)).toEqual([false, true]);
+});
+
 it('una parte tapa hasta donde llega, también por la derecha y por abajo', () => {
   // From (100, 50) to (120, 60) in the world.
   const one = panel(200, 100, 240, 120),

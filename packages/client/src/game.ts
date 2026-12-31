@@ -48,7 +48,7 @@ import type { gainOf } from './hands.ts';
 import { hintText, isDenied } from './hint.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
-import { onlyKnown, onlyKnownRun } from './known.ts';
+import { SETS_OUT, onlyKnown, onlyKnownRun } from './known.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { Playback } from './playback.ts';
@@ -99,7 +99,7 @@ export class Game {
   /** Of the shell, with what the team has chosen. */
   shell = computeShell([]);
   /** Which part of the journey the last snapshot is of. */
-  where: Pick<RunState, 'stretch'> = { stretch: 0 };
+  where = SETS_OUT;
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
@@ -166,8 +166,8 @@ export class Game {
 
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    const { players, boons, stretch, village } = onlyKnownRun(run);
-    this.where = { stretch };
+    const { players, boons, stretch, lands, village } = onlyKnownRun(run);
+    this.where = { stretch, lands, village };
     this.own.stats = this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
     this.own.shell = this.shell = computeShell(boons, village);
     this.own.learn(village);
@@ -241,7 +241,7 @@ export class Game {
     if (before && turned(before, s)) this.onTurn();
     if (s.phase !== this.phase) {
       this.phase = s.phase;
-      this.news.begin(s.tick);
+      this.news.begin(s);
       if (s.phase === Phase.Playing) this.hud.begin();
       this.onPhase(s.phase, (before && this.journey?.fallsFor(before, s)) ?? 0);
     }
@@ -481,7 +481,7 @@ export class Game {
       }),
       tight,
       barn,
-      this.where.stretch,
+      this.where,
     );
   }
 

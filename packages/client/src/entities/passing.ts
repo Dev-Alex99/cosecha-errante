@@ -84,7 +84,7 @@ export const PASS_NEWS = {
   /** Of the whole journey. */
   lastOfAll: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
   opens: ['El paso se abre, y la bestia recobra fuerzas', OPENS, '¡Amanece!'],
-  village: ['La bestia descansa hasta el anochecer: reconstruye el granero', 5, 'El pueblo'],
+  village: ['La bestia descansa hasta el anochecer: reconstruye el granero', 5, 'El pueblo', true],
   won: WON_NEWS,
 } as const satisfies Record<string, News>;
 

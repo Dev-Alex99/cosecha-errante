@@ -29,6 +29,8 @@ export type Step =
   | { do: 'interact' }
   /** Opens or closes the choice of an upgrade. With it open, `choose` takes one of the cards. */
   | { do: 'upgrades' }
+  /** Opens the menu over the game, or closes it. */
+  | { do: 'pause' }
   | { do: 'dash'; to: Direction }
   /** The beast gets to another biome, as at dawn. */
   | { do: 'sail'; to: BiomeId }
@@ -63,6 +65,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   disparar[:ms]                      sin ms, un tiro
   usar:<1-${CROP_COUNT}>  elegir:<1-${CROP_COUNT}>  interactuar  esquivar:<dirección>
   mejoras                            abre las cartas, pasa a las otras si hay dos cosas que elegir, y las cierra; elegir:<n> toma una
+  pausa                              abre el menú de pausa, o lo cierra; con él abierto, después solo cabe captura o pausa
   bioma:<${BIOME_NAMES.join('|')}>       la bestia llega a otro bioma, como al cruzar un paso
   esperar:<ms>
   captura                            pantalla entera
@@ -185,6 +188,7 @@ const STEPS: Record<string, { args: [min: number, max: number]; read: (args: str
   usar: { args: [1, 1], read: ([crop], step) => ({ do: 'use', crop: whole(crop, 1, CROP_COUNT, step) }) },
   elegir: { args: [1, 1], read: ([crop], step) => ({ do: 'choose', crop: whole(crop, 1, CROP_COUNT, step) }) },
   mejoras: { args: [0, 0], read: () => ({ do: 'upgrades' }) },
+  pausa: { args: [0, 0], read: () => ({ do: 'pause' }) },
   interactuar: { args: [0, 0], read: () => ({ do: 'interact' }) },
   esquivar: { args: [1, 1], read: ([to], step) => ({ do: 'dash', to: oneOf(to, DIRECTIONS, step) }) },
   bioma: { args: [1, 1], read: ([name], step) => ({ do: 'sail', to: BIOMES[oneOf(name, BIOME_NAMES, step)] }) },

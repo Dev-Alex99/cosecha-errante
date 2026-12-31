@@ -95,6 +95,7 @@ describe('salas', () => {
       stretch: 0,
       since: 1,
       biome: Biome.Forest,
+      lands: expect.any(Array) as number[],
       ahead: expect.any(Number) as number,
     };
     const run = {

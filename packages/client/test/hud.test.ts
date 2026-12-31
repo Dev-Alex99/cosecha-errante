@@ -101,7 +101,11 @@ function table(image: (clip: string) => unknown = () => PICTURE) {
   const see = (change: () => void = () => {}, tight = false): string[] => {
     heard.length = 0;
     change();
-    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', tight, w.shell().barn, w.stretch);
+    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', tight, w.shell().barn, {
+      stretch: w.stretch,
+      lands: [],
+      village: w.village,
+    });
     return [...heard];
   };
   return { hud, w, player, see };

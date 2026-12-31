@@ -106,7 +106,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     for (let i = 0; i < 4; i++) await keyboard.down('Escape');
     await keyboard.up('Escape');
     expect(await menus()).toEqual({ open: ['pause'], focus: 'Seguir' });
-    expect(await page.$eval('#pause', (el) => el.textContent)).toMatch(/Pausa\s+Dificultad alta/);
+    expect(await page.$eval('#pause', (el) => el.textContent)).toMatch(/Pausa\s[^]*Dificultad alta/);
     const stopped = await page.evaluate(readAlone);
     expect(stopped.hushed).toBe(true);
     await keyboard.up('KeyD');
@@ -152,7 +152,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await page.keyboard.press('Escape');
     expect(await page.evaluate(readMenus)).toEqual({ open: ['pause'], focus: 'Seguir' });
     expect(await page.$eval('#pause', (el) => el.textContent)).toMatch(
-      new RegExp(`La partida sigue\\s+Sala ${code} · Dificultad normal`),
+      new RegExp(`La partida sigue\\s[^]*Sala ${code} · Dificultad normal`),
     );
     const { tick } = world,
       { x } = me.mover;
@@ -341,6 +341,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     const { code } = await live.play(0);
     const { world } = live.manager.rooms.get(code)!.host;
     for (let i = 0; i < SAP.opens[0]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
+    world.clock = 900; // Too late to be told that the journey starts.
     const other = await opened.browser.createBrowserContext();
     onTestFinished(() => other.close());
     const late = await unwatched(await other.newPage());

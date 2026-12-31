@@ -14,6 +14,8 @@ export const EMBER = {
   steps: [0.93, 0.86, 0.79, 0.66, 0.53, 0.4, 0.27, 0.13],
   /** Life that a blow has to take from its crust, red hot, to tear a whole plate off: that of a pumpkin. */
   cracks: 40,
+  /** Without its crust, what no awakened plant takes from each part of its life: it needs a shot, and any will do. */
+  holds: 1,
   /** With somebody this close it warns and strikes the ground, as far as `slam`. */
   near: 58,
   slam: 72,
@@ -105,7 +107,9 @@ const HEATS: ReadonlySet<State> = new Set(['walk', 'raise', 'slam', 'gape', 'bit
 /** In the second phase and the third, while its heart is not covered. */
 const SEARS: ReadonlySet<State> = new Set(['burn', 'first', 'second', 'third', 'spent', 'kindle', 'reach', 'clutch']);
 
-const wayOf = ({ brood }: Enemy): Way => (brood < 3 ? 'walk' : brood < 6 ? 'flow' : 'burn');
+/** Parts of its life that its crust lasts. */
+const CRUST = 3;
+const wayOf = ({ brood }: Enemy): Way => (brood < CRUST ? 'walk' : brood < 6 ? 'flow' : 'burn');
 
 /** Times what its blows do. */
 const rage = ({ overtime }: World): number => 1 + (overtime / EMBER.rages) ** 2;
@@ -173,7 +177,12 @@ export const emberColossus: BossDef<State> = {
   damage: 24,
   flies: false,
   rooted: true,
-  struck(e, damage) {
+  struck(e, damage, by) {
+    if (by === NO_OWNER && e.brood >= CRUST) {
+      // Plants wear it out, but a team that does nothing else does not see it fall.
+      const left = (EMBER.steps[e.brood] ?? 0) * e.maxHp + EMBER.holds;
+      e.hp = Math.max(e.hp, Math.min(left, e.hp + damage));
+    }
     if (e.state === 'glow' && damage >= EMBER.cracks) e.hp = Math.min(e.hp, EMBER.steps[e.brood] * e.maxHp);
     breaks(e);
   },

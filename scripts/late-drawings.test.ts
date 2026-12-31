@@ -1,0 +1,126 @@
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
+import type { Later } from '../packages/client/src/download.ts';
+import { Biome, type BiomeId } from '../packages/shared/src/index.ts';
+import { SCENARIOS, type ScenarioName } from '../packages/shared/src/scenarios.ts';
+import { ScenarioServer } from './ver/server.ts';
+import { Session } from './ver/session.ts';
+import { sharedBrowser, sharedClient } from './ver/shared.ts';
+
+/**
+ * Nobody waits for a drawing, so the game has to be there without it. Each scenario is played with only the first pack,
+ * and the rest come one by one in the middle: whatever takes one for granted stops the screen, and fails here.
+ */
+
+const ROOT = resolve(import.meta.dirname, '..');
+const [, ...LATER] = PACKS;
+const packed = (pack: PackName): string[] =>
+  Object.keys(
+    (JSON.parse(readFileSync(join(ROOT, `packages/client/src/art/packed/${pack}.json`), 'utf8')) as { clips: object })
+      .clips,
+  );
+const LATE = new Map(LATER.flatMap((pack) => packed(pack).map((clip) => [clip, pack] as const)));
+/** A frame of these, in ms: nobody looks at them. */
+const FRAME = 100;
+
+/** Together they ask for every late clip that any scenario does. In CI all of them are played, and see that it is so. */
+const ENOUGH: readonly ScenarioName[] = [
+  'anochecer',
+  'caparazon',
+  'mejoras-noche',
+  'reina',
+  'avisos',
+  'reina-furiosa',
+  'eleccion-4',
+  'enemigos',
+  'estres',
+  'ultimo-amanecer',
+  'mejoras-granja',
+  'cuatro-jugadores',
+];
+const ALL = Object.keys(SCENARIOS) as ScenarioName[];
+const PLACES = Object.values(Biome);
+
+/** The late clips that each scenario asked for while they were not there. */
+const missed = new Map<ScenarioName, readonly string[]>();
+
+/** What went wrong. */
+async function play(name: ScenarioName, place: BiomeId): Promise<string[]> {
+  const dir = join(ROOT, '.verify/late', name);
+  mkdirSync(dir, { recursive: true });
+  const server = new ScenarioServer(await sharedClient());
+  const shared = await sharedBrowser();
+  try {
+    const url = await server.listen();
+    const page = await shared.tabs.newPage();
+    const size = { width: 640, height: 360 };
+    await page.setViewport({ ...size, deviceScaleFactor: 1 });
+    // No biome comes by itself.
+    const options = {
+      scenario: name,
+      steps: [],
+      net: null,
+      browser: 'chrome',
+      size,
+      biome: null,
+      plain: true,
+    } as const;
+    const session = new Session(shared.browser, page, server, { ...options, steps: [] }, dir);
+    Object.assign(session, { silent: true, music: false, paint: 'none' });
+    await session.open(url, SCENARIOS[name], true);
+    server.sail(place);
+    await page.evaluate(() => {
+      const { assets } = window.__ce!.view,
+        real = { ...assets };
+      const asked = new Set<string>();
+      assets.clip = (one) => {
+        asked.add(one);
+        return real.clip(one);
+      };
+      Object.assign(window, { asked });
+    });
+    await session.advance(1500, FRAME);
+    const asked = await page.evaluate(() => [...(window as unknown as { asked: Set<string> }).asked]);
+    missed.set(
+      name,
+      asked.filter((clip) => LATE.has(clip)),
+    );
+    for (const pack of LATER) {
+      await page.evaluate((one) => (window.__ce!.view.later as unknown as Later<string>).want([one]), pack);
+      await session.advance(FRAME * 2, FRAME);
+    }
+    await page.evaluate(async (id) => {
+      const countries = window.__ce!.view.countries!;
+      // What `Session` put in its place.
+      Reflect.deleteProperty(countries, 'want');
+      countries.breathe = () => Promise.resolve();
+      countries.want(id);
+      await countries.load();
+    }, server.world.biome);
+    await session.advance(1000, FRAME);
+    return [...session.consoleErrors, ...server.errors.map(String)];
+  } finally {
+    await shared.close();
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe('without its drawings, and when they come late, the game goes on', () => {
+  it.concurrent.each((process.env.CI ? ALL : ENOUGH).map((name, i) => [name, PLACES[i % PLACES.length]] as const))(
+    'in %s',
+    async (name, place) => {
+      expect(await play(name, place)).toEqual([]);
+    },
+  );
+
+  it('and each pack was missed by somebody: a new one, or a new clip, needs a scenario of the short list', () => {
+    const enough = new Set(ENOUGH.flatMap((name) => missed.get(name) ?? []));
+    expect([...missed.values()].flat().filter((clip) => !enough.has(clip))).toEqual([]);
+    // Nobody can miss those of a biome: until it is all here, there is a meadow.
+    const packs = new Set([...enough].map((clip) => LATE.get(clip)));
+    expect(LATER.filter((pack) => !packs.has(pack))).toEqual([]);
+  });
+});

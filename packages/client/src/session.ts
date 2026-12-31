@@ -170,7 +170,8 @@ export function openSession(menu: Menu) {
   }
   /** Null until its part of the code arrives: until then the window says how it ended, with nothing else. */
   let ending: InstanceType<Code['end']['Ending']> | null = null;
-  const tellEnd = (): void => ending?.tell({ latest: game?.latest ?? null, run: known, roster, me });
+  const tellEnd = (): unknown => lobby.open && ending?.tell({ latest: game?.latest ?? null, run: known, roster, me });
+  const tellAgain = (): unknown => (game?.latest?.phase === Phase.Lobby ? showLobby(Phase.Lobby) : tellEnd());
 
   /** Whether the game goes on and listens to the player, with whatever is open over it. */
   function attend(): void {
@@ -286,14 +287,14 @@ export function openSession(menu: Menu) {
         roster = m.players;
         hud.team(roster, me);
         showDifficulty();
-        if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
+        tellAgain();
       } else if (m.t === 'run') {
         ({ run } = m);
         known = onlyKnownRun(run);
         next.updateRun(run);
         showDifficulty();
         village.note();
-        if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
+        tellAgain();
       } else if (m.t === 'village') village.hear(m);
       else {
         const lostSeat = m.reason === 'not-found' && (returning || game);
@@ -396,14 +397,14 @@ export function openSession(menu: Menu) {
       room = new RoomPage(view.assets);
       hasRoom(part);
       view.cast?.addNewcomers(new Newcomers());
-      if (game?.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
+      tellAgain();
     },
     pages: async ({ growPages }) => growDialogs(growPages((await roomComes).Grown)),
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
     end({ Ending, made }) {
       addSounds('end', made);
       ending = new Ending(lobby, view.assets, hud);
-      if (lobby.open) tellEnd();
+      tellEnd();
     },
     async lands(part) {
       await view.addLands(part);

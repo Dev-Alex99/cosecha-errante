@@ -99,7 +99,7 @@ export function choicesOf(tale: Tale): { decided: string; did: string; killed: s
 }
 
 /** What outlives the journey, also when it is lost, and what is left for the next thing. */
-export function staysOf({ run: { village, stretch }, solo }: Telling): string[] {
+export function staysOf({ run: { village, stretch }, at, solo }: Telling): string[] {
   const open = (Object.keys(BUILDINGS).map(Number) as BuildingId[])
     .map((id) => ({ id, ...BUILDINGS[id], ...worksOf(village, id) }))
     .filter(({ levels }) => levels.length > 0);
@@ -108,7 +108,8 @@ export function staysOf({ run: { village, stretch }, solo }: Telling): string[] 
   const stays = built.length > 0 ? `${built.join(' y ')}, para siempre` : `${next?.name} en ruinas`;
   if (!next) return [stays];
   const { id, name, level, relic, given } = next;
-  if (built.length === 0 && stretch === 0 && !relic && given.every((units) => units === 0)) return [waitsFor(solo)];
+  const isNew = stretch === 0 && at.leg !== Leg.Village && !relic && given.every((units) => units === 0);
+  if (built.length === 0 && isNew) return [waitsFor(solo)];
   const left = Object.values(Crop).reduce<number>((sum, crop) => {
     const { needs, has } = asked(village, id, crop);
     return sum + Math.max(0, needs - has);
@@ -132,8 +133,11 @@ const DEEDS: Readonly<Record<DeedName, (n: number) => string>> = {
   harvested: (n) => `cosechó ${count(n, 'planta', 'plantas')}`,
   planted: (n) => `plantó ${count(n, 'semilla', 'semillas')}`,
 };
-/** Something good of each one. Nobody if there is only one. */
+/** Something good of each one, and true also of whoever did nothing that can be counted. Nobody if there is only one. */
 export const praiseOf = (tale: Tale): Map<number, string> =>
   new Map(
-    mentionsOf(tale).map(({ id, deed, times }) => [id, deed ? DEEDS[deed](times) : 'llegó a tiempo para el final']),
+    mentionsOf(tale).map(({ id, deed, times }) => [
+      id,
+      deed ? DEEDS[deed](times) : 'acompañó a la bestia hasta el final',
+    ]),
   );

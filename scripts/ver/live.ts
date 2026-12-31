@@ -199,6 +199,13 @@ export class Live {
     return this.page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   }
 
+  /** At the end of a journey, once something can be chosen: the key that starts another one. */
+  async playAgain(): Promise<void> {
+    await this.page.waitForSelector('#lobby.ready');
+    await this.page.keyboard.press('Enter');
+    await this.page.waitForSelector('#lobby:not([open])');
+  }
+
   /** What "Duplicate tab" does: another page at the same address that believes it has the same seat. */
   async duplicate(): Promise<Page> {
     const opened = once(this.page as unknown as EventTarget, 'popup') as Promise<Page[]>;

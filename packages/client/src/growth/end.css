@@ -38,8 +38,11 @@
 body:has(#lobby.told[open]) #hud {
   visibility: hidden;
 }
+#lobby.told > #lobbyText {
+  display: none;
+}
 /* The tree says it, for whoever sees it. */
-#lobby.told > :is(h2, #lobbyText) {
+#lobby.told > h2 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -76,7 +79,9 @@ body:has(#lobby.told[open]) #hud {
 #lobby.told > #difficulty :is(legend, label, b) {
   color: inherit;
 }
-#lobby.told > #difficulty :is(small, :disabled) {
+/* Whoever cannot choose reads only the one there is. */
+#lobby.told > #difficulty small,
+#lobby.told > #difficulty:disabled label:not(:has(:checked)) {
   display: none;
 }
 #lobby.told > #difficulty input {
@@ -146,9 +151,25 @@ body:has(#lobby.told[open]) #hud {
   font-size: 0.85em;
   opacity: 0.75;
 }
-#tale .who > b {
-  display: inline;
-  margin-right: 0.4em;
+/* As much as there is to the edge. What gives way is a long name. */
+#tale .who > div {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: calc(180 * var(--px));
+}
+#tale .who b:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tale .who i {
+  flex: none;
+}
+#tale .who b:empty {
+  display: none;
+}
+#tale > .others {
+  max-width: calc(180 * var(--px));
 }
 #tale .who canvas {
   width: 1.2em;
@@ -178,6 +199,16 @@ body:has(#lobby.told[open]) #hud {
 }
 #lobby.told > .row button:is(:hover, :focus-visible) {
   color: var(--ripe);
+}
+/* Until something can be chosen, what hangs from the roots has not opened. */
+#lobby.told > :is(.row, #difficulty) {
+  transition: opacity 0.4s;
+}
+#lobby.told:not(.ready) > :is(.row, #difficulty) {
+  opacity: 0.4;
+}
+#lobby.told:not(.ready) :is(button, label) {
+  pointer-events: none;
 }
 /* The beast, which gets to the foot of its tree without any hurry. */
 #tale > .walks {
@@ -244,7 +275,7 @@ body:has(#lobby.told[open]) #hud {
     content: none;
   }
   #tale .choices > b {
-    font-size: 1.3em;
+    font-size: 1.2em;
   }
   #tale .choices > small {
     display: none;

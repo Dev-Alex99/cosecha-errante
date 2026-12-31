@@ -1,4 +1,4 @@
-import { BIOMES, Leg, Phase, type RosterEntry, type RunState, type Snapshot } from '@ce/shared';
+import { BIOMES, Leg, Phase, type RosterEntry, type RunState, type Snapshot, type Tale } from '@ce/shared';
 import type { Assets, ClipName } from '../art/atlas.ts';
 import { PLAYER_COLORS } from '../art/drawings.ts';
 import { RAMPS } from '../art/palette.ts';
@@ -23,8 +23,9 @@ const SCALE = [0, 2, 4, 7, 9];
 const FALLING = 34;
 /** Where the beast gets to, by the foot of the tree. */
 const WALKS = { x: 284, y: 291 } as const;
-/** Milliseconds. */
-const STILL_FIGHTING = 700;
+/** Milliseconds: until a key or a click completes it, and those without any key before something can be chosen. */
+const STILL_FIGHTING = 700,
+  QUIET = 1000;
 
 /** What the rest of the page lends. What comes in a part of the code is null until it arrives. */
 interface Parts {
@@ -64,24 +65,31 @@ export class Ending {
   private readonly place: HTMLElement;
   private readonly assets: Assets;
   private readonly parts: Parts;
-  /** What has been told, to know whether this is the same one. */
-  private told: RunState['tale'] = null;
+  /** The days that have been told, to know whether this is the same journey. Empty: none. */
+  private told = '';
+  /** Those who played it, with where their name goes, and what is said of whoever has come since. */
+  private seats: { id: number; name: HTMLElement; tag: HTMLElement }[] = [];
+  private others!: HTMLElement;
   private buttons: { on: HTMLElement; flower: Living }[] = [];
   private notes: number[] = [];
   /** When it began to come out. */
   private since = 0;
   private growing: Living[] = [];
+  private opens = 0;
+  /** Keys that did nothing when they went down, so neither when they go up. */
+  private readonly held = new Set<string>();
 
   constructor(box: HTMLElement, assets: Assets, parts: Parts) {
     this.box = box;
     this.place = el('div', '');
     this.place.id = 'tale';
-    box.prepend(this.place);
+    box.querySelector('h2')!.after(this.place);
     this.assets = assets;
     this.parts = parts;
     addEventListener('resize', () => this.fit());
     addEventListener('keydown', (e) => this.press(e), true);
-    box.addEventListener('pointerdown', () => this.hurry());
+    addEventListener('keyup', (e) => this.held.delete(e.code) && e.preventDefault(), true);
+    box.addEventListener('click', (e) => this.isDeaf() && this.swallow(e), true);
     for (const type of ['focusin', 'pointerover']) box.addEventListener(type, (e) => this.choose(e.target as Element));
   }
 
@@ -92,23 +100,25 @@ export class Ending {
       won = at?.phase === Phase.Won;
     const pieces = this.parts.map?.pieces;
     // Without the drawings of the map there is no tree: the window says it with words.
-    if (!run || !tale || !at || !pieces || !(won || at.phase === Phase.Lost)) return this.hide();
-    // Only who is there may have changed: it does not grow again.
-    const again = this.told !== null;
-    this.told = tale;
-    const telling = { tale, won, solo: tale.players.length === 1, at, run };
-    this.stop();
-    adorn(() => this.draw(telling, ended, run, pieces, again));
-    if (again) return;
-    this.since = performance.now();
-    sound('tree');
+    if (at?.phase === Phase.Lobby) return this.hide();
+    if (!run || !tale || !at || !pieces || !(won || at.phase === Phase.Lost)) return;
+    const days = JSON.stringify(tale.days);
+    if (this.told !== days) {
+      this.hide();
+      this.told = days;
+      this.since = performance.now();
+      adorn(() => this.draw({ tale, won, solo: tale.players.length === 1, at, run }, run, pieces));
+      sound('tree');
+    }
+    this.name(ended, tale);
   }
 
   hide(): void {
     if (!this.told) return;
-    this.told = null;
+    this.told = '';
     this.stop();
-    this.box.classList.remove('told', 'won', 'calm');
+    clearTimeout(this.opens);
+    this.box.classList.remove('told', 'won', 'calm', 'ready');
     this.place.replaceChildren();
   }
 
@@ -118,24 +128,52 @@ export class Ending {
     this.growing = [];
   }
 
-  /** Until all of it is out, a key does nothing else: it could be the one that leaves. */
+  /** Told, and nothing can be chosen yet: those keys and those clicks are still of the game. */
+  private isDeaf(): boolean {
+    return this.box.matches('.told[open]:not(.ready)');
+  }
+
   private press(e: KeyboardEvent): void {
     // Those of the browser, such as the one that reloads.
     if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)) return;
-    if (this.notes.length === 0 || !this.box.matches('[open]')) return;
+    // One that is held down asks for nothing, however long it is.
+    if (!this.isDeaf() && !(e.repeat && this.box.matches('.told[open]'))) return;
+    this.held.add(e.code);
+    if (e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    } else this.swallow(e);
+  }
+
+  private swallow(e: Event): void {
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (!e.repeat) this.hurry();
+    if (this.notes.length > 0) this.hurry();
+    // Whoever goes on pressing the keys of the game has not looked yet.
+    else if (e.type === 'keydown') this.settle();
+  }
+
+  /** All of it is out: in a moment, something can be chosen. */
+  private settle(): void {
+    clearTimeout(this.opens);
+    this.opens = window.setTimeout(() => {
+      this.box.classList.add('ready');
+      // The click that completed it may have taken the focus away.
+      const [{ on }] = this.buttons;
+      on.focus();
+      this.choose(on);
+    }, QUIET);
   }
 
   /** Whoever does not want to wait sees all of it at once. */
   private hurry(): void {
     // Whoever was still fighting when it ended has not asked for anything.
-    if (this.notes.length === 0 || performance.now() - this.since < STILL_FIGHTING) return;
+    if (performance.now() - this.since < STILL_FIGHTING) return;
     for (const living of this.growing) living.turn(true, 0.01);
     this.stop();
     this.box.classList.add('calm');
     this.finish();
+    this.settle();
   }
   private finish(): void {
     sound(this.box.classList.contains('won') ? 'crown' : 'hope');
@@ -147,16 +185,15 @@ export class Ending {
 
   private choose(target: Element): void {
     const chosen = target.closest('button');
-    if (!chosen || !this.told) return;
+    if (!chosen || !this.box.matches('.ready')) return;
     for (const { on, flower } of this.buttons) flower.turn(on === chosen, 0.22);
   }
 
-  private draw(telling: Telling, ended: Ended, run: RunState, pieces: Pieces, again: boolean): void {
+  private draw(telling: Telling, run: RunState, pieces: Pieces): void {
     const { won, tale, at, solo } = telling,
-      calm = again || isCalm();
+      calm = isCalm();
     const tree: Tree = { lands: run.lands, days: tale.days, won, met: won || at.leg === Leg.Return },
       moments = momentsOf(tree);
-    this.place.replaceChildren();
     this.box.classList.add('told');
     this.box.classList.toggle('won', won);
     this.box.classList.toggle('calm', calm);
@@ -184,7 +221,8 @@ export class Ending {
       const { x, y } = LANDS[i],
         there = moments.lands[i] + 0.12,
         isSeen = tree.met || i <= run.stretch;
-      const land = landOf(pieces, biome, fellIn(tale.days, biome));
+      // Of an old journey its days may not be known, but nobody gets past a land with its boss alive.
+      const land = landOf(pieces, biome, i < run.stretch || at.leg === Leg.Village || fellIn(tale.days, biome));
       grow(isSeen ? land : unseen(land), x - land.width / 2, y - GROUND, there, 0.14);
       const isLeft = x < TREE.middle;
       const told = isSeen ? harvestOf(tale, i) : [waitsFor(solo)];
@@ -202,7 +240,10 @@ export class Ending {
     if (!won) grow(crown.growth, crown.x, crown.y, moments.last, 0.12);
 
     const wood = { tones: won ? BARK : DRY, leaves: VINE, petals: PINK };
-    const title = carve(won ? (solo ? '¡Llegaste!' : '¡Llegaron!') : 'La bestia cayó', wood, 28, 330);
+    // Of a room where only one was left, it is said to one, also for whoever hears it.
+    const name = won ? (solo ? '¡Llegaste!' : '¡Llegaron!') : 'La bestia cayó';
+    this.box.querySelector('h2')!.textContent = name;
+    const title = carve(name, wood, 28, 330);
     if (title) grow(title, TREE.middle - title.width / 2, won ? -5 : 2, 0, 0.2);
     say('story', TREE.middle, won ? 43 : 48, 0.08, ...storyOf(telling).map((line) => el('p', '', line)));
 
@@ -213,16 +254,19 @@ export class Ending {
     grow(hamlet, VILLAGE.x - hamlet.width / 2, VILLAGE.y - GROUND, 0.22, 0.12);
     say('stays', VILLAGE.x + 24, 246, 0.7, el('b', '', 'El pueblo'), ...lines(staysOf(telling)));
 
-    this.people(telling, ended, run, { grow, say });
+    this.people(telling, run, { grow, say });
     this.sprouts(grow);
-    if (calm) return;
+    if (calm) return this.settle();
     moments.days.forEach(({ at: opens, blooms }, i) => {
       const up = SCALE[i % SCALE.length] + 12 * Math.floor(i / SCALE.length);
       this.later(opens, () => sound(blooms ? 'dayBlooms' : 'dayWithers', blooms ? up : 0));
     });
     this.later(moments.last, () => this.finish());
     // Until here a key only says that nobody wants to wait.
-    this.later(1, () => this.stop());
+    this.later(1, () => {
+      this.stop();
+      this.settle();
+    });
   }
 
   private later(from: number, what: () => void): void {
@@ -235,16 +279,10 @@ export class Ending {
     return one;
   }
 
-  private people(
-    { tale, won, solo }: Telling,
-    { roster, me }: Ended,
-    { players }: RunState,
-    { grow, say }: { grow: Grow; say: Say },
-  ): void {
+  private people({ tale, won, solo }: Telling, { players }: RunState, { grow, say }: { grow: Grow; say: Say }): void {
     const praise = praiseOf(tale),
       { iconOf, icons } = this.parts;
-    const there = roster.filter(({ id }) => players.some((one) => one.id === id));
-    there.forEach(({ id, name }, i) => {
+    this.seats = tale.players.map(({ id, gone }, i) => {
       const x = i < 2 ? 22 : 436,
         y = solo ? 318 : 298 + (i % 2) * 33,
         from = 0.72 + i * 0.05;
@@ -256,17 +294,35 @@ export class Ending {
         set(who, { w: who.width, h: who.height, after: `${from * GROWS}s` });
         this.put(who, x - who.width / 2, y + 12 - who.height);
       });
-      const taken = el('i', '');
-      const mine = players.find((one) => one.id === id)?.upgrades ?? [];
+      // Whoever has that number now may be somebody else.
+      const mine = (!gone && players.find((one) => one.id === id)?.upgrades) || [];
+      const taken = el('i', ''),
+        name = el('b', '', 'Alguien'),
+        tag = el('b', '');
       if (iconOf) taken.append(...mine.map((id) => icons.make(iconOf(id as OfferedId), 20)));
-      const title = el('b', '', `${name}${!solo && id === me ? ' (tú)' : ''}`);
-      say('who', x + 19, y - 12, from, title, taken, ...lines([praise.get(id) ?? '']));
+      say('who', x + 19, y - 12, from, el('div', '', name, tag, taken), ...lines([praise.get(id) ?? '']));
+      return { id, name, tag };
     });
+    this.others = this.put(el('div', 'others'), 8, 20);
+    this.others.role = 'status';
+  }
+
+  /** The tree is of those who played, also when they leave: whoever comes later is in the room, but not in it. */
+  private name({ roster, me }: Ended, { players }: Tale): void {
+    const played = new Set(players.flatMap(({ id, gone }) => (gone ? [] : id)));
+    for (const { id, name, tag } of this.seats) {
+      const one = played.has(id) && roster.find((one) => one.id === id);
+      if (one) name.textContent = one.name;
+      tag.textContent = !played.has(id) ? '(se fue)' : id === me && players.length > 1 ? '(tú)' : '';
+    }
+    const others = roster
+      .filter(({ id }) => !played.has(id))
+      .map(({ id, name }) => (id === me ? `${name} (tú)` : name));
+    this.others.textContent = others.length > 0 ? `También en la sala: ${others.join(', ')}` : '';
   }
 
   /** As in the menu: a bud for each thing that can be chosen, and the flower of the one that is going to be. */
   private sprouts(grow: Grow): void {
-    const active = document.activeElement;
     this.buttons = ['#go', '#leave'].map((sel, i) => {
       const on = this.box.querySelector<HTMLElement>(sel)!,
         { x, y } = BUDS[i],
@@ -276,7 +332,6 @@ export class Ending {
       grow(bud, x - bud.width / 2, y - bud.height / 2, 0.24, 0.05);
       const flower = new Living(open);
       this.put(flower.el, x - open.width / 2, y - open.height / 2);
-      if (on === active) flower.turn(true, 0.22, isCalm() ? 0 : 0.3 * GROWS);
       return { on, flower };
     });
   }

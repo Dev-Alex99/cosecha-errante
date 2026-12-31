@@ -132,6 +132,8 @@ function mapped() {
       other.see(at, at);
       other.copy(box as unknown as HTMLElement);
     },
+    /** What comes in every frame. */
+    see: (at: ReturnType<typeof where>): void => one.see(at, at),
     cross(at: ReturnType<typeof where>): boolean {
       one.see(at, at);
       return one.cross();
@@ -234,6 +236,31 @@ it('crece cuando se ha ido lo de antes, la bestia anda y florece lo que deja atr
   growAll(0.2);
   growAll(0.2);
   expect(seen(land)).toBeLessThan(whole);
+});
+
+it('si se vota otro orden mientras se mira, crece el nuevo con la bestia donde estaba, y dura lo que uno entero', () => {
+  const { box, map, beast, names } = mapped();
+  const voted = (...lands: BiomeId[]) => where({ stretch: 0, leg: Leg.Village, lands });
+  const [forest, ice, volcano] = LANDS;
+  map.cross(voted(forest, ice, volcano));
+  const [before, flowers] = box.children;
+  vi.advanceTimersByTime(5000);
+  // The same news again changes nothing.
+  map.see(voted(forest, ice, volcano));
+  expect(box.children[0]).toBe(before);
+  map.see(voted(forest, volcano, ice));
+  expect(names().map(([name]) => name)).toEqual(['Bosque', 'Volcán', 'Tierras heladas']);
+  expect([box.children[0] === before, box.children[1] === flowers, beast()]).toEqual([false, true, villageAt(0)]);
+  growAll(1);
+  expect(box.children[0].painted.at(-1)).toBeGreaterThan(1000);
+  vi.advanceTimersByTime(5000);
+  expect(box.classList.contains('show')).toBe(true);
+  vi.advanceTimersByTime(2000);
+  expect(box.classList.contains('show')).toBe(false);
+  // Once it has gone, it does not come back on its own.
+  const last = box.children[0];
+  map.see(voted(forest, ice, volcano));
+  expect(box.children[0]).toBe(last);
 });
 
 it('el pueblo del mapa es el que ha levantado el equipo', () => {

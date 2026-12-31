@@ -61,6 +61,9 @@ const pictureOf = (where: Where): Growth =>
 export class JourneyMap {
   private growing: Living[] = [];
   private timer = 0;
+  /** What is seen in it: those lands, and the beast there. */
+  private lands: readonly BiomeId[] = [];
+  private at = 0;
   private readonly where: Where = { lands: [], stretch: 0, village: RUINS, leg: Leg.Road, part: 0 };
   private readonly beast = document.createElement('u');
   private readonly box: HTMLElement;
@@ -83,6 +86,25 @@ export class JourneyMap {
     where.stretch = phase === Phase.Won ? journey.lands.length : journey.stretch;
     where.leg = leg;
     where.part = leg === Leg.Road ? progress : 1;
+    if (this.isOut && where.lands !== this.lands) this.again();
+  }
+  /** The team has voted for another order while they look at it. */
+  private again(): void {
+    const { where, lands } = this;
+    this.lands = where.lands;
+    if (lands.every((land, i) => land === where.lands[i])) return;
+    adorn(() => {
+      const map = new Living(pictureOf(where)),
+        [, flowers] = this.growing;
+      this.growing = [map, flowers];
+      this.put(where, this.at, [map.el, flowers.el]);
+      this.leaveIn(LASTS - AFTER);
+      map.sprout(GROWS);
+    });
+  }
+  private leaveIn(seconds: number): void {
+    clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => this.hide(), seconds * 1000);
   }
 
   /** The same in another place, whole: with the game stopped nothing grows. */
@@ -118,7 +140,7 @@ export class JourneyMap {
         const [map, flowers] = [pictureOf(where), walked(to, from)].map((growth) => new Living(growth));
         this.growing = [map, flowers];
         this.put(where, to, [map.el, flowers.el]);
-        this.timer = window.setTimeout(() => this.hide(), LASTS * 1000);
+        this.leaveIn(LASTS);
         map.sprout(GROWS, AFTER);
         flowers.sprout(WALK, AFTER + SETS_OFF);
         if (!isCalm())
@@ -150,6 +172,8 @@ export class JourneyMap {
   private put(where: Where, at: number, pictures: readonly HTMLCanvasElement[]): void {
     this.beast.style.setProperty('--at', String(Math.round(at)));
     this.box.replaceChildren(...pictures, this.beast, namesOf(where.lands, isStop(where) ? -1 : where.stretch));
+    this.lands = where.lands;
+    this.at = at;
     this.box.classList.add('show');
   }
 }

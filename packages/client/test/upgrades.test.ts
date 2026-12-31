@@ -43,6 +43,7 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   since: 1,
   biome: Biome.Forest,
   lands: [],
+  roads: [],
   ahead: null,
   leader: 0,
   sap,
@@ -55,8 +56,8 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   village: RUINS,
   tale: null,
   players: [
-    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, ready: false, kills: null },
-    { id: 1, upgrades, offer, vote: null, ready: false, kills: null },
+    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, road: null, ready: false, kills: null },
+    { id: 1, upgrades, offer, vote: null, road: null, ready: false, kills: null },
   ],
 });
 
@@ -164,6 +165,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       since: 1,
       biome: Biome.Forest,
       lands: [],
+      roads: [],
       ahead: null,
       leader: 0,
       sap: 5,
@@ -180,6 +182,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
         upgrades: OFFERED.slice(0, count),
         offer: [],
         vote: null,
+        road: null,
         ready: false,
         kills: null,
       })),

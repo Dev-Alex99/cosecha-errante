@@ -1,5 +1,5 @@
 import { isDifficulty } from './config.ts';
-import { isBoon, isUpgrade } from './content/index.ts';
+import { isBiome, isBoon, isUpgrade } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { INPUT_BYTES, PROTOCOL_VERSION, type ClientMessage, type GameCommand } from './protocol.ts';
 
@@ -15,6 +15,7 @@ const GAME_COMMANDS: {
   difficulty: ({ difficulty }) => (isDifficulty(difficulty) ? { t: 'difficulty', difficulty } : null),
   upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
   boon: ({ boon }) => (isBoon(boon) ? { t: 'boon', boon } : null),
+  road: ({ road }) => (isBiome(road) ? { t: 'road', road } : null),
   ready: ({ ready }) => (typeof ready === 'boolean' ? { t: 'ready', ready } : null),
 };
 

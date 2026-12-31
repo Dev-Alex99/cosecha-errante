@@ -30,7 +30,7 @@ import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import type { Journey, JourneyMap } from './growth/map.ts';
 import { SETS_OUT } from './known.ts';
 import type { Title } from './growth/title.ts';
-import { councilText, type Council } from './council.ts';
+import { councilText, crossroadsText, type Council, type Crossroads } from './council.ts';
 import { readyText } from './doors.ts';
 import { Icons } from './icons.ts';
 import { $, mark } from './page.ts';
@@ -127,7 +127,10 @@ export class Hud {
   private ahead = false;
   private dawns = false;
   private ate = 0;
+  /** What the corner of what is agreed is about. */
+  private about: 'shell' | 'road' | null = null;
   private council: Council | null = null;
+  private crossroads: Crossroads | null = null;
   /** The picture of each upgrade, once it has arrived (parts/choices.ts). */
   iconOf: ((id: OfferedId) => ClipName) | null = null;
   /** Those for whom the beast can leave the village. */
@@ -309,7 +312,8 @@ export class Hud {
       if (v && before === false) mark('full', $('#store'));
     });
     this.set('stock', `${s.stock.join()}/${barn}/${iced.join()}`, () => this.limbs.beads.set(s.stock, barn, iced));
-    this.text('#council', councilText(s, this.council, this.isNext));
+    const { council, crossroads, isNext } = this;
+    this.text('#council', crossroads ? crossroadsText(crossroads, isNext) : councilText(s, council, isNext));
     this.text('#ready', isThere ? readyText(this.ready.has(me), this.ready.size, there, this.council !== null) : '');
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {
@@ -326,18 +330,21 @@ export class Hud {
   }
 
   /**
-   * What the team chooses for the shell, and what this player has said. Null if there is nothing to choose. `next`: whether
-   * the key is for it.
+   * What the team chooses for the shell and, after it, where to go from the village, with what this player has said. Null
+   * if there is nothing to choose. `next`: what the key is for.
    */
-  shell(council: Council | null, next = true): void {
-    const before = this.council;
-    this.isNext = next;
+  agree(council: Council | null, crossroads: Crossroads | null, next: string | null = null): void {
+    const about = council ? 'shell' : crossroads ? 'road' : null,
+      said = council ?? crossroads;
+    this.isNext = next === about;
     this.council = council;
-    $('#council').hidden = !council;
-    this.set('voted', !council || council.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
+    this.crossroads = council ? null : crossroads;
+    $('#council').hidden = !said;
+    this.set('voted', !said || said.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
     this.veil.stale = true;
     // The banner says that the day starts: here it only calls whoever looks at the corner.
-    if (council && !before) mark('offer', $('#council'));
+    if (about !== null && about !== this.about) mark('offer', $('#council'));
+    this.about = about;
   }
 
   /** What the team has collected, what this player has taken, and whether something waits for them. */

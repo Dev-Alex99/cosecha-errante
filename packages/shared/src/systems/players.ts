@@ -29,6 +29,7 @@ export function createPlayer(id: number): Player {
     upgrades: [],
     offer: [],
     vote: null,
+    road: null,
     ready: false,
   };
 }

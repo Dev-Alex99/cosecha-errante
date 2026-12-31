@@ -54,3 +54,23 @@ export const GRANARY_RAISED = [
     '...........',
   ],
 ] as const satisfies readonly (readonly string[])[];
+
+/** The same of the lookout. */
+export const LOOKOUT_RAISED = [
+  [
+    '....###....',
+    '....###....',
+    '....##.....',
+    '....##.....',
+    '...#####...',
+    '...#####...',
+    '...####....',
+    '...####....',
+    '....##.....',
+    '...###.....',
+    '...####....',
+    '...####....',
+    '...#####...',
+    '.....##....',
+  ],
+] as const satisfies readonly (readonly string[])[];

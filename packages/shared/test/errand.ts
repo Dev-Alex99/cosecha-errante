@@ -10,8 +10,10 @@ import {
   paceOf,
   sec,
   wanted,
+  worksOf,
   type BuildingId,
   type CropKind,
+  type Village,
   type World,
 } from '../src/index.ts';
 import { storedFood, sum } from './larder.ts';
@@ -41,8 +43,21 @@ function spare(w: World): number {
   return units + ripens - eats / each - w.shell().barn;
 }
 
+/** Which one they work on: of those that can still be raised, the one with fewest levels, and of those the granary. */
+export function nextWork(village: Village): BuildingId {
+  let best: BuildingId = Building.Granary,
+    fewest = Infinity;
+  for (const id of Object.values(Building)) {
+    const { level } = worksOf(village, id);
+    if (level >= BUILDINGS[id].levels.length || level >= fewest) continue;
+    best = id;
+    fewest = level;
+  }
+  return best;
+}
+
 /** What it takes to a building now: of what it still needs, what there is most of. Null if there is nothing to take. */
-function parcel(w: World, id: BuildingId): CropKind | null {
+export function parcel(w: World, id: BuildingId): CropKind | null {
   const has = CROPS.map((_, crop) => (wanted(w.village, id, crop as CropKind) === 'crop' ? w.stock[crop] : 0));
   const most = Math.max(...has);
   return most > 0 ? (has.indexOf(most) as CropKind) : null;
@@ -53,13 +68,16 @@ const PARCEL = 3;
 
 /** One of the team goes to the village, when there is enough to make it worth it, and hands over all there is to spare. */
 export class Errand {
-  static readonly door = BUILDINGS[Building.Granary].at;
+  static door(w: World): { x: number; y: number } {
+    return BUILDINGS[nextWork(w.village)].at;
+  }
+
   private isOn = false;
 
   /** What whoever plays takes there now, or null if they do not go. `isClosest`: nobody else is closer to the door. */
   takes(w: World, village: Policy['village'], isClosest: boolean): CropKind | null {
     if (w.leg !== Leg.Village || village === 'never') return null;
-    const id = Building.Granary,
+    const id = nextWork(w.village),
       crop = parcel(w, id),
       extra = village === 'all' ? sum(w.stock) : spare(w);
     if (crop === null || extra < 1) this.isOn = false;

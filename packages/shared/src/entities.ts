@@ -1,4 +1,4 @@
-import type { BoonId, CropKind, EnemyKind, ShotKind, UpgradeId } from './content/ids.ts';
+import type { BiomeId, BoonId, CropKind, EnemyKind, ShotKind, UpgradeId } from './content/ids.ts';
 import type { Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
@@ -102,6 +102,8 @@ export interface Player {
   offer: UpgradeId[];
   /** Of those in `World.choice`, the one they want for the team. They can change it until it closes. */
   vote: BoonId | null;
+  /** The same at the village, of the lands that `roadsOf` gives: where they want the beast to go. */
+  road: BiomeId | null;
   /** At the village: for them, the beast can go on. */
   ready: boolean;
 }

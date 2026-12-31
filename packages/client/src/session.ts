@@ -193,6 +193,7 @@ export function openSession(menu: Menu) {
     nameOf: (id: number) => roster.find((r) => r.id === id)?.name ?? 'otro jugador',
     onTake(taken: Choice) {
       if ('boon' in taken) current?.send({ t: 'boon', ...taken });
+      else if ('road' in taken) current?.send({ t: 'road', ...taken });
       else {
         asked = taken.upgrade;
         current?.send({ t: 'upgrade', ...taken });
@@ -217,11 +218,11 @@ export function openSession(menu: Menu) {
   /** At the corner, what waits, and which one the key is for. */
   function tellChoices(waiting?: Waiting): void {
     if (!seen) return;
-    const { standing, council } = waiting ?? waitingFor(seen, me, asked, playing);
+    const { standing, council, crossroads } = waiting ?? waitingFor(seen, me, asked, playing);
     const next = cards?.next;
     // Also while what was asked for has not arrived: the picture flies to where the row is going to be.
-    hud.sap(standing, next !== 'shell');
-    hud.shell(council, next === 'shell');
+    hud.sap(standing, next !== 'shell' && next !== 'road');
+    hud.agree(council, crossroads, next);
   }
 
   const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));

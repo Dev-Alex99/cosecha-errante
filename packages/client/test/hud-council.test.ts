@@ -1,19 +1,22 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   BARN,
+  BIOMES,
   Boon,
+  Building,
   Crop,
   Deed,
   EnemyKind,
   Leg,
   MOUTH,
+  RUINS,
   Upgrade,
   World,
   decodeSnapshot,
   encodeSnapshot,
   runState,
 } from '@ce/shared';
-import { councilOf } from '../src/council.ts';
+import { waitingFor } from '../src/choices.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { feedingText } from '../src/feeding.ts';
 import { hudOn } from './interface.ts';
@@ -84,7 +87,8 @@ function table() {
   w.addPlayer(0);
   w.start();
   const see = (): void => {
-    hud.shell(councilOf(runState(w, 0), 0));
+    const { council, crossroads } = waitingFor(runState(w, 0), 0, null, true);
+    hud.agree(council, crossroads, council ? 'shell' : crossroads ? 'road' : null);
     hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false, w.shell().barn);
   };
   return { hud, w, see };
@@ -110,6 +114,34 @@ it('mientras el equipo elige para el caparazón, llama una vez y dice cuánto qu
   w.choice = [];
   see();
   expect(line()).toEqual([true, '', false]);
+});
+
+it('en el pueblo con mirador llama para decir adónde va la bestia, después de elegir para el caparazón', () => {
+  const { w, see } = table();
+  const line = (): [string, boolean] => [at('#council').textContent, at('#council').classes.has('waits')];
+  w.addPlayer(1);
+  w.leg = Leg.Village;
+  w.village = { ...RUINS, works: { [Building.Lookout]: { level: 1, given: [], relic: false } } };
+  w.choice = [Boon.DeepBarn, Boon.Well];
+  const [next, other] = runState(w, 0).roads;
+  see();
+  expect(line()).toEqual(['Q · Mejora el caparazón · 25 s', true]);
+  heard.length = 0;
+  w.choice = [];
+  see();
+  see();
+  expect(line()).toEqual(['Q · Elige adónde va la bestia', true]);
+  expect(heard.filter((cue) => cue === 'offer')).toHaveLength(1);
+  w.pointTo(0, other);
+  see();
+  expect(line()).toEqual([`Q · Próxima tierra: ${BIOMES[other].name}`, false]);
+  // The other one wants the first: with one for each, what was next.
+  w.pointTo(1, next);
+  see();
+  expect(line()).toEqual([`Q · Pides ${BIOMES[other].name} · Próxima tierra: ${BIOMES[next].name}`, false]);
+  w.leg = Leg.Road;
+  see();
+  expect(at('#council').hidden).toBe(true);
 });
 
 it('los huecos que gana el almacén salen en otra fila, y otra partida empieza con los de siempre', () => {

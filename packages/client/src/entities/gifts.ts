@@ -1,4 +1,5 @@
-import { Boon, Upgrade, type BoonId, type UpgradeId } from '@ce/shared';
+import { Biome, Boon, Upgrade, type BiomeId, type BoonId, type UpgradeId } from '@ce/shared';
+import type { ClipName } from '../art/atlas.ts';
 import { compost } from './boons/compost.ts';
 import { deepBarn } from './boons/deep-barn.ts';
 import { extraBed } from './boons/extra-bed.ts';
@@ -34,4 +35,11 @@ export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {
   [Boon.StrongRoots]: strongRoots,
   [Boon.Compost]: compost,
   [Boon.Well]: well,
+};
+
+/** Of each land, when the team says where to go from the village. */
+export const ROAD_ICONS: Readonly<Record<BiomeId, ClipName>> = {
+  [Biome.Forest]: 'road.forest',
+  [Biome.Volcano]: 'road.volcano',
+  [Biome.Ice]: 'road.ice',
 };

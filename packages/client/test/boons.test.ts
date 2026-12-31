@@ -4,12 +4,15 @@ import {
   BOONS,
   Boon,
   Btn,
+  Building,
   DAY_TICKS,
   Deed,
   Ev,
   LANTERNS,
   LANTERN_REACH,
+  Leg,
   PLOTS,
+  RUINS,
   SAP,
   Stage,
   TICK_RATE,
@@ -25,7 +28,7 @@ import {
   type RunState,
 } from '@ce/shared';
 import { waitingFor, type Waiting } from '../src/choices.ts';
-import { councilOf, councilText } from '../src/council.ts';
+import { councilOf, councilText, crossroadsOf } from '../src/council.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { BOON_CARDS } from '../src/entities/gifts.ts';
 import { EXTRA_BED_NEWS } from '../src/entities/land.ts';
@@ -219,6 +222,7 @@ describe('con savia y caparazón a la vez', () => {
     return handsOf(run, 0, {
       standing: { sap: 0, waiting: 0, taken: [], offer },
       council: voting ? councilOf(run, 0) : null,
+      crossroads: crossroadsOf(run, 0),
     });
   };
   const keys = (...of: Parameters<typeof hands>): string[] => hands(...of).map(({ key }) => key);
@@ -231,6 +235,44 @@ describe('con savia y caparazón a la vez', () => {
     expect(keys([])).toEqual(['shell']);
     expect(keys([HeavyPulp], false)).toEqual(['own']);
     expect(keys([], false)).toEqual([]);
+  });
+
+  it('adónde va la bestia va después de lo que es solo suyo, y se ve quién pide cada tierra', () => {
+    const w = new World(1);
+    for (let id = 0; id < 4; id++) w.addPlayer(id);
+    Object.assign(w, { leg: Leg.Village, choice: [DeepBarn, Well] });
+    w.village = { ...RUINS, works: { [Building.Lookout]: { level: 1, given: [], relic: false } } };
+    w.players.get(0)!.offer = [Upgrade.HeavyPulp];
+    w.sap = SAP.opens[0];
+    const hand = (): ReturnType<typeof handsOf> => {
+      const run = runState(w, 0);
+      return handsOf(run, 0, waitingFor(run, 0, null, true));
+    };
+    const order = (): string[] => hand().map(({ key }) => key);
+    expect(order()).toEqual(['shell', 'own', 'road']);
+    const [next, other] = runState(w, 0).roads;
+    [other, next, other].forEach((road, id) => w.pointTo(id, road));
+    expect(order()).toEqual(['shell', 'own', 'road']);
+    w.players.get(0)!.vote = Well;
+    expect(order()).toEqual(['own', 'shell', 'road']);
+    w.choice = [];
+    const roads = hand().at(-1)!;
+    expect([roads.title, roads.cards.map(({ id, votes }) => [id, votes])]).toEqual([
+      'La próxima tierra',
+      [
+        [{ road: next }, [1]],
+        [{ road: other }, [0, 2]],
+      ],
+    ]);
+    // Each one says how it is there.
+    expect(roads.cards.map(({ text }) => text)).toContain('Las plantas crecen deprisa y maduran de más enseguida');
+    for (const id of [1, 2, 3]) w.removePlayer(id);
+    expect(
+      hand()
+        .at(-1)!
+        .cards.map(({ votes }) => votes),
+    ).toEqual([[], []]);
+    expect(waitingFor(runState(w, 0), 0, null, false).crossroads).toBeNull();
   });
 
   it('cuando acaba la partida ya no espera nada, aunque se quedara a medias', () => {

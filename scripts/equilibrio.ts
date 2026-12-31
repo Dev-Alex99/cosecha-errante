@@ -39,7 +39,8 @@ import { extractBots, warnings } from './equilibrio/versions.ts';
 const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
-                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--etapas 1|2|3]
+                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--mirador 0|1]
+                     [--etapas 1|2|3]
      pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
@@ -50,7 +51,7 @@ Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y tod
 --semilla juega otras partidas: confirma con otra el conjunto que elijas, porque el mejor de muchos también tuvo suerte.
 --bioma juega el viaje entero en uno, y no mira las bandas, que son del viaje de siempre: el bosque y luego los otros, en
 el orden que da la semilla (sorteo).
---granero empieza cada viaje con esos niveles en el granero del pueblo, y tampoco mira las bandas.
+--granero y --mirador empiezan cada viaje con esos niveles en el pueblo, y tampoco miran las bandas.
 --etapas acaba cada partida al salir de esa etapa. Las bandas solo juzgan la primera: con 1 se mira lo mismo en la cuarta
 parte del tiempo, y no se enseña lo del resto del viaje.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
@@ -77,6 +78,7 @@ interface Options extends Settings {
   route: Route;
   granary: number;
   stretches: number;
+  lookout: number;
   hash: string | undefined;
   against: string | undefined;
   variants: Variant[];
@@ -94,6 +96,7 @@ async function read(): Promise<Options> {
       bioma: { type: 'string' },
       granero: { type: 'string', default: '0' },
       etapas: { type: 'string', default: String(STRETCHES) },
+      mirador: { type: 'string', default: '0' },
       hash: { type: 'string' },
       contra: { type: 'string' },
       semilla: { type: 'string', default: '0' },
@@ -141,6 +144,7 @@ async function read(): Promise<Options> {
     route: values.bioma === undefined ? ROUTE : ROUTES[values.bioma],
     granary: whole(values.granero, 0, BUILDINGS[Building.Granary].levels.length, '--granero'),
     stretches: whole(values.etapas, 1, STRETCHES, '--etapas'),
+    lookout: whole(values.mirador, 0, BUILDINGS[Building.Lookout].levels.length, '--mirador'),
     hash: values.hash,
     against: values.contra,
     seed: whole(values.semilla, 0, 1000, '--semilla'),
@@ -206,7 +210,7 @@ async function run(options: Options): Promise<boolean> {
     return true;
   }
   // What they say is of the journeys that people make.
-  const bands = options.route === ROUTE && options.granary === 0 ? BANDS[options.difficulty] : {};
+  const bands = options.route === ROUTE && options.granary + options.lookout === 0 ? BANDS[options.difficulty] : {};
   const before = options.against === undefined ? null : await playBefore(options.against, options);
   const teams = await playAll(options);
   if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');

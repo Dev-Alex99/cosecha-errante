@@ -386,8 +386,8 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
     game.updateRun({
       ...runState(new World(1), 0),
       players: [
-        { id: 1, upgrades: other as never, offer: [], vote: null, ready: false, kills: null },
-        { id: 0, upgrades: mine as never, offer: [], vote: null, ready: false, kills: null },
+        { id: 1, upgrades: other as never, offer: [], vote: null, road: null, ready: false, kills: null },
+        { id: 0, upgrades: mine as never, offer: [], vote: null, road: null, ready: false, kills: null },
       ],
     });
   run([], [Upgrade.Trial]);

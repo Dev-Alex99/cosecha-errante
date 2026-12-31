@@ -12,6 +12,7 @@ import {
   TICK_RATE,
   World,
   encodeSnapshot,
+  type BiomeId,
   type BoonId,
   type Player,
   type PlayerInput,
@@ -20,10 +21,11 @@ import {
   type UpgradeId,
   sec,
 } from '../src/index.ts';
+import { roadsOf } from '../src/systems/stretches.ts';
 import { StateHash } from '../src/hash.ts';
 import { Beginners, botInput } from './bot.ts';
 import { ADAPTIVE, STRATEGIES, type Strategy, type StrategyName } from './strategies.ts';
-import { Team } from './strategist.ts';
+import { Team } from './team.ts';
 import { seeded } from './random.ts';
 import { measure, type Usage } from './usage.ts';
 
@@ -53,10 +55,11 @@ export function playRun(
   act = true,
   difficulty: Difficulty = Difficulty.Normal,
   route: Route = ROUTE,
-  /** Levels that the granary already has. */
+  /** Levels that the granary and the lookout already have. */
   granary = 0,
   /** The game ends when the beast sets off after that many. */
   stretches = STRETCHES,
+  lookout = 0,
 ): RunResult {
   // It never sends anything: nobody is listening, and it is a fourth of the time.
   const host = new GameHost(Infinity, () => seed);
@@ -64,10 +67,9 @@ export function playRun(
   host.world = new World(seed);
   host.world.setDifficulty(difficulty);
   host.world.setRoute(route);
-  host.world.setVillage({
-    ...RUINS,
-    works: granary > 0 ? { [Building.Granary]: { level: granary, given: [], relic: false } } : {},
-  });
+  const built = Object.entries({ [Building.Granary]: granary, [Building.Lookout]: lookout });
+  const works = built.filter(([, level]) => level > 0).map(([id, level]) => [id, { level, given: [], relic: false }]);
+  host.world.setVillage({ ...RUINS, works: Object.fromEntries(works) });
   for (let i = 0; i < players; i++) host.join();
   host.command(0, { t: 'start' });
   const w = host.world;
@@ -87,6 +89,8 @@ export function playRun(
         const upgrade = p.offer.length > 0 ? bots.upgrade(w, p) : null;
         if (upgrade !== null) host.command(p.id, { t: 'upgrade', upgrade });
         if (w.leg === Leg.Village && !p.ready && strategy.hurries) host.command(p.id, { t: 'ready', ready: true });
+        const roads = p.road === null ? roadsOf(w) : [];
+        if (roads.length > 0) host.command(p.id, { t: 'road', road: bots.road(w, roads) });
         if (w.choice.length > 0 && p.vote === null) host.command(p.id, { t: 'boon', boon: bots.boon(w) });
       }
     host.step();
@@ -121,6 +125,8 @@ interface Bots {
   upgrade(w: World, p: Player): UpgradeId | null;
   /** What they want for the shell, out of what there is to choose. */
   boon(w: World): BoonId;
+  /** Where they want to go from the village, out of where they can. */
+  road(w: World, roads: readonly BiomeId[]): BiomeId;
 }
 
 function playersOf(strategy: Strategy, seed: number): Bots {
@@ -132,6 +138,7 @@ function playersOf(strategy: Strategy, seed: number): Bots {
     // They have no plan: any of them.
     upgrade: (_, { offer }) => offer[Math.floor(any() * offer.length)],
     boon: ({ choice }) => choice[Math.floor(any() * choice.length)],
+    road: (_, roads) => roads[Math.floor(any() * roads.length)],
   };
 }
 

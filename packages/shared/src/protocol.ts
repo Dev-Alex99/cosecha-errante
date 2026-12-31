@@ -8,6 +8,7 @@ import {
   EnemyKind,
   Shot,
   Upgrade,
+  type BiomeId,
   type BoonId,
   type UpgradeId,
 } from './content/index.ts';
@@ -54,6 +55,8 @@ export type GameCommand =
   | { t: 'upgrade'; upgrade: UpgradeId }
   /** For what the whole team gets at dawn. */
   | { t: 'boon'; boon: BoonId }
+  /** At the village, with a lookout: where the beast goes from there. */
+  | { t: 'road'; road: BiomeId }
   /** At the village: whether the beast can go on. It leaves when enough of them say so. */
   | { t: 'ready'; ready: boolean };
 

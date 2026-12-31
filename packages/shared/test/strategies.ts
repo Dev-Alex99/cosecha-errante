@@ -1,4 +1,4 @@
-import { Boon, Crop, type BoonId, type CropKind, type UpgradeDef } from '../src/index.ts';
+import { Biome, Boon, Crop, type BiomeId, type BoonId, type CropKind, type UpgradeDef } from '../src/index.ts';
 
 /** What a team does with the two decisions of the game, and what it leaves undone. */
 export interface Policy {
@@ -49,6 +49,8 @@ export interface Policy {
    * else, or not even the relic.
    */
   village: 'spare' | 'all' | 'never';
+  /** Where it wants to go from there, if the lookout lets them say: what suits what they have, or always the same place. */
+  road: 'adapt' | BiomeId;
   /** Goes on as soon as the beast has lain down beside it. */
   hurries: boolean;
 }
@@ -89,6 +91,7 @@ export const ADAPTIVE: Policy = {
   upgrades: 'adapt',
   boon: 'adapt',
   village: 'spare',
+  road: 'adapt',
   hurries: false,
 };
 
@@ -124,6 +127,8 @@ export const STRATEGIES = {
   siempreRaices: { boon: Boon.StrongRoots },
   siempreAbono: { boon: Boon.Compost },
   siemprePozo: { boon: Boon.Well },
+  siempreVolcan: { road: Biome.Volcano },
+  siempreHielo: { road: Biome.Ice },
   todoAlPueblo: { village: 'all' },
   sinPueblo: { village: 'never' },
   sinParada: { village: 'never', hurries: true },

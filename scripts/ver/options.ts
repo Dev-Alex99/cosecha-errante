@@ -162,6 +162,9 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   granero: 'captura interactuar rafaga:16:60 captura',
   // One thing after another, while the neighbours hammer. Then the walls that are already there.
   obra: 'captura interactuar rafaga:16:80 interactuar esperar:500 interactuar esperar:500 usar:2 interactuar rafaga:16:120 captura',
+  // The relic and the pumpkin: the tower goes up, and there is something new to say.
+  mirador: 'captura interactuar esperar:500 usar:3 interactuar rafaga:16:120:todo captura',
+  'rumbo-4': 'captura mejoras esperar:600 captura elegir:1 rafaga:8:90:todo captura mejoras esperar:600 captura',
   'pueblo-en-pie': 'captura rafaga:12:300:todo captura',
   partida: 'captura esperar:3500 rafaga:24:200:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',

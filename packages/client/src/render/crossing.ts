@@ -89,7 +89,8 @@ export class Crossing {
     return this.left <= 0 ? most : Math.min(most, ((this.border + end) * gone) / (this.left + gone));
   }
 
-  private settle(place: Place): boolean {
+  /** There is only that one, without having gone into it. */
+  settle(place: Place): boolean {
     this.behind = this.ahead = place;
     this.border = NOWHERE;
     return true;

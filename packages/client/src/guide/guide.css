@@ -105,3 +105,7 @@
     animation: none;
   }
 }
+/* Nor is this left halfway under the pause: see growth/pages.css. */
+#hud:has(~ :is(#pause, #volume).grown) #lesson {
+  visibility: hidden;
+}

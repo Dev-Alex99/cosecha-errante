@@ -11,11 +11,12 @@ Esta guía dice **cómo debe sonar**. Cómo se añade un sonido está en [AGENTS
 | Parásitos | Chasquidos, quitina y zumbido |
 | Plantas despiertas | Fibra que se rompe y arcos de cuerda que gimen |
 | Planta que va a despertar | Una llamada propia de cada cultivo y, en los últimos 4,1 s, la tierra que late, con dos cuerdas que no afinan y suben. Al salvarla, las mismas cuerdas resuelven en re mayor |
+| Reina del nido | Una coraza que chasquea, papel que se rasga y una garganta de dos cuerdas que nunca afinan |
 | Bestia | Bisontes de Yellowstone, bajados de tono, con contrabajo |
 | Interfaz y momentos | Madera y lira, en la tonalidad de la música |
 | Música | Re mayor o si menor, 80 pulsos por minuto, 16 compases (48 s). `calm`: lira, banjo, contrabajo y violonchelo. `combat`: tambores, violonchelo cortado y tuba |
 
-De noche, `combat` y los grillos **sustituyen** a `calm` y al prado; no se suman. La música cambia en el pulso siguiente (0,75 s), en 1,5 s al anochecer y en 3 s al amanecer.
+De noche, `combat` y los grillos **sustituyen** a `calm` y al prado; no se suman. Con la Reina arriba, los grillos se callan; mientras está debajo del caparazón, `combat` se oye apagada, a través de él. La música cambia en el pulso siguiente (0,75 s), en 1,5 s al anochecer y en 3 s al amanecer.
 
 ## Niveles
 
@@ -60,7 +61,7 @@ Los números viven en `sound/mixer.ts` y `sound/voices.ts`.
 2. Dura exactamente lo que dura su estado en la simulación, y acaba con el golpe.
 3. Empieza de golpe: antes de 30 ms ya se oye.
 4. Tiene cuerpo por encima de 450 Hz, o un móvil no lo reproduce.
-5. `pnpm sonidos avisos` termina con 0. Juega nueve peleas, siete de ellas con 48 enemigos, y pide que cada aviso contra quien escucha supere en 6 dB a todo lo demás en al menos dos tercios de octava. **Ejecútalo también al cambiar niveles o reglas de mezcla:** `verify` solo comprueba una pelea fija.
+5. `pnpm sonidos avisos` termina con 0. Juega diez peleas, una contra la Reina, siete de ellas con 48 enemigos, y pide que cada aviso contra quien escucha supere en 6 dB a todo lo demás en al menos dos tercios de octava. **Ejecútalo también al cambiar niveles o reglas de mezcla:** `verify` solo comprueba una pelea fija.
 
 ## Descarga y memoria
 

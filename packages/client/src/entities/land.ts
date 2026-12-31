@@ -1,4 +1,4 @@
-import { LANTERNS } from '@ce/shared';
+import { LANTERNS, PLOTS } from '@ce/shared';
 import type { ClipName, StartClip } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
@@ -52,6 +52,17 @@ export const FLOWERS = [
   [play('bloom.pink'), play('bloom.pinkSway')],
   [play('bloom.gold'), play('bloom.goldSway')],
 ] as const satisfies readonly (readonly [opening: Clip, open: Clip])[];
+/**
+ * The forest that comes back with the last Queen, in ticks from the false dawn: when it starts to come out of the heart,
+ * with the light already on the shell, how long it takes to get to the furthest plot, and how long each plant is a sprout.
+ */
+export const FOREST = { from: 30, lasts: 34, sprouts: 14 };
+const FAR = PLOTS.map(({ x, y }) => Math.hypot(x, y)),
+  NEAREST = Math.min(...FAR),
+  FURTHEST = Math.max(...FAR);
+/** When it gets to that plot. */
+export const forestAt = (plot: number): number =>
+  FOREST.from + ((FAR[plot] - NEAREST) / (FURTHEST - NEAREST)) * FOREST.lasts;
 /** Over each plant that is growing meanwhile. */
 export const VIGOR = play('bloom.vigor');
 

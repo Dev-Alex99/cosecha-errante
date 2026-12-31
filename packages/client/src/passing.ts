@@ -16,7 +16,7 @@ import { UNSEEN, change, type Change } from './changes.ts';
 import type { BossWords } from './entities/card.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import { FALSE_DAWN, type News } from './entities/pass.ts';
-import { PASS_NEWS, assaultText, climbers, pass, passedBetween, sideOf } from './entities/passing.ts';
+import { PASS_NEWS, assaultText, climbers, pass, passedBetween, sideOf, sproutsBetween } from './entities/passing.ts';
 
 // What no event tells of a pass, of its last night and of its boss, as changes.ts does with the rest. It arrives with its
 // own part of the code (parts/pass.ts), and until then nothing is said of it.
@@ -79,6 +79,7 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
   }
   if (a.leg === Leg.LastNight && b.leg === Leg.Return)
     all.push({ ...change({ ...pass.darkens, after: FALSE_DAWN.until * TICK_RATE }), news: PASS_NEWS.shut });
+  all.push(...sproutsBetween(a, b));
   const coming = b.events.filter(({ type }) => type === Ev.Assault),
     boss = bossOf(b),
     fronts = coming.filter(({ a: kind }) => kind !== boss?.kind),

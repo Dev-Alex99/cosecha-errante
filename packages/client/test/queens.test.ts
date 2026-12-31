@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BEAST,
   Biome,
+  Crop,
   ENEMIES,
   EnemyKind,
   Ev,
@@ -11,6 +12,7 @@ import {
   NIGHT_TICKS,
   STRETCHES,
   Shot,
+  Stage,
   TICK_RATE,
   World,
   decodeSnapshot,
@@ -27,6 +29,7 @@ import { PACKS, type PackName } from '../src/art/drawing.ts';
 import { lengthOf } from '../src/art/timeline.ts';
 import { OF_EACH_BOSS } from '../src/coming.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
+import { FOREST } from '../src/entities/land.ts';
 import { FALSE_DAWN } from '../src/entities/pass.ts';
 import { PASS_NEWS, pass } from '../src/entities/passing.ts';
 import { laneOf, victimOf } from '../src/entities/victim.ts';
@@ -270,6 +273,23 @@ describe('el falso amanecer', () => {
     // When she only goes to the other side it is said where from.
     const back = passing(comes, comes, where).flatMap((one) => (one.news ? [one.news[0]] : []));
     expect(back).toEqual(['¡Vuelve la Reina por la derecha!']);
+  });
+
+  it('el bosque sale del corazón, y cada bancal vacío brota cuando le llega', () => {
+    const before = see({ ...night }, (w) => Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn }));
+    const after = see({ leg: Leg.Return, clock: 0 }, (w) => {
+      for (const plot of w.plots) Object.assign(plot, { stage: Stage.Growing, crop: Crop.Chili });
+      w.plots[0].stage = Stage.Ripe;
+    });
+    const heard = passing(before, after, where).filter(({ act }) => act.sound === 'plant');
+    expect(heard).toHaveLength(after.plots.length - 1);
+    const waits = heard.toSorted((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)).map(({ act }) => act.after!);
+    expect(waits).toEqual(waits.toSorted((a, b) => a - b));
+    expect(new Set(waits).size).toBeGreaterThan(2);
+    // All of it with the light on, and before she comes.
+    expect(waits[0]).toBeGreaterThanOrEqual(FOREST.from);
+    expect(waits.at(-1)! + FOREST.sprouts).toBeLessThan(sec(FALSE_DAWN.until));
+    expect(passing(after, after, where).filter(({ act }) => act.sound === 'plant')).toEqual([]);
   });
 
   it('esa luz quema a quien queda', () => {

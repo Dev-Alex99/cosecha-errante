@@ -1,10 +1,20 @@
 import type { Sprite } from 'pixi.js';
-import { BED_PLOTS, PLOTS, PLOTS_OPEN, Stage, TICK_RATE, type PickupView, type PlotView } from '@ce/shared';
+import {
+  BED_PLOTS,
+  PLOTS,
+  PLOTS_OPEN,
+  Stage,
+  TICK_RATE,
+  Leg,
+  type PickupView,
+  type PlotView,
+  type Snapshot,
+} from '@ce/shared';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
 import { ICE, ICE_LIGHT } from '../entities/ice.ts';
-import { BED, BED_EVERY, RICH, SOIL, VIGOR } from '../entities/land.ts';
+import { BED, BED_EVERY, FOREST, forestAt, RICH, SOIL, VIGOR } from '../entities/land.ts';
 import { ticksLeft } from '../entities/waking.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -52,6 +62,10 @@ export class Farm {
   private readonly ices: Figure[] = [];
   private readonly iced: boolean[] = [];
   private readonly icedAt: number[] = [];
+  /** Whether there was something in each plot, and when the forest gets to those where there was not. */
+  private readonly planted: boolean[] = [];
+  private readonly sproutsAt: number[] = [];
+  private leg: Leg | undefined;
   private shown = 0;
   /** The paths to the beds that open with the team, what comes up around them and how the earth of each plot breaks. */
   private readonly trails: Sprite[];
@@ -196,11 +210,25 @@ export class Farm {
     rich.depth = y + 6;
   }
 
+  /** With the false dawn everything grows at once, but it is seen to come out from the heart. */
+  private noteForest({ leg }: Snapshot, plots: readonly PlotView[]): void {
+    if (this.leg === leg) return;
+    const comes = this.leg === Leg.LastNight && leg === Leg.Return;
+    this.leg = leg;
+    for (let i = 0; i < PLOTS.length; i++)
+      this.sproutsAt[i] =
+        comes && !this.planted[i] && i < plots.length && plots[i].stage === Stage.Growing
+          ? this.scene.time + forestAt(i) / TICK_RATE
+          : -Infinity;
+  }
+
   drawPlots(f: FrameData): void {
     const { plots, hintPlot } = f,
-      { content } = arrived(f) ? f.b : f.a;
+      now = arrived(f) ? f.b : f.a,
+      { content } = now;
     const { assets, lights, time, calm } = this.scene;
     this.stance.time = time;
+    this.noteForest(now, plots);
     this.drawBeds(plots.length);
     this.waking?.draw(f);
     for (let i = 0; i < PLOTS.length; i++) {
@@ -217,13 +245,17 @@ export class Farm {
         this.ices[i].hide();
         continue;
       }
-      const plot = plots[i];
+      const plot = plots[i],
+        // Ticks since the forest got there.
+        sprouted = (time - this.sproutsAt[i]) * TICK_RATE;
+      this.planted[i] = plot.stage !== Stage.Empty;
       this.soils[i].visible = this.isOpen(i, plot.stage === Stage.Empty);
-      this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing ? SOIL.wet : SOIL.dry);
+      this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing && sprouted >= 0 ? SOIL.wet : SOIL.dry);
       this.drawCradle(i, plot);
       this.drawRich(i, plot);
       this.drawIce(i, plot.frozen);
-      const growth = growthOf(plot);
+      const grown = sprouted < 0 ? null : growthOf(plot),
+        growth = grown === 'tall' && sprouted < FOREST.sprouts ? 'sprout' : grown;
       if (growth === null) {
         plant.hide();
         vigor.hide();

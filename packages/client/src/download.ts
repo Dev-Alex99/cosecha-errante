@@ -39,6 +39,8 @@ export class Later<T extends string> {
   private wanted: readonly T[];
   private told = false;
   private running: Promise<void> | null = null;
+  /** Those of `RETRIES`. The tests that wait for the real clock make them shorter. */
+  private rests: readonly number[] = RETRIES;
   /** There may be something to ask for before the wait is over. */
   private wake = (): void => {};
   private readonly bring: (name: T, how: Asking) => Promise<void>;
@@ -95,7 +97,7 @@ export class Later<T extends string> {
     } catch (cause) {
       console.warn(`No se pudo descargar ${name}`, cause);
       one.again = true;
-      const wait = RETRIES[one.failures++];
+      const wait = this.rests[one.failures++];
       if (wait !== undefined) {
         one.resting = true;
         setTimeout(() => {

@@ -153,17 +153,17 @@ export class Live {
   }
 
   /**
-   * Nobody waits the seconds that the game waits before it asks again for a file. Only those: with every wait shorter,
-   * the connection would take itself for lost between two snapshots.
+   * Nobody waits the seconds that the game waits before it asks again for a file. Only those: with every wait of the same
+   * length, what the game says for 8 s was gone before anybody could read it.
    */
   async hurry(): Promise<void> {
     await this.page.evaluate(
-      (retries) => {
-        const wait = window.setTimeout.bind(window);
-        window.setTimeout = ((what: () => void, ms = 0) =>
-          wait(what, retries.includes(ms) ? ms / 20 : ms)) as typeof window.setTimeout;
+      (rests) => {
+        const { view, sound } = window.__ce!;
+        for (const later of [view.later!, view.countries!.later]) later.rests = rests;
+        sound.library.later['rests'] = rests;
       },
-      RETRIES as readonly number[],
+      RETRIES.map((ms) => ms / 20),
     );
   }
 

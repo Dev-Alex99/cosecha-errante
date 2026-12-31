@@ -94,14 +94,16 @@ export class Cards<Id> {
       return button;
     });
     this.box.append(...this.buttons);
-    addEventListener('keydown', (e) => {
+    const hears = (e: KeyboardEvent): void => {
       if (e.repeat || e.ctrlKey || e.metaKey || !parts.listens()) return;
       if (isKey('upgrade', e.code)) this.turn();
       if (!isKey('pause', e.code) || this.box.hidden) return;
       // The menu of the game opens with the next one: see pause.ts.
       e.preventDefault();
       this.close();
-    });
+    };
+    // Before the menu of the game, which was listening long before this arrived.
+    addEventListener('keydown', hears, { capture: true });
   }
 
   /** The flower of each card, which can arrive after them. */

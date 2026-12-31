@@ -1,0 +1,67 @@
+import { clockText } from '../../packages/client/src/alerts.ts';
+import { ENEMY_CARDS } from '../../packages/client/src/entities/index.ts';
+import '../../packages/client/test/all-cards.ts';
+import { BOSSES, Leg, Phase, type Snapshot } from '../../packages/shared/src/index.ts';
+
+// The most that the interface can say, and whether its parts still fit. Those that run in the page use nothing from here.
+
+const longest = (texts: string[]): string => texts.reduce((a, b) => (b.length > a.length ? b : a));
+/** The longest that the clock says while a boss is up, and that is said of what one does. */
+export const OF_A_BOSS = {
+  clock: longest(
+    BOSSES.flatMap(({ kind }) =>
+      [0, 50].flatMap((food) =>
+        [0, 30].map((left) => {
+          const enemies = new Map([[1, { kind }]]);
+          const now = { phase: Phase.Playing, leg: Leg.LastNight, night: true, food, enemies } as unknown as Snapshot;
+          return clockText(now, left);
+        }),
+      ),
+    ),
+  ),
+  tip: longest(BOSSES.flatMap(({ kind }) => Object.values(ENEMY_CARDS[kind].words!.tips).flatMap((tip) => tip ?? []))),
+};
+
+/** The longest that each part can say, with a full team. */
+export const fillScreen = (store: string): void => {
+  const say = (sel: string, text: string): void => {
+    document.querySelector(sel)!.textContent = text;
+  };
+  document.querySelector('#menu')!.toggleAttribute('hidden', true);
+  document.querySelector('#hud')!.toggleAttribute('hidden', false);
+  say('#clock', '¡La bestia no camina: tiene hambre!');
+  say('#alarm', '¡10 plantas van al corazón! Acércate');
+  say('#store', store);
+  say('#hint', 'E · ¡Arrancar calabaza ya! (doble) · al suelo: no cabe');
+  const icons = Array.from({ length: 3 }, () => document.createElement('canvas'));
+  document.querySelector('#taken')!.replaceChildren(...icons);
+  say('#sapText', 'Q · Elige una mejora (3)');
+  document.querySelector('#sap')!.classList.add('waits');
+  for (const card of document.querySelectorAll('#cards button')) {
+    card.toggleAttribute('hidden', false);
+    card.querySelector('b')!.textContent = 'Pulpa pesada';
+    card.querySelector('small')!.textContent = 'Cada grano quita 12 y no 11, y abre nidos';
+  }
+  say('#council', 'Q · Pides granero más hondo · 25 s');
+  document.querySelector('#cards')!.ariaLabel = 'Para el caparazón';
+  for (const id of ['#sap', '#council', '#cards']) document.querySelector(id)!.toggleAttribute('hidden', false);
+  const team = Array.from({ length: 4 }, () => {
+    const li = document.createElement('li');
+    li.textContent = 'Maximiliano XX (reconectando)';
+    return li;
+  });
+  document.querySelector('#team')!.replaceChildren(...team);
+};
+
+export const findCollisions = (ids: string[]): string[] => {
+  const boxes = ids.map((id) => ({ id, box: document.querySelector(`#${id}`)!.getBoundingClientRect() }));
+  return boxes.flatMap(({ id, box: a }, i) => [
+    ...(a.width === 0 || a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight
+      ? [`${id} out of the window`]
+      : []),
+    ...boxes
+      .slice(i + 1)
+      .filter(({ box: b }) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+      .map((other) => `${id} over ${other.id}`),
+  ]);
+};

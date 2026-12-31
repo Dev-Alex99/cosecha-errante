@@ -20,13 +20,14 @@ const LATER = [...PACKS.slice(1), ...BIOME_PACKS];
 
 /** Files of sounds that are asked for as soon as a game starts, and those that are only for some games. */
 const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
-  RARE: readonly Occasion[] = ['boss', 'ember'];
+  RARE: readonly Occasion[] = ['boss', 'ember', 'hunger'];
 const NAMES: Readonly<Record<Occasion, string>> = {
   menu: 'menú',
   game: 'partida',
   end: 'final',
   boss: 'Reina',
   ember: 'Rescoldo',
+  hunger: 'Hambre Blanca',
   village: 'pueblo',
   day: 'día',
   night: 'noche',

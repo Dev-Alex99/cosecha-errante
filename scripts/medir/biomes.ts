@@ -244,7 +244,7 @@ async function approaches(): Promise<Map<string, number>> {
     };
     await sleep(500);
     took.set(NOTHING, await longest(() => {}));
-    for (const biome of [Biome.Forest, Biome.Volcano]) {
+    for (const biome of [Biome.Forest, Biome.Volcano, Biome.Ice]) {
       Object.assign(world, { route: biome, biome, leg: Leg.Pass });
       // The code and the drawings come at the same time, each one by its way.
       for (let idle = 0; idle < 10;) {

@@ -3,7 +3,9 @@ import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sou
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP, beast } from '../../packages/client/src/entities/beast.ts';
 import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
 import { emberSlam } from '../../packages/client/src/entities/enemies/ember-colossus.ts';
+import { freezes, lanternLit, lanternOut, thaws } from '../../packages/client/src/entities/ice.ts';
 import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
+import { hungerSlam } from '../../packages/client/src/entities/enemies/white-hunger.ts';
 import { cardOf } from '../../packages/client/src/entities/events.ts';
 import { BOON_CARDS } from '../../packages/client/src/entities/gifts.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
@@ -73,9 +75,10 @@ export function rows(): Row[] {
   for (const [name, type] of Object.entries(Ev))
     if (type !== Ev.Kill && type !== Ev.Hit && type !== Ev.Awaken && type !== Ev.Feed)
       add('Suceso', { [name]: soundOf(cardOf({ type, x: 0, y: 0, a: 0, target: 0 }), 0) });
-  // Three enemies share that of the blow on the ground, and each has its own card.
+  // Four enemies share that of the blow on the ground, and each has its own card.
   acts(ENEMIES[EnemyKind.NestQueen].name, { lands: queenSlam });
   acts(ENEMIES[EnemyKind.EmberColossus].name, { lands: emberSlam });
+  acts(ENEMIES[EnemyKind.WhiteHunger].name, { lands: hungerSlam, freezes, thaws, lanternOut, lanternLit });
   add('Planta inquieta', BEAT_SOUNDS);
   acts('Planta inquieta', { saved: SAVED, justInTime: JUST_IN_TIME });
   add('Bestia', BEAST_SOUNDS);

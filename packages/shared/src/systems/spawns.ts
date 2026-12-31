@@ -35,6 +35,7 @@ import type { Assault } from './assaults.ts';
 import { hypot } from '../hypot.ts';
 import { offerBoons } from './boons.ts';
 import { dayOfStretch, isLastStretch, isStop, waiting } from '../journey.ts';
+import { sprout } from './plots.ts';
 import { gainSap } from './sap.ts';
 import { goDown, outlive, setOff } from './stretches.ts';
 
@@ -89,6 +90,7 @@ export function stepClock(w: World, wave: Wave): void {
     clearGround(w);
     // It is still night: who the light that comes in now belongs to, nobody knows yet.
     Object.assign(w, { leg: Leg.Return, overtime: 0 });
+    sprout(w);
     w.beastHp += (BEAST.hp - w.beastHp) * LAST_NIGHT.relief;
     Object.assign(wave, { budget: 0, assault: null });
     return;

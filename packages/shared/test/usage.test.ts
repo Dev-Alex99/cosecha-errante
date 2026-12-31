@@ -280,7 +280,13 @@ describe('the strategies', () => {
   it.each<[StrategyName, string, (r: RunResult) => unknown, unknown]>([
     ['inquieta', 'waits for the restless plant', (r) => [r.harvested.ripe, r.harvested.restless > 0], [0, true]],
     ['despierta', 'only harvests from the ground', (r) => [r.harvested.ripe, r.harvested.restless], [0, 0]],
-    ['maiz', 'has no pumpkins to throw', (r) => crops(r)[Crop.Pumpkin], false],
+    // The forest that comes back with the Queen has some of everything.
+    [
+      'maiz',
+      'hardly has pumpkins to throw',
+      ({ damage: { crops } }) => crops[Crop.Pumpkin] < 0.1 * crops[Crop.Corn],
+      true,
+    ],
     ['calabaza', 'throws pumpkins', (r) => crops(r)[Crop.Pumpkin], true],
     ['adaptativa', 'uses every weapon', (r) => r.damage.sling > 0 && crops(r).every(Boolean), true],
     // What opens a nest also reaches whoever is next to it.

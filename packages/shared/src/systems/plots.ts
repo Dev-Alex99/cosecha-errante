@@ -1,4 +1,4 @@
-import { BED_PLOTS, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
+import { BED_PLOTS, LAST_NIGHT, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
 import { CROPS } from '../content/index.ts';
 import { Deed, Ev, type Player, type Plot } from '../entities.ts';
 import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
@@ -71,6 +71,19 @@ function wakeUp(w: World, i: number): void {
   plot.t = 0;
   w.spawnEnemy(CROPS[plot.crop].awakened, x, y, true);
   w.emit(Ev.Awaken, x, y, plot.crop);
+}
+
+/**
+ * The forest that the Queen brings with her: something grows in every plot, as far as it needs to be ripe when she comes.
+ * What the boss before her did to the farm is not what decides the end of the journey.
+ */
+export function sprout(w: World): void {
+  for (const plot of w.plots) {
+    if (plot.stage > Stage.Growing) continue;
+    if (plot.stage < Stage.Growing)
+      Object.assign(plot, emptyPlot(), { stage: Stage.Growing, crop: Math.floor(w.random() * CROPS.length) });
+    plot.t = Math.max(plot.t, CROPS[plot.crop].grow - LAST_NIGHT.sprouts);
+  }
 }
 
 /** The lava gets to that plot. */

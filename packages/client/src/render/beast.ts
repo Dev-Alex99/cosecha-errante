@@ -1,5 +1,5 @@
 import { Container, type Sprite, type Texture } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BEAST, Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -52,6 +52,8 @@ const WEAK = 0.3;
 /** Seconds that the flowers of its head take to open. */
 const GLADDENS = 0.5;
 /** Its flowers wait for the game to start, and with the last dawn they all open. */
+/** The forest that the Queen brings when she comes back opens the same flowers, whatever the beast has eaten. */
+const isForest = ({ phase, leg }: Snapshot): boolean => leg === Leg.Return && phase === Phase.Playing;
 const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 
 const wear = (s: Sprite, texture: Texture): void => {
@@ -222,7 +224,7 @@ export class Beast {
       runs = mood === 'run',
       content = this.fed.seen(now !== null && blossoms(now), time * TICK_RATE);
     this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));
-    this.blooms.draw(dt, content);
+    this.blooms.draw(dt, content || (now !== null && isForest(now)));
     this.drawHead(mood);
     this.drawCrown();
     this.dress();

@@ -131,8 +131,8 @@ export const NIGHT = {
   byStretch: [
     [
       [1, 1, 1, 1],
-      [1, 2, 2, 2],
-      [1.4, 4.5, 4, 4.5],
+      [1, 1.4, 1.4, 1.4],
+      [1.1, 2, 2, 2],
     ],
     [
       [1, 1, 1, 1],
@@ -236,9 +236,11 @@ export const LAST_NIGHT = {
    */
   returns: sec(3.8),
   relief: 0.5,
+  /** What takes to ripen, from that same sunrise, whatever grows in her forest: see `sprout`. */
+  sprouts: sec(6),
   beforeHer: [
-    [0.6, 0.6, 0.6, 0.6],
-    [0.6, 0.6, 0.6, 0.6],
+    [0.5, 0.5, 0.5, 0.5],
+    [0.6, 0.6, 0.6, 0.5],
   ],
 };
 

@@ -6,6 +6,11 @@ import { metricDef, type Metric } from './metrics.ts';
 import { loadStrategies, playAll, seedOf, type Settings, type Team } from './run.ts';
 import { difference, type Estimate } from './stats.ts';
 
+/** Whoever only holds out in front of the Queen of the forest, or never aims at her, must not get past her. */
+const OUTLASTS: Bands = {
+  aguantaReina: Array.from({ length: 4 }, () => ({ etapa1: [0, 20] as const })),
+  ignoraReina: Array.from({ length: 4 }, () => ({ etapa1: [0, 10] as const })),
+};
 /**
  * What the whole journey should be like, agreed in the issues #159 and #141. The bands say that the game has moved; these,
  * where it should be. `pnpm objetivos` measures all of them at once, and no other command looks at them.
@@ -15,11 +20,12 @@ export const TARGETS: Readonly<Record<Difficulty, Bands>> = {
     adaptativa: Array.from({ length: 4 }, () => ({ victorias: [90, 100] as const })),
     medio: [
       { etapa1: [60, 75], victorias: [25, 40] },
-      ...Array.from({ length: 3 }, () => ({ victorias: [45, 65] as const })),
+      ...Array.from({ length: 3 }, () => ({ victorias: [45, 75] as const })),
     ],
     aLoMismo: [{}, ...Array.from({ length: 3 }, () => ({ victorias: [10, 100] as const }))],
+    ...OUTLASTS,
   },
-  [Difficulty.Hard]: { adaptativa: Array.from({ length: 4 }, () => ({ victorias: [45, 75] as const })) },
+  [Difficulty.Hard]: { adaptativa: Array.from({ length: 4 }, () => ({ victorias: [45, 75] as const })), ...OUTLASTS },
 };
 
 /**

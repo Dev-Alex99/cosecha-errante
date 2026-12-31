@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BEAST,
+  BIOMES,
   Biome,
   Crop,
   Difficulty,
@@ -38,6 +39,11 @@ function live(w: World): void {
   w.step();
 }
 const her = (w: World): Enemy | undefined => w.enemies.find(({ kind }) => kind === EnemyKind.LastQueen);
+/** Without what has sprouted for her, which would wake up in the middle of what is being counted. */
+function clear(w: World): void {
+  for (const plot of w.plots) plot.stage = Stage.Empty;
+  w.enemies = w.enemies.filter(({ kind }) => kind === EnemyKind.LastQueen);
+}
 function back(w = ending()): { w: World; queen: Enemy } {
   while (!her(w)) live(w);
   const queen = her(w)!;
@@ -146,6 +152,7 @@ describe('quien entra o se va mientras ella está', () => {
   /** Those that have come in half a minute after that change, out of the nests that she had laid or over the edge. */
   function born(change: (w: World) => unknown, nests: number): number {
     const { w } = back(ending(Biome.Volcano, 3));
+    clear(w);
     for (let i = 0; i < nests; i++) w.spawnEnemy(EnemyKind.Nest, -120 + 60 * i, 90, true)!.brood = 6;
     change(w);
     const seen = new Set<number>();
@@ -170,6 +177,7 @@ describe('quien entra o se va mientras ella está', () => {
     const w = ending(Biome.Volcano, 3);
     leaves(w);
     back(w);
+    clear(w);
     w.setAbsent(2, false);
     for (let i = 0; i < sec(10); i++) live(w);
     expect(w.enemies.filter(({ kind }) => ![EnemyKind.LastQueen, EnemyKind.Nest].includes(kind as never))).toEqual([]);
@@ -220,8 +228,38 @@ describe('la Reina que vuelve', () => {
     expect(did.filter((state) => state !== 'run')).toEqual(['aim', 'charge', 'aim', 'charge', 'stuck']);
   });
 
+  it('hace brotar todos los bancales vacíos, y lo que nace está maduro cuando ella sube', () => {
+    const w = ending();
+    Object.assign(w.plots[0], { stage: Stage.Restless, crop: Crop.Chili, t: 5 });
+    Object.assign(w.plots[1], { stage: Stage.Growing, crop: Crop.Pumpkin, t: 1 });
+    w.plots[2].stage = Stage.Dry;
+    while (w.leg !== Leg.Return) live(w);
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Restless, crop: Crop.Chili });
+    expect(w.plots[1].crop).toBe(Crop.Pumpkin);
+    expect(w.plots.slice(1).every(({ stage }) => stage === Stage.Growing)).toBe(true);
+    expect(new Set(w.plots.map(({ crop }) => crop)).size).toBe(3);
+    back(w);
+    expect(w.plots.slice(1).filter(({ stage }) => stage === Stage.Growing)).toEqual([]);
+  });
+
+  it('trae el bosque: las plantas crecen y maduran como en él, sea cual sea el último bioma', () => {
+    const paces = (w: World): number[] => {
+      Object.assign(w, { food: 40, content: false });
+      for (const [i, stage] of [Stage.Growing, Stage.Ripe].entries())
+        Object.assign(w.plots[i], { stage, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false });
+      w.step();
+      return [w.plots[0].t, w.plots[1].t];
+    };
+    const { grow, ripe } = BIOMES[Biome.Volcano];
+    const last = ending(Biome.Volcano);
+    last.clock = 0;
+    expect(paces(last)).toEqual([1 / grow, 1 / ripe]);
+    for (const biome of [Biome.Volcano, Biome.Ice]) expect(paces(back(ending(biome)).w)).toEqual([1, 1]);
+  });
+
   it('come más allá de lo que dura una noche, pero no para siempre', () => {
     const { w, queen } = back();
+    clear(w);
     Object.assign(w, { clock: NIGHT_TICKS, overtime: 0 });
     Object.assign(queen, { x: 0, y: -40, hp: queen.maxHp });
     const bites: number[] = [];

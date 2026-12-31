@@ -60,7 +60,7 @@ export const whiteHunger: BossDef<State> = {
   takes: 0.8,
   hp: 50,
   toughness: [
-    [2.3, 1.55, 1.1, 1.36],
+    [2.9, 2.2, 1.57, 1.94],
     [1, 0.75, 0.95, 1],
   ],
   armour: 3,

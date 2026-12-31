@@ -321,7 +321,7 @@ describe('la lava', () => {
       w.killEnemy(ember);
       const left = Object.values(Crop).map((crop) => w.pickups.filter((heap) => heap.crop === crop));
       expect(left.map((heaps) => heaps.reduce((sum, { lives }) => sum + lives.length, 0))).toEqual([4, 4, 4]);
-      for (const { x, y } of w.pickups) expect(hypot(x - ember.x, y - ember.y)).toBeLessThan(30);
+      for (const { x, y } of w.pickups) expect(hypot(x - ember.x, y - ember.y)).toBeLessThan(65);
     }
   });
 

@@ -21,8 +21,8 @@ const readNotes = (): Notes => {
   }
 };
 
-const nameOf = ({ style, players, seed, restarted, route }: GameSetup): string =>
-  `${style} ${players} ${seed}${restarted ? ' again' : ''}${route === undefined ? '' : ` by ${route}`}`;
+const nameOf = ({ style, players, seed, restarted }: GameSetup): string =>
+  `${style} ${players} ${seed}${restarted ? ' again' : ''}`;
 
 /** One of each style by turns, from the end: those chosen for something that hardly ever happens go last in their list. */
 function byTurns(setups: readonly GameSetup[]): GameSetup[] {
@@ -30,7 +30,7 @@ function byTurns(setups: readonly GameSetup[]): GameSetup[] {
   return setups
     .toReversed()
     .map((setup) => {
-      const list = `${setup.style} ${setup.restarted} ${setup.route}`;
+      const list = `${setup.style} ${setup.restarted}`;
       const at = turn.get(list) ?? 0;
       turn.set(list, at + 1);
       return { setup, at };

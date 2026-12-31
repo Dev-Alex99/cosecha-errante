@@ -89,7 +89,9 @@ const DRY = 60,
 /** With a well, the whole bed is planted before it is watered, and then from the plant with the most dry ones next to it. */
 function thirst(w: World, i: number): number {
   if (w.shell().spill === 0) return DRY;
-  const near = [i - 1, i + 1].filter((j) => j >= 0 && bedOf(j) === bedOf(i));
+  const near = [...w.plots.keys()].filter(
+    (j) => j !== i && Math.abs(j - i) <= w.shell().spill && bedOf(j) === bedOf(i),
+  );
   if (near.some((j) => w.plots[j].stage === Stage.Empty)) return 2 * EMPTY;
   return DRY - 25 * near.filter((j) => w.plots[j].stage === Stage.Dry).length;
 }

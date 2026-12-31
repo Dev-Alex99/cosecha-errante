@@ -245,7 +245,7 @@ describe('una partida entera', () => {
   const stateOf = ({ clock, day, food, beastHp, distance, stock, plots, enemies }: World) =>
     structuredClone({ clock, day, food, beastHp, distance, stock, plots, enemies });
 
-  /** Bots play to the end. Ten seconds into night 2, everybody loses the connection for a while. */
+  /** Bots play to the end of the first stretch. Ten seconds into night 2, everybody loses the connection for a while. */
   function wins(players: number, awaySeconds: number | null): { won: number; reached: number } {
     let won = 0,
       reached = 0;
@@ -255,7 +255,7 @@ describe('una partida entera', () => {
       const w = host.world;
       let gone = false,
         left: object[] = [];
-      for (let seq = 1; w.phase === Phase.Playing && seq < 900 * TICK_RATE; seq++) {
+      for (let seq = 1; w.phase === Phase.Playing && w.stretch === 0 && seq < 900 * TICK_RATE; seq++) {
         if (awaySeconds !== null && !gone && w.night && w.day === 2 && w.clock === 10 * TICK_RATE) {
           gone = true;
           for (const id of w.players.keys()) host.setAbsent(id, true);
@@ -269,7 +269,7 @@ describe('una partida entera', () => {
       }
       expect(left[1]).toEqual(left[0]);
       if (gone) reached++;
-      if (w.phase === Phase.Won) won++;
+      if (w.stretch > 0) won++;
     }
     return { won, reached };
   }

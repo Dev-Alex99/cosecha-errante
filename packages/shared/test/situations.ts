@@ -4,6 +4,7 @@ import {
   BIOMES,
   BOON,
   BOONS,
+  Boon,
   BARN,
   LANTERNS,
   LANTERN_REACH,
@@ -86,6 +87,10 @@ export const SITUATIONS: readonly string[] = [
   'the Queen lives longer than a night',
   'an awakened plant next to the Queen loses life in her blow',
   'the light reaches an enemy',
+  'the beast goes over a pass, and the light reaches an enemy while the game goes on',
+  'the beast gets some of its life back when it goes over a pass',
+  'the last night of a stretch without a boss',
+  'the team chooses the same thing twice, and it is not the store',
   'the high difficulty',
   'as many enemies as the game allows',
   'a plant wakes up over the limit of enemies',
@@ -160,7 +165,7 @@ export function situationsOf(recording: Recording): Set<string> {
     return p;
   };
 
-  let { biome, content, leg, boons } = w;
+  let { biome, content, leg, boons, stretch, beastHp: life } = w;
   let votes: (number | null)[] = [];
   let assaults = 0;
   /** All the life of the Queen in the last tick, or 0. */
@@ -183,7 +188,12 @@ export function situationsOf(recording: Recording): Set<string> {
       }
     ({ biome } = w);
     if (w.boons.length > boons.length) {
-      seen.add(`the team chooses ${BOONS[w.boons.at(-1)!].name}`);
+      const chosen = w.boons.at(-1)!;
+      seen.add(`the team chooses ${BOONS[chosen].name}`);
+      saw(
+        chosen !== Boon.DeepBarn && boons.includes(chosen),
+        'the team chooses the same thing twice, and it is not the store',
+      );
       const said = votes.filter((vote) => vote !== null);
       const times = [...new Set(said)].map((id) => said.filter((vote) => vote === id).length).toSorted((a, b) => b - a);
       saw(times.length > 1 && times[0] === times[1], 'the team has nothing to agree on, and chance decides');
@@ -267,6 +277,16 @@ export function situationsOf(recording: Recording): Set<string> {
     }
     whole = queen?.maxHp ?? 0;
     saw(w.phase === Phase.Won && heard(Ev.Kill), 'the light reaches an enemy');
+    const { from, lasts } = LAST_NIGHT.sunrise;
+    const dawns = w.stretch > 0 && w.day === w.since && !w.night && w.clock > from && w.clock <= from + lasts;
+    saw(
+      playing && dawns && w.events.some((e) => e.type === Ev.Kill && enemies.some(({ hp }) => hp > 0)),
+      'the beast goes over a pass, and the light reaches an enemy while the game goes on',
+    );
+    saw(w.stretch > stretch && w.beastHp > life, 'the beast gets some of its life back when it goes over a pass');
+    ({ stretch } = w);
+    life = w.beastHp;
+    saw(leg === Leg.LastNight && BIOMES[w.biome].boss === null, 'the last night of a stretch without a boss');
     saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');
     saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');
     saw(w.enemies.length > MAX_ENEMIES, 'a plant wakes up over the limit of enemies');

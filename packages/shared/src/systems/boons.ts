@@ -1,5 +1,5 @@
 import { BED_PLOTS, BOON } from '../config.ts';
-import { BOONS, Boon, type BoonId } from '../content/index.ts';
+import { Boon, type BoonId } from '../content/index.ts';
 import type { Player } from '../entities.ts';
 import { computeShell } from '../shell.ts';
 import type { World } from '../world.ts';
@@ -7,9 +7,8 @@ import { emptyPlot } from './plots.ts';
 
 const ALL = Object.values(Boon);
 
-/** Whether choosing it once more would still change something: the store has an end. */
+/** Whether choosing it once more would still change something: it has more levels, and the store an end besides. */
 function helps(boons: readonly BoonId[], id: BoonId): boolean {
-  if (boons.includes(id) && !BOONS[id].again) return false;
   const [now, then] = [computeShell(boons), computeShell([...boons, id])];
   return (Object.keys(now) as (keyof typeof now)[]).some((name) => now[name] !== then[name]);
 }

@@ -16,7 +16,6 @@ import {
   Phase,
   Shot,
   Stage,
-  type BiomeId,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -26,6 +25,7 @@ import {
   sec,
 } from '../src/index.ts';
 import { hypot } from '../src/hypot.ts';
+import { noteStretch, type StretchUsage } from './stretch-usage.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
 export interface Usage {
@@ -75,21 +75,18 @@ export interface Usage {
   /** The same as `idle`, by night. */
   idleAtNight: number;
   together: number;
-  /** Days spent in each biome, also the one that was not over, and where the last night fell. Null if none did. */
+  /** Days spent in each biome, also the one that was not over. */
   days: number[];
-  lastNight: BiomeId | null;
-  /** Seconds the beast waited at the pass, until the last night fell or the game ended. */
-  waited: number;
-  /** What the last night was like. Null if it did not fall. */
+  /** Those that started, in order. */
+  stretches: StretchUsage[];
+  /** What the last nights were like, all together. Null if none fell. */
   finale: Finale | null;
   /** Null if she did not come. */
   hunt: Hunt | null;
 }
 
 export interface Finale {
-  /** Which night it was. */
-  night: number;
-  /** Seconds it lasted. */
+  /** Seconds they lasted. */
   seconds: number;
   /** Enemies there were at once, on average, and the most. Shut nests do not count. */
   crowd: number;
@@ -212,8 +209,7 @@ export function measure(w: World): Usage {
     idleAtNight: 0,
     together: 0,
     days: Object.values(BIOMES).map(() => 0),
-    lastNight: null,
-    waited: 0,
+    stretches: [],
     finale: null,
     hunt: null,
   };
@@ -394,8 +390,7 @@ export function measure(w: World): Usage {
     if (!playing) return;
     if (w.day !== today) usage.days[w.biome]++;
     today = w.day;
-    if (w.night) usage.lastNight = w.biome;
-    if (w.leg === Leg.Pass) usage.waited += DT;
+    noteStretch(w, usage.stretches);
 
     landed.length = 0;
     const flying = finder(w.projectiles);
@@ -444,7 +439,6 @@ export function measure(w: World): Usage {
       let there = 0;
       for (const { kind } of w.enemies) if (kind !== Nest.Nest) there++;
       const last = (usage.finale ??= {
-        night: w.day,
         seconds: 0,
         crowd: 0,
         most: 0,

@@ -12,6 +12,7 @@ import {
   DAY_TICKS,
   Difficulty,
   EnemyKind,
+  Leg,
   MOUTH,
   NIGHT_TICKS,
   PEBBLE,
@@ -19,6 +20,7 @@ import {
   PLAYER,
   PLOTS,
   RESTLESS_MULT,
+  STRETCHES,
   Stage,
   World,
   sec,
@@ -211,13 +213,13 @@ describe('what a team uses', () => {
     expect(usage.idleAtNight).toBeCloseTo(0.25, 1);
   });
 
-  it('tells in which biomes the days go by, also the one that is not over, and where the last night fell', () => {
+  it('tells in which biomes the days go by, also the one that is not over, and what each stretch was like', () => {
     const { w, usage, play } = game();
     w.route = Biome.Volcano;
-    play({}, DAY_TICKS - 1);
-    expect([usage.days, usage.lastNight]).toEqual([[1, 0, 0], null]);
-    play({});
-    expect(usage.lastNight).toBe(Biome.Forest);
+    play({}, DAY_TICKS);
+    expect(usage.days).toEqual([1, 0, 0]);
+    const forest = { biome: Biome.Forest, life: BEAST.hp, waited: 0 };
+    expect(usage.stretches).toEqual([{ ...forest, seconds: expect.closeTo(60) as number, night: null, passed: false }]);
     // Nothing happens to the beast, nor does it get there.
     const pass = (ticks: number): void => {
       for (let i = 0; i < ticks; i++) {
@@ -226,9 +228,21 @@ describe('what a team uses', () => {
       }
     };
     pass(NIGHT_TICKS);
-    expect([w.day, usage.days, usage.lastNight]).toEqual([2, [1, 1, 0], Biome.Forest]);
-    pass(DAY_TICKS);
-    expect([usage.days, usage.lastNight]).toEqual([[1, 1, 0], Biome.Volcano]);
+    expect([w.day, usage.days]).toEqual([2, [2, 0, 0]]);
+    Object.assign(w, { leg: Leg.Pass, clock: DAY_TICKS - 31 });
+    play({}, 31);
+    Object.assign(w, { clock: NIGHT_TICKS - 1, enemies: [], beastHp: 100 });
+    play({});
+    expect([w.day, usage.days]).toEqual([3, [2, 1, 0]]);
+    expect(usage.stretches).toMatchObject([
+      { night: 2, waited: expect.closeTo(1) as number, passed: true },
+      { biome: Biome.Volcano, life: 100 + BEAST.rests, waited: 0, night: null, passed: false },
+    ]);
+    Object.assign(w, { stretch: STRETCHES - 1 });
+    play({});
+    Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
+    play({});
+    expect(usage.stretches.map(({ passed }) => passed)).toEqual([true, true, true]);
   });
 
   it('does not count as alone who gets up with help', () => {

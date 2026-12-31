@@ -3,8 +3,8 @@ import type { Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
 /**
- * Where the journey is. It ends at a pass, where the beast stops and waits: the night that falls with it there is the last
- * one, and the game is won when it ends.
+ * Where the stretch is. It ends at a pass, where the beast stops and waits: the night that falls with it there is the last
+ * one, and when it ends another stretch starts, or the game is won.
  */
 export const Leg = { Road: 0, Pass: 1, LastNight: 2 } as const;
 export type Leg = (typeof Leg)[keyof typeof Leg];

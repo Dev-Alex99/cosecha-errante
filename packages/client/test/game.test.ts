@@ -384,6 +384,8 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
   const run = (mine: number[], other: number[]): void =>
     game.updateRun({
       difficulty: Difficulty.Normal,
+      stretch: 0,
+      since: 1,
       biome: Biome.Forest,
       leader: 0,
       sap: 0,

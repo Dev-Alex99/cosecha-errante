@@ -1,6 +1,5 @@
 import {
   Btn,
-  DRAWN,
   Difficulty,
   EnemyKind,
   RecordedHost,
@@ -15,7 +14,6 @@ import {
   type Player,
   type PlayerInput,
   type Recording,
-  type Route,
   type World,
 } from '../src/index.ts';
 import { botInput } from './bot.ts';
@@ -42,8 +40,6 @@ export interface GameSetup {
   style: Style;
   /** Plays the game after a restart: nobody defends the one before, and the clock goes on from there. */
   restarted: boolean;
-  /** Where it goes through, if it is not where the games people play do. */
-  route?: Route;
 }
 
 /** One game for each seed, from 1, and each number of players. */
@@ -64,9 +60,6 @@ export const GAMES: readonly GameSetup[] = [
   { style: 'away', players: 3, seed: 5, restarted: false },
   // The Queen gets to bite the heart, and the last night is lost.
   { style: 'chaos', players: 3, seed: 9, restarted: false },
-  // Each one walks through every biome.
-  { style: 'team', players: 1, seed: 4, restarted: false, route: DRAWN },
-  { style: 'chaos', players: 3, seed: 1, restarted: true, route: DRAWN },
 ];
 
 /** Ticks of play in the lobby, before the start. */
@@ -181,12 +174,11 @@ function comeAndGo(host: RecordedHost, seq: number): void {
 
 /** `each` runs after every tick of the game, before the host sends the events and clears them. */
 export function recordGame(
-  { players, seed, style, restarted, route }: GameSetup,
+  { players, seed, style, restarted }: GameSetup,
   each: (w: World) => void = () => {},
 ): Recording {
   const host = new RecordedHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
-  if (route !== undefined) host.world.setRoute(route);
   if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
   if (restarted) {
     host.command(0, { t: 'start' });
@@ -205,7 +197,7 @@ export function recordGame(
   const bot = makeBot(style, seed, random);
   const churn = style === 'team' && seed % 2 === 0;
   let left = AFTER;
-  for (let seq = 1; left > 0 && w.tick < first + TICK_RATE * 900; seq++) {
+  for (let seq = 1; left > 0 && w.tick < first + TICK_RATE * 3600; seq++) {
     const now = w.tick - first;
     if (now === LOBBY) host.command(0, { t: 'start' });
     if (churn && now === sec(100) && players > 1) host.leave(1);

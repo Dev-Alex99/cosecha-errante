@@ -13,130 +13,18 @@ import {
   EnemyKind,
   GameHost,
   LANTERNS,
-  NIGHT_TICKS,
   PLOTS,
-  Phase,
   Stage,
   Upgrade,
   computeShell,
   decodeSnapshot,
-  runState,
   type BoonId,
-  type RunState,
   type Snapshot,
 } from '../src/index.ts';
+import { playing, outlive, vote, told, wait, having } from './boon-scene.ts';
 
 const { ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well } = Boon;
 const ALL = Object.values(Boon);
-
-/** A game that has started, with that many players and nobody to fight. */
-function playing(players: number, seed = 3): GameHost {
-  const host = new GameHost(1, () => seed);
-  for (let i = 0; i < players; i++) host.join();
-  host.command(0, { t: 'start' });
-  host.step();
-  host.world.enemies = [];
-  return host;
-}
-/** The night ends in the next tick. */
-function outlive(host: GameHost): void {
-  Object.assign(host.world, { night: true, clock: NIGHT_TICKS - 1, food: 60, enemies: [] });
-  host.step();
-  host.world.enemies = [];
-}
-const vote = (host: GameHost, id: number, boon: BoonId): void => host.command(id, { t: 'boon', boon });
-/** What everybody is told: only that reaches a client. */
-const told = (host: GameHost): RunState => runState(host.world, 0);
-/** Until the time to choose is over. */
-function wait(host: GameHost): void {
-  while (host.world.clock < BOON.open) host.step();
-}
-/** The game with those already chosen, whatever was on offer. */
-function having(players: number, ...boons: BoonId[]): GameHost {
-  const host = playing(players);
-  for (const boon of boons) {
-    host.world.choice = [boon];
-    host.step();
-    for (let id = 0; id < players; id++) vote(host, id, boon);
-    host.step();
-  }
-  expect(told(host).boons).toEqual(boons);
-  return host;
-}
-
-describe('what the team can choose', () => {
-  it('comes at each dawn, not before, and is three different ones', () => {
-    const host = playing(2);
-    expect([told(host).choice, told(host).boons]).toEqual([[], []]);
-    outlive(host);
-    expect(told(host).choice).toHaveLength(BOON.choices);
-    expect(new Set(told(host).choice).size).toBe(BOON.choices);
-    wait(host);
-    expect(told(host).choice).toEqual([]);
-    outlive(host);
-    expect(told(host).choice).toHaveLength(BOON.choices);
-  });
-
-  it('always has a bigger store until the team takes it, and the rest take turns', () => {
-    const seen = new Set<BoonId>();
-    for (let seed = 1; seed <= 40; seed++) {
-      const host = playing(1, seed);
-      outlive(host);
-      expect(told(host).choice).toContain(DeepBarn);
-      for (const id of told(host).choice) seen.add(id);
-    }
-    expect([...seen].toSorted((a, b) => a - b)).toEqual(ALL);
-  });
-
-  it('once it has one, a bigger store is one more of them: some days it does not come', () => {
-    const comes = Array.from({ length: 40 }, (_, seed) => {
-      const host = playing(1, seed + 1);
-      host.world.boons = [DeepBarn];
-      outlive(host);
-      return told(host).choice.includes(DeepBarn);
-    });
-    expect(new Set(comes)).toEqual(new Set([true, false]));
-  });
-
-  it('does not come again once taken, but for the store, which does while it can grow', () => {
-    for (const boon of ALL) {
-      const again = new Set<BoonId>();
-      for (let seed = 1; seed <= 25; seed++) {
-        const host = playing(1, seed);
-        host.world.boons = [boon];
-        outlive(host);
-        for (const id of told(host).choice) again.add(id);
-      }
-      expect(again.has(boon)).toBe(boon === DeepBarn);
-    }
-    const host = playing(1);
-    host.world.boons = [DeepBarn, DeepBarn, DeepBarn];
-    expect(host.world.room()).toBe(BARN_MOST - host.world.stock.reduce((a, b) => a + b));
-    outlive(host);
-    expect(told(host).choice).not.toContain(DeepBarn);
-  });
-
-  it('is only what is left when there are fewer than three', () => {
-    const host = playing(1);
-    host.world.boons = [DeepBarn, DeepBarn, DeepBarn, ExtraBed, LiveLanterns, StrongRoots, Well];
-    outlive(host);
-    expect(told(host).choice).toEqual([Compost]);
-    host.step();
-    host.world.boons = [...told(host).boons, Compost];
-    wait(host);
-    outlive(host);
-    expect(told(host).choice).toEqual([]);
-  });
-
-  it('starts from nothing in the next game', () => {
-    const host = having(1, DeepBarn);
-    outlive(host);
-    host.world.phase = Phase.Lost;
-    host.command(0, { t: 'restart' });
-    expect(told(host)).toMatchObject({ boons: [], choice: [], players: [{ vote: null }] });
-    expect(host.world.shell().barn).toBe(BARN);
-  });
-});
 
 describe('who decides', () => {
   /** With three on offer, and what each one says. Null, nothing. */

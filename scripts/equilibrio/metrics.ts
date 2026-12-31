@@ -10,12 +10,36 @@ export interface MetricDef {
   percentage?: true;
 }
 
+const mean = (values: readonly number[]): number | null =>
+  values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
+
+/** Of the games that start that stretch, those that get over its last night. */
+const passes = (stretch: number): MetricDef => ({
+  read: (r) => {
+    const there = r.stretches[stretch];
+    return there ? (there.passed ? 100 : 0) : null;
+  },
+  unit: `% que supera la etapa ${stretch + 1}, de las que la empiezan`,
+  percentage: true,
+});
+
 /** What the report shows, in this order. */
 export const METRICS = {
-  victorias: { read: (r) => (r.won ? 100 : 0), unit: '%', percentage: true },
+  victorias: { read: (r) => (r.won ? 100 : 0), unit: '% que gana el viaje entero', percentage: true },
   segundos: { read: (r) => r.seconds, unit: 'que dura la partida' },
-  nocheFinal: { read: (r) => r.finale?.night ?? null, unit: 'cuál es la última, de las partidas que llegan a ella' },
-  espera: { read: (r) => r.waited || null, unit: 'segundos en el paso hasta la última noche, si se llega' },
+  etapa1: passes(0),
+  etapa2: passes(1),
+  etapa3: passes(2),
+  vidaEtapa2: { read: (r) => r.stretches[1]?.life ?? null, unit: 'de la bestia al empezar la segunda, si se empieza' },
+  vidaEtapa3: { read: (r) => r.stretches[2]?.life ?? null, unit: 'de la bestia al empezar la tercera, si se empieza' },
+  nocheFinal: {
+    read: (r) => mean(r.stretches.flatMap(({ night }) => night ?? [])),
+    unit: 'cuál es la última de cada etapa, de las que llegan a ella',
+  },
+  espera: {
+    read: (r) => mean(r.stretches.flatMap(({ waited }) => waited || [])),
+    unit: 'segundos en cada paso hasta la última noche, si se llega',
+  },
   finalALaVez: { read: (r) => r.finale?.crowd ?? null, unit: 'enemigos a la vez, de media, en la última noche' },
   finalVacio: { read: (r) => r.finale && r.finale.quiet * 100, unit: '% de la última noche sin ningún enemigo' },
   finalOcio: { read: (r) => r.finale && r.finale.idle * 100, unit: '% de la última noche, quietos' },

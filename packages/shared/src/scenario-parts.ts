@@ -1,4 +1,4 @@
-import { ARENA_RX, ARENA_RY, BARN, BEAST, Stage, sec } from './config.ts';
+import { ARENA_RX, ARENA_RY, BARN, BEAST, STRETCHES, Stage, sec } from './config.ts';
 import { CROPS, Crop, ENEMIES, EnemyKind } from './content/index.ts';
 import { Leg, type Enemy } from './entities.ts';
 import { openPlots } from './systems/plots.ts';
@@ -72,9 +72,14 @@ export function fallNight(w: World, day: number, elapsed: number): void {
 }
 
 /** The beast has already been there for a while: nothing is left of the day before. */
-export function atThePass(w: World, day = 4): void {
+export function atThePass(w: World, day = 3): void {
   Object.assign(w, { leg: Leg.Pass, distance: BEAST.journey, day, enemies: [], food: 70 });
   fillStore(w);
+}
+/** The last part of the journey: what is won there is the game. */
+export function lastStretch(w: World): void {
+  w.stretch = STRETCHES - 1;
+  w.since = w.day - 2;
 }
 /** The last night, some seconds after the Queen has come up there. */
 export function queenOn(w: World, x: number, y: number): Enemy {

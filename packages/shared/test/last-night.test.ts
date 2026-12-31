@@ -14,6 +14,7 @@ import {
   Nest,
   PARASITES,
   Phase,
+  STRETCHES,
   World,
   decodeSnapshot,
   nightBudget,
@@ -47,6 +48,9 @@ const nearly = { distance: BEAST.journey - 0.01, enemies: [] };
 /** Waiting at the pass, the step before night falls. */
 const waiting = { leg: Leg.Pass, distance: BEAST.journey, clock: DAY_TICKS - 1, enemies: [] };
 
+/** The one that ends the journey. */
+const last = { stretch: STRETCHES - 1 };
+
 /** Ticks until the end, at most those of two days and two nights. */
 function toTheEnd(w: World): number {
   let ticks = 0;
@@ -62,7 +66,7 @@ const comers = (w: World): Enemy[] => w.enemies.filter(({ kind }) => kind !== Ne
 describe('al llegar al paso', () => {
   it('la bestia se para y no se gana: la noche que cae después es la última, y se gana al amanecer', () => {
     const w = playing();
-    Object.assign(w, nearly, { clock: sec(20), food: 90, haste: sec(3) });
+    Object.assign(w, nearly, last, { clock: sec(20), food: 90, haste: sec(3) });
     expect(w.leg).toBe(Leg.Road);
     live(w);
     expect(w).toMatchObject({ leg: Leg.Pass, distance: BEAST.journey, phase: Phase.Playing });
@@ -88,7 +92,7 @@ describe('al llegar al paso', () => {
     ];
     const waited = cases.map((when) => {
       const w = playing();
-      Object.assign(w, nearly, when);
+      Object.assign(w, nearly, last, when);
       const ticks = toTheEnd(w);
       expect(w.phase).toBe(Phase.Won);
       return ticks;
@@ -154,9 +158,11 @@ function lastNight(w: World, each: (w: World) => void, change: object = {}): Tol
   w.enemies = [];
   const told: Told[] = [];
   let known = new Set<number>();
-  while (w.phase === Phase.Playing) {
+  while (w.leg === Leg.LastNight) {
     const { clock } = w;
     const fronts = live(w).filter(({ type }) => type === Ev.Assault);
+    // It is already another day.
+    if (w.leg !== Leg.LastNight) break;
     if (fronts.length > 0) told.push({ clock: clock + 1, fronts, came: [] });
     for (const e of w.enemies) if (!known.has(e.id)) told.at(-1)?.came.push({ e: { ...e }, clock: clock + 1 });
     known = new Set(w.enemies.map(({ id }) => id));
@@ -176,7 +182,14 @@ const angle = ({ x, y }: { x: number; y: number }): number => Math.atan2(y / 172
 const apart = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 describe('al amanecer de la última noche', () => {
-  const ending = { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 1, enemies: [] };
+  const ending = {
+    ...last,
+    leg: Leg.LastNight,
+    distance: BEAST.journey,
+    night: true,
+    clock: NIGHT_TICKS - 1,
+    enemies: [],
+  };
 
   it('la luz entra por delante de la bestia y no queda ningún enemigo, sin botín, savia ni bajas para nadie', () => {
     const w = playing();
@@ -287,7 +300,7 @@ describe('los asaltos de la última noche', () => {
     const { expected, late } = LAST_NIGHT;
     expect(all(expected + 1) / all(expected)).toBeGreaterThan(1 + late);
     // Before that one, nothing changes but what every night grows.
-    expect(all(expected) / all(expected - 1)).toBeLessThan(1.5);
+    expect(all(expected) / all(expected - 1)).toBeLessThan(1.8);
   });
 
   it('con el caparazón lleno esperan en el borde, sin pasar del máximo', () => {
@@ -368,9 +381,9 @@ describe('los asaltos de la última noche', () => {
 
     it('en la normal, quien entra trae por el borde la parte que traen los demás esa noche, y no la de otra', () => {
       const [alone, joined] = [nobody, at({ [sec(11)]: comes })].map((each) =>
-        sum([1, 2, 3, 4, 5, 6].map((seed) => size(lastNight(playing(1, seed), each, { day: 4 })[1]))),
+        sum([1, 2, 3, 4, 5, 6].map((seed) => size(lastNight(playing(1, seed), each, { day: 3 })[1]))),
       );
-      const more = (nightBudget(4, 2, Difficulty.Normal) - nightBudget(4, 1, Difficulty.Normal)) * 6;
+      const more = (nightBudget(3, 2, Difficulty.Normal) - nightBudget(3, 1, Difficulty.Normal)) * 6;
       const left = 1 - (sec(11) / (NIGHT_TICKS * 0.7)) ** 2;
       const edge = NESTS.share + (1 - NESTS.share) * LAST_NIGHT.planned[Difficulty.Normal][0];
       const { part } = assaults[1];

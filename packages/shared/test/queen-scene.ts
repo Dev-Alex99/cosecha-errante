@@ -26,7 +26,7 @@ export function waiting(players = 1, difficulty: Difficulty = Difficulty.Normal)
   // As the first tick of any game does.
   openPlots(w);
   for (const { mover } of w.players.values()) Object.assign(mover, { x: 260, y: 0 });
-  Object.assign(w, { leg: Leg.Pass, distance: BEAST.journey, clock: DAY_TICKS - 1, enemies: [], day: 4 });
+  Object.assign(w, { leg: Leg.Pass, distance: BEAST.journey, clock: DAY_TICKS - 1, enemies: [], day: 3 });
   return w;
 }
 export const queenOf = (w: World): Enemy => w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen)!;

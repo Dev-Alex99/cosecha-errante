@@ -7,8 +7,8 @@ import { World } from './world.ts';
 
 /** Goes up when `calls` or the meaning of a field changes, so that nobody replays a file as something it is not. */
 export const RECORDING_FORMAT = 1;
-/** Bytes a game may use: 15 minutes of the worst case, four players who change every input. A game lasts under 10. */
-export const RECORDING_LIMIT = 2 ** 20;
+/** Bytes a game may use: 30 minutes of the worst case, four players who change every input. A game lasts some 20. */
+export const RECORDING_LIMIT = 2 ** 21;
 
 /** A game from its seed: everything that changed the world from outside. It has no names, only seat numbers. */
 export interface Recording {

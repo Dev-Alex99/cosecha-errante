@@ -1,4 +1,4 @@
-import { BIOMES } from '../../packages/shared/src/index.ts';
+import { BIOMES, STRETCHES } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import { compareVersions, contest, has, measureTeam, twins, type Contest, type Move, type Row } from './compare.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
@@ -61,9 +61,32 @@ export function usageTable(teams: readonly Team[]): string {
   ]);
 }
 
+/** Of the games that start each stretch, those that pass it and the life of the beast at its start. */
+export function stretchesTable(teams: readonly Team[]): string {
+  const players = playersOf(teams);
+  const cell = ({ games }: Team): string =>
+    Array.from({ length: STRETCHES }, (_, i) => {
+      const there = games.flatMap(({ stretches }) => stretches[i] ?? []);
+      if (there.length === 0) return '-';
+      const passed = there.filter((stretch) => stretch.passed).length / there.length;
+      const life = there.reduce((sum, stretch) => sum + stretch.life, 0) / there.length;
+      return `${Math.round(passed * 100)}%${i > 0 ? ` (${Math.round(life)})` : ''}`;
+    }).join(' → ');
+  return table([
+    ['por etapa', ...players.map(people)],
+    ...unique(teams.map((t) => t.strategy)).map((strategy) => [
+      strategy,
+      ...players.map((n) => {
+        const team = teams.find((t) => t.strategy === strategy && t.players === n);
+        return team ? cell(team) : '-';
+      }),
+    ]),
+  ]);
+}
+
 /**
- * Days that each strategy walks through each biome and what it wins of the games whose last night fell there, with all
- * the numbers of players together.
+ * Days that each strategy walks through each biome and what it passes of the stretches it walks there, with all the
+ * numbers of players together.
  */
 export function biomesTable(teams: readonly Team[]): string {
   const strategies = unique(teams.map((t) => t.strategy));
@@ -72,9 +95,12 @@ export function biomesTable(teams: readonly Team[]): string {
   const rows = Object.values(BIOMES).flatMap(({ name }, biome) => [
     [`${name}, días`, ...each((games) => show(estimate(games.map(({ days }) => days[biome]))))],
     [
-      `${name} la última noche, victorias %`,
+      `${name}, etapas superadas %`,
       ...each((games) => {
-        const there = games.filter(({ lastNight }) => lastNight === biome).map(({ won }) => (won ? 100 : 0));
+        const there = games
+          .flatMap(({ stretches }) => stretches)
+          .filter((stretch) => stretch.biome === biome)
+          .map(({ passed }) => (passed ? 100 : 0));
         return there.length === 0 ? '-' : `${show(estimate(there, true))} (${there.length})`;
       }),
     ],

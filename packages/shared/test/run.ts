@@ -35,6 +35,8 @@ export interface RunResult extends Usage {
 }
 
 const SNAPSHOT_EVERY = 2;
+/** Seconds. Nobody who plays takes half of it. */
+const LONGEST = 3600;
 
 /** A whole game of one team. With `act` false they stand still. */
 export function playRun(
@@ -60,7 +62,7 @@ export function playRun(
   const connect = connection(strategy);
   const hash = new StateHash();
   let maxBytes = 0;
-  for (let seq = 1; w.phase === Phase.Playing && w.tick < TICK_RATE * 900; seq++) {
+  for (let seq = 1; w.phase === Phase.Playing && w.tick < TICK_RATE * LONGEST; seq++) {
     connect(host, seq);
     if (act)
       for (const p of w.players.values()) {

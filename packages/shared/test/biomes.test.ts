@@ -6,11 +6,13 @@ import {
   Btn,
   CROPS,
   Crop,
+  DAY_TICKS,
   DRAWN,
   GameHost,
   Leg,
   NIGHT_TICKS,
   Phase,
+  STRETCHES,
   Stage,
   World,
   atNightfall,
@@ -34,17 +36,17 @@ function sail({ route = DRAWN, seed = 1, players = 1 }: { route?: Route; seed?: 
 }
 /** With enough to eat, and not so much that it helps the plants. */
 const PLAIN = { food: BEAST.contentUntil - 5, content: false };
-/** The night ends in the next tick, and nothing of it is left. */
-function dawn(host: GameHost): void {
+/** The last night of the stretch ends in the next tick, and nothing of it is left. */
+function cross(host: GameHost): void {
   const w = host.world;
-  Object.assign(w, { night: true, clock: NIGHT_TICKS - 1, enemies: [], distance: 0, ...PLAIN });
+  Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [], ...PLAIN });
   host.step();
 }
-/** Where a game walks on each of its first days. `live` is what happens in each one. */
-function journey(host: GameHost, days: number, live?: (host: GameHost) => void): BiomeId[] {
-  return Array.from({ length: days }, (_, i) => {
-    if (i > 0) dawn(host);
-    expect(host.world.day).toBe(i + 1);
+/** Where a game walks in each stretch. `live` is what happens in each one. */
+function journey(host: GameHost, live?: (host: GameHost) => void): BiomeId[] {
+  return Array.from({ length: STRETCHES }, (_, i) => {
+    if (i > 0) cross(host);
+    expect(host.world.stretch).toBe(i);
     live?.(host);
     return host.world.biome;
   });
@@ -58,9 +60,9 @@ it('el azar de una partida es mulberry32, el de siempre', () => {
 describe('por dónde camina la bestia', () => {
   it('lo decide la semilla, y no lo que pasa en la partida', () => {
     for (const seed of [1, 2, 7920]) {
-      const quiet = journey(sail({ seed }), 8);
+      const quiet = journey(sail({ seed }));
       const random = seeded(seed);
-      const busy = journey(sail({ seed, players: 3 }), 8, (host) => {
+      const busy = journey(sail({ seed, players: 3 }), (host) => {
         for (let i = random() * 9; i > 0; i--) host.world.random();
         for (let seq = 1; seq < 40; seq++) {
           const input = { seq: host.world.tick + 1, mx: 90, my: seq, ax: 5, ay: 5, buttons: Btn.Fire, crop: 0 };
@@ -72,31 +74,33 @@ describe('por dónde camina la bestia', () => {
     }
   });
 
-  it('empieza en el bosque, cambia cada día y con otra semilla es otro camino', () => {
-    const journeys = Array.from({ length: 40 }, (_, seed) => journey(sail({ seed }), 6));
-    for (const days of journeys) {
-      expect(days[0]).toBe(Biome.Forest);
-      for (let i = 1; i < days.length; i++) expect(days[i]).not.toBe(days[i - 1]);
+  it('empieza en el bosque, no repite, y cada uno de los otros va segundo tantas veces como los demás', () => {
+    const journeys = Array.from({ length: 300 }, (_, seed) => journey(sail({ seed })));
+    for (const biomes of journeys) {
+      expect(biomes[0]).toBe(Biome.Forest);
+      expect(new Set(biomes)).toEqual(new Set(EVERY));
     }
-    // After the first day, none is left out on any of them: neither can the one of the day before that come back.
-    for (const day of [2, 3, 4, 5]) expect(new Set(journeys.map((days) => days[day]))).toEqual(new Set(EVERY));
-    expect(new Set(journeys.map(String)).size).toBeGreaterThan(15);
+    const second = journeys.filter((biomes) => biomes[1] === Biome.Volcano).length;
+    expect(second / journeys.length).toBeCloseTo(0.5, 1);
   });
 
-  it.each(EVERY)('puede ser siempre por el mismo, también el primer día: %i', (biome) => {
-    expect(journey(sail({ route: biome }), 3)).toEqual([biome, biome, biome]);
+  it.each(EVERY)('puede ser siempre por el mismo, también en la primera etapa: %i', (biome) => {
+    expect(journey(sail({ route: biome }))).toEqual([biome, biome, biome]);
   });
 
-  it('no cambia hasta que amanece, ni se elige con la partida empezada', () => {
+  it('no cambia hasta que se cruza el paso, ni se elige con la partida empezada', () => {
     const host = sail({ seed: 3 });
     const w = host.world;
-    dawn(host);
-    const today = w.biome;
-    w.setRoute(EVERY.find((biome) => biome !== today)!);
-    Object.assign(w, { clock: 0, night: true });
-    host.step();
-    expect([w.day, w.biome]).toEqual([2, today]);
-    expect(w.route).toBe(DRAWN);
+    w.setRoute(Biome.Ice);
+    for (const [night, clock] of [
+      [false, DAY_TICKS - 1],
+      [true, NIGHT_TICKS - 1],
+    ]) {
+      Object.assign(w, { night, clock, enemies: [] });
+      host.step();
+      expect(w.biome).toBe(Biome.Forest);
+    }
+    expect(w).toMatchObject({ day: 2, route: DRAWN });
   });
 });
 
@@ -104,22 +108,14 @@ describe('quién se entera', () => {
   /** What each player is told of the biome in the next step, or null if they get no news. */
   const told = (host: GameHost): (BiomeId | null)[] => [...host.step()!.values()].map(({ run }) => run?.biome ?? null);
 
-  it('en el paso ya no camina, así que amanece donde estaba', () => {
-    // On this seed, the second day is somewhere else.
-    const seed = [1, 2, 3, 4, 5].find((one) => journey(sail({ seed: one }), 2)[1] !== Biome.Forest)!;
-    const host = sail({ seed });
-    host.world.leg = Leg.Pass;
-    expect(journey(host, 2)).toEqual([Biome.Forest, Biome.Forest]);
-  });
-
-  it('cada uno al amanecer, quien entra tarde y quien vuelve, y nadie más', () => {
+  it('cada uno al cruzar el paso, quien entra tarde y quien vuelve, y nadie más', () => {
     const host = sail({ players: 2 });
     expect(told(host)).toEqual([Biome.Forest, Biome.Forest]);
     expect(told(host)).toEqual([null, null]);
     const w = host.world;
-    Object.assign(w, { night: true, clock: NIGHT_TICKS - 1, enemies: [] });
-    const today = told(host);
-    expect(today).toEqual([w.biome, w.biome]);
+    Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
+    const now = told(host);
+    expect(now).toEqual([w.biome, w.biome]);
     expect(w.biome).not.toBe(Biome.Forest);
     host.join();
     // The others learn that somebody came in.
@@ -131,21 +127,20 @@ describe('quién se entera', () => {
     expect(told(host)).toEqual([null, w.biome, null]);
   });
 
-  it('otra travesía empieza en el bosque, y con otra semilla va por otro sitio', () => {
+  it('otra travesía empieza en el bosque, y con otra semilla puede ir por otro sitio', () => {
     let seed = 0;
     const host = new GameHost(1, () => ++seed);
     host.join();
-    host.world.setRoute(DRAWN);
     host.command(0, { t: 'start' });
-    const first = journey(host, 7);
-    host.world.phase = Phase.Lost;
-    host.step();
-    host.command(0, { t: 'restart' });
-    expect(told(host)).toEqual([Biome.Forest]);
-    const second = journey(host, 7);
-    expect(second[0]).toBe(Biome.Forest);
-    expect(new Set(second).size).toBeGreaterThan(1);
-    expect(second).not.toEqual(first);
+    const journeys = Array.from({ length: 12 }, () => {
+      const biomes = journey(host);
+      host.world.phase = Phase.Lost;
+      host.step();
+      host.command(0, { t: 'restart' });
+      expect(told(host)).toEqual([Biome.Forest]);
+      return String(biomes);
+    });
+    expect(new Set(journeys).size).toBe(2);
   });
 
   it('no ocupa nada en el snapshot', () => {
@@ -207,15 +202,15 @@ describe('las plantas en cada bioma', () => {
   it.each([
     [Stage.Growing, 'grow'],
     [Stage.Ripe, 'ripe'],
-  ] as const)('al amanecer en otro sitio, cada una sigue desde donde iba: fase %i', (stage, rule) => {
-    // A seed whose second day is each one of the others.
+  ] as const)('al cruzar a otro sitio, cada una sigue desde donde iba: fase %i', (stage, rule) => {
+    // A seed whose second stretch is each one of the others.
     for (const biome of EVERY.slice(1)) {
-      const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => journey(sail({ seed: i }), 2)[1] === biome)!;
+      const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => journey(sail({ seed: i }))[1] === biome)!;
       const host = sail({ seed });
       const w = host.world;
       const half = Math.round(corn[rule] / 2);
       w.plots[0] = { stage, crop: Crop.Corn, t: half, patience: 1, compost: false };
-      dawn(host);
+      cross(host);
       expect(w.biome).toBe(biome);
       // The plants grow after the clock: that tick is already of the new day.
       const pace = 1 / BIOMES[biome][rule];

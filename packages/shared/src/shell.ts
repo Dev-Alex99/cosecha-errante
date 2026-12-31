@@ -28,7 +28,11 @@ export function computeShell(boons: readonly BoonId[]): Readonly<ShellStats> {
   const before = known.get(boons);
   if (before) return before;
   const shell = { ...START };
-  for (const id of boons) for (const name of NAMES) shell[name] += BOONS[id].adds[name] ?? 0;
+  boons.forEach((id, i) => {
+    // Whatever comes after the last level does nothing.
+    const adds = BOONS[id].levels[boons.slice(0, i).filter((before) => before === id).length] ?? {};
+    for (const name of NAMES) shell[name] += adds[name] ?? 0;
+  });
   // The end is for what the team adds: a store that is bigger from the start stays as it is.
   shell.barn = Math.max(BARN, Math.min(BARN_MOST, shell.barn));
   known.set(boons, shell);

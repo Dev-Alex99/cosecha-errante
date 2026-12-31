@@ -13,6 +13,8 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
   const tell = (difficulty: Difficulty): void =>
     game.updateRun({
       difficulty,
+      stretch: 0,
+      since: 1,
       biome: Biome.Forest,
       leader: 0,
       sap: 0,

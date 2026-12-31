@@ -133,7 +133,7 @@ describe('sus reglas, con sus cifras', () => {
     const w = waiting(2);
     live(w);
     // The last night of the normal difficulty brings half of what any other would, and there are no nests in this one.
-    expect(w['wave'].budget / (nightBudget(4, 2, Difficulty.Normal) * 0.5)).toBeCloseTo(0.6, 1);
+    expect(w['wave'].budget / (nightBudget(3, 2, Difficulty.Normal) * 0.5)).toBeCloseTo(0.6, 1);
   });
 
   it('a los 45 s suelta lo que esté comiendo, y ya no se cura', () => {

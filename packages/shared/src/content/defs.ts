@@ -3,7 +3,7 @@ import type { PlayerInput } from '../movement.ts';
 import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
-import type { AwakenedKind, CropKind, ShotKind } from './ids.ts';
+import type { AwakenedKind, BossKind, CropKind, ShotKind } from './ids.ts';
 
 /** What eating one unit does to the beast besides feeding it. */
 export interface BeastEffect {
@@ -157,10 +157,11 @@ export interface UpgradeDef {
 /** What a night that is over gives to the shell, for the whole team and until the end of the game. */
 export interface BoonDef {
   name: string;
-  /** What each statistic of the shell gets on top of what it had. */
-  adds: Partial<ShellStats>;
-  /** Whether it can be chosen more than once. It is offered as long as it still changes something. */
-  again: boolean;
+  /**
+   * What each statistic of the shell gets on top of what it had, for each time that it is chosen: it is offered until there
+   * are no more. Among all of them there have to be enough for a whole journey: see boons.test.ts.
+   */
+  levels: readonly Partial<ShellStats>[];
 }
 
 /** One rule of the farm that is another way while the beast walks there. */
@@ -168,6 +169,8 @@ export interface BiomeDef {
   name: string;
   /** What changes, in a few words for the players. Null where everything is as always. */
   rule: string | null;
+  /** Who comes in the last night there. Null: only the assaults do. */
+  boss: BossKind | null;
   /** What a plant takes to grow, and what it stays ripe before it gets restless: times what the file of its crop says. */
   grow: number;
   ripe: number;

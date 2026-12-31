@@ -41,6 +41,16 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#la-travesía-tres-etapas
   - **Quien empieza no llegaba al final por la horda.** En la normal, las noches de la segunda y la tercera etapa crecen la mitad que antes. Los jefes toman su vida de esas noches, así que llevan más `toughness`; el resultado no es el mismo que antes: en solitario, por ejemplo, la última Reina es más dura.
   - **`medio` y `aLoMismo` se mueven juntos.** Con la última Reina un 10% más dura, `medio` en equipo baja de 93 a 74-78, pero `aLoMismo` pasa de 7, 21 y 17 a 3, 13 y 7. Mordiscos más caros solo para los equipos hundían a `aLoMismo` y apenas movían a `medio`. Se eligió que quien empieza tenga opción.
   - **En la alta los números van aparte** (`toughness` y `LAST_NIGHT.beforeHer` tienen una fila por dificultad): un término medio no servía para las dos.
-  - **Aguantar en el bosque se queda como estaba.** En la normal, `aguantaReina` pasa la primera etapa el 4, 28, 23 y 21%, e `ignoraReina`, el 24, 16, 23 y 15 (80 partidas); en la alta, el 4 como mucho. Ni más mordisco (15 y 20) ni que se enfurezca antes (15 s) lo bajan: a la primera le ganan las plantas despiertas, que le quitan un 81% de la vida, y a la segunda, las piedras perdidas.
+  - **Aguantar en el bosque se queda como estaba.** En la normal, `aguantaReina` pasa la primera etapa el 7, 18, 27 y 24% de las veces (objetivo, 20 como mucho), e `ignoraReina`, el 21, 23, 21 y 19 (objetivo, 10); en la alta, ninguna. Ni más mordisco (15 y 20) ni que se enfurezca antes (15 s) lo bajan: a la primera le ganan las plantas despiertas, que le quitan un 81% de la vida, y a la segunda, las piedras perdidas.
+  - **`medio` con dos y con cuatro se queda por encima de su objetivo,** a propósito: bajarlo le quitaba a quien empieza la poca opción que tiene. Así quedó, con 200 partidas por equipo (`pnpm objetivos`):
+
+    | Acaba el viaje, % | 1 | 2 | 3 | 4 | Objetivo |
+    |---|---|---|---|---|---|
+    | Normal, `adaptativa` | 100 | 100 | 100 | 100 | 90-100 |
+    | Normal, `medio` | 40 | **92** | 75 | **84** | 25-40 solo, 45-75 en equipo |
+    | Normal, `aLoMismo` | – | 9 | 16 | 10 | 10 o más |
+    | Alta, `adaptativa` | 76 | 64 | 64 | 79 | 45-75 |
+
+    De volcán antes a hielo antes, `medio` cambia 1, 0, 4 y 17 ±10 puntos, y `adaptativa` en la alta, 13, 2, 10 y 9. El margen es de unos 6 puntos por equipo, y de 13 entre los dos órdenes.
 
 Relacionado: [la última noche](the-last-night.md), [cada día, un bioma](a-biome-a-day.md), [lo que se construye al amanecer](a-choice-at-dawn.md), [la Reina del nido](the-nest-queen.md).

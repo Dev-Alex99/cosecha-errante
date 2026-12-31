@@ -94,6 +94,8 @@ describe('the folder of the villages', () => {
       expect.stringContaining('the village AB… cannot be read: EISDIR (read)'),
       expect.stringMatching(/a village was not written: E[A-Z]+ \(rename\)/),
     ]);
+    // Nothing is left half written.
+    expect(files()).toEqual(['ABCDEFGH.json']);
     expect(JSON.stringify(log)).not.toContain('ABCDEFGH');
   });
 
@@ -110,15 +112,15 @@ describe('the folder of the villages', () => {
   });
 
   it.each([
-    ['cut', '{"v":1,"village":{'],
-    ['empty', ''],
-    ['of a later version', JSON.stringify({ ...some(), v: 2 })],
-    ['too big', JSON.stringify(some()) + ' '.repeat(20_000)],
-  ])('a file that is %s is not opened nor touched', (_, text) => {
+    ['cut', '{"v":1,"village":{', /JSON/],
+    ['empty', '', /JSON/],
+    ['of a later version', JSON.stringify({ ...some(), v: 2 }), /not a village/],
+    ['too big', JSON.stringify(some()) + ' '.repeat(20_000), /too big/],
+  ])('a file that is %s is not opened nor touched', (_, text, why) => {
     writeFileSync(join(dir, 'ABCDEFGH.json'), text);
     expect(villagesIn(dir, write).read('ABCDEFGH')).toBe('strange');
     expect(readFileSync(join(dir, 'ABCDEFGH.json'), 'utf8')).toBe(text);
-    expect(errors()).toHaveLength(1);
+    expect(errors()).toEqual([expect.stringMatching(why)]);
     expect(errors()[0]).not.toContain('ABCDEFGH');
   });
 
@@ -161,6 +163,32 @@ describe('the folder of the villages', () => {
     villages.write(codes[0]!, some(), () => {});
     await villages.settled();
     expect(files()).toEqual([`${codes[0]}.json`]);
+  });
+
+  it('the place of one that is not there any more is for another', async () => {
+    let now = Date.now();
+    const villages = villagesIn(dir, write, () => now, 1);
+    // Also that of a code that came from another day.
+    villages.write('ABCDEFGH', some(), () => {});
+    await villages.settled();
+    expect(villages.found()).toBeNull();
+    rmSync(join(dir, 'ABCDEFGH.json'));
+    expect(villages.read('ABCDEFGH')).toBe('missing');
+    const code = villages.found()!;
+    villages.write(code, some(), () => {});
+    await villages.settled();
+    expect(villages.found()).toBeNull();
+    now += 2 * FORGOTTEN_AFTER_MS;
+    villages.sweep();
+    expect(files()).toEqual([]);
+    expect(villages.found()).not.toBeNull();
+  });
+
+  it('makes the folder if it is not there', async () => {
+    const villages = villagesIn(join(dir, 'a', 'b'), write);
+    villages.write('ABCDEFGH', some(), () => {});
+    await villages.settled();
+    expect([readdirSync(join(dir, 'a', 'b')), log]).toEqual([['ABCDEFGH.json'], []]);
   });
 
   it('without a folder, or with one that cannot be used, the game goes on and keeps nothing', () => {
@@ -364,6 +392,34 @@ describe('the village of a room', () => {
     expect(s.come({ t: 'join', code }, '10.0.0.2').last('error').reason).toBe('draining');
   });
 
+  it('a full server opens no village either', async () => {
+    const s = open();
+    const ana = s.come({ t: 'create' });
+    const code = s.arrive(ana);
+    say(s.m, ana, { t: 'leave' });
+    for (let i = 0; i < 200; i++) s.come({ t: 'create' }, `10.0.1.${Math.floor(i / 10)}`);
+    expect(s.m.rooms.size).toBe(200);
+    expect(s.come({ t: 'join', code }).last('error').reason).toBe('busy');
+  });
+
+  it.each([
+    ['nothing', RUINS, false],
+    ['a relic', RELIC, true],
+    ['a building', { ...RUINS, works: { 0: { level: 1, given: [], relic: false } } }, true],
+  ])('a journey that is lost with %s in its village', async (_, village, isKept) => {
+    const s = open();
+    const ana = s.come({ t: 'create' });
+    say(s.m, ana, { t: 'start' });
+    s.m.step();
+    s.worldOf(ana).village = village;
+    s.worldOf(ana).hurtBeast(9999);
+    s.m.step();
+    s.m.step();
+    expect(s.worldOf(ana).phase).toBe(Phase.Lost);
+    await s.villages.settled();
+    expect([files().length, ana.last('village')?.kept ?? false]).toEqual([Number(isKept), isKept]);
+  });
+
   it('nobody fills the folder from one address', () => {
     const s = open();
     const rooms = Array.from({ length: NEW_VILLAGES.burst + 3 }, () => {
@@ -382,7 +438,8 @@ describe('the village of a room', () => {
     // Those who play know it, once, also whoever comes later, and so does whoever runs the server.
     const NOT = { t: 'village', code: '', kept: false };
     expect(not).toEqual(not.map(() => ({ told: [NOT], late: NOT })));
-    expect(log.filter(({ event }) => event === 'warning')).toHaveLength(not.length);
+    const warned = log.flatMap((one) => (one.event === 'warning' ? one.message : []));
+    expect(warned).toEqual(not.map(() => expect.stringContaining('too many new ones from its address')));
   });
 
   it('a room that had no place for its village gets it when there is', () => {

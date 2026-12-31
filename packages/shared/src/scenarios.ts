@@ -29,6 +29,7 @@ import {
   type Scenario,
 } from './scenario-parts.ts';
 import { EMBER_SCENARIOS } from './scenarios-ember.ts';
+import { END_SCENARIOS } from './scenarios-end.ts';
 import { HUNGER_SCENARIOS } from './scenarios-hunger.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
@@ -97,6 +98,7 @@ export const SCENARIOS = {
   ...HUNGER_SCENARIOS,
   ...VILLAGE_SCENARIOS,
   ...QUEEN_SCENARIOS,
+  ...END_SCENARIOS,
 
   /**
    * By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. With this

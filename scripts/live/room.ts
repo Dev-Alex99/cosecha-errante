@@ -30,6 +30,7 @@ const readRoom = () => {
     grown: box.classList.contains('grown') && box.classList.contains('carved'),
     seats: [...box.querySelectorAll('#seats li')].map((one) => one.textContent),
     flowers: box.querySelectorAll('#lobbySeats canvas').length,
+    grows: box.querySelector('canvas') !== null,
     hud: document.querySelector('#hud')!.checkVisibility({ visibilityProperty: true }),
   };
 };
@@ -57,7 +58,7 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     await page.click('#create');
     await page.waitForSelector('#lobby[open]');
     const free = 'libre';
-    const waiting = { open: true, grown: true, flowers: 4, hud: false };
+    const waiting = { open: true, grown: true, flowers: 4, grows: true, hud: false };
     const room = () => page.evaluate(readRoom);
     await expect.poll(room).toEqual({ ...waiting, seats: ['Ana María (tú)', free, free, free] });
     // The whole beast is behind it, as in the menu.
@@ -82,11 +83,11 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     live.leaveLast();
     await expect.poll(room).toEqual({ ...waiting, seats: ['Ana María (tú)', 'Bea', 'Bea', free] });
     await page.click('#go');
-    await expect.poll(room).toMatchObject({ open: false, grown: false, flowers: 0, hud: true });
+    await expect.poll(room).toMatchObject({ open: false, grown: false, grows: false, hud: true });
     await expect.poll(() => scaleOf(page)).toBeCloseTo(gameScale(1280, 720, 1));
     // How it ended is told in a window, over the game.
     manager.rooms.get(code)!.host.world.hurtBeast(9999);
-    await expect.poll(room).toMatchObject({ open: true, grown: false, seats: [], hud: true });
+    await expect.poll(room).toMatchObject({ open: true, grown: false, grows: false, seats: [], hud: true });
   });
 
   it('the link and the code are copied with a click, and marked if the browser does not let it', async ({
@@ -142,6 +143,8 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     await page.focus('#difficulty :checked');
     await page.keyboard.press('ArrowUp');
     await expect.poll(open).toEqual([true, false, true]);
+    await page.click('#go');
+    await expect.poll(() => page.evaluate(readRoom)).toMatchObject({ open: false, grows: false, hud: true });
   });
 
   it('what could not be is whole on the screen, also in a low window full of villages', async ({

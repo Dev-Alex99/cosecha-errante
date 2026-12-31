@@ -110,6 +110,7 @@ export class RoomPage {
     this.waiting = null;
     this.fitted = '';
     this.watch.disconnect();
+    this.roots.clear();
     this.seats.clear();
     this.box.classList.remove('grown', 'carved', 'shared');
   }

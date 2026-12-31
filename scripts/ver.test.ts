@@ -209,6 +209,26 @@ describe('in a browser', { timeout: 60_000 }, () => {
     }
   });
 
+  it.concurrent('what a message sets in motion goes the same whether it comes before its frame or during it', async () => {
+    const opened = await sharedBrowser();
+    try {
+      const page = await opened.tabs.newPage();
+      await page.setContent('<style>.on { animation: x 1s } @keyframes x { to { opacity: 0 } }</style><p></p><p></p>');
+      await page.evaluate(installBench);
+      const times = await page.evaluate(async () => {
+        const [before, during] = document.querySelectorAll('p');
+        await window.__ver.frame(20, 0, 'none');
+        before.className = 'on';
+        requestAnimationFrame(() => (during.className = 'on'));
+        for (let i = 0; i < 3; i++) await window.__ver.frame(20, 0, 'none');
+        return document.getAnimations().map(({ currentTime }) => currentTime);
+      });
+      expect(times).toEqual([40, 40]);
+    } finally {
+      await opened.close();
+    }
+  });
+
   it.concurrent('does not give a picture that needs a texture from a frame it did not paint', async () => {
     const opened = await sharedBrowser();
     try {

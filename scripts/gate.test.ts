@@ -65,7 +65,7 @@ describe('the machines of CI', () => {
       cwd: ROOT,
       encoding: 'utf8',
     });
-    expect([status, stderr]).toEqual([1, expect.stringContaining('live, pages, measures, rest')]);
+    expect([status, stderr]).toEqual([1, expect.stringContaining('live, pages, paint, measures, rest')]);
   });
 });
 

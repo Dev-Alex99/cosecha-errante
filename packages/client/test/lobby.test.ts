@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { RosterEntry } from '@ce/shared';
-import { Opening, ROOM_WAITS } from '../src/lobby.ts';
+import { Opening, ROOM_WAITS, teamMate } from '../src/lobby.ts';
 import { newsOfRoom } from '../src/room.ts';
+import { Fake } from './fake.ts';
 
 const those = (...names: string[]): RosterEntry[] =>
   names.map((name) => ({ id: 'ABCD'.indexOf(name[0]), name, online: true }));
@@ -15,6 +16,14 @@ it('de la sala se dice quién entra y quién se va, y nada de los que siguen', (
   expect(newsOfRoom(those('Ana', 'Bea'), those('Ana', 'Berta'))).toBe('Se ha ido Bea. Ha entrado Berta.');
   const away = rest.map((one) => ({ ...one, online: false }));
   expect(newsOfRoom([ana, ...rest], [ana, ...away])).toBe('');
+});
+
+it('de quien está volviendo se dice con una palabra que, si no cabe, se parte por donde debe', () => {
+  vi.stubGlobal('document', { createElement: () => new Fake() });
+  onTestFinished(() => void vi.unstubAllGlobals());
+  const [ana] = those('Ana');
+  expect(teamMate({ ...ana, online: false }, 1).textContent).toBe('Ana (reconec\u00ADtando)');
+  expect(teamMate({ ...ana, online: false }, 0).textContent).toBe('Ana (tú)');
 });
 
 describe('how a room opens', () => {

@@ -2,7 +2,7 @@ import { beard, bulb, plume, sorrow, tear } from '../bulb.ts';
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
 import { cycle, film, shadow, star, wave, type Pose } from '../parts.ts';
-import { SIZE, X, Y, blank, endsOf, heap, turned, type Growing } from '../plants.ts';
+import { SIZE, X, Y, blank, endsOf, heap, lid, sleeper, turned, type Growing } from '../plants.ts';
 import type { Sketch } from '../sketch.ts';
 
 // A pale drop half out of the soil, with a plume of hollow leaves. What it is thrown for is in cloud.ts.
@@ -48,7 +48,7 @@ function tall({ lean = 0 }: Growing): Pose {
 }
 
 export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
-  const { lean = 0, up = 0, stretch = 1, eyes = 0 } = how;
+  const { lean = 0, up = 0, stretch = 1, eyes = 0, fold = 0, lids = 0 } = how;
   const body = blank(),
     glow = blank();
   const foot = Y - up,
@@ -56,7 +56,7 @@ export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
     neck = 14 * stretch;
   if (up > 0) beard(body, X, foot - 2, 12, 4);
   const y = foot - 7.6;
-  plume(body, X + lean * 0.7, y - neck + 2, 0.86 * Math.sqrt(stretch), lean * 1.6);
+  plume(body, X + lean * 0.7, y - neck + 2, 0.86 * Math.sqrt(stretch), lean * 1.6, Math.max(0, fold) * 0.8);
   bulb(body, { x: X, y, r, neck, lean: lean * 0.7 });
   // The soil still holds it.
   if (up === 0) heap(body, 7, Y + 2);
@@ -64,6 +64,11 @@ export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
     sorrow(body, glow, { x: X + 0.5, y: y - 0.5, size: 0.72, open: eyes / 2, mouth: 0.2, eyes: SIGNS.plantEye });
     tear(body, X - 5, y + 3 + eyes, 1.2);
     tear(body, X + 6, y + 6 - eyes, 1.2);
+  }
+  if (lids > 0) {
+    for (const side of [-1, 1]) lid(body, X + side * 3.5, y - 1, lids);
+    // Also asleep, one gets away.
+    tear(body, X + 5, y + 3, 1.2);
   }
   if (shine !== undefined) star(glow, X - 4 + lean * 0.4, Y - 11, shine, SIGNS.spark);
   return { ground: shadow(blank(), X, Y, Math.max(4, 10 - up * 0.3)), body, glow };
@@ -117,6 +122,7 @@ export default {
       ticks: 3,
       loop: true,
     }),
+    asleep: sleeper(ripe, 0.86, 2),
     ...endsOf({ ripe, fruit, ramp: PAPER, glint: [2, -3] }),
   },
 } satisfies EntityDrawing;

@@ -1,20 +1,7 @@
-import {
-  ENEMIES,
-  Shot,
-  TEARS,
-  TICK_RATE,
-  Weeps,
-  isInTears,
-  layersLeft,
-  layersOf,
-  type EnemyDef,
-  type EnemyKind,
-  type EnemyView,
-} from '@ce/shared';
+import { ENEMIES, TICK_RATE, layersLeft, layersOf, type EnemyKind, type EnemyView } from '@ce/shared';
 import type { ClipArt } from '../art/atlas.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import type { Burning } from '../entities/card.ts';
-import { FLOODED, WEEPING, eyesOf } from '../entities/crops/onion.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { laneOf, victimOf } from '../entities/victim.ts';
 import { Actors, showAlarm, showBar, showHole, showHurt, showWarning, type Actor } from './actors.ts';
@@ -23,27 +10,23 @@ import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
 import { arrived, lerp, present, stateAt, type FrameData } from './moment.ts';
+import type { Weeping } from './weeping.ts';
 
 /** From the centre of an enemy to its feet, if its card does not say more. */
 const FEET = 5;
 const feetOf = (kind: EnemyKind): number => ENEMY_CARDS[kind].feet ?? FEET;
 /** Nobody walks nor is pushed this far between two snapshots: whoever does has gone and come back somewhere else. */
 const JUMP = 90;
-/** How far over its place the drawing of the tears has the eyes. */
-const EYES = 13;
-/** Seconds that a boss shakes its head, and how far to each side. */
-const SHAKES = { seconds: 0.6, far: 3 };
-const shaking = (since: number): number =>
-  since < SHAKES.seconds ? Math.round(Math.sin(since * 40) * SHAKES.far * (1 - since / SHAKES.seconds)) : 0;
 
 export class Enemies {
   private readonly actors: Actors;
   private readonly stance = createStance();
   private readonly doing = { state: '', age: 0 };
-  private readonly at = { x: 0, y: 0 };
   private readonly found = { feet: { x: 0, y: 0 }, lift: 0, flip: 1 as 1 | -1 };
   /** Null until its part of the code arrives. */
   bosses: Bosses | null = null;
+  /** The same, and it only comes if somebody carries onions. */
+  weeping: Weeping | null = null;
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -104,13 +87,9 @@ export class Enemies {
     s.y = y;
     s.lift = def.flies ? 13 + Math.sin(time * 5 + e.id) * 2 : 0;
 
-    const weeps = this.weepsOf(f, e, x, y),
-      cries = weeps === Weeps.Yes || weeps === Weeps.Less;
-    if (weeps === Weeps.Dry && !s.dry) s.shookAt = time;
-    s.dry = weeps === Weeps.Dry;
-    x += shaking(time - s.shookAt);
-    // With its eyes full of tears it drags its feet.
-    stance.time = cries ? time * TEARS.pace : time;
+    this.weeping?.look(f, e, s);
+    x += this.weeping?.shaking(s) ?? 0;
+    stance.time = time * (this.weeping?.paceOf(s) ?? 1);
     stance.id = e.id;
     stance.flip = s.flip;
     // Of the one that is gone there is only one place: it goes on as it was.
@@ -140,7 +119,7 @@ export class Enemies {
     const goesOn = card.goesOn?.[state];
     if (goesOn && Math.random() < 0.25) goesOn(this.scene.fx, x, y, 0);
     this.drawFire(s, card.burning, e.burning);
-    this.drawTears(s, weeps, def);
+    this.weeping?.draw(s, stance);
     if (!e.burning && card.light) lights.add(x, y, card.light);
   }
 
@@ -172,32 +151,6 @@ export class Enemies {
   }
   private sinceBirth(s: Actor): number {
     return (this.scene.time - s.bornAt) * TICK_RATE;
-  }
-
-  /** A boss says it. The rest cry if they are where the tears are, and nests have no eyes. */
-  private weepsOf({ b }: FrameData, { kind, weeps }: EnemyView, x: number, y: number): Weeps {
-    const { family } = ENEMIES[kind];
-    if (family === 'boss') return weeps;
-    return family !== 'nest' && this.isCrying(b, x, y) ? Weeps.Yes : Weeps.No;
-  }
-  private isCrying(b: FrameData['b'], x: number, y: number): boolean {
-    this.at.x = x;
-    this.at.y = y;
-    for (const s of b.shots.values()) if (s.kind === Shot.Tears && isInTears(s, this.at)) return true;
-    return false;
-  }
-  private drawTears(s: Actor, weeps: Weeps, def: EnemyDef): void {
-    const { assets, layers, time } = this.scene;
-    if (weeps === Weeps.No || weeps === Weeps.Dry) {
-      s.tears?.hide();
-      return;
-    }
-    s.tears ??= new Figure(layers, assets.sprite('px'));
-    const isBoss = def.family === 'boss';
-    const art = assets.clip(isBoss && weeps === Weeps.Yes ? FLOODED : WEEPING);
-    const y = isBoss ? s.y - eyesOf(def) + EYES : s.y + this.stance.feet;
-    s.tears.draw(art, frameAt(art.timeline, time * TICK_RATE + s.id), s.x, y, this.stance);
-    s.tears.depth = s.y + 0.02;
   }
 
   private drawFire(s: Actor, { clip, show, light }: Burning, burning: boolean): void {

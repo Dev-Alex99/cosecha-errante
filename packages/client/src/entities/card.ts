@@ -163,6 +163,8 @@ export interface EnemyCard<State extends PropertyKey = string> {
   light: Light | null;
   /** Pixels from its middle down to its feet, if it is not as small as the rest. */
   feet?: number;
+  /** Of a boss, where it cries: pixels from its feet to the middle of its eyes, ahead and up. */
+  eyes?: { ahead: number; up: number };
   /** One for each way that it has of walking. */
   treads?: readonly Treads<State>[];
   vigour?: Vigour<State>;

@@ -77,7 +77,7 @@ export function table() {
     dim() {},
     bedsOpen: (first: number) => void beds.push(first),
     undo() {},
-    vigilOf: () => [],
+    changesOf: () => [],
     hurtShake: () => void struck.push('shake'),
   };
   const controls = {

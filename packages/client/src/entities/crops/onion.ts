@@ -1,10 +1,11 @@
-import { TEARS, type EnemyDef } from '@ce/shared';
+import { TEARS } from '@ce/shared';
 import { play, seen } from '../../render/clips.ts';
 import type { Act, CropCard, ShotCard } from '../card.ts';
 import { PLANT_SOUNDS, given, plantClips } from './common.ts';
 
 export const onion: CropCard = {
   ...plantClips('onion', 0xbfe6ee),
+  asleep: 'onion.asleep',
   bead: `
     ..gl..
     ..Ya..
@@ -31,14 +32,3 @@ export const thrownOnion: ShotCard = {
 
 /** The rain of the beast on a dry plot. */
 export const weep: Act = { show: null, clip: 'event.water', sound: 'silent' };
-/** On whoever is in the tears, over whatever they do, and on a boss that still has many. */
-export const WEEPING = 'tears.eyes';
-export const FLOODED = 'tears.flood';
-/** A boss throws off the last ones. Its body also shakes: see render/enemies.ts. */
-export const shrugs: Act = {
-  show: (fx) => fx.jolt(1),
-  clip: 'tears.shaken',
-  sound: 'onionShake',
-};
-/** From the centre of a boss to its eyes. */
-export const eyesOf = (def: EnemyDef): number => (def.tall ?? 0) * 0.6;

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { Btn, CROPS, Crop, EnemyKind, MOUTH, Shot, Stage, TEARS, sec, type World } from '../src/index.ts';
+import {
+  Btn,
+  CROPS,
+  Crop,
+  EnemyKind,
+  MOUTH,
+  Shot,
+  Stage,
+  TEARS,
+  Weeps,
+  sec,
+  weepsOf,
+  type World,
+} from '../src/index.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
 const press = (w: World, buttons: number, ax = 0, ay = 0): void =>
@@ -39,6 +52,18 @@ describe('las escenas de la cebolla', () => {
       seen ||= w.projectiles.some(({ kind }) => kind === Shot.Sob);
     }
     expect(seen).toBe(true);
+  });
+
+  it('en llanto-jefe basta una para que el jefe, que ya llora menos, acabe por no notarla', () => {
+    const w = buildWorld(SCENARIOS['llanto-jefe']);
+    const [boss] = w.enemies;
+    const seen = new Set<number>();
+    press(w, Btn.Use, boss.x, boss.y);
+    for (let i = 0; i < sec(4); i++) {
+      w.step();
+      seen.add(weepsOf(boss));
+    }
+    expect([...seen]).toEqual([Weeps.No, Weeps.Less, Weeps.Dry]);
   });
 
   it('en cebolla-boca, quien juega puede dársela ya, y hay que regar y hay que crecer', () => {

@@ -6,11 +6,8 @@ import {
   PLOTS_OPEN,
   Phase,
   SHOTS,
-  Weeps,
   heightTo,
   hitReach,
-  layersLeft,
-  layersOf,
   type EnemyKind,
   type PlayerView,
   type Snapshot,
@@ -19,7 +16,6 @@ import { CONTENT_NEWS } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
-import { eyesOf, shrugs } from './entities/crops/onion.ts';
 import { freezes, thaws } from './entities/ice.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
@@ -67,8 +63,6 @@ export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
     shots(a, b, all);
     ofBeast(a, b, all);
     ofIce(a, b, all);
-    peels(a, b, all);
-    dries(a, b, all);
   }
   return all;
 }
@@ -195,25 +189,6 @@ function ofIce(a: Snapshot, b: Snapshot, all: Change[]): void {
     const { frozen } = b.plots[i];
     if (a.plots[i].frozen !== frozen) all.push({ act: frozen ? freezes : thaws, ...PLOTS[i], a: 0 });
   }
-}
-
-/** Those that have lost a layer since then, however many: one flies. That of its death is in the card of its end. */
-function peels(a: Snapshot, b: Snapshot, all: Change[]): void {
-  for (const { id, kind, x, y, hp } of b.enemies.values()) {
-    const { peels: how } = ENEMY_CARDS[kind],
-      before = how && a.enemies.get(id);
-    if (!before) continue;
-    const def = ENEMIES[kind],
-      had = layersLeft(def, before.hp);
-    if (layersLeft(def, hp) < had) all.push({ act: how[had === layersOf(def) ? 0 : 1], x, y, a: kind });
-  }
-}
-
-/** A boss that has cried all it could. */
-function dries(a: Snapshot, b: Snapshot, all: Change[]): void {
-  for (const { id, kind, x, y, weeps } of b.enemies.values())
-    if (weeps === Weeps.Dry && (a.enemies.get(id)?.weeps ?? Weeps.Dry) !== Weeps.Dry)
-      all.push({ act: shrugs, x, y: y - eyesOf(ENEMIES[kind]), a: kind });
 }
 
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>

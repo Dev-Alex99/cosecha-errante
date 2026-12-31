@@ -18,6 +18,7 @@ import { BLOW } from '../../packages/client/src/entities/neighbours.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
 import { END_CARDS } from '../../packages/client/src/entities/ending.ts';
+import { shrugs } from '../../packages/client/src/render/weeping.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
 import {
   BOONS,
@@ -26,6 +27,7 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  SOB,
   Shot,
   type BoonId,
   type BuildingId,
@@ -57,6 +59,7 @@ export function rows(): Row[] {
       burning: card.burning.sound,
       death: soundOf(card.death, 0),
       ...(card.treads && { treads: card.treads[0].sound }),
+      ...(card.peels && { peels: soundOf(card.peels[1], 0), husk: soundOf(card.peels[0], 0) }),
       ...(card.words?.roars && { roars: soundOf(card.words.roars, 0) }),
     });
   }
@@ -81,6 +84,10 @@ export function rows(): Row[] {
   acts(ENEMIES[EnemyKind.NestQueen].name, { lands: queenSlam });
   acts(ENEMIES[EnemyKind.EmberColossus].name, { lands: emberSlam });
   acts(ENEMIES[EnemyKind.WhiteHunger].name, { lands: hungerSlam, freezes, thaws, lanternOut, lanternLit });
+  acts(ENEMIES[EnemyKind.Onion].name, {
+    cries: cardOf({ type: Ev.Slam, x: 0, y: 0, a: SOB.slam, target: 0 }),
+    shrugs,
+  });
   add('Planta inquieta', BEAT_SOUNDS);
   acts('Planta inquieta', { saved: SAVED, justInTime: JUST_IN_TIME });
   add('Bestia', BEAST_SOUNDS);

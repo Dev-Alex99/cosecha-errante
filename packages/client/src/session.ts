@@ -365,7 +365,7 @@ export function openSession(menu: Menu) {
     sound?.library.add(...theirs);
   };
   const addLate = (when: Parameters<Library['add']>[0], part: Code['onion' | 'ember' | 'hunger']): void => {
-    if ('outlines' in part) view.assets.alsoPlain(part.outlines);
+    if ('outlines' in part) view.addOnion(part);
     addCards(part.cards);
     addSounds(when, part.made);
   };

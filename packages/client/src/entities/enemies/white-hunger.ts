@@ -55,6 +55,7 @@ export const whiteHunger: EnemyCard<StateOf<typeof EnemyKind.WhiteHunger>> = {
   rings: { rear: HUNGER_BLOWS.slam, loom: HUNGER_BLOWS.slam, lash: HUNGER_BLOWS.slam },
   alarms: { gape: true, lurk: true, maw: true },
   light: { radius: 84, color: 0xa8dcff, night: 0.7, halo: 0.14, up: 48 },
+  eyes: { ahead: 44, up: 62 },
   treads: [{ states: ['walk', 'starve'], from: 5, every: 18, show: steps, leaves: 'crust.print', sound: 'hungerStep' }],
   vigour: {
     dims: 46,

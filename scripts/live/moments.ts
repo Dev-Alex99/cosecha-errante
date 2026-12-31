@@ -29,7 +29,7 @@ interface Road {
   times: (file: string) => number;
   /** What happens with the next ones, and with the drawings, as `day.webp`. Without it, they go on as usual. */
   meet: (what: (file: string, request: HTTPRequest) => void) => void;
-  /** Those that are here. */
+  /** Those that are here, without what the game makes, which with the tools includes what comes with every part. */
   here: () => Promise<string[]>;
   /** How loud a loop is before it is mixed, or all the music as it is heard: 0 is silence. */
   level: (what: string) => Promise<number>;
@@ -62,7 +62,7 @@ const it = test.extend<{ road: Road }>({
       here: () =>
         page.evaluate(() => {
           const { buffers, reels } = window.__ce!.sound.library;
-          return [...buffers.keys(), ...reels.keys()].filter((file) => file !== 'synth' && file !== 'stand-in');
+          return [...buffers.keys(), ...reels.keys()].filter((file) => !['synth', 'stand-in', 'game'].includes(file));
         }),
       level: (what) =>
         page.evaluate((name) => {

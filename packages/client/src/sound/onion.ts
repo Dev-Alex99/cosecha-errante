@@ -78,6 +78,7 @@ export const OF_ONION = {
   onionCry: {
     ...COMMON,
     gain: -1,
+    takes: 2,
     seconds: 0.9,
     gap: 100,
     write({ hiss, knock }) {
@@ -91,6 +92,7 @@ export const OF_ONION = {
   onionPeel: {
     ...COMMON,
     gain: -1,
+    takes: 2,
     seconds: 0.24,
     gap: 60,
     write({ hiss, knock }) {
@@ -104,6 +106,7 @@ export const OF_ONION = {
     ...COMMON,
     gain: 0,
     priority: 3,
+    takes: 2,
     seconds: 0.26,
     gap: 60,
     write({ tone, knock }) {
@@ -127,15 +130,19 @@ export const OF_ONION = {
       [0.24, 0.33, 0.45, 0.52, 0.6].forEach((at, i) => knock(1250 + ((i * 2) % 3) * 380, 0.16, at));
     },
   },
-  /** It chews, stops, and bawls twice, low and long, as something so big would. The bites go with `beast.eatOnion`. */
+  /** It chews, stops, and bawls twice, low and long, as something so big would. The bites go with `crying-beast.eats`. */
   feedOnion: {
     ...COMMON,
+    // It is long, and it is not given twice in a row.
+    takes: 1,
     gain: -1,
     seconds: 2.5,
     voices: 2,
     gap: 120,
     ducks: 'soft',
     write({ tone, hiss, knock }) {
+      // It opens its mouth.
+      hiss(420, 0.16, 0.3, 900);
       knock(700, 0.3, 0.43);
       knock(610, 0.28, 0.6);
       for (const [at, long] of [

@@ -87,7 +87,7 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
   eat: play('beast.eat'),
   eatChili: play('beast.eatChili'),
   eatPumpkin: play('beast.eatPumpkin'),
-  eatOnion: play('beast.eatOnion'),
+  eatOnion: play('crying-beast.eats'),
   pain: play('beast.pain'),
   go: play('beast.go'),
   pleased: play('beast.pleased'),

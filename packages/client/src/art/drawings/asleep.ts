@@ -1,23 +1,12 @@
-import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
+import type { EntityDrawing } from '../drawing.ts';
 import { INK } from '../palette.ts';
-import { film, type Pose } from '../parts.ts';
-import { SIZE, X, Y, type Growing } from '../plants.ts';
+import { SIZE, X, Y, sleeper } from '../plants.ts';
 import { ripe as chili } from './chili.ts';
 import { ripe as corn } from './corn.ts';
 import { ripe as pumpkin } from './pumpkin.ts';
 
 // What is ripe while the beast watches over it: see render/vigil.ts, which makes it breathe. It nods, it is asleep and it
 // stretches when somebody comes back.
-
-const sleeper = (ripe: (how: Growing) => Pose, low: number, lean: number): ClipDrawing =>
-  film(
-    [
-      ripe({ fold: 0.5, lids: 0.5, stretch: 1 - (1 - low) / 2, lean: lean / 2 }),
-      ripe({ fold: 1, lids: 1, stretch: low, lean }),
-      ripe({ fold: -0.5, lids: 0.5, stretch: 1.14 }),
-    ],
-    { ticks: 6 },
-  );
 
 const drawing: EntityDrawing = {
   pack: 'village',

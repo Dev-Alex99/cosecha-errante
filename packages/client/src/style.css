@@ -53,7 +53,8 @@ body {
   opacity: 1;
   transition: opacity 0.7s;
 }
-[hidden] {
+[hidden],
+.map:empty {
   display: none !important;
 }
 
@@ -328,6 +329,7 @@ input[type='range'] {
 #council::before,
 #ready::before,
 #banner.tip::before,
+#journey::before,
 .slot::before {
   content: '';
   position: absolute;

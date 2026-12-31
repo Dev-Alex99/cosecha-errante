@@ -14,6 +14,8 @@ export interface Asked extends Said {
 
 /** An enemy this close is a danger, in units. */
 const DANGER = 60;
+/** The most that the largest letters take to come out after the news that there is another day or night, in ticks. */
+const TURNS = 0.5 * TICK_RATE;
 /** Ticks without any until it speaks again, and from when something is learnt until it asks for something else. */
 const CALM = 1 * TICK_RATE,
   REST = 0.7 * TICK_RATE;
@@ -46,6 +48,8 @@ export class Tutor {
   /** What this player did last, and for how many ticks what is said can be read. */
   private last: Deed = Deed.None;
   private read = 0;
+  /** Until when the letters of another day or night are on their way: the news comes before them. */
+  private turns = 0;
   /** Until when it says nothing. */
   private quiet = 0;
 
@@ -60,10 +64,11 @@ export class Tutor {
     if (before === s) return this.asked;
     this.before = s;
     if (!isOn(s) || !before || s.tick <= before.tick) {
-      this.quiet = 0;
+      this.quiet = this.turns = 0;
       return (this.asked = null);
     }
     const now: Now = { ...one, kept: null, knows: (name) => this.known.has(name) };
+    if (s.night !== before.night) this.turns = s.tick + TURNS;
     this.count(now, before, did);
     this.asked = this.choose(now);
     return this.asked;
@@ -110,6 +115,7 @@ export class Tutor {
     const inDanger = pests(s).some((e) => Math.hypot(e.x - x, e.y - y) < DANGER);
     for (const name of orderOf(now)) {
       const lesson = TEACHES[name];
+      if ((now.waits || s.tick < this.turns) && this.asked?.name !== name) continue;
       if (this.known.has(name) || (!lesson.brave && (inDanger || s.tick < this.quiet))) continue;
       now.kept = this.asked?.name === name ? this.asked.at : null;
       const at = lesson.at(now);

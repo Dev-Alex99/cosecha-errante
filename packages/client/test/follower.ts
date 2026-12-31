@@ -24,7 +24,7 @@ export class Follower {
     const me = s.players.find(({ id }) => id === this.id)!,
       { x, y } = w.players.get(this.id)!.mover;
     this.asked = this.tutor.see(
-      { s, me, x, y, crop: this.crop, seeds: w.seeds, barn: w.shell().barn, covered: false },
+      { s, me, x, y, crop: this.crop, seeds: w.seeds, barn: w.shell().barn, covered: false, waits: false },
       this.watch.see(me.deed, me.deedAge),
     );
     const input: PlayerInput = { seq: ++this.seq, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: this.crop };

@@ -108,8 +108,7 @@ export function openSession(menu: Menu) {
   let hasRoom: (part: Code['room']) => void;
   const roomComes = new Promise<Code['room']>((resolve) => (hasRoom = resolve));
   const opening = new Opening();
-  /** Of the window with the results, which waits for the sun to come up. */
-  let sunrise = 0;
+  let sunrise = 0; // Of the window with the results, which waits for the sun to come up.
   function showLobby(phase: number, falls = 0): void {
     const before = playing;
     playing = phase === Phase.Playing;

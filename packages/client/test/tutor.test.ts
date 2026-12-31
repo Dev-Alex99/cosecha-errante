@@ -24,6 +24,7 @@ const pupilAt = (w: World, s: Snapshot): Now => ({
   seeds: w.seeds,
   barn: w.shell().barn,
   covered: false,
+  waits: false,
   kept: null,
   knows: () => false,
 });
@@ -38,13 +39,13 @@ function pupil(known: Set<LessonName>) {
   tutor.onLearn = (...one) => void learnt.push(one);
   const me = w.players.get(0)!;
   /** The next moment, with something done in it and the world changed before it is seen. */
-  function see(change: (s: Snapshot) => void = () => {}, covered = false) {
+  function see(change: (s: Snapshot) => void = () => {}, covered = false, waits = false) {
     w.tick++;
     const s = seenBy(w);
     change(s);
     const { x, y } = me.mover;
     return tutor.see(
-      { s, me: s.players[0], x, y, crop: 0, seeds: w.seeds, barn: w.shell().barn, covered },
+      { s, me: s.players[0], x, y, crop: 0, seeds: w.seeds, barn: w.shell().barn, covered, waits },
       watch.see(s.players[0].deed, s.players[0].deedAge),
     );
   }
@@ -169,6 +170,25 @@ describe('la guía', () => {
     expect(learnt).toEqual([['restless', true]]);
   });
 
+  it('espera a que se vayan las letras grandes, y no calla por ellas lo que ya estaba diciendo', () => {
+    const { w, see } = pupil(new Set());
+    see(undefined, false, true);
+    expect(see(undefined, false, true)).toBeNull();
+    expect(see()).toMatchObject({ name: 'feed' });
+    Object.assign(w.plots[2], { crop: 0, stage: Stage.Restless });
+    expect(see(undefined, false, true)).toMatchObject({ name: 'feed' });
+    expect(see()).toMatchObject({ name: 'restless' });
+  });
+
+  it('al caer la noche espera a las letras que la anuncian, que llegan después que la noticia', () => {
+    const { w, see, later } = pupil(but('heart'));
+    w.spawnEnemy(EnemyKind.Tick, 200, 0);
+    expect(later()).toBeNull();
+    const night = (s: Snapshot): void => void (s.night = true);
+    expect(see(night)).toBeNull();
+    expect(later(night)).toMatchObject({ name: 'heart' });
+  });
+
   it('lo que solo hay que saber se da por sabido tras leerlo', () => {
     const { later, learnt } = pupil(but('spent'));
     later();
@@ -199,6 +219,7 @@ describe('la guía', () => {
             seeds: w.seeds,
             barn: 10,
             covered: false,
+            waits: false,
             kept: null,
             knows: () => false,
           };

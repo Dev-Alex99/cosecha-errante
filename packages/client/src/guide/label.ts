@@ -3,19 +3,24 @@ import { scatter } from '../growth/bits.ts';
 import { Living, isCalm, still } from '../growth/living.ts';
 import { keyName } from '../input.ts';
 import { $ } from '../page.ts';
-import type { Sight } from '../veil.ts';
+import type { Sight } from '../sight.ts';
 import { ENDS, EDGES, REACH, Stalk, budOf, leafAround } from './leaf.ts';
 import type { Place, Press } from './lessons.ts';
 import type { Asked } from './tutor.ts';
 
 /** What is never covered while it says something: the alarm, what is said in the middle and the corners. */
 const OTHERS =
-  '#alarm:not(:empty), #notice:not(:empty), #banner.show, #title > canvas, #journey.show, #beast, #trip, #mine, #slots, #hint:not(:empty)';
+  '#alarm:not(:empty), #notice:not(:empty), #banner.show, #title.show > canvas, #journey.show, #beast, #trip, #mine, #slots, #hint:not(:empty)';
 /** From the edge of the window, and from what must not be covered. In px. */
 const MARGIN = 8;
 /** Seconds between two looks at what there is around, and times a second that it goes to its place. */
 const LOOKS = 0.2,
   FOLLOWS = 9;
+/** Against the things of the world, what covering the interface is worth. The rest of it is read too, and does not move. */
+const INTERFACE = 4;
+/** Times a second that it goes to another place, for how many seconds. */
+const SLIDES = 4,
+  SLIDING = 1;
 /** What it names is another thing if it goes this far at once, in units: for that one it looks for a place again. */
 const ANOTHER = 30;
 /** How long what has just been done goes on being seen, in ms. */
@@ -72,6 +77,8 @@ export class Label {
   private boxes: DOMRect[] = [];
   private weights: number[] = [];
   private wait = 0;
+  /** Seconds that it still takes to go to another place. */
+  private slides = 0;
   private width = 0;
   private height = 0;
   private place = -1;
@@ -160,15 +167,21 @@ export class Label {
     this.goalX = goal.x;
     this.goalY = goal.y;
     // It stays in its place for as long as it says the same of the same thing: whoever reads it does not look for it.
-    // What gets under it is seen through it, as through the rest of the interface.
+    // What gets under it is seen through it, as through the rest of the interface. From the interface it slides away.
     if ((this.wait -= dt) <= 0 || isNew || isAnother) {
       this.wait = LOOKS;
       this.look(spots, sight);
-      if (isNew || isAnother) this.choose(goalX, goalY, up * scale, toX, toY);
+      if (!isNew) this.put(PLACES[this.place], goalX, goalY, up * scale, toX, toY);
+      if (isNew || isAnother || at.isOnInterface) {
+        const { place } = this;
+        this.choose(goalX, goalY, up * scale, toX, toY);
+        if (!isNew && place !== this.place) this.slides = SLIDING;
+      }
     }
+    this.slides -= dt;
     this.put(PLACES[this.place], goalX, goalY, up * scale, toX, toY);
     if (this.wait === LOOKS) this.el.classList.toggle('veiled', at.isOver);
-    const k = isNew || isCalm() ? 1 : 1 - Math.exp(-FOLLOWS * dt);
+    const k = isNew || isCalm() ? 1 : 1 - Math.exp(-(this.slides > 0 ? SLIDES : FOLLOWS) * dt);
     this.x += (at.x - this.x) * k;
     this.y += (at.y - this.y) * k;
     const { px, width, height } = this;
@@ -191,7 +204,7 @@ export class Label {
     this.boxes = Array.from(document.querySelectorAll(OTHERS))
       .filter((el) => el.checkVisibility({ visibilityProperty: true }))
       .map((el) => el.getBoundingClientRect());
-    this.weights = this.boxes.map(() => 1);
+    this.weights = this.boxes.map(() => INTERFACE);
     for (const { x, y, half, high, low, matters = 1 } of spots) {
       this.weights.push(matters);
       this.boxes.push(
@@ -231,7 +244,7 @@ export class Label {
     at.x = clamp(at.x, MARGIN + (toX < 0 ? stalk : 0), innerWidth - width - MARGIN - (toX > innerWidth ? stalk : 0));
     at.y = clamp(at.y, MARGIN + (toY < 0 ? stalk : 0), innerHeight - height - MARGIN - (toY > innerHeight ? stalk : 0));
     let area = 0;
-    at.isOver = false;
+    at.isOver = at.isOnInterface = false;
     for (let i = 0; i < this.boxes.length; i++) {
       const { left, top, right, bottom } = this.boxes[i];
       const wide = Math.min(right, at.x + width) - Math.max(left, at.x) + MARGIN,
@@ -239,7 +252,9 @@ export class Label {
       if (wide <= 0 || tall <= 0) continue;
       area += wide * tall * this.weights[i];
       // What is only close to it is seen well.
-      if (this.weights[i] === 1 && wide > MARGIN && tall > MARGIN) at.isOver = true;
+      if (this.weights[i] < 1 || wide <= MARGIN || tall <= MARGIN) continue;
+      at.isOver = true;
+      at.isOnInterface ||= this.weights[i] === INTERFACE;
     }
     return area;
   }
@@ -262,6 +277,6 @@ export class Label {
     this.opened = done;
   }
 }
-const at = { x: 0, y: 0, isOver: false };
+const at = { x: 0, y: 0, isOver: false, isOnInterface: false };
 let open: HTMLCanvasElement | null = null,
   shut: HTMLCanvasElement | null = null;

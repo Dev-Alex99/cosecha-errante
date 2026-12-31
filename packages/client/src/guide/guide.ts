@@ -42,6 +42,8 @@ const SIZES = {
   goal: { half: 14, high: 16, low: 8 },
 } as const;
 
+/** The name of the land or of the night. If its letters have not arrived, the banner says it. */
+const LARGE = '#banner.show > span';
 /** What it takes to go away once there is nothing left to teach, in ms. */
 const ENDS = 3000;
 
@@ -121,7 +123,17 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
     const own = playerOf(s, me);
     asked = own
       ? tutor.see(
-          { s, me: own, x, y, crop: controls.crop, seeds: g.where.seeds, barn: g.shell.barn, covered: !cards.hidden },
+          {
+            s,
+            me: own,
+            x,
+            y,
+            crop: controls.crop,
+            seeds: g.where.seeds,
+            barn: g.shell.barn,
+            covered: !cards.hidden,
+            waits: document.querySelector(LARGE) !== null,
+          },
           did,
         )
       : null;

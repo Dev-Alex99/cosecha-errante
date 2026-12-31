@@ -427,6 +427,11 @@ export function openSession(menu: Menu) {
       view.addBosses(part);
       addSounds('boss', part.made);
     },
+    fury(part) {
+      addCards(part.cards);
+      view.addFury(part);
+      addSounds('fury', part.made);
+    },
     ember(part) {
       addCards(part.cards);
       addSounds('ember', part.made);

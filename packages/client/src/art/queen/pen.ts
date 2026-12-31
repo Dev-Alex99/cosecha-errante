@@ -1,5 +1,5 @@
 import { INK, type Color, type Ramp } from '../palette.ts';
-import { Sketch, type Stroke } from '../sketch.ts';
+import { Sketch, type Paint, type Stroke } from '../sketch.ts';
 
 // The brush of the drawings, from the feet of whoever is drawn and at any size, plus what big bodies need: any shape
 // that says the colour of each of its points. Like the brush, it only runs when `pnpm arte` packs them.
@@ -103,11 +103,16 @@ export class Pen {
   ): this {
     const { on, stage } = this,
       { feet, k } = stage;
-    const layer = new Sketch(on.width, on.height);
+    // Without a sketch of its own: they are thousands, and each one would be as big as her.
+    const paint: Paint = { places: [], colors: [] };
     for (let py = Math.max(0, Math.floor(this.y(top))); py < Math.min(on.height, this.y(bottom)); py++)
-      for (let px = Math.max(0, Math.floor(this.x(left))); px < Math.min(on.width, this.x(right)); px++)
-        layer.pixels[py * on.width + px] = shade((px + 0.5 - feet.x) / k, (py + 0.5 - feet.y) / k);
-    on.add(layer, 0, 0, { edge });
+      for (let px = Math.max(0, Math.floor(this.x(left))); px < Math.min(on.width, this.x(right)); px++) {
+        const color = shade((px + 0.5 - feet.x) / k, (py + 0.5 - feet.y) / k);
+        if (!color) continue;
+        paint.places.push(py * on.width + px);
+        paint.colors.push(color);
+      }
+    on.lay(paint, edge);
     return this;
   }
 }

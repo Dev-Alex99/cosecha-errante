@@ -97,11 +97,14 @@ export function clipsOf(source: TextureSource, written: Written): Map<string, Cl
     ax: -left / width,
     ay: -top / height,
   }));
-  const heights = new Map<string, number>();
+  // As tall as in what it does all the time. If nothing of it repeats, as when it starts to do each thing.
+  const heights = new Map<string, number>(),
+    starts = new Map<string, number>();
   for (const [name, { loop, layers }] of all) {
-    if (!loop) continue;
-    const tops = (layers.body ?? []).map((n) => (n < 0 ? 0 : -places[n][5]));
-    heights.set(entityOf(name), Math.max(heights.get(entityOf(name)) ?? 0, ...tops));
+    const tops = (layers.body ?? []).map((n) => (n < 0 ? 0 : -places[n][5])),
+      entity = entityOf(name);
+    if (loop) heights.set(entity, Math.max(heights.get(entity) ?? 0, ...tops));
+    starts.set(entity, Math.max(starts.get(entity) ?? 0, ...tops.slice(0, 1)));
   }
   return new Map(
     all.map(([name, clip]) => [
@@ -111,7 +114,7 @@ export function clipsOf(source: TextureSource, written: Written): Map<string, Cl
         layers: Object.fromEntries(
           Object.entries(clip.layers).map(([layer, list]) => [layer, list.map((n) => (n < 0 ? null : frames[n]))]),
         ),
-        height: heights.get(entityOf(name)) ?? 0,
+        height: heights.get(entityOf(name)) ?? starts.get(entityOf(name)) ?? 0,
       },
     ]),
   );
@@ -250,6 +253,7 @@ export function buildAssets(first: Pack): Assets {
   /** The picture that each clip is cut from. */
   const sheets = new Map<string, ImageBitmap>();
   const clips = new Map<string, ClipArt>();
+  let shapes: ReadonlyMap<string, ClipArt> = new Map();
   const add = ({ sheet, written }: Pack): TextureSource => {
     const { source: from } = texture(sheet);
     for (const [name, art] of clipsOf(from, written)) {
@@ -265,6 +269,9 @@ export function buildAssets(first: Pack): Assets {
     for (const [name, { layers }] of clips) {
       if (!Object.values(layers).some((frames) => frames.some((frame) => frame?.texture.source === gone))) continue;
       for (const all of [clips, sheets, textures]) all.delete(name);
+      // If it is needed again, until it is back its shape is seen, as at the start.
+      const shape = shapes.get(name);
+      if (shape) clips.set(name, shape);
     }
     // Decoded, some of them take 8 MB.
     if (gone.resource instanceof ImageBitmap) gone.resource.close();
@@ -274,6 +281,7 @@ export function buildAssets(first: Pack): Assets {
   return {
     add,
     addPlain(plain) {
+      shapes = plain;
       for (const [name, art] of plain) if (!clips.has(name)) clips.set(name, art);
     },
     drop,

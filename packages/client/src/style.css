@@ -1217,11 +1217,25 @@ input[type='range'] {
   #below {
     grid-template: 'cards' auto 'hint' auto 'mine' auto 'slots' auto / 1fr;
   }
+  /* There it would be over what is said with large letters, which does not last long: meanwhile, under it. */
+  #hud:has(> #banner.under.show) #alarm {
+    position: fixed;
+    top: calc(26vh + 2.3rem);
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+  }
   #slots {
     justify-self: center;
   }
   #store {
     white-space: normal;
+  }
+}
+/* What is said takes two lines. */
+@media (max-width: 599px) {
+  #hud:has(> #banner.under.show) #alarm {
+    top: calc(26vh + 3.9rem);
   }
 }
 /* With little height, each card in one line and as low as they fit: above them is the heart. */

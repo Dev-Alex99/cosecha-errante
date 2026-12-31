@@ -13,7 +13,7 @@ const at = (leg: Leg, progress = 0, boss: BossKind | null = Boss.NestQueen, isLa
   coming.step({ leg, progress }, boss, isLast);
   return asked.length > before ? asked.at(-1) : undefined;
 };
-const { NestQueen, EmberColossus } = Boss;
+const { NestQueen, EmberColossus, LastQueen } = Boss;
 
 describe('lo que se pide según por dónde va la bestia', () => {
   it('lejos del paso, solo lo de cualquier día y cualquier noche', () => {
@@ -23,8 +23,8 @@ describe('lo que se pide según por dónde va la bestia', () => {
 
   it('cerca, después de eso, el paso y su jefe, y nada de los demás jefes ni del pueblo', () => {
     expect(at(Leg.Road, CLOSE)).toEqual({
-      code: [...OF_THE_ROAD.code, 'pass', 'boss'],
-      drawings: [...OF_THE_ROAD.drawings, 'pass', 'boss'],
+      code: [...OF_THE_ROAD.code, 'pass', 'boss', 'fury'],
+      drawings: [...OF_THE_ROAD.drawings, 'pass', 'boss', 'turns', 'freed'],
     });
     expect(at(Leg.Road, CLOSE, EmberColossus)!.drawings.slice(-3)).toEqual(['pass', 'ember', 'molten']);
   });
@@ -42,6 +42,19 @@ describe('lo que se pide según por dónde va la bestia', () => {
   it('en el último paso, nada del pueblo: ya no hay otro', () => {
     const { code, drawings } = at(Leg.Pass, 1, NestQueen, true)!;
     expect([...code, ...drawings]).not.toContain('village');
+  });
+
+  it('en la última etapa, también lo de la Reina que vuelve, después de lo de su jefe', () => {
+    const hers = OF_EACH_BOSS[LastQueen];
+    for (const boss of [NestQueen, EmberColossus, null]) {
+      expect(at(Leg.Road, 0, boss, true)).toEqual(OF_THE_ROAD);
+      const { code, drawings } = at(Leg.Road, CLOSE, boss, true)!;
+      expect(code).toEqual(expect.arrayContaining([...hers.code]));
+      expect(drawings.slice(-hers.drawings.length)).toEqual(hers.drawings);
+      // Whoever comes in when the light has gone out finds the same. The one of the forest does not come there.
+      expect(at(Leg.Return, 0, boss, true)!.drawings).toEqual(expect.arrayContaining([...hers.drawings]));
+      expect(drawings.includes('boss')).toBe(false);
+    }
   });
 
   it.each([Leg.Descent, Leg.Village])('camino del pueblo o en él (%i), primero lo suyo', (leg) => {
@@ -63,8 +76,10 @@ describe('lo que se pide según por dónde va la bestia', () => {
 });
 
 /** All that a whole journey asks for, through those biomes. */
-function journey(...route: BiomeId[]): Set<string> {
+function journey(...route: (BiomeId | null)[]): Set<string> {
   route.forEach((biome, i) => {
+    // It has not got to the end yet.
+    if (biome === null) return;
     const { boss } = BIOMES[biome],
       isLast = i === route.length - 1;
     for (const progress of [0, CLOSE]) at(Leg.Road, progress, boss, isLast);
@@ -83,7 +98,7 @@ it('en una travesía por todos los biomas se pide todo lo que hay', () => {
 
 it('en el bosque no se pide nada de los otros jefes', () => {
   const { [NestQueen]: queen, ...others } = OF_EACH_BOSS;
-  const here = journey(Biome.Forest);
+  const here = journey(Biome.Forest, null);
   for (const { code, drawings } of Object.values(others))
     for (const name of [
       ...code.filter((one) => !queen.code.includes(one)),

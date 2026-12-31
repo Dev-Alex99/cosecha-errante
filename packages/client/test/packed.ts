@@ -12,6 +12,13 @@ import hunger from '../src/art/packed/hunger.json' with { type: 'json' };
 import ice from '../src/art/packed/ice.json' with { type: 'json' };
 import night from '../src/art/packed/night.json' with { type: 'json' };
 import pass from '../src/art/packed/pass.json' with { type: 'json' };
+import turns from '../src/art/packed/turns.json' with { type: 'json' };
+import freed from '../src/art/packed/freed.json' with { type: 'json' };
+import comeback from '../src/art/packed/return.json' with { type: 'json' };
+import feast from '../src/art/packed/feast.json' with { type: 'json' };
+import revenge from '../src/art/packed/revenge.json' with { type: 'json' };
+import fury from '../src/art/packed/fury.json' with { type: 'json' };
+import farewell from '../src/art/packed/farewell.json' with { type: 'json' };
 import start from '../src/art/packed/start.json' with { type: 'json' };
 import village from '../src/art/packed/village.json' with { type: 'json' };
 import volcano from '../src/art/packed/volcano.json' with { type: 'json' };
@@ -34,6 +41,13 @@ export const PACKED: Readonly<Record<PackName, Written>> = {
   blizzard,
   famine,
   village,
+  turns,
+  freed,
+  return: comeback,
+  feast,
+  revenge,
+  fury,
+  farewell,
   forest,
   volcano,
   ice,

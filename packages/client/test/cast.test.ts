@@ -105,14 +105,14 @@ it('la Reina cae mirando a la luz, que viene de delante, y los demás, como esta
   Object.assign(cast, {
     enemies: {
       last: () => ({ feet: { x: 3, y: 9 }, lift: 0, flip: -1 }),
-      bosses: { falls: (...at: number[]) => void looked.push(at) },
+      bosses: { falls: (_: EnemyKind, ...at: number[]) => void looked.push(at) },
     },
     oneShots: { add: (clip: unknown, x: number, y: number, { flip = 0 }) => void fallen.push([clip, x, y, flip]) },
   });
   for (const kind of [EnemyKind.Tick, EnemyKind.NestQueen]) cast.showDeath(kind, 0, 0);
   expect(fallen).toEqual([
     ['tick.die', 3, 9, -1],
-    ['nest-queen.die', 3, 9, 1],
+    ['queen-turns.flee', 3, 9, 1],
   ]);
   // The camera goes to where she fell.
   expect(looked).toEqual([[3, 9]]);
@@ -159,7 +159,7 @@ it('la muerte se dibuja a la altura a la que se le vio, con su destello donde mu
     enemies: { last: () => ({ feet: { x: 3, y: 9 }, lift: 4, flip: 1 }), bosses: null },
   });
   cast.showDeath(EnemyKind.NestQueen, 5, 7);
-  expect(played).toEqual([{ clip: 'nest-queen.die', x: 3, y: 5 }]);
+  expect(played).toEqual([{ clip: 'queen-turns.flee', x: 3, y: 5 }]);
   expect(lit).toEqual([[5, 7]]);
 });
 

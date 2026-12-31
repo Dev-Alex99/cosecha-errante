@@ -16,27 +16,31 @@ const isLate = ({ clock }: Snapshot): boolean => clock > HALFWAY;
 const isDark = ({ phase, night }: Snapshot): boolean => phase === Phase.Playing && night;
 
 /** Neither on the way there nor in the village after it. */
-const isPass = (leg: number): boolean => leg === Leg.Pass || leg === Leg.LastNight;
+const isPass = (leg: number): boolean => leg === Leg.Pass || leg === Leg.LastNight || leg === Leg.Return;
+/** The one of the forest, or the one that ends the journey, wherever that is. */
+const hasQueen = ({ leg }: Snapshot, boss: BossKind | null, last: boolean): boolean =>
+  isPass(leg) && (last || boss === Boss.NestQueen);
 
 /** Whether its files are already needed, or soon will be. */
-const COMES: Readonly<Record<Occasion, (s: Snapshot, boss: BossKind | null) => boolean>> = {
+const COMES: Readonly<Record<Occasion, (s: Snapshot, boss: BossKind | null, last: boolean) => boolean>> = {
   menu: () => true,
   game: () => true,
   end: ({ beastHp, food, leg }) =>
     beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road,
   // Each boss comes when the last night of its biome falls.
-  boss: ({ leg }, boss) => isPass(leg) && boss === Boss.NestQueen,
-  ember: ({ leg }, boss) => isPass(leg) && boss === Boss.EmberColossus,
-  hunger: ({ leg }, boss) => isPass(leg) && boss === Boss.WhiteHunger,
+  boss: hasQueen,
+  fury: hasQueen,
+  ember: ({ leg }, boss) => isPass(leg) && leg !== Leg.Return && boss === Boss.EmberColossus,
+  hunger: ({ leg }, boss) => isPass(leg) && leg !== Leg.Return && boss === Boss.WhiteHunger,
   village: ({ leg }) => leg === Leg.Descent || leg === Leg.Village,
   day: (s) => !isDark(s) || isLate(s),
   night: (s) => isDark(s) || (s.phase === Phase.Playing && isLate(s)),
 };
 const BY_NIGHT: readonly Occasion[] = [...OCCASIONS.filter((occasion) => occasion !== 'day'), 'day'];
 
-/** What the game needs by now where that boss waits, and in what order: of the music, first the one that should be playing. */
-export const occasionsOf = (s: Snapshot, boss: BossKind | null): Occasion[] =>
-  (isDark(s) ? BY_NIGHT : OCCASIONS).filter((occasion) => COMES[occasion](s, boss));
+/** What the game needs by now where that boss waits (`last`: and at the end of the journey), and in what order: of the music, first the one that should be playing. */
+export const occasionsOf = (s: Snapshot, boss: BossKind | null, last = false): Occasion[] =>
+  (isDark(s) ? BY_NIGHT : OCCASIONS).filter((occasion) => COMES[occasion](s, boss, last));
 
 /** Whether midday, dusk, midnight or dawn has come between two snapshots: something is needed then, or soon will be. */
 export const turned = (before: Snapshot, s: Snapshot): boolean =>

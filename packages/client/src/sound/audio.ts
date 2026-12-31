@@ -1,4 +1,4 @@
-import type { BossKind, Snapshot } from '@ce/shared';
+import { BIOMES, isLastStretch, type BiomeId, type Snapshot } from '@ce/shared';
 import type { Ambience } from './airs.ts';
 import type { Library } from './library.ts';
 import { occasionsOf } from './occasions.ts';
@@ -32,7 +32,8 @@ export function hear(all: Library, by: Player): void {
 }
 
 /** Asks for the sounds that this moment of the game needs, or will need soon. */
-export const prepare = (s: Snapshot, boss: BossKind | null): void => void library?.prepare(occasionsOf(s, boss));
+export const prepare = (s: Snapshot, trip: { here: BiomeId; stretch: number }): void =>
+  void library?.prepare(occasionsOf(s, BIOMES[trip.here].boss, isLastStretch(trip)));
 export const play = (cue: Cue, from: From = {}): void => player?.play(cue, from);
 export const silence = (maker: number): void => player?.silence(maker);
 /** While the game is stopped only the interface is heard. */

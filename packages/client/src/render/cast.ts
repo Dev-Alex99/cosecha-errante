@@ -141,7 +141,7 @@ export class Cast {
     if (!clip) return;
     const { feet, lift, flip } = this.enemies.last(kind, x, y);
     const boss = ENEMIES[kind].family === 'boss';
-    if (boss) this.enemies.bosses?.falls(feet.x, feet.y);
+    if (boss) this.enemies.bosses?.falls(kind, feet.x, feet.y);
     // She turns to the light, which comes from ahead.
     this.oneShots.add(this.stage.scene.assets.clip(clip), feet.x, feet.y, { flip: boss ? 1 : flip, lift });
   }

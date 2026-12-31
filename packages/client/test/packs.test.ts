@@ -282,30 +282,40 @@ describe('quien todavía no tiene su dibujo', () => {
     expect(passing.filter((name) => plain.has(name))).toEqual([]);
   });
 
+  const CALM: Readonly<Record<string, string>> = {
+    molten: 'flow',
+    blizzard: 'stalk',
+    famine: 'starve',
+    'freed-queen': 'run',
+    'last-freed': 'run',
+    'last-fury': 'run',
+  };
   it('avisa de cualquier golpe agachándose, sin mover los pies, y se levanta al darlo', () => {
     const warnings = Object.entries(ENEMY_CARDS).flatMap(([kind, { clips }]) =>
       Object.entries(clips)
         .filter(([, { pace, clip }]) => pace === 'toBlow' && !first.has(clip))
         .map(([state, { clip }]) => ({ kind: Number(kind) as EnemyKind, state, entity: clip.split('.')[0] })),
     );
-    // Nobody declares it: every enemy that is not in the first pack has at least one, the Rescoldo has two
-    // drawings and the White Hunger, three.
-    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(12);
+    // Nobody declares it: every enemy that is not in the first pack has at least one, the Rescoldo has two drawings, the
+    // White Hunger, three, and the Queens five more.
+    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(16);
     const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => plain.get(name) };
     for (const { kind, state, entity } of warnings) {
       const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: { add() {} }, time: 0, frame: 0 };
       const enemies = new Enemies(scene as unknown as Scene);
       const seen = (doing: string, age: number): Texture => {
         const one = { id: 1, kind, x: 40, y: 20, hp: 1, state: doing, age, burning: false } as unknown as EnemyView;
-        const b = { tick: 2, players: [], enemies: new Map([[1, one]]) } as unknown as Snapshot;
+        const b = { tick: 2, players: [], shots: new Map(), enemies: new Map([[1, one]]) } as unknown as Snapshot;
         scene.frame++;
         enemies.draw({ a: b, b, t: 1 } as unknown as FrameData);
         return (scene.layers.bodies.children.find(({ visible }) => visible) as Sprite).texture;
       };
       const ticks = ENEMIES[kind].states[state].ticks!;
-      const calm = { molten: 'flow', blizzard: 'stalk', famine: 'starve' }[entity] ?? 'walk';
+      // How it goes just before that blow, which may be another drawing.
+      const calm = CALM[entity] ?? 'walk',
+        [walks] = ENEMY_CARDS[kind].clips[calm].clip.split('.');
       expect([seen(calm, 5), seen(state, 0), seen(state, ticks - 1), seen(state, ticks)]).toEqual([
-        picture(entity, 'body'),
+        picture(walks, 'body'),
         picture(entity, 'crouch'),
         picture(entity, 'crouch'),
         picture(entity, 'body'),

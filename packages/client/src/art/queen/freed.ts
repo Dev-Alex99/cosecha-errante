@@ -1,14 +1,13 @@
 import { INK, RAMPS, type Ramp } from '../palette.ts';
 import { shadow, type Halves } from '../parts.ts';
+import { Sketch } from '../sketch.ts';
 import { bust, type Bust } from './bust.ts';
 import { PAPER } from './gown.ts';
-import { Pen, dice, lit, stepOf, type P } from './pen.ts';
-import { STAGE, blank } from './queen.ts';
+import { Pen, dice, lit, stepOf, type P, type Stage } from './pen.ts';
 
 // The Queen of the nest without her gown: what there was under it is thin, fast and has nothing to protect it.
 
 const { tick: HIDE, locustWing: ROSE } = RAMPS;
-const { x: X, y: Y } = STAGE.feet;
 
 export interface Freed extends Bust {
   /** Units that her hips are lower than when she stands. */
@@ -100,13 +99,14 @@ function belly(pen: Pen, light: Pen, hip: P, shine: number): void {
   pen.ball(hip, 7, 6, HIDE, { edge: INK });
 }
 
-export function freed(how: Freed = {}): Required<Halves> {
+export function freed(stage: Stage, how: Freed = {}): Required<Halves> {
   const { low = 0, sway = 0, lit: shine = 0.6, shell: left = 0, shift = 0 } = how;
-  const under = new Pen(STAGE),
-    inside = new Pen(STAGE),
-    body = new Pen(STAGE),
-    light = new Pen(STAGE);
-  const { k } = STAGE;
+  const under = new Pen(stage),
+    inside = new Pen(stage),
+    body = new Pen(stage),
+    light = new Pen(stage);
+  const { k, width, height, feet } = stage;
+  const blank = (): Sketch => new Sketch(width, height);
   const hip: P = [Math.round(sway * k) / k, Math.round((-54 + low) * k) / k];
   if (left > 0) shell(under, true, left);
   legs(under, 'far', hip, how);
@@ -114,17 +114,15 @@ export function freed(how: Freed = {}): Required<Halves> {
   const before = under.on.pixels.slice();
   legs(under, 'near', hip, how);
   // What shines is not seen where her legs pass in front of it.
-  inside.on.repaint((color, x, y) =>
-    under.on.pixels[y * STAGE.width + x] === before[y * STAGE.width + x] ? color : null,
-  );
+  inside.on.repaint((color, x, y) => (under.on.pixels[y * width + x] === before[y * width + x] ? color : null));
   bust(body, light, [hip[0] + 2, hip[1] - 5], how);
   if (left > 0) shell(body, false, left);
   under.on.contour();
   const glow = blank().add(inside.on);
-  glow.repaint((color, x, y) => (body.on.pixels[y * STAGE.width + x] ? null : color)).add(light.on);
-  const at = (sketch: typeof glow): typeof glow => (shift === 0 ? sketch : blank().add(sketch, shift, 0));
+  glow.repaint((color, x, y) => (body.on.pixels[y * width + x] ? null : color)).add(light.on);
+  const at = (sketch: Sketch): Sketch => (shift === 0 ? sketch : blank().add(sketch, shift, 0));
   return {
-    ground: at(shadow(blank(), X, Y - 1, 44 * k, 11 * k)),
+    ground: at(shadow(blank(), feet.x, feet.y - 1, 44 * k, 11 * k)),
     legs: at(under.on),
     body: at(body.on),
     glow: at(glow),

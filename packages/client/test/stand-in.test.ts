@@ -8,11 +8,12 @@ import { ENEMY_CARDS, SHOT_CARDS, SLAMS, addCards } from '../src/entities/index.
 import { bossesToCome, shotsToCome } from '../src/entities/stand-in.ts';
 import * as boss from '../src/parts/boss.ts';
 import * as ember from '../src/parts/ember.ts';
+import * as fury from '../src/parts/fury.ts';
 import * as hunger from '../src/parts/hunger.ts';
 
 const BOSSES = Object.values(Boss);
 /** The part of the code that brings each boss: one more boss is one more here. */
-const PARTS: { cards: BossCards }[] = [boss, ember, hunger];
+const PARTS: { cards: BossCards }[] = [boss, fury, ember, hunger];
 const inOrder = (ids: string[]): number[] => ids.map(Number).toSorted((a, b) => a - b);
 
 const night = (kind: EnemyKind, state: string): Snapshot =>
@@ -64,10 +65,13 @@ describe('la ficha de un jefe', () => {
     expect([slamOf(1), slamOf(100)]).toEqual([slam, slam]);
   });
 
-  it('y lo que quema en el suelo se ve igual: nadie pisa lava invisible', () => {
+  it('y lo que hay en el suelo se ve igual: nadie pisa lava invisible, ni un camino que no se avisa', () => {
     const onTheGround = Object.values(Shot).filter((kind) => 'stays' in SHOTS[kind]);
     expect(onTheGround).not.toEqual([]);
-    for (const kind of onTheGround) expect(SHOT_CARDS[kind]).toMatchObject({ flat: true, clip: { clip: 'lava.pool' } });
+    for (const kind of onTheGround) {
+      const clip = kind === Shot.Rush ? 'rush.mark' : 'lava.pool';
+      expect(SHOT_CARDS[kind]).toMatchObject({ flat: true, clip: { clip } });
+    }
   });
 
   it('y desde entonces hace y dice lo suyo', () => {

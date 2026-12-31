@@ -10,6 +10,7 @@ import {
   STOP,
   TICK_RATE,
   runState,
+  sec,
   type BiomeId,
   type RunState,
 } from '@ce/shared';
@@ -201,6 +202,19 @@ it('quien entra tarde a una partida en alta lee primero la dificultad y luego el
   deliver(3 * TICK_RATE);
   expect(banners).toEqual(['Dificultad alta', saidOf(Biome.Ice, 0)]);
 });
+
+it.each([Leg.LastNight, Leg.Return])(
+  'quien entra en plena pelea por el paso ve al jefe, y no las letras (%s)',
+  (leg) => {
+    const { game, host, banners, deliver } = sailing();
+    Object.assign(host.world, { biome: Biome.Volcano, stretch: 2, leg, night: true, clock: sec(8) });
+    banners.length = 0;
+    game.welcome(0, 2);
+    game.updateRun({ ...run(Biome.Volcano), stretch: 2, difficulty: Difficulty.Hard });
+    deliver(2 * TICK_RATE);
+    expect(banners).toEqual([]);
+  },
+);
 
 it('si la derrota y la partida nueva llegan juntas, nadie ve ni lee el bioma de la anterior en la nueva', () => {
   const { game, host, link, drawn, banners, deliver, dawn } = sailing();

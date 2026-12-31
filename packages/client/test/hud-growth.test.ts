@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { BEAST, Crop, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { offerText } from '../src/alerts.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
 import { growAll } from '../src/growth/living.ts';
 import { Title } from '../src/growth/title.ts';
+import type { Standing } from '../src/upgrades.ts';
 import { Fake } from './fake.ts';
 import { hudOn } from './interface.ts';
 import './all-cards.ts';
@@ -411,4 +413,20 @@ it('los pétalos salen de su flor, se van cada uno por su lado y no queda ningun
   calm = true;
   scatter(from as unknown as HTMLElement, bits);
   expect(body.children).toEqual([]);
+});
+
+it('la savia que sueltan las plantas al amanecer no tapa lo que se dice con letras grandes: la esquina ya la cuenta', () => {
+  const { hud } = table();
+  const says = (): string => at('#banner').textContent;
+  const sap = (standing: Partial<Standing>): void => hud.sap({ sap: 0, waiting: 0, taken: [], offer: [], ...standing });
+  sap({});
+  hud.banner('La Reina huye sin un cuerno. El paso se abre', 3.5, '¡Amanece!');
+  sap({ sap: 1 });
+  sap({ sap: 2, waiting: 1 });
+  expect(says()).toBe('¡Amanece! La Reina huye sin un cuerno. El paso se abre');
+  expect(at('#sap').classList.contains('waits')).toBe(true);
+  // Once that has gone.
+  hud.banner('', 0);
+  sap({ sap: 5, waiting: 2 });
+  expect(says()).toBe(offerText(false));
 });

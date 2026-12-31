@@ -128,6 +128,7 @@ it('tras el último, con la travesía ganada, mira el sol y sigue su camino', ()
   const { w, way, see, live, atThePass } = walking();
   w.stretch = 2;
   atThePass();
+  w.leg = Leg.Return;
   see();
   expect(way.lit).toBe(0);
   live(ONWARD.from - 0.1);

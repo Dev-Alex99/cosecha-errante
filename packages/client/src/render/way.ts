@@ -1,5 +1,5 @@
-import { BEAST, DAY_TICKS, Leg, Phase, STOP, TICK_RATE, isStop, type Snapshot } from '@ce/shared';
-import { DOWNHILL, ONWARD } from '../entities/pass.ts';
+import { BEAST, DAY_TICKS, Leg, Phase, STOP, TICK_RATE, isLastNight, isStop, type Snapshot } from '@ce/shared';
+import { DOWNHILL, FALSE_DAWN, ONWARD } from '../entities/pass.ts';
 import { arrived, lerp, type FrameData, type Moment } from './moment.ts';
 
 /** Ticks from one step of the beast to the next, at its usual pace. */
@@ -64,6 +64,8 @@ export class Way {
   private beyond = 0;
   private through = false;
   private won = false;
+  /** Seconds since the sun of the last pass started to come up for nothing. 0 if it has not. */
+  private deceit = 0;
   /** Seconds of the day of the village, at the pace of the screen. */
   private today = 0;
   leg: Leg = Leg.Road;
@@ -104,7 +106,12 @@ export class Way {
   }
   /** Seconds that the light has been at the pass that is nearer. */
   get lit(): number {
+    if (this.deceit > 0) return this.shut < 1 ? Math.min(this.deceit, FALSE_DAWN.until) : 0;
     return this.isPast || this.won ? this.light : 0;
+  }
+  /** How much of that light is gone again, from 0 to 1: somebody stands in front of the sun. */
+  get shut(): number {
+    return Math.max(0, Math.min(1, (this.deceit - FALSE_DAWN.until) / FALSE_DAWN.goes));
   }
   private get isPast(): boolean {
     return this.through && this.walked < ARRIVED / 2;
@@ -112,10 +119,13 @@ export class Way {
 
   step(f: Moment & Partial<Pick<FrameData, 'anew' | 'stretch'>>, now: Snapshot, seconds: number): void {
     const { phase, leg } = now,
-      stops = isStop(now);
+      stops = isStop(now),
+      returns = leg === Leg.Return && phase === Phase.Playing && !f.anew;
     if (f.anew) this.start((f.stretch ?? 0) > 0 || stops);
-    else if (this.leg === Leg.LastNight && leg !== Leg.LastNight && phase === Phase.Playing && !this.won)
+    else if (this.leg === Leg.LastNight && !isLastNight(leg) && phase === Phase.Playing && !this.won)
       this.cross(!stops || sinceDawn(f) > 1);
+    if (!returns) this.deceit = 0;
+    else if (this.leg === Leg.LastNight || this.deceit > 0) this.deceit += seconds;
     this.leg = leg;
     const won = phase === Phase.Won;
     if (won !== this.won) this.light = 0;

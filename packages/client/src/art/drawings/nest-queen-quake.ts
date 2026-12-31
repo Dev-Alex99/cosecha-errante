@@ -7,7 +7,7 @@ const BLADES = { reach: 66, more: 1, size: 1.3, from: 44 };
 const side = sideOf(BLADES);
 
 export default {
-  pack: 'boss',
+  pack: 'pass',
   size: { width: side, height: side },
   feet: { x: side / 2, y: side / 2 },
   clips: { slam: quake(BLADES) },

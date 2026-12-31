@@ -41,7 +41,7 @@ function alone(calm = false, KIND: EnemyKind = EnemyKind.EmberColossus) {
 }
 
 it('el Rescoldo pisa igual de fuerte en sus tres fases, y no mientras avisa', () => {
-  const { every, sound } = ENEMY_CARDS[KIND].treads!;
+  const { every, sound } = ENEMY_CARDS[KIND].treads![0];
   const { does } = alone();
   const steps = (state: string): number => {
     heard.length = 0;
@@ -127,7 +127,7 @@ it('cada golpe del Rescoldo enseña en el suelo dónde va a caer, y suena por en
 
 describe('el Hambre Blanca', () => {
   it('deja escarcha en el suelo donde pisa, y el Rescoldo no', () => {
-    const { every, leaves } = ENEMY_CARDS[HUNGRY].treads!;
+    const { every, leaves } = ENEMY_CARDS[HUNGRY].treads![0];
     const prints = (kind: EnemyKind, state: string): unknown[] => {
       const { does, lying } = alone(false, kind);
       does(state, every * 4);

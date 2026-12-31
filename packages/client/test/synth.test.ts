@@ -4,6 +4,7 @@ import type { SoundName } from '../src/sound/sounds.ts';
 import { MADE_OF_STONE } from '../src/sound/mountain.ts';
 import { OF_SHELL } from '../src/sound/shell.ts';
 import { OF_THE_HUNGER } from '../src/sound/hunger.ts';
+import { OF_HER_FURY } from '../src/sound/fury.ts';
 import { OF_THE_QUEEN } from '../src/sound/queen.ts';
 import type { Recipes } from '../src/sound/recipe.ts';
 import { OF_THE_RESCOLDO } from '../src/sound/rescoldo.ts';
@@ -11,7 +12,7 @@ import { OF_THE_VILLAGE } from '../src/sound/village.ts';
 import { FALLS } from '../src/entities/raising.ts';
 import { OF_WAKING } from '../src/sound/waking.ts';
 import { MADE_OF_WOOD } from '../src/sound/wood.ts';
-import { DT, ENEMIES, EnemyKind } from '@ce/shared';
+import { DASH, DT, ENEMIES, EnemyKind, TICK_RATE } from '@ce/shared';
 import { Voices } from '../src/sound/voices.ts';
 import { RECIPES, SYNTH, plan } from '../src/sound/synth.ts';
 import './all-cards.ts';
@@ -102,8 +103,13 @@ it('el salto de la langosta suena justo lo que tarda en llegar', () => {
   expect(RECIPES.locustWarn!.seconds).toBeCloseTo(ENEMIES[EnemyKind.Locust].states.warn.ticks! * DT);
 });
 
+const QUEENS: Recipes = { ...OF_THE_QUEEN, ...OF_HER_FURY };
+/** What her longest charge takes, which is the only thing that a boss does with a sound and without a length. */
+const CHARGES = (DASH.most / DASH.speed) * TICK_RATE;
+
 describe.each([
-  ['la Reina', EnemyKind.NestQueen, OF_THE_QUEEN as Recipes, ['queenClimb', 'queenDive', 'queenDeath']],
+  ['la Reina', EnemyKind.NestQueen, QUEENS, ['queenClimb', 'queenDive', 'queenDeath', 'queenShed', 'queenFlees']],
+  ['la Reina de la última noche', EnemyKind.LastQueen, QUEENS, ['queenAimAgain', 'sunShuts']],
   ['el Rescoldo', EnemyKind.EmberColossus, OF_THE_RESCOLDO as Recipes, ['emberClimb', 'emberGape', 'emberDeath']],
   ['el Hambre Blanca', EnemyKind.WhiteHunger, OF_THE_HUNGER as Recipes, ['hungerClimb', 'hungerBared', 'hungerDeath']],
 ] as const)('lo que suena de %s', (_, kind, made, everywhere) => {
@@ -114,14 +120,14 @@ describe.each([
     const states = ENEMIES[kind].states as Record<string, { ticks?: number }>;
     for (const [state, cue] of Object.entries<string>(cues)) {
       if (cue === 'silent' || cue === 'missing') continue;
-      const { ticks } = states[state],
+      const { ticks = CHARGES } = states[state],
         sound = sounds[cue as SoundName]!;
       const [[, seconds]] = sound.takes;
-      expect({ state, fits: seconds <= ticks! * DT + 1e-9 }).toEqual({ state, fits: true });
+      expect({ state, fits: seconds <= ticks * DT + 1e-9 }).toEqual({ state, fits: true });
       const { pace } = clips[state as keyof typeof clips];
       // What warns of a blow is heard until it lands.
       if (pace !== 'toBlow') continue;
-      expect({ state, seconds }).toEqual({ state, seconds: expect.closeTo(ticks! * DT) });
+      expect({ state, seconds }).toEqual({ state, seconds: expect.closeTo(ticks * DT) });
       expect(sound).toMatchObject({ group: 'warnings', priority: 5, takes: { length: 1 } });
     }
   });

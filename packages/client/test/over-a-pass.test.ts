@@ -69,7 +69,12 @@ function journey() {
   /** The last night of that stretch is over in the next tick. */
   const atThePass = (stretch = 0, biome: BiomeId = Biome.Forest): void => {
     Object.assign(w, { stretch, biome });
-    Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 1 });
+    Object.assign(w, {
+      leg: stretch === 2 ? Leg.Return : Leg.LastNight,
+      distance: BEAST.journey,
+      night: true,
+      clock: NIGHT_TICKS - 1,
+    });
     look(true);
   };
   const calls = (): number => heard.filter((cue) => cue === NEW_LAND.sound).length;

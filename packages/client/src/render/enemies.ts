@@ -3,7 +3,7 @@ import type { ClipArt } from '../art/atlas.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import type { Burning } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
-import { victimOf } from '../entities/victim.ts';
+import { laneOf, victimOf } from '../entities/victim.ts';
 import { Actors, showAlarm, showBar, showHole, showHurt, showWarning, type Actor } from './actors.ts';
 import type { Bosses } from './boss.ts';
 import { createStance, pose } from './clips.ts';
@@ -40,6 +40,7 @@ export class Enemies {
     }
     // Whoever died between the two is still alive until its death is shown.
     if (!arrived(f)) for (const e of a.enemies.values()) if (!b.enemies.has(e.id)) this.drawOne(f, e, e);
+    this.bosses?.step();
     this.actors.sweep();
   }
 
@@ -120,7 +121,9 @@ export class Enemies {
     let ahead = x - s.x,
       least = 0.15;
     // The heart is in the middle: it is what they go for if it is not a player, and when they have just come.
-    if (pace === 'toBlow' || threatens[state] !== undefined) {
+    const end = laneOf(e, state, f.b);
+    if (end) ahead = end.x - x;
+    else if (pace === 'toBlow' || threatens[state] !== undefined) {
       ahead = (victimOf(e, state, f.b)?.x ?? 0) - x;
       least = 1;
     } else if (s.kind < 0 || Math.abs(ahead) > JUMP) ahead = -x;

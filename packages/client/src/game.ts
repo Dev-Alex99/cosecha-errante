@@ -1,5 +1,4 @@
 import {
-  BIOMES,
   Btn,
   BOONS,
   CROPS,
@@ -66,7 +65,7 @@ import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
 import type { fallsFor, passing } from './passing.ts';
-import { RunNews } from './run-news.ts';
+import { RunNews, isBusy } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
 import { Slip } from './slip.ts';
 import type { StateSounds } from './sound/states.ts';
@@ -237,7 +236,7 @@ export class Game {
       this.queued.sort((x, y) => x.tick - y.tick);
     }
     this.news.date(s.tick);
-    prepare(s, BIOMES[this.news.here].boss);
+    prepare(s, this.news);
     this.onStep(s, before !== null && turned(before, s));
     if (s.phase !== this.phase) {
       this.phase = s.phase;
@@ -426,7 +425,7 @@ export class Game {
       else this.trigger(e);
     }
     this.showRuns(now);
-    const headline = last.phase === Phase.Playing ? this.news.headline(dt, isStop(a) || isStop(b)) : null;
+    const headline = last.phase === Phase.Playing ? this.news.headline(dt, isBusy(a, b)) : null;
     if (headline) this.hud.banner(...headline);
 
     this.slip.fade(dt);

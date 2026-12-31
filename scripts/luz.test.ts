@@ -6,7 +6,7 @@ import { distance, labOf, type Rgb } from './luz/color.ts';
 import { judge } from './luz/limits.ts';
 import { edgeContrast, legibility, litShare, outline, shimmer, stands, type Box } from './luz/measure.ts';
 import type { Picture } from './luz/picture.ts';
-import { luz, type Lab } from './luz/run.ts';
+import { luz, type Lab, type Part } from './luz/run.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/luz-test');
@@ -133,12 +133,16 @@ describe('the night of the game', { timeout: 90_000 }, () => {
   const failures = (results: Parameters<typeof judge>[0]): string[] =>
     judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
 
-  it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
-    expect(failures(await luz(['warning', 'shimmer', 'lit'], lab))).toEqual([]);
-  });
-
-  it('what the bosses tell on the ground stands out for everyone', async () => {
-    expect(failures(await luz(['lava', 'ice', 'lane'], lab))).toEqual([]);
+  // Each one opens from two to five pages. Three of them in the same test once took 82% of its limit in CI.
+  it.each<[string, Part]>([
+    ['the warnings stand out for everyone', 'warning'],
+    ['the floor does not flicker', 'shimmer'],
+    ['it stays dark with a whole team', 'lit'],
+    ['the lava stands out for everyone, and so does where it will come up', 'lava'],
+    ['the White Hunger stands out for everyone, and so does what is about to freeze', 'ice'],
+    ['the way that the Queen will run stands out for everyone', 'lane'],
+  ])('%s', async (_, part) => {
+    expect(failures(await luz([part], lab))).toEqual([]);
   });
 
   it('whoever plays is seen on the snow by day', async () => {

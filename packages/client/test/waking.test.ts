@@ -27,7 +27,8 @@ import {
   rescueOf,
   ticksLeft,
 } from '../src/entities/waking.ts';
-import { cheerPlace, signPlace } from '../src/render/framing.ts';
+import { cheerPlace } from '../src/render/framing.ts';
+import { signPlace } from '../src/render/signs.ts';
 import { PATIENCE, SECOND, clips, empty, restless, run, watch } from './waking-scene.ts';
 
 describe('cuánto le queda a una planta inquieta', () => {

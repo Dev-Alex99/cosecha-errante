@@ -34,7 +34,7 @@ import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { stepsAt, type FrameData } from '../src/render/moment.ts';
 import { Pass } from '../src/render/pass.ts';
-import { PASS_CLIPS, SUNRISE } from '../src/entities/pass.ts';
+import { PASS_CLIPS, SUNRISE } from '../src/entities/gate.ts';
 import { Scenery } from '../src/render/scenery.ts';
 import { packedClips } from './packed.ts';
 
@@ -47,7 +47,7 @@ let ground: TilingSprite;
 let asked: string[];
 
 beforeEach(() => {
-  const nothing = { add() {} };
+  const nothing = { add() {}, puff() {} };
   const assets = {
     sprite: () => Texture.EMPTY,
     clip: (name: string) => {

@@ -214,7 +214,8 @@ it('con otra conexión no espera respuesta de la anterior', () => {
   press(far, Btn.Interact);
   far.connect();
   far.pass(ROUND);
-  expect(far.undone).toEqual([]);
+  // All that was shown goes away at once with the other connection, and nothing for an answer.
+  expect(far.undone).toEqual([undefined]);
   const { mine, plots, b } = far.drawn.at(-1)!;
   expect(mine.deed.deed).toBe(Deed.None);
   expect(plots[0]).toEqual(b.plots[0]);

@@ -21,6 +21,9 @@ export function farScale(width: number, height: number, resolution: number): num
 
 /** When the beast gets to another biome, the camera moves away for a moment to show it whole. The game goes on. */
 export class Outing {
+  /** Where the middle of the screen is then. */
+  readonly middle = WHOLE.x;
+  readonly scale = farScale;
   private time = ENDS;
 
   start(): void {

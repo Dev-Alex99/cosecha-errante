@@ -177,6 +177,26 @@ Lleva puesto su nido como un vestido de papel, y en cada boca asoman ojos. Lo qu
 - **Quien está detrás se ve a través de ella,** sea quien juega en esa pantalla o alguien de su equipo.
 - **Su muerte trae el sol.** Sale cuando el vestido revienta (`SUNRISE.from`), y la cámara la mira a ella antes que a él.
 
+### El Rescoldo
+
+Un coloso de escoria con un horno dentro. En qué fase está se sabe de lejos por el color: la costra es ceniza clara, sin ella es basalto oscuro con las grietas llenas de lava, y al final se le ve el corazón. La cara es una ranura negra con dos ojos en las tres.
+
+| Momento | Dura | Qué se ve |
+|---|---|---|
+| Subir | 3,3 s | Las chimeneas, los ojos, los hombros, y el martillo en alto mientras echa lava |
+| Andar | 1,2 s la vuelta | Dos pisadas; arrastra el puño, y el humo se queda atrás. Sin costra, lo que late en las grietas le baja hacia los puños |
+| Avisar y golpear | 1 s y 1 s | El martillo sobre la cabeza y los ojos blancos; cae con una estela, y lo que salta marca hasta dónde llega |
+| Al rojo | 4 s | Entero naranja, encogido, con las chimeneas ardiendo |
+| Perder una placa o la costra | 1,4 s y 2 s | Se va hacia atrás entre los trozos que saltan; si era la costra, ruge |
+| Llamar a la lava | 1,4 s y 2,4 s | Clava el puño, levanta la garra y las chimeneas revientan |
+| La lava | 3 s, 4 s y 1 s | La línea dice desde el principio hasta dónde llegará; las placas se levantan desde el centro, con más luz cada vez. Al enfriarse se cierran |
+| Los tres golpes | 1 s, 0,7 s y 0,7 s | Martillo, garra y martillo |
+| Avivarse | 1,2 s | Se sopla el corazón, que crece |
+| Caer | 3,8 s | Un destello; se apaga de los pies a la cabeza con la garra aún hacia el corazón; la estatua se desmorona, y entre las piedras brotan flores |
+
+- **La segunda fase y la tercera tienen los mismos cuerpos.** Las grietas, el horno y el corazón van en la capa que brilla, y el humo, en otra detrás (`legs`): por eso caben tantos fotogramas en dos partes de menos de 100 kB, `ember` (la costra, la lava y el final) y `molten` (lo demás).
+- **La piedra no se mueve bajo sus grietas:** cada roca lleva las suyas (`art/rock.ts`), y andan y giran con ella.
+
 Un jefe avisa de 800 a 1200 ms, y con un gesto distinto para cada golpe.
 
 ## Biomas

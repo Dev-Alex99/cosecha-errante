@@ -81,7 +81,6 @@ export class Actors {
         doingSince: 0,
       };
       a.ring.visible = a.edge.visible = false;
-      if (a.hole) a.hole.visible = false;
       this.all.set(id, a);
     }
     if (this.countedAt !== frame) {

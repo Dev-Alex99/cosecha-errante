@@ -12,7 +12,11 @@ const { basalt: BASALT, ash: ASH, lava: LAVA, heart: HEART } = RAMPS;
  * the ground of the volcano it was lost in it.
  */
 const COLD: Ramp = [BASALT[2], ASH[0], ASH[1], ASH[3], ASH[4], RAMPS.linen[3], RAMPS.linen[4]];
+/** What there is under the crust, once it has fallen: dark, so that the lava in its cracks is what is seen. */
+const CHARRED: Ramp = [BASALT[0], BASALT[1], BASALT[2], BASALT[3], ASH[1], ASH[2], ASH[3]];
 const HOT: Ramp = [BASALT[0], BASALT[1], BASALT[1], LAVA[0], LAVA[0], LAVA[1], LAVA[2]];
+const rampOf = (heat: number): Ramp => (heat > 0.5 ? HOT : heat > 0.35 ? CHARRED : COLD);
+
 export interface Slag {
   /** From 0, cold, to 1, red all over. In between, its cracks are full of lava. */
   heat?: number;
@@ -49,7 +53,7 @@ export function colossus(how: Slag = {}): Required<Pose> {
     const covered = pen.blank();
     const shine = pen.blank();
     const h = clamp(heat + more);
-    const ramp = h > 0.5 ? HOT : COLD;
+    const ramp = rampOf(h);
     covered.rock(at, size, far ? ramp.slice(0, -2) : ramp, {
       size: h > 0.5 ? facet * 1.25 : facet,
       salt,
@@ -84,7 +88,7 @@ export function colossus(how: Slag = {}): Required<Pose> {
   };
   /** Ash that has settled on what looks up. */
   const settled = (at: P, size: P, much: number, salt: number): void => {
-    if (heat > 0.4) return;
+    if (heat > 0.35) return;
     pen.paint([at[0] - size[0], at[1] - size[1] - 3, at[0] + size[0], at[1] + size[1]], (x, y) => {
       const u = (x - at[0]) / size[0];
       if (Math.abs(u) > 0.93) return null;
@@ -98,7 +102,7 @@ export function colossus(how: Slag = {}): Required<Pose> {
   const chimney = (x: number, foot: number, tall: number, wide: number, tilt: number): void => {
     const top = foot - tall;
     const tip = x + tilt;
-    const ramp = heat > 0.5 ? HOT : COLD;
+    const ramp = rampOf(heat);
     pen.poly(
       [
         [x - wide, foot],

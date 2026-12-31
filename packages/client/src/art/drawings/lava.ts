@@ -16,6 +16,20 @@ const { lava: LAVA, basalt: BASALT } = RAMPS;
 /** How far from the middle a pixel is, from 0 to 1 at the shore, which is a bit uneven. */
 const far = (x: number, y: number): number => Math.hypot((x + 0.5 - FEET.x) / RX, (y + 0.5 - FEET.y) / RY);
 
+/** What is left of it: a dark crust, with less fire in it each time. */
+function cools(t: number): Pose {
+  const body = new Sketch(SIZE.width, SIZE.height);
+  for (let y = 0; y < SIZE.height; y++)
+    for (let x = 0; x < SIZE.width; x++) {
+      const d = far(x, y) + (noise(x, y * 2, 7) - 0.5) * 0.12;
+      if (d > 1 - t * 0.3) continue;
+      const crack = Math.abs(noise(x + 40, y * 1.8 + 60, 9) - 0.5);
+      if (crack < 0.09 * (1 - t)) body.dot(x, y, LAVA[1]);
+      else if (t < 0.5 || (x + y) % 2 === 0) body.dot(x, y, BASALT[crack < 0.2 ? 0 : 1]);
+    }
+  return { body };
+}
+
 /** `t`: how close it is to opening, from 0 to 1. The pale line around it says how far it will get. */
 function swells(t: number): Pose {
   const glow = new Sketch(SIZE.width, SIZE.height);
@@ -57,6 +71,6 @@ export default {
     // As long as the warning lasts: `LAVA.warns`.
     swell: film([0, 0.25, 0.5, 0.75, 1, 1].map(swells), { ticks: 18, impact: 5 }),
     pool: film(cycle(4, pool), { ticks: 6, loop: true }),
-    cools: film([swells(0.4), swells(0.1)], { ticks: [5, 6] }),
+    cools: film([0.1, 0.4, 0.8].map(cools), { ticks: [6, 8, 8] }),
   },
 } satisfies EntityDrawing;

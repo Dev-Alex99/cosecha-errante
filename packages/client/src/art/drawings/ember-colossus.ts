@@ -59,9 +59,9 @@ export default {
     ...doing(COLD),
     climb: film(
       [
-        rising(120, { arm: 1, eyes: WHITE }),
-        rising(80, { arm: 0.6 }),
-        rising(40, { lean: -0.3 }),
+        rising(76, { lean: -0.5 }),
+        rising(52, { lean: 0.4 }),
+        rising(26, { lean: -0.3, jaw: 0.5 }),
         colossus({ arm: 1, jaw: 1, up: 3, eyes: WHITE }),
         colossus(),
       ],

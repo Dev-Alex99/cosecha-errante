@@ -18,12 +18,14 @@ import { Voices } from '../src/sound/voices.ts';
 import { RECIPES, SYNTH, plan } from '../src/sound/synth.ts';
 import './all-cards.ts';
 
-const ALL = Object.keys(RECIPES) as SoundName[];
+/** With those of the onion, which only whoever carries it asks for. */
+const HERE: Recipes = { ...RECIPES, ...OF_ONION };
+const ALL = Object.keys(HERE) as SoundName[];
 
 it('cada toma tiene su sitio en el archivo, y ninguna se oye al final de otra', () => {
-  const { sounds, seconds } = plan(ALL, SYNTH);
+  const { sounds, seconds } = plan(ALL, SYNTH, HERE);
   let end = 0;
-  for (const [name, { takes: many, seconds: long }] of Object.entries(RECIPES)) {
+  for (const [name, { takes: many, seconds: long }] of Object.entries(HERE)) {
     const { pack, takes } = sounds[name as keyof typeof sounds]!;
     expect(pack).toBe(SYNTH);
     expect(takes).toHaveLength(many);
@@ -40,7 +42,7 @@ it('solo ocupan sitio los que se piden', () => {
   const { sounds, seconds } = plan(['hit', 'victory'], 'otro');
   expect(Object.keys(sounds)).toEqual(['hit']);
   expect(sounds.hit).toMatchObject({ pack: 'otro' });
-  expect(seconds).toBeLessThan(plan(ALL, SYNTH).seconds / 4);
+  expect(seconds).toBeLessThan(plan(ALL, SYNTH, HERE).seconds / 4);
 });
 
 it('siguen todos los que el juego ya tenía', () => {
@@ -53,7 +55,7 @@ it('siguen todos los que el juego ya tenía', () => {
 });
 
 it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se desafina', () => {
-  const { sounds } = plan(ALL, SYNTH);
+  const { sounds } = plan(ALL, SYNTH, HERE);
   for (const name of ['heart', 'night', 'dawn'] as const)
     expect(sounds[name]).toMatchObject({ distance: null, group: 'warnings', priority: 5, ducks: 'hard' });
   // Neither does it matter where whoever plays is for what the beast says.
@@ -80,7 +82,7 @@ it('lo que es de todos se oye igual en cualquier sitio, y una melodía no se des
 });
 
 it('lo del paso es de todos, y una oleada se oye del lado del que viene', () => {
-  const { sounds } = plan(ALL, SYNTH);
+  const { sounds } = plan(ALL, SYNTH, HERE);
   for (const name of ['nearPass', 'arrivePass', 'lastNight'] as const)
     expect(sounds[name]).toMatchObject({ distance: null, voices: 1, pitch: 0 });
   // Nothing covers the two that change the game.
@@ -94,7 +96,7 @@ it('lo del paso es de todos, y una oleada se oye del lado del que viene', () => 
 });
 
 it('dar varios seguidos suena cada vez', () => {
-  const { sounds } = plan(ALL, SYNTH);
+  const { sounds } = plan(ALL, SYNTH, HERE);
   for (const name of ['feedChili', 'feedPumpkin', 'beastHeal'] as const) {
     const voices = new Voices();
     const refused = [0, 1, 2, 3, 4].map((i) => voices.ask(name, sounds[name]!, 1 + i * 0.4)!.refused);

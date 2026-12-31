@@ -19,6 +19,7 @@ import {
   Shot,
   Stage,
   Upgrade,
+  Weeps,
   World,
   clippedNumbers,
   decodeSnapshot,
@@ -197,7 +198,7 @@ describe('snapshot', () => {
     );
     const ids = Array.from({ length: 255 }, (_, i) => idOf(i));
     for (const list of [s.enemies, s.shots, s.pickups]) expect([...list.keys()]).toEqual(ids);
-    const flags = { ...doing, hurt: false, burning: true };
+    const flags = { ...doing, hurt: false, burning: true, weeps: Weeps.No };
     expect(s.enemies.get(255)).toEqual({ id: 255, kind: LAST, ...flags, ...at, hp: expect.any(Number) });
     expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: NO_OWNER, ...twice(at), life: 255 });
     expect(s.pickups.get(255)).toEqual({ id: 255, crop: 15, ...at, units: 3, going: 2 });

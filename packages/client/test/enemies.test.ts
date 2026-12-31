@@ -1,6 +1,16 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOMB, ENEMIES, EnemyKind, QUEEN, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
+import {
+  BOMB,
+  ENEMIES,
+  EnemyKind,
+  QUEEN,
+  Shot,
+  Weeps,
+  type EnemyView,
+  type PlayerView,
+  type Snapshot,
+} from '@ce/shared';
 import type { Assets, ClipArt, Frame } from '../src/art/atlas.ts';
 import { lengthen } from '../src/art/sheet.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
@@ -74,6 +84,7 @@ describe('un enemigo', () => {
       age: 0,
       hurt: false,
       burning: false,
+      weeps: Weeps.No,
       ...more,
     }) as EnemyView;
   const snap = (...list: EnemyView[]): Snapshot =>

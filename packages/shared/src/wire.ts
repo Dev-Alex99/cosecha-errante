@@ -11,6 +11,8 @@ export const POS = 16;
  * in the village. That of a player has 16 bits.
  */
 export const KIND = 5;
+/** How much a boss cries. */
+export const WEEPS = 2;
 export const STATE = 5;
 export const CROP = 4;
 export const STAGE = 3;

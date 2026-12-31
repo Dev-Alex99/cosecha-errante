@@ -18,6 +18,7 @@ import {
   PROTOCOL_VERSION,
   Phase,
   Stage,
+  TEARS,
   Upgrade,
   World,
   encodeCommand,
@@ -34,7 +35,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '26 998b3f3a8ef6';
+const EXPECTED = '27 e376696ad67a';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -62,12 +63,15 @@ const fromServer = (w: World): ByName<ServerMessage> => ({
   error: { t: 'error', reason: 'full' },
 });
 
-const KIND = 30 as EnemyKind;
+const KIND = 30 as EnemyKind,
+  BOSS = 29 as EnemyKind;
 beforeAll(() => {
   // Not one of the game: its states and its life may change without changing the format.
-  Object.assign(ENEMIES, { [KIND]: { ...ENEMIES[EnemyKind.Tick], states: { one: {}, two: {} } } });
+  const { [EnemyKind.Tick]: tick } = ENEMIES,
+    states = { one: {}, two: {} };
+  Object.assign(ENEMIES, { [KIND]: { ...tick, states }, [BOSS]: { ...tick, states, family: 'boss' } });
 });
-afterAll(() => Reflect.deleteProperty(ENEMIES, KIND));
+afterAll(() => [KIND, BOSS].forEach((kind) => Reflect.deleteProperty(ENEMIES, kind)));
 
 /** A world with something of everything and a different number in each place, so that two that swap are noticed. */
 function sample(): World {
@@ -120,7 +124,11 @@ function sample(): World {
     crying: 0,
     wept: 0,
   };
-  w.enemies = [{ ...enemy, cooldown: 0, brood: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 }];
+  const rest = { cooldown: 0, brood: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 };
+  w.enemies = [
+    { ...enemy, ...rest },
+    { ...enemy, ...rest, id: 404, kind: BOSS, crying: 2, wept: TEARS.tires - 1 },
+  ];
   w.projectiles = [
     { id: 402, kind: 3, owner: 13, x: 50, y: 60, vx: 0, vy: 0, life: 14, damage: 0, hits: 1, struck: 0 },
   ];
@@ -128,6 +136,7 @@ function sample(): World {
   w.events = [
     { type: 15, x: 90, y: 100, a: 16, target: 0 },
     { type: Ev.Hit, x: 110, y: 120, a: 17, target: 18 },
+    { type: Ev.Dull, x: 130, y: 140, a: 19, target: 20 },
   ];
   return w;
 }

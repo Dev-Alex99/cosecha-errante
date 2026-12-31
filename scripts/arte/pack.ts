@@ -307,11 +307,15 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
   });
   // Of a place that has not arrived nothing is seen, so nothing has to be known of it.
   const known: readonly PackName[] = PACKS.slice(1).filter((name) => name !== 'village');
-  const later = Object.entries(outline(clips.filter((clip) => known.includes(clip.pack))));
-  const lines = later.map(
-    ([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify({ ...one, rows: rolled(one.rows) })}`,
-  );
-  files.set('outlines.json', text(`{${lines.join(',')}\n}\n`));
+  const outlinesOf = (packs: readonly PackName[]): Uint8Array => {
+    const lines = Object.entries(outline(clips.filter((clip) => packs.includes(clip.pack)))).map(
+      ([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify({ ...one, rows: rolled(one.rows) })}`,
+    );
+    return text(`{${lines.join(',')}\n}\n`);
+  };
+  files.set('outlines.json', outlinesOf(known.filter((name) => name !== 'onion')));
+  // Only whoever carries it asks for this one, with its part of the code.
+  files.set('outlines-onion.json', outlinesOf(['onion']));
   return { atlases, files };
 }
 

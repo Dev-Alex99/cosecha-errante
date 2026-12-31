@@ -1,4 +1,13 @@
-import { Biome, Boon, Crop, type BiomeId, type BoonId, type CropKind, type UpgradeDef } from '../src/index.ts';
+import {
+  Biome,
+  Boon,
+  Crop,
+  type Seeds,
+  type BiomeId,
+  type BoonId,
+  type CropKind,
+  type UpgradeDef,
+} from '../src/index.ts';
 
 /** What a team does with the two decisions of the game, and what it leaves undone. */
 export interface Policy {
@@ -33,9 +42,13 @@ export interface Policy {
   /**
    * What it gives it. `adapt`: pumpkin if it is hurt, chilli to spare if with it the beast may arrive before the next night,
    * and otherwise whatever abounds of the rest. Or all the chilli, which is then not a weapon, as soon as there is any;
-   * nothing but corn; or `mild`, never chilli.
+   * nothing but corn; or `mild`, never chilli. `onion`: an onion as soon as anything is dry, and otherwise as `adapt`.
    */
-  gives: 'adapt' | 'chili' | 'corn' | 'mild';
+  gives: 'adapt' | 'chili' | 'corn' | 'mild' | 'onion';
+  /** Waters by hand. If not, only the beast does, when it cries. */
+  waters: boolean;
+  /** Throws an onion at the boss as soon as it stops crying, whatever it is worth. */
+  drowns: boolean;
   /** Steps back from enemies and dodges the blows it sees coming, not always in time. If not, it goes for them. */
   careful: boolean;
   /** When it breaks nests by day: with nothing else to do and enough food and weapons, as soon as it can, or never. */
@@ -58,6 +71,8 @@ export interface Policy {
 }
 
 export interface Strategy extends Partial<Policy> {
+  /** The crops it sets sail with, if they are not the usual ones. */
+  seeds?: Seeds;
   /**
    * Played by `botInput`, the bot that does not coordinate, instead of by a policy. They share the work without talking, or
    * all of them do the `same`.
@@ -90,6 +105,8 @@ export const ADAPTIVE: Policy = {
   flames: true,
   leaves: false,
   gives: 'adapt',
+  waters: true,
+  drowns: false,
   careful: true,
   nests: 'spare',
   upgrades: 'adapt',
@@ -99,6 +116,10 @@ export const ADAPTIVE: Policy = {
   hurries: false,
   lingers: false,
 };
+
+const NO_CORN: Seeds = [Crop.Onion, Crop.Chili, Crop.Pumpkin];
+const NO_CHILI: Seeds = [Crop.Corn, Crop.Onion, Crop.Pumpkin];
+const NO_PUMPKIN: Seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
 
 /**
  * What `pnpm equilibrio` plays, by the name it shows. All but `adaptativa` follow the same rule whatever happens, so none
@@ -164,6 +185,19 @@ export const STRATEGIES = {
   faltaUno: { away: 'last' },
   seQuedaSolo: { away: 'end' },
   esquivaJefe: { away: 'boss' },
+  // With the onion instead of each one of the others.
+  sinLlevarMaiz: { seeds: NO_CORN },
+  sinLlevarChile: { seeds: NO_CHILI },
+  sinLlevarCalabaza: { seeds: NO_PUMPKIN },
+  // It never waters: it plants enough onions for the beast to do it.
+  noRiega: {
+    seeds: NO_PUMPKIN,
+    plants: [Crop.Onion, Crop.Corn, Crop.Onion, Crop.Chili],
+    waters: false,
+    gives: 'onion',
+  },
+  riegaLaBestia: { seeds: NO_PUMPKIN, gives: 'onion' },
+  ahogaJefes: { seeds: NO_PUMPKIN, drowns: true },
   medio: { uncoordinated: 'shares' },
   aLoMismo: { uncoordinated: 'same' },
 } as const satisfies Record<string, Strategy>;

@@ -15,6 +15,9 @@ export interface Actor {
   fire: Figure | null;
   /** Those that run down its face, once it has cried. */
   tears: Figure | null;
+  /** When it threw off the last ones, in seconds, and whether it still had any. */
+  shookAt: number;
+  dry: boolean;
   bar: Sprite;
   /** Behind the bar of a boss, once it has been needed: what is missing has to be seen too. */
   frame: Sprite | null;
@@ -65,6 +68,8 @@ export class Actors {
         over: null,
         fire: null,
         tears: null,
+        shookAt: -Infinity,
+        dry: true,
         frame: null,
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),

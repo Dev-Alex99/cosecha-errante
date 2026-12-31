@@ -2,7 +2,7 @@ import { ENEMIES, EnemyKind, PLAYER } from '@ce/shared';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { Fx } from '../../render/fx.ts';
 import type { Flash } from '../../render/lights.ts';
-import type { Act, BossCards, EnemyCard } from '../card.ts';
+import type { Act, LateCards, EnemyCard } from '../card.ts';
 import { NAME, PAPER, ROSE, SOIL, TIPS, queenly, type Doing } from './queen.ts';
 
 const LANDS: Flash = { radius: 120, color: 0xffdc96, night: 1, halo: 0, up: 0, seconds: 0.35 };
@@ -88,4 +88,4 @@ export const queenSlam: Act = {
   sound: 'queenSlam',
 };
 
-export const THE_QUEEN: BossCards = { enemies: { [EnemyKind.NestQueen]: nestQueen }, slams: { 1: queenSlam } };
+export const THE_QUEEN: LateCards = { enemies: { [EnemyKind.NestQueen]: nestQueen }, slams: { 1: queenSlam } };

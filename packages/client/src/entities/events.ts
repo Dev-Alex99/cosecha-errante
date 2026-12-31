@@ -30,7 +30,9 @@ const EXTRA = [
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
 /** All of them but the blows an enemy takes, its death and what the beast eats, which are in the card of each one. */
-const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev.Hit | typeof Ev.Feed>, Act>> = {
+const EVENT_CARDS: Readonly<
+  Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev.Hit | typeof Ev.Dull | typeof Ev.Feed>, Act>
+> = {
   [Ev.Boom]: boom,
   [Ev.Plant]: {
     show: null,
@@ -140,10 +142,14 @@ const ENDED: ReadonlyMap<number, Readonly<Record<number, Act>>> = new Map(
   }),
 );
 
+/** Most of the blow has gone nowhere: without colour, and as whoever knocks on something hollow. */
+const dull: Act = { show: (fx, x, y, damage) => fx.number(x, y, damage, 0x8d95a5), clip: null, sound: 'hollow' };
+
 /** `onlyKnown` (known.ts) leaves only events, enemies and crops that are here. */
 export function cardOf({ type, a, target }: GameEvent): Act {
   if (type === Ev.Kill) return ENEMY_CARDS[a as EnemyKind].death;
   if (type === Ev.Hit) return ENEMY_CARDS[target as EnemyKind].struck;
+  if (type === Ev.Dull) return dull;
   // Of whom: 0 is a pumpkin; 1, the Queen, 2, the White Hunger, and 3, an onion. That of the Rescoldo says how far it gets.
   if (type === Ev.Slam) return SLAMS[a] ?? slam;
   if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;

@@ -23,8 +23,11 @@ describe('las escenas de la cebolla', () => {
     press(w, Btn.Use, 118, 0);
     const [thrown] = w.projectiles;
     expect(thrown.kind).toBe(Shot.Onion);
+    const there = w.enemies.length;
     run(w, TEARS.flight + 1);
-    expect(w.enemies.filter(({ crying }) => crying > 0).length).toBeGreaterThanOrEqual(6);
+    // Some of them do not live to cry.
+    const missed = w.enemies.filter(({ crying }) => crying === 0).length;
+    expect(there - missed).toBeGreaterThanOrEqual(6);
   });
 
   it('en cebolla-despierta, va a por quien juega y llora en un par de segundos', () => {

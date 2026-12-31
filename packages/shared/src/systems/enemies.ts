@@ -1,5 +1,5 @@
 import { DT } from '../config.ts';
-import { CHILI_CONE, ENEMIES, TEARS } from '../content/index.ts';
+import { CHILI_CONE, ENEMIES, dry } from '../content/index.ts';
 import { MINDS } from '../content/minds/index.ts';
 import { clampToArena } from '../movement.ts';
 import type { Enemy } from '../entities.ts';
@@ -22,7 +22,7 @@ export function stepEnemies(w: World): void {
     if (e.cooldown > 0) e.cooldown--;
     if (e.hurt > 0) e.hurt--;
     if (e.crying > 0) cry(e);
-    else if (e.wept > 0 && w.tick % TEARS.forgets === 0) e.wept--;
+    else if (e.wept > 0) dry(e, w.tick);
     if (e.burn > 0) {
       e.burn--;
       e.hp -= CHILI_CONE.burnPerSec * DT;

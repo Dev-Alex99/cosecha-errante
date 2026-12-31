@@ -1,6 +1,6 @@
 import { BitReader } from './bits.ts';
 import { BEAST, Stage } from './config.ts';
-import { ENEMIES, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
+import { ENEMIES, Weeps, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
 import { Deed, Ev, NO_OWNER, type GameEvent, type Leg } from './entities.ts';
 import { isVigil } from './journey.ts';
 import type { Mover } from './movement.ts';
@@ -17,6 +17,7 @@ import {
   STAGE,
   STATE,
   UNITS,
+  WEEPS,
   WITH_COMPOST,
 } from './wire.ts';
 
@@ -46,6 +47,8 @@ export interface EnemyView {
   age: number;
   hurt: boolean;
   burning: boolean;
+  /** Only of a boss. The others cry if there are tears where they are. */
+  weeps: Weeps;
 }
 export interface ShotView {
   id: number;
@@ -212,6 +215,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       x: pos(PLACE),
       y: pos(PLACE),
       hp: u8() / 255,
+      weeps: (ENEMIES[kind]?.family === 'boss' ? take(WEEPS) : Weeps.No) as Weeps,
     };
   });
   s.shots = listWithIds((id) => {
@@ -229,7 +233,13 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   }));
   for (let n = u8(); n > 0; n--) {
     const type = take(KIND);
-    s.events.push({ type, x: pos(FAR_PLACE), y: pos(FAR_PLACE), a: u8(), target: type === Ev.Hit ? take(KIND) : 0 });
+    s.events.push({
+      type,
+      x: pos(FAR_PLACE),
+      y: pos(FAR_PLACE),
+      a: u8(),
+      target: type === Ev.Hit || type === Ev.Dull ? take(KIND) : 0,
+    });
   }
   return s;
 }

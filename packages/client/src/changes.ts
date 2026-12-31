@@ -6,6 +6,7 @@ import {
   PLOTS_OPEN,
   Phase,
   SHOTS,
+  Weeps,
   heightTo,
   hitReach,
   layersLeft,
@@ -18,6 +19,7 @@ import { CONTENT_NEWS } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
+import { eyesOf, shrugs } from './entities/crops/onion.ts';
 import { freezes, thaws } from './entities/ice.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
@@ -66,6 +68,7 @@ export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
     ofBeast(a, b, all);
     ofIce(a, b, all);
     peels(a, b, all);
+    dries(a, b, all);
   }
   return all;
 }
@@ -143,7 +146,7 @@ function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
 /** Those that ran out in the air, and those that went through somebody. Those that land have their own event. */
 function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
   for (const { kind, x, y, life } of a.shots.values())
-    if (!SHOTS[kind].land && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.PlayerHurt))
+    if (!SHOTS[kind].land && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.Dull, Ev.PlayerHurt))
       all.push({ act: SHOT_CARDS[kind].spent, x, y, a: kind });
   for (const s of b.shots.values()) {
     const { through } = SHOT_CARDS[s.kind];
@@ -156,7 +159,7 @@ function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
       dy = s.y - from.y,
       far = Math.hypot(dx, dy) || 1;
     for (const e of b.events) {
-      if (e.type !== Ev.Hit) continue;
+      if (e.type !== Ev.Hit && e.type !== Ev.Dull) continue;
       const reach = hitReach(e.target as EnemyKind),
         def = ENEMIES[e.target as EnemyKind];
       // Somebody tall is hit at the height of the shot.
@@ -204,6 +207,13 @@ function peels(a: Snapshot, b: Snapshot, all: Change[]): void {
       had = layersLeft(def, before.hp);
     if (layersLeft(def, hp) < had) all.push({ act: how[had === layersOf(def) ? 0 : 1], x, y, a: kind });
   }
+}
+
+/** A boss that has cried all it could. */
+function dries(a: Snapshot, b: Snapshot, all: Change[]): void {
+  for (const { id, kind, x, y, weeps } of b.enemies.values())
+    if (weeps === Weeps.Dry && (a.enemies.get(id)?.weeps ?? Weeps.Dry) !== Weeps.Dry)
+      all.push({ act: shrugs, x, y: y - eyesOf(ENEMIES[kind]), a: kind });
 }
 
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>

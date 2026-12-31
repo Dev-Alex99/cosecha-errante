@@ -18,12 +18,14 @@ import {
 import type { Assets, ClipArt, ClipName } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { changesBetween } from '../src/changes.ts';
-import { WEEPING, tears } from '../src/entities/crops/onion.ts';
+import { FLOODED, WEEPING, shrugs } from '../src/entities/crops/onion.ts';
+import { tears } from '../src/entities/crops/tears.ts';
 import { ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { Enemies } from '../src/render/enemies.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { Shots } from '../src/render/shots.ts';
+import './all-cards.ts';
 import { packedClips } from './packed.ts';
 
 const source = new TextureSource({ width: 2048, height: 2048 });
@@ -120,6 +122,48 @@ describe('el llanto', () => {
     w.projectiles = [];
     enemies.draw(frameOf(see(w)));
     expect(seen()).not.toContain(WEEPING);
+  });
+
+  it('pasa también por delante de quien está dentro', () => {
+    const { w } = facing(EnemyKind.Tick);
+    cloud(w);
+    new Shots(scene).draw(frameOf(see(w)));
+    const over = scene.layers.shots.children as Sprite[];
+    expect(over.filter(({ visible }) => visible).map(({ texture }) => texture.label)).toEqual([tears.front!.clip.clip]);
+    expect(over[0].alpha).toBe(tears.sheer);
+  });
+
+  describe('en un jefe', () => {
+    const boss = (): { w: World; e: Enemy; look: () => (string | undefined)[] } => {
+      const { w, e } = facing(EnemyKind.EmberColossus);
+      const enemies = new Enemies(scene);
+      const look = (): (string | undefined)[] => {
+        enemies.draw(frameOf(see(w)));
+        return seen().filter((name) => name?.startsWith('tears.'));
+      };
+      return { w, e, look };
+    };
+
+    it('cae cada vez menos, y nada cuando ya no le queda', () => {
+      const { e, look } = boss();
+      expect(look()).toEqual([]);
+      e.crying = 2;
+      expect(look()).toEqual([FLOODED]);
+      e.wept = TEARS.tires - 1;
+      expect(look()).toEqual([WEEPING]);
+      e.wept = TEARS.tires + 5;
+      expect(look()).toEqual([]);
+    });
+
+    it('sacude la cabeza una vez, al acabársele', () => {
+      const { w, e } = boss();
+      const shakes = (wept: number): boolean => {
+        const a = see(w);
+        e.wept = wept;
+        return changesBetween(a, see(w)).some(({ act }) => act === shrugs);
+      };
+      expect([TEARS.tires, TEARS.tires + 9, TEARS.tires + 8, 0].map(shakes)).toEqual([false, true, false, false]);
+    });
   });
 
   it('se deshace al final, y no antes', () => {

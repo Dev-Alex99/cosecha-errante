@@ -1,12 +1,14 @@
 import { DT, sec } from '../../config.ts';
+import type { Enemy } from '../../entities.ts';
+import type { World } from '../../world.ts';
 import { hypot } from '../../hypot.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
 
 /**
  * It breaks where the player aims, and whoever is there cries for a while. `pace`: what is left of their speed meanwhile;
- * `boss`, of that of a boss, who besides wears the tears out: each tick in them takes one more from what they last for every
- * `bears` ticks that it has already cried.
+ * `boss`, of that of a boss, who cries less and less: after `tires` ticks of it, however many clouds they come from, it
+ * shakes its head and no tears do anything to it for `dries` more.
  */
 export const TEARS = {
   range: 170,
@@ -14,13 +16,15 @@ export const TEARS = {
   /** Half of what the tears take on the ground. */
   rx: 52,
   ry: 34,
-  /** Less than what a nest shrugs off. */
+  /** When it breaks, and in each second in the tears, which is what counts: it holds them there, and is no bomb. */
   damage: 10,
+  stings: 12,
   lasts: sec(5),
   pace: 0.45,
   boss: 0.6,
-  bears: sec(3),
-  /** It forgets one of those ticks for each of these without crying. */
+  tires: sec(8),
+  dries: sec(12),
+  /** A boss that has not cried so much forgets one of those ticks for each of these without crying. */
   forgets: 3,
 } as const;
 
@@ -31,10 +35,49 @@ interface Point {
 export const isInTears = (s: Point, at: Point, margin = 0): boolean =>
   ((at.x - s.x) / (TEARS.rx + margin)) ** 2 + ((at.y - s.y) / (TEARS.ry + margin)) ** 2 < 1;
 
+/** How much somebody cries, for whoever looks: the last one is a boss that has run out of tears. */
+export const Weeps = { No: 0, Less: 1, Yes: 2, Dry: 3 } as const;
+export type Weeps = (typeof Weeps)[keyof typeof Weeps];
+type Eyes = Pick<Enemy, 'crying' | 'wept'>;
+
+export function weepsOf({ crying, wept }: Eyes): Weeps {
+  if (wept > TEARS.tires) return Weeps.Dry;
+  if (crying === 0) return Weeps.No;
+  return wept > TEARS.tires / 2 ? Weeps.Less : Weeps.Yes;
+}
+
+/** What is left of the speed of a boss. */
+export const bossPace = ({ crying, wept }: Eyes): number =>
+  crying === 0 ? 1 : TEARS.boss + (1 - TEARS.boss) * Math.min(1, wept / TEARS.tires);
+
+/** Only once in the same tick, however many clouds it is in. A boss also tires, and in the end does not notice them. */
+function sting(w: World, e: Enemy, by: number): void {
+  if (e.crying === 2 || weepsOf(e) === Weeps.Dry) return;
+  if (w.defOf(e).family === 'boss' && ++e.wept > TEARS.tires) {
+    e.wept = TEARS.tires + TEARS.dries;
+    return;
+  }
+  e.crying = 2;
+  e.lastHitBy = by;
+  e.hp -= TEARS.stings * DT;
+  if (e.hp <= 0) w.killEnemy(e);
+}
+
+/** One tick less of it. */
+export function dry(e: Enemy, tick: number): void {
+  if (e.wept > TEARS.tires) {
+    e.wept--;
+    // As new.
+    if (e.wept === TEARS.tires) e.wept = 0;
+  } else if (e.wept > 0 && tick % TEARS.forgets === 0) e.wept--;
+}
+
 export const thrownOnion: ShotDef = {
   predicted: true,
   land(w, s) {
     for (const e of w.targets()) {
+      // A nest has no eyes.
+      if (w.defOf(e).family === 'nest') continue;
       const dx = e.x - s.x,
         dy = e.y - s.y;
       if (isInTears(s, e, w.defOf(e).radius)) w.hurtEnemy(e, s.damage, dx, dy, 0, s.owner);
@@ -48,14 +91,7 @@ export const tears: ShotDef = {
   predicted: false,
   stays(w, s) {
     for (const e of w.targets()) {
-      const { family } = w.defOf(e);
-      if (family === 'nest' || !isInTears(s, e)) continue;
-      if (family === 'boss') {
-        s.life = Math.max(0, s.life - Math.floor(e.wept / TEARS.bears));
-        // Only once in each tick, however many clouds it is in.
-        if (e.crying < 2) e.wept++;
-      }
-      e.crying = 2;
+      if (w.defOf(e).family !== 'nest' && isInTears(s, e)) sting(w, e, s.owner);
     }
   },
 };
@@ -77,7 +113,7 @@ export const onion: CropDef = {
   ripe: sec(16),
   restless: sec(6),
   yield: 2,
-  food: 4,
+  food: 6,
   effect: { weeps: { waters: 4, grows: sec(3) } },
   start: 2,
   looted: false,

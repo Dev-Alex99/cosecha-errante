@@ -11,7 +11,7 @@ import {
   BEAST,
   Biome,
   Boss,
-  CROPS,
+  USUAL_SEEDS,
   Crop,
   DAY_TICKS,
   EnemyKind,
@@ -246,7 +246,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     expect(badlySeen).toEqual([]);
     // Those that attack, with two drawings of the Rescoldo, three of the White Hunger and its frost, four more of the
     // Queens and the way that they run over, and the plant of each crop while it takes the breath with which it wakes up.
-    expect(shapes.filter(({ warning }) => warning).length).toBe(19 + CROPS.length);
+    expect(shapes.filter(({ warning }) => warning).length).toBe(19 + USUAL_SEEDS.length);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({

@@ -20,6 +20,7 @@ export const CODE_NAMES = [
   'end',
   'lands',
   'waking',
+  'onion',
   'pass',
   'boss',
   'queen',
@@ -50,7 +51,9 @@ export const OF_THE_ROAD: Things = {
   drawings: ['day', 'waking', 'awakened', 'night'],
 };
 /** Of a crop that not every journey carries: it can be planted as soon as it starts. */
-export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, readonly LaterPack[]>>> = { [Crop.Onion]: ['onion'] };
+export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
+  [Crop.Onion]: { code: ['onion'], drawings: ['onion'] },
+};
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 export const OF_THE_VILLAGE: Things = { code: ['village', 'vigil'], drawings: ['village'] };
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
@@ -86,10 +89,8 @@ function thingsOf(
     // The light of the pass goes on over the shell while the beast goes down.
     village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD],
   }[chapter];
-  return {
-    code: all.flatMap(({ code }) => code),
-    drawings: [...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []), ...all.flatMap(({ drawings }) => drawings)],
-  };
+  const wanted = [...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []), ...all];
+  return { code: wanted.flatMap(({ code }) => code), drawings: wanted.flatMap(({ drawings }) => drawings) };
 }
 
 /** Follows the beast, and says once what each part of its way needs. */

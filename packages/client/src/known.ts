@@ -64,7 +64,7 @@ export function onlyKnown(s: Snapshot): Snapshot {
       });
   s.events = s.events.filter(({ type, a, target }) => {
     if (type === Ev.Kill) return a in ENEMIES;
-    if (type === Ev.Hit) return target in ENEMIES;
+    if (type === Ev.Hit || type === Ev.Dull) return target in ENEMIES;
     if (type === Ev.Built) return isBuilding(a);
     if (type === Ev.Relic) return isBiome(a);
     return EVENTS.has(type) && (!CROP_EVENTS.has(type) || isCrop(a));

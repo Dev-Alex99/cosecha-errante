@@ -128,8 +128,8 @@ export interface BossWords<State extends PropertyKey = string> {
   tips: Readonly<Partial<Record<State, string>>>;
 }
 
-/** What the part of the code of a boss brings, besides what is only its own. See `addCards`. */
-export interface BossCards {
+/** What the part of the code of a boss, or of a crop that not everybody carries, brings of them. See `addCards`. */
+export interface LateCards {
   enemies: { readonly [K in EnemyKind]?: EnemyCard<StateOf<K>> };
   shots?: Readonly<Partial<Record<ShotKind, ShotCard>>>;
   /** What is seen of its blows on the ground: by who strikes, as `Ev.Slam` says. */
@@ -262,6 +262,8 @@ export interface ShotCard {
   flat?: true;
   /** How much of its body is seen, from 0 to 1, if the ground is seen through it. What shines of it is seen whole. */
   sheer?: number;
+  /** What of it goes over whoever is there, and its end, as sheer as the rest. */
+  front?: { clip: Clip; ends: Clip };
   /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */
   arc?: { ticks: number; height: number };
   light: Light | null;

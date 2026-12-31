@@ -176,6 +176,8 @@ export const SOUND_NAMES = [
   'onionSob',
   'onionCry',
   'onionPeel',
+  'onionShake',
+  'hollow',
   'feedOnion',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];

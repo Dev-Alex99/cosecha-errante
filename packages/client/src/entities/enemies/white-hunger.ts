@@ -1,6 +1,6 @@
 import { EnemyKind, HUNGER_BLOWS, Shot, type StateOf } from '@ce/shared';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
-import type { Act, BossCards, EnemyCard, ShotCard } from '../card.ts';
+import type { Act, LateCards, EnemyCard, ShotCard } from '../card.ts';
 import { ICE_LIGHT } from '../ice.ts';
 import { BURNING, HURT } from './common.ts';
 import { dies, feeds, gale, grains, lands, shards, steps, storm } from './white-hunger-flying.ts';
@@ -147,7 +147,7 @@ export const frost: ShotCard = {
   tail: null,
 };
 
-export const THE_WHITE_HUNGER: BossCards = {
+export const THE_WHITE_HUNGER: LateCards = {
   enemies: { [EnemyKind.WhiteHunger]: whiteHunger },
   shots: { [Shot.Frost]: frost },
   slams: { 2: hungerSlam },

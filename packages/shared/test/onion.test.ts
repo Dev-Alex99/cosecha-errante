@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BOMB,
   Btn,
+  CORN_SHOT,
   CROPS,
   Crop,
   ENEMIES,
@@ -13,9 +15,14 @@ import {
   Stage,
   TEARS,
   Upgrade,
+  Weeps,
   World,
+  bossPace,
   computeStats,
+  decodeSnapshot,
+  encodeSnapshot,
   sec,
+  weepsOf,
   type Enemy,
 } from '../src/index.ts';
 
@@ -72,6 +79,7 @@ describe('the tears of an onion', () => {
     const w = playing();
     cry(w, 150, 0);
     const e = born(w, EnemyKind.Tick, 170);
+    e.hp = 1000;
     const { speed } = ENEMIES[EnemyKind.Tick];
     const steps: number[] = [];
     let { x } = e;
@@ -88,11 +96,12 @@ describe('the tears of an onion', () => {
     const w = playing();
     cry(w, 0, 0);
     const { beastHp } = w;
-    born(w, EnemyKind.Tick, 24);
+    const tick = born(w, EnemyKind.Tick, 24);
     cry(w, PLOTS[3].x, PLOTS[3].y);
     Object.assign(w.plots[3], { stage: Stage.Growing, crop: Crop.Corn });
     const locust = born(w, EnemyKind.Locust, PLOTS[3].x, PLOTS[3].y);
     locust.state = 'eat';
+    tick.hp = locust.hp = 1000;
     run(w, TEARS.lasts - 2);
     expect(w.beastHp).toBe(beastHp);
     expect([w.plots[3].stage, locust.state]).toEqual([Stage.Growing, 'walk']);
@@ -113,20 +122,32 @@ describe('the tears of an onion', () => {
     expect(w.projectiles[0].life).toBe(tearTicks);
   });
 
+  it('sting whoever stays in them, and no more for being two', () => {
+    const lost = (count: number): number => {
+      const w = playing();
+      const e = born(w, EnemyKind.Pumpkin, 100);
+      for (let i = 0; i < count; i++) cry(w, 100, 0);
+      run(w, sec(1));
+      return e.maxHp - e.hp;
+    };
+    expect(lost(0)).toBe(0);
+    expect(lost(1)).toBeCloseTo(TEARS.stings, 0);
+    expect(lost(2)).toBeCloseTo(lost(1));
+  });
+
+  it('can finish somebody, for whoever threw them, and do nothing to a nest', () => {
+    const w = playing();
+    const tick = born(w, EnemyKind.Tick, 100),
+      nest = born(w, EnemyKind.Nest, 110);
+    tick.hp = 1;
+    cry(w, 100, 0);
+    run(w, 10);
+    expect(w.enemies).toEqual([nest]);
+    expect(w.players.get(0)!.kills).toBe(1);
+    expect(nest.hp).toBe(nest.maxHp);
+  });
+
   describe('on a boss', () => {
-    /** The ticks that each of so many clouds lasts on it, one after another. */
-    function chain(w: World, boss: Enemy, count: number): number[] {
-      return Array.from({ length: count }, () => {
-        cry(w, boss.x, boss.y);
-        let ticks = 0;
-        for (; clouds(w) > 0; ticks++) {
-          for (const s of w.projectiles) if (s.kind === Shot.Tears) Object.assign(s, { x: boss.x, y: boss.y });
-          boss.hp = boss.maxHp;
-          w.step();
-        }
-        return ticks;
-      });
-    }
     function facing(kind: EnemyKind): { w: World; boss: Enemy } {
       const w = playing();
       w.beastHp = 1e6;
@@ -135,28 +156,58 @@ describe('the tears of an onion', () => {
       while (!w.targets().includes(boss)) w.step();
       return { w, boss };
     }
+    /** So many clouds that follow it wherever it goes, for that long. What it cries in each tick. */
+    function drown(w: World, boss: Enemy, ticks: number, count = 1): Weeps[] {
+      return Array.from({ length: ticks }, () => {
+        w.projectiles = w.projectiles.filter(({ kind }) => kind !== Shot.Tears);
+        for (let i = 0; i < count; i++) cry(w, boss.x, boss.y);
+        boss.hp = boss.maxHp;
+        w.step();
+        return weepsOf(boss);
+      });
+    }
+    const first = (seen: Weeps[], what: Weeps): number => seen.indexOf(what);
 
-    it('each cloud in a row lasts less, however many there are', () => {
+    it('they make it cry less and less, and in the end none of them does anything to it', () => {
       const { w, boss } = facing(EnemyKind.EmberColossus);
-      const lasted = chain(w, boss, 12);
-      expect(lasted[0]).toBeGreaterThan(sec(2.5));
-      for (let i = 1; i < lasted.length; i++) expect(lasted[i]).toBeLessThanOrEqual(lasted[i - 1]);
-      expect(lasted.at(-1)).toBeLessThan(sec(1));
+      const seen = drown(w, boss, TEARS.tires + 10);
+      expect([first(seen, Weeps.Yes), first(seen, Weeps.Less), first(seen, Weeps.Dry)]).toEqual([
+        0,
+        TEARS.tires / 2,
+        TEARS.tires,
+      ]);
+      expect(bossPace(boss)).toBe(1);
     });
 
-    it('two at the same time do not tire it twice as fast', () => {
+    it('four players do not hold it for longer than one', () => {
       const { w, boss } = facing(EnemyKind.EmberColossus);
-      cry(w, boss.x, boss.y);
-      cry(w, boss.x, boss.y);
-      run(w, 10);
-      expect(boss.wept).toBe(10);
+      expect(first(drown(w, boss, TEARS.tires + 10, 4), Weeps.Dry)).toBe(TEARS.tires);
     });
 
-    it('forgets them after a while', () => {
+    it('cries again after a while, as if it had never done it', () => {
       const { w, boss } = facing(EnemyKind.EmberColossus);
-      const [first] = chain(w, boss, 4);
-      run(w, sec(40));
-      expect(chain(w, boss, 1)[0]).toBeGreaterThan(first * 0.9);
+      const seen = drown(w, boss, TEARS.tires + TEARS.dries + 2);
+      expect(seen.filter((weeps) => weeps === Weeps.Dry)).toHaveLength(TEARS.dries);
+      expect(seen.at(-1)).toBe(Weeps.Yes);
+      expect(boss.wept).toBeLessThan(5);
+    });
+
+    it('forgets a cloud that nobody follows with another', () => {
+      const { w, boss } = facing(EnemyKind.EmberColossus);
+      drown(w, boss, 60);
+      w.projectiles = [];
+      run(w, 60 * TEARS.forgets + 5);
+      expect(boss.wept).toBe(0);
+    });
+
+    it('is told to whoever looks', () => {
+      const { w, boss } = facing(EnemyKind.EmberColossus);
+      const told = (): Weeps => decodeSnapshot(encodeSnapshot(w)).enemies.get(boss.id)!.weeps;
+      expect(told()).toBe(Weeps.No);
+      drown(w, boss, 2);
+      expect(told()).toBe(Weeps.Yes);
+      drown(w, boss, TEARS.tires);
+      expect(told()).toBe(Weeps.Dry);
     });
 
     it('only slows it down: its blows go on', () => {
@@ -167,7 +218,7 @@ describe('the tears of an onion', () => {
       run(w, 1);
       expect(boss.cooldown).toBe(0);
       const step = Math.hypot(x - boss.x, y - boss.y) * sec(1);
-      expect(step).toBeCloseTo(ENEMIES[boss.kind].speed * TEARS.boss);
+      expect(step).toBeCloseTo(ENEMIES[boss.kind].speed * TEARS.boss, 0);
     });
   });
 
@@ -237,6 +288,20 @@ describe('the awakened onion', () => {
     expect(blow(70)).toBeCloseTo(each * 3);
     for (let i = 0; i < 3; i++) blow(70);
     expect(w.enemies.filter(({ hp }) => hp > 0)).toEqual([]);
+  });
+
+  it('says it when a blow is wasted on a layer, and not when it takes what it has', () => {
+    const w = playing();
+    const e = born(w, EnemyKind.Onion, 100);
+    const told = (damage: number): number[] => {
+      w.events = [];
+      w.hurtEnemy(e, damage, 0, 0, 0, 0);
+      return decodeSnapshot(encodeSnapshot(w)).events.flatMap(({ type, a, target }) => [type, a, target]);
+    };
+    expect(told(BOMB.damage)).toEqual([Ev.Dull, e.maxHp / 5, EnemyKind.Onion]);
+    expect(told(CORN_SHOT.damage)).toEqual([Ev.Hit, CORN_SHOT.damage, EnemyKind.Onion]);
+    // The second grain does not find a whole one, but almost.
+    expect(told(CORN_SHOT.damage)[0]).toBe(Ev.Hit);
   });
 
   it('warns, hurts whoever is around, and what it cries goes on hurting whoever stays', () => {

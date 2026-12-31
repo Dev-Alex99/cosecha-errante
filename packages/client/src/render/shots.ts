@@ -14,6 +14,9 @@ export class Shots {
   /** Those that lie on the ground. */
   private readonly pools: Figure[] = [];
   private lying = 0;
+  /** What some of them have in front. */
+  private readonly fronts: Figure[] = [];
+  private ahead = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
 
@@ -23,7 +26,7 @@ export class Shots {
 
   draw(f: FrameData): void {
     const { a, b, t, me, ghosts } = f;
-    this.used = this.lying = 0;
+    this.used = this.lying = this.ahead = 0;
     this.stance.time = this.scene.time;
     for (const s of b.shots.values()) {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
@@ -37,6 +40,7 @@ export class Shots {
     for (const g of ghosts) this.drawOne(g.kind, g.x, g.y, g.life, g.vx * DT, g.vy * DT);
     for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();
     for (let i = this.lying; i < this.pools.length; i++) this.pools[i].hide();
+    for (let i = this.ahead; i < this.fronts.length; i++) this.fronts[i].hide();
   }
 
   private next(): Figure {
@@ -47,7 +51,7 @@ export class Shots {
   /** `dx` and `dy`: what it goes forward in a tick, or 0 if nobody knows yet. */
   private drawOne(kind: ShotKind, x: number, y: number, life: number, dx: number, dy: number): void {
     const { assets, lights } = this.scene;
-    const { clip, ends, flat, sheer = 1, light, arc, tail } = SHOT_CARDS[kind];
+    const { clip, ends, flat, sheer = 1, front, light, arc, tail } = SHOT_CARDS[kind];
     this.stance.left = life;
     if (flat) {
       this.stance.lift = 0;
@@ -55,6 +59,11 @@ export class Shots {
       const pool = (this.pools[this.lying++] ??= new Figure(layers, assets.sprite('px'), layers.emit));
       pose(assets, pool, ends && life <= ends.ticks ? ends.clip : clip, x, y, this.stance);
       pool.body.alpha = sheer;
+      if (front) {
+        const over = (this.fronts[this.ahead++] ??= new Figure(layers, assets.sprite('px'), layers.shots));
+        pose(assets, over, ends && life <= ends.ticks ? front.ends : front.clip, x, y, this.stance);
+        over.body.alpha = sheer;
+      }
       if (light) lights.add(x, y, light);
       return;
     }

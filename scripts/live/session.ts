@@ -9,7 +9,7 @@ import { ABSENT_AFTER_MS, RoomManager, startClock } from '../../packages/server/
 import { serveFile } from '../../packages/server/src/static.ts';
 import { SEAT_GRACE_MS, Upgrade, computeStats } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
-import { Live, loaded, portOf, setsOff, tickOf } from '../ver/live.ts';
+import { Live, loaded, portOf, tickOf } from '../ver/live.ts';
 import { buildClient } from '../ver/run.ts';
 import { browserFor, sharedClient } from '../ver/shared.ts';
 
@@ -258,7 +258,7 @@ together('a real browser', { timeout: 60_000 }, () => {
     await page.waitForSelector('#lobby[open]');
     const [code] = manager.rooms.keys();
     expect(await page.$eval('#lobbyLink', (el) => el.textContent)).toContain(`${origin}${folder}/?sala=${code}`);
-    await setsOff(page);
+    await page.click('#go');
     await expect.poll(() => page.evaluate(() => window.__ce?.game?.latest?.tick ?? 0)).toBeGreaterThan(5);
     expect(failed).toEqual([]);
   });

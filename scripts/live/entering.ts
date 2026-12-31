@@ -2,7 +2,7 @@ import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, hurryParts, loaded, setsOff } from '../ver/live.ts';
+import { Live, hurryParts, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** What is needed to play arrives after the menu: whoever is faster than the network, or has a bad one, gets in too. */
@@ -292,7 +292,7 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     await page.setOfflineMode(true);
     await page.click('#solo');
     await inLobby(page);
-    await setsOff(page);
+    await page.click('#go');
     await expect.poll(door.live.tick).toBeGreaterThan(30);
   });
 });

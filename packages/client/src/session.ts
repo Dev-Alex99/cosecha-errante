@@ -20,7 +20,7 @@ import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { onlyKnownRun } from './known.ts';
-import { fillSeats, linkTo, tellRoom } from './lobby.ts';
+import { Opening, fillSeats, leaveMenu, linkTo, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
 import { $, OUTDATED, mark } from './page.ts';
 import { setUpPause } from './pause.ts';
@@ -102,8 +102,9 @@ export function openSession(menu: Menu) {
     (text, seconds) => hud.advise(text, seconds),
   );
 
-  /** What grows around the room, once it has arrived. Until then, and for the results, it is a window. */
+  /** What grows around the room, once it has arrived. The results are in a window. */
   let room: InstanceType<Code['room']['RoomPage']> | null = null;
+  const opening = new Opening();
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
   function showLobby(phase: number, falls = 0): void {
@@ -113,6 +114,12 @@ export function openSession(menu: Menu) {
     // It ended while this player looked at the menu.
     if (!playing) for (const menu of [volume, pause, cards]) menu?.close();
     attend();
+    const waits = phase === Phase.Lobby,
+      look = waits ? opening.look(room !== null, () => showLobby(phase)) : null;
+    // The menu is still there.
+    if (waits && !look) return setBusy(true);
+    if (!waits) opening.close();
+    leaveMenu();
     if (phase === Phase.Playing) {
       askAgain();
       sure.close();
@@ -144,8 +151,7 @@ export function openSession(menu: Menu) {
     });
     $('#lobbyTitle').textContent = title;
     $('#lobbyText').textContent = text;
-    const waits = phase === Phase.Lobby,
-      link = waits && code !== '' ? linkTo(code) : '';
+    const link = waits && code !== '' ? linkTo(code) : '';
     // It may be marked, to copy it.
     if ($('#lobbyLink').textContent !== link) $('#lobbyLink').textContent = link;
     $('#go').textContent = go;
@@ -155,7 +161,8 @@ export function openSession(menu: Menu) {
       lobby.showModal();
       mark('open', lobby);
     }
-    if (waits) room?.show({ code, words: run?.resumes ? ['Tu viaje', 'te espera'] : ['Jugar solo'], roster });
+    if (look === 'grown')
+      room?.show({ code, words: run?.resumes ? ['Tu viaje', 'te espera'] : ['Jugar solo'], roster });
     else room?.hide();
   }
 
@@ -231,6 +238,7 @@ export function openSession(menu: Menu) {
     // Only when starting something else while still trying to return to a seat.
     void current?.leave();
     current = link;
+    opening.close();
     // Returning can take as long as the seat lasts: meanwhile, the player may prefer to start something else.
     setBusy(!returning);
     $('#error').textContent = '';
@@ -262,8 +270,6 @@ export function openSession(menu: Menu) {
         next.welcome(m.id, m.snapshotEvery);
         // It may have been lost with the connection, and the run that comes next says what there is.
         asked = null;
-        $('#menu').hidden = true;
-        $('#hud').hidden = false;
         if (code) {
           askDifficulty(link);
           history.replaceState(null, '', `?sala=${code}`);

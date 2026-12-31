@@ -245,7 +245,7 @@ export class Live {
     await page.waitForSelector('#lobby[open]');
     const code = new URL(page.url()).searchParams.get('sala')!;
     for (let i = 0; i < others; i++) await this.joinRoom(code);
-    await setsOff(page);
+    await page.click('#go');
     await page.waitForSelector('#lobby:not([open])');
     return { code, world: this.manager.rooms.get(code)!.host.world };
   }
@@ -288,12 +288,6 @@ export class Live {
     await page.waitForSelector('#banner:not(.show)');
     return this.notice();
   }
-}
-
-/** From the room to the game. With the key: when what grows around the room arrives, its button goes to another place. */
-export async function setsOff(page: Page): Promise<void> {
-  await page.focus('#go');
-  await page.keyboard.press('Enter');
 }
 
 /** Last tick the page knows, or -1. */

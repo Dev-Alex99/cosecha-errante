@@ -1,7 +1,7 @@
 import { INK, RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Point } from './brush.ts';
 import { carve } from './letters.ts';
-import { Living, adorn } from './living.ts';
+import { Living, adorn, growingFor } from './living.ts';
 import { BARK, PALE, PINK, VINE } from './pieces.ts';
 
 // The menu comes out of the beast: a root from its heart goes under the name of the game and down the edge of the screen,
@@ -120,7 +120,7 @@ const FLOWER = 9.5,
 export class MenuRoots {
   private readonly box: HTMLElement;
   private flowers: Living[] = [];
-  /** When the stalks get to their flowers, in milliseconds. */
+  /** When the stalks get to their flowers: see `growingFor`. */
   private reach = 0;
 
   constructor(box: HTMLElement) {
@@ -135,7 +135,7 @@ export class MenuRoots {
   /** From nothing, or at once if it was already there and only the window has changed. Returns whether the name is read. */
   grow(room: Room, again: boolean): boolean {
     this.clear();
-    if (!again) this.reach = performance.now() + 1200;
+    if (!again) this.reach = growingFor() + 1.2;
     const seconds = (first: number): number => (again ? 0.01 : first),
       wait = (first: number): number => (again ? 0 : first);
     adorn(() => {
@@ -177,7 +177,7 @@ export class MenuRoots {
 
   /** The flowers of those are open, and the rest are buds. None opens before its stalk is there. */
   open(which: (i: number) => boolean): void {
-    const wait = Math.max(0, this.reach - performance.now()) / 1000;
+    const wait = Math.max(0, this.reach - growingFor());
     this.flowers.forEach((one, i) => one.turn(which(i), 0.22, wait));
   }
 

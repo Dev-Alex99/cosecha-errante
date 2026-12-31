@@ -24,7 +24,7 @@ import {
 import type { Outline } from '../../packages/client/src/art/sheet.ts';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, loaded, setsOff } from '../ver/live.ts';
+import { Live, loaded } from '../ver/live.ts';
 import { parseOptions } from '../ver/options.ts';
 import type { Drawable } from '../ver/page.ts';
 import { ver } from '../ver/run.ts';
@@ -459,7 +459,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     world.hurtBeast(world.beastHp);
     await page.waitForSelector('#lobby[open]');
     expect(await drawn(SEEN.day)).toBe(false);
-    await setsOff(page);
+    await page.click('#go');
     await expect.poll(() => drawn(SEEN.day)).toBe(true);
     expect(times()).toBe(7);
   });

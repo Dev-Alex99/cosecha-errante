@@ -19,7 +19,7 @@ const PICTURE = /\/(\w+)-[^/]*(\.webp)$/;
 /** What the player reads when the server no longer has something. */
 const NEWER = 'Hay una versión nueva del juego';
 /** What the farm asks for by day, in order. */
-const BY_DAY = ['start', 'night', 'calm', 'meadow'];
+const BY_DAY = ['start', 'harvest', 'night', 'calm', 'meadow'];
 
 interface Road {
   live: Live;
@@ -109,6 +109,9 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
       downloadThroughput: bytes,
       uploadThroughput: bytes,
     });
+    // With the menu, only what is heard there and in the first seconds of a game.
+    await expect.poll(here).toEqual(['start']);
+    expect(asked).toEqual(['start']);
     const { code, world } = await live.play(0);
     await expect.poll(here).toEqual(BY_DAY);
     expect(asked).toEqual(BY_DAY);
@@ -117,7 +120,7 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     // The night falls before its music is here, which then comes in by itself.
     jump(world, 1);
     await expect.poll(() => world.night).toBe(true);
-    await expect.poll(() => asked.slice(4)).toEqual(['combat', 'crickets']);
+    await expect.poll(() => asked.slice(5)).toEqual(['combat', 'crickets']);
     await expect.poll(() => level('combat')).toBeGreaterThan(HEARD);
     await expect.poll(() => level('crickets')).toBeGreaterThan(HEARD);
 
@@ -154,9 +157,9 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     await live.page.keyboard.press('KeyW');
     await expect.poll(() => level('combat')).toBeGreaterThan(HEARD);
     await expect.poll(() => level('crickets')).toBeGreaterThan(HEARD);
-    expect(asked).toEqual(['start', 'night', 'combat', 'crickets']);
+    expect(asked).toEqual(['start', 'harvest', 'night', 'combat', 'crickets']);
     jump(world, 0.6);
-    await expect.poll(() => asked.slice(4)).toEqual(['calm', 'meadow']);
+    await expect.poll(() => asked.slice(5)).toEqual(['calm', 'meadow']);
   });
 
   it('that were given up are asked for again with the network or another game', async ({ expect, road }) => {

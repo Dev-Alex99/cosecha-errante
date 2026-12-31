@@ -10,7 +10,8 @@ Lo que necesita el juego de cualquier alojamiento, y cómo se ajusta.
 - **HTTPS**, que pone el proxy, y la cabecera `Host` tal como la escribe el navegador.
 - **Al parar, SIGTERM o SIGINT** y 3 s de margen. El servidor avisa a los jugadores y sale con 0. Otra señal los deja «Reconectando…».
 - **Salud:** `GET /health` responde 200 y cuántas salas hay.
-- **Memoria y red,** medidas el 27 de diciembre de 2026 en la máquina del proyecto: 110 MB el proceso y 1 MB por sala; 28 MB por jugador y hora. Una sala ocupa cerca del 1% de un núcleo; en un servidor alquilado está sin medir.
+- **Memoria,** medida el 31 de diciembre de 2026 en la máquina del proyecto: 115 MB el proceso y hasta 5 MB por sala, con cuatro jugadores que no paran durante una travesía entera; la mitad es la grabación. Con 20 salas así, unos 215 MB.
+- **Red,** medida el 27 de diciembre de 2026: 28 MB por jugador y hora. Una sala ocupa cerca del 1% de un núcleo; en un servidor alquilado está sin medir.
 
 La imagen no necesita permisos especiales ni disco. Si quieres conservar las partidas de las salas que fallan, monta uno en `/app/recordings` en el que pueda escribir el usuario `node` (1000).
 

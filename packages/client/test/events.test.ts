@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Crop, EnemyKind, Ev, MOUTH, type GameEvent } from '@ce/shared';
+import { Crop, EMBER, EnemyKind, Ev, MOUTH, type GameEvent } from '@ce/shared';
 import { clipFor, soundOf } from '../src/entities/card.ts';
+import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
+import type { Fx } from '../src/render/fx.ts';
 
 describe('el final de una planta', () => {
   const end = (type: number, a: number) => cardOf({ type, a } as GameEvent);
@@ -31,9 +33,11 @@ describe('el final de una planta', () => {
   });
 });
 
-it('el golpe de la Reina no es el de una calabaza', () => {
+it('el golpe de cada jefe no es el de una calabaza', () => {
   const slam = (a: number): unknown => cardOf({ type: Ev.Slam, x: 0, y: 0, a, target: 0 }).sound;
-  expect([slam(0), slam(1)]).toEqual(['slam', 'queenSlam']);
+  // That of the Rescoldo says how far it gets.
+  const its = [EMBER.slam, ...EMBER.chain].map(slam);
+  expect([slam(0), slam(1), ...its]).toEqual(['slam', 'queenSlam', ...its.map(() => 'emberSlam')]);
 });
 
 it('la piedra que rebota en un nido se ve y suena distinta de lo que le hace daño', () => {
@@ -93,4 +97,17 @@ describe('lo que hacen las mejoras de la granja', () => {
     expect(fruit[0].g).toBeGreaterThan(0);
     expect(fruit.every(({ vy }) => vy < 0)).toBe(true);
   });
+});
+
+it('lo que salta con el golpe del Rescoldo dice hasta dónde ha llegado', () => {
+  for (const reach of [EMBER.slam, ...EMBER.chain]) {
+    const far: number[] = [];
+    const fx = { jolt() {}, flash() {}, puff: (x: number, y: number) => void far.push(Math.hypot(x - 10, y - 20)) };
+    emberSlam.show!(fx as unknown as Fx, 10, 20, reach);
+    expect(far.length).toBeGreaterThan(8);
+    for (const one of far) {
+      expect(one).toBeGreaterThan(reach * 0.85);
+      expect(one).toBeLessThanOrEqual(reach);
+    }
+  }
 });

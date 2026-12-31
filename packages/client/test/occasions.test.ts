@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST, Leg, Phase, type Snapshot } from '@ce/shared';
+import { BEAST, Biome, Leg, Phase, type BiomeId, type Snapshot } from '@ce/shared';
 import { occasionsOf, turned } from '../src/sound/occasions.ts';
 
 const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'leg'> = {
@@ -11,7 +11,8 @@ const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'fo
   food: BEAST.foodStart,
   leg: Leg.Road,
 };
-const at = (change: Partial<Snapshot>): string[] => occasionsOf({ ...CALM, ...change } as Snapshot);
+const at = (change: Partial<Snapshot>, here: BiomeId = Biome.Forest): string[] =>
+  occasionsOf({ ...CALM, ...change } as Snapshot, here);
 
 describe('qué sonidos hacen falta en cada momento', () => {
   it('en la sala y al empezar, los de la partida y los del día', () => {
@@ -40,6 +41,12 @@ describe('qué sonidos hacen falta en cada momento', () => {
 
   it('camino del pueblo y en él, ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
     for (const leg of [Leg.Descent, Leg.Village]) expect(at({ leg })).toEqual(['menu', 'game', 'end', 'day']);
+  });
+
+  it('solo los del jefe de ese bioma, y ninguno donde no viene nadie', () => {
+    expect(at({ leg: Leg.Pass }, Biome.Volcano)).toEqual(['menu', 'game', 'end', 'ember', 'day']);
+    expect(at({ leg: Leg.Pass }, Biome.Ice)).toEqual(['menu', 'game', 'end', 'day']);
+    expect(at({}, Biome.Volcano)).toEqual(['menu', 'game', 'day']);
   });
 
   it('justo antes de eso, todavía no', () => {

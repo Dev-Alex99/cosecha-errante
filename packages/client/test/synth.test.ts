@@ -1,9 +1,11 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import type { SoundName } from '../src/sound/sounds.ts';
 import { MADE_OF_STONE } from '../src/sound/mountain.ts';
 import { OF_SHELL } from '../src/sound/shell.ts';
 import { OF_THE_QUEEN } from '../src/sound/queen.ts';
+import type { Recipes } from '../src/sound/recipe.ts';
+import { OF_THE_RESCOLDO } from '../src/sound/rescoldo.ts';
 import { OF_WAKING } from '../src/sound/waking.ts';
 import { MADE_OF_WOOD } from '../src/sound/wood.ts';
 import { DT, ENEMIES, EnemyKind } from '@ce/shared';
@@ -96,22 +98,32 @@ it('el salto de la langosta suena justo lo que tarda en llegar', () => {
   expect(RECIPES.locustWarn!.seconds).toBeCloseTo(ENEMIES[EnemyKind.Locust].states.warn.ticks! * DT);
 });
 
-it('lo de la Reina dura lo que su estado, y sus dos avisos, ni más ni menos', () => {
-  const { states } = ENEMIES[EnemyKind.NestQueen],
-    { clips, sounds: cues } = ENEMY_CARDS[EnemyKind.NestQueen],
-    { sounds } = plan(Object.keys(OF_THE_QUEEN) as SoundName[], SYNTH, OF_THE_QUEEN);
-  for (const [state, cue] of Object.entries(cues)) {
-    const { ticks } = states[state as keyof typeof states] as { ticks?: number };
-    if (cue === 'silent' || cue === 'missing') continue;
-    const [[, seconds]] = sounds[cue]!.takes;
-    expect({ state, fits: seconds <= ticks! * DT + 1e-9 }).toEqual({ state, fits: true });
-    const { pace } = clips[state as keyof typeof clips];
-    // What warns of a blow is heard until it lands.
-    if (pace !== 'toBlow') continue;
-    expect(seconds).toBeCloseTo(ticks! * DT);
-    expect(sounds[cue]).toMatchObject({ group: 'warnings', priority: 5, takes: { length: 1 } });
-  }
-  // Everybody hears where she is: a voice that is lost at the other side of the shell says nothing.
-  for (const name of ['queenClimb', 'queenDive', 'queenDeath'] as const)
-    expect(sounds[name]!.distance === null || sounds[name]!.distance!.half > 200).toBe(true);
+describe.each([
+  ['la Reina', EnemyKind.NestQueen, OF_THE_QUEEN as Recipes, ['queenClimb', 'queenDive', 'queenDeath']],
+  ['el Rescoldo', EnemyKind.EmberColossus, OF_THE_RESCOLDO as Recipes, ['emberClimb', 'emberGape', 'emberDeath']],
+] as const)('lo que suena de %s', (_, kind, made, everywhere) => {
+  const { sounds } = plan(Object.keys(made) as SoundName[], SYNTH, made);
+
+  it('dura lo que su estado, y sus avisos, ni más ni menos', () => {
+    const { clips, sounds: cues } = ENEMY_CARDS[kind];
+    const states = ENEMIES[kind].states as Record<string, { ticks?: number }>;
+    for (const [state, cue] of Object.entries<string>(cues)) {
+      if (cue === 'silent' || cue === 'missing') continue;
+      const { ticks } = states[state],
+        sound = sounds[cue as SoundName]!;
+      const [[, seconds]] = sound.takes;
+      expect({ state, fits: seconds <= ticks! * DT + 1e-9 }).toEqual({ state, fits: true });
+      const { pace } = clips[state as keyof typeof clips];
+      // What warns of a blow is heard until it lands.
+      if (pace !== 'toBlow') continue;
+      expect({ state, seconds }).toEqual({ state, seconds: expect.closeTo(ticks! * DT) });
+      expect(sound).toMatchObject({ group: 'warnings', priority: 5, takes: { length: 1 } });
+    }
+  });
+
+  // A voice that is lost at the other side of the shell says nothing.
+  it('se oye desde cualquier sitio cuando dice dónde está o qué le pasa', () => {
+    for (const name of everywhere)
+      expect(sounds[name]!.distance === null || sounds[name]!.distance!.half > 200).toBe(true);
+  });
 });

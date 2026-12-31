@@ -6,6 +6,7 @@ import type day from './packed/day.json' with { type: 'json' };
 import type ember from './packed/ember.json' with { type: 'json' };
 import type forest from './packed/forest.json' with { type: 'json' };
 import type ice from './packed/ice.json' with { type: 'json' };
+import type molten from './packed/molten.json' with { type: 'json' };
 import type night from './packed/night.json' with { type: 'json' };
 import type pass from './packed/pass.json' with { type: 'json' };
 import type start from './packed/start.json' with { type: 'json' };
@@ -24,6 +25,7 @@ interface Packed {
   pass: typeof pass;
   boss: typeof boss;
   ember: typeof ember;
+  molten: typeof molten;
   village: typeof village;
   forest: typeof forest;
   volcano: typeof volcano;

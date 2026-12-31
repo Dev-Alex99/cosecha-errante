@@ -234,9 +234,9 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
       `${one(playing / 1e6)} de bucles, ${one(airs / 1e6)} de ambientes y ${one(heard / 1e6)} de lo que puede estar sonando`,
   );
 
-  const warnings = (['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn', 'queenWarn'] as const).filter(
-    (n) => sounds[n],
-  );
+  const warnings = (
+    ['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn', 'queenWarn', 'emberWarn', 'emberChain'] as const
+  ).filter((n) => sounds[n]);
   // One by one: each is already two mixes at once, and in CI other tests are waiting for the same processor.
   for (const name of warnings) {
     const { bands, over } = await warningOver(lab, name, FIGHT, 0.9);

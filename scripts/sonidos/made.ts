@@ -1,6 +1,7 @@
 import { OF_THE_QUEEN } from '../../packages/client/src/sound/queen.ts';
+import { OF_THE_RESCOLDO } from '../../packages/client/src/sound/rescoldo.ts';
 import type { Recipes } from '../../packages/client/src/sound/recipe.ts';
 import { RECIPES } from '../../packages/client/src/sound/synth.ts';
 
 /** Every sound that the game makes, wherever its code arrives. */
-export const MADE: Recipes = { ...RECIPES, ...OF_THE_QUEEN };
+export const MADE: Recipes = { ...RECIPES, ...OF_THE_QUEEN, ...OF_THE_RESCOLDO };

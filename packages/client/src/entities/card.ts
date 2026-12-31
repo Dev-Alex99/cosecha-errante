@@ -70,8 +70,8 @@ export interface Burning {
 
 /** Somebody so heavy that each of its steps is seen and heard. */
 export interface Treads<State extends PropertyKey = string> {
-  /** The state in which it walks. Its clip repeats. */
-  state: State;
+  /** The state in which it walks, or all of them if they are several. Their clips repeat. */
+  state: State | readonly State[];
   /** Ticks of that clip until its weight falls for the first time, and between one time and the next. */
   from: number;
   every: number;

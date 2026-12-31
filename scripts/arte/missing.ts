@@ -18,6 +18,7 @@ import {
   beast,
   heart,
 } from '../../packages/client/src/entities/beast.ts';
+import { emberSlam } from '../../packages/client/src/entities/enemies/ember-colossus.ts';
 import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import {
@@ -104,6 +105,7 @@ export function looks(): Look[] {
   }
   // Two enemies share that of the blow on the ground, and each has its own card.
   add(ENEMIES[EnemyKind.NestQueen].name, 'lands', ofAct(queenSlam));
+  add(ENEMIES[EnemyKind.EmberColossus].name, 'lands', ofAct(emberSlam));
   for (const crop of Object.values(Crop)) {
     const { clips, waking, endings, pickup, given, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];

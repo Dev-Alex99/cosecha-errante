@@ -1,101 +1,63 @@
-import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
+import type { EntityDrawing } from '../drawing.ts';
 import { INK, SIGNS } from '../palette.ts';
-import { blaze, buried, film, risen, sparks, struckDown, whole, type Pose } from '../parts.ts';
-import { FEET, SIZE, colossus, shatter, type Slag } from '../slag.ts';
+import { blaze, buried, film, risen, sparks, type Halves } from '../parts.ts';
+import { FEET, SIZE, colossus, type Slag } from '../slag.ts';
+import { STATUE, bang, crumbles, garden } from '../slag-ending.ts';
+import { ROARS, WHITE, at, bites, breaks, hammers, roars, thrice, walks } from '../slag-moves.ts';
 import { Sketch } from '../sketch.ts';
 
-// The Rescoldo, with its crust, with its cracks full of lava and with its heart in the open. Until the second part of
-// issue #162 draws it for good.
+// The Rescoldo while it has its crust; what there is under it is in molten.ts. And how it ends, which is what everybody
+// looks at before the sun comes up: a flash, its fire goes out from the feet up while it still reaches for the heart, the
+// statue that is left falls apart, and the ash of a volcano is good soil.
 
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
-const WHITE = SIGNS.spark;
-/** How it is in each phase. */
-const COLD: Slag = {},
-  FLOWS: Slag = { heat: 0.42, jaw: 0.3 },
-  BARE: Slag = { heat: 0.42, open: 0.8, jaw: 0.4 };
-
-/** What it does in all of them: its steps, the blow of its hammer and the one of its head. */
-const doing = (look: Slag): Record<'walk' | 'raise' | 'gape', ClipDrawing> => {
-  const rests = colossus(look),
-    leans = colossus({ ...look, up: 2, lean: 0.4 });
-  return {
-    walk: film([rests, leans], { ticks: 9, loop: true }),
-    raise: film(
-      [
-        leans,
-        colossus({ ...look, arm: 0.6, up: 1, jaw: 0.5 }),
-        colossus({ ...look, arm: 1, up: 3, lean: -0.3, jaw: 0.9, eyes: WHITE }),
-        colossus({ ...look, arm: 1, strike: 1, up: -6, lean: 0.8, jaw: 0.6, eyes: WHITE }),
-        rests,
-      ],
-      { ticks: [4, 7, 19, 14, 8], impact: 3 },
-    ),
-    gape: film(
-      [
-        leans,
-        colossus({ ...look, up: 3, lean: -0.8, jaw: 1, eyes: WHITE }),
-        colossus({ ...look, up: -8, lean: 1.6, jaw: 0.7, eyes: WHITE }),
-        rests,
-      ],
-      { ticks: [5, 25, 12, 8], impact: 2 },
-    ),
-  };
-};
+const MOLTEN: Slag = { heat: 0.42, jaw: 0.3 };
+const LAST: Slag = { heat: 0.42, open: 1, jaw: 1, lean: -1, eyes: WHITE };
+const COLD: Slag = { jaw: 0.1 };
 /** On its way out of the ground, that many pixels under its place. */
-const rising = (under: number, how: Slag): Pose => risen(colossus(how), under, FEET.y + 2, blank);
-/** Falls apart and into the ground. */
-const falls = (under: number, t: number): Pose => {
-  const { body } = whole(shatter(colossus({ ...BARE, open: 1, lean: 0.6, eyes: INK }), t));
-  return { body: buried(blank().add(body!, 0, under), FEET.y + 2) };
+const rising = (under: number, how: Slag): Halves => {
+  const { legs, ...rest } = colossus(how);
+  return { ...risen(rest, under, FEET.y + 2, blank), legs: buried(blank().add(legs, 0, under), FEET.y + 2) };
 };
 
 export default {
   pack: 'ember',
-  provisional: true,
   size: SIZE,
   feet: FEET,
   outline: INK,
   clips: {
-    ...doing(COLD),
+    walk: walks(COLD),
+    raise: hammers(COLD),
+    gape: bites(COLD),
     climb: film(
       [
-        rising(76, { lean: -0.5 }),
-        rising(52, { lean: 0.4 }),
-        rising(26, { lean: -0.3, jaw: 0.5 }),
-        colossus({ arm: 1, jaw: 1, up: 3, eyes: WHITE }),
-        colossus(),
+        rising(76, { ...at(0), lean: -0.5 }),
+        rising(58, { ...at(1), lean: 0.4 }),
+        rising(40, { ...at(2), lean: -0.4, jaw: 0.5 }),
+        rising(20, { ...at(3), lean: 0.3, jaw: 0.5 }),
+        colossus({ ...COLD, ...at(4), arm: 0.25, up: -3, lean: 0.3 }),
+        ...[0, 1, 2, 3, 0, 1, 2, 3].map((i) =>
+          colossus({ ...at(i), smoke: i / 4, arm: 1, jaw: 0.9, up: 3, lean: -0.3, vent: 0.8, eyes: WHITE }),
+        ),
+        colossus({ ...COLD, ...at(5) }),
       ],
-      { stays: true, ticks: [24, 20, 18, 25, 12] },
+      { stays: true, ticks: [16, 13, 12, 11, 7, 4, 4, 4, 4, 4, 4, 4, 4, 8] },
     ),
+    // Red hot: it can only stand it.
     glow: film(
-      [
-        colossus({ heat: 1, jaw: 0.8, lean: -0.5, up: 1, eyes: WHITE }),
-        colossus({ heat: 1, jaw: 0.4, lean: -0.3, eyes: WHITE }),
-      ],
-      { ticks: 7, loop: true },
+      [0, 1, 2, 3].map((i) =>
+        colossus({ heat: 1, smoke: i / 4, vent: 0.45, jaw: 0.8, lean: -0.5, up: 1, eyes: WHITE }),
+      ),
+      { ticks: 4, loop: true },
     ),
     crack: film(
-      [0.2, 0.6].map((t) => shatter(colossus({ heat: 0.3, lean: -1, jaw: 1, eyes: WHITE }), t, 18)).concat(colossus()),
-      { stays: true, ticks: [7, 12, 23] },
+      [...breaks({ heat: 0.3 }, 16), colossus({ ...COLD, ...at(3), lean: -0.6 }), colossus({ ...COLD, ...at(4) })],
+      {
+        stays: true,
+        ticks: [4, 6, 9, 11, 12],
+      },
     ),
-    shed: film(
-      [
-        shatter(colossus({ ...FLOWS, lean: -1, jaw: 1, eyes: WHITE }), 0.3),
-        shatter(colossus({ ...FLOWS, lean: -0.6, jaw: 1, eyes: WHITE }), 0.8),
-        colossus({ ...FLOWS, arm: 1, jaw: 1, up: 3, eyes: WHITE }),
-      ],
-      { stays: true, ticks: [10, 14, 36] },
-    ),
-    ...named('flow', doing(FLOWS)),
-    open: film(
-      [
-        shatter(colossus({ ...BARE, open: 0.4, lean: -1, jaw: 1, eyes: WHITE }), 0.3),
-        shatter(colossus({ ...BARE, open: 1, lean: -0.6, jaw: 1, eyes: WHITE }), 0.8),
-        colossus({ ...BARE, open: 1, arm: 1, jaw: 1, up: 3, eyes: WHITE }),
-      ],
-      { stays: true, ticks: [10, 14, 36] },
-    ),
-    ...named('bare', doing(BARE)),
+    shed: film([...breaks(MOLTEN, 40), ...thrice(roars(MOLTEN))], { stays: true, ticks: [4, 6, 8, ...ROARS] }),
     hurt: film(sparks(blank, FEET.x + 8, FEET.y - 48, 20), { ticks: 2, outline: false }),
     burn: film(
       blaze([SIZE.width, SIZE.height], FEET, [
@@ -106,15 +68,19 @@ export default {
       { ticks: 2.5, loop: true, outline: false },
     ),
     die: film(
-      [struckDown(colossus({ ...BARE, open: 1, lean: -1, jaw: 1 })), falls(4, 0.3), falls(30, 0.7), falls(76, 1)],
-      { ticks: [6, 14, 12, 12] },
+      [
+        bang(colossus(LAST)),
+        colossus({ ...LAST, cool: 0.12 }),
+        colossus({ ...LAST, lean: 0.5, open: 0.9, claw: 1, cool: 0.35 }),
+        colossus({ ...LAST, lean: 0.5, open: 0.8, claw: 0.7, cool: 0.6, eyes: SIGNS.eye }),
+        colossus(STATUE),
+        ...[0.2, 0.36, 0.5, 0.64, 0.8].map(crumbles),
+        garden(0, 1),
+        garden(0.4, 0.6),
+        garden(0.7, 0.4),
+        garden(1, 0.2),
+      ],
+      { ticks: [4, 6, 8, 8, 10, 4, 3, 3, 3, 4, 9, 6, 6, 40] },
     ),
   },
 } satisfies EntityDrawing;
-
-function named<N extends string>(way: N, clips: ReturnType<typeof doing>) {
-  return { [way]: clips.walk, [`${way}Raise`]: clips.raise, [`${way}Gape`]: clips.gape } as Record<
-    N | `${N}Raise` | `${N}Gape`,
-    ClipDrawing
-  >;
-}

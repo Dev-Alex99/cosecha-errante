@@ -18,6 +18,7 @@ export const GAME: RunResult = {
   healed: 0,
   spare: 0,
   hunt: null,
+  last: null,
   ember: null,
   hunger: null,
   hungry: 0,

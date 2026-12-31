@@ -28,6 +28,11 @@ const FIGHTS: readonly Fight[] = [
   ['enemigos', 'disparar:9000'],
   ['cuatro-jugadores', 'mover:w disparar:9000'],
   ['reina', 'mover:w:400 apuntar:0:-100 disparar:9000'],
+  // She lays, breaks out of her gown and charges, and the last one does it all with a whole team shooting.
+  ['reina-se-rompe', 'apuntar:90:-40 disparar:9000'],
+  ['reina-embiste-4', 'apuntar:-40:-110 disparar:9000'],
+  ['ultima-reina-4', 'apuntar:60:-60 disparar:9000'],
+  ['ultima-reina-embiste', 'apuntar:90:-30 disparar:9000'],
 ];
 
 export interface Warning {

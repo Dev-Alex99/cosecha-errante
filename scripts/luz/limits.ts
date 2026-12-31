@@ -54,7 +54,7 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
 });
 
 export function judge(
-  { legibility, warning, lava, ice, players, shimmer, lit }: Partial<Results>,
+  { legibility, warning, lava, ice, lane, players, shimmer, lit }: Partial<Results>,
   bright = false,
 ): Verdict[] {
   const out: Verdict[] = [];
@@ -82,6 +82,10 @@ export function judge(
     out.push(contrast('bancal que se va a helar, contra la nieve', ice.warns, LIMITS.ice.warns));
     out.push(contrast('el Hambre Blanca contra la nieve, de noche', ice.night, LIMITS.ice.night));
     out.push(contrast('el Hambre Blanca contra la nieve, a plena luz', ice.day, LIMITS.ice.day));
+  }
+  if (lane) {
+    out.push(contrast('camino de la Reina, última noche del bosque', lane.forest, LIMITS.warning.night));
+    out.push(contrast('camino de la Reina, última noche del volcán', lane.volcano, LIMITS.warning.night));
   }
   if (players)
     out.push(contrast('jugadores contra el suelo, de día', players, LIMITS.players[bright ? 'bright' : 'any']));

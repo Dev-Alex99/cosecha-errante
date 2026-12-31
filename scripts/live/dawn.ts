@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { DAWN_LASTS, WON_NEWS } from '../../packages/client/src/entities/pass.ts';
-import { BEAST, Biome, EnemyKind, Leg, NIGHT_TICKS, Phase, STRETCHES } from '../../packages/shared/src/index.ts';
+import { BEAST, EnemyKind, Leg, NIGHT_TICKS, Phase, STRETCHES } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -32,7 +32,7 @@ describe('the last dawn', () => {
       window.setTimeout = ((run: () => void, ms = 0, ...args: []) =>
         wait(run, ms === lasts ? ms / 10 : ms, ...args)) as typeof window.setTimeout;
     }, DAWN_LASTS);
-    const last = { stretch: STRETCHES - 1, leg: Leg.LastNight, distance: BEAST.journey };
+    const last = { stretch: STRETCHES - 1, leg: Leg.Return, distance: BEAST.journey };
     Object.assign(world, { ...last, night: true, clock: NIGHT_TICKS - 2 });
     await live.page.waitForFunction((won) => window.__ce!.game!.latest!.phase === won, {}, Phase.Won);
     const read = () =>
@@ -45,7 +45,7 @@ describe('the last dawn', () => {
     expect(await live.page.$eval('#lobbyText', (el) => el.textContent)).toContain('las tres etapas');
   });
 
-  it.concurrent('is not written over the Rescoldo while it falls apart', async ({ expect, live }) => {
+  it.concurrent('is not written over the Queen while the light comes out of her', async ({ expect, live }) => {
     const { world } = await live.play(0);
     await live.page.evaluate(() => {
       const banner = document.querySelector('#banner')!,
@@ -55,9 +55,9 @@ describe('the last dawn', () => {
       });
       banner.textContent = 'What was being said';
     });
-    const last = { stretch: STRETCHES - 1, leg: Leg.LastNight, distance: BEAST.journey, biome: Biome.Volcano };
+    const last = { stretch: STRETCHES - 1, leg: Leg.Return, distance: BEAST.journey };
     Object.assign(world, { ...last, night: true, clock: NIGHT_TICKS });
-    world.killEnemy(world.spawnEnemy(EnemyKind.EmberColossus, 60, 0, true)!);
+    world.killEnemy(world.spawnEnemy(EnemyKind.LastQueen, 60, 0, true)!);
     const said = () => live.page.evaluate(() => (window as { said?: [string, number][] }).said!);
     const won = `${WON_NEWS[2]} ${WON_NEWS[0]}`;
     await expect.poll(async () => (await said()).at(-1)?.[0]).toBe(won);

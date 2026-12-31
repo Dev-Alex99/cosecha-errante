@@ -140,11 +140,11 @@ describe('an id does not compile', () => {
       // It would travel with the start.
       'a boss with what it does in the file of its numbers',
       broken([
-        'packages/shared/src/content/enemies/nest-queen.ts',
+        'packages/shared/src/content/enemies/ember-colossus.ts',
         '  rooted: true,',
         '  rooted: true,\n  think() {},',
       ]),
-      ['shared/src/content/enemies/nest-queen.ts'],
+      ['shared/src/content/enemies/ember-colossus.ts'],
     ],
     [
       'a boss with its card among those that everybody waits for',

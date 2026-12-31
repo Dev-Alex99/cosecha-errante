@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import {
   BEAST,
   Biome,
+  DASH,
   ENEMIES,
   EnemyKind,
   FROST,
@@ -64,6 +65,8 @@ export interface Results {
   lava: { warns: Record<Sight, number>; pool: Record<Sight, number> };
   /** Against the floor of the lands of ice: the line of what is about to freeze, and the White Hunger, also with the light of day. */
   ice: { warns: Record<Sight, number>; night: Record<Sight, number>; day: Record<Sight, number> };
+  /** Against the floor of the last night, in the forest and in the volcano: the sides of the way that the Queen will run. */
+  lane: { forest: Record<Sight, number>; volcano: Record<Sight, number> };
   /** Of the outline of each player against the floor by day: the one that is hardest to see. */
   players: Record<Sight, number>;
   /** Percentage of the floor that flickers when the camera moves alone and when the player walks. */
@@ -72,7 +75,7 @@ export interface Results {
   lit: { alone: number; together: number; last: number };
 }
 export type Part = Exclude<keyof Results, 'renderer'>;
-export const PARTS: readonly Part[] = ['legibility', 'warning', 'lava', 'ice', 'players', 'shimmer', 'lit'];
+export const PARTS: readonly Part[] = ['legibility', 'warning', 'lava', 'ice', 'lane', 'players', 'shimmer', 'lit'];
 
 /** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
 export interface Lab {
@@ -156,6 +159,28 @@ const breath = (w: World): void => {
   w.launch({ kind: Shot.Frost, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: FROST.warns, damage: 0, hits: 1 });
 };
 const hunger = (w: World): void => void Object.assign(w.spawnEnemy(EnemyKind.WhiteHunger, x, y)!, { state: 'choke' });
+
+/** Along a row without beds. She is at one end, and one of its sides is looked at far from her. */
+const WAY = { from: -160, to: 150, y: 92 };
+/** Milliseconds until the page draws it, and it is not over yet. */
+const TOLD = 400;
+const SIDE = { x: 30, y: WAY.y - DASH.wide, rx: 60, ry: 1.5 };
+const laneAt = (biome: BiomeId): Scenario => ({
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.setRoute(biome);
+    w.start();
+    w.enemies = [];
+    Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: sec(5) });
+    // She has decided where she goes, but it is not told yet.
+    Object.assign(w.spawnEnemy(EnemyKind.NestQueen, WAY.from, WAY.y)!, { state: 'aim', dx: WAY.to, dy: WAY.y });
+  },
+});
+const tellHerWay = (w: World): void => {
+  w.enemies[0].age = 0;
+  w.launch({ kind: Shot.Rush, owner: NO_OWNER, x: WAY.to, y: WAY.y, vx: 0, vy: 0, life: sec(1), damage: 0, hits: 1 });
+};
 
 const EMPTY_NIGHT: Scenario = {
   seed: 7,
@@ -296,6 +321,21 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
       night: stands(night, dark, TRUNK, body),
       day: stands(day, light, TRUNK, body),
     };
+  },
+
+  async lane(studio) {
+    const of = (biome: BiomeId) =>
+      studio.visit(
+        laneAt(biome),
+        async ({ picture, server }) => {
+          const bare = await picture();
+          tellHerWay(server.world);
+          return stands(await picture(undefined, TOLD), bare, SIDE, [0, 1]);
+        },
+        biome,
+      );
+    const [forest, volcano] = await Promise.all([of(Biome.Forest), of(Biome.Volcano)]);
+    return { forest, volcano };
   },
 
   async players(studio) {

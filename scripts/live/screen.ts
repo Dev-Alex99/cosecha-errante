@@ -366,6 +366,30 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     expect(covered).toEqual([]);
   });
 
+  it('the alarm is never over what is said with large letters', async ({ expect, live: { page } }) => {
+    const wrong: string[] = [];
+    for (const [width, height] of [
+      [390, 844],
+      [640, 360],
+      [820, 600],
+      [1280, 720],
+    ]) {
+      await page.setViewport({ width, height });
+      const gap = await page.evaluate(() => {
+        document.querySelector('#menu')!.toggleAttribute('hidden', true);
+        document.querySelector('#hud')!.toggleAttribute('hidden', false);
+        const [alarm, banner] = ['#alarm', '#banner'].map((id) => document.querySelector(id)!);
+        alarm.textContent = '¡10 plantas van al corazón! Acércate';
+        banner.textContent = 'La Reina huye sin un cuerno. El paso se abre';
+        banner.classList.add('under', 'show');
+        const [a, b] = [alarm, banner].map((el) => el.getBoundingClientRect());
+        return Math.max(a.top - b.bottom, b.top - a.bottom);
+      });
+      if (gap < 0) wrong.push(`${width}x${height}: ${gap}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it.for([
     [1280, 720],
     [1920, 1080],

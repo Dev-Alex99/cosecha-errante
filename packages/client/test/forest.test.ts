@@ -102,3 +102,13 @@ it('quien quiere menos movimiento ve el bosque sin pétalos por el aire', () => 
   expect(surfaces.forest).toBeGreaterThan(0);
   expect(petals).toEqual([]);
 });
+
+it('si la pantalla se para un momento, el borde sigue donde brotan los bancales', () => {
+  const { scene, surfaces, go } = returning(Biome.Volcano);
+  go(Leg.LastNight, 1, true);
+  go(Leg.Return, FOREST.from / TICK_RATE + 0.3);
+  const before = surfaces.forest;
+  scene.time += 0.5;
+  go(Leg.Return, 1 / TICK_RATE);
+  expect(surfaces.forest - before).toBeGreaterThan(FOREST.speed * 0.5);
+});

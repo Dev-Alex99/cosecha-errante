@@ -17,3 +17,6 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-rescoldo). Aquí, qu�
 - **Cada jefe genera sus sonidos por separado.** Con un solo momento para los dos, quien peleaba con uno guardaba también los del otro.
 
 Relacionado: [la Reina del nido](the-nest-queen.md), [cada día, un bioma](a-biome-a-day.md).
+- 2026-12-31, **una postura quieta se anima con código.** El coloso aguantaba el mismo fotograma un segundo antes de cada golpe y parecía congelado. Más fotogramas no caben; respirar, latir, temblar y rebotar los pone `vigour` sin ocupar atlas.
+- **Menos grietas, más peso.** Con la misma red de lava por todo el cuerpo no se distinguían brazos, patas y espalda. Dejarla en puño, boca y pecho lo arregló, y `molten` bajó de 93 a 80 kB.
+- **La descarga inicial llegó a su tope con este jefe** (414 kB sin él, 420,1 con él) y se subió a 430 hasta #204. Recortar líneas no servía: el mismo código comprimido varía unos 100 bytes de un build a otro.

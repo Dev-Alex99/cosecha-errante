@@ -1,4 +1,4 @@
-import '@fontsource/jersey-15/latin-400.css';
+import './font/font.css';
 import './style.css';
 import type { ClientMessage } from '@ce/shared';
 import { askEarly, codeLater, type Code } from './code.ts';

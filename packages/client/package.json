@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@ce/shared": "workspace:*",
-    "@fontsource/jersey-15": "^6.0.0",
     "pixi.js": "^8.24.0"
   }
 }

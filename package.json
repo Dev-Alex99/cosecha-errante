@@ -9,6 +9,7 @@
     "ver": "sh scripts/turn.sh node scripts/ver.ts",
     "arte": "node scripts/arte.ts",
     "arte:check": "node scripts/arte.ts --ci",
+    "letras": "node scripts/font.ts",
     "humo": "sh scripts/turn.sh node scripts/ver.ts humo",
     "medir": "sh scripts/turn.sh node scripts/medir.ts",
     "luz": "sh scripts/turn.sh node scripts/luz.ts",
@@ -32,6 +33,7 @@
     "prepare": "[ ! -e .git ] || git config core.hooksPath .githooks"
   },
   "devDependencies": {
+    "@fontsource/jersey-15": "6.0.0",
     "@jsquash/webp": "1.5.0",
     "@types/node": "^22.20.8",
     "@types/pngjs": "^6.0.5",
@@ -42,6 +44,7 @@
     "oxlint-tsgolint": "^7.1.2000",
     "pngjs": "7.0.0",
     "puppeteer-core": "^26.3.0",
+    "subset-font": "2.10.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

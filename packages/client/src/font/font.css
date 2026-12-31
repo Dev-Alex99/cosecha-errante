@@ -1,0 +1,13 @@
+/* Made by pnpm letras. */
+@font-face {
+  font-family: 'Jersey 15';
+  font-display: swap;
+  src: url('./jersey-latin.woff2') format('woff2');
+  unicode-range: U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'Jersey 15';
+  font-display: swap;
+  src: url('./jersey.woff2') format('woff2');
+  unicode-range: U+20-7E, U+A1, U+AB, U+B7, U+BB, U+BF, U+C1, U+C9, U+CD, U+D1, U+D3, U+DA, U+DC, U+E1, U+E9, U+ED, U+F1, U+F3, U+FA, U+FC, U+2014, U+2026;
+}

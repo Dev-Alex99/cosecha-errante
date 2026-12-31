@@ -2,10 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
+import { TimeoutError } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
-import { EXACT_GPU, SOFTWARE_GPU, isSoftware, openBrowser, unwatched } from './ver/browser.ts';
+import { EXACT_GPU, SOFTWARE_GPU, insist, isSoftware, openBrowser, unwatched } from './ver/browser.ts';
 import { parseOptions, parseSteps } from './ver/options.ts';
 import { installBench, type Paint } from './ver/page.ts';
 import { ver, type Lab } from './ver/run.ts';
@@ -395,6 +396,27 @@ describe('in a browser', { timeout: 60_000 }, () => {
     });
     expect(status).toBe(1);
     expect(stderr).toContain('it contains __ce');
+  });
+});
+
+describe('a browser that does not open', () => {
+  const slow = new TimeoutError('Timed out');
+
+  it('is left behind for another one, only once', async () => {
+    const tried: number[] = [];
+    const opened = await insist((time) => {
+      tried.push(time);
+      return time === 1 ? Promise.reject(slow) : Promise.resolve('open');
+    });
+    expect([opened, tried]).toEqual(['open', [1, 2]]);
+    await expect(insist(() => Promise.reject(slow))).rejects.toBe(slow);
+  });
+
+  it('is not tried again when it says why', async () => {
+    const wrong = new Error('Browser was not found');
+    let times = 0;
+    await expect(insist(() => Promise.reject((times++, wrong)))).rejects.toBe(wrong);
+    expect(times).toBe(1);
   });
 });
 

@@ -155,6 +155,7 @@ export class Cards<Id> {
   private show(hand: Hand<Id>): void {
     this.hand = hand;
     this.box.ariaLabel = hand.title;
+    this.box.dataset.hand = hand.key;
     this.buttons.forEach((button, i) => {
       const card = hand.cards.at(i);
       button.hidden = !card;

@@ -25,6 +25,7 @@ import {
   OFFERED,
   Replay,
   SAP,
+  Shot,
   Stage,
   UPGRADES,
   sec,
@@ -86,6 +87,8 @@ export const SITUATIONS: readonly string[] = [
   'the team changes while the Queen lives',
   'the Queen lives longer than a night',
   'an awakened plant next to the Queen loses life in her blow',
+  ...Object.keys(ENEMIES[EnemyKind.EmberColossus].states).map((state) => `the Rescoldo: ${state}`),
+  'the lava wakes a plant up',
   'the light reaches an enemy',
   'the beast goes over a pass, and the light reaches an enemy while the game goes on',
   'the beast gets some of its life back when it goes over a pass',
@@ -276,6 +279,9 @@ export function situationsOf(recording: Recording): Set<string> {
       saw(slams && plants, 'an awakened plant next to the Queen loses life in her blow');
     }
     whole = queen?.maxHp ?? 0;
+    const ember = w.enemies.find(({ kind }) => kind === EnemyKind.EmberColossus);
+    if (ember && playing) seen.add(`the Rescoldo: ${ember.state}`);
+    saw(heard(Ev.Awaken) && w.projectiles.some(({ kind }) => kind === Shot.Lava), 'the lava wakes a plant up');
     saw(w.phase === Phase.Won && heard(Ev.Kill), 'the light reaches an enemy');
     const { from, lasts } = LAST_NIGHT.sunrise;
     const dawns = w.stretch > 0 && w.day === w.since && !w.night && w.clock > from && w.clock <= from + lasts;

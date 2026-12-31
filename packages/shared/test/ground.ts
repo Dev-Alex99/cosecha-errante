@@ -1,0 +1,56 @@
+import { BED_PLOTS, MOUTH, PLOTS, Stage, type Player, type PlayerInput, type World } from '../src/index.ts';
+import { rationOf } from './larder.ts';
+
+// Where things are for the bots with a plan, how they get there and who of them goes.
+
+export type Point = Record<'x' | 'y', number>;
+
+/** Food in the beast under which whoever is closest feeds it. */
+const URGENT = 25;
+
+/** Several times faster than `Math.hypot`, and a report spends most of its time here. */
+export const length = (x: number, y: number): number => Math.sqrt(x * x + y * y);
+export const distance = (a: Point, b: Point): number => length(a.x - b.x, a.y - b.y);
+export const bedOf = (plot: number): Point => PLOTS[plot - (plot % BED_PLOTS) + 1];
+/** How much farther away than it is a plot looks, by what there is to do in it: what cannot wait goes first. */
+export const DRY = 60,
+  EMPTY = 75;
+/** With a well, the whole bed is planted before it is watered, and then from the plant with the most dry ones next to it. */
+export function thirst(w: World, i: number): number {
+  if (w.shell().spill === 0) return DRY;
+  const near = [...w.plots.keys()].filter(
+    (j) => j !== i && Math.abs(j - i) <= w.shell().spill && bedOf(j) === bedOf(i),
+  );
+  if (near.some((j) => w.plots[j].stage === Stage.Empty)) return 2 * EMPTY;
+  return DRY - 25 * near.filter((j) => w.plots[j].stage === Stage.Dry).length;
+}
+/** From the top, clockwise: past the mouth first. */
+const turnOf = ({ x, y }: Point): number => (Math.atan2(x, -y) + Math.PI * 2.1) % (Math.PI * 2);
+/** The plots by their turn around the heart, whole beds, so that what each one looks after is together. */
+export const ORDER = [...PLOTS.keys()].sort((a, b) => turnOf(bedOf(a)) - turnOf(bedOf(b)) || a - b);
+
+/** Walks to a point. True when it is already there. */
+export function go(from: Point, to: Point, stop: number, input: PlayerInput): boolean {
+  const d = distance(from, to);
+  if (d <= stop) return true;
+  input.mx = Math.round(((to.x - from.x) / d) * 127);
+  input.my = Math.round(((to.y - from.y) / d) * 127);
+  return false;
+}
+
+/** The ids of those who are connected: whoever is not has no part of the work. */
+export const teamOf = (w: World): number[] => [...w.players.values()].filter((p) => !p.absent).map((p) => p.id);
+
+/** The closest to the mouth. If somebody's rations are bigger, only among them, unless there is no time to wait for them. */
+export function feederOf(w: World): Player | null {
+  const best = w.food > URGENT ? rationOf(w) : 1;
+  return nearest(w, MOUTH, (p) => w.statsOf(p.id).ration >= best);
+}
+
+/** Of those standing. */
+export function nearest(w: World, to: Point, suits: (p: Player) => boolean = () => true): Player | null {
+  let best: Player | null = null;
+  for (const p of w.players.values())
+    if (!p.absent && !p.downed && suits(p) && (!best || distance(p.mover, to) < distance(best.mover, to))) best = p;
+  return best;
+}

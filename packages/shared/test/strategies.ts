@@ -16,6 +16,10 @@ export interface Policy {
   spares: boolean;
   /** Fights the boss of the last night. If not, it lets it eat and bite, and looks after the rest. */
   hunts: boolean;
+  /** The same for that of the volcano. */
+  quenches: boolean;
+  /** Shoots chilli. If not, it is only food. */
+  flames: boolean;
   /** In the last night it leaves every plant where it is. */
   leaves: boolean;
   /**
@@ -57,6 +61,8 @@ export const ADAPTIVE: Policy = {
   rests: [55, 75],
   spares: false,
   hunts: true,
+  quenches: true,
+  flames: true,
   leaves: false,
   gives: 'adapt',
   careful: true,
@@ -83,6 +89,7 @@ export const STRATEGIES = {
   daChile: { gives: 'chili' },
   daMaiz: { gives: 'corn' },
   sinChile: { gives: 'mild' },
+  sinFuego: { flames: false },
   sinGranja: { plants: [] },
   temeraria: { harvest: 'awaken', shoot: 'never', careful: false },
   sinNidos: { nests: 'never' },
@@ -99,6 +106,7 @@ export const STRATEGIES = {
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
   ignoraReina: { hunts: false },
+  ignoraRescoldo: { quenches: false },
   // It lives on giving pumpkin to the beast, and what wakes up holds the Queen.
   aguantaReina: {
     hunts: false,

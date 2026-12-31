@@ -14,7 +14,7 @@ import type { Cards } from './cards.ts';
 import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
 import { Coming } from './coming.ts';
-import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
+import { DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
@@ -23,7 +23,7 @@ import { onlyKnownRun } from './known.ts';
 import { Opening, fillSeats, leaveMenu, linkTo, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
 import { $, OUTDATED, growDialogs, mark } from './page.ts';
-import { pauseText, setUpPause } from './pause.ts';
+import { setUpPause, tellPause } from './pause.ts';
 import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
 import type { LocalLink } from './solo.ts';
@@ -128,6 +128,7 @@ export function openSession(menu: Menu) {
       if (lobby.open) mark('close', lobby);
       lobby.close();
       room?.hide();
+      ending?.hide();
       return;
     }
     // Whoever has lived the last night sees how it ends.
@@ -146,7 +147,6 @@ export function openSession(menu: Menu) {
       phase,
       code,
       run,
-      roster,
       leftBefore: village.leftBefore,
       latest: game?.latest ?? null,
       stretch: game?.where.stretch,
@@ -166,7 +166,11 @@ export function openSession(menu: Menu) {
     if (look === 'grown')
       room?.show({ code, words: run?.resumes ? ['Tu viaje', 'te espera'] : ['Jugar solo'], roster });
     else room?.hide();
+    tellEnd();
   }
+  /** Null until its part of the code arrives: until then the window says how it ended, with nothing else. */
+  let ending: InstanceType<Code['end']['Ending']> | null = null;
+  const tellEnd = (): void => ending?.tell({ latest: game?.latest ?? null, run: known, roster, me });
 
   /** Whether the game goes on and listens to the player, with whatever is open over it. */
   function attend(): void {
@@ -319,16 +323,7 @@ export function openSession(menu: Menu) {
   }
 
   /** What the menu over a game says. Without a connection the server cannot be told that somebody leaves. */
-  function describePause(): void {
-    hud.map?.copy($('#pauseMap'));
-    const { name } = DIFFICULTIES[run?.difficulty ?? Difficulty.Normal];
-    const isAlone = current?.waits ?? false;
-    $('#pauseTitle').textContent = isAlone ? 'Pausa' : 'La partida sigue';
-    $('#pauseText').textContent = pauseText(name, isAlone ? village.ifYouGo : null, code, connected);
-    const { wayBack } = village;
-    $('#pauseVillage').textContent = wayBack;
-    $('#pauseVillage').hidden = wayBack === '';
-  }
+  const describePause = (): void => tellPause(hud.map, run, code, village, current?.waits ?? false, connected);
 
   /** While there is one, nothing the player asks for can arrive. The dialogs cover the screen, so they show it too. */
   function connectionNotice(text: string): void {
@@ -405,6 +400,11 @@ export function openSession(menu: Menu) {
     },
     pages: async ({ growPages }) => growDialogs(growPages((await roomComes).Grown)),
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
+    end({ Ending, made }) {
+      addSounds('end', made);
+      ending = new Ending(lobby, view.assets, hud);
+      if (lobby.open) tellEnd();
+    },
     async lands(part) {
       await view.addLands(part);
       view.countries!.onGone = menu.onGone;

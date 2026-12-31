@@ -132,9 +132,9 @@ describe('an id does not compile', () => {
       [CARDS, REGISTRY, MINDS],
     ],
     [
-      'a boss without its file, what it does, when its part is asked for or how it is seen until then',
+      'a boss without its file, what it does, when its part is asked for, how it is seen until then or its name at the end',
       broken([IDS, 'Boss = {', 'Boss = { New: 99,']),
-      [COMING, STAND_IN, REGISTRY, MINDS],
+      [COMING, STAND_IN, 'client/src/telling.ts', REGISTRY, MINDS],
     ],
     [
       // It would travel with the start.
@@ -158,12 +158,13 @@ describe('an id does not compile', () => {
     ['a shot without its file or its card', broken([IDS, 'Shot = {', 'Shot = { New: 99,']), [CARDS, REGISTRY]],
     ['an upgrade without its file', broken([IDS, 'Upgrade = {', 'Upgrade = { New: 99,']), [GIFTS, REGISTRY]],
     [
-      'a biome without its file, its painter, its card, its place on the map, what its vote says or its name in the address',
+      'a biome without its file, its painter, its card, its place on the map, what its vote says, its flowers at the end or its name in the address',
       broken([IDS, 'Biome = {', 'Biome = { New: 99,']),
       [
         'client/src/art/biomes/index.ts',
         'client/src/entities/biomes/index.ts',
         GIFTS,
+        'client/src/growth/ending.ts',
         'client/src/growth/journey.ts',
         'client/src/tour.ts',
         REGISTRY,

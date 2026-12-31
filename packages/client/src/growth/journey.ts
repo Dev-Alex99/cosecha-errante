@@ -8,7 +8,7 @@ import { BARK, GOLD, PINK } from './pieces.ts';
 
 /** In its pixels. Every hill takes the same, and between each two of them there is a village. */
 export const MAP = { width: 244, height: 70, first: 40, apart: 82 } as const;
-const HILL = 33;
+export const HILL = 33;
 /** From where to where the beast goes in each land, from its middle, and where it comes in to the first one. */
 export const WALKS = { from: -26, to: 6, enters: -4 } as const;
 
@@ -22,7 +22,7 @@ export type Rebuilt = 'ruins' | 'half' | 'whole';
 const roadAt = (x: number): number => GROUND + 13 + Math.sin(x * 0.077 - 1.4) * 4;
 
 /** Its floor from the light to the shade, and the earth under it. */
-const FLOORS: Readonly<Record<BiomeId, { floor: Tones; earth: Tones }>> = {
+export const FLOORS: Readonly<Record<BiomeId, { floor: Tones; earth: Tones }>> = {
   [Biome.Forest]: { floor: RAMPS.spring, earth: RAMPS.soil },
   [Biome.Volcano]: { floor: RAMPS.ash, earth: RAMPS.basalt },
   [Biome.Ice]: { floor: RAMPS.snow, earth: RAMPS.ice },
@@ -30,7 +30,13 @@ const FLOORS: Readonly<Record<BiomeId, { floor: Tones; earth: Tones }>> = {
 const VALLEY = { floor: RAMPS.meadow, earth: RAMPS.soil } as const;
 
 /** A piece of hill on the root, with its earth hanging. */
-function hill(on: Growth, x: number, wide: number, { floor, earth }: { floor: Tones; earth: Tones }, at: Span): void {
+export function hill(
+  on: Growth,
+  x: number,
+  wide: number,
+  { floor, earth }: { floor: Tones; earth: Tones },
+  at: Span,
+): void {
   const deep = wide * 0.42;
   const top = (dx: number): number => GROUND - Math.sqrt(1 - (dx / (wide + 1)) ** 2) * wide * 0.14;
   const bottom = (dx: number): number =>
@@ -94,7 +100,7 @@ function tree(on: Growth, x: number, foot: number, r: number, tones: Tones, at: 
   on.disc(x - r * 0.3, y - r * 0.4, r * 0.42, tones[3], at[0], at[1] - at[0]);
 }
 /** What there is on each hill, to the left of whoever waits at its pass. */
-const SCENES: Readonly<Record<BiomeId, (on: Growth, x: number, at: Span) => void>> = {
+export const SCENES: Readonly<Record<BiomeId, (on: Growth, x: number, at: Span) => void>> = {
   [Biome.Forest](on, x, at) {
     tree(on, x - 13, GROUND - 3, 6, RAMPS.woods, at);
     tree(on, x - 23, GROUND - 1, 5, RAMPS.spring, at);
@@ -305,7 +311,7 @@ const BOSSES: Readonly<Record<BiomeId, (ball: Paint, limb: Stroke) => { eyes: re
     return { eyes: [[12, -18]], eye: corn[4] };
   },
 };
-function boss(on: Growth, biome: BiomeId, x: number, beaten: boolean, at: Span): void {
+export function boss(on: Growth, biome: BiomeId, x: number, beaten: boolean, at: Span): void {
   const foot = GROUND - 1,
     late = at[1] - at[0];
   const strokes: (readonly [x: number, y: number, r: number, color: string])[] = [];
@@ -322,8 +328,8 @@ function boss(on: Growth, biome: BiomeId, x: number, beaten: boolean, at: Span):
 }
 
 /** Two houses beside the road: walls with no roof until somebody works there, then one of them, and then both. */
-function village(on: Growth, x: number, rebuilt: Rebuilt, at: Span): void {
-  hill(on, x, 10, VALLEY, at);
+export function village(on: Growth, x: number, rebuilt: Rebuilt, at: Span, wide = 10): void {
+  hill(on, x, wide, VALLEY, at);
   const foot = GROUND - 1;
   for (const [dx, high, stands] of [
     [-4, 5, rebuilt === 'whole'],

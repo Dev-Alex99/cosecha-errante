@@ -156,3 +156,9 @@ describe('los avisos', () => {
     expect(ask(WARNING, 3, { late: 1 })?.refused).toBe('late');
   });
 });
+
+it('quien pide una nota más alta la oye más alta, y dura menos', () => {
+  const [low, high] = [heard({}), heard({}, 2, { up: 12 })];
+  expect(low.rate).toBe(1);
+  expect(high.rate).toBeCloseTo(2);
+});

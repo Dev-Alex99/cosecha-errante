@@ -15,7 +15,7 @@ const POINTED = 7;
 
 const known = new Map<string, number>();
 /** As the pixels of a canvas are written: the red in the lowest byte. */
-function toPixel(color: string): number {
+export function toPixel(color: string): number {
   let pixel = known.get(color);
   if (pixel === undefined) {
     const n = Number.parseInt(color.slice(1), 16);

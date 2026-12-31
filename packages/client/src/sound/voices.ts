@@ -31,6 +31,8 @@ export interface Ask {
   maker?: number;
   /** Seconds ago that it should have started. It ends when it would have ended. */
   late?: number;
+  /** So many semitones higher than it was made. */
+  up?: number;
 }
 
 /** Why something was not heard: too soon after the last one, no room for it, or already over. */
@@ -117,7 +119,7 @@ export class Voices {
 
   /** Null if whoever makes it is already making it. */
   ask(name: SoundName, sound: Sound, now: number, ask: Ask = {}): Answer | null {
-    const { dx = 0, dy = 0, aimed = false, shared = false, maker, late = 0 } = ask;
+    const { dx = 0, dy = 0, aimed = false, shared = false, maker, late = 0, up = 0 } = ask;
     this.forget(now);
     if (this.isMaking(maker, name)) return null;
     const last = this.last.get(name);
@@ -133,7 +135,7 @@ export class Voices {
     if (same.length >= sound.voices && !this.makeRoom(same, rank, cut)) return refuse('voices');
     if (this.sounding.length >= MAX_VOICES && !this.makeRoom(this.sounding, rank, cut)) return refuse('voices');
 
-    const rate = 2 ** (this.between(-sound.pitch, sound.pitch) / 12);
+    const rate = 2 ** ((this.between(-sound.pitch, sound.pitch) + up) / 12);
     const away = sound.distance ? Math.hypot(dx, dy) : 0;
     const { full, half } = sound.distance ?? { full: 0, half: 1 };
     let db = sound.gain;

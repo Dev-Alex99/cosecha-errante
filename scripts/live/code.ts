@@ -126,6 +126,7 @@ const it = test.extend<{ road: Road }>({
             cards: !rest['missing'].has('cards'),
             choices: game.cast?.['works'],
             ember: sound?.library.sounds.emberClimb,
+            end: !rest['missing'].has('end'),
             fury: sound?.library.sounds.queenShed,
             hunger: sound?.library.sounds.hungerClimb,
             lands: game.countries,

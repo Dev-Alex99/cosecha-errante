@@ -1,0 +1,256 @@
+/* The end of a journey, over all the window. It arrives with its part of the code: see parts/end.ts. */
+#lobby.told {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--cream);
+  overflow: hidden;
+  text-shadow: 0 var(--px) 0 var(--contour);
+  font-size: max(13px, calc(9 * var(--px)));
+}
+/* It is lost at night, and there it stays. */
+#lobby.told::backdrop {
+  background: radial-gradient(ellipse 70% 75% at 50% 55%, rgb(29 21 56 / 0.72), rgb(15 10 36 / 0.93));
+}
+/* And there is only a journey that gets there by day: so much light that the farm is only guessed, and written in ink. */
+#lobby.told.won {
+  --ripe: #8a2f3a;
+  color: #3a2233;
+  text-shadow: none;
+}
+#lobby.told.won::backdrop {
+  background: radial-gradient(
+    ellipse 80% 90% at 50% 28%,
+    rgb(255 246 214 / 0.94),
+    rgb(253 226 158 / 0.88) 60%,
+    rgb(242 188 116 / 0.86)
+  );
+}
+/* Nobody plays now. */
+body:has(#lobby.told[open]) #hud {
+  visibility: hidden;
+}
+/* The tree says it, for whoever sees it. */
+#lobby.told > :is(h2, #lobbyText) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* For the next one, in a corner: only words. */
+#lobby.told > :is(#difficulty, #lobbyNotice) {
+  position: absolute;
+  top: calc(50% - 173 * var(--px));
+  margin: 0;
+}
+#lobby.told > #difficulty {
+  right: calc(50% - 312 * var(--px));
+  display: block;
+  text-align: right;
+}
+#lobby.told > #difficulty legend {
+  max-width: calc(140 * var(--px));
+  margin: 0 0 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lobby.told > #difficulty label {
+  display: inline-flex;
+  gap: 0;
+  margin-left: 1em;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#lobby.told > #difficulty :is(legend, label, b) {
+  color: inherit;
+}
+#lobby.told > #difficulty :is(small, :disabled) {
+  display: none;
+}
+#lobby.told > #difficulty input {
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.35em;
+}
+#lobby.told > #lobbyNotice {
+  left: calc(50% - 312 * var(--px));
+  max-width: calc(150 * var(--px));
+}
+#tale:empty {
+  display: none;
+}
+#tale,
+#lobby.told > .row {
+  position: absolute;
+  left: calc(50% - 320 * var(--px));
+  top: calc(50% - 180 * var(--px));
+  width: calc(640 * var(--px));
+  height: calc(360 * var(--px));
+}
+#tale > *,
+#lobby.told > .row button {
+  position: absolute;
+  left: calc(var(--x) * var(--px));
+  top: calc(var(--y) * var(--px));
+  margin: 0;
+}
+#tale p,
+#tale span,
+#tale small {
+  margin: 0;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+#tale b {
+  font-weight: 400;
+  font-size: 1.3em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ripe);
+}
+#tale .said {
+  animation: told 0.35s var(--after) backwards;
+}
+#tale .left {
+  translate: -100% 0;
+  text-align: right;
+}
+#tale .story {
+  translate: -50% 0;
+  text-align: center;
+  font-size: 1.05em;
+}
+#tale .land > span + span::before {
+  content: ' · ';
+}
+#tale .land > b,
+#tale :is(.choices, .stays, .who) > :is(b, span, small) {
+  display: block;
+}
+#tale .choices > b {
+  font-size: 1.5em;
+}
+#tale .choices > small {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+#tale .who > b {
+  display: inline;
+  margin-right: 0.4em;
+}
+#tale .who canvas {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.2em;
+}
+/* Words that hang from the roots, each one with its flower, as those of the menu. */
+#lobby.told > .row {
+  display: block;
+  margin: 0;
+  pointer-events: none;
+}
+#lobby.told > .row button {
+  translate: 0 -50%;
+  padding: 0.2em 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-shadow: inherit;
+  font-size: max(17px, calc(13 * var(--px)));
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#lobby.told > .row button:active {
+  transform: none;
+}
+#lobby.told > .row button:is(:hover, :focus-visible) {
+  color: var(--ripe);
+}
+/* The beast, which gets to the foot of its tree without any hurry. */
+#tale > .walks {
+  animation: walk 14s linear backwards;
+}
+#tale > .walks canvas {
+  animation: tread 0.9s steps(2, jump-none) infinite;
+}
+#tale > .petals {
+  inset: 0;
+  z-index: -1;
+}
+#tale .petals > i {
+  position: absolute;
+  left: calc(var(--x) * var(--px));
+  top: calc(-6 * var(--px));
+  width: calc(4 * var(--px));
+  height: calc(3 * var(--px));
+  border-radius: 70% 10%;
+  animation: petal var(--long) var(--ago) linear infinite;
+}
+@keyframes told {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes walk {
+  from {
+    translate: calc(-94 * var(--px)) calc(18 * var(--px));
+  }
+}
+@keyframes tread {
+  to {
+    translate: 0 calc(-1 * var(--px));
+  }
+}
+@keyframes petal {
+  50% {
+    rotate: 90deg;
+  }
+  to {
+    transform: translate(calc(var(--drift) * var(--px)), calc(372 * var(--px)));
+    rotate: 270deg;
+  }
+}
+#lobby.told.calm .said {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tale > .petals {
+    display: none;
+  }
+  #tale > .walks,
+  #tale > .walks canvas {
+    animation: none;
+  }
+}
+/* A pixel of the picture is nearly one of the window, and what has to be read does not go under its size. */
+@media (width < 960px) or (height < 540px) {
+  #tale .land > span {
+    display: block;
+  }
+  #tale .land > span + span::before {
+    content: none;
+  }
+  #tale .choices > b {
+    font-size: 1.3em;
+  }
+  #tale .choices > small {
+    display: none;
+  }
+  /* Its picture says whose they are, and with three or more there is somebody under them. */
+  #tale:has(.who ~ .who ~ .who) .stays:has(span + span) > b {
+    display: none;
+  }
+}

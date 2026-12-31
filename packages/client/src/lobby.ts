@@ -75,7 +75,6 @@ export interface Told {
   /** Empty for whoever plays alone. */
   code: string;
   run: RunState | null;
-  roster: readonly RosterEntry[];
   /** What there is of another day. */
   leftBefore: string;
   latest: Snapshot | null;
@@ -83,7 +82,7 @@ export interface Told {
 }
 
 /** Before a game and after it: the title, what is said under it, and what its button does. */
-export function tellRoom({ phase, code, run, roster, leftBefore, latest, stretch }: Told): [string, string, string] {
+export function tellRoom({ phase, code, run, leftBefore, latest, stretch }: Told): [string, string, string] {
   const solo = code === '';
   if (phase === Phase.Lobby) {
     const go = run?.resumes ? 'Seguir el viaje' : 'Zarpar';
@@ -95,15 +94,11 @@ export function tellRoom({ phase, code, run, roster, leftBefore, latest, stretch
         ]
       : [`Sala ${code}`, `${leftBefore}Comparte el código o este enlace:`, go];
   }
-  const nameOf = (id: number): string => roster.find((one) => one.id === id)?.name ?? '?';
-  const kills = (run?.players ?? [])
-    .map(({ id, kills: n }) => `${nameOf(id)}: ${n ?? 0} ${n === 1 ? 'baja' : 'bajas'}`)
-    .join('\n');
   return phase === Phase.Won
     ? [
         solo ? '¡Llegaste!' : '¡Llegaron!',
-        `${solo ? 'Superaste' : 'Superaron'} las tres etapas, y la bestia cruza el último paso.\n${kills}`,
+        `${solo ? 'Superaste' : 'Superaron'} las tres etapas, y la bestia cruza el último paso.`,
         'Otra travesía',
       ]
-    : ['La bestia cayó', `${lostText(latest, solo, stretch)}\n${kills}`, 'Intentar de nuevo'];
+    : ['La bestia cayó', lostText(latest, solo, stretch), 'Intentar de nuevo'];
 }

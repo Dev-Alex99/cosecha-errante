@@ -17,6 +17,7 @@ import { BUILDING_CARDS } from '../../packages/client/src/entities/buildings.ts'
 import { BLOW } from '../../packages/client/src/entities/neighbours.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
+import { END_CARDS } from '../../packages/client/src/entities/ending.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
 import {
   BOONS,
@@ -93,7 +94,7 @@ export function rows(): Row[] {
     if (raised) add('Pueblo', { [BUILDINGS[Number(id) as BuildingId].name]: raised.sound });
   add('Mejoras', { cradle: CRADLE.sound });
   add('Travesía', { ...JOURNEY_SOUNDS, newLand: NEW_LAND.sound });
-  for (const [name, { sound }] of Object.entries(SCREEN_CARDS)) add('Interfaz', { [name]: sound });
+  for (const [name, { sound }] of Object.entries({ ...SCREEN_CARDS, ...END_CARDS })) add('Interfaz', { [name]: sound });
   return all;
 }
 

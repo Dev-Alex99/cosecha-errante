@@ -18,6 +18,7 @@ const CODE = {
   map: () => import('./parts/map.ts'),
   room: () => import('./parts/room.ts'),
   pages: () => import('./parts/pages.ts'),
+  end: () => import('./parts/end.ts'),
   lands: () => import('./parts/lands.ts'),
   waking: () => import('./parts/waking.ts'),
   pass: () => import('./parts/pass.ts'),

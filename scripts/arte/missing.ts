@@ -41,6 +41,7 @@ import {
   RING,
   UPGRADED,
 } from '../../packages/client/src/entities/player.ts';
+import { END_CARDS } from '../../packages/client/src/entities/ending.ts';
 import { SCREEN_CARDS, type ScreenCard } from '../../packages/client/src/entities/screen.ts';
 import { SWARM, WORKS } from '../../packages/client/src/entities/works.ts';
 import type { Clip } from '../../packages/client/src/render/clips.ts';
@@ -153,7 +154,7 @@ export function looks(): Look[] {
     );
   add('Caparazón', 'swarm', [...SWARM.clips, SWARM.dazzled].flatMap(ofClip));
   add('Caparazón', 'rich', ofClip(RICH));
-  for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
+  for (const [name, { motion }] of Object.entries<ScreenCard>({ ...SCREEN_CARDS, ...END_CARDS }))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);
   // The blows an enemy takes are in its card, and the end of a plant in that of its crop. Any player gives the same one.
   for (const [name, type] of Object.entries(Ev)) {

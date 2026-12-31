@@ -288,6 +288,20 @@ describe('quienes viven allí', () => {
     expect(s.seen('neighbour.masonWork')).toEqual([]);
   });
 
+  it('quien no trabaja en la obra sigue a su paso y a lo suyo', () => {
+    const busy = open(),
+      idle = open();
+    for (const s of [busy, idle]) s.play(having(1), DT);
+    for (let i = 0; i < 12; i++) {
+      busy.play(having(1, [1 + (i % 2)]), 0.5);
+      idle.play(having(1), 0.5);
+      for (const who of ['child', 'baker']) {
+        const [{ x, y }, other] = [busy, idle].map((s) => walks(s, who)!);
+        expect({ x, y }).toEqual({ x: other.x, y: other.y });
+      }
+    }
+  });
+
   it('celebran cada nivel, y se despiden de la bestia', () => {
     const s = open();
     s.play(having(0, [3, 2, 1]), 0.1);

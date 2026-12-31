@@ -203,10 +203,11 @@ function ofPass(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (fronts.length > 0) all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] });
   // Said last, which is what stays: it matters more than who else comes.
   if (boss && back) {
-    const name = ENEMY_CARDS[boss.kind].words?.name ?? '';
-    all.push({ ...change(UNSEEN), news: [`¡Vuelve ${name} por ${sideOf(back)}!`, 2] });
+    const { words, returns = UNSEEN, feet = 0 } = ENEMY_CARDS[boss.kind],
+      name = words?.name ?? '';
+    all.push({ act: returns, x: back.x, y: back.y + feet, a: 0, news: [`¡Vuelve ${name} por ${sideOf(back)}!`, 2] });
   }
-  all.push(...coming.flatMap(climbers));
+  all.push(...fronts.flatMap(climbers));
 }
 
 /** What a boss starts to do, which is a lesson the first time. */

@@ -3,7 +3,7 @@ import { INK, RAMPS, SIGNS } from '../palette.ts';
 import { blaze, cycle, film, sparks, wave, type Halves } from '../parts.ts';
 import { ARMS, between } from '../queen/bust.ts';
 import { ENDING, SHED } from '../queen/ending.ts';
-import { DIP, FULL, HIT, LOW, STAGE, blank, clods, queen, sunk, type Queenly } from '../queen/queen.ts';
+import { DIP, FULL, HIT, LOW, STAGE, blank, clods, hole, queen, sunk, type Queenly } from '../queen/queen.ts';
 
 // The Queen of the nest, who wears it. She looks to the right.
 
@@ -99,6 +99,9 @@ const lunges: Queenly = {
   ],
 };
 
+/** Before that she holds it with both blades, down: with them up in the air it would be her other blow. */
+const grabs: Queenly = { nailed: lunges.nailed };
+
 /** Something bright goes by so fast that it leaves its way behind. */
 function swipe(pose: Required<Halves>, sides: readonly number[]): Required<Halves> {
   for (const side of sides)
@@ -144,6 +147,16 @@ export default {
         queen({ arms: between(folded, ready, 0.6), ruff: 0.4 }),
       ],
       { stays: true, ticks: [3, 8, 9, 8, 7, 14, 6, 5, 4, 5, 4, 8, 10, 8] },
+    ),
+    // Where she is about to come up: she knocks from below three times, each one harder, for as long as she is down.
+    back: film(
+      [
+        ...[0.12, 0.2, 0.3].flatMap((open, i) =>
+          [0.16, 0.5, 0.85].map((t) => ({ ground: hole(open), body: clods(blank(), t, 22 + i * 9, 2.6 + i * 0.5) })),
+        ),
+        { ground: hole(0.35), body: blank() },
+      ],
+      { ticks: [...[0, 1, 2].flatMap(() => [2, 4, 5]), 6] },
     ),
     dive: film(
       [
@@ -206,10 +219,10 @@ export default {
     ),
     gnaw: film(
       [
-        queen({ ...DIP, lean: 0.15, arms: folded, jaws: 0.4 }),
-        queen({ ...HIT, lean: -0.3, arms: ready, jaws: 0.8, ruff: 0.5 }),
+        queen({ ...DIP, ...grabs, lean: 0.5, jaws: 0.4 }),
+        queen({ ...HIT, ...grabs, lean: 0.05, nod: -0.1, up: 2, jaws: 0.8, ruff: 0.5 }),
         ...[0, -2].map((shift) =>
-          queen({ ...HIT, shift, lit: 0.5, lean: -0.55, nod: -0.2, up: 2, arms: high, jaws: 1, ruff: 1, eyes: spark }),
+          queen({ ...HIT, ...grabs, shift, lit: 0.5, lean: -0.32, nod: -0.25, up: 6, jaws: 1, ruff: 1, eyes: spark }),
         ),
         queen({ ...lunges, lean: 0.95, nod: -0.35, up: 7, jaws: 1, eyes: spark }),
         queen({ ...lunges, lean: 1, nod: -0.2, up: 6, jaws: 0 }),

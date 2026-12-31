@@ -92,7 +92,7 @@ export function looks(): Look[] {
   for (const [name, card] of Object.entries(DEED_CARDS)) deed(name, card);
   for (const [name, act] of Object.entries(COMINGS)) add('Jugador', name, ofAct(act));
   for (const kind of Object.values(EnemyKind)) {
-    const { clips, birth, struck, hurt, burning, death } = ENEMY_CARDS[kind],
+    const { clips, birth, struck, hurt, burning, death, returns } = ENEMY_CARDS[kind],
       { name } = ENEMIES[kind];
     each(name, clips);
     add(name, 'birth', ofName(birth.clip));
@@ -100,6 +100,7 @@ export function looks(): Look[] {
     add(name, 'hurt', ofName(hurt.clip));
     add(name, 'burning', ofName(burning.clip));
     add(name, 'death', ofAct(death));
+    if (returns) add(name, 'returns', ofAct(returns));
   }
   // Two enemies share that of the blow on the ground, and each has its own card.
   add(ENEMIES[EnemyKind.NestQueen].name, 'lands', ofAct(queenSlam));

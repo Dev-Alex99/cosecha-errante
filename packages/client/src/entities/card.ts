@@ -111,6 +111,8 @@ export interface EnemyCard<State extends PropertyKey = string> {
   treads?: Treads<State>;
   /** The states of a boss in which it is under the shell, and for how many ticks: the music is heard from there. */
   beneath?: Readonly<Partial<Record<State, number>>>;
+  /** Where a boss that has hidden is about to come back, from when it is known. */
+  returns?: Act;
   /** What is said of a boss. */
   words?: BossWords<State>;
   /** What is seen again and again from its middle while a state lasts. */

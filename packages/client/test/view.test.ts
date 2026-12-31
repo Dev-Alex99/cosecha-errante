@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Boon, Crop, Ev, computeShell } from '@ce/shared';
+import { Boon, Crop, EnemyKind, Ev, computeShell } from '@ce/shared';
 import { cardOf } from '../src/entities/events.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../src/entities/waking.ts';
 import { View } from '../src/render/view.ts';
@@ -69,4 +69,19 @@ it('lo construido en el caparazón está cuando llega su parte del código, sin 
   expect(built).toEqual([[shell, false]]);
   view.raise(shell, true);
   expect(built[1]).toEqual([shell, true]);
+});
+
+it('la Reina cae mirando a la luz, que viene de delante, y los demás, como estaban', () => {
+  const { view } = screen();
+  const fallen: unknown[] = [];
+  Object.assign(view, {
+    enemies: { last: () => ({ feet: { x: 3, y: 9 }, lift: 0, flip: -1 }) },
+    oneShots: { add: (clip: unknown, x: number, y: number, { flip = 0 }) => void fallen.push([clip, x, y, flip]) },
+  });
+  Object.assign((view as unknown as { scene: { fx: object } }).scene.fx, { number() {}, puff() {}, flash() {} });
+  for (const kind of [EnemyKind.Tick, EnemyKind.NestQueen]) view.showDeath(kind, 0, 0);
+  expect(fallen).toEqual([
+    ['tick.die', 3, 9, -1],
+    ['nest-queen.die', 3, 9, 1],
+  ]);
 });

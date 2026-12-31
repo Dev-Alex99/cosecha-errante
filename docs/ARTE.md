@@ -168,8 +168,9 @@ Lleva puesto su nido como un vestido de papel, y en cada boca asoman ojos. Lo qu
 | Comer y tragar | 2,4 s y 0,7 s | Clava las cuchillas y da cinco bocados; el trago verde le baja por el cuerpo y sale por las bocas |
 | Perder el bocado | 1,2 s | Se va hacia atrás con las cuchillas flojas y los ojos cerrados |
 | Avisar y golpear | 1 s y 0,5 s | Se yergue con las cuchillas en alto y las bocas se encienden; las clava una a cada lado |
-| Morder el corazón | 0,8 s | Echa atrás el cuello y abre la mandíbula: no levanta las cuchillas como en el golpe |
+| Morder el corazón | 0,8 s | Lo sujeta con las cuchillas, echa atrás el cuello y abre la mandíbula. No las levanta: ese es el golpe |
 | Esconderse | 1,2 s | Golpea el caparazón y se hunde en él, con los ojos lo último |
+| Volver | 1,2 s antes de subir | Llama tres veces desde abajo, y la tierra se abre donde va a salir |
 | Morir | 4 s, y lo que queda | El vestido se agrieta y revienta con la luz que tenía dentro; queda ella, flaca, y se deshace en pétalos. Donde cae nacen flores alrededor de su corona |
 
 - **Lo que se ve es lo que se golpea:** un disparo que va hacia ella le da también en el cuerpo y la cabeza, no solo en los pies (`tall`, en su definición).

@@ -18,8 +18,8 @@ export const lastSeen = (x: number): { left: number; right: number } => ({
   right: ARENA_RX + EDGE + (HEAD - EDGE) * Math.max(0, Math.min(1, (x - 150) / 80)),
 });
 
-/** From the feet of a boss up to its middle: what the banner says goes over its head. */
-const HER_MIDDLE = 45;
+/** From the feet of a boss up to what goes in the middle of the screen: what the banner says goes over its head. */
+const LOOKS_OVER = 79;
 /**
  * Writes in `out` where the screen goes once the last night is over, and how fast: to the one that has fallen `seconds`
  * ago, and then to the sun, which comes up ahead of the beast.
@@ -32,7 +32,7 @@ export function lastLook(
 ): void {
   const falls = seconds < LOOKS_AT_HER;
   out.x = falls ? fell.x : Math.max(0, lastSeen(ARENA_RX).right - width / 2);
-  out.y = falls ? fell.y - HER_MIDDLE : 0;
+  out.y = falls ? fell.y - LOOKS_OVER : 0;
   out.follows = falls ? 3 : 1.6;
 }
 

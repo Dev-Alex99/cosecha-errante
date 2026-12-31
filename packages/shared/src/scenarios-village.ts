@@ -21,6 +21,8 @@ const NEARLY: Village = {
   ...RUINS,
   works: { [Building.Granary]: { level: 2, given: [9, 5, 3], relic: false } },
 };
+const WITH_RELIC: Village = { ...RUINS, works: { [Building.Granary]: { level: 0, given: [], relic: true } } };
+const REBUILT: Village = { ...RUINS, works: { [Building.Granary]: { level: 3, given: [], relic: false } } };
 
 export const VILLAGE_SCENARIOS = {
   /** In ruins, with a player at the door of the granary. */
@@ -59,6 +61,29 @@ export const VILLAGE_SCENARIOS = {
     setUp: (w) => {
       atTheVillage(w, NEARLY);
       place(w, 0, x, y);
+    },
+  },
+
+  /** The relic is already there, and each thing that is handed over puts some pieces of the first level in place. */
+  obra: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w, WITH_RELIC);
+      place(w, 0, x, y);
+    },
+  },
+
+  /** The granary finished and everybody back, in the evening, with a full team. */
+  'pueblo-en-pie': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      atTheVillage(w, REBUILT);
+      w.clock = Math.round(DAY_TICKS * 0.8);
+      place(w, 0, x + 40, y + 24);
+      place(w, 1, x - 30, y + 30);
+      place(w, 2, HILL.x + 60, HILL.y + 60);
     },
   },
 

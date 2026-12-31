@@ -3,6 +3,8 @@ import { BROWSER_TESTS } from './files.mjs';
 
 /** The one that waits for the real clock. */
 const LIVE = 'scripts/live.test.ts';
+/** Those that do little else than paint, for minutes where there is no graphics card. `medir` ran out of time beside them. */
+const PAINT = ['scripts/luz.test.ts', 'scripts/late-drawings.test.ts'];
 /**
  * Phases that are not a script of package.json, but `test` with a part of the files: which ones.
  *
@@ -11,7 +13,8 @@ const LIVE = 'scripts/live.test.ts';
 export const TEST_PHASES = {
   'test:browser': (file) => BROWSER_TESTS.includes(file),
   'test:live': (file) => file === LIVE,
-  'test:pages': (file) => BROWSER_TESTS.includes(file) && file !== LIVE,
+  'test:pages': (file) => BROWSER_TESTS.includes(file) && file !== LIVE && !PAINT.includes(file),
+  'test:paint': (file) => PAINT.includes(file),
   'test:packages': (file) => file.startsWith('packages/'),
   'test:tools': (file) => file.startsWith('scripts/') && !BROWSER_TESTS.includes(file),
 };
@@ -38,6 +41,7 @@ export const LANES = [
 export const MACHINES = {
   live: [['test:live']],
   pages: [['test:pages']],
+  paint: [['test:paint']],
   measures: [[...PAGE, 'ritmo']],
   rest: [[...FAST, 'test:packages', 'test:tools'], ['equilibrio:corto']],
 };

@@ -26,7 +26,7 @@ pnpm install
 pnpm verify
 ```
 
-Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 26 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. En CI va repartida en cuatro máquinas (`MACHINES`, en `scripts/gate.mjs`), para que nada que mida tiempo comparta la suya; `pnpm verify <máquina>` ejecuta una parte, y el trabajo `verify` solo pasa si pasan todas. `pnpm format` corrige el formato.
+Un cambio está terminado cuando `pnpm verify` sale con código 0 en tu worktree. Tarda unos 26 s, se detiene en la primera fase que falla y deja la salida completa en `.verify/<fase>.log`. En CI va repartida en cinco máquinas (`MACHINES`, en `scripts/gate.mjs`), para que nada que mida tiempo comparta la suya; `pnpm verify <máquina>` ejecuta una parte, y el trabajo `verify` solo pasa si pasan todas. `pnpm format` corrige el formato.
 
 **Lo que se salta.** Si, desde que tu rama se separó de `origin/main`, solo cambió código de `packages/client`, de `packages/server` o de los dos, no se ejecutan las pruebas de los paquetes que no lo usan, y una línea `skip` lo dice al final. Lo deciden los `package.json`, no una lista. Las pruebas de `scripts/` se ejecutan siempre; con cualquier otro cambio que no sea documentación, todas; y en CI, también todas. `pnpm test` las ejecuta aquí.
 

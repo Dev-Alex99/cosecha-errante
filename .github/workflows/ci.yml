@@ -20,7 +20,7 @@ jobs:
       # A failure in one part says nothing about the others.
       fail-fast: false
       matrix:
-        machine: [live, pages, measures, rest]
+        machine: [live, pages, paint, measures, rest]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

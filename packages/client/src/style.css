@@ -277,33 +277,41 @@ label input {
   text-transform: uppercase;
   letter-spacing: 0.25em;
 }
-/* Those where this browser has played: each one, on its own vine. */
+/* Those where this browser has played: each one, on its own vine. The last one, as large as what is new. */
 #villages {
   display: grid;
   gap: calc(8 * var(--u));
 }
+#latest:empty,
 #villages:empty {
   display: none;
 }
-#villages > div {
+.village {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: end;
   gap: 0.8rem;
 }
-#play #villages button {
+#play .village button:first-child {
   display: grid;
+}
+#play #villages button {
   font-size: max(0.95rem, 24 * var(--u));
   line-height: 1;
 }
-#villages b {
+.village b {
   font-weight: 400;
   letter-spacing: 0.06em;
 }
-#villages small,
-#play #villages .away {
+#latest b {
+  letter-spacing: normal;
+}
+.village small,
+#play .village .away {
   color: var(--dry);
   font-size: max(0.85rem, 19 * var(--u));
+  line-height: 1;
 }
 #anew {
   width: 100%;

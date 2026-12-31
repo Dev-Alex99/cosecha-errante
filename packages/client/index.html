@@ -63,6 +63,7 @@
         Por ahora hacen falta teclado y ratón: con pantalla táctil todavía no se puede jugar.
       </p>
       <form id="play">
+        <div id="latest"></div>
         <button type="button" id="solo">Jugar solo</button>
         <button type="button" id="create">Crear sala</button>
         <div class="join">
@@ -77,7 +78,7 @@
             spellcheck="false"
           />
         </div>
-        <div id="villages" role="group" aria-label="Tus pueblos"></div>
+        <div id="villages" role="group" aria-label="Tus otros pueblos"></div>
         <label>Tu nombre <input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" /></label>
         <p id="status" role="status"></p>
         <p id="error" role="alert"></p>

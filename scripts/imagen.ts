@@ -158,7 +158,7 @@ async function comeBack(page: Page, options: string[]): Promise<void> {
   await page.goto('about:blank');
   await replace();
   // The browser remembers it.
-  await enter(page, 'cadena', '#villages button');
+  await enter(page, 'cadena', '.village button');
   check((await text(page, '#go')) === 'Seguir el viaje', 'el viaje no sigue donde estaba');
   await page.screenshot({ path: join(OUT, 'pueblo.png') });
   await page.close();

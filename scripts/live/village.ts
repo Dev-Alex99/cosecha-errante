@@ -51,15 +51,15 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     const code = /pueblo=([A-Z2-9]{8})$/.exec(says)![1];
     expect(says).toContain(`${code.slice(0, 4)}-${code.slice(4)}`);
     await page.click('#pauseLeave');
-    await page.waitForSelector('#villages button');
-    expect(await text(page, '#villages')).toMatch(/sigue en la etapa 2 · 0 obras · hoy/);
+    await page.waitForSelector('.village button');
+    expect(await text(page, '#latest')).toMatch(/sigue en la etapa 2 · 0 obras · hoy/);
     // The other one goes away too, and nothing is left but the file.
     live.manager.shutdown();
     live.manager['closing'] = false;
     expect(live.manager.rooms.size).toBe(0);
 
     await loaded(page);
-    await page.click('#villages button');
+    await page.click('.village button');
     await lobby(page);
     expect(await text(page, '#go')).toBe('Seguir el viaje');
     expect(await text(page, '#lobbyText')).toContain('Quedan 2 etapas');
@@ -72,7 +72,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     expect(again.host.world.players.get(0)!.upgrades).toEqual([Upgrade.HeavyPulp]);
   });
 
-  it.for(['#villages button', '#join'])(
+  it.for(['.village button', '#join'])(
     'with a newer version since the menu was opened, %s reloads and goes on to the same seat of the village',
     async (button, { expect, live }) => {
       const { page } = live;
@@ -82,8 +82,8 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       await page.waitForFunction(() => localStorage.getItem('ce:villages') !== null);
       await page.keyboard.press('Escape');
       await page.click('#pauseLeave');
-      await page.waitForSelector('#villages button');
-      const code = (await text(page, '#villages b')).slice(-9);
+      await page.waitForSelector('.village button');
+      const code = (await text(page, '.village b')).slice(-9);
       if (button === '#join') await page.goto(`${new URL(page.url()).origin}/#pueblo=${code}`);
       await loaded(page);
       const { reloads } = live.publish();
@@ -133,9 +133,9 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     });
     await page.reload();
     await loaded(page);
-    expect(await page.$$('#villages .away')).toHaveLength(3);
+    expect(await page.$$('.village .away')).toHaveLength(3);
     await page.click('#villages > button');
-    expect(await page.$$('#villages .away')).toHaveLength(4);
+    expect(await page.$$('.village .away')).toHaveLength(4);
     await page.evaluate(() => {
       const [one] = JSON.parse(localStorage.getItem('ce:villages')!) as object[];
       localStorage.setItem('ce:villages', JSON.stringify([one]));
@@ -143,11 +143,11 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await page.reload();
     await loaded(page);
     // Only who plays decides that they do not want its code any more: the server may find it tomorrow.
-    expect(await page.$$('#villages .away')).toHaveLength(1);
-    await page.click('#villages .away');
-    expect(await page.$$('#villages .away')).toHaveLength(1);
-    await page.click('#villages .away');
-    expect(await page.$$('#villages .away')).toHaveLength(0);
+    expect(await page.$$('.village .away')).toHaveLength(1);
+    await page.click('.village .away');
+    expect(await page.$$('.village .away')).toHaveLength(1);
+    await page.click('.village .away');
+    expect(await page.$$('.village .away')).toHaveLength(0);
     expect(await page.evaluate(() => localStorage.getItem('ce:villages'))).toBe('[]');
     await page.$eval('#code', (el) => ((el as HTMLInputElement).value = 'ABCD-EFG0'));
     await page.click('#join');

@@ -143,6 +143,7 @@ const world = record<World>({
   food: number,
   content: number,
   haste: number,
+  tearful: number,
   distance: number,
   leg: number,
   sap: number,

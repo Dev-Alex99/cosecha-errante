@@ -9,6 +9,10 @@ import { lie } from './lie.ts';
 export const bossPace = ({ crying, wept }: Pick<Enemy, 'crying' | 'wept'>): number =>
   crying === 0 ? 1 : TEARS.boss + (1 - TEARS.boss) * Math.min(1, wept / TEARS.tires);
 
+/** What gets to somebody of a blow, with that armour. */
+export const pierces = (damage: number, armour: number, { crying }: Pick<Enemy, 'crying'>): number =>
+  crying === 0 ? damage - armour : damage * TEARS.exposes - Math.min(armour, TEARS.crust);
+
 /** Only once in the same tick, however many clouds it is in. A boss also tires, and in the end does not notice them. */
 function sting(w: World, e: Enemy, by: number): void {
   if (e.crying === 2 || weepsOf(e) === Weeps.Dry) return;

@@ -41,10 +41,18 @@ export const untilNightfall = (night: boolean, clock: number): number => (night 
  * How far along the journey it will be after those ticks, if nobody gives it anything that makes it go faster but it does
  * not run out of food: its haste ends, and so does being well fed. The interface marks it on the bar of the journey.
  */
-export function atNightfall(distance: number, food: number, haste: number, players: number, ticks: number): number {
+export function atNightfall(
+  distance: number,
+  { food, haste, tearful }: Pick<World, 'food' | 'haste' | 'tearful'>,
+  players: number,
+  ticks: number,
+): number {
   if (food <= 0) return distance;
   const hurries = Math.min(ticks, haste),
-    trots = Math.min(ticks, (Math.max(0, food - BEAST.wellFed) / hunger(players)) * TICK_RATE);
+    // Its tears only keep it well fed for longer if it already is.
+    rich = Math.max(0, food - BEAST.wellFed),
+    eats = (rich / hunger(players)) * TICK_RATE,
+    trots = rich === 0 ? 0 : Math.min(ticks, eats / BEAST.tearfulHunger, eats + tearful * (1 - BEAST.tearfulHunger));
   const hasty = BEAST.hasteSpeed - 1,
     fed = BEAST.wellFedSpeed - 1;
   // While both last, one multiplies the other.

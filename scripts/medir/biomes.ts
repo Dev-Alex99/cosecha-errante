@@ -158,6 +158,7 @@ const stops = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<number>
  * clock, so the frames count too, and in a browser that has drawn none: the card keeps what it has already prepared.
  */
 async function joins(): Promise<number> {
+  rmSync(join(WORK, 'nuevo'), { recursive: true, force: true, maxRetries: 3 });
   const opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'nuevo'));
   const live = new Live(opened.browser, join(WORK, 'cliente'));
   try {
@@ -184,6 +185,8 @@ async function joins(): Promise<number> {
   }
 }
 
+const eachTime = (all: number[]): string => `cada vez: ${all.map((ms) => ms.toFixed(1)).join(' y ')}`;
+
 /** What it costs to draw each biome with the load of `estres`, and to go from each one to the next. */
 export async function measureBiomes(): Promise<{ renderer: string; stages: Stage[] }> {
   rmSync(WORK, { recursive: true, force: true });
@@ -193,7 +196,10 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
     renderer = '';
   try {
     await buildClient(join(WORK, 'cliente'), { maps: false });
-    const stages: Stage[] = [{ name: 'llegan', verdicts: judge({ arrival: { value: await joins() } }, false) }];
+    const first: number[] = [];
+    for (let time = 0; time < TIMES; time++) first.push(await joins());
+    const arrival = { value: Math.max(...first), note: eachTime(first) };
+    const stages: Stage[] = [{ name: 'llegan', verdicts: judge({ arrival }, false) }];
     opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'perfil'));
     for (const [name, biome] of all)
       stages.push(
@@ -212,11 +218,10 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
         arrivals.push(await stops(opened, from, to));
       }
       const longest = crossings.map(({ frames }) => Math.max(...frames.map(({ image }) => image)));
-      const note = (each: number[]): string => `cada vez: ${each.map((ms) => ms.toFixed(1)).join(' y ')}`;
       const measures = {
-        crossing: { value: Math.min(...longest), note: note(longest) },
+        crossing: { value: Math.min(...longest), note: eachTime(longest) },
         // The worst one: what the game waits for depends on what the graphics card has to do then.
-        arrival: { value: Math.max(...arrivals), note: note(arrivals) },
+        arrival: { value: Math.max(...arrivals), note: eachTime(arrivals) },
         draws: { value: Math.max(...crossings.flatMap(({ frames }) => frames.map(({ draws }) => draws))) },
         kept: { value: Math.max(...crossings.map(({ kept }) => kept)) },
       };

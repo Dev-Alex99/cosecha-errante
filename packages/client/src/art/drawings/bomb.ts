@@ -23,7 +23,7 @@ function thrown(turn: number): Pose {
 }
 
 export default {
-  pack: 'start',
+  pack: 'day',
   size: { width: SIDE, height: SIDE },
   feet: { x: MIDDLE, y: MIDDLE },
   outline: INK,

@@ -8,7 +8,8 @@
 export const PACKS = [
   // What can be seen in the menu and in the first seconds: whoever plays, the farm, their shots and the nest of the day.
   'start',
-  // Whoever comes out of a nest: it can be broken as soon as one gets there.
+  // Whoever comes out of a nest: it can be broken as soon as one gets there. And what is not seen until something is
+  // ripe: the pumpkins that are thrown and the dust of a beast that has eaten a chilli.
   'day',
   // The plants that are about to wake up. The first one can be after 37 s, and until then nobody misses them.
   'waking',

@@ -249,6 +249,61 @@ describe('in a browser', { timeout: 60_000 }, () => {
     }
   });
 
+  it.concurrent('gives the picture if that texture is no longer used, as that of the lights by day', async () => {
+    const opened = await sharedBrowser();
+    try {
+      const page = await opened.tabs.newPage();
+      await page.evaluate(installBench);
+      /** One frame that draws in its texture or not, and that looks at it or not. */
+      const frame = (paint: Paint, draws: boolean, looks: boolean): Promise<string> =>
+        page.evaluate(
+          async (how, draw, see) => {
+            const kept = window as unknown as {
+              gl?: WebGL2RenderingContext;
+              map?: { surface: WebGLFramebuffer; texture: WebGLTexture };
+            };
+            const gl = (kept.gl ??= document.createElement('canvas').getContext('webgl2')!);
+            if (!kept.map) {
+              kept.map = { surface: gl.createFramebuffer(), texture: gl.createTexture() };
+              gl.bindTexture(gl.TEXTURE_2D, kept.map.texture);
+              gl.bindFramebuffer(gl.FRAMEBUFFER, kept.map.surface);
+              gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, kept.map.texture, 0);
+            }
+            const { surface, texture } = kept.map;
+            requestAnimationFrame(() => {
+              gl.bindFramebuffer(gl.FRAMEBUFFER, surface);
+              if (draw) gl.drawArrays(gl.TRIANGLES, 0, 3);
+              gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+              if (see) gl.bindTexture(gl.TEXTURE_2D, texture);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+            });
+            return window.__ver.frame(16, 0, how).then(
+              () => 'ok',
+              (error: Error) => error.message,
+            );
+          },
+          paint,
+          draws,
+          looks,
+        );
+      expect(await frame('none', true, true)).toBe('ok');
+      expect(await frame('all', false, false)).toBe('ok');
+      expect(await frame('all', false, true)).toContain('a texture drawn in a frame that was not painted');
+    } finally {
+      await opened.close();
+    }
+  });
+
+  it.concurrent('can be asked for after the sun comes up', async () => {
+    // Only the last frame of a step is painted, and by then nobody looks at that of the lights.
+    const { ok, text } = await play('dawn', 'esperar:4000 captura', {
+      scenario: SCENARIOS.amanecer,
+      open: sharedBrowser,
+    });
+    expect(text).not.toContain('FALLO');
+    expect(ok).toBe(true);
+  });
+
   it.concurrent('fails on a console error', async () => {
     const broken = join(OUT, 'dist-console');
     cpSync(dist, broken, { recursive: true });

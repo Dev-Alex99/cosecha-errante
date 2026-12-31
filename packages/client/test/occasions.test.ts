@@ -46,14 +46,22 @@ describe('qué sonidos hacen falta en cada momento', () => {
   });
 
   it('camino del pueblo y en él, los suyos, y ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
-    for (const leg of [Leg.Descent, Leg.Village])
-      expect(at({ leg })).toEqual(['menu', 'game', 'end', 'village', 'day']);
+    for (const here of [Biome.Forest, Biome.Volcano, Biome.Ice])
+      for (const leg of [Leg.Descent, Leg.Village])
+        expect(at({ leg }, here)).toEqual(['menu', 'game', 'end', 'village', 'day']);
   });
 
   it('solo los del jefe de ese bioma, y ninguno donde no viene nadie', () => {
     expect(at({ leg: Leg.Pass }, Biome.Volcano)).toEqual(['menu', 'game', 'end', 'ember', 'day']);
     expect(at({ leg: Leg.Pass }, Biome.Ice)).toEqual(['menu', 'game', 'end', 'hunger', 'day']);
     expect(at({}, Biome.Volcano)).toEqual(['menu', 'game', 'day']);
+  });
+
+  it('cuando vuelve la Reina suenan los suyos, y los del jefe al que ya han vencido no', () => {
+    for (const here of [Biome.Volcano, Biome.Ice]) {
+      const returns = occasionsOf({ ...CALM, night: true, leg: Leg.Return } as Snapshot, BIOMES[here].boss, true);
+      expect(returns).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'night']);
+    }
   });
 
   it('justo antes de eso, todavía no', () => {

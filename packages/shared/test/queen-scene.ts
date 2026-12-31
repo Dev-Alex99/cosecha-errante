@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { openPlots } from '../src/systems/plots.ts';
 import {
+  Awakened,
   BEAST,
   Crop,
   DAY_TICKS,
@@ -69,6 +70,12 @@ export function eating(): { w: World; queen: Enemy } {
   ripe(w, 0);
   until(w, () => queen.state === 'eat', 1);
   return { w, queen };
+}
+
+/** An awakened plant that nothing kills. */
+export function awakened(w: World, x: number, y: number): Enemy {
+  const plant = w.spawnEnemy(Awakened.Corn, x, y)!;
+  return Object.assign(plant, { hp: 500, maxHp: 500 });
 }
 
 /** In the third phase, as soon as her gown is gone. */

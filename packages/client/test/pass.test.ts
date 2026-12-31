@@ -129,7 +129,7 @@ describe('las oleadas de la última noche', () => {
     const dawn = (kind: EnemyKind, sooner: boolean): object[] => {
       const dies = (w: World): void => w.emit(Ev.Kill, 0, 0, kind);
       const night = see({ ...at(1, Leg.LastNight), night: true }, sooner ? dies : undefined);
-      const all = changesBetween(night, see(at(0), sooner ? undefined : dies));
+      const all = changesBetween(night, see(at(0, Leg.Descent), sooner ? undefined : dies));
       return all
         .filter(({ act, news }) => act === pass.opens || news)
         .map(({ act: { after, sound }, news }) => ({ after, sound, news }));

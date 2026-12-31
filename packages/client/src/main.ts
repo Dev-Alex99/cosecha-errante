@@ -254,7 +254,7 @@ $('#play').onsubmit = (e) => {
   const room = plainCode(codeInput.value);
   if (room.length === 4 || room.length === 8) ask({ room });
   else {
-    fail('El código de una sala tiene 4 letras, y el de un pueblo, 8.');
+    fail('El código de una sala tiene 4 caracteres, y el de un pueblo, 8.');
     codeInput.focus();
   }
 };

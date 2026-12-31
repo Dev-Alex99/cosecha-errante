@@ -307,6 +307,10 @@ dialog p {
 #difficulty:disabled label {
   cursor: default;
 }
+/* Nobody can, and the others would take the room of the buttons. */
+#difficulty.fixed label:not(:has(:checked)) {
+  display: none;
+}
 #pause {
   width: min(24rem, 92vw);
 }

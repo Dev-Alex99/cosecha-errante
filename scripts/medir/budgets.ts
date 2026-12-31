@@ -38,6 +38,8 @@ export const BUDGETS = {
    * With more than this in one go, a frame is lost.
    */
   arrival: { label: 'llega un bioma: lo más que para el juego', unit: 'ms', max: 12, ci: null },
+  /** From #204: as `arrival`, for each part of the pass, of a boss or of the village, in the middle of a full night. */
+  approach: { label: 'llega una parte: lo más que para el juego', unit: 'ms', max: 12, ci: null },
   /**
    * From #160: a journey goes through three biomes, and the next bosses need that memory. Each one is about 3 MB: what is
    * allowed is only that the next one has bigger drawings.

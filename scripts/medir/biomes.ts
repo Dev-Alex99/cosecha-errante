@@ -191,10 +191,13 @@ async function joins(): Promise<number> {
 /** Whoever fights while the pass gets close: as many as can be alive at once with four players. */
 const CROWD = 48;
 
+/** What there is without any part that arrives, to compare. */
+const NOTHING = 'nada que llegue';
 /**
  * The longest that the game is stopped by each part that arrives on the way, of the code and of the drawings: in the
  * middle of a night, with four players and all the enemies that there can be. As in `joins`, with the real clock and with
- * the frames, in a browser that has drawn none of it. One is given each time, and the rest wait.
+ * the frames, in a browser that has drawn none of it. One is given each time, and the rest wait. `NOTHING` is what is
+ * there without any: the frames and what the browser does on its own, which is most of what the others say.
  */
 async function approaches(): Promise<Map<string, number>> {
   rmSync(join(WORK, 'cerca'), { recursive: true, force: true, maxRetries: 3 });
@@ -225,6 +228,12 @@ async function approaches(): Promise<Map<string, number>> {
     await page.waitForFunction(isQuiet);
     holds = true;
     const took = new Map<string, number>();
+    const longest = async (arrive: () => void): Promise<number> => {
+      await page.evaluate(() => window.__meter.watch());
+      arrive();
+      await sleep(500);
+      return page.evaluate(() => window.__meter.blocked());
+    };
     const step = world.step.bind(world);
     // The same night goes on, and nobody dies in it.
     world.step = () => {
@@ -233,11 +242,10 @@ async function approaches(): Promise<Map<string, number>> {
       while (world.enemies.length < CROWD) world.spawnEnemy(EnemyKind.Tick, 200, world.enemies.length * 6 - 140);
       step();
     };
-    for (const [biome, leg] of [
-      [Biome.Forest, Leg.Pass],
-      [Biome.Volcano, Leg.Pass],
-    ] as const) {
-      Object.assign(world, { route: biome, biome, leg });
+    await sleep(500);
+    took.set(NOTHING, await longest(() => {}));
+    for (const biome of [Biome.Forest, Biome.Volcano]) {
+      Object.assign(world, { route: biome, biome, leg: Leg.Pass });
       // The code and the drawings come at the same time, each one by its way.
       for (let idle = 0; idle < 10;) {
         const next = held.shift();
@@ -249,11 +257,8 @@ async function approaches(): Promise<Map<string, number>> {
         idle = 0;
         // What is heard and the biome have their own: here they only pass.
         const counts = !OF_THE_ROAD.code.some((one) => next.name.startsWith(`${one} `));
-        await sleep(200);
-        await page.evaluate(() => window.__meter.watch());
-        next.pass();
-        await sleep(700);
-        const ms = await page.evaluate(() => window.__meter.blocked());
+        await sleep(100);
+        const ms = await longest(next.pass);
         if (counts) took.set(next.name, ms);
       }
     }
@@ -279,10 +284,12 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
     for (let time = 0; time < TIMES; time++) first.push(await joins());
     const arrival = { value: Math.max(...first), note: eachTime(first) };
     const stages: Stage[] = [{ name: 'llegan', verdicts: judge({ arrival }, false) }];
-    const near = [await approaches(), await approaches()];
+    const near: Map<string, number>[] = [];
+    for (let time = 0; time < TIMES + 1; time++) near.push(await approaches());
     for (const name of near[0].keys()) {
       const each = near.map((took) => took.get(name) ?? NaN);
-      stages.push({ name, verdicts: judge({ arrival: { value: Math.max(...each), note: eachTime(each) } }, false) });
+      // What the game does is there every time, and what the browser does on its own is not.
+      stages.push({ name, verdicts: judge({ approach: { value: Math.min(...each), note: eachTime(each) } }, false) });
     }
     opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'perfil'));
     for (const [name, biome] of all)

@@ -26,7 +26,7 @@ interface Piece {
 }
 
 /** What there is of a drawing in a rectangle around its foot. */
-function cut({ texture, ax, ay }: Frame, left: number, top: number, width: number, height: number): Part | null {
+export function cut({ texture, ax, ay }: Frame, left: number, top: number, width: number, height: number): Part | null {
   const { frame, source } = texture,
     x = Math.round(-ax * frame.width),
     y = Math.round(-ay * frame.height);

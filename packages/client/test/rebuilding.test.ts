@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILDINGS, Building, FOUNTAIN, HILL, RUINS, type Village as Rebuilt } from '@ce/shared';
 import granary from '../src/art/drawings/granary.ts';
 import type { Sketch } from '../src/art/sketch.ts';
-import { BUILDING_CARDS, DETAILS, LAND } from '../src/entities/buildings.ts';
+import { BUILDING_CARDS, DETAILS, LAND, WALKWAY } from '../src/entities/buildings.ts';
 import { CHEERS, COMES_IN, NEIGHBOURS, STAYS, type Place } from '../src/entities/neighbours.ts';
 import { GRANARY_RAISED, PIECE } from '../src/entities/raised.ts';
 import { FALLS, WORKS_FOR } from '../src/entities/raising.ts';
@@ -55,7 +55,7 @@ function open() {
       for (let left = Math.round(seconds / DT); left > 0; left--) {
         lights.length = 0;
         scene.time += DT;
-        village.draw(DT, rebuilt, 0, ends, false);
+        village.draw(DT, rebuilt, 0, true, ends, false);
       }
     },
     /** The pieces of the granary that are seen: each one is a bit of a drawing, held by its foot. */
@@ -341,9 +341,12 @@ describe('lo que vuelve al pueblo', () => {
     s.scene.lights.dark = 0.5;
     s.play(having(1), DT);
     const lamps = DETAILS.filter(({ from, light }) => light && from <= 1);
-    expect(s.lights).toHaveLength(lamps.length + 1);
+    expect(s.lights).toEqual(expect.arrayContaining(lamps.map(({ at }) => at)));
     expect(s.lights).toContainEqual({ x: DOOR.x, y: DOOR.y });
     s.play(RUINS, DT);
-    expect(s.lights).toEqual([]);
+    // Those of the way and of its gate are always there.
+    const ruined = DETAILS.filter(({ from, light }) => light && from === 0).map(({ at }) => at);
+    expect(s.lights).toHaveLength(ruined.length + WALKWAY.lamps.length);
+    expect(s.lights).toEqual(expect.arrayContaining(ruined));
   });
 });

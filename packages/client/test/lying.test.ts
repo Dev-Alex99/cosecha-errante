@@ -34,9 +34,9 @@ function resting() {
     if (light === BEAST_EYE) eyes++;
   };
   const beast = new Beast(scene, scenery);
-  /** What the village is told: what there is, and whether they say goodbye. */
-  let told: [there: boolean, leaves: boolean] = [false, false];
-  const draw: Village['draw'] = (_dt, village, _ahead, ends) => void (told = [village !== null, ends]);
+  /** What the village is told: what there is, whether the beast lies there, and whether they say goodbye. */
+  let told: [there: boolean, lies: boolean, leaves: boolean] = [false, false, false];
+  const draw: Village['draw'] = (_dt, village, _ahead, lies, ends) => void (told = [village !== null, lies, ends]);
   beast.village = { draw } as Village;
   const w = new World(1);
   w.addPlayer(0);
@@ -87,7 +87,7 @@ describe('la bestia, junto al pueblo', () => {
     expect(r.w.leg).toBe(Leg.Descent);
     expect(r.clips).not.toContain('beast.doze');
     expect(r.eyes).toBe(1);
-    expect(r.told).toEqual([true, false]);
+    expect(r.told).toEqual([true, false, false]);
     const [, walks] = r.foot(),
       far = r.shade();
     r.live(0.6 + LIES.seconds * 3);
@@ -96,7 +96,7 @@ describe('la bestia, junto al pueblo', () => {
     // A foot that walks is never more than 5 over the ground.
     expect(lying[1]).toBeLessThan(walks - 5);
     expect(r.shade()).toBe(far - LIES.shade);
-    expect(r.told).toEqual([true, false]);
+    expect(r.told).toEqual([true, true, false]);
     expect(r.clips).toContain('beast.doze');
     // With its eye shut it gives no light.
     expect(r.eyes).toBe(0);
@@ -111,7 +111,7 @@ describe('la bestia, junto al pueblo', () => {
     r.live(LIES.seconds + 0.3);
     expect(r.w.leg).toBe(Leg.Village);
     const [standingX, standingY] = r.foot();
-    expect(r.told).toEqual([true, true]);
+    expect(r.told).toEqual([true, false, true]);
     expect(standingX).toBeGreaterThan(x);
     expect(standingY).toBeGreaterThan(y + LIES.feet.y / 3);
     expect(r.clips).not.toContain('beast.doze');
@@ -136,7 +136,7 @@ describe('la bestia, junto al pueblo', () => {
     expect(r.beast.evening).toBeGreaterThan(0.95);
     r.live(1);
     expect(r.w.leg).toBe(Leg.Road);
-    expect(r.told).toEqual([false, false]);
+    expect(r.told).toEqual([false, false, false]);
     expect(r.beast.evening).toBe(0);
   });
 });

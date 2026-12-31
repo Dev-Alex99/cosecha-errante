@@ -1,4 +1,4 @@
-import { MeshGeometry, type GlProgram, type Renderer, type WebGLRenderer } from 'pixi.js';
+import { MeshGeometry, type GlProgram, type Renderer, type Shader, type WebGLRenderer } from 'pixi.js';
 import { turn } from '../page.ts';
 
 /** The card starts to work on it. Whoever asks how it went waits until it ends. */
@@ -54,6 +54,19 @@ export async function compileApart(renderer: Renderer, sources: readonly GlProgr
       gl.deleteProgram(program);
     }
     if (!gl.isContextLost()) return fine;
+  }
+}
+
+/**
+ * What Pixi has to know of each one before it draws with it, for which it waits for the card: one in each turn. All of
+ * them in the frame where they are first seen stopped the game for up to 14 ms.
+ */
+export async function introduce(renderer: Renderer, shaders: readonly Shader[]): Promise<void> {
+  const { gl, shader: system } = renderer as WebGLRenderer;
+  for (const shader of shaders) {
+    await turn();
+    // A card that has lost everything knows nothing, and Pixi asks it again when it is back.
+    if (!gl.isContextLost()) system.bind(shader, true);
   }
 }
 

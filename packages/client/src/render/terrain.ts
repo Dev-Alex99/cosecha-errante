@@ -2,7 +2,7 @@ import { GlProgram, Mesh, Shader, UniformGroup, type MeshGeometry, type Renderer
 import type { BiomeId } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W, TRAILS } from '../art/land.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
-import { compileApart, square } from './program.ts';
+import { compileApart, introduce, square } from './program.ts';
 import { PROGRAMS, VERTEX, type Surface } from './surfaces.ts';
 
 /** What the graphics card has of a biome: its pictures, as `Country` says. */
@@ -32,7 +32,13 @@ export class Terrain {
     const programs = Object.entries(PROGRAMS).map(([name, write]) =>
       GlProgram.from({ vertex: VERTEX, fragment: write(BIOME_CARDS), name }),
     );
-    return (await compileApart(renderer, programs)) ? new Terrain(programs, clouds) : null;
+    if (!(await compileApart(renderer, programs))) return null;
+    const terrain = new Terrain(programs, clouds);
+    await introduce(
+      renderer,
+      Object.values(terrain.planes).flatMap(({ shader }) => shader ?? []),
+    );
+    return terrain;
   }
 
   /** What every surface has, and what stands for the pictures of the meadow. */

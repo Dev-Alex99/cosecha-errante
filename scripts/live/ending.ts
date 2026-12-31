@@ -33,6 +33,29 @@ const told = (page: Page): Promise<unknown> => page.waitForSelector('#lobby.told
 /** Those of the tree, by lines. */
 const played = (page: Page): Promise<string[]> =>
   page.$$eval('#tale .who > div', (all) => all.map((el) => el.textContent));
+/**
+ * For what depends on how long the tree has been there: on a busy machine, from here anything takes longer than that. The
+ * clock of the page stops, and only `pass` moves it. Whoever waits for `told` acts before any timer of the page does.
+ */
+const stopClock = (page: Page) =>
+  page.evaluateHandle(() => {
+    const box = document.querySelector('#lobby')!;
+    let now = performance.now();
+    performance.now = () => now;
+    return {
+      told: new Promise<void>((resolve) => {
+        const look = new MutationObserver(() => {
+          if (!box.matches('.told[open]')) return;
+          look.disconnect();
+          resolve();
+        });
+        look.observe(box, { attributes: true });
+      }),
+      pass: (ms: number) => void (now += ms),
+      /** The real one again, which is further on. */
+      goOn: () => void Reflect.deleteProperty(performance, 'now'),
+    };
+  });
 const isWhole = (page: Page): Promise<boolean> =>
   page.$eval('#lobby', (el) => el.classList.contains('calm') && el.classList.contains('told'));
 
@@ -41,14 +64,26 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
     await live.open();
     const { page } = live;
     const { world } = await live.play(1);
+    const clock = await stopClock(page);
+    const pressed = clock.evaluate(async ({ told, pass, goOn }) => {
+      await told;
+      const press = (): { heard: boolean; whole: boolean } => {
+        const key = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true });
+        const heard = !document.activeElement!.dispatchEvent(key);
+        return { heard, whole: document.querySelector('#lobby')!.classList.contains('calm') };
+      };
+      const all = [press()];
+      pass(690);
+      all.push(press());
+      pass(10);
+      all.push(press());
+      goOn();
+      return all;
+    });
     lose(world);
-    await told(page);
     // Whoever was still fighting has not asked for anything.
-    await page.keyboard.press('Enter');
-    expect(await isWhole(page)).toBe(false);
-    await sleep(800);
-    await page.keyboard.press('Enter');
-    expect(await isWhole(page)).toBe(true);
+    const early = { heard: true, whole: false };
+    expect(await pressed).toEqual([early, early, { heard: true, whole: true }]);
     await page.waitForSelector('#lobby.ready');
     // Whoever hears it is told first what this is.
     expect(await page.$$eval('#lobbyTitle, #tale', (all) => all.map((el) => el.id))).toEqual(['lobbyTitle', 'tale']);
@@ -108,12 +143,11 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
     const { code, world } = await live.play(1);
     const { members } = live.manager.rooms.get(code)!;
     const all = ['#go', '#difficulty label:last-child', '#leave'];
-    lose(world);
-    await told(page);
-    // All of it inside the page: on a busy machine, from here a click may take longer than the buttons do.
-    const shoot = (): Promise<{ mouse: boolean[]; whole: boolean; ready: boolean }> =>
-      page.evaluate((sels) => {
-        const { classList } = document.querySelector('#lobby')!;
+    const clock = await stopClock(page);
+    const shots = clock.evaluate(async ({ told, pass, goOn }, sels) => {
+      await told;
+      const { classList } = document.querySelector('#lobby')!;
+      const shoot = (): { mouse: boolean[]; whole: boolean; ready: boolean } => {
         const mouse = sels.map((sel) => {
           const el = document.querySelector<HTMLElement>(sel)!;
           const { x, y } = el.getBoundingClientRect();
@@ -125,12 +159,20 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
         // As a click does where there is nothing.
         (document.activeElement as HTMLElement).blur();
         return { mouse, whole: classList.contains('calm'), ready: classList.contains('ready') };
-      }, all);
+      };
+      const first = shoot();
+      pass(700);
+      const second = shoot();
+      goOn();
+      return [first, second];
+    }, all);
+    lose(world);
     const nothing = { mouse: [false, false, false], ready: false };
-    expect(await shoot()).toMatchObject(nothing);
-    await sleep(800);
-    // The first of these completes it, and there are two more.
-    expect(await shoot()).toEqual({ ...nothing, whole: true });
+    // The first of the second ones completes it, and there are two more.
+    expect(await shots).toEqual([
+      { ...nothing, whole: false },
+      { ...nothing, whole: true },
+    ]);
     await sleep(200);
     expect(live.manager.rooms.get(code)!.host.world).toBe(world);
     expect([world.difficulty, members.size]).toEqual([Difficulty.Normal, 2]);

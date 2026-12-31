@@ -12,6 +12,8 @@ import {
   NIGHT_TICKS,
   PLAYER,
   PLOTS,
+  Phase,
+  SHOTS,
   Shot,
   Stage,
   isGrown,
@@ -146,11 +148,35 @@ describe('la coraza', () => {
     expect(lost[2]).toBeGreaterThan(30);
   });
 
-  it('cada placa que pierde lo echa hacia atrás', () => {
+  // Of what each blow of 30 takes: nothing, a part once it has struck, nearly all of it on bare rock, and all of it.
+  it.each([
+    [0, 0, 'walk raise gape crack'],
+    [10, 0, 'slam bite'],
+    [30, 0, 'glow'],
+    [27, 3, 'flow heave pound pour lunge gnaw'],
+    [0, 3, 'stoke'],
+    [30, 6, 'burn first second third spent kindle reach clutch'],
+  ])('de un golpe de 30 pierde %i con %i partes menos, mientras hace %s', (loses, lost, states) => {
+    for (const state of states.split(' ')) {
+      const { w, ember } = facing(state, lost);
+      // So much life that no part of it comes off.
+      ember.maxHp *= 100;
+      const hp = (ember.hp = ember.maxHp * (lost > 0 ? EMBER.steps[lost - 1] : 1));
+      w.hurtEnemy(ember, 30, 1, 0, 0, 0);
+      expect({ state, loses: Math.round(hp - ember.hp) }).toEqual({ state, loses });
+    }
+  });
+
+  it('cada placa que pierde lo echa hacia atrás, por donde había venido', () => {
     const { w, ember } = facing('glow');
+    Object.assign(ember, { x: 48, y: -36 });
     w.hurtEnemy(ember, 80, 1, 0, 0, 0);
     until(w, ember, 'walk', 3);
-    expect(hypot(ember.x, ember.y)).toBeGreaterThan(85);
+    const far = hypot(ember.x, ember.y);
+    expect(far).toBeGreaterThan(85);
+    expect(far).toBeLessThan(120);
+    expect(ember.x / far).toBeCloseTo(0.8);
+    expect(ember.y / far).toBeCloseTo(-0.6);
   });
 });
 
@@ -213,12 +239,14 @@ describe('la lava', () => {
     expect(w.projectiles).toEqual([]);
   });
 
-  it('en el camino o ganada la pelea, ya no sale', () => {
-    const { w } = called((w) => plant(w, 1, Stage.Ripe));
-    w.leg = Leg.Road;
-    for (let i = 0; i < LAVA.warns + 2; i++) live(w);
-    expect(w.plots[1].stage).toBe(Stage.Ripe);
-    expect(pools(w, Shot.Lava)).toEqual([]);
+  it('en el camino o perdida la pelea, ya no sale', () => {
+    for (const over of [{ leg: Leg.Road }, { phase: Phase.Lost }]) {
+      const { w } = called((w) => plant(w, 1, Stage.Ripe));
+      Object.assign(w, over);
+      for (const swell of pools(w, Shot.Swell)) SHOTS[Shot.Swell].land!(w, swell);
+      expect(w.plots[1].stage).toBe(Stage.Ripe);
+      expect(pools(w, Shot.Lava)).toEqual([]);
+    }
   });
 
   it('en la última fase también busca a quien se queda lejos', () => {

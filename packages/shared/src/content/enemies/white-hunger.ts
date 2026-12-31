@@ -56,7 +56,6 @@ export const HUNGER = {
   rages: sec(45),
 } as const;
 
-const FUR = { armour: 3 } as const;
 /** Nothing finds it in the snow but fire, the light of a lantern and the awakened plants, which smell it. */
 const HIDDEN = { armour: 255 } as const;
 /** Out of the snow before its time, or with its breath cut short. */
@@ -64,16 +63,16 @@ const BARE = { armour: 0, frail: 1.5 } as const;
 
 const STATES = {
   climb: { ticks: sec(3.3), untouchable: true },
-  walk: FUR,
+  walk: {},
   /** It breathes in, and the ground of the beds that it looks at whitens. */
-  inhale: { ticks: FROST.warns, ...FUR },
-  exhale: { ticks: sec(0.9), ...FUR },
+  inhale: { ticks: FROST.warns },
+  exhale: { ticks: sec(0.9) },
   /** Its breath has been cut short. */
   choke: { ticks: sec(1.5), ...BARE },
-  rear: { ticks: sec(1), ...FUR },
-  stomp: { ticks: sec(0.8), ...FUR },
-  gape: { ticks: sec(1), ...FUR },
-  bite: { ticks: sec(0.8), ...FUR },
+  rear: { ticks: sec(1) },
+  stomp: { ticks: sec(0.8) },
+  gape: { ticks: sec(1) },
+  bite: { ticks: sec(0.8) },
   /** Some of its ice breaks off, and it shuts itself in the rest: a moment to pick up what falls and to look after the farm. */
   crack: { ticks: sec(3), untouchable: true },
 
@@ -81,28 +80,28 @@ const STATES = {
   scatter: { ticks: sec(2), untouchable: true },
   stalk: HIDDEN,
   /** Its eyes and its antlers come out of the snow: each one is the warning of a blow. */
-  loom: { ticks: sec(1.1), ...FUR },
-  rake: { ticks: sec(0.8), ...FUR },
-  lurk: { ticks: sec(1.1), ...FUR },
-  snap: { ticks: sec(0.8), ...FUR },
+  loom: { ticks: sec(1.1) },
+  rake: { ticks: sec(0.8) },
+  lurk: { ticks: sec(1.1) },
+  snap: { ticks: sec(0.8) },
   /** Something has found it: it does nothing until it is snow again. */
   bared: { ticks: sec(3.4), ...BARE },
-  fade: { ticks: sec(0.7), ...FUR },
+  fade: { ticks: sec(0.7) },
 
   /** The same with the snow that it is made of now: it howls, and the storm grows. */
   gust: { ticks: sec(3), untouchable: true },
 
   /** The storm is over, and only hunger is left of it. */
   hollow: { ticks: sec(2), untouchable: true },
-  starve: FUR,
+  starve: {},
   /** It breathes in what there is in the store. */
-  crave: { ticks: sec(1.8), ...FUR },
-  gorge: { ticks: sec(1), ...FUR },
+  crave: { ticks: sec(1.8) },
+  gorge: { ticks: sec(1) },
   retch: { ticks: sec(1.8), ...BARE },
-  lash: { ticks: sec(1), ...FUR },
-  crash: { ticks: sec(0.8), ...FUR },
-  maw: { ticks: sec(0.9), ...FUR },
-  gnash: { ticks: sec(0.8), ...FUR },
+  lash: { ticks: sec(1) },
+  crash: { ticks: sec(0.8) },
+  maw: { ticks: sec(0.9) },
+  gnash: { ticks: sec(0.8) },
 } as const;
 type State = keyof typeof STATES;
 /** Those that lead to going on. */
@@ -222,7 +221,7 @@ export const whiteHunger: BossDef<State> = {
     [0.6, 0.5, 0.5, 0.5],
     [0.7, 0.7, 0.7, 0.7],
   ],
-  armour: FUR.armour,
+  armour: 3,
   speed: 30,
   radius: 22,
   tall: 56,

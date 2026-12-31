@@ -1,0 +1,275 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  BEAST,
+  ENEMIES,
+  EnemyKind,
+  HUNGER,
+  LANTERNS,
+  Leg,
+  NIGHT_TICKS,
+  PLAYER,
+  PLOTS,
+  Shot,
+  Stage,
+  sec,
+} from '../src/index.ts';
+import { lushest } from '../src/content/enemies/hunger-ice.ts';
+import { hypot } from '../src/hypot.ts';
+import { facing, plant, stand, states, until, wait } from './hunger-scene.ts';
+import { live } from './queen-scene.ts';
+
+describe('nadie la tiene quieta para siempre', () => {
+  it('con todos lejos y nada plantado, no los espera: va al corazón', () => {
+    const { w, hunger } = facing('walk');
+    Object.assign(hunger, { cooldown: 0, dx: 0 });
+    const blows = new Set<string>();
+    for (let i = 0; i < sec(8); i++) {
+      stand(w, 260, 60);
+      live(w);
+      blows.add(hunger.state);
+    }
+    expect(blows).toContain('bite');
+    expect(blows).not.toContain('inhale');
+  });
+
+  it('con alguien siempre a su lado, sigue mordiendo el corazón', () => {
+    for (const [state, lost, blows] of [
+      ['walk', 0, ['stomp', 'bite']],
+      ['starve', 6, ['crash', 'gnash']],
+    ] as const) {
+      const { w, hunger } = facing(state, lost);
+      Object.assign(hunger, { x: 0, y: -20, cooldown: 0 });
+      const done = new Set<string>();
+      for (let i = 0; i < sec(20); i++) {
+        stand(w, hunger.x + 45, hunger.y);
+        live(w);
+        done.add(hunger.state);
+      }
+      expect([...done]).toEqual(expect.arrayContaining([...blows]));
+    }
+  });
+
+  it('pasada la noche, cada mordisco es mayor que el anterior', () => {
+    const { w, hunger } = facing('gape');
+    const bite = (): number => {
+      Object.assign(hunger, { state: 'gape', age: states.gape.ticks, x: 0, y: 0 });
+      Object.assign(w, { beastHp: 200, food: 50, enemies: [hunger] });
+      stand(w, 240, 0);
+      w.step();
+      return 200 - w.beastHp;
+    };
+    const first = bite();
+    w.clock = NIGHT_TICKS;
+    w.overtime = HUNGER.rages;
+    expect(bite() / first).toBeCloseTo(2, 1);
+    w.overtime = 2 * HUNGER.rages;
+    expect(bite() / first).toBeCloseTo(5, 1);
+  });
+
+  it('golpea también a las plantas despiertas que se le acercan, y solo a esas', () => {
+    for (const [away, blow] of [
+      [HUNGER.near - 10, 'rear'],
+      [HUNGER.near + 60, 'gape'],
+    ] as const) {
+      const { w, hunger } = facing('walk');
+      Object.assign(hunger, { x: 0, y: -20, cooldown: 0 });
+      stand(w, 260, 60);
+      const ally = w.spawnEnemy(EnemyKind.Pumpkin, 0, 0)!;
+      Object.assign(ally, { x: hunger.x, y: hunger.y - away });
+      w.step();
+      expect(hunger.state).toBe(blow);
+    }
+  });
+
+  it('de camino al corazón golpea a quien la acosa, una vez tras otra', () => {
+    const { w, hunger } = facing('walk');
+    Object.assign(hunger, { x: 0, y: -160, cooldown: 0, dy: 1 });
+    stand(w, 40, -160);
+    w.step();
+    expect(hunger.state).toBe('rear');
+  });
+
+  it('sus golpes en el suelo aplastan a las plantas despiertas', () => {
+    const { w, hunger } = facing('rear');
+    const ally = w.spawnEnemy(EnemyKind.Pumpkin, hunger.x + 40, hunger.y)!;
+    hunger.age = states.rear.ticks!;
+    const before = ally.hp;
+    w.step();
+    expect(ally.hp).toBeLessThan(before);
+  });
+
+  it('su frío no distingue: al morder el corazón caen también las garrapatas que estaban en él', () => {
+    const { w, hunger } = facing('gape');
+    Object.assign(hunger, { x: 0, y: -30, age: states.gape.ticks });
+    const tick = w.spawnEnemy(EnemyKind.Tick, 20, 0)!;
+    const far = w.spawnEnemy(EnemyKind.Tick, 200, 0)!;
+    w.step();
+    expect(w.enemies).not.toContain(tick);
+    expect(far.hp).toBe(far.maxHp);
+  });
+
+  it('entre golpe y golpe deja tiempo para contestar: tres segundos tras uno al suelo y dos tras un mordisco', () => {
+    for (const [state, lost, x, warns] of [
+      ['rear', 0, 40, ['rear', 'gape']],
+      ['lash', 6, 40, ['lash', 'maw']],
+      ['gape', 0, 260, ['rear', 'gape']],
+      ['maw', 6, 260, ['lash', 'maw']],
+    ] as const) {
+      const { w, hunger } = facing(state, lost);
+      Object.assign(hunger, { x: 0, y: -20, cooldown: 0, age: states[state].ticks });
+      live(w);
+      let waited = 0;
+      for (; !(warns as readonly string[]).includes(hunger.state) && waited < sec(9); waited++) {
+        stand(w, x, 60);
+        live(w);
+      }
+      expect(Math.round(waited / sec(1))).toBe(x < 100 ? 3 : 2);
+    }
+  });
+
+  it('su golpe quita vida a quien sigue cerca, y ni se la empuja ni se la aparta', () => {
+    const { w, hunger } = facing('rear');
+    stand(w, hunger.x + HUNGER.slam - 4, hunger.y);
+    hunger.age = states.rear.ticks!;
+    w.step();
+    expect(w.players.get(0)!.hp).toBe(PLAYER.hp - ENEMIES[EnemyKind.WhiteHunger].damage);
+    const { x, y } = hunger;
+    w.hurtEnemy(hunger, 10, 1, 0, 900, 0);
+    wait(w, 5);
+    expect([hunger.x, hunger.y]).toEqual([x, y]);
+  });
+
+  it('en el camino, ni hiela ni queda hielo', () => {
+    const { w } = facing('walk');
+    w.launch({ kind: Shot.Frost, owner: 255, ...PLOTS[1], vx: 0, vy: 0, life: 5, damage: 1, hits: 1 });
+    w.leg = Leg.Road;
+    wait(w, 8);
+    expect(w.plots[1].frozen).toBe(false);
+  });
+});
+
+it('todo golpe suyo avisa al menos un segundo antes, y se llega a salir andando', () => {
+  for (const state of ['rear', 'loom', 'lash'] as const) {
+    const ticks = states[state].ticks!;
+    expect(ticks).toBeGreaterThanOrEqual(sec(1));
+    const { w, hunger } = facing(state, state === 'rear' ? 0 : state === 'loom' ? 3 : 6);
+    stand(w, hunger.x + HUNGER.comes, hunger.y);
+    const me = w.players.get(0)!;
+    for (let i = 0; i <= ticks; i++) {
+      me.mover.x += (PLAYER.speed / 30) * (i < 8 ? 0 : 1);
+      w.beastHp = BEAST.hp;
+      w.step();
+    }
+    expect(hypot(me.mover.x - hunger.x, me.mover.y - hunger.y)).toBeGreaterThan(HUNGER.slam);
+    expect(me.hp).toBe(PLAYER.hp);
+  }
+});
+
+describe('al perder una parte de su vida', () => {
+  it('se le caen cultivos, más cuanta más gente hay', () => {
+    const fallen = [1, 2, 3, 4].map((players) => {
+      const { w, hunger } = facing('walk', 0, players);
+      w.pickups = [];
+      w.hurtEnemy(hunger, 1e6, 1, 0, 0, 0);
+      return w.pickups.length;
+    });
+    expect(fallen).toEqual([...HUNGER.drops]);
+  });
+
+  it('se apaga, y lo que iba a helar ya no se hiela', () => {
+    const { w, hunger } = facing('walk');
+    plant(w, 1, Stage.Ripe);
+    w.launch({ kind: Shot.Frost, owner: 255, ...PLOTS[1], vx: 0, vy: 0, life: 5, damage: 1, hits: 1 });
+    hunger.burn = sec(3);
+    w.hurtEnemy(hunger, 1e6, 1, 0, 0, 0);
+    expect(hunger.burn).toBe(0);
+    wait(w, 8);
+    expect(w.plots[1].frozen).toBe(false);
+  });
+});
+
+describe('desde la nieve', () => {
+  it('después de cada golpe vuelve a ella, y no a pelear', () => {
+    for (const [state, blow] of [
+      ['loom', 'rake'],
+      ['lurk', 'snap'],
+    ] as const) {
+      const { w, hunger } = facing(state, 3);
+      until(w, hunger, blow, 2);
+      until(w, hunger, 'fade', 2);
+      until(w, hunger, 'stalk', 2);
+      expect(hunger.dy).toBe(state === 'loom' ? 0 : 1);
+    }
+  });
+
+  it('solo va a por quien está en pie: a quien cae o se va lo deja, y muerde el corazón', () => {
+    for (const lost of [{ downed: true }, { absent: true }]) {
+      const { w, hunger } = facing('stalk', 3, 2);
+      Object.assign(hunger, { dy: 2, cooldown: 0, x: 60, y: -60 });
+      Object.assign(w.players.get(1)!, lost);
+      for (const id of [0, 1]) stand(w, 200, 200, id);
+      w.dimmed = LANTERNS.map((_, i) => i);
+      w.step();
+      expect(hunger.dy).toBe(0);
+      // And the next one that it goes for is never that one.
+      const next = new Set<number>();
+      for (let i = 0; i < 30; i++) {
+        Object.assign(hunger, { state: 'lurk', age: states.lurk.ticks });
+        w.beastHp = BEAST.hp;
+        w.step();
+        next.add(hunger.dy);
+      }
+      expect([...next]).toEqual([1]);
+    }
+  });
+
+  it('un farol tarda un momento en descubrirla, así que nunca se la ve y se la pierde a la vez', () => {
+    const { w, hunger } = facing('stalk', 3);
+    Object.assign(hunger, LANTERNS[0]);
+    w.step();
+    expect(hunger.state).toBe('stalk');
+    for (let i = 0; i < sec(1) && hunger.state === 'stalk'; i++) {
+      Object.assign(hunger, LANTERNS[0]);
+      w.step();
+    }
+    expect(hunger.state).toBe('bared');
+  });
+
+  it('al descubierto, las plantas despiertas le hacen la mitad más', () => {
+    const taken = (['walk', 'bared'] as const).map((state) => {
+      const { w, hunger } = facing(state);
+      const { hp } = hunger;
+      w.trample(hunger, 10, 1, 0, 0);
+      return hp - hunger.hp;
+    });
+    expect(taken[1] / taken[0]).toBeCloseTo(1.5);
+  });
+});
+
+it('de dos bancales mira al que tiene más que helar: ni lo helado ni lo que ya va a helarse cuenta', () => {
+  const { w } = facing('walk');
+  for (const plot of [0, 1, 2, 3]) plant(w, plot, Stage.Growing);
+  const bed = (): number => PLOTS.findIndex(({ x, y }) => x === lushest(w, 0, 0)?.x && y === lushest(w, 0, 0)?.y);
+  expect(bed()).toBe(1);
+  for (const plot of [0, 1]) w.plots[plot].frozen = true;
+  plant(w, 4, Stage.Growing);
+  expect(bed()).toBe(4);
+  w.launch({ kind: Shot.Frost, owner: 255, ...PLOTS[4], vx: 0, vy: 0, life: 50, damage: 1, hits: 1 });
+  expect(bed()).toBe(1);
+});
+
+it('vuelve a aspirar el almacén cada once segundos', () => {
+  const { w, hunger } = facing('crave', 6);
+  until(w, hunger, 'gorge', 3);
+  let waited = 0;
+  while (hunger.state !== 'crave' && waited < sec(20)) {
+    stand(w, 260, 60);
+    w.beastHp = BEAST.hp;
+    live(w);
+    waited++;
+  }
+  // Whatever it is doing then, it ends it first.
+  expect(waited).toBeGreaterThanOrEqual(HUNGER.craves - 1);
+  expect(waited).toBeLessThan(HUNGER.craves + sec(2));
+});

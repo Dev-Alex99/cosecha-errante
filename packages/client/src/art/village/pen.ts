@@ -107,7 +107,7 @@ export class Pen {
     const [l, t, r, b] = [this.x(box[0]), this.y(box[1]), this.x(box[2]), this.y(box[3])];
     for (let py = Math.max(0, Math.floor(t)); py < Math.min(layer.height, Math.ceil(b)); py++)
       for (let px = Math.max(0, Math.floor(l)); px < Math.min(layer.width, Math.ceil(r)); px++)
-        layer.pixels[py * layer.width + px] = shade((px + 0.5 - this.ox) / this.k, (py + 0.5 - this.oy) / this.k);
+        layer.set(py * layer.width + px, shade((px + 0.5 - this.ox) / this.k, (py + 0.5 - this.oy) / this.k));
     this.on.add(layer, 0, 0, edge ? { edge } : {});
     return this;
   }

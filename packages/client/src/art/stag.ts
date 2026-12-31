@@ -112,8 +112,9 @@ export function stag(how: Stag = {}): Whole {
   skull(front, light, how, at.head);
   if (!how.bare) antler(front, light, how, at.head, -1, lit);
   // What is behind its mane and its head does not shine through them.
-  front.on.pixels.forEach((color, i) => {
-    if (color && light.on.pixels[i] && isGold(light.on.pixels[i])) light.on.pixels[i] = null;
+  front.on.each((_color, _x, _y, i) => {
+    const behind = light.on.colorAt(i);
+    if (behind && isGold(behind)) light.on.set(i, null);
   });
   const mouth = turned(at.head, tilt(how))(24, 3 + (how.jaw ?? 0) * 4);
   if (inhales > 0) inhaled(light, { mouth, much: inhales, turn, isFood });
@@ -210,8 +211,8 @@ function torso(pen: Pen, light: Pen, at: Joints, gold: number, turn: number): vo
   // Its ribs are dark against it, and its light goes through those that are in front of the middle.
   inside.on.repaint((color, x, y) => {
     const i = y * SIZE.width + x;
-    if (pen.on.pixels[i] !== BASALT[0]) return null;
-    return !bones.on.pixels[i] ? color : gold > 0.55 && color === CORN[4] ? CORN[1] : null;
+    if (pen.on.colorAt(i) !== BASALT[0]) return null;
+    return !bones.on.colorAt(i) ? color : gold > 0.55 && color === CORN[4] ? CORN[1] : null;
   });
   light.add(inside);
   pen.add(bones);

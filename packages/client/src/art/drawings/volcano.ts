@@ -353,7 +353,7 @@ function crownOf(turn: number): Pose {
     const back = Math.max(0, Math.min(1, (118 - x) / 40));
     const much = 5 + back * 12 + (noise(x, 5, 13) - 0.4) * 14 + (noise(x, 9, 4) - 0.5) * 6;
     for (let y = 0; y < 120; y++) {
-      const color = HEAD.pixels[y * HEAD.width + x];
+      const color = HEAD.colorAt(y * HEAD.width + x);
       if (!color || color === INK) continue;
       if ((RAMPS.shell as readonly string[]).includes(color)) {
         if (noise(x, y, 6) > 0.5)

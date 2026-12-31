@@ -346,7 +346,7 @@ const breath = (t: number): Pose => {
 /** Snow on its head, deep on its nape and thin on its snout, with drops of ice where it ends. */
 function cap(): Pose {
   const body = blank();
-  const own = (x: number, y: number): Color | null => HEAD.pixels[y * HEAD.width + x] as Color | null;
+  const own = (x: number, y: number): Color | null => HEAD.colorAt(y * HEAD.width + x) as Color | null;
   const isHorn = (color: Color | null): boolean => (RAMPS.shell as readonly string[]).includes(color ?? '');
   const deepest = (x: number): number => {
     const back = Math.max(0, Math.min(1, (112 - x) / 40));

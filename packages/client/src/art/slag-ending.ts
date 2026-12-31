@@ -93,9 +93,7 @@ export function crumbles(t: number): Pose {
   const out = new Sketch(width, height);
   type Piece = { at: P; to: P; pixels: [number, number, Color][] };
   const pieces = new Map<string, Piece>();
-  body.pixels.forEach((color, i) => {
-    if (!color) return;
-    const [px, py] = [i % width, Math.floor(i / width)];
+  body.each((color, px, py) => {
     const { sx, sy, id } = cell(px, py, PIECE, 91);
     const key = `${sx} ${sy}`;
     let piece = pieces.get(key);

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import createEncoder from '@jsquash/webp/codec/enc/webp_enc.js';
 import { defaultOptions } from '@jsquash/webp/meta.js';
@@ -22,7 +22,8 @@ import {
   type Size,
   rolled,
 } from '../../packages/client/src/art/sheet.ts';
-import { createPicture, messageOf, readColor, readEntity, type DrawnClip, type Picture } from './pictures.ts';
+import { share } from './hands.ts';
+import { createPicture, messageOf, readColor, readEntity, wordsOf, type DrawnClip, type Picture } from './pictures.ts';
 
 const ART = resolve(import.meta.dirname, '../../packages/client/src/art');
 export const DRAWINGS = join(ART, 'drawings');
@@ -39,17 +40,20 @@ export interface Atlas {
 }
 
 /** Without its empty borders, or null if there is nothing else. */
-function trim({ width, height, data }: Picture): { left: number; top: number; picture: Picture } | null {
+function trim(whole: Picture): { left: number; top: number; picture: Picture } | null {
+  const { width, height, data } = whole,
+    words = wordsOf(whole);
   let left = width,
     right = -1,
     top = height,
     bottom = -1;
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3] === 0) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
+      const at = y * width + x;
+      if (words[at] === 0 || data[at * 4 + 3] === 0) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
       bottom = y;
     }
   if (right < 0) return null;
@@ -119,15 +123,19 @@ export function pack(clips: readonly DrawnClip[]): Atlas {
 }
 
 const require = createRequire(import.meta.url);
+/** One for all the sheets: preparing it costs as much as compressing a small one. */
+const prepared: { encoder?: ReturnType<typeof createEncoder> } = {};
 
 /**
  * Without loss. The encoder is WebAssembly, whose numbers are the same on every machine, and the lockfile fixes its
  * version. Not the variant with SIMD, which the package only chooses where there is.
  * With `method` 6 it takes a hundred times longer, and the file is no smaller.
  */
-async function encode({ data, width, height }: Picture): Promise<Uint8Array> {
-  const wasmBinary = readFileSync(require.resolve('@jsquash/webp/codec/enc/webp_enc.wasm'));
-  const encoder = await createEncoder({ noInitialRun: true, wasmBinary });
+export async function encode({ data, width, height }: Picture): Promise<Uint8Array> {
+  const encoder = await (prepared.encoder ??= createEncoder({
+    noInitialRun: true,
+    wasmBinary: readFileSync(require.resolve('@jsquash/webp/codec/enc/webp_enc.wasm')),
+  }));
   const bytes = encoder.encode(data, width, height, { ...defaultOptions, lossless: 1, quality: 100, method: 4 });
   if (!bytes) throw new Error('no se pudo codificar el atlas en WebP');
   return bytes;
@@ -149,19 +157,25 @@ function write({ sheet, sizes, ...atlas }: Atlas, webp: Uint8Array): string {
 `;
 }
 
-const ALLOWED: ReadonlySet<number> = new Set([...COLORS].map((color) => numberOf(readColor(color), 0)));
-
-/** The four bytes of a pixel as one number, which is what there is to look up thousands of times. */
-function numberOf(data: ArrayLike<number>, at: number): number {
-  return data[at] * 2 ** 24 + data[at + 1] * 2 ** 16 + data[at + 2] * 2 ** 8 + data[at + 3];
-}
+const ALLOWED: ReadonlySet<number> = new Set(
+  [...COLORS].map((color) => wordsOf({ width: 1, height: 1, data: new Uint8Array(readColor(color)) })[0]),
+);
 
 /** Looks at what will be seen and not at what the file says, so that it also counts for a PNG sheet and for the contour. */
 export function checkColors({ name, layers }: DrawnClip): void {
   for (const layer of LAYERS)
-    layers[layer]?.forEach(({ data, width }, frame) => {
-      for (let at = 0; at < data.length; at += 4) {
-        if (data[at + 3] === 0 || ALLOWED.has(numberOf(data, at))) continue;
+    layers[layer]?.forEach((picture, frame) => {
+      const { data, width } = picture,
+        words = wordsOf(picture);
+      let known = 0;
+      for (let i = 0; i < words.length; i++) {
+        // What is painted next to something is mostly of its colour.
+        if (words[i] === known || words[i] === 0) continue;
+        const at = i * 4;
+        if (data[at + 3] === 0 || ALLOWED.has(words[i])) {
+          known = words[i];
+          continue;
+        }
         const color = Buffer.from(data.subarray(at, at + (data[at + 3] === 255 ? 3 : 4))).toString('hex');
         const x = (at / 4) % width,
           y = Math.floor(at / 4 / width);
@@ -179,20 +193,35 @@ export interface Drawn {
 
 /** Reads every drawing, but those of `without`. Those that will stay only have colours of the palette. */
 export async function draw(folder = DRAWINGS, without: ReadonlySet<string> = new Set()): Promise<Drawn> {
-  const clips: DrawnClip[] = [];
-  const provisional = new Set<string>();
   // In the order of their letters, not in the one the disk or the language of the system give.
-  for (const file of globSync('*.ts', { cwd: folder }).toSorted((a, b) => (a < b ? -1 : 1))) {
-    const entity = basename(file, '.ts');
-    if (without.has(entity)) continue;
-    const { default: drawing } = (await import(pathToFileURL(join(folder, file)).href)) as { default?: EntityDrawing };
-    if (!drawing) throw new Error(`${file}: falta export default`);
-    const own = readEntity(entity, drawing, folder);
-    if (drawing.provisional) provisional.add(entity);
-    else own.forEach(checkColors);
-    clips.push(...own);
-  }
-  return { clips, provisional };
+  const files = globSync('*.ts', { cwd: folder })
+    .toSorted((a, b) => (a < b ? -1 : 1))
+    .filter((file) => !without.has(basename(file, '.ts')))
+    .map((file) => join(folder, file));
+  // For one, preparing the threads takes longer than drawing it.
+  const all =
+    files.length < 2
+      ? await Promise.all(files.map(readDrawing))
+      : await share(files.length, (i) => ({ file: files[i] }));
+  return {
+    clips: all.flatMap(({ clips }) => clips),
+    provisional: new Set(all.flatMap(({ entity, provisional }) => (provisional ? [entity] : []))),
+  };
+}
+
+export interface DrawnEntity {
+  entity: string;
+  clips: DrawnClip[];
+  provisional: boolean;
+}
+export async function readDrawing(file: string): Promise<DrawnEntity> {
+  const entity = basename(file, '.ts');
+  const { default: drawing } = (await import(pathToFileURL(file).href)) as { default?: EntityDrawing };
+  if (!drawing) throw new Error(`${basename(file)}: falta export default`);
+  const clips = readEntity(entity, drawing, dirname(file)),
+    provisional = drawing.provisional === true;
+  if (!provisional) clips.forEach(checkColors);
+  return { entity, clips, provisional };
 }
 
 /** The place and size of what is seen in a frame, if there is something. */
@@ -267,12 +296,15 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
   const atlases: Built['atlases'] = new Map(),
     files: Built['files'] = new Map();
   const text = (content: string): Uint8Array => new Uint8Array(Buffer.from(content));
-  for (const name of [...PACKS, ...BIOME_PACKS]) {
-    const atlas = pack(clips.filter((clip) => clip.pack === name));
-    const webp = await encode(atlas.sheet);
-    atlases.set(name, atlas);
-    files.set(`${name}.webp`, webp).set(`${name}.json`, text(write(atlas, webp)));
-  }
+  const names = [...PACKS, ...BIOME_PACKS];
+  const webps = await share(names.length, (i) => {
+    const atlas = pack(clips.filter((clip) => clip.pack === names[i]));
+    atlases.set(names[i], atlas);
+    return { sheet: atlas.sheet };
+  });
+  [...atlases].forEach(([name, atlas], i) => {
+    files.set(`${name}.webp`, webps[i]).set(`${name}.json`, text(write(atlas, webps[i])));
+  });
   // Of a place that has not arrived nothing is seen, so nothing has to be known of it.
   const known: readonly PackName[] = PACKS.slice(1).filter((name) => name !== 'village');
   const later = Object.entries(outline(clips.filter((clip) => known.includes(clip.pack))));

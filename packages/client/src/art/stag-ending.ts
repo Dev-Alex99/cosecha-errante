@@ -101,7 +101,7 @@ export function thaws(t: number): Halves {
     const left = clamp(1.04 - t * (1.4 - slow));
     if (left < 0.1) continue;
     for (let y = 0; y < height; y++) {
-      const color = from.pixels[y * width + x];
+      const color = from.colorAt(y * width + x);
       if (!color || y > FEET.y + 3) continue;
       const to = Math.round(FEET.y - (FEET.y - y) * left);
       const wet = noise(x + 60, y + 60, 8) < t * 1.25;

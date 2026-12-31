@@ -123,8 +123,8 @@ export function colossus(how: Slag = {}): Whole {
       if ((h > 0.5 && color === LAVA[2]) || (h < 0.3 && color === LAVA[1])) shine.set(rock.places[i], color);
     pen.on.lay(rock, INK);
     // Neither does it shine on the line that parts it from what is behind.
-    for (const i of rock.places) for (const near of [i, i - 1, i + 1, i - w, i + w]) light.on.pixels[near] = null;
-    for (const [i, color] of shine) light.on.pixels[i] = color;
+    for (const i of rock.places) for (const near of [i, i - 1, i + 1, i - w, i + w]) light.on.set(near, null);
+    for (const [i, color] of shine) light.on.set(i, color);
   };
   /** Ash that has settled on what looks up. */
   const settled = (at: P, size: P, much: number, salt: number): void => {

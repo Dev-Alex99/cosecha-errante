@@ -1,4 +1,4 @@
-import { TICK_RATE } from '@ce/shared';
+import { TEARS, TICK_RATE } from '@ce/shared';
 import { play, toBlow } from '../../render/clips.ts';
 import type { Act, ShotCard } from '../card.ts';
 
@@ -11,6 +11,7 @@ export const tears: ShotCard = {
   flat: true,
   sheer: 0.62,
   front: { clip: play('tears.veil'), ends: toBlow('tears.parts') },
+  yields: { rx: TEARS.rx, ry: TEARS.ry, body: 0.35, front: 0.1 },
   light: { radius: 64, color: 0xcfeaf2, night: 0.5, halo: 0.05, up: 0 },
   sound: 'onionCry',
   spent: QUIET,

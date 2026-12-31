@@ -20,6 +20,8 @@ export const LIMITS = {
   warning: { day: all(30), night: all(45) },
   /** The least that the lava may differ from the floor of the volcano, before it comes up and afterwards. */
   lava: { warns: all(45), pool: all(30) },
+  /** The same for either of those warnings under the tears of an onion. */
+  mist: all(30),
   /** The least that a breath of ice may differ from the snow, and the one who breathes it. */
   ice: { warns: all(45), night: all(20), day: all(30) },
   /** The least the outline of a player may differ from the floor by day. Over a bright one it is all there is to see. */
@@ -79,9 +81,11 @@ export function judge(
   if (lava) {
     out.push(contrast('lava que va a salir, contra el suelo', lava.warns, LIMITS.lava.warns));
     out.push(contrast('lava contra el suelo', lava.pool, LIMITS.lava.pool));
+    out.push(contrast('lava que va a salir, con llanto encima', lava.mist, LIMITS.mist));
   }
   if (ice) {
     out.push(contrast('bancal que se va a helar, contra la nieve', ice.warns, LIMITS.ice.warns));
+    out.push(contrast('bancal que se va a helar, con llanto encima', ice.mist, LIMITS.mist));
     out.push(contrast('el Hambre Blanca contra la nieve, de noche', ice.night, LIMITS.ice.night));
     out.push(contrast('el Hambre Blanca contra la nieve, a plena luz', ice.day, LIMITS.ice.day));
   }

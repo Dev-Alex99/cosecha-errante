@@ -13,6 +13,7 @@ import {
   NO_OWNER,
   PLOTS,
   SLAM_RADIUS,
+  TEARS,
   Shot,
   sec,
   type BiomeId,
@@ -64,10 +65,18 @@ export interface Results {
   };
   /** Of the ring of a warning against the floor. */
   warning: { day: Record<Sight, number>; night: Record<Sight, number>; last: Record<Sight, number> };
-  /** Against the floor of the volcano: the line of the lava that is about to come up, and the pool. */
-  lava: { warns: Record<Sight, number>; pool: Record<Sight, number> };
-  /** Against the floor of the lands of ice: the line of what is about to freeze, and the White Hunger, also with the light of day. */
-  ice: { warns: Record<Sight, number>; night: Record<Sight, number>; day: Record<Sight, number> };
+  /**
+   * Against the floor of the volcano: the line of the lava that is about to come up, and the pool. `mist`: that line with
+   * the tears of an onion over it, against the tears alone.
+   */
+  lava: { warns: Record<Sight, number>; pool: Record<Sight, number>; mist: Record<Sight, number> };
+  /** Against the floor of the lands of ice: the line of what is about to freeze, also with tears over it, and the White Hunger, also with the light of day. */
+  ice: {
+    warns: Record<Sight, number>;
+    mist: Record<Sight, number>;
+    night: Record<Sight, number>;
+    day: Record<Sight, number>;
+  };
   /** Against the floor of the last night, in the forest and in the volcano: the sides of the way that the Queen will run. */
   lane: { forest: Record<Sight, number>; volcano: Record<Sight, number> };
   /** Of the outline of each player against the floor by day: the one that is hardest to see. */
@@ -143,7 +152,16 @@ const warningAt = (night: boolean): Scenario => ({
 
 /** On a bed of the volcano, in its last night, which is when it is called. */
 const POOL = { ...PLOTS[1], rx: LAVA.rx, ry: LAVA.ry };
-const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null): Scenario => ({
+/** What an onion leaves there, after the warning: whoever comes last goes over the rest of its layer. */
+const weep = (w: World, { x, y }: { x: number; y: number }): void => {
+  w.launch({ kind: Shot.Tears, owner: 0, x, y, vx: 0, vy: 0, life: TEARS.lasts, damage: 0, hits: 1 });
+};
+/**
+ * How far from there another warning is seen through the same tears, that make way for it, and does not touch the place
+ * that is measured: what the line of the first one is compared with.
+ */
+const ASIDE_OF = 2 * TEARS.rx - 1;
+const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null, wet = false): Scenario => ({
   seed: 7,
   players: 1,
   setUp(w) {
@@ -154,6 +172,20 @@ const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null): Scenario => 
     const { x, y } = POOL;
     // As soon as it starts: later there is more to see each time.
     if (kind !== null) w.launch({ kind, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: LAVA.warns, damage: 0, hits: 1 });
+    if (!wet) return;
+    weep(w, POOL);
+    // In both pictures: the only difference is the line.
+    w.launch({
+      kind: Shot.Swell,
+      owner: NO_OWNER,
+      x: x + ASIDE_OF,
+      y,
+      vx: 0,
+      vy: 0,
+      life: LAVA.warns,
+      damage: 0,
+      hits: 1,
+    });
   },
 });
 
@@ -173,8 +205,8 @@ const iceAt = (night: boolean, put: (w: World) => void = () => {}): Scenario => 
   },
 });
 const { x, y } = RIME;
-const breath = (w: World): void => {
-  w.launch({ kind: Shot.Frost, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: FROST.warns, damage: 0, hits: 1 });
+const breath = (w: World, aside = 0): void => {
+  w.launch({ kind: Shot.Frost, owner: NO_OWNER, x: x + aside, y, vx: 0, vy: 0, life: FROST.warns, damage: 0, hits: 1 });
 };
 const hunger = (w: World): void => void Object.assign(w.spawnEnemy(EnemyKind.WhiteHunger, x, y)!, { state: 'choke' });
 
@@ -327,21 +359,35 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
   },
 
   async lava(studio) {
-    const [bare, warns, pool] = await Promise.all(
-      [null, Shot.Swell, Shot.Lava].map((kind) => studio.still(lavaAt(kind), undefined, Biome.Volcano)),
+    const [bare, warns, pool, wet, both] = await Promise.all(
+      [lavaAt(null), lavaAt(Shot.Swell), lavaAt(Shot.Lava), lavaAt(null, true), lavaAt(Shot.Swell, true)].map(
+        (scenario) => studio.still(scenario, undefined, Biome.Volcano),
+      ),
     );
-    return { warns: stands(warns, bare, POOL, [0.9, 0.99]), pool: stands(pool, bare, POOL, [0, 0.85]) };
+    return {
+      warns: stands(warns, bare, POOL, [0.9, 0.99]),
+      pool: stands(pool, bare, POOL, [0, 0.85]),
+      mist: stands(both, wet, POOL, [0.9, 0.99]),
+    };
   },
 
   async ice(studio) {
-    const [dark, warns, night, light, day] = await Promise.all(
-      [iceAt(true), iceAt(true, breath), iceAt(true, hunger), iceAt(false), iceAt(false, hunger)].map((scenario) =>
-        studio.still(scenario, undefined, Biome.Ice),
-      ),
+    const wept = (w: World): void => (weep(w, RIME), breath(w, ASIDE_OF));
+    const both = (w: World): void => (breath(w), wept(w));
+    const scenes = [
+      iceAt(true),
+      iceAt(true, (w) => breath(w)),
+      iceAt(true, hunger),
+      iceAt(false),
+      iceAt(false, hunger),
+    ];
+    const [dark, warns, night, light, day, wet, under] = await Promise.all(
+      [...scenes, iceAt(true, wept), iceAt(true, both)].map((scenario) => studio.still(scenario, undefined, Biome.Ice)),
     );
     const body = [0, 1] as const;
     return {
       warns: stands(warns, dark, RIME, [0.9, 0.99]),
+      mist: stands(under, wet, RIME, [0.9, 0.99]),
       night: stands(night, dark, TRUNK, body),
       day: stands(day, light, TRUNK, body),
     };

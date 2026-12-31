@@ -1,8 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { Biome, Boon, Crop, EnemyKind, Ev, Phase, computeShell } from '@ce/shared';
+import { aimOf } from '../src/entities/aim.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../src/entities/waking.ts';
 import { Cast, type Stage } from '../src/render/cast.ts';
+import type { Fx } from '../src/render/fx.ts';
 import type { Works } from '../src/render/works.ts';
 import { table } from './table.ts';
 
@@ -11,12 +13,15 @@ function screen({ calm = false } = {}) {
   const played: { clip: unknown; x: number; y: number }[] = [];
   /** Where there was a flash. */
   const lit: number[][] = [];
+  /** What the beast did. */
+  const beast: string[] = [];
   const stage = {
     scene: {
       assets: { clip: (name: string) => name },
       fx: { jolt() {}, sudden() {}, add() {}, flash: (x: number, y: number) => void lit.push([x, y]) },
       calm,
     },
+    beast: { react: (how: string) => void beast.push(how) },
     window: { left: -320, top: -180, width: 640, height: 360 },
   } as unknown as Stage;
   const cast = Object.create(Cast.prototype) as Cast;
@@ -26,7 +31,7 @@ function screen({ calm = false } = {}) {
       add: (clip: unknown, x: number, y: number, { lift = 0 } = {}) => void played.push({ clip, x, y: y - lift }),
     },
   });
-  return { cast, played, lit, fx: stage.scene.fx };
+  return { cast, played, lit, fx: stage.scene.fx, beast };
 }
 
 it('lo que cruza el suelo al despertar o al salvarla no lo ve quien pide menos movimiento', () => {
@@ -138,4 +143,27 @@ it('todo lo que se enseña de lo que hace el jugador se puede deshacer, también
   });
   cast.show(SAVED, 0, 0, Crop.Corn, 8);
   expect(guesses).toEqual([8, 8]);
+});
+
+it('de cada cosa que pasa se ven sus chispas, su dibujo donde diga su ficha y lo que hace la bestia', () => {
+  const { cast, played, fx, beast } = screen();
+  const seen: unknown[] = [];
+  const act = {
+    show: (by: Fx, x: number, y: number, a: number) => void seen.push([by.guess, x, y, a]),
+    clip: 'player.fall',
+    sound: 'silent',
+    beast: 'pain',
+  } as const;
+  const aim = 90;
+  cast.show(act, 3, 9, aim, 7);
+  // It can be taken back, as the drawings. What comes from others later, no.
+  expect(seen).toEqual([[7, 3, 9, aim]]);
+  expect(fx.guess).toBe(0);
+  expect(beast).toEqual(['pain']);
+  // From where they aim, turned to the right, and nowhere else.
+  cast.show({ ...act, spots: [{ ahead: 13, turn: -aimOf(aim), up: 5, after: 0 }] }, 3, 9, aim);
+  expect(played).toEqual([
+    { clip: 'player.fall', x: 3, y: 9 },
+    { clip: 'player.fall', x: 16, y: 4 },
+  ]);
 });

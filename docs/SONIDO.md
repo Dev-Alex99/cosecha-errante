@@ -75,7 +75,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `day` | De día, y desde la mitad de la noche | 544 kB |
 | `night` | De noche, y desde la mitad del día: 30 s antes | 558 kB |
 | `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino | 73 kB |
-| `boss`, `ember` | El día en que viene ese jefe: la Reina y el Rescoldo | Nada: los genera el juego, y desde entonces ocupan 1,4 y 2,8 MB de memoria |
+| `boss`, `ember` | El día en que viene ese jefe: la Reina y el Rescoldo | Nada: los genera el juego, y desde entonces ocupan 1,4 y 2,7 MB de memoria |
 
 | Qué | Límite | Hoy (Opus) |
 |---|---|---|

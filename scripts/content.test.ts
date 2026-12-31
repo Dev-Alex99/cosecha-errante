@@ -19,18 +19,32 @@ afterAll(() => {
 
 type Change = [file: string, from: string, to: string];
 
-/** The changes of each case that must not compile, in the order they are asked for. */
-const asked: Change[][] = [];
-/** What the compiler said of each one. */
+/** A copy of the game for some cases that must not compile, each one in files of its own. */
+interface Copy {
+  changes: Change[];
+  /** All the files that must not compile. */
+  files: Set<string>;
+}
+const copies: Copy[] = [];
+/** What the compiler said of each copy. */
 let found: string[][];
 
 /**
- * Asks for the files that do not compile with those changes, and gives how to read them inside a test. Each case has its
- * own copy and they all go through one run, because starting the compiler takes longer than its work.
+ * Asks for a copy with those changes, where only `files` must not compile, and gives how to read inside a test which ones
+ * did not. To compile the game is what costs, so a case shares its copy with others that fail somewhere else. Any other
+ * file that fails there is seen in all of them.
  */
-function broken(...changes: Change[]): () => string[] {
-  const at = asked.push(changes) - 1;
-  return () => found[at];
+function broken(files: string[], ...changes: Change[]): { files: string[]; seen: () => string[] } {
+  const touched = (copy: Copy): boolean =>
+    copy.files.size === 0 ||
+    files.some((file) => copy.files.has(file)) ||
+    changes.some(([file]) => copy.changes.some(([other]) => other === file));
+  let at = copies.findIndex((copy) => !touched(copy));
+  if (at < 0 || files.length === 0) at = copies.push({ changes: [], files: new Set() }) - 1;
+  const copy = copies[at];
+  copy.changes.push(...changes);
+  for (const file of files) copy.files.add(file);
+  return { files, seen: () => found[at].filter((file) => files.includes(file) || !copy.files.has(file)) };
 }
 
 /** A copy of what the client needs to compile, with those changes. */
@@ -110,12 +124,12 @@ describe('a tab that was open before a deploy', () => {
 describe('an id does not compile', () => {
   beforeAll(() => {
     rmSync(LAB, { recursive: true, force: true });
-    asked.forEach((changes, i) => copyWith(join(LAB, String(i)), changes));
+    copies.forEach(({ changes }, i) => copyWith(join(LAB, String(i)), changes));
     const tsc = join(ROOT, 'node_modules/.bin/tsc');
-    const projects = asked.map((_, i) => `${i}/packages/client`);
+    const projects = copies.map((_, i) => `${i}/packages/client`);
     const { stdout } = spawnSync(tsc, ['--build', ...projects, '--pretty', 'false'], { cwd: LAB, encoding: 'utf8' });
     const errors = [...stdout.matchAll(/^(\d+)\/packages\/(\S+?)\(/gm)];
-    found = asked.map((_, i) =>
+    found = copies.map((_, i) =>
       [...new Set(errors.filter(([, at]) => Number(at) === i).map(([, , file]) => file))].toSorted(),
     );
   });
@@ -123,97 +137,94 @@ describe('an id does not compile', () => {
   it.each([
     [
       'a crop without its file, its awakened plant or its card',
-      broken([IDS, 'Crop = {', 'Crop = { New: 99,']),
-      [CARDS, 'shared/src/content/ids.ts', REGISTRY],
+      broken([CARDS, 'shared/src/content/ids.ts', REGISTRY], [IDS, 'Crop = {', 'Crop = { New: 99,']),
     ],
     [
       'a parasite without its file, what it does or its card',
-      broken([IDS, 'Parasite = {', 'Parasite = { New: 99,']),
-      [CARDS, REGISTRY, MINDS],
+      broken([CARDS, REGISTRY, MINDS], [IDS, 'Parasite = {', 'Parasite = { New: 99,']),
     ],
     [
       'a boss without its file, what it does, when its part is asked for, how it is seen until then or its name at the end',
-      broken([IDS, 'Boss = {', 'Boss = { New: 99,']),
-      [COMING, STAND_IN, 'client/src/telling.ts', REGISTRY, MINDS],
+      broken([COMING, STAND_IN, 'client/src/telling.ts', REGISTRY, MINDS], [IDS, 'Boss = {', 'Boss = { New: 99,']),
     ],
     [
       // It would travel with the start.
       'a boss with what it does in the file of its numbers',
-      broken([
-        'packages/shared/src/content/enemies/ember-colossus.ts',
-        '  rooted: true,',
-        '  rooted: true,\n  think() {},',
-      ]),
-      ['shared/src/content/enemies/ember-colossus.ts'],
+      broken(
+        ['shared/src/content/enemies/ember-colossus.ts'],
+        ['packages/shared/src/content/enemies/ember-colossus.ts', '  rooted: true,', '  rooted: true,\n  think() {},'],
+      ),
     ],
     [
       'a boss with its card among those that everybody waits for',
-      broken([
-        `packages/${CARDS}`,
-        '  [EnemyKind.Tick]: tick,',
-        '  [EnemyKind.Tick]: tick,\n  [EnemyKind.NestQueen]: tick,',
-      ]),
-      [CARDS],
+      broken(
+        [CARDS],
+        [`packages/${CARDS}`, '  [EnemyKind.Tick]: tick,', '  [EnemyKind.Tick]: tick,\n  [EnemyKind.NestQueen]: tick,'],
+      ),
     ],
-    ['a shot without its file or its card', broken([IDS, 'Shot = {', 'Shot = { New: 99,']), [CARDS, REGISTRY]],
-    ['an upgrade without its file', broken([IDS, 'Upgrade = {', 'Upgrade = { New: 99,']), [GIFTS, REGISTRY]],
+    ['a shot without its file or its card', broken([CARDS, REGISTRY], [IDS, 'Shot = {', 'Shot = { New: 99,'])],
+    ['an upgrade without its file', broken([GIFTS, REGISTRY], [IDS, 'Upgrade = {', 'Upgrade = { New: 99,'])],
     [
       'a biome without its file, its painter, its card, its place on the map, what its vote says, its flowers at the end or its name in the address',
-      broken([IDS, 'Biome = {', 'Biome = { New: 99,']),
-      [
-        'client/src/art/biomes/index.ts',
-        'client/src/entities/biomes/index.ts',
-        GIFTS,
-        'client/src/growth/ending.ts',
-        'client/src/growth/journey.ts',
-        'client/src/tour.ts',
-        REGISTRY,
-      ],
+      broken(
+        [
+          'client/src/art/biomes/index.ts',
+          'client/src/entities/biomes/index.ts',
+          GIFTS,
+          'client/src/growth/ending.ts',
+          'client/src/growth/journey.ts',
+          'client/src/tour.ts',
+          REGISTRY,
+        ],
+        [IDS, 'Biome = {', 'Biome = { New: 99,'],
+      ),
     ],
     [
       'a biome without what the players are told of it',
-      broken([`packages/${VOLCANO}`, '  rule: ', '  // ']),
-      [VOLCANO],
+      broken([VOLCANO], [`packages/${VOLCANO}`, '  rule: ', '  // ']),
     ],
     [
       'an awakened plant without its crop, its file, what it does or its card',
-      broken([IDS, 'Awakened = {', 'Awakened = { New: 99,']),
-      [CARDS, 'shared/src/content/ids.ts', REGISTRY, MINDS],
+      broken([CARDS, 'shared/src/content/ids.ts', REGISTRY, MINDS], [IDS, 'Awakened = {', 'Awakened = { New: 99,']),
     ],
     [
       'two pieces with the same id, as when two branches take the same one',
       broken(
+        [REGISTRY],
         [IDS, 'Parasite = {', 'Parasite = { New: 0,'],
         [`packages/${REGISTRY}`, TICK_LINE, `${TICK_LINE}  [Parasite.New]: tick,\n`],
       ),
-      [REGISTRY],
     ],
     [
       'a piece in the place of another family',
-      broken([`packages/${REGISTRY}`, '[Parasite.Tick]: tick', '[Parasite.Tick]: awakenedCorn']),
       // Its states are others, so its card does not fit either.
-      ['client/src/entities/enemies/tick.ts', REGISTRY],
+      broken(
+        ['client/src/entities/enemies/tick.ts', REGISTRY],
+        [`packages/${REGISTRY}`, '[Parasite.Tick]: tick', '[Parasite.Tick]: awakenedCorn'],
+      ),
     ],
-  ])('%s', (_, files, expected) => {
-    expect(files()).toEqual(expected);
+  ])('%s', (_, { files, seen }) => {
+    expect(seen()).toEqual(files);
   });
 
   const card = (name: string): string => `client/src/entities/${name}.ts`;
   it.each([
     [
       'a state of an enemy',
-      broken([CHILI, "'walk' |", "'walk' | 'New' |"], [CHILI, 'walk: {},', 'walk: {}, New: {},']),
-      card('enemies/awakened-chili'),
+      broken(
+        [card('enemies/awakened-chili')],
+        [CHILI, "'walk' |", "'walk' | 'New' |"],
+        [CHILI, 'walk: {},', 'walk: {}, New: {},'],
+      ),
     ],
-    ['an event', broken([ENTITIES, 'Ev = {', 'Ev = { New: 99,']), card('events')],
+    ['an event', broken([card('events')], [ENTITIES, 'Ev = {', 'Ev = { New: 99,'])],
     [
       'a stage of the plants',
-      broken(['packages/shared/src/config.ts', 'Stage = {', 'Stage = { New: 99,']),
-      card('card'),
+      broken([card('card')], ['packages/shared/src/config.ts', 'Stage = {', 'Stage = { New: 99,']),
     ],
-    ['what a player does', broken([ENTITIES, 'Deed = {', 'Deed = { New: 99,']), card('player')],
-  ])('%s without saying how it looks and sounds', (_, files, expected) => {
-    expect(files()).toEqual([expected]);
+    ['what a player does', broken([card('player')], [ENTITIES, 'Deed = {', 'Deed = { New: 99,'])],
+  ])('%s without saying how it looks and sounds', (_, { files, seen }) => {
+    expect(seen()).toEqual(files);
   });
 
   const CARDS_WITHOUT: [what: string, card: string, from: string, to: string][] = [
@@ -230,14 +241,14 @@ describe('an id does not compile', () => {
   ];
   it.each(
     CARDS_WITHOUT.map(
-      ([what, name, from, to]) => [what, card(name), broken([`packages/${card(name)}`, from, to])] as const,
+      ([what, name, from, to]) => [what, broken([card(name)], [`packages/${card(name)}`, from, to])] as const,
     ),
-  )('a card without %s', (_, expected, files) => {
-    expect(files()).toEqual([expected]);
+  )('a card without %s', (_, { files, seen }) => {
+    expect(seen()).toEqual(files);
   });
 
-  const asItIs = broken();
+  const asItIs = broken([]);
   it('nothing else: the content as it is compiles', () => {
-    expect(asItIs()).toEqual([]);
+    expect(asItIs.seen()).toEqual([]);
   });
 });

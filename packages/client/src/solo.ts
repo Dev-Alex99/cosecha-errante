@@ -5,8 +5,7 @@ import {
   decodeInput,
   encodeCommand,
   encodeInput,
-  isGameCommand,
-  parseCommand,
+  readGameCommand,
   readSaved,
   type ClientMessage,
   type PlayerInput,
@@ -74,8 +73,8 @@ export class LocalLink implements Link {
   }
   send(m: ClientMessage): void {
     // Through the same check as on the server, so that what works alone also works there.
-    const command = parseCommand(encodeCommand(m));
-    if (command && command !== 'outdated' && isGameCommand(command)) this.host.command(0, command);
+    const command = readGameCommand(JSON.parse(encodeCommand(m)) as Record<string, unknown>);
+    if (command) this.host.command(0, command);
   }
   update(dt: number): void {
     this.acc = Math.min(this.acc + dt, DT * 5);

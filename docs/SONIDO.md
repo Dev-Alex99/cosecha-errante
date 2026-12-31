@@ -14,6 +14,7 @@ Esta guía dice **cómo debe sonar**. Cómo se añade un sonido está en [AGENTS
 | Reina del nido | Una coraza que chasquea, papel que se rasga y una garganta de dos cuerdas que nunca afinan |
 | El Rescoldo | Losas de basalto que cantan al golpearlas, brasas que crujen y un horno que respira |
 | El Hambre Blanca | Hielo que se raja, huesos huecos, viento entre las astas y una garganta que aspira |
+| Anochecer y amanecer | Un soplo frío y los faroles, uno tras otro, cada vez más lejos. Al volver la luz, la bestia canta una nota larga que se abre |
 | Pueblo | Madera contra madera y la lira. La bestia suelta todo el aire al tumbarse |
 | Bestia | Bisontes de Yellowstone, bajados de tono, con contrabajo |
 | Interfaz y momentos | Madera y lira, en la tonalidad de la música |

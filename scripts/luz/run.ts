@@ -3,7 +3,6 @@ import { join, resolve } from 'node:path';
 import {
   BEAST,
   Biome,
-  Crop,
   DASH,
   ENEMIES,
   EnemyKind,
@@ -38,6 +37,7 @@ import {
   type Legibility,
 } from './measure.ts';
 import { takePicture, type Picture } from './picture.ts';
+import { change, asLast, DAYBREAK, NIGHTFALL, PEELED, PUMPKIN, warningAt, turningAt } from './scenes.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 /** At this size a unit of the world takes two whole pixels, and the screen shows 640x360 of them. */
@@ -47,8 +47,10 @@ const FRAME_MS = 33;
 /** Inside the shell. The player walks through it, but takes little of it. */
 const FLOOR: Box = { x: -150, y: -90, width: 350, height: 200 };
 const FILM_FRAMES = 20;
-/** Dusk lasts three seconds. */
+/** Dusk lasts three seconds, and so does dawn. */
 export const DUSK = { moments: 12, every: 250 };
+/** What is seen of a dawn. `waits`: until the light has gone over the first of them. `settles`: until nothing is left of it. */
+const DAWN = { waits: 250, moments: 10, every: 250, settles: 3000 };
 /** Around the team of `juntos`: what the light of one player reaches. */
 const AROUND: Box = { x: -44, y: -40, width: 176, height: 148 };
 
@@ -63,8 +65,12 @@ export interface Results {
     onions: Record<Sight, Legibility>;
     dusk: Record<Sight, Legibility>[];
   };
+  /** The same while the night ends and some of them are left, and a while later, when it is only day. */
+  dawn: { rises: Record<Sight, Legibility>[]; day: Record<Sight, Legibility>[] };
   /** Of the ring of a warning against the floor. */
   warning: { day: Record<Sight, number>; night: Record<Sight, number>; last: Record<Sight, number> };
+  /** The same at its worst, while the light goes over it when the night falls and when it ends. */
+  turning: { falls: Record<Sight, number>; rises: Record<Sight, number> };
   /**
    * Against the floor of the volcano: the line of the lava that is about to come up, and the pool. `mist`: that line with
    * the tears of an onion over it, against the tears alone.
@@ -87,7 +93,18 @@ export interface Results {
   lit: { alone: number; together: number; last: number };
 }
 export type Part = Exclude<keyof Results, 'renderer'>;
-export const PARTS: readonly Part[] = ['legibility', 'warning', 'lava', 'ice', 'lane', 'players', 'shimmer', 'lit'];
+export const PARTS: readonly Part[] = [
+  'legibility',
+  'dawn',
+  'warning',
+  'turning',
+  'lava',
+  'ice',
+  'lane',
+  'players',
+  'shimmer',
+  'lit',
+];
 
 /** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
 export interface Lab {
@@ -102,53 +119,8 @@ export interface Lab {
   spoil?: (dist: string) => void;
 }
 
-const change = (scenario: Scenario, more: (w: World) => void): Scenario => ({
-  ...scenario,
-  setUp(w) {
-    scenario.setUp(w);
-    more(w);
-  },
-});
-
-/** The same night, as the last one. */
-const asLast = (scenario: Scenario): Scenario =>
-  change(scenario, (w) => void Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey }));
-
-/** The enemies of noche-48, still while night falls: from one moment to the next only the light changes. */
-const NIGHTFALL = change(SCENARIOS['noche-48'], (w) => {
-  w.night = false;
-  w.step = () => {
-    w.tick++;
-    w.night = true;
-  };
-});
-
-/** One of each size, away from the lanterns. The pack with its drawings only comes for whoever carries onions. */
-const PEELED: Scenario = {
-  seed: 7,
-  players: 1,
-  setUp(w) {
-    w.setSeeds([Crop.Corn, Crop.Chili, Crop.Onion]);
-    w.start();
-    w.enemies = [];
-    Object.assign(w, { day: 2, night: true, clock: sec(5) });
-    const { hp } = ENEMIES[EnemyKind.Onion];
-    for (const less of [0, 1, 2, 3, 4])
-      w.spawnEnemy(EnemyKind.Onion, less * 60 - 120, 96, true)!.hp = hp * (1 - less / 5);
-  },
-};
-
-const PUMPKIN = { x: 90, y: 30 };
-/** About to land its blow. */
-const warningAt = (night: boolean): Scenario => ({
-  seed: 7,
-  players: 1,
-  setUp(w) {
-    w.start();
-    Object.assign(w, { day: 2, night, clock: sec(5) });
-    w.spawnEnemy(EnemyKind.Pumpkin, PUMPKIN.x, PUMPKIN.y)!.state = 'raise';
-  },
-});
+/** Until the line has gone by, and its colours with it. */
+const CROSSES = { moments: 7, every: 200 };
 
 /** On a bed of the volcano, in its last night, which is when it is called. */
 const POOL = { ...PLOTS[1], rx: LAVA.rx, ry: LAVA.ry };
@@ -331,31 +303,54 @@ class Studio {
   }
 }
 
+/** What its enemies are like while only the light changes. */
+async function through({ picture, server }: Visit, { moments, every } = DUSK): Promise<Record<Sight, Legibility>[]> {
+  const seen: Record<Sight, Legibility>[] = [];
+  for (let i = 0; i < moments; i++) seen.push(legibility(await picture(undefined, every), enemiesOf(server.world)));
+  return seen;
+}
+
 const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
   async legibility(studio) {
     const of = (scenario: Scenario) =>
       studio.visit(scenario, async ({ picture, server }) => legibility(await picture(), enemiesOf(server.world)));
-    const dusk = await studio.visit(NIGHTFALL, async ({ picture, server }) => {
-      const moments: Record<Sight, Legibility>[] = [];
-      for (let i = 0; i < DUSK.moments; i++)
-        moments.push(legibility(await picture(undefined, DUSK.every), enemiesOf(server.world)));
-      return moments;
-    });
     const night = SCENARIOS['noche-48'];
     return {
       night: await of(night),
       last: await of(asLast(night)),
       fight: await of(SCENARIOS['pelea-48']),
       onions: await of(PEELED),
-      dusk,
+      dusk: await studio.visit(NIGHTFALL, (visit) => through(visit)),
     };
   },
+
+  dawn: (studio) =>
+    studio.visit(DAYBREAK, async (visit) => {
+      await visit.picture(undefined, DAWN.waits);
+      const rises = await through(visit, DAWN);
+      await visit.picture(undefined, DAWN.settles);
+      return { rises, day: await through(visit, { moments: 5, every: 500 }) };
+    }),
 
   async warning(studio) {
     const of = async (scenario: Scenario) =>
       edgeContrast(await studio.still(scenario), PUMPKIN.x, PUMPKIN.y, SLAM_RADIUS);
     const [day, night, last] = await Promise.all([warningAt(false), warningAt(true), asLast(warningAt(true))].map(of));
     return { day, night, last };
+  },
+
+  async turning(studio) {
+    const worst = (scenario: Scenario) =>
+      studio.visit(scenario, async ({ picture }) => {
+        const least = { normal: Infinity, protanopia: Infinity, deuteranopia: Infinity, tritanopia: Infinity };
+        for (let i = 0; i < CROSSES.moments; i++) {
+          const now = edgeContrast(await picture(undefined, CROSSES.every), PUMPKIN.x, PUMPKIN.y, SLAM_RADIUS);
+          for (const sight of SIGHT_NAMES) least[sight] = Math.min(least[sight], now[sight]);
+        }
+        return least;
+      });
+    const [falls, rises] = await Promise.all([turningAt(true), turningAt(false)].map(worst));
+    return { falls, rises };
   },
 
   async lava(studio) {

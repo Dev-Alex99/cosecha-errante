@@ -108,6 +108,18 @@ describe('what is measured in a picture', () => {
   });
 });
 
+it('at dawn there are not many more hard to see than later that day, however many those are', () => {
+  const seen = (hard: number) => ({ hard, of: 37, median: 30 });
+  const of = (n: number) => ({ normal: seen(0), protanopia: seen(0), deuteranopia: seen(0), tritanopia: seen(n) });
+  const verdicts = [5, 12].map((day) =>
+    [4, 5].map((more) => judge({ dawn: { rises: [0, day + more, day].map(of), day: [of(day)] } })[0].ok),
+  );
+  expect(verdicts).toEqual([
+    [true, false],
+    [true, false],
+  ]);
+});
+
 /** Changes the text of the game already built. */
 const swap =
   (from: string, to: string) =>
@@ -136,6 +148,7 @@ describe('the night of the game', { timeout: 90_000 }, () => {
   // Each one opens from two to five pages. Three of them in the same test once took 82% of its limit in CI.
   it.each<[string, Part]>([
     ['the warnings stand out for everyone', 'warning'],
+    ['the warnings stand out while the light goes over them', 'turning'],
     ['the floor does not flicker', 'shimmer'],
     ['it stays dark with a whole team', 'lit'],
     ['the lava stands out for everyone, and so does where it will come up', 'lava'],

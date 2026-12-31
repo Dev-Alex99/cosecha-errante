@@ -1,5 +1,6 @@
 import style from '../growth/room.css?inline';
 
+export { Newcomers } from '../render/newcomers.ts';
 export { RoomPage } from '../room.ts';
 
 // Until this arrives the room is a window, so its styles do not make the menu wait.

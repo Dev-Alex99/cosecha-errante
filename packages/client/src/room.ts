@@ -39,6 +39,16 @@ function faceOf(assets: Pick<Assets, 'stamps'>, id: number): Face {
   return face;
 }
 
+/** For whoever does not see the flowers: who has come in and who has gone, and nothing of those who were already there. */
+export function newsOfRoom(before: readonly RosterEntry[], now: readonly RosterEntry[]): string {
+  const without = (all: readonly RosterEntry[], some: readonly RosterEntry[]): string[] =>
+    all.filter(({ id, name }) => !some.some((one) => one.id === id && one.name === name)).map((one) => one.name);
+  return [
+    ...without(before, now).map((name) => `Se ha ido ${name}.`),
+    ...without(now, before).map((name) => `Ha entrado ${name}.`),
+  ].join(' ');
+}
+
 /** What the room says. Alone it has no code, and nobody else comes. */
 export interface Waiting {
   code: string;
@@ -96,8 +106,12 @@ export class RoomPage {
 
   /** With the window already open. */
   show(waiting: Waiting): void {
-    const isNew = this.waiting === null;
+    const before = this.waiting,
+      isNew = before === null;
     this.waiting = waiting;
+    const news = before ? newsOfRoom(before.roster, waiting.roster) : '';
+    // Whoever has just opened it hears the whole of it, and other changes take nothing away.
+    if (isNew || news !== '') $('#lobbyNews').textContent = news;
     this.box.classList.add('grown');
     this.box.classList.toggle('shared', waiting.code !== '');
     if (isNew) for (const one of [this.box, ...this.box.children]) this.watch.observe(one);

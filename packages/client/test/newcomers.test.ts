@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { PlayerView } from '@ce/shared';
-import { CLIMBS, Newcomers } from '../src/render/newcomers.ts';
+import { CLIMBS } from '../src/entities/player.ts';
+import { Newcomers } from '../src/render/newcomers.ts';
 
 const those = (...ids: number[]): PlayerView[] => ids.map((id) => ({ id }) as PlayerView);
 

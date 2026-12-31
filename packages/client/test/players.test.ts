@@ -17,10 +17,10 @@ import { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { Lights } from '../src/render/lights.ts';
 import { createDeed, type FrameData } from '../src/render/moment.ts';
-import { PLAYER_CARDS, bearingOf, deedCard } from '../src/entities/player.ts';
+import { CLIMBS, PLAYER_CARDS, bearingOf, deedCard } from '../src/entities/player.ts';
 import type { BiomeCard } from '../src/entities/biomes/biome.ts';
 import { INK_TINT } from '../src/render/figure.ts';
-import { CLIMBS } from '../src/render/newcomers.ts';
+import { Newcomers } from '../src/render/newcomers.ts';
 import { Players, viewOf } from '../src/render/players.ts';
 import { packedClips } from './packed.ts';
 
@@ -420,6 +420,9 @@ it('en la sala, quien entra viene andando desde el cuello, sin flecha, y para qu
       flip: Math.sign(seen[0].scale.x),
     };
   };
+  // Until the code of that has arrived, they are there at once.
+  expect(draw(4)).toMatchObject({ x: [20], body: 'rest' });
+  players.newcomers = new Newcomers();
   expect(draw(5)).toEqual({ x: [CLIMBS], body: 'walk', flip: -1 });
   const [half] = draw(6).x;
   expect(half).toBeGreaterThan(20);
@@ -428,6 +431,7 @@ it('en la sala, quien entra viene andando desde el cuello, sin flecha, y para qu
   expect(draw(9)).toMatchObject({ x: [20], body: 'rest' });
   Object.assign(scene, { calm: true });
   players = new Players(scene, { cardAt: () => undefined });
+  players.newcomers = new Newcomers();
   expect(draw(10).x).toContain(20);
   expect(draw(10).x).not.toContain(CLIMBS);
 });

@@ -22,7 +22,7 @@ import { Rest } from './rest.ts';
 import { signPlace } from './signs.ts';
 import type { View } from './view.ts';
 import { Walkway } from './walkway.ts';
-import type { Sight } from '../veil.ts';
+import type { Sight } from '../sight.ts';
 
 /** Further than this from where it stops, nothing of it is on any screen. */
 const SEEN = 900;

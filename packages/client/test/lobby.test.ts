@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { RosterEntry } from '@ce/shared';
-import { newsOfRoom } from '../src/lobby.ts';
+import { newsOfRoom } from '../src/room.ts';
 
 const those = (...names: string[]): RosterEntry[] =>
   names.map((name) => ({ id: 'ABCD'.indexOf(name[0]), name, online: true }));

@@ -12,6 +12,7 @@ import { cheerPlace, type Rect } from './framing.ts';
 import type { Scene } from './layers.ts';
 import type { FrameData } from './moment.ts';
 import { OneShots } from './one-shots.ts';
+import type { Newcomers } from './newcomers.ts';
 import { Players } from './players.ts';
 import type { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
@@ -56,6 +57,9 @@ export class Cast {
     this.lying = new OneShots(scene, scene.layers.emit);
   }
 
+  addNewcomers(them: Newcomers): void {
+    this.players.newcomers = them;
+  }
   addWorks(works: Works): void {
     this.works = works;
     works.dimmed = this.dimmed;

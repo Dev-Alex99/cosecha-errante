@@ -1,7 +1,6 @@
 import type { PlayerView } from '@ce/shared';
+import { CLIMBS } from '../entities/player.ts';
 
-/** Where whoever comes into a room climbs on: over the neck of the beast, from where its road goes to the heart. */
-export const CLIMBS = 268;
 /** Units per second. They come running. */
 const PACE = 140;
 

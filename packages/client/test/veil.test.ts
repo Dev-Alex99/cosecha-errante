@@ -11,7 +11,8 @@ import {
   type PlayerView,
   type ShotView,
 } from '@ce/shared';
-import { Veil, isBusy, type Scenery } from '../src/veil.ts';
+import type { Scenery } from '../src/sight.ts';
+import { Veil, isBusy } from '../src/veil.ts';
 
 const FAR = 5000;
 /** Nothing near the middle but what is put there: the plots are where they always are. */

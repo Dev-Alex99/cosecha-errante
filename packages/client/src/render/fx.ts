@@ -14,6 +14,8 @@ interface Particle {
   from: number;
   to: number;
   alpha: number;
+  /** It does not fade, because something takes its place where it ends. */
+  whole: boolean;
   /** See `Fx.guess`. */
   guess: number;
 }
@@ -74,7 +76,20 @@ export class Fx {
     s.tint = o.tint ?? 0xffffff;
     s.rotation = 0;
     const { guess } = this;
-    const p: Particle = { s, vx: 0, vy: 0, g: 0, max: o.life ?? 0.4, from: 1, to: 1, alpha: 1, life: 0.4, guess, ...o };
+    const p: Particle = {
+      s,
+      vx: 0,
+      vy: 0,
+      g: 0,
+      max: o.life ?? 0.4,
+      from: 1,
+      to: 1,
+      alpha: 1,
+      whole: false,
+      life: 0.4,
+      guess,
+      ...o,
+    };
     s.scale.set(p.from);
     s.alpha = p.alpha;
     this.particles.push(p);
@@ -126,7 +141,7 @@ export class Fx {
       p.s.y += p.vy * dt;
       const k = p.life / p.max;
       p.s.scale.set(lerp(p.to, p.from, k));
-      p.s.alpha = p.alpha * Math.min(1, k * 2);
+      p.s.alpha = p.whole ? p.alpha : p.alpha * Math.min(1, k * 2);
     }
   }
 }

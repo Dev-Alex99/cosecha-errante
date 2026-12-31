@@ -11,6 +11,8 @@ export const heart: { clips: Readonly<Record<'beat' | 'weak' | 'race', Clip>>; l
 
 /** From the middle of the shell to where the heart took root. */
 export const HEART = 11;
+/** How far down it stands: it covers whoever is higher. */
+export const HEART_DEPTH = 4;
 
 /** From its neck, where what it wears on its head is held: see the clips `head` of the biomes. */
 export const HAT = { x: 46, y: 54 } as const;

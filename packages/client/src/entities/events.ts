@@ -30,14 +30,14 @@ const EXTRA = [
 ];
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
-/** Each one leaps from the remains of a boss to where it will be on the floor, and is almost there when that is seen. */
-const LEAP = { seconds: (SPOILS.flies / TICK_RATE) * 1.25, from: 18, g: 520 };
+/** Each one leaps from the remains of a boss to where it is drawn on the floor, `feet` under its place, right after. */
+const LEAP = { seconds: SPOILS.flies / TICK_RATE, from: 18, feet: 3, g: 900 };
 const SPOILED: readonly Act[] = Array.from({ length: SPOILS.slots }, (_, slot) => ({
   show(fx, x, y, crop) {
-    const { seconds, from, g } = LEAP,
+    const { seconds, from, feet, g } = LEAP,
       to = spoilAt({ x, y }, slot);
-    const vy = (to.y - y + from) / seconds - (g * seconds) / 2;
-    fx.add(fruit(crop), x, y - from, { vx: (to.x - x) / seconds, vy, g, life: seconds });
+    const vy = (to.y + feet - y + from) / seconds - (g * seconds) / 2;
+    fx.add(fruit(crop), x, y - from, { vx: (to.x - x) / seconds, vy, g, life: seconds, whole: true });
     if (slot === 0) fx.flash(x, y, SPOILS_FLASH);
   },
   clip: slot === 0 ? 'bounty.bloom' : null,

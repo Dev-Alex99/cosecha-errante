@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Crop, EMBER, EnemyKind, Ev, HUNGER, MOUTH, SPOILS, spoilAt, type GameEvent } from '@ce/shared';
+import { Crop, EMBER, EnemyKind, Ev, HUNGER, MOUTH, SPOILS, TICK_RATE, spoilAt, type GameEvent } from '@ce/shared';
 import { clipFor, soundOf } from '../src/entities/card.ts';
 import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
 import { hungerSlam } from '../src/entities/enemies/white-hunger.ts';
@@ -125,12 +125,14 @@ it('lo que deja un jefe vuela de sus restos a donde va a quedar, y se anuncia un
     sounds.push(card.sound);
     const fx = {
       flash: () => flashes++,
-      add(clip: string, x: number, y: number, p: { vx: number; vy: number; g: number; life: number }) {
+      add(clip: string, x: number, y: number, p: { vx: number; vy: number; g: number; life: number; whole: boolean }) {
         const to = spoilAt({ x: 10, y: 20 }, target);
         expect(clip).toBe(CROP_CARDS[Crop.Chili].pickup.lie.clip);
         expect(p.vy).toBeLessThan(0);
         expect(x + p.vx * p.life).toBeCloseTo(to.x);
-        expect(y + p.vy * p.life + (p.g * p.life ** 2) / 2).toBeCloseTo(to.y);
+        expect(y + p.vy * p.life + (p.g * p.life ** 2) / 2).toBeCloseTo(to.y + 3);
+        // When it gets there, it is on the floor.
+        expect(p).toMatchObject({ life: SPOILS.flies / TICK_RATE, whole: true });
       },
     };
     card.show?.(fx as never, 10, 20, Crop.Chili);

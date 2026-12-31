@@ -97,3 +97,8 @@ export const WORKSHOP_RAISED = [
   ],
   ['', '', '', '', '', '', '', '......##', '......##', '......##', '...###', '...##..##', '...##..##', ''],
 ] as const satisfies Maps;
+
+/** And of the seedhouse. */
+export const SEEDHOUSE_RAISED = [
+  ['', '', '', '', '', '', '', '', '...####', '..######', '..######', '..######', '..######', ''],
+] as const satisfies Maps;

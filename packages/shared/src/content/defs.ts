@@ -219,6 +219,8 @@ export interface BuildingDef {
     needs: Readonly<Partial<Record<CropKind, number>>>;
     /** What each statistic of the shell gets on top of what it had. */
     adds: Partial<ShellStats>;
+    /** The crops that a team can choose to carry from then on, besides the usual ones. */
+    opens?: readonly CropKind[];
   }[];
 }
 

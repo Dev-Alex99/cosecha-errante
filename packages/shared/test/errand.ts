@@ -13,7 +13,9 @@ import {
   wanted,
   worksOf,
   type BuildingId,
+  USUAL_SEEDS,
   type CropKind,
+  type Seeds,
   type Village,
   type World,
 } from '../src/index.ts';
@@ -44,13 +46,17 @@ function spare(w: World): number {
   return units + ripens - eats / each - w.shell().barn;
 }
 
-/** Which one they work on: of those that can still be raised, the one with fewest levels, and of those the granary. */
-export function nextWork(village: Village): BuildingId {
+/**
+ * Which one they work on: of those that they can still take something to, the one with fewest levels, and of those the
+ * granary.
+ */
+export function nextWork(village: Village, seeds: Seeds = USUAL_SEEDS): BuildingId {
   let best: BuildingId = Building.Granary,
     fewest = Infinity;
   for (const id of Object.values(Building)) {
     const { level } = worksOf(village, id);
     if (level >= BUILDINGS[id].levels.length || level >= fewest) continue;
+    if (!seeds.some((crop) => wanted(village, id, crop))) continue;
     best = id;
     fewest = level;
   }
@@ -75,7 +81,7 @@ const PARCEL = 3;
 /** One of the team goes to the village, when there is enough to make it worth it, and hands over all there is to spare. */
 export class Errand {
   static door(w: World): { x: number; y: number } {
-    return BUILDINGS[nextWork(w.village)].at;
+    return BUILDINGS[nextWork(w.village, w.seeds)].at;
   }
 
   private isOn = false;
@@ -83,7 +89,7 @@ export class Errand {
   /** What whoever plays takes there now, or null if they do not go. `isClosest`: nobody else is closer to the door. */
   takes(w: World, village: Policy['village'], isClosest: boolean): CropKind | null {
     if (w.leg !== Leg.Village || village === 'never') return null;
-    const id = nextWork(w.village),
+    const id = nextWork(w.village, w.seeds),
       crop = parcel(w, id),
       extra = village === 'all' ? sum(w.stock) : spare(w);
     if (crop === null || extra < 1) this.isOn = false;

@@ -3,7 +3,7 @@ import type { ClipName } from '../art/atlas.ts';
 import { RAMPS, colour } from '../art/palette.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
-import { GRANARY_RAISED, LOOKOUT_RAISED, WORKSHOP_RAISED } from './raised.ts';
+import { GRANARY_RAISED, LOOKOUT_RAISED, SEEDHOUSE_RAISED, WORKSHOP_RAISED } from './raised.ts';
 import { lantern } from './land.ts';
 import type { Maps } from './raised.ts';
 
@@ -45,7 +45,14 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
     light: { radius: 84, color: 0xffcd80, night: 0.9, halo: 0, up: 6 },
     sign: { clip: play('sign.granary'), at: { x: 530, y: 34 } },
   },
-  [Building.Seedhouse]: ruin('seedhouse', foot(Building.Seedhouse, 14), { x: 582, y: 162 }),
+  [Building.Seedhouse]: {
+    at: foot(Building.Seedhouse, 14),
+    stages: [play('seedhouse.ruin'), play('seedhouse.first')],
+    raised: SEEDHOUSE_RAISED,
+    // Green, through the glass.
+    light: { radius: 92, color: 0xd8f0a0, night: 0.9, halo: 0, up: 14 },
+    sign: { clip: play('sign.seedhouse'), at: { x: 582, y: 162 } },
+  },
   [Building.Workshop]: {
     at: foot(Building.Workshop, 12),
     stages: [play('workshop.ruin'), play('workshop.first'), play('workshop.second')],

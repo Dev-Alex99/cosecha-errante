@@ -270,10 +270,15 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     const page = await door.open('gone');
     let menus = 0;
     page.on('request', (request) => void (menus += Number(request.isNavigationRequest())));
+    // Why each file did not come, in case it says something else.
+    const warned: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warn') warned.push(message.text());
+    });
     await opens(page);
     await page.click('#create');
     await page.waitForFunction(() => document.querySelector('#error')?.textContent !== '', { timeout: 60_000 });
-    expect((await door.menu()).error).toBe('Hay una versión nueva del juego. Recarga la página.');
+    expect((await door.menu()).error, warned.join('\n')).toBe('Hay una versión nueva del juego. Recarga la página.');
     expect(menus).toBe(1);
   });
 

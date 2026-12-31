@@ -348,6 +348,7 @@ it('la música sigue a la partida, y el final suena una vez', () => {
     for (let i = 0; i < 2; i++) sounds.update({ a: b, b, t: 1 }, 0);
   };
   look({ night: false });
+  w.tick += sec(SUNRISE.from) + 1;
   look({ night: true });
   look({ phase: Phase.Won });
   // It comes with the sun, a moment after.

@@ -31,6 +31,11 @@ describe('el final de una planta', () => {
   });
 });
 
+it('el golpe de la Reina no es el de una calabaza', () => {
+  const slam = (a: number): unknown => cardOf({ type: Ev.Slam, x: 0, y: 0, a, target: 0 }).sound;
+  expect([slam(0), slam(1)]).toEqual(['slam', 'queenSlam']);
+});
+
 it('la piedra que rebota en un nido se ve y suena distinta de lo que le hace daño', () => {
   const hit = (a: number): string[] => {
     const act = cardOf({ type: Ev.Hit, x: 0, y: 0, a, target: EnemyKind.Nest });

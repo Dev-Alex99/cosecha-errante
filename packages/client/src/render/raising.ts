@@ -93,6 +93,7 @@ export class Raising {
   draw(dt: number, level: number, part: number, x: number, y: number, stance: Stance, anew: boolean): boolean {
     const { assets, time } = this.scene;
     const jumps = anew || level < this.level || level > this.level + 1;
+    // From here on, `level` is at most the one that follows.
     if (jumps) this.settle(level);
     const now = assets.clip(this.stages[this.level].clip),
       next = this.level + 1 < this.stages.length ? assets.clip(this.stages[this.level + 1].clip) : null;
@@ -104,12 +105,12 @@ export class Raising {
       if (isDone && !this.ends)
         this.every = Math.max(CLOSE, (FALLS.finale - FALLS.seconds) / Math.max(1, goal - this.loose - 1));
       this.wait -= dt;
-      while (this.loose < goal && this.wait <= 0 && this.loose - this.landed < FLYING) {
+      while (this.loose < goal && this.wait <= 0) {
         // Between two frames too: otherwise they would all come late.
         this.since[this.loose++] = time + this.wait;
         this.wait += this.every || FALLS.every;
       }
-      if (this.loose === goal) this.wait = Math.max(0, this.wait);
+      this.wait = Math.max(0, this.wait);
       while (this.landed < this.loose && time - this.since[this.landed] >= FALLS.seconds) {
         const { x: dx, y: dy } = this.pieces[this.landed++];
         this.card.lands(this.scene.fx, x + dx, y + dy, this.ends);
@@ -125,7 +126,7 @@ export class Raising {
     this.top = topOf(assets.clip(this.stages[this.level].clip));
     pose(assets, this.figure, this.stages[this.level], x, y, stance);
     this.figure.depth = y;
-    return isDone && !jumps;
+    return isDone;
   }
 
   private settle(level: number): void {

@@ -11,9 +11,15 @@ import { Layers, type Scene } from '../src/render/layers.ts';
 import { Village, partOf } from '../src/render/village.ts';
 import { packedClips } from './packed.ts';
 
-const heard: string[] = [];
-vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => heard.push(cue) }));
-beforeEach(() => void (heard.length = 0));
+const heard: string[] = [],
+  places: (Place | undefined)[] = [];
+vi.mock('../src/sound/audio.ts', () => ({
+  play(cue: string, at?: Place) {
+    heard.push(cue);
+    places.push(at);
+  },
+}));
+beforeEach(() => void (heard.length = places.length = 0));
 
 const { Granary } = Building;
 const having = (level: number, given: number[] = [], relic = false): Rebuilt => ({
@@ -21,17 +27,24 @@ const having = (level: number, given: number[] = [], relic = false): Rebuilt => 
   works: { [Granary]: { level, given, relic } },
 });
 const DT = 1 / 60;
+/** How much the screen shakes when a building is finished: more than with any of its pieces. */
+const DONE = 2.5;
 const { at: DOOR } = BUILDING_CARDS[Granary];
 
 function open() {
   const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
   const layers = new Layers();
   const lights: Place[] = [],
-    puffs: Place[] = [];
+    puffs: Place[] = [],
+    jolts: number[] = [];
   const scene = {
     assets: { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name)! },
     lights: { add: (x: number, y: number) => void lights.push({ x, y }), dark: 0 },
-    fx: { puff: (x: number, y: number) => void puffs.push({ x, y }), jolt() {}, flash() {} },
+    fx: {
+      puff: (x: number, y: number) => void puffs.push({ x, y }),
+      jolt: (by: number) => void jolts.push(by),
+      flash() {},
+    },
     layers,
     time: 0,
   };
@@ -48,14 +61,15 @@ function open() {
     lights,
     /** Where some dust has been raised. */
     puffs,
+    jolts,
     seen,
     layers,
     /** For that long. The first frame of all is that of whoever has just come. */
-    play(rebuilt: Rebuilt | null, seconds: number, ends = false): void {
+    play(rebuilt: Rebuilt | null, seconds: number, ends = false, lies = 1): void {
       for (let left = Math.round(seconds / DT); left > 0; left--) {
         lights.length = 0;
         scene.time += DT;
-        Object.assign(village.rest, { lies: 1, leaves: ends });
+        Object.assign(village.rest, { lies, leaves: ends });
         village.draw(DT, rebuilt, 0, false);
       }
     },
@@ -178,6 +192,65 @@ describe('una obra que se levanta', () => {
     expect(heights).toEqual(heights.toSorted((a, b) => b - a));
   });
 
+  it('cada pieza suena donde cae, que es de donde sale su polvo', () => {
+    const s = open();
+    s.play(RUINS, DT);
+    s.play(having(0, [3]), 3);
+    const planks = places.filter((_, i) => heard[i] === 'plank'),
+      dust = s.puffs.filter((at) => planks.some((one) => one!.x === at.x && Math.abs(one!.y - at.y) < 6));
+    expect(planks.length).toBeGreaterThan(2);
+    expect(dust).toHaveLength(planks.length);
+    expect(new Set(planks.map((at) => `${at!.x},${at!.y}`)).size).toBe(planks.length);
+  });
+
+  it('mientras se levanta tiene su sombra, y lo que falta está por encima de lo más alto', () => {
+    const s = open();
+    const boards = (): number[] => s.layers.signs.children.filter((one) => one.visible).map(({ y }) => y);
+    s.play(RUINS, DT);
+    const shadows = s.layers.shadows.children.filter((one) => one.visible).length,
+      low = boards()[0];
+    s.play(having(0, [1]), DT);
+    expect(s.layers.shadows.children.filter((one) => one.visible)).toHaveLength(shadows);
+    const roof = Math.min(...s.pieces().map((one) => DOOR.y - one.anchor.y * one.height));
+    expect(boards()[0]).toBeLessThan(roof);
+    expect(boards()[0]).toBeLessThanOrEqual(low);
+  });
+
+  it('sus dibujos se cortan una vez, la luz de un cuadro no se queda en el siguiente y al irse no dejan nada', () => {
+    const s = open();
+    s.play(having(1, [6]), DT);
+    const cuts = s.pieces().map(({ texture }) => texture);
+    for (const one of s.pieces()) one.tint = 0x123456;
+    s.play(having(1, [6]), DT);
+    expect(s.pieces().map(({ texture }) => texture)).toEqual(cuts);
+    expect(s.pieces().every((one, i) => one.texture === cuts[i] && one.tint === 0xffffff)).toBe(true);
+    s.play(null, DT);
+    expect(cuts.every(({ destroyed }) => destroyed)).toBe(true);
+  });
+
+  it('dos niveles de una vez no se levantan: nadie ha visto lo que hubo en medio', () => {
+    const s = open();
+    s.play(RUINS, DT);
+    s.play(having(2), DT);
+    expect(s.seen('granary.second')).toHaveLength(1);
+    expect(s.pieces()).toEqual([]);
+  });
+
+  it('mientras cae lo último ya no pide nada, y al quedar entera lo celebra una vez', () => {
+    const s = open();
+    const asks = (): number => s.layers.signs.children.filter((one) => one.visible).length;
+    s.play(having(0, [3, 2, 1]), DT);
+    expect(asks()).toBeGreaterThan(0);
+    s.play(having(1), DT);
+    expect(asks()).toBe(0);
+    s.play(having(1), FALLS.finale * 0.8);
+    expect(s.jolts).not.toContain(DONE);
+    s.play(having(1), FALLS.finale);
+    expect(s.jolts.filter((one) => one === DONE)).toHaveLength(1);
+    // What the next level needs.
+    expect(asks()).toBeGreaterThan(0);
+  });
+
   it('quien llega después la encuentra como está', () => {
     const s = open();
     s.play(having(1, [6]), DT);
@@ -187,6 +260,13 @@ describe('una obra que se levanta', () => {
     expect(s.pieces()).toEqual([]);
     s.play(having(3), DT);
     expect(s.seen('granary.third')).toHaveLength(1);
+    // All green, and nobody has just given anything.
+    const later = open();
+    later.play(having(1, [6]), DT);
+    const [{ alpha }] = later.seen('village.green');
+    later.play(having(1, [6]), 5);
+    expect(later.seen('village.green')[0].alpha).toBe(alpha);
+    expect(later.seen('neighbour.masonWork')).toEqual([]);
   });
 });
 
@@ -347,6 +427,30 @@ describe('lo que vuelve al pueblo', () => {
     expect(there()).toBe(1);
     s.play(having(2), 1);
     expect(there()).toBe(1);
+  });
+
+  it('de día los faroles están apagados, y al irse no queda nada de todo el pueblo', () => {
+    const s = open();
+    const lit = (): number => s.seen('gate.lit').length;
+    s.play(having(1), DT);
+    expect([lit(), s.seen('gate.out').length]).toEqual([0, 2]);
+    s.scene.lights.dark = 0.5;
+    s.play(having(1), DT);
+    expect([lit(), s.seen('gate.out').length]).toEqual([2, 0]);
+    s.play(RUINS, DT);
+    s.play(having(1), DT);
+    s.play(null, DT);
+    const { land, bodies, shadows, signs } = s.layers;
+    for (const { children } of [land, bodies, shadows, signs])
+      expect(children.filter((one) => one instanceof Sprite && one.visible)).toEqual([]);
+  });
+
+  it('la pasarela solo está mientras la bestia se tumba allí', () => {
+    const s = open();
+    s.play(RUINS, WALKWAY.seconds + 1);
+    const laid = s.layers.land.children.filter((one) => one.visible).length;
+    s.play(RUINS, WALKWAY.seconds + 1, true, 0);
+    expect(s.layers.land.children.filter((one) => one.visible).length).toBeLessThan(laid);
   });
 
   it('al caer la tarde se encienden los faroles y las ventanas de lo que ya está en pie', () => {

@@ -49,7 +49,14 @@ function returning(biome: BiomeId, isReady?: (biome: BiomeId) => boolean) {
     const s = { tick: 0, players: [], leg, phase: Phase.Playing };
     for (let i = 0; i < seconds * TICK_RATE; i++) {
       scene.time += 1 / TICK_RATE;
-      scenery.draw(1 / TICK_RATE, { biome, a: s, b: s, t: 1 } as unknown as FrameData, 0, unseen, FRAME, Infinity);
+      scenery.draw(
+        1 / TICK_RATE,
+        { biome, a: s, b: s, t: 1, comes: [] } as unknown as FrameData,
+        0,
+        unseen,
+        FRAME,
+        Infinity,
+      );
     }
   };
   return { scene, surfaces, asked, petals, go };

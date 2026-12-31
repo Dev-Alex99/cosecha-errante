@@ -14,6 +14,9 @@ export const dayOfStretch = ({ day, since }: Pick<World, 'day' | 'since'>): numb
 /** Whether it is the day of the village, also while the beast is on its way there. */
 export const isStop = ({ leg }: Pick<World, 'leg'>): boolean => leg === Leg.Descent || leg === Leg.Village;
 
+/** Whether there is time to look at something else: at the village, or by day on the way. */
+export const isQuiet = (s: Pick<World, 'leg' | 'night'>): boolean => isStop(s) || (s.leg === Leg.Road && !s.night);
+
 /** Won or lost: only another journey goes on from here. */
 export const isOver = ({ phase }: Pick<World, 'phase'>): boolean => phase === Phase.Won || phase === Phase.Lost;
 

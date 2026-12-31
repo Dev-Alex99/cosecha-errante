@@ -14,6 +14,12 @@ export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>): string | null {
   return (boss && ENEMY_CARDS[boss.kind].words?.tips[boss.state]) ?? null;
 }
 
+/** Whether later it is of no use. */
+function isForNow(s: Pick<Snapshot, 'enemies'>): boolean {
+  const boss = bossOf(s);
+  return boss !== null && ENEMY_CARDS[boss.kind].words?.now?.[boss.state] === true;
+}
+
 /** A cut in the network shorter than this is not somebody leaving. What is said of the boss at that moment also goes first. */
 const GONE = sec(1);
 
@@ -66,7 +72,7 @@ export class Facing {
     // Asked for as long as it does that: the news of its arrival are longer than what it takes to climb.
     const tip = bossTip(s),
       fewer = this.fewer.see(s);
-    if (tip) hud.tip(tip, BOSS_TIP);
+    if (tip) hud.tip(tip, BOSS_TIP, isForNow(s));
     if (fewer && hud.advise(fewer, 3)) this.fewer.said();
   }
 }

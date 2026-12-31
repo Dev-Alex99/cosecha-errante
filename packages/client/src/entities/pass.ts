@@ -23,10 +23,10 @@ export const DAWN_LASTS = 7000;
 /** Seconds from when everybody wakes up in another land until it is told which one it is. */
 export const NEXT = 1.5;
 /**
- * What is said, for how many seconds, what grows over it in the largest letters, and whether the map of the journey comes
- * out when that goes away.
+ * What is said, for how many seconds, what grows over it in the largest letters, whether the map of the journey comes out
+ * when that goes away, and whether it warns of a danger, which nothing that is good to know takes the place of.
  */
-export type News = readonly [text: string, seconds?: number, word?: string, map?: boolean];
+export type News = readonly [text: string, seconds?: number, word?: string, map?: boolean, danger?: boolean];
 /** At the village: when the beast lies down there, and to whoever comes in later or goes on with a journey of another day. */
 export const RESTS_NEWS: News = [
   'La bestia descansa hasta el anochecer: entrega cosecha para reconstruirlo',

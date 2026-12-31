@@ -126,6 +126,8 @@ export interface BossWords<State extends PropertyKey = string> {
   quiet?: number;
   /** What is good to know the first time that it does each thing. */
   tips: Readonly<Partial<Record<State, string>>>;
+  /** Which of those are of use only while it does that: they do not wait for the usual news to go away. */
+  now?: Readonly<Partial<Record<State, true>>>;
 }
 
 /** What the part of the code of a boss, or of a crop that not everybody carries, brings of them. See `addCards`. */

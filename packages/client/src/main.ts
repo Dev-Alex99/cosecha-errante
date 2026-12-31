@@ -322,13 +322,12 @@ let last = performance.now(),
 function loop(now: number): void {
   // First of all: whatever fails in a frame costs that one, and is told, but the game goes on.
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // The first one can say an hour from before all this was loaded.
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   if (session?.game) session.game.frame(dt);
-  else {
-    view.render(dt, null);
-    fitMenu();
-  }
+  else view.render(dt, null);
+  fitMenu();
   growAll(dt);
   frames++;
   if (showsFps && now - since >= 1000) {

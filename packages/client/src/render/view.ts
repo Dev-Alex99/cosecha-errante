@@ -23,6 +23,7 @@ import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
 import type { Behind } from './behind.ts';
 import { Lanterns } from './lanterns.ts';
+import { Descent } from './descent.ts';
 import { gameScale, gaze, lastSeen, MENU_MIDDLE, menuCenter, menuScale, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
@@ -48,6 +49,10 @@ export class View {
   private near = 3;
   private outing: Outing | null = null;
   private hidden = 0;
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly descent = new Descent(this.calm);
+  /** Whether there was already a room, and not only the menu. */
+  private waited = false;
   private readonly gazes = { x: 0, y: 0 };
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
@@ -58,7 +63,6 @@ export class View {
   private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
   /** The part of the world on the screen. The same object every time. */
   private readonly frame = { x: -160, y: 0, width: 0, height: 0 };
-  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly root = new Container();
   private readonly layers = new Layers();
   scene!: Scene;
@@ -199,8 +203,9 @@ export class View {
   }
 
   /** `away`: how far the camera is, from 0 to 1. */
-  private zoom(away: number): void {
-    const { near, outing } = this;
+  private zoom(dt: number, away: number): void {
+    const { outing } = this,
+      near = this.descent.step(dt, this.near);
     const far = outing?.scale(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)) ?? near;
     this.scale = near * (far / near) ** away;
     this.root.scale.set(this.scale);
@@ -228,14 +233,19 @@ export class View {
     scene.time += dt;
     scene.frame++;
     const isFar = this.isFar(f);
+    if (scene.frame > 1 && isFar !== this.shown.inMenu) this.descent.begin(this.scale, this.frame, this.waited);
+    this.waited = f !== null;
     this.fit(isFar);
     const { stops, comes, isNew } = this.beast;
     const goesOn = f !== null && (this.scenery.crosses || stops || isNew);
     const away = this.outing?.step(dt, goesOn, this.seesAFall(), comes) ?? 0;
-    this.zoom(isFar ? 0 : away);
+    this.zoom(dt, isFar ? 0 : away);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
-    this.moveCamera(dt, f, w, h, away);
+    // Where it is going to stay is measured there, and not from where it goes by.
+    const down = this.scale / this.near;
+    this.moveCamera(dt, f, away > 0 ? w : w * down, away > 0 ? h : h * down, away);
+    this.place(w, h);
     const { dawns, village } = this.beast;
     const sky = skyOf(f?.b ?? null, this.scenery.last, dawns) ?? village?.rest.sky ?? this.scenery.sky;
     // The last dawn but one is a false one, and it is still night.
@@ -244,7 +254,7 @@ export class View {
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);
     surround(f && this.scenery.ambienceAt(f.x));
-    this.hide(this.scenery.dark);
+    this.hide(Math.max(this.scenery.dark, this.descent.dark));
     if (this.scenery.begins) {
       // At a pass, it calls when it sets off: see StateSounds.
       if (!this.scenery.isOpening) {
@@ -279,6 +289,11 @@ export class View {
     this.layers.crowd.sort();
     this.layers.low.sort();
     this.app.render();
+  }
+
+  /** Whether the camera is still on its way from the menu to whoever plays, or back. Nobody is to be told anything yet. */
+  get travels(): boolean {
+    return this.descent.goes;
   }
 
   private hide(dark: number): void {
@@ -324,9 +339,13 @@ export class View {
     }
     // While everybody slept, the village was left behind.
     const k = this.beast.wakes ? 1 : 1 - Math.exp(-dt * follows);
-    this.frame.x += (tx - this.frame.x) * k;
-    this.frame.y += (ty - this.frame.y) * k;
+    this.descent.move(this.frame, tx, ty, k);
     fx.shake = Math.max(0, fx.shake - dt * 22);
+  }
+
+  /** The world, with the camera in the middle of the screen. */
+  private place(w: number, h: number): void {
+    const { fx } = this.scene;
     const sx = this.calm ? 0 : rnd(-1, 1) * fx.shake,
       sy = this.calm ? 0 : rnd(-1, 1) * fx.shake;
     this.layers.world.position.set(this.snap(w / 2 - this.frame.x + sx), this.snap(h / 2 - this.frame.y + sy));

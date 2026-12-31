@@ -1,4 +1,5 @@
 import { HEART } from './entities/beast.ts';
+import { soon } from './growth/living.ts';
 import { MenuRoots, type Room, type Spot } from './growth/menu.ts';
 import { $, mark } from './page.ts';
 import { MENU_MIDDLE, menuCenter, menuScale } from './render/framing.ts';
@@ -45,7 +46,9 @@ export function measure({ box, name, over, hangs, written }: Page): Room {
     scale = menuScale(innerWidth, innerHeight),
     middle = menuCenter(innerWidth / scale);
   const farthest = Math.max(...Array.from(written, (one) => one.getBoundingClientRect().right));
-  const spot = (left: number, top: number): Spot => ({ x: left / px, y: top / px });
+  // Where something is that still moves has some noise at its end, and it would be another page each time.
+  const exact = (n: number): number => Math.round((n / px) * 1024) / 1024;
+  const spot = (left: number, top: number): Spot => ({ x: exact(left), y: exact(top) });
   return {
     width: from.width / px,
     height: box.scrollHeight / px,
@@ -58,8 +61,8 @@ export function measure({ box, name, over, hangs, written }: Page): Room {
       words: name.words,
     },
     edge: spot(EDGE * unit, over(unit)),
-    clear: (farthest - from.left) / px,
-    shade: Math.max(SHADE * unit, (farthest - from.left) / DEEP) / px,
+    clear: exact(farthest - from.left),
+    shade: exact(Math.max(SHADE * unit, (farthest - from.left) / DEEP)),
     buds: hangs.map((one) => {
       const { left, height } = one.getBoundingClientRect();
       return spot(left - from.left - BUD * unit, topIn(box, one) + height * 0.55);
@@ -69,7 +72,7 @@ export function measure({ box, name, over, hangs, written }: Page): Room {
 
 /**
  * The menu, on what grows out of the beast. Returns what looks in every frame whether it still fits: the window, its
- * zoom, what there is to choose or the notice over it may have changed.
+ * zoom, what there is to choose or the notice over it may have changed. When a game takes its place, it goes back.
  */
 export function setUpMenu(): () => void {
   const menu = $('#menu'),
@@ -89,6 +92,11 @@ export function setUpMenu(): () => void {
   for (const type of ['pointerover', 'focusin']) menu.addEventListener(type, choose);
 
   return () => {
+    if (menu.hidden) {
+      if (fitted !== '') roots.leave();
+      fitted = '';
+      return;
+    }
     const hangs = things();
     const fits = `${innerWidth} ${innerHeight} ${hangs.length} ${$('#needsMouse').hidden}`;
     if (fits === fitted) return;
@@ -104,6 +112,6 @@ export function setUpMenu(): () => void {
       written: menu.querySelectorAll(WRITTEN),
     });
     menu.classList.toggle('carved', roots.grow(room, again));
-    open();
+    soon(open);
   };
 }

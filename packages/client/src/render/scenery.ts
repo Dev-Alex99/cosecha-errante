@@ -1,9 +1,10 @@
 import { Container, type Sprite, type Texture, type TilingSprite } from 'pixi.js';
-import { Leg, TICK_RATE } from '@ce/shared';
+import { Biome, Leg, TICK_RATE } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W } from '../art/land.ts';
 import type { BiomeCard } from '../entities/biomes/biome.ts';
 import { FOREST } from '../entities/land.ts';
 import { LAST_SKY, MEADOW, type LastSky, type Sky } from '../entities/sky.ts';
+import { Arrival } from './arrival.ts';
 import type { Grounds, Lands } from './lands.ts';
 import { addSprite, type Scene } from './layers.ts';
 import type { Ambience } from '../sound/airs.ts';
@@ -26,6 +27,8 @@ export class Scenery {
   readonly last: LastSky = { falls: { ...LAST_SKY.falls }, ends: { ...LAST_SKY.ends } };
   /** The beast has begun to go into another biome in this frame. */
   begins = false;
+  /** From the opening of the page: the menu does not wait for the biomes, and the beast is not seen without them. */
+  readonly arrival = new Arrival();
   /** The biomes. Null until their code arrives. */
   lands: Lands | null = null;
   readonly grounds: Grounds = {
@@ -73,9 +76,9 @@ export class Scenery {
     return this.lands?.crossing.opens ?? false;
   }
 
-  /** How much of the screen is hidden while the game that somebody enters gets to its land, from 0 to 1. */
+  /** How much of the screen is hidden while the beast gets to its land, from 0 to 1. */
   get dark(): number {
-    return this.lands?.arrival.dark ?? 0;
+    return this.arrival.dark;
   }
 
   /** The border between two of them is somewhere near. */
@@ -124,10 +127,12 @@ export class Scenery {
    * land until the pass.
    */
   draw(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number): void {
-    const { lands } = this;
+    const { lands, arrival } = this;
     this.scroll += gone;
     this.grow(f);
     this.begins = lands?.walk(dt, f, gone, unseen, frame, far, this.forest) ?? false;
+    // Any of them, which is not there yet.
+    if (!lands) arrival.step(this.scene.time, f === null, null, Biome.Forest, false);
     lands?.shade(this.sky, this.last);
     this.bare.visible = !lands || lands.crossing.behind === null;
     this.meadow.draw(lands?.crossing, gone, frame.y, frame.width, frame.height);

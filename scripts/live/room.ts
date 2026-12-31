@@ -261,6 +261,22 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     });
   });
 
+  it('it grows once, and not again while its window comes in', async ({ expect, live: { page } }) => {
+    await page.evaluate(() => {
+      const seen = { shades: 0 };
+      Object.assign(window, { seen });
+      new MutationObserver((all) => {
+        for (const { addedNodes } of all)
+          for (const one of addedNodes) if ((one as Element).classList.contains('shade')) seen.shades++;
+      }).observe(document.querySelector('#lobbyRoots')!, { childList: true });
+    });
+    await page.click('#create');
+    // Its last flower is there.
+    await page.waitForFunction(() => document.querySelectorAll('#lobbySeats canvas').length === 4);
+    await page.waitForFunction(() => document.querySelector('#lobby')!.getAnimations().length === 0);
+    expect(await page.evaluate(() => (window as unknown as { seen: { shades: number } }).seen.shades)).toBe(1);
+  });
+
   it('no flower opens before its stalk is there', async ({ expect, live: { page } }) => {
     await page.evaluate(() => {
       const seen = { opened: 0, grown: 0 };

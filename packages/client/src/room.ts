@@ -1,7 +1,7 @@
 import type { RosterEntry } from '@ce/shared';
 import type { Assets, ClipName } from './art/atlas.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
-import { adorn } from './growth/living.ts';
+import { adorn, soon } from './growth/living.ts';
 import { MenuRoots } from './growth/menu.ts';
 import { Seats, type Face } from './growth/seats.ts';
 import { linkTo } from './lobby.ts';
@@ -92,6 +92,7 @@ export class RoomPage {
   private readonly assets: Pick<Assets, 'stamps'>;
   private waiting: Waiting | null = null;
   private fitted = '';
+  private isDrawn = true;
   /** Whatever moves something of what is written moves what grows around it. */
   private readonly watch = new ResizeObserver(() => this.fit());
 
@@ -123,9 +124,10 @@ export class RoomPage {
     if (!this.waiting) return;
     this.waiting = null;
     this.fitted = '';
+    this.isDrawn = true;
     this.watch.disconnect();
-    this.roots.clear();
-    this.seats.clear();
+    this.roots.leave();
+    this.seats.leave();
     this.box.classList.remove('grown', 'carved', 'shared', 'tight');
   }
 
@@ -135,7 +137,7 @@ export class RoomPage {
 
   private fit(): void {
     const { box, waiting } = this;
-    if (!waiting || !box.checkVisibility()) return;
+    if (!waiting || !this.isDrawn || !box.checkVisibility()) return;
     // What does not fit is said in less room: what sets off is always on the screen.
     box.classList.remove('tight');
     box.classList.toggle('tight', box.scrollHeight > box.clientHeight);
@@ -151,6 +153,14 @@ export class RoomPage {
     if (fits !== this.fitted) {
       this.fitted = fits;
       box.classList.toggle('carved', this.roots.grow(room, again));
+      if (!again) {
+        // Who is in each seat, and what is chosen, once there is where to put it.
+        this.isDrawn = false;
+        return soon(() => {
+          this.isDrawn = true;
+          this.fit();
+        });
+      }
     }
     this.roots.open((i) => hangs[i].id === 'go' || hangs[i].querySelector('input')?.checked === true);
     const px = Number.parseFloat(box.style.getPropertyValue('--px'));
@@ -165,7 +175,7 @@ export class RoomPage {
             name: el,
           };
         }),
-        0.7,
+        0.6,
       ),
     );
   }

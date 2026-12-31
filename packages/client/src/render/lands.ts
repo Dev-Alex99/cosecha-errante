@@ -9,7 +9,7 @@ import { FOREST } from '../entities/land.ts';
 import { LAST_SKY, MEADOW, type LastSky, type Sky } from '../entities/sky.ts';
 import type { Ambience } from '../sound/airs.ts';
 import { Air } from './air.ts';
-import { Arrival } from './arrival.ts';
+import type { Arrival } from './arrival.ts';
 import { Countries } from './countries.ts';
 import { Crossing } from './crossing.ts';
 import { rnd } from './fx.ts';
@@ -66,14 +66,11 @@ const nextOf = ({ b: { phase, leg }, comes }: FrameData): readonly BiomeId[] => 
  */
 export class Lands {
   readonly crossing = new Crossing();
-  readonly arrival = new Arrival();
   readonly countries: Pick<Countries, 'get' | 'want' | 'tidy'>;
   private readonly props: Props;
   private readonly prints: Prints;
   private readonly air: Air;
   private readonly flown = new Set<BiomeId>();
-  /** Of the scene, in the last frame. */
-  private time = 0;
   /** How far from the heart the shell is that of the forest, wherever the beast is. 0 if it is not. */
   private grown = 0;
   /** How far it had already got when its pictures arrived: it still comes out of the heart. */
@@ -81,11 +78,18 @@ export class Lands {
   private readonly scene: Scene;
   private readonly floor: Container;
   private readonly terrain: Terrain | null;
+  private readonly arrival: Arrival;
   private readonly isReady = (biome: BiomeId): boolean => this.countries.get(biome) !== null;
 
   /** Without `terrain`, on a card that cannot draw it, the beast never leaves the meadow. */
-  constructor(scene: Scene, grounds: Grounds, countries: Lands['countries'], terrain: Terrain | null) {
+  constructor(
+    scene: Scene,
+    { grounds, arrival }: Pick<Scenery, 'grounds' | 'arrival'>,
+    countries: Lands['countries'],
+    terrain: Terrain | null,
+  ) {
     this.scene = scene;
+    this.arrival = arrival;
     this.countries = countries;
     this.terrain = terrain;
     this.floor = grounds.floor;
@@ -105,7 +109,7 @@ export class Lands {
   /** Those of the game, which it brings as the beast gets to each one. */
   static async open(scene: Scene, scenery: Scenery, renderer: Renderer): Promise<Countries> {
     const countries = Countries.for(scene.assets, renderer, { load: loadPack, paint: paintApart });
-    scenery.lands = new Lands(scene, scenery.grounds, countries, await Terrain.make(renderer, countries.clouds));
+    scenery.lands = new Lands(scene, scenery, countries, await Terrain.make(renderer, countries.clouds));
     return countries;
   }
 
@@ -133,17 +137,19 @@ export class Lands {
 
   /** Before drawing: where the border is by now. Returns whether the beast has just begun to go into another biome. */
   walk(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number, forest = 0): boolean {
-    const { crossing, countries, terrain } = this;
-    if (!terrain) return false;
+    const { arrival, crossing, countries, terrain } = this,
+      { time } = this.scene;
+    if (!terrain) {
+      arrival.step(time, f === null, null, null, true);
+      return false;
+    }
     // Behind the menu, the beast walks into the first one.
     const wanted = f?.biome ?? Biome.Forest;
     countries.want(wanted, f ? nextOf(f) : NONE);
     const edge = Math.abs(frame.x) + frame.width / 2;
     crossing.left = far;
     // `dt` stops while the beast looks at the sun or lies at a village, where many journeys go on.
-    const { time } = this.scene,
-      place = this.arrival.step(time - this.time, f === null, crossing.ahead, wanted, this.isReady(wanted));
-    this.time = time;
+    const place = arrival.step(time, f === null, crossing.ahead, wanted, this.isReady(wanted));
     const changes =
       place === 'go'
         ? crossing.step(dt, gone, wanted, edge, unseen, this.isReady)

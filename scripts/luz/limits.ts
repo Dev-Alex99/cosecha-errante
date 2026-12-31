@@ -17,6 +17,8 @@ export const LIMITS = {
   dusk: { fromMs: 1000, normal: 0, protanopia: 6, deuteranopia: 1, tritanopia: 1 },
   /** The least a warning may differ from the floor. */
   warning: { day: all(30), night: all(45) },
+  /** The least that the lava may differ from the floor of the volcano, before it comes up and afterwards. */
+  lava: { warns: all(45), pool: all(30) },
   /** The least the outline of a player may differ from the floor by day. Over a bright one it is all there is to see. */
   players: { any: all(10), bright: all(25) },
   shimmer: { camera: 0.01, walking: 0.1 },
@@ -49,7 +51,10 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
   values: [`${value.toFixed(2)}% (máx. ${limit}%)`],
 });
 
-export function judge({ legibility, warning, players, shimmer, lit }: Partial<Results>, bright = false): Verdict[] {
+export function judge(
+  { legibility, warning, lava, players, shimmer, lit }: Partial<Results>,
+  bright = false,
+): Verdict[] {
   const out: Verdict[] = [];
   if (legibility) {
     const { night, last, fight, dusk } = legibility;
@@ -66,6 +71,10 @@ export function judge({ legibility, warning, players, shimmer, lit }: Partial<Re
     out.push(contrast('aviso contra el suelo, de día', warning.day, LIMITS.warning.day));
     out.push(contrast('aviso contra el suelo, de noche', warning.night, LIMITS.warning.night));
     out.push(contrast('aviso contra el suelo, la última noche', warning.last, LIMITS.warning.night));
+  }
+  if (lava) {
+    out.push(contrast('lava que va a salir, contra el suelo', lava.warns, LIMITS.lava.warns));
+    out.push(contrast('lava contra el suelo', lava.pool, LIMITS.lava.pool));
   }
   if (players)
     out.push(contrast('jugadores contra el suelo, de día', players, LIMITS.players[bright ? 'bright' : 'any']));

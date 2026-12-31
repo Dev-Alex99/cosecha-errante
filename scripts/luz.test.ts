@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Biome } from '../packages/shared/src/index.ts';
 import { distance, labOf, type Rgb } from './luz/color.ts';
 import { judge } from './luz/limits.ts';
-import { edgeContrast, legibility, litShare, outline, shimmer, type Box } from './luz/measure.ts';
+import { edgeContrast, legibility, litShare, outline, shimmer, stands, type Box } from './luz/measure.ts';
 import type { Picture } from './luz/picture.ts';
 import { luz, type Lab } from './luz/run.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
@@ -80,6 +80,16 @@ describe('what is measured in a picture', () => {
     expect(edgeContrast(ring(WHITE), 0, 0, 46).protanopia).toBeGreaterThan(40);
   });
 
+  it('a stain on the floor is what differs from the floor there, and only between its two edges', () => {
+    const stain = { x: 0, y: 0, rx: 40, ry: 20 },
+      bare = draw(() => GREEN);
+    const picture = draw((x, y) => (Math.hypot((x + 0.5) / 40, (y + 0.5) / 20) < 0.5 ? RED : GREEN));
+    const inside = stands(picture, bare, stain, [0, 0.5]);
+    expect(inside.normal).toBeGreaterThan(50);
+    expect(inside.protanopia).toBeLessThan(20);
+    expect(stands(picture, bare, stain, [0.6, 1]).normal).toBe(0);
+  });
+
   it('only what changes and goes back flickers', () => {
     const [a, b] = [draw(() => NIGHT), draw((x) => (x < 0 ? WHITE : NIGHT))];
     expect(shimmer([a, b, a], BOX)).toBe(50);
@@ -124,7 +134,7 @@ describe('the night of the game', { timeout: 90_000 }, () => {
     judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
 
   it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
-    expect(failures(await luz(['warning', 'shimmer', 'lit'], lab))).toEqual([]);
+    expect(failures(await luz(['warning', 'lava', 'shimmer', 'lit'], lab))).toEqual([]);
   });
 
   it('whoever plays is seen on the snow by day', async () => {

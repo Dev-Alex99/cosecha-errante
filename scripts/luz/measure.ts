@@ -138,6 +138,35 @@ export function outline(picture: Picture, bare: Picture, x: number, y: number): 
   return Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, under(sight)])) as Record<Sight, number>;
 }
 
+/** An ellipse that lies on the floor. */
+export interface Stain {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+/**
+ * How much what covers the floor differs from the floor itself, between two parts of the way from its middle to its
+ * edge. `bare` is the same place without it.
+ */
+export function stands(
+  picture: Picture,
+  bare: Picture,
+  { x, y, rx, ry }: Stain,
+  [from, to]: readonly [number, number],
+): Record<Sight, number> {
+  const under = (sight: Sight): number => {
+    const [seen, floor] = [new Seen(picture, sight), new Seen(bare, sight)];
+    const apart: number[] = [];
+    eachAround(picture, x, y, 0, Math.max(rx, ry), (px, py) => {
+      const far = Math.hypot((px + 0.5 - x) / rx, (py + 0.5 - y) / ry);
+      if (far >= from && far < to) apart.push(distance(seen.at(px, py), floor.at(px, py)));
+    });
+    return median(apart);
+  };
+  return Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, under(sight)])) as Record<Sight, number>;
+}
+
 /** How much the line of a circle on the floor differs from the floor just outside it. */
 export function edgeContrast(picture: Picture, x: number, y: number, radius: number): Record<Sight, number> {
   const under = (sight: Sight): number => {

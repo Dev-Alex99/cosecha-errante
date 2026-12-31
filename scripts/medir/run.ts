@@ -5,6 +5,7 @@ import type { CDPSession, Page } from 'puppeteer-core';
 import { build } from 'vite';
 import type { BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
+import { LINGERS } from '../../packages/client/src/render/behind.ts';
 import { SOFTWARE_GPU, isSoftware, openBrowser, type OpenBrowser } from '../ver/browser.ts';
 import type { Options } from '../ver/options.ts';
 import { buildClient } from '../ver/run.ts';
@@ -117,6 +118,10 @@ async function measureLeaks(
   restarts: typeof RESTARTS,
 ): Promise<Measures> {
   await cdp.send('Performance.enable');
+  // The drawings that are not needed there are let go some seconds after: in the middle, it would hide any leak.
+  server.freeze();
+  await session.advance((LINGERS + 1) * 1000, CALM_FRAME_MS);
+  server.run(null);
   const count = async () => {
     // Both times with nothing on the field: how many shots and enemies there are depends on the tick, and that alone was
     // up to 17 kB.

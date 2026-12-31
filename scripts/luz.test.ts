@@ -134,7 +134,11 @@ describe('the night of the game', { timeout: 90_000 }, () => {
     judge(results).flatMap((v) => (v.ok === false ? [v.label.split(' ')[0]] : []));
 
   it('does not flicker, stays dark with a whole team, and its warnings stand out for everyone', async () => {
-    expect(failures(await luz(['warning', 'lava', 'ice', 'shimmer', 'lit'], lab))).toEqual([]);
+    expect(failures(await luz(['warning', 'shimmer', 'lit'], lab))).toEqual([]);
+  });
+
+  it('what the bosses tell on the ground stands out for everyone', async () => {
+    expect(failures(await luz(['lava', 'ice', 'lane'], lab))).toEqual([]);
   });
 
   it('whoever plays is seen on the snow by day', async () => {

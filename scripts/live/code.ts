@@ -41,7 +41,9 @@ const FIRST = 'play';
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
 /** Those of a journey through the forest and the volcano: nobody asks there for whoever waits in the ice. */
-const WARM = PARTS.filter((name) => name !== 'hunger');
+const WARM = PARTS.filter((name) => name !== 'hunger'),
+  /** Only through the volcano, before the last stretch: there the Queen does not come. */
+  VOLCANO = WARM.filter((name) => name !== 'fury');
 const FILE = /^\/assets\/((\w+)-[^/]*\.js)$/;
 const NEWER = 'Hay una versión nueva del juego';
 
@@ -123,6 +125,7 @@ const it = test.extend<{ road: Road }>({
             boss: sound?.library.sounds.queenClimb,
             choices: game.cast?.['works'],
             ember: sound?.library.sounds.emberClimb,
+            fury: sound?.library.sounds.queenShed,
             hunger: sound?.library.sounds.hungerClimb,
             lands: game.countries,
             letters: !rest['missing'].has('letters'),
@@ -167,9 +170,9 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(live.tick).toBeGreaterThan(before + 10);
     expect(parts()).toEqual(ROAD);
     world.distance = BEAST.journey * CLOSE;
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'pass'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass'].toSorted());
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'pass', 'village'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'village'].toSorted());
     expect(asked.map(partOf)).not.toContain('ember');
     Object.assign(world, { leg: Leg.Road });
     walks(world, CLOSE);
@@ -215,7 +218,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     expect(await here()).not.toContain('ember');
     ember!.give();
     await expect.poll(here).toContain('ember');
-    await expect.poll(here).toEqual(WARM);
+    await expect.poll(here).toEqual(VOLCANO);
     expect(errors).toEqual([]);
   });
 
@@ -241,7 +244,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     fails = false;
     // At midnight, as at dusk, whatever was given up is asked for again.
     world.clock = NIGHT_TICKS / 2 - 5;
-    await expect.poll(here).toEqual(WARM);
+    await expect.poll(here).toEqual(VOLCANO);
     expect(errors).toEqual([]);
   });
 
@@ -274,7 +277,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
       Biome.Volcano,
       Leg.Pass,
     );
-    await expect.poll(here).toEqual(WARM);
+    await expect.poll(here).toEqual(VOLCANO);
     const drawn = () =>
       page.evaluate(() =>
         ['ember-colossus.walk', 'molten.flow', 'village.hill'].map(

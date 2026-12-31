@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { build, draw } from './arte/pack.ts';
 import { createPicture, type DrawnClip } from './arte/pictures.ts';
 import { ROOT, unpackGame } from './repetir/versions.ts';
-import { BIOME_PACKS, PACKS } from '../packages/client/src/art/drawing.ts';
+import { BIOME_PACKS, PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
+import { OF_EACH_BOSS } from '../packages/client/src/coming.ts';
 import { contra, showStill, type Report } from './ver/contra.ts';
 import { changeBetween, type Still } from './ver/film.ts';
 import { parseContest } from './ver/options.ts';
@@ -87,10 +88,20 @@ function dirty(from: number, to: number): void {
   requestAnimationFrame(loop);
 }
 
-const ALL_PACKS = [...PACKS, ...BIOME_PACKS];
+/** Of the bosses, whom nobody meets here: to draw them takes as long as all the rest. */
+const AWAY: readonly PackName[] = Object.values(OF_EACH_BOSS).flatMap(({ drawings }) => drawings);
+const ALL_PACKS = [...PACKS, ...BIOME_PACKS].filter((pack) => !AWAY.includes(pack));
+const NOT_HERE = new Set(
+  AWAY.flatMap((pack) => {
+    const { clips } = JSON.parse(readFileSync(join(ROOT, `packages/client/src/art/packed/${pack}.json`), 'utf8')) as {
+      clips: object;
+    };
+    return Object.keys(clips).map((clip) => clip.split('.')[0]);
+  }),
+);
 /** The same drawings somewhere else in each atlas: they share it with others that nobody uses. */
 async function moveDrawings(): Promise<ReadonlyMap<string, Uint8Array>> {
-  const { clips } = await draw();
+  const { clips } = await draw(undefined, NOT_HERE);
   const extra = ALL_PACKS.map((pack): DrawnClip => {
     const body = [31, 47, 23, 60, 17, 38, 12].map((height, i) => {
       const picture = createPicture(((height * 7) % 40) + 5, height);

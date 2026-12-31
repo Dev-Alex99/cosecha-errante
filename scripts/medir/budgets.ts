@@ -74,8 +74,9 @@ export const BUDGETS = {
   /**
    * Only whoever plays without a server downloads it, and after the menu. It was 8: from #204 it also has the rules, which
    * weighed on everybody else. And it was 14: with #163 those are of two bosses with three phases each, and of the village.
+   * And 16, until #161: 16.3 with a third boss, the Queen who comes back and the village that is kept (#212).
    */
-  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 16, ci: 16 },
+  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 18, ci: 18 },
   /** From #204. One silhouette for each entity that is not in the first pack: a boss is 0.3. */
   'part:outlines': { label: 'código de las siluetas', unit: 'kB', max: 4, ci: 4 },
   /**
@@ -98,6 +99,8 @@ export const BUDGETS = {
   'part:village': { label: 'código del pueblo', unit: 'kB', max: 7, ci: 7 },
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
+  /** From #161: what she does without her gown, with the sounds of both Queens. */
+  'part:fury': { label: 'código de la Reina sin vestido', unit: 'kB', max: 5, ci: 5 },
   'part:ember': { label: 'código que solo usa el Rescoldo', unit: 'kB', max: 4, ci: 4 },
   'part:hunger': { label: 'código que solo usa el Hambre Blanca', unit: 'kB', max: 4, ci: 4 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },

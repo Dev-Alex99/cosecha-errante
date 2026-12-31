@@ -16,6 +16,7 @@ import {
   DAY_TICKS,
   EnemyKind,
   Leg,
+  STRETCHES,
   Stage,
   type BiomeId,
   type World,
@@ -41,15 +42,16 @@ afterAll(() => opened.close());
 const [, ...LATER] = PACKS;
 /** Those that are asked for when a game starts. */
 const ROAD = OF_THE_ROAD.drawings;
-/** After them, at the pass of the forest and then at that of the volcano and that of the ice. */
+/** After them, at the pass of the forest, of the volcano, of the ice and at the last one, where the Queen comes back too. */
 const ENDS = [
-  [Biome.Forest, [...OF_THE_PASS.drawings, ...OF_EACH_BOSS[Boss.NestQueen].drawings, ...OF_THE_VILLAGE.drawings]],
-  [Biome.Volcano, OF_EACH_BOSS[Boss.EmberColossus].drawings],
-  [Biome.Ice, OF_EACH_BOSS[Boss.WhiteHunger].drawings],
+  [Biome.Forest, 0, [...OF_THE_PASS.drawings, ...OF_EACH_BOSS[Boss.NestQueen].drawings, ...OF_THE_VILLAGE.drawings]],
+  [Biome.Volcano, 1, OF_EACH_BOSS[Boss.EmberColossus].drawings],
+  [Biome.Ice, 1, OF_EACH_BOSS[Boss.WhiteHunger].drawings],
+  [Biome.Ice, STRETCHES - 1, OF_EACH_BOSS[Boss.LastQueen].drawings],
 ] as const;
 /** The beast is at the pass of that biome. */
-const atThePass = (world: World, biome: BiomeId = Biome.Forest): object =>
-  Object.assign(world, { route: biome, biome, distance: BEAST.journey, leg: Leg.Pass });
+const atThePass = (world: World, biome: BiomeId = Biome.Forest, stretch = 0): object =>
+  Object.assign(world, { route: biome, biome, stretch, distance: BEAST.journey, leg: Leg.Pass });
 /** The one of the biome comes as well, and it has its own tests. */
 type GamePack = (typeof PACKS)[number];
 const PICTURE = /\/(\w+)-[^/]*\.webp$/;
@@ -133,11 +135,18 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   night: 'wasp.fly',
   pass: 'pass.crag',
   boss: 'nest-queen.walk',
+  turns: 'queen-turns.lay',
+  freed: 'freed-queen.run',
   ember: 'ember-colossus.walk',
   molten: 'molten.flow',
   hunger: 'white-hunger.walk',
   blizzard: 'blizzard.stalk',
   famine: 'famine.walk',
+  return: 'last-queen.walk',
+  feast: 'last-feast.eat',
+  revenge: 'last-freed.run',
+  fury: 'last-fury.stuck',
+  farewell: 'last-end.die',
   village: 'village.hill',
 };
 
@@ -168,11 +177,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // Neither yes nor no: its time passes. Not on the clock, or on a busy machine it would be over before it was asked for.
     meet(() => void live.page.evaluate(() => dispatchEvent(new Event('patience-ends'))));
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
-      expect.not.arrayContaining([
-        expect.stringMatching(
-          /\/(day|waking|awakened|night|pass|boss|ember|molten|hunger|blizzard|famine|village)-[^/]*\.webp$/,
-        ),
-      ]),
+      expect.not.arrayContaining([expect.stringMatching(new RegExp(`/(${LATER.join('|')})-[^/]*\\.webp$`))]),
     );
     await live.hurry();
     // Only the downloads that nobody waits for use it, and here none of them has to come.
@@ -221,7 +226,8 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
           const warning = blows.length > 0 ? assets.clip(`${entity}.${blows[0]}`).layers.body![0] : null;
           return {
             entity,
-            body: look(still.body!.at(-1), color),
+            // Of whoever only strikes, the last one: before it, there is its warning.
+            body: look(still.body!.at(-1)!, color),
             ground: ground ? look(still.ground![0]) : null,
             warning: warning && look(warning, color),
           };
@@ -237,9 +243,9 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         (warning && (warning.part < 0.3 || warning.height > body.height * 0.7 || warning.width < body.width * 1.2)),
     );
     expect(badlySeen).toEqual([]);
-    // Those that attack, with two drawings of the Rescoldo, three of the White Hunger and its frost, and the plant of
-    // each crop while it takes the breath with which it wakes up.
-    expect(shapes.filter(({ warning }) => warning).length).toBe(14 + CROPS.length);
+    // Those that attack, with two drawings of the Rescoldo, three of the White Hunger and its frost, four more of the
+    // Queens and the way that they run over, and the plant of each crop while it takes the breath with which it wakes up.
+    expect(shapes.filter(({ warning }) => warning).length).toBe(19 + CROPS.length);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({
@@ -259,6 +265,11 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       };
       return sources;
     });
+    const ready = (clip: string) =>
+      uploaded.evaluate(
+        (sources, name) => sources.includes(window.__ce!.view.assets.clip(name).layers.body![0]!.texture.source),
+        clip,
+      );
     const { world } = await live.play(0);
     let arrived = 0;
     const arrive = async (name: (typeof LATER)[number]): Promise<void> => {
@@ -269,23 +280,17 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       expect(await drawn(SEEN[name])).toBe(false);
       void waiting[i].continue();
       await expect.poll(() => drawn(SEEN[name])).toBe(true);
+      // Before anybody needs it: it would be noticed in the middle of a fight.
+      expect(await ready(SEEN[name])).toBe(true);
     };
     for (const name of ROAD) await arrive(name);
-    for (const [biome, packs] of ENDS) {
+    for (const [biome, stretch, packs] of ENDS) {
       // Until then, nobody asks for them.
       expect(asked).toHaveLength(arrived);
-      atThePass(world, biome);
+      atThePass(world, biome, stretch);
       for (const name of packs) await arrive(name);
     }
     expect(asked.toSorted()).toEqual(LATER.toSorted());
-    // Before anybody needs it: it would be noticed in the middle of a fight.
-    const ready = (clips: string[]) =>
-      uploaded.evaluate(
-        (sources, names) =>
-          names.map((name) => sources.includes(window.__ce!.view.assets.clip(name).layers.body![0]!.texture.source)),
-        clips,
-      );
-    expect(await ready(Object.values(SEEN))).toEqual(LATER.map(() => true));
 
     // From here on everything is seen as it was drawn, and nothing of it depends on its place in the atlas: see `crisp`.
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
@@ -299,10 +304,13 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       [-120, 'stalk', 3],
       [140, 'starve', 6],
     ] as const) {
-      const hunger = world.spawnEnemy(EnemyKind.WhiteHunger, x, 70)!;
-      Object.assign(hunger, { state, brood, cooldown: DAY_TICKS, dx: DAY_TICKS });
+      Object.assign(world.spawnEnemy(EnemyKind.WhiteHunger, x, 70)!, {
+        state,
+        brood,
+        cooldown: DAY_TICKS,
+        dx: DAY_TICKS,
+      });
     }
-    atThePass(world);
     world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
     const looked = (...clips: string[]) =>
       live.page.evaluate((names) => {
@@ -319,9 +327,19 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         look(app.stage);
         return { everyPack: seen.every((count) => count > 0), blurred };
       }, clips);
-    const { village, ...near } = SEEN,
-      seen = { everyPack: true, blurred: [] };
-    await expect.poll(() => looked('land.lit', ...Object.values(near))).toEqual(seen);
+    const seen = { everyPack: true, blurred: [] };
+    // Those of a boss that was left behind some seconds ago are gone, and at its pass they are asked for again. What the
+    // Queens do once in a fight has its scenes in `pnpm ver`: here, what is seen all the time.
+    meet((_, request) => void request.continue());
+    const { village, day, waking, awakened, night, pass, boss, ember, molten, hunger, blizzard, famine } = SEEN;
+    for (const [biome, clips] of [
+      [Biome.Forest, ['land.lit', day, waking, awakened, night, pass, boss]],
+      [Biome.Volcano, [ember, molten]],
+      [Biome.Ice, [hunger, blizzard, famine]],
+    ] as const) {
+      atThePass(world, biome);
+      await expect.poll(() => looked(...clips)).toEqual(seen);
+    }
     // The beast is never at a pass and at the village.
     Object.assign(world, { leg: Leg.Village, clock: DAY_TICKS / 2 });
     await expect.poll(() => looked(village)).toEqual(seen);

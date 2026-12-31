@@ -9,7 +9,7 @@ import { table } from './sonidos/table.ts';
 
 const USAGE = `uso: pnpm sonidos                                        qué suena con cada cosa que pasa, y qué falta
      pnpm sonidos medir [--navegador chrome|firefox]     mide cada sonido y la mezcla; falla si algo se sale
-     pnpm sonidos avisos                                 juega diez peleas y falla si no destaca un aviso contra ti
+     pnpm sonidos avisos                                 juega catorce peleas y falla si no destaca un aviso contra ti
      pnpm sonidos partir <bucle.webm> <bucle.m4a> --desde 0.1 --hasta 48.1
                                                          lo corta sin recodificarlo y lo deja en el set; usa ffmpeg`;
 

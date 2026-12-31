@@ -177,15 +177,16 @@ export interface Drawn {
   provisional: ReadonlySet<string>;
 }
 
-/** Reads every drawing. Those that will stay only have colours of the palette. */
-export async function draw(folder = DRAWINGS): Promise<Drawn> {
+/** Reads every drawing, but those of `without`. Those that will stay only have colours of the palette. */
+export async function draw(folder = DRAWINGS, without: ReadonlySet<string> = new Set()): Promise<Drawn> {
   const clips: DrawnClip[] = [];
   const provisional = new Set<string>();
   // In the order of their letters, not in the one the disk or the language of the system give.
   for (const file of globSync('*.ts', { cwd: folder }).toSorted((a, b) => (a < b ? -1 : 1))) {
+    const entity = basename(file, '.ts');
+    if (without.has(entity)) continue;
     const { default: drawing } = (await import(pathToFileURL(join(folder, file)).href)) as { default?: EntityDrawing };
     if (!drawing) throw new Error(`${file}: falta export default`);
-    const entity = basename(file, '.ts');
     const own = readEntity(entity, drawing, folder);
     if (drawing.provisional) provisional.add(entity);
     else own.forEach(checkColors);

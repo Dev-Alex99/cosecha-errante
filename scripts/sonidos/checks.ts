@@ -242,6 +242,7 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
       'chiliWarn',
       'pumpkinWarn',
       'queenWarn',
+      'queenAim',
       'emberWarn',
       'emberChain',
       'hungerWarn',

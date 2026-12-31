@@ -1,6 +1,7 @@
 import { MAX_PLAYERS, Phase, type RosterEntry, type RunState, type Snapshot } from '@ce/shared';
 import { lostText } from './alerts.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
+import { $ } from './page.ts';
 
 /** Their name, and what there is to know of them, on the list of players and in the room. */
 const calledIn = ({ id, name, online }: RosterEntry, me: number): string =>
@@ -14,6 +15,45 @@ export function teamMate(one: RosterEntry, me: number): HTMLElement {
   li.classList.toggle('off', !one.online);
   li.textContent = calledIn(one, me);
   return li;
+}
+
+/** From then on there is a game, whatever is over it. */
+export function leaveMenu(): void {
+  $('#menu').hidden = true;
+  $('#hud').hidden = false;
+}
+
+/** How long a room waits for what grows around it, in ms. */
+export const ROOM_WAITS = 1000;
+/**
+ * How a room is seen, which is decided before it opens: what has been shown does not move under the mouse. If what grows
+ * around it takes too long, it is a window, and so it stays until another one opens.
+ */
+export class Opening {
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private isLate = false;
+  private chosen: 'grown' | 'window' | null = null;
+
+  /** Null if it cannot be seen yet: then `again` is called, unless it closes before. */
+  look(hasCome: boolean, again: () => void): 'grown' | 'window' | null {
+    if (this.chosen === null && !hasCome && !this.isLate) {
+      this.timer ??= setTimeout(() => {
+        this.isLate = true;
+        again();
+      }, ROOM_WAITS);
+      return null;
+    }
+    clearTimeout(this.timer);
+    return (this.chosen ??= hasCome ? 'grown' : 'window');
+  }
+
+  /** There is no room any more. */
+  close(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.isLate = false;
+    this.chosen = null;
+  }
 }
 
 /** Each seat of a room, with whoever is in it. Always the same elements: they may be moving. None without `roster`. */

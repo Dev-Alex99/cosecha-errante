@@ -37,10 +37,10 @@ export interface Things {
 }
 
 /**
- * With the menu, after what nobody plays without: what is heard there, what takes a while to be painted, and the room, which
- * is the next thing that anybody sees.
+ * With the menu, after what nobody plays without: the room, which is the next thing that anybody sees and does not open
+ * without it, what is heard there and what takes a while to be painted.
  */
-export const WITH_MENU: readonly LaterCode[] = ['sound', 'lands', 'room'];
+export const WITH_MENU: readonly LaterCode[] = ['room', 'sound', 'lands'];
 /** Of any day and any night, from when somebody goes into a game. The map is seen as soon as it starts. */
 export const OF_THE_ROAD: Things = {
   code: ['room', 'outlines', 'sound', 'map', 'letters', 'lands', 'cards', 'choices', 'waking'],

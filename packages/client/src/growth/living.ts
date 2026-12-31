@@ -100,8 +100,13 @@ export class Living {
   }
 }
 
+/** Seconds of all that grows: on a slow machine, fewer than those that go by. */
+let clock = 0;
+export const growingFor = (): number => clock;
+
 /** Once in each frame of the page. */
 export function growAll(dt: number): void {
+  clock += dt;
   if (moving.size === 0) return;
   for (const one of moving)
     try {

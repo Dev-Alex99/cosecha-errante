@@ -23,6 +23,35 @@ const it = test.extend<{ live: Live }>({
   },
 });
 
+/** A page to which what grows around the room comes only when it is told to. */
+const late = async (live: Live): Promise<() => void> => {
+  let give: (() => void) | null = null;
+  live.meet((path, _, goOn) => (/\/assets\/room-/.test(path) ? (give = goOn) : goOn()));
+  // Without waiting for all the code, which is never going to be here.
+  await live.open(undefined, true);
+  await live.page.waitForFunction(() => window.__ce!.parts!.length > 2);
+  return () => {
+    if (give) give();
+    else throw new Error('nobody has asked for the room');
+  };
+};
+/** From then on, each way in which the screen has been: the menu, the room and where what sets off is. */
+const watch = (page: Page) =>
+  page.evaluate(() => {
+    const ways: string[] = [];
+    Object.assign(window, { ways });
+    const look = (): void => {
+      const lobby = document.querySelector<HTMLDialogElement>('#lobby')!,
+        { left, top } = document.querySelector('#go')!.getBoundingClientRect(),
+        way = lobby.open ? `${lobby.classList.contains('grown') ? 'grown' : 'window'} ${left},${top}` : 'closed';
+      const menu = document.querySelector('#menu')!.checkVisibility() ? 'menu ' : '';
+      if (ways.at(-1) !== menu + way) ways.push(menu + way);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+const waysOf = (page: Page) => page.evaluate(() => (window as unknown as { ways: string[] }).ways);
+
 const readRoom = () => {
   const box = document.querySelector<HTMLDialogElement>('#lobby')!;
   return {
@@ -187,6 +216,47 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     await expect.poll(owners).toEqual([ana, ciro, dora, 'libre: bud']);
     expect(await news()).toBe('Se ha ido Bea.');
     expect(await page.evaluate(() => (window as unknown as { strays: string[] }).strays)).toEqual([]);
+  });
+
+  describe('when what grows around it comes late', () => {
+    const slow = test.extend<{ live: Live }>({
+      live: async ({ onTestFinished }, use) => {
+        const live = new Live(opened.browser, dist);
+        onTestFinished(() => live.close());
+        await use(live);
+      },
+    });
+
+    slow('it opens a moment later, already as it is going to be', async ({ expect, live }) => {
+      const comes = await late(live),
+        { page } = live;
+      await watch(page);
+      await page.click('#create');
+      await expect.poll(() => live.manager.rooms.size).toBe(1);
+      comes();
+      await page.waitForSelector('#lobby.grown.carved');
+      const ways = await waysOf(page);
+      expect(ways).toEqual(['menu closed', expect.stringMatching(/^grown /)]);
+    });
+
+    slow('it is a window, and nothing in it moves when that comes', async ({ expect, live }) => {
+      const comes = await late(live),
+        { page } = live;
+      await watch(page);
+      await page.click('#create');
+      await page.waitForSelector('#lobby[open]');
+      expect(await page.evaluate(readRoom)).toMatchObject({ grown: false, hud: true });
+      comes();
+      await page.waitForFunction(
+        () =>
+          (window.__ce!.parts!.at(-1) as unknown as { missing: Map<string, unknown> }).missing.has('room') === false,
+      );
+      await page.waitForFunction(() => new Promise((resolve) => setTimeout(() => resolve(true), 300)));
+      const ways = await waysOf(page);
+      expect(ways).toEqual(['menu closed', expect.stringMatching(/^window /)]);
+      await page.click('#go');
+      await page.waitForSelector('#lobby:not([open])');
+    });
   });
 
   it('no flower opens before its stalk is there', async ({ expect, live: { page } }) => {

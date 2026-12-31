@@ -167,7 +167,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 
 ## Código que llega después
 
-El menú solo espera a lo que necesita para verse y para empezar a jugar. Lo demás (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso) llega por partes en cuanto se ve el menú, por el mismo camino que los dibujos.
+El menú solo espera a lo que necesita para verse y para empezar a jugar. Lo demás (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso, lo que solo tienen los jefes) llega por partes en cuanto se ve el menú, por el mismo camino que los dibujos.
 
 - **Va en una parte** lo que no sale en los primeros segundos y pesa más de 1 kB: un jefe, el pueblo, el final, una escena. En el inicio se queda su ficha de `entities/`, que consulta todo el mundo.
 - **Cómo:** un archivo en `parts/`, con el nombre de su `pack` si tiene dibujos; su línea en `CODE` (`code.ts`), en el orden en que hace falta; qué se hace con ella al llegar, en `main.ts`; y su presupuesto, `part:<nombre>`, en `scripts/medir/budgets.ts`.
@@ -180,7 +180,7 @@ El menú solo espera a lo que necesita para verse y para empezar a jugar. Lo dem
 **Cómo debe sonar** (carácter, niveles, mezcla, avisos, fuentes) está en [docs/SONIDO.md](docs/SONIDO.md): léelo antes.
 
 1. **Nombre:** en `SOUND_NAMES` (`sound/sounds.ts`), si aún no está, y en la ficha de lo que lo hace sonar, en lugar de `'missing'`. Ahí `Sound` explica cada dato: tomas, ganancia, prioridad, voces, tono, distancia y a quién atenúa.
-2. **Sonido:** generado, una entrada en `RECIPES` (`sound/synth.ts`); grabado, en `sound/set/`: su toma dentro de un archivo `.webm` (Opus) y otro `.m4a` (AAC) iguales, sus datos en `manifest.json`, donde `files` dice [en qué momento hace falta](docs/SONIDO.md#descarga-y-memoria), y su autor, origen y licencia en `licencias.csv`. El grabado sustituye al generado del mismo nombre. Un bucle se añade con `pnpm sonidos partir`, que lo corta en partes; necesita `ffmpeg`.
+2. **Sonido:** generado, una entrada en `RECIPES` (`sound/synth.ts`), o en un archivo suyo si es de un jefe (`sound/queen.ts`), que llega con `parts/boss.ts` y se genera cuando le toca; grabado, en `sound/set/`: su toma dentro de un archivo `.webm` (Opus) y otro `.m4a` (AAC) iguales, sus datos en `manifest.json`, donde `files` dice [en qué momento hace falta](docs/SONIDO.md#descarga-y-memoria), y su autor, origen y licencia en `licencias.csv`. El grabado sustituye al generado del mismo nombre. Un bucle se añade con `pnpm sonidos partir`, que lo corta en partes; necesita `ffmpeg`.
 3. **Comprueba:** `pnpm sonidos` dice qué suena con cada cosa que pasa y qué falta; `pnpm sonidos medir`, si algo empieza tarde, satura, salta al repetirse o tapa los avisos; `pnpm sonidos avisos`, si en peleas de verdad se distinguen los que van contra ti (unos 20 s).
 
 - Un sonido grabado no se sube hasta que una persona lo oye y lo aprueba.

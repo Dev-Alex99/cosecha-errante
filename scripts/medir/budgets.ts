@@ -78,8 +78,11 @@ export const BUDGETS = {
    * And 18, until the workshop (#246): 18.1 with its first two upgrades. The other four and the onion (#236) are rules too.
    */
   'part:solo': { label: 'código del modo solo', unit: 'kB', max: 20, ci: 20 },
-  /** From #204. One silhouette for each entity that is not in the first pack: a boss is 0.3. */
-  'part:outlines': { label: 'código de las siluetas', unit: 'kB', max: 4, ci: 4 },
+  /**
+   * From #204. One silhouette for each entity that is not in the first pack: a boss is 0.3. It was 4, and full with the
+   * three bosses (#161): there was no room for one more thing that any of them does, such as those of #228.
+   */
+  'part:outlines': { label: 'código de las siluetas', unit: 'kB', max: 5, ci: 5 },
   /**
    * It comes once the menu is there, and nobody waits for it. It was 14, and on 2026-12-31 it got there with the journey in
    * stretches (#160). What is only heard at the pass would not fit in that part either: with 16 there is room for the
@@ -117,8 +120,11 @@ export const BUDGETS = {
   'part:crafts': { label: 'código de lo que hace el taller', unit: 'kB', max: 4, ci: 4 },
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
-  /** With #102: what is said of both Queens, which part of came with `play` without anybody noticing. */
-  'part:queen': { label: 'código de lo común a las dos Reinas', unit: 'kB', max: 3, ci: 3 },
+  /**
+   * With #102: what is said of both Queens, which part of came with `play` without anybody noticing. It was 3, until the
+   * one of the forest could mend her gown (#228).
+   */
+  'part:queen': { label: 'código de lo común a las dos Reinas', unit: 'kB', max: 4, ci: 4 },
   /** From #161: what she does without her gown, with the sounds of both Queens. */
   'part:fury': { label: 'código de la Reina sin vestido', unit: 'kB', max: 5, ci: 5 },
   'part:ember': { label: 'código que solo usa el Rescoldo', unit: 'kB', max: 4, ci: 4 },

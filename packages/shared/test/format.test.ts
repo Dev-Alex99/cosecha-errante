@@ -125,7 +125,7 @@ function sample(): World {
     crying: 0,
     wept: 0,
   };
-  const rest = { cooldown: 0, brood: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 };
+  const rest = { cooldown: 0, brood: 0, kx: 0, ky: 0, dx: 0, dy: 0, alone: 0, lastHitBy: 0 };
   w.enemies = [
     { ...enemy, ...rest },
     { ...enemy, ...rest, id: 404, kind: BOSS, crying: 2, wept: TEARS.tires - 1 },

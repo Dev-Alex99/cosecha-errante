@@ -25,6 +25,8 @@ export interface Policy {
   spares: boolean;
   /** Fights the boss of the last night. If not, it lets it eat and bite, and looks after the rest. */
   hunts: boolean;
+  /** Fires at the rest even with the Queen in the way. If not, she is not hurt even by accident. */
+  crossfire: boolean;
   /** Breaks the nests that the Queen lays, if there is something to do it with. */
   broods: boolean;
   /** Gets out of the way of her charges. */
@@ -99,6 +101,7 @@ export const ADAPTIVE: Policy = {
   rests: [55, 75],
   spares: false,
   hunts: true,
+  crossfire: true,
   broods: true,
   sidesteps: true,
   quenches: true,
@@ -167,7 +170,8 @@ export const STRATEGIES = {
   seQuedaInquieta: { lingers: true, harvest: 'restless' },
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
-  ignoraReina: { hunts: false },
+  ignoraReina: { hunts: false, crossfire: false },
+  aCiegasReina: { hunts: false },
   ignoraPuestas: { broods: false },
   noEsquiva: { sidesteps: false },
   ignoraRescoldo: { quenches: false },

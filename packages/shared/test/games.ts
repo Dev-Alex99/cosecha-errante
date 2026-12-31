@@ -76,6 +76,8 @@ export const GAMES: readonly GameSetup[] = [
   // With onions: whoever uses them, those that wake up and the upgrade that only they have.
   { style: 'crowd', players: 4, seed: 2, restarted: false, seeds: [Crop.Corn, Crop.Onion, Crop.Pumpkin] },
   { style: 'team', players: 3, seed: 1, restarted: false, seeds: [Crop.Corn, Crop.Chili, Crop.Onion] },
+  // Somebody stops the Queen while she mends her gown.
+  { style: 'away', players: 2, seed: 20, restarted: false },
 ];
 
 const BEFORE: Village = {

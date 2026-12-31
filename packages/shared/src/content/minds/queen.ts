@@ -62,12 +62,15 @@ export function tastiest({ plots }: Pick<World, 'plots'>, { x, y }: { x: number;
 const isAt = ({ x, y }: Enemy, plot: number): boolean =>
   hypot(PLOTS[plot].x - x, PLOTS[plot].y - QUEEN.behind - y) <= QUEEN.reach;
 
+/** That part of all her life. */
+const gets = (e: Enemy, part: number): void => void (e.hp = Math.min(e.maxHp, e.hp + part * e.maxHp));
+
 /** What she eats is gone, and gives her that part of her life. */
 function devour(w: World, e: Enemy, i: number, heals: number): void {
   const plot = w.plots[i];
   Object.assign(plot, { stage: Stage.Empty, t: 0 });
   w.emit(Ev.Eaten, PLOTS[i].x, PLOTS[i].y, plot.crop);
-  e.hp = Math.min(e.maxHp, e.hp + heals * e.maxHp);
+  gets(e, heals);
 }
 
 function eat(w: World, e: Enemy<State>, lasts: number, heals: number, done: boolean): void {
@@ -135,7 +138,7 @@ function dash(w: World, e: Enemy<State>, { radius, rams }: Reign, rage: number):
 }
 
 export function queenMind(reign: Reign): BossMind<State> {
-  const { steps, aims, chain } = reign,
+  const { steps, aims, chain, mends } = reign,
     parts = steps.map(([part]) => part);
   const states = statesOf(aims),
     lasts = (state: State): number => (states[state] as EnemyState).ticks ?? 0;
@@ -194,6 +197,11 @@ export function queenMind(reign: Reign): BossMind<State> {
   return {
     struck(e, damage, by) {
       if (by === NO_OWNER) wearOut(e, damage, parts[e.brood]);
+      // Whoever hurts her keeps her from mending.
+      else if (e.state === 'mend') {
+        e.alone = 0;
+        enter(e, 'torn');
+      } else if (mends) e.alone = Math.max(0, e.alone - (damage / e.maxHp / mends.minds) * mends.alone);
       if (e.state === 'eat' && damage > QUEEN.grip) enter(e, 'reel');
       hide(e);
     },
@@ -215,6 +223,8 @@ export function queenMind(reign: Reign): BossMind<State> {
       }
       // Until she lays the next one.
       else if (e.dx > 0) e.dx--;
+      // While nobody can reach her, nobody leaves her alone.
+      if (!isAway) e.alone++;
       if (e.state === 'eat') return eat(w, e, lasts('eat'), reign.heals, isDone(w));
       if (e.age < lasts(e.state)) return;
       switch (e.state) {
@@ -231,12 +241,19 @@ export function queenMind(reign: Reign): BossMind<State> {
           enter(e, 'bite');
           e.cooldown = QUEEN.chews;
           return biteHeart(w, e, reign.bite * rage(w));
+        case 'mend':
+          gets(e, mends!.part);
+          e.alone = 0;
+          // Of the parts of her life, those that she gets back she has to lose again.
+          e.brood = parts.filter((left) => e.hp <= left * e.maxHp).length;
+          break;
         case 'lay':
           e.dx = QUEEN.lays;
           // On the side of the heart, where it can be seen and nothing covers it.
           lay(w, e.x + (e.x > 0 ? -QUEEN.beside : QUEEN.beside), e.y + 8);
       }
       if (e.state !== 'walk') enter(e, 'walk');
+      if (mends && e.hp < e.maxHp && e.alone >= mends.alone) return enter(e, 'mend');
       const plot = isDone(w) ? -1 : tastiest(w, e);
       // Once she has lost her patience, nobody stops her.
       if (e.cooldown === 0 && !isDone(w) && isCrowded(w, e, QUEEN.near)) return enter(e, 'raise');

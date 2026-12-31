@@ -2,12 +2,15 @@ import type { EntityDrawing } from '../drawing.ts';
 import { INK } from '../palette.ts';
 import { film } from '../parts.ts';
 import { fled } from '../queen/ending.ts';
+import { mendingClips } from '../queen/mending.ts';
 import { STAGE } from '../queen/queen.ts';
 import { nestDressed, nestTailor } from '../queen/wardrobe.ts';
 
-// What the Queen of the nest does as her fight goes on: she lays, her gown breaks, and she flees.
+// What the Queen of the nest does as her fight goes on: she makes her gown anew, she lays, her gown breaks, and
+// she flees.
 
 const { lay, shed } = nestDressed(),
+  { mend, torn } = mendingClips(nestTailor()),
   flight = fled(nestTailor());
 
 export default {
@@ -16,6 +19,8 @@ export default {
   feet: STAGE.feet,
   outline: INK,
   clips: {
+    mend,
+    torn,
     lay,
     shed,
     flee: film(

@@ -51,9 +51,20 @@ Medido con `pnpm equilibrio`, de 40 a 120 partidas por equipo, sobre `main` con 
 
 - **Cuál viene** lo dice una sola función, `bossesOf` (`systems/spawns.ts`). Hoy devuelve todos; para que dependa del bioma basta con que mire `w.biome`. Lo que se dice de cada uno está en su ficha (`words`).
 - **Fases:** `brood` cuenta las veces que se ha escondido, que es la parte de su vida que le queda. `think` puede mirarlo sin campos nuevos, pero por la red no viaja: una fase que se vea ha de ser un estado propio.
-- **Topes:** cada enemigo ocupa lo mismo en el snapshot, sea o no jefe, y caben hasta 32 estados por jefe (hoy ella tiene 19). Lo que alarga la pelea es otra cosa: a los 45 s deja de comer, y después del segundo 37 no llegan oleadas.
+- **Topes:** cada enemigo ocupa lo mismo en el snapshot, sea o no jefe, y caben hasta 32 estados por jefe (hoy ella tiene 21). Lo que alarga la pelea es otra cosa: a los 45 s deja de comer, y después del segundo 37 no llegan oleadas.
 
 Relacionado: [la última noche](the-last-night.md), [biomas y última noche](biomes-and-last-night.md).
+
+## Si nadie la ataca, se rehace (issue #228)
+
+- 2026-12-31. **Dejarla estar salía a cuenta en el bosque.** En la normal, `aguantaReina` pasaba esa etapa el 5, 23, 33 y 26% de las veces con 1, 2, 3 y 4 (100 partidas por equipo; tope, 20), e `ignoraReina`, el 23, 23, 25 y 28 (40 partidas; tope, 10). Ninguna de las dos le apunta: a la primera le ganan las plantas despiertas, y a la segunda, las piedras que van para otros.
+- **La regla:** con el vestido puesto, cada 12 s sin que nadie la ataque recupera un 30% de su vida, también las partes que había perdido. Tarda 2 s, se ve venir y el primer golpe de alguien lo corta. Que le quiten un 6% pone la espera a cero.
+- **`ignoraReina` peleaba sin querer, y por eso cambió el bot.** Si ningún disparo de una persona la hiere, no pasa de ella nunca (0 de 240, ya con las reglas de antes). Ahora no dispara si ella está en medio, y mide lo que dice su nombre: 2, 0, 0 y 0%. **Una cifra suya de antes de este día no se compara con una de después.** El bot de antes sigue con el nombre de `aCiegasReina`, sin objetivo: 15, 8, 27 y 25% (60 partidas).
+- **`aguantaReina`,** que no ha cambiado, baja a 3, 19, 18 y 18% (60, 150, 250 y 150 partidas).
+- **Quien pelea, aunque sea mal, casi no lo nota.** En solitario se rehace ante `medio` en el 9% de las partidas y ante `aLoMismo` en el 12 (150 de cada uno), así que no hace falta un plazo más largo para quien juega solo. `medio` y `aLoMismo` pasan la etapa lo mismo que antes. En la alta, `adaptativa` con dos baja de 82 a 79 (300 partidas, ±6).
+- **El rato que está escondida no cuenta.** Contándolo, a `aLoMismo` en solitario se le rehacía en el 27% de las partidas, y nadie habría podido evitarlo.
+- **Que cualquier golpe ponga la espera a cero no basta:** con una piedra perdida cada 12 s no se rehacía nunca, y `aguantaReina` seguía en 8, 15, 35 y 20. Pedir más de un 6% sí la baja (con un 10, a 13-15), pero a costa de tres puntos de `adaptativa` en la alta.
+- **Se descartó:** que llamara más nidos (sin atacarla se pasaba hasta el 97% en solitario: cada nido trae botín), que la subida creciera cada vez, y que se rehiciera también sin vestido, que no cambiaban el resultado.
 
 ## Quien se queda solo ante un jefe (issue #229)
 

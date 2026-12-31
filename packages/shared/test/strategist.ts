@@ -42,7 +42,7 @@ import { isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, soaked, inReach } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
-import { Charges, outOfWay } from './queen.ts';
+import { Charges, isInTheWay, outOfWay } from './queen.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import type { Policy } from './strategies.ts';
 
@@ -68,6 +68,13 @@ const HANDS = 8;
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
 const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70, [Crop.Onion]: 60 };
+/** Radians to each side that each shot takes, with what they miss by. */
+const WIDE = {
+  [Crop.Corn]: CORN_SHOT.spread / 2 + 0.14,
+  [Crop.Chili]: CHILI_CONE.halfAngle + 0.14,
+  [Crop.Pumpkin]: 0.5,
+  [Crop.Onion]: 0.5,
+};
 /** The two of the Rescoldo whose blow has a safe place inside. */
 const isRing = (state: string): boolean => state === 'second' || state === 'third';
 /** Farthest it shoots corn. */
@@ -157,6 +164,7 @@ export class Strategist {
     const flames = this.flames(w);
     for (const { e, d } of foes) {
       if (isDeaf(e) && !(flames && fearsFire(e) && d < 100)) continue;
+      if (!this.policy.crossfire && isInTheWay(w, p.mover, e, SKILL.aim)) continue;
       const urgency =
         (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) + urgencyOf(e);
       if (d < 200 && d - urgency < best) {
@@ -248,6 +256,7 @@ export class Strategist {
     for (const option of options) {
       const { crop, damage } = option;
       if (w.stock[crop] === 0 || damage <= WORTH[crop] * price) continue;
+      if (!this.policy.crossfire && isInTheWay(w, me, option.at, WIDE[crop])) continue;
       if (crop === Crop.Chili && (this.policy.gives === 'chili' || !this.policy.flames)) continue;
       if (!best || damage > best.damage) best = option;
     }

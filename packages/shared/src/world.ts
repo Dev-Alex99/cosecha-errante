@@ -400,6 +400,7 @@ export class World {
       brood: 0,
       dx: 0,
       dy: 0,
+      alone: 0,
       burn: 0,
       embers: false,
       crying: 0,

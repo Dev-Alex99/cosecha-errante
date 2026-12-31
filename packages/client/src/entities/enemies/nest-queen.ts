@@ -1,4 +1,4 @@
-import { ENEMIES, EnemyKind, PLAYER } from '@ce/shared';
+import { ENEMIES, EnemyKind, FIRST_REIGN, PLAYER } from '@ce/shared';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { Fx } from '../../render/fx.ts';
 import type { Flash } from '../../render/lights.ts';
@@ -31,6 +31,8 @@ export const nestQueen: EnemyCard<Doing> = {
     gape: toBlow('nest-queen.gnaw'),
     bite: fromBlow('nest-queen.gnaw'),
     lay: play('queen-turns.lay'),
+    mend: play('queen-turns.mend'),
+    torn: play('queen-turns.torn'),
     shed: play('queen-turns.shed'),
     run: play('freed-queen.run', 'freed-queen.rest'),
     aim: toBlow('freed-queen.charge'),
@@ -56,6 +58,7 @@ export const nestQueen: EnemyCard<Doing> = {
   light: { radius: 86, color: 0xb08cff, night: 0.6, halo: 0.12, up: 34 },
   feet: 16,
   eyes: { ahead: 12, up: 51 },
+  regains: { mend: FIRST_REIGN.mends?.part },
   treads: [
     // Her weight falls twice in each turn of the clip, a bit after its first frame.
     { states: ['walk'], from: 2, every: 16, show: treads, sound: 'queenStep' },

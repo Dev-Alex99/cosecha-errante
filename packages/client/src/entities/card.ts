@@ -170,6 +170,8 @@ export interface EnemyCard<State extends PropertyKey = string> {
   vigour?: Vigour<State>;
   /** What happens once in a state of a boss, that many ticks into it. */
   moments?: Readonly<Partial<Record<State, { at: number; show: Show }>>>;
+  /** The part of all its life that a boss gets back at the end of a state: its health says so before it does. */
+  regains?: Readonly<Partial<Record<State, number>>>;
   /** The states of a boss in which it is under the shell, and for how many ticks: the music is heard from there. */
   beneath?: Readonly<Partial<Record<State, number>>>;
   /** Where a boss that has hidden is about to come back, from when it is known. */

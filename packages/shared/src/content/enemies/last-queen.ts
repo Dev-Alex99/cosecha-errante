@@ -17,6 +17,8 @@ export const LAST_REIGN: Reign = {
     [0.75, 'dive'],
     [0.45, 'shed'],
   ],
+  // She already brings the forest with her.
+  mends: null,
   aims: 0.8,
   chain: 2,
   radius: 27,

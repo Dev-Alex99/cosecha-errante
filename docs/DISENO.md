@@ -138,6 +138,11 @@ La bestia abre su corazón para echar raíces, y la Reina ha esperado todo el vi
 **2. Anida,** desde que pierde un 22% de su vida
 - **Pone un nido a su lado cada 9 s,** que late cada vez más deprisa y se abre solo a los 8 s. **Con chile o calabaza se rompe antes y no sale nadie:** es munición que la bestia no se come y que ella no recibe. Nunca hay dos por abrir.
 
+**Si nadie la ataca, se rehace.** Vale en sus dos primeras fases, y es lo que impide dejarla estar y ganarle a desgaste.
+- **Cuándo:** cada 12 s en los que se la pueda atacar y nadie lo haga. Lo que cuenta es lo que le quitan las personas: un 6% de su vida pone la espera a cero, y menos solo la retrasa. Las plantas despiertas no cuentan.
+- **Se ve y se puede cortar.** Se yergue, el papel nuevo le sube por el vestido a trozos y llama. Su barra enseña antes lo que va a recuperar, un 30% de su vida, y no lo recupera hasta el final, a los 2 s. **El primer golpe de cualquiera, hasta una piedra, se lo arranca,** y la espera empieza de nuevo.
+- **Las partes que recupera hay que volver a quitárselas.** Sin vestido ya no tiene qué rehacer.
+
 **3. Embiste,** con el 42% de su vida
 - **Se le rompe el vestido.** Tarda 2,2 s, en los que nada le hace daño: es el respiro. Debajo ya no hay coraza, y cada golpe cuenta entero.
 - **Embiste en línea recta a quien la hirió el último,** así que alguien puede llamarla. Durante un segundo se ve en el suelo su camino, que se llena justo cuando sale; desde que lo marca, no cambia.

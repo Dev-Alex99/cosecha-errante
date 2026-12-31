@@ -5,8 +5,19 @@ import { mix } from '../sketch.ts';
 // What the Queen of the nest wears: her nest, as a gown of paper with four flounces and somebody looking out of its
 // mouths. The nests of the day are pieces of it.
 
-const { stone: STONE, stripe: DARK, tick: HIDE, wasp: FUR, maw: MAW, locustWing: ROSE, leaf: LEAF } = RAMPS;
+const {
+  linen: FRESH,
+  stone: STONE,
+  stripe: DARK,
+  tick: HIDE,
+  wasp: FUR,
+  maw: MAW,
+  locustWing: ROSE,
+  leaf: LEAF,
+} = RAMPS;
 export const PAPER: Ramp = [DARK[1], FUR[0], STONE[0], FUR[1], STONE[1]];
+
+const DRYING: Ramp = [FUR[0], STONE[0], FUR[1], STONE[1], FRESH[3]];
 
 export interface Gown {
   /** From 0 to 1: squashed on the ground, and wider. Below 0, stretched. */
@@ -21,6 +32,8 @@ export interface Gown {
   /** How lit its mouths and its cracks are, from 0 to 1. */
   lit?: number;
   cracks?: number;
+  /** How much of it has new paper over the old one, from her hem upwards, from 0 to 1. Over 1 it is drying: almost as the rest. */
+  fresh?: number;
   /** Which of its mouths shine green, from the highest one down, for what she has just eaten. */
   fed?: number;
   /** Whoever lives in it: they look, they have their eyes shut or there is nobody. */
@@ -49,7 +62,7 @@ const placed = ([x, y]: P, how: Gown): P => [x * wide(how) + aside(y, how), y * 
 export const waistOf = (how: Gown): P => placed([2, -TOP], how);
 
 function flounce(pen: Pen, i: number, how: Gown): void {
-  const { cracks = 0 } = how;
+  const { cracks = 0, fresh = 0 } = how;
   const { from, to, a, b, train } = TIERS[i];
   const part = (y: number): number => clamp((y - from) / (to - from));
   // Round like a comb of wasps, and longer behind her the lower it is.
@@ -81,6 +94,13 @@ function flounce(pen: Pen, i: number, how: Gown): void {
     if (cracks > 0) {
       const gap = seam(d, y * 1.2, 11, 31 + i);
       if (gap < cracks * 2) return gap < cracks * 1.1 ? ROSE[2] : ROSE[1];
+    }
+    if (fresh > 0) {
+      // Each piece is a mouthful, stuck askew over the row below.
+      const column = Math.floor(Math.asin(u) * 4.5 + row * 0.37),
+        when = 0.12 + (-y / TOP) * 0.68 + dice(column, row >> 1, 40 + i) * 0.2;
+      if (when < fresh)
+        return stepOf(fresh > 1 ? DRYING : FRESH, light + 0.18 + (dice(column, row >> 1, 50 + i) - 0.5) * 0.3);
     }
     return stepOf(PAPER, light);
   });

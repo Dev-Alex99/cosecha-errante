@@ -112,6 +112,8 @@ export const SOUND_NAMES = [
   'queenDive',
   'queenDeath',
   'queenLay',
+  'queenMend',
+  'queenTorn',
   'broodBeats',
   'queenShed',
   'queenAim',

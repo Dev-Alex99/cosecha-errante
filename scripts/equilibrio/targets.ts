@@ -2,7 +2,7 @@ import { Biome, Difficulty, ROUTE, biomeOn, type BiomeId } from '../../packages/
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Bands } from './bands.ts';
 import { alarms, contest, judge, measureTeam, type Row } from './compare.ts';
-import type { Metric } from './metrics.ts';
+import { metricDef, type Metric } from './metrics.ts';
 import { loadStrategies, playAll, seedOf, type Settings, type Team } from './run.ts';
 import { difference, type Estimate } from './stats.ts';
 
@@ -22,7 +22,10 @@ export const TARGETS: Readonly<Record<Difficulty, Bands>> = {
   [Difficulty.Hard]: { adaptativa: Array.from({ length: 4 }, () => ({ victorias: [45, 75] as const })) },
 };
 
-/** How far apart a team may be from one order of the biomes to the other, in points. */
+/**
+ * How far apart a team may be from one order of the biomes to the other, in points: in the whole journey, and in its last
+ * stretch, where a difference would hide behind all those that never get there.
+ */
 export const APART = 15;
 /** Those that are compared, and those that leave the game, which must never be better than to stay. */
 const ALIKE = ['adaptativa', 'medio'] as const satisfies StrategyName[];
@@ -65,7 +68,10 @@ export function gaps(biomes: ByBiome, metrics: readonly Metric[]): Gap[] {
       );
       // With very few games, all of them may have the same order.
       if (same.some(({ games }) => games.length === 0)) return [];
-      return metrics.map((metric) => {
+      return metrics.flatMap((metric) => {
+        // Nor does everybody get to the last stretch.
+        const { read } = metricDef(metric);
+        if (same.some(({ games }) => games.every((game) => read(game) === null))) return [];
         const shares = same.map((team) => measureTeam(team, metric));
         const sorted = shares.toSorted((a, b) => a.mean - b.mean);
         return { strategy, players, metric, shares, apart: difference(sorted[0], sorted.at(-1)!) };
@@ -92,7 +98,7 @@ export interface Findings {
 export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes: ByBiome, seed = 0): Findings {
   const rows = new Map([...journeys].map(([difficulty, teams]) => [difficulty, judge(teams, TARGETS[difficulty])]));
   const orders = new Map(
-    [...journeys].map(([difficulty, teams]) => [difficulty, gaps(byOrder(teams, seed), ['victorias'])]),
+    [...journeys].map(([difficulty, teams]) => [difficulty, gaps(byOrder(teams, seed), ['victorias', 'etapa3'])]),
   );
   const names = { [Difficulty.Normal]: 'normal', [Difficulty.Hard]: 'alta' };
   const problems = [
@@ -109,8 +115,8 @@ export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes
       all
         .filter(({ apart }) => apart.low > APART)
         .map(
-          ({ strategy, players, apart }) =>
-            `${names[difficulty]}: ${strategy} ${who(players)}, ${Math.round(apart.mean)} puntos entre un orden de los biomas y el otro, y el tope es ${APART}`,
+          ({ strategy, players, metric, apart }) =>
+            `${names[difficulty]}: ${strategy} ${who(players)}, ${metric}, ${Math.round(apart.mean)} puntos entre un orden de los biomas y el otro, y el tope es ${APART}`,
         ),
     ),
     ...[...journeys].flatMap(([difficulty, teams]) =>

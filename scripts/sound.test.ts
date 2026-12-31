@@ -10,6 +10,7 @@ import type { Order } from './sonidos/page.ts';
 import { rows, table } from './sonidos/table.ts';
 import { HIGH, LOW, SOUND, TONES, manifest, tone } from './sonidos/tones.ts';
 import { unwatched } from './ver/browser.ts';
+import { setsOff } from './ver/live.ts';
 import { browserFor, sharedClient } from './ver/shared.ts';
 
 /** `NAVEGADOR=firefox pnpm test scripts/sound.test.ts`: the same in Firefox. `verify` only uses Chrome. */
@@ -395,7 +396,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
       expect(await open()).toBe(false);
       await page.click('#solo');
       await page.waitForSelector('#lobby[open]');
-      await page.click('#go');
+      await setsOff(page);
       // The game listens to the keys from its first tick on.
       await expect
         .poll(async () => {

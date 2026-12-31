@@ -6,7 +6,7 @@ import type { Game } from '../../packages/client/src/game.ts';
 import { villagesIn } from '../../packages/server/src/villages.ts';
 import { Biome, Leg, Phase, STOP, Upgrade, type GameHost, type World } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, loaded } from '../ver/live.ts';
+import { Live, loaded, setsOff } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // Going away from the village and coming back another day, with the real server and the browser that remembers it.
@@ -64,7 +64,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     expect(await text(page, '#go')).toBe('Seguir el viaje');
     expect(await text(page, '#lobbyText')).toContain('Quedan 2 etapas');
     expect(await page.$eval('#difficulty', (el) => (el as HTMLFieldSetElement).disabled)).toBe(true);
-    await page.click('#go');
+    await setsOff(page);
     await page.waitForSelector('#lobby:not([open])');
     const [again] = live.manager.rooms.values();
     expect(again.code).not.toBe(room);
@@ -164,7 +164,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       await lobby(page);
     };
     const go = async (): Promise<void> => {
-      await page.click('#go');
+      await setsOff(page);
       await page.waitForSelector('#lobby:not([open])');
     };
     const read = () =>

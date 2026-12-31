@@ -10,6 +10,7 @@ import { MAX_ROOMS_PER_ADDRESS } from '../packages/server/src/limits.ts';
 import { Biome, DAY_TICKS, Leg, RUINS, World, savedOf } from '../packages/shared/src/index.ts';
 import { NAME, VOLUME, build, containerOf, docker, logOf, remove, removeAll, start } from './imagen/docker.ts';
 import { SOFTWARE_GPU, openBrowser } from './ver/browser.ts';
+import { setsOff } from './ver/live.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, '.verify/imagen');
@@ -116,7 +117,7 @@ async function enter(page: Page, name: ServerName, open: string, search = ''): P
 
 /** Plays from the room until the game moves. */
 async function play(page: Page, name: ServerName): Promise<void> {
-  await page.click('#go');
+  await setsOff(page);
   await page.waitForSelector('#lobby:not([open])');
   const before = await text(page, '#clock');
   await page.keyboard.down('d');

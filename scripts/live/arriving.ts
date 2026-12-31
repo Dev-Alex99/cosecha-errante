@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Scenery } from '../../packages/client/src/render/scenery.ts';
 import { Biome, Leg, STOP, World, savedOf } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, loaded } from '../ver/live.ts';
+import { Live, loaded, setsOff } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // From the menu, where the beast is in the forest, to a game that has been somewhere else for a while.
@@ -85,7 +85,7 @@ describe.concurrent('entering a journey that is under way', { timeout: 60_000 },
     await page.click('#solo');
     await page.waitForSelector('#lobby[open]');
     expect(await page.$eval('#lobbyTitle', (el) => el.textContent)).toBe('Tu viaje te espera');
-    await page.click('#go');
+    await setsOff(page);
     await page.waitForFunction(() => window.__ce!.game!.latest!.tick > 20);
     expect(await land(page)).toEqual({ land: Biome.Forest, hidden: false, crosses: false });
     expect(await said(page)).toBe(0);

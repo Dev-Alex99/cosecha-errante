@@ -12,7 +12,7 @@
     "humo": "sh scripts/turn.sh node scripts/ver.ts humo",
     "medir": "sh scripts/turn.sh node scripts/medir.ts",
     "luz": "sh scripts/turn.sh node scripts/luz.ts",
-    "medir:ci": "sh scripts/turn.sh node scripts/medir.ts --ci",
+    "medir:ci": "sh scripts/turn.sh node scripts/medir.ts --ci && node scripts/diag-leak.ts hw nada nada objetos listas textos buferes",
     "equilibrio": "sh scripts/turn.sh node scripts/equilibrio.ts",
     "equilibrio:corto": "sh scripts/turn.sh node scripts/equilibrio.ts --estrategias medio,aLoMismo --partidas 20 --procesos 1 && sh scripts/turn.sh node scripts/equilibrio.ts --dificultad alta --estrategias medio --jugadores 3,4 --partidas 40 --procesos 1",
     "ritmo": "sh scripts/turn.sh node scripts/ritmo.ts",

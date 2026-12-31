@@ -107,6 +107,13 @@ async function run(phase) {
   if (status === 0) {
     notices.push(...output.split('\n').filter((line) => line.startsWith('SLOW  ')));
     const detail = DETAILS.map((pattern) => pattern.exec(output)?.[1]).find(Boolean);
+    if (process.env.CI)
+      console.log(
+        output
+          .split('\n')
+          .filter((l) => /DUMP|SAID|fuga|WHERE| kB · | \d{5,}ms$/.test(l))
+          .join('\n'),
+      );
     console.log(`ok    ${phase.padEnd(16)} ${seconds}s${detail ? `  ${detail}` : ''}`);
     return;
   }

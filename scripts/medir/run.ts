@@ -195,6 +195,8 @@ export function measureNet(rule: QueueRule | null): Measures {
 
 /** With a scenario, only what depends on what is on the screen. Without it, everything, with the load of `estres`. */
 export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | null = null): Promise<Report> {
+  const t0 = performance.now();
+  const where = (w: string): void => console.log('WHERE', w, Math.round(performance.now() - t0));
   const work = lab.work ?? join(ROOT, '.verify/medir');
   const production = join(work, 'produccion'),
     bench = join(work, 'cliente');
@@ -224,6 +226,7 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     // Whoever chooses a scenario wants to know which file to look at.
     else await buildClient(bench, { maps: only !== null });
     lab.spoil?.(bench);
+    where('construido');
     const serve = async (dist: string): Promise<{ server: ScenarioServer; url: string }> => {
       const server = new ScenarioServer(dist);
       servers.push(server);
@@ -231,6 +234,7 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     };
     const net = only ? {} : measureNet(lab.rule ?? null);
 
+    where('red');
     const gpu = process.env.CI ? SOFTWARE_GPU : undefined;
     opened = await (lab.open?.() ?? openBrowser(options, join(work, 'perfil'), gpu));
     const { browser, tabs } = opened;
@@ -247,17 +251,21 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     session.music = false;
     await page.evaluateOnNewDocument(installMeter);
     await session.open(url, SCENARIOS[options.scenario], ci);
+    where('partida abierta');
     const { measures, garbage } = await measureFrames(page, cdp, session, {
       url,
       dist: bench,
       gpu: !ci,
       play: lab.play ?? PLAY_MS,
     });
+    where('cuadros');
     // Most of the download is waiting to see that nothing else comes, and from here on nothing is timed. In a window of its
     // own: in the same one it would hide this page, which would get no frame until the other ended.
     const [leaks, download] = await Promise.all([
-      only ? {} : measureLeaks(page, cdp, session, server, lab.restarts ?? RESTARTS),
-      productionUrl === null ? {} : measureDownload(browser, productionUrl, production),
+      only ? {} : measureLeaks(page, cdp, session, server, lab.restarts ?? RESTARTS).finally(() => where('fugas')),
+      productionUrl === null
+        ? {}
+        : measureDownload(browser, productionUrl, production).finally(() => where('descarga')),
     ]);
     const errors = [...session.consoleErrors, ...server.errors];
     if (errors.length > 0) throw new Error(`el juego falla mientras se mide: ${errors[0]}`);

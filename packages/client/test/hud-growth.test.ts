@@ -353,6 +353,9 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   expect(title.classList.contains('show')).toBe(true);
   vi.advanceTimersByTime(200);
   expect([title, banner].map(({ classList }) => classList.contains('show'))).toEqual([false, false]);
+  // While it fades, a window of another size does not change its letters.
+  hud.fit();
+  expect(banner.classList.contains('under')).toBe(true);
 });
 
 it('donde no caben las letras grandes, la palabra la dice el aviso, y al cambiar la ventana se rehacen', () => {

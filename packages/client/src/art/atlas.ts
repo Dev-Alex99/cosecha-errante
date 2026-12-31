@@ -69,8 +69,10 @@ export interface Assets {
   trails: readonly { x: number; y: number; steps: readonly Texture[] }[];
 }
 
-function texture(c: HTMLCanvasElement | HTMLImageElement): Texture {
+function texture(c: HTMLCanvasElement | ImageBitmap): Texture {
   const t = Texture.from(c);
+  // See `loadPack`.
+  if (c instanceof ImageBitmap) t.source.alphaMode = 'premultiplied-alpha';
   t.source.scaleMode = 'nearest';
   // Otherwise Pixi lets go of what is not seen for a minute, and the next wasp would have to be sent again.
   t.source.autoGarbageCollect = false;
@@ -136,14 +138,14 @@ export function framesOf(assets: Pick<Assets, 'clip'>, name: StartClip, layer: L
   return frames;
 }
 
-function cut(sheet: HTMLImageElement, from: Texture, how?: CanvasRenderingContext2DSettings): HTMLCanvasElement {
+function cut(sheet: ImageBitmap, from: Texture, how?: CanvasRenderingContext2DSettings): HTMLCanvasElement {
   const [x, y, width, height] = placeOf(from);
   const [c, g] = canvas(width, height, how);
   g.drawImage(sheet, x, y, width, height, 0, 0, width, height);
   return c;
 }
 
-function stampOf(sheet: HTMLImageElement, { texture: from, ax, ay }: Frame): Stamp {
+function stampOf(sheet: ImageBitmap, { texture: from, ax, ay }: Frame): Stamp {
   const { width, height } = from.frame;
   const picture = cut(sheet, from, { willReadFrequently: true });
   const { data } = picture.getContext('2d')!.getImageData(0, 0, width, height);
@@ -151,7 +153,7 @@ function stampOf(sheet: HTMLImageElement, { texture: from, ax, ay }: Frame): Sta
 }
 
 /** The shell with what grows on it, so that none of it costs anything in each frame. */
-function planted(sheet: HTMLImageElement, assets: Pick<Assets, 'clip'>): HTMLCanvasElement {
+function planted(sheet: ImageBitmap, assets: Pick<Assets, 'clip'>): HTMLCanvasElement {
   const picture = onCanvas(shell());
   const g = picture.getContext('2d')!;
   const stamp = (name: StartClip, pick: number, x: number, y: number): void => {
@@ -246,7 +248,7 @@ export function buildAssets(first: Pack): Assets {
   const textures = onShelves(images);
 
   /** The picture that each clip is cut from. */
-  const sheets = new Map<string, HTMLImageElement>();
+  const sheets = new Map<string, ImageBitmap>();
   const clips = new Map<string, ClipArt>();
   const add = ({ sheet, written }: Pack): TextureSource => {
     const { source: from } = texture(sheet);
@@ -264,6 +266,8 @@ export function buildAssets(first: Pack): Assets {
       if (!Object.values(layers).some((frames) => frames.some((frame) => frame?.texture.source === gone))) continue;
       for (const all of [clips, sheets, textures]) all.delete(name);
     }
+    // Decoded, some of them take 8 MB.
+    if (gone.resource instanceof ImageBitmap) gone.resource.close();
     gone.destroy();
   };
 

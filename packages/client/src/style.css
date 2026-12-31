@@ -149,6 +149,27 @@ h1 em {
   color: var(--dry);
   font-size: max(0.95rem, 22 * var(--u));
 }
+/* With villages: whoever has one already knows what this is, and their list needs that room. */
+#menu.short {
+  padding-top: calc(116 * var(--u));
+  padding-bottom: 0.4rem;
+}
+#menu.short > .row {
+  margin-top: calc(14 * var(--u));
+}
+#menu.short #error:empty {
+  display: none;
+}
+#menu.short .lead {
+  display: none;
+}
+#menu.short h1 em {
+  display: inline;
+}
+#menu.short h1 {
+  font-size: calc(70 * var(--u));
+  white-space: nowrap;
+}
 #menu.carved h1 {
   opacity: 0;
 }
@@ -256,10 +277,10 @@ label input {
   text-transform: uppercase;
   letter-spacing: 0.25em;
 }
-/* Those where this browser has played. */
+/* Those where this browser has played: each one, on its own vine. */
 #villages {
   display: grid;
-  gap: 0.55rem;
+  gap: calc(8 * var(--u));
 }
 #villages:empty {
   display: none;
@@ -267,27 +288,22 @@ label input {
 #villages > div {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.8rem;
 }
-#villages button {
+#play #villages button {
   display: grid;
-  gap: 0.1rem;
-  padding: 0.4em 0.9em;
-  text-align: left;
-}
-#villages .away {
-  align-content: center;
-  font-size: 0.85em;
-  color: var(--dim);
+  font-size: max(0.95rem, 24 * var(--u));
+  line-height: 1;
 }
 #villages b {
   font-weight: 400;
-  letter-spacing: 0.12em;
-  white-space: nowrap;
+  letter-spacing: 0.06em;
 }
-#villages small {
-  font-size: 0.85em;
-  color: var(--dim);
+#villages small,
+#play #villages .away {
+  color: var(--dry);
+  font-size: max(0.85rem, 19 * var(--u));
 }
 #anew {
   width: 100%;
@@ -1387,33 +1403,6 @@ input[type='range'] {
   /* The room is for what the cards say. */
   #below:has(#cards:not([hidden])) #store.full {
     max-width: 11rem;
-  }
-}
-/* Whoever has a village already knows what this is. */
-@media (max-height: 560px) {
-  #menu:has(#villages > *) .lead {
-    display: none;
-  }
-}
-/* All of them over the edge of the window: nothing else says that there is something under it. */
-@media (max-height: 480px) {
-  #menu:has(#villages > *) {
-    align-content: start;
-    gap: 0.5rem;
-    padding-block: 0.6rem;
-  }
-  #menu:has(#villages > *) h1 {
-    font-size: 2.2rem;
-  }
-  #villages {
-    gap: 0.3rem;
-  }
-  #villages button {
-    grid-auto-flow: column;
-    justify-content: start;
-    align-items: baseline;
-    gap: 0.8em;
-    padding: 0.2em 0.6em;
   }
 }
 @media (max-width: 760px) {

@@ -278,7 +278,8 @@ describe('the strategies', () => {
   });
 
   it('madura harvests far more ripe plants, one game with another', () => {
-    const games = [1, 2, 3].map((seed) => playRun(2, seed, 'madura').harvested);
+    // From one game to another it goes from three times as many to twelve.
+    const games = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => playRun(2, seed, 'madura').harvested);
     const all = (stage: 'ripe' | 'restless'): number => games.reduce((sum, harvested) => sum + harvested[stage], 0);
     expect(all('ripe')).toBeGreaterThan(5 * all('restless'));
   });

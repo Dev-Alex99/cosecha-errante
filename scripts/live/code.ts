@@ -1,8 +1,10 @@
 import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { BEAST, Crop, DAY_TICKS, Leg, Stage } from '../../packages/shared/src/index.ts';
+import { BEAST, Biome, Crop, DAY_TICKS, Leg, Stage } from '../../packages/shared/src/index.ts';
 import type { Later } from '../../packages/client/src/download.ts';
+import type { Lands } from '../../packages/client/src/render/lands.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, hurryParts } from '../ver/live.ts';
@@ -188,6 +190,41 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(here).toEqual(PARTS);
     await settled();
     expect(twice(asked)).toEqual([largest]);
+    expect(errors).toEqual([]);
+  });
+
+  it('that bring the biomes while the screen is lost show them when it comes back', async ({ expect, road }) => {
+    const { live, here, errors, open } = road;
+    let lands: Order | undefined;
+    await open((order) => {
+      if (order.part === 'lands' && !lands) lands = order;
+      else order.give();
+    });
+    await live.play(0);
+    await expect.poll(() => lands).toBeDefined();
+    const lost = await live.page.evaluateHandle(() => {
+      const { gl } = window.__ce!.view.app.renderer as unknown as { gl: WebGL2RenderingContext };
+      const loses = gl.getExtension('WEBGL_lose_context')!;
+      loses.loseContext();
+      return loses;
+    });
+    const { file } = lands!;
+    lands!.give();
+    await live.page.waitForFunction(
+      (name) => performance.getEntriesByType('resource').some((one) => one.name.endsWith(name)),
+      {},
+      file,
+    );
+    // It has time to be used, and to come out wrong.
+    await sleep(500);
+    await lost.evaluate((loses) => loses.restoreContext());
+    await expect.poll(here).toEqual(PARTS);
+    const place = () =>
+      live.page.evaluate(() => {
+        const lands = (window.__ce!.view as unknown as View).scenery.lands as Lands | null;
+        return lands?.['terrain']?.['kinds'][0] ?? null;
+      });
+    await expect.poll(place).toBe(Biome.Forest);
     expect(errors).toEqual([]);
   });
 

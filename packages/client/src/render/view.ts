@@ -119,9 +119,9 @@ export class View {
     this.cast = new Everybody(this);
     return this.cast;
   }
-  addLands({ Lands, Works, Outing }: typeof LandsPart): void {
+  async addLands({ Lands, Works, Outing }: typeof LandsPart): Promise<void> {
     this.outing = new Outing();
-    this.countries = Lands.open(this.scene, this.scenery, this.app.renderer);
+    this.countries = await Lands.open(this.scene, this.scenery, this.app.renderer);
     this.cast?.addWorks(new Works(this.scene));
   }
   addWaking({ Waking }: typeof WakingPart): void {

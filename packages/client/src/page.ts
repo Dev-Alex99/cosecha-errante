@@ -15,3 +15,14 @@ export function mark(moment: ScreenMoment, on?: HTMLElement): void {
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
 export const OUTDATED = 'Hay una versión nueva del juego. Recarga la página.';
+
+/**
+ * The page does whatever else it had to do, and frames among it, and comes back. Not one in each frame, because a page
+ * that nobody looks at has none, nor with a timer, which `pnpm ver` stops.
+ */
+export const turn = (): Promise<unknown> =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = resolve;
+    port2.postMessage(null);
+  });

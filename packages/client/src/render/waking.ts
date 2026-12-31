@@ -140,8 +140,8 @@ export class Waking {
     const { layers, assets } = scene;
     const flat = (parent: Container): Figure => new Figure(layers, assets.sprite('px'), parent);
     this.wakers = PLOTS.map(() => ({
-      cracks: flat(layers.marks),
-      wave: flat(layers.marks),
+      cracks: flat(layers.cracks),
+      wave: flat(layers.cracks),
       trail: null,
       beats: -1,
       beatAt: -Infinity,

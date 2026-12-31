@@ -5,7 +5,7 @@ import { askEarly, codeLater, type Code, type CodeName } from './code.ts';
 import type { Later } from './download.ts';
 import { growAll } from './growth/living.ts';
 import { keyName, type Action } from './input.ts';
-import { $, OUTDATED, mark } from './page.ts';
+import { $, OUTDATED, mark, turn } from './page.ts';
 import { MissingArt, View } from './render/view.ts';
 import { savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
@@ -102,19 +102,12 @@ addEventListener('online', () => {
   else void play.load();
 });
 
-/**
- * One step after another, and in between the menu moves. Not one in each frame, because a page that nobody looks at has
- * none, nor with a timer, which `pnpm ver` stops.
- */
+/** One step after another, and in between the menu moves. */
 async function inTurns<T>(steps: Generator<unknown, T>): Promise<T> {
   for (;;) {
     const { done, value } = steps.next();
     if (done) return value;
-    await new Promise((resolve) => {
-      const { port1, port2 } = new MessageChannel();
-      port1.onmessage = resolve;
-      port2.postMessage(null);
-    });
+    await turn();
   }
 }
 

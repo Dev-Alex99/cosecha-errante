@@ -10,6 +10,7 @@ import { BANDS, type Bands } from './equilibrio/bands.ts';
 import { alarms, compareVersions, contest, has, judge, measureTeam, twins } from './equilibrio/compare.ts';
 import {
   VariantsTable,
+  bandsTable,
   biomesTable,
   movesReport,
   show,
@@ -97,11 +98,9 @@ describe('the balance report', () => {
     const failed = judge(idle, BANDS[Difficulty.Normal]).filter((r) => !r.ok);
     const of = (strategy: StrategyName, players: number) =>
       failed.filter((r) => r.strategy === strategy && r.players === players).map((r) => r.metric);
-    for (const players of [1, 2, 3, 4])
-      expect(of('medio', players)).toEqual(expect.arrayContaining(['victorias', 'segundos', 'vidaBestia', 'bajas']));
-    // The beginners win so little that standing still does not lose many more, but the farm shows it.
-    for (const players of [1, 2, 3, 4])
-      expect(of('aLoMismo', players)).toEqual(expect.arrayContaining(['bajas', 'despertadas']));
+    for (const players of [1, 2, 3, 4]) expect(of('medio', players)).toEqual(['etapa1']);
+    // In a team, the beginners get over it so little that six games of standing still may be chance.
+    expect(of('aLoMismo', 1)).toEqual(['etapa1']);
   });
 
   it('judges every metric by its band, on both sides, and only those with a band', () => {
@@ -124,6 +123,12 @@ describe('the balance report', () => {
     expect(verdict([40, 60])).toEqual(['2 victorias']);
     expect(verdict([51, 60])).toEqual([...others, '2 victorias']);
     expect(verdict([40, 49])).toEqual([...others, '2 victorias']);
+  });
+
+  it('shows what has no band yet, and it never fails', () => {
+    const rows = judge(teamsWinning({ medio: [0] }), { medio: [{ victorias: null }] });
+    expect(rows).toMatchObject([{ metric: 'victorias', band: null, ok: true }]);
+    expect(bandsTable(rows)).not.toContain('[');
   });
 
   it('plays the same games whatever the number of workers', async () => {

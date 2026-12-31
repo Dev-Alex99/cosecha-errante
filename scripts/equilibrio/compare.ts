@@ -1,5 +1,5 @@
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
-import type { Bands, Judged } from './bands.ts';
+import type { Band, Bands, Judged } from './bands.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
 import type { Team } from './run.ts';
 import { difference, estimate, isReal, type Estimate } from './stats.ts';
@@ -17,7 +17,7 @@ export interface Row extends Estimate {
   strategy: Judged;
   players: number;
   metric: Metric;
-  band: readonly [number, number];
+  band: Band;
   ok: boolean;
 }
 
@@ -32,9 +32,16 @@ export function judge(teams: readonly Team[], bands: Bands): Row[] {
       .flatMap((team) =>
         METRIC_NAMES.flatMap((metric) => {
           const band = bands[strategy]![team.players - 1][metric];
-          if (!band || !has(team, metric)) return [];
+          if (band === undefined || !has(team, metric)) return [];
           const e = measureTeam(team, metric);
-          return { strategy, players: team.players, metric, band, ...e, ok: e.high >= band[0] && e.low <= band[1] };
+          return {
+            strategy,
+            players: team.players,
+            metric,
+            band,
+            ...e,
+            ok: !band || (e.high >= band[0] && e.low <= band[1]),
+          };
         }),
       ),
   );

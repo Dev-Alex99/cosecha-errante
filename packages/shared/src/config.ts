@@ -68,8 +68,8 @@ export const BEAST = {
   hasteMax: sec(12),
   /** What it walks in each stretch of the journey, up to the pass. */
   journey: 300,
-  /** Life it gets back when it goes over a pass and the journey goes on. */
-  rests: 80,
+  /** Part of the life it has lost that it gets back when it goes over a pass: whoever gets there worst needs it most. */
+  rests: 2 / 3,
 } as const;
 
 /** A journey goes through one biome after another. Each stretch ends at a pass, with a last night of its own. */

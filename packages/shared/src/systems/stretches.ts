@@ -17,7 +17,7 @@ export function crossPass(w: World): void {
   w.distance = 0;
   w.overtime = 0;
   w.biome = biomeOn(w.route, w.seed, w.stretch);
-  w.beastHp = Math.min(BEAST.hp, w.beastHp + BEAST.rests);
+  w.beastHp += (BEAST.hp - w.beastHp) * BEAST.rests;
   // Those who have just died are already told: the light finds only the rest.
   w.enemies = w.enemies.filter(({ hp }) => hp > 0);
 }

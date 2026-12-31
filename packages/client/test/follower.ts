@@ -24,7 +24,7 @@ export class Follower {
     const me = s.players.find(({ id }) => id === this.id)!,
       { x, y } = w.players.get(this.id)!.mover;
     this.asked = this.tutor.see(
-      { s, me, x, y, crop: this.crop, barn: w.shell().barn, covered: false },
+      { s, me, x, y, crop: this.crop, seeds: w.seeds, barn: w.shell().barn, covered: false },
       this.watch.see(me.deed, me.deedAge),
     );
     const input: PlayerInput = { seq: ++this.seq, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: this.crop };
@@ -34,7 +34,7 @@ export class Follower {
     Object.assign(input, { ax: Math.round(at.x), ay: Math.round(at.y) });
     const [dx, dy] = [at.x - x, at.y - y],
       far = Math.hypot(dx, dy);
-    if (typeof press === 'number') this.crop = input.crop = press;
+    if (typeof press === 'number') this.crop = input.crop = w.seeds[press];
     if (far > lesson.reach) Object.assign(input, { mx: Math.round((dx / far) * 90), my: Math.round((dy / far) * 90) });
     else if (press === 'interact') input.buttons = Btn.Interact;
     else if (press === 'use') input.buttons = Btn.Use;

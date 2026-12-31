@@ -23,6 +23,19 @@
   left: calc(-22 * var(--px));
   top: calc(-10 * var(--px));
   filter: drop-shadow(0 0 6px #efad3490);
+  transition: opacity 0.25s;
+}
+/* What matters and has got under it is seen, and it can still be read: as with veil.ts. */
+#lesson.veiled > .leaf {
+  opacity: 0.35;
+}
+#lesson.veiled {
+  text-shadow:
+    1px 0 0 var(--contour),
+    -1px 0 0 var(--contour),
+    0 -1px 0 var(--contour),
+    0 2px 0 var(--contour),
+    0 0 4px var(--contour);
 }
 /* Its start is the middle of the picture. */
 #lesson > .stalk {

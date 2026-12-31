@@ -13,10 +13,11 @@ const OTHERS =
   '#alarm:not(:empty), #notice:not(:empty), #banner.show, #title > canvas, #journey.show, #beast, #trip, #mine, #slots, #hint:not(:empty)';
 /** From the edge of the window, and from what must not be covered. In px. */
 const MARGIN = 8;
-/** Seconds between two looks at what there is around, until it goes back to a better place, and times a second that it goes there. */
+/** Seconds between two looks at what there is around, and times a second that it goes to its place. */
 const LOOKS = 0.2,
-  SETTLES = 1.5,
   FOLLOWS = 9;
+/** What it names is another thing if it goes this far at once, in units: for that one it looks for a place again. */
+const ANOTHER = 30;
 /** How long what has just been done goes on being seen, in ms. */
 const GLAD = 900;
 /** Seconds that its leaf and its stalk take to come out. */
@@ -71,10 +72,12 @@ export class Label {
   private boxes: DOMRect[] = [];
   private weights: number[] = [];
   private wait = 0;
-  private settled = 0;
   private width = 0;
   private height = 0;
   private place = -1;
+  /** Of what it names, the last time. */
+  private goalX = 0;
+  private goalY = 0;
   /** Where it is, in px, how much of its stalk is out, and seconds that it has been there. */
   private x = 0;
   private y = 0;
@@ -148,18 +151,23 @@ export class Label {
     if (!this.el.classList.contains('on') && !this.el.classList.contains('known')) return;
     const { x: left, y: top, scale } = sight;
     this.time += dt;
-    this.settled += dt;
     const goalX = (goal.x - left) * scale,
       goalY = (goal.y - top) * scale,
       toX = (named.x - left) * scale,
       toY = (named.y - top) * scale;
-    const isNew = this.place < 0;
-    if ((this.wait -= dt) <= 0) {
+    const isNew = this.place < 0,
+      isAnother = Math.hypot(goal.x - this.goalX, goal.y - this.goalY) > ANOTHER;
+    this.goalX = goal.x;
+    this.goalY = goal.y;
+    // It stays in its place for as long as it says the same of the same thing: whoever reads it does not look for it.
+    // What gets under it is seen through it, as through the rest of the interface.
+    if ((this.wait -= dt) <= 0 || isNew || isAnother) {
       this.wait = LOOKS;
       this.look(spots, sight);
-      this.choose(goalX, goalY, up * scale, toX, toY);
+      if (isNew || isAnother) this.choose(goalX, goalY, up * scale, toX, toY);
     }
     this.put(PLACES[this.place], goalX, goalY, up * scale, toX, toY);
+    if (this.wait === LOOKS) this.el.classList.toggle('veiled', at.isOver);
     const k = isNew || isCalm() ? 1 : 1 - Math.exp(-FOLLOWS * dt);
     this.x += (at.x - this.x) * k;
     this.y += (at.y - this.y) * k;
@@ -192,21 +200,16 @@ export class Label {
     }
   }
 
-  /** The first place where it covers nothing, or the least. It stays there for a while if it is as good as that. */
+  /** The first place where it covers nothing, or the least. */
   private choose(x: number, y: number, up: number, toX: number, toY: number): void {
-    const covers = (i: number): number => this.put(PLACES[i], x, y, up, toX, toY);
-    if (this.place >= 0 && this.settled < SETTLES && covers(this.place) === 0) return;
-    let best = 0,
-      least = Infinity;
-    for (let i = 0; i < PLACES.length && least > 0; i++) {
-      const area = covers(i);
-      if (area < least) [best, least] = [i, area];
-    }
-    if (best !== this.place) this.settled = 0;
-    this.place = best;
+    let least = Infinity;
+    PLACES.forEach((place, i) => {
+      const area = this.put(place, x, y, up, toX, toY);
+      if (area < least) [this.place, least] = [i, area];
+    });
   }
 
-  /** Leaves that place in `at`, and tells how much of the rest it would cover there. */
+  /** Leaves that place in `at`, and tells how much of the rest it would cover there. `isOver`: something that matters. */
   private put(
     [side, over]: (typeof PLACES)[number],
     x: number,
@@ -228,11 +231,15 @@ export class Label {
     at.x = clamp(at.x, MARGIN + (toX < 0 ? stalk : 0), innerWidth - width - MARGIN - (toX > innerWidth ? stalk : 0));
     at.y = clamp(at.y, MARGIN + (toY < 0 ? stalk : 0), innerHeight - height - MARGIN - (toY > innerHeight ? stalk : 0));
     let area = 0;
+    at.isOver = false;
     for (let i = 0; i < this.boxes.length; i++) {
       const { left, top, right, bottom } = this.boxes[i];
       const wide = Math.min(right, at.x + width) - Math.max(left, at.x) + MARGIN,
         tall = Math.min(bottom, at.y + height) - Math.max(top, at.y) + MARGIN;
-      if (wide > 0 && tall > 0) area += wide * tall * this.weights[i];
+      if (wide <= 0 || tall <= 0) continue;
+      area += wide * tall * this.weights[i];
+      // What is only close to it is seen well.
+      if (this.weights[i] === 1 && wide > MARGIN && tall > MARGIN) at.isOver = true;
     }
     return area;
   }
@@ -255,6 +262,6 @@ export class Label {
     this.opened = done;
   }
 }
-const at = { x: 0, y: 0 };
+const at = { x: 0, y: 0, isOver: false };
 let open: HTMLCanvasElement | null = null,
   shut: HTMLCanvasElement | null = null;

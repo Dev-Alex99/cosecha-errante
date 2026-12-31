@@ -13,6 +13,7 @@ import {
   roomIn,
   type EnemyView,
   type PlayerView,
+  type Seeds,
   type Snapshot,
 } from '@ce/shared';
 import { ENEMY_CARDS } from '../entities/index.ts';
@@ -34,8 +35,9 @@ export interface Now {
   /** Where this player is, as they see it. */
   x: number;
   y: number;
-  /** In the hand. */
+  /** In the hand, and those of this journey, by their key. */
   crop: number;
+  seeds: Seeds;
   /** Units that the store holds. */
   barn: number;
   /** Something else is being read over the game: the cards. */
@@ -56,7 +58,7 @@ export interface Then extends Now {
   asked: boolean;
 }
 
-/** `walk`: the four of them. A number: the one that takes that crop. */
+/** `walk`: the four of them. A number: the one that takes that crop, from 0. */
 export type Press = Action | 'walk' | number;
 export interface Said {
   press: Press | null;
@@ -123,6 +125,7 @@ export const pests = ({ enemies }: Snapshot): EnemyView[] => [...enemies.values(
 /** Those that open a nest: see `nest` (content/enemies/). */
 const OPENERS: readonly number[] = [Crop.Chili, Crop.Pumpkin];
 const has = ({ s }: Now, crop: number): boolean => s.stock[crop] > 0;
+const keyOf = ({ seeds }: Now, crop: number): number => seeds.findIndex((one) => one === crop);
 const nameOf = (crop: number): string => CROPS[crop].name.toLowerCase();
 /** Of those, one that there is: the one in the hand, if it can be. */
 const pick = (now: Now, crops: readonly number[]): number | undefined =>
@@ -131,7 +134,7 @@ const pick = (now: Now, crops: readonly number[]): number | undefined =>
 const meal = (now: Now): number | undefined =>
   pick(
     now,
-    CROPS.map((_, crop) => crop).toSorted((a, b) => now.s.stock[b] - now.s.stock[a]),
+    now.seeds.toSorted((a, b) => now.s.stock[b] - now.s.stock[a]),
   );
 
 /** Whether there is something to give it, and it still wants it. */
@@ -140,7 +143,7 @@ const eats = (now: Now): boolean => meal(now) !== undefined && now.s.food < BEAS
 function asks(now: Now, near: string, away: string): Said {
   const crop = meal(now)!;
   if (far(MOUTH, now.x, now.y) > MOUTH.r) return { press: 'walk', text: away };
-  if (crop !== now.crop) return { press: crop, text: `Coge ${nameOf(crop)} para mí` };
+  if (crop !== now.crop) return { press: keyOf(now, crop), text: `Coge ${nameOf(crop)} para mí` };
   return { press: 'interact', text: near.replace('%', nameOf(crop)) };
 }
 
@@ -197,7 +200,7 @@ export const TEACHES: Readonly<Record<LessonName, Lesson>> = {
       const crop = pick(now, OPENERS)!;
       return crop === now.crop
         ? { press: 'use', text: `Abre el nido con ${nameOf(crop)}` }
-        : { press: crop, text: `Coge ${nameOf(crop)} para el nido` };
+        : { press: keyOf(now, crop), text: `Coge ${nameOf(crop)} para el nido` };
     },
     reach: 60,
     up: 34,
@@ -276,7 +279,7 @@ export const TEACHES: Readonly<Record<LessonName, Lesson>> = {
     say: () => ({ press: 'interact', text: '¡Ahora! Da el doble, o despierta' }),
     warns: true,
     reach: 14,
-    up: 66,
+    up: 70,
     wide: 18,
     done: (then) =>
       then.last === Deed.Harvest &&

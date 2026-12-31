@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROP_COUNT, Deed, EnemyKind, MOUTH, PLOTS, Stage, World, type Snapshot } from '@ce/shared';
+import { CROP_COUNT, Crop, Deed, EnemyKind, MOUTH, PLOTS, Stage, World, type Snapshot } from '@ce/shared';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { phraseOf } from '../src/guide/label.ts';
 import { ORDER, TEACHES, type Now } from '../src/guide/lessons.ts';
@@ -14,6 +14,19 @@ function started(players: number, seed = 1): World {
   w.start();
   return w;
 }
+/** Whoever has corn in the hand, at the mouth of the beast. */
+const pupilAt = (w: World, s: Snapshot): Now => ({
+  s,
+  me: s.players[0],
+  x: MOUTH.x,
+  y: MOUTH.y,
+  crop: Crop.Corn,
+  seeds: w.seeds,
+  barn: w.shell().barn,
+  covered: false,
+  kept: null,
+  knows: () => false,
+});
 const but = (...names: LessonName[]): Set<LessonName> => new Set(LESSONS.filter((name) => !names.includes(name)));
 
 /** One player who does whatever the test says, and what the beast tells them. */
@@ -31,7 +44,7 @@ function pupil(known: Set<LessonName>) {
     change(s);
     const { x, y } = me.mover;
     return tutor.see(
-      { s, me: s.players[0], x, y, crop: 0, barn: w.shell().barn, covered },
+      { s, me: s.players[0], x, y, crop: 0, seeds: w.seeds, barn: w.shell().barn, covered },
       watch.see(s.players[0].deed, s.players[0].deedAge),
     );
   }
@@ -67,6 +80,16 @@ describe('la guía', () => {
       expect([...learnt]).toEqual(expect.arrayContaining(['feed', 'plant', 'water', 'nest', 'harvest']));
       expect(least).toBeGreaterThan(above);
     }
+  });
+
+  it('dice la tecla del cultivo en este viaje, y no nombra el que se ha quedado en casa', () => {
+    const w = started(1);
+    const s = seenBy(w);
+    s.stock.fill(0);
+    s.stock[Crop.Chili] = 2;
+    const now: Now = { ...pupilAt(w, s), seeds: [Crop.Corn, Crop.Pumpkin, Crop.Chili] };
+    expect(phraseOf(TEACHES.feed.say(now))).toBe('3 · Coge chile para mí');
+    expect(TEACHES.feed.at({ ...now, seeds: [Crop.Corn, Crop.Pumpkin] })).toBeNull();
   });
 
   it('lo que se hace antes de que lo pida cuenta como aprendido', () => {
@@ -173,6 +196,7 @@ describe('la guía', () => {
             x,
             y: 0,
             crop,
+            seeds: w.seeds,
             barn: 10,
             covered: false,
             kept: null,

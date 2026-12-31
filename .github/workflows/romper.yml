@@ -1,4 +1,5 @@
 name: romper
+run-name: romper ${{ inputs.rama }}
 
 # `pnpm romper` for a whole branch, by hand: `gh workflow run romper.yml -f rama=<branch>`. For what changes `shared`, before
 # breaking anything it takes longer than a turn lasts on a machine that several people share. Nothing waits for it.
@@ -20,9 +21,11 @@ on:
 permissions:
   contents: read
 
-# One at a time: the rest of the machines are for the pull requests.
+# One at a time: the rest of the machines are for the pull requests. Those that come meanwhile wait in line; without `queue`
+# only the last one would, and it would cancel whoever was waiting.
 concurrency:
   group: romper
+  queue: max
 
 jobs:
   part:

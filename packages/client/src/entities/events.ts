@@ -12,6 +12,7 @@ const BOUNTY_FLASH: Flash = { radius: 46, color: 0xffe28a, night: 0.8, halo: 0.2
 
 /** Life of the beast from which a bite says how much: more than any but those of a boss when the night is long over. */
 const SEEN = 11;
+const SPOILS_FLASH: Flash = { radius: 150, color: 0xffe28a, night: 1, halo: 0.5, up: 10, seconds: 1.4 };
 const WAKES: Flash = { radius: 130, color: 0xffb060, night: 1, halo: 0.6, up: 4, seconds: 0.5 };
 
 type EventKind = (typeof Ev)[keyof typeof Ev];
@@ -28,6 +29,19 @@ const EXTRA = [
   { back: -7, vy: -64 },
 ];
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
+
+/** What a boss leaves where it falls: a light and a melody once its fall has been heard, and each heap leaps from the floor. */
+export const SPOILS = {
+  boss: { show: (fx, x, y) => fx.flash(x, y, SPOILS_FLASH), clip: null, sound: 'bounty', after: 14 },
+  heap: {
+    show(fx, x, y, crop) {
+      for (const vx of [-26, 0, 26]) fx.add(fruit(crop), x, y - 4, { vx, vy: -120 - Math.abs(vx), g: 420, life: 0.62 });
+    },
+    clip: 'bounty.bloom',
+    sound: 'silent',
+    after: 14,
+  },
+} as const satisfies Record<string, Act>;
 
 /** All of them but the blows an enemy takes, its death and what the beast eats, which are in the card of each one. */
 const EVENT_CARDS: Readonly<

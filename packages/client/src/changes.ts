@@ -18,6 +18,7 @@ import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { freezes, thaws } from './entities/ice.ts';
+import { SPOILS } from './entities/events.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
 import type { News } from './entities/pass.ts';
@@ -49,6 +50,8 @@ export const UNSEEN: Act = { show: null, clip: null, sound: 'silent' };
 const PAIN = 5;
 /** Where a shot is now and where it hit, at most. */
 const NEAR = 40;
+/** Where a boss falls and what it leaves, at most: it is the widest of all. */
+const SPOILS_NEAR = 90;
 
 /** What has changed from `a` to `b`, which came right after it. Of a pass and of its boss, see passing.ts. */
 export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
@@ -126,13 +129,19 @@ function births(a: Snapshot, b: Snapshot, all: Change[]): void {
 }
 
 function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
+  const boss = b.events.find((e) => e.type === Ev.Kill && ENEMIES[e.a as EnemyKind].family === 'boss');
+  let spoils = false;
   for (const { id, crop, x, y, units, going } of b.pickups.values()) {
     const before = a.pickups.get(id),
       { drop, joins, expiring } = CROP_CARDS[crop].pickup;
-    if (!before) all.push({ act: drop, x, y, a: crop });
+    if (boss && units > (before?.units ?? 0) && Math.hypot(x - boss.x, y - boss.y) < SPOILS_NEAR) {
+      spoils = true;
+      all.push({ act: SPOILS.heap, x, y, a: crop });
+    } else if (!before) all.push({ act: drop, x, y, a: crop });
     else if (units > before.units) all.push({ act: joins, x, y, a: crop });
     if (before && going > before.going) all.push({ act: expiring, x, y, a: crop });
   }
+  if (boss && spoils) all.push({ act: SPOILS.boss, x: boss.x, y: boss.y, a: 0 });
   for (const { id, crop, x, y, going } of a.pickups.values())
     if (going > (b.pickups.get(id)?.going ?? 0) && !happenedNear(b, x, y, Ev.Pickup))
       all.push({ act: CROP_CARDS[crop].pickup.lost, x, y, a: crop });

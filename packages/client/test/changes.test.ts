@@ -23,7 +23,7 @@ import { CONTENT_NEWS } from '../src/alerts.ts';
 import { changesBetween, type Change } from '../src/changes.ts';
 import type { Act } from '../src/entities/card.ts';
 import { HEART, SWALLOWS, beast } from '../src/entities/beast.ts';
-import { cardOf } from '../src/entities/events.ts';
+import { SPOILS, cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { aimOf } from '../src/entities/aim.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
@@ -102,6 +102,36 @@ describe('lo que hay en el suelo', () => {
     const [warned, gone] = seen.map(({ tick }) => tick - start);
     expect(Math.abs(warned - PICKUP.life * 0.8)).toBeLessThanOrEqual(5);
     expect(Math.abs(gone - PICKUP.life)).toBeLessThanOrEqual(2);
+  });
+
+  it('lo que deja un jefe salta y se anuncia una sola vez, donde ha caído', () => {
+    for (const kind of [EnemyKind.EmberColossus, EnemyKind.WhiteHunger]) {
+      const w = game();
+      const boss = w.spawnEnemy(kind, 150, 0)!;
+      const all = after(w, () => w.killEnemy(boss));
+      const heaps = all.filter(({ act }) => act === SPOILS.heap);
+      expect(heaps).toHaveLength(w.pickups.length);
+      expect(new Set(heaps.map(({ a }) => a))).toEqual(new Set(w.seeds));
+      expect(all.filter(({ act }) => act === SPOILS.boss)).toMatchObject([{ x: 150, y: 0 }]);
+      expect(acts(all)).not.toContain('drop');
+    }
+  });
+
+  it('lo que cae lejos de un jefe que muere, o junto a otro cualquiera, cae como siempre', () => {
+    const w = game();
+    const boss = w.spawnEnemy(EnemyKind.WhiteHunger, 150, 0)!;
+    const far = after(w, () => {
+      w.killEnemy(boss);
+      w.dropPickup(Crop.Chili, -150, 0);
+    });
+    expect(acts(far)).toContain('drop');
+    const wasp = w.spawnEnemy(EnemyKind.Wasp, 0, 100)!;
+    const near = after(w, () => {
+      w.killEnemy(wasp);
+      w.dropPickup(Crop.Chili, 0, 100);
+    });
+    expect(acts(near)).toContain('drop');
+    expect(near.some(({ act }) => act === SPOILS.heap || act === SPOILS.boss)).toBe(false);
   });
 
   it('si alguien lo recoge, aunque sea al final, no se pierde', () => {

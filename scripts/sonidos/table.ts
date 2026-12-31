@@ -7,7 +7,7 @@ import { LEAPS } from '../../packages/client/src/entities/ember.ts';
 import { freezes, lanternLit, lanternOut, thaws } from '../../packages/client/src/entities/ice.ts';
 import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
 import { hungerSlam } from '../../packages/client/src/entities/enemies/white-hunger.ts';
-import { cardOf } from '../../packages/client/src/entities/events.ts';
+import { SPOILS, cardOf } from '../../packages/client/src/entities/events.ts';
 import { BOON_CARDS } from '../../packages/client/src/entities/gifts.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
 import '../../packages/client/test/all-cards.ts';
@@ -93,6 +93,7 @@ export function rows(): Row[] {
     cries: cardOf({ type: Ev.Slam, x: 0, y: 0, a: SOB.slam, target: 0 }),
     shrugs,
   });
+  acts('Lo que deja un jefe', SPOILS);
   add('Planta inquieta', BEAT_SOUNDS);
   acts('Fuego lento', { leaps: LEAPS });
   acts('Planta inquieta', { saved: SAVED, justInTime: JUST_IN_TIME });

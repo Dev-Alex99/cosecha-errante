@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOOSE } from '../src/content/enemies/moves.ts';
+import { LOOSE } from '../src/content/enemies/states.ts';
 import {
   AWAKENED,
   Awakened,

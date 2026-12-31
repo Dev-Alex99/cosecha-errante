@@ -30,6 +30,7 @@ import {
   type ShotBirth,
   type UpgradeId,
 } from './content/index.ts';
+import { MINDS } from './content/minds/index.ts';
 import {
   Deed,
   Ev,
@@ -43,6 +44,8 @@ import {
   type Plot,
   type Projectile,
 } from './entities.ts';
+import { isGrown } from './farm.ts';
+import { isStop } from './journey.ts';
 import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
 import { computeShell, type ShellStats } from './shell.ts';
@@ -54,10 +57,10 @@ import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
-import { emptyPlot, isGrown, scald, stepPlots } from './systems/plots.ts';
+import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
-import { isStop, isSunrise, stepStop } from './systems/stretches.ts';
+import { isSunrise, stepStop } from './systems/stretches.ts';
 import { stepSunrise } from './systems/sunrise.ts';
 import {
   anywhere,
@@ -409,7 +412,7 @@ export class World {
     }
     if (by !== NO_OWNER) e.lastHitBy = by;
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
-    if (def.family === 'boss') def.struck(e, damage, by);
+    MINDS[e.kind].struck?.(e, damage, by);
     if (e.hp <= 0) this.killEnemy(e);
   }
 
@@ -434,7 +437,7 @@ export class World {
       this.dropPickup(LOOT[Math.floor(this.random() * LOOT.length)], e.x, e.y);
     else if (def.family === 'nest') {
       this.wave.opened += e.brood;
-      def.crack(e);
+      MINDS[e.kind].crack?.(e);
     }
     // With it the night is over.
     else if (def.family === 'boss') this.clock = NIGHT_TICKS;

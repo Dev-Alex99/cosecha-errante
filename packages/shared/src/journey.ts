@@ -1,0 +1,34 @@
+import { BEAST, DAY_TICKS, DT, NIGHT_TICKS, STRETCHES, TICK_RATE, forTeam } from './config.ts';
+import { Leg } from './entities.ts';
+import type { World } from './world.ts';
+
+// Where the beast is in its journey, and where it will be, asked on the server and in the client.
+
+/** Whether the pass where the beast is, or the one that it walks to, is the last one: the journey ends there. */
+export const isLastStretch = ({ stretch }: Pick<World, 'stretch'>): boolean => stretch >= STRETCHES - 1;
+
+/** Which day of its stretch this one is, from 1. That of the village is of none. */
+export const dayOfStretch = ({ day, since }: Pick<World, 'day' | 'since'>): number => day - since + 1;
+
+/** Whether it is the day of the village, also while the beast is on its way there. */
+export const isStop = ({ leg }: Pick<World, 'leg'>): boolean => leg === Leg.Descent || leg === Leg.Village;
+
+/** Food per second. */
+export const hunger = (players: number): number => forTeam(BEAST.foodPerSec, players);
+
+/** Ticks until the next night falls. `clock` is those since dawn or since nightfall. */
+export const untilNightfall = (night: boolean, clock: number): number => (night ? NIGHT_TICKS : 0) + DAY_TICKS - clock;
+
+/**
+ * How far along the journey it will be after those ticks, if nobody gives it anything that makes it go faster but it does
+ * not run out of food: its haste ends, and so does being well fed. The interface marks it on the bar of the journey.
+ */
+export function atNightfall(distance: number, food: number, haste: number, players: number, ticks: number): number {
+  if (food <= 0) return distance;
+  const hurries = Math.min(ticks, haste),
+    trots = Math.min(ticks, (Math.max(0, food - BEAST.wellFed) / hunger(players)) * TICK_RATE);
+  const hasty = BEAST.hasteSpeed - 1,
+    fed = BEAST.wellFedSpeed - 1;
+  // While both last, one multiplies the other.
+  return distance + (ticks + hasty * hurries + fed * trots + hasty * fed * Math.min(hurries, trots)) * DT;
+}

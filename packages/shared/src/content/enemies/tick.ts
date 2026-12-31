@@ -1,5 +1,5 @@
 import type { ParasiteDef } from '../defs.ts';
-import { COMMON, attackHeart, bite, touching, type Common } from './moves.ts';
+import { COMMON, type Common } from './states.ts';
 
 /** It goes for the heart, but gets distracted by whoever comes this close. */
 export const DISTRACTED = 62;
@@ -15,9 +15,4 @@ export const tick: ParasiteDef<Common> = {
   flies: false,
   cost: 1,
   nights: [2],
-  think(w, e) {
-    const { p, d } = w.nearestPlayer(e.x, e.y);
-    if (!p || d >= DISTRACTED) attackHeart(w, e);
-    else if (bite(w, e, p.mover.x, p.mover.y, touching(tick.radius, 4))) w.hurtPlayer(p, tick.damage);
-  },
 };

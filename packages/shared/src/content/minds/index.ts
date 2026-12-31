@@ -1,0 +1,42 @@
+import type { BossMind, Mind, NestMind } from '../defs.ts';
+import {
+  Awakened,
+  Boss,
+  Nest,
+  Parasite,
+  type AwakenedKind,
+  type BossKind,
+  type EnemyKind,
+  type NestKind,
+  type ParasiteKind,
+} from '../ids.ts';
+import type { StateOf } from '../index.ts';
+import { awakenedChiliMind } from './awakened-chili.ts';
+import { awakenedCornMind } from './awakened-corn.ts';
+import { awakenedPumpkinMind } from './awakened-pumpkin.ts';
+import { emberColossusMind } from './ember-colossus.ts';
+import { locustMind } from './locust.ts';
+import { nestQueenMind } from './nest-queen.ts';
+import { nestMind } from './nest.ts';
+import { tickMind } from './tick.ts';
+import { waspMind } from './wasp.ts';
+
+// What each enemy does. Only whoever runs the game loads it: a player of a server never downloads any of this.
+
+const parasites: { readonly [K in ParasiteKind]: Mind<StateOf<K>> } = {
+  [Parasite.Tick]: tickMind,
+  [Parasite.Wasp]: waspMind,
+  [Parasite.Locust]: locustMind,
+};
+const awakened: { readonly [K in AwakenedKind]: Mind<StateOf<K>> } = {
+  [Awakened.Corn]: awakenedCornMind,
+  [Awakened.Chili]: awakenedChiliMind,
+  [Awakened.Pumpkin]: awakenedPumpkinMind,
+};
+const bosses: { readonly [K in BossKind]: BossMind<StateOf<K>> } = {
+  [Boss.NestQueen]: nestQueenMind,
+  [Boss.EmberColossus]: emberColossusMind,
+};
+const nests: { readonly [K in NestKind]: NestMind<StateOf<K>> } = { [Nest.Nest]: nestMind };
+
+export const MINDS: Readonly<Record<EnemyKind, Mind>> = { ...parasites, ...awakened, ...bosses, ...nests };

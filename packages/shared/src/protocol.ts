@@ -1,4 +1,4 @@
-import { isDifficulty, type Difficulty } from './config.ts';
+import type { Difficulty } from './config.ts';
 import {
   Biome,
   Boon,
@@ -8,8 +8,6 @@ import {
   EnemyKind,
   Shot,
   Upgrade,
-  isBoon,
-  isUpgrade,
   type BoonId,
   type UpgradeId,
 } from './content/index.ts';
@@ -19,7 +17,7 @@ import type { RunState } from './run.ts';
 /**
  * Tramas binarias = juego (inputs y snapshots, que están en snapshot.ts). Tramas de texto = control (JSON).
  */
-const INPUT_BYTES = 12;
+export const INPUT_BYTES = 12;
 
 /**
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
@@ -68,52 +66,6 @@ export type ClientMessage =
 
 export const encodeCommand = (m: ClientMessage): string => JSON.stringify({ v: PROTOCOL_VERSION, ...m });
 
-/** How to read each one from what arrives, or null if a field is not what it should be. */
-const GAME_COMMANDS: {
-  readonly [T in GameCommand['t']]: (raw: Record<string, unknown>) => Extract<GameCommand, { t: T }> | null;
-} = {
-  start: () => ({ t: 'start' }),
-  restart: () => ({ t: 'restart' }),
-  difficulty: ({ difficulty }) => (isDifficulty(difficulty) ? { t: 'difficulty', difficulty } : null),
-  upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
-  boon: ({ boon }) => (isBoon(boon) ? { t: 'boon', boon } : null),
-  ready: ({ ready }) => (typeof ready === 'boolean' ? { t: 'ready', ready } : null),
-};
-const isGameCommandName = (t: unknown): t is GameCommand['t'] =>
-  typeof t === 'string' && Object.hasOwn(GAME_COMMANDS, t);
-
-export const isGameCommand = (m: ClientMessage): m is GameCommand => isGameCommandName(m.t);
-
-/**
- * Text comes from anyone: returns null unless it is a well-formed command, with only the fields the command has.
- * The commands that open a session check the version before anything else, because the rest may have changed with it.
- */
-export function parseCommand(text: string): ClientMessage | 'outdated' | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (typeof raw !== 'object' || raw === null) return null;
-  const fields = raw as Record<string, unknown>;
-  const { t, v, name, code, token } = fields;
-  if ((t === 'create' || t === 'join' || t === 'resume') && v !== PROTOCOL_VERSION) return 'outdated';
-  if (isGameCommandName(t)) return GAME_COMMANDS[t](fields);
-  switch (t) {
-    case 'create':
-      return typeof name === 'string' ? { t, name } : null;
-    case 'join':
-      return typeof name === 'string' && typeof code === 'string' ? { t, name, code } : null;
-    case 'resume':
-      return typeof code === 'string' && typeof token === 'string' ? { t, code, token } : null;
-    case 'leave':
-      return { t };
-    default:
-      return null;
-  }
-}
-
 export interface RosterEntry {
   id: number;
   name: string;
@@ -153,18 +105,4 @@ export function encodeInput(i: PlayerInput): Uint8Array<ArrayBuffer> {
   v.setUint8(10, i.buttons);
   v.setUint8(11, i.crop);
   return new Uint8Array(v.buffer);
-}
-
-export function decodeInput(b: Uint8Array): PlayerInput | null {
-  if (b.byteLength !== INPUT_BYTES) return null;
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  return {
-    seq: v.getUint32(0),
-    mx: v.getInt8(4),
-    my: v.getInt8(5),
-    ax: v.getInt16(6),
-    ay: v.getInt16(8),
-    buttons: v.getUint8(10),
-    crop: v.getUint8(11),
-  };
 }

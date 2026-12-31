@@ -108,8 +108,6 @@ interface EnemyBase<State extends string> {
   flies: boolean;
   /** Nothing moves it: neither blows nor other enemies. */
   rooted?: true;
-  /** What it does each tick, once pushes, burns and the wait after an attack are counted. */
-  think(w: World, e: Enemy<State>): void;
 }
 
 export interface ParasiteDef<State extends string = string> extends EnemyBase<State> {
@@ -141,8 +139,6 @@ export interface BossDef<State extends string = string> extends EnemyBase<State>
   toughness?: readonly (readonly number[])[];
   /** What it takes from each blow. */
   armour: number;
-  /** A blow of `by`, or of NO_OWNER, has just taken that much life from it. It may still live after one that takes all it had. */
-  struck(e: Enemy<State>, damage: number, by: number): void;
 }
 
 /** What waits by day with a part of the coming night inside. */
@@ -150,9 +146,22 @@ export interface NestDef<State extends string = string> extends EnemyBase<State>
   family: 'nest';
   /** What it takes from each blow. One that is not stronger does nothing. */
   armour: number;
-  /** It has lost its life or night has fallen: from now on it lets out what it has. */
-  crack(e: Enemy<State>): void;
 }
+
+/**
+ * What an enemy does, in its file of minds/. It is not part of its def because everybody needs its numbers and its states,
+ * and only whoever runs the game needs this.
+ */
+export interface Mind<State extends string = string> {
+  /** What it does each tick, once pushes, burns and the wait after an attack are counted. */
+  think(w: World, e: Enemy<State>): void;
+  /** Of a boss: a blow of `by`, or of NO_OWNER, has just taken that much life from it. It may still live after one that takes all it had. */
+  struck?(e: Enemy<State>, damage: number, by: number): void;
+  /** Of a nest: it has lost its life or night has fallen. From now on it lets out what it has. */
+  crack?(e: Enemy<State>): void;
+}
+export type BossMind<State extends string = string> = Mind<State> & Required<Pick<Mind<State>, 'struck'>>;
+export type NestMind<State extends string = string> = Mind<State> & Required<Pick<Mind<State>, 'crack'>>;
 
 export interface UpgradeDef {
   name: string;

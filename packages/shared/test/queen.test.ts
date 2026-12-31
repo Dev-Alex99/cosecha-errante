@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { preyOf } from '../src/content/enemies/moves.ts';
-import { nestQueen, tastiest } from '../src/content/enemies/nest-queen.ts';
+import { nestQueen } from '../src/content/enemies/nest-queen.ts';
+import { preyOf } from '../src/content/minds/moves.ts';
+import { tastiest } from '../src/content/minds/nest-queen.ts';
 import {
   ARENA_RX,
   ARENA_RY,

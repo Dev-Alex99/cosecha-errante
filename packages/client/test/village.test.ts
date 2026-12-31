@@ -176,6 +176,37 @@ describe('el pueblo que se ve', () => {
     expect(looks(having(3))).toEqual([false, false, true, false, true]);
   });
 
+  it('cada cosa que falta tiene su dibujo, una al lado de otra y por encima del tejado, también mientras llega', () => {
+    const { village, layers } = standing();
+    for (const ahead of [0, 300]) {
+      village.draw(RUINS, ahead);
+      const seen = layers.signs.children.filter((s) => s.visible) as Sprite[];
+      const places = seen.map(({ x, y }) => `${x},${y}`);
+      // A board and its figure in each place.
+      expect(seen).toHaveLength(8);
+      expect(new Set(places).size).toBe(4);
+      expect(new Set(seen.map(({ texture }) => texture)).size).toBe(4 + new Set([3, 2, 1, 1]).size);
+      const xs = seen.map(({ x }) => x);
+      // In whole pixels.
+      expect(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - DOOR.x - ahead)).toBeLessThan(1);
+      const roof = Math.min(
+        ...layers.bodies.children
+          .filter((s): s is Sprite => s instanceof Sprite && s.visible && s.x === DOOR.x + ahead)
+          .map((s) => s.y - s.anchor.y * s.height),
+      );
+      for (const { y } of seen) expect(y).toBeLessThan(roof);
+    }
+  });
+
+  it('quien está más abajo tapa a la obra, y ella a quien está detrás', () => {
+    const { village, layers } = standing();
+    village.draw(RUINS, 0);
+    layers.crowd.sort();
+    const ys = layers.bodies.children.filter((s) => s.visible).map((s) => s.y);
+    expect(ys.length).toBeGreaterThan(5);
+    expect(ys).toEqual(ys.toSorted((a, b) => a - b));
+  });
+
   it('viene de lejos mientras la bestia baja, y no está en ningún otro momento', () => {
     const { village, drawn } = standing();
     village.draw(RUINS, 0);

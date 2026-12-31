@@ -13,6 +13,17 @@ Y cada planta madura plantea otra apuesta: cosecharla ya, esperar a que esté *i
 
 Toda mecánica nueva debe reforzar una de esas dos decisiones. Si no lo hace, no entra.
 
+## La travesía: tres etapas
+Una partida es un viaje de **tres etapas**, y cada una es un [bioma](#los-biomas-cada-etapa-otra-apuesta): tres días de camino que acaban en [un paso, con su última noche](#la-última-noche-la-que-hay-que-superar). Primero el bosque, donde se aprende; después el volcán y las tierras heladas, en el orden que diga la semilla.
+
+- **Todo se conserva** de una etapa a otra: lo plantado, el almacén, la savia, las mejoras y lo construido. Lo que se hizo bien en el bosque se nota en la última.
+- **La bestia recobra 80 de vida, de 240, al cruzar un paso.** Llega a la siguiente con lo que le quede y eso más: ni borra los errores, ni los arrastra hasta el final.
+- **Cada etapa es más dura.** Su primera noche vuelve a ser pequeña, y todas llevan un factor que crece con la etapa y con la gente que juega (`NIGHT.byStretch`). La primera es la de siempre, para quien empieza.
+- **Si la bestia muere, acaba el viaje,** y el final dice en qué etapa fue. Se gana al amanecer de la tercera última noche.
+- **Se sabe cuánto queda:** «Etapa 1 de 3» y tres brotes, que florecen según se dejan atrás.
+
+**Cruzar un paso es el gran momento de la partida.** Amanece y la luz deshace a los enemigos que quedan. La bestia se para a mirar el sol, y la cámara se aleja para verla entera entre los dos pilares. Se abre el paso, la tierra nueva entra por él y avanza sobre el caparazón a la vez que ella lo cruza, algo más deprisa que de costumbre. Entonces se lee su nombre y lo que cambia. No detiene el juego: mientras, se puede plantar, elegir y pelear.
+
 ## Escasez: por qué hay que elegir
 Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([auditoría](auditorias/2026-12-26-nucleo-del-juego.md)). Cada regla quita una salida fácil. Los números están en `packages/shared/src/config.ts` y en el archivo de cada cultivo.
 
@@ -79,16 +90,16 @@ Con tan pocas parcelas, un equipo pasaba de día más de la mitad del tiempo esp
 Refuerza la primera decisión, alimentar o guardar munición: lo que se le da a la bestia de día no abre nidos. Lo que plantas también cambia, porque el maíz no sirve para esto.
 
 ## La última noche: la que hay que superar
-Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera un momento. Ahora el camino acaba en **un paso entre montañas**, donde la bestia se para a esperar. **La noche que cae con ella allí es la última, y no amanece hasta que cae su jefe.**
+Se ganaba al completar el camino, casi siempre de día y sin que nada lo hiciera un momento. Ahora el camino de cada etapa acaba en **un paso entre montañas**, donde la bestia se para a esperar. **La noche que cae con ella allí es la última de la etapa. En el bosque no amanece hasta que cae su jefe,** la Reina; el volcán y las tierras heladas todavía no tienen el suyo, y allí solo vienen las oleadas.
 
-- **Quien llega de noche no gana con ese amanecer.** Hay que superar entera una noche que empiece en el paso.
+- **Quien llega de noche no cruza con ese amanecer.** Hay que superar entera una noche que empiece en el paso.
 - **La espera no es un castigo.** Parada come igual que andando, así que hay que seguir cosechando y dándole de comer; de día es también cuando se llena el almacén y se abren nidos. Si se queda sin comida, pierde vida como siempre.
 - **Llega en oleadas, y cada una avisa.** A los 5, 17 y 29 s, y antes si el caparazón queda limpio. Dos segundos y medio antes se las ve trepar por el borde, suena por ese lado y se lee por dónde vienen: por un sitio con una persona, por dos con más. La primera va a los cultivos, la segunda al corazón y la tercera, la grande, llega por todas partes. Desde el segundo 37 no se anuncia ninguna.
 - **A quien juega bien no le da respiro, y a quien no, no lo hunde.** Lo previsto es la mitad de lo que traería otra noche en la normal, y en la alta, lo mismo con una o dos personas y menos con tres o cuatro, porque allí lo difícil es la Reina. Lo demás solo viene cuando el equipo ya ha limpiado el caparazón, y cada vez más. Por eso aquí se rompe la regla de «los mismos enemigos por persona»: un equipo que limpia deprisa recibe más, porque es quien puede con ello.
 - **Si alguien entra o se va, lo nota la oleada siguiente,** con su aviso: nunca llegan de golpe. Con el caparazón lleno, los que esperan entran de uno en uno, así que limpiar siempre da un respiro.
-- **Frenar a propósito no compensa.** Por cada noche de más, lo que viene por el borde crece 2,5 veces.
+- **Frenar a propósito no compensa.** Por cada noche de más desde la tercera de la etapa, lo que viene por el borde crece 2,5 veces.
 - **Se nota sin leer.** Un minuto antes de llegar, un cuerno y las primeras rocas. Al llegar, la bestia frena, clava las patas y llama, y entre dos pilares con un sol tallado se ve por dónde se sale. La barra pasa a enseñar lo que falta para la noche, con una luna al final, y luego para el amanecer, con un sol. Esa noche el cielo cae rojo, hay ojos en las rocas y la bestia agacha la cabeza.
-- **El amanecer que gana es el premio.** Los soles de los pilares se encienden, la luz barre el caparazón desde la cabeza y deshace a los enemigos que alcanza, vuelan pétalos y la bestia cruza el paso. Los resultados esperan a que se vea.
+- **El amanecer es el premio.** Los soles de los pilares se encienden, la luz barre el caparazón desde la cabeza y deshace a los enemigos que alcanza, vuelan pétalos y la bestia cruza el paso, [hacia la etapa siguiente](#la-travesía-tres-etapas) o hacia el final. Los resultados esperan a que se vea.
 
 ### La Reina del nido
 La bestia abre su corazón para echar raíces, y la Reina ha esperado todo el viaje porque solo puede anidar en un corazón abierto. Trepa cuando cae la última noche. Se la vence con lo aprendido en el viaje: qué disparar, qué cosechar y qué dejar despertar.
@@ -105,22 +116,22 @@ La bestia abre su corazón para echar raíces, y la Reina ha esperado todo el vi
 - **Su mordisco no se reparte entre los que juegan:** hay una sola para todos.
 - **Cuando cae, amanece.** La barra de la travesía enseña lo que le falta, y retrocede si se cura.
 
-En la normal casi todas las partidas llegan al paso el cuarto día, con entre 30 y 60 s para prepararse, y duran unos 7 minutos.
+En la normal casi todos llegan al paso el tercer día de la etapa, con entre 20 y 60 s para prepararse. Una etapa dura unos 5 minutos, y la travesía entera, unos 16.
 
-## Los biomas: cada día, otra apuesta
-Todos los días se jugaban igual. Cada día de viaje tendrá su bioma, que cambia **una** regla: cuándo compensa cosechar.
+## Los biomas: cada etapa, otra apuesta
+Todos los días se jugaban igual. Cada etapa del viaje tiene su bioma, que cambia **una** regla: cuándo compensa cosechar.
 
 | Bioma | Crecer tarda | Aguanta madura | Qué cambia |
 |---|---|---|---|
-| Bosque | × 1 | × 1 | Nada: es siempre el primer día, donde se aprende |
+| Bosque | × 1 | × 1 | Nada: es siempre la primera etapa, donde se aprende |
 | Volcán | × 0,7 | × 0,5 | Hay más cosechas, pero hay que estar encima: cosecha ya o despierta |
 | Tierras heladas | × 1,15 | × 2 | Cada cosecha cuesta más, y la planta sirve de almacén |
 
-- **Se cambia al amanecer,** y nunca se repite el del día anterior. Hasta que se vote el camino, lo decide la semilla de la partida.
+- **Se cambia al cruzar un paso,** y ninguno se repite. Hasta que se vote el camino, el orden lo decide la semilla de la partida.
 - **Lo ya plantado sigue desde donde iba.** Cambia su paso, no la fase en la que está.
 - **El aviso de que va a despertar dura lo mismo en todos.** El volcán deja menos tiempo para decidir, no para reaccionar. La mejora Paciencia alarga solo ese aviso, así que da sus 9 s en cualquier bioma.
 - **Se dice al amanecer,** con su nombre y lo que cambia, también a quien entra tarde o no estaba mirando.
-- **Todavía no sale en las partidas:** hasta que cada bioma tenga su paisaje, todas van por el bosque (`ROUTE`, en `config.ts`).
+- **Tres días en cada uno** dan tiempo a aprender su regla. Con un bioma distinto cada día, se iba cuando se empezaba a entender.
 
 ## Savia: elegir una mejora de tres
 Dejar que una planta despierte costaba caro y no daba nada más que lo que soltaba. Ahora cada planta despierta que muere, la mate quien la mate, deja una savia que vuela sola al corazón y es de todo el equipo. Al llegar a 2, a 5 y a 9, cada jugador elige una mejora para sí, entre tres distintas. Hay seis, tres armas y tres de granja, y en cada oferta hay al menos una de cada clase mientras queden:
@@ -146,31 +157,33 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 
 | Mejora | Qué cambia | Cómo se ve |
 |---|---|---|
-| Granero más hondo | Caben 2 unidades más. Puede volver a salir, hasta 16 | Un granero junto al camino de la boca, que crece cada vez y enseña lo que guarda; dos cuentas más bajo la rama del almacén |
-| Huerto extra | Un bancal más, de tres parcelas | Se abre como los que trae una persona |
-| Faroles vivos | Junto a un farol, los parásitos van un 45% más despacio | Luciérnagas alrededor de cada farol, y sobre el parásito al que deslumbran |
-| Raíces fuertes | Cada mordisco al corazón quita un 35% menos | Una corteza que abraza el corazón |
-| Abono | Las 4 primeras plantas de cada día crecen un 60% más deprisa. Lo que no se usa no se guarda para el siguiente | Una compostera, y tierra oscura con brotes en lo abonado |
-| Pozo | Al regar una planta se riegan las secas de al lado, en su bancal | Un pozo, y el agua que salta de una a otra |
+| Granero más hondo | Caben 2 unidades más cada vez, hasta 16 | Un granero junto al camino de la boca, que crece cada vez y enseña lo que guarda; dos cuentas más bajo la rama del almacén |
+| Huerto extra | Un bancal más, de tres parcelas. Solo una vez, y con cuatro personas no cabe | Se abre como los que trae una persona |
+| Faroles vivos | Junto a un farol, los parásitos van un 45% más despacio; después, un 60 y un 70 | Luciérnagas alrededor de cada farol, más cada vez, y sobre el parásito al que deslumbran |
+| Raíces fuertes | Cada mordisco al corazón quita un 35% menos; después, un 50 y un 60 | Una corteza que abraza el corazón, que engorda y florece |
+| Abono | Las 4 primeras plantas de cada día crecen un 60% más deprisa; después, las 8 y las 12 primeras. Lo que no se usa no se guarda para el siguiente | Una compostera, cuyo montón crece, y tierra oscura con brotes en lo abonado |
+| Pozo | Al regar una planta se riegan las secas de al lado, en su bancal; después, el bancal entero | Un pozo, luego con dos pilas, y el agua que salta de una a otra |
 
 - **Refuerzan las dos decisiones.** Con más almacén se puede guardar para disparar y para dar; abono, pozo y huerto cambian cuándo hay cosecha; faroles y raíces dejan estar lejos del corazón un rato más.
-- **El granero sale siempre hasta que se elige una vez:** es lo que todo el mundo echa de menos. Las demás salen una sola vez.
+- **El granero sale siempre hasta que se elige una vez:** es lo que todo el mundo echa de menos.
+- **Hay para los ocho amaneceres del viaje.** Casi todas tienen varios niveles, y cada nivel da menos que el anterior: abrir otra o acabar una es la elección. Siempre quedan al menos tres entre las que elegir, y nadie puede tenerlo todo.
 - **Se vota sin que el juego pare.** Son cartas como las de la savia, con la misma tecla, y encima de ellas pone para quién son. Si esperan las dos, Q abre primero las del caparazón, que tienen prisa, y otra vez Q, las tuyas; cuando ya has pedido, al revés. El letrero que lleva la Q es el de las que toca abrir. Se cierra cuando todos han elegido o a los 25 s, gana la más pedida y el azar desempata; si nadie pide nada, también decide el azar, y el cartel dice que lo decidió la suerte. Hasta entonces se puede cambiar de idea, y cada carta enseña quién la pide.
 - **Quien está ausente no vota ni hace esperar,** y su marca no sale en ninguna carta hasta que vuelve, y quien entra a mitad vota como los demás.
-- **Las noches crecen más deprisa que antes** (`NIGHT`): la primera, que llega sin nada construido, trae los mismos enemigos, y cada una de las siguientes, más que antes. Así la normal sigue igual de difícil con el caparazón ya mejorado.
+- **Las noches crecen con lo construido** (`NIGHT`): la primera, que llega sin nada, trae los mismos enemigos que antes de que hubiera mejoras, y las siguientes, más.
 
 **Dificultad.** La normal es la de las pruebas con personas; en la alta, las noches son × 1 / 4,1 / 4,7 / 5,8. Se elige antes de zarpar y, al acabar, para la siguiente travesía; en una sala, quien lleva más tiempo en ella, y los demás ven cuál es y quién la elige. Con `?dificultad=alta` en la dirección, quien crea la sala o juega solo la encuentra ya elegida.
 
 **Pausa.** Con Escape, quien juega solo detiene la partida entera. En una sala el juego sigue, y quien mira el menú se queda quieto donde está.
 
 **Qué se busca**, medido con bots (`pnpm equilibrio`):
-- En la dificultad normal, quien juega solo y sin plan (`medio`) gana entre el 60 y el 75% de las veces. A un equipo le tocan por persona los mismos enemigos, pero los mata más deprisa: uno que ya juega bien verá la normal tranquila, y para él está la alta.
+- En la dificultad normal, quien juega solo y sin plan (`medio`) supera la primera etapa entre el 60 y el 75% de las veces, y el viaje entero, alrededor de una de cada tres. Quien juega bien lo acaba casi siempre. A un equipo le tocan por persona los mismos enemigos, pero los mata más deprisa: uno que ya juega bien verá la normal tranquila, y para él está la alta.
 - Ninguna regla fija gana más que mirar la situación, e ignorar la granja pierde. Se compara en la alta: en la normal, un equipo coordinado gana casi siempre con cualquier regla.
 
 ## Ritmo
 - **Día (60 s):** plantar, regar, cosechar, alimentar.
 - **Noche (45 s):** los parásitos suben al caparazón y van a por el corazón, los cultivos o los jugadores.
-- **Final:** ganas al amanecer de [la última noche](#la-última-noche-la-que-hay-que-superar), que llega cuando cae [la Reina](#la-reina-del-nido); pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
+- **Etapa (unos 5 minutos):** tres días de camino y su última noche. Son [tres](#la-travesía-tres-etapas).
+- **Final:** ganas al amanecer de la última noche de la tercera etapa; pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
 
 ## Contenido del prototipo
 
@@ -187,13 +200,13 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 | Avispa | A ti, desde lejos (desde la noche 2) |
 
 ## Versión 1.0
-- 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-día-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
-- **Bifurcaciones:** cada amanecer el equipo vota por cuál de dos biomas seguir.
-- **Cada última noche** traerá al jefe de su bioma. Hoy hay uno, la Reina del nido.
+- 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-etapa-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
+- **Bifurcaciones:** en cada paso el equipo vota por cuál de dos biomas seguir.
+- **Cada última noche** traerá al jefe de su bioma. Hoy hay uno, la Reina del nido, en el bosque.
 - **Mutaciones:** más mejoras entre las que ofrece la savia.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.
-- Partida objetivo: 25-35 minutos. La del prototipo dura unos 7.
+- Partida objetivo: 25-35 minutos. La de ahora dura unos 16.
 
 ## Fuera de la 1.0
 Mundo abierto, romances, comercio, competitivo, cuentas de usuario y matchmaking público.

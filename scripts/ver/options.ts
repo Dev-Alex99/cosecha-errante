@@ -63,7 +63,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   disparar[:ms]                      sin ms, un tiro
   usar:<1-${CROP_COUNT}>  elegir:<1-${CROP_COUNT}>  interactuar  esquivar:<dirección>
   mejoras                            abre las cartas, pasa a las otras si hay dos cosas que elegir, y las cierra; elegir:<n> toma una
-  bioma:<${BIOME_NAMES.join('|')}>       la bestia llega a otro bioma, como al amanecer
+  bioma:<${BIOME_NAMES.join('|')}>       la bestia llega a otro bioma, como al cruzar un paso
   esperar:<ms>
   captura                            pantalla entera
   rafaga:<n>:<ms>[:foco]             n fotogramas (2-24), uno cada ms, en una sola imagen. Foco: jugador, mira, todo,
@@ -118,6 +118,9 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'ultima-noche': 'captura esperar:1600 rafaga:16:200:todo captura esperar:1500 rafaga:16:200:todo captura',
   'ultima-noche-4': 'captura esperar:1600 rafaga:16:200:todo captura esperar:1500 rafaga:16:200:todo captura',
   'ultimo-amanecer': 'captura esperar:800 rafaga:24:200:todo captura',
+  // The pass opens after a second, and the beast goes through it.
+  etapa: 'captura esperar:800 rafaga:24:300:todo captura',
+  'etapa-4': 'captura esperar:800 rafaga:24:300:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
 };
 

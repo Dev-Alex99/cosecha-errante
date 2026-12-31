@@ -8,7 +8,15 @@ import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
 import { alarms, compareVersions, contest, has, judge, measureTeam, twins } from './equilibrio/compare.ts';
-import { VariantsTable, biomesTable, movesReport, show, usageTable, winsTable } from './equilibrio/report.ts';
+import {
+  VariantsTable,
+  biomesTable,
+  movesReport,
+  show,
+  stretchesTable,
+  usageTable,
+  winsTable,
+} from './equilibrio/report.ts';
 import { SHARED, hashAll, playAll, type Team } from './equilibrio/run.ts';
 import { difference, estimate, isReal } from './equilibrio/stats.ts';
 import { VariantMaker, readVariants } from './equilibrio/variants.ts';
@@ -59,11 +67,10 @@ const GAME: RunResult = {
   nests: 0,
   idle: 0,
   idleAtNight: 0,
-  waited: 0,
   finale: null,
   together: 0,
   days: [1, 0, 0],
-  lastNight: null,
+  stretches: [],
   maxBytes: 0,
   hash: '',
 };
@@ -207,23 +214,37 @@ describe('the strategies against the one that adapts', () => {
   });
 });
 
-it('tells the days in each biome and who wins where the last night falls, with all the teams together', () => {
-  const nightIn = (lastNight: RunResult['lastNight'], won: boolean, players: number): Team => ({
+/** A hundred games that go over the forest, and those that say so, over the volcano too. */
+const goingOver = (volcano: boolean, players: number): Team => {
+  const stretch = { life: 300, seconds: 60, waited: 0, night: 3, passed: true };
+  const stretches = [
+    { ...stretch, biome: Biome.Forest },
+    { ...stretch, biome: Biome.Volcano, life: 210, passed: volcano },
+  ];
+  return {
     strategy: 'madura',
     players,
-    games: Array.from({ length: 100 }, () => ({ ...GAME, days: [1, 2, 0], lastNight, won })),
-  });
-  const rows = biomesTable([nightIn(Biome.Volcano, true, 1), nightIn(Biome.Volcano, false, 2), nightIn(null, false, 3)])
+    games: Array.from({ length: 100 }, () => ({ ...GAME, days: [1, 2, 0], stretches, won: false })),
+  };
+};
+
+it('tells who gets over each stretch, and the life with which the beast starts it', () => {
+  const [, row] = stretchesTable([goingOver(true, 1), goingOver(false, 2)]).split('\n');
+  expect(row.trim().split(/ {2,}/)).toEqual(['madura', '100% → 100% (210) → -', '100% → 0% (210) → -']);
+});
+
+it('tells the days in each biome and who gets over the stretches there, with all the teams together', () => {
+  const rows = biomesTable([goingOver(true, 1), goingOver(false, 2)])
     .split('\n')
     .map((row) => row.trim());
   expect(rows).toEqual([
     expect.stringMatching(/^por bioma +madura$/),
     expect.stringMatching(/^Bosque, días +1[.0]* ±/),
-    expect.stringMatching(/^Bosque la última noche, victorias % +-$/),
+    expect.stringMatching(/^Bosque, etapas superadas % +100[.0]* ±\S+ \(200\)$/),
     expect.stringMatching(/^Volcán, días +2[.0]* ±/),
-    expect.stringMatching(/^Volcán la última noche, victorias % +50 ±7 \(200\)$/),
+    expect.stringMatching(/^Volcán, etapas superadas % +50 ±7 \(200\)$/),
     expect.stringMatching(/^Tierras heladas, días +0 ±/),
-    expect.stringMatching(/^Tierras heladas la última noche, victorias % +-$/),
+    expect.stringMatching(/^Tierras heladas, etapas superadas % +-$/),
   ]);
 });
 
@@ -319,8 +340,11 @@ describe('before and after', SLOW, () => {
 
   it('says how long they waited only for the games that got to the pass', () => {
     const [team] = teamsWinning({ madura: [50] });
-    const finale = { night: 4, seconds: 45, crowd: 2, most: 9, quiet: 0.5, idle: 0.1, bites: 0, wounds: 0, downs: 0 };
-    const games = team.games.map((game, i) => (i % 2 ? game : { ...game, waited: 30 + (i % 4) * 5, finale }));
+    const finale = { seconds: 45, crowd: 2, most: 9, quiet: 0.5, idle: 0.1, bites: 0, wounds: 0, downs: 0 };
+    const stretch = { biome: Biome.Forest, life: 300, seconds: 300, night: 3, passed: true };
+    // At one pass they had to wait, and at the next one the night fell at once.
+    const waiting = (i: number) => [30 + (i % 4) * 5, 0].map((waited) => ({ ...stretch, waited }));
+    const games = team.games.map((game, i) => (i % 2 ? game : { ...game, stretches: waiting(i), finale }));
     expect(measureTeam({ ...team, games }, 'espera').mean).toBeCloseTo(35, 0);
     expect(measureTeam({ ...team, games }, 'finalVacio').mean).toBe(50);
     // Nobody got there: it is not 0 s.
@@ -390,9 +414,9 @@ describe.concurrent('the command', SLOW, () => {
   it('plays every set of numbers, says which one changes nothing and who plays the same, and leaves nothing behind', async ({
     expect,
   }) => {
-    // If no plant becomes restless and the store is never full, there is nothing to wait for. With one player, there is
+    // If no plant becomes restless in the whole journey and the store is never full, there is nothing to wait for. With one player, there is
     // nobody to revive.
-    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(900)`).join('; ') + '; BARN=999';
+    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(9000)`).join('; ') + '; BARN=999';
     const variants = ['--variante', never, '--variante', 'PLAYER.reviveRange=25'];
     const { status, stdout } = await command(...few, '--estrategias', 'adaptativa,madura', ...variants);
     expect(status).toBe(0);

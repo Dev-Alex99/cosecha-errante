@@ -56,6 +56,7 @@ it('lo construido en el caparazón está cuando llega su parte del código, sin 
   const built: unknown[] = [];
   const part = {
     Lands: { open: () => null },
+    Outing: class {},
     Works: class {
       build(...what: unknown[]): void {
         built.push(what);

@@ -1,3 +1,4 @@
+export { Outing } from '../render/camera.ts';
 export { Lands } from '../render/lands.ts';
 export { Works } from '../render/works.ts';
 // The same as in sound.ts.

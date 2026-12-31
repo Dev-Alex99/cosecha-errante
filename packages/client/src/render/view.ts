@@ -13,7 +13,7 @@ import { skyOf } from '../entities/pass.ts';
 import { WAKING } from '../entities/waking.ts';
 import { play, surround } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
-import { Outing, WHOLE, farScale } from './camera.ts';
+import type { Outing } from './camera.ts';
 import type * as BossPart from '../parts/boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
@@ -45,9 +45,9 @@ export class View {
   readonly app = new Application();
   assets!: Assets;
   private scale = 3;
-  /** What it would be without moving away, and from the furthest. */
-  private readonly scales = { near: 3, far: 3 };
-  private readonly outing = new Outing();
+  /** What it would be without moving away. */
+  private near = 3;
+  private outing: Outing | null = null;
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
   /** The same, as the part of the world that it is. */
@@ -131,7 +131,8 @@ export class View {
     this.oneShots = new OneShots(this.scene);
   }
 
-  addLands({ Lands, Works }: typeof LandsPart): void {
+  addLands({ Lands, Works, Outing }: typeof LandsPart): void {
+    this.outing = new Outing();
     this.countries = Lands.open(this.scene, this.scenery, this.app.renderer);
     this.works = new Works(this.scene);
     if (this.shell) this.works.build(this.shell, false);
@@ -165,14 +166,13 @@ export class View {
     this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu };
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
-    const { scales } = this;
-    scales.near = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
-    scales.far = inMenu ? scales.near : farScale(innerWidth, innerHeight, resolution);
+    this.near = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
   }
 
   /** `away`: how far the camera is, from 0 to 1. */
   private zoom(away: number): void {
-    const { near, far } = this.scales;
+    const { near, outing } = this;
+    const far = outing?.scale(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)) ?? near;
     this.scale = near * (far / near) ** away;
     this.root.scale.set(this.scale);
   }
@@ -194,8 +194,8 @@ export class View {
     scene.time += dt;
     scene.frame++;
     this.fit(!f);
-    const away = this.outing.step(dt, f !== null && this.scenery.crosses);
-    this.zoom(away);
+    const away = this.outing?.step(dt, f !== null && this.scenery.crosses) ?? 0;
+    this.zoom(f ? away : 0);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h, away);
@@ -206,7 +206,7 @@ export class View {
     surround(f && this.scenery.ambienceAt(f.x));
     if (this.scenery.begins) {
       play(NEW_LAND.sound);
-      if (!this.calm) this.outing.start();
+      if (!this.calm) this.outing?.start();
     }
     this.lanterns.draw();
     this.works?.draw(f);
@@ -249,7 +249,7 @@ export class View {
         my = Math.max(0, ARENA_RY + 48 - h / 2);
       tx = Math.max(Math.min(0, left + w / 2), Math.min(Math.max(0, right - w / 2), tx));
       ty = Math.max(-my, Math.min(my, ty));
-      tx += (WHOLE.x - tx) * away;
+      tx += ((this.outing?.middle ?? tx) - tx) * away;
       ty -= ty * away;
       // First at the one that falls. Then the sun comes up ahead of the beast, and everybody looks at it.
       if (f.b.phase === Phase.Won && f.b.leg === Leg.LastNight && !this.calm) {

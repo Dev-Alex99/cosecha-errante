@@ -82,6 +82,3 @@ export const SWARM = {
   /** Around each parasite that is too close to one. */
   dazzled: play('works.dazzled'),
 } as const satisfies { clips: readonly Clip[]; light: Light; dazzled: Clip };
-
-/** Under what grows with compost. */
-export const RICH = play('works.rich');

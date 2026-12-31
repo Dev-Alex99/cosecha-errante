@@ -5,9 +5,7 @@ import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import type { Fx } from '../src/render/fx.ts';
-import { withLateCards } from './late-cards.ts';
-
-withLateCards();
+import './all-cards.ts';
 
 describe('el final de una planta', () => {
   const end = (type: number, a: number) => cardOf({ type, a } as GameEvent);

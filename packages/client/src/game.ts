@@ -1,6 +1,7 @@
 import {
   BIOMES,
   Btn,
+  BOONS,
   CROPS,
   DT,
   Deed,
@@ -38,13 +39,12 @@ import {
 } from '@ce/shared';
 import { isTight, newsOf } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
-import { gainedText } from './council.ts';
-import { BedNews, changesBetween, fallsFor, type Change } from './changes.ts';
+import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
-import { BOON_CARDS } from './entities/index.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
 import { JUST_IN_TIME } from './entities/waking.ts';
+import type { gainOf } from './hands.ts';
 import { hintText, isDenied } from './hint.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
@@ -65,6 +65,7 @@ import {
 import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
+import type { fallsFor, passing } from './passing.ts';
 import { RunNews } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
 import { Slip } from './slip.ts';
@@ -90,6 +91,9 @@ export class Game {
   latest: Snapshot | null = null;
   /** What each one sounds like. Null until the sound arrives. */
   states: StateSounds | null = null;
+  /** What is seen and said at a pass, and when the shell gets something. Null until each part of the code arrives. */
+  journey: { passing: typeof passing; fallsFor: typeof fallsFor } | null = null;
+  gainOf: typeof gainOf | null = null;
   /** Of this player. */
   stats = computeStats([]);
   /** Of the shell, with what the team has chosen. */
@@ -176,7 +180,7 @@ export class Game {
       for (const id of this.news.takers(run)) this.showUpgrade(id);
       const { boons, village, gained } = this.news.shell(run);
       this.cast.raise(computeShell(boons, village), gained !== null, computeShell([], village));
-      if (gained !== null) this.showBoon(gained, gainedText(boons, run.luck, village));
+      if (gained !== null) this.showBoon(gained, run.luck, this.gainOf?.(boons, village));
       this.onRun(run);
     }
   }
@@ -188,11 +192,11 @@ export class Game {
     this.perform(UPGRADED, x, y, id);
   }
 
-  private showBoon(id: BoonId, says: string): void {
+  /** `gain`: what is seen of it, if that has arrived. Whoever asked for something else knows why it is not that. */
+  private showBoon(id: BoonId, luck: boolean, gain?: ReturnType<typeof gainOf>): void {
     if (document.hidden) return;
-    const card = BOON_CARDS[id];
-    this.perform(card.gained, card.at.x, card.at.y, id);
-    this.hud.banner(says, 4);
+    if (gain) this.perform(gain.gained, gain.at.x, gain.at.y, id);
+    this.hud.banner(`${luck ? 'Lo decidió la suerte: ' : ''}${BOONS[id].name}${gain ? `. ${gain.text}` : ''}`, 4);
   }
 
   private receive(data: Uint8Array): void {
@@ -211,7 +215,6 @@ export class Game {
     const unseen = first || document.hidden;
     this.playback.add(s, this.snapshotEvery === 1 ? 1 : this.snapshotEvery * 2, unseen);
     if (s.phase === Phase.Playing && s.phase !== this.phase) this.playback.begin(s.tick);
-
     const me = playerOf(s, this.me);
     if (me) {
       this.reconcile(me, s, unseen);
@@ -228,9 +231,8 @@ export class Game {
       this.own.forget();
     } else {
       for (const e of s.events) this.queued.push({ tick: s.tick, e });
-      if (before)
-        for (const e of changesBetween(before, s, this.where))
-          this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
+      const all = before ? [...changesBetween(before, s), ...(this.journey?.passing(before, s, this.where) ?? [])] : [];
+      for (const e of all) this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
       // What waits lets the rest go first.
       this.queued.sort((x, y) => x.tick - y.tick);
     }
@@ -241,7 +243,7 @@ export class Game {
       this.phase = s.phase;
       this.news.begin(s.tick);
       if (s.phase === Phase.Playing) this.hud.begin();
-      this.onPhase(s.phase, before ? fallsFor(before, s) : 0);
+      this.onPhase(s.phase, (before && this.journey?.fallsFor(before, s)) ?? 0);
     }
     // Nobody has seen what came before, or nobody looks: there is nothing to wait for.
     if (unseen) this.showRuns(Infinity);

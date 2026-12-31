@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { encodeCommand } from '../packages/shared/src/index.ts';
+import type * as Orders from '../packages/shared/src/orders.ts';
 import type * as Protocol from '../packages/shared/src/protocol.ts';
 
 // A new id without all its pieces must not compile. Here with the real files, on a copy with one more id.
@@ -59,17 +60,21 @@ function change(dir: string, changes: Change[]): void {
 
 const CHILI = 'packages/shared/src/content/enemies/awakened-chili.ts';
 const CARDS = 'client/src/entities/index.ts';
+const GIFTS = 'client/src/entities/gifts.ts';
+const STAND_IN = 'client/src/entities/stand-in.ts';
+const MINDS = 'shared/src/content/minds/index.ts';
 const ENTITIES = 'packages/shared/src/entities.ts';
 const REGISTRY = 'shared/src/content/index.ts';
 const VOLCANO = 'shared/src/content/biomes/volcano.ts';
 const TICK_LINE = '  [Parasite.Tick]: tick,\n';
 
 /** The protocol of a copy of shared with those changes. */
-async function protocolWith(name: string, ...changes: Change[]): Promise<typeof Protocol> {
+async function protocolWith(name: string, ...changes: Change[]): Promise<typeof Protocol & typeof Orders> {
   const copy = join(VERSIONS, name);
   cpSync(join(ROOT, 'packages/shared/src'), join(copy, 'packages/shared/src'), { recursive: true });
   change(copy, changes);
-  return (await import(pathToFileURL(join(copy, 'packages/shared/src/protocol.ts')).href)) as typeof Protocol;
+  const load = (file: string): Promise<unknown> => import(pathToFileURL(join(copy, 'packages/shared/src', file)).href);
+  return { ...((await load('protocol.ts')) as typeof Protocol), ...((await load('orders.ts')) as typeof Orders) };
 }
 
 describe('a tab that was open before a deploy', () => {
@@ -121,13 +126,36 @@ describe('an id does not compile', () => {
       [CARDS, 'shared/src/content/ids.ts', REGISTRY],
     ],
     [
-      'a parasite without its file or its card',
+      'a parasite without its file, what it does or its card',
       broken([IDS, 'Parasite = {', 'Parasite = { New: 99,']),
-      [CARDS, REGISTRY],
+      [CARDS, REGISTRY, MINDS],
     ],
-    ['a boss without its file or its card', broken([IDS, 'Boss = {', 'Boss = { New: 99,']), [CARDS, REGISTRY]],
+    [
+      'a boss without its file, what it does or how it is seen until its card arrives',
+      broken([IDS, 'Boss = {', 'Boss = { New: 99,']),
+      [STAND_IN, REGISTRY, MINDS],
+    ],
+    [
+      // It would travel with the start.
+      'a boss with what it does in the file of its numbers',
+      broken([
+        'packages/shared/src/content/enemies/nest-queen.ts',
+        '  rooted: true,',
+        '  rooted: true,\n  think() {},',
+      ]),
+      ['shared/src/content/enemies/nest-queen.ts'],
+    ],
+    [
+      'a boss with its card among those that everybody waits for',
+      broken([
+        `packages/${CARDS}`,
+        '  [EnemyKind.Tick]: tick,',
+        '  [EnemyKind.Tick]: tick,\n  [EnemyKind.NestQueen]: tick,',
+      ]),
+      [CARDS],
+    ],
     ['a shot without its file or its card', broken([IDS, 'Shot = {', 'Shot = { New: 99,']), [CARDS, REGISTRY]],
-    ['an upgrade without its file', broken([IDS, 'Upgrade = {', 'Upgrade = { New: 99,']), [CARDS, REGISTRY]],
+    ['an upgrade without its file', broken([IDS, 'Upgrade = {', 'Upgrade = { New: 99,']), [GIFTS, REGISTRY]],
     [
       'a biome without its file, its painter, its card or its name in the address',
       broken([IDS, 'Biome = {', 'Biome = { New: 99,']),
@@ -139,9 +167,9 @@ describe('an id does not compile', () => {
       [VOLCANO],
     ],
     [
-      'an awakened plant without its crop, its file or its card',
+      'an awakened plant without its crop, its file, what it does or its card',
       broken([IDS, 'Awakened = {', 'Awakened = { New: 99,']),
-      [CARDS, 'shared/src/content/ids.ts', REGISTRY],
+      [CARDS, 'shared/src/content/ids.ts', REGISTRY, MINDS],
     ],
     [
       'two pieces with the same id, as when two branches take the same one',

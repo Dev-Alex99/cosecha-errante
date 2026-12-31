@@ -21,20 +21,15 @@ import {
 import { emberSlam } from '../../packages/client/src/entities/enemies/ember-colossus.ts';
 import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
-import {
-  BOON_CARDS,
-  CROP_CARDS,
-  ENEMY_CARDS,
-  SHOT_CARDS,
-  UPGRADE_CARDS,
-  type OfferedId,
-} from '../../packages/client/src/entities/index.ts';
+import { BOON_CARDS, UPGRADE_CARDS, type OfferedId } from '../../packages/client/src/entities/gifts.ts';
+import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/client/src/entities/index.ts';
+import '../../packages/client/test/all-cards.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BED } from '../../packages/client/src/entities/land.ts';
 import { PASS_CLIPS } from '../../packages/client/src/entities/gate.ts';
-import { CLIMB, pass } from '../../packages/client/src/entities/pass.ts';
+import { CLIMB, pass } from '../../packages/client/src/entities/passing.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
-import { FLOWERS, VIGOR } from '../../packages/client/src/entities/land.ts';
+import { FLOWERS, RICH, VIGOR } from '../../packages/client/src/entities/land.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../../packages/client/src/entities/waking.ts';
 import {
   COMINGS,
@@ -46,7 +41,7 @@ import {
   UPGRADED,
 } from '../../packages/client/src/entities/player.ts';
 import { SCREEN_CARDS, type ScreenCard } from '../../packages/client/src/entities/screen.ts';
-import { RICH, SWARM, WORKS } from '../../packages/client/src/entities/works.ts';
+import { SWARM, WORKS } from '../../packages/client/src/entities/works.ts';
 import type { Clip } from '../../packages/client/src/render/clips.ts';
 
 /** One thing that the game shows. */

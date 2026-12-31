@@ -16,12 +16,16 @@ import {
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { cardOf } from '../src/entities/events.ts';
-import { ENEMY_CARDS, UPGRADE_CARDS } from '../src/entities/index.ts';
+import { UPGRADE_CARDS } from '../src/entities/gifts.ts';
+import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { UPGRADED } from '../src/entities/player.ts';
+import { waitingFor } from '../src/choices.ts';
+import { handsOf } from '../src/hands.ts';
 import { Icons } from '../src/icons.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { standingOf, stillAsked } from '../src/upgrades.ts';
 import { table } from './table.ts';
+import './all-cards.ts';
 
 const places = vi.hoisted((): Record<string, { x?: number }> => ({}));
 vi.mock('../src/sound/audio.ts', () => ({
@@ -52,8 +56,9 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
 });
 
 it('cada carta dice con los números del juego qué cambia para quien la lee', () => {
-  const { cards } = standingOf(run(2, [], [...OFFERED]), 1, null);
-  expect(cards.map(({ id, name, text }) => [id, name, text])).toEqual([
+  const offered = run(2, [], [...OFFERED]);
+  const [{ cards }] = handsOf(offered, 1, waitingFor(offered, 1, null, true));
+  expect(cards.map(({ id, name, text }) => ['upgrade' in id && id.upgrade, name, text])).toEqual([
     [HardGrain, 'Grano duro', 'Cuatro granos atraviesan a quien dan y hieren algo al siguiente'],
     [LongEmber, 'Brasa larga', 'El chile quema 3 s y no 2'],
     [HeavyPulp, 'Pulpa pesada', 'La calabaza alcanza un 20% más lejos'],
@@ -68,16 +73,16 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
 it('cuenta lo que espera a quien mira, y lo que ya tiene', () => {
   const offer = [LongEmber, HeavyPulp];
   expect(standingOf(run(9, [HardGrain], offer), 1, null)).toMatchObject({ sap: 9, waiting: 2, taken: [HardGrain] });
-  expect(standingOf(run(9, [HardGrain], offer), 0, null)).toMatchObject({ waiting: 0, taken: [HeavyPulp], cards: [] });
+  expect(standingOf(run(9, [HardGrain], offer), 0, null)).toMatchObject({ waiting: 0, taken: [HeavyPulp], offer: [] });
   // The game has already forgotten them, or does not know them yet.
-  expect(standingOf(run(9, [], offer), 3, null)).toMatchObject({ waiting: 0, taken: [], cards: [] });
+  expect(standingOf(run(9, [], offer), 3, null)).toMatchObject({ waiting: 0, taken: [], offer: [] });
   const strange = [250 as UpgradeId];
-  expect(standingOf(run(2, strange, strange), 1, null)).toMatchObject({ taken: [], cards: [] });
-  expect(standingOf(run(2, [Upgrade.Trial], [Upgrade.Trial]), 1, null)).toMatchObject({ taken: [], cards: [] });
+  expect(standingOf(run(2, strange, strange), 1, null)).toMatchObject({ taken: [], offer: [] });
+  expect(standingOf(run(2, [Upgrade.Trial], [Upgrade.Trial]), 1, null)).toMatchObject({ taken: [], offer: [] });
 });
 
 it('lo que se acaba de pedir no se vuelve a ofrecer mientras no contesta el servidor', () => {
-  const ids = (state: RunState, asked: UpgradeId): UpgradeId[] => standingOf(state, 1, asked).cards.map(({ id }) => id);
+  const ids = (state: RunState, asked: UpgradeId): UpgradeId[] => standingOf(state, 1, asked).offer;
   const waiting = run(5, [], [HardGrain, LongEmber, HeavyPulp]);
   expect(ids(waiting, LongEmber)).toEqual([]);
   expect(standingOf(waiting, 1, LongEmber).waiting).toBe(1);

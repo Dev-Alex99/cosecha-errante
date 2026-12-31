@@ -1,4 +1,14 @@
-import { Stage, TALL, type Deed, type PlayerStats, type PlotView, type ShellStats } from '@ce/shared';
+import {
+  Stage,
+  TALL,
+  type Deed,
+  type EnemyKind,
+  type PlayerStats,
+  type PlotView,
+  type ShellStats,
+  type ShotKind,
+  type StateOf,
+} from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import type { Clip, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
@@ -109,6 +119,14 @@ export interface BossWords<State extends PropertyKey = string> {
   quiet?: true;
   /** What is good to know the first time that it does each thing. */
   tips: Readonly<Partial<Record<State, string>>>;
+}
+
+/** What the part of the code of a boss brings, besides what is only its own. See `addCards`. */
+export interface BossCards {
+  enemies: { readonly [K in EnemyKind]?: EnemyCard<StateOf<K>> };
+  shots?: Readonly<Partial<Record<ShotKind, ShotCard>>>;
+  /** What is seen of its blows on the ground: by who strikes, as `Ev.Slam` says. */
+  slams?: Readonly<Record<number, Act>>;
 }
 
 /** One entry for each state its file in shared declares. */

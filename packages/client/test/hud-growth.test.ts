@@ -5,6 +5,7 @@ import { scatter } from '../src/growth/bits.ts';
 import { growAll } from '../src/growth/living.ts';
 import { Title } from '../src/growth/title.ts';
 import { hudOn } from './interface.ts';
+import './all-cards.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 

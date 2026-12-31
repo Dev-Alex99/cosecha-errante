@@ -27,6 +27,7 @@ import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { aimOf } from '../src/entities/aim.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
 import { COMINGS } from '../src/entities/player.ts';
+import './all-cards.ts';
 
 const see = (w: World): Snapshot => decodeSnapshot(encodeSnapshot(w));
 

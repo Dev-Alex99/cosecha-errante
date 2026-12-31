@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Crop, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
 import { lengthOf } from '../src/art/timeline.ts';
 import { BED, BED_EVERY } from '../src/entities/land.ts';
-import { RICH } from '../src/entities/works.ts';
+import { RICH } from '../src/entities/land.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { Farm } from '../src/render/farm.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';

@@ -9,7 +9,9 @@ import { Later, PATIENCE, download, type Asking } from './download.ts';
 const CODE = {
   play: () => import('./parts/play.ts'),
   solo: () => import('./parts/solo.ts'),
+  outlines: () => import('./parts/outlines.ts'),
   sound: () => import('./parts/sound.ts'),
+  choices: () => import('./parts/choices.ts'),
   letters: () => import('./parts/letters.ts'),
   lands: () => import('./parts/lands.ts'),
   waking: () => import('./parts/waking.ts'),

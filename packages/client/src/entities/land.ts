@@ -66,3 +66,9 @@ export const lantern: Lantern = {
   light: { radius: 60, color: 0xffcd90, night: 0.75, halo: 0, up: 14 },
   places: LANTERNS,
 };
+
+/** The water that comes up by itself at a plant next to the one that somebody waters. */
+export const spill: Act = { show: null, clip: 'works.spring', sound: 'spill' };
+
+/** Under what grows with compost. */
+export const RICH = play('works.rich');

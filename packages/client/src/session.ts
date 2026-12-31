@@ -8,8 +8,8 @@ import {
   type RunState,
   type ServerMessage,
 } from '@ce/shared';
-import { Cards } from './cards.ts';
-import { handsOf, waitingFor, type Choice } from './choices.ts';
+import type { Cards } from './cards.ts';
+import { waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
 import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
@@ -24,11 +24,11 @@ import type { View } from './render/view.ts';
 import type { LocalLink } from './solo.ts';
 import { hush, toggleMute } from './sound/audio.ts';
 import type { Library } from './sound/library.ts';
-import type { OfferedId } from './entities/index.ts';
-import { DAWN_LASTS, PASS_NEWS } from './entities/pass.ts';
+import type { OfferedId } from './entities/gifts.ts';
+import { addCards } from './entities/index.ts';
+import { DAWN_LASTS, WON_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
 import { stillAsked } from './upgrades.ts';
-import { showVolumes } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
   full: 'La sala ya tiene 4 jugadores.',
@@ -92,7 +92,7 @@ export function openSession(menu: Menu) {
     playing = phase === Phase.Playing;
     clearTimeout(sunrise);
     // It ended while this player looked at the menu.
-    if (!playing) for (const menu of [volume, pause, cards]) menu.close();
+    if (!playing) for (const menu of [volume, pause, cards]) menu?.close();
     attend();
     if (phase === Phase.Playing) {
       askAgain();
@@ -102,7 +102,7 @@ export function openSession(menu: Menu) {
     }
     // Whoever has lived the last night sees how it ends.
     if (phase === Phase.Won && before && !document.hidden) {
-      const [text, seconds, word] = PASS_NEWS.won;
+      const [text, seconds, word] = WON_NEWS;
       const say = (): void => {
         hud.banner(text, seconds, word);
         sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
@@ -160,11 +160,14 @@ export function openSession(menu: Menu) {
 
   /** What has been asked for and the server has not given yet. */
   let asked: OfferedId | null = null;
-  const cards = new Cards<Choice>({
+  /** Null until its part of the code arrives. Until then the corner says what waits, and the key does nothing. */
+  let cards: Cards<Choice> | null = null,
+    choosing: Code['choices'] | null = null;
+  const table = {
     icons: hud.icons,
     listens: () => controls.enabled && !volume.open,
-    nameOf: (id) => roster.find((r) => r.id === id)?.name ?? 'otro jugador',
-    onTake(taken) {
+    nameOf: (id: number) => roster.find((r) => r.id === id)?.name ?? 'otro jugador',
+    onTake(taken: Choice) {
       if ('boon' in taken) current?.send({ t: 'boon', ...taken });
       else {
         asked = taken.upgrade;
@@ -176,24 +179,25 @@ export function openSession(menu: Menu) {
       hud.moved();
       tellChoices();
     },
-  });
+  };
   controls.over = $('#cards');
-  controls.choosesElse = (choice) => !volume.open && cards.choose(choice);
+  controls.choosesElse = (choice) => !volume.open && (cards?.choose(choice) ?? false);
   /** The run as the rest of the screen shows it, a little after the news of it. */
   let seen: RunState | null = null;
   function showChoices(): void {
     if (!seen) return;
-    const { standing, council } = waitingFor(seen, me, asked, playing);
-    cards.offer(handsOf(standing, council));
-    tellChoices();
+    const waiting = waitingFor(seen, me, asked, playing);
+    if (choosing) cards?.offer(choosing.handsOf(seen, me, waiting));
+    tellChoices(waiting);
   }
   /** At the corner, what waits, and which one the key is for. */
-  function tellChoices(): void {
+  function tellChoices(waiting?: Waiting): void {
     if (!seen) return;
-    const { standing, council } = waitingFor(seen, me, asked, playing);
+    const { standing, council } = waiting ?? waitingFor(seen, me, asked, playing);
+    const next = cards?.next;
     // Also while what was asked for has not arrived: the picture flies to where the row is going to be.
-    hud.sap(standing, cards.next !== 'shell');
-    hud.shell(council, cards.next === 'shell');
+    hud.sap(standing, next !== 'shell');
+    hud.shell(council, next === 'shell');
   }
 
   const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
@@ -221,6 +225,8 @@ export function openSession(menu: Menu) {
     $('#status').textContent = returning ? 'Volviendo a tu partida…' : '';
     const next = (latest = new Game(link, view, cast, hud, controls));
     if (States) next.states = new States();
+    next.journey = journey;
+    next.gainOf = choosing?.gainOf ?? null;
     next.onPhase = (phase, falls) => {
       showLobby(phase, falls);
       showChoices();
@@ -319,6 +325,9 @@ export function openSession(menu: Menu) {
     States: Code['sound']['StateSounds'] | null = null,
     /** The sounds that come with other parts, which may arrive before what makes them. */
     ofParts: Parameters<Library['add']>[] = [],
+    journey: Code['pass'] | null = null,
+    /** The flowers of the cards, which may arrive before them. */
+    bloom: Parameters<Cards<Choice>['adorn']>[0] | null = null,
     latest: Game | null = null;
   const addSounds = (...theirs: Parameters<Library['add']>): void => {
     ofParts.push(theirs);
@@ -326,7 +335,8 @@ export function openSession(menu: Menu) {
   };
   /** What each part of the code is for, when it arrives. */
   const parts = codeLater({
-    sound({ startSound, StateSounds }) {
+    outlines: ({ plainClips }) => view.assets.addPlain(plainClips()),
+    sound({ startSound, StateSounds, showVolumes }) {
       sound = startSound();
       sound.library.later.onGone = menu.onGone;
       for (const theirs of ofParts) sound.library.add(...theirs);
@@ -336,24 +346,39 @@ export function openSession(menu: Menu) {
     },
     letters({ Title, Bloom }) {
       hud.title = new Title($('#title'));
-      cards.adorn((i) => new Bloom(i));
+      bloom = (i) => new Bloom(i);
+      cards?.adorn(bloom);
+    },
+    choices(part) {
+      choosing = part;
+      cards = new part.Cards<Choice>(table);
+      if (bloom) cards.adorn(bloom);
+      hud.iconOf = part.iconOf;
+      if (latest) latest.gainOf = part.gainOf;
+      view.addWorks(part);
+      showChoices();
     },
     async lands(part) {
       await view.addLands(part);
       view.countries!.onGone = menu.onGone;
     },
     waking: (part) => view.addWaking(part),
-    pass: (part) => view.addPass(part),
+    pass(part) {
+      journey = part;
+      if (latest) latest.journey = part;
+      view.addPass(part);
+    },
     village(part) {
       view.addVillage(part);
       addSounds('village', part.made);
     },
     boss(part) {
+      addCards(part.cards);
       view.addBosses(part);
       addSounds('boss', part.made);
     },
     ember(part) {
-      part.completeEmber();
+      addCards(part.cards);
       addSounds('ember', part.made);
     },
   });

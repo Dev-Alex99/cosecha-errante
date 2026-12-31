@@ -20,7 +20,9 @@ import { SAP_NEWS, alarmText, bossOf, bossTip, clockText, offerText, sapText, st
 import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
-import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
+import type { ClipName } from './art/atlas.ts';
+import type { OfferedId } from './entities/gifts.ts';
+import { CROP_CARDS } from './entities/index.ts';
 import type { ScreenMoment } from './entities/screen.ts';
 import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip, type Route } from './growth/limbs.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
@@ -113,6 +115,8 @@ export class Hud {
   title: Title | null = null;
   private ate = 0;
   private council: Council | null = null;
+  /** The picture of each upgrade, once it has arrived (parts/choices.ts). */
+  iconOf: ((id: OfferedId) => ClipName) | null = null;
   /** Those for whom the beast can leave the village. */
   ready: ReadonlySet<number> = new Set();
   /** Whether the key of the cards is for them. */
@@ -307,18 +311,21 @@ export class Hud {
     const first = !this.cache.get('sap');
     this.text('#sapText', sapText(standing, next));
     $('#sap').hidden = sap === 0;
-    this.set('taken', taken.join(), (_, before) => {
-      $('#taken').replaceChildren(
-        ...taken.map((id) => {
-          const icon = this.icons.make(UPGRADE_CARDS[id].icon, 20);
-          icon.role = 'img';
-          icon.ariaLabel = UPGRADES[id].name;
-          return icon;
-        }),
-      );
-      const last = $('#taken').lastElementChild;
-      if (before !== undefined && last) mark('gain', last as HTMLElement);
-    });
+    const { iconOf } = this;
+    // Until their pictures arrive nothing is said of them, so that then none looks like it has just been taken.
+    if (iconOf)
+      this.set('taken', taken.join(), (_, before) => {
+        $('#taken').replaceChildren(
+          ...taken.map((id) => {
+            const icon = this.icons.make(iconOf(id), 20);
+            icon.role = 'img';
+            icon.ariaLabel = UPGRADES[id].name;
+            return icon;
+          }),
+        );
+        const last = $('#taken').lastElementChild;
+        if (before !== undefined && last) mark('gain', last as HTMLElement);
+      });
     this.set('waiting', waiting, (v, before) => {
       $('#sap').classList.toggle('waits', v > 0);
       if (v <= (before ?? 0)) return;

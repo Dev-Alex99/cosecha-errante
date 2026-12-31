@@ -3,7 +3,7 @@ import { BARN, BIOMES } from '@ce/shared';
 import { biomeNews, newsOf } from '../src/alerts.ts';
 import { INK, RAMPS } from '../src/art/palette.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
-import { PASS_NEWS } from '../src/entities/pass.ts';
+import { PASS_NEWS } from '../src/entities/passing.ts';
 import { Growth, lineThrough } from '../src/growth/brush.ts';
 import { carve, glyphsOf } from '../src/growth/letters.ts';
 import { Beads } from '../src/growth/limbs.ts';

@@ -1,8 +1,17 @@
+import type { Texture } from 'pixi.js';
+import { NOTHING, onShelves, type ClipArt, type Frame } from './atlas.ts';
+import written from './packed/outlines.json' with { type: 'json' };
 import { INK, SHADOW, SIGNS } from './palette.ts';
 import { canvas, type Img } from './paint.ts';
-import type { Outline } from './sheet.ts';
+import { unrolled, type Outline } from './sheet.ts';
+import { timelineOf } from './timeline.ts';
 
-// How an entity looks before its drawings arrive.
+// How an entity looks before its drawings arrive. It has its own part of the code, the first that travels once it can be
+// played: one more boss is one more silhouette, and nobody waits for them.
+
+const OUTLINES = Object.entries<Outline>(written).map(
+  ([entity, one]) => [entity, { ...one, rows: unrolled(one.rows) }] as const,
+);
 
 type Shape = Pick<Outline, 'body' | 'rows'>;
 
@@ -56,4 +65,44 @@ export function plainShadow(width: number, height: number): Img {
     g.fillRect(width / 2 - half, y, half * 2, 1);
   }
   return c;
+}
+
+/** One frame until the blow lands and another one from then on, however long the warning lasts. */
+const BLOW = timelineOf({ ticks: [1, 1], loop: false, impact: 1 });
+
+/** Whoever has not arrived yet, by the name of each of its clips. `cut` gives a picture as big as it is. */
+export function plainOnes(cut: (entity: string, part: 'body' | 'crouch' | 'ground') => Texture): Map<string, ClipArt> {
+  return new Map(
+    OUTLINES.flatMap(([entity, one]) => {
+      const { body, ground, clips, blows } = one;
+      const frame = (part: 'body' | 'crouch' | 'ground', [left, top, width, height]: readonly number[]): Frame => ({
+        texture: cut(entity, part),
+        ax: -left / width,
+        ay: -top / height,
+      });
+      const still = frame('body', body),
+        below = ground && frame('ground', ground);
+      const height = -body[1];
+      const plain: ClipArt = { ...NOTHING, layers: { body: [still], ...(below && { ground: [below] }) }, height };
+      const warning = frame('crouch', crouched(one).body);
+      const blow: ClipArt = {
+        timeline: BLOW,
+        layers: { body: [warning, still], ...(below && { ground: [below, below] }) },
+        height,
+      };
+      return clips.map((clip) => [`${entity}.${clip}`, blows.includes(clip) ? blow : plain] as const);
+    }),
+  );
+}
+
+/** All of them, painted. */
+export function plainClips(): Map<string, ClipArt> {
+  const images = new Map<string, Img>();
+  for (const [entity, one] of OUTLINES) {
+    const { ground, color } = one;
+    images.set(`${entity} body`, plainBody(one, color)).set(`${entity} crouch`, plainBody(crouched(one), color));
+    if (ground) images.set(`${entity} ground`, plainShadow(ground[2], ground[3]));
+  }
+  const textures = onShelves(images);
+  return plainOnes((entity, part) => textures.get(`${entity} ${part}`)!);
 }

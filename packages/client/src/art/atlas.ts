@@ -17,17 +17,11 @@ import {
   UNDERGROWTH,
 } from './land.ts';
 import type { ClipName, Pack, StartClip } from './packs.ts';
-import written from './packed/outlines.json' with { type: 'json' };
 import { canvas, onCanvas, paint, radial, type Img } from './paint.ts';
-import { crouched, plainBody, plainShadow } from './plain.ts';
-import { lengthen, unrolled, type Outline, type Written } from './sheet.ts';
+import { lengthen, type Written } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
 
 export type { ClipName, StartClip } from './packs.ts';
-
-const OUTLINES = Object.entries<Outline>(written).map(
-  ([entity, one]) => [entity, { ...one, rows: unrolled(one.rows) }] as const,
-);
 
 /** Those drawn by hand, and those that code makes below. */
 export type SpriteName = keyof typeof DRAWINGS | 'px' | 'glow' | 'ring' | `d${number}`;
@@ -50,6 +44,8 @@ export interface ClipArt {
 export interface Assets {
   /** One more pack is here. Returns what the graphics card needs of it. */
   add(pack: Pack): TextureSource;
+  /** How whoever has no drawing yet is seen meanwhile, by the name of each of its clips. See plain.ts. */
+  addPlain(plain: ReadonlyMap<string, ClipArt>): void;
   /** Its drawings are no longer needed. Nothing that is on the screen may be one of them. */
   drop(source: TextureSource): void;
   /** Of a clip, how it starts. Nothing if it has not arrived. */
@@ -120,39 +116,11 @@ export function clipsOf(source: TextureSource, written: Written): Map<string, Cl
 }
 
 /** Until its pack arrives: over as soon as it starts, and nothing to see. */
-const NOTHING: ClipArt = {
+export const NOTHING: ClipArt = {
   timeline: timelineOf({ ticks: [0], loop: false, impact: null }),
   layers: {},
   height: 0,
 };
-
-/** One frame until the blow lands and another one from then on, however long the warning lasts. */
-const BLOW = timelineOf({ ticks: [1, 1], loop: false, impact: 1 });
-
-/** Whoever has not arrived yet, by the name of each of its clips. `cut` gives a picture as big as it is. */
-export function plainOnes(cut: (entity: string, part: 'body' | 'crouch' | 'ground') => Texture): Map<string, ClipArt> {
-  return new Map(
-    OUTLINES.flatMap(([entity, one]) => {
-      const { body, ground, clips, blows } = one;
-      const frame = (part: 'body' | 'crouch' | 'ground', [left, top, width, height]: readonly number[]): Frame => ({
-        texture: cut(entity, part),
-        ax: -left / width,
-        ay: -top / height,
-      });
-      const still = frame('body', body),
-        below = ground && frame('ground', ground);
-      const height = -body[1];
-      const plain: ClipArt = { ...NOTHING, layers: { body: [still], ...(below && { ground: [below] }) }, height };
-      const warning = frame('crouch', crouched(one).body);
-      const blow: ClipArt = {
-        timeline: BLOW,
-        layers: { body: [warning, still], ...(below && { ground: [below, below] }) },
-        height,
-      };
-      return clips.map((clip) => [`${entity}.${clip}`, blows.includes(clip) ? blow : plain] as const);
-    }),
-  );
-}
 
 /** The first thing that is seen of a clip, for icons. */
 const firstOf = ({ layers }: ClipArt): Texture =>
@@ -207,6 +175,34 @@ function planted(sheet: HTMLImageElement, assets: Pick<Assets, 'clip'>): HTMLCan
   return picture;
 }
 
+/** Those pictures in one, by their names. */
+export function onShelves(images: ReadonlyMap<string, Img>): Map<string, Texture> {
+  const tallest = [...images].toSorted((a, b) => b[1].height - a[1].height);
+  // On shelves of 512 pixels.
+  const SIDE = 512;
+  const frames = new Map<string, Rectangle>();
+  let x = 1,
+    y = 1,
+    row = 0;
+  for (const [name, { width, height }] of tallest) {
+    if (x + width + 1 > SIDE) {
+      x = 1;
+      y += row + 1;
+      row = 0;
+    }
+    frames.set(name, new Rectangle(x, y, width, height));
+    x += width + 1;
+    row = Math.max(row, height);
+  }
+  const [atlas, g] = canvas(SIDE, Math.max(SIDE, y + row + 1));
+  for (const [name, img] of tallest) {
+    const { x: left, y: top } = frames.get(name) as Rectangle;
+    g.drawImage(img, left, top);
+  }
+  const { source } = texture(atlas);
+  return new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
+}
+
 /**
  * What nobody has drawn yet frame by frame is painted here when the game starts, in an atlas of its own. The graphics
  * card takes both at once, so almost every entity still goes in a single batch.
@@ -247,43 +243,11 @@ export function buildAssets(first: Pack): Assets {
   rg.arc(50, 50, 48, 0, 7);
   rg.stroke();
   images.set('ring', ring);
-  const tallest = [...images].toSorted((a, b) => b[1].height - a[1].height);
-  // At the end, so that one more of them moves nothing of the rest.
-  const plain: typeof tallest = [];
-  for (const [entity, one] of OUTLINES) {
-    const { ground, color } = one;
-    plain.push([`${entity} body`, plainBody(one, color)], [`${entity} crouch`, plainBody(crouched(one), color)]);
-    if (ground) plain.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);
-  }
-  tallest.push(...plain.toSorted((a, b) => b[1].height - a[1].height));
-
-  // On shelves of 512 pixels. It is as tall as what is on them, and never less than it has always been.
-  const SIDE = 512;
-  const frames = new Map<string, Rectangle>();
-  let x = 1,
-    y = 1,
-    row = 0;
-  for (const [name, { width, height }] of tallest) {
-    if (x + width + 1 > SIDE) {
-      x = 1;
-      y += row + 1;
-      row = 0;
-    }
-    frames.set(name, new Rectangle(x, y, width, height));
-    x += width + 1;
-    row = Math.max(row, height);
-  }
-  const [atlas, g] = canvas(SIDE, Math.max(SIDE, y + row + 1));
-  for (const [name, img] of tallest) {
-    const { x: left, y: top } = frames.get(name) as Rectangle;
-    g.drawImage(img, left, top);
-  }
-  const { source } = texture(atlas);
-  const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));
+  const textures = onShelves(images);
 
   /** The picture that each clip is cut from. */
   const sheets = new Map<string, HTMLImageElement>();
-  const clips = plainOnes((entity, part) => textures.get(`${entity} ${part}`)!);
+  const clips = new Map<string, ClipArt>();
   const add = ({ sheet, written }: Pack): TextureSource => {
     const { source: from } = texture(sheet);
     for (const [name, art] of clipsOf(from, written)) {
@@ -305,6 +269,9 @@ export function buildAssets(first: Pack): Assets {
 
   return {
     add,
+    addPlain(plain) {
+      for (const [name, art] of plain) if (!clips.has(name)) clips.set(name, art);
+    },
     drop,
     sprite: (n) => textures.get(n) ?? Texture.EMPTY,
     image(name) {

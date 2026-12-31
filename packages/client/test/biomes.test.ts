@@ -14,7 +14,9 @@ import {
   type RunState,
 } from '@ce/shared';
 import { biomeNews } from '../src/alerts.ts';
-import { NEXT, PASS_NEWS, pass } from '../src/entities/pass.ts';
+import { NEXT } from '../src/entities/pass.ts';
+import { PASS_NEWS, pass } from '../src/entities/passing.ts';
+import { fallsFor, passing } from '../src/passing.ts';
 import { onlyKnownRun } from '../src/known.ts';
 import { heardOf, table } from './table.ts';
 
@@ -49,6 +51,7 @@ const run = (biome: BiomeId): RunState => ({
 /** As the link brings it: what the server says of the run goes before the snapshot of that moment. */
 function sailing() {
   const t = table();
+  t.game.journey = { passing, fallsFor };
   t.game.welcome(0, 2);
   let last = '';
   const deliver = (steps: number): void => {

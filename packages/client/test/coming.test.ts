@@ -6,6 +6,7 @@ import {
   Building,
   Crop,
   Leg,
+  Phase,
   RUINS,
   STRETCHES,
   USUAL_SEEDS,
@@ -99,7 +100,7 @@ describe('lo que se pide según por dónde va la bestia', () => {
       works: { [Building.Granary]: { level, given: [], relic: false } },
     });
     const follow = (leg: Leg, progress: number, level: number, stretch = run.stretch) => {
-      coming.follow({ leg, progress }, { ...run, stretch, village: granary(level) });
+      coming.follow({ leg, progress, phase: Phase.Playing }, { ...run, stretch, village: granary(level) });
       return asked.at(-1)!;
     };
     for (const [leg, progress] of [
@@ -179,7 +180,7 @@ function journey(...route: (BiomeId | null)[]): Set<string> {
 
 it('en una travesía por todos los biomas, y con cada cultivo, se pide todo lo que hay', () => {
   const all = [...CODE_NAMES, ...PACKS.slice(1).map((name) => `${name} (dibujos)`)];
-  at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Onion]);
+  at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Pumpkin, Crop.Onion]);
   // Nobody plays without these two: main.ts waits for them.
   const waited = ['play', 'solo'];
   // Nobody has it here: main.ts asks for it when there is one.

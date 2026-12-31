@@ -4,9 +4,12 @@ import {
   Building,
   Crop,
   Leg,
+  Phase,
   RUINS,
+  USUAL_SEEDS,
   isLastNight,
   isLastStretch,
+  openedBy,
   waiting,
   worksOf,
   type BossKind,
@@ -35,6 +38,7 @@ export const CODE_NAMES = [
   'room',
   'pages',
   'end',
+  'seeds',
   'lands',
   'waking',
   'onion',
@@ -98,6 +102,8 @@ export const OF_THE_ROAD: Things = {
 export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
   [Crop.Onion]: { code: ['onion'], drawings: ['onion'] },
 };
+/** What chooses among them, for whoever has more than the beast can carry. */
+export const OF_THE_CHOICE: Things = { code: ['seeds'], drawings: [] };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 /** With those of the inn comes how it is raised: it goes first, for the village to be built once. Without it, its ruin is seen. */
 export const OF_THE_VILLAGE: Things = { code: ['guests', 'village', 'vigil'], drawings: ['village'] };
@@ -124,6 +130,12 @@ export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.WhiteHunger]: { code: ['boss', 'hunger'], drawings: ['hunger', 'blizzard', 'famine'] },
   [Boss.LastQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
 };
+
+/** The crops whose things are needed: before it sets off, also those that can still be chosen. */
+export const seedsAhead = (
+  { seeds, village }: Pick<RunState, 'seeds' | 'village'>,
+  phase: number,
+): readonly CropKind[] => (phase === Phase.Lobby ? [...seeds, ...openedBy(village)] : seeds);
 
 /** The part of a stretch from which the beast is close to its pass. There is at least a day and a night left. */
 export const CLOSE = 0.5;
@@ -156,6 +168,7 @@ function thingsOf(
   }[chapter];
   const theirs = built.flatMap((id) => OF_EACH_BUILDING[id] ?? []);
   const wanted = [
+    ...(seeds.length > USUAL_SEEDS.length ? [OF_THE_CHOICE] : []),
     ...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []),
     // The room is here: who to go as is chosen in it. Later they are the last: until they come, what was there is seen.
     ...(chapter === 'road' ? [...theirs, ...all] : [...all, ...theirs]),
@@ -178,12 +191,16 @@ export class Coming {
   }
 
   /** With each snapshot, and with what is known of the journey. */
-  follow(s: Pick<Snapshot, 'leg' | 'progress'>, run: Pick<RunState, 'biome' | 'stretch' | 'seeds' | 'village'>): void {
-    this.step(s, BIOMES[run.biome].boss, isLastStretch(run), run.seeds, run.village);
+  follow(
+    s: Pick<Snapshot, 'leg' | 'progress' | 'phase'>,
+    run: Pick<RunState, 'biome' | 'stretch' | 'seeds' | 'village'>,
+  ): void {
+    this.step(s, BIOMES[run.biome].boss, isLastStretch(run), seedsAhead(run, s.phase), run.village);
   }
 
   /**
-   * `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `village`: what the group has rebuilt.
+   * `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `seeds`: the crops whose things are
+   * needed. `village`: what the group has rebuilt.
    */
   step(
     s: Pick<Snapshot, 'leg' | 'progress'>,

@@ -1,6 +1,7 @@
 import type { Sprite } from 'pixi.js';
 import {
   ENEMIES,
+  Phase,
   computeShell,
   type CropKind,
   type EnemyKind,
@@ -9,6 +10,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Change } from '../changes.ts';
+import type { Sown } from '../seed-choice.ts';
 import type { Weeping } from './weeping.ts';
 import { aimOf } from '../entities/aim.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
@@ -58,6 +60,8 @@ export class Cast {
   private readonly lying: OneShots;
   /** Null until its part of the code arrives: a game starts with nothing built. */
   private works: Works | null = null;
+  /** What the beds show before the beast sets off, for whoever chooses what it carries. */
+  sown: Sown | null = null;
   /** The last that is known of it, for when they arrive. */
   private shell: { shell: ShellStats; start: ShellStats } | null = null;
   private worn: RunState['players'] = [];
@@ -121,7 +125,7 @@ export class Cast {
   draw(f: FrameData | null): void {
     this.works?.draw(f);
     if (f) {
-      this.farm.drawPlots(f);
+      this.farm.drawPlots(f, f.b.phase === Phase.Lobby ? this.sown?.in(f.plots) : undefined);
       this.players.draw(f);
       this.songs?.draw(f);
       this.enemies.draw(f);

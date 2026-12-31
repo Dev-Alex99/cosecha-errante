@@ -32,7 +32,7 @@ export const LIVE_PARTS = {
     'dawn',
     'ending',
   ],
-  'live-menu': ['entrance', 'entering', 'first-screen', 'arriving', 'room', 'pages'],
+  'live-menu': ['entrance', 'entering', 'first-screen', 'arriving', 'room', 'seeds', 'pages'],
 };
 
 const SKIPPED = new Set(['node_modules', 'dist', 'docs/auditorias']);

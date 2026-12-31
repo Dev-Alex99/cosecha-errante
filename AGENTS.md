@@ -167,13 +167,17 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 
 ## Código que llega después
 
-El menú solo espera a lo que necesita para verse y para empezar a jugar. Lo demás (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso, lo que solo tienen los jefes) llega por partes en cuanto se ve el menú, por el mismo camino que los dibujos.
+El menú solo espera a lo que necesita para verse. Lo demás llega por partes, por el mismo camino que los dibujos:
 
-- **Va en una parte** lo que no sale en los primeros segundos y pesa más de 1 kB: un jefe, el pueblo, el final, una escena. En el inicio se queda su ficha de `entities/`, que consulta todo el mundo.
-- **Cómo:** un archivo en `parts/`, con el nombre de su `pack` si tiene dibujos; su línea en `CODE` (`code.ts`), en el orden en que hace falta; qué se hace con ella al llegar, en `main.ts`; y su presupuesto, `part:<nombre>`, en `scripts/medir/budgets.ts`.
+- **`play`,** todo lo que solo hace falta jugando (`session.ts`, interfaz, red, `Cast`): viaja en cuanto han llegado los dibujos del menú, y sin ella no se juega. Si alguien pulsa antes de que llegue, `start` (`main.ts`) lo dice y entra solo. Algo nuevo de la partida va aquí, no en `main.ts` ni en `view.ts`.
+- **`solo`,** la simulación, para quien juega sin servidor.
+- **El resto** (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso, lo que solo tienen los jefes) llega después, y nadie lo espera.
+
+- **Va en una parte** lo que no sale en los primeros segundos y pesa más de 1 kB: un jefe, el pueblo, el final, una escena. Su ficha de `entities/`, que consulta todo el mundo, va con `play`.
+- **Cómo:** un archivo en `parts/`, con el nombre de su `pack` si tiene dibujos; su línea en `CODE` (`code.ts`), en el orden en que hace falta; qué se hace con ella al llegar, en `session.ts`; y su presupuesto, `part:<nombre>`, en `scripts/medir/budgets.ts`.
 - **Quien la usa la tiene en `null` hasta que llega,** y de ella solo importa tipos. Decide qué se ve mientras tanto, porque puede no llegar nunca: sin letras grandes, el aviso dice la palabra; sin biomas, hay pradera. Nada se queda esperando.
-- **El build falla** si algo que nombra un archivo de `parts/` vuelve al inicio, y dice quién lo ha traído. Nombra ahí también lo que más pese por debajo.
-- `scripts/live/code.ts` prueba, con todas, una que tarda, una que falla y una que ya no está en el servidor. Quien quiera ver cómo llegan abre un build de prueba con `#partes`.
+- **El build falla** si algo que nombra un archivo de `parts/` llega con el inicio o con otra parte, y dice quién lo ha traído. Nombra ahí también lo que más pese por debajo.
+- `scripts/live/entering.ts` prueba lo que ve quien entra antes de que llegue `play`, y `scripts/live/code.ts`, con todas, una que tarda, una que falla y una que ya no está en el servidor. Quien quiera ver cómo llegan abre un build de prueba con `#partes`.
 
 ## Añadir un sonido
 

@@ -1,8 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Boon, Crop, EnemyKind, Ev, computeShell } from '@ce/shared';
+import { Biome, Boon, Crop, EnemyKind, Ev, Phase, computeShell } from '@ce/shared';
 import { cardOf } from '../src/entities/events.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../src/entities/waking.ts';
 import { View } from '../src/render/view.ts';
+import { table } from './table.ts';
 
 let calm = false;
 beforeEach(() => {
@@ -90,4 +91,38 @@ it('la Reina cae mirando a la luz, que viene de delante, y los demás, como esta
   ]);
   // The camera goes to where she fell.
   expect(looked).toEqual([[3, 9]]);
+});
+
+it('al empezar otra partida se quita todo lo que se reproducía una vez, antes de lo primero que pasa en ella', () => {
+  vi.stubGlobal('document', { hidden: false });
+  const { host, game, view, deliver } = table();
+  const did: string[] = [];
+  view.undo = (guess?: number) => void did.push(`undo ${guess}`);
+  view.show = () => void did.push('show');
+  game.welcome(0, 2);
+  deliver(20);
+  did.length = 0;
+  // Another stage goes on from this one.
+  Object.assign(host.world, { biome: Biome.Volcano, route: Biome.Volcano, day: 2 });
+  deliver(20);
+  expect(did).not.toContain('undo undefined');
+  host.world.phase = Phase.Lost;
+  deliver(20);
+  expect(did).not.toContain('undo undefined');
+  did.length = 0;
+  host.command(0, { t: 'restart' });
+  host.world.events.push({ type: Ev.Boom, x: 0, y: 0, a: 0, target: 0 });
+  deliver(20);
+  expect(did.filter((what) => what === 'undo undefined')).toHaveLength(1);
+  expect(did.indexOf('undo undefined')).toBeLessThan(did.indexOf('show'));
+});
+
+it('lo que se quita, se quita de los dibujos y de las chispas', () => {
+  const { view } = screen();
+  const undone: unknown[] = [];
+  const undo = (guess?: number): void => void undone.push(guess);
+  Object.assign(view, { scene: { fx: { undo } }, oneShots: { undo } });
+  view.undo(7);
+  view.undo();
+  expect(undone).toEqual([7, 7, undefined, undefined]);
 });

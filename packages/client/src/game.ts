@@ -407,6 +407,9 @@ export class Game {
 
     this.playback.step(dt);
     const { a, b, t, now } = this.playback;
+    const anew = this.playback.anew();
+    // Whoever was dying does not go on in the next game.
+    if (anew) this.view.undo();
 
     while (this.queued.length && happened(this.queued[0].tick, now)) {
       const { tick, e } = this.queued.shift()!;
@@ -436,7 +439,7 @@ export class Game {
     f.y = y;
     f.aim = this.aim;
     f.biome = this.news.here;
-    f.anew = this.playback.anew();
+    f.anew = anew;
     f.ghosts = this.ghosts;
     this.drawOwn(f, k);
     f.hintPlot = atMouth ? -1 : plot;

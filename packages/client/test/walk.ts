@@ -35,5 +35,5 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
       scenery.draw(1 / 30, { biome, b: { players: [] } } as unknown as FrameData, 1, unseen, FRAME, Infinity);
       return scenery.begins;
     });
-  return { scene, scenery, surfaces, go };
+  return { scene, scenery, planes, surfaces, go };
 }

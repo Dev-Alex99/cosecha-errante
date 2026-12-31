@@ -51,6 +51,28 @@ it('sin los biomas, que llegan después, la bestia anda por la pradera, y entra 
   expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Volcano]);
 });
 
+it('cada parte del bioma va en su sitio, y no se ve ni cuesta nada hasta que hay uno', () => {
+  const { scene, scenery, planes, go } = walking();
+  const { land, veil } = scene.layers;
+  scenery.cover();
+  const { grounds } = scenery;
+  // From the bottom up, with the shell of the biome over the bare one.
+  expect(land.children.filter((one) => Object.values(grounds).includes(one as Container))).toEqual([
+    grounds.land,
+    grounds.floor,
+    grounds.stand,
+    grounds.shell,
+  ]);
+  expect([planes.land.parent, planes.shell.parent, planes.veil.parent]).toEqual([grounds.land, grounds.shell, veil]);
+  expect(grounds.tracks.parent).toBe(scene.layers.soil);
+  const bare = land.children[land.children.indexOf(grounds.shell) - 1];
+  const seen = (): boolean[] => [planes.land, planes.shell, veil, scene.layers.air, bare].map(({ visible }) => visible);
+  scenery.draw(1 / 30, null, 1, false, FRAME, Infinity);
+  expect(seen()).toEqual([false, false, false, false, true]);
+  go(Biome.Forest, 1, true);
+  expect(seen()).toEqual([true, true, true, true, false]);
+});
+
 it('hasta que el siguiente no está listo se sigue viendo el de antes', () => {
   let ready = false;
   const { scenery, go } = walking((biome) => ready || biome === Biome.Forest);
@@ -101,8 +123,17 @@ function strolling() {
     const s = decodeSnapshot(encodeSnapshot(w));
     beast.draw(1 / 30, { a: s, b: s, t: 1, biome, anew } as FrameData, FRAME);
   };
-  return { scenery, go };
+  return { scene, scenery, beast, go };
 }
+
+it('las montañas del paso tienen su sitio en el terreno antes de que lleguen, entre lo que hay en él y el caparazón', () => {
+  const { scene, scenery, beast } = strolling();
+  const { children } = scene.layers.land;
+  const { stand, shell } = scenery.grounds;
+  const order = [stand, beast.mountains, shell].map((one) => children.indexOf(one));
+  expect(order[0]).toBeGreaterThanOrEqual(0);
+  expect(order).toEqual(order.toSorted((a, b) => a - b));
+});
 
 it('lo que la bestia anda a la vista se cruza, y lo que anduvo sin que nadie mirara, no', () => {
   const { scenery, go } = strolling();

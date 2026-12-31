@@ -13,6 +13,12 @@ import type { Scene } from '../src/render/layers.ts';
 import { clips, empty, restless, run, watch, type Around } from './waking-scene.ts';
 
 describe('la escena de cada planta', () => {
+  it('no tapa el aro del bancal que está a mano, aunque llegue después', () => {
+    const on = watch();
+    const marker = on.farm['marker'];
+    expect(on.layers.marks.children.at(-1)).toBe(marker);
+  });
+
   it('con dos que despiertan a la vez, la que manda no cambia', () => {
     const on = watch();
     const leads: number[] = [];

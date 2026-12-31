@@ -40,6 +40,21 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
   expect(banners).toEqual(['Dificultad alta']);
 });
 
+it('el sonido puede llegar con la partida empezada: sigue lo que se ve, y olvida lo de la anterior', () => {
+  const { game, deliver } = table();
+  game.welcome(0, 2);
+  deliver(4);
+  const states = { update: vi.fn<() => void>(), forget: vi.fn<() => void>(), resume: vi.fn<() => void>() };
+  game.states = states as unknown as StateSounds;
+  deliver(2);
+  expect(states.update).toHaveBeenCalled();
+  expect(states.forget).not.toHaveBeenCalled();
+  // Whoever comes back finds another moment, or another game.
+  game.welcome(0, 2);
+  deliver(2);
+  expect(states.forget).toHaveBeenCalledOnce();
+});
+
 describe('la pausa', () => {
   it('jugando solo no pasa nada mientras dura, y después sigue donde estaba', () => {
     const { host, link, asked, game, drawn, deliver } = table();

@@ -123,6 +123,15 @@ describe('come lo que está maduro', () => {
     expect(queen.state).toBe('swallow');
   });
 
+  it('se come la que tiene bajo las mandíbulas, aunque madure otra en otro huerto', () => {
+    const { w, queen } = facing(PLOTS[9].x, PLOTS[9].y - QUEEN.behind);
+    ripe(w, 9);
+    until(w, () => queen.state === 'eat', 1);
+    ripe(w, 0);
+    until(w, () => queen.state === 'swallow', 4);
+    expect([w.plots[0].stage, w.plots[9].stage]).toEqual([Stage.Ripe, Stage.Empty]);
+  });
+
   it('un cultivo se la quita de la boca y una piedra no', () => {
     const stone = eating();
     stone.w.hurtEnemy(stone.queen, 5, 1, 0, 0, 0);

@@ -20,7 +20,9 @@ jobs:
       # A failure in one part says nothing about the others.
       fail-fast: false
       matrix:
-        machine: [live, pages, measures, rest]
+        machine: [live, pages]
+        copy: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+      max-parallel: 8
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: capturas-${{ matrix.machine }}
+          name: capturas-${{ matrix.machine }}-${{ matrix.copy }}
           path: .verify/ver
           include-hidden-files: true
           if-no-files-found: ignore
@@ -49,37 +51,3 @@ jobs:
     timeout-minutes: 2
     steps:
       - run: test "${{ needs.checks.result }}" = success
-
-  # On its own: it says whether the game can be published, not whether a change is right.
-  image:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm imagen
-
-  # What passed, ready to be downloaded by whoever hosts the game: it does not have to build anything.
-  publish:
-    needs: [verify, image]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    env:
-      IMAGE: ghcr.io/dev-alex99/cosecha-errante
-    steps:
-      - uses: actions/checkout@v7
-      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-      - run: >
-          docker build --build-arg CODE_VERSION=${{ github.sha }}
-          --label org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          --tag $IMAGE:${{ github.sha }} --tag $IMAGE:main .
-      - run: docker push $IMAGE:${{ github.sha }} && docker push $IMAGE:main

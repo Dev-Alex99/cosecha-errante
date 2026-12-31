@@ -52,5 +52,11 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#la-travesía-tres-etapas
     | Alta, `adaptativa` | 76 | 64 | 64 | 79 | 45-75 |
 
     De volcán antes a hielo antes, `medio` cambia 1, 0, 4 y 17 ±10 puntos, y `adaptativa` en la alta, 13, 2, 10 y 9. El margen es de unos 6 puntos por equipo, y de 13 entre los dos órdenes.
+  - **Esa última cifra engañaba** (#240). En solitario no era 1, sino 18: con cien partidas por orden el margen es de ±13, y un tercio de ellas cae antes del primer pueblo, cuando aún no hay orden. Ni las semillas ni el mirador tenían que ver. `pnpm objetivos` compara ahora solo las que salen del primer pueblo (`desdePueblo`), con cinco veces más partidas de quien lo nota.
+- 2026-12-31, **que dé igual a qué tierra se vaya primero** (#240). Las mismas partidas jugadas hacia los dos lados:
+  - **Se perdía al final, por falta de munición.** Quien acababa en el volcán llegaba a la última Reina con menos unidades, y pasaba sin ninguna más del doble de tiempo: el Hambre Blanca suelta unas cincuenta durante la pelea, y el Rescoldo, ninguna. Ahora lo que queda donde cae un jefe (`yields`) son cuatro de cada cultivo con el Rescoldo y una con el Hambre Blanca. Si solo las deja el Rescoldo, con cuatro personas gana por 11 puntos ir primero al hielo; con cinco y cinco, `medio` subía 8 puntos con cuatro.
+  - **Y en el hielo, por los mordiscos** del Hambre Blanca, que en solitario se llevaban casi el triple de vida que los del Rescoldo. Muerde la mitad (1,1).
+  - **El Rescoldo en solitario tenía la mitad de vida que con tres** (0,5 y 0,9). Igualarlo quita la diferencia que quedaba y deja a `medio` donde estaba.
+  - **No sirvieron** (en solitario, donde la diferencia era de 18 ±5): que las plantas del hielo crecieran más deprisa (1,05 en lugar de 1,15: 19), que el falso amanecer devolviera más vida y comida (19), que el Rescoldo tuviera menos vida (22), que el último bosque madurara más despacio (21 a 24) ni más deprisa (24). Que el Hambre Blanca tuviera menos vida, robara menos del almacén o avisara antes tampoco se notó, pero eso solo se midió con 300 partidas (±9).
 
 Relacionado: [la última noche](the-last-night.md), [cada día, un bioma](a-biome-a-day.md), [lo que se construye al amanecer](a-choice-at-dawn.md), [la Reina del nido](the-nest-queen.md).

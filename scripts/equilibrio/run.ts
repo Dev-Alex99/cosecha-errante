@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { Difficulty, MAX_PLAYERS, ROUTE, TICK_RATE, type Route } from '../../packages/shared/src/index.ts';
+import { Difficulty, MAX_PLAYERS, ROUTE, STRETCHES, TICK_RATE, type Route } from '../../packages/shared/src/index.ts';
 import { StateHash } from '../../packages/shared/src/hash.ts';
 import { SCENARIOS, buildWorld, type Scenario } from '../../packages/shared/src/scenarios.ts';
 import { botInput } from '../../packages/shared/test/bot.ts';
@@ -32,6 +32,8 @@ export interface Settings {
   route?: Route;
   /** Levels that the granary of the village already has when each game starts. */
   granary?: number;
+  /** The games end after that many: what is measured of the first one costs a fourth of a whole journey. */
+  stretches?: number;
   /** Other games of the same: a set of numbers chosen among many has also been lucky with its own. */
   seed?: number;
   /** The first of those games: with this and `games`, they can be played in several goes. */
@@ -65,6 +67,7 @@ export async function playAll({
   difficulty = Difficulty.Normal,
   route = ROUTE,
   granary = 0,
+  stretches = STRETCHES,
   seed = 0,
   from = 0,
   ...only
@@ -89,7 +92,7 @@ export async function playAll({
   await Promise.all(
     Array.from({ length: Math.min(workers, jobs.length) }, async () => {
       const worker = new Worker(new URL('worker.ts', import.meta.url), {
-        workerData: { act, shared, difficulty, route, granary },
+        workerData: { act, shared, difficulty, route, granary, stretches },
       });
       const next = (): void => worker.postMessage(pending.next().value ?? null);
       worker.on('message', ({ index, result }: { index: number; result: RunResult }) => {

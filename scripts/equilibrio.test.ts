@@ -270,14 +270,14 @@ describe('before and after', SLOW, () => {
   const maker = new VariantMaker(`${LAB}-games`);
   afterAll(() => rmSync(`${LAB}-games`, { recursive: true, force: true }));
 
-  // The first three moved nothing when the only bots were those of `medio`.
+  // They moved nothing when the only bots were those of `medio`. All of it is already seen in the first stretch.
   it.concurrent.each<[string, StrategyName, string, number]>([
     // With half of what each plant gave, less of it is left lying until it is lost. Not always seen with 6 games.
     ['RESTLESS_MULT=1', 'inquieta', 'perdidas', 24],
     ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre', 6],
     ['BOMB.damage=0', 'calabaza', 'porCalabaza', 6],
   ])('sees %s', async (change, strategy, metric, games) => {
-    const settings = { games, workers: 1, strategies: [strategy], players: [1] };
+    const settings = { games, workers: 1, strategies: [strategy], players: [1], stretches: 1 };
     const before = await playAll(settings);
     const after = await playAll({ ...settings, shared: maker.make(readVariants(change)[0]) });
     const moved = compareVersions(before, after).filter((move) => move.real);
@@ -337,7 +337,7 @@ describe('before and after', SLOW, () => {
 
   it('does not take chance for a change', async () => {
     // With 6 games in each half, chance passes for a change in one out of five comparisons; with 12, in none out of ten.
-    const teams = await playAll({ games: 24, workers: 1, strategies: ['guarda'], players: [1] });
+    const teams = await playAll({ games: 24, workers: 1, strategies: ['guarda'], players: [1], stretches: 1 });
     const [first, second] = [0, 12].map((from) => teams.map((t) => ({ ...t, games: t.games.slice(from, from + 12) })));
     const moves = compareVersions(first, second);
     expect(moves.some((m) => m.change.mean !== 0)).toBe(true);
@@ -357,11 +357,18 @@ describe.concurrent('the command', SLOW, () => {
   });
 
   it('shows who wins and what they use, and ends with 0', async ({ expect }) => {
-    const { status, stdout } = await command(...few, '--estrategias', 'sinComida,adaptativa');
+    const { status, stdout } = await command(...few, '--estrategias', 'sinComida,sinGranja');
     expect(status).toBe(0);
     expect(stdout).toMatch(/^victorias % +1 jugador/);
-    expect(stdout).toMatch(/^por partida +adaptativa +sinComida/m);
-    expect(stdout).toMatch(/^hambre +\S+ ±\S+ +[1-9][\d.]+ ±/m);
+    expect(stdout).toMatch(/^por partida +sinComida +sinGranja/m);
+    expect(stdout).toMatch(/^hambre +[1-9][\d.]+ ±/m);
+  });
+
+  it('ends each game after the stretches that it is told, and judges only what has a band', async ({ expect }) => {
+    const { status, stdout } = await command(...few, '--estrategias', 'medio', '--etapas', '1');
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^medio .*etapa1/m);
+    expect(stdout).not.toMatch(/victorias|etapa2/);
   });
 
   it('goes through the biomes that it is told, without the bands of the forest', async ({ expect }) => {
@@ -375,17 +382,17 @@ describe.concurrent('the command', SLOW, () => {
   it('plays every set of numbers, says which one changes nothing and who plays the same, and leaves nothing behind', async ({
     expect,
   }) => {
-    // If no plant becomes restless in the whole journey and the store is never full, there is nothing to wait for. With one player, there is
-    // nobody to revive.
-    const never = ['corn', 'chili', 'pumpkin'].map((crop) => `${crop}.ripe=sec(9000)`).join('; ') + '; BARN=999';
-    const variants = ['--variante', never, '--variante', 'PLAYER.reviveRange=25'];
-    const { status, stdout } = await command(...few, '--estrategias', 'adaptativa,madura', ...variants);
+    // These two lose before the first dawn, and a game of theirs takes a tenth of a whole journey. If the beast starves in
+    // the first second, neither has done yet what sets it apart. With one player, there is nobody to revive.
+    const starves = 'BEAST.foodPerSec=[999, 999, 999, 999]; BEAST.starvingHpPerSec=999';
+    const variants = ['--variante', starves, '--variante', 'PLAYER.reviveRange=25'];
+    const { status, stdout } = await command(...few, '--estrategias', 'sinGranja,temeraria', ...variants);
     expect(status).toBe(0);
     const [, header, ...rows] = stdout.split('\n');
-    expect(header).toMatch(/^adaptativa +madura +números$/);
+    expect(header).toMatch(/^sinGranja +temeraria +números$/);
     expect(rows[0]).toMatch(/^\d+ +\d+ +los de ahora$/);
-    expect(rows[1]).toMatch(/^\d+\*? +\d+\*? +corn\.ripe=.+BARN=999$/);
-    expect(rows[2]).toContain('AVISO: adaptativa y madura juegan partidas idénticas con 1 jugador');
+    expect(rows[1]).toMatch(/^\d+\*? +\d+\*? +BEAST\.foodPerSec=.+=999$/);
+    expect(rows[2]).toContain('AVISO: sinGranja y temeraria juegan partidas idénticas con 1 jugador');
     expect(rows[3]).toMatch(/PLAYER\.reviveRange=25 \(ninguna partida cambia\)$/);
     expect(readdirSync('.verify').filter((name) => name.startsWith('variantes-'))).toEqual([]);
   });
@@ -398,6 +405,8 @@ describe.concurrent('the command', SLOW, () => {
     [['--jugadores', '5'], 'usa un entero de 1 a 4'],
     [['--estrategias', 'otra'], '"otra" no existe; hay adaptativa'],
     [['--dificultad', 'otra'], '"otra" no existe; hay normal, alta'],
+    [['--etapas', '4'], 'usa un entero de 1 a 3'],
+    [['--etapas', '1', '--contra', 'HEAD'], '--etapas no vale con --contra'],
     [['--bioma', 'otro'], '"otro" no existe; hay bosque, volcan, tierras-heladas, sorteo'],
     [['--hash', 'x'], 'no es un hash'],
     [['--contra', 'nada'], 'no es un commit'],

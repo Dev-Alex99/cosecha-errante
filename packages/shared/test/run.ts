@@ -8,6 +8,7 @@ import {
   Phase,
   ROUTE,
   RUINS,
+  STRETCHES,
   TICK_RATE,
   World,
   encodeSnapshot,
@@ -51,6 +52,8 @@ export function playRun(
   route: Route = ROUTE,
   /** Levels that the granary already has. */
   granary = 0,
+  /** The game ends when the beast sets off after that many. */
+  stretches = STRETCHES,
 ): RunResult {
   // It never sends anything: nobody is listening, and it is a fourth of the time.
   const host = new GameHost(Infinity, () => seed);
@@ -72,7 +75,7 @@ export function playRun(
   const hash = new StateHash();
   let maxBytes = 0,
     heaviest = 0;
-  for (let seq = 1; w.phase === Phase.Playing && w.tick < TICK_RATE * LONGEST; seq++) {
+  for (let seq = 1; w.phase === Phase.Playing && w.stretch < stretches && w.tick < TICK_RATE * LONGEST; seq++) {
     connect(host, seq);
     if (act)
       for (const p of w.players.values()) {

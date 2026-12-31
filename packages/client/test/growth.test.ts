@@ -1,13 +1,16 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { BARN, BIOMES } from '@ce/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BARN, BIOMES, Biome } from '@ce/shared';
 import { biomeNews, newsOf } from '../src/alerts.ts';
 import { INK, RAMPS } from '../src/art/palette.ts';
+import { ROAD_CARDS } from '../src/entities/gifts.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import { PASS_NEWS } from '../src/entities/passing.ts';
-import { Growth, lineThrough } from '../src/growth/brush.ts';
+import { GROUND, Growth, lineThrough } from '../src/growth/brush.ts';
+import { peopled } from '../src/growth/journey.ts';
 import { carve, glyphsOf } from '../src/growth/letters.ts';
 import { Beads } from '../src/growth/limbs.ts';
 import { Living, growAll } from '../src/growth/living.ts';
+import { print } from '../src/growth/print.ts';
 import { BARK, BEAD_COLORS, PALE, PINK, VINE } from '../src/growth/pieces.ts';
 
 /** What is on each canvas, as the browser would have it. */
@@ -253,4 +256,56 @@ it('cada cultivo tiene su cuenta, del tamaño y con los colores que se saben pin
     expect(rows.map((row) => row.length)).toEqual([6, 6, 6, 6, 6, 6]);
     expect(Array.from(rows.join('')).filter((letter) => letter !== '.' && !(letter in BEAD_COLORS))).toEqual([]);
   }
+});
+
+/** As it is kept. */
+function toPixel(color: string): number {
+  const one = new Growth(1, 1);
+  one.dot(0, 0, color);
+  return one.pixels[0];
+}
+
+describe('la estampa de una tierra', () => {
+  const behind = ROAD_CARDS[Biome.Ice];
+  const empty = print(Biome.Ice, behind, () => {});
+  const at = (x: number, y: number): number => empty.pixels[y * empty.width + x];
+  const oneOf = (tones: readonly string[]): number[] => tones.map(toPixel);
+  const last = empty.width - 1;
+
+  it('tiene marco, sin esquinas, y dentro cielo, suelo y tierra, de arriba abajo', () => {
+    // From its top left corner, along both edges.
+    expect([at(0, 5), at(1, 5), at(0, 6), at(last, 5)]).toEqual([0, 0, 0, 0]);
+    for (const [x, y] of [
+      [2, 5],
+      [0, 7],
+      [last, 30],
+    ])
+      expect(at(x, y)).toBe(toPixel(INK));
+    for (const [x, y] of [
+      [3, 6],
+      [1, 30],
+      [last - 1, 30],
+    ])
+      expect(at(x, y)).toBe(toPixel(RAMPS.linen[3]));
+    const inside = (from: number, to: number): Set<number> => {
+      const all = new Set<number>();
+      for (let y = from; y < to; y++) for (let x = 2; x < last - 1; x++) all.add(at(x, y));
+      return all;
+    };
+    expect(inside(7, GROUND - 4)).toEqual(new Set(oneOf(behind.sky)));
+    // Where nothing else reaches: under the lowest of its edge and over the highest of what is under it.
+    expect(inside(GROUND, GROUND + 1)).toEqual(new Set(oneOf([behind.floor[3], behind.floor[2]])));
+    expect(inside(GROUND + 6, empty.height)).toEqual(new Set(oneOf([behind.earth])));
+  });
+
+  it('sale de abajo arriba, con la tierra y quien espera en ella delante', () => {
+    const births = [6, 30, empty.height - 1].map((y) => empty.births[y * empty.width + 40]);
+    expect(births).toEqual(births.toSorted((a, b) => b - a));
+    expect(new Set(births).size).toBe(3);
+    // The scene stands on the left, and who waits, on the right.
+    const all = print(Biome.Ice, behind, peopled);
+    const changed = (from: number, to: number): boolean =>
+      all.pixels.some((pixel, i) => pixel !== empty.pixels[i] && i % all.width >= from && i % all.width < to);
+    expect([changed(0, 41), changed(56, 82)]).toEqual([true, true]);
+  });
 });

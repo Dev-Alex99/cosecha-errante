@@ -253,6 +253,7 @@ describe('con savia y caparazón a la vez', () => {
     expect(order()).toEqual(['shell', 'own', 'road']);
     const [next, other] = runState(w, 0).roads;
     [other, next, other].forEach((road, id) => w.pointTo(id, road));
+    expect([0, 1, 2, 3].map((id) => crossroadsOf(runState(w, id), id)!.mine)).toEqual([other, next, other, null]);
     expect(order()).toEqual(['shell', 'own', 'road']);
     w.players.get(0)!.vote = Well;
     expect(order()).toEqual(['own', 'shell', 'road']);

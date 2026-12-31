@@ -147,9 +147,8 @@ export class World {
   chronicle(): Chronicle {
     return isOver(this) ? this.blank : this.pages;
   }
-  /** Of those who are there now. */
   tale(): Tale {
-    return this.pages.tell(this.players.keys());
+    return this.pages.tell();
   }
 
   // --------------------------------------------- what changes a game from outside
@@ -163,7 +162,7 @@ export class World {
     // They may have left at the village, and the beast has gone on since.
     if (this.leg !== Leg.Village) clampToArena(p.mover, PLAYER.radius);
     this.changeTeam(() => this.players.set(id, p));
-    this.pages.sit(id);
+    this.chronicle().sit(id);
     // As many as the team has opened, also while nobody was in that body.
     offerUpgrade(this, p);
     return p;
@@ -173,6 +172,7 @@ export class World {
     const p = this.players.get(id);
     if (p && (this.phase === Phase.Playing || this.isResumed())) this.bodies.push(p);
     this.changeTeam(() => this.players.delete(id));
+    this.pages.leave(id, isOver(this));
   }
 
   /** Use it through `GameHost`. The player stays frozen as they were: coming back neither heals nor revives. */

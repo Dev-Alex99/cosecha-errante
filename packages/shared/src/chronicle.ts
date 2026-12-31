@@ -32,7 +32,7 @@ const copyOf = ({ days, ran, healed }: Past): Past => ({
  */
 export class Chronicle {
   private past: Past = { days: [], ran: 0, healed: 0 };
-  private readonly players = new Map<number, Deeds>();
+  private readonly players = new Map<number, Tale['players'][number]>();
 
   /** The page of today, which is written from its first tick. */
   today({ day, stretch }: Pick<World, 'day' | 'stretch'>): DayTale {
@@ -58,12 +58,19 @@ export class Chronicle {
 
   /** Whoever sits down has done nothing yet, also where somebody else was. */
   sit(id: number): void {
-    this.players.set(id, nothing());
+    this.players.set(id, { id, deeds: nothing(), gone: false });
+  }
+
+  /** Whoever leaves once it has ended was still in it. */
+  leave(id: number, hasEnded: boolean): void {
+    const one = this.players.get(id);
+    if (!hasEnded) this.players.delete(id);
+    else if (one) one.gone = true;
   }
 
   did(id: number, deed: DeedName): void {
-    const deeds = this.players.get(id);
-    if (deeds) deeds[deed]++;
+    const one = this.players.get(id);
+    if (one) one.deeds[deed]++;
   }
 
   hurt(w: World, life: number, by: EnemyKind | 'hunger' | 'alone'): void {
@@ -103,14 +110,14 @@ export class Chronicle {
     return copyOf(this.past);
   }
 
-  /** Of those who are there now. Life and seconds are told whole. */
-  tell(ids: Iterable<number>): Tale {
+  /** Life and seconds are told whole. */
+  tell(): Tale {
     const { days, ran, healed } = this.past;
     return {
       days: days.map((page) => ({ ...page, harm: page.harm.map((one) => ({ ...one, life: Math.round(one.life) })) })),
       ran: Math.round(ran),
       healed: Math.round(healed),
-      players: Array.from(ids, (id) => ({ id, deeds: this.players.get(id) ?? nothing() })),
+      players: [...this.players.values()],
     };
   }
 }

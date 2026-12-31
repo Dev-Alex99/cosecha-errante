@@ -203,7 +203,13 @@ describe('when and to whom it is told', () => {
     host.reconnect(1);
     expect(told(1, 1)).toEqual([tale]);
     host.join();
-    expect(told(1, 2).map(({ days }) => days)).toEqual([tale.days]);
+    // It is of those who played it, and it stays so when they leave and somebody else takes their place.
+    expect(told(1, 2)).toEqual([tale]);
+    host.leave(1);
+    const [now] = told(1, 2);
+    expect(now).toEqual({ ...tale, players: tale.players.map((one) => ({ ...one, gone: one.id === 1 })) });
+    expect(host.join()).toBe(1);
+    expect(told(1, 1)).toEqual([now]);
   });
 
   it('whoever takes the seat of another one has done nothing yet, and what the team did stays', () => {
@@ -303,7 +309,9 @@ describe('a journey that waited for another day', () => {
 });
 
 describe('something good of each one', () => {
-  const team = (...all: Partial<Deeds>[]) => ({ players: all.map((some, id) => ({ id, deeds: deeds(some) })) });
+  const team = (...all: Partial<Deeds>[]) => ({
+    players: all.map((some, id) => ({ id, deeds: deeds(some), gone: false })),
+  });
 
   it('each one gets what they did more than the others, and no two the same', () => {
     expect(mentionsOf(team({ fed: 30, shot: 9 }, { fed: 28, raised: 1 }, { shot: 10, watered: 3 }))).toEqual([

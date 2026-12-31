@@ -12,7 +12,7 @@
   --cream: #fff4d0;
   --ripe: #ffeb9c;
   --bark: #96694a;
-  --dry: #d9ba84;
+  --dry: #f0dcae;
   /* How much a pixel of what grows out of the beast takes: see growth/. */
   --px: 2px;
   font-family: 'Jersey 15', ui-monospace, monospace;
@@ -113,7 +113,7 @@ input {
   display: grid;
   align-content: start;
   justify-items: start;
-  padding: calc(292 * var(--u)) 1rem 1rem calc(118 * var(--u));
+  padding: calc(246 * var(--u)) 1rem 1rem calc(118 * var(--u));
   overflow: auto;
   color: var(--cream);
   text-shadow: 0 max(1px, 3 * var(--u)) 0 var(--contour);
@@ -133,8 +133,8 @@ input {
 /* Until its letters have grown, and if they cannot be read there. */
 h1 {
   position: absolute;
-  left: calc(110 * var(--u));
-  top: calc(44 * var(--u));
+  left: calc(94 * var(--u));
+  top: calc(28 * var(--u));
   font-size: calc(110 * var(--u));
   line-height: 0.8;
   font-weight: 400;
@@ -143,6 +143,11 @@ h1 em {
   display: block;
   font-style: normal;
   color: var(--ripe);
+}
+#menu .lead {
+  margin-bottom: max(6px, 24 * var(--u));
+  color: var(--dry);
+  font-size: max(0.95rem, 22 * var(--u));
 }
 #menu.carved h1 {
   opacity: 0;
@@ -187,6 +192,7 @@ h1 em {
   gap: 0.7rem;
   margin-top: calc(14 * var(--u));
   color: var(--dry);
+  font-size: max(0.95rem, 22 * var(--u));
 }
 #play input {
   background: none;
@@ -204,12 +210,12 @@ h1 em {
 }
 #menu > .row {
   margin-top: max(4px, 22 * var(--u));
-  gap: 1.3rem;
+  gap: max(0.8rem, 26 * var(--u));
 }
 #menu > .row button {
   flex: none;
   color: var(--dry);
-  font-size: max(0.9rem, 20 * var(--u));
+  font-size: max(0.95rem, 22 * var(--u));
 }
 #unsupported,
 #needsMouse {

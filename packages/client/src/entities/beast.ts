@@ -100,10 +100,16 @@ export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
 export const LIES = { feet: { x: 12, y: 20 }, shade: 7 } as const;
 
 /** Around each foot that lands while it hurries. Its step already sounds. */
-export const DUST = play('event.stomp');
+export const DUST = play('hurry.dust');
 
 /** The flowers of its moss, over its head. As those of its shell, they are open while it is content. */
 export const CROWN = play('beast.crown');
+
+/** In the menu, where nobody feeds it: what it does now and then, one after another, and the seconds between them. */
+export const ALONE = { does: ['sigh', 'pleased'], every: 6.5 } as const satisfies {
+  does: readonly Reaction[];
+  every: number;
+};
 
 /** What no event tells. Eating is in that of feeding it, and most of its pain in that of the blow to the heart. */
 export const beast = {

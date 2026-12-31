@@ -4,6 +4,7 @@ import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import {
+  ALONE,
   BEAST_CLIPS,
   BEAST_EYE,
   BEAST_GESTURES,
@@ -72,6 +73,9 @@ export class Beast {
   private since = 0;
   private reaction: Reaction | null = null;
   private reactedAt = 0;
+  /** How many times it has done something by itself in the menu, and seconds since the last one. */
+  private whims = 0;
+  private idle = 0;
   /** It is content, and will show it when it has finished what it chews. */
   private pleased = false;
   private readonly head: Figure;
@@ -158,9 +162,19 @@ export class Beast {
     this.reactedAt = this.scene.time;
   }
 
-  /** In the menu, without a game, it walks by itself. */
+  /** In the menu it looks back at whoever is choosing, or shuts its eye and enjoys the walk. */
+  private amuse(dt: number): void {
+    this.idle += dt;
+    if (this.idle < ALONE.every) return;
+    this.idle = 0;
+    this.react(ALONE.does[this.whims++ % ALONE.does.length]);
+  }
+
+  /** In the menu, without a game, it walks by itself. It stands there for whoever asks for calm. */
   draw(dt: number, f: FrameData | null, frame: Frame): void {
-    const { assets, lights, time } = this.scene;
+    const { assets, lights, time, calm } = this.scene;
+    const waits = f === null && calm;
+    if (!f && !calm) this.amuse(dt);
     const now = f && (arrived(f) ? f.b : f.a);
     const { way } = this;
     const { stops } = way;
@@ -168,12 +182,13 @@ export class Beast {
     this.leaves = way.stops && !stops && way.rests;
     this.wakes = stops && !way.stops;
     this.awake = this.wakes ? 0 : this.awake + dt;
-    const steps = f ? way.steps : this.steps + dt / STEP_SECONDS;
+    const steps = f ? way.steps : waits ? this.steps : this.steps + dt / STEP_SECONDS;
     // Its way can start again from the beginning, and the land does not go back.
     const taken = Math.max(0, steps - this.steps),
       lands = Math.floor(steps) > Math.floor(this.steps);
     // No frame is so long: whoever plays was looking somewhere else. And when they wake up it is still dark.
-    const unseen = f?.anew === true || taken > 1 || this.awake < DARK;
+    // Standing, it never gets to the land that has just arrived.
+    const unseen = waits || f?.anew === true || taken > 1 || this.awake < DARK;
     this.steps = steps;
     this.scenery.opens(f !== null && way.opens);
     // While it looks at the sun, what there is beyond the pass waits for it.

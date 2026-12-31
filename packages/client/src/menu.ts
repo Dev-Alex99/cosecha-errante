@@ -1,15 +1,18 @@
 import { HEART } from './entities/beast.ts';
 import { MenuRoots, type Room, type Spot } from './growth/menu.ts';
-import { $ } from './page.ts';
-import { menuCenter, menuScale } from './render/framing.ts';
+import { $, mark } from './page.ts';
+import { MENU_MIDDLE, menuCenter, menuScale } from './render/framing.ts';
 
 /** Each thing that hangs from the root, in the order in which it does. */
 const HANGS = '#play button';
 /** Of a window of 1280x720, in its pixels: see `--u`, in style.css. */
-const NAME = { x: 76, y: 6, high: 70, wide: 500 },
-  EDGE = { x: 66, over: 50 },
+const NAME = { x: 60, y: -10, high: 70, wide: 500 },
+  EDGE = { x: 66, over: 22 },
   BUD = 26,
   SHADE = 600;
+/** What can be read or written, and up to which part of the shadow it goes: past it, the land is seen through. */
+const WRITTEN = '.lead, #play button, #play input, .row button',
+  DEEP = 0.68;
 
 /**
  * The menu, on what grows out of the beast. Returns what looks in every frame whether it still fits: the window, its
@@ -27,6 +30,7 @@ export function setUpMenu(): () => void {
     if (i < 0 || i === chosen) return;
     chosen = i;
     roots.choose(i);
+    mark('bloom');
   };
   for (const type of ['pointerover', 'focusin']) menu.addEventListener(type, choose);
 
@@ -36,19 +40,23 @@ export function setUpMenu(): () => void {
       // Where the camera is going to be: at first it is still getting there.
       scale = menuScale(innerWidth, innerHeight),
       middle = menuCenter(innerWidth / scale);
+    const farthest = Math.max(...[...menu.querySelectorAll(WRITTEN)].map((one) => one.getBoundingClientRect().right));
     const spot = (left: number, top: number): Spot => ({ x: left / px, y: top / px });
     return {
       width: from.width / px,
       height: menu.scrollHeight / px,
-      heart: spot(innerWidth / 2 - middle * scale, innerHeight / 2 + HEART * scale),
+      heart: spot(innerWidth / 2 - middle * scale, innerHeight / 2 + (HEART - MENU_MIDDLE) * scale),
       name: {
         ...spot(NAME.x * unit, NAME.y * unit),
         high: (NAME.high * unit) / px,
         wide: (NAME.wide * unit) / px,
         rows: 2,
       },
-      edge: spot(EDGE.x * unit, $('#play').getBoundingClientRect().top - from.top + menu.scrollTop - EDGE.over * unit),
-      shade: (SHADE * unit) / px,
+      edge: spot(
+        EDGE.x * unit,
+        $('#menu .lead').getBoundingClientRect().top - from.top + menu.scrollTop - EDGE.over * unit,
+      ),
+      shade: Math.max(SHADE * unit, (farthest - from.left) / DEEP) / px,
       buds: buttons.map((one) => {
         const { left, top, height } = one.getBoundingClientRect();
         return spot(left - from.left - BUD * unit, top - from.top + menu.scrollTop + height * 0.55);

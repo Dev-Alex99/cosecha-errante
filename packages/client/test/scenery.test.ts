@@ -52,7 +52,8 @@ it('sin los biomas, que llegan después, la bestia anda por la pradera, y entra 
 });
 
 it('cada parte del bioma va en su sitio, y no se ve ni cuesta nada hasta que hay uno', () => {
-  const { scene, scenery, planes, go } = walking();
+  let ready = false;
+  const { scene, scenery, planes, go } = walking(() => ready);
   const { land, veil } = scene.layers;
   scenery.cover();
   const { grounds } = scenery;
@@ -69,8 +70,16 @@ it('cada parte del bioma va en su sitio, y no se ve ni cuesta nada hasta que hay
   const seen = (): boolean[] => [planes.land, planes.shell, veil, scene.layers.air, bare].map(({ visible }) => visible);
   scenery.draw(1 / 30, null, 1, false, FRAME, Infinity);
   expect(seen()).toEqual([false, false, false, false, true]);
+  ready = true;
   go(Biome.Forest, 1, true);
   expect(seen()).toEqual([true, true, true, true, false]);
+});
+
+it('tras el menú se entra andando en el bosque, y no se anuncia', () => {
+  const { scenery } = walking();
+  scenery.draw(1 / 30, null, 1, true, FRAME, Infinity);
+  expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Forest]);
+  expect(scenery.begins).toBe(false);
 });
 
 it('hasta que el siguiente no está listo se sigue viendo el de antes', () => {

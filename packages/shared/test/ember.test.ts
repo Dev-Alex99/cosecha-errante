@@ -282,7 +282,7 @@ describe('nadie lo tiene quieto para siempre', () => {
   it('pasada la noche, cada mordisco es mayor que el anterior', () => {
     const { w, ember } = facing('gape');
     const bite = (): number => {
-      Object.assign(ember, { state: 'gape', age: DEF.states.gape.ticks, x: 0, y: 0 });
+      Object.assign(ember, { state: 'gape', age: DEF.states.gape.ticks!, x: 0, y: 0 });
       w.beastHp = 200;
       w.enemies = [ember];
       Object.assign(w, { food: 50 });
@@ -301,7 +301,7 @@ describe('nadie lo tiene quieto para siempre', () => {
   it('sus golpes en el suelo aplastan a las plantas despiertas', () => {
     const { w, ember } = facing('raise');
     const ally = w.spawnEnemy(EnemyKind.Pumpkin, ember.x + 40, ember.y)!;
-    ember.age = DEF.states.raise.ticks;
+    ember.age = DEF.states.raise.ticks!;
     const before = ally.hp;
     w.step();
     expect(ally.hp).toBeLessThan(before);

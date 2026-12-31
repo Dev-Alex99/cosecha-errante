@@ -72,7 +72,8 @@ const STATES = {
   pound: { ticks: sec(0.8), ...ROCK },
   /** It nails its fist to the shell, and the lava comes to it. */
   stoke: { ticks: sec(1.4), ...COLD },
-  pour: { ticks: sec(1), ...ROCK },
+  /** It stays there while the ground opens: nothing hides the plants that it goes for. */
+  pour: { ticks: sec(2.4), ...ROCK },
   lunge: { ticks: sec(1), ...ROCK },
   gnaw: { ticks: sec(0.8), ...ROCK },
 
@@ -163,7 +164,7 @@ export const emberColossus: BossDef<State> = {
   hp: 160,
   toughness: [
     [1.5, 0.9, 0.85, 0.8],
-    [1.1, 0.55, 0.5, 0.45],
+    [1.1, 0.6, 0.62, 0.62],
   ],
   armour: 3,
   speed: 22,

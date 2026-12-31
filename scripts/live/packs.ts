@@ -98,6 +98,7 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   night: 'wasp.fly',
   pass: 'pass.crag',
   boss: 'nest-queen.walk',
+  ember: 'ember-colossus.walk',
 };
 
 it.concurrent('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
@@ -127,7 +128,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // Neither yes nor no: its time passes. Not on the clock, or on a busy machine it would be over before it was asked for.
     meet(() => void live.page.evaluate(() => dispatchEvent(new Event('patience-ends'))));
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
-      expect.not.arrayContaining([expect.stringMatching(/\/(day|waking|awakened|night|pass|boss)-[^/]*\.webp$/)]),
+      expect.not.arrayContaining([expect.stringMatching(/\/(day|waking|awakened|night|pass|boss|ember)-[^/]*\.webp$/)]),
     );
     await live.hurry();
     // Only the downloads that nobody waits for use it, and here none of them has to come.

@@ -3,6 +3,7 @@ import type { BiomePack } from '../../art/drawing.ts';
 import { hex } from '../../art/pixels.ts';
 import type { Fx } from '../../render/fx.ts';
 import type { Light } from '../../render/lights.ts';
+import type { AirName } from '../../sound/airs.ts';
 import type { LastSky, Sky } from '../sky.ts';
 
 /** Something that stands on the land. */
@@ -85,6 +86,8 @@ export interface BiomeCard {
   bright: boolean;
   /** The air that they breathe out, to the side they look at. */
   exhale: ((fx: Fx, x: number, y: number, way: 1 | -1) => void) | null;
+  /** What is always heard there, and how loud. `meadow`: over the recorded birds and crickets, which otherwise go. */
+  ambience: { air: AirName; gain: number; meadow: boolean };
 }
 
 /** A colour of the palette for a shader. */

@@ -16,6 +16,7 @@ const painted = (order: Order): Painted => ({
   biome: order.biome,
   land: blank(TILE, TILE),
   shell: blank(SHELL_PICTURE.width, SHELL_PICTURE.height),
+  wave: new Float32Array([1, 2, 3, 4]),
   clouds: Object.assign(blank(256, 256), { data: new Uint8ClampedArray(256 * 256 * 4).fill(9) }),
 });
 
@@ -25,6 +26,15 @@ beforeEach(() => {
   done = [];
   vi.useFakeTimers();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal(
+    'AudioBuffer',
+    class {
+      heard: number[] = [];
+      copyToChannel(wave: Float32Array) {
+        this.heard = [...wave];
+      }
+    },
+  );
   return () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -60,6 +70,7 @@ it('nada se pide hasta que la bestia va a andar por allí, y se pide una sola ve
   // In the picture of the shell, so that the beast is one draw call.
   expect([leg.source, tail.source]).toEqual([shell, shell]);
   expect((countries.clouds.resource as Uint8Array)[0]).toBe(9);
+  expect(countries.airs()).toMatchObject([{ name: 'leaves', buffer: { heard: [1, 2, 3, 4] }, gain: -9, meadow: true }]);
   countries.want(Forest);
   await countries.load();
   expect(done).toHaveLength(5);

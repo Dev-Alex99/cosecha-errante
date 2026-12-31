@@ -1,3 +1,4 @@
+import { AIRS, AIR_BYTES } from '../../packages/client/src/sound/airs.ts';
 import type { Loop, SoundName } from '../../packages/client/src/sound/sounds.ts';
 import { JOIN } from '../../packages/client/src/sound/tape.ts';
 import { MAX_VOICES, type Voice } from '../../packages/client/src/sound/voices.ts';
@@ -224,11 +225,13 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
     `${MAX_VOICES} voces a la vez: pico de ${one(peak)} dB, como mucho ${limitOf(LIMITS.peak)}`,
   );
   say(within(load, limitOf(LIMITS.load)), `${MAX_VOICES} voces a la vez: ${one(load * 100)}% de un núcleo`);
-  const memory = (kept + playing + heard) / 1e6;
+  // Whoever walks through every biome ends up with all of them.
+  const airs = Object.keys(AIRS).length * AIR_BYTES;
+  const memory = (kept + playing + heard + airs) / 1e6;
   say(
     within(memory, limitOf(LIMITS.memory)),
     `${one(memory)} de ${limitOf(LIMITS.memory)} MB en memoria al anochecer: ${one(kept / 1e6)} de sonidos guardados, ` +
-      `${one(playing / 1e6)} de bucles y ${one(heard / 1e6)} de lo que puede estar sonando`,
+      `${one(playing / 1e6)} de bucles, ${one(airs / 1e6)} de ambientes y ${one(heard / 1e6)} de lo que puede estar sonando`,
   );
 
   const warnings = (['tickWarn', 'waspWarn', 'cornWarn', 'chiliWarn', 'pumpkinWarn'] as const).filter((n) => sounds[n]);

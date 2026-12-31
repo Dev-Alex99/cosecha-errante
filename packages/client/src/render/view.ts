@@ -12,7 +12,7 @@ import { aimOf } from '../entities/aim.ts';
 import { NEW_LAND } from '../entities/beast.ts';
 import { skyOf } from '../entities/pass.ts';
 import { WAKING } from '../entities/waking.ts';
-import { play } from '../sound/audio.ts';
+import { play, surround } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
 import { Outing, WHOLE, farScale } from './camera.ts';
 import { Countries } from './countries.ts';
@@ -185,6 +185,7 @@ export class View {
     this.frame.width = w;
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);
+    surround(f && this.scenery.ambienceAt(f.x));
     if (this.scenery.begins) {
       play(NEW_LAND.sound);
       if (!this.calm) this.outing.start();

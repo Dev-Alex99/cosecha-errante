@@ -154,10 +154,10 @@ export class Session {
     await this.advance(SETTLE_MS, 100);
     server.run(this.options.net);
     this.time = 0;
-    // The music was already playing.
-    const scene = this.heard.findLast(({ what }) => what === 'scene');
+    // The music and the air of the place were already playing.
+    const known = (['scene', 'air'] as const).map((kind) => this.heard.findLast(({ what }) => what === kind));
     this.heard.length = 0;
-    if (scene) this.heard.push({ ...scene, at: 0 });
+    for (const one of known) if (one) this.heard.push({ ...one, at: 0 });
   }
 
   /** No biome ever arrives. */

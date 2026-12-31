@@ -97,6 +97,7 @@ export const SOUND_NAMES = [
   'arrivePass',
   'lastNight',
   'assault',
+  'onward',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

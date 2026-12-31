@@ -1,4 +1,5 @@
 import type { Snapshot } from '@ce/shared';
+import type { Ambience } from './airs.ts';
 import { Library, type RecordedSet } from './library.ts';
 import { occasionsOf } from './occasions.ts';
 import { Player, type From } from './player.ts';
@@ -27,4 +28,6 @@ export const silence = (maker: number): void => player?.silence(maker);
 /** While the game is stopped only the interface is heard. */
 export const hush = (hushed: boolean): void => player?.hush(hushed);
 export const listenFrom = (x: number, y: number): void => player?.listenFrom(x, y);
+/** What is always heard where whoever plays is. */
+export const surround = (air: Ambience | null): void => player?.surround(air);
 export const setScene = (scene: Scene): void => player?.setScene(scene);

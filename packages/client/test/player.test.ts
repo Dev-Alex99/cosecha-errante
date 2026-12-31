@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Ambience } from '../src/sound/airs.ts';
 import type { Library } from '../src/sound/library.ts';
 import type { Mixer } from '../src/sound/mixer.ts';
 import { Player, type Heard } from '../src/sound/player.ts';
@@ -19,6 +20,7 @@ const mixer = {
   addLoop: ({ name }: Named) => void told.push(`loop ${name}`),
   setScene: (scene: string) => void told.push(`scene ${scene}`),
   setVolume: (which: string, value: number) => void told.push(`${which} ${value}`),
+  surround: (air: Named | null) => void told.push(`air ${air?.name}`),
   hush: (hushed: boolean) => void told.push(`hush ${hushed}`),
   mute: (muted: boolean) => void told.push(`mute ${muted}`),
 } as unknown as Mixer;
@@ -228,6 +230,30 @@ describe('lo que se oye', () => {
     expect(told.slice(2)).toEqual(['mute true', 'mute false']);
   });
 
+  it('lo que se oye en el bioma cambia solo cuando se está en otro, y al primer gesto ya es el suyo', () => {
+    const [leaves, wind] = (['leaves', 'wind'] as const).map((name): Ambience => ({
+      name,
+      buffer: {} as AudioBuffer,
+      gain: 0,
+      meadow: true,
+    }));
+    open();
+    player.surround(leaves);
+    gesture();
+    told.length = 0;
+    player.surround(leaves);
+    player.surround(wind);
+    player.surround(null);
+    expect(told).toEqual(['air wind', 'air undefined']);
+    expect(heard.filter(({ what }) => what === 'air')).toEqual(
+      ['leaves', 'wind', null].map((air) => ({ what: 'air', air })),
+    );
+    open();
+    player.surround(leaves);
+    told.length = 0;
+    gesture();
+    expect(told).toContain('air leaves');
+  });
   it('cada bucle entra cuando llega su archivo', () => {
     library.reels.set('combat', reel('combat'));
     library.onArrive('combat');

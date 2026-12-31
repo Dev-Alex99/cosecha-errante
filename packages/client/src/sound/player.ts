@@ -1,3 +1,4 @@
+import type { Ambience, AirName } from './airs.ts';
 import type { Library } from './library.ts';
 import { Mixer } from './mixer.ts';
 import { VOLUMES, type Cue, type Scene, type SoundName, type Volume } from './sounds.ts';
@@ -16,7 +17,8 @@ export type Heard =
   /** `unmade`: nobody has made it yet. `loading`: its file has not arrived. */
   | { what: 'refused'; name: SoundName; why: Refusal | 'unmade' | 'loading' }
   | { what: 'stop'; id: number }
-  | { what: 'scene'; scene: Scene };
+  | { what: 'scene'; scene: Scene }
+  | { what: 'air'; air: AirName | null };
 
 const VOLUMES_KEY = 'ce:volumes';
 
@@ -33,6 +35,7 @@ export class Player {
   private ctx: AudioContext | null = null;
   private mixer: Mixer | null = null;
   private scene: Scene | null = null;
+  private air: Ambience | null = null;
   private muted = false;
   private hushed = false;
   private x = 0;
@@ -66,6 +69,7 @@ export class Player {
       if (this.hushed) mixer.hush(true);
       for (const reel of library.reels.values()) mixer.addLoop(reel);
       if (this.scene) mixer.setScene(this.scene);
+      if (this.air) mixer.surround(this.air);
     }
     if (this.ctx.state !== 'running') this.resume();
   }
@@ -124,6 +128,14 @@ export class Player {
     this.scene = scene;
     this.onHeard({ what: 'scene', scene });
     this.mixer?.setScene(scene);
+  }
+
+  /** It can be said in every frame. */
+  surround(air: Ambience | null): void {
+    if (air === this.air) return;
+    this.air = air;
+    this.onHeard({ what: 'air', air: air && air.name });
+    this.mixer?.surround(air);
   }
 
   toggleMute(): boolean {

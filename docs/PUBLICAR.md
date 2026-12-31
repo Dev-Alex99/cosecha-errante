@@ -76,7 +76,7 @@ En IPv6 cuentan como la misma dirección todas las de un /48. Están en `limits.
 
 ## Los pueblos
 
-Cuando una sala llega al pueblo por primera vez, el servidor le da un código de 8 letras. Quien lo tenga puede volver otro día, y encuentra el pueblo y el viaje donde los dejaron. No hay cuentas: el archivo solo lleva la partida, sin nombres ni direcciones, y **el código es la única llave**. No lo publiques ni lo pegues en un issue; en el registro sale solo su principio.
+Cuando una sala llega al pueblo por primera vez, el servidor le da un código de 8 letras y números. Quien lo tenga puede volver otro día, y encuentra el pueblo y el viaje donde los dejaron. No hay cuentas: el archivo solo lleva la partida, sin nombres ni direcciones, y **el código es la única llave**. No lo publiques ni lo pegues en un issue; en el registro sale solo su principio.
 
 - **Un archivo por pueblo,** `<código>.json`, de unos 3 kB. Se escribe al llegar al pueblo, al terminar cada nivel de una obra, al irse, al acabar el viaje y al parar el servidor.
 - **Nunca queda uno a medias:** se escribe aparte y sustituye al anterior cuando ya está en el disco. Si el disco está lleno, los jugadores leen que no se ha guardado y el servidor lo intenta cada 10 s.
@@ -92,8 +92,8 @@ docker cp <contenedor>:/app/villages ./pueblos-$(date +%F)
 **Recuperarla.** Los archivos se leen al arrancar, así que hay que reiniciar después; vacía antes el servidor para no cortar partidas.
 
 ```sh
-docker cp ./pueblos-2026-12-31/. <contenedor>:/app/villages
-docker exec --user root <contenedor> chown -R node:node /app/villages    # con cap_drop: [ALL], desde un contenedor aparte
+docker run --rm --volumes-from <contenedor> -v "$PWD/pueblos-2026-12-31:/copia:ro" node:22-slim \
+  sh -c 'cp /copia/*.json /app/villages && chown -R node:node /app/villages'
 docker restart <contenedor>
 ```
 

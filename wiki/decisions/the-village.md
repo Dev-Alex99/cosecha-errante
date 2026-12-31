@@ -13,3 +13,13 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-pueblo-lo-que-queda-d
 - **Cuánto cambia el juego tenerlo terminado: casi nada, según los bots.** Solo `medio`, en la normal, con las noches de #196, 250 partidas: gana el 58% sin granero y el 54% con sus tres niveles, que es la misma cifra. Con equipos (25 partidas de cada), 92, 88 y 92% sin él y 88, 96 y 92 con él. El tope pedido era de 10 puntos más. Tres sitios se notan al guardar para disparar y para dar, no en ganar: la bestia empieza la tercera etapa con unos 15 de vida más.
 - **Entregar cuesta vida, no el viaje.** En la alta, en solitario (170 partidas), quien lo entrega todo empieza la etapa siguiente con unos 194 de vida; quien entrega lo que le sobra, con 208, y quien no entrega nada, con 223. Las victorias no se separan más de lo que explica el azar.
 - **En solitario se reconstruye despacio:** en un viaje, `medio` termina entre 0 y 1 niveles, y en equipo, dos, que son los que permiten las reliquias.
+
+## Guardarlo (issue #165)
+
+- **El viaje solo puede esperar en el pueblo.** Allí no hay enemigos, disparos ni avisos en marcha, así que cabe en unos 3 kB y no depende de los estados de cada enemigo, que cambian con cada versión. Guardarlo en cualquier momento pedía conservar para siempre el formato entero de la simulación.
+- **El día no se alarga por irse y volver.** Se guarda la hora que era sin contar el salto de quienes estaban listos. Tampoco se puede repetir la suerte: el azar sigue desde el día en que se paró.
+- **Un archivo por pueblo, y no una base de datos.** Los escribe un solo proceso, son pequeños y ninguno depende de otro. Se copia la carpeta y ya está la copia de seguridad.
+- **El código es la llave, y por eso tiene 8 letras.** Con 4, como las salas, y 20 000 pueblos, uno de cada 50 intentos habría abierto uno. Con 8 hay 10^12, y los códigos equivocados tienen el mismo freno que los de las salas.
+- **Lo que no se entiende no se toca.** Un archivo dañado o de una versión más nueva no se abre, pero tampoco se escribe encima: quizá alguien pueda recuperarlo.
+- **Al leer se ajusta en lugar de rechazar.** `isVillage` sigue siendo estricta con lo que viaja por la red; `mendVillage` y `readSaved` acercan a los límites de ahora lo que escribió otra versión con otros números. Un nivel terminado no se pierde nunca.
+- **Si dos personas abren el mismo pueblo a la vez, van a la misma sala.** Con dos copias, la última en guardar borraría lo de la otra.

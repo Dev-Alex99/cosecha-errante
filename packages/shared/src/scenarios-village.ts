@@ -1,0 +1,68 @@
+import { DAY_TICKS, HILL, STOP, WAY, sec } from './config.ts';
+import { BUILDINGS, Biome, Building } from './content/index.ts';
+import { Leg } from './entities.ts';
+import { fillStore, place, plantFor, type Scenario } from './scenario-parts.ts';
+import { RUINS, withRelic, type Village } from './village.ts';
+import type { World } from './world.ts';
+
+/** The beast has just lain down beside it, with a full store and the relic of the first boss. */
+function atTheVillage(w: World, before = RUINS): void {
+  w.setVillage(before);
+  w.start();
+  Object.assign(w, { leg: Leg.Village, day: 3, clock: STOP.arrives, enemies: [], food: 70 });
+  w.village = withRelic(w.village, Biome.Forest);
+  plantFor(w);
+  fillStore(w);
+}
+const { x, y } = BUILDINGS[Building.Granary].at;
+
+/** The granary has two levels, and of the third one only the relic is missing. */
+const NEARLY: Village = {
+  ...RUINS,
+  works: { [Building.Granary]: { level: 2, given: [9, 5, 3], relic: false } },
+};
+
+export const VILLAGE_SCENARIOS = {
+  /** In ruins, with a player at the door of the granary. */
+  pueblo: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w);
+      place(w, 0, x, y);
+    },
+  },
+
+  /** The same with a full team: at the granary, on the way there, among the ruins and still on the shell. */
+  'pueblo-4': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      atTheVillage(w);
+      place(w, 0, x, y);
+      place(w, 1, (WAY.from.x + WAY.to.x) / 2, (WAY.from.y + WAY.to.y) / 2);
+      place(w, 2, HILL.x + 60, HILL.y + 60);
+    },
+  },
+
+  /** With the relic, which is the first thing that is handed over, its last level is finished. */
+  granero: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w, NEARLY);
+      place(w, 0, x, y);
+    },
+  },
+
+  /** Five seconds before the beast goes on, with somebody who is still there. */
+  partida: {
+    seed: 7,
+    players: 2,
+    setUp: (w) => {
+      atTheVillage(w);
+      Object.assign(w, { clock: DAY_TICKS - sec(5), route: Biome.Volcano });
+      place(w, 0, x, y);
+    },
+  },
+} as const satisfies Record<string, Scenario>;

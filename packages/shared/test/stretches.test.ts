@@ -27,6 +27,7 @@ import {
   type RunState,
   type Snapshot,
 } from '../src/index.ts';
+import { endStop } from './stop.ts';
 
 const LAST = STRETCHES - 1;
 
@@ -42,8 +43,11 @@ function outlast(host: GameHost, enemies: World['enemies'] = []): void {
   const w = host.world;
   Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 1, enemies });
 }
+/** Goes on to the village, and to the next stretch. */
 function pass(host: GameHost): void {
   outlast(host);
+  host.step();
+  endStop(host.world);
   host.step();
 }
 /** What each player is told in the next step. */
@@ -89,9 +93,13 @@ describe('a journey of three stretches', () => {
     for (const seed of [1, 2, 3, 4]) {
       const host = sail(1, seed);
       for (let stretch = 0; stretch < LAST; stretch++) {
-        const { ahead } = runState(host.world, 0);
-        pass(host);
-        expect(host.world.biome).toBe(ahead);
+        // First the valley of the village, and there, the land that is beyond.
+        for (const goesOn of [outlast, ({ world }: GameHost) => endStop(world)]) {
+          const { ahead } = runState(host.world, 0);
+          goesOn(host);
+          host.step();
+          expect(host.world.biome).toBe(ahead);
+        }
       }
       expect(runState(host.world, 0).ahead).toBeNull();
     }
@@ -116,7 +124,7 @@ describe('a journey of three stretches', () => {
     w.plots[2] = { ...plot };
     Object.assign(w, { sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], beastHp: 100, food: 40, haste: 50 });
     pass(host);
-    expect(w).toMatchObject({ sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], haste: 49 });
+    expect(w).toMatchObject({ sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], haste: 48 });
     expect(p).toMatchObject({ hp: expect.closeTo(40, 0) as number, upgrades: [Upgrade.Patience] });
     expect(w.plots[2]).toMatchObject({ stage: Stage.Growing, crop: Crop.Corn });
     expect(w.plots[2].t).toBeGreaterThan(10);
@@ -141,15 +149,20 @@ describe('a journey of three stretches', () => {
     }
   });
 
-  it('gives the team something to choose at the dawn after each pass, as after any night', () => {
+  it('gives the team something to choose after each last night, as after any other, and nothing after the village', () => {
     const host = sail();
-    pass(host);
+    outlast(host);
+    host.step();
     expect(host.world.choice).toHaveLength(3);
+    host.world.choice = [];
+    endStop(host.world);
+    host.step();
+    expect(host.world).toMatchObject({ stretch: 1, choice: [] });
   });
 });
 
 describe('the dawn after a last night that is not the last', () => {
-  it('burns whoever was still there, with the light, while the new day is already on', () => {
+  it('burns whoever was still there, with the light, while the beast already goes down to the village', () => {
     const host = sail();
     const w = host.world;
     outlast(host);
@@ -157,8 +170,6 @@ describe('the dawn after a last night that is not the last', () => {
     w.spawnEnemy(EnemyKind.Corn, 200, -60);
     const { sap } = w;
     host.step();
-    const nests = w.enemies.filter(({ kind }) => kind === Nest.Nest).length;
-    expect(nests).toBe(1);
     const { from, lasts } = LAST_NIGHT.sunrise;
     const died: number[] = [];
     while (w.clock < from + lasts) {
@@ -168,8 +179,8 @@ describe('the dawn after a last night that is not the last', () => {
     }
     expect(died[from - 2]).toBe(0);
     expect(new Set(died)).toEqual(new Set([0, 1, 2, 3]));
-    // The nests of the new day do not burn. The rest leave what they have, and nobody gets the credit.
-    expect(w.enemies).toHaveLength(nests);
+    // They leave what they have, and nobody gets the credit.
+    expect(w.enemies).toEqual([]);
     expect(w).toMatchObject({ sap: sap + 1, phase: Phase.Playing });
     expect(w.pickups.filter(({ crop }) => crop === Crop.Corn).length).toBeGreaterThan(0);
     expect(w.players.get(0)!.kills).toBe(0);
@@ -178,7 +189,8 @@ describe('the dawn after a last night that is not the last', () => {
   it('burns nobody later that day, nor on the next ones', () => {
     const host = sail();
     const w = host.world;
-    pass(host);
+    outlast(host);
+    host.step();
     const survives = (): void => {
       w.enemies = [];
       w.spawnEnemy(EnemyKind.Tick, 280, 0);
@@ -187,7 +199,10 @@ describe('the dawn after a last night that is not the last', () => {
     };
     w.clock = LAST_NIGHT.sunrise.from + LAST_NIGHT.sunrise.lasts + 1;
     survives();
-    Object.assign(w, { day: w.day + 1, clock: sec(1) + 20 });
+    endStop(w);
+    host.step();
+    expect(w.leg).toBe(Leg.Road);
+    w.clock = sec(1) + 20;
     survives();
   });
 
@@ -203,7 +218,7 @@ describe('the dawn after a last night that is not the last', () => {
     w.killEnemy(queen);
     w.step();
     w.step();
-    expect(w.stretch).toBe(1);
+    expect(w.leg).toBe(Leg.Descent);
     expect(w.events.filter(({ type }) => type === Ev.Kill)).toHaveLength(1);
     expect(w.enemies.some(({ kind }) => kind === EnemyKind.NestQueen)).toBe(false);
   });
@@ -247,6 +262,8 @@ describe('who comes in each stretch', () => {
     expect(first).toBeGreaterThan(1);
     Object.assign(w, { clock: NIGHT_TICKS - 1, enemies: [] });
     w.step();
+    endStop(w);
+    w.step();
     expect(w.stretch).toBe(1);
     Object.assign(w, { leg: Leg.Pass, clock: DAY_TICKS - 1, enemies: [] });
     w.step();
@@ -281,8 +298,9 @@ describe('who learns of it', () => {
 
   it('everybody, in the message before the snapshot where it happens, and once', () => {
     const host = sail(2);
-    told(host);
     outlast(host);
+    host.step();
+    endStop(host.world);
     for (const { run, snapshot } of told(host)) {
       expect(run).toMatchObject({ ...NEW, biome: host.world.biome });
       expect(snapshot).toMatchObject({ leg: Leg.Road, night: false, day: 2 });
@@ -295,6 +313,8 @@ describe('who learns of it', () => {
     const host = sail(3);
     host.setAbsent(2, true);
     outlast(host);
+    host.step();
+    endStop(host.world);
     host.leave(1);
     const before = told(host);
     expect(before.map(({ run }) => run?.stretch)).toEqual([1, 1]);
@@ -309,14 +329,20 @@ describe('who learns of it', () => {
     expect(host.world).toMatchObject({ stretch: 1, phase: Phase.Playing });
   });
 
-  it('nobody, while everybody is away: the pass waits for them', () => {
+  it('nobody, while everybody is away: the pass and the village wait for them', () => {
     const host = sail(1);
+    const waits = (leg: Leg): void => {
+      host.setAbsent(0, true);
+      for (let i = 0; i < sec(5); i++) host.step();
+      expect(host.world).toMatchObject({ stretch: 0, leg });
+      host.setAbsent(0, false);
+      host.step();
+    };
     outlast(host);
-    host.setAbsent(0, true);
-    for (let i = 0; i < sec(5); i++) host.step();
-    expect(host.world).toMatchObject({ stretch: 0, leg: Leg.LastNight });
-    host.setAbsent(0, false);
-    host.step();
+    waits(Leg.LastNight);
+    expect(host.world.leg).toBe(Leg.Descent);
+    endStop(host.world);
+    waits(Leg.Descent);
     expect(host.world.stretch).toBe(1);
   });
 });

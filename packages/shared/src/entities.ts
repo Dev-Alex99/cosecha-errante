@@ -4,9 +4,10 @@ import type { Mover } from './movement.ts';
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
 /**
  * Where the stretch is. It ends at a pass, where the beast stops and waits: the night that falls with it there is the last
- * one, and when it ends another stretch starts, or the game is won.
+ * one. When it ends the game is won, or the beast goes on to the village (`Descent`) and lies down there until the next
+ * stretch starts.
  */
-export const Leg = { Road: 0, Pass: 1, LastNight: 2 } as const;
+export const Leg = { Road: 0, Pass: 1, LastNight: 2, Descent: 3, Village: 4 } as const;
 export type Leg = (typeof Leg)[keyof typeof Leg];
 /** The owner of a shot or a wound that is not from any player. */
 export const NO_OWNER = 255;
@@ -36,6 +37,11 @@ export const Ev = {
   Assault: 21,
   /** Right after watering, for each plant that the water of the well also reaches. `a`: its crop. */
   Spill: 22,
+  /** At the door of a building, what somebody hands over. `a`: the crop, or the biome of the boss that left the relic. */
+  Give: 23,
+  Relic: 24,
+  /** A level of it is finished. `a`: the building. */
+  Built: 25,
 } as const;
 
 /**
@@ -54,6 +60,8 @@ export const Deed = {
   Feed: 7,
   Fall: 8,
   Rise: 9,
+  /** To a building of the village. */
+  Give: 10,
 } as const;
 export type Deed = (typeof Deed)[keyof typeof Deed];
 
@@ -91,6 +99,8 @@ export interface Player {
   offer: UpgradeId[];
   /** Of those in `World.choice`, the one they want for the team. They can change it until it closes. */
   vote: BoonId | null;
+  /** At the village: for them, the beast can go on. */
+  ready: boolean;
 }
 
 export interface Plot {

@@ -57,6 +57,10 @@ export const Upgrade = {
 } as const;
 export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];
 
+/** What there is to rebuild in the village. What a village keeps is written with these. Free from 5. */
+export const Building = { Granary: 0, Seedhouse: 1, Workshop: 2, Inn: 3, Lookout: 4 } as const;
+export type BuildingId = (typeof Building)[keyof typeof Building];
+
 /** What the whole team gets for the shell when it outlives a night. Free from 6. */
 export const Boon = {
   ExtraBed: 0,

@@ -68,12 +68,29 @@ export const BEAST = {
   hasteMax: sec(12),
   /** What it walks in each stretch of the journey, up to the pass. */
   journey: 300,
-  /** Part of the life it has lost that it gets back when it goes over a pass: whoever gets there worst needs it most. */
+  /** Part of the life it has lost that it gets back when it goes down from a pass: whoever gets there worst needs it most. */
   rests: 2 / 3,
 } as const;
 
 /** A journey goes through one biome after another. Each stretch ends at a pass, with a last night of its own. */
 export const STRETCHES = 3;
+
+/**
+ * The day between two stretches, which starts with the light of the pass and has no enemies. `arrives`: tick at which the
+ * beast lies down beside the village, and people can go there. Nobody makes it longer: it ends at nightfall, or sooner. With
+ * everybody ready there are `all` ticks left at most, and with more than half of them, `most`.
+ */
+export const STOP = { arrives: sec(8), all: sec(3), most: sec(12) } as const;
+/** From how far of the door of a building something can be handed over. */
+export const DOOR_REACH = 26;
+/**
+ * The village, on the back of an old beast: where people can walk, besides the shell, once the beast lies down beside it. The
+ * way there goes over its head: from one point to the other, with that much to each side.
+ */
+export const HILL = { x: 706, y: 22, rx: 216, ry: 174 } as const;
+export const WAY = { from: { x: 278, y: 6 }, to: { x: 510, y: 52 }, side: 16 } as const;
+/** The fountain in the middle of it. */
+export const FOUNTAIN = { left: 692, right: 745, top: 38, bottom: 62 } as const;
 
 /** Another biome for each stretch, drawn with the seed of the game. The first one is always the forest. */
 export const DRAWN = 255;

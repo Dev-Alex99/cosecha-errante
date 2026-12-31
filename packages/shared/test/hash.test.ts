@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Boon, Ev, Upgrade, World } from '../src/index.ts';
+import { Biome, Boon, Building, Ev, Upgrade, World } from '../src/index.ts';
 import { StateHash, readState } from '../src/hash.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 import { playRun } from './run.ts';
@@ -13,6 +13,7 @@ function fullWorld(): World {
   for (const p of w.players.values())
     Object.assign(p, { upgrades: [Upgrade.Trial], offer: [Upgrade.Trial], vote: Boon.Well });
   Object.assign(w, { boons: [Boon.Well], choice: [Boon.Well] });
+  w.village = { v: 1, relics: [Biome.Ice], works: { [Building.Granary]: { level: 1, given: [1, 2], relic: true } } };
   return w;
 }
 

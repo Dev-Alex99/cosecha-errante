@@ -1,8 +1,8 @@
 import type { Difficulty } from './config.ts';
 import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import { Phase } from './entities.ts';
-import { biomeOn } from './systems/biomes.ts';
-import { isLastStretch } from './systems/stretches.ts';
+import { biomeAhead } from './systems/stretches.ts';
+import type { Village } from './village.ts';
 import type { World } from './world.ts';
 
 /**
@@ -17,7 +17,7 @@ export interface RunState {
   since: number;
   /** Where the beast walks in it: its rule is another one in each place. */
   biome: BiomeId;
-  /** The one beyond the next pass, so that it is there when the beast crosses it. Null in the last stretch. */
+  /** Where it goes from here, so that it is there when the beast arrives: null in the last stretch. */
   ahead: BiomeId | null;
   /** The player who can change the difficulty while nobody plays. */
   leader: number;
@@ -28,15 +28,19 @@ export interface RunState {
   choice: BoonId[];
   /** Whether chance decided the last one. */
   luck: boolean;
+  /** What the group has rebuilt, in this journey and in those before. */
+  village: Village;
   /**
    * What each one has taken, and what they can take now. The kills are null until the game ends: nobody sees them
-   * before, and they change all the time. So is what whoever is absent asked for: it does not count until they are back.
+   * before, and they change all the time. What whoever is absent asked for does not count until they are back: nor that they
+   * were `ready` for the beast to go on.
    */
   players: {
     id: number;
     upgrades: readonly UpgradeId[];
     offer: UpgradeId[];
     vote: BoonId | null;
+    ready: boolean;
     kills: number | null;
   }[];
 }
@@ -48,17 +52,19 @@ export function runState(w: World, leader: number): RunState {
     stretch: w.stretch,
     since: w.since,
     biome: w.biome,
-    ahead: isLastStretch(w) ? null : biomeOn(w.route, w.seed, w.stretch + 1),
+    ahead: biomeAhead(w),
     leader,
     sap: w.sap,
     boons: w.boons,
     choice: w.choice,
     luck: w.luck,
-    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, absent, kills }) => ({
+    village: w.village,
+    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, ready, absent, kills }) => ({
       id,
       upgrades,
       offer,
       vote: absent ? null : vote,
+      ready: ready && !absent,
       kills: ended ? kills : null,
     })),
   };

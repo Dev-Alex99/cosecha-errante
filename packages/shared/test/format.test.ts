@@ -4,6 +4,7 @@ import {
   BEAST,
   Biome,
   Boon,
+  Building,
   Deed,
   Difficulty,
   ENEMIES,
@@ -31,7 +32,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '18 afc56acdfca1';
+const EXPECTED = '19 70927bef62c9';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -45,6 +46,7 @@ const FROM_CLIENT: ByName<ClientMessage> = {
   difficulty: { t: 'difficulty', difficulty: Difficulty.Hard },
   upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
   boon: { t: 'boon', boon: Boon.Well },
+  ready: { t: 'ready', ready: true },
   leave: { t: 'leave' },
 };
 const fromServer = (w: World): ByName<ServerMessage> => ({
@@ -74,6 +76,11 @@ function sample(): World {
   w.biome = Biome.Ice;
   Object.assign(w, { boons: [Boon.DeepBarn], choice: [Boon.ExtraBed, Boon.Well], luck: true });
   w.leg = Leg.LastNight;
+  w.village = {
+    v: 1,
+    relics: [Biome.Volcano],
+    works: { [Building.Granary]: { level: 1, given: [2, 3], relic: true } },
+  };
   w.plots.forEach((plot, i) => Object.assign(plot, { stage: i % 2 ? Stage.Dry : Stage.Empty, crop: i % 3 }));
   Object.assign(w.plots[4], { stage: Stage.Growing, patience: 1.5 });
   w.plots[5].compost = true;

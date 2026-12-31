@@ -14,6 +14,7 @@ import {
   type Route,
 } from './config.ts';
 import {
+  BUILDINGS,
   Biome,
   CROPS,
   ENEMIES,
@@ -22,6 +23,7 @@ import {
   canBeHit,
   type BiomeId,
   type BoonId,
+  type BuildingId,
   type CropKind,
   type EnemyDef,
   type EnemyKind,
@@ -55,7 +57,7 @@ import { act, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, isGrown, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
-import { isSunrise } from './systems/stretches.ts';
+import { isStop, isSunrise, stepStop } from './systems/stretches.ts';
 import { stepSunrise } from './systems/sunrise.ts';
 import {
   anywhere,
@@ -69,6 +71,7 @@ import {
   type Wave,
 } from './systems/spawns.ts';
 import { hypot } from './hypot.ts';
+import { RUINS, handOver, worksOf, type Village } from './village.ts';
 
 /**
  * The state of a game and the order of a tick. Each step is in systems/, and what only one crop or enemy does, in
@@ -107,6 +110,8 @@ export class World {
   luck = false;
   /** Plants that will still get compost this day. */
   compost = 0;
+  /** What the group has rebuilt, also in other journeys. `handOver` and `withRelic` make the next one. */
+  village: Village = RUINS;
   stock: number[] = CROPS.map((crop) => crop.start);
   readonly players = new Map<number, Player>();
   /** Those that are open, in the order of `PLOTS`. */
@@ -135,7 +140,7 @@ export class World {
   addPlayer(id: number): Player {
     const left = this.bodies.pop();
     const p: Player = left
-      ? { ...left, id, kills: 0, moving: false, absent: false, vote: null }
+      ? { ...left, id, kills: 0, moving: false, absent: false, vote: null, ready: false }
       : this.createPlayer(id);
     this.changeTeam(() => this.players.set(id, p));
     // As many as the team has opened, also while nobody was in that body.
@@ -165,6 +170,7 @@ export class World {
       upgrades: [],
       offer: [],
       vote: null,
+      ready: false,
     };
   }
 
@@ -206,6 +212,11 @@ export class World {
     if (this.phase === Phase.Lobby) this.route = route;
   }
 
+  /** What the group had already rebuilt. Before the game starts. */
+  setVillage(village: Village): void {
+    if (this.phase === Phase.Lobby) this.village = village;
+  }
+
   start(): void {
     if (this.phase !== Phase.Lobby) return;
     this.phase = Phase.Playing;
@@ -228,6 +239,12 @@ export class World {
     if (p && this.choice.includes(boon)) p.vote = boon;
   }
 
+  /** At the village: for them, the beast can go on. They can change their mind until it does. */
+  setReady(id: number, ready: boolean): void {
+    const p = this.players.get(id);
+    if (p && this.phase === Phase.Playing && this.leg === Leg.Village) p.ready = ready;
+  }
+
   applyInput(id: number, input: PlayerInput): void {
     const p = this.players.get(id);
     if (p && !p.absent) act(this, p, input);
@@ -242,6 +259,7 @@ export class World {
     stepClock(this, this.wave);
     if (this.phase !== Phase.Playing) return;
     stepBoons(this);
+    if (isStop(this)) stepStop(this);
     stepPlots(this);
     if (this.leg === Leg.LastNight) stepAssaults(this, this.wave);
     else stepSpawns(this, this.wave);
@@ -263,7 +281,7 @@ export class World {
   }
 
   shell(): Readonly<ShellStats> {
-    return computeShell(this.boons);
+    return computeShell(this.boons, this.village);
   }
 
   /** Whom a blow can hit now. A weapon looks for them here, never in `enemies`. */
@@ -303,6 +321,15 @@ export class World {
     p.deed = deed;
     p.deedCrop = crop;
     p.deedAt = tick;
+  }
+
+  /** Somebody hands over a unit of that crop, or a relic if it is null. The unit is already spent. */
+  give(id: BuildingId, crop: CropKind | null): void {
+    const { level } = worksOf(this.village, id);
+    this.village = handOver(this.village, id, crop);
+    if (worksOf(this.village, id).level === level) return;
+    const { x, y } = BUILDINGS[id].at;
+    this.emit(Ev.Built, x, y, id);
   }
 
   hurtPlayer(p: Player, damage: number): void {

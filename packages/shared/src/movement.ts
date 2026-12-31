@@ -1,4 +1,5 @@
-import { ARENA_RX, ARENA_RY, DT, HEART_RADIUS, PLAYER } from './config.ts';
+import { ARENA_RX, ARENA_RY, DT, FOUNTAIN, HEART_RADIUS, HILL, PLAYER, WAY } from './config.ts';
+import { BUILDINGS } from './content/buildings/index.ts';
 import type { ShotBirth } from './content/defs.ts';
 import type { PlayerStats } from './stats.ts';
 import { hypot } from './hypot.ts';
@@ -60,8 +61,63 @@ export function clampToArena(p: { x: number; y: number }, margin = 0): void {
   }
 }
 
-/** Aplica un input y devuelve qué acciones arrancaron (bits de `Did`). */
-export function stepMover(m: Mover, input: PlayerInput, stats: PlayerStats, canUse: boolean): number {
+const WALLS = [FOUNTAIN, ...Object.values(BUILDINGS).flatMap(({ walls }) => walls ?? [])];
+/** From the start of the way to the village to its end. */
+const [WAY_X, WAY_Y] = [WAY.to.x - WAY.from.x, WAY.to.y - WAY.from.y];
+
+/**
+ * The same with the beast lying beside the village: the shell, the way over its head and the hill, all in one, but for the
+ * ground that the buildings stand on.
+ */
+export function clampToStop(p: { x: number; y: number }, margin = 0): void {
+  for (const { left, right, top, bottom } of WALLS) {
+    const [west, east, north, south] = [
+      p.x - left + margin,
+      right + margin - p.x,
+      p.y - top + margin,
+      bottom + margin - p.y,
+    ];
+    const least = Math.min(west, east, north, south);
+    if (least <= 0) continue;
+    if (least === south) p.y += south;
+    else if (least === north) p.y -= north;
+    else if (least === west) p.x -= west;
+    else p.x += east;
+  }
+  const { x, y } = p;
+  if ((x / (ARENA_RX - margin)) ** 2 + (y / (ARENA_RY - margin)) ** 2 <= 1) return;
+  const onHill = Math.sqrt(((x - HILL.x) / (HILL.rx - margin)) ** 2 + ((y - HILL.y) / (HILL.ry - margin)) ** 2);
+  if (onHill <= 1) return;
+  const part = ((x - WAY.from.x) * WAY_X + (y - WAY.from.y) * WAY_Y) / (WAY_X ** 2 + WAY_Y ** 2),
+    along = Math.max(0, Math.min(1, part));
+  const [mx, my] = [WAY.from.x + WAY_X * along, WAY.from.y + WAY_Y * along];
+  const off = hypot(x - mx, y - my),
+    side = WAY.side - margin;
+  if (off <= side) return;
+  // The closest of the three edges.
+  p.x = mx + ((x - mx) * side) / off;
+  p.y = my + ((y - my) * side) / off;
+  let least = off - side;
+  const shell = { x, y };
+  clampToArena(shell, margin);
+  const hill = { x: HILL.x + (x - HILL.x) / onHill, y: HILL.y + (y - HILL.y) / onHill };
+  for (const edge of [shell, hill]) {
+    const d = hypot(edge.x - x, edge.y - y);
+    if (d >= least) continue;
+    least = d;
+    p.x = edge.x;
+    p.y = edge.y;
+  }
+}
+
+/** Aplica un input y devuelve qué acciones arrancaron (bits de `Did`). `atVillage`: the beast lies beside it. */
+export function stepMover(
+  m: Mover,
+  input: PlayerInput,
+  stats: PlayerStats,
+  canUse: boolean,
+  atVillage: boolean,
+): number {
   let did = 0;
   if (m.dashCd > 0) m.dashCd--;
   if (m.fireCd > 0) m.fireCd--;
@@ -103,7 +159,8 @@ export function stepMover(m: Mover, input: PlayerInput, stats: PlayerStats, canU
       m.y *= min / h;
     }
   }
-  clampToArena(m, PLAYER.radius);
+  if (atVillage) clampToStop(m, PLAYER.radius);
+  else clampToArena(m, PLAYER.radius);
 
   if (input.buttons & Btn.Fire && m.fireCd === 0) {
     m.fireCd = stats.fireCooldown;

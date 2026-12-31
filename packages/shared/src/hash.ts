@@ -1,4 +1,5 @@
 import type { GameEvent } from './entities.ts';
+import type { Works } from './village.ts';
 import type { World } from './world.ts';
 
 /**
@@ -119,6 +120,8 @@ function record<T>(fields: { [K in keyof Data<T>]: Write<T[K]> }): Write<T> {
 
 const events = list(record<GameEvent>({ type: number, x: number, y: number, a: number, target: number }));
 
+const worksOn = record<Works>({ level: number, given: list(number), relic: number });
+
 const world = record<World>({
   tick: number,
   phase: number,
@@ -143,6 +146,17 @@ const world = record<World>({
   choice: list(number),
   luck: number,
   compost: number,
+  village: record({
+    v: number,
+    relics: list(number),
+    works: (h, works) => {
+      for (const [id, one] of Object.entries(works)) {
+        h.enter(id);
+        worksOn(h, one);
+        h.leave();
+      }
+    },
+  }),
   stock: list(number),
   players: list(
     record({
@@ -175,6 +189,7 @@ const world = record<World>({
       offer: list(number),
       // Nobody has said any: not the first one.
       vote: (h, value) => h.mix(value ?? -1),
+      ready: number,
     }),
   ),
   plots: list(record({ stage: number, crop: number, t: number, patience: number, compost: number })),

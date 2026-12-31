@@ -1,17 +1,23 @@
 import {
   BEAST,
+  BUILDINGS,
   Btn,
+  Building,
   CHILI_CONE,
   CROPS,
   Crop,
   ENEMIES,
   EnemyKind,
+  Leg,
   MOUTH,
   Nest,
   PLOTS,
   QUEEN,
   Stage,
+  WAY,
   sec,
+  wanted,
+  type CropKind,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -19,6 +25,7 @@ import {
 } from '../src/index.ts';
 import { hypot, isWithin } from '../src/hypot.ts';
 import { burns, isCold, isEmber, isShut, lavaAt, outOf, refugeOf } from './ember.ts';
+import { wayTo } from './walk.ts';
 
 /** Whether it is a nest that still has everything inside. */
 export const canBeBroken = ({ kind, state }: Enemy): boolean => kind === Nest.Nest && state === 'shut';
@@ -114,6 +121,18 @@ function toDo(w: World, p: Player, beginner: boolean): number {
 }
 
 /**
+ * Whether they go to the village: the last one of them, with the beast well fed and enough in the store, and until little is
+ * left of it. Nobody counts what will be missing later.
+ */
+function takesToVillage(w: World, p: Player): boolean {
+  if (w.leg !== Leg.Village || [...w.players.values()].findLast((o) => !o.absent && !o.downed) !== p) return false;
+  const units = w.stock.reduce((a, b) => a + b),
+    isThere = p.mover.x > WAY.from.x + 20;
+  const needs = CROPS.some((_, crop) => wanted(w.village, Building.Granary, crop as CropKind) && w.stock[crop] > 0);
+  return needs && w.food > (isThere ? 40 : 60) && units > (isThere ? 2 : 5);
+}
+
+/**
  * Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. Without talking,
  * each one keeps to some of the plots, the first one feeds the beast and half of them defend the heart.
  */
@@ -121,8 +140,12 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
   const { x, y } = p.mover;
   const input: PlayerInput = { seq, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: p.crop };
   const go = (tx: number, ty: number, stop = 6): boolean => {
-    const d = hypot(tx - x, ty - y);
+    let d = hypot(tx - x, ty - y);
     if (d <= stop) return true;
+    if (w.leg === Leg.Village) {
+      ({ x: tx, y: ty } = wayTo(p.mover, { x: tx, y: ty }));
+      d = hypot(tx - x, ty - y) || 1;
+    }
     input.mx = Math.round(((tx - x) / d) * 127);
     input.my = Math.round(((ty - y) / d) * 127);
     return false;
@@ -236,6 +259,15 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     }
 
   if (mind ? mind.hungry > 0 && units > 0 : feeder && w.food < BEAST.foodMax - 30 && units > 2) return feed();
+
+  if (takesToVillage(w, p)) {
+    const { at } = BUILDINGS[Building.Granary];
+    const crop = CROPS.map((_, crop) => (wanted(w.village, Building.Granary, crop as CropKind) ? w.stock[crop] : 0));
+    input.buttons &= ~Btn.Use;
+    input.crop = crop.indexOf(Math.max(...crop));
+    if (go(at.x, at.y, 12)) input.buttons |= Btn.Interact;
+    return input;
+  }
 
   const loose = w.room() > 0 ? w.pickups.find((k) => isWithin(k.x - x, k.y - y, 80)) : undefined;
   if (loose) {

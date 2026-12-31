@@ -88,8 +88,8 @@ const ACK_OFFSET = 4;
 
 /**
  * Bits of each thing. What does not fit stays at the edge of its own field and is counted. A place is up to 512 pixels
- * from the centre, and that of a shot up to 1024, because it goes on out of the shell: today it gets to 540. That of a
- * player has 16 bits.
+ * from the centre, and that of a shot or an event up to 1024, because they go on out of the shell: today they get to 920,
+ * in the village. That of a player has 16 bits.
  */
 const KIND = 5;
 const STATE = 5;
@@ -98,7 +98,7 @@ const STAGE = 3;
 /** How many plots there are. */
 const PLOT_COUNT = 5;
 const PLACE = 14;
-const SHOT_PLACE = 15;
+const FAR_PLACE = 15;
 const OWNER = 3;
 /** The owner of the shots that are not from any player. */
 const NOBODY = (1 << OWNER) - 1;
@@ -214,7 +214,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   listWithIds(w.projectiles, (s) => {
     out.put(s.kind, KIND);
     out.put(s.owner === NO_OWNER ? NOBODY : s.owner, OWNER);
-    place(s, SHOT_PLACE);
+    place(s, FAR_PLACE);
     u8(Math.round(s.life));
   });
   listWithIds(w.pickups, (k) => {
@@ -224,7 +224,7 @@ export function encodeSnapshot(w: World): Uint8Array {
   });
   list(w.events, (e) => {
     out.put(e.type, KIND);
-    place(e);
+    place(e, FAR_PLACE);
     u8(e.a);
     if (e.type === Ev.Hit) out.put(e.target, KIND);
   });
@@ -341,7 +341,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   s.shots = listWithIds((id) => {
     const kind = take(KIND) as ShotKind,
       owner = take(OWNER);
-    return { id, kind, owner: owner === NOBODY ? NO_OWNER : owner, x: pos(SHOT_PLACE), y: pos(SHOT_PLACE), life: u8() };
+    return { id, kind, owner: owner === NOBODY ? NO_OWNER : owner, x: pos(FAR_PLACE), y: pos(FAR_PLACE), life: u8() };
   });
   s.pickups = listWithIds((id) => ({
     id,
@@ -352,7 +352,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   }));
   for (let n = u8(); n > 0; n--) {
     const type = take(KIND);
-    s.events.push({ type, x: pos(PLACE), y: pos(PLACE), a: u8(), target: type === Ev.Hit ? take(KIND) : 0 });
+    s.events.push({ type, x: pos(FAR_PLACE), y: pos(FAR_PLACE), a: u8(), target: type === Ev.Hit ? take(KIND) : 0 });
   }
   return s;
 }

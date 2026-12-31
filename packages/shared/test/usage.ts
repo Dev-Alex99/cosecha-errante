@@ -2,6 +2,7 @@ import {
   BEAST,
   BIOMES,
   Btn,
+  Building,
   CROPS,
   Crop,
   DT,
@@ -23,6 +24,7 @@ import {
   type UpgradeId,
   type World,
   sec,
+  worksOf,
 } from '../src/index.ts';
 import { hypot } from '../src/hypot.ts';
 import { noteStretch, type StretchUsage } from './stretch-usage.ts';
@@ -66,6 +68,8 @@ export interface Usage {
   /** Sap collected, and upgrades taken by each player on average. */
   sap: number;
   upgrades: number;
+  /** Levels of the granary at the end. */
+  granary: number;
   /** Of each upgrade, the part of the players who took it. */
   took: Readonly<Partial<Record<UpgradeId, number>>>;
   /**
@@ -75,6 +79,8 @@ export interface Usage {
   idle: number;
   /** The same as `idle`, by night. */
   idleAtNight: number;
+  /** And in the day of the village, which also counts as a day. */
+  idleAtStop: number;
   together: number;
   /** Days spent in each biome, also the one that was not over. */
   days: number[];
@@ -207,9 +213,11 @@ export function measure(w: World): Usage {
     nests: 0,
     sap: 0,
     upgrades: 0,
+    granary: 0,
     took: {},
     idle: 0,
     idleAtNight: 0,
+    idleAtStop: 0,
     together: 0,
     days: Object.values(BIOMES).map(() => 0),
     stretches: [],
@@ -220,6 +228,7 @@ export function measure(w: World): Usage {
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
   const night = { all: 0, idle: 0 };
+  const stop = { all: 0, idle: 0 };
   const played = { all: 0, half: 0 };
   const active = new Map<number, number>();
 
@@ -266,7 +275,10 @@ export function measure(w: World): Usage {
       units = total(w.stock),
       { food, beastHp } = w,
       stages = input.buttons & Btn.Interact ? w.plots.map(({ stage }) => stage) : NONE;
+    const { village } = w;
     apply(id, input);
+    // A relic is not a unit.
+    if (w.village !== village && w.village.relics === village.relics) usage.stretches[w.stretch].given++;
     const shot = p !== undefined && p.mover.useCd > useCd;
     // Whatever is hurt before the next tick, the crop did it.
     if (shot) {
@@ -307,6 +319,11 @@ export function measure(w: World): Usage {
     }
     day.all += here;
     day.idle += idle;
+    if (w.leg === Leg.Descent || w.leg === Leg.Village) {
+      stop.all += here;
+      stop.idle += idle;
+      usage.idleAtStop = stop.idle / Math.max(1, stop.all);
+    }
     if (busy.length > 1) for (const mover of busy) if (isBeside(mover)) day.together++;
     usage.idle = day.idle / Math.max(1, day.all);
     usage.together = day.together / Math.max(1, day.all);
@@ -469,6 +486,7 @@ export function measure(w: World): Usage {
       last.downs += downs;
     }
     usage.sap = w.sap;
+    usage.granary = worksOf(w.village, Building.Granary).level;
     usage.crowd = Math.max(usage.crowd, w.enemies.length);
     usage.spare = 0;
     for (let i = 0; i < CROPS.length; i++) usage.spare += CROPS[i].food * w.stock[i];

@@ -1,8 +1,10 @@
 import type { Difficulty, Route } from './config.ts';
 import type { BoonId, UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
+import { Phase } from './entities.ts';
 import { GameHost } from './host.ts';
 import { decodeSnapshot, encodeSnapshot, type Snapshot } from './snapshot.ts';
+import type { Village } from './village.ts';
 import { World } from './world.ts';
 
 /** Goes up when `calls` or the meaning of a field changes, so that nobody replays a file as something it is not. */
@@ -14,6 +16,8 @@ export const RECORDING_LIMIT = 2 ** 21;
 export interface Recording {
   format: number;
   seed: number;
+  /** What the group had already rebuilt, if it had anything. */
+  village?: Village;
   /** Tick the game started at. It is not 0 after a restart. */
   tick: number;
   snapshotEvery: number;
@@ -40,6 +44,8 @@ const CALLS = {
   setDifficulty: (w, _seat, value) => w.setDifficulty(value as Difficulty),
   setRoute: (w, _seat, value) => w.setRoute(value as Route),
   vote: (w, seat, value) => w.vote(seat, value as BoonId),
+  isReady: (w, seat) => w.setReady(seat, true),
+  waits: (w, seat) => w.setReady(seat, false),
 } satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
@@ -70,6 +76,8 @@ export class RecordedWorld extends World {
   private used = 0;
   private complete = true;
   private readonly held = new Map<number, Held>();
+  /** Too long for a call, and known before the first one. */
+  private inherited: Village | undefined;
 
   constructor(seed: number, tick: number, snapshotEvery: number) {
     super(seed);
@@ -79,9 +87,10 @@ export class RecordedWorld extends World {
   }
 
   get recording(): Recording {
-    const { seed, firstTick, snapshotEvery, complete } = this;
+    const { seed, firstTick, snapshotEvery, complete, inherited } = this;
     const calls = new Uint8Array(this.bytes.buffer, 0, this.used).slice();
-    return { format: RECORDING_FORMAT, seed, tick: firstTick, snapshotEvery, complete, calls };
+    const recording = { format: RECORDING_FORMAT, seed, tick: firstTick, snapshotEvery, complete, calls };
+    return inherited ? { ...recording, village: inherited } : recording;
   }
 
   // Each call is written before it runs, so that the one that throws is in the recording too.
@@ -104,6 +113,16 @@ export class RecordedWorld extends World {
   override setRoute(route: Route): void {
     this.write('setRoute', 0, route);
     super.setRoute(route);
+  }
+
+  override setVillage(village: Village): void {
+    if (this.phase === Phase.Lobby) this.inherited = village;
+    super.setVillage(village);
+  }
+
+  override setReady(id: number, ready: boolean): void {
+    this.write(ready ? 'isReady' : 'waits', id);
+    super.setReady(id, ready);
   }
 
   override start(): void {
@@ -201,11 +220,12 @@ export class Replay {
   private at = 0;
   private readonly held = new Map<number, Held>();
 
-  constructor({ format, seed, tick, snapshotEvery, calls }: Recording) {
+  constructor({ format, seed, village, tick, snapshotEvery, calls }: Recording) {
     if (format !== RECORDING_FORMAT)
       throw new Error(`the recording has format ${format}, and this version reads format ${RECORDING_FORMAT}`);
     this.world = new World(seed);
     this.world.tick = tick;
+    if (village) this.world.setVillage(village);
     this.snapshotEvery = snapshotEvery;
     this.bytes = new DataView(calls.buffer, calls.byteOffset, calls.byteLength);
   }

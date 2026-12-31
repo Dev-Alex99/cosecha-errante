@@ -77,16 +77,16 @@ describe('lo que hace un jugador dice quién, con qué y desde cuándo', () => {
     expect(seen(w)).toMatchObject({ deed: Deed.Feed, deedCrop: Crop.Chili, deedAge: 0 });
     for (const change of [{ food: BEAST.foodMax - 1 }, { food: 5, stock: CROPS.map(() => 0) }]) {
       Object.assign(w, change);
-      expect(choreAt(w, MOUTH.x, MOUTH.y, Crop.Chili)).toBeNull();
+      expect(choreAt(w, w.village, MOUTH.x, MOUTH.y, Crop.Chili)).toBeNull();
     }
   });
 
   it('sin partida en marcha no hay nada que hacer en la granja', () => {
     const w = playing();
     const { x, y } = PLOTS[0];
-    expect(choreAt(w, x, y, Crop.Corn)).toEqual({ deed: Deed.Plant, crop: Crop.Corn, plot: 0 });
+    expect(choreAt(w, w.village, x, y, Crop.Corn)).toEqual({ deed: Deed.Plant, crop: Crop.Corn, plot: 0 });
     w.phase = Phase.Won;
-    expect(choreAt(w, x, y, Crop.Corn)).toBeNull();
+    expect(choreAt(w, w.village, x, y, Crop.Corn)).toBeNull();
   });
 
   it('caer y levantarse', () => {

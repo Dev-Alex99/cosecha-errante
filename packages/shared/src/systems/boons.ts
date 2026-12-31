@@ -8,14 +8,14 @@ import { emptyPlot } from './plots.ts';
 const ALL = Object.values(Boon);
 
 /** Whether choosing it once more would still change something: it has more levels, and the store an end besides. */
-function helps(boons: readonly BoonId[], id: BoonId): boolean {
-  const [now, then] = [computeShell(boons), computeShell([...boons, id])];
+function helps({ boons, village }: World, id: BoonId): boolean {
+  const [now, then] = [computeShell(boons, village), computeShell([...boons, id], village)];
   return (Object.keys(now) as (keyof typeof now)[]).some((name) => now[name] !== then[name]);
 }
 
 /** A night is over. Until the team has a bigger store, that is one of the three: it is what everybody lacks. */
 export function offerBoons(w: World): void {
-  const left = ALL.filter((id) => helps(w.boons, id));
+  const left = ALL.filter((id) => helps(w, id));
   const drawn = new Set(left.filter((id) => id === Boon.DeepBarn && !w.boons.includes(id)));
   while (drawn.size < Math.min(BOON.choices, left.length)) {
     const rest = left.filter((id) => !drawn.has(id));

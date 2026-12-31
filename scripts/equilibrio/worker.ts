@@ -11,15 +11,16 @@ interface Rules {
   shared: string;
   difficulty: Difficulty;
   route: Route;
+  granary: number;
 }
-const { act, shared, difficulty, route } = workerData as Rules;
+const { act, shared, difficulty, route, granary } = workerData as Rules;
 const { playRun } = (await import(pathToFileURL(join(shared, 'test/run.ts')).href)) as RunModule;
 // It plays one job after another, until there are none left.
 parentPort!.on('message', (job: Job | null) => {
   if (job)
     parentPort!.postMessage({
       index: job.index,
-      result: playRun(job.players, job.seed, job.strategy, act, difficulty, route),
+      result: playRun(job.players, job.seed, job.strategy, act, difficulty, route, granary),
     });
   else parentPort!.close();
 });

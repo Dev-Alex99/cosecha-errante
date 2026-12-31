@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Biome,
+  RUINS,
   Difficulty,
   PROTOCOL_VERSION,
   Upgrade,
@@ -87,8 +88,8 @@ describe('salas', () => {
     steps();
     const difficulty = Difficulty.Normal;
     const players = [
-      { id: 0, upgrades: [], offer: [Upgrade.Trial], kills: null, vote: null },
-      { id: 1, upgrades: [Upgrade.Trial], offer: [], kills: null, vote: null },
+      { id: 0, upgrades: [], offer: [Upgrade.Trial], kills: null, vote: null, ready: false },
+      { id: 1, upgrades: [Upgrade.Trial], offer: [], kills: null, vote: null, ready: false },
     ];
     const where = {
       stretch: 0,
@@ -96,7 +97,17 @@ describe('salas', () => {
       biome: Biome.Forest,
       ahead: expect.any(Number) as number,
     };
-    const run = { difficulty, ...where, leader: 0, sap: 0, boons: [], choice: [], luck: false, players };
+    const run = {
+      difficulty,
+      ...where,
+      leader: 0,
+      sap: 0,
+      boons: [],
+      choice: [],
+      luck: false,
+      village: RUINS,
+      players,
+    };
     for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run });
     expect([runs(a), runs(b)]).toEqual([2, 2]);
 

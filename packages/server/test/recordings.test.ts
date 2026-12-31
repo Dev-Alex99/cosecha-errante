@@ -3,10 +3,19 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { RecordedHost, PROTOCOL_VERSION, Replay, World, encodeInput, type ServerMessage } from '@ce/shared';
+import {
+  Building,
+  RUINS,
+  RecordedHost,
+  PROTOCOL_VERSION,
+  Replay,
+  World,
+  encodeInput,
+  type ServerMessage,
+} from '@ce/shared';
 import type { Client } from '../src/connection.ts';
 import type { LogEvent } from '../src/log.ts';
-import { codeVersion, readRecording, recordingSaver } from '../src/recordings.ts';
+import { codeVersion, readRecording, recordingSaver, writeRecording } from '../src/recordings.ts';
 import { RoomManager } from '../src/rooms.ts';
 import { start } from './real-server.ts';
 
@@ -102,6 +111,21 @@ it('keeps the last 50 files and never touches those of others', () => {
   expect(left).toContain('notes.json');
   expect(left.map((name) => join(dir, name))).toContain(paths.at(-1));
   expect(log).toEqual([]);
+});
+
+it('what the group had rebuilt goes with the game, and has to be a village', () => {
+  const host = new RecordedHost(2, () => 1);
+  const village = { ...RUINS, works: { [Building.Granary]: { level: 1, given: [2], relic: false } } };
+  host.world.setVillage(village);
+  const { recording } = host;
+  if (!recording) throw new Error('nothing was recorded');
+  const path = join(dir, 'x.json');
+  writeRecording(path, { code: 'abc123', recording });
+  const read = readRecording(path).recording;
+  expect(read.village).toEqual(village);
+  expect(new Replay(read).world.village).toEqual(village);
+  writeRecording(path, { code: 'abc123', recording: { ...recording, village: { ...village, v: 9 as 1 } } });
+  expect(() => readRecording(path)).toThrow('not a recording');
 });
 
 it('rejects a file that is not a recording', () => {

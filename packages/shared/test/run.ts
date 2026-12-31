@@ -1,10 +1,13 @@
 import {
+  Building,
   DAY_TICKS,
   Difficulty,
   GameHost,
   NIGHT_TICKS,
+  Leg,
   Phase,
   ROUTE,
+  RUINS,
   TICK_RATE,
   World,
   encodeSnapshot,
@@ -46,6 +49,8 @@ export function playRun(
   act = true,
   difficulty: Difficulty = Difficulty.Normal,
   route: Route = ROUTE,
+  /** Levels that the granary already has. */
+  granary = 0,
 ): RunResult {
   // It never sends anything: nobody is listening, and it is a fourth of the time.
   const host = new GameHost(Infinity, () => seed);
@@ -53,6 +58,10 @@ export function playRun(
   host.world = new World(seed);
   host.world.setDifficulty(difficulty);
   host.world.setRoute(route);
+  host.world.setVillage({
+    ...RUINS,
+    works: granary > 0 ? { [Building.Granary]: { level: granary, given: [], relic: false } } : {},
+  });
   for (let i = 0; i < players; i++) host.join();
   host.command(0, { t: 'start' });
   const w = host.world;
@@ -70,6 +79,7 @@ export function playRun(
         host.input(p.id, bots.input(w, p, seq));
         const upgrade = p.offer.length > 0 ? bots.upgrade(w, p) : null;
         if (upgrade !== null) host.command(p.id, { t: 'upgrade', upgrade });
+        if (w.leg === Leg.Village && !p.ready && strategy.hurries) host.command(p.id, { t: 'ready', ready: true });
         if (w.choice.length > 0 && p.vote === null) host.command(p.id, { t: 'boon', boon: bots.boon(w) });
       }
     host.step();

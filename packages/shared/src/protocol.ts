@@ -2,6 +2,7 @@ import { isDifficulty, type Difficulty } from './config.ts';
 import {
   Biome,
   Boon,
+  Building,
   Crop,
   ENEMIES,
   EnemyKind,
@@ -24,7 +25,7 @@ const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 18;
+const FORMAT = 19;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -39,7 +40,7 @@ const STATES = Object.entries(ENEMIES).map(([kind, { states }]) => [kind, Object
  * What client and server compare. It changes by itself with every id and every state of an enemy, so a tab opened before
  * a deploy is told to reload instead of receiving content it does not have.
  */
-export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade, Biome, Boon, STATES]))}`;
+export const PROTOCOL_VERSION = `${FORMAT}-${fingerprint(JSON.stringify([Crop, EnemyKind, Shot, Upgrade, Biome, Boon, Building, STATES]))}`;
 
 /** How long the server keeps the seat of a player without a connection. The client tries to come back for as long. */
 export const SEAT_GRACE_MS = 45_000;
@@ -52,7 +53,9 @@ export type GameCommand =
   | { t: 'difficulty'; difficulty: Difficulty }
   | { t: 'upgrade'; upgrade: UpgradeId }
   /** For what the whole team gets at dawn. */
-  | { t: 'boon'; boon: BoonId };
+  | { t: 'boon'; boon: BoonId }
+  /** At the village: whether the beast can go on. It leaves when enough of them say so. */
+  | { t: 'ready'; ready: boolean };
 
 /** The others are about the room, so alone they do nothing. */
 export type ClientMessage =
@@ -74,6 +77,7 @@ const GAME_COMMANDS: {
   difficulty: ({ difficulty }) => (isDifficulty(difficulty) ? { t: 'difficulty', difficulty } : null),
   upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
   boon: ({ boon }) => (isBoon(boon) ? { t: 'boon', boon } : null),
+  ready: ({ ready }) => (typeof ready === 'boolean' ? { t: 'ready', ready } : null),
 };
 const isGameCommandName = (t: unknown): t is GameCommand['t'] =>
   typeof t === 'string' && Object.hasOwn(GAME_COMMANDS, t);

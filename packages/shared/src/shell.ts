@@ -1,5 +1,6 @@
 import { BARN, BARN_MOST } from './config.ts';
-import { BOONS, type BoonId } from './content/index.ts';
+import { BOONS, BUILDINGS, type BoonId, type BuildingId } from './content/index.ts';
+import { RUINS, type Village } from './village.ts';
 
 /** What the shell has different for the whole team. What each player has is in stats.ts. */
 export interface ShellStats {
@@ -20,14 +21,17 @@ export interface ShellStats {
 const START: Readonly<ShellStats> = { barn: BARN, beds: 0, dazzle: 0, bark: 0, compost: 0, spill: 0 };
 const NAMES = Object.keys(START) as (keyof ShellStats)[];
 
-/** It is asked for many times in every tick, and a list never changes: whoever chooses one makes a new list. */
-const known = new WeakMap<readonly BoonId[], Readonly<ShellStats>>();
+/** It is asked for many times in every tick, and neither a list nor a village changes: whoever adds something makes a new one. */
+const known = new WeakMap<readonly BoonId[], { village: Village; shell: Readonly<ShellStats> }>();
 
 /** The only place that knows what the shell can do, and how big the store is. The server and the client ask it the same. */
-export function computeShell(boons: readonly BoonId[]): Readonly<ShellStats> {
+export function computeShell(boons: readonly BoonId[], village = RUINS): Readonly<ShellStats> {
   const before = known.get(boons);
-  if (before) return before;
+  if (before?.village === village) return before.shell;
   const shell = { ...START };
+  for (const [id, works] of Object.entries(village.works))
+    for (const { adds } of BUILDINGS[Number(id) as BuildingId].levels.slice(0, works.level))
+      for (const name of NAMES) shell[name] += adds[name] ?? 0;
   boons.forEach((id, i) => {
     // Whatever comes after the last level does nothing.
     const adds = BOONS[id].levels[boons.slice(0, i).filter((before) => before === id).length] ?? {};
@@ -35,6 +39,6 @@ export function computeShell(boons: readonly BoonId[]): Readonly<ShellStats> {
   });
   // The end is for what the team adds: a store that is bigger from the start stays as it is.
   shell.barn = Math.max(BARN, Math.min(BARN_MOST, shell.barn));
-  known.set(boons, shell);
+  known.set(boons, { village, shell });
   return shell;
 }

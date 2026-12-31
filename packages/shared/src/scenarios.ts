@@ -4,7 +4,6 @@ import {
   HEART_RADIUS,
   MAX_ENEMIES,
   MOUTH,
-  NIGHT_TICKS,
   PICKUP,
   PLAYER,
   PLOTS,
@@ -31,6 +30,7 @@ import {
 } from './scenario-parts.ts';
 import { EMBER_SCENARIOS } from './scenarios-ember.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
+import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
 import { gainSap } from './systems/sap.ts';
 
 export { buildWorld, type Scenario } from './scenario-parts.ts';
@@ -92,6 +92,7 @@ export const SCENARIOS = {
 
   ...PASS_SCENARIOS,
   ...EMBER_SCENARIOS,
+  ...VILLAGE_SCENARIOS,
 
   /**
    * By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. With this
@@ -298,14 +299,14 @@ export const SCENARIOS = {
     },
   },
 
-  /** Half a second before the first pass opens, and beyond it there is the volcano: some plants are halfway through a stage. */
+  /** Half a second before the beast leaves the village for the volcano: some plants are halfway through a stage. */
   amanecer: {
     seed: 7,
     players: 1,
     setUp: (w) => {
       w.start();
-      fallNight(w, 3, NIGHT_TICKS - sec(0.5));
-      Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, route: Biome.Volcano });
+      Object.assign(w, { leg: Leg.Village, day: 3, clock: DAY_TICKS - sec(0.5), route: Biome.Volcano });
+      w.enemies = [];
       plantAll(w);
     },
   },

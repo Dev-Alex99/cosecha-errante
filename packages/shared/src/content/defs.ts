@@ -172,6 +172,22 @@ export interface BoonDef {
   levels: readonly Partial<ShellStats>[];
 }
 
+/** What the group can rebuild in the village, and keeps from one journey to the next. */
+export interface BuildingDef {
+  name: string;
+  /** In front of its door, where the crops are handed over. */
+  at: Readonly<Record<'x' | 'y', number>>;
+  /** The ground it stands on, which nobody walks over. Null if nobody gets there. */
+  walls: Readonly<Record<'left' | 'right' | 'top' | 'bottom', number>> | null;
+  /** From the first one. Without any, it is a ruin that nobody can rebuild yet. */
+  levels: readonly {
+    /** Units of each crop. Besides, the relic of a boss. */
+    needs: Readonly<Partial<Record<CropKind, number>>>;
+    /** What each statistic of the shell gets on top of what it had. */
+    adds: Partial<ShellStats>;
+  }[];
+}
+
 /** One rule of the farm that is another way while the beast walks there. */
 export interface BiomeDef {
   name: string;

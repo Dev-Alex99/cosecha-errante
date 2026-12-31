@@ -64,6 +64,7 @@ import { trial } from './upgrades/trial.ts';
 
 export * from './defs.ts';
 export * from './ids.ts';
+export { BUILDINGS, isBuilding } from './buildings/index.ts';
 export { CHILI_CONE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { BOMB } from './crops/pumpkin.ts';

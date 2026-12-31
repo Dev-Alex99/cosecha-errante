@@ -94,7 +94,7 @@ describe('the statistics of a player', () => {
     const when: Record<keyof typeof Did, number[]> = { Dash: [], Fire: [], Use: [] };
     for (let t = 0; t < 24; t++) {
       const { x } = m;
-      const did = stepMover(m, input({ mx: 127, buttons: Btn.Dash | Btn.Fire | Btn.Use }), stats, true);
+      const did = stepMover(m, input({ mx: 127, buttons: Btn.Dash | Btn.Fire | Btn.Use }), stats, true, false);
       steps.push(Math.round((m.x - x) * TICK_RATE));
       for (const name of ['Dash', 'Fire', 'Use'] as const) if (did & Did[name]) when[name].push(t);
     }

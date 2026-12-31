@@ -2,6 +2,7 @@ import {
   BEAST,
   BED_PLOTS,
   COMPOST_GROWTH,
+  DOOR_REACH,
   MOUTH,
   PLAYER,
   PLOTS,
@@ -10,10 +11,19 @@ import {
   Stage,
   roomIn,
 } from '../config.ts';
-import { BIOMES, CROPS, type CropKind } from '../content/index.ts';
-import { Deed, Ev, Phase, type GameEvent, type Player, type Plot } from '../entities.ts';
+import {
+  BIOMES,
+  BUILDINGS,
+  CROPS,
+  isBuilding,
+  type BiomeId,
+  type BuildingId,
+  type CropKind,
+} from '../content/index.ts';
+import { Deed, Ev, Leg, Phase, type GameEvent, type Player, type Plot } from '../entities.ts';
 import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
+import { wanted, type Village } from '../village.ts';
 import type { World } from '../world.ts';
 import { feel } from './beast.ts';
 import { hypot } from '../hypot.ts';
@@ -23,6 +33,7 @@ export const emptyPlot = (): Plot => ({ stage: Stage.Empty, crop: 0, t: 0, patie
 /** The farm as the server has it, or as the client sees it. */
 export interface Farm {
   phase: number;
+  leg: Leg;
   food: number;
   stock: number[];
   plots: { stage: number; crop: CropKind }[];
@@ -30,15 +41,34 @@ export interface Farm {
 
 /** What the interact key does in a place. `crop`: the one that is planted, given to the beast, watered or harvested. */
 export interface Chore {
-  deed: typeof Deed.Feed | typeof Deed.Plant | typeof Deed.Water | typeof Deed.Harvest;
+  deed: typeof Deed.Feed | typeof Deed.Plant | typeof Deed.Water | typeof Deed.Harvest | typeof Deed.Give;
   crop: CropKind;
-  /** -1 at the mouth. */
+  /** -1 if it is not in a plot. */
   plot: number;
+  /** Of the village, where something is handed over: the crop or, if there is one, that relic. */
+  building?: BuildingId;
+  relic?: BiomeId;
+}
+
+/** The building whose door is that close, or null. Only while the beast lies beside the village. */
+export function doorAt({ leg }: Pick<Farm, 'leg'>, x: number, y: number): BuildingId | null {
+  if (leg !== Leg.Village) return null;
+  for (const [key, { at }] of Object.entries(BUILDINGS)) {
+    const id = Number(key);
+    if (isBuilding(id) && hypot(x - at.x, y - at.y) < DOOR_REACH) return id;
+  }
+  return null;
 }
 
 /** A single key: what it does depends on what is near. Null if it does nothing there. */
-export function choreAt(farm: Farm, x: number, y: number, crop: CropKind): Chore | null {
+export function choreAt(farm: Farm, village: Village, x: number, y: number, crop: CropKind): Chore | null {
   if (farm.phase !== Phase.Playing) return null;
+  const building = doorAt(farm, x, y);
+  if (building !== null) {
+    const wants = wanted(village, building, crop);
+    if (wants === 'relic') return { deed: Deed.Give, crop, plot: -1, building, relic: village.relics[0] };
+    return wants && farm.stock[crop] > 0 ? { deed: Deed.Give, crop, plot: -1, building } : null;
+  }
   if (hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r)
     return farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1 ? { deed: Deed.Feed, crop, plot: -1 } : null;
   const plot = nearestPlot(farm.plots, x, y);
@@ -69,7 +99,7 @@ export function reachOf(farm: Farm, { deed, plot }: Chore, { spill }: Pick<Shell
 
 /**
  * What a chore changes, on the server and in the client, which shows it without waiting. The statistics are those of
- * whoever does it, and those of the shell are the same for all. Returns the units that did not fit in the store.
+ * whoever does it, and those of the shell are the same for all. What a building gets, `handOver` says it. Returns the units that did not fit in the store.
  */
 export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: ShellStats): number {
   const { stock } = farm,
@@ -78,6 +108,10 @@ export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: She
   if (deed === Deed.Feed) {
     stock[crop]--;
     farm.food = Math.min(BEAST.foodMax, farm.food + foodOf(crop, stats));
+    return 0;
+  }
+  if (deed === Deed.Give) {
+    if (chore.relic === undefined) stock[crop]--;
     return 0;
   }
   if (deed === Deed.Harvest) {
@@ -98,6 +132,10 @@ export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: She
  */
 export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: ShellStats): GameEvent[] {
   const { deed, crop, plot } = chore;
+  if (chore.building !== undefined) {
+    const { x, y } = BUILDINGS[chore.building].at;
+    return [{ type: chore.relic === undefined ? Ev.Give : Ev.Relic, x, y, a: chore.relic ?? crop, target: 0 }];
+  }
   const at = plot < 0 ? { x: MOUTH.x + 20, y: MOUTH.y } : PLOTS[plot];
   const event = (type: number): GameEvent => ({ type, ...at, a: crop, target: 0 });
   if (deed === Deed.Feed) return stats.ration > 1 ? [event(Ev.Feed), event(Ev.Feast)] : [event(Ev.Feed)];
@@ -112,7 +150,7 @@ export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: Sh
 }
 
 export function interact(w: World, p: Player): Chore | null {
-  const chore = choreAt(w, p.mover.x, p.mover.y, p.crop);
+  const chore = choreAt(w, w.village, p.mover.x, p.mover.y, p.crop);
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
   const stats = w.statsOf(p.id);
@@ -129,6 +167,7 @@ export function interact(w: World, p: Player): Chore | null {
   }
   for (let i = 0; i < spilt; i++) w.dropPickup(chore.crop, events[0].x, events[0].y);
   for (const { type, x, y, a } of events) w.emit(type, x, y, a);
+  if (chore.building !== undefined) w.give(chore.building, chore.relic === undefined ? chore.crop : null);
   return chore;
 }
 

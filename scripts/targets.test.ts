@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { Biome, Difficulty, ROUTE, biomeOn } from '../packages/shared/src/index.ts';
+import { Biome, Difficulty } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { playInTurns, split, together } from './equilibrio/batches.ts';
 import { teamsWinning } from './equilibrio/invented.ts';
 import { gapsTable, placesTable } from './equilibrio/report.ts';
-import { playAll, seedOf, type Team } from './equilibrio/run.ts';
-import { byOrder, check, type ByBiome } from './equilibrio/targets.ts';
+import { playAll, type Team } from './equilibrio/run.ts';
+import { byOrder, check, playTargets, type ByBiome } from './equilibrio/targets.ts';
 
 describe('the targets of the journey', () => {
+  const ALIKE: ReadonlySet<StrategyName> = new Set(['adaptativa', 'medio']);
   const four = (won: number): number[] => [won, won, won, won];
   const good = {
     normal: { adaptativa: four(97), medio: [33, 55, 55, 55], aLoMismo: four(30) },
@@ -70,42 +71,44 @@ describe('the targets of the journey', () => {
     ]);
   });
 
-  it('do not let one order of the biomes be much harder than the other, unless chance explains it', () => {
-    /** Won only when the volcano comes before the ice. */
-    const lucky = passing({ medio: [100] }).map((team) => ({
+  /** Only that part of the games leaves the first village, half of them to each land, and those that go to the volcano win. */
+  const lucky = (leaving: number): Team[] =>
+    passing({ medio: [0] }).map((team) => ({
       ...team,
-      games: team.games.map((game, i) => ({ ...game, won: biomeOn(ROUTE, seedOf(i), 1) === Biome.Volcano })),
+      games: team.games.map((game, i) => {
+        const second = i % 2 === 0 ? Biome.Volcano : Biome.Ice;
+        const stretches = [game.stretches[0], { ...game.stretches[0], biome: second }];
+        return i < leaving ? { ...game, won: second === Biome.Volcano, stretches } : game;
+      }),
     }));
-    const { orders, problems: found } = check(new Map([[Difficulty.Hard, lucky]]), new Map([[Biome.Forest, []]]));
+
+  it('do not let one order of the biomes be much harder than the other, unless chance explains it', () => {
+    const { orders, problems: found } = check(new Map([[Difficulty.Hard, lucky(100)]]), new Map([[Biome.Forest, []]]));
     expect(found).toEqual([
-      'alta: medio con 1 jugador, victorias, 100 puntos entre un orden de los biomas y el otro, y el tope es 15',
+      'alta: medio con 1 jugador, desdePueblo, 100 puntos entre un orden de los biomas y el otro, y el tope es 10',
     ]);
-    expect(gapsTable(['volcán antes', 'hielo antes'], orders.get(Difficulty.Hard)!, 15)).toMatch(
-      /medio +1 jugador +victorias +100 ±\d+ +0 ±\d+ +✗ 100/,
+    expect(gapsTable(['volcán antes', 'hielo antes'], orders.get(Difficulty.Hard)!, 10)).toMatch(
+      /medio +1 jugador +desdePueblo +100 ±\d+ +0 ±\d+ +✗ 100/,
     );
-    // Other games have other orders.
-    expect(
-      byOrder(lucky, 1)
-        .get(Biome.Volcano)![0]
-        .games.some(({ won }) => !won),
-    ).toBe(true);
   });
 
-  it('nor the last stretch depend on which of them it is', () => {
-    const last = (biome: number) =>
-      passing({ medio: [50] }).map((team) => ({
-        ...team,
-        games: team.games.map((game, i) => {
-          const third = biomeOn(ROUTE, seedOf(i), 2);
-          // Only a fifth of them get there.
-          const far = i % 5 === 0 ? [{ biome: third, passed: third === biome }] : [];
-          return { ...game, stretches: [game.stretches[0], game.stretches[0], ...far] as RunResult['stretches'] };
-        }),
-      }));
-    for (const biome of [Biome.Volcano, Biome.Ice])
-      expect(check(new Map([[Difficulty.Normal, last(biome)]]), new Map([[Biome.Forest, []]])).problems).toContain(
-        'normal: medio con 1 jugador, etapa3, 100 puntos entre un orden de los biomas y el otro, y el tope es 15',
-      );
+  it('nor hide it behind those that never leave the first village, which have no order', () => {
+    const { orders } = check(new Map([[Difficulty.Normal, lucky(20)]]), new Map([[Biome.Forest, []]]));
+    expect(orders.get(Difficulty.Normal)).toMatchObject([{ metric: 'desdePueblo', apart: { mean: 100 } }]);
+    expect(byOrder(lucky(20)).get(Biome.Ice)![0].games).toHaveLength(10);
+  });
+
+  it('take more games from whoever tells them apart in each difficulty', async () => {
+    const asked: string[] = [];
+    await playTargets(
+      { games: 8, workers: 1 },
+      async ({ strategies, difficulty = Difficulty.Normal, games, route }) => {
+        if (route === undefined)
+          for (const name of strategies!) if (ALIKE.has(name)) asked.push(`${name} ${difficulty} ${games}`);
+        return [];
+      },
+    );
+    expect(asked.toSorted()).toEqual(['adaptativa 0 8', 'adaptativa 1 40', 'medio 0 40', 'medio 1 8']);
   });
 
   it('only tell how a whole journey through one biome is, also in its first stretch', () => {

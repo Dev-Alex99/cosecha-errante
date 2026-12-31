@@ -69,6 +69,7 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
   },
   alarms: { gape: true, lunge: true, reach: true },
   light: { radius: 90, color: 0xffa050, night: 0.7, halo: 0.16, up: 40 },
+  feet: 14,
   words: {
     comes: ['No amanece hasta que caiga', 4, 'El Rescoldo'],
     rages: ['¡El Rescoldo se aviva!', 2.4],

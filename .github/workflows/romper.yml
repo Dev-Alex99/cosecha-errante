@@ -46,6 +46,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # It writes down which games it needs. Without that, with coverage, it takes longer than its limit.
+      - run: pnpm exec vitest run packages/shared/test/situations.test.ts
       # What somebody writes in a field is never part of the command.
       - env:
           LINES: ${{ inputs.lineas }}

@@ -1,7 +1,17 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { globSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { copyWorktree } from './romper/copy.ts';
 import { apply, mutationsOf } from './romper/mutations.ts';
 import { describe as describeReport } from './romper/report.ts';
 import { joinReports, resume, type Keyed } from './romper/resume.ts';
@@ -248,6 +258,17 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
       expect(resume(both, { ...now, rest: 'changed' }, before)).toMatchObject({ onlyTests: null });
       expect(resume([...both, keyed('new', 3)], now, before)).toMatchObject({ onlyTests: null });
     });
+  });
+
+  it('copies what the tests wrote down to take less, and does not count it as code', ({ expect }) => {
+    const dir = newRepository('notes'),
+      copy = join(OUT, 'notes-copy');
+    expect(copyWorktree(dir, copy)).toContain('packages/a/src/a.ts');
+    expect(existsSync(join(copy, '.verify/situations.json'))).toBe(false);
+    place(dir, { '.verify/situations.json': '{}', '.verify/other.json': '{}' });
+    rmSync(copy, { recursive: true });
+    expect(copyWorktree(dir, copy)).not.toContain('.verify/situations.json');
+    expect(readdirSync(join(copy, '.verify'))).toEqual(['situations.json']);
   });
 
   it('can be shared out between machines, and what each one found is a single report again', async ({ expect }) => {

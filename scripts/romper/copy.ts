@@ -7,6 +7,11 @@ import { dirname, join } from 'node:path';
 export type Lines = Map<string, Set<number>>;
 
 const CODE = ':(glob)packages/*/src/**/*.ts';
+/**
+ * What a test wrote down to take less the next time, though git does not know it. Without it, that of the situations plays
+ * all its games, and with coverage that is three quarters of a minute here and more than its limit in CI.
+ */
+const NOTES = ['.verify/situations.json'];
 
 function git(root: string, ...args: string[]): string {
   try {
@@ -75,7 +80,7 @@ export function copyWorktree(root: string, to: string): string[] {
   const files = [...new Set(known)].filter(
     (file) => !/^(docs|wiki)\/|\.md$/.test(file) && existsSync(join(root, file)),
   );
-  for (const file of files) {
+  for (const file of [...files, ...NOTES.filter((name) => existsSync(join(root, name)))]) {
     mkdirSync(dirname(join(to, file)), { recursive: true });
     cpSync(join(root, file), join(to, file));
   }

@@ -111,7 +111,7 @@ export class Lands {
     const { crossing, countries, terrain } = this;
     if (!terrain) return false;
     const wanted = f ? f.biome : null;
-    if (wanted !== null) countries.want(wanted, comes(f!));
+    if (f) countries.want(f.biome, comes(f));
     const edge = Math.abs(frame.x) + frame.width / 2;
     crossing.left = far;
     const changes = crossing.step(dt, gone, wanted, edge, unseen, this.isReady);

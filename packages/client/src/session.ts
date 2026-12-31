@@ -230,6 +230,7 @@ export function openSession(menu: Menu) {
       name = roster.find(({ id }) => id === run?.leader)?.name ?? 'otro jugador';
     const who = run.resumes ? 'la de este viaje' : code === '' ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
     choice.show(run.difficulty, mine, who);
+    $('#difficulty').classList.toggle('fixed', run.resumes);
   }
 
   /** With `?dificultad=alta`: whoever makes a room, or plays alone, finds it already chosen. */

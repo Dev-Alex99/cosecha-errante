@@ -12,6 +12,8 @@ interface Meter {
 
 export interface Frame {
   cpu: number;
+  /** What a fixed piece of work took right after it: how fast the machine was then. */
+  fixed: number;
   image: number;
   draws: number;
 }
@@ -48,6 +50,14 @@ export function installMeter(): void {
     seen(now());
     port2.postMessage(null);
   };
+  const numbers = new Float64Array(4096);
+  /** It asks for no memory, or it would count as garbage of the game. */
+  const work = (): number => {
+    const start = now();
+    for (let round = 0; round < 500; round++)
+      for (let i = 0; i < numbers.length; i++) numbers[i] = numbers[(i * 31) & 4095] * 0.5 + (i ^ round);
+    return now() - start;
+  };
   const count = (branch: Branch): number => branch.children.reduce((n, child) => n + count(child), 1);
 
   window.__meter = {
@@ -59,9 +69,11 @@ export function installMeter(): void {
         const start = now();
         // Reading a pixel cannot end before everything that was asked for has been drawn.
         if (gpu && context) context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel);
-        frames.push({ cpu, image: cpu + now() - start, draws: window.__ver.draws });
+        const image = cpu + now() - start;
         // What a frame takes has its own budgets.
         seen(start - cpu);
+        frames.push({ cpu, fixed: work(), image, draws: window.__ver.draws });
+        free = now();
       };
     },
     stop() {

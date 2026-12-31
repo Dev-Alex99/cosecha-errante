@@ -31,6 +31,8 @@ const HUSH_MS = 150;
 /** Pools fill up during the first restarts: only what grows after them is a leak. */
 const RESTARTS = { before: 10, measured: 20 };
 const NETWORK_SEEDS = 5;
+/** What the fixed work of the meter takes on the machine of the project. */
+const FIXED_MS = 1.2;
 
 /** What the tests change to see each budget fail. The command line cannot reach it. */
 export interface Lab {
@@ -83,11 +85,16 @@ export async function measureFrames(
 
   const garbage = readGarbage(profile.head as AllocationNode, url, dist, play.measured / 1000);
   const cpu = frames.map((f) => f.cpu),
-    image = frames.map((f) => f.image);
+    image = frames.map((f) => f.image),
+    fixed = frames.map((f) => f.fixed);
+  // On a borrowed machine the clock says more about it than about the game: the same code took from 9 to 20 ms.
+  const slowness = gpu ? 1 : percentile(fixed, 0.5) / FIXED_MS;
   const measures: Measures = {
     cpu: {
-      value: percentile(cpu, 0.95),
-      note: `mediana ${tenths(percentile(cpu, 0.5))} · p99 ${tenths(percentile(cpu, 0.99))}`,
+      value: percentile(cpu, 0.95) / slowness,
+      note: `mediana ${tenths(percentile(cpu, 0.5) / slowness)} · p99 ${tenths(percentile(cpu, 0.99) / slowness)}${
+        gpu ? '' : ` · de reloj ${tenths(percentile(cpu, 0.95))}, en una máquina ${slowness.toFixed(2)} veces más lenta`
+      }`,
     },
     draws: { value: Math.max(...frames.map((f) => f.draws)) },
     garbage: {

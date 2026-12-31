@@ -42,7 +42,7 @@ Lo genera el juego (`sound/airs.ts`): 14 s que se repiten sin costura, hechos en
 - **Volcán:** la tierra que retumba, lava que borbotea y chasquidos. Sin pájaros ni grillos.
 - **Tierras heladas:** viento que silba cuando arrecia y, lejos, hielo que tintinea. Tampoco hay pájaros.
 
-Al llegar la frontera a donde está el jugador, uno sale y otro entra en 4 s, y la bestia llama (`onward`). `scripts/airs.test.ts` comprueba su nivel y que no salte al repetirse. Cada uno son 1,3 MB, y quien pasa por los tres acaba con los tres en memoria.
+Al llegar la frontera a donde está el jugador, uno sale y otro entra en 4 s, y la bestia llama (`onward`). `scripts/airs.test.ts` comprueba su nivel y que no salte al repetirse. Cada uno son 1,3 MB. El del bioma que queda atrás se suelta a los 10 s de dejar de verse, así que solo hay dos a la vez: el de ahora y el que viene.
 
 ## Reglas de mezcla
 

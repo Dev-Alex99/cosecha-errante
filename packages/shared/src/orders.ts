@@ -11,6 +11,7 @@ const GAME_COMMANDS: {
 } = {
   start: () => ({ t: 'start' }),
   restart: () => ({ t: 'restart' }),
+  anew: () => ({ t: 'anew' }),
   difficulty: ({ difficulty }) => (isDifficulty(difficulty) ? { t: 'difficulty', difficulty } : null),
   upgrade: ({ upgrade }) => (isUpgrade(upgrade) ? { t: 'upgrade', upgrade } : null),
   boon: ({ boon }) => (isBoon(boon) ? { t: 'boon', boon } : null),
@@ -35,14 +36,15 @@ export function parseCommand(text: string): ClientMessage | 'outdated' | null {
   }
   if (typeof raw !== 'object' || raw === null) return null;
   const fields = raw as Record<string, unknown>;
-  const { t, v, name, code, token } = fields;
+  const { t, v, name, code, token, seat } = fields;
   if ((t === 'create' || t === 'join' || t === 'resume') && v !== PROTOCOL_VERSION) return 'outdated';
   if (isGameCommandName(t)) return GAME_COMMANDS[t](fields);
   switch (t) {
     case 'create':
       return typeof name === 'string' ? { t, name } : null;
     case 'join':
-      return typeof name === 'string' && typeof code === 'string' ? { t, name, code } : null;
+      if (typeof name !== 'string' || typeof code !== 'string') return null;
+      return typeof seat === 'number' ? { t, name, code, seat } : { t, name, code };
     case 'resume':
       return typeof code === 'string' && typeof token === 'string' ? { t, code, token } : null;
     case 'leave':

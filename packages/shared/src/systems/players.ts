@@ -2,9 +2,36 @@ import { DT, PLAYER, sec } from '../config.ts';
 import { CROPS, Crop, isCrop, slingshot } from '../content/index.ts';
 import { canUseCrop, helps } from '../crew.ts';
 import { Deed, Ev, Leg, type Player } from '../entities.ts';
-import { Btn, Did, stepMover, type PlayerInput } from '../movement.ts';
+import { Btn, Did, createMover, stepMover, type PlayerInput } from '../movement.ts';
 import { interact } from './plots.ts';
 import type { World } from '../world.ts';
+
+/** As everybody starts, around the heart. */
+export function createPlayer(id: number): Player {
+  const angle = (id / 4) * Math.PI * 2 + Math.PI / 4;
+  return {
+    id,
+    mover: createMover(Math.cos(angle) * 44, Math.sin(angle) * 44),
+    aim: 0,
+    crop: 0,
+    hp: PLAYER.hp,
+    invuln: 0,
+    interactCd: 0,
+    downed: false,
+    downT: 0,
+    revive: 0,
+    moving: false,
+    deed: Deed.None,
+    deedCrop: 0,
+    deedAt: 0,
+    absent: false,
+    kills: 0,
+    upgrades: [],
+    offer: [],
+    vote: null,
+    ready: false,
+  };
+}
 
 /** What one input of a player who is there does. */
 export function act(w: World, p: Player, input: PlayerInput): void {

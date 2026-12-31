@@ -6,6 +6,7 @@ import { logLine } from './log.ts';
 import { parseOrigins } from './origins.ts';
 import { codeVersion, recordingSaver } from './recordings.ts';
 import { RoomManager, startClock } from './rooms.ts';
+import { villagesIn } from './villages.ts';
 
 // Only reports: Node still prints the error and exits, as without this line.
 process.on('uncaughtExceptionMonitor', ({ message, stack }) => logLine({ event: 'error', message, stack }));
@@ -24,7 +25,10 @@ const ALLOWED_ORIGINS = parseOrigins(process.env.ALLOWED_ORIGINS ?? '');
 /** A client that never answers must not hold up a deploy. */
 const STOP_LIMIT_MS = 2000;
 
-const manager = new RoomManager(Date.now, logLine, recordingSaver(RECORDINGS_DIR, codeVersion(), logLine));
+/** Where the villages of the groups are kept. Without it they last as long as their rooms. */
+const villages = villagesIn(process.env.VILLAGES_DIR ? resolve(process.env.VILLAGES_DIR) : '', logLine);
+
+const manager = new RoomManager(Date.now, logLine, recordingSaver(RECORDINGS_DIR, codeVersion(), logLine), villages);
 const server = createGameServer(manager, resolve(import.meta.dirname, '../../client/dist'), {
   addressOf: addressReader(ADDRESS_HEADER, PROXY_ADDRESSES, logLine),
   allowedOrigins: ALLOWED_ORIGINS,
@@ -47,7 +51,7 @@ function stop(): void {
   manager.shutdown();
   logLine({ event: 'stop' });
   // Ends when the last connection has closed, and so has read the notice.
-  server.wss.close(() => process.exit(0));
+  server.wss.close(() => void villages.settled().then(() => process.exit(0)));
   setTimeout(() => process.exit(0), STOP_LIMIT_MS);
 }
 // Hosts use one or the other.

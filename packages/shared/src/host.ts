@@ -1,5 +1,6 @@
 import { MAX_PLAYERS } from './config.ts';
 import { Phase } from './entities.ts';
+import type { Saved } from './saved.ts';
 import type { PlayerInput } from './movement.ts';
 import type { GameCommand } from './protocol.ts';
 import { runState, type RunState } from './run.ts';
@@ -44,10 +45,13 @@ export class GameHost {
   /** Steps without anybody playing. Only paces the snapshots, so it is no part of the game. */
   private waited = 0;
 
-  constructor(snapshotEvery: number, newSeed: () => number) {
+  /** `saved`: what the group left another day. A journey that waits at the village has not started again until somebody asks. */
+  constructor(snapshotEvery: number, newSeed: () => number, saved: Saved | null = null) {
     this.snapshotEvery = snapshotEvery;
     this.newSeed = newSeed;
-    this.world = this.newWorld(newSeed(), 0);
+    this.world = this.newWorld(saved?.journey?.seed ?? newSeed(), 0);
+    if (saved) this.world.setVillage(saved.village);
+    if (saved?.journey) this.world.setJourney(saved.journey);
   }
 
   /** The one of a game that starts, at that tick. */
@@ -61,14 +65,14 @@ export class GameHost {
     return this.seats.size;
   }
 
-  join(): number | null {
-    for (let id = 0; id < MAX_PLAYERS; id++) {
-      if (this.seats.has(id)) continue;
-      this.seats.set(id, { queue: [], ack: 0, budget: 0, low: QUEUE_MAX, slack: 0, run: '' });
-      this.world.addPlayer(id);
-      return id;
-    }
-    return null;
+  /** In the seat they would like, if nobody has it: what they left in this journey is there. Null if there is none free. */
+  join(wish = 0): number | null {
+    const free = Array.from({ length: MAX_PLAYERS }, (_, id) => id).filter((id) => !this.seats.has(id));
+    if (free.length === 0) return null;
+    const id = free.includes(wish) ? wish : free[0];
+    this.seats.set(id, { queue: [], ack: 0, budget: 0, low: QUEUE_MAX, slack: 0, run: '' });
+    this.world.addPlayer(id);
+    return id;
   }
 
   leave(id: number): void {
@@ -105,7 +109,12 @@ export class GameHost {
         this.world.start();
         break;
       case 'restart':
-        this.restart();
+        if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) break;
+        this.renew();
+        this.world.start();
+        break;
+      case 'anew':
+        if (id === this.leader && this.world.isResumed) this.renew();
         break;
       case 'difficulty':
         if (id === this.leader) this.world.setDifficulty(command.difficulty);
@@ -124,8 +133,8 @@ export class GameHost {
     }
   }
 
-  private restart(): void {
-    if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
+  /** Another journey of the same group, which has not started. */
+  private renew(): void {
     // El tick sigue subiendo para no romper la interpolación de los clientes.
     const { tick, players, difficulty, route, village } = this.world;
     this.world = this.newWorld(this.newSeed(), tick);
@@ -137,7 +146,6 @@ export class GameHost {
       this.world.addPlayer(id);
       this.world.setAbsent(id, players.get(id)?.absent ?? false);
     }
-    this.world.start();
   }
 
   input(id: number, input: PlayerInput): void {

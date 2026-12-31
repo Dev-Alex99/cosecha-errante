@@ -32,17 +32,18 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '21 fad571d0225c';
+const EXPECTED = '22 a45baaa3fa10';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
 /** One message of each kind: a new one, or a new field, does not compile until it is here. */
 const FROM_CLIENT: ByName<ClientMessage> = {
   create: { t: 'create', name: 'Ana' },
-  join: { t: 'join', name: 'Ana', code: 'ABCD' },
+  join: { t: 'join', name: 'Ana', code: 'ABCD', seat: 1 },
   resume: { t: 'resume', code: 'ABCD', token: 'f00d' },
   start: { t: 'start' },
   restart: { t: 'restart' },
+  anew: { t: 'anew' },
   difficulty: { t: 'difficulty', difficulty: Difficulty.Hard },
   upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
   boon: { t: 'boon', boon: Boon.Well },
@@ -53,6 +54,7 @@ const fromServer = (w: World): ByName<ServerMessage> => ({
   welcome: { t: 'welcome', id: 1, code: 'ABCD', token: 'f00d', snapshotEvery: 2 },
   roster: { t: 'roster', players: [{ id: 1, name: 'Ana', online: true }] },
   run: { t: 'run', run: runState(w, 1) },
+  village: { t: 'village', code: 'ABCDEFGH', kept: true },
   error: { t: 'error', reason: 'full' },
 });
 

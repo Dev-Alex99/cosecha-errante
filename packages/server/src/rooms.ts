@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import {
+  Keeper,
   RecordedHost,
   Phase,
   SEAT_GRACE_MS,
@@ -8,12 +9,14 @@ import {
   isGameCommand,
   parseCommand,
   type ErrorReason,
+  type Saved,
   type ServerMessage,
 } from '@ce/shared';
 import type { Client } from './connection.ts';
-import { ENTRIES, MAX_ROOMS_PER_ADDRESS, MESSAGES, RateLimit, WRONG_CODES } from './limits.ts';
+import { ENTRIES, MAX_ROOMS_PER_ADDRESS, MESSAGES, NEW_VILLAGES, RateLimit, WRONG_CODES } from './limits.ts';
 import type { Log } from './log.ts';
 import type { SaveRecording } from './recordings.ts';
+import { CODE_CHARS, NO_VILLAGES, isEmpty, villageCode, type Villages } from './villages.ts';
 
 interface Member {
   id: number;
@@ -36,19 +39,22 @@ const MAX_ROOMS = 200;
 export const EMPTY_LOBBY_MS = 15_000;
 /** While draining, what a room may be without anybody playing: before the start, on the results or with every tab hidden. */
 export const DRAIN_IDLE_MS = 120_000;
-// Sin 0/O ni 1/I: el código se dicta por voz.
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class Room {
   readonly code: string;
   /** Address of whoever created it. */
   readonly openedFrom: string;
-  readonly host = new RecordedHost(SNAPSHOT_EVERY, () => randomInt(2 ** 32));
+  readonly host: RecordedHost;
+  readonly keeper = new Keeper();
+  /** The code of its village, once it is kept, and whether the last thing that had to be written is. */
+  village: string | null = null;
+  kept = true;
   readonly members = new Map<number, Member>();
   /** The last time somebody was playing, or when the room was opened. */
   playedAt: number;
 
-  constructor(code: string, openedFrom: string, now: number) {
+  constructor(code: string, openedFrom: string, now: number, saved: Saved | null) {
+    this.host = new RecordedHost(SNAPSHOT_EVERY, () => randomInt(2 ** 32), saved);
     this.code = code;
     this.openedFrom = openedFrom;
     this.playedAt = now;
@@ -58,6 +64,14 @@ class Room {
   get over(): boolean {
     const { phase } = this.host.world;
     return phase === Phase.Won || phase === Phase.Lost;
+  }
+
+  /** Only to `one`, or to everybody. */
+  tellVillage(one?: Client): void {
+    const { village, kept, members } = this;
+    if (!village) return;
+    const audience = one ? [one] : [...members.values()].flatMap(({ client }) => client ?? []);
+    for (const client of audience) sendJson(client, { t: 'village', code: village, kept });
   }
 
   broadcastRoster(): void {
@@ -101,23 +115,34 @@ function cleanName(raw: string): string {
 
 export class RoomManager {
   readonly rooms = new Map<string, Room>();
+  /** Those whose village is kept, by its code: nobody opens it twice. */
+  private readonly byVillage = new Map<string, Room>();
   private readonly seats = new Map<Client, { room: Room; member: Member }>();
   private readonly now: () => number;
   private readonly log: Log;
   private readonly save: SaveRecording;
+  private readonly villages: Villages;
   private readonly messages: RateLimit<Client>;
   private readonly wrongCodes: RateLimit<string>;
   private readonly entries: RateLimit<string>;
+  private readonly newVillages: RateLimit<string>;
   private closing = false;
   private drainingSince: number | null = null;
 
-  constructor(now: () => number = Date.now, log: Log = () => {}, save: SaveRecording = () => undefined) {
+  constructor(
+    now: () => number = Date.now,
+    log: Log = () => {},
+    save: SaveRecording = () => undefined,
+    villages: Villages = NO_VILLAGES,
+  ) {
     this.now = now;
     this.log = log;
     this.save = save;
+    this.villages = villages;
     this.messages = new RateLimit(MESSAGES, now);
     this.wrongCodes = new RateLimit(WRONG_CODES, now);
     this.entries = new RateLimit(ENTRIES, now);
+    this.newVillages = new RateLimit(NEW_VILLAGES, now);
   }
 
   onText(client: Client, text: string): void {
@@ -143,23 +168,19 @@ export class RoomManager {
       return;
     }
     if (msg.t === 'create') {
-      if (this.drainingSince !== null) return refuse(client, 'draining');
-      if (this.rooms.size >= MAX_ROOMS) return refuse(client, 'busy');
-      const own = [...this.rooms.values()].filter((r) => r.openedFrom === client.address);
-      if (own.length >= MAX_ROOMS_PER_ADDRESS) return refuse(client, 'too-many-rooms');
-      if (this.entries.reached(client.address)) return refuse(client, 'too-many-tries');
-      const room = new Room(this.newCode(), client.address, this.now());
-      this.rooms.set(room.code, room);
-      this.log({ event: 'room-created', room: room.code });
-      this.guard(room, () => this.enter(client, room, msg.name), client);
+      this.open(client, msg.name);
     } else if (msg.t === 'join') {
       // Before looking: a right guess must not stand out from the wrong ones.
       if (this.wrongCodes.reached(client.address) || this.entries.reached(client.address))
         return refuse(client, 'too-many-tries');
-      const room = this.rooms.get(msg.code.toUpperCase());
-      if (room) return this.guard(room, () => this.enter(client, room, msg.name), client);
+      const village = villageCode(msg.code),
+        room = village ? this.byVillage.get(village) : this.rooms.get(msg.code.toUpperCase());
+      if (room) return this.guard(room, () => this.enter(client, room, msg.name, msg.seat), client);
+      const saved = village ? this.villages.read(village) : 'missing';
+      if (village && typeof saved === 'object') return this.open(client, msg.name, msg.seat, { code: village, saved });
+      if (saved === 'strange') return refuse(client, 'strange-village');
       this.wrongCodes.spend(client.address);
-      refuse(client, 'not-found');
+      refuse(client, village ? 'no-village' : 'not-found');
     } else if (msg.t === 'resume') {
       if (this.entries.reached(client.address)) return refuse(client, 'too-many-tries');
       const room = this.rooms.get(msg.code.toUpperCase());
@@ -167,6 +188,49 @@ export class RoomManager {
       if (room && member) this.guard(room, () => this.attach(client, room, member, true), client);
       else refuse(client, 'not-found');
     } else refuse(client, 'bad-request');
+  }
+
+  private open(client: Client, name: string, seat?: number, village?: { code: string; saved: Saved }): void {
+    if (this.drainingSince !== null) return refuse(client, 'draining');
+    if (this.rooms.size >= MAX_ROOMS) return refuse(client, 'busy');
+    const own = [...this.rooms.values()].filter((r) => r.openedFrom === client.address);
+    if (own.length >= MAX_ROOMS_PER_ADDRESS) return refuse(client, 'too-many-rooms');
+    if (this.entries.reached(client.address)) return refuse(client, 'too-many-tries');
+    const room = new Room(this.newCode(), client.address, this.now(), village?.saved ?? null);
+    this.rooms.set(room.code, room);
+    if (village) this.settleIn(room, village.code);
+    this.log({ event: 'room-created', room: room.code });
+    this.guard(room, () => this.enter(client, room, name, seat), client);
+  }
+
+  private settleIn(room: Room, village: string): void {
+    room.village = village;
+    this.byVillage.set(village, room);
+  }
+
+  /** The first time that there is something to keep, its village gets a code. */
+  private keep(room: Room, saved: Saved): void {
+    if (!room.village) {
+      if (isEmpty(saved) || this.newVillages.reached(room.openedFrom)) return;
+      const code = this.villages.found();
+      if (!code) return;
+      this.newVillages.spend(room.openedFrom);
+      this.settleIn(room, code);
+      room.tellVillage();
+    }
+    this.villages.write(room.village!, saved, (kept) => {
+      if (room.kept === kept) return;
+      room.kept = kept;
+      room.tellVillage();
+    });
+  }
+
+  /** The room ends, and what it had is kept, unless it is the game that has failed: then, the last thing that was well. */
+  private forget(room: Room, failed = false): void {
+    const saved = failed ? null : room.keeper.atTheEnd(room.host.world);
+    if (saved) this.keep(room, saved);
+    this.rooms.delete(room.code);
+    if (room.village) this.byVillage.delete(room.village);
   }
 
   onBinary(client: Client, data: Uint8Array): void {
@@ -223,19 +287,25 @@ export class RoomManager {
   }
 
   step(): void {
-    for (const room of this.rooms.values()) this.guard(room, () => room.step(this.now()));
+    for (const room of this.rooms.values())
+      this.guard(room, () => {
+        room.step(this.now());
+        const saved = room.keeper.after(room.host.world);
+        if (saved) this.keep(room, saved);
+      });
   }
 
   /** Libera asientos abandonados y salas vacías. */
   sweep(): void {
     for (const room of this.rooms.values()) this.guard(room, () => this.sweepRoom(room));
+    this.villages.sweep();
   }
 
   private sweepRoom(room: Room): void {
     const members = [...room.members.values()];
     const goneFor = (m: Member, ms: number): boolean => !m.client && m.offlineSince <= this.now() - ms;
     if (room.host.world.phase === Phase.Lobby && members.every((m) => goneFor(m, EMPTY_LOBBY_MS))) {
-      this.rooms.delete(room.code);
+      this.forget(room);
       return;
     }
     if (this.drainingSince !== null && this.now() - Math.max(room.playedAt, this.drainingSince) >= DRAIN_IDLE_MS)
@@ -257,7 +327,7 @@ export class RoomManager {
   /** After someone goes: a room without seats taken ends at once. */
   private settle(room: Room): void {
     if (room.members.size > 0) room.broadcastRoster();
-    else this.rooms.delete(room.code);
+    else this.forget(room);
   }
 
   /** Runs code of one room. If it throws, only that room ends. `newcomer` is a client that may have no seat yet. */
@@ -272,7 +342,7 @@ export class RoomManager {
   }
 
   private close(room: Room, reason: ErrorReason, newcomer?: Client): void {
-    this.rooms.delete(room.code);
+    this.forget(room, reason === 'room-failed');
     const audience = new Set(newcomer && [newcomer]);
     for (const m of room.members.values()) {
       if (!m.client) continue;
@@ -282,8 +352,8 @@ export class RoomManager {
     for (const client of audience) refuse(client, reason);
   }
 
-  private enter(client: Client, room: Room, name: string): void {
-    const id = room.host.join();
+  private enter(client: Client, room: Room, name: string, seat?: number): void {
+    const id = room.host.join(seat);
     if (id === null) return refuse(client, 'full');
     const member: Member = {
       id,
@@ -317,6 +387,7 @@ export class RoomManager {
       token: member.token,
       snapshotEvery: SNAPSHOT_EVERY,
     });
+    room.tellVillage(client);
     room.broadcastRoster();
   }
 

@@ -411,6 +411,7 @@ export function openSession(menu: Menu) {
     waking: (part) => view.addWaking(part),
     vigil: (part) => view.addVigil(part),
     crafts: (part) => view.addCrafts(part),
+    twilight: (part) => view.addTwilight(part),
     pass(part) {
       journey = part;
       if (latest) latest.journey = part;

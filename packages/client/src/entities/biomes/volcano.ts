@@ -98,6 +98,16 @@ export const volcano: BiomeCard = {
     if (left) fx.add('volcano.ember', x, y, { vx: rnd(-18, 18), vy: rnd(-40, -20), g: 30, life: 0.8, to: 0.4 });
   },
   track: null,
+  // The ash that lies there catches fire as the night goes by, and the light puts it out.
+  turn: {
+    gold: 0xffc48c,
+    curtain: null,
+    spark(fx, x, y, falls) {
+      const how = { vx: rnd(-26, 14), vy: rnd(-40, -14), g: 16, life: rnd(0.8, 1.5), to: 0.4 };
+      if (falls) fx.add('volcano.ember', x, y, how);
+      else fx.add('px', x, y, { ...how, tint: ASH_TINT, from: 1.5 });
+    },
+  },
   exhale: null,
   bright: false,
   ambience: { air: 'embers', gain: -6, meadow: false },

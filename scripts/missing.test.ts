@@ -78,6 +78,8 @@ describe('the table of what is missing', () => {
       'Bestia pain.effect',
       'Bestia pleased.effect',
       'Bestia sigh.effect',
+      'Bestia fears.effect',
+      'Bestia sings.effect',
       'Paso near',
       'Paso arrive',
       'Paso lastNight',

@@ -86,6 +86,16 @@ export interface BiomeCard {
   bright: boolean;
   /** The air that they breathe out, to the side they look at. */
   exhale: ((fx: Fx, x: number, y: number, way: 1 | -1) => void) | null;
+  /**
+   * How its days end and begin. `gold`: what is left of each colour with the sun so low. `curtain`: the colours of the light
+   * that folds around the shell once the night is there. `spark`: one of what the line between the day and the night raises,
+   * `falls` with the night and otherwise with the day.
+   */
+  turn: {
+    gold: number;
+    curtain: readonly string[] | null;
+    spark: (fx: Fx, x: number, y: number, falls: boolean) => void;
+  };
   /** What is always heard there, and how loud. `meadow`: over the recorded birds and crickets, which otherwise go. */
   ambience: { air: AirName; gain: number; meadow: boolean };
 }

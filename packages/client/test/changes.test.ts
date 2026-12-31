@@ -6,6 +6,7 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  Leg,
   PICKUP,
   PLAYER,
   PLOTS,
@@ -353,6 +354,24 @@ describe('la bestia', () => {
     Object.assign(w, { food: 0, content: false });
     expect(live(w, 60)).toEqual([]);
   });
+});
+
+it('en el camino, la bestia teme a la noche y canta cuando acaba; lo demás tiene su propio momento', () => {
+  const w = game();
+  const turns = (night: boolean) => acts(after(w, () => void (w.night = night)));
+  expect([turns(true), turns(false)]).toEqual([['fears'], ['sings']]);
+  Object.assign(w, { leg: Leg.Pass });
+  expect([turns(true), turns(false)]).toEqual([[], []]);
+  // Neither when it gets there, nor when it goes on.
+  const gets = (leg: Leg, night: boolean) => acts(after(w, () => void Object.assign(w, { leg, night })));
+  expect(
+    [gets(Leg.Road, true), gets(Leg.Pass, false)].flat().filter((act) => act === 'fears' || act === 'sings'),
+  ).toEqual([]);
+  // Nor when everything ends then: it has something else to do.
+  Object.assign(w, { leg: Leg.Road, night: false });
+  const dies = acts(after(w, () => void Object.assign(w, { night: true, phase: Phase.Lost })));
+  expect(dies).not.toContain('fears');
+  expect([beast.fears.beast, beast.sings.beast]).toEqual(['cower', 'sing']);
 });
 
 it('la cabeza de la bestia acompaña a lo que le pasa', () => {

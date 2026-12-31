@@ -113,6 +113,8 @@ export const BUDGETS = {
    * people, and the beast lays the way there. Nobody waits for it. Those of #166 are only cards, which weigh little.
    */
   'part:village': { label: 'código del pueblo', unit: 'kB', max: 7, ci: 7 },
+  /** What the light does when a day ends and when a night does. */
+  'part:twilight': { label: 'código del anochecer y el amanecer', unit: 'kB', max: 4, ci: 4 },
   /** From #226. The one of the village had no room for what happens at home meanwhile. */
   'part:vigil': { label: 'código de la vela de las plantas', unit: 'kB', max: 3, ci: 3 },
   /** From #236. All that only whoever carries onions needs: what wakes up, its tears, its sounds and its silhouettes. */

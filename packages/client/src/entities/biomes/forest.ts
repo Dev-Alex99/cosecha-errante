@@ -1,4 +1,4 @@
-import { RAMPS } from '../../art/palette.ts';
+import { RAMPS, colour } from '../../art/palette.ts';
 import { rnd } from '../../render/fx.ts';
 import { LAST_SKY } from '../sky.ts';
 import { glslRamp, type BiomeCard } from './biome.ts';
@@ -85,6 +85,15 @@ export const forest: BiomeCard = {
     if (left) fx.add('forest.petal', x, y, { vx: rnd(-26, 26), vy: rnd(-34, -14), g: 70, life: 0.7, from: 1, to: 1 });
   },
   track: null,
+  // Petals that the wind of the evening takes, and those that the light wakes up.
+  turn: {
+    gold: 0xffbc7c,
+    curtain: null,
+    spark(fx, x, y, falls) {
+      const tint = colour(falls ? RAMPS.blossom[1] : RAMPS.straw[4]);
+      fx.add('px', x, y, { vx: rnd(-90, -30), vy: rnd(-34, -8), life: rnd(0.5, 1.1), tint, from: 1.2, to: 0.4 });
+    },
+  },
   exhale: null,
   bright: false,
   ambience: { air: 'leaves', gain: -9, meadow: true },

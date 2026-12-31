@@ -1,6 +1,7 @@
 import { MADE_OF_STONE } from './mountain.ts';
 import { OF_CRAFTS } from './crafts.ts';
 import { OF_SHELL } from './shell.ts';
+import { OF_TWILIGHT } from './twilight.ts';
 import { OF_WAKING } from './waking.ts';
 import { MADE_OF_WOOD } from './wood.ts';
 import { COMMON, EVERYWHERE, MELODY, type Pen, type Recipe, type Recipes } from './recipe.ts';
@@ -38,6 +39,7 @@ export const RECIPES: Recipes = {
   ...OF_WAKING,
   ...OF_SHELL,
   ...OF_CRAFTS,
+  ...OF_TWILIGHT,
   shoot: {
     ...COMMON,
     gain: 1,

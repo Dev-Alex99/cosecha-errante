@@ -2,6 +2,7 @@ import {
   BED_PLOTS,
   ENEMIES,
   Ev,
+  Leg,
   PLOTS,
   PLOTS_OPEN,
   Phase,
@@ -185,6 +186,9 @@ export const change = (act: Act, y = 0): Change => ({ act, x: 0, y, a: 0 });
 function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
   const add = (act: Act, y = 0): void => void all.push(change(act, y));
   if (a.walk === 0 && b.walk > 0) add(beast.go);
+  // Of the others, each end has its own: see passing.ts. And so has losing it.
+  if (a.night !== b.night && a.leg === Leg.Road && b.leg === Leg.Road && b.phase === Phase.Playing)
+    add(b.night ? beast.fears : beast.sings);
   if (a.content && !b.content) add(beast.sigh);
   if (!a.content && b.content && b.phase === Phase.Playing) all.push({ ...change(beast.pleased), tip: CONTENT_NEWS });
   if (b.beastHp > a.beastHp) add(beast.heal, HEART);

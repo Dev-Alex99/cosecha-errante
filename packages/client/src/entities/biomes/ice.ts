@@ -73,5 +73,15 @@ export const ice: BiomeCard = {
     fx.add('px', x + way * 7, y - 5, { vx, vy, g: -8, tint: BREATH_TINT, life: 0.9, from: 0.6, to: 1.5, alpha: 0.75 });
   },
   bright: true,
+  // The northern lights come on behind the night. Snow that shines goes with the day.
+  turn: {
+    // Pink over the snow, which with gold would be sand.
+    gold: 0xffc4cc,
+    curtain: [RAMPS.ice[4], '#5affb8', '#9c7aff'],
+    spark(fx, x, y, falls) {
+      const tint = falls ? 0xa2dcea : BREATH_TINT;
+      fx.add('px', x, y, { vx: rnd(-60, -20), vy: rnd(-26, -4), life: rnd(0.4, 0.9), tint, from: 1.2, to: 0.3 });
+    },
+  },
   ambience: { air: 'wind', gain: -7, meadow: false },
 };

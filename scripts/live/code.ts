@@ -123,33 +123,28 @@ const it = test.extend<{ road: Road }>({
           const { view, sound, parts } = window.__ce!;
           const game = view as unknown as View;
           const [, alone, rest] = parts as Later<string>[];
+          const plain = ['cards', 'end', 'letters', 'map', 'outlines', 'pages', 'queen', 'room'];
           const all = {
             // Whoever makes its sounds must have come too.
             boss: sound?.library.sounds.queenClimb,
-            cards: !rest['missing'].has('cards'),
             choices: game.cast?.['works'],
             crafts: game.cast?.['players'].gear,
             ember: sound?.library.sounds.emberClimb,
-            end: !rest['missing'].has('end'),
             fury: sound?.library.sounds.queenShed,
             guide: document.querySelector('#lesson'),
             hunger: sound?.library.sounds.hungerClimb,
             lands: game.countries,
-            letters: !rest['missing'].has('letters'),
-            map: !rest['missing'].has('map'),
-            outlines: !rest['missing'].has('outlines'),
-            pages: !rest['missing'].has('pages'),
             pass: game.beast.pass,
             play: game.cast,
-            queen: !rest['missing'].has('queen'),
-            room: !rest['missing'].has('room'),
             solo: alone.isDone,
             sound: sound as object | null,
+            twilight: game['twilight'],
             vigil: game.cast?.['farm'].vigil,
             village: game.beast.village,
             waking: game.cast?.['farm'].waking,
           };
-          return Object.entries(all).flatMap(([name, one]) => (one ? [name] : []));
+          const seen = Object.entries(all).flatMap(([name, one]) => (one ? [name] : []));
+          return [...seen, ...plain.filter((name) => !rest['missing'].has(name))].toSorted();
         }),
       settled: () =>
         live.page.waitForFunction(() => (window.__ce!.parts as Later<string>[]).every((later) => !later['running'])),

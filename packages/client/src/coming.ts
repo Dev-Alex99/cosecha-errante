@@ -32,6 +32,7 @@ export const CODE_NAMES = [
   'vigil',
   'crafts',
   'entrance',
+  'twilight',
 ] as const;
 export type CodeName = (typeof CODE_NAMES)[number];
 /** For the first two somebody waits, and the scene that opens the game is no part of any: see main.ts. */
@@ -55,7 +56,21 @@ export const WITH_MENU: readonly LaterCode[] = ['room', 'pages', 'sound', 'lands
 export const WITH_THE_SCENE: readonly LaterCode[] = ['lands', 'sound', 'room', 'pages', 'waking', 'outlines'];
 /** Of any day and any night, from when somebody goes into a game. The map is seen as soon as it starts. */
 export const OF_THE_ROAD: Things = {
-  code: ['room', 'pages', 'outlines', 'sound', 'guide', 'map', 'letters', 'lands', 'cards', 'choices', 'waking', 'end'],
+  code: [
+    'room',
+    'pages',
+    'outlines',
+    'sound',
+    'guide',
+    'map',
+    'letters',
+    'lands',
+    'cards',
+    'choices',
+    'waking',
+    'twilight',
+    'end',
+  ],
   drawings: ['day', 'waking', 'awakened', 'night'],
 };
 /** Of a crop that not every journey carries: it can be planted as soon as it starts. */

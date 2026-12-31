@@ -45,9 +45,17 @@ it('los faroles se encienden uno a uno al anochecer y se apagan al revés al ama
   expect(lit.every(({ part }) => part === 1)).toBe(true);
   // The first one to be lit is the last one to go out.
   expect(at(0.26)).toBe(1);
-  expect(lit[0].x).toBe(lantern.places[0].x);
+  const near = Math.min(...lantern.places.map(({ x, y }) => Math.hypot(x, y)));
+  expect(lantern.places.filter(({ x, y }) => Math.hypot(x, y) === near).map(({ x }) => x)).toContain(lit[0].x);
   expect(lit[0].part).toBeGreaterThan(0);
   expect(lit[0].part).toBeLessThan(0.2);
+});
+
+it('el que ha apagado el Hambre Blanca no da luz, y los demás siguen encendidos', () => {
+  lanterns.dimmed = [3];
+  expect(at(1)).toBe(COUNT - 1);
+  lanterns.dimmed = [];
+  expect(at(1)).toBe(COUNT);
 });
 
 it('ningún farol estorba en una parcela, en el corazón ni fuera de la granja', () => {

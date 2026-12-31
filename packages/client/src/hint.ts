@@ -18,7 +18,7 @@ import {
   type Snapshot,
   type Village,
 } from '@ce/shared';
-import { nestText, plotText } from './alerts.ts';
+import { NEST_TIP, nestText, plotText } from './alerts.ts';
 import { doorText } from './doors.ts';
 import { keyName } from './input.ts';
 import { mealText } from './meal.ts';
@@ -58,6 +58,9 @@ export function hintText({ s, farm, me, plot, atMouth, door, village, crop, stat
   if (plot < 0) return nestText(s, farm.stock, me, crop);
   return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);
 }
+
+/** What of it is seen under `word`, in the largest letters: with them there is already enough to read. */
+export const hintUnder = (word: string, hint: string): string => (word && hint === NEST_TIP ? '' : hint);
 
 /** Whether a key that has just been pressed can do nothing there. Resting from the last time is not that. */
 export function isDenied(

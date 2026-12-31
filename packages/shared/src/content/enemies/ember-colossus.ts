@@ -36,7 +36,7 @@ export const EMBER = {
   /** In the last phase it also comes up under whoever is further than this from it. */
   far: 130,
   /** Life of the beast that each blow at its heart takes, and ticks from one to the next warning. */
-  bite: 3,
+  bite: 2.2,
   rests: sec(2),
   /**
    * After the length of any other night its blows grow, slowly at first: by one more of themselves after these ticks, by
@@ -160,11 +160,11 @@ export const emberColossus: BossDef<State> = {
   family: 'boss',
   name: 'El Rescoldo',
   states: STATES,
-  takes: 0.4,
-  hp: 160,
+  takes: 0.8,
+  hp: 80,
   toughness: [
-    [1.5, 1.05, 1, 0.92],
-    [1.1, 0.6, 0.62, 0.62],
+    [0.65, 0.95, 0.68, 0.84],
+    [1.1, 1, 0.9, 1],
   ],
   armour: 3,
   speed: 22,

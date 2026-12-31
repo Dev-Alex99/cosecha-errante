@@ -200,7 +200,7 @@ export function newsOf({ type, a }: GameEvent, night: boolean, offered: boolean)
       3.5,
       `Día ${a}`,
     ];
-  if (type === Ev.Awaken) return [`¡${CROPS[a].name} despierta!`, 1.6];
+  if (type === Ev.Awaken) return [`¡${CROPS[a].name} despierta!`, 1.6, '', false, true];
   // At nightfall all of them open, and the night already has its own.
   if (type === Ev.Kill && a === EnemyKind.Nest && !night) return ['¡Nido abierto! Estos ya no vendrán de noche', 2];
   return null;

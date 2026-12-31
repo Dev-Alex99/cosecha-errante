@@ -6,6 +6,7 @@ import {
   DAY_TICKS,
   DT,
   EnemyKind,
+  Ev,
   NIGHT_TICKS,
   Leg,
   TICK_RATE,
@@ -16,61 +17,15 @@ import {
   encodeSnapshot,
   sec,
   Phase,
+  type GameEvent,
 } from '@ce/shared';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { CONTENT_NEWS, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
-import { hudOn } from './interface.ts';
+import { CONTENT_NEWS, SAP_NEWS, newsOf, offerText, storeText } from '../src/alerts.ts';
+import { Pixels, element, hudOn, painted } from './interface.ts';
 import type { Standing } from '../src/upgrades.ts';
 
 const heard = vi.hoisted((): string[] => []);
 vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
-
-/** What has been painted on the page. */
-const painted: unknown[] = [];
-/** As much of an element as the interface touches. */
-function element() {
-  const classes = new Set<string>(),
-    vars = new Map<string, string>();
-  return {
-    style: {
-      setProperty: (name: string, value: string) => void vars.set(name, value),
-      getPropertyValue: (name: string) => vars.get(name) ?? '',
-    },
-    dataset: {},
-    textContent: '',
-    classList: {
-      add: (name: string) => void classes.add(name),
-      remove: (name: string) => void classes.delete(name),
-      toggle(name: string, on: boolean) {
-        if (on) classes.add(name);
-        else classes.delete(name);
-      },
-      contains: (name: string) => classes.has(name),
-    },
-    setAttribute() {},
-    replaceChildren() {},
-    /** As wide as what it says. */
-    getBoundingClientRect(this: { textContent: string }) {
-      return { left: 0, top: 0, right: this.textContent.length * 10, bottom: 20 };
-    },
-    append() {},
-    prepend() {},
-    getContext: () => ({
-      clearRect() {},
-      drawImage: (picture: unknown) => void painted.push(picture),
-      putImageData() {},
-    }),
-    toDataURL: () => '',
-    animate() {},
-  };
-}
-
-class Pixels {
-  readonly data: Uint8ClampedArray;
-  constructor(width: number, height: number) {
-    this.data = new Uint8ClampedArray(4 * width * height);
-  }
-}
 
 const cards = SCREEN_CARDS as Record<ScreenMoment, ScreenCard>;
 const before = { ...cards };
@@ -169,6 +124,46 @@ it('lo que se explica una vez espera a que no haya nada más urgente que leer', 
   hud.unsay('¡Maíz despierta!');
   hud.tip(CONTENT_NEWS);
   expect(says()).toBe('');
+});
+
+it('lo que solo sirve en ese momento pasa delante de los avisos corrientes, pero no de un peligro ni de las letras grandes', () => {
+  const NOW = 'Se rehace si nadie la ataca';
+  const { hud } = table();
+  const [banner, alarm] = ['#banner', '#alarm'].map((sel) => document.querySelector(sel)!);
+  const says = (): string => (banner.classList.contains('show') ? banner.textContent : '');
+  hud.banner(...newsOf({ type: Ev.Awaken, x: 0, y: 0, a: Crop.Corn } as GameEvent, true, false)!);
+  hud.tip(NOW, 4.5, true);
+  expect(says()).toBe('¡Maíz despierta!');
+  hud.banner('Vienen a por el calor de la bestia', 2.4, 'Noche 3');
+  hud.tip(NOW, 4.5, true);
+  expect(says()).toMatch(/Vienen/);
+  hud.banner('¡Vuelve la Reina por la derecha!', 2);
+  alarm.textContent = '¡Calabaza va al corazón! Acércate';
+  hud.tip(NOW, 4.5, true);
+  expect(says()).toBe('¡Vuelve la Reina por la derecha!');
+  alarm.textContent = '';
+  hud.tip(NOW, 4.5, true);
+  expect(says()).toBe(NOW);
+  // Something else takes its place before anybody can read it: it is told again.
+  hud.banner('¡Nido abierto!', 2);
+  hud.tip(NOW, 4.5, true);
+  expect(says()).toBe(NOW);
+  // And once read, never more.
+  vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 4000);
+  hud.banner('¡Nido abierto!', 2);
+  hud.tip(NOW, 4.5, true);
+  expect(says()).toBe('¡Nido abierto!');
+});
+
+it('lo que se quita para decir algo que corre prisa se dice otra vez, si era de lo que se explica una vez', () => {
+  const { hud } = table();
+  const banner = document.querySelector('#banner')!;
+  hud.tip(CONTENT_NEWS);
+  hud.tip('Se rehace si nadie la ataca', 4.5, true);
+  expect(banner.textContent).toBe('Se rehace si nadie la ataca');
+  hud.unsay('Se rehace si nadie la ataca');
+  hud.tip(CONTENT_NEWS);
+  expect(banner.textContent).toBe(CONTENT_NEWS);
 });
 
 it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si para entonces habrá llegado', () => {

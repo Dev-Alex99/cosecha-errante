@@ -28,6 +28,8 @@ describe('si nadie la ataca, la Reina del nido se rehace', () => {
     }
     expect(queen.state).toBe('walk');
     expect(queen.hp / queen.maxHp).toBeCloseTo(0.5 + mends!.part);
+    // Nothing else comes of it.
+    expect(w.enemies.filter(({ kind }) => kind === EnemyKind.Nest)).toEqual([]);
   });
 
   it('hasta que pasa el plazo, no', () => {

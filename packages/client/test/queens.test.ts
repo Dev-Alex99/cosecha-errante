@@ -345,9 +345,16 @@ describe('cuando se rehace', () => {
     for (const state of ['torn', 'walk']) expect(told(enemies, { state, hp: 0.5 })).toBeNull();
   });
 
-  it('se dice cómo evitarlo', () => {
+  it('llama antes de recuperarlo, y lo que se le arranca salta con el golpe', () => {
+    const { mend, torn } = ENEMY_CARDS[EnemyKind.NestQueen].moments!;
+    expect(mend!.at).toBeLessThan(WARNS);
+    expect(torn!.at).toBe(0);
+  });
+
+  it('se dice cómo evitarlo, y a tiempo', () => {
     const { words } = ENEMY_CARDS[EnemyKind.NestQueen];
     expect(words!.tips.mend).toBe('Se rehace si nadie la ataca');
+    expect(words!.now).toEqual({ mend: true });
   });
 });
 

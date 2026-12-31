@@ -22,7 +22,7 @@ import { RAMPS } from './art/palette.ts';
 import type { Assets, ClipName } from './art/atlas.ts';
 import type { OfferedId } from './entities/gifts.ts';
 import type { ScreenMoment } from './entities/screen.ts';
-import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip, type Route } from './growth/limbs.ts';
+import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip } from './growth/limbs.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import type { Journey, JourneyMap } from './growth/map.ts';
 import { SETS_OUT } from './known.ts';
@@ -33,6 +33,7 @@ import { Icons } from './icons.ts';
 import { teamMate } from './lobby.ts';
 import { $, mark } from './page.ts';
 import type { Standing } from './upgrades.ts';
+import { ROUTES, ROUTE_NAMES, ROUTE_OF } from './route.ts';
 import { Slots } from './slots.ts';
 import type { Scenery, Sight } from './sight.ts';
 import type { Veil } from './veil.ts';
@@ -48,24 +49,6 @@ const MEAL = 3;
 const SHORT = 40;
 /** Ticks before they leave the village in which everybody falls asleep. style.css takes a little less to cover it all. */
 const SLEEPS = 0.8 * TICK_RATE;
-
-/** What the bar of the journey measures, by its class in style.css. */
-const ROUTES: Readonly<Record<Route, string>> = {
-  road: 'Travesía',
-  pass: 'Hasta la última noche',
-  last: 'Hasta el amanecer',
-  stop: 'Hasta el anochecer',
-  won: 'Travesía terminada',
-};
-const ROUTE_NAMES = Object.keys(ROUTES) as Route[];
-const ROUTE_OF: Readonly<Record<Leg, Route>> = {
-  [Leg.Road]: 'road',
-  [Leg.Pass]: 'pass',
-  [Leg.LastNight]: 'last',
-  [Leg.Return]: 'last',
-  [Leg.Descent]: 'stop',
-  [Leg.Village]: 'stop',
-};
 
 /**
  * What the interface is made of. To draw it all takes a slow computer more than two frames, and the menu is moving
@@ -94,6 +77,8 @@ type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> 
 
 /** Seconds that it takes to read what is said only once. It stays for twice as long. */
 const READ = 4;
+/** With more than that left of what is of use only now, there has been no time to read it. */
+const HASTY = 3;
 
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
@@ -105,6 +90,10 @@ export class Hud {
   private bannerLeft = 0;
   /** What it says in the largest letters, if anything. */
   private word = '';
+  /** Whether it warns of a danger. */
+  private danger = false;
+  /** What it says, if it was of use only now. */
+  private hasty = '';
   /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
   private dusk = 0;
   private arrives = false;
@@ -395,11 +384,12 @@ export class Hud {
   }
 
   /** `word`: what grows over it, in the largest letters. Whoever listens to the page hears both. */
-  banner(text: string, seconds = 2.4, word = '', map = false): void {
+  banner(text: string, seconds = 2.4, word = '', map = false, danger = false): void {
     const el = $('#banner');
     this.cut();
     el.textContent = text;
     this.word = word;
+    this.danger = danger;
     this.map?.hide();
     if (map) this.ahead = true;
     if (word) {
@@ -436,10 +426,20 @@ export class Hud {
   }
   /**
    * Something that is good to know, once. It never takes the place of anything else, nor speaks while a plant goes for the
-   * heart: then it waits until it is asked for again.
+   * heart: then it waits until it is asked for again. `now`: later it is of no use, so the usual news give way to it, but
+   * neither what warns of a danger nor the largest letters.
    */
-  tip(text: string, seconds?: number): void {
-    if (!this.told.has(text) && this.advise(text, seconds)) this.told.add(text);
+  tip(text: string, seconds?: number, now = false): void {
+    if (this.told.has(text)) return;
+    if (now && this.word === '' && !this.danger && $('#alarm').textContent === '') {
+      // What was good to know is told again another time.
+      this.told.delete($('#banner').textContent);
+      this.cut();
+      this.endBanner(0);
+    }
+    if (!this.advise(text, seconds)) return;
+    this.told.add(text);
+    if (now) this.hasty = text;
   }
   /** The same, as many times as it is asked for. Returns whether it has been said. */
   advise(text: string, seconds?: number): boolean {
@@ -457,6 +457,9 @@ export class Hud {
   private cut(): void {
     if (this.telling && this.bannerEnds - performance.now() > READ * 1000) this.untold = this.telling;
     this.telling = '';
+    // Without time to read it, it has not been told.
+    if (this.bannerEnds - performance.now() > HASTY * 1000) this.told.delete(this.hasty);
+    this.hasty = '';
   }
   private endBanner(ms: number): void {
     clearTimeout(this.bannerTimer);

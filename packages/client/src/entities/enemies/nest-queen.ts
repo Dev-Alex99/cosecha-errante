@@ -77,6 +77,7 @@ export const nestQueen: EnemyCard<Doing> = {
     ends: 'La Reina huye sin un cuerno. El paso se abre',
     name: NAME,
     tips: TIPS,
+    now: { mend: true },
   },
 };
 

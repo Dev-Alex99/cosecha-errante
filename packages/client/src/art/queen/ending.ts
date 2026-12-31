@@ -1,5 +1,5 @@
 import { INK, RAMPS, SHADOW, SIGNS } from '../palette.ts';
-import { PETALS, blossom, flashed, star, type Pose } from '../parts.ts';
+import { PETALS, blossom, flashed, star, type Halves, type Pose } from '../parts.ts';
 import type { Sketch } from '../sketch.ts';
 import { ARMS, between, crown } from './bust.ts';
 import { freed, type Freed } from './freed.ts';
@@ -13,10 +13,10 @@ const { spark, flash } = SIGNS;
 const { feet, width, height } = STAGE;
 const { x: X, y: Y } = feet;
 
-const screaming: Queenly = { up: 4, lean: -0.34, nod: -0.2, jaws: 1, ruff: 1, eyes: spark, lit: 1 };
+const screaming: Queenly = { up: 4, lean: -0.3, jaws: 1, ruff: 1, eyes: spark, lit: 1 };
 /** It swells and the light opens it, each time in more places. */
-const breaking = [0.35, 0.65, 1].map((cracks, i) =>
-  queen({ ...screaming, full: 1 + i * 0.5, cracks, shift: i % 2, arms: between(ARMS.high, ARMS.cocked, i / 2) }),
+const breaking = [0.5, 1].map((cracks, i) =>
+  queen({ ...screaming, full: 1 + i, cracks, shift: i % 2, arms: between(ARMS.high, ARMS.cocked, i) }),
 );
 
 const bent: Freed = { low: 30, shell: 42, lean: 0.75, nod: 0.45, arms: ARMS.guard, eyes: null, jaws: 0, lit: 0.9 };
@@ -29,7 +29,7 @@ function bang(): Pose {
   return { body: scraps(body, [0, -30], 0.22, 92, 8) };
 }
 /** What flies goes by itself, over the same body in every frame. */
-const flying = (t: number): Pose => {
+const flying = (t: number): Halves => {
   const { glow, ...rest } = freed(bent);
   const pieces = scraps(scraps(blank(), [0, -30], t, 104, 8), [0, -22], t, 74, 6, 0.5).contour();
   return { ...rest, glow: glow.add(pieces) };
@@ -64,7 +64,7 @@ function petals(t: number): Pose {
   const all = body!;
   const top = 34,
     tall = Y + 8 - top;
-  const gone = (x: number, y: number): number => ((y - top) / tall) * 0.72 + (dice(x >> 1, y >> 1, 7) - 0.5) * 0.12;
+  const gone = (x: number, y: number): number => ((y - top) / tall) * 0.72 + (dice(x >> 1, y >> 1, 7) - 0.5) * 0.07;
   const leaving: Petal[] = [];
   all.pixels.forEach((color, i) => {
     const [x, y] = [i % width, Math.floor(i / width)];
@@ -113,18 +113,17 @@ function garden(open: number): Pose {
 }
 
 const RISES = 7;
-export const ENDING: readonly (readonly [pose: Pose, ticks: number])[] = [
+export const ENDING: readonly (readonly [pose: Halves, ticks: number])[] = [
   [{ body: flashed(joined(queen({ sway: -4, lean: -0.4, arms: ARMS.high, jaws: 1 })).body!) }, 2],
   [queen({ ...HIT, lean: -0.6, nod: -0.3, arms: ARMS.limp, jaws: 1, eyes: null }), 5],
   [queen({ ...LOW, lean: 0.55, nod: 0.3, arms: ARMS.guard, jaws: 0.3, eyes: null }), 7],
-  ...[0, 1, 2, 1, 2, 1, 2].map((i, n) => [breaking[i], n < 2 ? 5 : 2] as const),
+  ...[0, 0, 1, 0, 1, 0, 1].map((i, n) => [breaking[i], n < 2 ? 5 : 2] as const),
   [bang(), 3],
   [flying(0.45), 3],
   [flying(0.68), 4],
   [flying(0.88), 5],
   [freed(bent), 10],
-  [freed({ ...bent, low: 20, lean: 0.45, nod: 0.2, shell: 47, eyes: undefined }), 5],
-  [freed({ ...standing, low: 8, lean: 0.12, nod: 0, arms: between(ARMS.guard, ARMS.against, 0.5) }), 5],
+  [freed({ ...standing, low: 14, lean: 0.25, nod: 0.05, arms: between(ARMS.guard, ARMS.against, 0.4) }), 7],
   [freed(standing), 14],
   ...Array.from({ length: RISES }, (_, i) => [petals((i + 0.6) / RISES), 5] as const),
   ...[0.25, 0.5, 0.75].map((open) => [garden(open), 5] as const),

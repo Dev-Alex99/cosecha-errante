@@ -275,6 +275,17 @@ describe('the atlas', () => {
     expect(rows).toEqual([0, 3, 0, 0, 1, 3]);
   });
 
+  it('before it arrives, whoever is drawn in two halves has the silhouette of both', () => {
+    const halves = { legs: '...\n.r.\nrrr', body: '.g.\n.g.\n...' };
+    const drawing = entity(
+      { ticks: 1, loop: true, ...halves },
+      { size: { width: 3, height: 3 }, feet: { x: 0, y: 0 } },
+    );
+    const { body, rows } = outline(readEntity('bug', drawing, OUT)).bug;
+    expect(body).toEqual([0, 0, 3, 3]);
+    expect(rows).toEqual([1, 1, 1, 1, 0, 3]);
+  });
+
   it('is WebP without loss, and the same bytes every time', async () => {
     const [one, two] = [await build(clips), await build(clips)];
     expect(one.files).toEqual(two.files);

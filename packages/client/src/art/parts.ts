@@ -7,14 +7,17 @@ import { Sketch } from './sketch.ts';
 /** One frame, with as many layers as it needs. */
 export interface Pose {
   ground?: Sketch;
-  legs?: Sketch;
   body?: Sketch;
   glow?: Sketch;
+}
+/** The same of a body in two parts, so that several frames can share the one below. */
+export interface Halves extends Pose {
+  legs?: Sketch;
 }
 
 /** A clip out of its poses. Where one has nothing in a layer that another has, nothing is seen. */
 export function film(
-  poses: readonly Pose[],
+  poses: readonly Halves[],
   times: Omit<ClipDrawing, 'ground' | 'legs' | 'body' | 'team' | 'glow'>,
 ): ClipDrawing {
   const [{ width, height }] = poses.flatMap(({ ground, legs, body, glow }) =>

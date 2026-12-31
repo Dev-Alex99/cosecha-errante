@@ -218,13 +218,26 @@ function mainColor({ data }: Picture): string {
   return [...seen].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? INK;
 }
 
+/** One over another, both of the same size. */
+function over(under: Picture | undefined, body: Picture | undefined): Picture | undefined {
+  if (!under || !body) return body;
+  const both = createPicture(body.width, body.height);
+  both.data.set(under.data);
+  for (let i = 0; i < both.data.length; i += 4)
+    if (body.data[i + 3] > 0) both.data.set(body.data.subarray(i, i + 4), i);
+  return both;
+}
+
 /** What the game shows of each entity while its pack is on its way: see `Outline`. */
 export function outline(clips: readonly DrawnClip[]): Record<string, Outline> {
   const outlines: Record<string, Outline> = {};
   for (const { name, loop, stays, impact, feet, layers } of clips) {
     const [entity, clip] = name.split('.');
     // What it goes on doing and its blows. Whatever only passes by is not missed.
-    const [first] = layers.body ?? [];
+    // Nor does the first frame matter if nothing is seen in it yet, as of whoever comes from below.
+    const first = layers.body
+      ?.map((frame, i) => over(layers.legs?.[i] ?? layers.legs?.[0], frame))
+      .find((frame) => boxOf(frame, feet));
     const body = loop || stays || impact !== null ? boxOf(first, feet) : undefined;
     if (!first || !body) continue;
     outlines[entity] ??= {

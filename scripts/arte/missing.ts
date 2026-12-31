@@ -18,6 +18,7 @@ import {
   beast,
   heart,
 } from '../../packages/client/src/entities/beast.ts';
+import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
 import { ENDINGS, cardOf } from '../../packages/client/src/entities/events.ts';
 import {
   BOON_CARDS,
@@ -100,6 +101,8 @@ export function looks(): Look[] {
     add(name, 'burning', ofName(burning.clip));
     add(name, 'death', ofAct(death));
   }
+  // Two enemies share that of the blow on the ground, and each has its own card.
+  add(ENEMIES[EnemyKind.NestQueen].name, 'lands', ofAct(queenSlam));
   for (const crop of Object.values(Crop)) {
     const { clips, waking, endings, pickup, given, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];

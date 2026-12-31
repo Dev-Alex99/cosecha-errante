@@ -274,7 +274,7 @@ async function approaches(): Promise<Map<string, number>> {
   }
 }
 
-const eachTime = (all: number[]): string => `cada vez: ${all.map((ms) => ms.toFixed(1)).join(' y ')}`;
+const eachTime = (all: readonly number[]): string => `cada vez: ${all.map((ms) => ms.toFixed(1)).join(' y ')}`;
 
 /** What it costs to draw each biome with the load of `estres`, and to go from each one to the next. */
 export async function measureBiomes(): Promise<{ renderer: string; stages: Stage[] }> {

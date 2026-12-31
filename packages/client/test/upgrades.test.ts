@@ -34,6 +34,8 @@ vi.mock('../src/sound/audio.ts', () => ({
 const { HardGrain, LongEmber, HeavyPulp, GoodHand, Patience, BigRation } = Upgrade;
 const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState => ({
   difficulty: Difficulty.Normal,
+  stretch: 0,
+  since: 1,
   biome: Biome.Forest,
   leader: 0,
   sap,
@@ -145,6 +147,8 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
   const run = (...players: [id: number, upgrades: number][]): void => {
     game.updateRun({
       difficulty: Difficulty.Normal,
+      stretch: 0,
+      since: 1,
       biome: Biome.Forest,
       leader: 0,
       sap: 5,

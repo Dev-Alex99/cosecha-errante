@@ -11,6 +11,8 @@ beforeEach(() => vi.stubGlobal('document', { hidden: false }));
 describe('lo que dice el servidor de la travesía', () => {
   const news = (sap: number) => ({
     difficulty: Difficulty.Normal,
+    stretch: 0,
+    since: 1,
     biome: Biome.Forest,
     leader: 0,
     sap,
@@ -121,6 +123,8 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
   const reach = (upgrades: Upgrades): { x: number; y: number }[] => {
     game.updateRun({
       difficulty: Difficulty.Normal,
+      stretch: 0,
+      since: 1,
       biome: Biome.Forest,
       leader: 0,
       sap: 0,

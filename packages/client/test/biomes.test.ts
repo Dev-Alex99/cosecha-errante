@@ -12,6 +12,8 @@ beforeEach(() => vi.stubGlobal('document', (tab = { hidden: false })));
 
 const run = (biome: BiomeId): RunState => ({
   difficulty: Difficulty.Normal,
+  stretch: biome === Biome.Forest ? 0 : 1,
+  since: 1,
   biome,
   leader: 0,
   sap: 0,

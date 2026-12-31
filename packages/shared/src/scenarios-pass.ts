@@ -1,10 +1,12 @@
 import { BEAST, DAY_TICKS, NIGHT_TICKS, Stage, sec } from './config.ts';
 import { QUEEN } from './content/index.ts';
 import { Leg } from './entities.ts';
+import type { World } from './world.ts';
 import {
   HORDE,
   atThePass,
   fillStore,
+  lastStretch,
   place,
   plantAll,
   plantFor,
@@ -14,7 +16,16 @@ import {
   type Scenario,
 } from './scenario-parts.ts';
 
-/** Those of where the journey ends. They are used by their name in `SCENARIOS`, as all the others. */
+/** A second before the dawn that ends a stretch, with enemies on all the shell and life of the beast to get back. */
+function beforeCrossing(w: World): void {
+  startWithBeds(w);
+  atThePass(w);
+  plantFor(w);
+  Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - sec(1), beastHp: BEAST.hp / 2 });
+  surround(w, 16, 0.55, 0.95, HORDE);
+}
+
+/** Those of where a stretch ends. They are used by their name in `SCENARIOS`, as all the others. */
 export const PASS_SCENARIOS = {
   /** By day, the last eight seconds of the way: the land changes, the beast arrives at the pass and stops. */
   llegada: {
@@ -22,7 +33,7 @@ export const PASS_SCENARIOS = {
     players: 1,
     setUp: (w) => {
       w.start();
-      Object.assign(w, { enemies: [], food: 70, day: 4, clock: sec(15), distance: BEAST.journey - 8 });
+      Object.assign(w, { enemies: [], food: 70, day: 3, clock: sec(15), distance: BEAST.journey - 8 });
       fillStore(w);
       plantAll(w, false);
       place(w, 0, 200, 40);
@@ -111,7 +122,7 @@ export const PASS_SCENARIOS = {
     },
   },
 
-  /** She has almost no life left, and has hidden all the times she could: whoever hits her wins the game. */
+  /** She has almost no life left, and has hidden all the times she could: whoever hits her opens the pass. */
   'reina-cae': {
     seed: 7,
     players: 1,
@@ -134,8 +145,14 @@ export const PASS_SCENARIOS = {
       atThePass(w);
       plantAll(w, false);
       Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - sec(1) });
+      lastStretch(w);
       surround(w, 16, 0.55, 0.95, HORDE);
       place(w, 0, 60, 30);
     },
   },
+
+  /** The same at the end of the first stretch: the pass opens, and beyond it there is another land. */
+  etapa: { seed: 7, players: 1, setUp: beforeCrossing },
+  /** With a full team. */
+  'etapa-4': { seed: 7, players: 4, setUp: beforeCrossing },
 } as const satisfies Record<string, Scenario>;

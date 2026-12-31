@@ -1,5 +1,6 @@
 import {
   atNightfall,
+  dayOfStretch,
   BARN,
   BEAST,
   Boon,
@@ -180,7 +181,7 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   const units = unitsAhead(w);
   const players = w.activePlayers();
   const food = (w.food + sum(feeds.map((food, i) => food * units[i]))) / (FORESEEN * hunger(players));
-  const life = nightBudget(w.day, players, w.difficulty) * LIFE_PER_COST * CROPS_SHARE;
+  const life = nightBudget(dayOfStretch(w), players, w.difficulty, w.stretch) * LIFE_PER_COST * CROPS_SHARE;
   const harm = sum(units.map((n, crop) => n * harms[crop])) / life;
   const lack = (have: number): number => Math.max(0.05, 1 - have / 2);
   // At night, those of the next day.

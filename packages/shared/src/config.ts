@@ -2,7 +2,7 @@
  * The numbers of the game as a whole; those of a crop or an enemy are in its own file, under content/. Times are in
  * ticks, except where it says otherwise.
  */
-import { Biome, Parasite, type BiomeId } from './content/ids.ts';
+import { Parasite, type BiomeId } from './content/ids.ts';
 
 export const TICK_RATE = 30;
 export const DT = 1 / TICK_RATE;
@@ -66,15 +66,21 @@ export const BEAST = {
   /** With haste it walks this much faster, also when it is well fed. More haste lasts longer, up to these ticks. */
   hasteSpeed: 1.25,
   hasteMax: sec(12),
-  journey: 430,
+  /** What it walks in each stretch of the journey, up to the pass. */
+  journey: 300,
+  /** Life it gets back when it goes over a pass and the journey goes on. */
+  rests: 80,
 } as const;
 
-/** Another biome for each day, drawn with the seed of the game. The first day is always in the forest. */
+/** A journey goes through one biome after another. Each stretch ends at a pass, with a last night of its own. */
+export const STRETCHES = 3;
+
+/** Another biome for each stretch, drawn with the seed of the game. The first one is always the forest. */
 export const DRAWN = 255;
-/** Where a game goes through: the same biome from the first day to the last, or `DRAWN`. */
+/** Where a game goes through: the same biome from the first stretch to the last, or `DRAWN`. */
 export type Route = BiomeId | typeof DRAWN;
-/** That of the games people play. With `DRAWN` they go through all the biomes. */
-export const ROUTE: Route = Biome.Forest;
+/** That of the games people play. */
+export const ROUTE: Route = DRAWN;
 
 export const DAY_TICKS = sec(60);
 export const NIGHT_TICKS = sec(45);
@@ -93,8 +99,21 @@ export const forTeam = (numbers: readonly number[], players: number): number => 
  * person gets the same enemies as somebody who plays alone.
  */
 export const NIGHT = {
-  base: 6,
-  perDay: 13,
+  /** For each day since the stretch started, also the first one. */
+  perDay: 19,
+  /** Times all that, for each difficulty and in each stretch of the journey, with 1, 2, 3 and 4 players. */
+  byStretch: [
+    [
+      [1, 1, 1, 1],
+      [1.4, 2, 2, 2],
+      [1.8, 4.5, 4, 4.5],
+    ],
+    [
+      [1, 1, 1, 1],
+      [1.25, 1.2, 1.3, 1.2],
+      [1.55, 1.35, 1.5, 1.4],
+    ],
+  ],
   byTeam: [
     [0.4, 0.8, 1.2, 1.6],
     [1, 4.1, 4.7, 5.8],
@@ -115,12 +134,17 @@ export const LAST_NIGHT = {
   /** With 1, 2, 3 and 4 players, for each difficulty: times what comes over the edge any other night like it. */
   planned: [
     [0.5, 0.5, 0.5, 0.5],
-    [1, 1, 0.42, 0.42],
+    [1, 1, 1, 1],
   ],
   /** The same for the first assault that was not planned. The second one is twice as big, the third, three times... */
   more: [
     [0.4, 0.6, 0.6, 0.6],
-    [0.25, 0.25, 0.105, 0.105],
+    [0.25, 0.25, 0.25, 0.25],
+  ],
+  /** Times both of those if a boss comes too, besides what it `takes`. */
+  besideBoss: [
+    [1, 1, 1, 1],
+    [1, 1, 0.42, 0.42],
   ],
   /**
    * The life of a boss, for each difficulty and with 1, 2, 3 and 4 players: times what its file says for each enemy whose
@@ -137,8 +161,8 @@ export const LAST_NIGHT = {
    */
   leftBeds: 0.35,
   justGone: 0.85,
-  /** Arriving late has a price: for each night after this one, all that comes over the edge grows by `late` times. */
-  expected: 4,
+  /** Arriving late has a price: for each night of the stretch after this one, all that comes over the edge grows by `late` times. */
+  expected: 3,
   late: 2.5,
   /**
    * `at`: tick at which the first enemy comes, if nobody has cleared the shell before. `part`: of all the planned.

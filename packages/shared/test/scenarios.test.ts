@@ -170,6 +170,20 @@ describe('escenarios', () => {
     },
   );
 
+  it.each(['etapa', 'etapa-4'] as const)(
+    'en %s se abre el paso con enemigos, y la bestia sigue por otro sitio',
+    (name) => {
+      const w = buildWorld(SCENARIOS[name]);
+      for (let i = 0; i <= TICK_RATE; i++) w.step();
+      expect(w).toMatchObject({ phase: Phase.Playing, stretch: 1, leg: Leg.Road, beastHp: BEAST.hp / 2 + BEAST.rests });
+      expect(w.biome).not.toBe(Biome.Forest);
+      const parasites = (): number => w.enemies.filter((e) => w.defOf(e).family === 'parasite').length;
+      expect(parasites()).toBeGreaterThan(5);
+      for (let i = 0; i < 3 * TICK_RATE; i++) w.step();
+      expect(parasites()).toBe(0);
+    },
+  );
+
   it('en ultimo-amanecer se gana enseguida, con enemigos a los que llega la luz', () => {
     const w = buildWorld(SCENARIOS['ultimo-amanecer']);
     for (let i = 0; i <= TICK_RATE; i++) w.step();
@@ -220,12 +234,12 @@ describe('escenarios', () => {
     expect(BEAST.hp - angry.beastHp).toBeCloseTo(30, -1);
   });
 
-  it('en reina-cae, una piedra gana la partida', () => {
+  it('en reina-cae, una piedra abre el paso', () => {
     const w = buildWorld(SCENARIOS['reina-cae']);
     const { x, y } = w.enemies[0];
     w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y, buttons: Btn.Fire, crop: 0 });
     for (let i = 0; i < TICK_RATE; i++) w.step();
-    expect([w.phase, w.enemies.some(({ kind }) => kind === EnemyKind.NestQueen)]).toEqual([Phase.Won, false]);
+    expect([w.stretch, w.enemies.some(({ kind }) => kind === EnemyKind.NestQueen)]).toEqual([1, false]);
   });
 
   it('en savia, una piedra basta para que haya una mejora que elegir', () => {
@@ -327,12 +341,12 @@ describe('escenarios', () => {
     for (const m of players) expect(Math.hypot(m.x, m.y)).toBeLessThan(80);
   });
 
-  it('en amanecer empieza el día 2 en otro bioma, con plantas a mitad de cada fase', () => {
+  it('en amanecer empieza el día 4 en otro bioma, con plantas a mitad de cada fase', () => {
     const w = buildWorld(SCENARIOS.amanecer);
-    expect([w.day, w.night, w.biome]).toEqual([1, true, Biome.Forest]);
+    expect([w.day, w.night, w.biome]).toEqual([3, true, Biome.Forest]);
     expect(w.room()).toBe(0);
     for (let i = 0; i < 15; i++) w.step();
-    expect([w.day, w.night, w.biome]).toEqual([2, false, Biome.Volcano]);
+    expect([w.day, w.night, w.biome]).toEqual([4, false, Biome.Volcano]);
     for (const stage of [Stage.Growing, Stage.Ripe])
       expect(w.plots.some((plot) => plot.stage === stage && plot.t > sec(2))).toBe(true);
   });

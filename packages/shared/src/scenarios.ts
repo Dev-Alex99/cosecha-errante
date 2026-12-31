@@ -13,6 +13,7 @@ import {
   sec,
 } from './config.ts';
 import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
+import { Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
 import {
@@ -280,14 +281,14 @@ export const SCENARIOS = {
     },
   },
 
-  /** Dawn breaks after half a second, and the beast is no longer in the forest: some plants are halfway through a stage. */
+  /** Half a second before the first pass opens, and beyond it there is the volcano: some plants are halfway through a stage. */
   amanecer: {
     seed: 7,
     players: 1,
     setUp: (w) => {
       w.start();
-      fallNight(w, 1, NIGHT_TICKS - sec(0.5));
-      w.route = Biome.Volcano;
+      fallNight(w, 3, NIGHT_TICKS - sec(0.5));
+      Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, route: Biome.Volcano });
       plantAll(w);
     },
   },

@@ -54,6 +54,7 @@ import { act, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
+import { isSunrise } from './systems/stretches.ts';
 import { stepSunrise } from './systems/sunrise.ts';
 import {
   anywhere,
@@ -76,13 +77,16 @@ export class World {
   tick = 0;
   phase: number = Phase.Lobby;
   day = 1;
+  /** Which part of the journey this is, from 0 to `STRETCHES` - 1, and the day on which it started. */
+  stretch = 0;
+  since = 1;
   night = false;
   clock = 0;
   /** Ticks that the last night has gone on after the length of any other, because its boss still stands. */
   overtime = 0;
   difficulty: Difficulty = Difficulty.Normal;
   route: Route = ROUTE;
-  /** Where the beast walks today. */
+  /** Where the beast walks in this stretch. */
   biome: BiomeId = Biome.Forest;
   beastHp: number = BEAST.hp;
   food: number = BEAST.foodStart;
@@ -204,7 +208,7 @@ export class World {
   start(): void {
     if (this.phase !== Phase.Lobby) return;
     this.phase = Phase.Playing;
-    this.biome = biomeOn(this.route, this.seed, this.day);
+    this.biome = biomeOn(this.route, this.seed, this.stretch);
     layNests(this, this.wave);
   }
 
@@ -232,7 +236,7 @@ export class World {
     this.tick++;
     stepPlayers(this);
     stepProjectiles(this);
-    if (this.phase === Phase.Won) stepSunrise(this);
+    if (this.phase === Phase.Won || isSunrise(this)) stepSunrise(this);
     if (this.phase !== Phase.Playing) return;
     stepClock(this, this.wave);
     if (this.phase !== Phase.Playing) return;

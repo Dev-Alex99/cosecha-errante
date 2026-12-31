@@ -12,13 +12,13 @@ import {
   sec,
   type Difficulty,
 } from '../config.ts';
-import { BOSSES, ENEMIES, Nest, PARASITES, type EnemyDef, type EnemyKind } from '../content/index.ts';
+import { BIOMES, BOSSES, ENEMIES, Nest, PARASITES, type EnemyDef, type EnemyKind } from '../content/index.ts';
 import { Ev, Leg, Phase, type Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
-import { biomeOn } from './biomes.ts';
 import { hypot } from '../hypot.ts';
 import { offerBoons } from './boons.ts';
+import { crossPass, dayOfStretch, isLastStretch } from './stretches.ts';
 
 export type Point = Record<'x' | 'y', number>;
 
@@ -62,17 +62,17 @@ export function stepClock(w: World, wave: Wave): void {
     if (w.leg === Leg.Road) w.emit(Ev.Night, 0, 0, w.day);
     else {
       w.leg = Leg.LastNight;
+      wave.assault = null;
       wave.budget *= lastNight(w, LAST_NIGHT.planned);
       for (const { kind } of bossesOf(w)) comeIn(w, kind, true);
     }
-  } else if (w.leg === Leg.LastNight) {
+  } else if (w.leg === Leg.LastNight && isLastStretch(w)) {
     w.phase = Phase.Won;
     // Those who have just died are already told: the light finds only the rest.
     w.enemies = w.enemies.filter(({ hp }) => hp > 0);
   } else {
+    if (w.leg === Leg.LastNight) crossPass(w);
     w.day++;
-    // At the pass it no longer walks: the last days dawn where it stopped.
-    if (w.leg === Leg.Road) w.biome = biomeOn(w.route, w.seed, w.day);
     layNests(w, wave);
     w.compost = w.shell().compost;
     offerBoons(w);
@@ -213,7 +213,7 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   if (def.family === 'nest') return def.hp;
   if (def.family === 'boss') {
     const night = (players: number): number =>
-      nightBudget(w.day, players, w.difficulty) * forTeam(LAST_NIGHT.toughness[w.difficulty], players);
+      budgetFor(w, players) * forTeam(LAST_NIGHT.toughness[w.difficulty], players);
     const here = night(w.activePlayers()),
       beds = PLOTS_OPEN.indexOf(w.plots.length - w.shell().beds * BED_PLOTS) + 1;
     // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.
@@ -224,27 +224,35 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   return def.hp * (1 + 0.15 * Math.max(0, teamOf(w, wave) - 1));
 }
 
-/** Those that come the last night of this journey. The only place that says which: all there are, for now. */
-const bossesOf = (_w: World): typeof BOSSES => BOSSES;
+/** Those that come the last night of this stretch. The only place that says which. */
+const bossesOf = ({ biome }: World): typeof BOSSES => BOSSES.filter(({ kind }) => kind === BIOMES[biome].boss);
 
 /** What comes over the edge the last night, times that of any other night like it. */
 export const lastNight = (w: World, byTeam: readonly (readonly number[])[]): number =>
-  bossesOf(w).reduce((rest, { def }) => rest - def.takes, 1) *
+  bossesOf(w).reduce(
+    (rest, { def }) => rest * (1 - def.takes) * forTeam(LAST_NIGHT.besideBoss[w.difficulty], w.activePlayers()),
+    1,
+  ) *
   forTeam(byTeam[w.difficulty], w.activePlayers()) *
-  (1 + LAST_NIGHT.late * Math.max(0, w.day - LAST_NIGHT.expected));
+  (1 + LAST_NIGHT.late * Math.max(0, dayOfStretch(w) - LAST_NIGHT.expected));
 
 /** Players there have been this day, on average: until now, or the whole day once it is night. */
 const workers = (w: World, { worked }: Wave): number => worked / (w.night ? DAY_TICKS : Math.max(1, w.clock));
 
 /** All the enemies of this night, in nests or not. By day, as if nobody came or went until it is over. */
 export function tonight(w: World, wave: Wave): number {
-  const night = (players: number): number => nightBudget(w.day, players, w.difficulty);
+  const night = (players: number): number => budgetFor(w, players);
   const here = night(w.activePlayers());
   if (!w.night) return here;
   return here + NIGHT.forTheGone * Math.max(0, night(workers(w, wave)) - here);
 }
 
-/** Presupuesto de enemigos de cada noche. */
-export function nightBudget(day: number, players: number, difficulty: Difficulty): number {
-  return (NIGHT.base + day * NIGHT.perDay) * forTeam(NIGHT.byTeam[difficulty], players);
+/** Presupuesto de enemigos de cada noche. The day is that of its stretch, and `stretch` starts from 0. */
+export function nightBudget(day: number, players: number, difficulty: Difficulty, stretch = 0): number {
+  const { perDay, byStretch, byTeam } = NIGHT;
+  const team = forTeam(byTeam[difficulty], players) * forTeam(byStretch[difficulty][stretch], players);
+  return day * perDay * team;
 }
+
+/** That of this day for that many players. */
+const budgetFor = (w: World, players: number): number => nightBudget(dayOfStretch(w), players, w.difficulty, w.stretch);

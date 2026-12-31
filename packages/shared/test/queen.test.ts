@@ -62,7 +62,7 @@ describe('la Reina llega al caer la última noche', () => {
         const { maxHp, hp, state } = queenOf(w);
         const tough = LAST_NIGHT.toughness[difficulty][players - 1];
         // The day lasts a tick more than what is told here.
-        expect(maxHp / (DEF.hp * DEF.takes * nightBudget(4, players, difficulty) * tough)).toBeCloseTo(1, 2);
+        expect(maxHp / (DEF.hp * DEF.takes * nightBudget(3, players, difficulty) * tough)).toBeCloseTo(1, 2);
         expect([hp, state]).toEqual([maxHp, 'climb']);
       }
   });
@@ -302,7 +302,7 @@ describe('su final', () => {
     expect(queen).toMatchObject({ hp: QUEEN.hides[0] * queen.maxHp, burn: 0 });
   });
 
-  it('cuando cae amanece y se gana, a cualquier hora; mientras vive, no', () => {
+  it('cuando cae amanece y se abre el paso, a cualquier hora; mientras vive, no', () => {
     for (const clock of [sec(12), NIGHT_TICKS]) {
       const { w, queen } = facing(40, -60);
       w.clock = clock;
@@ -313,7 +313,7 @@ describe('su final', () => {
       const told = w.events.filter(({ type }) => type === Ev.Kill);
       live(w);
       live(w);
-      expect(w).toMatchObject({ phase: Phase.Won, night: false });
+      expect(w).toMatchObject({ stretch: 1, night: false, phase: Phase.Playing });
       expect(told).toHaveLength(1);
       // The light does not find her again.
       for (let i = 0; i < sec(4); i++) {

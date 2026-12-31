@@ -10,7 +10,10 @@ import type { World } from './world.ts';
  */
 export interface RunState {
   difficulty: Difficulty;
-  /** Where the beast walks today: its rule is another one in each place. */
+  /** Which part of the journey this is, from 0, and the day on which it started. */
+  stretch: number;
+  since: number;
+  /** Where the beast walks in it: its rule is another one in each place. */
   biome: BiomeId;
   /** The player who can change the difficulty while nobody plays. */
   leader: number;
@@ -38,6 +41,8 @@ export function runState(w: World, leader: number): RunState {
   const ended = w.phase === Phase.Won || w.phase === Phase.Lost;
   return {
     difficulty: w.difficulty,
+    stretch: w.stretch,
+    since: w.since,
     biome: w.biome,
     leader,
     sap: w.sap,

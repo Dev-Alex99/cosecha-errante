@@ -114,8 +114,8 @@ function compareAll(games: Game[], base: Version, here: Version, commit: string,
   return gone.size === 0;
 }
 
-const nameOf = ({ players, seed, style, restarted, route }: Version['GAMES'][number]): string =>
-  `${style}, ${players === 1 ? '1 jugador' : `${players} jugadores`}, semilla ${seed}${restarted ? ', tras reiniciar' : ''}${route === undefined ? '' : ', por otros biomas'}`;
+const nameOf = ({ players, seed, style, restarted }: Version['GAMES'][number]): string =>
+  `${style}, ${players === 1 ? '1 jugador' : `${players} jugadores`}, semilla ${seed}${restarted ? ', tras reiniciar' : ''}`;
 
 async function run(argv: string[], lab: Lab, say: Say): Promise<boolean> {
   const { values, positionals } = parseArgs({

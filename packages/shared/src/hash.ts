@@ -123,6 +123,8 @@ const world = record<World>({
   tick: number,
   phase: number,
   day: number,
+  stretch: number,
+  since: number,
   night: number,
   clock: number,
   overtime: number,

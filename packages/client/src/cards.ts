@@ -3,7 +3,7 @@ import { PLAYER_COLORS } from './art/drawings.ts';
 import type { BiomeId } from '@ce/shared';
 import type { Bloom } from './growth/bloom.ts';
 import type { Living } from './growth/living.ts';
-import { printed, type Peoples } from './growth/print.ts';
+import { printed, type Backdrop, type Peoples } from './growth/print.ts';
 import { $, mark } from './page.ts';
 import type { Icons } from './icons.ts';
 import { KEYS, isKey } from './input.ts';
@@ -35,7 +35,7 @@ export interface Card<Id> {
   /** Whoever has asked for it, if it is something to agree on. Then choosing it does not give it yet. */
   votes?: readonly number[];
   /** The land that comes up behind it, with whoever waits there. */
-  land?: BiomeId;
+  land?: { id: BiomeId; behind: Backdrop };
 }
 
 /** What there is to choose from about one thing. */
@@ -190,7 +190,7 @@ export class Cards<Id> {
     const peoples = this.parts.peoples();
     for (const { el } of this.lands) el.remove();
     this.lands = cards.flatMap(({ land }, i) => {
-      const picture = land === undefined || !peoples ? undefined : printed(land, peoples);
+      const picture = land === undefined || !peoples ? undefined : printed(land.id, land.behind, peoples);
       if (!picture) return [];
       picture.el.classList.add('land');
       this.buttons[i].append(picture.el);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cards, type Card, type Hand } from '../src/cards.ts';
 import { Biome } from '@ce/shared';
 import { Bloom } from '../src/growth/bloom.ts';
+import { ROAD_CARDS } from '../src/entities/gifts.ts';
 import { peopled } from '../src/growth/journey.ts';
 import type { Icons } from '../src/icons.ts';
 
@@ -185,7 +186,7 @@ it('si las flores llegan con las cartas abiertas, salen en ese momento, y hasta 
 
 it('detrás de cada tierra sale su paisaje, que se va al pasar a otras cartas, y sin él se elige igual', () => {
   const roads = hand(
-    [Biome.Volcano, Biome.Ice].map((land) => ({ ...card(land), land })),
+    [Biome.Volcano, Biome.Ice].map((id) => ({ ...card(id), land: { id, behind: ROAD_CARDS[id] } })),
     'road',
   );
   const landsIn = (): Fake[] =>

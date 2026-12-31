@@ -255,10 +255,9 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     expect(world.tick).toBeGreaterThan(tick);
     await page.evaluate(stopFlights);
     const third = me.offer[2];
-    for (let i = 0; i < 4; i++) await keyboard.down('Digit3');
-    await keyboard.up('Digit3');
-    // Nor pressed again in a hurry.
-    await keyboard.press('Digit3');
+    // Nor pressed again in a hurry: all at once, because on a busy machine the answer to each key takes longer than that.
+    const held = Array.from({ length: 4 }, () => keyboard.down('Digit3'));
+    await Promise.all([...held, keyboard.up('Digit3'), keyboard.down('Digit3'), keyboard.up('Digit3')]);
     const first = { ...closed, says: 'Q · Elige una mejora', taken: [UPGRADES[third].name] };
     await expect.poll(read).toEqual(first);
     expect(me.upgrades).toEqual([third]);

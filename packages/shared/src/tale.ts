@@ -36,8 +36,7 @@ export interface DayTale {
 }
 
 /** What each player has done since they sat down: whoever takes the seat of another one starts from nothing. */
-export const DEEDS = ['raised', 'saved', 'fed', 'given', 'shot', 'watered', 'harvested', 'planted'] as const;
-export type DeedName = (typeof DEEDS)[number];
+export type DeedName = 'raised' | 'saved' | 'fed' | 'given' | 'shot' | 'watered' | 'harvested' | 'planted';
 export type Deeds = Record<DeedName, number>;
 
 export interface Tale {
@@ -86,14 +85,16 @@ export interface Mention {
 export function mentionsOf({ players }: Pick<Tale, 'players'>): Mention[] {
   if (players.length < 2) return [];
   const total = (deed: DeedName): number => players.reduce((sum, { deeds }) => sum + deeds[deed], 0);
-  const totals = DEEDS.map(total);
+  // As they come: a list of them here would be one more file for the page, shared with whoever counts.
+  const all = Object.keys(players[0].deeds) as DeedName[];
+  const totals = all.map(total);
   let best: { worth: number; given: number[] } = { worth: -1, given: [] };
   const share = (i: number, taken: number[], worth: number): void => {
     if (i === players.length) {
       if (worth > best.worth) best = { worth, given: taken };
       return;
     }
-    DEEDS.forEach((deed, d) => {
+    all.forEach((deed, d) => {
       const times = players[i].deeds[deed];
       if (times > 0 && !taken.includes(d)) share(i + 1, [...taken, d], worth + times / totals[d]);
     });
@@ -102,7 +103,7 @@ export function mentionsOf({ players }: Pick<Tale, 'players'>): Mention[] {
   };
   share(0, [], players.length);
   return players.map(({ id, deeds }, i) => {
-    const deed = DEEDS[best.given[i]] ?? null;
+    const deed = all[best.given[i]] ?? null;
     return { id, deed, times: deed ? deeds[deed] : 0 };
   });
 }

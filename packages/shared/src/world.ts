@@ -438,7 +438,7 @@ export class World {
     this.emit(Ev.Kill, e.x, e.y, e.kind);
     const killer = this.players.get(e.lastHitBy);
     if (killer) killer.kills++;
-    this.pages.killed(this, e.kind);
+    this.chronicle().killed(this, e.kind);
     leaves(this, this.wave, e);
   }
 

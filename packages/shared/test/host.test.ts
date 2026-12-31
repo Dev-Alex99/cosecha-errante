@@ -149,7 +149,6 @@ describe('the state of the run', () => {
     vote: null,
     road: null,
     ready: false,
-    kills: null,
   });
 
   /** What each player is told of the run with the next snapshot. */
@@ -196,7 +195,7 @@ describe('the state of the run', () => {
     expect(told(host)).toEqual([run, null]);
   });
 
-  it('tells how many each one killed when the game ends, and not with each one', () => {
+  it('says nothing with each enemy that falls, neither before the game ends nor after', () => {
     const host = new GameHost(2, () => 3);
     host.join();
     host.join();
@@ -206,14 +205,12 @@ describe('the state of the run', () => {
     for (const phase of [Phase.Won, Phase.Lost]) {
       world.phase = Phase.Playing;
       told(host);
-      world.players.get(1)!.kills = 70_000 + phase;
+      world.players.get(1)!.kills++;
       expect(told(host)).toEqual([null, null]);
       world.phase = phase;
-      const ended = [
-        { ...player(0), kills: 0 },
-        { ...player(1), kills: 70_000 + phase },
-      ];
+      const ended = [player(0), player(1)];
       expect(told(host)).toEqual([ended, ended]);
+      world.players.get(1)!.kills++;
       expect(told(host)).toEqual([null, null]);
     }
   });

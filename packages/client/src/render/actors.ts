@@ -18,6 +18,9 @@ export interface Actor {
   /** How much it cries, and when it threw off the last ones, in seconds: see weeping.ts. */
   weeps: Weeps;
   shookAt: number;
+  /** The seconds that its steps are behind, and until when they have been counted. */
+  lag: number;
+  pacedAt: number;
   bar: Sprite;
   /** Behind the bar of a boss, once it has been needed: what is missing has to be seen too. */
   frame: Sprite | null;
@@ -70,6 +73,8 @@ export class Actors {
         tears: null,
         weeps: Weeps.No,
         shookAt: -Infinity,
+        lag: 0,
+        pacedAt: this.scene.time,
         frame: null,
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),

@@ -3,6 +3,7 @@ import { PLAYER_COLORS } from './art/drawings.ts';
 import type { BiomeId } from '@ce/shared';
 import type { Bloom } from './growth/bloom.ts';
 import type { Living } from './growth/living.ts';
+import { printed, type Peoples } from './growth/print.ts';
 import { $, mark } from './page.ts';
 import type { Icons } from './icons.ts';
 import { KEYS, isKey } from './input.ts';
@@ -54,8 +55,8 @@ interface Parts<Id> {
   onTake: (id: Id) => void;
   /** It has just appeared, or it is gone. */
   onChange: () => void;
-  /** The picture of that land. Nothing until its part of the code arrives. */
-  landOf: (land: BiomeId) => Living | undefined;
+  /** Who paints what there is in each land. Nobody until the map arrives. */
+  peoples: () => Peoples | undefined;
   /** The name of whoever has asked for one. */
   nameOf: (id: number) => string;
 }
@@ -186,9 +187,10 @@ export class Cards<Id> {
 
   /** Each land behind its card. */
   private raise({ cards }: Hand<Id>): void {
+    const peoples = this.parts.peoples();
     for (const { el } of this.lands) el.remove();
     this.lands = cards.flatMap(({ land }, i) => {
-      const picture = land === undefined ? undefined : this.parts.landOf(land);
+      const picture = land === undefined || !peoples ? undefined : printed(land, peoples);
       if (!picture) return [];
       picture.el.classList.add('land');
       this.buttons[i].append(picture.el);

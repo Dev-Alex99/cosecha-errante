@@ -64,7 +64,7 @@ it('dice que no se ha guardado cada vez que pasa, y nada a quien ya no juega', (
   village.hear({ code: CODE, kept: false });
   vi.advanceTimersByTime(60_000);
   // Only the last one waits.
-  expect(said).toEqual([expect.stringContaining('no se ha podido guardar')]);
+  expect(said).toEqual([expect.stringContaining('El juego lo sigue intentando.')]);
   hud.free = false;
   village.hear({ code: CODE, kept: false });
   vi.advanceTimersByTime(SAY_AFTER_MS);
@@ -142,6 +142,8 @@ it('la pausa no promete lo que no se ha podido guardar', () => {
   const alone = playing();
   alone.knows.alone = true;
   alone.village.hear({ code: '', kept: true });
+  vi.advanceTimersByTime(60_000);
+  expect(alone.said.splice(0)).toEqual([expect.stringContaining('se guarda en este navegador')]);
   expect([alone.village.wayBack, alone.village.ifYouGo]).toEqual(['', expect.stringContaining('otro día sigues')]);
   alone.village.hear({ code: '', kept: false });
   expect([alone.village.wayBack, alone.village.ifYouGo]).toEqual(['', expect.stringContaining('puedes perderla')]);

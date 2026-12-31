@@ -1,5 +1,5 @@
 import { BEAST, DAY_TICKS, DT, NIGHT_TICKS, STRETCHES, TICK_RATE, forTeam } from './config.ts';
-import { Leg } from './entities.ts';
+import { Leg, Phase } from './entities.ts';
 import type { World } from './world.ts';
 
 // Where the beast is in its journey, and where it will be, asked on the server and in the client.
@@ -12,6 +12,9 @@ export const dayOfStretch = ({ day, since }: Pick<World, 'day' | 'since'>): numb
 
 /** Whether it is the day of the village, also while the beast is on its way there. */
 export const isStop = ({ leg }: Pick<World, 'leg'>): boolean => leg === Leg.Descent || leg === Leg.Village;
+
+/** Won or lost: only another journey goes on from here. */
+export const isOver = ({ phase }: Pick<World, 'phase'>): boolean => phase === Phase.Won || phase === Phase.Lost;
 
 /** Food per second. */
 export const hunger = (players: number): number => forTeam(BEAST.foodPerSec, players);

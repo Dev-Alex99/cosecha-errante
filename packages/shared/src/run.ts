@@ -1,6 +1,6 @@
 import { STRETCHES, type Difficulty } from './config.ts';
 import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
-import { Phase } from './entities.ts';
+import { isOver } from './journey.ts';
 import { biomeOn } from './systems/biomes.ts';
 import { biomeAhead } from './systems/stretches.ts';
 import type { Village } from './village.ts';
@@ -54,7 +54,7 @@ export interface RunState {
 }
 
 export function runState(w: World, leader: number): RunState {
-  const ended = w.phase === Phase.Won || w.phase === Phase.Lost;
+  const ended = isOver(w);
   return {
     difficulty: w.difficulty,
     stretch: w.stretch,

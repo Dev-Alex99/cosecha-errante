@@ -1,5 +1,5 @@
 import { MAX_PLAYERS } from './config.ts';
-import { Phase } from './entities.ts';
+import { isOver } from './journey.ts';
 import type { Saved } from './saved.ts';
 import type { PlayerInput } from './movement.ts';
 import type { GameCommand } from './protocol.ts';
@@ -50,8 +50,9 @@ export class GameHost {
     this.snapshotEvery = snapshotEvery;
     this.newSeed = newSeed;
     this.world = this.newWorld(saved?.journey?.seed ?? newSeed(), 0);
-    if (saved) this.world.setVillage(saved.village);
-    if (saved?.journey) this.world.setJourney(saved.journey);
+    if (!saved) return;
+    this.world.setVillage(saved.village);
+    if (saved.journey) this.world.setJourney(saved.journey);
   }
 
   /** The one of a game that starts, at that tick. */
@@ -109,7 +110,7 @@ export class GameHost {
         this.world.start();
         break;
       case 'restart':
-        if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) break;
+        if (!isOver(this.world)) break;
         this.renew();
         this.world.start();
         break;

@@ -1,10 +1,9 @@
 import { TICK_RATE } from './config.ts';
 import { Leg, Phase } from './entities.ts';
-import { isStop } from './journey.ts';
+import { isOver, isStop } from './journey.ts';
 import { savedOf, type Saved } from './saved.ts';
 import type { World } from './world.ts';
 
-const isOver = ({ phase }: World): boolean => phase === Phase.Won || phase === Phase.Lost;
 const levelsOf = ({ village }: World): number =>
   Object.values(village.works).reduce((sum, { level }) => sum + level, 0);
 
@@ -15,32 +14,35 @@ const levelsOf = ({ village }: World): number =>
  */
 export class Keeper {
   private world: World | null = null;
-  private leg: Leg = Leg.Road;
-  private levels = 0;
-  private wasOver = false;
+  /** After the last tick. */
+  private was = { leg: Leg.Road as Leg, levels: 0, over: false };
   /** How everything was not long ago: once the beast has left, it is late to look. */
   private last: Saved | null = null;
 
   /** After each tick. Null if there is nothing new to write. */
   after(w: World): Saved | null {
-    const now = { leg: w.leg, levels: levelsOf(w), wasOver: isOver(w) };
-    if (w !== this.world) Object.assign(this, now, { world: w, last: null });
-    const { leg, levels, wasOver } = this;
-    Object.assign(this, now);
-    if (this.wasOver) return wasOver ? null : savedOf(w);
+    const now = { leg: w.leg, levels: levelsOf(w), over: isOver(w) };
+    if (w !== this.world) {
+      this.world = w;
+      this.was = now;
+      this.last = null;
+    }
+    const { was, last } = this;
+    this.was = now;
+    if (now.over) return was.over ? null : savedOf(w);
     if (w.phase !== Phase.Playing) return null;
     if (!isStop(w)) {
-      const { last } = this;
       this.last = null;
       return last;
     }
-    const isNews = (leg !== Leg.Village && w.leg === Leg.Village) || this.levels > levels;
-    if (isNews || !this.last || w.tick % TICK_RATE === 0) this.last = savedOf(w);
+    const isNews = (was.leg !== Leg.Village && now.leg === Leg.Village) || now.levels > was.levels;
+    if (isNews || !last || w.tick % TICK_RATE === 0) this.last = savedOf(w);
     return isNews ? this.last : null;
   }
 
   /** Everybody has gone. Null if that loses nothing that could be written. */
   atTheEnd(w: World): Saved | null {
-    return w.phase === Phase.Playing && isStop(w) ? savedOf(w) : null;
+    const saved = savedOf(w);
+    return saved.journey && saved;
   }
 }

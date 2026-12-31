@@ -2,6 +2,7 @@ import { RAMPS, colour } from '../art/palette.ts';
 import type { Act } from './card.ts';
 
 // What is seen and heard at the village of what players do there. What stands in it is in entities/buildings.ts.
+// The sounds are borrowed: those of its own are still to be made (issue #164).
 
 const GOLD = [colour(RAMPS.straw[3]), colour(RAMPS.straw[4]), colour(RAMPS.fire[2])] as const;
 const DUST = colour(RAMPS.soil[4]);
@@ -13,7 +14,7 @@ export const relicGiven: Act = {
     fx.flash(x, y, { radius: 70, color: 0xffe2a6, night: 0.8, halo: 0.4, up: 8, seconds: 0.6 });
   },
   clip: null,
-  sound: 'missing',
+  sound: 'upgrade',
 };
 
 /** One more level is finished. */
@@ -25,5 +26,5 @@ export const BUILT: Act = {
     fx.flash(x, y, { radius: 130, color: 0xffe2a6, night: 1, halo: 0.6, up: 20, seconds: 0.8 });
   },
   clip: null,
-  sound: 'missing',
+  sound: 'boonBuild',
 };

@@ -35,12 +35,12 @@ import { DAWN_LASTS, WON_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
 import { Reserve } from './reserve.ts';
 import { stillAsked } from './upgrades.ts';
-import { forgetVillage } from './villages.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
   full: 'La sala ya tiene 4 jugadores.',
   'not-found': 'No existe ninguna sala con ese código.',
-  'no-village': 'No hay ningún pueblo con ese código. Si nadie lo visita en un año, se pierde.',
+  'no-village': 'Ese pueblo no está en el servidor. Revisa el código. Si nadie lo abre en un año, se borra.',
+  'villages-away': 'El servidor no puede abrir ahora los pueblos guardados. No se ha borrado nada: prueba más tarde.',
   'strange-village': 'Ese pueblo no se puede abrir ahora, pero no se ha borrado. Prueba más tarde.',
   busy: 'El servidor está lleno. Prueba en unos minutos.',
   'bad-request': 'El servidor no entendió la petición.',
@@ -80,7 +80,8 @@ export function openSession(menu: Menu) {
   view.below = hud.below;
   const lobby = $<HTMLDialogElement>('#lobby'),
     pause = $<HTMLDialogElement>('#pause'),
-    volume = $<HTMLDialogElement>('#volume');
+    volume = $<HTMLDialogElement>('#volume'),
+    sure = $<HTMLDialogElement>('#sure');
 
   let game: Game | null = null;
   let current: Link | null = null;
@@ -94,11 +95,10 @@ export function openSession(menu: Menu) {
   /** Whether there is a newer version of the game and the player has not been told while playing. */
   let untold = false;
   let me = -1,
-    code = '';
-  /** The code with which this player asked to come in. */
-  let sought = '';
+    code = '',
+    token = '';
   const village = new OurVillage(
-    () => ({ run, me, latest: game?.latest, playing }),
+    () => ({ run, me, token, alone: code === '', latest: game?.latest, playing }),
     (text, seconds) => hud.advise(text, seconds),
   );
 
@@ -114,6 +114,7 @@ export function openSession(menu: Menu) {
     attend();
     if (phase === Phase.Playing) {
       askAgain();
+      sure.close();
       if (lobby.open) mark('close', lobby);
       lobby.close();
       return;
@@ -269,7 +270,7 @@ export function openSession(menu: Menu) {
     };
     link.onMessage = (m: ServerMessage) => {
       if (m.t === 'welcome') {
-        me = m.id;
+        ({ id: me, token } = m);
         code = m.code;
         game = next;
         next.welcome(m.id, m.snapshotEvery);
@@ -297,7 +298,6 @@ export function openSession(menu: Menu) {
         if (next.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
       } else if (m.t === 'village') village.hear(m);
       else {
-        if (m.reason === 'no-village') forgetVillage(sought);
         const lostSeat = m.reason === 'not-found' && (returning || game);
         // A newer server may give a reason this version does not know, and then reloading is the answer.
         const text = lostSeat ? SEAT_IS_GONE : (ERRORS[m.reason] ?? ERRORS.outdated);
@@ -312,7 +312,15 @@ export function openSession(menu: Menu) {
       else fail('No se pudo conectar con el servidor. Revisa tu red y prueba otra vez.');
     };
     $('#go').onclick = () => link.send({ t: next.latest?.phase === Phase.Lobby ? 'start' : 'restart' });
-    $('#anew').onclick = () => link.send({ t: 'anew' });
+    $('#anew').onclick = () => {
+      $('#sureText').textContent = village.otherJourney;
+      sure.showModal();
+      mark('open', sure);
+    };
+    $('#sureGo').onclick = () => {
+      sure.close();
+      link.send({ t: 'anew' });
+    };
     open();
   }
 
@@ -473,7 +481,6 @@ export function openSession(menu: Menu) {
         village.note();
         link.disconnect();
       });
-      sought = first.t === 'join' ? first.code : '';
       connect(link, () => link.open(first), first.t === 'resume');
     },
     /** Without a server. */

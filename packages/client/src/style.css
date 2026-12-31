@@ -181,15 +181,26 @@ label input {
 #villages:empty {
   display: none;
 }
+#villages > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+}
 #villages button {
   display: grid;
   gap: 0.1rem;
   padding: 0.4em 0.9em;
   text-align: left;
 }
+#villages .away {
+  align-content: center;
+  font-size: 0.85em;
+  color: var(--dim);
+}
 #villages b {
   font-weight: 400;
   letter-spacing: 0.12em;
+  white-space: nowrap;
 }
 #villages small {
   font-size: 0.85em;
@@ -314,7 +325,8 @@ dialog p {
 #pause {
   width: min(24rem, 92vw);
 }
-#pause form {
+#pause form,
+#sure form {
   width: 100%;
 }
 #credits p {
@@ -1295,6 +1307,27 @@ input[type='range'] {
 @media (max-height: 560px) {
   #menu:has(#villages > *) .lead {
     display: none;
+  }
+}
+/* All of them over the edge of the window: nothing else says that there is something under it. */
+@media (max-height: 480px) {
+  #menu:has(#villages > *) {
+    align-content: start;
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+  }
+  #menu:has(#villages > *) h1 {
+    font-size: 2.2rem;
+  }
+  #villages {
+    gap: 0.3rem;
+  }
+  #villages button {
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: baseline;
+    gap: 0.8em;
+    padding: 0.2em 0.6em;
   }
 }
 @media (max-width: 760px) {

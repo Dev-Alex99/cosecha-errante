@@ -6,6 +6,7 @@ import {
   Crop,
   Difficulty,
   EnemyKind,
+  Leg,
   RUINS,
   Upgrade,
   computeShell,
@@ -13,6 +14,7 @@ import {
   type RunState,
 } from '@ce/shared';
 import { SETS_OFF, biomeNews } from '../src/alerts.ts';
+import { RESTS_NEWS } from '../src/entities/pass.ts';
 import { RunNews } from '../src/run-news.ts';
 import { table } from './table.ts';
 
@@ -79,7 +81,7 @@ describe('lo que dice el servidor de la travesía', () => {
   });
 
   it('que empieza el viaje se dice a quien está al principio, y no a quien entra más tarde', () => {
-    const start = { tick: 0, day: 1, night: false, clock: 0 };
+    const start = { tick: 0, day: 1, night: false, clock: 0, leg: Leg.Road as Leg };
     const says = (more: Partial<typeof start>, biome: BiomeId = Biome.Forest) => {
       const one = new RunNews();
       one.begin({ ...start, ...more });
@@ -91,6 +93,19 @@ describe('lo que dice el servidor de la travesía', () => {
     for (const later of [{ clock: 0.1 }, { night: true }, { day: 2 }]) expect(says(later)).toBeNull();
     expect(says({}, Biome.Volcano)).toEqual(biomeNews(Biome.Volcano, 0));
     expect(says({ day: 2 }, Biome.Volcano)).toEqual(biomeNews(Biome.Volcano, 0));
+  });
+
+  it('a quien entra con la bestia en el pueblo se le dice una vez, y después, la tierra a la que va', () => {
+    const one = new RunNews();
+    one.begin({ tick: 0, day: 4, night: false, clock: 0.3, leg: Leg.Village });
+    expect([one.headline(0, true), one.headline(60, true)]).toEqual([RESTS_NEWS, null]);
+    // The map comes out after it.
+    expect(RESTS_NEWS[3]).toBe(true);
+    one.stretch = 1;
+    expect(one.headline(60, false)).toEqual(biomeNews(Biome.Forest, 1));
+    // Whoever comes in on the way down is told when the beast lies there, as everybody.
+    one.begin({ tick: 0, day: 4, night: false, clock: 0, leg: Leg.Descent });
+    expect(one.headline(0, true)).toBeNull();
   });
 
   it('no espera a nada con la pestaña oculta, ni a la partida anterior si empieza otra', () => {

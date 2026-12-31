@@ -32,14 +32,14 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '22 6f6f59729f85';
+const EXPECTED = '22 c100563c84df';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
 /** One message of each kind: a new one, or a new field, does not compile until it is here. */
 const FROM_CLIENT: ByName<ClientMessage> = {
   create: { t: 'create', name: 'Ana' },
-  join: { t: 'join', name: 'Ana', code: 'ABCD', seat: 1 },
+  join: { t: 'join', name: 'Ana', code: 'ABCD', seat: 1, token: 'f00d' },
   resume: { t: 'resume', code: 'ABCD', token: 'f00d' },
   start: { t: 'start' },
   restart: { t: 'restart' },

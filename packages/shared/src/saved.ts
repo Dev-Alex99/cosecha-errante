@@ -91,15 +91,12 @@ export function journeyOf(w: World): Journey | null {
 /** What there is after this moment for whoever comes back. */
 export const savedOf = (w: World): Saved => ({ v: 1, village: w.village, journey: journeyOf(w) });
 
-/** Everything of the journey but its players, in a world that has its seed and has not started. */
+/** Everything of the journey but its players, in a world that has its seed and has not started. It is the world's from then on. */
 export function resume(w: World, journey: Journey): void {
   Object.assign(w, {
     ...journey,
     leg: Leg.Village,
     biome: VALLEY,
-    choice: [...journey.choice],
-    stock: [...journey.stock],
-    plots: journey.plots.map((plot) => ({ ...plot })),
     players: w.players,
   });
   // Chance starts with the seed: otherwise, this day would have the same luck as the first one.

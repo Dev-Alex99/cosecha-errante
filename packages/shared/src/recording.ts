@@ -72,6 +72,9 @@ type Held = Omit<PlayerInput, 'seq'>;
 const NOTHING: Held = { mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 };
 const fitsByte = (n: number): boolean => n >= -128 && n <= 127;
 
+/** The game goes on with what it is given, and what is written down stays as it was. */
+const copyOf = (journey: Journey): Journey => JSON.parse(JSON.stringify(journey)) as Journey;
+
 /** The world of a game, which also writes down each call that changes it. Inputs must be as the network sends them. */
 export class RecordedWorld extends World {
   private readonly firstTick: number;
@@ -124,7 +127,7 @@ export class RecordedWorld extends World {
   }
 
   override setJourney(journey: Journey): void {
-    if (this.phase === Phase.Lobby) this.inherited.journey = journey;
+    if (this.phase === Phase.Lobby) this.inherited.journey = copyOf(journey);
     super.setJourney(journey);
   }
 
@@ -234,7 +237,7 @@ export class Replay {
     this.world = new World(seed);
     this.world.tick = tick;
     if (village) this.world.setVillage(village);
-    if (journey) this.world.setJourney(journey);
+    if (journey) this.world.setJourney(copyOf(journey));
     this.snapshotEvery = snapshotEvery;
     this.bytes = new DataView(calls.buffer, calls.byteOffset, calls.byteLength);
   }

@@ -8,6 +8,7 @@ import {
   decodeInput,
   isGameCommand,
   parseCommand,
+  type ClientMessage,
   type ErrorReason,
   type Saved,
   type ServerMessage,
@@ -69,9 +70,9 @@ class Room {
   /** Only to `one`, or to everybody. */
   tellVillage(one?: Client): void {
     const { village, kept, members } = this;
-    if (!village) return;
+    if (!village && kept) return;
     const audience = one ? [one] : [...members.values()].flatMap(({ client }) => client ?? []);
-    for (const client of audience) sendJson(client, { t: 'village', code: village, kept });
+    for (const client of audience) sendJson(client, { t: 'village', code: village ?? '', kept });
   }
 
   broadcastRoster(): void {
@@ -175,10 +176,11 @@ export class RoomManager {
         return refuse(client, 'too-many-tries');
       const village = villageCode(msg.code),
         room = village ? this.byVillage.get(village) : this.rooms.get(msg.code.toUpperCase());
-      if (room) return this.guard(room, () => this.enter(client, room, msg.name, msg.seat), client);
+      if (room) return this.guard(room, () => this.welcome(client, room, msg), client);
       const saved = village ? this.villages.read(village) : 'missing';
       if (village && typeof saved === 'object') return this.open(client, msg.name, msg.seat, { code: village, saved });
       if (saved === 'strange') return refuse(client, 'strange-village');
+      if (saved === 'away') return refuse(client, 'villages-away');
       this.wrongCodes.spend(client.address);
       refuse(client, village ? 'no-village' : 'not-found');
     } else if (msg.t === 'resume') {
@@ -211,11 +213,20 @@ export class RoomManager {
   /** The first time that there is something to keep, its village gets a code. */
   private keep(room: Room, saved: Saved): void {
     if (!room.village) {
-      if (isEmpty(saved) || this.newVillages.reached(room.openedFrom)) return;
-      const code = this.villages.found();
-      if (!code) return;
+      if (isEmpty(saved) || !this.villages.keeps) return;
+      const isTooMany = this.newVillages.reached(room.openedFrom),
+        code = isTooMany ? null : this.villages.found();
+      if (!code) {
+        if (!room.kept) return;
+        room.kept = false;
+        room.tellVillage();
+        const why = isTooMany ? 'too many new ones from its address' : 'there is no room for more';
+        this.log({ event: 'warning', message: `the village of the room ${room.code} is not kept: ${why}` });
+        return;
+      }
       this.newVillages.spend(room.openedFrom);
       this.settleIn(room, code);
+      room.kept = true;
       room.tellVillage();
     }
     this.villages.write(room.village!, saved, (kept) => {
@@ -350,6 +361,14 @@ export class RoomManager {
       this.vacate(m.client, room, m);
     }
     for (const client of audience) refuse(client, reason);
+  }
+
+  /** Their own seat, if it still waits for them: with another one, what they had would be of nobody. */
+  private welcome(client: Client, room: Room, { name, seat, token }: Extract<ClientMessage, { t: 'join' }>): void {
+    const own = [...room.members.values()].find((m) => m.token === token && !m.client);
+    if (!own) return this.enter(client, room, name, seat);
+    own.name = cleanName(name);
+    this.attach(client, room, own, true);
   }
 
   private enter(client: Client, room: Room, name: string, seat?: number): void {

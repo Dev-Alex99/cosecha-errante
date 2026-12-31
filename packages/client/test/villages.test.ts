@@ -30,6 +30,7 @@ afterEach(() => vi.unstubAllGlobals());
 const one = (code: string, change: Partial<KnownVillage> = {}): KnownVillage => ({
   code,
   seat: 0,
+  token: 'f00d',
   at: 0,
   levels: 0,
   next: null,
@@ -37,14 +38,14 @@ const one = (code: string, change: Partial<KnownVillage> = {}): KnownVillage => 
 });
 
 describe('los pueblos que recuerda el navegador', () => {
-  it('el último va primero, cada uno sale una vez y solo los que caben en el menú', () => {
+  it('el último va primero, cada uno sale una vez y no se olvida ninguno sin que alguien lo pida', () => {
     expect(knownVillages()).toEqual([]);
     for (const code of ['A', 'B', 'C', 'A', 'D']) rememberVillage(one(code));
-    expect(knownVillages().map(({ code }) => code)).toEqual(['D', 'A', 'C']);
+    expect(knownVillages().map(({ code }) => code)).toEqual(['D', 'A', 'C', 'B']);
     rememberVillage(one('A', { levels: 2 }));
     expect(knownVillages()[0]).toEqual(one('A', { levels: 2 }));
     forgetVillage('A');
-    expect(knownVillages().map(({ code }) => code)).toEqual(['D', 'C']);
+    expect(knownVillages().map(({ code }) => code)).toEqual(['D', 'C', 'B']);
   });
 
   it('lo que no se entiende no está, y sin sitio donde guardar se juega igual', () => {
@@ -104,7 +105,7 @@ describe('el pueblo de quien juega solo', () => {
     const { clock } = first.world;
     for (let i = 0; i < 20; i++) first.link.update(0.05);
     first.link.putAway();
-    expect(first.kept()).toEqual([true]);
+    expect(first.kept()).toEqual([true, true]);
     const next = play();
     expect(next.kept()).toEqual([true]);
     expect(next.world.isResumed()).toBe(true);
@@ -121,6 +122,20 @@ describe('el pueblo de quien juega solo', () => {
     await game.link.leave();
     expect(game.kept()).toEqual([false, true]);
     expect(stored.has(KEY)).toBe(true);
+  });
+
+  it('de dos pestañas a la vez, la segunda no pisa lo que guardó la primera, y lo dice', () => {
+    const [first, second] = [play(), play()];
+    arrive(first);
+    const kept = stored.get(KEY);
+    arrive(second);
+    second.link.putAway();
+    expect(stored.get(KEY)).toBe(kept);
+    expect([first.kept(), second.kept()]).toEqual([[true], [false, false]]);
+    // The first one goes on keeping what it does.
+    for (let i = 0; i < 20; i++) first.link.update(0.05);
+    first.link.putAway();
+    expect(stored.get(KEY)).not.toBe(kept);
   });
 
   it('uno que no se entiende se aparta antes de empezar otro', () => {

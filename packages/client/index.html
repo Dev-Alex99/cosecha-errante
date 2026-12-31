@@ -136,6 +136,14 @@
       </div>
       <button type="button" id="anew" class="quiet" hidden>Empezar otro viaje</button>
     </dialog>
+    <dialog id="sure" aria-labelledby="sureTitle" aria-describedby="sureText">
+      <h2 id="sureTitle">¿Empezar otro viaje?</h2>
+      <p id="sureText"></p>
+      <form method="dialog">
+        <button autofocus>Volver</button>
+        <button type="button" id="sureGo" class="quiet">Empezar otro</button>
+      </form>
+    </dialog>
     <dialog id="pause" aria-labelledby="pauseTitle" aria-describedby="pauseText">
       <h2 id="pauseTitle"></h2>
       <div id="pauseMap" class="map"></div>

@@ -14,46 +14,36 @@ import {
   type World,
 } from '@ce/shared';
 import type { Link } from './net.ts';
+import { store, stored } from './villages.ts';
 
 const noop = (): void => {};
 
 /** The village of whoever plays alone lives in the browser, and it is only one. */
 const VILLAGE_KEY = 'ce:village';
 
-function savedVillage(): Saved | null {
-  let text: string | null = null;
+function savedIn(text: string | null): Saved | null {
+  if (text === null) return null;
   try {
-    text = localStorage.getItem(VILLAGE_KEY);
-    if (text === null) return null;
     const saved = readSaved(JSON.parse(text));
     if (saved) return saved;
   } catch {
-    // It is broken, or the browser does not let anybody look.
+    // It is broken.
   }
   // Another one is going to take its place, and somebody could still need this one.
-  if (text !== null) write(`${VILLAGE_KEY}:strange`, text);
+  store(`${VILLAGE_KEY}:strange`, text);
   return null;
 }
-function write(key: string, text: string): boolean {
-  try {
-    localStorage.setItem(key, text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** Modo solo: la misma partida autoritativa, sin servidor. */
 export class LocalLink implements Link {
   readonly waits = true;
   onMessage: Link['onMessage'] = noop;
   onSnapshot: Link['onSnapshot'] = noop;
   onStatus: Link['onStatus'] = noop;
-  private readonly before = savedVillage();
+  /** What the browser has, as far as this page knows. */
+  private text = stored(VILLAGE_KEY);
+  private readonly before = savedIn(this.text);
   private readonly host = new GameHost(1, () => (Math.random() * 2 ** 32) >>> 0, this.before);
   private readonly keeper = new Keeper();
-  /** Whether the last thing that had to be written is. Null if there has been nothing. */
-  private kept: boolean | null = null;
   private acc = 0;
   /** Changes the game before each tick: see `tourOf`. */
   guide: ((world: World) => void) | null = null;
@@ -65,11 +55,14 @@ export class LocalLink implements Link {
     if (this.before) this.tell(true);
   }
   private keep(saved: Saved | null): void {
-    if (saved) this.tell(write(VILLAGE_KEY, JSON.stringify(saved)));
+    if (!saved) return;
+    const text = JSON.stringify(saved);
+    // Another tab may have kept something since: it stays with the first one that did.
+    const isKept = stored(VILLAGE_KEY) === this.text && store(VILLAGE_KEY, text);
+    if (isKept) this.text = text;
+    this.tell(isKept);
   }
   private tell(kept: boolean): void {
-    if (this.kept === kept) return;
-    this.kept = kept;
     this.onMessage({ t: 'village', code: '', kept });
   }
   /** The page may not come back. */

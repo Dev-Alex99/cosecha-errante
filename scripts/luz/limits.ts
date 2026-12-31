@@ -13,6 +13,7 @@ export const LIMITS = {
   /** How many enemies may be hard to see, of the 37 of noche-48 and the 48 of pelea-48 on the screen. */
   night: { normal: 0, protanopia: 3, deuteranopia: 0, tritanopia: 0 },
   fight: { normal: 0, protanopia: 5, deuteranopia: 1, tritanopia: 1 },
+  onions: all(0),
   /** By day the drawings themselves are what is hard to see: from this moment on, the light answers for it. */
   dusk: { fromMs: 1000, normal: 0, protanopia: 6, deuteranopia: 1, tritanopia: 1 },
   /** The least a warning may differ from the floor. */
@@ -59,10 +60,11 @@ export function judge(
 ): Verdict[] {
   const out: Verdict[] = [];
   if (legibility) {
-    const { night, last, fight, dusk } = legibility;
+    const { night, last, fight, onions, dusk } = legibility;
     out.push(hard(`noche-48, de ${night.normal.of}`, night, LIMITS.night));
     out.push(hard(`la última noche, de ${last.normal.of}`, last, LIMITS.night));
     out.push(hard(`pelea-48, de ${fight.normal.of}`, fight, LIMITS.fight));
+    out.push(hard(`cebollas despiertas, de ${onions.normal.of}`, onions, LIMITS.onions));
     dusk.forEach((seen, i) => {
       const ms = (i + 1) * DUSK.every;
       const verdict = hard(`anochecer, ${(ms / 1000).toFixed(2)} s`, seen, LIMITS.dusk);

@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import {
   BEAST,
   Biome,
+  Crop,
   DASH,
   ENEMIES,
   EnemyKind,
@@ -57,6 +58,8 @@ export interface Results {
     /** The same enemies under the red sky of the last night. */
     last: Record<Sight, Legibility>;
     fight: Record<Sight, Legibility>;
+    /** Awakened onions, from the one with all its layers to the one with none. */
+    onions: Record<Sight, Legibility>;
     dusk: Record<Sight, Legibility>[];
   };
   /** Of the ring of a warning against the floor. */
@@ -110,6 +113,21 @@ const NIGHTFALL = change(SCENARIOS['noche-48'], (w) => {
     w.night = true;
   };
 });
+
+/** One of each size, away from the lanterns. The pack with its drawings only comes for whoever carries onions. */
+const PEELED: Scenario = {
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.setSeeds([Crop.Corn, Crop.Chili, Crop.Onion]);
+    w.start();
+    w.enemies = [];
+    Object.assign(w, { day: 2, night: true, clock: sec(5) });
+    const { hp } = ENEMIES[EnemyKind.Onion];
+    for (const less of [0, 1, 2, 3, 4])
+      w.spawnEnemy(EnemyKind.Onion, less * 60 - 120, 96, true)!.hp = hp * (1 - less / 5);
+  },
+};
 
 const PUMPKIN = { x: 90, y: 30 };
 /** About to land its blow. */
@@ -292,7 +310,13 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
       return moments;
     });
     const night = SCENARIOS['noche-48'];
-    return { night: await of(night), last: await of(asLast(night)), fight: await of(SCENARIOS['pelea-48']), dusk };
+    return {
+      night: await of(night),
+      last: await of(asLast(night)),
+      fight: await of(SCENARIOS['pelea-48']),
+      onions: await of(PEELED),
+      dusk,
+    };
   },
 
   async warning(studio) {

@@ -22,7 +22,7 @@ Una partida es un viaje de **tres etapas**, y cada una es un [bioma](#los-biomas
 - **Si la bestia muere, acaba el viaje,** y el final dice en qué etapa fue. Se gana al amanecer de la tercera última noche.
 - **Se sabe cuánto queda:** «Etapa 1 de 3» y tres brotes, que florecen según se dejan atrás.
 
-**Cruzar un paso es el gran momento de la partida.** Amanece y la luz deshace a los enemigos que quedan. La bestia se para a mirar el sol, y la cámara se aleja para verla entera entre los dos pilares. Se abre el paso, la tierra nueva entra por él y avanza sobre el caparazón a la vez que ella lo cruza, algo más deprisa que de costumbre. Entonces se lee su nombre y lo que cambia. No detiene el juego: mientras, se puede plantar, elegir y pelear.
+**Cruzar un paso es el gran momento de la partida.** Amanece y la luz deshace a los enemigos que quedan, que sueltan lo mismo que si los mata alguien. La bestia se para a mirar el sol, y la cámara se aleja para verla entera entre los dos pilares. Se abre el paso, la tierra nueva entra por él y avanza sobre el caparazón a la vez que ella lo cruza, algo más deprisa que de costumbre. Entonces se lee su nombre y lo que cambia. No detiene el juego: mientras, se puede plantar, elegir y pelear.
 
 ## Escasez: por qué hay que elegir
 Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([auditoría](auditorias/2026-12-26-nucleo-del-juego.md)). Cada regla quita una salida fácil. Los números están en `packages/shared/src/config.ts` y en el archivo de cada cultivo.
@@ -36,7 +36,7 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 | Pocas parcelas | 12 / 15 / 18 / 21 con 1 a 4, en bancales de tres | Qué plantar pasa a ser una elección. [Un bancal más por cada persona](#los-bancales-un-huerto-que-crece-con-el-equipo) |
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |
 | Una planta despierta sin nadie a 120 px va al corazón | muerde 10 | Dejarla despertar es una apuesta, no un regalo. Acercarse la distrae |
-| La noche depende de cuántos juegan | × 0,4 / 0,8 / 1,2 / 1,6 | En la normal, a cada persona le tocan los mismos enemigos que jugando solo. Solo [la última noche](#la-última-noche-la-que-hay-que-superar) rompe esa regla |
+| La noche depende de cuántos juegan | × 0,4 / 0,8 / 1,2 / 1,6 | En la normal y en la primera etapa, a cada persona le tocan los mismos enemigos que jugando solo, salvo en [la última noche](#la-última-noche-la-que-hay-que-superar). En las otras dos etapas, a un equipo le tocan más |
 | Un mordisco en el corazón se reparte | × 1 / 0,5 / 0,33 / 0,25 en la normal | Con más gente vienen más enemigos, pero la bestia tiene la misma vida: entero, un equipo que empieza perdía ya la primera noche. En la alta duele siempre entero |
 | Parte de la noche espera de día en nidos | 40%, un nido por jugador | [Una parte del día decide cómo será la noche](#los-nidos-la-noche-que-se-ve-venir) |
 
@@ -176,7 +176,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 **Pausa.** Con Escape, quien juega solo detiene la partida entera. En una sala el juego sigue, y quien mira el menú se queda quieto donde está.
 
 **Qué se busca**, medido con bots (`pnpm equilibrio`):
-- En la dificultad normal, quien juega solo y sin plan (`medio`) supera la primera etapa entre el 60 y el 75% de las veces, y el viaje entero, alrededor de una de cada tres. Quien juega bien lo acaba casi siempre. A un equipo le tocan por persona los mismos enemigos, pero los mata más deprisa: uno que ya juega bien verá la normal tranquila, y para él está la alta.
+- En la dificultad normal, quien juega solo y sin plan (`medio`) supera la primera etapa entre el 60 y el 75% de las veces. El viaje entero lo acaba el 45% (31 de diciembre de 2026, con un solo jefe), y se busca que sea entre el 25 y el 40% cuando cada etapa tenga el suyo. Quien juega bien lo acaba casi siempre. Un equipo mata más deprisa, aunque en la segunda y la tercera etapa le toquen más enemigos por persona: uno que ya juega bien verá la normal tranquila, y para él está la alta.
 - Ninguna regla fija gana más que mirar la situación, e ignorar la granja pierde. Se compara en la alta: en la normal, un equipo coordinado gana casi siempre con cualquier regla.
 
 ## Ritmo

@@ -96,7 +96,7 @@ export const forTeam = (numbers: readonly number[], players: number): number => 
 
 /**
  * `byTeam` multiplies the enemies of a night: for each difficulty, with 1, 2, 3 and 4 players. In the normal one, each
- * person gets the same enemies as somebody who plays alone.
+ * person gets the same enemies as somebody who plays alone, but only in the first stretch: see `byStretch`.
  */
 export const NIGHT = {
   /** For each day since the stretch started, also the first one. */

@@ -2,10 +2,15 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   BEAST,
+  Biome,
   ENEMIES,
   EnemyKind,
+  LAVA,
   Leg,
+  NO_OWNER,
+  PLOTS,
   SLAM_RADIUS,
+  Shot,
   sec,
   type BiomeId,
   type World,
@@ -23,6 +28,7 @@ import {
   litShare,
   outline,
   shimmer,
+  stands,
   type Body,
   type Box,
   type Legibility,
@@ -53,6 +59,8 @@ export interface Results {
   };
   /** Of the ring of a warning against the floor. */
   warning: { day: Record<Sight, number>; night: Record<Sight, number>; last: Record<Sight, number> };
+  /** Against the floor of the volcano: the line of the lava that is about to come up, and the pool. */
+  lava: { warns: Record<Sight, number>; pool: Record<Sight, number> };
   /** Of the outline of each player against the floor by day: the one that is hardest to see. */
   players: Record<Sight, number>;
   /** Percentage of the floor that flickers when the camera moves alone and when the player walks. */
@@ -61,7 +69,7 @@ export interface Results {
   lit: { alone: number; together: number; last: number };
 }
 export type Part = Exclude<keyof Results, 'renderer'>;
-export const PARTS: readonly Part[] = ['legibility', 'warning', 'players', 'shimmer', 'lit'];
+export const PARTS: readonly Part[] = ['legibility', 'warning', 'lava', 'players', 'shimmer', 'lit'];
 
 /** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
 export interface Lab {
@@ -106,6 +114,22 @@ const warningAt = (night: boolean): Scenario => ({
     w.start();
     Object.assign(w, { day: 2, night, clock: sec(5) });
     w.spawnEnemy(EnemyKind.Pumpkin, PUMPKIN.x, PUMPKIN.y)!.state = 'raise';
+  },
+});
+
+/** On a bed of the volcano, in its last night, which is when it is called. */
+const POOL = { ...PLOTS[1], rx: LAVA.rx, ry: LAVA.ry };
+const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null): Scenario => ({
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.setRoute(Biome.Volcano);
+    w.start();
+    w.enemies = [];
+    Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: sec(5) });
+    const { x, y } = POOL;
+    // As soon as it starts: later there is more to see each time.
+    if (kind !== null) w.launch({ kind, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: LAVA.warns, damage: 0, hits: 1 });
   },
 });
 
@@ -175,8 +199,8 @@ class Studio {
     this.size = size;
   }
 
-  async visit<T>(scenario: Scenario, look: (visit: Visit) => Promise<T>): Promise<T> {
-    const { size, biome } = this;
+  async visit<T>(scenario: Scenario, look: (visit: Visit) => Promise<T>, biome = this.biome): Promise<T> {
+    const { size } = this;
     const options: Options = { scenario: 'juntos', steps: [], net: null, browser: 'chrome', size, biome };
     const server = new ScenarioServer(this.dist);
     const { browser } = this.opened;
@@ -203,8 +227,8 @@ class Studio {
     }
   }
 
-  still(scenario: Scenario, only?: Box): Promise<Picture> {
-    return this.visit(scenario, ({ picture }) => picture(only));
+  still(scenario: Scenario, only?: Box, biome = this.biome): Promise<Picture> {
+    return this.visit(scenario, ({ picture }) => picture(only), biome);
   }
 }
 
@@ -227,6 +251,13 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
       edgeContrast(await studio.still(scenario), PUMPKIN.x, PUMPKIN.y, SLAM_RADIUS);
     const [day, night, last] = await Promise.all([warningAt(false), warningAt(true), asLast(warningAt(true))].map(of));
     return { day, night, last };
+  },
+
+  async lava(studio) {
+    const [bare, warns, pool] = await Promise.all(
+      [null, Shot.Swell, Shot.Lava].map((kind) => studio.still(lavaAt(kind), undefined, Biome.Volcano)),
+    );
+    return { warns: stands(warns, bare, POOL, [0.9, 0.99]), pool: stands(pool, bare, POOL, [0, 0.85]) };
   },
 
   async players(studio) {

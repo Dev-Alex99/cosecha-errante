@@ -37,9 +37,11 @@ import {
 const crops = Object.entries(Crop);
 const enemies = Object.entries(EnemyKind);
 
-function playing(): World {
+/** `crop`: one that they carry for sure. */
+function playing(crop: CropKind = Crop.Corn): World {
   const w = new World(7);
   w.addPlayer(0);
+  if (!w.seeds.includes(crop)) w.setSeeds([crop, ...w.seeds.slice(1)]);
   w.start();
   // The nests have their own tests.
   w.enemies = [];
@@ -84,7 +86,7 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
   const def = CROPS[crop];
 
   it('se planta, se riega, crece, se cosecha y da de comer', () => {
-    const w = playing();
+    const w = playing(crop);
     const { stock } = w;
     act(w, crop, Btn.Interact, PLOTS[0]);
     act(w, crop, Btn.Interact);
@@ -112,7 +114,7 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
   });
 
   it('si despierta es su planta, y al morir suelta el triple de lo mismo', () => {
-    const w = playing();
+    const w = playing(crop);
     w.plots[0] = { stage: Stage.Restless, crop, t: def.restless - 1, patience: 1, compost: false, frozen: false };
     w.step();
     expect(w.enemies.map((e) => e.kind)).toEqual([def.awakened]);
@@ -122,7 +124,7 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
   });
 
   it('al usarlo gasta una unidad y se nota, y el cliente enseña los mismos disparos que salen', () => {
-    const w = playing();
+    const w = playing(crop);
     w.stock[crop] = 2;
     w.spawnEnemy(EnemyKind.Tick, 60, 40);
     act(w, crop, Btn.Use, { x: 0, y: 40 });

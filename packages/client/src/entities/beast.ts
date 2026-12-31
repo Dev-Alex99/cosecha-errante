@@ -46,7 +46,7 @@ export type Mood =
   | 'die';
 
 /** What it does once, over its mood. */
-export type Reaction = 'halt' | 'eat' | 'eatChili' | 'eatPumpkin' | 'pain' | 'go' | 'pleased' | 'sigh';
+export type Reaction = 'halt' | 'eat' | 'eatChili' | 'eatPumpkin' | 'eatOnion' | 'pain' | 'go' | 'pleased' | 'sigh';
 
 /** What its head shows, and the sound each mood starts with. */
 export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
@@ -87,6 +87,7 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
   eat: play('beast.eat'),
   eatChili: play('beast.eatChili'),
   eatPumpkin: play('beast.eatPumpkin'),
+  eatOnion: play('beast.eatOnion'),
   pain: play('beast.pain'),
   go: play('beast.go'),
   pleased: play('beast.pleased'),

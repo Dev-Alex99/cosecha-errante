@@ -33,6 +33,7 @@ import {
   stepMover,
   withAck,
   type PlayerInput,
+  storeOf,
 } from '../src/index.ts';
 import { playRun } from './run.ts';
 
@@ -406,7 +407,7 @@ describe('red', () => {
 
   it('un cultivo del que no queda nada no se puede usar', () => {
     const w = playing();
-    w.stock = [1, 0, 0];
+    w.stock = storeOf(1, 0, 0);
     expect([0, 1, 2].map((crop) => canUseCrop(w, crop))).toEqual([true, false, false]);
   });
 

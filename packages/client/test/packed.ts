@@ -11,6 +11,7 @@ import famine from '../src/art/packed/famine.json' with { type: 'json' };
 import hunger from '../src/art/packed/hunger.json' with { type: 'json' };
 import ice from '../src/art/packed/ice.json' with { type: 'json' };
 import night from '../src/art/packed/night.json' with { type: 'json' };
+import onion from '../src/art/packed/onion.json' with { type: 'json' };
 import pass from '../src/art/packed/pass.json' with { type: 'json' };
 import turns from '../src/art/packed/turns.json' with { type: 'json' };
 import freed from '../src/art/packed/freed.json' with { type: 'json' };
@@ -33,6 +34,7 @@ export const PACKED: Readonly<Record<PackName, Written>> = {
   waking,
   awakened,
   night,
+  onion,
   pass,
   boss,
   ember,

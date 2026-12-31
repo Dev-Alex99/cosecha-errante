@@ -9,6 +9,7 @@ import { strongRoots } from './boons/strong-roots.ts';
 import { well } from './boons/well.ts';
 import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel } from './crops/corn.ts';
+import { onion, tears, thrownOnion } from './crops/onion.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
 import type {
   AwakenedDef,
@@ -24,6 +25,7 @@ import type {
 } from './defs.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
+import { awakenedOnion, sob } from './enemies/awakened-onion.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
 import { emberColossus } from './enemies/ember-colossus.ts';
 import { lava, swell } from './enemies/ember-lava.ts';
@@ -63,6 +65,7 @@ import { bigRation } from './upgrades/big-ration.ts';
 import { goodHand } from './upgrades/good-hand.ts';
 import { hardGrain } from './upgrades/hard-grain.ts';
 import { heavyPulp } from './upgrades/heavy-pulp.ts';
+import { longCry } from './upgrades/long-cry.ts';
 import { longEmber } from './upgrades/long-ember.ts';
 import { patience } from './upgrades/patience.ts';
 import { trial } from './upgrades/trial.ts';
@@ -72,11 +75,13 @@ export * from './ids.ts';
 export { BUILDINGS, isBuilding } from './buildings/index.ts';
 export { CHILI_CONE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
+export { TEARS, isInTears } from './crops/onion.ts';
 export { BOMB } from './crops/pumpkin.ts';
 export { EMBER_BLOWS } from './enemies/ember-colossus.ts';
 export { LAVA, isInLava } from './enemies/ember-lava.ts';
 export { FROST, isInFrost } from './enemies/hunger-ice.ts';
 export { HUNGER_BLOWS } from './enemies/white-hunger.ts';
+export { SOB, isInSob } from './enemies/awakened-onion.ts';
 export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
 export { BROOD } from './enemies/queen-brood.ts';
 export { FIRST_REIGN } from './enemies/nest-queen.ts';
@@ -91,6 +96,7 @@ const crops: Readonly<Record<CropKind, CropDef>> = {
   [Crop.Corn]: corn,
   [Crop.Chili]: chili,
   [Crop.Pumpkin]: pumpkin,
+  [Crop.Onion]: onion,
 };
 /** In the order of the store, that is, by id. */
 export const CROPS: readonly CropDef[] = Object.values(crops);
@@ -108,6 +114,7 @@ const awakened = {
   [Awakened.Corn]: awakenedCorn,
   [Awakened.Chili]: awakenedChili,
   [Awakened.Pumpkin]: awakenedPumpkin,
+  [Awakened.Onion]: awakenedOnion,
 } as const satisfies Record<AwakenedKind, AwakenedDef>;
 const bosses = {
   [Boss.NestQueen]: nestQueen,
@@ -147,6 +154,9 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Lava]: lava,
   [Shot.Frost]: frost,
   [Shot.Rush]: rush,
+  [Shot.Onion]: thrownOnion,
+  [Shot.Tears]: tears,
+  [Shot.Sob]: sob,
 };
 
 export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
@@ -156,6 +166,7 @@ export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
   [Upgrade.GoodHand]: goodHand,
   [Upgrade.Patience]: patience,
   [Upgrade.BigRation]: bigRation,
+  [Upgrade.LongCry]: longCry,
   [Upgrade.Trial]: trial,
 };
 export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {

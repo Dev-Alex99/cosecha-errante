@@ -1,7 +1,18 @@
-import { ENEMIES, TICK_RATE, type EnemyKind, type EnemyView } from '@ce/shared';
+import {
+  ENEMIES,
+  Shot,
+  TEARS,
+  TICK_RATE,
+  isInTears,
+  layersLeft,
+  layersOf,
+  type EnemyKind,
+  type EnemyView,
+} from '@ce/shared';
 import type { ClipArt } from '../art/atlas.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import type { Burning } from '../entities/card.ts';
+import { WEEPING } from '../entities/crops/onion.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { laneOf, victimOf } from '../entities/victim.ts';
 import { Actors, showAlarm, showBar, showHole, showHurt, showWarning, type Actor } from './actors.ts';
@@ -21,6 +32,7 @@ export class Enemies {
   private readonly actors: Actors;
   private readonly stance = createStance();
   private readonly doing = { state: '', age: 0 };
+  private readonly at = { x: 0, y: 0 };
   private readonly found = { feet: { x: 0, y: 0 }, lift: 0, flip: 1 as 1 | -1 };
   /** Null until its part of the code arrives. */
   bosses: Bosses | null = null;
@@ -84,6 +96,9 @@ export class Enemies {
     s.y = y;
     s.lift = def.flies ? 13 + Math.sin(time * 5 + e.id) * 2 : 0;
 
+    const cries = def.family !== 'nest' && this.isCrying(f, x, y);
+    // With its eyes full of tears it drags its feet.
+    stance.time = cries ? time * TEARS.pace : time;
     stance.id = e.id;
     stance.flip = s.flip;
     // Of the one that is gone there is only one place: it goes on as it was.
@@ -95,7 +110,10 @@ export class Enemies {
     stance.feet = feet;
     const birth = this.birthOf(s, e.kind, state);
     if (birth) s.figure.draw(birth, frameAt(birth.timeline, this.sinceBirth(s)), x, y + feet, stance);
-    else pose(assets, s.figure, card.clips[state], x, y + feet, stance);
+    else {
+      const less = card.bare ? layersOf(def) - layersLeft(def, e.hp) : 0;
+      pose(assets, s.figure, (card.bare?.[less - 1] ?? card.clips)[state], x, y + feet, stance);
+    }
     s.figure.depth = y;
     if (e.hurt) s.figure.tint(card.hurt.tint);
     showHurt(this.scene, s, card.hurt.clip, stance);
@@ -110,6 +128,7 @@ export class Enemies {
     const goesOn = card.goesOn?.[state];
     if (goesOn && Math.random() < 0.25) goesOn(this.scene.fx, x, y, 0);
     this.drawFire(s, card.burning, e.burning);
+    this.drawTears(s, cries);
     if (!e.burning && card.light) lights.add(x, y, card.light);
   }
 
@@ -141,6 +160,24 @@ export class Enemies {
   }
   private sinceBirth(s: Actor): number {
     return (this.scene.time - s.bornAt) * TICK_RATE;
+  }
+
+  private isCrying({ b }: FrameData, x: number, y: number): boolean {
+    this.at.x = x;
+    this.at.y = y;
+    for (const s of b.shots.values()) if (s.kind === Shot.Tears && isInTears(s, this.at)) return true;
+    return false;
+  }
+  private drawTears(s: Actor, cries: boolean): void {
+    const { assets, layers, time } = this.scene;
+    if (!cries) {
+      s.tears?.hide();
+      return;
+    }
+    s.tears ??= new Figure(layers, assets.sprite('px'));
+    const art = assets.clip(WEEPING);
+    s.tears.draw(art, frameAt(art.timeline, time * TICK_RATE + s.id), s.x, s.y + this.stance.feet, this.stance);
+    s.tears.depth = s.y + 0.02;
   }
 
   private drawFire(s: Actor, { clip, show, light }: Burning, burning: boolean): void {

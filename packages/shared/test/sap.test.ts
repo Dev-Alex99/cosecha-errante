@@ -166,6 +166,8 @@ describe('an offer', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const w = new World(seed),
         p = w.addPlayer(0);
+      // Those of a crop are only for whoever carries it.
+      if (seed % 4 > 1) w.setSeeds([Crop.Corn, Crop.Chili, Crop.Onion]);
       w.start();
       // One of each, or as many as they can of the same family, which may run out.
       const [prefers, other] = seed % 2 ? ['farm', 'weapon'] : ['weapon', 'farm'];

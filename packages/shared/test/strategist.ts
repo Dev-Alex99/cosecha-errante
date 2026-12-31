@@ -14,6 +14,7 @@ import {
   WAY,
   angleDiff,
   computeStats,
+  isInTears,
   sec,
   type CropKind,
   type Enemy,
@@ -39,6 +40,7 @@ import {
 } from './bosses.ts';
 import { isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
+import { canCry, held, soaked } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, outOfWay } from './queen.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
@@ -65,7 +67,7 @@ const HANDS = 8;
 /** Plants waiting for one player over which some of them would wake up. */
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
-const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70 };
+const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70, [Crop.Onion]: 60 };
 /** The two of the Rescoldo whose blow has a safe place inside. */
 const isRing = (state: string): boolean => state === 'second' || state === 'third';
 /** Farthest it shoots corn. */
@@ -205,6 +207,10 @@ export class Strategist {
             ({ e }) => hurts(e, BOMB.damage),
           ),
         })),
+      ...foes.filter(canCry(w)).map(({ e }) => {
+        const hit = foes.filter((f) => isInTears(e, f.e));
+        return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) };
+      }),
       {
         crop: Crop.Chili,
         at: target,

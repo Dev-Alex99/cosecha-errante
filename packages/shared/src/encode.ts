@@ -104,7 +104,8 @@ export function encodeSnapshot(w: World): Uint8Array {
   u8(Math.ceil((w.haste / BEAST.hasteMax) * 255));
   // The last step takes it past the end.
   u16(Math.min(65535, Math.round((w.distance / BEAST.journey) * 65535)));
-  list(w.stock, short);
+  // Those with the last ids are usually at home, and nothing is said of them.
+  list(w.stock.slice(0, w.stock.findLastIndex((units) => units > 0) + 1), short);
 
   u8(w.players.size);
   for (const p of w.players.values()) {

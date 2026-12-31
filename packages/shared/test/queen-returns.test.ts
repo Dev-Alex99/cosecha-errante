@@ -25,6 +25,7 @@ import {
   sec,
   type BiomeId,
   type Enemy,
+  storeOf,
 } from '../src/index.ts';
 import { awakened } from './queen-scene.ts';
 
@@ -133,7 +134,7 @@ describe('viene después del jefe del bioma, y de él no queda nada', () => {
     ['el Hambre Blanca', Biome.Ice, EnemyKind.WhiteHunger, ['inhale', 'crave'], [false, true, true]],
   ] as const)('%s', (_, biome, kind, blows, left) => {
     const w = ending(biome);
-    Object.assign(w, { leg: Leg.Pass, night: false, clock: 60 * sec(1) - 1, stock: [6, 6, 6] });
+    Object.assign(w, { leg: Leg.Pass, night: false, clock: 60 * sec(1) - 1, stock: storeOf(6, 6, 6) });
     live(w);
     const boss = w.enemies.find((e) => e.kind === kind)!;
     // It does all that it does to the farm: lava on the ground, plants and store under the ice, and a lantern out.

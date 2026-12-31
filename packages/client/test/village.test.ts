@@ -14,6 +14,7 @@ import {
   withRelic,
   type CropKind,
   type Village as Rebuilt,
+  storeOf,
 } from '@ce/shared';
 import { doorText, readyText } from '../src/doors.ts';
 import { BUILDING_CARDS, WANTS } from '../src/entities/buildings.ts';
@@ -41,7 +42,7 @@ const ALL: Rebuilt = {
 };
 
 describe('ante la puerta de una obra', () => {
-  const at = (village: Rebuilt, crop: CropKind = Crop.Corn, stock = [1, 1, 1]): string =>
+  const at = (village: Rebuilt, crop: CropKind = Crop.Corn, stock = storeOf(1, 1, 1)): string =>
     doorText(village, Granary, crop, stock);
 
   it('dice qué hará la tecla, y nada más', () => {
@@ -95,7 +96,7 @@ describe('quien entrega', () => {
       clock: STOP.arrives,
       enemies: [],
       food: 60,
-      stock: [4, 4, 4],
+      stock: storeOf(4, 4, 4),
     });
     Object.assign(t.host.world.players.get(0)!.mover, { x, y: y + 12 });
     deliver(20);

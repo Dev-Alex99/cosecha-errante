@@ -154,7 +154,7 @@ export function chooseRoad(w: World, roads: readonly BiomeId[], { road }: Policy
 /** What each enemy that the grains go through adds to what corn does, of its part, if there is always another behind. */
 const BEHIND = (CORN_SHOT.core / CORN_SHOT.pellets) * SHOTS[Shot.HardKernel].keeps!;
 /** What a unit of each crop does to the enemies, more or less, without upgrades. */
-const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 35, [Crop.Pumpkin]: 55 };
+const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 35, [Crop.Pumpkin]: 55, [Crop.Onion]: 40 };
 /** Life of an enemy for each point of the budget of a night, and the part of it that the crops should take. */
 const LIFE_PER_COST = 24;
 const CROPS_SHARE = 0.5;

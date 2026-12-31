@@ -16,6 +16,7 @@ import {
   encodeSnapshot,
   runState,
   sec,
+  storeOf,
 } from '@ce/shared';
 import { waitingFor } from '../src/choices.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
@@ -189,7 +190,7 @@ it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más ur
     ['Yo', 'Alba'].map((name, id) => ({ id, name, online: true })),
     0,
   );
-  w.stock = [5, 0, 0];
+  w.stock = storeOf(5, 0, 0);
   const says = (): string => {
     w.tick += 2;
     see();

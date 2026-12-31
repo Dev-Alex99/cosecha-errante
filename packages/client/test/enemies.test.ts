@@ -77,7 +77,12 @@ describe('un enemigo', () => {
       ...more,
     }) as EnemyView;
   const snap = (...list: EnemyView[]): Snapshot =>
-    ({ tick: 2, players: [], enemies: new Map(list.map((e) => [e.id, e])) }) as Partial<Snapshot> as Snapshot;
+    ({
+      tick: 2,
+      players: [],
+      shots: new Map(),
+      enemies: new Map(list.map((e) => [e.id, e])),
+    }) as Partial<Snapshot> as Snapshot;
   const show = (enemies: Enemies, a: EnemyView[], b = a, t = 1, players: Partial<PlayerView>[] = []): void => {
     scene.frame++;
     enemies.draw({ a: { ...snap(...a), tick: 0 }, b: { ...snap(...b), players }, t } as FrameData);

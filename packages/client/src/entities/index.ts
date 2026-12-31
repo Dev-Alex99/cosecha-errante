@@ -1,10 +1,12 @@
-import { Crop, EnemyKind, Shot, type BossKind, type CropKind, type ShotKind, type StateOf } from '@ce/shared';
+import { Crop, EnemyKind, SOB, Shot, type BossKind, type CropKind, type ShotKind, type StateOf } from '@ce/shared';
 import type { Act, BossCards, CropCard, EnemyCard, ShotCard } from './card.ts';
 import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel } from './crops/corn.ts';
+import { onion, sob, tears, thrownOnion } from './crops/onion.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
+import { awakenedOnion, cries } from './enemies/awakened-onion.ts';
 import { awakenedPumpkin, slam } from './enemies/awakened-pumpkin.ts';
 import { locust } from './enemies/locust.ts';
 import { nest } from './enemies/nest.ts';
@@ -20,6 +22,7 @@ export const CROP_CARDS: Readonly<Record<CropKind, CropCard>> = {
   [Crop.Corn]: corn,
   [Crop.Chili]: chili,
   [Crop.Pumpkin]: pumpkin,
+  [Crop.Onion]: onion,
 };
 
 const enemies: { readonly [K in Exclude<EnemyKind, BossKind>]: EnemyCard<StateOf<K>> } = {
@@ -29,6 +32,7 @@ const enemies: { readonly [K in Exclude<EnemyKind, BossKind>]: EnemyCard<StateOf
   [EnemyKind.Corn]: awakenedCorn,
   [EnemyKind.Chili]: awakenedChili,
   [EnemyKind.Pumpkin]: awakenedPumpkin,
+  [EnemyKind.Onion]: awakenedOnion,
   [EnemyKind.Nest]: nest,
   [EnemyKind.Brood]: broodToCome,
 };
@@ -42,6 +46,9 @@ const shots = {
   [Shot.Spit]: spit,
   [Shot.EnemyKernel]: enemyKernel,
   [Shot.HardKernel]: hardKernel,
+  [Shot.Onion]: thrownOnion,
+  [Shot.Tears]: tears,
+  [Shot.Sob]: sob,
 } as const satisfies Partial<Record<ShotKind, ShotCard>>;
 /** A shot without a card here is of a boss, and has to say in stand-in.ts how it is seen until its own arrives. */
 export const SHOT_CARDS: Readonly<Record<ShotKind, ShotCard>> = {
@@ -50,7 +57,7 @@ export const SHOT_CARDS: Readonly<Record<ShotKind, ShotCard>> = {
 };
 
 /** What is seen of a blow on the ground, by who strikes it: see `cardOf`. Until that of a boss arrives, that of a pumpkin. */
-export const SLAMS: Record<number, Act> = { 0: slam };
+export const SLAMS: Record<number, Act> = { 0: slam, [SOB.slam]: cries };
 
 /** The cards of a boss are here: whoever looks for them finds them from now on. They come with its part of the code. */
 export function addCards({ enemies, shots = {}, slams = {} }: BossCards): void {

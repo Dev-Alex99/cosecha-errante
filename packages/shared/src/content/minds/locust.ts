@@ -35,11 +35,14 @@ export const locustMind: Mind<StateOf<typeof Parasite.Locust>> = {
     recover(e);
     const { x, y } = PLOTS[best],
       plot = w.plots[best];
+    // It cannot see what it eats.
+    if (e.crying > 0 && e.state === 'eat') enter(e, 'walk');
     if (bestD > 8) {
       if (e.state === 'eat' || e.state === 'warn') enter(e, 'walk');
       moveTo(w, e, x, y);
-    } else if (e.state !== 'eat') enter(e, 'eat');
-    else if (e.age >= EAT) {
+    } else if (e.state !== 'eat') {
+      if (e.crying === 0) enter(e, 'eat');
+    } else if (e.age >= EAT) {
       enter(e, 'walk');
       plot.stage = Stage.Empty;
       plot.t = 0;

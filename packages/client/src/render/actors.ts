@@ -13,6 +13,8 @@ export interface Actor {
   over: Figure | null;
   /** The fire on it, once it has burnt. */
   fire: Figure | null;
+  /** Those that run down its face, once it has cried. */
+  tears: Figure | null;
   bar: Sprite;
   /** Behind the bar of a boss, once it has been needed: what is missing has to be seen too. */
   frame: Sprite | null;
@@ -62,6 +64,7 @@ export class Actors {
         figure: new Figure(layers, assets.sprite('px')),
         over: null,
         fire: null,
+        tears: null,
         frame: null,
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),
@@ -117,6 +120,7 @@ export class Actors {
       a.figure.destroy();
       a.over?.destroy();
       a.fire?.destroy();
+      a.tears?.destroy();
       a.bar.destroy();
       a.frame?.destroy();
       a.ring.destroy();

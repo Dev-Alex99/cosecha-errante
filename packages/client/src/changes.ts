@@ -8,6 +8,8 @@ import {
   SHOTS,
   heightTo,
   hitReach,
+  layersLeft,
+  layersOf,
   type EnemyKind,
   type PlayerView,
   type Snapshot,
@@ -63,6 +65,7 @@ export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
     shots(a, b, all);
     ofBeast(a, b, all);
     ofIce(a, b, all);
+    peels(a, b, all);
   }
   return all;
 }
@@ -188,6 +191,18 @@ function ofIce(a: Snapshot, b: Snapshot, all: Change[]): void {
   for (let i = 0; i < Math.min(a.plots.length, b.plots.length); i++) {
     const { frozen } = b.plots[i];
     if (a.plots[i].frozen !== frozen) all.push({ act: frozen ? freezes : thaws, ...PLOTS[i], a: 0 });
+  }
+}
+
+/** Those that have lost a layer since then, however many: one flies. That of its death is in the card of its end. */
+function peels(a: Snapshot, b: Snapshot, all: Change[]): void {
+  for (const { id, kind, x, y, hp } of b.enemies.values()) {
+    const { peels: how } = ENEMY_CARDS[kind],
+      before = how && a.enemies.get(id);
+    if (!before) continue;
+    const def = ENEMIES[kind],
+      had = layersLeft(def, before.hp);
+    if (layersLeft(def, hp) < had) all.push({ act: how[had === layersOf(def) ? 0 : 1], x, y, a: kind });
   }
 }
 

@@ -29,3 +29,6 @@ export const seedsOf = (bits: number): Seeds =>
 /** What there is in the store when a journey starts. */
 export const firstStock = (seeds: Seeds): number[] =>
   CROPS.map(({ start }, crop) => (seeds.includes(crop as CropKind) ? start : 0));
+
+/** What a store with so many units of each crop, in the order of their ids, looks like: the rest has none. */
+export const storeOf = (...units: number[]): number[] => [...units, ...CROPS.slice(units.length).map(() => 0)];

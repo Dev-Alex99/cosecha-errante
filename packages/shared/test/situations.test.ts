@@ -21,8 +21,8 @@ const readNotes = (): Notes => {
   }
 };
 
-const nameOf = ({ style, players, seed, restarted }: GameSetup): string =>
-  `${style} ${players} ${seed}${restarted ? ' again' : ''}`;
+const nameOf = ({ style, players, seed, restarted, seeds = [] }: GameSetup): string =>
+  `${style} ${players} ${seed}${restarted ? ' again' : ''}${seeds.map((crop) => ` ${crop}`).join('')}`;
 
 /** One of each style by turns, from the end: those chosen for something that hardly ever happens go last in their list. */
 function byTurns(setups: readonly GameSetup[]): GameSetup[] {

@@ -147,9 +147,11 @@ function fight(w: World, e: Enemy<State>, way: Way): void {
   enter(e, gape);
 }
 
-/** A lantern that is lit finds it, and goes out. */
+/** A lantern that is lit finds it, and goes out. So does an onion, which stays. */
 function isFound(w: World, e: Enemy): boolean {
   if (e.age < HUNGER.settles) return false;
+  // Tears melt what hides it.
+  if (e.crying > 0) return true;
   const at = LANTERNS.findIndex(({ x, y }, i) => !w.dimmed.includes(i) && isWithin(e.x - x, e.y - y, HUNGER.lit));
   if (at < 0) return false;
   w.dimmed = [...w.dimmed, at];

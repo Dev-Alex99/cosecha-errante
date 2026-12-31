@@ -260,7 +260,7 @@ export function openSession(menu: Menu) {
       showChoices();
     };
     next.onStep = (s, turns) => {
-      if (known) coming.step(s, BIOMES[known.biome].boss, isLastStretch(known));
+      if (known) coming.step(s, BIOMES[known.biome].boss, isLastStretch(known), known.seeds);
       if (turns) askAgain();
     };
     next.onRun = (now) => {

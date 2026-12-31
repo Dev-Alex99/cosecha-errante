@@ -31,6 +31,7 @@ export function interact(w: World, p: Player): Chore | null {
   const spilt = doChore(w, chore, stats, shell);
   if (chore.deed === Deed.Feed) {
     feel(w, chore.crop);
+    weep(w, chore.crop);
     thawStore(w, LARDER.warms);
   }
   for (const i of touched)
@@ -108,6 +109,18 @@ function wakeUp(w: World, i: number): void {
   w.chronicle().today(w).awakened++;
   w.spawnEnemy(CROPS[plot.crop].awakened, x, y, true);
   w.emit(Ev.Awaken, x, y, plot.crop);
+}
+
+/** What the beast cries over the farm, if that crop makes it cry. */
+function weep(w: World, crop: CropKind): void {
+  const { waters = 0, grows = 0 } = CROPS[crop].effect?.weeps ?? {};
+  if (grows === 0) return;
+  for (const plot of w.plots) if (plot.stage === Stage.Growing && !plot.frozen) plot.t += grows;
+  const dry = OUTWARDS.filter((i) => w.plots[i]?.stage === Stage.Dry && !w.plots[i].frozen);
+  for (const i of dry.slice(0, waters)) {
+    Object.assign(w.plots[i], { stage: Stage.Growing, t: 0, patience: 1 });
+    w.emit(Ev.Weep, PLOTS[i].x, PLOTS[i].y, w.plots[i].crop);
+  }
 }
 
 /** From the closest to the heart to the furthest. */

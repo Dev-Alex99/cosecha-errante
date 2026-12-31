@@ -9,6 +9,7 @@ import {
   encodeInput,
   type GameHost,
   type ServerMessage,
+  storeOf,
 } from '@ce/shared';
 import type { LogEvent } from '../src/log.ts';
 import { Connection, type Client } from '../src/connection.ts';
@@ -148,7 +149,7 @@ describe('salas', () => {
       ...where,
       leader: 0,
       sap: 0,
-      iced: [0, 0, 0],
+      iced: storeOf(0, 0, 0),
       dimmed: [],
       boons: [],
       choice: [],

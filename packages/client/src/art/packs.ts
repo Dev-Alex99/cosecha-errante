@@ -11,6 +11,7 @@ import type hunger from './packed/hunger.json' with { type: 'json' };
 import type ice from './packed/ice.json' with { type: 'json' };
 import type molten from './packed/molten.json' with { type: 'json' };
 import type night from './packed/night.json' with { type: 'json' };
+import type onion from './packed/onion.json' with { type: 'json' };
 import type pass from './packed/pass.json' with { type: 'json' };
 import type start from './packed/start.json' with { type: 'json' };
 import type village from './packed/village.json' with { type: 'json' };
@@ -32,6 +33,7 @@ interface Packed {
   waking: typeof waking;
   awakened: typeof awakened;
   night: typeof night;
+  onion: typeof onion;
   pass: typeof pass;
   boss: typeof boss;
   ember: typeof ember;

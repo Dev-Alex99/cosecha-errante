@@ -1,5 +1,6 @@
 import { Ev, MOUTH, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
+import { weep } from './crops/onion.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
 import { CROP_CARDS, ENEMY_CARDS, SLAMS } from './index.ts';
@@ -42,6 +43,7 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
     sound: 'water',
   },
   [Ev.Spill]: spill,
+  [Ev.Weep]: weep,
   [Ev.Harvest]: {
     show(fx, x, y, crop) {
       fx.add(fruit(crop), x, y - 8, { vy: -38, life: 0.5, from: 1, to: 0.8 });
@@ -142,7 +144,7 @@ const ENDED: ReadonlyMap<number, Readonly<Record<number, Act>>> = new Map(
 export function cardOf({ type, a, target }: GameEvent): Act {
   if (type === Ev.Kill) return ENEMY_CARDS[a as EnemyKind].death;
   if (type === Ev.Hit) return ENEMY_CARDS[target as EnemyKind].struck;
-  // Of whom: 0 is a pumpkin; 1, the Queen, and 2, the White Hunger. That of the Rescoldo says how far it gets.
+  // Of whom: 0 is a pumpkin; 1, the Queen, 2, the White Hunger, and 3, an onion. That of the Rescoldo says how far it gets.
   if (type === Ev.Slam) return SLAMS[a] ?? slam;
   if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;
   return ENDED.get(type)?.[a] ?? EVENT_CARDS[type as keyof typeof EVENT_CARDS];

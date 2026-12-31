@@ -1,5 +1,5 @@
 import { PLAYER, RESTLESS_MULT } from './config.ts';
-import { BOMB, CHILI_CONE, CORN_SHOT, UPGRADES, type UpgradeId } from './content/index.ts';
+import { BOMB, CHILI_CONE, CORN_SHOT, TEARS, UPGRADES, type UpgradeId } from './content/index.ts';
 
 const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
 /**
@@ -16,6 +16,7 @@ const BASE = {
   kernelHits: CORN_SHOT.hits,
   burnTicks: CHILI_CONE.burnTicks,
   bombRadius: BOMB.radius,
+  tearTicks: TEARS.lasts,
   /** What a restless plant gives them, times what a ripe one does. */
   restlessYield: RESTLESS_MULT,
   /** What the plants they water stay restless for, and what each unit they give to the beast feeds it: times what its crop says. */
@@ -39,6 +40,7 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   kernelHits: true,
   burnTicks: true,
   bombRadius: false,
+  tearTicks: true,
   restlessYield: true,
   patience: false,
   ration: false,

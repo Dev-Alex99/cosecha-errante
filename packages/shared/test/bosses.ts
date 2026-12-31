@@ -1,4 +1,14 @@
-import { AWAKENED, ENEMIES, armourOf, type CropKind, type Enemy, type Projectile, type World } from '../src/index.ts';
+import {
+  AWAKENED,
+  ENEMIES,
+  Shot,
+  armourOf,
+  isInSob,
+  type CropKind,
+  type Enemy,
+  type Projectile,
+  type World,
+} from '../src/index.ts';
 import { burns, isCold, isEmber, isRed, isShut, lavaAt, opens, refugeOf } from './ember.ts';
 import { clearOf, frostAt, isHidden, isHunger, spares } from './hunger.ts';
 import { hypot } from '../src/hypot.ts';
@@ -41,5 +51,5 @@ export const berth = (e: Enemy, d: number): number =>
 
 /** The ground there burns, or something is about to come up or down on it. */
 export const dangerAt = (w: World, at: { x: number; y: number }, margin = 0): Projectile | undefined =>
-  lavaAt(w, at, margin) ?? frostAt(w, at);
+  lavaAt(w, at, margin) ?? frostAt(w, at) ?? w.projectiles.find((s) => s.kind === Shot.Sob && isInSob(s, at, margin));
 export { burns };

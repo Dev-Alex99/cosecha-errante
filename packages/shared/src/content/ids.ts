@@ -5,8 +5,8 @@
  * for ids up to 31, and up to 15 for the crops.
  */
 
-/** Also the place of the crop in the store, so there are no gaps. Reserved: 3 to 9. */
-export const Crop = { Corn: 0, Chili: 1, Pumpkin: 2 } as const;
+/** Also the place of the crop in the store, so there are no gaps. Reserved: 4 to 9. Up to 7 they fit in what a recording keeps (seeds.ts). */
+export const Crop = { Corn: 0, Chili: 1, Pumpkin: 2, Onion: 3 } as const;
 export type CropKind = (typeof Crop)[keyof typeof Crop];
 
 /** Reserved: 6 to 10. */
@@ -14,7 +14,10 @@ export const Parasite = { Tick: 0, Wasp: 1, Locust: 2 } as const;
 export type ParasiteKind = (typeof Parasite)[keyof typeof Parasite];
 
 /** One for each crop. Reserved: 11 to 17, the id of the crop plus 8. */
-export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5 } as const satisfies Record<keyof typeof Crop, number>;
+export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5, Onion: 11 } as const satisfies Record<
+  keyof typeof Crop,
+  number
+>;
 export type AwakenedKind = (typeof Awakened)[keyof typeof Awakened];
 
 /** Reserved: 18 to 20, one for each biome. The Queen that ends the journey is another one: 24. */
@@ -29,7 +32,7 @@ export type NestKind = (typeof Nest)[keyof typeof Nest];
 export const EnemyKind = { ...Parasite, ...Awakened, ...Boss, ...Nest } as const;
 export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
 
-/** What flies, and what somebody leaves on the ground for a while. Free from 10. */
+/** What flies, and what somebody leaves on the ground for a while. Free from 13. */
 export const Shot = {
   Pebble: 0,
   Kernel: 1,
@@ -42,6 +45,10 @@ export const Shot = {
   Frost: 8,
   /** Where the charge of the Queen ends. It does nothing: it is what tells people of it. */
   Rush: 9,
+  /** In the air, what it leaves where it breaks, and what its awakened plant cries. */
+  Onion: 10,
+  Tears: 11,
+  Sob: 12,
 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 
@@ -49,7 +56,7 @@ export type ShotKind = (typeof Shot)[keyof typeof Shot];
 export const Biome = { Forest: 0, Volcano: 1, Ice: 2 } as const;
 export type BiomeId = (typeof Biome)[keyof typeof Biome];
 
-/** What a player takes during a game. Free from 6; the last one is only for the tests. */
+/** What a player takes during a game. Free from 7; the last one is only for the tests. */
 export const Upgrade = {
   HardGrain: 0,
   LongEmber: 1,
@@ -57,6 +64,7 @@ export const Upgrade = {
   GoodHand: 3,
   Patience: 4,
   BigRation: 5,
+  LongCry: 6,
   Trial: 255,
 } as const;
 export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];

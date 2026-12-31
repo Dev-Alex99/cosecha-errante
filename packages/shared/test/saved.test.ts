@@ -33,6 +33,7 @@ import {
   type Saved,
   type Village,
   type World,
+  storeOf,
 } from '../src/index.ts';
 import { readState } from '../src/hash.ts';
 import { gainSap } from '../src/systems/sap.ts';
@@ -53,7 +54,7 @@ function atTheVillage(players = 2, seed = 7): GameHost {
   const w = host.world;
   Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [], food: 61.5, beastHp: 100 });
   Object.assign(w, { day: 3, stretch: 1, sap: SAP.opens[1] - 1, boons: [Boon.DeepBarn] });
-  w.stock = [3, 0, 2];
+  w.stock = storeOf(3, 0, 2);
   gainSap(w);
   host.step();
   Object.assign(w, { clock: STOP.arrives - 1, choice: [] });

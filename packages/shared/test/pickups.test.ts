@@ -1,5 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BARN, Crop, Ev, PICKUP, Stage, World, decodeSnapshot, encodeSnapshot, type CropKind } from '../src/index.ts';
+import {
+  BARN,
+  Crop,
+  Ev,
+  PICKUP,
+  Stage,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  type CropKind,
+  storeOf,
+} from '../src/index.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
 /** Everybody far from what falls, and nothing on the ground. */
@@ -7,7 +18,7 @@ function playing(players = 1): World {
   const w = new World(7);
   for (let id = 0; id < players; id++) w.addPlayer(id);
   w.start();
-  Object.assign(w, { enemies: [], pickups: [], stock: [0, 0, 0] });
+  Object.assign(w, { enemies: [], pickups: [], stock: storeOf(0, 0, 0) });
   for (const { mover } of w.players.values()) Object.assign(mover, { x: -200, y: 0 });
   return w;
 }

@@ -45,6 +45,8 @@ export const Ev = {
   Relic: 24,
   /** A level of it is finished. `a`: the building. */
   Built: 25,
+  /** Right after a meal, for each dry plot that the tears of the beast water. `a`: its crop. */
+  Weep: 26,
 } as const;
 
 /**
@@ -148,6 +150,10 @@ export interface Enemy<State extends string = string> {
   dx: number;
   dy: number;
   burn: number;
+  /** Ticks left with tears in its eyes: it does not start a blow, and walks more slowly. */
+  crying: number;
+  /** Of a boss, the ticks that it has cried lately: the tears last less and less. */
+  wept: number;
   hurt: number;
   lastHitBy: number;
 }

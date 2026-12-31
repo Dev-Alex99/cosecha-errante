@@ -13,6 +13,7 @@ import { bigRation } from './upgrades/big-ration.ts';
 import { goodHand } from './upgrades/good-hand.ts';
 import { hardGrain } from './upgrades/hard-grain.ts';
 import { heavyPulp } from './upgrades/heavy-pulp.ts';
+import { longCry } from './upgrades/long-cry.ts';
 import { longEmber } from './upgrades/long-ember.ts';
 import { patience } from './upgrades/patience.ts';
 
@@ -28,6 +29,7 @@ export const UPGRADE_CARDS: Readonly<Record<OfferedId, UpgradeCard>> = {
   [Upgrade.GoodHand]: goodHand,
   [Upgrade.Patience]: patience,
   [Upgrade.BigRation]: bigRation,
+  [Upgrade.LongCry]: longCry,
 };
 
 export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {

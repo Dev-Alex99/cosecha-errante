@@ -29,6 +29,7 @@ import {
   type Projectile,
 } from './entities.ts';
 import { isOver, isStop } from './journey.ts';
+import { withinLayer } from './layers.ts';
 import { clampToArena, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
 import { resume, type Journey } from './saved.ts';
@@ -397,6 +398,8 @@ export class World {
       dx: 0,
       dy: 0,
       burn: 0,
+      crying: 0,
+      wept: 0,
       hurt: 0,
       lastHitBy: NO_OWNER,
     };
@@ -413,6 +416,7 @@ export class World {
       this.emit(Ev.Hit, e.x, e.y, 0, e.kind);
       return;
     }
+    damage = withinLayer(def, e, damage);
     e.hp -= damage;
     e.hurt = 4;
     if (!def.rooted) {

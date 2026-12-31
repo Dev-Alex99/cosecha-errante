@@ -11,6 +11,8 @@ export interface BeastEffect {
   haste?: number;
   /** Life it gets back, of what it has lost. */
   heal?: number;
+  /** It cries over the farm: the dry plots it waters, those closest to its heart first, and the ticks that all that grows gains. */
+  weeps?: { waters: number; grows: number };
 }
 
 /** Everything a piece of content must have. A missing part does not compile. Times are in ticks. */
@@ -123,6 +125,8 @@ export interface ParasiteDef<State extends string = string> extends EnemyBase<St
 
 export interface AwakenedDef<State extends string = string> extends EnemyBase<State> {
   family: 'awakened';
+  /** Its life comes in as many parts, and no blow takes more than what is left of one. */
+  layers?: number;
   /** What it leaves when it dies. */
   crop: CropKind;
 }

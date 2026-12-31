@@ -20,6 +20,7 @@ import {
   decodeSnapshot,
   type BoonId,
   type Snapshot,
+  storeOf,
 } from '../src/index.ts';
 import { playing, outlive, vote, told, wait, having } from './boon-scene.ts';
 
@@ -195,12 +196,12 @@ describe('a deeper barn', () => {
     ] as [BoonId[], number][]) {
       const host = having(1, ...boons),
         w = host.world;
-      w.stock = [BARN, 0, 0];
+      w.stock = storeOf(BARN, 0, 0);
       w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
       work(host, 0, 0);
       expect(w.stock[Crop.Corn]).toBe(BARN + kept);
       expect(w.pickups.flatMap(({ lives }) => lives)).toHaveLength(CROPS[Crop.Corn].yield - kept);
-      w.stock = [BARN, 0, 0];
+      w.stock = storeOf(BARN, 0, 0);
       for (let t = 0; t < 60; t++) host.step();
       expect(w.stock[Crop.Corn]).toBe(BARN + Math.min(kept, CROPS[Crop.Corn].yield - kept));
     }

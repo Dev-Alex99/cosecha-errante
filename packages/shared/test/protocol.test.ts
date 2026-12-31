@@ -28,6 +28,7 @@ import {
   withAck,
   type ClientMessage,
   type Snapshot,
+  storeOf,
 } from '../src/index.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
@@ -283,8 +284,8 @@ describe('snapshot', () => {
     expect(Math.max(...stocks)).toBeGreaterThan(255);
     const w = buildWorld(SCENARIOS['cuatro-jugadores']);
     for (const units of [0, 10, 254, 255, 256]) {
-      w.stock = [units, 1, 2];
-      expect(decodeSnapshot(encodeSnapshot(w)).stock).toEqual([units, 1, 2]);
+      w.stock = storeOf(units, 1, 2);
+      expect(decodeSnapshot(encodeSnapshot(w)).stock).toEqual(storeOf(units, 1, 2));
     }
   });
 

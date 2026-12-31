@@ -10,7 +10,7 @@ import type { Act, CropCard } from '../card.ts';
 /** From the ground to what a player holds. */
 export const CHEST = 5;
 
-type Fruit = 'corn' | 'chili' | 'pumpkin';
+type Fruit = 'corn' | 'chili' | 'pumpkin' | 'onion';
 const RIPE: Light = { radius: 24, color: 0xffe28a, night: 0.35, halo: 0.22, up: 4 };
 /** What every crop has with the same names. `color`: that of its light when it is about to wake up. */
 export const plantClips = (

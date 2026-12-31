@@ -13,6 +13,7 @@ import {
   computeShell,
   type BiomeId,
   type RunState,
+  storeOf,
 } from '@ce/shared';
 import { SETS_OFF, biomeNews } from '../src/alerts.ts';
 import { RESTS_NEWS } from '../src/entities/pass.ts';
@@ -39,7 +40,7 @@ describe('lo que dice el servidor de la travesía', () => {
     sap,
     boons: [],
     choice: [],
-    iced: [0, 0, 0],
+    iced: storeOf(0, 0, 0),
     dimmed: [],
     luck: false,
     resumes: false,
@@ -203,7 +204,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       sap: 0,
       boons: [],
       choice: [],
-      iced: [0, 0, 0],
+      iced: storeOf(0, 0, 0),
       dimmed: [],
       luck: false,
       resumes: false,

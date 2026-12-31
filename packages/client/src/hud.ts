@@ -17,6 +17,7 @@ import {
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
 import { SAP_NEWS, alarmText, bossOf, clockText, offerText, sapText, storeText } from './alerts.ts';
+import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
@@ -86,6 +87,8 @@ export class Hud {
   private arrives = false;
   /** What this page has already explained. */
   private readonly told = new Set<string>();
+  private roster: readonly RosterEntry[] = [];
+  private feeding = new Feeding();
   private readonly limbs: Limbs;
   /** The largest letters. Until they arrive, the banner says it all. */
   title: Title | null = null;
@@ -231,6 +234,9 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
+    const feeds = this.feeding.see(s, me, crop);
+    if (feeds !== null && this.advise(feedingText(this.roster.find(({ id }) => id === feeds)?.name), 3.5))
+      this.feeding.said(s.tick);
     this.text('#store', storeText(s.stock, barn, tight));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
@@ -310,6 +316,7 @@ export class Hud {
   }
 
   team(players: readonly RosterEntry[], me: number): void {
+    this.roster = players;
     this.veil.stale = true;
     $('#team').replaceChildren(
       ...players.map((p) => {
@@ -352,6 +359,7 @@ export class Hud {
   begin(): void {
     this.endBanner(0);
     this.ate = 0;
+    this.feeding = new Feeding();
     this.cache.delete('content');
   }
   /**
@@ -359,10 +367,14 @@ export class Hud {
    * heart: then it waits for the next time that it happens.
    */
   tip(text: string): void {
-    if (this.told.has(text) || $('#banner').classList.contains('show') || $('#alarm').textContent !== '') return;
-    this.told.add(text);
-    this.banner(text);
+    if (!this.told.has(text) && this.advise(text)) this.told.add(text);
+  }
+  /** The same, as many times as it is asked for. Returns whether it has been said. */
+  advise(text: string, seconds?: number): boolean {
+    if ($('#banner').classList.contains('show') || $('#alarm').textContent !== '') return false;
+    this.banner(text, seconds);
     $('#banner').classList.add('tip');
+    return true;
   }
   /** Takes that away before its time, if it is still what it says. */
   unsay(text: string): void {

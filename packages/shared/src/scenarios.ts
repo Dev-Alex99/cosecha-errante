@@ -13,7 +13,7 @@ import {
   sec,
 } from './config.ts';
 import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
-import { Leg } from './entities.ts';
+import { Deed, Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
 import {
@@ -72,6 +72,23 @@ export const SCENARIOS = {
       Object.assign(w, { food: 40, content: false, beastHp: BEAST.hp / 2, distance: BEAST.journey - 14 });
       fillStore(w);
       place(w, 0, MOUTH.x, MOUTH.y);
+    },
+  },
+
+  /** Four by day, with work in every bed. One has just fed the beast, and the first one is on their way there with food too. */
+  'boca-4': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      startWithBeds(w);
+      Object.assign(w, { enemies: [], clock: sec(20), food: 40, content: false });
+      fillStore(w);
+      ripenAll(w);
+      place(w, 0, MOUTH.x - 70, MOUTH.y);
+      place(w, 1, MOUTH.x, MOUTH.y - 10);
+      place(w, 2, -60, -40);
+      place(w, 3, -40, 44);
+      w.begin(w.players.get(1)!, Deed.Feed, Crop.Corn);
     },
   },
 

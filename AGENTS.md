@@ -167,6 +167,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |
 | La oscuridad y las luces | `render/lights.ts` |
 | Las flores de la bestia contenta | `render/blooms.ts`; dónde nacen, `flowering` en `art/land.ts` |
+| Cómo anochece y amanece en el camino | `render/twilight.ts` y `entities/twilight.ts`, que llegan con la parte `twilight`; lo que pone cada bioma, `turn` en su ficha. Míralo con `pnpm ver atardecer` y `noche-superada`, con `--bioma` |
 | Qué tapa a qué | `render/layers.ts` |
 | Partículas y temblor | `render/fx.ts` |
 | Qué sonidos hay y qué declara cada uno | `sound/sounds.ts` |
@@ -290,7 +291,7 @@ pnpm imagen    # Docker, un proxy con HTTPS, un navegador que juega, visitas que
 ## Medir lo que se ve de noche
 
 ```sh
-pnpm luz    # enemigos y avisos contra el suelo, también con daltonismo; hormigueo; noche con cuatro juntos; unos 12 s
+pnpm luz    # enemigos y avisos contra el suelo, también con daltonismo; hormigueo; noche con cuatro juntos; unos 35 s
 ```
 
 - **Ejecútalo si cambias dibujos, colores o luces** y pon la tabla en el PR. `verify` solo comprueba los avisos, el hormigueo y que siga siendo de noche.

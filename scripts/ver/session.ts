@@ -30,7 +30,9 @@ const TAP_MS = 50;
 /** What an action gets before the next step, if that step does not pass time by itself. */
 const ACTION_MS = 250;
 /** Around the subject of a burst, at full resolution: scaled down, the sprites could not be judged. */
-const CROP = { width: 320, height: 240 };
+const CROP = { width: 320, height: 240, up: 0 };
+/** A boss is as tall as half the screen, and stands on its place. */
+const BOSS_CROP = { width: 440, height: 340, up: 72 };
 const SHEET_WIDTH = 1300;
 
 const PHASES = new Map<number, string>([
@@ -313,10 +315,16 @@ export class Session {
     return { x: enemy.x, y: enemy.y, enemy: enemy.id };
   }
 
+  private isBoss(subject: Subject): boolean {
+    if (subject === 'player' || subject.enemy === undefined) return false;
+    const { enemies } = this.server.world;
+    return enemies.some(({ id, kind }) => id === subject.enemy && ENEMIES[kind].family === 'boss');
+  }
+
   private async burst(frames: number, every: number, focus: Focus): Promise<void> {
     const { width, height } = this.options.size;
-    const crop = focus === 'todo' ? { width, height } : CROP;
     const subject = await this.subjectOf(focus);
+    const { up, ...crop } = focus === 'todo' ? { width, height, up: 0 } : this.isBoss(subject) ? BOSS_CROP : CROP;
     const start = this.time;
     const pictures: { png: string; label: string }[] = [];
     for (let i = 0; i < frames; i++) {
@@ -324,7 +332,7 @@ export class Session {
       const at = await this.page.evaluate((s) => window.__ver.locate(s), subject);
       const fit = (centre: number, size: number, max: number): number =>
         Math.round(Math.max(0, Math.min(max - size, centre - size / 2)));
-      const clip = { x: fit(at.x, crop.width, width), y: fit(at.y, crop.height, height), ...crop };
+      const clip = { x: fit(at.x, crop.width, width), y: fit(at.y - up, crop.height, height), ...crop };
       await this.page.evaluate(() => window.__ver.shown());
       const png = await this.page.screenshot({ clip, encoding: 'base64' });
       pictures.push({ png, label: `${i + 1}  +${Math.round(this.time - start)} ms` });

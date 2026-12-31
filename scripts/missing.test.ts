@@ -65,10 +65,14 @@ describe('the table of what is missing', () => {
       'Maíz expiring',
       'Chile expiring',
       'Calabaza expiring',
+      'Cebolla expiring',
       'Disparos Bomb.spent',
       'Disparos Swell.spent',
       'Disparos Frost.spent',
       'Disparos Rush.spent',
+      'Disparos Onion.spent',
+      'Disparos Tears.spent',
+      'Disparos Sob.spent',
       'Bestia step',
       'Bestia go.effect',
       'Bestia pain.effect',
@@ -91,6 +95,7 @@ describe('the table of what is missing', () => {
       'Sucesos Give',
       'Sucesos Relic',
       'Sucesos Built',
+      'Sucesos Dull',
     ]);
     expect(new Set(all.map(({ who, what }) => `${who} ${what}`)).size).toBe(all.length);
   });

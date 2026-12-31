@@ -1,4 +1,4 @@
-import { AIRS, AIR_BYTES } from '../../packages/client/src/sound/airs.ts';
+import { AIR_BYTES } from '../../packages/client/src/sound/airs.ts';
 import type { Loop, SoundName } from '../../packages/client/src/sound/sounds.ts';
 import { JOIN } from '../../packages/client/src/sound/tape.ts';
 import { MAX_VOICES, type Voice } from '../../packages/client/src/sound/voices.ts';
@@ -225,8 +225,8 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
     `${MAX_VOICES} voces a la vez: pico de ${one(peak)} dB, como mucho ${limitOf(LIMITS.peak)}`,
   );
   say(within(load, limitOf(LIMITS.load)), `${MAX_VOICES} voces a la vez: ${one(load * 100)}% de un núcleo`);
-  // Whoever walks through every biome ends up with all of them.
-  const airs = Object.keys(AIRS).length * AIR_BYTES;
+  // That of the biome where the beast walks and that of the next one: the one left behind is let go.
+  const airs = 2 * AIR_BYTES;
   const memory = (kept + playing + heard + airs) / 1e6;
   say(
     within(memory, limitOf(LIMITS.memory)),

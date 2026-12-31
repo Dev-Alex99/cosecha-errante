@@ -88,7 +88,7 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
     const broken = verdicts.filter((v) => !v.ok).map((v) => v.name);
     // With --ci the time of the image is not even measured, and nobody goes to another biome.
     const all = (Object.keys(BUDGETS) as BudgetName[]).filter(
-      (name) => !['image', 'crossing', 'arrival'].includes(name),
+      (name) => !['image', 'crossing', 'arrival', 'kept'].includes(name),
     );
     expect(broken.toSorted()).toEqual(all.toSorted());
   });

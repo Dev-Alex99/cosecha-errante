@@ -239,7 +239,7 @@ const world = record<World>({
       struck: number,
     }),
   ),
-  spoils: list(record({ x: number, y: number, units: number, age: number })),
+  spoils: list(record({ x: number, y: number, yields: number, left: number })),
   pickups: list(record({ id: number, crop: number, x: number, y: number, lives: list(number) })),
   events,
 });

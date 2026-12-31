@@ -125,7 +125,7 @@ export class World {
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
   pickups: Pickup[] = [];
-  /** What the bosses that have just died will leave, see `SPOILS`. `units`: of each crop. */
+  /** What the bosses that have just died will leave, see `SPOILS`. `yields`: units of each crop. */
   spoils: Spoils[] = [];
   /** Solo cosméticos: el cliente los usa para sonido y partículas. */
   events: GameEvent[] = [];

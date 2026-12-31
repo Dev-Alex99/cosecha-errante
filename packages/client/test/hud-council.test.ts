@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { BARN, Boon, Crop, World, decodeSnapshot, encodeSnapshot, runState } from '@ce/shared';
+import { BARN, Boon, Crop, Deed, MOUTH, World, decodeSnapshot, encodeSnapshot, runState } from '@ce/shared';
 import { councilOf } from '../src/council.ts';
+import { feedingText } from '../src/feeding.ts';
 import { hudOn } from './interface.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -71,7 +72,7 @@ function table() {
     hud.shell(councilOf(runState(w, 0), 0));
     hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false, w.shell().barn);
   };
-  return { w, see };
+  return { hud, w, see };
 }
 
 it('mientras el equipo elige para el caparazón, llama una vez y dice cuánto queda', () => {
@@ -111,4 +112,34 @@ it('los huecos que gana el almacén salen en otra fila, y otra partida empieza c
   w.boons = [];
   see();
   expect(rows()).toHaveLength(1);
+});
+
+it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más urgente, y otra vez en otra partida', () => {
+  const { hud, w, see } = table();
+  const me = w.players.get(0)!,
+    other = w.addPlayer(1);
+  hud.team(
+    ['Yo', 'Alba'].map((name, id) => ({ id, name, online: true })),
+    0,
+  );
+  w.stock = [5, 0, 0];
+  const says = (): string => {
+    w.tick += 2;
+    see();
+    return at('#banner').classes.has('show') ? at('#banner').textContent : '';
+  };
+  /** This player comes to the mouth when the other already feeds it. */
+  const meet = (): string => {
+    Object.assign(me.mover, { x: 0, y: 0 });
+    w.begin(other, Deed.Feed, Crop.Corn);
+    says();
+    Object.assign(me.mover, { x: MOUTH.x, y: MOUTH.y });
+    return says();
+  };
+  hud.banner('¡Maíz despierta!');
+  expect(meet()).toBe('¡Maíz despierta!');
+  hud.unsay('¡Maíz despierta!');
+  expect(says()).toBe(feedingText('Alba'));
+  hud.begin();
+  expect(meet()).toBe(feedingText('Alba'));
 });

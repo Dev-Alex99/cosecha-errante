@@ -7,11 +7,13 @@ import {
   CROPS,
   Crop,
   DAY_TICKS,
+  Deed,
   ENEMIES,
   EnemyKind,
   Ev,
   MAX_ENEMIES,
   MAX_PLAYERS,
+  MOUTH,
   PLAYER,
   PLOTS,
   PLOTS_OPEN,
@@ -132,6 +134,16 @@ describe('escenarios', () => {
     expect([w.haste > 0, w.beastHp > beastHp, w.night]).toEqual([true, true, false]);
     for (let i = 0; i < 12 * TICK_RATE; i++) w.step();
     expect(w.night).toBe(true);
+  });
+
+  it('en boca-4, otro acaba de dar de comer, y quien juega está a un paso de la boca, con todo por cosechar', () => {
+    const w = buildWorld(SCENARIOS['boca-4']);
+    const [me, other] = [...w.players.values()].map(({ mover }) => Math.hypot(mover.x - MOUTH.x, mover.y - MOUTH.y));
+    expect(other).toBeLessThan(MOUTH.r);
+    expect(me).toBeGreaterThan(MOUTH.r);
+    expect(me - MOUTH.r).toBeLessThan(PLAYER.speed);
+    expect(w.players.get(1)!.deed).toBe(Deed.Feed);
+    expect(w.plots.every(({ stage }) => stage >= Stage.Ripe)).toBe(true);
   });
 
   it('en boca, la bestia no llega antes de la noche a su paso, y dándole el chile, sí', () => {

@@ -129,6 +129,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   etapa: 'captura esperar:800 rafaga:24:300:todo captura',
   'etapa-4': 'captura esperar:800 rafaga:24:300:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
+  'boca-4': 'mover:d:700 esperar:500 captura',
 };
 
 /** A bit of everything the player can do, for whoever compares two versions. */

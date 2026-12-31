@@ -128,7 +128,7 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     world.hurtBeast(world.beastHp * 0.4);
     await expect.poll(here).toContain('later');
     world.hurtBeast(world.beastHp);
-    await page.waitForSelector('#lobby[open]');
+    await page.waitForSelector('#lobby.ready');
     await page.click('#go');
     await page.waitForSelector('#lobby:not([open])');
     const again = live.manager.rooms.get(code)!.host.world;
@@ -176,7 +176,7 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     await settled(page);
     meet((_, request) => void request.continue());
     world.hurtBeast(world.beastHp);
-    await page.waitForSelector('#lobby[open]');
+    await page.waitForSelector('#lobby.ready');
     expect(times('combat')).toBe(6);
     await page.click('#go');
     await page.waitForSelector('#lobby:not([open])');

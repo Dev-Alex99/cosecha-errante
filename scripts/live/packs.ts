@@ -457,7 +457,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
 
     meet((_, request) => void request.continue());
     world.hurtBeast(world.beastHp);
-    await page.waitForSelector('#lobby[open]');
+    await page.waitForSelector('#lobby.ready');
     expect(await drawn(SEEN.day)).toBe(false);
     await page.click('#go');
     await expect.poll(() => drawn(SEEN.day)).toBe(true);

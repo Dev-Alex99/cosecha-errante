@@ -1,6 +1,7 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { Building, Difficulty, EnemyKind, type World } from '../../packages/shared/src/index.ts';
+import { Building, Difficulty, EnemyKind, Phase, Upgrade, type World } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -29,6 +30,9 @@ function lose(world: World): void {
   world.hurtBeast(9999, EnemyKind.Tick);
 }
 const told = (page: Page): Promise<unknown> => page.waitForSelector('#lobby.told[open]', { timeout: 10_000 });
+/** Those of the tree, by lines. */
+const played = (page: Page): Promise<string[]> =>
+  page.$$eval('#tale .who > div', (all) => all.map((el) => el.textContent));
 const isWhole = (page: Page): Promise<boolean> =>
   page.$eval('#lobby', (el) => el.classList.contains('calm') && el.classList.contains('told'));
 
@@ -42,9 +46,12 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
     // Whoever was still fighting has not asked for anything.
     await page.keyboard.press('Enter');
     expect(await isWhole(page)).toBe(false);
-    await new Promise((done) => void setTimeout(done, 800));
+    await sleep(800);
     await page.keyboard.press('Enter');
     expect(await isWhole(page)).toBe(true);
+    await page.waitForSelector('#lobby.ready');
+    // Whoever hears it is told first what this is.
+    expect(await page.$$eval('#lobbyTitle, #tale', (all) => all.map((el) => el.id))).toEqual(['lobbyTitle', 'tale']);
     expect(await text(page, '#tale .story')).toContain('los parásitos');
     expect(await page.$$eval('#tale .who', (all) => all.length)).toBe(2);
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('go');
@@ -62,6 +69,164 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
     expect(await text(page, '#tale')).toBe('');
   });
 
+  it.for([
+    ['tapping Space', 'Space', false],
+    ['holding Space', 'Space', true],
+    ['holding Enter', 'Enter', true],
+  ] as const)('the keys of the game choose nothing: %s', async ([, key, isHeld], { expect, live }) => {
+    await live.open();
+    const { page } = live;
+    const { code, world } = await live.play(1);
+    lose(world);
+    await told(page);
+    const taps: Promise<void>[] = [];
+    if (isHeld) {
+      await sleep(800);
+      // The first one completes it, and the others are those that the keyboard repeats.
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.down(key);
+        await sleep(50);
+      }
+      await page.keyboard.up(key);
+    } else
+      // Nobody waits for the page between one and the next one: they would come too far apart from each other.
+      for (let i = 0; i < 10; i++) {
+        await sleep(300);
+        taps.push(page.keyboard.press(key));
+      }
+    await Promise.all(taps);
+    // What it would have asked for has had time to get there.
+    await sleep(200);
+    expect(await isWhole(page)).toBe(true);
+    expect(live.manager.rooms.get(code)!.host.world).toBe(world);
+    await live.playAgain();
+  });
+
+  it('a click that was a shot chooses nothing either', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    const { code, world } = await live.play(1);
+    const { members } = live.manager.rooms.get(code)!;
+    const all = ['#go', '#difficulty label:last-child', '#leave'];
+    lose(world);
+    await told(page);
+    // All of it inside the page: on a busy machine, from here a click may take longer than the buttons do.
+    const shoot = (): Promise<{ mouse: boolean[]; whole: boolean; ready: boolean }> =>
+      page.evaluate((sels) => {
+        const { classList } = document.querySelector('#lobby')!;
+        const mouse = sels.map((sel) => {
+          const el = document.querySelector<HTMLElement>(sel)!;
+          const { x, y } = el.getBoundingClientRect();
+          // What a mouse would find there, and then whoever does not use one.
+          const found = el.contains(document.elementFromPoint(x + 9, y + 9));
+          el.click();
+          return found;
+        });
+        // As a click does where there is nothing.
+        (document.activeElement as HTMLElement).blur();
+        return { mouse, whole: classList.contains('calm'), ready: classList.contains('ready') };
+      }, all);
+    const nothing = { mouse: [false, false, false], ready: false };
+    expect(await shoot()).toMatchObject(nothing);
+    await sleep(800);
+    // The first of these completes it, and there are two more.
+    expect(await shoot()).toEqual({ ...nothing, whole: true });
+    await sleep(200);
+    expect(live.manager.rooms.get(code)!.host.world).toBe(world);
+    expect([world.difficulty, members.size]).toEqual([Difficulty.Normal, 2]);
+    await page.waitForSelector('#lobby.ready');
+    // And yet the keyboard goes on from there.
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('go');
+    await page.click(all[1]);
+    await expect.poll(() => world.difficulty).toBe(Difficulty.Hard);
+    await page.click('#leave');
+    await expect.poll(() => members.size).toBe(1);
+  });
+
+  it('the tree is of those who played it, whoever leaves or comes later', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    const { code, world } = await live.play(1);
+    lose(world);
+    await told(page);
+    const [mine] = await played(page);
+    expect(mine).toMatch(/.\(tú\)$/);
+    expect(await played(page)).toEqual([mine, 'Bea']);
+    live.leaveLast();
+    await expect.poll(() => played(page)).toEqual([mine, 'Bea(se fue)']);
+    expect(await text(page, '#tale .others')).toBe('');
+    await live.joinRoom(code, 'Eva');
+    await expect.poll(() => text(page, '#tale .others')).toBe('También en la sala: Eva');
+    expect(await played(page)).toEqual([mine, 'Bea(se fue)']);
+    // It has gone on growing meanwhile.
+    expect(await isWhole(page)).toBe(false);
+  });
+
+  it('whoever comes later is not among them, and is told which difficulty there is', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    const code = await live.friendsRoom();
+    await live.joinRoom(code, 'Dani');
+    const { host } = live.manager.rooms.get(code)!;
+    host.command(0, { t: 'start' });
+    lose(host.world);
+    host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
+    live.leaveLast();
+    await expect.poll(() => host.playerCount).toBe(1);
+    await page.type('#name', 'Eva');
+    await page.type('#code', code);
+    await page.click('#join');
+    await told(page);
+    await expect.poll(() => text(page, '#tale .others')).toBe('También en la sala: Eva (tú)');
+    expect(await played(page)).toEqual(['Bea', 'Alguien(se fue)']);
+    const seen = await page.$$eval('#difficulty :is(legend, b)', (all) =>
+      all.filter((el) => el.checkVisibility()).map((el) => el.textContent),
+    );
+    expect(seen).toEqual(['Dificultad · la elige Bea', 'Alta']);
+    const radio = (await page.$('#difficulty input:checked'))!;
+    expect(await page.accessibility.snapshot({ root: radio })).toMatchObject({
+      role: 'radio',
+      name: expect.stringContaining('Alta'),
+      checked: true,
+      disabled: true,
+    });
+  });
+
+  it('in the smallest window, the longest names and the biggest numbers fit', async ({ expect, live }) => {
+    await live.open((page) => page.setViewport({ width: 640, height: 360 }));
+    const { page } = live;
+    const long = 'W'.repeat(14);
+    await page.type('#name', long);
+    await page.click('#create');
+    await page.waitForSelector('#lobby[open]');
+    const code = new URL(page.url()).searchParams.get('sala')!;
+    for (let i = 1; i < 4; i++) await live.joinRoom(code, long);
+    await page.click('#go');
+    await page.waitForSelector('#lobby:not([open])');
+    const { world } = live.manager.rooms.get(code)!.host;
+    for (const one of world.players.values()) one.upgrades = [Upgrade.GoodHand, Upgrade.HardGrain, Upgrade.BigRation];
+    Object.assign(world.chronicle().today(world), { shot: 9999, fed: 9999 });
+    lose(world);
+    await told(page);
+    const rights = await page.$$eval('#tale .who > div, #tale .who > span, #tale .choices > *', (all) =>
+      all.map((el) => {
+        // As wide as what is inside, whatever its box says.
+        const inside = document.createRange();
+        inside.selectNodeContents(el);
+        return (el.matches('div') ? el.lastElementChild! : inside).getBoundingClientRect().right;
+      }),
+    );
+    expect(Math.max(...rights)).toBeLessThanOrEqual(640);
+    // Those on the left do not get to the middle.
+    const left = await page.$eval('#tale .who > div', (el) => el.getBoundingClientRect().right);
+    expect(left).toBeLessThan(230);
+    const icons = await page.$$eval('#tale .who > div', (all) =>
+      all.map((el) => new Set([...el.querySelectorAll('canvas')].map((one) => one.getBoundingClientRect().top)).size),
+    );
+    expect(icons).toEqual([1, 1, 1, 1]);
+    expect(await text(page, '#tale .choices > b')).toBe('9999 disparados, 9999 para la bestia');
+  });
+
   it('whoever reloads reads the same', async ({ expect, live }) => {
     await live.open();
     const { page } = live;
@@ -73,17 +238,24 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
     await loaded(page);
     await told(page);
     expect(await text(page, '#tale')).toBe(first);
+    // There was only one in the room: whoever hears it is told so as well, and only once.
+    world.phase = Phase.Won;
+    await page.reload();
+    await loaded(page);
+    await page.waitForSelector('#lobby.won');
+    expect(await text(page, '#lobbyTitle')).toBe('¡Llegaste!');
+    expect(await text(page, '#tale .story')).toMatch(/^Cruzaste /);
+    expect(await page.$eval('#lobbyText', (el) => el.checkVisibility())).toBe(false);
   });
 
-  it('for whoever asks for calm it is whole from the start, and no key is lost', async ({ expect, live }) => {
+  it('for whoever asks for calm it is whole from the start', async ({ expect, live }) => {
     await live.open((page) => page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]));
     const { page } = live;
     const { world } = await live.play(0);
     lose(world);
     await told(page);
     expect(await isWhole(page)).toBe(true);
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('#lobby:not([open])');
+    await live.playAgain();
   });
 
   it('without its code it still says how it ended, and lets go on', async ({ expect, live }) => {

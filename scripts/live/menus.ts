@@ -178,8 +178,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
       manager.rooms.get(code)!.host.world.hurtBeast(9999);
       await expect.poll(() => page.evaluate(readMenus)).toEqual({ open: ['lobby'], focus: 'go' });
       expect(await page.$eval('#lobbyText', (el) => el.textContent)).toMatch(/^Llegaron a la etapa 1 de 3/);
-      await page.keyboard.press('Enter');
-      await page.waitForSelector('#lobby:not([open])');
+      await live.playAgain();
       expect((await page.evaluate(readMenus)).open).toEqual([]);
     }
     await page.keyboard.press('Escape');
@@ -326,9 +325,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
       await choose();
       await live.calm();
       await on(({ world }) => world.hurtBeast(9999));
-      await page.waitForSelector('#lobby[open]');
-      await keyboard.press('Enter');
-      await page.waitForSelector('#lobby:not([open])');
+      await live.playAgain();
       await choose();
     },
   );
@@ -447,6 +444,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
     await page.waitForSelector('#lobby[open]');
     const chosen = async () => (await page.evaluate(readDifficulty)).chosen;
     expect([await chosen(), host.world.difficulty]).toEqual(['Normal', Difficulty.Normal]);
+    await page.waitForSelector('#lobby.ready');
     await page.click('#difficulty label:last-child');
     await expect.poll(chosen).toBe('Alta');
     expect(host.world.difficulty).toBe(Difficulty.Hard);

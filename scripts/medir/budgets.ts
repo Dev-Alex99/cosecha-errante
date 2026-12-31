@@ -94,7 +94,11 @@ export const BUDGETS = {
   'part:room': { label: 'código de la sala', unit: 'kB', max: 4, ci: 4 },
   /** From #154. What there is to read or to move in the menu and in the pause: until it arrives they are windows. */
   'part:pages': { label: 'código de las páginas del menú', unit: 'kB', max: 3, ci: 3 },
-  'part:end': { label: 'código del final del viaje', unit: 'kB', max: 8, ci: 8 },
+  /**
+   * It was 8: from the review of #238 it brings also what keeps the keys of the game from choosing anything, and who is in
+   * the room without having played. Nobody waits for it: it comes long after the first seconds.
+   */
+  'part:end': { label: 'código del final del viaje', unit: 'kB', max: 9, ci: 9 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
   /** It was 2: from #204 it brings also what is said there, and warns of the assaults. */

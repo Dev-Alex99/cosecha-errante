@@ -20,6 +20,7 @@ const day = (more: Partial<DayTale> = {}): DayTale => ({
 const player = (id: number, deeds: Partial<Record<DeedName, number>> = {}): Tale['players'][number] => ({
   id,
   deeds: { raised: 0, saved: 0, fed: 0, given: 0, shot: 0, watered: 0, harvested: 0, planted: 0, ...deeds },
+  gone: false,
 });
 const tale = (more: Partial<Tale> = {}): Tale => ({ days: [day()], ran: 0, healed: 0, players: [player(0)], ...more });
 const telling = (more: Partial<Telling> = {}): Telling => ({
@@ -116,6 +117,13 @@ describe('lo que queda en el pueblo', () => {
     expect(waitsFor(false)).toBe('todavía los espera');
   });
 
+  it('a quien cae en el propio pueblo no le espera, aunque no haya entregado nada', () => {
+    const { run, at } = telling();
+    const said = staysOf(telling({ run: { ...run, stretch: 0 }, at: { ...at, leg: Leg.Village } }));
+    expect(said[0]).toBe('Granero en ruinas');
+    expect(said[1]).toMatch(/^Faltan \d+ cosechas para levantarlo$/);
+  });
+
   it('dice lo levantado y lo que falta, y lo que falta baja con cada entrega', () => {
     const left = (one: Telling['run']['village']): number => Number(/\d+/.exec(stays(one)[1])![0]);
     expect(stays(village(0, [1, 0, 0]))[0]).toBe('Granero en ruinas');
@@ -162,7 +170,7 @@ it('de cada uno dice algo bueno y distinto, y solo, a nadie', () => {
     new Map([
       [0, 'dio de comer a la bestia 1 vez'],
       [1, 'levantó a los demás 2 veces'],
-      [2, 'llegó a tiempo para el final'],
+      [2, 'acompañó a la bestia hasta el final'],
     ]),
   );
   expect(praiseOf(tale({ players: [player(0, { fed: 9 })] })).size).toBe(0);

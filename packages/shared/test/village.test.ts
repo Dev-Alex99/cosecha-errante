@@ -162,6 +162,23 @@ describe('the way to the village', () => {
     expect(me).toMatchObject({ x, y });
   });
 
+  it('whoever runs into a building stops at the side they came from', () => {
+    const { walls } = BUILDINGS[Granary];
+    if (!walls) throw new Error('the granary has no walls');
+    const { left, right, top, bottom } = walls,
+      r = PLAYER.radius;
+    const pushed = (x: number, y: number): Point => {
+      const p = { x, y };
+      clampToStop(p, r);
+      return p;
+    };
+    const y = (top + bottom) / 2;
+    expect(pushed(left + 2, y)).toEqual({ x: left - r, y });
+    expect(pushed(right - 2, y)).toEqual({ x: right + r, y });
+    expect(pushed(DOOR.x, top + 2)).toEqual({ x: DOOR.x, y: top - r });
+    expect(pushed(DOOR.x, bottom - 2)).toEqual({ x: DOOR.x, y: bottom + r });
+  });
+
   it('nobody goes through a wall, nor leaves the hill or the way', () => {
     const inside = (x: number, y: number): boolean => {
       const p = { x, y };
@@ -215,6 +232,20 @@ describe('handing over', () => {
       press(host, 0, Chili, at);
       expect([w.village, w.stock[Chili]]).toEqual([village, 1]);
     }
+  });
+
+  it('a second relic waits for the next level, and the first one goes before any crop', () => {
+    const two = withRelic(withRelic(RUINS, Biome.Forest), Biome.Ice);
+    expect(wanted(two, Granary, Corn)).toBe('relic');
+    const one = handOver(two, Granary, null);
+    expect(one.relics).toEqual([Biome.Ice]);
+    expect(wanted(one, Granary, Corn)).toBe('crop');
+    expect(wanted(RUINS, Granary, Corn)).toBe('crop');
+    expect([0, 1, 2].map((level) => [Corn, Chili, Pumpkin].map((crop) => needs(level, crop)))).toEqual([
+      [3, 2, 1],
+      [6, 3, 2],
+      [9, 5, 3],
+    ]);
   });
 
   it('nothing while the beast is still on its way', () => {
@@ -317,6 +348,15 @@ describe('when the beast goes on', () => {
     other.reconnect(0);
     other.setAbsent(0, false);
     expect(left(other)).toBe(STOP.most);
+  });
+
+  it('at its usual pace if everybody is away, there and on the road', () => {
+    const host = arrive(2);
+    for (const id of [0, 1]) host.setAbsent(id, true);
+    expect(left(host)).toBeGreaterThan(sec(40));
+    const other = sail();
+    other.setAbsent(0, true);
+    expect(left(other)).toBeGreaterThan(sec(40));
   });
 
   it('not before it lies down, nor before the team has chosen, and the next time they start again', () => {

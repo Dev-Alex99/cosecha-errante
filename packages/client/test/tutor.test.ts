@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROP_COUNT, Crop, Deed, EnemyKind, MOUTH, PLOTS, Stage, World, type Snapshot } from '@ce/shared';
+import { CROP_COUNT, Crop, Deed, EnemyKind, Leg, MOUTH, PLOTS, Phase, Stage, World, type Snapshot } from '@ce/shared';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { phraseOf } from '../src/guide/label.ts';
 import { ORDER, TEACHES, type Now } from '../src/guide/lessons.ts';
@@ -194,6 +194,48 @@ describe('la guía', () => {
     later();
     later();
     later();
+    expect(learnt).toEqual([['spent', true]]);
+  });
+
+  it('un peligro no calla lo que trata de él', () => {
+    const near = (known: Set<LessonName>, kind: EnemyKind, night: boolean) => {
+      const { w, me, later } = pupil(known);
+      w.spawnEnemy(kind, me.mover.x + 30, me.mover.y, true);
+      return later((s) => void (s.night = night))?.name;
+    };
+    expect(near(but('shoot', 'feed'), EnemyKind.Tick, false)).toBe('shoot');
+    expect(near(but('heart', 'feed'), EnemyKind.Tick, true)).toBe('heart');
+    expect(near(but('awakened', 'feed'), EnemyKind.Corn, false)).toBe('awakened');
+    expect(near(but('feed'), EnemyKind.Tick, false)).toBeUndefined();
+  });
+
+  it('calla en el pueblo, donde hablan los vecinos, y sigue en el paso', () => {
+    const { see, later } = pupil(but('feed'));
+    const at = (leg: number) => (s: Snapshot) => void Object.assign(s, { leg });
+    expect(later(at(Leg.Pass))?.name).toBe('feed');
+    expect(see(at(Leg.Village))).toBeNull();
+    // Whoever comes back finds the road first.
+    expect(see()).toBeNull();
+    expect(later()?.name).toBe('feed');
+  });
+
+  it('al perder la conexión, o en otra partida, no deduce nada de lo que había antes', () => {
+    const { w, see, does, learnt } = pupil(but('nest'));
+    w.tick = 900;
+    see();
+    see();
+    w.tick = 60;
+    expect(see(does(Deed.Use))).toBeNull();
+    expect(learnt).toEqual([]);
+    expect(see((s) => void (s.phase = Phase.Lobby))).toBeNull();
+  });
+
+  it('lo que se dice para saberlo sigue ahí el tiempo de leerlo', () => {
+    const { see, learnt } = pupil(but('spent'));
+    see();
+    for (let i = 0; i < 110; i++) see();
+    expect(learnt).toEqual([]);
+    for (let i = 0; i < 20; i++) see();
     expect(learnt).toEqual([['spent', true]]);
   });
 

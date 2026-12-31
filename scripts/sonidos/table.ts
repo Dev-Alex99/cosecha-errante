@@ -56,6 +56,7 @@ export function rows(): Row[] {
       burning: card.burning.sound,
       death: soundOf(card.death, 0),
       ...(card.treads && { treads: card.treads[0].sound }),
+      ...(card.words?.roars && { roars: soundOf(card.words.roars, 0) }),
     });
   }
   CROPS.forEach(({ name }, crop) => {

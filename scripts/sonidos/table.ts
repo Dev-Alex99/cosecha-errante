@@ -3,6 +3,7 @@ import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sou
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP, beast } from '../../packages/client/src/entities/beast.ts';
 import { soundOf, type Act } from '../../packages/client/src/entities/card.ts';
 import { emberSlam } from '../../packages/client/src/entities/enemies/ember-colossus.ts';
+import { LEAPS } from '../../packages/client/src/entities/ember.ts';
 import { freezes, lanternLit, lanternOut, thaws } from '../../packages/client/src/entities/ice.ts';
 import { queenSlam } from '../../packages/client/src/entities/enemies/nest-queen.ts';
 import { hungerSlam } from '../../packages/client/src/entities/enemies/white-hunger.ts';
@@ -70,9 +71,13 @@ export function rows(): Row[] {
     acts(name, { given: card.given, use: card.use, drop, joins, expiring, lost });
   });
   for (const [name, kind] of Object.entries(Shot)) {
-    const { sound, spent, through } = SHOT_CARDS[kind];
+    const { sound, spent, through, lands } = SHOT_CARDS[kind];
     add('Disparo', { [name]: sound });
-    acts('Disparo', { [`${name}.spent`]: spent, ...(through && { [`${name}.through`]: through }) });
+    acts('Disparo', {
+      [`${name}.spent`]: spent,
+      ...(through && { [`${name}.through`]: through }),
+      ...(lands && { [`${name}.lands`]: lands }),
+    });
   }
   add('Jugador', PLAYER_CARDS[0].sounds);
   acts('Jugador', { ...DEED_CARDS, ...COMINGS, upgraded: UPGRADED });
@@ -89,6 +94,7 @@ export function rows(): Row[] {
     shrugs,
   });
   add('Planta inquieta', BEAT_SOUNDS);
+  acts('Fuego lento', { leaps: LEAPS });
   acts('Planta inquieta', { saved: SAVED, justInTime: JUST_IN_TIME });
   add('Bestia', BEAST_SOUNDS);
   acts('Bestia', { step: STEP, ...beast });

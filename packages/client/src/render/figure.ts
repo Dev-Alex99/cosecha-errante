@@ -114,6 +114,15 @@ export class Figure {
     if (legs) this.place(legs, frame, x, y - lift, flip, 0xffffff);
   }
 
+  /** Where the shape on its hat has just been drawn, from its left and its top. Null for whoever has none. */
+  hatInto(at: { x: number; y: number }): boolean {
+    const { mark } = this.rest;
+    if (!mark?.visible) return false;
+    at.x = mark.x + (0.5 - mark.anchor.x) * mark.texture.width * mark.scale.x;
+    at.y = mark.y + (0.5 - mark.anchor.y) * mark.texture.height;
+    return true;
+  }
+
   /** Over all that is lit of it, until it is drawn again. */
   tint(tint: number): void {
     this.body.tint = tint;

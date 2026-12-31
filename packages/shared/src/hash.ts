@@ -217,6 +217,7 @@ const world = record<World>({
       dx: number,
       dy: number,
       burn: number,
+      embers: number,
       crying: number,
       wept: number,
       hurt: number,

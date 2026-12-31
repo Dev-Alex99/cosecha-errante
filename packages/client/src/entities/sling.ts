@@ -8,5 +8,6 @@ export const pebble: ShotCard = {
   sound: 'silent',
   spent: { show: null, clip: 'pebble.spent', sound: 'spent' },
   through: null,
+  lands: null,
   tail: null,
 };

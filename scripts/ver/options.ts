@@ -89,6 +89,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   montones:
     'captura apuntar:-38:-30 disparar:150 rafaga:16:50:mira interactuar rafaga:12:50:jugador usar:1 rafaga:12:50:jugador esperar:6300 captura rafaga:12:100:todo esperar:3000 captura',
   'noche-48': 'captura',
+  'brasas-48': 'captura rafaga:8:100:todo',
   'pelea-48': 'captura',
   'mejoras-noche': 'esperar:200 mejoras rafaga:8:90:todo captura elegir:2 rafaga:8:90:todo',
   anochecer: 'rafaga:12:300:todo',
@@ -174,6 +175,12 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   // One thing after another, while the neighbours hammer. Then the walls that are already there.
   obra: 'captura interactuar rafaga:16:80 interactuar esperar:500 interactuar esperar:500 usar:2 interactuar rafaga:16:120 captura',
   // The relic and the pumpkin: the tower goes up, and there is something new to say.
+  taller: 'captura interactuar rafaga:16:120:todo interactuar rafaga:24:120:todo captura',
+  'mejoras-taller': 'esperar:200 mejoras esperar:600 captura elegir:2 rafaga:8:90:jugador captura',
+  'fuego-lento':
+    'apuntar:-120:42 usar:2 rafaga:4:100:tick rafaga:12:50:tick rafaga:12:400:tick captura rafaga:16:200:tick captura',
+  'honda-roble': 'apuntar:0:28 disparar rafaga:12:40:jugador disparar rafaga:12:40:tick captura',
+  'taller-4': 'rafaga:6:150:todo mover:a:500 rafaga:12:60:todo captura',
   mirador: 'captura interactuar esperar:500 usar:3 interactuar rafaga:16:120:todo captura',
   'rumbo-4': 'captura mejoras esperar:600 captura elegir:1 rafaga:8:90:todo captura mejoras esperar:600 captura',
   'pueblo-en-pie': 'captura rafaga:12:300:todo captura',

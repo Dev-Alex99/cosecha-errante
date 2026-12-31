@@ -35,6 +35,7 @@ export interface Settings {
   /** The games end after that many: what is measured of the first one costs a fourth of a whole journey. */
   stretches?: number;
   lookout?: number;
+  workshop?: number;
   /** Other games of the same: a set of numbers chosen among many has also been lucky with its own. */
   seed?: number;
   /** The first of those games: with this and `games`, they can be played in several goes. */
@@ -86,6 +87,7 @@ export async function playGames(
     granary = 0,
     stretches = STRETCHES,
     lookout = 0,
+    workshop = 0,
     seed = 0,
     from = 0,
     ...only
@@ -113,7 +115,7 @@ export async function playGames(
   await Promise.all(
     Array.from({ length: Math.min(workers, jobs.length) }, async () => {
       const worker = new Worker(new URL('worker.ts', import.meta.url), {
-        workerData: { act, shared, difficulty, route, granary, stretches, lookout },
+        workerData: { act, shared, difficulty, route, granary, stretches, lookout, workshop },
       });
       const next = (): void => worker.postMessage(pending.next().value ?? null);
       worker.on('message', ({ index, result }: { index: number; result: RunResult }) => {

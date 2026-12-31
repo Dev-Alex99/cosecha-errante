@@ -12,6 +12,7 @@ import { Beast } from './beast.ts';
 import type { Outing } from './camera.ts';
 import type * as BossPart from '../parts/boss.ts';
 import type * as ChoicesPart from '../parts/choices.ts';
+import type * as CraftsPart from '../parts/crafts.ts';
 import type * as FuryPart from '../parts/fury.ts';
 import type { Bosses } from './boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
@@ -83,11 +84,13 @@ export class View {
     // To the graphics card now, and not in the first frame of a fight in which one of them is seen.
     this.app.renderer.texture.initSource(source);
     this.sources.set(name, source);
+    if (name === 'crafts') this.equip();
   });
   private readonly sources = new Map<PackName, TextureSource>();
   private bosses: Bosses | null = null;
   private fury: typeof FuryPart | null = null;
   private behind: Behind | null = null;
+  private crafts: typeof CraftsPart | null = null;
 
   /** `drawn`: all that the menu shows has arrived, but is not on the screen yet. */
   async init(host: HTMLElement, drawn: () => void): Promise<void> {
@@ -150,6 +153,16 @@ export class View {
   }
   addWorks({ Works }: typeof ChoicesPart): void {
     this.cast?.addWorks(new Works(this.scene));
+  }
+  addCrafts(part: typeof CraftsPart): void {
+    this.crafts = part;
+    this.equip();
+  }
+  /** Once its drawings are here too. Until then the usual fire and the usual stones are seen, and not nothing at all. */
+  private equip(): void {
+    if (!this.crafts || !this.sources.has('crafts')) return;
+    const { Gear, ...rest } = this.crafts;
+    this.cast?.addCrafts(new Gear(this.scene), rest);
   }
   addWaking({ Waking }: typeof WakingPart): void {
     this.cast?.addWaking(new Waking(this.scene));

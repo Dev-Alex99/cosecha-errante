@@ -2,6 +2,7 @@ import { download, type Asking } from '../download.ts';
 import type { PackName } from './drawing.ts';
 import type awakened from './packed/awakened.json' with { type: 'json' };
 import type boss from './packed/boss.json' with { type: 'json' };
+import type crafts from './packed/crafts.json' with { type: 'json' };
 import type day from './packed/day.json' with { type: 'json' };
 import type ember from './packed/ember.json' with { type: 'json' };
 import type forest from './packed/forest.json' with { type: 'json' };
@@ -52,6 +53,7 @@ interface Packed {
   forest: typeof forest;
   volcano: typeof volcano;
   ice: typeof ice;
+  crafts: typeof crafts;
 }
 
 /** Those of drawings/. A new one appears here once `pnpm arte` has packed it. */

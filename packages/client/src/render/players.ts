@@ -8,6 +8,7 @@ import { Actors, showBar, showHurt, type Actor } from './actors.ts';
 import { clipOf, createStance, pose, ticksInto, type Clip, type View } from './clips.ts';
 import { INK_TINT } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
+import type { Gear } from './gear.ts';
 import type { Newcomers } from './newcomers.ts';
 import type { Scenery } from './scenery.ts';
 import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameData } from './moment.ts';
@@ -39,6 +40,8 @@ export class Players {
   private readonly body = createBody();
   /** Until their code arrives, everybody is in their place as soon as they come in. */
   newcomers: Newcomers | null = null;
+  /** What some upgrades put on whoever has them. Null until its part of the code arrives. */
+  gear: Gear | null = null;
   /** The shape of each one, on their hat and on the ground. */
   private readonly marks: readonly Frame[];
   private readonly rings: readonly Frame[];
@@ -67,6 +70,7 @@ export class Players {
       else this.drawOne(f, p, lerp(o.x, p.x, t), lerp(o.y, p.y, t), p.aim);
     }
     this.actors.sweep();
+    this.gear?.sweep(b.players);
 
     const mine = playerOf(b, me);
     this.arrow.visible = !!mine && !mine.downed && !waits;
@@ -125,6 +129,7 @@ export class Players {
     showHurt(this.scene, s, PLAYER_HURT.clip, stance);
     const dashing = body.dashT > 0;
     s.figure.alpha = body.absent ? 0.35 : p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0 ? 0.45 : 1;
+    this.gear?.draw(p.id, s.figure, x, y + FEET, stance, body.absent ? 0.35 : 1, body.downed);
     crisp(s.ring).visible = true;
     s.ring.position.set(x, y + 5);
     s.ring.alpha = 1;

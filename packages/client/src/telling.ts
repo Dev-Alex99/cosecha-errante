@@ -98,6 +98,9 @@ export function choicesOf(tale: Tale): { decided: string; did: string; killed: s
   };
 }
 
+/** One, two and three: in a sentence. */
+const listOf = (all: readonly string[]): string => all.join(', ').replace(/, (?!.*, )/, ' y ');
+
 /** What outlives the journey, also when it is lost, and what is left for the next thing. */
 export function staysOf({ run: { village, stretch }, at, solo }: Telling): string[] {
   const open = (Object.keys(BUILDINGS).map(Number) as BuildingId[])
@@ -105,7 +108,7 @@ export function staysOf({ run: { village, stretch }, at, solo }: Telling): strin
     .filter(({ levels }) => levels.length > 0);
   const built = open.filter(({ level }) => level > 0).map(({ name, level }) => `${name} ${level}`),
     next = open.find(({ level, levels }) => level < levels.length);
-  const stays = built.length > 0 ? `${built.join(' y ')}, para siempre` : `${next?.name} en ruinas`;
+  const stays = built.length > 0 ? `${listOf(built)}, para siempre` : `${next?.name} en ruinas`;
   if (!next) return [stays];
   const { id, name, level, relic, given } = next;
   const isNew = stretch === 0 && at.leg !== Leg.Village && !relic && given.every((units) => units === 0);

@@ -10,6 +10,7 @@ import {
   Did,
   ENEMIES,
   EnemyKind,
+  PEBBLE,
   PLAYER,
   RESTLESS_MULT,
   TEARS,
@@ -49,16 +50,14 @@ describe('the statistics of a player', () => {
   it('without upgrades are the numbers of the game', () => {
     const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
     const moves = { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown };
-    const [{ hits: kernelHits }, { burnTicks }, { radius: bombRadius }, { lasts: tearTicks }] = [
-      CORN_SHOT,
-      CHILI_CONE,
-      BOMB,
-      TEARS,
-    ];
+    const [{ hits: kernelHits }, { burnTicks, damage: flameDamage }] = [CORN_SHOT, CHILI_CONE],
+      [{ radius: bombRadius }, { damage: stoneDamage }, { lasts: tearTicks }] = [BOMB, PEBBLE, TEARS];
     expect(computeStats([])).toEqual({
       ...moves,
       kernelHits,
       burnTicks,
+      flameDamage,
+      stoneDamage,
       bombRadius,
       tearTicks,
       restlessYield: RESTLESS_MULT,
@@ -83,7 +82,7 @@ describe('the statistics of a player', () => {
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
     expect([patience, ration]).toEqual([0.77, 0.77]);
     const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46, tearTicks: 116 };
-    expect(whole).toEqual({ ...ticks, kernelHits: 1, restlessYield: 2 });
+    expect(whole).toEqual({ ...ticks, kernelHits: 1, restlessYield: 2, flameDamage: 15, stoneDamage: 4 });
   });
 
   it('are what the movement obeys, each one in its place', () => {

@@ -30,6 +30,7 @@ const CODE = {
   hunger: () => import('./parts/hunger.ts'),
   village: () => import('./parts/village.ts'),
   vigil: () => import('./parts/vigil.ts'),
+  crafts: () => import('./parts/crafts.ts'),
 } satisfies Record<CodeName, () => Promise<unknown>>;
 /** What each part gives. */
 export type Code = { [Name in CodeName]: Awaited<ReturnType<(typeof CODE)[Name]>> };

@@ -7,14 +7,15 @@ import { slam } from '../src/entities/enemies/awakened-pumpkin.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { ENEMY_CARDS, SHOT_CARDS, SLAMS, addCards } from '../src/entities/index.ts';
 import { bossesToCome, onionToCome, shotsToCome } from '../src/entities/stand-in.ts';
+import * as crafts from '../src/parts/crafts.ts';
 import * as ember from '../src/parts/ember.ts';
 import * as hunger from '../src/parts/hunger.ts';
 import * as onion from '../src/parts/onion.ts';
 import * as queen from '../src/parts/queen.ts';
 
 const BOSSES = Object.values(Boss);
-/** What the parts of the code bring of each boss, and of the onion: one more boss is one more here. */
-const BROUGHT: readonly LateCards[] = [...queen.cards, ember.cards, hunger.cards, onion.cards];
+/** What the parts of the code bring of each boss, of the onion and of the workshop: one more boss is one more here. */
+const BROUGHT: readonly LateCards[] = [...queen.cards, ember.cards, hunger.cards, onion.cards, crafts.cards];
 const inOrder = (ids: string[]): number[] => ids.map(Number).toSorted((a, b) => a - b);
 
 const night = (kind: EnemyKind, state: string): Snapshot =>

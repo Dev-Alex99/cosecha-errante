@@ -145,6 +145,7 @@ export const frost: ShotCard = {
   // Each plot that freezes says it.
   spent: { show: null, clip: null, sound: 'silent' },
   through: null,
+  lands: null,
   tail: null,
 };
 

@@ -8,6 +8,7 @@ import { createGameServer, type GameServer } from '../../packages/server/src/htt
 import { RoomManager, startClock } from '../../packages/server/src/rooms.ts';
 import { NO_VILLAGES } from '../../packages/server/src/villages.ts';
 import {
+  Building,
   SEAT_GRACE_MS,
   encodeCommand,
   type ClientMessage,
@@ -311,6 +312,15 @@ export const noticeOf = (page: Page): Promise<string> =>
     const el = document.querySelector('#notice');
     return el?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent : '';
   });
+
+/** As if the team had just raised it, wherever they are. */
+export function raiseWorkshop(world: World): void {
+  const { village } = world;
+  world.village = {
+    ...village,
+    works: { ...village.works, [Building.Workshop]: { level: 1, given: [], relic: false } },
+  };
+}
 
 /** As `hurry`, for the code that arrives apart. What was already waiting ends its wait. */
 export async function hurryParts(page: Page): Promise<void> {

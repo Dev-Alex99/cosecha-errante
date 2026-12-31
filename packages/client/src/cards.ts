@@ -26,12 +26,24 @@ function sayOf(id: number, name: string): HTMLElement {
   return say;
 }
 
+/** One of the two sides of what gives something and takes something. */
+function sideOf(name: 'gives' | 'takes', sign: string, says: string): HTMLElement {
+  const side = document.createElement('span'),
+    mark = document.createElement('i');
+  side.className = name;
+  mark.textContent = sign;
+  side.append(mark, says);
+  return side;
+}
+
 /** One of the things to choose from. */
 export interface Card<Id> {
   id: Id;
   icon: ClipName;
   name: string;
   text: string;
+  /** What it takes away: then what it gives has its sign too, so that nobody needs the colours. */
+  loses?: string;
   /** The part of the text that is left out where there is no room for all of it. */
   aside?: string;
   /** Whoever has asked for it, if it is something to agree on. Then choosing it does not give it yet. */
@@ -173,6 +185,7 @@ export class Cards<Id> {
         const [before, after] = card.text.split(card.aside);
         text.replaceChildren(before, extra, after);
       }
+      if (card.loses) text.replaceChildren(sideOf('gives', '+', card.text), sideOf('takes', '−', card.loses));
       this.votes[i].replaceChildren(...(card.votes ?? []).map((id) => sayOf(id, this.parts.nameOf(id))));
     });
   }

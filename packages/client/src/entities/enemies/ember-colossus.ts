@@ -185,6 +185,7 @@ const swell: ShotCard = {
   // The pool that comes up says it.
   spent: { show: null, clip: null, sound: 'silent' },
   through: null,
+  lands: null,
   tail: null,
 };
 const lava: ShotCard = {
@@ -194,6 +195,7 @@ const lava: ShotCard = {
   sound: 'emberLava',
   spent: { show: null, clip: 'lava.cools', sound: 'spent' },
   through: null,
+  lands: null,
   tail: null,
 };
 

@@ -18,9 +18,20 @@ export interface ShellStats {
   spill: number;
   /** Whether the team says where to go from the village, when there is more than one land left. */
   roads: number;
+  /** Of the workshop: up to which level its upgrades are among those that the sap offers. */
+  crafts: number;
 }
 
-const START: Readonly<ShellStats> = { barn: BARN, beds: 0, dazzle: 0, bark: 0, compost: 0, spill: 0, roads: 0 };
+const START: Readonly<ShellStats> = {
+  barn: BARN,
+  beds: 0,
+  dazzle: 0,
+  bark: 0,
+  compost: 0,
+  spill: 0,
+  roads: 0,
+  crafts: 0,
+};
 const NAMES = Object.keys(START) as (keyof ShellStats)[];
 
 /** It is asked for many times in every tick, and neither a list nor a village changes: whoever adds something makes a new one. */

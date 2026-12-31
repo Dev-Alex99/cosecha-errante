@@ -152,15 +152,16 @@ describe('lo que queda en el pueblo', () => {
   it('con una obra entera sigue diciendo que se queda, y nombra la siguiente; con todas, no falta nada', () => {
     const [said, next] = stays(village(3, []));
     expect(said).toBe('Granero 3, para siempre');
-    expect(next).toMatch(/^Mirador: faltan \d+ cosechas$/);
+    expect(next).toMatch(/^Taller: faltan \d+ cosechas$/);
     const all: Telling['run']['village'] = {
       ...village(3, []),
       works: {
         [Building.Granary]: { level: 3, given: [], relic: false },
         [Building.Lookout]: { level: 1, given: [], relic: false },
+        [Building.Workshop]: { level: 1, given: [], relic: false },
       },
     };
-    expect(stays(all)).toEqual(['Granero 3 y Mirador 1, para siempre']);
+    expect(stays(all)).toEqual(['Granero 3, Taller 1 y Mirador 1, para siempre']);
   });
 });
 

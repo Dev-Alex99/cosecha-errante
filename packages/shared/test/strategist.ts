@@ -186,15 +186,18 @@ export class Strategist {
   /** Shoots the crop that does the most damage, if the policy finds it worth it. */
   private shootCrop(w: World, p: Player, foes: readonly Foe[], target: Enemy, input: PlayerInput): void {
     const { mover: me, upgrades } = p;
-    const { burnTicks, bombRadius } = computeStats(upgrades);
+    const { flameDamage, burnTicks, bombRadius } = computeStats(upgrades);
     const price = this.price(w, foes);
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
-    const ahead = (e: Enemy, halfAngle: number): boolean =>
-      Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), facing)) < halfAngle;
+    const ahead = (e: Enemy, halfAngle: number, to = facing): boolean =>
+      Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), to)) < halfAngle;
+    /** Slow fire goes to whoever does not burn yet, as soon as they are within reach. The usual one, to the nearest danger. */
+    const lights = flameDamage < CHILI_CONE.damage ? foes.filter(({ e, d }) => d < CHILI_CONE.range && !e.embers) : [];
     const total = (crop: CropKind, hit: readonly Foe[], most: (foe: Foe) => number): number =>
       sum(hit.map((foe) => Math.min(foe.e.hp, most(foe)) + savedFrom(foe.e, crop)));
 
-    const fire = (CHILI_CONE.burnPerSec * burnTicks) / sec(1);
+    // Over the embers that somebody already has, a flame only starts again.
+    const fire = (e: Enemy): number => (CHILI_CONE.burnPerSec * (burnTicks - (e.embers ? e.burn : 0))) / sec(1);
     const options = [
       ...foes
         .filter(({ d }) => d <= BOMB.range)
@@ -211,15 +214,17 @@ export class Strategist {
         const hit = foes.filter((f) => isInTears(e, f.e));
         return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) };
       }),
-      {
+      ...(lights.length > 0 ? lights.map(({ e }) => e) : [target]).map((at) => ({
         crop: Crop.Chili,
-        at: target,
+        at,
         damage: total(
           Crop.Chili,
-          foes.filter(({ e, d }) => d < CHILI_CONE.range && ahead(e, CHILI_CONE.halfAngle)),
-          ({ e }) => hurts(e, CHILI_CONE.damage) + fire,
+          foes.filter(
+            ({ e, d }) => d < CHILI_CONE.range && ahead(e, CHILI_CONE.halfAngle, Math.atan2(at.y - me.y, at.x - me.x)),
+          ),
+          ({ e }) => hurts(e, flameDamage) + fire(e),
         ),
-      },
+      })),
       {
         crop: Crop.Corn,
         at: target,

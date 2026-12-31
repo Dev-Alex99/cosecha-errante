@@ -25,6 +25,8 @@ export const SOUND_NAMES = [
   'hitPlant',
   'bounce',
   'burn',
+  'catch',
+  'stoneHit',
   'kill',
   'nestBreak',
   'tickWarn',

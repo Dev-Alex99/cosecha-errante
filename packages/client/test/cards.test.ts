@@ -29,9 +29,14 @@ class Fake {
   onmousedown?: (e: Event) => void;
   classList = { add: (name: string) => void (this.className += ` ${name}`) };
   private parent: Fake | null = null;
-  append(...more: Fake[]): void {
-    this.children.push(...more);
-    for (const one of more) one.parent = this;
+  append(...more: (Fake | string)[]): void {
+    for (const one of more) {
+      if (typeof one === 'string') this.textContent += one;
+      else {
+        this.children.push(one);
+        one.parent = this;
+      }
+    }
   }
   remove(): void {
     this.parent!.children.splice(this.parent!.children.indexOf(this), 1);
@@ -118,6 +123,24 @@ it('la tecla que las abre no las cierra por seguir pulsada', () => {
   press('KeyQ');
   expect(box.hidden).toBe(true);
   expect(heard).toContain('denied');
+});
+
+it('lo que da y lo que quita van aparte, cada uno con su signo: nadie necesita los colores', () => {
+  const { cards, press } = table();
+  cards.offer([
+    hand([
+      { ...card(7), text: 'Quema más', loses: 'Hiere menos' },
+      { ...card(8), text: 'Solo da' },
+    ]),
+  ]);
+  press('KeyQ');
+  /** Everything that is written there, in its order. */
+  const read = ({ children, textContent }: Fake): string => children.map(read).join('') + textContent;
+  const [both, one] = box.children.map(read);
+  expect(both).toContain('+Quema más');
+  expect(both).toContain('−Hiere menos');
+  expect(one).toContain('Solo da');
+  expect(one).not.toMatch(/[+−]/);
 });
 
 it('con el ratón se elige la que se pulsa, y ninguna se queda con el foco', () => {

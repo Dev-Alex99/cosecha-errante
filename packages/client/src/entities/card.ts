@@ -277,6 +277,8 @@ export interface ShotCard {
   spent: Act;
   /** It hurts somebody and goes on, on its way out of them. `a` is where to, as where a player aims. Null if it cannot. */
   through: Act | null;
+  /** What it adds to the blow where it ends on somebody, on the side it came from. `a`, as in `through`. Null if nothing. */
+  lands: Act | null;
   /** What follows it, or null. */
   tail: Tail | null;
 }
@@ -305,6 +307,8 @@ export interface UpgradeCard {
   icon: ClipName;
   /** What changes, in one line. From the numbers of the game, so that it never says others. */
   text(before: PlayerStats, after: PlayerStats): string;
+  /** Of those of the workshop: what it takes away, as short and as clear. */
+  loses?(before: PlayerStats, after: PlayerStats): string;
 }
 
 /** Something the team chose for the shell. What stays there of it is drawn by `Works` (render/works.ts). */

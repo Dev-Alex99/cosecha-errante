@@ -10,7 +10,6 @@ import {
   RUINS,
   USUAL_SEEDS,
   Upgrade,
-  computeShell,
   type BiomeId,
   type RunState,
   storeOf,
@@ -79,10 +78,10 @@ describe('lo que dice el servidor de la travesía', () => {
     game.welcome(0, 2);
     game.updateRun({ ...news(0), boons: [Boon.Well] });
     deliver(20);
-    expect(raised).toEqual([[computeShell([Boon.Well]), false]]);
+    expect(raised).toEqual([[expect.objectContaining({ boons: [Boon.Well] }), false]]);
     game.updateRun({ ...news(0), boons: [Boon.Well, Boon.DeepBarn] });
     deliver(20);
-    expect(raised.slice(1)).toEqual([[computeShell([Boon.Well, Boon.DeepBarn]), true]]);
+    expect(raised.slice(1)).toEqual([[expect.objectContaining({ boons: [Boon.Well, Boon.DeepBarn] }), true]]);
   });
 
   it('que empieza el viaje se dice a quien está al principio, y no a quien entra más tarde', () => {

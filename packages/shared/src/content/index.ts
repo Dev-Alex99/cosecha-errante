@@ -60,20 +60,22 @@ import {
   type ShotKind,
   type UpgradeId,
 } from './ids.ts';
-import { pebble } from './sling.ts';
+import { oakStone, pebble } from './sling.ts';
 import { bigRation } from './upgrades/big-ration.ts';
 import { goodHand } from './upgrades/good-hand.ts';
 import { hardGrain } from './upgrades/hard-grain.ts';
 import { heavyPulp } from './upgrades/heavy-pulp.ts';
 import { longCry } from './upgrades/long-cry.ts';
 import { longEmber } from './upgrades/long-ember.ts';
+import { oakSling } from './upgrades/oak-sling.ts';
 import { patience } from './upgrades/patience.ts';
+import { slowFire } from './upgrades/slow-fire.ts';
 import { trial } from './upgrades/trial.ts';
 
 export * from './defs.ts';
 export * from './ids.ts';
 export { BUILDINGS, isBuilding } from './buildings/index.ts';
-export { CHILI_CONE } from './crops/chili.ts';
+export { CHILI_CONE, SLOW_FIRE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { TEARS, Weeps, bossPace, dry, isInTears, weepsOf } from './crops/onion.ts';
 export { BOMB } from './crops/pumpkin.ts';
@@ -150,6 +152,7 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Spit]: spit,
   [Shot.EnemyKernel]: enemyKernel,
   [Shot.HardKernel]: hardKernel,
+  [Shot.OakStone]: oakStone,
   [Shot.Swell]: swell,
   [Shot.Lava]: lava,
   [Shot.Frost]: frost,
@@ -167,6 +170,8 @@ export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
   [Upgrade.Patience]: patience,
   [Upgrade.BigRation]: bigRation,
   [Upgrade.LongCry]: longCry,
+  [Upgrade.SlowFire]: slowFire,
+  [Upgrade.OakSling]: oakSling,
   [Upgrade.Trial]: trial,
 };
 export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {

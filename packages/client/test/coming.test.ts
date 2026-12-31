@@ -100,6 +100,8 @@ function journey(...route: (BiomeId | null)[]): Set<string> {
     for (const leg of [Leg.Pass, Leg.LastNight]) at(leg, 1, boss, isLast);
     if (!isLast) for (const leg of [Leg.Descent, Leg.Village]) at(leg);
   });
+  // Once the workshop stands.
+  coming.step({ leg: Leg.Road, progress: 0 }, null, false, USUAL_SEEDS, true);
   return new Set(asked.flatMap(({ code, drawings }) => [...code, ...drawings.map((name) => `${name} (dibujos)`)]));
 }
 
@@ -120,6 +122,13 @@ it('en el bosque no se pide nada de los otros jefes', () => {
       ...drawings.map((one) => `${one} (dibujos)`),
     ])
       expect(here).not.toContain(name);
+});
+
+it('lo que hace el taller solo se pide si está en pie, y en cuanto lo está', () => {
+  const { drawings } = at(Leg.Village)!;
+  expect(drawings).not.toContain('crafts');
+  coming.step({ leg: Leg.Village, progress: 0 }, NestQueen, false, USUAL_SEEDS, true);
+  expect(asked.at(-1)!.drawings).toEqual([...drawings, 'crafts']);
 });
 
 it('lo que llega con el menú también se pide al jugar, por si no llegó', () => {

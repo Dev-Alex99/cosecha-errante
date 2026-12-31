@@ -3,7 +3,7 @@ import { play, toBlow } from '../../render/clips.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
 import type { Reaction } from '../beast.ts';
-import type { Act, CropCard } from '../card.ts';
+import type { Act, CropCard, ShotCard } from '../card.ts';
 
 // What every crop shares.
 
@@ -76,3 +76,13 @@ export const PLANT_SOUNDS = {
   tall: 'silent',
   ripe: 'ripe',
 } as const satisfies Record<string, Cue>;
+
+/** A shot that makes no light and no sound, with nothing behind it: where it ends, somebody else says what comes of it. */
+export const QUIET_SHOT = {
+  light: null,
+  sound: 'silent',
+  spent: { show: null, clip: null, sound: 'silent' },
+  lands: null,
+  through: null,
+  tail: null,
+} as const satisfies Partial<ShotCard>;

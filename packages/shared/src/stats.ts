@@ -1,4 +1,4 @@
-import { PLAYER, RESTLESS_MULT } from './config.ts';
+import { PEBBLE, PLAYER, RESTLESS_MULT } from './config.ts';
 import { BOMB, CHILI_CONE, CORN_SHOT, TEARS, UPGRADES, type UpgradeId } from './content/index.ts';
 
 const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
@@ -13,7 +13,10 @@ const BASE = {
   dashCooldown,
   fireCooldown,
   useCooldown,
+  stoneDamage: PEBBLE.damage,
   kernelHits: CORN_SHOT.hits,
+  /** The blow of the flame, and what whoever it reaches burns for. */
+  flameDamage: CHILI_CONE.damage,
   burnTicks: CHILI_CONE.burnTicks,
   bombRadius: BOMB.radius,
   tearTicks: TEARS.lasts,
@@ -37,7 +40,9 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   dashCooldown: true,
   fireCooldown: true,
   useCooldown: true,
+  stoneDamage: true,
   kernelHits: true,
+  flameDamage: true,
   burnTicks: true,
   bombRadius: false,
   tearTicks: true,

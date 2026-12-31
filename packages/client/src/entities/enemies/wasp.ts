@@ -29,5 +29,6 @@ export const spit: ShotCard = {
   sound: 'waspSpit',
   spent: { show: null, clip: 'spit.spent', sound: 'spent' },
   through: null,
+  lands: null,
   tail: null,
 };

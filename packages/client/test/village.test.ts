@@ -216,11 +216,11 @@ describe('el pueblo que se ve', () => {
       return counts();
     };
     // Corn, chili, pumpkin and the relic. The mark comes after the nine.
-    const lookout = [4, 3, 1, 1];
-    expect(says(RUINS)).toEqual([3, 2, 1, 1, ...lookout]);
-    expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10, ...lookout]);
-    expect(says(having(2))).toEqual([9, 5, 3, 1, ...lookout]);
-    expect(says(having(3))).toEqual(lookout);
+    const others = [5, 3, 1, 1, 4, 3, 1, 1];
+    expect(says(RUINS)).toEqual([3, 2, 1, 1, ...others]);
+    expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10, ...others]);
+    expect(says(having(2))).toEqual([9, 5, 3, 1, ...others]);
+    expect(says(having(3))).toEqual(others);
     expect(says(ALL)).toEqual([]);
     says(RUINS);
     expect(says(RUINS, 5000)).toEqual([]);
@@ -274,7 +274,7 @@ describe('el pueblo que se ve', () => {
     village.point(window, sight, below);
     // Once the camera is in its place, and with all the buildings that ask for something.
     const asks = below.mock.calls.flatMap(([pictures]) => pictures.filter(({ visible }) => visible));
-    expect(asks).toHaveLength(16);
+    expect(asks).toHaveLength(24);
     expect(new Set(asks)).toEqual(new Set(seen()));
     expect(below.mock.calls.every(([, from]) => from === sight)).toBe(true);
     // It is put again in its place in each frame.

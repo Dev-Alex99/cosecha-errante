@@ -1,9 +1,23 @@
 import { DT } from '../config.ts';
-import { CHILI_CONE, ENEMIES, dry } from '../content/index.ts';
+import { CHILI_CONE, ENEMIES, SLOW_FIRE, dry } from '../content/index.ts';
 import { MINDS } from '../content/minds/index.ts';
 import { clampToArena } from '../movement.ts';
+import { hypot } from '../hypot.ts';
 import type { Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
+
+/**
+ * Slow fire goes from one to another when they touch, for as long as it had left: it ends for all of them at once. A nest
+ * is broken by whoever goes for it, and not by those that come out of it.
+ */
+function spread(w: World, from: Enemy): void {
+  for (const e of w.targets()) {
+    const { radius, family } = ENEMIES[e.kind];
+    if (e.burn > 0 || family === 'nest') continue;
+    if (hypot(e.x - from.x, e.y - from.y) > ENEMIES[from.kind].radius + radius + SLOW_FIRE.reach) continue;
+    Object.assign(e, { burn: from.burn, embers: true, lastHitBy: from.lastHitBy });
+  }
+}
 
 /** Nobody starts a blow with their eyes full of tears, but for a boss. */
 function cry(e: Enemy): void {
@@ -30,6 +44,7 @@ export function stepEnemies(w: World): void {
         w.killEnemy(e);
         continue;
       }
+      if (e.embers && e.burn % SLOW_FIRE.every === 0 && e.burn > 0) spread(w, e);
     }
     e.x += e.kx * DT;
     e.y += e.ky * DT;

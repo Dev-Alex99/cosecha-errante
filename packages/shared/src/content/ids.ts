@@ -49,6 +49,7 @@ export const Shot = {
   Onion: 10,
   Tears: 11,
   Sob: 12,
+  OakStone: 13,
 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 
@@ -56,7 +57,7 @@ export type ShotKind = (typeof Shot)[keyof typeof Shot];
 export const Biome = { Forest: 0, Volcano: 1, Ice: 2 } as const;
 export type BiomeId = (typeof Biome)[keyof typeof Biome];
 
-/** What a player takes during a game. Free from 7; the last one is only for the tests. */
+/** What a player takes during a game. Free from 9; the last one is only for the tests. */
 export const Upgrade = {
   HardGrain: 0,
   LongEmber: 1,
@@ -65,6 +66,8 @@ export const Upgrade = {
   Patience: 4,
   BigRation: 5,
   LongCry: 6,
+  SlowFire: 7,
+  OakSling: 8,
   Trial: 255,
 } as const;
 export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];

@@ -26,6 +26,7 @@ import {
   encodeSnapshot,
   launchFlight,
   sec,
+  computeStats,
   slingshot,
   type CropKind,
   type ParasiteDef,
@@ -213,7 +214,7 @@ describe('a un enemigo intocable', () => {
     w.spawnEnemy(UNDER, 70, 0);
     const behind = w.spawnEnemy(EnemyKind.Tick, 100, 0)!;
     act(w, Crop.Corn, 0, { x: 40, y: 0 });
-    w.shoot(slingshot(0), 0, 40, 0);
+    w.shoot(slingshot(0, computeStats([])), 0, 40, 0);
     for (let i = 0; i < sec(0.5); i++) w.step();
     expect(behind.hp).toBeLessThan(behind.maxHp);
   });
@@ -229,7 +230,7 @@ it('la honda sale del jugador y el cliente la enseña sin esperar', () => {
   act(w, Crop.Corn, Btn.Fire);
   const { mover, aim } = w.players.get(0)!;
   expect(w.projectiles).toHaveLength(1);
-  expect(w.projectiles[0]).toMatchObject(launchFlight(slingshot(aim), mover.x, mover.y));
+  expect(w.projectiles[0]).toMatchObject(launchFlight(slingshot(aim, computeStats([])), mover.x, mover.y));
   expect(SHOTS[w.projectiles[0].kind].predicted).toBe(true);
 });
 

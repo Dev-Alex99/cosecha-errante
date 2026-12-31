@@ -1,8 +1,8 @@
 import { ENEMIES, TICK_RATE, layersLeft, layersOf, type EnemyKind, type EnemyView } from '@ce/shared';
 import type { ClipArt } from '../art/atlas.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
-import type { Burning } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
+import type * as CraftsPart from '../parts/crafts.ts';
 import { laneOf, victimOf } from '../entities/victim.ts';
 import { Actors, showAlarm, showBar, showHole, showHurt, showWarning, type Actor } from './actors.ts';
 import type { Bosses } from './boss.ts';
@@ -25,6 +25,8 @@ export class Enemies {
   private readonly found = { feet: { x: 0, y: 0 }, lift: 0, flip: 1 as 1 | -1 };
   /** Null until its part of the code arrives. */
   bosses: Bosses | null = null;
+  /** The same, of the workshop. */
+  slowFire: typeof CraftsPart.slowFire | null = null;
   /** The same, and it only comes if somebody carries onions. */
   weeping: Weeping | null = null;
   private readonly scene: Scene;
@@ -118,7 +120,7 @@ export class Enemies {
     // Asked before the dice: the rest of the particles do not change because of it.
     const goesOn = card.goesOn?.[state];
     if (goesOn && Math.random() < 0.25) goesOn(this.scene.fx, x, y, 0);
-    this.drawFire(s, card.burning, e.burning);
+    this.drawFire(s, e);
     this.weeping?.draw(s, stance);
     if (!e.burning && card.light) lights.add(x, y, card.light);
   }
@@ -153,18 +155,28 @@ export class Enemies {
     return (this.scene.time - s.bornAt) * TICK_RATE;
   }
 
-  private drawFire(s: Actor, { clip, show, light }: Burning, burning: boolean): void {
+  private drawFire(s: Actor, { kind, burning, embers, fades }: EnemyView): void {
     const { assets, layers, lights, fx, time } = this.scene;
+    if (!fades) s.fadesAt = null;
     if (!burning) {
       s.fire?.hide();
       return;
     }
-    lights.add(s.x, s.y, light);
+    const { radius, family } = ENEMIES[kind],
+      own = ENEMY_CARDS[kind].burning,
+      slow = embers ? this.slowFire : null,
+      { show, light } = slow ?? own;
+    if (fades) s.fadesAt ??= time;
+    const since = s.fadesAt === null ? null : time - s.fadesAt;
+    lights.add(s.x, s.y, light, slow?.sizeOf(time + s.id, since));
     if (Math.random() < 0.25) show?.(fx, s.x, s.y, 0);
+    // A boss is too big for the one that goes on anybody else.
+    const clip = slow && family !== 'boss' ? slow.clipOf(radius, fades) : own.clip;
     if (!clip) return;
     s.fire ??= new Figure(layers, assets.sprite('px'));
-    const art = assets.clip(clip);
-    s.fire.draw(art, frameAt(art.timeline, time * TICK_RATE + s.id), s.x, s.y + this.stance.feet, this.stance);
+    const art = assets.clip(clip),
+      ticks = (since ?? time) * TICK_RATE + (since === null ? s.id : 0);
+    s.fire.draw(art, frameAt(art.timeline, ticks), s.x, s.y + this.stance.feet, this.stance);
     s.fire.depth = s.y + 0.01;
   }
 }

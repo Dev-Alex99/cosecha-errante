@@ -1,6 +1,6 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ENEMIES, EnemyKind, USUAL_SEEDS, type EnemyView, type Snapshot } from '@ce/shared';
+import { ENEMIES, EnemyKind, Shot, USUAL_SEEDS, type EnemyView, type Snapshot } from '@ce/shared';
 import type { ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
 import ofOnion from '../src/art/packed/outlines-onion.json' with { type: 'json' };
@@ -8,6 +8,7 @@ import { crouched, plainOnes, type Outlines } from '../src/art/plain.ts';
 import { lengthOf } from '../src/art/timeline.ts';
 import { HURRY, Gone, Later, download } from '../src/download.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
+import { shotsToCome } from '../src/entities/stand-in.ts';
 import type { Clip } from '../src/render/clips.ts';
 import { Enemies } from '../src/render/enemies.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -286,7 +287,10 @@ describe('quien todavía no tiene su dibujo', () => {
 
   it('se ve con su tamaño y su sombra en todo lo que hace, también al disparar: nadie recibe un golpe de algo invisible', () => {
     const doing = Object.values(ENEMY_CARDS).flatMap(({ clips }) => Object.values(clips).flatMap(namesOf));
-    const flying = Object.values(SHOT_CARDS).flatMap(({ clip }) => namesOf(clip));
+    // Those of the workshop are not used until their drawings are here: before, what is seen is what stands in for them.
+    const flying = Object.values({ ...SHOT_CARDS, [Shot.OakStone]: shotsToCome[Shot.OakStone] }).flatMap(({ clip }) =>
+      namesOf(clip),
+    );
     const missing = [...doing, ...flying].filter((name) => !first.has(name));
     expect(missing.length).toBeGreaterThan(15);
     for (const name of missing) {

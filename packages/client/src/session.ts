@@ -260,7 +260,7 @@ export function openSession(menu: Menu) {
       showChoices();
     };
     next.onStep = (s, turns) => {
-      if (known) coming.step(s, BIOMES[known.biome].boss, isLastStretch(known), known.seeds);
+      if (known) coming.step(s, BIOMES[known.biome].boss, isLastStretch(known), known.seeds, next.shell.crafts > 0);
       if (turns) askAgain();
     };
     next.onRun = (now) => {
@@ -418,6 +418,7 @@ export function openSession(menu: Menu) {
     },
     waking: (part) => view.addWaking(part),
     vigil: (part) => view.addVigil(part),
+    crafts: (part) => view.addCrafts(part),
     pass(part) {
       journey = part;
       if (latest) latest.journey = part;

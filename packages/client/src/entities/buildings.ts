@@ -3,7 +3,7 @@ import type { ClipName } from '../art/atlas.ts';
 import { RAMPS, colour } from '../art/palette.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
-import { GRANARY_RAISED, LOOKOUT_RAISED } from './raised.ts';
+import { GRANARY_RAISED, LOOKOUT_RAISED, WORKSHOP_RAISED } from './raised.ts';
 import { lantern } from './land.ts';
 import { inWood, type RaisedCard } from './raising.ts';
 
@@ -27,7 +27,7 @@ export interface BuildingCard {
 }
 
 /** Nobody can rebuild it yet. */
-const ruin = (name: 'seedhouse' | 'workshop' | 'inn', at: Place, sign: Place): BuildingCard => ({
+const ruin = (name: 'seedhouse' | 'inn', at: Place, sign: Place): BuildingCard => ({
   at,
   stages: [play(`ruins.${name}`)],
   raised: null,
@@ -46,7 +46,14 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
     sign: { clip: play('sign.granary'), at: { x: 530, y: 34 } },
   },
   [Building.Seedhouse]: ruin('seedhouse', foot(Building.Seedhouse, 14), { x: 582, y: 162 }),
-  [Building.Workshop]: ruin('workshop', foot(Building.Workshop, 12), { x: 808, y: 26 }),
+  [Building.Workshop]: {
+    at: foot(Building.Workshop, 12),
+    stages: [play('workshop.ruin'), play('workshop.first')],
+    raised: { maps: WORKSHOP_RAISED, ...inWood },
+    // That of the forge, which is at its left.
+    light: { radius: 88, color: 0xffa050, night: 0.9, halo: 0, up: 6 },
+    sign: { clip: play('sign.workshop'), at: { x: 808, y: 26 } },
+  },
   [Building.Inn]: ruin('inn', foot(Building.Inn, 14), { x: 672, y: -32 }),
   [Building.Lookout]: {
     at: { x: 964, y: 6 },

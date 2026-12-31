@@ -398,6 +398,7 @@ export class World {
       dx: 0,
       dy: 0,
       burn: 0,
+      embers: false,
       crying: 0,
       wept: 0,
       hurt: 0,

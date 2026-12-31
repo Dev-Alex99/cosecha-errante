@@ -113,6 +113,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'rescoldo-corazon': 'rafaga:24:150:todo rafaga:12:150:embercolossus',
   'rescoldo-4': 'rafaga:24:250:todo captura',
   'rescoldo-cae': 'apuntar:80:-20 disparar:900 rafaga:16:150:todo',
+  'rescoldo-ultimo': 'apuntar:80:-20 disparar:900 rafaga:24:200:todo captura',
   aviso: 'rafaga:24:300:parcela esperar:1200 rafaga:24:300:parcela',
   avisos: 'captura rafaga:18:450:todo',
   savia:

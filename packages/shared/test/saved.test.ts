@@ -385,3 +385,27 @@ describe('reading what was written', () => {
     expect(mended(levels, [3])).toEqual({ level: levels, given: [], relic: false });
   });
 });
+
+/** What `Saved` does not have, and what there is instead for whoever comes back. */
+const LEFT_OUT: Record<string, string> = {
+  tick: 'starts again',
+  phase: 'they wait in the lobby',
+  leg: 'always the village',
+  biome: 'always that of the valley',
+  distance: 'zero until the next stretch',
+  night: 'always day',
+  overtime: 'only of the last night',
+  haste: 'lasts a few seconds',
+  hurry: 'nobody is ready yet',
+  luck: 'how the last vote ended, which everybody has seen',
+  enemies: 'none at the village',
+  projectiles: 'nobody shoots there',
+  pickups: 'what is on the ground is lost',
+  events: 'what happened in the last step',
+};
+
+it('has all that there is in the world, or says why not', () => {
+  const { world } = atTheVillage(),
+    kept = Object.keys({ ...journeyOf(world), village: null });
+  expect(Object.keys(readState(world)).toSorted()).toEqual([...kept, ...Object.keys(LEFT_OUT)].toSorted());
+});

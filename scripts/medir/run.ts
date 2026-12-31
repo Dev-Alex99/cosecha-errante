@@ -13,7 +13,7 @@ import { Session } from '../ver/session.ts';
 import { judge, type Measures, type Verdict } from './budgets.ts';
 import { measureDownload } from './download.ts';
 import { readGarbage, type AllocationNode, type Garbage } from './garbage.ts';
-import { keptSince, readHeap } from './heap.ts';
+import { keptThrough, readHeap } from './heap.ts';
 import { measureCheat, measureDrift, measureNetwork, measureRecovery } from './net.ts';
 import { installMeter } from './page.ts';
 import type { QueueRule } from './rules.ts';
@@ -154,12 +154,19 @@ async function measureLeaks(
   };
   for (let i = 0; i < restarts.before; i++) await restart();
   const before = await count();
-  for (let i = 0; i < restarts.measured; i++) await restart();
+  const half = Math.ceil(restarts.measured / 2);
+  for (let i = 0; i < half; i++) await restart();
+  const middle = await count();
+  for (let i = 0; i < half; i++) await restart();
   const after = await count();
+  const kept = keptThrough([before, middle, after].map(({ heap }) => heap));
   return {
     leakedMemory: {
-      value: keptSince(before.heap, after.heap) / 1000 / restarts.measured,
-      note: `en ${restarts.measured} reinicios, sin contar lo que es del navegador`,
+      value: kept.reduce((sum, [, bytes]) => sum + bytes, 0) / 1000 / (2 * half),
+      note: `en ${2 * half} reinicios, sobre todo ${kept
+        .slice(0, 3)
+        .map(([type]) => type)
+        .join(', ')}`,
     },
     leakedListeners: { value: after.listeners - before.listeners, note: `hay ${after.listeners}` },
     leakedNodes: { value: after.nodes - before.nodes, note: `hay ${after.nodes}` },

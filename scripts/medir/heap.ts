@@ -47,9 +47,19 @@ export async function readHeap(cdp: CDPSession): Promise<Heap> {
 }
 
 /**
- * Bytes that the game has kept from one moment to another. Only what grows: the browser lets go of some 30 kB of its own
- * meanwhile, and in the total that hid a leak of 1.5 kB for each restart.
+ * Bytes of each type that the game keeps from one moment to the last, the largest first. The moments are as far from each
+ * other, and only what grows in every stretch counts, as much as in the one where it grows the least: what is made once
+ * and kept, as the animation of something seen for the first time, is not a leak. Nor does what grows make up for what
+ * does not: the browser lets go of some 30 kB of its own meanwhile, and in the total that hid a leak of 1.5 kB for each
+ * restart.
  */
-export function keptSince(before: Heap, after: Heap): number {
-  return Object.keys(after).reduce((sum, key) => sum + Math.max(0, after[key] - (before[key] ?? 0)), 0);
+export function keptThrough(moments: readonly Heap[]): [type: string, bytes: number][] {
+  const stretches = moments.slice(1).map((after, i) => [moments[i], after] as const);
+  return Object.keys(moments.at(-1)!)
+    .map((type): [string, number] => {
+      const least = Math.min(...stretches.map(([before, after]) => (after[type] ?? 0) - (before[type] ?? 0)));
+      return [type, least * stretches.length];
+    })
+    .filter(([, bytes]) => bytes > 0)
+    .toSorted(([, a], [, b]) => b - a);
 }

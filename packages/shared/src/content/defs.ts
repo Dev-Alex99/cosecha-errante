@@ -163,6 +163,8 @@ export interface Mind<State extends string = string> {
   struck?(e: Enemy<State>, damage: number, by: number, w: World): void;
   /** Of a boss: it has fallen, and what it did to the shell goes with it. */
   falls?(w: World): void;
+  /** Of a boss: units of each crop of the journey that are left where it falls. */
+  yields?: number;
   /** Of a nest: it has lost its life or night has fallen. From now on it lets out what it has. */
   crack?(e: Enemy<State>): void;
 }

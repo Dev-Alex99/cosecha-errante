@@ -175,6 +175,7 @@ Guarda el paso del volcán: un gigante de escoria con un fuego dentro que nunca 
 - **Las plantas ayudan, pero no ganan solas.** Sin la costra, lo dejan a punto de perder cada parte, y arrancársela pide un disparo, aunque sea una piedra. Quien solo cultiva mientras dura la pelea no lo ve caer.
 - **Quedarse a su lado no lo para:** tras golpear el suelo, el siguiente golpe es para el corazón. A los 45 s se aviva, y sus mordiscos crecen, despacio al principio y muy deprisa después. Nadie alarga la pelea sin fin, y quien no le dispara pierde.
 - **Si guarda el tercer paso, es más duro,** y con más de una persona se aviva antes. Vale para todos los jefes.
+- **Al caer suelta lo que guardaba bajo la costra:** cuatro unidades de cada cultivo. Su lava deja la granja vacía, y si guarda el último paso, lo que viene después es la Reina.
 - **Se ve en qué fase está:** ceniza clara con la costra, roca oscura con las grietas encendidas después, y un corazón de brasa en el pecho al final.
 
 ### El Hambre Blanca
@@ -188,7 +189,8 @@ Guarda el paso de las tierras heladas: un ciervo enorme, todo hueso y crin de ni
 - **Ningún golpe se lleva más que una parte de su vida.** Son nueve, tres por fase. Al perder cada una se le cae de dentro algo de lo que comió en otros inviernos: nadie se queda sin nada que disparar ni que dar.
 - **Las plantas ayudan, pero no ganan solas,** igual que contra el Rescoldo: la dejan a punto de perder cada parte, y arrancársela pide un disparo.
 - **Irse o esconderse no la para.** Con todos lejos va al corazón; con alguien pegado a ella, tras cada golpe al suelo muerde. Cuando pasa lo que dura una noche se va enfureciendo, más despacio que el Rescoldo. Su frío no distingue: cada golpe se lleva también a los parásitos que tenga al lado.
-- **Cuando cae, todo su hielo se va con ella:** los bancales, el almacén y los faroles.
+- **Sus mordiscos quitan la mitad que los de los demás jefes.** Lo suyo es dejar la granja sin comida, no vaciar el corazón.
+- **Cuando cae, todo su hielo se va con ella:** los bancales, el almacén y los faroles. Donde estaba queda una unidad de cada cultivo.
 
 ## Los biomas: cada etapa, otra apuesta
 Todos los días se jugaban igual. Cada etapa del viaje tiene su bioma, que cambia **una** regla: cuándo compensa cosechar.

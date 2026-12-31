@@ -276,6 +276,7 @@ export function leaves(w: World, wave: Wave, e: Enemy): void {
   else if (def.family === 'boss') {
     w.clock = NIGHT_TICKS;
     MINDS[e.kind].falls?.(w);
+    for (let i = MINDS[e.kind].yields ?? 0; i > 0; i--) for (const crop of w.seeds) w.dropPickup(crop, x, y);
   }
 }
 

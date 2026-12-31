@@ -178,4 +178,6 @@ export const emberColossusMind: BossMind<State> = {
     e.dy = 0;
     enter(e, PHASES[way].gape);
   },
+  // With what it burns of the farm, there would be nothing to fight whoever comes after it.
+  yields: 4,
 };

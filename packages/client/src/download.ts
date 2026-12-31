@@ -48,6 +48,8 @@ export class Later<T extends string> {
   private isHurried = false;
   /** What gives up the one that is on its way. */
   private asking: AbortController | null = null;
+  /** Ends with that one, whichever way it ends. */
+  private over = new AbortController();
   /** There may be something to ask for before the wait is over. */
   private wake = (): void => {};
   private readonly bring: (name: T, how: Asking) => Promise<void>;
@@ -100,10 +102,10 @@ export class Later<T extends string> {
     this.isHurried = false;
   }
 
-  /** What is on its way is given up after that long. */
+  /** What is on its way is given up after that long. Once it is over, nothing is left waiting for that moment. */
   private limit(ms: number): void {
     const { asking } = this;
-    if (asking) AbortSignal.timeout(ms).addEventListener('abort', () => asking.abort());
+    if (asking) AbortSignal.timeout(ms).addEventListener('abort', () => asking.abort(), { signal: this.over.signal });
   }
 
   /** It is no longer here: the next time that it is wanted, it is brought as the first one. */
@@ -132,6 +134,7 @@ export class Later<T extends string> {
 
   private async attempt(name: T, one: Missing): Promise<void> {
     this.asking = new AbortController();
+    this.over = new AbortController();
     this.limit(this.isHurried ? Math.min(HURRY.patience, this.patience) : this.patience);
     try {
       await this.bring(name, { signal: this.asking.signal, again: one.again });
@@ -152,6 +155,9 @@ export class Later<T extends string> {
         this.told = true;
         this.onGone();
       }
+    } finally {
+      this.asking = null;
+      this.over.abort();
     }
   }
 }

@@ -46,7 +46,13 @@ function bring(place: string, { signal, again }: Asking): Promise<unknown> {
     files.set(place, file);
     arrives.catch(() => files.delete(place));
   }
-  signal?.addEventListener('abort', file.stop);
+  if (signal) {
+    const { arrives, stop } = file;
+    signal.addEventListener('abort', stop);
+    // Nothing is left waiting for a moment that no longer matters.
+    const leave = (): void => signal.removeEventListener('abort', stop);
+    void arrives.then(leave, leave);
+  }
   return file.arrives;
 }
 /** The files of that part start to travel now. Whoever waits for it will be told how it went. */

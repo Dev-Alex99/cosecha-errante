@@ -75,6 +75,31 @@ describe('lo que se descarga ya empezada la partida', () => {
     expect(asked).toEqual(['a', 'b']);
   });
 
+  it('cuando llega, o falla, no deja a nadie esperando a que se le acabe el plazo', async () => {
+    let waiting = 0;
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const { signal } = new AbortController();
+      const listen = signal.addEventListener.bind(signal);
+      signal.addEventListener = (type: string, hears: EventListener, options?: AddEventListenerOptions) => {
+        waiting++;
+        options?.signal?.addEventListener('abort', () => waiting--);
+        listen(type, hears, options);
+      };
+      return signal;
+    });
+    let arrive = (): void => {};
+    const all = new Later(['a', 'b'], (name) =>
+      name === 'b' ? Promise.reject(new Error('503')) : new Promise((resolve) => (arrive = resolve)),
+    );
+    const loaded = all.load();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(waiting).toBe(1);
+    arrive();
+    await vi.runAllTimersAsync();
+    await loaded;
+    expect(waiting).toBe(0);
+  });
+
   it('si algo falla no retrasa al resto: se vuelve a pedir después, otras dos veces y sin fiarse de la caché', async () => {
     const all = later('a', 'b', 'c');
     failures = { a: 1, b: 9 };

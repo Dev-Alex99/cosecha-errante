@@ -11,23 +11,13 @@ import {
   STRETCHES,
   TICK_RATE,
   UPGRADES,
+  isQuiet,
   untilNightfall,
   type RosterEntry,
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import {
-  SAP_NEWS,
-  alarmText,
-  beaten,
-  bossOf,
-  bossTip,
-  clockText,
-  isQuiet,
-  offerText,
-  sapText,
-  storeText,
-} from './alerts.ts';
+import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
@@ -40,7 +30,7 @@ import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import type { Journey, JourneyMap } from './growth/map.ts';
 import { SETS_OUT } from './known.ts';
 import type { Title } from './growth/title.ts';
-import { councilText, crossroadsText, type Council, type Crossroads } from './council.ts';
+import { agreeText, type Council, type Crossroads } from './council.ts';
 import { readyText } from './doors.ts';
 import { Icons } from './icons.ts';
 import { $, mark } from './page.ts';
@@ -131,7 +121,6 @@ export class Hud {
   private ahead = false;
   private dawns = false;
   private ate = 0;
-  /** What the corner of what is agreed is about. */
   private about: 'shell' | 'road' | null = null;
   private council: Council | null = null;
   private crossroads: Crossroads | null = null;
@@ -316,8 +305,7 @@ export class Hud {
       if (v && before === false) mark('full', $('#store'));
     });
     this.set('stock', `${s.stock.join()}/${barn}/${iced.join()}`, () => this.limbs.beads.set(s.stock, barn, iced));
-    const { council, crossroads, isNext } = this;
-    this.text('#council', crossroads ? crossroadsText(crossroads, isNext) : councilText(s, council, isNext));
+    this.text('#council', agreeText(s, this.council, this.crossroads, this.isNext));
     this.text('#ready', isThere ? readyText(this.ready.has(me), this.ready.size, there, this.council !== null) : '');
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {
@@ -338,8 +326,8 @@ export class Hud {
    * still have to say. Null if there is nothing to choose. `next`: what the key is for.
    */
   agree(council: Council | null, crossroads: Crossroads | null, next: string | null = null): void {
-    const isShell = council !== null && (council.mine === null || crossroads?.mine !== null);
-    const said = isShell ? council : crossroads,
+    const isShell = council !== null && (council.mine === null || crossroads?.mine !== null),
+      said = isShell ? council : crossroads,
       about = said && (isShell ? 'shell' : 'road');
     this.isNext = next === about;
     this.council = council;

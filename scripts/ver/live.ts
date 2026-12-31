@@ -302,12 +302,19 @@ export const noticeOf = (page: Page): Promise<string> =>
 
 /** As `hurry`, for the code that arrives apart. What was already waiting ends its wait. */
 export async function hurryParts(page: Page): Promise<void> {
-  await page.evaluate(
-    (rests) => {
-      for (const later of window.__ce!.parts!) (later as { rests: readonly number[] }).rests = rests;
-    },
-    RETRIES.map((ms) => ms / 20),
-  );
+  const rests = RETRIES.map((ms) => ms / 20);
+  // A reload makes others, with the waits of the game: whoever presses a button in the menu of an old version causes one.
+  await page.evaluateOnNewDocument(shorten, rests);
+  await page.evaluate(shorten, rests);
+}
+/** In the page. The last of them is there once the code of a game is. */
+function shorten(rests: readonly number[]): void {
+  const soon = (): void => {
+    const parts = window.__ce?.parts ?? [];
+    for (const later of parts) (later as { rests: readonly number[] }).rests = rests;
+    if (parts.length < 3) setTimeout(soon, 10);
+  };
+  soon();
 }
 
 /** Until the game answers to the player. */

@@ -264,7 +264,8 @@ describe('the strategies', () => {
     ['maiz', 'has no pumpkins to throw', (r) => crops(r)[Crop.Pumpkin], false],
     ['calabaza', 'throws pumpkins', (r) => crops(r)[Crop.Pumpkin], true],
     ['adaptativa', 'uses every weapon', (r) => r.damage.sling > 0 && crops(r).every(Boolean), true],
-    ['guarda', 'never shoots a crop', (r) => crops(r).some(Boolean), false],
+    // What opens a nest also reaches whoever is next to it.
+    ['guarda', 'never fights with a crop', (r) => Math.max(...r.damage.crops) < 0.01 * r.damage.sling, true],
     ['sinComida', 'never feeds the beast, which starves', (r) => [r.fed, r.hungry > 60, r.won], [NONE, true, false]],
     ['sinGranja', 'never harvests', (r) => [r.harvested.ripe, r.harvested.restless, r.awakened], [0, 0, 0]],
     ['daChile', 'gives it all the chilli', (r) => [crops(r)[Crop.Chili], r.fed[Crop.Chili] > 0], [false, true]],

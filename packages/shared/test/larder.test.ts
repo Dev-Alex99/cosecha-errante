@@ -70,18 +70,27 @@ it('va tarde si a su paso la noche cae antes de que llegue, y dándose prisa has
 });
 
 describe('la mejora que elige cada uno', () => {
-  const picks = (w: World, upgrades: Policy['upgrades'] = 'adapt', offer: UpgradeId[] = [...OFFERED]) =>
-    choose(w, { ...ADAPTIVE, upgrades }, Object.assign(w.players.get(0)!, { offer }));
+  const picks = (
+    w: World,
+    upgrades: Policy['upgrades'] = 'adapt',
+    offer: UpgradeId[] = [...OFFERED],
+    has: UpgradeId[] = [],
+  ) => choose(w, { ...ADAPTIVE, upgrades }, Object.assign(w.players.get(0)!, { offer, upgrades: has }));
   const family = (id: UpgradeId | null): string | null => (id === null ? null : UPGRADES[id].family);
   const scarce = { stock: [0, 0, 0], food: 20 };
 
-  it('es de la granja si falta comida, y un arma si muerden a la bestia o no falta', () => {
-    expect(family(picks(morning(200, scarce)))).toBe('farm');
-    expect(family(picks(morning(200, { ...scarce, beastHp: BEAST.hp / 2 })))).toBe('weapon');
+  it('es de la granja, que renta todos los días que quedan, y con dos de esas, un arma si muerden a la bestia', () => {
+    const farm = [Upgrade.BigRation, Upgrade.Patience],
+      left = OFFERED.filter((id) => !(farm as UpgradeId[]).includes(id));
+    const third = (w: World, has: UpgradeId[] = farm): string | null => family(picks(w, 'adapt', left, has));
+    const hurt = { ...scarce, beastHp: BEAST.hp / 2 };
+    expect(third(morning(200, hurt), [])).toBe('farm');
+    expect(third(morning(200, hurt), farm.slice(1))).toBe('farm');
+    expect(third(morning(200, hurt))).toBe('weapon');
+    expect(third(morning(200, scarce))).toBe('farm');
     const bitten = morning(200, scarce);
     bitten.spawnEnemy(EnemyKind.Tick, 20, 0);
-    expect(family(picks(bitten))).toBe('weapon');
-    expect(family(picks(morning(200, { stock: [0, 0, 10], food: 100 })))).toBe('weapon');
+    expect(third(bitten)).toBe('weapon');
   });
 
   it('es otra cuando no queda de las suyas, menos para quien solo quiere de una clase', () => {

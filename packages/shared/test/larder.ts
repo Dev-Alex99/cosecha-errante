@@ -113,14 +113,13 @@ const IMPROVES: Partial<Record<UpgradeId, CropKind>> = {
 const isBitten = (w: World): boolean =>
   w.beastHp < BEAST.hp - BITTEN || w.enemies.some(({ x, y }) => hypot(x, y) < AT_HEART);
 
-/**
- * Of those on offer, a weapon if the beast is bitten and otherwise one for the farm, unless there is food to spare. Null,
- * none.
- */
-export function choose(w: World, { upgrades }: Policy, { offer }: Player): UpgradeId | null {
+/** With so many of the farm, a weapon starts to be worth as much as another one: until then, they pay every day left. */
+const FARM_FIRST = 2;
+/** Of those on offer, one for the farm, and a weapon if it already has some of those and the beast is bitten. Null, none. */
+export function choose(w: World, { upgrades }: Policy, { offer, upgrades: has }: Player): UpgradeId | null {
   if (upgrades === 'never') return null;
   const hungry = 1 - Math.min(1, secondsOfFood(w) / FORESEEN);
-  const family = upgrades !== 'adapt' ? upgrades : isBitten(w) || hungry === 0 ? 'weapon' : 'farm';
+  const family = upgrades !== 'adapt' ? upgrades : has.length >= FARM_FIRST && isBitten(w) ? 'weapon' : 'farm';
   const units = unitsAhead(w);
   /** That of the crop the team has most to shoot. On the farm: more food out of each unit, more units or more time. */
   const worth = (id: UpgradeId): number => {

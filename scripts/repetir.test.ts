@@ -82,7 +82,7 @@ describe('comparing two versions of the code', () => {
   });
 
   it('names what the client would read differently, even if the state is the same', async () => {
-    const full = await versionWith('health', ['src/snapshot.ts', 'u8(Math.ceil((e.hp / e.maxHp) * 255));', 'u8(200);']);
+    const full = await versionWith('health', ['src/encode.ts', 'u8(Math.ceil((e.hp / e.maxHp) * 255));', 'u8(200);']);
     const { differences, tick } = compare(here, full, recording);
     expect(tick % recording.snapshotEvery).toBe(0);
     expect(differences.length).toBeGreaterThan(0);
@@ -98,7 +98,7 @@ describe('comparing two versions of the code', () => {
   it('the bytes of the snapshot may change if the client reads the same', async () => {
     const other = await versionWith(
       'wire',
-      ['src/snapshot.ts', '  list(w.events, (e) => {', '  u8(7);\n  list(w.events, (e) => {'],
+      ['src/encode.ts', '  list(w.events, (e) => {', '  u8(7);\n  list(w.events, (e) => {'],
       [
         'src/snapshot.ts',
         'for (let n = u8(); n > 0; n--) {\n    const type',

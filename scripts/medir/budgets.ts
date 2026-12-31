@@ -81,8 +81,11 @@ export const BUDGETS = {
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
   'part:pass': { label: 'código del paso', unit: 'kB', max: 2, ci: 2 },
-  /** From #164. The buildings of #166 are only cards, which weigh little. */
-  'part:village': { label: 'código del pueblo', unit: 'kB', max: 2, ci: 2 },
+  /**
+   * From #164. It was 2 while there was only a drawing for each level. Now the buildings go up piece by piece and there are
+   * people. Those of #166 are only cards, which weigh little.
+   */
+  'part:village': { label: 'código del pueblo', unit: 'kB', max: 6, ci: 6 },
   'part:boss': { label: 'código de los jefes', unit: 'kB', max: 3, ci: 3 },
   'part:ember': { label: 'código que solo usa el Rescoldo', unit: 'kB', max: 4, ci: 4 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },

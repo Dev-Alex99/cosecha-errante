@@ -26,6 +26,7 @@ const NAMES: Readonly<Record<Occasion, string>> = {
   end: 'final',
   boss: 'Reina',
   ember: 'Rescoldo',
+  village: 'pueblo',
   day: 'día',
   night: 'noche',
 };

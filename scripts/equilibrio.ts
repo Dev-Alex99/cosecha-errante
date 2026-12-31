@@ -203,7 +203,7 @@ async function run(options: Options): Promise<boolean> {
   if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);
   const problems = rows
     .filter((r) => !r.ok)
-    .map((r) => `${r.strategy} · ${people(r.players)} · ${r.metric} ${show(r)} fuera de la banda ${r.band.join('-')}`);
+    .map((r) => `${r.strategy} · ${people(r.players)} · ${r.metric} ${show(r)} fuera de la banda ${r.band!.join('-')}`);
   problems.push(...alarms(teams));
   const hash = hashAll(teams);
   if (options.hash !== undefined && options.hash !== hash)

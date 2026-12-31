@@ -123,7 +123,7 @@ function bandsOf(rows: readonly Row[]): string {
       ...metrics.map((metric) => {
         const row = rows.find((r) => r.players === players && r.metric === metric);
         if (!row) return '-';
-        return `${row.ok ? '' : '✗ '}${show(row)} [${row.band.join('-')}]`;
+        return `${row.ok ? '' : '✗ '}${show(row)}${row.band ? ` [${row.band.join('-')}]` : ''}`;
       }),
     ]),
   ]);

@@ -85,6 +85,11 @@ it('las teclas y la rueda eligen entre los cultivos que lleva la bestia', () => 
   expect([turn(1), turn(1), turn(-1), turn(-1)]).toEqual([2, 0, 2, other]);
   d.controls.carry([0, other, 2]);
   expect(d.controls.sample().crop, 'sigue en la mano').toBe(other);
+  // With a card open, the wheel is the page's.
+  d.controls.enabled = false;
+  d.send('wheel', { deltaY: 1 });
+  d.controls.enabled = true;
+  expect(d.controls.sample().crop).toBe(other);
 });
 
 it('la página no se desplaza con las teclas del juego, y las demás siguen con lo suyo', () => {

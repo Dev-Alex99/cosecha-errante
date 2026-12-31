@@ -41,6 +41,7 @@ describe('órdenes de texto', () => {
       { t: 'start' },
       { t: 'restart' },
       { t: 'difficulty', difficulty: Difficulty.Hard },
+      { t: 'seeds', seeds: [Crop.Pumpkin, Crop.Corn, Crop.Chili] },
       { t: 'upgrade', upgrade: Upgrade.Trial },
       { t: 'leave' },
     ];
@@ -69,6 +70,8 @@ describe('órdenes de texto', () => {
     '{}',
     '{"t":"nope"}',
     '{"t":"toString"}',
+    '{"t":"seeds","seeds":[0,1]}',
+    '{"t":"seeds","seeds":[0,1,9]}',
     '{"t":"upgrade"}',
     '{"t":"upgrade","upgrade":254}',
     '{"t":"upgrade","upgrade":"255"}',

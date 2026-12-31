@@ -482,3 +482,9 @@ describe('los disparos propios', () => {
     expect(drawn.at(-1)!.ghosts).toHaveLength(0);
   });
 });
+
+it('las teclas eligen entre los cultivos que el servidor dice que lleva la bestia', () => {
+  const { controls, game, host } = table();
+  game.updateRun({ ...runState(host.world, 0), seeds: [Crop.Pumpkin, Crop.Chili, Crop.Corn] });
+  expect(controls.carried).toEqual([Crop.Pumpkin, Crop.Chili, Crop.Corn]);
+});

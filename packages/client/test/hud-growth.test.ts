@@ -219,9 +219,15 @@ it('la flor de los cultivos está sobre el que se lleva en la mano', () => {
   ]);
 });
 
+it('antes de que nadie diga qué cultivos lleva la bestia, ya están en su sitio los de siempre', () => {
+  hudOn();
+  expect(at('#slots').children.map(({ className }) => className)).toEqual(['slot', 'slot', 'slot']);
+});
+
 it('hay un sitio para cada cultivo que lleva la bestia, con su tecla, y al que se queda en casa no le pasa nada', () => {
   const { hud, w, see } = table();
   const slots = (): Fake[] => at('#slots').children;
+  const atHome = slots()[Crop.Chili];
   const said = (tag: string): string[] =>
     slots().map(({ children }) => children.find((one) => one.tag === tag)!.textContent);
   expect(said('small')).toEqual(['1 · Ráfaga', '2 · Llamarada', '3 · Bomba']);
@@ -241,6 +247,11 @@ it('hay un sitio para cada cultivo que lleva la bestia, con su tecla, y al que s
   hud.hand('choose', Crop.Chili);
   hud.hand('choose', Crop.Corn);
   expect(marked()).toEqual([1, 1]);
+  expect(atHome.animated).toEqual([]);
+  see(() => (w.stock = [0, 4, 2]));
+  expect(slots().map(({ classList }) => classList.contains('none'))).toEqual([false, true]);
+  see(() => (w.stock = [1, 4, 2]));
+  expect(slots().map(({ classList }) => classList.contains('none'))).toEqual([false, false]);
 });
 
 it('el tallo del viaje florece hasta donde va la bestia, y cambia de flores en cada tramo', () => {

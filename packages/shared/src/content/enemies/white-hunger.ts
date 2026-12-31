@@ -215,7 +215,7 @@ export const whiteHunger: BossDef<State> = {
   hp: 50,
   toughness: [
     [2.3, 2.1, 2, 1.9],
-    [0.65, 0.85, 1.1, 1.15],
+    [0.9, 0.95, 1.1, 1.15],
   ],
   late: [
     [0.6, 0.5, 0.5, 0.5],

@@ -41,7 +41,6 @@ const EYES = 13;
 const cries = (weeps: Weeps): boolean => weeps === Weeps.Yes || weeps === Weeps.Less;
 
 export class Weeping {
-  private readonly at = { x: 0, y: 0 };
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -93,13 +92,11 @@ export class Weeping {
   }
 
   /** A boss says it. The rest cry if they are where the tears are, and nests have no eyes. */
-  private weepsOf(b: Snapshot, { kind, weeps }: EnemyView, { x, y }: Actor): Weeps {
+  private weepsOf(b: Snapshot, { kind, weeps }: EnemyView, at: Actor): Weeps {
     const { family } = ENEMIES[kind];
     if (family === 'boss') return weeps;
     if (family === 'nest') return Weeps.No;
-    this.at.x = x;
-    this.at.y = y;
-    for (const s of b.shots.values()) if (s.kind === Shot.Tears && isInTears(s, this.at)) return Weeps.Yes;
+    for (const s of b.shots.values()) if (s.kind === Shot.Tears && isInTears(s, at)) return Weeps.Yes;
     return Weeps.No;
   }
 

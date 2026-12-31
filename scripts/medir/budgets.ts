@@ -102,7 +102,11 @@ export const BUDGETS = {
   /** From #161: what she does without her gown, with the sounds of both Queens. */
   'part:fury': { label: 'código de la Reina sin vestido', unit: 'kB', max: 5, ci: 5 },
   'part:ember': { label: 'código que solo usa el Rescoldo', unit: 'kB', max: 4, ci: 4 },
-  'part:hunger': { label: 'código que solo usa el Hambre Blanca', unit: 'kB', max: 4, ci: 4 },
+  /**
+   * A whole boss with its three phases, and its sounds. It was 4, and fitted by so little that a build in which none of
+   * it had changed went over (#222).
+   */
+  'part:hunger': { label: 'código que solo usa el Hambre Blanca', unit: 'kB', max: 5, ci: 5 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },
   /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */
   art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },

@@ -6,6 +6,7 @@ import {
   NESTS,
   NIGHT,
   NIGHT_TICKS,
+  BED_PLOTS,
   PLOTS_OPEN,
   forTeam,
   sec,
@@ -214,7 +215,7 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
     const night = (players: number): number =>
       nightBudget(w.day, players, w.difficulty) * forTeam(LAST_NIGHT.toughness[w.difficulty], players);
     const here = night(w.activePlayers()),
-      beds = PLOTS_OPEN.indexOf(w.plots.length) + 1;
+      beds = PLOTS_OPEN.indexOf(w.plots.length - w.shell().beds * BED_PLOTS) + 1;
     // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.
     const left = LAST_NIGHT.leftBeds * (night(beds) - here),
       gone = LAST_NIGHT.justGone * (night(workers(w, wave)) - here);

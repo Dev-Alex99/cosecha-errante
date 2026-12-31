@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST, DAY_TICKS, Difficulty, Ev, NIGHT_TICKS, Stage, World, nightBudget, sec } from '../src/index.ts';
+import { emptyPlot } from '../src/systems/plots.ts';
+import {
+  BEAST,
+  BED_PLOTS,
+  Boon,
+  DAY_TICKS,
+  Difficulty,
+  Ev,
+  NIGHT_TICKS,
+  Stage,
+  World,
+  nightBudget,
+  sec,
+} from '../src/index.ts';
 import { playRun } from './run.ts';
-
 import { eating, facing, live, queenOf, until, waiting } from './queen-scene.ts';
 
 describe('su vida según cuántos son', () => {
@@ -22,6 +34,19 @@ describe('su vida según cuántos son', () => {
           const [less, all] = [there - 1, there].map((n) => queenOf(born(difficulty, beds, n)).maxHp);
           expect(less, `${there} de ${beds}, dificultad ${difficulty}`).toBeLessThan(all * 0.99);
         }
+  });
+
+  it('el bancal que construye el equipo no cuenta como el de otra persona', () => {
+    for (const difficulty of both)
+      for (const players of [1, 2, 3, 4]) {
+        const w = waiting(players, difficulty);
+        w.boons = [Boon.ExtraBed];
+        w.plots.push(...Array.from({ length: BED_PLOTS }, emptyPlot));
+        live(w);
+        const without = waiting(players, difficulty);
+        live(without);
+        expect(queenOf(w).maxHp, `con ${players}, dificultad ${difficulty}`).toBeCloseTo(queenOf(without).maxHp);
+      }
   });
 
   it('un equipo mayor la tiene más dura, y quien se queda con parcelas de otro, más que si nunca hubiera estado', () => {

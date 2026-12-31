@@ -45,7 +45,7 @@ export const OF_ONION = {
       tone('triangle', 698, 415, 0.42, 0.14, 0.32);
     },
   },
-  /** It breathes in three times, each one higher: at the end of the third it bursts. */
+  /** It breathes in three times, each one higher and with a squeak: at the end of the third it bursts. */
   onionWarn: {
     ...COMMON,
     ...EVERYWHERE,
@@ -55,8 +55,11 @@ export const OF_ONION = {
     gap: 120,
     write({ tone, hiss }) {
       [0, 0.22, 0.42].forEach((at, i) => {
-        hiss(900 + i * 500, 0.16, 0.24 + i * 0.08, 2400 + i * 700, at);
-        tone('triangle', 330 * 1.19 ** i, 440 * 1.19 ** i, 0.15, 0.3 + i * 0.06, at);
+        const high = 1.19 ** i;
+        hiss(900 + i * 500, 0.16, 0.12 + i * 0.03, 2400 + i * 700, at);
+        tone('triangle', 330 * high, 440 * high, 0.15, 0.22, at);
+        // The voice breaks upwards, over everything that is heard in a fight.
+        tone('sine', 1175 * high, 1568 * high, 0.17, 0.42 + i * 0.05, at);
       });
     },
   },

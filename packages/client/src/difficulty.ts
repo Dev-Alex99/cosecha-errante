@@ -1,4 +1,5 @@
-import { Difficulty } from '@ce/shared';
+import { Difficulty, type RunState } from '@ce/shared';
+import type { Link } from './net.ts';
 import { $ } from './page.ts';
 
 /** What the player reads of each one. */
@@ -33,15 +34,23 @@ export class DifficultyChoice {
     }
   }
 
-  /** `who` is the one that chooses, or empty if there is nobody else to tell apart. */
-  show(chosen: Difficulty, mine: boolean, who: string): void {
-    this.chosen = chosen;
+  /** `mine`: whether this player chooses. If not, `name` does, unless they are `alone` or it is that of a journey under way. */
+  show({ difficulty, resumes }: RunState, mine: boolean, name: string, alone: boolean): void {
+    const who = resumes ? 'la de este viaje' : alone ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
+    this.chosen = difficulty;
     this.mark();
     $<HTMLFieldSetElement>('#difficulty').disabled = !mine;
+    $('#difficulty').classList.toggle('fixed', resumes);
     $('#difficulty legend').textContent = who ? `Dificultad · ${who}` : 'Dificultad';
   }
 
   private mark(): void {
     for (const radio of this.radios) radio.checked = radio.value === String(this.chosen);
   }
+}
+
+/** With `?dificultad=alta`: whoever makes a room, or plays alone, finds it already chosen. */
+export function askDifficulty(link: Link): void {
+  if (new URLSearchParams(location.search).get('dificultad') === 'alta')
+    link.send({ t: 'difficulty', difficulty: Difficulty.Hard });
 }

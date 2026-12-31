@@ -1,9 +1,6 @@
 import {
-  BIOMES,
-  Difficulty,
   Leg,
   Phase,
-  isLastStretch,
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
@@ -13,8 +10,8 @@ import {
 import type { Cards } from './cards.ts';
 import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
-import { Coming } from './coming.ts';
-import { DifficultyChoice } from './difficulty.ts';
+import { Coming, aheadOf } from './coming.ts';
+import { DifficultyChoice, askDifficulty } from './difficulty.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
@@ -106,6 +103,8 @@ export function openSession(menu: Menu) {
   let room: InstanceType<Code['room']['RoomPage']> | null = null;
   let hasRoom: (part: Code['room']) => void;
   const roomComes = new Promise<Code['room']>((resolve) => (hasRoom = resolve));
+  /** What chooses the seeds, for whoever has some to choose. */
+  let seeds: ReturnType<Code['seeds']['openSeeds']> | null = null;
   const opening = new Opening();
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
@@ -230,15 +229,8 @@ export function openSession(menu: Menu) {
     if (!run) return;
     const mine = run.leader === me && !run.resumes,
       name = roster.find(({ id }) => id === run?.leader)?.name ?? 'otro jugador';
-    const who = run.resumes ? 'la de este viaje' : code === '' ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
-    choice.show(run.difficulty, mine, who);
-    $('#difficulty').classList.toggle('fixed', run.resumes);
-  }
-
-  /** With `?dificultad=alta`: whoever makes a room, or plays alone, finds it already chosen. */
-  function askDifficulty(link: Link): void {
-    if (new URLSearchParams(location.search).get('dificultad') === 'alta')
-      link.send({ t: 'difficulty', difficulty: Difficulty.Hard });
+    choice.show(run, mine, name, code === '');
+    seeds?.show(run, mine, name);
   }
 
   function connect(link: Link, open: () => void, returning = false): void {
@@ -260,7 +252,7 @@ export function openSession(menu: Menu) {
       showChoices();
     };
     next.onStep = (s, turns) => {
-      if (known) coming.step(s, BIOMES[known.biome].boss, isLastStretch(known), known.seeds, next.shell.crafts > 0);
+      if (known) coming.step(s, ...aheadOf(known, s.phase), next.shell.crafts > 0);
       if (turns) askAgain();
     };
     next.onRun = (now) => {
@@ -406,6 +398,10 @@ export function openSession(menu: Menu) {
     },
     // What brings the parts does not wait here for the room, or it would never ask again for one that failed.
     pages: ({ growPages }) => void roomComes.then(({ Grown }) => growDialogs(growPages(Grown))),
+    seeds({ openSeeds }) {
+      seeds = openSeeds(view, hud.icons, (three) => current?.send({ t: 'seeds', seeds: three }));
+      showDifficulty();
+    },
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
     end({ Ending, made }) {
       addSounds('end', made);

@@ -40,8 +40,8 @@ const FIRST = 'play';
 /** Those that come with the menu, and those that are there when a game starts. */
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
-/** Those of a journey with the usual crops: that of the onion is for whoever carries it, and that of the workshop, once it stands. */
-const USUAL = PARTS.filter((name) => name !== 'onion' && name !== 'crafts'),
+/** Those of a journey with the usual crops: some are only for whoever has another one, or the workshop. */
+const USUAL = PARTS.filter((name) => !['onion', 'seeds', 'crafts'].includes(name)),
   /** Through the forest and the volcano: nobody asks there for whoever waits in the ice. */
   WARM = USUAL.filter((name) => name !== 'hunger'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
@@ -141,6 +141,7 @@ const it = test.extend<{ road: Road }>({
             play: game.cast,
             queen: !rest['missing'].has('queen'),
             room: !rest['missing'].has('room'),
+            seeds: !rest['missing'].has('seeds'),
             solo: alone.isDone,
             sound: sound as object | null,
             vigil: game.cast?.['farm'].vigil,

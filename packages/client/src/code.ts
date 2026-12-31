@@ -19,6 +19,7 @@ const CODE = {
   room: () => import('./parts/room.ts'),
   pages: () => import('./parts/pages.ts'),
   end: () => import('./parts/end.ts'),
+  seeds: () => import('./parts/seeds.ts'),
   lands: () => import('./parts/lands.ts'),
   waking: () => import('./parts/waking.ts'),
   pass: () => import('./parts/pass.ts'),

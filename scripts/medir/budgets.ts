@@ -100,6 +100,8 @@ export const BUDGETS = {
    * the room without having played. Nobody waits for it: it comes long after the first seconds.
    */
   'part:end': { label: 'código del final del viaje', unit: 'kB', max: 9, ci: 9 },
+  /** From #236. Only whoever has a seedhouse asks for it, and the room had no room for it. */
+  'part:seeds': { label: 'código y estilos de las semillas', unit: 'kB', max: 2, ci: 2 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
   /** It was 2: from #204 it brings also what is said there, and warns of the assaults. */

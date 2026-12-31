@@ -18,6 +18,7 @@ const PARTS = [
   'first-screen',
   'arriving',
   'room',
+  'seeds',
   'pages',
   'choices',
   'village',

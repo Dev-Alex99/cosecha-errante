@@ -1,4 +1,19 @@
-import { Boss, Crop, Leg, isLastNight, waiting, type BossKind, type CropKind, type Snapshot } from '@ce/shared';
+import {
+  BIOMES,
+  Boss,
+  Crop,
+  Leg,
+  Phase,
+  USUAL_SEEDS,
+  isLastNight,
+  isLastStretch,
+  openedBy,
+  waiting,
+  type BossKind,
+  type CropKind,
+  type RunState,
+  type Snapshot,
+} from '@ce/shared';
 import type { LaterPack } from './art/drawing.ts';
 
 // When each part of the code and each pack of drawings is asked for. Of those of a stretch of the journey, nothing
@@ -18,6 +33,7 @@ export const CODE_NAMES = [
   'room',
   'pages',
   'end',
+  'seeds',
   'lands',
   'waking',
   'onion',
@@ -55,6 +71,8 @@ export const OF_THE_ROAD: Things = {
 export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
   [Crop.Onion]: { code: ['onion'], drawings: ['onion'] },
 };
+/** What chooses among them, for whoever has more than the beast can carry. */
+export const OF_THE_CHOICE: Things = { code: ['seeds'], drawings: [] };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 export const OF_THE_VILLAGE: Things = { code: ['village', 'vigil'], drawings: ['village'] };
 /** Once the workshop stands: what its upgrades make different on whoever wears them and on whoever burns. */
@@ -66,6 +84,12 @@ export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.WhiteHunger]: { code: ['boss', 'hunger'], drawings: ['hunger', 'blizzard', 'famine'] },
   [Boss.LastQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
 };
+
+/** The crops whose things are needed: before it sets off, also those that can still be chosen. */
+export const seedsAhead = (
+  { seeds, village }: Pick<RunState, 'seeds' | 'village'>,
+  phase: number,
+): readonly CropKind[] => (phase === Phase.Lobby ? [...seeds, ...openedBy(village)] : seeds);
 
 /** The part of a stretch from which the beast is close to its pass. There is at least a day and a night left. */
 export const CLOSE = 0.5;
@@ -94,6 +118,7 @@ function thingsOf(
     village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD],
   }[chapter];
   const wanted = [
+    ...(seeds.length > USUAL_SEEDS.length ? [OF_THE_CHOICE] : []),
     ...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []),
     ...all,
     // Of the workshop, the last: until it comes, what was there before is seen.
@@ -101,6 +126,10 @@ function thingsOf(
   ];
   return { code: wanted.flatMap(({ code }) => code), drawings: wanted.flatMap(({ drawings }) => drawings) };
 }
+
+/** Who waits at the end of this stretch, whether the journey ends there, and the crops. */
+export const aheadOf = (run: Pick<RunState, 'biome' | 'stretch' | 'seeds' | 'village'>, phase: number) =>
+  [BIOMES[run.biome].boss, isLastStretch(run), seedsAhead(run, phase)] as const;
 
 /** Follows the beast, and says once what each part of its way needs. */
 export class Coming {
@@ -111,10 +140,7 @@ export class Coming {
     this.ask = ask;
   }
 
-  /**
-   * With each snapshot. `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `crafts`: the workshop
-   * stands.
-   */
+  /** With each snapshot, and what `aheadOf` says. `crafts`: the workshop stands. */
   step(
     s: Pick<Snapshot, 'leg' | 'progress'>,
     boss: BossKind | null,

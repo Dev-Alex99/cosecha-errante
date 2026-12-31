@@ -54,6 +54,8 @@ export interface EnemyView {
   fades: boolean;
   /** Only of a boss. The others cry if there are tears where they are. */
   weeps: Weeps;
+  /** It was wild: see `Enemy.thorns`. */
+  thorns: boolean;
 }
 export interface ShotView {
   id: number;
@@ -80,6 +82,8 @@ export interface PlotView {
   progress: number;
   /** It will stay restless for longer: whoever watered it has the upgrade. */
   patient: boolean;
+  /** Watered by whoever makes them grow wild. */
+  wild: boolean;
   /** It grows faster. Once it is ripe, nothing is left of it. */
   compost: boolean;
   /** Under the ice, as it was. */
@@ -198,17 +202,19 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
   const vigil = isVigil(s.leg, s.players),
     singers = s.players.filter(({ deed }) => deed === Deed.Sing);
   for (let n = take(PLOT_COUNT); n > 0; n--) {
-    const [written, crop, frozen, patient] = [take(STAGE), take(CROP) as CropKind, flag(), flag()];
+    const [written, crop, frozen] = [take(STAGE), take(CROP) as CropKind, flag()];
     const compost = written > Stage.Restless,
-      stage = compost ? written - WITH_COMPOST : written;
+      stage = compost ? written - WITH_COMPOST : written,
+      grows = stage >= Stage.Growing;
     s.plots.push({
       stage,
       crop,
       frozen,
-      patient,
+      patient: grows && flag(),
+      wild: grows && flag(),
       compost,
       waits: stage >= Stage.Ripe && (vigil || isSung(singers, s.plots.length)),
-      progress: u8() / 255,
+      progress: grows ? u8() / 255 : 0,
     });
   }
   s.enemies = listWithIds((id) => {
@@ -223,6 +229,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       burning,
       embers,
       fades: embers && flag(),
+      thorns: ENEMIES[kind]?.family === 'awakened' && flag(),
       state: Object.keys(ENEMIES[kind]?.states ?? {})[take(STATE)] ?? '',
       age: u8(),
       x: pos(PLACE),

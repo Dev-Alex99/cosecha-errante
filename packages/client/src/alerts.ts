@@ -24,6 +24,7 @@ import {
   type PlotView,
   type Snapshot,
   isLastNight,
+  WILD,
 } from '@ce/shared';
 import type { News } from './entities/pass.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
@@ -98,7 +99,7 @@ export function spillText(units: number, stock: readonly number[], barn: number)
 
 /** Next to a plot, with that crop in the hand and for whoever has those statistics. */
 export function plotText(
-  plot: Pick<PlotView, 'stage' | 'crop' | 'frozen'>,
+  plot: Pick<PlotView, 'stage' | 'crop' | 'frozen' | 'wild'>,
   stock: readonly number[],
   inHand: string,
   stats: PlayerStats,
@@ -114,7 +115,10 @@ export function plotText(
     return `${key} · Regar ${crop}${stats.patience > 1 ? `: inquieta ${lasts} s` : ''}`;
   }
   const { restlessYield } = stats,
-    what = plot.stage === Stage.Restless ? `¡Arrancar ${crop} ya! (${TIMES[restlessYield]})` : `Cosechar ${crop}`;
+    what =
+      plot.stage === Stage.Restless
+        ? `¡Arrancar ${crop} ya! (${TIMES[restlessYield]}${plot.wild ? ` y ${WILD.more} más` : ''})`
+        : `Cosechar ${crop}`;
   return `${key} · ${what}${spillText(unitsOf(plot, stats), stock, barn)}`;
 }
 

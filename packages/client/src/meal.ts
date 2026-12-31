@@ -24,20 +24,25 @@ export const seconds = (ticks: number): string => `${decimal(ticks / TICK_RATE)}
 
 /** What is known of the beast when it is given something. */
 type Fed = Pick<Snapshot, 'beastHp' | 'haste' | 'leg'>;
+/** And of whoever gives it. */
+type Gives = Pick<PlayerStats, 'ration' | 'spice' | 'spicyFood'>;
 /** Seconds more that it would hurry. */
-const hurries = (crop: CropKind, { haste, leg }: Fed): number =>
-  leg === Leg.Road ? Math.round(Math.min(CROPS[crop].effect?.haste ?? 0, BEAST.hasteMax - haste) / TICK_RATE) : 0;
+const hurries = (crop: CropKind, { haste, leg }: Fed, { spice }: Gives): number =>
+  leg === Leg.Road
+    ? Math.round(Math.min((CROPS[crop].effect?.haste ?? 0) * spice, BEAST.hasteMax - haste) / TICK_RATE)
+    : 0;
 /** Life that it would get back. */
-const heals = (crop: CropKind, { beastHp }: Fed): number => Math.min(CROPS[crop].effect?.heal ?? 0, BEAST.hp - beastHp);
+const heals = (crop: CropKind, { beastHp }: Fed, { spice }: Gives): number =>
+  Math.min((CROPS[crop].effect?.heal ?? 0) * spice, BEAST.hp - beastHp);
 
 /** Whether most of what it is given is lost, because it does not fit, and it does nothing else to it. */
-export function isLost(crop: CropKind, food: number, s: Fed, stats: Pick<PlayerStats, 'ration'>): boolean {
+export function isLost(crop: CropKind, food: number, s: Fed, stats: Gives): boolean {
   if (BEAST.foodMax - food >= foodOf(crop, stats) / 2 || CROPS[crop].effect?.weeps) return false;
-  return hurries(crop, s) <= 0 && heals(crop, s) <= 0;
+  return hurries(crop, s, stats) <= 0 && heals(crop, s, stats) <= 0;
 }
 
-/** Rations that nobody has made bigger. */
-const PLAIN = { ration: 1 };
+/** Rations that nobody has made bigger, nor seasoned. */
+const PLAIN: Gives = { ration: 1, spice: 1, spicyFood: 1 };
 /** And those of who throws them. */
 const THROWS = computeStats([], Guest.Muleteer);
 /**
@@ -45,15 +50,11 @@ const THROWS = computeStats([], Guest.Muleteer);
  * it is: of the rest of it nothing is seen. Without `stats`, somebody else gives it, and nobody knows here how big their
  * rations are.
  */
-export function cardSeen(
-  e: GameEvent,
-  food: number,
-  s: Fed | null,
-  stats: Pick<PlayerStats, 'ration'> | null,
-): Act | null {
+export function cardSeen(e: GameEvent, food: number, s: Fed | null, stats: Gives | null): Act | null {
   const crop = e.a as CropKind;
-  if (!s || (e.type !== Ev.Feed && e.type !== Ev.Feast) || !isLost(crop, food, s, stats ?? PLAIN)) return cardOf(e);
-  return e.type === Ev.Feast ? null : (CROP_CARDS[crop].refused ?? cardOf(e));
+  const isMore = e.type === Ev.Feast || e.type === Ev.Spice;
+  if (!s || (e.type !== Ev.Feed && !isMore) || !isLost(crop, food, s, stats ?? PLAIN)) return cardOf(e);
+  return isMore ? null : (CROP_CARDS[crop].refused ?? cardOf(e));
 }
 
 /** What is thrown, when it gets to its mouth. Judged by the `food` before the throw: it counts from then on, whatever fills it on the way. */
@@ -78,11 +79,11 @@ export function mealText(
   const parts = [`+${decimal(Math.min(feeds, Math.round(BEAST.foodMax - food)))} de comida`];
   if (effect?.haste !== undefined && s.leg !== Leg.Road) parts.push('ya no hace falta que corra');
   else if (effect?.haste !== undefined) {
-    const longer = hurries(crop, s);
+    const longer = hurries(crop, s, stats);
     parts.push(longer > 0 ? `corre ${longer} s más` : 'ya no puede correr más tiempo');
   }
   if (effect?.heal !== undefined) {
-    const life = heals(crop, s);
+    const life = heals(crop, s, stats);
     parts.push(life > 0 ? `+${life} de vida` : 'no está herida');
   }
   if (!s.content && food + feeds > BEAST.content) parts.push('la pone contenta');

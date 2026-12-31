@@ -140,7 +140,7 @@ describe('an id does not compile', () => {
       broken([CARDS, 'shared/src/content/ids.ts', REGISTRY], [IDS, 'Crop = {', 'Crop = { New: 99,']),
     ],
     [
-      'a parasite without its file, what it does or its card',
+      'a parasite without its file, what it does, its card or its thorns',
       broken([CARDS, REGISTRY, MINDS], [IDS, 'Parasite = {', 'Parasite = { New: 99,']),
     ],
     [
@@ -186,7 +186,11 @@ describe('an id does not compile', () => {
     ],
     [
       'an awakened plant without its crop, its file, what it does or its card',
-      broken([CARDS, 'shared/src/content/ids.ts', REGISTRY, MINDS], [IDS, 'Awakened = {', 'Awakened = { New: 99,']),
+      broken(
+        // And the thorns that it keeps if it was sown wild.
+        [CARDS, 'client/src/render/brambles.ts', 'shared/src/content/ids.ts', REGISTRY, MINDS],
+        [IDS, 'Awakened = {', 'Awakened = { New: 99,'],
+      ),
     ],
     [
       'two pieces with the same id, as when two branches take the same one',

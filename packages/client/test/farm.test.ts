@@ -32,6 +32,7 @@ it('una planta que va a despertar se ve también sin lo que la rodea, que llega 
       progress: 0.5,
       patient: false,
       compost: false,
+      wild: false,
       frozen: false,
       waits: false,
     },
@@ -57,6 +58,7 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
     progress: 0,
     patient,
     compost: false,
+    wild: false,
     frozen: false,
     waits: false,
   });
@@ -132,6 +134,7 @@ describe('el bosque que vuelve con la Reina', () => {
     progress: 0.8,
     patient: false,
     compost: false,
+    wild: false,
     frozen: false,
     waits: false,
   };
@@ -225,6 +228,7 @@ describe('un bancal que se abre', () => {
     progress: 0,
     patient: false,
     compost: false,
+    wild: false,
     frozen: false,
     waits: false,
   };
@@ -328,6 +332,7 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
     progress: 0.5,
     patient: false,
     compost: false,
+    wild: false,
     frozen: false,
     waits: false,
   }));
@@ -401,7 +406,7 @@ it('lo maduro que vela la bestia se ve dormido y sin su luz, y bajo el hielo, co
   const farm = new Farm(scene, land, soilsOf(scene));
   const see = (waits: boolean, frozen = false, stage: number = Stage.Ripe) => {
     const news = { tick: 0, content: false };
-    const plot = { stage, crop: Crop.Corn, progress: 0.5, patient: false, compost: false, frozen, waits };
+    const plot = { stage, crop: Crop.Corn, progress: 0.5, patient: false, compost: false, wild: false, frozen, waits };
     lights.length = 0;
     farm.drawPlots({ a: news, b: news, t: 1, plots: [plot], hintPlot: -1 } as unknown as FrameData);
     const seen = new Set((scene.layers.bodies.children as Sprite[]).flatMap((s) => (s.visible ? [s.texture] : [])));

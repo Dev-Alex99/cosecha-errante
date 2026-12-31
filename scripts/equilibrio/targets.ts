@@ -161,7 +161,8 @@ export async function playTargets(
 ): Promise<{ journeys: Map<Difficulty, Team[]>; biomes: Map<BiomeId, Team[]> }> {
   const difficulty = Difficulty.Hard;
   const part = (share: number): number => Math.ceil(settings.games * share);
-  const everybody = Object.keys((await loadStrategies(settings.shared)).STRATEGIES) as StrategyName[];
+  const { STRATEGIES, ASKED } = await loadStrategies(settings.shared);
+  const everybody = (Object.keys(STRATEGIES) as StrategyName[]).filter((name) => !ASKED.includes(name));
   const rules = everybody.filter((name) => !(ALIKE as readonly StrategyName[]).includes(name));
   const normal = Object.keys(TARGETS[Difficulty.Normal]) as StrategyName[];
   const compared = async (of: Difficulty, strategies: readonly StrategyName[]): Promise<Team[]> => [

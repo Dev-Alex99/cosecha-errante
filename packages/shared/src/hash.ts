@@ -202,7 +202,9 @@ const world = record<World>({
       ready: number,
     }),
   ),
-  plots: list(record({ stage: number, crop: number, t: number, patience: number, compost: number, frozen: number })),
+  plots: list(
+    record({ stage: number, crop: number, t: number, patience: number, compost: number, wild: number, frozen: number }),
+  ),
   enemies: list(
     record({
       id: number,
@@ -224,6 +226,7 @@ const world = record<World>({
       embers: number,
       crying: number,
       wept: number,
+      thorns: number,
       hurt: number,
       lastHitBy: number,
     }),

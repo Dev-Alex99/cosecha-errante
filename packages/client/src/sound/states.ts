@@ -4,6 +4,7 @@ import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP } from '../entities/beast.
 import { growthOf, soundOf } from '../entities/card.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
+import { BRAMBLE } from '../entities/bramble.ts';
 import { SUN_COMES } from '../entities/pass.ts';
 import { victimOf } from '../entities/victim.ts';
 import { PLAYER_CARDS, bearingOf } from '../entities/player.ts';
@@ -99,6 +100,7 @@ export class StateSounds {
   private readonly enemies = new Known();
   private readonly plots = new Known();
   private readonly cradles = new Known();
+  private readonly brambles = new Known();
   /** The plant that wakes up first, or -1, and how many of its beats have gone by. */
   private waking = -1;
   private beats = 0;
@@ -210,11 +212,13 @@ export class StateSounds {
     for (let i = 0; i < plots.length; i++) {
       const growth = growthOf(plots[i]);
       if (plots[i].patient && this.cradles.starts(i, 'woven') && this.rooted) play(CRADLE.sound, PLOTS[i]);
+      if (plots[i].wild && this.brambles.starts(i, 'grown') && this.rooted) play(BRAMBLE.sound, PLOTS[i]);
       if (growth === null || !this.plots.starts(i, growth) || !this.rooted) continue;
       play(CROP_CARDS[plots[i].crop].sounds[growth], PLOTS[i]);
     }
     this.plots.sweep();
     this.cradles.sweep();
+    this.brambles.sweep();
     this.updateWaking(playing ? plots : []);
     this.rooted = true;
   }

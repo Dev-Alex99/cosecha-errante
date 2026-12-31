@@ -15,6 +15,7 @@ import {
   UPGRADES,
   Upgrade,
   computeStats,
+  foodOf,
   hunger,
   Leg,
   nightBudget,
@@ -54,12 +55,12 @@ const PLANNED = { one: 1.95, more: 1.05 };
 const KEY = 0.04;
 
 export const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
-/** Whoever makes the most of what the beast is given is the one who feeds it, if they can. */
-export function rationOf(w: World): number {
-  const all = [...w.players.values()].filter((p) => !p.absent && !p.downed).map((p) => w.statsOf(p.id).ration);
-  return all.length > 0 ? Math.max(...all) : 1;
+/** What it feeds. Whoever makes the most of what the beast is given is the one who feeds it, if they can. */
+export function fedBy(w: World, crop: CropKind): number {
+  const able = [...w.players.values()].filter((p) => !p.absent && !p.downed);
+  return able.length > 0 ? Math.max(...able.map((p) => foodOf(crop, w.statsOf(p.id)))) : CROPS[crop].food;
 }
-export const storedFood = (w: World): number => sum(CROPS.map((c, i) => c.food * w.stock[i])) * rationOf(w);
+export const storedFood = (w: World): number => sum(CROPS.map((_, i) => fedBy(w, i as CropKind) * w.stock[i]));
 const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeBroken).length) + FLAMES;
 /** How long the beast lasts with what there is. Anyone sees it in the two bars. */
 export const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hunger(w.activePlayers());
@@ -89,14 +90,18 @@ export function meal(w: World, policy: Policy, fighting: boolean): CropKind | nu
   }
   const keepsChili = chooses || gives === 'mild';
   // Whatever there is most of, and pumpkins before the rest: they feed the most with a single action.
-  const value = CROPS.map((c, i) =>
+  const value = CROPS.map((_, i) =>
     (i === Crop.Chili && keepsChili) || (i === Crop.Onion && gives === 'onion')
       ? 0
-      : c.food * Math.min(4, stock[i]) * (i === Crop.Pumpkin ? 1.5 : 1),
+      : fedBy(w, i as CropKind) * Math.min(4, stock[i]) * (i === Crop.Pumpkin ? 1.5 : 1),
   );
   const most = Math.max(...value);
   return most > 0 ? (value.indexOf(most) as CropKind) : null;
 }
+
+/** Whether what that crop does to it is what it needs now. */
+export const isCure = (w: World, crop: CropKind): boolean =>
+  crop === Crop.Pumpkin ? w.beastHp <= BEAST.hp - HURT : crop === Crop.Chili && isLate(w);
 
 /** Whether it is worth going to its mouth for what that crop does, and not only for the food. */
 export function isTreat(w: World, { gives }: Policy, crop: CropKind): boolean {
@@ -142,6 +147,8 @@ export function choose(
         (1 - w.stock.reduce((a, b) => a + b) / w.shell().barn)
       );
     if (id === Upgrade.BigRation) return hungry;
+    // It is for whoever has something with an effect to give, and food to spare.
+    if (id === Upgrade.Seasoning) return (1 - hungry) * Math.min(1, (units[Crop.Chili] + units[Crop.Pumpkin]) / 8);
     const free = w.room() / w.shell().barn;
     return id === Upgrade.Patience ? 1 - free : free;
   };
@@ -194,7 +201,7 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   const keepsChili = gives === 'mild' || ((gives === 'adapt' || gives === 'onion') && !isLate(w));
   const never = (crop: number): boolean =>
     (gives === 'corn' && crop !== Crop.Corn) || (keepsChili && crop === Crop.Chili);
-  const feeds = CROPS.map(({ food }, crop) => (never(crop) ? 0 : food * rationOf(w)));
+  const feeds = CROPS.map((_, crop) => (never(crop) ? 0 : fedBy(w, crop as CropKind)));
   const team = [...w.players.values()].filter((p) => !p.absent);
   // A team whose grains go through has more use for them.
   const through = sum(team.map(({ upgrades }) => computeStats(upgrades).kernelHits - 1)) / team.length;

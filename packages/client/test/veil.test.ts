@@ -37,6 +37,7 @@ const scene = (o: {
         progress: 0,
         patient: false,
         compost: false,
+        wild: false,
         frozen: false,
         waits: false,
       })),

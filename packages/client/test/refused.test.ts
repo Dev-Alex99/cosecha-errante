@@ -102,6 +102,23 @@ it('una ración generosa que se pierde no se ve más grande', () => {
   ]);
 });
 
+it.each([
+  ['lo que da este jugador', 0],
+  ['lo que dan los demás', 1],
+])('sazonado, %s también se le cae, y nada lo celebra', (_, who) => {
+  const { give, shown, host } = atMouth(98, Upgrade.Seasoning);
+  expect(give(who, Crop.Pumpkin)).toEqual(['refuse']);
+  expect(shown.flatMap(({ beast, clip }) => (beast ? [clip] : []))).toEqual([CROP_CARDS[Crop.Pumpkin].refused!.clip]);
+  expect(shown.some(({ savours }) => savours)).toBe(false);
+  expect([heard.includes('beastFull'), heard.includes('spice')]).toEqual([true, false]);
+  // With a wound it is eaten, and does three times as much.
+  host.world.beastHp = BEAST.hp - 50;
+  host.world.food = 98;
+  shown.length = heard.length = 0;
+  expect(give(who, Crop.Pumpkin)).toContain('pleased');
+  expect(heard).toContain('spice');
+});
+
 it('en la boca dice que está llena hasta que le cabe algo de verdad, sin parpadear', () => {
   const { host, hints, deliver } = atMouth(90);
   const says = (food: number): string => {

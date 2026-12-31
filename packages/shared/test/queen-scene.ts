@@ -53,7 +53,7 @@ export function facing(x = 0, y = -60, players = 1): { w: World; queen: Enemy } 
 }
 export const ripe = (w: World, ...plots: number[]): void => {
   for (const i of plots)
-    w.plots[i] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
+    w.plots[i] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, wild: false, frozen: false };
 };
 export function until(w: World, done: () => boolean, seconds = 30): void {
   for (let i = 0; i < sec(seconds) && !done(); i++) {

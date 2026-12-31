@@ -103,7 +103,7 @@ describe('una obra que se levanta', () => {
   it.each([
     ['granero', granary, ['ruin', 'first', 'second', 'third'], GRANARY_RAISED],
     ['mirador', lookout, ['ruin', 'first'], LOOKOUT_RAISED],
-    ['taller', workshop, ['ruin', 'first'], WORKSHOP_RAISED],
+    ['taller', workshop, ['ruin', 'first', 'second'], WORKSHOP_RAISED],
     ['posada', inn, ['ruin', 'first'], INN.raised.raised],
   ] as const)('cada pieza que cambia de un nivel al siguiente del %s está en su mapa, y ninguna otra', (...of) => {
     const [, { size, feet, clips }, stages, raised] = of,

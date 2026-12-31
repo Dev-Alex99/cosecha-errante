@@ -17,6 +17,7 @@ import { CRADLE } from '../entities/upgrades/patience.ts';
 import { ICE, ICE_LIGHT } from '../entities/ice.ts';
 import { BED, BED_EVERY, FOREST, RICH, SOIL, VIGOR, sproutedAt } from '../entities/land.ts';
 import { ticksLeft } from '../entities/waking.ts';
+import type { Brambles } from './brambles.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, type Scene } from './layers.ts';
@@ -88,6 +89,8 @@ export class Farm {
   waking: Waking | null = null;
   /** The same: the beast has not been at a village yet. */
   vigil: Vigil | null = null;
+  /** Of the workshop: there is none until it stands. */
+  brambles: Brambles | null = null;
   private readonly marker: Sprite;
   private readonly stance = createStance();
   private readonly scene: Scene;
@@ -262,6 +265,7 @@ export class Farm {
       this.soils[i].visible = this.isOpen(i, plot.stage === Stage.Empty);
       this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing && sprouted >= 0 ? SOIL.wet : SOIL.dry);
       this.drawCradle(i, plot);
+      this.brambles?.plot(i, plot, this.stance);
       this.drawRich(i, plot);
       this.drawIce(i, plot.frozen);
       const grown = plot.waits ? 'ripe' : sprouted < 0 ? null : growthOf(plot),

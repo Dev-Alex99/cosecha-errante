@@ -48,7 +48,7 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
   [Building.Seedhouse]: ruin('seedhouse', foot(Building.Seedhouse, 14), { x: 582, y: 162 }),
   [Building.Workshop]: {
     at: foot(Building.Workshop, 12),
-    stages: [play('workshop.ruin'), play('workshop.first')],
+    stages: [play('workshop.ruin'), play('workshop.first'), play('workshop.second')],
     raised: WORKSHOP_RAISED,
     // That of the forge, which is at its left.
     light: { radius: 88, color: 0xffa050, night: 0.9, halo: 0, up: 6 },

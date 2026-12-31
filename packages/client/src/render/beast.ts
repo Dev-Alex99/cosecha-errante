@@ -28,6 +28,7 @@ import { OneShots } from './one-shots.ts';
 import { arrived, moodOf, Swallowed, type FrameData } from './moment.ts';
 import type { Pass } from './pass.ts';
 import { Sated } from './sated.ts';
+import type { Savour } from './savour.ts';
 import type { Village } from './village.ts';
 import type { Frame, Scenery } from './scenery.ts';
 import { Way } from './way.ts';
@@ -108,6 +109,10 @@ export class Beast {
   /** The village where it rests the day after, and its place. */
   village: Village | null = null;
   readonly valley = new Container();
+  /** What seasoning does to it. Null until its part of the code arrives. */
+  savour: Savour | null = null;
+  /** How far to a side its head is because it liked what it ate. */
+  private shiver = 0;
   /** In this frame, it has begun to go down to it, or it has woken up far from it. */
   leaves = false;
   wakes = false;
@@ -243,7 +248,9 @@ export class Beast {
     this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));
     // The forest that the Queen brings opens the same ones, whatever it has eaten.
     this.blooms.draw(dt, content, now?.phase === Phase.Playing ? this.scenery.forest : 0);
+    this.shiver = this.savour?.shiver() ?? 0;
     this.drawHead(mood);
+    this.savour?.draw(NECK, this.drop, runs);
     this.drawCrown();
     this.dress();
     if (lands) this.stamp(runs);
@@ -284,7 +291,9 @@ export class Beast {
   private nod(axis: 'x' | 'y'): number {
     const { still } = this,
       { anchor } = this.head.body;
-    return axis === 'x' ? (still.ax - anchor.x) * still.texture.width : (still.ay - anchor.y) * still.texture.height;
+    return axis === 'x'
+      ? (still.ax - anchor.x) * still.texture.width + this.shiver
+      : (still.ay - anchor.y) * still.texture.height;
   }
 
   /** What the biome has left on it. */
@@ -337,7 +346,7 @@ export class Beast {
     if (gesture) {
       stance.age = (time - this.reactedAt) * TICK_RATE;
       if (stance.age < lengthOf(assets.clip(gesture.clip).timeline)) {
-        pose(assets, head, gesture, NECK, this.drop, stance);
+        pose(assets, head, gesture, NECK + this.shiver, this.drop, stance);
         return;
       }
       this.reaction = null;
@@ -348,6 +357,6 @@ export class Beast {
       }
     }
     stance.age = (time - this.since) * TICK_RATE;
-    pose(assets, head, BEAST_CLIPS[mood], NECK, this.drop, stance);
+    pose(assets, head, BEAST_CLIPS[mood], NECK + this.shiver, this.drop, stance);
   }
 }

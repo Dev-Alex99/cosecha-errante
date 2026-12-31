@@ -1,5 +1,5 @@
 import { BED_PLOTS, LAST_NIGHT, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
-import { BUILDINGS, CROPS, type BuildingId, type CropKind } from '../content/index.ts';
+import { BUILDINGS, CROPS, WILD, type BuildingId, type CropKind } from '../content/index.ts';
 import { Deed, Ev, type Player, type Plot } from '../entities.ts';
 import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
 import { isVigil } from '../journey.ts';
@@ -18,6 +18,7 @@ export const emptyPlot = (): Plot => ({
   t: 0,
   patience: 1,
   compost: false,
+  wild: false,
   frozen: false,
 });
 
@@ -34,12 +35,13 @@ export function interact(w: World, p: Player): Chore | null {
   note(w, p, chore);
   const spilt = doChore(w, chore, stats, shell);
   if (chore.deed === Deed.Feed) {
-    feel(w, chore.crop);
+    feel(w, chore.crop, stats.spice);
     weep(w, chore.crop);
     thawStore(w, LARDER.warms);
   }
+  const waters = chore.deed === Deed.Water;
   for (const i of touched)
-    Object.assign(w.plots[i], { t: 0, patience: chore.deed === Deed.Water ? stats.patience : 1 });
+    Object.assign(w.plots[i], { t: 0, patience: waters ? stats.patience : 1, wild: waters && stats.wild > 1 });
   if (chore.deed === Deed.Plant) {
     w.plots[chore.plot].compost = w.compost > 0;
     w.compost = Math.max(0, w.compost - 1);
@@ -113,7 +115,8 @@ function wakeUp(w: World, i: number): void {
   plot.stage = Stage.Empty;
   plot.t = 0;
   w.chronicle().today(w).awakened++;
-  w.spawnEnemy(CROPS[plot.crop].awakened, x, y, true);
+  const e = w.spawnEnemy(CROPS[plot.crop].awakened, x, y, true)!;
+  if (plot.wild) Object.assign(e, { thorns: true, hp: e.hp * WILD.life, maxHp: e.maxHp * WILD.life });
   w.emit(Ev.Awaken, x, y, plot.crop);
 }
 

@@ -1,11 +1,10 @@
 import type { Sprite } from 'pixi.js';
 import type { Assets } from '../art/atlas.ts';
+import { DANGER } from './actors.ts';
 import { addSprite, type Layers } from './layers.ts';
 import { lerp } from './moment.ts';
 
-/** The colours of the rings of `showWarning`, which are what everybody already knows. */
-const EDGE = 0xffedd0,
-  LINE = 0xff3030;
+const { edge: EDGE, line: LINE } = DANGER;
 /** What a `px` measures. */
 const PX = 4;
 /** Pixels from one arrowhead to the next, how long each arm is, and how many of those gaps they go in a second. */

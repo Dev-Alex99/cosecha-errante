@@ -8,6 +8,7 @@ import { Sketch } from '../sketch.ts';
 // they are. With their feet in the same place as them, and it follows their hat (render/gear.ts).
 
 const { root: WOOD, pumpkin: CLAY, leather: STRAP, ash: SMOKE, fire: FIRE } = RAMPS;
+const { corn: GRAIN, straw: STRAW, tick: THORN, linen: LINEN } = RAMPS;
 type Point = readonly [x: number, y: number];
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
 const at = ([x, y]: Point): [number, number] => [X + x, Y - y];
@@ -47,6 +48,71 @@ const pot = (x: number, up: number): Pose[] =>
     }
     return { body, glow };
   });
+
+/** A belt of grains from the shoulder to the hip, for whoever ties them in a row. */
+const belt = (from: Point, to: Point): Pose => {
+  const body = blank();
+  const [ax, ay] = at(from),
+    [bx, by] = at(to);
+  body.tube([at(from), at(to)], [1.5], STRAP, { edge: INK });
+  for (const t of [0.05, 0.28, 0.51, 0.74, 0.97])
+    body.ball(ax + (bx - ax) * t, ay + (by - ay) * t, 1.5, 1.3, GRAIN.slice(2));
+  return { body };
+};
+
+/** A little pumpkin with a face, already carved, that hangs lit. */
+const lantern = (x: number, up: number): Pose[] =>
+  cycle(4, (_, frame) => {
+    const [cx, cy] = at([x, up]);
+    const body = blank().ball(cx, cy, 3.6, 3, CLAY.slice(0, 4), { edge: INK });
+    body.tube(
+      [
+        [cx, cy - 3],
+        [cx + 1.5, cy - 5],
+      ],
+      [0.9],
+      STRAW.slice(1),
+    );
+    const glow = blank()
+      .dot(cx - 2, cy - 1, FIRE[3])
+      .dot(cx + 1, cy - 1, FIRE[3])
+      .rect(cx - 2, cy + 1, 4, 1, FIRE[frame % 2 ? 2 : 3]);
+    glow.dot(cx + 1, cy - 6, FIRE[frame % 2 ? 3 : 1]).dot(cx + 2, cy - 6 - (frame % 2), FIRE[2]);
+    return { body, glow };
+  });
+
+/** A sprig of bramble that comes out from behind the shoulder. */
+const sprig = (side: number): Pose => {
+  const body = blank();
+  const way: Point[] = [
+    [side * 3, 5],
+    [side * 9, 10],
+    [side * 11, 16],
+    [side * 8, 20],
+  ];
+  body.tube(way.map(at), [1.5, 1.4, 1.2, 0.8], THORN.slice(1, 4), { edge: INK });
+  for (const [x, up, dx, dy] of [
+    [9, 10, 4, 0],
+    [11, 14, 4, 2],
+    [10, 18, 3, 3],
+    [7, 9, -1, 4],
+  ] as const)
+    body.tube([at([side * x, up]), at([side * (x + dx), up + dy])], [1, 0.5], [LINEN[3], LINEN[4]]);
+  return { body };
+};
+
+/** A pouch with its mouth open and three heaps of colour. */
+const pouch = (x: number, up: number): Pose => {
+  const [cx, cy] = at([x, up]);
+  const body = blank().ball(cx, cy, 3.6, 3.4, LINEN.slice(1, 4), { edge: INK });
+  body.rect(cx - 3, cy - 3, 6, 1, STRAP[2]);
+  const glow = blank()
+    .rect(cx - 3, cy - 5, 2, 2, RAMPS.chili[3])
+    .rect(cx - 1, cy - 6, 2, 3, RAMPS.straw[3])
+    .rect(cx + 1, cy - 5, 2, 2, RAMPS.leaf[3]);
+  return { body, glow };
+};
+const one = (pose: Pose): ReturnType<typeof film> => film([pose], { ticks: 1 });
 
 export default {
   pack: 'crafts',
@@ -96,5 +162,17 @@ export default {
     pot: film(pot(-6, 4), { ticks: 4, loop: true }),
     potFront: film(pot(8, 4), { ticks: 4, loop: true }),
     potBack: film(pot(-8, 4), { ticks: 4, loop: true }),
+    belt: one(belt([-4, 14], [5, 5])),
+    beltFront: one(belt([-6, 14], [6, 5])),
+    beltBack: one(belt([6, 14], [-6, 5])),
+    lantern: film(lantern(6, 4), { ticks: 4, loop: true }),
+    lanternFront: film(lantern(-8, 4), { ticks: 4, loop: true }),
+    lanternBack: film(lantern(8, 4), { ticks: 4, loop: true }),
+    sprig: one(sprig(-1)),
+    sprigFront: one(sprig(1)),
+    sprigBack: one(sprig(-1)),
+    pouch: one(pouch(-5, 3)),
+    pouchFront: one(pouch(4, 3)),
+    pouchBack: one(pouch(-4, 3)),
   },
 } satisfies EntityDrawing;

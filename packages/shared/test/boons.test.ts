@@ -197,7 +197,15 @@ describe('a deeper barn', () => {
       const host = having(1, ...boons),
         w = host.world;
       w.stock = storeOf(BARN, 0, 0);
-      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
+      w.plots[0] = {
+        stage: Stage.Ripe,
+        crop: Crop.Corn,
+        t: 0,
+        patience: 1,
+        compost: false,
+        wild: false,
+        frozen: false,
+      };
       work(host, 0, 0);
       expect(w.stock[Crop.Corn]).toBe(BARN + kept);
       expect(w.pickups.flatMap(({ lives }) => lives)).toHaveLength(CROPS[Crop.Corn].yield - kept);
@@ -336,7 +344,7 @@ describe('compost', () => {
     const { stage, compost, progress } = seen(host).plots[0];
     expect([stage, compost, progress]).toEqual([Stage.Ripe, false, 0]);
     // It stays ripe for as long as any other.
-    w.plots[3] = { ...w.plots[0], compost: false, frozen: false };
+    w.plots[3] = { ...w.plots[0], compost: false, wild: false, frozen: false };
     host.step();
     expect(w.plots[0].t).toBe(w.plots[3].t);
   });

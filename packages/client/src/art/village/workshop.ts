@@ -21,8 +21,11 @@ import {
 
 const { ash: ASH, root: WOOD, straw: STRAW, stream: SLATE, basalt: DARK, lava: FIRE, wetSoil: BLACK } = RAMPS;
 
-/** The workshop: stone, a blue roof, a chimney that never rests and a forge under a shed. */
-export function workshop(stage: Stage): Built {
+/**
+ * The workshop: stone, a blue roof, a chimney that never rests and a forge under a shed. `rich`: its second level, with a
+ * lit loft and what it makes hanging from its front.
+ */
+export function workshop(stage: Stage, rich = false): Built {
   const b = start();
   const { body: pen, ground, glow } = b;
   const [L, R] = [-20, 34],
@@ -202,5 +205,56 @@ export function workshop(stage: Stage): Built {
     .ball(gx, gy, 2.6, 2.6, [SLATE[0]], { edge: STRAW[1] });
   if (!done) scaffold(pen, -4, R + 4, 40, 17);
   else for (const [i, x] of [18, 23, 28].entries()) beam(pen, [x, 4], [x + 6 - i, -12], 1, WOOD.slice(1));
+  if (rich) furnish(b, L, R, HIGH);
   return b;
+}
+
+/** What the second level adds: a loft with a light, chillies that dry under the eaves, spices and a carved pumpkin. */
+function furnish(b: Built, L: number, R: number, HIGH: number): void {
+  const { body: pen, glow } = b;
+  const [x, y] = [24, -HIGH - 6];
+  // The loft, with a roof of its own over the big one.
+  area(pen, box(x - 6, y - 12, x + 6, y), boards(WOOD, 0.5, 4, 3));
+  pen
+    .poly(
+      [
+        [x - 9, y - 11],
+        [x, y - 20],
+        [x + 9, y - 11],
+      ],
+      SLATE[1],
+      { edge: INK },
+    )
+    .poly(
+      [
+        [x - 9, y - 11],
+        [x, y - 20],
+        [x, y - 17],
+        [x - 6, y - 11],
+      ],
+      SLATE[2],
+    );
+  window(b, x, y - 1, 6, 7, true, WOOD[3]);
+  // From the eaves: chillies, and a cob in between.
+  for (let i = 0; i < 7; i++) {
+    const at = L + 5 + i * 3.4;
+    pen.tube(
+      [
+        [at, -HIGH + 5],
+        [at + (i % 2 ? 1 : -1), -HIGH + 9 + (i % 3)],
+      ],
+      [1.3, 0.6],
+      i % 3 === 1 ? RAMPS.corn.slice(1) : RAMPS.chili.slice(1),
+    );
+  }
+  // At the door, bowls of spice on a plank and a pumpkin with its light inside.
+  pen.poly(box(-19, 1, -5, 3), WOOD[3], { edge: INK });
+  for (const [i, ramp] of [RAMPS.chili, RAMPS.straw, RAMPS.leaf].entries())
+    pen.ball(-16.5 + i * 4.6, -0.5, 2.1, 2, ramp.slice(2), { edge: INK });
+  const [px, py] = [R + 6, 1];
+  pen.ball(px, py - 4, 5.4, 4.6, RAMPS.pumpkin.slice(1), { edge: INK });
+  glow
+    .poly(box(px - 3, py - 6, px - 1, py - 4), FIRE[4])
+    .poly(box(px + 1, py - 6, px + 3, py - 4), FIRE[4])
+    .poly(box(px - 3, py - 2.5, px + 3, py - 1.5), FIRE[3]);
 }

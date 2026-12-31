@@ -195,8 +195,10 @@ export class OwnDeeds {
       doChore(farm, chore, this.stats, this.shell);
       if (chore.building !== undefined)
         this.village = handOver(this.village, chore.building, chore.relic === undefined ? crop : null);
-      const patient = chore.deed === Deed.Water && this.stats.patience > 1;
-      for (const i of touched) Object.assign(farm.plots[i], { progress: 0, patient });
+      const waters = chore.deed === Deed.Water,
+        patient = waters && this.stats.patience > 1,
+        wild = waters && this.stats.wild > 1;
+      for (const i of touched) Object.assign(farm.plots[i], { progress: 0, patient, wild });
     }
     this.farm = farm;
   }

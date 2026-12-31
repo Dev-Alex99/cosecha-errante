@@ -8,6 +8,7 @@ import { LIMITS, judge } from './luz/limits.ts';
 import { edgeContrast, legibility, litShare, outline, shimmer, stands, type Box } from './luz/measure.ts';
 import type { Picture } from './luz/picture.ts';
 import { luz, type Lab, type Part } from './luz/run.ts';
+import { ringApart } from './luz/wick.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/luz-test');
@@ -138,6 +139,12 @@ it('at dawn there are not many more hard to see than later that day, however man
     [true, false],
     [true, false],
   ]);
+});
+
+it('the ring of a pumpkin with a wick does not look like the blow of an enemy, and the old colours did', () => {
+  const failed = (wick: ReturnType<typeof ringApart>): boolean => judge({ wick }).some(({ ok }) => !ok);
+  expect(failed(ringApart())).toBe(false);
+  expect(failed(ringApart(['#ffcf6e', '#f9963a']))).toBe(true);
 });
 
 /** Changes the text of the game already built. */

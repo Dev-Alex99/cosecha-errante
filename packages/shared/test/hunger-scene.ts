@@ -30,7 +30,7 @@ export const wait = (w: World, ticks: number): void => {
   for (let i = 0; i < ticks; i++) live(w);
 };
 export const plant = (w: World, plot: number, stage: number, t = 0): void =>
-  void Object.assign(w.plots[plot], { stage, crop: Crop.Corn, t, patience: 1, compost: false });
+  void Object.assign(w.plots[plot], { stage, crop: Crop.Corn, t, patience: 1, compost: false, wild: false });
 /** One key, from where that player stands. */
 export function press(w: World, buttons: number, crop: number = Crop.Corn, at = { x: 0, y: 0 }): void {
   const p = w.players.get(0)!;

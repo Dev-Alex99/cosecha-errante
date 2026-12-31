@@ -471,7 +471,7 @@ describe('the farm in the village', () => {
     w.boons = [Boon.Compost];
     Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
     Object.assign(w, { compost: 0, beastHp: 100, food: BEAST.content - 5, content: false });
-    w.plots[0] = { stage: Stage.Growing, crop: Corn, t: 0, patience: 1, compost: false, frozen: false };
+    w.plots[0] = { stage: Stage.Growing, crop: Corn, t: 0, patience: 1, compost: false, wild: false, frozen: false };
     host.step();
     expect(w.compost).toBe(w.shell().compost);
     expect(w.compost).toBeGreaterThan(0);

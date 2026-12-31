@@ -13,6 +13,8 @@ export interface Actor {
   over: Figure | null;
   /** The fire on it, once it has burnt. */
   fire: Figure | null;
+  /** The thorns that it kept from its plot, if it had any. */
+  collar: Figure | null;
   /** When its slow fire began to go out, in seconds. */
   fadesAt: number | null;
   /** Those that run down its face, once it has cried. */
@@ -72,6 +74,7 @@ export class Actors {
         figure: new Figure(layers, assets.sprite('px')),
         over: null,
         fire: null,
+        collar: null,
         fadesAt: null,
         tears: null,
         weeps: Weeps.No,
@@ -134,6 +137,7 @@ export class Actors {
       a.over?.destroy();
       a.fire?.destroy();
       a.tears?.destroy();
+      a.collar?.destroy();
       a.bar.destroy();
       a.frame?.destroy();
       a.ring.destroy();
@@ -147,6 +151,9 @@ export class Actors {
 /** The picture of the ring is as wide as this, and its line as thick. */
 const RING = { radius: 50, line: 3 };
 
+/** The two lines of the blow of an enemy, which everybody already knows. */
+export const DANGER = { line: 0xff3030, edge: 0xffedd0 } as const;
+
 /**
  * Where a blow will land. The red line says danger and the pale one around it is what stands out for whoever sees red as
  * dark. Nothing falls outside: the pale one ends where the blow does.
@@ -158,8 +165,8 @@ export function showWarning({ ring, edge }: Actor, x: number, y: number, radius:
   edge.position.set(x, y);
   edge.scale.set(radius / RING.radius);
   ring.scale.set((radius - RING.line + 0.5) / RING.radius);
-  edge.tint = 0xffedd0;
-  ring.tint = 0xff3030;
+  edge.tint = DANGER.edge;
+  ring.tint = DANGER.line;
 }
 
 /** Where the blow does not reach yet: whoever is inside is safe. */
@@ -169,7 +176,7 @@ export function showHole({ assets, layers }: Scene, s: Actor, x: number, y: numb
   s.hole ??= addSprite(layers.marks, assets.sprite('ring'));
   s.hole.position.set(x, y);
   s.hole.scale.set(radius / RING.radius);
-  s.hole.tint = 0xffedd0;
+  s.hole.tint = DANGER.edge;
 }
 
 /** Someone should attend it. It beats close to its body, so that nobody takes it for the place of a blow. */

@@ -51,6 +51,7 @@ describe('una planta inquieta', () => {
         t: CROPS[crop].restless - sec(left),
         patience: 1,
         compost: false,
+        wild: false,
         frozen: false,
       };
     });
@@ -103,6 +104,7 @@ describe('una planta inquieta', () => {
       t: CROPS[Crop.Corn].restless - sec(7.5) / patience,
       patience,
       compost: false,
+      wild: false,
       frozen: false,
     };
     const sounds = new StateSounds();
@@ -113,7 +115,15 @@ describe('una planta inquieta', () => {
       return said.map(({ cue }) => cue).filter((cue) => cue.startsWith('waking') || cue.startsWith('restless'));
     };
     look();
-    w.plots[1] = { stage: Stage.Restless, crop: Crop.Chili, t: 0, patience: 1, compost: false, frozen: false };
+    w.plots[1] = {
+      stage: Stage.Restless,
+      crop: Crop.Chili,
+      t: 0,
+      patience: 1,
+      compost: false,
+      wild: false,
+      frozen: false,
+    };
     expect(look()).toEqual(['restlessChili']);
   });
 
@@ -141,6 +151,7 @@ describe('una planta inquieta', () => {
         t: CROPS[crop].restless - left / patience,
         patience,
         compost: false,
+        wild: false,
         frozen: false,
       };
     });

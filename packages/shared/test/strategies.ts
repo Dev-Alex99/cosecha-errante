@@ -2,6 +2,7 @@ import {
   Biome,
   Boon,
   Crop,
+  Upgrade,
   type Seeds,
   type BiomeId,
   type BoonId,
@@ -9,6 +10,7 @@ import {
   Guest,
   type GuestId,
   type UpgradeDef,
+  type UpgradeId,
 } from '../src/index.ts';
 
 /** What a team does with the two decisions of the game, and what it leaves undone. */
@@ -61,6 +63,8 @@ export interface Policy {
   upgrades: 'adapt' | UpgradeDef['family'] | 'never';
   /** What the workshop makes: as any other, whenever it is on offer, or never. */
   crafts: 'adapt' | 'always' | 'never';
+  /** What each one takes first, even if it was not on offer: to compare them. `Trial` gives them nothing, and takes its place. */
+  first: UpgradeId | null;
   /** What it chooses for the shell at dawn: what the moment asks for, or always the same one if it is there. */
   boon: 'adapt' | BoonId;
   /**
@@ -122,6 +126,7 @@ export const ADAPTIVE: Policy = {
   nests: 'spare',
   upgrades: 'adapt',
   crafts: 'adapt',
+  first: null,
   boon: 'adapt',
   village: 'spare',
   road: 'adapt',
@@ -162,6 +167,13 @@ export const STRATEGIES = {
   soloGranja: { upgrades: 'farm' },
   soloTaller: { crafts: 'always' },
   sinTaller: { crafts: 'never' },
+  primeroFuego: { crafts: 'never', first: Upgrade.SlowFire },
+  primeroHonda: { crafts: 'never', first: Upgrade.OakSling },
+  primeroMecha: { crafts: 'never', first: Upgrade.WickPumpkin },
+  primeroSemilla: { crafts: 'never', first: Upgrade.WildSeed },
+  primeroMazorca: { crafts: 'never', first: Upgrade.TightCob },
+  primeroSazon: { crafts: 'never', first: Upgrade.Seasoning },
+  primeroNada: { crafts: 'never', first: Upgrade.Trial },
   siempreHuerto: { boon: Boon.ExtraBed },
   siempreGranero: { boon: Boon.DeepBarn },
   siempreFaroles: { boon: Boon.LiveLanterns },
@@ -225,6 +237,10 @@ export const STRATEGIES = {
 } as const satisfies Record<string, Strategy>;
 
 export type StrategyName = keyof typeof STRATEGIES;
+/** Those that only play if somebody asks for them: they compare what the workshop makes with `sinTaller`. */
+export const ASKED: readonly string[] = Object.entries<Strategy>(STRATEGIES).flatMap(([name, { first }]) =>
+  first == null ? [] : [name],
+);
 
 /** Whether a team of that size can play it: alone, whoever leaves stops the game. */
 export const suits = (strategy: Strategy, players: number): boolean =>

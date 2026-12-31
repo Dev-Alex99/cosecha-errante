@@ -85,7 +85,7 @@ it('antes de cosechar dice lo que no cabe', () => {
 
 it('junto a una parcela dice qué hará la tecla allí', () => {
   const says = (stage: number, stock = storeOf(0, 0, 0), mine: UpgradeId[] = [], frozen = false): string =>
-    plotText({ stage, crop: Crop.Corn, frozen }, stock, 'chile', computeStats(mine), BARN);
+    plotText({ stage, crop: Crop.Corn, frozen, wild: false }, stock, 'chile', computeStats(mine), BARN);
   expect(says(Stage.Empty)).toBe('E · Plantar chile');
   expect(says(Stage.Dry)).toBe('E · Regar maíz');
   expect(says(Stage.Ripe)).toBe('E · Cosechar maíz');
@@ -96,6 +96,11 @@ it('junto a una parcela dice qué hará la tecla allí', () => {
   // It counts with what whoever looks gets out of it.
   expect(says(Stage.Restless, [BARN - 7, 0, 0], [Upgrade.GoodHand])).toBe(
     'E · ¡Arrancar maíz ya! (triple) · caben 7 de 9',
+  );
+  // What was watered to grow wild gives more to anybody.
+  const wild = { stage: Stage.Restless, crop: Crop.Corn, frozen: false, wild: true };
+  expect(plotText(wild, [BARN - 7, 0, 0], 'chile', computeStats([]), BARN)).toBe(
+    'E · ¡Arrancar maíz ya! (doble y 2 más) · caben 7 de 8',
   );
   expect(says(Stage.Dry, [0, 0, 0], [Upgrade.Patience])).toBe('E · Regar maíz: inquieta 9 s');
 });

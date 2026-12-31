@@ -403,6 +403,7 @@ export class World {
       embers: false,
       crying: 0,
       wept: 0,
+      thorns: false,
       hurt: 0,
       lastHitBy: NO_OWNER,
     };

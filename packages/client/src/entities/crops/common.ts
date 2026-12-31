@@ -1,5 +1,6 @@
 import { MOUTH } from '@ce/shared';
 import type { ClipName } from '../../art/atlas.ts';
+import { TOSSED } from '../../art/tossed.ts';
 import { play, toBlow } from '../../render/clips.ts';
 import type { Fx } from '../../render/fx.ts';
 import type { Light } from '../../render/lights.ts';
@@ -63,9 +64,6 @@ export const plantClips = (
   },
 });
 
-/** How what it is given goes over its eye and into its open mouth, whole until it shuts on it: see `SWALLOWS`. */
-const GIVEN = { from: { x: MOUTH.x + 26, y: -6 }, vx: 270, vy: -520, g: 2678, life: 0.43 } as const;
-
 /** What is different from the one in the middle. `back`: how far behind it starts. */
 interface Toss {
   back?: number;
@@ -73,8 +71,13 @@ interface Toss {
   vy?: number;
   g?: number;
 }
-export function toss(fx: Fx, clip: ClipName, { back = 0, vx = GIVEN.vx, vy = GIVEN.vy, g = GIVEN.g }: Toss = {}): void {
-  fx.add(clip, GIVEN.from.x - back, GIVEN.from.y, { vx, vy, g, life: GIVEN.life, whole: true });
+/** Where the rules say that it eats: `eventsOf`, in farm.ts. */
+const GIVEN_AT = MOUTH.x + 20;
+
+/** It goes into its open mouth, whole until it shuts on it: see `SWALLOWS`. */
+export function toss(fx: Fx, clip: ClipName, { back = 0, ...other }: Toss = {}): void {
+  const { x, y, ...way } = TOSSED;
+  fx.add(clip, GIVEN_AT + x - back, MOUTH.y + y, { ...way, ...other, whole: true });
 }
 
 /** Its mouth shuts on it. Each crop does something else to it. */

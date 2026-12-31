@@ -25,10 +25,17 @@ const BASE = {
   useCooldown,
   stoneDamage: PEBBLE.damage,
   kernelHits: CORN_SHOT.hits,
+  kernelDamage: CORN_SHOT.damage,
+  /** How far apart the grains leave, and the ticks that they fly. */
+  kernelSpread: CORN_SHOT.spread,
+  kernelLife: CORN_SHOT.life,
   /** The blow of the flame, and what whoever it reaches burns for. */
   flameDamage: CHILI_CONE.damage,
   burnTicks: CHILI_CONE.burnTicks,
   bombRadius: BOMB.radius,
+  bombDamage: BOMB.damage,
+  /** Ticks that it lies on the ground before it bursts. With one, it bursts as it lands. */
+  wick: 1,
   tearTicks: TEARS.lasts,
   /** What a restless plant gives them, times what a ripe one does. */
   restlessYield: RESTLESS_MULT,
@@ -37,6 +44,11 @@ const BASE = {
   ration: 1,
   /** From how far of the mouth of the beast they can feed it. */
   mouthReach: MOUTH.r as number,
+  /** What a crop does to the beast besides that, times what its file says, and what those that do something feed it. */
+  spice: 1,
+  spicyFood: 1,
+  /** With more than 1, what they water is `wild`. */
+  wild: 1,
 };
 
 export type PlayerStats = Readonly<Record<keyof typeof BASE, number>>;
@@ -54,14 +66,22 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   useCooldown: true,
   stoneDamage: true,
   kernelHits: true,
+  kernelDamage: true,
+  kernelSpread: false,
+  kernelLife: true,
   flameDamage: true,
   burnTicks: true,
   bombRadius: false,
+  bombDamage: true,
+  wick: true,
   tearTicks: true,
   restlessYield: true,
   patience: false,
   ration: false,
   mouthReach: false,
+  spice: false,
+  spicyFood: false,
+  wild: false,
 };
 const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 

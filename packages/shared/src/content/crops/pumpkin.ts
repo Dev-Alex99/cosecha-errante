@@ -1,4 +1,5 @@
 import { DT, sec } from '../../config.ts';
+import type { PlayerStats } from '../../stats.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
 import { hypot } from '../../hypot.ts';
@@ -6,15 +7,24 @@ import { hypot } from '../../hypot.ts';
 export const BOMB = { range: 170, radius: 48, damage: 70, flight: 16 } as const;
 
 export const bomb: ShotDef = { predicted: true, lands: true };
+/** With a wick, it stays where it falls until that burns out. */
+export const wickBomb: ShotDef = { predicted: true, lands: true };
+export const wick: ShotDef = { predicted: false, lands: true };
 
 /** It lands where the player aims, always after the same time. */
-function volley({ mover: { x, y } }: Shooter, { ax, ay }: { ax: number; ay: number }): Volley {
+function volley(
+  { mover: { x, y } }: Shooter,
+  { ax, ay }: { ax: number; ay: number },
+  { wick, bombDamage: damage }: PlayerStats,
+): Volley {
   const dx = ax - x,
     dy = ay - y,
     d = hypot(dx, dy) || 1;
   const v = Math.min(d, BOMB.range) / (BOMB.flight * DT);
-  const { flight: life, damage } = BOMB;
-  return [{ kind: Shot.Bomb, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage, hits: 1 }];
+  const { flight: life } = BOMB;
+  return [
+    { kind: wick > 1 ? Shot.WickBomb : Shot.Bomb, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage, hits: 1 },
+  ];
 }
 
 export const pumpkin: CropDef = {

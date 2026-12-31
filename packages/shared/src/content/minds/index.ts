@@ -31,7 +31,7 @@ import { locustMind } from './locust.ts';
 import { nestQueenMind } from './nest-queen.ts';
 import { nestMind } from './nest.ts';
 import { breakOpen, makeWeep } from './onion.ts';
-import { burst } from './pumpkin.ts';
+import { burst, lightWick } from './pumpkin.ts';
 import { broodMind } from './queen-brood.ts';
 import { tickMind } from './tick.ts';
 import { waspMind } from './wasp.ts';
@@ -75,6 +75,8 @@ export const LANDINGS: ShotRules = {
   [Shot.Swell]: openGround,
   [Shot.Frost]: freeze,
   [Shot.Onion]: breakOpen,
+  [Shot.WickBomb]: lightWick,
+  [Shot.Wick]: burst,
 };
 /** What those with `stays` do in each tick. */
 export const STAYS: ShotRules = {

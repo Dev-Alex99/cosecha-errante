@@ -63,7 +63,7 @@ function atTheVillage(players = 2, seed = 7): GameHost {
   gainSap(w);
   host.step();
   Object.assign(w, { clock: STOP.arrives - 1, choice: [] });
-  Object.assign(w.plots[2], { stage: Stage.Growing, crop: Crop.Chili, t: 40.5, compost: true });
+  Object.assign(w.plots[2], { stage: Stage.Growing, crop: Crop.Chili, t: 40.5, compost: true, wild: false });
   host.step();
   const first = w.players.get(0)!;
   first.hp = 55;

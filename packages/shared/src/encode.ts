@@ -135,9 +135,11 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(pl.compost && isYoung(pl.stage) ? pl.stage + WITH_COMPOST : pl.stage, STAGE);
     out.put(pl.crop, CROP);
     out.put(pl.frozen ? 1 : 0, 1);
-    // What woke up or was eaten leaves nothing behind.
-    out.put(pl.stage >= Stage.Growing && pl.patience > 1 ? 1 : 0, 1);
-    u8(pl.stage >= Stage.Growing ? Math.round((pl.t / stageTicks(pl.stage, pl.crop)) * 255) : 0);
+    // What woke up or was eaten leaves nothing behind, and what nobody has watered has nothing of this yet.
+    if (pl.stage < Stage.Growing) continue;
+    out.put(pl.patience > 1 ? 1 : 0, 1);
+    out.put(pl.wild ? 1 : 0, 1);
+    u8(Math.round((pl.t / stageTicks(pl.stage, pl.crop)) * 255));
   }
   listWithIds(w.enemies, (e) => {
     out.put(e.kind, KIND);
@@ -145,6 +147,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(e.burn > 0 ? 1 : 0, 1);
     if (e.burn > 0) out.put(e.embers ? 1 : 0, 1);
     if (e.burn > 0 && e.embers) out.put(e.burn <= SLOW_FIRE.fades ? 1 : 0, 1);
+    if (ENEMIES[e.kind].family === 'awakened') out.put(e.thorns ? 1 : 0, 1);
     // Its place among those of its enemy.
     out.put(Object.keys(ENEMIES[e.kind].states).indexOf(e.state), STATE);
     u8(Math.min(255, e.age));

@@ -1,10 +1,9 @@
-import { Ev, SPOILS, TICK_RATE, spoilAt, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
+import { Crop, Ev, MOUTH, SPOILS, TICK_RATE, spoilAt, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
 import { toss } from './crops/common.ts';
 import { weep } from './crops/onion.ts';
-import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
-import { CROP_CARDS, ENEMY_CARDS, SLAMS } from './index.ts';
+import { BOOMS, CROP_CARDS, ENEMY_CARDS, SLAMS } from './index.ts';
 import { spill } from './land.ts';
 import { TOSS } from './toss.ts';
 import { BUILT, relicGiven } from './village.ts';
@@ -15,6 +14,8 @@ const BOUNTY_FLASH: Flash = { radius: 46, color: 0xffe28a, night: 0.8, halo: 0.2
 /** Life of the beast from which a bite says how much: more than any but those of a boss when the night is long over. */
 const SEEN = 11;
 const SPOILS_FLASH: Flash = { radius: 150, color: 0xffe28a, night: 1, halo: 0.5, up: 10, seconds: 1.4 };
+/** Pixels further than the usual pumpkin that only one with a wick gets. */
+const WIDE = 15;
 const WAKES: Flash = { radius: 130, color: 0xffb060, night: 1, halo: 0.6, up: 4, seconds: 0.5 };
 
 type EventKind = (typeof Ev)[keyof typeof Ev];
@@ -30,6 +31,7 @@ const EXTRA = [
   { back: 9, vy: -552 },
   { back: -7, vy: -494 },
 ];
+const SPICED: Flash = { radius: 60, color: 0xffb0d0, night: 0.7, halo: 0.4, up: 6, seconds: 0.45 };
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
 /** Each one leaps from the remains of a boss to where it is drawn on the floor, `feet` under its place, right after. */
@@ -50,7 +52,7 @@ const SPOILED: readonly Act[] = Array.from({ length: SPOILS.slots }, (_, slot) =
 const EVENT_CARDS: Readonly<
   Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev.Hit | typeof Ev.Dull | typeof Ev.Feed>, Act>
 > = {
-  [Ev.Boom]: boom,
+  [Ev.Boom]: BOOMS.usual,
   [Ev.Plant]: {
     show: null,
     clip: 'event.plant',
@@ -132,6 +134,14 @@ const EVENT_CARDS: Readonly<
     clip: 'feast.bite',
     sound: 'feast',
   },
+  // With what the beast eats, all of its colour: it goes up with it and comes out when its mouth shuts. It loves it.
+  [Ev.Spice]: {
+    show: (fx) => fx.flash(MOUTH.x + 90, MOUTH.y - 10, SPICED),
+    clip: (crop) => (crop === Crop.Chili ? 'savour.chili' : 'savour.pumpkin'),
+    beast: 'pleased',
+    savours: true,
+    sound: 'spice',
+  },
   // From the hand of whoever stands at the door to what is behind it.
   [Ev.Give]: {
     show(fx, x, y, crop) {
@@ -173,6 +183,7 @@ export function cardOf({ type, a, target }: GameEvent): Act {
   // Of whom: 0 is a pumpkin; 1, the Queen, 2, the White Hunger, and 3, an onion. That of the Rescoldo says how far it gets.
   if (type === Ev.Slam) return SLAMS[a] ?? slam;
   if (type === Ev.Spoils) return SPOILED[target] ?? SPOILED[0];
+  if (type === Ev.Boom && a > WIDE) return BOOMS.wick;
   if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;
   return ENDED.get(type)?.[a] ?? EVENT_CARDS[type as keyof typeof EVENT_CARDS];
 }

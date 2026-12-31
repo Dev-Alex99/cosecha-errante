@@ -21,6 +21,7 @@ import { INN } from '../../packages/client/src/entities/inn.ts';
 import { inWood } from '../../packages/client/src/entities/raising.ts';
 import { BLOW } from '../../packages/client/src/entities/neighbours.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
+import { BRAMBLE } from '../../packages/client/src/entities/bramble.ts';
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
 import { END_CARDS } from '../../packages/client/src/entities/ending.ts';
 import { shrugs } from '../../packages/client/src/render/weeping.ts';
@@ -119,7 +120,7 @@ export function rows(): Row[] {
   add('Pueblo', { hammer: BLOW.sound });
   for (const [id, { raised }] of Object.entries({ ...BUILDING_CARDS, [Building.Inn]: INN.raised }))
     if (raised) add('Pueblo', { [BUILDINGS[Number(id) as BuildingId].name]: inWood.sound });
-  add('Mejoras', { cradle: CRADLE.sound });
+  add('Mejoras', { cradle: CRADLE.sound, bramble: BRAMBLE.sound });
   for (const [scene, cues] of [
     ['Entrada', CUES],
     ['Al ganar', SCRIPTS.won.cues],

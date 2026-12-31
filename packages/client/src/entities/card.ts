@@ -38,6 +38,8 @@ export interface Act {
   ring?: ClipName;
   /** What the beast does with its head meanwhile. */
   beast?: Reaction;
+  /** The beast eats something of the crop `a` that it will taste for a while: see `Savour`. */
+  savours?: true;
   /** Ticks that it waits to be seen and heard, only for what is known by comparing two snapshots. */
   after?: number;
   /** The same always, or one for each `a`. */
@@ -136,6 +138,8 @@ export interface LateCards {
   shots?: Readonly<Partial<Record<ShotKind, ShotCard>>>;
   /** What is seen of its blows on the ground: by who strikes, as `Ev.Slam` says. */
   slams?: Readonly<Record<number, Act>>;
+  /** That of a pumpkin with a wick. */
+  boom?: Act;
 }
 
 /** One entry for each state its file in shared declares. */
@@ -274,6 +278,8 @@ export interface ShotCard {
   front?: { clip: Clip; ends: Clip };
   /** How big it is, and how much is seen of its body and of its front while something on the ground there warns or hurts. */
   yields?: { rx: number; ry: number; body: number; front: number };
+  /** It was another until it landed, and it ends in something that is seen: it is there from one to the other, without a gap. */
+  waits?: true;
   /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */
   arc?: { ticks: number; height: number };
   light: Light | null;

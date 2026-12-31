@@ -53,6 +53,8 @@ export const Ev = {
   Spoils: 28,
   /** Somebody feeds the beast from afar, in place of `Feed`. `a`: the crop. `target`: who, from whose hand it goes to there. */
   Toss: 29,
+  /** Right after a meal, if whoever gave it had seasoned it. `a`: the crop. */
+  Spice: 30,
 } as const;
 /** Those whose `target` says something, and travels. */
 export const hasTarget = (type: number): boolean =>
@@ -139,6 +141,8 @@ export interface Plot {
   patience: number;
   /** It was one of the first of its day, and the team has compost. */
   compost: boolean;
+  /** Watered by whoever makes them grow wild: see `WILD`. */
+  wild: boolean;
   /** Under the ice of the White Hunger: it neither grows nor wakes up, and nobody takes it, until water or fire melt it. */
   frozen: boolean;
 }
@@ -178,6 +182,8 @@ export interface Enemy<State extends string = string> {
   crying: number;
   /** Of a boss, the ticks that it has cried lately: the tears last less and less. */
   wept: number;
+  /** It was `wild` before it woke up. */
+  thorns: boolean;
   hurt: number;
   lastHitBy: number;
 }

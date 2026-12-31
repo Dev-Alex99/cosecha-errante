@@ -16,6 +16,7 @@ import {
   BUILDINGS,
   Biome,
   CROPS,
+  WILD,
   isBuilding,
   type BiomeId,
   type BuildingId,
@@ -37,7 +38,7 @@ export interface Farm {
   leg: Leg;
   food: number;
   stock: number[];
-  plots: { stage: number; crop: CropKind; frozen: boolean }[];
+  plots: { stage: number; crop: CropKind; frozen: boolean; wild: boolean }[];
 }
 
 /** What the interact key does in a place. `crop`: the one that is planted, given to the beast, watered or harvested. */
@@ -110,12 +111,20 @@ export function choreAt(
 
 /** Units that a harvest gives to whoever has those statistics. */
 export const unitsOf = (
-  { stage, crop }: { stage: number; crop: CropKind },
+  { stage, crop, wild }: { stage: number; crop: CropKind; wild: boolean },
   { restlessYield }: Pick<PlayerStats, 'restlessYield'>,
-): number => CROPS[crop].yield * (stage === Stage.Restless ? restlessYield : 1);
+): number =>
+  stage === Stage.Restless ? CROPS[crop].yield * restlessYield + (wild ? WILD.more : 0) : CROPS[crop].yield;
+
+/** Whether seasoning does something with it: it makes the beast run or heal more. What it cries over the farm stays the same. */
+function isSpicy(crop: CropKind): boolean {
+  const { haste = 0, heal = 0 } = CROPS[crop].effect ?? {};
+  return haste + heal > 0;
+}
 
 /** What a unit feeds the beast, given by whoever has those statistics. */
-export const foodOf = (crop: CropKind, { ration }: Pick<PlayerStats, 'ration'>): number => CROPS[crop].food * ration;
+export const foodOf = (crop: CropKind, { ration, spicyFood }: Pick<PlayerStats, 'ration' | 'spicyFood'>): number =>
+  CROPS[crop].food * ration * (isSpicy(crop) ? spicyFood : 1);
 
 /** The plots that a chore changes: its own first. With a well, the water goes on to the dry ones next to it in its bed, or to those under the ice. */
 export function reachOf(farm: Farm, { deed, plot }: Chore, { spill }: Pick<ShellStats, 'spill'>): number[] {
@@ -174,14 +183,20 @@ export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: Sh
   const at = plot < 0 ? { x: MOUTH.x + 20, y: MOUTH.y } : PLOTS[plot];
   const event = (type: number): GameEvent => ({ type, ...at, a: crop, target: 0 });
   if (chore.afar) return [event(Ev.Toss)];
-  if (deed === Deed.Feed) return stats.ration > 1 ? [event(Ev.Feed), event(Ev.Feast)] : [event(Ev.Feed)];
+  if (deed === Deed.Feed) {
+    const events = [event(Ev.Feed)];
+    if (stats.ration > 1) events.push(event(Ev.Feast));
+    if (stats.spice > 1 && isSpicy(crop)) events.push(event(Ev.Spice));
+    return events;
+  }
   if (deed === Deed.Plant) return [event(Ev.Plant)];
   // That of patience stays on the plant, and is seen there.
   if (deed === Deed.Water)
     return reachOf(farm, chore, shell).map((i) =>
       i === plot ? event(Ev.Water) : { ...event(Ev.Spill), ...PLOTS[i], a: farm.plots[i].crop },
     );
-  const better = farm.plots[plot].stage === Stage.Restless && stats.restlessYield > RESTLESS_MULT;
+  const { stage, wild } = farm.plots[plot];
+  const better = stage === Stage.Restless && (wild || stats.restlessYield > RESTLESS_MULT);
   return better ? [event(Ev.Harvest), event(Ev.Bounty)] : [event(Ev.Harvest)];
 }
 

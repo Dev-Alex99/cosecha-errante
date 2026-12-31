@@ -2,6 +2,7 @@ import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
 import { around, burst, film, star, wave, type Pose } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
+import { tossed } from '../tossed.ts';
 
 // A generous ration: what is given shines on its way up, and when the mouth shuts on it the juice comes out at both sides.
 
@@ -17,10 +18,8 @@ const toss = (t: number): Pose => ({
   glow: [0, 1, 2, 3, 4, 5].reduce((glow, i) => {
     const at = t - i * 0.055;
     if (at < 0) return glow;
-    // The same way as the fruit, which goes up and comes down.
-    const x = X + 6 + 116 * at,
-      y = Y - 6 - 224 * at * (1 - at * 1.107);
-    return star(glow, x, y + wave(i * 0.3) * 4, [3, 1, 2, 1, 1, 0][i], i % 2 ? GRAIN[3] : SIGNS.spark);
+    const { x, y } = tossed(at);
+    return star(glow, X + x, Y + y + wave(i * 0.3) * 4, [3, 1, 2, 1, 1, 0][i], i % 2 ? GRAIN[3] : SIGNS.spark);
   }, blank()),
 });
 

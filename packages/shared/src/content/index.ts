@@ -8,9 +8,9 @@ import { liveLanterns } from './boons/live-lanterns.ts';
 import { strongRoots } from './boons/strong-roots.ts';
 import { well } from './boons/well.ts';
 import { chili } from './crops/chili.ts';
-import { corn, hardKernel, kernel } from './crops/corn.ts';
+import { corn, hardKernel, kernel, rowKernel } from './crops/corn.ts';
 import { onion, tears, thrownOnion } from './crops/onion.ts';
-import { bomb, pumpkin } from './crops/pumpkin.ts';
+import { bomb, pumpkin, wick, wickBomb } from './crops/pumpkin.ts';
 import type {
   AwakenedDef,
   BiomeDef,
@@ -75,6 +75,10 @@ import { heavyPulp } from './upgrades/heavy-pulp.ts';
 import { longCry } from './upgrades/long-cry.ts';
 import { longEmber } from './upgrades/long-ember.ts';
 import { oakSling } from './upgrades/oak-sling.ts';
+import { seasoning } from './upgrades/seasoning.ts';
+import { tightCob } from './upgrades/tight-cob.ts';
+import { wickPumpkin } from './upgrades/wick-pumpkin.ts';
+import { wildSeed } from './upgrades/wild-seed.ts';
 import { patience } from './upgrades/patience.ts';
 import { slowFire } from './upgrades/slow-fire.ts';
 import { trial } from './upgrades/trial.ts';
@@ -83,6 +87,7 @@ export * from './defs.ts';
 export * from './ids.ts';
 export { BUILDINGS, isBuilding } from './buildings/index.ts';
 export { CHILI_CONE, SLOW_FIRE } from './crops/chili.ts';
+export { WILD } from './upgrades/wild-seed.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { TEARS, Weeps, isInTears, weepsOf } from './crops/onion.ts';
 export { BOMB } from './crops/pumpkin.ts';
@@ -160,6 +165,9 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.EnemyKernel]: enemyKernel,
   [Shot.HardKernel]: hardKernel,
   [Shot.OakStone]: oakStone,
+  [Shot.RowKernel]: rowKernel,
+  [Shot.WickBomb]: wickBomb,
+  [Shot.Wick]: wick,
   [Shot.Swell]: swell,
   [Shot.Lava]: lava,
   [Shot.Frost]: frost,
@@ -179,6 +187,10 @@ export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
   [Upgrade.LongCry]: longCry,
   [Upgrade.SlowFire]: slowFire,
   [Upgrade.OakSling]: oakSling,
+  [Upgrade.TightCob]: tightCob,
+  [Upgrade.WickPumpkin]: wickPumpkin,
+  [Upgrade.WildSeed]: wildSeed,
+  [Upgrade.Seasoning]: seasoning,
   [Upgrade.Trial]: trial,
 };
 export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {

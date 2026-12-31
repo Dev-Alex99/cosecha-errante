@@ -309,7 +309,9 @@ describe('un enemigo', () => {
     show(enemies, [view({ ...pumpkin, state: 'raise' })]);
     const rings = visible(scene.layers.marks, 'ring');
     expect(new Set(rings.map(({ x, y }) => `${x},${y}`))).toEqual(new Set(['9,4']));
-    expect(Math.max(...rings.map(({ scale }) => scale.x * 50))).toBeCloseTo(ENEMY_CARDS[pumpkin.kind].rings!.raise!);
+    expect(Math.max(...rings.map(({ scale }) => scale.x * 50))).toBeCloseTo(
+      Number(ENEMY_CARDS[pumpkin.kind].rings!.raise),
+    );
     // The pale line goes around the red one: it is the one that whoever sees red as dark notices.
     const [inner, outer] = rings.toSorted((a, b) => a.scale.x - b.scale.x);
     expect([inner.tint, outer.tint]).toEqual([0xff3030, 0xffedd0]);

@@ -9,6 +9,8 @@ const NOWHERE = 1e5;
 const LEAST = 22;
 /** The same when whoever plays should have been seeing that biome for a while: it runs over the screen. */
 const LATE = 420;
+/** The same when a pass opens: what there is beyond it comes in with the light. */
+const OPENS = 78;
 /** Seconds that a biome can take to be ready without it being late. */
 const PATIENCE = 4;
 /** Where the last of the shell changes. */
@@ -24,6 +26,8 @@ export class Crossing {
   border = NOWHERE;
   /** Units of land until the beast stops at the pass, where it stays. By then there must be no border on the screen. */
   left = Infinity;
+  /** The beast has just gone over a pass. */
+  opens = false;
   private wanted: Place = null;
   private waited = 0;
   private pace = LEAST;
@@ -32,9 +36,9 @@ export class Crossing {
     return this.border < NOWHERE;
   }
 
-  /** It goes with the steps of the beast, and not over the screen because it is late. */
+  /** It goes with the beast, and not over the screen because it is late. */
   get walks(): boolean {
-    return this.crosses && this.pace === LEAST;
+    return this.crosses && this.pace !== LATE;
   }
 
   /** What there is at that point of the world. */
@@ -74,7 +78,8 @@ export class Crossing {
     }
     if (!ready || wanted === this.behind) return false;
     this.ahead = wanted;
-    this.pace = this.behind === null || this.waited > PATIENCE || this.left <= 0 ? LATE : LEAST;
+    const late = this.behind === null || this.waited > PATIENCE || this.left <= 0;
+    this.pace = late ? LATE : this.opens ? OPENS : LEAST;
     this.border = Math.max(HEAD, edge + RAGGED.land);
     return true;
   }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
-import { BEAST, Crop, EnemyKind, Leg, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { BEAST, Crop, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
 import { growAll } from '../src/growth/living.ts';
@@ -130,7 +130,7 @@ function table(letters = true) {
   w.enemies = [];
   const see = (change: () => void = () => {}, crop: number = Crop.Corn): void => {
     change();
-    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, crop, '', false, w.shell().barn);
+    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, crop, '', false, w.shell().barn, w.stretch);
   };
   see();
   return { hud, w, me: w.players.get(0)!, see };
@@ -145,6 +145,24 @@ const seen = (one: Fake): number => {
   growAll(9);
   return one.painted.at(-1) ?? 0;
 };
+
+it('dice en qué etapa se está, y la flor de cada una se abre al acabarla', () => {
+  const { w, see } = table();
+  const buds = (): Fake[] => at('#stages').children.filter(({ tag }) => tag === 'b');
+  const open = (): number => buds().filter((bud) => seen(flowerOf(bud)) > 0).length;
+  const marked = (): number => at('#stages').animated.length;
+  expect([at('#stages span').textContent, open(), marked()]).toEqual(['Etapa 1 de 3', 0, 0]);
+  see(() => (w.stretch = 1));
+  expect([at('#stages span').textContent, open(), marked()]).toEqual(['Etapa 2 de 3', 1, 1]);
+  expect(buds().map(({ classList }) => classList.contains('on'))).toEqual([false, true, false]);
+  see();
+  expect(marked()).toBe(1);
+  see(() => Object.assign(w, { stretch: 2, leg: Leg.LastNight, phase: Phase.Won }));
+  expect([open(), marked()]).toEqual([3, 2]);
+  // Another game: nothing has been won.
+  see(() => Object.assign(w, { stretch: 0, leg: Leg.Road, phase: Phase.Playing }));
+  expect([at('#stages span').textContent, open(), marked()]).toEqual(['Etapa 1 de 3', 0, 2]);
+});
 
 it.each([
   ['.bar.heart', 'beastHp', BEAST.hp],

@@ -19,8 +19,11 @@ const FEET = [
 
 /** Seconds until the sun comes up: when the gown of the Queen breaks, in her clip. It is the light that was in it. */
 export const SUN_COMES = 1.15;
-/** Seconds after which the beast sets off again, and those that it takes to get to its usual pace. */
-export const ONWARD = { from: 3.9, eases: 1.6 } as const;
+/**
+ * Seconds after which the beast sets off again, and those that it takes to get to its usual pace. If the game goes on, how
+ * much faster it walks until it is where it should, and until when what there is beyond the pass is new.
+ */
+export const ONWARD = { from: 3.9, eases: 1.6, hurries: 1.35, lasts: 18 } as const;
 /** What there is to see before the window with the results covers it, in ms. */
 export const DAWN_LASTS = 7000;
 
@@ -46,6 +49,12 @@ export const pass = {
     sound: 'lastNight',
     beast: 'pain',
   },
+  /** The light comes in between its rocks, and the journey goes on. */
+  opens: {
+    show: (fx) => fx.jolt(2),
+    clip: null,
+    sound: 'passOpens',
+  },
   /** What the light does to whoever it reaches. It dies as always, and that already sounds. */
   sunned: {
     show(fx, x, y) {
@@ -60,27 +69,36 @@ export const pass = {
 /** Part of the way at which it is said that it is near: about a minute before. */
 const NEAR = 0.85;
 
+/** Seconds from when a pass opens until it is told what there is beyond it: the beast is already walking towards it. */
+export const NEXT = 5;
+
 /** What is said, for how many seconds, and what grows over it in the largest letters. */
 export type News = readonly [text: string, seconds?: number, word?: string];
 export const PASS_NEWS = {
   near: ['El paso está cerca: allí, una última noche', 4],
-  byDay: ['La bestia se detiene: la próxima noche es la última', 4, 'El paso'],
-  byNight: ['Después de esta noche queda la última', 4, 'El paso'],
-  lastNight: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
-  won: ['El paso se abre', 4, '¡Amanece!'],
+  byDay: ['La bestia se detiene: la próxima noche es la última de esta etapa', 4, 'El paso'],
+  byNight: ['Después de esta noche queda la última de esta etapa', 4, 'El paso'],
+  lastNight: ['Aguanta hasta el amanecer y el paso se abrirá', 4, 'Última noche'],
+  /** Of the whole journey. */
+  lastOfAll: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
+  opens: ['El paso se abre, y la bestia recobra fuerzas', NEXT, '¡Amanece!'],
+  won: ['El último paso se abre', 4, '¡Amanece!'],
 } as const satisfies Record<string, News>;
 
-/** The one there is over the beast. None of its own until the last night: then it is that of the place it walks through. */
-export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }: LastSky): Sky | null {
+/** The one there is over the beast. None of its own until the last night: then it is that of the place it walks through. `dawns`: the light of the sun is still coming in through the pass. */
+export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }: LastSky, dawns = false): Sky | null {
+  if (dawns) return ends;
   if (s?.leg !== Leg.LastNight) return null;
   return s.phase === Phase.Won ? ends : falls;
 }
 
-/** What has changed of where the journey is, between two snapshots of a game that is being played. */
-export function passedBetween(a: Snapshot, b: Snapshot): { act: Act; news: News } | null {
+/** What has changed of where the journey is, between two snapshots of a game that is being played. `last`: beyond the next pass there is nothing. */
+export function passedBetween(a: Snapshot, b: Snapshot, last = false): { act: Act; news: News } | null {
+  if (a.leg === Leg.LastNight && b.leg === Leg.Road) return { act: pass.opens, news: PASS_NEWS.opens };
   if (a.leg === Leg.Road && b.leg === Leg.Pass)
     return { act: pass.arrive, news: b.night ? PASS_NEWS.byNight : PASS_NEWS.byDay };
-  if (a.leg !== Leg.LastNight && b.leg === Leg.LastNight) return { act: pass.lastNight, news: PASS_NEWS.lastNight };
+  if (a.leg !== Leg.LastNight && b.leg === Leg.LastNight)
+    return { act: pass.lastNight, news: last ? PASS_NEWS.lastOfAll : PASS_NEWS.lastNight };
   if (a.progress < NEAR && b.progress >= NEAR) return { act: pass.near, news: PASS_NEWS.near };
   return null;
 }

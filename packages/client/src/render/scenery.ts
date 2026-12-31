@@ -55,6 +55,15 @@ export class Scenery {
     this.scene.layers.land.addChild(this.bare, this.grounds.shell);
   }
 
+  /** Whether the beast has just gone over a pass: what there is beyond it comes in with the light. */
+  opens(yes: boolean): void {
+    if (this.lands) this.lands.crossing.opens = yes;
+  }
+
+  get isOpening(): boolean {
+    return this.lands?.crossing.opens ?? false;
+  }
+
   /** The border between two of them is somewhere near. */
   get crosses(): boolean {
     return this.lands?.crossing.crosses ?? false;

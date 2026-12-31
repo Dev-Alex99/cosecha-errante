@@ -115,11 +115,11 @@ export function openSession(menu: Menu) {
       phase === Phase.Won
         ? [
             solo ? '¡Llegaste!' : '¡Llegaron!',
-            `${solo ? 'Superaste' : 'Superaron'} la última noche y la bestia cruza el paso hacia tierras nuevas.\n${kills}`,
+            `${solo ? 'Superaste' : 'Superaron'} las tres etapas, y la bestia cruza el último paso.\n${kills}`,
             'Otra travesía',
           ]
         : phase === Phase.Lost
-          ? ['La bestia cayó', `${lostText(game?.latest ?? null, solo)}\n${kills}`, 'Intentar de nuevo']
+          ? ['La bestia cayó', `${lostText(game?.latest ?? null, solo, game?.where.stretch)}\n${kills}`, 'Intentar de nuevo']
           : solo
             ? ['Jugar solo', 'Elige cómo quieres la travesía.', 'Zarpar']
             : [

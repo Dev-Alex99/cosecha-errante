@@ -6,7 +6,8 @@ export const WHOLE = { x: 46, width: 900, height: 480 } as const;
 const MOST = { width: 1400, height: 740 } as const;
 /** Seconds to move away, to stay there and to come back. */
 const AWAY = { out: 1.2, stays: 6.5, back: 1.4 } as const;
-const ENDS = AWAY.out + AWAY.stays + AWAY.back;
+/** What it stays at a pass, where the beast first looks at the sun. */
+const AT_A_PASS = 10.5;
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
@@ -24,23 +25,27 @@ export class Outing {
   /** Where the middle of the screen is then. */
   readonly middle = WHOLE.x;
   readonly scale = farScale;
-  private time = ENDS;
+  private stays: number = AWAY.stays;
+  private time = Infinity;
 
-  start(): void {
+  start(atPass = false): void {
+    this.stays = atPass ? AT_A_PASS : AWAY.stays;
     this.time = 0;
   }
 
   /** How far it is, from 0 to 1. `goesOn`: there is still something to see. */
   step(dt: number, goesOn: boolean): number {
-    if (this.time >= ENDS) return 0;
+    const { stays } = this,
+      { out, back } = AWAY,
+      ends = out + stays + back;
+    if (this.time >= ends) return 0;
     this.time += dt;
-    const { out, stays, back } = AWAY;
     if (!goesOn && this.time < out + stays) {
       // From where it is. It may not have got far.
       const reached = Math.min(1, this.time / out);
-      this.time = ENDS - back * reached;
+      this.time = ends - back * reached;
     }
-    if (this.time >= ENDS) return 0;
-    return smooth(Math.min(1, this.time / out, (ENDS - this.time) / back));
+    if (this.time >= ends) return 0;
+    return smooth(Math.min(1, this.time / out, (ends - this.time) / back));
   }
 }

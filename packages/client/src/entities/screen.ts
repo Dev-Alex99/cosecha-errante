@@ -91,6 +91,12 @@ export const SCREEN_CARDS = {
   },
   /** The bar of the journey is about something else: the pass, the last night or the dawn. Each one already sounds. */
   leg: { sound: 'silent', motion: swell },
+  /** One of its parts is over, and its bud opens. The pass already sounds. */
+  stretch: {
+    sound: 'silent',
+    motion: swell,
+    bits: { colors: [RAMPS.straw[3], RAMPS.straw[4]], many: 8, wide: 30, up: 14, down: 22, ms: 900 },
+  },
   heartLow: { sound: 'heartLow', motion: 'css' },
   // Its belly, as when it asks for food.
   foodLow: { sound: 'beastRumble', motion: 'css' },

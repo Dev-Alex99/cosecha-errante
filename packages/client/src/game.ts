@@ -95,6 +95,8 @@ export class Game {
   stats = computeStats([]);
   /** Of the shell, with what the team has chosen. */
   shell = computeShell([]);
+  /** Which part of the journey the last snapshot is of. */
+  where: Pick<RunState, 'stretch' | 'since'> = { stretch: 0, since: 1 };
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
@@ -161,7 +163,8 @@ export class Game {
 
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    const { players, boons } = onlyKnownRun(run);
+    const { players, boons, stretch, since } = onlyKnownRun(run);
+    this.where = { stretch, since };
     this.own.stats = this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
     this.own.shell = this.shell = computeShell(boons);
     this.news.add(run);
@@ -225,7 +228,9 @@ export class Game {
       this.own.forget();
     } else {
       for (const e of s.events) this.queued.push({ tick: s.tick, e });
-      if (before) for (const e of changesBetween(before, s)) this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
+      if (before)
+        for (const e of changesBetween(before, s, this.where))
+          this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
       // What waits lets the rest go first.
       this.queued.sort((x, y) => x.tick - y.tick);
     }
@@ -420,7 +425,7 @@ export class Game {
       else this.trigger(e);
     }
     this.showRuns(now);
-    const headline = last.phase === Phase.Playing ? this.news.headline(dt, last.day) : null;
+    const headline = last.phase === Phase.Playing ? this.news.headline(dt) : null;
     if (headline) this.hud.banner(...headline);
 
     this.slip.fade(dt);
@@ -442,6 +447,8 @@ export class Game {
     f.y = y;
     f.aim = this.aim;
     f.biome = this.news.here;
+    f.ahead = this.news.ahead;
+    f.stretch = this.news.stretch;
     f.anew = anew;
     f.ghosts = this.ghosts;
     this.drawOwn(f, k);
@@ -477,6 +484,7 @@ export class Game {
       }),
       tight,
       this.shell.barn,
+      this.where.stretch,
     );
   }
 

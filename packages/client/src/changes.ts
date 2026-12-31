@@ -1,7 +1,9 @@
 import {
   BED_PLOTS,
+  DAY_TICKS,
   ENEMIES,
   Ev,
+  LAST_NIGHT,
   PICKUP,
   PLOTS,
   PLOTS_OPEN,
@@ -9,8 +11,10 @@ import {
   SHOTS,
   heightTo,
   hitReach,
+  isLastStretch,
   type EnemyKind,
   type PlayerView,
+  type RunState,
   type Snapshot,
 } from '@ce/shared';
 import { CONTENT_NEWS, bossOf } from './alerts.ts';
@@ -23,6 +27,10 @@ import { assaultText, climbers, pass, passedBetween, sideOf, type News } from '.
 import { COMINGS } from './entities/player.ts';
 import type { Hud } from './hud.ts';
 import type { Cast } from './render/cast.ts';
+
+/** Which part of the journey it is. */
+type Where = Pick<RunState, 'stretch' | 'since'>;
+const START: Where = { stretch: 0, since: 1 };
 
 /** Something that no event tells, but that can be known by comparing what the server says with what it said before. */
 export interface Change {
@@ -50,11 +58,13 @@ export const LAST = 0.2;
 const LIFE_STEP = Math.ceil(PICKUP.life / 255);
 /** More than hunger takes between two news, however long they take. Raising someone who is alone costs more. */
 const PAIN = 5;
+/** Ticks that the light takes, and those until the next news. */
+const LIT = LAST_NIGHT.sunrise.from + LAST_NIGHT.sunrise.lasts + 4;
 /** Where a shot is now and where it hit, at most. */
 const NEAR = 40;
 
-/** What has changed from `a` to `b`, which came right after it. */
-export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
+/** What has changed from `a` to `b`, which came right after it, and `where` it is by then. */
+export function changesBetween(a: Snapshot, b: Snapshot, where: Where = START): Change[] {
   const all: Change[] = [];
   comings(a, b, all);
   // Every game starts with it content, and it shows. Later it is because of what it has been given, and then it is said.
@@ -66,13 +76,17 @@ export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
     loot(a, b, all);
     shots(a, b, all);
     ofBeast(a, b, all);
-    ofPass(a, b, all);
+    ofPass(a, b, isLastStretch(where), all);
     ofBoss(a, b, all);
   }
-  if (b.phase === Phase.Won)
+  if (isLit(b, where))
     for (const { type, x, y } of b.events) if (type === Ev.Kill) all.push({ act: pass.sunned, x, y, a: 0 });
   return all;
 }
+
+/** Whether the light that a pass lets in is still going over the shell, which kills whoever it reaches. */
+const isLit = ({ phase, day, night, clock }: Snapshot, { stretch, since }: Where): boolean =>
+  phase === Phase.Won || (stretch > 0 && day === since && !night && clock * DAY_TICKS <= LIT);
 
 function comings(a: Snapshot, b: Snapshot, all: Change[]): void {
   const add = (act: Act, { id, x, y }: PlayerView): void => void all.push({ act, x, y, a: id });
@@ -189,8 +203,8 @@ function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
 }
 
 /** Where the journey is, and the next assault, which may come from a side that is not on the screen. */
-function ofPass(a: Snapshot, b: Snapshot, all: Change[]): void {
-  const passed = b.phase === Phase.Playing ? passedBetween(a, b) : null;
+function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
+  const passed = b.phase === Phase.Playing ? passedBetween(a, b, last) : null;
   if (passed) {
     const boss = passed.act === pass.lastNight ? bossOf(b) : null,
       comes = boss && ENEMY_CARDS[boss.kind].words?.comes;

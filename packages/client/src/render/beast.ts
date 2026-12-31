@@ -22,9 +22,10 @@ import { BEAT, RACE, createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { addSprite, crisp, show, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
-import { ARRIVED, Onward, arrived, moodOf, stepsAt, Swallowed, type FrameData } from './moment.ts';
+import { arrived, moodOf, Swallowed, type FrameData } from './moment.ts';
 import type { Pass } from './pass.ts';
 import type { Frame, Scenery } from './scenery.ts';
+import { Way } from './way.ts';
 
 /** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
 const LEGS = [
@@ -77,10 +78,10 @@ export class Beast {
   private readonly fed = new Swallowed();
   private readonly blooms: Blooms;
   private readonly crown: Figure;
-  /** The mountains where it ends, a few minutes later, and their place. */
+  /** The mountains where each stretch ends, a few minutes later, and their place. */
   pass: Pass | null = null;
   readonly mountains = new Container();
-  private readonly onward = new Onward();
+  private readonly way = new Way();
   /** How open its flowers are, from 0 to 1. */
   private glad = 0;
   private readonly stance = createStance();
@@ -110,6 +111,11 @@ export class Beast {
     this.dust = new OneShots(scene);
   }
 
+  /** The light of a dawn at the pass is still coming in. */
+  get dawns(): boolean {
+    return this.pass?.dawns ?? false;
+  }
+
   react(reaction: Reaction): void {
     if (reaction === 'pleased' && this.reaction) {
       this.pleased = true;
@@ -124,15 +130,19 @@ export class Beast {
   draw(dt: number, f: FrameData | null, frame: Frame): void {
     const { assets, lights, time } = this.scene;
     const now = f && (arrived(f) ? f.b : f.a);
-    const steps = f && now ? stepsAt(f) + this.onward.pass(now, dt) : this.steps + dt / STEP_SECONDS;
+    const { way } = this;
+    if (f) way.step(f, now!, dt);
+    const steps = f ? way.steps : this.steps + dt / STEP_SECONDS;
     // Its way can start again from the beginning, and the land does not go back.
     const taken = Math.max(0, steps - this.steps),
       lands = Math.floor(steps) > Math.floor(this.steps);
     // No frame is so long: whoever plays was looking somewhere else.
     const unseen = f?.anew === true || taken > 1;
     this.steps = steps;
-    const far = f ? (ARRIVED - steps) * STRIDE : Infinity;
-    this.scenery.draw(dt, f, taken * STRIDE, unseen, frame, far);
+    this.scenery.opens(f !== null && way.opens);
+    // While it looks at the sun, what there is beyond the pass waits for it.
+    const passes = f && way.rests ? 0 : dt;
+    this.scenery.draw(passes, f, taken * STRIDE, unseen, frame, f ? way.left * STRIDE : Infinity);
     for (let i = 0; i < this.legs.length; i++) {
       // Up to 1 it is in the air, and from there to 2, on the ground.
       const p = (steps + (i === 0 || i === 3 ? 0 : 1)) % 2;
@@ -144,11 +154,11 @@ export class Beast {
     }
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
-    this.pass?.draw(dt, now, far);
+    this.pass?.draw(dt, now, f ? way.near * STRIDE : Infinity, f ? way.lit : 0);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
-      // It has looked at the sun enough: it goes on.
-      mood = does === 'arrive' && this.onward.walks ? 'content' : does,
+      // Until it has looked at the sun enough: then it goes on.
+      mood = f && way.rests ? 'arrive' : does === 'arrive' ? 'content' : does,
       runs = mood === 'run',
       content = this.fed.seen(now !== null && blossoms(now), time * TICK_RATE);
     this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));

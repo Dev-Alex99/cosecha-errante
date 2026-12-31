@@ -13,6 +13,7 @@ import {
   World,
   decodeSnapshot,
   encodeSnapshot,
+  sec,
   type GameEvent,
   type Snapshot,
 } from '@ce/shared';
@@ -84,7 +85,17 @@ describe('el paso', () => {
     const there = see(at(1, Leg.Pass));
     expect(passedBetween(there, there)).toBeNull();
     // Neither does a game that starts again.
-    expect(passedBetween(see({ ...at(1, Leg.LastNight), night: true }), see(at(0)))).toBeNull();
+    const lost = see({ ...at(1, Leg.LastNight), night: true, phase: Phase.Lost });
+    expect(newsOf(changesBetween(lost, see(at(0))))).toEqual([]);
+  });
+
+  it('al amanecer se abre y el viaje sigue; solo en la última etapa aguantar es ganar', () => {
+    const night = see({ ...at(1, Leg.LastNight), night: true });
+    expect(passedBetween(night, see(at(0)))).toEqual({ act: pass.opens, news: PASS_NEWS.opens });
+    const falls = [0, 1, 2].map((stretch) =>
+      newsOf(changesBetween(see(at(1, Leg.Pass)), night, { stretch, since: 1 })),
+    );
+    expect(falls).toEqual([[PASS_NEWS.lastNight[0]], [PASS_NEWS.lastNight[0]], [PASS_NEWS.lastOfAll[0]]]);
   });
 });
 
@@ -155,6 +166,12 @@ describe('el amanecer con el que se gana', () => {
       changesBetween(see({ ...night, phase }), see({ ...night, phase }, kill)).filter(({ act }) => act === pass.sunned);
     expect(sunned(Phase.Playing)).toEqual([]);
     expect(sunned(Phase.Won)).toMatchObject([{ x: 50, y: 20 }]);
+    // Also when the journey goes on, while the light comes in on the first day of a stretch.
+    const killed = (day: number, clock: number, stretch: number): number =>
+      changesBetween(see({ day, clock }), see({ day, clock }, kill), { stretch, since: 4 }).filter(
+        ({ act }) => act === pass.sunned,
+      ).length;
+    expect([killed(4, 30, 1), killed(4, sec(10), 1), killed(5, 30, 1), killed(4, 30, 0)]).toEqual([1, 0, 0, 0]);
     // Only them: whatever else happens at that time is not the light.
     const slam = (w: World): void => void w.events.push({ type: Ev.Slam, x: 50, y: 20, a: 0, target: 0 });
     const won = { ...night, phase: Phase.Won };
@@ -174,11 +191,11 @@ describe('el amanecer con el que se gana', () => {
     const land = new Pass(scene, scene.layers.land, false);
     const [before, night] = [Leg.Pass, Leg.LastNight].map((leg) => see({ ...at(1, leg), night: true }));
     // Whoever comes back in the middle of it does not see it start.
-    land.draw(0.1, night, 0);
-    land.draw(0.1, null, 0);
-    land.draw(0.1, night, 0);
+    land.draw(0.1, night, 0, 0);
+    land.draw(0.1, null, 0, 0);
+    land.draw(0.1, night, 0, 0);
     expect(stones).toEqual([]);
-    for (const now of [before, night, night]) land.draw(0.1, now, 0);
+    for (const now of [before, night, night]) land.draw(0.1, now, 0, 0);
     const near = CRAGS.map(([x]) => x).filter((x) => Math.abs(x) < ARENA_RX + 120);
     expect(near.length).toBeGreaterThan(0);
     expect(stones).toEqual(near);
@@ -200,7 +217,7 @@ describe('el amanecer con el que se gana', () => {
     const now = see({ ...at(1, Leg.LastNight), night: true });
     /** As many as their pictures are seen: the others have none. */
     const rocks = (): number => {
-      place.draw(0.1, now, 0);
+      place.draw(0.1, now, 0, 0);
       const seen = land.children.filter((s): s is Sprite => s instanceof Sprite && s.visible);
       for (const { texture } of seen) expect(texture).not.toBe(Texture.EMPTY);
       return seen.length;
@@ -226,13 +243,15 @@ describe('el amanecer con el que se gana', () => {
     const land = new Pass(scene, scene.layers.land, calm);
     const night = { ...at(1, Leg.LastNight), night: true };
     const won = see({ ...night, phase: Phase.Won });
+    let light = 0;
     /** How far that of the sky reaches after some more time. */
     const reach = (seconds: number): number => {
       lit = [];
-      land.draw(seconds, won, 0);
+      light += seconds;
+      land.draw(seconds, won, 0, light);
       return Math.max(0, ...lit.filter(({ light }) => light.color === SUNRISE.light.color).map((l) => l.light.radius));
     };
-    land.draw(1, see(night), 0);
+    land.draw(1, see(night), 0, 0);
     expect(reach(SUNRISE.from / 2)).toBe(0);
     expect(lit).toEqual([]);
     const brightness = (): number => lit.find(({ light }) => light.color === SUNRISE.light.color)!.part;
@@ -253,7 +272,7 @@ describe('el amanecer con el que se gana', () => {
     expect(lit.map(({ x }) => x)).toEqual(GATE.map(([x]) => x));
     // Far behind, nobody sees them.
     lit = [];
-    land.draw(1, won, -2000);
+    land.draw(1, won, -2000, light);
     expect(lit.filter(({ light }) => light.color === CARVED.color)).toEqual([]);
   });
 
@@ -263,6 +282,8 @@ describe('el amanecer con el que se gana', () => {
     expect(skyOf({ phase: Phase.Playing, leg: Leg.LastNight }, LAST_SKY)).toBe(LAST_SKY.falls);
     expect(skyOf({ phase: Phase.Lost, leg: Leg.LastNight }, LAST_SKY)).toBe(LAST_SKY.falls);
     expect(skyOf({ phase: Phase.Won, leg: Leg.LastNight }, LAST_SKY)).toBe(LAST_SKY.ends);
+    // The day after, while the light comes in through the pass.
+    expect(skyOf({ phase: Phase.Playing, leg: Leg.Road }, LAST_SKY, true)).toBe(LAST_SKY.ends);
     // The night does not change of colour in the middle.
     for (const { last } of Object.values(BIOME_CARDS)) expect(last.ends.night).toBe(last.falls.night);
   });
@@ -276,7 +297,13 @@ it('con la travesía ya ganada, lo que la pantalla enseña con retraso no tapa c
   deliver(10);
   const said = banners.length;
   // The night that wins the game is so short that the screen has not got to its beginning.
-  Object.assign(host.world, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 2 });
+  Object.assign(host.world, {
+    leg: Leg.LastNight,
+    distance: BEAST.journey,
+    night: true,
+    clock: NIGHT_TICKS - 2,
+    stretch: 2,
+  });
   deliver(4);
   expect(game.latest!.phase).toBe(Phase.Won);
   deliver(20);

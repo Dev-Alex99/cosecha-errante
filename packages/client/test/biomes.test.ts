@@ -1,11 +1,28 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Biome, Difficulty, NIGHT_TICKS, Phase, TICK_RATE, runState, type BiomeId, type RunState } from '@ce/shared';
+import {
+  Biome,
+  Difficulty,
+  Leg,
+  NIGHT_TICKS,
+  Phase,
+  TICK_RATE,
+  runState,
+  type BiomeId,
+  type RunState,
+} from '@ce/shared';
 import { biomeNews } from '../src/alerts.ts';
+import { NEXT, PASS_NEWS } from '../src/entities/pass.ts';
 import { onlyKnownRun } from '../src/known.ts';
 import { heardOf, table } from './table.ts';
 
-const saidOf = (biome: BiomeId, day: number): string => heardOf(biomeNews(biome, day));
+const saidOf = (biome: BiomeId, stretch: number): string => heardOf(biomeNews(biome, stretch));
 const sunrise = (day: number): string => `Día ${day}. La bestia sigue en pie: mejora su caparazón con Q`;
+/** Those of the end of a last night and the dawn after it. */
+const crossed = (day: number, last = false): string[] => [
+  heardOf(last ? PASS_NEWS.lastOfAll : PASS_NEWS.lastNight),
+  sunrise(day),
+  heardOf(PASS_NEWS.opens),
+];
 
 let tab: { hidden: boolean };
 beforeEach(() => vi.stubGlobal('document', (tab = { hidden: false })));
@@ -15,6 +32,7 @@ const run = (biome: BiomeId): RunState => ({
   stretch: biome === Biome.Forest ? 0 : 1,
   since: 1,
   biome,
+  ahead: null,
   leader: 0,
   sap: 0,
   boons: [],
@@ -36,10 +54,11 @@ function sailing() {
       t.deliver(1);
     }
   };
-  const dawn = (biome: BiomeId): void => {
+  /** The beast goes over a pass, and beyond it there is that one. `reads`: how many steps go by after it. */
+  const dawn = (biome: BiomeId, reads = (NEXT + 1.6) * TICK_RATE): void => {
     t.host.world.route = biome;
-    Object.assign(t.host.world, { night: true, clock: NIGHT_TICKS - 1, enemies: [] });
-    deliver(20);
+    Object.assign(t.host.world, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 5, enemies: [], food: 60 });
+    deliver(reads);
   };
   // Whoever comes in sees at once what there was before.
   deliver(10);
@@ -47,32 +66,36 @@ function sailing() {
 }
 
 it('cada bioma dice su nombre y lo que cambia, y el bosque, que todo es como siempre', () => {
-  const says = (biome: BiomeId, day: number): unknown[] => biomeNews(biome, day).toReversed();
-  expect(says(Biome.Volcano, 2)).toEqual(['Volcán', 5, 'Día 2: las plantas crecen deprisa y maduran de más enseguida']);
-  expect(says(Biome.Ice, 3)).toEqual([
+  const says = (biome: BiomeId, stretch: number): unknown[] => biomeNews(biome, stretch).toReversed();
+  expect(says(Biome.Volcano, 1)).toEqual([
+    'Volcán',
+    5,
+    'Etapa 2 de 3: las plantas crecen deprisa y maduran de más enseguida',
+  ]);
+  expect(says(Biome.Ice, 2)).toEqual([
     'Tierras heladas',
     5,
-    'Día 3: las plantas crecen despacio y aguantan mucho maduras',
+    'Etapa 3 de 3: las plantas crecen despacio y aguantan mucho maduras',
   ]);
-  expect(says(Biome.Forest, 4)).toEqual(['Bosque', 5, 'Día 4: las plantas crecen como siempre']);
+  expect(says(Biome.Forest, 0)).toEqual(['Bosque', 5, 'Etapa 1 de 3: las plantas crecen como siempre']);
 });
 
-it('al amanecer en otro sitio se dice cuál, en lugar de solo el día', () => {
+it('al cruzar un paso se dice que se abre, y luego en qué etapa se está y qué cambia', () => {
   const { banners, dawn } = sailing();
+  dawn(Biome.Volcano, 60);
+  expect(banners).toEqual(crossed(2));
   dawn(Biome.Volcano);
-  expect(banners).toEqual([sunrise(2), saidOf(Biome.Volcano, 2)]);
-  dawn(Biome.Volcano);
-  // The same place: nobody has to be told again.
-  expect(banners.slice(2)).toEqual([sunrise(3)]);
-  dawn(Biome.Forest);
-  expect(banners.at(-1)).toBe(saidOf(Biome.Forest, 4));
+  // The first one had no time to say it: only where they are now.
+  const after = banners.slice(3).filter((said) => !said.startsWith('Lo decidió la suerte'));
+  expect(after).toEqual([...crossed(3), saidOf(Biome.Volcano, 2)]);
 });
 
-it('en el bosque de siempre no se dice nada nuevo', () => {
+it('en el mismo sitio de siempre también se dice que es otra etapa', () => {
   const { banners, deliver, dawn } = sailing();
   deliver(60);
+  expect(banners).toEqual([]);
   dawn(Biome.Forest);
-  expect(banners).toEqual([sunrise(2)]);
+  expect(banners).toEqual([...crossed(2), saidOf(Biome.Forest, 1)]);
 });
 
 it('se dice a quien entra a mitad, a quien vuelve y a quien no miraba, cuando mira', () => {
@@ -82,13 +105,13 @@ it('se dice a quien entra a mitad, a quien vuelve y a quien no miraba, cuando mi
   expect(banners).toEqual([]);
   tab.hidden = false;
   deliver(2);
-  expect(banners).toEqual([saidOf(Biome.Ice, 2)]);
+  expect(banners).toEqual([saidOf(Biome.Ice, 1)]);
   deliver(40);
   expect(banners).toHaveLength(1);
   game.welcome(0, 2);
   game.updateRun(run(Biome.Ice));
   deliver(4);
-  expect(banners).toEqual([saidOf(Biome.Ice, 2), saidOf(Biome.Ice, 2)]);
+  expect(banners).toEqual([saidOf(Biome.Ice, 1), saidOf(Biome.Ice, 1)]);
 });
 
 it('otra travesía vuelve a empezar: se dice donde está, también si es el mismo sitio, y del bosque no hace falta', () => {
@@ -103,7 +126,7 @@ it('otra travesía vuelve a empezar: se dice donde está, también si es el mism
     deliver(20);
     return [...banners];
   };
-  expect(again(Biome.Volcano)).toEqual([saidOf(Biome.Volcano, 1)]);
+  expect(again(Biome.Volcano)).toEqual([saidOf(Biome.Volcano, 0)]);
   expect(again(Biome.Forest)).toEqual([]);
 });
 
@@ -127,7 +150,7 @@ it('quien entra tarde a una partida en alta lee primero la dificultad y luego el
   deliver(20);
   expect(banners).toEqual(['Dificultad alta']);
   deliver(3 * TICK_RATE);
-  expect(banners).toEqual(['Dificultad alta', saidOf(Biome.Ice, 3)]);
+  expect(banners).toEqual(['Dificultad alta', saidOf(Biome.Ice, 0)]);
 });
 
 it('si la derrota y la partida nueva llegan juntas, nadie ve ni lee el bioma de la anterior en la nueva', () => {
@@ -166,6 +189,8 @@ it('el paisaje es el del momento que se dibuja: cambia con el amanecer y no con 
     new Set(drawn.flatMap((f) => (f && (f.t < 1 ? f.a : f.b).day === day ? [f.biome] : [])));
   expect(biomeOn(1)).toEqual(new Set([Biome.Forest]));
   expect(biomeOn(2)).toEqual(new Set([Biome.Ice]));
+  // Which one comes is known since before: what is seen of it has to arrive.
+  expect(new Set(drawn.map((f) => f!.stretch))).toEqual(new Set([0, 1]));
 });
 
 it('un bioma que esta versión no tiene es el bosque, y el juego sigue', () => {

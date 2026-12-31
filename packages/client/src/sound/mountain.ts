@@ -70,6 +70,30 @@ export const MADE_OF_STONE = {
       hiss(700, 1.6, 0.16, 240, 1.1);
     },
   },
+  /** The third comes back: light between the rocks, horns that open one over another, and strings that go up with it. */
+  passOpens: {
+    ...MELODY,
+    gain: -2,
+    seconds: 3.1,
+    voices: 1,
+    priority: 5,
+    distance: null,
+    ducks: 'hard',
+    write({ tone, hiss, knock, pluck }) {
+      // The rocks give way.
+      tone('sine', 62, 34, 0.7, 0.7);
+      hiss(240, 1, 0.42, 1500);
+      [0.08, 0.2, 0.31, 0.5].forEach((at, i) => knock(280 + ((i * 137) % 240), 0.24 - i * 0.04, at));
+      for (const [f, at, loud] of [
+        [D3, 0.35, 0.34],
+        [A3, 0.6, 0.26],
+        [D4, 0.85, 0.2],
+        [F4S, 1.1, 0.17],
+      ])
+        tone('triangle', f, f, 2.9 - at, loud, at);
+      [D4, F4S, A4, D5, F4S * 2, A4 * 2].forEach((f, i) => pluck(f, 1.2, 0.2, 0.9 + i * 0.16));
+    },
+  },
   /** Claws on the shell, more and more, under a growl that goes up. It comes from where they do. */
   assault: {
     ...COMMON,

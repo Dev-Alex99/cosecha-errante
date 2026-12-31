@@ -13,8 +13,8 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { SWALLOWS } from '../src/entities/beast.ts';
-import { ARRIVED, Onward, Swallowed, createDeed, deedAt, moodOf, stateAt, stepsAt } from '../src/render/moment.ts';
-import { ONWARD } from '../src/entities/pass.ts';
+import { Swallowed, createDeed, deedAt, moodOf, stateAt } from '../src/render/moment.ts';
+import { ARRIVED, stepsAt } from '../src/render/way.ts';
 
 const EVERY = 2;
 
@@ -165,18 +165,6 @@ describe('la bestia en el momento que se dibuja', () => {
     expect(Math.min(...paces)).toBeGreaterThan(0);
     expect(paces.at(-1)).toBeLessThan(paces[0] / 50);
     expect(at(1)).toBeCloseTo(ARRIVED);
-
-    const onward = new Onward();
-    const won = see({ phase: Phase.Won });
-    expect(onward.pass(won, ONWARD.from)).toBe(0);
-    expect(onward.walks).toBe(false);
-    const [first, second] = [onward.pass(won, 0.5), onward.pass(won, 0.5)];
-    expect(first).toBeGreaterThan(0);
-    expect(second - first).toBeGreaterThan(first);
-    expect(onward.walks).toBe(true);
-    // Another game.
-    expect(onward.pass(see({}), 0.1)).toBe(0);
-    expect(onward.walks).toBe(false);
   });
 
   it('da pasos con lo que anda, y no con el tiempo que pasa', () => {

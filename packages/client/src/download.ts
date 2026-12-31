@@ -101,6 +101,11 @@ export class Later<T extends string> {
     if (asking) AbortSignal.timeout(ms).addEventListener('abort', () => asking.abort());
   }
 
+  /** It is no longer here: the next time that it is wanted, it is brought as the first one. */
+  forget(name: T): void {
+    this.missing.set(name, { failures: 0, again: false, rest: null });
+  }
+
   /** What is wanted, has not arrived and has not been given up. First, what has failed the least. */
   private left(): [T, Missing][] {
     return this.wanted

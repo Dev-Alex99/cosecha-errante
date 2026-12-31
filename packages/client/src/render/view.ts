@@ -186,14 +186,15 @@ export class View {
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h, away);
-    lights.begin(dt, f?.b.night ?? false, skyOf(f?.b ?? null, this.scenery.last) ?? this.scenery.sky);
+    lights.begin(dt, f?.b.night ?? false, skyOf(f?.b ?? null, this.scenery.last, this.beast.dawns) ?? this.scenery.sky);
     this.frame.width = w;
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);
     surround(f && this.scenery.ambienceAt(f.x));
     if (this.scenery.begins) {
-      play(NEW_LAND.sound);
-      if (!this.calm) this.outing?.start();
+      // At a pass, it calls when it sets off: see StateSounds.
+      if (!this.scenery.isOpening) play(NEW_LAND.sound);
+      if (!this.calm) this.outing?.start(this.scenery.isOpening);
     }
     this.lanterns.draw();
     this.cast?.draw(f);

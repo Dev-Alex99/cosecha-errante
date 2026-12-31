@@ -101,7 +101,7 @@ function table(image: (clip: string) => unknown = () => PICTURE) {
   const see = (change: () => void = () => {}, tight = false): string[] => {
     heard.length = 0;
     change();
-    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', tight, w.shell().barn);
+    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', tight, w.shell().barn, w.stretch);
     return [...heard];
   };
   return { hud, w, player, see };
@@ -170,12 +170,12 @@ it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si par
   const line = () => document.querySelector<HTMLElement>('#route em')!.style.left;
   const arrives = () => document.querySelector('#route')!.classList.contains('arrives');
   const at = (part: number): string => `${Math.round(Math.min(1, part) * 200) / 2}%`;
-  see(() => Object.assign(w, { food: 40, distance: 215 }));
-  expect(line()).toBe(at((215 + 60) / BEAST.journey));
+  see(() => Object.assign(w, { food: 40, distance: 150 }));
+  expect(line()).toBe(at((150 + 60) / BEAST.journey));
   expect(arrives()).toBe(false);
   // Only while it lasts.
   see(() => (w.haste = BEAST.hasteMax));
-  expect(line()).toBe(at((215 + 60 + (BEAST.hasteMax * DT) / 4) / BEAST.journey));
+  expect(line()).toBe(at((150 + 60 + (BEAST.hasteMax * DT) / 4) / BEAST.journey));
   see(() => (w.food = 0));
   expect(line()).toBe('50%');
   see(() => Object.assign(w, { food: 40, haste: 0, distance: BEAST.journey - 61 }));
@@ -189,12 +189,12 @@ it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si par
   const wellFed = (absent: boolean): string => {
     see(() => {
       for (const id of [1, 2, 3]) (w.players.get(id) ?? w.addPlayer(id)).absent = absent;
-      Object.assign(w, { food: 100, haste: 0, distance: 215 });
+      Object.assign(w, { food: 100, haste: 0, distance: 150 });
     });
     return line();
   };
   expect([true, false].map(wellFed)).toEqual(
-    [1, 4].map((there) => at(atNightfall(215, 100, 0, there, DAY_TICKS) / BEAST.journey)),
+    [1, 4].map((there) => at(atNightfall(150, 100, 0, there, DAY_TICKS) / BEAST.journey)),
   );
   expect(wellFed(true)).not.toBe(wellFed(false));
   see(() => (w.food = 40));
@@ -459,7 +459,7 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
   expect(seen({ ...there, clock: DAY_TICKS / 4 })).toEqual(['pass', leaves(75), 1]);
   // That night is not the last one: what is left has not started.
   expect(seen({ night: true, clock: NIGHT_TICKS / 2 })).toEqual(['pass', leaves(100), 0]);
-  expect(seen({ leg: Leg.LastNight })).toEqual(['last', leaves(50), 1]);
+  expect(seen({ leg: Leg.LastNight, stretch: 2 })).toEqual(['last', leaves(50), 1]);
   expect(document.querySelector('#clock')!.textContent).toMatch(/^Última noche · ganas en \d+s$/);
   expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', leaves(0), 1]);
   // Nobody has to feed it any more.

@@ -1,6 +1,6 @@
 import { Biome, Difficulty, type BiomeId, type BoonId, type RunState } from '@ce/shared';
 import { biomeNews } from './alerts.ts';
-import type { News } from './entities/pass.ts';
+import { NEXT, type News } from './entities/pass.ts';
 import { onlyKnownRun } from './known.ts';
 import { happened } from './render/moment.ts';
 
@@ -19,9 +19,11 @@ export class RunNews {
   offered = false;
   /** The tick of the first snapshot of this game. Until it arrives, what is on the screen is another one. */
   private begunAt = Infinity;
-  /** Where the beast walks, as of what is seen, and where this player knows that it does. */
+  /** Where the beast walks and will walk, as of what is seen, and where this player knows that it does. */
   here: BiomeId = Biome.Forest;
-  private told: BiomeId = Biome.Forest;
+  ahead: BiomeId | null = null;
+  stretch = 0;
+  private told = { biome: Biome.Forest as BiomeId, stretch: 0 };
   /** Whoever comes in with the game already started has not seen the difficulty chosen. */
   private hard = false;
   private warned = false;
@@ -33,13 +35,13 @@ export class RunNews {
     this.taken.clear();
     this.built = null;
     this.begunAt = Infinity;
-    this.told = Biome.Forest;
+    this.told = { biome: Biome.Forest, stretch: 0 };
   }
 
   /** A game starts or ends with that tick. Nobody has to be told of the forest, which is as always. */
   begin(tick: number): void {
     this.begunAt = tick;
-    this.told = Biome.Forest;
+    this.told = { biome: Biome.Forest, stretch: 0 };
     this.warned = false;
     this.reading = 0;
   }
@@ -59,7 +61,12 @@ export class RunNews {
   next(now: number): RunState | undefined {
     if (this.waiting.length === 0 || !happened(this.waiting[0].tick, now)) return undefined;
     const { run } = this.waiting.shift()!;
-    this.here = onlyKnownRun(run).biome;
+    const { biome, ahead, stretch } = onlyKnownRun(run);
+    this.here = biome;
+    this.ahead = ahead;
+    // The pass has just opened, and that is being said.
+    if (stretch > this.stretch && now !== Infinity) this.reading = NEXT;
+    this.stretch = stretch;
     this.hard = run.difficulty === Difficulty.Hard;
     return run;
   }
@@ -69,7 +76,7 @@ export class RunNews {
    * Ask while they look: nobody plays with a rule they have not been told of, neither who comes in halfway nor who had the
    * tab hidden at dawn.
    */
-  headline(dt: number, day: number): News | null {
+  headline(dt: number): News | null {
     this.reading -= dt;
     // What is known is still of the game before, though both have come at once.
     const old = this.begunAt === Infinity || (this.waiting.length > 0 && this.waiting[0].tick <= this.begunAt);
@@ -79,9 +86,10 @@ export class RunNews {
       this.reading = READ_HARD;
       return ['Dificultad alta', READ_HARD];
     }
-    if (this.here === this.told) return null;
-    this.told = this.here;
-    return biomeNews(this.here, day);
+    const { here: biome, stretch, told } = this;
+    if (biome === told.biome && stretch === told.stretch) return null;
+    this.told = { biome, stretch };
+    return biomeNews(biome, stretch);
   }
 
   /** What the shell has, and what the team has just got for it, if this player has not seen it yet. */

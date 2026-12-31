@@ -39,7 +39,7 @@ const it = test.extend<{ live: Live }>({
 /** What is in the menu: how far out of the window it is at the start and at the end of scrolling. */
 const readMenu = () => {
   const menu = document.querySelector('#menu')!;
-  const shown = [...menu.children].filter((one) => one.getClientRects().length > 0);
+  const shown = [...menu.children].filter((one) => one.id !== 'roots' && one.checkVisibility());
   const at = (end: number) => {
     menu.scrollTo(0, end);
     return shown.map((one) => one.getBoundingClientRect());
@@ -144,6 +144,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     }
     const whole = { above: false, below: false, aside: false };
     expect(seen).toMatchObject(sizes.map(() => whole));
+    expect(await page.$eval('#menu', (el) => el.className)).toBe('carved');
     // Common windows show it at once.
     expect(seen.map(({ scrolls }) => scrolls)).toEqual([true, false, true, false, false]);
   });

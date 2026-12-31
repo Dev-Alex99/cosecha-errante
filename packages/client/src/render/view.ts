@@ -233,7 +233,8 @@ export class View {
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);
     surround(f && this.scenery.ambienceAt(f.x));
-    if (this.scenery.begins) {
+    // Behind the menu nobody has got anywhere.
+    if (f && this.scenery.begins) {
       // At a pass, it calls when it sets off: see StateSounds.
       if (!this.scenery.isOpening) {
         play(NEW_LAND.sound);

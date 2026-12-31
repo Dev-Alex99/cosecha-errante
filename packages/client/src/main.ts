@@ -6,6 +6,7 @@ import { WITH_MENU, type CodeName } from './coming.ts';
 import type { Later } from './download.ts';
 import { growAll } from './growth/living.ts';
 import { keyName, type Action } from './input.ts';
+import { setUpMenu } from './menu.ts';
 import { $, OUTDATED, mark, turn } from './page.ts';
 import { MissingArt, View } from './render/view.ts';
 import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
@@ -296,6 +297,7 @@ $('#play').onsubmit = (e) => {
 if (returns) online({ t: 'resume', ...seat }, null);
 else if (renewed) ask(renewed);
 
+const fitMenu = setUpMenu();
 // With the tab hidden, browsers give few frames or none. What that means for the game is decided in `Game.frame`.
 const showsFps = new URLSearchParams(location.search).has('fps');
 let last = performance.now(),
@@ -307,7 +309,10 @@ function loop(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (session?.game) session.game.frame(dt);
-  else view.render(dt, null);
+  else {
+    view.render(dt, null);
+    fitMenu();
+  }
   growAll(dt);
   frames++;
   if (showsFps && now - since >= 1000) {
@@ -318,12 +323,17 @@ function loop(now: number): void {
 }
 requestAnimationFrame(loop);
 
-const credits = $<HTMLDialogElement>('#credits');
-credits.addEventListener('close', () => mark('close', credits));
-$('#openCredits').onclick = () => {
-  credits.showModal();
-  mark('open', credits);
-};
+for (const [button, name] of [
+  ['#openCredits', '#credits'],
+  ['#openKeys', '#keys'],
+]) {
+  const dialog = $<HTMLDialogElement>(name);
+  dialog.addEventListener('close', () => mark('close', dialog));
+  $(button).onclick = () => {
+    dialog.showModal();
+    mark('open', dialog);
+  };
+}
 document.addEventListener('click', (e) => {
   const button = (e.target as Element).closest('button');
   // The cards say it themselves, as with the keys.

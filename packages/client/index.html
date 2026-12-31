@@ -52,8 +52,8 @@
       <div id="stats"></div>
     </div>
     <main id="menu">
+      <div id="roots" aria-hidden="true"></div>
       <h1>Cosecha <em>Errante</em></h1>
-      <p class="lead">Cultiva sobre el lomo de una bestia. Lo que no coseches a tiempo, despierta.</p>
       <p id="unsupported" role="alert" hidden>
         El juego necesita WebGL y este navegador no lo tiene disponible. Activa la aceleración por hardware en sus
         ajustes, actualízalo o prueba con otro.
@@ -62,21 +62,72 @@
         Por ahora hacen falta teclado y ratón: con pantalla táctil todavía no se puede jugar.
       </p>
       <form id="play">
-        <label>Tu nombre <input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" /></label>
-        <div class="row">
-          <button type="button" id="solo">Jugar solo</button>
-          <button type="button" id="create">Crear sala</button>
-        </div>
-        <div class="row join">
-          <label
-            >Código <input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"
-          /></label>
+        <button type="button" id="solo">Jugar solo</button>
+        <button type="button" id="create">Crear sala</button>
+        <div class="join">
           <button type="submit" id="join">Unirse</button>
+          <input
+            id="code"
+            aria-label="Código de la sala o del pueblo"
+            placeholder="CÓDIGO"
+            maxlength="12"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
         </div>
         <div id="villages" role="group" aria-label="Tus pueblos"></div>
+        <label>Tu nombre <input id="name" maxlength="14" autocomplete="nickname" spellcheck="false" /></label>
         <p id="status" role="status"></p>
         <p id="error" role="alert"></p>
       </form>
+      <div class="row">
+        <button type="button" id="openVolume">Volumen</button>
+        <button type="button" id="openKeys">Controles</button>
+        <button type="button" id="openCredits">Créditos</button>
+      </div>
+    </main>
+    <dialog id="lobby" closedby="none" aria-labelledby="lobbyTitle">
+      <h2 id="lobbyTitle"></h2>
+      <p id="lobbyText"></p>
+      <fieldset id="difficulty">
+        <legend></legend>
+      </fieldset>
+      <p id="lobbyNotice" class="connection" role="status"></p>
+      <div class="row">
+        <button type="button" id="go" autofocus></button><button type="button" id="leave" class="quiet">Salir</button>
+      </div>
+      <button type="button" id="anew" class="quiet" hidden>Empezar otro viaje</button>
+    </dialog>
+    <dialog id="sure" aria-labelledby="sureTitle" aria-describedby="sureText">
+      <h2 id="sureTitle">¿Empezar otro viaje?</h2>
+      <p id="sureText"></p>
+      <form method="dialog">
+        <button autofocus>Volver</button>
+        <button type="button" id="sureGo" class="quiet">Empezar otro</button>
+      </form>
+    </dialog>
+    <dialog id="pause" aria-labelledby="pauseTitle" aria-describedby="pauseText">
+      <h2 id="pauseTitle"></h2>
+      <div id="pauseMap" class="map"></div>
+      <p id="pauseText"></p>
+      <p id="pauseVillage" class="code" hidden></p>
+      <p id="pauseNotice" class="connection" role="status"></p>
+      <form method="dialog">
+        <button autofocus>Seguir</button>
+        <button type="button" id="pauseVolume" class="quiet">Volumen</button>
+        <button type="button" id="pauseLeave" class="quiet">Salir</button>
+      </form>
+    </dialog>
+    <dialog id="volume" closedby="any" aria-labelledby="volumeTitle">
+      <h2 id="volumeTitle">Volumen</h2>
+      <form method="dialog">
+        <div id="volumes">El sonido no ha llegado todavía.</div>
+        <button autofocus>Listo</button>
+      </form>
+    </dialog>
+    <dialog id="keys" closedby="any" aria-labelledby="keysTitle">
+      <h2 id="keysTitle">Controles</h2>
       <dl class="keys">
         <div>
           <dt data-keys="up left down right"></dt>
@@ -119,49 +170,7 @@
           <dd>Pausa y salir</dd>
         </div>
       </dl>
-      <div class="row">
-        <button type="button" id="openVolume" class="quiet">Volumen</button>
-        <button type="button" id="openCredits" class="quiet">Créditos</button>
-      </div>
-    </main>
-    <dialog id="lobby" closedby="none" aria-labelledby="lobbyTitle">
-      <h2 id="lobbyTitle"></h2>
-      <p id="lobbyText"></p>
-      <fieldset id="difficulty">
-        <legend></legend>
-      </fieldset>
-      <p id="lobbyNotice" class="connection" role="status"></p>
-      <div class="row">
-        <button type="button" id="go" autofocus></button><button type="button" id="leave" class="quiet">Salir</button>
-      </div>
-      <button type="button" id="anew" class="quiet" hidden>Empezar otro viaje</button>
-    </dialog>
-    <dialog id="sure" aria-labelledby="sureTitle" aria-describedby="sureText">
-      <h2 id="sureTitle">¿Empezar otro viaje?</h2>
-      <p id="sureText"></p>
-      <form method="dialog">
-        <button autofocus>Volver</button>
-        <button type="button" id="sureGo" class="quiet">Empezar otro</button>
-      </form>
-    </dialog>
-    <dialog id="pause" aria-labelledby="pauseTitle" aria-describedby="pauseText">
-      <h2 id="pauseTitle"></h2>
-      <div id="pauseMap" class="map"></div>
-      <p id="pauseText"></p>
-      <p id="pauseVillage" class="code" hidden></p>
-      <p id="pauseNotice" class="connection" role="status"></p>
-      <form method="dialog">
-        <button autofocus>Seguir</button>
-        <button type="button" id="pauseVolume" class="quiet">Volumen</button>
-        <button type="button" id="pauseLeave" class="quiet">Salir</button>
-      </form>
-    </dialog>
-    <dialog id="volume" closedby="any" aria-labelledby="volumeTitle">
-      <h2 id="volumeTitle">Volumen</h2>
-      <form method="dialog">
-        <div id="volumes">El sonido no ha llegado todavía.</div>
-        <button autofocus>Listo</button>
-      </form>
+      <form method="dialog"><button autofocus>Listo</button></form>
     </dialog>
     <dialog id="credits" closedby="any" aria-labelledby="creditsTitle">
       <h2 id="creditsTitle">Créditos</h2>

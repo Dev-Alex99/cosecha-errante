@@ -110,8 +110,9 @@ export class Lands {
   walk(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number): boolean {
     const { crossing, countries, terrain } = this;
     if (!terrain) return false;
-    const wanted = f ? f.biome : null;
-    if (f) countries.want(f.biome, comes(f));
+    // Behind the menu, the beast walks into the first one.
+    const wanted = f?.biome ?? Biome.Forest;
+    countries.want(wanted, f && comes(f));
     const edge = Math.abs(frame.x) + frame.width / 2;
     crossing.left = far;
     const changes = crossing.step(dt, gone, wanted, edge, unseen, this.isReady);

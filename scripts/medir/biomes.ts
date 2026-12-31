@@ -87,19 +87,29 @@ async function arrive(session: Session, server: ScenarioServer, to: BiomeId): Pr
 }
 
 interface Picture {
+  uid: number;
   pixelWidth: number;
   pixelHeight: number;
 }
-/** MB of all the pictures that are in the graphics card. */
-const pictures = (page: Page): Promise<number> =>
-  page.evaluate(() => {
-    const { texture } = window.__ce!.view.app.renderer as unknown as {
-      texture: { managedTextures: readonly (Picture | null)[] };
-    };
-    // The place of one that is gone may be empty.
-    const bytes = texture.managedTextures.map((one) => (one ? one.pixelWidth * one.pixelHeight * 4 : 0));
-    return bytes.reduce((sum, each) => sum + each, 0) / 2 ** 20;
-  });
+/** MB of each picture that is in the graphics card, by its number. */
+const pictures = async (page: Page): Promise<Map<number, number>> =>
+  new Map(
+    await page.evaluate(() => {
+      const { texture } = window.__ce!.view.app.renderer as unknown as {
+        texture: { managedTextures: readonly (Picture | null)[] };
+      };
+      // The place of one that is gone may be empty.
+      return texture.managedTextures
+        .filter((one) => one !== null)
+        .map((one): [number, number] => [one.uid, (one.pixelWidth * one.pixelHeight * 4) / 2 ** 20]);
+    }),
+  );
+/** MB of those that came, without those that went. That of the lights is there all the time, and grows with the view. */
+const added = (before: Map<number, number>, after: Map<number, number>): number => {
+  const only = (those: Map<number, number>, others: Map<number, number>): number =>
+    [...those].reduce((sum, [uid, size]) => sum + (others.has(uid) ? 0 : size), 0);
+  return only(after, before) - only(before, after);
+};
 
 /**
  * Every frame from that moment until the last of the biome before is out of the screen: both are drawn at once. `kept`: MB
@@ -124,7 +134,7 @@ const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<{ frame
     }
     const frames = await page.evaluate(() => window.__meter.stop());
     await session.advance(LEAVES_MS);
-    return { frames, kept: (await pictures(page)) - before };
+    return { frames, kept: added(before, await pictures(page)) };
   });
 
 /**

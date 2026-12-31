@@ -39,10 +39,10 @@ export const BUDGETS = {
    */
   arrival: { label: 'llega un bioma: lo más que para el juego', unit: 'ms', max: 12, ci: null },
   /**
-   * From #160: a journey goes through three biomes, and the next bosses need that memory. Each one is about 15 MB: what is
+   * From #160: a journey goes through three biomes, and the next bosses need that memory. Each one is about 3 MB: what is
    * allowed is only that the next one has bigger drawings.
    */
-  kept: { label: 'tarjeta gráfica: lo que queda del bioma anterior', unit: 'MB', max: 1, ci: null },
+  kept: { label: 'tarjeta gráfica: lo que queda del bioma anterior', unit: 'MB', max: 0.5, ci: null },
   draws: { label: 'llamadas de dibujo, máximo', unit: '', max: 12, ci: 12 },
   /**
    * On 2026-12-31 it went down from 4.8 to 3.1, and in the volcano from 5.1 to 3.5 at most. A fifth shape in the scene

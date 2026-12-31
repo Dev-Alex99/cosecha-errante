@@ -27,6 +27,7 @@ import { meadowGround } from './meadow.ts';
 import type { FrameData } from './moment.ts';
 import { Scenery } from './scenery.ts';
 import { soilsOf } from './soils.ts';
+import type { Hud } from '../hud.ts';
 import type { Sight } from '../veil.ts';
 
 const [FIRST, ...LATER] = PACKS;
@@ -45,6 +46,8 @@ export class View {
   private readonly gazes = { x: 0, y: 0 };
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
+  /** Moves some pictures down from under the interface, once there is one. */
+  below: Hud['below'] | null = null;
   /** The same, as the part of the world that it is. */
   readonly window: Rect = { left: 0, top: 0, width: 0, height: 0 };
   private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
@@ -227,11 +230,11 @@ export class View {
     window.width = w;
     window.height = h;
     if (f) this.cast?.drawSigns(f);
-    this.beast.village?.point(window);
-    lights.end(-x, -y, w, h);
     this.sight.x = -x;
     this.sight.y = -y;
     this.sight.scale = this.scale;
+    this.beast.village?.point(window, this.sight, this.below);
+    lights.end(-x, -y, w, h);
     // After the light, so that the night does not hide what there is to pick up.
     if (f) this.cast?.drawPickups(f);
     fx.step(dt);

@@ -77,6 +77,7 @@ export interface Menu {
 export function openSession(menu: Menu) {
   const { view, cast, hud, fail, setBusy, askAgain } = menu;
   const controls = new Controls($('#stage'), (x, y) => view.screenToWorld(x, y));
+  view.below = hud.below;
   const lobby = $<HTMLDialogElement>('#lobby'),
     pause = $<HTMLDialogElement>('#pause'),
     volume = $<HTMLDialogElement>('#volume');

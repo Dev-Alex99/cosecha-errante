@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cards, type Card, type Hand } from '../src/cards.ts';
 import { Biome } from '@ce/shared';
 import { Bloom } from '../src/growth/bloom.ts';
-import { vista } from '../src/growth/journey.ts';
-import { Living } from '../src/growth/living.ts';
+import { peopled } from '../src/growth/journey.ts';
 import type { Icons } from '../src/icons.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -89,7 +88,7 @@ function table(listens = true, hasMap = true) {
   const cards = new Cards<number>({
     icons: { paint: (_: unknown, clip: string) => painted.push(clip) } as unknown as Icons,
     listens: () => listens,
-    landOf: (land) => (hasMap ? new Living(vista(land)) : undefined),
+    peoples: () => (hasMap ? peopled : undefined),
     nameOf: (id) => `Pastor ${id}`,
     onTake: (id) => void taken.push(id),
     onChange: () => {

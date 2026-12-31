@@ -4,7 +4,6 @@ import {
   Leg,
   Phase,
   isLastStretch,
-  type BiomeId,
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
@@ -191,7 +190,7 @@ export function openSession(menu: Menu) {
   const table = {
     icons: hud.icons,
     listens: () => controls.enabled && !volume.open,
-    landOf: (land: BiomeId) => hud.map?.land(land),
+    peoples: () => hud.map?.peoples,
     nameOf: (id: number) => roster.find((r) => r.id === id)?.name ?? 'otro jugador',
     onTake(taken: Choice) {
       if ('upgrade' in taken) asked = taken.upgrade;

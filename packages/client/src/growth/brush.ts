@@ -27,6 +27,9 @@ function toPixel(color: string): number {
 
 const between = (n: number, low: number, high: number): number => Math.max(low, Math.min(high, n));
 
+/** Row on which everything stands in the pictures of the lands. */
+export const GROUND = 52;
+
 /** Between 0 and 1, and always the same for the same numbers: what grows here is the same in every game. */
 export function dice(i: number, j = 0): number {
   let n = Math.imul(i + 1, 374761393) + Math.imul(j + 7, 668265263);

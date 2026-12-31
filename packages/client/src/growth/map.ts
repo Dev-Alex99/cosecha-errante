@@ -10,7 +10,7 @@ import {
   type Snapshot,
   type Village,
 } from '@ce/shared';
-import { MAP, WALKS, journey, landAt, villageAt, vista, walked, type Rebuilt } from './journey.ts';
+import { MAP, WALKS, journey, landAt, peopled, villageAt, walked, type Rebuilt } from './journey.ts';
 import type { Growth } from './brush.ts';
 import { CORNER, Living, adorn, isCalm, still } from './living.ts';
 import { walker } from './pieces.ts';
@@ -73,10 +73,8 @@ export class JourneyMap {
     this.beast.append(still(walker()));
   }
 
-  /** One land by itself: for the cards. */
-  land(biome: BiomeId): Living | undefined {
-    return adorn(() => new Living(vista(biome)));
-  }
+  /** For the prints of the cards, which come with another part of the code. */
+  readonly peoples = peopled;
 
   /** Where the beast is now. In every frame. */
   see({ phase, leg, progress }: Pick<Snapshot, 'phase' | 'leg' | 'progress'>, journey: Journey): void {

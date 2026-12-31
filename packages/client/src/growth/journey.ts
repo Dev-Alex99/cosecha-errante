@@ -1,6 +1,6 @@
 import { Biome, type BiomeId } from '@ce/shared';
 import { INK, RAMPS, type Color } from '../art/palette.ts';
-import { Growth, dice, lineThrough, type Point, type Span, type Tones } from './brush.ts';
+import { GROUND, Growth, dice, lineThrough, type Point, type Span, type Tones } from './brush.ts';
 import { BARK, GOLD, PINK } from './pieces.ts';
 
 // The way of the whole journey, as a root of the beast: a hill for each land, whoever waits at its pass and the village
@@ -8,7 +8,6 @@ import { BARK, GOLD, PINK } from './pieces.ts';
 
 /** In its pixels. Every hill takes the same, and between each two of them there is a village. */
 export const MAP = { width: 244, height: 70, first: 40, apart: 82 } as const;
-const GROUND = 52;
 const HILL = 33;
 /** From where to where the beast goes in each land, from its middle, and where it comes in to the first one. */
 export const WALKS = { from: -26, to: 6, enters: -4 } as const;
@@ -371,34 +370,10 @@ export function journey(lands: readonly BiomeId[], beaten: number, rebuilt: Rebu
   return map;
 }
 
-/** Behind each land, from the top to the ground. Light, so that the shape of whoever waits is seen. */
-const SKIES: Readonly<Record<BiomeId, Tones>> = {
-  [Biome.Forest]: [RAMPS.locust[3], RAMPS.locust[4], RAMPS.linen[4]],
-  [Biome.Volcano]: [RAMPS.skin[1], RAMPS.skin[2], RAMPS.skin[3]],
-  [Biome.Ice]: [RAMPS.wing[1], RAMPS.ice[3], RAMPS.wing[2]],
-};
-const PRINT = { width: 2 * HILL + 16, top: 5 } as const;
-
-/** One land by itself, for whoever has to choose where to go: a framed print, which comes up from behind something. */
-export function vista(biome: BiomeId): Growth {
-  const { width, top } = PRINT,
-    print = new Growth(width, GROUND + 10),
-    { floor, earth } = FLOORS[biome];
-  for (let y = top; y < print.height; y++)
-    for (let x = 0; x < width; x++) {
-      const rim = Math.min(x, width - 1 - x, y - top);
-      // Without its corners.
-      if (Math.min(x, width - 1 - x) + y - top < 2) continue;
-      const ground = y - GROUND + 2 + Math.round(Math.sin(x * 0.11) * 1.2),
-        band = ((y - top) / (GROUND - top)) * 3 + dice(x, y) * 0.35;
-      const land = ground < 2 ? floor[3] : ground < 6 ? floor[dice(x, y) > 0.7 ? 3 : 2] : earth[2];
-      const inside = ground < 0 ? SKIES[biome][Math.min(2, Math.floor(band))] : land;
-      print.dot(x, y, rim === 0 ? INK : rim === 1 ? RAMPS.linen[3] : inside, 1 - y / print.height);
-    }
-  // Over what is already there, they come out with it.
-  SCENES[biome](print, width / 2, [1, 1]);
-  boss(print, biome, width / 2 + 18, false, [1, 1]);
-  return print;
+/** What there is in a land and whoever waits there, over what is already painted: it comes out with that. */
+export function peopled(on: Growth, biome: BiomeId, x: number): void {
+  SCENES[biome](on, x, [1, 1]);
+  boss(on, biome, x + 18, false, [1, 1]);
 }
 
 /** The flowers of what the beast has walked, up to there. Those from `since` on come out as it goes by. */

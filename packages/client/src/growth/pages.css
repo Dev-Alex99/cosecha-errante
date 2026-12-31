@@ -76,6 +76,7 @@ dialog.page.grown button:is([autofocus], :hover, :focus-visible) {
   padding: 0;
   list-style: none;
   color: var(--dry);
+  line-height: 1.2;
 }
 #pause.grown form {
   display: flex;

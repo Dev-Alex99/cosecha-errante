@@ -119,5 +119,7 @@ Son 2,0 kB menos antes de jugar. Lo siguiente que se podría sacar, sin probar: 
 - **Las instrucciones de ajuste** (hinting) colocan cada letra en los puntos de la pantalla, y solo las sigue quien pide el ajuste completo. Comparado en Chrome sobre Linux, a siete tamaños de 14 a 40 px: sin ajuste, como en macOS, y con el ligero, que es lo habitual en Linux, las letras son idénticas punto por punto. Con el completo se leen igual, pero cada letra ocupa puntos enteros y el texto se ensancha, un 9 % a 16 px. **Sin comprobar en Windows.** La opción `--font-render-hinting` de Chrome no hizo nada: hay que cambiar el ajuste con `FONTCONFIG_FILE`.
 - **Lo que pueda llevar el nombre de un jugador** (`ç`, `ö`, `ã`) está en otro archivo, `jersey-latin.woff2`, de 4,8 kB, que el navegador solo pide si alguien lo escribe. Fuera del latín, como antes: la fuente del sistema.
 - `scripts/font.test.ts` falla si un texto del juego usa una letra que no está.
+- **La licencia (OFL) va con cada copia:** el build sirve `OFL.txt`, y Créditos la nombra y la enlaza.
+- El tope de «código hasta poder jugar» bajó de 170 a 162, para que lo ganado no se gaste sin que nadie lo note.
 
 **Lo siguiente, si hace falta sitio.** Estimado quitando de Pixi (67 kB) cada grupo entero, sin construir nada: máscaras y filtros, 3,2 kB; lo que lee programas de WebGPU, 2,7; `Application`, su cambio de tamaño y su reloj, 1,4; sacar imágenes de la pantalla, 0,9. Fuera de Pixi, ningún archivo pasa de 3 kB.

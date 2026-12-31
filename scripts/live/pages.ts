@@ -71,6 +71,13 @@ describe.concurrent('the pages of the menu', { timeout: 60_000 }, () => {
     expect(await page.$$eval('#keys kbd', (all) => all.map((key) => key.textContent).slice(0, 9))).toEqual(
       'W,A,S,D,Clic,Clic der.,1,2,3'.split(','),
     );
+    // The licence of the font asks to go wherever it goes.
+    const licence = await page.$eval('#fontLicence', async (link) => {
+      const answer = await fetch((link as HTMLAnchorElement).href);
+      return { type: answer.headers.get('content-type'), text: await answer.text() };
+    });
+    expect(licence.type).toContain('text/plain');
+    expect(licence.text).toContain('SIL Open Font License');
     // As with any window, a click where there is nothing takes it away.
     await page.click('#openKeys');
     await expect.poll(async () => (await read(page, '#keys')).grown).toBe(true);

@@ -238,13 +238,16 @@ describe('who comes in each stretch', () => {
     expect(assaults()).toBe(first);
   });
 
-  it('more of them than in the one before, with any team and in any difficulty', () => {
+  it('more of them than in the one before, but in the second one of whoever plays alone in the normal difficulty', () => {
     for (const difficulty of Object.values(Difficulty))
       for (const players of [1, 2, 3, 4])
         for (const day of [1, 2, 3]) {
-          const nights = Array.from({ length: STRETCHES }, (_, i) => nightBudget(day, players, difficulty, i));
-          expect(nights).toEqual(nights.toSorted((a, b) => a - b));
-          expect(new Set(nights).size).toBe(STRETCHES);
+          const [first, second, last] = Array.from({ length: STRETCHES }, (_, i) =>
+            nightBudget(day, players, difficulty, i),
+          );
+          // Alone, those who are learning have enough with another biome.
+          const same = players === 1 && difficulty === Difficulty.Normal;
+          expect([Math.sign(second - first), Math.sign(last - second)]).toEqual([same ? 0 : 1, 1]);
         }
   });
 

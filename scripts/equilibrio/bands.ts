@@ -2,8 +2,8 @@ import { Difficulty } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Metric } from './metrics.ts';
 
-/** The bots with bands. */
-export type Judged = Extract<StrategyName, 'medio' | 'aLoMismo'>;
+/** The bots with bands or targets. */
+export type Judged = Extract<StrategyName, 'adaptativa' | 'medio' | 'aLoMismo'>;
 /**
  * Lowest and highest accepted mean, both included. One entry for each number of players, starting with one. Null: it is
  * shown, and nothing says yet how much it should be.
@@ -25,8 +25,7 @@ const JOURNEY = { victorias: null, etapa2: null, etapa3: null, vidaEtapa2: null,
  * around it, and only say that the balance has moved: also those of `aLoMismo`, the beginners, whose own plants beat them
  * (issue #130).
  *
- * The targets of the whole journey, once there are three bosses (issue #160): `medio` wins it 25 to 40% alone and 45 to 65%
- * in a team, and `adaptativa` 90% or more, and from 45 to 75% in the hard difficulty.
+ * The targets of the whole journey are in targets.ts.
  */
 const NORMAL: Bands = {
   medio: [

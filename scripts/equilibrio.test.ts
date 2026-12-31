@@ -8,6 +8,7 @@ import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
 import { alarms, compareVersions, contest, has, judge, measureTeam, twins } from './equilibrio/compare.ts';
+import { GAME, teamsWinning } from './equilibrio/invented.ts';
 import {
   VariantsTable,
   bandsTable,
@@ -37,57 +38,6 @@ async function command(...args: string[]): Promise<{ status: number; stdout: str
 
 /** Whole games in new processes: half a second here, and several on the machine of the CI. */
 const SLOW = { timeout: 30_000 };
-
-const GAME: RunResult = {
-  won: true,
-  seconds: 50,
-  day: 1,
-  beastHp: 50,
-  kills: 50,
-  damage: { sling: 0, crops: [0, 0, 0], plants: 0 },
-  harvested: { ripe: 0, restless: 0, ground: 0 },
-  shot: [0, 0, 0],
-  lost: 0,
-  fed: [0, 0, 0],
-  haste: 0,
-  healed: 0,
-  spare: 0,
-  hunt: null,
-  ember: null,
-  hungry: 0,
-  half: 0,
-  wounds: 0,
-  down: 0,
-  downs: 50,
-  bites: 0,
-  alone: 0,
-  awakened: 50,
-  sap: 0,
-  upgrades: 0,
-  took: {},
-  crowd: 0,
-  nests: 0,
-  idle: 0,
-  idleAtNight: 0,
-  finale: null,
-  together: 0,
-  days: [1, 0, 0],
-  stretches: [],
-  idleAtStop: 0,
-  granary: 0,
-  maxBytes: 0,
-  hash: '',
-};
-
-/** Teams that win as many games out of a hundred as given, in order, for each number of players. */
-const teamsWinning = (wins: Partial<Record<StrategyName, number[]>>): Team[] =>
-  Object.entries(wins).flatMap(([strategy, percentages]) =>
-    percentages.map((won, i) => ({
-      strategy: strategy as StrategyName,
-      players: i + 1,
-      games: Array.from({ length: 100 }, (_, game) => ({ ...GAME, won: game < won })),
-    })),
-  );
 
 describe('the balance report', () => {
   // With five, chance alone still explains that none is won.

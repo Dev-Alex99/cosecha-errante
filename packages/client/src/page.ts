@@ -22,7 +22,15 @@ export const OUTDATED = 'Hay una versión nueva del juego. Recarga la página.';
  */
 export const turn = (): Promise<unknown> =>
   new Promise((resolve) => {
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = resolve;
-    port2.postMessage(null);
+    waiting.push(resolve);
+    turns ??= newTurns();
+    turns.postMessage(null);
   });
+/** One for all of them: thousands that were thrown away while the graphics card worked cost a frame, all at once. */
+let turns: MessagePort | null = null;
+const waiting: ((value: unknown) => void)[] = [];
+function newTurns(): MessagePort {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => waiting.shift()?.(null);
+  return port2;
+}

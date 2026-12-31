@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { mark } from '../src/page.ts';
+import { mark, turn } from '../src/page.ts';
 
 const cards = SCREEN_CARDS as Record<ScreenMoment, ScreenCard>;
 const before = { ...cards };
@@ -38,4 +38,22 @@ it('ningún movimiento quita de su sitio lo que mueve, ni esconde lo que dice', 
   expect(frames.length).toBeGreaterThan(10);
   // style.css centres some of them with `translate`, and a page that is not being painted stays in the first frame.
   expect(frames.filter((frame) => 'translate' in frame || 'opacity' in frame)).toEqual([]);
+});
+
+it('ceder el turno mil veces no deja nada que recoger, y cada cual vuelve cuando le toca', async () => {
+  let made = 0;
+  const Real = MessageChannel;
+  vi.stubGlobal(
+    'MessageChannel',
+    class extends Real {
+      constructor() {
+        super();
+        made++;
+      }
+    },
+  );
+  const back: number[] = [];
+  await Promise.all([1, 2, 3].map((who) => turn().then(() => back.push(who))));
+  for (let i = 0; i < 1000; i++) await turn();
+  expect({ back, made }).toEqual({ back: [1, 2, 3], made: 1 });
 });

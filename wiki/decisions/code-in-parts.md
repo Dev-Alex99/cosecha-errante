@@ -72,3 +72,25 @@ La descarga inicial llegó a 439,94 de 440 con el mapa, y faltaban un jefe y las
 - **Quien dejaba el menú abierto mientras se publicaba** se habría quedado sin cartas. Al pulsar jugar se pregunta al servidor por el archivo de entrada y, si ya no está, la página se recarga sola y sigue con lo pedido. Una vez, por si la versión nueva tampoco está entera.
 - **Un `Image` ya decodificado se decodifica otra vez** al subirlo a la tarjeta gráfica, con el juego parado: 11,7 ms la hoja mayor. Con `createImageBitmap`, 7,9.
 - **Medir un tirón con el reloj real** engaña: la misma parte dio 13,9 ms y luego 4,0. Lo que pone el juego está todas las veces, y lo demás es del navegador; por eso `pnpm medir biomas` da el menor de tres y, al lado, lo que hay sin que llegue nada.
+
+## Lo que queda libre tras los tres jefes (#161)
+
+2026-12-31, con las dos Reinas, el Rescoldo, el Hambre Blanca y el pueblo guardado. Los topes no se movieron, salvo `part:solo`, de 16 a 18.
+
+| | kB | Qué ocupa |
+|---|---|---|
+| Descarga inicial | 417 de 420 | Lo que llega con el menú y al entrar en una partida |
+| Siluetas (`outlines`) | 3,9 de 4 | `outlines.json`, 2,75, y pintarlas, 0,9. De las 29, doce son de jefes y suman 1,6; la mayor es la de `blizzard`, 0,20, y la de un enemigo corriente, 0,05 |
+| Jefes (`boss`) | 3,9 de 4 | Lo común a todos (`render/boss.ts`), 1,4; los sonidos de la Reina, 1,1; su ficha, 0,7; soltar los dibujos de los que se quedan atrás, 0,26 |
+| Hambre Blanca (`hunger`) | 4,0 de 4 | Sus sonidos, 1,65; su ficha, 1,1; la de lo que lanza, 0,75 |
+| Arte más grande | 98,6 de 100 | `blizzard`. La siguen `hunger`, 96,4, y `ember`, 93,5 |
+
+Lo de cada archivo es lo que se ahorra al quitarlo, sin las cabeceras, que `pnpm medir` sí cuenta. Por eso no suma lo mismo.
+
+**Qué haría quien añada el siguiente.** Nada de esto está probado:
+
+- **Otro jefe no cabe en `boss`.** Trae su propia parte, con ficha y sonidos, como `ember`. Si aun así hace falta sitio, lo que solo es de la Reina (1,8) puede irse a otra, como se hizo con `fury`.
+- **Las siluetas de los jefes, aparte.** Viajan al empezar y solo hacen falta cerca del paso: con un archivo suyo que `coming.ts` pida allí quedarían 1,6 libres. Hay que mirar qué ve quien recarga en plena pelea, que hoy las tiene antes que nada.
+- **Un dibujo grande se parte por fases,** cada una en su `pack`, y no se le sube el tope: el Hambre Blanca va en tres y la última Reina en cinco. Antes de partir, repetir medio cuerpo entre fotogramas (`legs` y `body`), que fue lo que más bajó en la Reina.
+- **A la descarga inicial no se le añade nada** que no se vea en los primeros segundos: lo que falta se pide al acercarse.
+- **Empaquetar todos los dibujos tarda ya 14 s** con la máquina tranquila, y la prueba que lo repite (`arte.test.ts`) espera 20. Con la máquina ocupada se pasó, y `pnpm romper` se negó a empezar. Lo siguiente que se dibuje obliga a abaratarlo.

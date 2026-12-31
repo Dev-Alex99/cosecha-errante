@@ -130,6 +130,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'etapa-4': 'captura esperar:800 rafaga:24:500:todo captura',
   // Hands over what it asks for, and then goes back.
   pueblo: 'captura interactuar esperar:300 interactuar esperar:300 captura mover:a:2500 captura',
+  'pueblo-lejos': 'captura mover:d:4000 captura mover:d:2500 captura',
   'pueblo-4': 'captura rafaga:12:300:todo captura',
   granero: 'captura interactuar rafaga:16:60 captura',
   partida: 'captura esperar:3500 rafaga:24:200:todo captura',

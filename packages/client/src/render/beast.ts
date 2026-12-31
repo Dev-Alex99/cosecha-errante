@@ -56,6 +56,10 @@ const wear = (s: Sprite, texture: Texture): void => {
   if (s.texture !== texture) s.texture = texture;
 };
 
+/** Seconds in which nothing is seen after the village, as many as `#asleep` waits in style.css, and until all of it has been. */
+const DARK = 0.3,
+  LOOKED = 4;
+
 /** The beast that walks, heart included. With its steps, the land goes by. */
 export class Beast {
   /** Steps it has taken, and the last time it did something with its head. */
@@ -88,6 +92,8 @@ export class Beast {
   /** In this frame, it has begun to go down to it, or it has woken up far from it. */
   leaves = false;
   wakes = false;
+  /** Seconds since it woke up. */
+  private awake = Infinity;
   private readonly way = new Way();
   /** How open its flowers are, from 0 to 1. */
   private glad = 0;
@@ -131,6 +137,11 @@ export class Beast {
     return this.way.comes;
   }
 
+  /** They have just opened their eyes in another land, and there is still something to see. */
+  get isNew(): boolean {
+    return this.awake < LOOKED;
+  }
+
   react(reaction: Reaction): void {
     if (reaction === 'pleased' && this.reaction) {
       this.pleased = true;
@@ -150,12 +161,13 @@ export class Beast {
     if (f && now) way.step(f, now, dt);
     this.leaves = way.stops && !stops && way.rests;
     this.wakes = stops && !way.stops;
+    this.awake = this.wakes ? 0 : this.awake + dt;
     const steps = f ? way.steps : this.steps + dt / STEP_SECONDS;
     // Its way can start again from the beginning, and the land does not go back.
     const taken = Math.max(0, steps - this.steps),
       lands = Math.floor(steps) > Math.floor(this.steps);
-    // No frame is so long: whoever plays was looking somewhere else.
-    const unseen = f?.anew === true || taken > 1;
+    // No frame is so long: whoever plays was looking somewhere else. And when they wake up it is still dark.
+    const unseen = f?.anew === true || taken > 1 || this.awake < DARK;
     this.steps = steps;
     this.scenery.opens(f !== null && way.opens);
     // While it looks at the sun, what there is beyond the pass waits for it.

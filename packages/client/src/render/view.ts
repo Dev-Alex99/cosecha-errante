@@ -185,8 +185,9 @@ export class View {
     scene.time += dt;
     scene.frame++;
     this.fit(!f);
-    const { stops, comes } = this.beast;
-    const away = this.outing?.step(dt, f !== null && (this.scenery.crosses || stops), this.seesAFall(), comes) ?? 0;
+    const { stops, comes, isNew } = this.beast;
+    const goesOn = f !== null && (this.scenery.crosses || stops || isNew);
+    const away = this.outing?.step(dt, goesOn, this.seesAFall(), comes) ?? 0;
     this.zoom(f ? away : 0);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
@@ -204,6 +205,11 @@ export class View {
       }
     }
     if (this.beast.leaves && !this.calm) this.outing?.start(true);
+    // Everybody wakes up already there, and sees it whole.
+    if (this.beast.wakes) {
+      play(NEW_LAND.sound);
+      if (!this.calm) this.outing?.start();
+    }
     this.lanterns.draw();
     this.cast?.draw(f);
     const { x, y } = this.layers.world;

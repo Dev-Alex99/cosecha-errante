@@ -1086,6 +1086,8 @@ input[type='range'] {
     bottom: 1.6rem;
     left: 50%;
     translate: -50% 0;
+    /* In two lines before it goes under the crops. */
+    max-width: calc(100vw - 48rem);
   }
   #below:has(#cards:not([hidden])) #hint {
     bottom: 8.4rem;

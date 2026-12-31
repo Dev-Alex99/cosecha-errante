@@ -34,6 +34,8 @@ export interface Settings {
   granary?: number;
   /** Other games of the same: a set of numbers chosen among many has also been lucky with its own. */
   seed?: number;
+  /** The first of those games: with this and `games`, they can be played in several goes. */
+  from?: number;
   /** False leaves the bots standing still, for the test that proves the bands can fail. */
   act?: boolean;
 }
@@ -64,6 +66,7 @@ export async function playAll({
   route = ROUTE,
   granary = 0,
   seed = 0,
+  from = 0,
   ...only
 }: Settings): Promise<Team[]> {
   const { STRATEGIES, suits } = await loadStrategies(shared);
@@ -77,7 +80,7 @@ export async function playAll({
       index: game * teams.length + i,
       strategy: team.strategy,
       players: team.players,
-      seed: seedOf(game, seed),
+      seed: seedOf(from + game, seed),
     })),
   ).flat();
   const results: RunResult[] = [];

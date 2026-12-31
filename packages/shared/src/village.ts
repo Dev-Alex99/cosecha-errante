@@ -48,6 +48,11 @@ export const worksOf = ({ works }: Village, id: BuildingId): Works => works[id] 
 /** Whether somebody of that village can go as that one. */
 export const isHosted = (guest: GuestId, village: Village): boolean =>
   worksOf(village, Building.Inn).level >= GUESTS[guest].level;
+/** The crops that what is finished lets a team carry, besides the usual ones. */
+export const openedBy = (village: Village): readonly CropKind[] =>
+  Object.values(Building).flatMap((id) =>
+    BUILDINGS[id].levels.slice(0, worksOf(village, id).level).flatMap(({ opens = [] }) => opens),
+  );
 
 /** What its next level asks for of that crop, and what it already has. Both are 0 if it asks for none. */
 export function asked(village: Village, id: BuildingId, crop: CropKind): { needs: number; has: number } {

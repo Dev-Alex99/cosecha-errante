@@ -66,7 +66,10 @@ describe('ante la puerta de una obra', () => {
     expect(doorText(forge, Building.Workshop, Crop.Corn, [1, 1, 1])).toBe(
       'Taller terminado: cada quien lleva una sola de sus mejoras',
     );
-    expect(doorText(RUINS, Seedhouse, Crop.Corn, [1, 1, 1])).toBe('Semillero en ruinas: todavía nadie sabe levantarlo');
+    const sown = { ...RUINS, works: { [Seedhouse]: { level: 1, given: [], relic: false } } };
+    expect(doorText(sown, Seedhouse, Crop.Corn, [1, 1, 1])).toBe(
+      'Semillero terminado: antes de zarpar se elige qué semillas llevar',
+    );
   });
 });
 
@@ -135,7 +138,7 @@ describe('quien entrega', () => {
 
   it('ante una ruina que no se puede levantar, la tecla dice que no', () => {
     const { host, controls, deliver, marks } = atTheDoor();
-    const { x, y } = BUILDING_CARDS[Seedhouse].at;
+    const { x, y } = BUILDING_CARDS[Building.Inn].at;
     Object.assign(host.world.players.get(0)!.mover, { x, y: y + 14 });
     deliver(20);
     const said = marks.length;
@@ -170,12 +173,12 @@ describe('el pueblo que se ve', () => {
         .flatMap(({ children }) => children)
         .flatMap((s) => (s instanceof Sprite && s.visible && frames.has(s.texture) ? [s.x] : []));
     };
-    /** The figures on the boards, from left to right: which frame of theirs each one is. */
+    /** The figures on the boards, building by building from the farthest one, and from left to right: which frame of theirs each one is. */
     const counts = (): number[] => {
       const figures = clips.get('wants.count')!.layers.body!.map((frame) => frame?.texture);
       return layers.signs.children
         .filter((s) => s instanceof Sprite && s.visible && figures.includes(s.texture))
-        .toSorted((a, b) => a.x - b.x)
+        .toSorted((a, b) => a.y - b.y || a.x - b.x)
         .map((s) => figures.indexOf((s as Sprite).texture));
     };
     /** The one that says where the village is. */
@@ -223,7 +226,7 @@ describe('el pueblo que se ve', () => {
       return counts();
     };
     // Corn, chili, pumpkin and the relic. The mark comes after the nine.
-    const others = [5, 3, 2, 1, 5, 3, 1, 1, 4, 3, 1, 1];
+    const others = [5, 3, 1, 1, 5, 3, 2, 1, 5, 3, 1, 1, 4, 3, 1, 1];
     expect(says(RUINS)).toEqual([3, 2, 1, 1, ...others]);
     expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10, ...others]);
     expect(says(having(2))).toEqual([9, 5, 3, 1, ...others]);
@@ -275,10 +278,11 @@ describe('el pueblo que se ve', () => {
 
   it('cada cosa que falta tiene su dibujo, una al lado de otra y por encima del tejado, también mientras llega', () => {
     const { draw, layers } = standing();
+    // Those that are not looked at are finished: their boards would be among these.
+    const only: Rebuilt = { ...ALL, works: { ...ALL.works, [Granary]: { level: 0, given: [], relic: false } } };
     for (const ahead of [0, 300]) {
-      draw(RUINS, ahead);
-      // Of the granary: the others are far to its right.
-      const seen = layers.signs.children.filter((s) => s.visible && s.x < DOOR.x + ahead + 60) as Sprite[];
+      draw(only, ahead);
+      const seen = layers.signs.children.filter((s) => s.visible) as Sprite[];
       const places = seen.map(({ x, y }) => `${x},${y}`);
       // A board and its figure in each place.
       expect(seen).toHaveLength(8);

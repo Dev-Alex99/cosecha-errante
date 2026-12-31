@@ -1,4 +1,5 @@
 import { CROPS, Crop, isCrop, type CropKind } from './content/index.ts';
+import { openedBy, type Village } from './village.ts';
 
 // The crops of a journey. The beast carries the seeds of some, always as many, and the others stay at home: nobody plants
 // them, nothing leaves any on the ground, and no upgrade speaks of them.
@@ -17,9 +18,12 @@ export const isSeeds = (raw: unknown): raw is Seeds =>
 
 /**
  * Whether a team can ask for them. `World.setSeeds` takes any that exist, for the scenarios and the bots: this is for what
- * comes from outside, an order or a file. The others are for whoever has rebuilt the seedhouse, which nobody can do yet.
+ * comes from outside, an order or a file. Besides the usual ones, those that their village has opened: see the seedhouse.
  */
-export const canAskFor = (seeds: Seeds): boolean => seeds.every((crop) => USUAL_SEEDS.includes(crop));
+export function canAskFor(seeds: Seeds, village: Village): boolean {
+  const opened = openedBy(village);
+  return seeds.every((crop) => USUAL_SEEDS.includes(crop) || opened.includes(crop));
+}
 
 /** Each of the usual ones keeps its key, and another one takes that of whichever stays at home. */
 export function inOrder(seeds: Seeds): Seeds {

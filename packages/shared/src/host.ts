@@ -128,7 +128,7 @@ export class GameHost {
         if (id === this.leader) this.world.setDifficulty(command.difficulty);
         break;
       case 'seeds':
-        if (id === this.leader && canAskFor(command.seeds)) this.world.setSeeds(command.seeds);
+        if (id === this.leader && canAskFor(command.seeds, this.world.village)) this.world.setSeeds(command.seeds);
         break;
       case 'guest':
         if (isHosted(command.guest, this.world.village)) this.world.setGuest(id, command.guest);

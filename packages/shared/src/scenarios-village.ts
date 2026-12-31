@@ -30,6 +30,7 @@ export const REBUILT: Village = {
   works: {
     [Building.Granary]: finished(Building.Granary),
     [Building.Inn]: finished(Building.Inn),
+    [Building.Seedhouse]: finished(Building.Seedhouse),
     [Building.Lookout]: finished(Building.Lookout),
     [Building.Workshop]: finished(Building.Workshop),
   },
@@ -42,6 +43,9 @@ const TOWER = BUILDINGS[Building.Lookout].at;
 /** Of the workshop, only the relic and a corn are missing. */
 const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { level: 0, given: [4, 3, 1], relic: false } } };
 const FORGE = BUILDINGS[Building.Workshop].at;
+/** And of the seedhouse. */
+const SOWN: Village = { ...RUINS, works: { [Building.Seedhouse]: { level: 0, given: [4, 3, 0], relic: false } } };
+const SEEDS = BUILDINGS[Building.Seedhouse].at;
 
 export const VILLAGE_SCENARIOS = {
   /** In ruins, with a player at the door of the granary. */
@@ -124,6 +128,16 @@ export const VILLAGE_SCENARIOS = {
     setUp: (w) => {
       atTheVillage(w, WATCHED);
       place(w, 0, TOWER.x, TOWER.y);
+    },
+  },
+
+  /** The same at the seedhouse: with it, another crop can be chosen before the next journey. */
+  semillero: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w, SOWN);
+      place(w, 0, SEEDS.x, SEEDS.y);
     },
   },
 

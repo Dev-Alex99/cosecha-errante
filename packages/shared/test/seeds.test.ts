@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  BUILDINGS,
+  Biome,
   Btn,
   CROPS,
   Crop,
@@ -20,15 +22,18 @@ import {
   RUINS,
   Upgrade,
   World,
+  handOver,
   inOrder,
   isSeeds,
   journeyOf,
+  openedBy,
   readSaved,
   resume,
   runState,
   savedOf,
   seedBits,
   seedsOf,
+  withRelic,
   type CropKind,
   type PlayerInput,
   type Seeds,
@@ -226,7 +231,36 @@ describe('who says it, and who knows', () => {
     expect(host.world.stock).toEqual([6, 3, 0, 2]);
   });
 
-  it('cannot be the onion, that nobody has yet, however the order or the file are written', () => {
+  it('can be the onion for whoever has the seedhouse, also in the journeys that come after', () => {
+    const { needs } = BUILDINGS[Building.Seedhouse].levels[0];
+    let village = handOver(withRelic(RUINS, Biome.Forest), Building.Seedhouse, null);
+    const host = new GameHost(1, () => 3),
+      ana = host.join()!;
+    const asks = (): Seeds => {
+      host.world.setVillage(village);
+      host.command(ana, { t: 'seeds', seeds: without(Crop.Chili) });
+      return host.world.seeds;
+    };
+    for (const crop of USUAL_SEEDS)
+      for (let i = 0; i < needs[crop]!; i++) {
+        expect(asks(), 'something is still missing').toEqual(USUAL_SEEDS);
+        village = handOver(village, Building.Seedhouse, crop);
+      }
+    expect(openedBy(village)).toEqual([Crop.Onion]);
+    expect(asks()).toEqual([0, Crop.Onion, 2]);
+    host.command(ana, { t: 'start' });
+    host.world.phase = Phase.Lost;
+    host.command(ana, { t: 'restart' });
+    expect(host.world.seeds).toEqual([0, Crop.Onion, 2]);
+
+    // It is kept with the village, and so is the journey that carries it.
+    host.world.leg = Leg.Village;
+    const saved = readSaved(JSON.parse(JSON.stringify(savedOf(host.world))))!;
+    expect(saved.journey!.seeds).toEqual([0, Crop.Onion, 2]);
+    expect(saved.journey!.stock[Crop.Onion]).toBe(CROPS[Crop.Onion].start);
+  });
+
+  it('cannot be the onion for the rest, however the order or the file are written', () => {
     const host = new GameHost(1, () => 3),
       ana = host.join()!;
     host.command(ana, { t: 'seeds', seeds: without(Crop.Chili) });

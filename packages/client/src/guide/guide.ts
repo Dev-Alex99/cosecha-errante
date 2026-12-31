@@ -132,7 +132,7 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
             seeds: g.where.seeds,
             barn: g.shell.barn,
             covered: !cards.hidden,
-            waits: document.querySelector(LARGE) !== null,
+            waits: view.travels || document.querySelector(LARGE) !== null,
           },
           did,
         )

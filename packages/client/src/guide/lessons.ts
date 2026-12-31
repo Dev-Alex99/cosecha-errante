@@ -42,7 +42,7 @@ export interface Now {
   barn: number;
   /** Something else is being read over the game: the cards. */
   covered: boolean;
-  /** The largest letters are in the middle: nothing new is said until they go. */
+  /** The camera is on its way, or the largest letters are in the middle: nothing new is said until then. */
   waits: boolean;
   /** Where that lesson is being done, if it is the one that was already said. */
   kept: Place | null;

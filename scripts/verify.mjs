@@ -6,7 +6,17 @@ import { closeSync, globSync, mkdirSync, openSync, readFileSync, readdirSync, rm
 import { availableParallelism, loadavg } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
 import { TEST_FILES, packageUses } from './files.mjs';
-import { LANES, LIMIT, MACHINES, TEST_PHASES, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
+import {
+  LANES,
+  LIMIT,
+  MACHINES,
+  TEST_PHASES,
+  changedFiles,
+  closestOf,
+  outOfReach,
+  slowNotice,
+  slowestOf,
+} from './gate.mjs';
 import { killGroup } from './groups.mjs';
 
 const EXCERPT_LINES = 25;
@@ -121,6 +131,7 @@ if (!stopping) {
     .map((phase) => stripVTControlCharacters(readFileSync(logOf(phase), 'utf8')));
   const slowest = slowestOf(logs);
   if (slowest) console.log(`      slowest test files: ${slowest}`);
+  for (const test of closestOf(logs)) console.log(`      close to its limit: ${test}`);
   if (skipped.length > 0) {
     // From what Vitest says that it ran, not from what it was asked.
     const ran = logs.reduce((sum, log) => sum + Number(/^\s*Test Files\s.*\((\d+)\)$/m.exec(log)?.[1]), 0);

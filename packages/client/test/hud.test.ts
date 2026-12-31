@@ -476,3 +476,14 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
   // Another game.
   expect(seen({ phase: Phase.Playing, leg: Leg.Road, night: false, distance: 0 })).toEqual([undefined, leaves(100), 0]);
 });
+
+it('al irse del pueblo todos se duermen, salvo si justo entonces muere la bestia: hay que ver el final', () => {
+  const { w, see } = table();
+  const asleep = (): boolean => document.querySelector('#asleep')!.classList.contains('on');
+  see(() => Object.assign(w, { leg: Leg.Village, clock: DAY_TICKS - sec(3) }));
+  expect(asleep()).toBe(false);
+  see(() => (w.clock = DAY_TICKS - sec(0.5)));
+  expect(asleep()).toBe(true);
+  see(() => (w.phase = Phase.Lost));
+  expect(asleep()).toBe(false);
+});

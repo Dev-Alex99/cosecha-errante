@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Btn, CROP_COUNT } from '@ce/shared';
-import { Controls, keyName } from '../src/input.ts';
+import { Controls, isPressed, keyName } from '../src/input.ts';
 
 /** The page without a browser. Everything happens on the surface of the game. */
 function desk() {
@@ -195,4 +195,11 @@ it('las pistas nombran las teclas de verdad', () => {
   expect([keyName('interact'), keyName('pause')]).toEqual(['E', 'Esc']);
   expect((['fire', 'use', 'dash'] as const).map(keyName)).toEqual(['Clic', 'Clic der.', 'Espacio']);
   expect(keyName('choose')).toMatch(/^1 2 /);
+});
+
+it('una tecla de un solo uso no cuenta si sigue pulsada ni si es del navegador: Ctrl+R recarga la página', () => {
+  const press = { code: 'KeyR', repeat: false, ctrlKey: false, metaKey: false };
+  expect(isPressed('ready', press)).toBe(true);
+  for (const other of [{ code: 'KeyT' }, { repeat: true }, { ctrlKey: true }, { metaKey: true }])
+    expect(isPressed('ready', { ...press, ...other })).toBe(false);
 });

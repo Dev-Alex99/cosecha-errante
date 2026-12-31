@@ -15,7 +15,7 @@ import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
-import { Controls, isKey } from './input.ts';
+import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { $, OUTDATED, mark } from './page.ts';
 import { setUpPause } from './pause.ts';
@@ -303,7 +303,7 @@ export function openSession(menu: Menu) {
   $('#leave').onclick = leave;
   lobby.addEventListener('cancel', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
-    if (isKey('ready', e.code) && controls.enabled && !e.repeat) toggleReady();
+    if (isPressed('ready', e) && controls.enabled) toggleReady();
     if (isKey('mute', e.code) && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
   });
 

@@ -245,9 +245,9 @@ export class Hud {
       this.limbs.trip.arrive(v);
     });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
-    this.set('asleep', s.leg === Leg.Village && (1 - s.clock) * span <= SLEEPS, (v) =>
-      $('#asleep').classList.toggle('on', v),
-    );
+    // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
+    const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
+    this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => $('#asleep').classList.toggle('on', v));
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
     this.text('#hint', hint);
     const alarm = alarmText(s);
@@ -265,10 +265,7 @@ export class Hud {
     });
     this.set('stock', `${s.stock.join()}/${barn}`, () => this.limbs.beads.set(s.stock, barn));
     this.text('#council', councilText(s, this.council, this.isNext));
-    this.text(
-      '#ready',
-      s.leg === Leg.Village && s.phase === Phase.Playing ? readyText(this.ready.has(me), this.ready.size, there) : '',
-    );
+    this.text('#ready', isThere ? readyText(this.ready.has(me), this.ready.size, there, this.council !== null) : '');
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {
       this.set(`c${i}`, s.stock[i], (v, before) => {

@@ -28,6 +28,12 @@ const LEAVES_MS = 12_000;
  * still. What the crossing itself takes is there every time.
  */
 const TIMES = 2;
+/**
+ * What the machine is busy with only makes a stop longer. What the game does is there every time, so the shortest one of
+ * these counts.
+ */
+const ARRIVALS = 3;
+const shortest = (each: readonly number[]) => ({ value: Math.min(...each), note: eachTime(each) });
 
 /** What one of them costs, or the way to the next one. */
 export interface Stage {
@@ -158,7 +164,6 @@ const stops = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<number>
 /**
  * As `stops`, when what draws the biomes arrives in the middle of a game, until the first one is seen. With the real
  * clock, so the frames count too, and in a browser that has drawn none: the card keeps what it has already prepared.
- * About one in fifty is high because the browser picks up its own memory just then. If both are, it is the game.
  */
 async function joins(): Promise<number> {
   rmSync(join(WORK, 'nuevo'), { recursive: true, force: true, maxRetries: 3 });
@@ -281,15 +286,13 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
   try {
     await buildClient(join(WORK, 'cliente'), { maps: false });
     const first: number[] = [];
-    for (let time = 0; time < TIMES; time++) first.push(await joins());
-    const arrival = { value: Math.max(...first), note: eachTime(first) };
-    const stages: Stage[] = [{ name: 'llegan', verdicts: judge({ arrival }, false) }];
+    for (let time = 0; time < ARRIVALS; time++) first.push(await joins());
+    const stages: Stage[] = [{ name: 'llegan', verdicts: judge({ arrival: shortest(first) }, false) }];
     const near: Map<string, number>[] = [];
-    for (let time = 0; time < TIMES + 1; time++) near.push(await approaches());
+    for (let time = 0; time < ARRIVALS; time++) near.push(await approaches());
     for (const name of near[0].keys()) {
       const each = near.map((took) => took.get(name) ?? NaN);
-      // What the game does is there every time, and what the browser does on its own is not.
-      stages.push({ name, verdicts: judge({ approach: { value: Math.min(...each), note: eachTime(each) } }, false) });
+      stages.push({ name, verdicts: judge({ approach: shortest(each) }, false) });
     }
     opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'perfil'));
     for (const [name, biome] of all)

@@ -72,11 +72,10 @@ export const GAMES: readonly GameSetup[] = [
 const BEFORE: Village = {
   ...RUINS,
   relics: [Biome.Volcano],
-  works: {
-    [Building.Granary]: { level: 1, given: [4], relic: false },
-    [Building.Lookout]: { level: 1, given: [], relic: false },
-  },
+  works: { [Building.Granary]: { level: 1, given: [4], relic: false } },
 };
+/** Nothing changes until the first village, but there they say where to go. */
+const SEEN: Village = { ...RUINS, works: { [Building.Lookout]: { level: 1, given: [], relic: false } } };
 
 /** Ticks of play in the lobby, before the start. */
 const LOBBY = sec(2);
@@ -222,6 +221,7 @@ export function recordGame(
 ): Recording {
   const host = new RecordedHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
+  if (style === 'team' || style === 'away') host.world.setVillage(SEEN);
   if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
   if (restarted) {
     host.command(0, { t: 'start' });

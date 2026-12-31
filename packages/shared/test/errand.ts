@@ -57,7 +57,7 @@ export function nextWork(village: Village): BuildingId {
 }
 
 /** What it takes to a building now: of what it still needs, what there is most of. Null if there is nothing to take. */
-export function parcel(w: World, id: BuildingId): CropKind | null {
+function parcel(w: World, id: BuildingId): CropKind | null {
   const has = CROPS.map((_, crop) => (wanted(w.village, id, crop as CropKind) === 'crop' ? w.stock[crop] : 0));
   const most = Math.max(...has);
   return most > 0 ? (has.indexOf(most) as CropKind) : null;

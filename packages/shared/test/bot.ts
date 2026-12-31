@@ -15,6 +15,8 @@ import {
   Stage,
   WAY,
   sec,
+  wanted,
+  type CropKind,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -133,7 +135,9 @@ function takesToVillage(w: World, p: Player): boolean {
   if (w.leg !== Leg.Village || [...w.players.values()].findLast((o) => !o.absent && !o.downed) !== p) return false;
   const units = w.stock.reduce((a, b) => a + b),
     isThere = p.mover.x > WAY.from.x + 40;
-  return parcel(w, nextWork(w.village)) !== null && w.food > (isThere ? 40 : 60) && units > (isThere ? 2 : 5);
+  const id = nextWork(w.village);
+  const needs = CROPS.some((_, crop) => wanted(w.village, id, crop as CropKind) && w.stock[crop] > 0);
+  return needs && w.food > (isThere ? 40 : 60) && units > (isThere ? 2 : 5);
 }
 
 /**
@@ -285,7 +289,8 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     const id = nextWork(w.village),
       { at } = BUILDINGS[id];
     input.buttons &= ~Btn.Use;
-    input.crop = parcel(w, id) ?? 0;
+    const crop = CROPS.map((_, crop) => (wanted(w.village, id, crop as CropKind) ? w.stock[crop] : 0));
+    input.crop = crop.indexOf(Math.max(...crop));
     if (go(at.x, at.y, 12)) input.buttons |= Btn.Interact;
     return input;
   }

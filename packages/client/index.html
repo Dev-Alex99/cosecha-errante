@@ -84,6 +84,7 @@
         <p id="error" role="alert"></p>
       </form>
       <div class="row">
+        <button type="button" id="openStory">Historia</button>
         <button type="button" id="openVolume">Volumen</button>
         <button type="button" id="openKeys">Controles</button>
         <button type="button" id="openCredits">Créditos</button>
@@ -182,6 +183,11 @@
         </div>
       </dl>
       <form method="dialog"><button autofocus>Listo</button></form>
+    </dialog>
+    <dialog id="story" closedby="any" aria-labelledby="storyTitle">
+      <h2 id="storyTitle">Las colinas que andan</h2>
+      <p>Las colinas no nacen. Llegan.</p>
+      <form method="dialog"><button autofocus>Volver</button></form>
     </dialog>
     <dialog id="credits" closedby="any" aria-labelledby="creditsTitle">
       <h2 id="creditsTitle">Créditos</h2>

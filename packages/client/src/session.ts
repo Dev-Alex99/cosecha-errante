@@ -22,8 +22,8 @@ import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { onlyKnownRun } from './known.ts';
 import { Opening, fillSeats, leaveMenu, linkTo, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
-import { $, OUTDATED, mark } from './page.ts';
-import { setUpPause } from './pause.ts';
+import { $, OUTDATED, growDialogs, mark } from './page.ts';
+import { pauseText, setUpPause } from './pause.ts';
 import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
 import type { LocalLink } from './solo.ts';
@@ -104,6 +104,8 @@ export function openSession(menu: Menu) {
 
   /** What grows around the room, once it has arrived. The results are in a window. */
   let room: InstanceType<Code['room']['RoomPage']> | null = null;
+  let hasRoom: (part: Code['room']) => void;
+  const roomComes = new Promise<Code['room']>((resolve) => (hasRoom = resolve));
   const opening = new Opening();
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
@@ -318,17 +320,11 @@ export function openSession(menu: Menu) {
 
   /** What the menu over a game says. Without a connection the server cannot be told that somebody leaves. */
   function describePause(): void {
-    const difficulty = `Dificultad ${DIFFICULTIES[run?.difficulty ?? Difficulty.Normal].name.toLowerCase()}`;
     hud.map?.copy($('#pauseMap'));
-    const alone = current?.waits;
-    $('#pauseTitle').textContent = alone ? 'Pausa' : 'La partida sigue';
-    $('#pauseText').textContent = alone
-      ? `${difficulty}.\nLa partida te espera. ${village.ifYouGo}`
-      : `Sala ${code} · ${difficulty}.\n${
-          connected
-            ? 'Mientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.'
-            : 'Sin conexión no se puede avisar a la sala: si sales, tu sitio puede tardar en quedar libre.'
-        }`;
+    const { name } = DIFFICULTIES[run?.difficulty ?? Difficulty.Normal];
+    const isAlone = current?.waits ?? false;
+    $('#pauseTitle').textContent = isAlone ? 'Pausa' : 'La partida sigue';
+    $('#pauseText').textContent = pauseText(name, isAlone ? village.ifYouGo : null, code, connected);
     const { wayBack } = village;
     $('#pauseVillage').textContent = wayBack;
     $('#pauseVillage').hidden = wayBack === '';
@@ -400,11 +396,14 @@ export function openSession(menu: Menu) {
       view.addWorks(part);
       showChoices();
     },
-    room({ RoomPage, Newcomers }) {
+    room(part) {
+      const { RoomPage, Newcomers } = part;
       room = new RoomPage(view.assets);
+      hasRoom(part);
       view.cast?.addNewcomers(new Newcomers());
       if (game?.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
     },
+    pages: async ({ growPages }) => growDialogs(growPages((await roomComes).Grown)),
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
     async lands(part) {
       await view.addLands(part);

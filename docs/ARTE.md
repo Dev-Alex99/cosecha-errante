@@ -263,6 +263,7 @@ Todo lo que se lee en pantalla sale de la bestia: raíces, hojas, flores y letra
 | `journey` y `JourneyMap` (`journey.ts`, `map.ts`) | El mapa del viaje: las tierras, quien guarda cada paso, los pueblos y dónde va la bestia. Una tierra nueva necesita ahí su suelo, su paisaje y su jefe |
 | `pieces.ts` | Los colores de cada cosa y la hoja sobre la que se escribe (`--leaf`, `--leaf-lit`, `--leaf-red`) |
 | `MenuRoots` (`menu.ts`) | La raíz del menú, de la que cuelga cada opción. `menu.ts`, fuera de `growth/`, mide dónde está lo escrito y la vuelve a dibujar cuando cambia la ventana o la lista de pueblos. La sala usa la misma. Al pasar a otra pantalla, vuelve al corazón por delante de lo que viene (`withdraw`, en `living.ts`) |
+| `Grown` (`grown.ts`, fuera de `growth/`) | Un diálogo tan grande como la ventana, con la raíz, su nombre en madera y lo que cuelga de ella: la sala, la historia, los controles, el volumen, los créditos y la pausa. En una partida la raíz sale del borde (`edge.ts`) y se queda corta, para que se siga viendo |
 | `Seats` (`seats.ts`) | Los sitios de la sala: una flor del color de cada jugador, con su granjero dentro, y un capullo donde no hay nadie |
 | `scatter` (`bits.ts`) | Pétalos y migas que caen de algo. Se declara en `SCREEN_CARDS`, con `bits` |
 

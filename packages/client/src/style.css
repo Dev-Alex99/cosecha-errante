@@ -106,7 +106,7 @@ input {
 
 /* The beast walks behind it, and its roots hold what can be chosen: see menu.ts, which measures all of this. */
 #menu,
-#lobby {
+dialog {
   /* A pixel of a window of 1280x720. What has to be read does not go under its own size. */
   --u: min(100vw / 1280, 100vh / 720);
 }
@@ -263,7 +263,7 @@ h1 em {
 }
 #menu > .row {
   margin-top: max(4px, 22 * var(--u));
-  gap: max(0.8rem, 26 * var(--u));
+  gap: max(0.55rem, 26 * var(--u));
 }
 #menu > .row button {
   flex: none;

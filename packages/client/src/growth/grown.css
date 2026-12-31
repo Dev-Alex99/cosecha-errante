@@ -1,0 +1,55 @@
+/* A dialog over the whole window, as the menu is: grown.ts measures all of this. It comes with the
+   room, and what is only of the pages weighs more than this whichever comes last. */
+dialog.grown {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(136 * var(--u)) 1rem 0.4rem calc(118 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: auto;
+  color: var(--cream);
+  text-shadow: 0 max(1px, 3 * var(--u)) 0 var(--contour);
+}
+dialog.grown[open] {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+dialog.grown::backdrop {
+  background: none;
+}
+/* What is written waits for the name of the game to go. */
+dialog.grown > :not(.roots, h2) {
+  animation: comes 0.25s 0.2s linear backwards;
+}
+dialog.grown h2 {
+  position: absolute;
+  left: calc(94 * var(--u));
+  top: calc(34 * var(--u));
+  margin: 0;
+  font-size: calc(80 * var(--u));
+  line-height: 1;
+}
+dialog.carved h2 {
+  opacity: 0;
+}
+dialog.grown button {
+  flex: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-shadow: inherit;
+}
+dialog.grown button:active {
+  transform: none;
+}
+dialog.grown button:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--ripe);
+}

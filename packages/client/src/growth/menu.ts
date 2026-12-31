@@ -74,12 +74,12 @@ const SPROUTS = [
   [0.93, 1, 8],
 ] as const;
 
-/** The big root, whole: it is as large as the window. */
-export function trunkOf({ width: w, height: h, heart, unit, edge, clear }: Room): Growth {
+/** Out of the heart, under the name and down the edge of the window. */
+export function rootFromTheHeart({ width: w, height: h, heart, unit, edge, clear }: Room): Point[] {
   const bend = Math.min(heart.x - 40, Math.max(w * 0.42, clear + 14));
   /** From the heart, in units of the world. */
   const by = (x: number, y: number): Point => [heart.x + x * unit, heart.y + y * unit];
-  const line = lineThrough([
+  return lineThrough([
     // Between the two who wait on that side of it: see `createPlayer`.
     by(-7, -22),
     by(-30, -24),
@@ -87,13 +87,25 @@ export function trunkOf({ width: w, height: h, heart, unit, edge, clear }: Room)
     by(-64, -45),
     [Math.max(edge.x + 60, bend), edge.y + 14],
     [Math.max(edge.x + 40, bend - w * 0.12), edge.y - 1],
-    [edge.x + 24, edge.y - 1],
-    [edge.x + 7, edge.y + 5],
-    [edge.x, edge.y + 22],
-    [edge.x, h * 0.72],
-    [edge.x + 2, h + 8],
-  ]).map(([x, y], i): Point => [x + Math.sin(i * 0.09) * 0.9, y + Math.sin(i * 0.07) * 1.6]);
-  const root = new Growth(w, h).root({ line, wide: [6.4, 3.6], tones: BARK });
+    ...downTheEdge(edge, h),
+  ]);
+}
+export const downTheEdge = ({ x, y }: Spot, h: number): Point[] => [
+  [x + 24, y - 1],
+  [x + 7, y + 5],
+  [x, y + 22],
+  [x, h * 0.72],
+  [x + 2, h + 8],
+];
+/** The big root, whole: it is as large as the window. `tip`: see `Root`. `under`: what it goes over. */
+export function trunkOf(
+  { width, height }: Pick<Room, 'width' | 'height'>,
+  way: readonly Point[],
+  tip = 0,
+  under = new Growth(width, height),
+): Growth {
+  const line = way.map(([x, y], i): Point => [x + Math.sin(i * 0.09) * 0.9, y + Math.sin(i * 0.07) * 1.6]);
+  const root = under.root({ line, wide: [6.4, 3.6], tones: BARK, tip });
   for (const [part, side, long] of SPROUTS) {
     const i = Math.floor(part * (line.length - 1)),
       [x, y] = line[i],
@@ -129,6 +141,8 @@ const NEXT = 0.09;
 /** All that grows around the menu, and around the room. */
 export class MenuRoots {
   private readonly box: HTMLElement;
+  /** The big one. */
+  trunk = (room: Room): Growth => trunkOf(room, rootFromTheHeart(room));
   private flowers: Living[] = [];
   /** When it started to grow: see `growingFor`. */
   private since = 0;
@@ -177,7 +191,7 @@ export class MenuRoots {
       if (!again) shade.classList.add('comes');
       this.box.insertBefore(shade, this.top);
     });
-    draws(() => this.put(trunkOf(room), { x: 0, y: 0 }).turn(true, seconds(1.1), wait(0.1)));
+    draws(() => this.put(this.trunk(room), { x: 0, y: 0 }).turn(true, seconds(1.1), wait(0.1)));
     room.buds.forEach((bud, i) =>
       draws(() => {
         const { growth, at } = vineOf(room.edge, bud, i);
@@ -207,10 +221,12 @@ export class MenuRoots {
     return true;
   }
 
-  /** The flowers of those are open, and the rest are buds. None opens before its stalk is there. */
-  open(which: (i: number) => boolean): void {
-    // Its stalk has to get there first.
-    this.flowers.forEach((one, i) => one.turn(which(i), 0.22, this.left(1.2 + i * NEXT)));
+  /**
+   * The flowers of those are open, and the rest are buds. None opens before its stalk is there. `each`: seconds from one
+   * to the next, at least.
+   */
+  open(which: (i: number) => boolean, each = 0): void {
+    this.flowers.forEach((one, i) => one.turn(which(i), 0.22, this.left(1.2 + i * Math.max(NEXT, each))));
   }
 
   /** What is left of those seconds since it started to grow. */

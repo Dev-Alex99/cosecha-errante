@@ -6,6 +6,9 @@ import { Bosses } from '../src/render/boss.ts';
 import { createStance } from '../src/render/clips.ts';
 import type { Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
+import { withLateCards } from './late-cards.ts';
+
+withLateCards();
 
 const heard: unknown[] = [];
 vi.mock('../src/sound/audio.ts', () => ({ play: (cue: unknown) => void heard.push(cue) }));

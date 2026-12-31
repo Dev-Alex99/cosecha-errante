@@ -20,7 +20,7 @@ export const walks = (look: Slag): ClipDrawing =>
     { ticks: STEP, loop: true },
   );
 
-/** With nowhere to go: its weight on its fist, and its smoke. How it breathes is in its card (`vigour`). */
+/** With nowhere to go: its weight on its fist, and its smoke. How it breathes is in its card (`vigour`, in ember-later.ts). */
 export const rests = (look: Slag): ClipDrawing =>
   film(
     [0, 1, 2, 3].map((i) => colossus({ ...look, ...at(i), smoke: i / 4, ...beats(look, i) })),

@@ -349,7 +349,10 @@ export function openSession(menu: Menu) {
       view.addBosses(part);
       addSounds('boss', part.made);
     },
-    ember: (part) => addSounds('ember', part.made),
+    ember(part) {
+      part.completeEmber();
+      addSounds('ember', part.made);
+    },
   });
   parts.onGone = menu.onGone;
 

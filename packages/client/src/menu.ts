@@ -22,11 +22,15 @@ const ROW = { x: 60, y: -4, high: 60, wide: 780, words: ['Cosecha Errante'] };
 export interface Page {
   box: HTMLElement;
   /** In the pixels of a window of 1280x720. */
-  name: typeof NAME;
+  name: Room['name'];
   /** How far from the top of the page the root goes to the edge. */
   over: (unit: number) => number;
   hangs: readonly HTMLElement[];
   written: Iterable<Element>;
+  /** How far the shadow goes at least, where the name is long. In the same pixels. */
+  shade?: number;
+  /** Seconds from the flower of one thing to the next one. */
+  each?: number;
 }
 
 /** Pixels of the window for each one of a window of 1280x720. */
@@ -36,7 +40,7 @@ export const topIn = (box: HTMLElement, el: Element): number =>
   el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
 
 /** Where each thing of it is, in the pixels of what grows, whose size it says to style.css. */
-export function measure({ box, name, over, hangs, written }: Page): Room {
+export function measure({ box, name, over, hangs, written, shade = SHADE }: Page): Room {
   const unit = unitOf(),
     // By halves, so that they do not come out uneven.
     px = Math.max(1, Math.round(unit * 4) / 2);
@@ -62,7 +66,7 @@ export function measure({ box, name, over, hangs, written }: Page): Room {
     },
     edge: spot(EDGE * unit, over(unit)),
     clear: exact(farthest - from.left),
-    shade: exact(Math.max(SHADE * unit, (farthest - from.left) / DEEP)),
+    shade: exact(Math.max(shade * unit, (farthest - from.left) / DEEP)),
     buds: hangs.map((one) => {
       const { left, height } = one.getBoundingClientRect();
       return spot(left - from.left - BUD * unit, topIn(box, one) + height * 0.55);
@@ -92,7 +96,8 @@ export function setUpMenu(): () => void {
   for (const type of ['pointerover', 'focusin']) menu.addEventListener(type, choose);
 
   return () => {
-    if (menu.hidden) {
+    // Another page may be over it.
+    if (menu.hidden || menu.classList.contains('away')) {
       if (fitted !== '') roots.leave();
       fitted = '';
       return;

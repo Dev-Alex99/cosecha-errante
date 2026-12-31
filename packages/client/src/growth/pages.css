@@ -1,0 +1,110 @@
+/* The story, the keys, the volumes, the credits and the pause, once they have grown: see pages.ts. */
+/* What is behind the page that is open. It keeps the focus for when it comes back. */
+.away {
+  opacity: 0;
+}
+dialog.page.grown {
+  gap: calc(17 * var(--u));
+  --line: max(18.5rem, 470 * var(--u));
+}
+/* More than what they ask for as windows. */
+#story.grown,
+#keys.grown,
+#volume.grown,
+#credits.grown,
+#pause.grown,
+#pause.grown:has(#pauseMap.show) {
+  width: auto;
+  padding: calc(136 * var(--u)) 1rem 0.4rem calc(118 * var(--u));
+}
+#pause.grown :is(p, .map) {
+  margin: 0;
+}
+dialog.page.grown p,
+dialog.page.grown ul {
+  max-width: var(--line);
+  margin: 0;
+  font-size: max(0.8rem, 24 * var(--u));
+  line-height: 1.2;
+}
+dialog.page.grown form {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: calc(14 * var(--u));
+  width: auto;
+}
+dialog.page.grown button {
+  margin: 0;
+  color: var(--cream);
+  font-size: max(1.05rem, 36 * var(--u));
+  line-height: 1.1;
+}
+dialog.page.grown button:is([autofocus], :hover, :focus-visible) {
+  color: var(--ripe);
+}
+#story.grown p:first-of-type {
+  color: var(--ripe);
+  font-size: max(1rem, 34 * var(--u));
+}
+#keys.grown dl {
+  grid-template-columns: auto;
+  gap: calc(9 * var(--u));
+  color: var(--dry);
+  font-size: max(0.8rem, 24 * var(--u));
+  line-height: 1.15;
+}
+#keys.grown dt {
+  display: flex;
+  gap: 0.25em;
+  min-width: max(7.5rem, 200 * var(--u));
+}
+#keys kbd {
+  min-width: 1.35em;
+  padding: 0 0.35em;
+  border-radius: max(2px, 4 * var(--u));
+  background: var(--dry);
+  box-shadow: 0 max(2px, 3 * var(--u)) 0 var(--bark);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  text-shadow: none;
+}
+#credits.grown ul {
+  gap: calc(12 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--dry);
+}
+#pause.grown form {
+  display: flex;
+}
+/* In two lines where a land is narrower than its name. */
+#pause.grown .map li {
+  top: calc(68 * var(--px));
+  width: calc(76 * var(--px));
+  font-size: max(0.7rem, 19 * var(--u));
+  line-height: 0.95;
+  text-align: center;
+  white-space: normal;
+}
+/* Nothing of the game is left halfway under what is written. */
+#hud:has(~ :is(#pause, #volume).grown) :is(#beast, #mine, #hint, #cards, #banner, #title) {
+  visibility: hidden;
+}
+@media (max-width: 820px) {
+  #hud:has(~ :is(#pause, #volume).grown) #slots {
+    visibility: hidden;
+  }
+}
+#volumes {
+  color: var(--dry);
+}
+#volume.grown label {
+  color: var(--cream);
+  display: grid;
+  grid-template-columns: max(5rem, 130 * var(--u)) max(9rem, 300 * var(--u));
+  align-items: center;
+  font-size: max(0.95rem, 30 * var(--u));
+}

@@ -17,6 +17,7 @@ const PARTS = [
   'first-screen',
   'arriving',
   'room',
+  'pages',
   'choices',
   'village',
   'dawn',

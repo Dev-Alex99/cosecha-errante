@@ -1,11 +1,12 @@
 import type { RosterEntry } from '@ce/shared';
 import type { Assets, ClipName } from './art/atlas.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
-import { adorn, soon } from './growth/living.ts';
-import { MenuRoots } from './growth/menu.ts';
+import { adorn } from './growth/living.ts';
+import type { Room } from './growth/menu.ts';
 import { Seats, type Face } from './growth/seats.ts';
+import { Grown, type Look } from './grown.ts';
 import { linkTo } from './lobby.ts';
-import { measure, topIn } from './menu.ts';
+import { topIn } from './menu.ts';
 import { $, mark } from './page.ts';
 
 /** In the pixels of a window of 1280x720: see `--u`, in style.css. */
@@ -86,19 +87,21 @@ function copies(button: HTMLElement, text: () => string): void {
 /** The room on what grows out of the beast, which is behind it as in the menu. */
 export class RoomPage {
   private readonly box = $('#lobby');
-  private readonly roots = new MenuRoots($('#lobbyRoots'));
+  private readonly grown: Grown;
   private readonly seats: Seats;
   private readonly faces = new Map<number, Face>();
   private readonly assets: Pick<Assets, 'stamps'>;
   private waiting: Waiting | null = null;
-  private fitted = '';
-  private isDrawn = true;
-  /** Whatever moves something of what is written moves what grows around it. */
-  private readonly watch = new ResizeObserver(() => this.fit());
 
   constructor(assets: Pick<Assets, 'stamps'>) {
     this.assets = assets;
     this.seats = new Seats($('#lobbySeats'));
+    this.grown = new Grown(
+      this.box,
+      $('#lobbyRoots'),
+      () => this.look(),
+      (room) => this.sit(room),
+    );
     copies($('#copyLink'), () => linkTo(this.waiting!.code));
     copies($('#copyCode'), () => this.waiting!.code);
     // Its flower opens when the server says so: it can be too late to choose.
@@ -113,64 +116,49 @@ export class RoomPage {
     const news = before ? newsOfRoom(before.roster, waiting.roster) : '';
     // Whoever has just opened it hears the whole of it, and other changes take nothing away.
     if (isNew || news !== '') $('#lobbyNews').textContent = news;
-    this.box.classList.add('grown');
     this.box.classList.toggle('shared', waiting.code !== '');
-    if (isNew) for (const one of [this.box, ...this.box.children]) this.watch.observe(one);
-    this.fit();
+    this.grown.show();
   }
 
   /** The game has started, or it is no room any more: whatever is told there is told in a window. */
   hide(): void {
     if (!this.waiting) return;
     this.waiting = null;
-    this.fitted = '';
-    this.isDrawn = true;
-    this.watch.disconnect();
-    this.roots.leave();
+    this.grown.hide();
     this.seats.leave();
-    this.box.classList.remove('grown', 'carved', 'shared', 'tight');
+    this.box.classList.remove('shared');
   }
 
   private hangs(): HTMLElement[] {
     return [...this.box.querySelectorAll<HTMLElement>(HANGS)].filter((one) => one.checkVisibility());
   }
+  private names(): HTMLElement[] {
+    return [...this.box.querySelectorAll<HTMLElement>('#seats li')];
+  }
 
-  private fit(): void {
-    const { box, waiting } = this;
-    if (!waiting || !this.isDrawn || !box.checkVisibility()) return;
-    // What does not fit is said in less room: what sets off is always on the screen.
-    box.classList.remove('tight');
-    box.classList.toggle('tight', box.scrollHeight > box.clientHeight);
-    const { code, words, roster } = waiting,
+  private look(): Look {
+    const { box } = this,
+      { code, words } = this.waiting!,
       hangs = this.hangs(),
-      names = [...box.querySelectorAll<HTMLElement>('#seats li')];
-    const over = (unit: number): number =>
-      names.length > 0 ? topIn(box, names[0]) - FLOWER * unit : topIn(box, $('#lobbyText')) - OVER * unit;
-    const name = code ? { ...CODE, words: [code] } : { ...WORDS, words: [...words] };
-    const room = measure({ box, name, over, hangs, written: box.querySelectorAll(WRITTEN) });
-    const again = this.fitted !== '',
-      fits = JSON.stringify(room);
-    if (fits !== this.fitted) {
-      this.fitted = fits;
-      box.classList.toggle('carved', this.roots.grow(room, again));
-      if (!again) {
-        // Who is in each seat, and what is chosen, once there is where to put it.
-        this.isDrawn = false;
-        return soon(() => {
-          this.isDrawn = true;
-          this.fit();
-        });
-      }
-    }
-    this.roots.open((i) => hangs[i].id === 'go' || hangs[i].querySelector('input')?.checked === true);
-    const px = Number.parseFloat(box.style.getPropertyValue('--px'));
+      [first] = this.names();
+    return {
+      name: code ? { ...CODE, words: [code] } : { ...WORDS, words },
+      over: (unit) => (first ? topIn(box, first) - FLOWER * unit : topIn(box, $('#lobbyText')) - OVER * unit),
+      hangs,
+      written: box.querySelectorAll(WRITTEN),
+      opens: (i) => hangs[i].id === 'go' || hangs[i].querySelector('input')?.checked === true,
+    };
+  }
+
+  private sit({ edge }: Room): void {
+    const px = Number.parseFloat(this.box.style.getPropertyValue('--px'));
     adorn(() =>
       this.seats.show(
-        names.map((el, i) => {
-          const id = roster.at(i)?.id;
+        this.names().map((el, i) => {
+          const id = this.waiting!.roster.at(i)?.id;
           return {
             // Where it is going to be, also while it moves.
-            at: { x: Math.round((el.offsetLeft + el.offsetWidth / 2) / px), y: Math.round(room.edge.y) },
+            at: { x: Math.round((el.offsetLeft + el.offsetWidth / 2) / px), y: Math.round(edge.y) },
             who: id === undefined ? null : { id, face: this.faceOf(id) },
             name: el,
           };

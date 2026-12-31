@@ -1,4 +1,4 @@
-import { $, mark } from './page.ts';
+import { $, mark, openDialog } from './page.ts';
 import { isKey } from './input.ts';
 
 /** The dialog with the volumes, which arrive with the sound: see volumes.ts. It opens with its key, and the game goes on meanwhile, or from a menu. Returns what opens it. */
@@ -6,8 +6,7 @@ export function setUpVolume(isPlaying: () => boolean): () => void {
   const dialog = $<HTMLDialogElement>('#volume');
   const open = (): void => {
     if (dialog.open) return;
-    dialog.showModal();
-    mark('open', dialog);
+    openDialog(dialog);
   };
   dialog.addEventListener('close', () => mark('close', dialog));
   $('#openVolume').onclick = open;

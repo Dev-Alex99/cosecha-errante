@@ -7,7 +7,7 @@ import type { Later } from './download.ts';
 import { growAll } from './growth/living.ts';
 import { keyName, type Action } from './input.ts';
 import { setUpMenu } from './menu.ts';
-import { $, OUTDATED, mark, turn } from './page.ts';
+import { $, OUTDATED, mark, openDialog, turn } from './page.ts';
 import { MissingArt, View } from './render/view.ts';
 import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
 import { keyTo, savedSeat } from './seat.ts';
@@ -58,13 +58,11 @@ let session: Session | null = null;
 for (const [button, name] of [
   ['#openCredits', '#credits'],
   ['#openKeys', '#keys'],
+  ['#openStory', '#story'],
 ]) {
   const dialog = $<HTMLDialogElement>(name);
   dialog.addEventListener('close', () => mark('close', dialog));
-  $(button).onclick = () => {
-    dialog.showModal();
-    mark('open', dialog);
-  };
+  $(button).onclick = () => openDialog(dialog);
 }
 const openVolume = setUpVolume(() => session?.controls.enabled ?? false);
 

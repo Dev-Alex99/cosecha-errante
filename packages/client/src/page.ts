@@ -12,6 +12,15 @@ export function mark(moment: ScreenMoment, on?: HTMLElement): void {
     on.animate(motion.frames, motion.ms);
 }
 
+/** What grows around a dialog that opens. Null until its code arrives, and then it is a window as long as it is open. */
+let grow: ((dialog: HTMLDialogElement) => void) | null = null;
+export const growDialogs = (how: typeof grow): void => void (grow = how);
+export function openDialog(dialog: HTMLDialogElement): void {
+  dialog.showModal();
+  grow?.(dialog);
+  mark('open', dialog);
+}
+
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
 export const OUTDATED = 'Hay una versión nueva del juego. Recarga la página.';

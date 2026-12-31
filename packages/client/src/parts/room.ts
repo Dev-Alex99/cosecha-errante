@@ -1,5 +1,6 @@
 import style from '../growth/room.css?inline';
 
+export { Grown } from '../grown.ts';
 export { Newcomers } from '../render/newcomers.ts';
 export { RoomPage } from '../room.ts';
 

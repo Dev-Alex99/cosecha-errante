@@ -3,6 +3,7 @@
 Cooperativo de acción y granja para 1 a 4 jugadores, en el navegador. Cultivas sobre el lomo de una bestia gigante; tus cultivos son munición y también su comida, y lo que no cosechas a tiempo despierta y te ataca.
 
 - Diseño: [docs/DISENO.md](docs/DISENO.md)
+- La historia, y cómo se cuenta: [docs/HISTORIA.md](docs/HISTORIA.md)
 - Guía de arte: [docs/ARTE.md](docs/ARTE.md)
 - Guía de sonido: [docs/SONIDO.md](docs/SONIDO.md)
 - Plan de 12 semanas: [docs/PLAN.md](docs/PLAN.md)

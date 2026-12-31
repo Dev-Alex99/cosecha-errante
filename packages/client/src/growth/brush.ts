@@ -61,6 +61,8 @@ export interface Root {
   line: readonly Point[];
   /** Its radius where it starts and where it ends. */
   wide: readonly [number, number];
+  /** Along how many points it gets that wide, from a tip. */
+  tip?: number;
   tones: Tones;
   span?: Span;
 }
@@ -100,10 +102,14 @@ export class Growth {
   }
 
   /** A root, a stalk or the stroke of a letter, from its start. */
-  root({ line, wide, tones, span: [from, to] = WHOLE }: Root): this {
+  root({ line, wide, tones, tip = 0, span: [from, to] = WHOLE }: Root): this {
     const each = (to - from) / line.length;
     const radius = (i: number): number =>
-      Math.max(0.5, wide[0] + ((wide[1] - wide[0]) * i) / line.length + Math.sin(i * 0.37) * 0.22);
+      Math.max(
+        0.5,
+        (wide[0] + ((wide[1] - wide[0]) * i) / line.length + Math.sin(i * 0.37) * 0.22) *
+          (i < tip ? Math.sqrt(i / tip) : 1),
+      );
     const pass = (color: string, more: number, part: number, off: number): void =>
       line.forEach(([x, y], i) => {
         const r = radius(i);

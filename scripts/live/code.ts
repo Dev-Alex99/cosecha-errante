@@ -132,6 +132,7 @@ const it = test.extend<{ road: Road }>({
             letters: !rest['missing'].has('letters'),
             map: !rest['missing'].has('map'),
             outlines: !rest['missing'].has('outlines'),
+            pages: !rest['missing'].has('pages'),
             pass: game.beast.pass,
             play: game.cast,
             queen: !rest['missing'].has('queen'),

@@ -1,4 +1,4 @@
-import { $, mark } from './page.ts';
+import { $, mark, openDialog } from './page.ts';
 import { isKey } from './input.ts';
 
 export interface PauseParts {
@@ -10,6 +10,17 @@ export interface PauseParts {
   leave: () => void;
   /** Something that decides whether the game is stopped has just opened or closed. */
   onChange: () => void;
+}
+
+/** `ifYouGo`: what whoever plays alone leaves behind. Null in a room. */
+export function pauseText(difficulty: string, ifYouGo: string | null, code: string, connected: boolean): string {
+  const at = `Dificultad ${difficulty.toLowerCase()}`;
+  if (ifYouGo !== null) return `${at}.\nLa partida te espera. ${ifYouGo}`;
+  return `Sala ${code} · ${at}.\n${
+    connected
+      ? 'Mientras miras este menú no te mueves y pueden herirte. Si sales, dejas tu sitio libre.'
+      : 'Sin conexión no se puede avisar a la sala: si sales, tu sitio puede tardar en quedar libre.'
+  }`;
 }
 
 /** The menu over a game. Without a mouse it is all within reach: a dialog keeps the focus inside and then gives it back. */
@@ -24,8 +35,7 @@ export function setUpPause({ canOpen, describe, openVolume, leave, onChange }: P
     // Or the browser would do it with this same press.
     e.preventDefault();
     describe();
-    dialog.showModal();
-    mark('open', dialog);
+    openDialog(dialog);
     onChange();
   });
   dialog.addEventListener('close', () => {

@@ -156,6 +156,7 @@ const stops = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<number>
 /**
  * As `stops`, when what draws the biomes arrives in the middle of a game, until the first one is seen. With the real
  * clock, so the frames count too, and in a browser that has drawn none: the card keeps what it has already prepared.
+ * About one in fifty is high because the browser picks up its own memory just then. If both are, it is the game.
  */
 async function joins(): Promise<number> {
   rmSync(join(WORK, 'nuevo'), { recursive: true, force: true, maxRetries: 3 });

@@ -182,7 +182,7 @@ describe.concurrent('the menus of a game', { timeout: 60_000 }, () => {
       expect((await page.evaluate(readMenus)).open).toEqual([]);
     }
     await page.keyboard.press('Escape');
-    for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
     expect(await page.evaluate(readMenus)).toEqual({ open: ['pause'], focus: 'pauseLeave' });
     await page.keyboard.press('Enter');
     await expect.poll(() => manager.rooms.get(code)!.members.size).toBe(1);

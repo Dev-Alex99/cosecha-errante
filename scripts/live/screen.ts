@@ -39,6 +39,13 @@ const it = test.extend<{ live: Live }>({
 /** All the parts of the interface that stay on the screen while playing. */
 const PARTS = ['beast', 'trip', 'alarm', 'mine', 'slots', 'hint', 'cards'];
 
+/** Of those parts, the ones that say something now. */
+const readShown = (ids: string[]): string[] =>
+  ids.filter((id) => {
+    const el = document.querySelector(`#${id}`)!;
+    return el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
+  });
+
 /** Where to put a nest so that it is behind that part: as near to the middle of the shell as the part reaches. */
 const findSpot = (id: string) => {
   const { view } = window.__ce!;
@@ -129,7 +136,9 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       await page.waitForSelector('#lesson.on');
       await settled(page);
       wrong.push(
-        ...(await page.evaluate(findCollisions, ['lesson', ...PARTS])).map((at) => `${width}x${height} ${at}`),
+        ...(await page.evaluate(findCollisions, ['lesson', ...(await page.evaluate(readShown, PARTS))])).map(
+          (at) => `${width}x${height} ${at}`,
+        ),
       );
     }
     expect(wrong).toEqual([]);

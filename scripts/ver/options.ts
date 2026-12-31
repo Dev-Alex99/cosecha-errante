@@ -327,8 +327,7 @@ export function parseOptions(argv: string[]): Options {
     size: readSize(values.tam),
     biome: values.bioma === undefined ? undefined : BIOMES[oneOf(values.bioma, BIOME_NAMES, '--bioma')],
     plain: values['sin-partes'] ?? false,
-    lessons:
-      values.guia === 'toda' ? LESSONS : (values.guia?.split(',') ?? []).map((name) => oneOf(name, LESSONS, '--guia')),
+    lessons: values.guia === 'toda' ? LESSONS : values.guia?.split(',').map((name) => oneOf(name, LESSONS, '--guia')),
   };
 }
 

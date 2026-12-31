@@ -22,19 +22,20 @@ const GLAD = 900;
 /** Seconds that its leaf and its stalk take to come out. */
 const SPROUTS = 0.35;
 
-/** Where it can go, from what it names: to which side, and over it (or higher) or under it. The first ones are better. */
+/** Where it can go, from what it names: to which side, and over it or under it, or farther. The first ones are better. */
 const PLACES = [
   [0, -1],
   [-1, -1],
   [1, -1],
+  [0, 1],
   [0, -2],
+  [0, 2],
   [-1, 0],
   [1, 0],
-  [0, 1],
-  [-1, -2],
-  [1, -2],
   [-1, 1],
   [1, 1],
+  [-1, -2],
+  [1, -2],
   [0, -3],
 ] as const;
 
@@ -216,7 +217,12 @@ export class Label {
   ): number {
     const { width, height } = this;
     at.x = x - width / 2 + side * (width / 2 + up * 0.8);
-    at.y = over === 0 ? y - height / 2 : over > 0 ? y + 0.8 * up : y - up - height * (1 + (-over - 1) * 1.15);
+    at.y =
+      over === 0
+        ? y - height / 2
+        : over > 0
+          ? y + 0.8 * up + height * (over - 1) * 1.15
+          : y - up - height * (1 + (-over - 1) * 1.15);
     // What is out of the screen is pointed at from far enough of the edge for the stalk to be seen.
     const stalk = REACH * this.px * 0.8;
     at.x = clamp(at.x, MARGIN + (toX < 0 ? stalk : 0), innerWidth - width - MARGIN - (toX > innerWidth ? stalk : 0));

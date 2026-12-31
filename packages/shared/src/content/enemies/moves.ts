@@ -169,13 +169,11 @@ export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radi
   }
   if (!trample) return;
   for (const o of w.targets()) {
-    const def = w.defOf(o),
-      { family, radius } = def;
+    const { family, radius } = w.defOf(o);
     if (o === e || (family !== 'parasite' && family !== 'boss')) continue;
     const dx = o.x - e.x,
       dy = o.y - e.y;
-    if (hypot(dx, dy) < trample.radius + radius)
-      w.hurtEnemy(o, trample.damage + ('armour' in def ? def.armour : 0), dx, dy, 120, NO_OWNER);
+    if (hypot(dx, dy) < trample.radius + radius) w.trample(o, trample.damage, dx, dy, 120);
   }
 }
 

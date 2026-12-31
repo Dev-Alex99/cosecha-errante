@@ -1,5 +1,5 @@
 import { PEBBLE, PLAYER } from '../config.ts';
-import { ENEMIES, SHOTS, canBeHit, type EnemyKind } from '../content/index.ts';
+import { ENEMIES, SHOTS, armourOf, canBeHit, type EnemyKind } from '../content/index.ts';
 import { NO_OWNER, type Enemy, type Projectile } from '../entities.ts';
 import { stepFlight } from '../movement.ts';
 import { heightTo } from '../content/defs.ts';
@@ -32,10 +32,10 @@ export function reaches(kind: EnemyKind, dx: number, dy: number, vx: number): bo
  */
 export function goesOn(
   s: Pick<Projectile, 'damage' | 'hits' | 'struck'>,
-  { id, kind }: Pick<Enemy, 'id' | 'kind'>,
+  { id, kind, state }: Pick<Enemy, 'id' | 'kind' | 'state'>,
 ): boolean {
-  const def = ENEMIES[kind];
-  const goes = s.hits > 1 && (!('armour' in def) || s.damage > def.armour);
+  const armour = armourOf(ENEMIES[kind], state);
+  const goes = s.hits > 1 && (armour === 0 || s.damage > armour);
   s.hits--;
   s.struck = id;
   return goes;
@@ -45,7 +45,7 @@ function hurtsBoss(w: World, s: Projectile): boolean {
   for (const e of w.enemies) {
     const def = ENEMIES[e.kind];
     if (def.family !== 'boss' || !canBeHit(e) || !reaches(e.kind, e.x - s.x, e.y - s.y, s.vx)) continue;
-    w.hurtEnemy(e, s.damage + def.armour, s.vx, s.vy, 0, NO_OWNER);
+    w.trample(e, s.damage, s.vx, s.vy, 0);
     return true;
   }
   return false;

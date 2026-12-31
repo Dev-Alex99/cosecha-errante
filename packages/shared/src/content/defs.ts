@@ -82,6 +82,10 @@ export interface EnemyState {
   ticks?: number;
   /** Nothing hits it nor pushes it, as when it is underground. */
   untouchable?: true;
+  /** What it takes from each blow meanwhile, in place of what its file says for all of them. */
+  armour?: number;
+  /** Times what the blow of an awakened plant does to it meanwhile. */
+  frail?: number;
 }
 
 /** How far up or down the nearest part of a body is, if its middle is `dy` away. */
@@ -177,3 +181,7 @@ export interface BiomeDef {
 }
 
 export type EnemyDef = ParasiteDef | AwakenedDef | BossDef | NestDef;
+
+/** What an enemy takes from each blow while it does that. */
+export const armourOf = (def: EnemyDef, state: string): number =>
+  def.states[state].armour ?? ('armour' in def ? def.armour : 0);

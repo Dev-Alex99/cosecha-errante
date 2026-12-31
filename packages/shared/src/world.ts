@@ -18,6 +18,7 @@ import {
   CROPS,
   ENEMIES,
   LOOT,
+  armourOf,
   canBeHit,
   type BiomeId,
   type BoonId,
@@ -357,7 +358,7 @@ export class World {
   hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
     if (!canBeHit(e)) return;
     const def = ENEMIES[e.kind];
-    if ('armour' in def) damage -= def.armour;
+    damage -= armourOf(def, e.state);
     if (damage <= 0) {
       this.emit(Ev.Hit, e.x, e.y, 0, e.kind);
       return;
@@ -373,6 +374,13 @@ export class World {
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
     if (def.family === 'boss') def.struck(e, damage);
     if (e.hp <= 0) this.killEnemy(e);
+  }
+
+  /** The blow of an awakened plant, against which no armour does anything. */
+  trample(e: Enemy, damage: number, dx: number, dy: number, knock: number): void {
+    const def = ENEMIES[e.kind],
+      { frail = 1 } = def.states[e.state];
+    this.hurtEnemy(e, damage * frail + armourOf(def, e.state), dx, dy, knock, NO_OWNER);
   }
 
   killEnemy(e: Enemy): void {

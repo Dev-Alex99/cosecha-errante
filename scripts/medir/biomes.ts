@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { Page } from 'puppeteer-core';
 import type { BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS } from '../../packages/shared/src/scenarios.ts';
 import { openBrowser, type OpenBrowser } from '../ver/browser.ts';
@@ -17,6 +18,8 @@ const WORK = resolve(import.meta.dirname, '../../.verify/medir-biomas');
 const FRAME_MS = 1000 / 60;
 /** For a biome to arrive, and for the beast to walk into it. */
 const PATIENCE = { arrives: 20_000, crosses: 60_000 };
+/** Longer than the one left behind stays: see `LINGERS`, in countries.ts. */
+const LEAVES_MS = 12_000;
 
 /**
  * The desktop uses the same graphics card, and in one of these minutes it also takes a long frame from a game that stands
@@ -83,8 +86,27 @@ async function arrive(session: Session, server: ScenarioServer, to: BiomeId): Pr
   }
 }
 
-/** Every frame from that moment until the last of the biome before is out of the screen: both are drawn at once. */
-const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<Frame[]> =>
+interface Picture {
+  pixelWidth: number;
+  pixelHeight: number;
+}
+/** MB of all the pictures that are in the graphics card. */
+const pictures = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const { texture } = window.__ce!.view.app.renderer as unknown as {
+      texture: { managedTextures: readonly Picture[] };
+    };
+    return (
+      texture.managedTextures.reduce((sum, { pixelWidth, pixelHeight }) => sum + pixelWidth * pixelHeight * 4, 0) /
+      2 ** 20
+    );
+  });
+
+/**
+ * Every frame from that moment until the last of the biome before is out of the screen: both are drawn at once. `kept`: MB
+ * that there are of more once it is gone.
+ */
+const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<{ frames: Frame[]; kept: number }> =>
   visit(opened, from, async ({ session, server, page }) => {
     await page.mouse.down();
     await session.advance(PLAY_MS.before);
@@ -92,6 +114,7 @@ const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<Frame[]
     await page.evaluate(() => window.__meter.start(true));
     await session.advance(FRAME_MS * 2);
     await page.evaluate(() => window.__meter.start(true));
+    const before = await pictures(page);
     await arrive(session, server, to);
     const crosses = (): Promise<boolean> => page.evaluate(() => window.__ce!.view.scenery.crosses);
     await session.advance(FRAME_MS * 4);
@@ -100,7 +123,9 @@ const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<Frame[]
       if (ms > PATIENCE.crosses) throw new Error('el paso no termina');
       await session.advance(500);
     }
-    return page.evaluate(() => window.__meter.stop());
+    const frames = await page.evaluate(() => window.__meter.stop());
+    await session.advance(LEAVES_MS);
+    return { frames, kept: (await pictures(page)) - before };
   });
 
 /**
@@ -171,19 +196,20 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
       );
     for (const [i, [name, from]] of all.entries()) {
       const [next, to] = all[(i + 1) % all.length];
-      const crossings: Frame[][] = [],
+      const crossings: Awaited<ReturnType<typeof cross>>[] = [],
         arrivals: number[] = [];
       for (let time = 0; time < TIMES; time++) {
         crossings.push(await cross(opened, from, to));
         arrivals.push(await stops(opened, from, to));
       }
-      const longest = crossings.map((frames) => Math.max(...frames.map(({ image }) => image)));
+      const longest = crossings.map(({ frames }) => Math.max(...frames.map(({ image }) => image)));
       const note = (each: number[]): string => `cada vez: ${each.map((ms) => ms.toFixed(1)).join(' y ')}`;
       const measures = {
         crossing: { value: Math.min(...longest), note: note(longest) },
         // The worst one: what the game waits for depends on what the graphics card has to do then.
         arrival: { value: Math.max(...arrivals), note: note(arrivals) },
-        draws: { value: Math.max(...crossings.flat().map(({ draws }) => draws)) },
+        draws: { value: Math.max(...crossings.flatMap(({ frames }) => frames.map(({ draws }) => draws))) },
+        kept: { value: Math.max(...crossings.map(({ kept }) => kept)) },
       };
       stages.push({ name: `de ${name} a ${next}`, verdicts: judge(measures, false) });
     }

@@ -136,8 +136,11 @@ describe('an id does not compile', () => {
 
   it.each([
     [
-      'a crop without its file, its awakened plant or its card',
-      broken([CARDS, 'shared/src/content/ids.ts', REGISTRY], [IDS, 'Crop = {', 'Crop = { New: 99,']),
+      'a crop without its file, its awakened plant, its card or what the seedhouse says of it',
+      broken(
+        [CARDS, 'client/src/seed-choice.ts', 'shared/src/content/ids.ts', REGISTRY],
+        [IDS, 'Crop = {', 'Crop = { New: 99,'],
+      ),
     ],
     [
       'a parasite without its file, what it does, its card or its thorns',

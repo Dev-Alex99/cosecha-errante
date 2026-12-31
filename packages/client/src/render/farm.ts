@@ -235,8 +235,9 @@ export class Farm {
       this.fresh[i] = comes && !this.planted[i] && i < plots.length && plots[i].stage === Stage.Growing;
   }
 
-  drawPlots(f: FrameData): void {
-    const { plots, hintPlot } = f,
+  /** `plots`: what is seen in them, which before the beast sets off is what it will carry. */
+  drawPlots(f: FrameData, plots: readonly PlotView[] = f.plots): void {
+    const { hintPlot } = f,
       now = arrived(f) ? f.b : f.a,
       { content } = now;
     const { assets, lights, time, calm } = this.scene;

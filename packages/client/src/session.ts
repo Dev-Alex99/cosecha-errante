@@ -11,7 +11,7 @@ import type { Cards } from './cards.ts';
 import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
 import { Coming } from './coming.ts';
-import { DifficultyChoice, askDifficulty } from './difficulty.ts';
+import { DifficultyChoice, askDifficulty, type Shows } from './difficulty.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
@@ -104,8 +104,9 @@ export function openSession(menu: Menu) {
   let room: InstanceType<Code['room']['RoomPage']> | null = null;
   let hasRoom: (part: Code['room']) => void;
   const roomComes = new Promise<Code['room']>((resolve) => (hasRoom = resolve));
-  /** Who this player goes as, once there is an inn to choose from. */
-  let guests: InstanceType<Code['guests']['GuestChoice']> | null = null;
+  const difficulties = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
+  /** What is chosen in the room. Who to go as and the seeds come later, for whoever has something to choose. */
+  const choosers: Shows[] = [(run) => difficulties.show(run, me, roster, code === '')];
   const opening = new Opening();
   let sunrise = 0; // Of the window with the results, which waits for the sun to come up.
   function showLobby(phase: number, falls = 0): void {
@@ -171,7 +172,7 @@ export function openSession(menu: Menu) {
   let ending: InstanceType<Code['end']['Ending']> | null = null;
   const tellEnd = (): unknown => lobby.open && ending?.tell({ latest: game?.latest ?? null, run: known, roster, me });
   const tellAgain = (): unknown => {
-    showDifficulty();
+    showChoosers();
     return game?.latest?.phase === Phase.Lobby ? showLobby(Phase.Lobby) : tellEnd();
   };
 
@@ -226,13 +227,7 @@ export function openSession(menu: Menu) {
     hud.agree(council, choosing?.tellRoad(crossroads, next === 'road') ?? null, next);
   }
 
-  const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
-  /** Who chooses comes with the run, and their name, with the list of players. */
-  function showDifficulty(): void {
-    if (!known) return;
-    choice.show(known, me, roster, code === '');
-    guests?.show(known, me, roster, game?.latest?.phase !== Phase.Playing);
-  }
+  const showChoosers = (): void => choosers.forEach((show) => known && show(known, me, roster));
 
   function connect(link: Link, open: () => void, returning = false): void {
     // Only when starting something else while still trying to return to a seat.
@@ -402,6 +397,10 @@ export function openSession(menu: Menu) {
     },
     // What brings the parts does not wait here for the room, or it would never ask again for one that failed.
     pages: ({ growPages }) => void roomComes.then(({ Grown }) => growDialogs(growPages(Grown))),
+    seeds({ openSeeds }) {
+      choosers.push(openSeeds(view, hud.icons, (seeds) => current?.send({ t: 'seeds', seeds })));
+      showChoosers();
+    },
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
     end: withSounds('end', ({ Ending }) => {
       ending = new Ending(lobby, view, hud);
@@ -419,7 +418,8 @@ export function openSession(menu: Menu) {
     twilight: (part) => view.addTwilight(part),
     guests(part) {
       view.addGuests(part);
-      guests = new part.GuestChoice(view.assets, (guest) => current?.send({ t: 'guest', guest }));
+      const guests = new part.GuestChoice(view.assets, (guest) => current?.send({ t: 'guest', guest }));
+      choosers.push((run) => guests.show(run, me, roster, game?.latest?.phase !== Phase.Playing));
       tellAgain();
     },
     pass(part) {

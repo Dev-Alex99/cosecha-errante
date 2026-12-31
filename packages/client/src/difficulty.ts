@@ -14,6 +14,19 @@ export function askDifficulty(link: Link): void {
     link.send({ t: 'difficulty', difficulty: Difficulty.Hard });
 }
 
+/** Who chooses comes with the run, and their name, with the list of players. */
+export type Shows = (run: RunState, me: number, roster: readonly RosterEntry[]) => void;
+
+/** Whoever opened the room chooses for all, unless it is that of a journey under way. */
+export const chooses = (
+  { resumes, leader }: RunState,
+  me: number,
+  roster: readonly RosterEntry[],
+): { mine: boolean; name: string } => ({
+  mine: leader === me && !resumes,
+  name: roster.find(({ id }) => id === leader)?.name ?? 'otro jugador',
+});
+
 /** The difficulties in the window of the room, for whoever can change it and for whoever can only look. */
 export class DifficultyChoice {
   private readonly radios: HTMLInputElement[] = [];
@@ -40,10 +53,10 @@ export class DifficultyChoice {
     }
   }
 
-  /** Whoever opened the room chooses, unless it is that of a journey under way. `alone`: there is nobody else to tell apart. */
-  show({ difficulty, resumes, leader }: RunState, me: number, roster: readonly RosterEntry[], alone: boolean): void {
-    const mine = leader === me && !resumes,
-      name = roster.find(({ id }) => id === leader)?.name ?? 'otro jugador';
+  /** `alone`: there is nobody else to tell apart. */
+  show(run: RunState, me: number, roster: readonly RosterEntry[], alone: boolean): void {
+    const { difficulty, resumes } = run,
+      { mine, name } = chooses(run, me, roster);
     const who = resumes ? 'la de este viaje' : alone ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
     this.chosen = difficulty;
     this.mark();

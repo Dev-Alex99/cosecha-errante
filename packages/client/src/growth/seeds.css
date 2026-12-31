@@ -1,0 +1,118 @@
+/* The seeds, for whoever has something to choose, in the room and in a window. They arrive with their part of the code: see parts/seeds.ts. */
+#seeds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem 0.6rem;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+#seeds[hidden] {
+  display: none;
+}
+#seeds legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  color: var(--dim);
+  text-align: left;
+}
+#seeds label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  line-height: 1.1;
+  cursor: pointer;
+}
+#seeds:disabled label {
+  cursor: default;
+}
+#seeds input {
+  position: absolute;
+  opacity: 0;
+}
+#seeds canvas {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 0.2rem;
+  padding: 8px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  image-rendering: pixelated;
+}
+#seeds label:has(:focus-visible) canvas {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+#seeds b {
+  font-weight: 400;
+}
+#seeds small {
+  color: var(--dim);
+}
+/* The one that stays at home. */
+#seeds label:has(:checked) canvas {
+  border-color: transparent;
+  filter: grayscale(1) brightness(0.55);
+}
+#seeds label:has(:checked) b {
+  color: var(--dim);
+}
+#seeds p {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: left;
+}
+#lobby.grown #seeds {
+  order: 3;
+  width: calc(440 * var(--u));
+  min-width: min(20rem, 100%);
+  gap: calc(6 * var(--u)) calc(12 * var(--u));
+  margin: calc(16 * var(--u)) 0 0;
+}
+#lobby.grown #seeds :is(legend, small) {
+  color: var(--dry);
+}
+#lobby.grown #seeds legend {
+  font-size: max(0.85rem, 20 * var(--u));
+}
+#lobby.grown #seeds canvas {
+  width: max(40px, 64 * var(--u));
+  height: max(40px, 64 * var(--u));
+  padding: max(4px, 7 * var(--u));
+}
+#lobby.grown #seeds b {
+  font-size: max(0.9rem, 22 * var(--u));
+}
+#lobby.grown #seeds :is(small, p) {
+  font-size: max(0.8rem, 18 * var(--u));
+}
+#lobby.grown #seeds:not(:disabled) label:hover b {
+  color: var(--ripe);
+}
+/* In a low window, one line: what each one does is said by the line below. */
+@media (max-height: 460px) {
+  #lobby.grown #seeds {
+    width: auto;
+    gap: 0.1rem 0.9rem;
+    margin-top: 0.4rem;
+  }
+  #lobby.grown #seeds legend {
+    margin-bottom: 0.1rem;
+  }
+  #lobby.grown #seeds label {
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  #lobby.grown #seeds canvas {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 2px;
+  }
+  #lobby.grown #seeds small {
+    display: none;
+  }
+}

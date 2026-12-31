@@ -41,8 +41,8 @@ const FIRST = 'play';
 /** Those that come with the menu, and those that are there when a game starts. */
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
-/** Those of a journey with the usual crops, and with no workshop. */
-const USUAL = PARTS.filter((name) => !['onion', 'gear', 'crafts'].includes(name)),
+/** Those of a journey with the usual crops, and with no workshop nor seedhouse. */
+const USUAL = PARTS.filter((name) => !['onion', 'seeds', 'gear', 'crafts'].includes(name)),
   /** Through the forest and the volcano: nobody asks there for whoever waits in the ice. */
   WARM = USUAL.filter((name) => name !== 'hunger'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
@@ -123,7 +123,7 @@ const it = test.extend<{ road: Road }>({
           const { view, sound, parts } = window.__ce!;
           const game = view as unknown as View;
           const [, alone, rest] = parts as Later<string>[];
-          const plain = ['cards', 'end', 'letters', 'map', 'outlines', 'pages', 'queen', 'room'];
+          // What shows that each one works, and those of which it is enough that they have come.
           const all = {
             // Whoever makes its sounds must have come too.
             boss: sound?.library.sounds.queenClimb,
@@ -146,8 +146,11 @@ const it = test.extend<{ road: Road }>({
             village: game.beast.village,
             waking: game.cast?.['farm'].waking,
           };
-          const seen = Object.entries(all).flatMap(([name, one]) => (one ? [name] : []));
-          return [...seen, ...plain.filter((name) => !rest['missing'].has(name))].toSorted();
+          const plain = ['cards', 'end', 'letters', 'map', 'outlines', 'pages', 'queen', 'room', 'seeds'];
+          return [
+            ...Object.entries(all).flatMap(([name, one]) => (one ? [name] : [])),
+            ...plain.filter((name) => !rest['missing'].has(name)),
+          ].toSorted();
         }),
       settled: () =>
         live.page.waitForFunction(() => (window.__ce!.parts as Later<string>[]).every((later) => !later['running'])),

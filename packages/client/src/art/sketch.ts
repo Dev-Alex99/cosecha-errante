@@ -88,7 +88,7 @@ export class Sketch {
     if (at < 0 || at >= this.own.length) return;
     this.list = null;
     this.own[at] = placeOf(color);
-    if (color) this.reach(at);
+    this.reach(at);
   }
 
   private reach(at: number): void {

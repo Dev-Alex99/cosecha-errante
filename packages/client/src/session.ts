@@ -317,11 +317,11 @@ export function openSession(menu: Menu) {
   /** What makes the sounds of the game, and the last game that somebody asked for, which may not have started. */
   let sound: ReturnType<Code['sound']['startSound']> | null = null,
     States: Code['sound']['StateSounds'] | null = null,
-    /** The sounds of the bosses, which may arrive before what makes them. */
-    ofBosses: Parameters<Library['add']>[] = [],
+    /** The sounds that come with other parts, which may arrive before what makes them. */
+    ofParts: Parameters<Library['add']>[] = [],
     latest: Game | null = null;
   const addSounds = (...theirs: Parameters<Library['add']>): void => {
-    ofBosses.push(theirs);
+    ofParts.push(theirs);
     sound?.library.add(...theirs);
   };
   /** What each part of the code is for, when it arrives. */
@@ -329,7 +329,7 @@ export function openSession(menu: Menu) {
     sound({ startSound, StateSounds }) {
       sound = startSound();
       sound.library.later.onGone = menu.onGone;
-      for (const theirs of ofBosses) sound.library.add(...theirs);
+      for (const theirs of ofParts) sound.library.add(...theirs);
       States = StateSounds;
       if (latest) latest.states = new StateSounds();
       showVolumes(sound.player);
@@ -344,7 +344,10 @@ export function openSession(menu: Menu) {
     },
     waking: (part) => view.addWaking(part),
     pass: (part) => view.addPass(part),
-    village: (part) => view.addVillage(part),
+    village(part) {
+      view.addVillage(part);
+      addSounds('village', part.made);
+    },
     boss(part) {
       view.addBosses(part);
       addSounds('boss', part.made);

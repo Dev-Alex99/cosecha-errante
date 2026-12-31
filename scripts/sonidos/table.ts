@@ -10,17 +10,21 @@ import { BOON_CARDS, CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../../packages/
 import { BED_OPENS } from '../../packages/client/src/entities/land.ts';
 import { pass } from '../../packages/client/src/entities/pass.ts';
 import { COMINGS, DEED_CARDS, PLAYER_CARDS, UPGRADED } from '../../packages/client/src/entities/player.ts';
+import { BUILDING_CARDS } from '../../packages/client/src/entities/buildings.ts';
+import { BLOW } from '../../packages/client/src/entities/neighbours.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
 import {
   BOONS,
+  BUILDINGS,
   CROPS,
   ENEMIES,
   EnemyKind,
   Ev,
   Shot,
   type BoonId,
+  type BuildingId,
   type CropKind,
 } from '../../packages/shared/src/index.ts';
 
@@ -82,6 +86,9 @@ export function rows(): Row[] {
   for (const [id, { gained }] of Object.entries(BOON_CARDS))
     acts('Caparazón', { [BOONS[Number(id) as BoonId].name]: gained });
   acts('Paso', pass);
+  add('Pueblo', { hammer: BLOW.sound });
+  for (const [id, { raised }] of Object.entries(BUILDING_CARDS))
+    if (raised) add('Pueblo', { [BUILDINGS[Number(id) as BuildingId].name]: raised.sound });
   add('Mejoras', { cradle: CRADLE.sound });
   add('Travesía', { ...JOURNEY_SOUNDS, newLand: NEW_LAND.sound });
   for (const [name, { sound }] of Object.entries(SCREEN_CARDS)) add('Interfaz', { [name]: sound });

@@ -133,11 +133,14 @@ describe('el pueblo que se ve', () => {
     const nothing = { timeline: { ends: [0], loop: false, impact: null, length: 0 }, layers: {}, height: 0 };
     const scene = {
       assets: { sprite: () => Texture.EMPTY, clip: (name: string) => (here ? clips.get(name)! : nothing) },
-      lights: { add() {} },
+      lights: { add() {}, dark: 0 },
+      fx: { puff() {}, jolt() {}, flash() {} },
       layers,
       time: 0,
     } as unknown as Scene;
     const village = new Village(scene, layers.land);
+    /** As whoever has just come in finds it. */
+    const draw = (rebuilt: Rebuilt | null, ahead = 0): void => village.draw(0, rebuilt, ahead, false, true);
     /** Where there is something, across, with the pictures of that clip. */
     const drawn = (clip: string): number[] => {
       const frames = new Set(Object.values(clips.get(clip)!.layers).flatMap((all) => all.map((f) => f?.texture)));
@@ -160,16 +163,16 @@ describe('el pueblo que se ve', () => {
         (s): s is Sprite => s instanceof Sprite && s.visible && boards.includes(s.texture),
       );
     };
-    return { village, drawn, counts, sign, layers };
+    return { village, draw, drawn, counts, sign, layers };
   }
 
   it('un cartel en el borde dice hacia dónde está, solo si se puede ir y no se ve', () => {
-    const { village, sign } = standing();
+    const { village, draw, sign } = standing();
     const from = (left: number, top = -180): Sprite[] => {
       village.point({ left, top, width: 640, height: 360 });
       return sign();
     };
-    village.draw(RUINS, 0);
+    draw(RUINS, 0);
     const [beside] = from(-300);
     // Whole on the screen, and at its right edge.
     expect(beside.x).toBeGreaterThan(290);
@@ -181,18 +184,18 @@ describe('el pueblo que se ve', () => {
     expect([from(-100), from(600)]).toEqual([[], []]);
     expect(from(-300)).toHaveLength(1);
     // On the way there, there is nowhere to go yet. And it leaves with the village.
-    village.draw(RUINS, 60);
+    draw(RUINS, 60);
     expect(from(-300)).toEqual([]);
-    village.draw(RUINS, 0);
+    draw(RUINS, 0);
     expect(from(-300)).toHaveLength(1);
-    village.draw(null, 0);
+    draw(null, 0);
     expect(from(-300)).toEqual([]);
   });
 
   it('sobre la obra dice cuánto falta de cada cosa y qué está ya, hasta que no queda nada que hacer', () => {
-    const { village, counts } = standing();
+    const { draw, counts } = standing();
     const says = (rebuilt: Rebuilt | null, ahead = 0): number[] => {
-      village.draw(rebuilt, ahead);
+      draw(rebuilt, ahead);
       return counts();
     };
     // Corn, chili, pumpkin and the relic. The mark comes after the nine.
@@ -207,9 +210,9 @@ describe('el pueblo que se ve', () => {
   });
 
   it('cada obra está como el grupo la dejó, y su cartel se quita cuando ya se tiene en pie', () => {
-    const { village, drawn } = standing();
+    const { draw, drawn } = standing();
     const looks = (rebuilt: Rebuilt): boolean[] => {
-      village.draw(rebuilt, 0);
+      draw(rebuilt);
       return ['granary.ruin', 'granary.first', 'granary.third', 'sign.granary', 'ruins.inn'].map(
         (clip) => drawn(clip).length > 0,
       );
@@ -220,9 +223,9 @@ describe('el pueblo que se ve', () => {
   });
 
   it('cada cosa que falta tiene su dibujo, una al lado de otra y por encima del tejado, también mientras llega', () => {
-    const { village, layers } = standing();
+    const { draw, layers } = standing();
     for (const ahead of [0, 300]) {
-      village.draw(RUINS, ahead);
+      draw(RUINS, ahead);
       const seen = layers.signs.children.filter((s) => s.visible) as Sprite[];
       const places = seen.map(({ x, y }) => `${x},${y}`);
       // A board and its figure in each place.
@@ -248,8 +251,8 @@ describe('el pueblo que se ve', () => {
   });
 
   it('quien está más abajo tapa a la obra, y ella a quien está detrás', () => {
-    const { village, layers } = standing();
-    village.draw(RUINS, 0);
+    const { draw, layers } = standing();
+    draw(RUINS);
     layers.crowd.sort();
     const ys = layers.bodies.children.filter((s) => s.visible).map((s) => s.y);
     expect(ys.length).toBeGreaterThan(5);
@@ -257,23 +260,23 @@ describe('el pueblo que se ve', () => {
   });
 
   it('viene de lejos mientras la bestia baja, y no está en ningún otro momento', () => {
-    const { village, drawn } = standing();
-    village.draw(RUINS, 0);
+    const { draw, drawn } = standing();
+    draw(RUINS);
     const [there] = drawn('village.hill');
-    village.draw(RUINS, 300);
+    draw(RUINS, 300);
     expect(drawn('village.hill')[0]).toBeCloseTo(there + 300);
     for (const [rebuilt, ahead] of [
       [null, 0],
       [RUINS, 5000],
     ] as const) {
-      village.draw(rebuilt, ahead);
+      draw(rebuilt, ahead);
       expect([...drawn('village.hill'), ...drawn('granary.ruin')]).toEqual([]);
     }
   });
 
   it('sin sus dibujos, que pueden no llegar, no hay nada que ver y el juego sigue', () => {
-    const { village, layers } = standing(false);
-    village.draw(RUINS, 0);
+    const { draw, layers } = standing(false);
+    draw(RUINS);
     const seen = layers.bodies.children.filter((s) => s instanceof Sprite && s.visible && s.texture !== Texture.EMPTY);
     expect(seen).toEqual([]);
   });

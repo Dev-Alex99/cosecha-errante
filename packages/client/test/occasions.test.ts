@@ -39,8 +39,9 @@ describe('qué sonidos hacen falta en cada momento', () => {
     for (const leg of [Leg.Pass, Leg.LastNight]) expect(at({ leg })).toEqual(['menu', 'game', 'end', 'boss', 'day']);
   });
 
-  it('camino del pueblo y en él, ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
-    for (const leg of [Leg.Descent, Leg.Village]) expect(at({ leg })).toEqual(['menu', 'game', 'end', 'day']);
+  it('camino del pueblo y en él, los suyos, y ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
+    for (const leg of [Leg.Descent, Leg.Village])
+      expect(at({ leg })).toEqual(['menu', 'game', 'end', 'village', 'day']);
   });
 
   it('solo los del jefe de ese bioma, y ninguno donde no viene nadie', () => {

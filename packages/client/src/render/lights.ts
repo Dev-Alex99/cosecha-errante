@@ -67,8 +67,8 @@ export class Lights {
     return this.shade.least;
   }
 
-  /** `sky`: the one of that place and that night. */
-  begin(dt: number, night: boolean, sky?: Sky): void {
+  /** `night`: how dark it is going to be, from 0 to 1. `sky`: the one of that place and that night. */
+  begin(dt: number, night: number, sky?: Sky): void {
     this.shade.begin(dt, night, sky);
     this.shown = 0;
     for (const f of this.flashes) {

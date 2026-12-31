@@ -99,6 +99,11 @@ describe('el paso', () => {
     expect(passedBetween(night, goes)).toEqual({ act: pass.opens, news: PASS_NEWS.opens });
     expect(passedBetween(goes, rests)).toEqual({ act: pass.liesDown, news: PASS_NEWS.village });
     expect(passedBetween(rests, see(at(0)))).toBeNull();
+    // It is said at once, and the ground shakes when its weight falls.
+    const both = changesBetween(goes, rests);
+    expect(both.filter(({ news }) => news).map(({ act }) => act.after ?? 0)).toEqual([0]);
+    expect(both.find(({ act }) => act === pass.liesDown)?.news ?? null).toBeNull();
+    expect(pass.liesDown.after).toBeGreaterThan(0);
     const falls = [0, 1, 2].map((stretch) => newsOf(changesBetween(see(at(1, Leg.Pass)), night, { stretch })));
     expect(falls).toEqual([[PASS_NEWS.lastNight[0]], [PASS_NEWS.lastNight[0]], [PASS_NEWS.lastOfAll[0]]]);
   });

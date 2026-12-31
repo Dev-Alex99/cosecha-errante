@@ -194,7 +194,7 @@ export function moodOf({ phase, food, walk, content, leg }: Snapshot, hurries: b
   if (leg === Leg.Descent) return content ? 'content' : 'walk';
   if (leg !== Leg.Road && food > 0) {
     if (food < HUNGRY) return 'hungry';
-    return leg === Leg.LastNight ? 'brace' : leg === Leg.Village ? 'rest' : 'wait';
+    return leg === Leg.LastNight ? 'brace' : leg === Leg.Village ? 'doze' : 'wait';
   }
   if (walk === 0) return 'stop';
   if (hurries) return 'run';

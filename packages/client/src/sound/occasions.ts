@@ -27,6 +27,7 @@ const COMES: Readonly<Record<Occasion, (s: Snapshot, boss: BossKind | null) => b
   // Each boss comes when the last night of its biome falls.
   boss: ({ leg }, boss) => isPass(leg) && boss === Boss.NestQueen,
   ember: ({ leg }, boss) => isPass(leg) && boss === Boss.EmberColossus,
+  village: ({ leg }) => leg === Leg.Descent || leg === Leg.Village,
   day: (s) => !isDark(s) || isLate(s),
   night: (s) => isDark(s) || (s.phase === Phase.Playing && isLate(s)),
 };

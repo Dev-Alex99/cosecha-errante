@@ -1,5 +1,5 @@
 import { Container, type Sprite, type Texture } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BEAST, DAY_TICKS, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -12,11 +12,13 @@ import {
   DUST,
   HAT,
   HEART,
+  LIES,
   SPARKS,
   heart,
   type Mood,
   type Reaction,
 } from '../entities/beast.ts';
+import { GOODBYE } from '../entities/neighbours.ts';
 import { Blooms } from './blooms.ts';
 import { BEAT, RACE, createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -52,6 +54,8 @@ const GLADDENS = 0.5;
 /** Its flowers wait for the game to start, and with the last dawn they all open. */
 const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 
+/** It starts and ends slowly. */
+const smooth = (n: number): number => n * n * (3 - 2 * n);
 const wear = (s: Sprite, texture: Texture): void => {
   if (s.texture !== texture) s.texture = texture;
 };
@@ -76,6 +80,9 @@ export class Beast {
   private readonly heart: Figure;
   private readonly legs: Sprite[];
   private readonly tail: Sprite;
+  private readonly shade: Sprite;
+  /** How much it has lain down, from 0 to 1. */
+  private lies = 0;
   /** What the biome has left on its head. */
   private readonly hat: Sprite;
   private readonly dust: OneShots;
@@ -107,9 +114,8 @@ export class Beast {
     this.scenery = scenery;
     const { assets, layers } = scene;
     layers.land.addChild(this.mountains, this.valley);
-    const shade = addSprite(layers.land, assets.shade);
-    shade.position.set(6, LIP + 10);
-    shade.alpha = 0.4;
+    this.shade = addSprite(layers.land, assets.shade);
+    this.shade.alpha = 0.4;
     this.legs = LEGS.map(() => addSprite(layers.land, assets.leg));
     [this.still] = framesOf(assets, 'beast.walk', 'body');
     this.head = new Figure(layers, assets.sprite('px'), layers.land);
@@ -135,6 +141,11 @@ export class Beast {
   }
   get comes(): number {
     return this.way.comes;
+  }
+
+  /** The part of the day of the village that is over, from 0 to 1. */
+  get evening(): number {
+    return this.way.stops ? 1 - (this.way.stays * TICK_RATE) / DAY_TICKS : 0;
   }
 
   /** They have just opened their eyes in another land, and there is still something to see. */
@@ -173,23 +184,29 @@ export class Beast {
     // While it looks at the sun, what there is beyond the pass waits for it.
     const passes = f && way.rests ? 0 : dt;
     this.scenery.draw(passes, f, taken * STRIDE, unseen, frame, f ? way.left * STRIDE : Infinity);
+    this.lieDown(dt, f?.anew === true);
+    const low = smooth(this.lies);
+    this.shade.position.set(6, LIP + 10 - LIES.shade * low);
     for (let i = 0; i < this.legs.length; i++) {
       // Up to 1 it is in the air, and from there to 2, on the ground.
       const p = (steps + (i === 0 || i === 3 ? 0 : 1)) % 2;
       const ahead = p < 1 ? -Math.cos(p * Math.PI) / 2 : 1.5 - p;
       this.legs[i].position.set(
-        Math.round(LEGS[i][0] + ahead * STRIDE),
-        Math.round(LEGS[i][1] * (ARENA_RY + 26) - Math.max(0, Math.sin(p * Math.PI)) * 5),
+        Math.round(LEGS[i][0] + ahead * STRIDE * (1 - low) - Math.sign(LEGS[i][0]) * LIES.feet.x * low),
+        Math.round(
+          LEGS[i][1] * (ARENA_RY + 26 - LIES.feet.y * low) - Math.max(0, Math.sin(p * Math.PI)) * 5 * (1 - low),
+        ),
       );
     }
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
     this.pass?.draw(dt, now, way.near * STRIDE, f ? way.lit : 0);
-    this.village?.draw(f && way.stops ? f.village : null, way.toVillage * STRIDE);
+    const leaves = way.stops && way.stays < GOODBYE;
+    this.village?.draw(dt, f && way.stops ? f.village : null, way.toVillage * STRIDE, leaves, f?.anew === true);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // Until it has looked at the sun enough: then it goes on.
-      mood = f && way.rests ? 'arrive' : does === 'arrive' ? 'content' : does,
+      mood = f && way.rests ? 'arrive' : does === 'arrive' ? 'content' : does === 'doze' && low < 0.6 ? 'rest' : does,
       runs = mood === 'run',
       content = this.fed.seen(now !== null && blossoms(now), time * TICK_RATE);
     this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));
@@ -203,8 +220,15 @@ export class Beast {
     pose(assets, this.heart, heart.clips[beat], 0, HEART, this.stance);
     this.heart.depth = 4;
     lights.add(0, 0, heart.light, heartbeat(time, runs ? RACE : BEAT));
-    if (this.mood !== 'die') lights.add(EYE.x, EYE.y, BEAST_EYE);
+    if (this.mood !== 'die' && this.mood !== 'doze') lights.add(EYE.x, EYE.y, BEAST_EYE);
     this.lightFire(runs);
+  }
+
+  /** Beside the village, until a bit before it goes on. */
+  private lieDown(dt: number, anew: boolean): void {
+    const { way } = this,
+      rests = way.stops && way.comes > 0.999 && way.stays > LIES.up;
+    this.lies = anew ? Number(rests) : Math.max(0, Math.min(1, this.lies + (rests ? dt : -dt) / LIES.seconds));
   }
 
   /** Of what it breathes after a chilli and of its sparks, only while they are seen: with its mouth full there are none. */
@@ -238,6 +262,12 @@ export class Beast {
     return axis === 'x' ? (still.ax - anchor.x) * still.texture.width : (still.ay - anchor.y) * still.texture.height;
   }
 
+  /** How low its head is because it lies down. Then it goes up and down with what it breathes. */
+  private get drop(): number {
+    const low = smooth(this.lies);
+    return Math.round(low * (LIES.head + Math.sin(this.scene.time * 1.3) * LIES.breath));
+  }
+
   /** What the biome has left on it. */
   private dress(): void {
     const { scenery, tail, hat } = this,
@@ -252,7 +282,7 @@ export class Beast {
     const { timeline, layers } = assets.clip(card.head);
     const frame = timeline.loop ? frameAt(timeline, time * TICK_RATE) : 0;
     show(hat, layers.body?.[frame]);
-    hat.position.set(Math.round(NECK + HAT.x + this.nod('x')), Math.round(HAT.y + this.nod('y')));
+    hat.position.set(Math.round(NECK + HAT.x + this.nod('x')), Math.round(HAT.y + this.drop + this.nod('y')));
   }
 
   private drawCrown(): void {
@@ -263,7 +293,7 @@ export class Beast {
     }
     const art = assets.clip(CROWN.clip),
       frame = frameAt(art.timeline, this.glad * lengthOf(art.timeline));
-    this.crown.draw(art, frame, Math.round(NECK + this.nod('x')), Math.round(this.nod('y')), this.stance);
+    this.crown.draw(art, frame, Math.round(NECK + this.nod('x')), Math.round(this.drop + this.nod('y')), this.stance);
   }
 
   private drawHead(mood: Mood): void {
@@ -278,7 +308,7 @@ export class Beast {
     if (gesture) {
       stance.age = (time - this.reactedAt) * TICK_RATE;
       if (stance.age < lengthOf(assets.clip(gesture.clip).timeline)) {
-        pose(assets, head, gesture, NECK, 0, stance);
+        pose(assets, head, gesture, NECK, this.drop, stance);
         return;
       }
       this.reaction = null;
@@ -289,6 +319,6 @@ export class Beast {
       }
     }
     stance.age = (time - this.since) * TICK_RATE;
-    pose(assets, head, BEAST_CLIPS[mood], NECK, 0, stance);
+    pose(assets, head, BEAST_CLIPS[mood], NECK, this.drop, stance);
   }
 }

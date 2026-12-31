@@ -77,6 +77,11 @@ export class Way {
     return this.stops ? this.down / DOWNHILL.steps : 0;
   }
 
+  /** Seconds until that day ends. */
+  get stays(): number {
+    return this.stops ? DAY_TICKS / TICK_RATE - this.today : 0;
+  }
+
   /** It stands there and looks at the sun. */
   get rests(): boolean {
     return this.light > 0 && this.light <= ONWARD.from;

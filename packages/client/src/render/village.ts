@@ -1,37 +1,64 @@
 import type { Container, Sprite } from 'pixi.js';
 import { BUILDINGS, asked, isCrop, worksOf, type BuildingId, type Village as Rebuilt } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
-import { BUILDING_CARDS, FOUNTAIN_CARD, LAND, WANTS, WAY_SIGN } from '../entities/buildings.ts';
-import { createStance, pose, type Clip } from './clips.ts';
+import { RAMPS, colour } from '../art/palette.ts';
+import {
+  BUILDING_CARDS,
+  DETAILS,
+  LAND,
+  WANTS,
+  WAY_SIGN,
+  type BuildingCard,
+  type Detail,
+} from '../entities/buildings.ts';
+import { RELIC_WEIGHS, WORKS_FOR } from '../entities/raising.ts';
+import { createStance, pose, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Rect } from './framing.ts';
 import { addSprite, crisp, show, type Scene } from './layers.ts';
+import { Neighbours } from './neighbours.ts';
+import { Raising } from './raising.ts';
 import { signPlace } from './signs.ts';
 
 /** Further than this from where it stops, nothing of it is on any screen. */
 const SEEN = 900;
 
-interface Standing {
-  figure: Figure;
-  x: number;
-  y: number;
-  clip: (village: Rebuilt) => Clip | null;
+/** How dark it is when the lamps are lit, and what they take to shine in full. */
+const LIT_FROM = 0.2,
+  KINDLES = 0.15;
+/** Of its green, in a second. */
+const GROWS = 0.25;
+const EARTH = colour(RAMPS.soil[4]);
+
+/** Of the next level of a building, from 0 to 1. */
+export function partOf(village: Rebuilt, id: BuildingId): number {
+  const { level, relic } = worksOf(village, id),
+    next = BUILDINGS[id].levels[level];
+  if (!next) return 0;
+  let all = RELIC_WEIGHS,
+    done = relic ? RELIC_WEIGHS : 0;
+  for (const key in next.needs) {
+    const crop = Number(key);
+    if (!isCrop(crop)) continue;
+    const { needs, has } = asked(village, id, crop);
+    all += needs;
+    done += Math.min(needs, has);
+  }
+  return done / all;
 }
 
 /** What the next level of a building asks for, over it. */
 class Wants {
   private readonly id: BuildingId;
-  private readonly over: Figure;
   private readonly boards: { board: Sprite; count: Sprite }[] = [];
   private readonly scene: Scene;
 
-  /** `over`: the building, already drawn in this frame. */
-  constructor(scene: Scene, id: BuildingId, over: Figure) {
+  constructor(scene: Scene, id: BuildingId) {
     this.scene = scene;
     this.id = id;
-    this.over = over;
   }
 
+  /** `y`: that of its roof. */
   draw(village: Rebuilt | null, x: number, y: number): void {
     const { id } = this;
     for (const { board, count } of this.boards) board.visible = count.visible = false;
@@ -39,9 +66,7 @@ class Wants {
     if (!village || !next) return;
     let all = 1;
     for (const key in next.needs) all += Number(isCrop(Number(key)));
-    // Its drawing starts at its roof.
-    const { body } = this.over;
-    const top = Math.round(y - body.anchor.y * body.height - WANTS.up);
+    const top = Math.round(y - WANTS.up);
     let at = Math.round(x - ((all - 1) * WANTS.apart) / 2),
       i = 0;
     for (const key in next.needs) {
@@ -67,17 +92,94 @@ class Wants {
   }
 }
 
+/** One of the buildings, with its board. */
+class House {
+  /** Levels that are seen: the last one there is comes when its last piece is in its place. */
+  level = 0;
+  private part = 0;
+  /** Seconds since somebody handed something over. */
+  private idle = Infinity;
+  private readonly raising: Raising | null;
+  private readonly figure: Figure;
+  private readonly sign: Figure;
+  private readonly wants: Wants;
+  private readonly scene: Scene;
+  private readonly id: BuildingId;
+  private readonly card: BuildingCard;
+
+  constructor(scene: Scene, id: BuildingId, card: BuildingCard) {
+    this.scene = scene;
+    this.id = id;
+    this.card = card;
+    const nothing = scene.assets.sprite('px');
+    this.raising = card.raised && new Raising(scene, card.stages, card.raised);
+    this.figure = new Figure(scene.layers, nothing);
+    this.sign = new Figure(scene.layers, nothing);
+    this.wants = new Wants(scene, id);
+  }
+
+  /** There is something to do there. */
+  get isBusy(): boolean {
+    return this.idle < WORKS_FOR;
+  }
+
+  hide(): void {
+    this.raising?.hide();
+    this.figure.hide();
+    this.sign.hide();
+    this.wants.draw(null, 0, 0);
+  }
+
+  /** `lit`: how much its light shines, from 0 to 1. True when a level has just been finished. */
+  draw(dt: number, village: Rebuilt, ahead: number, stance: Stance, lit: number, anew: boolean): boolean {
+    const { assets, lights } = this.scene,
+      { stages, sign, light, raised } = this.card,
+      { raising } = this,
+      { level } = worksOf(village, this.id),
+      part = partOf(village, this.id),
+      x = this.card.at.x + ahead,
+      { y } = this.card.at;
+    this.idle = anew ? Infinity : level + part === this.part ? this.idle + dt : 0;
+    this.part = level + part;
+    let isDone = false;
+    if (raising) {
+      isDone = raising.draw(dt, level, part, x, y, stance, anew);
+      this.level = raising.level;
+      if (isDone) raised?.done(this.scene.fx, x, y);
+    } else {
+      pose(assets, this.figure, stages[0], x, y, stance);
+      this.figure.depth = y;
+    }
+    if (this.level > 0) {
+      this.sign.hide();
+      if (light && lit > 0) lights.add(x, y, light, 1, lit);
+    } else {
+      pose(assets, this.sign, sign.clip, sign.at.x + ahead, sign.at.y, stance);
+      this.sign.depth = sign.at.y;
+    }
+    this.wants.draw(raising && !raising.ends ? village : null, x, y - (raising?.top ?? 0));
+    return isDone;
+  }
+}
+
 /** The village where the beast rests. It comes with the land, and it is as the group has left it. */
 export class Village {
   private readonly land: Figure;
-  private readonly all: Standing[];
-  private readonly wants: { of: Wants; x: number; y: number }[] = [];
+  private readonly green: Figure;
+  private readonly houses: readonly House[];
+  private readonly details: readonly { of: Detail; figures: readonly Figure[] }[];
+  private readonly neighbours: Neighbours;
   private readonly stance = createStance();
   private readonly scene: Scene;
   /** Where it is, on the edge of the screen, while it can be reached and is not seen. */
   private readonly sign: Figure;
   private readonly place = { x: 0, y: 0, arrow: 0 };
   private isBeside = false;
+  /** How green it is, and how many levels are seen. */
+  private grown = 0;
+  private levels = 0;
+  /** It was already there in the last frame. */
+  private isSeen = false;
 
   /** In `land`: over the land, and under the beast. */
   constructor(scene: Scene, land: Container) {
@@ -85,51 +187,80 @@ export class Village {
     const { assets, layers } = scene;
     const nothing = assets.sprite('px');
     this.land = new Figure(layers, nothing, land);
+    this.green = new Figure(layers, nothing, land);
     this.sign = new Figure(layers, nothing, layers.signs);
-    this.all = [{ figure: new Figure(layers, nothing), ...FOUNTAIN_CARD.at, clip: () => FOUNTAIN_CARD.clip }];
-    for (const [key, { at, stages, sign }] of Object.entries(BUILDING_CARDS)) {
-      const id = Number(key) as BuildingId;
-      const levelOf = (village: Rebuilt): number => worksOf(village, id).level;
-      const figure = new Figure(layers, nothing);
-      this.wants.push({ of: new Wants(scene, id, figure), ...at });
-      this.all.push(
-        {
-          figure,
-          ...at,
-          clip: (village) => stages[Math.min(levelOf(village), stages.length - 1)],
-        },
-        {
-          figure: new Figure(layers, nothing),
-          ...sign.at,
-          clip: (village) => (levelOf(village) === 0 ? sign.clip : null),
-        },
-      );
-    }
+    this.houses = Object.entries(BUILDING_CARDS).map(([id, card]) => new House(scene, Number(id) as BuildingId, card));
+    this.details = DETAILS.map((of) => ({ of, figures: of.clips.map(() => new Figure(layers, nothing)) }));
+    this.neighbours = new Neighbours(scene);
   }
 
-  /** `ahead`: units of land until the beast is beside it. Null if it is not on its way there. */
-  draw(village: Rebuilt | null, ahead: number): void {
-    const { assets, time } = this.scene,
-      { stance } = this;
+  /** `ahead`: units of land until the beast is beside it. `ends`: it is about to leave. */
+  draw(dt: number, village: Rebuilt | null, ahead: number, ends: boolean, isNew: boolean): void {
+    const { scene, stance } = this;
     this.isBeside = village !== null && Math.abs(ahead) < 1;
     if (!village || ahead > SEEN) {
-      this.land.hide();
-      for (const { figure } of this.all) figure.hide();
-      for (const { of } of this.wants) of.draw(null, 0, 0);
+      if (this.isSeen) this.hide();
       return;
     }
-    stance.time = time;
-    pose(assets, this.land, LAND.clip, LAND.at.x + ahead, LAND.at.y, stance);
-    for (const { figure, x, y, clip } of this.all) {
-      const now = clip(village);
-      if (!now) {
-        figure.hide();
-        continue;
-      }
-      pose(assets, figure, now, x + ahead, y, stance);
-      figure.depth = y;
+    const anew = isNew || !this.isSeen;
+    this.isSeen = true;
+    stance.time = scene.time;
+    const lit = Math.max(0, Math.min(1, (scene.lights.dark - LIT_FROM) / KINDLES));
+    let levels = 0,
+      isBusy = false,
+      isDone = false;
+    for (const house of this.houses) {
+      if (house.draw(dt, village, ahead, stance, lit, anew)) isDone = true;
+      levels += house.level;
+      isBusy ||= house.isBusy;
     }
-    for (const { of, x, y } of this.wants) of.draw(village, x + ahead, y);
+    this.drawLand(dt, levels, ahead, anew);
+    this.drawDetails(levels, ahead, lit, anew);
+    this.levels = levels;
+    if (isDone) this.neighbours.cheer();
+    this.neighbours.draw(dt, levels, ahead, isBusy, ends, anew);
+  }
+
+  private hide(): void {
+    this.isSeen = false;
+    this.land.hide();
+    this.green.hide();
+    for (const house of this.houses) house.hide();
+    for (const { figures } of this.details) for (const figure of figures) figure.hide();
+    this.neighbours.hide();
+  }
+
+  private drawLand(dt: number, levels: number, ahead: number, anew: boolean): void {
+    const { scene, stance } = this,
+      { greens, at } = LAND,
+      goal = greens[Math.min(levels, greens.length - 1)];
+    pose(scene.assets, this.land, LAND.clip, at.x + ahead, at.y, stance);
+    this.grown = anew ? goal : Math.min(goal, this.grown + dt * GROWS);
+    if (this.grown === 0) {
+      this.green.hide();
+      return;
+    }
+    pose(scene.assets, this.green, LAND.green, at.x + ahead, at.y, stance);
+    this.green.alpha = this.grown;
+  }
+
+  private drawDetails(levels: number, ahead: number, lit: number, anew: boolean): void {
+    const { scene, stance } = this;
+    for (const { of, figures } of this.details) {
+      const { from, until, at } = of,
+        isHere = levels >= from && (until === undefined || levels < until);
+      for (let i = 0; i < figures.length; i++) {
+        if (!isHere) {
+          figures[i].hide();
+          continue;
+        }
+        pose(scene.assets, figures[i], (lit > 0 && of.lit) || of.clips[i], at.x + ahead, at.y, stance);
+        figures[i].depth = at.y + (of.over ?? 0) + i * 0.1;
+      }
+      if (!isHere) continue;
+      if (lit > 0 && of.light) scene.lights.add(at.x + ahead, at.y, of.light, 1, lit);
+      if (!anew && this.levels < from) scene.fx.puff(at.x + ahead, at.y - 6, EARTH, 10, 44, -24);
+    }
   }
 
   /** Once the camera is in its place. `window`: what the screen shows. */

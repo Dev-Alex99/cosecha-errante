@@ -1,8 +1,12 @@
 import { BUILDINGS, Building, Crop, FOUNTAIN, HILL, WAY, type BuildingId, type CropKind } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
+import type { Light } from '../render/lights.ts';
+import { GRANARY_RAISED } from './raised.ts';
+import { lantern } from './land.ts';
+import { inWood, type RaisedCard } from './raising.ts';
 
-// What stands at the village. Only `render/village.ts` uses it, and it arrives with it.
+// What stands at the village, and what comes back to it. Only `render/village.ts` uses it, and it arrives with it.
 
 interface Place {
   readonly x: number;
@@ -13,6 +17,10 @@ export interface BuildingCard {
   at: Place;
   /** What is seen of it with each level, from none. With more than there are, the last one. */
   stages: readonly Clip[];
+  /** How it goes from one to the next. Null if nobody can rebuild it yet. */
+  raised: RaisedCard | null;
+  /** From its first level on, once it gets dark. */
+  light: Light | null;
   /** The board that says what it will be, until its first level. */
   sign: { clip: Clip; at: Place };
 }
@@ -23,26 +31,36 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
   [Building.Granary]: {
     at: foot(Building.Granary, 12),
     stages: [play('granary.ruin'), play('granary.first'), play('granary.second'), play('granary.third')],
+    raised: { maps: GRANARY_RAISED, ...inWood },
+    light: { radius: 84, color: 0xffcd80, night: 0.9, halo: 0, up: 6 },
     sign: { clip: play('sign.granary'), at: { x: 530, y: 34 } },
   },
   [Building.Seedhouse]: {
     at: foot(Building.Seedhouse, 14),
     stages: [play('ruins.seedhouse')],
+    raised: null,
+    light: null,
     sign: { clip: play('sign.seedhouse'), at: { x: 582, y: 162 } },
   },
   [Building.Workshop]: {
     at: foot(Building.Workshop, 12),
     stages: [play('ruins.workshop')],
+    raised: null,
+    light: null,
     sign: { clip: play('sign.workshop'), at: { x: 808, y: 26 } },
   },
   [Building.Inn]: {
     at: foot(Building.Inn, 14),
     stages: [play('ruins.inn')],
+    raised: null,
+    light: null,
     sign: { clip: play('sign.inn'), at: { x: 672, y: -32 } },
   },
   [Building.Lookout]: {
     at: { x: 964, y: 6 },
     stages: [play('ruins.lookout')],
+    raised: null,
+    light: null,
     sign: { clip: play('sign.lookout'), at: { x: 934, y: 38 } },
   },
 };
@@ -66,9 +84,55 @@ export const WANTS = {
 /** While it is beyond the right of the screen: towards where its gate is, and how many units it swings that way. */
 export const WAY_SIGN = { clip: play('way.sign'), at: WAY.to, swings: 3 } as const;
 
-/** The land under all of it. */
-export const LAND = { clip: play('village.hill'), at: HILL } as const;
-export const FOUNTAIN_CARD = {
-  clip: play('fountain.dry'),
-  at: { x: (FOUNTAIN.left + FOUNTAIN.right) / 2, y: FOUNTAIN.bottom - 8 },
+/** The land under all of it, and how much of it is green again with each level that is finished. */
+export const LAND = {
+  clip: play('village.hill'),
+  green: play('village.green'),
+  at: HILL,
+  greens: [0, 0.5, 0.8, 1],
 } as const;
+
+/** What else there is, from that level on and until that other one, counting those of all the buildings. */
+export interface Detail {
+  from: number;
+  until?: number;
+  /** One over the other. */
+  clips: readonly Clip[];
+  at: Place;
+  /** Units in front of its place: what hangs over the rest. */
+  over?: number;
+  /** Once it gets dark, and what is seen of it then. */
+  light?: Light;
+  lit?: Clip;
+}
+const fountain: Place = { x: (FOUNTAIN.left + FOUNTAIN.right) / 2, y: FOUNTAIN.bottom - 8 };
+const lamp = (from: number, x: number, y: number): Detail => ({
+  from,
+  clips: [lantern.clips.out],
+  lit: lantern.clips.lit,
+  light: lantern.light,
+  at: { x, y },
+});
+const tree = (from: number, trunk: ClipName, crown: ClipName, x: number, y: number): Detail => ({
+  from,
+  clips: [play(trunk), play(crown)],
+  at: { x, y },
+});
+export const DETAILS: readonly Detail[] = [
+  { from: 0, until: 1, clips: [play('fountain.dry')], at: fountain },
+  { from: 1, clips: [play('fountain.runs')], at: fountain },
+  lamp(1, 518, 40),
+  lamp(1, 668, 30),
+  lamp(1, 776, 34),
+  lamp(2, 672, 106),
+  lamp(2, 760, 116),
+  lamp(3, 906, 30),
+  { from: 2, clips: [play('market.cart')], at: { x: 552, y: 84 } },
+  { from: 3, clips: [play('market.stall')], at: { x: 796, y: 92 } },
+  { from: 3, clips: [play('flags.short')], at: { x: 640, y: -54 }, over: 60 },
+  { from: 3, clips: [play('flags.long')], at: { x: 755, y: -78 }, over: 70 },
+  tree(1, 'forest.stem', 'forest.young', 742, 168),
+  tree(2, 'forest.trunk', 'forest.cherry', 536, -46),
+  tree(3, 'forest.trunk', 'forest.cherry', 806, -88),
+  tree(3, 'forest.trunk', 'forest.cherry', 868, 122),
+];

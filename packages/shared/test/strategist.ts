@@ -40,7 +40,7 @@ import {
 } from './bosses.ts';
 import { isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
-import { canCry, held, soaked } from './onions.ts';
+import { canCry, held, soaked, inReach } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, outOfWay } from './queen.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
@@ -207,7 +207,7 @@ export class Strategist {
             ({ e }) => hurts(e, BOMB.damage),
           ),
         })),
-      ...foes.filter(canCry(w)).map(({ e }) => {
+      ...foes.filter(inReach).map(({ e }) => {
         const hit = foes.filter((f) => isInTears(e, f.e));
         return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) };
       }),
@@ -232,6 +232,13 @@ export class Strategist {
         ),
       },
     ];
+    const boss = this.policy.drowns && w.stock[Crop.Onion] > 0 && foes.filter(canCry(w)).find(({ e }) => isBoss(e));
+    if (boss) {
+      input.crop = Crop.Onion;
+      input.buttons |= Btn.Use;
+      this.aim(me, boss.e, input);
+      return;
+    }
     let best = null;
     for (const option of options) {
       const { crop, damage } = option;
@@ -417,6 +424,7 @@ export class Strategist {
       }
       if (
         stage === Stage.Growing ||
+        (stage === Stage.Dry && !this.policy.waters) ||
         (stage >= Stage.Ripe && !takes(w, p, i, this.policy, { foes: foes.length, piling, lost: doomed !== undefined }))
       )
         continue;

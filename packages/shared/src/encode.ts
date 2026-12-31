@@ -1,6 +1,6 @@
 import { BitWriter } from './bits.ts';
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, Stage } from './config.ts';
-import { CROPS, ENEMIES, type CropKind } from './content/index.ts';
+import { CROPS, ENEMIES, weepsOf, type CropKind } from './content/index.ts';
 import { LAST_REIGN } from './content/enemies/last-queen.ts';
 import { Ev, Leg, NO_OWNER } from './entities.ts';
 import {
@@ -15,6 +15,7 @@ import {
   STAGE,
   STATE,
   UNITS,
+  WEEPS,
   WITH_COMPOST,
 } from './wire.ts';
 import type { World } from './world.ts';
@@ -148,6 +149,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     place(e);
     // Whoever still stands never says 0.
     u8(Math.ceil((e.hp / e.maxHp) * 255));
+    if (ENEMIES[e.kind].family === 'boss') out.put(weepsOf(e), WEEPS);
   });
   listWithIds(w.projectiles, (s) => {
     out.put(s.kind, KIND);
@@ -165,7 +167,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(e.type, KIND);
     place(e, FAR_PLACE);
     u8(e.a);
-    if (e.type === Ev.Hit) out.put(e.target, KIND);
+    if (e.type === Ev.Hit || e.type === Ev.Dull) out.put(e.target, KIND);
   });
   return out.written();
 }

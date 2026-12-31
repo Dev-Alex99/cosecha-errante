@@ -102,9 +102,8 @@ export class Fx {
     }
   }
 
-  number(x: number, y: number, n: number): void {
-    const text = String(n),
-      tint = n >= 25 ? 0xffd34d : 0xffffff;
+  number(x: number, y: number, n: number, tint = n >= 25 ? 0xffd34d : 0xffffff): void {
+    const text = String(n);
     const vx = rnd(-10, 10);
     Array.from(text).forEach((c, i) =>
       this.add(`d${Number(c)}`, x + (i - (text.length - 1) / 2) * 5, y - 14, { vx, vy: -46, g: 90, tint, life: 0.55 }),

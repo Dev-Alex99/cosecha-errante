@@ -9,9 +9,10 @@ import { timelineOf } from './timeline.ts';
 // How an entity looks before its drawings arrive. It has its own part of the code, the first that travels once it can be
 // played: one more boss is one more silhouette, and nobody waits for them.
 
-const OUTLINES = Object.entries<Outline>(written).map(
-  ([entity, one]) => [entity, { ...one, rows: unrolled(one.rows) }] as const,
-);
+export type Outlines = Readonly<Record<string, Outline>>;
+const USUAL = written as Outlines;
+const unpacked = (outlines: Outlines) =>
+  Object.entries(outlines).map(([entity, one]) => [entity, { ...one, rows: unrolled(one.rows) }] as const);
 
 type Shape = Pick<Outline, 'body' | 'rows'>;
 
@@ -71,9 +72,12 @@ export function plainShadow(width: number, height: number): Img {
 const BLOW = timelineOf({ ticks: [1, 1], loop: false, impact: 1 });
 
 /** Whoever has not arrived yet, by the name of each of its clips. `cut` gives a picture as big as it is. */
-export function plainOnes(cut: (entity: string, part: 'body' | 'crouch' | 'ground') => Texture): Map<string, ClipArt> {
+export function plainOnes(
+  cut: (entity: string, part: 'body' | 'crouch' | 'ground') => Texture,
+  which = USUAL,
+): Map<string, ClipArt> {
   return new Map(
-    OUTLINES.flatMap(([entity, one]) => {
+    unpacked(which).flatMap(([entity, one]) => {
       const { body, ground, clips, blows } = one;
       const frame = (part: 'body' | 'crouch' | 'ground', [left, top, width, height]: readonly number[]): Frame => ({
         texture: cut(entity, part),
@@ -95,14 +99,14 @@ export function plainOnes(cut: (entity: string, part: 'body' | 'crouch' | 'groun
   );
 }
 
-/** All of them, painted. */
-export function plainClips(): Map<string, ClipArt> {
+/** Those of everybody, painted, or those that another part has brought. */
+export function plainClips(which = USUAL): Map<string, ClipArt> {
   const images = new Map<string, Img>();
-  for (const [entity, one] of OUTLINES) {
+  for (const [entity, one] of unpacked(which)) {
     const { ground, color } = one;
     images.set(`${entity} body`, plainBody(one, color)).set(`${entity} crouch`, plainBody(crouched(one), color));
     if (ground) images.set(`${entity} ground`, plainShadow(ground[2], ground[3]));
   }
   const textures = onShelves(images);
-  return plainOnes((entity, part) => textures.get(`${entity} ${part}`)!);
+  return plainOnes((entity, part) => textures.get(`${entity} ${part}`)!, which);
 }

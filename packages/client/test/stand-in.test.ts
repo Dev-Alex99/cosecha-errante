@@ -2,18 +2,19 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Boss, ENEMIES, EnemyKind, Ev, Leg, Phase, SHOTS, Shot, type GameEvent, type Snapshot } from '@ce/shared';
 import { clockText } from '../src/alerts.ts';
 import { bossTip } from '../src/facing.ts';
-import type { BossCards } from '../src/entities/card.ts';
+import type { LateCards } from '../src/entities/card.ts';
 import { slam } from '../src/entities/enemies/awakened-pumpkin.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { ENEMY_CARDS, SHOT_CARDS, SLAMS, addCards } from '../src/entities/index.ts';
-import { bossesToCome, shotsToCome } from '../src/entities/stand-in.ts';
+import { bossesToCome, onionToCome, shotsToCome } from '../src/entities/stand-in.ts';
 import * as ember from '../src/parts/ember.ts';
 import * as hunger from '../src/parts/hunger.ts';
+import * as onion from '../src/parts/onion.ts';
 import * as queen from '../src/parts/queen.ts';
 
 const BOSSES = Object.values(Boss);
-/** What the parts of the code bring of each boss: one more boss is one more here. */
-const BROUGHT: readonly BossCards[] = [...queen.cards, ember.cards, hunger.cards];
+/** What the parts of the code bring of each boss, and of the onion: one more boss is one more here. */
+const BROUGHT: readonly LateCards[] = [...queen.cards, ember.cards, hunger.cards, onion.cards];
 const inOrder = (ids: string[]): number[] => ids.map(Number).toSorted((a, b) => a - b);
 
 const night = (kind: EnemyKind, state: string): Snapshot =>
@@ -33,7 +34,7 @@ describe('la ficha de un jefe', () => {
   // Other tests of this process may have brought them already.
   beforeEach(() => {
     before = all.map((cards) => ({ ...cards }));
-    Object.assign(ENEMY_CARDS, bossesToCome);
+    Object.assign(ENEMY_CARDS, bossesToCome, { [EnemyKind.Onion]: onionToCome });
     Object.assign(SHOT_CARDS, shotsToCome);
     for (const by of Object.keys(SLAMS)) Reflect.deleteProperty(SLAMS, by);
   });
@@ -46,7 +47,7 @@ describe('la ficha de un jefe', () => {
 
   it('llega con una parte del código, y con ella la de sus disparos: ninguna se queda sin llegar', () => {
     expect(inOrder(BROUGHT.flatMap(({ enemies }) => Object.keys(enemies)))).toEqual(
-      inOrder([...BOSSES, EnemyKind.Brood].map(String)),
+      inOrder([...BOSSES, EnemyKind.Brood, EnemyKind.Onion].map(String)),
     );
     expect(inOrder(BROUGHT.flatMap(({ shots = {} }) => Object.keys(shots)))).toEqual(inOrder(Object.keys(shotsToCome)));
   });
@@ -73,6 +74,14 @@ describe('la ficha de un jefe', () => {
       const clip = kind === Shot.Rush ? 'rush.mark' : 'lava.pool';
       expect(SHOT_CARDS[kind]).toMatchObject({ flat: true, clip: { clip } });
     }
+  });
+
+  it('lo que avisa una cebolla despierta no espera a su parte: ni hasta dónde llega su golpe ni su charco', () => {
+    const { rings, threatens, alarms } = ENEMY_CARDS[EnemyKind.Onion];
+    expect(SHOT_CARDS[Shot.Sob]).toMatchObject({ flat: true, clip: { clip: 'tears.threat' } });
+    addCards(onion.cards);
+    expect(ENEMY_CARDS[EnemyKind.Onion]).toMatchObject({ rings, threatens, alarms });
+    expect(SHOT_CARDS[Shot.Sob].clip.clip).toBe('tears.threat');
   });
 
   it('y desde entonces hace y dice lo suyo', () => {

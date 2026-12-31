@@ -1,6 +1,6 @@
 import { EnemyKind, type StateOf } from '@ce/shared';
 import { play, toBlow } from '../../render/clips.ts';
-import type { BossCards, EnemyCard, ShotCard } from '../card.ts';
+import type { LateCards, EnemyCard, ShotCard } from '../card.ts';
 import { nest } from './nest.ts';
 import { PAPER, ROSE } from './queen.ts';
 
@@ -32,7 +32,7 @@ const brood: EnemyCard<StateOf<typeof EnemyKind.Brood>> = {
   sounds: { laid: 'broodBeats', open: 'nestBreak' },
 };
 
-export const THE_BROOD: BossCards = { enemies: { [EnemyKind.Brood]: brood } };
+export const THE_BROOD: LateCards = { enemies: { [EnemyKind.Brood]: brood } };
 
 /** Where the charge of the Queen will end. What there is in between is drawn by `render/lane.ts`. */
 export const rush: ShotCard = {

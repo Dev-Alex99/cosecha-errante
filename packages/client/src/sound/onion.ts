@@ -99,6 +99,34 @@ export const OF_ONION = {
       knock(1150, 0.24, 0.02);
     },
   },
+  /** A strong blow that has only found skin: a knock on something with nothing inside, and nothing else. */
+  hollow: {
+    ...COMMON,
+    gain: 0,
+    priority: 3,
+    seconds: 0.26,
+    gap: 60,
+    write({ tone, knock }) {
+      knock(190, 0.5);
+      tone('triangle', 210, 128, 0.2, 0.5);
+      tone('sine', 420, 262, 0.12, 0.2, 0.01);
+    },
+  },
+  /** Somebody huge sniffs and shakes its head: two swings, with drops all around. */
+  onionShake: {
+    ...COMMON,
+    takes: 1,
+    gain: 0,
+    priority: 4,
+    gap: 400,
+    seconds: 0.72,
+    write({ tone, hiss, knock }) {
+      hiss(700, 0.16, 0.4, 2100);
+      [0.18, 0.4].forEach((at) => hiss(1500, 0.16, 0.4, 500, at));
+      tone('sawtooth', 128, 92, 0.34, 0.22, 0.2);
+      [0.24, 0.33, 0.45, 0.52, 0.6].forEach((at, i) => knock(1250 + ((i * 2) % 3) * 380, 0.16, at));
+    },
+  },
   /** It chews, stops, and bawls twice, low and long, as something so big would. The bites go with `beast.eatOnion`. */
   feedOnion: {
     ...COMMON,

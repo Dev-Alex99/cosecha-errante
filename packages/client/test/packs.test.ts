@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ENEMIES, EnemyKind, USUAL_SEEDS, type EnemyView, type Snapshot } from '@ce/shared';
 import type { ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
-import { crouched, plainOnes } from '../src/art/plain.ts';
+import ofOnion from '../src/art/packed/outlines-onion.json' with { type: 'json' };
+import { crouched, plainOnes, type Outlines } from '../src/art/plain.ts';
 import { lengthOf } from '../src/art/timeline.ts';
 import { HURRY, Gone, Later, download } from '../src/download.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
@@ -268,7 +269,7 @@ describe('quien todavía no tiene su dibujo', () => {
     pictures.set(key, known);
     return known;
   };
-  const plain = plainOnes(picture);
+  const plain = new Map([...plainOnes(picture), ...plainOnes(picture, ofOnion as Outlines)]);
   const drawn = packedClips(new TextureSource({ width: 2048, height: 2048 }));
   const [first, ...later] = PACKS.map((name) => new Set(Object.keys(PACKED[name].clips)));
   const namesOf = ({ clip, resting }: Clip): string[] => [clip, resting].filter((name) => name !== undefined);
@@ -331,7 +332,17 @@ describe('quien todavía no tiene su dibujo', () => {
       const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: { add() {} }, time: 0, frame: 0 };
       const enemies = new Enemies(scene as unknown as Scene);
       const seen = (doing: string, age: number): Texture => {
-        const one = { id: 1, kind, x: 40, y: 20, hp: 1, state: doing, age, burning: false } as unknown as EnemyView;
+        const one = {
+          id: 1,
+          kind,
+          x: 40,
+          y: 20,
+          hp: 1,
+          state: doing,
+          age,
+          burning: false,
+          weeps: 0,
+        } as unknown as EnemyView;
         const b = { tick: 2, players: [], shots: new Map(), enemies: new Map([[1, one]]) } as unknown as Snapshot;
         scene.frame++;
         enemies.draw({ a: b, b, t: 1 } as unknown as FrameData);

@@ -3,7 +3,7 @@ import { RAMPS, colour } from '../../art/palette.ts';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import { rnd, type Fx } from '../../render/fx.ts';
 import type { Flash } from '../../render/lights.ts';
-import type { Act, BossCards, EnemyCard, ShotCard } from '../card.ts';
+import type { Act, LateCards, EnemyCard, ShotCard } from '../card.ts';
 import { BURNING, HURT } from './common.ts';
 
 const LAVA = colour(RAMPS.lava[3]),
@@ -196,7 +196,7 @@ const lava: ShotCard = {
   tail: null,
 };
 
-export const THE_RESCOLDO: BossCards = {
+export const THE_RESCOLDO: LateCards = {
   enemies: { [EnemyKind.EmberColossus]: emberColossus },
   shots: { [Shot.Swell]: swell, [Shot.Lava]: lava },
   slams: Object.fromEntries([EMBER_BLOWS.slam, ...EMBER_BLOWS.chain].map((reach) => [reach, emberSlam])),

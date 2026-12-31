@@ -34,6 +34,7 @@ import { noteStretch, type StretchUsage } from './stretch-usage.ts';
 import { watchEmber, type EmberFight } from './ember-usage.ts';
 import { watchHunger, type HungerFight } from './hunger-usage.ts';
 import { watchReturn, type Return } from './return-usage.ts';
+import { watchOnion, type OnionUsage } from './onion-usage.ts';
 import { huntOf, watchQueens, type Hunt } from './queen-usage.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
@@ -106,6 +107,7 @@ export interface Usage {
   /** Null if it did not come. */
   ember: EmberFight | null;
   hunger: HungerFight | null;
+  onion: OnionUsage;
 }
 
 export interface Finale {
@@ -134,7 +136,7 @@ interface Share {
   part: number;
 }
 
-type Seen = Pick<Enemy, 'id' | 'kind' | 'x' | 'y' | 'hp' | 'maxHp' | 'burn'>;
+type Seen = Pick<Enemy, 'id' | 'kind' | 'x' | 'y' | 'hp' | 'maxHp' | 'burn' | 'crying'>;
 type Flying = Pick<Projectile, 'id' | 'kind' | 'owner' | 'x' | 'y' | 'vx' | 'vy' | 'damage' | 'struck'>;
 type Standing = Pick<Player, 'hp' | 'downed' | 'revive'> & { p: Player };
 
@@ -151,6 +153,7 @@ const CROP_OF: Readonly<Record<number, number>> = {
  * depend on how the simulation is built inside.
  */
 export function measure(w: World): Usage {
+  const onion = watchOnion(w);
   const usage: Usage = {
     damage: { sling: 0, crops: CROPS.map(() => 0), plants: 0 },
     harvested: { ripe: 0, restless: 0, ground: 0 },
@@ -189,6 +192,7 @@ export function measure(w: World): Usage {
     back: null,
     ember: null,
     hunger: null,
+    onion: onion.usage,
   };
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
@@ -199,8 +203,8 @@ export function measure(w: World): Usage {
 
   /** The enemies, the last time their life was counted. */
   const known = new Copies<Seen>(
-    ({ id, kind, x, y, hp, maxHp, burn }) => ({ id, kind, x, y, hp, maxHp, burn }),
-    (to, { id, kind, x, y, hp, maxHp, burn }) => {
+    ({ id, kind, x, y, hp, maxHp, burn, crying }) => ({ id, kind, x, y, hp, maxHp, burn, crying }),
+    (to, { id, kind, x, y, hp, maxHp, burn, crying }) => {
       to.id = id;
       to.kind = kind;
       to.x = x;
@@ -208,6 +212,7 @@ export function measure(w: World): Usage {
       to.hp = hp;
       to.maxHp = maxHp;
       to.burn = burn;
+      to.crying = crying;
     },
   );
   /** Credits what each enemy lost since then. One that is no longer there lost all it had. */
@@ -336,7 +341,7 @@ export function measure(w: World): Usage {
   );
   /** Where those that hurt somebody in the tick did it. */
   const landed: Flying[] = [];
-  const sharesOf = ({ x, y, kind, burn }: Seen): Share[] => {
+  const sharesOf = ({ x, y, kind, burn, crying }: Seen): Share[] => {
     const hits = landed.filter((s) => {
       // A little more than the reach of a stone.
       const reach =
@@ -346,7 +351,7 @@ export function measure(w: World): Usage {
     // Several often land in the same tick: each one gets a part according to its strength.
     if (hits.some((s) => s.damage > 0))
       return hits.map((s) => ({ weapon: CROP_OF[s.kind] ?? 'sling', part: s.damage }));
-    return [{ weapon: burn > 0 ? Crop.Chili : 'plants', part: 1 }];
+    return [{ weapon: burn > 0 ? Crop.Chili : crying > 0 ? Crop.Onion : 'plants', part: 1 }];
   };
 
   const hunting = watchQueens(w, usage);
@@ -382,6 +387,7 @@ export function measure(w: World): Usage {
 
     hunting(seen);
     for (const watch of fights) watch();
+    onion.look();
     let bitten = false;
     let downs = 0;
     for (let i = seen; i < w.events.length; i++) {

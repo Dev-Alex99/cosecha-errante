@@ -1,7 +1,8 @@
-import { SOB, type EnemyKind, type StateOf } from '@ce/shared';
+import { EnemyKind, SOB, Shot, type StateOf } from '@ce/shared';
 import type { ClipName } from '../../art/atlas.ts';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
-import type { Act, EnemyCard } from '../card.ts';
+import type { Act, EnemyCard, LateCards } from '../card.ts';
+import { sob, tears } from '../crops/tears.ts';
 import {
   AWAKENED,
   AWAKENED_DEATH,
@@ -39,4 +40,10 @@ export const awakenedOnion: Card = {
 };
 
 /** It bursts out crying: how far it gets, until what stays on the ground is seen. */
-export const cries: Act = { show: (fx) => fx.jolt(3), clip: 'tears.bursts', sound: 'onionSob' };
+const cries: Act = { show: (fx) => fx.jolt(3), clip: 'tears.bursts', sound: 'onionSob' };
+
+export const THE_ONION: LateCards = {
+  enemies: { [EnemyKind.Onion]: awakenedOnion },
+  shots: { [Shot.Tears]: tears, [Shot.Sob]: sob },
+  slams: { [SOB.slam]: cries },
+};

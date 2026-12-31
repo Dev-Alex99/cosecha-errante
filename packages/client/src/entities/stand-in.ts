@@ -1,8 +1,18 @@
-import { Boss, ENEMIES, Shot, type BossKind, type EnemyKind, type StateOf } from '@ce/shared';
+import { Boss, ENEMIES, SOB, Shot, type BossKind, type EnemyKind, type StateOf } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { play } from '../render/clips.ts';
 import type { Act, EnemyCard, ShotCard } from './card.ts';
-import { HURT, PARASITE, PARASITE_DEATH } from './enemies/common.ts';
+import {
+  AWAKENED,
+  AWAKENED_DEATH,
+  AWAKENED_LIGHT,
+  COMMON_SOUNDS,
+  HURT,
+  LOOSE_ALARMS,
+  LOOSE_SOUNDS,
+  PARASITE,
+  PARASITE_DEATH,
+} from './enemies/common.ts';
 import { nest } from './enemies/nest.ts';
 
 // The cards of a boss, its words and its sounds arrive with its own part of the code, and nobody waits for them. Until
@@ -61,6 +71,20 @@ export const broodToCome: EnemyCard<StateOf<typeof EnemyKind.Brood>> = {
   sounds: { laid: 'silent', open: 'nestBreak' },
 };
 
+const crawls = play('awakened-onion.walk');
+/** The same for an onion, which only whoever carries them asks for. What it warns of is known from the start. */
+export const onionToCome: EnemyCard<StateOf<typeof EnemyKind.Onion>> = {
+  clips: { walk: crawls, loose: crawls, gnaw: crawls, warn: crawls, strike: crawls },
+  ...AWAKENED,
+  hurt: HURT,
+  death: AWAKENED_DEATH,
+  rings: { warn: SOB.radius },
+  alarms: LOOSE_ALARMS,
+  light: AWAKENED_LIGHT,
+  sounds: { ...COMMON_SOUNDS, warn: 'silent', ...LOOSE_SOUNDS },
+  threatens: { warn: SOB.radius + 20 },
+};
+
 const NOTHING: Act = { show: null, clip: null, sound: 'silent' };
 /** Something on the ground that hurts whoever stands in it: that is seen from the first moment. */
 const onTheGround = (clip: ClipName): ShotCard => ({
@@ -73,6 +97,8 @@ const onTheGround = (clip: ClipName): ShotCard => ({
   tail: null,
 });
 export const shotsToCome = {
+  [Shot.Tears]: onTheGround('tears.rain'),
+  [Shot.Sob]: onTheGround('tears.threat'),
   [Shot.Swell]: onTheGround('lava.swell'),
   [Shot.Lava]: onTheGround('lava.pool'),
   [Shot.Frost]: onTheGround('frost.whitens'),

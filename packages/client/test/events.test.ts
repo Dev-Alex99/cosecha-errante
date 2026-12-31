@@ -56,6 +56,17 @@ it('la piedra que rebota en un nido se ve y suena distinta de lo que le hace daÃ
   expect(hit(20)).toEqual(['blow.parasite', 'hitPlant']);
 });
 
+it('un golpe que se desperdicia en una capa no se ve ni suena como los demÃ¡s', () => {
+  const at = { x: 0, y: 0, a: 18, target: EnemyKind.Onion };
+  const [whole, dull] = [Ev.Hit, Ev.Dull].map((type) => cardOf({ type, ...at }));
+  expect(soundOf(dull, 18)).toBe('hollow');
+  expect(soundOf(whole, 18)).not.toBe('hollow');
+  const tints: unknown[] = [];
+  const fx = { number: (...[, , , tint]: unknown[]) => tints.push(tint) };
+  for (const { show } of [whole, dull]) show!(fx as never, 0, 0, 18);
+  expect(tints).toEqual([undefined, expect.any(Number)]);
+});
+
 describe('lo que hacen las mejoras de la granja', () => {
   interface Thrown {
     clip: string;

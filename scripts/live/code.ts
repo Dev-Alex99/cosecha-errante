@@ -40,8 +40,8 @@ const FIRST = 'play';
 /** Those that come with the menu, and those that are there when a game starts. */
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
-/** Those of a journey through the forest and the volcano: nobody asks there for whoever waits in the ice. */
-const WARM = PARTS.filter((name) => name !== 'hunger'),
+/** Those of a journey through the forest and the volcano: nobody asks there for whoever waits in the ice, nor for the onion that nobody carries. */
+const WARM = PARTS.filter((name) => name !== 'hunger' && name !== 'onion'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
   VOLCANO = WARM.filter((name) => name !== 'queen' && name !== 'fury');
 const FILE = /^\/assets\/((\w+)-[^/]*\.js)$/;

@@ -17,6 +17,7 @@ import {
   UNDERGROWTH,
 } from './land.ts';
 import type { ClipName, Pack, StartClip } from './packs.ts';
+import type { Outlines, plainClips } from './plain.ts';
 import { canvas, onCanvas, paint, radial, type Img } from './paint.ts';
 import { lengthen, type Written } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
@@ -41,11 +42,15 @@ export interface ClipArt {
   height: number;
 }
 
+type PaintPlain = typeof plainClips;
+
 export interface Assets {
   /** One more pack is here. Returns what the graphics card needs of it. */
   add(pack: Pack): TextureSource;
   /** How whoever has no drawing yet is seen meanwhile, by the name of each of its clips. See plain.ts. */
-  addPlain(plain: ReadonlyMap<string, ClipArt>): void;
+  paintPlain(by: PaintPlain): void;
+  /** Those of what not everybody carries, which may arrive before what paints them. */
+  alsoPlain(which: Outlines): void;
   /** Its drawings are no longer needed. Nothing that is on the screen may be one of them. */
   drop(source: TextureSource): void;
   /** Of a clip, how it starts. Nothing if it has not arrived. */
@@ -253,7 +258,15 @@ export function buildAssets(first: Pack): Assets {
   /** The picture that each clip is cut from. */
   const sheets = new Map<string, ImageBitmap>();
   const clips = new Map<string, ClipArt>();
-  let shapes: ReadonlyMap<string, ClipArt> = new Map();
+  const shapes = new Map<string, ClipArt>();
+  let paintShapes: PaintPlain | null = null,
+    unpainted: Outlines = {};
+  const addPlain = (plain: ReadonlyMap<string, ClipArt>): void => {
+    for (const [name, art] of plain) {
+      shapes.set(name, art);
+      if (!clips.has(name)) clips.set(name, art);
+    }
+  };
   const add = ({ sheet, written }: Pack): TextureSource => {
     const { source: from } = texture(sheet);
     for (const [name, art] of clipsOf(from, written)) {
@@ -280,9 +293,14 @@ export function buildAssets(first: Pack): Assets {
 
   return {
     add,
-    addPlain(plain) {
-      shapes = plain;
-      for (const [name, art] of plain) if (!clips.has(name)) clips.set(name, art);
+    paintPlain(by) {
+      paintShapes = by;
+      addPlain(by());
+      if (Object.keys(unpainted).length > 0) addPlain(by(unpainted));
+    },
+    alsoPlain(which) {
+      if (paintShapes) addPlain(paintShapes(which));
+      else unpainted = { ...unpainted, ...which };
     },
     drop,
     sprite: (n) => textures.get(n) ?? Texture.EMPTY,

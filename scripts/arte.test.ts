@@ -149,7 +149,11 @@ describe('a PNG sheet', () => {
 });
 
 /** Everything that `pnpm arte` leaves. */
-const FILES = [...[...PACKS, ...BIOME_PACKS].flatMap((name) => [`${name}.webp`, `${name}.json`]), 'outlines.json'];
+const FILES = [
+  ...[...PACKS, ...BIOME_PACKS].flatMap((name) => [`${name}.webp`, `${name}.json`]),
+  'outlines.json',
+  'outlines-onion.json',
+];
 const jsonOf = <T>(files: ReadonlyMap<string, Uint8Array>, name: string): T =>
   JSON.parse(Buffer.from(files.get(name)!).toString()) as T;
 

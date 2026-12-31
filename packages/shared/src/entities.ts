@@ -47,6 +47,8 @@ export const Ev = {
   Built: 25,
   /** Right after a meal, for each dry plot that the tears of the beast water. `a`: its crop. */
   Weep: 26,
+  /** Instead of `Hit`, for a blow that a layer has swallowed almost whole. */
+  Dull: 27,
 } as const;
 
 /**

@@ -72,10 +72,11 @@ export function playRun(
   const works = built.filter(([, level]) => level > 0).map(([id, level]) => [id, { level, given: [], relic: false }]);
   host.world.setVillage({ ...RUINS, works: Object.fromEntries(works) });
   for (let i = 0; i < players; i++) host.join();
+  const strategy: Strategy = STRATEGIES[name];
+  if (strategy.seeds) host.world.setSeeds(strategy.seeds);
   host.command(0, { t: 'start' });
   const w = host.world;
   const usage = measure(w);
-  const strategy: Strategy = STRATEGIES[name];
   const bots = playersOf(strategy, seed);
   const connect = connection(strategy);
   const hash = new StateHash();

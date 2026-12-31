@@ -1,5 +1,5 @@
-import { TEARS, TICK_RATE } from '@ce/shared';
-import { play, seen, toBlow } from '../../render/clips.ts';
+import { TEARS, type EnemyDef } from '@ce/shared';
+import { play, seen } from '../../render/clips.ts';
 import type { Act, CropCard, ShotCard } from '../card.ts';
 import { PLANT_SOUNDS, given, plantClips } from './common.ts';
 
@@ -29,30 +29,16 @@ export const thrownOnion: ShotCard = {
   tail: null,
 };
 
-const QUIET: Act = { show: null, clip: null, sound: 'silent' };
-export const tears: ShotCard = {
-  clip: play('tears.rain'),
-  ends: { clip: toBlow('tears.lifts'), ticks: TICK_RATE * 0.8 },
-  flat: true,
-  sheer: 0.62,
-  light: { radius: 64, color: 0xcfeaf2, night: 0.5, halo: 0.05, up: 0 },
-  sound: 'onionCry',
-  spent: QUIET,
-  through: null,
-  tail: null,
-};
-/** What the awakened one cries. Its own blow already sounds. */
-export const sob: ShotCard = {
-  clip: play('tears.threat'),
-  flat: true,
-  light: null,
-  sound: 'silent',
-  spent: QUIET,
-  through: null,
-  tail: null,
-};
-
 /** The rain of the beast on a dry plot. */
 export const weep: Act = { show: null, clip: 'event.water', sound: 'silent' };
-/** On whoever is in the tears, over whatever they do. */
+/** On whoever is in the tears, over whatever they do, and on a boss that still has many. */
 export const WEEPING = 'tears.eyes';
+export const FLOODED = 'tears.flood';
+/** A boss throws off the last ones. Its body also shakes: see render/enemies.ts. */
+export const shrugs: Act = {
+  show: (fx) => fx.jolt(1),
+  clip: 'tears.shaken',
+  sound: 'onionShake',
+};
+/** From the centre of a boss to its eyes. */
+export const eyesOf = (def: EnemyDef): number => (def.tall ?? 0) * 0.6;

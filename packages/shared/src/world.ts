@@ -416,6 +416,7 @@ export class World {
       this.emit(Ev.Hit, e.x, e.y, 0, e.kind);
       return;
     }
+    const whole = damage;
     damage = withinLayer(def, e, damage);
     e.hp -= damage;
     e.hurt = 4;
@@ -425,7 +426,7 @@ export class World {
       e.ky += (dy / d) * knock;
     }
     if (by !== NO_OWNER) e.lastHitBy = by;
-    this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
+    this.emit(damage < whole / 2 ? Ev.Dull : Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
     MINDS[e.kind].struck?.(e, damage, by, this);
     if (e.hp <= 0) this.killEnemy(e);
   }

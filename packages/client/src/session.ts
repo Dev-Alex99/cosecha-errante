@@ -364,9 +364,15 @@ export function openSession(menu: Menu) {
     ofParts.push(theirs);
     sound?.library.add(...theirs);
   };
+  const addLate = (when: Parameters<Library['add']>[0], part: Code['onion' | 'ember' | 'hunger']): void => {
+    if ('outlines' in part) view.assets.alsoPlain(part.outlines);
+    addCards(part.cards);
+    addSounds(when, part.made);
+  };
   /** What each part of the code is for, when it arrives. */
   const parts = codeLater({
-    outlines: ({ plainClips }) => view.assets.addPlain(plainClips()),
+    outlines: ({ plainClips }) => view.assets.paintPlain(plainClips),
+    onion: (part) => addLate('game', part),
     sound({ startSound, StateSounds, showVolumes }) {
       sound = startSound();
       sound.library.later.onGone = menu.onGone;
@@ -431,14 +437,8 @@ export function openSession(menu: Menu) {
       view.addFury(part);
       addSounds('fury', part.made);
     },
-    ember(part) {
-      addCards(part.cards);
-      addSounds('ember', part.made);
-    },
-    hunger(part) {
-      addCards(part.cards);
-      addSounds('hunger', part.made);
-    },
+    ember: (part) => addLate('ember', part),
+    hunger: (part) => addLate('hunger', part),
   });
   parts.onGone = menu.onGone;
   const reserve = new Reserve(menu.onGone);

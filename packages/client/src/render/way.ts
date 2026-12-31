@@ -1,5 +1,5 @@
-import { BEAST, Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
-import { ONWARD } from '../entities/pass.ts';
+import { BEAST, DAY_TICKS, Leg, Phase, STOP, TICK_RATE, isStop, type Snapshot } from '@ce/shared';
+import { DOWNHILL, ONWARD } from '../entities/pass.ts';
 import { arrived, lerp, type FrameData, type Moment } from './moment.ts';
 
 /** Ticks from one step of the beast to the next, at its usual pace. */
@@ -26,30 +26,56 @@ export function stepsAt(m: Moment): number {
   return JOURNEY - (left < BRAKES ? left ** 2 / (2 * BRAKES) + SHORT : left);
 }
 
+/** Seconds of the day of the village that have gone by at that moment, which the snapshots only tell by quarters. */
+const sinceDawn = ({ a, b, t }: Moment): number =>
+  ((a.clock <= b.clock ? lerp(a.clock, b.clock, t) : b.clock) * DAY_TICKS) / TICK_RATE;
+
+/** Seconds that it walks at full pace on its way down, once what it takes to set off and to stop is taken out. */
+const GOES = STOP.arrives / TICK_RATE - ONWARD.from - DOWNHILL.eases;
+/** Steps from a pass down to the village by that second of its day: it sets off little by little, and so it stops. */
+export function downhill(seconds: number): number {
+  const { eases, steps } = DOWNHILL;
+  const left = (at: number): number => Math.max(0, Math.min(eases, at)) ** 2 / (2 * eases) + Math.max(0, at - eases);
+  const at = seconds - ONWARD.from;
+  return (steps * Math.min(GOES, left(at) - left(at - GOES))) / GOES;
+}
+
+/** With more seconds than this between the clock of the screen and that of the game, that of the game is right. */
+const DRIFT = 0.5;
 /** So long that nothing is left to see of what happened then. */
 const LONG_AGO = 1e3;
 
 /**
  * How far the beast is on its way, for whoever looks. When a last night ends it stops to see the sun come up, and then it
- * goes on through the pass. If there is another stretch, the game has not waited for it: it walks a little faster until it
- * is where the game says.
+ * goes on through the pass: down to the village, where it lies until the next day, or beyond, if it was the last one.
  */
 export class Way {
   /** Steps it has taken since this player came in. */
   steps = 0;
   /** Seconds since the sun started to come up at the pass where it was. 0 if it has not. */
   light = 0;
-  /** What it has walked since the last pass. After the last one of all, since the one before. */
+  /** What it has walked since the village, or since the game started. */
   private walked = 0;
-  /** Those of the stretches before this one. */
+  /** From the last pass down to it, so far. */
+  private down = 0;
+  /** What it had walked when it got to the last pass. */
   private before = 0;
-  /** What it still has to walk faster. */
-  private owed = 0;
-  /** What it has gone past the last pass. Nobody counts it but whoever looks. */
+  /** What it has gone past the last pass of all. Nobody counts it but whoever looks. */
   private beyond = 0;
   private through = false;
   private won = false;
-  private leg: Leg = Leg.Road;
+  /** Seconds of the day of the village, at the pace of the screen. */
+  private today = 0;
+  leg: Leg = Leg.Road;
+
+  /** It is the day of the village. */
+  get stops(): boolean {
+    return isStop(this);
+  }
+  /** That day, the part of its way down that it has walked. */
+  get comes(): number {
+    return this.stops ? this.down / DOWNHILL.steps : 0;
+  }
 
   /** It stands there and looks at the sun. */
   get rests(): boolean {
@@ -59,13 +85,17 @@ export class Way {
   get opens(): boolean {
     return this.through && this.light < ONWARD.lasts;
   }
+  /** Steps to the village. Less than 0 once it has left it behind. */
+  get toVillage(): number {
+    return DOWNHILL.steps - this.down - this.walked;
+  }
   /** Steps to the next pass. Less than 0 once it has left it behind. */
   get left(): number {
-    return ARRIVED - this.walked - this.beyond;
+    return ARRIVED - this.walked - this.beyond + (this.through ? DOWNHILL.steps - this.down : 0);
   }
   /** Steps to the pass that is nearer, which may be the one before: less than 0. */
   get near(): number {
-    return this.isPast ? -this.walked : this.left;
+    return this.isPast ? -this.walked - this.down : this.left;
   }
   /** Seconds that the light has been at the pass that is nearer. */
   get lit(): number {
@@ -75,10 +105,12 @@ export class Way {
     return this.through && this.walked < ARRIVED / 2;
   }
 
-  step(f: Moment & Partial<Pick<FrameData, 'anew' | 'stretch'>>, { phase, leg }: Snapshot, seconds: number): void {
-    const all = stepsAt(f);
-    if (f.anew) this.start(f.stretch ?? 0);
-    else if (this.leg === Leg.LastNight && leg === Leg.Road && phase === Phase.Playing && !this.won) this.cross(all);
+  step(f: Moment & Partial<Pick<FrameData, 'anew' | 'stretch'>>, now: Snapshot, seconds: number): void {
+    const { phase, leg } = now,
+      stops = isStop(now);
+    if (f.anew) this.start((f.stretch ?? 0) > 0 || stops);
+    else if (this.leg === Leg.LastNight && leg !== Leg.LastNight && phase === Phase.Playing && !this.won)
+      this.cross(!stops || sinceDawn(f) > 1);
     this.leg = leg;
     const won = phase === Phase.Won;
     if (won !== this.won) this.light = 0;
@@ -90,8 +122,14 @@ export class Way {
       this.beyond = 0;
       if (this.through) this.light += seconds;
     }
-    this.walked = this.follow(all);
-    this.steps = this.before + this.walked + this.beyond;
+    const today = stops ? sinceDawn(f) : 0;
+    this.today += seconds;
+    if (Math.abs(this.today - today) > DRIFT) this.today = today;
+    if (stops) this.down = Math.max(this.down, downhill(this.today));
+    else if (this.through) this.down = DOWNHILL.steps;
+    // At the village its next way has not started, and what the snapshots tell of the last one is over.
+    this.walked = stops ? 0 : stepsAt(f);
+    this.steps = this.before + this.down + this.walked + this.beyond;
   }
 
   /** Part of its usual pace, while it sets off. */
@@ -99,29 +137,17 @@ export class Way {
     return Math.max(0, Math.min(1, (this.light - ONWARD.from) / ONWARD.eases));
   }
 
-  private start(stretch: number): void {
-    this.before = this.beyond = 0;
-    this.through = stretch > 0;
-    this.light = this.through ? LONG_AGO : 0;
+  private start(through: boolean): void {
+    this.before = this.down = this.beyond = 0;
+    this.through = through;
+    this.light = through ? LONG_AGO : 0;
   }
 
-  /** `all`: what it has already walked beyond it. */
-  private cross(all: number): void {
-    this.before += ARRIVED;
-    this.walked = this.owed = 0;
+  /** `unseen`: nobody was looking when it did. */
+  private cross(unseen: boolean): void {
+    this.before += this.down + ARRIVED;
+    this.down = 0;
     this.through = true;
-    // Nobody was looking when it did.
-    this.light = all > 1 ? LONG_AGO : 0;
-  }
-
-  /** Where it is seen when it has walked as much as that. */
-  private follow(all: number): number {
-    if (this.light >= LONG_AGO || !this.through) return all;
-    const gone = Math.max(0, all - this.owed - this.walked);
-    const goes = Math.min(gone + this.owed, gone * this.pace * ONWARD.hurries);
-    this.owed += gone - goes;
-    // The last of it, so that nothing is left to add for ever.
-    if (this.owed < 1e-3) this.owed = 0;
-    return all - this.owed;
+    this.light = unseen ? LONG_AGO : 0;
   }
 }

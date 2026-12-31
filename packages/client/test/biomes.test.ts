@@ -1,10 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
   Biome,
+  DAY_TICKS,
   Difficulty,
   Leg,
   NIGHT_TICKS,
   Phase,
+  RUINS,
+  STOP,
   TICK_RATE,
   runState,
   type BiomeId,
@@ -16,12 +19,13 @@ import { onlyKnownRun } from '../src/known.ts';
 import { heardOf, table } from './table.ts';
 
 const saidOf = (biome: BiomeId, stretch: number): string => heardOf(biomeNews(biome, stretch));
-const sunrise = (day: number): string => `Día ${day}. La bestia sigue en pie: mejora su caparazón con Q`;
-/** Those of the end of a last night and the dawn after it. */
+const sunrise = (day: number): string => `Día ${day}. La bestia sigue en pie`;
+/** Those of the end of a last night, the village and the dawn after it. */
 const crossed = (day: number, last = false): string[] => [
   heardOf(last ? PASS_NEWS.lastOfAll : PASS_NEWS.lastNight),
-  sunrise(day),
   heardOf(PASS_NEWS.opens),
+  heardOf(PASS_NEWS.village),
+  sunrise(day),
 ];
 
 let tab: { hidden: boolean };
@@ -38,6 +42,7 @@ const run = (biome: BiomeId): RunState => ({
   boons: [],
   choice: [],
   luck: false,
+  village: RUINS,
   players: [],
 });
 
@@ -54,15 +59,21 @@ function sailing() {
       t.deliver(1);
     }
   };
-  /** The beast goes over a pass, and beyond it there is that one. `reads`: how many steps go by after it. */
-  const dawn = (biome: BiomeId, reads = (NEXT + 1.6) * TICK_RATE): void => {
+  /** The beast goes over a pass and down to the village. */
+  const goDown = (biome: BiomeId): void => {
     t.host.world.route = biome;
     Object.assign(t.host.world, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 5, enemies: [], food: 60 });
+    deliver(STOP.arrives + 20);
+  };
+  /** And then the day of the village ends, and beyond it there is that one. `reads`: how many steps go by after it. */
+  const dawn = (biome: BiomeId, reads = (NEXT + 1.6) * TICK_RATE): void => {
+    goDown(biome);
+    Object.assign(t.host.world, { clock: DAY_TICKS - 5, choice: [] });
     deliver(reads);
   };
   // Whoever comes in sees at once what there was before.
   deliver(10);
-  return { ...t, deliver, dawn };
+  return { ...t, deliver, goDown, dawn };
 }
 
 it('cada bioma dice su nombre y lo que cambia, y el bosque, que todo es como siempre', () => {
@@ -82,12 +93,26 @@ it('cada bioma dice su nombre y lo que cambia, y el bosque, que todo es como sie
 
 it('al cruzar un paso se dice que se abre, y luego en qué etapa se está y qué cambia', () => {
   const { banners, dawn } = sailing();
-  dawn(Biome.Volcano, 60);
+  dawn(Biome.Volcano, 20);
   expect(banners).toEqual(crossed(2));
   dawn(Biome.Volcano);
   // The first one had no time to say it: only where they are now.
-  const after = banners.slice(3).filter((said) => !said.startsWith('Lo decidió la suerte'));
+  const after = banners.slice(4).filter((said) => !/^(Lo decidió la suerte|¡Bestia contenta)/.test(said));
   expect(after).toEqual([...crossed(3), saidOf(Biome.Volcano, 2)]);
+});
+
+it('en el pueblo no se está en ninguna etapa, tampoco al llegar de otra tierra ni al entrar entonces', () => {
+  const { game, host, banners, deliver, goDown, dawn } = sailing();
+  dawn(Biome.Volcano);
+  banners.length = 0;
+  goDown(Biome.Volcano);
+  deliver(3 * TICK_RATE);
+  expect(banners.filter((said) => said.startsWith('Etapa') || said.includes(': las plantas'))).toEqual([]);
+  banners.length = 0;
+  game.welcome(0, 2);
+  game.updateRun(runState(host.world, 0));
+  deliver(3 * TICK_RATE);
+  expect(banners).toEqual([]);
 });
 
 it('en el mismo sitio de siempre también se dice que es otra etapa', () => {

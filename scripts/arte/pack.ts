@@ -272,8 +272,8 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
     atlases.set(name, atlas);
     files.set(`${name}.webp`, webp).set(`${name}.json`, text(write(atlas, webp)));
   }
-  // Of a biome that has not arrived nothing is seen, so nothing has to be known of it.
-  const known: readonly PackName[] = PACKS.slice(1);
+  // Of a place that has not arrived nothing is seen, so nothing has to be known of it.
+  const known: readonly PackName[] = PACKS.slice(1).filter((name) => name !== 'village');
   const later = Object.entries(outline(clips.filter((clip) => known.includes(clip.pack))));
   const lines = later.map(
     ([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify({ ...one, rows: rolled(one.rows) })}`,

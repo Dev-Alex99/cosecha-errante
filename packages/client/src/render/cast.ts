@@ -38,7 +38,7 @@ export class Cast {
   /** Null until its part of the code arrives: a game starts with nothing built. */
   private works: Works | null = null;
   /** The last that is known of it, for when they arrive. */
-  private shell: ShellStats | null = null;
+  private shell: { shell: ShellStats; start?: ShellStats } | null = null;
   private readonly stage: Stage;
 
   constructor(stage: Stage) {
@@ -53,7 +53,7 @@ export class Cast {
 
   addWorks(works: Works): void {
     this.works = works;
-    if (this.shell) works.build(this.shell, false);
+    if (this.shell) works.build(this.shell.shell, false, this.shell.start);
   }
   addWaking(waking: Waking): void {
     this.farm.surround(waking);
@@ -147,10 +147,13 @@ export class Cast {
     this.enemies.struck(kind, x, y);
   }
 
-  /** What the team has for the shell. `now`: it has just been chosen, and everybody sees how it is built. */
-  raise(shell: ShellStats, now: boolean): void {
-    this.shell = shell;
-    this.works?.build(shell, now);
+  /**
+   * What the team has for the shell. `now`: it has just been chosen, and everybody sees how it is built. `start`: what the
+   * journey started with, if there was something.
+   */
+  raise(shell: ShellStats, now: boolean, start?: ShellStats): void {
+    this.shell = { shell, start };
+    this.works?.build(shell, now, start);
   }
 
   /** Beds that were not there open, from that one on. */

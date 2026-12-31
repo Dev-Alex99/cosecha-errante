@@ -60,7 +60,7 @@ it('lo que lee quien la salva va por encima de quien esté más arriba, él o la
 it('lo construido en el caparazón está cuando llega su parte del código, sin volver a levantarse', () => {
   const { cast } = screen();
   const built: unknown[] = [];
-  const works = { build: (...what: unknown[]) => void built.push(what) } as unknown as Works;
+  const works = { build: (shell: unknown, now: boolean) => void built.push([shell, now]) } as unknown as Works;
   const shell = computeShell([Boon.Well]);
   // It was chosen in front of everybody, but the code was not there yet.
   cast.raise(shell, true);

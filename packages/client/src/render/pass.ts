@@ -71,7 +71,7 @@ export class Pass {
       sprite.visible = near && this.dressed && Math.abs(sprite.x) < SEEN;
     }
     if (this.leg === Leg.Pass && now?.leg === Leg.LastNight) this.rumble();
-    if (this.leg === Leg.LastNight && now?.leg === Leg.Road && light > 0 && light < 1) this.open(ahead);
+    if (this.leg === Leg.LastNight && now?.leg === Leg.Descent && light > 0 && light < 1) this.open(ahead);
     this.light = light;
     this.leg = now?.leg ?? null;
     stance.time = time;

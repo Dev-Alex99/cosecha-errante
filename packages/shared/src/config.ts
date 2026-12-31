@@ -80,7 +80,7 @@ export const STRETCHES = 3;
  * beast lies down beside the village, and people can go there. Nobody makes it longer: it ends at nightfall, or sooner. With
  * everybody ready there are `all` ticks left at most, and with more than half of them, `most`.
  */
-export const STOP = { arrives: sec(8), all: sec(3), most: sec(12) } as const;
+export const STOP = { arrives: sec(10), all: sec(3), most: sec(12) } as const;
 /** From how far of the door of a building something can be handed over. */
 export const DOOR_REACH = 26;
 /**

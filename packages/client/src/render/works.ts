@@ -39,11 +39,14 @@ export class Works {
     return new Figure(this.scene.layers, this.scene.assets.sprite('px'));
   }
 
-  /** `now`: what is new is seen while it is built. Otherwise it was already there for whoever looks. */
-  build(shell: ShellStats, now: boolean): void {
+  /**
+   * `start`: what the journey started with, which nobody has built on the shell. `now`: what is new is seen while it is
+   * built. Otherwise it was already there for whoever looks.
+   */
+  build(shell: ShellStats, now: boolean, start = START): void {
     const since = now ? this.scene.time : -Infinity;
     for (const built of this.all) {
-      const size = built.work.size(shell, START);
+      const size = built.work.size(shell, start);
       if (size > built.size) built.since = since;
       built.size = size;
     }

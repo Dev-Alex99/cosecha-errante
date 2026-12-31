@@ -221,6 +221,7 @@ describe('the atlas', () => {
       ...drawing('awakened'),
       ...drawing('pass'),
       ...drawing('boss', { stays: true }),
+      ...drawing('village', { stays: true }),
       ...drawing('forest', { loop: true }),
     ]);
     expect([...atlases].map(([name, atlas]) => [name, Object.keys(atlas.clips)])).toEqual([
@@ -232,6 +233,7 @@ describe('the atlas', () => {
       ['pass', ['passer.go']],
       ['boss', ['bosser.go']],
       ['ember', []],
+      ['village', ['villageer.go']],
       ['forest', ['forester.go']],
       ['volcano', []],
       ['ice', []],

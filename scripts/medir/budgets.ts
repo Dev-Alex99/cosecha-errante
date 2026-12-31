@@ -81,6 +81,8 @@ export const BUDGETS = {
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
   'part:pass': { label: 'código del paso', unit: 'kB', max: 2, ci: 2 },
+  /** From #164. The buildings of #166 are only cards, which weigh little. */
+  'part:village': { label: 'código del pueblo', unit: 'kB', max: 2, ci: 2 },
   'part:boss': { label: 'código de los jefes', unit: 'kB', max: 3, ci: 3 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },
   /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */

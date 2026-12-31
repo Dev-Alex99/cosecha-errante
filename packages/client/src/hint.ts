@@ -4,6 +4,10 @@ import {
   CROPS,
   MOUTH,
   Phase,
+  RUINS,
+  choreAt,
+  doorAt,
+  type BuildingId,
   type CropKind,
   type Farm,
   type Mover,
@@ -12,8 +16,10 @@ import {
   type PlayerView,
   type ShellStats,
   type Snapshot,
+  type Village,
 } from '@ce/shared';
 import { nestText, plotText } from './alerts.ts';
+import { doorText } from './doors.ts';
 import { keyName } from './input.ts';
 import { mealText } from './meal.ts';
 
@@ -28,18 +34,22 @@ interface Reach {
   /** -1 if there is none. */
   plot: number;
   atMouth: boolean;
+  /** Of the village. Null if there is none. */
+  door: BuildingId | null;
+  village: Village;
   crop: CropKind;
   stats: PlayerStats;
   shell: Pick<ShellStats, 'barn'>;
 }
 
 /** What the interact key does there, or what is happening to them. */
-export function hintText({ s, farm, me, plot, atMouth, crop, stats, shell }: Reach): string {
+export function hintText({ s, farm, me, plot, atMouth, door, village, crop, stats, shell }: Reach): string {
   if (s.phase !== Phase.Playing || !me) return '';
   if (me.downed)
     return s.players.some((p) => p.id !== me.id && !p.absent)
       ? 'Caíste: que un compañero se acerque'
       : 'Caíste: te levantarás en unos segundos';
+  if (door !== null) return doorText(village, door, crop, farm.stock);
   const name = CROPS[crop].name.toLowerCase();
   if (atMouth) {
     if (farm.stock[crop] === 0) return `No queda ${name}`;
@@ -50,10 +60,18 @@ export function hintText({ s, farm, me, plot, atMouth, crop, stats, shell }: Rea
 }
 
 /** Whether a key that has just been pressed can do nothing there. Resting from the last time is not that. */
-export function isDenied({ buttons, crop }: PlayerInput, held: number, { x, y }: Mover, farm: Farm): boolean {
+export function isDenied(
+  { buttons, crop }: PlayerInput,
+  held: number,
+  { x, y }: Mover,
+  farm: Farm,
+  village = RUINS,
+): boolean {
   const pressed = buttons & ~held,
     empty = farm.stock[crop] === 0;
   if (pressed & Btn.Use && empty) return true;
   const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
+  if (pressed & Btn.Interact && doorAt(farm, x, y) !== null)
+    return choreAt(farm, village, x, y, crop as CropKind) === null;
   return (pressed & Btn.Interact) !== 0 && atMouth && (empty || farm.food >= BEAST.foodMax - 1);
 }

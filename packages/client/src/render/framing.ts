@@ -1,4 +1,4 @@
-import { ARENA_RX } from '@ce/shared';
+import { ARENA_RX, HILL, WAY } from '@ce/shared';
 
 /**
  * Enemies, warnings and shots are designed for a screen that shows at least this much of the world, in units. It is a
@@ -11,11 +11,20 @@ const MAX_EXTRA = 1.5;
 /** Beyond the farm there is nothing to see, but for the head of the beast when somebody comes near its mouth. */
 const EDGE = 70,
   HEAD = 150;
-/** Up to which point of the world the screen may show on each side, with the player there. */
-export const lastSeen = (x: number): { left: number; right: number } => ({
-  left: -ARENA_RX - EDGE,
-  right: ARENA_RX + EDGE + (HEAD - EDGE) * Math.max(0, Math.min(1, (x - 150) / 80)),
-});
+/** Beyond the village, there is still the head of whoever carries it. */
+const VILLAGE = HILL.x + HILL.rx + 110;
+const between = (x: number, from: number, to: number): number => Math.max(0, Math.min(1, (x - from) / (to - from)));
+/**
+ * Up to which point of the world the screen may show on each side, with the player there. `atVillage`: the beast lies
+ * beside it, and they can go.
+ */
+export const lastSeen = (x: number, atVillage = false): { left: number; right: number } => {
+  const right = ARENA_RX + EDGE + (HEAD - EDGE) * between(x, 150, 230);
+  return {
+    left: -ARENA_RX - EDGE,
+    right: atVillage ? right + (VILLAGE - right) * between(x, 230, WAY.to.x) : right,
+  };
+};
 
 /** The menu shows the whole beast, as far to the right as it goes: on the left there are the buttons. */
 export const menuScale = (width: number, height: number): number => Math.min(width / 1180, height / 520);

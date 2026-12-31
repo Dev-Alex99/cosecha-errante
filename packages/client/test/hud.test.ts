@@ -451,7 +451,7 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
     fill = document.querySelector<HTMLElement>('#route i')!;
   const seen = (change: object): unknown[] => {
     const noticed = see(() => Object.assign(w, change)).filter((name) => name === 'leg');
-    const goal = ['pass', 'last', 'won'].find((name) => route.classList.contains(name));
+    const goal = ['pass', 'last', 'stop', 'won'].find((name) => route.classList.contains(name));
     return [goal, fill.style.clipPath, noticed.length];
   };
   /** What is still to be walked, in %. */
@@ -462,6 +462,13 @@ it('la barra del viaje enseña en el paso lo que falta para la última noche, y 
   // That night is not the last one: what is left has not started.
   expect(seen({ night: true, clock: NIGHT_TICKS / 2 })).toEqual(['pass', leaves(100), 0]);
   expect(seen({ leg: Leg.LastNight, stretch: 2 })).toEqual(['last', leaves(50), 1]);
+  const stop = { leg: Leg.Village, stretch: 0, night: false };
+  expect(seen({ ...stop, clock: DAY_TICKS / 2 })).toEqual(['stop', leaves(50), 1]);
+  expect(seen({ leg: Leg.LastNight, stretch: 2, night: true, clock: NIGHT_TICKS / 2 })).toEqual([
+    'last',
+    leaves(50),
+    1,
+  ]);
   expect(document.querySelector('#clock')!.textContent).toMatch(/^Última noche · ganas en \d+s$/);
   expect(seen({ phase: Phase.Won, clock: 0 })).toEqual(['won', leaves(0), 1]);
   // Nobody has to feed it any more.

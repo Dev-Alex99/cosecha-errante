@@ -73,12 +73,16 @@ describe('the table of what is missing', () => {
       'Paso arrive',
       'Paso lastNight',
       'Paso opens',
+      'Paso liesDown',
       'Paso sunned',
       'Interfaz close',
       'Interfaz online',
       'Sucesos Night',
       'Sucesos Dawn',
       'Sucesos Assault',
+      'Sucesos Give',
+      'Sucesos Relic',
+      'Sucesos Built',
     ]);
     expect(new Set(all.map(({ who, what }) => `${who} ${what}`)).size).toBe(all.length);
   });

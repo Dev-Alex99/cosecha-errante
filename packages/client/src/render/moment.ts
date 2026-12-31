@@ -3,6 +3,7 @@ import {
   Deed,
   Leg,
   Phase,
+  RUINS,
   helps,
   type BiomeId,
   type CropKind,
@@ -12,6 +13,7 @@ import {
   type PlotView,
   type ShotKind,
   type Snapshot,
+  type Village,
 } from '@ce/shared';
 import { SWALLOWS, type Mood } from '../entities/beast.ts';
 
@@ -69,6 +71,8 @@ export interface FrameData extends Moment {
   ahead: BiomeId | null;
   /** Which part of the journey this is, from 0. */
   stretch: number;
+  /** What the group has rebuilt. */
+  village: Village;
   /**
    * The first frame of another game, or of another connection: it does not follow from the one before. Whoever draws has
    * no other way to know. That the beast is further back on its way does not say so.
@@ -90,6 +94,7 @@ export const createFrame = (moment: Moment, plots: readonly PlotView[], biome: B
   biome,
   ahead: null,
   stretch: 0,
+  village: RUINS,
   anew: true,
 });
 
@@ -186,7 +191,11 @@ export function moodOf({ phase, food, walk, content, leg }: Snapshot, hurries: b
   if (phase === Phase.Lobby) return 'rest';
   if (phase === Phase.Won) return 'arrive';
   if (phase === Phase.Lost) return 'die';
-  if (leg !== Leg.Road && food > 0) return food < HUNGRY ? 'hungry' : leg === Leg.LastNight ? 'brace' : 'wait';
+  if (leg === Leg.Descent) return content ? 'content' : 'walk';
+  if (leg !== Leg.Road && food > 0) {
+    if (food < HUNGRY) return 'hungry';
+    return leg === Leg.LastNight ? 'brace' : leg === Leg.Village ? 'rest' : 'wait';
+  }
   if (walk === 0) return 'stop';
   if (hurries) return 'run';
   if (food < HUNGRY) return 'hungry';

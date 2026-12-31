@@ -15,6 +15,7 @@ const CODE = {
   waking: () => import('./parts/waking.ts'),
   pass: () => import('./parts/pass.ts'),
   boss: () => import('./parts/boss.ts'),
+  village: () => import('./parts/village.ts'),
 };
 export type CodeName = keyof typeof CODE;
 /** What each part gives. */

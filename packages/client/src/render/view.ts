@@ -13,6 +13,7 @@ import type { Outing } from './camera.ts';
 import type * as BossPart from '../parts/boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
+import type * as VillagePart from '../parts/village.ts';
 import type * as WakingPart from '../parts/waking.ts';
 import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
@@ -133,6 +134,9 @@ export class View {
   addPass({ Pass }: typeof PassPart): void {
     this.beast.pass = new Pass(this.scene, this.beast.mountains, this.calm);
   }
+  addVillage({ Village }: typeof VillagePart): void {
+    this.beast.village = new Village(this.scene, this.beast.valley);
+  }
 
   /**
    * Follows the window, the zoom and the monitor it is on. It looks in every frame because not every browser says when
@@ -181,7 +185,8 @@ export class View {
     scene.time += dt;
     scene.frame++;
     this.fit(!f);
-    const away = this.outing?.step(dt, f !== null && this.scenery.crosses, this.seesAFall()) ?? 0;
+    const { stops, comes } = this.beast;
+    const away = this.outing?.step(dt, f !== null && (this.scenery.crosses || stops), this.seesAFall(), comes) ?? 0;
     this.zoom(f ? away : 0);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
@@ -193,9 +198,12 @@ export class View {
     surround(f && this.scenery.ambienceAt(f.x));
     if (this.scenery.begins) {
       // At a pass, it calls when it sets off: see StateSounds.
-      if (!this.scenery.isOpening) play(NEW_LAND.sound);
-      if (!this.calm) this.outing?.start(this.scenery.isOpening);
+      if (!this.scenery.isOpening) {
+        play(NEW_LAND.sound);
+        if (!this.calm) this.outing?.start();
+      }
     }
+    if (this.beast.leaves && !this.calm) this.outing?.start(true);
     this.lanterns.draw();
     this.cast?.draw(f);
     const { x, y } = this.layers.world;
@@ -233,7 +241,7 @@ export class View {
     if (f) {
       tx = f.x + Math.cos(f.aim) * 16;
       ty = f.y + Math.sin(f.aim) * 10;
-      const { left, right } = lastSeen(f.x),
+      const { left, right } = lastSeen(f.x, f.b.leg === Leg.Village),
         my = Math.max(0, ARENA_RY + 48 - h / 2);
       tx = Math.max(Math.min(0, left + w / 2), Math.min(Math.max(0, right - w / 2), tx));
       ty = Math.max(-my, Math.min(my, ty));
@@ -247,7 +255,8 @@ export class View {
         follows = fallen ? 3 : 1.6;
       }
     }
-    const k = 1 - Math.exp(-dt * follows);
+    // While everybody slept, the village was left behind.
+    const k = this.beast.wakes ? 1 : 1 - Math.exp(-dt * follows);
     this.frame.x += (tx - this.frame.x) * k;
     this.frame.y += (ty - this.frame.y) * k;
     fx.shake = Math.max(0, fx.shake - dt * 22);

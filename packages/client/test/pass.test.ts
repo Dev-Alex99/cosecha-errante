@@ -91,10 +91,12 @@ describe('el paso', () => {
 
   it('al amanecer se abre y el viaje sigue; solo en la última etapa aguantar es ganar', () => {
     const night = see({ ...at(1, Leg.LastNight), night: true });
-    expect(passedBetween(night, see(at(0)))).toEqual({ act: pass.opens, news: PASS_NEWS.opens });
-    const falls = [0, 1, 2].map((stretch) =>
-      newsOf(changesBetween(see(at(1, Leg.Pass)), night, { stretch, since: 1 })),
-    );
+    const goes = see(at(0, Leg.Descent)),
+      rests = see(at(0, Leg.Village));
+    expect(passedBetween(night, goes)).toEqual({ act: pass.opens, news: PASS_NEWS.opens });
+    expect(passedBetween(goes, rests)).toEqual({ act: pass.liesDown, news: PASS_NEWS.village });
+    expect(passedBetween(rests, see(at(0)))).toBeNull();
+    const falls = [0, 1, 2].map((stretch) => newsOf(changesBetween(see(at(1, Leg.Pass)), night, { stretch })));
     expect(falls).toEqual([[PASS_NEWS.lastNight[0]], [PASS_NEWS.lastNight[0]], [PASS_NEWS.lastOfAll[0]]]);
   });
 });
@@ -166,12 +168,10 @@ describe('el amanecer con el que se gana', () => {
       changesBetween(see({ ...night, phase }), see({ ...night, phase }, kill)).filter(({ act }) => act === pass.sunned);
     expect(sunned(Phase.Playing)).toEqual([]);
     expect(sunned(Phase.Won)).toMatchObject([{ x: 50, y: 20 }]);
-    // Also when the journey goes on, while the light comes in on the first day of a stretch.
-    const killed = (day: number, clock: number, stretch: number): number =>
-      changesBetween(see({ day, clock }), see({ day, clock }, kill), { stretch, since: 4 }).filter(
-        ({ act }) => act === pass.sunned,
-      ).length;
-    expect([killed(4, 30, 1), killed(4, sec(10), 1), killed(5, 30, 1), killed(4, 30, 0)]).toEqual([1, 0, 0, 0]);
+    // Also when the journey goes on, while the light comes in and the beast goes down to the village.
+    const killed = (leg: Leg, clock: number): number =>
+      changesBetween(see({ leg, clock }), see({ leg, clock }, kill)).filter(({ act }) => act === pass.sunned).length;
+    expect([killed(Leg.Descent, 30), killed(Leg.Descent, sec(10)), killed(Leg.Road, 30)]).toEqual([1, 0, 0]);
     // Only them: whatever else happens at that time is not the light.
     const slam = (w: World): void => void w.events.push({ type: Ev.Slam, x: 50, y: 20, a: 0, target: 0 });
     const won = { ...night, phase: Phase.Won };

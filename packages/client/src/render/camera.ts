@@ -1,3 +1,4 @@
+import { ARENA_RX, HILL } from '@ce/shared';
 import { gameScale } from './framing.ts';
 
 /** What it shows from far: the whole beast, with its head, its tail and some land around. */
@@ -6,8 +7,10 @@ export const WHOLE = { x: 46, width: 900, height: 480 } as const;
 const MOST = { width: 1400, height: 740 } as const;
 /** Seconds to move away, to stay there and to come back. */
 const AWAY = { out: 1.2, stays: 6.5, back: 1.4 } as const;
-/** What it stays at a pass, where the beast first looks at the sun. */
+/** What it stays at a pass, where the beast first looks at the sun, until it lies down beside the village. */
 const AT_A_PASS = 10.5;
+/** Then, the middle of the screen: between its shell and the back of the other one. */
+const AT_THE_VILLAGE = (ARENA_RX + HILL.x) / 2 - 120;
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
@@ -23,7 +26,7 @@ export function farScale(width: number, height: number, resolution: number): num
 /** When the beast gets to another biome, the camera moves away for a moment to show it whole. The game goes on. */
 export class Outing {
   /** Where the middle of the screen is then. */
-  readonly middle = WHOLE.x;
+  middle: number = WHOLE.x;
   readonly scale = farScale;
   private stays: number = AWAY.stays;
   private time = Infinity;
@@ -33,8 +36,12 @@ export class Outing {
     this.time = 0;
   }
 
-  /** How far it is, from 0 to 1. `goesOn`: there is still something to see. `waits`: there is something to see from here first. */
-  step(dt: number, goesOn: boolean, waits = false): number {
+  /**
+   * How far it is, from 0 to 1. `goesOn`: there is still something to see. `waits`: there is something to see from here
+   * first. `comes`: how much of the village has come.
+   */
+  step(dt: number, goesOn: boolean, waits = false, comes = 0): number {
+    this.middle = WHOLE.x + (AT_THE_VILLAGE - WHOLE.x) * smooth(comes);
     const { stays } = this,
       { out, back } = AWAY,
       ends = out + stays + back;

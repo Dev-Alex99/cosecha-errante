@@ -64,6 +64,7 @@ export const DEED_CARDS: DeedCards = {
   Water: { gesture: seen('player.water'), ...AT_ITS_PLACE },
   Harvest: { gesture: seen('player.harvest'), ...AT_ITS_PLACE },
   Feed: { gesture: seen('player.feed'), ...AT_ITS_PLACE },
+  Give: { gesture: seen('player.feed'), ...AT_ITS_PLACE },
   Fall: { gesture: play('player.fall'), ...AT_ITS_PLACE },
   Rise: { gesture: play('player.rise'), ...AT_ITS_PLACE },
 };

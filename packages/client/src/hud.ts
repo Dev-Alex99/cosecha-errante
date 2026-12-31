@@ -22,10 +22,11 @@ import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
 import { CROP_CARDS, UPGRADE_CARDS } from './entities/index.ts';
 import type { ScreenMoment } from './entities/screen.ts';
-import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip } from './growth/limbs.ts';
+import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip, type Route } from './growth/limbs.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import type { Title } from './growth/title.ts';
 import { councilText, type Council } from './council.ts';
+import { readyText } from './doors.ts';
 import { Icons } from './icons.ts';
 import { $, mark } from './page.ts';
 import type { Standing } from './upgrades.ts';
@@ -40,9 +41,25 @@ const TREMBLE = 1;
 const MEAL = 3;
 /** What is longer explains something: it goes on a leaf, smaller, and not in the middle of what is happening. */
 const SHORT = 40;
+/** Ticks before they leave the village in which everybody falls asleep. style.css takes a little less to cover it all. */
+const SLEEPS = 0.8 * TICK_RATE;
 
-/** What the bar of the journey measures in each leg of it, and once it is over. */
-const ROUTE_NAMES = ['Travesía', 'Hasta la última noche', 'Hasta el amanecer', 'Travesía terminada'];
+/** What the bar of the journey measures, by its class in style.css. */
+const ROUTES: Readonly<Record<Route, string>> = {
+  road: 'Travesía',
+  pass: 'Hasta la última noche',
+  last: 'Hasta el amanecer',
+  stop: 'Hasta el anochecer',
+  won: 'Travesía terminada',
+};
+const ROUTE_NAMES = Object.keys(ROUTES) as Route[];
+const ROUTE_OF: Readonly<Record<Leg, Route>> = {
+  [Leg.Road]: 'road',
+  [Leg.Pass]: 'pass',
+  [Leg.LastNight]: 'last',
+  [Leg.Descent]: 'stop',
+  [Leg.Village]: 'stop',
+};
 
 /** The last night does not end with the clock but when its boss falls: how much of it is done. Eating takes it back. */
 const beaten = (s: Snapshot): number => 1 - (bossOf(s)?.hp ?? 1 - s.clock);
@@ -94,6 +111,8 @@ export class Hud {
   title: Title | null = null;
   private ate = 0;
   private council: Council | null = null;
+  /** Those for whom the beast can leave the village. */
+  ready: ReadonlySet<number> = new Set();
   /** Whether the key of the cards is for them. */
   private isNext = false;
   private readonly veil = new Veil(
@@ -195,12 +214,11 @@ export class Hud {
     // At the pass there is no way left: the bar goes with the time to the last night, and then with the life of the Queen.
     const won = s.phase === Phase.Won,
       part = won ? 1 : s.leg === Leg.Road ? s.progress : s.leg === Leg.Pass && s.night ? 0 : beaten(s);
-    this.set('leg', won ? 3 : s.leg, (v, before) => {
-      for (const [name, leg] of Object.entries({ pass: Leg.Pass, last: Leg.LastNight, won: 3 }))
-        $('#route').classList.toggle(name, v === leg);
-      $('#route').setAttribute('aria-label', ROUTE_NAMES[v]);
-      this.limbs.trip.setLeg(v);
-      if (before !== undefined && v > 0) mark('leg', $('#route'));
+    this.set('leg', won ? 'won' : ROUTE_OF[s.leg], (v, before) => {
+      for (const name of ROUTE_NAMES) $('#route').classList.toggle(name, v === name);
+      $('#route').setAttribute('aria-label', ROUTES[v]);
+      this.limbs.trip.setRoute(v);
+      if (before !== undefined && v !== 'road') mark('leg', $('#route'));
     });
     this.set('stretch', won ? STRETCHES : stretch, (v, before) => {
       this.limbs.stretches.set(v);
@@ -227,6 +245,9 @@ export class Hud {
       this.limbs.trip.arrive(v);
     });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
+    this.set('asleep', s.leg === Leg.Village && (1 - s.clock) * span <= SLEEPS, (v) =>
+      $('#asleep').classList.toggle('on', v),
+    );
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
     this.text('#hint', hint);
     const alarm = alarmText(s);
@@ -244,6 +265,10 @@ export class Hud {
     });
     this.set('stock', `${s.stock.join()}/${barn}`, () => this.limbs.beads.set(s.stock, barn));
     this.text('#council', councilText(s, this.council, this.isNext));
+    this.text(
+      '#ready',
+      s.leg === Leg.Village && s.phase === Phase.Playing ? readyText(this.ready.has(me), this.ready.size, there) : '',
+    );
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {
       this.set(`c${i}`, s.stock[i], (v, before) => {

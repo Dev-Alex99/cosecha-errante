@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Biome, Difficulty, Phase } from '@ce/shared';
+import { Biome, Difficulty, Phase, RUINS } from '@ce/shared';
 import { StateSounds } from '../src/sound/states.ts';
 import { table } from './table.ts';
 
@@ -22,6 +22,7 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
       boons: [],
       choice: [],
       luck: false,
+      village: RUINS,
       players: [],
     });
   host.world.phase = Phase.Lobby;

@@ -38,6 +38,10 @@ describe('qué sonidos hacen falta en cada momento', () => {
     for (const leg of [Leg.Pass, Leg.LastNight]) expect(at({ leg })).toEqual(['menu', 'game', 'end', 'boss', 'day']);
   });
 
+  it('camino del pueblo y en él, ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
+    for (const leg of [Leg.Descent, Leg.Village]) expect(at({ leg })).toEqual(['menu', 'game', 'end', 'day']);
+  });
+
   it('justo antes de eso, todavía no', () => {
     expect(at({ beastHp: BEAST.hp * 0.9, food: 30 })).not.toContain('end');
   });

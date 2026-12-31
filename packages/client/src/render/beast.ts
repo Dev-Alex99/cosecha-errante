@@ -24,6 +24,7 @@ import { addSprite, crisp, show, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
 import { arrived, moodOf, Swallowed, type FrameData } from './moment.ts';
 import type { Pass } from './pass.ts';
+import type { Village } from './village.ts';
 import type { Frame, Scenery } from './scenery.ts';
 import { Way } from './way.ts';
 
@@ -81,6 +82,12 @@ export class Beast {
   /** The mountains where each stretch ends, a few minutes later, and their place. */
   pass: Pass | null = null;
   readonly mountains = new Container();
+  /** The village where it rests the day after, and its place. */
+  village: Village | null = null;
+  readonly valley = new Container();
+  /** In this frame, it has begun to go down to it, or it has woken up far from it. */
+  leaves = false;
+  wakes = false;
   private readonly way = new Way();
   /** How open its flowers are, from 0 to 1. */
   private glad = 0;
@@ -93,7 +100,7 @@ export class Beast {
     this.scene = scene;
     this.scenery = scenery;
     const { assets, layers } = scene;
-    layers.land.addChild(this.mountains);
+    layers.land.addChild(this.mountains, this.valley);
     const shade = addSprite(layers.land, assets.shade);
     shade.position.set(6, LIP + 10);
     shade.alpha = 0.4;
@@ -116,6 +123,14 @@ export class Beast {
     return this.pass?.dawns ?? false;
   }
 
+  /** The day of the village, and how much of the way down to it it has walked, from 0 to 1. */
+  get stops(): boolean {
+    return this.way.stops;
+  }
+  get comes(): number {
+    return this.way.comes;
+  }
+
   react(reaction: Reaction): void {
     if (reaction === 'pleased' && this.reaction) {
       this.pleased = true;
@@ -131,7 +146,10 @@ export class Beast {
     const { assets, lights, time } = this.scene;
     const now = f && (arrived(f) ? f.b : f.a);
     const { way } = this;
+    const { stops } = way;
     if (f && now) way.step(f, now, dt);
+    this.leaves = way.stops && !stops && way.rests;
+    this.wakes = stops && !way.stops;
     const steps = f ? way.steps : this.steps + dt / STEP_SECONDS;
     // Its way can start again from the beginning, and the land does not go back.
     const taken = Math.max(0, steps - this.steps),
@@ -155,6 +173,7 @@ export class Beast {
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
     this.pass?.draw(dt, now, way.near * STRIDE, f ? way.lit : 0);
+    this.village?.draw(f && way.stops ? f.village : null, way.toVillage * STRIDE);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // Until it has looked at the sun enough: then it goes on.

@@ -20,10 +20,12 @@ const FEET = [
 /** Seconds until the sun comes up: when the gown of the Queen breaks, in her clip. It is the light that was in it. */
 export const SUN_COMES = 1.15;
 /**
- * Seconds after which the beast sets off again, and those that it takes to get to its usual pace. If the game goes on, how
- * much faster it walks until it is where it should, and until when what there is beyond the pass is new.
+ * Seconds after which the beast sets off again, those that it takes to get to its usual pace, and until when what there is
+ * beyond the pass is new.
  */
-export const ONWARD = { from: 3.9, eases: 1.6, hurries: 1.35, lasts: 18 } as const;
+export const ONWARD = { from: 3.9, eases: 1.6, lasts: 18 } as const;
+/** The way down to the village: its steps, and the seconds that the beast takes to set off and to stop. */
+export const DOWNHILL = { steps: 3.6, eases: 1.2 } as const;
 /** What there is to see before the window with the results covers it, in ms. */
 export const DAWN_LASTS = 7000;
 
@@ -55,6 +57,16 @@ export const pass = {
     clip: null,
     sound: 'passOpens',
   },
+  /** Beside the village, which is on the back of another one that lay down there long ago. */
+  liesDown: {
+    show(fx) {
+      fx.jolt(3);
+      for (const [x, y] of FEET) fx.puff(x, y, DUST, 14, 60, -22);
+    },
+    clip: null,
+    sound: 'arrivePass',
+    beast: 'halt',
+  },
   /** What the light does to whoever it reaches. It dies as always, and that already sounds. */
   sunned: {
     show(fx, x, y) {
@@ -69,8 +81,10 @@ export const pass = {
 /** Part of the way at which it is said that it is near: about a minute before. */
 const NEAR = 0.85;
 
-/** Seconds from when a pass opens until it is told what there is beyond it: the beast is already walking towards it. */
-export const NEXT = 5;
+/** Seconds from when everybody wakes up in another land until it is told which one it is. */
+export const NEXT = 1.5;
+/** Those that it is read that a pass opens: as long as the beast looks at the sun and starts to go down. */
+const OPENS = 5;
 
 /** What is said, for how many seconds, and what grows over it in the largest letters. */
 export type News = readonly [text: string, seconds?: number, word?: string];
@@ -81,7 +95,8 @@ export const PASS_NEWS = {
   lastNight: ['Aguanta hasta el amanecer y el paso se abrirá', 4, 'Última noche'],
   /** Of the whole journey. */
   lastOfAll: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
-  opens: ['El paso se abre, y la bestia recobra fuerzas', NEXT, '¡Amanece!'],
+  opens: ['El paso se abre, y la bestia recobra fuerzas', OPENS, '¡Amanece!'],
+  village: ['La bestia descansa hasta el anochecer: reconstruye el granero', 5, 'El pueblo'],
   won: ['El último paso se abre', 4, '¡Amanece!'],
 } as const satisfies Record<string, News>;
 
@@ -94,7 +109,8 @@ export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }
 
 /** What has changed of where the journey is, between two snapshots of a game that is being played. `last`: beyond the next pass there is nothing. */
 export function passedBetween(a: Snapshot, b: Snapshot, last = false): { act: Act; news: News } | null {
-  if (a.leg === Leg.LastNight && b.leg === Leg.Road) return { act: pass.opens, news: PASS_NEWS.opens };
+  if (a.leg === Leg.LastNight && b.leg === Leg.Descent) return { act: pass.opens, news: PASS_NEWS.opens };
+  if (a.leg === Leg.Descent && b.leg === Leg.Village) return { act: pass.liesDown, news: PASS_NEWS.village };
   if (a.leg === Leg.Road && b.leg === Leg.Pass)
     return { act: pass.arrive, news: b.night ? PASS_NEWS.byNight : PASS_NEWS.byDay };
   if (a.leg !== Leg.LastNight && b.leg === Leg.LastNight)

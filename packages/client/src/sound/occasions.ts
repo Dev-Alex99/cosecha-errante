@@ -22,7 +22,7 @@ const COMES: Readonly<Record<Occasion, (s: Snapshot) => boolean>> = {
   end: ({ beastHp, food, leg }) =>
     beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road,
   // It comes when the last night falls.
-  boss: ({ leg }) => leg !== Leg.Road,
+  boss: ({ leg }) => leg === Leg.Pass || leg === Leg.LastNight,
   day: (s) => !isDark(s) || isLate(s),
   night: (s) => isDark(s) || (s.phase === Phase.Playing && isLate(s)),
 };

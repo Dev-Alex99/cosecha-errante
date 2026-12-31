@@ -6,6 +6,7 @@ import {
   Did,
   Ev,
   MOUTH,
+  Leg,
   Phase,
   SHOTS,
   Stage,
@@ -14,13 +15,13 @@ import {
   computeShell,
   computeStats,
   copyMover,
+  doorAt,
   createMover,
   decodeSnapshot,
   launchFlight,
   nearestPlot,
   slingshot,
-  goesOn,
-  stepFlight,
+  isStop,
   stepMover,
   unitsOf,
   type BoonId,
@@ -67,16 +68,13 @@ import { RunNews } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
 import { Slip } from './slip.ts';
 import type { StateSounds } from './sound/states.ts';
-import { touched } from './touched.ts';
+import { flown } from './touched.ts';
 
 /**
  * Inputs without an answer that are remembered: 5 s of them. A live connection never owes more, because after 3 s of
  * silence it is given up for lost, and the rest is for the trip.
  */
 const OWED_MAX = 150;
-
-/** Less than this of a flight is nothing: what is left after adding up its parts. */
-const ALMOST = 1e-6;
 
 /** Who makes the sounds of what this player does in an input: a number that no enemy has. */
 const makerOf = (seq: number): number => -seq;
@@ -96,7 +94,7 @@ export class Game {
   /** Of the shell, with what the team has chosen. */
   shell = computeShell([]);
   /** Which part of the journey the last snapshot is of. */
-  where: Pick<RunState, 'stretch' | 'since'> = { stretch: 0, since: 1 };
+  where: Pick<RunState, 'stretch'> = { stretch: 0 };
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
@@ -163,10 +161,11 @@ export class Game {
 
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    const { players, boons, stretch, since } = onlyKnownRun(run);
-    this.where = { stretch, since };
+    const { players, boons, stretch, village } = onlyKnownRun(run);
+    this.where = { stretch };
     this.own.stats = this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
-    this.own.shell = this.shell = computeShell(boons);
+    this.own.shell = this.shell = computeShell(boons, village);
+    this.own.learn(village);
     this.news.add(run);
   }
 
@@ -174,9 +173,9 @@ export class Game {
   private showRuns(now: number): void {
     for (let run = this.news.next(now); run; run = this.news.next(now)) {
       for (const id of this.news.takers(run)) this.showUpgrade(id);
-      const { boons, gained } = this.news.shell(run);
-      this.cast.raise(computeShell(boons), gained !== null);
-      if (gained !== null) this.showBoon(gained, gainedText(boons, run.luck));
+      const { boons, village, gained } = this.news.shell(run);
+      this.cast.raise(computeShell(boons, village), gained !== null, computeShell([], village));
+      if (gained !== null) this.showBoon(gained, gainedText(boons, run.luck, village));
       this.onRun(run);
     }
   }
@@ -255,7 +254,8 @@ export class Game {
     let i = 0;
     while (i < this.pending.length && this.pending[i].seq <= s.ack) i++;
     this.pending.splice(0, i);
-    if (!me.downed) for (const p of this.pending) stepMover(m, p, this.stats, canUseCrop(s, p.crop));
+    if (!me.downed)
+      for (const p of this.pending) stepMover(m, p, this.stats, canUseCrop(s, p.crop), s.leg === Leg.Village);
     const dx = m.x - bx,
       dy = m.y - by;
     this.prev.x += dx;
@@ -276,7 +276,7 @@ export class Game {
     this.prev.y = m.y;
     if (me && !me.downed) {
       const farm = this.own.farm ?? s;
-      const did = stepMover(m, input, this.stats, canUseCrop(farm, input.crop));
+      const did = stepMover(m, input, this.stats, canUseCrop(farm, input.crop), s.leg === Leg.Village);
       this.aim = Math.atan2(input.ay - m.y, input.ax - m.x);
       // In the order of the server, which says only the last one of an input.
       if (did & Did.Dash) this.act(input, Deed.Dash, s);
@@ -294,21 +294,18 @@ export class Game {
         }
         this.act(input, Deed.Use, s);
       }
+      // Before doing it: with the last thing it needs, there is nothing left to hand over.
+      const denied = isDenied(input, this.buttons, m, farm, this.own.village);
       if (input.buttons & Btn.Interact) {
         for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s)) this.trigger(e, input.seq);
       }
-      if (isDenied(input, this.buttons, m, farm)) this.hud.hand('denied', input.crop);
+      if (denied) this.hud.hand('denied', input.crop);
       this.buttons = input.buttons;
     }
     if (this.pending.length < OWED_MAX) this.pending.push(input);
     this.link.sendInput(input);
 
-    this.ghosts = this.ghosts.filter((g) => {
-      stepFlight(g, g.pace);
-      if (g.life <= ALMOST) return false;
-      const e = SHOTS[g.kind].land ? undefined : touched(g, s);
-      return !e || goesOn(g, e);
-    });
+    this.ghosts = flown(this.ghosts, s);
   }
 
   /**
@@ -385,7 +382,8 @@ export class Game {
     if (e.type === Ev.PlayerHurt) this.cast.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.cast.hurtShake();
     const news = newsOf(e, this.latest?.night ?? false, this.news.offered);
-    if (news && !this.isOver) this.hud.banner(...news);
+    // The dawn of a pass has its own.
+    if (news && !this.isOver && !(e.type === Ev.Dawn && this.latest && isStop(this.latest))) this.hud.banner(...news);
   }
 
   /**
@@ -425,7 +423,7 @@ export class Game {
       else this.trigger(e);
     }
     this.showRuns(now);
-    const headline = last.phase === Phase.Playing ? this.news.headline(dt) : null;
+    const headline = last.phase === Phase.Playing ? this.news.headline(dt, isStop(a) || isStop(b)) : null;
     if (headline) this.hud.banner(...headline);
 
     this.slip.fade(dt);
@@ -446,9 +444,7 @@ export class Game {
     f.x = x;
     f.y = y;
     f.aim = this.aim;
-    f.biome = this.news.here;
-    f.ahead = this.news.ahead;
-    f.stretch = this.news.stretch;
+    this.news.paint(f);
     f.anew = anew;
     f.ghosts = this.ghosts;
     this.drawOwn(f, k);
@@ -474,6 +470,8 @@ export class Game {
         me,
         plot,
         atMouth,
+        door: doorAt(farm, x, y),
+        village: this.own.village,
         crop: this.controls.crop as CropKind,
         stats: this.stats,
         shell: this.shell,

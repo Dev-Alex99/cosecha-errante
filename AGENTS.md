@@ -201,7 +201,7 @@ La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con
 
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 
-`llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la partida.
+`llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la partida.
 
 Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` (las del paso y la última noche, a `scenarios-pass.ts`) con su prueba.
 

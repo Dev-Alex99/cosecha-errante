@@ -92,6 +92,25 @@ export const PASS_SCENARIOS = {
     },
   },
 
+  /** As much as there can be on the shell: the Queen among 47 more, with a full team around her. */
+  'reina-48': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      startWithBeds(w);
+      queenOn(w, 0, -90);
+      plantAll(w, false);
+      surround(w, 47, 0.3, 0.95, HORDE);
+      for (const [id, x, y] of [
+        [0, 80, -60],
+        [1, -80, -60],
+        [2, 50, -130],
+        [3, -40, 10],
+      ])
+        place(w, id, x, y);
+    },
+  },
+
   /** She has almost no life left, and has hidden all the times she could: whoever hits her wins the game. */
   'reina-cae': {
     seed: 7,

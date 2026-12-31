@@ -36,6 +36,7 @@ export function passing(a: Snapshot, b: Snapshot, where: Where = START): Change[
   if (a.phase === Phase.Playing) {
     ofPass(a, b, isLastStretch(where), all);
     ofBoss(a, b, all);
+    ofTeam(a, b, all);
   }
   if (isLit(b)) for (const { type, x, y } of b.events) if (type === Ev.Kill) all.push({ act: pass.sunned, x, y, a: 0 });
   return all;
@@ -97,6 +98,20 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
     all.push({ act: returns, x: back.x, y: back.y + feet, a: 0, news });
   }
   all.push(...fronts.flatMap(climbers));
+}
+
+const present = ({ players }: Snapshot): number => players.filter(({ absent }) => !absent).length;
+
+/**
+ * Why a boss gets weaker, which its health does not show: it is a part of what it has. With nobody there, all stops. That
+ * somebody is back is already seen, and to write it too would cover the fight twice for each cut in the network.
+ */
+function ofTeam(a: Snapshot, b: Snapshot, all: Change[]): void {
+  const boss = bossOf(a) && bossOf(b),
+    name = boss && ENEMY_CARDS[boss.kind].words?.name,
+    now = present(b);
+  if (name && now > 0 && now < present(a))
+    all.push({ ...change(UNSEEN), news: [`Son menos: ${name} irá perdiendo fuerza`, 3] });
 }
 
 /** The night should be over and is not. What a boss does is explained by `bossTip`. */

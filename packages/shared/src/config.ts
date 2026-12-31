@@ -196,11 +196,18 @@ export const LAST_NIGHT = {
     [1, 1.4, 1.5, 1.8],
   ],
   /**
-   * Of the life that a boss would have with one player for each set of beds, the part that whoever is gone still adds. The
-   * second one is for those who worked that day: hiding at nightfall must not be worth it.
+   * Of the life that a boss would have with as many players as there are beds for, the part that the beds of whoever left
+   * still add. Each one can look after `tends` of them, in each difficulty, and more than those arm nobody: so it is who is
+   * left alone that notices it, and one less in a team changes almost nothing.
    */
   leftBeds: 0.35,
+  tends: [2, 1.3],
+  /**
+   * The same, for those who worked that day: hiding at nightfall must not be worth it. It forgets them little by little:
+   * in these ticks, two thirds of whoever is not there.
+   */
   justGone: 0.85,
+  forgets: sec(8),
   /** Arriving late has a price: for each night of the stretch after this one, all that comes over the edge grows by `late` times. */
   expected: 3,
   late: 2.5,

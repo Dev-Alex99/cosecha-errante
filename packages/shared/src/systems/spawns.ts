@@ -56,9 +56,11 @@ export interface Wave {
   opened: number;
   /** Of the last night, the last one that was announced. */
   assault: Assault | null;
+  /** Players the boss of the last night is made for: those who are there, and what it still remembers of the rest. */
+  team: number;
 }
 
-export const createWave = (): Wave => ({ budget: 0, timer: 0, worked: 0, laid: 0, opened: 0, assault: null });
+export const createWave = (): Wave => ({ budget: 0, timer: 0, worked: 0, laid: 0, opened: 0, assault: null, team: 0 });
 
 /** Nobody new comes over the edge after this tick of the night, unless they are too many to come in time. */
 const LAST_IN = NIGHT_TICKS * 0.7;
@@ -71,6 +73,7 @@ export function stepClock(w: World, wave: Wave): void {
     w.spawnEnemy(Boss.LastQueen, x, y, true);
   }
   if (!w.night) wave.worked += w.activePlayers();
+  forget(w, wave);
   if (w.clock < (w.night ? NIGHT_TICKS : DAY_TICKS)) return;
   if (w.night && w.enemies.some(isBoss)) {
     w.clock = NIGHT_TICKS;
@@ -106,6 +109,7 @@ export function stepClock(w: World, wave: Wave): void {
     else {
       w.leg = Leg.LastNight;
       wave.assault = null;
+      wave.team = workers(w, wave);
       wave.budget *= lastNight(w, LAST_NIGHT.planned);
       for (const { kind } of bossesOf(w)) comeIn(w, kind, true);
     }
@@ -207,9 +211,12 @@ function overTheEdge(w: World, wave: Wave): number {
  * fewer than players, and all of them hold what that team would get. So no moment is a good one to hide.
  */
 export function changeTeam(w: World, wave: Wave, change: () => void): void {
-  const before = tonight(w, wave),
-    lives = w.enemies.filter(isBoss).map((e) => lifeOf(w, wave, ENEMIES[e.kind]));
-  change();
+  const before = tonight(w, wave);
+  refit(w, wave, () => {
+    change();
+    // Whoever came when the night had begun is not remembered: they had done nothing to be missed for.
+    wave.team = Math.max(wave.team, Math.min(w.activePlayers(), workers(w, wave)));
+  });
   const now = tonight(w, wave);
   // Nothing comes to the village.
   if (w.phase !== Phase.Playing || isStop(w)) return;
@@ -217,11 +224,6 @@ export function changeTeam(w: World, wave: Wave, change: () => void): void {
     // Squared, because those of the first seconds are few and the last ones find the rest still there.
     const left = Math.max(0, 1 - (w.clock / LAST_IN) ** 2),
       edge = w.leg === Leg.LastNight ? lastNight(w, LAST_NIGHT.planned) : 1;
-    // Those who stay do not have to beat one made for more: what it has lost, as a part of its life, stays the same.
-    w.enemies.filter(isBoss).forEach((e, i) => {
-      const times = lifeOf(w, wave, ENEMIES[e.kind]) / lives[i];
-      Object.assign(e, { hp: e.hp * times, maxHp: e.maxHp * times });
-    });
     // The night of the one that comes back is over: its clock counts how long she has been there, and nobody else comes.
     if (w.leg === Leg.Return) return;
     // In the last night, the next assault brings them.
@@ -230,6 +232,29 @@ export function changeTeam(w: World, wave: Wave, change: () => void): void {
   }
   for (; wave.laid < w.activePlayers(); wave.laid++) layNest(w, farthestSpot(w));
   fillNests(w, wave, now);
+}
+
+/**
+ * Those who stay do not have to beat a boss made for more: with that change of the team it is another one, and what it had
+ * lost, as a part of its life, stays the same.
+ */
+function refit(w: World, wave: Wave, change: () => void): void {
+  const bosses = w.enemies.filter(isBoss),
+    lives = bosses.map((e) => lifeOf(w, wave, ENEMIES[e.kind]));
+  change();
+  bosses.forEach((e, i) => {
+    const times = lifeOf(w, wave, ENEMIES[e.kind]) / lives[i];
+    Object.assign(e, { hp: e.hp * times, maxHp: e.maxHp * times });
+  });
+}
+
+/**
+ * Little by little, so that a cut in the network or hiding for a while changes almost nothing. Coming back undoes it. Only a
+ * boss looks at it, and each last night says it again.
+ */
+function forget(w: World, wave: Wave): void {
+  const here = w.activePlayers();
+  if (wave.team > here + 0.01) refit(w, wave, () => void (wave.team += (here - wave.team) / LAST_NIGHT.forgets));
 }
 
 /** What stays, or goes with it, when that one dies. */
@@ -301,19 +326,18 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   if (def.family === 'boss') {
     const { toughness = LAST_NIGHT.toughness } = def;
     // It is made for the first two stretches, and in the third it is a little more. The one that comes back is made for it.
-    const isLater = w.stretch > 1 && w.leg !== Leg.Return;
-    const later = (players: number): number => (isLater ? forTeam(LAST_NIGHT.later[w.difficulty], players) : 1);
+    const isLater = isLastStretch(w) && w.leg !== Leg.Return,
+      active = w.activePlayers();
     const night = (players: number): number =>
       nightBudget(dayOfStretch(w), players, w.difficulty, Math.min(w.stretch, 1)) *
       forTeam(toughness[w.difficulty], players) *
-      later(players);
-    const here = night(w.activePlayers()),
+      (isLater ? forTeam(LAST_NIGHT.later[w.difficulty], players) : 1);
+    const here = night(active),
       beds = PLOTS_OPEN.indexOf(w.plots.length - w.shell().beds * BED_PLOTS) + 1;
     // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.
-    const left = LAST_NIGHT.leftBeds * (night(beds) - here),
-      gone = LAST_NIGHT.justGone * (night(workers(w, wave)) - here);
-    const beside =
-      isLastStretch(w) && w.leg !== Leg.Return ? forTeam(LAST_NIGHT.beforeHer[w.difficulty], w.activePlayers()) : 1;
+    const left = LAST_NIGHT.leftBeds * (night(Math.min(beds, LAST_NIGHT.tends[w.difficulty] * active)) - here),
+      gone = LAST_NIGHT.justGone * (night(Math.max(wave.team, active)) - here);
+    const beside = isLater ? forTeam(LAST_NIGHT.beforeHer[w.difficulty], active) : 1;
     return def.hp * def.takes * beside * (here + Math.max(0, left, gone));
   }
   return def.hp * (1 + 0.15 * Math.max(0, teamOf(w, wave) - 1));

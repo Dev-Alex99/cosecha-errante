@@ -5,6 +5,7 @@ import {
   Crop,
   DAY_TICKS,
   Leg,
+  STOP,
   Stage,
   hunger,
   paceOf,
@@ -62,6 +63,11 @@ function parcel(w: World, id: BuildingId): CropKind | null {
   const most = Math.max(...has);
   return most > 0 ? (has.indexOf(most) as CropKind) : null;
 }
+
+/** Tick of the day of the village at which whoever stays there until the end has left the farm planted. */
+const LEAVES = STOP.arrives + sec(18);
+export const isLingering = (w: World, { lingers }: Policy): boolean =>
+  lingers && w.leg === Leg.Village && w.clock >= LEAVES;
 
 /** Units to spare with which somebody goes to the village. */
 const PARCEL = 3;

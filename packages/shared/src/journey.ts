@@ -1,4 +1,4 @@
-import { BEAST, DAY_TICKS, DT, NIGHT_TICKS, STRETCHES, TICK_RATE, forTeam } from './config.ts';
+import { BEAST, DAY_TICKS, DT, NIGHT_TICKS, STRETCHES, TICK_RATE, WAY, forTeam } from './config.ts';
 import { Boss, type BossKind } from './content/ids.ts';
 import { Leg, Phase } from './entities.ts';
 import type { World } from './world.ts';
@@ -16,6 +16,17 @@ export const isStop = ({ leg }: Pick<World, 'leg'>): boolean => leg === Leg.Desc
 
 /** Whether there is time to look at something else: at the village, or by day on the way. */
 export const isQuiet = (s: Pick<World, 'leg' | 'night'>): boolean => isStop(s) || (s.leg === Leg.Road && !s.night);
+
+/** The first steps on the way to the village: from here on, nobody is on the shell. */
+const AWAY = WAY.from.x + 6;
+/**
+ * Whether the beast watches over what is ripe, which then waits as it is: everyone who could tend it is at the village. It is
+ * over as soon as one of them steps on the shell again.
+ */
+export function isVigil(leg: Leg, players: readonly { x: number; absent: boolean; downed: boolean }[]): boolean {
+  const here = players.filter(({ absent, downed }) => !absent && !downed);
+  return leg === Leg.Village && here.length > 0 && here.every(({ x }) => x > AWAY);
+}
 
 /** Won or lost: only another journey goes on from here. */
 export const isOver = ({ phase }: Pick<World, 'phase'>): boolean => phase === Phase.Won || phase === Phase.Lost;

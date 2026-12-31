@@ -16,6 +16,7 @@ import type * as FuryPart from '../parts/fury.ts';
 import type { Bosses } from './boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
+import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as WakingPart from '../parts/waking.ts';
 import type { Cast, Stage } from './cast.ts';
@@ -145,6 +146,9 @@ export class View {
   }
   addWaking({ Waking }: typeof WakingPart): void {
     this.cast?.addWaking(new Waking(this.scene));
+  }
+  addVigil({ Vigil }: typeof VigilPart): void {
+    this.cast?.addVigil(new Vigil(this.scene));
   }
   addBosses({ Behind, Bosses }: typeof BossPart): void {
     this.behind = new Behind({

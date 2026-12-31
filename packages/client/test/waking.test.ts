@@ -56,6 +56,7 @@ describe('cuánto le queda a una planta inquieta', () => {
   it('no se cuenta de ninguna otra', () => {
     for (const stage of [Stage.Empty, Stage.Dry, Stage.Growing, Stage.Ripe])
       expect(ticksLeft({ ...restless(9), stage })).toBe(Infinity);
+    for (const stops of ['frozen', 'waits']) expect(ticksLeft({ ...restless(9), [stops]: true })).toBe(Infinity);
   });
 
   it('la más urgente es la que antes despierta, no la que lleva más tiempo', () => {

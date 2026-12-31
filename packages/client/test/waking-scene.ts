@@ -32,6 +32,7 @@ export const restless = (left: number, crop: CropKind = Crop.Corn, patient = fal
   patient,
   compost: false,
   frozen: false,
+  waits: false,
 });
 export const empty: PlotView = {
   stage: Stage.Empty,
@@ -40,6 +41,7 @@ export const empty: PlotView = {
   patient: false,
   compost: false,
   frozen: false,
+  waits: false,
 };
 
 export interface Around {

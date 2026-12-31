@@ -11,6 +11,7 @@ import {
   MOUTH,
   PLOTS,
   Stage,
+  WAY,
   angleDiff,
   computeStats,
   sec,
@@ -20,7 +21,7 @@ import {
   type PlayerInput,
   type World,
 } from '../src/index.ts';
-import { Errand } from './errand.ts';
+import { Errand, isLingering } from './errand.ts';
 import { takes } from './harvest.ts';
 import { isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
 import {
@@ -131,6 +132,7 @@ export class Strategist {
       this.defend(w, p, foes, input) ||
       this.feed(w, p, foes, input) ||
       this.handOver(w, p, input) ||
+      this.linger(w, p, input) ||
       this.collect(w, p.mover, input) ||
       this.farm(w, p, foes, input) ||
       this.open(p, shutNest(w, this.policy), input) ||
@@ -353,6 +355,13 @@ export class Strategist {
     input.buttons &= ~Btn.Use;
     input.crop = crop;
     if (go(p.mover, Errand.door(w), 12, input)) this.act(w, SKILL.pause / 2, input);
+    return true;
+  }
+
+  private linger(w: World, p: Player, input: PlayerInput): boolean {
+    if (!isLingering(w, this.policy)) return false;
+    input.buttons &= ~Btn.Use;
+    go(p.mover, WAY.to, 12, input);
     return true;
   }
 

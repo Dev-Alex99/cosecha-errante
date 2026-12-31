@@ -23,6 +23,21 @@ export interface Growing {
   stretch?: number;
   /** Pixels over the ground. */
   up?: number;
+  /** How folded its leaves are, from 0 to 1. Less than 0, they reach up. */
+  fold?: number;
+  /** Asleep: how shut its eyes are, from 0 to 1. Without it they are not seen, or are as open as `eyes` says. */
+  lids?: number;
+}
+
+/** An eye that sleep shuts: half way there is still a line of it, and then only its lashes. */
+export function lid(body: Sketch, x: number, y: number, shut: number, half = 2): void {
+  if (shut < 1) {
+    body.rect(x - half + 1, y, half * 2 - 1, 1.5, SIGNS.plantEye);
+    body.rect(x - half, y - 1, half * 2 + 1, 1, INK);
+    return;
+  }
+  body.rect(x - half + 1, y + 1, half * 2 - 1, 1, INK);
+  for (const side of [-1, 1]) body.dot(x + side * half, y, INK);
 }
 
 export function heap(on: Sketch, wide: number, y = Y): Sketch {

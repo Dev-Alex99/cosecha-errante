@@ -101,6 +101,8 @@ export const BUDGETS = {
    * people, and the beast lays the way there. Nobody waits for it. Those of #166 are only cards, which weigh little.
    */
   'part:village': { label: 'código del pueblo', unit: 'kB', max: 7, ci: 7 },
+  /** From #226. The one of the village had no room for what happens at home meanwhile. */
+  'part:vigil': { label: 'código de la vela de las plantas', unit: 'kB', max: 3, ci: 3 },
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
   /** With #102: what is said of both Queens, which part of came with `play` without anybody noticing. */

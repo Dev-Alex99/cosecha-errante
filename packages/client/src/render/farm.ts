@@ -21,6 +21,7 @@ import { Figure } from './figure.ts';
 import { addSprite, type Scene } from './layers.ts';
 import type { Scenery } from './scenery.ts';
 import { arrived, lerp, present, type FrameData } from './moment.ts';
+import type { Vigil } from './vigil.ts';
 import type { Waking } from './waking.ts';
 
 /** The first bed that a single player does not have. */
@@ -75,6 +76,8 @@ export class Farm {
   private readonly openedAt: number[] = [];
   /** What goes with the plants that are about to wake up. Until it arrives, only their own drawings say it. */
   waking: Waking | null = null;
+  /** The same: the beast has not been at a village yet. */
+  vigil: Vigil | null = null;
   private readonly marker: Sprite;
   private readonly stance = createStance();
   private readonly scene: Scene;
@@ -251,7 +254,7 @@ export class Farm {
       this.drawCradle(i, plot);
       this.drawRich(i, plot);
       this.drawIce(i, plot.frozen);
-      const grown = sprouted < 0 ? null : growthOf(plot),
+      const grown = plot.waits ? 'ripe' : sprouted < 0 ? null : growthOf(plot),
         growth = grown === 'tall' && sprouted < FOREST.sprouts ? 'sprout' : grown;
       if (growth === null) {
         plant.hide();
@@ -266,7 +269,8 @@ export class Farm {
       if (calm && growth === 'restless') this.stance.time = 0;
       // What is under the ice does not move.
       if (plot.frozen) this.stance.time = 0;
-      pose(assets, plant, waking ?? card.clips[growth], x, y + 6, this.stance);
+      const sleeps = !waking && !plot.frozen && (this.vigil?.draw(i, plot, plant, x, y, this.stance) ?? false);
+      if (!sleeps) pose(assets, plant, waking ?? card.clips[growth], x, y + 6, this.stance);
       this.stance.time = time;
       plant.depth = y + 5;
       if (content && plot.stage === Stage.Growing && !plot.frozen) {
@@ -275,7 +279,7 @@ export class Farm {
       } else vigor.hide();
       // The other one is of `waking`, and goes with its beats.
       const light = card.lights[growth];
-      if (light && growth !== 'restless') lights.add(x, y, light);
+      if (light && !sleeps && growth !== 'restless') lights.add(x, y, light);
     }
     this.marker.visible = hintPlot >= 0;
     if (hintPlot >= 0) {

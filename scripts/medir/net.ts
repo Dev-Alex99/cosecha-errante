@@ -145,10 +145,11 @@ function travel(
   const nothing = (): void => {};
   const view = new Proxy({}, { get: () => nothing });
   const hud = view;
+  const cast = new Proxy({}, { get: (_, name) => (name === 'vigilOf' ? () => [] : nothing) });
   const game = new Game(
     link,
     view as unknown as View,
-    view as unknown as Cast,
+    cast as unknown as Cast,
     hud as unknown as Hud,
     controls as unknown as Controls,
   );

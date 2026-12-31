@@ -158,6 +158,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   // Hands over what it asks for, and then goes back.
   pueblo: 'captura interactuar esperar:300 interactuar esperar:300 captura mover:a:2500 captura',
   'pueblo-lejos': 'captura mover:d:4000 captura mover:d:2500 captura',
+  // They fall asleep, and stretch when the player is back.
+  vela: 'captura mover:d:250 rafaga:12:160:todo captura mover:a:250 rafaga:12:120:todo captura',
   'pueblo-4': 'captura rafaga:12:300:todo captura',
   granero: 'captura interactuar rafaga:16:60 captura',
   // One thing after another, while the neighbours hammer. Then the walls that are already there.

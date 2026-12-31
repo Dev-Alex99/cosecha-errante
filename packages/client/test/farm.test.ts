@@ -2,11 +2,11 @@ import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { Crop, Leg, PLOTS, Stage, TICK_RATE, type PickupView, type PlotView, type Snapshot } from '@ce/shared';
 import { lengthOf } from '../src/art/timeline.ts';
-import { BED, BED_EVERY, FOREST, SOIL, forestAt } from '../src/entities/land.ts';
-import { RICH } from '../src/entities/land.ts';
+import { BED, BED_EVERY, FOREST, RICH, SOIL, forestAt } from '../src/entities/land.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { Farm } from '../src/render/farm.ts';
+import { Vigil } from '../src/render/vigil.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { soilsOf } from '../src/render/soils.ts';
@@ -75,7 +75,15 @@ it('una planta que va a despertar se ve también sin lo que la rodea, que llega 
   const farm = new Farm(scene, land, soilsOf(scene));
   const news = { tick: 0, content: false };
   const plots: PlotView[] = [
-    { stage: Stage.Restless, crop: Crop.Corn, progress: 0.5, patient: false, compost: false, frozen: false },
+    {
+      stage: Stage.Restless,
+      crop: Crop.Corn,
+      progress: 0.5,
+      patient: false,
+      compost: false,
+      frozen: false,
+      waits: false,
+    },
   ];
   farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
   const own = new Set(clips.get('corn.restless')!.layers.body!.map((one) => one?.texture));
@@ -117,6 +125,7 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
     patient,
     compost: false,
     frozen: false,
+    waits: false,
   });
   /** Which of its clips is seen those ticks after the page opened, in the first plot. */
   function watch() {
@@ -191,6 +200,7 @@ describe('el bosque que vuelve con la Reina', () => {
     patient: false,
     compost: false,
     frozen: false,
+    waits: false,
   };
   const grown = { ...EMPTY, stage: Stage.Growing };
   /** How far the forest has got by then. */
@@ -283,6 +293,7 @@ describe('un bancal que se abre', () => {
     patient: false,
     compost: false,
     frozen: false,
+    waits: false,
   };
   function scenery() {
     const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
@@ -380,6 +391,7 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
     patient: false,
     compost: false,
     frozen: false,
+    waits: false,
   }));
   const news = (content: boolean, tick: number): Snapshot => ({ content, tick }) as Partial<Snapshot> as Snapshot;
   /** Over which plots some are seen in that frame. */
@@ -420,6 +432,7 @@ it('la tierra con abono se ve bajo lo que crece con él, y en ningún otro sitio
     patient: false,
     compost: i === 1,
     frozen: false,
+    waits: false,
   }));
   const news = { tick: 0, content: false };
   const under = (): number[] => {
@@ -436,4 +449,39 @@ it('la tierra con abono se ve bajo lo que crece con él, y en ningún otro sitio
   expect(new Set(under())).toEqual(new Set([2]));
   plots.length = 2;
   expect(under()).toEqual([]);
+});
+
+it('lo maduro que vela la bestia se ve dormido y sin su luz, y bajo el hielo, como estaba', () => {
+  const lights: unknown[] = [];
+  const scene = {
+    assets,
+    layers: new Layers(),
+    lights: { add: (_x: number, _y: number, light: unknown) => void lights.push(light) },
+    fx: { add() {} },
+    time: 50,
+  } as unknown as Scene;
+  const farm = new Farm(scene, land, soilsOf(scene));
+  const see = (waits: boolean, frozen = false, stage: number = Stage.Ripe) => {
+    const news = { tick: 0, content: false };
+    const plot = { stage, crop: Crop.Corn, progress: 0.5, patient: false, compost: false, frozen, waits };
+    lights.length = 0;
+    farm.drawPlots({ a: news, b: news, t: 1, plots: [plot], hintPlot: -1 } as unknown as FrameData);
+    const seen = new Set((scene.layers.bodies.children as Sprite[]).flatMap((s) => (s.visible ? [s.texture] : [])));
+    const isAsleep = clips.get(CROP_CARDS[Crop.Corn].asleep)!.layers.body!.some((one) => one && seen.has(one.texture));
+    return { isAsleep, shines: lights.includes(CROP_CARDS[Crop.Corn].lights.ripe) };
+  };
+  // Until its part of the code arrives it looks as always.
+  expect(see(true)).toEqual({ isAsleep: false, shines: true });
+  // Also what was about to wake up: it waits as the rest.
+  expect(see(true, false, Stage.Restless)).toEqual({ isAsleep: false, shines: true });
+  farm.vigil = new Vigil(scene);
+  expect(see(true, true)).toEqual({ isAsleep: false, shines: true });
+  expect(see(true)).toEqual({ isAsleep: true, shines: false });
+  // Whatever it does while it wakes up goes before stretching.
+  farm.waking = {
+    clipOf: () => CROP_CARDS[Crop.Corn].clips.restless,
+    left: [9],
+    draw() {},
+  } as unknown as Farm['waking'];
+  expect(see(false, false, Stage.Restless).isAsleep).toBe(false);
 });

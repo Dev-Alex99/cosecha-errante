@@ -1,7 +1,7 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
 import { cycle, film, shadow, star, wave, type Pose } from '../parts.ts';
-import { SIZE, X, Y, blank, endsOf, heap, turned, type Growing } from '../plants.ts';
+import { SIZE, X, Y, blank, endsOf, heap, lid, turned, type Growing } from '../plants.ts';
 import type { Sketch } from '../sketch.ts';
 
 // A low round bush whose fruit points upwards, like flames. What the player breathes is in flame.ts.
@@ -69,16 +69,22 @@ const TUFTS = [
 function bush(
   on: Sketch,
   size: number,
-  { lean = 0, stretch = 1, up = 0 }: Growing,
+  { lean = 0, stretch = 1, up = 0, fold = 0 }: Growing,
 ): (x: number, z: number) => [number, number] {
   const at = (x: number, z: number): [number, number] => [X + x + lean * (z / 14), Y - up - z * stretch];
   on.tube([at(0, 0), at(0, 5)], [1.6, 1.2], RAMPS.stem);
   TUFTS.forEach(([x, z, rx, ry], i) =>
-    on.ball(...at(x * size, z * size + 1), rx * size, ry * size * stretch, i < 3 ? LEAF.slice(0, 4) : LEAF, {
-      edge: LEAF[0],
-      bias: i < 3 ? -0.15 : -0.02,
-      turn: (x > 0 ? 1 : -1) * (x === 0 ? 0 : 0.06),
-    }),
+    on.ball(
+      ...at(x * size * (1 - fold * 0.12), z * size * (1 - fold * 0.18) + 1),
+      rx * size * (1 - fold * 0.14),
+      ry * size * stretch,
+      i < 3 ? LEAF.slice(0, 4) : LEAF,
+      {
+        edge: LEAF[0],
+        bias: i < 3 ? -0.15 : -0.02,
+        turn: (x > 0 ? 1 : -1) * (x === 0 ? 0 : 0.06),
+      },
+    ),
   );
   return at;
 }
@@ -108,7 +114,7 @@ const PODS = [
 ] as const;
 
 export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
-  const { lean = 0, up = 0, eyes = 0, stretch = 1 } = how;
+  const { lean = 0, up = 0, eyes = 0, stretch = 1, lids = 0 } = how;
   const body = blank(),
     glow = blank();
   if (up === 0) heap(body, 5.5);
@@ -125,6 +131,7 @@ export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
     body.ball(x, y, 6, 3, [INK]);
     for (const side of [-1, 1]) glow.rect(x + side * 2.5 - 1, y - (eyes > 1 ? 1 : 0), 2, eyes, SIGNS.plantEye);
   }
+  if (lids > 0) for (const side of [-1, 1]) lid(body, ...at(side * 3.5, 7), lids);
   if (shine !== undefined) star(glow, X + 8 + lean, Y - 17, shine, SIGNS.spark);
   return { ground: shadow(blank(), X, Y, Math.max(4, 11 - up * 0.3)), body, glow };
 }

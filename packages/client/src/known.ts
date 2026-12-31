@@ -60,6 +60,7 @@ export function onlyKnown(s: Snapshot): Snapshot {
         patient: false,
         compost: false,
         frozen: false,
+        waits: false,
       });
   s.events = s.events.filter(({ type, a, target }) => {
     if (type === Ev.Kill) return a in ENEMIES;

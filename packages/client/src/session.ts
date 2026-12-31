@@ -406,14 +406,13 @@ export function openSession(menu: Menu) {
       view.cast?.addNewcomers(new Newcomers());
       if (game?.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
     },
-    map({ JourneyMap }) {
-      hud.map = new JourneyMap($('#journey'));
-    },
+    map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
     async lands(part) {
       await view.addLands(part);
       view.countries!.onGone = menu.onGone;
     },
     waking: (part) => view.addWaking(part),
+    vigil: (part) => view.addVigil(part),
     pass(part) {
       journey = part;
       if (latest) latest.journey = part;

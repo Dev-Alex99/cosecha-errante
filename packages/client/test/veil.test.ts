@@ -38,6 +38,7 @@ const scene = (o: {
         patient: false,
         compost: false,
         frozen: false,
+        waits: false,
       })),
       enemies: new Map((o.enemies ?? []).map((e, i) => [i, e as EnemyView])),
       shots: new Map((o.shots ?? []).map((s, i) => [i, s as ShotView])),

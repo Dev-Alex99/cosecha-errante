@@ -1,7 +1,7 @@
 import type { EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
 import { around, burst, cycle, film, shadow, star, wave, type Pose } from '../parts.ts';
-import { SIZE, X, Y, blank, endsOf, heap, turned, type Growing } from '../plants.ts';
+import { SIZE, X, Y, blank, endsOf, heap, lid, turned, type Growing } from '../plants.ts';
 import type { Sketch } from '../sketch.ts';
 
 // The plant and what is picked up from it. Its shots are in kernel.ts.
@@ -71,7 +71,7 @@ function stalk(
   on: Sketch,
   tall: number,
   blades: number,
-  { lean = 0, stretch = 1, up = 0 }: Growing,
+  { lean = 0, stretch = 1, up = 0, fold = 0 }: Growing,
 ): { x: number; y: number } {
   const foot = Y - up,
     high = tall * stretch;
@@ -92,8 +92,8 @@ function stalk(
     on.tube(
       [
         [from.x, from.y],
-        [from.x + side * long * 0.6, from.y - 7 + late * 0.4],
-        [from.x + side * long, from.y - 0.5 + late],
+        [from.x + side * long * (0.6 - fold * 0.15), from.y - 7 + late * 0.4 + fold * 5],
+        [from.x + side * long * (1 - Math.abs(fold) * 0.35), from.y - 0.5 + late + fold * 5],
       ],
       [1.2, 1.9, 0.5],
       side < 0 ? LEAF.slice(1) : LEAF.slice(0, 4),
@@ -125,7 +125,7 @@ const COBS = [
 ] as const;
 
 /** Bare rows of grain, half out of their husk, one to each side. */
-function cobs(body: Sketch, glow: Sketch, { lean = 0, eyes = 0, stretch = 1, up = 0 }: Growing): void {
+function cobs(body: Sketch, glow: Sketch, { lean = 0, eyes = 0, stretch = 1, up = 0, lids = 0 }: Growing): void {
   for (const [side, z] of COBS) {
     const x = X + side * 4 + lean * 0.6,
       y = Y - up - z * stretch;
@@ -155,6 +155,7 @@ function cobs(body: Sketch, glow: Sketch, { lean = 0, eyes = 0, stretch = 1, up 
       [0.7, 0.5],
       SILK,
     );
+    if (lids > 0) lid(body, x, y - 1, lids, 1);
     if (eyes > 0) {
       // One in each cob: together they are a face that looks out of the leaves.
       body.ball(x, y - 0.5, 2.6, 2.4, [INK]);

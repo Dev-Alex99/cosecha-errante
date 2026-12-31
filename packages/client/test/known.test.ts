@@ -40,7 +40,7 @@ it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él'
   const s = decodeSnapshot(encodeSnapshot(w));
   expect(s.plots[0]).toMatchObject({ stage: Stage.Ripe, patient: true });
   expect(s.plots[0].progress).toBeGreaterThan(0);
-  s.plots[0].crop = 9 as CropKind;
+  Object.assign(s.plots[0], { crop: 9 as CropKind, waits: true });
   const about = [
     Ev.Plant,
     Ev.Water,
@@ -62,6 +62,7 @@ it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él'
     patient: false,
     compost: false,
     frozen: false,
+    waits: false,
   });
   expect(events.map(({ type, a }) => [type, a])).toEqual(about.map((type) => [type, Crop.Chili]));
 });

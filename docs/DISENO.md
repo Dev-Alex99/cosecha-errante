@@ -31,6 +31,7 @@ Entre dos etapas, la bestia descansa un día junto a un pueblo en ruinas, sobre 
 
 - **Lo que se entrega sale del almacén,** el mismo del que se dispara y del que come la bestia. Todo lo que recibe el pueblo falta en la etapa siguiente. Es la primera decisión, darlo o guardarlo, con una tercera respuesta.
 - **Nadie puede alargar el día.** Dura lo que los demás y las plantas crecen a su ritmo de siempre. Acaba antes si quieren: con más de la mitad lista quedan 12 s, y con todos, 3. Hasta que la bestia se levanta se puede cambiar de idea, y entonces el día sigue por donde iba. Con la votación del caparazón abierta no se va nadie. Quien se ausenta no cuenta, y si se han ido todos, el día espera a que vuelva alguien.
+- **Ir no se castiga.** Mientras no queda nadie en casa, la bestia vela las plantas maduras: se duermen, respiran con ella y esperan como estaban. Lo que crece sigue creciendo. En cuanto alguien vuelve a pisar el caparazón, se desperezan una tras otra desde la puerta y siguen madurando de más. Al último que sale se le dice.
 - **Un día normal en la granja:** la bestia tiene hambre, se planta y se cosecha. Lo que no hay son enemigos.
 - **El granero** tiene tres niveles y cada uno da un sitio más en el almacén desde que empieza el viaje; con las mejoras, nunca más de 16. Cada nivel pide maíz, chile y calabaza, y una reliquia.
 - **La reliquia es del jefe que se ha vencido,** una por etapa. Sin ella ningún nivel se termina: por eso el pueblo tarda más de un viaje.

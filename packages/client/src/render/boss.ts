@@ -86,7 +86,7 @@ export class Bosses {
     const treads = Math.floor((loopTicks(this.scene.time, s.id) - from) / every),
       falls = treads !== kept.treads;
     kept.treads = treads;
-    if (!falls || !s.moving || state !== walks) return;
+    if (!falls || !s.moving || !(typeof walks === 'string' ? walks === state : walks.includes(state))) return;
     show?.(this.scene.fx, s.x, s.y, 0);
     play(sound, { x: s.x, y: s.y, maker: s.id });
   }

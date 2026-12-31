@@ -110,6 +110,7 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   pass: 'pass.crag',
   boss: 'nest-queen.walk',
   ember: 'ember-colossus.walk',
+  molten: 'molten.flow',
   village: 'village.hill',
 };
 
@@ -141,7 +142,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     meet(() => void live.page.evaluate(() => dispatchEvent(new Event('patience-ends'))));
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
       expect.not.arrayContaining([
-        expect.stringMatching(/\/(day|waking|awakened|night|pass|boss|ember|village)-[^/]*\.webp$/),
+        expect.stringMatching(/\/(day|waking|awakened|night|pass|boss|ember|molten|village)-[^/]*\.webp$/),
       ]),
     );
     await live.hurry();

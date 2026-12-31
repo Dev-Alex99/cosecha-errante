@@ -1,5 +1,5 @@
 import { INK, RAMPS, SIGNS, type Color, type Ramp } from './palette.ts';
-import { shadow, type Pose } from './parts.ts';
+import { shadow, wave, type Halves } from './parts.ts';
 import { noise } from './pixels.ts';
 import { Pen, cell, clamp, dice, lerp, type P } from './rock.ts';
 
@@ -11,7 +11,7 @@ const { basalt: BASALT, ash: ASH, lava: LAVA, heart: HEART } = RAMPS;
  * Its crust, cold, and when a chilli has got it red. Cold it is pale, as what has burnt to the end: with the greys of
  * the ground of the volcano it was lost in it.
  */
-const COLD: Ramp = [BASALT[2], ASH[0], ASH[1], ASH[3], ASH[4], RAMPS.linen[3], RAMPS.linen[4]];
+export const COLD: Ramp = [BASALT[2], ASH[0], ASH[1], ASH[3], ASH[4], RAMPS.linen[3], RAMPS.linen[4]];
 /** What there is under the crust, once it has fallen: dark, so that the lava in its cracks is what is seen. */
 const CHARRED: Ramp = [BASALT[0], BASALT[1], BASALT[2], BASALT[3], ASH[1], ASH[2], ASH[3]];
 const HOT: Ramp = [BASALT[0], BASALT[1], BASALT[1], LAVA[0], LAVA[0], LAVA[1], LAVA[2]];
@@ -30,6 +30,17 @@ export interface Slag {
   lean?: number;
   eyes?: Color;
   jaw?: number;
+  /** How far into its two steps it is, from 0 to 1. Without it, it stands still. */
+  step?: number;
+  /** From 0 to 1: the other hand, from the ground to ahead of its head. */
+  claw?: number;
+  /** How far the smoke of its chimneys and what beats in its cracks are, in turns: both go on and on. */
+  smoke?: number;
+  flow?: number;
+  /** From 0 to 1: how much lava its chimneys throw. */
+  vent?: number;
+  /** From 0 to 1: its fire goes out from the feet up, and its rock turns pale. */
+  cool?: number;
 }
 /** Of the drawing, of which the game sees this much. */
 const K = 0.88;
@@ -37,8 +48,18 @@ export const SIZE = { width: Math.ceil(250 * K), height: Math.ceil(210 * K) };
 export const FEET = { x: Math.round(118 * K), y: Math.round(190 * K) };
 export const slagPen = (on?: Pen['on']): Pen => new Pen(SIZE.width, SIZE.height, FEET.x, FEET.y, K, on);
 
-export function colossus(how: Slag = {}): Required<Pose> {
+/** Its smoke goes apart, behind it: the same one is good for many of its poses. */
+export type Whole = Required<Halves>;
+
+export function colossus(how: Slag = {}): Whole {
   const { heat = 0, arm = 0, strike = 0, open = 0, up = 0, lean = 0, eyes = SIGNS.eye, jaw = 0 } = how;
+  const { step, claw = 0, smoke: rises = 0, flow = 0, vent = 0, cool = 0 } = how;
+  /** Of each foot: how far ahead it is, and how high. The one that lifts is the one that goes forward. */
+  const foot = (from: number): P =>
+    step === undefined ? [0, 0] : [wave(step + from + 0.25) * 8, -Math.max(0, wave(step + from)) * 8];
+  const [near, away] = [foot(0), foot(0.5)];
+  /** Up to there its fire has gone out. */
+  const dead = lerp(6, -130, cool);
   const pen = slagPen();
   const light = pen.blank(),
     ground = pen.blank();
@@ -52,6 +73,7 @@ export function colossus(how: Slag = {}): Required<Pose> {
   ): void => {
     const covered = pen.blank();
     const shine = pen.blank();
+    const w = pen.on.width;
     const h = clamp(heat + more);
     const ramp = rampOf(h);
     covered.rock(at, size, far ? ramp.slice(0, -2) : ramp, {
@@ -60,26 +82,29 @@ export function colossus(how: Slag = {}): Required<Pose> {
       turn,
       square,
       bias: bias - (far ? 0.25 : 0),
-      seam: (x, y, gap) => {
-        const warm = noise(x + 200, y + 200 + salt * 31, 13);
-        const wide = 0.55 + h * 0.75 + (open > 0 ? 0.25 : 0);
+      seam: ({ x, y, lx, ly }, gap) => {
+        const warm = noise(lx + 200, ly + 200 + salt * 31, 13);
+        const wide = 0.55 + h * 0.85;
+        if (cool > 0 && y > dead) return gap < 0.7 ? BASALT[y < dead + 7 ? 3 : 1] : null;
         // Red hot, what is close to a seam glows too.
         if (h > 0.5 && gap >= wide) return gap < 2.6 ? LAVA[2] : gap < 3.4 ? LAVA[1] : null;
         if (gap > wide) return null;
         // Cold, only deep down there is something red here and there.
         if (h < 0.3) return warm > 0.66 ? (warm > 0.74 ? LAVA[1] : LAVA[0]) : BASALT[0];
-        return gap < wide * 0.6 ? LAVA[4] : LAVA[3];
+        // What beats in them goes down to its fists. Only what shines changes: the rock under it is the same one.
+        const beat = wave((y - Math.abs(x) * 0.4) / 44 - flow);
+        const at = Math.floor(pen.y(y)) * w + Math.floor(pen.x(x));
+        shine.on.pixels[at] = gap < wide * (0.42 + beat * 0.4) ? LAVA[4] : beat < -0.45 ? LAVA[2] : LAVA[3];
+        return LAVA[2];
       },
     });
     covered.on.pixels.forEach((color, i) => {
       if (!color) return;
       light.on.pixels[i] = null;
-      if (color === LAVA[4] || color === LAVA[3] || (h > 0.5 && color === LAVA[2]) || (h < 0.3 && color === LAVA[1]))
-        shine.on.pixels[i] = color;
+      if ((h > 0.5 && color === LAVA[2]) || (h < 0.3 && color === LAVA[1])) shine.on.pixels[i] = color;
     });
     pen.add(covered, INK);
     // Neither does it shine on the line that parts it from what is behind.
-    const w = pen.on.width;
     covered.on.pixels.forEach((color, i) => {
       if (color)
         for (const near of [i - 1, i + 1, i - w, i + w]) if (!covered.on.pixels[near]) light.on.pixels[near] = null;
@@ -93,7 +118,7 @@ export function colossus(how: Slag = {}): Required<Pose> {
       const u = (x - at[0]) / size[0];
       if (Math.abs(u) > 0.93) return null;
       const top = at[1] - size[1] * (1 - Math.abs(u) ** 2.5) ** (1 / 2.5);
-      const deep = much * (0.5 + noise(x + salt * 17, 40, 5) * 1.1) * Math.sqrt(1 - u * u);
+      const deep = much * (0.5 + noise(x - at[0] + 60 + salt * 17, 40, 5) * 1.1) * Math.sqrt(1 - u * u);
       return y > top - 0.6 && y < top + deep ? (y < top + deep * 0.55 ? RAMPS.linen[3] : ASH[4]) : null;
     });
   };
@@ -146,37 +171,61 @@ export function colossus(how: Slag = {}): Required<Pose> {
     }
     pen.ball(tip, top, wide + 0.4, wide * 0.5, [ramp[5]], { edge: INK });
     pen.ball(tip, top + 0.2, wide * 0.66, wide * 0.3, [BASALT[0]]);
-    // Smoke that leans back, thicker the more it burns.
-    const much = heat > 0.4 || open > 0 ? 5 : 3;
-    for (let i = much; i >= 0; i--) {
-      const t = i / 5;
-      const [sx, sy] = [tip - 2 - t * 15 - dice(i, x + 90) * 5, top - 3 - t * 21 - dice(i, x + 91) * 3];
-      const r = (1.6 + t * 4.4) * (wide / 6.4) * (i === much ? 0.6 : 1);
-      smoke.ball(sx, sy, r, r * 0.84, much > 3 ? [BASALT[2], ASH[0], ASH[1]] : [ASH[1], ASH[2], ASH[3]]);
+    // Smoke that leans back, thicker the more it burns. Each puff takes the place of the one over it.
+    if (cool < 1) {
+      const thick = heat > 0.4 || open > 0;
+      const much = thick ? 6 : 4;
+      for (let i = much - 1; i >= 0; i--) {
+        const t = (i + ((((rises + x * 0.013) % 1) + 1) % 1)) / much;
+        const [sx, sy] = [tip - 2 - t * 19 - Math.sin(t * 9 + x) * 2.6, top - 2 - t * (thick ? 30 : 22)];
+        const size = (1.5 + t * 5) * (wide / 6.4) * (t > 0.8 ? (1 - t) * 5 : 1) * (1 - cool * 0.6);
+        if (size > 0.5)
+          smoke.ball(sx, sy, size, size * 0.84, thick ? [BASALT[2], ASH[0], ASH[1]] : [ASH[1], ASH[2], ASH[3]]);
+      }
     }
-    light.ball(tip, top + 0.5, wide * 0.6, wide * 0.26, [heat > 0.4 || open > 0 ? LAVA[4] : LAVA[1]]);
+    // Lava that goes up and falls to both sides.
+    if (vent > 0)
+      for (let i = 0; i < 14; i++) {
+        const t = (dice(i, x + 40) + rises) % 1;
+        const side = (dice(i, x + 41) - 0.5) * 2;
+        const size = (1 - t) * 3.4 * (wide / 6.4) + 0.7;
+        light.ball(tip + side * t * 26 * vent, top - Math.sin(t * Math.PI * 0.85) * 34 * vent, size, size, [
+          LAVA[t < 0.35 ? 4 : t < 0.7 ? 3 : 2],
+        ]);
+      }
+    if (cool < 0.9) light.ball(tip, top + 0.5, wide * 0.6, wide * 0.26, [heat > 0.4 || open > 0 ? LAVA[4] : LAVA[1]]);
   };
 
-  const body: P = [-2 + lean * 6, -54 - up];
+  /** In whole pixels: what is only moved by them is the same picture. */
+  const whole = (at: number): number => Math.round(at * K) / K;
+  const body: P = [
+    whole(-2 + lean * 6 + wave((step ?? 0) + 0.1) * 1.5),
+    whole(-54 - up - Math.abs(wave(step ?? 0)) * 2.5),
+  ];
   // The arm and the leg of the other side.
-  block([17, -13], [12, 14], { salt: 11, far: true });
+  block([17 + away[0], -13 + away[1]], [12, 14], { salt: 11, far: true });
   block([body[0] + 30, body[1] - 4], [11, 11], { salt: 12, far: true });
-  const elbow: P = [body[0] + 45 + arm * 2, body[1] + 12];
+  const elbow: P = [body[0] + 45 + arm * 2 + claw * 5 - away[0] * 0.5, body[1] + 12 - claw * 14];
   block([lerp(body[0] + 32, elbow[0], 0.7), lerp(body[1], elbow[1], 0.7)], [9, 12], {
     salt: 13,
     far: true,
-    turn: -0.08,
+    turn: -0.08 - claw * 0.1,
   });
-  block([elbow[0] + 2, elbow[1] + 18], [10, 15], { salt: 14, far: true, turn: 0.02 });
-  for (const [i, dx] of [-7, 0, 7].entries())
+  /** From its elbow, that far down the arm and to its side. */
+  const swing = claw * -2.3 - away[0] * 0.03;
+  const down = (long: number, aside: number): P => [
+    elbow[0] + 2 + aside * Math.cos(swing) - long * Math.sin(swing),
+    elbow[1] + long * Math.cos(swing) + aside * Math.sin(swing),
+  ];
+  block(down(18, 0), [10, 15], { salt: 14, far: true, turn: 0.02 + swing / Math.PI / 2 });
+  for (const [i, aside] of [-7, 0, 7].entries())
     pen.tube(
-      [
-        [elbow[0] + 2 + dx * 0.8, elbow[1] + 30],
-        [elbow[0] + 4 + dx * 1.2, elbow[1] + 39 + (i % 2)],
-      ],
+      [down(30, aside * 0.8), down(39 + (i % 2) + claw * 3, aside * (1.2 + claw * 0.5))],
       [3.2, 1.6],
       COLD.slice(0, 4),
-      { edge: INK },
+      {
+        edge: INK,
+      },
     );
 
   chimney(body[0] - 27, body[1] - 14, 24, 6, -7);
@@ -184,13 +233,14 @@ export function colossus(how: Slag = {}): Required<Pose> {
   chimney(body[0] - 14, body[1] - 20, 36, 7.2, -4);
   chimney(body[0] - 1, body[1] - 20, 30, 6.4, 1);
 
-  under(pen, smoke);
-
   // Its bulk, wider at the shoulders.
   block([body[0] + 2, body[1] + 24], [23, 17], { salt: 3, bias: -0.16 });
   block(body, [36, 29], { salt: 2, cell: 10 });
   settled(body, [36, 29], 5, 3);
-  chest(pen, light, [body[0] + 13, body[1] + 6], how);
+  const hole: P = [body[0] + 13, body[1] + 6];
+  bars(pen, light, hole, heat);
+  // Out, it is one more hole in the rock.
+  if (open > 0) heart(cool < 1 ? light : pen, hole, open, cool);
 
   // The head has no neck: a lump ahead of the shoulders, with a brow. It is what has to be found first.
   const head: P = [body[0] + 33 + lean * 5, body[1] - 15 + lean * 5];
@@ -222,7 +272,7 @@ export function colossus(how: Slag = {}): Required<Pose> {
     light.on.rect(x, y, w, 3, eyes).rect(x + (dx < 0 ? 0 : 2), y - 1, w - 2, 1, eyes);
   }
 
-  block([-15, -14], [15, 15], { salt: 5, cell: 9 });
+  block([-15 + near[0], -14 + near[1]], [15, 15], { salt: 5, cell: 9 });
   // The hammer: from the shoulder it only gets bigger.
   const shoulder: P = [body[0] - 25 - arm * 2, body[1] - 10 - arm * 3];
   const between = (rest: P, high: P, down: P): P => {
@@ -234,7 +284,12 @@ export function colossus(how: Slag = {}): Required<Pose> {
     [shoulder[0] - 19, shoulder[1] - 24],
     [shoulder[0] + 22, shoulder[1] + 12],
   );
-  const fist = between([shoulder[0] - 13, -20], [shoulder[0] + 8, shoulder[1] - 60], [shoulder[0] + 46, -19]);
+  // On its way it drags it.
+  const fist = between(
+    [shoulder[0] - 13 - near[0] * 0.7, -20 + away[1] * 0.35],
+    [shoulder[0] + 8, shoulder[1] - 60],
+    [shoulder[0] + 46, -19],
+  );
   const turn = lerp(lerp(0.01, 0.46, arm), -0.04, strike);
   const [c, n] = [Math.cos(turn * Math.PI * 2), Math.sin(turn * Math.PI * 2)];
   const onFist = (dx: number, dy: number): P => [fist[0] + dx * c - dy * n, fist[1] + dx * n + dy * c];
@@ -259,89 +314,64 @@ export function colossus(how: Slag = {}): Required<Pose> {
     palm();
   }
   settled(shoulder, [18, 16], 4.5, 5);
-  return { ground: ground.on, body: pen.on, glow: light.on };
+  return { ground: ground.on, legs: smoke.on, body: pen.on, glow: cool < 1 ? light.on : pen.blank().on };
 }
 
-/** The furnace of its chest: shut there is only a glimmer between bars, and open, a heart that burns. */
-function chest(pen: Pen, light: Pen, [x, y]: P, { open = 0, heat = 0 }: Slag): void {
-  if (open <= 0) {
-    pen.ball(x, y, 11, 9, [BASALT[0]], { edge: BASALT[1] });
-    light
-      .ball(x, y + 1, 9.5, 7, [heat > 0.4 ? LAVA[3] : LAVA[0]])
-      .ball(x, y + 2, 7, 4.5, [heat > 0.4 ? LAVA[4] : LAVA[1]]);
-    for (const dx of [-6, 0, 6]) {
-      pen.tube(
-        [
-          [x + dx, y - 9],
-          [x + dx + 1, y + 9],
-        ],
-        [1.8, 1.5],
-        COLD.slice(1, 6),
-        { edge: BASALT[0] },
-      );
-      light.on.repaint((color, px, py) =>
-        Math.abs((py - light.oy) / K - y) < 10 &&
-        Math.abs((px + 0.5 - light.ox) / K - (x + dx + ((py - light.oy) / K - y) * 0.06)) < 2.1
-          ? null
-          : color,
-      );
-    }
-    return;
+/** The furnace of its chest, shut: only a glimmer between bars. */
+function bars(pen: Pen, light: Pen, [x, y]: P, heat: number): void {
+  pen.ball(x, y, 11, 9, [BASALT[0]], { edge: BASALT[1] });
+  light
+    .ball(x, y + 1, 9.5, 7, [heat > 0.4 ? LAVA[3] : LAVA[0]])
+    .ball(x, y + 2, 7, 4.5, [heat > 0.4 ? LAVA[4] : LAVA[1]]);
+  for (const dx of [-6, 0, 6]) {
+    pen.tube(
+      [
+        [x + dx, y - 9],
+        [x + dx + 1, y + 9],
+      ],
+      [1.8, 1.5],
+      COLD.slice(1, 6),
+      { edge: BASALT[0] },
+    );
+    light.on.repaint((color, px, py) =>
+      Math.abs((py - light.oy) / K - y) < 10 &&
+      Math.abs((px + 0.5 - light.ox) / K - (x + dx + ((py - light.oy) / K - y) * 0.06)) < 2.1
+        ? null
+        : color,
+    );
   }
+}
+
+/** Open: a heart that burns, over where the bars were. Without its fire, only coal. */
+function heart(on: Pen, [x, y]: P, open: number, cool: number): void {
+  const out = cool >= 1;
   const r = 12 + open * 9;
   const ragged = (dx: number, dy: number, size: number): boolean => {
     const a = Math.atan2(dy, dx);
     return Math.hypot(dx, dy * 1.05) < size * (0.86 + Math.abs(Math.sin(a * 4.5 + 1)) * 0.2);
   };
-  pen.paint([x - 30, y - 30, x + 30, y + 30], (px, py) => (ragged(px - x, py - y, r + 2.5) ? LAVA[0] : null), INK);
-  light.paint([x - 30, y - 30, x + 30, y + 30], (px, py) => {
+  const box = [x - 30, y - 30, x + 30, y + 30] as const;
+  on.paint(box, (px, py) => (ragged(px - x, py - y, r + 2.5) ? (out ? BASALT[1] : LAVA[0]) : null), INK);
+  on.paint(box, (px, py) => {
     if (!ragged(px - x, py - y, r)) return null;
-    const far = Math.hypot(px - x, py - y) / r + (noise(px + 90, py + 90, 5) - 0.5) * 0.35;
-    return far < 0.45 ? LAVA[3] : far < 0.75 ? LAVA[2] : LAVA[1];
+    const far = Math.hypot(px - x, py - y) / r + (noise(px + 90, py + 90, 5) - 0.5) * 0.35 + cool * 0.6;
+    return out ? BASALT[0] : far < 0.45 ? LAVA[3] : far < 0.75 ? LAVA[2] : far < 1.1 ? LAVA[1] : LAVA[0];
   });
   // What burns in there: a heart of coal, small and always hungry, with fire in its cracks.
   const q = 7 + open * 2.6;
-  const coal: Ramp = [BASALT[0], HEART[0], HEART[0], HEART[1], HEART[2]];
-  const core = light.blank();
+  const coal: Ramp = out
+    ? [BASALT[0], BASALT[1], BASALT[1], BASALT[2], BASALT[3]]
+    : [BASALT[0], HEART[0], HEART[0], HEART[1], HEART[2]];
+  const edge = out ? BASALT[2] : LAVA[4];
+  const core = on.blank();
   core
-    .rock([x - q * 0.45, y - q * 0.35], [q * 0.86, q * 0.9], coal, { size: 5.5, salt: 71, edge: LAVA[4] })
-    .rock([x + q * 0.55, y - q * 0.1], [q * 0.78, q * 0.86], coal, { size: 5.5, salt: 72, edge: LAVA[4] })
-    .rock([x + q * 0.12, y + q * 0.55], [q * 0.72, q * 0.86], coal, { size: 5.5, salt: 73, turn: 0.1, edge: HEART[1] });
-  core.on.repaint((color, px, py) => {
-    const { gap } = cell((px - core.ox) / K, (py - core.oy) / K, 9, 77);
-    return gap < 0.8 ? LAVA[4] : gap < 1.7 ? LAVA[2] : color;
-  });
-  light.add(core, LAVA[4]);
-}
-
-/** Pieces of its crust that fly off it. `t`: how far they are, from 0 to 1. */
-export function shatter(pose: Required<Pose>, t: number, count = 26): Required<Pose> {
-  const pen = slagPen(pose.body),
-    shine = slagPen(pose.glow);
-  const middle: P = [13, -50];
-  for (let i = 0; i < count; i++) {
-    const a = (dice(i, 1) * 1.5 - 0.95) * Math.PI * 0.75;
-    const far = 20 + t * (14 + dice(i, 5) * 66);
-    const at: P = [middle[0] + Math.cos(a) * far * 1.15, middle[1] + Math.sin(a) * far * 0.85 - 10 * t];
-    if (at[1] > 0) continue;
-    const size = 2 + dice(i, 6) ** 2 * 9;
-    pen.rock(at, [size, size * 0.8], COLD, { size: size * 1.1, salt: 60 + i, square: 3, turn: dice(i, 8) });
-    // The side that was inside is still red.
-    shine.tube(
-      [
-        [at[0] - Math.cos(a) * size * 0.8, at[1] - Math.sin(a) * size * 0.6],
-        [at[0] - Math.cos(a) * size * 0.3 + 1, at[1] - Math.sin(a) * size * 0.8],
-      ],
-      [0.8, 0.5],
-      [LAVA[3]],
-    );
-  }
-  return pose;
-}
-
-/** Behind all that is already there. */
-function under(pen: Pen, what: Pen): void {
-  what.on.pixels.forEach((color, i) => {
-    if (color && !pen.on.pixels[i]) pen.on.pixels[i] = color;
-  });
+    .rock([x - q * 0.45, y - q * 0.35], [q * 0.86, q * 0.9], coal, { size: 5.5, salt: 71, edge })
+    .rock([x + q * 0.55, y - q * 0.1], [q * 0.78, q * 0.86], coal, { size: 5.5, salt: 72, edge })
+    .rock([x + q * 0.12, y + q * 0.55], [q * 0.72, q * 0.86], coal, { size: 5.5, salt: 73, turn: 0.1, edge: coal[3] });
+  if (!out)
+    core.on.repaint((color, px, py) => {
+      const { gap } = cell((px - core.ox) / K - x, (py - core.oy) / K - y, 9, 77);
+      return gap < 0.8 ? LAVA[4] : gap < 1.7 ? LAVA[2] : color;
+    });
+  on.add(core, edge);
 }

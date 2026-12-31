@@ -47,6 +47,14 @@ export function cell(
   return { sx, sy, id, gap: second - first };
 }
 
+/** A point of a rock: where it is, and where it is in the rock, which does not change when that moves. */
+export interface Spot {
+  x: number;
+  y: number;
+  lx: number;
+  ly: number;
+}
+
 export class Pen {
   readonly on: Sketch;
   readonly ox: number;
@@ -116,7 +124,8 @@ export class Pen {
     }: {
       size?: number;
       salt?: number;
-      seam?: (x: number, y: number, gap: number, light: number) => Color | null;
+      /** The colour of a point, or null if it is the one of its facet. */
+      seam?: (at: Spot, gap: number, light: number) => Color | null;
       edge?: Color;
       bias?: number;
       turn?: number;
@@ -132,15 +141,17 @@ export class Pen {
       (x, y) => {
         const [u, v] = local(x, y);
         if (Math.abs(u) ** square + Math.abs(v) ** square > 1) return null;
-        const { sx, sy, id, gap } = cell(x, y, size, salt);
-        const [a, b] = local(sx, sy);
+        // The facets are its own: they go where it goes, and turn with it.
+        const [lx, ly] = [u * rx, v * ry];
+        const { sx, sy, id, gap } = cell(lx, ly, size, salt);
+        const [a, b] = [sx / rx, sy / ry];
         const long = Math.max(1, Math.hypot(a, b) * 1.12);
         const [nx, ny] = [(a / long) * 0.92, (b / long) * 0.92];
         const own = lit(nx * c - ny * s, nx * s + ny * c) + (id - 0.5) * 0.34 + bias;
-        const painted = seam?.(x, y, gap, own);
+        const painted = seam?.({ x, y, lx, ly }, gap, own);
         if (painted) return painted;
         // The edge of the facet that looks at the light.
-        const up = cell(x - 1.1, y - 1.1, size, salt);
+        const up = cell(lx - 1.1 * (c + s), ly - 1.1 * (c - s), size, salt);
         return stepOf(ramp, own + (up.sx !== sx || up.sy !== sy ? 0.24 : 0));
       },
       edge,

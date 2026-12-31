@@ -20,8 +20,9 @@ export const PACKS = [
   'pass',
   // Whoever comes the last night.
   'boss',
-  // The same, in the volcano.
+  // The same, in the volcano: with its crust, and once that has fallen.
   'ember',
+  'molten',
   // Where the beast rests the day after.
   'village',
 ] as const;

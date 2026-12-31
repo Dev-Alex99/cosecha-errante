@@ -109,6 +109,22 @@ export const SOUND_NAMES = [
   'queenGape',
   'queenDive',
   'queenDeath',
+  'emberClimb',
+  'emberStep',
+  'emberWarn',
+  'emberChain',
+  'emberSlam',
+  'emberGape',
+  'emberGlow',
+  'emberCrack',
+  'emberShed',
+  'emberStoke',
+  'emberPour',
+  'emberOpen',
+  'emberKindle',
+  'emberSwell',
+  'emberLava',
+  'emberDeath',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -178,7 +194,7 @@ export interface Loop {
  * and before its first night. `end`: near the end of the journey, good or bad. `boss`: once at the pass. `day` and
  * `night`: what plays then. `occasions.ts` says when each one comes.
  */
-export const OCCASIONS = ['menu', 'game', 'end', 'boss', 'day', 'night'] as const;
+export const OCCASIONS = ['menu', 'game', 'end', 'boss', 'ember', 'day', 'night'] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 
 /** What `set/manifest.json` says of a set of recorded sounds. AGENTS.md explains how to add one. */

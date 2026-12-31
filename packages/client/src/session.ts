@@ -23,6 +23,7 @@ import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
 import type { LocalLink } from './solo.ts';
 import { hush, toggleMute } from './sound/audio.ts';
+import type { Library } from './sound/library.ts';
 import type { OfferedId } from './entities/index.ts';
 import { DAWN_LASTS, PASS_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
@@ -311,14 +312,18 @@ export function openSession(menu: Menu) {
   let sound: ReturnType<Code['sound']['startSound']> | null = null,
     States: Code['sound']['StateSounds'] | null = null,
     /** The sounds of the bosses, which may arrive before what makes them. */
-    ofBosses: Code['boss']['made'] | null = null,
+    ofBosses: Parameters<Library['add']>[] = [],
     latest: Game | null = null;
+  const addSounds = (...theirs: Parameters<Library['add']>): void => {
+    ofBosses.push(theirs);
+    sound?.library.add(...theirs);
+  };
   /** What each part of the code is for, when it arrives. */
   const parts = codeLater({
     sound({ startSound, StateSounds }) {
       sound = startSound();
       sound.library.later.onGone = menu.onGone;
-      if (ofBosses) sound.library.add('boss', ofBosses);
+      for (const theirs of ofBosses) sound.library.add(...theirs);
       States = StateSounds;
       if (latest) latest.states = new StateSounds();
       showVolumes(sound.player);
@@ -336,9 +341,9 @@ export function openSession(menu: Menu) {
     village: (part) => view.addVillage(part),
     boss(part) {
       view.addBosses(part);
-      ofBosses = part.made;
-      sound?.library.add('boss', part.made);
+      addSounds('boss', part.made);
     },
+    ember: (part) => addSounds('ember', part.made),
   });
   parts.onGone = menu.onGone;
 

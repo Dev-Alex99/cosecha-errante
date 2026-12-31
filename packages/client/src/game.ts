@@ -234,7 +234,7 @@ export class Game {
       this.queued.sort((x, y) => x.tick - y.tick);
     }
     this.news.date(s.tick);
-    prepare(s);
+    prepare(s, this.news.here);
     if (before && turned(before, s)) this.onTurn();
     if (s.phase !== this.phase) {
       this.phase = s.phase;

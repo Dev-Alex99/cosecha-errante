@@ -1,4 +1,4 @@
-import { BEAST, Leg, Phase, type Snapshot } from '@ce/shared';
+import { BEAST, BIOMES, EnemyKind, Leg, Phase, type BiomeId, type Snapshot } from '@ce/shared';
 import { OCCASIONS, type Occasion } from './sounds.ts';
 
 /**
@@ -16,21 +16,24 @@ const isLate = ({ clock }: Snapshot): boolean => clock > HALFWAY;
 const isDark = ({ phase, night }: Snapshot): boolean => phase === Phase.Playing && night;
 
 /** Whether its files are already needed, or soon will be. */
-const COMES: Readonly<Record<Occasion, (s: Snapshot) => boolean>> = {
+const isPass = (leg: number): boolean => leg === Leg.Pass || leg === Leg.LastNight;
+
+const COMES: Readonly<Record<Occasion, (s: Snapshot, here: BiomeId) => boolean>> = {
   menu: () => true,
   game: () => true,
   end: ({ beastHp, food, leg }) =>
     beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road,
-  // It comes when the last night falls.
-  boss: ({ leg }) => leg === Leg.Pass || leg === Leg.LastNight,
+  // Each boss comes when the last night of its biome falls.
+  boss: ({ leg }, here) => isPass(leg) && BIOMES[here].boss === EnemyKind.NestQueen,
+  ember: ({ leg }, here) => isPass(leg) && BIOMES[here].boss === EnemyKind.EmberColossus,
   day: (s) => !isDark(s) || isLate(s),
   night: (s) => isDark(s) || (s.phase === Phase.Playing && isLate(s)),
 };
 const BY_NIGHT: readonly Occasion[] = [...OCCASIONS.filter((occasion) => occasion !== 'day'), 'day'];
 
-/** What the game needs by now, and in what order: of the music, first the one that should be playing. */
-export const occasionsOf = (s: Snapshot): Occasion[] =>
-  (isDark(s) ? BY_NIGHT : OCCASIONS).filter((occasion) => COMES[occasion](s));
+/** What the game needs by now in that biome, and in what order: of the music, first the one that should be playing. */
+export const occasionsOf = (s: Snapshot, here: BiomeId): Occasion[] =>
+  (isDark(s) ? BY_NIGHT : OCCASIONS).filter((occasion) => COMES[occasion](s, here));
 
 /** Whether midday, dusk, midnight or dawn has come between two snapshots: something is needed then, or soon will be. */
 export const turned = (before: Snapshot, s: Snapshot): boolean =>

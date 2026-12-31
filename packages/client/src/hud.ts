@@ -17,12 +17,11 @@ import {
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import type { Assets } from './art/atlas.ts';
-import { SAP_NEWS, alarmText, beaten, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
-import type { ClipName } from './art/atlas.ts';
+import type { Assets, ClipName } from './art/atlas.ts';
 import type { OfferedId } from './entities/gifts.ts';
 import { CROP_CARDS } from './entities/index.ts';
 import type { ScreenMoment } from './entities/screen.ts';
@@ -126,6 +125,7 @@ export class Hud {
   /** The same with the map of the journey. `ahead`: it still has to be shown. */
   map: JourneyMap | null = null;
   private ahead = false;
+  private dawns = false;
   private ate = 0;
   private council: Council | null = null;
   /** The picture of each upgrade, once it has arrived (parts/choices.ts). */
@@ -282,6 +282,7 @@ export class Hud {
     this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => $('#asleep').classList.toggle('on', v));
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
     this.text('#hint', hint);
+    this.dawns = s.leg === Leg.Return && !bossOf(s);
     const alarm = alarmText(s);
     this.text('#alarm', alarm);
     if (this.untold && this.advise(this.untold, 8)) this.untold = '';
@@ -374,9 +375,9 @@ export class Hud {
     });
   }
 
-  /** What the corner also says, and stays there: it does not take away what is said in the largest letters. */
+  /** What the corner also says, and stays there: it takes away neither the largest letters nor the forest that comes back. */
   private explain(text: string, seconds?: number): void {
-    if (!this.word) this.banner(text, seconds);
+    if (!this.word && !this.dawns) this.banner(text, seconds);
   }
 
   /** Something of the interface has another size or another place. */

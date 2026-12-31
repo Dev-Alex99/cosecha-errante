@@ -162,7 +162,9 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const waves = new Map(
     await Promise.all(Object.keys(files).map(async (file) => [file, await lab.file(file)] as const)),
   );
-  const kept = Object.values(files).reduce((sum, bytes) => sum + bytes, 0),
+  // The boss of one of the two lands is forgotten when that of the other comes: see `INSTEAD` (library.ts).
+  const { ember = 0, hunger = 0 } = files;
+  const kept = Object.values(files).reduce((sum, bytes) => sum + bytes, 0) - Math.min(ember, hunger),
     heard = unpacked(lab.loaded);
   let playing = 0;
 

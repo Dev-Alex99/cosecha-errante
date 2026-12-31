@@ -116,7 +116,7 @@ describe('el hielo de una parcela', () => {
       const shown = new Set(
         scene.layers.bodies.children.filter((one) => one.visible).map((one) => Reflect.get(one, 'texture') as unknown),
       );
-      return Object.entries({ grows: ICE.grows, block: 'frost.block', melts: ICE.melts })
+      return Object.entries({ grows: ICE.grows, block: 'rime.block', melts: ICE.melts })
         .filter(([, name]) => clips.get(name)!.layers.body!.some((one) => one && shown.has(one.texture)))
         .map(([part]) => part);
     };

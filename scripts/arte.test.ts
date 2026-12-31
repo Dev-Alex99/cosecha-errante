@@ -232,6 +232,7 @@ describe('the atlas', () => {
       ['pass', ['passer.go']],
       ['boss', ['bosser.go']],
       ['ember', []],
+      ['hunger', []],
       ['forest', ['forester.go']],
       ['volcano', []],
       ['ice', []],

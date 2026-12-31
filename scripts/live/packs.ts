@@ -173,11 +173,12 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
           return { width: at.width, height: at.height, part: count / (at.width * at.height) };
         };
         return Object.entries(all).map(([entity, { color, clips, blows, ground }]) => {
+          // Of what only warns, once it has: until then, it is another shape.
           const still = assets.clip(`${entity}.${clips[0]}`).layers;
           const warning = blows.length > 0 ? assets.clip(`${entity}.${blows[0]}`).layers.body![0] : null;
           return {
             entity,
-            body: look(still.body![0], color),
+            body: look(still.body!.at(-1), color),
             ground: ground ? look(still.ground![0]) : null,
             warning: warning && look(warning, color),
           };
@@ -194,7 +195,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     );
     expect(badlySeen).toEqual([]);
     // Those that attack, and the plant of each crop while it takes the breath with which it wakes up.
-    expect(shapes.filter(({ warning }) => warning).length).toBe(9 + CROPS.length);
+    expect(shapes.filter(({ warning }) => warning).length).toBe(10 + CROPS.length);
   });
 
   it('take the place of the plain shapes in the middle of the game, one pack after another', async ({
@@ -237,6 +238,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);
     world.spawnEnemy(EnemyKind.NestQueen, -60, 40)!.state = 'walk';
     world.spawnEnemy(EnemyKind.EmberColossus, 60, -40)!.state = 'walk';
+    world.spawnEnemy(EnemyKind.WhiteHunger, 0, 60)!.state = 'walk';
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
     world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
     const looked = () =>

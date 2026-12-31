@@ -12,9 +12,9 @@ const FLAKE = colour(RAMPS.snow[4]),
 export const ICE_LIGHT: Light = { radius: 26, color: 0x9fdcff, night: 0.45, halo: 0.1, up: 8 };
 /** Over each plot: while it closes, what stays, and when somebody melts it. `Farm` draws them, because they are part of it. */
 export const ICE = {
-  grows: 'frost.grows',
-  block: play('frost.block'),
-  melts: 'frost.melts',
+  grows: 'rime.grows',
+  block: play('rime.block'),
+  melts: 'rime.melts',
 } as const satisfies { grows: ClipName; melts: ClipName; [part: string]: unknown };
 
 /** What was growing there stops, and nobody can touch it. */

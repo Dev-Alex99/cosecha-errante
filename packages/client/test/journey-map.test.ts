@@ -453,3 +453,27 @@ it('lo que falta por decir espera a que acabe lo que se dice, y pasa antes que e
   vi.advanceTimersByTime(1);
   expect(see()).toBe(true);
 });
+
+it('lo que falta por decir se dice otra vez si algo lo quita antes de que dé tiempo a leerlo', () => {
+  const { hud, see } = table(),
+    newer = 'Hay una versión nueva del juego';
+  const said = (): string | null => {
+    see();
+    return at('#banner').textContent;
+  };
+  hud.untold = newer;
+  expect(said()).toBe(newer);
+  vi.advanceTimersByTime(1000);
+  hud.banner('Vienen a por el calor de la bestia', 2);
+  expect(said()).toBe('Vienen a por el calor de la bestia');
+  vi.advanceTimersByTime(2000);
+  expect(said()).toBe(newer);
+  // Another game.
+  hud.begin();
+  expect(said()).toBe(newer);
+  // It has been read.
+  vi.advanceTimersByTime(5000);
+  hud.banner('¡Maíz despierta!', 2);
+  vi.advanceTimersByTime(2000);
+  expect([said(), hud.untold]).toEqual(['¡Maíz despierta!', '']);
+});

@@ -7,6 +7,7 @@ import { availableParallelism, loadavg } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
 import { TEST_FILES, packageUses } from './files.mjs';
 import { LANES, LIMIT, MACHINES, TEST_PHASES, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
+import { killGroup } from './groups.mjs';
 
 const EXCERPT_LINES = 25;
 
@@ -51,13 +52,7 @@ const notices = [];
  */
 function stop(code) {
   stopping = true;
-  for (const { pid } of running) {
-    try {
-      if (pid !== undefined) process.kill(-pid, 'SIGTERM');
-    } catch {
-      // It has just finished by itself.
-    }
-  }
+  for (const { pid } of running) killGroup(pid, 'SIGTERM');
   // Not at once: when the output is a pipe, as in CI, what is still on its way would be lost.
   process.exitCode = code;
   setTimeout(() => process.exit(), 5000).unref();

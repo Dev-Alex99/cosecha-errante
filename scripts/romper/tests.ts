@@ -4,6 +4,7 @@ import { existsSync, globSync, readFileSync, readdirSync, rmSync } from 'node:fs
 import { join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { killGroup } from '../groups.mjs';
 import type { Guard } from '../orphans.ts';
 import { testOf } from './folder.ts';
 
@@ -40,16 +41,9 @@ export async function run(lane: Lane, command: string, args: string[], env: obje
   const closed = once(child, 'close').catch(() => {});
   child.on('error', reject);
   child.on('exit', resolve);
-  const killGroup = (): void => {
-    try {
-      process.kill(-child.pid!, 'SIGKILL');
-    } catch {
-      // Nobody is left in it.
-    }
-  };
   const timer = setTimeout(() => {
     late = true;
-    killGroup();
+    killGroup(child.pid);
   }, limit);
   try {
     const code = await promise;
@@ -59,7 +53,7 @@ export async function run(lane: Lane, command: string, args: string[], env: obje
   } finally {
     clearTimeout(timer);
     // A test cut half-way can leave its server running.
-    killGroup();
+    killGroup(child.pid);
     lane.guard.watch(lane.slot);
   }
 }

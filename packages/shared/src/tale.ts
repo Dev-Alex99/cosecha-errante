@@ -58,17 +58,10 @@ export interface Worst {
 
 /** Null if nothing did. */
 export function worstOf({ days }: Pick<Tale, 'days'>): Worst | null {
-  const all = new Map<Culprit, Worst & { most: number }>();
-  for (const { day, harm } of days)
-    for (const { by, night, life } of harm) {
-      const one = all.get(by) ?? { by, life: 0, day, night, most: 0 };
-      one.life += life;
-      if (life > one.most) Object.assign(one, { day, night, most: life });
-      all.set(by, one);
-    }
-  let worst: (Worst & { most: number }) | null = null;
-  for (const one of all.values()) if (!worst || one.life > worst.life) worst = one;
-  return worst && { by: worst.by, life: worst.life, day: worst.day, night: worst.night };
+  const harms = days.flatMap(({ day, harm }) => harm.map((one) => ({ ...one, day }))),
+    all = (by: Culprit): number => harms.reduce((sum, one) => sum + (one.by === by ? one.life : 0), 0);
+  const [worst] = harms.sort((a, b) => all(b.by) - all(a.by) || b.life - a.life);
+  return worst ? { ...worst, life: all(worst.by) } : null;
 }
 
 /** Something good that one of them did, and how many times. Without a deed, they had no time for any. */

@@ -14,7 +14,11 @@ interface Hook {
   view: {
     screenToWorld(x: number, y: number): { x: number; y: number };
     app: {
-      renderer: { gl?: WebGLRenderingContext; texture: { initSource(source: unknown): unknown } };
+      renderer: {
+        gl?: WebGLRenderingContext;
+        texture: { initSource(source: unknown): unknown };
+        resetState(): void;
+      };
       stage: Drawable;
     };
     /** What flies, which the version to compare with may not have. */
@@ -118,6 +122,9 @@ export function installBench(): void {
   let surface: WebGLFramebuffer | null = null;
   /** Textures that were drawn in a frame that was not painted, and not again since. */
   const unpainted = new Set<WebGLFramebuffer>();
+  /** Which texture each of them is, and those that this frame has asked for. */
+  const textures = new WeakMap<WebGLFramebuffer, WebGLTexture>();
+  const looked = new Set<WebGLTexture>();
   const timers = new Map<number, { at: number; every: number | null; run: () => void }>();
   const animations = new WeakMap<Animation, number>();
 
@@ -183,6 +190,21 @@ export function installBench(): void {
   gl.deleteFramebuffer = function (framebuffer) {
     if (framebuffer) unpainted.delete(framebuffer);
     forget.call(this, framebuffer);
+  };
+  const attach = native<[number, number, number, WebGLTexture | null, number]>('framebufferTexture2D');
+  gl.framebufferTexture2D = function (where, part, kind, texture, level) {
+    if (surface && texture && part === this.COLOR_ATTACHMENT0) textures.set(surface, texture);
+    attach.call(this, where, part, kind, texture, level);
+  };
+  const look = native<[number, WebGLTexture | null]>('bindTexture');
+  gl.bindTexture = function (kind, texture) {
+    if (texture) looked.add(texture);
+    look.call(this, kind, texture);
+  };
+  /** Of one that nobody has said which texture it is, the worst is believed. */
+  const isSeen = (framebuffer: WebGLFramebuffer): boolean => {
+    const texture = textures.get(framebuffer);
+    return texture === undefined || looked.has(texture);
   };
   const clear = native<[number]>('clear');
   gl.clear = function (mask) {
@@ -266,6 +288,9 @@ export function installBench(): void {
         dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, button: -1 }));
       }
       paint = how;
+      looked.clear();
+      // The engine does not ask again for what it already has at hand: it has to forget it, to know what this frame uses.
+      if (paint === 'all' && unpainted.size > 0) window.__ce?.view.app.renderer.resetState();
       bench.draws = 0;
       const start = realNow();
       runTimers();
@@ -273,7 +298,7 @@ export function installBench(): void {
       callbacks = new Map();
       for (const callback of run.values()) callback(now);
       cpu += realNow() - start;
-      if (paint === 'all' && unpainted.size > 0)
+      if (paint === 'all' && [...unpainted].some(isSeen))
         throw new Error('the picture uses a texture drawn in a frame that was not painted: paint that frame too');
       bench.drawn(cpu);
       moveAnimations();

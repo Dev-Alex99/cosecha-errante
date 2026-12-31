@@ -24,6 +24,8 @@ export const PLAY_MS = { before: 1500, measured: 6000 };
 const LEAK_FRAME_MS = 50;
 /** The page keeps the last 24 snapshots, 1.6 s, and what jumps or burns takes less to disappear. */
 const CALM_MS = 2000;
+/** Nothing happens meanwhile, so it goes by in few frames. */
+const CALM_FRAME_MS = 100;
 /** For a sound that is cut to die away. */
 const HUSH_MS = 150;
 /** Pools fill up during the first restarts: only what grows after them is a leak. */
@@ -113,7 +115,7 @@ async function measureLeaks(
     // up to 17 kB.
     Object.assign(server.world, { enemies: [], projectiles: [], pickups: [] });
     server.freeze();
-    await session.advance(CALM_MS, LEAK_FRAME_MS);
+    await session.advance(CALM_MS, CALM_FRAME_MS);
     await page.evaluate(() => {
       // Sounds follow the real clock, as the music does: all these restarts fit in one of them, and what is still heard
       // is not a leak. Whatever the mixer keeps of one that has ended is.

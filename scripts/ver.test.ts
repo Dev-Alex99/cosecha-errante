@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { TimeoutError } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LESSONS } from '../packages/client/src/guide/names.ts';
 import { EnemyKind } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../packages/shared/src/scenarios.ts';
 import { EXACT_GPU, SOFTWARE_GPU, insist, isSoftware, openBrowser, unwatched } from './ver/browser.ts';
@@ -27,6 +28,13 @@ describe('the command line', () => {
       size: { width: 800, height: 600 },
       plain: false,
     });
+  });
+
+  it('plays as whoever has not learnt some things, or any', () => {
+    const lessons = (guide: string) => parseOptions(['humo', '--guia', guide]).lessons;
+    expect(lessons('feed,plant')).toEqual(['feed', 'plant']);
+    expect(lessons('toda')).toEqual(LESSONS);
+    expect(() => lessons('volar')).toThrow('--guia');
   });
 
   it('always ends with a picture', () => {

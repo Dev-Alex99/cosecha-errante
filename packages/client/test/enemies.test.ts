@@ -171,13 +171,13 @@ describe('un enemigo', () => {
       expect(enemies.last(EnemyKind.NestQueen, 0, 0).feet).toEqual({ x: 10, y: 20 + feet! });
     });
 
-    it('se ve a través de ella mientras este jugador está detrás, y nunca de golpe', () => {
+    it('se ve a través de ella mientras alguien del equipo está detrás, y nunca de golpe', () => {
       const enemies = everyone();
-      const alpha = (x: number, y: number, seconds: number): number => {
+      const alpha = (x: number, y: number, seconds: number, mate: Partial<PlayerView> = { absent: true }): number => {
         scene.time += seconds;
         scene.frame++;
-        const s = snap(queen());
-        enemies.draw({ a: s, b: s, t: 1, x, y } as FrameData);
+        const s = { ...snap(queen()), players: [{ id: 0 }, { id: 1, ...mate }] as PlayerView[] };
+        enemies.draw({ a: s, b: s, t: 1, me: 0, x, y } as FrameData);
         const seen = visible(scene.layers.bodies).map((sprite) => sprite.alpha);
         expect(new Set(seen).size).toBe(1);
         return seen[0];
@@ -191,6 +191,8 @@ describe('un enemigo', () => {
       expect(back).toBeGreaterThan(0.5);
       expect(back).toBeLessThan(0.9);
       expect([alpha(60, -40, 1), alpha(0, -90, 1), alpha(0, 10, 1)]).toEqual([1, 1, 1]);
+      expect(alpha(0, 40, 1, { x: 10, y: -40 })).toBe(0.5);
+      expect(alpha(0, 40, 1, { x: 10, y: -40, absent: true })).toBe(1);
     });
 
     it('cada cosa que hace se ve entera en el tiempo que dura', () => {

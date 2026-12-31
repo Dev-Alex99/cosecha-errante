@@ -174,7 +174,7 @@ Lleva puesto su nido como un vestido de papel, y en cada boca asoman ojos. Lo qu
 | Morir | 4 s, y lo que queda | El vestido se agrieta y revienta con la luz que tenía dentro; queda ella, flaca, y se deshace en pétalos. Donde cae nacen flores alrededor de su corona |
 
 - **Lo que se ve es lo que se golpea:** un disparo que va hacia ella le da también en el cuerpo y la cabeza, no solo en los pies (`tall`, en su definición).
-- **Quien está detrás se ve a través de ella.**
+- **Quien está detrás se ve a través de ella,** sea quien juega en esa pantalla o alguien de su equipo.
 - **Su muerte trae el sol.** Sale cuando el vestido revienta (`SUNRISE.from`), y la cámara la mira a ella antes que a él.
 
 Un jefe avisa de 800 a 1200 ms, y con un gesto distinto para cada golpe.

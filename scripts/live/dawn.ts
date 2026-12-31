@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { DAWN_LASTS, PASS_NEWS } from '../../packages/client/src/entities/pass.ts';
-import { BEAST, Leg, NIGHT_TICKS, Phase } from '../../packages/shared/src/index.ts';
+import { BEAST, Leg, NIGHT_TICKS, Phase, STRETCHES } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -32,7 +32,8 @@ describe('the last dawn', () => {
       window.setTimeout = ((run: () => void, ms = 0, ...args: []) =>
         wait(run, ms === lasts ? ms / 10 : ms, ...args)) as typeof window.setTimeout;
     }, DAWN_LASTS);
-    Object.assign(world, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 2 });
+    const last = { stretch: STRETCHES - 1, leg: Leg.LastNight, distance: BEAST.journey };
+    Object.assign(world, { ...last, night: true, clock: NIGHT_TICKS - 2 });
     await live.page.waitForFunction((won) => window.__ce!.game!.latest!.phase === won, {}, Phase.Won);
     const read = () =>
       live.page.evaluate(() => ({
@@ -41,6 +42,6 @@ describe('the last dawn', () => {
       }));
     await expect.poll(read).toEqual({ open: false, says: `${PASS_NEWS.won[2]} ${PASS_NEWS.won[0]}` });
     await expect.poll(async () => (await read()).open).toBe(true);
-    expect(await live.page.$eval('#lobbyText', (el) => el.textContent)).toContain('la última noche');
+    expect(await live.page.$eval('#lobbyText', (el) => el.textContent)).toContain('las tres etapas');
   });
 });

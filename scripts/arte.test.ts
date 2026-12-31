@@ -469,6 +469,7 @@ describe('the table of what is missing', () => {
       'Paso near',
       'Paso arrive',
       'Paso lastNight',
+      'Paso opens',
       'Paso sunned',
       'Interfaz close',
       'Interfaz online',

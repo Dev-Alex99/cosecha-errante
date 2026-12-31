@@ -21,6 +21,15 @@ describe('la cámara se aleja al cambiar de bioma', () => {
     expect(Math.max(...jumps)).toBeLessThan(0.03);
   });
 
+  it('si hay algo que ver antes de cerca, espera a que acabe; si ya se había ido, no vuelve', () => {
+    const outing = new Outing();
+    outing.start(true);
+    const near = Array.from({ length: 90 }, () => outing.step(FRAME, true, true));
+    expect(Math.max(...near)).toBe(0);
+    expect(watch(outing, 1.3).at(-1)).toBe(1);
+    expect(outing.step(FRAME, true, true)).toBe(1);
+  });
+
   it('vuelve antes si ya no hay nada que ver, desde donde esté', () => {
     for (const seconds of [0.4, 3]) {
       const outing = new Outing();

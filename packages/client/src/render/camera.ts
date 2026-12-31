@@ -33,12 +33,12 @@ export class Outing {
     this.time = 0;
   }
 
-  /** How far it is, from 0 to 1. `goesOn`: there is still something to see. */
-  step(dt: number, goesOn: boolean): number {
+  /** How far it is, from 0 to 1. `goesOn`: there is still something to see. `waits`: there is something to see from here first. */
+  step(dt: number, goesOn: boolean, waits = false): number {
     const { stays } = this,
       { out, back } = AWAY,
       ends = out + stays + back;
-    if (this.time >= ends) return 0;
+    if (this.time >= ends || (waits && this.time === 0)) return 0;
     this.time += dt;
     if (!goesOn && this.time < out + stays) {
       // From where it is. It may not have got far.

@@ -181,7 +181,7 @@ export class View {
     scene.time += dt;
     scene.frame++;
     this.fit(!f);
-    const away = this.outing?.step(dt, f !== null && this.scenery.crosses) ?? 0;
+    const away = this.outing?.step(dt, f !== null && this.scenery.crosses, this.seesAFall()) ?? 0;
     this.zoom(f ? away : 0);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
@@ -215,6 +215,13 @@ export class View {
     this.layers.crowd.sort();
     this.layers.low.sort();
     this.app.render();
+  }
+
+  /** Whether whoever opened the pass falls on the screen. If it is outside, from far it is seen better. */
+  private seesAFall(): boolean {
+    const fallen = this.cast?.fallen(),
+      { x, y, width, height } = this.frame;
+    return !!fallen && Math.abs(fallen.x - x) < width / 2 && Math.abs(fallen.y - y) < height / 2;
   }
 
   /** It follows the player and looks a little towards where they aim, without leaving the beast. */

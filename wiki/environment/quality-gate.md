@@ -89,6 +89,8 @@
 - **El primer Chrome de una máquina recién encendida** tardó en abrirse 0,7, 2,0, 8,4 y 10,5 s en cuatro de ellas; el segundo, de 0,3 a 0,6. «sees every budget broken» lo pagaba dentro de su tiempo, y por eso `medir` y `sound` tardaban unas veces 26 s y otras 56. Va en un `beforeAll`.
 - **`equilibrio:corto`** dedicaba unas tres cuartas partes de su tiempo a las etapas segunda y tercera, que ninguna banda juzga. Con `--etapas 1`, de 41-89 s a 23-28 en CI.
 - **`luz`** gasta casi todo su tiempo en abrir páginas: de 1 a 4 s cada una, y unos 0,1 s en la foto. Dos de sus pruebas juntaban tres medidas y una llegó al 82% de su límite; ahora hay una prueba por medida.
+- **`medir` no veía a veces una fuga de oyentes** puesta a propósito. Cada descarga dejaba uno esperando a que venciera su plazo de 20 s, aunque el archivo ya hubiera llegado. Si la página cumplía esa edad entre la primera cuenta y la última, se soltaban 19 de golpe y tapaban los 6 de la fuga; en una máquina rápida acaba antes, a los 10 s. Se vio al contar cada 2 s con la página parada: 169 hasta los 20 s y 150 después. Ahora la descarga suelta el suyo al acabar (de 157 oyentes a 73) y lo que se suelta en un tramo no compensa lo que crece en otro.
+- Se descartó: que fueran oyentes de paso por recoger (tras una recogida, la cuenta no se mueve) y el `beforeAll` de Chrome.
 - Aprendizaje: una prueba cerca de su límite no se ve mientras pasa. Desde entonces `verify` dice al final cuáles lo están más (`close to its limit`): con una máquina de CI normal, por encima del 35% ya puede caer en una lenta.
 
 ## Puntos ciegos conocidos

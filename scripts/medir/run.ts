@@ -14,7 +14,7 @@ import { Session } from '../ver/session.ts';
 import { judge, type Measures, type Verdict } from './budgets.ts';
 import { measureDownload } from './download.ts';
 import { readGarbage, type AllocationNode, type Garbage } from './garbage.ts';
-import { keptThrough, readHeap } from './heap.ts';
+import { grownThrough, keptThrough, readHeap } from './heap.ts';
 import { measureCheat, measureDrift, measureNetwork, measureRecovery } from './net.ts';
 import { installMeter } from './page.ts';
 import type { QueueRule } from './rules.ts';
@@ -173,7 +173,8 @@ async function measureLeaks(
   const middle = await count();
   for (let i = 0; i < half; i++) await restart();
   const after = await count();
-  const kept = keptThrough([before, middle, after].map(({ heap }) => heap));
+  const moments = [before, middle, after];
+  const kept = keptThrough(moments.map(({ heap }) => heap));
   return {
     leakedMemory: {
       value: kept.reduce((sum, [, bytes]) => sum + bytes, 0) / 1000 / (2 * half),
@@ -182,8 +183,8 @@ async function measureLeaks(
         .map(([type]) => type)
         .join(', ')}`,
     },
-    leakedListeners: { value: after.listeners - before.listeners, note: `hay ${after.listeners}` },
-    leakedNodes: { value: after.nodes - before.nodes, note: `hay ${after.nodes}` },
+    leakedListeners: { value: grownThrough(moments.map((m) => m.listeners)), note: `hay ${after.listeners}` },
+    leakedNodes: { value: grownThrough(moments.map((m) => m.nodes)), note: `hay ${after.nodes}` },
     leakedSprites: { value: after.sprites - before.sprites, note: `hay ${after.sprites}` },
   };
 }

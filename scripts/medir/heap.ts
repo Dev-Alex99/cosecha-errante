@@ -47,6 +47,16 @@ export async function readHeap(cdp: CDPSession): Promise<Heap> {
 }
 
 /**
+ * How much there is more of something, in the stretch between two moments where it grows the most, or in all of them.
+ * What the page lets go of in one, as whatever waited for a deadline that has passed, does not make up for what it keeps
+ * in another: that hid a leak of a listener for each restart as soon as the page was 20 s old.
+ */
+export function grownThrough(moments: readonly number[]): number {
+  const stretches = moments.slice(1).map((after, i) => after - moments[i]);
+  return Math.max(moments.at(-1)! - moments[0], ...stretches);
+}
+
+/**
  * Bytes of each type that the game keeps from one moment to the last, the largest first. The moments are as far from each
  * other, and only what grows in every stretch counts, as much as in the one where it grows the least: what is made once
  * and kept, as the animation of something seen for the first time, is not a leak. Nor does what grows make up for what

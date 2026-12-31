@@ -211,6 +211,11 @@ export class Live {
     return answer.code;
   }
 
+  /** The last of those without a browser goes away for good. */
+  leaveLast(): void {
+    this.friends.pop()?.send(encodeCommand({ t: 'leave' }));
+  }
+
   /** Joins without a browser and returns the first answer. From then on it is there, playing still. */
   joinRoom(code: string): Promise<ServerMessage> {
     return this.enter({ t: 'join', name: 'Bea', code });

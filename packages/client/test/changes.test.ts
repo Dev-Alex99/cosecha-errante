@@ -27,6 +27,7 @@ import { CROP_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { aimOf } from '../src/entities/aim.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS } from '../src/entities/land.ts';
 import { COMINGS } from '../src/entities/player.ts';
+import { CLIMBS } from '../src/render/newcomers.ts';
 import './all-cards.ts';
 
 const see = (w: World): Snapshot => decodeSnapshot(encodeSnapshot(w));
@@ -267,6 +268,13 @@ it('quien llega, se va, pierde la conexión y vuelve', () => {
   expect(seen(() => w.setAbsent(2, true))).toEqual([['lost', 2]]);
   expect(seen(() => w.setAbsent(2, false))).toEqual([['back', 2]]);
   expect(seen(() => w.removePlayer(2))).toEqual([['leave', 2]]);
+});
+
+it('en la sala, las hojas de quien llega saltan donde se sube a la bestia', () => {
+  const w = new World(1);
+  w.addPlayer(0);
+  const [{ x, a }] = after(w, () => w.addPlayer(1));
+  expect([x, a]).toEqual([CLIMBS, 1]);
 });
 
 describe('la bestia', () => {

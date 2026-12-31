@@ -1,0 +1,153 @@
+/* The room, over the whole window as the menu is. It arrives with its part of the code: see parts/room.ts, and room.ts, which measures all of this. */
+#lobby.grown {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(146 * var(--u)) 1rem 0.4rem calc(118 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: auto;
+  color: var(--cream);
+  text-shadow: 0 max(1px, 3 * var(--u)) 0 var(--contour);
+}
+#lobby.grown[open] {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+#lobby.grown::backdrop {
+  background: none;
+}
+/* Nobody plays yet. */
+body:has(#lobby.grown[open]) #hud {
+  visibility: hidden;
+}
+#lobby.grown h2 {
+  position: absolute;
+  left: calc(94 * var(--u));
+  top: calc(34 * var(--u));
+  margin: 0;
+  font-size: calc(80 * var(--u));
+  line-height: 1;
+}
+#lobby.carved h2 {
+  opacity: 0;
+}
+#lobby.grown #seats {
+  order: 1;
+  flex-wrap: nowrap;
+  gap: calc(14 * var(--u));
+  margin: calc(96 * var(--u)) 0 0;
+}
+#lobby.grown #seats li {
+  width: max(4.1rem, 100 * var(--u));
+  text-align: center;
+  overflow-wrap: break-word;
+  font-size: max(0.85rem, 20 * var(--u));
+  line-height: 1.05;
+}
+#lobby.grown #lobbyText {
+  order: 2;
+  max-width: calc(460 * var(--u));
+  margin: calc(14 * var(--u)) 0 0;
+  color: var(--dry);
+  font-size: max(0.85rem, 20 * var(--u));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#lobby.grown.shared #copies {
+  order: 2;
+  display: flex;
+  gap: calc(26 * var(--u));
+  margin-top: calc(4 * var(--u));
+  font-size: max(0.95rem, 24 * var(--u));
+}
+#lobby.grown #difficulty {
+  order: 3;
+  gap: calc(10 * var(--u));
+  margin: calc(16 * var(--u)) 0 0;
+}
+#lobby.grown #difficulty legend {
+  margin: 0 0 calc(6 * var(--u));
+  color: var(--dry);
+  font-size: max(0.85rem, 20 * var(--u));
+}
+#lobby.grown #difficulty label {
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* The flower says which one. */
+#lobby.grown #difficulty input {
+  position: absolute;
+  opacity: 0;
+}
+#lobby.grown #difficulty b {
+  color: inherit;
+  font-size: max(1rem, 30 * var(--u));
+  line-height: 1.1;
+}
+#lobby.grown #difficulty small {
+  color: var(--dry);
+  font-size: max(0.8rem, 18 * var(--u));
+  line-height: 1.1;
+}
+/* Whoever cannot choose sees which one it is just as well. */
+#lobby.grown #difficulty:not(:disabled) label:hover b,
+#lobby.grown #difficulty label:has(:checked) b {
+  color: var(--ripe);
+}
+#lobby.grown #lobbyNotice {
+  order: 4;
+  margin: calc(10 * var(--u)) 0 0;
+}
+#lobby.grown .row {
+  order: 5;
+  align-items: baseline;
+  gap: calc(36 * var(--u));
+  margin-top: calc(20 * var(--u));
+}
+#lobby.grown button {
+  flex: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-shadow: inherit;
+}
+#lobby.grown button:active {
+  transform: none;
+}
+#lobby.grown button:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--ripe);
+}
+#lobby.grown #go {
+  color: var(--ripe);
+  font-size: max(1.3rem, 48 * var(--u));
+  line-height: 1.1;
+}
+#lobby.grown :is(#leave, #anew) {
+  color: var(--dry);
+  font-size: max(0.95rem, 26 * var(--u));
+}
+#lobby.grown #anew {
+  order: 6;
+  width: auto;
+  margin-top: calc(8 * var(--u));
+}
+/* In a low window what is read keeps its size, so each thing takes only one line. */
+@media (max-height: 460px) {
+  #lobby.grown #difficulty label {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+}

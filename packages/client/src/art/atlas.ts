@@ -52,8 +52,8 @@ export interface Assets {
   sprite(name: SpriteName | ClipName): Texture;
   /** For the interface. Null for a clip whose pack has not arrived. */
   image(name: SpriteName | ClipName): HTMLCanvasElement | null;
-  /** The pixels of each frame of a clip that has arrived, for whoever puts them in a picture. */
-  stamps(name: ClipName): Stamp[];
+  /** The pixels of each frame of a clip that has arrived, for whoever puts them in a picture. `layer`: or its body. */
+  stamps(name: ClipName, layer?: LayerName): Stamp[];
   /**
    * Of whoever has not arrived, a plain shape or nothing at all, not even a layer: ask for it again in each frame, and its
    * drawing takes its place.
@@ -290,9 +290,11 @@ export function buildAssets(first: Pack): Assets {
       const sheet = sheets.get(name);
       return images.get(name) ?? (sheet ? cut(sheet, textures.get(name)!) : null);
     },
-    stamps(name) {
+    stamps(name, layer = 'body') {
       const sheet = sheets.get(name);
-      return sheet ? (clips.get(name)!.layers.body ?? []).flatMap((frame) => (frame ? stampOf(sheet, frame) : [])) : [];
+      return sheet
+        ? (clips.get(name)!.layers[layer] ?? []).flatMap((frame) => (frame ? stampOf(sheet, frame) : []))
+        : [];
     },
     clip,
     shell: texture(planted(first.sheet, { clip })),

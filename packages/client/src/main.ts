@@ -151,6 +151,7 @@ function fail(text: string): void {
   setBusy(false);
   // One of them may not be there any more.
   showVillages();
+  $('#error').scrollIntoView({ block: 'nearest' });
 }
 
 function noticeNewVersion(): void {

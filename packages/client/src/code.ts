@@ -16,6 +16,7 @@ const CODE = {
   cards: () => import('./parts/cards.ts'),
   letters: () => import('./parts/letters.ts'),
   map: () => import('./parts/map.ts'),
+  room: () => import('./parts/room.ts'),
   lands: () => import('./parts/lands.ts'),
   waking: () => import('./parts/waking.ts'),
   pass: () => import('./parts/pass.ts'),

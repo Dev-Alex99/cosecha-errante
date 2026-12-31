@@ -1,5 +1,5 @@
 import type { Sprite } from 'pixi.js';
-import { Deed, TICK_RATE, type PlayerView } from '@ce/shared';
+import { Deed, Phase, TICK_RATE, type PlayerView } from '@ce/shared';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import { framesOf, type Frame } from '../art/atlas.ts';
 import type { Bearing } from '../entities/card.ts';
@@ -8,6 +8,7 @@ import { Actors, showBar, showHurt, type Actor } from './actors.ts';
 import { clipOf, createStance, pose, ticksInto, type Clip, type View } from './clips.ts';
 import { INK_TINT } from './figure.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
+import { Newcomers } from './newcomers.ts';
 import type { Scenery } from './scenery.ts';
 import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameData } from './moment.ts';
 
@@ -36,6 +37,7 @@ export class Players {
   private readonly shade: Sprite;
   private readonly stance = createStance();
   private readonly body = createBody();
+  private readonly newcomers = new Newcomers();
   /** The shape of each one, on their hat and on the ground. */
   private readonly marks: readonly Frame[];
   private readonly rings: readonly Frame[];
@@ -55,7 +57,9 @@ export class Players {
   }
 
   draw(f: FrameData): void {
-    const { a, b, t, me, x, y, aim } = f;
+    const { a, b, t, me, x, y, aim } = f,
+      waits = b.phase === Phase.Lobby;
+    if (waits) this.newcomers.look(b.players, me, this.scene.time);
     for (const p of b.players) {
       const o = playerOf(a, p.id) ?? p;
       if (p.id === me) this.drawOne(f, p, x, y, aim);
@@ -64,7 +68,7 @@ export class Players {
     this.actors.sweep();
 
     const mine = playerOf(b, me);
-    this.arrow.visible = !!mine && !mine.downed;
+    this.arrow.visible = !!mine && !mine.downed && !waits;
     this.arrow.position.set(x + Math.cos(aim) * AIM, y - CHEST + Math.sin(aim) * AIM);
     this.arrow.rotation = this.shade.rotation = aim;
     this.shade.alpha = this.scenery.cardAt(x)?.bright ? 1 - this.scene.lights.dark : 0;
@@ -77,11 +81,15 @@ export class Players {
     this.actors.get(id).hurtAt = this.scene.time;
   }
 
-  private drawOne(f: FrameData, p: PlayerView, x: number, y: number, aim: number): void {
-    const { lights, fx, time, frame } = this.scene;
+  private drawOne(f: FrameData, p: PlayerView, place: number, y: number, looks: number): void {
+    const { lights, fx, time, frame, calm } = this.scene;
+    const left = f.b.phase === Phase.Lobby && !calm ? this.newcomers.left(p.id, place, time) : 0,
+      x = place + left,
+      aim = left > 0 ? Math.PI : looks;
     const { stance } = this;
     const card = PLAYER_CARDS[p.id];
     const body = bodyAt(f, p, this.body);
+    if (left > 0) body.moving = true;
     const bearing = bearingOf(body, helpedBy(f, p, x, y) !== undefined, f.b.phase);
     const s = this.actors.get(p.id);
     // Who dashes looks where they go. The rest look where they aim.

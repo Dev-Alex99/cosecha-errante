@@ -266,6 +266,8 @@ export interface ShotCard {
   sheer?: number;
   /** What of it goes over whoever is there, and its end, as sheer as the rest. */
   front?: { clip: Clip; ends: Clip };
+  /** How big it is, and how much is seen of its body and of its front while something on the ground there warns or hurts. */
+  yields?: { rx: number; ry: number; body: number; front: number };
   /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */
   arc?: { ticks: number; height: number };
   light: Light | null;

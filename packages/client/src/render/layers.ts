@@ -22,6 +22,8 @@ export class Layers {
   /** The night, over everything that is stuck to the floor and under the rest. */
   readonly dark = new Container();
   readonly halos = new Container();
+  /** Clouds that lie on the ground. Under all that warns or hurts there, whoever came first. */
+  readonly mist = new Container();
   /** What shines by itself on the land: the night does not touch it, and bodies cover it. */
   readonly emit = new Container();
   /** What comes out of the ground and is no higher than a foot: under the rings, so that no blow lands without its warning. */
@@ -43,7 +45,8 @@ export class Layers {
 
   constructor() {
     this.world.addChild(this.land, this.soil, this.shadows, this.veil, this.dark);
-    this.world.addChild(this.halos, this.emit, this.roots, this.cracks, this.marks, this.bodies);
+    this.world.addChild(this.halos, this.mist, this.emit, this.roots, this.cracks);
+    this.world.addChild(this.marks, this.bodies);
     this.world.addChild(this.shots, this.fx, this.air, this.signs);
   }
 }

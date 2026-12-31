@@ -4,6 +4,7 @@ import {
   Crop,
   ENEMIES,
   EnemyKind,
+  SLAM_RADIUS,
   SOB,
   Shot,
   TEARS,
@@ -51,7 +52,9 @@ beforeEach(() => {
   scene = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 0, frame: 0 } as unknown as Scene;
 });
 const seen = (): (string | undefined)[] => {
-  const all = [scene.layers.bodies, scene.layers.emit].flatMap(({ children }) => children as Sprite[]);
+  const all = [scene.layers.bodies, scene.layers.mist, scene.layers.emit].flatMap(
+    ({ children }) => children as Sprite[],
+  );
   return all.filter((one) => one.visible && one.texture.label).map(({ texture }) => texture.label);
 };
 
@@ -170,8 +173,29 @@ describe('el llanto', () => {
 
   it('hace arrastrar los pies, también a un jefe mientras le quedan lágrimas', () => {
     const weeping = new Weeping(scene);
-    const pace = (weeps: Weeps): number => weeping.paceOf({ weeps } as Actor);
-    expect([Weeps.No, Weeps.Less, Weeps.Yes, Weeps.Dry].map(pace)).toEqual([1, TEARS.pace, TEARS.pace, 1]);
+    const pace = (weeps: Weeps): number => {
+      const actor = { weeps, lag: 0, pacedAt: scene.time } as Actor;
+      scene.time += 1;
+      return 1 - weeping.lagOf(actor);
+    };
+    const paces = [Weeps.No, Weeps.Less, Weeps.Yes, Weeps.Dry].map(pace);
+    [1, TEARS.pace, TEARS.pace, 1].forEach((as, i) => expect(paces[i]).toBeCloseTo(as));
+  });
+
+  it('no hace saltar el paso al empezar a llorar ni al acabar', () => {
+    const weeping = new Weeping(scene);
+    // Far from the start, where what has gone by times a pace would be somewhere else.
+    scene.time = 500;
+    const actor = { weeps: Weeps.No, lag: 0, pacedAt: 500 } as Actor;
+    let last = scene.time - weeping.lagOf(actor);
+    for (const weeps of [Weeps.No, Weeps.Yes, Weeps.Yes, Weeps.No, Weeps.Yes, Weeps.Dry]) {
+      actor.weeps = weeps;
+      scene.time += 0.02;
+      const now = scene.time - weeping.lagOf(actor);
+      expect(now - last).toBeGreaterThan(0);
+      expect(now - last).toBeLessThan(0.021);
+      last = now;
+    }
   });
 
   it('pasa también por delante de quien está dentro', () => {
@@ -181,8 +205,43 @@ describe('el llanto', () => {
     const over = scene.layers.shots.children as Sprite[];
     expect(over.filter(({ visible }) => visible).map(({ texture }) => texture.label)).toEqual([tears.front!.clip.clip]);
     expect(over[0].alpha).toBe(tears.sheer);
-    const [pool] = (scene.layers.emit.children as Sprite[]).filter(({ visible }) => visible);
+    const [pool] = (scene.layers.mist.children as Sprite[]).filter(({ visible }) => visible);
     expect(pool.alpha).toBe(tears.sheer);
+  });
+
+  describe('no tapa lo que avisa en el suelo', () => {
+    const veil = (w: World): number => {
+      new Shots(scene).draw(frameOf(see(w)));
+      return (scene.layers.shots.children as Sprite[]).findLast(({ visible }) => visible)!.alpha;
+    };
+    const { sheer, yields } = tears;
+
+    it.each([Shot.Swell, Shot.Lava, Shot.Frost, Shot.Sob])('la mancha %i va encima, llegue antes o después', (kind) => {
+      const { w } = facing(EnemyKind.Tick);
+      const stain = (x: number): void =>
+        w.launch({ kind, owner: 15, x, y: 0, vx: 0, vy: 0, life: 60, damage: 0, hits: 1 });
+      cloud(w);
+      stain(100 + TEARS.rx * 2 + 1);
+      expect(veil(w)).toBe(sheer);
+      stain(110);
+      expect(veil(w)).toBe(yields!.front);
+      const { mist, emit, world } = scene.layers;
+      expect((mist.children as Sprite[]).at(-1)!.alpha).toBe(yields!.body);
+      expect(world.getChildIndex(mist)).toBeLessThan(world.getChildIndex(emit));
+      const clips = (all: typeof mist): string[] => (all.children as Sprite[]).map(({ texture }) => texture.label!);
+      expect(clips(mist)).toEqual([tears.clip.clip, tears.clip.clip]);
+      expect(clips(emit)).toContain(SHOT_CARDS[kind].clip.clip);
+    });
+
+    it('ni el sitio de un golpe, mientras avisa', () => {
+      const { w, e } = facing(EnemyKind.Pumpkin);
+      cloud(w);
+      expect(veil(w)).toBe(sheer);
+      e.state = 'raise';
+      expect(veil(w)).toBe(yields!.front);
+      e.x += TEARS.rx + SLAM_RADIUS + 5;
+      expect(veil(w)).toBe(sheer);
+    });
   });
 
   describe('en un jefe', () => {
@@ -242,7 +301,7 @@ describe('el llanto', () => {
       cloud(w, life);
       new Shots(scene).draw(frameOf(see(w)));
       const last = seen().at(-1);
-      scene.layers.emit.removeChildren();
+      scene.layers.mist.removeChildren();
       return last;
     };
     const { clip, ticks } = tears.ends!;

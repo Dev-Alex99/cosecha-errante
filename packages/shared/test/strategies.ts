@@ -18,6 +18,8 @@ export interface Policy {
   hunts: boolean;
   /** The same for that of the volcano. */
   quenches: boolean;
+  /** The same for that of the ice, and melts what it freezes. */
+  melts: boolean;
   /** Shoots while there is a boss. If not, from when it comes the team only looks after the farm and the beast. */
   fights: boolean;
   /** Shoots chilli. If not, it is only food. */
@@ -71,6 +73,7 @@ export const ADAPTIVE: Policy = {
   spares: false,
   hunts: true,
   quenches: true,
+  melts: true,
   fights: true,
   flames: true,
   leaves: false,
@@ -122,6 +125,7 @@ export const STRATEGIES = {
   perdona: { spares: true },
   ignoraReina: { hunts: false },
   ignoraRescoldo: { quenches: false },
+  ignoraHambre: { melts: false },
   noDispara: { fights: false },
   // It lives on giving pumpkin to the beast, and what wakes up holds the Queen.
   aguantaReina: {

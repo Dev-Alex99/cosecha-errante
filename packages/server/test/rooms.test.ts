@@ -103,6 +103,8 @@ describe('salas', () => {
       ...where,
       leader: 0,
       sap: 0,
+      iced: [0, 0, 0],
+      dimmed: [],
       boons: [],
       choice: [],
       luck: false,

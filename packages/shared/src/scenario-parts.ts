@@ -46,14 +46,21 @@ export function plantAll(w: World, restless = true): void {
       const plot = row * CROPS.length + crop;
       // With more crops than fit, scenarios.test.ts asks for another way to show them.
       if (plot < w.plots.length)
-        w.plots[plot] = { stage, crop, t: Math.round(total * age), patience: 1, compost: false };
+        w.plots[plot] = { stage, crop, t: Math.round(total * age), patience: 1, compost: false, frozen: false };
     }
   });
 }
 
 export function ripenAll(w: World): void {
   w.plots.forEach((plot, i) =>
-    Object.assign(plot, { stage: Stage.Ripe, crop: i % CROPS.length, t: 0, patience: 1, compost: false }),
+    Object.assign(plot, {
+      stage: Stage.Ripe,
+      crop: i % CROPS.length,
+      t: 0,
+      patience: 1,
+      compost: false,
+      frozen: false,
+    }),
   );
 }
 

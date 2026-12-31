@@ -56,6 +56,8 @@ export interface PlotView {
   patient: boolean;
   /** It grows faster. Once it is ripe, nothing is left of it. */
   compost: boolean;
+  /** Under the ice, as it was. */
+  frozen: boolean;
 }
 
 /** Todo lo que se ve en un momento. Cada uno es completo: no hay deltas que se puedan desincronizar. */
@@ -166,9 +168,16 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     });
   }
   for (let n = take(PLOT_COUNT); n > 0; n--) {
-    const [written, crop, patient] = [take(STAGE), take(CROP) as CropKind, flag()];
+    const [written, crop, frozen, patient] = [take(STAGE), take(CROP) as CropKind, flag(), flag()];
     const compost = written > Stage.Restless;
-    s.plots.push({ stage: compost ? written - WITH_COMPOST : written, crop, patient, compost, progress: u8() / 255 });
+    s.plots.push({
+      stage: compost ? written - WITH_COMPOST : written,
+      crop,
+      frozen,
+      patient,
+      compost,
+      progress: u8() / 255,
+    });
   }
   s.enemies = listWithIds((id) => {
     const kind = take(KIND) as EnemyKind;

@@ -292,8 +292,8 @@ describe('the strategies', () => {
     ['sinChile', 'gives it no chilli', (r) => [r.fed[Crop.Chili], r.fed[Crop.Pumpkin] > 0], [0, true]],
     ['temeraria', 'falls', (r) => r.downs > 0, true],
   ])('%s %s', (name, _what, read, expected) => {
-    const result = playRun(2, 1, name);
-    // Throwing the few pumpkins of the start is not a choice of the farm.
+    // Throwing the few pumpkins of the start, or what the White Hunger drops, is not a choice of the farm.
+    const result = playRun(2, 1, name, true, Difficulty.Normal, Biome.Forest);
     expect(read(result)).toEqual(expected);
   });
 

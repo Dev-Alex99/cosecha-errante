@@ -111,7 +111,7 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
 
   it('si despierta es su planta, y al morir suelta el triple de lo mismo', () => {
     const w = playing();
-    w.plots[0] = { stage: Stage.Restless, crop, t: def.restless - 1, patience: 1, compost: false };
+    w.plots[0] = { stage: Stage.Restless, crop, t: def.restless - 1, patience: 1, compost: false, frozen: false };
     w.step();
     expect(w.enemies.map((e) => e.kind)).toEqual([def.awakened]);
     w.killEnemy(w.enemies[0]);

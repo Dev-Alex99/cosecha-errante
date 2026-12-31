@@ -1,6 +1,7 @@
 import { sec } from '../../config.ts';
 import { angleDiff } from '../../movement.ts';
 import { heightTo, type CropDef } from '../defs.ts';
+import { warm } from '../enemies/hunger-ice.ts';
 import { Awakened } from '../ids.ts';
 import { hypot } from '../../hypot.ts';
 
@@ -23,6 +24,7 @@ export const chili: CropDef = {
       { burnTicks } = w.statsOf(p.id);
     const ahead = (dx: number, dy: number): boolean =>
       Math.abs(angleDiff(Math.atan2(dy, dx), p.aim)) <= CHILI_CONE.halfAngle;
+    warm(w, x, y, p.aim, CHILI_CONE.range, CHILI_CONE.halfAngle);
     for (const e of w.targets()) {
       const def = w.defOf(e),
         r = def.radius;

@@ -20,6 +20,7 @@ import { nestQueenMind } from './nest-queen.ts';
 import { nestMind } from './nest.ts';
 import { tickMind } from './tick.ts';
 import { waspMind } from './wasp.ts';
+import { whiteHungerMind } from './white-hunger.ts';
 
 // What each enemy does. Only whoever runs the game loads it: a player of a server never downloads any of this.
 
@@ -36,6 +37,7 @@ const awakened: { readonly [K in AwakenedKind]: Mind<StateOf<K>> } = {
 const bosses: { readonly [K in BossKind]: BossMind<StateOf<K>> } = {
   [Boss.NestQueen]: nestQueenMind,
   [Boss.EmberColossus]: emberColossusMind,
+  [Boss.WhiteHunger]: whiteHungerMind,
 };
 const nests: { readonly [K in NestKind]: NestMind<StateOf<K>> } = { [Nest.Nest]: nestMind };
 

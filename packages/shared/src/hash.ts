@@ -232,6 +232,6 @@ const world = record<World>({
       struck: number,
     }),
   ),
-  pickups: list(record({ id: number, crop: number, x: number, y: number, life: number })),
+  pickups: list(record({ id: number, crop: number, x: number, y: number, lives: list(number) })),
   events,
 });

@@ -2,7 +2,20 @@ import { BitWriter } from './bits.ts';
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, Stage } from './config.ts';
 import { CROPS, ENEMIES, type CropKind } from './content/index.ts';
 import { Ev, NO_OWNER } from './entities.ts';
-import { CROP, FAR_PLACE, KIND, NOBODY, OWNER, PLACE, PLOT_COUNT, POS, STAGE, STATE, WITH_COMPOST } from './wire.ts';
+import {
+  CROP,
+  FAR_PLACE,
+  KIND,
+  NOBODY,
+  OWNER,
+  PLACE,
+  PLOT_COUNT,
+  POS,
+  STAGE,
+  STATE,
+  UNITS,
+  WITH_COMPOST,
+} from './wire.ts';
 import type { World } from './world.ts';
 
 // How whoever runs the game writes a snapshot. How it is read is in snapshot.ts.
@@ -51,6 +64,16 @@ function listWithIds<T extends { id: number }>(items: readonly T[], write: (item
     last = item.id;
     write(item);
   });
+}
+
+/** More than those are seen the same. */
+const MOST_UNITS = (1 << UNITS) - 1;
+
+/** The oldest ones come first. */
+function countGoing(lives: readonly number[]): number {
+  let going = 0;
+  while (lives[going] < PICKUP.last) going++;
+  return going;
 }
 
 const isYoung = (stage: number): boolean => stage === Stage.Dry || stage === Stage.Growing;
@@ -131,7 +154,8 @@ export function encodeSnapshot(w: World): Uint8Array {
   listWithIds(w.pickups, (k) => {
     out.put(k.crop, CROP);
     place(k);
-    u8(Math.round((k.life / PICKUP.life) * 255));
+    out.put(Math.min(MOST_UNITS, k.lives.length), UNITS);
+    out.put(Math.min(MOST_UNITS, countGoing(k.lives)), UNITS);
   });
   list(w.events, (e) => {
     out.put(e.type, KIND);

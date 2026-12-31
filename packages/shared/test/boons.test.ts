@@ -199,7 +199,7 @@ describe('a deeper barn', () => {
       w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
       work(host, 0, 0);
       expect(w.stock[Crop.Corn]).toBe(BARN + kept);
-      expect(w.pickups).toHaveLength(CROPS[Crop.Corn].yield - kept);
+      expect(w.pickups.flatMap(({ lives }) => lives)).toHaveLength(CROPS[Crop.Corn].yield - kept);
       w.stock = [BARN, 0, 0];
       for (let t = 0; t < 60; t++) host.step();
       expect(w.stock[Crop.Corn]).toBe(BARN + Math.min(kept, CROPS[Crop.Corn].yield - kept));

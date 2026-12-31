@@ -30,7 +30,7 @@ const BED = { half: 13, up: 10, down: 10 };
 const PLANT_UP = 30;
 /** With the dial that says when it wakes up. */
 const WAKING_UP = 66;
-const LOOT = { half: 7, up: 10, down: 7 };
+const LOOT = { half: 17, up: 24, down: 12 };
 /** Of an enemy. Those of the team are no danger, so nobody has to see them coming. */
 const SHOT = 6;
 /** Of an enemy, in times its radius: they are drawn wider and taller than what can be hit. */

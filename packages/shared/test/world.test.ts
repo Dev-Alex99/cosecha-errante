@@ -64,6 +64,8 @@ function interact(w: World, crop = 0): void {
   w.players.get(0)!.interactCd = 0;
   w.applyInput(0, input({ buttons: Btn.Interact, crop }));
 }
+/** The crop of each unit on the ground. */
+const lying = (w: World): number[] => w.pickups.flatMap(({ crop, lives }) => lives.map(() => crop));
 function run(w: World, ticks: number): void {
   for (let i = 0; i < ticks; i++) w.step();
 }
@@ -101,7 +103,7 @@ describe('cultivos', () => {
     const e = w.enemies.find((q) => q.kind === EnemyKind.Pumpkin)!;
     expect(e).toBeDefined();
     w.hurtEnemy(e, 9999, 1, 0, 0, 0);
-    expect(w.pickups.filter((k) => k.crop === Crop.Pumpkin)).toHaveLength(def.yield * AWAKENED_MULT);
+    expect(lying(w)).toEqual(Array(def.yield * AWAKENED_MULT).fill(Crop.Pumpkin));
     expect(w.players.get(0)!.kills).toBe(1);
   });
 });
@@ -122,10 +124,10 @@ describe('el almacén', () => {
     interact(w);
     const left = CROPS[Crop.Corn].yield - 1;
     expect(w.stock[Crop.Corn]).toBe(BARN);
-    expect(w.pickups.map((k) => k.crop)).toEqual(Array.from({ length: left }, () => Crop.Corn));
+    expect(lying(w)).toEqual(Array(left).fill(Crop.Corn));
     expect(w.plots[0].stage).toBe(Stage.Empty);
     run(w, PICKUP.life - 1);
-    expect(w.pickups).toHaveLength(left);
+    expect(lying(w)).toHaveLength(left);
     run(w, 1);
     expect(w.pickups).toEqual([]);
   });
@@ -134,12 +136,13 @@ describe('el almacén', () => {
     const w = beforeHarvest(BARN);
     interact(w);
     const places = () => w.pickups.map(({ x, y }) => [x, y]);
-    const before = places();
+    const before = places(),
+      left = lying(w).length;
     run(w, 30);
     expect([w.stock[Crop.Corn], places()]).toEqual([BARN, before]);
     w.stock[Crop.Corn] = BARN - 2;
     run(w, 30);
-    expect([w.stock[Crop.Corn], w.pickups.length]).toEqual([BARN, before.length - 2]);
+    expect([w.stock[Crop.Corn], lying(w).length]).toEqual([BARN, left - 2]);
   });
 });
 
@@ -322,21 +325,6 @@ describe('lo que se crea a mitad de un recorrido', () => {
     expect(w.projectiles.filter((s) => s.kind === Shot.Spit).every((s) => s.life === 8 && s.x !== 0)).toBe(true);
   });
 
-  it('con el suelo lleno, lo que cae ocupa el sitio de lo más viejo', () => {
-    const w = playing();
-    w.pickups = [];
-    for (let i = 0; i < PICKUP.most; i++) w.dropPickup(Crop.Corn, 100, 60);
-    const [oldest, next] = w.pickups;
-    w.step();
-    expect(w.pickups[0]).toBe(oldest);
-    w.dropPickup(Crop.Pumpkin, 100, 60);
-    w.step();
-    expect(w.pickups).toHaveLength(PICKUP.most);
-    expect(w.pickups).not.toContain(oldest);
-    expect(w.pickups[0]).toBe(next);
-    expect(w.pickups.at(-1)!.crop).toBe(Crop.Pumpkin);
-  });
-
   it('algo que cae al recoger otra cosa se queda en el suelo', () => {
     const w = playing();
     w.stock.fill(0);
@@ -346,7 +334,10 @@ describe('lo que se crea a mitad de un recorrido', () => {
       emit(type, ...rest);
       if (type === Ev.Pickup && rest[2] === Crop.Corn) w.dropPickup(Crop.Pumpkin, 200, 0);
     };
-    w.pickups.push({ id: 900, crop: Crop.Corn, x, y, life: 9 }, { id: 901, crop: Crop.Chili, x: -200, y: 0, life: 9 });
+    w.pickups.push(
+      { id: 900, crop: Crop.Corn, x, y, lives: [9] },
+      { id: 901, crop: Crop.Chili, x: -200, y: 0, lives: [9] },
+    );
     w.step();
     expect(w.pickups.map((k) => k.crop)).toEqual([Crop.Chili, Crop.Pumpkin]);
   });
@@ -463,10 +454,10 @@ describe('partida completa', () => {
   });
 
   /**
-   * What fits in a packet. These teams leave the shell the fullest: the first lets the plants wake up, the second fights
-   * them all at once, and the third grows so much corn that most of it stays on the ground.
+   * What fits in a packet. These teams leave the shell the fullest: the first lets the plants wake up, the second gets
+   * far, and the third grows so much corn that most of it stays on the ground.
    */
-  it.each(['despierta', 'temeraria', 'maiz'] as const)(
+  it.each(['despierta', 'adaptativa', 'maiz'] as const)(
     'en la dificultad alta, con «%s», el snapshot cabe',
     (strategy) => {
       const before = clippedNumbers();

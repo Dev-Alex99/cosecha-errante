@@ -327,12 +327,13 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS.escasez);
     expect(w.room()).toBe(0);
     const { beastHp } = w;
-    const lying = w.pickups.length;
+    const lying = (): number => w.pickups.reduce((sum, { lives }) => sum + lives.length, 0);
+    const before = lying();
     expect(new Set(w.pickups.map((k) => k.crop)).size).toBe(2);
     expect(w.plots[0]).toMatchObject({ stage: Stage.Ripe, crop: Crop.Corn });
     expect(w.clock).toBeGreaterThan(0);
     for (let i = 0; i < 6 * TICK_RATE; i++) w.step();
-    expect(w.pickups.length).toBe(lying / 2);
+    expect(lying()).toBe(before / 2);
     expect(w.beastHp).toBeLessThan(beastHp);
   });
 

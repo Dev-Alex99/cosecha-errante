@@ -41,6 +41,12 @@ export const plantClips = (
     lie: play(`${fruit}.lie`),
     last: play(`${fruit}.last`),
     drop: { show: null, clip: 'crop.drop', sound: 'drop' },
+    // Onto those that were already there.
+    joins: {
+      show: (fx, x, y) => fx.add(`${fruit}.lie`, x, y - 26, { vy: 40, g: 520, life: 0.2 }),
+      clip: 'crop.drop',
+      sound: 'drop',
+    },
     // From then on it is drawn as `last`.
     expiring: { show: null, clip: null, sound: 'expiring' },
     lost: { show: null, clip: `${fruit}.lost`, sound: 'wither' },

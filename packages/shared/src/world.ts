@@ -1,15 +1,4 @@
-import {
-  BEAST,
-  Difficulty,
-  MAX_ENEMIES,
-  PICKUP,
-  PLAYER,
-  PLOTS_OPEN,
-  ROUTE,
-  roomIn,
-  sec,
-  type Route,
-} from './config.ts';
+import { BEAST, Difficulty, MAX_ENEMIES, PLAYER, PLOTS_OPEN, ROUTE, roomIn, sec, type Route } from './config.ts';
 import {
   BUILDINGS,
   Biome,
@@ -51,7 +40,7 @@ import { isContent, stepBeast } from './systems/beast.ts';
 import { biomeOn } from './systems/biomes.ts';
 import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
-import { stepPickups } from './systems/pickups.ts';
+import { dropPickup, stepPickups } from './systems/pickups.ts';
 import { act, createPlayer, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
@@ -443,11 +432,7 @@ export class World {
   }
 
   dropPickup(crop: CropKind, x: number, y: number): void {
-    const a = this.random() * Math.PI * 2,
-      r = 6 + this.random() * 14;
-    const pk = { id: this.newId(), crop, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, life: PICKUP.life };
-    clampToArena(pk, 8);
-    this.pickups.push(pk);
+    dropPickup(this, crop, x, y);
   }
 
   /** Fires in a straight line. For any other start, `launch`. */

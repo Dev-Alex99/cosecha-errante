@@ -70,7 +70,8 @@ export function playRun(
   const bots = playersOf(strategy, seed);
   const connect = connection(strategy);
   const hash = new StateHash();
-  let maxBytes = 0;
+  let maxBytes = 0,
+    heaviest = 0;
   for (let seq = 1; w.phase === Phase.Playing && w.tick < TICK_RATE * LONGEST; seq++) {
     connect(host, seq);
     if (act)
@@ -85,7 +86,10 @@ export function playRun(
     host.step();
     if (w.tick % SNAPSHOT_EVERY !== 0) continue;
     hash.addEvents(w);
-    if (w.tick % (SNAPSHOT_EVERY * 10) === 0) maxBytes = Math.max(maxBytes, encodeSnapshot(w).byteLength);
+    // To weigh them all would take longer than the game: only those with more in them than any before, or almost.
+    const load = loadOf(w);
+    if (load > heaviest * 0.97) maxBytes = Math.max(maxBytes, encodeSnapshot(w).byteLength);
+    heaviest = Math.max(heaviest, load);
     // The whole state costs more than the game itself, and a difference does not go away in a second.
     if (w.tick % TICK_RATE === 0) hash.add(w);
     w.events.length = 0;
@@ -152,3 +156,7 @@ function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
     } else if (away === 'all' && left > 0 && seq === left + AWAY_STEPS) for (const id of who) host.setAbsent(id, false);
   };
 }
+
+/** What the lists of a snapshot take, in bits. The rest is almost always the same. */
+const loadOf = ({ enemies, projectiles, pickups, events }: World): number =>
+  enemies.length * 64 + projectiles.length * 54 + pickups.length * 50 + events.length * 48;

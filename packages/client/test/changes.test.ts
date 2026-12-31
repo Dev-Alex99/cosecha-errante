@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BEAST,
   BED_PLOTS,
@@ -107,10 +107,37 @@ describe('lo que hay en el suelo', () => {
     const w = game();
     w.stock.fill(0);
     w.dropPickup(Crop.Chili, 150, 0);
-    w.pickups[0].life = 2;
+    w.pickups[0].lives = [2];
     Object.assign(w.players.get(0)!.mover, { x: 150, y: 0 });
     expect(acts(live(w, 6))).not.toContain('lost');
     expect(w.stock[Crop.Chili]).toBe(1);
+  });
+
+  it('en un montón, lo que se junta, lo que avisa y lo que se pierde se cuenta cada vez', () => {
+    const w = game();
+    w.stock.fill(4);
+    vi.spyOn(w, 'random').mockReturnValue(0.5);
+    w.dropPickup(Crop.Chili, 150, 0);
+    w.dropPickup(Crop.Chili, 150, 0);
+    expect(acts(after(w, () => w.dropPickup(Crop.Chili, 150, 0)))).toEqual(['joins']);
+    const [heap] = w.pickups;
+    heap.lives = [PICKUP.last + 1, 900, 900];
+    const seen = live(w, PICKUP.last + 8).filter(({ a }) => a === Crop.Chili);
+    expect(acts(seen)).toEqual(['expiring', 'lost']);
+    expect(heap.lives).toHaveLength(2);
+  });
+
+  it('coger parte de un montón no es perderla', () => {
+    const w = game();
+    w.stock = [0, 3, 0];
+    w.dropPickup(Crop.Chili, 150, 0);
+    w.dropPickup(Crop.Chili, 150, 0);
+    w.pickups[0].lives = [90, 90];
+    const { barn } = w.shell();
+    w.stock[Crop.Corn] = barn - 4;
+    Object.assign(w.players.get(0)!.mover, w.pickups[0]);
+    expect(acts(after(w, () => w.step()))).toEqual([]);
+    expect(w.pickups[0].lives).toHaveLength(1);
   });
 });
 

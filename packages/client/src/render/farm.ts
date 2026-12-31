@@ -1,6 +1,5 @@
 import type { Sprite } from 'pixi.js';
 import { BED_PLOTS, PLOTS, PLOTS_OPEN, Stage, TICK_RATE, type PickupView, type PlotView } from '@ce/shared';
-import { LAST } from '../changes.ts';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
@@ -19,6 +18,23 @@ const FIRST = PLOTS_OPEN[0] / BED_PLOTS;
 const HEM = play(BED.hem);
 const STILL = play(CRADLE.still);
 const HOLDS = play(CRADLE.holds);
+
+/** Where each fruit of a heap goes, from the first one: every other one stays where it was when one more falls. */
+const HEAP = [
+  { aside: 0, down: 0, up: 0 },
+  { aside: 9, down: 1, up: 0 },
+  { aside: -9, down: 1, up: 0 },
+  { aside: 4, down: 2, up: 7 },
+  { aside: -5, down: 2, up: 7 },
+  { aside: 0, down: 3, up: 14 },
+  { aside: 5, down: 6, up: 0 },
+  { aside: -4, down: 6, up: 0 },
+  { aside: 14, down: 5, up: 0 },
+  { aside: -13, down: 5, up: 0 },
+] as const;
+
+/** How many of them are drawn: one by one up to six, and from there on one more for every four. */
+const heapOf = (units: number): number => Math.min(HEAP.length, units <= 6 ? units : 6 + Math.ceil((units - 6) / 4));
 
 /** The plots with what grows in them, and the crops lying on the shell. */
 export class Farm {
@@ -251,14 +267,20 @@ export class Farm {
     for (let i = this.shown; i < this.pickups.length; i++) this.pickups[i].hide();
   }
 
-  private drawPickup({ id, crop, life }: PickupView, x: number, y: number): void {
+  private drawPickup({ id, crop, units, going }: PickupView, x: number, y: number): void {
     const { assets, layers } = this.scene;
-    const s = (this.pickups[this.shown] ??= new Figure(layers, assets.sprite('px')));
-    this.shown++;
     this.stance.time = this.scene.time;
     this.stance.id = id;
     const { lie, last } = CROP_CARDS[crop].pickup;
-    pose(assets, s, life < LAST ? last : lie, x, y + 3, this.stance);
-    s.depth = y;
+    const count = heapOf(units),
+      stay = count - Math.ceil((count * going) / units);
+    for (let i = 0; i < count; i++) {
+      const s = (this.pickups[this.shown] ??= new Figure(layers, assets.sprite('px')));
+      this.shown++;
+      const { aside, down, up } = HEAP[i];
+      // Those on top go first.
+      pose(assets, s, i < stay ? lie : last, x + aside, y + 3 + down - up, this.stance);
+      s.depth = y + down;
+    }
   }
 }

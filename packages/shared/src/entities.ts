@@ -166,10 +166,12 @@ export interface Projectile {
   struck: number;
 }
 
+/** What lies on the ground: one unit of a crop or several that fell together. */
 export interface Pickup {
   id: number;
   crop: CropKind;
   x: number;
   y: number;
-  life: number;
+  /** The ticks that each unit has left, the oldest one first: to fall on others neither lengthens nor shortens them. */
+  lives: number[];
 }

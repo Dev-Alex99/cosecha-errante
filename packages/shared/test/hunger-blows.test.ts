@@ -177,7 +177,7 @@ describe('al perder una parte de su vida', () => {
       const { w, hunger } = facing('walk', 0, players);
       w.pickups = [];
       w.hurtEnemy(hunger, 1e6, 1, 0, 0, 0);
-      return w.pickups.length;
+      return w.pickups.reduce((sum, { lives }) => sum + lives.length, 0);
     });
     expect(fallen).toEqual([...HUNGER.drops]);
   });

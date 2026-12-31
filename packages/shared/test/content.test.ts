@@ -117,7 +117,8 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     w.step();
     expect(w.enemies.map((e) => e.kind)).toEqual([def.awakened]);
     w.killEnemy(w.enemies[0]);
-    expect(w.pickups.map((k) => k.crop)).toEqual(Array.from({ length: def.yield * AWAKENED_MULT }, () => crop));
+    const left = w.pickups.flatMap((k) => k.lives.map(() => k.crop));
+    expect(left).toEqual(Array(def.yield * AWAKENED_MULT).fill(crop));
   });
 
   it('al usarlo gasta una unidad y se nota, y el cliente enseña los mismos disparos que salen', () => {

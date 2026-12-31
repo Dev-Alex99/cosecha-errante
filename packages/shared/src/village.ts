@@ -7,6 +7,7 @@ import {
   type BuildingId,
   type CropKind,
 } from './content/index.ts';
+import type { BuildingDef } from './content/defs.ts';
 
 /** What has been done in one building. Without any of this, it is still a ruin. */
 export interface Works {
@@ -29,6 +30,9 @@ export interface Village {
   readonly works: Readonly<Partial<Record<BuildingId, Works>>>;
 }
 
+/** No village keeps more: one for each level that its five buildings may have. */
+export const RELICS_MOST = 15;
+
 export const RUINS: Village = { v: 1, relics: [], works: {} };
 
 const UNTOUCHED: Works = { level: 0, given: [], relic: false };
@@ -49,6 +53,9 @@ export function wanted(village: Village, id: BuildingId, crop: CropKind): 'relic
   return has < needs ? 'crop' : null;
 }
 
+const hasAll = ({ given, relic }: Works, { needs }: BuildingDef['levels'][number]): boolean =>
+  relic && Object.entries(needs).every(([crop, units]) => (given[Number(crop)] ?? 0) >= units);
+
 /** With one unit more of that crop, or with the first relic there is if it is null. If it was the last thing, a level more. */
 export function handOver(village: Village, id: BuildingId, crop: CropKind | null): Village {
   const works = { ...worksOf(village, id) };
@@ -58,9 +65,7 @@ export function handOver(village: Village, id: BuildingId, crop: CropKind | null
       { length: Math.max(works.given.length, crop + 1) },
       (_, i) => (works.given[i] ?? 0) + Number(i === crop),
     );
-  const { needs } = BUILDINGS[id].levels[works.level];
-  const isDone =
-    works.relic && Object.entries(needs).every(([crop, units]) => (works.given[Number(crop)] ?? 0) >= units);
+  const isDone = hasAll(works, BUILDINGS[id].levels[works.level]);
   return {
     v: 1,
     relics: crop === null ? village.relics.slice(1) : village.relics,
@@ -71,33 +76,41 @@ export function handOver(village: Village, id: BuildingId, crop: CropKind | null
 /** The boss of the last night there has fallen: what it leaves can be handed over from then on. */
 export const withRelic = (village: Village, biome: BiomeId): Village => ({
   ...village,
-  relics: [...village.relics, biome],
+  relics: [...village.relics, biome].slice(0, RELICS_MOST),
 });
 
+const isRecord = (raw: unknown): raw is Record<string, unknown> =>
+  typeof raw === 'object' && raw !== null && !Array.isArray(raw);
 const isCount = (n: unknown): n is number => Number.isInteger(n) && Number(n) >= 0;
 
 function isWorks(id: unknown, works: unknown): works is Works {
-  if (!isBuilding(id) || typeof works !== 'object' || works === null) return false;
-  const { level, given, relic } = works as Record<string, unknown>;
+  if (!isBuilding(id) || !isRecord(works)) return false;
+  const { level, given, relic } = works,
+    { levels } = BUILDINGS[id];
+  if (!isCount(level) || level > levels.length || !Array.isArray(given) || typeof relic !== 'boolean') return false;
+  const next = levels.at(level);
+  // Of what nobody asks for there is nothing. And with all of it, it would already be a level more.
+  if (level === levels.length || !next) return given.length === 0 && !relic;
   return (
-    isCount(level) &&
-    level <= BUILDINGS[id].levels.length &&
-    Array.isArray(given) &&
-    given.every((units, crop) => isCount(units) && isCrop(crop)) &&
-    typeof relic === 'boolean'
+    given.every((units, crop) => isCount(units) && isCrop(crop) && units <= (next.needs[crop as CropKind] ?? 0)) &&
+    !hasAll({ level, given, relic }, next)
   );
 }
 
-/** Whether what comes from outside, such as a file, is a village that this version of the game can go on with. */
+/**
+ * Whether what comes from outside, such as a file, is a village that this version of the game can go on with: only what
+ * somebody could have left by playing is.
+ */
 export function isVillage(raw: unknown): raw is Village {
-  if (typeof raw !== 'object' || raw === null) return false;
+  if (!isRecord(raw)) return false;
   const { v, relics, works } = raw as Record<string, unknown>;
   return (
     v === 1 &&
     Array.isArray(relics) &&
+    relics.length <= RELICS_MOST &&
     relics.every(isBiome) &&
-    typeof works === 'object' &&
-    works !== null &&
-    Object.entries(works).every(([id, one]) => isWorks(Number(id), one))
+    isRecord(works) &&
+    // Only as it is written: `""` and `"0.0"` are numbers too.
+    Object.entries(works).every(([id, one]) => String(Number(id)) === id && isWorks(Number(id), one))
   );
 }

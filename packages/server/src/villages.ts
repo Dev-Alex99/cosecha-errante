@@ -88,7 +88,7 @@ class Folder implements Villages {
     writeFileSync(probe, '');
     rmSync(probe);
     const names = readdirSync(dir);
-    for (const name of names) if (HALF.test(name)) rmSync(join(dir, name), { force: true });
+    for (const name of names) if (HALF.test(name)) rmSync(join(dir, name));
     this.codes = new Set(names.flatMap((name) => FILE.exec(name)?.[1] ?? []));
     this.forget();
   }
@@ -107,7 +107,6 @@ class Folder implements Villages {
     const pending = this.pending.get(code);
     // Whoever reads it goes on with it, and what waits has to be written as it was.
     if (pending) return structuredClone(pending.saved);
-    if (!this.codes.has(code)) return 'missing';
     const path = this.pathOf(code);
     try {
       if (statSync(path).size > MOST_BYTES) throw new Error('it is too big');
@@ -179,7 +178,7 @@ class Folder implements Villages {
       return true;
     } catch (error) {
       this.log({ event: 'error', message: `a village was not written: ${reasonOf(error)}` });
-      await rm(half, { force: true }).catch(() => undefined);
+      await rm(half).catch(() => undefined);
       return false;
     }
   }

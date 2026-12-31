@@ -100,6 +100,22 @@ describe('el paso', () => {
     expect(newsOf(changesBetween(lost, see(at(0))))).toEqual([]);
   });
 
+  it('una vez perdida la partida ya no se dice nada, ni del paso ni de quien iba a venir', () => {
+    const last = { ...at(1, Leg.LastNight), night: true };
+    const lost = { ...last, phase: Phase.Lost };
+    expect(newsOf(passing(see(at(1, Leg.Pass)), see(lost)))).toEqual([]);
+    const coming = see(lost, (w) => void w.events.push(front(ARENA_RX, 0)));
+    expect(newsOf(passing(see(lost), coming))).toEqual([]);
+  });
+
+  it('quién viene solo se dice al caer la última noche, y solo el amanecer espera a que caiga', () => {
+    const there = see(at(1, Leg.Pass), (w) => {
+      w.spawnEnemy(EnemyKind.NestQueen, 0, 0);
+      w.emit(Ev.Kill, 0, 0, EnemyKind.EmberColossus);
+    });
+    expect(passing(see(at(0.99)), there).map(({ news }) => news)).toEqual([PASS_NEWS.byDay]);
+  });
+
   it('al amanecer se abre y el viaje sigue; solo en la última etapa aguantar es ganar', () => {
     const night = see({ ...at(1, Leg.LastNight), night: true });
     const goes = see(at(0, Leg.Descent)),

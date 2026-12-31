@@ -1,4 +1,4 @@
-import { CROPS, type CropKind, type Seeds } from '@ce/shared';
+import { CROPS, USUAL_SEEDS, type CropKind, type Seeds } from '@ce/shared';
 import { CROP_CARDS } from './entities/index.ts';
 import { Blossom } from './growth/limbs.ts';
 import { GOLD } from './growth/pieces.ts';
@@ -24,6 +24,8 @@ export class Slots {
   constructor(box: HTMLElement, icons: Icons) {
     this.box = box;
     this.icons = icons;
+    // Until somebody says otherwise, and it leaves its place in the window taken.
+    this.carry(USUAL_SEEDS);
   }
 
   show(seeds: Seeds, stock: readonly number[], hand: number): void {

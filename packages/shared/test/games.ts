@@ -71,6 +71,8 @@ export const GAMES: readonly GameSetup[] = [
   { style: 'away', players: 3, seed: 5, restarted: false },
   // The Queen gets to bite the heart.
   { style: 'team', players: 3, seed: 3, restarted: false },
+  // The White Hunger comes out of its storm to strike whoever is near.
+  { style: 'team', players: 2, seed: 7, restarted: false },
   // With onions: whoever uses them, those that wake up and the upgrade that only they have.
   { style: 'crowd', players: 4, seed: 2, restarted: false, seeds: [Crop.Corn, Crop.Onion, Crop.Pumpkin] },
   { style: 'team', players: 3, seed: 1, restarted: false, seeds: [Crop.Corn, Crop.Chili, Crop.Onion] },

@@ -142,6 +142,9 @@ describe('un enemigo', () => {
     expect([bar.x + whole * 2, bar.y < -40]).toEqual([10, true]);
     expect(bars(0.5)).toEqual([behind, bar]);
     expect(bar.scale.x).toBe(whole / 2);
+    // Nobody else has it.
+    show(enemies, [view({ id: 2 })]);
+    expect(visible(scene.layers.fx)).toEqual([]);
     show(enemies, []);
     expect(scene.layers.fx.children).toEqual([]);
   });
@@ -187,12 +190,7 @@ describe('un enemigo', () => {
       const back = alpha(0, 10, 0.05);
       expect(back).toBeGreaterThan(0.5);
       expect(back).toBeLessThan(0.9);
-      for (const [x, y] of [
-        [60, -40],
-        [0, -90],
-        [0, 10],
-      ])
-        expect(alpha(x, y, 1)).toBe(1);
+      expect([alpha(60, -40, 1), alpha(0, -90, 1), alpha(0, 10, 1)]).toEqual([1, 1, 1]);
     });
 
     it('cada cosa que hace se ve entera en el tiempo que dura', () => {

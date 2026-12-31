@@ -185,10 +185,11 @@ export const LAST_NIGHT = {
    * How much harder a boss is in the third stretch than in the second, by difficulty and number of players: times its
    * life, and times as fast as it gets angrier once the night is over. The enemies of a night grow much more
    * (`byStretch`), but a shot kills several of them: with a life like that, it would be another boss, twice as long.
-   * What decides a fight between those who fight well is the hurry.
+   * What decides a fight between those who fight well is the hurry. Alone in the normal one, nothing changes: whoever left
+   * the Ember for the end would pay for it twice, because it is the one that burns the farm before the Queen comes.
    */
   later: [
-    [1.15, 1.25, 1.6, 1.25],
+    [1, 1.25, 1.6, 1.25],
     [1.15, 1.1, 1.15, 1.15],
   ],
   angrier: [

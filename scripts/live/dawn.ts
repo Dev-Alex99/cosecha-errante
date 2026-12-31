@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { DAWN_LASTS, PASS_NEWS } from '../../packages/client/src/entities/pass.ts';
-import { BEAST, Leg, NIGHT_TICKS, Phase, STRETCHES } from '../../packages/shared/src/index.ts';
+import { BEAST, Biome, EnemyKind, Leg, NIGHT_TICKS, Phase, STRETCHES } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -43,5 +43,25 @@ describe('the last dawn', () => {
     await expect.poll(read).toEqual({ open: false, says: `${PASS_NEWS.won[2]} ${PASS_NEWS.won[0]}` });
     await expect.poll(async () => (await read()).open).toBe(true);
     expect(await live.page.$eval('#lobbyText', (el) => el.textContent)).toContain('las tres etapas');
+  });
+
+  it.concurrent('is not written over the Rescoldo while it falls apart', async ({ expect, live }) => {
+    const { world } = await live.play(0);
+    await live.page.evaluate(() => {
+      const banner = document.querySelector('#banner')!,
+        seen = ((window as { said?: [string, number][] }).said = []) as [string, number][];
+      new MutationObserver(() => void seen.push([banner.textContent, performance.now()])).observe(banner, {
+        childList: true,
+      });
+    });
+    const last = { stretch: STRETCHES - 1, leg: Leg.LastNight, distance: BEAST.journey, biome: Biome.Volcano };
+    Object.assign(world, { ...last, night: true, clock: NIGHT_TICKS });
+    world.killEnemy(world.spawnEnemy(EnemyKind.EmberColossus, 60, 0, true)!);
+    const said = () => live.page.evaluate(() => (window as { said?: [string, number][] }).said!);
+    const won = `${PASS_NEWS.won[2]} ${PASS_NEWS.won[0]}`;
+    await expect.poll(async () => (await said()).at(-1)?.[0]).toBe(won);
+    const [[quiet, from], [, to]] = (await said()).slice(-2);
+    expect(quiet).toBe('');
+    expect(to - from).toBeGreaterThan(1200);
   });
 });

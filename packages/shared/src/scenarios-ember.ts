@@ -1,6 +1,7 @@
-import { PLOTS, Stage, sec } from './config.ts';
+import { NIGHT_TICKS, PLOTS, Stage, sec } from './config.ts';
 import { Biome, Crop, EMBER, EnemyKind, type StateOf } from './content/index.ts';
-import { atThePass, place, plantFor, type Scenario } from './scenario-parts.ts';
+import { callLava } from './content/enemies/ember-lava.ts';
+import { atThePass, lastStretch, place, plantFor, type Scenario } from './scenario-parts.ts';
 import { Leg, type Enemy } from './entities.ts';
 import type { World } from './world.ts';
 
@@ -89,6 +90,20 @@ export const EMBER_SCENARIOS = {
     setUp: (w) => {
       emberOn(w, 80, -20, 'burn', 8).hp = 1;
       place(w, 0, 0, 20);
+    },
+  },
+
+  /** The same at the end of the journey, with lava about to come up: all of it goes with him, and the game is won. */
+  'rescoldo-ultimo': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      emberOn(w, 80, -20, 'burn', 8).hp = 1;
+      lastStretch(w);
+      w.clock = NIGHT_TICKS;
+      place(w, 0, 0, 20);
+      ripe(w, 0);
+      callLava(w, { x: PLOTS[0].x, y: PLOTS[0].y });
     },
   },
 } as const satisfies Record<string, Scenario>;

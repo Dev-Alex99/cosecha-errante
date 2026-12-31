@@ -1,5 +1,6 @@
 import { DT } from '../config.ts';
 import { CHILI_CONE, ENEMIES } from '../content/index.ts';
+import { MINDS } from '../content/minds/index.ts';
 import { clampToArena } from '../movement.ts';
 import type { Enemy } from '../entities.ts';
 import type { World } from '../world.ts';
@@ -26,9 +27,8 @@ export function stepEnemies(w: World): void {
     e.y += e.ky * DT;
     e.kx *= 0.8;
     e.ky *= 0.8;
-    const def = ENEMIES[e.kind];
-    def.think(w, e);
-    if (!def.flies) clampToArena(e, 2);
+    MINDS[e.kind].think(w, e);
+    if (!ENEMIES[e.kind].flies) clampToArena(e, 2);
   }
   // Separación: con el tope de 48 enemigos, O(n²) son ~1100 pares.
   const solid: Enemy[] = [],

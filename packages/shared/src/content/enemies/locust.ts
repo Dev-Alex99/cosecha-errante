@@ -1,10 +1,9 @@
-import { PLOTS, Stage, sec } from '../../config.ts';
-import { Ev } from '../../entities.ts';
+import { sec } from '../../config.ts';
 import type { ParasiteDef } from '../defs.ts';
-import { COMMON, attackHeart, enter, moveTo, recover, type Common } from './moves.ts';
-import { hypot } from '../../hypot.ts';
+import { COMMON, type Common } from './states.ts';
 
-const EAT = sec(1.6);
+/** Ticks that a plant lasts in its mouth. */
+export const EAT = sec(1.6);
 
 export const locust: ParasiteDef<Common | 'eat'> = {
   family: 'parasite',
@@ -17,42 +16,4 @@ export const locust: ParasiteDef<Common | 'eat'> = {
   flies: false,
   cost: 1.5,
   nights: [2, 1],
-  /** It eats the nearest crop, and goes for the heart when there are none left. */
-  think(w, e) {
-    let best = -1,
-      bestD = Infinity;
-    for (let i = 0; i < w.plots.length; i++) {
-      if (w.plots[i].stage === Stage.Empty) continue;
-      const dx = PLOTS[i].x - e.x,
-        dy = PLOTS[i].y - e.y;
-      if (Math.abs(dx) >= bestD || Math.abs(dy) >= bestD) continue;
-      const d = hypot(dx, dy);
-      if (d < bestD) {
-        bestD = d;
-        best = i;
-      }
-    }
-    if (best < 0) {
-      // Someone took the last plant from its mouth: it finishes chewing before it leaves.
-      if (e.state !== 'eat') attackHeart(w, e);
-      else if (e.age >= EAT) {
-        enter(e, 'walk');
-        e.cooldown = sec(0.8);
-      }
-      return;
-    }
-    recover(e);
-    const { x, y } = PLOTS[best],
-      plot = w.plots[best];
-    if (bestD > 8) {
-      if (e.state === 'eat' || e.state === 'warn') enter(e, 'walk');
-      moveTo(w, e, x, y);
-    } else if (e.state !== 'eat') enter(e, 'eat');
-    else if (e.age >= EAT) {
-      enter(e, 'walk');
-      plot.stage = Stage.Empty;
-      plot.t = 0;
-      w.emit(Ev.Eaten, x, y, plot.crop);
-    }
-  },
 };

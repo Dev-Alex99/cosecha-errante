@@ -1,10 +1,10 @@
 import { DT, PLAYER, sec } from '../config.ts';
 import { CROPS, Crop, isCrop, slingshot } from '../content/index.ts';
-import { Deed, Ev, Leg, Phase, type Player } from '../entities.ts';
+import { canUseCrop, helps } from '../crew.ts';
+import { Deed, Ev, Leg, type Player } from '../entities.ts';
 import { Btn, Did, stepMover, type PlayerInput } from '../movement.ts';
-import type { World } from '../world.ts';
 import { interact } from './plots.ts';
-import { hypot } from '../hypot.ts';
+import type { World } from '../world.ts';
 
 /** What one input of a player who is there does. */
 export function act(w: World, p: Player, input: PlayerInput): void {
@@ -40,13 +40,6 @@ export function act(w: World, p: Player, input: PlayerInput): void {
   }
 }
 
-/** Whether standing there raises whoever fell at (x, y). The client says with it who is helping whom. */
-export const helps = (
-  helper: { downed: boolean; absent: boolean },
-  at: { x: number; y: number },
-  { x, y }: { x: number; y: number },
-): boolean => !helper.downed && !helper.absent && hypot(at.x - x, at.y - y) < PLAYER.reviveRange;
-
 export function stepPlayers(w: World): void {
   for (const p of w.players.values()) {
     if (p.absent) continue;
@@ -70,11 +63,6 @@ export function stepPlayers(w: World): void {
       w.emit(Ev.Revive, p.mover.x, p.mover.y, p.id);
     }
   }
-}
-
-/** Crops are only spent in a game under way. The client predicts with this same rule. */
-export function canUseCrop(w: { phase: number; stock: readonly number[] }, crop: number): boolean {
-  return w.phase === Phase.Playing && w.stock[crop] > 0;
 }
 
 export const vulnerable = (p: Player): boolean => !p.absent && !p.downed && p.invuln === 0;

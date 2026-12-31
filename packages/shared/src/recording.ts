@@ -3,7 +3,8 @@ import type { BoonId, UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { Phase } from './entities.ts';
 import { GameHost } from './host.ts';
-import { decodeSnapshot, encodeSnapshot, type Snapshot } from './snapshot.ts';
+import { encodeSnapshot } from './encode.ts';
+import { decodeSnapshot, type Snapshot } from './snapshot.ts';
 import type { Village } from './village.ts';
 import { World } from './world.ts';
 

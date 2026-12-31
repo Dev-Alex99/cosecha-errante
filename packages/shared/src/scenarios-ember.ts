@@ -1,6 +1,7 @@
 import { NIGHT_TICKS, PLOTS, Stage, sec } from './config.ts';
-import { Biome, Crop, EMBER, EnemyKind, type StateOf } from './content/index.ts';
-import { callLava } from './content/enemies/ember-lava.ts';
+import { Biome, Crop, EnemyKind, type StateOf } from './content/index.ts';
+import { EMBER } from './content/minds/ember-colossus.ts';
+import { callLava } from './content/minds/ember-lava.ts';
 import { atThePass, lastStretch, place, plantFor, type Scenario } from './scenario-parts.ts';
 import { Leg, type Enemy } from './entities.ts';
 import type { World } from './world.ts';

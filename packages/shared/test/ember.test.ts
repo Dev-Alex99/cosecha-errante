@@ -24,7 +24,7 @@ import {
   type Enemy,
   type World,
 } from '../src/index.ts';
-import { callLava } from '../src/content/enemies/ember-lava.ts';
+import { callLava } from '../src/content/minds/ember-lava.ts';
 import { hypot } from '../src/hypot.ts';
 import { live, waiting } from './queen-scene.ts';
 

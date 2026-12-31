@@ -10,6 +10,7 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  MINDS,
   MOUTH,
   Nest,
   PARASITES,
@@ -166,9 +167,12 @@ describe('a un enemigo intocable', () => {
   const UNDER = 200 as EnemyKind;
   beforeAll(() => {
     const states = { under: { untouchable: true }, out: {} } as const;
-    Object.assign(ENEMIES, { [UNDER]: { ...ENEMIES[EnemyKind.Tick], states, think() {} } });
+    Object.assign(ENEMIES, { [UNDER]: { ...ENEMIES[EnemyKind.Tick], states } });
+    Object.assign(MINDS, { [UNDER]: { think() {} } });
   });
-  afterAll(() => Reflect.deleteProperty(ENEMIES, UNDER));
+  afterAll(() => {
+    for (const registry of [ENEMIES, MINDS]) Reflect.deleteProperty(registry, UNDER);
+  });
 
   /** What is left of it after a blow, with another one on top. */
   function after(state: string, blow: (w: World) => void) {

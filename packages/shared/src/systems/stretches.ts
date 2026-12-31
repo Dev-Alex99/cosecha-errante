@@ -1,19 +1,11 @@
-import { ARENA_RX, BEAST, DAY_TICKS, LAST_NIGHT, STOP, STRETCHES } from '../config.ts';
+import { ARENA_RX, BEAST, DAY_TICKS, LAST_NIGHT, STOP } from '../config.ts';
 import { Biome, type BiomeId } from '../content/index.ts';
 import { Leg } from '../entities.ts';
+import { isLastStretch, isStop } from '../journey.ts';
 import { clampToArena } from '../movement.ts';
+import { biomeOn } from './biomes.ts';
 import { withRelic } from '../village.ts';
 import type { World } from '../world.ts';
-import { biomeOn } from './biomes.ts';
-
-/** Whether the pass where the beast is, or the one that it walks to, is the last one: the journey ends there. */
-export const isLastStretch = ({ stretch }: Pick<World, 'stretch'>): boolean => stretch >= STRETCHES - 1;
-
-/** Which day of its stretch this one is, from 1. That of the village is of none. */
-export const dayOfStretch = ({ day, since }: Pick<World, 'day' | 'since'>): number => day - since + 1;
-
-/** Whether it is the day of the village, also while the beast is on its way there. */
-export const isStop = ({ leg }: Pick<World, 'leg'>): boolean => leg === Leg.Descent || leg === Leg.Village;
 
 /** All the passes go down to the same valley, and it is a forest. */
 const VALLEY: BiomeId = Biome.Forest;

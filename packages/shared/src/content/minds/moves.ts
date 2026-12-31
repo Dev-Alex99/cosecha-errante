@@ -1,20 +1,11 @@
 import { AWAKENED, BEAST, DT, HEART_RADIUS, LANTERNS, LANTERN_REACH, PLAYER, forTeam, sec } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy } from '../../entities.ts';
 import type { World } from '../../world.ts';
-import type { EnemyState, ShotBirth } from '../defs.ts';
+import type { ShotBirth } from '../defs.ts';
+import { COMMON, LOOSE, type Common, type Loose } from '../enemies/states.ts';
 import { hypot, isWithin } from '../../hypot.ts';
 
 // What several enemies do. What only one does is in its own file.
-
-/** The states `bite`, `attackHeart` and `shootFrom` go through: whoever uses them declares these. */
-export const COMMON = {
-  walk: {},
-  /** People see the blow coming. It lands on the last tick. */
-  warn: { ticks: 12 },
-  /** Right after the blow, whether it hit or not. It already walks: only its looks are different. */
-  strike: { ticks: 9 },
-} as const satisfies Record<string, EnemyState>;
-export type Common = keyof typeof COMMON;
 
 export function enter<State extends string>(e: Enemy<State>, state: NoInfer<State>): void {
   e.state = state;
@@ -103,15 +94,6 @@ export function preyOf(w: World, e: Enemy): Prey | null {
   return nearestOf(w, e);
 }
 const canBeHurt = (w: World, e: Enemy): boolean => e.hp > 0 && !w.defOf(e).states[e.state].untouchable;
-
-/** The states `goLoose` goes through: every awakened plant declares them. */
-export const LOOSE = {
-  /** On its way to the heart. */
-  loose: {},
-  /** It warns, and bites on the last tick. */
-  gnaw: { ticks: COMMON.warn.ticks },
-} as const satisfies Record<string, EnemyState>;
-export type Loose = keyof typeof LOOSE;
 
 /**
  * An awakened plant goes for whoever is close (`prey`), and for the heart when nobody is: leaving it alone has a price. True

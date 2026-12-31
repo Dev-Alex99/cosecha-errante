@@ -68,10 +68,10 @@ export { BUILDINGS, isBuilding } from './buildings/index.ts';
 export { CHILI_CONE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { BOMB } from './crops/pumpkin.ts';
-export { EMBER } from './enemies/ember-colossus.ts';
+export { EMBER_BLOWS } from './enemies/ember-colossus.ts';
 export { LAVA, isInLava } from './enemies/ember-lava.ts';
 export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
-export { QUEEN, tastiest } from './enemies/nest-queen.ts';
+export { QUEEN } from './enemies/nest-queen.ts';
 export { DISTRACTED } from './enemies/tick.ts';
 export { slingshot } from './sling.ts';
 
@@ -110,7 +110,7 @@ export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = enemies;
 export const canBeHit = ({ kind, state, hp }: { kind: EnemyKind; state: string; hp: number }): boolean =>
   hp > 0 && !ENEMIES[kind].states[state].untouchable;
 /** The names of the states of one enemy: whoever draws it must know them all. */
-export type StateOf<K extends EnemyKind> = keyof (typeof enemies)[K]['states'];
+export type StateOf<K extends EnemyKind> = keyof (typeof enemies)[K]['states'] & string;
 const firstNight = ({ nights }: ParasiteDef): number => nights.findIndex((weight) => weight > 0);
 /** By the night they first come and by id. Another order would change every game, although not how often each comes. */
 export const PARASITES: readonly { readonly kind: ParasiteKind; readonly def: ParasiteDef }[] = Object.values(Parasite)

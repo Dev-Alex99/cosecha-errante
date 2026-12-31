@@ -18,7 +18,8 @@ import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
 import { hypot } from '../hypot.ts';
 import { offerBoons } from './boons.ts';
-import { dayOfStretch, goDown, isLastStretch, isStop, outlive, setOff } from './stretches.ts';
+import { dayOfStretch, isLastStretch, isStop } from '../journey.ts';
+import { goDown, outlive, setOff } from './stretches.ts';
 
 export type Point = Record<'x' | 'y', number>;
 

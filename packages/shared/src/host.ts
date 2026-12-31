@@ -3,7 +3,7 @@ import { Phase } from './entities.ts';
 import type { PlayerInput } from './movement.ts';
 import type { GameCommand } from './protocol.ts';
 import { runState, type RunState } from './run.ts';
-import { encodeSnapshot, withAck } from './snapshot.ts';
+import { encodeSnapshot, withAck } from './encode.ts';
 import { World } from './world.ts';
 
 /** Longest queue, and most idle ticks a player can make up for later: a cut of 0.4 s. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { strikeAround } from '../src/content/enemies/moves.ts';
+import { strikeAround } from '../src/content/minds/moves.ts';
 import { stepEnemies } from '../src/systems/enemies.ts';
 import { ENEMIES, EnemyKind, NO_OWNER, World, type Enemy } from '../src/index.ts';
 

@@ -22,7 +22,7 @@ export const locust: ParasiteDef<Common | 'eat'> = {
     let best = -1,
       bestD = Infinity;
     for (let i = 0; i < w.plots.length; i++) {
-      if (w.plots[i].stage === Stage.Empty) continue;
+      if (w.plots[i].stage === Stage.Empty || w.plots[i].frozen) continue;
       const dx = PLOTS[i].x - e.x,
         dy = PLOTS[i].y - e.y;
       if (Math.abs(dx) >= bestD || Math.abs(dy) >= bestD) continue;

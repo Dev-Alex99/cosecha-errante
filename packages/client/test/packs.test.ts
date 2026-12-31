@@ -279,7 +279,7 @@ describe('quien todavía no tiene su dibujo', () => {
         .map(([state, { clip }]) => ({ kind: Number(kind) as EnemyKind, state, entity: clip.split('.')[0] })),
     );
     // Nobody declares it: every enemy that is not in the first pack has at least one.
-    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(8);
+    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(9);
     const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => plain.get(name) };
     for (const { kind, state, entity } of warnings) {
       const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: {}, time: 0, frame: 0 };

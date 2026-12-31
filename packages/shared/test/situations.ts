@@ -89,10 +89,13 @@ export const SITUATIONS: readonly string[] = [
   'an awakened plant next to the Queen loses life in her blow',
   ...Object.keys(ENEMIES[EnemyKind.EmberColossus].states).map((state) => `the Rescoldo: ${state}`),
   'the lava wakes a plant up',
+  ...Object.keys(ENEMIES[EnemyKind.WhiteHunger].states).map((state) => `the White Hunger: ${state}`),
+  'a player melts the ice of a plot',
+  'the beast eats while there is ice in the store',
+  'a lantern is out',
   'the light reaches an enemy',
   'the beast goes over a pass, and the light reaches an enemy while the game goes on',
   'the beast gets some of its life back when it goes over a pass',
-  'the last night of a stretch without a boss',
   'the team chooses the same thing twice, and it is not the store',
   'the high difficulty',
   'as many enemies as the game allows',
@@ -173,6 +176,8 @@ export function situationsOf(recording: Recording): Set<string> {
   let assaults = 0;
   /** All the life of the Queen in the last tick, or 0. */
   let whole = 0;
+  /** Whether each plot was under the ice a tick ago. */
+  let ice: boolean[] = [];
   let enemies: Enemy[] = [];
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
@@ -282,6 +287,13 @@ export function situationsOf(recording: Recording): Set<string> {
     const ember = w.enemies.find(({ kind }) => kind === EnemyKind.EmberColossus);
     if (ember && playing) seen.add(`the Rescoldo: ${ember.state}`);
     saw(heard(Ev.Awaken) && w.projectiles.some(({ kind }) => kind === Shot.Lava), 'the lava wakes a plant up');
+    const hunger = w.enemies.find(({ kind }) => kind === EnemyKind.WhiteHunger);
+    if (hunger && playing) seen.add(`the White Hunger: ${hunger.state}`);
+    const frozen = w.plots.map((plot) => plot.frozen);
+    saw(playing && heard(Ev.Water) && ice.some((was, i) => was && !frozen[i]), 'a player melts the ice of a plot');
+    ice = frozen;
+    saw(heard(Ev.Feed) && w.iced.some((units) => units > 0), 'the beast eats while there is ice in the store');
+    saw(w.dimmed.length > 0, 'a lantern is out');
     saw(w.phase === Phase.Won && heard(Ev.Kill), 'the light reaches an enemy');
     const { from, lasts } = LAST_NIGHT.sunrise;
     const dawns = w.stretch > 0 && w.day === w.since && !w.night && w.clock > from && w.clock <= from + lasts;
@@ -292,7 +304,6 @@ export function situationsOf(recording: Recording): Set<string> {
     saw(w.stretch > stretch && w.beastHp > life, 'the beast gets some of its life back when it goes over a pass');
     ({ stretch } = w);
     life = w.beastHp;
-    saw(leg === Leg.LastNight && BIOMES[w.biome].boss === null, 'the last night of a stretch without a boss');
     saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');
     saw(w.enemies.length >= MAX_ENEMIES, 'as many enemies as the game allows');
     saw(w.enemies.length > MAX_ENEMIES, 'a plant wakes up over the limit of enemies');

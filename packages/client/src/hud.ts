@@ -13,6 +13,7 @@ import {
   UPGRADES,
   untilNightfall,
   type RosterEntry,
+  type RunState,
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
@@ -70,6 +71,8 @@ export function* growLimbs() {
   return { life, food, trip, stretches, mine, beads, content, fast };
 }
 type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> ? All : never;
+
+const START = { stretch: 0, iced: [] };
 
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
@@ -153,8 +156,19 @@ export class Hud {
     });
   }
 
-  /** `tight`: something does not fit in the store, which holds up to `barn`. See `isTight`. `stretch`: which part of the journey it is. */
-  update(s: Snapshot, me: number, crop: number, hint: string, tight: boolean, barn: number, stretch = 0): void {
+  /**
+   * `tight`: something does not fit in the store, which holds up to `barn` without what is under the ice, `iced`. See
+   * `isTight`. `stretch`: which part of the journey it is.
+   */
+  update(
+    s: Snapshot,
+    me: number,
+    crop: number,
+    hint: string,
+    tight: boolean,
+    barn: number,
+    { stretch, iced }: Pick<RunState, 'stretch' | 'iced'> = START,
+  ): void {
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, {
       steps: 200,
@@ -231,12 +245,12 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
-    this.text('#store', storeText(s.stock, barn, tight));
+    this.text('#store', storeText(s.stock, barn, tight, iced));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));
     });
-    this.set('stock', `${s.stock.join()}/${barn}`, () => this.limbs.beads.set(s.stock, barn));
+    this.set('stock', `${s.stock.join()}/${barn}/${iced.join()}`, () => this.limbs.beads.set(s.stock, barn, iced));
     this.text('#council', councilText(s, this.council, this.isNext));
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {

@@ -23,6 +23,9 @@ export interface RunState {
   leader: number;
   /** Collected by the team: `SAP` says what each amount opens. */
   sap: number;
+  /** What the White Hunger keeps under the ice: units of each crop in the store, and lanterns. */
+  iced: readonly number[];
+  dimmed: readonly number[];
   /** What the team has for the shell, in the order it was chosen, and what it can choose now. */
   boons: readonly BoonId[];
   choice: BoonId[];
@@ -51,6 +54,8 @@ export function runState(w: World, leader: number): RunState {
     ahead: isLastStretch(w) ? null : biomeOn(w.route, w.seed, w.stretch + 1),
     leader,
     sap: w.sap,
+    iced: w.iced,
+    dimmed: w.dimmed,
     boons: w.boons,
     choice: w.choice,
     luck: w.luck,

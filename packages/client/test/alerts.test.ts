@@ -70,13 +70,15 @@ it('antes de cosechar dice lo que no cabe', () => {
 });
 
 it('junto a una parcela dice qué hará la tecla allí', () => {
-  const says = (stage: number, stock = [0, 0, 0], mine: UpgradeId[] = []): string =>
-    plotText({ stage, crop: Crop.Corn }, stock, 'chile', computeStats(mine), BARN);
+  const says = (stage: number, stock = [0, 0, 0], mine: UpgradeId[] = [], frozen = false): string =>
+    plotText({ stage, crop: Crop.Corn, frozen }, stock, 'chile', computeStats(mine), BARN);
   expect(says(Stage.Empty)).toBe('E · Plantar chile');
   expect(says(Stage.Dry)).toBe('E · Regar maíz');
   expect(says(Stage.Ripe)).toBe('E · Cosechar maíz');
   expect(says(Stage.Restless)).toBe('E · ¡Arrancar maíz ya! (doble)');
   expect(says(Stage.Restless, [BARN - 4, 0, 0])).toBe('E · ¡Arrancar maíz ya! (doble) · caben 4 de 6');
+  expect(says(Stage.Ripe, [0, 0, 0], [], true)).toBe('E · Deshelar maíz');
+  expect(says(Stage.Empty, [0, 0, 0], [], true)).toBe('E · Deshelar la tierra');
   // It counts with what whoever looks gets out of it.
   expect(says(Stage.Restless, [BARN - 7, 0, 0], [Upgrade.GoodHand])).toBe(
     'E · ¡Arrancar maíz ya! (triple) · caben 7 de 9',

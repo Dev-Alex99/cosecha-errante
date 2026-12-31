@@ -5,6 +5,7 @@ import boss from '../src/art/packed/boss.json' with { type: 'json' };
 import ember from '../src/art/packed/ember.json' with { type: 'json' };
 import day from '../src/art/packed/day.json' with { type: 'json' };
 import forest from '../src/art/packed/forest.json' with { type: 'json' };
+import hunger from '../src/art/packed/hunger.json' with { type: 'json' };
 import ice from '../src/art/packed/ice.json' with { type: 'json' };
 import night from '../src/art/packed/night.json' with { type: 'json' };
 import pass from '../src/art/packed/pass.json' with { type: 'json' };
@@ -23,6 +24,7 @@ export const PACKED: Readonly<Record<PackName, Written>> = {
   pass,
   boss,
   ember,
+  hunger,
   forest,
   volcano,
   ice,

@@ -27,11 +27,13 @@ import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
 import { emberColossus } from './enemies/ember-colossus.ts';
 import { lava, swell } from './enemies/ember-lava.ts';
+import { frost } from './enemies/hunger-ice.ts';
 import { locust } from './enemies/locust.ts';
 import { nestQueen } from './enemies/nest-queen.ts';
 import { nest } from './enemies/nest.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
+import { whiteHunger } from './enemies/white-hunger.ts';
 import {
   Awakened,
   Biome,
@@ -69,6 +71,8 @@ export { CORN_SHOT } from './crops/corn.ts';
 export { BOMB } from './crops/pumpkin.ts';
 export { EMBER } from './enemies/ember-colossus.ts';
 export { LAVA, isInLava } from './enemies/ember-lava.ts';
+export { FROST, LARDER, isInFrost } from './enemies/hunger-ice.ts';
+export { HUNGER } from './enemies/white-hunger.ts';
 export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
 export { QUEEN, tastiest } from './enemies/nest-queen.ts';
 export { DISTRACTED } from './enemies/tick.ts';
@@ -101,6 +105,7 @@ const awakened = {
 const bosses = {
   [Boss.NestQueen]: nestQueen,
   [Boss.EmberColossus]: emberColossus,
+  [Boss.WhiteHunger]: whiteHunger,
 } as const satisfies Record<BossKind, BossDef>;
 const nests = { [Nest.Nest]: nest } as const satisfies Record<NestKind, NestDef>;
 const enemies = { ...parasites, ...awakened, ...bosses, ...nests };
@@ -132,6 +137,7 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.HardKernel]: hardKernel,
   [Shot.Swell]: swell,
   [Shot.Lava]: lava,
+  [Shot.Frost]: frost,
 };
 
 export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {

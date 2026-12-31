@@ -8,9 +8,11 @@ import {
   PLOTS_OPEN,
   RESTLESS_MULT,
   Stage,
+  barnLeft,
   roomIn,
 } from '../config.ts';
 import { BIOMES, CROPS, type CropKind } from '../content/index.ts';
+import { LARDER, thawStore } from '../content/enemies/hunger-ice.ts';
 import { Deed, Ev, Phase, type GameEvent, type Player, type Plot } from '../entities.ts';
 import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
@@ -18,14 +20,21 @@ import type { World } from '../world.ts';
 import { feel } from './beast.ts';
 import { hypot } from '../hypot.ts';
 
-export const emptyPlot = (): Plot => ({ stage: Stage.Empty, crop: 0, t: 0, patience: 1, compost: false });
+export const emptyPlot = (): Plot => ({
+  stage: Stage.Empty,
+  crop: 0,
+  t: 0,
+  patience: 1,
+  compost: false,
+  frozen: false,
+});
 
 /** The farm as the server has it, or as the client sees it. */
 export interface Farm {
   phase: number;
   food: number;
   stock: number[];
-  plots: { stage: number; crop: CropKind }[];
+  plots: { stage: number; crop: CropKind; frozen: boolean }[];
 }
 
 /** What the interact key does in a place. `crop`: the one that is planted, given to the beast, watered or harvested. */
@@ -44,6 +53,8 @@ export function choreAt(farm: Farm, x: number, y: number, crop: CropKind): Chore
   const plot = nearestPlot(farm.plots, x, y);
   if (plot < 0) return null;
   const there = farm.plots[plot];
+  // Water comes first: under the ice nothing is planted, watered nor harvested.
+  if (there.frozen) return { deed: Deed.Water, crop: there.crop, plot };
   if (there.stage === Stage.Empty) return { deed: Deed.Plant, crop, plot };
   return { deed: there.stage === Stage.Dry ? Deed.Water : Deed.Harvest, crop: there.crop, plot };
 }
@@ -56,14 +67,17 @@ export const unitsOf = (
 /** What a unit feeds the beast, given by whoever has those statistics. */
 export const foodOf = (crop: CropKind, { ration }: Pick<PlayerStats, 'ration'>): number => CROPS[crop].food * ration;
 
-/** The plots that a chore changes: its own first. With a well, the water goes on to the dry ones next to it in its bed. */
+/** The plots that a chore changes: its own first. With a well, the water goes on to the dry ones next to it in its bed, or to those under the ice. */
 export function reachOf(farm: Farm, { deed, plot }: Chore, { spill }: Pick<ShellStats, 'spill'>): number[] {
   if (plot < 0) return [];
   const reach = [plot];
   if (deed !== Deed.Water) return reach;
   const bed = plot - (plot % BED_PLOTS);
-  for (let i = Math.max(bed, plot - spill); i <= Math.min(bed + BED_PLOTS - 1, plot + spill); i++)
-    if (i !== plot && farm.plots[i].stage === Stage.Dry) reach.push(i);
+  const { frozen } = farm.plots[plot];
+  for (let i = Math.max(bed, plot - spill); i <= Math.min(bed + BED_PLOTS - 1, plot + spill); i++) {
+    const near = farm.plots[i];
+    if (i !== plot && near.frozen === frozen && (frozen || near.stage === Stage.Dry)) reach.push(i);
+  }
   return reach;
 }
 
@@ -88,6 +102,7 @@ export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: She
     return units - kept;
   }
   if (deed === Deed.Plant) Object.assign(there, { stage: Stage.Dry, crop });
+  else if (there.frozen) for (const i of reachOf(farm, chore, shell)) farm.plots[i].frozen = false;
   else for (const i of reachOf(farm, chore, shell)) farm.plots[i].stage = Stage.Growing;
   return 0;
 }
@@ -111,16 +126,24 @@ export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: Sh
   return better ? [event(Ev.Harvest), event(Ev.Bounty)] : [event(Ev.Harvest)];
 }
 
+/** Whether that chore only melts the ice of a plot. */
+export const isIced = ({ plots }: Pick<Farm, 'plots'>, { plot }: Pick<Chore, 'plot'>): boolean =>
+  plot >= 0 && plots[plot].frozen;
+
 export function interact(w: World, p: Player): Chore | null {
   const chore = choreAt(w, p.mover.x, p.mover.y, p.crop);
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
   const stats = w.statsOf(p.id);
-  const shell = w.shell();
+  const shell = { ...w.shell(), barn: barnLeft(w.shell().barn, w.iced) };
   const events = eventsOf(w, chore, stats, shell);
-  const touched = reachOf(w, chore, shell);
+  // What comes out from under the ice goes on as it was.
+  const touched = isIced(w, chore) ? [] : reachOf(w, chore, shell);
   const spilt = doChore(w, chore, stats, shell);
-  if (chore.deed === Deed.Feed) feel(w, chore.crop);
+  if (chore.deed === Deed.Feed) {
+    feel(w, chore.crop);
+    thawStore(w, LARDER.warms);
+  }
   for (const i of touched)
     Object.assign(w.plots[i], { t: 0, patience: chore.deed === Deed.Water ? stats.patience : 1 });
   if (chore.deed === Deed.Plant) {
@@ -162,7 +185,7 @@ export function stepPlots(w: World): void {
   openPlots(w);
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];
-    if (plot.stage < Stage.Growing) continue;
+    if (plot.stage < Stage.Growing || plot.frozen) continue;
     plot.t += paceOf(w, plot.stage, plot);
     const def = CROPS[plot.crop];
     if (plot.stage === Stage.Growing && plot.t >= def.grow) {
@@ -197,12 +220,12 @@ export function scald(w: World, i: number): void {
 }
 
 /** Parcela sobre la que actuaría la tecla de interactuar, o -1. El cliente la usa para dar pistas. */
-export function nearestPlot(plots: readonly { stage: number }[], x: number, y: number): number {
+export function nearestPlot(plots: readonly { stage: number; frozen: boolean }[], x: number, y: number): number {
   let best = -1,
     bestD: number = PLAYER.interactRange;
   for (let i = 0; i < plots.length; i++) {
     // Lo que está creciendo no admite acciones: se busca la siguiente parcela.
-    if (plots[i].stage === Stage.Growing) continue;
+    if (plots[i].stage === Stage.Growing && !plots[i].frozen) continue;
     const d = hypot(PLOTS[i].x - x, PLOTS[i].y - y);
     if (d < bestD) {
       bestD = d;

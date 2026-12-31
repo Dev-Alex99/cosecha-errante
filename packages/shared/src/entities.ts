@@ -102,6 +102,8 @@ export interface Plot {
   patience: number;
   /** It was one of the first of its day, and the team has compost. */
   compost: boolean;
+  /** Under the ice of the White Hunger: it neither grows nor wakes up, and nobody takes it, until water or fire melt it. */
+  frozen: boolean;
 }
 
 /** `State`: the names its own file declares. */

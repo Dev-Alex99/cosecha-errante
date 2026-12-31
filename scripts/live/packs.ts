@@ -99,6 +99,7 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   pass: 'pass.crag',
   boss: 'nest-queen.walk',
   ember: 'ember-colossus.walk',
+  hunger: 'white-hunger.walk',
 };
 
 it.concurrent('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
@@ -237,7 +238,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     world.spawnEnemy(EnemyKind.NestQueen, -60, 40)!.state = 'walk';
     world.spawnEnemy(EnemyKind.EmberColossus, 60, -40)!.state = 'walk';
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
-    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
+    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
     const looked = () =>
       live.page.evaluate(
         (names) => {

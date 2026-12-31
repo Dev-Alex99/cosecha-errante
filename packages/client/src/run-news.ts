@@ -1,7 +1,10 @@
-import { Biome, Difficulty, type BiomeId, type BoonId, type RunState } from '@ce/shared';
+import { Biome, Difficulty, LANTERNS, type BiomeId, type BoonId, type RunState } from '@ce/shared';
 import { biomeNews } from './alerts.ts';
+import type { Act } from './entities/card.ts';
+import { lanternLit, lanternOut } from './entities/ice.ts';
 import { NEXT, type News } from './entities/pass.ts';
 import { onlyKnownRun } from './known.ts';
+import type { Cast } from './render/cast.ts';
 import { happened } from './render/moment.ts';
 
 /** Seconds that it takes to read the difficulty. */
@@ -15,6 +18,7 @@ export class RunNews {
   private taken = new Map<number, number>();
   /** How many things the shell had. Null before the first news: what was there already is no news. */
   private built: number | null = null;
+  private dimmed: readonly number[] | null = null;
   /** Whether there is something to choose for the shell, as of the last news and not of what is seen. */
   offered = false;
   /** The tick of the first snapshot of this game. Until it arrives, what is on the screen is another one. */
@@ -34,6 +38,7 @@ export class RunNews {
     this.waiting = [];
     this.taken.clear();
     this.built = null;
+    this.dimmed = null;
     this.begunAt = Infinity;
     this.told = { biome: Biome.Forest, stretch: 0 };
   }
@@ -98,6 +103,18 @@ export class RunNews {
       before = this.built ?? boons.length;
     this.built = boons.length;
     return { boons, gained: boons.length > before ? boons.at(-1)! : null };
+  }
+
+  /** Puts the lanterns out. Returns those that have just gone out or been lit, for whoever was already looking. */
+  lanterns(run: RunState, cast: Pick<Cast, 'dim'>): { act: Act; x: number; y: number }[] {
+    const { dimmed } = onlyKnownRun(run),
+      before = this.dimmed ?? dimmed;
+    this.dimmed = dimmed;
+    cast.dim(dimmed);
+    return [
+      ...dimmed.filter((i) => !before.includes(i)).map((i) => ({ act: lanternOut, ...LANTERNS[i] })),
+      ...before.filter((i) => !dimmed.includes(i)).map((i) => ({ act: lanternLit, ...LANTERNS[i] })),
+    ];
   }
 
   /** Who has taken an upgrade since the last one that was seen. Whoever has just come in brings those of before. */

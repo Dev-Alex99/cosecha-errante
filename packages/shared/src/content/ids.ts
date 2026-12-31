@@ -18,7 +18,7 @@ export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5 } as const satisfies Rec
 export type AwakenedKind = (typeof Awakened)[keyof typeof Awakened];
 
 /** Reserved: 18 to 20. */
-export const Boss = { NestQueen: 18, EmberColossus: 19 } as const;
+export const Boss = { NestQueen: 18, EmberColossus: 19, WhiteHunger: 20 } as const;
 export type BossKind = (typeof Boss)[keyof typeof Boss];
 
 /** Reserved: 21 to 23. */
@@ -28,7 +28,7 @@ export type NestKind = (typeof Nest)[keyof typeof Nest];
 export const EnemyKind = { ...Parasite, ...Awakened, ...Boss, ...Nest } as const;
 export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
 
-/** What flies, and what somebody leaves on the ground for a while. Free from 8. */
+/** What flies, and what somebody leaves on the ground for a while. Free from 9. */
 export const Shot = {
   Pebble: 0,
   Kernel: 1,
@@ -38,6 +38,7 @@ export const Shot = {
   HardKernel: 5,
   Swell: 6,
   Lava: 7,
+  Frost: 8,
 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 

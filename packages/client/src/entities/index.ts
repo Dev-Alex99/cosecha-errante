@@ -24,6 +24,7 @@ import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
 import { emberColossus, lava, swell } from './enemies/ember-colossus.ts';
+import { frost, whiteHunger } from './enemies/white-hunger.ts';
 import { locust } from './enemies/locust.ts';
 import { nestQueen } from './enemies/nest-queen.ts';
 import { nest } from './enemies/nest.ts';
@@ -55,6 +56,7 @@ const enemies: { readonly [K in EnemyKind]: EnemyCard<StateOf<K>> } = {
   [EnemyKind.Pumpkin]: awakenedPumpkin,
   [EnemyKind.NestQueen]: nestQueen,
   [EnemyKind.EmberColossus]: emberColossus,
+  [EnemyKind.WhiteHunger]: whiteHunger,
   [EnemyKind.Nest]: nest,
 };
 /** By any state: `onlyKnown` (known.ts) leaves only those of each enemy. */
@@ -69,6 +71,7 @@ export const SHOT_CARDS: Readonly<Record<ShotKind, ShotCard>> = {
   [Shot.HardKernel]: hardKernel,
   [Shot.Swell]: swell,
   [Shot.Lava]: lava,
+  [Shot.Frost]: frost,
 };
 
 /** Those that a game offers: the one of the tests has none. */

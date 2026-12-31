@@ -51,8 +51,18 @@ export function alarmText({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'
 export const isTight = (stock: readonly number[], barn: number, onGround: number, harvest: number): boolean =>
   harvest > roomIn(stock, barn) || (onGround > 0 && roomIn(stock, barn) === 0);
 
-export const storeText = (stock: readonly number[], barn: number, tight: boolean): string =>
-  `Almacén ${barn - roomIn(stock, barn)}/${barn}${tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : ''}`;
+/** `barn`: the room that is not taken by what is under the ice. */
+export function storeText(
+  stock: readonly number[],
+  barn: number,
+  tight: boolean,
+  iced: readonly number[] = [],
+): string {
+  let ice = 0;
+  for (const units of iced) ice += units;
+  const frozen = ice > 0 ? ` · ${ice} en el hielo` : '';
+  return `Almacén ${barn + ice - roomIn(stock, barn)}/${barn + ice}${frozen}${tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : ''}`;
+}
 
 /** What a harvest leaves on the ground, or nothing if it all fits. */
 export function spillText(units: number, stock: readonly number[], barn: number): string {
@@ -63,7 +73,7 @@ export function spillText(units: number, stock: readonly number[], barn: number)
 
 /** Next to a plot, with that crop in the hand and for whoever has those statistics. */
 export function plotText(
-  plot: Pick<PlotView, 'stage' | 'crop'>,
+  plot: Pick<PlotView, 'stage' | 'crop' | 'frozen'>,
   stock: readonly number[],
   inHand: string,
   stats: PlayerStats,
@@ -72,6 +82,7 @@ export function plotText(
   const key = keyName('interact'),
     { name, restless } = CROPS[plot.crop],
     crop = name.toLowerCase();
+  if (plot.frozen) return `${key} · Deshelar ${plot.stage === Stage.Empty ? 'la tierra' : crop}`;
   if (plot.stage === Stage.Empty) return `${key} · Plantar ${inHand}`;
   if (plot.stage === Stage.Dry) {
     const lasts = Math.round((restless * stats.patience) / TICK_RATE);

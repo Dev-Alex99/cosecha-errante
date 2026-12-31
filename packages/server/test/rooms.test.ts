@@ -96,7 +96,18 @@ describe('salas', () => {
       biome: Biome.Forest,
       ahead: expect.any(Number) as number,
     };
-    const run = { difficulty, ...where, leader: 0, sap: 0, boons: [], choice: [], luck: false, players };
+    const run = {
+      difficulty,
+      ...where,
+      leader: 0,
+      sap: 0,
+      iced: [0, 0, 0],
+      dimmed: [],
+      boons: [],
+      choice: [],
+      luck: false,
+      players,
+    };
     for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run });
     expect([runs(a), runs(b)]).toEqual([2, 2]);
 

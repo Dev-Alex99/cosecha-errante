@@ -10,9 +10,9 @@ import type { Act } from './card.ts';
 /** How much longer it takes for whoever has patience. */
 const PATIENCE = computeStats([Upgrade.Patience]).patience;
 
-/** Ticks until that plant wakes up. Infinity if it is not restless. */
-export const ticksLeft = ({ stage, crop, progress, patient }: PlotView): number =>
-  stage === Stage.Restless ? (1 - progress) * CROPS[crop].restless * (patient ? PATIENCE : 1) : Infinity;
+/** Ticks until that plant wakes up. Infinity if it is not restless, or while it is under the ice. */
+export const ticksLeft = ({ stage, crop, progress, patient, frozen }: PlotView): number =>
+  stage === Stage.Restless && !frozen ? (1 - progress) * CROPS[crop].restless * (patient ? PATIENCE : 1) : Infinity;
 
 /** Ticks that it takes to gather strength: the time in which everything goes back to it. */
 export const BREATH = 0.7 * TICK_RATE;

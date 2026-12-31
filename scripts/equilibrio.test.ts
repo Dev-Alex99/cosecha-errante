@@ -54,6 +54,7 @@ const GAME: RunResult = {
   spare: 0,
   hunt: null,
   ember: null,
+  hunger: null,
   hungry: 0,
   half: 0,
   wounds: 0,

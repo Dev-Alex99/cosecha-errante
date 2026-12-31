@@ -1,4 +1,4 @@
-import { BARN, BARN_MOST } from './config.ts';
+import { BARN, BARN_MOST, barnLeft } from './config.ts';
 import { BOONS, type BoonId } from './content/index.ts';
 
 /** What the shell has different for the whole team. What each player has is in stats.ts. */
@@ -23,8 +23,15 @@ const NAMES = Object.keys(START) as (keyof ShellStats)[];
 /** It is asked for many times in every tick, and a list never changes: whoever chooses one makes a new list. */
 const known = new WeakMap<readonly BoonId[], Readonly<ShellStats>>();
 
-/** The only place that knows what the shell can do, and how big the store is. The server and the client ask it the same. */
-export function computeShell(boons: readonly BoonId[]): Readonly<ShellStats> {
+/**
+ * The only place that knows what the shell can do, and how big the store is. The server and the client ask it the same.
+ * `iced`: what the store has under the ice, which still takes room.
+ */
+export function computeShell(boons: readonly BoonId[], iced?: readonly number[]): Readonly<ShellStats> {
+  if (iced) {
+    const shell = computeShell(boons);
+    return { ...shell, barn: barnLeft(shell.barn, iced) };
+  }
   const before = known.get(boons);
   if (before) return before;
   const shell = { ...START };

@@ -139,10 +139,14 @@ export interface BossDef<State extends string = string> extends EnemyBase<State>
   takes: number;
   /** Times its life, for each difficulty and with 1, 2, 3 and 4 players. Without it, as `LAST_NIGHT.toughness` says. */
   toughness?: readonly (readonly number[])[];
+  /** The same, times that, in the last stretch: the nights there grow much more than what a team can do in one. */
+  late?: readonly (readonly number[])[];
   /** What it takes from each blow. */
   armour: number;
   /** A blow has just taken that much life from it. It may still live after one that takes all it had. */
-  struck(e: Enemy<State>, damage: number): void;
+  struck(e: Enemy<State>, damage: number, w: World): void;
+  /** It has fallen: what it did to the shell goes with it. */
+  falls?(w: World): void;
 }
 
 /** What waits by day with a part of the coming night inside. */

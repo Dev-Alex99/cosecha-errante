@@ -84,13 +84,24 @@ export const BEAD_COLORS = {
   g: leaf[2],
   l: leaf[3],
 } as const;
-/** A place of the store, with what there is in it. */
-export function bead(rows: string): Growth {
+/** A place of the store, with what there is in it, or with all of it under the ice. */
+export function bead(rows: string, iced = false): Growth {
   const picture = new Growth(13, 13);
   picture.disc(6, 6, 6, INK);
   picture.disc(6, 6, 5, rows ? leaf[1] : hide[0]);
-  return picture.stamp(rows, 3, 3, BEAD_COLORS);
+  picture.stamp(rows, 3, 3, BEAD_COLORS);
+  if (iced)
+    for (const [x, y, wide] of FROSTED)
+      for (let i = 0; i < wide; i++) picture.dot(x + i, y - i, RAMPS.ice[i % 2 ? 4 : 3]);
+  return picture;
 }
+/** Where the ice shines on a bead: from where and how long. */
+const FROSTED = [
+  [2, 5, 4],
+  [2, 8, 7],
+  [4, 9, 6],
+  [7, 10, 4],
+] as const;
 
 /** The ends of a leaf and what is repeated between them, in its pixels. style.css cuts it in the same places. */
 const LEAF = { end: 17, edge: 9, middle: 17 } as const;

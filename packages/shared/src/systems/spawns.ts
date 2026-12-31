@@ -214,8 +214,10 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   // One unit breaks a nest, however many they are.
   if (def.family === 'nest') return def.hp;
   if (def.family === 'boss') {
-    const { toughness = LAST_NIGHT.toughness } = def;
-    const night = (players: number): number => budgetFor(w, players) * forTeam(toughness[w.difficulty], players);
+    const { toughness = LAST_NIGHT.toughness, late } = def;
+    const times = (players: number): number => (late && isLastStretch(w) ? forTeam(late[w.difficulty], players) : 1);
+    const night = (players: number): number =>
+      budgetFor(w, players) * forTeam(toughness[w.difficulty], players) * times(players);
     const here = night(w.activePlayers()),
       beds = PLOTS_OPEN.indexOf(w.plots.length - w.shell().beds * BED_PLOTS) + 1;
     // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.

@@ -99,7 +99,7 @@ describe('a journey of three stretches', () => {
     const w = host.world;
     const [p] = w.players.values();
     Object.assign(p, { hp: 40, upgrades: [Upgrade.Patience] });
-    const plot = { stage: Stage.Growing, crop: Crop.Corn, t: 10, patience: 1, compost: false };
+    const plot = { stage: Stage.Growing, crop: Crop.Corn, t: 10, patience: 1, compost: false, frozen: false };
     w.plots[2] = { ...plot };
     Object.assign(w, { sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], beastHp: 100, food: 40, haste: 50 });
     pass(host);

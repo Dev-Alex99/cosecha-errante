@@ -52,7 +52,7 @@ function until(w: World, ember: Enemy, state: string, seconds = 20): string[] {
   return done;
 }
 const plant = (w: World, plot: number, stage: number, t = 0): void =>
-  void (w.plots[plot] = { stage: stage as 0, crop: Crop.Corn, t, patience: 1, compost: false });
+  void (w.plots[plot] = { stage: stage as 0, crop: Crop.Corn, t, patience: 1, compost: false, frozen: false });
 const awakened = (w: World): Enemy[] => w.enemies.filter((e) => w.defOf(e).family === 'awakened');
 
 describe('el Rescoldo guarda el paso del volcán', () => {

@@ -9,6 +9,7 @@ import {
   PLAYER,
   PLOTS_OPEN,
   ROUTE,
+  barnLeft,
   roomIn,
   sec,
   type Route,
@@ -108,6 +109,10 @@ export class World {
   /** Plants that will still get compost this day. */
   compost = 0;
   stock: number[] = CROPS.map((crop) => crop.start);
+  /** Units of each crop that are in the store under the ice: they take room, but nobody can use them. */
+  iced: number[] = CROPS.map(() => 0);
+  /** The lanterns that the ice has put out, by their place in `LANTERNS`. */
+  dimmed: readonly number[] = [];
   readonly players = new Map<number, Player>();
   /** Those that are open, in the order of `PLOTS`. */
   readonly plots: Plot[] = Array.from({ length: PLOTS_OPEN[0] }, emptyPlot);
@@ -290,7 +295,7 @@ export class World {
 
   /** Units that still fit in the store. */
   room(): number {
-    return roomIn(this.stock, this.shell().barn);
+    return roomIn(this.stock, barnLeft(this.shell().barn, this.iced));
   }
 
   walkSpeed(): number {
@@ -372,7 +377,7 @@ export class World {
     }
     if (by !== NO_OWNER) e.lastHitBy = by;
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
-    if (def.family === 'boss') def.struck(e, damage);
+    if (def.family === 'boss') def.struck(e, damage, this);
     if (e.hp <= 0) this.killEnemy(e);
   }
 
@@ -400,7 +405,10 @@ export class World {
       def.crack(e);
     }
     // With it the night is over.
-    else if (def.family === 'boss') this.clock = NIGHT_TICKS;
+    else if (def.family === 'boss') {
+      this.clock = NIGHT_TICKS;
+      def.falls?.(this);
+    }
   }
 
   /** The lava gets to that plot: what has grown wakes up at once, and the rest burns. */

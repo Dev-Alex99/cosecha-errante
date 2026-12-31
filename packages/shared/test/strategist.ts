@@ -29,8 +29,9 @@ import {
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
 import { choose, chooseBoon, isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
-import { berth, hurts, isDeaf, savedFrom, toFight, urgencyOf, widthOf } from './bosses.ts';
-import { burns, isCold, isEmber, lavaAt, outOf } from './ember.ts';
+import { berth, burns, dangerAt, fearsFire, hurts, isDeaf, savedFrom, toFight, urgencyOf, widthOf } from './bosses.ts';
+import { isCold, isEmber, outOf } from './ember.ts';
+import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
@@ -164,6 +165,7 @@ class Strategist {
       (this.policy.careful ? this.avoid(w, p.mover, foes, input) : this.charge(p.mover, foes, input)) ||
       this.help(w, p, input) ||
       this.heat(w, p, foes, input) ||
+      (this.policy.melts && shelter(w, p, input)) ||
       this.defend(w, p, foes, input) ||
       this.feed(w, p, foes, input) ||
       this.collect(w, p.mover, input) ||
@@ -186,7 +188,7 @@ class Strategist {
       best = Infinity;
     const flames = this.flames(w);
     for (const { e, d } of foes) {
-      if (isDeaf(e) && !(flames && isCold(e) && d < 100)) continue;
+      if (isDeaf(e) && !(flames && fearsFire(e) && d < 100)) continue;
       const urgency =
         (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) + urgencyOf(e);
       if (d < 200 && d - urgency < best) {
@@ -292,9 +294,9 @@ class Strategist {
       go(me, { x: me.x + (s.vy / v) * k, y: me.y - (s.vx / v) * k }, 0, input);
       return true;
     }
-    const lava = lavaAt(w, me, 8);
-    if (lava && burns(lava, sec(1))) {
-      go(me, outOf(lava, me), 0, input);
+    const under = dangerAt(w, me, 8);
+    if (under && burns(under, sec(1))) {
+      go(me, outOf(under, me), 0, input);
       return true;
     }
     let threat: Enemy | null = null,
@@ -345,8 +347,10 @@ class Strategist {
 
   /** Half the team, or everybody when there are many, stays near the heart while something goes for it. */
   private defend(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
-    // The Rescoldo stays there for as long as it lives, and meanwhile somebody has to look after the rest.
-    const siege = foes.filter(({ e }) => e.kind === EnemyKind.Tick || (length(e.x, e.y) < 70 && !isEmber(e))).length;
+    // Two of the bosses stay there for as long as they live, and meanwhile somebody has to look after the rest.
+    const siege = foes.filter(
+      ({ e }) => e.kind === EnemyKind.Tick || (length(e.x, e.y) < 70 && !isEmber(e) && !isHunger(e)),
+    ).length;
     const team = teamOf(w);
     const guard = team.indexOf(p.id) < Math.ceil(team.length / 2);
     return siege > 0 && (guard || siege > 6) && !go(p.mover, { x: 0, y: 0 }, 90, input);
@@ -363,8 +367,9 @@ class Strategist {
     if (!this.policy.feed) return false;
     const [from, to] = w.leg === Leg.Road ? this.policy.feed : this.policy.rests;
     const crop = meal(w, this.policy, foes.length > 0);
-    if (this.feeding && (w.food >= to || crop === null)) this.feeding = false;
-    const wants = w.food < from || (w.food < to && crop !== null && isTreat(w, this.policy, crop));
+    const iced = this.policy.melts && isWarming(w);
+    if (this.feeding && ((w.food >= to && !iced) || crop === null)) this.feeding = false;
+    const wants = iced || w.food < from || (w.food < to && crop !== null && isTreat(w, this.policy, crop));
     if (!this.feeding && wants && crop !== null && feederOf(w) === p) this.feeding = !this.plantCanNotWait(w, p);
     if (!this.feeding || crop === null) return false;
     input.buttons &= ~Btn.Use;
@@ -410,15 +415,20 @@ class Strategist {
     let best = -1,
       score = Infinity;
     for (const i of mine) {
-      const { stage } = w.plots[i],
-        lava = lavaAt(w, PLOTS[i]);
-      if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, p, i, foes, piling, lava !== undefined)))
+      const { stage, frozen } = w.plots[i],
+        doomed = dangerAt(w, PLOTS[i]);
+      if (frozen) {
+        const cost = THAW + distance(PLOTS[i], p.mover);
+        if (this.policy.melts && !doomed && cost < score) [score, best] = [cost, i];
         continue;
-      if (lava && (burns(lava) || stage < Stage.Ripe)) continue;
+      }
+      if (stage === Stage.Growing || (stage >= Stage.Ripe && !this.takes(w, p, i, foes, piling, doomed !== undefined)))
+        continue;
+      if (doomed && (burns(doomed) || stage < Stage.Ripe)) continue;
       if (stage === Stage.Empty && planted >= HANDS) continue;
       const dry = planted < HANDS ? thirst(w, i) : DRY;
       const wait = stage === Stage.Restless ? 0 : stage === Stage.Ripe ? 40 : stage === Stage.Dry ? dry : EMPTY;
-      const cost = (lava ? -80 : wait) + distance(PLOTS[i], p.mover);
+      const cost = (doomed ? -80 : wait) + distance(PLOTS[i], p.mover);
       if (cost < score) {
         score = cost;
         best = i;
@@ -438,7 +448,7 @@ class Strategist {
   private takes(w: World, p: Player, i: number, foes: readonly Foe[], piling: boolean, lost: boolean): boolean {
     const { harvest, leaves } = this.policy;
     if (leaves && w.leg === Leg.LastNight) return false;
-    // The lava is about to wake it up. Whoever has a fixed rule keeps it.
+    // The lava is about to wake it up, or the frost to lock it in. Whoever has a fixed rule keeps it.
     if (lost && harvest === 'adapt') return w.room() > 0;
     const plot = w.plots[i],
       { stage, crop, t, patience } = plot;

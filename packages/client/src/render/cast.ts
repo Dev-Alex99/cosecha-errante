@@ -26,6 +26,7 @@ export interface Stage {
   /** The part of the world that is seen. The same object every time. */
   window: Readonly<Rect>;
   beast: { react(reaction: Reaction): void };
+  lanterns: { dimmed: readonly number[] };
 }
 
 /** Everything that there is only in a game: what grows, who fights, what flies and what is seen of each thing that happens. */
@@ -39,6 +40,7 @@ export class Cast {
   private works: Works | null = null;
   /** The last that is known of it, for when they arrive. */
   private shell: ShellStats | null = null;
+  private dimmed: readonly number[] = [];
   private readonly stage: Stage;
 
   constructor(stage: Stage) {
@@ -53,6 +55,7 @@ export class Cast {
 
   addWorks(works: Works): void {
     this.works = works;
+    works.dimmed = this.dimmed;
     if (this.shell) works.build(this.shell, false);
   }
   addWaking(waking: Waking): void {
@@ -151,6 +154,12 @@ export class Cast {
   raise(shell: ShellStats, now: boolean): void {
     this.shell = shell;
     this.works?.build(shell, now);
+  }
+
+  /** The lanterns that are out from now on. */
+  dim(dimmed: readonly number[]): void {
+    this.stage.lanterns.dimmed = this.dimmed = dimmed;
+    if (this.works) this.works.dimmed = dimmed;
   }
 
   /** Beds that were not there open, from that one on. */

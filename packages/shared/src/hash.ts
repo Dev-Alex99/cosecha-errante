@@ -144,6 +144,8 @@ const world = record<World>({
   luck: number,
   compost: number,
   stock: list(number),
+  iced: list(number),
+  dimmed: list(number),
   players: list(
     record({
       id: number,
@@ -177,7 +179,7 @@ const world = record<World>({
       vote: (h, value) => h.mix(value ?? -1),
     }),
   ),
-  plots: list(record({ stage: number, crop: number, t: number, patience: number, compost: number })),
+  plots: list(record({ stage: number, crop: number, t: number, patience: number, compost: number, frozen: number })),
   enemies: list(
     record({
       id: number,

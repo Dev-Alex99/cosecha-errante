@@ -21,6 +21,8 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
       sap: 0,
       boons: [],
       choice: [],
+      iced: [0, 0, 0],
+      dimmed: [],
       luck: false,
       players: [],
     });

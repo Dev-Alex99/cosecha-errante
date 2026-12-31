@@ -12,7 +12,7 @@ function fullWorld(): World {
   w.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3, target: 0 });
   for (const p of w.players.values())
     Object.assign(p, { upgrades: [Upgrade.Trial], offer: [Upgrade.Trial], vote: Boon.Well });
-  Object.assign(w, { boons: [Boon.Well], choice: [Boon.Well] });
+  Object.assign(w, { boons: [Boon.Well], choice: [Boon.Well], dimmed: [3] });
   return w;
 }
 

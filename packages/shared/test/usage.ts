@@ -27,6 +27,7 @@ import {
 import { hypot } from '../src/hypot.ts';
 import { noteStretch, type StretchUsage } from './stretch-usage.ts';
 import { watchEmber, type EmberFight } from './ember-usage.ts';
+import { watchHunger, type HungerFight } from './hunger-usage.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
 export interface Usage {
@@ -86,6 +87,7 @@ export interface Usage {
   hunt: Hunt | null;
   /** Null if it did not come. */
   ember: EmberFight | null;
+  hunger: HungerFight | null;
 }
 
 export interface Finale {
@@ -216,6 +218,7 @@ export function measure(w: World): Usage {
     finale: null,
     hunt: null,
     ember: null,
+    hunger: null,
   };
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
@@ -252,6 +255,8 @@ export function measure(w: World): Usage {
           usage.hunt[weapon] += (lost * part) / whole / enemy.maxHp;
         if (enemy.kind === EnemyKind.EmberColossus && usage.ember && weapon === 'plants')
           usage.ember.plants += (lost * part) / whole / enemy.maxHp;
+        if (enemy.kind === EnemyKind.WhiteHunger && usage.hunger && weapon === 'plants')
+          usage.hunger.plants += (lost * part) / whole / enemy.maxHp;
       }
     }
     known.length = 0;
@@ -378,7 +383,7 @@ export function measure(w: World): Usage {
     queen = now ? { state: now.state, hp: now.hp, maxHp: now.maxHp } : null;
   };
 
-  const fighting = watchEmber(w, usage);
+  const fights = [watchEmber(w, usage), watchHunger(w, usage)];
   const step = w.step.bind(w);
   w.step = () => {
     const playing = w.phase === Phase.Playing;
@@ -409,7 +414,7 @@ export function measure(w: World): Usage {
     credit(sharesOf);
 
     hunting();
-    fighting();
+    for (const watch of fights) watch();
     let bitten = false;
     let downs = 0;
     for (let i = seen; i < w.events.length; i++) {

@@ -146,7 +146,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await settled();
     // Each thing that a part shows: night falls, a plant is about to wake up and the beast is at the pass.
     Object.assign(world, { clock: DAY_TICKS - 5, distance: BEAST.journey, leg: Leg.Pass });
-    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
+    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 60);
     // The banner says what the large letters would.

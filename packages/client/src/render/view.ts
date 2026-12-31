@@ -55,7 +55,7 @@ export class View {
   countries: Countries | null = null;
   scenery!: Scenery;
   beast!: Beast;
-  private lanterns!: Lanterns;
+  lanterns!: Lanterns;
   soils!: readonly Sprite[];
   /** Whoever there is in a game. Null in the menu, until their code arrives. */
   cast: Cast | null = null;

@@ -113,6 +113,13 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'rescoldo-corazon': 'rafaga:24:150:todo rafaga:12:150:embercolossus',
   'rescoldo-4': 'rafaga:24:250:todo captura',
   'rescoldo-cae': 'apuntar:80:-20 disparar:900 rafaga:16:150:todo',
+  hambre: 'rafaga:24:200:whitehunger rafaga:24:200:todo',
+  'hambre-hielo': 'captura interactuar rafaga:12:100:parcela apuntar:-112:-74 usar:2 rafaga:12:100:todo',
+  'hambre-ventisca': 'rafaga:24:150:todo rafaga:24:150:whitehunger',
+  'hambre-farol': 'rafaga:24:150:todo rafaga:24:150:whitehunger',
+  'hambre-almacen': 'rafaga:24:150:todo mover:d:1300 interactuar esperar:300 captura',
+  'hambre-4': 'rafaga:24:250:todo captura',
+  'hambre-cae': 'apuntar:80:-20 disparar:900 rafaga:16:150:todo',
   aviso: 'rafaga:24:300:parcela esperar:1200 rafaga:24:300:parcela',
   avisos: 'captura rafaga:18:450:todo',
   savia:

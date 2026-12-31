@@ -68,6 +68,7 @@ export function table() {
     enemyStruck: (kind: number) => void struck.push(`enemy ${kind}`),
     playerStruck: (id: number) => void struck.push(`player ${id}`),
     raise: (shell: ShellStats, now: boolean) => void raised.push([shell, now]),
+    dim() {},
     bedsOpen: (first: number) => void beds.push(first),
     undo() {},
     hurtShake: () => void struck.push('shake'),

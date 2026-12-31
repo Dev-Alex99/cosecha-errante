@@ -47,7 +47,9 @@ it('una planta que va a despertar se ve también sin lo que la rodea, que llega 
   const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
   const farm = new Farm(scene, land, soilsOf(scene));
   const news = { tick: 0, content: false };
-  const plots: PlotView[] = [{ stage: Stage.Restless, crop: Crop.Corn, progress: 0.5, patient: false, compost: false }];
+  const plots: PlotView[] = [
+    { stage: Stage.Restless, crop: Crop.Corn, progress: 0.5, patient: false, compost: false, frozen: false },
+  ];
   farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
   const own = new Set(clips.get('corn.restless')!.layers.body!.map((one) => one?.texture));
   const drawn = (scene.layers.bodies.children as Sprite[]).filter((sprite) => sprite.visible);
@@ -87,6 +89,7 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
     progress: 0,
     patient,
     compost: false,
+    frozen: false,
   });
   /** Which of its clips is seen those ticks after the page opened, in the first plot. */
   function watch() {
@@ -154,7 +157,14 @@ describe('la cesta de lo que riega quien tiene paciencia', () => {
 });
 
 describe('un bancal que se abre', () => {
-  const EMPTY: PlotView = { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false };
+  const EMPTY: PlotView = {
+    stage: Stage.Empty,
+    crop: Crop.Corn,
+    progress: 0,
+    patient: false,
+    compost: false,
+    frozen: false,
+  };
   function scenery() {
     const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
     const farm = new Farm(scene, land, soilsOf(scene));
@@ -250,6 +260,7 @@ it('lo que crece suelta hojas mientras la bestia está contenta, y lo demás no'
     progress: 0.5,
     patient: false,
     compost: false,
+    frozen: false,
   }));
   const news = (content: boolean, tick: number): Snapshot => ({ content, tick }) as Partial<Snapshot> as Snapshot;
   /** Over which plots some are seen in that frame. */
@@ -289,6 +300,7 @@ it('la tierra con abono se ve bajo lo que crece con él, y en ningún otro sitio
     progress: 0.5,
     patient: false,
     compost: i === 1,
+    frozen: false,
   }));
   const news = { tick: 0, content: false };
   const under = (): number[] => {

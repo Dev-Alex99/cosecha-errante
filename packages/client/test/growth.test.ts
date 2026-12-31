@@ -233,6 +233,20 @@ it('el almacén pinta cada sitio con lo que hay en él, y solo los que cambian',
   expect(change([0, 0, 1])).toEqual([0]);
 });
 
+it('lo que está bajo el hielo va detrás del resto, con su escarcha, y no quita sitios', () => {
+  const box = new Canvas();
+  const beads = new Beads(box as unknown as HTMLElement);
+  const [row] = box.children;
+  beads.set([1, 0, 1], BARN);
+  const [corn, pumpkin, empty] = row.puts.map(({ image }) => image);
+  row.puts.length = 0;
+  beads.set([1, 0, 1], BARN - 3, [2, 0, 1]);
+  expect(row.puts.map(({ x }) => x / 12)).toEqual([2, 3, 4]);
+  const [first, second, third] = row.puts.map(({ image }) => image);
+  expect(first).toBe(second);
+  expect(new Set([corn, pumpkin, empty, first, third]).size).toBe(5);
+});
+
 it('cada cultivo tiene su cuenta, del tamaño y con los colores que se saben pintar', () => {
   for (const { bead } of Object.values(CROP_CARDS)) {
     const rows = bead.trim().split(/\s+/);

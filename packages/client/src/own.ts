@@ -7,6 +7,7 @@ import {
   computeShell,
   computeStats,
   doChore,
+  isIced,
   eventsOf,
   reachOf,
   type Chore,
@@ -148,7 +149,8 @@ export class OwnDeeds {
       // Somebody else may have got there first.
       const { x, y } = placeOf(chore);
       if (choreAt(farm, x, y, crop)?.deed !== chore.deed) continue;
-      const touched = reachOf(farm, chore, this.shell);
+      // What comes out from under the ice goes on as it was.
+      const touched = isIced(farm, chore) ? [] : reachOf(farm, chore, this.shell);
       doChore(farm, chore, this.stats, this.shell);
       const patient = chore.deed === Deed.Water && this.stats.patience > 1;
       for (const i of touched) Object.assign(farm.plots[i], { progress: 0, patient });

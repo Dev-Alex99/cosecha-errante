@@ -70,6 +70,18 @@ it('lo construido en el caparazón está cuando llega su parte del código, sin 
   expect(built[1]).toEqual([shell, true]);
 });
 
+it('los faroles que apaga el Hambre Blanca lo están también cuando llega el código de quien vive en ellos', () => {
+  const { cast } = screen();
+  const lanterns = { dimmed: [] as readonly number[] };
+  Object.assign((cast as unknown as { stage: Stage }).stage, { lanterns });
+  const works = { build() {}, dimmed: [] } as unknown as Works;
+  cast.dim([2]);
+  cast.addWorks(works);
+  expect([lanterns.dimmed, works.dimmed]).toEqual([[2], [2]]);
+  cast.dim([]);
+  expect([lanterns.dimmed, works.dimmed]).toEqual([[], []]);
+});
+
 it('la Reina cae mirando a la luz, que viene de delante, y los demás, como estaban', () => {
   const { cast } = screen();
   const fallen: unknown[] = [],

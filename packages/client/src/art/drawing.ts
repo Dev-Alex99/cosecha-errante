@@ -22,6 +22,8 @@ export const PACKS = [
   'boss',
   // The same, in the volcano.
   'ember',
+  // And in the frozen lands, with all its ice.
+  'hunger',
 ] as const;
 /** One for each biome. It is asked for when the beast gets there, and until it arrives the land before it goes on. */
 export const BIOME_PACKS = ['forest', 'volcano', 'ice'] as const;

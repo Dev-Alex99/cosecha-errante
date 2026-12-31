@@ -21,6 +21,7 @@ import { CONTENT_NEWS, bossOf } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
+import { freezes, thaws } from './entities/ice.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
 import { assaultText, climbers, pass, passedBetween, sideOf, type News } from './entities/pass.ts';
@@ -78,6 +79,7 @@ export function changesBetween(a: Snapshot, b: Snapshot, where: Where = START): 
     ofBeast(a, b, all);
     ofPass(a, b, isLastStretch(where), all);
     ofBoss(a, b, all);
+    ofIce(a, b, all);
   }
   if (isLit(b, where))
     for (const { type, x, y } of b.events) if (type === Ev.Kill) all.push({ act: pass.sunned, x, y, a: 0 });
@@ -231,6 +233,14 @@ function ofBoss(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (tip && bossOf(a)?.state !== now.state) all.push({ ...change(UNSEEN), tip });
   // The night should be over and is not.
   if (now && a.clock < 1 && b.clock === 1) all.push({ ...change(UNSEEN), news: ENEMY_CARDS[now.kind].words?.rages });
+}
+
+/** What its breath reaches, and what somebody melts. */
+function ofIce(a: Snapshot, b: Snapshot, all: Change[]): void {
+  for (let i = 0; i < Math.min(a.plots.length, b.plots.length); i++) {
+    const { frozen } = b.plots[i];
+    if (a.plots[i].frozen !== frozen) all.push({ act: frozen ? freezes : thaws, ...PLOTS[i], a: 0 });
+  }
 }
 
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>

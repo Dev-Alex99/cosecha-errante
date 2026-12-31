@@ -12,6 +12,7 @@ export {
   reachOf,
   foodOf,
   isGrown,
+  isIced,
   nearestPlot,
   paceOf,
   unitsOf,

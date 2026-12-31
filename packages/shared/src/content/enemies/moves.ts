@@ -30,7 +30,9 @@ export function recover<State extends string>(e: Enemy<State | Common>): void {
 function pace(w: World, e: Enemy): number {
   const { dazzle } = w.shell();
   if (dazzle === 0 || w.defOf(e).family !== 'parasite') return 1;
-  return LANTERNS.some(({ x, y }) => isWithin(e.x - x, e.y - y, LANTERN_REACH)) ? 1 - dazzle : 1;
+  return LANTERNS.some(({ x, y }, i) => !w.dimmed.includes(i) && isWithin(e.x - x, e.y - y, LANTERN_REACH))
+    ? 1 - dazzle
+    : 1;
 }
 
 export function moveTo(w: World, e: Enemy, x: number, y: number): void {
@@ -174,6 +176,15 @@ export function strikeAround(w: World, e: Enemy, reach: number, trample?: { radi
     const dx = o.x - e.x,
       dy = o.y - e.y;
     if (hypot(dx, dy) < trample.radius + radius) w.trample(o, trample.damage, dx, dy, 120);
+  }
+}
+
+/** The blow of a boss also takes that much life from the awakened plants that are that close. */
+export function crushAround(w: World, e: Enemy, reach: number, damage: number): void {
+  for (const o of w.targets()) {
+    const { family, radius } = w.defOf(o);
+    if (family === 'awakened' && isWithin(o.x - e.x, o.y - e.y, reach + radius))
+      w.hurtEnemy(o, damage, o.x - e.x, o.y - e.y, 140, NO_OWNER);
   }
 }
 

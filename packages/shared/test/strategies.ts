@@ -18,6 +18,8 @@ export interface Policy {
   hunts: boolean;
   /** The same for that of the volcano. */
   quenches: boolean;
+  /** The same for that of the ice, and melts what it freezes. */
+  melts: boolean;
   /** Shoots chilli. If not, it is only food. */
   flames: boolean;
   /** In the last night it leaves every plant where it is. */
@@ -62,6 +64,7 @@ export const ADAPTIVE: Policy = {
   spares: false,
   hunts: true,
   quenches: true,
+  melts: true,
   flames: true,
   leaves: false,
   gives: 'adapt',
@@ -107,6 +110,7 @@ export const STRATEGIES = {
   perdona: { spares: true },
   ignoraReina: { hunts: false },
   ignoraRescoldo: { quenches: false },
+  ignoraHambre: { melts: false },
   // It lives on giving pumpkin to the beast, and what wakes up holds the Queen.
   aguantaReina: {
     hunts: false,

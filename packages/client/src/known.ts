@@ -4,6 +4,7 @@ import {
   Deed,
   ENEMIES,
   Ev,
+  LANTERNS,
   PLOTS,
   SHOTS,
   Stage,
@@ -46,7 +47,14 @@ export function onlyKnown(s: Snapshot): Snapshot {
   s.plots.splice(PLOTS.length);
   for (const p of s.plots)
     if (!isCrop(p.crop))
-      Object.assign(p, { stage: Stage.Empty, crop: Crop.Corn, progress: 0, patient: false, compost: false });
+      Object.assign(p, {
+        stage: Stage.Empty,
+        crop: Crop.Corn,
+        progress: 0,
+        patient: false,
+        compost: false,
+        frozen: false,
+      });
   s.events = s.events.filter(({ type, a, target }) => {
     if (type === Ev.Kill) return a in ENEMIES;
     if (type === Ev.Hit) return target in ENEMIES;
@@ -59,6 +67,7 @@ export function onlyKnown(s: Snapshot): Snapshot {
 export function onlyKnownRun({ players, ...run }: RunState): RunState {
   return {
     ...run,
+    dimmed: run.dimmed.filter((i) => i in LANTERNS),
     biome: isBiome(run.biome) ? run.biome : Biome.Forest,
     ahead: run.ahead !== null && isBiome(run.ahead) ? run.ahead : null,
     boons: run.boons.filter(isBoon),

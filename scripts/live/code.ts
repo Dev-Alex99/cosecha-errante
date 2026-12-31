@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { BEAST, Biome, Crop, DAY_TICKS, Leg, Stage } from '../../packages/shared/src/index.ts';
+import { BEAST, Biome, Crop, DAY_TICKS, EnemyKind, Leg, Stage } from '../../packages/shared/src/index.ts';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { Lands } from '../../packages/client/src/render/lands.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
@@ -86,15 +86,18 @@ const it = test.extend<{ road: Road }>({
         live.page.evaluate(() => {
           const { view, sound, parts } = window.__ce!;
           const game = view as unknown as View;
+          const [, alone, rest] = parts as Later<string>[];
           const all = {
             // Whoever makes its sounds must have come too.
             boss: sound?.library.sounds.queenClimb,
+            choices: game.cast?.['works'],
             ember: sound?.library.sounds.emberClimb,
             lands: game.countries,
-            letters: document.querySelector('#cards .bloom'),
+            letters: !rest['missing'].has('letters'),
+            outlines: !rest['missing'].has('outlines'),
             pass: game.beast.pass,
             play: game.cast,
-            solo: (parts as Later<string>[])[1].isDone,
+            solo: alone.isDone,
             sound: sound as object | null,
             village: game.beast.village,
             waking: game.cast?.['farm'].waking,
@@ -146,13 +149,29 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     const { world } = await live.play(0);
     await live.page.keyboard.press('KeyM');
     await settled();
+    // The banner says what the large letters would.
+    world.clock = DAY_TICKS - 5;
+    await expect.poll(() => live.page.$eval('#banner', (el) => el.textContent)).toMatch(/^Noche 1\./);
     // Each thing that a part shows: night falls, a plant is about to wake up and the beast is at the pass.
-    Object.assign(world, { clock: DAY_TICKS - 5, distance: BEAST.journey, leg: Leg.Pass });
+    Object.assign(world, { night: false, clock: DAY_TICKS - 5, distance: BEAST.journey, leg: Leg.Pass });
     world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 60);
-    // The banner says what the large letters would.
-    await expect.poll(() => live.page.$eval('#banner', (el) => el.textContent)).toMatch(/amanece/i);
+    // Something waits to be chosen, and whoever ends that night comes: they are fought without their cards.
+    Object.assign(world, { sap: 40, leg: Leg.LastNight, night: true });
+    const [queen, ember] = [EnemyKind.NestQueen, EnemyKind.EmberColossus].map((kind) =>
+      world.spawnEnemy(kind, 60, 0, true)!,
+    );
+    await live.page.keyboard.press('KeyE');
+    for (const state of ['raise', 'slam', 'walk']) {
+      for (const one of [queen, ember]) Object.assign(one, { state, age: 0 });
+      const now = world.tick;
+      await expect.poll(live.tick).toBeGreaterThan(now + 10);
+    }
+    await expect.poll(() => live.page.$eval('#clock', (el) => el.textContent)).toContain('caiga el jefe');
+    world.hurtEnemy(queen, 1e4, 1, 0, 0, 0);
+    const fallen = world.tick;
+    await expect.poll(live.tick).toBeGreaterThan(fallen + 10);
     expect(await here()).toEqual([FIRST]);
     expect(errors).toEqual([]);
   });

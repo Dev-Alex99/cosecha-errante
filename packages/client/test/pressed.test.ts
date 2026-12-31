@@ -141,7 +141,9 @@ it('donde cada cuadro tarda mucho, deja seguir menos veces: si no, los sonidos n
     return breaths;
   };
   // It starts, looks before each take, and looks again after each breath. This one takes 100 ms, and the next one, 1.
-  expect(await breathsAt([0, 0, 5, 105, 125, 130])).toBe(1);
+  // However long it takes, the game does not stop for more than 12.
+  expect(await breathsAt([0, 0, 5, 105, 116, 116])).toBe(1);
+  expect(await breathsAt([0, 0, 5, 105, 118, 119, 120])).toBe(2);
   expect(await breathsAt([0, 0, 5, 6, 11, 12, 17, 18])).toBe(3);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();

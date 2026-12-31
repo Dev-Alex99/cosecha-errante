@@ -31,7 +31,7 @@ const EXTRA = [
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
 /** Each one leaps from the remains of a boss to where it will be on the floor, and is almost there when that is seen. */
-const LEAP = { seconds: ((SPOILS.lands - SPOILS.leaps) / TICK_RATE) * 1.25, from: 18, g: 520 };
+const LEAP = { seconds: (SPOILS.flies / TICK_RATE) * 1.25, from: 18, g: 520 };
 const SPOILED: readonly Act[] = Array.from({ length: SPOILS.slots }, (_, slot) => ({
   show(fx, x, y, crop) {
     const { seconds, from, g } = LEAP,

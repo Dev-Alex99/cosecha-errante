@@ -9,6 +9,7 @@ import {
   NESTS,
   NIGHT,
   NIGHT_TICKS,
+  SPOILS,
   BED_PLOTS,
   PLOTS_OPEN,
   forTeam,
@@ -276,8 +277,7 @@ export function leaves(w: World, wave: Wave, e: Enemy): void {
   else if (def.family === 'boss') {
     w.clock = NIGHT_TICKS;
     MINDS[e.kind].falls?.(w);
-    const { yields } = MINDS[e.kind];
-    if (yields) w.spoils.push({ x, y, units: yields, age: 0 });
+    w.spoils.push({ x, y, yields: MINDS[e.kind].yields ?? 0, left: SPOILS.lands });
   }
 }
 

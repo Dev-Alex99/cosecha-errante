@@ -55,13 +55,13 @@ describe('lo que deja un jefe', () => {
 
   it('salta de sus restos cuando el cuerpo ha caído, y solo entonces cae al suelo', () => {
     const w = fallen(EnemyKind.WhiteHunger);
-    run(w, SPOILS.leaps - 1);
+    run(w, SPOILS.lands - SPOILS.flies - 1);
     expect(w.events.filter(({ type }) => type === Ev.Spoils)).toEqual([]);
     run(w, 1);
     const seen = decodeSnapshot(encodeSnapshot(w)).events.filter(({ type }) => type === Ev.Spoils);
     expect(seen.map(({ a, target }) => [a, target])).toEqual(w.seeds.map((crop, slot) => [crop, slot]));
     for (const { x, y } of seen) expect(Math.hypot(x - 60, y)).toBeLessThan(1);
-    run(w, SPOILS.lands - SPOILS.leaps - 1);
+    run(w, SPOILS.flies - 1);
     expect(units(w)).toEqual([0, 0, 0]);
     run(w, 1);
     expect(units(w)).toEqual([1, 1, 1]);

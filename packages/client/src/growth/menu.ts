@@ -120,10 +120,14 @@ export class MenuRoots {
     this.box = box;
   }
 
-  /** From nothing, or at once if it was already there and only the window has changed. Returns whether the name is read. */
-  grow(room: Room, again: boolean): boolean {
+  clear(): void {
     this.box.replaceChildren();
     this.flowers = [];
+  }
+
+  /** From nothing, or at once if it was already there and only the window has changed. Returns whether the name is read. */
+  grow(room: Room, again: boolean): boolean {
+    this.clear();
     const seconds = (first: number): number => (again ? 0.01 : first),
       wait = (first: number): number => (again ? 0 : first);
     adorn(() => {

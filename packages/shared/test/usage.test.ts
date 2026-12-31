@@ -127,7 +127,7 @@ describe('what a team uses', () => {
 
     const { w, usage, play } = game();
     w.stock.fill(0);
-    w.pickups.push({ id: 900, crop: Crop.Chili, x: -200, y: 0, life: 9 });
+    w.pickups.push({ id: 900, crop: Crop.Chili, x: -200, y: 0, lives: [9] });
     play({});
     expect(usage.harvested).toEqual({ ripe: 0, restless: 0, ground: 1 });
   });

@@ -69,8 +69,8 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
       { ...shot, id: 902, kind: Shot.Pebble },
     ];
     w.pickups = [
-      { ...at, id: 903, crop: CROP, life: 9 },
-      { ...at, id: 904, crop: Crop.Chili, life: 9 },
+      { ...at, id: 903, crop: CROP, lives: [9] },
+      { ...at, id: 904, crop: Crop.Chili, lives: [9] },
     ];
     w.plots[0] = { stage: Stage.Dry, crop: CROP, t: 0, patience: 1, compost: false, frozen: false };
     w.players.get(1)!.crop = NEW;

@@ -2,7 +2,6 @@ import {
   BED_PLOTS,
   ENEMIES,
   Ev,
-  PICKUP,
   PLOTS,
   PLOTS_OPEN,
   Phase,
@@ -45,10 +44,6 @@ export interface Change {
 /** Only words. */
 export const UNSEEN: Act = { show: null, clip: null, sound: 'silent' };
 
-/** Part of its life in which what lies on the ground is about to disappear: 5 of its 25 seconds. */
-export const LAST = 0.2;
-/** What the byte that brings its life can hide, in ticks. */
-const LIFE_STEP = Math.ceil(PICKUP.life / 255);
 /** More than hunger takes between two news, however long they take. Raising someone who is alone costs more. */
 const PAIN = 5;
 /** Where a shot is now and where it hit, at most. */
@@ -129,14 +124,15 @@ function births(a: Snapshot, b: Snapshot, all: Change[]): void {
 }
 
 function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
-  for (const { id, crop, x, y, life } of b.pickups.values()) {
+  for (const { id, crop, x, y, units, going } of b.pickups.values()) {
     const before = a.pickups.get(id),
-      { drop, expiring } = CROP_CARDS[crop].pickup;
+      { drop, joins, expiring } = CROP_CARDS[crop].pickup;
     if (!before) all.push({ act: drop, x, y, a: crop });
-    else if (before.life >= LAST && life < LAST) all.push({ act: expiring, x, y, a: crop });
+    else if (units > before.units) all.push({ act: joins, x, y, a: crop });
+    if (before && going > before.going) all.push({ act: expiring, x, y, a: crop });
   }
-  for (const { id, crop, x, y, life } of a.pickups.values())
-    if (!b.pickups.has(id) && life * PICKUP.life <= b.tick - a.tick + LIFE_STEP && !happenedNear(b, x, y, Ev.Pickup))
+  for (const { id, crop, x, y, going } of a.pickups.values())
+    if (going > (b.pickups.get(id)?.going ?? 0) && !happenedNear(b, x, y, Ev.Pickup))
       all.push({ act: CROP_CARDS[crop].pickup.lost, x, y, a: crop });
 }
 

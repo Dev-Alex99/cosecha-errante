@@ -48,7 +48,7 @@ Con comida, sitio y piedras de sobra, cualquier regla fija ganaba siempre ([audi
 |---|---|---|
 | La honda es débil | 5 de daño | Con ella sola se ganaba sin mirar la granja |
 | El almacén es pequeño y común | 10 unidades; [hasta 16](#lo-que-se-construye-una-elección-de-todos-al-amanecer) si el equipo lo elige | Guardar deja de ser gratis: o se dispara, o se da de comer, o se pierde |
-| Lo que no cabe cae al suelo | 25 s; parpadea los 5 últimos | Una cosecha de más se puede salvar, si alguien hace sitio a tiempo |
+| Lo que no cabe cae al suelo | 25 s; parpadea los 5 últimos | Una cosecha de más se puede salvar, si alguien hace sitio a tiempo. Lo del mismo cultivo que cae junto se amontona, pero cada unidad dura lo suyo: juntarlo ni la alarga ni la acorta |
 | La bestia come más con más gente | 2 / 3,2 / 4 / 4,8 por segundo con 1 a 4 | Más manos y más parcelas dan más, y la comida no debe sobrar |
 | Pocas parcelas | 12 / 15 / 18 / 21 con 1 a 4, en bancales de tres | Qué plantar pasa a ser una elección. [Un bancal más por cada persona](#los-bancales-un-huerto-que-crece-con-el-equipo) |
 | Crecer lleva tiempo | 20 / 26 / 32 s | Con cosechas rápidas la escasez no se notaba |

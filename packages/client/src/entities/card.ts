@@ -204,6 +204,8 @@ export interface Loot {
   /** On the ground too, when it is about to disappear. */
   last: Clip;
   drop: Act;
+  /** It falls next to others of its crop, which become one more. */
+  joins: Act;
   /** When it starts to be `last`. */
   expiring: Act;
   /** Nobody picked it up. */

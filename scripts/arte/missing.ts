@@ -112,7 +112,7 @@ export function looks(): Look[] {
     for (const how of ['harvested', 'eaten', 'awaken'] as const) add(name, how, ofName(endings[how]));
     add(name, 'lie', ofClip(pickup.lie));
     add(name, 'last', ofClip(pickup.last));
-    for (const what of ['drop', 'expiring', 'lost'] as const) add(name, what, ofAct(pickup[what]));
+    for (const what of ['drop', 'joins', 'expiring', 'lost'] as const) add(name, what, ofAct(pickup[what]));
     add(name, 'given', given.beast === undefined ? [] : ofClip(BEAST_GESTURES[given.beast]));
     deed(`Use.${name}`, use, name);
   }

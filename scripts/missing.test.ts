@@ -41,6 +41,7 @@ describe('the table of what is missing', () => {
       'lie',
       'last',
       'drop',
+      'joins',
       'expiring',
       'lost',
       'given',

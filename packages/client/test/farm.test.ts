@@ -27,8 +27,8 @@ it.each([Crop.Corn, Crop.Chili])(
     const scene = { assets, layers: new Layers(), time: 0 } as unknown as Scene;
     const farm = new Farm(scene, land, soilsOf(scene));
     /** In how many of the frames of a second it is seen. */
-    const seen = (life: number): number => {
-      const pickup: PickupView = { id: 1, crop, x: 0, y: 0, life };
+    const seen = (going: number): number => {
+      const pickup: PickupView = { id: 1, crop, x: 0, y: 0, units: 1, going };
       const snapshot = { pickups: new Map([[1, pickup]]) } as Partial<Snapshot> as Snapshot;
       return Array.from({ length: 60 }, (_, frame) => {
         scene.time = frame / 60;
@@ -36,12 +36,38 @@ it.each([Crop.Corn, Crop.Chili])(
         return scene.layers.bodies.children.some((body) => body.visible);
       }).filter(Boolean).length;
     };
-    expect(seen(1)).toBe(60);
-    expect(seen(0.3)).toBe(60);
-    expect(seen(0.1)).toBeGreaterThan(15);
-    expect(seen(0.1)).toBeLessThan(45);
+    expect(seen(0)).toBe(60);
+    expect(seen(1)).toBeGreaterThan(15);
+    expect(seen(1)).toBeLessThan(45);
   },
 );
+
+it('un montón crece con lo que tiene sin mover lo que ya se veía, y solo parpadea lo que está a punto de irse', () => {
+  const scene = { assets, layers: new Layers(), time: 0 } as unknown as Scene;
+  const farm = new Farm(scene, land, soilsOf(scene));
+  /** Where there is fruit, in the frames of a second in which there is the least. */
+  const seen = (units: number, going = 0): string[] => {
+    const pickups = new Map([[1, { id: 1, crop: Crop.Corn, x: 0, y: 0, units, going }]]);
+    const snapshot = { pickups } as Partial<Snapshot> as Snapshot;
+    const frames = Array.from({ length: 60 }, (_, frame) => {
+      scene.time = frame / 60;
+      farm.drawPickups({ a: snapshot, b: snapshot, t: 1 } as FrameData);
+      const bodies = scene.layers.bodies.children.filter((body) => body.visible);
+      return [...new Set(bodies.map((body) => `${body.x} ${body.y}`))];
+    });
+    return frames.toSorted((a, b) => a.length - b.length)[0];
+  };
+  const sizes = [1, 2, 3, 4, 5, 6, 8, 12, 20, 31].map((units) => seen(units));
+  for (const [i, heap] of sizes.slice(1).entries()) {
+    expect(heap.length).toBeGreaterThanOrEqual(sizes[i].length);
+    expect(heap).toEqual(expect.arrayContaining(sizes[i]));
+  }
+  expect(sizes.map((heap) => heap.length)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 10, 10]);
+  expect(seen(5, 2)).toEqual(sizes[2]);
+  expect(seen(5, 5)).toEqual([]);
+  // Of those that are not drawn one by one, at least one blinks.
+  expect(seen(31, 1)).toHaveLength(9);
+});
 
 it('una planta que va a despertar se ve también sin lo que la rodea, que llega después', () => {
   const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
@@ -60,7 +86,7 @@ it('lo que cae al suelo se ve al llegar la pantalla, y lo que alguien recoge, ha
   const scene = { assets, layers: new Layers(), time: 0 } as unknown as Scene;
   const farm = new Farm(scene, land, soilsOf(scene));
   const loot = (...ids: number[]): Snapshot => {
-    const pickups = new Map(ids.map((id) => [id, { id, crop: Crop.Corn, x: id * 10, y: 0, life: 1 }]));
+    const pickups = new Map(ids.map((id) => [id, { id, crop: Crop.Corn, x: id * 10, y: 0, units: 1, going: 0 }]));
     return { tick: 0, pickups } as Partial<Snapshot> as Snapshot;
   };
   const seen = (a: Snapshot, b: Snapshot, t: number): number[] => {

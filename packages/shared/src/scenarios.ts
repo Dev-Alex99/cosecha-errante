@@ -240,10 +240,35 @@ export const SCENARIOS = {
       const [ripe] = PLOTS;
       place(w, 0, ripe.x, ripe.y + 14);
       w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
-      for (let i = 0; i < 6; i++)
+      for (let i = 0; i < 6; i++) {
+        // Half of them fell long ago.
+        if (i === 3) for (const { lives } of w.pickups) lives.fill(sec(4));
         w.dropPickup(i % CROPS.length === 0 ? Crop.Corn : Crop.Chili, ripe.x - 40, ripe.y + 30);
-      w.pickups.forEach((pickup, i) => (pickup.life = i % 2 ? PICKUP.life : sec(4)));
+      }
       w.spawnEnemy(Chili, 150, 60);
+    },
+  },
+
+  /**
+   * Heaps of every size, part of each to go in twelve seconds, a ripe plant of which only a little fits in the store and, next to
+   * one of them, an awakened one that falls at the first blow.
+   */
+  montones: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      w.enemies = [];
+      w.stock = [w.shell().barn - 2, 0, 0];
+      place(w, 0, PLOTS[8].x, PLOTS[8].y);
+      Object.assign(w.plots[8], { stage: Stage.Ripe, crop: Crop.Corn });
+      [1, 2, 3, 5, 8, 24].forEach((units, i) => {
+        for (const crop of Object.values(Crop)) {
+          const lives = Array.from({ length: units }, (_, n) => (n < units / 3 ? sec(12) : PICKUP.life));
+          w.pickups.push({ id: w.newId(), crop, x: -190 + i * 76, y: crop === Crop.Corn ? 60 : 30 - crop * 60, lives });
+        }
+      });
+      w.spawnEnemy(Chili, -38, -30)!.hp = 1;
     },
   },
 

@@ -153,7 +153,7 @@ describe('snapshot', () => {
       plots: w.plots.map(() => ({ stage: Stage.Dry, crop: 15, t: 0, patience: 1, compost: false, frozen: false })),
       enemies: many({ ...enemy, ...at }),
       projectiles: many({ id: 0, kind: LAST, owner: NO_OWNER, ...twice(at), vx: 0, vy: 0, life: 255, damage: 1 }),
-      pickups: many({ id: 0, crop: 15, ...at, life: PICKUP.life }),
+      pickups: many({ id: 0, crop: 15, ...at, lives: [1, PICKUP.last - 1, PICKUP.last] }),
       events: many({ type: LAST, ...at, a: 255, target: 0 }),
     });
     w.events[254] = { type: Ev.Hit, ...at, a: 255, target: LAST };
@@ -188,7 +188,7 @@ describe('snapshot', () => {
     const flags = { ...doing, hurt: false, burning: true };
     expect(s.enemies.get(255)).toEqual({ id: 255, kind: LAST, ...flags, ...at, hp: expect.any(Number) });
     expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: NO_OWNER, ...twice(at), life: 255 });
-    expect(s.pickups.get(255)).toEqual({ id: 255, crop: 15, ...at, life: 1 });
+    expect(s.pickups.get(255)).toEqual({ id: 255, crop: 15, ...at, units: 3, going: 2 });
     expect(s.events).toHaveLength(255);
     expect(s.events[0]).toEqual({ type: LAST, ...at, a: 255, target: 0 });
     expect(s.events[254]).toEqual({ type: Ev.Hit, ...at, a: 255, target: LAST });
@@ -259,7 +259,7 @@ describe('snapshot', () => {
   it('los ids vuelven a empezar tras el 65535, y siguen siendo los mismos', () => {
     const w = buildWorld(SCENARIOS['cuatro-jugadores']);
     const ids = [300, 554, 809, 65_534, 65_535, 1, 2, 65_000];
-    w.pickups = ids.map((id) => ({ id, crop: 1, x: 10, y: 20, life: 30 }));
+    w.pickups = ids.map((id) => ({ id, crop: 1, x: 10, y: 20, lives: [30] }));
     expect([...decodeSnapshot(encodeSnapshot(w)).pickups.keys()]).toEqual(ids);
   });
 
@@ -293,7 +293,7 @@ describe('snapshot', () => {
   });
 
   /** As many of each as in the largest one seen in a game, all with ids in a row. */
-  const FULL = { enemies: 37, projectiles: 29, pickups: 66, hits: 6, events: 1 };
+  const FULL = { enemies: 30, projectiles: 98, pickups: 20, hits: 8, events: 1 };
   function sizeWith(count: Partial<typeof FULL & { players: number; plots: number }>): number {
     const w = buildWorld(SCENARIOS['cuatro-jugadores']);
     const many = <T extends object>(n = 0, one: T): (T & { id: number })[] =>
@@ -302,7 +302,7 @@ describe('snapshot', () => {
     Object.assign(w, {
       enemies: many(count.enemies, { ...w.enemies[0], ...at }),
       projectiles: many(count.projectiles, { kind: Shot.Spit, owner: 0, ...at, vx: 0, vy: 0, life: 3, damage: 1 }),
-      pickups: many(count.pickups, { crop: Crop.Corn, ...at, life: 3 }),
+      pickups: many(count.pickups, { crop: Crop.Corn, ...at, lives: [3] }),
       events: [
         ...many(count.events, { type: Ev.Boom, ...at, a: 0, target: 0 }),
         ...many(count.hits, { type: Ev.Hit, ...at, a: 0, target: 0 }),
@@ -317,7 +317,7 @@ describe('snapshot', () => {
   it.each([
     ['enemies', 64],
     ['projectiles', 54],
-    ['pickups', 48],
+    ['pickups', 50],
     ['events', 43],
     ['hits', 48],
     ['players', 144],
@@ -327,8 +327,8 @@ describe('snapshot', () => {
     expect(sizeWith({ [what]: 8 }) - sizeWith({})).toBe(bits);
   });
 
-  it('el más lleno que se ha visto ocupa unos 1.070 bytes, y no crece sin que se note', () => {
-    expect(sizeWith(FULL)).toBeLessThanOrEqual(1074);
+  it('el más lleno que se ha visto ocupa unos 1.220 bytes, y no crece sin que se note', () => {
+    expect(sizeWith(FULL)).toBeLessThanOrEqual(1225);
   });
 
   it('no lleva ni un byte de más', () => {

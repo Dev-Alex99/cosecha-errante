@@ -3,7 +3,20 @@ import { BEAST, Stage } from './config.ts';
 import { ENEMIES, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
 import { Deed, Ev, NO_OWNER, type GameEvent, type Leg } from './entities.ts';
 import type { Mover } from './movement.ts';
-import { CROP, FAR_PLACE, KIND, NOBODY, OWNER, PLACE, PLOT_COUNT, POS, STAGE, STATE, WITH_COMPOST } from './wire.ts';
+import {
+  CROP,
+  FAR_PLACE,
+  KIND,
+  NOBODY,
+  OWNER,
+  PLACE,
+  PLOT_COUNT,
+  POS,
+  STAGE,
+  STATE,
+  UNITS,
+  WITH_COMPOST,
+} from './wire.ts';
 
 export interface PlayerView extends Mover {
   id: number;
@@ -45,8 +58,9 @@ export interface PickupView {
   crop: CropKind;
   x: number;
   y: number;
-  /** What is left of it, from 1 to 0. */
-  life: number;
+  /** How many there are, up to 31, and how many of them are about to go. */
+  units: number;
+  going: number;
 }
 export interface PlotView {
   stage: number;
@@ -203,7 +217,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     crop: take(CROP) as CropKind,
     x: pos(PLACE),
     y: pos(PLACE),
-    life: u8() / 255,
+    units: take(UNITS),
+    going: take(UNITS),
   }));
   for (let n = u8(); n > 0; n--) {
     const type = take(KIND);

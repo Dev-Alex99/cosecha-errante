@@ -342,7 +342,7 @@ export function measure(w: World): Usage {
     const { beastHp } = w;
     const hurries = w.haste > 0 && w.walkSpeed() > 0;
     let dying = 0;
-    for (const { life } of w.pickups) if (life <= 1) dying++;
+    for (const { lives } of w.pickups) for (const life of lives) if (life <= 1) dying++;
     spend();
     team.length = 0;
     for (const p of w.players.values()) team.add(p);

@@ -86,6 +86,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   humo: 'captura apuntar:200:40 disparar:300 mover:d:300 captura',
   granja: 'captura',
   escasez: 'captura interactuar captura esperar:3000 captura',
+  montones:
+    'captura apuntar:-38:-30 disparar:150 rafaga:16:50:mira interactuar rafaga:12:50:jugador usar:1 rafaga:12:50:jugador esperar:6300 captura rafaga:12:100:todo esperar:3000 captura',
   'noche-48': 'captura',
   'pelea-48': 'captura',
   'mejoras-noche': 'esperar:200 mejoras rafaga:8:90:todo captura elegir:2 rafaga:8:90:todo',

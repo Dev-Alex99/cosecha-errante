@@ -20,6 +20,8 @@ export const PLOT_COUNT = 5;
 export const PLACE = 14;
 export const FAR_PLACE = 15;
 export const OWNER = 3;
+/** Those of a heap. */
+export const UNITS = 5;
 
 /** The owner of the shots that are not from any player. */
 export const NOBODY = (1 << OWNER) - 1;

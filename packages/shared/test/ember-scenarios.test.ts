@@ -7,8 +7,12 @@ import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 type Name = Extract<keyof typeof SCENARIOS, `rescoldo${string}`>;
 const emberOf = (w: World): Enemy | undefined => w.enemies.find(({ kind }) => kind === EnemyKind.EmberColossus);
 
+/** With its hands still. The wait between two crops only goes on while the player says something. */
+const still = (w: World, tick: number): void =>
+  w.applyInput(0, { seq: tick + 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 });
+
 /** What it does in that time, and the world after it. */
-function play(name: Name, seconds: number, meanwhile: (w: World, tick: number) => void = () => {}) {
+function play(name: Name, seconds: number, meanwhile: (w: World, tick: number) => void = still) {
   const w = buildWorld(SCENARIOS[name]);
   const done = [emberOf(w)!.state];
   for (let i = 0; i < sec(seconds); i++) {
@@ -19,12 +23,9 @@ function play(name: Name, seconds: number, meanwhile: (w: World, tick: number) =
   }
   return { w, done };
 }
-/** Presses the key of a crop, and lets it go. */
 const use = (w: World, tick: number, crop: number): void => {
   const { x, y } = emberOf(w)!;
   w.applyInput(0, { seq: tick + 1, mx: 0, my: 0, ax: Math.round(x), ay: Math.round(y), buttons: Btn.Use, crop });
-  w.step();
-  w.applyInput(0, { seq: tick + 2, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop });
 };
 
 describe('las escenas del Rescoldo', () => {
@@ -35,7 +36,8 @@ describe('las escenas del Rescoldo', () => {
   it('en rescoldo-placa, chile y calabaza le arrancan una', () => {
     const { done } = play('rescoldo-placa', 5, (w, tick) => {
       if (tick === 3) use(w, tick, Crop.Chili);
-      if (tick === 40) use(w, tick, Crop.Pumpkin);
+      else if (tick === 40) use(w, tick, Crop.Pumpkin);
+      else still(w, tick);
     });
     expect(done).toEqual(expect.arrayContaining(['glow', 'crack']));
   });

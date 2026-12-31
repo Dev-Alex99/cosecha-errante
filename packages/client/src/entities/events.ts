@@ -35,7 +35,7 @@ const LEAP = { seconds: (SPOILS.flies / TICK_RATE) * 1.25, from: 18, g: 520 };
 const SPOILED: readonly Act[] = Array.from({ length: SPOILS.slots }, (_, slot) => ({
   show(fx, x, y, crop) {
     const { seconds, from, g } = LEAP,
-      to = spoilAt(x, y, slot);
+      to = spoilAt({ x, y }, slot);
     const vy = (to.y - y + from) / seconds - (g * seconds) / 2;
     fx.add(fruit(crop), x, y - from, { vx: (to.x - x) / seconds, vy, g, life: seconds });
     if (slot === 0) fx.flash(x, y, SPOILS_FLASH);

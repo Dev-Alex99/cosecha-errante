@@ -121,7 +121,7 @@ export const LOOKS = {
 } as const satisfies Record<string, Looks>;
 export type Who = keyof typeof LOOKS;
 
-const STANDING: Posture['feet'] = [
+const STANDING: NonNullable<Posture['feet']> = [
   [-3, 0],
   [3, 0],
 ];
@@ -338,7 +338,7 @@ const cheer = (who: Who): ClipDrawing => {
 /** The blow lands at the start of its third frame. */
 const hammers = (who: Who): ClipDrawing => {
   const { tall } = LOOKS[who];
-  const braced: Posture['feet'] = [
+  const braced: NonNullable<Posture['feet']> = [
     [-4, 0],
     [4, 0],
   ];

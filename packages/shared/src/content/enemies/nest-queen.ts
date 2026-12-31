@@ -108,6 +108,7 @@ export const nestQueen: BossDef<State> = {
   armour: 3,
   speed: 30,
   radius: 22,
+  tall: 52,
   damage: 28,
   flies: false,
   rooted: true,

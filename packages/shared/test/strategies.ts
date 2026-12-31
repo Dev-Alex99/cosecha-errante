@@ -66,9 +66,11 @@ export interface Strategy extends Partial<Policy> {
   /**
    * Who loses the connection: `all` of them for 20 s, in the second night, or the `last` one from the first night on,
    * in teams of two or more. With `nights`, that one hides: it goes away at every nightfall and is back at dawn.
+   * With `end`, all but the first one leave for good as soon as the last fight of the journey begins.
+   * With `boss`, those same ones leave right before each boss comes, and are back when it has been there for a while.
    * With `blinks`, all but the first hide only while the day turns into night or the night into day.
    */
-  away?: 'all' | 'last' | 'nights' | 'blinks';
+  away?: 'all' | 'last' | 'nights' | 'blinks' | 'end' | 'boss';
 }
 
 /** Reads the situation. */
@@ -160,6 +162,8 @@ export const STRATEGIES = {
   parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },
   faltaUno: { away: 'last' },
+  seQuedaSolo: { away: 'end' },
+  esquivaJefe: { away: 'boss' },
   medio: { uncoordinated: 'shares' },
   aLoMismo: { uncoordinated: 'same' },
 } as const satisfies Record<string, Strategy>;

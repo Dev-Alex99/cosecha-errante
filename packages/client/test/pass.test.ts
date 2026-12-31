@@ -232,6 +232,26 @@ it('dice por dónde vuelve a subir la Reina, y se la ve en ese borde, aunque ven
   ]);
 });
 
+it('si alguien se va con un jefe delante, se dice que este irá perdiendo fuerza', () => {
+  const scene = (away: number[], kind: EnemyKind | null = EnemyKind.NestQueen): Snapshot =>
+    see({ ...at(1, Leg.LastNight), night: true }, (w) => {
+      for (const id of [1, 2]) w.addPlayer(id);
+      for (const id of away) w.setAbsent(id, true);
+      if (kind !== null) w.spawnEnemy(kind, 0, 0);
+    });
+  const said = (a: Snapshot, b: Snapshot): unknown[] => newsOf(passing(a, b));
+  expect(said(scene([]), scene([2]))).toEqual(['Son menos: la Reina irá perdiendo fuerza']);
+  expect(said(scene([1, 2]), scene([1]))).toEqual([]);
+  expect(said(scene([1]), scene([1]))).toEqual([]);
+  // Without a boss there is nothing to say of it, nor when nobody is there to read it.
+  expect(said(scene([], null), scene([2], null))).toEqual([]);
+  // One that has just come, or fallen, has its own news.
+  expect(said(scene([], null), scene([2])).join()).not.toContain('Son menos');
+  expect(said(scene([]), scene([2], null)).join()).not.toContain('Son menos');
+  expect(said(scene([1, 2]), scene([0, 1, 2]))).toEqual([]);
+  expect(said(scene([0, 1, 2]), scene([1, 2]))).toEqual([]);
+});
+
 it('cuando la noche debería acabar y la Reina sigue en pie, se dice una vez que se enfurece', () => {
   const at45 = (clock: number, boss = true): Snapshot =>
     see({ ...at(1, Leg.LastNight), night: true, clock }, (w) => boss && void w.spawnEnemy(EnemyKind.NestQueen, 0, 0));

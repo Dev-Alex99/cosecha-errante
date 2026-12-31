@@ -3,6 +3,7 @@ import {
   DAY_TICKS,
   Difficulty,
   GameHost,
+  LAST_NIGHT,
   NIGHT_TICKS,
   Leg,
   Phase,
@@ -148,6 +149,13 @@ const AWAY_STEPS = sec(20);
 const isTurning = ({ day, night, clock }: World): boolean =>
   (clock < sec(1) && (night || day > 1)) || clock >= (night ? NIGHT_TICKS : DAY_TICKS) - sec(1);
 
+/** When those of `boss` leave, before it comes, and how long after that they are back. */
+export const DODGE = { before: sec(3), after: sec(20) };
+const isComing = ({ leg, clock }: World): boolean =>
+  (leg === Leg.Pass && clock >= DAY_TICKS - DODGE.before) ||
+  (leg === Leg.LastNight && clock < DODGE.after) ||
+  (leg === Leg.Return && clock < LAST_NIGHT.returns + DODGE.after);
+
 /** Takes the players of a strategy out and back. It counts steps: with everybody out, the clock of the game stops. */
 function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
   let left = 0;
@@ -160,8 +168,16 @@ function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
       for (const id of who) host.setAbsent(id, night);
       return;
     }
+    if (away === 'boss') {
+      for (const id of ids.slice(1)) host.setAbsent(id, isComing(host.world));
+      return;
+    }
     if (away === 'blinks') {
       for (const id of ids.slice(1)) host.setAbsent(id, isTurning(host.world));
+      return;
+    }
+    if (away === 'end') {
+      if (host.world.leg === Leg.Return) for (const id of ids.slice(1)) host.setAbsent(id, true);
       return;
     }
     if (left === 0 && night && day === (away === 'all' ? 2 : 1)) {

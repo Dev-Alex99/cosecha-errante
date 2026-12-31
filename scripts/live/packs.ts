@@ -7,6 +7,7 @@ import type { Frame } from '../../packages/client/src/art/atlas.ts';
 import { PACKS } from '../../packages/client/src/art/drawing.ts';
 import { OF_EACH_BOSS, OF_THE_PASS, OF_THE_ROAD, OF_THE_VILLAGE } from '../../packages/client/src/coming.ts';
 import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
+import ofOnion from '../../packages/client/src/art/packed/outlines-onion.json' with { type: 'json' };
 import {
   BEAST,
   Biome,
@@ -74,7 +75,7 @@ const drawnOf = (page: Page, clips: string[]): Promise<boolean[]> =>
         const { timeline, layers } = window.__ce!.view.assets.clip(clip);
         return timeline.ends.length > least && Boolean(layers.body?.[0]);
       }),
-    clips.map((clip) => ({ clip, least: clip.split('.')[0] in outlines ? 1 : 0 })),
+    clips.map((clip) => ({ clip, least: clip.split('.')[0] in { ...outlines, ...ofOnion } ? 1 : 0 })),
   );
 
 const it = test.extend<{ road: Road }>({
@@ -291,7 +292,8 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       atThePass(world, biome, stretch);
       for (const name of packs) await arrive(name);
     }
-    expect(asked.toSorted()).toEqual(LATER.toSorted());
+    // All of them but that of the onion, which nobody carries here.
+    expect(asked.toSorted()).toEqual(LATER.filter((name) => name !== 'onion').toSorted());
 
     // From here on everything is seen as it was drawn, and nothing of it depends on its place in the atlas: see `crisp`.
     for (const kind of [EnemyKind.Tick, EnemyKind.Corn, EnemyKind.Wasp]) world.spawnEnemy(kind, 90, 40);

@@ -12,7 +12,7 @@ type Doing = StateOf<typeof EnemyKind.EmberColossus>;
  * The last night of the volcano some seconds after the Rescoldo has come up, with these parts of its life already gone.
  * It is as strong as with that team at the end of the second stretch.
  */
-function emberOn(w: World, x: number, y: number, state: Doing, lost = 0): Enemy {
+export function emberOn(w: World, x: number, y: number, state: Doing, lost = 0): Enemy {
   w.setRoute(Biome.Volcano);
   w.start();
   atThePass(w);

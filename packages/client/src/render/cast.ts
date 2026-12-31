@@ -1,6 +1,7 @@
 import type { Sprite } from 'pixi.js';
 import { ENEMIES, type EnemyKind, type ShellStats, type Snapshot } from '@ce/shared';
 import type { Change } from '../changes.ts';
+import type { Weeping } from './weeping.ts';
 import { aimOf } from '../entities/aim.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
@@ -70,9 +71,15 @@ export class Cast {
   addVigil(vigil: Vigil): void {
     this.farm.vigil = vigil;
   }
-  /** What is told of the plants that waited, or that begin to. */
-  vigilOf(a: Snapshot, b: Snapshot, me: number): Change[] {
-    return this.farm.vigil?.leaving.from(a, b, me) ?? [];
+  /** What is told of the plants that waited, or that begin to, and of who cries. */
+  changesOf(a: Snapshot, b: Snapshot, me: number): Change[] {
+    return [
+      ...(this.farm.vigil?.leaving.from(a, b, me) ?? []),
+      ...(this.enemies.weeping?.between(a, b, this.enemies) ?? []),
+    ];
+  }
+  addWeeping(weeping: Weeping): void {
+    this.enemies.weeping = weeping;
   }
   addWaking(waking: Waking): void {
     this.farm.surround(waking);

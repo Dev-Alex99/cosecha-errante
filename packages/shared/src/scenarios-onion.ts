@@ -1,17 +1,21 @@
 import { LANTERNS, PLOTS, Stage, sec } from './config.ts';
-import { CROPS, Crop, EnemyKind } from './content/index.ts';
+import { CROPS, Crop, EnemyKind, TEARS, type CropKind } from './content/index.ts';
 import { fallNight, place, type Scenario } from './scenario-parts.ts';
+import { emberOn } from './scenarios-ember.ts';
 import { inOrder } from './seeds.ts';
 import { openPlots } from './systems/plots.ts';
 import type { World } from './world.ts';
 
 const { Tick, Wasp, Locust, Onion } = EnemyKind;
 
-/** They carry onions in the place of pumpkins, and there is nobody yet. */
-function carryOnions(w: World): void {
-  w.setSeeds(inOrder([Crop.Corn, Crop.Chili, Crop.Onion]));
+/** They carry onions in the place of pumpkins, or of chilli, and there is nobody yet. */
+function carryOnions(w: World, instead: CropKind = Crop.Pumpkin): void {
+  w.setSeeds(inOrder([Crop.Corn, instead === Crop.Pumpkin ? Crop.Chili : Crop.Pumpkin, Crop.Onion]));
   w.start();
   w.enemies = [];
+  holdOnions(w);
+}
+function holdOnions(w: World): void {
   for (const crop of w.seeds) w.stock[crop] = 3;
   for (const { id } of w.players.values()) w.players.get(id)!.crop = Crop.Onion;
 }
@@ -56,12 +60,24 @@ export const OF_ONION = {
     },
   },
 
-  /** An awakened onion goes for whoever plays, by night and next to a lantern. */
+  /** The Rescoldo comes, and has already cried so much that it soon has no tears left. */
+  'llanto-jefe': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.setSeeds(inOrder([Crop.Corn, Crop.Chili, Crop.Onion]));
+      emberOn(w, -130, -40, 'walk').wept = TEARS.tires - sec(1.6);
+      holdOnions(w);
+      place(w, 0, -30, 20);
+    },
+  },
+
+  /** An awakened onion goes for whoever plays, by night and next to a lantern. They have corn to peel it, and pumpkins. */
   'cebolla-despierta': {
     seed: 7,
     players: 1,
     setUp: (w) => {
-      carryOnions(w);
+      carryOnions(w, Crop.Chili);
       fallNight(w, 1, sec(20));
       w.enemies = [];
       const [{ x, y }] = LANTERNS;

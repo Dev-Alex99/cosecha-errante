@@ -40,8 +40,10 @@ const FIRST = 'play';
 /** Those that come with the menu, and those that are there when a game starts. */
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
-/** Those of a journey through the forest and the volcano: nobody asks there for whoever waits in the ice, nor for the onion that nobody carries. */
-const WARM = PARTS.filter((name) => name !== 'hunger' && name !== 'onion'),
+/** Those of a journey with the usual crops: that of the onion is only for whoever carries it. */
+const USUAL = PARTS.filter((name) => name !== 'onion'),
+  /** Through the forest and the volcano: nobody asks there for whoever waits in the ice. */
+  WARM = USUAL.filter((name) => name !== 'hunger'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
   VOLCANO = WARM.filter((name) => name !== 'queen' && name !== 'fury');
 const FILE = /^\/assets\/((\w+)-[^/]*\.js)$/;
@@ -184,7 +186,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     walks(world, CLOSE);
     await expect.poll(here).toEqual(WARM);
     walks(world, CLOSE, Biome.Ice);
-    await expect.poll(here).toEqual(PARTS);
+    await expect.poll(here).toEqual(USUAL);
     expect(twice(asked)).toEqual([]);
     expect(errors).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import type { Sprite } from 'pixi.js';
-import { TICK_RATE } from '@ce/shared';
+import { TICK_RATE, Weeps } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { playOnce, type Stance, type View } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -15,9 +15,9 @@ export interface Actor {
   fire: Figure | null;
   /** Those that run down its face, once it has cried. */
   tears: Figure | null;
-  /** When it threw off the last ones, in seconds, and whether it still had any. */
+  /** How much it cries, and when it threw off the last ones, in seconds: see weeping.ts. */
+  weeps: Weeps;
   shookAt: number;
-  dry: boolean;
   bar: Sprite;
   /** Behind the bar of a boss, once it has been needed: what is missing has to be seen too. */
   frame: Sprite | null;
@@ -68,8 +68,8 @@ export class Actors {
         over: null,
         fire: null,
         tears: null,
+        weeps: Weeps.No,
         shookAt: -Infinity,
-        dry: true,
         frame: null,
         bar: addSprite(layers.fx, assets.sprite('px'), 0, 0.5),
         ring: addSprite(layers.marks, assets.sprite('ring')),

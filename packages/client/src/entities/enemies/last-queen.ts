@@ -57,6 +57,7 @@ export const lastQueen: EnemyCard<Doing> = {
   },
   light: { radius: 116, color: 0xd08cff, night: 0.7, halo: 0.16, up: 46 },
   feet: 22,
+  eyes: { ahead: 17, up: 71 },
   treads: [
     // Her weight falls twice in each turn of the clip, a bit after its first frame.
     { states: ['walk'], from: 2, every: 16, show: treads, sound: 'queenStep' },

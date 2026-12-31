@@ -195,7 +195,7 @@ function shine(pose: Pose): Sketch {
 const moved = (sketch: Sketch, { dx = 0, dy = 0 }: Pose, down = 0): Sketch =>
   blank().add(sketch, Math.round(dx - down * 0.3), Math.round(dy + down));
 
-function clip(poses: readonly Pose[], times: Omit<ClipDrawing, 'legs' | 'body' | 'glow'>): ClipDrawing {
+export function clip(poses: readonly Pose[], times: Omit<ClipDrawing, 'legs' | 'body' | 'glow'>): ClipDrawing {
   return {
     ...times,
     outline: false,
@@ -243,11 +243,11 @@ const cycle = (count: number, pose: (turn: number, frame: number) => Pose): Pose
 const blinking = (frame: number, when: number, otherwise: number): number =>
   frame === when ? 1 : frame === when + 1 ? 0.6 : otherwise;
 
+export const PLACE = { size: SIZE, feet: { x: X, y: Y }, outline: INK };
+
 export default {
   pack: 'start',
-  size: SIZE,
-  feet: { x: X, y: Y },
-  outline: INK,
+  ...PLACE,
   clips: {
     rest: clip(
       cycle(10, (turn, i) => ({ dy: wave(turn) * 1.6, lid: blinking(i, 6, 0.3), look: [i < 3 ? -0.6 : 0.5, 0] })),
@@ -421,26 +421,6 @@ export default {
         { dx: 1, dy: -4, lid: 0.5, look: [-1, 0] },
       ],
       { ticks: [4, 9, 5, 6, 6, 6, 6, 4, 11, 5] },
-    ),
-    /** It chews, stops, and it gets to its eye: it bawls twice with its mouth open, sniffs and shakes it off. Its tears are apart. */
-    eatOnion: clip(
-      [
-        { dx: 1, dy: -2, lid: 0, look: [-0.6, 0.3], open: 7 },
-        { dx: 2, dy: -5, lid: 0, look: [0, 0.6], open: 15 },
-        { dx: 5, dy: 2, lid: 1, crumbs: 0.15, meal: LINEN },
-        { dx: 3, dy: 1, lid: 0.6, open: 3, crumbs: 0.55, meal: LINEN },
-        { dx: 2, dy: 0, lid: 0, look: [-1, 0.2] },
-        { dx: 0, dy: 3, lid: 0.5, look: [-1, 0.6], open: 2, smile: 0.4 },
-        { dx: -4, dy: -8, lid: 1, open: 15 },
-        { dx: -3, dy: -10, lid: 1, open: 19 },
-        { dx: -4, dy: -7, lid: 1, open: 13 },
-        { dx: 3, dy: 5, lid: 0.6, look: [-1, 0.6], open: 4, smile: 0.4 },
-        { dx: -4, dy: -9, lid: 1, open: 18 },
-        { dx: -3, dy: -7, lid: 1, open: 14 },
-        { dx: 4, dy: 7, lid: 0.7, look: [-1, 0.4], open: 1 },
-        { dx: 0, dy: -1, lid: 0.4, look: [-1, 0] },
-      ],
-      { ticks: [4, 9, 4, 5, 7, 5, 5, 7, 4, 4, 7, 5, 6, 6] },
     ),
     pain: clip(
       [

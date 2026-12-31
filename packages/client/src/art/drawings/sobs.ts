@@ -5,7 +5,7 @@ import { film, wave, type Pose } from '../parts.ts';
 import { dice } from '../rock.ts';
 import { Sketch } from '../sketch.ts';
 
-// What the beast cries when it eats an onion. What its head does meanwhile is `beast.eatOnion`: the ticks of both go together.
+// What the beast cries when it eats an onion. What its head does meanwhile is `crying-beast.eats`: the ticks of both go together.
 
 const SIZE = { width: 150, height: 120 };
 /** Its eye, and where it is fed from there. */

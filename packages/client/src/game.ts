@@ -231,7 +231,7 @@ export class Game {
       this.own.forget();
     } else {
       for (const e of s.events) this.queued.push({ tick: s.tick, e });
-      const all = before ? [...changesBetween(before, s), ...this.cast.vigilOf(before, s, this.me)] : [];
+      const all = before ? [...changesBetween(before, s), ...this.cast.changesOf(before, s, this.me)] : [];
       if (before && this.journey) all.push(...this.journey.passing(before, s, this.where));
       for (const e of all) this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
       // What waits lets the rest go first.

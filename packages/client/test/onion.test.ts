@@ -17,8 +17,7 @@ import {
 } from '@ce/shared';
 import type { Assets, ClipArt, ClipName } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
-import { changesBetween } from '../src/changes.ts';
-import { FLOODED, WEEPING, shrugs } from '../src/entities/crops/onion.ts';
+import { FLOODED, WEEPING, Weeping, shrugs } from '../src/render/weeping.ts';
 import { tears } from '../src/entities/crops/tears.ts';
 import { ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import { Enemies } from '../src/render/enemies.ts';
@@ -65,6 +64,12 @@ function facing(kind: EnemyKind = EnemyKind.Onion): { w: World; e: Enemy } {
   Object.assign(w.players.get(0)!.mover, { x: -200, y: 0 });
   return { w, e: w.spawnEnemy(kind, 100, 0, true)! };
 }
+/** With the part of the code of the onion already there. */
+function crowd(): Enemies {
+  const enemies = new Enemies(scene);
+  enemies.weeping = new Weeping(scene);
+  return enemies;
+}
 const cloud = (w: World, life: number = TEARS.lasts): void => {
   w.launch({ kind: Shot.Tears, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life, damage: 0, hits: 1 });
 };
@@ -75,7 +80,7 @@ describe('la cebolla despierta', () => {
     const { w, e } = facing();
     const looks = Array.from({ length: layers }, (_, less) => {
       e.hp = e.maxHp * (1 - less / layers);
-      new Enemies(scene).draw(frameOf(see(w)));
+      crowd().draw(frameOf(see(w)));
       const last = seen().at(-1);
       scene.layers.bodies.removeChildren();
       return last;
@@ -90,7 +95,8 @@ describe('la cebolla despierta', () => {
     const after = (damage: number): unknown[] => {
       const a = see(w);
       w.hurtEnemy(e, damage, 0, 0, 0, 0);
-      return changesBetween(a, see(w))
+      return new Weeping(scene)
+        .between(a, see(w), crowd())
         .map(({ act }) => act)
         .filter((act) => act === husk || act === peel);
     };
@@ -113,7 +119,7 @@ describe('el llanto', () => {
   it('hace llorar a quien está dentro, y a nadie más', () => {
     const { w } = facing(EnemyKind.Tick);
     w.spawnEnemy(EnemyKind.Tick, 100 + TEARS.rx + 30, 0, true);
-    const enemies = new Enemies(scene);
+    const enemies = crowd();
     enemies.draw(frameOf(see(w)));
     expect(seen()).not.toContain(WEEPING);
     cloud(w);
@@ -136,7 +142,7 @@ describe('el llanto', () => {
   describe('en un jefe', () => {
     const boss = (): { w: World; e: Enemy; look: () => (string | undefined)[] } => {
       const { w, e } = facing(EnemyKind.EmberColossus);
-      const enemies = new Enemies(scene);
+      const enemies = crowd();
       const look = (): (string | undefined)[] => {
         enemies.draw(frameOf(see(w)));
         return seen().filter((name) => name?.startsWith('tears.'));
@@ -155,12 +161,29 @@ describe('el llanto', () => {
       expect(look()).toEqual([]);
     });
 
+    it('también la mueve de un lado a otro, y luego la deja donde estaba', () => {
+      const { w, e } = boss();
+      const enemies = crowd();
+      const place = (seconds: number): number => {
+        scene.time += seconds;
+        enemies.draw(frameOf(see(w)));
+        return (scene.layers.bodies.children as Sprite[]).find(({ visible }) => visible)!.x;
+      };
+      e.crying = 2;
+      const still = place(0);
+      e.crying = 0;
+      e.wept = TEARS.tires + 9;
+      place(0);
+      expect(place(0.04)).not.toBe(still);
+      expect(place(1)).toBe(still);
+    });
+
     it('sacude la cabeza una vez, al acabársele', () => {
       const { w, e } = boss();
       const shakes = (wept: number): boolean => {
         const a = see(w);
         e.wept = wept;
-        return changesBetween(a, see(w)).some(({ act }) => act === shrugs);
+        return new Weeping(scene).between(a, see(w), crowd()).some(({ act }) => act === shrugs);
       };
       expect([TEARS.tires, TEARS.tires + 9, TEARS.tires + 8, 0].map(shakes)).toEqual([false, true, false, false]);
     });
@@ -187,5 +210,5 @@ describe('el llanto', () => {
 
 it('lo que llora la bestia dura lo mismo que su gesto', () => {
   const length = (name: ClipName): number => lengthOf(packed.get(name)!.timeline);
-  expect(length('sobs.fall')).toBe(length('beast.eatOnion'));
+  expect(length('sobs.fall')).toBe(length('crying-beast.eats'));
 });

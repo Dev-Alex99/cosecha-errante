@@ -55,6 +55,7 @@ export const nestQueen: EnemyCard<Doing> = {
   },
   light: { radius: 86, color: 0xb08cff, night: 0.6, halo: 0.12, up: 34 },
   feet: 16,
+  eyes: { ahead: 12, up: 51 },
   treads: [
     // Her weight falls twice in each turn of the clip, a bit after its first frame.
     { states: ['walk'], from: 2, every: 16, show: treads, sound: 'queenStep' },

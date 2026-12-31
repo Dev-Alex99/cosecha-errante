@@ -44,6 +44,17 @@ export function heap(on: Sketch, wide: number, y = Y): Sketch {
   return on.ball(X, y - 1, wide, wide * 0.42, SOIL.slice(0, 4), { bias: -0.1 });
 }
 
+/** Ripe while the beast watches over it: it nods, it is asleep, `low` of its height, and it stretches when somebody comes back. */
+export const sleeper = (ripe: (how: Growing) => Pose, low: number, lean: number): ClipDrawing =>
+  film(
+    [
+      ripe({ fold: 0.5, lids: 0.5, stretch: 1 - (1 - low) / 2, lean: lean / 2 }),
+      ripe({ fold: 1, lids: 1, stretch: low, lean }),
+      ripe({ fold: -0.5, lids: 0.5, stretch: 1.14 }),
+    ],
+    { ticks: 6 },
+  );
+
 /** Moved down to where the plant stands, for what is told from the middle of the plot. */
 export const inPlot = ({ ground, body, glow }: Pose): Pose => ({
   ...(ground && { ground: blank().add(ground, 0, LOWER) }),

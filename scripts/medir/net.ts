@@ -145,7 +145,7 @@ function travel(
   const nothing = (): void => {};
   const view = new Proxy({}, { get: () => nothing });
   const hud = view;
-  const cast = new Proxy({}, { get: (_, name) => (name === 'vigilOf' ? () => [] : nothing) });
+  const cast = new Proxy({}, { get: (_, name) => (name === 'changesOf' ? () => [] : nothing) });
   const game = new Game(
     link,
     view as unknown as View,

@@ -65,19 +65,19 @@ describe('lo que deja un jefe', () => {
     expect(units(w)).toEqual([0, 0, 0]);
     run(w, 1);
     expect(units(w)).toEqual([1, 1, 1]);
-    expect(w.pickups.map(({ x, y }) => ({ x, y }))).toEqual(w.seeds.map((_, slot) => spoilAt(60, 0, slot)));
+    expect(w.pickups.map(({ x, y }) => ({ x, y }))).toEqual(w.seeds.map((_, slot) => spoilAt({ x: 60, y: 0 }, slot)));
   });
 
   it('nadie lo recoge antes de verlo caer, aunque ya esté allí', () => {
     const w = fallen(EnemyKind.WhiteHunger);
     const { mover } = w.players.get(0)!;
     for (let i = 0; i < SPOILS.lands - 1; i++) {
-      Object.assign(mover, spoilAt(60, 0, 0));
+      Object.assign(mover, spoilAt({ x: 60, y: 0 }, 0));
       run(w, 1);
       expect(w.stock).toEqual([0, 0, 0]);
     }
     for (let i = 0; i < 3; i++) {
-      Object.assign(mover, spoilAt(60, 0, 0));
+      Object.assign(mover, spoilAt({ x: 60, y: 0 }, 0));
       run(w, 1);
     }
     expect(w.stock[w.seeds[0]]).toBe(1);
@@ -85,7 +85,7 @@ describe('lo que deja un jefe', () => {
 
   it('queda delante del cuerpo, a los dos lados, y siempre dentro del caparazón', () => {
     const slots = Array.from({ length: SPOILS.slots }, (_, slot) => slot);
-    const places = slots.map((slot) => spoilAt(0, 0, slot));
+    const places = slots.map((slot) => spoilAt({ x: 0, y: 0 }, slot));
     expect(new Set(places.map(({ x }) => Math.round(x))).size).toBe(SPOILS.slots);
     for (const { y } of places) expect(y).toBeGreaterThan(0);
     // The first three are already spread.
@@ -93,7 +93,7 @@ describe('lo que deja un jefe', () => {
       Math.max(...places.slice(0, 3).map(({ x }) => x)) - Math.min(...places.slice(0, 3).map(({ x }) => x)),
     ).toBeGreaterThan(SPOILS.x);
     for (const slot of slots) {
-      const at = spoilAt(ARENA_RX, 0, slot),
+      const at = spoilAt({ x: ARENA_RX, y: 0 }, slot),
         kept = { ...at };
       clampToArena(kept);
       expect(kept).toEqual(at);

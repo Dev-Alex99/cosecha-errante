@@ -126,7 +126,7 @@ it('lo que deja un jefe vuela de sus restos a donde va a quedar, y se anuncia un
     const fx = {
       flash: () => flashes++,
       add(clip: string, x: number, y: number, p: { vx: number; vy: number; g: number; life: number }) {
-        const to = spoilAt(10, 20, target);
+        const to = spoilAt({ x: 10, y: 20 }, target);
         expect(clip).toBe(CROP_CARDS[Crop.Chili].pickup.lie.clip);
         expect(p.vy).toBeLessThan(0);
         expect(x + p.vx * p.life).toBeCloseTo(to.x);

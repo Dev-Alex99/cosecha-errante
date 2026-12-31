@@ -44,13 +44,12 @@ export function dropPickup(w: World, crop: CropKind, x: number, y: number): void
 /** Nothing can be picked up until it has been seen to fall. */
 export function stepSpoils(w: World): void {
   w.spoils = walk(w.spoils, (one) => {
-    const { x, y } = one,
-      left = --one.left;
+    const left = --one.left;
     let slot = 0;
     for (let i = 0; i < one.yields; i++)
       for (const crop of w.seeds) {
-        if (left === SPOILS.flies) w.emit(Ev.Spoils, x, y, crop, slot);
-        if (left === 0) w.pickups.push({ id: w.newId(), crop, ...spoilAt(x, y, slot), lives: [PICKUP.life] });
+        if (left === SPOILS.flies) w.emit(Ev.Spoils, one.x, one.y, crop, slot);
+        if (!left) w.pickups.push({ id: w.newId(), crop, ...spoilAt(one, slot), lives: [PICKUP.life] });
         slot++;
       }
     return left > 0;

@@ -153,6 +153,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Cuál suena, cuál se descarta y cuál se corta | `sound/voices.ts` |
 | Volúmenes, atenuación y limitador | `sound/mixer.ts` |
 | Cuándo suena un estado | `sound/states.ts` |
+| El ambiente de cada bioma, que genera el juego | `sound/airs.ts`; cuál y a qué volumen, `ambience` en su ficha |
 | La bestia: humores, pasos y reacciones | `entities/beast.ts`. Su cabeza es un solo dibujo al que se le mueven ojo y mandíbula: un gesto nuevo casi no ocupa |
 | Lo que se mueve y suena en la interfaz | `entities/screen.ts` |
 | Raíces, hojas, flores y letras de la interfaz | `growth/`; qué pieza usar y cómo, en [docs/ARTE.md](docs/ARTE.md#la-interfaz) |

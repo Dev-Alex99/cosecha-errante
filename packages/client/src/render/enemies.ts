@@ -89,7 +89,7 @@ export class Enemies {
 
     this.weeping?.look(f, e, s);
     x += this.weeping?.shaking(s) ?? 0;
-    stance.time = time * (this.weeping?.paceOf(s) ?? 1);
+    stance.time = time - (this.weeping?.lagOf(s) ?? 0);
     stance.id = e.id;
     stance.flip = s.flip;
     // Of the one that is gone there is only one place: it goes on as it was.

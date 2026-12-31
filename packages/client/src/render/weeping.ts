@@ -61,9 +61,15 @@ export class Weeping {
     return since < SHAKES.seconds ? Math.round(Math.sin(since * 40) * SHAKES.far * (1 - since / SHAKES.seconds)) : 0;
   }
 
-  /** With its eyes full of tears it drags its feet. */
-  paceOf({ weeps }: Actor): number {
-    return cries(weeps) ? TEARS.pace : 1;
+  /**
+   * With its eyes full of tears it drags its feet: how many seconds behind the rest its steps are. It keeps them when it
+   * stops, or it would jump to another moment of its walk.
+   */
+  lagOf(s: Actor): number {
+    const { time } = this.scene;
+    if (cries(s.weeps)) s.lag += (time - s.pacedAt) * (1 - TEARS.pace);
+    s.pacedAt = time;
+    return s.lag;
   }
 
   draw(s: Actor, stance: Stance): void {

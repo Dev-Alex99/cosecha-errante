@@ -70,7 +70,9 @@ export class Enemies {
   /** A blow landed there on one of that kind. */
   struck(kind: EnemyKind, x: number, y: number): void {
     const actor = this.actors.nearest(kind, x, y);
-    if (actor) actor.hurtAt = this.scene.time;
+    if (!actor) return;
+    actor.hurtAt = this.scene.time;
+    this.weeping?.struck(actor);
   }
 
   /** Between `o`, as it was in the first snapshot, and `e`, as it is in the second. */

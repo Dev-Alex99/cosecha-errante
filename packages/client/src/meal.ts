@@ -71,7 +71,7 @@ export function biteOf(e: GameEvent, food: number, s: Fed | null, stats: Paramet
 export function mealText(
   crop: CropKind,
   food: number,
-  s: Fed & Pick<Snapshot, 'content'>,
+  s: Fed & Pick<Snapshot, 'content' | 'tearful'>,
   stats: PlayerStats,
   verb = 'Dar',
 ): string {
@@ -86,6 +86,10 @@ export function mealText(
   if (effect?.heal !== undefined) {
     const life = heals(crop, s, stats);
     parts.push(life > 0 ? `+${life} de vida` : 'no está herida');
+  }
+  if (effect?.weeps !== undefined) {
+    const longer = Math.min(effect.weeps.lasts, BEAST.tearfulMax - s.tearful);
+    parts.push('riega', longer > 0 ? `${seconds(longer)} con la mitad de hambre` : 'ya no puede llorar más tiempo');
   }
   if (!s.content && food + feeds > BEAST.content) parts.push('la pone contenta');
   return `${verb} ${name.toLowerCase()}: ${parts.join(', ')}`;

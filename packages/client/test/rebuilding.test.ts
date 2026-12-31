@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILDINGS, Building, FOUNTAIN, HILL, RUINS, type Village as Rebuilt } from '@ce/shared';
 import granary from '../src/art/drawings/granary.ts';
 import type { Sketch } from '../src/art/sketch.ts';
-import { BUILDING_CARDS, DETAILS } from '../src/entities/buildings.ts';
-import { CHEERS, COMES_IN, NEIGHBOURS, type Place } from '../src/entities/neighbours.ts';
+import { BUILDING_CARDS, DETAILS, LAND } from '../src/entities/buildings.ts';
+import { CHEERS, COMES_IN, NEIGHBOURS, STAYS, type Place } from '../src/entities/neighbours.ts';
 import { GRANARY_RAISED, PIECE } from '../src/entities/raised.ts';
 import { FALLS, WORKS_FOR } from '../src/entities/raising.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -26,11 +26,12 @@ const { at: DOOR } = BUILDING_CARDS[Granary];
 function open() {
   const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
   const layers = new Layers();
-  const lights: { x: number; y: number }[] = [];
+  const lights: Place[] = [],
+    puffs: Place[] = [];
   const scene = {
     assets: { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name)! },
     lights: { add: (x: number, y: number) => void lights.push({ x, y }), dark: 0 },
-    fx: { puff() {}, jolt() {}, flash() {} },
+    fx: { puff: (x: number, y: number) => void puffs.push({ x, y }), jolt() {}, flash() {} },
     layers,
     time: 0,
   };
@@ -45,6 +46,8 @@ function open() {
   return {
     scene,
     lights,
+    /** Where some dust has been raised. */
+    puffs,
     seen,
     layers,
     /** For that long. The first frame of all is that of whoever has just come. */
@@ -135,6 +138,45 @@ describe('una obra que se levanta', () => {
     expect(heard).not.toContain('plank');
   });
 
+  it('las piezas son el dibujo entero, cada una donde le toca', () => {
+    const s = open();
+    // So little that nothing has changed yet.
+    s.play(RUINS, DT);
+    const [ruin] = s.seen('granary.ruin'),
+      { frame } = ruin.texture,
+      foot = { x: frame.x + ruin.anchor.x * frame.width, y: frame.y + ruin.anchor.y * frame.height };
+    s.play(having(0, [1]), DT);
+    const pieces = s.pieces().filter(({ y }) => y === DOOR.y);
+    // Where the foot of the building is, as each of them has it.
+    for (const { texture, anchor } of pieces) {
+      expect(texture.frame.x + anchor.x * texture.frame.width).toBeCloseTo(foot.x, 3);
+      expect(texture.frame.y + anchor.y * texture.frame.height).toBeCloseTo(foot.y, 3);
+    }
+    const area = pieces.reduce((sum, { texture }) => sum + texture.frame.width * texture.frame.height, 0);
+    expect(area).toBeCloseTo(frame.width * frame.height, 3);
+    expect(new Set(pieces.map(({ texture: { frame: at } }) => `${at.x},${at.y}`)).size).toBe(pieces.length);
+  });
+
+  it('se levanta del suelo hacia arriba, una pieza tras otra, y cada una levanta su polvo', () => {
+    const s = open();
+    s.play(RUINS, DT);
+    const times: number[] = [];
+    for (let i = 0; i < 4 / DT; i++) {
+      const before = heard.length;
+      s.play(having(0, [3, 2]), DT);
+      for (let n = before; n < heard.length; n++) if (heard[n] === 'plank') times.push(s.scene.time);
+    }
+    const dust = s.puffs.filter(({ y }) => y < DOOR.y + 12).map(({ y }) => y);
+    expect(dust.length).toBeGreaterThanOrEqual(times.length);
+    expect(times.length).toBeGreaterThan(8);
+    for (let i = 1; i < times.length; i++) {
+      expect(times[i] - times[i - 1]).toBeGreaterThan(FALLS.every - 1.5 * DT);
+      expect(times[i] - times[i - 1]).toBeLessThan(FALLS.every + 1.5 * DT);
+    }
+    const heights = s.puffs.slice(0, times.length).map(({ y }) => y);
+    expect(heights).toEqual(heights.toSorted((a, b) => b - a));
+  });
+
   it('quien llega después la encuentra como está', () => {
     const s = open();
     s.play(having(1, [6]), DT);
@@ -181,12 +223,67 @@ describe('quienes viven allí', () => {
     expect(later.seen('hen.peck').length + later.seen('hen.walk').length).toBe(3);
   });
 
+  it('cada uno va de un sitio a otro sin saltos, mira hacia donde anda y se queda un rato', () => {
+    const s = open(),
+      { round, pace } = NEIGHBOURS[0];
+    const look = () => {
+      s.play(RUINS, DT);
+      const { x, y, scale } = walks(s, 'mason')!;
+      return { x, y, side: Math.sign(scale.x), walks: s.seen('neighbour.masonWalk').length > 0 };
+    };
+    const all = Array.from({ length: 60 / DT }, look);
+    const steps = all.slice(1).map((now, i) => ({ ...now, dx: now.x - all[i].x, dy: now.y - all[i].y }));
+    // What it walks in a frame, and what it is rounded to.
+    expect(Math.max(...steps.map(({ dx, dy }) => Math.hypot(dx, dy)))).toBeLessThan(pace * DT + 1.5);
+    expect(steps.filter((one) => one.walks && one.dx !== 0 && Math.sign(one.dx) !== one.side)).toEqual([]);
+    const placeOf = (at: Place): number => round.findIndex(({ x, y }) => Math.hypot(at.x - x, at.y - y) < 1);
+    const visited = new Set(steps.filter((one) => !one.walks).map(placeOf));
+    expect([...visited].toSorted((a, b) => a - b)).toEqual(round.map((_, i) => i));
+    // Each time that it stands still, in frames. The first and the last one are not whole.
+    const stays = steps
+      .map(({ walks: goes }) => (goes ? 'w' : '-'))
+      .join('')
+      .split(/w+/)
+      .slice(1, -1)
+      .map(({ length }) => length * DT);
+    expect(Math.min(...stays)).toBeGreaterThan(STAYS.least - 3 * DT);
+    expect(Math.max(...stays)).toBeLessThan(STAYS.most + 3 * DT);
+  });
+
+  it('quien vuelve entra andando por el camino, sin pararse hasta su sitio', () => {
+    const s = open();
+    s.play(having(0, [3, 2, 1]), 0.1);
+    s.play(having(1), FALLS.finale + CHEERS + 0.5);
+    const start = walks(s, 'child')!.x;
+    for (let i = 0; i < 2 / DT; i++) {
+      s.play(having(1), DT);
+      expect(s.seen('neighbour.childWalk')).toHaveLength(1);
+    }
+    expect(walks(s, 'child')!.x).toBeLessThan(start - 20);
+    // Another village, without anybody, and the same one again: now she lives there.
+    s.play(null, DT);
+    s.play(having(1), DT);
+    const { x, y } = walks(s, 'child')!;
+    const { round } = NEIGHBOURS.find(({ walk }) => walk === 'neighbour.childWalk')!;
+    expect(Math.min(...round.map((at) => Math.hypot(at.x - x, at.y - y)))).toBeLessThan(2);
+  });
+
   it('cuando alguien entrega, el albañil va a la obra y da martillazos hasta que se acaba el trabajo', () => {
     const s = open();
     s.play(RUINS, 0.1);
-    s.play(having(0, [1]), WORKS_FOR - 0.5);
+    s.play(having(0, [1]), WORKS_FOR - 1);
     expect(s.seen('neighbour.masonWork')).toHaveLength(1);
-    expect(heard).toContain('hammer');
+    const blows = heard.filter((cue) => cue === 'hammer').length;
+    expect(blows).toBeGreaterThan(2);
+    // The hammer goes up and down, and each blow throws sparks.
+    const poses = new Set<Texture>(),
+      sparks = s.puffs.length;
+    for (let i = 0; i < 0.4 / DT; i++) {
+      s.play(having(0, [1]), DT);
+      poses.add(s.seen('neighbour.masonWork')[0].texture);
+    }
+    expect(poses.size).toBeGreaterThan(1);
+    expect(s.puffs.length - sparks).toBe(heard.filter((cue) => cue === 'hammer').length - blows);
     s.play(having(0, [1]), 1);
     expect(s.seen('neighbour.masonWork')).toEqual([]);
   });
@@ -215,6 +312,26 @@ describe('lo que vuelve al pueblo', () => {
     expect(alpha).toBeGreaterThan(0);
     s.play(having(1), 3);
     expect(s.seen('village.green')[0].alpha).toBeGreaterThan(alpha);
+    // And it is all gone with the place: nothing is left over the land.
+    s.play(null, DT);
+    const left = [LAND.clip.clip, LAND.green.clip, 'fountain.runs', 'fountain.dry', 'granary.first'];
+    expect(left.flatMap(s.seen)).toEqual([]);
+    // Another group that has nothing does not find it green.
+    s.play(RUINS, DT);
+    expect(s.seen('village.green')).toEqual([]);
+  });
+
+  it('lo que vuelve levanta polvo una vez, y quien llega después lo encuentra sin él', () => {
+    const s = open();
+    s.play(having(1), 1);
+    expect(s.puffs).toEqual([]);
+    s.play(having(1, [9, 5, 3], true), DT);
+    s.play(having(2), FALLS.finale + 0.3);
+    const cart = DETAILS.find(({ from }) => from === 2)!;
+    const there = (): number => s.puffs.filter(({ x, y }) => x === cart.at.x && y === cart.at.y - 6).length;
+    expect(there()).toBe(1);
+    s.play(having(2), 1);
+    expect(there()).toBe(1);
   });
 
   it('al caer la tarde se encienden los faroles y las ventanas de lo que ya está en pie', () => {

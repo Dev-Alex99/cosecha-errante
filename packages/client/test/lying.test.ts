@@ -15,6 +15,7 @@ import {
 import { BEAST_EYE, LIES } from '../src/entities/beast.ts';
 import { Beast } from '../src/render/beast.ts';
 import type { FrameData } from '../src/render/moment.ts';
+import type { Village } from '../src/render/village.ts';
 import { FRAME, walking } from './walk.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {} }));
@@ -33,6 +34,10 @@ function resting() {
     if (light === BEAST_EYE) eyes++;
   };
   const beast = new Beast(scene, scenery);
+  /** What the village is told: what there is, and whether they say goodbye. */
+  let told: [there: boolean, leaves: boolean] = [false, false];
+  const draw: Village['draw'] = (_dt, village, _ahead, ends) => void (told = [village !== null, ends]);
+  beast.village = { draw } as Village;
   const w = new World(1);
   w.addPlayer(0);
   w.start();
@@ -51,6 +56,7 @@ function resting() {
     }
   };
   const leg = scene.layers.land.children.filter((s) => 'texture' in s && s.texture === scene.assets.leg)[2];
+  const shade = scene.layers.land.children.find((s) => 'alpha' in s && s.alpha === 0.4)!;
   Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 1 });
   look(true);
   return {
@@ -59,7 +65,11 @@ function resting() {
     live,
     look,
     foot: () => [Math.abs(leg.x), leg.y] as const,
+    shade: () => shade.y,
     clips,
+    get told() {
+      return told;
+    },
     get eyes() {
       return eyes;
     },
@@ -77,9 +87,16 @@ describe('la bestia, junto al pueblo', () => {
     expect(r.w.leg).toBe(Leg.Descent);
     expect(r.clips).not.toContain('beast.doze');
     expect(r.eyes).toBe(1);
+    expect(r.told).toEqual([true, false]);
+    const [, walks] = r.foot(),
+      far = r.shade();
     r.live(0.6 + LIES.seconds * 3);
     expect(r.w.leg).toBe(Leg.Village);
     const lying = r.foot();
+    // A foot that walks is never more than 5 over the ground.
+    expect(lying[1]).toBeLessThan(walks - 5);
+    expect(r.shade()).toBe(far - LIES.shade);
+    expect(r.told).toEqual([true, false]);
     expect(r.clips).toContain('beast.doze');
     // With its eye shut it gives no light.
     expect(r.eyes).toBe(0);
@@ -94,6 +111,7 @@ describe('la bestia, junto al pueblo', () => {
     r.live(LIES.seconds + 0.3);
     expect(r.w.leg).toBe(Leg.Village);
     const [standingX, standingY] = r.foot();
+    expect(r.told).toEqual([true, true]);
     expect(standingX).toBeGreaterThan(x);
     expect(standingY).toBeGreaterThan(y + LIES.feet.y / 3);
     expect(r.clips).not.toContain('beast.doze');
@@ -118,6 +136,7 @@ describe('la bestia, junto al pueblo', () => {
     expect(r.beast.evening).toBeGreaterThan(0.95);
     r.live(1);
     expect(r.w.leg).toBe(Leg.Road);
+    expect(r.told).toEqual([false, false]);
     expect(r.beast.evening).toBe(0);
   });
 });

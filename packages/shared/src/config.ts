@@ -14,8 +14,11 @@ export const MAX_PLAYERS = 4;
 export const ARENA_RX = 300;
 export const ARENA_RY = 172;
 export const HEART_RADIUS = 15;
-/** Punto donde se alimenta a la bestia (junto a la cabeza). */
-export const MOUTH = { x: 262, y: 0, r: 34 } as const;
+/**
+ * Punto donde se alimenta a la bestia (junto a la cabeza). `r` goes first so that V8 does not give it the shape of the
+ * points `{ x, y }`: that one expires as soon as one of them has decimals, and whoever read this was compiled for ever.
+ */
+export const MOUTH = { r: 34, x: 262, y: 0 } as const;
 
 export const PLAYER = {
   speed: 96,

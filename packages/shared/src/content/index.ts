@@ -29,8 +29,11 @@ import { emberColossus } from './enemies/ember-colossus.ts';
 import { lava, swell } from './enemies/ember-lava.ts';
 import { frost } from './enemies/hunger-ice.ts';
 import { locust } from './enemies/locust.ts';
+import { lastQueen } from './enemies/last-queen.ts';
 import { nestQueen } from './enemies/nest-queen.ts';
 import { nest } from './enemies/nest.ts';
+import { brood } from './enemies/queen-brood.ts';
+import { rush } from './enemies/queen.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import { whiteHunger } from './enemies/white-hunger.ts';
@@ -75,7 +78,10 @@ export { LAVA, isInLava } from './enemies/ember-lava.ts';
 export { FROST, isInFrost } from './enemies/hunger-ice.ts';
 export { HUNGER_BLOWS } from './enemies/white-hunger.ts';
 export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
-export { QUEEN } from './enemies/nest-queen.ts';
+export { BROOD } from './enemies/queen-brood.ts';
+export { FIRST_REIGN } from './enemies/nest-queen.ts';
+export { LAST_REIGN } from './enemies/last-queen.ts';
+export { QUEEN, type Reign } from './enemies/queen.ts';
 export { DISTRACTED } from './enemies/tick.ts';
 export { slingshot } from './sling.ts';
 
@@ -107,8 +113,9 @@ const bosses = {
   [Boss.NestQueen]: nestQueen,
   [Boss.EmberColossus]: emberColossus,
   [Boss.WhiteHunger]: whiteHunger,
+  [Boss.LastQueen]: lastQueen,
 } as const satisfies Record<BossKind, BossDef>;
-const nests = { [Nest.Nest]: nest } as const satisfies Record<NestKind, NestDef>;
+const nests = { [Nest.Nest]: nest, [Nest.Brood]: brood } as const satisfies Record<NestKind, NestDef>;
 const enemies = { ...parasites, ...awakened, ...bosses, ...nests };
 export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = enemies;
 /** The one rule of what can be hit, for every weapon and for the shots that the client shows without waiting. */
@@ -139,6 +146,7 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Swell]: swell,
   [Shot.Lava]: lava,
   [Shot.Frost]: frost,
+  [Shot.Rush]: rush,
 };
 
 export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {

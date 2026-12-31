@@ -16,7 +16,11 @@ export interface Policy {
   spares: boolean;
   /** Fights the boss of the last night. If not, it lets it eat and bite, and looks after the rest. */
   hunts: boolean;
-  /** The same for that of the volcano. */
+  /** Breaks the nests that the Queen lays, if there is something to do it with. */
+  broods: boolean;
+  /** Gets out of the way of her charges. */
+  sidesteps: boolean;
+  /** The same as `hunts` for that of the volcano. */
   quenches: boolean;
   /** The same for that of the ice, and melts what it freezes. */
   melts: boolean;
@@ -72,6 +76,8 @@ export const ADAPTIVE: Policy = {
   rests: [55, 75],
   spares: false,
   hunts: true,
+  broods: true,
+  sidesteps: true,
   quenches: true,
   melts: true,
   fights: true,
@@ -124,6 +130,8 @@ export const STRATEGIES = {
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
   ignoraReina: { hunts: false },
+  ignoraPuestas: { broods: false },
+  noEsquiva: { sidesteps: false },
   ignoraRescoldo: { quenches: false },
   ignoraHambre: { melts: false },
   noDispara: { fights: false },

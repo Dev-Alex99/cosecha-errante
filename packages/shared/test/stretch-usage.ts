@@ -1,4 +1,4 @@
-import { DT, Leg, Phase, dayOfStretch, type BiomeId, type World } from '../src/index.ts';
+import { DT, Leg, Phase, dayOfStretch, isLastNight, type BiomeId, type World } from '../src/index.ts';
 
 /** One of the parts of the journey. */
 export interface StretchUsage {
@@ -39,6 +39,6 @@ export function noteStretch(w: World, stretches: StretchUsage[]): void {
   }
   now.seconds += DT;
   if (w.leg === Leg.Pass) now.waited += DT;
-  if (w.leg === Leg.LastNight) now.night = dayOfStretch(w);
+  if (isLastNight(w.leg)) now.night = dayOfStretch(w);
   if (w.phase === Phase.Won) now.passed = true;
 }

@@ -1,5 +1,5 @@
 import { BEAST, DAY_TICKS, NIGHT_TICKS, Stage, sec } from './config.ts';
-import { QUEEN } from './content/index.ts';
+import { FIRST_REIGN } from './content/index.ts';
 import { Leg } from './entities.ts';
 import type { World } from './world.ts';
 import {
@@ -86,7 +86,7 @@ export const PASS_SCENARIOS = {
     setUp: (w) => {
       w.start();
       const queen = queenOn(w, -60, -50);
-      Object.assign(queen, { hp: queen.maxHp * QUEEN.hides[0] + 1, state: 'walk' });
+      Object.assign(queen, { hp: queen.maxHp * FIRST_REIGN.steps[0][0] + 1, state: 'walk' });
       place(w, 0, 0, 40);
     },
   },
@@ -129,14 +129,14 @@ export const PASS_SCENARIOS = {
     setUp: (w) => {
       w.start();
       const queen = queenOn(w, 120, -40);
-      Object.assign(queen, { hp: 2, brood: QUEEN.hides.length });
+      Object.assign(queen, { hp: 2, brood: FIRST_REIGN.steps.length, state: 'run', cooldown: sec(3) });
       plantAll(w, false);
       surround(w, 10, 0.6, 0.95, HORDE);
       place(w, 0, 20, 10);
     },
   },
 
-  /** A second before the sun comes up over the pass and the game is won, with enemies on all the shell. */
+  /** The same once she has come back and fallen: the sun comes up over the pass and the game is won. */
   'ultimo-amanecer': {
     seed: 7,
     players: 1,
@@ -144,7 +144,7 @@ export const PASS_SCENARIOS = {
       w.start();
       atThePass(w);
       plantAll(w, false);
-      Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - sec(1) });
+      Object.assign(w, { leg: Leg.Return, night: true, clock: NIGHT_TICKS - sec(1) });
       lastStretch(w);
       surround(w, 16, 0.55, 0.95, HORDE);
       place(w, 0, 60, 30);

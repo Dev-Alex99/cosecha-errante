@@ -41,12 +41,13 @@ function pace(w: World, e: Enemy): number {
     : 1;
 }
 
-export function moveTo(w: World, e: Enemy, x: number, y: number): void {
+/** `speed`: pixels per second, if it is not always the one its file says. */
+export function moveTo(w: World, e: Enemy, x: number, y: number, speed = w.defOf(e).speed): void {
   const dx = x - e.x,
     dy = y - e.y,
     d = hypot(dx, dy);
   if (d < 0.5) return;
-  const v = (w.defOf(e).speed * pace(w, e) * DT) / d;
+  const v = (speed * pace(w, e) * DT) / d;
   e.x += dx * v;
   e.y += dy * v;
 }

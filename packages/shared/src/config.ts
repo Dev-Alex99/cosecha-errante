@@ -229,6 +229,17 @@ export const LAST_NIGHT = {
   until: sec(37),
   /** When it ends, the light goes over the shell from its head to its tail: ticks until it starts, and those it takes. */
   sunrise: { from: sec(1.3), lasts: sec(1.6) },
+  /**
+   * The one of the last stretch is false. Ticks from it until the Queen comes up in front of the sun, and the part of its life
+   * that the boss before her has, for each difficulty and with 1, 2, 3 and 4 players: they are two in the same night. In that
+   * light the beast gets back this part of the life it has lost.
+   */
+  returns: sec(3.8),
+  relief: 0.5,
+  beforeHer: [
+    [0.6, 0.6, 0.6, 0.6],
+    [0.6, 0.6, 0.6, 0.6],
+  ],
 };
 
 /**

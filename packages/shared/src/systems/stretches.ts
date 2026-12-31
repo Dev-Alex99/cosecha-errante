@@ -69,6 +69,6 @@ export function setOff(w: World): void {
 /** Units from the edge of the shell. */
 const NECK = ARENA_RX / 10;
 
-/** The light of the dawn after a last night is still going over the shell, and the game goes on under it. */
+/** The light of the dawn after a last night, true or false, is still going over the shell, and the game goes on under it. */
 export const isSunrise = (w: World): boolean =>
-  w.leg === Leg.Descent && w.clock <= LAST_NIGHT.sunrise.from + LAST_NIGHT.sunrise.lasts;
+  (w.leg === Leg.Descent || w.leg === Leg.Return) && w.clock <= LAST_NIGHT.sunrise.from + LAST_NIGHT.sunrise.lasts;

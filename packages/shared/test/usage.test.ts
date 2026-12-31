@@ -260,7 +260,7 @@ describe('what a team uses', () => {
     ]);
     Object.assign(w, { stretch: STRETCHES - 1 });
     play({});
-    Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
+    Object.assign(w, { leg: Leg.Return, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
     play({});
     expect(usage.stretches.at(-1)!.passed).toBe(true);
   });
@@ -297,11 +297,15 @@ describe('the strategies', () => {
     expect(read(result)).toEqual(expected);
   });
 
-  it('madura harvests far more ripe plants, one game with another', () => {
-    // From one game to another it goes from three times as many to twelve.
-    const games = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => playRun(2, seed, 'madura').harvested);
-    const all = (stage: 'ripe' | 'restless'): number => games.reduce((sum, harvested) => sum + harvested[stage], 0);
-    expect(all('ripe')).toBeGreaterThan(5 * all('restless'));
+  it('madura harvests far more ripe plants than whoever decides each time', () => {
+    // How long the fights are changes it from game to game, for both of them: from three ripe for each restless one to
+    // twelve, and from one for every three to two.
+    const share = (name: StrategyName): number => {
+      const games = [1, 2, 3, 4].map((seed) => playRun(2, seed, name).harvested);
+      const all = (stage: 'ripe' | 'restless'): number => games.reduce((sum, harvested) => sum + harvested[stage], 0);
+      return all('ripe') / all('restless');
+    };
+    expect(share('madura')).toBeGreaterThan(4 * share('adaptativa'));
   });
 
   it('give the beast some of each when there is enough of everything', () => {

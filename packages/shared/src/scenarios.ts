@@ -32,6 +32,7 @@ import { EMBER_SCENARIOS } from './scenarios-ember.ts';
 import { HUNGER_SCENARIOS } from './scenarios-hunger.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
+import { QUEEN_SCENARIOS } from './scenarios-queen.ts';
 import { gainSap } from './systems/sap.ts';
 
 export { buildWorld, type Scenario } from './scenario-parts.ts';
@@ -95,6 +96,7 @@ export const SCENARIOS = {
   ...EMBER_SCENARIOS,
   ...HUNGER_SCENARIOS,
   ...VILLAGE_SCENARIOS,
+  ...QUEEN_SCENARIOS,
 
   /**
    * By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. With this

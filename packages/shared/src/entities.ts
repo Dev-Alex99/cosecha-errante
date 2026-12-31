@@ -4,11 +4,14 @@ import type { Mover } from './movement.ts';
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
 /**
  * Where the stretch is. It ends at a pass, where the beast stops and waits: the night that falls with it there is the last
- * one. When it ends the game is won, or the beast goes on to the village (`Descent`) and lies down there until the next
- * stretch starts.
+ * one. When it ends the beast goes on to the village (`Descent`) and lies down there until the next stretch starts. At the
+ * end of the journey the light that comes in then is a lie: it goes out, and in `Return` the Queen comes back. With her the
+ * game is won.
  */
-export const Leg = { Road: 0, Pass: 1, LastNight: 2, Descent: 3, Village: 4 } as const;
+export const Leg = { Road: 0, Pass: 1, LastNight: 2, Descent: 3, Village: 4, Return: 5 } as const;
 export type Leg = (typeof Leg)[keyof typeof Leg];
+/** The last night of a stretch, and at the end of the journey also what is left of it once the Queen is back. */
+export const isLastNight = (leg: Leg): boolean => leg === Leg.LastNight || leg === Leg.Return;
 /** The owner of a shot or a wound that is not from any player. */
 export const NO_OWNER = 255;
 /** What a player does by themselves is not here but in `Deed`. */
@@ -126,14 +129,20 @@ export interface Enemy<State extends string = string> {
   maxHp: number;
   kx: number;
   ky: number;
-  /** What it is doing, and for how many ticks. `enter` (content/enemies/moves.ts) changes both. */
+  /** What it is doing, and for how many ticks. `enter` (content/minds/moves.ts) changes both. */
   state: State;
   age: number;
   /** Ticks until it can start another blow. */
   cooldown: number;
-  /** Of a nest, the part of the budget of the night still inside. Of a boss, the parts of its life that it has lost. */
+  /**
+   * Of a nest, the part of the budget of the night still inside. Of a boss, the parts of its life that it has lost; the Queen
+   * also counts here the charges of a chain.
+   */
   brood: number;
-  /** Where it goes, or where it will come out. Of the Rescoldo, `dx` counts the ticks until it calls the lava again. */
+  /**
+   * Where it goes, or where it will come out. Of the Rescoldo, `dx` counts the ticks until it calls the lava again, and of the
+   * Queen, until she lays a nest.
+   */
   dx: number;
   dy: number;
   burn: number;

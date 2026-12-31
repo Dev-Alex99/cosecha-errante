@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nestQueen } from '../src/content/enemies/nest-queen.ts';
 import { preyOf } from '../src/content/minds/moves.ts';
-import { tastiest } from '../src/content/minds/nest-queen.ts';
+import { tastiest } from '../src/content/minds/queen.ts';
 import {
   ARENA_RX,
   ARENA_RY,
@@ -13,6 +13,7 @@ import {
   Difficulty,
   EnemyKind,
   Ev,
+  FIRST_REIGN,
   LAST_NIGHT,
   Leg,
   MAX_ENEMIES,
@@ -32,7 +33,7 @@ import {
 import { eating, facing, live, queenOf, ripe, until, waiting } from './queen-scene.ts';
 
 const DEF = nestQueen;
-const HEAL = QUEEN.heals;
+const HEAL = FIRST_REIGN.heals;
 
 describe('la Reina llega al caer la última noche', () => {
   it('una sola, siempre, aunque ya no quepa nadie más, y nunca otra noche', () => {
@@ -61,7 +62,7 @@ describe('la Reina llega al caer la última noche', () => {
         w['wave'].worked = players * DAY_TICKS;
         live(w);
         const { maxHp, hp, state } = queenOf(w);
-        const tough = LAST_NIGHT.toughness[difficulty][players - 1];
+        const tough = (DEF.toughness ?? LAST_NIGHT.toughness)[difficulty][players - 1];
         // The day lasts a tick more than what is told here.
         expect(maxHp / (DEF.hp * DEF.takes * nightBudget(3, players, difficulty) * tough)).toBeCloseTo(1, 2);
         expect([hp, state]).toEqual([maxHp, 'climb']);
@@ -152,7 +153,8 @@ describe('sus golpes', () => {
   it('cada cosa que hace dura lo que dice su estado, que es como el cliente sabe cuándo cae el golpe', () => {
     const lasts = (state: Enemy['state']): number => {
       const { w, queen } = eating();
-      Object.assign(queen, { state, age: 0 });
+      const bare = ['shed', 'aim', 'stuck', 'skid', 'gnash', 'rend'].includes(state);
+      Object.assign(queen, { state, age: 0, brood: bare ? FIRST_REIGN.steps.length : 0 });
       let ticks = 0;
       until(w, () => {
         if (queen.state === state) ticks = queen.age + 1;
@@ -163,7 +165,7 @@ describe('sus golpes', () => {
     const said = Object.entries(DEF.states).flatMap(([state, { ticks }]) =>
       ticks === undefined ? [] : [[state, ticks]],
     );
-    expect(said).toHaveLength(9);
+    expect(said).toHaveLength(16);
     expect(said.map(([state]) => [state, lasts(state as Enemy['state'])])).toEqual(said);
   });
 
@@ -201,7 +203,7 @@ describe('sus golpes', () => {
     for (const players of [1, 4]) {
       const { w, queen } = facing(0, -90, players);
       until(w, () => queen.state === 'bite');
-      expect(w.beastHp).toBe(BEAST.hp - QUEEN.bite);
+      expect(w.beastHp).toBe(BEAST.hp - FIRST_REIGN.bite);
       expect(Math.hypot(queen.x, queen.y)).toBeLessThan(60);
     }
   });
@@ -221,14 +223,16 @@ describe('sus golpes', () => {
     expect([w.phase, w.clock]).toEqual([Phase.Playing, NIGHT_TICKS]);
   });
 
-  it('entonces solo se para por las plantas despiertas, que si no la vencerían solas', () => {
+  it('entonces tampoco la paran las plantas despiertas, que la tendrían ahí para siempre', () => {
     const { w, queen } = facing(0, -60);
     w.clock = NIGHT_TICKS;
     w.spawnEnemy(EnemyKind.Pumpkin, 30, -60);
-    until(w, () => queen.state === 'raise', 2);
-    until(w, () => queen.state === 'slam', 2);
-    // At least what it always takes from them: by then it is a little more.
-    expect(w.enemies[1].hp).toBeLessThanOrEqual(w.enemies[1].maxHp - 45);
+    const done = new Set<string>();
+    until(w, () => {
+      done.add(queen.state);
+      return queen.state === 'bite';
+    });
+    expect(done).toEqual(new Set(['walk', 'gape', 'bite']));
   });
 });
 
@@ -279,9 +283,10 @@ describe('las plantas despiertas van contra ella', () => {
 describe('su final', () => {
   it('con cada parte de su vida que pierde se esconde y sube por otro lado, y ningún golpe se salta una', () => {
     const { w, queen } = facing(40, -60);
-    for (const part of QUEEN.hides) {
+    for (const [part, does] of FIRST_REIGN.steps) {
       w.hurtEnemy(queen, 9999, 1, 0, 0, 0);
-      expect(queen).toMatchObject({ state: 'dive', hp: part * queen.maxHp });
+      expect(queen).toMatchObject({ state: does, hp: part * queen.maxHp });
+      if (does === 'shed') break;
       // As soon as she hides, where she will come up is told, and it is the edge.
       live(w);
       const told = w.events.filter(({ type }) => type === Ev.Assault);
@@ -292,15 +297,19 @@ describe('su final', () => {
       expect(Math.hypot(queen.x - x, queen.y - y)).toBeLessThan(4);
       until(w, () => queen.state !== 'climb', 4);
     }
+    // While her gown breaks nothing reaches her. After it there is nothing left to hide in.
+    w.hurtEnemy(queen, 9999, 1, 0, 0, 0);
+    expect(queen.hp).toBeGreaterThan(0);
+    until(w, () => queen.state !== 'shed', 3);
     w.hurtEnemy(queen, 9999, 1, 0, 0, 0);
     expect(queen.hp).toBeLessThanOrEqual(0);
   });
 
   it('el fuego también la esconde', () => {
     const { w, queen } = facing(40, -60);
-    Object.assign(queen, { hp: QUEEN.hides[0] * queen.maxHp + 0.5, burn: sec(4) });
+    Object.assign(queen, { hp: FIRST_REIGN.steps[0][0] * queen.maxHp + 0.5, burn: sec(4) });
     until(w, () => queen.state === 'dive', 2);
-    expect(queen).toMatchObject({ hp: QUEEN.hides[0] * queen.maxHp, burn: 0 });
+    expect(queen).toMatchObject({ hp: FIRST_REIGN.steps[0][0] * queen.maxHp, burn: 0 });
   });
 
   it('cuando cae amanece y se abre el paso, a cualquier hora; mientras vive, no', () => {
@@ -309,8 +318,8 @@ describe('su final', () => {
       w.clock = clock;
       for (let i = 0; i < sec(2); i++) live(w);
       expect(w.phase).toBe(Phase.Playing);
-      Object.assign(queen, { hp: 1, brood: QUEEN.hides.length, state: 'walk' });
-      w.hurtEnemy(queen, 20, 1, 0, 0, NO_OWNER);
+      Object.assign(queen, { hp: 1, brood: FIRST_REIGN.steps.length, state: 'run' });
+      w.hurtEnemy(queen, 20, 1, 0, 0, 0);
       const told = w.events.filter(({ type }) => type === Ev.Kill);
       live(w);
       live(w);

@@ -131,7 +131,7 @@ describe('the way to the village', () => {
   it('is not there after the last stretch, but the relic is kept', () => {
     const host = sail();
     const w = host.world;
-    Object.assign(w, { stretch: STRETCHES - 1, leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
+    Object.assign(w, { stretch: STRETCHES - 1, leg: Leg.Return, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
     host.step();
     expect(w).toMatchObject({ phase: Phase.Won, village: { relics: [w.biome] } });
   });

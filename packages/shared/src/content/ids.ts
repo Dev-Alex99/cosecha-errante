@@ -17,18 +17,19 @@ export type ParasiteKind = (typeof Parasite)[keyof typeof Parasite];
 export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5 } as const satisfies Record<keyof typeof Crop, number>;
 export type AwakenedKind = (typeof Awakened)[keyof typeof Awakened];
 
-/** Reserved: 18 to 20. */
-export const Boss = { NestQueen: 18, EmberColossus: 19, WhiteHunger: 20 } as const;
+/** Reserved: 18 to 20, one for each biome. The Queen that ends the journey is another one: 24. */
+export const Boss = { NestQueen: 18, EmberColossus: 19, WhiteHunger: 20, LastQueen: 24 } as const;
 export type BossKind = (typeof Boss)[keyof typeof Boss];
 
 /** Reserved: 21 to 23. */
-export const Nest = { Nest: 21 } as const;
+/** `Brood`: the one that the Queen lays in the middle of a fight. */
+export const Nest = { Nest: 21, Brood: 22 } as const;
 export type NestKind = (typeof Nest)[keyof typeof Nest];
 
 export const EnemyKind = { ...Parasite, ...Awakened, ...Boss, ...Nest } as const;
 export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
 
-/** What flies, and what somebody leaves on the ground for a while. Free from 9. */
+/** What flies, and what somebody leaves on the ground for a while. Free from 10. */
 export const Shot = {
   Pebble: 0,
   Kernel: 1,
@@ -39,6 +40,8 @@ export const Shot = {
   Swell: 6,
   Lava: 7,
   Frost: 8,
+  /** Where the charge of the Queen ends. It does nothing: it is what tells people of it. */
+  Rush: 9,
 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 

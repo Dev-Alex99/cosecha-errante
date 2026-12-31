@@ -21,7 +21,8 @@ export function toFight(w: World, noticed: readonly Enemy[], { hunts, quenches, 
   );
 }
 /** How much sooner than its distance says somebody is shot at. */
-export const urgencyOf = (e: Enemy): number => (isRed(e) ? 60 : isHunger(e) ? -130 : isBoss(e) ? -60 : 0);
+export const urgencyOf = (e: Enemy): number =>
+  isRed(e) || queen.isOpen(e) ? 60 : isHunger(e) ? -130 : isBoss(e) ? -60 : 0;
 /** Whether a stone does nothing to it. */
 export const isDeaf = (e: Enemy): boolean => isShut(e) || isHidden(e);
 /** Whether a flame does to it more than its damage. */

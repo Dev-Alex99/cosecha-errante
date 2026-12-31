@@ -107,9 +107,10 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   ausente: 'captura',
   huertos: 'rafaga:20:100:todo captura',
   cebollas: 'rafaga:8:120:todo captura',
-  llanto: 'apuntar:120:0 usar:3 rafaga:24:80:mira captura',
-  'cebolla-despierta': 'rafaga:16:120:onion usar:1 rafaga:12:80:onion',
-  'cebolla-boca': 'captura usar:3 interactuar rafaga:24:120:todo captura',
+  llanto: 'apuntar:76:0 usar:3 rafaga:24:80:mira captura',
+  'cebolla-despierta':
+    'apuntar:300:-2 disparar:600 rafaga:24:60:onion disparar:900 rafaga:24:60:onion disparar:1200 rafaga:24:80:onion',
+  'cebolla-boca': 'elegir:3 apuntar:300:0 interactuar rafaga:24:120:mira rafaga:8:200:todo',
   reina: 'rafaga:24:250:nestqueen rafaga:24:250:nestqueen rafaga:24:250:nestqueen',
   'reina-vuelve': 'apuntar:-60:-50 disparar:400 rafaga:12:150:todo',
   'reina-furiosa': 'esperar:600 rafaga:12:150:todo',

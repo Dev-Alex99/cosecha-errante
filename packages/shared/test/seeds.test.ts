@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   Btn,
   CROPS,
@@ -22,6 +22,7 @@ import {
   isSeeds,
   journeyOf,
   readSaved,
+  resume,
   runState,
   savedOf,
   seedBits,
@@ -104,6 +105,22 @@ describe('which crops a journey takes', () => {
     expect(w.stock[Crop.Corn]).toBe(9);
   });
 
+  it('cannot change either in one that waits at the village', () => {
+    const w = started(USUAL_SEEDS);
+    w.leg = Leg.Village;
+    const again = new World(w.seed);
+    resume(again, journeyOf(w)!);
+    expect(again.phase).toBe(Phase.Lobby);
+    again.setSeeds(without(Crop.Chili));
+    expect(again.seeds).toEqual(USUAL_SEEDS);
+  });
+
+  it('stays as it was if what is asked for makes no sense', () => {
+    const w = new World();
+    w.setSeeds([Crop.Corn, Crop.Chili]);
+    expect(w.seeds).toEqual(USUAL_SEEDS);
+  });
+
   it('can be chosen for the next one when it ends, and what was left does not change', () => {
     const w = started(USUAL_SEEDS);
     const stock = [...w.stock];
@@ -128,8 +145,11 @@ describe('the crop that stays at home', () => {
     for (const crop of USUAL_SEEDS) {
       const w = started(without(crop));
       w.beastHp = 1e6;
+      w.pickups = [];
       for (let i = 0; i < 80; i++) w.killEnemy(w.spawnEnemy(EnemyKind.Tick, 100, 100, true)!);
-      expect(w.pickups.length, 'some leave something').toBeGreaterThan(0);
+      const left = w.pickups.reduce((sum, { lives }) => sum + lives.length, 0);
+      expect(left, 'some leave something').toBeGreaterThan(0);
+      expect(left, 'and some do not').toBeLessThan(60);
       for (let i = 0; i < 20; i++) {
         for (const plot of w.plots) plot.stage = Stage.Empty;
         sprout(w);
@@ -168,25 +188,49 @@ describe('the crop that stays at home', () => {
 });
 
 describe('who says it, and who knows', () => {
-  it('is said by the leader, and everybody sees it', () => {
+  it('is said by the leader', () => {
     const host = new GameHost(1, () => 3);
     const [ana, bea] = [host.join()!, host.join()!];
-    host.command(bea, { t: 'seeds', seeds: without(Crop.Chili) });
-    expect(host.world.seeds).toEqual(USUAL_SEEDS);
-    host.command(ana, { t: 'seeds', seeds: without(Crop.Chili) });
-    expect(runState(host.world, ana).seeds).toEqual([0, Crop.Onion, 2]);
+    const said = vi.spyOn(host.world, 'setSeeds');
+    host.command(bea, { t: 'seeds', seeds: USUAL_SEEDS });
+    expect(said).not.toHaveBeenCalled();
+    host.command(ana, { t: 'seeds', seeds: USUAL_SEEDS });
+    expect(said).toHaveBeenCalledWith(USUAL_SEEDS);
   });
 
-  it('is kept for the next journey', () => {
+  it('is seen by everybody, and kept for the next journey', () => {
     const host = new GameHost(1, () => 3),
       ana = host.join()!;
-    host.command(ana, { t: 'seeds', seeds: without(Crop.Pumpkin) });
+    host.world.setSeeds(without(Crop.Pumpkin));
     host.command(ana, { t: 'difficulty', difficulty: Difficulty.Hard });
     host.command(ana, { t: 'start' });
+    expect(runState(host.world, ana).seeds).toEqual([0, 1, Crop.Onion]);
     host.world.phase = Phase.Lost;
     host.command(ana, { t: 'restart' });
     expect(host.world.seeds).toEqual([0, 1, Crop.Onion]);
     expect(host.world.stock).toEqual([6, 3, 0, 2]);
+  });
+
+  it('cannot be the onion, that nobody has yet, however the order or the file are written', () => {
+    const host = new GameHost(1, () => 3),
+      ana = host.join()!;
+    host.command(ana, { t: 'seeds', seeds: without(Crop.Chili) });
+    expect(host.world.seeds).toEqual(USUAL_SEEDS);
+    host.command(ana, { t: 'start' });
+    expect(host.world.stock[Crop.Onion]).toBe(0);
+
+    const w = started(without(Crop.Chili));
+    w.leg = Leg.Village;
+    Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Onion });
+    Object.assign(w.plots[1], { stage: Stage.Ripe, crop: Crop.Pumpkin });
+    Object.assign(w.plots[2], { stage: Stage.Empty, crop: Crop.Onion, compost: true });
+    const { journey } = readSaved(JSON.parse(JSON.stringify(savedOf(w))))!;
+    expect([journey!.seeds, journey!.stock]).toEqual([USUAL_SEEDS, [6, 0, 1, 0]]);
+    expect(journey!.plots.slice(0, 3)).toMatchObject([
+      { stage: Stage.Empty },
+      { stage: Stage.Ripe, crop: Crop.Pumpkin },
+      { stage: Stage.Empty, compost: true },
+    ]);
   });
 
   it('is in the recording of the game', () => {
@@ -204,15 +248,16 @@ describe('who says it, and who knows', () => {
   it('waits at the village with the journey, and one saved before took the usual ones', () => {
     const w = started(without(Crop.Chili));
     w.leg = Leg.Village;
-    expect(journeyOf(w)).not.toBeNull();
-    const file = JSON.parse(JSON.stringify(savedOf(w)));
-    expect(readSaved(file)!.journey!.seeds).toEqual([0, Crop.Onion, 2]);
-    const again = new GameHost(1, () => 3, readSaved(file));
+    const waiting = journeyOf(w)!;
+    expect(waiting.seeds).toEqual([0, Crop.Onion, 2]);
+    const again = new GameHost(1, () => 3, { ...savedOf(w), journey: waiting });
     expect(again.world.seeds).toEqual([0, Crop.Onion, 2]);
     again.join();
     again.command(0, { t: 'seeds', seeds: USUAL_SEEDS });
     expect(again.world.seeds, 'it is under way').toEqual([0, Crop.Onion, 2]);
 
+    const file = JSON.parse(JSON.stringify(savedOf(started(USUAL_SEEDS))));
+    file.journey = JSON.parse(JSON.stringify(waiting));
     Reflect.deleteProperty(file.journey, 'seeds');
     expect(readSaved(file)!.journey!.seeds).toEqual(USUAL_SEEDS);
     file.journey.seeds = [0, 1, 7];

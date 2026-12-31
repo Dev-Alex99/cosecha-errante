@@ -27,12 +27,12 @@ function thick(x: number, y: number, turn: number, left: number): number {
   const [slow, side] = [wave(turn) * 3, wave(turn + 0.25) * 2];
   const much =
     noise(x * 0.5 + 40 + slow, y * 1.5 + 40 + side, 9) * 0.65 + noise(x * 0.8 + 90 - slow, y * 2.1 + 70, 5) * 0.35;
-  const bank = Math.exp(-(((d - 0.84) / 0.13) ** 2));
-  return Math.max(0, much - (0.66 - bank * 0.38 + (1 - left) * 0.36));
+  const bank = Math.exp(-(((d - 0.82) / 0.17) ** 2));
+  return Math.max(0, much - (0.6 - bank * 0.34 + (1 - left) * 0.36));
 }
 
 /** Tears that fall there, each one in its time: it falls, breaks into three that jump, and leaves a ring. */
-function rain(ground: Sketch, body: Sketch, turn: number, count: number): void {
+function rain(ground: Sketch, air: Sketch, turn: number, count: number): void {
   const { rx, ry } = MIST;
   for (let i = 0; i < count; i++) {
     const t = (turn + i * 0.38) % 1,
@@ -40,7 +40,7 @@ function rain(ground: Sketch, body: Sketch, turn: number, count: number): void {
       far = Math.sqrt((i + 0.5) / count) * 0.72;
     const [x, y] = [X + Math.cos(a) * rx * far, Y + Math.sin(a) * ry * far];
     if (t < 0.45) {
-      tear(body, x, y - 34 * (1 - (t / 0.45) ** 1.5), 2.1);
+      tear(air, x, y - 34 * (1 - (t / 0.45) ** 1.5), 2.1);
       continue;
     }
     const after = (t - 0.45) / 0.55,
@@ -53,7 +53,7 @@ function rain(ground: Sketch, body: Sketch, turn: number, count: number): void {
       for (const side of [-1, 0, 1]) {
         const up = Math.sin((after / 0.8) * Math.PI) * (side === 0 ? 13 : 9),
           size = 1.7 - after * 0.8;
-        body.ball(x + side * (2 + after * 9), y - up, size, size, [WATER[3]], { edge: WATER[1] });
+        air.ball(x + side * (2 + after * 9), y - up, size, size, [WATER[3]], { edge: WATER[1] });
       }
   }
 }
@@ -61,7 +61,8 @@ function rain(ground: Sketch, body: Sketch, turn: number, count: number): void {
 /** `left`: how much of it there still is, from 0 to 1. */
 function mist(turn: number, left = 1): Pose {
   const ground = blank(),
-    body = blank();
+    body = blank(),
+    glow = blank();
   for (let y = 0; y < SIZE.height; y++)
     for (let x = 0; x < SIZE.width; x++) {
       const much = thick(x, y, turn, left);
@@ -70,8 +71,9 @@ function mist(turn: number, left = 1): Pose {
       const isTop = thick(x, y - 2, turn, left) === 0;
       body.dot(x, y, isTop || much > 0.24 ? SNOW[4] : much > 0.09 ? SNOW[3] : SNOW[2]);
     }
-  rain(ground, body, turn, Math.round(10 * left));
-  return { ground, body };
+  // The mist is seen through, and the tears are not.
+  rain(ground, glow, turn, Math.round(10 * left));
+  return { ground, body, glow };
 }
 
 /** The line first, which says how far it hurts. Nothing pale is in it: it is seen as a hole, and not as a cloud. */

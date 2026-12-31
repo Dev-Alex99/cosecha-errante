@@ -30,7 +30,7 @@ import {
 import type { Past } from './chronicle.ts';
 import { Leg, Phase, type Plot } from './entities.ts';
 import { isStop } from './journey.ts';
-import { USUAL_SEEDS, inOrder, isSeeds, type Seeds } from './seeds.ts';
+import { USUAL_SEEDS, canAskFor, inOrder, isSeeds, type Seeds } from './seeds.ts';
 import { VALLEY } from './systems/stretches.ts';
 import { emptyPlot } from './systems/plots.ts';
 import type { Culprit, DayTale, Harm } from './tale.ts';
@@ -222,6 +222,9 @@ function readJourney(raw: unknown): Journey {
     plots = list(raw.plots, 100, plot),
     players = list(raw.players, MAX_PLAYERS, traveller);
   must(new Set(players.map(({ id }) => id)).size === players.length);
+  // Those of before could not choose, and nobody carries what their village does not have.
+  const said = raw.seeds === undefined ? USUAL_SEEDS : inOrder(one(raw.seeds, isSeeds)),
+    seeds = canAskFor(said) ? said : USUAL_SEEDS;
   return {
     seed: whole(raw.seed, 0, 2 ** 32 - 1),
     route: raw.route === DRAWN ? DRAWN : one(raw.route, isBiome),
@@ -239,13 +242,11 @@ function readJourney(raw: unknown): Journey {
     boons: ids(raw.boons, isBoon),
     choice: ids(raw.choice, isBoon),
     compost: whole(raw.compost, 0, PLOTS.length),
-    // Those of before could not choose.
-    seeds: raw.seeds === undefined ? USUAL_SEEDS : inOrder(one(raw.seeds, isSeeds)),
+    seeds,
     // A later version of the game may have more crops, or more plots.
-    stock: CROPS.map((_, crop) => stock[crop] ?? 0),
-    plots: Array.from(
-      { length: Math.min(PLOTS.length, Math.max(PLOTS_OPEN[0], plots.length)) },
-      (_, i) => plots[i] ?? emptyPlot(),
+    stock: CROPS.map((_, crop) => (isCrop(crop) && seeds.includes(crop) ? (stock[crop] ?? 0) : 0)),
+    plots: Array.from({ length: Math.min(PLOTS.length, Math.max(PLOTS_OPEN[0], plots.length)) }, (_, i) =>
+      plots[i]?.stage === Stage.Empty || seeds.includes(plots[i]?.crop) ? plots[i] : emptyPlot(),
     ),
     players,
     past: readPast(raw.past),

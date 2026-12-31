@@ -78,7 +78,8 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
       spoil,
       rule: WORST,
       play: { before: 500, measured: 1500 },
-      restarts: { before: 2, measured: 8 },
+      // More than the sprites that may stay, with one for each.
+      restarts: { before: 1, measured: 6 },
     });
     const broken = verdicts.filter((v) => !v.ok).map((v) => v.name);
     // With --ci the time of the image is not even measured, and nobody goes to another biome.

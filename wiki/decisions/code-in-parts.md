@@ -41,3 +41,4 @@ Con la Reina, el inicio volvía a llenar sus 160 kB, y faltaban las tres etapas,
   | | al llegar los dibujos | 428 | 563 |
 
 - **El tirón.** Montar la partida ocupaba 60 ms seguidos con la CPU a un cuarto y 83 a un sexto, justo cuando el menú empezaba a moverse. Casi todo era dibujar las raíces y las hojas de la interfaz. `growLimbs` las da de una en una y no se pierde ningún cuadro. Con un `setTimeout` entre dos, `pnpm ver` no terminaba de cargar: para los temporizadores de la página.
+- 2026-12-31, **corregido:** `play` se pedía antes de tiempo y su promesa se guardaba aunque fallara. Como todas las partes usan su archivo grande, un solo 503 al abrir el menú las hacía fallar a todas: 8 peticiones y 4,5 s. Ahora cada archivo se trae una vez para todas y, si falla, se olvida. La prueba no lo vio porque se ponía entre el navegador y la red, y así Chrome no guarda nada y todo se pide dos veces; ahora cuenta lo que le llega al servidor.

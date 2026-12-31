@@ -242,7 +242,7 @@ describe('an upgrade', () => {
     w.start();
     w.takeUpgrade(0, Upgrade.Trial);
     w.removePlayer(0);
-    expect(w.addPlayer(2).upgrades).toEqual([Upgrade.Trial]);
-    expect(w.addPlayer(3).upgrades).toEqual([]);
+    expect(w.addPlayer(2).upgrades).toEqual([]);
+    expect(w.addPlayer(0).upgrades).toEqual([Upgrade.Trial]);
   });
 });

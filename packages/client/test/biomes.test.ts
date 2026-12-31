@@ -17,6 +17,7 @@ const run = (biome: BiomeId): RunState => ({
   sap: 0,
   boons: [],
   choice: [],
+  luck: false,
   players: [],
 });
 

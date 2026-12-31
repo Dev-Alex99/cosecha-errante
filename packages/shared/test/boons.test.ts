@@ -88,6 +88,16 @@ describe('what the team can choose', () => {
     expect([...seen].toSorted((a, b) => a - b)).toEqual(ALL);
   });
 
+  it('once it has one, a bigger store is one more of them: some days it does not come', () => {
+    const comes = Array.from({ length: 40 }, (_, seed) => {
+      const host = playing(1, seed + 1);
+      host.world.boons = [DeepBarn];
+      outlive(host);
+      return told(host).choice.includes(DeepBarn);
+    });
+    expect(new Set(comes)).toEqual(new Set([true, false]));
+  });
+
   it('does not come again once taken, but for the store, which does while it can grow', () => {
     for (const boon of ALL) {
       const again = new Set<BoonId>();
@@ -206,9 +216,13 @@ describe('who decides', () => {
 
   it('and does again if they are back in time', () => {
     const { host, choice } = dawn(0, 0, 1, null);
+    const said = (): (BoonId | null)[] => told(host).players.map((p) => p.vote);
     host.setAbsent(1, true);
     host.step();
+    // Nobody counts on what does not count.
+    expect(said()).toEqual([choice[0], null, choice[1], null]);
     host.setAbsent(1, false);
+    expect(said()).toEqual([choice[0], choice[0], choice[1], null]);
     vote(host, 3, choice[1]);
     vote(host, 2, choice[0]);
     host.step();
@@ -339,25 +353,38 @@ describe('an extra bed', () => {
 });
 
 describe('lanterns that are alive', () => {
-  /** How far an enemy goes in a second, from there. */
-  function goes(kind: EnemyKind, from: { x: number; y: number }, ...boons: BoonId[]): number {
+  /** How far an enemy goes from there in so many ticks. */
+  function goes(kind: EnemyKind, from: { x: number; y: number }, ticks: number, ...boons: BoonId[]): number {
     const w = having(1, ...boons).world;
     Object.assign(w.players.get(0)!.mover, { x: -290, y: 0 });
     const e = w.spawnEnemy(kind, from.x, from.y)!;
-    for (let t = 0; t < 20; t++) w.step();
+    for (let t = 0; t < ticks; t++) w.step();
     return Math.hypot(e.x - from.x, e.y - from.y);
   }
   const near = LANTERNS[2],
     // The heart: as far from all of them as it can be.
     far = { x: 0, y: -60 };
 
+  it('light 60 units around, and not one step more', () => {
+    // Between the lantern and the heart, with no other one near.
+    const slowed = (away: number): number => {
+      const from = { x: LANTERNS[4].x, y: LANTERNS[4].y - away };
+      return goes(EnemyKind.Tick, from, 1, LiveLanterns) / goes(EnemyKind.Tick, from, 1);
+    };
+    expect(slowed(59)).toBeCloseTo(1 - computeShell([LiveLanterns]).dazzle);
+    expect(slowed(61)).toBe(1);
+  });
+
   it.each([EnemyKind.Tick, EnemyKind.Locust, EnemyKind.Wasp])('slow parasite %i down next to one', (kind) => {
-    expect(goes(kind, near, LiveLanterns) / goes(kind, near)).toBeCloseTo(1 - computeShell([LiveLanterns]).dazzle, 1);
+    expect(goes(kind, near, 20, LiveLanterns) / goes(kind, near, 20)).toBeCloseTo(
+      1 - computeShell([LiveLanterns]).dazzle,
+      1,
+    );
   });
 
   it('and nobody else: neither far away nor an awakened plant', () => {
-    expect(goes(EnemyKind.Tick, far, LiveLanterns)).toBe(goes(EnemyKind.Tick, far));
-    expect(goes(EnemyKind.Corn, near, LiveLanterns)).toBe(goes(EnemyKind.Corn, near));
+    expect(goes(EnemyKind.Tick, far, 20, LiveLanterns)).toBe(goes(EnemyKind.Tick, far, 20));
+    expect(goes(EnemyKind.Corn, near, 20, LiveLanterns)).toBe(goes(EnemyKind.Corn, near, 20));
   });
 });
 
@@ -393,6 +420,14 @@ describe('compost', () => {
     outlive(host);
     work(host, 0, 8);
     expect(has()).toContain(8);
+  });
+
+  it('what nobody has used by the next dawn is lost, not kept for that day', () => {
+    const host = having(2, Compost);
+    work(host, 0, 0);
+    expect(host.world.compost).toBe(doses - 1);
+    outlive(host);
+    expect(host.world.compost).toBe(doses);
   });
 
   it('makes them grow faster, and nothing is left of it once they are ripe or gone', () => {

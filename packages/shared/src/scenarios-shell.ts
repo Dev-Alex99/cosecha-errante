@@ -1,6 +1,7 @@
-import { DAY_TICKS, NIGHT_TICKS, PLOTS, Stage, sec } from './config.ts';
+import { DAY_TICKS, NIGHT_TICKS, PLOTS, SAP, Stage, sec } from './config.ts';
 import { Boon, EnemyKind } from './content/index.ts';
 import { fallNight, fillStore, place, plantAll, startWithBeds, surround, type Scenario } from './scenario-parts.ts';
+import { gainSap } from './systems/sap.ts';
 
 const { Tick, Wasp, Locust } = EnemyKind;
 
@@ -18,7 +19,10 @@ export const OF_SHELL = {
     },
   },
 
-  /** Four people choose: two have asked for different things, and one says nothing. There is also a bigger store already. */
+  /**
+   * Four people choose: two have asked for different things, and one says nothing. There is also a
+   * bigger store already, and sap for each one to choose something of their own.
+   */
   'eleccion-4': {
     seed: 7,
     players: 4,
@@ -29,6 +33,7 @@ export const OF_SHELL = {
       fillStore(w);
       w.enemies = [];
       w.choice = [Boon.ExtraBed, Boon.DeepBarn, Boon.Compost];
+      for (let i = 0; i < SAP.opens[0]; i++) gainSap(w);
       w.players.get(1)!.vote = Boon.Compost;
       w.players.get(2)!.vote = Boon.DeepBarn;
       place(w, 0, 60, 20);

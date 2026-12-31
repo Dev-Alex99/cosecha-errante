@@ -12,8 +12,10 @@ import { KEYS, isKey } from './input.ts';
 const QUIET = 600;
 
 /** The colour and the shape of somebody, as in the list of the team. */
-function sayOf(id: number): HTMLElement {
+function sayOf(id: number, name: string): HTMLElement {
   const say = document.createElement('i');
+  say.role = 'img';
+  say.ariaLabel = `La pide ${name}`;
   say.dataset.mark = String(id);
   say.style.setProperty('--c', PLAYER_COLORS[id]);
   return say;
@@ -29,6 +31,15 @@ export interface Card<Id> {
   votes?: readonly number[];
 }
 
+/** What there is to choose from about one thing. */
+export interface Hand<Id> {
+  /** Which thing. While one is open, none of another takes the place of what somebody is about to press. */
+  key: string;
+  /** What the choice is for, over its cards. */
+  title: string;
+  cards: readonly Card<Id>[];
+}
+
 interface Parts<Id> {
   icons: Icons;
   /** Whether what is pressed is for the game. */
@@ -37,6 +48,8 @@ interface Parts<Id> {
   onTake: (id: Id) => void;
   /** It has just appeared, or it is gone. */
   onChange: () => void;
+  /** The name of whoever has asked for one. */
+  nameOf: (id: number) => string;
 }
 
 /**
@@ -44,7 +57,10 @@ interface Parts<Id> {
  * open, and only the keys of the crops are for it.
  */
 export class Cards<Id> {
-  private cards: readonly Card<Id>[] = [];
+  /** The next one comes with the same key. */
+  private hands: readonly Hand<Id>[] = [];
+  /** The one that is open, or was the last. */
+  private hand: Hand<Id> | null = null;
   private readonly box = $('#cards');
   private readonly buttons: HTMLButtonElement[];
   private readonly blooms: Bloom[] = [];
@@ -82,7 +98,7 @@ export class Cards<Id> {
     this.box.append(...this.buttons);
     addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || !parts.listens()) return;
-      if (isKey('upgrade', e.code)) this.toggle();
+      if (isKey('upgrade', e.code)) this.turn();
       if (!isKey('pause', e.code) || this.box.hidden) return;
       // The menu of the game opens with the next one: see pause.ts.
       e.preventDefault();
@@ -94,36 +110,52 @@ export class Cards<Id> {
     return !this.box.hidden;
   }
 
-  /** What there is to choose from now. With nothing, it closes. */
-  offer(cards: readonly Card<Id>[]): void {
-    this.cards = cards;
+  /** What the key is for now: what it opens, or else what it closes. */
+  get next(): string | null {
+    if (!this.open) return this.hands.at(0)?.key ?? null;
+    return this.after()?.key ?? this.hand!.key;
+  }
+  private after(): Hand<Id> | undefined {
+    return this.hands[this.hands.findIndex(({ key }) => key === this.hand?.key) + 1];
+  }
+
+  /** What there is to choose from now, in the order in which the key opens it. If what is open is gone, it closes. */
+  offer(hands: readonly Hand<Id>[]): void {
+    this.hands = hands;
+    if (!this.open) return;
+    const same = hands.find(({ key }) => key === this.hand!.key);
     // They go away with what they said.
-    if (cards.length === 0) {
-      this.close();
-      return;
+    if (!same) this.close();
+    else {
+      this.show(same);
+      this.parts.onChange();
     }
+  }
+
+  private show(hand: Hand<Id>): void {
+    this.hand = hand;
+    this.box.ariaLabel = hand.title;
     this.buttons.forEach((button, i) => {
-      const card = cards.at(i);
+      const card = hand.cards.at(i);
       button.hidden = !card;
       if (!card) return;
       const [, icon, name, text] = button.children;
       this.parts.icons.paint(icon as HTMLCanvasElement, card.icon);
       name.textContent = card.name;
       text.textContent = card.text;
-      this.votes[i].replaceChildren(...(card.votes ?? []).map(sayOf));
+      this.votes[i].replaceChildren(...(card.votes ?? []).map((id) => sayOf(id, this.parts.nameOf(id))));
     });
-    this.parts.onChange();
   }
 
-  private toggle(): void {
-    if (!this.box.hidden) {
-      this.close();
+  /** The key opens the first, then the next, and after the last one it closes. */
+  private turn(): void {
+    const hand = this.open ? this.after() : this.hands.at(0);
+    if (!hand) {
+      if (this.open) this.close();
+      else mark('denied', $('#sap'));
       return;
     }
-    if (this.cards.length === 0) {
-      mark('denied', $('#sap'));
-      return;
-    }
+    this.show(hand);
     this.box.hidden = false;
     for (const bloom of this.blooms) bloom.grow();
     mark('open', this.box);
@@ -139,7 +171,7 @@ export class Cards<Id> {
   /** Whether that key was for them: also when there is no such card, so that it does nothing by accident. */
   choose(choice: number): boolean {
     if (this.box.hidden) return choice === this.spent.choice && performance.now() < this.spent.until;
-    const card = this.cards.at(choice);
+    const card = this.hand!.cards.at(choice);
     if (!card) return true;
     Object.assign(this.spent, { choice, until: performance.now() + QUIET });
     const from = this.buttons[choice].children[1].getBoundingClientRect();

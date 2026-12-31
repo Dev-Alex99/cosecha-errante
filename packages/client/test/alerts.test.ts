@@ -103,9 +103,12 @@ it('junto a un nido cerrado dice qué lo abre, solo de día', () => {
 });
 
 it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido que se abre de día', () => {
-  const news = (type: number, a: number, night = false) => newsOf({ type, x: 0, y: 0, a, target: 0 }, night);
+  const news = (type: number, a: number, night = false, offered = true) =>
+    newsOf({ type, x: 0, y: 0, a, target: 0 }, night, offered);
   expect(news(Ev.Night, 2)).toEqual(['Vienen a por el calor de la bestia', 2.4, 'Noche 2']);
   expect(news(Ev.Dawn, 3)).toEqual(['La bestia sigue en pie: mejora su caparazón con Q', 3.5, 'Día 3']);
+  // One day the shell has it all.
+  expect(news(Ev.Dawn, 9, false, false)).toEqual(['La bestia sigue en pie', 3.5, 'Día 9']);
   expect(news(Ev.Awaken, Crop.Chili)).toEqual(['¡Chile despierta!', 1.6]);
   expect(news(Ev.Kill, EnemyKind.Nest)).toEqual(['¡Nido abierto! Estos ya no vendrán de noche', 2]);
   expect(news(Ev.Kill, EnemyKind.Nest, true)).toBeNull();
@@ -120,10 +123,12 @@ it('la primera savia dice de dónde sale y para qué sirve, también cuando ya t
 });
 
 it('de la savia dice cuánta falta para la próxima mejora, y mientras espera una, con qué tecla se elige', () => {
-  const says = [0, 1, 2, 4, 5, 9, 12].map((sap) => sapText({ sap, waiting: 0 }));
+  const says = [0, 1, 2, 4, 5, 9, 12].map((sap) => sapText({ sap, waiting: 0 }, true));
   expect(says).toEqual(['', 'Savia 1/2', 'Savia 2/5', 'Savia 4/5', 'Savia 5/9', 'Savia 9', 'Savia 12']);
-  expect(sapText({ sap: 2, waiting: 1 })).toBe('Q · Elige una mejora');
-  expect(sapText({ sap: 5, waiting: 2 })).toBe('Q · Elige una mejora (2)');
+  expect(sapText({ sap: 2, waiting: 1 }, true)).toBe('Q · Elige una mejora');
+  expect(sapText({ sap: 5, waiting: 2 }, true)).toBe('Q · Elige una mejora (2)');
+  // The key is for the shell first.
+  expect(sapText({ sap: 5, waiting: 2 }, false)).toBe('Elige una mejora (2)');
 });
 
 it('el reloj dice qué falta: en el paso, la última noche, y en ella, para ganar', () => {

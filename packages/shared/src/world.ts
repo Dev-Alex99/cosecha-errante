@@ -85,6 +85,8 @@ export class World {
   boons: readonly BoonId[] = [];
   /** What the team can choose now: one of these. Nothing when there is nothing to choose. */
   choice: BoonId[] = [];
+  /** Whether chance decided the last one: as many had asked for another, or nobody for any. */
+  luck = false;
   /** Plants that will still get compost this day. */
   compost = 0;
   stock: number[] = CROPS.map((crop) => crop.start);

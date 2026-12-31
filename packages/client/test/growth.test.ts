@@ -110,7 +110,7 @@ it('un color es el mismo que en la paleta', () => {
 
 it('hay letras para todo lo que se dice en grande, con sus acentos', () => {
   const nights = Array.from({ length: 30 }, (_, day) => [
-    newsOf({ type: 0, x: 0, y: 0, a: day, target: 0 }, false),
+    newsOf({ type: 0, x: 0, y: 0, a: day, target: 0 }, false, true),
     ['', 0, `Noche ${day}`] as const,
     ['', 0, `Día ${day}`] as const,
   ]).flat();

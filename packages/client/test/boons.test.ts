@@ -10,8 +10,10 @@ import {
   LANTERNS,
   LANTERN_REACH,
   PLOTS,
+  SAP,
   Stage,
   TICK_RATE,
+  Upgrade,
   World,
   Crop,
   EnemyKind,
@@ -22,7 +24,8 @@ import {
   type BoonId,
   type RunState,
 } from '@ce/shared';
-import { councilOf, councilText } from '../src/council.ts';
+import { handsOf, waitingFor } from '../src/choices.ts';
+import { councilOf, councilText, gainedText } from '../src/council.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { BOON_CARDS } from '../src/entities/index.ts';
 import { EXTRA_BED_NEWS } from '../src/entities/land.ts';
@@ -32,6 +35,7 @@ import type { FrameData } from '../src/render/moment.ts';
 import type { Scene } from '../src/render/layers.ts';
 import { Works } from '../src/render/works.ts';
 import { RunNews } from '../src/run-news.ts';
+import type { Standing } from '../src/upgrades.ts';
 import { table } from './table.ts';
 
 const { ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well } = Boon;
@@ -94,6 +98,42 @@ describe('cuando el equipo gana una', () => {
     expect(shown).toContain(BOON_CARDS[DeepBarn].gained);
   });
 
+  it('dice si lo decidió la suerte, para quien pidió otra', () => {
+    expect(gainedText([Well, DeepBarn], true)).toBe(
+      `Lo decidió la suerte: Granero más hondo. En el almacén caben ${BARN + 2} y no ${BARN}`,
+    );
+  });
+
+  it('se predice desde la noticia, antes de que se vea', () => {
+    const { host, game, controls, deliver, shown } = table();
+    game.welcome(0, 2);
+    deliver(20);
+    Object.assign(host.world.players.get(0)!.mover, PLOTS[1]);
+    for (const i of [0, 1, 2]) host.world.plots[i] = { ...host.world.plots[i], stage: Stage.Dry, t: 0 };
+    deliver(20);
+    host.world.boons = [Well];
+    game.updateRun(runState(host.world, 0));
+    controls.buttons = Btn.Interact;
+    // Not a word from the server.
+    for (let i = 0; i < 3; i++) game.frame(1 / 30);
+    expect(shown.filter((act) => act === cardOf({ type: Ev.Spill, x: 0, y: 0, a: 0, target: 0 }))).toHaveLength(2);
+  });
+
+  it('al amanecer solo se habla de mejorarlo si queda algo que elegir', () => {
+    const { host, game, deliver, banners } = table();
+    game.welcome(0, 2);
+    deliver(20);
+    const dawn = (choice: BoonId[]): string | undefined => {
+      banners.length = 0;
+      game.updateRun({ ...runState(host.world, 0), choice });
+      host.world.emit(Ev.Dawn, 0, 0, 2);
+      deliver(20);
+      return banners.find((text) => text.startsWith('Día 2'));
+    };
+    expect(dawn([Well])).toContain('mejora su caparazón');
+    expect(dawn([])).toBe('Día 2. La bestia sigue en pie');
+  });
+
   it('el bancal que abre no habla de más manos', () => {
     const { host, game, deliver, banners, beds } = table();
     game.welcome(0, 2);
@@ -133,15 +173,55 @@ describe('lo que se elige entre todos', () => {
   });
 
   it('se dice cuánto queda, y a quien ya la ha pedido, cuál', () => {
-    const at = (seconds: number, me = 0, night = false): string =>
-      councilText({ clock: (seconds * TICK_RATE) / DAY_TICKS, night }, councilOf(run, me));
+    const at = (seconds: number, me = 0, night = false, next = true): string =>
+      councilText({ clock: (seconds * TICK_RATE) / DAY_TICKS, night }, councilOf(run, me), next);
     expect([at(0), at(7.2), at(90)]).toEqual([
       'Q · Mejora el caparazón · 25 s',
       'Q · Mejora el caparazón · 18 s',
       'Q · Mejora el caparazón · 0 s',
     ]);
-    expect(at(5, 1)).toBe('Pides pozo · 20 s');
-    expect(councilText({ clock: 0, night: false }, null)).toBe('');
+    expect(at(5, 1)).toBe('Q · Pides pozo · 20 s');
+    // The key is for what waits only for them.
+    expect(at(5, 1, false, false)).toBe('Pides pozo · 20 s');
+    expect(councilText({ clock: 0, night: false }, null, true)).toBe('');
+  });
+});
+
+describe('con savia y caparazón a la vez', () => {
+  const world = new World(1);
+  world.addPlayer(0);
+  world.choice = [DeepBarn, Well];
+  const sap: Pick<Standing, 'cards'> = {
+    cards: [{ id: Upgrade.HeavyPulp, icon: 'sap.drop', name: '', text: '' }],
+  };
+  const keys = (cards: Pick<Standing, 'cards'>, council: ReturnType<typeof councilOf>): string[] =>
+    handsOf(cards, council).map(({ key }) => key);
+
+  it('se puede llegar a las dos, primero a la que no espera, y tras pedir, a cambiar de idea', () => {
+    expect(keys(sap, councilOf(runState(world, 0), 0))).toEqual(['shell', 'own']);
+    world.players.get(0)!.vote = Well;
+    const asked = councilOf(runState(world, 0), 0);
+    expect(keys(sap, asked)).toEqual(['own', 'shell']);
+    expect(keys({ cards: [] }, asked)).toEqual(['shell']);
+    expect(keys(sap, null)).toEqual(['own']);
+    expect(keys({ cards: [] }, null)).toEqual([]);
+  });
+
+  it('cuando acaba la partida ya no espera nada, aunque se quedara a medias', () => {
+    world.sap = SAP.opens[0];
+    world.players.get(0)!.offer = [Upgrade.HeavyPulp];
+    const during = waitingFor(runState(world, 0), 0, null, true);
+    expect([during.standing.waiting, during.council?.cards.length]).toEqual([1, 2]);
+    const after = waitingFor(runState(world, 0), 0, null, false);
+    expect(after).toMatchObject({ standing: { sap: SAP.opens[0], waiting: 0, cards: [] }, council: null });
+  });
+
+  it('cada carta dice para qué es, y lo que se elige llega como lo que es', () => {
+    const hands = handsOf(sap, councilOf(runState(world, 0), 0));
+    expect(hands.map(({ title, cards }) => [title, cards.map(({ id }) => id)])).toEqual([
+      ['Para ti', [{ upgrade: Upgrade.HeavyPulp }]],
+      ['Para el caparazón', [{ boon: DeepBarn }, { boon: Well }]],
+    ]);
   });
 });
 

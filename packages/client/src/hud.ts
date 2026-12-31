@@ -89,6 +89,8 @@ export class Hud {
   private readonly title = new Title($('#title'));
   private ate = 0;
   private council: Council | null = null;
+  /** Whether the key of the cards is for them. */
+  private isNext = false;
   private readonly veil = new Veil(
     ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
   );
@@ -228,7 +230,7 @@ export class Hud {
       if (v && before === false) mark('full', $('#store'));
     });
     this.set('stock', `${s.stock.join()}/${barn}`, () => this.beads.set(s.stock, barn));
-    this.text('#council', councilText(s, this.council));
+    this.text('#council', councilText(s, this.council, this.isNext));
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {
       this.set(`c${i}`, s.stock[i], (v, before) => {
@@ -243,9 +245,13 @@ export class Hud {
     });
   }
 
-  /** What the team chooses for the shell, and what this player has said. Null if there is nothing to choose. */
-  shell(council: Council | null): void {
+  /**
+   * What the team chooses for the shell, and what this player has said. Null if there is nothing to choose. `next`: whether
+   * the key is for it.
+   */
+  shell(council: Council | null, next = true): void {
     const before = this.council;
+    this.isNext = next;
     this.council = council;
     $('#council').hidden = !council;
     this.set('voted', !council || council.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
@@ -255,11 +261,11 @@ export class Hud {
   }
 
   /** What the team has collected, what this player has taken, and whether something waits for them. */
-  sap(standing: Standing): void {
+  sap(standing: Standing, next = true): void {
     const { sap, waiting, taken } = standing;
     // Whoever comes in when there already was some knows as little of it as whoever sees the first one.
     const first = !this.cache.get('sap');
-    this.text('#sapText', sapText(standing));
+    this.text('#sapText', sapText(standing, next));
     $('#sap').hidden = sap === 0;
     this.set('taken', taken.join(), (_, before) => {
       $('#taken').replaceChildren(

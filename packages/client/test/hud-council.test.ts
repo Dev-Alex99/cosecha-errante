@@ -91,7 +91,7 @@ it('mientras el equipo elige para el caparazón, llama una vez y dice cuánto qu
   expect(heard.filter((cue) => cue === 'offer')).toHaveLength(1);
   w.players.get(0)!.vote = Boon.Well;
   see();
-  expect(line()).toEqual([false, 'Pides pozo · 25 s', false]);
+  expect(line()).toEqual([false, 'Q · Pides pozo · 25 s', false]);
   w.choice = [];
   see();
   expect(line()).toEqual([true, '', false]);

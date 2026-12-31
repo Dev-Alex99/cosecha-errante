@@ -39,6 +39,7 @@ export function stepBoons(w: World): void {
   // The one with the most votes. Chance decides among those that have as many, also when nobody has said any.
   const tied = w.choice.filter((_, i) => votes[i] === most);
   const chosen = tied.length > 1 ? tied[Math.floor(w.random() * tied.length)] : tied[0];
+  w.luck = tied.length > 1;
   w.choice = [];
   for (const p of w.players.values()) p.vote = null;
   gain(w, chosen);

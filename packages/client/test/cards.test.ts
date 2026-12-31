@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Cards, type Card } from '../src/cards.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Cards, type Card, type Hand } from '../src/cards.ts';
 import type { Icons } from '../src/icons.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
@@ -16,6 +16,7 @@ class Fake {
   tabIndex = 0;
   textContent = '';
   className = '';
+  ariaLabel = '';
   dataset: Record<string, string> = {};
   children: Fake[] = [];
   onclick?: () => void;
@@ -63,6 +64,8 @@ afterEach(() => {
 });
 
 const card = (id: number): Card<number> => ({ id, icon: 'sap.drop', name: `${id}`, text: '' });
+/** Of only one thing to choose, which is what there almost always is. */
+const hand = (cards: readonly Card<number>[], key = 'own'): Hand<number> => ({ key, title: `Para ${key}`, cards });
 function table(listens = true) {
   const painted: unknown[] = [];
   const taken: number[] = [];
@@ -70,6 +73,7 @@ function table(listens = true) {
   const cards = new Cards<number>({
     icons: { paint: (_: unknown, clip: string) => painted.push(clip) } as unknown as Icons,
     listens: () => listens,
+    nameOf: (id) => `Pastor ${id}`,
     onTake: (id) => void taken.push(id),
     onChange: () => {
       changes++;
@@ -85,7 +89,7 @@ function table(listens = true) {
 
 it('la tecla que las abre no las cierra por seguir pulsada', () => {
   const { cards, press } = table();
-  cards.offer([card(7)]);
+  cards.offer([hand([card(7)])]);
   press('KeyQ');
   for (let i = 0; i < 3; i++) press('KeyQ', true);
   expect(box.hidden).toBe(false);
@@ -99,7 +103,7 @@ it('la tecla que las abre no las cierra por seguir pulsada', () => {
 
 it('con el ratón se elige la que se pulsa, y ninguna se queda con el foco', () => {
   const { cards, taken, press } = table();
-  cards.offer([card(7), card(8)]);
+  cards.offer([hand([card(7), card(8)])]);
   press('KeyQ');
   const down = new Event('mousedown', { cancelable: true });
   box.children[1].onmousedown!(down);
@@ -112,11 +116,11 @@ it('con el ratón se elige la que se pulsa, y ninguna se queda con el foco', () 
 
 it('avisa de que ocupa otro sitio al abrirse, al cambiar lo que dice y al cerrarse', () => {
   const { cards, press, moved } = table();
-  cards.offer([card(7), card(8)]);
+  cards.offer([hand([card(7), card(8)])]);
   moved();
   press('KeyQ');
   expect(moved()).toBe(1);
-  cards.offer([card(8)]);
+  cards.offer([hand([card(8)])]);
   expect(moved()).toBe(1);
   expect(box.children.map(({ hidden }) => hidden)).toEqual([false, true, true]);
   press('Escape');
@@ -125,7 +129,7 @@ it('avisa de que ocupa otro sitio al abrirse, al cambiar lo que dice y al cerrar
 
 it('sus flores salen al abrirse, y se va diciendo lo que decía', () => {
   const { cards, press } = table();
-  cards.offer([card(7), card(8)]);
+  cards.offer([hand([card(7), card(8)])]);
   const flowers = box.children.map(({ children }) => children.at(-2)!.children);
   const painted = (): number => flowers.flat().reduce((sum, { drawn }) => sum + drawn.length, 0);
   const before = painted();
@@ -141,7 +145,7 @@ it('sus flores salen al abrirse, y se va diciendo lo que decía', () => {
 
 it('la tecla que elige no hace nada más durante un momento, y las otras sí', () => {
   const { cards, taken, press } = table();
-  cards.offer([card(7), card(8)]);
+  cards.offer([hand([card(7), card(8)])]);
   expect(cards.choose(1)).toBe(false);
   press('KeyQ');
   expect(cards.choose(1)).toBe(true);
@@ -153,8 +157,9 @@ it('la tecla que elige no hace nada más durante un momento, y las otras sí', (
 });
 
 it('cada una dice su nombre, qué cambia y enseña su dibujo', () => {
-  const { cards, painted } = table();
-  cards.offer([{ id: 7, icon: 'upgrade.longEmber', name: 'Brasa larga', text: 'Quema más' }]);
+  const { cards, painted, press } = table();
+  cards.offer([hand([{ id: 7, icon: 'upgrade.longEmber', name: 'Brasa larga', text: 'Quema más' }])]);
+  press('KeyQ');
   const said = box.children[0].children.map(({ textContent }) => textContent);
   // The last two are its flower and who has asked for it.
   expect(said).toEqual(['1', '', 'Brasa larga', 'Quema más', '', '']);
@@ -167,7 +172,7 @@ it('solo las abre su tecla, y ninguna mientras no se juega', () => {
     [false, 'KeyQ'],
   ] as const) {
     const { cards, press } = table(listens);
-    cards.offer([card(7)]);
+    cards.offer([hand([card(7)])]);
     press(code);
     expect([code, box.hidden]).toEqual([code, true]);
     page = new EventTarget();
@@ -180,15 +185,76 @@ it('de lo que se elige entre todos, cada carta dice quién la pide', () => {
   const votes = (): string[][] =>
     box.children.map(({ children }) => children.at(-1)!.children.map(({ dataset }) => dataset.mark));
   cards.offer([
-    { ...card(4), votes: [0, 3] },
-    { ...card(5), votes: [] },
+    hand([
+      { ...card(4), votes: [0, 3] },
+      { ...card(5), votes: [] },
+    ]),
   ]);
-  expect(votes().slice(0, 2)).toEqual([['0', '3'], []]);
   press('KeyQ');
+  expect(votes().slice(0, 2)).toEqual([['0', '3'], []]);
+  // Said too to whoever does not see the marks.
+  expect(box.children[0].children.at(-1)!.children.map(({ ariaLabel }) => ariaLabel)).toEqual([
+    'La pide Pastor 0',
+    'La pide Pastor 3',
+  ]);
   expect(cards.open).toBe(true);
   expect(cards.choose(1)).toBe(true);
   expect([taken, cards.open]).toEqual([[5], false]);
   // Those of only one say nothing of the others.
-  cards.offer([card(7), card(8)]);
+  cards.offer([hand([card(7), card(8)])]);
+  press('KeyQ');
   expect(votes().slice(0, 2)).toEqual([[], []]);
+});
+
+describe('cuando hay dos cosas que elegir', () => {
+  const both = [hand([card(1), card(2)], 'shell'), hand([card(7), card(8)])];
+
+  it('la misma tecla abre una, luego la otra y luego las cierra, y siempre se sabe para cuál es', () => {
+    const { cards, press } = table();
+    cards.offer(both);
+    const steps = Array.from({ length: 4 }, () => {
+      const now = [box.hidden ? null : box.ariaLabel, cards.next];
+      press('KeyQ');
+      return now;
+    });
+    expect(steps).toEqual([
+      [null, 'shell'],
+      ['Para shell', 'own'],
+      ['Para own', 'own'],
+      [null, 'shell'],
+    ]);
+    expect(box.children[0].children[2].textContent).toBe('1');
+  });
+
+  it('mientras el equipo elige se puede tomar la propia', () => {
+    const { cards, taken, press } = table();
+    cards.offer(both);
+    press('KeyQ');
+    press('KeyQ');
+    cards.choose(1);
+    expect(taken).toEqual([8]);
+  });
+
+  it('lo que llega no quita el sitio a lo que alguien está a punto de pulsar', () => {
+    const { cards, taken, press } = table();
+    cards.offer([both[1]]);
+    press('KeyQ');
+    // It dawns with those of this player open.
+    cards.offer(both);
+    expect([box.hidden, box.ariaLabel]).toEqual([false, 'Para own']);
+    cards.choose(0);
+    expect(taken).toEqual([7]);
+  });
+
+  it('si se decide lo que está abierto, se cierran en vez de enseñar otra cosa', () => {
+    const { cards, taken, press } = table();
+    cards.offer(both);
+    press('KeyQ');
+    cards.offer([both[1]]);
+    expect(box.hidden).toBe(true);
+    expect(cards.choose(0)).toBe(false);
+    expect(taken).toEqual([]);
+    press('KeyQ');
+    expect(box.ariaLabel).toBe('Para own');
+  });
 });

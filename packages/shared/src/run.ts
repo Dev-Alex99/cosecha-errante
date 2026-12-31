@@ -19,9 +19,11 @@ export interface RunState {
   /** What the team has for the shell, in the order it was chosen, and what it can choose now. */
   boons: readonly BoonId[];
   choice: BoonId[];
+  /** Whether chance decided the last one. */
+  luck: boolean;
   /**
    * What each one has taken, and what they can take now. The kills are null until the game ends: nobody sees them
-   * before, and they change all the time.
+   * before, and they change all the time. So is what whoever is absent asked for: it does not count until they are back.
    */
   players: {
     id: number;
@@ -41,11 +43,12 @@ export function runState(w: World, leader: number): RunState {
     sap: w.sap,
     boons: w.boons,
     choice: w.choice,
-    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, kills }) => ({
+    luck: w.luck,
+    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, absent, kills }) => ({
       id,
       upgrades,
       offer,
-      vote,
+      vote: absent ? null : vote,
       kills: ended ? kills : null,
     })),
   };

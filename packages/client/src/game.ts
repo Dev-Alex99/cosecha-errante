@@ -1,5 +1,4 @@
 import {
-  BOONS,
   Btn,
   CROPS,
   DT,
@@ -37,6 +36,7 @@ import {
 } from '@ce/shared';
 import { isTight, newsOf } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
+import { gainedText } from './council.ts';
 import { BedNews, changesBetween, type Change } from './changes.ts';
 import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
@@ -169,7 +169,7 @@ export class Game {
       for (const id of this.news.takers(run)) this.showUpgrade(id);
       const { boons, gained } = this.news.shell(run);
       this.view.raise(computeShell(boons), gained !== null);
-      if (gained !== null) this.showBoon(gained, boons);
+      if (gained !== null) this.showBoon(gained, gainedText(boons, run.luck));
       this.onRun(run);
     }
   }
@@ -181,11 +181,11 @@ export class Game {
     this.perform(UPGRADED, x, y, id);
   }
 
-  private showBoon(id: BoonId, all: readonly BoonId[]): void {
+  private showBoon(id: BoonId, says: string): void {
     if (document.hidden) return;
     const card = BOON_CARDS[id];
     this.perform(card.gained, card.at.x, card.at.y, id);
-    this.hud.banner(`${BOONS[id].name}. ${card.text(computeShell(all.slice(0, -1)), computeShell(all))}`, 4);
+    this.hud.banner(says, 4);
   }
 
   private receive(data: Uint8Array): void {
@@ -375,7 +375,7 @@ export class Game {
     if (e.type === Ev.Hit && e.a > 0) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
     if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
     if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
-    const news = newsOf(e, this.latest?.night ?? false);
+    const news = newsOf(e, this.latest?.night ?? false, this.news.offered);
     if (news && !this.isOver) this.hud.banner(...news);
   }
 

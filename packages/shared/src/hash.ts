@@ -138,6 +138,7 @@ const world = record<World>({
   sap: number,
   boons: list(number),
   choice: list(number),
+  luck: number,
   compost: number,
   stock: list(number),
   players: list(

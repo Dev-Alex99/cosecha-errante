@@ -389,6 +389,7 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
       sap: 0,
       boons: [],
       choice: [],
+      luck: false,
       players: [
         { id: 1, upgrades: other as never, offer: [], vote: null, kills: null },
         { id: 0, upgrades: mine as never, offer: [], vote: null, kills: null },

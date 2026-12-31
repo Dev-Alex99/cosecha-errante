@@ -62,7 +62,7 @@ pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300
   apuntar:<x>:<y>                    a un punto del mundo; se mantiene
   disparar[:ms]                      sin ms, un tiro
   usar:<1-${CROP_COUNT}>  elegir:<1-${CROP_COUNT}>  interactuar  esquivar:<dirección>
-  mejoras                            abre o cierra las cartas de la savia; con ellas abiertas, elegir:<n> toma una
+  mejoras                            abre las cartas, pasa a las otras si hay dos cosas que elegir, y las cierra; elegir:<n> toma una
   bioma:<${BIOME_NAMES.join('|')}>       la bestia llega a otro bioma, como al amanecer
   esperar:<ms>
   captura                            pantalla entera
@@ -90,7 +90,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   // The night light goes out meanwhile: with a wait instead, nobody would paint its last frame.
   amanecer: 'esperar:1200 captura rafaga:12:300:todo captura',
   eleccion: 'esperar:900 captura mejoras rafaga:8:90:todo captura elegir:1 rafaga:18:120:todo captura',
-  'eleccion-4': 'esperar:300 mejoras esperar:600 captura elegir:2 rafaga:8:90:todo captura mejoras esperar:600 captura',
+  'eleccion-4':
+    'esperar:300 mejoras esperar:600 captura elegir:2 rafaga:8:90:todo captura mejoras esperar:600 captura mejoras esperar:600 captura',
   caparazon: 'captura interactuar rafaga:16:50:parcela rafaga:12:200:todo esperar:4000 captura',
   juntos: 'captura',
   nidos: 'captura apuntar:-60:110 usar:1 rafaga:8:60:nest usar:2 rafaga:12:200:todo captura',

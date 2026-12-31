@@ -15,6 +15,8 @@ export class RunNews {
   private taken = new Map<number, number>();
   /** How many things the shell had. Null before the first news: what was there already is no news. */
   private built: number | null = null;
+  /** Whether there is something to choose for the shell, as of the last news and not of what is seen. */
+  offered = false;
   /** The tick of the first snapshot of this game. Until it arrives, what is on the screen is another one. */
   private begunAt = Infinity;
   /** Where the beast walks, as of what is seen, and where this player knows that it does. */
@@ -44,6 +46,7 @@ export class RunNews {
 
   add(run: RunState): void {
     this.waiting.push({ tick: Infinity, run });
+    this.offered = onlyKnownRun(run).choice.length > 0;
   }
 
   /** That snapshot is here. What came with an earlier one keeps its own tick. */

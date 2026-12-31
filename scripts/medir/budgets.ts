@@ -18,10 +18,14 @@ export interface Budget extends Limit {
 
 /**
  * From the client audit of 2026-12-26, except where it says otherwise. The load is the scenario `estres` at 1080p.
- * CI draws by software on a shared machine, so its CPU limit only catches disasters.
  */
 export const BUDGETS = {
-  cpu: { label: 'CPU por cuadro, p95', unit: 'ms', max: 4, ci: 16 },
+  /**
+   * With --ci, in ms of the machine of the project, whatever the one that measures: see `FIXED_MS`. On 2026-12-30, in ten
+   * machines of CI with nothing else to do, four times each: from 0.7 to 1.7. By the clock, from 1.0 to 2.3, and from 9 to
+   * 20 when they were running the tests of the browser as well.
+   */
+  cpu: { label: 'CPU por cuadro, p95', unit: 'ms', max: 4, ci: 4 },
   /**
    * Leaves 60 fps to a graphics card three times slower than the one the report names. The median, because the desktop
    * uses the same card and the p95 changes a lot from one run to the next. Ours, not from the audit.

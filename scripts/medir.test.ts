@@ -26,9 +26,10 @@ function misbehave(): void {
     kept[0] = Array.from({ length: 30_000 }, (_, i) => i + 0.5);
     const { gl } = window.__ce.view.app.renderer;
     for (let i = 0; i < 20; i++) gl!.drawArrays(gl!.TRIANGLES, 0, 0);
-    // The bench stops performance.now and Date.now, but not this clock. One frame in 10 is enough for the p95.
+    // The bench stops performance.now and Date.now, but not this clock. One frame in 10 is enough for the p95, and
+    // so much because on a slow machine it counts as less.
     const start = new Date().getTime();
-    if (frame++ < 250 && frame % 10 === 0) while (new Date().getTime() - start < 25);
+    if (frame++ < 250 && frame % 10 === 0) while (new Date().getTime() - start < 60);
   }
   requestAnimationFrame(loop);
   addEventListener('click', (e) => {
@@ -96,7 +97,7 @@ describe('pnpm medir', { timeout: 60_000 }, () => {
       ['image', false],
     ]);
     expect(judge(slow, true).map((v) => [v.name, v.ok])).toEqual([
-      ['cpu', true],
+      ['cpu', false],
       ['image', true],
     ]);
     expect(judge({ cpu: { value: NaN } }, false)[0].ok).toBe(false);

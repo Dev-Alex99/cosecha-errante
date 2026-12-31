@@ -76,12 +76,14 @@ En IPv6 cuentan como la misma dirección todas las de un /48. Están en `limits.
 
 ## Los pueblos
 
-Cuando una sala llega al pueblo por primera vez, el servidor le da un código de 8 letras y números. Quien lo tenga puede volver otro día, y encuentra el pueblo y el viaje donde los dejaron. No hay cuentas: el archivo solo lleva la partida, sin nombres ni direcciones, y **el código es la única llave**. No lo publiques ni lo pegues en un issue; en el registro sale solo su principio.
+Cuando una sala llega al pueblo por primera vez, el servidor le da un código de 8 letras y números. Quien lo tenga puede volver otro día, y encuentra el pueblo y el viaje donde los dejaron. No hay cuentas: el archivo solo lleva la partida, sin nombres ni direcciones, y **el código es la única llave**. No lo publiques ni lo pegues en un issue; en el registro sale solo su principio. En el enlace va detrás de `#`, que el navegador no envía: así tampoco queda en el registro de accesos del proxy.
 
 - **Un archivo por pueblo,** `<código>.json`, de unos 3 kB. Se escribe al llegar al pueblo, al terminar cada nivel de una obra, al irse, al acabar el viaje y al parar el servidor.
 - **Nunca queda uno a medias:** se escribe aparte y sustituye al anterior cuando ya está en el disco. Si el disco está lleno, los jugadores leen que no se ha guardado y el servidor lo intenta cada 10 s.
 - **Un archivo dañado, o de una versión más nueva,** no se abre ni se toca, y el registro lo dice. Una versión nueva del juego sí entiende los de las anteriores.
 - **Se borran solos** los que nadie abre en 365 días. Uno en el que no hay nada hecho no llega a guardarse.
+- **Si el volumen falta,** los jugadores leen que los pueblos no se pueden abrir ahora y que no se ha borrado nada. Su navegador no olvida ningún código por sí solo, así que basta con volver a montarlo.
+- **Si no cabe ninguno más,** o desde una dirección se han creado demasiados, esa sala juega igual, lee que su pueblo no se guarda y el registro lo dice con una línea `warning`.
 
 **Copia de seguridad.** Se puede hacer con el juego en marcha, porque cada archivo está siempre entero:
 

@@ -22,4 +22,7 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-pueblo-lo-que-queda-d
 - **El código es la llave, y por eso tiene 8 letras.** Con 4, como las salas, y 20 000 pueblos, uno de cada 50 intentos habría abierto uno. Con 8 hay 10^12, y los códigos equivocados tienen el mismo freno que los de las salas.
 - **Lo que no se entiende no se toca.** Un archivo dañado o de una versión más nueva no se abre, pero tampoco se escribe encima: quizá alguien pueda recuperarlo.
 - **Al leer se ajusta en lugar de rechazar.** `isVillage` sigue siendo estricta con lo que viaja por la red; `mendVillage` y `readSaved` acercan a los límites de ahora lo que escribió otra versión con otros números. Un nivel terminado no se pierde nunca.
+- **El navegador no olvida un código por sí solo.** La primera versión lo borraba cuando el servidor no encontraba el pueblo, y un volumen sin montar habría hecho perder para siempre los de todos los que entrasen ese día.
+- **Quien vuelve por el menú recupera su sitio con la clave que tuvo.** Si solo dijera el número, cualquiera con el código podría quedarse con las mejoras de otro mientras vuelve; y sin él, su sitio seguía reservado 45 s y entraba en uno vacío.
+- **Con el juego en dos pestañas, en solitario guarda la primera que llega.** La otra lo dice y no escribe encima.
 - **Si dos personas abren el mismo pueblo a la vez, van a la misma sala.** Con dos copias, la última en guardar borraría lo de la otra.

@@ -94,21 +94,6 @@ function tree(on: Growth, x: number, foot: number, r: number, tones: Tones, at: 
   on.disc(x - r * 0.15, y - r * 0.2, r * 0.78, tones[2], at[0], at[1] - at[0]);
   on.disc(x - r * 0.3, y - r * 0.4, r * 0.42, tones[3], at[0], at[1] - at[0]);
 }
-function pine(on: Growth, x: number, foot: number, high: number, at: Span): void {
-  for (const [k, w] of [
-    [0, 1],
-    [0.3, 0.75],
-    [0.6, 0.5],
-  ] as const)
-    for (let y = 0; y < high * 0.45; y++) {
-      const half = Math.round((y / (high * 0.45)) * w * high * 0.42);
-      for (let dx = -half - 1; dx <= half + 1; dx++) {
-        const tone = Math.abs(dx) > half ? INK : y < 2 ? RAMPS.snow[4] : dx < 0 ? RAMPS.pine[2] : RAMPS.pine[1];
-        on.dot(x + dx, Math.round(foot - high * (0.45 + k * 0.92) + y), tone, at[0] + k * (at[1] - at[0]));
-      }
-    }
-}
-
 /** What there is on each hill, to the left of whoever waits at its pass. */
 const SCENES: Readonly<Record<BiomeId, (on: Growth, x: number, at: Span) => void>> = {
   [Biome.Forest](on, x, at) {
@@ -131,8 +116,8 @@ const SCENES: Readonly<Record<BiomeId, (on: Growth, x: number, at: Span) => void
   [Biome.Ice](on, x, at) {
     peak(on, x - 9, GROUND - 3, 18, 9, RAMPS.ice, RAMPS.snow, at);
     peak(on, x - 19, GROUND - 2, 24, 10, RAMPS.ice, RAMPS.snow, at);
-    pine(on, x - 27, GROUND, 12, at);
-    pine(on, x - 5, GROUND, 11, at);
+    peak(on, x - 27, GROUND, 12, 4, RAMPS.pine, RAMPS.snow, at);
+    peak(on, x - 5, GROUND, 11, 4, RAMPS.pine, RAMPS.snow, at);
   },
 };
 

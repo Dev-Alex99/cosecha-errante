@@ -53,14 +53,6 @@
   transition: none;
 }
 #journey::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  border: 0 solid transparent;
-  border-width: calc(9 * var(--px)) calc(17 * var(--px));
-  border-image: var(--leaf) 9 17 fill / auto / 0 round;
-  image-rendering: pixelated;
-  transition: opacity 0.15s;
   inset: calc(-4 * var(--px)) calc(-14 * var(--px)) calc(-5 * var(--px));
   opacity: 0;
 }
@@ -74,10 +66,6 @@
 }
 #journey.veiled {
   opacity: 0.3;
-}
-#journey:empty,
-#pauseMap:empty {
-  display: none;
 }
 #pauseMap {
   margin-bottom: 0.8rem;

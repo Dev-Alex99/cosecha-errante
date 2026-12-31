@@ -11,9 +11,11 @@ export {
   eventsOf,
   reachOf,
   foodOf,
+  isGrown,
   nearestPlot,
   paceOf,
   unitsOf,
+  TALL,
   type Chore,
   type Farm,
 } from './systems/plots.ts';

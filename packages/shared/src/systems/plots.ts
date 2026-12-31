@@ -171,13 +171,29 @@ export function stepPlots(w: World): void {
     } else if (plot.stage === Stage.Ripe && plot.t >= def.ripe) {
       plot.stage = Stage.Restless;
       plot.t = 0;
-    } else if (plot.stage === Stage.Restless && plot.t >= def.restless) {
-      plot.stage = Stage.Empty;
-      plot.t = 0;
-      w.spawnEnemy(def.awakened, PLOTS[i].x, PLOTS[i].y, true);
-      w.emit(Ev.Awaken, PLOTS[i].x, PLOTS[i].y, plot.crop);
-    }
+    } else if (plot.stage === Stage.Restless && plot.t >= def.restless) wakeUp(w, i);
   }
+}
+
+function wakeUp(w: World, i: number): void {
+  const plot = w.plots[i],
+    { x, y } = PLOTS[i];
+  plot.stage = Stage.Empty;
+  plot.t = 0;
+  w.spawnEnemy(CROPS[plot.crop].awakened, x, y, true);
+  w.emit(Ev.Awaken, x, y, plot.crop);
+}
+
+/** The part of its growth from which a plant is seen as tall, and not as a sprout. */
+export const TALL = 0.45;
+/** Whether the heat of the lava would ripen it and wake it up. What is smaller only burns. */
+export const isGrown = ({ stage, crop, t }: Pick<Plot, 'stage' | 'crop' | 't'>): boolean =>
+  stage >= Stage.Ripe || (stage === Stage.Growing && t > CROPS[crop].grow * TALL);
+
+/** The lava gets to that plot. */
+export function scald(w: World, i: number): void {
+  if (isGrown(w.plots[i])) wakeUp(w, i);
+  else Object.assign(w.plots[i], { stage: Stage.Empty, t: 0 });
 }
 
 /** Parcela sobre la que actuaría la tecla de interactuar, o -1. El cliente la usa para dar pistas. */

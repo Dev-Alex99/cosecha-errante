@@ -85,7 +85,10 @@ describe('las escenas del Rescoldo', () => {
         if (tick === 3) use(w, tick, Crop.Chili);
         hurt(60)(w, tick);
       }).done,
-      ...play('rescoldo-lava', 40).done,
+      ...play('rescoldo-lava', 40, (w) => {
+        // With nothing planted it only has the heart to go for.
+        for (const plot of w.plots) plot.stage = Stage.Empty;
+      }).done,
       ...play('rescoldo-lava', 30, hurt(sec(9))).done,
       ...play('rescoldo-corazon', 40).done,
     ]);

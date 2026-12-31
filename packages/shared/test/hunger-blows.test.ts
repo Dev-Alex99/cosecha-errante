@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BEAST,
+  Boon,
   ENEMIES,
   EnemyKind,
   HUNGER,
@@ -222,6 +223,28 @@ describe('desde la nieve', () => {
       }
       expect([...next]).toEqual([1]);
     }
+  });
+
+  it('entre un golpe y el siguiente se queda escondida, aunque ya haya llegado', () => {
+    const { w, hunger } = facing('stalk', 3);
+    Object.assign(hunger, { dy: 0, x: 0, y: -20, cooldown: sec(1) });
+    w.dimmed = LANTERNS.map((_, i) => i);
+    stand(w, 260, 60);
+    wait(w, sec(1) - 2);
+    expect(hunger.state).toBe('stalk');
+    until(w, hunger, 'lurk', 1);
+  });
+
+  it('un farol apagado no frena a nadie', () => {
+    const goes = (dimmed: readonly number[]): number => {
+      const { w } = facing('walk');
+      w.boons = [Boon.LiveLanterns];
+      w.dimmed = dimmed;
+      const tick = w.spawnEnemy(EnemyKind.Tick, LANTERNS[2].x, LANTERNS[2].y)!;
+      wait(w, 10);
+      return hypot(tick.x - LANTERNS[2].x, tick.y - LANTERNS[2].y);
+    };
+    expect(goes([2])).toBeGreaterThan(goes([]));
   });
 
   it('un farol tarda un momento en descubrirla, así que nunca se la ve y se la pierde a la vez', () => {

@@ -216,6 +216,16 @@ describe('la escarcha', () => {
     expect([0, 1, 2, 6].map((i) => w.plots[i].frozen)).toEqual([false, false, false, true]);
   });
 
+  it('y no llega más lejos por mucho que haya delante', () => {
+    const { w } = facing('walk');
+    const far = PLOTS.slice(0, w.plots.length).findIndex(({ x, y }) => y === PLOTS[0].y && x - PLOTS[0].x > 160);
+    for (const i of [0, far]) w.plots[i].frozen = true;
+    stand(w, PLOTS[0].x - 30, PLOTS[0].y);
+    w.stock[Crop.Chili] = 1;
+    press(w, Btn.Use, Crop.Chili, PLOTS[far]);
+    expect([0, far].map((i) => w.plots[i].frozen)).toEqual([false, true]);
+  });
+
   it('las langostas dejan en paz lo helado', () => {
     const { w } = facing('walk');
     plant(w, 1, Stage.Ripe);

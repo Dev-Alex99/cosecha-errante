@@ -363,6 +363,12 @@ describe('lo que queda en el caparazón', () => {
     const s = { tick: 2, enemies } as unknown as FrameData['a'];
     expect(look({ a: s, b: s }).filter((clip) => clip === SWARM.dazzled.clip)).toHaveLength(1);
     expect(posed.at(-1)).toMatchObject({ x: x + LANTERN_REACH - 1 });
+    // One that the White Hunger has put out neither shines nor slows anybody down.
+    works.dimmed = [0];
+    const others = look({ a: s, b: s });
+    expect(others).not.toContain(SWARM.dazzled.clip);
+    expect(others).toHaveLength(LANTERNS.length - 1);
+    works.dimmed = [];
     // One that has just come is not seen until the screen gets there.
     const before = { tick: 0, enemies: new Map() } as unknown as FrameData['a'];
     expect(look({ a: before, b: s, t: 0.5 })).not.toContain(SWARM.dazzled.clip);

@@ -249,29 +249,34 @@ export function buildAssets(first: Pack): Assets {
   images.set('ring', ring);
   const tallest = [...images].toSorted((a, b) => b[1].height - a[1].height);
   // At the end, so that one more of them moves nothing of the rest.
+  const plain: typeof tallest = [];
   for (const [entity, one] of OUTLINES) {
     const { ground, color } = one;
-    tallest.push([`${entity} body`, plainBody(one, color)], [`${entity} crouch`, plainBody(crouched(one), color)]);
-    if (ground) tallest.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);
+    plain.push([`${entity} body`, plainBody(one, color)], [`${entity} crouch`, plainBody(crouched(one), color)]);
+    if (ground) plain.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);
   }
+  tallest.push(...plain.toSorted((a, b) => b[1].height - a[1].height));
 
-  // Empaquetado por estantes en un atlas de 512x512.
-  const [atlas, g] = canvas(512, 512);
+  // On shelves of 512 pixels. It is as tall as what is on them, and never less than it has always been.
+  const SIDE = 512;
   const frames = new Map<string, Rectangle>();
   let x = 1,
     y = 1,
     row = 0;
-  for (const [name, img] of tallest) {
-    if (x + img.width + 1 > 512) {
+  for (const [name, { width, height }] of tallest) {
+    if (x + width + 1 > SIDE) {
       x = 1;
       y += row + 1;
       row = 0;
     }
-    if (y + img.height > 512) throw new Error('El atlas se quedó pequeño');
-    g.drawImage(img, x, y);
-    frames.set(name, new Rectangle(x, y, img.width, img.height));
-    x += img.width + 1;
-    row = Math.max(row, img.height);
+    frames.set(name, new Rectangle(x, y, width, height));
+    x += width + 1;
+    row = Math.max(row, height);
+  }
+  const [atlas, g] = canvas(SIDE, Math.max(SIDE, y + row + 1));
+  for (const [name, img] of tallest) {
+    const { x: left, y: top } = frames.get(name) as Rectangle;
+    g.drawImage(img, left, top);
   }
   const { source } = texture(atlas);
   const textures = new Map([...frames].map(([n, frame]) => [n, new Texture({ source, frame })]));

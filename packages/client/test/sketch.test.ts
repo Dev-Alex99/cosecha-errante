@@ -104,6 +104,50 @@ describe('el pincel', () => {
   });
 });
 
+describe('lo que ya está pintado', () => {
+  const [a, b] = [dark, light];
+  /** Four by three, with something in the second row and in the third. */
+  const some = (): Sketch => new Sketch(4, 3).dot(1, 1, a).dot(2, 2, b);
+
+  it('se mira por su sitio, y fuera de la hoja no hay nada', () => {
+    const sketch = some();
+    expect([0, 5, 10, 12, -1].map((at) => sketch.colorAt(at))).toEqual([null, a, b, null, null]);
+  });
+
+  it('se recorre por filas, y nadie pasa por lo vacío', () => {
+    const seen: unknown[] = [];
+    some().each((color, x, y, at) => seen.push([color, x, y, at]));
+    expect(seen).toEqual([
+      [a, 1, 1, 5],
+      [b, 2, 2, 10],
+    ]);
+    new Sketch(4, 3).each(() => expect.unreachable());
+  });
+
+  it('cambia de uno en uno, y quien pide la lista entera la tiene siempre al día', () => {
+    const sketch = some();
+    expect(text(sketch)).toEqual(['....', '.0..', '..4.']);
+    sketch.set(0, b);
+    sketch.set(5, null);
+    sketch.set(12, a);
+    sketch.set(-1, a);
+    expect(text(sketch)).toEqual(['4...', '....', '..4.']);
+    sketch.dot(3, 0, a);
+    expect(text(sketch)).toEqual(['4..0', '....', '..4.']);
+    sketch.repaint((color) => (color === a ? null : color));
+    expect(text(sketch)).toEqual(['4...', '....', '..4.']);
+  });
+
+  it('lo que se añade lejos de lo que había se copia, se cambia y se rodea entero', () => {
+    const sketch = some();
+    sketch.set(3, a);
+    expect(text(new Sketch(4, 3).add(sketch))).toEqual(['...0', '.0..', '..4.']);
+    expect(text(new Sketch(4, 3).add(sketch, -1, 1))).toEqual(['....', '..0.', '0...']);
+    expect(text(some().contour())).toEqual(['.#..', '#0#.', '.#4#']);
+    expect(text(new Sketch(2, 2).contour())).toEqual(['..', '..']);
+  });
+});
+
 describe('las piezas de los clips', () => {
   it('una capa que solo tiene algún fotograma está vacía en los demás, y la que no tiene ninguno no está', () => {
     const dot = (): Sketch => new Sketch(2, 1).dot(0, 0, mid);

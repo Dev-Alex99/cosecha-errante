@@ -10,6 +10,7 @@ import {
   type Painted,
   type LayerName,
 } from '../../packages/client/src/art/drawing.ts';
+import { Sketch } from '../../packages/client/src/art/sketch.ts';
 
 /** Four bytes for each pixel: red, green, blue and alpha. */
 export interface Picture {
@@ -35,6 +36,13 @@ export const createPicture = (width: number, height: number): Picture => ({
   height,
   data: new Uint8Array(width * height * 4),
 });
+
+/**
+ * The same bytes, with one number for each pixel, to go through them four times faster. It is 0 where nothing has been
+ * painted, and the order of its bytes is that of the machine: it is only good to compare it with another one.
+ */
+export const wordsOf = ({ data, width, height }: Picture): Uint32Array =>
+  new Uint32Array(data.buffer, data.byteOffset, width * height);
 
 export function readColor(text: string): number[] {
   if (!/^#([\da-f]{6}|[\da-f]{8})$/i.test(text)) throw new Error(`"${text}" no es un color: usa #rrggbb o #rrggbbaa`);
@@ -96,18 +104,27 @@ function readSheet(file: string, frames: number, { width, height }: EntityDrawin
   });
 }
 
-function readPainted({ width, height, pixels }: Painted, { size }: EntityDrawing): Picture {
+function readPainted(painted: Painted, { size }: EntityDrawing): Picture {
+  const { width, height } = painted;
   if (width !== size.width || height !== size.height)
     throw new Error(`mide ${width}x${height} y debe medir ${size.width}x${size.height}`);
   const picture = createPicture(width, height);
-  const known = new Map<string, readonly number[]>();
-  for (let i = 0; i < pixels.length; i++) {
-    const color = pixels[i];
-    if (!color) continue;
-    let rgba = known.get(color);
-    if (!rgba) known.set(color, (rgba = readColor(color)));
-    picture.data.set(rgba, i * 4);
-  }
+  const words = wordsOf(picture),
+    known = new Map<string, number>();
+  const paint = (color: string, i: number): void => {
+    let word = known.get(color);
+    if (word === undefined) {
+      picture.data.set(readColor(color), i * 4);
+      known.set(color, (word = words[i]));
+    }
+    words[i] = word;
+  };
+  // A sketch knows where it has something.
+  if (painted instanceof Sketch) painted.each((color, _x, _y, i) => paint(color, i));
+  else
+    painted.pixels.forEach((color, i) => {
+      if (color) paint(color, i);
+    });
   return picture;
 }
 
@@ -129,11 +146,24 @@ function addOutline(layers: DrawnClip['layers'], color: string, { width, height 
   const ink = readColor(color);
   layers.body?.forEach((body, i) => {
     const painted = new Uint8Array(width * height);
-    for (const picture of [body, layers.team?.[i], layers.glow?.[i]])
-      if (picture) for (let at = 0; at < painted.length; at++) painted[at] |= picture.data[at * 4 + 3];
+    let from = painted.length,
+      to = -1;
+    for (const picture of [body, layers.team?.[i], layers.glow?.[i]]) {
+      if (!picture) continue;
+      const words = wordsOf(picture);
+      for (let at = 0; at < words.length; at++) {
+        if (words[at] === 0) continue;
+        painted[at] |= picture.data[at * 4 + 3];
+        if (at < from) from = at;
+        if (at > to) to = at;
+      }
+    }
+    // Only the rows where something is painted, and those that touch them.
+    const top = Math.max(0, Math.floor(from / width) - 1),
+      bottom = Math.min(height - 1, Math.floor(to / width) + 1);
     const solid = (x: number, y: number): boolean => painted[y * width + x] > 0;
     const contour: number[] = [];
-    for (let y = 0; y < height; y++)
+    for (let y = top; y <= bottom; y++)
       for (let x = 0; x < width; x++) {
         if (solid(x, y)) {
           if (x === 0 || y === 0 || x === width - 1 || y === height - 1)

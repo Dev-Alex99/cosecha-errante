@@ -209,13 +209,12 @@ export function ended(tailored: Tailored): Frames {
       glow.tube([at(0), at(far * 0.5), at(far * 0.9)], [0.6, wide * 0.55, 0.2], [flash]);
     });
     // She stands against it, and it eats her from the inside.
-    const { pixels } = pose.body,
-      reach = (6 + part * 44) * size;
-    glow.repaint((color, x, y) => (pixels[y * width + x] || pose.legs.pixels[y * width + x] ? null : color));
+    const reach = (6 + part * 44) * size;
+    glow.repaint((color, x, y) =>
+      pose.body.colorAt(y * width + x) || pose.legs.colorAt(y * width + x) ? null : color,
+    );
     for (const layer of [pose.legs, pose.body])
-      layer.pixels.forEach((color, at) => {
-        if (!color) return;
-        const [x, y] = [at % width, Math.floor(at / width)];
+      layer.each((_color, x, y) => {
         const heat = 1 - Math.hypot(x - cx, y - cy) / reach + (dice(x >> 1, y >> 1, 17) - 0.5) * 0.5;
         if (heat > 0.12) glow.dot(x, y, heat > 0.5 ? flash : heat > 0.28 ? STRAW[4] : ROSE[2]);
       });
@@ -245,9 +244,8 @@ export function ended(tailored: Tailored): Frames {
       tall = Y + 8 - top;
     const gone = (x: number, y: number): number => ((y - top) / tall) * 0.72 + (dice(x >> 1, y >> 1, 7) - 0.5) * 0.07;
     const leaving: Petal[] = [];
-    all.pixels.forEach((color, i) => {
-      const [x, y] = [i % width, Math.floor(i / width)];
-      if (color && dice(x, y, 11) < 0.026)
+    all.each((_color, x, y) => {
+      if (dice(x, y, 11) < 0.026)
         leaving.push({ x, y, from: gone(x, y), kind: (['white', 'pink', 'white', 'gold'] as const)[(x + y) % 4] });
     });
     all.repaint((color, x, y) => {

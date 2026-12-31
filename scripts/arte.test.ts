@@ -14,8 +14,9 @@ import {
 } from '../packages/client/src/art/drawing.ts';
 import { COLORS, INK, RAMPS, SHADOW } from '../packages/client/src/art/palette.ts';
 import { lengthen, type Written } from '../packages/client/src/art/sheet.ts';
-import { build, checkColors, draw, outdated, pack, save, outline } from './arte/pack.ts';
-import { readEntity, type DrawnClip, type Picture } from './arte/pictures.ts';
+import { share } from './arte/hands.ts';
+import { build, checkColors, draw, encode, outdated, pack, save, outline } from './arte/pack.ts';
+import { createPicture, readColor, readEntity, type DrawnClip, type Picture } from './arte/pictures.ts';
 import { stripOf } from './arte/strip.ts';
 import { showClip } from './ver/clip.ts';
 
@@ -410,6 +411,53 @@ describe('the strip of a clip', () => {
     expect(readFileSync(join(OUT, 'bug.go.png'))).toEqual(stripOf('bug.go', atlas).png);
     expect(() => showClip([], [atlas], OUT)).toThrow('clips: bug.go');
     expect(() => showClip(['bug.fly'], [atlas], OUT)).toThrow('clips: bug.go');
+  });
+});
+
+describe('the threads that draw and compress', () => {
+  /** A folder with those drawings, each one of a single pixel. */
+  function folderWith(drawings: Record<string, string>): string {
+    const folder = join(OUT, 'threads');
+    rmSync(folder, { recursive: true, force: true });
+    mkdirSync(folder);
+    for (const [name, source] of Object.entries(drawings)) writeFileSync(join(folder, `${name}.ts`), source);
+    return folder;
+  }
+  const dot = (more = '', before = ''): string =>
+    `${before}\nexport default { pack: 'start', size: { width: 1, height: 1 }, feet: { x: 0, y: 1 }, ` +
+    `palette: { r: '${INK}' }, clips: { go: { ticks: 1, body: 'r' } }, ${more} };`;
+
+  it('give the drawings in the order of their letters, whatever each one takes', async () => {
+    const slow = dot('', 'await new Promise((done) => setTimeout(done, 300));');
+    const folder = folderWith({ d: dot(), a: slow, c: dot('provisional: true'), b: dot() });
+    const { clips, provisional } = await draw(folder);
+    expect(clips.map(({ name }) => name)).toEqual(['a.go', 'b.go', 'c.go', 'd.go']);
+    expect([...provisional]).toEqual(['c']);
+    expect([...clips[0].layers.body![0].data]).toEqual([...readColor(INK)]);
+  });
+
+  it('say what is wrong with a drawing, and do not wait for one that takes its thread away', async () => {
+    await expect(draw(folderWith({ a: dot(), b: dot("clips: { go: { ticks: 1, body: 'z' } }") }))).rejects.toThrow(
+      'b.go: capa body',
+    );
+    await expect(draw(folderWith({ a: dot(), b: dot('', 'process.exit(3);') }))).rejects.toThrow('código 3');
+  });
+
+  it('ask for each job when there is somebody for it, and compress the same as without them', async () => {
+    const sheets = [3, 1, 2, 5, 4].map((side) => {
+      const sheet = createPicture(side, side);
+      sheet.data.fill(255);
+      return sheet;
+    });
+    const asked: number[] = [];
+    const all = await share(sheets.length, (i) => {
+      asked.push(i);
+      return { sheet: sheets[i] };
+    });
+    expect(asked).toEqual([0, 1, 2, 3, 4]);
+    expect(all.map((bytes) => Buffer.from(bytes).toString('hex'))).toEqual(
+      await Promise.all(sheets.map(async (sheet) => Buffer.from(await encode(sheet)).toString('hex'))),
+    );
   });
 });
 

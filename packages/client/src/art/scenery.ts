@@ -23,14 +23,10 @@ export function grain(on: Sketch, ramp: Ramp, fine: number, much = 0.3, salt = 0
 export function swayed(sketch: Sketch, by: number, foot: number, tall: number): Sketch {
   if (by === 0) return sketch;
   const out = blank();
-  for (let i = 0; i < sketch.pixels.length; i++) {
-    const color = sketch.pixels[i];
-    if (!color) continue;
-    const x = i % sketch.width,
-      y = Math.floor(i / sketch.width);
+  sketch.each((color, x, y) => {
     const to = x + Math.round(by * Math.max(0, (foot - y) / tall) ** 1.4);
-    if (to >= 0 && to < out.width) out.pixels[y * out.width + to] = color;
-  }
+    if (to >= 0 && to < out.width) out.set(y * out.width + to, color);
+  });
   return out;
 }
 

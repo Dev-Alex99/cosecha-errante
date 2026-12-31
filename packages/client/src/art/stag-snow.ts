@@ -86,15 +86,16 @@ export function dissolve(back: Pen, front: Pen, light: Pen, gone: number, turn: 
   for (let py = 0; py < height; py++)
     for (let px = 0; px < width; px++) {
       const i = py * width + px;
-      const color = front.on.pixels[i] ?? back.on.pixels[i];
+      const color = front.on.colorAt(i) ?? back.on.colorAt(i);
       if (!color) continue;
       const [x, y] = [(px - FEET.x) / K, (py - FEET.y) / K];
       // From its hooves, and from its rump, to its antlers.
       const e = clamp(-y / 128) * 0.72 + clamp((x + 50) / 110) * 0.28 + (noise(x + 90, y + 200, 9) - 0.5) * 0.16;
       if (e > gone) continue;
-      front.on.pixels[i] = back.on.pixels[i] = null;
+      front.on.set(i, null);
+      back.on.set(i, null);
       // Its eyes are the last to go, and the first to come back.
-      if (!EYES.includes(light.on.pixels[i])) light.on.pixels[i] = null;
+      if (!EYES.includes(light.on.colorAt(i))) light.on.set(i, null);
       if (dice(px, py, 90) > 0.07) continue;
       const away = (gone - e) * 60 + dice(px, py, 91) * 16;
       const a = (dice(px, py, 94) + turn) * Math.PI * 2;

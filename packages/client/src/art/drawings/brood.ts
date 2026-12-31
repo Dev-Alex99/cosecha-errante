@@ -65,9 +65,7 @@ function pod({ grown, lit = 0, flat = 0, bent = 0 }: Doing): Required<Pose> {
   body.ball(X + bent * 0.5, y, rx, ry, [PAPER[1]], { edge: INK }).add(shell);
   // The light goes along where it will break, more of it each time.
   if (lit > 0)
-    shell.pixels.forEach((color, i) => {
-      if (!color) return;
-      const [px, py] = [i % SIZE.width, Math.floor(i / SIZE.width)];
+    shell.each((_color, px, py) => {
       const gap = seam(px - X - bent * 0.5, (py - y) * 1.1, 8, 23);
       if (gap < lit * 1.7) glow.dot(px, py, gap < lit * 0.7 ? SIGNS.flash : ROSE[gap < lit * 1.2 ? 2 : 1]);
     });

@@ -384,7 +384,7 @@ function wreath(): Pose {
     const x = Math.round(20 + ((i * 0.618) % 1) * 84),
       deep = (i * 0.414) % 1;
     const y = Math.round(crest(x) - 4 + deep * (x < 80 ? 17 : 8));
-    if (!HEAD.pixels[y * HEAD.width + x]) continue;
+    if (!HEAD.colorAt(y * HEAD.width + x)) continue;
     const ramp = i % 5 === 3 ? STRAW : i % 7 === 2 ? LINEN : PINK;
     if (i % 3 === 0) {
       // A whole flower.

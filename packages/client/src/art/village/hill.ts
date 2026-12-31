@@ -167,13 +167,15 @@ function shell(): Sketch {
       within = Math.hypot(x / rx, y / ry);
     const turn = (Math.atan2(y / ry, x / rx) / (Math.PI * 2) + 0.5) * 26;
     const shaded = Math.hypot((x - 9) / (rx + rim), (y - lip - 9) / (ry + rim)) < 1 ? SHADOW : null;
-    sketch.pixels[i] =
+    sketch.set(
+      i,
       (within > 1 ? gate(x, y, out) : null) ??
-      (out > 1
-        ? (side(x, y, turn - Math.floor(turn)) ?? shaded)
-        : within > 1
-          ? plates(x, y, out, within, turn)
-          : ground(x, y, within, false));
+        (out > 1
+          ? (side(x, y, turn - Math.floor(turn)) ?? shaded)
+          : within > 1
+            ? plates(x, y, out, within, turn)
+            : ground(x, y, within, false)),
+    );
   });
   return sketch;
 }
@@ -190,7 +192,7 @@ function elder(): Sketch {
     const [x, y] = [i % last.width, Math.floor(i / last.width)];
     const at = hide.indexOf(color),
       bone = horn.indexOf(color);
-    head.pixels[i] = bone >= 0 ? ROCK[clamp(bone - 2, 0, 3)] : at < 0 ? color : stone(at, x, y);
+    head.set(i, bone >= 0 ? ROCK[clamp(bone - 2, 0, 3)] : at < 0 ? color : stone(at, x, y));
   });
   return head;
 }
@@ -212,11 +214,10 @@ function boulder(): Sketch {
       light = (r * 0.3 + g * 0.59 + b * 0.11) / 190;
     const moss = noise(x + 60, y + 60, 14) * 0.7 + noise(x, y, 4) * 0.3 - y / 260;
     const isEdge = `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}` === INK;
-    foot.pixels[i] = isEdge
-      ? INK
-      : moss > 0.42
-        ? pick(SPRING, clamp(light * 0.9, 0.1, 0.79))
-        : pick(ROCK, clamp(light, 0, 0.9));
+    foot.set(
+      i,
+      isEdge ? INK : moss > 0.42 ? pick(SPRING, clamp(light * 0.9, 0.1, 0.79)) : pick(ROCK, clamp(light, 0, 0.9)),
+    );
   });
   return foot;
 }
@@ -228,7 +229,7 @@ export function greens(): Sketch {
     const x = (i % sketch.width) - FEET.x,
       y = Math.floor(i / sketch.width) - FEET.y,
       within = Math.hypot(x / BACK.rx, y / BACK.ry);
-    if (within < 0.93 + (noise(x + 640, y + 284, 14) - 0.5) * 0.16) sketch.pixels[i] = ground(x, y, within, true);
+    if (within < 0.93 + (noise(x + 640, y + 284, 14) - 0.5) * 0.16) sketch.set(i, ground(x, y, within, true));
   });
   return sketch;
 }

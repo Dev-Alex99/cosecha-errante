@@ -29,37 +29,96 @@ const DARKEST = -0.35,
 const lit = (nx: number, ny: number): number =>
   nx * LIGHT[0] + ny * LIGHT[1] + Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * LIGHT[2];
 
-const EMPTY = new Map<number, readonly null[]>();
-/** A copy costs a tenth of making the list, and a drawing makes thousands of sketches. */
-function nothing(size: number): (Color | null)[] {
-  let empty = EMPTY.get(size);
-  if (!empty) EMPTY.set(size, (empty = Array.from({ length: size }, () => null)));
-  return empty.slice();
+/** The colours used until now. Each one is kept in the sketches as its place here, and nothing painted is 0. */
+const COLORS: (Color | null)[] = [null];
+const PLACES = new Map<Color | null, number>([[null, 0]]);
+function placeOf(color: Color | null): number {
+  let place = PLACES.get(color);
+  if (place === undefined) PLACES.set(color, (place = COLORS.push(color) - 1));
+  return place;
+}
+
+/**
+ * Which pixels the shape that is being painted has: those with the number of now. A list made again for each shape was a
+ * tenth of the time that packing takes.
+ */
+let marks = new Uint32Array(0),
+  now = 0;
+function markAll(places: readonly number[], size: number): void {
+  if (marks.length < size) marks = new Uint32Array(size);
+  now++;
+  for (const at of places) marks[at] = now;
 }
 
 /** One layer of a frame. Each pixel has a colour or nothing, and shapes are painted one over the other. */
 export class Sketch {
   readonly width: number;
   readonly height: number;
-  readonly pixels: (Color | null)[];
+  /** By their place in COLORS: a list of colours took four times the memory, and there are thousands of sketches. */
+  private readonly own: Uint16Array;
+  private list: readonly (Color | null)[] | null = null;
+  /** Out of these columns and rows nothing has been painted. A drawing is mostly empty: a tenth of it is gone through. */
+  private left = Infinity;
+  private top = Infinity;
+  private right = -1;
+  private bottom = -1;
 
   constructor(width: number, height: number) {
     this.width = width;
     this.height = height;
-    this.pixels = nothing(width * height);
+    this.own = new Uint16Array(width * height);
+  }
+
+  /** All of them, by rows. It is a list made for whoever asks: to look at some while painting, `colorAt`. */
+  get pixels(): readonly (Color | null)[] {
+    return (this.list ??= Array.from(this.own, (place) => COLORS[place]));
+  }
+
+  /** The colour of a pixel, by its place, or null if there is nothing or it is out of the sheet. */
+  colorAt(at: number): Color | null {
+    return COLORS[this.own[at]] ?? null;
   }
 
   private at(x: number, y: number): Color | null {
-    return x < 0 || y < 0 || x >= this.width || y >= this.height ? null : this.pixels[y * this.width + x];
+    return x < 0 || y < 0 || x >= this.width || y >= this.height ? null : this.colorAt(y * this.width + x);
+  }
+
+  /** One pixel, by its place, whatever there was. Nothing happens out of the sheet. */
+  set(at: number, color: Color | null): void {
+    if (at < 0 || at >= this.own.length) return;
+    this.list = null;
+    this.own[at] = placeOf(color);
+    if (color) this.reach(at);
+  }
+
+  private reach(at: number): void {
+    const x = at % this.width,
+      y = (at - x) / this.width;
+    if (x < this.left) this.left = x;
+    if (x > this.right) this.right = x;
+    if (y < this.top) this.top = y;
+    if (y > this.bottom) this.bottom = y;
+  }
+
+  /** Goes through what is painted, by rows. */
+  each(look: (color: Color, x: number, y: number, at: number) => void): void {
+    const { own, width, left, right, top, bottom } = this;
+    for (let y = top; y <= bottom; y++)
+      for (let x = left; x <= right; x++) {
+        const color = COLORS[own[y * width + x]];
+        if (color) look(color, x, y, y * width + x);
+      }
   }
 
   /** Around those pixels, what is already painted becomes a line of that colour. */
-  private part(shape: ReadonlySet<number> | ReadonlyMap<number, Color>, edge: Color): void {
-    const { width, pixels } = this;
+  private part(places: readonly number[], edge: Color): void {
+    const { width, own } = this;
+    markAll(places, own.length);
+    const line = placeOf(edge);
     const mark = (near: number): void => {
-      if (pixels[near] && !shape.has(near)) pixels[near] = edge;
+      if (own[near] && marks[near] !== now) own[near] = line;
     };
-    for (const at of shape.keys()) {
+    for (const at of places) {
       const x = at % width;
       if (x > 0) mark(at - 1);
       if (x < width - 1) mark(at + 1);
@@ -75,17 +134,17 @@ export class Sketch {
     ramp: Ramp,
     { edge, bias = 0 }: Stroke,
   ): this {
-    const shape = new Map<number, Color>();
+    const places: number[] = [],
+      colors: Color[] = [];
     for (let y = Math.max(0, Math.floor(top)); y < Math.min(this.height, Math.ceil(bottom)); y++)
       for (let x = Math.max(0, Math.floor(left)); x < Math.min(this.width, Math.ceil(right)); x++) {
         const l = light(x + 0.5, y + 0.5);
         if (l === null) continue;
         const step = Math.floor(((l + bias - DARKEST) / RANGE) * ramp.length);
-        shape.set(y * this.width + x, ramp[Math.max(0, Math.min(ramp.length - 1, step))]);
+        places.push(y * this.width + x);
+        colors.push(ramp[Math.max(0, Math.min(ramp.length - 1, step))]);
       }
-    if (edge) this.part(shape, edge);
-    for (const [at, color] of shape) this.pixels[at] = color;
-    return this;
+    return this.lay({ places, colors }, edge);
   }
 
   /** A round volume. With a ramp of one colour it is flat. */
@@ -187,46 +246,45 @@ export class Sketch {
   /** What another one of the same size has, moved. */
   add(other: Sketch, dx = 0, dy = 0, { edge }: Pick<Stroke, 'edge'> = {}): this {
     const { width, height } = this;
-    /** Where it goes and what goes there. A drawing is mostly empty: only what is painted is gone through. */
+    /** Where it goes and what goes there. */
     const places: number[] = [],
       colors: Color[] = [];
-    for (let i = 0; i < other.pixels.length; i++) {
-      const color = other.pixels[i];
-      if (!color) continue;
-      const x = (i % other.width) + dx,
-        y = Math.floor(i / other.width) + dy;
-      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+    other.each((color, fromX, fromY) => {
+      const x = fromX + dx,
+        y = fromY + dy;
+      if (x < 0 || y < 0 || x >= width || y >= height) return;
       places.push(y * width + x);
       colors.push(color);
-    }
+    });
     return this.lay({ places, colors }, edge);
   }
 
   /** Those pixels, with a line of that colour around them where something was painted. */
   lay({ places, colors }: Paint, edge?: Color): this {
-    if (edge) this.part(new Set(places), edge);
-    for (let i = 0; i < places.length; i++) this.pixels[places[i]] = colors[i];
+    this.list = null;
+    if (edge) this.part(places, edge);
+    for (let i = 0; i < places.length; i++) {
+      this.own[places[i]] = placeOf(colors[i]);
+      this.reach(places[i]);
+    }
     return this;
   }
 
   /** Changes what is already painted, pixel by pixel: grains, a stain, a bite. With null, there is nothing left there. */
   repaint(change: (color: Color, x: number, y: number) => Color | null): this {
-    this.pixels.forEach((color, i) => {
-      if (color) this.pixels[i] = change(color, i % this.width, Math.floor(i / this.width));
-    });
+    this.each((color, x, y, at) => this.set(at, change(color, x, y)));
     return this;
   }
 
   /** A line of one pixel around it all. For what does not take the contour of its entity. */
   contour(color: Color = INK): this {
-    const around = this.pixels.map((own, i) => {
-      const x = i % this.width,
-        y = Math.floor(i / this.width);
-      return !own && Boolean(this.at(x - 1, y) ?? this.at(x + 1, y) ?? this.at(x, y - 1) ?? this.at(x, y + 1));
-    });
-    around.forEach((yes, i) => {
-      if (yes) this.pixels[i] = color;
-    });
+    const { width, height } = this;
+    const around: number[] = [];
+    for (let y = Math.max(0, this.top - 1); y <= Math.min(height - 1, this.bottom + 1); y++)
+      for (let x = Math.max(0, this.left - 1); x <= Math.min(width - 1, this.right + 1); x++)
+        if (!this.at(x, y) && (this.at(x - 1, y) ?? this.at(x + 1, y) ?? this.at(x, y - 1) ?? this.at(x, y + 1)))
+          around.push(y * width + x);
+    for (const at of around) this.set(at, color);
     return this;
   }
 }

@@ -114,12 +114,12 @@ export function freed(stage: Stage, how: Freed = {}): Required<Halves> {
   const before = under.on.pixels.slice();
   legs(under, 'near', hip, how);
   // What shines is not seen where her legs pass in front of it.
-  inside.on.repaint((color, x, y) => (under.on.pixels[y * width + x] === before[y * width + x] ? color : null));
+  inside.on.repaint((color, x, y) => (under.on.colorAt(y * width + x) === before[y * width + x] ? color : null));
   bust(body, light, [hip[0] + 2, hip[1] - 5], how);
   if (left > 0) shell(body, false, left);
   under.on.contour();
   const glow = blank().add(inside.on);
-  glow.repaint((color, x, y) => (body.on.pixels[y * width + x] ? null : color)).add(light.on);
+  glow.repaint((color, x, y) => (body.on.colorAt(y * width + x) ? null : color)).add(light.on);
   const at = (sketch: Sketch): Sketch => (shift === 0 ? sketch : blank().add(sketch, shift, 0));
   return {
     ground: at(shadow(blank(), feet.x, feet.y - 1, 44 * k, 11 * k)),

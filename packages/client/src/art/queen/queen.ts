@@ -67,7 +67,7 @@ export function tailor(stage: Stage, broken = false) {
     bust(body, light, [Math.round(wx * k) / k, Math.round(wy * k) / k], { broken, ...how });
     const glow = blank().add(inside.on);
     // What she carries in front of the mouths covers them.
-    glow.repaint((color, x, y) => (body.on.pixels[y * width + x] ? null : color)).add(light.on);
+    glow.repaint((color, x, y) => (body.on.colorAt(y * width + x) ? null : color)).add(light.on);
     const wide = 50 + flat * 6 + full * 3 - Math.min(14, over * 0.3);
     return {
       ground: moved(shadow(blank(), X, Y - 1, wide * k, 13 * k), shift, 0),

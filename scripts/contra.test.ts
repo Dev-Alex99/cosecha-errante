@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, wri
 import { join, resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import type { Browser } from 'puppeteer-core';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { build, draw } from './arte/pack.ts';
 import { createPicture, type DrawnClip } from './arte/pictures.ts';
 import { ROOT, unpackGame } from './repetir/versions.ts';
@@ -87,11 +87,11 @@ function dirty(from: number, to: number): void {
   requestAnimationFrame(loop);
 }
 
-/** Leaves the same drawings somewhere else in each atlas: they share it with others that nobody uses. */
-async function moveDrawings(dist: string): Promise<void> {
+const ALL_PACKS = [...PACKS, ...BIOME_PACKS];
+/** The same drawings somewhere else in each atlas: they share it with others that nobody uses. */
+async function moveDrawings(): Promise<ReadonlyMap<string, Uint8Array>> {
   const { clips } = await draw();
-  const packs = [...PACKS, ...BIOME_PACKS];
-  const extra = packs.map((pack): DrawnClip => {
+  const extra = ALL_PACKS.map((pack): DrawnClip => {
     const body = [31, 47, 23, 60, 17, 38, 12].map((height, i) => {
       const picture = createPicture(((height * 7) % 40) + 5, height);
       picture.data.fill(255 - i);
@@ -100,9 +100,12 @@ async function moveDrawings(dist: string): Promise<void> {
     const how = { ticks: body.map(() => 1), loop: true, stays: false, impact: null, feet: { x: 0, y: 0 } };
     return { name: `${pack}er.extra`, pack, ...how, layers: { body } };
   });
-  const { files } = await build([...clips, ...extra]);
+  return (await build([...clips, ...extra])).files;
+}
+
+function useDrawings(dist: string, files: ReadonlyMap<string, Uint8Array>): void {
   const assets = join(dist, 'assets');
-  for (const pack of packs)
+  for (const pack of ALL_PACKS)
     for (const type of ['webp', 'json']) {
       const own = readdirSync(assets).filter((file) => file.startsWith(`${pack}-`) && file.includes(`.${type}`));
       const [first] = own.toSorted((a, b) => a.length - b.length);
@@ -115,12 +118,18 @@ async function moveDrawings(dist: string): Promise<void> {
 interface Change {
   argv?: string[];
   /** Something more that is different, in the files of the first version. */
-  prepare?: (dist: string) => Promise<void>;
+  prepare?: (dist: string) => void;
   /** Before they play for the second time. */
   again?: (index: string) => void;
 }
 
 describe('two versions in a browser', { timeout: 60_000 }, () => {
+  let moved: ReadonlyMap<string, Uint8Array>;
+  // Nothing else goes on while every drawing is packed again: before the rest, it does not take their time.
+  beforeAll(async () => {
+    moved = await moveDrawings();
+  }, 60_000);
+
   /** Plays the same client twice, one of them with something more in its page. */
   async function play(name: string, more: string, how: Change = {}): Promise<Report> {
     const { argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'], prepare, again } = how;
@@ -130,7 +139,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     const index = join(base, 'index.html');
     writeFileSync(index, readFileSync(index, 'utf8').replace('</head>', `${more}</head>`));
     for (const extension of ['.br', '.gz']) rmSync(index + extension, { force: true });
-    await prepare?.(base);
+    prepare?.(base);
     const contest = parseContest([...argv, '--contra', 'HEAD'])!;
     let windows = 0;
     const open = async () => {
@@ -219,7 +228,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     // graphics card they are looked up too roughly for any margin, but there it is seen if something is not `crisp`.
     const size = process.env.CI ? '640x360' : '1000x560';
     const argv = ['enemigos', '--tam', size, '--pasos', 'disparar:100 captura'];
-    const { ok, text } = await play('moved', '', { argv, prepare: moveDrawings });
+    const { ok, text } = await play('moved', '', { argv, prepare: (base) => useDrawings(base, moved) });
     expect(text).toContain('IGUAL en 1 escenario');
     expect(ok).toBe(true);
   });

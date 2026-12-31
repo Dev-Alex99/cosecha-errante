@@ -26,6 +26,10 @@ const isGameCommandName = (t: unknown): t is GameCommand['t'] =>
 
 export const isGameCommand = (m: ClientMessage): m is GameCommand => isGameCommandName(m.t);
 
+/** What is asked of a game that is already open, or null. Whoever plays alone only needs this. */
+export const readGameCommand = (raw: Record<string, unknown>): GameCommand | null =>
+  isGameCommandName(raw.t) ? GAME_COMMANDS[raw.t](raw) : null;
+
 /**
  * Text comes from anyone: returns null unless it is a well-formed command, with only the fields the command has.
  * The commands that open a session check the version before anything else, because the rest may have changed with it.
@@ -41,7 +45,7 @@ export function parseCommand(text: string): ClientMessage | 'outdated' | null {
   const fields = raw as Record<string, unknown>;
   const { t, v, name, code, token, seat } = fields;
   if ((t === 'create' || t === 'join' || t === 'resume') && v !== PROTOCOL_VERSION) return 'outdated';
-  if (isGameCommandName(t)) return GAME_COMMANDS[t](fields);
+  if (isGameCommandName(t)) return readGameCommand(fields);
   switch (t) {
     case 'create':
       return typeof name === 'string' ? { t, name } : null;

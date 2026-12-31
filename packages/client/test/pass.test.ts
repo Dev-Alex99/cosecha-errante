@@ -1,4 +1,4 @@
-import { Texture, TextureSource } from 'pixi.js';
+import { Sprite, Texture, TextureSource } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ARENA_RX,
@@ -15,6 +15,8 @@ import {
   type GameEvent,
   type Snapshot,
 } from '@ce/shared';
+import type { ClipArt } from '../src/art/atlas.ts';
+import { timelineOf } from '../src/art/timeline.ts';
 import { changesBetween, type Change } from '../src/changes.ts';
 import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
 import { PASS_NEWS, assaultText, climbers, pass, passedBetween, skyOf } from '../src/entities/pass.ts';
@@ -172,6 +174,32 @@ describe('el amanecer con el que se gana', () => {
     const near = CRAGS.map(([x]) => x).filter((x) => Math.abs(x) < ARENA_RX + 120);
     expect(near.length).toBeGreaterThan(0);
     expect(stones).toEqual(near);
+  });
+
+  it('las rocas esperan a sus dibujos, que pueden no llegar, y aparecen solas cuando llegan', () => {
+    const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
+    const missing: ClipArt = { timeline: timelineOf({ ticks: [0], loop: false, impact: null }), layers: {}, height: 0 };
+    let here = false;
+    const scene = {
+      assets: { sprite: () => Texture.EMPTY, clip: (name: string) => (here ? clips.get(name)! : missing) },
+      lights: { add() {} },
+      layers: new Layers(),
+      fx: { puff() {} },
+      time: 0,
+    } as unknown as Scene;
+    const { land } = scene.layers;
+    const place = new Pass(scene, land, false);
+    const now = see({ ...at(1, Leg.LastNight), night: true });
+    /** As many as their pictures are seen: the others have none. */
+    const rocks = (): number => {
+      place.draw(0.1, now, 0);
+      const seen = land.children.filter((s): s is Sprite => s instanceof Sprite && s.visible);
+      for (const { texture } of seen) expect(texture).not.toBe(Texture.EMPTY);
+      return seen.length;
+    };
+    expect([rocks(), rocks()]).toEqual([0, 0]);
+    here = true;
+    expect(rocks()).toBeGreaterThan(5);
   });
 
   it.each([false, true])('el sol sale y se va, y los de la puerta se quedan (menos movimiento: %s)', (calm) => {

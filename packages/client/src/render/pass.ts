@@ -6,7 +6,7 @@ import { DUST } from '../entities/pass.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
-import { addSprite, crisp, type Scene } from './layers.ts';
+import { addSprite, crisp, show, type Scene } from './layers.ts';
 import { lerp } from './moment.ts';
 
 /** Further than this from the middle, a rock is not on any screen. */
@@ -24,6 +24,7 @@ export class Pass {
   /** Seconds since the sun started to come up. 0 if it has not. */
   private risen = 0;
   private petal = 0;
+  /** Its drawings may come when the beast is already there, or never: then there are no rocks. */
   private dressed = false;
   /** Where the journey was in the last frame. */
   private leg: Leg | null = null;
@@ -49,14 +50,10 @@ export class Pass {
 
   /** Those that are lower cover those that are higher, which is the order of the layer: each one is given its rock once. */
   private dress(): void {
-    const { assets } = this.scene;
-    const kinds = assets.clip(PASS_CLIPS.crag).layers.body!;
-    this.rocks.forEach(({ sprite }, i) => {
-      const { texture, ax, ay } = kinds[CRAGS[i][2] % kinds.length]!;
-      sprite.texture = texture;
-      sprite.anchor.set(ax, ay);
-    });
-    this.dressed = kinds.length > 1;
+    const kinds = this.scene.assets.clip(PASS_CLIPS.crag).layers.body;
+    if (!kinds) return;
+    this.rocks.forEach(({ sprite }, i) => show(sprite, kinds[CRAGS[i][2] % kinds.length]));
+    this.dressed = true;
   }
 
   /** `ahead`: how far the land still has to go until the beast is there. Less than 0 once it has left it behind. */
@@ -67,7 +64,7 @@ export class Pass {
     if (near && !this.dressed) this.dress();
     for (const { sprite, x } of this.rocks) {
       sprite.x = x + ahead;
-      sprite.visible = near && Math.abs(sprite.x) < SEEN;
+      sprite.visible = near && this.dressed && Math.abs(sprite.x) < SEEN;
     }
     if (this.leg === Leg.Pass && now?.leg === Leg.LastNight) this.rumble();
     this.leg = now?.leg ?? null;

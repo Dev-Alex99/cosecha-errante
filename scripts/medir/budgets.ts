@@ -71,7 +71,12 @@ export const BUDGETS = {
   'part:play': { label: 'código de la partida', unit: 'kB', max: 40, ci: 40 },
   /** Only whoever plays alone waits for it. */
   'part:solo': { label: 'código del modo solo', unit: 'kB', max: 8, ci: 8 },
-  'part:sound': { label: 'código del sonido', unit: 'kB', max: 14, ci: 14 },
+  /**
+   * It comes once the menu is there, and nobody waits for it. It was 14, and on 2026-12-31 it got there with the journey in
+   * stretches (#160). What is only heard at the pass would not fit in that part either: with 16 there is room for the
+   * other biomes, their bosses and the village.
+   */
+  'part:sound': { label: 'código del sonido', unit: 'kB', max: 16, ci: 16 },
   'part:letters': { label: 'código de las letras y las flores', unit: 'kB', max: 3, ci: 3 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },

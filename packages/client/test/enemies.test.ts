@@ -1,9 +1,9 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOMB, EnemyKind, QUEEN, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
+import { BOMB, ENEMIES, EnemyKind, QUEEN, Shot, type EnemyView, type PlayerView, type Snapshot } from '@ce/shared';
 import type { Assets, ClipArt, Frame } from '../src/art/atlas.ts';
 import { lengthen } from '../src/art/sheet.ts';
-import { timelineOf } from '../src/art/timeline.ts';
+import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { createStance, fromBlow, play, stride, ticksInto, toBlow } from '../src/render/clips.ts';
 import { Actors } from '../src/render/actors.ts';
@@ -181,6 +181,14 @@ describe('un enemigo', () => {
         [0, 10],
       ])
         expect(alpha(x, y, 1)).toBe(1);
+    });
+
+    it('cada cosa que hace se ve entera en el tiempo que dura', () => {
+      const { states } = ENEMIES[EnemyKind.NestQueen];
+      const { clips } = ENEMY_CARDS[EnemyKind.NestQueen];
+      const long = (name: string): number => lengthOf(packedArt.get(name)!.timeline);
+      for (const state of ['climb', 'dive', 'eat', 'swallow', 'reel'] as const)
+        expect([state, long(clips[state].clip)]).toEqual([state, states[state].ticks]);
     });
 
     it('un golpe la tiñe entera, también el vestido', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUILDINGS,
   Building,
   RUINS,
   STOP,
@@ -399,6 +400,18 @@ describe('escenarios', () => {
       expect(w.village.works[Building.Granary]?.level).toBe(1);
     },
   );
+
+  it('en obra solo falta la cosecha del primer nivel, y en pueblo-en-pie ya no falta nada y es tarde', () => {
+    const works = buildWorld(SCENARIOS.obra);
+    expect(works.village).toEqual({
+      ...RUINS,
+      relics: [Biome.Forest],
+      works: { [Building.Granary]: { level: 0, given: [], relic: true } },
+    });
+    const stands = buildWorld(SCENARIOS['pueblo-en-pie']);
+    expect(stands.village.works[Building.Granary]?.level).toBe(BUILDINGS[Building.Granary].levels.length);
+    expect([stands.leg, stands.players.size, stands.clock > DAY_TICKS / 2]).toEqual([Leg.Village, 4, true]);
+  });
 
   it('en anochecer cae la noche a los quince ticks, con enemigos ya en el prado', () => {
     const w = buildWorld(SCENARIOS.anochecer);

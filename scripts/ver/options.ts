@@ -134,6 +134,9 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'pueblo-lejos': 'captura mover:d:4000 captura mover:d:2500 captura',
   'pueblo-4': 'captura rafaga:12:300:todo captura',
   granero: 'captura interactuar rafaga:16:60 captura',
+  // One thing after another, while the neighbours hammer. Then the walls that are already there.
+  obra: 'captura interactuar rafaga:16:80 interactuar esperar:500 interactuar esperar:500 usar:2 interactuar rafaga:16:120 captura',
+  'pueblo-en-pie': 'captura rafaga:12:300:todo captura',
   partida: 'captura esperar:3500 rafaga:24:200:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
   'boca-4': 'mover:d:700 esperar:500 captura',

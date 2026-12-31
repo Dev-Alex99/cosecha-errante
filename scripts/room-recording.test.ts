@@ -76,18 +76,22 @@ it('a room where people go silent, lose the network, leave and come back replays
   const back = newClient();
   say(back, { t: 'resume', code, token: a.token });
   a = back;
-  // One leaves, and a stranger takes that body.
+  // One leaves, a stranger comes in, and the first one goes back to that body.
   say(b, { t: 'leave' });
   play(1000, a);
   const stranger = newClient();
   say(stranger, { t: 'join', name: 'c', code });
   play(2000, a, stranger);
   see();
-  expect([...states]).toEqual(['01', '0-', '--', '-1']);
+  const again = newClient();
+  say(again, { t: 'join', name: 'b', code, token });
+  play(2000, a, stranger, again);
+  see();
+  expect([...states]).toEqual(['01', '0-', '--', '-1', '02', '021']);
 
   const game = new Replay(host.recording!);
-  const again = new StateHash();
-  while (game.next()) again.add(game.world);
+  const replayed = new StateHash();
+  while (game.next()) replayed.add(game.world);
   expect(game.world.tick).toBe(world.tick);
-  expect(again.toString()).toBe(live.toString());
+  expect(replayed.toString()).toBe(live.toString());
 });

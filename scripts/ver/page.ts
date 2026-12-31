@@ -10,6 +10,11 @@ export interface Drawable {
   children: Drawable[];
 }
 
+/** How long it waits before it asks again for a file. */
+interface Rests {
+  rests: readonly number[];
+}
+
 /** What main.ts exposes in every build except the production one. */
 interface Hook {
   view: {
@@ -26,11 +31,11 @@ interface Hook {
     scenery: { crosses: boolean };
     layers: { air?: { visible: boolean } };
     /** As `layers.air`. */
-    later?: { load(): Promise<unknown> };
+    later?: Rests & { load(): Promise<unknown> };
     /** As `later`. */
     countries?: {
       get(biome: number): unknown;
-
+      later: Rests;
       breathe: () => Promise<void>;
       want(biome: number): void;
       load(): Promise<void>;

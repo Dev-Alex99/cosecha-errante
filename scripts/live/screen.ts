@@ -1,4 +1,3 @@
-import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { storeText } from '../../packages/client/src/alerts.ts';
@@ -154,6 +153,23 @@ const readPart = (id: string) => {
   };
 };
 
+/** The camera gets there little by little, in frames: a busy machine draws few of them in a given time. */
+const settled = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    const { view } = window.__ce!;
+    const frame = () => new Promise(requestAnimationFrame);
+    // The first one that knows the new size.
+    await frame();
+    await frame();
+    // It moves in whole pixels: near the end some frames go by without any.
+    for (let still = 0, before = { x: NaN, y: NaN }; still < 10;) {
+      await frame();
+      const now = view.screenToWorld(0, 0);
+      still = now.x === before.x && now.y === before.y ? still + 1 : 0;
+      before = now;
+    }
+  });
+
 describe.concurrent('the screen', { timeout: 60_000 }, () => {
   it('all of the menu can be reached in any window', async ({ expect, live }) => {
     const { page } = live;
@@ -271,8 +287,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
           // The drawing of the heart: some 40 units wide and 45 tall, with its roots.
           return a.x < 20 && b.x > -20 && a.y < 15 && b.y > -30;
         });
-      // The camera gets there little by little.
-      await sleep(600);
+      await settled(page);
       if (await over()) covered.push(`${width}x${height}`);
     }
     expect(covered).toEqual([]);

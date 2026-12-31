@@ -1,0 +1,101 @@
+name: romper
+
+# `pnpm romper` for a whole branch, by hand: `gh workflow run romper.yml -f rama=<branch>`. For what changes `shared`, before
+# breaking anything it takes longer than a turn lasts on a machine that several people share. Nothing waits for it.
+on:
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: Rama cuyas líneas añadidas se rompen
+        required: true
+        type: string
+      lineas:
+        description: 'Otras líneas en su lugar, separadas por espacios: archivo[:línea[-línea]]'
+        type: string
+      tope:
+        description: Segundos en cada máquina, hasta 3600
+        default: '1500'
+        type: string
+
+permissions:
+  contents: read
+
+# One at a time: the rest of the machines are for the pull requests.
+concurrency:
+  group: romper
+
+jobs:
+  part:
+    name: parte ${{ matrix.part }} de 4
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.rama }}
+          # It looks for what the branch adds to main.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # What somebody writes in a field is never part of the command.
+      - env:
+          LINES: ${{ inputs.lineas }}
+          CAP: ${{ inputs.tope }}
+        run: |
+          read -ra lines <<< "$LINES"
+          pnpm romper --parte ${{ matrix.part }}/4 --tope "$CAP" -- "${lines[@]}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parte-${{ matrix.part }}
+          path: .verify/romper.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # A single list, also when one of the machines failed.
+  report:
+    name: informe
+    needs: part
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.rama }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          path: partes
+      - run: |
+          shopt -s nullglob
+          parts=(partes/*/romper.json)
+          {
+            echo "Han llegado los informes de ${#parts[@]} de las 4 partes."
+            if [ ${#parts[@]} -gt 0 ]; then
+              echo '```'
+              pnpm --silent romper --juntar "${parts[@]}"
+              echo '```'
+            fi
+          } | tee supervivientes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: romper
+          path: |
+            supervivientes.md
+            .verify/romper.json
+          include-hidden-files: true

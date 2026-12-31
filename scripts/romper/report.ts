@@ -24,7 +24,7 @@ function places(title: string, results: Result[]): string[] {
   return ['', title, ...rows];
 }
 
-export function describe({ results, untried, kept, browsed, seconds }: Report, seed: number): string {
+export function describe({ results, untried, kept, browsed, seconds }: Report, seed: number | null): string {
   if (results.length + untried.length === 0)
     return 'ok nada que romper: ni sentencias ni condiciones añadidas en packages/*/src';
   const of = <K extends Verdict['is']>(is: K): Result[] => results.filter(({ verdict }) => verdict.is === is);
@@ -41,7 +41,7 @@ export function describe({ results, untried, kept, browsed, seconds }: Report, s
     ...list('SE CUELGAN: compruébalo a mano', hung, why),
     ...list('SIN VEREDICTO: las pruebas no llegaron a ejecutarse', unknown, why),
     '',
-    `probadas ${tried} de ${tried + rest} roturas en ${seconds.toFixed(0)} s · semilla ${seed}` +
+    `probadas ${tried} de ${tried + rest} roturas en ${seconds.toFixed(0)} s${seed === null ? '' : ` · semilla ${seed}`}` +
       (rest > 0 ? ` · faltan ${rest}: sigue con --supervivientes, o sube --tope` : ''),
     ...(kept > 0 ? [`no se repiten ${kept} que la última vez notaba una prueba o no compilaban; con ellas:`] : []),
     count(noticed.length, `las nota una prueba${late > 0 ? ` (${late}, porque no terminó a tiempo)` : ''}`),

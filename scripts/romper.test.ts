@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { apply, mutationsOf } from './romper/mutations.ts';
 import { describe as describeReport } from './romper/report.ts';
-import { resume, type Keyed } from './romper/resume.ts';
+import { joinReports, resume, type Keyed } from './romper/resume.ts';
 import { romper, type Options, type Report, type Result } from './romper/run.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -248,6 +248,29 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
       expect(resume(both, { ...now, rest: 'changed' }, before)).toMatchObject({ onlyTests: null });
       expect(resume([...both, keyed('new', 3)], now, before)).toMatchObject({ onlyTests: null });
     });
+  });
+
+  it('can be shared out between machines, and what each one found is a single report again', async ({ expect }) => {
+    const dir = newRepository('parts');
+    const places = ['packages/a/src/a.ts:4-7'];
+    const part = (n: number) => romper({ ...OPTIONS, places, part: { n, of: 2 } }, () => {}, dir);
+    // One after another: they would not fit in the same folder.
+    const parts = [await part(1), await part(2)];
+    expect(parts.map(({ results }) => results.length)).toEqual([3, 2]);
+    const report = joinReports(parts);
+    expect(verdicts(report)).toEqual({
+      '4 sin esto: state.on = true;': 'packages/a/test/a.test.ts: a',
+      '5 sin esto: state.seen = n;': 'packages/b/test/b.test.ts: b',
+      '6 sin esto: state.lost = n;': 'survived',
+      '7 siempre cierto: n > 1': 'survived',
+      '7 siempre falso: n > 1': 'survived',
+    });
+    // It can be gone on with where it was left.
+    const { kept, todo } = resume(report.results, report.contents, report);
+    expect([kept.length, todo.length]).toEqual([2, 3]);
+    expect(() => joinReports([report, { ...report, contents: { ...report.contents, rest: 'other' } }])).toThrow(
+      'no son del mismo código',
+    );
   });
 
   it('refuses to judge with tests that already fail', async ({ expect }) => {

@@ -142,6 +142,9 @@ describe('escenarios', () => {
     expect(other).toBeLessThan(MOUTH.r);
     expect(me).toBeGreaterThan(MOUTH.r);
     expect(me - MOUTH.r).toBeLessThan(PLAYER.speed);
+    expect(w).toMatchObject({ enemies: [], clock: sec(20), night: false, food: 40 });
+    expect(w.plots).toHaveLength(PLOTS_OPEN[3]);
+    expect(Math.min(...w.stock)).toBeGreaterThan(1);
     expect(w.players.get(1)!.deed).toBe(Deed.Feed);
     expect(w.plots.every(({ stage }) => stage >= Stage.Ripe)).toBe(true);
   });

@@ -140,6 +140,9 @@ it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más ur
   expect(meet()).toBe('¡Maíz despierta!');
   hud.unsay('¡Maíz despierta!');
   expect(says()).toBe(feedingText('Alba'));
+  // It has already been said: once it goes away, it does not come back while they are still there.
+  hud.unsay(feedingText('Alba'));
+  expect(says()).toBe('');
   hud.begin();
   expect(meet()).toBe(feedingText('Alba'));
 });

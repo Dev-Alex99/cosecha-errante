@@ -82,6 +82,32 @@ it('knows that they go on, however long they have been feeding it', () => {
   expect(see()).toBe(1);
 });
 
+it('does not take whoever plays for somebody else, if they go away and come back', () => {
+  const { me, see, go, feed } = table();
+  go(me, MOUTH);
+  see();
+  feed(me);
+  see();
+  go(me, FAR);
+  see();
+  go(me, MOUTH);
+  expect(see()).toBeNull();
+});
+
+it('while it waits for room, whoever goes on feeding it was still there first', () => {
+  const { w, other, see, feed, meet } = table();
+  meet();
+  for (let i = 0; i < 2; i++) {
+    w.tick += sec(3);
+    feed(other);
+    expect(see()).toBe(1);
+  }
+  w.tick += sec(3);
+  expect(see()).toBe(1);
+  w.tick += sec(3);
+  expect(see()).toBeNull();
+});
+
 it('says it only if there is work in the garden, food in the hand and no hunger', () => {
   const nothing = table();
   for (const plot of nothing.w.plots) Object.assign(plot, { stage: Stage.Growing, t: 1 });
@@ -107,6 +133,15 @@ it('goes on trying until there is room to say it', () => {
 
 it('is not said again to whoever leaves it to the other', () => {
   const { w, feeding, meet, later } = table();
+  expect(meet()).toBe(1);
+  feeding.said(w.tick);
+  later();
+  expect(meet()).toBeNull();
+});
+
+it('knows that they leave it to the other, even if they had fed it before being told', () => {
+  const { w, me, feeding, feed, meet, later } = table();
+  feed(me);
   expect(meet()).toBe(1);
   feeding.said(w.tick);
   later();

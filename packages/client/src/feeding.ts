@@ -28,9 +28,9 @@ export class Feeding {
     if (s.tick === this.seen || s.phase !== Phase.Playing) return null;
     this.seen = s.tick;
     let atMouth = false;
-    for (const { id, absent, downed, deed, deedAge, x, y } of s.players) {
+    for (const { id, downed, deed, deedAge, x, y } of s.players) {
       if (id === me) atMouth = !downed && Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
-      if (deed !== Deed.Feed || absent) continue;
+      if (deed !== Deed.Feed) continue;
       const at = s.tick - deedAge;
       if (id === me) {
         if (at > this.last) this.heeding = false;
@@ -42,7 +42,6 @@ export class Feeding {
     }
     if (!atMouth) {
       if (this.heeding) this.times = TIMES;
-      this.heeding = false;
       this.came = null;
       return null;
     }

@@ -47,18 +47,17 @@ function lay(w: World, crop: CropKind, at: { x: number; y: number }): void {
 
 /** Nothing can be picked up until it has been seen to fall. */
 export function stepSpoils(w: World): void {
-  if (w.spoils.length === 0) return;
-  for (const one of w.spoils) {
-    one.age++;
-    const { x, y, units, age } = one;
-    if (age !== SPOILS.leaps && age !== SPOILS.lands) continue;
-    for (let i = 0; i < units * w.seeds.length; i++) {
-      const crop = w.seeds[i % w.seeds.length];
-      if (age === SPOILS.leaps) w.emit(Ev.Spoils, x, y, crop, i % SPOILS.slots);
-      else lay(w, crop, spoilAt(x, y, i % SPOILS.slots));
+  const { seeds } = w;
+  w.spoils = walk(w.spoils, (one) => {
+    const { x, y } = one,
+      age = ++one.age;
+    for (let i = 0; i < one.units * seeds.length; i++) {
+      const crop = seeds[i % seeds.length];
+      if (age === SPOILS.leaps) w.emit(Ev.Spoils, x, y, crop, i);
+      if (age === SPOILS.lands) lay(w, crop, spoilAt(x, y, i));
     }
-  }
-  w.spoils = w.spoils.filter(({ age }) => age < SPOILS.lands);
+    return age < SPOILS.lands;
+  });
 }
 
 export function stepPickups(w: World): void {

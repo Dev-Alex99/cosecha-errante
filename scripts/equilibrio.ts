@@ -13,6 +13,7 @@ import {
   Difficulty,
   MAX_PLAYERS,
   ROUTE,
+  STRETCHES,
   type Route,
 } from '../packages/shared/src/index.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
@@ -38,7 +39,7 @@ import { extractBots, warnings } from './equilibrio/versions.ts';
 const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
-                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3]
+                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--etapas 1|2|3]
      pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
@@ -50,6 +51,8 @@ Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y tod
 --bioma juega el viaje entero en uno, y no mira las bandas, que son del viaje de siempre: el bosque y luego los otros, en
 el orden que da la semilla (sorteo).
 --granero empieza cada viaje con esos niveles en el granero del pueblo, y tampoco mira las bandas.
+--etapas acaba cada partida al salir de esa etapa. Las bandas solo juzgan la primera: con 1 se mira lo mismo en la cuarta
+parte del tiempo, y no se enseña lo del resto del viaje.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
 Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, una
 lista para cada dificultad), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
@@ -73,6 +76,7 @@ interface Options extends Settings {
   difficulty: Difficulty;
   route: Route;
   granary: number;
+  stretches: number;
   hash: string | undefined;
   against: string | undefined;
   variants: Variant[];
@@ -89,6 +93,7 @@ async function read(): Promise<Options> {
       dificultad: { type: 'string', default: 'normal' },
       bioma: { type: 'string' },
       granero: { type: 'string', default: '0' },
+      etapas: { type: 'string', default: String(STRETCHES) },
       hash: { type: 'string' },
       contra: { type: 'string' },
       semilla: { type: 'string', default: '0' },
@@ -120,6 +125,8 @@ async function read(): Promise<Options> {
   const written = [...values.variante, ...(values.variantes ? [readFileSync(values.variantes, 'utf8')] : [])];
   if (written.length > 0 && (values.contra ?? values.hash) !== undefined)
     throw new Error('las variantes se comparan con tus archivos de ahora: no valen con --contra ni con --hash');
+  if (values.contra !== undefined && values.etapas !== String(STRETCHES))
+    throw new Error('--etapas no vale con --contra: los bots de otro commit pueden no saber parar');
   const variants = written.length > 0 ? (await variantTools()).readVariants(written.join('\n')) : [];
   if (written.length > 0 && variants.length === 0) throw new Error(`${values.variantes}: no hay ninguna variante`);
   return {
@@ -133,6 +140,7 @@ async function read(): Promise<Options> {
     difficulty: DIFFICULTIES[values.dificultad as keyof typeof DIFFICULTIES],
     route: values.bioma === undefined ? ROUTE : ROUTES[values.bioma],
     granary: whole(values.granero, 0, BUILDINGS[Building.Granary].levels.length, '--granero'),
+    stretches: whole(values.etapas, 1, STRETCHES, '--etapas'),
     hash: values.hash,
     against: values.contra,
     seed: whole(values.semilla, 0, 1000, '--semilla'),
@@ -213,7 +221,8 @@ async function run(options: Options): Promise<boolean> {
 
   if (!Object.hasOwn(bands, teams[0].strategy) || options.route !== ROUTE) console.log(`${biomesTable(teams)}\n`);
   for (const note of twinNotes(teams)) console.log(`AVISO: ${note}`);
-  const rows = judge(teams, bands);
+  // What nothing judges is of the whole journey.
+  const rows = judge(teams, bands).filter(({ band }) => band !== null || options.stretches === STRETCHES);
   if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);
   const problems = rows
     .filter((r) => !r.ok)

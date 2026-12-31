@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ARENA_RX,
   Biome,
-  Crop,
   EnemyKind,
   Ev,
   Leg,
@@ -35,7 +34,7 @@ const run = (w: World, ticks: number): void => {
   }
 };
 const units = (w: World): number[] =>
-  Object.values(Crop).map((crop) =>
+  w.seeds.map((crop) =>
     w.pickups.filter((heap) => heap.crop === crop).reduce((sum, { lives }) => sum + lives.length, 0),
   );
 
@@ -74,7 +73,7 @@ describe('lo que deja un jefe', () => {
     for (let i = 0; i < SPOILS.lands - 1; i++) {
       Object.assign(mover, spoilAt({ x: 60, y: 0 }, 0));
       run(w, 1);
-      expect(w.stock).toEqual([0, 0, 0]);
+      expect(w.stock.every((units) => units === 0)).toBe(true);
     }
     for (let i = 0; i < 3; i++) {
       Object.assign(mover, spoilAt({ x: 60, y: 0 }, 0));

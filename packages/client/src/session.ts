@@ -396,6 +396,10 @@ export function openSession(menu: Menu) {
       addCards(part.cards);
       addSounds('ember', part.made);
     },
+    hunger(part) {
+      addCards(part.cards);
+      addSounds('hunger', part.made);
+    },
   });
   parts.onGone = menu.onGone;
   const reserve = new Reserve(menu.onGone);

@@ -201,7 +201,12 @@ const STEP = 12;
 export class Beads {
   private readonly rows: CanvasRenderingContext2D[] = [];
   private readonly box: HTMLElement;
-  private readonly kinds = [...Object.values(CROP_CARDS).map((card) => bead(card.bead)), bead('')].map(pixelsOf);
+  /** Each crop, each one under the ice, and the empty place. */
+  private readonly kinds = [
+    ...Object.values(CROP_CARDS).map((card) => bead(card.bead)),
+    ...Object.values(CROP_CARDS).map((card) => bead(card.bead, true)),
+    bead(''),
+  ].map(pixelsOf);
   private readonly shown: number[] = [];
 
   constructor(box: HTMLElement) {
@@ -221,12 +226,16 @@ export class Beads {
       this.box.append(row);
     }
   }
-  set(stock: readonly number[], barn: number): void {
-    this.fit(barn);
-    let crop = 0,
+  /** `barn`: the room that is not taken by what is under the ice, which goes after the rest. */
+  set(stock: readonly number[], barn: number, iced: readonly number[] = []): void {
+    const units = [...stock, ...stock.map((_, i) => iced[i] ?? 0)];
+    let room = barn,
+      crop = 0,
       before = 0;
-    for (let i = 0; i < barn; i++) {
-      while (crop < stock.length && i >= before + stock[crop]) before += stock[crop++];
+    for (const n of iced) room += n;
+    this.fit(room);
+    for (let i = 0; i < room; i++) {
+      while (crop < units.length && i >= before + units[crop]) before += units[crop++];
       if (this.shown[i] === crop) continue;
       this.shown[i] = crop;
       this.rows[Math.floor(i / BARN)].putImageData(this.kinds[crop], (i % BARN) * STEP, i % 2);

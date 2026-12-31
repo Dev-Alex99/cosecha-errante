@@ -46,7 +46,7 @@ describe('qué sonidos hacen falta en cada momento', () => {
 
   it('solo los del jefe de ese bioma, y ninguno donde no viene nadie', () => {
     expect(at({ leg: Leg.Pass }, Biome.Volcano)).toEqual(['menu', 'game', 'end', 'ember', 'day']);
-    expect(at({ leg: Leg.Pass }, Biome.Ice)).toEqual(['menu', 'game', 'end', 'day']);
+    expect(at({ leg: Leg.Pass }, Biome.Ice)).toEqual(['menu', 'game', 'end', 'hunger', 'day']);
     expect(at({}, Biome.Volcano)).toEqual(['menu', 'game', 'day']);
   });
 

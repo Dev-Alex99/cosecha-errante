@@ -98,7 +98,7 @@ export class Game {
   stats = computeStats([]);
   /** Of the shell, with what the team has chosen. */
   shell = computeShell([]);
-  /** Which part of the journey the last snapshot is of. */
+  /** Which part of the journey the last snapshot is of, and what there is in the store under the ice, of each crop. */
   where = SETS_OUT;
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
@@ -166,10 +166,9 @@ export class Game {
 
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
-    const { players, boons, stretch, lands, village } = onlyKnownRun(run);
-    this.where = { stretch, lands, village };
+    const { players, boons, village, iced } = (this.where = onlyKnownRun(run));
     this.own.stats = this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
-    this.own.shell = this.shell = computeShell(boons, village);
+    this.own.shell = this.shell = computeShell(boons, village, iced);
     this.own.learn(village);
     this.news.add(run);
   }
@@ -181,6 +180,7 @@ export class Game {
       const { boons, village, gained } = this.news.shell(run);
       this.cast.raise(computeShell(boons, village), gained !== null, computeShell([], village));
       if (gained !== null) this.showBoon(gained, run.luck, this.gainOf?.(boons, village));
+      for (const { act, x, y } of this.news.lanterns(run, this.cast)) this.perform(act, x, y, 0);
       this.onRun(run);
     }
   }

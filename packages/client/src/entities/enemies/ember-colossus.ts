@@ -98,13 +98,14 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
   },
   vigour: {
     dims: 72,
+    keeps: 0xff0000,
     gathers: { radius: 120, color: 0xff8a3c, night: 0.5, halo: 0.18, up: 34 },
     strains: { climb: 0.3, glow: 0.7, crack: 0.6, shed: 0.9, pour: 0.6, open: 1, spent: 0.2, kindle: 0.8 },
     lands: { second: true, third: true, spent: true },
     sheds: fumes,
   },
   words: {
-    quiet: true,
+    quiet: 1.5,
     comes: ['No amanece hasta que caiga', 4, 'El Rescoldo'],
     rages: ['¡El Rescoldo se aviva!', 2.4],
     name: 'el Rescoldo',

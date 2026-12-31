@@ -44,6 +44,8 @@ const run = (biome: BiomeId): RunState => ({
   sap: 0,
   boons: [],
   choice: [],
+  iced: [0, 0, 0],
+  dimmed: [],
   luck: false,
   village: RUINS,
   players: [],
@@ -132,7 +134,7 @@ it('la interfaz sabe qué tierras tiene el viaje, por dónde va y cómo está el
   const { host, journeys, deliver } = sailing();
   deliver(4);
   const { lands, stretch, village } = runState(host.world, 0);
-  expect(journeys.at(-1)).toEqual({ lands, stretch, village });
+  expect(journeys.at(-1)).toMatchObject({ lands, stretch, village });
   expect(lands).toHaveLength(3);
 });
 

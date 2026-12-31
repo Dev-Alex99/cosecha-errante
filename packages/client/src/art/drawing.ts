@@ -23,6 +23,10 @@ export const PACKS = [
   // The same, in the volcano: with its crust, and once that has fallen.
   'ember',
   'molten',
+  // And in the frozen lands: with all its ice, as a blizzard and with nothing left but its hunger.
+  'hunger',
+  'blizzard',
+  'famine',
   // Where the beast rests the day after.
   'village',
 ] as const;

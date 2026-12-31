@@ -13,6 +13,7 @@ import {
   UPGRADES,
   untilNightfall,
   type RosterEntry,
+  type RunState,
   type Snapshot,
 } from '@ce/shared';
 import type { Assets } from './art/atlas.ts';
@@ -189,7 +190,10 @@ export class Hud {
     });
   }
 
-  /** `tight`: something does not fit in the store, which holds up to `barn`. See `isTight`. The last one, where in the journey it is. */
+  /**
+   * `tight`: something does not fit in the store, which holds up to `barn` without what is under the ice. See `isTight`. The
+   * last one, where in the journey it is and what is under the ice, `iced`.
+   */
   update(
     s: Snapshot,
     me: number,
@@ -197,9 +201,9 @@ export class Hud {
     hint: string,
     tight: boolean,
     barn: number,
-    journey: Journey = SETS_OUT,
+    journey: Journey & Pick<RunState, 'iced'> = SETS_OUT,
   ): void {
-    const { stretch } = journey;
+    const { stretch, iced } = journey;
     const p = s.players.find((q) => q.id === me);
     this.bar('.bar.heart', s.beastHp / BEAST.hp, {
       steps: 200,
@@ -292,12 +296,12 @@ export class Hud {
     const feeds = this.feeding.see(s, me, crop);
     if (feeds !== null && this.advise(feedingText(this.roster.find(({ id }) => id === feeds)?.name), 3.5))
       this.feeding.said(s.tick);
-    this.text('#store', storeText(s.stock, barn, tight));
+    this.text('#store', storeText(s.stock, barn, tight, iced));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));
     });
-    this.set('stock', `${s.stock.join()}/${barn}`, () => this.limbs.beads.set(s.stock, barn));
+    this.set('stock', `${s.stock.join()}/${barn}/${iced.join()}`, () => this.limbs.beads.set(s.stock, barn, iced));
     this.text('#council', councilText(s, this.council, this.isNext));
     this.text('#ready', isThere ? readyText(this.ready.has(me), this.ready.size, there, this.council !== null) : '');
     this.icons.retry();

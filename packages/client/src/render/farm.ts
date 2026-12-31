@@ -4,6 +4,7 @@ import { LAST } from '../changes.ts';
 import { growthOf } from '../entities/card.ts';
 import { CROP_CARDS } from '../entities/index.ts';
 import { CRADLE } from '../entities/upgrades/patience.ts';
+import { ICE, ICE_LIGHT } from '../entities/ice.ts';
 import { BED, BED_EVERY, RICH, SOIL, VIGOR } from '../entities/land.ts';
 import { ticksLeft } from '../entities/waking.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
@@ -31,6 +32,10 @@ export class Farm {
   private readonly cradles: Figure[] = [];
   private readonly cradled: boolean[] = [];
   private readonly turnedAt: number[] = [];
+  /** The ice over each plot, whether it was there and since when it is or is not. */
+  private readonly ices: Figure[] = [];
+  private readonly iced: boolean[] = [];
+  private readonly icedAt: number[] = [];
   private shown = 0;
   /** The paths to the beds that open with the team, what comes up around them and how the earth of each plot breaks. */
   private readonly trails: Sprite[];
@@ -64,6 +69,7 @@ export class Farm {
       this.vigor.push(new Figure(layers, assets.sprite('px')));
       this.rich.push(new Figure(layers, assets.sprite('px')));
       this.cradles.push(new Figure(layers, assets.sprite('px')));
+      this.ices.push(new Figure(layers, assets.sprite('px')));
     }
     this.marker = addSprite(layers.marks, assets.sprite('ring'));
     this.marker.scale.set(0.28);
@@ -142,6 +148,26 @@ export class Farm {
     else playOnce(cradle, assets.clip(CRADLE.opens), age, x, y + 6, this.stance);
   }
 
+  /** It closes over whatever there is, and it breaks when somebody melts it. */
+  private drawIce(i: number, frozen: boolean): void {
+    const { assets, lights, time } = this.scene,
+      { x, y } = PLOTS[i],
+      ice = this.ices[i];
+    if (this.iced[i] !== frozen) {
+      this.icedAt[i] = this.iced[i] === undefined ? -Infinity : time;
+      this.iced[i] = frozen;
+    }
+    const age = (time - this.icedAt[i]) * TICK_RATE;
+    this.stance.id = i;
+    if (frozen) {
+      if (!playOnce(ice, assets.clip(ICE.grows), age, x, y + 6, this.stance))
+        pose(assets, ice, ICE.block, x, y + 6, this.stance);
+      lights.add(x, y, ICE_LIGHT);
+    } else playOnce(ice, assets.clip(ICE.melts), age, x, y + 6, this.stance);
+    // In front of everything that there is in its plot.
+    ice.depth = y + 7;
+  }
+
   private drawRich(i: number, { compost }: PlotView): void {
     const { x, y } = PLOTS[i],
       rich = this.rich[i];
@@ -172,6 +198,7 @@ export class Farm {
         vigor.hide();
         this.rich[i].hide();
         this.cradles[i].hide();
+        this.ices[i].hide();
         continue;
       }
       const plot = plots[i];
@@ -179,6 +206,7 @@ export class Farm {
       this.soils[i].texture = assets.sprite(plot.stage >= Stage.Growing ? SOIL.wet : SOIL.dry);
       this.drawCradle(i, plot);
       this.drawRich(i, plot);
+      this.drawIce(i, plot.frozen);
       const growth = growthOf(plot);
       if (growth === null) {
         plant.hide();
@@ -191,10 +219,12 @@ export class Farm {
       this.stance.left = this.waking?.left[i] ?? ticksLeft(plot);
       // For whoever wants less movement, each thing it does is a pose.
       if (calm && growth === 'restless') this.stance.time = 0;
+      // What is under the ice does not move.
+      if (plot.frozen) this.stance.time = 0;
       pose(assets, plant, waking ?? card.clips[growth], x, y + 6, this.stance);
       this.stance.time = time;
       plant.depth = y + 5;
-      if (content && plot.stage === Stage.Growing) {
+      if (content && plot.stage === Stage.Growing && !plot.frozen) {
         pose(assets, vigor, VIGOR, x, y + 6, this.stance);
         vigor.depth = y + 6;
       } else vigor.hide();

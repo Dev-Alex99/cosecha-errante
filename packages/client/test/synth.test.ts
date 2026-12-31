@@ -3,6 +3,7 @@ import { ENEMY_CARDS } from '../src/entities/index.ts';
 import type { SoundName } from '../src/sound/sounds.ts';
 import { MADE_OF_STONE } from '../src/sound/mountain.ts';
 import { OF_SHELL } from '../src/sound/shell.ts';
+import { OF_THE_HUNGER } from '../src/sound/hunger.ts';
 import { OF_THE_QUEEN } from '../src/sound/queen.ts';
 import type { Recipes } from '../src/sound/recipe.ts';
 import { OF_THE_RESCOLDO } from '../src/sound/rescoldo.ts';
@@ -104,6 +105,7 @@ it('el salto de la langosta suena justo lo que tarda en llegar', () => {
 describe.each([
   ['la Reina', EnemyKind.NestQueen, OF_THE_QUEEN as Recipes, ['queenClimb', 'queenDive', 'queenDeath']],
   ['el Rescoldo', EnemyKind.EmberColossus, OF_THE_RESCOLDO as Recipes, ['emberClimb', 'emberGape', 'emberDeath']],
+  ['el Hambre Blanca', EnemyKind.WhiteHunger, OF_THE_HUNGER as Recipes, ['hungerClimb', 'hungerBared', 'hungerDeath']],
 ] as const)('lo que suena de %s', (_, kind, made, everywhere) => {
   const { sounds } = plan(Object.keys(made) as SoundName[], SYNTH, made);
 

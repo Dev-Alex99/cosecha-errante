@@ -11,6 +11,8 @@ const KINDLE = 0.12;
 
 /** The lanterns of the farm. At nightfall they are lit one by one, and at dawn they go out the other way round. */
 export class Lanterns {
+  /** Those that the White Hunger has put out. */
+  dimmed: readonly number[] = [];
   private readonly figures: Figure[];
   private readonly stance = createStance();
   private readonly scene: Scene;
@@ -26,7 +28,7 @@ export class Lanterns {
     this.stance.time = time;
     for (let i = 0; i < places.length; i++) {
       const { x, y } = places[i],
-        shining = Math.min(1, (lights.dark - FIRST - i * NEXT) / KINDLE);
+        shining = this.dimmed.includes(i) ? 0 : Math.min(1, (lights.dark - FIRST - i * NEXT) / KINDLE);
       // Each one flickers at its own time.
       this.stance.id = i;
       pose(assets, this.figures[i], shining > 0 ? clips.lit : clips.out, x, y, this.stance);

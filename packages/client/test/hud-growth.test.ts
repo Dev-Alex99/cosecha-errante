@@ -61,6 +61,7 @@ function table(letters = true) {
       stretch: w.stretch,
       lands: [],
       village: w.village,
+      iced: w.iced,
     });
   };
   see();

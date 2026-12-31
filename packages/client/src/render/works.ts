@@ -22,6 +22,8 @@ export class Works {
   private readonly all: Built[];
   private readonly swarms: Figure[];
   private readonly dazzled: Figure[] = [];
+  /** The lanterns that are out, where nobody lives. */
+  dimmed: readonly number[] = [];
   /** When they came to live in the lanterns, or infinity if they have not. */
   private lively = Infinity;
   /** How many times they have been chosen. */
@@ -84,7 +86,7 @@ export class Works {
     let shown = 0;
     for (let i = 0; i < LANTERNS.length; i++) {
       const swarm = this.swarms[i];
-      if (!f || time - this.lively < i * COMES) {
+      if (!f || time - this.lively < i * COMES || this.dimmed.includes(i)) {
         swarm.hide();
         continue;
       }
@@ -109,7 +111,8 @@ export class Works {
       const x = lerp(before?.x ?? e.x, e.x, t),
         y = lerp(before?.y ?? e.y, e.y, t);
       let near = false;
-      for (const at of LANTERNS) if (Math.hypot(at.x - x, at.y - y) < LANTERN_REACH) near = true;
+      for (let i = 0; i < LANTERNS.length; i++)
+        if (!this.dimmed.includes(i) && Math.hypot(LANTERNS[i].x - x, LANTERNS[i].y - y) < LANTERN_REACH) near = true;
       if (!near) continue;
       const figure = (this.dazzled[shown] ??= this.figure());
       shown++;

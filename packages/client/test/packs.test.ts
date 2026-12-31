@@ -248,6 +248,16 @@ describe('quien todavía no tiene su dibujo', () => {
   const [first, ...later] = PACKS.map((name) => new Set(Object.keys(PACKED[name].clips)));
   const namesOf = ({ clip, resting }: Clip): string[] => [clip, resting].filter((name) => name !== undefined);
 
+  /** Where the feet of a body are, from its left side: with its legs, if they are drawn apart. */
+  const feetOf = ({ legs = [], body = [] }: ClipArt['layers']): number[] =>
+    body.flatMap((frame, i) => {
+      const parts = [frame, legs[i] ?? null].filter((part) => part !== null);
+      if (parts.length === 0) return [];
+      const left = Math.min(...parts.map(({ ax, texture }) => -ax * texture.width)),
+        right = Math.max(...parts.map(({ ax, texture }) => (1 - ax) * texture.width));
+      return [-left / (right - left)];
+    });
+
   it('se ve con su tamaño y su sombra en todo lo que hace, también al disparar: nadie recibe un golpe de algo invisible', () => {
     const doing = Object.values(ENEMY_CARDS).flatMap(({ clips }) => Object.values(clips).flatMap(namesOf));
     const flying = Object.values(SHOT_CARDS).flatMap(({ clip }) => namesOf(clip));
@@ -256,14 +266,14 @@ describe('quien todavía no tiene su dibujo', () => {
     for (const name of missing) {
       const { layers, timeline, height } = plain.get(name)!;
       const [body] = layers.body!;
-      const real = drawn.get(name)!.layers.body!.flatMap((frame) => frame ?? []);
+      const real = feetOf(drawn.get(name)!.layers);
       expect(body).not.toBeNull();
       expect(Object.keys(layers)).toEqual(doing.includes(name) ? ['body', 'ground'] : ['body']);
       // Without a blow it is over at once: nobody waits for it.
       expect(lengthOf(timeline)).toBe(timeline.blow * 2);
       // Held by its feet, as the drawing: it does not jump when that one arrives.
       // Whoever leans or comes up from below is not so in every frame, but it does pass by there.
-      expect(Math.min(...real.map(({ ax }) => Math.abs(body!.ax - ax)))).toBeLessThan(0.25);
+      expect(Math.min(...real.map((ax) => Math.abs(body!.ax - ax)))).toBeLessThan(0.25);
       expect(height).toBeGreaterThan(0);
     }
     // What only passes by is not there: it would cover whoever does it.
@@ -278,8 +288,9 @@ describe('quien todavía no tiene su dibujo', () => {
         .filter(([, { pace, clip }]) => pace === 'toBlow' && !first.has(clip))
         .map(([state, { clip }]) => ({ kind: Number(kind) as EnemyKind, state, entity: clip.split('.')[0] })),
     );
-    // Nobody declares it: every enemy that is not in the first pack has at least one, and the Rescoldo has two drawings.
-    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(9);
+    // Nobody declares it: every enemy that is not in the first pack has at least one, the Rescoldo has two
+    // drawings and the White Hunger, three.
+    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(12);
     const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => plain.get(name) };
     for (const { kind, state, entity } of warnings) {
       const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: { add() {} }, time: 0, frame: 0 };
@@ -292,7 +303,7 @@ describe('quien todavía no tiene su dibujo', () => {
         return (scene.layers.bodies.children.find(({ visible }) => visible) as Sprite).texture;
       };
       const ticks = ENEMIES[kind].states[state].ticks!;
-      const calm = entity === 'molten' ? 'flow' : 'walk';
+      const calm = { molten: 'flow', blizzard: 'stalk', famine: 'starve' }[entity] ?? 'walk';
       expect([seen(calm, 5), seen(state, 0), seen(state, ticks - 1), seen(state, ticks)]).toEqual([
         picture(entity, 'body'),
         picture(entity, 'crouch'),

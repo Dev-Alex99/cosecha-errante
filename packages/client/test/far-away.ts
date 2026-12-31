@@ -83,6 +83,7 @@ export function farAway({ mates = 0 } = {}) {
     enemyStruck: (kind: number) => void struck.push(kind),
     playerStruck() {},
     raise() {},
+    dim() {},
     bedsOpen: (first: number) => void beds.push(first),
     undo: (seq: number) => void undone.push(seq),
     hurtShake() {},

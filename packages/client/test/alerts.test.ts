@@ -46,6 +46,8 @@ it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () =>
 it('dice cuánto hay en el almacén y, cuando algo no cabe, qué pasa con ello', () => {
   expect(storeText([2, 1, 0], BARN, false)).toBe(`Almacén 3/${BARN}`);
   expect(storeText([BARN, 0, 0], BARN, false)).toBe(`Almacén ${BARN}/${BARN}`);
+  // What is under the ice takes room, and it is said apart: it cannot be used.
+  expect(storeText([1, 0, 0], BARN - 3, false, [2, 1, 0])).toBe(`Almacén 4/${BARN} · 3 en el hielo`);
   expect(storeText([BARN - 1, 0, 0], BARN, true)).toBe(
     `Almacén ${BARN - 1}/${BARN} · lo que no cabe cae al suelo y dura 25 s`,
   );
@@ -71,13 +73,15 @@ it('antes de cosechar dice lo que no cabe', () => {
 });
 
 it('junto a una parcela dice qué hará la tecla allí', () => {
-  const says = (stage: number, stock = [0, 0, 0], mine: UpgradeId[] = []): string =>
-    plotText({ stage, crop: Crop.Corn }, stock, 'chile', computeStats(mine), BARN);
+  const says = (stage: number, stock = [0, 0, 0], mine: UpgradeId[] = [], frozen = false): string =>
+    plotText({ stage, crop: Crop.Corn, frozen }, stock, 'chile', computeStats(mine), BARN);
   expect(says(Stage.Empty)).toBe('E · Plantar chile');
   expect(says(Stage.Dry)).toBe('E · Regar maíz');
   expect(says(Stage.Ripe)).toBe('E · Cosechar maíz');
   expect(says(Stage.Restless)).toBe('E · ¡Arrancar maíz ya! (doble)');
   expect(says(Stage.Restless, [BARN - 4, 0, 0])).toBe('E · ¡Arrancar maíz ya! (doble) · caben 4 de 6');
+  expect(says(Stage.Ripe, [0, 0, 0], [], true)).toBe('E · Deshelar maíz');
+  expect(says(Stage.Empty, [0, 0, 0], [], true)).toBe('E · Deshelar la tierra');
   // It counts with what whoever looks gets out of it.
   expect(says(Stage.Restless, [BARN - 7, 0, 0], [Upgrade.GoodHand])).toBe(
     'E · ¡Arrancar maíz ya! (triple) · caben 7 de 9',

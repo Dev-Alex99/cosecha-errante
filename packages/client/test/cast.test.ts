@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { Biome, Boon, Crop, EMBER, EnemyKind, Ev, Phase, computeShell } from '@ce/shared';
 import { aimOf } from '../src/entities/aim.ts';
 import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
+import { hungerSlam } from '../src/entities/enemies/white-hunger.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../src/entities/waking.ts';
 import { Cast, type Stage } from '../src/render/cast.ts';
@@ -52,10 +53,13 @@ it('lo que cruza el suelo al despertar o al salvarla no lo ve quien pide menos m
   expect(all).toEqual(expect.arrayContaining(clips(true)));
 });
 
-it('la grieta que abre el Rescoldo queda en el suelo, por debajo de quien está encima', () => {
+it.each([
+  ['el Rescoldo', emberSlam, EMBER.slam],
+  ['el Hambre Blanca', hungerSlam, 2],
+] as const)('la grieta que abre %s queda en el suelo, por debajo de quien está encima', (_, slam, a) => {
   const { cast, played, lying } = screen();
-  cast.show(emberSlam, 5, 7, EMBER.slam);
-  expect(lying).toEqual([[emberSlam.clip, 5, 7]]);
+  cast.show(slam, 5, 7, a);
+  expect(lying).toEqual([[slam.clip, 5, 7]]);
   expect(played).toEqual([]);
 });
 
@@ -80,6 +84,18 @@ it('lo construido en el caparazón está cuando llega su parte del código, sin 
   expect(built).toEqual([[shell, false]]);
   cast.raise(shell, true);
   expect(built[1]).toEqual([shell, true]);
+});
+
+it('los faroles que apaga el Hambre Blanca lo están también cuando llega el código de quien vive en ellos', () => {
+  const { cast } = screen();
+  const lanterns = { dimmed: [] as readonly number[] };
+  Object.assign((cast as unknown as { stage: Stage }).stage, { lanterns });
+  const works = { build() {}, dimmed: [] } as unknown as Works;
+  cast.dim([2]);
+  cast.addWorks(works);
+  expect([lanterns.dimmed, works.dimmed]).toEqual([[2], [2]]);
+  cast.dim([]);
+  expect([lanterns.dimmed, works.dimmed]).toEqual([[], []]);
 });
 
 it('la Reina cae mirando a la luz, que viene de delante, y los demás, como estaban', () => {

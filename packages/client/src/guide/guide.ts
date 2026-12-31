@@ -49,12 +49,12 @@ const ENDS = 3000;
 
 /** The beast teaches whoever plays, one thing at a time and where it is done. What it says is up to `Tutor`. */
 export function startGuide({ view, game, controls, addSounds }: Pupil): void {
-  addSounds('game', OF_THE_GUIDE);
   const known = learnt(),
     tutor = new Tutor(known),
     label = new Label(),
-    trail = new Trail(view.scene),
     cards = $('#cards');
+  /** It takes longer than a frame to paint. While the camera goes down to whoever plays, all of them are for it. */
+  let trail: Trail | null = null;
   /** Each one calls once. Those that come and go would never stop. */
   const called = new Set<string>();
   const goal = { x: 0, y: 0 },
@@ -167,6 +167,10 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
       s = g?.latest,
       seen = g?.drawn;
     if (!s || !seen || document.hidden) return;
+    if (!trail && !view.travels) {
+      trail = new Trail(view.scene);
+      addSounds('game', OF_THE_GUIDE);
+    }
     listen(g, s, seen);
     move(now);
     if (asked) {
@@ -181,7 +185,7 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
     if (!isMine) [named.x, named.y] = [goal.x, goal.y - OVER];
     label.say(asked, Math.hypot(goal.x - seen.x, goal.y - seen.y) <= reach + 8);
     label.follow(dt, goal, up, isMine ? LIPS : named, spots, view.sight);
-    trail.draw(dt, seen.x, seen.y, asked && wide > 0 ? goal : null, wide, !moves);
+    trail?.draw(dt, seen.x, seen.y, asked && wide > 0 ? goal : null, wide, !moves);
   }
   requestAnimationFrame(frame);
 }

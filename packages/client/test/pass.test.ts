@@ -125,6 +125,28 @@ describe('las oleadas de la última noche', () => {
     expect(said(EnemyKind.NestQueen)).toContain('¡Vienen por la derecha!');
   });
 
+  it('el amanecer se dice cuando el Rescoldo ya ha caído, y la luz no lo espera', () => {
+    const dawn = (kind: EnemyKind, sooner: boolean): object[] => {
+      const dies = (w: World): void => w.emit(Ev.Kill, 0, 0, kind);
+      const night = see({ ...at(1, Leg.LastNight), night: true }, sooner ? dies : undefined);
+      const all = changesBetween(night, see(at(0), sooner ? undefined : dies));
+      return all
+        .filter(({ act, news }) => act === pass.opens || news)
+        .map(({ act: { after, sound }, news }) => ({ after, sound, news }));
+    };
+    const [text, seconds, word] = PASS_NEWS.opens;
+    // The fire can kill it just before the night ends.
+    for (const sooner of [true, false]) {
+      expect(dawn(EnemyKind.EmberColossus, sooner)).toEqual([
+        // It takes away what the new day says.
+        { sound: 'passOpens', news: ['', 0] },
+        // It stops being said when it always did: what comes after it is written there.
+        { after: sec(1.5), sound: 'silent', news: [text, seconds - 1.5, word] },
+      ]);
+      expect(dawn(EnemyKind.NestQueen, sooner)).toEqual([{ sound: 'passOpens', news: PASS_NEWS.opens }]);
+    }
+  });
+
   it('se las ve trepar a lo largo del borde, y se dice una sola vez', () => {
     for (const { x, y } of climbers(front(0, ARENA_RY)))
       expect((x / ARENA_RX) ** 2 + (y / ARENA_RY) ** 2).toBeCloseTo(1);

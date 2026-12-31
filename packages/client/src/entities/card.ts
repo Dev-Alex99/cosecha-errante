@@ -102,7 +102,10 @@ export interface BossWords<State extends PropertyKey = string> {
   rages: News;
   /** Next to the clock, after "amanece cuando caiga". */
   name: string;
-  /** Those who climb over the edge in its night are seen and heard, but not said: it is where that would be written. */
+  /**
+   * It is so tall that it is where the news are written. Those who climb over the edge in its night are seen and heard,
+   * but not said, and the dawn is said once it has fallen.
+   */
   quiet?: true;
   /** What is good to know the first time that it does each thing. */
   tips: Readonly<Partial<Record<State, string>>>;

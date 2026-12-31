@@ -235,6 +235,7 @@ describe('the atlas', () => {
       ['waking', ['wakinger.go']],
       ['awakened', ['awakeneder.go']],
       ['night', ['nighter.go']],
+      ['onion', []],
       ['pass', ['passer.go']],
       ['boss', ['bosser.go']],
       ['turns', []],

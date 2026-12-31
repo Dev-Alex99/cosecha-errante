@@ -1,7 +1,7 @@
 import { beard, bulb, plume, sorrow, tear } from '../bulb.ts';
 import type { ClipDrawing, EntityDrawing } from '../drawing.ts';
 import { INK, RAMPS, SIGNS, type Color, type Ramp } from '../palette.ts';
-import { around, cycle, film, shadow, wave, type Pose } from '../parts.ts';
+import { around, blaze, cycle, film, risen, shadow, sparks, wave, type Pose } from '../parts.ts';
 import { dice } from '../rock.ts';
 import { Sketch, mix } from '../sketch.ts';
 
@@ -188,6 +188,26 @@ export default {
     wail2: wail(2),
     wail3: wail(3),
     wail4: wail(4),
+    /** It comes out shut in its skin, and the first thing that it does is to cry. */
+    birth: film(
+      [
+        risen(onion(0, { eyes: null, open: -0.5, mouth: 0, weeps: 0 }), 30, Y, blank),
+        risen(onion(0, { eyes: null, open: -0.5, mouth: 0, weeps: 0, late: 0.2 }), 16, Y, blank),
+        risen(onion(0, { squash: 0.9, open: -0.2, weeps: 0, late: 0.4 }), 5, Y, blank),
+        onion(0, { squash: 0.9, up: 3, open: 0.8, mouth: 1, weeps: 1.2, late: 0.6 }),
+        onion(0, { squash: 1.1, open: 0.3, mouth: 0.6, weeps: 0.8, late: 0.8 }),
+      ],
+      { ticks: [3, 3, 2, 4, 4] },
+    ),
+    hurt: film(sparks(blank, X + 3, Y - 16, 11), { ticks: 2, outline: false }),
+    burn: film(
+      blaze([SIZE.width, SIZE.height], { x: X, y: Y }, [
+        [-9, 9, 11],
+        [9, 8, 10],
+        [0, 13, 18],
+      ]),
+      { ticks: 2.5, loop: true, outline: false },
+    ),
     /** Its dry skin, and any of the rest. */
     husk: film(
       PEELS.map((t) => peels(t, COPPER)),

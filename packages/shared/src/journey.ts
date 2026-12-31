@@ -1,4 +1,5 @@
 import { BEAST, DAY_TICKS, DT, NIGHT_TICKS, STRETCHES, TICK_RATE, forTeam } from './config.ts';
+import { Boss, type BossKind } from './content/ids.ts';
 import { Leg, Phase } from './entities.ts';
 import type { World } from './world.ts';
 
@@ -34,4 +35,13 @@ export function atNightfall(distance: number, food: number, haste: number, playe
     fed = BEAST.wellFedSpeed - 1;
   // While both last, one multiplies the other.
   return distance + (ticks + hasty * hurries + fed * trots + hasty * fed * Math.min(hurries, trots)) * DT;
+}
+
+/**
+ * Who waits at the end of a stretch, in the order in which they come. `boss`: that of its biome. She who fled comes back
+ * where the journey ends, and there she does not come twice.
+ */
+export function waiting(boss: BossKind | null, isLast: boolean): readonly BossKind[] {
+  const own = boss === null || (isLast && boss === Boss.NestQueen) ? [] : [boss];
+  return isLast ? [...own, Boss.LastQueen] : own;
 }

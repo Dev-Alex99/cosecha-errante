@@ -1,11 +1,29 @@
-import { AWAKENED, ENEMIES, EnemyKind, QUEEN, type Enemy, type World } from '../src/index.ts';
+import {
+  AWAKENED,
+  ENEMIES,
+  EnemyKind,
+  FIRST_REIGN,
+  LAST_REIGN,
+  Nest,
+  QUEEN,
+  armourOf,
+  sec,
+  type Enemy,
+  type Reign,
+  type World,
+} from '../src/index.ts';
+import { DASH } from '../src/content/minds/queen.ts';
 import { hypot } from '../src/hypot.ts';
 
-// What the bots know of the Queen.
+// What the bots know of the Queen, that of the forest and the one that ends the journey.
 
-const distance = (a: { x: number; y: number }, b: { x: number; y: number }): number => hypot(a.x - b.x, a.y - b.y);
+type Point = Record<'x' | 'y', number>;
+const distance = (a: Point, b: Point): number => hypot(a.x - b.x, a.y - b.y);
 
-export const isQueen = ({ kind }: Enemy): boolean => kind === EnemyKind.NestQueen;
+export const isQueen = ({ kind }: Enemy): boolean => kind === EnemyKind.NestQueen || kind === EnemyKind.LastQueen;
+const reignOf = ({ kind }: Enemy): Reign => (kind === EnemyKind.LastQueen ? LAST_REIGN : FIRST_REIGN);
+/** One of the nests that she lays, which still has everything inside. */
+export const isLaid = ({ kind, state }: Enemy): boolean => kind === Nest.Brood && state === 'laid';
 /** An awakened plant that goes for her. */
 const isAlly = (w: World, e: Enemy, queen: Enemy): boolean =>
   w.defOf(e).family === 'awakened' &&
@@ -14,20 +32,51 @@ const isAlly = (w: World, e: Enemy, queen: Enemy): boolean =>
 /** Those worth a shot. Whoever hunts her leaves alone the plants that go for her. */
 export function toFight(w: World, noticed: readonly Enemy[], hunts: boolean): readonly Enemy[] {
   const queen = hunts && noticed.find(isQueen);
-  return noticed.filter((e) => (hunts || !isQueen(e)) && !(queen && isAlly(w, e, queen)));
+  return noticed.filter((e) => e.kind !== Nest.Brood && (hunts || !isQueen(e)) && !(queen && isAlly(w, e, queen)));
 }
 /** What she would get back, if a blow makes her drop it. */
-export const savedFrom = (e: Enemy): number => (isQueen(e) && e.state === 'eat' ? QUEEN.heals * e.maxHp : 0);
+export const savedFrom = (e: Enemy): number => (isQueen(e) && e.state === 'eat' ? reignOf(e).heals * e.maxHp : 0);
+/** With her horns in the ground she is worth all that there is. */
+export const isOpen = (e: Enemy): boolean => isQueen(e) && e.state === 'stuck';
 /** How wide it is for the pellets of the corn, which spread out on the way. */
 export const widthOf = (e: Enemy): number => (isQueen(e) ? 52 : 24);
 /** What a blow takes from that enemy. */
-export const hurts = (e: Enemy, damage: number): number => {
-  const def = ENEMIES[e.kind];
-  return 'armour' in def ? Math.max(0, damage - def.armour) : damage;
-};
+export const hurts = (e: Enemy, damage: number): number => Math.max(0, damage - armourOf(ENEMIES[e.kind], e.state));
 
+/** Without her gown she no longer strikes the ground around her. */
+const isBare = ({ state }: Enemy): boolean => ENEMIES[EnemyKind.NestQueen].states[state].armour !== undefined;
 /** How far from an enemy is safe. */
 export function berth(e: Enemy): number {
-  if (isQueen(e)) return e.state === 'raise' ? QUEEN.slam + 14 : QUEEN.near + 4;
+  if (isQueen(e)) return isBare(e) ? 34 : e.state === 'raise' ? QUEEN.slam + 14 : QUEEN.near + 4;
   return e.kind === EnemyKind.Pumpkin ? 60 : e.kind === EnemyKind.Chili ? 50 : 34;
+}
+
+/** Ticks from when she says where she goes until somebody has understood it. */
+const READS = sec(0.4);
+/** Where to go to be out of her way, for whoever is in it. */
+export function outOfWay(w: World, me: Point, margin: number): Point | null {
+  const queen = w.enemies.find((e) => isQueen(e) && ((e.state === 'aim' && e.age >= READS) || e.state === 'charge'));
+  if (!queen) return null;
+  const dx = queen.dx - queen.x,
+    dy = queen.dy - queen.y,
+    long = hypot(dx, dy) || 1;
+  const along = ((me.x - queen.x) * dx + (me.y - queen.y) * dy) / long,
+    side = ((me.y - queen.y) * dx - (me.x - queen.x) * dy) / long;
+  const wide = DASH.wide + margin;
+  if (Math.abs(side) >= wide || along < -wide || along > long + wide) return null;
+  const k = side >= 0 ? 60 : -60;
+  return { x: me.x - (dy / long) * k, y: me.y + (dx / long) * k };
+}
+
+/** Which charge of hers this one is, for whoever asks in each tick: each one is another blow to dodge. */
+export class Charges {
+  private state: string | undefined;
+  private many = 0;
+
+  now(w: World): number {
+    const state = w.enemies.find(isQueen)?.state;
+    if (state === 'aim' && this.state !== 'aim') this.many++;
+    this.state = state;
+    return this.many;
+  }
 }

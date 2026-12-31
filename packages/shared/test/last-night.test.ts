@@ -39,7 +39,7 @@ function live(w: World): GameEvent[] {
   for (const p of w.players.values()) Object.assign(p, { hp: 100, downed: false });
   w.events.length = 0;
   w.step();
-  w.enemies = w.enemies.filter(({ kind }) => kind !== EnemyKind.NestQueen);
+  w.enemies = w.enemies.filter(({ kind }) => kind !== EnemyKind.NestQueen && kind !== EnemyKind.LastQueen);
   return [...w.events];
 }
 
@@ -64,7 +64,7 @@ function toTheEnd(w: World): number {
 const comers = (w: World): Enemy[] => w.enemies.filter(({ kind }) => kind !== Nest.Nest);
 
 describe('al llegar al paso', () => {
-  it('la bestia se para y no se gana: la noche que cae después es la última, y se gana al amanecer', () => {
+  it('la bestia se para y no se gana: la noche que cae después es la última, y al final del viaje su amanecer es falso', () => {
     const w = playing();
     Object.assign(w, nearly, last, { clock: sec(20), food: 90, haste: sec(3) });
     expect(w.leg).toBe(Leg.Road);
@@ -77,10 +77,10 @@ describe('al llegar al paso', () => {
     for (let i = 1; i < NIGHT_TICKS; i++) live(w);
     expect(w.phase).toBe(Phase.Playing);
     live(w);
-    expect(w).toMatchObject({ phase: Phase.Won, night: false, day });
+    expect(w).toMatchObject({ leg: Leg.Return, phase: Phase.Playing, night: true, clock: 0, day });
   });
 
-  it('nunca se gana sin una noche entera allí, llegue cuando llegue', () => {
+  it('nunca se gana sin una noche entera allí y otra con la Reina, llegue cuando llegue', () => {
     const cases = [
       // By day, by night, and in the tick when each one ends.
       { night: false, clock: 0 },
@@ -98,7 +98,7 @@ describe('al llegar al paso', () => {
       return ticks;
     });
     const whole = DAY_TICKS + NIGHT_TICKS;
-    expect(waited).toEqual([
+    expect(waited.map((ticks) => ticks - NIGHT_TICKS)).toEqual([
       whole,
       NIGHT_TICKS + 2,
       whole + NIGHT_TICKS + 1,
@@ -184,7 +184,7 @@ const apart = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a -
 describe('al amanecer de la última noche', () => {
   const ending = {
     ...last,
-    leg: Leg.LastNight,
+    leg: Leg.Return,
     distance: BEAST.journey,
     night: true,
     clock: NIGHT_TICKS - 1,

@@ -64,8 +64,8 @@ export const GAMES: readonly GameSetup[] = [
   ...games('away', 3),
   // The first one where someone takes the body of who left while down.
   { style: 'away', players: 3, seed: 5, restarted: false },
-  // The Queen gets to bite the heart, and the last night is lost.
-  { style: 'chaos', players: 3, seed: 9, restarted: false },
+  // The Queen gets to bite the heart, with her gown and without it.
+  { style: 'away', players: 4, seed: 9, restarted: false },
 ];
 
 const BEFORE: Village = {

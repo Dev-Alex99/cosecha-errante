@@ -70,7 +70,9 @@ describe('identificadores', () => {
     };
     between(Parasite, 6, 10);
     between(Awakened, 11, 17);
-    between(Boss, 18, 20);
+    const { LastQueen, ...ofBiomes } = Boss;
+    between(ofBiomes, 18, 20);
+    expect(LastQueen).toBe(24);
     between(Nest, 21, 23);
     for (const ids of [Crop, EnemyKind, Shot]) expect(new Set(Object.values(ids)).size).toBe(Object.keys(ids).length);
     // The store is a list by id.

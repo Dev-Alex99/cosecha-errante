@@ -7,7 +7,9 @@ import {
   Difficulty,
   ENEMIES,
   EnemyKind,
+  FIRST_REIGN,
   Leg,
+  Nest,
   PLAYER,
   PLOTS,
   QUEEN,
@@ -55,7 +57,9 @@ export const ripe = (w: World, ...plots: number[]): void => {
 export function until(w: World, done: () => boolean, seconds = 30): void {
   for (let i = 0; i < sec(seconds) && !done(); i++) {
     live(w);
-    w.enemies = w.enemies.filter(({ kind }) => kind === EnemyKind.NestQueen || ENEMIES[kind].family === 'awakened');
+    w.enemies = w.enemies.filter(
+      ({ kind }) => kind === EnemyKind.NestQueen || kind === Nest.Brood || ENEMIES[kind].family === 'awakened',
+    );
   }
   expect(done()).toBe(true);
 }
@@ -64,5 +68,12 @@ export function eating(): { w: World; queen: Enemy } {
   const { w, queen } = facing(PLOTS[0].x, PLOTS[0].y - QUEEN.behind);
   ripe(w, 0);
   until(w, () => queen.state === 'eat', 1);
+  return { w, queen };
+}
+
+/** In the third phase, as soon as her gown is gone. */
+export function bare(x = -100, y = 0, players = 1): { w: World; queen: Enemy } {
+  const { w, queen } = facing(x, y, players);
+  Object.assign(queen, { state: 'run', brood: FIRST_REIGN.steps.length, hp: queen.maxHp * 0.4, cooldown: 0 });
   return { w, queen };
 }

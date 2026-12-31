@@ -15,9 +15,11 @@ import { awakenedChiliMind } from './awakened-chili.ts';
 import { awakenedCornMind } from './awakened-corn.ts';
 import { awakenedPumpkinMind } from './awakened-pumpkin.ts';
 import { emberColossusMind } from './ember-colossus.ts';
+import { lastQueenMind } from './last-queen.ts';
 import { locustMind } from './locust.ts';
 import { nestQueenMind } from './nest-queen.ts';
 import { nestMind } from './nest.ts';
+import { broodMind } from './queen-brood.ts';
 import { tickMind } from './tick.ts';
 import { waspMind } from './wasp.ts';
 import { whiteHungerMind } from './white-hunger.ts';
@@ -38,7 +40,11 @@ const bosses: { readonly [K in BossKind]: BossMind<StateOf<K>> } = {
   [Boss.NestQueen]: nestQueenMind,
   [Boss.EmberColossus]: emberColossusMind,
   [Boss.WhiteHunger]: whiteHungerMind,
+  [Boss.LastQueen]: lastQueenMind,
 };
-const nests: { readonly [K in NestKind]: NestMind<StateOf<K>> } = { [Nest.Nest]: nestMind };
+const nests: { readonly [K in NestKind]: NestMind<StateOf<K>> } = {
+  [Nest.Nest]: nestMind,
+  [Nest.Brood]: broodMind,
+};
 
 export const MINDS: Readonly<Record<EnemyKind, Mind>> = { ...parasites, ...awakened, ...bosses, ...nests };

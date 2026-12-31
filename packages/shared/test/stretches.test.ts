@@ -21,6 +21,7 @@ import {
   Upgrade,
   World,
   decodeSnapshot,
+  isStop,
   nightBudget,
   runState,
   sec,
@@ -47,6 +48,8 @@ function outlast(host: GameHost, enemies: World['enemies'] = []): void {
 function pass(host: GameHost): void {
   outlast(host);
   host.step();
+  // From the last one it does not go anywhere.
+  if (!isStop(host.world)) return;
   endStop(host.world);
   host.step();
 }
@@ -63,7 +66,10 @@ describe('a journey of three stretches', () => {
       expect(w).toMatchObject({ stretch, leg: Leg.Road, phase: Phase.Playing });
       pass(host);
     }
-    expect(w).toMatchObject({ stretch: LAST, phase: Phase.Won, leg: Leg.LastNight });
+    expect(w).toMatchObject({ stretch: LAST, phase: Phase.Playing, leg: Leg.Return, night: true });
+    Object.assign(w, { clock: NIGHT_TICKS - 1, enemies: [] });
+    host.step();
+    expect(w).toMatchObject({ stretch: LAST, phase: Phase.Won, night: false });
   });
 
   it('walks through every biome once, first the forest, and each stretch from its start to its end', () => {

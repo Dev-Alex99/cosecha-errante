@@ -4,6 +4,7 @@ export { MINDS } from './content/minds/index.ts';
 export { EMBER } from './content/minds/ember-colossus.ts';
 export { HUNGER } from './content/minds/white-hunger.ts';
 export { LARDER } from './content/minds/hunger-ice.ts';
+export { DASH } from './content/minds/queen.ts';
 export * from './movement.ts';
 export * from './entities.ts';
 export * from './stats.ts';

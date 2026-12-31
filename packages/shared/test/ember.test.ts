@@ -80,7 +80,7 @@ describe('el Rescoldo guarda el paso del volcán', () => {
     expect(lives[3] / lives[0]).toBeGreaterThan(2);
   });
 
-  it('en la tercera etapa tiene algo más de vida que en la segunda, y se aviva antes', () => {
+  it('en la tercera etapa se aviva antes, y su vida cuenta con que después vuelve la Reina', () => {
     for (const difficulty of [Difficulty.Normal, Difficulty.Hard])
       for (const players of [1, 2, 3, 4]) {
         const [second, third] = [1, 2].map((stretch) => {
@@ -92,7 +92,10 @@ describe('el Rescoldo guarda el paso del volcán', () => {
           for (let i = 0; i < 10; i++) live(w);
           return { maxHp, overtime: w.overtime };
         });
-        expect(third.maxHp / second.maxHp).toBeCloseTo(LAST_NIGHT.later[difficulty][players - 1]);
+        const { later, beforeHer } = LAST_NIGHT;
+        expect(third.maxHp / second.maxHp).toBeCloseTo(
+          later[difficulty][players - 1] * beforeHer[difficulty][players - 1],
+        );
         expect(second.overtime).toBe(10);
         expect(third.overtime).toBeCloseTo(10 * LAST_NIGHT.angrier[difficulty][players - 1]);
       }

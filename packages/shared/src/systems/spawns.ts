@@ -2,6 +2,7 @@ import {
   ARENA_RX,
   ARENA_RY,
   AWAKENED_MULT,
+  BEAST,
   DAY_TICKS,
   LAST_NIGHT,
   LOOT_CHANCE,
@@ -17,6 +18,7 @@ import {
 import {
   BIOMES,
   BOSSES,
+  Boss,
   CROPS,
   ENEMIES,
   LOOT,
@@ -32,7 +34,7 @@ import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
 import { hypot } from '../hypot.ts';
 import { offerBoons } from './boons.ts';
-import { dayOfStretch, isLastStretch, isStop } from '../journey.ts';
+import { dayOfStretch, isLastStretch, isStop, waiting } from '../journey.ts';
 import { gainSap } from './sap.ts';
 import { goDown, outlive, setOff } from './stretches.ts';
 
@@ -62,11 +64,18 @@ const LAST_IN = NIGHT_TICKS * 0.7;
 
 export function stepClock(w: World, wave: Wave): void {
   w.clock++;
+  if (w.leg === Leg.Return && w.clock === LAST_NIGHT.returns) {
+    const { x, y } = atEdge(0);
+    w.emit(Ev.Assault, x, y, Boss.LastQueen);
+    w.spawnEnemy(Boss.LastQueen, x, y, true);
+  }
   if (!w.night) wave.worked += w.activePlayers();
   if (w.clock < (w.night ? NIGHT_TICKS : DAY_TICKS)) return;
   if (w.night && w.enemies.some(isBoss)) {
     w.clock = NIGHT_TICKS;
-    w.overtime += w.stretch > 1 ? forTeam(LAST_NIGHT.angrier[w.difficulty], w.activePlayers()) : 1;
+    // The one that comes back has a patience of her own.
+    w.overtime +=
+      w.stretch > 1 && w.leg !== Leg.Return ? forTeam(LAST_NIGHT.angrier[w.difficulty], w.activePlayers()) : 1;
     return;
   }
   w.clock = 0;
@@ -74,6 +83,14 @@ export function stepClock(w: World, wave: Wave): void {
     // They sleep on the way: the night after it is not played, nor is there anything to choose for it.
     setOff(w);
     startDay(w, wave);
+    return;
+  }
+  if (w.leg === Leg.LastNight && isLastStretch(w)) {
+    clearGround(w);
+    // It is still night: who the light that comes in now belongs to, nobody knows yet.
+    Object.assign(w, { leg: Leg.Return, overtime: 0 });
+    w.beastHp += (BEAST.hp - w.beastHp) * LAST_NIGHT.relief;
+    Object.assign(wave, { budget: 0, assault: null });
     return;
   }
   w.night = !w.night;
@@ -90,13 +107,13 @@ export function stepClock(w: World, wave: Wave): void {
       wave.budget *= lastNight(w, LAST_NIGHT.planned);
       for (const { kind } of bossesOf(w)) comeIn(w, kind, true);
     }
+  } else if (w.leg === Leg.Return) {
+    clearGround(w);
+    outlive(w);
+    w.phase = Phase.Won;
   } else if (w.leg === Leg.LastNight) {
     clearGround(w);
     outlive(w);
-    if (isLastStretch(w)) {
-      w.phase = Phase.Won;
-      return;
-    }
     goDown(w);
     wave.budget = 0;
     w.compost = w.shell().compost;
@@ -202,6 +219,8 @@ export function changeTeam(w: World, wave: Wave, change: () => void): void {
       const times = lifeOf(w, wave, ENEMIES[e.kind]) / lives[i];
       Object.assign(e, { hp: e.hp * times, maxHp: e.maxHp * times });
     });
+    // The night of the one that comes back is over: its clock counts how long she has been there, and nobody else comes.
+    if (w.leg === Leg.Return) return;
     // In the last night, the next assault brings them.
     wave.budget += (now - before) * left * (NESTS.share + (1 - NESTS.share) * edge);
     return;
@@ -277,8 +296,9 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   if (def.family === 'nest') return def.hp;
   if (def.family === 'boss') {
     const { toughness = LAST_NIGHT.toughness } = def;
-    // It is made for the first two stretches, and in the third it is a little more.
-    const later = (players: number): number => (w.stretch > 1 ? forTeam(LAST_NIGHT.later[w.difficulty], players) : 1);
+    // It is made for the first two stretches, and in the third it is a little more. The one that comes back is made for it.
+    const isLater = w.stretch > 1 && w.leg !== Leg.Return;
+    const later = (players: number): number => (isLater ? forTeam(LAST_NIGHT.later[w.difficulty], players) : 1);
     const night = (players: number): number =>
       nightBudget(dayOfStretch(w), players, w.difficulty, Math.min(w.stretch, 1)) *
       forTeam(toughness[w.difficulty], players) *
@@ -288,13 +308,19 @@ export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
     // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.
     const left = LAST_NIGHT.leftBeds * (night(beds) - here),
       gone = LAST_NIGHT.justGone * (night(workers(w, wave)) - here);
-    return def.hp * def.takes * (here + Math.max(0, left, gone));
+    const beside =
+      isLastStretch(w) && w.leg !== Leg.Return ? forTeam(LAST_NIGHT.beforeHer[w.difficulty], w.activePlayers()) : 1;
+    return def.hp * def.takes * beside * (here + Math.max(0, left, gone));
   }
   return def.hp * (1 + 0.15 * Math.max(0, teamOf(w, wave) - 1));
 }
 
-/** Those that come the last night of this stretch. The only place that says which. */
-const bossesOf = ({ biome }: World): typeof BOSSES => BOSSES.filter(({ kind }) => kind === BIOMES[biome].boss);
+/** Those that come the last night of this stretch. The only place that says which. The Queen does not come twice. */
+const bossesOf = (w: World): typeof BOSSES =>
+  // The last one has her own moment: see `Leg.Return`.
+  BOSSES.filter(
+    ({ kind }) => kind !== Boss.LastQueen && waiting(BIOMES[w.biome].boss, isLastStretch(w)).includes(kind),
+  );
 
 /** What comes over the edge the last night, times that of any other night like it. */
 export const lastNight = (w: World, byTeam: readonly (readonly number[])[]): number =>

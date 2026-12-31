@@ -87,6 +87,12 @@ export const SITUATIONS: readonly string[] = [
   'the last night is lost',
   'the shell is cleared, and another assault comes',
   ...Object.keys(ENEMIES[EnemyKind.NestQueen].states).map((state) => `the Queen: ${state}`),
+  'the Queen runs into somebody',
+  'an awakened plant stops the Queen dead',
+  'a nest of the Queen is broken in time',
+  'a nest of the Queen opens',
+  'the last dawn is a lie',
+  'the Queen that comes back charges twice in a row',
   'the team changes while the Queen lives',
   'the Queen lives longer than a night',
   'an awakened plant next to the Queen loses life in her blow',
@@ -194,6 +200,8 @@ export function situationsOf(recording: Recording): Set<string> {
   let whole = 0;
   /** Whether each plot was under the ice a tick ago. */
   let ice: boolean[] = [];
+  /** What a Queen did in it. */
+  let doing = '';
   let enemies: Enemy[] = [];
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
@@ -315,6 +323,22 @@ export function situationsOf(recording: Recording): Set<string> {
       saw(slams && plants, 'an awakened plant next to the Queen loses life in her blow');
     }
     whole = queen?.maxHp ?? 0;
+    const either = queen ?? w.enemies.find(({ kind }) => kind === EnemyKind.LastQueen);
+    if (either && playing) {
+      saw(either.state === 'skid', 'the Queen runs into somebody');
+      const plants = w.events.some((e) => e.type === Ev.Hit && AWAKENED.some(([, kind]) => kind === e.target));
+      saw(either.state === 'stuck' && either.age === 0 && plants, 'an awakened plant stops the Queen dead');
+      const chained = either.kind === EnemyKind.LastQueen && doing === 'charge' && either.state === 'aim';
+      saw(chained, 'the Queen that comes back charges twice in a row');
+    }
+    doing = either?.state ?? '';
+    const broke = w.events.some((e) => e.type === Ev.Kill && e.a === Nest.Brood);
+    saw(broke, 'a nest of the Queen is broken in time');
+    saw(
+      w.enemies.some(({ kind, state }) => kind === Nest.Brood && state === 'open'),
+      'a nest of the Queen opens',
+    );
+    saw(leg === Leg.Return, 'the last dawn is a lie');
     const ember = w.enemies.find(({ kind }) => kind === EnemyKind.EmberColossus);
     if (ember && playing) seen.add(`the Rescoldo: ${ember.state}`);
     saw(heard(Ev.Awaken) && w.projectiles.some(({ kind }) => kind === Shot.Lava), 'the lava wakes a plant up');

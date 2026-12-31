@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Btn, Crop, ENEMIES, EnemyKind, Phase, Shot, Stage, sec, type Enemy, type World } from '../src/index.ts';
+import { Btn, Crop, ENEMIES, EnemyKind, Leg, Shot, Stage, sec, type Enemy, type World } from '../src/index.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
 // What each scene of the Rescoldo is for: if a change of numbers empties one, `pnpm ver` would go on saying `ok`.
@@ -74,14 +74,14 @@ describe('las escenas del Rescoldo', () => {
     expect(emberOf(play('rescoldo-cae', 1.5, shoot).w)).toBeUndefined();
   });
 
-  it('en rescoldo-ultimo, además se gana, y la lava que venía no llega a salir', () => {
+  it('en rescoldo-ultimo, además parece que amanece, y la lava que venía no llega a salir', () => {
     const before: number[] = [];
     const { w } = play('rescoldo-ultimo', 1.5, (w, tick) => {
       if (tick === 0) before.push(...w.projectiles.map(({ kind }) => kind));
       shoot(w, tick);
     });
     expect(before).toContain(Shot.Swell);
-    expect([w.phase, w.projectiles.length, w.plots[0].stage]).toEqual([Phase.Won, 0, Stage.Ripe]);
+    expect([w.leg, w.projectiles.length, w.plots[0].stage]).toEqual([Leg.Return, 0, Stage.Ripe]);
   });
 
   it('entre todas se ve todo lo que hace, menos trepar y perder la costra', () => {

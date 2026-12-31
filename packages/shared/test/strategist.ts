@@ -23,7 +23,6 @@ import {
   type UpgradeId,
   type World,
 } from '../src/index.ts';
-import { canBeBroken } from './bot.ts';
 import { Errand } from './errand.ts';
 import { takes } from './harvest.ts';
 import { choose, chooseBoon, isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
@@ -42,6 +41,8 @@ import {
 } from './bosses.ts';
 import { isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
+import { laidNest, shutNest, type Opening } from './openings.ts';
+import { Charges, outOfWay } from './queen.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import { seeded } from './random.ts';
 import type { Policy } from './strategies.ts';
@@ -64,9 +65,6 @@ const SKILL = {
 const SHORT = 30;
 /** Plants one player looks after at the same time. */
 const HANDS = 8;
-/** Seconds of food and units in the store that must be left over to break a nest. */
-const CALM = 10;
-const ARMED = 3;
 /** Plants waiting for one player over which some of them would wake up. */
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
@@ -133,6 +131,7 @@ class Strategist {
   private busyUntil = 0;
   private feeding = false;
   private readonly errand = new Errand();
+  private readonly charges = new Charges();
 
   constructor(policy: Policy, random: () => number) {
     this.policy = policy;
@@ -160,23 +159,24 @@ class Strategist {
 
     const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
     this.attack(w, p, foes, input);
-    this.work(w, p, foes, input);
+    this.work(w, p, foes, noticed, input);
     return input;
   }
 
   /** The first of these with something to do decides where to go. */
-  private work(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
+  private work(w: World, p: Player, foes: readonly Foe[], noticed: readonly Enemy[], input: PlayerInput): boolean {
     return (
       (this.policy.careful ? this.avoid(w, p.mover, foes, input) : this.charge(p.mover, foes, input)) ||
       this.help(w, p, input) ||
       this.heat(w, p, foes, input) ||
       (this.policy.melts && shelter(w, p, input)) ||
+      this.open(p, laidNest(w, p, this.policy, noticed), input) ||
       this.defend(w, p, foes, input) ||
       this.feed(w, p, foes, input) ||
       this.handOver(w, p, input) ||
       this.collect(w, p.mover, input) ||
       this.farm(w, p, foes, input) ||
-      this.breakNest(w, p, input) ||
+      this.open(p, shutNest(w, this.policy), input) ||
       this.approach(p.mover, foes, input)
     );
   }
@@ -299,6 +299,11 @@ class Strategist {
       if (ahead <= 0 || Math.abs(side) >= 14) continue;
       const k = side >= 0 ? 40 : -40;
       go(me, { x: me.x + (s.vy / v) * k, y: me.y - (s.vx / v) * k }, 0, input);
+      return true;
+    }
+    const aside = this.policy.sidesteps ? outOfWay(w, me, 14) : null;
+    if (aside && this.dodges(`charge ${this.charges.now(w)}`)) {
+      go(me, aside, 0, input);
       return true;
     }
     const under = dangerAt(w, me, 8);
@@ -463,20 +468,11 @@ class Strategist {
     return true;
   }
 
-  /** The team goes for one, the closest to all of them, and whoever gets there first breaks it. */
-  private breakNest(w: World, p: Player, input: PlayerInput): boolean {
-    const { nests, gives } = this.policy;
-    const shut = w.enemies.filter(canBeBroken);
-    const fighting = w.enemies.length > shut.length;
-    if (nests === 'never' || w.night || shut.length === 0 || fighting) return false;
-    const crop = w.stock[Crop.Chili] > 0 && gives !== 'chili' ? Crop.Chili : Crop.Pumpkin;
-    if (w.stock[crop] === 0) return false;
-    const team = [...w.players.values()].filter((q) => !q.absent);
-    const ready = team.every((q) => !q.downed) && sum(w.stock) >= ARMED && secondsOfFood(w) >= CALM;
-    if (nests === 'spare' && !ready) return false;
-    const walk = (nest: Point): number => sum(team.map((q) => distance(q.mover, nest)));
-    const nest = shut.reduce((a, b) => (walk(b) < walk(a) ? b : a));
-    const reach = CHILI_CONE.range - 5;
+  /** Goes to that nest, and the first of them to arrive breaks it. */
+  private open(p: Player, opening: Opening | null, input: PlayerInput): boolean {
+    if (!opening) return false;
+    const { nest, crop, team } = opening,
+      reach = CHILI_CONE.range - 5;
     if (!go(p.mover, nest, reach - 5, input)) return true;
     const first = team.find((q) => !q.downed && distance(q.mover, nest) <= reach);
     if (first !== p || p.mover.useCd > 0 || nest.burn > 0) return true;

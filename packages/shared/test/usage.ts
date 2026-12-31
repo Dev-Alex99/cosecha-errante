@@ -10,6 +10,7 @@ import {
   EnemyKind,
   Ev,
   Leg,
+  isLastNight,
   Nest,
   OFFERED,
   PEBBLE,
@@ -31,6 +32,7 @@ import { Copies, finder } from './copies.ts';
 import { noteStretch, type StretchUsage } from './stretch-usage.ts';
 import { watchEmber, type EmberFight } from './ember-usage.ts';
 import { watchHunger, type HungerFight } from './hunger-usage.ts';
+import { huntOf, watchQueens, type Hunt } from './queen-usage.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
 export interface Usage {
@@ -90,8 +92,9 @@ export interface Usage {
   stretches: StretchUsage[];
   /** What the last nights were like, all together. Null if none fell. */
   finale: Finale | null;
-  /** Null if she did not come. */
+  /** The Queen of the forest and the one that ends the journey. Null if she did not come. */
   hunt: Hunt | null;
+  last: Hunt | null;
   /** Null if it did not come. */
   ember: EmberFight | null;
   hunger: HungerFight | null;
@@ -110,19 +113,6 @@ export interface Finale {
   bites: number;
   wounds: number;
   downs: number;
-}
-
-/** The fight with the Queen of the nest. */
-export interface Hunt {
-  /** Seconds from when she comes until she falls. Null if she does not. */
-  seconds: number | null;
-  /** Of all her life, from 0 to 1: what she got back by eating, and what each thing took from her. */
-  healed: number;
-  plants: number;
-  sling: number;
-  /** Plants she ate, and times that she dropped one. */
-  eaten: number;
-  dropped: number;
 }
 
 /** Two of them fit on the same screen from much further: this is helping each other. */
@@ -183,6 +173,7 @@ export function measure(w: World): Usage {
     stretches: [],
     finale: null,
     hunt: null,
+    last: null,
     ember: null,
     hunger: null,
   };
@@ -218,8 +209,8 @@ export function measure(w: World): Usage {
       for (const { weapon, part } of shares) {
         if (typeof weapon === 'number') usage.damage.crops[weapon] += (lost * part) / whole;
         else usage.damage[weapon] += (lost * part) / whole;
-        if (enemy.kind === EnemyKind.NestQueen && usage.hunt && (weapon === 'plants' || weapon === 'sling'))
-          usage.hunt[weapon] += (lost * part) / whole / enemy.maxHp;
+        const hunt = huntOf(usage, enemy.kind);
+        if (hunt && (weapon === 'plants' || weapon === 'sling')) hunt[weapon] += (lost * part) / whole / enemy.maxHp;
         if (enemy.kind === EnemyKind.EmberColossus && usage.ember && weapon === 'plants')
           usage.ember.plants += (lost * part) / whole / enemy.maxHp;
         if (enemy.kind === EnemyKind.WhiteHunger && usage.hunger && weapon === 'plants')
@@ -227,7 +218,7 @@ export function measure(w: World): Usage {
       }
     }
     known.length = 0;
-    for (const enemy of w.enemies) if (enemy.kind !== Nest.Nest) known.add(enemy);
+    for (const enemy of w.enemies) if (!isNest(enemy.kind)) known.add(enemy);
   };
 
   const apply = w.applyInput.bind(w);
@@ -273,7 +264,7 @@ export function measure(w: World): Usage {
     if (w.night) {
       night.all += here;
       night.idle += idle;
-      if (w.leg === Leg.LastNight) {
+      if (isLastNight(w.leg)) {
         finale.all += here;
         finale.idle += idle;
       }
@@ -339,25 +330,7 @@ export function measure(w: World): Usage {
     return [{ weapon: burn > 0 ? Crop.Chili : 'plants', part: 1 }];
   };
 
-  /** What she was doing, and her life. */
-  let queen: Pick<Enemy, 'state' | 'hp' | 'maxHp'> | null = null;
-  let hunted = 0;
-  const hunting = (): void => {
-    const now = w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen);
-    if (now) {
-      usage.hunt ??= { seconds: null, healed: 0, plants: 0, sling: 0, eaten: 0, dropped: 0 };
-      hunted++;
-      if (queen && now.state !== queen.state) {
-        if (now.state === 'swallow') {
-          usage.hunt.eaten++;
-          usage.hunt.healed += Math.max(0, now.hp - queen.hp) / now.maxHp;
-        }
-        if (now.state === 'reel') usage.hunt.dropped++;
-      }
-    } else if (queen && usage.hunt) usage.hunt.seconds = hunted * DT;
-    queen = now ? { state: now.state, hp: now.hp, maxHp: now.maxHp } : null;
-  };
-
+  const hunting = watchQueens(w, usage);
   const fights = [watchEmber(w, usage), watchHunger(w, usage)];
   const step = w.step.bind(w);
   w.step = () => {
@@ -388,7 +361,7 @@ export function measure(w: World): Usage {
     }
     credit(sharesOf);
 
-    hunting();
+    hunting(seen);
     for (const watch of fights) watch();
     let bitten = false;
     let downs = 0;
@@ -423,9 +396,9 @@ export function measure(w: World): Usage {
     if (w.food > BEAST.foodMax / 2) played.half++;
     usage.half = played.half / played.all;
     if (hurries) usage.haste += DT;
-    if (w.leg === Leg.LastNight) {
+    if (isLastNight(w.leg)) {
       let there = 0;
-      for (const { kind } of w.enemies) if (kind !== Nest.Nest) there++;
+      for (const { kind } of w.enemies) if (!isNest(kind)) there++;
       const last = (usage.finale ??= {
         seconds: 0,
         crowd: 0,
@@ -457,6 +430,7 @@ export function measure(w: World): Usage {
   return usage;
 }
 
+const isNest = (kind: EnemyKind): boolean => ENEMIES[kind].family === 'nest';
 const NONE: readonly number[] = [];
 
 function total(stock: readonly number[]): number {

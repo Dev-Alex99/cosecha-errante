@@ -249,7 +249,9 @@ describe('escenarios', () => {
     const hurt = queenIn('reina', 12, (w, queen) => {
       if (queen.state === 'eat' && queen.age === 20) w.hurtEnemy(queen, blows++ ? 60 : 12, 1, 0, 0, 0);
     });
-    expect(new Set([...alone, ...hurt])).toEqual(new Set(Object.keys(ENEMIES[EnemyKind.NestQueen].states)));
+    // Those that she has with her gown: the others have scenarios of their own.
+    const all = Object.keys(ENEMIES[EnemyKind.NestQueen].states);
+    expect(new Set([...alone, ...hurt])).toEqual(new Set(all.slice(0, all.indexOf('shed'))));
   });
 
   it('en reina-vuelve una piedra la esconde, y en reina-furiosa muerde el triple', () => {

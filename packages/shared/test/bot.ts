@@ -27,6 +27,7 @@ import { hypot, isWithin } from '../src/hypot.ts';
 import { berth, burns, dangerAt, fearsFire, isDeaf } from './bosses.ts';
 import { isEmber, isShut, outOf } from './ember.ts';
 import { isHidden, isHunger } from './hunger.ts';
+import { isLaid, isQueen, outOfWay } from './queen.ts';
 import { wayTo } from './walk.ts';
 
 /** Whether it is a nest that still has everything inside. */
@@ -79,6 +80,9 @@ export class Beginners {
 
 /** How far a beginner notices that a plant is about to wake up. */
 const NOTICES = 90;
+
+/** Whether there is something that breaks a nest. */
+const canBreak = ({ stock }: World): boolean => stock[Crop.Chili] > 0 || stock[Crop.Pumpkin] > 0;
 
 /** Whether something bites the heart. These two stay there for as long as they live, and the farm cannot wait for that. */
 const isBitten = (w: World): boolean => w.enemies.some((e) => isWithin(e.x, e.y, 45) && !isEmber(e) && !isHunger(e));
@@ -160,6 +164,12 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     go(out.x, out.y, 0);
     return input;
   }
+  // Somebody in their first game often sees it too late.
+  const aside = (p.id * 7 + Math.floor(w.tick / sec(4))) % (mind ? 3 : 5) === 0 ? null : outOfWay(w, p.mover, 10);
+  if (aside) {
+    go(aside.x, aside.y, 0);
+    return input;
+  }
   const boss = w.enemies.find((e) => isEmber(e) || isHunger(e));
   if (boss) {
     const d = hypot(boss.x - x, boss.y - y),
@@ -175,7 +185,12 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     fd = 150;
   for (const e of w.enemies) {
     // Nobody goes on throwing stones at what they bounce off.
-    if (e.kind === Nest.Nest || (isDeaf(e) && !(fearsFire(e) && w.stock[Crop.Chili] > 0))) continue;
+    if (
+      e.kind === Nest.Nest ||
+      (e.kind === Nest.Brood && !(isLaid(e) && canBreak(w))) ||
+      (isDeaf(e) && !(fearsFire(e) && w.stock[Crop.Chili] > 0))
+    )
+      continue;
     // Most are far away, and this is cheaper than measuring how far.
     if (Math.abs(e.x - x) >= fd || Math.abs(e.y - y) >= fd) continue;
     const d = hypot(e.x - x, e.y - y);
@@ -192,13 +207,18 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     input.buttons |= Btn.Fire;
     // With the store full, it shoots at anything: whatever else it harvests would fall to the ground.
     const worth =
-      ENEMIES[foe.kind].hp > 25 || foe.kind === EnemyKind.NestQueen || isEmber(foe) || isHunger(foe) || w.room() === 0;
+      ENEMIES[foe.kind].hp > 25 || isQueen(foe) || isLaid(foe) || isEmber(foe) || isHunger(foe) || w.room() === 0;
     if (worth && w.tick % reaction === 0) {
       // What there is most of, of what reaches that far.
       const only = isShut(foe) || isHidden(foe) ? Crop.Chili : null,
         fire = CHILI_CONE.range + (isEmber(foe) || isHunger(foe) ? 20 : 0);
       const near = w.stock.map((n, crop) =>
-        fd < (crop === Crop.Chili ? fire : 130) && (only === null || only === crop) ? n : 0,
+        fd < (crop === Crop.Chili ? fire : 130) &&
+        (only === null || only === crop) &&
+        // The corn bounces off a nest.
+        !(crop === Crop.Corn && isLaid(foe))
+          ? n
+          : 0,
       );
       const most = Math.max(...near);
       if (most > 0) {
@@ -207,7 +227,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
       }
     }
     const danger =
-      foe.kind === EnemyKind.NestQueen
+      isQueen(foe) && ENEMIES[foe.kind].states[foe.state].armour === undefined
         ? foe.state === 'raise'
           ? QUEEN.slam + 12
           : 44

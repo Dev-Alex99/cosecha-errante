@@ -42,6 +42,17 @@ it.each([Crop.Corn, Crop.Chili])(
   },
 );
 
+it('una planta que va a despertar se ve también sin lo que la rodea, que llega después', () => {
+  const scene = { assets, layers: new Layers(), lights: { add() {} }, time: 50 } as unknown as Scene;
+  const farm = new Farm(scene, land);
+  const news = { tick: 0, content: false };
+  const plots: PlotView[] = [{ stage: Stage.Restless, crop: Crop.Corn, progress: 0.5, patient: false, compost: false }];
+  farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
+  const own = new Set(clips.get('corn.restless')!.layers.body!.map((one) => one?.texture));
+  const drawn = (scene.layers.bodies.children as Sprite[]).filter((sprite) => sprite.visible);
+  expect(drawn.some(({ texture }) => own.has(texture))).toBe(true);
+});
+
 it('lo que cae al suelo se ve al llegar la pantalla, y lo que alguien recoge, hasta entonces', () => {
   const scene = { assets, layers: new Layers(), time: 0 } as unknown as Scene;
   const farm = new Farm(scene, land);

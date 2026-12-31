@@ -1,0 +1,76 @@
+import { basename, join, relative, resolve, sep } from 'node:path';
+import type { Plugin, Rolldown } from 'vite';
+
+const isChunk = (one: Rolldown.OutputAsset | Rolldown.OutputChunk): one is Rolldown.OutputChunk => one.type === 'chunk';
+
+/** Those that arrive with these, themselves included. */
+function closure(from: readonly string[], chunks: ReadonlyMap<string, Rolldown.OutputChunk>): Set<string> {
+  const all = new Set(from);
+  // A set also goes through what is added meanwhile.
+  for (const name of all) for (const next of chunks.get(name)?.imports ?? []) all.add(next);
+  return all;
+}
+
+/**
+ * The code of the game that travels apart: a file of `src/parts/` for each part. It writes in the page where each one is,
+ * for `loadCode` (code.ts), and stops the build if something that a part names arrives with the start.
+ */
+export function codeParts(): Plugin {
+  let folder = '',
+    root = '';
+  return {
+    name: 'code-parts',
+    apply: 'build',
+    configResolved(config) {
+      root = resolve(config.root);
+      folder = join(root, 'src/parts') + sep;
+    },
+    generateBundle(_options, bundle) {
+      const home = new Map(
+        Object.values(bundle)
+          .filter(isChunk)
+          .flatMap((chunk) => chunk.moduleIds.map((id) => [id, chunk] as const)),
+      );
+      for (const id of this.getModuleIds()) {
+        if (!id.startsWith(folder)) continue;
+        const chunk = Object.values(bundle).find((one) => isChunk(one) && one.facadeModuleId === id);
+        for (const named of this.getModuleInfo(id)?.importedIds ?? []) {
+          const where = home.get(named);
+          if (!where || where === chunk) continue;
+          const users = (this.getModuleInfo(named)?.importers ?? []).filter((user) => home.get(user) === where);
+          const show = (path: string): string => relative(root, path);
+          this.error(
+            `${show(named)} belongs to the part "${basename(id, '.ts')}", but it arrives with "${where.name}" because of ` +
+              `${users.map(show).join(', ') || 'another part'}. Import only its types there, or take it out of ${show(id)}.`,
+          );
+        }
+      }
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle, chunk: entry }) {
+        if (!bundle || !entry) return [];
+        const chunks = new Map(
+          Object.values(bundle)
+            .filter(isChunk)
+            .map((chunk) => [chunk.fileName, chunk]),
+        );
+        const parts = [...chunks.values()].filter(({ facadeModuleId }) => facadeModuleId?.startsWith(folder));
+        const names = new Set(parts.map(({ fileName }) => fileName));
+        const start = closure([entry.fileName, ...entry.dynamicImports.filter((name) => !names.has(name))], chunks);
+        return parts.map(({ fileName, name }) => ({
+          tag: 'meta',
+          attrs: {
+            name: `part:${name}`,
+            // Its own, and what it shares with another part, which whoever arrives first brings.
+            content: [...closure([fileName], chunks)]
+              .filter((one) => !start.has(one))
+              .map((one) => `./${one}`)
+              .join(' '),
+          },
+          injectTo: 'head' as const,
+        }));
+      },
+    },
+  };
+}

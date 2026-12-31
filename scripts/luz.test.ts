@@ -148,7 +148,7 @@ describe('the night of the game', { timeout: 90_000 }, () => {
     const { warning, lit } = await luz(['warning', 'lit'], {
       ...lab,
       biome: null,
-      spoil: swap('texelFetch(', 'nothing('),
+      spoil: swap('texelFetch(uLight', 'nothing(uLight'),
     });
     expect(failures({ warning })).toEqual([]);
     expect(lit.alone).toBeGreaterThan(2);

@@ -33,6 +33,7 @@ import { BEAT, RACE, heartbeat } from '../src/render/clips.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { stepsAt, type FrameData } from '../src/render/moment.ts';
+import { Pass } from '../src/render/pass.ts';
 import { PASS_CLIPS, SUNRISE } from '../src/entities/pass.ts';
 import { Scenery } from '../src/render/scenery.ts';
 import { packedClips } from './packed.ts';
@@ -59,7 +60,8 @@ beforeEach(() => {
   scene = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 0, frame: 0 } as unknown as Scene;
   ground = Object.assign(new Container(), { tilePosition: new Point() }) as unknown as TilingSprite;
   asked = [];
-  beast = new Beast(scene, new Scenery(scene, ground, { get: () => null, want() {} }, null));
+  beast = new Beast(scene, new Scenery(scene, ground));
+  beast.pass = new Pass(scene, beast.mountains, false);
 });
 
 const FRAME = { x: 0, y: 0, width: 100, height: 100 };
@@ -467,7 +469,7 @@ it('las patas se mueven con lo que anda, y paradas no', () => {
 it('las rocas del paso llegan con el terreno, y su puerta se enciende al amanecer', () => {
   const rocks = (): number[] => {
     const kinds = new Set(packed.get(PASS_CLIPS.crag)!.layers.body!.map((frame) => frame!.texture));
-    const shown = (scene.layers.land.children as Sprite[]).filter((s) => s.visible && kinds.has(s.texture));
+    const shown = (beast.mountains.children as Sprite[]).filter((s) => s.visible && kinds.has(s.texture));
     return shown.map(({ x }) => x);
   };
   const at = (part: number, change: object = {}): Snapshot => see({ distance: BEAST.journey * part, ...change });

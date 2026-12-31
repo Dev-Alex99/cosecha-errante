@@ -1,9 +1,17 @@
 import { TilingSprite, type Container, type Sprite } from 'pixi.js';
+import type { BiomeId } from '@ce/shared';
 import type { Assets } from '../art/atlas.ts';
 import { LANDSCAPE } from '../entities/land.ts';
-import type { Crossing } from './crossing.ts';
 import { rnd } from './fx.ts';
 import { addSprite, crisp, type Scene } from './layers.ts';
+
+/** Where the meadow ends, if there is anything else. `Crossing` is one. */
+export interface Border {
+  /** What there is behind it, and at that point of the world. Null is the meadow. */
+  readonly behind: BiomeId | null;
+  at(x: number): BiomeId | null;
+}
+const NONE: Border = { behind: null, at: () => null };
 
 /** The trees and rocks that pass by come back on the other side. */
 const FAR = { x: 620, y: 330 } as const;
@@ -32,9 +40,10 @@ export class Meadow {
   }
 
   /** `gone`: units of land since the last frame. */
-  draw(crossing: Crossing, gone: number, cameraY: number, width: number, height: number): void {
+  draw(border: Border | undefined, gone: number, cameraY: number, width: number, height: number): void {
     const { ground } = this,
-      seen = crossing.behind === null;
+      { behind } = (border ??= NONE),
+      seen = behind === null;
     if (ground.visible !== seen) ground.visible = seen;
     if (seen) {
       ground.width = width + 2;
@@ -49,7 +58,7 @@ export class Meadow {
           s.y = rnd(-FAR.y, FAR.y);
         }
       }
-      const visible = seen && crossing.at(s.x) === null;
+      const visible = seen && border.at(s.x) === null;
       if (s.visible !== visible) s.visible = visible;
     }
   }

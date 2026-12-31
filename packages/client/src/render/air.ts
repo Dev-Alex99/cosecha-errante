@@ -5,8 +5,7 @@ import { frameAt } from '../art/timeline.ts';
 import type { Flake } from '../entities/biomes/biome.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
 import type { Crossing } from './crossing.ts';
-import { addSprite, crisp, type Scene } from './layers.ts';
-import { show } from './props.ts';
+import { addSprite, crisp, show, type Scene } from './layers.ts';
 
 /** The sky is made of pieces of this size, all the same: a big screen shows more of them, and none has fewer flakes. */
 export const SKY = { width: 768, height: 432 } as const;

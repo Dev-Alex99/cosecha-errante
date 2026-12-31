@@ -51,7 +51,15 @@ export const BUDGETS = {
   leakedNodes: { label: 'nodos del DOM que quedan', unit: '', max: 0, ci: 0 },
   leakedSprites: { label: 'sprites que quedan', unit: '', max: 5, ci: 5 },
 
-  code: { label: 'código, estilos y fuente', unit: 'kB', max: 200, ci: 200 },
+  /** What the menu waits for. From #171: whatever a game can start without goes in a part of its own. */
+  code: { label: 'código, estilos y fuente', unit: 'kB', max: 160, ci: 160 },
+  /** From #171. Each file of `src/parts/`, by its name, and what paints the biomes apart, which comes with the first one. */
+  'part:sound': { label: 'código del sonido', unit: 'kB', max: 14, ci: 14 },
+  'part:letters': { label: 'código de las letras y las flores', unit: 'kB', max: 3, ci: 3 },
+  'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
+  'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
+  'part:pass': { label: 'código del paso', unit: 'kB', max: 2, ci: 2 },
+  'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },
   /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */
   art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },
   pack: { label: 'arte después, la parte más grande', unit: 'kB', max: 100, ci: 100 },
@@ -76,6 +84,11 @@ export const BUDGETS = {
 } as const satisfies Record<string, Budget>;
 
 export type BudgetName = keyof typeof BUDGETS;
+/** Those of the code that arrives apart. */
+export type PartName = Extract<BudgetName, `part:${string}`>;
+export const PART_NAMES = (Object.keys(BUDGETS) as BudgetName[]).filter((name): name is PartName =>
+  name.startsWith('part:'),
+);
 export type Measures = Partial<Record<BudgetName, { value: number; note?: string }>>;
 
 export interface Verdict extends Budget {

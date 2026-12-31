@@ -2,7 +2,6 @@ import { RAMPS } from '../art/palette.ts';
 import { Application, Container } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, Leg, Phase, type EnemyKind, type ShellStats } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
-import { paintApart } from '../art/biomes/studio.ts';
 import { PACKS } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
 import { Later } from '../download.ts';
@@ -15,7 +14,10 @@ import { WAKING } from '../entities/waking.ts';
 import { play, surround } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
 import { Outing, WHOLE, farScale } from './camera.ts';
-import { Countries } from './countries.ts';
+import type * as LandsPart from '../parts/lands.ts';
+import type * as PassPart from '../parts/pass.ts';
+import type * as WakingPart from '../parts/waking.ts';
+import type { Countries } from './countries.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { Lanterns } from './lanterns.ts';
@@ -29,7 +31,6 @@ import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
 import { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
-import { Terrain } from './terrain.ts';
 import { Works } from './works.ts';
 import type { Sight } from '../veil.ts';
 
@@ -57,8 +58,8 @@ export class View {
   private readonly root = new Container();
   private readonly layers = new Layers();
   private scene!: Scene;
-  /** The biomes, which are asked for when the beast gets to each one. */
-  countries!: Countries;
+  /** The biomes, which are asked for when the beast gets to each one. Null until their code arrives. */
+  countries: Countries | null = null;
   private scenery!: Scenery;
   private beast!: Beast;
   private farm!: Farm;
@@ -116,16 +117,25 @@ export class View {
       frame: 0,
     };
     this.scene.fx.calm = this.calm;
-    this.countries = Countries.for(assets, renderer, { load: loadPack, paint: paintApart });
-    this.scenery = new Scenery(this.scene, ground, this.countries, Terrain.make(renderer, this.countries.clouds));
+    this.scenery = new Scenery(this.scene, ground);
     this.farm = new Farm(this.scene, this.scenery);
-    this.beast = new Beast(this.scene, this.scenery, this.calm);
+    this.beast = new Beast(this.scene, this.scenery);
     this.lanterns = new Lanterns(this.scene);
     this.works = new Works(this.scene);
     this.players = new Players(this.scene, this.scenery);
     this.enemies = new Enemies(this.scene);
     this.shots = new Shots(this.scene);
     this.oneShots = new OneShots(this.scene);
+  }
+
+  addLands({ Lands }: typeof LandsPart): void {
+    this.countries = Lands.open(this.scene, this.scenery, this.app.renderer);
+  }
+  addWaking({ Waking }: typeof WakingPart): void {
+    this.farm.surround(new Waking(this.scene));
+  }
+  addPass({ Pass }: typeof PassPart): void {
+    this.beast.pass = new Pass(this.scene, this.beast.mountains, this.calm);
   }
 
   /**
@@ -205,7 +215,7 @@ export class View {
     window.top = -y;
     window.width = w;
     window.height = h;
-    if (f) this.farm.waking.drawSigns(f, window);
+    if (f) this.farm.waking?.drawSigns(f, window);
     lights.end(-x, -y, w, h);
     this.sight.x = -x;
     this.sight.y = -y;

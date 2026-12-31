@@ -1,6 +1,6 @@
 import type { ClipName } from './art/atlas.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
-import { Bloom } from './growth/bloom.ts';
+import type { Bloom } from './growth/bloom.ts';
 import { $, mark } from './hud.ts';
 import type { Icons } from './icons.ts';
 import { KEYS, isKey } from './input.ts';
@@ -63,7 +63,7 @@ export class Cards<Id> {
   private hand: Hand<Id> | null = null;
   private readonly box = $('#cards');
   private readonly buttons: HTMLButtonElement[];
-  private readonly blooms: Bloom[] = [];
+  private blooms: readonly Bloom[] = [];
   private readonly votes: HTMLElement[] = [];
   private readonly parts: Parts<Id>;
   /** The last key that chose one, and until when it does nothing else, on the clock of the page. */
@@ -87,12 +87,10 @@ export class Cards<Id> {
         icon = document.createElement('canvas');
       key.textContent = String(i + 1);
       icon.width = icon.height = 20;
-      const bloom = new Bloom(i);
-      this.blooms.push(bloom);
       const votes = document.createElement('span');
       votes.className = 'votes';
       this.votes.push(votes);
-      button.append(key, icon, document.createElement('b'), document.createElement('small'), bloom.el, votes);
+      button.append(key, icon, document.createElement('b'), document.createElement('small'), votes);
       return button;
     });
     this.box.append(...this.buttons);
@@ -103,6 +101,17 @@ export class Cards<Id> {
       // The menu of the game opens with the next one: see pause.ts.
       e.preventDefault();
       this.close();
+    });
+  }
+
+  /** The flower of each card, which can arrive after them. */
+  adorn(make: (i: number) => Bloom): void {
+    this.blooms = this.buttons.map((button, i) => {
+      const bloom = make(i);
+      // Under who has asked for the card.
+      button.insertBefore(bloom.el, this.votes[i]);
+      if (!this.box.hidden) bloom.grow();
+      return bloom;
     });
   }
 

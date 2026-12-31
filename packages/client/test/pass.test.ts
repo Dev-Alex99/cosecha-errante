@@ -122,7 +122,7 @@ describe('el amanecer con el que se gana', () => {
       fx: { add: () => (petals += 1) },
       time: 0,
     } as unknown as Scene;
-    const land = new Pass(scene, calm);
+    const land = new Pass(scene, scene.layers.land, calm);
     const night = { ...at(1, Leg.LastNight), night: true };
     const won = see({ ...night, phase: Phase.Won });
     /** How far that of the sky reaches after some more time. */

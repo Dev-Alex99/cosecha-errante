@@ -70,8 +70,11 @@ export class Live {
     this.server = createGameServer(this.manager, dist);
   }
 
-  /** `prepare`: with the page still empty, for whoever wants to see all that it asks for. */
-  async open(prepare?: (page: Page) => Promise<void>): Promise<void> {
+  /**
+   * `prepare`: with the page still empty, for whoever wants to see all that it asks for. `parts`: the test access comes
+   * with the menu, and not when all the code has arrived.
+   */
+  async open(prepare?: (page: Page) => Promise<void>, parts = false): Promise<void> {
     this.server.http.listen(0, '127.0.0.1');
     await once(this.server.http, 'listening');
     this.proxy.listen(0, '127.0.0.1');
@@ -80,7 +83,7 @@ export class Live {
     this.context = await this.browser.createBrowserContext();
     this.page = await unwatched(await this.context.newPage());
     await prepare?.(this.page);
-    await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}`);
+    await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}${parts ? '#partes' : ''}`);
     await loaded(this.page);
   }
 

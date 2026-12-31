@@ -2,6 +2,7 @@ import type { Container } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { Biome, World, decodeSnapshot, encodeSnapshot, type BiomeId } from '@ce/shared';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
+import { MEADOW } from '../src/entities/sky.ts';
 import { Beast } from '../src/render/beast.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { FRAME, walking } from './walk.ts';
@@ -32,6 +33,22 @@ it('dice una sola vez que la bestia entra en otro bioma, y no al llegar a la par
   const said = go(Biome.Volcano, 2000);
   expect(said[0]).toBe(true);
   expect(said.filter(Boolean)).toHaveLength(1);
+});
+
+it('sin los biomas, que llegan después, la bestia anda por la pradera, y entra en el suyo cuando llegan', () => {
+  const { scene, scenery, go } = walking();
+  const { lands } = scenery;
+  scenery.lands = null;
+  expect(go(Biome.Volcano, 30)).not.toContain(true);
+  expect(scenery.sky).toEqual(MEADOW);
+  expect([scenery.crosses, scenery.cardAt(0), scenery.skinAt(0, 'leg')]).toEqual([false, undefined, scene.assets.leg]);
+  scenery.step(0, 0);
+  scenery.tread(0, 1);
+  scenery.lands = lands;
+  go(Biome.Volcano, 1);
+  expect(scenery.crosses).toBe(true);
+  go(Biome.Volcano, 900);
+  expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Volcano]);
 });
 
 it('hasta que el siguiente no está listo se sigue viendo el de antes', () => {

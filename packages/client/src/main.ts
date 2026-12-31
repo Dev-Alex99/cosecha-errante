@@ -11,6 +11,7 @@ import {
 } from '@ce/shared';
 import { Cards } from './cards.ts';
 import { handsOf, waitingFor, type Choice } from './choices.ts';
+import { codeLater, type Code } from './code.ts';
 import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
@@ -20,15 +21,12 @@ import { Controls, isKey, keyName, type Action } from './input.ts';
 import { LocalLink, RemoteLink, gamesUrl, savedSeat, type Link } from './net.ts';
 import { setUpPause } from './pause.ts';
 import { MissingArt, View } from './render/view.ts';
-import { hush, startSound } from './sound/audio.ts';
-import { Library } from './sound/library.ts';
-import { Mixer } from './sound/mixer.ts';
-import { recorded } from './sound/set.ts';
+import { awaitGesture, hush, toggleMute } from './sound/audio.ts';
 import type { OfferedId } from './entities/index.ts';
 import { DAWN_LASTS, PASS_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
 import { stillAsked } from './upgrades.ts';
-import { setUpVolume } from './volume.ts';
+import { setUpVolume, showVolumes } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
   full: 'La sala ya tiene 4 jugadores.',
@@ -61,6 +59,7 @@ const askForMouse = (): void => {
 for (const pointer of [touch, mouse]) pointer.addEventListener('change', askForMouse);
 askForMouse();
 
+awaitGesture();
 const view = new View();
 try {
   await view.init($('#stage'));
@@ -77,9 +76,10 @@ const hud = new Hud(view.assets);
  * network is back, so it is also said whenever the game or its connection shows that it may be worth it.
  */
 function askAgain(): void {
+  void parts.load();
   void view.later.load();
-  void view.countries.load();
-  void library.later.load();
+  void view.countries?.load();
+  void sound?.library.later.load();
 }
 addEventListener('online', () => {
   if (game) askAgain();
@@ -176,9 +176,11 @@ function attend(): void {
 }
 function noticeNewVersion(): void {
   if (outdated === 'no') outdated = 'untold';
+  // Now there is nothing to lose. Whoever plays all the same is told again there.
+  if (!current) $('#status').textContent = 'Hay una versión nueva del juego. Recarga la página para jugar con ella.';
   attend();
 }
-view.later.onGone = view.countries.onGone = noticeNewVersion;
+view.later.onGone = noticeNewVersion;
 
 /** What has been asked for and the server has not given yet. */
 let asked: OfferedId | null = null;
@@ -241,7 +243,8 @@ function connect(link: Link, open: () => void, returning = false): void {
   setBusy(!returning);
   $('#error').textContent = '';
   $('#status').textContent = returning ? 'Volviendo a tu partida…' : '';
-  const next = new Game(link, view, hud, controls);
+  const next = (latest = new Game(link, view, hud, controls));
+  if (States) next.states = new States();
   next.onPhase = (phase) => {
     showLobby(phase);
     showChoices();
@@ -361,9 +364,37 @@ function leave(): void {
 $('#leave').onclick = leave;
 lobby.addEventListener('cancel', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
-  if (isKey('mute', e.code) && controls.enabled)
-    hud.banner(player.toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
+  if (isKey('mute', e.code) && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
 });
+
+/** What makes the sounds of the game, and the last game that somebody asked for, which may not have started. */
+let sound: ReturnType<Code['sound']['startSound']> | null = null,
+  States: Code['sound']['StateSounds'] | null = null,
+  latest: Game | null = null;
+/** What each part of the code is for, when it arrives. */
+const parts = codeLater({
+  sound({ startSound, StateSounds }) {
+    sound = startSound();
+    sound.library.later.onGone = noticeNewVersion;
+    States = StateSounds;
+    if (latest) latest.states = new StateSounds();
+    showVolumes(sound.player);
+  },
+  letters({ Title, Bloom }) {
+    hud.title = new Title($('#title'));
+    cards.adorn((i) => new Bloom(i));
+  },
+  lands(part) {
+    view.addLands(part);
+    view.countries!.onGone = noticeNewVersion;
+  },
+  waking: (part) => view.addWaking(part),
+  pass: (part) => view.addPass(part),
+});
+parts.onGone = noticeNewVersion;
+// Once the menu has been drawn, and without waiting for a game: whoever plays finds them all here, and a version published
+// from then on takes away nothing that this one needs.
+requestAnimationFrame(() => setTimeout(() => void parts.load(), 0));
 
 const seat = savedSeat();
 // An invitation to another room wins over the seat this tab had.
@@ -392,12 +423,10 @@ function loop(now: number): void {
 addEventListener('resize', () => hud.fit());
 requestAnimationFrame(loop);
 
-const { library, player } = startSound(recorded);
-library.later.onGone = noticeNewVersion;
 setUpPause({
   canOpen: () => controls.enabled && !volume.open,
   describe: describePause,
-  openVolume: setUpVolume(player, controls),
+  openVolume: setUpVolume(controls),
   leave,
   onChange: attend,
 });
@@ -415,13 +444,21 @@ document.addEventListener('click', (e) => {
 });
 
 // For `pnpm ver`. Vite replaces MODE with a constant, so the production build drops this block (check-build.mjs).
-if (import.meta.env.MODE !== 'production')
-  Object.assign(window, {
-    __ce: {
-      view,
-      sound: { library, player, Library, Mixer },
-      get game() {
-        return game;
+if (import.meta.env.MODE !== 'production') {
+  const show = (): void =>
+    void Object.assign(window, {
+      __ce: {
+        view,
+        parts,
+        get sound() {
+          return sound;
+        },
+        get game() {
+          return game;
+        },
       },
-    },
-  });
+    });
+  // The tools find all of it here, but for those that look at how it arrives.
+  if (location.hash === '#partes') show();
+  else void parts.load().then(show);
+}

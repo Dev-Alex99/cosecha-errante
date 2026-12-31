@@ -77,6 +77,7 @@ describe('la pausa', () => {
   it('los avisos cortados y los carteles siguen solo si la partida estuvo detenida', () => {
     const resume = vi.spyOn(StateSounds.prototype, 'resume');
     const { link, held, game } = table();
+    game.states = new StateSounds();
     for (const on of [true, false]) game.pause(on);
     link.waits = true;
     for (const on of [false, true, true]) game.pause(on);

@@ -1,5 +1,5 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import type { Assets } from '../art/atlas.ts';
+import type { Assets, Frame } from '../art/atlas.ts';
 import { Crowd } from './crowd.ts';
 import type { Fx } from './fx.ts';
 import type { Lights } from './lights.ts';
@@ -74,4 +74,17 @@ export function addSprite(parent: Container, texture: Texture, ax = 0.5, ay = 0.
   s.anchor.set(ax, ay);
   parent.addChild(s);
   return s;
+}
+
+/** That frame of a clip, or nothing. A sprite that is not seen costs nothing. */
+export function show(s: Sprite, frame: Frame | null | undefined): void {
+  if (!frame) {
+    if (s.visible) s.visible = false;
+    return;
+  }
+  if (!s.visible) s.visible = true;
+  if (s.texture !== frame.texture) {
+    s.texture = frame.texture;
+    s.anchor.set(frame.ax, frame.ay);
+  }
 }

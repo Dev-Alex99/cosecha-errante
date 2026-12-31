@@ -44,7 +44,10 @@ interface Hook {
     };
     assets: { clip(name: string): ClipArt };
   };
+  /** Null until it arrives. The rest of the game only finds this here when all has. */
   sound: SoundHook;
+  /** The code that arrives apart. As `layers.air`. */
+  parts?: { load(): Promise<void> };
   game: {
     stats: { speed: number };
     latest: {
@@ -278,7 +281,7 @@ export function installBench(): void {
     get: () => hook,
     set(value: Hook) {
       hook = value;
-      value.sound.player.onHeard = (one) => void heard.push(one);
+      if (value.sound as SoundHook | null) value.sound.player.onHeard = (one) => void heard.push(one);
     },
   });
 

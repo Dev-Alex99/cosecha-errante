@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
  * The game as people have it, with the real clock (scripts/ver/live.ts). Nearly all that these tests take is waiting, and
  * only the tests of one file wait at the same time. The longest first, or one of them would be left alone at the end.
  */
-const PARTS = ['screen', 'session', 'moments', 'packs', 'menus', 'choices', 'dawn'];
+const PARTS = ['screen', 'session', 'moments', 'packs', 'code', 'menus', 'choices', 'dawn'];
 for (const name of PARTS) await import(`./live/${name}.ts`);
 
 it('leaves none of its parts out: Vitest only looks for *.test.ts', () => {

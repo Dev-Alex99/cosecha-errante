@@ -21,7 +21,7 @@ beforeEach(() => {
   const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => packed.get(name)! };
   scene = { assets, layers: new Layers(), lights: { add }, fx: { add: raise }, time: 50 } as unknown as Scene;
   floor = new Container();
-  prints = new Prints(scene, floor);
+  prints = new Prints(scene, floor, scene.layers.soil);
 });
 
 /** The whole land is that. */

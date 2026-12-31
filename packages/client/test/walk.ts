@@ -1,6 +1,7 @@
 import { Container, Point, Texture, TextureSource, type TilingSprite } from 'pixi.js';
 import type { BiomeId } from '@ce/shared';
 import type { Countries } from '../src/render/countries.ts';
+import { Lands } from '../src/render/lands.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { Scenery } from '../src/render/scenery.ts';
@@ -27,7 +28,8 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
   const draw = (_scroll: number, _border: number, time: number): void => void (surfaces.time = time);
   const terrain = { planes, between() {}, draw, tread() {} } as unknown as Terrain;
   const countries = { get: (biome: BiomeId) => (isReady(biome) ? {} : null), want() {} } as unknown as Countries;
-  const scenery = new Scenery(scene, ground, countries, terrain);
+  const scenery = new Scenery(scene, ground);
+  scenery.lands = new Lands(scene, scenery.grounds, countries, terrain);
   const go = (biome: BiomeId, frames: number, unseen = false): boolean[] =>
     Array.from({ length: frames }, () => {
       scenery.draw(1 / 30, { biome, b: { players: [] } } as unknown as FrameData, 1, unseen, FRAME, Infinity);

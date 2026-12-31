@@ -261,6 +261,15 @@ it('si se vota otro orden mientras se mira, crece el nuevo con la bestia donde e
   const last = box.children[0];
   map.see(voted(forest, ice, volcano));
   expect(box.children[0]).toBe(last);
+  // It goes back where it came from, and the next one comes out with the last order: the news has nothing to add.
+  const whole = last.painted.at(-1)!;
+  growAll(0.2);
+  growAll(0.2);
+  expect(last.painted.at(-1)).toBeLessThan(whole);
+  map.cross(voted(forest, ice, volcano));
+  const [next] = box.children;
+  map.see(voted(forest, ice, volcano));
+  expect(box.children[0]).toBe(next);
 });
 
 it('el pueblo del mapa es el que ha levantado el equipo', () => {

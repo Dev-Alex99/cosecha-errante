@@ -86,9 +86,10 @@ function table() {
   const w = new World(1);
   w.addPlayer(0);
   w.start();
-  const see = (): void => {
+  /** `next`: what the key is for, if it is not for what the corner says. */
+  const see = (next?: string): void => {
     const { council, crossroads } = waitingFor(runState(w, 0), 0, null, true);
-    hud.agree(council, crossroads, council ? 'shell' : crossroads ? 'road' : null);
+    hud.agree(council, crossroads, next ?? (council ? 'shell' : crossroads ? 'road' : null));
     hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false, w.shell().barn);
   };
   return { hud, w, see };
@@ -135,6 +136,8 @@ it('en el pueblo con mirador llama para decir adónde va la bestia, después de 
   w.pointTo(0, other);
   see();
   expect(line()).toEqual([`Q · Próxima tierra: ${BIOMES[other].name}`, false]);
+  see('own');
+  expect(line()).toEqual([`Próxima tierra: ${BIOMES[other].name}`, false]);
   // The other one wants the first: with one for each, what was next.
   w.pointTo(1, next);
   see();
@@ -142,6 +145,8 @@ it('en el pueblo con mirador llama para decir adónde va la bestia, después de 
   w.leg = Leg.Road;
   see();
   expect(at('#council').hidden).toBe(true);
+  // It calls when there is something to say, not when there is no longer.
+  expect(heard.filter((cue) => cue === 'offer')).toHaveLength(1);
 });
 
 it('los huecos que gana el almacén salen en otra fila, y otra partida empieza con los de siempre', () => {

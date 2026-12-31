@@ -74,3 +74,13 @@ it('una tierra del viaje que no conoce es bosque, y las demás siguen en su siti
   const run = { ...runState(new World(1), 0), lands: [Biome.Volcano, 99 as BiomeId, Biome.Ice] };
   expect(onlyKnownRun(run).lands).toEqual([Biome.Volcano, Biome.Forest, Biome.Ice]);
 });
+
+it('de un sitio adonde ir que no conoce no llega ni que se ofrece ni que alguien lo pide', () => {
+  const w = new World(1),
+    unknown = 99 as BiomeId;
+  for (const id of [0, 1]) w.addPlayer(id);
+  const run = { ...runState(w, 0), roads: [unknown, Biome.Ice], ahead: unknown };
+  run.players = run.players.map((p) => ({ ...p, road: p.id === 0 ? unknown : Biome.Ice }));
+  const { roads, ahead, players } = onlyKnownRun(run);
+  expect([roads, ahead, players.map(({ road }) => road)]).toEqual([[Biome.Ice], null, [null, Biome.Ice]]);
+});

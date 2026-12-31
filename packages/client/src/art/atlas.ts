@@ -247,13 +247,16 @@ export function buildAssets(first: Pack): Assets {
   rg.arc(50, 50, 48, 0, 7);
   rg.stroke();
   images.set('ring', ring);
-  const tallest = [...images].toSorted((a, b) => b[1].height - a[1].height);
-  // At the end, so that one more of them moves nothing of the rest.
+  const plain: [string, HTMLCanvasElement][] = [];
   for (const [entity, one] of OUTLINES) {
     const { ground, color } = one;
-    tallest.push([`${entity} body`, plainBody(one, color)], [`${entity} crouch`, plainBody(crouched(one), color)]);
-    if (ground) tallest.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);
+    plain.push([`${entity} body`, plainBody(one, color)], [`${entity} crouch`, plainBody(crouched(one), color)]);
+    if (ground) plain.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);
   }
+  const byHeight = (a: [string, HTMLCanvasElement], b: [string, HTMLCanvasElement]): number =>
+    b[1].height - a[1].height;
+  // The outlines at the end, so that one more of them moves nothing of the rest.
+  const tallest = [...[...images].toSorted(byHeight), ...plain.toSorted(byHeight)];
 
   // Empaquetado por estantes en un atlas de 512x512.
   const [atlas, g] = canvas(512, 512);

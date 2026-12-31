@@ -118,9 +118,8 @@ export function passedBetween(a: Snapshot, b: Snapshot, last = false): { act: Ac
 
 /** Those who climb over the edge before an assault. */
 export const CLIMB: Act = { show: null, clip: 'pass.horde', sound: 'silent' };
-/** What grows with the false dawn, one plot after another: `Farm` draws each one when it is heard. */
+/** What grows when the false dawn comes, one plot after another: `Farm` draws each one when it is heard. */
 export function sproutsBetween(a: Snapshot, b: Snapshot): { act: Act; x: number; y: number; a: number }[] {
-  if (a.leg !== Leg.LastNight || b.leg !== Leg.Return) return [];
   return b.plots.flatMap(({ stage, crop }, i) =>
     stage === Stage.Growing && (a.plots[i]?.stage ?? Stage.Empty) < stage
       ? [{ act: { ...pass.sprouts, after: forestAt(i) }, x: PLOTS[i].x, y: PLOTS[i].y, a: crop }]

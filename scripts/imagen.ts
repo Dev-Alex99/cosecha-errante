@@ -150,7 +150,7 @@ async function comeBack(page: Page, options: string[]): Promise<void> {
   };
   await inVolume(`fs.writeFileSync('${file}', process.argv[1])`, before);
   await replace();
-  await enter(page, 'cadena', '#join', `?pueblo=${VILLAGE}`);
+  await enter(page, 'cadena', '#join', `#pueblo=${VILLAGE}`);
   await play(page, 'cadena');
   await until('el servidor escribe el pueblo', async () => (await read()) !== before);
   const kept = JSON.parse(await read()) as { village: { relics: unknown[] }; journey: { clock: number } | null };

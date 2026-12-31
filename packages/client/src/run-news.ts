@@ -2,6 +2,7 @@ import {
   Biome,
   Difficulty,
   LANTERNS,
+  Leg,
   RUINS,
   type BiomeId,
   type BoonId,
@@ -11,7 +12,7 @@ import {
 import { SETS_OFF, biomeNews } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { lanternLit, lanternOut } from './entities/ice.ts';
-import { NEXT, type News } from './entities/pass.ts';
+import { NEXT, RESTS_NEWS, type News } from './entities/pass.ts';
 import { onlyKnownRun } from './known.ts';
 import type { Cast } from './render/cast.ts';
 import { happened, type FrameData } from './render/moment.ts';
@@ -45,6 +46,8 @@ export class RunNews {
   /** Whoever comes in with the game already started has not seen the difficulty chosen. */
   private hard = false;
   private warned = false;
+  /** They come in at the village, where nobody has told them that the beast has arrived. */
+  private rests = false;
   /** Seconds left to read what was said last. */
   private reading = 0;
 
@@ -58,10 +61,11 @@ export class RunNews {
   }
 
   /** A game starts or ends with that tick. Nobody has to be told of the forest later, which is as always. */
-  begin({ tick, day, night, clock }: Pick<Snapshot, 'tick' | 'day' | 'night' | 'clock'>): void {
+  begin({ tick, day, night, clock, leg }: Pick<Snapshot, 'tick' | 'day' | 'night' | 'clock' | 'leg'>): void {
     this.begunAt = tick;
     this.told = day === 1 && !night && clock < OPENS ? null : { biome: Biome.Forest, stretch: 0 };
     this.warned = false;
+    this.rests = leg === Leg.Village;
     this.reading = 0;
   }
 
@@ -108,7 +112,12 @@ export class RunNews {
     this.reading -= dt;
     // What is known is still of the game before, though both have come at once.
     const old = this.begunAt === Infinity || (this.waiting.length > 0 && this.waiting[0].tick <= this.begunAt);
-    if (this.reading > 0 || old || stops) return null;
+    if (this.reading > 0 || old) return null;
+    if (this.rests) {
+      this.rests = false;
+      return RESTS_NEWS;
+    }
+    if (stops) return null;
     if (this.hard && !this.warned) {
       this.warned = true;
       this.reading = READ_HARD;

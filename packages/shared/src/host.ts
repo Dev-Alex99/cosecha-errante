@@ -67,9 +67,9 @@ export class GameHost {
 
   /** In the seat they would like, if nobody has it: what they left in this journey is there. Null if there is none free. */
   join(wish = 0): number | null {
-    const free = Array.from({ length: MAX_PLAYERS }, (_, id) => id).filter((id) => !this.seats.has(id));
+    const free = [...Array(MAX_PLAYERS).keys()].filter((id) => !this.seats.has(id)),
+      id = free.includes(wish) ? wish : free[0];
     if (free.length === 0) return null;
-    const id = free.includes(wish) ? wish : free[0];
     this.seats.set(id, { queue: [], ack: 0, budget: 0, low: QUEUE_MAX, slack: 0, run: '' });
     this.world.addPlayer(id);
     return id;

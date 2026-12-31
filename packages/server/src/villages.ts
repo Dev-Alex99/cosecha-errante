@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { open, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { readSaved, type Saved } from '@ce/shared';
@@ -30,9 +30,12 @@ const FILE = new RegExp(`^([${CODE_CHARS}]{8})\\.json$`),
   HALF = new RegExp(`^[${CODE_CHARS}]{8}\\.json\\.new$`);
 
 export interface Villages {
+  /** False if nothing is kept, and then nobody expects it to be. */
+  readonly keeps: boolean;
   /** A code for a village that has none, which keeps its place. Null if no more can be kept. */
   found(): string | null;
-  read(code: string): Saved | 'missing' | 'strange';
+  /** `away`: this server keeps none now, and that says nothing of whether there is one with that code. */
+  read(code: string): Saved | 'missing' | 'strange' | 'away';
   /** `done` says whether it is on the disk, each time that it is tried. If it is not, it is tried again later. */
   write(code: string, saved: Saved, done: (kept: boolean) => void): void;
   /** Tries again what could not be written, and forgets what nobody has opened for a long time. */
@@ -43,8 +46,9 @@ export interface Villages {
 
 /** Everything works the same without a folder, but the villages last as long as their rooms. */
 export const NO_VILLAGES: Villages = {
+  keeps: false,
   found: () => null,
-  read: () => 'missing',
+  read: () => 'away',
   write: () => undefined,
   sweep: () => undefined,
   settled: () => Promise.resolve(),
@@ -60,6 +64,7 @@ interface Pending {
  * apart, and takes the place of the other once it is on the disk.
  */
 class Folder implements Villages {
+  readonly keeps = true;
   /** Those there are, and those that will be. */
   private readonly codes: Set<string>;
   /** The last thing that each one has to write. */
@@ -78,6 +83,10 @@ class Folder implements Villages {
     this.most = most;
     this.lookedAt = now();
     mkdirSync(dir, { recursive: true });
+    // Reading what there is does not say whether anything can be written, and nobody would know until the first village.
+    const probe = join(dir, 'probe.new');
+    writeFileSync(probe, '');
+    rmSync(probe);
     const names = readdirSync(dir);
     for (const name of names) if (HALF.test(name)) rmSync(join(dir, name), { force: true });
     this.codes = new Set(names.flatMap((name) => FILE.exec(name)?.[1] ?? []));
@@ -85,10 +94,7 @@ class Folder implements Villages {
   }
 
   found(): string | null {
-    if (this.codes.size >= this.most) {
-      this.log({ event: 'warning', message: `there are already ${this.most} villages: new ones are not kept` });
-      return null;
-    }
+    if (this.codes.size >= this.most) return null;
     for (;;) {
       const code = Array.from({ length: 8 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
       if (this.codes.has(code)) continue;
@@ -99,7 +105,8 @@ class Folder implements Villages {
 
   read(code: string): Saved | 'missing' | 'strange' {
     const pending = this.pending.get(code);
-    if (pending) return pending.saved;
+    // Whoever reads it goes on with it, and what waits has to be written as it was.
+    if (pending) return structuredClone(pending.saved);
     if (!this.codes.has(code)) return 'missing';
     const path = this.pathOf(code);
     try {
@@ -192,7 +199,11 @@ class Folder implements Villages {
   }
 }
 const LOOK_EVERY_MS = 24 * 3600 * 1000;
-const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+/** Those of the system name the file, which is the code of the village: whoever has it can come in. */
+function reasonOf(error: unknown): string {
+  const { code, syscall, message } = error as NodeJS.ErrnoException;
+  return code ? `${code} (${syscall})` : message;
+}
 
 /** Those of that folder. If it is empty or nothing can be written in it, none is kept, and the log says so. */
 export function villagesIn(dir: string, log: Log, now: () => number = Date.now, most = MOST): Villages {

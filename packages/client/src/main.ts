@@ -12,7 +12,7 @@ import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
 import { savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
 import { awaitGesture } from './sound/audio.ts';
-import { describeVillage, knownVillages, plainCode, spelled } from './villages.ts';
+import { describeVillage, forgetVillage, knownVillages, plainCode, spelled } from './villages.ts';
 import { setUpVolume } from './volume.ts';
 
 for (const el of document.querySelectorAll<HTMLElement>('[data-keys]'))
@@ -38,8 +38,14 @@ const needed = ['play', 'solo'] as const;
 const renewed = takeWish();
 const seat = savedSeat(),
   asked = new URLSearchParams(location.search),
-  /** To a room, or to the village of a group. */
-  invitation = plainCode(asked.get('sala') ?? asked.get('pueblo') ?? '');
+  /** To the village of a group. After the `#`, so that its code is in no list of the addresses that are asked for. */
+  toVillage = (): string => new URLSearchParams(location.hash.slice(1)).get('pueblo') ?? '',
+  /** To there, or to a room. */
+  invitation = plainCode(toVillage() || (asked.get('sala') ?? ''));
+// Going from one address to another that only has another end does not load the page.
+addEventListener('hashchange', () => {
+  if (toVillage()) location.reload();
+});
 // An invitation to another room wins over the seat this tab had.
 const returns = !renewed && seat !== null && (!invitation || invitation === seat.code);
 // Whoever goes back to a game does not stop at the menu.
@@ -75,13 +81,18 @@ function setBusy(busy: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#play button')) b.disabled = busy;
 }
 
-/** Those where this browser has played: each one opens where it was left. */
-function showVillages(): void {
+/** Those that do not take the room of the rest of the menu. */
+const VILLAGES_SHOWN = 3;
+/** Those where this browser has played, the last one first: each one opens where it was left. */
+function showVillages(shown = VILLAGES_SHOWN): void {
+  const all = knownVillages();
   $('#villages').replaceChildren(
-    ...knownVillages().map((village) => {
-      const button = document.createElement('button'),
+    ...all.slice(0, shown).map((village) => {
+      const row = document.createElement('div'),
+        button = document.createElement('button'),
         code = document.createElement('b'),
-        line = document.createElement('small');
+        line = document.createElement('small'),
+        away = document.createElement('button');
       button.type = 'button';
       button.className = 'quiet';
       code.textContent = `Pueblo ${spelled(village.code)}`;
@@ -91,6 +102,13 @@ function showVillages(): void {
       return button;
     }),
   );
+  if (all.length <= shown) return;
+  const rest = document.createElement('button');
+  rest.type = 'button';
+  rest.className = 'quiet';
+  rest.textContent = `Ver otros ${all.length - shown}`;
+  rest.onclick = () => showVillages(Infinity);
+  $('#villages').append(rest);
 }
 showVillages();
 

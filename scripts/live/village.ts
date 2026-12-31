@@ -45,9 +45,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     const { code: room, world } = await live.play(1);
     Object.assign(world, { ...NEARLY, village: { ...world.village, relics: [Biome.Forest] } });
     world.players.get(0)!.upgrades = [Upgrade.HeavyPulp];
-    await expect
-      .poll(() => text(page, '#banner'))
-      .toMatch(/Su pueblo se guarda: con el código [A-Z2-9]{4}\u2060-\u2060[A-Z2-9]{4}/);
+    await page.waitForFunction(() => localStorage.getItem('ce:villages') !== null);
     await page.keyboard.press('Escape');
     const says = await text(page, '#pauseVillage');
     const code = /pueblo=([A-Z2-9]{8})$/.exec(says)![1];
@@ -86,7 +84,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       const [{ code }] = JSON.parse(localStorage.getItem('ce:villages')!) as [{ code: string }];
       localStorage.clear();
       sessionStorage.clear();
-      return `${location.origin}/?pueblo=${code}`;
+      return `${location.origin}/#pueblo=${code}`;
     });
     await page.goto(link);
     await loaded(page);
@@ -98,12 +96,38 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await page.goto(link.replace(/\w{8}$/, 'ZZZZ-ZZZZ'));
     await loaded(page);
     await page.evaluate(() => {
-      const known = { code: 'ZZZZZZZZ', seat: 0, at: Date.now(), levels: 0, next: null };
+      const known = { code: 'ZZZZZZZZ', seat: 0, token: '', at: Date.now(), levels: 0, next: null };
       localStorage.setItem('ce:villages', JSON.stringify([known]));
     });
     await page.click('#join');
-    await expect.poll(() => text(page, '#error')).toContain('No hay ningún pueblo con ese código');
-    expect(await page.$('#villages button')).toBeNull();
+    await expect.poll(() => text(page, '#error')).toContain('no está en el servidor');
+    // The menu shows the last ones, and the rest are one click away.
+    await page.evaluate(() => {
+      const [one] = JSON.parse(localStorage.getItem('ce:villages')!) as object[];
+      const more = ['AAAAAAAA', 'BBBBBBBB', 'CCCCCCCC'].map((code) => ({ ...one, code }));
+      localStorage.setItem('ce:villages', JSON.stringify([one, ...more]));
+    });
+    await page.reload();
+    await loaded(page);
+    expect(await page.$$('#villages .away')).toHaveLength(3);
+    await page.click('#villages > button');
+    expect(await page.$$('#villages .away')).toHaveLength(4);
+    await page.evaluate(() => {
+      const [one] = JSON.parse(localStorage.getItem('ce:villages')!) as object[];
+      localStorage.setItem('ce:villages', JSON.stringify([one]));
+    });
+    await page.reload();
+    await loaded(page);
+    // Only who plays decides that they do not want its code any more: the server may find it tomorrow.
+    expect(await page.$$('#villages .away')).toHaveLength(1);
+    await page.click('#villages .away');
+    expect(await page.$$('#villages .away')).toHaveLength(1);
+    await page.click('#villages .away');
+    expect(await page.$$('#villages .away')).toHaveLength(0);
+    expect(await page.evaluate(() => localStorage.getItem('ce:villages'))).toBe('[]');
+    await page.$eval('#code', (el) => ((el as HTMLInputElement).value = 'ABCD-EFG0'));
+    await page.click('#join');
+    expect(await text(page, '#error')).toContain('Ningún código lleva 0');
   });
 
   it('alone, the browser keeps it: going away is not losing it, and another journey starts with the same village', async ({
@@ -148,6 +172,8 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await loaded(page);
     await enter();
     await page.click('#anew');
+    expect(await text(page, '#sureText')).toContain('la etapa 2');
+    await page.click('#sureGo');
     await expect.poll(() => text(page, '#go')).toBe('Zarpar');
     await go();
     expect(await read()).toEqual({ leg: Leg.Road, stretch: 0, day: 1, relics: 1 });

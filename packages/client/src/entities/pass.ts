@@ -25,6 +25,8 @@ export const NEXT = 1.5;
  * out when that goes away.
  */
 export type News = readonly [text: string, seconds?: number, word?: string, map?: boolean];
+/** At the village: when the beast lies down there, and to whoever comes in later or goes on with a journey of another day. */
+export const RESTS_NEWS: News = ['La bestia descansa hasta el anochecer: reconstruye el granero', 5, 'El pueblo', true];
 /** The end of the whole journey. */
 export const WON_NEWS: News = ['El último paso se abre', 4, '¡Amanece!'];
 

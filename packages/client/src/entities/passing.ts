@@ -2,7 +2,7 @@ import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, type GameEvent, type Snapshot } fr
 import { RAMPS, colour } from '../art/palette.ts';
 import type { Flash } from '../render/lights.ts';
 import type { Act } from './card.ts';
-import { DUST, WON_NEWS, type News } from './pass.ts';
+import { DUST, RESTS_NEWS, WON_NEWS, type News } from './pass.ts';
 
 // What is seen and heard at a pass, and what is said of it. It arrives with its own part of the code: nobody gets there
 // in the first seconds.
@@ -84,7 +84,7 @@ export const PASS_NEWS = {
   /** Of the whole journey. */
   lastOfAll: ['Aguanta hasta el amanecer y ganas', 4, 'Última noche'],
   opens: ['El paso se abre, y la bestia recobra fuerzas', OPENS, '¡Amanece!'],
-  village: ['La bestia descansa hasta el anochecer: reconstruye el granero', 5, 'El pueblo', true],
+  village: RESTS_NEWS,
   won: WON_NEWS,
 } as const satisfies Record<string, News>;
 

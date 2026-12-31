@@ -63,9 +63,9 @@ export type ClientMessage =
   | { t: 'create'; name: string }
   /**
    * The code of a room, or that of a village: then, the room where it is open, or a new one with it. `seat`: the one they
-   * had there, whose upgrades are theirs.
+   * had there, whose upgrades are theirs, and `token`, that of then, which opens it while it waits for them.
    */
-  | { t: 'join'; name: string; code: string; seat?: number }
+  | { t: 'join'; name: string; code: string; seat?: number; token?: string }
   | { t: 'resume'; code: string; token: string }
   /** Gives the seat up at once. Without it, a closed connection keeps the seat for a while. */
   | { t: 'leave' };
@@ -81,9 +81,13 @@ export interface RosterEntry {
 export type ErrorReason =
   | 'full'
   | 'not-found'
-  /** There is no village with that code, or it has something that this server does not understand and does not touch. */
+  /**
+   * There is no village with that code, it has something that this server does not understand and does not touch, or this
+   * server keeps none now, although it may have.
+   */
   | 'no-village'
   | 'strange-village'
+  | 'villages-away'
   | 'busy'
   | 'bad-request'
   | 'room-failed'
@@ -102,8 +106,9 @@ export type ServerMessage =
   | { t: 'roster'; players: RosterEntry[] }
   | { t: 'run'; run: RunState }
   /**
-   * The village of the group is kept, and this code opens it. `kept` is false if the last thing could not be written yet.
-   * Nobody is told of a village that is kept nowhere.
+   * The village of the group is kept, and this code opens it. `kept` is false if the last thing could not be written yet,
+   * and with no code, if there is no place for another village. Alone it has none. Nobody is told of a village if the
+   * server keeps none.
    */
   | { t: 'village'; code: string; kept: boolean }
   /** Always the last message: the server closes the connection after it. */

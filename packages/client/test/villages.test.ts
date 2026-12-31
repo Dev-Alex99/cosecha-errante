@@ -55,7 +55,15 @@ describe('los pueblos que recuerda el navegador', () => {
     }
     stored.set(
       'ce:villages',
-      JSON.stringify([null, 'A', { ...one('B'), seat: '0' }, one('C'), { ...one('D'), next: 'x' }]),
+      JSON.stringify([
+        null,
+        'A',
+        { ...one('B'), seat: '0' },
+        { ...one('E'), code: 7 },
+        { ...one('F'), token: 7 },
+        one('C'),
+        { ...one('D'), next: 'x' },
+      ]),
     );
     expect(knownVillages()).toEqual([one('C')]);
     full = true;

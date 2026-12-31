@@ -40,7 +40,7 @@ export class OurVillage {
   private get next(): number | null {
     const { run, latest } = this.knows();
     if (!run || !latest || latest.phase === Phase.Won || latest.phase === Phase.Lost) return null;
-    if (run.resumes || isStop(latest)) return run.stretch + 2;
+    if (isStop(latest)) return run.stretch + 2;
     return run.stretch > 0 ? run.stretch + 1 : null;
   }
 

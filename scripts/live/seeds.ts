@@ -101,7 +101,7 @@ describe.concurrent('the seeds', { timeout: 60_000 }, () => {
       .toEqual({
         seen: true,
         home: 'Cebolla',
-        line: 'Sin cebolla no hay nube que los frene, ni lluvia para los bancales.',
+        line: 'Sin cebolla no hay nube que los frene, ni llanto que riegue los bancales.',
         fits: true,
         beds: 4,
       });

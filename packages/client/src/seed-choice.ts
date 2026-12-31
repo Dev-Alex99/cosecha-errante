@@ -27,7 +27,10 @@ const TOLD: Readonly<Record<CropKind, { beast: string; without: string }>> = {
   [Crop.Corn]: { beast: 'alimenta', without: 'Sin maíz no hay ráfagas de granos, ni comida fácil para la bestia.' },
   [Crop.Chili]: { beast: 'le da prisa', without: 'Sin chile no hay fuego de cerca, ni prisa para la bestia.' },
   [Crop.Pumpkin]: { beast: 'la cura', without: 'Sin calabaza no hay bombas, ni nada que cure a la bestia.' },
-  [Crop.Onion]: { beast: 'riega', without: 'Sin cebolla no hay nube que los frene, ni lluvia para los bancales.' },
+  [Crop.Onion]: {
+    beast: 'riega y calma',
+    without: 'Sin cebolla no hay nube que los frene, ni llanto que riegue los bancales.',
+  },
 };
 
 /** Those that this team can carry, if there is anything to choose. A journey under way has its own. */

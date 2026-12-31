@@ -1,5 +1,5 @@
 import { Container, Texture, type Sprite } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, isAtMouth, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BEAST, MOUTH, Phase, TICK_RATE, isAtMouth, type Snapshot } from '@ce/shared';
 import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -7,6 +7,7 @@ import {
   ALONE,
   BEAST_CLIPS,
   BEAST_EYE,
+  CRIES,
   BEAST_GESTURES,
   BREATH,
   CROWN,
@@ -121,6 +122,8 @@ export class Beast {
   private readonly way = new Way();
   /** How open its flowers are, from 0 to 1. */
   private glad = 0;
+  /** What runs down its cheek after an onion. */
+  private tears: Figure | null = null;
   private readonly stance = createStance();
   private readonly scene: Scene;
   private readonly scenery: Scenery;
@@ -252,6 +255,7 @@ export class Beast {
     this.drawHead(mood);
     this.savour?.draw(NECK, this.drop, runs);
     this.drawCrown();
+    this.drawTears(now !== null && now.tearful > 0);
     this.dress();
     if (lands) this.stamp(runs);
     this.dust.draw();
@@ -332,6 +336,21 @@ export class Beast {
     const art = assets.clip(CROWN.clip),
       frame = frameAt(art.timeline, this.glad * lengthOf(art.timeline));
     this.crown.draw(art, frame, Math.round(NECK + this.nod('x')), Math.round(this.drop + this.nod('y')), this.stance);
+  }
+
+  /** Its gesture has its own. */
+  private drawTears(cries: boolean): void {
+    if (!cries || this.reaction) {
+      this.tears?.hide();
+      return;
+    }
+    const { assets, layers, time } = this.scene;
+    this.tears ??= new Figure(layers, assets.sprite('px'), layers.land);
+    const art = assets.clip(CRIES.clip);
+    // Drawn from where it is fed, as those of the meal.
+    const x = Math.round(MOUTH.x + 20 + this.nod('x')),
+      y = Math.round(MOUTH.y + this.drop + this.nod('y'));
+    this.tears.draw(art, frameAt(art.timeline, time * TICK_RATE), x, y, this.stance);
   }
 
   private drawHead(mood: Mood): void {

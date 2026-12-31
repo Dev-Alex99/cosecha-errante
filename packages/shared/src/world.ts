@@ -100,9 +100,8 @@ export class World {
   food: number = BEAST.foodStart;
   /** Whether it is content with what it has: see `BEAST.content`. */
   content = isContent(BEAST.foodStart, false);
-  /** Ticks that the beast will still hurry for. */
+  /** Ticks that the beast will still hurry for, and those that it will still cry for, which leave it less hungry. */
   haste = 0;
-  /** Those that the beast goes on crying for, without hunger. */
   tearful = 0;
   distance = 0;
   leg: Leg = Leg.Road;
@@ -445,8 +444,7 @@ export class World {
 
   /** The blow of an awakened plant, against which no armour does anything. */
   trample(e: Enemy, damage: number, dx: number, dy: number, knock: number): void {
-    const { frail = 1 } = ENEMIES[e.kind].states[e.state];
-    this.land(e, pierces(damage * frail, 0, e), dx, dy, knock, NO_OWNER);
+    this.land(e, pierces(damage * (ENEMIES[e.kind].states[e.state].frail ?? 1), 0, e), dx, dy, knock, NO_OWNER);
   }
 
   killEnemy(e: Enemy): void {

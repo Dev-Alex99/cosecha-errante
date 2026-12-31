@@ -6,13 +6,13 @@ import {
   Weeps,
   armourOf,
   isInSob,
-  pierces,
   weepsOf,
   type CropKind,
   type Enemy,
   type Projectile,
   type World,
 } from '../src/index.ts';
+import { pierces } from '../src/content/minds/onion.ts';
 import { burns, isCold, isEmber, isRed, isShut, lavaAt, opens, refugeOf } from './ember.ts';
 import { clearOf, frostAt, isHidden, isHunger, spares } from './hunger.ts';
 import { hypot } from '../src/hypot.ts';

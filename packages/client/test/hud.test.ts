@@ -199,7 +199,7 @@ it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si par
     return line();
   };
   expect([true, false].map(wellFed)).toEqual(
-    [1, 4].map((there) => at(atNightfall(150, 100, 0, there, DAY_TICKS) / BEAST.journey)),
+    [1, 4].map((there) => at(atNightfall(150, { food: 100, haste: 0, tearful: 0 }, there, DAY_TICKS) / BEAST.journey)),
   );
   expect(wellFed(true)).not.toBe(wellFed(false));
   see(() => (w.food = 40));
@@ -220,7 +220,7 @@ it('con la noche al borde de la llegada, la meta no parpadea y la luna no tiembl
     const { w, see } = table();
     Object.assign(w, { food, enemies: [] });
     // It arrives that much before or after the night.
-    const there = atNightfall(0, food, 0, 1, DAY_TICKS);
+    const there = atNightfall(0, { food, haste: 0, tearful: 0 }, 1, DAY_TICKS);
     w.distance = BEAST.journey - there - short;
     let changes = 0,
       moves = 0,

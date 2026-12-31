@@ -8,7 +8,6 @@ import {
   QUEEN,
   SOB,
   angleDiff,
-  armourOf,
   sec,
   type Enemy,
   type Reign,

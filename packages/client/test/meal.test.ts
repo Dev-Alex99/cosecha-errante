@@ -2,14 +2,18 @@ import { expect, it } from 'vitest';
 import { BEAST, CROPS, Crop, Leg, Upgrade, computeStats, foodOf, sec, type CropKind } from '@ce/shared';
 import { isLost, mealText } from '../src/meal.ts';
 
-const [corn, chili, pumpkin] = CROPS;
+const [corn, chili, pumpkin, onion] = CROPS;
 const BASE = computeStats([]);
-const HURT = { beastHp: 100, haste: 0, content: true, leg: Leg.Road as Leg };
+const HURT = { beastHp: 100, haste: 0, tearful: 0, content: true, leg: Leg.Road as Leg };
 
 it('junto a la boca dice qué hará cada cultivo', () => {
   expect(mealText(Crop.Corn, 40, HURT, BASE)).toBe(`Dar maíz: +${corn.food} de comida`);
   const seconds = chili.effect!.haste! / sec(1);
   expect(mealText(Crop.Chili, 40, HURT, BASE)).toBe(`Dar chile: +${chili.food} de comida, corre ${seconds} s más`);
+  const calm = onion.effect!.weeps!.lasts / sec(1);
+  expect(mealText(Crop.Onion, 40, HURT, BASE)).toBe(
+    `Dar cebolla: +${onion.food} de comida, riega, ${calm}\u00a0s con la mitad de hambre`,
+  );
   const { heal } = pumpkin.effect!;
   expect(mealText(Crop.Pumpkin, 40, HURT, BASE)).toBe(`Dar calabaza: +${pumpkin.food} de comida, +${heal} de vida`);
 });
@@ -20,6 +24,10 @@ it('no promete lo que no va a pasar', () => {
   expect(mealText(Crop.Chili, 40, { ...HURT, haste: BEAST.hasteMax }, BASE)).toContain('ya no puede correr más tiempo');
   expect(mealText(Crop.Chili, 40, { ...HURT, leg: Leg.Pass }, BASE)).toContain('ya no hace falta que corra');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, leg: Leg.Pass }, BASE)).not.toContain('corra');
+  expect(mealText(Crop.Onion, 40, { ...HURT, tearful: BEAST.tearfulMax - sec(2) }, BASE)).toContain(
+    '2\u00a0s con la mitad de hambre',
+  );
+  expect(mealText(Crop.Onion, 40, { ...HURT, tearful: BEAST.tearfulMax }, BASE)).toContain('ya no puede llorar más');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp - 1 }, BASE)).toContain('+1 de vida');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp }, BASE)).toContain('no está herida');
 });

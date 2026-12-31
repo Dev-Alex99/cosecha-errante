@@ -1,0 +1,80 @@
+import type { RunState } from '@ce/shared';
+import { WORN, type Worn } from '../entities/worn.ts';
+import { pose, type Stance } from './clips.ts';
+import { Figure } from './figure.ts';
+import type { Scene } from './layers.ts';
+
+interface Piece {
+  worn: Worn;
+  figure: Figure;
+}
+
+/** Where the hat is on whoever stands still, from their feet. What they carry moves with it. */
+const HAT = { x: -0.5, y: -22.5 };
+/** Further than this it is no longer on their head: they hold it, or it lies on the ground. */
+const OFF = 8;
+
+/** Between the layers of a body there is less than this: see `OVER` in figure.ts. */
+const OVER = 0.01,
+  UNDER = -0.01;
+
+/** What is seen on each player of the upgrades that give something and take something: everybody knows who has which. */
+export class Gear {
+  /** By player. */
+  private readonly all = new Map<number, Piece[]>();
+  private readonly hat = { x: 0, y: 0 };
+  private readonly scene: Scene;
+
+  constructor(scene: Scene) {
+    this.scene = scene;
+  }
+
+  wear(players: RunState['players']): void {
+    for (const id of this.all.keys()) if (!players.some((p) => p.id === id)) this.drop(id);
+    for (const { id, upgrades } of players) {
+      const wanted = upgrades.flatMap((one) => WORN[one] ?? []),
+        has = this.all.get(id) ?? [];
+      if (wanted.length === has.length && wanted.every((worn, i) => worn === has[i].worn)) continue;
+      this.drop(id);
+      const { layers, assets } = this.scene;
+      this.all.set(
+        id,
+        wanted.map((worn) => ({ worn, figure: new Figure(layers, assets.sprite('px')) })),
+      );
+    }
+  }
+  private drop(id: number): void {
+    for (const { figure } of this.all.get(id) ?? []) figure.destroy();
+    this.all.delete(id);
+  }
+
+  /** On that player, who has just been drawn like that with their feet there. `lies`: they are on the ground, on top of it. */
+  draw(id: number, body: Figure, x: number, y: number, stance: Stance, alpha: number, lies: boolean): void {
+    const pieces = this.all.get(id);
+    if (!pieces) return;
+    const { hat } = this,
+      has = body.hatInto(hat);
+    let dx = has ? Math.round(hat.x - x - HAT.x * stance.flip) : 0,
+      dy = has ? Math.round(hat.y - y - HAT.y) : 0;
+    if (Math.abs(dx) > OFF || Math.abs(dy) > OFF) dx = dy = 0;
+    for (const { worn, figure } of pieces) {
+      if (lies) {
+        figure.hide();
+        continue;
+      }
+      pose(this.scene.assets, figure, worn.clip, x + dx, y + dy, stance);
+      // From behind, their back is what is seen.
+      figure.depth = y - stance.feet + (worn.at === 'hip' || stance.view === 'back' ? OVER : UNDER);
+      figure.alpha = alpha;
+    }
+  }
+
+  /** Those of the players who are not seen: nothing that they carried stays in the air. */
+  sweep(players: readonly { id: number }[]): void {
+    for (const [id, pieces] of this.all) {
+      let isSeen = false;
+      for (let i = 0; i < players.length; i++) isSeen ||= players[i].id === id;
+      if (!isSeen) for (const { figure } of pieces) figure.hide();
+    }
+  }
+}

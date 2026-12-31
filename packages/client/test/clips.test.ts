@@ -292,7 +292,8 @@ describe('el daño y la muerte', () => {
     const lit: unknown[] = [];
     Object.assign(scene.lights, { add: (_x: number, _y: number, light: unknown) => void lit.push(light) });
     const { enemy, advance } = battle();
-    const { burning } = card;
+    const { burning } = card,
+      { clip } = burning;
     burning.clip = HURT;
     enemy.burn = 12;
     const film: { fire: boolean; walking: boolean; lit: boolean }[] = [];
@@ -301,7 +302,7 @@ describe('el daño y la muerte', () => {
         film.push({ fire: seen(HURT) >= 0, walking: seen(WALK) >= 0, lit: lit.includes(burning.light) });
         lit.length = 0;
       });
-    delete burning.clip;
+    Object.assign(burning, { clip });
     expect(film.some(({ fire }) => fire)).toBe(true);
     expect(film.every(({ fire, walking, lit: light }) => walking && fire === light)).toBe(true);
     expect(film.at(-1)!.fire).toBe(false);

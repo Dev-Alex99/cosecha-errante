@@ -43,5 +43,6 @@ export const rush: ShotCard = {
   sound: 'silent',
   spent: { show: null, clip: null, sound: 'silent' },
   through: null,
+  lands: null,
   tail: null,
 };

@@ -7,7 +7,6 @@ import {
   EnemyKind,
   GameHost,
   Leg,
-  OFFERED,
   PLOTS,
   Phase,
   RecordedWorld,
@@ -16,6 +15,9 @@ import {
   Stage,
   UPGRADES,
   USUAL_SEEDS,
+  Building,
+  OFFERED,
+  RUINS,
   Upgrade,
   World,
   inOrder,
@@ -30,6 +32,7 @@ import {
   type CropKind,
   type PlayerInput,
   type Seeds,
+  type Village,
   type UpgradeId,
 } from '../src/index.ts';
 import { HUNGER } from '../src/content/minds/white-hunger.ts';
@@ -47,6 +50,9 @@ const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({
   crop: 0,
   ...o,
 });
+/** Those that need nothing of the village. */
+const USUAL = OFFERED.filter((id) => UPGRADES[id].crafted === undefined);
+const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { level: 1, given: [], relic: false } } };
 function started(seeds: Seeds, seed = 5): World {
   const w = new World(seed);
   w.addPlayer(0);
@@ -184,7 +190,14 @@ describe('the crop that stays at home', () => {
         offerUpgrade(w, p);
         for (const id of p.offer) seen.add(id);
       }
-      expect(seen).toEqual(new Set(OFFERED.filter((id) => id !== about[crop])));
+      expect(seen).toEqual(new Set(USUAL.filter((id) => id !== about[crop])));
+      // Nor those of the workshop, once it stands.
+      w.setVillage(FORGED);
+      for (let i = 0; i < 60; i++) {
+        p.offer = [];
+        offerUpgrade(w, p);
+        for (const id of p.offer) expect(UPGRADES[id].crop).not.toBe(crop);
+      }
     }
   });
 });

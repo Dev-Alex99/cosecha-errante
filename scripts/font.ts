@@ -7,7 +7,7 @@ import subsetFont from 'subset-font';
 import { outdated, save } from './arte/pack.ts';
 
 /** What the game writes. Anything else, such as the name of a player, comes from a second file that is only asked for then. */
-export const LETTERS = `${String.fromCodePoint(...Array.from({ length: 95 }, (_, i) => 32 + i))}áéíóúüñÁÉÍÓÚÜÑ¡¿«»·…—`;
+export const LETTERS = `${String.fromCodePoint(...Array.from({ length: 95 }, (_, i) => 32 + i))}áéíóúüñÁÉÍÓÚÜÑ¡¿«»·…—−`;
 export const FONT = join(import.meta.dirname, '../packages/client/src/font');
 
 const SOURCE = '@fontsource/jersey-15';

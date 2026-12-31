@@ -8,12 +8,6 @@ export const seedhouse: BuildingDef = {
   walls: { left: 593, right: 670, top: 122, bottom: 144 },
   levels: [],
 };
-export const workshop: BuildingDef = {
-  name: 'Taller',
-  at: { x: 850, y: 20 },
-  walls: { left: 805, right: 891, top: -16, bottom: 8 },
-  levels: [],
-};
 export const inn: BuildingDef = {
   name: 'Posada',
   at: { x: 716, y: -34 },

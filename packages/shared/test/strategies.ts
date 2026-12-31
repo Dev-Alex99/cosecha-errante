@@ -55,6 +55,8 @@ export interface Policy {
   nests: 'spare' | 'always' | 'never';
   /** Which upgrade each one takes: the one that the moment asks for, always of the same family, or none at all. */
   upgrades: 'adapt' | UpgradeDef['family'] | 'never';
+  /** What the workshop makes: as any other, whenever it is on offer, or never. */
+  crafts: 'adapt' | 'always' | 'never';
   /** What it chooses for the shell at dawn: what the moment asks for, or always the same one if it is there. */
   boon: 'adapt' | BoonId;
   /**
@@ -110,6 +112,7 @@ export const ADAPTIVE: Policy = {
   careful: true,
   nests: 'spare',
   upgrades: 'adapt',
+  crafts: 'adapt',
   boon: 'adapt',
   village: 'spare',
   road: 'adapt',
@@ -147,6 +150,8 @@ export const STRATEGIES = {
   sinMejoras: { upgrades: 'never' },
   soloArmas: { upgrades: 'weapon' },
   soloGranja: { upgrades: 'farm' },
+  soloTaller: { crafts: 'always' },
+  sinTaller: { crafts: 'never' },
   siempreHuerto: { boon: Boon.ExtraBed },
   siempreGranero: { boon: Boon.DeepBarn },
   siempreFaroles: { boon: Boon.LiveLanterns },

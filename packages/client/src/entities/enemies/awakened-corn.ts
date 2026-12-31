@@ -40,5 +40,6 @@ export const enemyKernel: ShotCard = {
   sound: 'cornFire',
   spent: { show: null, clip: 'kernel.threatSpent', sound: 'spent' },
   through: null,
+  lands: null,
   tail: null,
 };

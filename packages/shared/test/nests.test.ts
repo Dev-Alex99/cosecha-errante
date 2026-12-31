@@ -17,6 +17,7 @@ import {
   Phase,
   World,
   sec,
+  computeStats,
   slingshot,
   type CropKind,
   type Enemy,
@@ -49,7 +50,7 @@ function blow(w: World, nest: Enemy, weapon: CropKind | 'sling'): void {
   const p = w.players.get(0)!;
   Object.assign(p.mover, { x: nest.x - 40, y: nest.y, useCd: 0, fireCd: 0 });
   if (weapon === 'sling') {
-    w.shoot(slingshot(0), 0, p.mover.x, p.mover.y);
+    w.shoot(slingshot(0, computeStats([])), 0, p.mover.x, p.mover.y);
     return;
   }
   w.stock[weapon] = 1;

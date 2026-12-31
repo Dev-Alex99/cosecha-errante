@@ -17,7 +17,6 @@ import {
 import {
   BOSSES,
   CROPS,
-  UPGRADES,
   isBiome,
   isBoon,
   isBuilding,
@@ -32,6 +31,8 @@ import type { Past } from './chronicle.ts';
 import { Leg, Phase, type Plot } from './entities.ts';
 import { isStop } from './journey.ts';
 import { USUAL_SEEDS, canAskFor, inOrder, isSeeds, type Seeds } from './seeds.ts';
+import { computeShell } from './shell.ts';
+import { canOffer } from './systems/sap.ts';
 import { VALLEY } from './systems/stretches.ts';
 import { emptyPlot } from './systems/plots.ts';
 import type { Culprit, DayTale, Harm } from './tale.ts';
@@ -175,9 +176,16 @@ function traveller(raw: unknown): Traveller {
   return {
     id: whole(raw.id, 0, MAX_PLAYERS - 1),
     hp: number(raw.hp, 0, PLAYER.hp),
-    upgrades: [...new Set(ids(raw.upgrades, isUpgrade))],
+    upgrades: ids(raw.upgrades, isUpgrade),
     offer: ids(raw.offer, isUpgrade),
   };
+}
+
+/** Only with what the game could have offered them: nobody writes in a file what their village does not make. */
+function mendTraveller(one: Traveller, seeds: Seeds, crafts: number): Traveller {
+  const upgrades: UpgradeId[] = [];
+  for (const id of one.upgrades) if (canOffer(id, upgrades, seeds, crafts)) upgrades.push(id);
+  return { ...one, upgrades, offer: one.offer.filter((id) => canOffer(id, upgrades, seeds, crafts)) };
 }
 
 const isBoss = (raw: unknown): raw is BossKind => BOSSES.some(({ kind }) => kind === raw);
@@ -215,18 +223,19 @@ function readPast(raw: unknown): Past {
   return { days: list(raw.days, 1000, page), ran: number(raw.ran, 0, LOTS), healed: number(raw.healed, 0, LOTS) };
 }
 
-function readJourney(raw: unknown): Journey {
+function readJourney(raw: unknown, village: Village): Journey {
   must(isRecord(raw));
   // The last stretch has no village after it.
   const day = whole(raw.day, 1, 1000),
     stock = list(raw.stock, 100, (units) => whole(units, 0, BARN_MOST)),
     plots = list(raw.plots, 100, plot),
-    players = list(raw.players, MAX_PLAYERS, traveller);
-  must(new Set(players.map(({ id }) => id)).size === players.length);
-  // Those of before could not choose, and nobody carries what their village does not have.
-  const said = raw.seeds === undefined ? USUAL_SEEDS : inOrder(one(raw.seeds, isSeeds)),
+    players = list(raw.players, MAX_PLAYERS, traveller),
+    boons = ids(raw.boons, isBoon),
+    // Those of before could not choose, and nobody carries what their village does not have.
+    said = raw.seeds === undefined ? USUAL_SEEDS : inOrder(one(raw.seeds, isSeeds)),
     seeds = canAskFor(said) ? said : USUAL_SEEDS,
-    serves = (id: UpgradeId): boolean => UPGRADES[id].crop === undefined || seeds.includes(UPGRADES[id].crop);
+    { crafts } = computeShell(boons, village);
+  must(new Set(players.map(({ id }) => id)).size === players.length);
   return {
     seed: whole(raw.seed, 0, 2 ** 32 - 1),
     route: raw.route === DRAWN ? DRAWN : one(raw.route, isBiome),
@@ -241,7 +250,7 @@ function readJourney(raw: unknown): Journey {
     food: number(raw.food, 0, BEAST.foodMax),
     content: sure(raw.content),
     sap: whole(raw.sap, 0, 10_000),
-    boons: ids(raw.boons, isBoon),
+    boons,
     choice: ids(raw.choice, isBoon),
     compost: whole(raw.compost, 0, PLOTS.length),
     seeds,
@@ -250,8 +259,7 @@ function readJourney(raw: unknown): Journey {
     plots: Array.from({ length: Math.min(PLOTS.length, Math.max(PLOTS_OPEN[0], plots.length)) }, (_, i) =>
       plots[i]?.stage === Stage.Empty || seeds.includes(plots[i]?.crop) ? plots[i] : emptyPlot(),
     ),
-    // A gift that speaks of a crop is only of whoever carries it.
-    players: players.map((one) => ({ ...one, upgrades: one.upgrades.filter(serves), offer: one.offer.filter(serves) })),
+    players: players.map((one) => mendTraveller(one, seeds, crafts)),
     past: readPast(raw.past),
   };
 }
@@ -265,7 +273,7 @@ export function readSaved(raw: unknown): Saved | null {
   const village = mendVillage(raw.village);
   if (!village) return null;
   try {
-    return { v: 1, village, journey: raw.journey === null ? null : readJourney(raw.journey) };
+    return { v: 1, village, journey: raw.journey === null ? null : readJourney(raw.journey, village) };
   } catch {
     return null;
   }

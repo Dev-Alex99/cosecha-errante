@@ -304,8 +304,9 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
   [...atlases].forEach(([name, atlas], i) => {
     files.set(`${name}.webp`, webps[i]).set(`${name}.json`, text(write(atlas, webps[i])));
   });
-  // Of a place that has not arrived nothing is seen, so nothing has to be known of it.
-  const known: readonly PackName[] = PACKS.slice(1).filter((name) => name !== 'village');
+  // Of a place that has not arrived nothing is seen, and of what the workshop makes, the usual: nothing has to be known of
+  // them.
+  const known: readonly PackName[] = PACKS.slice(1).filter((name) => name !== 'village' && name !== 'crafts');
   const outlinesOf = (packs: readonly PackName[]): Uint8Array => {
     const lines = Object.entries(outline(clips.filter((clip) => packs.includes(clip.pack)))).map(
       ([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify({ ...one, rows: rolled(one.rows) })}`,

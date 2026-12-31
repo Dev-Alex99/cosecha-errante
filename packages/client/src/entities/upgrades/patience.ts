@@ -1,15 +1,16 @@
 import { CROPS, TICK_RATE } from '@ce/shared';
 import type { ClipName } from '../../art/atlas.ts';
+import { seconds } from '../../meal.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
 import type { UpgradeCard } from '../card.ts';
 
-const seconds = (patience: number): number => Math.round((CROPS[0].restless * patience) / TICK_RATE);
+const waits = (patience: number): number => CROPS[0].restless * patience;
 
 export const patience: UpgradeCard = {
   icon: 'upgrade.patience',
   text: (before, after) =>
-    `Lo que riegas aguanta inquieto ${seconds(after.patience)} s y no ${seconds(before.patience)}`,
+    `Lo que riegas aguanta inquieto ${seconds(waits(after.patience))} y no ${waits(before.patience) / TICK_RATE}`,
 };
 
 /** The wicker around what somebody with patience watered: how it is woven, how it stays and how it goes. */

@@ -59,6 +59,8 @@ const ENOUGH: readonly ScenarioName[] = [
   'ultima-reina-cae-4',
   'mejoras-granja',
   'cuatro-jugadores',
+  'taller-4',
+  'brasas-48',
   'pueblo',
   'pueblo-lejos',
   'vela',
@@ -156,6 +158,7 @@ describe('without its drawings, and when they come late, the game goes on', () =
     expect([...missed.values()].flat().filter((clip) => !enough.has(clip))).toEqual([]);
     // Nobody can miss those of a biome: until it is all here, there is a meadow.
     const packs = new Set([...enough].map((clip) => LATE.get(clip)));
-    expect(LATER.filter((pack) => !packs.has(pack))).toEqual([]);
+    // Nor those of the workshop: until they are here, whoever burns or throws a stone is seen as always.
+    expect(LATER.filter((pack) => !packs.has(pack))).toEqual(['crafts']);
   });
 });

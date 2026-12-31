@@ -38,7 +38,7 @@ vi.mock('../src/sound/audio.ts', () => ({
   prepare() {},
 }));
 
-const { HardGrain, LongEmber, HeavyPulp, GoodHand, Patience, BigRation, LongCry } = Upgrade;
+const { HardGrain, LongEmber, HeavyPulp, GoodHand, Patience, BigRation, LongCry, SlowFire, OakSling } = Upgrade;
 const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState => ({
   difficulty: Difficulty.Normal,
   stretch: 0,
@@ -69,15 +69,31 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
   const [{ cards }] = handsOf(offered, 1, waitingFor(offered, 1, null, true));
   expect(cards.map(({ id, name, text }) => ['upgrade' in id && id.upgrade, name, text])).toEqual([
     [HardGrain, 'Grano duro', 'Cuatro granos atraviesan a quien dan y hieren algo al siguiente'],
-    [LongEmber, 'Brasa larga', 'El chile quema 3 s y no 2'],
+    [LongEmber, 'Brasa larga', 'El chile quema 3\u00a0s y no 2'],
     [HeavyPulp, 'Pulpa pesada', 'La calabaza alcanza un 20% más lejos'],
     [GoodHand, 'Buena mano', 'Arrancar una planta inquieta te da el triple y no el doble'],
-    [Patience, 'Paciencia', 'Lo que riegas aguanta inquieto 9 s y no 6'],
+    [Patience, 'Paciencia', 'Lo que riegas aguanta inquieto 9\u00a0s y no 6'],
     [BigRation, 'Ración generosa', 'Lo que das a la bestia alimenta un 30% más'],
-    [LongCry, 'Llanto largo', 'El llanto dura 7 s y no 5'],
+    [LongCry, 'Llanto largo', 'El llanto dura 7\u00a0s y no 5'],
+    [SlowFire, 'Fuego lento', 'El chile quema 8\u00a0s y se contagia'],
+    [OakSling, 'Honda de roble', 'Hiere 7 y no 5'],
+  ]);
+  // What the workshop makes also says what it takes, and nothing else does.
+  expect(cards.flatMap(({ id, loses }) => (loses && 'upgrade' in id ? [[id.upgrade, loses]] : []))).toEqual([
+    [SlowFire, 'La llamarada hiere 10 y no 20'],
+    [OakSling, 'Más lenta, y un cultivo cada 1,5\u00a0s'],
   ]);
   for (const id of OFFERED) expect(Object.keys(UPGRADE_CARDS)).toContain(String(id));
   expect(new Set(OFFERED.map((id) => UPGRADES[id].name)).size).toBe(OFFERED.length);
+});
+
+it('ninguna carta deja una cifra al final de un renglón y su unidad en el siguiente', () => {
+  const none = computeStats([]);
+  for (const [id, card] of Object.entries(UPGRADE_CARDS)) {
+    const all = computeStats([Number(id) as UpgradeId]);
+    for (const says of [card.text(none, all), card.loses?.(none, all) ?? ''])
+      expect(says).not.toMatch(/\d (s|m|%|ticks)(?!\p{L})/u);
+  }
 });
 
 it('cuenta lo que espera a quien mira, y lo que ya tiene', () => {

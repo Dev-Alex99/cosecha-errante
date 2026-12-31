@@ -152,6 +152,8 @@ export interface Enemy<State extends string = string> {
   dx: number;
   dy: number;
   burn: number;
+  /** What burns on it goes slowly, with a low flame: that of whoever lives off slow fire. */
+  embers: boolean;
   /** Ticks left with tears in its eyes: it does not start a blow, and walks more slowly. */
   crying: number;
   /** Of a boss, the ticks that it has cried lately: the tears last less and less. */

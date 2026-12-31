@@ -74,3 +74,23 @@ export const LOOKOUT_RAISED = [
     '.....##....',
   ],
 ] as const satisfies readonly (readonly string[])[];
+
+/** And of the workshop. */
+export const WORKSHOP_RAISED = [
+  [
+    '...........',
+    '.......##..',
+    '.......##..',
+    '......##...',
+    '......##...',
+    '......##...',
+    '......##...',
+    '...#####...',
+    '...#####...',
+    '.#######...',
+    '.#######...',
+    '########...',
+    '.#######...',
+    '...##......',
+  ],
+] as const satisfies readonly (readonly string[])[];

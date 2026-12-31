@@ -142,7 +142,7 @@ describe('snapshot', () => {
     const idOf = (i: number): number => (i % 2 ? 65_535 - i : i + 1);
     const many = <T extends object>(one: T): T[] => Array.from({ length: MANY }, (_, i) => ({ ...one, id: idOf(i) }));
     const doing = { state: `state ${LAST}`, age: 255 };
-    const enemy = { ...w.enemies[0], kind: LAST, ...doing, age: 70_000, hurt: 0, burn: 1 };
+    const enemy = { ...w.enemies[0], kind: LAST, ...doing, age: 70_000, hurt: 0, burn: 1, embers: true };
     Object.assign(w, {
       tick: 2 ** 32 - 1,
       phase: Phase.Playing,
@@ -198,7 +198,7 @@ describe('snapshot', () => {
     );
     const ids = Array.from({ length: 255 }, (_, i) => idOf(i));
     for (const list of [s.enemies, s.shots, s.pickups]) expect([...list.keys()]).toEqual(ids);
-    const flags = { ...doing, hurt: false, burning: true, weeps: Weeps.No };
+    const flags = { ...doing, hurt: false, burning: true, embers: true, fades: true, weeps: Weeps.No };
     expect(s.enemies.get(255)).toEqual({ id: 255, kind: LAST, ...flags, ...at, hp: expect.any(Number) });
     expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: NO_OWNER, ...twice(at), life: 255 });
     expect(s.pickups.get(255)).toEqual({ id: 255, crop: 15, ...at, units: 3, going: 2 });

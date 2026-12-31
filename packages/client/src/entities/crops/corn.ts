@@ -33,6 +33,7 @@ export const kernel: ShotCard = {
   sound: 'silent',
   spent: { show: null, clip: 'kernel.spent', sound: 'spent' },
   through: null,
+  lands: null,
   tail: null,
 };
 

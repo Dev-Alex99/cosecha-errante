@@ -29,6 +29,7 @@ import {
   surround,
   type Scenario,
 } from './scenario-parts.ts';
+import { CRAFT_SCENARIOS } from './scenarios-craft.ts';
 import { EMBER_SCENARIOS } from './scenarios-ember.ts';
 import { END_SCENARIOS } from './scenarios-end.ts';
 import { HUNGER_SCENARIOS } from './scenarios-hunger.ts';
@@ -99,6 +100,7 @@ export const SCENARIOS = {
   ...EMBER_SCENARIOS,
   ...HUNGER_SCENARIOS,
   ...VILLAGE_SCENARIOS,
+  ...CRAFT_SCENARIOS,
   ...QUEEN_SCENARIOS,
   ...END_SCENARIOS,
 

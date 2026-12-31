@@ -47,6 +47,10 @@ export interface EnemyView {
   age: number;
   hurt: boolean;
   burning: boolean;
+  /** Slowly: see `Enemy.embers`. */
+  embers: boolean;
+  /** And it is about to go out. */
+  fades: boolean;
   /** Only of a boss. The others cry if there are tears where they are. */
   weeps: Weeps;
 }
@@ -204,12 +208,17 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     });
   }
   s.enemies = listWithIds((id) => {
-    const kind = take(KIND) as EnemyKind;
+    const kind = take(KIND) as EnemyKind,
+      hurt = flag(),
+      burning = flag(),
+      embers = burning && flag();
     return {
       id,
       kind,
-      hurt: flag(),
-      burning: flag(),
+      hurt,
+      burning,
+      embers,
+      fades: embers && flag(),
       state: Object.keys(ENEMIES[kind]?.states ?? {})[take(STATE)] ?? '',
       age: u8(),
       x: pos(PLACE),

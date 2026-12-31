@@ -14,15 +14,27 @@ interface Rules {
   granary: number;
   stretches: number;
   lookout: number;
+  workshop: number;
 }
-const { act, shared, difficulty, route, granary, stretches, lookout } = workerData as Rules;
+const { act, shared, difficulty, route, granary, stretches, lookout, workshop } = workerData as Rules;
 const { playRun } = (await import(pathToFileURL(join(shared, 'test/run.ts')).href)) as RunModule;
 // It plays one job after another, until there are none left.
 parentPort!.on('message', (job: Job | null) => {
   if (job)
     parentPort!.postMessage({
       index: job.index,
-      result: playRun(job.players, job.seed, job.strategy, act, difficulty, route, granary, stretches, lookout),
+      result: playRun(
+        job.players,
+        job.seed,
+        job.strategy,
+        act,
+        difficulty,
+        route,
+        granary,
+        stretches,
+        lookout,
+        workshop,
+      ),
     });
   else parentPort!.close();
 });

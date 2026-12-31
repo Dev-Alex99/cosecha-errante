@@ -56,11 +56,12 @@ export function playRun(
   act = true,
   difficulty: Difficulty = Difficulty.Normal,
   route: Route = ROUTE,
-  /** Levels that the granary and the lookout already have. */
+  /** Levels that the granary, the lookout and the workshop already have. */
   granary = 0,
   /** The game ends when the beast sets off after that many. */
   stretches = STRETCHES,
   lookout = 0,
+  workshop = 0,
 ): RunResult {
   // It never sends anything: nobody is listening, and it is a fourth of the time.
   const host = new GameHost(Infinity, () => seed);
@@ -68,7 +69,11 @@ export function playRun(
   host.world = new World(seed);
   host.world.setDifficulty(difficulty);
   host.world.setRoute(route);
-  const built = Object.entries({ [Building.Granary]: granary, [Building.Lookout]: lookout });
+  const built = Object.entries({
+    [Building.Granary]: granary,
+    [Building.Lookout]: lookout,
+    [Building.Workshop]: workshop,
+  });
   const works = built.filter(([, level]) => level > 0).map(([id, level]) => [id, { level, given: [], relic: false }]);
   host.world.setVillage({ ...RUINS, works: Object.fromEntries(works) });
   for (let i = 0; i < players; i++) host.join();

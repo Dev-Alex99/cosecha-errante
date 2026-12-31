@@ -4,6 +4,7 @@
  * so that whoever plays, the heart and whatever goes for them are always above.
  */
 #cards {
+  --takes: #ffb8a8;
   grid-area: cards;
   justify-self: center;
   padding-top: 1.8rem;
@@ -131,6 +132,28 @@
   font-size: 0.85rem;
   line-height: 0.95;
 }
+/* What gives something and takes something: one under the other, each one with its sign. */
+#cards small:has(.takes) {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+}
+#cards small > :is(.gives, .takes) {
+  display: grid;
+  grid-template-columns: 0.75rem 1fr;
+  /* So that no unit is left alone in the last line. */
+  text-wrap: balance;
+}
+#cards small i {
+  font-style: normal;
+  color: var(--ripe);
+}
+#cards .takes {
+  color: var(--takes);
+}
+#cards .takes i {
+  color: inherit;
+}
 /* Whoever has asked for it for the shell: in front of its flower, with the colour and the shape of each one. */
 .votes {
   position: absolute;
@@ -171,6 +194,11 @@
 #hud .veiled .bloom {
   opacity: 0.6;
 }
+/* Over the grass, its colour is not read as well as that of the rest. */
+#hud .veiled .takes {
+  background: color-mix(in srgb, var(--contour) 75%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--contour) 75%, transparent);
+}
 @media (prefers-reduced-motion: reduce) {
   #cards button::before {
     animation: none;
@@ -187,7 +215,7 @@
 /* While something is chosen, the room is for what the cards say. */
 @media (max-width: 820px), (max-height: 420px) {
   #below:has(#cards:not([hidden])) #hint,
-  #cards small span {
+  #cards small span:not(.gives, .takes) {
     display: none;
   }
 }

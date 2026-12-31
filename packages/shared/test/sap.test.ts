@@ -20,6 +20,8 @@ import {
 } from '../src/index.ts';
 import { gainSap } from '../src/systems/sap.ts';
 
+/** Those that need nothing of the village. */
+const USUAL = OFFERED.filter((id) => UPGRADES[id].crafted === undefined);
 const { HardGrain, LongEmber } = Upgrade;
 /** Something else than what is on offer: nobody can take it now. */
 const notIn = (offer: readonly UpgradeId[]): UpgradeId => OFFERED.find((id) => !offer.includes(id))!;
@@ -174,7 +176,7 @@ describe('an offer', () => {
       for (const [turn, amount] of SAP.opens.entries()) {
         while (w.sap < amount) gainSap(w);
         const { offer, upgrades } = p,
-          free = OFFERED.filter((id) => !upgrades.includes(id));
+          free = USUAL.filter((id) => !upgrades.includes(id));
         expect([offer.length, new Set(offer).size]).toEqual([SAP.choices, SAP.choices]);
         expect(free).toEqual(expect.arrayContaining(offer));
         expect(new Set(families(offer))).toEqual(new Set(families(free)));
@@ -183,7 +185,7 @@ describe('an offer', () => {
         w.takeUpgrade(0, offer.find((id) => UPGRADES[id].family === wanted) ?? offer[0]);
       }
     }
-    expect(seen.size).toBe(OFFERED.length);
+    expect(seen.size).toBe(USUAL.length);
   });
 });
 

@@ -25,11 +25,18 @@ const WITH_RELIC: Village = { ...RUINS, works: { [Building.Granary]: { level: 0,
 const FINISHED = { given: [], relic: false } as const;
 const REBUILT: Village = {
   ...RUINS,
-  works: { [Building.Granary]: { level: 3, ...FINISHED }, [Building.Lookout]: { level: 1, ...FINISHED } },
+  works: {
+    [Building.Granary]: { level: 3, ...FINISHED },
+    [Building.Lookout]: { level: 1, ...FINISHED },
+    [Building.Workshop]: { level: 1, ...FINISHED },
+  },
 };
 /** Of the lookout only the pumpkin and the relic are missing. */
 const WATCHED: Village = { ...RUINS, works: { [Building.Lookout]: { level: 0, given: [4, 3, 0], relic: false } } };
 const TOWER = BUILDINGS[Building.Lookout].at;
+/** Of the workshop, only the relic and a corn are missing. */
+const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { level: 0, given: [4, 3, 1], relic: false } } };
+const FORGE = BUILDINGS[Building.Workshop].at;
 
 export const VILLAGE_SCENARIOS = {
   /** In ruins, with a player at the door of the granary. */
@@ -112,6 +119,16 @@ export const VILLAGE_SCENARIOS = {
     setUp: (w) => {
       atTheVillage(w, WATCHED);
       place(w, 0, TOWER.x, TOWER.y);
+    },
+  },
+
+  /** At the workshop, with the relic, which is handed over first, and then the corn: its first level is finished. */
+  taller: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w, FORGED);
+      place(w, 0, FORGE.x, FORGE.y);
     },
   },
 

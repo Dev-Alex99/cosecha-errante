@@ -84,6 +84,7 @@ describe('un enemigo', () => {
       age: 0,
       hurt: false,
       burning: false,
+      embers: false,
       weeps: Weeps.No,
       ...more,
     }) as EnemyView;

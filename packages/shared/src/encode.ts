@@ -1,6 +1,6 @@
 import { BitWriter } from './bits.ts';
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, Stage } from './config.ts';
-import { CROPS, ENEMIES, weepsOf, type CropKind } from './content/index.ts';
+import { CROPS, ENEMIES, SLOW_FIRE, weepsOf, type CropKind } from './content/index.ts';
 import { LAST_REIGN } from './content/enemies/last-queen.ts';
 import { Ev, Leg, NO_OWNER } from './entities.ts';
 import {
@@ -143,6 +143,8 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(e.kind, KIND);
     out.put(e.hurt > 0 ? 1 : 0, 1);
     out.put(e.burn > 0 ? 1 : 0, 1);
+    if (e.burn > 0) out.put(e.embers ? 1 : 0, 1);
+    if (e.burn > 0 && e.embers) out.put(e.burn <= SLOW_FIRE.fades ? 1 : 0, 1);
     // Its place among those of its enemy.
     out.put(Object.keys(ENEMIES[e.kind].states).indexOf(e.state), STATE);
     u8(Math.min(255, e.age));

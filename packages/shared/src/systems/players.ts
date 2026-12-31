@@ -55,7 +55,7 @@ export function act(w: World, p: Player, input: PlayerInput): void {
   }
   if (did & Did.Fire) {
     w.begin(p, Deed.Fire, p.crop, next);
-    w.shoot(slingshot(p.aim), p.id, m.x, m.y);
+    w.shoot(slingshot(p.aim, w.statsOf(p.id)), p.id, m.x, m.y);
   }
   if (did & Did.Use) {
     w.begin(p, Deed.Use, p.crop, next);

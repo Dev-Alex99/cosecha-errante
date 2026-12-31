@@ -40,6 +40,7 @@ export function handsOf(run: RunState, me: number, { standing, council, crossroa
       icon: UPGRADE_CARDS[id].icon,
       name: UPGRADES[id].name,
       text: UPGRADE_CARDS[id].text(before, computeStats([...stats, id])),
+      loses: UPGRADE_CARDS[id].loses?.(before, computeStats([...stats, id])),
     })),
   };
   const all: Hand<Choice> = {

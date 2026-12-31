@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import type { SoundName } from '../src/sound/sounds.ts';
 import { MADE_OF_STONE } from '../src/sound/mountain.ts';
+import { OF_CRAFTS } from '../src/sound/crafts.ts';
 import { OF_SHELL } from '../src/sound/shell.ts';
 import { OF_THE_HUNGER } from '../src/sound/hunger.ts';
 import { OF_HER_FURY } from '../src/sound/fury.ts';
@@ -47,7 +48,7 @@ it('solo ocupan sitio los que se piden', () => {
 
 it('siguen todos los que el juego ya tenía', () => {
   const before = ALL.filter(
-    (name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_ONION].some((made) => name in made),
+    (name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_ONION, OF_CRAFTS].some((made) => name in made),
   );
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
     down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;

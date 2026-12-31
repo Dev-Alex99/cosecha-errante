@@ -81,8 +81,11 @@ const BEFORE: Village = {
   relics: [Biome.Volcano],
   works: { [Building.Granary]: { level: 1, given: [4], relic: false } },
 };
+const DONE = { level: 1, given: [], relic: false } as const;
 /** Nothing changes until the first village, but there they say where to go. */
-const SEEN: Village = { ...RUINS, works: { [Building.Lookout]: { level: 1, given: [], relic: false } } };
+const SEEN: Village = { ...RUINS, works: { [Building.Lookout]: DONE } };
+/** What the workshop makes is among what the sap offers. */
+const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: DONE } };
 
 /** Ticks of play in the lobby, before the start. */
 const LOBBY = sec(2);
@@ -229,6 +232,7 @@ export function recordGame(
   const host = new RecordedHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
   if (style === 'team' || style === 'away') host.world.setVillage(SEEN);
+  if (style === 'chaos') host.world.setVillage(FORGED);
   if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
   if (restarted) {
     host.command(0, { t: 'start' });

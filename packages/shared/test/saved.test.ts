@@ -36,7 +36,7 @@ import {
   storeOf,
 } from '../src/index.ts';
 import { readState } from '../src/hash.ts';
-import { gainSap } from '../src/systems/sap.ts';
+import { canOffer, gainSap } from '../src/systems/sap.ts';
 import { endStop } from './stop.ts';
 
 const { Granary } = Building;
@@ -371,6 +371,24 @@ describe('reading what was written', () => {
         ),
       )!.journey!.plots,
     ).toHaveLength(PLOTS.length);
+  });
+
+  it('nobody goes on with what their team could not have been offered', () => {
+    const { SlowFire, LongEmber, OakSling, HeavyPulp } = Upgrade,
+      upgrades = [HeavyPulp, SlowFire, LongEmber],
+      players = [{ id: 0, hp: 50, upgrades, offer: [OakSling, LongEmber, HeavyPulp, Upgrade.HardGrain] }];
+    const read = (level: number): unknown => {
+      const saved = sample(),
+        works = { [Building.Workshop]: { level, given: [], relic: false } },
+        journey = { ...saved.journey, players };
+      return readSaved({ ...saved, village: { ...RUINS, works }, journey })?.journey?.players[0];
+    };
+    expect(read(0)).toMatchObject({ upgrades: [HeavyPulp, LongEmber], offer: [Upgrade.HardGrain] });
+    // With the workshop, what does not go with it is what is left out.
+    expect(read(1)).toMatchObject({ upgrades: [HeavyPulp, SlowFire], offer: [OakSling, Upgrade.HardGrain] });
+    // Without chili, nothing that speaks of it.
+    expect(canOffer(SlowFire, [], [Crop.Corn, Crop.Chili], 1)).toBe(true);
+    expect(canOffer(SlowFire, [], [Crop.Corn, Crop.Pumpkin], 1)).toBe(false);
   });
 
   it('nobody loses a level because now it asks for something else', () => {

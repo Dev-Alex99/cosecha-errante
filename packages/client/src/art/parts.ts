@@ -144,7 +144,14 @@ const TONGUES = [
 ] as const;
 
 /** A flame with its foot there. It leans to one side and to the other in each turn. */
-export function flame(sketch: Sketch, x: number, y: number, tall: number, turn: number): Sketch {
+export function flame(
+  sketch: Sketch,
+  x: number,
+  y: number,
+  tall: number,
+  turn: number,
+  ramp: Ramp = RAMPS.fire,
+): Sketch {
   TONGUES.forEach(([size, step], i) => {
     const wide = tall * 0.34 * size,
       up = tall * size,
@@ -159,7 +166,7 @@ export function flame(sketch: Sketch, x: number, y: number, tall: number, turn: 
         [x + wide, y - up * 0.3],
         [x + wide * 0.8, y],
       ],
-      RAMPS.fire[step],
+      ramp[step],
     );
   });
   return sketch;

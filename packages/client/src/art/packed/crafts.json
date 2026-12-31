@@ -1,0 +1,35 @@
+{
+  "webp": "9ba0306b7496381a",
+  "side": 256,
+  "pictures": [[24,46,46,46,46,45,45,43,43,41,40,40,39,39,38,37,36],[22,28,21],[21,29],[20,18],[19,31,18],[17,25,17],[16,12],[15,26,25,25,25,23,12,8,8],[14,22],[13,25,25,24,24,23,22,22,21,21,20,13,8],[12,20,20,19],[11,16,8],[10,10,10,8,8],[8,10,3,3],[7,13],[6,6,3,3],[4,6,4,4,4],[2,2]],
+  "frames": [
+    [21,-2,6,1,1,7,1,-7,8,1,1,1,1,1,1,4,1,11,-58,1,1,2,1,-2,3,1,1,1,1,1,1,1,1,1,5,2,40,1,-33,-6,26,3,-36,1,-2,29,-14,1,28,-4,5,-4,-12,-14,1,28,-4,5,-4,-12,-14,1,28,-4,5,-4,-2,-4,3,-2,12,2,-43,20,-10,-4,30,6,-21,5,-1],
+    [0,0,0,-1,0,0,1,0,0,0,-1,1,0,0,0,0,0,0,0,-1,0,0,1,1,-1,-1,0,1,0,0,0,0,-1,1,2,-3,1,0,0,0,0,0,-10,4,12,-12,0,0,0,0,0,0,14,0,0,0,0,0,0,-16,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,-1,1,0,0,0,0],
+    [0,1,-1,0,0,0,0,0,0,0,0,0,0,0,0,-1,0,-5,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-5,-2,9,0,-2,0,0,0,-1,0,1,0,0,0,-6,0,0,0,6,0,0,-6,0,0,0,6,0,0,-6,0,0,0,10,1,0,0,-3,-1,8,-3,0,0,-3,-1,7,-4,3]
+  ],
+  "clips": {
+    "crafted.slowFire": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[0]}},
+    "crafted.oakSling": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[1]}},
+    "ember.small": {"ticks":[3,3,3,3,3,3],"loop":true,"impact":null,"layers":{"glow":[2,1,1,1,1,1]}},
+    "ember.smallFades": {"ticks":[5,5,5,5,5,5,5,5,5,5,5,5],"loop":false,"impact":null,"layers":{"glow":[8,1,1,1,1,1,1,1,1,1,0,0]}},
+    "ember.big": {"ticks":[3,3,3,3,3,3],"loop":true,"impact":null,"layers":{"glow":[18,1,1,1,1,1]}},
+    "ember.bigFades": {"ticks":[5,5,5,5,5,5,5,5,5,5,5,5],"loop":false,"impact":null,"layers":{"glow":[24,1,1,1,1,1,1,1,1,1,1,1]}},
+    "ember.puff": {"ticks":[3],"loop":false,"impact":null,"layers":{"glow":[36]}},
+    "ember.wisp": {"ticks":[3],"loop":false,"impact":null,"layers":{"glow":[37]}},
+    "ember.tongue": {"ticks":[2,2],"loop":false,"impact":null,"layers":{"glow":[38,1]}},
+    "ember.lick": {"ticks":[2,2],"loop":false,"impact":null,"layers":{"glow":[40,1]}},
+    "gear.sling": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[42]}},
+    "gear.slingFront": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[43]}},
+    "gear.slingBack": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[44]}},
+    "gear.pot": {"ticks":[4,4,4,4],"loop":true,"impact":null,"layers":{"body":[45,1,-1,2],"glow":[48,1,1,1]}},
+    "gear.potFront": {"ticks":[4,4,4,4],"loop":true,"impact":null,"layers":{"body":[52,1,-1,2],"glow":[55,1,1,1]}},
+    "gear.potBack": {"ticks":[4,4,4,4],"loop":true,"impact":null,"layers":{"body":[59,1,-1,2],"glow":[62,1,1,1]}},
+    "oak.stone": {"ticks":[1.5,1.5,1.5,1.5],"loop":true,"impact":null,"layers":{"body":[66,1,1,1]}},
+    "oak.wake": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[70]}},
+    "oak.wakeThin": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[71]}},
+    "oak.lands": {"ticks":[2,2,2.5,3],"loop":false,"impact":null,"layers":{"body":[72,1,1,1]}},
+    "oak.chip": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[76]}},
+    "oak.bit": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[77]}},
+    "oak.spent": {"ticks":[1.5,2,2.5],"loop":false,"impact":null,"layers":{"body":[78,1,1]}}
+  }
+}

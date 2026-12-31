@@ -1,12 +1,28 @@
 import { expect, it, vi } from 'vitest';
-import { Biome, Boon, Crop, EMBER, EnemyKind, Ev, Phase, computeShell } from '@ce/shared';
+import {
+  Biome,
+  Boon,
+  Crop,
+  EMBER,
+  EnemyKind,
+  Ev,
+  Phase,
+  Shot,
+  Upgrade,
+  World,
+  computeShell,
+  runState,
+} from '@ce/shared';
 import { aimOf } from '../src/entities/aim.ts';
 import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
 import { hungerSlam } from '../src/entities/enemies/white-hunger.ts';
 import { cardOf } from '../src/entities/events.ts';
+import { SHOT_CARDS } from '../src/entities/index.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../src/entities/waking.ts';
+import * as crafts from '../src/parts/crafts.ts';
 import { Cast, type Stage } from '../src/render/cast.ts';
 import type { Fx } from '../src/render/fx.ts';
+import type { Gear } from '../src/render/gear.ts';
 import type { Works } from '../src/render/works.ts';
 import { table } from './table.ts';
 import './all-cards.ts';
@@ -35,6 +51,9 @@ function screen({ calm = false } = {}) {
     oneShots: {
       add: (clip: unknown, x: number, y: number, { lift = 0 } = {}) => void played.push({ clip, x, y: y - lift }),
     },
+    players: {},
+    enemies: {},
+    worn: [],
     lying: { add: (...what: unknown[]) => void lying.push(what.slice(0, 3)) },
   });
   return { cast, played, lying, lit, fx: stage.scene.fx, beast };
@@ -77,13 +96,32 @@ it('lo construido en el caparazón está cuando llega su parte del código, sin 
   const { cast } = screen();
   const built: unknown[] = [];
   const works = { build: (shell: unknown, now: boolean) => void built.push([shell, now]) } as unknown as Works;
-  const shell = computeShell([Boon.Well]);
+  const run = { ...runState(new World(1), 0), boons: [Boon.Well] },
+    shell = computeShell([Boon.Well]);
   // It was chosen in front of everybody, but the code was not there yet.
-  cast.raise(shell, true);
+  cast.raise(run, true);
   cast.addWorks(works);
   expect(built).toEqual([[shell, false]]);
-  cast.raise(shell, true);
+  cast.raise(run, true);
   expect(built[1]).toEqual([shell, true]);
+});
+
+it('lo que hace el taller se ve en quien ya lo tenía cuando llega su parte del código, y luego en quien lo tome', () => {
+  const { cast } = screen();
+  const worn: unknown[] = [];
+  const gear = { wear: (players: unknown) => void worn.push(players) } as unknown as Gear;
+  const run = runState(new World(1), 0),
+    players = [{ id: 0, upgrades: [Upgrade.SlowFire], road: null }] as unknown as typeof run.players;
+  cast.raise({ ...run, players }, true);
+  const usual = SHOT_CARDS[Shot.OakStone];
+  Object.assign(SHOT_CARDS, { [Shot.OakStone]: SHOT_CARDS[Shot.Pebble] });
+  cast.addCrafts(gear, crafts);
+  expect(worn).toEqual([players]);
+  // Its stones and its fire are no longer the usual ones.
+  expect(SHOT_CARDS[Shot.OakStone]).toBe(usual);
+  expect(cast['enemies'].slowFire).toBe(crafts.slowFire);
+  cast.raise(run, true);
+  expect(worn).toEqual([players, []]);
 });
 
 it('los faroles que apaga el Hambre Blanca lo están también cuando llega el código de quien vive en ellos', () => {

@@ -13,6 +13,8 @@ export interface Actor {
   over: Figure | null;
   /** The fire on it, once it has burnt. */
   fire: Figure | null;
+  /** When its slow fire began to go out, in seconds. */
+  fadesAt: number | null;
   /** Those that run down its face, once it has cried. */
   tears: Figure | null;
   /** How much it cries, and when it threw off the last ones, in seconds: see weeping.ts. */
@@ -70,6 +72,7 @@ export class Actors {
         figure: new Figure(layers, assets.sprite('px')),
         over: null,
         fire: null,
+        fadesAt: null,
         tears: null,
         weeps: Weeps.No,
         shookAt: -Infinity,

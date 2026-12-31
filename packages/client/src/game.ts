@@ -178,7 +178,7 @@ export class Game {
     for (let run = this.news.next(now); run; run = this.news.next(now)) {
       for (const id of this.news.takers(run)) this.showUpgrade(id);
       const { boons, village, gained } = this.news.shell(run);
-      this.cast.raise(computeShell(boons, village), gained !== null, computeShell([], village));
+      this.cast.raise(run, gained !== null);
       if (gained !== null) this.showBoon(gained, run.luck, this.gainOf?.(boons, village));
       for (const { act, x, y } of this.news.lanterns(run, this.cast)) this.perform(act, x, y, 0);
       this.onRun(run);
@@ -284,7 +284,7 @@ export class Game {
       // In the order of the server, which says only the last one of an input.
       if (did & Did.Dash) this.act(input, Deed.Dash, s);
       if (did & Did.Fire) {
-        const { kind, damage, ...birth } = slingshot(this.aim);
+        const { kind, damage, ...birth } = slingshot(this.aim, this.stats);
         this.ghost(input, { kind, damage, hits: 1, ...launchFlight(birth, m.x, m.y) });
         this.act(input, Deed.Fire, s);
       }

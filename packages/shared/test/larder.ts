@@ -117,8 +117,15 @@ const isBitten = (w: World): boolean =>
 /** With so many of the farm, a weapon starts to be worth as much as another one: until then, they pay every day left. */
 const FARM_FIRST = 2;
 /** Of those on offer, one for the farm, and a weapon if it already has some of those and the beast is bitten. Null, none. */
-export function choose(w: World, { upgrades }: Policy, { offer, upgrades: has }: Player): UpgradeId | null {
+export function choose(
+  w: World,
+  { upgrades, crafts }: Policy,
+  { offer: all, upgrades: has }: Player,
+): UpgradeId | null {
   if (upgrades === 'never') return null;
+  const crafted = all.find((id) => UPGRADES[id].crafted !== undefined);
+  if (crafts === 'always' && crafted !== undefined) return crafted;
+  const offer = crafts === 'never' ? all.filter((id) => id !== crafted) : all;
   const hungry = 1 - Math.min(1, secondsOfFood(w) / FORESEEN);
   const family = upgrades !== 'adapt' ? upgrades : has.length >= FARM_FIRST && isBitten(w) ? 'weapon' : 'farm';
   const units = unitsAhead(w);
@@ -126,6 +133,12 @@ export function choose(w: World, { upgrades }: Policy, { offer, upgrades: has }:
   const worth = (id: UpgradeId): number => {
     const { crop } = UPGRADES[id];
     if (crop !== undefined) return units[crop] * HARM[crop];
+    // It is for whoever has little to shoot.
+    if (id === Upgrade.OakSling)
+      return (
+        Math.max(...units.map((many, i) => many * HARM[i as CropKind])) *
+        (1 - w.stock.reduce((a, b) => a + b) / w.shell().barn)
+      );
     if (id === Upgrade.BigRation) return hungry;
     const free = w.room() / w.shell().barn;
     return id === Upgrade.Patience ? 1 - free : free;

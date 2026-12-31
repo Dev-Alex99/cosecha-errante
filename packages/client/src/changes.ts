@@ -9,6 +9,7 @@ import {
   heightTo,
   hitReach,
   type EnemyKind,
+  type GameEvent,
   type PlayerView,
   type Snapshot,
 } from '@ce/shared';
@@ -139,9 +140,17 @@ function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
 
 /** Those that ran out in the air, and those that went through somebody. Those that land have their own event. */
 function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
-  for (const { kind, x, y, life } of a.shots.values())
+  for (const { id, kind, x, y, life } of a.shots.values()) {
+    const { spent, lands } = SHOT_CARDS[kind];
     if (!SHOTS[kind].land && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.Dull, Ev.PlayerHurt))
-      all.push({ act: SHOT_CARDS[kind].spent, x, y, a: kind });
+      all.push({ act: spent, x, y, a: kind });
+    const hit = lands && !b.shots.has(id) ? closeTo(b.events, x, y, Ev.Hit, Ev.Dull) : null;
+    if (!lands || !hit) continue;
+    const angle = Math.atan2(hit.y - y, hit.x - x),
+      { radius } = ENEMIES[hit.target as EnemyKind];
+    const [dx, dy] = [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    all.push({ act: lands, x: hit.x - dx, y: hit.y - dy, a: aimByte(angle) });
+  }
   for (const s of b.shots.values()) {
     const { through } = SHOT_CARDS[s.kind];
     if (!through) continue;
@@ -191,5 +200,7 @@ function ofIce(a: Snapshot, b: Snapshot, all: Change[]): void {
   }
 }
 
+const closeTo = (events: Snapshot['events'], x: number, y: number, ...types: number[]): GameEvent | null =>
+  events.find((e) => types.includes(e.type) && Math.hypot(e.x - x, e.y - y) < NEAR) ?? null;
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>
-  events.some((e) => types.includes(e.type) && Math.hypot(e.x - x, e.y - y) < NEAR);
+  closeTo(events, x, y, ...types) !== null;

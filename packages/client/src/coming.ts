@@ -29,6 +29,7 @@ export const CODE_NAMES = [
   'hunger',
   'village',
   'vigil',
+  'crafts',
 ] as const;
 export type CodeName = (typeof CODE_NAMES)[number];
 /** For the first two somebody waits: see main.ts. */
@@ -56,6 +57,8 @@ export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
 };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 export const OF_THE_VILLAGE: Things = { code: ['village', 'vigil'], drawings: ['village'] };
+/** Once the workshop stands: what its upgrades make different on whoever wears them and on whoever burns. */
+export const OF_THE_WORKSHOP: Things = { code: ['crafts'], drawings: ['crafts'] };
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
 export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.NestQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['boss', 'turns', 'freed'] },
@@ -79,6 +82,7 @@ function thingsOf(
   boss: BossKind | null,
   isLast: boolean,
   seeds: readonly CropKind[],
+  crafts: boolean,
 ): Things {
   const end = [OF_THE_PASS, ...waiting(boss, isLast).map((one) => OF_EACH_BOSS[one])];
   const all = {
@@ -89,7 +93,12 @@ function thingsOf(
     // The light of the pass goes on over the shell while the beast goes down.
     village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD],
   }[chapter];
-  const wanted = [...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []), ...all];
+  const wanted = [
+    ...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []),
+    ...all,
+    // Of the workshop, the last: until it comes, what was there before is seen.
+    ...(crafts ? [OF_THE_WORKSHOP] : []),
+  ];
   return { code: wanted.flatMap(({ code }) => code), drawings: wanted.flatMap(({ drawings }) => drawings) };
 }
 
@@ -102,17 +111,21 @@ export class Coming {
     this.ask = ask;
   }
 
-  /** With each snapshot. `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. */
+  /**
+   * With each snapshot. `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `crafts`: the workshop
+   * stands.
+   */
   step(
     s: Pick<Snapshot, 'leg' | 'progress'>,
     boss: BossKind | null,
     isLast: boolean,
     seeds: readonly CropKind[],
+    crafts = false,
   ): void {
     const chapter = chapterOf(s),
-      now = `${chapter} ${boss} ${isLast} ${seeds.join()}`;
+      now = `${chapter} ${boss} ${isLast} ${seeds.join()} ${crafts}`;
     if (now === this.told) return;
     this.told = now;
-    this.ask(thingsOf(chapter, boss, isLast, seeds));
+    this.ask(thingsOf(chapter, boss, isLast, seeds, crafts));
   }
 }

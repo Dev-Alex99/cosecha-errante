@@ -14,6 +14,7 @@ import {
   PARASITE_DEATH,
 } from './enemies/common.ts';
 import { nest } from './enemies/nest.ts';
+import { pebble } from './sling.ts';
 
 // The cards of a boss, its words and its sounds arrive with its own part of the code, and nobody waits for them. Until
 // then it is seen like this: still walking whatever it does, and with its silhouette if its drawings are
@@ -94,6 +95,7 @@ const onTheGround = (clip: ClipName): ShotCard => ({
   sound: 'silent',
   spent: NOTHING,
   through: null,
+  lands: null,
   tail: null,
 });
 export const shotsToCome = {
@@ -103,4 +105,6 @@ export const shotsToCome = {
   [Shot.Lava]: onTheGround('lava.pool'),
   [Shot.Frost]: onTheGround('frost.whitens'),
   [Shot.Rush]: onTheGround('rush.mark'),
+  // That of the workshop, whose part comes when it stands.
+  [Shot.OakStone]: pebble,
 } as const;

@@ -41,6 +41,8 @@ export const PACKS = [
   'farewell',
   // Where the beast rests the day after.
   'village',
+  // What the upgrades of its workshop make different. Only once it stands.
+  'crafts',
 ] as const;
 /** All but the first one, without which there is no menu. */
 export type LaterPack = Exclude<(typeof PACKS)[number], 'start'>;

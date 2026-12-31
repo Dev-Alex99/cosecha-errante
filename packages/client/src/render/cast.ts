@@ -1,16 +1,19 @@
 import type { Sprite } from 'pixi.js';
-import { ENEMIES, type EnemyKind, type ShellStats, type Snapshot } from '@ce/shared';
+import { ENEMIES, computeShell, type EnemyKind, type RunState, type ShellStats, type Snapshot } from '@ce/shared';
 import type { Change } from '../changes.ts';
 import type { Weeping } from './weeping.ts';
 import { aimOf } from '../entities/aim.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
-import { ENEMY_CARDS } from '../entities/index.ts';
+import { ENEMY_CARDS, addCards } from '../entities/index.ts';
+import type * as CraftsPart from '../parts/crafts.ts';
 import type { Reaction } from '../entities/beast.ts';
 import { WAKING } from '../entities/waking.ts';
+import { onlyKnownRun } from '../known.ts';
 import type { Bosses } from './boss.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { cheerPlace, type Rect } from './framing.ts';
+import type { Gear } from './gear.ts';
 import type { Scene } from './layers.ts';
 import type { FrameData } from './moment.ts';
 import { OneShots } from './one-shots.ts';
@@ -45,7 +48,8 @@ export class Cast {
   /** Null until its part of the code arrives: a game starts with nothing built. */
   private works: Works | null = null;
   /** The last that is known of it, for when they arrive. */
-  private shell: { shell: ShellStats; start?: ShellStats } | null = null;
+  private shell: { shell: ShellStats; start: ShellStats } | null = null;
+  private worn: RunState['players'] = [];
   private dimmed: readonly number[] = [];
   private readonly stage: Stage;
 
@@ -63,18 +67,26 @@ export class Cast {
   addNewcomers(them: Newcomers): void {
     this.players.newcomers = them;
   }
+  /** What is chosen and is seen from then on: on the shell and on whoever took it. */
   addWorks(works: Works): void {
     this.works = works;
     works.dimmed = this.dimmed;
     if (this.shell) works.build(this.shell.shell, false, this.shell.start);
   }
+  addCrafts(gear: Gear, { cards, slowFire }: Pick<typeof CraftsPart, 'cards' | 'slowFire'>): void {
+    addCards(cards);
+    this.players.gear = gear;
+    gear.wear(this.worn);
+    this.enemies.slowFire = slowFire;
+  }
   addVigil(vigil: Vigil): void {
     this.farm.vigil = vigil;
   }
-  /** What is told of the plants that waited, or that begin to, and of who cries. */
+  /** What only the parts that have arrived can tell: of the plants that waited or begin to, of slow fire and of who cries. */
   changesOf(a: Snapshot, b: Snapshot, me: number): Change[] {
     return [
       ...(this.farm.vigil?.leaving.from(a, b, me) ?? []),
+      ...(this.enemies.slowFire?.catches(a, b) ?? []),
       ...(this.enemies.weeping?.between(a, b, this.enemies) ?? []),
     ];
   }
@@ -177,12 +189,15 @@ export class Cast {
   }
 
   /**
-   * What the team has for the shell. `now`: it has just been chosen, and everybody sees how it is built. `start`: what the
-   * journey started with, if there was something.
+   * What the team has for the shell and each one for themselves. `now`: it has just been chosen, and everybody sees how it is built.
+   * The village already gave some of it when the journey started.
    */
-  raise(shell: ShellStats, now: boolean, start?: ShellStats): void {
-    this.shell = { shell, start };
-    this.works?.build(shell, now, start);
+  raise(run: RunState, now: boolean): void {
+    const { boons, village, players } = onlyKnownRun(run);
+    this.shell = { shell: computeShell(boons, village), start: computeShell([], village) };
+    this.works?.build(this.shell.shell, now, this.shell.start);
+    this.worn = players;
+    this.players.gear?.wear(players);
   }
 
   /** The lanterns that are out from now on. */

@@ -15,7 +15,9 @@ import { hardGrain } from './upgrades/hard-grain.ts';
 import { heavyPulp } from './upgrades/heavy-pulp.ts';
 import { longCry } from './upgrades/long-cry.ts';
 import { longEmber } from './upgrades/long-ember.ts';
+import { oakSling } from './upgrades/oak-sling.ts';
 import { patience } from './upgrades/patience.ts';
+import { slowFire } from './upgrades/slow-fire.ts';
 
 // What the team and each player choose while they play. It arrives apart (parts/choices.ts): nobody chooses anything in
 // the first moments of a game.
@@ -30,6 +32,8 @@ export const UPGRADE_CARDS: Readonly<Record<OfferedId, UpgradeCard>> = {
   [Upgrade.Patience]: patience,
   [Upgrade.BigRation]: bigRation,
   [Upgrade.LongCry]: longCry,
+  [Upgrade.SlowFire]: slowFire,
+  [Upgrade.OakSling]: oakSling,
 };
 
 export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {

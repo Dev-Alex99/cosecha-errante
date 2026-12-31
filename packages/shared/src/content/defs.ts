@@ -3,7 +3,7 @@ import type { PlayerInput } from '../movement.ts';
 import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
-import type { AwakenedKind, BossKind, CropKind, ShotKind } from './ids.ts';
+import type { AwakenedKind, BossKind, CropKind, ShotKind, UpgradeId } from './ids.ts';
 
 /** What eating one unit does to the beast besides feeding it. */
 export interface BeastEffect {
@@ -175,6 +175,10 @@ export interface UpgradeDef {
   family: 'weapon' | 'farm';
   /** The crop it speaks of, if it is only one: nobody is offered it if that one stays at home. */
   crop?: CropKind;
+  /** The level of the workshop where it is made. It gives something and takes something, and an offer brings one at most. */
+  crafted?: number;
+  /** Whoever has one of the two is not offered the other: they change the same thing. It is enough for one to say it. */
+  against?: UpgradeId;
   /** What each statistic of the player is multiplied by. */
   stats: Partial<PlayerStats>;
 }

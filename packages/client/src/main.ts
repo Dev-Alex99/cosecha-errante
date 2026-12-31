@@ -59,7 +59,10 @@ let outdated = false;
 const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
 nameInput.value = localStorage.getItem('ce:name') ?? '';
-codeInput.value = invitation;
+// What was written, so that it is still there after a reload.
+const WRITTEN = 'ce:code';
+codeInput.value = invitation || (sessionStorage.getItem(WRITTEN) ?? '');
+codeInput.oninput = () => sessionStorage.setItem(WRITTEN, codeInput.value);
 
 function setBusy(busy: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#play button')) b.disabled = busy;
@@ -95,6 +98,7 @@ function askAgain(): void {
 }
 addEventListener('online', () => {
   if (session?.game) askAgain();
+  else if (goBack) goBack();
   else void play.load();
 });
 
@@ -145,6 +149,8 @@ play.onGone = solo.onGone = noticeNewVersion;
 // Once the menu has been drawn. It has been on its way since the drawings of the menu arrived.
 requestAnimationFrame(() => setTimeout(() => void play.load(), 0));
 
+/** Tries once more to go back to the game of this tab, if it could not be and nobody has asked for anything else. */
+let goBack: (() => void) | null = null;
 /** How many times the player has asked for a game. Only the last one counts. */
 let wishes = 0;
 /** At once if what it needs is here. Otherwise the player sees that it is on its way, and it starts by itself. */
@@ -154,29 +160,35 @@ function start(
   returning = false,
 ): void {
   const wish = ++wishes;
+  goBack = null;
   const isReady = (): boolean => needs.every(({ isDone }) => isDone);
   if (isReady()) {
     begin();
     return;
   }
-  // Returning can take a while: the player may prefer to start something else.
-  setBusy(!returning);
+  // It can take a while: the player may prefer to start something else.
   $('#error').textContent = '';
   $('#status').textContent = returning ? 'Volviendo a tu partida…' : 'Cargando la partida…';
   void Promise.all(needs.map((one) => one.hurry())).then(() => {
     if (wish !== wishes) return;
     if (isReady()) begin();
     else if (outdated) fail(OUTDATED);
-    else
+    else {
+      if (returning) goBack = () => start(needs, begin, true);
       fail(
         returning
           ? 'No se pudo cargar la partida. Revisa tu red y recarga la página para volver a tu sitio.'
           : 'No se pudo cargar la partida. Revisa tu red y prueba otra vez.',
       );
+    }
   });
 }
 function online(first: ClientMessage): void {
-  start([play], () => session!.online(first), first.t === 'resume');
+  const enter = (): void => {
+    sessionStorage.removeItem(WRITTEN);
+    session!.online(first);
+  };
+  start([play], enter, first.t === 'resume');
 }
 
 function playerName(): string {
@@ -192,8 +204,11 @@ $('#create').onclick = () => online({ t: 'create', name: playerName() });
 $('#play').onsubmit = (e) => {
   e.preventDefault();
   const room = codeInput.value.trim().toUpperCase();
-  if (room.length === 4) online({ t: 'join', name: playerName(), code: room });
-  else {
+  if (room.length === 4) {
+    const own = savedSeat();
+    // Whoever still has a seat there would take up two.
+    online(own?.code === room ? { t: 'resume', ...own } : { t: 'join', name: playerName(), code: room });
+  } else {
     fail('El código tiene 4 caracteres.');
     codeInput.focus();
   }

@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import type { RequestListener, ServerResponse } from 'node:http';
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, BrowserContext, Page } from 'puppeteer-core';
@@ -96,6 +97,14 @@ export class Live {
     this.server.http.closeAllConnections();
     for (const { near } of this.wires) near.destroy();
     this.proxy.close();
+  }
+
+  /** From then on, whatever the page asks for goes first to `meet`, which answers it or gives it, then or later. */
+  meet(meet: (path: string, answer: ServerResponse, give: () => void) => void): void {
+    const { http } = this.server;
+    const [serve] = http.listeners('request') as RequestListener[];
+    http.removeAllListeners('request');
+    http.on('request', (req, res) => meet((req.url ?? '/').split('?')[0], res, () => serve(req, res)));
   }
 
   /** From then on, the connections open at that time deliver nothing, and nobody is told. New ones work. */

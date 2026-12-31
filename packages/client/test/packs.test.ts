@@ -5,7 +5,7 @@ import { plainOnes, type ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
 import { crouched } from '../src/art/plain.ts';
 import { lengthOf } from '../src/art/timeline.ts';
-import { Gone, Later, download } from '../src/download.ts';
+import { HURRY, Gone, Later, download } from '../src/download.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import type { Clip } from '../src/render/clips.ts';
 import { Enemies } from '../src/render/enemies.ts';
@@ -208,6 +208,30 @@ describe('lo que se descarga ya empezada la partida', () => {
     patience[0].abort();
     await vi.advanceTimersByTimeAsync(0);
     expect(asked).toEqual(['a', 'b']);
+  });
+
+  it('cuando alguien lo espera, ni lo que está en camino ni lo que se repite tarda lo de siempre', async () => {
+    const all = new Later(['a'], (name, { signal }) => {
+      asked.push(name);
+      return new Promise((_, reject) => signal!.addEventListener('abort', () => reject(new Error('timeout'))));
+    });
+    void all.load();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(allowed).toBe(20_000);
+    let isOver = false;
+    void all.hurry().then(() => (isOver = true));
+    // It was already on its way, and from then on it has as long as the next ones.
+    for (const times of [1, 2, 3]) {
+      expect(asked).toHaveLength(times);
+      expect(allowed).toBe(HURRY.patience);
+      patience.at(-1)!.abort();
+      await vi.advanceTimersByTimeAsync(HURRY.rest);
+    }
+    expect(isOver).toBe(true);
+    // Later nobody waits.
+    void all.load();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(allowed).toBe(20_000);
   });
 });
 

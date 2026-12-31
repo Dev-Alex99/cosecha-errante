@@ -1,7 +1,7 @@
 import { DAY_TICKS, HILL, STOP, WAY, sec } from './config.ts';
 import { BUILDINGS, Biome, Building } from './content/index.ts';
 import { Leg } from './entities.ts';
-import { fillStore, place, plantFor, type Scenario } from './scenario-parts.ts';
+import { fillStore, place, plantFor, ripenAll, type Scenario } from './scenario-parts.ts';
 import { RUINS, withRelic, type Village } from './village.ts';
 import type { World } from './world.ts';
 
@@ -47,6 +47,17 @@ export const VILLAGE_SCENARIOS = {
     seed: 7,
     players: 1,
     setUp: (w) => atTheVillage(w),
+  },
+
+  /** One step before leaving, with every plot ripe: the beast watches over them as soon as the player goes on. */
+  vela: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w);
+      ripenAll(w);
+      place(w, 0, WAY.from.x - 16, WAY.from.y);
+    },
   },
 
   /** The same with a full team: at the granary, on the way there, among the ruins and still on the shell. */

@@ -231,7 +231,8 @@ export class Game {
       this.own.forget();
     } else {
       for (const e of s.events) this.queued.push({ tick: s.tick, e });
-      const all = before ? [...changesBetween(before, s), ...(this.journey?.passing(before, s, this.where) ?? [])] : [];
+      const all = before ? [...changesBetween(before, s), ...this.cast.vigilOf(before, s, this.me)] : [];
+      if (before && this.journey) all.push(...this.journey.passing(before, s, this.where));
       for (const e of all) this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
       // What waits lets the rest go first.
       this.queued.sort((x, y) => x.tick - y.tick);
@@ -251,8 +252,7 @@ export class Game {
 
   private reconcile(me: PlayerView, s: Snapshot, unseen: boolean): void {
     const m = this.mover,
-      bx = m.x,
-      by = m.y;
+      { x: bx, y: by } = m;
     copyMover(me, m);
     let i = 0;
     while (i < this.pending.length && this.pending[i].seq <= s.ack) i++;

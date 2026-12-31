@@ -2,7 +2,7 @@ import type { EntityDrawing } from '../drawing.ts';
 import { carve, gourd, lobed } from '../gourd.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
 import { cycle, film, shadow, star, wave, type Pose } from '../parts.ts';
-import { SIZE, X, Y, blank, endsOf, heap, turned, type Growing } from '../plants.ts';
+import { SIZE, X, Y, blank, endsOf, heap, lid, turned, type Growing } from '../plants.ts';
 import type { Sketch } from '../sketch.ts';
 
 // It creeps over the soil, and ends in one single fruit, wider than anything else that grows. Its bomb is in bomb.ts.
@@ -53,7 +53,7 @@ function sprout(lean: number): Pose {
   return { ground: shadow(blank(), X, Y, 6), body };
 }
 
-function vine(on: Sketch, { lean = 0, stretch = 1, up = 0 }: Growing): void {
+function vine(on: Sketch, { lean = 0, stretch = 1, up = 0, fold = 0 }: Growing): void {
   const foot = Y - up;
   on.tube(
     [
@@ -65,8 +65,22 @@ function vine(on: Sketch, { lean = 0, stretch = 1, up = 0 }: Growing): void {
     [1.2, 1.4, 1],
     LEAF.slice(0, 3),
   );
-  lobed(on, X - 9 + lean, foot - 7 * stretch, 5.6, -0.04 + lean * 0.02, LEAF.slice(0, 4));
-  lobed(on, X + 9 + lean, foot - 8 * stretch, 5.6, 0.04 + lean * 0.02, LEAF.slice(0, 4));
+  lobed(
+    on,
+    X - 9 + lean,
+    foot - (7 - fold * 4) * stretch,
+    5.6 - fold,
+    -0.04 + lean * 0.02 - fold * 0.1,
+    LEAF.slice(0, 4),
+  );
+  lobed(
+    on,
+    X + 9 + lean,
+    foot - (8 - fold * 4) * stretch,
+    5.6 - fold,
+    0.04 + lean * 0.02 + fold * 0.1,
+    LEAF.slice(0, 4),
+  );
 }
 
 function tall(how: Growing): Pose {
@@ -93,7 +107,7 @@ function tall(how: Growing): Pose {
 }
 
 export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
-  const { lean = 0, up = 0, stretch = 1, eyes = 0 } = how;
+  const { lean = 0, up = 0, stretch = 1, eyes = 0, lids = 0 } = how;
   const body = blank(),
     glow = blank();
   if (up === 0) heap(body, 6);
@@ -102,6 +116,11 @@ export function ripe(how: Growing = {}, shine?: number): Required<Pose> {
   gourd(body, { x, y, rx: 11.5 / Math.sqrt(stretch), ry: 8.5 * stretch, stem: lean * 0.5 });
   lobed(body, x - 5, y - 8 * stretch, 3.4, -0.03);
   if (eyes > 0) carve(body, glow, { x, y: y - 0.5, size: 0.72, mouth: eyes - 1, eyes: SIGNS.plantEye, fire: SKIN[3] });
+  if (lids > 0) {
+    for (const side of [-1, 1]) lid(body, x + side * 4.5, y - 1, lids, 3);
+    // It breathes through it.
+    body.rect(x - 1, y + 4, 2.5, 1, INK);
+  }
   if (shine !== undefined) star(glow, X - 5 + lean * 0.5, Y - 12, shine, SIGNS.spark);
   return { ground: shadow(blank(), X, Y, Math.max(5, 13 - up * 0.4)), body, glow };
 }

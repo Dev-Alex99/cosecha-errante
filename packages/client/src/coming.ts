@@ -25,6 +25,7 @@ export const CODE_NAMES = [
   'ember',
   'hunger',
   'village',
+  'vigil',
 ] as const;
 export type CodeName = (typeof CODE_NAMES)[number];
 /** For the first two somebody waits: see main.ts. */
@@ -47,7 +48,7 @@ export const OF_THE_ROAD: Things = {
   drawings: ['day', 'waking', 'awakened', 'night'],
 };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
-export const OF_THE_VILLAGE: Things = { code: ['village'], drawings: ['village'] };
+export const OF_THE_VILLAGE: Things = { code: ['village', 'vigil'], drawings: ['village'] };
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
 export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.NestQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['boss', 'turns', 'freed'] },

@@ -2,6 +2,7 @@ import { BitReader } from './bits.ts';
 import { BEAST, Stage } from './config.ts';
 import { ENEMIES, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
 import { Deed, Ev, NO_OWNER, type GameEvent, type Leg } from './entities.ts';
+import { isVigil } from './journey.ts';
 import type { Mover } from './movement.ts';
 import {
   CROP,
@@ -72,6 +73,8 @@ export interface PlotView {
   compost: boolean;
   /** Under the ice, as it was. */
   frozen: boolean;
+  /** Ripe, and it waits as it is: the beast watches over it while nobody is at home. */
+  waits: boolean;
 }
 
 /** Todo lo que se ve en un momento. Cada uno es completo: no hay deltas que se puedan desincronizar. */
@@ -181,15 +184,18 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       ...lastDeed(take(4), take(CROP), u8()),
     });
   }
+  const vigil = isVigil(s.leg, s.players);
   for (let n = take(PLOT_COUNT); n > 0; n--) {
     const [written, crop, frozen, patient] = [take(STAGE), take(CROP) as CropKind, flag(), flag()];
-    const compost = written > Stage.Restless;
+    const compost = written > Stage.Restless,
+      stage = compost ? written - WITH_COMPOST : written;
     s.plots.push({
-      stage: compost ? written - WITH_COMPOST : written,
+      stage,
       crop,
       frozen,
       patient,
       compost,
+      waits: vigil && stage >= Stage.Ripe,
       progress: u8() / 255,
     });
   }

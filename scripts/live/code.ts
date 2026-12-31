@@ -138,6 +138,7 @@ const it = test.extend<{ road: Road }>({
             room: !rest['missing'].has('room'),
             solo: alone.isDone,
             sound: sound as object | null,
+            vigil: game.cast?.['farm'].vigil,
             village: game.beast.village,
             waking: game.cast?.['farm'].waking,
           };
@@ -175,7 +176,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     world.distance = BEAST.journey * CLOSE;
     await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen'].toSorted());
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen', 'village'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen', 'vigil', 'village'].toSorted());
     expect(asked.map(partOf)).not.toContain('ember');
     Object.assign(world, { leg: Leg.Road });
     walks(world, CLOSE);

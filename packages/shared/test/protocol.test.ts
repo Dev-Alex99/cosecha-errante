@@ -184,7 +184,15 @@ describe('snapshot', () => {
     expect(s.players[3]).toMatchObject({ id: 3, hp: 255, crop: 255, revive: 1, ...mover });
     expect(s.players[3]).toMatchObject({ deed: 15, deedCrop: 15, deedAge: 254 });
     expect(s.plots).toEqual(
-      w.plots.map(() => ({ stage: Stage.Dry, crop: 15, progress: 0, patient: false, compost: false, frozen: false })),
+      w.plots.map(() => ({
+        stage: Stage.Dry,
+        crop: 15,
+        progress: 0,
+        patient: false,
+        compost: false,
+        frozen: false,
+        waits: false,
+      })),
     );
     const ids = Array.from({ length: 255 }, (_, i) => idOf(i));
     for (const list of [s.enemies, s.shots, s.pickups]) expect([...list.keys()]).toEqual(ids);

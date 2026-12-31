@@ -16,7 +16,7 @@ const RIPE: Light = { radius: 24, color: 0xffe28a, night: 0.35, halo: 0.22, up: 
 export const plantClips = (
   fruit: Fruit,
   color: number,
-): Pick<CropCard, 'clips' | 'waking' | 'endings' | 'pickup' | 'lights'> => ({
+): Pick<CropCard, 'clips' | 'asleep' | 'waking' | 'endings' | 'pickup' | 'lights'> => ({
   clips: {
     dry: play(`${fruit}.dry`),
     sprout: play(`${fruit}.sprout`),
@@ -24,6 +24,7 @@ export const plantClips = (
     ripe: play(`${fruit}.ripe`),
     restless: play(`${fruit}.restless`),
   },
+  asleep: `asleep.${fruit}`,
   waking: {
     rises: play(`waking-${fruit}.rises`),
     bursts: play(`waking-${fruit}.bursts`),

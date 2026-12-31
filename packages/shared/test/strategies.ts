@@ -53,6 +53,8 @@ export interface Policy {
   road: 'adapt' | BiomeId;
   /** Goes on as soon as the beast has lain down beside it. */
   hurries: boolean;
+  /** After planting, the whole team goes there until the beast gets up: what is ripe waits for them. */
+  lingers: boolean;
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -93,6 +95,7 @@ export const ADAPTIVE: Policy = {
   village: 'spare',
   road: 'adapt',
   hurries: false,
+  lingers: false,
 };
 
 /**
@@ -132,6 +135,8 @@ export const STRATEGIES = {
   todoAlPueblo: { village: 'all' },
   sinPueblo: { village: 'never' },
   sinParada: { village: 'never', hurries: true },
+  seQueda: { lingers: true },
+  seQuedaInquieta: { lingers: true, harvest: 'restless' },
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
   ignoraReina: { hunts: false },

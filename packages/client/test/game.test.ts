@@ -101,7 +101,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
   expect([...b.shots.keys()]).toEqual([902]);
   expect([...b.pickups.keys()]).toEqual([904]);
   const nothing = { stage: Stage.Empty, crop: Crop.Corn, progress: 0 };
-  expect(b.plots[0]).toEqual({ ...nothing, patient: false, compost: false, frozen: false });
+  expect(b.plots[0]).toEqual({ ...nothing, patient: false, compost: false, frozen: false, waits: false });
   expect(b.players.map((p) => p.crop)).toEqual([Crop.Corn, Crop.Corn]);
   const of = (type: number, a: number): Act => cardOf({ type, ...at, a, target: 0 });
   expect(new Set(deaths.map(String))).toEqual(new Set([[EnemyKind.Tick, at.x, at.y].join()]));

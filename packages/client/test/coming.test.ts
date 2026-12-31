@@ -35,13 +35,14 @@ describe('lo que se pide según por dónde va la bestia', () => {
       const { code, drawings } = at(leg, 1, EmberColossus)!;
       expect(code.slice(0, 3)).toEqual(['pass', 'boss', 'ember']);
       expect(drawings.slice(0, 3)).toEqual(['pass', 'ember', 'molten']);
-      expect([code.at(-1), drawings.at(-1)]).toEqual(['village', 'village']);
+      expect([code.at(-2), code.at(-1), drawings.at(-1)]).toEqual(['village', 'vigil', 'village']);
     },
   );
 
   it('en el último paso, nada del pueblo: ya no hay otro', () => {
     const { code, drawings } = at(Leg.Pass, 1, NestQueen, true)!;
     expect([...code, ...drawings]).not.toContain('village');
+    expect(code).not.toContain('vigil');
   });
 
   it('en la última etapa, también lo de la Reina que vuelve, después de lo de su jefe', () => {

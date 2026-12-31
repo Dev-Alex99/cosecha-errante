@@ -1,5 +1,6 @@
 import type { Sprite } from 'pixi.js';
-import { ENEMIES, type EnemyKind, type ShellStats } from '@ce/shared';
+import { ENEMIES, type EnemyKind, type ShellStats, type Snapshot } from '@ce/shared';
+import type { Change } from '../changes.ts';
 import { aimOf } from '../entities/aim.ts';
 import { clipFor, type Act, type Spot } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
@@ -16,6 +17,7 @@ import type { Newcomers } from './newcomers.ts';
 import { Players } from './players.ts';
 import type { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
+import type { Vigil } from './vigil.ts';
 import type { Waking } from './waking.ts';
 import type { Works } from './works.ts';
 
@@ -64,6 +66,13 @@ export class Cast {
     this.works = works;
     works.dimmed = this.dimmed;
     if (this.shell) works.build(this.shell.shell, false, this.shell.start);
+  }
+  addVigil(vigil: Vigil): void {
+    this.farm.vigil = vigil;
+  }
+  /** What is told of the plants that waited, or that begin to. */
+  vigilOf(a: Snapshot, b: Snapshot, me: number): Change[] {
+    return this.farm.vigil?.leaving.from(a, b, me) ?? [];
   }
   addWaking(waking: Waking): void {
     this.farm.surround(waking);

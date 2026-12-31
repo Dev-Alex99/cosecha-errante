@@ -234,6 +234,8 @@ export interface CropCard {
   /** As small as it is in the store of the interface: 6x6, with the letters of `BEAD_COLORS` (growth/pieces.ts). */
   bead: string;
   clips: Readonly<Record<Growth, Clip>>;
+  /** Ripe, while the beast watches over it: it nods, it is asleep and it stretches. See render/vigil.ts. */
+  asleep: ClipName;
   waking: WakingCard;
   /** Each one plays whole in the middle of the plot. Without one, it is still to be drawn. */
   endings: Readonly<Partial<Record<Ending, ClipName | null>>>;

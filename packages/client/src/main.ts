@@ -51,6 +51,23 @@ addEventListener('hashchange', () => {
 const returns = !renewed && seat !== null && (!invitation || invitation === seat.code);
 // Whoever goes back to a game does not stop at the menu.
 if (returns || renewed) needed.forEach(askEarly);
+/** All that is needed to play, which arrives right after the menu. */
+let session: Session | null = null;
+
+// Before the drawings: without them there is still something to read.
+for (const [button, name] of [
+  ['#openCredits', '#credits'],
+  ['#openKeys', '#keys'],
+]) {
+  const dialog = $<HTMLDialogElement>(name);
+  dialog.addEventListener('close', () => mark('close', dialog));
+  $(button).onclick = () => {
+    dialog.showModal();
+    mark('open', dialog);
+  };
+}
+const openVolume = setUpVolume(() => session?.controls.enabled ?? false);
+
 const view = new View();
 try {
   // Not before, or it would keep the menu waiting: over a slow network it takes as long as its drawings.
@@ -64,8 +81,6 @@ try {
   $('#unsupported').hidden = false;
   throw cause;
 }
-/** All that is needed to play, which arrives right after the menu. */
-let session: Session | null = null;
 let LocalLink: Code['solo']['LocalLink'] | null = null;
 /** The server no longer has something of this version. */
 let outdated = false;
@@ -174,7 +189,6 @@ async function inTurns<T>(steps: Generator<unknown, T>): Promise<T> {
   }
 }
 
-const openVolume = setUpVolume(() => session?.controls.enabled ?? false);
 const play = codeLater({
   async play({ Cast, Hud, growLimbs, openSession }) {
     const limbs = await inTurns(growLimbs());
@@ -324,17 +338,6 @@ function loop(now: number): void {
 }
 requestAnimationFrame(loop);
 
-for (const [button, name] of [
-  ['#openCredits', '#credits'],
-  ['#openKeys', '#keys'],
-]) {
-  const dialog = $<HTMLDialogElement>(name);
-  dialog.addEventListener('close', () => mark('close', dialog));
-  $(button).onclick = () => {
-    dialog.showModal();
-    mark('open', dialog);
-  };
-}
 document.addEventListener('click', (e) => {
   const button = (e.target as Element).closest('button');
   // The cards say it themselves, as with the keys.

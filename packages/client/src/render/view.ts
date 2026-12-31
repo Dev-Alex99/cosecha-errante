@@ -235,8 +235,7 @@ export class View {
     this.beast.draw(dt, f, this.frame);
     surround(f && this.scenery.ambienceAt(f.x));
     this.hide(this.scenery.dark);
-    // Behind the menu nobody has got anywhere.
-    if (f && this.scenery.begins) {
+    if (this.scenery.begins) {
       // At a pass, it calls when it sets off: see StateSounds.
       if (!this.scenery.isOpening) {
         play(NEW_LAND.sound);

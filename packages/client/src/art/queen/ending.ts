@@ -26,7 +26,8 @@ const standing: Freed = { shell: 50, lean: -0.04, nod: -0.22, arms: ARMS.against
 function bang(): Pose {
   const body = flashed(joined(freed({ ...bent, low: 20 })).body!);
   star(body, X, Y - 38, 78, flash, 26);
-  return { body: scraps(body, [0, -30], 0.22, 92, 8) };
+  // It is the light itself: the night does not dim it.
+  return { body: blank(), glow: scraps(body, [0, -30], 0.22, 92, 8).contour() };
 }
 /** What flies goes by itself, over the same body in every frame. */
 const flying = (t: number): Halves => {

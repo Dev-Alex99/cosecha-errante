@@ -3,7 +3,7 @@ import { RAMPS, colour } from '../../art/palette.ts';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { Act, EnemyCard } from '../card.ts';
-import { BURNING, HURT } from './common.ts';
+import { BURNING } from './common.ts';
 
 const LEAF = colour(RAMPS.leaf[3]);
 const SOIL = colour(RAMPS.soil[3]);
@@ -41,7 +41,8 @@ export const nestQueen: EnemyCard<StateOf<typeof EnemyKind.NestQueen>> = {
     clip: (damage) => (damage > QUEEN.grip ? 'blow.plant' : 'nest.ping'),
     sound: (damage) => (damage > QUEEN.grip ? 'hitPlant' : 'bounce'),
   },
-  hurt: { ...HURT, clip: 'nest-queen.hurt' },
+  // Something so big, and that is hit all the time, cannot be red most of the fight.
+  hurt: { tint: 0xffa8b4, clip: 'nest-queen.hurt' },
   burning: { ...BURNING, clip: 'nest-queen.burn' },
   death: {
     show(fx, x, y) {

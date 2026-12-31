@@ -44,8 +44,8 @@ export interface Tale {
   /** Seconds that the beast ran because of what it ate, and life that it got back. */
   ran: number;
   healed: number;
-  /** Of those who have a seat now. */
-  players: { id: number; deeds: Deeds }[];
+  /** Those who had a seat when it ended. Whoever is `gone` has left since, and somebody else may have their number now. */
+  players: { id: number; deeds: Deeds; gone: boolean }[];
 }
 
 /** What took the most life from the beast in all the journey, and the day or the night in which it took the most. */

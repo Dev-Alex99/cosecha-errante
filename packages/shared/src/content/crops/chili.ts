@@ -1,6 +1,6 @@
 import { sec } from '../../config.ts';
 import { angleDiff } from '../../movement.ts';
-import type { CropDef } from '../defs.ts';
+import { heightTo, type CropDef } from '../defs.ts';
 import { Awakened } from '../ids.ts';
 import { hypot } from '../../hypot.ts';
 
@@ -22,10 +22,11 @@ export const chili: CropDef = {
     const { x, y } = p.mover,
       { burnTicks } = w.statsOf(p.id);
     for (const e of w.targets()) {
+      const def = w.defOf(e),
+        r = def.radius;
       const dx = e.x - x,
-        dy = e.y - y,
+        dy = heightTo(def, e.y - y),
         d = hypot(dx, dy);
-      const r = w.defOf(e).radius;
       if (d > CHILI_CONE.range + r) continue;
       if (d > r + 8 && Math.abs(angleDiff(Math.atan2(dy, dx), p.aim)) > CHILI_CONE.halfAngle) continue;
       // Another flame may have set it on fire for longer.

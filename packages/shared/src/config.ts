@@ -164,7 +164,7 @@ export const LAST_NIGHT = {
   /** No assault is announced after this tick. */
   until: sec(37),
   /** When it ends, the light goes over the shell from its head to its tail: ticks until it starts, and those it takes. */
-  sunrise: { from: sec(0.6), lasts: sec(1.6) },
+  sunrise: { from: sec(1.3), lasts: sec(1.6) },
 };
 
 /**

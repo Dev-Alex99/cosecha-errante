@@ -84,6 +84,10 @@ export interface EnemyState {
   untouchable?: true;
 }
 
+/** How far up or down the nearest part of a body is, if its middle is `dy` away. */
+export const heightTo = ({ tall = 0 }: { tall?: number }, dy: number): number =>
+  dy > 0 ? dy - Math.min(dy, tall) : dy;
+
 interface EnemyBase<State extends string> {
   name: string;
   /** All it can be doing. It is born in the first one. The client draws each one in its own way (its card, in entities/). */
@@ -91,6 +95,8 @@ interface EnemyBase<State extends string> {
   hp: number;
   speed: number;
   radius: number;
+  /** Of somebody big, who is seen standing: how far over its middle its body goes on. What comes from a side hits it there. */
+  tall?: number;
   damage: number;
   /** Neither stays on the shell nor drags its feet over it. */
   flies: boolean;

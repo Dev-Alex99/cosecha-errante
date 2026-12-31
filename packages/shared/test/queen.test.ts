@@ -323,3 +323,41 @@ describe('su final', () => {
     }
   });
 });
+
+describe('lo que se ve de ella es lo que se golpea', () => {
+  /** Whether a stone from there, with that angle, takes life from her. */
+  function hits(x: number, y: number, angle: number): boolean {
+    const { w, queen } = facing(0, 0);
+    queen.hp = queen.maxHp;
+    Object.assign(queen, { state: 'reel', age: 0 });
+    w.shoot({ kind: Shot.Pebble, angle, speed: 300, life: sec(0.5), damage: 12 }, 0, x, y);
+    for (let i = 0; i < sec(0.5); i++) live(w);
+    return queen.hp < queen.maxHp;
+  }
+
+  it('un disparo de lado le da en la cabeza, y por encima de ella pasa', () => {
+    expect([-90, 90].map((x) => hits(x, -DEF.tall! - 20, x < 0 ? 0 : Math.PI))).toEqual([true, true]);
+    expect(hits(-90, -DEF.tall! - 40, 0)).toBe(false);
+    expect(hits(-90, 40, 0)).toBe(false);
+  });
+
+  it('quien está detrás de ella dispara hacia fuera sin darle, y hacia ella le da', () => {
+    expect(hits(0, -50, -Math.PI / 2)).toBe(false);
+    expect(hits(12, -50, 0)).toBe(false);
+    expect(hits(12, -50, Math.PI)).toBe(true);
+    expect(hits(0, -80, Math.PI / 2)).toBe(true);
+  });
+
+  it('una llamarada a su cabeza la quema', () => {
+    const { w, queen } = facing(0, 0);
+    const burnt = (y: number): boolean => {
+      Object.assign(queen, { burn: 0, state: 'reel', age: 0 });
+      const player = w.players.get(0)!;
+      Object.assign(player.mover, { x: -70, y });
+      player.aim = 0;
+      CROPS[Crop.Chili].use(w, player, { mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: Crop.Chili, seq: 0 });
+      return queen.burn > 0;
+    };
+    expect([-DEF.tall!, 60, -150].map(burnt)).toEqual([true, false, false]);
+  });
+});

@@ -17,7 +17,7 @@ export {
   type Chore,
   type Farm,
 } from './systems/plots.ts';
-export { goesOn, hitReach } from './systems/projectiles.ts';
+export { goesOn, hitReach, reaches } from './systems/projectiles.ts';
 export { atNightfall, hunger, untilNightfall } from './systems/beast.ts';
 export { nightBudget } from './systems/spawns.ts';
 export { biomeOn } from './systems/biomes.ts';

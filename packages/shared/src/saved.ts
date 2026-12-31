@@ -14,11 +14,24 @@ import {
   type Difficulty,
   type Route,
 } from './config.ts';
-import { CROPS, isBiome, isBoon, isCrop, isUpgrade, type BoonId, type UpgradeId } from './content/index.ts';
+import {
+  BOSSES,
+  CROPS,
+  isBiome,
+  isBoon,
+  isBuilding,
+  isCrop,
+  isUpgrade,
+  type BoonId,
+  type BossKind,
+  type UpgradeId,
+} from './content/index.ts';
+import type { Past } from './chronicle.ts';
 import { Leg, Phase, type Plot } from './entities.ts';
 import { isStop } from './journey.ts';
 import { VALLEY } from './systems/stretches.ts';
 import { emptyPlot } from './systems/plots.ts';
+import type { Culprit, DayTale, Harm } from './tale.ts';
 import { isRecord, mendVillage, type Village } from './village.ts';
 import type { World } from './world.ts';
 
@@ -53,6 +66,8 @@ export interface Journey {
   readonly stock: readonly number[];
   readonly plots: readonly Readonly<Plot>[];
   readonly players: readonly Traveller[];
+  /** For the end of the journey, which tells all of it. */
+  readonly past: Past;
 }
 
 /** All that a group finds again another day. */
@@ -85,6 +100,7 @@ export function journeyOf(w: World): Journey | null {
     stock: [...w.stock],
     plots: w.plots.map((plot) => ({ ...plot })),
     players: w.travellers().map(({ id, hp, upgrades, offer }) => ({ id, hp, upgrades, offer: [...offer] })),
+    past: w.chronicle().before,
   };
 }
 
@@ -92,7 +108,8 @@ export function journeyOf(w: World): Journey | null {
 export const savedOf = (w: World): Saved => ({ v: 1, village: w.village, journey: journeyOf(w) });
 
 /** Everything of the journey but its players, in a world that has its seed and has not started. It is the world's from then on. */
-export function resume(w: World, journey: Journey): void {
+export function resume(w: World, { past, ...journey }: Journey): void {
+  w.chronicle().goOn(past);
   Object.assign(w, {
     ...journey,
     leg: Leg.Village,
@@ -155,6 +172,41 @@ function traveller(raw: unknown): Traveller {
   };
 }
 
+const isBoss = (raw: unknown): raw is BossKind => BOSSES.some(({ kind }) => kind === raw);
+const isCulprit = (raw: unknown): raw is Culprit =>
+  raw === 'hunger' || raw === 'alone' || raw === 'parasites' || raw === 'plants' || isBoss(raw);
+/** More than anything there can be in a day. */
+const LOTS = 1e6;
+
+function harm(raw: unknown): Harm {
+  must(isRecord(raw));
+  return { by: one(raw.by, isCulprit), night: sure(raw.night), life: number(raw.life, 0, LOTS) };
+}
+function page(raw: unknown): DayTale {
+  must(isRecord(raw));
+  const count = (n: unknown): number => whole(n, 0, LOTS);
+  return {
+    day: whole(raw.day, 1, 1000),
+    stretch: whole(raw.stretch, 0, STRETCHES - 1),
+    harvested: count(raw.harvested),
+    saved: count(raw.saved),
+    awakened: count(raw.awakened),
+    shot: count(raw.shot),
+    fed: count(raw.fed),
+    given: count(raw.given),
+    killed: count(raw.killed),
+    harm: list(raw.harm, 20, harm),
+    fell: ids(raw.fell, isBoss),
+    built: ids(raw.built, isBuilding),
+  };
+}
+function readPast(raw: unknown): Past {
+  // Those of before the end told anything.
+  if (raw === undefined) return { days: [], ran: 0, healed: 0 };
+  must(isRecord(raw));
+  return { days: list(raw.days, 1000, page), ran: number(raw.ran, 0, LOTS), healed: number(raw.healed, 0, LOTS) };
+}
+
 function readJourney(raw: unknown): Journey {
   must(isRecord(raw));
   // The last stretch has no village after it.
@@ -185,6 +237,7 @@ function readJourney(raw: unknown): Journey {
       (_, i) => plots[i] ?? emptyPlot(),
     ),
     players,
+    past: readPast(raw.past),
   };
 }
 

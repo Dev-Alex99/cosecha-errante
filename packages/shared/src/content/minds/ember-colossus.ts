@@ -151,7 +151,7 @@ export const emberColossusMind: BossMind<State> = {
       case 'gape':
       case 'lunge':
       case 'reach':
-        biteHeart(w, EMBER.bite * rage(w, EMBER.rages));
+        biteHeart(w, e, EMBER.bite * rage(w, EMBER.rages));
         e.cooldown = EMBER.rests;
         return enter(e, e.state === 'gape' ? 'bite' : e.state === 'lunge' ? 'gnaw' : 'clutch');
       case 'stoke':

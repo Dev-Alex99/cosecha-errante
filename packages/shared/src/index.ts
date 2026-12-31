@@ -14,6 +14,7 @@ export * from './crew.ts';
 export * from './farm.ts';
 export * from './flight.ts';
 export * from './journey.ts';
+export * from './tale.ts';
 export * from './keeper.ts';
 export * from './saved.ts';
 export { nightBudget } from './systems/spawns.ts';

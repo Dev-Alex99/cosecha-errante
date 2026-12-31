@@ -32,7 +32,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '23 dd2e253fdc04';
+const EXPECTED = '24 cef6ce1dfbba';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -69,6 +69,7 @@ afterAll(() => Reflect.deleteProperty(ENEMIES, KIND));
 function sample(): World {
   const w = new World(1);
   const p = w.addPlayer(1);
+  w.chronicle().hurt(w, 12, EnemyKind.Tick);
   Object.assign(p, { aim: 1, hp: 61, crop: 2, invuln: 5, downed: true, moving: false, absent: true, kills: 300 });
   Object.assign(p, { revive: PLAYER.reviveTicks / 5, upgrades: [Upgrade.Trial], offer: [Upgrade.HardGrain], vote: 4 });
   Object.assign(p, { deed: Deed.Water, deedCrop: 1, deedAt: 70_000 - 22 });

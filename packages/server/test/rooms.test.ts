@@ -153,6 +153,7 @@ describe('salas', () => {
       luck: false,
       resumes: false,
       village: RUINS,
+      tale: null,
       players,
     };
     for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run });

@@ -129,6 +129,7 @@ export function stepClock(w: World, wave: Wave): void {
 
 function startDay(w: World, wave: Wave): void {
   w.day++;
+  w.chronicle().today(w);
   layNests(w, wave);
   w.compost = w.shell().compost;
   w.emit(Ev.Dawn, 0, 0, w.day);

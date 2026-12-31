@@ -39,6 +39,8 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   travellers: false,
   setReady: true,
   give: false,
+  chronicle: false,
+  tale: false,
   activePlayers: false,
   room: false,
   walkSpeed: false,

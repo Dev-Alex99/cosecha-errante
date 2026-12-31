@@ -25,6 +25,7 @@ export function interact(w: World, p: Player): Chore | null {
   const events = eventsOf(w, chore, stats, shell);
   // What comes out from under the ice goes on as it was.
   const touched = isIced(w, chore) ? [] : reachOf(w, chore, shell);
+  note(w, p, chore);
   const spilt = doChore(w, chore, stats, shell);
   if (chore.deed === Deed.Feed) {
     feel(w, chore.crop);
@@ -40,6 +41,34 @@ export function interact(w: World, p: Player): Chore | null {
   for (const { type, x, y, a } of events) w.emit(type, x, y, a);
   if (chore.building !== undefined) w.give(chore.building, chore.relic === undefined ? chore.crop : null);
   return chore;
+}
+
+/** For the end of the journey, before it is done: what is under the ice is only brought out. */
+function note(w: World, { id }: Player, chore: Chore): void {
+  if (isIced(w, chore)) return;
+  const pages = w.chronicle(),
+    today = pages.today(w);
+  switch (chore.deed) {
+    case Deed.Harvest: {
+      const isLate = w.plots[chore.plot].stage === Stage.Restless;
+      today[isLate ? 'saved' : 'harvested']++;
+      return pages.did(id, isLate ? 'saved' : 'harvested');
+    }
+    case Deed.Feed:
+      today.fed++;
+      return pages.did(id, 'fed');
+    case Deed.Give:
+      // A relic is of all of them.
+      if (chore.relic !== undefined) return;
+      today.given++;
+      return pages.did(id, 'given');
+    case Deed.Plant:
+      return pages.did(id, 'planted');
+    case Deed.Water:
+      return pages.did(id, 'watered');
+    default:
+      chore.deed satisfies never;
+  }
 }
 
 /** One more player there than ever, more beds. Those of whoever leaves stay, with what grows in them. */
@@ -70,6 +99,7 @@ function wakeUp(w: World, i: number): void {
     { x, y } = PLOTS[i];
   plot.stage = Stage.Empty;
   plot.t = 0;
+  w.chronicle().today(w).awakened++;
   w.spawnEnemy(CROPS[plot.crop].awakened, x, y, true);
   w.emit(Ev.Awaken, x, y, plot.crop);
 }

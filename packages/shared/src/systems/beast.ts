@@ -11,14 +11,18 @@ export const isContent = (food: number, was: boolean): boolean => food > (was ? 
 export function feel(w: World, crop: CropKind): void {
   const { haste = 0, heal = 0 } = CROPS[crop].effect ?? {};
   w.haste = Math.min(BEAST.hasteMax, w.haste + haste);
-  w.beastHp = Math.min(BEAST.hp, w.beastHp + heal);
+  const healed = Math.min(BEAST.hp, w.beastHp + heal);
+  w.chronicle().heals(healed - w.beastHp);
+  w.beastHp = healed;
 }
 
 export function stepBeast(w: World): void {
   w.food = Math.max(0, w.food - hunger(w.activePlayers()) * DT);
   w.content = isContent(w.food, w.content);
-  if (w.food === 0) w.hurtBeast(BEAST.starvingHpPerSec * DT);
-  w.distance += w.walkSpeed() * DT;
+  if (w.food === 0) w.hurtBeast(BEAST.starvingHpPerSec * DT, 'hunger');
+  const speed = w.walkSpeed();
+  w.distance += speed * DT;
+  if (w.haste > 0 && speed > 0) w.chronicle().runs();
   if (w.haste > 0) w.haste--;
   if (w.leg === Leg.Road && w.distance >= BEAST.journey) {
     w.leg = Leg.Pass;

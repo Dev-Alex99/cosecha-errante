@@ -15,6 +15,7 @@ import {
   type ShotBirth,
   type UpgradeId,
 } from './content/index.ts';
+import { Chronicle } from './chronicle.ts';
 import { MINDS } from './content/minds/index.ts';
 import {
   Deed,
@@ -29,7 +30,7 @@ import {
   type Plot,
   type Projectile,
 } from './entities.ts';
-import { isStop } from './journey.ts';
+import { isOver, isStop } from './journey.ts';
 import { clampToArena, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
 import { resume, type Journey } from './saved.ts';
@@ -59,6 +60,7 @@ import {
   stepSpawns,
   type Wave,
 } from './systems/spawns.ts';
+import type { Tale } from './tale.ts';
 import { hypot } from './hypot.ts';
 import { RUINS, handOver, worksOf, type Village } from './village.ts';
 
@@ -126,6 +128,9 @@ export class World {
   /** Of the players who are not in this game any more, whoever has been away the longest first. Each one waits in its seat. */
   private readonly bodies: Player[] = [];
   private readonly wave: Wave = createWave();
+  private readonly pages = new Chronicle();
+  /** For what they do once it is over, while the sun comes up: it is not told. */
+  private readonly blank = new Chronicle();
   private nextId = 1;
   /** What the game was made from: only what must not depend on how it is played reads it. */
   readonly seed: number;
@@ -134,6 +139,15 @@ export class World {
   constructor(seed = 1) {
     this.seed = seed;
     this.rngState = seed >>> 0 || 1;
+  }
+
+  /** What will be told of this journey. It is a method because it is no part of the state of the game: see hash.ts. */
+  chronicle(): Chronicle {
+    return isOver(this) ? this.blank : this.pages;
+  }
+  /** Of those who are there now. */
+  tale(): Tale {
+    return this.pages.tell(this.players.keys());
   }
 
   // --------------------------------------------- what changes a game from outside
@@ -147,6 +161,7 @@ export class World {
     // They may have left at the village, and the beast has gone on since.
     if (this.leg !== Leg.Village) clampToArena(p.mover, PLAYER.radius);
     this.changeTeam(() => this.players.set(id, p));
+    this.pages.sit(id);
     // As many as the team has opened, also while nobody was in that body.
     offerUpgrade(this, p);
     return p;
@@ -218,6 +233,7 @@ export class World {
     const goesOn = this.isResumed();
     this.phase = Phase.Playing;
     if (goesOn) return;
+    this.pages.today(this);
     this.biome = biomeOn(this.route, this.seed, this.stretch);
     layNests(this, this.wave);
   }
@@ -326,6 +342,7 @@ export class World {
     const { level } = worksOf(this.village, id);
     this.village = handOver(this.village, id, crop);
     if (worksOf(this.village, id).level === level) return;
+    this.pages.built(this, id);
     const { x, y } = BUILDINGS[id].at;
     this.emit(Ev.Built, x, y, id);
   }
@@ -345,8 +362,10 @@ export class World {
     }
   }
 
-  hurtBeast(damage: number): void {
+  /** `by`: what the end of the journey says that it was. */
+  hurtBeast(damage: number, by?: EnemyKind | 'hunger' | 'alone'): void {
     if (this.phase !== Phase.Playing) return;
+    if (by !== undefined) this.pages.hurt(this, Math.min(damage, this.beastHp), by);
     this.beastHp = Math.max(0, this.beastHp - damage);
     if (this.beastHp === 0) this.phase = Phase.Lost;
   }
@@ -413,6 +432,7 @@ export class World {
     this.emit(Ev.Kill, e.x, e.y, e.kind);
     const killer = this.players.get(e.lastHitBy);
     if (killer) killer.kills++;
+    this.pages.killed(this, e.kind);
     leaves(this, this.wave, e);
   }
 

@@ -171,7 +171,7 @@ export function queenMind(reign: Reign): BossMind<State> {
       case 'aim':
         return enter(e, 'charge');
       case 'gnash':
-        biteHeart(w, reign.bite * rage(w));
+        biteHeart(w, e, reign.bite * rage(w));
         // Now she can charge again.
         Object.assign(e, { dx: 0, dy: 0, cooldown: QUEEN.chews });
         return enter(e, 'rend');
@@ -230,7 +230,7 @@ export function queenMind(reign: Reign): BossMind<State> {
         case 'gape':
           enter(e, 'bite');
           e.cooldown = QUEEN.chews;
-          return biteHeart(w, reign.bite * rage(w));
+          return biteHeart(w, e, reign.bite * rage(w));
         case 'lay':
           e.dx = QUEEN.lays;
           // On the side of the heart, where it can be seen and nothing covers it.

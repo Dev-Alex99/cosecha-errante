@@ -50,6 +50,7 @@ const run = (biome: BiomeId): RunState => ({
   luck: false,
   resumes: false,
   village: RUINS,
+  tale: null,
   players: [],
 });
 

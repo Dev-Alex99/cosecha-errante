@@ -16,6 +16,7 @@ import {
   type Player,
   type PlayerInput,
   type Route,
+  type Tale,
   type UpgradeId,
   sec,
 } from '../src/index.ts';
@@ -36,6 +37,8 @@ export interface RunResult extends Usage {
   maxBytes: number;
   /** Fingerprint of the whole game: see StateHash. */
   hash: string;
+  /** What the game itself tells of it. */
+  tale: Tale;
 }
 
 const SNAPSHOT_EVERY = 2;
@@ -108,6 +111,7 @@ export function playRun(
     ...usage,
     maxBytes,
     hash: hash.toString(),
+    tale: w.tale(),
   };
 }
 

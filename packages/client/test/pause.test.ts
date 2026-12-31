@@ -27,6 +27,7 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
       luck: false,
       resumes: false,
       village: RUINS,
+      tale: null,
       players: [],
     });
   host.world.phase = Phase.Lobby;

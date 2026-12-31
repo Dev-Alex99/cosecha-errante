@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BARN,
-  Biome,
   Btn,
   CORN_SHOT,
   Crop,
   Deed,
-  Difficulty,
   ENEMIES,
   EnemyKind,
   Ev,
@@ -21,7 +19,6 @@ import {
   computeStats,
   runState,
   type EnemyState,
-  RUINS,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { SWALLOWS, beast } from '../src/entities/beast.ts';
@@ -387,21 +384,7 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
   game.welcome(0, 2);
   const run = (mine: number[], other: number[]): void =>
     game.updateRun({
-      difficulty: Difficulty.Normal,
-      stretch: 0,
-      since: 1,
-      biome: Biome.Forest,
-      lands: [],
-      ahead: null,
-      leader: 0,
-      sap: 0,
-      boons: [],
-      choice: [],
-      iced: [0, 0, 0],
-      dimmed: [],
-      luck: false,
-      resumes: false,
-      village: RUINS,
+      ...runState(new World(1), 0),
       players: [
         { id: 1, upgrades: other as never, offer: [], vote: null, ready: false, kills: null },
         { id: 0, upgrades: mine as never, offer: [], vote: null, ready: false, kills: null },

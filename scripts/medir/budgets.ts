@@ -75,8 +75,9 @@ export const BUDGETS = {
    * Only whoever plays without a server downloads it, and after the menu. It was 8: from #204 it also has the rules, which
    * weighed on everybody else. And it was 14: with #163 those are of two bosses with three phases each, and of the village.
    * And 16, until #161: 16.3 with a third boss, the Queen who comes back and the village that is kept (#212).
+   * And 18, until the workshop (#246): 18.1 with its first two upgrades. The other four and the onion (#236) are rules too.
    */
-  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 18, ci: 18 },
+  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 20, ci: 20 },
   /** From #204. One silhouette for each entity that is not in the first pack: a boss is 0.3. */
   'part:outlines': { label: 'código de las siluetas', unit: 'kB', max: 4, ci: 4 },
   /**

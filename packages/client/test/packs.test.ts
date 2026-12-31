@@ -282,7 +282,7 @@ describe('quien todavía no tiene su dibujo', () => {
     expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(9);
     const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => plain.get(name) };
     for (const { kind, state, entity } of warnings) {
-      const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: {}, time: 0, frame: 0 };
+      const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: { add() {} }, time: 0, frame: 0 };
       const enemies = new Enemies(scene as unknown as Scene);
       const seen = (doing: string, age: number): Texture => {
         const one = { id: 1, kind, x: 40, y: 20, hp: 1, state: doing, age, burning: false } as unknown as EnemyView;

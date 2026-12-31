@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { Biome, Boon, Crop, EnemyKind, Ev, Phase, computeShell } from '@ce/shared';
+import { Biome, Boon, Crop, EMBER, EnemyKind, Ev, Phase, computeShell } from '@ce/shared';
 import { aimOf } from '../src/entities/aim.ts';
+import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../src/entities/waking.ts';
 import { Cast, type Stage } from '../src/render/cast.ts';
@@ -18,20 +19,23 @@ function screen({ calm = false } = {}) {
   const stage = {
     scene: {
       assets: { clip: (name: string) => name },
-      fx: { jolt() {}, sudden() {}, add() {}, flash: (x: number, y: number) => void lit.push([x, y]) },
+      fx: { jolt() {}, sudden() {}, add() {}, puff() {}, flash: (x: number, y: number) => void lit.push([x, y]) },
       calm,
     },
     beast: { react: (how: string) => void beast.push(how) },
     window: { left: -320, top: -180, width: 640, height: 360 },
   } as unknown as Stage;
   const cast = Object.create(Cast.prototype) as Cast;
+  /** What lies on the floor. */
+  const lying: unknown[] = [];
   Object.assign(cast, {
     stage,
     oneShots: {
       add: (clip: unknown, x: number, y: number, { lift = 0 } = {}) => void played.push({ clip, x, y: y - lift }),
     },
+    lying: { add: (...what: unknown[]) => void lying.push(what.slice(0, 3)) },
   });
-  return { cast, played, lit, fx: stage.scene.fx, beast };
+  return { cast, played, lying, lit, fx: stage.scene.fx, beast };
 }
 
 it('lo que cruza el suelo al despertar o al salvarla no lo ve quien pide menos movimiento', () => {
@@ -45,6 +49,13 @@ it('lo que cruza el suelo al despertar o al salvarla no lo ve quien pide menos m
   expect(all).toHaveLength(6);
   expect(clips(true)).toEqual([wakes, SAVED, JUST_IN_TIME].map(({ clip }) => clip));
   expect(all).toEqual(expect.arrayContaining(clips(true)));
+});
+
+it('la grieta que abre el Rescoldo queda en el suelo, por debajo de quien está encima', () => {
+  const { cast, played, lying } = screen();
+  cast.show(emberSlam, 5, 7, EMBER.slam);
+  expect(lying).toEqual([[emberSlam.clip, 5, 7]]);
+  expect(played).toEqual([]);
 });
 
 it('lo que lee quien la salva va por encima de quien esté más arriba, él o la planta', () => {
@@ -119,10 +130,10 @@ it('lo que se quita, se quita de los dibujos y de las chispas', () => {
   const undone: unknown[] = [];
   const undo = (guess?: number): void => void undone.push(guess);
   Object.assign(fx, { undo });
-  Object.assign(cast, { oneShots: { undo } });
+  Object.assign(cast, { oneShots: { undo }, lying: { undo } });
   cast.undo(7);
   cast.undo();
-  expect(undone).toEqual([7, 7, undefined, undefined]);
+  expect(undone).toEqual([7, 7, 7, undefined, undefined, undefined]);
 });
 
 it('la muerte se dibuja a la altura a la que se le vio, con su destello donde murió', () => {

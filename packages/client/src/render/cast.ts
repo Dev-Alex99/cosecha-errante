@@ -35,6 +35,8 @@ export class Cast {
   private readonly enemies: Enemies;
   private readonly shots: Shots;
   private readonly oneShots: OneShots;
+  /** Those that lie on the floor: bodies cover them, and the night does not touch what shines in them. */
+  private readonly lying: OneShots;
   /** Null until its part of the code arrives: a game starts with nothing built. */
   private works: Works | null = null;
   /** The last that is known of it, for when they arrive. */
@@ -49,6 +51,7 @@ export class Cast {
     this.enemies = new Enemies(scene);
     this.shots = new Shots(scene);
     this.oneShots = new OneShots(scene);
+    this.lying = new OneShots(scene, scene.layers.emit);
   }
 
   addWorks(works: Works): void {
@@ -71,6 +74,7 @@ export class Cast {
       this.shots.draw(f);
     }
     this.oneShots.draw();
+    this.lying.draw();
   }
 
   /** Once it is known what part of the world is seen. */
@@ -92,7 +96,7 @@ export class Cast {
   show(act: Act & { spots?: readonly Spot[] }, x: number, y: number, a: number, guess = 0): void {
     const { scene, beast: walker } = this.stage,
       { assets, fx, calm } = scene,
-      { show, beast, spots, ring } = act,
+      { show, beast, spots, ring, flat } = act,
       clip = clipFor(act, a);
     fx.guess = guess;
     show?.(fx, x, y, a);
@@ -100,7 +104,7 @@ export class Cast {
     if (ring && !calm) this.oneShots.add(assets.clip(ring), x, y, { guess });
     if (clip) {
       const art = assets.clip(clip);
-      if (!spots) this.oneShots.add(art, x, y, { guess });
+      if (!spots) (flat ? this.lying : this.oneShots).add(art, x, y, { guess });
       for (const { ahead, turn, up, after } of spots ?? []) {
         const angle = aimOf(a) + turn;
         this.oneShots.add(art, x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead, { lift: up, after, guess });
@@ -123,6 +127,7 @@ export class Cast {
   undo(guess?: number): void {
     this.stage.scene.fx.undo(guess);
     this.oneShots.undo(guess);
+    this.lying.undo(guess);
   }
 
   /** The drawing of a death takes the place of its enemy as it was last seen, on the same frame that takes it away. */

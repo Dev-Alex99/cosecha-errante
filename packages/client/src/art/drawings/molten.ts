@@ -3,7 +3,7 @@ import { INK } from '../palette.ts';
 import { film } from '../parts.ts';
 import { FEET, SIZE, colossus, type Slag } from '../slag.ts';
 import { rakes, swipe } from '../slag-ending.ts';
-import { ROARS, WHITE, at, bites, breaks, hammers, roars, thrice, walks } from '../slag-moves.ts';
+import { ROARS, WHITE, at, bites, breaks, hammers, rests, roars, thrice, walks } from '../slag-moves.ts';
 
 // The Rescoldo without its crust: with lava in its cracks, and with its heart in the open. Both share their bodies, because
 // the heart shines over them.
@@ -33,6 +33,7 @@ export default {
   outline: INK,
   clips: {
     flow: walks(FLOWS),
+    flowRest: rests(FLOWS),
     flowRaise: hammers(FLOWS),
     flowGape: bites(FLOWS),
     stoke: calls(FLOWS),
@@ -41,6 +42,7 @@ export default {
       ticks: [4, 6, 8, ...ROARS],
     }),
     bare: walks(BARE),
+    bareRest: rests(BARE),
     bareRaise: hammers(BARE),
     bareGape: bites(BARE),
     // The second of its three blows is of the other hand. As long as `second`, and then what is left of it.

@@ -224,7 +224,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         };
         return Object.entries(all).map(([entity, { color, clips, blows, ground }]) => {
           // Of what only warns, once it has: until then, it is another shape.
-          const still = assets.clip(`${entity}.${clips[0]}`).layers;
+          const still = assets.clip(`${entity}.${clips[0] ?? blows[0]}`).layers;
           const warning = blows.length > 0 ? assets.clip(`${entity}.${blows[0]}`).layers.body![0] : null;
           return {
             entity,

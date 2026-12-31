@@ -86,15 +86,15 @@ export function plainOnes(
       });
       const still = frame('body', body),
         below = ground && frame('ground', ground);
-      const height = -body[1];
-      const plain: ClipArt = { ...NOTHING, layers: { body: [still], ...(below && { ground: [below] }) }, height };
-      const warning = frame('crouch', crouched(one).body);
-      const blow: ClipArt = {
-        timeline: BLOW,
-        layers: { body: [warning, still], ...(below && { ground: [below, below] }) },
-        height,
-      };
-      return clips.map((clip) => [`${entity}.${clip}`, blows.includes(clip) ? blow : plain] as const);
+      const posed = (...frames: Frame[]): Pick<ClipArt, 'layers' | 'height'> => ({
+        layers: { body: frames, ...(below && { ground: frames.map(() => below) }) },
+        height: -body[1],
+      });
+      const plain: ClipArt = { ...NOTHING, ...posed(still) };
+      const blow: ClipArt = { timeline: BLOW, ...posed(frame('crouch', crouched(one).body), still) };
+      const called = (names: readonly string[], art: ClipArt) =>
+        names.map((name) => [`${entity}.${name}`, art] as const);
+      return [...called(clips, plain), ...called(blows, blow)];
     }),
   );
 }

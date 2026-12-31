@@ -141,6 +141,7 @@ describe('the dawn after a last night that is not the last', () => {
     const w = host.world;
     outlast(host);
     for (const x of [250, 0, -250]) w.spawnEnemy(EnemyKind.Tick, x, 100);
+    w.spawnEnemy(EnemyKind.Corn, 200, -60);
     const { sap } = w;
     host.step();
     const nests = w.enemies.filter(({ kind }) => kind === Nest.Nest).length;
@@ -154,9 +155,10 @@ describe('the dawn after a last night that is not the last', () => {
     }
     expect(died[from - 2]).toBe(0);
     expect(new Set(died)).toEqual(new Set([0, 1, 2, 3]));
-    // The nests of the new day do not burn, and nobody gets anything for the rest.
+    // The nests of the new day do not burn. The rest leave what they have, and nobody gets the credit.
     expect(w.enemies).toHaveLength(nests);
-    expect(w).toMatchObject({ sap, pickups: [], phase: Phase.Playing });
+    expect(w).toMatchObject({ sap: sap + 1, phase: Phase.Playing });
+    expect(w.pickups.filter(({ crop }) => crop === Crop.Corn).length).toBeGreaterThan(0);
     expect(w.players.get(0)!.kills).toBe(0);
   });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BEAST,
   ARENA_RY,
   Biome,
   Btn,
@@ -207,6 +208,15 @@ describe('escenarios', () => {
       if (queen.state === 'eat' && queen.age === 20) w.hurtEnemy(queen, blows++ ? 60 : 12, 1, 0, 0, 0);
     });
     expect(new Set([...alone, ...hurt])).toEqual(new Set(Object.keys(ENEMIES[EnemyKind.NestQueen].states)));
+  });
+
+  it('en reina-vuelve una piedra la esconde, y en reina-furiosa muerde el triple', () => {
+    const back = buildWorld(SCENARIOS['reina-vuelve']);
+    back.hurtEnemy(back.enemies[0], 5, 1, 0, 0, 0);
+    expect(back.enemies[0].state).toBe('dive');
+    const angry = buildWorld(SCENARIOS['reina-furiosa']);
+    for (let i = 0; i < 3 * TICK_RATE && angry.beastHp === BEAST.hp; i++) angry.step();
+    expect(BEAST.hp - angry.beastHp).toBeCloseTo(30, -1);
   });
 
   it('en reina-cae, una piedra gana la partida', () => {

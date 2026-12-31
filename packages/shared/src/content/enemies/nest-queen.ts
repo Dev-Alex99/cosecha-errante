@@ -31,6 +31,8 @@ export const QUEEN = {
    */
   bite: 10,
   chews: sec(1),
+  /** After the length of any other night, each of her blows grows by one more of itself every so many ticks. */
+  rages: sec(30),
 } as const;
 
 const EAT = sec(2.4);
@@ -69,6 +71,9 @@ const isCrowded = (w: World, e: Enemy): boolean =>
 
 /** For good after the length of any other night, so that nobody can make the last one longer by feeding her and the beast. */
 const isDone = ({ clock }: World): boolean => clock >= NIGHT_TICKS;
+
+/** Times what her blows do: more and more once the night should be over, so that nobody can hold her for ever. */
+const rage = ({ overtime }: World): number => 1 + overtime / QUEEN.rages;
 
 /** The states that last a while and lead to walking again. */
 const PAUSES: Partial<Record<State, number>> = {
@@ -114,9 +119,15 @@ export const nestQueen: BossDef<State> = {
     // Fire takes life without a blow.
     if (e.state !== 'dive' && e.state !== 'climb') hide(e);
     if (e.state === 'dive') {
+      // Where she comes back is known as soon as she hides.
+      if (e.dx === 0 && e.dy === 0) {
+        const { x, y } = w.edge();
+        Object.assign(e, { dx: x, dy: y });
+        w.emit(Ev.Assault, x, y, e.kind);
+      }
       if (e.age < DIVE) return;
       enter(e, 'climb');
-      Object.assign(e, w.edge());
+      Object.assign(e, { x: e.dx, y: e.dy, dx: 0, dy: 0 });
     }
     const pause = PAUSES[e.state];
     if (pause !== undefined) {
@@ -131,14 +142,14 @@ export const nestQueen: BossDef<State> = {
       strikeAround(w, e, QUEEN.slam);
       for (const o of w.targets())
         if (w.defOf(o).family === 'awakened' && hypot(o.x - e.x, o.y - e.y) < QUEEN.slam + w.defOf(o).radius)
-          w.hurtEnemy(o, QUEEN.crushes, o.x - e.x, o.y - e.y, 160, NO_OWNER);
+          w.hurtEnemy(o, QUEEN.crushes * rage(w), o.x - e.x, o.y - e.y, 160, NO_OWNER);
       return;
     }
     if (e.state === 'gape') {
       if (e.age < GAPE) return;
       enter(e, 'bite');
       e.cooldown = QUEEN.chews;
-      biteHeart(w, QUEEN.bite);
+      biteHeart(w, QUEEN.bite * rage(w));
       return;
     }
     const plot = isDone(w) ? -1 : tastiest(w, e);

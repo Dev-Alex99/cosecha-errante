@@ -208,7 +208,8 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(Object.keys(ENEMIES[e.kind].states).indexOf(e.state), STATE);
     u8(Math.min(255, e.age));
     place(e);
-    u8(Math.round((e.hp / e.maxHp) * 255));
+    // Whoever still stands never says 0.
+    u8(Math.ceil((e.hp / e.maxHp) * 255));
   });
   listWithIds(w.projectiles, (s) => {
     out.put(s.kind, KIND);

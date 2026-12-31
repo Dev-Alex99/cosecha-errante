@@ -82,11 +82,7 @@ describe('comparing two versions of the code', () => {
   });
 
   it('names what the client would read differently, even if the state is the same', async () => {
-    const full = await versionWith('health', [
-      'src/snapshot.ts',
-      'u8(Math.round((e.hp / e.maxHp) * 255));',
-      'u8(200);',
-    ]);
+    const full = await versionWith('health', ['src/snapshot.ts', 'u8(Math.ceil((e.hp / e.maxHp) * 255));', 'u8(200);']);
     const { differences, tick } = compare(here, full, recording);
     expect(tick % recording.snapshotEvery).toBe(0);
     expect(differences.length).toBeGreaterThan(0);

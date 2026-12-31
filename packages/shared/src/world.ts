@@ -78,6 +78,8 @@ export class World {
   day = 1;
   night = false;
   clock = 0;
+  /** Ticks that the last night has gone on after the length of any other, because its boss still stands. */
+  overtime = 0;
   difficulty: Difficulty = Difficulty.Normal;
   route: Route = ROUTE;
   /** Where the beast walks today. */

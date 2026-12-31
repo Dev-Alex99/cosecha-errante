@@ -12,28 +12,24 @@ import {
   Stage,
   sec,
 } from './config.ts';
-import { Biome, CROPS, Crop, ENEMIES, EnemyKind, QUEEN, Upgrade } from './content/index.ts';
-import { Leg } from './entities.ts';
+import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
 import { computeStats } from './stats.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
 import {
   COMERS,
   EVERY_KIND,
   HORDE,
-  atThePass,
   fallNight,
   fillStore,
   place,
   plantAll,
-  plantFor,
-  queenOn,
   ripenAll,
   startWithBeds,
   surround,
   type Scenario,
 } from './scenario-parts.ts';
+import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { gainSap } from './systems/sap.ts';
-import { World } from './world.ts';
 
 export { buildWorld, type Scenario } from './scenario-parts.ts';
 
@@ -77,85 +73,7 @@ export const SCENARIOS = {
     },
   },
 
-  /** By day, the last eight seconds of the way: the land changes, the beast arrives at the pass and stops. */
-  llegada: {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      Object.assign(w, { enemies: [], food: 70, day: 4, clock: sec(15), distance: BEAST.journey - 8 });
-      fillStore(w);
-      plantAll(w, false);
-      place(w, 0, 200, 40);
-    },
-  },
-
-  /** At the pass, two seconds before the last night falls, and all of it after that. */
-  'ultima-noche': {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      atThePass(w);
-      plantFor(w);
-      w.clock = DAY_TICKS - sec(2);
-    },
-  },
-
-  /** The same with a full team. */
-  'ultima-noche-4': {
-    seed: 7,
-    players: 4,
-    setUp: (w) => {
-      startWithBeds(w);
-      atThePass(w);
-      plantFor(w);
-      w.clock = DAY_TICKS - sec(2);
-    },
-  },
-
-  /**
-   * The last night, with the Queen on her way to a bed where two plants are ripe, next to the player. After them there is
-   * only the heart. The assaults come as always.
-   */
-  reina: {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      queenOn(w, -150, -110);
-      for (const plot of [0, 1]) Object.assign(w.plots[plot], { stage: Stage.Ripe, crop: plot, t: 0, patience: 1 });
-      place(w, 0, -62, -98);
-    },
-  },
-
-  /** She has almost no life left, and has hidden all the times she could: whoever hits her wins the game. */
-  'reina-cae': {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      const queen = queenOn(w, 120, -40);
-      Object.assign(queen, { hp: 2, brood: QUEEN.hides.length });
-      plantAll(w, false);
-      surround(w, 10, 0.6, 0.95, HORDE);
-      place(w, 0, 20, 10);
-    },
-  },
-
-  /** A second before the sun comes up over the pass and the game is won, with enemies on all the shell. */
-  'ultimo-amanecer': {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      atThePass(w);
-      plantAll(w, false);
-      Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - sec(1) });
-      surround(w, 16, 0.55, 0.95, HORDE);
-      place(w, 0, 60, 30);
-    },
-  },
+  ...PASS_SCENARIOS,
 
   /**
    * By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. With this

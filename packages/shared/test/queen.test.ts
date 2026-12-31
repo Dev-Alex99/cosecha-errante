@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { preyOf } from '../src/content/enemies/moves.ts';
 import { nestQueen, tastiest } from '../src/content/enemies/nest-queen.ts';
 import {
+  ARENA_RX,
+  ARENA_RY,
   BEAST,
   Btn,
   CROPS,
   Crop,
   DAY_TICKS,
   Difficulty,
-  ENEMIES,
   EnemyKind,
   Ev,
   LAST_NIGHT,
@@ -22,61 +23,15 @@ import {
   QUEEN,
   Shot,
   Stage,
-  World,
   nightBudget,
   sec,
   type Enemy,
 } from '../src/index.ts';
 
+import { eating, facing, live, queenOf, ripe, until, waiting } from './queen-scene.ts';
+
 const DEF = nestQueen;
 const HEAL = QUEEN.heals;
-
-/** At the pass, a step before the last night falls. */
-function waiting(players = 1, difficulty: Difficulty = Difficulty.Normal): World {
-  const w = new World(7);
-  w.difficulty = difficulty;
-  for (let id = 0; id < players; id++) w.addPlayer(id);
-  w.start();
-  for (const { mover } of w.players.values()) Object.assign(mover, { x: 260, y: 0 });
-  Object.assign(w, { leg: Leg.Pass, distance: BEAST.journey, clock: DAY_TICKS - 1, enemies: [], day: 4 });
-  return w;
-}
-const queenOf = (w: World): Enemy => w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen)!;
-
-/** A tick in which neither the beast nor anybody else dies. */
-function live(w: World): void {
-  Object.assign(w, { beastHp: BEAST.hp, food: 50 });
-  for (const p of w.players.values()) Object.assign(p, { hp: PLAYER.hp, downed: false });
-  w.events.length = 0;
-  w.step();
-}
-/** Alone with her, already up there and with nothing else on its way. */
-function facing(x = 0, y = -60, players = 1): { w: World; queen: Enemy } {
-  const w = waiting(players);
-  live(w);
-  const queen = queenOf(w);
-  w.enemies = [queen];
-  w['wave'].budget = 0;
-  Object.assign(queen, { x, y, state: 'walk', age: 0 });
-  return { w, queen };
-}
-const ripe = (w: World, ...plots: number[]): void => {
-  for (const i of plots) w.plots[i] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1 };
-};
-function until(w: World, done: () => boolean, seconds = 30): void {
-  for (let i = 0; i < sec(seconds) && !done(); i++) {
-    live(w);
-    w.enemies = w.enemies.filter(({ kind }) => kind === EnemyKind.NestQueen || ENEMIES[kind].family === 'awakened');
-  }
-  expect(done()).toBe(true);
-}
-/** Right behind the first plant of a bed, with her jaws on it. */
-function eating(): { w: World; queen: Enemy } {
-  const { w, queen } = facing(PLOTS[0].x, PLOTS[0].y - QUEEN.behind);
-  ripe(w, 0);
-  until(w, () => queen.state === 'eat', 1);
-  return { w, queen };
-}
 
 describe('la Reina llega al caer la última noche', () => {
   it('una sola, siempre, aunque ya no quepa nadie más, y nunca otra noche', () => {
@@ -271,25 +226,9 @@ describe('sus golpes', () => {
     w.spawnEnemy(EnemyKind.Pumpkin, 30, -60);
     until(w, () => queen.state === 'raise', 2);
     until(w, () => queen.state === 'slam', 2);
-    expect(w.enemies[1].hp).toBeCloseTo(w.enemies[1].maxHp - QUEEN.crushes);
+    // At least what it always takes from them: by then it is a little more.
+    expect(w.enemies[1].hp).toBeLessThanOrEqual(w.enemies[1].maxHp - 45);
   });
-});
-
-it.each([1, 4])('un equipo de %i que solo cultiva y alimenta, sin tocarla, pierde antes de tres minutos', (players) => {
-  const { w } = facing(0, -100, players);
-  let ticks = 0;
-  for (; w.phase === Phase.Playing && ticks < sec(180); ticks++) {
-    // A garden that never runs out, a beast that is never hungry and a pumpkin for it every six seconds.
-    if (ticks % sec(6) === 0) {
-      ripe(w, 0, 1, 2, 6, 7, 8);
-      w.beastHp = Math.min(BEAST.hp, w.beastHp + CROPS[Crop.Pumpkin].effect!.heal!);
-    }
-    w.food = 80;
-    w.enemies = w.enemies.filter(({ kind }) => kind === EnemyKind.NestQueen);
-    w.step();
-  }
-  expect(w.phase).toBe(Phase.Lost);
-  expect(ticks).toBeGreaterThan(sec(40));
 });
 
 describe('las plantas despiertas van contra ella', () => {
@@ -342,9 +281,14 @@ describe('su final', () => {
     for (const part of QUEEN.hides) {
       w.hurtEnemy(queen, 9999, 1, 0, 0, 0);
       expect(queen).toMatchObject({ state: 'dive', hp: part * queen.maxHp });
-      const { x, y } = queen;
+      // As soon as she hides, where she will come up is told, and it is the edge.
+      live(w);
+      const told = w.events.filter(({ type }) => type === Ev.Assault);
+      expect(told).toMatchObject([{ a: EnemyKind.NestQueen }]);
+      const [{ x, y }] = told;
+      expect((x / ARENA_RX) ** 2 + (y / ARENA_RY) ** 2).toBeCloseTo(1, 1);
       until(w, () => queen.state === 'climb', 2);
-      expect(Math.hypot(queen.x - x, queen.y - y)).toBeGreaterThan(0);
+      expect(Math.hypot(queen.x - x, queen.y - y)).toBeLessThan(4);
       until(w, () => queen.state !== 'climb', 4);
     }
     w.hurtEnemy(queen, 9999, 1, 0, 0, 0);

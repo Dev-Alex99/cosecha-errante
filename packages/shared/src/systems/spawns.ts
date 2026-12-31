@@ -6,6 +6,7 @@ import {
   NESTS,
   NIGHT,
   NIGHT_TICKS,
+  PLOTS_OPEN,
   forTeam,
   sec,
   type Difficulty,
@@ -48,6 +49,7 @@ export function stepClock(w: World, wave: Wave): void {
   if (w.clock < (w.night ? NIGHT_TICKS : DAY_TICKS)) return;
   if (w.night && w.enemies.some(isBoss)) {
     w.clock = NIGHT_TICKS;
+    w.overtime++;
     return;
   }
   w.clock = 0;
@@ -208,8 +210,16 @@ function teamOf(w: World, wave: Wave): number {
 export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   // One unit breaks a nest, however many they are.
   if (def.family === 'nest') return def.hp;
-  if (def.family === 'boss')
-    return def.hp * def.takes * tonight(w, wave) * forTeam(LAST_NIGHT.toughness[w.difficulty], w.activePlayers());
+  if (def.family === 'boss') {
+    const night = (players: number): number =>
+      nightBudget(w.day, players, w.difficulty) * forTeam(LAST_NIGHT.toughness[w.difficulty], players);
+    const here = night(w.activePlayers()),
+      beds = PLOTS_OPEN.indexOf(w.plots.length) + 1;
+    // The beds of whoever left stay and arm the rest. Whoever has worked all day and then hides has done much more.
+    const left = LAST_NIGHT.leftBeds * (night(beds) - here),
+      gone = LAST_NIGHT.justGone * (night(workers(w, wave)) - here);
+    return def.hp * def.takes * (here + Math.max(0, left, gone));
+  }
   return def.hp * (1 + 0.15 * Math.max(0, teamOf(w, wave) - 1));
 }
 

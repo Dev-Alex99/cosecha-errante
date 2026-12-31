@@ -61,8 +61,6 @@ export const savedFrom = (e: Enemy): number => (isQueen(e) && e.state === 'eat' 
 export const isOpen = (e: Enemy): boolean => isQueen(e) && e.state === 'stuck';
 /** How wide it is for the pellets of the corn, which spread out on the way. */
 export const widthOf = (e: Enemy): number => (isQueen(e) ? 52 : 24);
-/** What a blow takes from that enemy. */
-export const hurts = (e: Enemy, damage: number): number => Math.max(0, damage - armourOf(ENEMIES[e.kind], e.state));
 
 /** Without her gown she no longer strikes the ground around her. */
 const isBare = ({ state }: Enemy): boolean => ENEMIES[EnemyKind.NestQueen].states[state].armour !== undefined;

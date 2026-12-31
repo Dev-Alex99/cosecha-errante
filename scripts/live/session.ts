@@ -257,7 +257,7 @@ together('a real browser', { timeout: 60_000 }, () => {
     await page.click('#create');
     await page.waitForSelector('#lobby[open]');
     const [code] = manager.rooms.keys();
-    expect(await page.$eval('#lobbyText', (el) => el.textContent)).toContain(`${origin}${folder}/?sala=${code}`);
+    expect(await page.$eval('#lobbyLink', (el) => el.textContent)).toContain(`${origin}${folder}/?sala=${code}`);
     await page.click('#go');
     await expect.poll(() => page.evaluate(() => window.__ce?.game?.latest?.tick ?? 0)).toBeGreaterThan(5);
     expect(failed).toEqual([]);

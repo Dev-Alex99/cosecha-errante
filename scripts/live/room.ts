@@ -34,6 +34,52 @@ const readRoom = () => {
     hud: document.querySelector('#hud')!.checkVisibility({ visibilityProperty: true }),
   };
 };
+/** Each name, and the colour of the petals of the flower that is over it. */
+const ownersOf = () => {
+  const middle = (el: Element): number => {
+    const { left, width } = el.getBoundingClientRect();
+    return left + width / 2;
+  };
+  const flowers = [...document.querySelectorAll<HTMLCanvasElement>('#lobbySeats canvas')];
+  const colorOf = (el: HTMLCanvasElement): string => {
+    // All that there is of its petals from the middle up, which is where the stalk does not go.
+    const { data, width } = el.getContext('2d')!.getImageData(0, 0, el.width, el.height);
+    const middle = (width - 1) / 2,
+      sum = [0, 0, 0];
+    for (let y = 0; y < middle; y++)
+      for (let x = 0; x < width; x++) {
+        const at = (y * width + x) * 4;
+        if (Math.hypot(x - middle, y - middle) > 16 && data[at + 3] > 0)
+          for (const c of [0, 1, 2]) sum[c] += data[at + c];
+      }
+    return sum.some((one) => one > 0) ? sum.join(' ') : 'bud';
+  };
+  return [...document.querySelectorAll('#lobby #seats li')].map((li) => {
+    const over = flowers.filter((one) => Math.abs(middle(one) - middle(li)) < 6);
+    return `${li.textContent}: ${over.map(colorOf).join(' y ')}`;
+  });
+};
+/** Whether the root goes over any of those who wait. */
+const coveredByRoot = () => {
+  const { sight } = window.__ce!.view as unknown as { sight: { x: number; y: number; scale: number } };
+  const covered: string[] = [];
+  for (const root of document.querySelectorAll<HTMLCanvasElement>('#lobbyRoots canvas')) {
+    // The shadow is seen through.
+    if (root.classList.contains('shade')) continue;
+    const box = root.getBoundingClientRect(),
+      times = root.width / box.width,
+      { data } = root.getContext('2d')!.getImageData(0, 0, root.width, root.height);
+    for (const [x, y] of [-31, 31].flatMap((x) => [-31, 31].map((y) => [x, y])))
+      for (let dx = -6; dx <= 6; dx += 2)
+        for (let dy = -20; dy <= 0; dy += 2) {
+          const px = Math.round(((x + dx - sight.x) * sight.scale - box.left) * times),
+            py = Math.round(((y + dy - sight.y) * sight.scale - box.top) * times);
+          if (px < 0 || py < 0 || px >= root.width || py >= root.height) continue;
+          if (data[(py * root.width + px) * 4 + 3] > 0) covered.push(`${x},${y}`);
+        }
+  }
+  return [...new Set(covered)];
+};
 /** How far its flower is from the middle of each name, and how much there is to scroll. */
 const measureRoom = () => {
   const box = document.querySelector('#lobby')!,
@@ -78,6 +124,9 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       const now = () => page.evaluate(measureRoom);
       await expect.poll(async () => (await now()).far, { message: `${width}x${height}` }).toBeLessThan(4);
       expect(await now(), `${width}x${height}`).toMatchObject({ scrolls: [0, 0], behind: true });
+      // Standing up, the beast is under all that is written.
+      if (width > height)
+        await expect.poll(() => page.evaluate(coveredByRoot), { message: `${width}x${height}` }).toEqual([]);
     }
     // Its flower closes, and there is a bud again.
     live.leaveLast();
@@ -88,6 +137,108 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     // How it ended is told in a window, over the game.
     manager.rooms.get(code)!.host.world.hurtBeast(9999);
     await expect.poll(room).toMatchObject({ open: true, grown: false, grows: false, seats: [], hud: true });
+  });
+
+  it('when somebody in the middle leaves, each one keeps their own flower, and it is said who it was', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live;
+    await page.setViewport({ width: 1280, height: 720 });
+    await page.type('#name', 'Ana');
+    await page.click('#create');
+    await page.waitForSelector('#lobby.carved');
+    const code = new URL(page.url()).searchParams.get('sala')!;
+    const news = () => page.$eval('#lobbyNews', (el) => el.textContent);
+    expect(await news()).toBe('');
+    for (const name of ['Bea', 'Ciro', 'Dora']) {
+      await live.joinRoom(code, name);
+      await expect.poll(news).toBe(`Ha entrado ${name}.`);
+    }
+    const owners = () => page.evaluate(ownersOf);
+    let last: string[] = [];
+    const isOpen = async () => {
+      const before = last;
+      last = await owners();
+      return last.every((one, i) => /: \d+ \d+ \d+$/.test(one) && one === before[i]);
+    };
+    await expect.poll(isOpen, { interval: 200 }).toBe(true);
+    const [ana, , ciro, dora] = last;
+    expect(new Set([ana, ciro, dora].map((one) => one.split(': ')[1])).size).toBe(3);
+    // Also on the way: the name goes with the flower.
+    await page.evaluate(() => {
+      const strays: string[] = [];
+      Object.assign(window, { strays });
+      const middle = (el: Element): number => {
+        const { left, width } = el.getBoundingClientRect();
+        return left + width / 2;
+      };
+      const look = (): void => {
+        const [, second, third] = document.querySelectorAll('#lobby #seats li');
+        const flowers = [...document.querySelectorAll('#lobbySeats canvas')].map(middle);
+        if (second.textContent === 'Ciro')
+          for (const li of [second, third])
+            if (!flowers.some((x) => Math.abs(x - middle(li)) < 6)) strays.push(li.textContent);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    live.leaves(0);
+    await expect.poll(owners).toEqual([ana, ciro, dora, 'libre: bud']);
+    expect(await news()).toBe('Se ha ido Bea.');
+    expect(await page.evaluate(() => (window as unknown as { strays: string[] }).strays)).toEqual([]);
+  });
+
+  it('no flower opens before its stalk is there', async ({ expect, live: { page } }) => {
+    await page.evaluate(() => {
+      const seen = { opened: 0, grown: 0 };
+      Object.assign(window, { seen });
+      const isDrawn = (el: HTMLCanvasElement): boolean =>
+        el
+          .getContext('2d')!
+          .getImageData(0, 0, el.width, el.height)
+          .data.some((value) => value > 0);
+      const look = (now: number): void => {
+        const all = [...document.querySelectorAll<HTMLCanvasElement>('#lobbyRoots canvas')];
+        const flowers = all.filter(({ width, height }) => width === height && width > 15),
+          stalks = all.filter(({ width, height }) => width !== height && width < 60 && height < 80);
+        if (seen.opened === 0 && flowers.some(isDrawn)) seen.opened = now;
+        if (seen.grown === 0 && stalks.length > 0 && stalks.every(isDrawn)) seen.grown = now;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.click('#solo');
+    const seen = () => page.evaluate(() => (window as unknown as { seen: { opened: number; grown: number } }).seen);
+    await expect.poll(async () => (await seen()).opened).toBeGreaterThan(0);
+    const { opened: at, grown } = await seen();
+    expect(grown).toBeGreaterThan(0);
+    expect(at).toBeGreaterThan(grown);
+  });
+
+  it('what sets off is on the screen with all that a room can say', async ({ expect, live: { page } }) => {
+    await page.setViewport({ width: 640, height: 360 });
+    await page.click('#create');
+    await page.waitForSelector('#lobby.carved');
+    // A journey under way whose players, all of them with the longest name, are coming back.
+    await page.evaluate(() => {
+      document
+        .querySelectorAll('#lobby #seats li')
+        .forEach((li, i) => (li.textContent = `Maximiliana Wu${i === 0 ? ' (tú)' : ' (reconectando)'}`));
+      document.querySelector('#lobbyText')!.textContent =
+        'La bestia descansa en el pueblo, antes de la etapa 3.\nComparte el código o este enlace:';
+      document.querySelector('#lobbyLink')!.textContent = 'https://cosecha.example.com/?sala=WMWM-WMWM';
+      document.querySelector('#go')!.textContent = 'Seguir el viaje';
+      document.querySelector<HTMLElement>('#anew')!.hidden = false;
+      document.querySelector('#difficulty')!.classList.add('fixed');
+      document.querySelector('#lobbyNotice')!.textContent = 'Se perdió la conexión. Reconectando…';
+    });
+    const bottom = () => page.$eval('#go', (el) => el.getBoundingClientRect().bottom);
+    await expect.poll(bottom).toBeLessThanOrEqual(360);
+    expect(await page.$eval('#lobby', (el) => el.scrollTop)).toBe(0);
+    // The difficulty stays at the edge, or its stalk would go over what is read to get to it.
+    const left = (what: string) => page.$eval(what, (el) => el.getBoundingClientRect().left);
+    expect(await left('#difficulty label:has(:checked)')).toBeCloseTo(await left('#go'));
   });
 
   it('the link and the code are copied with a click, and marked if the browser does not let it', async ({
@@ -118,7 +269,7 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
     await page.click('#copyLink');
     await expect.poll(() => says('#copyLink')).toBe('Cópialo a mano');
-    expect(await page.evaluate(() => getSelection()!.toString())).toContain(url);
+    expect(await page.evaluate(() => getSelection()!.toString())).toBe(url);
   });
 
   it('alone there are no seats, and its difficulty opens its flower', async ({ expect, live: { page } }) => {

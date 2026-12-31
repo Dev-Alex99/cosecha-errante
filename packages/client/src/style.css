@@ -342,12 +342,13 @@ label input {
   color: var(--dim);
 }
 /* To copy it. */
-#lobbyText,
+#lobbyLink,
 .code {
   user-select: text;
   -webkit-user-select: text;
 }
 #status:empty,
+#lobbyLink:empty,
 .connection:empty {
   display: none;
 }
@@ -522,6 +523,7 @@ input[type='range'] {
 }
 /* Only for whoever listens to the page: what is seen says it in another way. */
 #store:not(.full),
+.heard,
 #banner.under > span {
   position: absolute;
   width: 1px;

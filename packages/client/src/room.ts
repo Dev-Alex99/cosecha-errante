@@ -65,7 +65,7 @@ function copies(button: HTMLElement, text: () => string): void {
       mark('copied', button);
     } catch {
       const range = document.createRange();
-      range.selectNodeContents($('#lobbyText').lastChild!);
+      range.selectNodeContents($('#lobbyLink'));
       getSelection()?.removeAllRanges();
       getSelection()?.addRange(range);
       say('Cópialo a mano');
@@ -112,13 +112,9 @@ export class RoomPage {
     this.watch.disconnect();
     this.roots.clear();
     this.seats.clear();
-    this.box.classList.remove('grown', 'carved', 'shared');
+    this.box.classList.remove('grown', 'carved', 'shared', 'tight');
   }
 
-  private open(wait = 0): void {
-    const hangs = this.hangs();
-    this.roots.open((i) => hangs[i].id === 'go' || hangs[i].querySelector('input')?.checked === true, wait);
-  }
   private hangs(): HTMLElement[] {
     return [...this.box.querySelectorAll<HTMLElement>(HANGS)].filter((one) => one.checkVisibility());
   }
@@ -126,9 +122,12 @@ export class RoomPage {
   private fit(): void {
     const { box, waiting } = this;
     if (!waiting || !box.checkVisibility()) return;
+    // What does not fit is said in less room: what sets off is always on the screen.
+    box.classList.remove('tight');
+    box.classList.toggle('tight', box.scrollHeight > box.clientHeight);
     const { code, words, roster } = waiting,
       hangs = this.hangs(),
-      names = [...box.querySelectorAll('#seats li')];
+      names = [...box.querySelectorAll<HTMLElement>('#seats li')];
     const over = (unit: number): number =>
       names.length > 0 ? topIn(box, names[0]) - FLOWER * unit : topIn(box, $('#lobbyText')) - OVER * unit;
     const name = code ? { ...CODE, words: [code] } : { ...WORDS, words: [...words] };
@@ -139,17 +138,17 @@ export class RoomPage {
       this.fitted = fits;
       box.classList.toggle('carved', this.roots.grow(room, again));
     }
-    this.open(again ? 0 : 1.2);
-    const px = Number.parseFloat(box.style.getPropertyValue('--px')),
-      { left } = box.getBoundingClientRect();
+    this.roots.open((i) => hangs[i].id === 'go' || hangs[i].querySelector('input')?.checked === true);
+    const px = Number.parseFloat(box.style.getPropertyValue('--px'));
     adorn(() =>
       this.seats.show(
         names.map((el, i) => {
-          const at = el.getBoundingClientRect(),
-            id = roster.at(i)?.id;
+          const id = roster.at(i)?.id;
           return {
-            at: { x: Math.round((at.left + at.width / 2 - left) / px), y: Math.round(room.edge.y) },
+            // Where it is going to be, also while it moves.
+            at: { x: Math.round((el.offsetLeft + el.offsetWidth / 2) / px), y: Math.round(room.edge.y) },
             who: id === undefined ? null : { id, face: this.faceOf(id) },
+            name: el,
           };
         }),
         0.7,

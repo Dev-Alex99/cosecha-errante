@@ -50,6 +50,7 @@ export function measure({ box, name, over, hangs, written }: Page): Room {
     width: from.width / px,
     height: box.scrollHeight / px,
     heart: spot(innerWidth / 2 - middle * scale, innerHeight / 2 + (HEART - MENU_MIDDLE) * scale),
+    unit: scale / px,
     name: {
       ...spot(name.x * unit, name.y * unit),
       high: (name.high * unit) / px,
@@ -76,7 +77,7 @@ export function setUpMenu(): () => void {
   let fitted = '',
     chosen = 0;
   const things = (): HTMLElement[] => [...menu.querySelectorAll<HTMLElement>(HANGS)];
-  const open = (wait = 0): void => roots.open((i) => i === chosen, wait);
+  const open = (): void => roots.open((i) => i === chosen);
   const choose = (e: Event): void => {
     const on = (e.target as Element).closest(HANGS),
       i = things().findIndex((one) => one === on);
@@ -103,6 +104,6 @@ export function setUpMenu(): () => void {
       written: menu.querySelectorAll(WRITTEN),
     });
     menu.classList.toggle('carved', roots.grow(room, again));
-    open(again ? 0 : 1.2);
+    open();
   };
 }

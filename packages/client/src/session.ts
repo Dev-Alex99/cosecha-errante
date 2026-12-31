@@ -20,7 +20,7 @@ import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { onlyKnownRun } from './known.ts';
-import { seatsOf, tellRoom } from './lobby.ts';
+import { fillSeats, linkTo, newsOfRoom, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
 import { $, OUTDATED, mark } from './page.ts';
 import { setUpPause } from './pause.ts';
@@ -104,6 +104,8 @@ export function openSession(menu: Menu) {
 
   /** What grows around the room, once it has arrived. Until then, and for the results, it is a window. */
   let room: InstanceType<Code['room']['RoomPage']> | null = null;
+  /** Who was in it when it was last shown. */
+  let told: readonly RosterEntry[] = [];
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
   function showLobby(phase: number, falls = 0): void {
@@ -143,12 +145,20 @@ export function openSession(menu: Menu) {
       stretch: game?.where.stretch,
     });
     $('#lobbyTitle').textContent = title;
-    // The link, which may be marked to copy it, only changes with the room.
-    if ($('#lobbyText').textContent !== text) $('#lobbyText').textContent = text;
+    $('#lobbyText').textContent = text;
+    const waits = phase === Phase.Lobby,
+      link = waits && code !== '' ? linkTo(code) : '';
+    // It may be marked, to copy it.
+    if ($('#lobbyLink').textContent !== link) $('#lobbyLink').textContent = link;
     $('#go').textContent = go;
     $('#anew').hidden = !(phase === Phase.Lobby && run?.resumes && run.leader === me);
-    const waits = phase === Phase.Lobby;
-    $('#seats').replaceChildren(...(waits && code !== '' ? seatsOf(roster, me) : []));
+    // Whoever has just opened it hears the whole of it.
+    if (lobby.open && waits) {
+      const news = newsOfRoom(told, roster);
+      if (news !== '') $('#lobbyNews').textContent = news;
+    } else $('#lobbyNews').textContent = '';
+    told = roster;
+    fillSeats($('#seats'), link === '' ? null : roster, me);
     if (!lobby.open) {
       lobby.showModal();
       mark('open', lobby);

@@ -185,7 +185,7 @@ Un coloso de escoria con un horno dentro. En qué fase está se sabe de lejos po
 |---|---|---|
 | Subir | 3,3 s | Las chimeneas, los ojos, los hombros, y el martillo en alto mientras echa lava |
 | Andar | 1,2 s la vuelta | Dos pisadas; arrastra el puño, y el humo se queda atrás. Sin costra, lo que late en las grietas le baja hacia los puños |
-| Avisar y golpear | 1 s y 1 s | El martillo sobre la cabeza y los ojos blancos; cae con una estela, y lo que salta marca hasta dónde llega |
+| Avisar y golpear | 1 s y 1 s | El martillo sobre la cabeza y los ojos blancos; tiembla, se encoge y su luz late cada vez más deprisa. Cae con una estela, el suelo se abre en grietas encendidas que se apagan en 1,5 s, saltan piedras y el cuerpo rebota; el polvo marca hasta dónde llega |
 | Al rojo | 4 s | Entero naranja, encogido, con las chimeneas ardiendo |
 | Perder una placa o la costra | 1,4 s y 2 s | Se va hacia atrás entre los trozos que saltan; si era la costra, ruge |
 | Llamar a la lava | 1,4 s y 2,4 s | Clava el puño, levanta la garra y las chimeneas revientan |
@@ -195,6 +195,8 @@ Un coloso de escoria con un horno dentro. En qué fase está se sabe de lejos po
 | Caer | 3,8 s | Un destello; se apaga de los pies a la cabeza con la garra aún hacia el corazón; la estatua se desmorona, y entre las piedras brotan flores |
 
 - **La segunda fase y la tercera tienen los mismos cuerpos.** Las grietas, el horno y el corazón van en la capa que brilla, y el humo, en otra detrás (`legs`): por eso caben tantos fotogramas en dos partes de menos de 100 kB, `ember` (la costra, la lava y el final) y `molten` (lo demás).
+- **El fuego está donde importa.** Tienen grietas anchas y encendidas el puño con el que golpea, la boca y el pecho, más cuanto más cerca del horno; en lo demás, la junta entre dos piedras es oscura. Con la misma red por todo el cuerpo, de noche no se distinguían los brazos de la espalda. Con el corazón al aire, el amarillo más claro es solo suyo.
+- **Nunca está quieto, y no cuesta fotogramas.** Un clip suyo aguanta la misma postura un segundo o más; respirar, latir, temblar, encogerse antes del golpe y rebotar después lo pone el código (`vigour`, en su ficha, y `render/boss.ts`), con las gotas, las chispas y el humo. Quien pide menos movimiento no lo ve temblar.
 - **La piedra no se mueve bajo sus grietas:** cada roca lleva las suyas (`art/rock.ts`), y andan y giran con ella.
 
 Un jefe avisa de 800 a 1200 ms, y con un gesto distinto para cada golpe.

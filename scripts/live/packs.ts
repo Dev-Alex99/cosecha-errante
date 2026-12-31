@@ -40,6 +40,17 @@ interface Road {
   drawn: (clip: string) => Promise<boolean>;
 }
 
+/** Which of them have arrived. Meanwhile there is an outline, which has one frame, or nothing at all. */
+const drawnOf = (page: Page, clips: string[]): Promise<boolean[]> =>
+  page.evaluate(
+    (all) =>
+      all.map(({ clip, least }) => {
+        const { timeline, layers } = window.__ce!.view.assets.clip(clip);
+        return timeline.ends.length > least && Boolean(layers.body?.[0]);
+      }),
+    clips.map((clip) => ({ clip, least: clip.split('.')[0] in outlines ? 1 : 0 })),
+  );
+
 const it = test.extend<{ road: Road }>({
   road: async ({ onTestFinished }, use) => {
     const live = new Live(opened.browser, dist);
@@ -62,7 +73,7 @@ const it = test.extend<{ road: Road }>({
       live,
       asked,
       meet: (what) => (handle = what),
-      drawn: (clip) => page.evaluate((name) => window.__ce!.view.assets.clip(name).timeline.ends.length > 1, clip),
+      drawn: async (clip) => (await drawnOf(page, [clip]))[0],
     });
   },
 });
@@ -305,11 +316,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await live.open();
     await live.hurry();
     await live.play(0);
-    const drawn = () =>
-      live.page.evaluate(
-        (names) => names.map((name) => window.__ce!.view.assets.clip(name).timeline.ends.length > 1),
-        Object.values(SEEN),
-      );
+    const drawn = () => drawnOf(live.page, Object.values(SEEN));
     await expect.poll(drawn).toEqual(LATER.map(() => true));
     expect(asked).toEqual(['start', 'start', ...LATER, 'day', 'night']);
   });

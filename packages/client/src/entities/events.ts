@@ -119,7 +119,7 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
       fx.add(fruit(crop), x, y - 6, { vy: -96, g: 190, life: 0.6, from: 1, to: 0.7 });
     },
     clip: null,
-    sound: 'missing',
+    sound: 'pickup',
   },
   [Ev.Relic]: relicGiven,
   [Ev.Built]: BUILT,

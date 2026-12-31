@@ -1,5 +1,18 @@
 import { expect, it, vi } from 'vitest';
-import { BEAST, Biome, DT, Leg, NIGHT_TICKS, Phase, World, decodeSnapshot, encodeSnapshot, runState } from '@ce/shared';
+import {
+  BEAST,
+  Biome,
+  DT,
+  Leg,
+  NIGHT_TICKS,
+  Phase,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  runState,
+  DAY_TICKS,
+  type BiomeId,
+} from '@ce/shared';
 import { BEAST_CLIPS, NEW_LAND } from '../src/entities/beast.ts';
 import { GATE, GILT } from '../src/entities/gate.ts';
 import { ONWARD, SUN_COMES } from '../src/entities/pass.ts';
@@ -54,8 +67,8 @@ function journey() {
     }
   };
   /** The last night of that stretch is over in the next tick. */
-  const atThePass = (stretch = 0): void => {
-    w.stretch = stretch;
+  const atThePass = (stretch = 0, biome: BiomeId = Biome.Forest): void => {
+    Object.assign(w, { stretch, biome });
     Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 1 });
     look(true);
   };
@@ -68,19 +81,20 @@ function journey() {
   return { now: () => w, again, scene, scenery, asked, puffs, clips, beast, live, look, atThePass, calls };
 }
 
-it('al abrirse un paso, la bestia mira el sol y la tierra nueva la espera; luego entra, y la llama una vez', () => {
+it('al abrirse un paso, la bestia mira el sol y el valle la espera; luego baja a él, y lo llama una vez', () => {
   const { now, scene, scenery, asked, puffs, clips, beast, live, atThePass, calls } = journey();
-  atThePass();
-  const { ahead } = runState(now(), 0);
-  expect(asked.want).toEqual([Biome.Forest, ahead]);
+  atThePass(1, Biome.Ice);
+  expect(asked.want).toEqual([Biome.Ice, Biome.Forest]);
   expect([scenery.isOpening, beast.dawns, puffs.length]).toEqual([false, false, 0]);
 
   live(SUN_COMES);
-  expect(now()).toMatchObject({ stretch: 1, leg: Leg.Road });
+  expect(now()).toMatchObject({ stretch: 1, leg: Leg.Descent });
+  const { ahead } = runState(now(), 0);
   expect(puffs).toEqual(GATE.map(([x]) => expect.closeTo(x, 0)));
   expect([scenery.isOpening, beast.dawns, scenery.crosses]).toEqual([true, true, true]);
-  // It is not known yet what there is beyond the next one.
-  expect(asked.want).toEqual([ahead, null]);
+  // What there is beyond the village is asked for by now.
+  expect(ahead).not.toBeNull();
+  expect(asked.want).toEqual([Biome.Forest, ahead]);
   expect(clips).toContain(BEAST_CLIPS.arrive.clip);
   const { crossing } = scenery.lands!;
   const { border } = crossing;
@@ -92,10 +106,21 @@ it('al abrirse un paso, la bestia mira el sol y la tierra nueva la espera; luego
   expect(clips).not.toContain(BEAST_CLIPS.arrive.clip);
   live(ONWARD.lasts - ONWARD.from);
   expect([scenery.isOpening, beast.dawns, scenery.crosses]).toEqual([false, false, false]);
-  expect(crossing.behind).toBe(ahead);
-  expect(asked.tidy).toEqual([scene.time, ahead, ahead]);
+  expect(crossing.behind).toBe(Biome.Forest);
+  expect(asked.tidy).toEqual([scene.time, Biome.Forest, Biome.Forest]);
   // Once each.
   expect([puffs.length, calls()]).toEqual([GATE.length, 1]);
+
+  // They sleep there, and nobody sees how the land changes.
+  now().clock = DAY_TICKS - 1;
+  const seen: boolean[] = [];
+  for (let i = 0; i < 20; i++) {
+    live(DT);
+    seen.push(scenery.crosses);
+  }
+  expect(now().leg).toBe(Leg.Road);
+  expect(crossing.behind).toBe(ahead);
+  expect(seen).not.toContain(true);
 });
 
 it('quien no miraba, o entra después, la encuentra andando por la tierra nueva', () => {

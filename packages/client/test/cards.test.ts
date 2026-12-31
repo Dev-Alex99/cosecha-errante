@@ -194,6 +194,7 @@ it('detrás de cada tierra sale su paisaje, que se va al pasar a otras cartas, y
   const { cards, press } = table();
   cards.offer([roads, hand([card(7)])]);
   press('KeyQ');
+  expect(box.dataset.hand).toBe('road');
   const [one, other] = landsIn();
   expect(one.drawn.at(-1)).not.toEqual(other.drawn.at(-1));
   // Somebody else says something: they do not come up again.

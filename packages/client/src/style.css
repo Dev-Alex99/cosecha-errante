@@ -1046,6 +1046,10 @@ input[type='range'] {
   height: 14px;
   background: var(--c);
 }
+/* What it says of the place where they are would be in front of the lands. */
+#below:has(#cards[data-hand='road']:not([hidden])) #hint {
+  display: none;
+}
 /* A land comes up behind its card, and what they are for goes over it. */
 #cards .land {
   position: absolute;
@@ -1270,9 +1274,6 @@ input[type='range'] {
   }
   #below:has(#cards:not([hidden])) #hint {
     bottom: 8.4rem;
-  }
-  #below:has(#cards:not([hidden]) .land) #hint {
-    bottom: 12.8rem;
   }
   #store.full {
     max-width: 13rem;

@@ -12,6 +12,7 @@ import {
 import type { LogEvent } from '../src/log.ts';
 import { Connection, type Client } from '../src/connection.ts';
 import { RoomManager } from '../src/rooms.ts';
+import { room } from './people.ts';
 
 class Fake implements Client {
   json: ServerMessage[] = [];
@@ -68,6 +69,48 @@ describe('salas', () => {
     expect(m.rooms.size).toBe(0);
     say(m, c, { t: 'resume', code, token });
     expect(c.last('error').reason).toBe('not-found');
+  });
+
+  it('quien sale y vuelve encuentra lo suyo, y nadie se lo lleva diciendo que es suyo', () => {
+    const { m, players, code, world } = room(4);
+    say(m, players[0], { t: 'start' });
+    m.step();
+    const keys = players.map((c) => c.last('welcome').token);
+    [40, 30, 20, 10].forEach((hp, id) => Object.assign(world().players.get(id)!, { hp }));
+    const comes = (o: object): number => {
+      const c = new Fake();
+      say(m, c, { t: 'join', name: 'x', code, ...o });
+      return world().players.get(c.last('welcome').id)!.hp;
+    };
+    for (const id of [1, 2, 3]) say(m, players[id], { t: 'leave' });
+    expect(world().players.size).toBe(1);
+    // They say which one it was, but not the key: they are as anybody else who comes in.
+    expect(comes({ seat: 3 })).toBe(30);
+    expect(comes({ seat: 3, token: 'x' })).toBe(20);
+    for (const { id, client } of m.rooms.get(code)!.members.values()) if (id > 0) say(m, client!, { t: 'leave' });
+    // The first of those seats was last of somebody else: its first key opens nothing.
+    expect(comes({ token: keys[3] })).toBe(10);
+    expect(comes({ token: keys[2] })).toBe(30);
+  });
+
+  it('salen dos y vuelven al revés: cada uno tiene su vida y sus mejoras', () => {
+    const { m, players, code, world } = room(3);
+    say(m, players[0], { t: 'start' });
+    m.step();
+    const [, a, b] = players;
+    Object.assign(world().players.get(1)!, { hp: 30, upgrades: [Upgrade.Trial] });
+    Object.assign(world().players.get(2)!, { hp: 60, upgrades: [] });
+    for (const c of [a, b]) say(m, c, { t: 'leave' });
+    const back = [b, a].map((c) => {
+      const again = new Fake();
+      say(m, again, { t: 'join', name: 'x', code, token: c.last('welcome').token });
+      const { hp, upgrades } = world().players.get(again.last('welcome').id)!;
+      return [hp, upgrades];
+    });
+    expect(back).toEqual([
+      [60, []],
+      [30, [Upgrade.Trial]],
+    ]);
   });
 
   it('lo que pide un jugador cambia la partida, lo saben todos y sigue ahí al volver', () => {

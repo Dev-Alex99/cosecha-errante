@@ -221,8 +221,11 @@ export function roomIn(stock: readonly number[], barn: number): number {
   for (const units of stock) room -= units;
   return Math.max(0, room);
 }
-/** What stays on the ground until someone picks it up: what does not fit in the store and what the dead leave. */
-export const PICKUP = { life: sec(25), pull: 48, touch: 10, speed: 170 } as const;
+/**
+ * What stays on the ground until someone picks it up: what does not fit in the store and what the dead leave. `most`: with
+ * so many there, the oldest one goes when another falls. They are the biggest part of a snapshot, which has to fit in a packet.
+ */
+export const PICKUP = { life: sec(25), pull: 48, touch: 10, speed: 170, most: 80 } as const;
 
 export const PEBBLE = { damage: 5, speed: 320, life: 20, radius: 3 } as const;
 

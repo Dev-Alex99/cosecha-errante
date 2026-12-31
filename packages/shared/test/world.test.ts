@@ -322,6 +322,21 @@ describe('lo que se crea a mitad de un recorrido', () => {
     expect(w.projectiles.filter((s) => s.kind === Shot.Spit).every((s) => s.life === 8 && s.x !== 0)).toBe(true);
   });
 
+  it('con el suelo lleno, lo que cae ocupa el sitio de lo más viejo', () => {
+    const w = playing();
+    w.pickups = [];
+    for (let i = 0; i < PICKUP.most; i++) w.dropPickup(Crop.Corn, 100, 60);
+    const [oldest, next] = w.pickups;
+    w.step();
+    expect(w.pickups[0]).toBe(oldest);
+    w.dropPickup(Crop.Pumpkin, 100, 60);
+    w.step();
+    expect(w.pickups).toHaveLength(PICKUP.most);
+    expect(w.pickups).not.toContain(oldest);
+    expect(w.pickups[0]).toBe(next);
+    expect(w.pickups.at(-1)!.crop).toBe(Crop.Pumpkin);
+  });
+
   it('algo que cae al recoger otra cosa se queda en el suelo', () => {
     const w = playing();
     w.stock.fill(0);
@@ -448,17 +463,20 @@ describe('partida completa', () => {
   });
 
   /**
-   * What fits in a packet. These teams leave the shell the fullest: the first lets the plants wake up, and the second
-   * fights them all at once and leaves on the ground what does not fit in the store.
+   * What fits in a packet. These teams leave the shell the fullest: the first lets the plants wake up, the second fights
+   * them all at once, and the third grows so much corn that most of it stays on the ground.
    */
-  it.each(['despierta', 'temeraria'] as const)('en la dificultad alta, con «%s», el snapshot cabe', (strategy) => {
-    const before = clippedNumbers();
-    const sizes = [0, 1, 2].map((game) => playRun(4, game * 7919 + 1, strategy, true, Difficulty.Hard).maxBytes);
-    expect(clippedNumbers()).toBe(before);
-    expect(Math.max(...sizes)).toBeLessThan(1400);
-    // Otherwise they no longer fill it, and there are others to play.
-    expect(Math.max(...sizes)).toBeGreaterThan(600);
-  });
+  it.each(['despierta', 'temeraria', 'maiz'] as const)(
+    'en la dificultad alta, con «%s», el snapshot cabe',
+    (strategy) => {
+      const before = clippedNumbers();
+      const sizes = [0, 1, 2].map((game) => playRun(4, game * 7919 + 1, strategy, true, Difficulty.Hard).maxBytes);
+      expect(clippedNumbers()).toBe(before);
+      expect(Math.max(...sizes)).toBeLessThan(1400);
+      // Otherwise they no longer fill it, and there are others to play.
+      expect(Math.max(...sizes)).toBeGreaterThan(600);
+    },
+  );
 
   it('se puede reiniciar sin que el tick retroceda', () => {
     const host = new GameHost(2, () => 1);

@@ -21,4 +21,6 @@ export function stepPickups(w: World): void {
     }
     return --pk.life > 0;
   });
+  // They all last the same: the first ones are also the next to expire.
+  if (w.pickups.length > PICKUP.most) w.pickups.splice(0, w.pickups.length - PICKUP.most);
 }

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launch, type Browser, type BrowserContext, type Page } from 'puppeteer-core';
+import { TimeoutError, launch, type Browser, type BrowserContext, type Page } from 'puppeteer-core';
 import { guard } from '../orphans.ts';
 import type { BrowserName, Options } from './options.ts';
 import { stopPainting } from './page.ts';
@@ -57,6 +57,24 @@ export async function unwatched(page: Page): Promise<Page> {
   return page;
 }
 
+/** What a browser may take to open, in ms. It is less than a second, unless it never does. */
+const OPENS = 20_000;
+
+/**
+ * Chrome started and said nothing for 30 s in two machines of CI, one after the other, and opened at once in the next. One
+ * that does not answer is left behind for another, which finds what it needs already read from the disk. Whatever else
+ * goes wrong would do so again.
+ */
+export async function insist<T>(open: (time: number) => Promise<T>): Promise<T> {
+  try {
+    return await open(1);
+  } catch (cause) {
+    if (!(cause instanceof TimeoutError)) throw cause;
+    console.warn(`el navegador no contestó en ${OPENS / 1000} s y se abre otro: ${cause.message}`);
+    return open(2);
+  }
+}
+
 export async function openBrowser(
   { browser: name, size }: Pick<Options, 'browser' | 'size'>,
   profile: string,
@@ -65,16 +83,20 @@ export async function openBrowser(
   // Chrome forgets folders in the temporary directory. Its own must have a short path, because it puts a socket there.
   const temporary = mkdtempSync(join(tmpdir(), 'ce-ver-'));
   try {
-    const browser = await launch({
-      browser: name,
-      executablePath: PATHS[name],
-      headless: true,
-      defaultViewport: { ...size, deviceScaleFactor: 1 },
-      userDataDir: profile,
-      protocolTimeout: 30_000,
-      env: { ...process.env, TMPDIR: temporary },
-      args: name === 'chrome' ? [...gpu, '--hide-scrollbars', SAME_PIXELS] : [],
-    });
+    const browser = await insist((time) =>
+      launch({
+        browser: name,
+        executablePath: PATHS[name],
+        headless: true,
+        defaultViewport: { ...size, deviceScaleFactor: 1 },
+        // The one that did not answer may still be letting go of its own.
+        userDataDir: time === 1 ? profile : `${profile}-${time}`,
+        timeout: OPENS,
+        protocolTimeout: 30_000,
+        env: { ...process.env, TMPDIR: temporary },
+        args: name === 'chrome' ? [...gpu, '--hide-scrollbars', SAME_PIXELS] : [],
+      }),
+    );
     const orphans = guard(temporary);
     orphans.watch(0, browser.process()?.pid);
     return {

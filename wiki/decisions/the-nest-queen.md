@@ -54,3 +54,11 @@ Medido con `pnpm equilibrio`, de 40 a 120 partidas por equipo, sobre `main` con 
 - **Topes:** cada enemigo ocupa lo mismo en el snapshot, sea o no jefe, y caben hasta 32 estados por jefe (hoy ella tiene 19). Lo que alarga la pelea es otra cosa: a los 45 s deja de comer, y después del segundo 37 no llegan oleadas.
 
 Relacionado: [la última noche](the-last-night.md), [biomas y última noche](biomes-and-last-night.md).
+
+## Quien se queda solo ante un jefe (issue #229)
+
+- 2026-12-31. Si de cuatro se iban tres al llegar la última pelea, quien se quedaba la perdía siempre (0 de 30), con una Reina de 8.871 de vida en lugar de 1.839. Contaba casi entero (`justGone`, 0,85) a quien había trabajado ese día, y toda la noche.
+- **Ahora los olvida poco a poco** (`forgets`, 8 s) y solo cuenta los bancales que cada uno puede atender (`tends`, 2 en la normal y 1,3 en la alta). Quien se queda solo gana 40 de 60 en la normal y 43 de 97 en la alta.
+- **Olvidar más deprisa no era lo que faltaba:** con 4 o 2 s en lugar de 8, en la alta, 10 y 11 de 50, frente a 9. Lo que mandaba era `leftBeds`: sin él, 35 de 50.
+- **Se descartó bajar `leftBeds` en la alta** (0,1): daba lo mismo a quien se queda solo (44 de 97), pero también ablandaba al jefe cuando falta uno, y `seEsconde` con tres empataba con `adaptativa` (67 y 65).
+- **Irse justo antes de cada jefe y volver después no compensa** (`esquivaJefe`, viajes ganados de 60 en la alta, volviendo a los 10, 20 y 40 s): con dos, 44, 28 y 31, frente a 41 de quien no se va; con tres, 26, 27 y 17 frente a 30; con cuatro, 35, 25 y 15 frente a 48. Los 44 no se distinguen del azar.

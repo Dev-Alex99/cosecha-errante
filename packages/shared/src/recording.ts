@@ -5,6 +5,7 @@ import { Phase } from './entities.ts';
 import { GameHost } from './host.ts';
 import { encodeSnapshot } from './encode.ts';
 import { decodeSnapshot, type Snapshot } from './snapshot.ts';
+import type { Journey } from './saved.ts';
 import type { Village } from './village.ts';
 import { World } from './world.ts';
 
@@ -19,6 +20,8 @@ export interface Recording {
   seed: number;
   /** What the group had already rebuilt, if it had anything. */
   village?: Village;
+  /** The one that waited at the village, if it did not start from the beginning. */
+  journey?: Journey;
   /** Tick the game started at. It is not 0 after a restart. */
   tick: number;
   snapshotEvery: number;
@@ -78,7 +81,7 @@ export class RecordedWorld extends World {
   private complete = true;
   private readonly held = new Map<number, Held>();
   /** Too long for a call, and known before the first one. */
-  private inherited: Village | undefined;
+  private readonly inherited: Pick<Recording, 'village' | 'journey'> = {};
 
   constructor(seed: number, tick: number, snapshotEvery: number) {
     super(seed);
@@ -90,8 +93,7 @@ export class RecordedWorld extends World {
   get recording(): Recording {
     const { seed, firstTick, snapshotEvery, complete, inherited } = this;
     const calls = new Uint8Array(this.bytes.buffer, 0, this.used).slice();
-    const recording = { format: RECORDING_FORMAT, seed, tick: firstTick, snapshotEvery, complete, calls };
-    return inherited ? { ...recording, village: inherited } : recording;
+    return { format: RECORDING_FORMAT, seed, tick: firstTick, snapshotEvery, complete, calls, ...inherited };
   }
 
   // Each call is written before it runs, so that the one that throws is in the recording too.
@@ -117,8 +119,13 @@ export class RecordedWorld extends World {
   }
 
   override setVillage(village: Village): void {
-    if (this.phase === Phase.Lobby) this.inherited = village;
+    if (this.phase === Phase.Lobby) this.inherited.village = village;
     super.setVillage(village);
+  }
+
+  override setJourney(journey: Journey): void {
+    if (this.phase === Phase.Lobby) this.inherited.journey = journey;
+    super.setJourney(journey);
   }
 
   override setReady(id: number, ready: boolean): void {
@@ -221,12 +228,13 @@ export class Replay {
   private at = 0;
   private readonly held = new Map<number, Held>();
 
-  constructor({ format, seed, village, tick, snapshotEvery, calls }: Recording) {
+  constructor({ format, seed, village, journey, tick, snapshotEvery, calls }: Recording) {
     if (format !== RECORDING_FORMAT)
       throw new Error(`the recording has format ${format}, and this version reads format ${RECORDING_FORMAT}`);
     this.world = new World(seed);
     this.world.tick = tick;
     if (village) this.world.setVillage(village);
+    if (journey) this.world.setJourney(journey);
     this.snapshotEvery = snapshotEvery;
     this.bytes = new DataView(calls.buffer, calls.byteOffset, calls.byteLength);
   }

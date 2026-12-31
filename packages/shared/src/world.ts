@@ -41,8 +41,9 @@ import {
   type Projectile,
 } from './entities.ts';
 import { isStop } from './journey.ts';
-import { clampToArena, createMover, launchFlight, type PlayerInput } from './movement.ts';
+import { clampToArena, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
+import { resume, type Journey } from './saved.ts';
 import { computeShell, type ShellStats } from './shell.ts';
 import { computeStats, type PlayerStats } from './stats.ts';
 import { stepAssaults } from './systems/assaults.ts';
@@ -51,7 +52,7 @@ import { biomeOn } from './systems/biomes.ts';
 import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { stepPickups } from './systems/pickups.ts';
-import { act, stepPlayers, vulnerable } from './systems/players.ts';
+import { act, createPlayer, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { offerUpgrade } from './systems/sap.ts';
@@ -133,7 +134,7 @@ export class World {
   /** Solo cosméticos: el cliente los usa para sonido y partículas. */
   events: GameEvent[] = [];
 
-  /** Of the players who left this game. Whoever enters next takes one, so leaving never heals nor revives. */
+  /** Of the players who are not in this game any more. Whoever enters next takes one, so leaving never heals nor revives. */
   private readonly bodies: Player[] = [];
   private readonly wave: Wave = createWave();
   private nextId = 1;
@@ -149,10 +150,14 @@ export class World {
   // --------------------------------------------- what changes a game from outside
 
   addPlayer(id: number): Player {
-    const left = this.bodies.pop();
+    // Their own, if they had one.
+    const [left] = this.bodies.splice(
+      this.bodies.findIndex((body) => body.id === id),
+      1,
+    );
     const p: Player = left
       ? { ...left, id, kills: 0, moving: false, absent: false, vote: null, ready: false }
-      : this.createPlayer(id);
+      : createPlayer(id);
     // They may have left at the village, and the beast has gone on since.
     if (this.leg !== Leg.Village) clampToArena(p.mover, PLAYER.radius);
     this.changeTeam(() => this.players.set(id, p));
@@ -161,35 +166,9 @@ export class World {
     return p;
   }
 
-  private createPlayer(id: number): Player {
-    const angle = (id / 4) * Math.PI * 2 + Math.PI / 4;
-    return {
-      id,
-      mover: createMover(Math.cos(angle) * 44, Math.sin(angle) * 44),
-      aim: 0,
-      crop: 0,
-      hp: PLAYER.hp,
-      invuln: 0,
-      interactCd: 0,
-      downed: false,
-      downT: 0,
-      revive: 0,
-      moving: false,
-      deed: Deed.None,
-      deedCrop: 0,
-      deedAt: 0,
-      absent: false,
-      kills: 0,
-      upgrades: [],
-      offer: [],
-      vote: null,
-      ready: false,
-    };
-  }
-
   removePlayer(id: number): void {
     const p = this.players.get(id);
-    if (p && this.phase === Phase.Playing) this.bodies.push(p);
+    if (p && (this.phase === Phase.Playing || this.isResumed)) this.bodies.push(p);
     this.changeTeam(() => this.players.delete(id));
   }
 
@@ -215,9 +194,9 @@ export class World {
     changeTeam(this, this.wave, change);
   }
 
-  /** Before the game starts or once it has ended, for the next one. */
+  /** Before the game starts or once it has ended, for the next one. A journey that goes on has its own. */
   setDifficulty(difficulty: Difficulty): void {
-    if (this.phase !== Phase.Playing) this.difficulty = difficulty;
+    if (this.phase !== Phase.Playing && !this.isResumed) this.difficulty = difficulty;
   }
 
   /** Before the game starts. Nobody asks for it yet: it is for the bots, the tests and whoever starts another one. */
@@ -230,9 +209,29 @@ export class World {
     if (this.phase === Phase.Lobby) this.village = village;
   }
 
+  /** One that waited at the village goes on from there. Before the game starts, and before anybody comes in. */
+  setJourney(journey: Journey): void {
+    if (this.phase !== Phase.Lobby) return;
+    resume(this, journey);
+    for (const { id, hp, upgrades, offer } of journey.players)
+      this.bodies.push({ ...createPlayer(id), hp, downed: hp === 0, upgrades, offer: [...offer] });
+  }
+
+  /** It has not started, and it is not at its beginning: it goes on from the village. */
+  get isResumed(): boolean {
+    return this.phase === Phase.Lobby && this.leg === Leg.Village;
+  }
+
+  /** Who has something in this journey, also those who are not there now. */
+  get travellers(): readonly Player[] {
+    return [...this.players.values(), ...this.bodies];
+  }
+
   start(): void {
     if (this.phase !== Phase.Lobby) return;
+    const goesOn = this.isResumed;
     this.phase = Phase.Playing;
+    if (goesOn) return;
     this.biome = biomeOn(this.route, this.seed, this.stretch);
     layNests(this, this.wave);
   }

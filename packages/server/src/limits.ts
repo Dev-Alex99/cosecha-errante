@@ -14,8 +14,14 @@ export const MESSAGES: Limit = { burst: 300, perSecond: 60 };
 /** Seats taken per address, by entering or coming back. Each one is written in the log and told to the whole room. */
 export const ENTRIES: Limit = { burst: 60, perSecond: 1 };
 
-/** Wrong room codes per address. With 50 rooms open, finding one by chance takes a day and a half. */
+/**
+ * Wrong codes per address, of rooms and of villages. With 50 rooms open, finding one by chance takes a day and a half; with
+ * 20 000 villages, ten years.
+ */
 export const WRONG_CODES: Limit = { burst: 10, perSecond: 10 / 60 };
+
+/** Villages that are kept for the first time, per address. Each one takes a whole last night of playing. */
+export const NEW_VILLAGES: Limit = { burst: 20, perSecond: 1 / 3600 };
 
 /** Below this many keys it is not worth looking for the ones to forget. */
 const FEW_KEYS = 1000;

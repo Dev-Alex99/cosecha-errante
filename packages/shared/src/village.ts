@@ -79,7 +79,7 @@ export const withRelic = (village: Village, biome: BiomeId): Village => ({
   relics: [...village.relics, biome].slice(0, RELICS_MOST),
 });
 
-const isRecord = (raw: unknown): raw is Record<string, unknown> =>
+export const isRecord = (raw: unknown): raw is Record<string, unknown> =>
   typeof raw === 'object' && raw !== null && !Array.isArray(raw);
 const isCount = (n: unknown): n is number => Number.isInteger(n) && Number(n) >= 0;
 
@@ -113,4 +113,34 @@ export function isVillage(raw: unknown): raw is Village {
     // Only as it is written: `""` and `"0.0"` are numbers too.
     Object.entries(works).every(([id, one]) => String(Number(id)) === id && isWorks(Number(id), one))
   );
+}
+
+/**
+ * What another version of the game left. An id never changes, but what a level asks for may, and how many there are: nobody
+ * loses a level for it, and what was handed over of what is not asked for any more is gone. Null if it is not a village, or
+ * if it has something that this version does not know.
+ */
+export function mendVillage(raw: unknown): Village | null {
+  if (!isRecord(raw) || raw.v !== 1 || !Array.isArray(raw.relics) || !raw.relics.every(isBiome)) return null;
+  if (!isRecord(raw.works)) return null;
+  const works: Partial<Record<BuildingId, Works>> = {};
+  for (const [key, one] of Object.entries(raw.works)) {
+    const id = Number(key);
+    if (!isBuilding(id) || String(id) !== key || !isRecord(one)) return null;
+    const { level, given, relic } = one;
+    if (!isCount(level) || !Array.isArray(given) || !given.every(isCount) || typeof relic !== 'boolean') return null;
+    works[id] = mendWorks(BUILDINGS[id].levels, level, given, relic);
+  }
+  return { v: 1, relics: raw.relics.slice(0, RELICS_MOST), works };
+}
+
+function mendWorks(levels: BuildingDef['levels'], level: number, given: readonly number[], relic: boolean): Works {
+  const next = levels[level];
+  if (!next) return { ...UNTOUCHED, level: levels.length };
+  const works = {
+    level,
+    given: given.flatMap((units, crop) => (isCrop(crop) ? Math.min(units, next.needs[crop] ?? 0) : [])),
+    relic,
+  };
+  return hasAll(works, next) ? { ...UNTOUCHED, level: level + 1 } : works;
 }

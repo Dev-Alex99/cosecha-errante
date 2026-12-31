@@ -8,7 +8,7 @@ import { withRelic } from '../village.ts';
 import type { World } from '../world.ts';
 
 /** All the passes go down to the same valley, and it is a forest. */
-const VALLEY: BiomeId = Biome.Forest;
+export const VALLEY: BiomeId = Biome.Forest;
 
 /** Where the beast goes from where it is. Null in the last stretch. */
 export const biomeAhead = (w: World): BiomeId | null => {

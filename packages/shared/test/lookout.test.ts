@@ -150,7 +150,7 @@ describe('where to go from the village', () => {
     says(host, 0, NEXT);
     says(host, 1, OTHER);
     host.leave(1);
-    expect(host.join()).toBe(1);
+    expect(host.join(1)).toBe(1);
     expect(told(host)).toMatchObject({ roads: [NEXT, OTHER], ahead: NEXT, players: [{ road: NEXT }, { road: null }] });
   });
 
@@ -190,7 +190,7 @@ describe('what was chosen', () => {
     const saved = JSON.parse(JSON.stringify(savedOf(host.world))) as { journey: { turn?: unknown } };
     const resume = (): GameHost => {
       const next = new GameHost(1, () => 99, readSaved(saved)!);
-      next.join();
+      next.join(0);
       return next;
     };
     expect(told(resume()).lands).toEqual([Forest, OTHER, NEXT]);
@@ -202,7 +202,7 @@ describe('what was chosen', () => {
 
   it('is said again in the lobby, if the journey waits at the first village', () => {
     const host = new GameHost(1, () => 99, savedOf(arrive().world));
-    host.join();
+    host.join(0);
     expect(host.world.phase).toBe(Phase.Lobby);
     says(host, 0, OTHER);
     expect(told(host).ahead).toBe(OTHER);
@@ -210,7 +210,7 @@ describe('what was chosen', () => {
 
   it('is in the recording of the game', () => {
     const host = new RecordedHost(1, () => 99, savedOf(arrive().world));
-    for (let i = 0; i < 2; i++) host.join();
+    for (let i = 0; i < 2; i++) host.join(i);
     host.command(0, { t: 'start' });
     says(host, 0, NEXT);
     says(host, 1, OTHER);

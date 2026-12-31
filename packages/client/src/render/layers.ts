@@ -27,6 +27,8 @@ export class Layers {
   /** What comes out of the ground and is no higher than a foot: under the rings, so that no blow lands without its warning. */
   readonly roots = new Container();
   readonly low = new Crowd(this.roots);
+  /** What a plant does to the ground before it wakes up. Under the rings, whenever its code arrives. */
+  readonly cracks = new Container();
   /** Rings: where a blow will land, who is who and which plot is at hand. */
   readonly marks = new Container();
   /** Whoever is in `crowd`, in its order. Their tint is set again in each frame, and `Lights` shades it. */
@@ -41,7 +43,7 @@ export class Layers {
 
   constructor() {
     this.world.addChild(this.land, this.soil, this.shadows, this.veil, this.dark);
-    this.world.addChild(this.halos, this.emit, this.roots, this.marks, this.bodies);
+    this.world.addChild(this.halos, this.emit, this.roots, this.cracks, this.marks, this.bodies);
     this.world.addChild(this.shots, this.fx, this.air, this.signs);
   }
 }

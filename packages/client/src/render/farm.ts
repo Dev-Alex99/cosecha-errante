@@ -73,8 +73,6 @@ export class Farm {
 
   surround(waking: Waking): void {
     this.waking = waking;
-    // Over what it has just put in the ground.
-    this.scene.layers.marks.addChild(this.marker);
   }
 
   /** Somebody sees the beds from that one on open, one after another. */

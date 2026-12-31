@@ -13,10 +13,12 @@ import type { Scene } from '../src/render/layers.ts';
 import { clips, empty, restless, run, watch, type Around } from './waking-scene.ts';
 
 describe('la escena de cada planta', () => {
-  it('no tapa el aro del bancal que está a mano, aunque llegue después', () => {
-    const on = watch();
-    const marker = on.farm['marker'];
-    expect(on.layers.marks.children.at(-1)).toBe(marker);
+  it('no tapa ningún aro, aunque llegue después', () => {
+    const { layers, farm } = watch();
+    expect(layers.marks.children).toEqual([farm['marker']]);
+    const over = layers.world.children;
+    expect(layers.cracks.children).not.toEqual([]);
+    expect(over.indexOf(layers.cracks)).toBeLessThan(over.indexOf(layers.marks));
   });
 
   it('con dos que despiertan a la vez, la que manda no cambia', () => {

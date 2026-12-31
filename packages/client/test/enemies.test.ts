@@ -461,9 +461,9 @@ it('quien acaba de llegar no avisa de ningún golpe', () => {
 });
 
 it('la noche tapa el suelo y las sombras, y nada de lo que hay que ver', () => {
-  const { world, land, soil, shadows, veil, dark, halos, emit, roots, marks, bodies, shots, fx, air, signs } =
+  const { world, land, soil, shadows, veil, dark, halos, emit, roots, cracks, marks, bodies, shots, fx, air, signs } =
     scene.layers;
-  const order = [land, soil, shadows, veil, dark, halos, emit, roots, marks, bodies, shots, fx, air, signs];
+  const order = [land, soil, shadows, veil, dark, halos, emit, roots, cracks, marks, bodies, shots, fx, air, signs];
   expect(world.children.map((layer) => order.indexOf(layer))).toEqual(order.map((_, i) => i));
 });
 

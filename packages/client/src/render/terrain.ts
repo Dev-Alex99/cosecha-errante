@@ -2,7 +2,7 @@ import { GlProgram, Mesh, Shader, UniformGroup, type MeshGeometry, type Renderer
 import type { BiomeId } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W, TRAILS } from '../art/land.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
-import { compiles, square } from './program.ts';
+import { compileApart, square } from './program.ts';
 import { PROGRAMS, VERTEX, type Surface } from './surfaces.ts';
 
 /** What the graphics card has of a biome: its pictures, as `Country` says. */
@@ -28,11 +28,11 @@ export class Terrain {
   private readonly screen = new Float32Array(4);
 
   /** Null if this card or its driver do not accept them all. */
-  static make(renderer: Renderer, clouds: TextureSource): Terrain | null {
+  static async make(renderer: Renderer, clouds: TextureSource): Promise<Terrain | null> {
     const programs = Object.entries(PROGRAMS).map(([name, write]) =>
       GlProgram.from({ vertex: VERTEX, fragment: write(BIOME_CARDS), name }),
     );
-    return programs.every((program) => compiles(renderer, program)) ? new Terrain(programs, clouds) : null;
+    return (await compileApart(renderer, programs)) ? new Terrain(programs, clouds) : null;
   }
 
   private constructor(programs: readonly GlProgram[], clouds: TextureSource) {

@@ -315,8 +315,8 @@ export function openSession(menu: Menu) {
       hud.title = new Title($('#title'));
       cards.adorn((i) => new Bloom(i));
     },
-    lands(part) {
-      view.addLands(part);
+    async lands(part) {
+      await view.addLands(part);
       view.countries!.onGone = menu.onGone;
     },
     waking: (part) => view.addWaking(part),

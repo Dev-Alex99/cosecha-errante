@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS } from '../../packages/shared/src/scenarios.ts';
 import { openBrowser, type OpenBrowser } from '../ver/browser.ts';
+import { Live } from '../ver/live.ts';
 import { BIOMES, type Options } from '../ver/options.ts';
 import { buildClient } from '../ver/run.ts';
 import { ScenarioServer } from '../ver/server.ts';
@@ -118,6 +119,37 @@ const stops = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<number>
     return page.evaluate(() => window.__meter.blocked());
   });
 
+/**
+ * As `stops`, when what draws the biomes arrives in the middle of a game, until the first one is seen. With the real
+ * clock, so the frames count too, and in a browser that has drawn none: the card keeps what it has already prepared.
+ */
+async function joins(): Promise<number> {
+  const opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'nuevo'));
+  const live = new Live(opened.browser, join(WORK, 'cliente'));
+  try {
+    let give: (() => void) | null = null;
+    live.meet((path, _, pass) => {
+      if (give || !/\/assets\/lands-/.test(path)) pass();
+      else give = pass;
+    });
+    await live.open(async (page) => {
+      await page.evaluateOnNewDocument(installMeter);
+    }, true);
+    await live.play(0);
+    const { page } = live;
+    await page.waitForFunction(() => window.__ce!.game!.latest!.tick > 30);
+    if (!give) throw new Error('nadie ha pedido lo que dibuja los biomas');
+    await page.evaluate(() => window.__meter.watch());
+    (give as () => void)();
+    await page.waitForFunction(() => window.__ce!.view.countries?.get(0));
+    await sleep(500);
+    return await page.evaluate(() => window.__meter.blocked());
+  } finally {
+    await live.close();
+    await opened.close();
+  }
+}
+
 /** What it costs to draw each biome with the load of `estres`, and to go from each one to the next. */
 export async function measureBiomes(): Promise<{ renderer: string; stages: Stage[] }> {
   rmSync(WORK, { recursive: true, force: true });
@@ -127,8 +159,8 @@ export async function measureBiomes(): Promise<{ renderer: string; stages: Stage
     renderer = '';
   try {
     await buildClient(join(WORK, 'cliente'), { maps: false });
+    const stages: Stage[] = [{ name: 'llegan', verdicts: judge({ arrival: { value: await joins() } }, false) }];
     opened = await openBrowser({ browser: 'chrome', size: { width: 1920, height: 1080 } }, join(WORK, 'perfil'));
-    const stages: Stage[] = [];
     for (const [name, biome] of all)
       stages.push(
         await visit(opened, biome, async ({ session, url, page, cdp }) => {

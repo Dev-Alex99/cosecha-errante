@@ -11,13 +11,12 @@ import {
   STRETCHES,
   TICK_RATE,
   UPGRADES,
-  isStop,
   untilNightfall,
   type RosterEntry,
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, isQuiet, offerText, sapText, storeText } from './alerts.ts';
 import { Feeding, feedingText } from './feeding.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { RAMPS } from './art/palette.ts';
@@ -93,12 +92,6 @@ export function* growLimbs() {
   return { life, food, trip, stretches, mine, beads, content, fast };
 }
 type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> ? All : never;
-
-/**
- * Whether there is time for the map: whoever comes in, or back, in the middle of a fight has a boss to see. In the pause
- * it is always there.
- */
-const isQuiet = (s: Pick<Snapshot, 'night' | 'leg'>): boolean => isStop(s) || (s.leg === Leg.Road && !s.night);
 
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {

@@ -211,3 +211,9 @@ export function newsOf({ type, a }: GameEvent, night: boolean, offered: boolean)
   if (type === Ev.Kill && a === EnemyKind.Nest && !night) return ['¡Nido abierto! Estos ya no vendrán de noche', 2];
   return null;
 }
+
+/**
+ * Whether there is time for the map: whoever comes in, or back, in the middle of a fight has a boss to see. In the pause
+ * it is always there.
+ */
+export const isQuiet = (s: Pick<Snapshot, 'night' | 'leg'>): boolean => isStop(s) || (s.leg === Leg.Road && !s.night);

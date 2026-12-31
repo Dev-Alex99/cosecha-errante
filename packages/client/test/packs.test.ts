@@ -292,7 +292,8 @@ describe('quien todavía no tiene su dibujo', () => {
         return (scene.layers.bodies.children.find(({ visible }) => visible) as Sprite).texture;
       };
       const ticks = ENEMIES[kind].states[state].ticks!;
-      expect([seen('walk', 5), seen(state, 0), seen(state, ticks - 1), seen(state, ticks)]).toEqual([
+      const calm = entity === 'molten' ? 'flow' : 'walk';
+      expect([seen(calm, 5), seen(state, 0), seen(state, ticks - 1), seen(state, ticks)]).toEqual([
         picture(entity, 'body'),
         picture(entity, 'crouch'),
         picture(entity, 'crouch'),

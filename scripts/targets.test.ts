@@ -12,8 +12,8 @@ describe('the targets of the journey', () => {
   const four = (won: number): number[] => [won, won, won, won];
   const good = {
     normal: { adaptativa: four(97), medio: [33, 55, 55, 55], aLoMismo: four(30) },
-    hard: { adaptativa: four(60), madura: four(40) },
-    biome: { adaptativa: four(60), medio: four(30), todosFuera: four(50), faltaUno: four(50) },
+    hard: { adaptativa: four(60), madura: four(40), faltaUno: four(50) },
+    biome: { adaptativa: four(60), medio: four(30) },
   };
   type Wins = Partial<Record<StrategyName, number[]>>;
   /** Teams of which that many out of a hundred pass the first stretch. */
@@ -25,13 +25,13 @@ describe('the targets of the journey', () => {
         stretches: [{ biome: Biome.Forest, passed: i < first } as RunResult['stretches'][number]],
       })),
     }));
-  const problems = ({ normal, hard, forest }: { normal?: Wins; hard?: Wins; forest?: Wins } = {}): string[] => {
+  const problems = ({ normal, hard }: { normal?: Wins; hard?: Wins } = {}): string[] => {
     const journeys = new Map([
       [Difficulty.Normal, passing({ ...good.normal, ...normal })],
       [Difficulty.Hard, passing({ ...good.hard, ...hard })],
     ]);
     const biomes: ByBiome = new Map([
-      [Biome.Forest, passing({ ...good.biome, ...forest })],
+      [Biome.Forest, passing(good.biome)],
       [Biome.Volcano, passing(good.biome)],
       [Biome.Ice, passing(good.biome)],
     ]);
@@ -52,12 +52,12 @@ describe('the targets of the journey', () => {
     ]);
   });
 
-  it('do not let a fixed rule win more, nor to leave the game in any biome', () => {
+  it('do not let a fixed rule win more, nor to leave the game', () => {
     expect(problems({ hard: { madura: [98, 40, 40, 40] } })).toEqual([
       'alta: madura gana 38 puntos más que adaptativa con 1 jugador',
     ]);
-    expect(problems({ forest: { faltaUno: [50, 98, 50, 50] } })).toEqual([
-      'Bosque, faltaUno: irse de la partida gana 38 puntos más que quedarse, con 2 jugadores',
+    expect(problems({ hard: { faltaUno: [50, 98, 50, 50] } })).toEqual([
+      'alta: faltaUno, irse de la partida gana 38 puntos más que quedarse, con 2 jugadores',
     ]);
   });
 

@@ -302,6 +302,15 @@ describe('escenarios', () => {
     expect(decodeSnapshot(encodeSnapshot(w)).enemies.size).toBe(MAX_ENEMIES);
   });
 
+  it('reina-48 llena el tope con la Reina entre todos, y el equipo entero a su alrededor', () => {
+    const w = buildWorld(SCENARIOS['reina-48']);
+    expect(w.enemies).toHaveLength(MAX_ENEMIES);
+    const queen = w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen)!;
+    expect([w.leg, w.night, w.players.size]).toEqual([Leg.LastNight, true, 4]);
+    for (const { mover } of w.players.values())
+      expect(Math.hypot(mover.x - queen.x, mover.y - queen.y)).toBeLessThan(120);
+  });
+
   it('pelea-48 junta al equipo entero, todos los enemigos y todo maduro', () => {
     const w = buildWorld(SCENARIOS['pelea-48']);
     expect(w).toMatchObject({ phase: Phase.Playing, night: true });

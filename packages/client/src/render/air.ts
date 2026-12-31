@@ -79,8 +79,9 @@ export class Air {
     const { assets, lights, time } = this.scene,
       { dark } = lights;
     const { layers, timeline } = assets.clip(flake.clip);
-    const frames = layers.body ?? layers.glow!,
+    const frames = layers.body ?? layers.glow,
       ticks = Math.floor(time * TICK_RATE);
+    if (!frames) return;
     // The one of the other side of the border does not go past it.
     const { border, crosses } = crossing,
       isBehind = swarm.biome === crossing.behind;
@@ -99,7 +100,8 @@ export class Air {
       const clears = dark > 0 && i % 7 !== 0 && !light;
       const pace = 0.8 + phase * 0.4,
         swing = Math.sin((t * beat + phase) * Math.PI * 2) * sway;
-      const frame = frames[timeline.loop ? frameAt(timeline, ticks + i * 7) : Math.floor(phase * frames.length)]!;
+      const frame = frames[timeline.loop ? frameAt(timeline, ticks + i * 7) : Math.floor(phase * frames.length)];
+      if (!frame) continue;
       const offX = (homes[i * 2] + t * vx * pace + swing - left * near) % SKY.width,
         offY = (homes[i * 2 + 1] + t * vy * pace + swing * 0.35 - top * near) % SKY.height;
       for (let x = left + offX + (offX < 0 ? SKY.width : 0); x < left + w; x += SKY.width) {

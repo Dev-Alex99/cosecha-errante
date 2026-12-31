@@ -184,10 +184,11 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Del menú a la partida sin corte | `render/arrival.ts`, lo que se ve al abrir la página o al estar de golpe en otra tierra; `render/descent.ts`, la cámara que baja al zarpar: mientras `view.travels`, no se le dice nada a quien juega. `pnpm ver` empieza a mirar cuando ya han acabado |
 | La pantalla del final | El árbol, `growth/ending.ts`; la ventana, `growth/end.ts`; lo que dice, `telling.ts`. Llega con la parte `end`: sin ella, la ventana dice el resultado y deja seguir |
 | Raíces, hojas, flores y letras de la interfaz | `growth/`; qué pieza usar y cómo, en [docs/ARTE.md](docs/ARTE.md#la-interfaz) |
+| Lo que la bestia enseña: qué dice, cuándo y desde cuándo se sabe | `guide/lessons.ts`, con su nombre en `guide/names.ts`. Solo lo que nadie descubriría sin ayuda, en ocho palabras |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
-- **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts` y en `PARTS`, de `scripts/live/screen.ts`.
+- **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts`, en `OTHERS`, de `guide/label.ts`, y en `PARTS`, de `scripts/live/screen.ts`.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
 
@@ -198,6 +199,7 @@ El menú solo espera a lo que necesita para verse. Lo demás llega por partes, p
 - **`play`,** todo lo que solo hace falta jugando (`session.ts`, interfaz, red, `Cast`): viaja en cuanto han llegado los dibujos del menú, y sin ella no se juega. Si alguien pulsa antes de que llegue, `start` (`main.ts`) lo dice y entra solo. Al pulsar, si el servidor ya no tiene esta versión, la página se recarga y sigue con lo pedido (`renewal.ts`). Algo nuevo de la partida va aquí, no en `main.ts` ni en `view.ts`.
 - **`solo`,** la simulación, para quien juega sin servidor.
 - **`outlines`,** las siluetas, y luego **`cards`,** las cartas para elegir, con sus estilos, y **`choices`,** lo que dicen y lo construido.
+- **`guide`,** lo que la bestia enseña a quien empieza. Solo se pide si a ese navegador le falta algo por aprender (`learnt.ts`).
 - **El resto** (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso, lo que solo tienen los jefes) llega después, y nadie lo espera.
 
 - **Va en una parte** lo que no sale en los primeros segundos y pesa más de 1 kB: un jefe, el pueblo, el final, una escena. También su ficha de `entities/`, si lo que la consulta sabe seguir sin ella.
@@ -234,6 +236,8 @@ La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 
 `etapa` y `etapa-4` enseñan cómo se cruza un paso a la etapa siguiente; `llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la primera etapa; `reina-anida`, `reina-se-rehace` (nadie la ataca), `reina-cortada` (alguien lo hace), `reina-se-rompe`, `reina-embiste` y `reina-choca`, sus otras dos fases; `aurora-falsa`, `ultima-reina`, `ultima-reina-embiste`, `ultima-reina-furiosa` y `ultima-reina-cae`, el final del viaje, casi todos también con `-4`; `final-4` y `final-solo`, la pantalla del final, ganada y perdida; los `rescoldo…`, al jefe del volcán, y los `hambre…`, al de las tierras heladas.
+
+`--guia toda`, o una lista como `--guia feed,plant`, juega como quien aún no ha aprendido eso. Sin ella, la bestia no enseña nada.
 
 Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` (las del paso y la última noche, a `scenarios-pass.ts`; las del Rescoldo, a `scenarios-ember.ts`; las del Hambre Blanca, a `scenarios-hunger.ts`, y las de la pantalla del final, a `scenarios-end.ts`) con su prueba.
 

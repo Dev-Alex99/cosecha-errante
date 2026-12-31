@@ -129,6 +129,18 @@ Guarda el paso del volcán: un gigante de escoria con un fuego dentro que nunca 
 - **Quedarse a su lado no lo para:** tras golpear el suelo, el siguiente golpe es para el corazón. A los 45 s se aviva, y sus mordiscos crecen, despacio al principio y muy deprisa después. Nadie alarga la pelea sin fin, y quien lo ignora pierde.
 - **Se ve en qué fase está:** ceniza clara con la costra, roca oscura con las grietas encendidas después, y un corazón de brasa en el pecho al final.
 
+### El Hambre Blanca
+Guarda el paso de las tierras heladas: un ciervo enorme, todo hueso y crin de nieve, que lleva dentro el hambre de todos los inviernos. No rompe la granja: **la guarda bajo el hielo**, y lo que hiela no se puede usar hasta que alguien lo suelta.
+
+- **La escarcha.** Aspira, y durante dos segundos el suelo del bancal con más que perder se pone blanco con un borde rojo. Luego se hiela entero: **lo que hay dentro ni crece ni despierta** y sigue donde iba, pero nadie puede plantarlo, regarlo ni cosecharlo. Hay que elegir: cosecharlo antes, o dejarlo ahí como en una despensa.
+- **Se le corta el aliento** con un chile o una calabaza mientras aspira, y se queda un momento sin defensa. El maíz y las piedras no bastan.
+- **El hielo se suelta con agua,** de una en una, o con una llamarada, que suelta todo lo que alcanza.
+- **La ventisca.** Se deshace en nieve, y así nada le hace daño: solo la encuentran **el fuego, un farol encendido y las plantas despiertas**. Va por turnos a por alguien y a por el corazón, y antes de cada golpe asoman los ojos y las astas durante más de un segundo. Esperarla junto a un farol la descubre, pero ese farol se apaga hasta que un chile lo enciende o ella cae.
+- **El hambre.** Solo queda eso de ella. Aspira el almacén y pone bajo el hielo **la mitad de lo que se puede usar, sin tocar nunca las tres últimas unidades**. Lo helado ocupa sitio. Se suelta dando de comer a la bestia, dos por cada cosa que come, y una más cada siete segundos sin hacer nada. Lo que siga helado cuando vuelve a aspirar se lo come, y con eso se cura.
+- **Ningún golpe se lleva más que una parte de su vida.** Son nueve, tres por fase. Al perder cada una se le cae de dentro algo de lo que comió en otros inviernos: nadie se queda sin nada que disparar ni que dar.
+- **Irse o esconderse no la para.** Con todos lejos va al corazón; con alguien pegado a ella, tras cada golpe al suelo muerde. A los 45 s se enfurece, igual que el Rescoldo.
+- **Cuando cae, todo su hielo se va con ella:** los bancales, el almacén y los faroles.
+
 ## Los biomas: cada etapa, otra apuesta
 Todos los días se jugaban igual. Cada etapa del viaje tiene su bioma, que cambia **una** regla: cuándo compensa cosechar.
 
@@ -213,7 +225,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 ## Versión 1.0
 - 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-etapa-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
 - **Bifurcaciones:** en cada paso el equipo vota por cuál de dos biomas seguir.
-- **Cada última noche** traerá al jefe de su bioma. Hoy hay dos, la Reina del nido en el bosque y el Rescoldo en el volcán.
+- **Cada última noche** traerá al jefe de su bioma. Ya están los tres: la Reina del nido en el bosque, el Rescoldo en el volcán y el Hambre Blanca en las tierras heladas.
 - **Mutaciones:** más mejoras entre las que ofrece la savia.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.

@@ -1,9 +1,9 @@
 import { DT } from './config.ts';
 import { ENEMIES, type BossKind, type BuildingId, type EnemyKind } from './content/index.ts';
-import { DEEDS, type Culprit, type DayTale, type DeedName, type Deeds, type Tale } from './tale.ts';
+import type { Culprit, DayTale, DeedName, Deeds, Tale } from './tale.ts';
 import type { World } from './world.ts';
 
-const nothing = (): Deeds => Object.fromEntries(DEEDS.map((name) => [name, 0])) as Deeds;
+const nothing = (): Deeds => ({ raised: 0, saved: 0, fed: 0, given: 0, shot: 0, watered: 0, harvested: 0, planted: 0 });
 
 /** Those of a family bite as one: which tick it was says nothing. A boss is somebody. */
 const culpritOf = (kind: EnemyKind): Culprit => {

@@ -46,9 +46,8 @@ export interface RunState {
   /** What there is to tell of the journey. Null until it ends. */
   tale: Tale | null;
   /**
-   * What each one has taken, and what they can take now. The kills are null until the game ends: nobody sees them
-   * before, and they change all the time. What whoever is absent asked for does not count until they are back: nor that they
-   * were `ready` for the beast to go on.
+   * What each one has taken, and what they can take now. What whoever is absent asked for does not count until they are
+   * back: nor that they were `ready` for the beast to go on.
    */
   players: {
     id: number;
@@ -57,7 +56,6 @@ export interface RunState {
     vote: BoonId | null;
     road: BiomeId | null;
     ready: boolean;
-    kills: number | null;
   }[];
 }
 
@@ -82,14 +80,13 @@ export function runState(w: World, leader: number): RunState {
     resumes: w.isResumed(),
     village: w.village,
     tale: ended ? w.tale() : null,
-    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, road, ready, absent, kills }) => ({
+    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, road, ready, absent }) => ({
       id,
       upgrades,
       offer,
       vote: absent ? null : vote,
       road: absent ? null : road,
       ready: ready && !absent,
-      kills: ended ? kills : null,
     })),
   };
 }

@@ -3,7 +3,6 @@ import {
   BEAST,
   Btn,
   Building,
-  DEEDS,
   Difficulty,
   EnemyKind,
   GameHost,
@@ -33,7 +32,7 @@ const allOf = ({ days }: Tale, what: 'harvested' | 'saved' | 'awakened' | 'shot'
   sum(days.map((day) => day[what]));
 const lifeOf = ({ days }: Tale, ...by: Culprit[]): number =>
   sum(days.flatMap(({ harm }) => harm.filter((one) => by.length === 0 || by.includes(one.by)).map(({ life }) => life)));
-const nothing = Object.fromEntries(DEEDS.map((deed) => [deed, 0])) as Deeds;
+const nothing: Deeds = { raised: 0, saved: 0, fed: 0, given: 0, shot: 0, watered: 0, harvested: 0, planted: 0 };
 const deeds = (some: Partial<Deeds>): Deeds => ({ ...nothing, ...some });
 
 /** Runs until it ends, and gives what is told. */
@@ -80,6 +79,8 @@ describe('what is told of a journey is what the bots measure from outside', () =
     // Nobody left, so what each one did adds up to what all of them did.
     for (const deed of ['shot', 'fed', 'given', 'harvested', 'saved'] as const)
       expect(sum(tale.players.map((one) => one.deeds[deed]))).toBe(allOf(tale, deed));
+    // Nothing grows that nobody planted.
+    expect(sum(tale.players.map((one) => one.deeds.planted))).toBeGreaterThanOrEqual(allOf(tale, 'harvested'));
     // One page for each day, in order, and the last one is that of the end.
     expect(tale.days.map(({ day }) => day)).toEqual(Array.from({ length: run.day }, (_, i) => i + 1));
   });
@@ -143,6 +144,8 @@ describe('what took most life from the beast', () => {
       hunger = { by: 'hunger', night: false } as const;
     const days = [day(1, { ...bite, life: 30 }), day(2, { ...hunger, life: 50 }), day(3, { ...bite, life: 25 })];
     expect(worstOf({ days })).toEqual({ by: 'parasites', life: 55, day: 1, night: true });
+    const later = [day(1, { ...bite, life: 10 }), day(2, { ...bite, night: false, life: 40 })];
+    expect(worstOf({ days: later })).toEqual({ by: 'parasites', life: 50, day: 2, night: false });
     expect(worstOf({ days: [day(1)] })).toBeNull();
   });
 });
@@ -177,7 +180,7 @@ describe('when and to whom it is told', () => {
     const told = (seconds: number, id = 0): Tale[] => {
       const all: Tale[] = [];
       for (let seq = 1; seq <= seconds * TICK_RATE; seq++) {
-        host.input(1, { seq: w.tick + seq, mx: 0, my: 0, ax: 200, ay: 0, buttons: Btn.Use | Btn.Interact, crop: 0 });
+        host.input(1, { seq: w.tick + seq, mx: 0, my: 0, ax: 200, ay: 0, buttons: Btn.Use | Btn.Fire, crop: 0 });
         const tale = host.step()?.get(id)?.run?.tale;
         if (tale) all.push(tale);
       }
@@ -185,9 +188,17 @@ describe('when and to whom it is told', () => {
     };
     expect(told(2)).toEqual([]);
     expect(allOf(w.tale(), 'shot')).toBeGreaterThan(0);
-    w.phase = Phase.Won;
+    // The light has not got to anybody yet.
+    Object.assign(w, { phase: Phase.Won, clock: 0 });
+    Object.assign(w.players.get(1)!.mover, { x: -100, y: 0 });
+    const last = w.spawnEnemy(EnemyKind.Tick, -60, 0)!;
+    last.hp = 1;
     const [tale, ...more] = told(5);
     expect(more).toEqual([]);
+    // They did go on shooting while the sun came up, and that is told to nobody.
+    expect(last.lastHitBy).toBe(1);
+    expect(w.enemies).not.toContain(last);
+    expect(w.tale()).toEqual(tale);
     expect(tale.days).toHaveLength(1);
     host.reconnect(1);
     expect(told(1, 1)).toEqual([tale]);
@@ -210,6 +221,31 @@ describe('when and to whom it is told', () => {
     expect(host.join()).toBe(1);
     expect(shots()).toEqual([0, 0, 0, 0]);
     expect(allOf(w.tale(), 'shot')).toBe(1);
+  });
+
+  it('whoever helps somebody up is the one who did it', () => {
+    const w = buildWorld(SCENARIOS['cuatro-jugadores']);
+    const fallen = [...w.players.values()].find((p) => p.downed)!;
+    const { x, y } = fallen.mover;
+    const [near, far] = [...w.players.values()].filter((p) => p !== fallen);
+    Object.assign(near.mover, { x: x + 6, y });
+    Object.assign(far.mover, { x: x + 200, y });
+    for (let i = 0; i < 10 * TICK_RATE && fallen.downed; i++) {
+      w.enemies = [];
+      w.step();
+    }
+    const raised = new Map(w.tale().players.map((one) => [one.id, one.deeds.raised]));
+    expect([near, far, fallen].map(({ id }) => raised.get(id))).toEqual([1, 0, 0]);
+  });
+
+  it('life and seconds are told whole, and what is kept does not change with what comes later', () => {
+    const w = buildWorld(SCENARIOS.granja);
+    w.chronicle().hurt(w, 12.4, EnemyKind.Tick);
+    const { before } = w.chronicle();
+    w.chronicle().built(w, Building.Granary);
+    w.chronicle().hurt(w, 5, EnemyKind.Tick);
+    expect(before.days.at(-1)).toMatchObject({ built: [], harm: [{ by: 'parasites', life: 12.4 }] });
+    expect(w.tale().days.at(-1)).toMatchObject({ built: [Building.Granary], harm: [{ by: 'parasites', life: 17 }] });
   });
 
   it('is no part of the state of the game', () => {
@@ -240,6 +276,23 @@ describe('a journey that waited for another day', () => {
     host.join(0);
     host.command(0, { t: 'start' });
     expect(host.world.chronicle().before).toEqual(w.chronicle().before);
+  });
+  it.each(['hunger', 'alone', 'parasites', 'plants', EnemyKind.NestQueen, EnemyKind.LastQueen] as const)(
+    'knows that it was %s',
+    (by) => {
+      const { saved } = kept();
+      const { past } = saved.journey as { past: { days: DayTale[] } };
+      past.days[0].harm = [{ by, night: true, life: 3 }];
+      expect(readSaved(saved)?.journey?.past.days[0].harm).toEqual([{ by, night: true, life: 3 }]);
+    },
+  );
+  it.each(['nobody', EnemyKind.Tick, null])('that blames %s is not one', (by) => {
+    const { w, saved } = kept();
+    const { past } = saved.journey as { past: { days: { harm: unknown }[] } };
+    past.days[0].harm = [{ by, night: true, life: 3 }];
+    expect(readSaved(saved)?.journey?.past.days ?? []).not.toContainEqual(
+      expect.objectContaining({ day: w.day, harm: past.days[0].harm }),
+    );
   });
   it('of before this existed goes on, and tells of the days that are left', () => {
     const { saved } = kept();

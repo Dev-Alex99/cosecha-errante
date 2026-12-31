@@ -58,8 +58,8 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   village: RUINS,
   tale: null,
   players: [
-    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, road: null, ready: false, kills: null },
-    { id: 1, upgrades, offer, vote: null, road: null, ready: false, kills: null },
+    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, road: null, ready: false },
+    { id: 1, upgrades, offer, vote: null, road: null, ready: false },
   ],
 });
 
@@ -187,7 +187,6 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
         vote: null,
         road: null,
         ready: false,
-        kills: null,
       })),
     });
     deliver(8);

@@ -169,7 +169,7 @@ describe('lo que dice el servidor de la travesía', () => {
   it('cambia lo que se predice en cuanto llega', () => {
     const { game } = table();
     game.welcome(0, 2);
-    const mine = { id: 0, upgrades: [Upgrade.HardGrain], offer: [], vote: null, road: null, ready: false, kills: null };
+    const mine = { id: 0, upgrades: [Upgrade.HardGrain], offer: [], vote: null, road: null, ready: false };
     game.updateRun({ ...news(2), players: [mine] });
     expect(game.stats.kernelHits).toBe(2);
   });
@@ -209,7 +209,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       resumes: false,
       village: RUINS,
       tale: null,
-      players: [{ id: 0, upgrades, offer: [], vote: null, road: null, ready: false, kills: null }],
+      players: [{ id: 0, upgrades, offer: [], vote: null, road: null, ready: false }],
     });
     deliver(6);
     Object.assign(controls, { buttons: Btn.Use });

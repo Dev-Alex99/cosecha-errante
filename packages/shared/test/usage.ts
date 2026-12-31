@@ -32,6 +32,7 @@ import { Copies, finder } from './copies.ts';
 import { noteStretch, type StretchUsage } from './stretch-usage.ts';
 import { watchEmber, type EmberFight } from './ember-usage.ts';
 import { watchHunger, type HungerFight } from './hunger-usage.ts';
+import { watchReturn, type Return } from './return-usage.ts';
 import { huntOf, watchQueens, type Hunt } from './queen-usage.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
@@ -95,6 +96,7 @@ export interface Usage {
   /** The Queen of the forest and the one that ends the journey. Null if she did not come. */
   hunt: Hunt | null;
   last: Hunt | null;
+  back: Return | null;
   /** Null if it did not come. */
   ember: EmberFight | null;
   hunger: HungerFight | null;
@@ -174,6 +176,7 @@ export function measure(w: World): Usage {
     finale: null,
     hunt: null,
     last: null,
+    back: null,
     ember: null,
     hunger: null,
   };
@@ -331,7 +334,7 @@ export function measure(w: World): Usage {
   };
 
   const hunting = watchQueens(w, usage);
-  const fights = [watchEmber(w, usage), watchHunger(w, usage)];
+  const fights = [watchEmber(w, usage), watchHunger(w, usage), watchReturn(w, usage)];
   const step = w.step.bind(w);
   w.step = () => {
     const playing = w.phase === Phase.Playing;

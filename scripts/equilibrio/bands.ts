@@ -3,7 +3,7 @@ import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Metric } from './metrics.ts';
 
 /** The bots with bands or targets. */
-export type Judged = Extract<StrategyName, 'adaptativa' | 'medio' | 'aLoMismo'>;
+export type Judged = Extract<StrategyName, 'adaptativa' | 'medio' | 'aLoMismo' | 'aguantaReina' | 'ignoraReina'>;
 /**
  * Lowest and highest accepted mean, both included. One entry for each number of players, starting with one. Null: it is
  * shown, and nothing says yet how much it should be.

@@ -19,7 +19,7 @@ Una partida es un viaje de **tres etapas**, y cada una es un [bioma](#los-biomas
 - **Todo se conserva** de una etapa a otra: lo plantado, el almacén, la savia, las mejoras y lo construido. Lo que se hizo bien en el bosque se nota en la última.
 - **Tras el paso, un día en [el pueblo](#el-pueblo-lo-que-queda-de-un-viaje-para-otro),** sin enemigos y sin nada que andar.
 - **La bestia recobra dos tercios de la vida perdida al cruzar un paso.** Quien llega peor es a quien más ayuda: nadie empieza una etapa condenado, y quien la cuidó sigue saliendo con más.
-- **Cada etapa es más dura.** Su primera noche vuelve a ser pequeña, y todas llevan un factor que crece con la etapa y con la gente que juega (`NIGHT.byStretch`). La primera es la de siempre, para quien empieza. En solitario crece menos: la segunda es como la primera, y solo la tercera es más dura.
+- **Cada etapa es más dura.** Su primera noche vuelve a ser pequeña, y todas llevan un factor que crece con la etapa y con la gente que juega (`NIGHT.byStretch`). La primera es la de siempre, para quien empieza. En la normal crece menos, sobre todo en solitario: quien empieza tiene que poder acabar el viaje, y lo que lo cierra son los jefes, no la horda.
 - **El viaje se ve entero en un mapa:** las tres tierras, quién guarda cada paso (en sombra hasta que cae), los pueblos como los haya dejado el equipo y la bestia andando de una a otra. Sale al empezar, en cada pueblo y en cada tierra, después de su nombre, y está siempre en la pausa.
 - **Si la bestia muere, acaba el viaje,** y el final dice en qué etapa fue. Se gana al amanecer de la tercera última noche.
 - **Se sabe cuánto queda:** «Etapa 1 de 3» y tres brotes, que florecen según se dejan atrás.
@@ -150,8 +150,9 @@ El viaje acaba con ella, lo guarde quien lo guarde.
 
 - **Un amanecer falso.** Cae el jefe del último bioma, sale el sol, la luz barre el caparazón y la bestia recupera la mitad de la vida que había perdido. A los 2,7 s la luz se apaga: algo se ha puesto delante. Es ella, más grande y sin aquel cuerno.
 - **Las tres fases más juntas:** anida con el 75% de su vida y se le rompe el vestido con el 45%. Avisa menos de cada embestida y encadena dos antes de clavarse.
-- **Tiene más paciencia:** come y anida 75 s más de lo que dura una noche, porque aquí no hay otra después.
-- **El jefe de antes viene con el 60% de su vida,** porque son dos en la misma noche. Si el tercer bioma es el bosque, ella no viene dos veces: solo la que vuelve.
+- **Trae el bosque consigo.** Mientras ella esté, las plantas crecen y maduran como en casa, sea cual sea el último bioma, y el caparazón se llena de flores. **Con el falso amanecer brotan todos los bancales vacíos,** y lo que nace está maduro cuando ella llega: lo que el jefe anterior haya hecho con la granja no decide el final. Así el final no depende de en qué bioma se llegue.
+- **Tiene más paciencia:** come y anida 55 s más de lo que dura una noche, porque aquí no hay otra después.
+- **El jefe de antes viene con entre el 50 y el 60% de su vida,** porque son dos en la misma noche. Si el tercer bioma es el bosque, ella no viene dos veces: solo la que vuelve.
 - **Aquí sí muere,** y no se escribe nada encima mientras la luz le sale de dentro.
 
 En la normal casi todos llegan al paso el tercer día de la etapa, con entre 20 y 60 s para prepararse. Una etapa dura unos 5 minutos, y la travesía entera, unos 16.
@@ -166,7 +167,7 @@ Guarda el paso del volcán: un gigante de escoria con un fuego dentro que nunca 
 - **Ningún golpe se lleva más que una parte de su vida.** Son nueve, tres por fase, y no se lo vence de una descarga.
 - **Las plantas ayudan, pero no ganan solas.** Sin la costra, lo dejan a punto de perder cada parte, y arrancársela pide un disparo, aunque sea una piedra. Quien solo cultiva mientras dura la pelea no lo ve caer.
 - **Quedarse a su lado no lo para:** tras golpear el suelo, el siguiente golpe es para el corazón. A los 45 s se aviva, y sus mordiscos crecen, despacio al principio y muy deprisa después. Nadie alarga la pelea sin fin, y quien no le dispara pierde.
-- **Si guarda el tercer paso, es algo más duro:** entre un 10 y un 25% más de vida que en el segundo (un 60% con tres en la normal), aunque los enemigos de esa noche sean más del doble, y con más de una persona se aviva antes. Vale para todos los jefes.
+- **Si guarda el tercer paso, es más duro,** y con más de una persona se aviva antes. Vale para todos los jefes.
 - **Se ve en qué fase está:** ceniza clara con la costra, roca oscura con las grietas encendidas después, y un corazón de brasa en el pecho al final.
 
 ### El Hambre Blanca

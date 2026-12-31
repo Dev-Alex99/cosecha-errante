@@ -69,7 +69,7 @@ export const lastQueen: EnemyCard<Doing> = {
   },
   words: {
     name: NAME,
-    comes: ['Es la Reina, más grande que antes', 4, '¡Ha vuelto!'],
+    comes: ['La Reina trae el bosque: aquí las plantas crecen como en casa', 4, '¡Ha vuelto!'],
     rages: ['El sol ya debería estar ahí. ¡Acaba con ella!', 3],
     patient: true,
     // What is said would cover the light that comes out of her.

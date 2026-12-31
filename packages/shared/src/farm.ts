@@ -10,7 +10,16 @@ import {
   Stage,
   roomIn,
 } from './config.ts';
-import { BIOMES, BUILDINGS, CROPS, isBuilding, type BiomeId, type BuildingId, type CropKind } from './content/index.ts';
+import {
+  BIOMES,
+  BUILDINGS,
+  Biome,
+  CROPS,
+  isBuilding,
+  type BiomeId,
+  type BuildingId,
+  type CropKind,
+} from './content/index.ts';
 import { Deed, Ev, Leg, Phase, type GameEvent, type Plot } from './entities.ts';
 import { hypot } from './hypot.ts';
 import type { ShellStats } from './shell.ts';
@@ -159,11 +168,12 @@ const NOTHING = { patience: 1, compost: false };
  * the pace, each one goes on from where it was. `plant`: if it is a certain one, what it has of its own.
  */
 export function paceOf(
-  w: Pick<World, 'biome' | 'content'>,
+  w: Pick<World, 'biome' | 'content' | 'leg'>,
   stage: number,
   { patience, compost }: Pick<Plot, 'patience' | 'compost'> = NOTHING,
 ): number {
-  const { grow, ripe } = BIOMES[w.biome];
+  // The Queen that comes back brings the forest with her: whichever the last biome is, the end of the journey is the same.
+  const { grow, ripe } = BIOMES[w.leg === Leg.Return ? Biome.Forest : w.biome];
   if (stage === Stage.Growing) return ((w.content ? BEAST.contentGrowth : 1) * (compost ? COMPOST_GROWTH : 1)) / grow;
   // A content beast does not count here: what is already ripe must not go to waste earlier because of it.
   if (stage === Stage.Ripe) return 1 / ripe;

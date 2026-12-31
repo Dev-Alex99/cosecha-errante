@@ -90,6 +90,12 @@ export const METRICS = {
   ultimaEmbiste: { read: (r) => r.last?.charges ?? null, unit: 'embestidas' },
   ultimaPilla: { read: (r) => r.last?.caught ?? null, unit: 'embestidas que dan a alguien' },
   ultimaChoca: { read: (r) => r.last?.crashed ?? null, unit: 'embestidas que para una planta despierta' },
+  ultimaAlmacen: { read: (r) => r.back?.units ?? null, unit: 'unidades en el almacén al apagarse el falso amanecer' },
+  ultimaMaduras: { read: (r) => r.back?.ripe ?? null, unit: 'plantas que se pueden cosechar entonces' },
+  ultimaSinNada: {
+    read: (r) => r.back && (r.back.dry / r.back.seconds) * 100,
+    unit: '% del tiempo desde entonces con el almacén vacío',
+  },
   rescoldoCae: { read: (r) => r.ember?.seconds ?? null, unit: 'segundos hasta que cae el Rescoldo, si cae' },
   rescoldoCostra: { read: (r) => r.ember?.crust ?? null, unit: 'segundos que le dura la costra' },
   rescoldoRojo: { read: (r) => r.ember?.heated ?? null, unit: 'veces que el chile lo pone al rojo' },

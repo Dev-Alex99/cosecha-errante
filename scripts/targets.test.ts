@@ -45,7 +45,7 @@ describe('the targets of the journey', () => {
   it('say which one is not, on both sides and in each difficulty', () => {
     expect(problems({ normal: { medio: [80, 10, 55, 55] } })).toEqual([
       'normal: medio con 1 jugador, victorias 80, y el objetivo es 25-40',
-      'normal: medio con 2 jugadores, victorias 10, y el objetivo es 45-65',
+      'normal: medio con 2 jugadores, victorias 10, y el objetivo es 45-75',
     ]);
     expect(problems({ hard: { adaptativa: [60, 60, 60, 95] } })).toEqual([
       'alta: adaptativa con 4 jugadores, victorias 95, y el objetivo es 45-75',
@@ -58,6 +58,15 @@ describe('the targets of the journey', () => {
     ]);
     expect(problems({ hard: { faltaUno: [50, 98, 50, 50] } })).toEqual([
       'alta: faltaUno, irse de la partida gana 38 puntos más que quedarse, con 2 jugadores',
+    ]);
+  });
+
+  it('do not let whoever only holds out get past the Queen of the forest', () => {
+    const holding = passing({ aguantaReina: [0, 0] }, 58);
+    const { problems: found } = check(new Map([[Difficulty.Normal, holding]]), new Map([[Biome.Forest, []]]));
+    expect(found).toEqual([
+      'normal: aguantaReina con 1 jugador, etapa1 58, y el objetivo es 0-20',
+      'normal: aguantaReina con 2 jugadores, etapa1 58, y el objetivo es 0-20',
     ]);
   });
 

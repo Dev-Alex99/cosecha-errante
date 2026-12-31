@@ -19,6 +19,7 @@ export const GAME: RunResult = {
   spare: 0,
   hunt: null,
   last: null,
+  back: null,
   ember: null,
   hunger: null,
   hungry: 0,

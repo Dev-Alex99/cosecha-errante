@@ -36,6 +36,8 @@ export interface Grounds {
 
 /** So far from the heart that not even its ragged edge is on the shell. */
 const COVERED = SHELL_W / 2 + RAGGED.forest + 40;
+/** What it goes in the longest frame. */
+const ON_TIME = 60;
 
 const skyOf = (place: Place): Sky => (place === null ? MEADOW : BIOME_CARDS[place].sky);
 const lastOf = (place: Place): LastSky => (place === null ? LAST_SKY : BIOME_CARDS[place].last);
@@ -69,6 +71,8 @@ export class Lands {
   private time = 0;
   /** How far from the heart the shell is that of the forest, wherever the beast is. 0 if it is not. */
   private grown = 0;
+  /** How far it had already got when its pictures arrived: it still comes out of the heart. */
+  private late = 0;
   private readonly scene: Scene;
   private readonly floor: Container;
   private readonly terrain: Terrain | null;
@@ -139,18 +143,17 @@ export class Lands {
       place === 'go'
         ? crossing.step(dt, gone, wanted, edge, unseen, this.isReady)
         : place !== 'wait' && crossing.settle(place);
-    if (this.spread(dt, forest, unseen) || changes) this.arrange();
+    if (this.spread(forest, unseen) || changes) this.arrange();
     countries.tidy(time, crossing.behind, crossing.ahead);
     return changes && crossing.walks;
   }
 
   /** The forest goes over the shell, up to `forest`. Returns whether it has just started, or is no longer there. */
-  private spread(dt: number, forest: number, unseen: boolean): boolean {
+  private spread(forest: number, unseen: boolean): boolean {
     const { crossing, grown, scene } = this,
       comes = forest > 0 && !crossing.crosses && crossing.behind !== Biome.Forest && this.isReady(Biome.Forest);
-    // If its pictures arrive late, it still comes out of the heart.
-    const most = unseen ? Infinity : grown + dt * FOREST.speed;
-    this.grown = comes ? Math.max(0.01, Math.min(COVERED, forest, most)) : 0;
+    if (comes && grown === 0) this.late = unseen || forest < ON_TIME || forest === Infinity ? 0 : forest;
+    this.grown = comes ? Math.max(0.01, Math.min(COVERED, forest - this.late)) : 0;
     if (comes && !scene.calm && this.grown < SHELL_W / 2)
       for (let i = 0; i < FOREST.petals; i++) {
         const angle = rnd(0, Math.PI * 2),

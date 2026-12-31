@@ -212,6 +212,7 @@ describe('el aviso de un golpe', () => {
     expect(warned({ kind: EnemyKind.Wasp, distance: 100 }).from(0).aimed).toBe(true);
     expect(warned({ kind: EnemyKind.Locust, state: 'eat' }).from(0).aimed).toBe(false);
     expect(warned({ state: 'walk' }).from(0).aimed).toBe(false);
+    expect(warned({ kind: EnemyKind.NestQueen, state: 'gape' }).from(0).shared).toBe(true);
   });
 
   it.each([

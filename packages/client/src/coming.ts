@@ -1,4 +1,4 @@
-import { Boss, Leg, isLastNight, waiting, type BossKind, type Snapshot } from '@ce/shared';
+import { Boss, Crop, Leg, isLastNight, waiting, type BossKind, type CropKind, type Snapshot } from '@ce/shared';
 import type { LaterPack } from './art/drawing.ts';
 
 // When each part of the code and each pack of drawings is asked for. Of those of a stretch of the journey, nothing
@@ -49,6 +49,8 @@ export const OF_THE_ROAD: Things = {
   code: ['room', 'pages', 'outlines', 'sound', 'map', 'letters', 'lands', 'cards', 'choices', 'waking', 'end'],
   drawings: ['day', 'waking', 'awakened', 'night'],
 };
+/** Of a crop that not every journey carries: it can be planted as soon as it starts. */
+export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, readonly LaterPack[]>>> = { [Crop.Onion]: ['onion'] };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 export const OF_THE_VILLAGE: Things = { code: ['village', 'vigil'], drawings: ['village'] };
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
@@ -69,7 +71,12 @@ const chapterOf = ({ leg, progress }: Pick<Snapshot, 'leg' | 'progress'>): 'road
 };
 
 /** What is needed by then, first what is already on the screen: somebody may have just come in. */
-function thingsOf(chapter: ReturnType<typeof chapterOf>, boss: BossKind | null, isLast: boolean): Things {
+function thingsOf(
+  chapter: ReturnType<typeof chapterOf>,
+  boss: BossKind | null,
+  isLast: boolean,
+  seeds: readonly CropKind[],
+): Things {
   const end = [OF_THE_PASS, ...waiting(boss, isLast).map((one) => OF_EACH_BOSS[one])];
   const all = {
     road: [OF_THE_ROAD],
@@ -79,7 +86,10 @@ function thingsOf(chapter: ReturnType<typeof chapterOf>, boss: BossKind | null, 
     // The light of the pass goes on over the shell while the beast goes down.
     village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD],
   }[chapter];
-  return { code: all.flatMap(({ code }) => code), drawings: all.flatMap(({ drawings }) => drawings) };
+  return {
+    code: all.flatMap(({ code }) => code),
+    drawings: [...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []), ...all.flatMap(({ drawings }) => drawings)],
+  };
 }
 
 /** Follows the beast, and says once what each part of its way needs. */
@@ -92,11 +102,16 @@ export class Coming {
   }
 
   /** With each snapshot. `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. */
-  step(s: Pick<Snapshot, 'leg' | 'progress'>, boss: BossKind | null, isLast: boolean): void {
+  step(
+    s: Pick<Snapshot, 'leg' | 'progress'>,
+    boss: BossKind | null,
+    isLast: boolean,
+    seeds: readonly CropKind[],
+  ): void {
     const chapter = chapterOf(s),
-      now = `${chapter} ${boss} ${isLast}`;
+      now = `${chapter} ${boss} ${isLast} ${seeds.join()}`;
     if (now === this.told) return;
     this.told = now;
-    this.ask(thingsOf(chapter, boss, isLast));
+    this.ask(thingsOf(chapter, boss, isLast, seeds));
   }
 }

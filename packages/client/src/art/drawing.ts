@@ -17,6 +17,8 @@ export const PACKS = [
   'awakened',
   // Whoever does not come until the second night.
   'night',
+  // The onion, whole: its plant, its weapon and what wakes up. Only whoever carries it asks for it.
+  'onion',
   // Where the journey ends, minutes later.
   'pass',
   // Whoever comes the last night.

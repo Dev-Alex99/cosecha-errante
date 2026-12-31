@@ -12,6 +12,7 @@ import {
   EnemyKind,
   PLAYER,
   RESTLESS_MULT,
+  TEARS,
   SHOTS,
   Shot,
   TICK_RATE,
@@ -48,12 +49,18 @@ describe('the statistics of a player', () => {
   it('without upgrades are the numbers of the game', () => {
     const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
     const moves = { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown };
-    const [{ hits: kernelHits }, { burnTicks }, { radius: bombRadius }] = [CORN_SHOT, CHILI_CONE, BOMB];
+    const [{ hits: kernelHits }, { burnTicks }, { radius: bombRadius }, { lasts: tearTicks }] = [
+      CORN_SHOT,
+      CHILI_CONE,
+      BOMB,
+      TEARS,
+    ];
     expect(computeStats([])).toEqual({
       ...moves,
       kernelHits,
       burnTicks,
       bombRadius,
+      tearTicks,
       restlessYield: RESTLESS_MULT,
       patience: 1,
       ration: 1,
@@ -75,7 +82,7 @@ describe('the statistics of a player', () => {
     const { speed, dashSpeed, bombRadius, patience, ration, ...whole } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
     expect([patience, ration]).toEqual([0.77, 0.77]);
-    const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46 };
+    const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46, tearTicks: 116 };
     expect(whole).toEqual({ ...ticks, kernelHits: 1, restlessYield: 2 });
   });
 

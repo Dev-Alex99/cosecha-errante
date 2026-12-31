@@ -1,6 +1,6 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ENEMIES, EnemyKind, type EnemyView, type Snapshot } from '@ce/shared';
+import { ENEMIES, EnemyKind, USUAL_SEEDS, type EnemyView, type Snapshot } from '@ce/shared';
 import type { ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
 import { crouched, plainOnes } from '../src/art/plain.ts';
@@ -325,7 +325,7 @@ describe('quien todavía no tiene su dibujo', () => {
     );
     // Nobody declares it: every enemy that is not in the first pack has at least one, the Rescoldo has two drawings, the
     // White Hunger, three, and the Queens five more.
-    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(16);
+    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(17);
     const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => plain.get(name) };
     for (const { kind, state, entity } of warnings) {
       const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: { add() {} }, time: 0, frame: 0 };
@@ -359,8 +359,8 @@ describe('quien todavía no tiene su dibujo', () => {
     });
   });
 
-  it('no puede ser un cultivo: la interfaz hace con él sus iconos al abrir la página', () => {
-    for (const { pickup } of Object.values(CROP_CARDS)) expect([...first]).toContain(pickup.lie.clip);
+  it('no puede ser un cultivo de los de siempre: la interfaz hace con él sus iconos al abrir la página', () => {
+    for (const crop of USUAL_SEEDS) expect([...first]).toContain(CROP_CARDS[crop].pickup.lie.clip);
   });
 
   it('cambia por su dibujo cuando llega, en el mismo sitio y sin dejar nada', () => {
@@ -374,7 +374,7 @@ describe('quien todavía no tiene su dibujo', () => {
     const wasp = { id: 1, kind: EnemyKind.Wasp, x: 40, y: 20, hp: 1, state: 'walk', age: 0, burning: true };
     const show = (): [Texture, number][] => {
       scene.frame++;
-      const b = { tick: 2, players: [], enemies: new Map([[1, wasp as unknown as EnemyView]]) };
+      const b = { tick: 2, players: [], shots: new Map(), enemies: new Map([[1, wasp as unknown as EnemyView]]) };
       enemies.draw({ a: b as unknown as Snapshot, b: b as unknown as Snapshot, t: 1 } as unknown as FrameData);
       const { bodies, shadows } = scene.layers;
       return [...shadows.children, ...bodies.children]

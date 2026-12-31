@@ -32,6 +32,8 @@ import {
   sec,
   type Enemy,
   type World,
+  USUAL_SEEDS,
+  storeOf,
 } from '../src/index.ts';
 import { SCENARIOS, buildWorld, type ScenarioName } from '../src/scenarios.ts';
 import { botInput } from './bot.ts';
@@ -81,7 +83,7 @@ describe('escenarios', () => {
   it('en aviso se inquieta una planta de cada cultivo, cuando la anterior ya ha despertado', () => {
     expect(warnings('aviso', 24)).toEqual({ 7: [0.5, 6.5], 10: [8.5, 14.5], 1: [16.5, 22.5] });
     const w = buildWorld(SCENARIOS.aviso);
-    expect(new Set([7, 10, 1].map((i) => w.plots[i].crop)).size).toBe(CROPS.length);
+    expect(new Set([7, 10, 1].map((i) => w.plots[i].crop))).toEqual(new Set(USUAL_SEEDS));
     expect(w.enemies).toEqual([]);
   });
 
@@ -101,7 +103,7 @@ describe('escenarios', () => {
   it('granja enseña cada cultivo en cada etapa', () => {
     const w = buildWorld(SCENARIOS.granja);
     for (const stage of [Stage.Dry, Stage.Growing, Stage.Ripe, Stage.Restless])
-      expect(new Set(w.plots.filter((p) => p.stage === stage).map((p) => p.crop)).size).toBe(CROPS.length);
+      expect(new Set(w.plots.filter((p) => p.stage === stage).map((p) => p.crop))).toEqual(new Set(USUAL_SEEDS));
     expect(w.plots.every((p) => Object.values<number>(Stage).includes(p.stage))).toBe(true);
   });
 
@@ -118,7 +120,7 @@ describe('escenarios', () => {
 
     for (let i = 0; i < CROPS[Crop.Pumpkin].restless; i++) w.step();
     const sorted = (kinds: number[]): number[] => kinds.toSorted((a, b) => a - b);
-    const others = CROPS.filter((crop) => crop !== CROPS[Crop.Corn]).map((crop) => crop.awakened);
+    const others = USUAL_SEEDS.filter((crop) => crop !== Crop.Corn).map((crop) => CROPS[crop].awakened);
     expect(sorted(w.enemies.map((e) => e.kind).filter((kind) => ENEMIES[kind].family === 'awakened'))).toEqual(
       sorted(others),
     );
@@ -129,7 +131,7 @@ describe('escenarios', () => {
     const { food, beastHp } = w;
     // Nobody bothers whoever comes to see it, and there is enough to give it more than one of each.
     expect(w.enemies).toEqual([]);
-    expect(Math.min(...w.stock)).toBeGreaterThan(1);
+    expect(Math.min(...w.seeds.map((crop) => w.stock[crop]))).toBeGreaterThan(1);
     for (const crop of Object.values(Crop)) {
       w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop });
       for (let i = 0; i < PLAYER.interactCooldown; i++) w.step();
@@ -148,7 +150,7 @@ describe('escenarios', () => {
     expect(me - MOUTH.r).toBeLessThan(PLAYER.speed);
     expect(w).toMatchObject({ enemies: [], clock: sec(20), night: false, food: 40 });
     expect(w.plots).toHaveLength(PLOTS_OPEN[3]);
-    expect(Math.min(...w.stock)).toBeGreaterThan(1);
+    expect(Math.min(...w.seeds.map((crop) => w.stock[crop]))).toBeGreaterThan(1);
     expect(w.players.get(1)!.deed).toBe(Deed.Feed);
     expect(w.plots.every(({ stage }) => stage >= Stage.Ripe)).toBe(true);
   });
@@ -276,7 +278,7 @@ describe('escenarios', () => {
       me = w.players.get(0)!;
     expect(me.offer).toEqual([]);
     // Whatever they choose, there is something to try it with, and a nest to try it on.
-    expect(Math.min(...w.stock)).toBeGreaterThan(0);
+    expect(Math.min(...w.seeds.map((crop) => w.stock[crop]))).toBeGreaterThan(0);
     expect(w.enemies.map((e) => e.kind)).toContain(EnemyKind.Nest);
     const { x, y } = w.enemies[0];
     w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y, buttons: Btn.Fire, crop: 0 });
@@ -289,7 +291,7 @@ describe('escenarios', () => {
       me = w.players.get(0)!;
     expect(me.upgrades.map((id) => UPGRADES[id].family)).toEqual(['farm', 'farm', 'farm']);
     expect(w.plots.filter(({ stage }) => stage === Stage.Empty)).toEqual([]);
-    expect([w.enemies, w.food, w.clock, w.stock]).toEqual([[], 40, DAY_TICKS - 10 * TICK_RATE, [2, 1, 1]]);
+    expect([w.enemies, w.food, w.clock, w.stock]).toEqual([[], 40, DAY_TICKS - 10 * TICK_RATE, storeOf(2, 1, 1)]);
     const { grow, ripe } = CROPS[Crop.Chili];
     expect([5, 7, 2].map((i) => w.plots[i].t)).toEqual([0, Math.round(grow * 0.6), Math.round(ripe * 0.2)]);
     for (const stage of [Stage.Growing, Stage.Ripe, Stage.Restless]) {
@@ -362,7 +364,7 @@ describe('escenarios', () => {
     expect(w.players.size).toBe(MAX_PLAYERS);
     expect(w.enemies).toHaveLength(MAX_ENEMIES);
     expect(w.plots.every((p) => p.stage === Stage.Ripe && p.t === 0)).toBe(true);
-    expect(new Set(w.plots.map((p) => p.crop)).size).toBe(CROPS.length);
+    expect(new Set(w.plots.map((p) => p.crop))).toEqual(new Set(w.seeds));
     expect(w.stock).toEqual(buildWorld(SCENARIOS.granja).stock);
     // Each one on a side of the heart, all of them close to it.
     const players = [...w.players.values()].map((p) => p.mover);

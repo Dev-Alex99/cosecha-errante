@@ -14,6 +14,7 @@ import {
   sec,
   type BiomeId,
   type RunState,
+  storeOf,
 } from '@ce/shared';
 import { SETS_OFF, biomeNews } from '../src/alerts.ts';
 import { NEXT } from '../src/entities/pass.ts';
@@ -48,7 +49,7 @@ const run = (biome: BiomeId): RunState => ({
   sap: 0,
   boons: [],
   choice: [],
-  iced: [0, 0, 0],
+  iced: storeOf(0, 0, 0),
   dimmed: [],
   luck: false,
   resumes: false,

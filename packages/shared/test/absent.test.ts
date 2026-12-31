@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Btn,
   CROPS,
+  firstStock,
   Crop,
   DAY_TICKS,
   ENEMIES,
@@ -188,7 +189,7 @@ describe('jugador ausente', () => {
     expect(snapshot.players[1]).toMatchObject({ absent: true, moving: false, dashT: 0 });
     expect(snapshot.players[0].absent).toBe(false);
     expect(player(host, 1).mover).toMatchObject({ x, y });
-    expect(host.world.stock).toEqual(CROPS.map((crop) => crop.start));
+    expect(host.world.stock).toEqual(firstStock(host.world.seeds));
   });
 
   it('reiniciar la partida no lo hace volver', () => {

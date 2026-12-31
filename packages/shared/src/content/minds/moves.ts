@@ -14,6 +14,7 @@ import {
 } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy, type Plot } from '../../entities.ts';
 import type { World } from '../../world.ts';
+import { TEARS } from '../crops/onion.ts';
 import type { ShotBirth } from '../defs.ts';
 import { COMMON, LOOSE, type Common, type Loose } from '../enemies/states.ts';
 import { hypot, isWithin } from '../../hypot.ts';
@@ -34,11 +35,13 @@ export function recover<State extends string>(e: Enemy<State | Common>): void {
 
 /** A parasite does not see well next to a lantern that is alive. The awakened plants are used to them. */
 function pace(w: World, e: Enemy): number {
-  const { dazzle } = w.shell();
-  if (dazzle === 0 || w.defOf(e).family !== 'parasite') return 1;
+  const { family } = w.defOf(e),
+    { dazzle } = w.shell(),
+    sees = e.crying === 0 ? 1 : family === 'boss' ? TEARS.boss : TEARS.pace;
+  if (dazzle === 0 || family !== 'parasite') return sees;
   return LANTERNS.some(({ x, y }, i) => !w.dimmed.includes(i) && isWithin(e.x - x, e.y - y, LANTERN_REACH))
-    ? 1 - dazzle
-    : 1;
+    ? (1 - dazzle) * sees
+    : sees;
 }
 
 /** `speed`: pixels per second, if it is not always the one its file says. */

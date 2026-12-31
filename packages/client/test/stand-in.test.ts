@@ -66,7 +66,8 @@ describe('la ficha de un jefe', () => {
   });
 
   it('y lo que hay en el suelo se ve igual: nadie pisa lava invisible, ni un camino que no se avisa', () => {
-    const onTheGround = Object.values(Shot).filter((kind) => 'stays' in SHOTS[kind]);
+    const ofOnions: number[] = [Shot.Tears, Shot.Sob];
+    const onTheGround = Object.values(Shot).filter((kind) => 'stays' in SHOTS[kind] && !ofOnions.includes(kind));
     expect(onTheGround).not.toEqual([]);
     for (const kind of onTheGround) {
       const clip = kind === Shot.Rush ? 'rush.mark' : 'lava.pool';

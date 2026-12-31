@@ -10,6 +10,7 @@ import type { Recipes } from '../src/sound/recipe.ts';
 import { OF_THE_RESCOLDO } from '../src/sound/rescoldo.ts';
 import { OF_THE_VILLAGE } from '../src/sound/village.ts';
 import { FALLS } from '../src/entities/raising.ts';
+import { OF_ONION } from '../src/sound/onion.ts';
 import { OF_WAKING } from '../src/sound/waking.ts';
 import { MADE_OF_WOOD } from '../src/sound/wood.ts';
 import { DASH, DT, ENEMIES, EnemyKind, TICK_RATE } from '@ce/shared';
@@ -43,7 +44,9 @@ it('solo ocupan sitio los que se piden', () => {
 });
 
 it('siguen todos los que el juego ya tenía', () => {
-  const before = ALL.filter((name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL].some((made) => name in made));
+  const before = ALL.filter(
+    (name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_ONION].some((made) => name in made),
+  );
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
     down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;
   expect(before.toSorted()).toEqual(had.split(/\s+/).toSorted());

@@ -47,13 +47,13 @@ export class Shots {
   /** `dx` and `dy`: what it goes forward in a tick, or 0 if nobody knows yet. */
   private drawOne(kind: ShotKind, x: number, y: number, life: number, dx: number, dy: number): void {
     const { assets, lights } = this.scene;
-    const { clip, flat, light, arc, tail } = SHOT_CARDS[kind];
+    const { clip, ends, flat, light, arc, tail } = SHOT_CARDS[kind];
     this.stance.left = life;
     if (flat) {
       this.stance.lift = 0;
       const { layers } = this.scene;
       const pool = (this.pools[this.lying++] ??= new Figure(layers, assets.sprite('px'), layers.emit));
-      pose(assets, pool, clip, x, y, this.stance);
+      pose(assets, pool, ends && life <= ends.ticks ? ends.clip : clip, x, y, this.stance);
       if (light) lights.add(x, y, light);
       return;
     }

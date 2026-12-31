@@ -139,6 +139,10 @@ export interface BossCards {
 /** One entry for each state its file in shared declares. */
 export interface EnemyCard<State extends PropertyKey = string> {
   clips: Readonly<Record<State, Clip>>;
+  /** Of one whose life comes in layers: the same with one less, two less and so on. */
+  bare?: readonly Readonly<Record<State, Clip>>[];
+  /** What is seen and heard of the first one that it loses, and of the rest. */
+  peels?: readonly [first: Act, rest: Act];
   /** When it gets into the game. Its clip is seen in place of that of its first state, while it does nothing else. */
   birth: { clip?: ClipName | null; sound: Cue };
   /** What is seen and heard of each blow it takes, and what goes over its body meanwhile. */
@@ -252,6 +256,8 @@ export interface CropCard {
 
 export interface ShotCard {
   clip: Clip;
+  /** Its last moments, if it goes away little by little: from how many ticks before the end. */
+  ends?: { clip: Clip; ticks: number };
   /** It lies on the ground, whoever walks over it covers it and the night does not touch it. */
   flat?: true;
   /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */

@@ -27,6 +27,7 @@ import {
   sec,
   type RunState,
   type Snapshot,
+  storeOf,
 } from '../src/index.ts';
 import { endStop } from './stop.ts';
 
@@ -128,9 +129,9 @@ describe('a journey of three stretches', () => {
     Object.assign(p, { hp: 40, upgrades: [Upgrade.Patience] });
     const plot = { stage: Stage.Growing, crop: Crop.Corn, t: 10, patience: 1, compost: false, frozen: false };
     w.plots[2] = { ...plot };
-    Object.assign(w, { sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], beastHp: 100, food: 40, haste: 50 });
+    Object.assign(w, { sap: 4, boons: [Boon.DeepBarn], stock: storeOf(3, 2, 1), beastHp: 100, food: 40, haste: 50 });
     pass(host);
-    expect(w).toMatchObject({ sap: 4, boons: [Boon.DeepBarn], stock: [3, 2, 1], haste: 48 });
+    expect(w).toMatchObject({ sap: 4, boons: [Boon.DeepBarn], stock: storeOf(3, 2, 1), haste: 48 });
     expect(p).toMatchObject({ hp: expect.closeTo(40, 0) as number, upgrades: [Upgrade.Patience] });
     expect(w.plots[2]).toMatchObject({ stage: Stage.Growing, crop: Crop.Corn });
     expect(w.plots[2].t).toBeGreaterThan(10);
@@ -145,7 +146,7 @@ describe('a journey of three stretches', () => {
     for (let stretch = 0; stretch < STRETCHES; stretch++) {
       const host = sail();
       for (let i = 0; i < stretch; i++) pass(host);
-      Object.assign(host.world, { food: 0, beastHp: 0.01, stock: [0, 0, 0] });
+      Object.assign(host.world, { food: 0, beastHp: 0.01, stock: storeOf(0, 0, 0) });
       host.step();
       expect(host.world).toMatchObject({ phase: Phase.Lost, stretch });
       host.command(0, { t: 'restart' });

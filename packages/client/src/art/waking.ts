@@ -1,4 +1,4 @@
-import type { ClipDrawing, EntityDrawing } from './drawing.ts';
+import type { ClipDrawing, EntityDrawing, PackName } from './drawing.ts';
 import { INK, RAMPS, SIGNS, type Ramp } from './palette.ts';
 import { around, burst, cycle, film, flashed, shadow, star, type Pose } from './parts.ts';
 import { X as OWN_X, Y as OWN_Y, type Growing } from './plants.ts';
@@ -16,6 +16,8 @@ export const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
 export interface Waker {
   /** The plant as it is when it is ripe, on the canvas of plants.ts. */
   ripe: (how: Growing) => Required<Pose>;
+  /** If it does not travel with the rest: those that not every game carries have their own. */
+  pack?: PackName;
   /** What it is made of, for the pieces that fly. */
   ramp: Ramp;
   /** Half of what it takes on the ground. */
@@ -85,7 +87,7 @@ const clods = (on: Sketch, t: number, reach: number, size: number): Sketch =>
     ramp: SOIL.slice(0, 4),
   });
 
-export function waker({ ripe, ramp, wide, tall, breath, face }: Waker): EntityDrawing {
+export function waker({ ripe, pack = 'waking', ramp, wide, tall, breath, face }: Waker): EntityDrawing {
   /** One moment of it. `up`: pixels that it is out of its place. */
   function pose(how: Growing & { push: number; force: number; turn: number; frame: number }): Required<Pose> {
     const { push, force, turn, frame, up = 0 } = how;
@@ -164,7 +166,7 @@ export function waker({ ripe, ramp, wide, tall, breath, face }: Waker): EntityDr
   });
 
   return {
-    pack: 'waking',
+    pack,
     size: SIZE,
     feet: { x: X, y: Y },
     outline: INK,

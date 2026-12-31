@@ -13,6 +13,7 @@ import {
 import type { StateOf } from '../index.ts';
 import { awakenedChiliMind } from './awakened-chili.ts';
 import { awakenedCornMind } from './awakened-corn.ts';
+import { awakenedOnionMind } from './awakened-onion.ts';
 import { awakenedPumpkinMind } from './awakened-pumpkin.ts';
 import { emberColossusMind } from './ember-colossus.ts';
 import { lastQueenMind } from './last-queen.ts';
@@ -35,6 +36,7 @@ const awakened: { readonly [K in AwakenedKind]: Mind<StateOf<K>> } = {
   [Awakened.Corn]: awakenedCornMind,
   [Awakened.Chili]: awakenedChiliMind,
   [Awakened.Pumpkin]: awakenedPumpkinMind,
+  [Awakened.Onion]: awakenedOnionMind,
 };
 const bosses: { readonly [K in BossKind]: BossMind<StateOf<K>> } = {
   [Boss.NestQueen]: nestQueenMind,

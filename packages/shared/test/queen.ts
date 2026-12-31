@@ -6,6 +6,7 @@ import {
   LAST_REIGN,
   Nest,
   QUEEN,
+  SOB,
   armourOf,
   sec,
   type Enemy,
@@ -48,6 +49,7 @@ const isBare = ({ state }: Enemy): boolean => ENEMIES[EnemyKind.NestQueen].state
 /** How far from an enemy is safe. */
 export function berth(e: Enemy): number {
   if (isQueen(e)) return isBare(e) ? 34 : e.state === 'raise' ? QUEEN.slam + 14 : QUEEN.near + 4;
+  if (e.kind === EnemyKind.Onion) return SOB.radius + 14;
   return e.kind === EnemyKind.Pumpkin ? 60 : e.kind === EnemyKind.Chili ? 50 : 34;
 }
 

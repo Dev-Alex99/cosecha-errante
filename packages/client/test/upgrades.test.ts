@@ -14,6 +14,7 @@ import {
   type UpgradeId,
   RUINS,
   USUAL_SEEDS,
+  storeOf,
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { cardOf } from '../src/entities/events.ts';
@@ -37,7 +38,7 @@ vi.mock('../src/sound/audio.ts', () => ({
   prepare() {},
 }));
 
-const { HardGrain, LongEmber, HeavyPulp, GoodHand, Patience, BigRation } = Upgrade;
+const { HardGrain, LongEmber, HeavyPulp, GoodHand, Patience, BigRation, LongCry } = Upgrade;
 const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState => ({
   difficulty: Difficulty.Normal,
   stretch: 0,
@@ -51,7 +52,7 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   sap,
   boons: [],
   choice: [],
-  iced: [0, 0, 0],
+  iced: storeOf(0, 0, 0),
   dimmed: [],
   luck: false,
   resumes: false,
@@ -73,6 +74,7 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [GoodHand, 'Buena mano', 'Arrancar una planta inquieta te da el triple y no el doble'],
     [Patience, 'Paciencia', 'Lo que riegas aguanta inquieto 9 s y no 6'],
     [BigRation, 'Ración generosa', 'Lo que das a la bestia alimenta un 30% más'],
+    [LongCry, 'Llanto largo', 'El llanto dura 7 s y no 5'],
   ]);
   for (const id of OFFERED) expect(Object.keys(UPGRADE_CARDS)).toContain(String(id));
   expect(new Set(OFFERED.map((id) => UPGRADES[id].name)).size).toBe(OFFERED.length);
@@ -174,7 +176,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       sap: 5,
       boons: [],
       choice: [],
-      iced: [0, 0, 0],
+      iced: storeOf(0, 0, 0),
       dimmed: [],
       luck: false,
       resumes: false,

@@ -12,6 +12,7 @@ import {
   sec,
   type CropKind,
   type UpgradeId,
+  storeOf,
 } from '../src/index.ts';
 import { choose, isLate, meal } from './larder.ts';
 import { ADAPTIVE, type Policy } from './strategies.ts';
@@ -33,27 +34,27 @@ describe('lo que adaptativa da a la bestia', () => {
     expect(gives(morning(61))).toBe(Crop.Chili);
     expect(gives(morning(59))).toBe(Crop.Corn);
     expect(gives(morning(200))).toBe(Crop.Corn);
-    expect(gives(morning(200, { stock: [0, 8, 0] }))).toBeNull();
+    expect(gives(morning(200, { stock: storeOf(0, 8, 0) }))).toBeNull();
   });
 
   it('no es chile mientras hay a quien quemar, ni el que hace falta para disparar', () => {
     expect(gives(morning(61), {}, true)).toBe(Crop.Corn);
-    expect(gives(morning(61, { stock: [2, 1, 0] }))).toBe(Crop.Corn);
+    expect(gives(morning(61, { stock: storeOf(2, 1, 0) }))).toBe(Crop.Corn);
   });
 
   it('es calabaza si está herida, y lo que haya si tiene hambre', () => {
-    const stock = [6, 8, 1];
+    const stock = storeOf(6, 8, 1);
     expect(gives(morning(61, { stock, beastHp: BEAST.hp / 2 }))).toBe(Crop.Pumpkin);
     expect(gives(morning(200, { stock }))).not.toBe(Crop.Chili);
-    expect(gives(morning(200, { stock: [0, 8, 0], food: 10 }))).toBe(Crop.Chili);
+    expect(gives(morning(200, { stock: storeOf(0, 8, 0), food: 10 }))).toBe(Crop.Chili);
   });
 });
 
 it('quien nunca da chile da lo demás, aunque tenga hambre o vaya tarde', () => {
   const policy = { gives: 'mild' } as const;
   expect(gives(morning(61), policy)).toBe(Crop.Corn);
-  expect(gives(morning(61, { stock: [0, 8, 1], food: 10 }), policy)).toBe(Crop.Pumpkin);
-  expect(gives(morning(61, { stock: [0, 8, 0], food: 10 }), policy)).toBeNull();
+  expect(gives(morning(61, { stock: storeOf(0, 8, 1), food: 10 }), policy)).toBe(Crop.Pumpkin);
+  expect(gives(morning(61, { stock: storeOf(0, 8, 0), food: 10 }), policy)).toBeNull();
 });
 
 it('va tarde si a su paso la noche cae antes de que llegue, y dándose prisa hasta entonces puede llegar', () => {
@@ -77,7 +78,7 @@ describe('la mejora que elige cada uno', () => {
     has: UpgradeId[] = [],
   ) => choose(w, { ...ADAPTIVE, upgrades }, Object.assign(w.players.get(0)!, { offer, upgrades: has }));
   const family = (id: UpgradeId | null): string | null => (id === null ? null : UPGRADES[id].family);
-  const scarce = { stock: [0, 0, 0], food: 20 };
+  const scarce = { stock: storeOf(0, 0, 0), food: 20 };
 
   it('es de la granja, que renta todos los días que quedan, y con dos de esas, un arma si muerden a la bestia', () => {
     const farm = [Upgrade.BigRation, Upgrade.Patience],

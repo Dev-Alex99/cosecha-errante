@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BIOMES, Biome, Boss, Leg, type BiomeId, type BossKind } from '@ce/shared';
+import { BIOMES, Biome, Boss, Crop, Leg, type BiomeId, USUAL_SEEDS, type BossKind, type Seeds } from '@ce/shared';
 import { PACKS } from '../src/art/drawing.ts';
 import { CLOSE, CODE_NAMES, Coming, OF_EACH_BOSS, OF_THE_ROAD, WITH_MENU, type Things } from '../src/coming.ts';
 
@@ -8,9 +8,15 @@ beforeEach(() => {
   asked = [];
   coming = new Coming((things) => asked.push(things));
 });
-const at = (leg: Leg, progress = 0, boss: BossKind | null = Boss.NestQueen, isLast = false): Things | undefined => {
+const at = (
+  leg: Leg,
+  progress = 0,
+  boss: BossKind | null = Boss.NestQueen,
+  isLast = false,
+  seeds: Seeds = USUAL_SEEDS,
+): Things | undefined => {
   const before = asked.length;
-  coming.step({ leg, progress }, boss, isLast);
+  coming.step({ leg, progress }, boss, isLast, seeds);
   return asked.length > before ? asked.at(-1) : undefined;
 };
 const { NestQueen, EmberColossus, LastQueen } = Boss;
@@ -19,6 +25,13 @@ describe('lo que se pide según por dónde va la bestia', () => {
   it('lejos del paso, solo lo de cualquier día y cualquier noche', () => {
     expect(at(Leg.Road)).toEqual(OF_THE_ROAD);
     expect(at(Leg.Road, CLOSE - 0.01)).toBeUndefined();
+  });
+
+  it('lo de un cultivo que no todos llevan, solo quien lo lleva, y antes que nada: se planta al empezar', () => {
+    const seeds: Seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
+    expect(at(Leg.Road, 0, NestQueen, false, seeds)!.drawings).toEqual(['onion', ...OF_THE_ROAD.drawings]);
+    expect(at(Leg.Road, 0, NestQueen, false, seeds)).toBeUndefined();
+    expect(at(Leg.Village, 1, NestQueen, false, seeds)!.drawings).toContain('onion');
   });
 
   it('cerca, después de eso, el paso y su jefe, y nada de los demás jefes ni del pueblo', () => {
@@ -90,8 +103,9 @@ function journey(...route: (BiomeId | null)[]): Set<string> {
   return new Set(asked.flatMap(({ code, drawings }) => [...code, ...drawings.map((name) => `${name} (dibujos)`)]));
 }
 
-it('en una travesía por todos los biomas se pide todo lo que hay', () => {
+it('en una travesía por todos los biomas, y con cada cultivo, se pide todo lo que hay', () => {
   const all = [...CODE_NAMES, ...PACKS.slice(1).map((name) => `${name} (dibujos)`)];
+  at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Onion]);
   // Nobody plays without these two: main.ts waits for them.
   const waited = ['play', 'solo'];
   expect(new Set([...journey(...Object.values(Biome)), ...waited])).toEqual(new Set(all));

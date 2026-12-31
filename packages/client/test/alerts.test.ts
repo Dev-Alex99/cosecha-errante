@@ -13,6 +13,7 @@ import {
   type EnemyView,
   type Snapshot,
   type UpgradeId,
+  storeOf,
 } from '@ce/shared';
 import {
   SAP_NEWS,
@@ -73,7 +74,7 @@ it('antes de cosechar dice lo que no cabe', () => {
 });
 
 it('junto a una parcela dice qué hará la tecla allí', () => {
-  const says = (stage: number, stock = [0, 0, 0], mine: UpgradeId[] = [], frozen = false): string =>
+  const says = (stage: number, stock = storeOf(0, 0, 0), mine: UpgradeId[] = [], frozen = false): string =>
     plotText({ stage, crop: Crop.Corn, frozen }, stock, 'chile', computeStats(mine), BARN);
   expect(says(Stage.Empty)).toBe('E · Plantar chile');
   expect(says(Stage.Dry)).toBe('E · Regar maíz');

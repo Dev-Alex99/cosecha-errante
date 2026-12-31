@@ -29,6 +29,8 @@ import {
   World,
   sec,
   type PlayerInput,
+  USUAL_SEEDS,
+  storeOf,
 } from '../src/index.ts';
 import { playRun, type RunResult } from './run.ts';
 import type { StrategyName } from './strategies.ts';
@@ -193,7 +195,7 @@ describe('what a team uses', () => {
     feed(Crop.Pumpkin);
     feed(Crop.Pumpkin);
     play({}, chili.effect!.haste!);
-    expect(usage.fed).toEqual([corn.food, chili.food, 2 * pumpkin.food]);
+    expect(usage.fed).toEqual(storeOf(corn.food, chili.food, 2 * pumpkin.food));
     expect(usage.haste).toBeCloseTo(chili.effect!.haste! / sec(1));
     expect(usage.healed).toBe(pumpkin.effect!.heal! + 1);
     // Hungry it does not walk, in a hurry or not.
@@ -238,7 +240,7 @@ describe('what a team uses', () => {
     Object.assign(w, { clock: NIGHT_TICKS - 1, enemies: [], beastHp: 100 });
     play({});
     w.clock = DAY_TICKS - 30;
-    Object.assign(w, { village: withRelic(RUINS, Biome.Ice), leg: Leg.Village, stock: [2, 0, 0], choice: [] });
+    Object.assign(w, { village: withRelic(RUINS, Biome.Ice), leg: Leg.Village, stock: storeOf(2, 0, 0), choice: [] });
     const [me] = w.players.values();
     Object.assign(me.mover, BUILDINGS[Building.Granary].at);
     for (let i = 0; i < 3; i++) {
@@ -276,7 +278,8 @@ describe('what a team uses', () => {
 });
 
 describe('the strategies', () => {
-  const crops = ({ damage }: RunResult) => damage.crops.map((life) => life > 0);
+  const crops = ({ damage }: RunResult) => damage.crops.map((life) => life > 0),
+    carried = (all: readonly number[]) => USUAL_SEEDS.map((crop) => all[crop]);
   it.each<[StrategyName, string, (r: RunResult) => unknown, unknown]>([
     ['inquieta', 'waits for the restless plant', (r) => [r.harvested.ripe, r.harvested.restless > 0], [0, true]],
     ['despierta', 'only harvests from the ground', (r) => [r.harvested.ripe, r.harvested.restless], [0, 0]],
@@ -288,13 +291,13 @@ describe('the strategies', () => {
       true,
     ],
     ['calabaza', 'throws pumpkins', (r) => crops(r)[Crop.Pumpkin], true],
-    ['adaptativa', 'uses every weapon', (r) => r.damage.sling > 0 && crops(r).every(Boolean), true],
+    ['adaptativa', 'uses every weapon', (r) => r.damage.sling > 0 && carried(r.damage.crops).every(Boolean), true],
     // What opens a nest also reaches whoever is next to it.
     ['guarda', 'never fights with a crop', (r) => Math.max(...r.damage.crops) < 0.01 * r.damage.sling, true],
     ['sinComida', 'never feeds the beast, which starves', (r) => [r.fed, r.hungry > 60, r.won], [NONE, true, false]],
     ['sinGranja', 'never harvests', (r) => [r.harvested.ripe, r.harvested.restless, r.awakened], [0, 0, 0]],
     ['daChile', 'gives it all the chilli', (r) => [crops(r)[Crop.Chili], r.fed[Crop.Chili] > 0], [false, true]],
-    ['daMaiz', 'gives it only corn', (r) => [r.fed[Crop.Corn] > 0, ...r.fed.slice(1)], [true, 0, 0]],
+    ['daMaiz', 'gives it only corn', (r) => [r.fed[Crop.Corn] > 0, ...r.fed.slice(1)], [true, 0, 0, 0]],
     ['sinChile', 'gives it no chilli', (r) => [r.fed[Crop.Chili], r.fed[Crop.Pumpkin] > 0], [0, true]],
     ['temeraria', 'falls', (r) => r.downs > 0, true],
   ])('%s %s', (name, _what, read, expected) => {
@@ -317,7 +320,7 @@ describe('the strategies', () => {
   it('give the beast some of each when there is enough of everything', () => {
     // In the normal difficulty they hardly ever need it to hurry.
     const runs = [1, 2, 3].map((seed) => playRun(3, seed, 'adaptativa', true, Difficulty.Hard));
-    expect(runs.some(({ fed }) => fed.every(Boolean))).toBe(true);
+    expect(runs.some(({ fed }) => carried(fed).every(Boolean))).toBe(true);
     expect(runs.some(({ haste }) => haste > 0)).toBe(true);
   });
 

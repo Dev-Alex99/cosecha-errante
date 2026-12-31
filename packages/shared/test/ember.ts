@@ -47,7 +47,8 @@ export function refugeOf({ state }: Enemy, d: number): number {
 export const lavaAt = (w: World, at: Point, margin = 0): Projectile | undefined =>
   w.projectiles.find(({ kind, x, y }) => (kind === Shot.Lava || kind === Shot.Swell) && isInLava(at, x, y, margin));
 /** Whether there is no time left to do anything there. */
-export const burns = ({ kind, life }: Projectile, left = sec(0.8)): boolean => kind === Shot.Lava || life < left;
+export const burns = ({ kind, life }: Projectile, left = sec(0.8)): boolean =>
+  kind === Shot.Lava || kind === Shot.Sob || life < left;
 /** Out of the lava, by the shortest way. */
 export const outOf = (s: Point, me: Point): Point => ({
   x: me.x + (me.x - s.x) * 0.6,

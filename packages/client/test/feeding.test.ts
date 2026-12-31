@@ -1,5 +1,17 @@
 import { expect, it } from 'vitest';
-import { Crop, Deed, MOUTH, Phase, Stage, World, decodeSnapshot, encodeSnapshot, sec, type Player } from '@ce/shared';
+import {
+  Crop,
+  Deed,
+  MOUTH,
+  Phase,
+  Stage,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  sec,
+  type Player,
+  storeOf,
+} from '@ce/shared';
 import { Feeding } from '../src/feeding.ts';
 
 const FAR = { x: 0, y: 0 };
@@ -14,7 +26,7 @@ function table() {
   const feeding = new Feeding();
   const ripe = (): void => void Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn, t: 1 });
   ripe();
-  w.stock = [5, 0, 0];
+  w.stock = storeOf(5, 0, 0);
   const see = (crop: number = Crop.Corn): number | null => {
     w.tick += 2;
     return feeding.see(decodeSnapshot(encodeSnapshot(w)), 0, crop);

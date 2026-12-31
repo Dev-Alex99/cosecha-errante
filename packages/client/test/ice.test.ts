@@ -12,6 +12,7 @@ import {
   encodeSnapshot,
   runState,
   type RunState,
+  storeOf,
 } from '@ce/shared';
 import { TextureSource, Texture } from 'pixi.js';
 import { changesBetween } from '../src/changes.ts';
@@ -85,7 +86,7 @@ describe('los faroles', () => {
 it('lo que hay bajo el hielo del almacén ocupa sitio desde que llega la noticia', () => {
   const { game } = table();
   game.welcome(0, 2);
-  game.updateRun(saying({ iced: [2, 0, 1] }));
+  game.updateRun(saying({ iced: storeOf(2, 0, 1) }));
   expect(game.shell).toEqual({ ...computeShell([]), barn: BARN - 3 });
   game.updateRun(saying({}));
   expect(game.shell).toEqual(computeShell([]));

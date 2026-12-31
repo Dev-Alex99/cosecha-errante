@@ -1,3 +1,4 @@
+import { bulb, tear } from '../bulb.ts';
 import type { EntityDrawing } from '../drawing.ts';
 import { gourd } from '../gourd.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
@@ -135,6 +136,16 @@ const bigRation = gourd(blank(), { x: 11.5, y: 7.2, rx: 5, ry: 4.4 })
   .rect(2, 12, 14, 1, RAMPS.root[3])
   .rect(4, 14, 2, 1, SIGNS.flash);
 
+/** An onion that cries a puddle. */
+const longCry = bulb(blank(), { x: MIDDLE, y: 8.6, r: 4.6, neck: 7.6 }).ball(MIDDLE, 16, 7, 1.6, RAMPS.stream, {
+  edge: INK,
+});
+for (const [x, y] of [
+  [3, 11],
+  [15, 11],
+] as const)
+  tear(longCry, x, y, 1.5);
+
 export default {
   pack: 'awakened',
   size: { width: SIDE + 2, height: SIDE + 2 },
@@ -147,6 +158,7 @@ export default {
     goodHand: film([{ body: framed(goodHand) }], { ticks: 1 }),
     patience: film([{ body: framed(patience) }], { ticks: 1 }),
     bigRation: film([{ body: framed(bigRation) }], { ticks: 1 }),
+    longCry: film([{ body: framed(longCry) }], { ticks: 1 }),
   },
 } satisfies EntityDrawing;
 

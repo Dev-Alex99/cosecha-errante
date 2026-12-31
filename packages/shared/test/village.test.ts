@@ -36,6 +36,7 @@ import {
   type RunState,
   type Village,
   type World,
+  storeOf,
 } from '../src/index.ts';
 import { endStop } from './stop.ts';
 import type { Point } from './ground.ts';
@@ -141,21 +142,21 @@ describe('handing over', () => {
   it('the relic goes first, and then one unit of the crop in their hand, which leaves the store', () => {
     const host = arrive();
     const w = host.world;
-    w.stock = [2, 1, 0];
+    w.stock = storeOf(2, 1, 0);
     press(host, 0, Chili);
-    expect(w.stock).toEqual([2, 1, 0]);
+    expect(w.stock).toEqual(storeOf(2, 1, 0));
     expect(w.village).toEqual({ v: 1, relics: [], works: { [Granary]: { level: 0, given: [], relic: true } } });
     press(host, 0, Chili);
     press(host, 0, Chili);
     press(host, 0, Pumpkin);
-    expect(w.stock).toEqual([2, 0, 0]);
+    expect(w.stock).toEqual(storeOf(2, 0, 0));
     expect(worksOf(w.village, Granary).given).toEqual([0, 1]);
   });
 
   it('takes no more of a crop than the level needs, nor anything where there is nothing to rebuild yet', () => {
     const host = arrive();
     const w = host.world;
-    w.stock = [9, 1, 0];
+    w.stock = storeOf(9, 1, 0);
     for (let i = 0; i < 8; i++) press(host, 0);
     expect(w.stock[Corn]).toBe(9 - needs(0, Corn));
     for (const { at, levels } of Object.values(BUILDINGS)) {
@@ -192,7 +193,7 @@ describe('handing over', () => {
   it('nothing while the beast is still on its way', () => {
     const host = goDown();
     const w = host.world;
-    w.stock = [3, 0, 0];
+    w.stock = storeOf(3, 0, 0);
     press(host, 0);
     expect(w.village.works).toEqual({});
   });
@@ -200,7 +201,7 @@ describe('handing over', () => {
   it('a level is finished with the relic and all the crops, by several players and in any order', () => {
     const host = arrive(3);
     const w = host.world;
-    Object.assign(w, { village: RUINS, stock: [10, 5, 5] });
+    Object.assign(w, { village: RUINS, stock: storeOf(10, 5, 5) });
     unitsOf(0).forEach((crop, i) => press(host, i % 3, crop));
     expect(w.shell().barn).toBe(BARN);
     expect(worksOf(w.village, Granary).level).toBe(0);
@@ -355,7 +356,7 @@ describe('when the beast goes on', () => {
   it('whoever is ready can still hand things over, and the beast gets hungry as always', () => {
     const host = arrive(2);
     const w = host.world;
-    Object.assign(w, { village: RUINS, stock: [1, 0, 0] });
+    Object.assign(w, { village: RUINS, stock: storeOf(1, 0, 0) });
     ready(host, 0);
     press(host, 0);
     expect(worksOf(w.village, Granary).given).toEqual([1]);
@@ -386,7 +387,7 @@ describe('what the group has rebuilt', () => {
   it('is told to everybody when it changes, and to whoever comes in halfway', () => {
     const host = arrive(2);
     const w = host.world;
-    w.stock = [3, 0, 0];
+    w.stock = storeOf(3, 0, 0);
     host.step();
     expect(runOf(host)).toEqual([null, null]);
     Object.assign(seat(host).mover, DOOR);

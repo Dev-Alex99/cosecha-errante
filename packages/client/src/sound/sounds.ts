@@ -170,6 +170,13 @@ export const SOUND_NAMES = [
   'dayWithers',
   'treeBlooms',
   'treeSprouts',
+  'restlessOnion',
+  'awakenOnion',
+  'onionWarn',
+  'onionSob',
+  'onionCry',
+  'onionPeel',
+  'feedOnion',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

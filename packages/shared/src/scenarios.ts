@@ -14,6 +14,7 @@ import {
 import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
 import { Deed, Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
+import { OF_ONION } from './scenarios-onion.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
 import {
   COMERS,
@@ -34,6 +35,7 @@ import { HUNGER_SCENARIOS } from './scenarios-hunger.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
 import { QUEEN_SCENARIOS } from './scenarios-queen.ts';
+import { storeOf } from './seeds.ts';
 import { gainSap } from './systems/sap.ts';
 
 export { buildWorld, type Scenario } from './scenario-parts.ts';
@@ -201,7 +203,7 @@ export const SCENARIOS = {
       w.start();
       w.clock = DAY_TICKS - sec(10);
       Object.assign(w, { enemies: [], food: 40 });
-      w.stock.splice(0, w.stock.length, 2, 1, 1);
+      w.stock = storeOf(2, 1, 1);
       const me = w.players.get(0)!;
       me.upgrades = [Upgrade.GoodHand, Upgrade.Patience, Upgrade.BigRation];
       const { patience } = w.statsOf(0);
@@ -261,7 +263,7 @@ export const SCENARIOS = {
     setUp: (w) => {
       w.start();
       w.enemies = [];
-      w.stock = [w.shell().barn - 2, 0, 0];
+      w.stock = storeOf(w.shell().barn - 2, 0, 0);
       place(w, 0, PLOTS[8].x, PLOTS[8].y);
       Object.assign(w.plots[8], { stage: Stage.Ripe, crop: Crop.Corn });
       [1, 2, 3, 5, 8, 24].forEach((units, i) => {
@@ -344,6 +346,7 @@ export const SCENARIOS = {
   },
 
   ...OF_SHELL,
+  ...OF_ONION,
 
   /** A full team shoulder to shoulder at night, next to the heart and with no enemies: all their lights in one place. */
   juntos: {

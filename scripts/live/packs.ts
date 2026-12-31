@@ -133,6 +133,7 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   waking: 'waking-corn.rises',
   awakened: 'awakened-corn.walk',
   night: 'wasp.fly',
+  onion: 'onion.ripe',
   pass: 'pass.crag',
   boss: 'nest-queen.walk',
   turns: 'queen-turns.lay',

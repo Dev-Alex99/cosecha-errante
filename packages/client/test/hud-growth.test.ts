@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
-import { BEAST, Crop, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
+import { BEAST, Crop, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot, storeOf } from '@ce/shared';
 import { offerText } from '../src/alerts.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
@@ -231,7 +231,7 @@ it('hay un sitio para cada cultivo que lleva la bestia, con su tecla, y al que s
   const said = (tag: string): string[] =>
     slots().map(({ children }) => children.find((one) => one.tag === tag)!.textContent);
   expect(said('small')).toEqual(['1 · Ráfaga', '2 · Llamarada', '3 · Bomba']);
-  see(() => Object.assign(w, { seeds: [Crop.Pumpkin, Crop.Corn], stock: [6, 3, 1] }), Crop.Corn);
+  see(() => Object.assign(w, { seeds: [Crop.Pumpkin, Crop.Corn], stock: storeOf(6, 3, 1) }), Crop.Corn);
   expect([said('small'), said('b')]).toEqual([
     ['1 · Bomba', '2 · Ráfaga'],
     ['1', '6'],
@@ -242,7 +242,7 @@ it('hay un sitio para cada cultivo que lleva la bestia, con su tecla, y al que s
   ]);
   const marked = (): number[] => slots().map(({ animated }) => animated.length);
   expect(marked()).toEqual([0, 0]);
-  see(() => (w.stock = [6, 4, 2]));
+  see(() => (w.stock = storeOf(6, 4, 2)));
   expect(marked()).toEqual([1, 0]);
   hud.hand('choose', Crop.Chili);
   hud.hand('choose', Crop.Corn);
@@ -313,7 +313,7 @@ it('el almacén se pinta otra vez cuando cambia lo que hay', () => {
   const { length } = row.painted;
   see();
   expect(row.painted).toHaveLength(length);
-  see(() => (w.stock = [0, 0, 1]));
+  see(() => (w.stock = storeOf(0, 0, 1)));
   expect(row.painted.length).toBeGreaterThan(length);
 });
 

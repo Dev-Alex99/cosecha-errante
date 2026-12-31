@@ -14,6 +14,7 @@ import {
   Nest,
   OFFERED,
   PEBBLE,
+  TEARS,
   PLAYER,
   Phase,
   Shot,
@@ -142,6 +143,7 @@ const CROP_OF: Readonly<Record<number, number>> = {
   [Shot.Kernel]: Crop.Corn,
   [Shot.HardKernel]: Crop.Corn,
   [Shot.Bomb]: Crop.Pumpkin,
+  [Shot.Onion]: Crop.Onion,
 };
 
 /**
@@ -337,7 +339,8 @@ export function measure(w: World): Usage {
   const sharesOf = ({ x, y, kind, burn }: Seen): Share[] => {
     const hits = landed.filter((s) => {
       // A little more than the reach of a stone.
-      const reach = s.kind === Shot.Bomb ? w.statsOf(s.owner).bombRadius : PEBBLE.radius + 5;
+      const reach =
+        s.kind === Shot.Bomb ? w.statsOf(s.owner).bombRadius : s.kind === Shot.Onion ? TEARS.rx : PEBBLE.radius + 5;
       return hypot(s.x - x, s.y - y) < ENEMIES[kind].radius + reach;
     });
     // Several often land in the same tick: each one gets a part according to its strength.

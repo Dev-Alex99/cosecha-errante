@@ -22,6 +22,7 @@ import {
   sec,
   type Enemy,
   type World,
+  storeOf,
 } from '../src/index.ts';
 import { facing, hungerOf, plant, press, stand, states, total, until, wait } from './hunger-scene.ts';
 import { live, waiting } from './queen-scene.ts';
@@ -97,10 +98,10 @@ describe('el Hambre Blanca guarda el paso de las tierras heladas', () => {
 
   it('cuando cae, todo su hielo se va con él', () => {
     const { w, hunger } = facing('starve', 8);
-    Object.assign(w, { stock: [2, 1, 1], iced: [3, 0, 1], dimmed: [2, 5] });
+    Object.assign(w, { stock: storeOf(2, 1, 1), iced: storeOf(3, 0, 1), dimmed: [2, 5] });
     w.plots[4].frozen = true;
     w.hurtEnemy(hunger, 1e6, 1, 0, 0, 0);
-    expect([w.stock, w.iced, w.dimmed]).toEqual([[5, 1, 2], [0, 0, 0], []]);
+    expect([w.stock, w.iced, w.dimmed]).toEqual([storeOf(5, 1, 2), storeOf(), []]);
     expect(w.plots.some(({ frozen }) => frozen)).toBe(false);
   });
 });
@@ -207,7 +208,7 @@ describe('la escarcha', () => {
   it('lo que se cosecha y ya no cabe, porque hay hielo en el almacén, cae al suelo', () => {
     const { w } = facing('walk');
     plant(w, 1, Stage.Ripe);
-    Object.assign(w, { stock: [0, 0, 0], iced: [w.shell().barn - 1, 0, 0], pickups: [] });
+    Object.assign(w, { stock: storeOf(0, 0, 0), iced: storeOf(w.shell().barn - 1, 0, 0), pickups: [] });
     stand(w, PLOTS[1].x, PLOTS[1].y);
     press(w, Btn.Interact);
     expect(w.stock[Crop.Corn]).toBe(1);
@@ -368,7 +369,7 @@ describe('el hambre', () => {
 
   it('lo que sigue helado cuando vuelve a aspirar se lo come, y con eso se cura', () => {
     const { w, hunger } = facing('crave', 7);
-    Object.assign(w, { stock: [4, 0, 0], iced: [4, 0, 0] });
+    Object.assign(w, { stock: storeOf(4, 0, 0), iced: storeOf(4, 0, 0) });
     hunger.hp = 0.15 * hunger.maxHp;
     const { hp } = hunger;
     until(w, hunger, 'gorge', 3);
@@ -378,7 +379,7 @@ describe('el hambre', () => {
 
   it('pero nunca recupera lo que perdió antes de su último paso', () => {
     const { w, hunger } = facing('crave', 7);
-    w.iced = [10, 0, 0];
+    w.iced = storeOf(10, 0, 0);
     hunger.hp = HUNGER.steps[6] * hunger.maxHp - 1;
     until(w, hunger, 'gorge', 3);
     expect(hunger.hp).toBeCloseTo(HUNGER.steps[6] * hunger.maxHp);
@@ -393,10 +394,10 @@ describe('el hambre', () => {
 
   it('una llamarada lo hace soltar lo que aspiraba', () => {
     const { w, hunger } = facing('crave', 6);
-    w.stock = [8, 0, 0];
+    w.stock = storeOf(8, 0, 0);
     w.hurtEnemy(hunger, 20, 1, 0, 0, 0);
     expect(hunger.state).toBe('retch');
     until(w, hunger, 'starve', 4);
-    expect(w.stock).toEqual([8, 0, 0]);
+    expect(w.stock).toEqual(storeOf(8));
   });
 });

@@ -17,6 +17,7 @@ import {
   encodeSnapshot,
   type GameEvent,
   type Snapshot,
+  storeOf,
 } from '@ce/shared';
 import { CONTENT_NEWS } from '../src/alerts.ts';
 import { changesBetween, type Change } from '../src/changes.ts';
@@ -129,7 +130,7 @@ describe('lo que hay en el suelo', () => {
 
   it('coger parte de un montón no es perderla', () => {
     const w = game();
-    w.stock = [0, 3, 0];
+    w.stock = storeOf(0, 3, 0);
     w.dropPickup(Crop.Chili, 150, 0);
     w.dropPickup(Crop.Chili, 150, 0);
     w.pickups[0].lives = [90, 90];

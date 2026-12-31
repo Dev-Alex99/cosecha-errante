@@ -2,6 +2,7 @@ import {
   Biome,
   Btn,
   Building,
+  Crop,
   DAY_TICKS,
   Difficulty,
   EnemyKind,
@@ -19,6 +20,7 @@ import {
   type Player,
   type PlayerInput,
   type Recording,
+  type Seeds,
   type Village,
   type World,
 } from '../src/index.ts';
@@ -47,6 +49,8 @@ export interface GameSetup {
   style: Style;
   /** Plays the game after a restart: nobody defends the one before, and the clock goes on from there. */
   restarted: boolean;
+  /** The crops they carry, if not the usual ones. */
+  seeds?: Seeds;
 }
 
 /** One game for each seed, from 1, and each number of players. */
@@ -67,6 +71,9 @@ export const GAMES: readonly GameSetup[] = [
   { style: 'away', players: 3, seed: 5, restarted: false },
   // The Queen gets to bite the heart.
   { style: 'team', players: 3, seed: 3, restarted: false },
+  // With onions: whoever uses them, those that wake up and the upgrade that only they have.
+  { style: 'crowd', players: 4, seed: 2, restarted: false, seeds: [Crop.Corn, Crop.Onion, Crop.Pumpkin] },
+  { style: 'team', players: 3, seed: 1, restarted: false, seeds: [Crop.Corn, Crop.Chili, Crop.Onion] },
 ];
 
 const BEFORE: Village = {
@@ -216,7 +223,7 @@ function comeAndGo(host: RecordedHost, seq: number): void {
 
 /** `each` runs after every tick of the game, before the host sends the events and clears them. */
 export function recordGame(
-  { players, seed, style, restarted }: GameSetup,
+  { players, seed, style, restarted, seeds }: GameSetup,
   each: (w: World) => void = () => {},
 ): Recording {
   const host = new RecordedHost(2, () => seed);
@@ -230,6 +237,7 @@ export function recordGame(
     host.world.village = BEFORE;
     host.command(0, { t: 'restart' });
   }
+  if (seeds) host.command(0, { t: 'seeds', seeds });
   const w = host.world,
     first = w.tick;
   const step = w.step.bind(w);

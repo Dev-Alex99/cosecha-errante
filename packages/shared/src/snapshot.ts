@@ -4,6 +4,7 @@ import { ENEMIES, type CropKind, type EnemyKind, type ShotKind } from './content
 import { Deed, Ev, NO_OWNER, type GameEvent, type Leg } from './entities.ts';
 import { isVigil } from './journey.ts';
 import type { Mover } from './movement.ts';
+import { storeOf } from './seeds.ts';
 import {
   CROP,
   FAR_PLACE,
@@ -152,7 +153,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     walk: u8() / 100,
     haste: (u8() / 255) * BEAST.hasteMax,
     progress: u16() / 65535,
-    stock: Array.from({ length: u8() }, short),
+    stock: storeOf(...Array.from({ length: u8() }, short)),
     players: [],
     plots: [],
     enemies: new Map(),

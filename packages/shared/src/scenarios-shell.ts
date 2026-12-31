@@ -1,6 +1,7 @@
 import { DAY_TICKS, NIGHT_TICKS, PLOTS, SAP, Stage, sec } from './config.ts';
 import { BOONS, Boon, EnemyKind } from './content/index.ts';
 import { fallNight, fillStore, place, plantAll, startWithBeds, surround, type Scenario } from './scenario-parts.ts';
+import { storeOf } from './seeds.ts';
 import { gainSap } from './systems/sap.ts';
 
 const { Tick, Wasp, Locust } = EnemyKind;
@@ -66,7 +67,7 @@ export const OF_SHELL = {
       ] as const)
         Object.assign(w.plots[plot], { stage, compost });
       w.compost = 1;
-      w.stock.splice(0, w.stock.length, 6, 5, 4);
+      w.stock = storeOf(6, 5, 4);
       surround(w, 9, 0.62, 0.8, [Tick, Wasp, Locust]);
       place(w, 0, PLOTS[1].x, PLOTS[1].y + 14);
     },

@@ -16,17 +16,8 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { changesBetween, type Change } from '../src/changes.ts';
-import {
-  CARVED,
-  GATE,
-  PASS_NEWS,
-  SUNRISE,
-  assaultText,
-  climbers,
-  pass,
-  passedBetween,
-  skyOf,
-} from '../src/entities/pass.ts';
+import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
+import { PASS_NEWS, assaultText, climbers, pass, passedBetween, skyOf } from '../src/entities/pass.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
 import { LAST_SKY } from '../src/entities/sky.ts';
@@ -158,6 +149,29 @@ describe('el amanecer con el que se gana', () => {
     const slam = (w: World): void => void w.events.push({ type: Ev.Slam, x: 50, y: 20, a: 0, target: 0 });
     const won = { ...night, phase: Phase.Won };
     expect(changesBetween(see(won), see(won, slam)).map(({ act }) => act)).not.toContain(pass.sunned);
+  });
+
+  it('al caer la última noche caen piedras de las rocas que hay junto al caparazón, y una sola vez', () => {
+    const stones: number[] = [];
+    const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
+    const scene = {
+      assets: { sprite: () => Texture.EMPTY, clip: (name: string) => clips.get(name)! },
+      lights: { add() {} },
+      layers: new Layers(),
+      fx: { puff: (x: number) => void stones.push(x) },
+      time: 0,
+    } as unknown as Scene;
+    const land = new Pass(scene, scene.layers.land, false);
+    const [before, night] = [Leg.Pass, Leg.LastNight].map((leg) => see({ ...at(1, leg), night: true }));
+    // Whoever comes back in the middle of it does not see it start.
+    land.draw(0.1, night, 0);
+    land.draw(0.1, null, 0);
+    land.draw(0.1, night, 0);
+    expect(stones).toEqual([]);
+    for (const now of [before, night, night]) land.draw(0.1, now, 0);
+    const near = CRAGS.map(([x]) => x).filter((x) => Math.abs(x) < ARENA_RX + 120);
+    expect(near.length).toBeGreaterThan(0);
+    expect(stones).toEqual(near);
   });
 
   it.each([false, true])('el sol sale y se va, y los de la puerta se quedan (menos movimiento: %s)', (calm) => {

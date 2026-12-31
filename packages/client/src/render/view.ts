@@ -31,7 +31,7 @@ import { OneShots } from './one-shots.ts';
 import { Players } from './players.ts';
 import { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
-import { Works } from './works.ts';
+import type { Works } from './works.ts';
 import type { Sight } from '../veil.ts';
 
 const [FIRST, ...LATER] = PACKS;
@@ -64,7 +64,10 @@ export class View {
   private beast!: Beast;
   private farm!: Farm;
   private lanterns!: Lanterns;
-  private works!: Works;
+  /** Null until its part of the code arrives: a game starts with nothing built. */
+  private works: Works | null = null;
+  /** The last that is known of it, for when they arrive. */
+  private shell: ShellStats | null = null;
   private players!: Players;
   private enemies!: Enemies;
   private shots!: Shots;
@@ -121,15 +124,16 @@ export class View {
     this.farm = new Farm(this.scene, this.scenery);
     this.beast = new Beast(this.scene, this.scenery);
     this.lanterns = new Lanterns(this.scene);
-    this.works = new Works(this.scene);
     this.players = new Players(this.scene, this.scenery);
     this.enemies = new Enemies(this.scene);
     this.shots = new Shots(this.scene);
     this.oneShots = new OneShots(this.scene);
   }
 
-  addLands({ Lands }: typeof LandsPart): void {
+  addLands({ Lands, Works }: typeof LandsPart): void {
     this.countries = Lands.open(this.scene, this.scenery, this.app.renderer);
+    this.works = new Works(this.scene);
+    if (this.shell) this.works.build(this.shell, false);
   }
   addWaking({ Waking }: typeof WakingPart): void {
     this.farm.surround(new Waking(this.scene));
@@ -201,7 +205,7 @@ export class View {
       if (!this.calm) this.outing.start();
     }
     this.lanterns.draw();
-    this.works.draw(f);
+    this.works?.draw(f);
     if (f) {
       this.farm.drawPlots(f);
       this.players.draw(f);
@@ -317,7 +321,8 @@ export class View {
 
   /** What the team has for the shell. `now`: it has just been chosen, and everybody sees how it is built. */
   raise(shell: ShellStats, now: boolean): void {
-    this.works.build(shell, now);
+    this.shell = shell;
+    this.works?.build(shell, now);
   }
 
   /** Beds that were not there open, from that one on. */

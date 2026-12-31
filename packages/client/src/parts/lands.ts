@@ -1,4 +1,5 @@
 export { Lands } from '../render/lands.ts';
+export { Works } from '../render/works.ts';
 // The same as in sound.ts.
 import '../entities/biomes/index.ts';
 import '../render/air.ts';

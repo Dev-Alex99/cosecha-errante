@@ -29,7 +29,8 @@ import {
 } from '../../packages/client/src/entities/index.ts';
 import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts';
 import { BED } from '../../packages/client/src/entities/land.ts';
-import { CLIMB, PASS_CLIPS, pass } from '../../packages/client/src/entities/pass.ts';
+import { PASS_CLIPS } from '../../packages/client/src/entities/gate.ts';
+import { CLIMB, pass } from '../../packages/client/src/entities/pass.ts';
 import type { Act, DeedCard } from '../../packages/client/src/entities/card.ts';
 import { FLOWERS, VIGOR } from '../../packages/client/src/entities/land.ts';
 import { JUST_IN_TIME, SAVED, WAKING } from '../../packages/client/src/entities/waking.ts';

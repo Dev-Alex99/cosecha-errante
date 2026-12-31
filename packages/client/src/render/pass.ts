@@ -1,7 +1,8 @@
 import type { Container, Sprite } from 'pixi.js';
-import { Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { ARENA_RX, Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { frameAt, lengthOf } from '../art/timeline.ts';
-import { CARVED, CARVED_UP, CRAGS, GATE, PASS_CLIPS, SUNRISE } from '../entities/pass.ts';
+import { CARVED, CARVED_UP, CRAGS, GATE, PASS_CLIPS, SUNRISE } from '../entities/gate.ts';
+import { DUST } from '../entities/pass.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import { rnd } from './fx.ts';
@@ -24,6 +25,8 @@ export class Pass {
   private risen = 0;
   private petal = 0;
   private dressed = false;
+  /** Where the journey was in the last frame. */
+  private leg: Leg | null = null;
   private readonly scene: Scene;
   /** For whoever asked for less motion: the light of the dawn appears where it is, and no petals fly. */
   private readonly calm: boolean;
@@ -66,6 +69,8 @@ export class Pass {
       sprite.x = x + ahead;
       sprite.visible = near && Math.abs(sprite.x) < SEEN;
     }
+    if (this.leg === Leg.Pass && now?.leg === Leg.LastNight) this.rumble();
+    this.leg = now?.leg ?? null;
     const won = now?.phase === Phase.Won;
     this.risen = won ? this.risen + dt : 0;
     stance.time = time;
@@ -80,6 +85,11 @@ export class Pass {
     if (left > 0)
       lights.add(SUNRISE.at.x + ahead, SUNRISE.at.y, this.sun, 1, Math.min(1, part * (this.calm ? 1 : 3), left));
     if (!this.calm) this.throwPetals(dt);
+  }
+
+  /** The last night falls, and stones come down from the rocks that are next to the shell. */
+  private rumble(): void {
+    for (const [x, y] of CRAGS) if (Math.abs(x) < ARENA_RX + 120) this.scene.fx.puff(x, y - 40, DUST, 5, 34, 90);
   }
 
   private drawGates(near: boolean, ahead: number): void {

@@ -14,7 +14,8 @@ import {
 } from '../entities/waking.ts';
 import { createStance, playOnce, type Clip, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
-import { signPlace, type Rect } from './framing.ts';
+import type { Rect } from './framing.ts';
+import { signPlace } from './signs.ts';
 import { hasSomeone, type Area } from '../veil.ts';
 import type { Scene } from './layers.ts';
 import { arrived, type FrameData } from './moment.ts';

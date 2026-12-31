@@ -306,7 +306,7 @@ Las dos versiones juegan a la vez y se compara cada cuadro, punto por punto, y l
 
 - `pnpm romper`: rompe de una en una las líneas de `packages/*/src` que añades y lista lo que ninguna prueba nota; unos 2 minutos, en los que puedes seguir editando: trabaja en una copia. **Ejecútalo antes de pedir revisión** y, para cada superviviente, escribe la prueba que falta o di en el PR por qué da igual.
 - `pnpm romper --supervivientes`: después de escribir esas pruebas. Solo repite lo que nadie notó, lo que quedó sin probar y las líneas nuevas; si únicamente cambiaste pruebas, ejecuta solo esas.
-- `gh workflow run romper.yml -f rama=<rama>`: lo mismo en cuatro máquinas de la CI, cuando no cabe aquí (si tocas `shared`, solo la pasada sin romper nada ya tarda más de un minuto). Se lanza a mano, de una en una. El resumen de la ejecución trae los supervivientes; con su `romper.json` en `.verify/`, sigue `--supervivientes`. La rama tiene que estar al día con `main`.
+- `gh workflow run romper.yml -f rama=<rama>`: lo mismo en cuatro máquinas de la CI, cuando no cabe aquí (si tocas `shared`, solo la pasada sin romper nada ya tarda más de un minuto). Se lanza a mano y va de una en una: si hay otra, la tuya espera en cola. El resumen de la ejecución trae los supervivientes; con su `romper.json` en `.verify/`, sigue `--supervivientes`. La rama tiene que estar al día con `main`.
 - `scripts/ver/live.ts`: servidor, red y navegador reales para una prueba: cortar o enmudecer la red, recargar, duplicar la pestaña o dormir el equipo. Mira cómo lo usa `scripts/live/session.ts`.
 
 ## Flujo

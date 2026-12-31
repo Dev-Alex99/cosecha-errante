@@ -253,6 +253,11 @@ export default {
       cycle(10, (turn, i) => ({ dy: wave(turn) * 1.6, lid: blinking(i, 6, 0.3), look: [i < 3 ? -0.6 : 0.5, 0] })),
       { ticks: [14, 9, 9, 9, 9, 9, 3, 3, 9, 9], loop: true },
     ),
+    /** Beside the village: it sleeps, and opens its eye a little now and then to see how it goes. */
+    doze: clip(
+      cycle(10, (turn, i) => ({ dy: wave(turn) * 1.6, lid: [1, 1, 1, 1, 1, 1, 1, 0.8, 0.6, 0.8][i], look: [0.5, 0] })),
+      { ticks: [14, 9, 9, 9, 9, 9, 9, 3, 12, 4], loop: true },
+    ),
     /** The clips of its steps last two of them: one with each pair of legs. */
     walk: clip(
       cycle(12, (turn, i) => ({ dx: wave(turn * 2) * 3, dy: wave(turn) * 4, lid: blinking(i, 7, 0.25) })),

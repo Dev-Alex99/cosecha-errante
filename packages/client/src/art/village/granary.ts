@@ -38,8 +38,11 @@ const barnFront = (w: number, high: number): P[] => [
   [w, 0],
 ];
 
-/** The granary: the biggest one, red, with a roof of two slopes and doors with a cross. Its silo says how full it is. */
-export function granary(stage: Stage): Built {
+/**
+ * The granary: the biggest one, red, with a roof of two slopes and doors with a cross. Its silo says how full it is. Its
+ * first level, `shed`, has none, and most of its roof is still to be thatched.
+ */
+export function granary(stage: Stage | 'shed'): Built {
   const b = start();
   const { body: pen, ground } = b;
   const W = 34,
@@ -172,7 +175,8 @@ export function granary(stage: Stage): Built {
     ivy(pen, [W + 6, -3], [W + 28, -3], 5, 12);
     return b;
   }
-  const done = stage === 'done';
+  const done = stage === 'done',
+    shed = stage === 'shed';
   const silo = (tall: number, roofed: boolean): void => {
     const x = W + 15;
     ground.ball(x + 6, 0, 18, 7, [RAMPS.woods[0]]);
@@ -223,7 +227,7 @@ export function granary(stage: Stage): Built {
     area(
       pen,
       [over[i], [over[i][0], over[i][1] - DEEP], [over[i + 1][0], over[i + 1][1] - DEEP], over[i + 1]],
-      done || i < 2
+      done || i < (shed ? 1 : 2)
         ? thatch(STRAW, light, i)
         : (x, y) => ((x + y + 300) % 7 < 2.2 ? WOOD[3] : (y + 300) % 9 < 2 ? WOOD[2] : BLACK[1]),
     );
@@ -319,7 +323,8 @@ export function granary(stage: Stage): Built {
   area(
     pen,
     box(-7, -55, 7, -42),
-    (x, y) => (y > -50 + noise(x + 70, 9, 4) * 5 ? stepOf(STRAW, 0.2 + noise(x + 50, y + 90, 2.5) * 0.7) : BLACK[0]),
+    (x, y) =>
+      !shed && y > -50 + noise(x + 70, 9, 4) * 5 ? stepOf(STRAW, 0.2 + noise(x + 50, y + 90, 2.5) * 0.7) : BLACK[0],
     LINEN[3],
   );
   beam(pen, [0, -60], [0, -57], 1.2);
@@ -351,6 +356,20 @@ export function granary(stage: Stage): Built {
       [-36, -2],
     ])
       crate(pen, x, y, x === -36 ? 1 : x === -30 ? 0 : 2);
+  } else if (shed) {
+    // Where the silo will go, and what it will be made of.
+    ground.ball(W + 22, 0, 20, 7, [RAMPS.woods[0]]);
+    pen.ball(W + 16, -4, 14, 6, [ASH[2]], { edge: INK }).ball(W + 16, -5, 11, 4, [RAMPS.soil[2]]);
+    for (const [dy, dx] of [
+      [4, 0],
+      [1, 3],
+      [-2, 1],
+    ])
+      beam(pen, [W + 6 + dx, dy + 3], [W + 34 + dx, dy], 1.5, WOOD.slice(1));
+    beam(pen, [-W - 5, 5], [-W + 3, -40], 1.1, WOOD.slice(1));
+    beam(pen, [-W + 2, 5], [-W + 10, -40], 1.1, WOOD.slice(1));
+    for (let i = 0; i < 6; i++)
+      beam(pen, [-W - 4 + i * 1.3, -2 - i * 7], [-W + 3 + i * 1.3, -2 - i * 7], 0.7, WOOD.slice(1));
   } else {
     silo(40, false);
     scaffold(pen, W + 1, W + 32, 58, 3);

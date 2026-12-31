@@ -266,7 +266,7 @@ describe('con savia y caparazón a la vez', () => {
       ],
     ]);
     // Each one says how it is there, and who waits.
-    const says = Object.fromEntries(roads.cards.map(({ land, text }) => [land!, text]));
+    const says = Object.fromEntries(roads.cards.map(({ land, text }) => [land!.id, text]));
     expect(says[Biome.Volcano]).toMatch(/^Las plantas crecen deprisa.*: repones antes.* Jefe: El Rescoldo$/);
     expect(says[Biome.Ice]).toMatch(/^Las plantas crecen despacio.*: tardas en reponer.* Jefe: El Hambre Blanca$/);
     for (const id of [1, 2, 3]) w.removePlayer(id);

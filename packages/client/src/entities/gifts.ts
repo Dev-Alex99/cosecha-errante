@@ -1,5 +1,7 @@
 import { Biome, Boon, Upgrade, type BiomeId, type BoonId, type UpgradeId } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
+import { RAMPS } from '../art/palette.ts';
+import type { Backdrop } from '../growth/print.ts';
 import { compost } from './boons/compost.ts';
 import { deepBarn } from './boons/deep-barn.ts';
 import { extraBed } from './boons/extra-bed.ts';
@@ -37,9 +39,32 @@ export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {
   [Boon.Well]: well,
 };
 
-/** Of each land, when the team says where to go from the village: `means` is what its rule is for whoever takes a farm there. */
-export const ROAD_CARDS: Readonly<Record<BiomeId, { icon: ClipName; means: string }>> = {
-  [Biome.Forest]: { icon: 'road.forest', means: '' },
-  [Biome.Volcano]: { icon: 'road.volcano', means: ': repones antes, pero no esperan' },
-  [Biome.Ice]: { icon: 'road.ice', means: ': tardas en reponer, pero te esperan' },
+/** What the card of a land says and shows when the team chooses where to go from the village. */
+interface RoadCard extends Backdrop {
+  icon: ClipName;
+  /** What its rule is for whoever takes a farm there. */
+  means: string;
+}
+export const ROAD_CARDS: Readonly<Record<BiomeId, RoadCard>> = {
+  [Biome.Forest]: {
+    icon: 'road.forest',
+    means: '',
+    sky: [RAMPS.locust[3], RAMPS.locust[4], RAMPS.linen[4]],
+    floor: RAMPS.spring,
+    earth: RAMPS.soil[2],
+  },
+  [Biome.Volcano]: {
+    icon: 'road.volcano',
+    means: ': repones antes, pero no esperan',
+    sky: RAMPS.skin.slice(1),
+    floor: RAMPS.ash,
+    earth: RAMPS.basalt[2],
+  },
+  [Biome.Ice]: {
+    icon: 'road.ice',
+    means: ': tardas en reponer, pero te esperan',
+    sky: [RAMPS.wing[1], RAMPS.ice[3], RAMPS.wing[2]],
+    floor: RAMPS.snow,
+    earth: RAMPS.ice[2],
+  },
 };

@@ -59,7 +59,7 @@ export function handsOf(run: RunState, me: number, { standing, council, crossroa
       icon: ROAD_CARDS[id].icon,
       name: BIOMES[id].name,
       text: roadText(id),
-      land: id,
+      land: { id, behind: ROAD_CARDS[id] },
       votes: votes(({ road }) => road === id),
     })),
   };

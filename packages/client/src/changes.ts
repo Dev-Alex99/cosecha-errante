@@ -17,6 +17,7 @@ import {
   type PlayerView,
   type RunState,
   type Snapshot,
+  TICK_RATE,
 } from '@ce/shared';
 import { CONTENT_NEWS, bossOf } from './alerts.ts';
 import type { Act } from './entities/card.ts';
@@ -52,6 +53,9 @@ export interface Change {
 
 /** Only words. */
 const UNSEEN: Act = { show: null, clip: null, sound: 'silent' };
+
+/** Seconds that a boss with `quiet` has to fall apart before the dawn is written where it stands. */
+const FALLS = 1.5;
 
 /** Part of its life in which what lies on the ground is about to disappear: 5 of its 25 seconds. */
 export const LAST = 0.2;
@@ -208,7 +212,15 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
   if (passed) {
     const boss = passed.act === pass.lastNight ? bossOf(b) : null,
       comes = boss && ENEMY_CARDS[boss.kind].words?.comes;
-    all.push({ ...change(passed.act), news: comes ?? passed.news });
+    const { news } = passed,
+      // The fire or a plant kills it a tick before the dawn, and that can be another snapshot.
+      falls = [...a.events, ...b.events].some((e) => e.type === Ev.Kill && ENEMY_CARDS[e.a as EnemyKind].words?.quiet);
+    if (passed.act === pass.opens && falls) {
+      // Until then, not even that a new day begins.
+      all.push({ ...change(passed.act), news: ['', 0] });
+      const [text, seconds = 0, word] = news;
+      all.push({ ...change({ ...UNSEEN, after: FALLS * TICK_RATE }), news: [text, seconds - FALLS, word] });
+    } else all.push({ ...change(passed.act), news: comes ?? news });
   }
   const coming = b.events.filter(({ type }) => type === Ev.Assault),
     boss = bossOf(b),

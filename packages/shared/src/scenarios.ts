@@ -81,13 +81,11 @@ export const SCENARIOS = {
     players: 4,
     setUp: (w) => {
       startWithBeds(w);
-      Object.assign(w, { enemies: [], clock: sec(20), food: 40, content: false });
+      Object.assign(w, { enemies: [], clock: sec(20), food: 40 });
       fillStore(w);
       ripenAll(w);
       place(w, 0, MOUTH.x - 70, MOUTH.y);
       place(w, 1, MOUTH.x, MOUTH.y - 10);
-      place(w, 2, -60, -40);
-      place(w, 3, -40, 44);
       w.begin(w.players.get(1)!, Deed.Feed, Crop.Corn);
     },
   },

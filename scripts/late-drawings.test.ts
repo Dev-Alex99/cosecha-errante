@@ -55,6 +55,10 @@ const ENOUGH: readonly ScenarioName[] = [
 const ALL = Object.keys(SCENARIOS) as ScenarioName[];
 const PLACES = Object.values(Biome);
 
+const PLAYED = (process.env.CI ? ALL : ENOUGH).map((name, i) => [name, PLACES[i % PLACES.length]] as const);
+/** Pages open at once. With 24, each one waits for the rest and none ends sooner; with 3, all of it takes 3 s more. */
+const LANES = 6;
+
 /** The late clips that each scenario asked for while they were not there. */
 const missed = new Map<ScenarioName, readonly string[]>();
 
@@ -121,12 +125,11 @@ async function play(name: ScenarioName, place: BiomeId): Promise<string[]> {
 }
 
 describe('without its drawings, and when they come late, the game goes on', () => {
-  it.concurrent.each((process.env.CI ? ALL : ENOUGH).map((name, i) => [name, PLACES[i % PLACES.length]] as const))(
-    'in %s',
-    async (name, place) => {
+  describe.concurrent.each(Array.from({ length: LANES }, (_, lane) => lane))('lane %i', (lane) => {
+    it.each(PLAYED.filter((_, i) => i % LANES === lane))('in %s', { concurrent: false }, async (name, place) => {
       expect(await play(name, place)).toEqual([]);
-    },
-  );
+    });
+  });
 
   it('and each pack was missed by somebody: a new one, or a new clip, needs a scenario of the short list', () => {
     const enough = new Set(ENOUGH.flatMap((name) => missed.get(name) ?? []));

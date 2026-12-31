@@ -272,6 +272,9 @@ describe.concurrent('the sounds of each moment', { timeout: 60_000 }, () => {
     await expect.poll(() => calm).toBeDefined();
     await page.keyboard.press('Escape');
     await page.waitForSelector('#pause[open]');
+    // What was being heard takes a moment to go out, and a file can be ready before that.
+    const gate = (): Promise<number> => page.evaluate(() => window.__ce!.sound.player['mixer']!['gates'][0].gain.value);
+    await expect.poll(gate).toBeLessThan(HEARD);
     void calm!.continue();
     await expect.poll(here).toContain('calm');
     // It plays, and nobody hears it.

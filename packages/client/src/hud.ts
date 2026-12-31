@@ -407,17 +407,19 @@ export class Hud {
       said.textContent = word + (word.endsWith('!') ? ' ' : '. ');
       el.prepend(said);
     }
+    el.classList.add('show');
     this.fit();
     el.classList.toggle('tip', word === '' && text.length > SHORT);
-    el.classList.add('show');
     this.moved();
     mark('banner', el);
     this.endBanner(seconds * 1000);
   }
   /** The word grows where there is room for it. Where there is not, the banner says it. Also when the window changes. */
   fit(): void {
-    const el = $('#banner'),
-      grows = this.word !== '' && this.title?.show(this.word) === true;
+    const el = $('#banner');
+    // On its way out it stays as it was.
+    if (!el.classList.contains('show')) return;
+    const grows = this.word !== '' && this.title?.show(this.word) === true;
     if (!grows) this.title?.hide();
     el.classList.toggle('under', grows);
     this.moved();

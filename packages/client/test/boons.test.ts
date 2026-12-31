@@ -28,7 +28,7 @@ import {
   type BoonId,
   type RunState,
 } from '@ce/shared';
-import { waitingFor, type Waiting } from '../src/choices.ts';
+import { orderOf, waitingFor, type Waiting } from '../src/choices.ts';
 import { councilOf, councilText, crossroadsOf } from '../src/council.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { BOON_CARDS } from '../src/entities/gifts.ts';
@@ -288,6 +288,11 @@ describe('con savia y caparazón a la vez', () => {
   });
 
   it('cada carta dice para qué es, y lo que se elige llega como lo que es', () => {
+    expect([{ upgrade: Upgrade.HeavyPulp }, { boon: Well }, { road: Biome.Ice }].map(orderOf)).toEqual([
+      { t: 'upgrade', upgrade: Upgrade.HeavyPulp },
+      { t: 'boon', boon: Well },
+      { t: 'road', road: Biome.Ice },
+    ]);
     expect(hands([Upgrade.HeavyPulp]).map(({ title, cards }) => [title, cards.map(({ id }) => id)])).toEqual([
       ['Para ti', [{ upgrade: Upgrade.HeavyPulp }]],
       ['Para el caparazón', [{ boon: DeepBarn }, { boon: Well }]],

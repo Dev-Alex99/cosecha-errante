@@ -1,10 +1,52 @@
 import { execFileSync } from 'node:child_process';
+import { BROWSER_TESTS } from './files.mjs';
+
+/** The one that waits for the real clock. */
+const LIVE = 'scripts/live.test.ts';
+/**
+ * Phases that are not a script of package.json, but `test` with a part of the files: which ones.
+ *
+ * @type {Record<string, (file: string) => boolean>}
+ */
+export const TEST_PHASES = {
+  'test:browser': (file) => BROWSER_TESTS.includes(file),
+  'test:live': (file) => file === LIVE,
+  'test:pages': (file) => BROWSER_TESTS.includes(file) && file !== LIVE,
+  'test:packages': (file) => file.startsWith('packages/'),
+  'test:tools': (file) => file.startsWith('scripts/') && !BROWSER_TESTS.includes(file),
+};
+const FAST = ['typecheck', 'format:check', 'lint', 'arte:check'];
+/** `humo` goes after `arte:check`, and then it does not pack the drawings again. */
+const PAGE = ['build', 'humo', 'medir:ci'];
+/**
+ * What runs here. The lanes run at the same time and end at about the same time. For the first dozen seconds the one of
+ * the browser leaves a core free, because `live` waits for the real clock, but it wants the others quick: what opens many
+ * processes, the tests of the tools, goes after the light ones.
+ */
+export const LANES = [
+  ['test:browser'],
+  [...FAST, 'test:packages', 'test:tools'],
+  ['equilibrio:corto', 'ritmo', ...PAGE],
+];
+/**
+ * The same in CI, among several machines: `pnpm verify <machine>`. They have few cores and no graphics card, some are six
+ * times slower than others, and what waits for the clock or measures time failed when it shared one with what paints or
+ * plays. ci.yml has the same list.
+ *
+ * @type {Record<string, string[][]>}
+ */
+export const MACHINES = {
+  live: [['test:live']],
+  pages: [['test:pages']],
+  measures: [[...PAGE, 'ritmo']],
+  rest: [[...FAST, 'test:packages', 'test:tools'], ['equilibrio:corto']],
+};
 
 /**
  * What `pnpm verify` may take on the machine of the project, in seconds. A little more than it takes when it runs every
  * test, or nobody would believe the notice. Every agent runs it many times, so a change that goes over has something to
- * make cheaper: raising this is not the way out. There is none for CI: almost the same code takes there from 60 to
- * 110, depending on the machine.
+ * make cheaper: raising this is not the way out. There is none for CI: the same code takes there up to six times as long
+ * in one machine as in another.
  */
 export const LIMIT = 28;
 

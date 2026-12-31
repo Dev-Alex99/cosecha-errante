@@ -1,11 +1,11 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
-import { BROWSER_TESTS, packageUses } from './files.mjs';
-import { changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
+import { BROWSER_TESTS, TEST_FILES, packageUses } from './files.mjs';
+import { LANES, MACHINES, TEST_PHASES, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
 import ListOrder from './order.ts';
 import { problems, readPushes } from './push.ts';
 import { LIMIT, costNotices, mostCompiled } from './ritmo/cost.ts';
@@ -32,6 +32,38 @@ describe('the tests that open the game', () => {
     const order = new ListOrder({ cache: { getTestSpecificationResult: () => undefined } } as unknown as Vitest);
     const sorted = await order.sort(files as unknown as TestSpecification[]);
     expect(sorted.map(({ moduleId }) => relative(ROOT, moduleId))).toEqual([...BROWSER_TESTS, 'scripts/gate.test.ts']);
+  });
+});
+
+describe('the machines of CI', () => {
+  /** Every phase that runs, and every file of tests as many times as it does. */
+  const all = (phases: string[]): string[] => {
+    const files = globSync(TEST_FILES, { cwd: ROOT });
+    return phases.flatMap((phase) => (TEST_PHASES[phase] ? files.filter(TEST_PHASES[phase]) : phase)).toSorted();
+  };
+  const here = all(LANES.flat());
+
+  it('run between them the same as here, and nothing twice', () => {
+    expect(all(Object.values(MACHINES).flat(2))).toEqual(here);
+    expect(new Set(here).size).toBe(here.length);
+    expect(here).toEqual(expect.arrayContaining(globSync(TEST_FILES, { cwd: ROOT })));
+  });
+  it('are those that CI starts, and the gate waits for all of them', () => {
+    const jobs = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8').split(/^ {2}(?=\w+:$)/m);
+    const job = (name: string): string => jobs.find((text) => text.startsWith(`${name}:`)) ?? '';
+    expect(job('checks')).toContain(`machine: [${Object.keys(MACHINES).join(', ')}]`);
+    expect(job('checks')).toContain('run: pnpm verify ${{ matrix.machine }}');
+    expect(job('verify')).toMatch(
+      /needs: checks\n {4}if: always\(\)\n[^]*run: test "\$\{\{ needs\.checks\.result \}\}" = success/,
+    );
+    expect(job('publish')).toContain('needs: [verify, image]');
+  });
+  it('are asked for by their name, or nothing runs', () => {
+    const { status, stderr } = spawnSync(process.execPath, ['scripts/verify.mjs', 'ninguna'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    expect([status, stderr]).toEqual([1, expect.stringContaining('live, pages, measures, rest')]);
   });
 });
 

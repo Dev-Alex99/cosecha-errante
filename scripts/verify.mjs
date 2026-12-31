@@ -1,31 +1,21 @@
-// `pnpm verify`: the gate every change must pass. CI runs the same with every test; here, those of the packages that the
-// change cannot reach are left out, and it says so.
+// `pnpm verify`: the gate every change must pass. CI runs the same with every test, a part in each machine; here, those of
+// the packages that the change cannot reach are left out, and it says so.
 // One line per phase, the full output in .verify/<phase>.log, and it stops at the first failure.
 import { spawn } from 'node:child_process';
 import { closeSync, globSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
-import { BROWSER_TESTS, TEST_FILES, packageUses } from './files.mjs';
-import { LIMIT, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
+import { TEST_FILES, packageUses } from './files.mjs';
+import { LANES, LIMIT, MACHINES, TEST_PHASES, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
 
-/** Phases that are not a script of package.json, but `test` with a part of the files. */
-const BROWSER = 'test:browser',
-  PACKAGES = 'test:packages',
-  TOOLS = 'test:tools';
-const FAST = ['typecheck', 'format:check', 'lint', 'arte:check'];
-const GAMES = ['equilibrio:corto', 'ritmo'];
-/** `humo` goes after `arte:check`, and then it does not pack the drawings again. */
-const PAGE = ['build', 'humo', 'medir:ci'];
-/**
- * The lanes run at the same time and end at about the same time. For the first dozen seconds the one of the browser
- * leaves a core free, because `live` waits for the real clock, but it wants the others quick: what opens many processes,
- * the tests of the tools, goes after the light ones. In CI there are only two lanes: without a graphics card its few
- * cores are already busy painting, and what shares them runs out of time.
- */
-const LANES = process.env.CI
-  ? [['test'], [...FAST, ...GAMES, ...PAGE]]
-  : [[BROWSER], [...FAST, PACKAGES, TOOLS], [...GAMES, ...PAGE]];
 const EXCERPT_LINES = 25;
+
+const [machine] = process.argv.slice(2);
+if (machine !== undefined && !Object.hasOwn(MACHINES, machine)) {
+  console.error(`there is no machine called ${machine}: ${Object.keys(MACHINES).join(', ')}`);
+  process.exit(1);
+}
+const lanes = machine === undefined ? LANES : MACHINES[machine];
 
 /** What a pass would hide: how many tests ran, which game was played, what drew it. */
 const DETAILS = [
@@ -44,13 +34,8 @@ const changed = process.env.CI ? null : changedFiles();
 const skipped = changed ? outOfReach(changed, uses) : [];
 const all = globSync(TEST_FILES);
 const tests = all.filter((file) => !skipped.some((name) => file.startsWith(`packages/${name}/`)));
-/** Vitest runs the files whose path contains one of these. Its --exclude does nothing to its projects.
- * @type {Record<string, string[]>} */
-const PARTS = {
-  [BROWSER]: tests.filter((file) => BROWSER_TESTS.includes(file)),
-  [PACKAGES]: tests.filter((file) => file.startsWith('packages/')),
-  [TOOLS]: tests.filter((file) => file.startsWith('scripts/') && !BROWSER_TESTS.includes(file)),
-};
+/** Vitest runs the files whose path contains one of these. Its --exclude does nothing to its projects. */
+const PARTS = Object.fromEntries(Object.entries(TEST_PHASES).map(([phase, has]) => [phase, tests.filter(has)]));
 
 /** @type {Set<import('node:child_process').ChildProcess>} */
 const running = new Set();
@@ -81,8 +66,11 @@ process.on('SIGINT', () => stop(130));
 process.on('SIGTERM', () => stop(143));
 
 /** @param {string} phase */
+const logOf = (phase) => `.verify/${phase.replace(':check', '').replace(':', '-')}.log`;
+
+/** @param {string} phase */
 async function run(phase) {
-  const log = `.verify/${phase.replace(':check', '').replace(':', '-')}.log`;
+  const log = logOf(phase);
   const fd = openSync(log, 'w');
   const start = performance.now();
   // The scripts of package.json, without the third of a second that pnpm takes to start each one.
@@ -125,16 +113,17 @@ async function run(phase) {
 
 const start = performance.now();
 await Promise.all(
-  LANES.map(async (phases) => {
+  lanes.map(async (phases) => {
     for (const phase of phases) if (!stopping) await run(phase);
   }),
 );
 if (!stopping) {
   const seconds = (performance.now() - start) / 1000;
   console.log(`ok    all in ${seconds.toFixed(1)}s`);
-  const logs = (process.env.CI ? ['test'] : ['test-browser', 'test-packages', 'test-tools']).map((name) =>
-    stripVTControlCharacters(readFileSync(`.verify/${name}.log`, 'utf8')),
-  );
+  const logs = lanes
+    .flat()
+    .filter((phase) => PARTS[phase])
+    .map((phase) => stripVTControlCharacters(readFileSync(logOf(phase), 'utf8')));
   const slowest = slowestOf(logs);
   if (slowest) console.log(`      slowest test files: ${slowest}`);
   if (skipped.length > 0) {

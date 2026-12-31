@@ -203,7 +203,7 @@ export class Hud {
       this.limbs.stretches.set(v);
       if (before !== undefined && v > before) mark('stretch', $('#stages'));
     });
-    this.text('#stages span', `Etapa ${stretch + 1} de ${STRETCHES}`);
+    this.set('stage', stretch, (v) => ($('#stages span').textContent = `Etapa ${v + 1} de ${STRETCHES}`));
     this.set('route', Math.round(part * 200) / 2, (v) => {
       this.limbs.trip.set(v / 100);
       $('#route').setAttribute('aria-valuenow', String(Math.round(v)));

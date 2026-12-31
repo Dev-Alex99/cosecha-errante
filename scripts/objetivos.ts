@@ -21,7 +21,7 @@ async function measure(games: number, seed: number, { play, end }: Player): Prom
     end();
     return true;
   }
-  const { rows, orders, alone, problems } = check(journeys, biomes, seed);
+  const { rows, orders, alone, problems } = check(journeys, biomes);
   const names = [...biomes.keys()].map((biome) => BIOMES[biome].name);
   for (const [name, difficulty] of Object.entries(DIFFICULTIES)) {
     const teams = journeys.get(difficulty)!;

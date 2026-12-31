@@ -1,9 +1,9 @@
-import { Biome, Difficulty, ROUTE, biomeOn, type BiomeId } from '../../packages/shared/src/index.ts';
+import { Biome, Difficulty, type BiomeId } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Bands } from './bands.ts';
 import { alarms, contest, judge, measureTeam, type Row } from './compare.ts';
 import { metricDef, type Metric } from './metrics.ts';
-import { loadStrategies, playAll, seedOf, type Play, type Settings, type Team } from './run.ts';
+import { loadStrategies, playAll, type Play, type Settings, type Team } from './run.ts';
 import { difference, type Estimate } from './stats.ts';
 
 /** Whoever only holds out in front of the Queen of the forest, or never aims at her, must not get past her. */
@@ -29,10 +29,17 @@ export const TARGETS: Readonly<Record<Difficulty, Bands>> = {
 };
 
 /**
- * How far apart a team may be from one order of the biomes to the other, in points: in the whole journey, and in its last
- * stretch, where a difference would hide behind all those that never get there.
+ * How far apart a team may be from one order of the biomes to the other, in points. Only the games that leave the first
+ * village count, because nobody has an order before it: the difference would hide behind all those that never get there.
  */
-export const APART = 15;
+export const APART = 10;
+/** Times as many games as the rest for those whose orders are looked at. With 200, chance alone explains 17 points. */
+const MORE = 5;
+/** Who tells whether an order is easier in each difficulty: in the other one, almost all of theirs end the same. */
+const TELLS = { [Difficulty.Normal]: 'medio', [Difficulty.Hard]: 'adaptativa' } as const satisfies Record<
+  Difficulty,
+  StrategyName
+>;
 /** Those that are compared, and those that leave the game, which must never be better than to stay. */
 const ALIKE = ['adaptativa', 'medio'] as const satisfies StrategyName[];
 const LEAVE = ['todosFuera', 'faltaUno'] as const satisfies StrategyName[];
@@ -50,15 +57,18 @@ export interface Gap {
   apart: Estimate;
 }
 
-/** The same teams with only the games of each order: the forest is always first, so the second biome tells it. */
-export function byOrder(teams: readonly Team[], seed: number): ByBiome {
+/**
+ * The same teams with only the games of each order: the forest is always first, so the second biome tells it. Those that
+ * never get to it are in none.
+ */
+export function byOrder(teams: readonly Team[]): ByBiome {
   const seconds = Object.values(Biome).filter((biome) => biome !== Biome.Forest);
   return new Map(
     seconds.map((biome) => [
       biome,
       teams.map((team) => ({
         ...team,
-        games: team.games.filter((_, game) => biomeOn(ROUTE, seedOf(game, seed), 1) === biome),
+        games: team.games.filter(({ stretches }) => stretches[1]?.biome === biome),
       })),
     ]),
   );
@@ -101,10 +111,10 @@ export interface Findings {
   problems: string[];
 }
 
-export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes: ByBiome, seed = 0): Findings {
+export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes: ByBiome): Findings {
   const rows = new Map([...journeys].map(([difficulty, teams]) => [difficulty, judge(teams, TARGETS[difficulty])]));
   const orders = new Map(
-    [...journeys].map(([difficulty, teams]) => [difficulty, gaps(byOrder(teams, seed), ['victorias', 'etapa3'])]),
+    [...journeys].map(([difficulty, teams]) => [difficulty, gaps(byOrder(teams), ['desdePueblo'])]),
   );
   const names = { [Difficulty.Normal]: 'normal', [Difficulty.Hard]: 'alta' };
   const problems = [
@@ -138,9 +148,9 @@ export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes
 }
 
 /**
- * All that `check` needs. The rules only play in the hard difficulty, which is where they show. They are most of the
- * teams, so they play a quarter of the games, and half of them those that walk through a single biome: all of them would
- * keep the machine busy for half an hour.
+ * All that `check` needs. Whoever tells the orders apart plays more games than anybody. The rules only play in the hard
+ * difficulty, which is where they show. They are most of the teams, so they play a quarter of the games, and half of them
+ * those that walk through a single biome: all of them would keep the machine busy for half an hour.
  */
 export async function playTargets(
   settings: Pick<Settings, 'games' | 'workers' | 'seed' | 'shared'>,
@@ -151,12 +161,16 @@ export async function playTargets(
   const everybody = Object.keys((await loadStrategies(settings.shared)).STRATEGIES) as StrategyName[];
   const rules = everybody.filter((name) => !(ALIKE as readonly StrategyName[]).includes(name));
   const normal = Object.keys(TARGETS[Difficulty.Normal]) as StrategyName[];
+  const compared = async (of: Difficulty, strategies: readonly StrategyName[]): Promise<Team[]> => [
+    ...(await play({ ...settings, difficulty: of, strategies: [TELLS[of]], games: part(MORE) })),
+    ...(await play({ ...settings, difficulty: of, strategies: strategies.filter((name) => name !== TELLS[of]) })),
+  ];
   const journeys = new Map([
-    [Difficulty.Normal, await play({ ...settings, strategies: normal })],
+    [Difficulty.Normal, await compared(Difficulty.Normal, normal)],
     [
       difficulty,
       [
-        ...(await play({ ...settings, difficulty, strategies: ALIKE })),
+        ...(await compared(difficulty, ALIKE)),
         ...(await play({ ...settings, difficulty, strategies: rules, games: part(1 / 4) })),
       ],
     ],

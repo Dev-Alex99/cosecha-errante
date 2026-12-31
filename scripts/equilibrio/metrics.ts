@@ -26,6 +26,11 @@ const passes = (stretch: number): MetricDef => ({
 /** What the report shows, in this order. */
 export const METRICS = {
   victorias: { read: (r) => (r.won ? 100 : 0), unit: '% que gana el viaje entero', percentage: true },
+  desdePueblo: {
+    read: (r) => (r.stretches.length > 1 ? (r.won ? 100 : 0) : null),
+    unit: '% que gana el viaje, de las que salen del primer pueblo',
+    percentage: true,
+  },
   segundos: { read: (r) => r.seconds, unit: 'que dura la partida' },
   etapa1: passes(0),
   etapa2: passes(1),

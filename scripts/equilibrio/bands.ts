@@ -17,7 +17,15 @@ export const BANDS_ORIGIN =
   'El viaje entero se enseña sin juzgarlo hasta que cada etapa tenga su jefe';
 
 /** The rest of the journey: it gets its bands when the volcano and the ice have a boss. */
-const JOURNEY = { victorias: null, etapa2: null, etapa3: null, vidaEtapa2: null, vidaEtapa3: null, segundos: null };
+const JOURNEY = {
+  victorias: null,
+  desdePueblo: null,
+  etapa2: null,
+  etapa3: null,
+  vidaEtapa2: null,
+  vidaEtapa3: null,
+  segundos: null,
+};
 
 /**
  * Only the first stretch is judged. One figure is the DESIGN TARGET: who plays alone without a plan gets over it from 60 to

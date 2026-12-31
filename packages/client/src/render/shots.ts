@@ -11,6 +11,9 @@ const HEIGHT = 5;
 export class Shots {
   private readonly figures: Figure[] = [];
   private used = 0;
+  /** Those that lie on the ground. */
+  private readonly pools: Figure[] = [];
+  private lying = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
 
@@ -20,7 +23,7 @@ export class Shots {
 
   draw(f: FrameData): void {
     const { a, b, t, me, ghosts } = f;
-    this.used = 0;
+    this.used = this.lying = 0;
     this.stance.time = this.scene.time;
     for (const s of b.shots.values()) {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
@@ -33,6 +36,7 @@ export class Shots {
     }
     for (const g of ghosts) this.drawOne(g.kind, g.x, g.y, g.life, g.vx * DT, g.vy * DT);
     for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();
+    for (let i = this.lying; i < this.pools.length; i++) this.pools[i].hide();
   }
 
   private next(): Figure {
@@ -43,8 +47,16 @@ export class Shots {
   /** `dx` and `dy`: what it goes forward in a tick, or 0 if nobody knows yet. */
   private drawOne(kind: ShotKind, x: number, y: number, life: number, dx: number, dy: number): void {
     const { assets, lights } = this.scene;
-    const { clip, light, arc, tail } = SHOT_CARDS[kind];
+    const { clip, flat, light, arc, tail } = SHOT_CARDS[kind];
     this.stance.left = life;
+    if (flat) {
+      this.stance.lift = 0;
+      const { layers } = this.scene;
+      const pool = (this.pools[this.lying++] ??= new Figure(layers, assets.sprite('px'), layers.emit));
+      pose(assets, pool, clip, x, y, this.stance);
+      if (light) lights.add(x, y, light);
+      return;
+    }
     this.stance.lift = arc ? HEIGHT * (life / arc.ticks) + Math.sin((life / arc.ticks) * Math.PI) * arc.height : HEIGHT;
     // The end of it first: the shot goes over its tail.
     if (tail && (dx !== 0 || dy !== 0))

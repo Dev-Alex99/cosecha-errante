@@ -1,6 +1,7 @@
 // `pnpm dev [--host]`: the game server and Vite, on the ports of this worktree. --host opens Vite to the local network.
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import concurrently from 'concurrently';
 import { devPorts } from './dev-ports.mjs';
@@ -40,7 +41,7 @@ try {
         name: 'SERVER',
         command: 'pnpm --filter @ce/server dev',
         // Loopback even with --host: the network reaches the game server through Vite's proxy.
-        env: { PORT: String(server), LISTEN_HOST: '127.0.0.1' },
+        env: { PORT: String(server), LISTEN_HOST: '127.0.0.1', VILLAGES_DIR: resolve('.verify/pueblos') },
         prefixColor: 'yellow',
       },
       {

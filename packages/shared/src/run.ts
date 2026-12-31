@@ -34,6 +34,8 @@ export interface RunState {
   choice: BoonId[];
   /** Whether chance decided the last one. */
   luck: boolean;
+  /** It has not started, and a journey of another day waits at the village. */
+  resumes: boolean;
   /** What the group has rebuilt, in this journey and in those before. */
   village: Village;
   /**
@@ -67,6 +69,7 @@ export function runState(w: World, leader: number): RunState {
     boons: w.boons,
     choice: w.choice,
     luck: w.luck,
+    resumes: w.isResumed(),
     village: w.village,
     players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, ready, absent, kills }) => ({
       id,

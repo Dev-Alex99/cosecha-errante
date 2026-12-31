@@ -168,7 +168,7 @@ export class World {
 
   removePlayer(id: number): void {
     const p = this.players.get(id);
-    if (p && (this.phase === Phase.Playing || this.isResumed)) this.bodies.push(p);
+    if (p && (this.phase === Phase.Playing || this.isResumed())) this.bodies.push(p);
     this.changeTeam(() => this.players.delete(id));
   }
 
@@ -196,7 +196,7 @@ export class World {
 
   /** Before the game starts or once it has ended, for the next one. A journey that goes on has its own. */
   setDifficulty(difficulty: Difficulty): void {
-    if (this.phase !== Phase.Playing && !this.isResumed) this.difficulty = difficulty;
+    if (this.phase !== Phase.Playing && !this.isResumed()) this.difficulty = difficulty;
   }
 
   /** Before the game starts. Nobody asks for it yet: it is for the bots, the tests and whoever starts another one. */
@@ -218,18 +218,18 @@ export class World {
   }
 
   /** It has not started, and it is not at its beginning: it goes on from the village. */
-  get isResumed(): boolean {
+  isResumed(): boolean {
     return this.phase === Phase.Lobby && this.leg === Leg.Village;
   }
 
   /** Who has something in this journey, also those who are not there now. */
-  get travellers(): readonly Player[] {
+  travellers(): readonly Player[] {
     return [...this.players.values(), ...this.bodies];
   }
 
   start(): void {
     if (this.phase !== Phase.Lobby) return;
-    const goesOn = this.isResumed;
+    const goesOn = this.isResumed();
     this.phase = Phase.Playing;
     if (goesOn) return;
     this.biome = biomeOn(this.route, this.seed, this.stretch);

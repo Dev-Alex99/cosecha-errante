@@ -25,6 +25,7 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
       iced: [0, 0, 0],
       dimmed: [],
       luck: false,
+      resumes: false,
       village: RUINS,
       players: [],
     });

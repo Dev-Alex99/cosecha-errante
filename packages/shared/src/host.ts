@@ -114,7 +114,7 @@ export class GameHost {
         this.world.start();
         break;
       case 'anew':
-        if (id === this.leader && this.world.isResumed) this.renew();
+        if (id === this.leader && this.world.isResumed()) this.renew();
         break;
       case 'difficulty':
         if (id === this.leader) this.world.setDifficulty(command.difficulty);

@@ -47,6 +47,7 @@ const run = (biome: BiomeId): RunState => ({
   iced: [0, 0, 0],
   dimmed: [],
   luck: false,
+  resumes: false,
   village: RUINS,
   players: [],
 });

@@ -108,6 +108,7 @@ describe('salas', () => {
       boons: [],
       choice: [],
       luck: false,
+      resumes: false,
       village: RUINS,
       players,
     };

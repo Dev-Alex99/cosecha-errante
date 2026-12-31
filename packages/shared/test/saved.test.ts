@@ -81,7 +81,8 @@ describe('a journey that waits at the village', () => {
   it('goes on another day as it was, with what each one has', () => {
     const { world: before } = atTheVillage();
     const host = back(before, [0, 1]);
-    expect(host.world).toMatchObject({ phase: Phase.Lobby, isResumed: true, leg: Leg.Village, stretch: 1, seed: 7 });
+    expect(host.world.isResumed()).toBe(true);
+    expect(host.world).toMatchObject({ phase: Phase.Lobby, leg: Leg.Village, stretch: 1, seed: 7 });
     host.command(1, { t: 'start' });
     expect(host.world.phase).toBe(Phase.Playing);
     expect(shape(host.world)).toEqual(shape(before));
@@ -173,9 +174,10 @@ describe('a journey that waits at the village', () => {
     before.village = having(2, [1]);
     const host = back(before, [0, 1]);
     host.command(1, { t: 'anew' });
-    expect(host.world.isResumed).toBe(true);
+    expect(host.world.isResumed()).toBe(true);
     host.command(0, { t: 'anew' });
-    expect(host.world).toMatchObject({ phase: Phase.Lobby, isResumed: false, stretch: 0, day: 1, seed: 99 });
+    expect(host.world.isResumed()).toBe(false);
+    expect(host.world).toMatchObject({ phase: Phase.Lobby, stretch: 0, day: 1, seed: 99 });
     expect([host.world.village, host.world.players.size]).toEqual([before.village, 2]);
     host.command(0, { t: 'difficulty', difficulty: Difficulty.Normal });
     host.command(0, { t: 'start' });

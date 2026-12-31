@@ -188,7 +188,8 @@ describe('the village of a room', () => {
     const again = later.come({ t: 'join', code: code.toLowerCase(), seat: 1 });
     expect(again.last('welcome')).toMatchObject({ id: 1 });
     expect(again.last('village').code).toBe(code);
-    expect(later.worldOf(again)).toMatchObject({ isResumed: true, stretch: 0, village: RELIC });
+    expect(later.worldOf(again).isResumed()).toBe(true);
+    expect(later.worldOf(again)).toMatchObject({ stretch: 0, village: RELIC });
     say(later.m, again, { t: 'start' });
     expect(later.worldOf(again).players.get(1)!.upgrades).toEqual([Upgrade.HeavyPulp]);
   });

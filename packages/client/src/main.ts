@@ -12,6 +12,7 @@ import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
 import { savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
 import { awaitGesture } from './sound/audio.ts';
+import { describeVillage, knownVillages, plainCode, spelled } from './villages.ts';
 import { setUpVolume } from './volume.ts';
 
 for (const el of document.querySelectorAll<HTMLElement>('[data-keys]'))
@@ -36,7 +37,9 @@ const needed = ['play', 'solo'] as const;
 /** The page has just been reloaded for a newer version, and this is what was asked for. */
 const renewed = takeWish();
 const seat = savedSeat(),
-  invitation = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase();
+  asked = new URLSearchParams(location.search),
+  /** To a room, or to the village of a group. */
+  invitation = plainCode(asked.get('sala') ?? asked.get('pueblo') ?? '');
 // An invitation to another room wins over the seat this tab had.
 const returns = !renewed && seat !== null && (!invitation || invitation === seat.code);
 // Whoever goes back to a game does not stop at the menu.
@@ -72,11 +75,32 @@ function setBusy(busy: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#play button')) b.disabled = busy;
 }
 
+/** Those where this browser has played: each one opens where it was left. */
+function showVillages(): void {
+  $('#villages').replaceChildren(
+    ...knownVillages().map((village) => {
+      const button = document.createElement('button'),
+        code = document.createElement('b'),
+        line = document.createElement('small');
+      button.type = 'button';
+      button.className = 'quiet';
+      code.textContent = `Pueblo ${spelled(village.code)}`;
+      line.textContent = describeVillage(village);
+      button.append(code, line);
+      button.onclick = () => ask({ room: village.code });
+      return button;
+    }),
+  );
+}
+showVillages();
+
 function fail(text: string): void {
   $('#status').textContent = '';
   $('#error').textContent = text;
   mark('fail', $('#error'));
   setBusy(false);
+  // One of them may not be there any more.
+  showVillages();
 }
 
 function noticeNewVersion(): void {
@@ -214,20 +238,23 @@ function ask(wish: Wish): void {
     start([play, solo], () => session!.alone(new LocalLink!(), name), wish);
   } else if (wish === 'create') online({ t: 'create', name: playerName() }, wish);
   else {
-    const own = savedSeat();
+    const { room } = wish,
+      own = savedSeat(),
+      // To the village of a group, in the seat that this player had there.
+      before = knownVillages().find(({ code }) => code === room);
     // Whoever still has a seat there would take up two.
-    if (own?.code === wish.room) online({ t: 'resume', ...own }, null);
-    else online({ t: 'join', name: playerName(), code: wish.room }, wish);
+    if (own?.code === room) online({ t: 'resume', ...own }, null);
+    else online({ t: 'join', name: playerName(), code: room, ...(before && { seat: before.seat }) }, wish);
   }
 }
 $('#solo').onclick = () => ask('solo');
 $('#create').onclick = () => ask('create');
 $('#play').onsubmit = (e) => {
   e.preventDefault();
-  const room = codeInput.value.trim().toUpperCase();
-  if (room.length === 4) ask({ room });
+  const room = plainCode(codeInput.value);
+  if (room.length === 4 || room.length === 8) ask({ room });
   else {
-    fail('El código tiene 4 caracteres.');
+    fail('El código de una sala tiene 4 letras, y el de un pueblo, 8.');
     codeInput.focus();
   }
 };

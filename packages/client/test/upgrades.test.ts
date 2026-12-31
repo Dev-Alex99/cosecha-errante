@@ -39,6 +39,7 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   sap,
   boons: [],
   choice: [],
+  luck: false,
   players: [
     { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, kills: null },
     { id: 1, upgrades, offer, vote: null, kills: null },
@@ -149,6 +150,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       sap: 5,
       boons: [],
       choice: [],
+      luck: false,
       players: players.map(([id, count]) => ({
         id,
         upgrades: OFFERED.slice(0, count),

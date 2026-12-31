@@ -702,14 +702,29 @@ input[type='range'] {
 #cards {
   grid-area: cards;
   justify-self: center;
+  padding-top: 1.8rem;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 13.2rem);
   gap: 0.4rem;
+  position: relative;
   translate: 0 0;
   transition:
     translate 0.28s cubic-bezier(0.5, 0, 0.9, 0.5),
     display 0.28s allow-discrete;
+}
+/* What they are for: with sap and a shell to improve, the same key opens both. The numbers of the cards stick out of them. */
+#cards::before {
+  content: attr(aria-label);
+  position: absolute;
+  top: 0;
+  left: 0.6rem;
+  color: var(--ripe);
+  font-size: 1rem;
+  line-height: 1.3;
+  text-shadow:
+    0 2px 0 var(--contour),
+    0 0 4px var(--contour);
 }
 /* They go back into the beast. */
 #cards[hidden] {
@@ -1026,7 +1041,7 @@ input[type='range'] {
     translate: -50% 0;
   }
   #below:has(#cards:not([hidden])) #hint {
-    bottom: 7rem;
+    bottom: 8.4rem;
   }
   #store.full {
     max-width: 13rem;
@@ -1105,6 +1120,7 @@ input[type='range'] {
     grid-auto-columns: auto;
     justify-self: start;
     gap: 0.15rem;
+    padding-top: 1.3rem;
     transition: none;
   }
   #cards button {

@@ -16,6 +16,7 @@ describe('lo que dice el servidor de la travesía', () => {
     sap,
     boons: [],
     choice: [],
+    luck: false,
     players: [],
   });
 
@@ -114,6 +115,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       sap: 0,
       boons: [],
       choice: [],
+      luck: false,
       players: [{ id: 0, upgrades, offer: [], vote: null, kills: null }],
     });
     deliver(6);

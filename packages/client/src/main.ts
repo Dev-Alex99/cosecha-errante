@@ -3,7 +3,6 @@ import './style.css';
 import {
   Difficulty,
   Phase,
-  type BoonId,
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
@@ -11,7 +10,7 @@ import {
   type ServerMessage,
 } from '@ce/shared';
 import { Cards } from './cards.ts';
-import { councilOf } from './council.ts';
+import { handsOf, waitingFor, type Choice } from './choices.ts';
 import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
@@ -28,7 +27,7 @@ import { recorded } from './sound/set.ts';
 import type { OfferedId } from './entities/index.ts';
 import { DAWN_LASTS, PASS_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
-import { standingOf, stillAsked } from './upgrades.ts';
+import { stillAsked } from './upgrades.ts';
 import { setUpVolume } from './volume.ts';
 
 const ERRORS: Record<ErrorReason, string> = {
@@ -183,11 +182,10 @@ view.later.onGone = view.countries.onGone = noticeNewVersion;
 
 /** What has been asked for and the server has not given yet. */
 let asked: OfferedId | null = null;
-/** For this player, with the sap of all, or for the shell of all. */
-type Choice = { upgrade: OfferedId } | { boon: BoonId };
 const cards = new Cards<Choice>({
   icons: hud.icons,
   listens: () => controls.enabled && !volume.open,
+  nameOf: (id) => roster.find((r) => r.id === id)?.name ?? 'otro jugador',
   onTake(taken) {
     if ('boon' in taken) current?.send({ t: 'boon', ...taken });
     else {
@@ -196,27 +194,28 @@ const cards = new Cards<Choice>({
     }
     showChoices();
   },
-  onChange: () => hud.moved(),
+  onChange() {
+    hud.moved();
+    tellChoices();
+  },
 });
 controls.over = $('#cards');
 controls.choosesElse = (choice) => !volume.open && cards.choose(choice);
 /** The run as the rest of the screen shows it, a little after the news of it. */
 let seen: RunState | null = null;
-/** Whether the cards were last those of the shell. */
-let together = false;
-/** Those of the shell go first: they do not wait. What this player has already said can be changed once nothing else is left. */
 function showChoices(): void {
   if (!seen) return;
-  const standing = standingOf(seen, me, asked),
-    council = councilOf(seen, me);
-  hud.sap(standing);
-  hud.shell(council);
-  const shell = council !== null && (council.mine === null || standing.cards.length === 0);
-  // Never others in the place of those that somebody is about to press.
-  if (shell !== together) cards.close();
-  together = shell;
-  if (shell) cards.offer(council.cards.map((card) => ({ ...card, id: { boon: card.id } })));
-  else cards.offer(standing.cards.map((card) => ({ ...card, id: { upgrade: card.id } })));
+  const { standing, council } = waitingFor(seen, me, asked, playing);
+  cards.offer(handsOf(standing, council));
+  tellChoices();
+}
+/** At the corner, what waits, and which one the key is for. */
+function tellChoices(): void {
+  if (!seen) return;
+  const { standing, council } = waitingFor(seen, me, asked, playing);
+  // Also while what was asked for has not arrived: the picture flies to where the row is going to be.
+  hud.sap(standing, cards.next !== 'shell');
+  hud.shell(council, cards.next === 'shell');
 }
 
 const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
@@ -243,7 +242,10 @@ function connect(link: Link, open: () => void, returning = false): void {
   $('#error').textContent = '';
   $('#status').textContent = returning ? 'Volviendo a tu partida…' : '';
   const next = new Game(link, view, hud, controls);
-  next.onPhase = showLobby;
+  next.onPhase = (phase) => {
+    showLobby(phase);
+    showChoices();
+  };
   next.onTurn = askAgain;
   next.onRun = (now) => {
     seen = now;

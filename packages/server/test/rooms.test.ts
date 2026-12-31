@@ -90,7 +90,7 @@ describe('salas', () => {
       { id: 0, upgrades: [], offer: [Upgrade.Trial], kills: null, vote: null },
       { id: 1, upgrades: [Upgrade.Trial], offer: [], kills: null, vote: null },
     ];
-    const run = { difficulty, biome: Biome.Forest, leader: 0, sap: 0, boons: [], choice: [], players };
+    const run = { difficulty, biome: Biome.Forest, leader: 0, sap: 0, boons: [], choice: [], luck: false, players };
     for (const c of [a, b]) expect(c.last('run')).toEqual({ t: 'run', run });
     expect([runs(a), runs(b)]).toEqual([2, 2]);
 

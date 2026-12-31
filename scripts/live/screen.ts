@@ -83,7 +83,8 @@ const fillScreen = (store: string): void => {
     card.querySelector('b')!.textContent = 'Pulpa pesada';
     card.querySelector('small')!.textContent = 'Cada grano quita 12 y no 11, y abre nidos';
   }
-  say('#council', 'Pides granero más hondo · 25 s');
+  say('#council', 'Q · Pides granero más hondo · 25 s');
+  document.querySelector('#cards')!.ariaLabel = 'Para el caparazón';
   for (const id of ['#sap', '#council', '#cards']) document.querySelector(id)!.toggleAttribute('hidden', false);
   const team = Array.from({ length: 4 }, () => {
     const li = document.createElement('li');

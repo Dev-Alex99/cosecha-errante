@@ -90,11 +90,14 @@ export const offerText = (first: boolean): string =>
     ? `Las plantas despiertas dejan savia al morir: elige una mejora con ${keyName('upgrade')}`
     : `¡Savia! Elige una mejora con ${keyName('upgrade')}`;
 
+/** Two things can wait at once, and the key is for one of them. `next`: whether it is this one. */
+export const withKey = (next: boolean, text: string): string => (next ? `${keyName('upgrade')} · ${text}` : text);
+
 /** Below the store: what the team has, or that this player has something to choose. Empty until there is any. */
-export function sapText({ sap, waiting }: { sap: number; waiting: number }): string {
-  if (waiting > 0) return `${keyName('upgrade')} · Elige una mejora${waiting > 1 ? ` (${waiting})` : ''}`;
-  const next = SAP.opens.find((amount) => amount > sap);
-  return sap === 0 ? '' : `Savia ${sap}${next === undefined ? '' : `/${next}`}`;
+export function sapText({ sap, waiting }: { sap: number; waiting: number }, next: boolean): string {
+  if (waiting > 0) return withKey(next, `Elige una mejora${waiting > 1 ? ` (${waiting})` : ''}`);
+  const more = SAP.opens.find((amount) => amount > sap);
+  return sap === 0 ? '' : `Savia ${sap}${more === undefined ? '' : `/${more}`}`;
 }
 
 /** Next to a nest by day. Stones and corn bounce off it, and nothing else on the screen would say what does not. */
@@ -139,11 +142,18 @@ export const biomeNews = (biome: BiomeId, day: number): News => [
   BIOMES[biome].name,
 ];
 
-/** What is said in large letters about something that happens, and for how many seconds. */
-export function newsOf({ type, a }: GameEvent, night: boolean): News | null {
+/**
+ * What is said in large letters about something that happens, and for how many seconds. `offered`: whether there is
+ * something to choose for the shell, which one day has it all.
+ */
+export function newsOf({ type, a }: GameEvent, night: boolean, offered: boolean): News | null {
   if (type === Ev.Night) return ['Vienen a por el calor de la bestia', 2.4, `Noche ${a}`];
   if (type === Ev.Dawn)
-    return [`La bestia sigue en pie: mejora su caparazón con ${keyName('upgrade')}`, 3.5, `Día ${a}`];
+    return [
+      `La bestia sigue en pie${offered ? `: mejora su caparazón con ${keyName('upgrade')}` : ''}`,
+      3.5,
+      `Día ${a}`,
+    ];
   if (type === Ev.Awaken) return [`¡${CROPS[a].name} despierta!`, 1.6];
   // At nightfall all of them open, and the night already has its own.
   if (type === Ev.Kill && a === EnemyKind.Nest && !night) return ['¡Nido abierto! Estos ya no vendrán de noche', 2];

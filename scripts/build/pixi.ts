@@ -19,6 +19,8 @@ const INSTEAD: Readonly<Record<string, string | ((code: string) => string)>> = {
     export class VideoSource { static extension = 'texture-source'; static test() { return false; } }`,
   // Without the one that draws on a canvas.
   'scene/sprite-tiling/init.mjs': (code) => code.replace(/^.*\bCanvasTilingSpritePipe\b.*$/gm, ''),
+  // A list of everything it draws, made again in every frame: only the one that draws on a canvas reads it.
+  'rendering/batcher/shared/Batcher.mjs': (code) => code.replace(/^ *batchElements\.push\(element\);$/gm, ''),
   // The names of the colours of CSS, from the library that reads them. Here a colour is a number or `#rrggbb`.
   'plugins/names.mjs': 'export default () => {};',
 };

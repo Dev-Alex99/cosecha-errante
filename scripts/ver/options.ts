@@ -175,6 +175,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   // One thing after another, while the neighbours hammer. Then the walls that are already there.
   obra: 'captura interactuar rafaga:16:80 interactuar esperar:500 interactuar esperar:500 usar:2 interactuar rafaga:16:120 captura',
   // The relic and the pumpkin: the tower goes up, and there is something new to say.
+  semillero: 'captura interactuar esperar:500 usar:3 interactuar rafaga:16:120:todo captura',
   taller: 'captura interactuar rafaga:16:120:todo interactuar rafaga:24:120:todo captura',
   'mejoras-taller': 'esperar:200 mejoras esperar:600 captura elegir:2 rafaga:8:90:jugador captura',
   'fuego-lento':

@@ -94,3 +94,23 @@ export const WORKSHOP_RAISED = [
     '...##......',
   ],
 ] as const satisfies readonly (readonly string[])[];
+
+/** And of the seedhouse. */
+export const SEEDHOUSE_RAISED = [
+  [
+    '...........',
+    '...........',
+    '...........',
+    '...........',
+    '...........',
+    '...........',
+    '...........',
+    '...........',
+    '...####....',
+    '..######...',
+    '..######...',
+    '..######...',
+    '..######...',
+    '...........',
+  ],
+] as const satisfies readonly (readonly string[])[];

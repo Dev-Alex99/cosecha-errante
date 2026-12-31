@@ -233,7 +233,7 @@ function readJourney(raw: unknown, village: Village): Journey {
     boons = ids(raw.boons, isBoon),
     // Those of before could not choose, and nobody carries what their village does not have.
     said = raw.seeds === undefined ? USUAL_SEEDS : inOrder(one(raw.seeds, isSeeds)),
-    seeds = canAskFor(said) ? said : USUAL_SEEDS,
+    seeds = canAskFor(said, village) ? said : USUAL_SEEDS,
     { crafts } = computeShell(boons, village);
   must(new Set(players.map(({ id }) => id)).size === players.length);
   return {

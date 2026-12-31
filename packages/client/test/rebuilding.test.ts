@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILDINGS, Building, FOUNTAIN, HILL, RUINS, type Village as Rebuilt } from '@ce/shared';
 import granary from '../src/art/drawings/granary.ts';
 import lookout from '../src/art/drawings/lookout.ts';
+import seedhouse from '../src/art/drawings/seedhouse.ts';
 import workshop from '../src/art/drawings/workshop.ts';
 import type { Sketch } from '../src/art/sketch.ts';
 import { BUILDING_CARDS, DETAILS, LAND, WALKWAY } from '../src/entities/buildings.ts';
 import { CHEERS, COMES_IN, NEIGHBOURS, STAYS, type Place } from '../src/entities/neighbours.ts';
-import { GRANARY_RAISED, LOOKOUT_RAISED, PIECE, WORKSHOP_RAISED } from '../src/entities/raised.ts';
+import { GRANARY_RAISED, LOOKOUT_RAISED, PIECE, SEEDHOUSE_RAISED, WORKSHOP_RAISED } from '../src/entities/raised.ts';
 import { FALLS, WORKS_FOR } from '../src/entities/raising.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { Village, partOf } from '../src/render/village.ts';
@@ -101,6 +102,7 @@ describe('una obra que se levanta', () => {
   it.each([
     ['granero', granary, ['ruin', 'first', 'second', 'third'], GRANARY_RAISED],
     ['mirador', lookout, ['ruin', 'first'], LOOKOUT_RAISED],
+    ['semillero', seedhouse, ['ruin', 'first'], SEEDHOUSE_RAISED],
     ['taller', workshop, ['ruin', 'first'], WORKSHOP_RAISED],
   ] as const)('cada pieza que cambia de un nivel al siguiente del %s está en su mapa, y ninguna otra', (...of) => {
     const [, { size, feet, clips }, stages, raised] = of,
@@ -244,8 +246,9 @@ describe('una obra que se levanta', () => {
 
   it('mientras cae lo último ya no pide nada, y al quedar entera lo celebra una vez', () => {
     const s = open();
-    // Those of the granary, and not those of what is far to its right.
-    const asks = (): number => s.layers.signs.children.filter((one) => one.visible && one.x < DOOR.x + 100).length;
+    // Those of the granary: the seedhouse is well below it, and the lookout, far to its right.
+    const asks = (): number =>
+      s.layers.signs.children.filter(({ visible, x, y }) => visible && x < DOOR.x + 100 && y < DOOR.y).length;
     s.play(having(0, [3, 2, 1]), DT);
     expect(asks()).toBeGreaterThan(0);
     s.play(having(1), DT);

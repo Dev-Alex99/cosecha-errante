@@ -3,7 +3,7 @@ import type { ClipName } from '../art/atlas.ts';
 import { RAMPS, colour } from '../art/palette.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
-import { GRANARY_RAISED, LOOKOUT_RAISED, WORKSHOP_RAISED } from './raised.ts';
+import { GRANARY_RAISED, LOOKOUT_RAISED, SEEDHOUSE_RAISED, WORKSHOP_RAISED } from './raised.ts';
 import { lantern } from './land.ts';
 import { inWood, type RaisedCard } from './raising.ts';
 
@@ -26,43 +26,58 @@ export interface BuildingCard {
   sign: { clip: Clip; at: Place };
 }
 
-/** Nobody can rebuild it yet. */
-const ruin = (name: 'seedhouse' | 'inn', at: Place, sign: Place): BuildingCard => ({
+/** What makes a building of a ruin. */
+interface Raisable {
+  /** What is seen of it with each level. */
+  stages: readonly ClipName[];
+  maps: RaisedCard['maps'];
+  /** As that of any lamp, but for what it says. */
+  light: Pick<Light, 'radius' | 'up'> & Partial<Light>;
+}
+type Name = 'granary' | 'seedhouse' | 'workshop' | 'inn' | 'lookout';
+/** What is left of it, which is all that is seen while nobody can rebuild it. */
+const ruin = (name: Name, clip: ClipName, at: Place, x: number, y: number): BuildingCard => ({
   at,
-  stages: [play(`ruins.${name}`)],
+  stages: [play(clip)],
   raised: null,
   light: null,
-  sign: { clip: play(`sign.${name}`), at: sign },
+  sign: { clip: play(`sign.${name}`), at: { x, y } },
+});
+/** The same building once it can be raised. */
+const raisable = (left: BuildingCard, { stages, maps, light }: Raisable): BuildingCard => ({
+  ...left,
+  stages: [...left.stages, ...stages.map((stage) => play(stage))],
+  raised: { maps, ...inWood },
+  light: { color: 0xffcd80, night: 0.9, halo: 0, ...light },
 });
 /** `up`: from where whoever hands something over stands to the foot of its front. */
 const foot = (id: BuildingId, up: number): Place => ({ x: BUILDINGS[id].at.x, y: BUILDINGS[id].at.y - up });
 
 export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
-  [Building.Granary]: {
-    at: foot(Building.Granary, 12),
-    stages: [play('granary.ruin'), play('granary.first'), play('granary.second'), play('granary.third')],
-    raised: { maps: GRANARY_RAISED, ...inWood },
-    light: { radius: 84, color: 0xffcd80, night: 0.9, halo: 0, up: 6 },
-    sign: { clip: play('sign.granary'), at: { x: 530, y: 34 } },
-  },
-  [Building.Seedhouse]: ruin('seedhouse', foot(Building.Seedhouse, 14), { x: 582, y: 162 }),
-  [Building.Workshop]: {
-    at: foot(Building.Workshop, 12),
-    stages: [play('workshop.ruin'), play('workshop.first')],
-    raised: { maps: WORKSHOP_RAISED, ...inWood },
+  [Building.Granary]: raisable(ruin('granary', 'granary.ruin', foot(Building.Granary, 12), 530, 34), {
+    stages: ['granary.first', 'granary.second', 'granary.third'],
+    maps: GRANARY_RAISED,
+    light: { radius: 84, up: 6 },
+  }),
+  [Building.Seedhouse]: raisable(ruin('seedhouse', 'seedhouse.ruin', foot(Building.Seedhouse, 14), 582, 162), {
+    stages: ['seedhouse.first'],
+    maps: SEEDHOUSE_RAISED,
+    // Green, through the glass.
+    light: { radius: 92, color: 0xd8f0a0, up: 14 },
+  }),
+  [Building.Workshop]: raisable(ruin('workshop', 'workshop.ruin', foot(Building.Workshop, 12), 808, 26), {
+    stages: ['workshop.first'],
+    maps: WORKSHOP_RAISED,
     // That of the forge, which is at its left.
-    light: { radius: 88, color: 0xffa050, night: 0.9, halo: 0, up: 6 },
-    sign: { clip: play('sign.workshop'), at: { x: 808, y: 26 } },
-  },
-  [Building.Inn]: ruin('inn', foot(Building.Inn, 14), { x: 672, y: -32 }),
-  [Building.Lookout]: {
-    at: { x: 964, y: 6 },
-    stages: [play('lookout.ruin'), play('lookout.first')],
-    raised: { maps: LOOKOUT_RAISED, ...inWood },
+    light: { radius: 88, color: 0xffa050, up: 6 },
+  }),
+  [Building.Inn]: ruin('inn', 'ruins.inn', foot(Building.Inn, 14), 672, -32),
+  [Building.Lookout]: raisable(ruin('lookout', 'lookout.ruin', { x: 964, y: 6 }, 934, 38), {
+    stages: ['lookout.first'],
+    maps: LOOKOUT_RAISED,
     // It comes out of the room at the top, and gets as far as the way there.
-    light: { radius: 96, color: 0xffcd80, night: 0.9, halo: 0, up: 60 },
-    sign: { clip: play('sign.lookout'), at: { x: 934, y: 38 } },
-  },
+    light: { radius: 96, up: 60 },
+  }),
 };
 
 /** Of the crops that some building asks for. */

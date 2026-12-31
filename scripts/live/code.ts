@@ -189,7 +189,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     walks(world, CLOSE, Biome.Ice);
     await expect.poll(here).toEqual(USUAL);
     raiseWorkshop(world);
-    await expect.poll(here).toEqual(PARTS.filter((name) => name !== 'onion'));
+    await expect.poll(here).toEqual(PARTS.filter((name) => name !== 'onion' && name !== 'seeds'));
     expect(twice(asked)).toEqual([]);
     expect(errors).toEqual([]);
   });

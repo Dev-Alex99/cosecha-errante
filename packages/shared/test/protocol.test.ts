@@ -149,7 +149,7 @@ describe('snapshot', () => {
       night: true,
       clock: NIGHT_TICKS,
       day: 255,
-      beastHp: 65_535,
+      beastHp: 1023,
       food: 255,
       haste: BEAST.hasteMax,
       // It goes on a little after it has arrived.
@@ -187,7 +187,7 @@ describe('snapshot', () => {
     const { s, clipped } = travel(w);
     expect(clipped).toBe(0);
     expect(s).toMatchObject({ tick: 2 ** 32 - 1, ack: 2 ** 32 - 1, phase: Phase.Playing, night: true, clock: 1 });
-    expect(s).toMatchObject({ day: 255, beastHp: 65_535, food: 255, haste: BEAST.hasteMax, progress: 1 });
+    expect(s).toMatchObject({ day: 255, beastHp: 1023, food: 255, haste: BEAST.hasteMax, progress: 1 });
     expect(s.stock).toEqual(w.stock);
     expect(s.players).toHaveLength(4);
     const mover = { x: -295, y: 167, dashT: 255, dashCd: 255, dashX: -127, dashY: 127, fireCd: 255, useCd: 255 };

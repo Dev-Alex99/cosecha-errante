@@ -2,8 +2,12 @@ import {
   AWAKENED,
   ENEMIES,
   Shot,
+  Crop,
+  Weeps,
   armourOf,
   isInSob,
+  pierces,
+  weepsOf,
   type CropKind,
   type Enemy,
   type Projectile,
@@ -33,18 +37,28 @@ export function toFight(w: World, noticed: readonly Enemy[], { hunts, quenches, 
 /** How much sooner than its distance says somebody is shot at. */
 export const urgencyOf = (e: Enemy): number =>
   isRed(e) || queen.isOpen(e) ? 60 : isHunger(e) ? -130 : isBoss(e) ? -60 : 0;
-/** Whether a stone does nothing to it. */
-export const isDeaf = (e: Enemy): boolean => isShut(e) || isHidden(e);
+/** Whether a stone does nothing to it. With its crust wet, it does. */
+export const isDeaf = (e: Enemy): boolean => (isShut(e) && e.crying === 0) || isHidden(e);
+/** Whether an onion would wet that crust. */
+export const isDry = (e: Enemy): boolean => isShut(e) && e.crying === 0 && weepsOf(e) !== Weeps.Dry;
 /** Whether a flame does to it more than its damage. */
 export const fearsFire = (e: Enemy): boolean => isCold(e) || isHidden(e);
+/** What wetting its crust is worth, in damage: all that it takes while it cries. */
+const WET = 120;
 /** What a blow of that crop gets besides its damage. */
 export const savedFrom = (e: Enemy, crop: CropKind): number =>
-  isEmber(e) ? opens(e, crop) : isHunger(e) ? spares(e, crop) : queen.savedFrom(e);
+  crop === Crop.Onion && isDry(e)
+    ? WET
+    : isEmber(e)
+      ? opens(e, crop)
+      : isHunger(e)
+        ? spares(e, crop)
+        : queen.savedFrom(e);
 /** How wide it is for the pellets of the corn, which spread out on the way. */
 export const widthOf = (e: Enemy): number => (isEmber(e) ? 60 : isHunger(e) ? 50 : queen.widthOf(e));
 /** What a blow takes from that enemy. */
 export const hurts = (e: Enemy, damage: number): number =>
-  isEmber(e) || isHunger(e) ? Math.max(0, damage - armourOf(ENEMIES[e.kind], e.state)) : queen.hurts(e, damage);
+  Math.max(0, pierces(damage, armourOf(ENEMIES[e.kind], e.state), e));
 /** How far from an enemy is safe, when it is that far. */
 export const berth = (e: Enemy, d: number): number =>
   isEmber(e) ? refugeOf(e, d) : isHunger(e) ? clearOf(e) : queen.berth(e);

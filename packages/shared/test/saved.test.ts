@@ -481,6 +481,7 @@ const LEFT_OUT: Record<string, string> = {
   night: 'always day',
   overtime: 'only of the last night',
   haste: 'lasts a few seconds',
+  tearful: 'the same',
   hurry: 'nobody is ready yet',
   luck: 'how the last vote ended, which everybody has seen',
   enemies: 'none at the village',

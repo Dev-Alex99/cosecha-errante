@@ -33,6 +33,7 @@ import {
   hurts,
   isBoss,
   isDeaf,
+  isDry,
   savedFrom,
   toFight,
   urgencyOf,
@@ -156,7 +157,8 @@ export class Strategist {
       best = Infinity;
     const flames = this.flames(w);
     for (const { e, d } of foes) {
-      if (isDeaf(e) && !(flames && fearsFire(e) && d < 100)) continue;
+      const wets = isDry(e) && w.stock[Crop.Onion] > 0 && canCry(w)({ e, d });
+      if (isDeaf(e) && !(flames && fearsFire(e) && d < 100) && !wets) continue;
       const urgency =
         (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) + urgencyOf(e);
       if (d < 200 && d - urgency < best) {
@@ -212,7 +214,11 @@ export class Strategist {
         })),
       ...foes.filter(inReach).map(({ e }) => {
         const hit = foes.filter((f) => isInTears(e, f.e));
-        return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) };
+        return {
+          crop: Crop.Onion,
+          at: e,
+          damage: total(Crop.Onion, hit, (foe) => soaked(w, foe)) + sum(hit.map((foe) => held(w, foe))),
+        };
       }),
       ...(lights.length > 0 ? lights.map(({ e }) => e) : [target]).map((at) => ({
         crop: Crop.Chili,

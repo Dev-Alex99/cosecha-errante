@@ -1,4 +1,4 @@
-import { ENEMIES, Shot, TEARS, isInTears, type Enemy, type World } from '../src/index.ts';
+import { DT, ENEMIES, Shot, TEARS, isInTears, type Enemy, type World } from '../src/index.ts';
 import { hurts } from './bosses.ts';
 import { length } from './ground.ts';
 
@@ -13,14 +13,24 @@ const HELD = { usual: 12, atHeart: 25 };
 /** Seconds that they stay in the tears, more or less. */
 const STAYS = 3;
 
-const isNew = ({ e }: Foe): boolean => e.crying === 0 && ENEMIES[e.kind].family !== 'nest';
+/** Whether there is already a cloud there, or an onion on its way that will leave one. */
+function isClouded(w: World, at: { x: number; y: number }): boolean {
+  return w.projectiles.some((s) => {
+    if (s.kind === Shot.Tears) return isInTears(s, at);
+    const left = s.life * DT;
+    return s.kind === Shot.Onion && isInTears({ x: s.x + s.vx * left, y: s.y + s.vy * left }, at);
+  });
+}
+const isNew = (w: World, { e }: Foe): boolean =>
+  e.crying === 0 && ENEMIES[e.kind].family !== 'nest' && !isClouded(w, e);
 /** Whoever already cries does not cry twice. */
-export const held = (foe: Foe): number => (!isNew(foe) ? 0 : length(foe.e.x, foe.e.y) < 60 ? HELD.atHeart : HELD.usual);
-export const soaked = (foe: Foe): number =>
-  isNew(foe) ? hurts(foe.e, TEARS.damage) + TEARS.stings * STAYS : hurts(foe.e, TEARS.damage);
+export const held = (w: World, foe: Foe): number =>
+  !isNew(w, foe) ? 0 : length(foe.e.x, foe.e.y) < 60 ? HELD.atHeart : HELD.usual;
+export const soaked = (w: World, foe: Foe): number =>
+  isNew(w, foe) ? hurts(foe.e, TEARS.damage) + TEARS.stings * STAYS : hurts(foe.e, TEARS.damage);
 export const inReach = ({ d }: Foe): boolean => d <= TEARS.range;
 /** Whoever already cries does not cry more. */
 export const canCry =
   (w: World) =>
   ({ e, d }: Foe): boolean =>
-    d <= TEARS.range && e.crying === 0 && !w.projectiles.some((s) => s.kind === Shot.Tears && isInTears(s, e));
+    d <= TEARS.range && e.crying === 0 && !isClouded(w, e);

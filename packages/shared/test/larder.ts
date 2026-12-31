@@ -7,6 +7,7 @@ import {
   CORN_SHOT,
   CROPS,
   Crop,
+  DAY_TICKS,
   DT,
   RESTLESS_MULT,
   SHOTS,
@@ -54,6 +55,8 @@ const PLANNED = { one: 1.95, more: 1.05 };
 const KEY = 0.04;
 
 export const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
+/** They keep every onion for one thing. */
+const SAVES: readonly Policy['gives'][] = ['onion', 'dusk', 'sobs'];
 /** Whoever makes the most of what the beast is given is the one who feeds it, if they can. */
 export const rationOf = (w: World): number =>
   Math.max(1, ...[...w.players.values()].filter((p) => !p.absent && !p.downed).map((p) => w.statsOf(p.id).ration));
@@ -68,7 +71,7 @@ export const secondsOfFood = (w: World): number => (w.food + storedFood(w)) / hu
  */
 export function isLate(w: World): boolean {
   const ticks = untilNightfall(w.night, w.clock);
-  const left = BEAST.journey - atNightfall(w.distance, w.food, w.haste, w.activePlayers(), ticks);
+  const left = BEAST.journey - atNightfall(w.distance, w, w.activePlayers(), ticks);
   return w.leg === Leg.Road && w.food > 0 && left > 0 && left < ticks * DT * GAINED;
 }
 
@@ -78,17 +81,19 @@ export function meal(w: World, policy: Policy, fighting: boolean): CropKind | nu
   const { stock } = w;
   if (gives === 'corn') return stock[Crop.Corn] > 0 ? Crop.Corn : null;
   if (gives === 'chili' && stock[Crop.Chili] > 0) return Crop.Chili;
-  if (gives === 'onion' && isTreat(w, policy, Crop.Onion)) return Crop.Onion;
+  const saves = SAVES.includes(gives);
+  if (saves && isTreat(w, policy, Crop.Onion)) return Crop.Onion;
   // With little food left, whatever there is will do.
-  const chooses = (gives === 'adapt' || gives === 'onion') && w.food > BEAST.foodMax / 3;
+  const chooses = (gives === 'adapt' || saves) && w.food > BEAST.foodMax / 3;
   if (chooses) {
     if (stock[Crop.Pumpkin] > 0 && w.beastHp <= BEAST.hp - HURT) return Crop.Pumpkin;
+    if (isTreat(w, policy, Crop.Onion)) return Crop.Onion;
     if (stock[Crop.Chili] > chiliToKeep(w) && !fighting && isLate(w)) return Crop.Chili;
   }
   const keepsChili = chooses || gives === 'mild';
   // Whatever there is most of, and pumpkins before the rest: they feed the most with a single action.
   const value = CROPS.map((c, i) =>
-    (i === Crop.Chili && keepsChili) || (i === Crop.Onion && gives === 'onion')
+    (i === Crop.Chili && keepsChili) || (i === Crop.Onion && saves)
       ? 0
       : c.food * Math.min(4, stock[i]) * (i === Crop.Pumpkin ? 1.5 : 1),
   );
@@ -98,8 +103,15 @@ export function meal(w: World, policy: Policy, fighting: boolean): CropKind | nu
 
 /** Whether it is worth going to its mouth for what that crop does, and not only for the food. */
 export function isTreat(w: World, { gives }: Policy, crop: CropKind): boolean {
-  if (crop === Crop.Onion)
-    return gives === 'onion' && w.stock[crop] > 0 && w.plots.some((plot) => plot.stage === Stage.Dry && !plot.frozen);
+  if (crop === Crop.Onion) {
+    if (w.stock[crop] === 0) return false;
+    if (gives === 'dusk') return w.leg !== Leg.Village && !w.night && w.clock > DAY_TICKS - sec(14);
+    // One after another: whoever feeds it needs a moment.
+    if (gives === 'sobs') return w.leg !== Leg.Village && w.night && w.tearful < sec(1.5);
+    const dry = w.plots.filter((plot) => plot.stage === Stage.Dry && !plot.frozen).length;
+    if (gives === 'onion') return dry > 0;
+    return gives === 'adapt' && (dry >= RAIN || (isDusk(w) && w.tearful <= BEAST.tearfulMax - CRIES));
+  }
   return gives === 'chili' && crop === Crop.Chili && w.haste < BEAST.hasteMax - (CROPS[crop].effect?.haste ?? 0);
 }
 
@@ -173,11 +185,16 @@ export function chooseRoad(w: World, roads: readonly BiomeId[], { road }: Policy
 /** What each enemy that the grains go through adds to what corn does, of its part, if there is always another behind. */
 const BEHIND = (CORN_SHOT.core / CORN_SHOT.pellets) * SHOTS[Shot.HardKernel].keeps!;
 /** What a unit of each crop does to the enemies, more or less, without upgrades. */
-const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 35, [Crop.Pumpkin]: 55, [Crop.Onion]: 40 };
+const HARM = { [Crop.Corn]: 28, [Crop.Chili]: 15, [Crop.Pumpkin]: 55, [Crop.Onion]: 70 };
 /** Those that break a nest. */
 const OPENS: readonly number[] = [Crop.Chili, Crop.Pumpkin];
+/** Dry plots with which an onion is better given than thrown. */
+const RAIN = 3;
+const CRIES = CROPS[Crop.Onion].effect?.weeps?.lasts ?? 0;
+/** When nobody has time to look after its hunger. */
+const isDusk = (w: World): boolean => w.leg !== Leg.Village && (w.night || w.clock > DAY_TICKS - sec(14));
 /** Onions that a team has use for in a night, and for each player: two clouds do no more than one. */
-const CLOUDS = { team: 2, each: 1 };
+const CLOUDS = { team: 6, each: 2, night: 8 };
 /** Life of an enemy for each point of the budget of a night, and the part of it that the crops should take. */
 const LIFE_PER_COST = 24;
 const CROPS_SHARE = 0.5;
@@ -189,7 +206,7 @@ const CROPS_SHARE = 0.5;
 export function missing(w: World, { nests, gives }: Policy): CropKind {
   // What it never gives is planted to shoot it, and the chilli of whoever gives it all, only for that. The chilli that would
   // not make it arrive before is not food either: it is kept to shoot it.
-  const keepsChili = gives === 'mild' || ((gives === 'adapt' || gives === 'onion') && !isLate(w));
+  const keepsChili = gives === 'mild' || ((gives === 'adapt' || SAVES.includes(gives)) && !isLate(w));
   const never = (crop: number): boolean =>
     (gives === 'corn' && crop !== Crop.Corn) || (keepsChili && crop === Crop.Chili);
   const feeds = CROPS.map(({ food }, crop) => (never(crop) ? 0 : food * rationOf(w)));
@@ -202,7 +219,10 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
   );
   const units = unitsAhead(w);
   const players = w.activePlayers();
-  if (units[Crop.Onion] >= CLOUDS.team + CLOUDS.each * players) harms[Crop.Onion] = 0;
+  const cries = gives === 'dusk' || gives === 'sobs' ? CLOUDS.night : 0;
+  if (units[Crop.Onion] >= CLOUDS.team + CLOUDS.each * players + cries) harms[Crop.Onion] = 0;
+  // Whoever wants to spend the night without hunger plants for all of it first.
+  if (units[Crop.Onion] < cries) return Crop.Onion;
   const food = (w.food + sum(feeds.map((food, i) => food * units[i]))) / (FORESEEN * hunger(players));
   const life = nightBudget(dayOfStretch(w), players, w.difficulty, w.stretch) * LIFE_PER_COST * CROPS_SHARE;
   const harm = sum(units.map((n, crop) => n * harms[crop])) / life;

@@ -111,7 +111,8 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     act(w, crop, Btn.Interact, MOUTH);
     expect([w.food, stock[crop]]).toEqual([10 + def.food, before - 1]);
     // Only what it declares.
-    expect([w.beastHp, w.haste]).toEqual([100 + (def.effect?.heal ?? 0), def.effect?.haste ?? 0]);
+    const { heal = 0, haste = 0, weeps } = def.effect ?? {};
+    expect([w.beastHp, w.haste, w.tearful]).toEqual([100 + heal, haste, weeps?.lasts ?? 0]);
   });
 
   it('si despierta es su planta, y al morir suelta el triple de lo mismo', () => {

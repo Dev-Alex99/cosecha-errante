@@ -43,8 +43,9 @@ export interface Policy {
    * What it gives it. `adapt`: pumpkin if it is hurt, chilli to spare if with it the beast may arrive before the next night,
    * and otherwise whatever abounds of the rest. Or all the chilli, which is then not a weapon, as soon as there is any;
    * nothing but corn; or `mild`, never chilli. `onion`: an onion as soon as anything is dry, and otherwise as `adapt`.
+   * `dusk`: the same, but all of them right before nightfall. `sobs`: one after another all night, so that it is never hungry.
    */
-  gives: 'adapt' | 'chili' | 'corn' | 'mild' | 'onion';
+  gives: 'adapt' | 'chili' | 'corn' | 'mild' | 'onion' | 'dusk' | 'sobs';
   /** Waters by hand. If not, only the beast does, when it cries. */
   waters: boolean;
   /** Throws an onion at the boss as soon as it stops crying, whatever it is worth. */
@@ -194,6 +195,12 @@ export const STRATEGIES = {
   sinLlevarMaiz: { seeds: NO_CORN },
   sinLlevarChile: { seeds: NO_CHILI },
   sinLlevarCalabaza: { seeds: NO_PUMPKIN },
+  // Half of the farm of the same two, or a third of three: what each three crops give to whoever knows how to use them.
+  mitadCalabaza: { plants: [Crop.Corn, Crop.Pumpkin] },
+  mitadCebollaMaiz: { seeds: NO_PUMPKIN, plants: [Crop.Corn, Crop.Onion] },
+  mitadCebollaCalabaza: { seeds: NO_CORN, plants: [Crop.Pumpkin, Crop.Onion] },
+  mitadCebollaYChile: { seeds: NO_CORN, plants: [Crop.Pumpkin, Crop.Onion, Crop.Pumpkin, Crop.Onion, Crop.Chili] },
+  tercioCebolla: { seeds: NO_CHILI, plants: [Crop.Corn, Crop.Pumpkin, Crop.Onion] },
   // It never waters: it plants enough onions for the beast to do it.
   noRiega: {
     seeds: NO_PUMPKIN,
@@ -202,6 +209,15 @@ export const STRATEGIES = {
     gives: 'onion',
   },
   riegaLaBestia: { seeds: NO_PUMPKIN, gives: 'onion' },
+  // So that the night finds the beast without hunger, for as long as it can or until there are no onions left.
+  lloraAlAnochecer: { seeds: NO_CHILI, feed: [82, 100], rests: [55, 100], gives: 'dusk' },
+  lloraSinParar: {
+    seeds: NO_CHILI,
+    plants: [Crop.Onion, Crop.Corn, Crop.Onion, Crop.Pumpkin],
+    feed: [82, 100],
+    rests: [55, 100],
+    gives: 'sobs',
+  },
   ahogaJefes: { seeds: NO_PUMPKIN, drowns: true },
   medio: { uncoordinated: 'shares' },
   aLoMismo: { uncoordinated: 'same' },

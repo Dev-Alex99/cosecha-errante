@@ -128,8 +128,7 @@ describe('la bestia nota lo que come', () => {
 });
 
 describe('dónde estará la bestia al caer la próxima noche', () => {
-  const ahead = (w: World): number =>
-    atNightfall(w.distance, w.food, w.haste, w.activePlayers(), untilNightfall(w.night, w.clock));
+  const ahead = (w: World): number => atNightfall(w.distance, w, w.activePlayers(), untilNightfall(w.night, w.clock));
 
   it('a su paso, llega ahí justo cuando anochece', () => {
     const w = playing();

@@ -232,7 +232,7 @@ it.each(EVERY)('la luna de la barra acierta igual en todos: %i', (biome) => {
   const host = sail({ route: biome });
   const w = host.world;
   Object.assign(w, { enemies: [], clock: 0, food: 90, haste: 100 });
-  const promised = atNightfall(w.distance, w.food, w.haste, 1, untilNightfall(w.night, w.clock));
+  const promised = atNightfall(w.distance, w, 1, untilNightfall(w.night, w.clock));
   while (!w.night && w.phase === Phase.Playing) {
     // It does not run out of food, which is the only thing that the forecast does not know.
     w.food = Math.max(w.food, 5);

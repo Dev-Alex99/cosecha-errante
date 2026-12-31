@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BEAST,
   BOMB,
   Btn,
   CORN_SHOT,
@@ -146,6 +147,27 @@ describe('the tears of an onion', () => {
     expect(lost(2)).toBeCloseTo(lost(1));
   });
 
+  it('leave whoever cries open: every blow does more, and no crust takes much of it', () => {
+    const w = playing();
+    const blow = (e: Enemy, damage: number, crying: number, trampled = false): number => {
+      Object.assign(e, { hp: e.maxHp, crying });
+      if (trampled) w.trample(e, damage, 0, 0, 0);
+      else w.hurtEnemy(e, damage, 0, 0, 0, 0);
+      return e.maxHp - e.hp;
+    };
+    const plant = born(w, EnemyKind.Pumpkin, 100);
+    expect(blow(plant, 20, 0)).toBe(20);
+    expect(blow(plant, 20, 2)).toBe(20 * TEARS.exposes);
+    const boss = born(w, EnemyKind.EmberColossus, 200);
+    while (!w.targets().includes(boss)) w.step();
+    boss.state = 'walk';
+    // Less than what one blow can take from it at most.
+    expect(blow(boss, 14, 0)).toBe(0);
+    expect(blow(boss, 14, 2)).toBe(14 * TEARS.exposes - TEARS.crust);
+    // An awakened plant never minds the armour, and it does not give it anything back either.
+    expect(blow(boss, 5, 2, true)).toBeCloseTo(blow(boss, 5, 0, true) * TEARS.exposes);
+  });
+
   it('can finish somebody, for whoever threw them, and do nothing to a nest', () => {
     const w = playing();
     const tick = born(w, EnemyKind.Tick, 100),
@@ -272,6 +294,26 @@ describe('the beast that eats an onion', () => {
     expect(new Set(said.map(({ x, y, a }) => `${x} ${y} ${a}`))).toEqual(
       new Set(wet.map((i) => `${PLOTS[i].x} ${PLOTS[i].y} ${Crop.Chili}`)),
     );
+  });
+
+  it('is less hungry while it cries, also with nothing left, and it adds up only so far', () => {
+    const w = playing();
+    const { lasts } = CROPS[Crop.Onion].effect!.weeps!;
+    eat(w);
+    expect(w.tearful).toBe(lasts);
+    /** What it loses in as many ticks crying as afterwards, one for the other. */
+    const less = (what: 'food' | 'beastHp', ticks: number): number => {
+      const [from, half] = [w[what], (run(w, ticks), w[what])];
+      expect(w.tearful).toBe(0);
+      run(w, ticks);
+      return (from - half) / (half - w[what]);
+    };
+    expect(less('food', lasts)).toBeCloseTo(BEAST.tearfulHunger);
+    Object.assign(w, { food: 0, tearful: 10 });
+    expect(less('beastHp', 10)).toBeCloseTo(BEAST.tearfulHunger);
+    for (let i = 0; i < 9; i++) eat(w);
+    expect(w.tearful).toBe(BEAST.tearfulMax);
+    expect(decodeSnapshot(encodeSnapshot(w)).tearful).toBeCloseTo(BEAST.tearfulMax);
   });
 
   it('makes what already grows gain some time, but not what is ripe nor under the ice', () => {

@@ -10,6 +10,7 @@ import {
   Ev,
   MOUTH,
   PLOTS,
+  SHOTS,
   SOB,
   Shot,
   Stage,
@@ -65,6 +66,16 @@ describe('the tears of an onion', () => {
     expect(clouds(w)).toBe(1);
     run(w, 1);
     expect(clouds(w)).toBe(0);
+  });
+
+  it('break no further than it can be thrown', () => {
+    const w = playing();
+    Object.assign(w.players.get(0)!.mover, { x: 0, y: 40 });
+    w.stock[Crop.Onion] = 1;
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 400, ay: 40, buttons: Btn.Use, crop: Crop.Onion });
+    run(w, TEARS.flight);
+    expect(w.projectiles).toMatchObject([{ kind: Shot.Tears }]);
+    expect(w.projectiles[0].x).toBeCloseTo(TEARS.range, 0);
   });
 
   it('do nothing to a nest', () => {
@@ -247,10 +258,12 @@ describe('the beast that eats an onion', () => {
 
   it('waters only some of the dry plots, the closest to its heart, and says which', () => {
     const w = playing();
-    w.plots.forEach((plot) => Object.assign(plot, { stage: Stage.Dry, crop: Crop.Chili, patience: 1 }));
+    w.plots.forEach((plot) => Object.assign(plot, { stage: Stage.Dry, crop: Crop.Chili, patience: 0.2, t: 90 }));
     eat(w);
     const wet = w.plots.flatMap(({ stage }, i) => (stage === Stage.Growing ? i : []));
     expect(wet).toHaveLength(waters);
+    // As if somebody had done it by hand.
+    for (const i of wet) expect(w.plots[i]).toMatchObject({ t: 0, patience: 1 });
     expect(waters).toBeLessThan(w.plots.length / 2);
     const far = (i: number): number => Math.hypot(PLOTS[i].x, PLOTS[i].y);
     const dry = w.plots.flatMap(({ stage }, i) => (stage === Stage.Dry ? i : []));
@@ -325,6 +338,65 @@ describe('the awakened onion', () => {
     const { hp } = p;
     run(w, SOB.lasts);
     expect(p.hp).toBeGreaterThanOrEqual(hp);
+  });
+
+  it('goes up to whoever it follows, but not on top of them', () => {
+    const w = playing();
+    const e = born(w, EnemyKind.Onion, 0, 0);
+    Object.assign(w.players.get(0)!.mover, { x: 0, y: 60 });
+    const far = (): number => Math.hypot(e.x, e.y - w.players.get(0)!.mover.y);
+    let closest = Infinity;
+    run(w, sec(6), () => {
+      w.players.get(0)!.hp = 100;
+      // Without its blow, which keeps it still.
+      e.cooldown = 9;
+      closest = Math.min(closest, far());
+    });
+    expect(closest).toBeLessThan(SOB.from);
+    expect(closest).toBeGreaterThan(SOB.from / 2 - 2);
+  });
+
+  it('rests between one sob and the next, and each of them is told', () => {
+    const w = playing();
+    const e = born(w, EnemyKind.Onion, 100);
+    e.cooldown = 0;
+    Object.assign(w.players.get(0)!.mover, { x: 120, y: 0 });
+    const sobs: number[] = [];
+    for (let i = 0; i < SOB.warning + SOB.rests + SOB.warning + 5; i++) {
+      w.events = [];
+      w.players.get(0)!.hp = 100;
+      w.step();
+      if (w.events.some(({ type, a }) => type === Ev.Slam && a === SOB.slam)) sobs.push(i);
+    }
+    expect(sobs).toHaveLength(2);
+    expect(sobs[1] - sobs[0]).toBeGreaterThanOrEqual(SOB.rests);
+  });
+
+  it('what it has cried hurts whoever stands in it, parasites and bosses too, and nobody else', () => {
+    const w = playing(),
+      { mover } = w.players.get(0)!;
+    w.beastHp = 1e6;
+    const boss = born(w, EnemyKind.EmberColossus, 200);
+    while (!w.targets().includes(boss)) w.step();
+    /** What that place costs them, with the puddle at (100, 0). */
+    const lost = (x: number): number[] => {
+      const inside = [EnemyKind.Tick, EnemyKind.Pumpkin, EnemyKind.Nest].map((kind) => born(w, kind, x));
+      const all = [...inside, boss];
+      w.projectiles = [];
+      w.launch({ kind: Shot.Sob, owner: 15, x: 100, y: 0, vx: 0, vy: 0, life: SOB.every, damage: SOB.damage, hits: 1 });
+      const me = w.players.get(0)!;
+      me.hp = 100;
+      for (const e of all) e.hp = e.maxHp;
+      // As they are when its turn comes: nobody has moved.
+      Object.assign(mover, { x, y: 0 });
+      Object.assign(boss, { x, y: 0 });
+      SHOTS[Shot.Sob].stays!(w, w.projectiles[0]);
+      const spent = [100 - me.hp, ...all.map((e) => e.maxHp - e.hp)];
+      w.enemies = [boss];
+      return spent;
+    };
+    expect(lost(100).map((life) => life > 0)).toEqual([true, true, false, false, true]);
+    expect(lost(100 + SOB.rx + 1)).toEqual([0, 0, 0, 0, 0]);
   });
 
   it('what it cries is not what the players throw: it does not slow them nor anybody', () => {

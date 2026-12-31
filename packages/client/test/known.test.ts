@@ -22,16 +22,18 @@ import { onlyKnown, onlyKnownRun } from '../src/known.ts';
 it('de lo que hace un jugador y de a quién da un golpe tampoco llega lo que no conoce', () => {
   const w = new World(1);
   w.addPlayer(0);
-  const known = (deed: number, deedCrop: number, target: number): unknown[] => {
+  const known = (deed: number, deedCrop: number, target: number, type: number = Ev.Hit): unknown[] => {
     const s = decodeSnapshot(encodeSnapshot(w));
     Object.assign(s.players[0], { deed, deedCrop });
-    s.events = [{ type: Ev.Hit, x: 0, y: 0, a: 1, target }];
+    s.events = [{ type, x: 0, y: 0, a: 1, target }];
     const { players, events } = onlyKnown(s);
     return [players[0].deed, players[0].deedCrop, events.length];
   };
   expect(known(Deed.Use, Crop.Chili, EnemyKind.Wasp)).toEqual([Deed.Use, Crop.Chili, 1]);
   expect(known(Deed.Use, 9, 251)).toEqual([Deed.None, Crop.Corn, 0]);
   expect(known(15, Crop.Chili, 250)).toEqual([Deed.None, Crop.Corn, 0]);
+  expect(known(Deed.Use, Crop.Chili, 250, Ev.Dull)).toEqual([Deed.Use, Crop.Chili, 0]);
+  expect(known(Deed.Use, Crop.Chili, EnemyKind.Onion, Ev.Dull)).toEqual([Deed.Use, Crop.Chili, 1]);
 });
 
 it('de un cultivo que no conoce no llega ni la planta ni lo que se hace con él', () => {

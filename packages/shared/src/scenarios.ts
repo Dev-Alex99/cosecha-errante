@@ -138,10 +138,7 @@ export const SCENARIOS = {
     },
   },
 
-  /**
-   * By day and with nobody around, one plant of each crop that gets restless, 8 seconds after the one before: the first
-   * one, next to the player, after half a second.
-   */
+  /** By day, with nobody around, the three crops get restless 8 seconds apart: the one next to the player, at once. */
   aviso: {
     seed: 7,
     players: 1,
@@ -158,6 +155,16 @@ export const SCENARIOS = {
         w.plots[plot] = { stage: Stage.Ripe, crop, t, patience: 1, compost: false, frozen: false };
       });
       place(w, 0, -84, 100);
+    },
+  },
+
+  /** The same, just when night falls. */
+  'aviso-noche': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      SCENARIOS.aviso.setUp(w);
+      w.clock = DAY_TICKS - sec(0.5);
     },
   },
 

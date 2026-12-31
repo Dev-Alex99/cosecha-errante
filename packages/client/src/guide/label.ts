@@ -1,0 +1,254 @@
+import { LESSON_CARDS } from '../entities/lesson.ts';
+import { scatter } from '../growth/bits.ts';
+import { Living, isCalm, still } from '../growth/living.ts';
+import { keyName } from '../input.ts';
+import { $ } from '../page.ts';
+import type { Sight } from '../veil.ts';
+import { ENDS, EDGES, REACH, Stalk, budOf, leafAround } from './leaf.ts';
+import type { Place, Press } from './lessons.ts';
+import type { Asked } from './tutor.ts';
+
+/** What is never covered while it says something: the alarm, what is said in the middle and the corners. */
+const OTHERS =
+  '#alarm:not(:empty), #notice:not(:empty), #banner.show, #title > canvas, #journey.show, #beast, #trip, #mine, #slots, #hint:not(:empty)';
+/** From the edge of the window, and from what must not be covered. In px. */
+const MARGIN = 8;
+/** Seconds between two looks at what there is around, until it goes back to a better place, and times a second that it goes there. */
+const LOOKS = 0.2,
+  SETTLES = 1.5,
+  FOLLOWS = 9;
+/** How long what has just been done goes on being seen, in ms. */
+const GLAD = 900;
+/** Seconds that its leaf and its stalk take to come out. */
+const SPROUTS = 0.35;
+
+/** Where it can go, from what it names: to which side, and over it (or higher) or under it. The first ones are better. */
+const PLACES = [
+  [0, -1],
+  [-1, -1],
+  [1, -1],
+  [0, -2],
+  [-1, 0],
+  [1, 0],
+  [0, 1],
+  [-1, -2],
+  [1, -2],
+  [-1, 1],
+  [1, 1],
+  [0, -3],
+] as const;
+
+const WALK = (['up', 'left', 'down', 'right'] as const).map(keyName).join('');
+export const nameOfPress = (press: Press): string =>
+  press === 'walk' ? WALK : typeof press === 'number' ? String(press + 1) : keyName(press);
+/** As the rest of the interface says what a key does. */
+export const phraseOf = ({ press, text }: Pick<Asked, 'press' | 'text'>): string =>
+  press === null ? text : `${nameOfPress(press)} · ${text}`;
+
+const clamp = (n: number, low: number, high: number): number => Math.max(low, Math.min(high, n));
+
+/** Something that is never covered, in units of the world. */
+export interface Spot extends Place {
+  half: number;
+  high: number;
+  low: number;
+  /** Against the rest, from 0 to 1: all of it, if it does not say. */
+  matters?: number;
+}
+
+/** The words of the beast, on a leaf that points at what they name. */
+export class Label {
+  private readonly el = document.createElement('p');
+  private readonly words = document.createElement('span');
+  private readonly buds = document.createElement('span');
+  private readonly stalk = new Stalk();
+  private leaf: Living | null = null;
+  private glad = 0;
+  private said = '';
+  private name: string | undefined;
+  private opened = 0;
+  private boxes: DOMRect[] = [];
+  private weights: number[] = [];
+  private wait = 0;
+  private settled = 0;
+  private width = 0;
+  private height = 0;
+  private place = -1;
+  /** Where it is, in px, how much of its stalk is out, and seconds that it has been there. */
+  private x = 0;
+  private y = 0;
+  private out = 0;
+  private time = 0;
+  /** Pixels of the page in each of the picture. */
+  private px = 2;
+
+  constructor() {
+    this.el.id = 'lesson';
+    this.el.setAttribute('role', 'status');
+    this.buds.className = 'buds';
+    this.buds.setAttribute('aria-hidden', 'true');
+    this.el.append(this.stalk.el, this.words, this.buds);
+    $('#hud').append(this.el);
+  }
+
+  /** Null: nothing. `isHere`: whoever plays is already where it is done, and the hint says the same. */
+  say(asked: Asked | null, isHere: boolean): void {
+    this.el.classList.toggle('same', asked !== null && (isHere || asked.press === 'interact'));
+    const text = asked ? phraseOf(asked) : '',
+      now = `${asked?.name} ${text} ${asked?.done}`;
+    if (now === this.said) return;
+    // Another thing is said on another leaf, which comes out where that is.
+    const isNew = !this.el.classList.contains('on') || asked?.name !== this.name;
+    this.name = asked?.name;
+    this.said = now;
+    this.el.classList.toggle('on', asked !== null);
+    if (!asked) return;
+    this.el.classList.remove('known');
+    if (isNew) this.opened = asked.done;
+    this.count(asked);
+    if (this.words.textContent !== text || isNew) {
+      this.words.textContent = text;
+      this.grow(isNew);
+    }
+    this.wait = 0;
+    if (!isNew) return;
+    this.place = -1;
+    this.out = 0;
+  }
+
+  /** What was asked for is done, and it does not come back. */
+  bloom({ lesson }: Asked): void {
+    this.count({ lesson, done: lesson.times ?? 1 });
+    this.el.classList.add('known');
+    clearTimeout(this.glad);
+    this.glad = window.setTimeout(() => this.el.classList.remove('known'), GLAD);
+    scatter(this.el, LESSON_CARDS.thanks.bits);
+  }
+
+  /** Another leaf, as large as what it says now. */
+  private grow(isNew: boolean): void {
+    const { offsetWidth: width, offsetHeight: height } = this.el;
+    this.px = parseFloat(getComputedStyle(this.el).getPropertyValue('--px')) || 2;
+    const leaf = new Living(leafAround(width / this.px, height / this.px));
+    leaf.el.classList.add('leaf');
+    this.leaf?.el.remove();
+    this.el.prepend(leaf.el);
+    this.leaf = leaf;
+    leaf.sprout(isNew ? SPROUTS : 0.01);
+    this.width = width + 2 * ENDS * this.px;
+    this.height = height + 2 * EDGES * this.px;
+  }
+
+  /**
+   * `goal`: the place where it is done. `up`: how high over it, in units. `named`: what it points at, which can be out
+   * of the screen. `spots`: what else must be seen.
+   */
+  follow(dt: number, goal: Place, up: number, named: Place, spots: readonly Spot[], sight: Sight): void {
+    if (!this.el.classList.contains('on') && !this.el.classList.contains('known')) return;
+    const { x: left, y: top, scale } = sight;
+    this.time += dt;
+    this.settled += dt;
+    const goalX = (goal.x - left) * scale,
+      goalY = (goal.y - top) * scale,
+      toX = (named.x - left) * scale,
+      toY = (named.y - top) * scale;
+    const isNew = this.place < 0;
+    if ((this.wait -= dt) <= 0) {
+      this.wait = LOOKS;
+      this.look(spots, sight);
+      this.choose(goalX, goalY, up * scale, toX, toY);
+    }
+    this.put(PLACES[this.place], goalX, goalY, up * scale, toX, toY);
+    const k = isNew || isCalm() ? 1 : 1 - Math.exp(-FOLLOWS * dt);
+    this.x += (at.x - this.x) * k;
+    this.y += (at.y - this.y) * k;
+    const { px, width, height } = this;
+    const x = Math.round(this.x),
+      y = Math.round(this.y);
+    this.el.style.translate = `${x + ENDS * px}px ${y + EDGES * px}px`;
+    // From the side of the leaf that is closest to what it names.
+    const inside = 9 * px;
+    let fromX = clamp(toX, x + width * 0.25, x + width * 0.75),
+      fromY = toY > y + height ? y + height - inside : y + inside;
+    if (toY > y && toY < y + height)
+      [fromX, fromY] = [toX < x + width / 2 ? x + inside : x + width - inside, y + height / 2];
+    const { el } = this.stalk;
+    el.style.translate = `${Math.round(fromX - x - ENDS * px)}px ${Math.round(fromY - y - EDGES * px)}px`;
+    this.out = isCalm() ? 1 : Math.min(1, this.out + dt / SPROUTS);
+    this.stalk.draw((toX - fromX) / px, (toY - fromY) / px, this.out, isCalm() ? 0 : this.time);
+  }
+
+  private look(spots: readonly Spot[], { x: left, y: top, scale }: Sight): void {
+    this.boxes = Array.from(document.querySelectorAll(OTHERS))
+      .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+      .map((el) => el.getBoundingClientRect());
+    this.weights = this.boxes.map(() => 1);
+    for (const { x, y, half, high, low, matters = 1 } of spots) {
+      this.weights.push(matters);
+      this.boxes.push(
+        new DOMRect((x - half - left) * scale, (y - high - top) * scale, 2 * half * scale, (high + low) * scale),
+      );
+    }
+  }
+
+  /** The first place where it covers nothing, or the least. It stays there for a while if it is as good as that. */
+  private choose(x: number, y: number, up: number, toX: number, toY: number): void {
+    const covers = (i: number): number => this.put(PLACES[i], x, y, up, toX, toY);
+    if (this.place >= 0 && this.settled < SETTLES && covers(this.place) === 0) return;
+    let best = 0,
+      least = Infinity;
+    for (let i = 0; i < PLACES.length && least > 0; i++) {
+      const area = covers(i);
+      if (area < least) [best, least] = [i, area];
+    }
+    if (best !== this.place) this.settled = 0;
+    this.place = best;
+  }
+
+  /** Leaves that place in `at`, and tells how much of the rest it would cover there. */
+  private put(
+    [side, over]: (typeof PLACES)[number],
+    x: number,
+    y: number,
+    up: number,
+    toX: number,
+    toY: number,
+  ): number {
+    const { width, height } = this;
+    at.x = x - width / 2 + side * (width / 2 + up * 0.8);
+    at.y = over === 0 ? y - height / 2 : over > 0 ? y + 0.8 * up : y - up - height * (1 + (-over - 1) * 1.15);
+    // What is out of the screen is pointed at from far enough of the edge for the stalk to be seen.
+    const stalk = REACH * this.px * 0.8;
+    at.x = clamp(at.x, MARGIN + (toX < 0 ? stalk : 0), innerWidth - width - MARGIN - (toX > innerWidth ? stalk : 0));
+    at.y = clamp(at.y, MARGIN + (toY < 0 ? stalk : 0), innerHeight - height - MARGIN - (toY > innerHeight ? stalk : 0));
+    let area = 0;
+    for (let i = 0; i < this.boxes.length; i++) {
+      const { left, top, right, bottom } = this.boxes[i];
+      const wide = Math.min(right, at.x + width) - Math.max(left, at.x) + MARGIN,
+        tall = Math.min(bottom, at.y + height) - Math.max(top, at.y) + MARGIN;
+      if (wide > 0 && tall > 0) area += wide * tall * this.weights[i];
+    }
+    return area;
+  }
+
+  /** One bud for each time that it takes, open if it has been done. */
+  private count({ lesson: { times = 1 }, done }: Pick<Asked, 'lesson' | 'done'>): void {
+    this.buds.hidden = times === 1;
+    if (times === 1) return;
+    open ??= still(budOf(true));
+    shut ??= still(budOf(false));
+    this.buds.replaceChildren(
+      ...Array.from({ length: times }, (_, i) => {
+        const from = (i < done ? open : shut)!,
+          bud = from.cloneNode() as HTMLCanvasElement;
+        bud.getContext('2d')!.drawImage(from, 0, 0);
+        if (i === done - 1 && done > this.opened) bud.classList.add('opens');
+        return bud;
+      }),
+    );
+    this.opened = done;
+  }
+}
+const at = { x: 0, y: 0 };
+let open: HTMLCanvasElement | null = null,
+  shut: HTMLCanvasElement | null = null;

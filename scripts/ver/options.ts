@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { LESSONS, type LessonName } from '../../packages/client/src/guide/names.ts';
 import { BIOMES_BY_NAME, type BiomeName } from '../../packages/client/src/tour.ts';
 import { CROP_COUNT, EnemyKind, type BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
@@ -49,6 +50,8 @@ export interface Options {
   biome?: BiomeId | null;
   /** Only the first pack of drawings arrives. */
   plain?: boolean;
+  /** What the beast has not taught yet. Without it, whoever plays knows it all. */
+  lessons?: readonly LessonName[];
 }
 
 /** Two versions to be compared: a commit and this copy. */
@@ -61,7 +64,7 @@ export interface Contest {
   joins?: string;
 }
 
-export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--bioma <nombre>] [--sin-partes]
+export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--bioma <nombre>] [--sin-partes] [--guia toda|<lección>,...]
      pnpm ver <escenarios|todos> --contra <commit> [--pasos "..."] [--red ms,variación] [--tam 1280x720]
                                                    [--parte 1/8 | --juntar <carpeta>]
 escenarios: ${Object.keys(SCENARIOS).join(', ')}
@@ -82,6 +85,7 @@ Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomb
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
 --bioma empieza en ese bioma: ${BIOME_NAMES.join(', ')}.
 --sin-partes enseña el juego mientras solo ha llegado la primera parte de los dibujos: el resto son figuras sencillas.
+--guia juega como quien aún no sabe esas cosas, y la bestia se las enseña: toda, o ${LESSONS.join(', ')}.
 estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye. sonido.wav es la mezcla.
 --contra juega lo mismo con el código de ese commit y con el de esta copia, con sus cambios sin guardar, y compara cada
 cuadro, punto por punto. Si alguno cambia, termina con 1 y deja el primero en .verify/ver/contra/<escenario>/. La
@@ -162,6 +166,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'hambre-4': 'rafaga:24:250:todo captura',
   'hambre-cae': 'apuntar:80:-20 disparar:900 rafaga:16:150:todo',
   aviso: 'rafaga:24:300:parcela esperar:1200 rafaga:24:300:parcela',
+  'aviso-noche': 'esperar:1000 rafaga:24:300:parcela',
   avisos: 'captura rafaga:18:450:todo',
   savia:
     'apuntar:-20:72 disparar:300 rafaga:12:80:todo mejoras captura elegir:1 rafaga:12:60 apuntar:-150:80 usar:3 rafaga:12:60:todo captura',
@@ -309,6 +314,7 @@ export function parseOptions(argv: string[]): Options {
       navegador: { type: 'string', default: 'chrome' },
       bioma: { type: 'string' },
       'sin-partes': { type: 'boolean' },
+      guia: { type: 'string' },
     },
   });
   if (positionals.length !== 1) throw new Error('hace falta un escenario');
@@ -321,6 +327,8 @@ export function parseOptions(argv: string[]): Options {
     size: readSize(values.tam),
     biome: values.bioma === undefined ? undefined : BIOMES[oneOf(values.bioma, BIOME_NAMES, '--bioma')],
     plain: values['sin-partes'] ?? false,
+    lessons:
+      values.guia === 'toda' ? LESSONS : (values.guia?.split(',') ?? []).map((name) => oneOf(name, LESSONS, '--guia')),
   };
 }
 

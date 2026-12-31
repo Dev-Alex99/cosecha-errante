@@ -115,6 +115,26 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     expect(await readStats(live.page)).toBe('');
   });
 
+  it('what the beast teaches covers nothing else that has to be read', async ({ expect, live }) => {
+    await live.play(0);
+    const { page } = live;
+    const wrong: string[] = [];
+    for (const [width, height] of [
+      [1280, 720],
+      [844, 390],
+      [640, 360],
+      [390, 844],
+    ]) {
+      await page.setViewport({ width, height });
+      await page.waitForSelector('#lesson.on');
+      await settled(page);
+      wrong.push(
+        ...(await page.evaluate(findCollisions, ['lesson', ...PARTS])).map((at) => `${width}x${height} ${at}`),
+      );
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it('with all there is to say at once, no part of the interface is over another', async ({
     expect,
     live: { page },

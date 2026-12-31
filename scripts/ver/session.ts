@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser, KeyInput, Page } from 'puppeteer-core';
+import { LEARNT } from '../../packages/client/src/learnt.ts';
+import { LESSONS, written } from '../../packages/client/src/guide/names.ts';
 import type { Heard } from '../../packages/client/src/sound/player.ts';
 import {
   CROPS,
@@ -108,6 +110,9 @@ export class Session {
   async open(url: string, scenario: Scenario, acceptSoftware: boolean): Promise<void> {
     const { page, server } = this;
     await page.evaluateOnNewDocument(installBench);
+    const { lessons = [] } = this.options;
+    const learnt = written(new Set(LESSONS.filter((name) => !lessons.includes(name))));
+    await page.evaluateOnNewDocument(([key, names]) => localStorage.setItem(key, names), [LEARNT, learnt] as const);
     await page.goto(url);
     // main.ts ends either with the test access or with the notice.
     await this.until(

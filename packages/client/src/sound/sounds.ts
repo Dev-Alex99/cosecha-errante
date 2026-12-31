@@ -193,6 +193,10 @@ export const SOUND_NAMES = [
   'hillCalls',
   'hillTreads',
   'hillPasses',
+  'lessonAsk',
+  'lessonBud',
+  'lessonWarn',
+  'lessonThanks',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

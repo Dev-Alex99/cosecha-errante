@@ -21,6 +21,7 @@ import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts'
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
 import { END_CARDS } from '../../packages/client/src/entities/ending.ts';
 import { shrugs } from '../../packages/client/src/render/weeping.ts';
+import { LESSON_CARDS } from '../../packages/client/src/entities/lesson.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
 import {
   BOONS,
@@ -110,6 +111,7 @@ export function rows(): Row[] {
   add('Entrada', Object.fromEntries(CUES.map(([at, sound]) => [`segundo ${at.toFixed(1)}`, sound])));
   add('Travesía', { ...JOURNEY_SOUNDS, newLand: NEW_LAND.sound });
   for (const [name, { sound }] of Object.entries({ ...SCREEN_CARDS, ...END_CARDS })) add('Interfaz', { [name]: sound });
+  for (const [name, { sound }] of Object.entries(LESSON_CARDS)) add('Guía', { [name]: sound });
   return all;
 }
 

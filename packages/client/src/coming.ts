@@ -21,6 +21,7 @@ export const CODE_NAMES = [
   'lands',
   'waking',
   'onion',
+  'guide',
   'pass',
   'boss',
   'queen',
@@ -54,7 +55,7 @@ export const WITH_MENU: readonly LaterCode[] = ['room', 'pages', 'sound', 'lands
 export const WITH_THE_SCENE: readonly LaterCode[] = ['lands', 'sound', 'room', 'pages', 'waking', 'outlines'];
 /** Of any day and any night, from when somebody goes into a game. The map is seen as soon as it starts. */
 export const OF_THE_ROAD: Things = {
-  code: ['room', 'pages', 'outlines', 'sound', 'map', 'letters', 'lands', 'cards', 'choices', 'waking', 'end'],
+  code: ['room', 'pages', 'outlines', 'sound', 'guide', 'map', 'letters', 'lands', 'cards', 'choices', 'waking', 'end'],
   drawings: ['day', 'waking', 'awakened', 'night'],
 };
 /** Of a crop that not every journey carries: it can be planted as soon as it starts. */
@@ -115,6 +116,11 @@ export class Coming {
 
   constructor(ask: (things: Things) => void) {
     this.ask = ask;
+  }
+
+  /** Something that was left out is needed now: with the next snapshot it says it all once more. */
+  again(): void {
+    this.told = '';
   }
 
   /**

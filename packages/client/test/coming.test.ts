@@ -43,6 +43,13 @@ describe('lo que se pide según por dónde va la bestia', () => {
     expect(at(Leg.Village, 1, NestQueen, false, seeds)!.drawings).toContain('onion');
   });
 
+  it('lo que faltaba se vuelve a pedir, una sola vez, cuando alguien lo necesita otra vez', () => {
+    at(Leg.Road);
+    coming.again();
+    expect(at(Leg.Road)).toEqual(OF_THE_ROAD);
+    expect(at(Leg.Road)).toBeUndefined();
+  });
+
   it('cerca, después de eso, el paso y su jefe, y nada de los demás jefes ni del pueblo', () => {
     expect(at(Leg.Road, CLOSE)).toEqual({
       code: [...OF_THE_ROAD.code, 'pass', 'boss', 'queen', 'fury'],

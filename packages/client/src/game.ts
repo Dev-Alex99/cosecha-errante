@@ -122,7 +122,7 @@ export class Game {
   /** When each player started the last thing they were seen doing. */
   private readonly started = new Map<number, number>();
   private readonly deed = createDeed();
-  private drawn: FrameData | null = null;
+  drawn: FrameData | null = null;
   private readonly plots: PlotView[] = [];
   private moving = false;
   private buttons = 0;

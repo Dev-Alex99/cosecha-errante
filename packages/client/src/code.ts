@@ -21,6 +21,7 @@ const CODE = {
   end: () => import('./parts/end.ts'),
   lands: () => import('./parts/lands.ts'),
   waking: () => import('./parts/waking.ts'),
+  guide: () => import('./parts/guide.ts'),
   pass: () => import('./parts/pass.ts'),
   onion: () => import('./parts/onion.ts'),
   boss: () => import('./parts/boss.ts'),

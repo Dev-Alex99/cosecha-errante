@@ -72,7 +72,7 @@ export class Beast {
   private steps = 0;
   private mood: Mood = 'walk';
   private since = 0;
-  private reaction: Reaction | null = null;
+  reaction: Reaction | null = null;
   private reactedAt = 0;
   /** How many times it has done something by itself in the menu, and seconds since the last one. */
   private whims = 0;

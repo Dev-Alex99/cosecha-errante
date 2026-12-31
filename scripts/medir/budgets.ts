@@ -40,10 +40,10 @@ export const BUDGETS = {
   arrival: { label: 'llega un bioma: lo más que para el juego', unit: 'ms', max: 12, ci: null },
   draws: { label: 'llamadas de dibujo, máximo', unit: '', max: 12, ci: 12 },
   /**
-   * It is 3.5, and 4 with every body drawn in its four layers. A fifth shape in the scene (`Layers`) adds 2. Ours: the
-   * audit said 8.
+   * On 2026-12-31 it went down from 4.8 to 3.1, and in the volcano from 5.1 to 3.5 at most. A fifth shape in the scene
+   * (`Layers`) adds 2. Ours: the audit said 8.
    */
-  garbage: { label: 'basura', unit: 'MB/s', max: 5, ci: 5 },
+  garbage: { label: 'basura', unit: 'MB/s', max: 4, ci: 4 },
 
   /** From #120. The game gives between 0.1 and 0.4, and a leak of 2 adds as much: see `readHeap` and `keptThrough`. */
   leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 2, ci: 2 },

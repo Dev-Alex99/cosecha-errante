@@ -1,8 +1,8 @@
-import { Biome, Difficulty, type BiomeId, type BoonId, type RunState } from '@ce/shared';
+import { Biome, Difficulty, RUINS, type BiomeId, type BoonId, type RunState } from '@ce/shared';
 import { biomeNews } from './alerts.ts';
 import { NEXT, type News } from './entities/pass.ts';
 import { onlyKnownRun } from './known.ts';
-import { happened } from './render/moment.ts';
+import { happened, type FrameData } from './render/moment.ts';
 
 /** Seconds that it takes to read the difficulty. */
 const READ_HARD = 2.4;
@@ -23,6 +23,7 @@ export class RunNews {
   here: BiomeId = Biome.Forest;
   ahead: BiomeId | null = null;
   stretch = 0;
+  village = RUINS;
   private told = { biome: Biome.Forest as BiomeId, stretch: 0 };
   /** Whoever comes in with the game already started has not seen the difficulty chosen. */
   private hard = false;
@@ -61,26 +62,35 @@ export class RunNews {
   next(now: number): RunState | undefined {
     if (this.waiting.length === 0 || !happened(this.waiting[0].tick, now)) return undefined;
     const { run } = this.waiting.shift()!;
-    const { biome, ahead, stretch } = onlyKnownRun(run);
+    const { biome, ahead, stretch, village } = onlyKnownRun(run);
     this.here = biome;
     this.ahead = ahead;
-    // The pass has just opened, and that is being said.
+    this.village = village;
+    // It is said once they have opened their eyes there.
     if (stretch > this.stretch && now !== Infinity) this.reading = NEXT;
     this.stretch = stretch;
     this.hard = run.difficulty === Difficulty.Hard;
     return run;
   }
 
+  /** Where all that is drawn is, by what is known when it is seen. */
+  paint(f: FrameData): void {
+    f.biome = this.here;
+    f.ahead = this.ahead;
+    f.stretch = this.stretch;
+    f.village = this.village;
+  }
+
   /**
    * What whoever plays has to know of this game and has not been told, one thing after another, and for how many seconds.
    * Ask while they look: nobody plays with a rule they have not been told of, neither who comes in halfway nor who had the
-   * tab hidden at dawn.
+   * tab hidden at dawn. `stops`: the beast rests at the village, which is of no stretch.
    */
-  headline(dt: number): News | null {
+  headline(dt: number, stops: boolean): News | null {
     this.reading -= dt;
     // What is known is still of the game before, though both have come at once.
     const old = this.begunAt === Infinity || (this.waiting.length > 0 && this.waiting[0].tick <= this.begunAt);
-    if (this.reading > 0 || old) return null;
+    if (this.reading > 0 || old || stops) return null;
     if (this.hard && !this.warned) {
       this.warned = true;
       this.reading = READ_HARD;
@@ -92,12 +102,12 @@ export class RunNews {
     return biomeNews(biome, stretch);
   }
 
-  /** What the shell has, and what the team has just got for it, if this player has not seen it yet. */
-  shell(run: RunState): { boons: readonly BoonId[]; gained: BoonId | null } {
-    const { boons } = onlyKnownRun(run),
+  /** What the shell has and what is rebuilt, and what the team has just got for it, if this player has not seen it yet. */
+  shell(run: RunState): Pick<RunState, 'boons' | 'village'> & { gained: BoonId | null } {
+    const { boons, village } = onlyKnownRun(run),
       before = this.built ?? boons.length;
     this.built = boons.length;
-    return { boons, gained: boons.length > before ? boons.at(-1)! : null };
+    return { boons, village, gained: boons.length > before ? boons.at(-1)! : null };
   }
 
   /** Who has taken an upgrade since the last one that was seen. Whoever has just come in brings those of before. */

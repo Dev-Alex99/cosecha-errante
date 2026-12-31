@@ -5,6 +5,7 @@ import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
 import { queenSlam } from './enemies/nest-queen.ts';
 import { CROP_CARDS, ENEMY_CARDS } from './index.ts';
+import { BUILT, relicGiven } from './village.ts';
 import type { Flash } from '../render/lights.ts';
 
 const BOUNTY_FLASH: Flash = { radius: 46, color: 0xffe28a, night: 0.8, halo: 0.2, up: 4, seconds: 0.4 };
@@ -112,6 +113,16 @@ const EVENT_CARDS: Readonly<Record<Exclude<EventKind, typeof Ev.Kill | typeof Ev
     clip: 'feast.bite',
     sound: 'feast',
   },
+  // From the hand of whoever stands at the door to what is behind it.
+  [Ev.Give]: {
+    show(fx, x, y, crop) {
+      fx.add(fruit(crop), x, y - 6, { vy: -96, g: 190, life: 0.6, from: 1, to: 0.7 });
+    },
+    clip: null,
+    sound: 'missing',
+  },
+  [Ev.Relic]: relicGiven,
+  [Ev.Built]: BUILT,
 };
 
 /** For each event that ends a plant, its card with the clip of each crop. */

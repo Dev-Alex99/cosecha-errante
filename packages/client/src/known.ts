@@ -5,12 +5,15 @@ import {
   ENEMIES,
   Ev,
   PLOTS,
+  RUINS,
   SHOTS,
   Stage,
   isBiome,
   isBoon,
+  isBuilding,
   isCrop,
   isUpgrade,
+  isVillage,
   type RunState,
   type Snapshot,
 } from '@ce/shared';
@@ -28,6 +31,7 @@ const CROP_EVENTS: ReadonlySet<number> = new Set([
   Ev.Pickup,
   Ev.Bounty,
   Ev.Feast,
+  Ev.Give,
 ]);
 
 /**
@@ -50,6 +54,8 @@ export function onlyKnown(s: Snapshot): Snapshot {
   s.events = s.events.filter(({ type, a, target }) => {
     if (type === Ev.Kill) return a in ENEMIES;
     if (type === Ev.Hit) return target in ENEMIES;
+    if (type === Ev.Built) return isBuilding(a);
+    if (type === Ev.Relic) return isBiome(a);
     return EVENTS.has(type) && (!CROP_EVENTS.has(type) || isCrop(a));
   });
   return s;
@@ -63,6 +69,7 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
     ahead: run.ahead !== null && isBiome(run.ahead) ? run.ahead : null,
     boons: run.boons.filter(isBoon),
     choice: run.choice.filter(isBoon),
+    village: isVillage(run.village) ? run.village : RUINS,
     players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })),
   };
 }

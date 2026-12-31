@@ -9,6 +9,7 @@ import ice from '../src/art/packed/ice.json' with { type: 'json' };
 import night from '../src/art/packed/night.json' with { type: 'json' };
 import pass from '../src/art/packed/pass.json' with { type: 'json' };
 import start from '../src/art/packed/start.json' with { type: 'json' };
+import village from '../src/art/packed/village.json' with { type: 'json' };
 import volcano from '../src/art/packed/volcano.json' with { type: 'json' };
 import waking from '../src/art/packed/waking.json' with { type: 'json' };
 import type { PackName } from '../src/art/drawing.ts';
@@ -23,6 +24,7 @@ export const PACKED: Readonly<Record<PackName, Written>> = {
   pass,
   boss,
   ember,
+  village,
   forest,
   volcano,
   ice,

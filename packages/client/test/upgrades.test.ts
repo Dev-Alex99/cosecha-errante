@@ -12,6 +12,7 @@ import {
   Upgrade,
   type RunState,
   type UpgradeId,
+  RUINS,
 } from '@ce/shared';
 import type { Assets } from '../src/art/atlas.ts';
 import { cardOf } from '../src/entities/events.ts';
@@ -43,9 +44,10 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   boons: [],
   choice: [],
   luck: false,
+  village: RUINS,
   players: [
-    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, kills: null },
-    { id: 1, upgrades, offer, vote: null, kills: null },
+    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, ready: false, kills: null },
+    { id: 1, upgrades, offer, vote: null, ready: false, kills: null },
   ],
 });
 
@@ -157,11 +159,13 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       boons: [],
       choice: [],
       luck: false,
+      village: RUINS,
       players: players.map(([id, count]) => ({
         id,
         upgrades: OFFERED.slice(0, count),
         offer: [],
         vote: null,
+        ready: false,
         kills: null,
       })),
     });

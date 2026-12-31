@@ -125,9 +125,14 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'ultima-noche': 'captura esperar:1600 rafaga:16:200:todo captura esperar:1500 rafaga:16:200:todo captura',
   'ultima-noche-4': 'captura esperar:1600 rafaga:16:200:todo captura esperar:1500 rafaga:16:200:todo captura',
   'ultimo-amanecer': 'captura esperar:800 rafaga:24:200:todo captura',
-  // The pass opens after a second, and the beast goes through it.
-  etapa: 'captura esperar:800 rafaga:24:300:todo captura',
-  'etapa-4': 'captura esperar:800 rafaga:24:300:todo captura',
+  // The pass opens after a second, and the beast goes through it and down to the village.
+  etapa: 'captura esperar:800 rafaga:24:500:todo captura',
+  'etapa-4': 'captura esperar:800 rafaga:24:500:todo captura',
+  // Hands over what it asks for, and then goes back.
+  pueblo: 'captura interactuar esperar:300 interactuar esperar:300 captura mover:a:2500 captura',
+  'pueblo-4': 'captura rafaga:12:300:todo captura',
+  granero: 'captura interactuar rafaga:16:60 captura',
+  partida: 'captura esperar:3500 rafaga:24:200:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
   'boca-4': 'mover:d:700 esperar:500 captura',
 };

@@ -25,7 +25,7 @@ export { goesOn, hitReach, reaches } from './systems/projectiles.ts';
 export { atNightfall, hunger, untilNightfall } from './systems/beast.ts';
 export { nightBudget } from './systems/spawns.ts';
 export { biomeOn } from './systems/biomes.ts';
-export { dayOfStretch, isLastStretch } from './systems/stretches.ts';
+export { dayOfStretch, isLastStretch, isStop } from './systems/stretches.ts';
 export * from './world.ts';
 export * from './protocol.ts';
 export * from './snapshot.ts';

@@ -73,6 +73,8 @@ const GAME: RunResult = {
   together: 0,
   days: [1, 0, 0],
   stretches: [],
+  idleAtStop: 0,
+  granary: 0,
   maxBytes: 0,
   hash: '',
 };
@@ -222,7 +224,7 @@ describe('the strategies against the one that adapts', () => {
 
 /** A hundred games that go over the forest, and those that say so, over the volcano too. */
 const goingOver = (volcano: boolean, players: number): Team => {
-  const stretch = { life: 300, seconds: 60, waited: 0, night: 3, passed: true };
+  const stretch = { life: 300, seconds: 60, waited: 0, night: 3, passed: true, stop: 0, given: 0 };
   const stretches = [
     { ...stretch, biome: Biome.Forest },
     { ...stretch, biome: Biome.Volcano, life: 210, passed: volcano },
@@ -347,14 +349,17 @@ describe('before and after', SLOW, () => {
   it('says how long they waited only for the games that got to the pass', () => {
     const [team] = teamsWinning({ madura: [50] });
     const finale = { seconds: 45, crowd: 2, most: 9, quiet: 0.5, idle: 0.1, bites: 0, wounds: 0, downs: 0 };
-    const stretch = { biome: Biome.Forest, life: 300, seconds: 300, night: 3, passed: true };
+    const stretch = { biome: Biome.Forest, life: 300, seconds: 300, night: 3, passed: true, stop: 40, given: 5 };
     // At one pass they had to wait, and at the next one the night fell at once.
     const waiting = (i: number) => [30 + (i % 4) * 5, 0].map((waited) => ({ ...stretch, waited }));
     const games = team.games.map((game, i) => (i % 2 ? game : { ...game, stretches: waiting(i), finale }));
     expect(measureTeam({ ...team, games }, 'espera').mean).toBeCloseTo(35, 0);
     expect(measureTeam({ ...team, games }, 'finalVacio').mean).toBe(50);
+    expect(measureTeam({ ...team, games }, 'parada').mean).toBe(40);
+    expect(measureTeam({ ...team, games }, 'entregadas').mean).toBe(5);
     // Nobody got there: it is not 0 s.
     expect(has(team, 'espera')).toBe(false);
+    expect(has(team, 'parada')).toBe(false);
     expect(usageTable([team])).toMatch(/espera +- /);
   });
 

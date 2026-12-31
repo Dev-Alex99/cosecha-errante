@@ -12,6 +12,8 @@ export const KEYS = {
   interact: ['KeyE'],
   /** Opens and closes the choice of an upgrade. */
   upgrade: ['KeyQ'],
+  /** At the village: the beast can go on. */
+  ready: ['KeyR'],
   mute: ['KeyM'],
   volume: ['KeyV'],
   pause: ['Escape'],

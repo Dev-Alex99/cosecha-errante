@@ -95,6 +95,7 @@ const it = test.extend<{ road: Road }>({
             play: game.cast,
             solo: (parts as Later<string>[])[1].isDone,
             sound: sound as object | null,
+            village: game.beast.village,
             waking: game.cast?.['farm'].waking,
           };
           return Object.entries(all).flatMap(([name, one]) => (one ? [name] : []));

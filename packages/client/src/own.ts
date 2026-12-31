@@ -1,13 +1,16 @@
 import {
+  BUILDINGS,
   Deed,
   MOUTH,
   PLAYER,
   PLOTS,
+  RUINS,
   choreAt,
   computeShell,
   computeStats,
   doChore,
   eventsOf,
+  handOver,
   reachOf,
   type Chore,
   type CropKind,
@@ -16,6 +19,7 @@ import {
   type PlayerView,
   type PlotView,
   type Snapshot,
+  type Village,
 } from '@ce/shared';
 import { Rescues } from './rescues.ts';
 import { createDeed, happened, type DeedNow } from './render/moment.ts';
@@ -38,7 +42,10 @@ interface FarmView extends Farm {
 }
 
 /** Where to stand so that the key does that and nothing else. */
-const placeOf = ({ plot }: Chore): { x: number; y: number } => (plot < 0 ? MOUTH : PLOTS[plot]);
+const placeOf = ({ plot, building }: Chore): { x: number; y: number } => {
+  if (building !== undefined) return BUILDINGS[building].at;
+  return plot < 0 ? MOUTH : PLOTS[plot];
+};
 
 /**
  * What this player does, shown without waiting for the server, and what the farm looks like once it is done. When the
@@ -49,6 +56,10 @@ export class OwnDeeds {
   readonly now: DeedNow = createDeed();
   /** The last news with everything that waits for an answer already done. */
   farm: FarmView | null = null;
+  /** The same with what the group rebuilds. */
+  village = RUINS;
+  /** As the server knows it. */
+  private known = RUINS;
   /** Of this player, with the last upgrade that the server has given them. */
   stats = computeStats([]);
   /** The same with the shell, which is that of all. */
@@ -74,6 +85,12 @@ export class OwnDeeds {
     this.rescues.forget();
   }
 
+  /** What has been rebuilt, as of the news that come next. */
+  learn(village: Village): void {
+    this.known = village;
+    if (this.waiting.length === 0) this.village = village;
+  }
+
   /** Before each input. */
   tick(): void {
     this.now.age++;
@@ -91,7 +108,7 @@ export class OwnDeeds {
 
   /** What the interact key does there, already done, as everybody will see it. Nothing if it does nothing. */
   interact(seq: number, x: number, y: number, crop: CropKind, s: Snapshot): readonly GameEvent[] {
-    const chore = this.rest > 0 ? null : choreAt(this.farm ?? s, x, y, crop);
+    const chore = this.rest > 0 ? null : choreAt(this.farm ?? s, this.village, x, y, crop);
     if (!chore) return [];
     this.rest = PLAYER.interactCooldown;
     this.begin(s, seq, chore.deed, chore.crop, chore);
@@ -136,20 +153,24 @@ export class OwnDeeds {
   }
 
   private guess(s: Snapshot): void {
+    this.village = this.known;
     if (this.waiting.length === 0) {
       this.farm = s;
       return;
     }
-    const { phase, food, stock, plots } = s;
-    const farm: FarmView = { phase, food, stock: [...stock], plots: plots.map((plot) => ({ ...plot })) };
+    const { phase, leg, food, stock, plots } = s;
+    const farm: FarmView = { phase, leg, food, stock: [...stock], plots: plots.map((plot) => ({ ...plot })) };
     for (const { deed, crop, chore } of this.waiting) {
       if (deed === Deed.Use) farm.stock[crop]--;
       if (!chore) continue;
       // Somebody else may have got there first.
       const { x, y } = placeOf(chore);
-      if (choreAt(farm, x, y, crop)?.deed !== chore.deed) continue;
+      const now = choreAt(farm, this.village, x, y, crop);
+      if (now?.deed !== chore.deed || now.relic !== chore.relic) continue;
       const touched = reachOf(farm, chore, this.shell);
       doChore(farm, chore, this.stats, this.shell);
+      if (chore.building !== undefined)
+        this.village = handOver(this.village, chore.building, chore.relic === undefined ? crop : null);
       const patient = chore.deed === Deed.Water && this.stats.patience > 1;
       for (const i of touched) Object.assign(farm.plots[i], { progress: 0, patient });
     }

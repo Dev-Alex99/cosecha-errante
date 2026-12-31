@@ -1,4 +1,14 @@
-import { BOON, BOONS, DAY_TICKS, TICK_RATE, computeShell, type BoonId, type RunState, type Snapshot } from '@ce/shared';
+import {
+  BOON,
+  BOONS,
+  DAY_TICKS,
+  RUINS,
+  TICK_RATE,
+  computeShell,
+  type BoonId,
+  type RunState,
+  type Snapshot,
+} from '@ce/shared';
 import { withKey } from './alerts.ts';
 import type { Card } from './cards.ts';
 import { BOON_CARDS } from './entities/index.ts';
@@ -13,16 +23,16 @@ export interface Council {
 
 /** Null if there is nothing to choose. */
 export function councilOf(run: RunState, me: number): Council | null {
-  const { choice, boons, players } = onlyKnownRun(run);
+  const { choice, boons, players, village } = onlyKnownRun(run);
   if (choice.length === 0) return null;
-  const before = computeShell(boons);
+  const before = computeShell(boons, village);
   return {
     mine: players.find(({ id }) => id === me)?.vote ?? null,
     cards: choice.map((id) => ({
       id,
       icon: BOON_CARDS[id].icon,
       name: BOONS[id].name,
-      text: BOON_CARDS[id].text(before, computeShell([...boons, id])),
+      text: BOON_CARDS[id].text(before, computeShell([...boons, id], village)),
       // Alone there is nobody to agree with: what one says is what is done.
       votes: players.length > 1 ? players.filter(({ vote }) => vote === id).map((p) => p.id) : [],
     })),
@@ -48,8 +58,8 @@ export function councilText(
 }
 
 /** What the team has just got, and what it changes. Whoever asked for something else knows why it is not that. */
-export function gainedText(boons: readonly BoonId[], luck: boolean): string {
+export function gainedText(boons: readonly BoonId[], luck: boolean, village = RUINS): string {
   const id = boons.at(-1)!;
-  const what = BOON_CARDS[id].text(computeShell(boons.slice(0, -1)), computeShell(boons));
+  const what = BOON_CARDS[id].text(computeShell(boons.slice(0, -1), village), computeShell(boons, village));
   return `${luck ? 'Lo decidió la suerte: ' : ''}${BOONS[id].name}. ${what}`;
 }

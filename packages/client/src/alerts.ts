@@ -13,6 +13,7 @@ import {
   STRETCHES,
   Stage,
   TICK_RATE,
+  isStop,
   roomIn,
   unitsOf,
   type BiomeId,
@@ -125,6 +126,7 @@ export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, s
   if (!s) return '';
   if (s.leg === Leg.LastNight)
     return `${got}, y cayó en su última noche, la ${s.day}.${stretch === STRETCHES - 1 ? ' Faltó muy poco.' : ''}`;
+  if (isStop(s)) return `${got}, y cayó junto al pueblo, el día ${s.day}.`;
   if (s.leg === Leg.Pass) return `${got} y hasta su paso, el día ${s.day}. Faltaba la última noche.`;
   return `${got} y al ${Math.round(s.progress * 100)}% de su camino, el día ${s.day}.`;
 }
@@ -152,6 +154,8 @@ export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, l
     return `${food > 0 ? 'Última noche' : '¡Tiene hambre!'} · ${until}`;
   }
   if (food <= 0) return '¡La bestia tiene hambre!';
+  if (leg === Leg.Descent) return 'La bestia baja al valle';
+  if (leg === Leg.Village) return `En el pueblo · anochece en ${left}s`;
   if (leg === Leg.Pass && !night) return `En el paso · la última noche en ${left}s`;
   return `${night ? 'Noche' : 'Día'} ${day} · ${night ? 'amanece' : 'anochece'} en ${left}s`;
 }

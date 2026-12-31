@@ -1,5 +1,6 @@
 import {
   Difficulty,
+  Leg,
   Phase,
   type ClientMessage,
   type ErrorReason,
@@ -220,6 +221,7 @@ export function openSession(menu: Menu) {
     next.onTurn = askAgain;
     next.onRun = (now) => {
       seen = now;
+      hud.ready = new Set(now.players.flatMap(({ id, ready }) => (ready ? id : [])));
       asked = stillAsked(now, me, asked);
       showChoices();
     };
@@ -293,9 +295,15 @@ export function openSession(menu: Menu) {
     for (const button of document.querySelectorAll<HTMLButtonElement>('#leave, #pauseLeave')) button.disabled = true;
     void current?.leave().then(() => (location.href = location.pathname));
   }
+  /** At the village: this player wants the beast to go on, or not any more. */
+  function toggleReady(): void {
+    const mine = seen?.players.find(({ id }) => id === me);
+    if (mine && game?.latest?.leg === Leg.Village) current?.send({ t: 'ready', ready: !mine.ready });
+  }
   $('#leave').onclick = leave;
   lobby.addEventListener('cancel', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
+    if (isKey('ready', e.code) && controls.enabled && !e.repeat) toggleReady();
     if (isKey('mute', e.code) && controls.enabled) hud.banner(toggleMute() ? 'Sonido apagado' : 'Sonido encendido', 1);
   });
 
@@ -325,6 +333,7 @@ export function openSession(menu: Menu) {
     },
     waking: (part) => view.addWaking(part),
     pass: (part) => view.addPass(part),
+    village: (part) => view.addVillage(part),
     boss(part) {
       view.addBosses(part);
       ofBosses = part.made;

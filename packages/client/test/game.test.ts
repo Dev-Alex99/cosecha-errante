@@ -20,6 +20,7 @@ import {
   computeStats,
   runState,
   type EnemyState,
+  RUINS,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { SWALLOWS, beast } from '../src/entities/beast.ts';
@@ -393,9 +394,10 @@ it('juega con las mejoras propias, no con las de otros ni con las que no conoce'
       boons: [],
       choice: [],
       luck: false,
+      village: RUINS,
       players: [
-        { id: 1, upgrades: other as never, offer: [], vote: null, kills: null },
-        { id: 0, upgrades: mine as never, offer: [], vote: null, kills: null },
+        { id: 1, upgrades: other as never, offer: [], vote: null, ready: false, kills: null },
+        { id: 0, upgrades: mine as never, offer: [], vote: null, ready: false, kills: null },
       ],
     });
   run([], [Upgrade.Trial]);

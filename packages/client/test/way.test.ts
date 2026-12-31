@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { BEAST, DT, Leg, NIGHT_TICKS, World, decodeSnapshot, encodeSnapshot, type Snapshot } from '@ce/shared';
-import { ONWARD } from '../src/entities/pass.ts';
+import {
+  BEAST,
+  DAY_TICKS,
+  DT,
+  Leg,
+  NIGHT_TICKS,
+  STOP,
+  TICK_RATE,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  type Snapshot,
+} from '@ce/shared';
+import { DOWNHILL, ONWARD } from '../src/entities/pass.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import { ARRIVED, Way, stepsAt } from '../src/render/way.ts';
 
@@ -33,23 +45,39 @@ function walking() {
 const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
 
 describe('al abrirse un paso', () => {
-  it('la bestia mira salir el sol, echa a andar poco a poco y alcanza lo que la partida ya anduvo', () => {
+  it('la bestia mira salir el sol, baja poco a poco hasta el pueblo y se queda a su lado', () => {
     const { w, way, see, live, atThePass } = walking();
     atThePass();
     see();
     expect(way.left).toBeCloseTo(0);
     expect(way.opens).toBe(false);
     const stands = live(ONWARD.from - 0.1);
-    expect(w).toMatchObject({ stretch: 1, leg: Leg.Road });
+    expect(w).toMatchObject({ stretch: 0, leg: Leg.Descent });
     expect(sum(stands)).toBeCloseTo(0);
-    expect(way).toMatchObject({ rests: true, opens: true });
-    const goes = live(ONWARD.lasts - ONWARD.from + 0.3);
-    expect(way).toMatchObject({ rests: false, opens: false });
-    // It never jumps nor goes back, and is never much faster than it will be. What a snapshot says is rounded.
-    const usual = sum(goes.slice(-60)) / 60;
+    expect(way).toMatchObject({ rests: true, opens: true, stops: true });
+    expect(way.toVillage).toBeCloseTo(DOWNHILL.steps);
+    const goes = live(STOP.arrives / TICK_RATE - ONWARD.from + 0.3);
+    expect(w.leg).toBe(Leg.Village);
+    // It never jumps nor goes back.
     expect(Math.min(...goes)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...goes)).toBeLessThan(usual * ONWARD.hurries * 1.3);
-    expect(sum(goes)).toBeCloseTo((w.distance / BEAST.journey) * (ARRIVED + 1), 1);
+    expect(Math.max(...goes)).toBeLessThan(0.1);
+    expect(sum(goes)).toBeCloseTo(DOWNHILL.steps, 1);
+    expect(way.toVillage).toBeCloseTo(0);
+    expect(sum(live(5))).toBeCloseTo(0);
+  });
+
+  it('al dejar el pueblo sigue desde allí, sin saltos', () => {
+    const { w, way, see, live, atThePass } = walking();
+    atThePass();
+    see();
+    live(STOP.arrives / TICK_RATE + 1);
+    Object.assign(w, { clock: DAY_TICKS - 1 });
+    const goes = live(10);
+    expect(w.leg).toBe(Leg.Road);
+    expect(way.stops).toBe(false);
+    expect(Math.min(...goes)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...goes)).toBeLessThan(0.1);
+    expect(way.toVillage).toBeCloseTo((-w.distance / BEAST.journey) * (ARRIVED + 1), 1);
   });
 
   it('las rocas de donde estaba quedan detrás, encendidas, y las del siguiente están delante y apagadas', () => {
@@ -57,16 +85,17 @@ describe('al abrirse un paso', () => {
     atThePass();
     see();
     live(12);
-    expect(way.near).toBeLessThan(-3);
-    expect(way.near).toBeGreaterThan(-10);
+    expect(way.near).toBeCloseTo(-DOWNHILL.steps);
     expect(way.lit).toBeGreaterThan(10);
+    Object.assign(w, { clock: DAY_TICKS - 1 });
+    live(0.1);
     w.distance = BEAST.journey * 0.9;
     live(0.1);
     expect(way.near).toBeGreaterThan(10);
     expect(way.lit).toBe(0);
   });
 
-  it('quien no miraba, o entra después, la encuentra ya andando y sin sol que ver', () => {
+  it('quien no miraba, o entra después, la encuentra ya en el pueblo y sin sol que ver', () => {
     const away = walking();
     away.atThePass();
     away.see();
@@ -77,9 +106,9 @@ describe('al abrirse un paso', () => {
     late.live(20, false);
     late.see();
     for (const { w, way } of [away, late]) {
-      expect(w.stretch).toBe(1);
-      expect(way).toMatchObject({ rests: false, opens: false });
-      expect(way.near).toBeCloseTo((-w.distance / BEAST.journey) * (ARRIVED + 1), 1);
+      expect(w.leg).toBe(Leg.Village);
+      expect(way).toMatchObject({ rests: false, opens: false, stops: true });
+      expect(way.toVillage).toBeCloseTo(0);
     }
   });
 
@@ -88,9 +117,9 @@ describe('al abrirse un paso', () => {
     atThePass();
     see();
     live(3);
-    Object.assign(w, { stretch: 0, distance: 0 });
+    Object.assign(w, { stretch: 0, distance: 0, leg: Leg.Road });
     see({ anew: true });
-    expect(way).toMatchObject({ rests: false, lit: 0 });
+    expect(way).toMatchObject({ rests: false, lit: 0, stops: false });
     expect(way.near).toBeGreaterThan(100);
   });
 });

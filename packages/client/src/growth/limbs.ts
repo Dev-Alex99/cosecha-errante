@@ -83,13 +83,17 @@ const stemLine = lineThrough([
   [STEM.long / 2, STEM.y],
   [1, STEM.y - 1],
 ]);
-/** In flower on the road and at the pass, red as embers the last night, and gold once the sun is up. */
-const WALKED: readonly (readonly [string, string])[] = [
-  [PINK[2], GOLD[3]],
-  [PINK[2], GOLD[3]],
-  [RAMPS.fire[0], RAMPS.fire[2]],
-  [GOLD[2], CREAM],
-];
+/** What the bar of the journey measures. The day of the village also ends with a night. */
+export type Route = 'road' | 'pass' | 'last' | 'stop' | 'won';
+/** In flower by day, red as embers the last night, and gold once the sun is up. */
+const FLOWERS = [PINK[2], GOLD[3]] as const;
+const WALKED: Readonly<Record<Route, readonly [string, string]>> = {
+  road: FLOWERS,
+  pass: FLOWERS,
+  stop: FLOWERS,
+  last: [RAMPS.fire[0], RAMPS.fire[2]],
+  won: [GOLD[2], CREAM],
+};
 
 export class Trip {
   private readonly walked: HTMLElement;
@@ -113,14 +117,13 @@ export class Trip {
     goal.append(still(moon(8)), still(flowerOf(9.5, GOLD, 10, CREAM)));
   }
 
-  /** `leg`: that of the snapshot, or 3 once it is over. */
-  setLeg(leg: number): void {
+  setRoute(route: Route): void {
     const flowers = new Growth(STEM.long, STEM.high);
     for (let i = 6; i < stemLine.length; i += 6) {
       const [x, y] = stemLine[i];
       if (x > STEM.long - 10) continue;
       flowers.disc(x, y, 2.2, RAMPS.leaf[0]);
-      flowers.disc(x, y, 1.2, WALKED[leg][(i / 6) % 2]);
+      flowers.disc(x, y, 1.2, WALKED[route][(i / 6) % 2]);
     }
     this.walked.replaceChildren(still(flowers));
   }

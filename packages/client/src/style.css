@@ -40,6 +40,19 @@ body {
 #stage canvas {
   display: block;
 }
+/* From the village to the next land everybody sleeps: the night that is not played covers how it changes. */
+#asleep {
+  position: fixed;
+  inset: 0;
+  background: #0f0a24;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.4s 0.3s;
+}
+#asleep.on {
+  opacity: 1;
+  transition: opacity 0.7s;
+}
 [hidden] {
   display: none !important;
 }
@@ -304,6 +317,7 @@ input[type='range'] {
 #alarm,
 #sap,
 #council,
+#ready,
 .slot {
   position: relative;
   isolation: isolate;
@@ -312,6 +326,7 @@ input[type='range'] {
 #alarm::before,
 #sap::before,
 #council::before,
+#ready::before,
 #banner.tip::before,
 .slot::before {
   content: '';
@@ -448,11 +463,11 @@ input[type='range'] {
   grid-area: 1 / 1;
 }
 #route b > canvas:nth-child(n + 3),
-#route:is(.pass, .last, .won) b > canvas:nth-child(-n + 2),
-#route:is(.arrives, .pass, .last, .won) em {
+#route:is(.pass, .stop, .last, .won) b > canvas:nth-child(-n + 2),
+#route:is(.arrives, .pass, .stop, .last, .won) em {
   display: none;
 }
-#route.pass b > canvas:nth-child(3),
+#route:is(.pass, .stop) b > canvas:nth-child(3),
 #route:is(.last, .won) b > canvas:nth-child(4) {
   display: block;
 }
@@ -688,13 +703,17 @@ input[type='range'] {
   line-height: 1.05;
 }
 #sap,
-#council {
+#council,
+#ready {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   min-height: 34px;
   padding: 0.2rem 1.3rem;
   text-shadow: none;
+}
+#ready:empty {
+  display: none;
 }
 #sap.waits,
 #council.waits {
@@ -943,7 +962,7 @@ input[type='range'] {
  * at any moment, also over the grass. The alarm is never like this, because it cannot wait.
  */
 #hud .veiled:is(#hint, #banner)::before,
-#hud .veiled :is(#sap, #council, .slot, button)::before {
+#hud .veiled :is(#sap, #council, #ready, .slot, button)::before {
   opacity: 0.3;
 }
 #hud .veiled .bloom {
@@ -957,7 +976,7 @@ input[type='range'] {
     0 2px 0 var(--contour),
     0 0 4px var(--contour);
 }
-#hud .veiled :is(.slot, #sap, #council, button) {
+#hud .veiled :is(.slot, #sap, #council, #ready, button) {
   text-shadow: inherit;
 }
 .bar > :is(canvas, i),
@@ -1112,7 +1131,8 @@ input[type='range'] {
     font-size: 0.95rem;
   }
   #sap,
-  #council {
+  #council,
+  #ready {
     min-height: 26px;
     padding-block: 0;
   }

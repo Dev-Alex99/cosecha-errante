@@ -137,6 +137,9 @@ describe('la bestia en el momento que se dibuja', () => {
     expect([90, 50, 20, 19, 0].map((food) => at(Leg.Pass, food))).toEqual(['wait', 'wait', 'wait', 'hungry', 'stop']);
     expect([90, 19, 0].map((food) => at(Leg.LastNight, food))).toEqual(['brace', 'hungry', 'stop']);
     expect(at(Leg.Pass, 50, true)).toBe('wait');
+    expect([90, 19, 0].map((food) => at(Leg.Village, food))).toEqual(['rest', 'hungry', 'stop']);
+    // On its way down nothing hurries it, and it always gets there.
+    expect([90, 0].map((food) => at(Leg.Descent, food, true))).toEqual(['content', 'content']);
   });
 
   it('no se la ve con prisa hasta que traga', () => {

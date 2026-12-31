@@ -4,6 +4,7 @@ import {
   ENEMIES,
   Ev,
   LAST_NIGHT,
+  Leg,
   PICKUP,
   PLOTS,
   PLOTS_OPEN,
@@ -29,8 +30,8 @@ import type { Hud } from './hud.ts';
 import type { Cast } from './render/cast.ts';
 
 /** Which part of the journey it is. */
-type Where = Pick<RunState, 'stretch' | 'since'>;
-const START: Where = { stretch: 0, since: 1 };
+type Where = Pick<RunState, 'stretch'>;
+const START: Where = { stretch: 0 };
 
 /** Something that no event tells, but that can be known by comparing what the server says with what it said before. */
 export interface Change {
@@ -79,14 +80,13 @@ export function changesBetween(a: Snapshot, b: Snapshot, where: Where = START): 
     ofPass(a, b, isLastStretch(where), all);
     ofBoss(a, b, all);
   }
-  if (isLit(b, where))
-    for (const { type, x, y } of b.events) if (type === Ev.Kill) all.push({ act: pass.sunned, x, y, a: 0 });
+  if (isLit(b)) for (const { type, x, y } of b.events) if (type === Ev.Kill) all.push({ act: pass.sunned, x, y, a: 0 });
   return all;
 }
 
 /** Whether the light that a pass lets in is still going over the shell, which kills whoever it reaches. */
-const isLit = ({ phase, day, night, clock }: Snapshot, { stretch, since }: Where): boolean =>
-  phase === Phase.Won || (stretch > 0 && day === since && !night && clock * DAY_TICKS <= LIT);
+const isLit = ({ phase, leg, clock }: Snapshot): boolean =>
+  phase === Phase.Won || (leg === Leg.Descent && clock * DAY_TICKS <= LIT);
 
 function comings(a: Snapshot, b: Snapshot, all: Change[]): void {
   const add = (act: Act, { id, x, y }: PlayerView): void => void all.push({ act, x, y, a: id });

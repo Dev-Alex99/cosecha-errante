@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOUTH } from '@ce/shared';
+import { HILL, MOUTH, WAY } from '@ce/shared';
 import { MIN_VIEW, gameScale, lastSeen } from '../src/render/framing.ts';
 
 describe('cuánto mundo se ve', () => {
@@ -51,4 +51,10 @@ it('la cabeza de la bestia entra en la pantalla al acercarse a su boca, poco a p
   // Whoever feeds it is still on the screen, also on the smallest one.
   expect(at[4] - MIN_VIEW.width).toBeLessThan(MOUTH.x - 100);
   expect(lastSeen(290).left).toBe(-370);
+  // At the village, all that somebody sees who has crossed over to it, and nothing else for whoever stays.
+  const there = [-250, 230, 370, WAY.to.x, 700].map((x) => lastSeen(x, true).right);
+  expect(there.slice(0, 2)).toEqual([370, 450]);
+  expect(there).toEqual(there.toSorted((a, b) => a - b));
+  expect(there[3]).toBeGreaterThan(HILL.x + HILL.rx);
+  expect(there[4]).toBe(there[3]);
 });

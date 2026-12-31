@@ -99,6 +99,7 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   pass: 'pass.crag',
   boss: 'nest-queen.walk',
   ember: 'ember-colossus.walk',
+  village: 'village.hill',
 };
 
 it.concurrent('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
@@ -128,7 +129,9 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     // Neither yes nor no: its time passes. Not on the clock, or on a busy machine it would be over before it was asked for.
     meet(() => void live.page.evaluate(() => dispatchEvent(new Event('patience-ends'))));
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
-      expect.not.arrayContaining([expect.stringMatching(/\/(day|waking|awakened|night|pass|boss|ember)-[^/]*\.webp$/)]),
+      expect.not.arrayContaining([
+        expect.stringMatching(/\/(day|waking|awakened|night|pass|boss|ember|village)-[^/]*\.webp$/),
+      ]),
     );
     await live.hurry();
     // Only the downloads that nobody waits for use it, and here none of them has to come.
@@ -238,25 +241,27 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     world.spawnEnemy(EnemyKind.EmberColossus, 60, -40)!.state = 'walk';
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
     world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false };
-    const looked = () =>
-      live.page.evaluate(
-        (names) => {
-          const { app, assets } = window.__ce!.view;
-          const sources = names.map((name) => assets.clip(name).layers.body!.find((frame) => frame)!.texture.source);
-          const seen = sources.map(() => 0),
-            blurred: string[] = [];
-          const look = ({ texture, roundPixels, children }: Drawable): void => {
-            const pack = sources.findIndex((source) => source === texture?.source);
-            if (pack >= 0) seen[pack]++;
-            if (pack >= 0 && !roundPixels) blurred.push(names[pack]);
-            children.forEach(look);
-          };
-          look(app.stage);
-          return { everyPack: seen.every((count) => count > 0), blurred };
-        },
-        ['land.lit', ...Object.values(SEEN)],
-      );
-    await expect.poll(looked).toEqual({ everyPack: true, blurred: [] });
+    const looked = (...clips: string[]) =>
+      live.page.evaluate((names) => {
+        const { app, assets } = window.__ce!.view;
+        const sources = names.map((name) => assets.clip(name).layers.body!.find((frame) => frame)!.texture.source);
+        const seen = sources.map(() => 0),
+          blurred: string[] = [];
+        const look = ({ texture, roundPixels, children }: Drawable): void => {
+          const pack = sources.findIndex((source) => source === texture?.source);
+          if (pack >= 0) seen[pack]++;
+          if (pack >= 0 && !roundPixels) blurred.push(names[pack]);
+          children.forEach(look);
+        };
+        look(app.stage);
+        return { everyPack: seen.every((count) => count > 0), blurred };
+      }, clips);
+    const { village, ...near } = SEEN,
+      seen = { everyPack: true, blurred: [] };
+    await expect.poll(() => looked('land.lit', ...Object.values(near))).toEqual(seen);
+    // The beast is never at a pass and at the village.
+    Object.assign(world, { leg: Leg.Village, clock: DAY_TICKS / 2 });
+    await expect.poll(() => looked(village)).toEqual(seen);
   });
 
   it('are asked for again if they fail, after the rest', async ({ expect, road }) => {

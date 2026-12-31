@@ -84,7 +84,7 @@ describe('cuando el equipo gana una', () => {
     const news = new RunNews();
     expect(news.shell(having([DeepBarn])).gained).toBeNull();
     expect(news.shell(having([DeepBarn])).gained).toBeNull();
-    expect(news.shell(having([DeepBarn, Well]))).toEqual({ boons: [DeepBarn, Well], gained: Well });
+    expect(news.shell(having([DeepBarn, Well]))).toMatchObject({ boons: [DeepBarn, Well], gained: Well });
     // Another game starts without any.
     expect(news.shell(having([])).gained).toBeNull();
     expect(news.shell(having([DeepBarn])).gained).toBe(DeepBarn);

@@ -59,6 +59,7 @@ export function setUpMenu(): () => void {
         EDGE.x * unit,
         $(short ? '#play' : '#menu .lead').getBoundingClientRect().top - from.top + menu.scrollTop - EDGE.over * unit,
       ),
+      clear: (farthest - from.left) / px,
       shade: Math.max(SHADE * unit, (farthest - from.left) / DEEP) / px,
       buds: buttons.map((one) => {
         const { left, top, height } = one.getBoundingClientRect();

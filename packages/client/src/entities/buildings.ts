@@ -26,6 +26,15 @@ export interface BuildingCard {
   sign: { clip: Clip; at: Place };
 }
 
+/** Nobody can rebuild it yet. */
+const ruin = (name: 'seedhouse' | 'workshop' | 'inn' | 'lookout', at: Place, sign: Place): BuildingCard => ({
+  at,
+  stages: [play(`ruins.${name}`)],
+  raised: null,
+  light: null,
+  sign: { clip: play(`sign.${name}`), at: sign },
+});
+/** `up`: from where whoever hands something over stands to the foot of its front. */
 const foot = (id: BuildingId, up: number): Place => ({ x: BUILDINGS[id].at.x, y: BUILDINGS[id].at.y - up });
 
 export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
@@ -36,34 +45,10 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
     light: { radius: 84, color: 0xffcd80, night: 0.9, halo: 0, up: 6 },
     sign: { clip: play('sign.granary'), at: { x: 530, y: 34 } },
   },
-  [Building.Seedhouse]: {
-    at: foot(Building.Seedhouse, 14),
-    stages: [play('ruins.seedhouse')],
-    raised: null,
-    light: null,
-    sign: { clip: play('sign.seedhouse'), at: { x: 582, y: 162 } },
-  },
-  [Building.Workshop]: {
-    at: foot(Building.Workshop, 12),
-    stages: [play('ruins.workshop')],
-    raised: null,
-    light: null,
-    sign: { clip: play('sign.workshop'), at: { x: 808, y: 26 } },
-  },
-  [Building.Inn]: {
-    at: foot(Building.Inn, 14),
-    stages: [play('ruins.inn')],
-    raised: null,
-    light: null,
-    sign: { clip: play('sign.inn'), at: { x: 672, y: -32 } },
-  },
-  [Building.Lookout]: {
-    at: { x: 964, y: 6 },
-    stages: [play('ruins.lookout')],
-    raised: null,
-    light: null,
-    sign: { clip: play('sign.lookout'), at: { x: 934, y: 38 } },
-  },
+  [Building.Seedhouse]: ruin('seedhouse', foot(Building.Seedhouse, 14), { x: 582, y: 162 }),
+  [Building.Workshop]: ruin('workshop', foot(Building.Workshop, 12), { x: 808, y: 26 }),
+  [Building.Inn]: ruin('inn', foot(Building.Inn, 14), { x: 672, y: -32 }),
+  [Building.Lookout]: ruin('lookout', { x: 964, y: 6 }, { x: 934, y: 38 }),
 };
 
 /** Of the crops that some building asks for. */

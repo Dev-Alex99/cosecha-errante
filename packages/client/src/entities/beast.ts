@@ -101,6 +101,8 @@ export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
  * its shell, and its head, to the ground.
  */
 export const LIES = { seconds: 1.1, up: 2.6, feet: { x: 12, y: 20 }, head: 7, shade: 7, breath: 1.4 } as const;
+/** Seconds before it leaves the village when everybody starts to say goodbye. */
+export const GOODBYE = 3.5;
 
 /** Around each foot that lands while it hurries. Its step already sounds. */
 export const DUST = play('event.stomp');

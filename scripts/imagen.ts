@@ -130,8 +130,8 @@ const VILLAGE = 'PUEBLVEZ';
 function atTheVillage(): string {
   const w = new World(1);
   w.addPlayer(0);
-  w.start();
   w.setVillage({ ...RUINS, relics: [Biome.Forest] });
+  w.start();
   Object.assign(w, { leg: Leg.Village, clock: DAY_TICKS - 90 });
   return JSON.stringify(savedOf(w));
 }

@@ -376,7 +376,7 @@ it('con la partida detenida un cartel no caduca: después dura lo que le quedaba
 });
 
 it('una savia más y una mejora que espera se notan al llegar, y la que ya esperaba al entrar, una vez', () => {
-  const { hud } = table();
+  const { hud, w, see } = table();
   const says = (): string => document.querySelector('#banner')!.textContent;
   const hears = (standing: Partial<Standing>): string[] => {
     heard.length = 0;
@@ -404,6 +404,11 @@ it('una savia más y una mejora que espera se notan al llegar, y la que ya esper
   expect(says()).toBe(SAP_NEWS);
   expect(hears({ sap: 2, waiting: 1 })).toEqual(['offer', 'banner', 'sap']);
   expect(hears({ sap: 3 })).toEqual(['sap']);
+  // While the forest comes back there is only that to see, and its corner says it.
+  see(() => Object.assign(w, { leg: Leg.Return, night: true }));
+  expect(hears({ sap: 5, waiting: 1 })).toEqual(['offer', 'sap']);
+  see(() => w.spawnEnemy(EnemyKind.LastQueen, 300, 0));
+  expect(hears({ sap: 9, waiting: 2 })).toEqual(['offer', 'banner', 'sap']);
 });
 
 it('si la primera savia llega de golpe con una mejora, el cartel dice también de dónde sale, y da más tiempo a leerlo', () => {

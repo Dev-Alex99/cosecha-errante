@@ -7,7 +7,7 @@ export const TEST_FILES = ['packages/*/test/**/*.test.ts', 'scripts/**/*.test.ts
  * Those that open the game in a browser, with sharedBrowser (scripts/ver/shared.ts), in the order they run (order.ts). The
  * longest first. `luz` paints the most: in CI it takes the whole processor, and `live` waits for the real clock.
  */
-export const BROWSER_TESTS = ['live', 'medir', 'sound', 'contra', 'luz', 'ver'].map(
+export const BROWSER_TESTS = ['live', 'medir', 'sound', 'contra', 'luz', 'ver', 'late-drawings'].map(
   (name) => `scripts/${name}.test.ts`,
 );
 

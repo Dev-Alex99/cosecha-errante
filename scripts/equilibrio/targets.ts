@@ -8,7 +8,7 @@ import { difference, type Estimate } from './stats.ts';
 
 /**
  * What the whole journey should be like, agreed in the issues #159 and #141. The bands say that the game has moved; these,
- * where it should be. `pnpm equilibrio --objetivos` measures all of them at once, and no other command looks at them.
+ * where it should be. `pnpm objetivos` measures all of them at once, and no other command looks at them.
  */
 export const TARGETS: Readonly<Record<Difficulty, Bands>> = {
   [Difficulty.Normal]: {
@@ -132,6 +132,7 @@ export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes
  */
 export async function playTargets(
   settings: Pick<Settings, 'games' | 'workers' | 'seed' | 'shared'>,
+  play: typeof playAll = playAll,
 ): Promise<{ journeys: Map<Difficulty, Team[]>; biomes: Map<BiomeId, Team[]> }> {
   const difficulty = Difficulty.Hard;
   const part = (share: number): number => Math.ceil(settings.games * share);
@@ -139,12 +140,12 @@ export async function playTargets(
   const rules = everybody.filter((name) => !(ALIKE as readonly StrategyName[]).includes(name));
   const normal = Object.keys(TARGETS[Difficulty.Normal]) as StrategyName[];
   const journeys = new Map([
-    [Difficulty.Normal, await playAll({ ...settings, strategies: normal })],
+    [Difficulty.Normal, await play({ ...settings, strategies: normal })],
     [
       difficulty,
       [
-        ...(await playAll({ ...settings, difficulty, strategies: ALIKE })),
-        ...(await playAll({ ...settings, difficulty, strategies: rules, games: part(1 / 4) })),
+        ...(await play({ ...settings, difficulty, strategies: ALIKE })),
+        ...(await play({ ...settings, difficulty, strategies: rules, games: part(1 / 4) })),
       ],
     ],
   ]);
@@ -152,7 +153,7 @@ export async function playTargets(
   for (const route of Object.values(Biome))
     biomes.set(
       route,
-      await playAll({ ...settings, route, difficulty, strategies: [...ALIKE, ...LEAVE], games: part(1 / 2) }),
+      await play({ ...settings, route, difficulty, strategies: [...ALIKE, ...LEAVE], games: part(1 / 2) }),
     );
   return { journeys, biomes };
 }

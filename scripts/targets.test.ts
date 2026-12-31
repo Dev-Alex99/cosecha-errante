@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { Biome, Difficulty, ROUTE, biomeOn } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
+import { playInTurns, split, together } from './equilibrio/batches.ts';
 import { teamsWinning } from './equilibrio/invented.ts';
 import { gapsTable, placesTable } from './equilibrio/report.ts';
-import { seedOf, type Team } from './equilibrio/run.ts';
+import { playAll, seedOf, type Team } from './equilibrio/run.ts';
 import { byOrder, check, type ByBiome } from './equilibrio/targets.ts';
 
 describe('the targets of the journey', () => {
@@ -106,5 +107,29 @@ describe('the targets of the journey', () => {
     expect(placesTable([{ ...team, games }])).toMatch(
       /medio +1 jugador +100 ±\d+ \(100\) +100 ±\d+ \(50\) +0 ±\d+ \(50\) +- +-/,
     );
+  });
+});
+
+describe('the goes in which they are measured', () => {
+  it('cover every game once, and none has too many', () => {
+    expect(split(200, 12, 1000)).toEqual([
+      { from: 0, games: 83 },
+      { from: 83, games: 83 },
+      { from: 166, games: 34 },
+    ]);
+    expect(split(3, 5000, 1000)).toHaveLength(3);
+  });
+
+  it('put together the games of each team', () => {
+    const [one, two] = [teamsWinning({ medio: [100, 0] }), teamsWinning({ medio: [0, 100] })];
+    expect(together([one, two]).map(({ games }) => games.filter(({ won }) => won).length)).toEqual([100, 100]);
+  });
+
+  it('play the same games as all of them at once', { timeout: 30_000 }, async () => {
+    const settings = { games: 3, workers: 1, strategies: ['sinGranja'], players: [1] } as const;
+    const all = await playAll(settings);
+    const goes = [await playAll({ ...settings, games: 2 }), await playAll({ ...settings, games: 1, from: 2 })];
+    expect(together(goes)).toEqual(all);
+    expect(await playInTurns(settings)).toEqual(all);
   });
 });

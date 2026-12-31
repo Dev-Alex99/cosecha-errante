@@ -120,7 +120,10 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
     const before = asked;
     const own = playerOf(s, me);
     asked = own
-      ? tutor.see({ s, me: own, x, y, crop: controls.crop, barn: g.shell.barn, covered: !cards.hidden }, did)
+      ? tutor.see(
+          { s, me: own, x, y, crop: controls.crop, seeds: g.where.seeds, barn: g.shell.barn, covered: !cards.hidden },
+          did,
+        )
       : null;
     did = Deed.None;
     lookAround(s, one);

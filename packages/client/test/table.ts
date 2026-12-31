@@ -6,6 +6,7 @@ import type { Hud } from '../src/hud.ts';
 import type { Controls } from '../src/input.ts';
 import type { FrameData } from '../src/render/moment.ts';
 import type { Link } from '../src/net.ts';
+import type { Cast } from '../src/render/cast.ts';
 import type { View } from '../src/render/view.ts';
 import type { Sight } from '../src/veil.ts';
 
@@ -76,6 +77,7 @@ export function table() {
   const game = new Game(
     link,
     view as unknown as View,
+    view as unknown as Cast,
     {
       update(_s: unknown, _me: number, _crop: number, hint: string, doesNotFit: boolean) {
         hints.push(hint);

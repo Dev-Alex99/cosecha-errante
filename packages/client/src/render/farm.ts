@@ -9,7 +9,7 @@ import { ticksLeft } from '../entities/waking.ts';
 import { RICH } from '../entities/works.ts';
 import { createStance, play, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
-import { addSprite, crisp, type Scene } from './layers.ts';
+import { addSprite, type Scene } from './layers.ts';
 import type { Scenery } from './scenery.ts';
 import { arrived, lerp, present, type FrameData } from './moment.ts';
 import type { Waking } from './waking.ts';
@@ -22,7 +22,7 @@ const HOLDS = play(CRADLE.holds);
 
 /** The plots with what grows in them, and the crops lying on the shell. */
 export class Farm {
-  private readonly soils: Sprite[] = [];
+  private readonly soils: readonly Sprite[];
   private readonly plants: Figure[] = [];
   private readonly vigor: Figure[] = [];
   /** The dark earth under what grows with compost. */
@@ -46,9 +46,10 @@ export class Farm {
   private readonly scene: Scene;
   private readonly scenery: Pick<Scenery, 'cardAt' | 'tread'>;
 
-  constructor(scene: Scene, scenery: Farm['scenery']) {
+  constructor(scene: Scene, scenery: Farm['scenery'], soils: readonly Sprite[]) {
     this.scene = scene;
     this.scenery = scenery;
+    this.soils = soils;
     const { assets, layers } = scene;
     this.trails = assets.trails.map(({ x, y, steps }) => {
       const trail = addSprite(layers.soil, steps[0], 0, 0);
@@ -57,10 +58,9 @@ export class Farm {
     });
     this.hems = this.trails.flatMap(() => BED.hems.map(() => new Figure(layers, assets.sprite('px'), layers.soil)));
     this.breaks = PLOTS.map(() => new Figure(layers, assets.sprite('px')));
-    for (const { x, y } of PLOTS) {
-      const soil = crisp(addSprite(layers.soil, assets.sprite(SOIL.dry)));
-      soil.position.set(x, y);
-      this.soils.push(soil);
+    // Over the paths.
+    layers.soil.addChild(...soils);
+    for (let i = 0; i < soils.length; i++) {
       this.plants.push(new Figure(layers, assets.sprite('px')));
       this.vigor.push(new Figure(layers, assets.sprite('px')));
       this.rich.push(new Figure(layers, assets.sprite('px')));

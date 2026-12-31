@@ -1,0 +1,41 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
+import { mark } from '../src/page.ts';
+
+const cards = SCREEN_CARDS as Record<ScreenMoment, ScreenCard>;
+const before = { ...cards };
+let calm = false;
+beforeEach(() => {
+  calm = false;
+  vi.stubGlobal('matchMedia', () => ({ matches: calm }));
+});
+afterEach(() => {
+  Object.assign(cards, before);
+  vi.unstubAllGlobals();
+});
+
+it('lo que se mueve lo dice su ficha, y nada se mueve para quien pide calma', () => {
+  const animated: unknown[] = [];
+  const on = { animate: (...how: unknown[]) => void animated.push(how) } as unknown as HTMLElement;
+  const move = { frames: [{ opacity: 0 }], ms: 90 };
+  const show = (motion: ScreenCard['motion']): number => {
+    cards.denied = { sound: 'silent', motion };
+    animated.length = 0;
+    mark('denied', on);
+    return animated.length;
+  };
+  expect([show(move), show('css'), show(null), show(undefined)]).toEqual([1, 0, 0, 0]);
+  show(move);
+  expect(animated).toEqual([[move.frames, move.ms]]);
+  calm = true;
+  expect(show(move)).toBe(0);
+});
+
+it('ningún movimiento quita de su sitio lo que mueve, ni esconde lo que dice', () => {
+  const frames = Object.values<ScreenCard>(before).flatMap(({ motion }) =>
+    motion && motion !== 'css' ? motion.frames : [],
+  );
+  expect(frames.length).toBeGreaterThan(10);
+  // style.css centres some of them with `translate`, and a page that is not being painted stays in the first frame.
+  expect(frames.filter((frame) => 'translate' in frame || 'opacity' in frame)).toEqual([]);
+});

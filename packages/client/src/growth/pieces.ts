@@ -125,6 +125,10 @@ const LEAVES = {
   '--leaf-lit': [leaf[0], leaf[1], leaf[1], leaf[3], leaf[0]],
   '--leaf-red': [chili[0], heart[0], heart[1], heart[3], chili[0]],
 } as const;
-export function layLeaves(): void {
-  for (const [name, colors] of Object.entries(LEAVES)) document.documentElement.style.setProperty(name, leafOf(colors));
+/** It stops after each one: see `growLimbs`. */
+export function* layLeaves(): Generator<void, void> {
+  for (const [name, colors] of Object.entries(LEAVES)) {
+    document.documentElement.style.setProperty(name, leafOf(colors));
+    yield;
+  }
 }

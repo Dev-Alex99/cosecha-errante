@@ -1,7 +1,7 @@
 import type { ClipName } from './art/atlas.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import type { Bloom } from './growth/bloom.ts';
-import { $, mark } from './hud.ts';
+import { $, mark } from './page.ts';
 import type { Icons } from './icons.ts';
 import { KEYS, isKey } from './input.ts';
 

@@ -47,7 +47,7 @@ interface Hook {
   /** Null until it arrives. The rest of the game only finds this here when all has. */
   sound: SoundHook;
   /** The code that arrives apart. As `layers.air`. */
-  parts?: { load(): Promise<void> };
+  parts?: unknown[];
   game: {
     stats: { speed: number };
     latest: {

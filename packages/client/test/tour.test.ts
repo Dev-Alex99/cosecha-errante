@@ -1,6 +1,6 @@
 import { Biome, TICK_RATE, decodeSnapshot } from '@ce/shared';
 import { expect, it } from 'vitest';
-import { LocalLink } from '../src/net.ts';
+import { LocalLink } from '../src/solo.ts';
 import { tourOf } from '../src/tour.ts';
 
 /** The biomes that whoever plays alone is told, and the second in which they are. */

@@ -60,6 +60,7 @@ import {
   type FrameData,
   type Ghost,
 } from './render/moment.ts';
+import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
 import { RunNews } from './run-news.ts';
@@ -124,12 +125,14 @@ export class Game {
   private crop = 0;
   private readonly link: Link;
   private readonly view: View;
+  private readonly cast: Cast;
   private readonly hud: Hud;
   private readonly controls: Controls;
 
-  constructor(link: Link, view: View, hud: Hud, controls: Controls) {
+  constructor(link: Link, view: View, cast: Cast, hud: Hud, controls: Controls) {
     this.link = link;
     this.view = view;
+    this.cast = cast;
     this.hud = hud;
     this.controls = controls;
     link.onSnapshot = (d) => this.receive(d);
@@ -169,7 +172,7 @@ export class Game {
     for (let run = this.news.next(now); run; run = this.news.next(now)) {
       for (const id of this.news.takers(run)) this.showUpgrade(id);
       const { boons, gained } = this.news.shell(run);
-      this.view.raise(computeShell(boons), gained !== null);
+      this.cast.raise(computeShell(boons), gained !== null);
       if (gained !== null) this.showBoon(gained, gainedText(boons, run.luck));
       this.onRun(run);
     }
@@ -213,7 +216,7 @@ export class Game {
       if (!document.hidden)
         for (const { act, e } of this.own.rescues.happened) {
           this.perform(act, e.x, e.y, e.a);
-          if (act === JUST_IN_TIME) this.view.cheer(e, this.mover.y);
+          if (act === JUST_IN_TIME) this.cast.cheer(e, this.mover.y);
         }
     }
     if (document.hidden) {
@@ -327,13 +330,13 @@ export class Game {
 
   /** `seq`: the input it comes from, while nobody knows whether the server agrees. */
   private perform(act: Act, x: number, y: number, a: number, seq?: number): void {
-    this.view.show(act, x, y, a, seq);
+    this.cast.show(act, x, y, a, seq);
     play(soundOf(act, a), seq === undefined ? { x, y } : { x, y, maker: makerOf(seq) });
   }
 
   /** The server did not do what this player started in that input. */
   private undo(seq: number): void {
-    this.view.undo(seq);
+    this.cast.undo(seq);
     silence(makerOf(seq));
     this.ghosts = this.ghosts.filter((g) => g.seq !== seq);
   }
@@ -358,24 +361,24 @@ export class Game {
 
   /** What changed without an event. */
   private reveal({ act, x, y, a, born, beds, news, tip }: Change, tick: number): void {
-    this.bedNews.tell(this.view, this.hud, this.isOver ? { beds } : { beds, news, tip }, tick);
-    if (born !== undefined) this.view.enemyBorn(born);
-    this.view.show(act, x, y, a);
+    this.bedNews.tell(this.cast, this.hud, this.isOver ? { beds } : { beds, news, tip }, tick);
+    if (born !== undefined) this.cast.enemyBorn(born);
+    this.cast.show(act, x, y, a);
     play(soundOf(act, a), { x, y, maker: born });
   }
 
   private trigger(e: GameEvent, seq?: number): void {
     const card = cardOf(e);
     if (e.type === Ev.Kill) {
-      this.view.showDeath(e.a as EnemyKind, e.x, e.y);
+      this.cast.showDeath(e.a as EnemyKind, e.x, e.y);
       play(soundOf(card, e.a), e);
     } else this.perform(card, e.x, e.y, e.a, seq);
     // The screen still shows the plant that has just been pulled out.
     const rescue = this.own.rescues.see(this.plots, e, seq);
     if (rescue) this.perform(rescue, e.x, e.y, e.a);
-    if (e.type === Ev.Hit && e.a > 0) this.view.enemyStruck(e.target as EnemyKind, e.x, e.y);
-    if (e.type === Ev.PlayerHurt) this.view.playerStruck(e.a);
-    if (e.type === Ev.PlayerHurt && e.a === this.me) this.view.hurtShake();
+    if (e.type === Ev.Hit && e.a > 0) this.cast.enemyStruck(e.target as EnemyKind, e.x, e.y);
+    if (e.type === Ev.PlayerHurt) this.cast.playerStruck(e.a);
+    if (e.type === Ev.PlayerHurt && e.a === this.me) this.cast.hurtShake();
     const news = newsOf(e, this.latest?.night ?? false, this.news.offered);
     if (news && !this.isOver) this.hud.banner(...news);
   }
@@ -409,7 +412,7 @@ export class Game {
     const { a, b, t, now } = this.playback;
     const anew = this.playback.anew();
     // Whoever was dying does not go on in the next game.
-    if (anew) this.view.undo();
+    if (anew) this.cast.undo();
 
     while (this.queued.length && happened(this.queued[0].tick, now)) {
       const { tick, e } = this.queued.shift()!;

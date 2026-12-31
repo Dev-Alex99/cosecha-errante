@@ -1,5 +1,5 @@
 import { Difficulty } from '@ce/shared';
-import { $ } from './hud.ts';
+import { $ } from './page.ts';
 
 /** What the player reads of each one. */
 export const DIFFICULTIES: Readonly<Record<Difficulty, { name: string; text: string }>> = {

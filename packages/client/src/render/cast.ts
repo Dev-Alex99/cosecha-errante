@@ -1,0 +1,168 @@
+import type { Sprite } from 'pixi.js';
+import { ENEMIES, type EnemyKind, type ShellStats } from '@ce/shared';
+import { aimOf } from '../entities/aim.ts';
+import { clipFor, type Act, type Spot } from '../entities/card.ts';
+import { ENEMY_CARDS } from '../entities/index.ts';
+import type { Reaction } from '../entities/beast.ts';
+import { WAKING } from '../entities/waking.ts';
+import type { Bosses } from './boss.ts';
+import { Enemies } from './enemies.ts';
+import { Farm } from './farm.ts';
+import { cheerPlace, type Rect } from './framing.ts';
+import type { Scene } from './layers.ts';
+import type { FrameData } from './moment.ts';
+import { OneShots } from './one-shots.ts';
+import { Players } from './players.ts';
+import type { Scenery } from './scenery.ts';
+import { Shots } from './shots.ts';
+import type { Waking } from './waking.ts';
+import type { Works } from './works.ts';
+
+/** What the screen already had before there was anybody on it. */
+export interface Stage {
+  scene: Scene;
+  scenery: Scenery;
+  soils: readonly Sprite[];
+  /** The part of the world that is seen. The same object every time. */
+  window: Readonly<Rect>;
+  beast: { react(reaction: Reaction): void };
+}
+
+/** Everything that there is only in a game: what grows, who fights, what flies and what is seen of each thing that happens. */
+export class Cast {
+  private readonly farm: Farm;
+  private readonly players: Players;
+  private readonly enemies: Enemies;
+  private readonly shots: Shots;
+  private readonly oneShots: OneShots;
+  /** Null until its part of the code arrives: a game starts with nothing built. */
+  private works: Works | null = null;
+  /** The last that is known of it, for when they arrive. */
+  private shell: ShellStats | null = null;
+  private readonly stage: Stage;
+
+  constructor(stage: Stage) {
+    this.stage = stage;
+    const { scene, scenery, soils } = stage;
+    this.farm = new Farm(scene, scenery, soils);
+    this.players = new Players(scene, scenery);
+    this.enemies = new Enemies(scene);
+    this.shots = new Shots(scene);
+    this.oneShots = new OneShots(scene);
+  }
+
+  addWorks(works: Works): void {
+    this.works = works;
+    if (this.shell) works.build(this.shell, false);
+  }
+  addWaking(waking: Waking): void {
+    this.farm.surround(waking);
+  }
+  addBosses(bosses: Bosses): void {
+    this.enemies.bosses = bosses;
+  }
+
+  draw(f: FrameData | null): void {
+    this.works?.draw(f);
+    if (f) {
+      this.farm.drawPlots(f);
+      this.players.draw(f);
+      this.enemies.draw(f);
+      this.shots.draw(f);
+    }
+    this.oneShots.draw();
+  }
+
+  /** Once it is known what part of the world is seen. */
+  drawSigns(f: FrameData): void {
+    this.farm.waking?.drawSigns(f, this.stage.window);
+  }
+
+  /** What there is to pick up, over the light: the night does not hide it. */
+  drawPickups(f: FrameData): void {
+    this.farm.drawPickups(f);
+  }
+
+  /** Where the one that ended the journey fell, if it is there. */
+  fallen(): { x: number; y: number } | null {
+    return this.enemies.bosses?.fallen() ?? null;
+  }
+
+  /** What is seen of something that happens there. */
+  show(act: Act & { spots?: readonly Spot[] }, x: number, y: number, a: number, guess = 0): void {
+    const { scene, beast: walker } = this.stage,
+      { assets, fx, calm } = scene,
+      { show, beast, spots, ring } = act,
+      clip = clipFor(act, a);
+    fx.guess = guess;
+    show?.(fx, x, y, a);
+    fx.guess = 0;
+    if (ring && !calm) this.oneShots.add(assets.clip(ring), x, y, { guess });
+    if (clip) {
+      const art = assets.clip(clip);
+      if (!spots) this.oneShots.add(art, x, y, { guess });
+      for (const { ahead, turn, up, after } of spots ?? []) {
+        const angle = aimOf(a) + turn;
+        this.oneShots.add(art, x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead, { lift: up, after, guess });
+      }
+    }
+    if (beast) walker.react(beast);
+  }
+
+  /** This player got there just in time. It comes out of the ground and goes over the plant, and over them if they are behind. */
+  cheer(plot: { x: number; y: number }, y: number): void {
+    const at = cheerPlace(this.stage.window, plot.x, Math.min(plot.y, y)),
+      feet = plot.y + 1;
+    this.oneShots.add(this.stage.scene.assets.clip(WAKING.cheer), at.x, feet, { lift: feet - at.y });
+  }
+
+  /**
+   * Takes away what is left of what was shown for that input: the server says that it did not happen. Without a number,
+   * all that plays once: what comes next is another game.
+   */
+  undo(guess?: number): void {
+    this.stage.scene.fx.undo(guess);
+    this.oneShots.undo(guess);
+  }
+
+  /** The drawing of a death takes the place of its enemy as it was last seen, on the same frame that takes it away. */
+  showDeath(kind: EnemyKind, x: number, y: number): void {
+    const { show, clip } = ENEMY_CARDS[kind].death;
+    show?.(this.stage.scene.fx, x, y, kind);
+    if (!clip) return;
+    const { feet, lift, flip } = this.enemies.last(kind, x, y);
+    const boss = ENEMIES[kind].family === 'boss';
+    if (boss) this.enemies.bosses?.falls(feet.x, feet.y);
+    // She turns to the light, which comes from ahead.
+    this.oneShots.add(this.stage.scene.assets.clip(clip), feet.x, feet.y, { flip: boss ? 1 : flip, lift });
+  }
+
+  /** That enemy has just come into the game. It must be drawn in the next frame. */
+  enemyBorn(id: number): void {
+    this.enemies.born(id);
+  }
+
+  /** A blow landed on an enemy of that kind, there. */
+  enemyStruck(kind: EnemyKind, x: number, y: number): void {
+    this.enemies.struck(kind, x, y);
+  }
+
+  /** What the team has for the shell. `now`: it has just been chosen, and everybody sees how it is built. */
+  raise(shell: ShellStats, now: boolean): void {
+    this.shell = shell;
+    this.works?.build(shell, now);
+  }
+
+  /** Beds that were not there open, from that one on. */
+  bedsOpen(first: number): void {
+    this.farm.open(first);
+  }
+
+  playerStruck(id: number): void {
+    this.players.struck(id);
+  }
+
+  hurtShake(): void {
+    this.stage.scene.fx.jolt(4);
+  }
+}

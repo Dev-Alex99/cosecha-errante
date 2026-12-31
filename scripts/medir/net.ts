@@ -2,6 +2,7 @@ import { Game } from '../../packages/client/src/game.ts';
 import type { Hud } from '../../packages/client/src/hud.ts';
 import type { Controls } from '../../packages/client/src/input.ts';
 import type { Link } from '../../packages/client/src/net.ts';
+import type { Cast } from '../../packages/client/src/render/cast.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
 import {
   BEAST,
@@ -139,7 +140,13 @@ function travel(
   const nothing = (): void => {};
   const view = new Proxy({}, { get: () => nothing });
   const hud = view;
-  const game = new Game(link, view as unknown as View, hud as unknown as Hud, controls as unknown as Controls);
+  const game = new Game(
+    link,
+    view as unknown as View,
+    view as unknown as Cast,
+    hud as unknown as Hud,
+    controls as unknown as Controls,
+  );
   game.welcome(id, SNAPSHOT_EVERY);
 
   if (upgraded !== 'nobody') host.world.players.get(id)!.upgrades = Object.values(Upgrade);

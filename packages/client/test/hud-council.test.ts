@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BARN, Boon, Crop, World, decodeSnapshot, encodeSnapshot, runState } from '@ce/shared';
-import type { Assets } from '../src/art/atlas.ts';
 import { councilOf } from '../src/council.ts';
-import { Hud } from '../src/hud.ts';
+import { hudOn } from './interface.ts';
 
 const heard = vi.hoisted((): string[] => []);
 vi.mock('../src/sound/audio.ts', () => ({ play: (cue: string) => void heard.push(cue) }));
@@ -64,7 +63,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 function table() {
-  const hud = new Hud({ image: () => ({ width: 8, height: 8 }) } as unknown as Assets);
+  const hud = hudOn();
   const w = new World(1);
   w.addPlayer(0);
   w.start();

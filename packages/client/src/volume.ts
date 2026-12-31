@@ -1,5 +1,5 @@
-import { $, mark } from './hud.ts';
-import { isKey, type Controls } from './input.ts';
+import { $, mark } from './page.ts';
+import { isKey } from './input.ts';
 import type { Player } from './sound/player.ts';
 import type { Cue, Volume } from './sound/sounds.ts';
 
@@ -26,7 +26,7 @@ export function showVolumes(player: Player): void {
 }
 
 /** The dialog with the volumes. It opens with its key, and the game goes on meanwhile, or from a menu. Returns what opens it. */
-export function setUpVolume(controls: Controls): () => void {
+export function setUpVolume(isPlaying: () => boolean): () => void {
   const dialog = $<HTMLDialogElement>('#volume');
   const open = (): void => {
     if (dialog.open) return;
@@ -36,7 +36,7 @@ export function setUpVolume(controls: Controls): () => void {
   dialog.addEventListener('close', () => mark('close', dialog));
   $('#openVolume').onclick = open;
   addEventListener('keydown', (e) => {
-    if (isKey('volume', e.code) && controls.enabled && !e.repeat) open();
+    if (isKey('volume', e.code) && isPlaying() && !e.repeat) open();
   });
   // The arrows move the slider, not the farmer.
   dialog.addEventListener('keydown', (e) => {

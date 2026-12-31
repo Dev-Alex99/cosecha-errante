@@ -83,6 +83,7 @@ interface Road {
 const it = test.extend<{ road: Road }>({
   road: async ({ onTestFinished }, use) => {
     const live = new Live(opened.browser, dist);
+    live.isBeginner = true;
     onTestFinished(() => live.close());
     const asked: string[] = [],
       errors: unknown[] = [];

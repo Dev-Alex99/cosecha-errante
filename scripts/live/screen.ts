@@ -123,6 +123,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
   });
 
   it('what the beast teaches covers nothing else that has to be read', async ({ expect, live }) => {
+    await live.forget();
     await live.play(0);
     const { page } = live;
     const wrong: string[] = [];

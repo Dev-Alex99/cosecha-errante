@@ -117,8 +117,10 @@ describe.concurrent('entering a journey that is under way', { timeout: 60_000 },
 
   it('from the menu to the room, and from it to the game, nothing jumps, nothing is left of the root and the beast asks for nothing', async ({
     expect,
-    live: { page },
+    live,
   }) => {
+    const { page } = live;
+    await live.forget();
     await page.click('#solo');
     await page.waitForSelector('#lobby.carved');
     // The menu has gone back to the beast, and the room has grown.

@@ -6,11 +6,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { TestSpecification, Vitest } from 'vitest/node';
 import { BROWSER_TESTS, TEST_FILES, packageUses } from './files.mjs';
 import { LANES, MACHINES, TEST_PHASES, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
+import { killGroup } from './groups.mjs';
 import ListOrder from './order.ts';
 import { problems, readPushes } from './push.ts';
 import { LIMIT, costNotices, mostCompiled } from './ritmo/cost.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
+const { CI: _, TURN_TAKEN: __, ...clean } = process.env;
 
 describe('the time of the gate', () => {
   it('says nothing while it is within its limit', () => {
@@ -88,7 +90,6 @@ const PATIENCE = { timeout: 20_000 };
 describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is flock and /proc', PATIENCE, () => {
   const lab = join(ROOT, '.verify/turn-test');
   const turn = join(ROOT, 'scripts/turn.sh');
-  const { CI: _, TURN_TAKEN: __, ...clean } = process.env;
   const env = (lock: string) => ({ ...clean, TURN_LOCK: join(lab, lock) });
   beforeAll(() => {
     rmSync(lab, { recursive: true, force: true });
@@ -97,8 +98,7 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
   /** Each one leads a group. If a test fails, what it started may be waiting for a turn that never comes. */
   const groups: ChildProcess[] = [];
   afterAll(() => {
-    for (const { pid, exitCode, signalCode } of groups)
-      if (pid !== undefined && exitCode === null && signalCode === null) process.kill(-pid, 'SIGKILL');
+    for (const { pid, exitCode, signalCode } of groups) if (exitCode === null && signalCode === null) killGroup(pid);
     rmSync(lab, { recursive: true, force: true });
   });
 
@@ -252,7 +252,6 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
 describe('a heavy command', () => {
   const lab = join(ROOT, '.verify/turn-alone');
   const lock = join(lab, 'lock');
-  const { CI: _, TURN_TAKEN: __, ...clean } = process.env;
   const run = (env: NodeJS.ProcessEnv) =>
     spawnSync('/bin/sh', [join(ROOT, 'scripts/turn.sh'), process.execPath, '-p', '"ran"'], {
       env: { ...clean, TURN_LOCK: lock, ...env },

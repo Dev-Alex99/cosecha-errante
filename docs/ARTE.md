@@ -199,6 +199,30 @@ Un coloso de escoria con un horno dentro. En qué fase está se sabe de lejos po
 - **Nunca está quieto, y no cuesta fotogramas.** Un clip suyo aguanta la misma postura un segundo o más; respirar, latir, temblar, encogerse antes del golpe y rebotar después lo pone el código (`vigour`, en su ficha, y `render/boss.ts`), con las gotas, las chispas y el humo. Quien pide menos movimiento no lo ve temblar.
 - **La piedra no se mueve bajo sus grietas:** cada roca lleva las suyas (`art/rock.ts`), y andan y giran con ella.
 
+### El Hambre Blanca
+
+Un ciervo de noche y huesos, con las astas de hielo y la melena de nieve. Detrás de las costillas guarda, dorado, el último verano que se comió: es lo que más brilla cuando se le puede hacer más daño. En la segunda fase es un remolino del que salen las astas, los ojos y medio cuerpo; en la tercera ya no tiene melena, y va con las costillas abiertas.
+
+| Momento | Dura | Qué se ve |
+|---|---|---|
+| Subir | 3,3 s | Un remolino cruza el borde, se le abren los ojos y le salen las astas; luego está entera, y llama al invierno |
+| Andar | 1,2 s la vuelta | Dos pisadas que dejan una estrella de escarcha; la melena va detrás, con el viento |
+| Helar un bancal | 1,9 s y 0,9 s | Echa la cabeza atrás y la melena se le va hacia la boca; el suelo del bancal se blanquea desde el borde. Al soltarlo, agacha la cabeza y salen los cristales |
+| Atragantarse | 1,5 s | De rodillas, con la melena caída y el oro al aire |
+| Avisar y golpear | 1 s y 0,8 s | Se yergue sobre las patas de atrás con las astas encendidas; cae, el hielo se raja y se levanta un cerco de cuchillas donde llega el golpe |
+| Morder el corazón | 1 s y 0,8 s | Echa atrás el cuello y abre la boca |
+| Hacerse nieve | 2 s | Aúlla, y el viento se la lleva de las pezuñas a las astas |
+| Golpear desde la nieve | 1,1 s y 0,8 s | Salen los ojos, las astas y el pecho; cae sobre quien sigue, o muerde |
+| Descubierta | 3,4 s | La nieve se le cae de golpe; intenta levantarse y no puede |
+| Aspirar el almacén | 1,8 s y 1 s | Le entran granos dorados por la boca, le bajan por el cuello y se le encienden dentro |
+| Caer | 3,9 s | El verano crece dentro de ella; el cuerpo se deshiela y corre por el suelo. Las astas quedan de pie en el agua, se vuelven madera y florecen, con hierba alrededor |
+
+- **Es oscura para que se la vea de día.** Lo blanco de encima no se distingue de la nieve: la forma la dan el cuerpo de noche, la línea de tinta y la sombra azul de cada mechón. La mitad de los copos que suelta también son oscuros.
+- **El oro se tapa y se destapa,** y no cambia de sitio: con la melena puesta apenas asoma. Nada más en ella es amarillo salvo los ojos.
+- **Tres partes de menos de 100 kB:** `hunger` (la primera fase y el hielo), `blizzard` (subir y la nieve) y `famine` (la última fase y el final).
+- **Lo que más pesa son los copos sueltos,** porque cada fotograma los tiene en otro sitio. En el dibujo hay pocos; los demás son partículas.
+- **El amanecer se anuncia cuando ya ha florecido** (`quiet`, en su ficha): el cartel tapaba el final.
+
 Un jefe avisa de 800 a 1200 ms, y con un gesto distinto para cada golpe.
 
 ## Biomas

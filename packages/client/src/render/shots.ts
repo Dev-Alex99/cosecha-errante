@@ -4,7 +4,7 @@ import { laneOf } from '../entities/victim.ts';
 import { createStance, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
-import { lerp, present, type FrameData } from './moment.ts';
+import { arrived, lerp, present, type FrameData } from './moment.ts';
 
 /** They fly at the height of the chest. */
 const HEIGHT = 5;
@@ -36,11 +36,13 @@ export class Shots {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
       if (s.owner === me && SHOTS[s.kind].predicted) continue;
       const o = a.shots.get(s.id);
-      if (!present(f, o)) continue;
+      if (!present(f, o) && !SHOT_CARDS[s.kind].waits) continue;
       const { x, y } = o ?? s,
         ticks = Math.max(1, b.tick - a.tick);
       this.drawOne(b, s.kind, lerp(x, s.x, t), lerp(y, s.y, t), s.life, (s.x - x) / ticks, (s.y - y) / ticks);
     }
+    for (const s of a.shots.values())
+      if (SHOT_CARDS[s.kind].waits && !b.shots.has(s.id) && !arrived(f)) this.drawOne(b, s.kind, s.x, s.y, 0, 0, 0);
     for (const g of ghosts) this.drawOne(b, g.kind, g.x, g.y, g.life, g.vx * DT, g.vy * DT);
     for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();
     for (let i = this.lying; i < this.pools.length; i++) this.pools[i].hide();

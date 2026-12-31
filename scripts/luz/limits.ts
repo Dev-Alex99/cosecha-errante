@@ -28,6 +28,8 @@ export const LIMITS = {
   mist: all(30),
   /** The least that a breath of ice may differ from the snow, and the one who breathes it. */
   ice: { warns: all(45), night: all(20), day: all(30) },
+  /** The least that the ring of the team's own pumpkin may differ from the lines of an enemy blow. */
+  wick: all(20),
   /** The least the outline of a player may differ from the floor by day. Over a bright one it is all there is to see. */
   players: { any: all(10), bright: all(25) },
   /** The same as a warning of the night, also by day: it has to be found at a glance. */
@@ -63,7 +65,7 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
 });
 
 export function judge(
-  { legibility, wasps, dawn, warning, turning, lava, ice, lane, players, sight, shimmer, lit }: Partial<Results>,
+  { legibility, wasps, dawn, warning, turning, lava, ice, lane, players, sight, shimmer, lit, wick }: Partial<Results>,
   bright = false,
 ): Verdict[] {
   const out: Verdict[] = [];
@@ -125,6 +127,7 @@ export function judge(
     out.push(contrast('camino de la Reina, última noche del bosque', lane.forest, LIMITS.warning.night));
     out.push(contrast('camino de la Reina, última noche del volcán', lane.volcano, LIMITS.warning.night));
   }
+  if (wick) out.push(contrast('anillo de la calabaza de mecha contra un golpe enemigo', wick, LIMITS.wick));
   if (players)
     out.push(contrast('jugadores contra el suelo, de día', players, LIMITS.players[bright ? 'bright' : 'any']));
   if (sight) {

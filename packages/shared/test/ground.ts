@@ -1,5 +1,15 @@
-import { BED_PLOTS, MOUTH, PLOTS, Stage, type Player, type PlayerInput, type World } from '../src/index.ts';
-import { rationOf } from './larder.ts';
+import {
+  BED_PLOTS,
+  MOUTH,
+  PLOTS,
+  Stage,
+  foodOf,
+  type CropKind,
+  type Player,
+  type PlayerInput,
+  type World,
+} from '../src/index.ts';
+import { fedBy, isCure } from './larder.ts';
 import { wayTo } from './walk.ts';
 
 // Where things are for the bots with a plan, how they get there and who of them goes.
@@ -52,14 +62,16 @@ export function teamOf(w: World): number[] {
 }
 
 /**
- * The closest to the mouth. By night, whoever feeds it from afar, who does not leave the fight for it. If somebody's
- * rations are bigger, only among them, unless there is no time to wait for them.
+ * Who feeds it. What heals it or hurries it, whoever seasons it. By night, whoever feeds it from afar, who does not leave
+ * the fight for it. If not, the closest to the mouth and, if somebody's rations are bigger, only among them, unless there
+ * is no time to wait for them.
  */
-export function feederOf(w: World): Player | null {
+export function feederOf(w: World, crop: CropKind): Player | null {
+  const cook = isCure(w, crop) ? nearest(w, MOUTH, (p) => w.statsOf(p.id).spice > 1) : null;
   const thrower = w.night ? nearest(w, MOUTH, (p) => w.statsOf(p.id).mouthReach > MOUTH.r) : null;
-  if (thrower) return thrower;
-  const best = w.food > URGENT ? rationOf(w) : 0;
-  return nearest(w, MOUTH, (p) => w.statsOf(p.id).ration >= best);
+  return (
+    cook ?? thrower ?? nearest(w, MOUTH, (p) => w.food <= URGENT || foodOf(crop, w.statsOf(p.id)) >= fedBy(w, crop))
+  );
 }
 
 /** Of those standing. */

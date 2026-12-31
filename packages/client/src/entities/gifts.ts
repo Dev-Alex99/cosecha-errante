@@ -17,7 +17,11 @@ import { longCry } from './upgrades/long-cry.ts';
 import { longEmber } from './upgrades/long-ember.ts';
 import { oakSling } from './upgrades/oak-sling.ts';
 import { patience } from './upgrades/patience.ts';
+import { seasoning } from './upgrades/seasoning.ts';
 import { slowFire } from './upgrades/slow-fire.ts';
+import { tightCob } from './upgrades/tight-cob.ts';
+import { wickPumpkin } from './upgrades/wick-pumpkin.ts';
+import { wildSeed } from './upgrades/wild-seed.ts';
 
 // What the team and each player choose while they play. It arrives apart (parts/choices.ts): nobody chooses anything in
 // the first moments of a game.
@@ -34,6 +38,10 @@ export const UPGRADE_CARDS: Readonly<Record<OfferedId, UpgradeCard>> = {
   [Upgrade.LongCry]: longCry,
   [Upgrade.SlowFire]: slowFire,
   [Upgrade.OakSling]: oakSling,
+  [Upgrade.TightCob]: tightCob,
+  [Upgrade.WickPumpkin]: wickPumpkin,
+  [Upgrade.WildSeed]: wildSeed,
+  [Upgrade.Seasoning]: seasoning,
 };
 
 export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {

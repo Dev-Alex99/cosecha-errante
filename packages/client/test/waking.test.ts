@@ -42,6 +42,7 @@ describe('cuánto le queda a una planta inquieta', () => {
       t: 0,
       patience: patient ? PATIENCE : 1,
       compost: false,
+      wild: false,
       frozen: false,
     };
     const said: number[] = [];

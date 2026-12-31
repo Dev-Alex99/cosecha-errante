@@ -108,7 +108,7 @@ const DONE = { level: 1, given: [], relic: false } as const;
 /** Nothing changes until the first village, but there they say where to go. What they hand over does not go to the inn. */
 const SEEN: Village = { ...RUINS, works: { [Building.Lookout]: DONE, [Building.Inn]: DONE } };
 /** What the workshop makes is among what the sap offers. */
-const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: DONE } };
+const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { ...DONE, level: 2 } } };
 
 /** There is somebody to go as. */
 const INN: Village = { ...RUINS, works: { [Building.Inn]: DONE } };

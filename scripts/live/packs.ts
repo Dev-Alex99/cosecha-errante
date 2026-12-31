@@ -334,7 +334,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
         dx: DAY_TICKS,
       });
     }
-    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
+    Object.assign(world.plots[0], { stage: Stage.Restless, crop: Crop.Corn, t: 0 });
     const looked = (...clips: string[]) =>
       live.page.evaluate((names) => {
         const { app, assets } = window.__ce!.view;

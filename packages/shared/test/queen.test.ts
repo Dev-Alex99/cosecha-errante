@@ -101,8 +101,24 @@ describe('come lo que está maduro', () => {
     const { w } = facing();
     expect(tastiest(w, { x: 0, y: 0 })).toBe(-1);
     ripe(w, 0, 9);
-    w.plots[10] = { stage: Stage.Restless, crop: Crop.Chili, t: 0, patience: 1, compost: false, frozen: false };
-    w.plots[1] = { stage: Stage.Growing, crop: Crop.Chili, t: 0, patience: 1, compost: false, frozen: false };
+    w.plots[10] = {
+      stage: Stage.Restless,
+      crop: Crop.Chili,
+      t: 0,
+      patience: 1,
+      compost: false,
+      wild: false,
+      frozen: false,
+    };
+    w.plots[1] = {
+      stage: Stage.Growing,
+      crop: Crop.Chili,
+      t: 0,
+      patience: 1,
+      compost: false,
+      wild: false,
+      frozen: false,
+    };
     expect(tastiest(w, { x: -40, y: -20 })).toBe(9);
     expect(tastiest(w, { x: 140, y: 74 })).toBe(10);
     // Not for one more: it is not worth crossing all the shell.

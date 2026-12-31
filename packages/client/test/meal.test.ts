@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { BEAST, CROPS, Crop, Leg, Upgrade, computeStats, sec, type CropKind } from '@ce/shared';
+import { BEAST, CROPS, Crop, Leg, Upgrade, computeStats, foodOf, sec, type CropKind } from '@ce/shared';
 import { isLost, mealText } from '../src/meal.ts';
 
 const [corn, chili, pumpkin] = CROPS;
@@ -58,4 +58,20 @@ it('lo que no cabe en la bestia se pierde, salvo que le haga algo más', () => {
   expect(lost(Crop.Pumpkin, full, HURT)).toBe(false);
   expect(lost(Crop.Pumpkin, full)).toBe(true);
   expect(lost(Crop.Onion, full)).toBe(false);
+});
+
+it('a quien sazona le dice lo que hacen los suyos, y lo que solo alimenta o la hace llorar sigue igual', () => {
+  const mine = computeStats([Upgrade.Seasoning]);
+  expect(mealText(Crop.Chili, 40, HURT, mine)).toContain(`corre ${(chili.effect!.haste! * mine.spice) / sec(1)} s más`);
+  expect(mealText(Crop.Pumpkin, 40, HURT, mine)).toContain(`+${pumpkin.effect!.heal! * mine.spice} de vida`);
+  for (const crop of [Crop.Corn, Crop.Onion])
+    expect(mealText(crop, 40, HURT, mine)).toBe(mealText(crop, 40, HURT, BASE));
+  // And it never promises more than what fits.
+  const almost = { ...HURT, beastHp: BEAST.hp - 5, haste: BEAST.hasteMax - sec(4) };
+  expect(mealText(Crop.Chili, 40, almost, mine)).toContain('corre 4 s más');
+  expect(mealText(Crop.Pumpkin, 40, almost, mine)).toContain('+5 de vida');
+  // What feeds less is lost a bit later.
+  const edge = BEAST.foodMax - foodOf(Crop.Pumpkin, mine) / 2;
+  const whole = { ...HURT, beastHp: BEAST.hp as number };
+  expect([BASE, mine].map((stats) => isLost(Crop.Pumpkin, edge, whole, stats))).toEqual([true, false]);
 });

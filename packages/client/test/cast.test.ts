@@ -23,6 +23,7 @@ import { JUST_IN_TIME, SAVED, WAKING } from '../src/entities/waking.ts';
 import * as crafts from '../src/parts/crafts.ts';
 import { Cast, type Stage } from '../src/render/cast.ts';
 import type { Fx } from '../src/render/fx.ts';
+import type { Brambles } from '../src/render/brambles.ts';
 import type { Gear } from '../src/render/gear.ts';
 import type { Works } from '../src/render/works.ts';
 import { table } from './table.ts';
@@ -118,8 +119,11 @@ it('lo que hace el taller se ve en quien ya lo tenía cuando llega su parte del 
   cast.raise({ ...run, players }, true);
   const usual = SHOT_CARDS[Shot.OakStone];
   Object.assign(SHOT_CARDS, { [Shot.OakStone]: SHOT_CARDS[Shot.Pebble] });
+  const brambles = {} as Brambles;
+  Object.assign(cast, { farm: {} });
   cast.addGear(gear);
-  cast.addCrafts(crafts);
+  cast.addCrafts(brambles, crafts);
+  expect([cast['farm'].brambles, cast['enemies'].brambles]).toEqual([brambles, brambles]);
   expect(worn).toEqual([players]);
   // Its stones and its fire are no longer the usual ones.
   expect(SHOT_CARDS[Shot.OakStone]).toBe(usual);

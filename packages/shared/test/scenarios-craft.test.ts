@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  Awakened,
   Btn,
   Building,
   Crop,
   MAX_ENEMIES,
   OFFERED,
+  Stage,
   UPGRADES,
   Upgrade,
   computeStats,
@@ -17,7 +19,7 @@ import { SCENARIOS, buildWorld, type ScenarioName } from '../src/scenarios.ts';
 
 // What each scenario of the workshop has to show, which is what `pnpm ver` looks at.
 
-const { SlowFire, OakSling } = Upgrade;
+const { SlowFire, OakSling, TightCob } = Upgrade;
 const open = (name: ScenarioName): World => buildWorld(SCENARIOS[name]);
 let seq = 0;
 function press(w: World, buttons: number, at: { x: number; y: number }, crop: CropKind = Crop.Corn, ticks = 1): void {
@@ -33,9 +35,15 @@ describe('los escenarios del taller', () => {
       { offer, mover } = w.players.get(0)!;
     expect(offer.map((id) => UPGRADES[id].crafted !== undefined)).toEqual([false, true, true]);
     expect(offer.every((id) => OFFERED.includes(id))).toBe(true);
-    expect([w.night, w.enemies.length, w.shell().crafts, w.room()]).toEqual([false, 0, 1, 0]);
+    expect([w.night, w.enemies.length, w.shell().crafts, w.room()]).toEqual([false, 0, 2, 0]);
     // Under the cards and out of the heart.
     expect(mover.y).toBeGreaterThan(40);
+  });
+
+  it('mejoras-taller-2 ofrece otras tres de las suyas', () => {
+    const { offer } = open('mejoras-taller-2').players.get(0)!;
+    expect(offer.every((id) => UPGRADES[id].crafted !== undefined)).toBe(true);
+    expect(offer.some((id) => open('mejoras-taller').players.get(0)!.offer.includes(id))).toBe(false);
   });
 
   it('en fuego-lento una llamarada prende a dos, y ellos se lo pasan a otros antes de apagarse', () => {
@@ -60,6 +68,43 @@ describe('los escenarios del taller', () => {
     expect(w.players.get(0)!.upgrades).toEqual([OakSling]);
     press(w, Btn.Fire, { x: 0, y: 28 }, Crop.Corn, sec(0.7));
     expect(before - w.enemies.reduce((sum, { hp }) => sum + hp, 0)).toBeCloseTo(7);
+  });
+
+  it('en mazorca-prieta toda la hilera da al mismo, y la siguiente sigue de largo', () => {
+    const w = open('mazorca-prieta'),
+      before = new Map(w.enemies.map(({ id, hp }) => [id, hp]));
+    expect(w.players.get(0)!.upgrades).toContain(TightCob);
+    press(w, Btn.Use, { x: 100, y: 40 }, Crop.Corn, sec(0.7));
+    const hurt = w.enemies.filter(({ id, hp }) => hp < before.get(id)!);
+    expect(hurt.length + before.size - w.enemies.length).toBeGreaterThan(0);
+  });
+
+  it('en calabaza-mecha llegan solos adonde se tira, y revienta entre ellos', () => {
+    const w = open('calabaza-mecha'),
+      all = w.enemies.length;
+    press(w, Btn.Use, { x: -10, y: 44 }, Crop.Pumpkin, sec(1.2));
+    expect(w.enemies).toHaveLength(all);
+    press(w, 0, { x: 0, y: 0 }, Crop.Pumpkin, sec(0.6));
+    expect(w.enemies.length).toBeLessThan(all);
+  });
+
+  it('en semilla-brava hay una a punto de despertar junto a quien la puede arrancar, y otra que despierta', () => {
+    const w = open('semilla-brava');
+    expect(w.plots.filter(({ wild }) => wild).length).toBeGreaterThan(2);
+    const [plot] = w.plots.filter(({ stage, wild }) => wild && stage === Stage.Restless);
+    expect(plot).toBeDefined();
+    press(w, 0, { x: 0, y: 0 }, Crop.Corn, sec(3));
+    expect(w.enemies.some(({ thorns }) => thorns)).toBe(true);
+  });
+
+  it('en espinas están todas las que despiertan, con collar y sin él, y en sazon la bestia tiene qué curar', () => {
+    const w = open('espinas');
+    for (const has of [true, false])
+      expect(w.enemies.filter(({ thorns }) => thorns === has).map(({ kind }) => kind)).toEqual(Object.values(Awakened));
+    const { beastHp } = open('sazon'),
+      fed = open('sazon');
+    press(fed, Btn.Interact, { x: 0, y: 0 }, Crop.Pumpkin);
+    expect(fed.beastHp).toBeCloseTo(beastHp + 12);
   });
 
   it('en brasas-48 arden todos los que caben, y aguantan lo que se tarda en medir', () => {

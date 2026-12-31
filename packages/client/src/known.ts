@@ -62,6 +62,7 @@ export function onlyKnown(s: Snapshot): Snapshot {
         crop: Crop.Corn,
         progress: 0,
         patient: false,
+        wild: false,
         compost: false,
         frozen: false,
         waits: false,

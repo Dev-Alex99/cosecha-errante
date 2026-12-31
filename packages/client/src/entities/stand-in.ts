@@ -2,6 +2,8 @@ import { Boss, ENEMIES, SOB, Shot, type BossKind, type EnemyKind, type StateOf }
 import type { ClipName } from '../art/atlas.ts';
 import { play } from '../render/clips.ts';
 import type { Act, EnemyCard, ShotCard } from './card.ts';
+import { kernel } from './crops/corn.ts';
+import { bomb } from './crops/pumpkin.ts';
 import {
   AWAKENED,
   AWAKENED_DEATH,
@@ -107,4 +109,8 @@ export const shotsToCome = {
   [Shot.Rush]: onTheGround('rush.mark'),
   // That of the workshop, whose part comes when it stands.
   [Shot.OakStone]: pebble,
+  [Shot.RowKernel]: kernel,
+  [Shot.WickBomb]: bomb,
+  // It lies there as the one that somebody throws: it is heavier than nothing.
+  [Shot.Wick]: { ...bomb, arc: undefined, flat: true },
 } as const;

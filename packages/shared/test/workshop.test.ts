@@ -77,17 +77,22 @@ describe('what the workshop makes', () => {
         .flat()
         .filter((id) => CRAFTED.includes(id)),
     ).toEqual([]);
-    const all = offers(1),
+    const levelled = (level: number): UpgradeId[] => CRAFTED.filter((id) => UPGRADES[id].crafted! <= level);
+    expect(levelled(1)).toHaveLength(4);
+    expect(levelled(2)).toHaveLength(6);
+    // Nobody carries onions here.
+    const usual = OFFERED.filter((id) => id !== Upgrade.LongCry);
+    expect(new Set(offers(1).flat())).toEqual(new Set(usual.filter((id) => (UPGRADES[id].crafted ?? 0) <= 1)));
+    const all = offers(2),
       many = all.map((offer) => offer.filter((id) => CRAFTED.includes(id)).length);
     expect(new Set(many)).toEqual(new Set([0, 1]));
     expect(all.every(({ length }) => length === SAP.choices)).toBe(true);
-    // Nobody carries onions here.
-    expect(new Set(all.flat())).toEqual(new Set(OFFERED.filter((id) => id !== Upgrade.LongCry)));
+    expect(new Set(all.flat())).toEqual(new Set(usual));
   });
 
   it('is offered next to that of the onion, to whoever carries it', () => {
-    const all = offers(1, [], [Crop.Corn, Crop.Chili, Crop.Onion]);
-    for (const id of CRAFTED)
+    const all = offers(2, [], [Crop.Corn, Crop.Chili, Crop.Onion]);
+    for (const id of CRAFTED.filter((id) => UPGRADES[id].crop !== Crop.Pumpkin))
       expect(all.some((offer) => offer.includes(id) && offer.includes(Upgrade.LongCry))).toBe(true);
     expect(all.flat()).not.toContain(Upgrade.HeavyPulp);
   });
@@ -95,8 +100,10 @@ describe('what the workshop makes', () => {
   it('gives something and takes something, all of it', () => {
     const base = computeStats([]);
     /** Of these, less is better. */
-    const waits = new Set<string>(['dashCooldown', 'fireCooldown', 'useCooldown']);
-    for (const id of CRAFTED) {
+    const waits = new Set<string>(['dashCooldown', 'fireCooldown', 'useCooldown', 'wick']);
+    // What these take is not a number of whoever has them, but in the plant that wakes up and in the food (crafts.test.ts).
+    const { WildSeed, Seasoning } = Upgrade;
+    for (const id of CRAFTED.filter((one) => one !== WildSeed && one !== Seasoning)) {
       const changes = Object.entries(computeStats([id])).flatMap(([name, value]) => {
         const by = value - base[name as keyof typeof base];
         return by === 0 ? [] : [by > 0 !== waits.has(name)];

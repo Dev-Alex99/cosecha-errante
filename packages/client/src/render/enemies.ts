@@ -7,6 +7,7 @@ import { laneOf, victimOf } from '../entities/victim.ts';
 import { Actors, showAlarm, showBar, showHole, showHurt, showWarning, type Actor } from './actors.ts';
 import type { Bosses } from './boss.ts';
 import { createStance, pose } from './clips.ts';
+import type { Brambles } from './brambles.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
 import { arrived, lerp, present, stateAt, type FrameData } from './moment.ts';
@@ -25,6 +26,8 @@ export class Enemies {
   private readonly found = { feet: { x: 0, y: 0 }, lift: 0, flip: 1 as 1 | -1 };
   /** Null until its part of the code arrives. */
   bosses: Bosses | null = null;
+  /** Of whoever wakes up from a plant that grew wild. The same as below. */
+  brambles: Brambles | null = null;
   /** The same, of the workshop. */
   slowFire: typeof CraftsPart.slowFire | null = null;
   /** The same, and it only comes if somebody carries onions. */
@@ -125,6 +128,7 @@ export class Enemies {
     if (goesOn && Math.random() < 0.25) goesOn(this.scene.fx, x, y, 0);
     this.drawFire(s, e);
     this.weeping?.draw(s, stance);
+    if (e.thorns) this.brambles?.wear(s, e.kind, x, y + feet, stance);
     if (!e.burning && card.light) lights.add(x, y, card.light);
   }
 

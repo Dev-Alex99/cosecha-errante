@@ -31,6 +31,7 @@ export const restless = (left: number, crop: CropKind = Crop.Corn, patient = fal
   progress: 1 - left / (CROPS[crop].restless * (patient ? PATIENCE : 1)),
   patient,
   compost: false,
+  wild: false,
   frozen: false,
   waits: false,
 });
@@ -40,6 +41,7 @@ export const empty: PlotView = {
   progress: 0,
   patient: false,
   compost: false,
+  wild: false,
   frozen: false,
   waits: false,
 };

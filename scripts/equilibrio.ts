@@ -37,14 +37,17 @@ import { SAMPLE, hashAll, hashGames, playAll, loadStrategies, type Settings, typ
 import type { Variant } from './equilibrio/variants.ts';
 import { extractBots, warnings } from './equilibrio/versions.ts';
 
-const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
+const { ASKED, ...strategies } = await loadStrategies();
+const STRATEGIES = Object.keys(strategies.STRATEGIES) as StrategyName[];
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
-                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--mirador 0|1] [--taller 0|1]
+                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--mirador 0|1] [--taller 0|1|2]
                      [--etapas 1|2|3] [--parte 1/8 | --juntar carpeta | --repartir 1]
      pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [--exacto] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
+Las que empiezan por "primero" solo juegan si las pides: toman de entrada esa mejora del taller, o una vacía
+(primeroNada), y se comparan con sinTaller y con --taller 2.
 --contra juega también con las reglas y los bots de ese commit, y dice qué cifras cambian más de lo que explica el azar.
 --variante prueba otros números sin tocar tus archivos, y --variantes, un conjunto por línea. Con 5|6 se prueban los dos
 valores, combinados con los demás. Se escribe el nombre de la constante en config.ts o content/: NIGHT.byTeam[1][2]=5.
@@ -99,7 +102,7 @@ async function read(): Promise<Options> {
     options: {
       partidas: { type: 'string', default: '15' },
       procesos: { type: 'string', default: '3' },
-      estrategias: { type: 'string', default: STRATEGIES.join() },
+      estrategias: { type: 'string', default: STRATEGIES.filter((name) => !ASKED.includes(name)).join() },
       jugadores: { type: 'string', default: Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1).join() },
       dificultad: { type: 'string', default: 'normal' },
       bioma: { type: 'string' },

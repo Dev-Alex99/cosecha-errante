@@ -39,6 +39,7 @@ import {
 } from './measure.ts';
 import { takePicture, type Picture } from './picture.ts';
 import { change, asLast, DAYBREAK, NIGHTFALL, PEELED, PUMPKIN, WASPS, warningAt, turningAt } from './scenes.ts';
+import { ringApart } from './wick.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 /** At this size a unit of the world takes two whole pixels, and the screen shows 640x360 of them. */
@@ -90,6 +91,11 @@ export interface Results {
   };
   /** Against the floor of the last night, in the forest and in the volcano: the sides of the way that the Queen will run. */
   lane: { forest: Record<Sight, number>; volcano: Record<Sight, number> };
+  /**
+   * Of the ring of a pumpkin with a wick, which is of the team, against the two lines of the blow of an enemy: the two
+   * colours that are hardest to tell apart.
+   */
+  wick: Record<Sight, number>;
   /** Of the outline of each player against the floor by day: the one that is hardest to see. */
   players: Record<Sight, number>;
   /** Of where a gamepad aims, by day: where it is hardest to see. */
@@ -113,6 +119,7 @@ export const PARTS: readonly Part[] = [
   'sight',
   'shimmer',
   'lit',
+  'wick',
 ];
 
 /** What the tests change, to see a measure fail or to take less time. The command line cannot reach it. */
@@ -448,6 +455,9 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
     ]);
     return { camera, walking };
   },
+
+  // It needs no picture: neither the night nor the floor changes any of them.
+  wick: () => Promise.resolve(ringApart()),
 
   async lit(studio) {
     const [day, alone, together, last] = await Promise.all(

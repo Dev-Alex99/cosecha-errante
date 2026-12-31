@@ -1,6 +1,5 @@
 import {
   BEAST,
-  BOMB,
   Btn,
   CHILI_CONE,
   CORN_SHOT,
@@ -24,6 +23,7 @@ import {
   type PlayerInput,
   type World,
 } from '../src/index.ts';
+import { isRow, rows, throws } from './crafty.ts';
 import { Errand, isLingering } from './errand.ts';
 import { takes } from './harvest.ts';
 import { isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
@@ -200,7 +200,8 @@ export class Strategist {
   /** Shoots the crop that does the most damage, if the policy finds it worth it. */
   private shootCrop(w: World, p: Player, foes: readonly Foe[], target: Enemy, input: PlayerInput): void {
     const { mover: me, upgrades } = p;
-    const { flameDamage, burnTicks, bombRadius } = computeStats(upgrades, p.guest);
+    const stats = computeStats(upgrades, p.guest),
+      { flameDamage, burnTicks } = stats;
     const price = this.price(w, foes);
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
     const ahead = (e: Enemy, halfAngle: number, to = facing): boolean =>
@@ -213,17 +214,12 @@ export class Strategist {
     // Over the embers that somebody already has, a flame only starts again.
     const fire = (e: Enemy): number => (CHILI_CONE.burnPerSec * (burnTicks - (e.embers ? e.burn : 0))) / sec(1);
     const options = [
-      ...foes
-        .filter(({ d }) => d <= BOMB.range)
-        .map(({ e }) => ({
-          crop: Crop.Pumpkin,
-          at: e,
-          damage: total(
-            Crop.Pumpkin,
-            foes.filter((f) => distance(f.e, e) < bombRadius),
-            ({ e }) => hurts(e, BOMB.damage),
-          ),
-        })),
+      ...throws(w, me, foes, stats).map(({ at, hit, sure, chipped }) => ({
+        crop: Crop.Pumpkin,
+        at,
+        damage:
+          sure * total(Crop.Pumpkin, hit, ({ e }) => Math.min(hurts(e, stats.bombDamage), Math.max(0, e.hp - chipped))),
+      })),
       ...foes.filter(inReach).map(({ e }) => {
         const hit = foes.filter((f) => isInTears(e, f.e));
         return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) };
@@ -239,12 +235,13 @@ export class Strategist {
           ({ e }) => hurts(e, flameDamage) + fire(e),
         ),
       })),
+      ...(isRow(stats) ? rows(foes, stats, CORN_REACH) : []).map((row) => ({ crop: Crop.Corn, ...row })),
       {
         crop: Crop.Corn,
         at: target,
         damage: total(
           Crop.Corn,
-          foes.filter(({ e, d }) => d < CORN_REACH && ahead(e, CORN_SHOT.spread / 2)),
+          foes.filter(({ e, d }) => !isRow(stats) && d < CORN_REACH && ahead(e, CORN_SHOT.spread / 2)),
           // From afar only some of the pellets hit.
           ({ e, d }) =>
             CORN_SHOT.pellets * hurts(e, CORN_SHOT.damage) * Math.min(1, widthOf(e) / (CORN_SHOT.spread * d)),
@@ -374,7 +371,7 @@ export class Strategist {
     const iced = this.policy.melts && isWarming(w);
     if (this.feeding && ((w.food >= to && !iced) || crop === null)) this.feeding = false;
     const wants = iced || w.food < from || (w.food < to && crop !== null && isTreat(w, this.policy, crop));
-    if (!this.feeding && wants && crop !== null && feederOf(w) === p) this.feeding = !this.plantCanNotWait(w, p);
+    if (!this.feeding && wants && crop !== null && feederOf(w, crop) === p) this.feeding = !this.plantCanNotWait(w, p);
     if (!this.feeding || crop === null) return false;
     input.buttons &= ~Btn.Use;
     input.crop = crop;

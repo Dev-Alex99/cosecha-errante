@@ -206,7 +206,9 @@ export class View {
   /** Once its drawings are here too. Until then the usual fire and the usual stones are seen, and not nothing at all. */
   private equip(): void {
     if (!this.crafts || !this.sources.has('crafts')) return;
-    this.cast?.addCrafts(this.crafts);
+    const { Brambles, Savour, ...rest } = this.crafts;
+    this.beast.savour = new Savour(this.scene);
+    this.cast?.addCrafts(new Brambles(this.scene), rest);
   }
   addWaking({ Waking }: typeof WakingPart): void {
     this.cast?.addWaking(new Waking(this.scene));

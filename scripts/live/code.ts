@@ -323,7 +323,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(() => live.page.$eval('#banner', (el) => el.textContent)).toMatch(/^Noche 1\./);
     // Each thing that a part shows: night falls, a plant is about to wake up and the beast is at the pass.
     Object.assign(world, { night: false, clock: DAY_TICKS - 5, distance: BEAST.journey, leg: Leg.Pass });
-    world.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
+    Object.assign(world.plots[0], { stage: Stage.Restless, crop: Crop.Corn, t: 0 });
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick + 60);
     // Something waits to be chosen, and whoever ends that night comes: they are fought without their cards.

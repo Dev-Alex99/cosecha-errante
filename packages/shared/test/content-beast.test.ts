@@ -109,7 +109,7 @@ describe('una bestia contenta', () => {
 describe('las plantas de una bestia contenta', () => {
   const growing = (food: number, t = 0): World => {
     const w = playing(food);
-    w.plots[0] = { stage: Stage.Growing, crop: Crop.Corn, t, patience: 1, compost: false, frozen: false };
+    w.plots[0] = { stage: Stage.Growing, crop: Crop.Corn, t, patience: 1, compost: false, wild: false, frozen: false };
     return w;
   };
   /** Keeps its food where it was. */
@@ -149,6 +149,7 @@ describe('las plantas de una bestia contenta', () => {
       t: t + BEAST.contentGrowth,
       patience: 1,
       compost: false,
+      wild: false,
       frozen: false,
     });
     w.step();
@@ -163,7 +164,15 @@ describe('las plantas de una bestia contenta', () => {
   it('una vez maduras no se pasan antes: es una ayuda', () => {
     for (const food of [BEAST.content + 5, BEAST.contentUntil - 5]) {
       const w = playing(food);
-      w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
+      w.plots[0] = {
+        stage: Stage.Ripe,
+        crop: Crop.Corn,
+        t: 0,
+        patience: 1,
+        compost: false,
+        wild: false,
+        frozen: false,
+      };
       grow(w, corn.ripe - 1);
       expect(w.plots[0].stage).toBe(Stage.Ripe);
       grow(w, corn.restless);

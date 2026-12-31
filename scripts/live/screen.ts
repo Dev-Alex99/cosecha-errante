@@ -154,7 +154,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     await live.forget();
     const { world } = await live.play(0);
     const { mover } = world.players.get(0)!,
-      plant = { crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
+      plant = { crop: Crop.Corn, t: 0, patience: 1, compost: false, wild: false, frozen: false };
     // Nothing else to ask for: it is full, and only one bed is empty.
     world.food = BEAST.foodMax;
     world.enemies = [];

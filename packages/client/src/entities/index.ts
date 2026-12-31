@@ -3,7 +3,7 @@ import type { Act, LateCards, CropCard, EnemyCard, ShotCard } from './card.ts';
 import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel } from './crops/corn.ts';
 import { onion, thrownOnion } from './crops/onion.ts';
-import { bomb, pumpkin } from './crops/pumpkin.ts';
+import { bomb, boom, pumpkin } from './crops/pumpkin.ts';
 import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin, slam } from './enemies/awakened-pumpkin.ts';
@@ -56,9 +56,13 @@ export const SHOT_CARDS: Readonly<Record<ShotKind, ShotCard>> = {
 /** What is seen of a blow on the ground, by who strikes it: see `cardOf`. Until its own arrives, that of a pumpkin. */
 export const SLAMS: Record<number, Act> = { 0: slam };
 
-/** The cards of a boss or of an onion are here: whoever looks for them finds them from now on. They come with its part of the code. */
-export function addCards({ enemies, shots = {}, slams = {} }: LateCards): void {
+/** How a pumpkin bursts, by how much further than the usual one it gets: see `cardOf`. Until the last comes, the first. */
+export const BOOMS: { usual: Act; wick: Act } = { usual: boom, wick: boom };
+
+/** The cards of a boss, of an onion or of the workshop are here: whoever looks for them finds them from now on. They come with its part of the code. */
+export function addCards({ enemies, shots = {}, slams = {}, boom: wick }: LateCards): void {
   Object.assign(ENEMY_CARDS, enemies);
   Object.assign(SHOT_CARDS, shots);
   Object.assign(SLAMS, slams);
+  if (wick) BOOMS.wick = wick;
 }

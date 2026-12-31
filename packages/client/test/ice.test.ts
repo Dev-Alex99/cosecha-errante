@@ -111,7 +111,9 @@ describe('el hielo de una parcela', () => {
     const seen = (frozen: boolean, later: number) => {
       scene.time += later;
       lit.length = 0;
-      const plots = [{ stage: Stage.Growing, crop: Crop.Corn, progress: 0.5, patient: false, compost: false, frozen }];
+      const plots = [
+        { stage: Stage.Growing, crop: Crop.Corn, progress: 0.5, patient: false, compost: false, wild: false, frozen },
+      ];
       const news = { tick: 0, content: true };
       farm.drawPlots({ a: news, b: news, t: 1, plots, hintPlot: -1 } as unknown as FrameData);
       const shown = new Set(

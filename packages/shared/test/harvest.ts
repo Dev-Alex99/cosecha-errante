@@ -39,7 +39,7 @@ export function takes(
   if (restless) return w.room() >= units || (lasts - t) * patience < sec(LAST);
   if (w.room() < units) return false;
   const wait = (ripe - t) / paceOf(w, stage),
-    better = patience > 1 || w.statsOf(p.id).restlessYield > RESTLESS_MULT,
+    better = patience > 1 || plot.wild || w.statsOf(p.id).restlessYield > RESTLESS_MULT,
     hold = sec(better ? HOLD_BETTER : HOLD);
   const dark = w.night ? foes > 2 * w.activePlayers() : DAY_TICKS - w.clock < wait + sec(5);
   const unarmed = w.night && sum(w.stock) < 3;

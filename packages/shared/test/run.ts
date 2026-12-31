@@ -11,7 +11,9 @@ import {
   RUINS,
   STRETCHES,
   TICK_RATE,
+  Upgrade,
   World,
+  computeStats,
   encodeSnapshot,
   type BiomeId,
   type BoonId,
@@ -85,6 +87,9 @@ export function playRun(
   const w = host.world;
   const usage = measure(w);
   const bots = playersOf(strategy, seed);
+  const { first = null } = strategy;
+  if (first === Upgrade.Trial)
+    w.statsOf = (id) => computeStats((w.players.get(id)?.upgrades ?? []).filter((one) => one !== first));
   const connect = connection(strategy);
   const hash = new StateHash();
   let maxBytes = 0,
@@ -95,7 +100,9 @@ export function playRun(
       for (const p of w.players.values()) {
         if (p.absent) continue;
         host.input(p.id, bots.input(w, p, seq));
-        const upgrade = p.offer.length > 0 ? bots.upgrade(w, p) : null;
+        const isFirst = first !== null && p.offer.length > 0 && p.upgrades.length === 0;
+        if (isFirst) p.offer = [first];
+        const upgrade = isFirst ? first : p.offer.length > 0 ? bots.upgrade(w, p) : null;
         if (upgrade !== null) host.command(p.id, { t: 'upgrade', upgrade });
         if (w.leg === Leg.Village && !p.ready && strategy.hurries) host.command(p.id, { t: 'ready', ready: true });
         const roads = p.road === null ? roadsOf(w) : [];

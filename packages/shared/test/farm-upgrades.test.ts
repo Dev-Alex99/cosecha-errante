@@ -46,7 +46,7 @@ function act(w: World, id: number, at: { x: number; y: number }, crop: CropKind 
   return w.events.map(({ type }) => type);
 }
 const plot = (w: World, stage: number, crop: CropKind = Corn, i = 0): void =>
-  void Object.assign(w.plots[i], { stage, crop, t: 0, patience: 1, compost: false, frozen: false });
+  void Object.assign(w.plots[i], { stage, crop, t: 0, patience: 1, compost: false, wild: false, frozen: false });
 const patient = (w: World, i = 0): boolean => decodeSnapshot(encodeSnapshot(w)).plots[i].patient;
 
 describe('a good hand', () => {
@@ -117,10 +117,10 @@ describe('patience', () => {
     const w = farm(Patience);
     plot(w, Stage.Ripe);
     act(w, 0, PLOTS[0]);
-    expect(w.plots[0]).toMatchObject({ stage: Stage.Empty, patience: 1, compost: false, frozen: false });
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Empty, patience: 1, compost: false, wild: false, frozen: false });
     w.stock[Corn] = 1;
     act(w, 0, PLOTS[0]);
-    expect(w.plots[0]).toMatchObject({ stage: Stage.Dry, patience: 1, compost: false, frozen: false });
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Dry, patience: 1, compost: false, wild: false, frozen: false });
   });
 
   it('is seen on the plant from when it is watered, by everybody, and goes with it', () => {

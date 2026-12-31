@@ -313,10 +313,10 @@ describe('la Reina que vuelve', () => {
   it('lo sembrado y sin regar brota tal como se sembró, con su abono', () => {
     const w = ending();
     for (const [i, crop] of [Crop.Pumpkin, Crop.Chili, Crop.Corn].entries())
-      Object.assign(w.plots[i], { stage: Stage.Dry, crop, t: 0, compost: true });
+      Object.assign(w.plots[i], { stage: Stage.Dry, crop, t: 0, compost: true, wild: false });
     while (w.leg !== Leg.Return) live(w);
     for (const [i, crop] of [Crop.Pumpkin, Crop.Chili, Crop.Corn].entries())
-      expect(w.plots[i]).toMatchObject({ stage: Stage.Growing, crop, compost: true });
+      expect(w.plots[i]).toMatchObject({ stage: Stage.Growing, crop, compost: true, wild: false });
   });
 
   it('el reloj no acaba hasta que pierde la paciencia, que es cuando sus mordiscos empiezan a crecer', () => {
@@ -333,7 +333,15 @@ describe('la Reina que vuelve', () => {
     const paces = (w: World): number[] => {
       Object.assign(w, { food: 40, content: false });
       for (const [i, stage] of [Stage.Growing, Stage.Ripe].entries())
-        Object.assign(w.plots[i], { stage, crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false });
+        Object.assign(w.plots[i], {
+          stage,
+          crop: Crop.Corn,
+          t: 0,
+          patience: 1,
+          compost: false,
+          wild: false,
+          frozen: false,
+        });
       w.step();
       return [w.plots[0].t, w.plots[1].t];
     };

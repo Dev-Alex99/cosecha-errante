@@ -1,5 +1,13 @@
 import type { Sprite } from 'pixi.js';
-import { ENEMIES, computeShell, type EnemyKind, type RunState, type ShellStats, type Snapshot } from '@ce/shared';
+import {
+  ENEMIES,
+  computeShell,
+  type CropKind,
+  type EnemyKind,
+  type RunState,
+  type ShellStats,
+  type Snapshot,
+} from '@ce/shared';
 import type { Change } from '../changes.ts';
 import type { Weeping } from './weeping.ts';
 import { aimOf } from '../entities/aim.ts';
@@ -10,6 +18,7 @@ import type { Reaction } from '../entities/beast.ts';
 import { WAKING } from '../entities/waking.ts';
 import { onlyKnownRun } from '../known.ts';
 import type { Bosses } from './boss.ts';
+import type { Brambles } from './brambles.ts';
 import { Enemies } from './enemies.ts';
 import { Farm } from './farm.ts';
 import { cheerPlace, type Rect } from './framing.ts';
@@ -19,6 +28,7 @@ import type { FrameData } from './moment.ts';
 import { OneShots } from './one-shots.ts';
 import type { Newcomers } from './newcomers.ts';
 import { Players } from './players.ts';
+import type { Savour } from './savour.ts';
 import type { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
 import type { Songs } from './songs.ts';
@@ -33,7 +43,7 @@ export interface Stage {
   soils: readonly Sprite[];
   /** The part of the world that is seen. The same object every time. */
   window: Readonly<Rect>;
-  beast: { react(reaction: Reaction): void };
+  beast: { react(reaction: Reaction): void; savour: Pick<Savour, 'taste'> | null };
   lanterns: { dimmed: readonly number[] };
 }
 
@@ -81,8 +91,9 @@ export class Cast {
     this.players.gear = gear;
     gear.wear(this.worn);
   }
-  addCrafts({ cards, slowFire }: Pick<typeof CraftsPart, 'cards' | 'slowFire'>): void {
+  addCrafts(brambles: Brambles, { cards, slowFire }: Pick<typeof CraftsPart, 'cards' | 'slowFire'>): void {
     addCards(cards);
+    this.farm.brambles = this.enemies.brambles = brambles;
     this.enemies.slowFire = slowFire;
   }
   addVigil(vigil: Vigil): void {
@@ -154,6 +165,7 @@ export class Cast {
       }
     }
     if (beast) walker.react(beast);
+    if (act.savours) walker.savour?.taste(a as CropKind);
   }
 
   /** This player got there just in time. It comes out of the ground and goes over the plant, and over them if they are behind. */

@@ -51,20 +51,35 @@ describe('the statistics of a player', () => {
   it('without upgrades are the numbers of the game', () => {
     const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
     const moves = { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown };
-    const [{ hits: kernelHits }, { burnTicks, damage: flameDamage }] = [CORN_SHOT, CHILI_CONE],
-      [{ radius: bombRadius }, { damage: stoneDamage }, { lasts: tearTicks }] = [BOMB, PEBBLE, TEARS];
+    const [
+        { hits: kernelHits, damage: kernelDamage, spread: kernelSpread, life: kernelLife },
+        { burnTicks, damage: flameDamage },
+      ] = [CORN_SHOT, CHILI_CONE],
+      [{ radius: bombRadius, damage: bombDamage }, { damage: stoneDamage }, { lasts: tearTicks }] = [
+        BOMB,
+        PEBBLE,
+        TEARS,
+      ];
     expect(computeStats([])).toEqual({
       ...moves,
       kernelHits,
+      kernelDamage,
       burnTicks,
       flameDamage,
       stoneDamage,
       bombRadius,
       tearTicks,
+      bombDamage,
       restlessYield: RESTLESS_MULT,
       patience: 1,
       ration: 1,
       mouthReach: MOUTH.r,
+      kernelSpread,
+      kernelLife,
+      wick: 1,
+      spice: 1,
+      spicyFood: 1,
+      wild: 1,
     });
   });
 
@@ -80,11 +95,42 @@ describe('the statistics of a player', () => {
 
   it('counted in ticks are whole whatever the upgrade changes', () => {
     tryOut(Object.fromEntries(Object.keys(computeStats([])).map((name) => [name, 0.77])));
-    const { speed, dashSpeed, bombRadius, patience, ration, mouthReach, ...whole } = computeStats([Upgrade.Trial]);
+    const {
+      speed,
+      dashSpeed,
+      bombRadius,
+      kernelSpread,
+      patience,
+      ration,
+      spice,
+      spicyFood,
+      wild,
+      mouthReach,
+      ...whole
+    } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
-    expect([patience, ration, mouthReach]).toEqual([0.77, 0.77, MOUTH.r * 0.77]);
-    const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46, tearTicks: 116 };
-    expect(whole).toEqual({ ...ticks, kernelHits: 1, restlessYield: 2, flameDamage: 15, stoneDamage: 4 });
+    expect([patience, ration, spice, spicyFood, wild]).toEqual([0.77, 0.77, 0.77, 0.77, 0.77]);
+    expect(kernelSpread).toBeCloseTo(CORN_SHOT.spread * 0.77);
+    expect(mouthReach).toBeCloseTo(MOUTH.r * 0.77);
+    const ticks = {
+      dashTicks: 5,
+      dashCooldown: 21,
+      fireCooldown: 6,
+      useCooldown: 12,
+      burnTicks: 46,
+      kernelLife: 12,
+      wick: 1,
+      tearTicks: 116,
+    };
+    expect(whole).toEqual({
+      ...ticks,
+      kernelHits: 1,
+      kernelDamage: 8,
+      restlessYield: 2,
+      flameDamage: 15,
+      stoneDamage: 4,
+      bombDamage: 54,
+    });
   });
 
   it('are what the movement obeys, each one in its place', () => {

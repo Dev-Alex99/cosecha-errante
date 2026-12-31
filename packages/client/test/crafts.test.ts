@@ -197,10 +197,12 @@ it('lo del taller no se usa hasta que están su código y sus dibujos: hasta ent
   const addCrafts = vi.fn<() => void>(),
     sources = new Map<string, unknown>();
   const view = Object.create(View.prototype) as View;
-  Object.assign(view, { sources, cast: { addCrafts } });
+  Object.assign(view, { sources, cast: { addCrafts }, beast: { savour: null } });
   view.addCrafts(crafts);
   expect(addCrafts).not.toHaveBeenCalled();
+  expect(view.beast.savour).toBeNull();
   sources.set('crafts', {});
   view.addCrafts(crafts);
   expect(addCrafts).toHaveBeenCalledOnce();
+  expect(view.beast.savour).toBeInstanceOf(crafts.Savour);
 });

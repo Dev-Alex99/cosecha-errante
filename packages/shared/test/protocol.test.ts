@@ -155,7 +155,15 @@ describe('snapshot', () => {
       // It goes on a little after it has arrived.
       distance: BEAST.journey + 1,
       stock: Array.from({ length: 15 }, (_, crop) => 65_535 - crop),
-      plots: w.plots.map(() => ({ stage: Stage.Dry, crop: 15, t: 0, patience: 1, compost: false, frozen: false })),
+      plots: w.plots.map(() => ({
+        stage: Stage.Dry,
+        crop: 15,
+        t: 0,
+        patience: 1,
+        compost: false,
+        wild: false,
+        frozen: false,
+      })),
       enemies: many({ ...enemy, ...at }),
       projectiles: many({ id: 0, kind: LAST, owner: NO_OWNER, ...twice(at), vx: 0, vy: 0, life: 255, damage: 1 }),
       pickups: many({ id: 0, crop: 15, ...at, lives: [1, PICKUP.last - 1, PICKUP.last], stays: false }),
@@ -192,13 +200,14 @@ describe('snapshot', () => {
         progress: 0,
         patient: false,
         compost: false,
+        wild: false,
         frozen: false,
         waits: false,
       })),
     );
     const ids = Array.from({ length: 255 }, (_, i) => idOf(i));
     for (const list of [s.enemies, s.shots, s.pickups]) expect([...list.keys()]).toEqual(ids);
-    const flags = { ...doing, hurt: false, burning: true, embers: true, fades: true, weeps: Weeps.No };
+    const flags = { ...doing, hurt: false, burning: true, embers: true, fades: true, weeps: Weeps.No, thorns: false };
     expect(s.enemies.get(255)).toEqual({ id: 255, kind: LAST, ...flags, ...at, hp: expect.any(Number) });
     expect(s.shots.get(255)).toEqual({ id: 255, kind: LAST, owner: NO_OWNER, ...twice(at), life: 255 });
     expect(s.pickups.get(255)).toEqual({ id: 255, crop: 15, ...at, units: 3, going: 2, stays: false });
@@ -293,8 +302,8 @@ describe('snapshot', () => {
   it('lo que lleva cada parcela se cuenta sobre lo que dura su etapa', () => {
     const w = buildWorld(SCENARIOS['cuatro-jugadores']);
     const all = CROPS.flatMap(({ grow, ripe, restless }, crop) => [
-      { stage: Stage.Growing, crop, t: grow / 2, patience: 1, compost: false, frozen: false },
-      { stage: Stage.Ripe, crop, t: ripe / 3, patience: 1, compost: false, frozen: false },
+      { stage: Stage.Growing, crop, t: grow / 2, patience: 1, compost: false, wild: false, frozen: false },
+      { stage: Stage.Ripe, crop, t: ripe / 3, patience: 1, compost: false, wild: false, frozen: false },
       { stage: Stage.Restless, crop, t: restless / 4, patience: 1.5 },
     ]);
     Object.assign(w, { plots: w.plots.map((plot, i) => all[i] ?? plot) });
@@ -307,7 +316,7 @@ describe('snapshot', () => {
 
   /** As many of each as in the largest one seen in a game, all with ids in a row. */
   const FULL = { enemies: 30, projectiles: 98, pickups: 20, hits: 8, events: 1 };
-  function sizeWith(count: Partial<typeof FULL & { players: number; plots: number }>): number {
+  function sizeWith(count: Partial<typeof FULL & { players: number; plots: number; watered: number }>): number {
     const w = buildWorld(SCENARIOS['cuatro-jugadores']);
     const many = <T extends object>(n = 0, one: T): (T & { id: number })[] =>
       Array.from({ length: n }, (_, i) => ({ ...one, id: i + 1 }));
@@ -320,7 +329,7 @@ describe('snapshot', () => {
         ...many(count.events, { type: Ev.Boom, ...at, a: 0, target: 0 }),
         ...many(count.hits, { type: Ev.Hit, ...at, a: 0, target: 0 }),
       ],
-      plots: [...w.plots, ...many(count.plots, w.plots[0])],
+      plots: [...w.plots, ...many(count.plots, w.plots[0]), ...many(count.watered, w.plots[3])],
     });
     const [p] = w.players.values();
     for (let i = 0; i < (count.players ?? 0); i++) w.players.set(10 + i, { ...p, id: 10 + i });
@@ -334,7 +343,8 @@ describe('snapshot', () => {
     ['events', 43],
     ['hits', 48],
     ['players', 144],
-    ['plots', 17],
+    ['plots', 8],
+    ['watered', 18],
   ] as const)('de %s, cada uno ocupa %i bits', (what, bits) => {
     // Eight of something take as many bytes as bits takes each one. If one grows, all the snapshots do.
     expect(sizeWith({ [what]: 8 }) - sizeWith({})).toBe(bits);
@@ -345,8 +355,8 @@ describe('snapshot', () => {
   });
 
   it('no lleva ni un byte de más', () => {
-    // Seven bits are left over without any shot.
-    expect([1, 2, 3, 4].map((projectiles) => sizeWith({ projectiles }) - sizeWith({}))).toEqual([6, 13, 20, 27]);
+    // Six bits are left over without any shot.
+    expect([1, 2, 3, 4].map((projectiles) => sizeWith({ projectiles }) - sizeWith({}))).toEqual([7, 14, 21, 27]);
   });
 
   it('uno que falla a medias no estropea el siguiente', () => {

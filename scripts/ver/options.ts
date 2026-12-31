@@ -196,9 +196,16 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   // The relic and the pumpkin: the tower goes up, and there is something new to say.
   taller: 'captura interactuar rafaga:16:120:todo interactuar rafaga:24:120:todo captura',
   'mejoras-taller': 'esperar:200 mejoras esperar:600 captura elegir:2 rafaga:8:90:jugador captura',
+  'mejoras-taller-2': 'esperar:200 mejoras esperar:600 captura elegir:2 rafaga:8:90:jugador captura',
   'fuego-lento':
     'apuntar:-120:42 usar:2 rafaga:4:100:tick rafaga:12:50:tick rafaga:12:400:tick captura rafaga:16:200:tick captura',
   'honda-roble': 'apuntar:0:28 disparar rafaga:12:40:jugador disparar rafaga:12:40:tick captura',
+  'mazorca-prieta': 'apuntar:100:40 usar:1 rafaga:16:33:jugador captura usar:1 rafaga:12:40:tick captura',
+  'calabaza-mecha': 'apuntar:-10:44 usar:3 rafaga:20:33:mira captura rafaga:24:33:mira',
+  'semilla-brava': 'captura rafaga:12:120:todo interactuar rafaga:12:60:jugador captura',
+  sazon:
+    'esperar:2600 apuntar:345:-12 elegir:2 interactuar rafaga:16:90:mira captura esperar:1800 elegir:3 interactuar rafaga:16:90:mira captura',
+  espinas: 'captura rafaga:12:100:todo captura',
   'taller-4': 'rafaga:6:150:todo mover:a:500 rafaga:12:60:todo captura',
   mirador: 'captura interactuar esperar:500 usar:3 interactuar rafaga:16:120:todo captura',
   'rumbo-4': 'captura mejoras esperar:600 captura elegir:1 rafaga:8:90:todo captura mejoras esperar:600 captura',

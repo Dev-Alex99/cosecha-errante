@@ -9,11 +9,13 @@ import {
   PLOTS,
   Stage,
   Upgrade,
+  WILD,
   World,
   computeStats,
   decodeSnapshot,
   encodeSnapshot,
   runState,
+  type CropKind,
   type GameEvent,
   type Player,
   type UpgradeId,
@@ -32,13 +34,15 @@ const dry = (w: World): void => void Object.assign(w.plots[0], { stage: Stage.Dr
 const hungry = (_: World, { mover }: Player): void => void Object.assign(mover, { x: MOUTH.x, y: MOUTH.y });
 
 describe('con las mejoras de la granja', () => {
-  const { GoodHand, Patience, BigRation } = Upgrade;
+  const { GoodHand, Patience, BigRation, Seasoning, WildSeed } = Upgrade;
+  const wild = (w: World): void => (restless(w), void (w.plots[0].wild = true));
   const restless = (w: World): void =>
     void Object.assign(w.plots[0], {
       stage: Stage.Restless,
       crop: Crop.Chili,
       patience: 1,
       compost: false,
+      wild: false,
       frozen: false,
     });
   /** Whoever plays has that one, or it is the other player who does. */
@@ -103,6 +107,40 @@ describe('con las mejoras de la granja', () => {
       return new Set(far.drawn.filter(({ plots }) => plots[0].stage === Stage.Growing).map((f) => f.plots[0].patient));
     };
     expect([baskets(true), baskets(false)]).toEqual([new Set([true]), new Set([false])]);
+  });
+
+  it('lo que riega quien tiene semilla brava lleva su zarza desde que pulsa, y no la pierde ni la gana al contestar', () => {
+    const brambles = (mine: boolean): Set<boolean> => {
+      const far = having(WildSeed, dry, mine);
+      press(far, Btn.Interact);
+      far.pass(ROUND);
+      return new Set(far.drawn.filter(({ plots }) => plots[0].stage === Stage.Growing).map((f) => f.plots[0].wild));
+    };
+    expect([brambles(true), brambles(false)]).toEqual([new Set([true]), new Set([false])]);
+  });
+
+  it('lo que da quien sazona lleva su especia desde que pulsa si le hace algo más que alimentarla, y si no, no', () => {
+    const seasoned = (crop: CropKind, mine = true): Act[] => {
+      const far = having(Seasoning, hungry, mine);
+      far.hands.crop = crop;
+      press(far, Btn.Interact);
+      far.pass(ROUND);
+      expect(far.undone).toEqual([]);
+      return far.shown;
+    };
+    const spice = eventCard(Ev.Spice, Crop.Chili);
+    expect(seasoned(Crop.Chili)).toEqual([eventCard(Ev.Feed, Crop.Chili), spice]);
+    expect(seasoned(Crop.Corn)).toEqual([eventCard(Ev.Feed, Crop.Corn)]);
+    expect(seasoned(Crop.Chili, false)).toEqual([eventCard(Ev.Feed, Crop.Chili)]);
+  });
+
+  it('lo bravo da más a quien lo arranque, la regara quien la regara, y se ve al pulsar', () => {
+    const far = having(Patience, wild);
+    press(far, Btn.Interact);
+    expect(far.shown).toEqual([eventCard(Ev.Harvest, Crop.Chili), eventCard(Ev.Bounty, Crop.Chili)]);
+    far.pass(ROUND);
+    expect(far.undone).toEqual([]);
+    expect(far.world.stock[Crop.Chili]).toBe(1 + CROPS[Crop.Chili].yield * 2 + WILD.more);
   });
 
   it('lo que cosecha quien tiene paciencia no deja una cesta en la tierra', () => {

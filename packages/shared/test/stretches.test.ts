@@ -22,6 +22,7 @@ import {
   World,
   decodeSnapshot,
   nightBudget,
+  runState,
   sec,
   type RunState,
   type Snapshot,
@@ -82,6 +83,18 @@ describe('a journey of three stretches', () => {
       expect(new Set(biomes).size).toBe(STRETCHES);
     }
     expect(new Set(journeys.map(String)).size).toBe(2);
+  });
+
+  it('tells in each stretch what comes after its pass, so that it has arrived by then, and in the last one, nothing', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const host = sail(1, seed);
+      for (let stretch = 0; stretch < LAST; stretch++) {
+        const { ahead } = runState(host.world, 0);
+        pass(host);
+        expect(host.world.biome).toBe(ahead);
+      }
+      expect(runState(host.world, 0).ahead).toBeNull();
+    }
   });
 
   it('starts each one by day, at the beginning of the way, with its own days', () => {

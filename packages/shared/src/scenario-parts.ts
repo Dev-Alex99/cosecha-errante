@@ -79,7 +79,6 @@ export function atThePass(w: World, day = 3): void {
 /** The last part of the journey: what is won there is the game. */
 export function lastStretch(w: World): void {
   w.stretch = STRETCHES - 1;
-  w.since = w.day - 2;
 }
 /** The last night, some seconds after the Queen has come up there. */
 export function queenOn(w: World, x: number, y: number): Enemy {

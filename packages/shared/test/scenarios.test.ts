@@ -174,10 +174,12 @@ describe('escenarios', () => {
     'en %s se abre el paso con enemigos, y la bestia sigue por otro sitio',
     (name) => {
       const w = buildWorld(SCENARIOS[name]);
+      expect(w.plots.filter(({ stage }) => stage !== Stage.Empty).length).toBeGreaterThan(3);
       for (let i = 0; i <= TICK_RATE; i++) w.step();
       expect(w).toMatchObject({
         phase: Phase.Playing,
         stretch: 1,
+        day: 4,
         leg: Leg.Road,
         beastHp: expect.closeTo((BEAST.hp / 2) * (1 + BEAST.rests)) as number,
       });

@@ -60,7 +60,7 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 - Si usa `attackHeart`, `bite` o `shootFrom`, declara también `...COMMON`. Un golpe propio lleva nombres propios, no `warn`.
 - Su ficha pide un clip y un sonido para cada estado. El sonido suena una vez, cuando el estado empieza a verse. Aparte de los estados están `birth` (aparece), `struck` (qué se ve y se oye de cada golpe que recibe), `burning` (encima de lo que haga, mientras arde) y `death`. `rings` dibuja en el suelo hasta dónde llega el golpe, y `alarms`, un aviso mientras va al corazón porque nadie la atiende.
 - **Planta despierta:** declara `...LOOSE` y empieza `think` con `if (goLoose(w, e)) return;`.
-- **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** entra en `BOSSES`, y `bossesOf` (`systems/spawns.ts`) dice cuáles vienen la última noche, que no acaba mientras viva uno; al morir no suelta nada. Su `hp` es por cada punto de los enemigos cuyo sitio ocupa (`takes`), y `struck`, lo que hace al recibir un golpe. Su ficha lleva en `words` lo que se dice de él; en `feet`, cuánto por debajo de su sitio pisa; en `treads`, lo que pasa cada vez que cae su peso, en `beneath`, los estados en los que está bajo el caparazón, y en `returns`, lo que se ve donde va a volver a salir. Si es más alto que su círculo, `tall` dice hasta dónde le da un disparo. **Nido:** `armour` es lo que resta a cada golpe, y `crack`, lo que hace al romperse; lo que suelta lo decide `hatch` (`systems/spawns.ts`).
+- **Parásito:** `nights` dice con qué peso viene cada noche. **Jefe:** entra en `BOSSES`, y viene en la última noche del bioma que lo nombra en `boss` (`content/biomes/`), que no acaba mientras viva uno; al morir no suelta nada. Su `hp` es por cada punto de los enemigos cuyo sitio ocupa (`takes`), y `struck`, lo que hace al recibir un golpe. Su ficha lleva en `words` lo que se dice de él; en `feet`, cuánto por debajo de su sitio pisa; en `treads`, lo que pasa cada vez que cae su peso, en `beneath`, los estados en los que está bajo el caparazón, y en `returns`, lo que se ve donde va a volver a salir. Si es más alto que su círculo, `tall` dice hasta dónde le da un disparo. **Nido:** `armour` es lo que resta a cada golpe, y `crack`, lo que hace al romperse; lo que suelta lo decide `hatch` (`systems/spawns.ts`).
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
@@ -76,7 +76,7 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 **Lo que ningún suceso cuenta** pero se deduce de comparar dos snapshots (nace un enemigo, el botín está a punto de caducar, un disparo se acaba sin dar a nadie o atraviesa a alguien, alguien entra o se va) está en `changes.ts`. Mira ahí antes de añadir un suceso, que ocupa sitio en cada snapshot.
 
-**Dónde está el viaje** (`Leg`: camino, paso, última noche) va en cada snapshot. Lo que se ve y se oye allí está en `entities/pass.ts`, y sus números, en `LAST_NIGHT`.
+**Dónde está el viaje** (`Leg`: camino, paso, última noche) va en cada snapshot, y en qué etapa, en `RunState`: `stretch`, `since` (el día en que empezó) y `ahead`, el bioma que viene, para tenerlo pintado antes de llegar. `day` cuenta desde el principio del viaje; el de la etapa lo da `dayOfStretch` (`systems/stretches.ts`). Lo que se ve y se oye allí está en `entities/pass.ts`, y sus números, en `LAST_NIGHT`.
 
 **Un disparo que puede dar a más de uno** lleva en `hits` a cuántos. En `content/`, `keeps` es la parte de su golpe que queda para el siguiente; en su ficha, `through` es cómo se ve salir.
 
@@ -94,11 +94,12 @@ El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo,
   - **Ficha,** en `entities/upgrades/`: el dibujo y una línea que dice qué cambia. Lo que se ve cuando actúa una de granja es un suceso propio junto al de siempre (`eventsOf`, en `systems/plots.ts`) o, si dura, un dato de la parcela.
   - **Bots:** en `packages/shared/test/larder.ts`, di de qué cultivo es un arma (`IMPROVES`) y cuándo conviene una de granja (`choose`).
   - **Míralo:** `pnpm ver savia --pasos "apuntar:-20:80 disparar:600 esperar:1500 mejoras esperar:500 captura"` enseña las cartas, `pnpm ver mejoras-noche`, las cartas en plena pelea, y `pnpm ver mejoras-granja`, las de granja en marcha.
-- **Mejora del caparazón** (`Boon`), de todo el equipo: su id en `ids.ts`, su archivo en `content/boons/` y el registro. `adds` dice qué suma, y `computeShell` (`shell.ts`) es el único sitio que lo calcula, también cuánto cabe en el almacén: pide `w.shell()`, nunca `BARN`. Su ficha, en `entities/boons/`; lo que se queda construido, en `entities/works.ts`. Al bot se le enseña en `chooseBoon` (`larder.ts`), con una estrategia `siempre…` que la elija siempre. Míralo con `pnpm ver caparazon`, y la votación, con `eleccion` y `eleccion-4`.
-- **Bioma:** su id en `ids.ts`, su archivo en `content/biomes/` con la regla que cambia y cómo se le dice al jugador, y el registro. El ritmo de las plantas sale de `paceOf` (`systems/plots.ts`): lo que las acelere o las frene se multiplica ahí. Hoy las partidas solo van por el bosque (`ROUTE`, en `config.ts`); en una prueba lo cambia `World.setRoute`, antes de `start`.
+- **Mejora del caparazón** (`Boon`), de todo el equipo: su id en `ids.ts`, su archivo en `content/boons/` y el registro. `levels` dice qué suma cada vez que se elige, y entre todas tiene que haber al menos tres para elegir en los ocho amaneceres (`boon-offers.test.ts`). `computeShell` (`shell.ts`) es el único sitio que lo calcula, también cuánto cabe en el almacén: pide `w.shell()`, nunca `BARN`. Su ficha, en `entities/boons/`; lo que se queda construido, en `entities/works.ts`, con un dibujo por nivel. Al bot se le enseña en `chooseBoon` (`larder.ts`), con una estrategia `siempre…` que la elija siempre. Míralo con `pnpm ver caparazon`, y la votación, con `eleccion` y `eleccion-4`.
+- **Bioma:** su id en `ids.ts`, su archivo en `content/biomes/` con la regla que cambia y cómo se le dice al jugador, y el registro. El ritmo de las plantas sale de `paceOf` (`systems/plots.ts`): lo que las acelere o las frene se multiplica ahí. Cada etapa va por uno: primero el bosque y después los demás, en el orden de la semilla (`biomeOn`); `World.setRoute`, antes de `start`, deja la partida entera en uno.
   - **Paisaje:** en el cliente, tres archivos con su nombre: lo que pinta el código (`art/biomes/`), sus dibujos (`art/drawings/`, con su parte en `BIOME_PACKS`) y su ficha (`entities/biomes/`). Cómo se le llama en las órdenes y en la dirección, en `tour.ts`. El motor no nombra a ninguno. [Cómo se hace](docs/ARTE.md#biomas).
   - **Míralo y mídelo:** `pnpm ver granja --bioma hielo`; el paso a otro, con `--pasos "bioma:volcan rafaga:12:1500:todo"`; y `pnpm luz hielo`. Jugando en solitario con `pnpm dev`, `?bioma=bosque,hielo&cada=40`.
 - **Orden de un jugador** (votar, elegir): su forma en `GameCommand` y cómo se lee en `GAME_COMMANDS` (`protocol.ts`), su caso en `GameHost.command` y un método de `World` que comprueba si ahora se puede. Ese método se graba: `CALLS` y `RecordedWorld` en `recording.ts`. Ni `rooms.ts` ni el modo solo se tocan.
+- **Lo que se descarga para una etapa** se suelta al dejarla atrás (`Countries.tidy`): los dibujos, el terreno y el ambiente. `pnpm medir biomas` dice si queda algo.
 - **Dato que cambia pocas veces** (votos, bioma): un campo en `RunState` (`run.ts`). `GameHost` lo envía a cada jugador al entrar, al volver y cuando cambia; no hay que avisarle.
 
 La mejora `Trial` es solo de las pruebas: ninguna partida la ofrece.
@@ -205,7 +206,7 @@ La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con
 
 **Un cambio que se ve no está terminado hasta que has abierto sus capturas y las has mirado.** Que el comando diga `ok` solo significa que no hubo errores. Para una animación o un efecto, mira una `rafaga`, no una foto suelta.
 
-`llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la partida.
+`etapa` y `etapa-4` enseñan cómo se cruza un paso a la etapa siguiente; `llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la partida.
 
 Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` (las del paso y la última noche, a `scenarios-pass.ts`) con su prueba.
 
@@ -215,8 +216,8 @@ Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios
 pnpm equilibrio                        # todas las estrategias con 1, 2, 3 y 4 jugadores, 15 partidas de cada una; unos 20 s
 pnpm equilibrio --contra origin/main   # lo mismo con las reglas de ese commit, y qué cifras cambian; unos 40 s
 pnpm equilibrio --estrategias adaptativa,madura --partidas 200   # menos equipos y más partidas: margen más estrecho
-pnpm equilibrio --variante "NIGHT.perDay=9|11|13; corn.food=5|6" --dificultad alta --estrategias adaptativa,maiz   # seis juegos de números
-pnpm equilibrio --bioma volcan         # la partida entera en un bioma; con sorteo, uno distinto cada día
+pnpm equilibrio --variante "NIGHT.perDay=15|19|23; corn.food=5|6" --dificultad alta --estrategias adaptativa,maiz   # seis juegos de números
+pnpm equilibrio --bioma volcan         # las tres etapas en un bioma; con sorteo, como en las partidas
 ```
 
 - **Para buscar un número,** `--variante` lo prueba sin tocar tus archivos: `5|6` son dos variantes, y `--variantes` lee un conjunto por línea de un archivo. Sale una línea por conjunto. El mejor de muchos también tuvo suerte: confírmalo con `--semilla 1`.
@@ -233,7 +234,7 @@ pnpm equilibrio --bioma volcan         # la partida entera en un bioma; con sort
 ```sh
 pnpm medir            # CPU, GPU, dibujo, basura, fugas, descarga y red, cada uno con su presupuesto; unos 4 s
 pnpm medir noche-48   # solo lo que cuesta dibujar ese escenario, y qué función y qué archivo dejan la basura
-pnpm medir biomas     # lo que cuesta dibujar cada bioma; al pasar a otro, lo que para el juego su llegada y el cuadro más largo
+pnpm medir biomas     # lo que cuesta dibujar cada bioma; al pasar a otro, lo que para el juego su llegada, el cuadro más largo y lo que queda del anterior en memoria
 pnpm medir red        # compara reglas para la cola de órdenes con la del juego
 ```
 

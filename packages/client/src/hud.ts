@@ -11,6 +11,7 @@ import {
   STRETCHES,
   TICK_RATE,
   UPGRADES,
+  isStop,
   untilNightfall,
   type RosterEntry,
   type RunState,
@@ -95,6 +96,12 @@ export function* growLimbs() {
   return { life, food, trip, stretches, mine, beads, content, fast };
 }
 type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> ? All : never;
+
+/**
+ * Whether there is time for the map: whoever comes in, or back, in the middle of a fight has a boss to see. In the pause
+ * it is always there.
+ */
+const isQuiet = (s: Pick<Snapshot, 'night' | 'leg'>): boolean => isStop(s) || (s.leg === Leg.Road && !s.night);
 
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
@@ -281,6 +288,7 @@ export class Hud {
     this.text('#alarm', alarm);
     if (this.untold && this.advise(this.untold, 8)) this.untold = '';
     this.map?.see(s, journey);
+    if (!isQuiet(s)) this.ahead = false;
     if (alarm || s.phase !== Phase.Playing) this.map?.hide();
     else if (this.ahead && !$('#banner').classList.contains('show')) {
       this.ahead = false;

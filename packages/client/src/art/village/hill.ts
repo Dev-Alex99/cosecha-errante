@@ -221,6 +221,18 @@ function boulder(): Sketch {
   return foot;
 }
 
+/** The same land once somebody looks after it, around the houses first, to go over the other. Its edge is ragged. */
+export function greens(): Sketch {
+  const sketch = new Sketch(SIZE.width, SIZE.height);
+  sketch.pixels.forEach((_, i) => {
+    const x = (i % sketch.width) - FEET.x,
+      y = Math.floor(i / sketch.width) - FEET.y,
+      within = Math.hypot(x / BACK.rx, y / BACK.ry);
+    if (within < 0.93 + (noise(x + 640, y + 284, 14) - 0.5) * 0.16) sketch.pixels[i] = ground(x, y, within, true);
+  });
+  return sketch;
+}
+
 /** All of it: the feet stick out under its shell, and the head, on the side where it was going. */
 export function hill(): { body: Sketch; size: typeof SIZE; feet: typeof FEET } {
   const body = new Sketch(SIZE.width, SIZE.height),

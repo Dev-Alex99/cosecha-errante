@@ -5,6 +5,7 @@ import type { PlayerInput } from './movement.ts';
 import type { GameCommand } from './protocol.ts';
 import { runState, type RunState } from './run.ts';
 import { encodeSnapshot, withAck } from './encode.ts';
+import { canAskFor } from './seeds.ts';
 import { World } from './world.ts';
 
 /** Longest queue, and most idle ticks a player can make up for later: a cut of 0.4 s. */
@@ -125,7 +126,7 @@ export class GameHost {
         if (id === this.leader) this.world.setDifficulty(command.difficulty);
         break;
       case 'seeds':
-        if (id === this.leader) this.world.setSeeds(command.seeds);
+        if (id === this.leader && canAskFor(command.seeds)) this.world.setSeeds(command.seeds);
         break;
       case 'upgrade':
         this.world.takeUpgrade(id, command.upgrade);

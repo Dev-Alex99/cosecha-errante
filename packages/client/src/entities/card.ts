@@ -260,6 +260,8 @@ export interface ShotCard {
   ends?: { clip: Clip; ticks: number };
   /** It lies on the ground, whoever walks over it covers it and the night does not touch it. */
   flat?: true;
+  /** How much of its body is seen, from 0 to 1, if the ground is seen through it. What shines of it is seen whole. */
+  sheer?: number;
   /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */
   arc?: { ticks: number; height: number };
   light: Light | null;

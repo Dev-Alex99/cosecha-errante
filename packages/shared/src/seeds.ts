@@ -15,6 +15,12 @@ export const isSeeds = (raw: unknown): raw is Seeds =>
   new Set(raw).size === raw.length &&
   raw.every((crop) => Number.isInteger(crop) && isCrop(crop));
 
+/**
+ * Whether a team can ask for them. `World.setSeeds` takes any that exist, for the scenarios and the bots: this is for what
+ * comes from outside, an order or a file. The others are for whoever has rebuilt the seedhouse, which nobody can do yet.
+ */
+export const canAskFor = (seeds: Seeds): boolean => seeds.every((crop) => USUAL_SEEDS.includes(crop));
+
 /** Each of the usual ones keeps its key, and another one takes that of whichever stays at home. */
 export function inOrder(seeds: Seeds): Seeds {
   const others = seeds.filter((crop) => !USUAL_SEEDS.includes(crop)).toSorted((a, b) => a - b);

@@ -237,7 +237,8 @@ export function recordGame(
     host.world.village = BEFORE;
     host.command(0, { t: 'restart' });
   }
-  if (seeds) host.command(0, { t: 'seeds', seeds });
+  // Nobody can ask for the onion yet.
+  if (seeds) host.world.setSeeds(seeds);
   const w = host.world,
     first = w.tick;
   const step = w.step.bind(w);

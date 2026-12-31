@@ -140,6 +140,8 @@ function plot(raw: unknown): Plot {
     t: number(raw.t, 0, DAY_TICKS),
     patience: number(raw.patience, 1, 10),
     compost: sure(raw.compost),
+    // When the White Hunger falls, all her ice melts.
+    frozen: false,
   };
 }
 

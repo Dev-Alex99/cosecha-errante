@@ -402,6 +402,8 @@ const LEFT_OUT: Record<string, string> = {
   projectiles: 'nobody shoots there',
   pickups: 'what is on the ground is lost',
   events: 'what happened in the last step',
+  iced: 'the ice melts when the White Hunger falls',
+  dimmed: 'the lanterns are lit again when she falls',
 };
 
 it('has all that there is in the world, or says why not', () => {

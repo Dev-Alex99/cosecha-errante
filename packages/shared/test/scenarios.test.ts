@@ -377,6 +377,13 @@ describe('escenarios', () => {
       expect(w.plots.some((plot) => plot.stage === stage && plot.t > sec(2))).toBe(true);
   });
 
+  it('en pueblo-lejos la bestia está tumbada junto al pueblo, y quien juega sigue en el caparazón', () => {
+    const w = buildWorld(SCENARIOS['pueblo-lejos']);
+    expect([w.leg, w.village.relics.length]).toEqual([Leg.Village, 1]);
+    const { x, y } = w.players.get(0)!.mover;
+    expect(Math.hypot(x, y)).toBeLessThan(100);
+  });
+
   it.each(['pueblo', 'pueblo-4'] as const)(
     'en %s está todo por entregar, y con el almacén basta para una obra',
     (name) => {

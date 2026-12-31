@@ -33,6 +33,13 @@ export const VILLAGE_SCENARIOS = {
     },
   },
 
+  /** In ruins too, with the player still on the shell: from there the village is not seen. */
+  'pueblo-lejos': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => atTheVillage(w),
+  },
+
   /** The same with a full team: at the granary, on the way there, among the ruins and still on the shell. */
   'pueblo-4': {
     seed: 7,

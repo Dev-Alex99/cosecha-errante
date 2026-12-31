@@ -46,6 +46,7 @@ const ENOUGH: readonly ScenarioName[] = [
   'mejoras-granja',
   'cuatro-jugadores',
   'pueblo',
+  'pueblo-lejos',
   'granero',
 ];
 const ALL = Object.keys(SCENARIOS) as ScenarioName[];

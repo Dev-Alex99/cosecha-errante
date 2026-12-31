@@ -196,7 +196,7 @@ Un coloso de escoria con un horno dentro. En qué fase está se sabe de lejos po
 
 - **La segunda fase y la tercera tienen los mismos cuerpos.** Las grietas, el horno y el corazón van en la capa que brilla, y el humo, en otra detrás (`legs`): por eso caben tantos fotogramas en dos partes de menos de 100 kB, `ember` (la costra, la lava y el final) y `molten` (lo demás).
 - **El fuego está donde importa.** Tienen grietas anchas y encendidas el puño con el que golpea, la boca y el pecho, más cuanto más cerca del horno; en lo demás, la junta entre dos piedras es oscura. Con la misma red por todo el cuerpo, de noche no se distinguían los brazos de la espalda. Con el corazón al aire, el amarillo más claro es solo suyo.
-- **Nunca está quieto, y no cuesta fotogramas.** Un clip suyo aguanta la misma postura un segundo o más; respirar, latir, temblar, encogerse antes del golpe y rebotar después lo pone el código (`vigour`, en `ember-later.ts`, y `render/boss.ts`), con las gotas, las chispas y el humo. Quien pide menos movimiento no lo ve temblar.
+- **Nunca está quieto, y no cuesta fotogramas.** Un clip suyo aguanta la misma postura un segundo o más; respirar, latir, temblar, encogerse antes del golpe y rebotar después lo pone el código (`vigour`, en su ficha, y `render/boss.ts`), con las gotas, las chispas y el humo. Quien pide menos movimiento no lo ve temblar.
 - **La piedra no se mueve bajo sus grietas:** cada roca lleva las suyas (`art/rock.ts`), y andan y giran con ella.
 
 Un jefe avisa de 800 a 1200 ms, y con un gesto distinto para cada golpe.

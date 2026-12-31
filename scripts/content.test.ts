@@ -61,6 +61,7 @@ function change(dir: string, changes: Change[]): void {
 const CHILI = 'packages/shared/src/content/enemies/awakened-chili.ts';
 const CARDS = 'client/src/entities/index.ts';
 const GIFTS = 'client/src/entities/gifts.ts';
+const COMING = 'client/src/coming.ts';
 const STAND_IN = 'client/src/entities/stand-in.ts';
 const MINDS = 'shared/src/content/minds/index.ts';
 const ENTITIES = 'packages/shared/src/entities.ts';

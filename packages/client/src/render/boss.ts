@@ -10,7 +10,7 @@ import type { FrameData } from './moment.ts';
 const BAR = 72;
 /** From its head to its health. */
 const OVER = 9;
-/** How much is seen of it while this player is behind, and how long it takes to change, in seconds. */
+/** How much is seen of it while somebody of the team is behind, and how long it takes to change, in seconds. */
 const THROUGH = { alpha: 0.5, seconds: 0.2 } as const;
 /** How long everybody looks at the one that has just fallen, in seconds: then the sun comes up. */
 export const LOOKS_AT_HER = 2.7;
@@ -42,14 +42,20 @@ export class Bosses {
       { feet = 0, treads } = ENEMY_CARDS[kind];
     let kept = this.kept.get(s);
     if (!kept) this.kept.set(s, (kept = { treads: 0, alpha: 1, at: time }));
-    const tall = 'tall' in def ? def.tall! : 0;
-    this.fade(s, kept, Math.abs(f.x - x) < def.radius + 14 && f.y < y && y - f.y < feet + tall);
+    const tall = ('tall' in def && def.tall) || 0;
+    let covers = false;
+    for (const p of f.b.players) {
+      const me = p.id === f.me,
+        ahead = y - (me ? f.y : p.y);
+      covers ||= !p.absent && Math.abs((me ? f.x : p.x) - x) < def.radius + 14 && ahead > 0 && ahead < feet + tall;
+    }
+    this.fade(s, kept, covers);
     this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !def.states[state].untouchable);
     if (treads) this.tread(s, kept, treads, state);
     kept.at = time;
   }
 
-  /** Nobody loses sight of themselves, even behind the biggest one. */
+  /** Nobody loses sight of anybody of the team, even behind the biggest one. */
   private fade(s: Actor, kept: Kept, covers: boolean): void {
     const { alpha, seconds } = THROUGH;
     const by = Math.min(1, (this.scene.time - kept.at) / seconds) * (1 - alpha);

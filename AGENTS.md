@@ -172,6 +172,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Lo que se mueve y suena en la interfaz | `entities/screen.ts` |
 | El menú: dónde va cada cosa y qué crece alrededor | `menu.ts` y `growth/menu.ts`. Lo que se lee es texto de la página; un botón nuevo dentro de `#play` tiene su tallo sin hacer nada más |
 | La sala | `room.ts`, `growth/seats.ts` y `growth/room.css`, que llegan con la parte `room`. Lo que dice, y los resultados, `lobby.ts`. Si no llega en un segundo es una ventana y así se queda: lo nuevo tiene que poder leerse también ahí |
+| Del menú a la partida sin corte | `render/arrival.ts`, lo que se ve al abrir la página o al estar de golpe en otra tierra; `render/descent.ts`, la cámara que baja al zarpar: mientras `view.travels`, no se le dice nada a quien juega. `pnpm ver` empieza a mirar cuando ya han acabado |
 | Raíces, hojas, flores y letras de la interfaz | `growth/`; qué pieza usar y cómo, en [docs/ARTE.md](docs/ARTE.md#la-interfaz) |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
 

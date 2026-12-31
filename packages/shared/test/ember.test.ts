@@ -4,9 +4,11 @@ import {
   Biome,
   CROPS,
   Crop,
+  Difficulty,
   EMBER,
   ENEMIES,
   EnemyKind,
+  LAST_NIGHT,
   LAVA,
   Leg,
   NIGHT_TICKS,
@@ -14,6 +16,7 @@ import {
   PLOTS,
   Phase,
   SHOTS,
+  STRETCHES,
   Shot,
   Stage,
   isGrown,
@@ -21,6 +24,7 @@ import {
   type Enemy,
   type World,
 } from '../src/index.ts';
+import { callLava } from '../src/content/enemies/ember-lava.ts';
 import { hypot } from '../src/hypot.ts';
 import { live, waiting } from './queen-scene.ts';
 
@@ -74,6 +78,24 @@ describe('el Rescoldo guarda el paso del volcán', () => {
     });
     expect(lives).toEqual(lives.toSorted((a, b) => a - b));
     expect(lives[3] / lives[0]).toBeGreaterThan(2);
+  });
+
+  it('en la tercera etapa tiene algo más de vida que en la segunda, y se aviva antes', () => {
+    for (const difficulty of [Difficulty.Normal, Difficulty.Hard])
+      for (const players of [1, 2, 3, 4]) {
+        const [second, third] = [1, 2].map((stretch) => {
+          const w = waiting(players, difficulty);
+          Object.assign(w, { biome: Biome.Volcano, stretch });
+          live(w);
+          const { maxHp } = emberOf(w);
+          w.clock = NIGHT_TICKS - 1;
+          for (let i = 0; i < 10; i++) live(w);
+          return { maxHp, overtime: w.overtime };
+        });
+        expect(third.maxHp / second.maxHp).toBeCloseTo(LAST_NIGHT.later[difficulty][players - 1]);
+        expect(second.overtime).toBe(10);
+        expect(third.overtime).toBeCloseTo(10 * LAST_NIGHT.angrier[difficulty][players - 1]);
+      }
   });
 
   it('de un solo golpe nunca pierde más que una parte de su vida, ni ardiendo', () => {
@@ -146,6 +168,31 @@ describe('la coraza', () => {
     expect(lost[0]).toBeCloseTo(20);
     expect(lost[1]).toBeCloseTo(20);
     expect(lost[2]).toBeGreaterThan(30);
+  });
+
+  it('sin la costra, las plantas gastan cada parte de su vida, pero solo un disparo la arranca', () => {
+    const stomp = (w: World, ember: Enemy): void => {
+      for (let i = 0; i < 200; i++) w.trample(ember, 40, 1, 0, 0);
+    };
+    const crust = facing('walk');
+    crust.w.trample(crust.ember, 1e6, 1, 0, 0);
+    expect(crust.ember.brood).toBe(1);
+    for (const [lost, state, next] of [
+      [3, 'flow', 0.66],
+      [6, 'burn', 0.27],
+      [8, 'burn', 0],
+    ] as const) {
+      const { w, ember } = facing(state, lost);
+      stomp(w, ember);
+      expect(ember.brood).toBe(lost);
+      expect(ember.hp - next * ember.maxHp).toBeCloseTo(1);
+      // Neither does it get life back from more of them.
+      const left = (ember.hp -= 0.5);
+      w.trample(ember, 40, 1, 0, 0);
+      expect(ember.hp).toBeCloseTo(left);
+      w.hurtEnemy(ember, 5, 1, 0, 0, 0);
+      expect(ember.hp).toBeCloseTo(next * ember.maxHp);
+    }
   });
 
   // Of what each blow of 30 takes: nothing, a part once it has struck, nearly all of it on bare rock, and all of it.
@@ -249,6 +296,21 @@ describe('la lava', () => {
     }
   });
 
+  it('si cae, se van con él la lava y el suelo que ya se hinchaba, y se quedan los disparos del equipo', () => {
+    for (const stretch of [1, STRETCHES - 1]) {
+      const { w } = called((w) => plant(w, 1, Stage.Ripe));
+      w.stretch = stretch;
+      callLava(w, { x: 200, y: 60 });
+      w.launch({ ...pools(w, Shot.Swell)[0], kind: Shot.Lava, life: LAVA.lasts });
+      w.shoot({ kind: Shot.Pebble, angle: 0, speed: 1, life: sec(9), damage: 1 }, 0, -200, 0);
+      emberOf(w).hp = 0;
+      w.clock = NIGHT_TICKS;
+      w.step();
+      expect([w.leg === Leg.LastNight && w.phase === Phase.Playing, w.plots[1].stage]).toEqual([false, Stage.Ripe]);
+      expect(w.projectiles.map(({ kind }) => kind)).toEqual([Shot.Pebble]);
+    }
+  });
+
   it('en la última fase también busca a quien se queda lejos', () => {
     const { w, ember } = facing('burn', 6, 2);
     stand(w, 60, -60, 0);
@@ -274,7 +336,7 @@ describe('el corazón al aire', () => {
         const before = (me.hp = PLAYER.hp);
         w.step();
         if (ember.state !== state && me.hp < before - EMBER.sears) hit.push(state);
-        Object.assign(me, { hp: PLAYER.hp, iframes: 0 });
+        Object.assign(me, { hp: PLAYER.hp, invuln: 0 });
         w.beastHp = 100;
       }
       return hit;

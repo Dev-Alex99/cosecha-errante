@@ -14,6 +14,7 @@ import {
   isBiome,
   type BiomeId,
 } from '../../packages/shared/src/index.ts';
+import { biomeAhead } from '../../packages/shared/src/systems/stretches.ts';
 import type { Scenario } from '../../packages/shared/src/scenarios.ts';
 import { channelsOf, loudest, loudness, toDb, truePeak, wav } from '../sonidos/measure.ts';
 import { renderMix } from '../sonidos/page.ts';
@@ -147,9 +148,12 @@ export class Session {
     if (biome != null) server.sail(biome);
     if (biome === null) await this.stayOut();
     else {
-      const { route } = server.world;
+      const { route } = server.world,
+        ahead = biomeAhead(server.world);
       // Where it goes at dawn as well: when that one arrives depends on the real clock, and two runs would not be the same.
       if (isBiome(route)) await this.bring(route);
+      // From a last night, down to the valley.
+      if (ahead !== null) await this.bring(ahead);
       await this.bring(server.world.biome);
     }
     await page.evaluate(() => window.__ver.reseed());

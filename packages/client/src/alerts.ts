@@ -153,12 +153,6 @@ export function bossOf({ enemies }: Pick<Snapshot, 'enemies'>): EnemyView | null
 /** The last night does not end with the clock but when its boss falls: how much of it is done. Eating takes it back. */
 export const beaten = (s: Pick<Snapshot, 'enemies' | 'clock'>): number => 1 - (bossOf(s)?.hp ?? 1 - s.clock);
 
-/** What is good to know of what a boss does now. `Hud.tip` says it once, as soon as there is nothing else to read. */
-export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>): string | null {
-  const boss = s.phase === Phase.Playing ? bossOf(s) : null;
-  return (boss && ENEMY_CARDS[boss.kind].words?.tips[boss.state]) ?? null;
-}
-
 /** What there is until the sun comes up or goes down, and what that means. `left`: in seconds. `last`: there is no other stretch. */
 export function clockText({ phase, leg, food, night, day, enemies }: Snapshot, left: number, last = false): string {
   if (phase === Phase.Won) return '¡Amaneció!';

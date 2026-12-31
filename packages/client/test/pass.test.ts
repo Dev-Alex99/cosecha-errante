@@ -21,7 +21,8 @@ import {
 } from '@ce/shared';
 import type { ClipArt } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
-import { bossTip, clockText } from '../src/alerts.ts';
+import { clockText } from '../src/alerts.ts';
+import { bossTip } from '../src/facing.ts';
 import { changesBetween as changesOf, type Change } from '../src/changes.ts';
 import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
 import { skyOf } from '../src/entities/pass.ts';

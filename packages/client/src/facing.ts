@@ -1,6 +1,18 @@
 import { Phase, sec, type Snapshot } from '@ce/shared';
 import { bossOf } from './alerts.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
+import type { Hud } from './hud.ts';
+
+// What the interface explains in front of a boss. It arrives with the code of all of them (parts/boss.ts).
+
+/** Seconds to read what a boss does: they are the longest texts, and nobody reads them in peace. */
+const BOSS_TIP = 4.5;
+
+/** What is good to know of what a boss does now. `Hud.tip` says it once, as soon as there is nothing else to read. */
+export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>): string | null {
+  const boss = s.phase === Phase.Playing ? bossOf(s) : null;
+  return (boss && ENEMY_CARDS[boss.kind].words?.tips[boss.state]) ?? null;
+}
 
 /** A cut in the network shorter than this is not somebody leaving. What is said of the boss at that moment also goes first. */
 const GONE = sec(1);
@@ -43,5 +55,18 @@ export class Fewer {
   /** The screen has room for it only at times. */
   said(): void {
     this.told |= this.gone;
+  }
+}
+
+/** Both, in every frame. */
+export class Facing {
+  private readonly fewer = new Fewer();
+
+  explain(hud: Pick<Hud, 'tip' | 'advise'>, s: Snapshot): void {
+    // Asked for as long as it does that: the news of its arrival are longer than what it takes to climb.
+    const tip = bossTip(s),
+      fewer = this.fewer.see(s);
+    if (tip) hud.tip(tip, BOSS_TIP);
+    if (fewer && hud.advise(fewer, 3)) this.fewer.said();
   }
 }

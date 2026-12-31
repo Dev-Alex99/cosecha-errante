@@ -1,4 +1,4 @@
-import { Stage, type Deed, type PlayerStats, type PlotView, type ShellStats } from '@ce/shared';
+import { Stage, TALL, type Deed, type PlayerStats, type PlotView, type ShellStats } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import type { Clip, Overlay } from '../render/clips.ts';
 import type { Fx } from '../render/fx.ts';
@@ -135,12 +135,11 @@ const GROWTH: Readonly<Record<(typeof Stage)[keyof typeof Stage], Growth | null>
   [Stage.Ripe]: 'ripe',
   [Stage.Restless]: 'restless',
 };
-const TALL_FROM = 0.45;
 
 /** Null when nothing grows there. */
 export function growthOf({ stage, progress }: PlotView): Growth | null {
   const growth = GROWTH[stage as keyof typeof GROWTH];
-  return growth === 'sprout' && progress > TALL_FROM ? 'tall' : growth;
+  return growth === 'sprout' && progress > TALL ? 'tall' : growth;
 }
 
 export interface Loot {

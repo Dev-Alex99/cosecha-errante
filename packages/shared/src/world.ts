@@ -52,7 +52,7 @@ import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { stepPickups } from './systems/pickups.ts';
 import { act, stepPlayers, vulnerable } from './systems/players.ts';
-import { emptyPlot, stepPlots } from './systems/plots.ts';
+import { emptyPlot, isGrown, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { gainSap, offerUpgrade } from './systems/sap.ts';
 import { isSunrise } from './systems/stretches.ts';
@@ -401,6 +401,16 @@ export class World {
     }
     // With it the night is over.
     else if (def.family === 'boss') this.clock = NIGHT_TICKS;
+  }
+
+  /** The lava gets to that plot: what has grown wakes up at once, and the rest burns. */
+  scald(plot: number): void {
+    scald(this, plot);
+  }
+
+  /** Whether lava would wake up what there is in that plot. */
+  isGrown(plot: number): boolean {
+    return isGrown(this.plots[plot]);
   }
 
   /** Somewhere over which they climb. */

@@ -29,6 +29,7 @@ import {
   surround,
   type Scenario,
 } from './scenario-parts.ts';
+import { EMBER_SCENARIOS } from './scenarios-ember.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { gainSap } from './systems/sap.ts';
 
@@ -75,6 +76,7 @@ export const SCENARIOS = {
   },
 
   ...PASS_SCENARIOS,
+  ...EMBER_SCENARIOS,
 
   /**
    * By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. With this

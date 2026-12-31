@@ -3,6 +3,7 @@ import type { PackName } from './drawing.ts';
 import type awakened from './packed/awakened.json' with { type: 'json' };
 import type boss from './packed/boss.json' with { type: 'json' };
 import type day from './packed/day.json' with { type: 'json' };
+import type ember from './packed/ember.json' with { type: 'json' };
 import type forest from './packed/forest.json' with { type: 'json' };
 import type ice from './packed/ice.json' with { type: 'json' };
 import type night from './packed/night.json' with { type: 'json' };
@@ -21,6 +22,7 @@ interface Packed {
   night: typeof night;
   pass: typeof pass;
   boss: typeof boss;
+  ember: typeof ember;
   forest: typeof forest;
   volcano: typeof volcano;
   ice: typeof ice;

@@ -39,6 +39,8 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   spawnEnemy: false,
   hurtEnemy: false,
   trample: false,
+  scald: false,
+  isGrown: false,
   targets: false,
   hurtPlayer: false,
   hurtBeast: false,

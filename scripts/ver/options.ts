@@ -106,6 +106,13 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'reina-furiosa': 'esperar:600 rafaga:12:150:todo',
   'reina-48': 'captura esperar:1500 captura esperar:1500 captura',
   'reina-cae': 'apuntar:120:-40 disparar:900 rafaga:24:240:todo captura',
+  rescoldo: 'rafaga:24:250:embercolossus rafaga:24:250:embercolossus',
+  'rescoldo-placa':
+    'apuntar:60:-10 usar:2 rafaga:12:150:embercolossus usar:3 rafaga:12:150:embercolossus rafaga:12:200:todo',
+  'rescoldo-lava': 'rafaga:24:200:todo rafaga:24:250:todo',
+  'rescoldo-corazon': 'rafaga:24:150:todo rafaga:12:150:embercolossus',
+  'rescoldo-4': 'rafaga:24:250:todo captura',
+  'rescoldo-cae': 'apuntar:80:-20 disparar:900 rafaga:16:150:todo',
   aviso: 'rafaga:24:300:parcela esperar:1200 rafaga:24:300:parcela',
   avisos: 'captura rafaga:18:450:todo',
   savia:

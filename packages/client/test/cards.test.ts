@@ -157,6 +157,14 @@ it('si las flores llegan con las cartas abiertas, salen en ese momento, y hasta 
   const { cards, taken, press } = table();
   cards.offer([hand([card(7), card(8)])]);
   press('KeyQ');
+  press('KeyQ');
+  // Closed, they wait for it to open.
+  cards.adorn((i) => new Bloom(i));
+  const drawnIn = (): number =>
+    box.children.flatMap(({ children }) => children.at(-2)!.children.flatMap(({ drawn }) => drawn)).length;
+  expect(drawnIn()).toBe(0);
+  for (const { children } of box.children) children.splice(-2, 1);
+  press('KeyQ');
   const before = box.children.map(({ children }) => children.length);
   cards.adorn((i) => new Bloom(i));
   expect(box.children.map(({ children }) => children.length)).toEqual(before.map((n) => n + 1));

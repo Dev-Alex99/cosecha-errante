@@ -30,9 +30,10 @@ export const BREATH = {
 /** The sparks that its nose throws while it hurries. */
 export const SPARKS: Light = { radius: 34, color: 0xffa050, night: 0.9, halo: 0, up: 0 };
 
-/** What the beast goes on doing. In `content` it has more than half its food, and in `trot` even more. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. At the pass it does not walk: it waits, and the last night it braces itself. */
+/** What the beast goes on doing. In `content` it has more than half its food, and in `trot` even more. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. At the pass it does not walk: it waits, and the last night it braces itself. Beside the village it lies down and dozes. */
 export type Mood =
   | 'rest'
+  | 'doze'
   | 'wait'
   | 'brace'
   | 'walk'
@@ -50,6 +51,7 @@ export type Reaction = 'halt' | 'eat' | 'eatChili' | 'eatPumpkin' | 'pain' | 'go
 /** What its head shows, and the sound each mood starts with. */
 export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
   rest: play('beast.rest'),
+  doze: play('beast.doze'),
   walk: stride('beast.walk'),
   content: stride('beast.content'),
   trot: stride('beast.trot'),
@@ -63,6 +65,8 @@ export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
 };
 export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   rest: 'silent',
+  // Lying down is what sounds.
+  doze: 'silent',
   // Its steps are what sounds.
   walk: 'silent',
   // Becoming it is what sounds: from a trot it also gets here, and that is no good news.
@@ -91,6 +95,12 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
 
 /** Each time that two of its feet touch the ground. Its legs and its head already show it. */
 export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
+
+/**
+ * How it lies down to rest: seconds that it takes, and those before it leaves in which it gets up again. Its feet go under
+ * its shell, and its head, to the ground.
+ */
+export const LIES = { seconds: 1.1, up: 2.6, feet: { x: 12, y: 20 }, head: 7, shade: 7, breath: 1.4 } as const;
 
 /** Around each foot that lands while it hurries. Its step already sounds. */
 export const DUST = play('event.stomp');

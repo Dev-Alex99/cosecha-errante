@@ -15,14 +15,14 @@ const channels = (color: number): number[] => [color >> 16, (color >> 8) & 255, 
 
 /** The sky after that many seconds of night, at 60 frames per second. */
 function after(seconds: number, shade = new Shade(SKY)): Shade {
-  for (let i = 0; i < Math.round(seconds * 60); i++) shade.begin(1 / 60, true);
+  for (let i = 0; i < Math.round(seconds * 60); i++) shade.begin(1 / 60, 1);
   return shade;
 }
 
 describe('la caída de la noche', () => {
   it('de día no cambia ningún color, haya las luces que haya', () => {
     const shade = new Shade(SKY);
-    shade.begin(1 / 60, false);
+    shade.begin(1 / 60, 0);
     shade.add(0, 0, 50, 0xff0000, 1);
     expect([shade.dark, shade.count, shade.floor]).toEqual([0, 0, WHITE]);
     expect(shade.tint(0, 0, 0x123456)).toBe(0x123456);
@@ -33,15 +33,24 @@ describe('la caída de la noche', () => {
     const shade = after(3);
     expect(shade.dark).toBeCloseTo(1, 6);
     expect(shade.floor).toBe(SKY.night);
-    for (let i = 0; i < 200; i++) shade.begin(1 / 60, false);
+    for (let i = 0; i < 200; i++) shade.begin(1 / 60, 0);
     expect([shade.dark, shade.floor]).toEqual([0, WHITE]);
+  });
+
+  it('puede quedarse a medias, como la tarde del pueblo, y volver de una noche hasta ahí', () => {
+    const shade = new Shade(SKY);
+    for (let i = 0; i < 300; i++) shade.begin(1 / 60, 0.4);
+    expect(shade.dark).toBe(0.4);
+    after(3, shade);
+    for (let i = 0; i < 300; i++) shade.begin(1 / 60, 0.4);
+    expect(shade.dark).toBe(0.4);
   });
 
   it('el suelo solo se oscurece, sin saltos de un cuadro a otro', () => {
     const shade = new Shade(SKY);
     let before = channels(shade.floor);
     for (let i = 0; i < 180; i++) {
-      shade.begin(1 / 60, true);
+      shade.begin(1 / 60, 1);
       const now = channels(shade.floor);
       const sum = (c: number[]): number => c[0] + c[1] + c[2];
       expect(sum(now)).toBeLessThanOrEqual(sum(before));
@@ -54,7 +63,7 @@ describe('la caída de la noche', () => {
 describe('otro cielo', () => {
   const OTHER: Sky = { dusk: 0x905050, night: 0x401030, body: 0xa080c0, seconds: 3 };
   const fall = (shade: Shade, frames: number, night: boolean, sky?: Sky): Shade => {
-    for (let i = 0; i < frames; i++) shade.begin(1 / 60, night, sky);
+    for (let i = 0; i < frames; i++) shade.begin(1 / 60, night ? 1 : 0, sky);
     return shade;
   };
 
@@ -100,7 +109,7 @@ describe('las luces', () => {
     const shade = after(3);
     for (let i = 0; i < 3; i++) shade.add(i, 0, 50, WHITE, 1);
     const kept = [...shade.lights];
-    shade.begin(1 / 60, true);
+    shade.begin(1 / 60, 1);
     expect(shade.count).toBe(0);
     for (let i = 0; i < 2; i++) shade.add(-i, 0, 20, 0xff0000, 1);
     expect(shade.count).toBe(2);

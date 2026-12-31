@@ -17,7 +17,7 @@ export interface Recipe extends Omit<Sound, 'pack' | 'takes'> {
   gain: number;
   /** How long it lasts, and how many different ones there are. */
   seconds: number;
-  takes: number;
+  takes: 1 | 2 | 3;
   write: (pen: Pen) => void;
 }
 

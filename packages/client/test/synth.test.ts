@@ -6,6 +6,8 @@ import { OF_SHELL } from '../src/sound/shell.ts';
 import { OF_THE_QUEEN } from '../src/sound/queen.ts';
 import type { Recipes } from '../src/sound/recipe.ts';
 import { OF_THE_RESCOLDO } from '../src/sound/rescoldo.ts';
+import { OF_THE_VILLAGE } from '../src/sound/village.ts';
+import { FALLS } from '../src/entities/raising.ts';
 import { OF_WAKING } from '../src/sound/waking.ts';
 import { MADE_OF_WOOD } from '../src/sound/wood.ts';
 import { DT, ENEMIES, EnemyKind } from '@ce/shared';
@@ -126,4 +128,16 @@ describe.each([
     for (const name of everywhere)
       expect(sounds[name]!.distance === null || sounds[name]!.distance!.half > 200).toBe(true);
   });
+});
+
+it('la lira de una obra terminada suena cuando cae su última pieza', () => {
+  const plucked: number[] = [],
+    nothing = (): void => {};
+  OF_THE_VILLAGE.built.write({
+    tone: nothing,
+    hiss: nothing,
+    knock: nothing,
+    pluck: (_, __, ___, at = 0) => plucked.push(at),
+  });
+  expect(Math.abs(Math.min(...plucked) - FALLS.finale)).toBeLessThan(0.1);
 });

@@ -46,11 +46,11 @@ export class Shade {
     this.sky = sky;
   }
 
-  /** Another sky comes in by day, or in the middle of a night that is as dark as its own. One that changes by itself, always. */
-  begin(dt: number, night: boolean, sky = this.sky): void {
+  /** `night`: how dark it is going to be, from 0 to 1. Another sky comes in by day, or in the middle of a night that is as dark as its own. One that changes by itself, always. */
+  begin(dt: number, night: number, sky = this.sky): void {
     if (this.dark === 0 || sky.night === this.sky.night) this.sky = sky;
     const step = dt / this.sky.seconds;
-    this.dark = clamp(this.dark + (night ? step : -step));
+    this.dark = this.dark < night ? Math.min(night, this.dark + step) : Math.max(night, this.dark - step);
     this.count = 0;
     this.least = blend(WHITE, this.sky.body, smooth(this.dark));
   }

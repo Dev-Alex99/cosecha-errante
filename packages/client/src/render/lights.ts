@@ -121,6 +121,8 @@ export function shadeBodies(shade: Shade, { crowd, low }: Pick<Layers, 'crowd' |
   shadeAll(shade, low);
 }
 function shadeAll(shade: Shade, { all }: Crowd): void {
-  for (const { sprite, depth } of all)
+  for (let i = 0; i < all.length; i++) {
+    const { sprite, depth } = all[i];
     if (sprite.visible && sprite.label !== GLOW) sprite.tint = shade.tint(sprite.x, depth, sprite.tint);
+  }
 }

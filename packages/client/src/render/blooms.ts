@@ -50,13 +50,16 @@ export class Blooms {
     for (let i = 0; i < clumps.length; i++) {
       const one = clumps[i];
       one.open = Math.max(0, Math.min(1, one.open + (one.far <= this.reach ? dt : -dt) / OPENS));
-      const [opening, open] = FLOWERS[i % FLOWERS.length];
-      if (one.open === 0) one.figure.hide();
-      else if (one.open === 1) {
+      if (one.open === 0) {
+        one.figure.hide();
+        continue;
+      }
+      const flower = FLOWERS[i % FLOWERS.length];
+      if (one.open === 1) {
         stance.id = i;
-        pose(assets, one.figure, open, one.x, one.y, stance);
+        pose(assets, one.figure, flower[1], one.x, one.y, stance);
       } else {
-        const art = assets.clip(opening.clip);
+        const art = assets.clip(flower[0].clip);
         one.figure.draw(art, frameAt(art.timeline, one.open * lengthOf(art.timeline)), one.x, one.y, stance);
       }
     }

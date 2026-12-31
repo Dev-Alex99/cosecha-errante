@@ -35,6 +35,8 @@ export class Figure {
   private readonly outline: Sprite[] = [];
   /** Those that stand among the bodies: none if it has another parent. */
   private readonly standing: Standing[] = [];
+  /** Whether any of it may be on the screen. */
+  private shown = false;
   private readonly layers: Pick<Layers, 'shadows' | 'crowd'>;
   private readonly parent: Container | null;
 
@@ -105,8 +107,9 @@ export class Figure {
     this.height = height;
   }
 
-  /** Its legs, which can be those of another clip. */
+  /** Its legs, which can be those of another clip. Whatever is drawn of it goes through here. */
   step(frame: Frame | null, x: number, y: number, { flip, lift }: Stance): void {
+    this.shown = true;
     const legs = this.spriteOf('legs', frame !== null);
     if (legs) this.place(legs, frame, x, y - lift, flip, 0xffffff);
   }
@@ -117,7 +120,10 @@ export class Figure {
     if (this.rest.legs) this.rest.legs.tint = tint;
   }
 
+  /** Most of those there are wait hidden, and are told again in every frame. */
   hide(): void {
+    if (!this.shown) return;
+    this.shown = false;
     const { ground, legs, team, mark, glow } = this.rest;
     this.body.visible = false;
     if (ground) ground.visible = false;
@@ -130,7 +136,8 @@ export class Figure {
 
   /** How far down it stands: it covers whoever is higher. */
   set depth(y: number) {
-    for (const one of this.standing) one.depth = y + one.over;
+    const { standing } = this;
+    for (let i = 0; i < standing.length; i++) standing[i].depth = y + standing[i].over;
   }
 
   set alpha(alpha: number) {

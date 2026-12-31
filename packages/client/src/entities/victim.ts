@@ -3,13 +3,20 @@ import { ENEMY_CARDS } from './index.ts';
 
 /** Whoever the blow it warns of is for: the enemies go for the nearest one who is standing. Null if it is not for a player. */
 export function victimOf(e: EnemyView, state: string, { players }: Snapshot): PlayerView | null {
+  const reach = ENEMY_CARDS[e.kind].threatens[state];
+  if (reach === undefined) return null;
   let nearest: PlayerView | null = null,
-    distance = ENEMY_CARDS[e.kind].threatens[state] ?? 0;
-  for (const p of players) {
-    const d = Math.hypot(p.x - e.x, p.y - e.y);
-    if (p.downed || p.absent || d >= distance) continue;
+    least = reach * reach;
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    if (p.downed || p.absent) continue;
+    // Squared: Math.hypot leaves a list to collect each time.
+    const dx = p.x - e.x,
+      dy = p.y - e.y,
+      far = dx * dx + dy * dy;
+    if (far >= least) continue;
     nearest = p;
-    distance = d;
+    least = far;
   }
   return nearest;
 }

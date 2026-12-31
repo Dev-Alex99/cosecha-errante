@@ -66,6 +66,8 @@ interface Sounding {
   aside: boolean;
 }
 
+const refuse = (refused: Refusal): Answer => ({ voice: null, refused, cut: [] });
+
 /** Decides what is heard and how. It knows nothing about the browser, and the time is the one it is told, in seconds. */
 export class Voices {
   private sounding: Sounding[] = [];
@@ -98,12 +100,26 @@ export class Voices {
     return true;
   }
 
+  /** Those that are over leave the list, and the rest keep their order. It is asked many times in a second. */
+  private forget(now: number): void {
+    const { sounding } = this;
+    let kept = 0;
+    for (let i = 0; i < sounding.length; i++) if (sounding[i].until > now) sounding[kept++] = sounding[i];
+    sounding.length = kept;
+  }
+
+  private isMaking(maker: number | undefined, name: SoundName): boolean {
+    if (maker === undefined) return false;
+    for (let i = 0; i < this.sounding.length; i++)
+      if (this.sounding[i].maker === maker && this.sounding[i].name === name) return true;
+    return false;
+  }
+
   /** Null if whoever makes it is already making it. */
   ask(name: SoundName, sound: Sound, now: number, ask: Ask = {}): Answer | null {
     const { dx = 0, dy = 0, aimed = false, shared = false, maker, late = 0 } = ask;
-    const refuse = (refused: Refusal): Answer => ({ voice: null, refused, cut: [] });
-    this.sounding = this.sounding.filter(({ until }) => until > now);
-    if (maker !== undefined && this.sounding.some((one) => one.maker === maker && one.name === name)) return null;
+    this.forget(now);
+    if (this.isMaking(maker, name)) return null;
     const last = this.last.get(name);
     // One for you does not wait for the one that was for somebody else.
     if (last && (now - last.at) * 1000 < sound.gap && !aimed) return refuse('gap');

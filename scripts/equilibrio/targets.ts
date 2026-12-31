@@ -3,7 +3,7 @@ import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Bands } from './bands.ts';
 import { alarms, contest, judge, measureTeam, type Row } from './compare.ts';
 import { metricDef, type Metric } from './metrics.ts';
-import { loadStrategies, playAll, seedOf, type Settings, type Team } from './run.ts';
+import { loadStrategies, playAll, seedOf, type Play, type Settings, type Team } from './run.ts';
 import { difference, type Estimate } from './stats.ts';
 
 /** Whoever only holds out in front of the Queen of the forest, or never aims at her, must not get past her. */
@@ -144,7 +144,7 @@ export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes
  */
 export async function playTargets(
   settings: Pick<Settings, 'games' | 'workers' | 'seed' | 'shared'>,
-  play: typeof playAll = playAll,
+  play: Play = playAll,
 ): Promise<{ journeys: Map<Difficulty, Team[]>; biomes: Map<BiomeId, Team[]> }> {
   const difficulty = Difficulty.Hard;
   const part = (share: number): number => Math.ceil(settings.games * share);

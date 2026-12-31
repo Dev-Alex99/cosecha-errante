@@ -3,8 +3,7 @@ import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAX_PLAYERS } from '../../packages/shared/src/index.ts';
-import { loadStrategies, type Settings, type Team } from './run.ts';
+import { teamsOf, type Settings, type Team } from './run.ts';
 
 /** Games in each go: some two minutes on this machine, with three workers. */
 const MOST = 2500;
@@ -27,10 +26,7 @@ export const together = (goes: readonly (readonly Team[])[]): Team[] =>
  * whoever waits does not wait for all of them.
  */
 export async function playInTurns(settings: Settings): Promise<Team[]> {
-  const { STRATEGIES, suits } = await loadStrategies(settings.shared);
-  const players = settings.players ?? Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1),
-    strategies = settings.strategies ?? (Object.keys(STRATEGIES) as (keyof typeof STRATEGIES)[]);
-  const teams = strategies.flatMap((name) => players.filter((n) => suits(STRATEGIES[name], n))).length;
+  const teams = (await teamsOf(settings)).length;
   const folder = mkdtempSync(join(tmpdir(), 'objetivos-'));
   try {
     const goes: Team[][] = [];

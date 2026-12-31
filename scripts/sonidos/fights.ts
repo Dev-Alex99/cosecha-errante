@@ -27,6 +27,7 @@ const FIGHTS: readonly Fight[] = [
   ['pelea-48', 'apuntar:60:0 disparar:8000'],
   ['enemigos', 'disparar:9000'],
   ['cuatro-jugadores', 'mover:w disparar:9000'],
+  ['reina', 'mover:w:400 apuntar:0:-100 disparar:9000'],
 ];
 
 export interface Warning {

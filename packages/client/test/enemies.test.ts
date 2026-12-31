@@ -137,6 +137,93 @@ describe('un enemigo', () => {
     expect(scene.layers.fx.children).toEqual([]);
   });
 
+  describe('la Reina', () => {
+    const queen = (more: Partial<EnemyView> = {}): EnemyView => view({ kind: EnemyKind.NestQueen, ...more });
+    const { feet, treads } = ENEMY_CARDS[EnemyKind.NestQueen];
+
+    it('pisa donde está la planta que se come, y su barra va encima de la corona, si se la puede tocar', () => {
+      const enemies = new Enemies(scene);
+      show(enemies, [queen({ x: 10, y: 20 })]);
+      const [body] = visible(scene.layers.bodies);
+      expect([body.x, body.y]).toEqual([10, 20 + feet!]);
+      const top = body.y - body.anchor.y * body.texture.height,
+        [bar] = visible(scene.layers.fx);
+      expect(bar.y).toBeLessThan(top);
+      expect(bar.y).toBeGreaterThan(top - 20);
+      for (const state of ['dive', 'climb']) {
+        show(enemies, [queen({ x: 10, y: 20, state })]);
+        expect(visible(scene.layers.fx)).toEqual([]);
+      }
+      show(enemies, [queen({ x: 10, y: 20, state: 'reel' })]);
+      expect(visible(scene.layers.fx)).toHaveLength(2);
+      expect(enemies.last(EnemyKind.NestQueen, 0, 0).feet).toEqual({ x: 10, y: 20 + feet! });
+    });
+
+    it('se ve a través de ella mientras este jugador está detrás, y nunca de golpe', () => {
+      const enemies = new Enemies(scene);
+      const alpha = (x: number, y: number, seconds: number): number => {
+        scene.time += seconds;
+        scene.frame++;
+        const s = snap(queen());
+        enemies.draw({ a: s, b: s, t: 1, x, y } as FrameData);
+        const seen = visible(scene.layers.bodies).map((sprite) => sprite.alpha);
+        expect(new Set(seen).size).toBe(1);
+        return seen[0];
+      };
+      expect(alpha(0, 40, 1)).toBe(1);
+      const first = alpha(10, -40, 0.05);
+      expect(first).toBeLessThan(1);
+      expect(first).toBeGreaterThan(0.7);
+      expect(alpha(10, -40, 1)).toBe(0.5);
+      for (const [x, y] of [
+        [60, -40],
+        [0, -90],
+        [0, 10],
+      ])
+        expect(alpha(x, y, 1)).toBe(1);
+    });
+
+    it('un golpe la tiñe entera, también el vestido', () => {
+      show(new Enemies(scene), [queen({ hurt: true })]);
+      const { tint } = ENEMY_CARDS[EnemyKind.NestQueen].hurt;
+      expect(visible(scene.layers.bodies).filter((s) => s.tint === tint)).toHaveLength(2);
+    });
+
+    it('cuando sube por otro lado no cruza el caparazón, y mira hacia dentro', () => {
+      const enemies = new Enemies(scene);
+      const from = queen({ x: -100, y: 0, state: 'dive', age: 35 }),
+        to = queen({ x: 280, y: 0, state: 'climb', age: 1 });
+      show(enemies, [from]);
+      const places = [0.2, 0.9].map((t) => {
+        show(enemies, [from], [to], t);
+        const [body] = visible(scene.layers.bodies);
+        return body?.x ?? enemies.last(EnemyKind.NestQueen, 0, 0).feet.x;
+      });
+      expect(places).toEqual([-100, 280]);
+      expect(enemies.last(EnemyKind.NestQueen, 0, 0).flip).toBe(-1);
+      // From the edge she walks in, and looks there.
+      show(enemies, [queen({ x: 280 })], [queen({ x: 276 })], 1);
+      expect(enemies.last(EnemyKind.NestQueen, 0, 0).flip).toBe(-1);
+    });
+
+    it('cada paso levanta polvo cuando cae su peso, y quieta no', () => {
+      const enemies = new Enemies(scene);
+      let puffs = 0;
+      Object.assign(scene.fx, { puff: () => (puffs += 1), jolt() {} });
+      const walk = (dx: number, state = 'walk'): number => {
+        puffs = 0;
+        for (let i = 0; i < treads!.every * 4; i++) {
+          scene.time += 1 / 30;
+          show(enemies, [queen({ state })], [queen({ x: dx, state })]);
+        }
+        return puffs;
+      };
+      expect(walk(1)).toBe(8);
+      expect(walk(0)).toBe(0);
+      expect(walk(1, 'raise')).toBe(0);
+    });
+  });
+
   it('lo que hace un rato se ve mientras lo hace, y no después', () => {
     const enemies = new Enemies(scene);
     const puffs: number[][] = [];

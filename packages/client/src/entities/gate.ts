@@ -1,6 +1,7 @@
 import { RAMPS, colour } from '../art/palette.ts';
 import { play } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
+import { SUN_COMES } from './pass.ts';
 
 // The way out of the pass, and the sun that comes up in it. Only `render/pass.ts` uses it, and it arrives with it.
 
@@ -49,13 +50,13 @@ export const PASS_CLIPS = {
 
 /** The sun that comes up between the two when the last night ends: seconds until it does, and those it takes. */
 export const SUNRISE = {
-  from: 0.4,
+  from: SUN_COMES,
   lasts: 2,
   at: { x: 480, y: 10 },
   /** At the start and at the end. */
   radius: [120, 1150],
   /** Seconds since it started from which there is too much light to see it, and what it takes to be gone. */
-  fades: [2.2, 2.4],
+  fades: [3, 2.4],
   light: { color: 0xffe2a6, night: 1, halo: 0.42, up: 0 },
   /** Seconds between two petals, and until the last one. */
   petals: 0.05,

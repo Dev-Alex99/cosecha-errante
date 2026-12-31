@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { SoundName } from '../src/sound/sounds.ts';
 import { MADE_OF_STONE } from '../src/sound/mountain.ts';
 import { OF_SHELL } from '../src/sound/shell.ts';
+import { OF_THE_QUEEN } from '../src/sound/queen.ts';
 import { OF_WAKING } from '../src/sound/waking.ts';
 import { MADE_OF_WOOD } from '../src/sound/wood.ts';
 import { DT, ENEMIES, EnemyKind } from '@ce/shared';
@@ -34,7 +35,9 @@ it('solo ocupan sitio los que se piden', () => {
 });
 
 it('siguen todos los que el juego ya tenía', () => {
-  const before = ALL.filter((name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL].some((made) => name in made));
+  const before = ALL.filter(
+    (name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_THE_QUEEN].some((made) => name in made),
+  );
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
     down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;
   expect(before.toSorted()).toEqual(had.split(/\s+/).toSorted());

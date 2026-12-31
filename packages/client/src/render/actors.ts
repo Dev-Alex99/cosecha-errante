@@ -34,6 +34,10 @@ export interface Actor {
   /** What someone goes on doing, and since when. */
   doing: string;
   doingSince: number;
+  /** Heavy steps it has taken, counted from any moment. */
+  treads: number;
+  /** How much of it is seen, from 0 to 1. */
+  alpha: number;
 }
 
 const BAR = 16;
@@ -74,6 +78,8 @@ export class Actors {
         bornAt: -Infinity,
         doing: '',
         doingSince: 0,
+        treads: 0,
+        alpha: 1,
       };
       a.ring.visible = a.edge.visible = false;
       this.all.set(id, a);
@@ -159,8 +165,8 @@ export function showBar({ bar }: Actor, x: number, y: number, health: number, ti
   bar.tint = tint;
 }
 
-/** Always there, and long enough to see that it gains life. */
-export function showBossBar({ assets, layers }: Scene, s: Actor, x: number, y: number, health: number): void {
+/** There while something can hurt it, and long enough to see that it gains life. */
+export function showBossBar({ assets, layers }: Scene, s: Actor, x: number, y: number, health: number, seen: boolean) {
   const { bar } = s;
   if (!s.frame) {
     s.frame = addSprite(layers.fx, assets.sprite('px'), 0, 0.5);
@@ -168,6 +174,7 @@ export function showBossBar({ assets, layers }: Scene, s: Actor, x: number, y: n
     // Over what has just been added.
     layers.fx.addChild(bar);
   }
+  s.frame.visible = bar.visible = seen;
   s.frame.position.set(x - BOSS_BAR / 2 - 1, y);
   s.frame.scale.set((BOSS_BAR + 2) / 4, 1.5);
   bar.position.set(x - BOSS_BAR / 2, y);

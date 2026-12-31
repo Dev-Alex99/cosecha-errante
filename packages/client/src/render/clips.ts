@@ -92,12 +92,15 @@ export const createStance = (): Stance => ({
 /** Ticks between two bodies that follow each other, so that their loops do not go in step. */
 const APART = 5;
 
+/** How far all those that repeat without end are, in ticks. */
+export const loopTicks = (time: number, id: number): number => time * TICK_RATE + id * APART;
+
 /** How far it is into its clip, in ticks. */
 export function ticksInto({ pace }: Clip, { timeline }: ClipArt, { time, id, age, left, steps }: Stance): number {
   if (pace === 'toBlow') return timeline.blow - left;
   if (pace === 'fromBlow') return timeline.blow + age;
   if (pace === 'stride') return (steps / 2) * lengthOf(timeline);
-  return timeline.loop ? time * TICK_RATE + id * APART : age;
+  return timeline.loop ? loopTicks(time, id) : age;
 }
 
 /** Draws a clip with its feet at a point of the world. It says everything about the body, so nothing stays from before. */

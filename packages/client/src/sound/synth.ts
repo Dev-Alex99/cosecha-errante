@@ -1,5 +1,6 @@
 import { MADE_OF_STONE } from './mountain.ts';
 import { OF_SHELL } from './shell.ts';
+import { OF_THE_QUEEN } from './queen.ts';
 import { OF_WAKING } from './waking.ts';
 import { MADE_OF_WOOD } from './wood.ts';
 import { COMMON, EVERYWHERE, MELODY, type Pen, type Recipe } from './recipe.ts';
@@ -35,6 +36,7 @@ export const RECIPES: Readonly<Partial<Record<SoundName, Recipe>>> = {
   ...MADE_OF_STONE,
   ...OF_WAKING,
   ...OF_SHELL,
+  ...OF_THE_QUEEN,
   shoot: {
     ...COMMON,
     gain: 1,

@@ -253,14 +253,16 @@ export function installBench(): void {
 
   /**
    * CSS transitions and animations run on the browser's clock: stop them and set their time by hand. They start when they
-   * are first seen: what the browser has already moved them is real time, which is never the same twice.
+   * are first seen at the end of a frame: what the browser has already moved them is real time, which is never the same
+   * twice. Before it they only stop, because a message of the server may set them in motion before the frame that waits
+   * for it or during it, and in one of every few runs they were a frame ahead.
    */
-  function moveAnimations(): void {
+  function moveAnimations(frameEnds: boolean): void {
     for (const a of document.getAnimations()) {
       let start = animations.get(a);
       if (start === undefined) {
         start = now;
-        animations.set(a, start);
+        if (frameEnds) animations.set(a, start);
         a.pause();
       }
       const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
@@ -289,7 +291,7 @@ export function installBench(): void {
     draws: 0,
     async frame(ms, messages, how) {
       // What a key has set in motion since the last one: while this waits, the browser would go on with it.
-      moveAnimations();
+      moveAnimations(false);
       while (received < messages) await new Promise<void>((resolve) => (wake = resolve));
       // The game's own handler of the last message runs after the count: let it finish.
       await new Promise((resolve) => realTimeout(resolve, 0));
@@ -312,7 +314,7 @@ export function installBench(): void {
       if (paint === 'all' && [...unpainted].some(isSeen))
         throw new Error('the picture uses a texture drawn in a frame that was not painted: paint that frame too');
       bench.drawn(cpu);
-      moveAnimations();
+      moveAnimations(true);
       const latest = window.__ce?.game?.latest;
       const reply = { sent, tick: latest?.tick ?? -1, phase: latest?.phase ?? -1, heard, cpu };
       heard = [];

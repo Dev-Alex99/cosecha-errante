@@ -14,6 +14,7 @@ import {
   MAX_PLAYERS,
   PLAYER,
   PLOTS,
+  PLOTS_OPEN,
   Leg,
   Phase,
   SAP,
@@ -306,7 +307,7 @@ describe('escenarios', () => {
     const w = buildWorld(SCENARIOS['reina-48']);
     expect(w.enemies).toHaveLength(MAX_ENEMIES);
     const queen = w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen)!;
-    expect([w.leg, w.night, w.players.size]).toEqual([Leg.LastNight, true, 4]);
+    expect([w.leg, w.night, w.players.size, w.plots.length]).toEqual([Leg.LastNight, true, 4, PLOTS_OPEN[3]]);
     for (const { mover } of w.players.values())
       expect(Math.hypot(mover.x - queen.x, mover.y - queen.y)).toBeLessThan(120);
   });

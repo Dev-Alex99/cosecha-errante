@@ -276,13 +276,8 @@ export function leaves(w: World, wave: Wave, e: Enemy): void {
   else if (def.family === 'boss') {
     w.clock = NIGHT_TICKS;
     MINDS[e.kind].falls?.(w);
-    const { length } = w.seeds,
-      units = (MINDS[e.kind].yields ?? 0) * length;
-    // All around its body, where they are seen.
-    for (let i = 0; i < units; i++) {
-      const a = (i / units) * Math.PI * 2;
-      w.dropPickup(w.seeds[i % length], x + Math.cos(a) * def.radius * 1.5, y + Math.sin(a) * def.radius);
-    }
+    const { yields } = MINDS[e.kind];
+    if (yields) w.spoils.push({ x, y, units: yields, age: 0 });
   }
 }
 

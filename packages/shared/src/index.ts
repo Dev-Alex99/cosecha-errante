@@ -6,6 +6,7 @@ export { HUNGER } from './content/minds/white-hunger.ts';
 export { LARDER } from './content/minds/hunger-ice.ts';
 export { DASH } from './content/minds/queen.ts';
 export * from './movement.ts';
+export * from './spoils.ts';
 export * from './entities.ts';
 export * from './stats.ts';
 export * from './shell.ts';

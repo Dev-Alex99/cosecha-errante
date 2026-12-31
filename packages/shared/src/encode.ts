@@ -169,7 +169,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(e.type, KIND);
     place(e, FAR_PLACE);
     u8(e.a);
-    if (e.type === Ev.Hit || e.type === Ev.Dull) out.put(e.target, KIND);
+    if (e.type === Ev.Hit || e.type === Ev.Dull || e.type === Ev.Spoils) out.put(e.target, KIND);
   });
   return out.written();
 }

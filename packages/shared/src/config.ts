@@ -293,6 +293,12 @@ export function roomIn(stock: readonly number[], barn: number): number {
  */
 export const PICKUP = { life: sec(25), last: sec(5), pull: 48, touch: 10, speed: 170, heap: 20, most: 60 } as const;
 
+/**
+ * What a boss leaves. Ticks from its death until it leaps out of the remains, when the body has come down, and until it is
+ * on the floor, where it can be picked up. `x`, `y`: how far from the remains, in front of them so that they do not hide it.
+ */
+export const SPOILS = { leaps: 51, lands: 63, x: 78, y: 36, slots: 16 } as const;
+
 export const PEBBLE = { damage: 5, speed: 320, life: 20, radius: 3 } as const;
 
 /** Una planta inquieta rinde el doble, o lo que diga una mejora de quien la arranca; matarla despierta, el triple. */

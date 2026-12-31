@@ -49,6 +49,8 @@ export const Ev = {
   Weep: 26,
   /** Instead of `Hit`, for a blow that a layer has swallowed almost whole. */
   Dull: 27,
+  /** From the remains of a boss, for each unit that leaps out of them. `a`: its crop. `target`: where to, see `spoilAt`. */
+  Spoils: 28,
 } as const;
 
 /**

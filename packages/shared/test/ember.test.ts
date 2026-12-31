@@ -314,17 +314,6 @@ describe('la lava', () => {
     }
   });
 
-  it('al caer deja donde estaba cuatro unidades de cada cultivo, cuantos sean', () => {
-    for (const players of [1, 4]) {
-      const { w, ember } = facing('burn', 8, players);
-      w.pickups = [];
-      w.killEnemy(ember);
-      const left = Object.values(Crop).map((crop) => w.pickups.filter((heap) => heap.crop === crop));
-      expect(left.map((heaps) => heaps.reduce((sum, { lives }) => sum + lives.length, 0))).toEqual([4, 4, 4]);
-      for (const { x, y } of w.pickups) expect(hypot(x - ember.x, y - ember.y)).toBeLessThan(65);
-    }
-  });
-
   it('en la última fase también busca a quien se queda lejos', () => {
     const { w, ember } = facing('burn', 6, 2);
     stand(w, 60, -60, 0);

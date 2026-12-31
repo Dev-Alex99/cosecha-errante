@@ -1,10 +1,18 @@
-import { DT, PICKUP } from '../config.ts';
+import { DT, PICKUP, SPOILS } from '../config.ts';
 import type { CropKind } from '../content/index.ts';
 import { Ev, type Pickup } from '../entities.ts';
 import { hypot } from '../hypot.ts';
 import { clampToArena } from '../movement.ts';
 import type { World } from '../world.ts';
+import { spoilAt } from '../spoils.ts';
 import { walk } from './walk.ts';
+
+export interface Spoils {
+  x: number;
+  y: number;
+  units: number;
+  age: number;
+}
 
 const NOBODY = { p: null, d: Infinity };
 
@@ -27,9 +35,30 @@ export function dropPickup(w: World, crop: CropKind, x: number, y: number): void
     r = 6 + w.random() * 14;
   const at = { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
   clampToArena(at, 8);
+  lay(w, crop, at);
+}
+
+/** Right there. */
+function lay(w: World, crop: CropKind, at: { x: number; y: number }): void {
   const heap = heapFor(w, crop, at.x, at.y);
   if (heap) heap.lives.push(PICKUP.life);
   else w.pickups.push({ id: w.newId(), crop, ...at, lives: [PICKUP.life] });
+}
+
+/** Nothing can be picked up until it has been seen to fall. */
+export function stepSpoils(w: World): void {
+  if (w.spoils.length === 0) return;
+  for (const one of w.spoils) {
+    one.age++;
+    const { x, y, units, age } = one;
+    if (age !== SPOILS.leaps && age !== SPOILS.lands) continue;
+    for (let i = 0; i < units * w.seeds.length; i++) {
+      const crop = w.seeds[i % w.seeds.length];
+      if (age === SPOILS.leaps) w.emit(Ev.Spoils, x, y, crop, i % SPOILS.slots);
+      else lay(w, crop, spoilAt(x, y, i % SPOILS.slots));
+    }
+  }
+  w.spoils = w.spoils.filter(({ age }) => age < SPOILS.lands);
 }
 
 export function stepPickups(w: World): void {

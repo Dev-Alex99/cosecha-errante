@@ -254,7 +254,8 @@ function start(
   $('#status').textContent = returning ? 'Volviendo a tu partida…' : 'Cargando la partida…';
   const code = Promise.all(needs.filter(({ isDone }) => !isDone).map((one) => one.hurry()));
   void (async () => {
-    if (wish && !renewed) outdated ||= await isGone(import.meta.url);
+    // Meanwhile the code may have found it out: what it says stays, whatever comes from here.
+    if (wish && !renewed && !outdated && (await isGone(import.meta.url))) outdated = true;
     if (mine !== wishes || renew(wish)) return;
     await code;
     if (mine !== wishes || (!isReady() && renew(wish))) return;

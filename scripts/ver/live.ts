@@ -2,8 +2,9 @@ import { once } from 'node:events';
 import type { RequestListener, ServerResponse } from 'node:http';
 import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Browser, BrowserContext, Page } from 'puppeteer-core';
+import type { Browser, BrowserContext, NewDocumentScriptEvaluation, Page } from 'puppeteer-core';
 import { RETRIES } from '../../packages/client/src/download.ts';
+import { ALL, LEARNT } from '../../packages/client/src/learnt.ts';
 import { createGameServer, type GameServer } from '../../packages/server/src/http.ts';
 import { RoomManager, startClock } from '../../packages/server/src/rooms.ts';
 import { NO_VILLAGES } from '../../packages/server/src/villages.ts';
@@ -42,6 +43,12 @@ export class Live {
   context!: BrowserContext;
   page!: Page;
   readonly browser: Browser;
+  /**
+   * Whoever opens the page still has to learn how to play. If not, the beast has nothing to teach: what it says and its
+   * root are drawn in each frame, and in CI the processor draws all the pages that are open at once. See `forget`.
+   */
+  isBeginner = false;
+  private knows: NewDocumentScriptEvaluation | null = null;
   private readonly stopClock = startClock(() => this.manager.step());
   private readonly friends: WebSocket[] = [];
   private readonly wires = new Set<{ near: Socket; far: Socket; mute: boolean }>();
@@ -88,6 +95,11 @@ export class Live {
     // A window of its own: tabs of the same one would hide each other.
     this.context = await this.browser.createBrowserContext();
     this.page = await unwatched(await this.context.newPage());
+    if (!this.isBeginner)
+      this.knows = await this.page.evaluateOnNewDocument(([key, all]) => localStorage.setItem(key, all), [
+        LEARNT,
+        ALL,
+      ] as const);
     await prepare?.(this.page);
     await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}${parts ? '#partes' : ''}`);
     await loaded(this.page);
@@ -102,6 +114,14 @@ export class Live {
     this.server.http.closeAllConnections();
     for (const { near } of this.wires) near.destroy();
     this.proxy.close();
+  }
+
+  /** With the page already open: it opens again for somebody who has never played. */
+  async forget(): Promise<void> {
+    await this.page.removeScriptToEvaluateOnNewDocument(this.knows!.identifier);
+    await this.page.evaluate((key) => localStorage.removeItem(key), LEARNT);
+    await this.page.reload();
+    await loaded(this.page);
   }
 
   /** From then on, whatever the page asks for goes first to `meet`, which answers it or gives it, then or later. */

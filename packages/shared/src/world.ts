@@ -1,6 +1,5 @@
 import { BEAST, Difficulty, MAX_ENEMIES, PLAYER, PLOTS_OPEN, ROUTE, roomIn, sec, type Route } from './config.ts';
 import {
-  BUILDINGS,
   Biome,
   CROPS,
   ENEMIES,
@@ -8,7 +7,6 @@ import {
   canBeHit,
   type BiomeId,
   type BoonId,
-  type BuildingId,
   type CropKind,
   type EnemyDef,
   type EnemyKind,
@@ -38,7 +36,6 @@ import { computeShell, type ShellStats } from './shell.ts';
 import { computeStats, type PlayerStats } from './stats.ts';
 import { stepAssaults } from './systems/assaults.ts';
 import { isContent, stepBeast } from './systems/beast.ts';
-import { biomeOn } from './systems/biomes.ts';
 import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { dropPickup, stepPickups } from './systems/pickups.ts';
@@ -46,7 +43,7 @@ import { act, createPlayer, stepPlayers, vulnerable } from './systems/players.ts
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { offerUpgrade } from './systems/sap.ts';
-import { isSunrise, stepStop } from './systems/stretches.ts';
+import { isSunrise, landsOf, roadsOf, stepStop } from './systems/stretches.ts';
 import { stepSunrise } from './systems/sunrise.ts';
 import {
   anywhere,
@@ -62,7 +59,7 @@ import {
 } from './systems/spawns.ts';
 import type { Tale } from './tale.ts';
 import { hypot } from './hypot.ts';
-import { RUINS, handOver, worksOf, type Village } from './village.ts';
+import { RUINS, type Village } from './village.ts';
 
 /**
  * The state of a game and the order of a tick. Each step is in systems/, and what only one crop or enemy does, in
@@ -89,6 +86,8 @@ export class World {
   hurry = { most: 0, all: 0, jumped: 0 };
   difficulty: Difficulty = Difficulty.Normal;
   route: Route = ROUTE;
+  /** Where the team chose to go from the first village. Null if it did not, and then the seed says it: see `landsOf`. */
+  turn: BiomeId | null = null;
   /** Where the beast walks in this stretch. */
   biome: BiomeId = Biome.Forest;
   beastHp: number = BEAST.hp;
@@ -156,7 +155,7 @@ export class World {
     const at = this.bodies.findIndex((body) => body.id === id),
       [left] = at < 0 ? [] : this.bodies.splice(at, 1);
     const p: Player = left
-      ? { ...left, id, kills: 0, moving: false, absent: false, vote: null, ready: false }
+      ? { ...left, id, kills: 0, moving: false, absent: false, vote: null, road: null, ready: false }
       : createPlayer(id);
     // They may have left at the village, and the beast has gone on since.
     if (this.leg !== Leg.Village) clampToArena(p.mover, PLAYER.radius);
@@ -234,7 +233,7 @@ export class World {
     this.phase = Phase.Playing;
     if (goesOn) return;
     this.pages.today(this);
-    this.biome = biomeOn(this.route, this.seed, this.stretch);
+    this.biome = landsOf(this)[this.stretch];
     layNests(this, this.wave);
   }
 
@@ -251,6 +250,12 @@ export class World {
   vote(id: number, boon: BoonId): void {
     const p = this.players.get(id);
     if (p && this.choice.includes(boon)) p.vote = boon;
+  }
+
+  /** At the village: where this player wants to go from there. The last one they say is the one that counts. */
+  pointTo(id: number, road: BiomeId): void {
+    const p = this.players.get(id);
+    if (p && roadsOf(this).includes(road)) p.road = road;
   }
 
   /** At the village: for them, the beast can go on. They can change their mind until it does. */
@@ -335,16 +340,6 @@ export class World {
     p.deed = deed;
     p.deedCrop = crop;
     p.deedAt = tick;
-  }
-
-  /** Somebody hands over a unit of that crop, or a relic if it is null. The unit is already spent. */
-  give(id: BuildingId, crop: CropKind | null): void {
-    const { level } = worksOf(this.village, id);
-    this.village = handOver(this.village, id, crop);
-    if (worksOf(this.village, id).level === level) return;
-    this.pages.built(this, id);
-    const { x, y } = BUILDINGS[id].at;
-    this.emit(Ev.Built, x, y, id);
   }
 
   hurtPlayer(p: Player, damage: number): void {

@@ -32,6 +32,13 @@ const having = (level: number, given: number[] = [], relic = false): Rebuilt => 
   ...RUINS,
   works: { [Granary]: { level, given, relic } },
 });
+/** All that can be rebuilt. */
+const ALL: Rebuilt = {
+  ...RUINS,
+  works: Object.fromEntries(
+    Object.entries(BUILDINGS).map(([id, { levels }]) => [id, { level: levels.length, given: [], relic: false }]),
+  ),
+};
 
 describe('ante la puerta de una obra', () => {
   const at = (village: Rebuilt, crop: CropKind = Crop.Corn, stock = [1, 1, 1]): string =>
@@ -47,6 +54,10 @@ describe('ante la puerta de una obra', () => {
     expect(at(RUINS, Crop.Corn, [0, 1, 1])).toBe('No queda maíz');
     expect(at(having(0, [3]), Crop.Corn)).toBe('Granero: ya no le falta maíz');
     expect(at(having(3))).toBe('Granero terminado: +3 de almacén en cada viaje');
+    const seen = { ...RUINS, works: { [Building.Lookout]: { level: 1, given: [], relic: false } } };
+    expect(doorText(seen, Building.Lookout, Crop.Corn, [1, 1, 1])).toBe(
+      'Mirador terminado: desde el primer pueblo elegís adónde ir',
+    );
     expect(doorText(RUINS, Seedhouse, Crop.Corn, [1, 1, 1])).toBe('Semillero en ruinas: todavía nadie sabe levantarlo');
   });
 });
@@ -204,10 +215,12 @@ describe('el pueblo que se ve', () => {
       return counts();
     };
     // Corn, chili, pumpkin and the relic. The mark comes after the nine.
-    expect(says(RUINS)).toEqual([3, 2, 1, 1]);
-    expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10]);
-    expect(says(having(2))).toEqual([9, 5, 3, 1]);
-    expect(says(having(3))).toEqual([]);
+    const lookout = [4, 3, 1, 1];
+    expect(says(RUINS)).toEqual([3, 2, 1, 1, ...lookout]);
+    expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10, ...lookout]);
+    expect(says(having(2))).toEqual([9, 5, 3, 1, ...lookout]);
+    expect(says(having(3))).toEqual(lookout);
+    expect(says(ALL)).toEqual([]);
     says(RUINS);
     expect(says(RUINS, 5000)).toEqual([]);
     says(RUINS);
@@ -231,7 +244,8 @@ describe('el pueblo que se ve', () => {
     const { draw, layers } = standing();
     for (const ahead of [0, 300]) {
       draw(RUINS, ahead);
-      const seen = layers.signs.children.filter((s) => s.visible) as Sprite[];
+      // Of the granary: the other one is far to its right.
+      const seen = layers.signs.children.filter((s) => s.visible && s.x < DOOR.x + ahead + 100) as Sprite[];
       const places = seen.map(({ x, y }) => `${x},${y}`);
       // A board and its figure in each place.
       expect(seen).toHaveLength(8);
@@ -257,9 +271,9 @@ describe('el pueblo que se ve', () => {
     const below = vi.fn<(pictures: readonly Sprite[], from: object) => void>();
     draw(RUINS);
     village.point(window, sight, below);
-    // Once the camera is in its place, and with the only building that asks for something.
+    // Once the camera is in its place, and with all the buildings that ask for something.
     const asks = below.mock.calls.flatMap(([pictures]) => pictures.filter(({ visible }) => visible));
-    expect(asks).toHaveLength(8);
+    expect(asks).toHaveLength(16);
     expect(new Set(asks)).toEqual(new Set(seen()));
     expect(below.mock.calls.every(([, from]) => from === sight)).toBe(true);
     // It is put again in its place in each frame.

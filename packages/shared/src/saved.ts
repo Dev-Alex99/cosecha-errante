@@ -22,6 +22,7 @@ import {
   isBuilding,
   isCrop,
   isUpgrade,
+  type BiomeId,
   type BoonId,
   type BossKind,
   type UpgradeId,
@@ -50,6 +51,7 @@ export interface Traveller {
 export interface Journey {
   readonly seed: number;
   readonly route: Route;
+  readonly turn: BiomeId | null;
   readonly difficulty: Difficulty;
   readonly stretch: number;
   readonly since: number;
@@ -80,10 +82,11 @@ export interface Saved {
 /** Null if it is not at a village: nowhere else can it wait. */
 export function journeyOf(w: World): Journey | null {
   if (w.phase !== Phase.Playing || !isStop(w)) return null;
-  const { seed, route, difficulty, stretch, since, day, beastHp, food, content, sap, boons, compost } = w;
+  const { seed, route, turn, difficulty, stretch, since, day, beastHp, food, content, sap, boons, compost } = w;
   return {
     seed,
     route,
+    turn,
     difficulty,
     stretch,
     since,
@@ -218,6 +221,8 @@ function readJourney(raw: unknown): Journey {
   return {
     seed: whole(raw.seed, 0, 2 ** 32 - 1),
     route: raw.route === DRAWN ? DRAWN : one(raw.route, isBiome),
+    // Until the lookout there was none.
+    turn: raw.turn == null ? null : one(raw.turn, isBiome),
     difficulty: one(raw.difficulty, isDifficulty),
     stretch: whole(raw.stretch, 0, STRETCHES - 2),
     since: whole(raw.since, 1, day),

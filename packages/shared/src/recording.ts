@@ -1,5 +1,5 @@
 import type { Difficulty, Route } from './config.ts';
-import type { BoonId, UpgradeId } from './content/index.ts';
+import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { Phase } from './entities.ts';
 import { GameHost } from './host.ts';
@@ -50,11 +50,12 @@ const CALLS = {
   vote: (w, seat, value) => w.vote(seat, value as BoonId),
   isReady: (w, seat) => w.setReady(seat, true),
   waits: (w, seat) => w.setReady(seat, false),
+  pointTo: (w, seat, value) => w.pointTo(seat, value as BiomeId),
 } satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
 /** Their number follows the call, in a byte of its own. */
-const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade', 'setDifficulty', 'setRoute', 'vote']);
+const WITH_VALUE: ReadonlySet<Call> = new Set(['takeUpgrade', 'setDifficulty', 'setRoute', 'vote', 'pointTo']);
 
 /**
  * One byte per call: the seat in the 3 low bits and the call in the next 4. An input sets the high bit instead, and
@@ -154,6 +155,11 @@ export class RecordedWorld extends World {
   override vote(id: number, boon: BoonId): void {
     this.write('vote', id, boon);
     super.vote(id, boon);
+  }
+
+  override pointTo(id: number, road: BiomeId): void {
+    this.write('pointTo', id, road);
+    super.pointTo(id, road);
   }
 
   override step(): void {

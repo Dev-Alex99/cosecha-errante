@@ -1,4 +1,14 @@
-import { BOON, BOONS, DAY_TICKS, TICK_RATE, type BoonId, type RunState, type Snapshot } from '@ce/shared';
+import {
+  BIOMES,
+  BOON,
+  BOONS,
+  DAY_TICKS,
+  TICK_RATE,
+  type BiomeId,
+  type BoonId,
+  type RunState,
+  type Snapshot,
+} from '@ce/shared';
 import { withKey } from './alerts.ts';
 import { onlyKnownRun } from './known.ts';
 
@@ -10,10 +20,33 @@ export interface Council {
   choice: BoonId[];
 }
 
+/** What the team says of where to go from the village, once there is a lookout. */
+export interface Crossroads {
+  /** Where this player wants to go, which they can change until the beast stands up. */
+  mine: BiomeId | null;
+  /** Where it can go. */
+  roads: readonly BiomeId[];
+  /** Where it would go if it left now. */
+  goes: BiomeId | null;
+}
+
 /** Null if there is nothing to choose. */
 export function councilOf(run: RunState, me: number): Council | null {
   const { choice, players } = onlyKnownRun(run);
   return choice.length === 0 ? null : { mine: players.find(({ id }) => id === me)?.vote ?? null, choice };
+}
+
+/** The same. */
+export function crossroadsOf(run: RunState, me: number): Crossroads | null {
+  const { roads, players, ahead } = onlyKnownRun(run);
+  return roads.length === 0 ? null : { mine: players.find(({ id }) => id === me)?.road ?? null, roads, goes: ahead };
+}
+
+/** What they can still say, or where the team goes with what everybody has said: it may be somewhere else. */
+export function crossroadsText({ mine, goes }: Crossroads, next: boolean): string {
+  if (mine === null || goes === null) return withKey(next, 'Elige adónde va la bestia');
+  const says = `Próxima tierra: ${BIOMES[goes].name}`;
+  return withKey(next, mine === goes ? says : `Pides ${BIOMES[mine].name} · ${says}`);
 }
 
 /**

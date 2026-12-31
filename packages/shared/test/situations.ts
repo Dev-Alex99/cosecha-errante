@@ -30,6 +30,7 @@ import {
   Stage,
   UPGRADES,
   WAY,
+  biomeOn,
   sec,
   worksOf,
   type Enemy,
@@ -111,6 +112,8 @@ export const SITUATIONS: readonly string[] = [
   'the beast goes on with someone still at the village',
   'a crop is handed over for the second level',
   'a game starts with something rebuilt',
+  'the team chooses to go to another land than what was next',
+  'the team does not agree on where to go',
   'the beast goes over a pass, and the light reaches an enemy while the game goes on',
   'the beast gets some of its life back when it goes over a pass',
   'the team chooses the same thing twice, and it is not the store',
@@ -294,7 +297,13 @@ export function situationsOf(recording: Recording): Set<string> {
     saw(w.leg === Leg.Village && leg === Leg.Descent, 'the beast lies down at the village');
     saw(w.leg === Leg.Road && leg === Leg.Village && far, 'the beast goes on with someone still at the village');
     ({ leg } = w);
+    saw(
+      w.turn !== null && w.turn !== biomeOn(w.route, w.seed, 1),
+      'the team chooses to go to another land than what was next',
+    );
     if (leg === Leg.Village) {
+      const votes = players.flatMap(({ road }) => road ?? []);
+      saw(new Set(votes).size > 1, 'the team does not agree on where to go');
       far = players.some(({ mover }) => mover.x > WAY.from.x + 40);
       const here = players.filter((p) => !p.absent),
         ready = here.filter((p) => p.ready).length;

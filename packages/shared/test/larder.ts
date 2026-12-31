@@ -21,6 +21,7 @@ import {
   paceOf,
   sec,
   untilNightfall,
+  type BiomeId,
   type BoonId,
   type CropDef,
   type CropKind,
@@ -149,6 +150,11 @@ export function chooseBoon(w: World, { boon }: Policy): BoonId {
     ...(hungry ? [ExtraBed, Compost, DeepBarn, Well] : [DeepBarn, ExtraBed]),
   ];
   return wants.find((id) => choice.includes(id)) ?? choice[0];
+}
+
+/** Where to go from the village. */
+export function chooseRoad(w: World, roads: readonly BiomeId[], { road }: Policy): BiomeId {
+  return road !== 'adapt' && roads.includes(road) ? road : roads[0];
 }
 
 /** What each enemy that the grains go through adds to what corn does, of its part, if there is always another behind. */

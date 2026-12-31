@@ -32,7 +32,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '24 cef6ce1dfbba';
+const EXPECTED = '24 e0b9ec2bff20';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -47,6 +47,7 @@ const FROM_CLIENT: ByName<ClientMessage> = {
   difficulty: { t: 'difficulty', difficulty: Difficulty.Hard },
   upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
   boon: { t: 'boon', boon: Boon.Well },
+  road: { t: 'road', road: Biome.Volcano },
   ready: { t: 'ready', ready: true },
   leave: { t: 'leave' },
 };
@@ -71,7 +72,13 @@ function sample(): World {
   const p = w.addPlayer(1);
   w.chronicle().hurt(w, 12, EnemyKind.Tick);
   Object.assign(p, { aim: 1, hp: 61, crop: 2, invuln: 5, downed: true, moving: false, absent: true, kills: 300 });
-  Object.assign(p, { revive: PLAYER.reviveTicks / 5, upgrades: [Upgrade.Trial], offer: [Upgrade.HardGrain], vote: 4 });
+  Object.assign(p, {
+    revive: PLAYER.reviveTicks / 5,
+    upgrades: [Upgrade.Trial],
+    offer: [Upgrade.HardGrain],
+    vote: 4,
+    road: 2,
+  });
   Object.assign(p, { deed: Deed.Water, deedCrop: 1, deedAt: 70_000 - 22 });
   Object.assign(p.mover, { x: 10.5, y: -20.25, dashT: 3, dashCd: 4, dashX: -5, dashY: 6, fireCd: 7, useCd: 8 });
   Object.assign(w, { tick: 70_000, phase: Phase.Won, night: true, clock: NIGHT_TICKS / 3, day: 9, beastHp: 260 });

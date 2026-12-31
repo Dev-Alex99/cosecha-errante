@@ -22,6 +22,7 @@ import {
   type Village,
   type World,
 } from '../src/index.ts';
+import { roadsOf } from '../src/systems/stretches.ts';
 import { botInput } from './bot.ts';
 import { seeded } from './random.ts';
 import { hypot } from '../src/hypot.ts';
@@ -71,7 +72,10 @@ export const GAMES: readonly GameSetup[] = [
 const BEFORE: Village = {
   ...RUINS,
   relics: [Biome.Volcano],
-  works: { [Building.Granary]: { level: 1, given: [4], relic: false } },
+  works: {
+    [Building.Granary]: { level: 1, given: [4], relic: false },
+    [Building.Lookout]: { level: 1, given: [], relic: false },
+  },
 };
 
 /** Ticks of play in the lobby, before the start. */
@@ -166,6 +170,21 @@ function chooseBoon(host: RecordedHost, style: Style): void {
 }
 
 /**
+ * Where each one wants to go from the village, one after another, and the first one twice, because they change their mind.
+ * Some teams agree on what the seed does not say, and in others there are as many for each place.
+ */
+function chooseRoad(host: RecordedHost, seed: number): void {
+  const { clock, players } = host.world,
+    roads = roadsOf(host.world);
+  if (roads.length === 0) return;
+  const team = [...players.values()].filter((p) => !p.absent);
+  team.forEach(({ id }, i) => {
+    if (clock === sec(9 + i)) host.command(id, { t: 'road', road: roads[seed % 2 === 0 ? i % 2 : 1] });
+  });
+  if (clock === sec(20)) host.command(team[0].id, { t: 'road', road: roads[(seed + 1) % 2] });
+}
+
+/**
  * At the village, most of them say that they are ready halfway through the day, and the rest some seconds later. In `chaos`
  * and in `crowd` nobody does, and they stay until nightfall.
  */
@@ -236,6 +255,7 @@ export function recordGame(
     if (style === 'away') comeAndGo(host, seq);
     chooseUpgrades(host, seq);
     chooseBoon(host, style);
+    chooseRoad(host, seed);
     goOn(host, style);
     for (const p of w.players.values()) {
       if (p.absent) continue;

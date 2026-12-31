@@ -2,10 +2,11 @@ import { Sprite, Texture, TextureSource } from 'pixi.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILDINGS, Building, FOUNTAIN, HILL, RUINS, type Village as Rebuilt } from '@ce/shared';
 import granary from '../src/art/drawings/granary.ts';
+import lookout from '../src/art/drawings/lookout.ts';
 import type { Sketch } from '../src/art/sketch.ts';
 import { BUILDING_CARDS, DETAILS, LAND, WALKWAY } from '../src/entities/buildings.ts';
 import { CHEERS, COMES_IN, NEIGHBOURS, STAYS, type Place } from '../src/entities/neighbours.ts';
-import { GRANARY_RAISED, PIECE } from '../src/entities/raised.ts';
+import { GRANARY_RAISED, LOOKOUT_RAISED, PIECE } from '../src/entities/raised.ts';
 import { FALLS, WORKS_FOR } from '../src/entities/raising.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { Village, partOf } from '../src/render/village.ts';
@@ -96,12 +97,15 @@ const walks = (s: { seen: (clip: string) => Sprite[] }, who: string): Sprite | u
   })[0];
 
 describe('una obra que se levanta', () => {
-  it('cada pieza que cambia de un nivel al siguiente está en su mapa, y ninguna otra', () => {
-    const { width, height, left, up } = PIECE,
-      { size, feet, clips } = granary;
-    const bodies = ['ruin', 'first', 'second', 'third'].map((stage) => clips[stage].body as Sketch);
+  it.each([
+    ['granero', granary, ['ruin', 'first', 'second', 'third'], GRANARY_RAISED],
+    ['mirador', lookout, ['ruin', 'first'], LOOKOUT_RAISED],
+  ] as const)('cada pieza que cambia de un nivel al siguiente del %s está en su mapa, y ninguna otra', (...of) => {
+    const [, { size, feet, clips }, stages, raised] = of,
+      { width, height, left, up } = PIECE;
+    const bodies = stages.map((stage) => clips[stage].body as Sketch);
     const between = bodies.slice(1).map((after, i) => {
-      const map = GRANARY_RAISED[i].map((row) => row.replaceAll('#', '.').split(''));
+      const map = raised[i].map((row) => row.replaceAll('#', '.').split(''));
       after.pixels.forEach((color, at) => {
         if (color === bodies[i].pixels[at]) return;
         const [x, y] = [(at % size.width) - feet.x, Math.floor(at / size.width) - feet.y];
@@ -109,7 +113,7 @@ describe('una obra que se levanta', () => {
       });
       return map.map((row) => row.join(''));
     });
-    expect(between).toEqual(GRANARY_RAISED);
+    expect(between).toEqual(raised);
   });
 
   it('con lo que se entrega crece, y con la reliquia, más; hasta lo último no se da por hecha', () => {
@@ -238,7 +242,8 @@ describe('una obra que se levanta', () => {
 
   it('mientras cae lo último ya no pide nada, y al quedar entera lo celebra una vez', () => {
     const s = open();
-    const asks = (): number => s.layers.signs.children.filter((one) => one.visible).length;
+    // Those of the granary, and not those of what is far to its right.
+    const asks = (): number => s.layers.signs.children.filter((one) => one.visible && one.x < DOOR.x + 100).length;
     s.play(having(0, [3, 2, 1]), DT);
     expect(asks()).toBeGreaterThan(0);
     s.play(having(1), DT);

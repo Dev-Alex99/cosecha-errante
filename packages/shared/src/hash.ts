@@ -84,6 +84,8 @@ type Write<T> = (h: Sink, value: T) => void;
 type Data<T> = { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: T[K] };
 
 const number: Write<number | boolean> = (h, value) => h.mix(Number(value));
+/** Nothing is not the same as the first one. */
+const orNone: Write<number | null> = (h, value) => h.mix(value ?? -1);
 
 /** Its FNV-1a, because the hash only takes numbers. */
 const text: Write<string> = (h, value) => {
@@ -134,6 +136,7 @@ const world = record<World>({
   overtime: number,
   difficulty: number,
   route: number,
+  turn: orNone,
   biome: number,
   seed: number,
   beastHp: number,
@@ -190,8 +193,8 @@ const world = record<World>({
       kills: number,
       upgrades: list(number),
       offer: list(number),
-      // Nobody has said any: not the first one.
-      vote: (h, value) => h.mix(value ?? -1),
+      vote: orNone,
+      road: orNone,
       ready: number,
     }),
   ),

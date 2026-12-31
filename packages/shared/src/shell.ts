@@ -16,9 +16,11 @@ export interface ShellStats {
   compost: number;
   /** Plots to each side that the water reaches too, in the same bed. */
   spill: number;
+  /** Whether the team says where to go from the village, when there is more than one land left. */
+  roads: number;
 }
 
-const START: Readonly<ShellStats> = { barn: BARN, beds: 0, dazzle: 0, bark: 0, compost: 0, spill: 0 };
+const START: Readonly<ShellStats> = { barn: BARN, beds: 0, dazzle: 0, bark: 0, compost: 0, spill: 0, roads: 0 };
 const NAMES = Object.keys(START) as (keyof ShellStats)[];
 
 /** It is asked for many times in every tick, and neither a list nor a village changes: whoever adds something makes a new one. */

@@ -1,10 +1,11 @@
 import { BED_PLOTS, LAST_NIGHT, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
-import { CROPS } from '../content/index.ts';
+import { BUILDINGS, CROPS, type BuildingId, type CropKind } from '../content/index.ts';
 import { Deed, Ev, type Player, type Plot } from '../entities.ts';
 import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
 import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
 import { hypot } from '../hypot.ts';
 import { feel } from './beast.ts';
+import { handOver, worksOf } from '../village.ts';
 import type { World } from '../world.ts';
 
 export const emptyPlot = (): Plot => ({
@@ -39,7 +40,7 @@ export function interact(w: World, p: Player): Chore | null {
   }
   for (let i = 0; i < spilt; i++) w.dropPickup(chore.crop, events[0].x, events[0].y);
   for (const { type, x, y, a } of events) w.emit(type, x, y, a);
-  if (chore.building !== undefined) w.give(chore.building, chore.relic === undefined ? chore.crop : null);
+  if (chore.building !== undefined) give(w, chore.building, chore.relic === undefined ? chore.crop : null);
   return chore;
 }
 
@@ -130,4 +131,14 @@ export function sprout(w: World): void {
 export function scald(w: World, i: number): void {
   if (isGrown(w.plots[i])) wakeUp(w, i);
   else Object.assign(w.plots[i], { stage: Stage.Empty, t: 0 });
+}
+
+/** Somebody hands over a unit of that crop, or a relic if it is null. The unit is already spent. */
+function give(w: World, id: BuildingId, crop: CropKind | null): void {
+  const { level } = worksOf(w.village, id);
+  w.village = handOver(w.village, id, crop);
+  if (worksOf(w.village, id).level === level) return;
+  w.chronicle().built(w, id);
+  const { x, y } = BUILDINGS[id].at;
+  w.emit(Ev.Built, x, y, id);
 }

@@ -40,6 +40,7 @@ const run = (biome: BiomeId): RunState => ({
   since: 1,
   biome,
   lands: [],
+  roads: [],
   ahead: null,
   leader: 0,
   sap: 0,

@@ -17,6 +17,7 @@ it('la dificultad alta se anuncia al empezar cada partida, no al elegirla ni con
       since: 1,
       biome: Biome.Forest,
       lands: [],
+      roads: [],
       ahead: null,
       leader: 0,
       sap: 0,

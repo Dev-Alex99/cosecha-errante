@@ -2,7 +2,6 @@ import {
   BEAST,
   BUILDINGS,
   Btn,
-  Building,
   CHILI_CONE,
   CROPS,
   Crop,
@@ -16,8 +15,6 @@ import {
   Stage,
   WAY,
   sec,
-  wanted,
-  type CropKind,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -28,6 +25,7 @@ import { berth, burns, dangerAt, fearsFire, isDeaf } from './bosses.ts';
 import { isEmber, isShut, outOf } from './ember.ts';
 import { isHidden, isHunger } from './hunger.ts';
 import { isLaid, isQueen, outOfWay } from './queen.ts';
+import { nextWork } from './errand.ts';
 import { wayTo } from './walk.ts';
 
 /** Whether it is a nest that still has everything inside. */
@@ -135,8 +133,7 @@ function takesToVillage(w: World, p: Player): boolean {
   if (w.leg !== Leg.Village || [...w.players.values()].findLast((o) => !o.absent && !o.downed) !== p) return false;
   const units = w.stock.reduce((a, b) => a + b),
     isThere = p.mover.x > WAY.from.x + 40;
-  const needs = CROPS.some((_, crop) => wanted(w.village, Building.Granary, crop as CropKind) && w.stock[crop] > 0);
-  return needs && w.food > (isThere ? 40 : 60) && units > (isThere ? 2 : 5);
+  return parcel(w, nextWork(w.village)) !== null && w.food > (isThere ? 40 : 60) && units > (isThere ? 2 : 5);
 }
 
 /**
@@ -285,10 +282,10 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
   if (mind ? mind.hungry > 0 && units > 0 : feeder && w.food < BEAST.foodMax - 30 && units > 2) return feed();
 
   if (takesToVillage(w, p)) {
-    const { at } = BUILDINGS[Building.Granary];
-    const crop = CROPS.map((_, crop) => (wanted(w.village, Building.Granary, crop as CropKind) ? w.stock[crop] : 0));
+    const id = nextWork(w.village),
+      { at } = BUILDINGS[id];
     input.buttons &= ~Btn.Use;
-    input.crop = crop.indexOf(Math.max(...crop));
+    input.crop = parcel(w, id) ?? 0;
     if (go(at.x, at.y, 12)) input.buttons |= Btn.Interact;
     return input;
   }

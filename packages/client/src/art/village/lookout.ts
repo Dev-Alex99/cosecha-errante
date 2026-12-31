@@ -1,26 +1,11 @@
 import { INK, RAMPS } from '../palette.ts';
 import { lerp, noise, stepOf } from './pen.ts';
-import {
-  start,
-  area,
-  box,
-  boards,
-  stones,
-  tiles,
-  beam,
-  shade,
-  window,
-  ivy,
-  rubble,
-  scaffold,
-  type Stage,
-  type Built,
-} from './walls.ts';
+import { start, area, box, boards, stones, tiles, beam, shade, window, ivy, rubble, type Built } from './walls.ts';
 
 const { ash: ASH, root: WOOD, straw: STRAW, silk: BRICK, blossom: PINK, shell: STONE, wetSoil: BLACK } = RAMPS;
 
 /** The lookout: a tower over the head of the old beast, from where one sees where to go next. */
-export function lookout(stage: Stage): Built {
+export function lookout(stage: 'ruin' | 'done'): Built {
   const b = start();
   const { body: pen, ground, glow } = b;
   const tower = (tall: number, broken: boolean): void => {
@@ -57,25 +42,6 @@ export function lookout(stage: Stage): Built {
     rubble(pen, 14, 4, 34, 9, STONE.slice(0, 5), 71);
     ivy(pen, [-13, 0], [-11, -34], 10, 73);
     beam(pen, [10, -20], [28, 4], 1.5);
-    return b;
-  }
-  if (stage === 'half') {
-    tower(52, false);
-    pen.poly(
-      [
-        [-5, 2],
-        [-5, -9],
-        [-2, -13],
-        [3, -13],
-        [5, -9],
-        [5, 2],
-      ],
-      BLACK[0],
-      { edge: STONE[1] },
-    );
-    pen.ball(0, -50, 10.4, 3.4, [BLACK[1]], { edge: STONE[4] });
-    ivy(pen, [-13, 0], [-12, -16], 5, 73);
-    scaffold(pen, -17, 17, 56, 77);
     return b;
   }
   tower(58, false);

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   Biome,
+  BUILDINGS,
   Building,
   Crop,
   EnemyKind,
@@ -245,7 +246,14 @@ it('el pueblo del mapa es el que ha levantado el equipo', () => {
     ...RUINS,
     works: { [Building.Granary]: { level: n, given: [], relic: false } },
   });
-  expect(new Set([painted(RUINS), painted(level(0)), painted(level(1)), painted(level(3))]).size).toBe(3);
+  const all = Object.entries(BUILDINGS).map(([id, { levels }]) => [
+    id,
+    { level: levels.length, given: [], relic: false },
+  ]);
+  const whole: Village = { ...RUINS, works: Object.fromEntries(all) };
+  expect(new Set([painted(RUINS), painted(level(0)), painted(level(1)), painted(whole)]).size).toBe(3);
+  // With one of them still to be raised, it is not whole.
+  expect(painted(level(3))).toBe(painted(level(1)));
 });
 
 /** The interface over a game. `see`: whether the map is over it after the next news. */

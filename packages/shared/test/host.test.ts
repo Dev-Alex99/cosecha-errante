@@ -147,6 +147,7 @@ describe('the state of the run', () => {
     upgrades,
     offer: [],
     vote: null,
+    road: null,
     ready: false,
     kills: null,
   });

@@ -20,5 +20,3 @@ export const inn: BuildingDef = {
   walls: { left: 675, right: 760, top: -72, bottom: -48 },
   levels: [],
 };
-/** On the head of the old beast, where nobody gets to. */
-export const lookout: BuildingDef = { name: 'Mirador', at: { x: 890, y: 34 }, walls: null, levels: [] };

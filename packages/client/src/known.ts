@@ -84,10 +84,15 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
     dimmed: run.dimmed.filter((i) => i in LANTERNS),
     biome: isBiome(run.biome) ? run.biome : Biome.Forest,
     lands: run.lands.map((biome) => (isBiome(biome) ? biome : Biome.Forest)),
+    roads: run.roads.filter(isBiome),
     ahead: run.ahead !== null && isBiome(run.ahead) ? run.ahead : null,
     boons: run.boons.filter(isBoon),
     choice: run.choice.filter(isBoon),
     village: isVillage(run.village) ? run.village : RUINS,
-    players: players.map((p) => ({ ...p, upgrades: p.upgrades.filter(isUpgrade) })),
+    players: players.map((p) => ({
+      ...p,
+      upgrades: p.upgrades.filter(isUpgrade),
+      road: p.road !== null && isBiome(p.road) ? p.road : null,
+    })),
   };
 }

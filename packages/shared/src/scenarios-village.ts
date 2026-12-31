@@ -22,7 +22,14 @@ const NEARLY: Village = {
   works: { [Building.Granary]: { level: 2, given: [9, 5, 3], relic: false } },
 };
 const WITH_RELIC: Village = { ...RUINS, works: { [Building.Granary]: { level: 0, given: [], relic: true } } };
-const REBUILT: Village = { ...RUINS, works: { [Building.Granary]: { level: 3, given: [], relic: false } } };
+const FINISHED = { given: [], relic: false } as const;
+const REBUILT: Village = {
+  ...RUINS,
+  works: { [Building.Granary]: { level: 3, ...FINISHED }, [Building.Lookout]: { level: 1, ...FINISHED } },
+};
+/** Of the lookout only the pumpkin and the relic are missing. */
+const WATCHED: Village = { ...RUINS, works: { [Building.Lookout]: { level: 0, given: [4, 3, 0], relic: false } } };
+const TOWER = BUILDINGS[Building.Lookout].at;
 
 export const VILLAGE_SCENARIOS = {
   /** In ruins, with a player at the door of the granary. */
@@ -74,7 +81,7 @@ export const VILLAGE_SCENARIOS = {
     },
   },
 
-  /** The granary finished and everybody back, in the evening, with a full team. */
+  /** All that can be rebuilt is finished, and everybody is back, in the evening, with a full team. */
   'pueblo-en-pie': {
     seed: 7,
     players: 4,
@@ -84,6 +91,31 @@ export const VILLAGE_SCENARIOS = {
       place(w, 0, x + 40, y + 24);
       place(w, 1, x - 30, y + 30);
       place(w, 2, HILL.x + 60, HILL.y + 60);
+    },
+  },
+
+  /** At the lookout, with the relic, which is handed over first, and then the pumpkin: its first level is finished. */
+  mirador: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w, WATCHED);
+      place(w, 0, TOWER.x, TOWER.y);
+    },
+  },
+
+  /** The lookout stands, and of a full team three have said where to go: they do not agree. */
+  'rumbo-4': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      atTheVillage(w, REBUILT);
+      place(w, 0, TOWER.x, TOWER.y);
+      place(w, 1, TOWER.x - 40, TOWER.y + 20);
+      place(w, 2, HILL.x + 60, HILL.y + 60);
+      w.pointTo(1, Biome.Volcano);
+      w.pointTo(2, Biome.Ice);
+      w.pointTo(3, Biome.Volcano);
     },
   },
 

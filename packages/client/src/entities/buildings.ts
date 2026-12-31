@@ -3,7 +3,7 @@ import type { ClipName } from '../art/atlas.ts';
 import { RAMPS, colour } from '../art/palette.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
-import { GRANARY_RAISED } from './raised.ts';
+import { GRANARY_RAISED, LOOKOUT_RAISED } from './raised.ts';
 import { lantern } from './land.ts';
 import { inWood, type RaisedCard } from './raising.ts';
 
@@ -27,7 +27,7 @@ export interface BuildingCard {
 }
 
 /** Nobody can rebuild it yet. */
-const ruin = (name: 'seedhouse' | 'workshop' | 'inn' | 'lookout', at: Place, sign: Place): BuildingCard => ({
+const ruin = (name: 'seedhouse' | 'workshop' | 'inn', at: Place, sign: Place): BuildingCard => ({
   at,
   stages: [play(`ruins.${name}`)],
   raised: null,
@@ -48,7 +48,14 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
   [Building.Seedhouse]: ruin('seedhouse', foot(Building.Seedhouse, 14), { x: 582, y: 162 }),
   [Building.Workshop]: ruin('workshop', foot(Building.Workshop, 12), { x: 808, y: 26 }),
   [Building.Inn]: ruin('inn', foot(Building.Inn, 14), { x: 672, y: -32 }),
-  [Building.Lookout]: ruin('lookout', { x: 964, y: 6 }, { x: 934, y: 38 }),
+  [Building.Lookout]: {
+    at: { x: 964, y: 6 },
+    stages: [play('lookout.ruin'), play('lookout.first')],
+    raised: { maps: LOOKOUT_RAISED, ...inWood },
+    // It comes out of the room at the top, and gets as far as the way there.
+    light: { radius: 96, color: 0xffcd80, night: 0.9, halo: 0, up: 60 },
+    sign: { clip: play('sign.lookout'), at: { x: 934, y: 38 } },
+  },
 };
 
 /** Of the crops that some building asks for. */

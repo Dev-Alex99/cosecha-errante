@@ -1,8 +1,7 @@
-import { STRETCHES, type Difficulty } from './config.ts';
+import type { Difficulty } from './config.ts';
 import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
 import { isOver } from './journey.ts';
-import { biomeOn } from './systems/biomes.ts';
-import { biomeAhead } from './systems/stretches.ts';
+import { biomeAhead, landsNow, roadsOf } from './systems/stretches.ts';
 import type { Tale } from './tale.ts';
 import type { Village } from './village.ts';
 import type { World } from './world.ts';
@@ -19,8 +18,10 @@ export interface RunState {
   since: number;
   /** Where the beast walks in it: its rule is another one in each place. */
   biome: BiomeId;
-  /** Those of the whole journey, one for each part of it. */
+  /** Those of the whole journey, one for each part of it. While the team chooses, as it would be with what they say now. */
   lands: readonly BiomeId[];
+  /** Where the team can choose to go from the village. Nothing when there is nothing to choose. */
+  roads: readonly BiomeId[];
   /** Where it goes from here, so that it is there when the beast arrives: null in the last stretch. */
   ahead: BiomeId | null;
   /** The player who can change the difficulty while nobody plays. */
@@ -51,6 +52,7 @@ export interface RunState {
     upgrades: readonly UpgradeId[];
     offer: UpgradeId[];
     vote: BoonId | null;
+    road: BiomeId | null;
     ready: boolean;
     kills: number | null;
   }[];
@@ -63,7 +65,8 @@ export function runState(w: World, leader: number): RunState {
     stretch: w.stretch,
     since: w.since,
     biome: w.biome,
-    lands: Array.from({ length: STRETCHES }, (_, n) => biomeOn(w.route, w.seed, n)),
+    lands: landsNow(w),
+    roads: roadsOf(w),
     ahead: biomeAhead(w),
     leader,
     sap: w.sap,
@@ -75,11 +78,12 @@ export function runState(w: World, leader: number): RunState {
     resumes: w.isResumed(),
     village: w.village,
     tale: ended ? w.tale() : null,
-    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, ready, absent, kills }) => ({
+    players: Array.from(w.players.values(), ({ id, upgrades, offer, vote, road, ready, absent, kills }) => ({
       id,
       upgrades,
       offer,
       vote: absent ? null : vote,
+      road: absent ? null : road,
       ready: ready && !absent,
       kills: ended ? kills : null,
     })),

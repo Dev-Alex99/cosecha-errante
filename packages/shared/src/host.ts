@@ -130,6 +130,9 @@ export class GameHost {
       case 'boon':
         this.world.vote(id, command.boon);
         break;
+      case 'road':
+        this.world.pointTo(id, command.road);
+        break;
       case 'ready':
         this.world.setReady(id, command.ready);
         break;

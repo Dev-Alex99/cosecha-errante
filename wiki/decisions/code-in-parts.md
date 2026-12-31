@@ -49,3 +49,15 @@ Con la Reina, el inicio volvía a llenar sus 160 kB, y faltaban las tres etapas,
 - Con el contexto perdido, la tarjeta dice que no a todo y eso parecía «no sabe dibujarlo»: pradera para toda la partida. Ahora se espera a que vuelva.
 - **Colores con nombre:** `'white'` funcionaría en `pnpm dev` y no en el build. No se hizo nada: el juego no usa ninguno, y las pruebas con navegador abren el build, donde Pixi lanza un error.
 - **Lo que se quita de Pixi:** si un archivo que se vacía cambia por dentro, da igual, y si le piden un nombre nuevo, el build falla. El único que se copiaba, `sprite-tiling/init.mjs`, ahora se recorta del original.
+
+## Sitio para cuatro jefes y un pueblo (#204)
+
+Con las tres etapas, las reglas de los dos jefes y el pueblo, «hasta poder jugar» había vuelto de 158 a 169,6 de 170, y el Rescoldo cabía llegando en dos veces.
+
+- 2026-12-31: qué pesaba lo que nadie usa en los primeros segundos, en kB de brotli: la simulación que se colaba en `play` porque el cliente pregunta a las reglas, 5,7; siluetas, 2,3; cartas, votación y lo construido, 2,8; fichas de los dos jefes, 2; lo que se dice y se ve en un paso, 1,1; volúmenes y números del Rescoldo, 0,4. Quedó en 158.
+- **Se partió por quién lo usa, y no por tamaño.** El cliente importaba de `systems/` media docena de preguntas (qué se puede plantar, a qué ritmo crece) y con ellas venía todo lo demás. Ahora esas preguntas tienen su archivo, y lo que hacen los enemigos, `minds/`. Se probó antes a quitar `think` al construir, con un plugin: ahorraba lo mismo, y el siguiente que lo usara desde el cliente se encontraba un `undefined`.
+- **La ficha de un jefe llega entera,** y no a medias como la del Rescoldo: con media, cada jefe seguía costando cerca de 1 kB en `play`. A cambio hay que decidir cómo se le ve hasta entonces: andando, mudo y con nombre genérico. Son 3-4 kB que viajan con el menú; solo lo ve quien recarga en plena pelea con mala red.
+- **Las siluetas** crecían con cada entidad y nadie lo notaba, porque son un JSON. Son lo primero que viaja después de `play`.
+- El modo solo espera menos aunque su parte haya pasado de 6,5 a 12,7: antes bajaba lo mismo repartido.
+- **Corregido:** al llegar las cartas después que el menú de pausa, Escape abría la pausa en lugar de cerrarlas. Las teclas las oía primero quien antes se había apuntado. Lo vio `scripts/live/menus.ts`.
+- El tipo de una parte entera (`Code['pass']`) no se puede usar en `game.ts`: arrastra `import.meta` a los `tsconfig` de las herramientas.

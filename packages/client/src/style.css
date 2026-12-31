@@ -129,6 +129,33 @@ input {
   overflow: hidden;
   pointer-events: none;
 }
+/* What was around the menu, or the room, goes back over the game that starts. */
+.leaving {
+  position: fixed;
+  z-index: 1;
+  animation: leave 0.5s ease-in forwards;
+}
+/* The shadow: from that of the menu to that of the room there is one all the time, and never two. */
+.roots > canvas.comes,
+#roots > canvas.comes {
+  animation: comes 0.3s linear;
+}
+.leaving > canvas:first-child {
+  animation: leave 0.3s linear forwards;
+}
+@keyframes comes {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes leave {
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 #roots > canvas,
 .roots > canvas {
   position: absolute;

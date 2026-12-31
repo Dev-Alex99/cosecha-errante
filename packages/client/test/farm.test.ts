@@ -323,6 +323,11 @@ describe('un bancal que se abre', () => {
   const upTo = (count: number): number[] => Array.from({ length: count }, (_, i) => i);
   const BREAKS = clips.get(BED.breaks)!.timeline.blow;
 
+  it('in the menu there is as much earth as when a game starts for one, and it does not jump on going into it', () => {
+    const soils = soilsOf({ assets, layers: new Layers() } as unknown as Scene);
+    expect(soils.flatMap(({ visible }, i) => (visible ? [i] : []))).toEqual(upTo(12));
+  });
+
   it('no está hasta que hace falta, y quien llega después lo encuentra ya hecho', () => {
     const { see } = scenery();
     expect(see(0, many(12))).toMatchObject({ paths: [-1, -1, -1], soils: upTo(12), hems: 0, breaking: 0 });

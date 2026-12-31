@@ -100,13 +100,33 @@ export class Living {
   }
 }
 
+/** Seconds that it takes to go back to where it came from. */
+const LEAVES = 0.5;
+/** All that has grown in `box` goes back, over whatever comes next, and nothing is left in it. */
+export function withdraw(box: HTMLElement, grown: Iterable<Living>): void {
+  const px = getComputedStyle(box).getPropertyValue('--px'),
+    leaving = document.createElement('div');
+  leaving.className = 'roots leaving';
+  leaving.style.setProperty('--px', px);
+  leaving.append(...box.childNodes);
+  if (isCalm()) return;
+  document.body.append(leaving);
+  for (const one of grown) one.turn(false, LEAVES);
+  setTimeout(() => leaving.remove(), LEAVES * 1000);
+}
+
 /** Seconds of all that grows: on a slow machine, fewer than those that go by. */
 let clock = 0;
 export const growingFor = (): number => clock;
 
+const waiting: (() => void)[] = [];
+/** What is not going to be seen yet is drawn in the next frames, one in each: all at once would not fit in one. */
+export const soon = (draw: () => void): void => void waiting.push(draw);
+
 /** Once in each frame of the page. */
 export function growAll(dt: number): void {
   clock += dt;
+  waiting.shift()?.();
   if (moving.size === 0) return;
   for (const one of moving)
     try {

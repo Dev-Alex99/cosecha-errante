@@ -1,7 +1,7 @@
 import { INK, RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Point } from './brush.ts';
 import { carve } from './letters.ts';
-import { Living, adorn, growingFor } from './living.ts';
+import { Living, adorn, growingFor, soon, withdraw } from './living.ts';
 import { BARK, PALE, PINK, VINE } from './pieces.ts';
 
 // The menu comes out of the beast: a root from its heart goes under the name of the game and down the edge of the screen,
@@ -33,20 +33,28 @@ export interface Room {
   buds: readonly Spot[];
 }
 
+/** How much its slope waves, and how dark each of its steps is. */
+const WAVE = 0.07,
+  DARK = 44;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Shadow in steps, without a soft edge, so that what is written over the land can be read. `ends`: in which column. */
 export function shadeOf({ width, height }: Pick<Room, 'width' | 'height'>, ends: number): ImageData {
   const image = new ImageData(Math.ceil(width), Math.ceil(height)),
     pixels = new Uint32Array(image.data.buffer);
-  for (let y = 0; y < image.height; y++)
-    for (let x = 0; x < image.width; x++) {
+  // Before the slope it is all as dark as it gets, and past it there is nothing. That is most of the window.
+  const from = Math.max(0, Math.floor(ends * (0.55 - WAVE * 0.45))),
+    to = Math.min(image.width, Math.ceil(ends * (1 + WAVE * 0.45)));
+  for (let y = 0; y < image.height; y++) {
+    pixels.fill(((5 * DARK) << 24) | SHADE, y * image.width, y * image.width + Math.min(from, image.width));
+    for (let x = from; x < to; x++) {
       const deep = Math.max(
         0,
-        Math.min(1, 1 - (x - ends * 0.55) / (ends * 0.45) + Math.sin(y * 0.03 + x * 0.05) * 0.07),
+        Math.min(1, 1 - (x - ends * 0.55) / (ends * 0.45) + Math.sin(y * 0.03 + x * 0.05) * WAVE),
       );
       const step = Math.min(5, Math.floor(deep * 5 + BAYER[(y % 4) * 4 + (x % 4)] / 16));
-      pixels[y * image.width + x] = ((step * 44) << 24) | SHADE;
+      pixels[y * image.width + x] = ((step * DARK) << 24) | SHADE;
     }
+  }
   return image;
 }
 /** `INK`, as the pixels of a canvas are written. */
@@ -115,30 +123,50 @@ function vineOf(edge: Spot, bud: Spot, i: number): { growth: Growth; at: Spot } 
 
 const FLOWER = 9.5,
   BUD = 4;
+/** Seconds from what hangs of one thing to the next one. */
+const NEXT = 0.09;
 
 /** All that grows around the menu, and around the room. */
 export class MenuRoots {
   private readonly box: HTMLElement;
   private flowers: Living[] = [];
-  /** When the stalks get to their flowers: see `growingFor`. */
-  private reach = 0;
+  /** When it started to grow: see `growingFor`. */
+  private since = 0;
+  private grown: Living[] = [];
+  private top: Node | null = null;
+  /** Which time this is: what was still to be drawn of another is not drawn any more. */
+  private turn = 0;
 
   constructor(box: HTMLElement) {
     this.box = box;
   }
 
-  clear(): void {
-    this.box.replaceChildren();
-    this.flowers = [];
+  /** It goes back to the beast, and nothing of it is left. */
+  leave(): void {
+    this.turn++;
+    withdraw(this.box, this.grown);
+    this.flowers = this.grown = [];
   }
 
-  /** From nothing, or at once if it was already there and only the window has changed. Returns whether the name is read. */
+  /**
+   * From nothing, or at once if it was already there and only the window has changed. Returns whether the name is read.
+   * All but the name takes some frames to be there: `soon`, after calling it, comes when they are.
+   */
   grow(room: Room, again: boolean): boolean {
-    this.clear();
-    if (!again) this.reach = growingFor() + 1.2;
+    this.box.replaceChildren();
+    this.flowers = [];
+    this.grown = [];
+    this.top = null;
+    const turn = ++this.turn;
+    if (!again) this.since = growingFor();
     const seconds = (first: number): number => (again ? 0.01 : first),
-      wait = (first: number): number => (again ? 0 : first);
-    adorn(() => {
+      // From when it started, and not from when each thing is drawn.
+      wait = (first: number): number => (again ? 0 : this.left(first));
+    const draws = (draw: () => void): void => {
+      if (again) adorn(draw);
+      else soon(() => turn === this.turn && adorn(draw));
+    };
+    draws(() => {
       const shade = document.createElement('canvas'),
         image = shadeOf(room, room.shade);
       Object.assign(shade, { width: image.width, height: image.height, className: 'grown' });
@@ -146,18 +174,22 @@ export class MenuRoots {
       shade.style.setProperty('--h', String(image.height));
       shade.getContext('2d')!.putImageData(image, 0, 0);
       shade.classList.add('shade');
-      this.box.append(shade);
+      if (!again) shade.classList.add('comes');
+      this.box.insertBefore(shade, this.top);
     });
-    adorn(() => this.put(trunkOf(room), { x: 0, y: 0 }).turn(true, seconds(1.1), wait(0.1)));
+    draws(() => this.put(trunkOf(room), { x: 0, y: 0 }).turn(true, seconds(1.1), wait(0.1)));
     room.buds.forEach((bud, i) =>
-      adorn(() => {
+      draws(() => {
         const { growth, at } = vineOf(room.edge, bud, i);
-        this.put(growth, at).turn(true, seconds(0.45), wait(0.75 + i * 0.09));
-        this.put(flower(BUD, 4), corner(bud, BUD)).turn(true, seconds(0.2), wait(1.1 + i * 0.09));
+        this.put(growth, at).turn(true, seconds(0.45), wait(0.75 + i * NEXT));
+        this.put(flower(BUD, 4), corner(bud, BUD)).turn(true, seconds(0.2), wait(1.1 + i * NEXT));
         this.flowers.push(this.put(flower(FLOWER, 7), corner(bud, FLOWER)));
       }),
     );
-    return adorn(() => this.name(room, seconds, wait)) ?? false;
+    const isRead = adorn(() => this.name(room, seconds, wait)) ?? false;
+    // What comes in the next frames goes under it.
+    if (!again) this.top = this.box.firstChild;
+    return isRead;
   }
 
   private name({ name: { x, y, high, wide, words } }: Room, seconds: Pace, wait: Pace): boolean {
@@ -177,14 +209,20 @@ export class MenuRoots {
 
   /** The flowers of those are open, and the rest are buds. None opens before its stalk is there. */
   open(which: (i: number) => boolean): void {
-    const wait = Math.max(0, this.reach - growingFor());
-    this.flowers.forEach((one, i) => one.turn(which(i), 0.22, wait));
+    // Its stalk has to get there first.
+    this.flowers.forEach((one, i) => one.turn(which(i), 0.22, this.left(1.2 + i * NEXT)));
+  }
+
+  /** What is left of those seconds since it started to grow. */
+  private left(seconds: number): number {
+    return Math.max(0, this.since + seconds - growingFor());
   }
 
   private put(growth: Growth, { x, y }: Spot): Living {
     const living = new Living(growth);
     living.el.style.translate = `calc(${Math.round(x)} * var(--px)) calc(${Math.round(y)} * var(--px))`;
-    this.box.append(living.el);
+    this.box.insertBefore(living.el, this.top);
+    this.grown.push(living);
     return living;
   }
 }

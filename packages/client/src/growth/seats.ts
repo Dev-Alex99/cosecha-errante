@@ -1,6 +1,6 @@
 import { INK, RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Tones } from './brush.ts';
-import { Living, isCalm } from './living.ts';
+import { Living, isCalm, withdraw } from './living.ts';
 import type { Spot } from './menu.ts';
 import { CREAM, GOLD, VINE } from './pieces.ts';
 
@@ -74,8 +74,11 @@ export class Seats {
     this.box = box;
   }
 
-  clear(): void {
-    this.box.replaceChildren();
+  leave(): void {
+    withdraw(
+      this.box,
+      [...this.flowers.values(), ...this.buds.values()].map(({ living }) => living),
+    );
     this.flowers.clear();
     this.buds.clear();
   }

@@ -15,7 +15,7 @@ const still = { tick: 0, players: [] };
 export const STILL = { a: still, b: still, t: 1, comes: [] };
 
 /** A scenery with every biome ready, and what it does while the beast walks. */
-export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
+export function walking(isReady: (biome: BiomeId) => boolean = () => true, draws = true) {
   const packed = packedClips(new TextureSource({ width: 2048, height: 2048 }));
   const assets = {
     sprite: () => Texture.EMPTY,
@@ -42,7 +42,7 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
     tidy: (...of: (number | null)[]) => void (asked.tidy = of),
   } as unknown as Countries;
   const scenery = new Scenery(scene, ground);
-  scenery.lands = new Lands(scene, scenery.grounds, countries, terrain);
+  scenery.lands = new Lands(scene, scenery, countries, draws ? terrain : null);
   const go = (biome: BiomeId, frames: number, unseen = false): boolean[] =>
     Array.from({ length: frames }, () => {
       scenery.draw(1 / 30, { biome, ...STILL } as unknown as FrameData, 1, unseen, FRAME, Infinity);

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Biome, type BiomeId } from '@ce/shared';
 import { FRAME, STILL, walking } from './walk.ts';
 import type { FrameData } from '../src/render/moment.ts';
@@ -7,7 +7,7 @@ const { Forest, Volcano, Ice } = Biome;
 const DT = 1 / 30;
 
 /** The menu for a while, and then a game. `ready`: the lands whose pictures have arrived. */
-function entering(ready: BiomeId[]) {
+function entering(ready: BiomeId[], menu = 20) {
   const { scene, scenery } = walking((biome) => ready.includes(biome));
   /** `rests`: the beast lies at a village. */
   const frame = (biome: BiomeId | null, { rests = false, anew = false } = {}) => {
@@ -19,8 +19,8 @@ function entering(ready: BiomeId[]) {
   };
   const frames = (seconds: number, biome: BiomeId | null, how = {}) =>
     Array.from({ length: Math.round(seconds / DT) }, () => frame(biome, how));
-  frames(20, null);
-  return { frame, frames };
+  frames(menu, null);
+  return { frame, frames, scenery };
 }
 
 it.each([Volcano, Ice])(
@@ -81,4 +81,49 @@ it('si la tierra que gana en el último momento aún no ha llegado, entra a oscu
   // The one after that is crossed as always.
   ready.push(Ice);
   expect(frames(1, Ice)[0]).toMatchObject({ says: true, crosses: true, dark: 0 });
+});
+
+describe('al abrir la página', () => {
+  it('no se ve la bestia hasta que está el bosque, que nunca entra barriendo', () => {
+    const ready: BiomeId[] = [];
+    const { frames } = entering(ready, 0);
+    const before = frames(0.5, null);
+    ready.push(Forest);
+    const all = [...before, ...frames(3, null)];
+    expect(all.filter(({ land, dark }) => land === null && dark < 1)).toEqual([]);
+    expect(all.some(({ crosses }) => crosses)).toBe(false);
+    expect(all.at(-1)).toMatchObject({ land: Forest, dark: 0 });
+    expect(all.findIndex(({ dark }) => dark === 0) * DT).toBeLessThan(1.1);
+  });
+
+  it('si el bosque tarda, se ve la pradera, y al llegar cambia a oscuras y no con una frontera', () => {
+    const ready: BiomeId[] = [];
+    const { frames } = entering(ready, 0);
+    expect(frames(2.1, null).at(-1)).toMatchObject({ land: null, dark: 0 });
+    ready.push(Forest);
+    const all = frames(2, null);
+    expect(all.some(({ crosses }) => crosses)).toBe(false);
+    expect(all.find(({ land }) => land === Forest)).toMatchObject({ dark: 1 });
+    expect(all.at(-1)).toMatchObject({ land: Forest, dark: 0 });
+  });
+
+  it('sin el código de las tierras, o sin una tarjeta que las dibuje, también se abre', () => {
+    for (const without of ['code', 'terrain'] as const) {
+      const { scene, scenery } = walking(() => true, without !== 'terrain');
+      if (without === 'code') scenery.lands = null;
+      for (let i = 0; i < 2.1 / DT; i++) {
+        scene.time += DT;
+        scenery.draw(DT, null, 1, false, FRAME, Infinity);
+      }
+      expect({ without, dark: scenery.dark }).toEqual({ without, dark: 0 });
+    }
+  });
+});
+
+it('al salir de una partida al menú, el bosque vuelve a oscuras', () => {
+  const { frames } = entering([Forest, Volcano]);
+  frames(3, Volcano);
+  const all = frames(2, null);
+  expect(all.some(({ crosses }) => crosses)).toBe(false);
+  expect(all.at(-1)).toMatchObject({ land: Forest, dark: 0 });
 });

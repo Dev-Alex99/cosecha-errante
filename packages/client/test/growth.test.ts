@@ -9,7 +9,8 @@ import { GROUND, Growth, lineThrough } from '../src/growth/brush.ts';
 import { peopled } from '../src/growth/journey.ts';
 import { carve, glyphsOf } from '../src/growth/letters.ts';
 import { Beads } from '../src/growth/limbs.ts';
-import { Living, growAll } from '../src/growth/living.ts';
+import { Living, growAll, soon } from '../src/growth/living.ts';
+import { shadeOf } from '../src/growth/menu.ts';
 import { print } from '../src/growth/print.ts';
 import { BARK, BEAD_COLORS, PALE, PINK, VINE } from '../src/growth/pieces.ts';
 
@@ -37,7 +38,11 @@ beforeEach(() => {
     'ImageData',
     class {
       readonly data: Uint8ClampedArray;
+      readonly width: number;
+      readonly height: number;
       constructor(width: number, height: number) {
+        this.width = width;
+        this.height = height;
         this.data = new Uint8ClampedArray(4 * width * height);
       }
     },
@@ -308,4 +313,38 @@ describe('la estampa de una tierra', () => {
       all.pixels.some((pixel, i) => pixel !== empty.pixels[i] && i % all.width >= from && i % all.width < to);
     expect([changed(0, 41), changed(56, 82)]).toEqual([true, true]);
   });
+});
+
+it('the shadow behind the menu goes down in five steps, and only its slope has to be worked out', () => {
+  for (const [width, ends] of [
+    [80, 60],
+    [80, 200],
+    [10, 60],
+  ] as const) {
+    const { data } = shadeOf({ width, height: 48 }, ends);
+    const pixels = new Uint32Array(data.buffer);
+    const dark = (x: number, y: number): number => pixels[y * width + x] >>> 24;
+    // As if each point was worked out.
+    const wave = (x: number, y: number): number => Math.sin(y * 0.03 + x * 0.05) * 0.07;
+    for (let y = 0; y < 48; y++)
+      for (let x = 0; x < width; x++) {
+        const deep = Math.min(1, Math.max(0, 1 - (x - ends * 0.55) / (ends * 0.45) + wave(x, y)));
+        const [low, high] = [Math.floor(deep * 5), Math.min(5, Math.ceil(deep * 5))];
+        expect([low * 44, high * 44], `${x}, ${y}`).toContain(dark(x, y));
+      }
+    expect(new Set(pixels.map((pixel) => pixel >>> 24)).size).toBe(ends === 60 && width === 80 ? 6 : 1);
+    expect(dark(0, 0)).toBe(220);
+  }
+});
+
+it('lo que aún no se ve se dibuja un trozo por cuadro, en su orden', () => {
+  const drawn: number[] = [];
+  for (const i of [1, 2, 3]) soon(() => drawn.push(i));
+  expect(drawn).toEqual([]);
+  growAll(0);
+  expect(drawn).toEqual([1]);
+  growAll(0);
+  growAll(0);
+  growAll(0);
+  expect(drawn).toEqual([1, 2, 3]);
 });

@@ -26,6 +26,16 @@
 /* Nobody plays yet. */
 body:has(#lobby.grown[open]) #hud {
   visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+/* It comes in once the root has gone. */
+#hud {
+  transition: opacity 0.5s 0.4s;
+}
+/* What is written waits for the name of the game to go. */
+#lobby.grown > :not(.roots, h2) {
+  animation: comes 0.25s 0.2s linear backwards;
 }
 #lobby.grown h2 {
   position: absolute;

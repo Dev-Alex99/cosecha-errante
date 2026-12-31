@@ -8,11 +8,10 @@ import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedPumpkin, slam } from './enemies/awakened-pumpkin.ts';
 import { locust } from './enemies/locust.ts';
 import { nest } from './enemies/nest.ts';
-import { brood } from './enemies/queen-brood.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import { pebble } from './sling.ts';
-import { bossesToCome, shotsToCome } from './stand-in.ts';
+import { bossesToCome, broodToCome, shotsToCome } from './stand-in.ts';
 
 // The registry: an id without its card, or a card without one of the states of its enemy, does not compile. Those of the
 // events are in events.ts, and those of what is chosen, in gifts.ts.
@@ -31,7 +30,7 @@ const enemies: { readonly [K in Exclude<EnemyKind, BossKind>]: EnemyCard<StateOf
   [EnemyKind.Chili]: awakenedChili,
   [EnemyKind.Pumpkin]: awakenedPumpkin,
   [EnemyKind.Nest]: nest,
-  [EnemyKind.Brood]: brood,
+  [EnemyKind.Brood]: broodToCome,
 };
 /** By any state: `onlyKnown` (known.ts) leaves only those of each enemy. */
 export const ENEMY_CARDS: Readonly<Record<EnemyKind, EnemyCard>> = { ...enemies, ...bossesToCome };

@@ -6,14 +6,13 @@ import { slam } from '../src/entities/enemies/awakened-pumpkin.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { ENEMY_CARDS, SHOT_CARDS, SLAMS, addCards } from '../src/entities/index.ts';
 import { bossesToCome, shotsToCome } from '../src/entities/stand-in.ts';
-import * as boss from '../src/parts/boss.ts';
 import * as ember from '../src/parts/ember.ts';
-import * as fury from '../src/parts/fury.ts';
 import * as hunger from '../src/parts/hunger.ts';
+import * as queen from '../src/parts/queen.ts';
 
 const BOSSES = Object.values(Boss);
-/** The part of the code that brings each boss: one more boss is one more here. */
-const PARTS: { cards: BossCards }[] = [boss, fury, ember, hunger];
+/** What the parts of the code bring of each boss: one more boss is one more here. */
+const BROUGHT: readonly BossCards[] = [...queen.cards, ember.cards, hunger.cards];
 const inOrder = (ids: string[]): number[] => ids.map(Number).toSorted((a, b) => a - b);
 
 const night = (kind: EnemyKind, state: string): Snapshot =>
@@ -45,10 +44,10 @@ describe('la ficha de un jefe', () => {
   });
 
   it('llega con una parte del código, y con ella la de sus disparos: ninguna se queda sin llegar', () => {
-    expect(inOrder(PARTS.flatMap(({ cards }) => Object.keys(cards.enemies)))).toEqual(inOrder(BOSSES.map(String)));
-    expect(inOrder(PARTS.flatMap(({ cards }) => Object.keys(cards.shots ?? {})))).toEqual(
-      inOrder(Object.keys(shotsToCome)),
+    expect(inOrder(BROUGHT.flatMap(({ enemies }) => Object.keys(enemies)))).toEqual(
+      inOrder([...BOSSES, EnemyKind.Brood].map(String)),
     );
+    expect(inOrder(BROUGHT.flatMap(({ shots = {} }) => Object.keys(shots)))).toEqual(inOrder(Object.keys(shotsToCome)));
   });
 
   it('hasta entonces se le ve andar haga lo que haga, y se dice que hay un jefe', () => {
@@ -75,7 +74,7 @@ describe('la ficha de un jefe', () => {
   });
 
   it('y desde entonces hace y dice lo suyo', () => {
-    for (const { cards } of PARTS) addCards(cards);
+    BROUGHT.forEach(addCards);
     expect(clockText(night(EnemyKind.NestQueen, 'walk'), 20)).toBe('Última noche · amanece cuando caiga la Reina');
     expect(bossTip(night(EnemyKind.EmberColossus, 'walk'))).toMatch(/costra/);
     expect(new Set([slamOf(0), slamOf(1), slamOf(72)]).size).toBe(3);

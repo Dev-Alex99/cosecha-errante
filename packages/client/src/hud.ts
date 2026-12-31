@@ -30,7 +30,7 @@ import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
 import type { Journey, JourneyMap } from './growth/map.ts';
 import { SETS_OUT } from './known.ts';
 import type { Title } from './growth/title.ts';
-import { agreeText, type Council, type Crossroads } from './council.ts';
+import { councilText, type Council, type Told } from './council.ts';
 import { readyText } from './doors.ts';
 import { Icons } from './icons.ts';
 import { $, mark } from './page.ts';
@@ -123,7 +123,7 @@ export class Hud {
   private ate = 0;
   private about: 'shell' | 'road' | null = null;
   private council: Council | null = null;
-  private crossroads: Crossroads | null = null;
+  private road: string | null = null;
   /** The picture of each upgrade, once it has arrived (parts/choices.ts). */
   iconOf: ((id: OfferedId) => ClipName) | null = null;
   /** Those for whom the beast can leave the village. */
@@ -305,7 +305,7 @@ export class Hud {
       if (v && before === false) mark('full', $('#store'));
     });
     this.set('stock', `${s.stock.join()}/${barn}/${iced.join()}`, () => this.limbs.beads.set(s.stock, barn, iced));
-    this.text('#council', agreeText(s, this.council, this.crossroads, this.isNext));
+    this.text('#council', this.road ?? councilText(s, this.council, this.isNext));
     this.text('#ready', isThere ? readyText(this.ready.has(me), this.ready.size, there, this.council !== null) : '');
     this.icons.retry();
     this.slots.forEach(({ box, count, flower }, i) => {
@@ -325,13 +325,13 @@ export class Hud {
    * What the team chooses for the shell and where to go from the village, with what this player has said: first, what they
    * still have to say. Null if there is nothing to choose. `next`: what the key is for.
    */
-  agree(council: Council | null, crossroads: Crossroads | null, next: string | null = null): void {
+  agree(council: Council | null, crossroads: Told | null, next: string | null = null): void {
     const isShell = council !== null && (council.mine === null || crossroads?.mine !== null),
       said = isShell ? council : crossroads,
       about = said && (isShell ? 'shell' : 'road');
     this.isNext = next === about;
     this.council = council;
-    this.crossroads = isShell ? null : crossroads;
+    this.road = isShell ? null : (crossroads?.says ?? null);
     $('#council').hidden = !said;
     this.set('voted', !said || said.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
     this.veil.stale = true;

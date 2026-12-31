@@ -43,7 +43,7 @@ const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
 /** Those of a journey through the forest and the volcano: nobody asks there for whoever waits in the ice. */
 const WARM = PARTS.filter((name) => name !== 'hunger'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
-  VOLCANO = WARM.filter((name) => name !== 'fury');
+  VOLCANO = WARM.filter((name) => name !== 'queen' && name !== 'fury');
 const FILE = /^\/assets\/((\w+)-[^/]*\.js)$/;
 const NEWER = 'Hay una versión nueva del juego';
 
@@ -123,6 +123,7 @@ const it = test.extend<{ road: Road }>({
           const all = {
             // Whoever makes its sounds must have come too.
             boss: sound?.library.sounds.queenClimb,
+            cards: !rest['missing'].has('cards'),
             choices: game.cast?.['works'],
             ember: sound?.library.sounds.emberClimb,
             fury: sound?.library.sounds.queenShed,
@@ -133,6 +134,7 @@ const it = test.extend<{ road: Road }>({
             outlines: !rest['missing'].has('outlines'),
             pass: game.beast.pass,
             play: game.cast,
+            queen: !rest['missing'].has('queen'),
             solo: alone.isDone,
             sound: sound as object | null,
             village: game.beast.village,
@@ -170,9 +172,9 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(live.tick).toBeGreaterThan(before + 10);
     expect(parts()).toEqual(ROAD);
     world.distance = BEAST.journey * CLOSE;
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen'].toSorted());
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'village'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen', 'village'].toSorted());
     expect(asked.map(partOf)).not.toContain('ember');
     Object.assign(world, { leg: Leg.Road });
     walks(world, CLOSE);

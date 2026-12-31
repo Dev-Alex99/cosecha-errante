@@ -94,3 +94,13 @@ Lo de cada archivo es lo que se ahorra al quitarlo, sin las cabeceras, que `pnpm
 - **Un dibujo grande se parte por fases,** cada una en su `pack`, y no se le sube el tope: el Hambre Blanca va en tres y la última Reina en cinco. Antes de partir, repetir medio cuerpo entre fotogramas (`legs` y `body`), que fue lo que más bajó en la Reina.
 - **A la descarga inicial no se le añade nada** que no se vea en los primeros segundos: lo que falta se pide al acercarse.
 - **Empaquetar todos los dibujos** llegó a tardar 14,4 s con la máquina tranquila, y la prueba que lo repite (`arte.test.ts`) espera 20. Con la máquina ocupada `pnpm romper` se negó dos veces a empezar por esa prueba. Ahora tarda 6,6: [en qué se iba](../environment/quality-gate.md#empaquetar-los-dibujos-en-la-mitad).
+
+## El voto de tierra no cabía en `playable` (#102)
+
+2026-12-31. «Código hasta poder jugar» llegó a 170,0 de 170 kB en la CI. El tope no se movió; lo que se movió es lo que llegaba antes de tiempo:
+
+- **Las dos Reinas viajaban a medias con `play`:** el nido que ponen (`queen-brood.ts`) pedía dos colores a `queen.ts`, y con ellos venía todo lo que se dice, se oye y salta de ellas. El build no lo ve, porque ninguna parte nombra ese archivo. Ahora la ficha de ese nido y las de las dos llegan con la parte `queen`, y mientras tanto el nido se ve como cualquier otro.
+- **Los estilos de las cartas** (`cards.css`) los esperaba el menú. Llegan con ellas, en la parte `cards`, como los del mapa con `map`.
+- **Lo que se dice del voto** está en `choices`: sin las cartas no hay nada que elegir, y la esquina calla.
+
+Son 2,0 kB menos antes de jugar. Lo siguiente que se podría sacar, sin probar: lo que se dice de un viaje perdido (`lostText`) y los avisos del pueblo guardado (`our-village.ts`), unas décimas cada uno.

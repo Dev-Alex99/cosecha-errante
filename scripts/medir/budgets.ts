@@ -85,7 +85,9 @@ export const BUDGETS = {
    * other biomes, their bosses and the village.
    */
   'part:sound': { label: 'código del sonido', unit: 'kB', max: 16, ci: 16 },
-  'part:choices': { label: 'código de las cartas de mejoras', unit: 'kB', max: 5, ci: 5 },
+  'part:choices': { label: 'código de lo que se elige y se construye', unit: 'kB', max: 5, ci: 5 },
+  /** With #102, their styles, which the menu used to wait for: with that, `playable` has room again. */
+  'part:cards': { label: 'código y estilos de las cartas', unit: 'kB', max: 4, ci: 4 },
   'part:letters': { label: 'código de las letras y las flores', unit: 'kB', max: 3, ci: 3 },
   'part:map': { label: 'código del mapa del viaje', unit: 'kB', max: 4, ci: 4 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
@@ -99,6 +101,8 @@ export const BUDGETS = {
   'part:village': { label: 'código del pueblo', unit: 'kB', max: 7, ci: 7 },
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
+  /** With #102: what is said of both Queens, which part of came with `play` without anybody noticing. */
+  'part:queen': { label: 'código de lo común a las dos Reinas', unit: 'kB', max: 3, ci: 3 },
   /** From #161: what she does without her gown, with the sounds of both Queens. */
   'part:fury': { label: 'código de la Reina sin vestido', unit: 'kB', max: 5, ci: 5 },
   'part:ember': { label: 'código que solo usa el Rescoldo', unit: 'kB', max: 4, ci: 4 },

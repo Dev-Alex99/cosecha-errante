@@ -11,8 +11,10 @@ import {
   type RunState,
 } from '@ce/shared';
 import type { ClipName } from './art/atlas.ts';
+import { withKey } from './alerts.ts';
 import type { Hand } from './cards.ts';
 import type { Choice, Waiting } from './choices.ts';
+import type { Crossroads, Told } from './council.ts';
 import type { Act } from './entities/card.ts';
 import { BOON_CARDS, ROAD_CARDS, UPGRADE_CARDS, type OfferedId } from './entities/gifts.ts';
 import { onlyKnownRun } from './known.ts';
@@ -88,3 +90,17 @@ export function gainOf(
 }
 
 export const iconOf = (id: OfferedId): ClipName => UPGRADE_CARDS[id].icon;
+
+/** What they can still say, or where the team goes with what everybody has said: it may be somewhere else. */
+export function tellRoad(crossroads: Crossroads | null, next: boolean): Told | null {
+  if (!crossroads) return null;
+  const { mine, goes } = crossroads,
+    land = goes === null ? '' : `Próxima tierra: ${BIOMES[goes].name}`;
+  const says =
+    mine === null || goes === null
+      ? 'Elige adónde va la bestia'
+      : mine === goes
+        ? land
+        : `Pides ${BIOMES[mine].name} · ${land}`;
+  return { ...crossroads, says: withKey(next, says) };
+}

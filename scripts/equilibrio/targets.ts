@@ -1,4 +1,4 @@
-import { BIOMES, Biome, Difficulty, ROUTE, biomeOn, type BiomeId } from '../../packages/shared/src/index.ts';
+import { Biome, Difficulty, ROUTE, biomeOn, type BiomeId } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Bands } from './bands.ts';
 import { alarms, contest, judge, measureTeam, type Row } from './compare.ts';
@@ -113,12 +113,12 @@ export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes
             `${names[difficulty]}: ${strategy} ${who(players)}, ${Math.round(apart.mean)} puntos entre un orden de los biomas y el otro, y el tope es ${APART}`,
         ),
     ),
-    ...[...biomes].flatMap(([biome, teams]) =>
+    ...[...journeys].flatMap(([difficulty, teams]) =>
       contest(teams)
         .filter(({ strategy, verdict }) => (LEAVE as readonly StrategyName[]).includes(strategy) && verdict === 'more')
         .map(
           ({ strategy, players, lead }) =>
-            `${BIOMES[biome].name}, ${strategy}: irse de la partida gana ${Math.round(lead.mean)} puntos más que quedarse, ${who(players)}`,
+            `${names[difficulty]}: ${strategy}, irse de la partida gana ${Math.round(lead.mean)} puntos más que quedarse, ${who(players)}`,
         ),
     ),
   ];
@@ -151,9 +151,6 @@ export async function playTargets(
   ]);
   const biomes = new Map<BiomeId, Team[]>();
   for (const route of Object.values(Biome))
-    biomes.set(
-      route,
-      await play({ ...settings, route, difficulty, strategies: [...ALIKE, ...LEAVE], games: part(1 / 2) }),
-    );
+    biomes.set(route, await play({ ...settings, route, difficulty, strategies: ALIKE, games: part(1 / 2) }));
   return { journeys, biomes };
 }

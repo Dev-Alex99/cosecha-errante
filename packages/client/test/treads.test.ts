@@ -67,7 +67,7 @@ describe('el Rescoldo no está nunca quieto', () => {
     const half = all.length / 2;
     const most = (part: typeof all) => Math.max(...part.map(({ aside }) => Math.abs(aside)));
     expect(most(all.slice(0, half / 2))).toBe(0);
-    expect(most(all.slice(-4))).toBe(1);
+    expect(new Set(all.slice(-8).map(({ aside }) => aside))).toEqual(new Set([1, -1]));
     expect(all.at(-1)!.taller).toBeLessThan(-4);
     expect(all.map(({ taller }) => taller)).toEqual(all.map(({ taller }) => taller).toSorted((a, b) => b - a));
     expect(beats(all.slice(half))).toBeGreaterThan(beats(all.slice(0, half)));
@@ -83,6 +83,20 @@ describe('el Rescoldo no está nunca quieto', () => {
       expect(Math.max(...all.map(({ taller }) => taller))).toBeGreaterThan(2);
     }
     expect(alone().does('heave', 1)[0].taller).toBeCloseTo(0);
+  });
+
+  it('se le desprenden brasas, y muchas más cuando hace fuerza', () => {
+    const sheds = vi.spyOn(ENEMY_CARDS[KIND].vigour!, 'sheds').mockReturnValue();
+    const random = vi.spyOn(Math, 'random');
+    const lets = (state: string, luck: number): number => {
+      sheds.mockClear();
+      random.mockReturnValue(luck);
+      alone().does(state, 10);
+      return sheds.mock.calls.length;
+    };
+    // The first tick only starts to count.
+    expect([lets('walk', 0.05), lets('walk', 0.3), lets('open', 0.3), lets('open', 0.9)]).toEqual([9, 0, 9, 0]);
+    vi.restoreAllMocks();
   });
 
   it('quien ha pedido menos movimiento no lo ve temblar', () => {

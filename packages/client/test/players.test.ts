@@ -20,6 +20,7 @@ import { createDeed, type FrameData } from '../src/render/moment.ts';
 import { PLAYER_CARDS, bearingOf, deedCard } from '../src/entities/player.ts';
 import type { BiomeCard } from '../src/entities/biomes/biome.ts';
 import { INK_TINT } from '../src/render/figure.ts';
+import { CLIMBS } from '../src/render/newcomers.ts';
 import { Players, viewOf } from '../src/render/players.ts';
 import { packedClips } from './packed.ts';
 
@@ -40,6 +41,9 @@ beforeEach(() => {
   bright = false;
   players = new Players(scene, { cardAt: () => ({ bright }) as BiomeCard });
 });
+
+/** In the room, before it, they are still coming: see newcomers.ts. */
+const started = (): World => Object.assign(new World(1), { phase: Phase.Playing });
 
 interface Drawn {
   /** The clip that is seen in that layer, and the frame. */
@@ -63,7 +67,7 @@ function drawn(
   change: Partial<PlayerView>,
   { mine, mate, ...at }: Partial<FrameData> & { mate?: Partial<PlayerView> } = {},
 ): Drawn {
-  const w = new World(1);
+  const w = started();
   for (const id of mate ? [0, 1] : [0]) w.addPlayer(id);
   const s = decodeSnapshot(encodeSnapshot(w));
   Object.assign(s.players[0], change);
@@ -177,7 +181,7 @@ describe('el cuerpo de un jugador', () => {
   });
 
   it('cuando cae, no se le ve en el suelo hasta que la pantalla llega a ese momento', () => {
-    const w = new World(1);
+    const w = started();
     w.addPlayer(0);
     const a = decodeSnapshot(encodeSnapshot(w));
     const b = decodeSnapshot(encodeSnapshot(w));
@@ -232,7 +236,7 @@ describe('el cuerpo de un jugador', () => {
 
   it('cada uno lleva su forma en el sombrero y en el suelo', () => {
     expect(drawn({}).mark).toBe(0);
-    const w = new World(1);
+    const w = started();
     for (const id of [0, 1, 2, 3]) w.addPlayer(id);
     const s = decodeSnapshot(encodeSnapshot(w));
     scene.frame++;
@@ -388,7 +392,7 @@ it('cada gesto dibujado cabe en lo que tarda en poder repetirse', () => {
 });
 
 it('cada uno se dibuja en su sitio: este jugador donde se predice, y los demás entre dos noticias', () => {
-  const w = new World(1);
+  const w = started();
   for (const id of [0, 1]) w.addPlayer(id);
   const at = (x: number): Snapshot => {
     for (const p of w.players.values()) p.mover.x = x;
@@ -398,6 +402,34 @@ it('cada uno se dibuja en su sitio: este jugador donde se predice, y los demás 
   players.draw({ a: at(0), b: at(40), t: 0.25, me: 0, x: 100, y: 0, aim: 0, mine } as unknown as FrameData);
   const places = scene.layers.bodies.children.filter((s) => s.visible).map(({ x }) => x);
   expect([...new Set(places)].toSorted((one, other) => other - one)).toEqual([100, 10]);
+});
+
+it('en la sala, quien entra viene andando desde el cuello, sin flecha, y para quien pide calma ya está en su sitio', () => {
+  const w = new World(1);
+  w.addPlayer(0);
+  const s = decodeSnapshot(encodeSnapshot(w));
+  const mine = { moving: false, dashT: 0, deed: createDeed() };
+  const draw = (time: number): { x: number[]; body?: string; flip?: number } => {
+    scene.time = time;
+    scene.frame++;
+    players.draw({ a: s, b: s, t: 1, me: 0, x: 20, y: 0, aim: 0, mine } as unknown as FrameData);
+    const seen = scene.layers.bodies.children.filter(({ visible }) => visible) as Sprite[];
+    return {
+      x: [...new Set(seen.map(({ x }) => x))],
+      body: seen.map(({ texture }) => nameOf(frameOf(texture, 'body'))).find((name) => name),
+      flip: Math.sign(seen[0].scale.x),
+    };
+  };
+  expect(draw(5)).toEqual({ x: [CLIMBS], body: 'walk', flip: -1 });
+  const [half] = draw(6).x;
+  expect(half).toBeGreaterThan(20);
+  expect(half).toBeLessThan(CLIMBS);
+  expect(scene.layers.shots.children.some(({ visible }) => visible)).toBe(false);
+  expect(draw(9)).toMatchObject({ x: [20], body: 'rest' });
+  Object.assign(scene, { calm: true });
+  players = new Players(scene, { cardAt: () => undefined });
+  expect(draw(10).x).toContain(20);
+  expect(draw(10).x).not.toContain(CLIMBS);
 });
 
 it('sin conexión, y al final de la travesía, cada uno está a lo suyo', () => {

@@ -90,6 +90,8 @@ export const BUDGETS = {
   'part:cards': { label: 'código y estilos de las cartas', unit: 'kB', max: 4, ci: 4 },
   'part:letters': { label: 'código de las letras y las flores', unit: 'kB', max: 3, ci: 3 },
   'part:map': { label: 'código del mapa del viaje', unit: 'kB', max: 4, ci: 4 },
+  /** From #154. It comes with the menu, and until then the room is a window. */
+  'part:room': { label: 'código de la sala', unit: 'kB', max: 4, ci: 4 },
   'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
   /** It was 2: from #204 it brings also what is said there, and warns of the assaults. */

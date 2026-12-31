@@ -44,6 +44,8 @@ export const SCREEN_CARDS = {
   choose: { sound: 'choose', motion: { frames: [{ transform: 'translateY(-5px)' }, { transform: 'none' }], ms: 130 } },
   /** In the menu, the flower of what is about to be chosen opens. It grows by itself: see growth/menu.ts. */
   bloom: { sound: 'choose', motion: null },
+  /** What brings the others to a room is ready to be sent to them. */
+  copied: { sound: 'choose', motion: press },
   /** The key does nothing now: nothing left of that crop, or nothing to do with it there. */
   denied: { sound: 'denied', motion: shake },
   /** The number of a crop in the store goes up or down. What was done to get there already sounds. */

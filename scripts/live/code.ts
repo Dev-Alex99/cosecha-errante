@@ -135,6 +135,7 @@ const it = test.extend<{ road: Road }>({
             pass: game.beast.pass,
             play: game.cast,
             queen: !rest['missing'].has('queen'),
+            room: !rest['missing'].has('room'),
             solo: alone.isDone,
             sound: sound as object | null,
             village: game.beast.village,

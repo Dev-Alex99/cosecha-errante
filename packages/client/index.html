@@ -90,8 +90,15 @@
       </div>
     </main>
     <dialog id="lobby" closedby="none" aria-labelledby="lobbyTitle">
+      <div id="lobbyRoots" class="roots" aria-hidden="true"></div>
+      <div id="lobbySeats" class="roots" aria-hidden="true"></div>
       <h2 id="lobbyTitle"></h2>
       <p id="lobbyText"></p>
+      <div id="copies" aria-live="polite">
+        <button type="button" id="copyLink">Copiar enlace</button>
+        <button type="button" id="copyCode">Copiar código</button>
+      </div>
+      <ul id="seats" aria-label="Quién está"></ul>
       <fieldset id="difficulty">
         <legend></legend>
       </fieldset>

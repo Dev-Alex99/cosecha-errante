@@ -14,13 +14,13 @@ import type { Cards } from './cards.ts';
 import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
 import { Coming } from './coming.ts';
-import { lostText } from './alerts.ts';
 import { DIFFICULTIES, DifficultyChoice } from './difficulty.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
 import { RemoteLink, gamesUrl, type Link } from './net.ts';
 import { onlyKnownRun } from './known.ts';
+import { seatsOf, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
 import { $, OUTDATED, mark } from './page.ts';
 import { setUpPause } from './pause.ts';
@@ -102,11 +102,12 @@ export function openSession(menu: Menu) {
     (text, seconds) => hud.advise(text, seconds),
   );
 
+  /** What grows around the room, once it has arrived. Until then, and for the results, it is a window. */
+  let room: InstanceType<Code['room']['RoomPage']> | null = null;
   /** Of the window with the results, which waits for the sun to come up. */
   let sunrise = 0;
   function showLobby(phase: number, falls = 0): void {
-    const solo = code === '',
-      before = playing;
+    const before = playing;
     playing = phase === Phase.Playing;
     clearTimeout(sunrise);
     // It ended while this player looked at the menu.
@@ -117,6 +118,7 @@ export function openSession(menu: Menu) {
       sure.close();
       if (lobby.open) mark('close', lobby);
       lobby.close();
+      room?.hide();
       return;
     }
     // Whoever has lived the last night sees how it ends.
@@ -131,44 +133,28 @@ export function openSession(menu: Menu) {
       sunrise = window.setTimeout(say, falls * 1000);
       return;
     }
-    const kills =
-      run?.players
-        .map(
-          ({ id, kills: n }) =>
-            `${roster.find((r) => r.id === id)?.name ?? '?'}: ${n ?? 0} ${n === 1 ? 'baja' : 'bajas'}`,
-        )
-        .join('\n') ?? '';
-    const [title, text, go] =
-      phase === Phase.Won
-        ? [
-            solo ? '¡Llegaste!' : '¡Llegaron!',
-            `${solo ? 'Superaste' : 'Superaron'} las tres etapas, y la bestia cruza el último paso.\n${kills}`,
-            'Otra travesía',
-          ]
-        : phase === Phase.Lost
-          ? [
-              'La bestia cayó',
-              `${lostText(game?.latest ?? null, solo, game?.where.stretch)}\n${kills}`,
-              'Intentar de nuevo',
-            ]
-          : solo
-            ? [
-                run?.resumes ? 'Tu viaje te espera' : 'Jugar solo',
-                `${village.leftBefore}${run?.resumes ? '' : 'Elige cómo quieres la travesía.'}`,
-                run?.resumes ? 'Seguir el viaje' : 'Zarpar',
-              ]
-            : [
-                `Sala ${code}`,
-                `${village.leftBefore}Comparte el código o este enlace:\n${new URL(`?sala=${code}`, location.href).href}\n\n${roster.length} de 4: ${roster.map((r) => r.name).join(', ')}`,
-                run?.resumes ? 'Seguir el viaje' : 'Zarpar',
-              ];
+    const [title, text, go] = tellRoom({
+      phase,
+      code,
+      run,
+      roster,
+      leftBefore: village.leftBefore,
+      latest: game?.latest ?? null,
+      stretch: game?.where.stretch,
+    });
     $('#lobbyTitle').textContent = title;
-    $('#lobbyText').textContent = text;
+    // The link, which may be marked to copy it, only changes with the room.
+    if ($('#lobbyText').textContent !== text) $('#lobbyText').textContent = text;
     $('#go').textContent = go;
     $('#anew').hidden = !(phase === Phase.Lobby && run?.resumes && run.leader === me);
-    if (lobby.open) return;
-    lobby.showModal();
-    mark('open', lobby);
+    const waits = phase === Phase.Lobby;
+    $('#seats').replaceChildren(...(waits && code !== '' ? seatsOf(roster, me) : []));
+    if (!lobby.open) {
+      lobby.showModal();
+      mark('open', lobby);
+    }
+    if (waits) room?.show({ code, words: run?.resumes ? ['Tu viaje', 'te espera'] : ['Jugar solo'], roster });
+    else room?.hide();
   }
 
   /** Whether the game goes on and listens to the player, with whatever is open over it. */
@@ -405,6 +391,10 @@ export function openSession(menu: Menu) {
       if (latest) latest.gainOf = part.gainOf;
       view.addWorks(part);
       showChoices();
+    },
+    room({ RoomPage }) {
+      room = new RoomPage(view.assets);
+      if (game?.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
     },
     map({ JourneyMap }) {
       hud.map = new JourneyMap($('#journey'));

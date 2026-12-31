@@ -6,15 +6,65 @@ import { MENU_MIDDLE, menuCenter, menuScale } from './render/framing.ts';
 /** Each thing that hangs from the root, in the order in which it does. */
 const HANGS = '#play button:not(.away)';
 /** Of a window of 1280x720, in its pixels: see `--u`, in style.css. */
-const NAME = { x: 60, y: -10, high: 70, wide: 500 },
-  EDGE = { x: 66, over: 22 },
+const NAME = { x: 60, y: -10, high: 70, wide: 500, words: ['Cosecha', 'Errante'] },
+  EDGE = 66,
+  OVER = 22,
   BUD = 26,
   SHADE = 600;
 /** What can be read or written, and up to which part of the shadow it goes: past it, the land is seen through. */
 const WRITTEN = '.lead, #play button, #play input, .row button',
   DEEP = 0.68;
 /** The name in one row, which leaves the rest to the villages of whoever has some. */
-const ROW = { x: 60, y: -4, high: 60, wide: 780 };
+const ROW = { x: 60, y: -4, high: 60, wide: 780, words: ['Cosecha Errante'] };
+
+/** Something as large as the window that hangs from the root of the beast: the menu, or a room. */
+export interface Page {
+  box: HTMLElement;
+  /** In the pixels of a window of 1280x720. */
+  name: typeof NAME;
+  /** How far from the top of the page the root goes to the edge. */
+  over: (unit: number) => number;
+  hangs: readonly HTMLElement[];
+  written: Iterable<Element>;
+}
+
+/** Pixels of the window for each one of a window of 1280x720. */
+const unitOf = (): number => Math.min(innerWidth / 1280, innerHeight / 720);
+/** From the top of what scrolls in that page. */
+export const topIn = (box: HTMLElement, el: Element): number =>
+  el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+
+/** Where each thing of it is, in the pixels of what grows, whose size it says to style.css. */
+export function measure({ box, name, over, hangs, written }: Page): Room {
+  const unit = unitOf(),
+    // By halves, so that they do not come out uneven.
+    px = Math.max(1, Math.round(unit * 4) / 2);
+  box.style.setProperty('--px', `${px}px`);
+  const from = box.getBoundingClientRect(),
+    // Where the camera is going to be: at first it is still getting there.
+    scale = menuScale(innerWidth, innerHeight),
+    middle = menuCenter(innerWidth / scale);
+  const farthest = Math.max(...Array.from(written, (one) => one.getBoundingClientRect().right));
+  const spot = (left: number, top: number): Spot => ({ x: left / px, y: top / px });
+  return {
+    width: from.width / px,
+    height: box.scrollHeight / px,
+    heart: spot(innerWidth / 2 - middle * scale, innerHeight / 2 + (HEART - MENU_MIDDLE) * scale),
+    name: {
+      ...spot(name.x * unit, name.y * unit),
+      high: (name.high * unit) / px,
+      wide: (name.wide * unit) / px,
+      words: name.words,
+    },
+    edge: spot(EDGE * unit, over(unit)),
+    clear: (farthest - from.left) / px,
+    shade: Math.max(SHADE * unit, (farthest - from.left) / DEEP) / px,
+    buds: hangs.map((one) => {
+      const { left, height } = one.getBoundingClientRect();
+      return spot(left - from.left - BUD * unit, topIn(box, one) + height * 0.55);
+    }),
+  };
+}
 
 /**
  * The menu, on what grows out of the beast. Returns what looks in every frame whether it still fits: the window, its
@@ -26,61 +76,33 @@ export function setUpMenu(): () => void {
   let fitted = '',
     chosen = 0;
   const things = (): HTMLElement[] => [...menu.querySelectorAll<HTMLElement>(HANGS)];
+  const open = (wait = 0): void => roots.open((i) => i === chosen, wait);
   const choose = (e: Event): void => {
     const on = (e.target as Element).closest(HANGS),
       i = things().findIndex((one) => one === on);
     if (i < 0 || i === chosen) return;
     chosen = i;
-    roots.choose(i);
+    open();
     mark('bloom');
   };
   for (const type of ['pointerover', 'focusin']) menu.addEventListener(type, choose);
 
-  /** Where each thing is, in the pixels of what grows. */
-  function measure(px: number, unit: number, buttons: readonly HTMLElement[], short: boolean): Room {
-    const from = menu.getBoundingClientRect(),
-      // Where the camera is going to be: at first it is still getting there.
-      scale = menuScale(innerWidth, innerHeight),
-      middle = menuCenter(innerWidth / scale);
-    const name = short ? ROW : NAME;
-    const farthest = Math.max(...[...menu.querySelectorAll(WRITTEN)].map((one) => one.getBoundingClientRect().right));
-    const spot = (left: number, top: number): Spot => ({ x: left / px, y: top / px });
-    return {
-      width: from.width / px,
-      height: menu.scrollHeight / px,
-      heart: spot(innerWidth / 2 - middle * scale, innerHeight / 2 + (HEART - MENU_MIDDLE) * scale),
-      name: {
-        ...spot(name.x * unit, name.y * unit),
-        high: (name.high * unit) / px,
-        wide: (name.wide * unit) / px,
-        rows: short ? 1 : 2,
-      },
-      edge: spot(
-        EDGE.x * unit,
-        $(short ? '#play' : '#menu .lead').getBoundingClientRect().top - from.top + menu.scrollTop - EDGE.over * unit,
-      ),
-      clear: (farthest - from.left) / px,
-      shade: Math.max(SHADE * unit, (farthest - from.left) / DEEP) / px,
-      buds: buttons.map((one) => {
-        const { left, top, height } = one.getBoundingClientRect();
-        return spot(left - from.left - BUD * unit, top - from.top + menu.scrollTop + height * 0.55);
-      }),
-    };
-  }
-
   return () => {
-    const buttons = things();
-    const fits = `${innerWidth} ${innerHeight} ${buttons.length} ${$('#needsMouse').hidden}`;
+    const hangs = things();
+    const fits = `${innerWidth} ${innerHeight} ${hangs.length} ${$('#needsMouse').hidden}`;
     if (fits === fitted) return;
     const again = fitted !== '';
     fitted = fits;
-    const unit = Math.min(innerWidth / 1280, innerHeight / 720);
-    // By halves, so that they do not come out uneven.
     const short = $('#latest').children.length > 0;
     menu.classList.toggle('short', short);
-    const px = Math.max(1, Math.round(unit * 4) / 2);
-    $('#roots').style.setProperty('--px', `${px}px`);
-    menu.classList.toggle('carved', roots.grow(measure(px, unit, buttons, short), again));
-    roots.choose(chosen, again ? 0 : 1.2);
+    const room = measure({
+      box: menu,
+      name: short ? ROW : NAME,
+      over: (unit) => topIn(menu, $(short ? '#play' : '#menu .lead')) - OVER * unit,
+      hangs,
+      written: menu.querySelectorAll(WRITTEN),
+    });
+    menu.classList.toggle('carved', roots.grow(room, again));
+    open(again ? 0 : 1.2);
   };
 }

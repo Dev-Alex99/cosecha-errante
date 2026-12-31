@@ -105,9 +105,12 @@ input {
 }
 
 /* The beast walks behind it, and its roots hold what can be chosen: see menu.ts, which measures all of this. */
-#menu {
+#menu,
+#lobby {
   /* A pixel of a window of 1280x720. What has to be read does not go under its own size. */
   --u: min(100vw / 1280, 100vh / 720);
+}
+#menu {
   position: fixed;
   inset: 0;
   display: grid;
@@ -118,14 +121,16 @@ input {
   color: var(--cream);
   text-shadow: 0 max(1px, 3 * var(--u)) 0 var(--contour);
 }
-#roots {
+#roots,
+.roots {
   position: absolute;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
 }
-#roots > canvas {
+#roots > canvas,
+.roots > canvas {
   position: absolute;
   left: 0;
   top: 0;
@@ -316,6 +321,25 @@ label input {
 #anew {
   width: 100%;
   margin-top: 0.8rem;
+}
+/* What copies them comes with what grows around the room: see room.ts. */
+#copies {
+  display: none;
+}
+/* Who is in the room, one after another. Once it has grown, each one under their flower: see growth/room.css. */
+#seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+  margin-bottom: 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+#seats:empty {
+  display: none;
+}
+#seats .off {
+  color: var(--dim);
 }
 /* To copy it. */
 #lobbyText,
@@ -1221,10 +1245,10 @@ input[type='range'] {
     line-height: 1.25;
     margin-bottom: 0.7rem;
   }
-  #lobby {
+  #lobby:not(.grown) {
     width: min(38rem, 92vw);
   }
-  #difficulty {
+  #lobby:not(.grown) #difficulty {
     grid-template-columns: 1fr 1fr;
     margin-bottom: 0.8rem;
   }

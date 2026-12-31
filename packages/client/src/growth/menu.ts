@@ -19,8 +19,8 @@ export interface Room {
   height: number;
   /** Of the beast: where the root comes out. */
   heart: Spot;
-  /** Where the name goes, how tall its letters may be and how wide all of it. In one row or in two. */
-  name: Spot & { high: number; wide: number; rows: 1 | 2 };
+  /** What is carved at the top, a row for each one: where, how tall its letters may be and how wide all of it. */
+  name: Spot & { high: number; wide: number; words: readonly string[] };
   /** Where the root goes along the edge, and how far down it bends. */
   edge: Spot;
   /** In which column all that is written ends: the root goes down to the heart past it, if there is room. */
@@ -66,10 +66,12 @@ const SPROUTS = [
 
 /** The big root, whole: it is as large as the window. */
 export function trunkOf({ width: w, height: h, heart, edge, clear }: Room): Growth {
-  const bend = Math.min(heart.x - 30, Math.max(w * 0.42, clear + 14));
+  const bend = Math.min(heart.x - 40, Math.max(w * 0.42, clear + 14)),
+    // When it comes nearly from above, it goes in from below, or it would cover the heart.
+    steep = heart.x - bend < 90 ? 1 : 0;
   const line = lineThrough([
-    [heart.x - 7, heart.y + 1],
-    [heart.x - (heart.x - bend) * 0.3, heart.y + 7],
+    [heart.x - 7 - steep * 4, heart.y + 1 + steep * 8],
+    [heart.x - Math.max(26, (heart.x - bend) * 0.3), heart.y + 7 + steep * 6],
     [Math.max(edge.x + 60, bend), edge.y + 14],
     [Math.max(edge.x + 40, bend - w * 0.12), edge.y - 1],
     [edge.x + 24, edge.y - 1],
@@ -109,7 +111,7 @@ function vineOf(edge: Spot, bud: Spot, i: number): { growth: Growth; at: Spot } 
 const FLOWER = 9.5,
   BUD = 4;
 
-/** All that grows around the menu. */
+/** All that grows around the menu, and around the room. */
 export class MenuRoots {
   private readonly box: HTMLElement;
   private flowers: Living[] = [];
@@ -145,9 +147,8 @@ export class MenuRoots {
     return adorn(() => this.name(room, seconds, wait)) ?? false;
   }
 
-  private name({ name: { x, y, high, wide, rows } }: Room, seconds: Pace, wait: Pace): boolean {
+  private name({ name: { x, y, high, wide, words } }: Room, seconds: Pace, wait: Pace): boolean {
     const wood = { tones: PALE, leaves: VINE, petals: PINK };
-    const words = rows === 1 ? ['Cosecha Errante'] : ['Cosecha', 'Errante'];
     const carved = words.map((word) => carve(word, wood, high, wide));
     if (carved.includes(null)) return false;
     carved.forEach((word, i) =>
@@ -161,9 +162,9 @@ export class MenuRoots {
     return true;
   }
 
-  /** The flower of the one that is going to be chosen is open. `wait`: what its stalk takes to get there. */
-  choose(chosen: number, wait = 0): void {
-    this.flowers.forEach((one, i) => one.turn(i === chosen, 0.22, wait));
+  /** The flowers of those are open, and the rest are buds. `wait`: what its stalk takes to get there. */
+  open(which: (i: number) => boolean, wait = 0): void {
+    this.flowers.forEach((one, i) => one.turn(which(i), 0.22, wait));
   }
 
   private put(growth: Growth, { x, y }: Spot): Living {

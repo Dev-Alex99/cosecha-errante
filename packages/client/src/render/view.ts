@@ -207,9 +207,14 @@ export class View {
     return { x: (x - world.x * this.scale) / this.scale, y: (y - world.y * this.scale) / this.scale };
   }
 
+  /** The whole beast, as in the menu, for whoever waits for the game to start. */
+  private isFar(f: FrameData | null): boolean {
+    return !f || f.b.phase === Phase.Lobby;
+  }
+
   /** The game is stopped: the last frame stays on the screen, unless a change of the window has taken it away. */
   keep(f: FrameData | null): void {
-    if (!this.fits(!f)) this.render(0, f);
+    if (!this.fits(this.isFar(f))) this.render(0, f);
   }
 
   /** Dibuja un cuadro. Sin datos (menú) solo camina la bestia. */
@@ -218,11 +223,12 @@ export class View {
       { lights, fx } = scene;
     scene.time += dt;
     scene.frame++;
-    this.fit(!f);
+    const isFar = this.isFar(f);
+    this.fit(isFar);
     const { stops, comes, isNew } = this.beast;
     const goesOn = f !== null && (this.scenery.crosses || stops || isNew);
     const away = this.outing?.step(dt, goesOn, this.seesAFall(), comes) ?? 0;
-    this.zoom(f ? away : 0);
+    this.zoom(isFar ? 0 : away);
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h, away);
@@ -290,7 +296,7 @@ export class View {
     let tx = menuCenter(w),
       ty: number = MENU_MIDDLE,
       follows = 7;
-    if (f) {
+    if (f && !this.isFar(f)) {
       const { gazes } = this,
         atVillage = f.b.leg === Leg.Village;
       gazes.x = f.x;

@@ -30,6 +30,7 @@ import type { Title } from './growth/title.ts';
 import { councilText, type Council, type Told } from './council.ts';
 import { readyText } from './doors.ts';
 import { Icons } from './icons.ts';
+import { calledIn } from './lobby.ts';
 import { $, mark } from './page.ts';
 import type { Standing } from './upgrades.ts';
 import { Slots } from './slots.ts';
@@ -380,7 +381,7 @@ export class Hud {
         li.style.setProperty('--c', PLAYER_COLORS[p.id]);
         li.dataset.mark = String(p.id);
         li.classList.toggle('off', !p.online);
-        li.textContent = p.name + (p.id === me ? ' (tú)' : p.online ? '' : ' (reconectando)');
+        li.textContent = calledIn(p, me);
         return li;
       }),
     );

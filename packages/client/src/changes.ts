@@ -21,6 +21,7 @@ import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
 import type { News } from './entities/pass.ts';
 import { COMINGS } from './entities/player.ts';
+import { CLIMBS } from './render/newcomers.ts';
 import type { Hud } from './hud.ts';
 import type { Cast } from './render/cast.ts';
 
@@ -71,7 +72,8 @@ function comings(a: Snapshot, b: Snapshot, all: Change[]): void {
   const add = (act: Act, { id, x, y }: PlayerView): void => void all.push({ act, x, y, a: id });
   for (const p of b.players) {
     const before = a.players.find(({ id }) => id === p.id);
-    if (!before) add(COMINGS.join, p);
+    // Into a room they come walking: see newcomers.ts.
+    if (!before) add(COMINGS.join, b.phase === Phase.Lobby ? { ...p, x: CLIMBS } : p);
     else if (before.absent !== p.absent) add(p.absent ? COMINGS.lost : COMINGS.back, p);
   }
   for (const p of a.players) if (!b.players.some(({ id }) => id === p.id)) add(COMINGS.leave, p);

@@ -15,6 +15,7 @@ export const CODE_NAMES = [
   'cards',
   'letters',
   'map',
+  'room',
   'lands',
   'waking',
   'pass',
@@ -35,11 +36,14 @@ export interface Things {
   drawings: readonly LaterPack[];
 }
 
-/** With the menu, after what nobody plays without: what is heard there, and what takes a while to be painted. */
-export const WITH_MENU: readonly LaterCode[] = ['sound', 'lands'];
+/**
+ * With the menu, after what nobody plays without: what is heard there, what takes a while to be painted, and the room, which
+ * is the next thing that anybody sees.
+ */
+export const WITH_MENU: readonly LaterCode[] = ['sound', 'lands', 'room'];
 /** Of any day and any night, from when somebody goes into a game. The map is seen as soon as it starts. */
 export const OF_THE_ROAD: Things = {
-  code: ['outlines', 'sound', 'map', 'letters', 'lands', 'cards', 'choices', 'waking'],
+  code: ['room', 'outlines', 'sound', 'map', 'letters', 'lands', 'cards', 'choices', 'waking'],
   drawings: ['day', 'waking', 'awakened', 'night'],
 };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };

@@ -98,7 +98,7 @@ export class Enemies {
     s.figure.depth = y;
     if (e.hurt) s.figure.tint(card.hurt.tint);
     showHurt(this.scene, s, card.hurt.clip, stance);
-    if (def.family === 'boss' && this.bosses) this.bosses.draw(f, s, e, state, x, y);
+    if (def.family === 'boss' && this.bosses) this.bosses.draw(f, s, e, state, x, y, stance);
     else showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, e.hp < 1);
 
     const ring = card.rings?.[state];

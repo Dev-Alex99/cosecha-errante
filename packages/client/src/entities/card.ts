@@ -22,6 +22,8 @@ export interface Act {
    * for each `a`.
    */
   clip?: ClipName | null | ((a: number) => ClipName);
+  /** Its clip lies on the floor: whoever is there stands on it. */
+  flat?: true;
   /** What crosses the floor with it. Whoever has asked for less movement does not see it. */
   ring?: ClipName;
   /** What the beast does with its head meanwhile. */
@@ -79,6 +81,20 @@ export interface Treads<State extends PropertyKey = string> {
   sound: Cue;
 }
 
+/** What moves in a boss while its clip holds a pose. Somebody so big has few drawings of each one: they take too much. */
+export interface Vigour<State extends PropertyKey = string> {
+  /** The tint of what shines on it between two of its beats. */
+  dim: number;
+  /** The light of what it is gathering, brighter the closer its blow is. */
+  gathers: Light;
+  /** How strained it is while it does that, from 0 to 1. What warns of a blow is not here: it goes from 0 to 1 by itself. */
+  strains: Readonly<Partial<Record<State, number>>>;
+  /** What starts as a blow of its own lands, besides what follows it in the same clip. */
+  lands: Readonly<Partial<Record<State, true>>>;
+  /** What comes out of it all the time, and more the more strained it is. In `a`, from 0 to 1. */
+  sheds: Show;
+}
+
 export interface BossWords<State extends PropertyKey = string> {
   /** When it comes. */
   comes: News;
@@ -86,6 +102,8 @@ export interface BossWords<State extends PropertyKey = string> {
   rages: News;
   /** Next to the clock, after "amanece cuando caiga". */
   name: string;
+  /** Those who climb over the edge in its night are seen and heard, but not said: it is where that would be written. */
+  quiet?: true;
   /** What is good to know the first time that it does each thing. */
   tips: Readonly<Partial<Record<State, string>>>;
 }
@@ -109,6 +127,7 @@ export interface EnemyCard<State extends PropertyKey = string> {
   /** Pixels from its middle down to its feet, if it is not as small as the rest. */
   feet?: number;
   treads?: Treads<State>;
+  vigour?: Vigour<State>;
   /** The states of a boss in which it is under the shell, and for how many ticks: the music is heard from there. */
   beneath?: Readonly<Partial<Record<State, number>>>;
   /** Where a boss that has hidden is about to come back, from when it is known. */

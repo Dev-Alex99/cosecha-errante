@@ -214,7 +214,8 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
     boss = bossOf(b),
     fronts = coming.filter(({ a: kind }) => kind !== boss?.kind),
     back = coming.find(({ a: kind }) => kind === boss?.kind);
-  if (fronts.length > 0) all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] });
+  if (fronts.length > 0 && !(boss && ENEMY_CARDS[boss.kind].words?.quiet))
+    all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] });
   // Said last, which is what stays: it matters more than who else comes.
   if (boss && back) {
     const { words, returns = UNSEEN, feet = 0 } = ENEMY_CARDS[boss.kind],

@@ -1,5 +1,6 @@
 import type { ClipArt } from '../art/atlas.ts';
 import { TICK_RATE } from '@ce/shared';
+import type { Container } from 'pixi.js';
 import { createStance, playOnce } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
@@ -30,9 +31,12 @@ export class OneShots {
   private readonly all: OneShot[] = [];
   private readonly stance = createStance();
   private readonly scene: Scene;
+  private readonly parent: Container | null;
 
-  constructor(scene: Scene) {
+  /** Another `parent` for what does not stand among the bodies. */
+  constructor(scene: Scene, parent: Container | null = null) {
     this.scene = scene;
+    this.parent = parent;
   }
 
   /** The point is where its feet go. */
@@ -41,7 +45,7 @@ export class OneShots {
       since = time + after / TICK_RATE;
     let one = this.all.find((o) => o.art === null);
     if (!one) {
-      one = { figure: new Figure(layers, assets.sprite('px')), art, x, y, lift, flip, since, guess };
+      one = { figure: new Figure(layers, assets.sprite('px'), this.parent), art, x, y, lift, flip, since, guess };
       this.all.push(one);
     }
     Object.assign(one, { art, x, y, lift, flip, since, guess });

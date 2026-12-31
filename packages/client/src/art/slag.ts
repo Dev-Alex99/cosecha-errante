@@ -48,6 +48,18 @@ export const SIZE = { width: Math.ceil(250 * K), height: Math.ceil(210 * K) };
 export const FEET = { x: Math.round(118 * K), y: Math.round(190 * K) };
 export const slagPen = (on?: Pen['on']): Pen => new Pen(SIZE.width, SIZE.height, FEET.x, FEET.y, K, on);
 
+interface Block {
+  salt?: number;
+  cell?: number;
+  bias?: number;
+  turn?: number;
+  square?: number;
+  /** Of the other side: darker. */
+  far?: boolean;
+  /** How much fire there is in its cracks, from 0 to 1, or how much at each point of the drawing. */
+  hot?: number | ((x: number, y: number) => number);
+}
+
 /** Its smoke goes apart, behind it: the same one is good for many of its poses. */
 export type Whole = Required<Halves>;
 
@@ -69,32 +81,41 @@ export function colossus(how: Slag = {}): Whole {
   const block = (
     at: P,
     size: P,
-    { salt = 1, cell: facet = 8, bias = 0, turn = 0, square = 2.5, far = false, more = 0 } = {},
+    { salt = 1, cell: facet = 8, bias = 0, turn = 0, square = 2.5, far = false, hot = 0 }: Block = {},
   ): void => {
     /** What shines on it, by its place. */
     const shine = new Map<number, Color>();
     const w = pen.on.width;
-    const h = clamp(heat + more);
+    const h = heat;
+    const heatOf = typeof hot === 'number' ? () => hot : hot;
     const ramp = rampOf(h);
     const rock = pen.facets(at, size, far ? ramp.slice(0, -2) : ramp, {
-      size: h > 0.5 ? facet * 1.25 : facet,
+      size: facet * (h > 0.5 ? 1.25 : h > 0.35 ? 1.2 : 1),
       salt,
       turn,
       square,
       bias: bias - (far ? 0.25 : 0),
       seam: ({ x, y, lx, ly }, gap) => {
         const warm = noise(lx + 200, ly + 200 + salt * 31, 13);
-        const wide = 0.55 + h * 0.85;
+        let wide = 0.55 + h * 0.85;
         if (cool > 0 && y > dead) return gap < 0.7 ? BASALT[y < dead + 7 ? 3 : 1] : null;
         // Red hot, what is close to a seam glows too.
         if (h > 0.5 && gap >= wide) return gap < 2.6 ? LAVA[2] : gap < 3.4 ? LAVA[1] : null;
+        // Few cracks have fire in them, and they are wide: where it hits from and where it can be hurt. The rest of the
+        // seams only part one stone from the next, so that its limbs are told from each other.
+        const near = h > 0.35 && h <= 0.5 ? heatOf(x, y) : 1;
+        if (near < 0.3) return gap > 0.6 ? null : warm > 0.62 ? LAVA[0] : BASALT[0];
+        if (near < 1) wide *= near;
+        else if (h > 0.35 && h <= 0.5) wide *= 1.45;
         if (gap > wide) return null;
         // Cold, only deep down there is something red here and there.
         if (h < 0.3) return warm > 0.66 ? (warm > 0.74 ? LAVA[1] : LAVA[0]) : BASALT[0];
         // What beats in them goes down to its fists. Only what shines changes: the rock under it is the same one.
         const beat = wave((y - Math.abs(x) * 0.4) / 44 - flow);
         const at = Math.floor(pen.y(y)) * w + Math.floor(pen.x(x));
-        shine.set(at, gap < wide * (0.42 + beat * 0.4) ? LAVA[4] : beat < -0.45 ? LAVA[2] : LAVA[3]);
+        // Nothing shines as much as its heart, once it is in the open.
+        const most = open > 0 ? 3 : 4;
+        shine.set(at, gap < wide * (0.42 + beat * 0.4) ? LAVA[most] : beat < -0.45 ? LAVA[2] : LAVA[3]);
         return LAVA[2];
       },
     });
@@ -211,7 +232,7 @@ export function colossus(how: Slag = {}): Whole {
     elbow[0] + 2 + aside * Math.cos(swing) - long * Math.sin(swing),
     elbow[1] + long * Math.cos(swing) + aside * Math.sin(swing),
   ];
-  block(down(18, 0), [10, 15], { salt: 14, far: true, turn: 0.02 + swing / Math.PI / 2 });
+  block(down(18, 0), [10, 15], { salt: 14, far: true, turn: 0.02 + swing / Math.PI / 2, hot: 0.5 });
   for (const [i, aside] of [-7, 0, 7].entries())
     pen.tube(
       [down(30, aside * 0.8), down(39 + (i % 2) + claw * 3, aside * (1.2 + claw * 0.5))],
@@ -228,17 +249,18 @@ export function colossus(how: Slag = {}): Whole {
   chimney(body[0] - 1, body[1] - 20, 30, 6.4, 1);
 
   // Its bulk, wider at the shoulders.
-  block([body[0] + 2, body[1] + 24], [23, 17], { salt: 3, bias: -0.16 });
-  block(body, [36, 29], { salt: 2, cell: 10 });
-  settled(body, [36, 29], 5, 3);
   const hole: P = [body[0] + 13, body[1] + 6];
+  const chest = (x: number, y: number): number => clamp(1.75 - Math.hypot(x - hole[0], y - hole[1]) / 17);
+  block([body[0] + 2, body[1] + 24], [23, 17], { salt: 3, bias: -0.16, hot: chest });
+  block(body, [36, 29], { salt: 2, cell: 10, hot: chest });
+  settled(body, [36, 29], 5, 3);
   bars(pen, light, hole, heat);
   // Out, it is one more hole in the rock.
   if (open > 0) heart(cool < 1 ? light : pen, hole, open, cool);
 
   // The head has no neck: a lump ahead of the shoulders, with a brow. It is what has to be found first.
   const head: P = [body[0] + 33 + lean * 5, body[1] - 15 + lean * 5];
-  block([head[0] + 2, head[1] + 13 + jaw * 6], [14, 8], { salt: 21, cell: 7, bias: -0.2 });
+  block([head[0] + 2, head[1] + 13 + jaw * 6], [14, 8], { salt: 21, cell: 7, bias: -0.2, hot: 0.5 });
   if (jaw > 0.2)
     light
       .ball(head[0] + 5, head[1] + 8 + jaw * 3, 11, 3.4 * jaw, [LAVA[3]])
@@ -294,10 +316,10 @@ export function colossus(how: Slag = {}): Whole {
       turn: arm * 0.05,
     });
     block([lerp(fore[0], fist[0], 0.3), lerp(fore[1], fist[1], 0.3)], [15, 15], { salt: 32, cell: 9 });
-    block(fist, [25, 19], { salt: 33, cell: 11, square: 4, turn });
+    block(fist, [25, 19], { salt: 33, cell: 11, square: 4, turn, hot: 0.75 });
     // The edge that lands: knuckles as big as a head.
     for (const [i, dx] of [-15, 0, 15].entries())
-      block(onFist(dx, 13), [8.6, 7.4], { salt: 40 + i, cell: 8, square: 3, turn, bias: -0.08 });
+      block(onFist(dx, 13), [8.6, 7.4], { salt: 40 + i, cell: 8, square: 3, turn, bias: -0.08, hot: 1 });
     if (arm < 0.5 && strike === 0) settled(fist, [25, 19], 4, 13);
   };
   if (arm > 0.5 && strike < 0.5) {
@@ -349,7 +371,7 @@ function heart(on: Pen, [x, y]: P, open: number, cool: number): void {
   on.paint(box, (px, py) => {
     if (!ragged(px - x, py - y, r)) return null;
     const far = Math.hypot(px - x, py - y) / r + (noise(px + 90, py + 90, 5) - 0.5) * 0.35 + cool * 0.6;
-    return out ? BASALT[0] : far < 0.45 ? LAVA[3] : far < 0.75 ? LAVA[2] : far < 1.1 ? LAVA[1] : LAVA[0];
+    return out ? BASALT[0] : far < 0.72 ? LAVA[4] : far < 0.92 ? LAVA[3] : far < 1.14 ? LAVA[2] : LAVA[1];
   });
   // What burns in there: a heart of coal, small and always hungry, with fire in its cracks.
   const q = 7 + open * 2.6;

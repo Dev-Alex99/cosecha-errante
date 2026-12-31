@@ -1,11 +1,11 @@
-import { ENEMIES, type EnemyView } from '@ce/shared';
-import type { Treads } from '../entities/card.ts';
+import { ENEMIES, TICK_RATE, type EnemyView } from '@ce/shared';
+import type { Treads, Vigour } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { play } from '../sound/audio.ts';
 import type { Actor } from './actors.ts';
-import { loopTicks } from './clips.ts';
+import { loopTicks, type Stance } from './clips.ts';
 import { addSprite, type Scene } from './layers.ts';
-import type { FrameData } from './moment.ts';
+import { lerp, type FrameData } from './moment.ts';
 
 const BAR = 72;
 /** From its head to its health. */
@@ -17,9 +17,29 @@ export const LOOKS_AT_HER = 2.7;
 /** From its feet up to what goes in the middle of the screen: what the banner says goes over its head. */
 const LOOKS_OVER = 79;
 
+/** Ticks between two beats of whoever is at ease, and of whoever is about to hit. */
+const BEATS = { calm: 40, strained: 7 } as const;
+/** From how strained it is that it trembles, and how many times per second it goes to the other side. */
+const TREMBLES = { from: 0.35, rate: 18 } as const;
+/** How many pixels it shrinks under its own blow until it lands, and how much it grows when it takes a breath. */
+const CROUCHES = 6,
+  BREATH = 1.5;
+/** Pixels taller in each tick since its blow landed: it sinks, comes back too far and settles. */
+const REBOUND = [-9, -8, -5, -1, 3, 4, 3, 1, -1, -2, -1] as const;
+/** How many times it lets go of something in each tick, at ease and strained. */
+const SHEDS = { calm: 0.12, strained: 0.6 } as const;
+
+/** From white to that tint. */
+const dimmed = (tint: number, part: number): number =>
+  (Math.round(lerp(255, tint >> 16, part)) << 16) |
+  (Math.round(lerp(255, (tint >> 8) & 255, part)) << 8) |
+  Math.round(lerp(255, tint & 255, part));
+
 interface Kept {
   /** Heavy steps it has taken, counted from any moment. */
   treads: number;
+  /** Turns of its heart, which never go back when it goes faster. */
+  beats: number;
   /** How much of it is seen, from 0 to 1, and when that was. */
   alpha: number;
   at: number;
@@ -36,12 +56,12 @@ export class Bosses {
   }
 
   /** Once its figure has been drawn there. */
-  draw(f: FrameData, s: Actor, { kind, hp }: EnemyView, state: string, x: number, y: number): void {
+  draw(f: FrameData, s: Actor, { kind, hp }: EnemyView, state: string, x: number, y: number, stance: Stance): void {
     const { time } = this.scene,
       def = ENEMIES[kind],
-      { feet = 0, treads } = ENEMY_CARDS[kind];
+      { feet = 0, treads, vigour, clips } = ENEMY_CARDS[kind];
     let kept = this.kept.get(s);
-    if (!kept) this.kept.set(s, (kept = { treads: 0, alpha: 1, at: time }));
+    if (!kept) this.kept.set(s, (kept = { treads: 0, beats: 0, alpha: 1, at: time }));
     const tall = ('tall' in def && def.tall) || 0;
     let covers = false;
     for (const p of f.b.players) {
@@ -51,8 +71,31 @@ export class Bosses {
     }
     this.fade(s, kept, covers);
     this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !def.states[state].untouchable);
+    if (vigour) this.stir(s, kept, vigour, clips[state].pace, state, stance);
     if (treads) this.tread(s, kept, treads, state);
     kept.at = time;
+  }
+
+  /** It is never still: it breathes, its light beats, and before a blow it gathers itself until it lands. */
+  private stir(s: Actor, kept: Kept, vigour: Vigour, pace: string, state: string, { age, left }: Stance): void {
+    const { time, calm, fx, lights } = this.scene,
+      { dim, gathers, strains, lands, sheds } = vigour;
+    const warns = pace === 'toBlow',
+      strain = warns ? age / Math.max(1, age + left) : (strains[state] ?? 0);
+    const ticks = Math.min(3, (time - kept.at) * TICK_RATE);
+    kept.beats += ticks / lerp(BEATS.calm, BEATS.strained, strain);
+    const swell = Math.sin(kept.beats * Math.PI * 2);
+    const bounce = pace === 'fromBlow' || lands[state] ? (REBOUND[Math.floor(age)] ?? 0) : 0;
+    const taller = bounce || (warns ? -CROUCHES * strain ** 2 : swell * BREATH);
+    const shakes = strain > TREMBLES.from && !calm;
+    const side = Math.floor(time * TREMBLES.rate) % 2 ? 1 : -1;
+    s.figure.strain(
+      shakes ? side * Math.ceil(strain * 1.8 - 0.8) : 0,
+      Math.round(taller),
+      dimmed(dim, ((1 - swell) / 2) * (1 - strain * 0.5)),
+    );
+    if (strain > 0) lights.add(s.x, s.y, gathers, 0.6 + strain * 0.4, strain);
+    if (Math.random() < ticks * lerp(SHEDS.calm, SHEDS.strained, strain)) sheds(fx, s.x, s.y, strain);
   }
 
   /** Nobody loses sight of anybody of the team, even behind the biggest one. */

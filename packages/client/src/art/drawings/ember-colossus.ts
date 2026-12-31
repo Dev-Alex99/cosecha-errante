@@ -3,7 +3,7 @@ import { INK, SIGNS } from '../palette.ts';
 import { blaze, buried, film, risen, sparks, type Halves } from '../parts.ts';
 import { FEET, SIZE, colossus, type Slag } from '../slag.ts';
 import { STATUE, bang, crumbles, garden } from '../slag-ending.ts';
-import { ROARS, WHITE, at, bites, breaks, hammers, roars, thrice, walks } from '../slag-moves.ts';
+import { ROARS, WHITE, at, bites, breaks, hammers, rests, roars, thrice, walks } from '../slag-moves.ts';
 import { Sketch } from '../sketch.ts';
 
 // The Rescoldo while it has its crust; what there is under it is in molten.ts. And how it ends, which is what everybody
@@ -27,6 +27,7 @@ export default {
   outline: INK,
   clips: {
     walk: walks(COLD),
+    rest: rests(COLD),
     raise: hammers(COLD),
     gape: bites(COLD),
     climb: film(

@@ -102,7 +102,12 @@ describe('lo que hacen las mejoras de la granja', () => {
 it('lo que salta con el golpe del Rescoldo dice hasta dónde ha llegado', () => {
   for (const reach of [EMBER.slam, ...EMBER.chain]) {
     const far: number[] = [];
-    const fx = { jolt() {}, flash() {}, puff: (x: number, y: number) => void far.push(Math.hypot(x - 10, y - 20)) };
+    const fx = {
+      jolt() {},
+      flash() {},
+      add() {},
+      puff: (x: number, y: number) => void far.push(Math.hypot(x - 10, y - 20)),
+    };
     emberSlam.show!(fx as unknown as Fx, 10, 20, reach);
     expect(far.length).toBeGreaterThan(8);
     for (const one of far) {

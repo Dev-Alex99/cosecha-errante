@@ -111,6 +111,20 @@ describe('las oleadas de la última noche', () => {
     expect(assaultText([up, down, left, right, up, down])).toBe('¡Vienen por todas partes!');
   });
 
+  it('con el Rescoldo en el campo se las ve trepar, pero no se escribe encima de él', () => {
+    const said = (kind: EnemyKind): unknown[] => {
+      const boss = (w: World): void => void w.spawnEnemy(kind, 0, 0);
+      const before = see({ ...at(1, Leg.LastNight), night: true }, boss);
+      const coming = see({ ...at(1, Leg.LastNight), night: true }, (w) => {
+        boss(w);
+        w.events.push(front(ARENA_RX, 0));
+      });
+      return newsOf(changesBetween(before, coming));
+    };
+    expect(said(EnemyKind.EmberColossus)).not.toContain('¡Vienen por la derecha!');
+    expect(said(EnemyKind.NestQueen)).toContain('¡Vienen por la derecha!');
+  });
+
   it('se las ve trepar a lo largo del borde, y se dice una sola vez', () => {
     for (const { x, y } of climbers(front(0, ARENA_RY)))
       expect((x / ARENA_RX) ** 2 + (y / ARENA_RY) ** 2).toBeCloseTo(1);

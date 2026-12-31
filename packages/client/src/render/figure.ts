@@ -120,6 +120,23 @@ export class Figure {
     if (this.rest.legs) this.rest.legs.tint = tint;
   }
 
+  /**
+   * On top of how it has been drawn, with its feet where they were: that many pixels aside and taller, and the tint of
+   * what shines on it. Until it is drawn again.
+   */
+  strain(aside: number, taller: number, tint: number): void {
+    const { legs, glow } = this.rest;
+    this.strained(this.body, aside, taller);
+    if (legs) this.strained(legs, aside, taller);
+    if (!glow) return;
+    this.strained(glow, aside, taller);
+    glow.tint = tint;
+  }
+  private strained(s: Sprite, aside: number, taller: number): void {
+    s.x += aside;
+    s.scale.y = 1 + taller / Math.max(1, this.height);
+  }
+
   /** Most of those there are wait hidden, and are told again in every frame. */
   hide(): void {
     if (!this.shown) return;

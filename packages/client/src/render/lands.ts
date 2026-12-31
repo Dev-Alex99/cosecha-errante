@@ -1,21 +1,25 @@
 import type { Container, Renderer, Texture } from 'pixi.js';
-import { Biome, Leg, Phase, type BiomeId } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, Biome, Leg, Phase, type BiomeId } from '@ce/shared';
+import { SHELL_W } from '../art/land.ts';
 import { paintApart } from '../art/biomes/studio.ts';
 import { loadPack } from '../art/packs.ts';
 import type { BiomeCard } from '../entities/biomes/biome.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
+import { FOREST } from '../entities/land.ts';
 import { LAST_SKY, MEADOW, type LastSky, type Sky } from '../entities/sky.ts';
 import type { Ambience } from '../sound/airs.ts';
 import { Air } from './air.ts';
 import { Arrival } from './arrival.ts';
 import { Countries } from './countries.ts';
 import { Crossing } from './crossing.ts';
+import { rnd } from './fx.ts';
 import type { Scene } from './layers.ts';
 import type { FrameData } from './moment.ts';
 import { Prints } from './prints.ts';
 import { Props } from './props.ts';
 import type { Frame, Scenery } from './scenery.ts';
 import { blend } from './shade.ts';
+import { RAGGED } from './surfaces.ts';
 import { Terrain, type Place } from './terrain.ts';
 
 /** The places that the meadow has kept for them, each one between what it already had. */
@@ -30,6 +34,9 @@ export interface Grounds {
   tracks: Container;
 }
 
+/** So far from the heart that not even its ragged edge is on the shell. */
+const COVERED = SHELL_W / 2 + RAGGED.forest + 40;
+
 const skyOf = (place: Place): Sky => (place === null ? MEADOW : BIOME_CARDS[place].sky);
 const lastOf = (place: Place): LastSky => (place === null ? LAST_SKY : BIOME_CARDS[place].last);
 function mix(out: Sky, from: Sky, to: Sky, part: number): void {
@@ -39,9 +46,12 @@ function mix(out: Sky, from: Sky, to: Sky, part: number): void {
   out.seconds = from.seconds + (to.seconds - from.seconds) * part;
 }
 
-/** Where it will walk next: at the pass, that of the next stretch, and when the journey is over, where another starts. */
+/**
+ * What has to be there next: at the pass, the biome of the next stretch. At the last one, the forest, which comes back with
+ * the Queen and is also where another journey starts.
+ */
 const comes = ({ b: { phase, leg }, ahead }: FrameData): BiomeId | null =>
-  phase === Phase.Won || phase === Phase.Lost ? Biome.Forest : leg === Leg.Road ? null : ahead;
+  phase === Phase.Won || phase === Phase.Lost ? Biome.Forest : leg === Leg.Road ? null : (ahead ?? Biome.Forest);
 
 /**
  * The biomes: the land, what stands on it, what settles on the shell, what is in the air and the colour of the sky. It
@@ -57,6 +67,8 @@ export class Lands {
   private readonly flown = new Set<BiomeId>();
   /** Of the scene, in the last frame. */
   private time = 0;
+  /** How far from the heart the shell is that of the forest, wherever the beast is. 0 if it is not. */
+  private grown = 0;
   private readonly scene: Scene;
   private readonly floor: Container;
   private readonly terrain: Terrain | null;
@@ -111,7 +123,7 @@ export class Lands {
   }
 
   /** Before drawing: where the border is by now. Returns whether the beast has just begun to go into another biome. */
-  walk(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number): boolean {
+  walk(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number, forest = 0): boolean {
     const { crossing, countries, terrain } = this;
     if (!terrain) return false;
     // Behind the menu, the beast walks into the first one.
@@ -127,9 +139,27 @@ export class Lands {
       place === 'go'
         ? crossing.step(dt, gone, wanted, edge, unseen, this.isReady)
         : place !== 'wait' && crossing.settle(place);
-    if (changes) this.arrange();
+    if (this.spread(dt, forest, unseen) || changes) this.arrange();
     countries.tidy(time, crossing.behind, crossing.ahead);
     return changes && crossing.walks;
+  }
+
+  /** The forest goes over the shell, up to `forest`. Returns whether it has just started, or is no longer there. */
+  private spread(dt: number, forest: number, unseen: boolean): boolean {
+    const { crossing, grown, scene } = this,
+      comes = forest > 0 && !crossing.crosses && crossing.behind !== Biome.Forest && this.isReady(Biome.Forest);
+    // If its pictures arrive late, it still comes out of the heart.
+    const most = unseen ? Infinity : grown + dt * FOREST.speed;
+    this.grown = comes ? Math.max(0.01, Math.min(COVERED, forest, most)) : 0;
+    if (comes && !scene.calm && this.grown < SHELL_W / 2)
+      for (let i = 0; i < FOREST.petals; i++) {
+        const angle = rnd(0, Math.PI * 2),
+          x = Math.cos(angle) * this.grown,
+          y = Math.sin(angle) * this.grown;
+        if ((x / ARENA_RX) ** 2 + (y / ARENA_RY) ** 2 < 1)
+          scene.fx.add(FOREST.lifts, x, y, { vx: rnd(-20, 20), vy: rnd(-46, -18), g: 60, life: 1, from: 1, to: 1 });
+      }
+    return comes !== grown > 0;
   }
 
   /** The sky between those of the two biomes. */
@@ -150,7 +180,7 @@ export class Lands {
     const left = x - width / 2,
       top = y - height / 2;
     // For whoever asked for less motion, what glitters, flows or waves stays as it is, and only the land goes by.
-    terrain.draw(scroll, crossing.border, calm ? 0 : time, lights.dark, left, top, width, height);
+    terrain.draw(scroll, crossing.border, calm ? 0 : time, lights.dark, left, top, width, height, this.grown);
     this.props.draw(crossing, scroll, frame);
     this.prints.draw(f, scroll, crossing);
     this.air.draw(crossing, lights.body, left, top, width, height);
@@ -166,7 +196,8 @@ export class Lands {
     for (const layer of [floor, veil, emit, air]) layer.visible = ahead !== null;
     if (!terrain) return;
     for (const plane of Object.values(terrain.planes)) plane.visible = ahead !== null;
-    terrain.between(behind, pictures(behind), ahead, pictures(ahead));
+    const beyond = this.grown > 0 ? Biome.Forest : ahead;
+    terrain.between(behind, pictures(behind), beyond, pictures(beyond));
     for (const place of [behind, ahead])
       if (place !== null && !this.flown.has(place)) {
         this.flown.add(place);

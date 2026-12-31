@@ -78,8 +78,10 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
     } else all.push({ ...change(passed.act), news: comes ?? news });
   }
   if (a.leg === Leg.LastNight && b.leg === Leg.Return)
-    all.push({ ...change({ ...pass.darkens, after: FALSE_DAWN.until * TICK_RATE }), news: PASS_NEWS.shut });
-  all.push(...sproutsBetween(a, b));
+    all.push(change(pass.forest), ...sproutsBetween(a, b), {
+      ...change({ ...pass.darkens, after: FALSE_DAWN.until * TICK_RATE }),
+      news: PASS_NEWS.shut,
+    });
   const coming = b.events.filter(({ type }) => type === Ev.Assault),
     boss = bossOf(b),
     fronts = coming.filter(({ a: kind }) => kind !== boss?.kind),

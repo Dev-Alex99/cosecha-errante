@@ -1,12 +1,14 @@
 import { Container, type Sprite, type Texture, type TilingSprite } from 'pixi.js';
+import { Leg, TICK_RATE } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W } from '../art/land.ts';
 import type { BiomeCard } from '../entities/biomes/biome.ts';
+import { FOREST } from '../entities/land.ts';
 import { LAST_SKY, MEADOW, type LastSky, type Sky } from '../entities/sky.ts';
 import type { Grounds, Lands } from './lands.ts';
 import { addSprite, type Scene } from './layers.ts';
 import type { Ambience } from '../sound/airs.ts';
 import { Meadow } from './meadow.ts';
-import type { FrameData } from './moment.ts';
+import { arrived, type FrameData } from './moment.ts';
 
 /** The part of the world on the screen: its middle and its size. */
 export interface Frame {
@@ -33,6 +35,13 @@ export class Scenery {
     shell: new Container(),
     tracks: new Container(),
   };
+  /**
+   * How far from the heart the forest of the last Queen has got: 0 if she is not back, and beyond everything for whoever
+   * did not see it come.
+   */
+  forest = 0;
+  private leg: Leg | undefined;
+  private returnedAt = 0;
   /** Of all the land that has gone by. */
   private scroll = 0;
   private readonly meadow: Meadow;
@@ -99,6 +108,17 @@ export class Scenery {
     this.lands?.tread(bed, steps);
   }
 
+  private grow(f: FrameData | null): void {
+    const { time } = this.scene,
+      leg = f ? (arrived(f) ? f.b : f.a).leg : undefined;
+    if (leg !== this.leg) {
+      this.returnedAt = this.leg === Leg.LastNight ? time : -Infinity;
+      this.leg = leg;
+    }
+    const seconds = time - this.returnedAt - FOREST.from / TICK_RATE;
+    this.forest = leg === Leg.Return ? Math.max(0, seconds * FOREST.speed) : 0;
+  }
+
   /**
    * `gone`: units of land since the last frame. `unseen`: nobody has seen what happened before this one. `far`: units of
    * land until the pass.
@@ -106,7 +126,8 @@ export class Scenery {
   draw(dt: number, f: FrameData | null, gone: number, unseen: boolean, frame: Frame, far: number): void {
     const { lands } = this;
     this.scroll += gone;
-    this.begins = lands?.walk(dt, f, gone, unseen, frame, far) ?? false;
+    this.grow(f);
+    this.begins = lands?.walk(dt, f, gone, unseen, frame, far, this.forest) ?? false;
     lands?.shade(this.sky, this.last);
     this.bare.visible = !lands || lands.crossing.behind === null;
     this.meadow.draw(lands?.crossing, gone, frame.y, frame.width, frame.height);

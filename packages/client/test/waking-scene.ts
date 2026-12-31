@@ -61,7 +61,7 @@ export function watch({ calm = false } = {}) {
     calm,
     time: 50,
   } as unknown as Scene;
-  const farm = new Farm(scene, { tread() {}, cardAt: () => undefined }, soilsOf(scene));
+  const farm = new Farm(scene, { forest: 0, tread() {}, cardAt: () => undefined }, soilsOf(scene));
   const waking = new Waking(scene);
   farm.surround(waking);
   const all = function* (from: Container): Generator<Sprite> {

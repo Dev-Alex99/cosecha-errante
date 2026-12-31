@@ -1,4 +1,4 @@
-import { LANTERNS, PLOTS } from '@ce/shared';
+import { LANTERNS, PLOTS, TICK_RATE } from '@ce/shared';
 import type { ClipName, StartClip } from '../art/atlas.ts';
 import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
@@ -53,16 +53,16 @@ export const FLOWERS = [
   [play('bloom.gold'), play('bloom.goldSway')],
 ] as const satisfies readonly (readonly [opening: Clip, open: Clip])[];
 /**
- * The forest that comes back with the last Queen, in ticks from the false dawn: when it starts to come out of the heart,
- * with the light already on the shell, how long it takes to get to the furthest plot, and how long each plant is a sprout.
+ * The forest that comes back with the last Queen: ticks from the false dawn until it comes out of the heart, with the light
+ * already on the shell, units per second that it goes, and ticks that each plant is a sprout once it has got there, and what flies off its
+ * edge in each frame.
  */
-export const FOREST = { from: 30, lasts: 34, sprouts: 14 };
-const FAR = PLOTS.map(({ x, y }) => Math.hypot(x, y)),
-  NEAREST = Math.min(...FAR),
-  FURTHEST = Math.max(...FAR);
+export const FOREST = { from: 30, speed: 190, sprouts: 14, lifts: 'forest.petal', petals: 4 } as const;
+const FAR = PLOTS.map(({ x, y }) => Math.hypot(x, y));
 /** When it gets to that plot. */
-export const forestAt = (plot: number): number =>
-  FOREST.from + ((FAR[plot] - NEAREST) / (FURTHEST - NEAREST)) * FOREST.lasts;
+export const forestAt = (plot: number): number => FOREST.from + (FAR[plot] / FOREST.speed) * TICK_RATE;
+/** Ticks since it got there, if it is already that far from the heart. Less than 0 if it has not. */
+export const sproutedAt = (plot: number, reach: number): number => ((reach - FAR[plot]) / FOREST.speed) * TICK_RATE;
 /** Over each plant that is growing meanwhile. */
 export const VIGOR = play('bloom.vigor');
 

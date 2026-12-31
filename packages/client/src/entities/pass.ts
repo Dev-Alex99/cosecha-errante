@@ -32,6 +32,9 @@ export const RESTS_NEWS: News = ['La bestia descansa hasta el anochecer: reconst
 /** The end of the whole journey. */
 export const WON_NEWS: News = ['El último paso se abre', 4, '¡Amanece!'];
 
+/** The false one: in small, because of all there is to see on the shell. */
+export const FALSE_NEWS: News = ['¡Amanece! El último paso se abre', 1.6];
+
 /** The one there is over the beast. None of its own until the last night: then it is that of the place it walks through. `dawns`: the light of the sun is still coming in through the pass. */
 export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }: LastSky, dawns = false): Sky | null {
   if (dawns) return ends;

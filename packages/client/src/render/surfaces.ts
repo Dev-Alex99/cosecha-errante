@@ -20,7 +20,7 @@ void main() {
 }`;
 
 /** How far from its line the border can be seen on the land, and on the shell, where it takes longer. */
-export const RAGGED = { land: 145, shell: 210, late: 90 } as const;
+export const RAGGED = { land: 145, shell: 210, late: 90, forest: 34 } as const;
 
 const COMMON = `#version 300 es
 precision highp float;
@@ -31,6 +31,8 @@ uniform sampler2D uClouds;
 // How much land has gone by, where the border is, the seconds and how dark it is.
 uniform vec4 uNow;
 uniform ivec2 uKinds;
+// How far the forest has got over the shell, or 0. While it is there, it is the second of the two.
+uniform vec2 uForest;
 #define uScroll uNow.x
 #define uBorder uNow.y
 #define uTime uNow.z
@@ -48,6 +50,11 @@ bool under(vec2 at) {
   vec2 a = at / vec2(${SHELL_W / 2}.0, ${(SHELL_H - LIP) / 2}.0);
   vec2 b = (at - vec2(0.0, ${LIP}.0)) / vec2(${SHELL_W / 2}.0, ${(SHELL_H - LIP) / 2}.0);
   return dot(a, a) < 1.0 || (at.y > 0.0 && dot(b, b) < 1.0);
+}
+// How far inside that forest a point of the shell is.
+float grown() {
+  vec2 at = floor(vWorld);
+  return uForest.x - length(at) + (cloud(at * 0.7).r * 0.55 + cloud(at).g * 0.45 - 0.5) * ${RAGGED.forest * 2}.0;
 }
 // How far inside a patch of something that passes that point is: less than 0 out of it. \`gone\` says how far it has got,
 // and \`much\`, which part of the floor it takes. It is not always there: it comes and goes with the land.
@@ -126,18 +133,24 @@ void main() {
   float far = vWorld.x - uBorder - ${RAGGED.late}.0;
   if (abs(far) < ${RAGGED.shell}.0)
     far += (cloud(vec2(at) * 0.7).r * 0.55 + cloud(vec2(at)).g * 0.3 + cloud(vec2(at)).b * 0.15 - 0.5) * ${RAGGED.shell * 2}.0;
+  if (uForest.x > 0.0) far = grown();
   int kind = far > 0.0 ? uKinds.y : uKinds.x;
   if (kind < 0) discard;
   vec4 color = far > 0.0 ? onShell(uShellB, at) : onShell(uShellA, at);
   if (color.a < 0.5) discard;
-  finalColor = vec4(shellOf(kind, color.rgb, vec2(at)), 1.0);
+  vec3 seen = shellOf(kind, color.rgb, vec2(at));
+  // Where it has just come out it is brighter.
+  if (uForest.x > 0.0 && far > 0.0 && far < 30.0) seen = mix(vec3(0.93, 0.95, 0.55), seen, 0.45 + floor(far / 10.0) * 0.18);
+  finalColor = vec4(seen, 1.0);
 }`;
 
 const veil = (cards: Cards): string => `${COMMON}${sharedOf(cards)}
 ${choice(cards, 'veil', 'vec4', 'vec2 land, bool over', 'vec4(0.0)')}
 void main() {
   vec2 land = floor(vWorld + vec2(uScroll, 0.0));
-  finalColor = veilOf(beyond(land) ? uKinds.y : uKinds.x, land, under(vWorld));
+  bool over = under(vWorld);
+  bool next = over && uForest.x > 0.0 ? grown() > 0.0 : uForest.x == 0.0 && beyond(land);
+  finalColor = veilOf(next ? uKinds.y : uKinds.x, land, over);
   if (finalColor.a == 0.0) discard;
 }`;
 
@@ -149,7 +162,8 @@ uniform sampler2D uShellB;
 ${choice(cards, 'glow', 'vec3', 'vec2 land, float deep, float glow, bool over, vec4 own', 'vec3(0.0)')}
 void main() {
   vec2 land = floor(vWorld + vec2(uScroll, 0.0));
-  bool next = beyond(land), over = under(vWorld);
+  bool over = under(vWorld);
+  bool next = over && uForest.x > 0.0 ? grown() > 0.0 : uForest.x == 0.0 && beyond(land);
   ivec2 at = ivec2(land) & ${TILE - 1}, on = ${ON_SHELL};
   vec2 there = more((next ? texelFetch(uLandB, at, 0) : texelFetch(uLandA, at, 0)).a);
   vec4 own = !over ? vec4(0.0) : next ? onShell(uShellB, on) : onShell(uShellA, on);

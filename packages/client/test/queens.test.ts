@@ -260,7 +260,7 @@ describe('el falso amanecer', () => {
   it('se dice que amanece, después que algo ha tapado el sol, y por último, quién', () => {
     const news = passing(see(night), see({ leg: Leg.Return, clock: 0 }), where).filter((one) => one.news);
     expect(news.map((one) => [one.act.sound, one.act.after, one.news])).toEqual([
-      ['passOpens', undefined, PASS_NEWS.won],
+      ['passOpens', undefined, PASS_NEWS.dawns],
       ['sunShuts', sec(FALSE_DAWN.until), PASS_NEWS.shut],
     ]);
     const before = see({ leg: Leg.Return, clock: LAST_NIGHT.returns - 1 });

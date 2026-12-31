@@ -23,10 +23,13 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
   const scene = { assets, layers: new Layers(), lights, fx: { add() {} }, time: 0, frame: 0 } as unknown as Scene;
   const ground = Object.assign(new Container(), { tilePosition: new Point() }) as unknown as TilingSprite;
   const planes = { land: new Container(), veil: new Container(), shell: new Container(), glow: new Container() };
-  /** The seconds with which the surfaces were last drawn. */
-  const surfaces = { time: NaN };
-  const draw = (_scroll: number, _border: number, time: number): void => void (surfaces.time = time);
-  const terrain = { planes, between() {}, draw, tread() {} } as unknown as Terrain;
+  /** The seconds with which the surfaces were last drawn, how far the forest was over the shell and which two there were. */
+  const surfaces = { time: NaN, forest: 0, kinds: [] as (BiomeId | null)[] };
+  const draw = (...[, , time, , , , , , forest]: Parameters<Terrain['draw']>): void =>
+    void Object.assign(surfaces, { time, forest });
+  const between = (behind: BiomeId | null, _a: unknown, ahead: BiomeId | null): void =>
+    void (surfaces.kinds = [behind, ahead]);
+  const terrain = { planes, between, draw, tread() {} } as unknown as Terrain;
   /** What was asked of them in the last frame. */
   const asked = { want: [] as (BiomeId | null)[], tidy: [] as (number | null)[] };
   const countries = {
@@ -36,9 +39,11 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
   } as unknown as Countries;
   const scenery = new Scenery(scene, ground);
   scenery.lands = new Lands(scene, scenery.grounds, countries, terrain);
+  const still = { tick: 0, players: [] },
+    at = { a: still, b: still, t: 1 };
   const go = (biome: BiomeId, frames: number, unseen = false): boolean[] =>
     Array.from({ length: frames }, () => {
-      scenery.draw(1 / 30, { biome, b: { players: [] } } as unknown as FrameData, 1, unseen, FRAME, Infinity);
+      scenery.draw(1 / 30, { biome, ...at } as unknown as FrameData, 1, unseen, FRAME, Infinity);
       return scenery.begins;
     });
   return { scene, scenery, ground, planes, surfaces, asked, go };

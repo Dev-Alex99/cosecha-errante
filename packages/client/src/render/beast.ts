@@ -1,5 +1,5 @@
 import { Container, type Sprite, type Texture } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, DAY_TICKS, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -10,7 +10,6 @@ import {
   BREATH,
   CROWN,
   DUST,
-  GOODBYE,
   HAT,
   HEART,
   LIES,
@@ -54,11 +53,12 @@ const GLADDENS = 0.5;
 /** Its flowers wait for the game to start, and with the last dawn they all open. */
 const blossoms = ({ phase, content }: Snapshot): boolean => phase === Phase.Won || (content && phase === Phase.Playing);
 
-/** It starts and ends slowly. */
-const smooth = (n: number): number => n * n * (3 - 2 * n);
 const wear = (s: Sprite, texture: Texture): void => {
   if (s.texture !== texture) s.texture = texture;
 };
+
+/** Until what brings the village arrives, it stands there. */
+const AWAKE = { low: 0, drop: 0 };
 
 /** Seconds in which nothing is seen after the village, as many as `#asleep` waits in style.css, and until all of it has been. */
 const DARK = 0.3,
@@ -81,8 +81,8 @@ export class Beast {
   private readonly legs: Sprite[];
   private readonly tail: Sprite;
   private readonly shade: Sprite;
-  /** How much it has lain down, from 0 to 1. */
-  private lies = 0;
+  /** How much lower its head is because it has lain down. */
+  private drop = 0;
   /** What the biome has left on its head. */
   private readonly hat: Sprite;
   private readonly dust: OneShots;
@@ -143,11 +143,6 @@ export class Beast {
     return this.way.comes;
   }
 
-  /** The part of the day of the village that is over, from 0 to 1. */
-  get evening(): number {
-    return this.way.stops ? 1 - (this.way.stays * TICK_RATE) / DAY_TICKS : 0;
-  }
-
   /** They have just opened their eyes in another land, and there is still something to see. */
   get isNew(): boolean {
     return this.awake < LOOKED;
@@ -184,8 +179,11 @@ export class Beast {
     // While it looks at the sun, what there is beyond the pass waits for it.
     const passes = f && way.rests ? 0 : dt;
     this.scenery.draw(passes, f, taken * STRIDE, unseen, frame, f ? way.left * STRIDE : Infinity);
-    this.lieDown(dt, f?.anew === true);
-    const low = smooth(this.lies);
+    const anew = f?.anew === true,
+      { village } = this;
+    village?.rest.step(dt, way, time, anew);
+    const { low, drop } = village?.rest ?? AWAKE;
+    this.drop = drop;
     this.shade.position.set(6, LIP + 10 - LIES.shade * low);
     for (let i = 0; i < this.legs.length; i++) {
       // Up to 1 it is in the air, and from there to 2, on the ground.
@@ -201,15 +199,7 @@ export class Beast {
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
     this.pass?.draw(dt, now, way.near * STRIDE, f ? way.lit : 0);
-    const leaves = way.stops && way.stays < GOODBYE;
-    this.village?.draw(
-      dt,
-      f && way.stops ? f.village : null,
-      way.toVillage * STRIDE,
-      this.lies > 0.3,
-      leaves,
-      f?.anew === true,
-    );
+    village?.draw(dt, f && way.stops ? f.village : null, way.toVillage * STRIDE, anew);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // Until it has looked at the sun enough: then it goes on.
@@ -229,13 +219,6 @@ export class Beast {
     lights.add(0, 0, heart.light, heartbeat(time, runs ? RACE : BEAT));
     if (this.mood !== 'die' && this.mood !== 'doze') lights.add(EYE.x, EYE.y, BEAST_EYE);
     this.lightFire(runs);
-  }
-
-  /** Beside the village, until a bit before it goes on. */
-  private lieDown(dt: number, anew: boolean): void {
-    const { way } = this,
-      rests = way.stops && way.comes > 0.999 && way.stays > LIES.up;
-    this.lies = anew ? Number(rests) : Math.max(0, Math.min(1, this.lies + (rests ? dt : -dt) / LIES.seconds));
   }
 
   /** Of what it breathes after a chilli and of its sparks, only while they are seen: with its mouth full there are none. */
@@ -267,12 +250,6 @@ export class Beast {
     const { still } = this,
       { anchor } = this.head.body;
     return axis === 'x' ? (still.ax - anchor.x) * still.texture.width : (still.ay - anchor.y) * still.texture.height;
-  }
-
-  /** How low its head is because it lies down. Then it goes up and down with what it breathes. */
-  private get drop(): number {
-    const low = smooth(this.lies);
-    return Math.round(low * (LIES.head + Math.sin(this.scene.time * 1.3) * LIES.breath));
   }
 
   /** What the biome has left on it. */

@@ -20,16 +20,6 @@ export function lastSky(night: number, body: number): LastSky {
   return { falls, ends: { ...falls, dusk: 0xffb878, seconds: 4 } };
 }
 
-/**
- * Over the village the sun goes down for as long as they rest, and night never falls: the light turns to gold from a part
- * of the day on, and it gets as dark as `most`.
- */
-export const EVENING = {
-  sky: { dusk: 0xffc48e, night: 0x8a6090, body: 0xf0c0a8, seconds: 5 },
-  from: 0.3,
-  most: 0.5,
-} as const satisfies { sky: Sky; from: number; most: number };
-
 /** Where there is no biome yet. */
 export const LAST_SKY = lastSky(0x50346c, 0xc4a8d6);
 

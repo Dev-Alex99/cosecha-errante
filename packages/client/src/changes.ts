@@ -224,8 +224,7 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
       all.push({ ...change(passed.act), news: ['', 0] });
       const [text, seconds = 0, word] = news;
       all.push({ ...change({ ...UNSEEN, after: falls * TICK_RATE }), news: [text, seconds - falls, word] });
-      // What is seen may wait, and it is said at once.
-    } else all.push({ ...change(UNSEEN), news: comes ?? news }, change(passed.act));
+    } else all.push({ ...change(passed.act), news: comes ?? news });
   }
   const coming = b.events.filter(({ type }) => type === Ev.Assault),
     boss = bossOf(b),

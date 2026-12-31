@@ -10,6 +10,7 @@ import {
   Leg,
   NIGHT_TICKS,
   Phase,
+  TICK_RATE,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -25,7 +26,8 @@ import { CRAGS, CARVED, GATE, SUNRISE } from '../src/entities/gate.ts';
 import { PASS_NEWS, assaultText, climbers, pass, passedBetween, skyOf } from '../src/entities/pass.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
-import { EVENING, LAST_SKY } from '../src/entities/sky.ts';
+import { RESTS } from '../src/entities/resting.ts';
+import { LAST_SKY } from '../src/entities/sky.ts';
 import type { Fx } from '../src/render/fx.ts';
 import type { Scene } from '../src/render/layers.ts';
 import { Layers } from '../src/render/layers.ts';
@@ -100,17 +102,13 @@ describe('el paso', () => {
     expect(passedBetween(night, goes)).toEqual({ act: pass.opens, news: PASS_NEWS.opens });
     expect(passedBetween(goes, rests)).toEqual({ act: pass.liesDown, news: PASS_NEWS.village });
     expect(passedBetween(rests, see(at(0)))).toBeNull();
-    // It is said at once, and the ground shakes when its weight falls.
-    const both = changesBetween(goes, rests);
-    expect(both.filter(({ news }) => news).map(({ act }) => act.after ?? 0)).toEqual([0]);
-    expect(both.find(({ act }) => act === pass.liesDown)?.news ?? null).toBeNull();
-    expect(pass.liesDown.after).toBeGreaterThan(0);
+    // It is said, and the ground shakes, when its weight falls.
+    expect(pass.liesDown.after / TICK_RATE / RESTS.seconds).toBeCloseTo(0.8, 1);
     const dust: number[] = [];
     pass.liesDown.show({ jolt() {}, puff: (_x: number, y: number) => void dust.push(y) } as unknown as Fx);
     // On the side of the shell that is seen to touch the ground.
     expect(Math.min(...dust)).toBeGreaterThan(0);
-    expect(skyOf(rests, LAST_SKY)).toBe(EVENING.sky);
-    expect(skyOf(goes, LAST_SKY)).toBeNull();
+    for (const s of [rests, goes]) expect(skyOf(s, LAST_SKY)).toBeNull();
     const falls = [0, 1, 2].map((stretch) => newsOf(changesBetween(see(at(1, Leg.Pass)), night, { stretch })));
     expect(falls).toEqual([[PASS_NEWS.lastNight[0]], [PASS_NEWS.lastNight[0]], [PASS_NEWS.lastOfAll[0]]]);
   });

@@ -18,6 +18,7 @@ import type { Rect } from './framing.ts';
 import { addSprite, crisp, show, type Scene } from './layers.ts';
 import { Neighbours } from './neighbours.ts';
 import { Raising } from './raising.ts';
+import { Rest } from './rest.ts';
 import { signPlace } from './signs.ts';
 import { Walkway } from './walkway.ts';
 
@@ -183,6 +184,9 @@ export class Village {
   /** It was already there in the last frame. */
   private isSeen = false;
 
+  /** Of the beast, while it is there. */
+  readonly rest = new Rest();
+
   /** In `land`: over the land, and under the beast. */
   constructor(scene: Scene, land: Container) {
     this.scene = scene;
@@ -197,9 +201,9 @@ export class Village {
     this.neighbours = new Neighbours(scene);
   }
 
-  /** `ahead`: units of land until the beast is beside it. `lies`: it is down there. `ends`: it is about to leave. */
-  draw(dt: number, village: Rebuilt | null, ahead: number, lies: boolean, ends: boolean, isNew: boolean): void {
-    const { scene, stance } = this;
+  /** `ahead`: units of land until the beast is beside it. */
+  draw(dt: number, village: Rebuilt | null, ahead: number, isNew: boolean): void {
+    const { scene, stance, rest } = this;
     this.isBeside = village !== null && Math.abs(ahead) < 1;
     if (!village || ahead > SEEN) {
       if (this.isSeen) this.hide();
@@ -221,8 +225,8 @@ export class Village {
     this.drawDetails(levels, ahead, lit, anew);
     this.levels = levels;
     if (isDone) this.neighbours.cheer();
-    this.neighbours.draw(dt, levels, ahead, isBusy, ends, anew);
-    this.walkway.draw(dt, lies, lit, stance, anew);
+    this.neighbours.draw(dt, levels, ahead, isBusy, rest.leaves, anew);
+    this.walkway.draw(dt, rest.lies > 0.3, lit, stance, anew);
   }
 
   private hide(): void {

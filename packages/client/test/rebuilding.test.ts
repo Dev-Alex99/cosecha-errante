@@ -55,7 +55,8 @@ function open() {
       for (let left = Math.round(seconds / DT); left > 0; left--) {
         lights.length = 0;
         scene.time += DT;
-        village.draw(DT, rebuilt, 0, true, ends, false);
+        Object.assign(village.rest, { lies: 1, leaves: ends });
+        village.draw(DT, rebuilt, 0, false);
       }
     },
     /** The pieces of the granary that are seen: each one is a bit of a drawing, held by its foot. */

@@ -96,13 +96,8 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
 /** Each time that two of its feet touch the ground. Its legs and its head already show it. */
 export const STEP: Act = { show: null, clip: null, sound: 'beastStep' };
 
-/**
- * How it lies down to rest: seconds that it takes, and those before it leaves in which it gets up again. Its feet go under
- * its shell, and its head, to the ground.
- */
-export const LIES = { seconds: 1.1, up: 2.6, feet: { x: 12, y: 20 }, head: 7, shade: 7, breath: 1.4 } as const;
-/** Seconds before it leaves the village when everybody starts to say goodbye. */
-export const GOODBYE = 3.5;
+/** When it lies down, its feet go under its shell, which comes closer to the ground. */
+export const LIES = { feet: { x: 12, y: 20 }, shade: 7 } as const;
 
 /** Around each foot that lands while it hurries. Its step already sounds. */
 export const DUST = play('event.stomp');

@@ -34,6 +34,8 @@ Entre dos etapas, la bestia descansa un día junto a un pueblo en ruinas, sobre 
 - **El granero** es la única obra que ya se puede levantar. Tiene tres niveles y cada uno da un sitio más en el almacén desde que empieza el viaje; con las mejoras, nunca más de 16. Cada nivel pide maíz, chile y calabaza, y una reliquia.
 - **La reliquia es del jefe que se ha vencido,** una por etapa. Sin ella ningún nivel se termina: por eso el pueblo tarda más de un viaje.
 - **Las otras cuatro obras** (semillero, taller, posada y mirador) se ven en ruinas, con un cartel de lo que serán.
+- **Se ve crecer.** Cada entrega pone unas cuantas piezas de la obra en su sitio, y la última hace caer todas las que faltan. Con el primer nivel vuelve el agua a la fuente y regresan una niña y la panadera; con el segundo, el molinero, sus gallinas y un carro; con el tercero, un puesto y banderines. La tierra reverdece con cada uno.
+- **Es el descanso del viaje.** La bestia mete las patas, apoya la cabeza y dormita. La luz se vuelve de oro a lo largo del día y se encienden los faroles, pero la noche no llega a caer. Al irse, los vecinos se despiden.
 - **Lo reconstruido sigue en el viaje siguiente de la misma sala.** Al cerrarla se pierde, hasta que se guarde (#165).
 
 ## Escasez: por qué hay que elegir

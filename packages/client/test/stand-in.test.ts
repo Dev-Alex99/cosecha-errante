@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Boss, ENEMIES, EnemyKind, Ev, Leg, Phase, SHOTS, Shot, type GameEvent, type Snapshot } from '@ce/shared';
-import { bossTip, clockText } from '../src/alerts.ts';
+import { clockText } from '../src/alerts.ts';
+import { bossTip } from '../src/facing.ts';
 import type { BossCards } from '../src/entities/card.ts';
 import { slam } from '../src/entities/enemies/awakened-pumpkin.ts';
 import { cardOf } from '../src/entities/events.ts';

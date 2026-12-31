@@ -1,4 +1,5 @@
-import { Deed, MOUTH, Phase, Stage, sec, type Snapshot } from '@ce/shared';
+import { Deed, MOUTH, Phase, Stage, sec, type RosterEntry, type Snapshot } from '@ce/shared';
+import type { Hud } from './hud.ts';
 
 /** Whoever has not fed the beast for this long is no longer doing it. */
 const GOES_ON = sec(5);
@@ -61,5 +62,19 @@ export class Feeding {
     this.times++;
     this.last = tick;
     this.heeding = true;
+  }
+}
+
+/** It arrives with the large letters (parts/letters.ts). */
+export class FeedingNews {
+  private feeding = new Feeding();
+
+  begin(): void {
+    this.feeding = new Feeding();
+  }
+  explain(hud: Pick<Hud, 'advise'>, s: Snapshot, me: number, crop: number, roster: readonly RosterEntry[]): void {
+    const feeds = this.feeding.see(s, me, crop);
+    if (feeds !== null && hud.advise(feedingText(roster.find(({ id }) => id === feeds)?.name), 3.5))
+      this.feeding.said(s.tick);
   }
 }

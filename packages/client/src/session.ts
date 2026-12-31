@@ -383,10 +383,9 @@ export function openSession(menu: Menu) {
       if (latest) latest.states = new StateSounds();
       showVolumes(sound.player);
     },
-    letters({ Title, Bloom, Veil }) {
-      hud.addVeil(Veil);
-      hud.title = new Title($('#title'));
-      bloom = (i) => new Bloom(i);
+    letters(part) {
+      hud.addLetters(part);
+      bloom = (i) => new part.Bloom(i);
       cards?.adorn(bloom);
     },
     cards({ Cards }) {
@@ -424,6 +423,7 @@ export function openSession(menu: Menu) {
     },
     boss(part) {
       view.addBosses(part);
+      hud.facing = new part.Facing();
       addSounds('boss', part.made);
     },
     queen: (part) => part.cards.forEach(addCards),

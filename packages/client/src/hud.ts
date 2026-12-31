@@ -15,9 +15,9 @@ import {
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import { SAP_NEWS, alarmText, beaten, bossOf, bossTip, clockText, offerText, sapText, storeText } from './alerts.ts';
-import { Feeding, feedingText } from './feeding.ts';
-import { Fewer } from './fewer.ts';
+import { SAP_NEWS, alarmText, beaten, bossOf, clockText, offerText, sapText, storeText } from './alerts.ts';
+import type { Facing } from './facing.ts';
+import type { FeedingNews } from './feeding.ts';
 import { RAMPS } from './art/palette.ts';
 import type { Assets, ClipName } from './art/atlas.ts';
 import type { OfferedId } from './entities/gifts.ts';
@@ -42,8 +42,6 @@ import type { Veil } from './veil.ts';
  * steps, of a quarter of a second and of one point. A little more than those two at the fastest pace.
  */
 const TREMBLE = 1;
-/** Seconds to read what a boss does: they are the longest texts, and nobody reads them in peace. */
-const BOSS_TIP = 4.5;
 /** The least food that is seen to get in: it also grows by itself, a little, when some rules change. */
 const MEAL = 3;
 /** What is longer explains something: it goes on a leaf, smaller, and not in the middle of what is happening. */
@@ -110,11 +108,12 @@ export class Hud {
   /** What this page has already explained. */
   private readonly told = new Set<string>();
   private roster: readonly RosterEntry[] = [];
-  private feeding = new Feeding();
-  private readonly fewer = new Fewer();
   private readonly limbs: Limbs;
   /** The largest letters. Until they arrive, the banner says it all. */
   title: Title | null = null;
+  /** What is explained in front of a boss, and when somebody else already feeds the beast. */
+  facing: Facing | null = null;
+  feeding: FeedingNews | null = null;
   /** To say, for a while, as soon as nothing else is being said. */
   untold = '';
   /** The same with the map of the journey. `ahead`: it still has to be shown. */
@@ -282,14 +281,8 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
-    // Asked for as long as it does that: the news of its arrival are longer than what it takes to climb.
-    const tip = bossTip(s);
-    if (tip) this.tip(tip, BOSS_TIP);
-    const fewer = this.fewer.see(s);
-    if (fewer && this.advise(fewer, 3)) this.fewer.said();
-    const feeds = this.feeding.see(s, me, crop);
-    if (feeds !== null && this.advise(feedingText(this.roster.find(({ id }) => id === feeds)?.name), 3.5))
-      this.feeding.said(s.tick);
+    this.facing?.explain(this, s);
+    this.feeding?.explain(this, s, me, crop, this.roster);
     this.text('#store', storeText(s.stock, barn, tight, iced));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
@@ -374,6 +367,12 @@ export class Hud {
   /** See `Veil.below`. */
   readonly below: Veil['below'] = (pictures, sight) => this.veil?.below(pictures, sight);
 
+  /** What parts/letters.ts brings for it. */
+  addLetters(part: { Veil: typeof Veil; Title: typeof Title; FeedingNews: typeof FeedingNews }): void {
+    this.addVeil(part.Veil);
+    this.title = new part.Title($('#title'));
+    this.feeding = new part.FeedingNews();
+  }
   addVeil(Made: typeof Veil): void {
     this.veil = new Made(
       ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
@@ -420,7 +419,7 @@ export class Hud {
     this.map?.hide();
     this.endBanner(0);
     this.ate = 0;
-    this.feeding = new Feeding();
+    this.feeding?.begin();
     this.cache.delete('content');
   }
   /**

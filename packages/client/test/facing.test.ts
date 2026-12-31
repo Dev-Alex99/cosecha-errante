@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { BEAST, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot, sec, type Snapshot } from '@ce/shared';
-import { Fewer } from '../src/fewer.ts';
+import { Fewer } from '../src/facing.ts';
 import './all-cards.ts';
 
 const QUEEN = 'Son menos: la Reina irá perdiendo fuerza';

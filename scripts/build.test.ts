@@ -55,6 +55,20 @@ describe('the parts of the code', () => {
   });
 });
 
+it('of a file of Pixi only one thing can be left out, and the build stops if it is not there', async () => {
+  const files = {
+    'src/main.ts': `import './pixi.js/lib/init.mjs';`,
+    'src/pixi.js/lib/init.mjs': `console.log('canvas');\nconsole.log('mesh');`,
+  };
+  const without = (what: string) => onlyWebGL({ 'init.mjs': (code) => code.replace(what, '') });
+  const page = await make('less', files, [without(`console.log('canvas');`)]);
+  const [, file] = /src="([^"]*)"/.exec(page)!;
+  const code = readFileSync(join(WORK, 'less/dist', file), 'utf8');
+  expect(code).toContain('mesh');
+  expect(code).not.toContain('canvas');
+  await expect(make('same', files, [without('gpu')])).rejects.toThrow(/Pixi has changed init\.mjs/);
+});
+
 it('a file of Pixi that is left out and no longer exists stops the build', async () => {
   await expect(make('pixi', {}, [onlyWebGL({ 'gone.mjs': '' })])).rejects.toThrow(/Pixi no longer has gone\.mjs/);
 });

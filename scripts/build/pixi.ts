@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
 const NOTHING = 'export {};';
@@ -6,7 +7,7 @@ const NOTHING = 'export {};';
  * What Pixi brings and this game never runs, by its file: other ways of drawing, which it only asks for when there is no
  * WebGL, the loader of its own sheets, and videos. What they share with the rest travelled with the start: 16 kB.
  */
-const INSTEAD: Readonly<Record<string, string>> = {
+const INSTEAD: Readonly<Record<string, string | ((code: string) => string)>> = {
   'rendering/renderers/gpu/WebGPURenderer.mjs': 'export class WebGPURenderer {}',
   'rendering/renderers/canvas/CanvasRenderer.mjs': 'export class CanvasRenderer {}',
   // See `skipExtensionImports` in render/view.ts.
@@ -17,10 +18,7 @@ const INSTEAD: Readonly<Record<string, string>> = {
   'rendering/renderers/shared/texture/sources/VideoSource.mjs': `
     export class VideoSource { static extension = 'texture-source'; static test() { return false; } }`,
   // Without the one that draws on a canvas.
-  'scene/sprite-tiling/init.mjs': `
-    import { extensions } from '../../extensions/Extensions.mjs';
-    import { TilingSpritePipe } from './TilingSpritePipe.mjs';
-    extensions.add(TilingSpritePipe);`,
+  'scene/sprite-tiling/init.mjs': (code) => code.replace(/^.*\bCanvasTilingSpritePipe\b.*$/gm, ''),
   // The names of the colours of CSS, from the library that reads them. Here a colour is a number or `#rrggbb`.
   'plugins/names.mjs': 'export default () => {};',
 };
@@ -39,8 +37,17 @@ export function onlyWebGL(instead = INSTEAD): Plugin {
     load(id) {
       const file = /\/(?:pixi\.js\/lib|colord)\/(.+)$/.exec(id)?.[1];
       if (!file || !(file in instead)) return null;
+      const by = instead[file];
+      let code: string;
+      if (typeof by === 'string') code = by;
+      else {
+        const was = readFileSync(id, 'utf8');
+        code = by(was);
+        if (code === was)
+          this.error(`Pixi has changed ${file}: look again at what to take out of it in scripts/build/pixi.ts.`);
+      }
       left.delete(file);
-      return { code: instead[file], moduleSideEffects: file.endsWith('init.mjs') };
+      return { code, moduleSideEffects: file.endsWith('init.mjs') };
     },
     buildEnd(error) {
       if (!error && left.size > 0)

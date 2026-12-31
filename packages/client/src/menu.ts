@@ -18,7 +18,7 @@ const ROW = { x: 60, y: -4, high: 60, wide: 780 };
 
 /**
  * The menu, on what grows out of the beast. Returns what looks in every frame whether it still fits: the window, its
- * zoom or what there is to choose may have changed.
+ * zoom, what there is to choose or the notice over it may have changed.
  */
 export function setUpMenu(): () => void {
   const menu = $('#menu'),
@@ -70,7 +70,7 @@ export function setUpMenu(): () => void {
 
   return () => {
     const buttons = things();
-    const fits = `${innerWidth} ${innerHeight} ${buttons.length}`;
+    const fits = `${innerWidth} ${innerHeight} ${buttons.length} ${$('#needsMouse').hidden}`;
     if (fits === fitted) return;
     const again = fitted !== '';
     fitted = fits;

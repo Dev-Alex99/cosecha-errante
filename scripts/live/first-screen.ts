@@ -38,6 +38,24 @@ const readMenu = () => {
   };
 };
 
+/** For each thing to choose, how far its flower is from its place, in pixels, and whether it is open. */
+const readFlowers = () => {
+  const unit = Math.min(innerWidth / 1280, innerHeight / 720);
+  const flowers = [...document.querySelectorAll<HTMLCanvasElement>('#roots canvas')]
+    // The buds are smaller, and stay under them.
+    .filter(({ width, height }) => width === height && width > 15)
+    .map((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      const { data } = el.getContext('2d')!.getImageData(0, 0, el.width, el.height);
+      return { x: left + width / 2, y: top + height / 2, open: data.some((value) => value > 0) };
+    });
+  return [...document.querySelectorAll('#play button:not(.away)')].map((button, i) => {
+    const { left, top, height } = button.getBoundingClientRect(),
+      { x, y, open } = flowers[i];
+    return { far: Math.round(Math.hypot(x - (left - 26 * unit), y - (top + height / 2))), open };
+  });
+};
+
 const noticeOfMouse = (): boolean => document.querySelector('#needsMouse')!.checkVisibility();
 /** As a browser with a mouse plugged in answers. Chrome only knows how to pretend that there is none. */
 const plugMouse = (): void => {
@@ -98,6 +116,50 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
     expect(seen).toMatchObject(sizes.map(() => ({ above: false, below: false, aside: false, scrolls: false })));
     // The name is still carved, in one row.
     expect(await page.$eval('#menu', (el) => el.className.split(' ').toSorted())).toEqual(['carved', 'short']);
+  });
+
+  it('each thing that can be chosen has its flower beside it, which opens with the focus', async ({ expect, live }) => {
+    const { page } = live;
+    const open = async () => (await page.evaluate(readFlowers)).map((one) => one.open);
+    const farthest = async () => Math.max(...(await page.evaluate(readFlowers)).map(({ far }) => far));
+    await expect.poll(open).toEqual([true, false, false]);
+    await page.focus('#create');
+    await expect.poll(open).toEqual([false, true, false]);
+    await page.hover('#join');
+    await expect.poll(open).toEqual([false, false, true]);
+    await page.setViewport({ width: 640, height: 360 });
+    await expect.poll(farthest).toBeLessThan(6);
+    // The notice moves all that is under it, and it can come and go with the menu open.
+    const topOf = () => page.$eval('#solo', (el) => el.getBoundingClientRect().top);
+    const before = await topOf();
+    await page.$eval('#needsMouse', (el) => void ((el as HTMLElement).hidden = false));
+    expect(Math.abs((await topOf()) - before)).toBeGreaterThan(10);
+    await expect.poll(farthest).toBeLessThan(6);
+    await page.$eval('#needsMouse', (el) => void ((el as HTMLElement).hidden = true));
+    await expect.poll(farthest).toBeLessThan(6);
+  });
+
+  it('without the drawings there is no game, but the controls can still be read', async ({ expect, live }) => {
+    const { page } = live;
+    await page.setRequestInterception(true);
+    page.on('request', (request) =>
+      /\.(png|webp|avif)$/.test(new URL(request.url()).pathname)
+        ? void request.respond({ status: 404 })
+        : void request.continue(),
+    );
+    await page.reload();
+    await page.waitForSelector('#unsupported:not([hidden])');
+    for (const [button, dialog] of [
+      ['#openKeys', '#keys'],
+      ['#openCredits', '#credits'],
+      ['#openVolume', '#volume'],
+    ]) {
+      await page.click(button);
+      await page.waitForSelector(`${dialog}[open]`);
+      expect((await page.$eval(dialog, (el) => el.textContent)).trim()).not.toBe('');
+      await page.click(`${dialog} form > button`);
+      await page.waitForSelector(`${dialog}:not([open])`);
+    }
   });
 
   it('whoever only has a touch screen is told what is missing, and whoever also has a mouse is not', async ({

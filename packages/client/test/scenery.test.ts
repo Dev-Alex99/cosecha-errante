@@ -75,11 +75,18 @@ it('cada parte del bioma va en su sitio, y no se ve ni cuesta nada hasta que hay
   expect(seen()).toEqual([true, true, true, true, false]);
 });
 
-it('tras el menú se entra andando en el bosque, y no se anuncia', () => {
-  const { scenery } = walking();
-  scenery.draw(1 / 30, null, 1, true, FRAME, Infinity);
-  expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Forest]);
-  expect(scenery.begins).toBe(false);
+it('tras el menú se entra en el bosque, andando o de pie, y no se anuncia', () => {
+  // Standing, for whoever asks for calm, there is nothing to cross.
+  for (const stands of [false, true]) {
+    const { scenery } = walking();
+    const said = Array.from({ length: stands ? 1 : 300 }, () => {
+      scenery.draw(1 / 30, null, stands ? 0 : 1, stands, FRAME, Infinity);
+      return [scenery.begins, scenery.crosses];
+    });
+    expect(said.some(([begins]) => begins)).toBe(false);
+    expect(said.some(([, crosses]) => crosses)).toBe(!stands);
+    expect([scenery.cardAt(0), scenery.crosses]).toEqual([BIOME_CARDS[Biome.Forest], false]);
+  }
 });
 
 it('hasta que el siguiente no está listo se sigue viendo el de antes', () => {

@@ -12,7 +12,7 @@ const WAVE = vi.hoisted(() => ({
 }));
 vi.mock('../src/sound/synth.ts', async (original) => ({
   ...(await original<typeof import('../src/sound/synth.ts')>()),
-  synthesize: () => Promise.resolve(WAVE),
+  synthesize: () => synthesis(),
 }));
 
 const HIT: Sound = {
@@ -54,6 +54,8 @@ const set = (sounds: RecordedSet['manifest']['sounds'] = { hit: HIT }): Recorded
   ),
 });
 
+/** What the game takes to make its sounds. */
+let synthesis: () => Promise<unknown>;
 let asked: string[];
 /** Those that the browser could not give from what it kept. */
 let fresh: string[];
@@ -63,6 +65,7 @@ let silent: boolean;
 let failures: Record<string, number>;
 
 beforeEach(() => {
+  synthesis = () => Promise.resolve(WAVE);
   asked = [];
   fresh = [];
   opus = true;
@@ -106,9 +109,35 @@ it('pide cada archivo cuando hace falta, en el orden de los momentos y una sola 
   await library.load();
   await library.load();
   expect(asked).toEqual(['/start.webm', '/night.webm', '/calm.webm']);
-  expect(arrived).toEqual([SYNTH, STAND_IN, 'start', 'night', 'calm']);
+  expect(arrived.filter((file) => file in FILES)).toEqual(['start', 'night', 'calm']);
   expect([...library.buffers.keys()]).toEqual([SYNTH, 'start', 'night']);
   expect([...library.reels.keys()]).toEqual(['calm']);
+});
+
+it('lo grabado no espera a que el juego fabrique los suyos, que en un equipo lento tarda segundos', async () => {
+  let finish = (): void => {};
+  synthesis = () => new Promise((resolve) => (finish = () => resolve(WAVE)));
+  const library = new Library(set());
+  const all = library.load();
+  await library.later.load();
+  expect([...library.buffers.keys(), ...library.reels.keys()]).toEqual(['start', 'night', 'calm']);
+  for (const file of [SYNTH, STAND_IN]) {
+    finish();
+    await vi.waitFor(() => expect(library.buffers.has(file)).toBe(file === SYNTH));
+  }
+  await all;
+});
+
+it('lo que el juego no consigue fabricar se intenta tres veces, no en cada foto de la partida', async () => {
+  let times = 0;
+  synthesis = () => Promise.reject(new Error(`${++times}`));
+  const library = new Library(null);
+  for (let i = 0; i < 5; i++) {
+    const done = library.prepare(['menu']);
+    await vi.runAllTimersAsync();
+    await done;
+  }
+  expect(times).toBe(3);
 });
 
 it('volver a pedir lo que falta no trae nada antes de su momento', async () => {

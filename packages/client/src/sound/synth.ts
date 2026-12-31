@@ -355,8 +355,9 @@ export async function synthesize(names: readonly SoundName[]): Promise<AudioBuff
     const made = await ctx.startRendering();
     file.copyToChannel(made.getChannelData(0), 0, Math.round(from * SAMPLE_RATE));
   };
-  // One after another: together they would take every core while the game opens.
+  // One sound after another: together they would take every core while the game opens. Its takes, at once: each wait is for
+  // the page to have a moment, and a busy one takes long to have it.
   for (const [name, { takes }] of Object.entries(sounds))
-    for (const [take, [from, long]] of takes.entries()) await make(name, take, from, long);
+    await Promise.all(takes.map(([from, long], take) => make(name, take, from, long)));
   return file;
 }

@@ -10,6 +10,7 @@ import {
   LAST_NIGHT,
   Leg,
   NIGHT_TICKS,
+  QUEEN,
   STRETCHES,
   Shot,
   Stage,
@@ -144,6 +145,14 @@ it.each(QUEENS)('respira y se tensa como mucho unos píxeles, haga lo que haga %
 
 describe('la embestida', () => {
   const wide = ENEMY_CARDS[EnemyKind.NestQueen].lanes!.aim!;
+
+  it('el golpe al suelo se avisa hasta donde llega, y los dos mordiscos al corazón también', () => {
+    for (const kind of QUEENS) {
+      const { rings, threatens, alarms } = ENEMY_CARDS[kind];
+      expect([rings?.raise, threatens.raise]).toEqual([QUEEN.slam, QUEEN.slam]);
+      expect(alarms).toEqual({ gape: true, gnash: true });
+    }
+  });
 
   it('avisa a quien está en su camino, y a nadie más', () => {
     const at = (x: number, y: number): number | undefined =>

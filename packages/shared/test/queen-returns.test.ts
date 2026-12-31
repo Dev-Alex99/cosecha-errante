@@ -15,6 +15,7 @@ import {
   NIGHT_TICKS,
   PLOTS,
   Phase,
+  QUEEN,
   STRETCHES,
   Shot,
   Stage,
@@ -25,6 +26,7 @@ import {
   type BiomeId,
   type Enemy,
 } from '../src/index.ts';
+import { awakened } from './queen-scene.ts';
 
 /** The last tick of the last night of the journey, in that biome. */
 function ending(route: BiomeId = Biome.Volcano, players = 1): World {
@@ -47,6 +49,13 @@ const her = (w: World): Enemy | undefined => w.enemies.find(({ kind }) => kind =
 function clear(w: World): void {
   for (const plot of w.plots) plot.stage = Stage.Empty;
   w.enemies = w.enemies.filter(({ kind }) => kind === EnemyKind.LastQueen);
+}
+/** As far as there is from her way. */
+function asideOf({ x, y, dx, dy }: Enemy): { x: number; y: number } {
+  const room = (spot: { x: number; y: number }): number =>
+    Math.min(...[0, 0.5, 1].map((t) => Math.hypot(x + (dx - x) * t - spot.x, y + (dy - y) * t - spot.y)));
+  const spots = [-240, 0, 240].flatMap((x) => [-120, 0, 120].map((y) => ({ x, y })));
+  return spots.reduce((best, spot) => (room(spot) > room(best) ? spot : best));
 }
 function back(w = ending()): { w: World; queen: Enemy } {
   while (!her(w)) live(w);
@@ -319,6 +328,83 @@ describe('la Reina que vuelve', () => {
     for (const biome of [Biome.Volcano, Biome.Ice]) expect(paces(back(ending(biome)).w)).toEqual([1, 1]);
   });
 
+  it('una planta despierta la para aunque le quede otra embestida, y clavada las dos vuelven a contar', () => {
+    const { w, queen } = back();
+    clear(w);
+    const steps = LAST_REIGN.steps.length;
+    const charges = (brood: number): void =>
+      void Object.assign(queen, {
+        state: 'charge',
+        age: 0,
+        brood,
+        x: -120,
+        y: 0,
+        dx: 120,
+        dy: 0,
+        hp: queen.maxHp * 0.4,
+      });
+    charges(steps);
+    awakened(w, -60, 0);
+    while (queen.state === 'charge') live(w);
+    expect(queen.state).toBe('stuck');
+    clear(w);
+    charges(steps + 1);
+    Object.assign(w.players.get(0)!.mover, { x: 0, y: 130 });
+    const did: string[] = [];
+    for (let i = 0; i < sec(20) && did.filter((state) => state === 'stuck').length < 2; i++) {
+      clear(w);
+      live(w);
+      if (queen.state === 'charge') Object.assign(w.players.get(0)!.mover, asideOf(queen));
+      if (did.at(-1) !== queen.state) did.push(queen.state);
+    }
+    expect(did.filter((state) => state === 'charge' || state === 'stuck')).toEqual([
+      'charge',
+      'stuck',
+      'charge',
+      'charge',
+      'stuck',
+    ]);
+  });
+
+  it('lo que quedaba por venir esa noche ya no viene', () => {
+    const w = ending();
+    w['wave'].budget = 200;
+    const kinds = new Set<number>();
+    while (!her(w)) live(w);
+    for (let i = 0; i < sec(5); i++) {
+      live(w);
+      for (const { kind } of w.enemies) kinds.add(kind);
+    }
+    expect([...kinds]).toEqual([EnemyKind.LastQueen]);
+  });
+
+  it('ni su vida ni su paciencia llevan lo que endurece a los demás jefes en la última etapa', () => {
+    const { w } = back();
+    w.difficulty = Difficulty.Hard;
+    const lives = [STRETCHES - 2, STRETCHES - 1].map((stretch) => {
+      w.stretch = stretch;
+      return w.spawnEnemy(EnemyKind.LastQueen, 0, 0, true)!.maxHp;
+    });
+    expect(lives[1]).toBeCloseTo(lives[0]);
+    Object.assign(w, { clock: NIGHT_TICKS, overtime: 0 });
+    for (let i = 0; i < 10; i++) live(w);
+    expect(w.overtime).toBe(10);
+  });
+
+  it('mientras tiene paciencia sigue comiendo, aunque haya pasado lo que dura una noche', () => {
+    const { w, queen } = back();
+    clear(w);
+    Object.assign(w, { clock: NIGHT_TICKS, overtime: 0 });
+    Object.assign(queen, { x: PLOTS[0].x, y: PLOTS[0].y - QUEEN.behind, state: 'walk', cooldown: sec(9) });
+    Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn, t: 0 });
+    const did = new Set<string>();
+    for (let i = 0; i < sec(4); i++) {
+      live(w);
+      did.add(queen.state);
+    }
+    expect([...did]).toEqual(expect.arrayContaining(['eat', 'swallow']));
+  });
+
   it('come más allá de lo que dura una noche, pero no para siempre', () => {
     const { w, queen } = back();
     clear(w);
@@ -336,3 +422,12 @@ describe('la Reina que vuelve', () => {
   });
 });
 const ENDS: ReadonlySet<string> = new Set(['dive', 'climb', 'shed']);
+
+it('la que vuelve se enfurece al mismo paso con cualquier equipo: su paciencia es suya', () => {
+  for (const players of [1, 2, 4]) {
+    const { w } = back(ending(Biome.Volcano, players));
+    Object.assign(w, { clock: NIGHT_TICKS, overtime: 0 });
+    for (let i = 0; i < 10; i++) live(w);
+    expect(w.overtime).toBe(10);
+  }
+});

@@ -390,6 +390,8 @@ it('una savia más y una mejora que espera se notan al llegar, y la que ya esper
   expect(hears({ sap: 6, waiting: 0 })).toEqual(['sap']);
   expect(hears({ sap: 9, waiting: 1 })).toEqual(['offer', 'banner', 'sap']);
   expect(says()).toBe(offerText(false));
+  // There is nothing left to choose: it is no longer news.
+  expect(hears({ sap: 10, waiting: 0 })).toEqual([]);
   // The next game: only its first one tells what it is for.
   expect(hears({ sap: 0 })).toEqual([]);
   expect(row.hidden).toBe(true);

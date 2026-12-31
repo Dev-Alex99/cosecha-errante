@@ -174,7 +174,7 @@ Guarda el paso del volcán: un gigante de escoria con un fuego dentro que nunca 
 - **Ningún golpe se lleva más que una parte de su vida.** Son nueve, tres por fase, y no se lo vence de una descarga.
 - **Las plantas ayudan, pero no ganan solas.** Sin la costra, lo dejan a punto de perder cada parte, y arrancársela pide un disparo, aunque sea una piedra. Quien solo cultiva mientras dura la pelea no lo ve caer.
 - **Quedarse a su lado no lo para:** tras golpear el suelo, el siguiente golpe es para el corazón. A los 45 s se aviva, y sus mordiscos crecen, despacio al principio y muy deprisa después. Nadie alarga la pelea sin fin, y quien no le dispara pierde.
-- **Si guarda el tercer paso, es más duro,** y con más de una persona se aviva antes. Vale para todos los jefes.
+- **Si guarda el tercer paso, es más duro,** y con más de una persona se aviva antes. Vale para todos los jefes, salvo para quien juega solo en la normal: ahí son iguales en los dos pasos.
 - **Al caer suelta lo que guardaba bajo la costra:** cuatro unidades de cada cultivo. Su lava deja la granja vacía, y si guarda el último paso, lo que viene después es la Reina.
 - **Se ve en qué fase está:** ceniza clara con la costra, roca oscura con las grietas encendidas después, y un corazón de brasa en el pecho al final.
 

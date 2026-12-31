@@ -118,6 +118,17 @@ La bestia abre su corazón para echar raíces, y la Reina ha esperado todo el vi
 
 En la normal casi todos llegan al paso el tercer día de la etapa, con entre 20 y 60 s para prepararse. Una etapa dura unos 5 minutos, y la travesía entera, unos 16.
 
+### El Rescoldo
+Guarda el paso del volcán: un gigante de escoria con un fuego dentro que nunca se apagó. Va al corazón, y sus tres fases vuelven a preguntar lo de siempre: disparar o dar de comer, cosechar o dejar que madure.
+
+- **Una costra fría que nada atraviesa.** Las piedras rebotan. **El chile la pone al rojo cuatro segundos**, y entonces todo le hace daño y **una calabaza le arranca una placa entera**. Hay tres, y cada una que pierde lo echa hacia atrás.
+- **Sin chile cuesta más, pero se puede.** Tras cada golpe suyo se abren las grietas un segundo, y las plantas despiertas lo pisotean esté frío o caliente. Así la costra dura casi el doble.
+- **Luego, la lava.** Busca el bancal con más que perder y clava el puño. El suelo se hincha y se agrieta durante tres segundos, con un borde rojo que dice hasta dónde llega, y se abre. **Lo que ya había crecido despierta de golpe; lo pequeño se quema.** Hay que elegir: cosecharlo antes, o dejarlo y tener ahí mismo plantas despiertas, que van contra él. Con tres o más personas son dos bancales a la vez.
+- **Al final, el corazón al aire.** Ya no lo protege nada, y las plantas despiertas le hacen casi el doble. Pegarse a él quema, y encadena tres golpes: el primero a su alrededor, y los otros dos en anillos cada vez más lejos. Tras el primero, el sitio seguro es dentro. La lava busca también a quien se queda lejos.
+- **Ningún golpe se lleva más que una parte de su vida.** Son nueve, tres por fase, y no se lo vence de una descarga.
+- **Quedarse a su lado no lo para:** tras golpear el suelo, el siguiente golpe es para el corazón. A los 45 s se aviva, y sus mordiscos crecen, despacio al principio y muy deprisa después. Nadie alarga la pelea sin fin, y quien lo ignora pierde.
+- **Se ve en qué fase está:** ceniza clara con la costra, roca oscura con las grietas encendidas después, y un corazón de brasa en el pecho al final.
+
 ## Los biomas: cada etapa, otra apuesta
 Todos los días se jugaban igual. Cada etapa del viaje tiene su bioma, que cambia **una** regla: cuándo compensa cosechar.
 
@@ -202,7 +213,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 ## Versión 1.0
 - 10 cultivos, 8 parásitos, 3 jefes y 4 [biomas](#los-biomas-cada-etapa-otra-apuesta): bosque, volcán, tierras heladas y pantano. Cada bioma cambia una regla de las dos decisiones, y lo que se ve la explica.
 - **Bifurcaciones:** en cada paso el equipo vota por cuál de dos biomas seguir.
-- **Cada última noche** traerá al jefe de su bioma. Hoy hay uno, la Reina del nido, en el bosque.
+- **Cada última noche** traerá al jefe de su bioma. Hoy hay dos, la Reina del nido en el bosque y el Rescoldo en el volcán.
 - **Mutaciones:** más mejoras entre las que ofrece la savia.
 - 4 personajes con una habilidad propia, sin roles obligatorios.
 - **Progreso entre partidas:** semillas, personajes y adornos para el caparazón. Abre opciones, no poder bruto.

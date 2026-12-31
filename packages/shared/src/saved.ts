@@ -17,6 +17,7 @@ import {
 import {
   BOSSES,
   CROPS,
+  UPGRADES,
   isBiome,
   isBoon,
   isBuilding,
@@ -224,7 +225,8 @@ function readJourney(raw: unknown): Journey {
   must(new Set(players.map(({ id }) => id)).size === players.length);
   // Those of before could not choose, and nobody carries what their village does not have.
   const said = raw.seeds === undefined ? USUAL_SEEDS : inOrder(one(raw.seeds, isSeeds)),
-    seeds = canAskFor(said) ? said : USUAL_SEEDS;
+    seeds = canAskFor(said) ? said : USUAL_SEEDS,
+    serves = (id: UpgradeId): boolean => UPGRADES[id].crop === undefined || seeds.includes(UPGRADES[id].crop);
   return {
     seed: whole(raw.seed, 0, 2 ** 32 - 1),
     route: raw.route === DRAWN ? DRAWN : one(raw.route, isBiome),
@@ -248,7 +250,8 @@ function readJourney(raw: unknown): Journey {
     plots: Array.from({ length: Math.min(PLOTS.length, Math.max(PLOTS_OPEN[0], plots.length)) }, (_, i) =>
       plots[i]?.stage === Stage.Empty || seeds.includes(plots[i]?.crop) ? plots[i] : emptyPlot(),
     ),
-    players,
+    // A gift that speaks of a crop is only of whoever carries it.
+    players: players.map((one) => ({ ...one, upgrades: one.upgrades.filter(serves), offer: one.offer.filter(serves) })),
     past: readPast(raw.past),
   };
 }

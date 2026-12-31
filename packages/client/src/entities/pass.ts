@@ -1,9 +1,8 @@
-import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, Phase, TICK_RATE, type GameEvent, type Snapshot } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, Phase, type GameEvent, type Snapshot } from '@ce/shared';
 import { RAMPS, colour } from '../art/palette.ts';
 import type { Flash } from '../render/lights.ts';
 import type { Act } from './card.ts';
-import { LIES } from './beast.ts';
-import { EVENING, type LastSky, type Sky } from './sky.ts';
+import type { LastSky, Sky } from './sky.ts';
 
 // Where the journey ends: the mountains that the beast gets to, what is seen and heard there, and what is said of it.
 
@@ -63,13 +62,12 @@ export const pass = {
     show(fx) {
       fx.jolt(4);
       // All along the edge that touches the ground.
-      for (let i = 0; i <= 10; i++) {
-        const angle = (0.08 + i * 0.084) * Math.PI;
-        fx.puff(Math.cos(angle) * (ARENA_RX + 12), Math.sin(angle) * (ARENA_RY + 30), DUST, 7, 58, -18);
-      }
+      for (let angle = 0.25; angle < 3; angle += 0.26)
+        fx.puff(Math.cos(angle) * 312, Math.sin(angle) * 202, DUST, 7, 58, -18);
     },
     clip: null,
-    after: Math.round(LIES.seconds * 0.8 * TICK_RATE),
+    // When its weight falls, near the end of what `RESTS` says that it takes.
+    after: 26,
     sound: 'lieDown',
     beast: 'sigh',
   },
@@ -109,7 +107,6 @@ export const PASS_NEWS = {
 /** The one there is over the beast. None of its own until the last night: then it is that of the place it walks through. `dawns`: the light of the sun is still coming in through the pass. */
 export function skyOf(s: Pick<Snapshot, 'phase' | 'leg'> | null, { falls, ends }: LastSky, dawns = false): Sky | null {
   if (dawns) return ends;
-  if (s?.leg === Leg.Village) return EVENING.sky;
   if (s?.leg !== Leg.LastNight) return null;
   return s.phase === Phase.Won ? ends : falls;
 }

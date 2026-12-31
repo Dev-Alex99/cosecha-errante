@@ -13,8 +13,10 @@ import {
   runState,
 } from '@ce/shared';
 import { BEAST_EYE, LIES } from '../src/entities/beast.ts';
+import { EVENING, RESTS } from '../src/entities/resting.ts';
 import { Beast } from '../src/render/beast.ts';
 import type { FrameData } from '../src/render/moment.ts';
+import { Rest } from '../src/render/rest.ts';
 import type { Village } from '../src/render/village.ts';
 import { FRAME, walking } from './walk.ts';
 
@@ -34,10 +36,11 @@ function resting() {
     if (light === BEAST_EYE) eyes++;
   };
   const beast = new Beast(scene, scenery);
-  /** What the village is told: what there is, whether the beast lies there, and whether they say goodbye. */
+  const rest = new Rest();
+  /** What the village knows: what there is, whether the beast lies there, and whether they say goodbye. */
   let told: [there: boolean, lies: boolean, leaves: boolean] = [false, false, false];
-  const draw: Village['draw'] = (_dt, village, _ahead, lies, ends) => void (told = [village !== null, lies, ends]);
-  beast.village = { draw } as Village;
+  const draw: Village['draw'] = (_dt, village) => void (told = [village !== null, rest.lies > 0.3, rest.leaves]);
+  beast.village = { draw, rest } as Village;
   const w = new World(1);
   w.addPlayer(0);
   w.start();
@@ -62,6 +65,7 @@ function resting() {
   return {
     w,
     beast,
+    rest,
     live,
     look,
     foot: () => [Math.abs(leg.x), leg.y] as const,
@@ -90,7 +94,7 @@ describe('la bestia, junto al pueblo', () => {
     expect(r.told).toEqual([true, false, false]);
     const [, walks] = r.foot(),
       far = r.shade();
-    r.live(0.6 + LIES.seconds * 3);
+    r.live(0.6 + RESTS.seconds * 3);
     expect(r.w.leg).toBe(Leg.Village);
     const lying = r.foot();
     // A foot that walks is never more than 5 over the ground.
@@ -105,10 +109,10 @@ describe('la bestia, junto al pueblo', () => {
   });
 
   it('se levanta antes de irse, y sigue de pie', () => {
-    r.live(STOP.arrives / TICK_RATE + LIES.seconds * 3);
+    r.live(STOP.arrives / TICK_RATE + RESTS.seconds * 3);
     const [x, y] = r.foot();
-    r.w.clock = DAY_TICKS - Math.round(LIES.up * TICK_RATE);
-    r.live(LIES.seconds + 0.3);
+    r.w.clock = DAY_TICKS - Math.round(RESTS.up * TICK_RATE);
+    r.live(RESTS.seconds + 0.3);
     expect(r.w.leg).toBe(Leg.Village);
     const [standingX, standingY] = r.foot();
     expect(r.told).toEqual([true, false, true]);
@@ -119,24 +123,36 @@ describe('la bestia, junto al pueblo', () => {
   });
 
   it('quien entra entonces la encuentra ya tumbada', () => {
-    r.live(STOP.arrives / TICK_RATE + LIES.seconds * 3);
+    r.live(STOP.arrives / TICK_RATE + RESTS.seconds * 3);
     const lying = r.foot();
     r.look(true);
     expect(r.foot()).toEqual(lying);
   });
 
-  it('la tarde pasa de 0 a 1, y en el camino no la hay', () => {
-    expect(r.beast.evening).toBe(0);
-    r.live(STOP.arrives / TICK_RATE + 1);
-    const early = r.beast.evening;
-    expect(early).toBeGreaterThan(0);
-    expect(early).toBeLessThan(0.5);
+  it('mientras no llega su código, se queda de pie y despierta', () => {
+    r.beast.village = null;
+    r.live(STOP.arrives / TICK_RATE + RESTS.seconds * 3);
+    expect(r.w.leg).toBe(Leg.Village);
+    expect(r.clips).toContain('beast.rest');
+    expect(r.eyes).toBe(1);
+  });
+
+  it('la luz se vuelve de oro poco a poco, y en el camino no', () => {
+    const { rest } = r;
+    r.live(STOP.arrives / TICK_RATE - 0.5);
+    expect([rest.sky, rest.dark]).toEqual([undefined, 0]);
+    r.live(1.5);
+    expect([rest.sky, rest.dark]).toEqual([EVENING.sky, 0]);
+    r.w.clock = DAY_TICKS / 2;
+    r.live(0.1);
+    expect(rest.dark).toBeGreaterThan(0);
+    expect(rest.dark).toBeLessThan(EVENING.most / 2);
     r.w.clock = DAY_TICKS - 5;
     r.live(0.1);
-    expect(r.beast.evening).toBeGreaterThan(0.95);
+    expect(rest.dark).toBeGreaterThan(EVENING.most * 0.95);
     r.live(1);
     expect(r.w.leg).toBe(Leg.Road);
     expect(r.told).toEqual([false, false, false]);
-    expect(r.beast.evening).toBe(0);
+    expect([rest.sky, rest.dark]).toEqual([undefined, 0]);
   });
 });

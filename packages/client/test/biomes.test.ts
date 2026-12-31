@@ -14,7 +14,7 @@ import {
   type RunState,
 } from '@ce/shared';
 import { biomeNews } from '../src/alerts.ts';
-import { NEXT, PASS_NEWS } from '../src/entities/pass.ts';
+import { NEXT, PASS_NEWS, pass } from '../src/entities/pass.ts';
 import { onlyKnownRun } from '../src/known.ts';
 import { heardOf, table } from './table.ts';
 
@@ -63,7 +63,8 @@ function sailing() {
   const goDown = (biome: BiomeId): void => {
     t.host.world.route = biome;
     Object.assign(t.host.world, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 5, enemies: [], food: 60 });
-    deliver(STOP.arrives + 20);
+    // And lies down there.
+    deliver(STOP.arrives + 20 + pass.liesDown.after);
   };
   /** And then the day of the village ends, and beyond it there is that one. `reads`: how many steps go by after it. */
   const dawn = (biome: BiomeId, reads = (NEXT + 1.6) * TICK_RATE): void => {

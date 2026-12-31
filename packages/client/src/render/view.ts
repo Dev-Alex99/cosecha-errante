@@ -7,7 +7,6 @@ import { loadPack } from '../art/packs.ts';
 import { Later } from '../download.ts';
 import { NEW_LAND } from '../entities/beast.ts';
 import { skyOf } from '../entities/pass.ts';
-import { EVENING } from '../entities/sky.ts';
 import { play, surround } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
 import type { Outing } from './camera.ts';
@@ -194,9 +193,9 @@ export class View {
     const w = innerWidth / this.scale,
       h = innerHeight / this.scale;
     this.moveCamera(dt, f, w, h, away);
-    const { dawns, evening } = this.beast;
-    const dark = Math.max(Number(f?.b.night ?? false), (EVENING.most * (evening - EVENING.from)) / (1 - EVENING.from));
-    lights.begin(dt, dark, skyOf(f?.b ?? null, this.scenery.last, dawns) ?? this.scenery.sky);
+    const { dawns, village } = this.beast;
+    const sky = skyOf(f?.b ?? null, this.scenery.last, dawns) ?? village?.rest.sky ?? this.scenery.sky;
+    lights.begin(dt, f?.b.night ? 1 : (village?.rest.dark ?? 0), sky);
     this.frame.width = w;
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);

@@ -80,9 +80,9 @@ export class Fx {
     this.particles.push(p);
   }
 
-  /** It never happened: all that came of it goes away. */
-  undo(guess: number): void {
-    for (const p of this.particles) if (p.guess === guess) p.life = 0;
+  /** It never happened: all that came of it goes away. Without a number, everything does. */
+  undo(guess?: number): void {
+    for (const p of this.particles) if ((guess ?? p.guess) === p.guess) p.life = 0;
     this.lights.undo(guess);
   }
 

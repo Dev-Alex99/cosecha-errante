@@ -309,6 +309,10 @@ it('lo que el servidor no hizo se quita, y lo demás se queda', () => {
   fx.step(0);
   expect(visible()).toBe(3);
   expect(undone).toEqual([7]);
+  // Another game: nothing of this one goes on.
+  fx.undo();
+  fx.step(0);
+  expect(visible()).toBe(0);
 });
 
 it('lo que salta de un dibujo va a puntos enteros, y no comparte sprites con las chispas y las cifras', () => {
@@ -348,6 +352,9 @@ it('lo que se dibuja entero en un sitio también se quita si no pasó', () => {
   oneShots.undo(7);
   oneShots.draw();
   expect(visible()).toEqual([0]);
+  oneShots.undo();
+  oneShots.draw();
+  expect(visible()).toEqual([]);
 });
 
 it('la llamarada llena el cono que quema, sin salirse, y va de cerca a lejos', () => {

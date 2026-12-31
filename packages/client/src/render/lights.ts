@@ -102,8 +102,8 @@ export class Lights {
   }
 
   /** It never happened. */
-  undo(guess: number): void {
-    for (const f of this.flashes) if (f.guess === guess) f.left = 0;
+  undo(guess?: number): void {
+    for (const f of this.flashes) if ((guess ?? f.guess) === f.guess) f.left = 0;
   }
 
   /** When every light is in: the floor and the bodies take them. The rectangle is the part of the world on the screen. */

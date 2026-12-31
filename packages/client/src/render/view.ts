@@ -299,8 +299,11 @@ export class View {
     this.oneShots.add(this.assets.clip(WAKING.cheer), at.x, feet, { lift: feet - at.y });
   }
 
-  /** Takes away what is left of what was shown for that input: the server says that it did not happen. */
-  undo(guess: number): void {
+  /**
+   * Takes away what is left of what was shown for that input: the server says that it did not happen. Without a number,
+   * all that plays once: what comes next is another game.
+   */
+  undo(guess?: number): void {
     this.scene.fx.undo(guess);
     this.oneShots.undo(guess);
   }

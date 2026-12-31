@@ -47,10 +47,10 @@ export class OneShots {
     Object.assign(one, { art, x, y, lift, flip, since, guess });
   }
 
-  /** It never happened. */
-  undo(guess: number): void {
+  /** It never happened. Without a number, none of it did. */
+  undo(guess?: number): void {
     for (const one of this.all)
-      if (one.art && one.guess === guess) {
+      if (one.art && (guess ?? one.guess) === one.guess) {
         one.art = null;
         one.figure.hide();
       }

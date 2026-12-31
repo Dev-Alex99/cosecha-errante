@@ -25,6 +25,9 @@ export const [RX, RY] = [ARENA_RX + RIM, ARENA_RY + RIM];
 export const [AX, AY] = [ARENA_RX + 4, ARENA_RY + 4];
 export const SHELL_W = RX * 2;
 export const SHELL_H = RY * 2 + LIP;
+/** Whether what stands there, with its light, has the shell over it. */
+export const isUnderShell = (x: number, y: number): boolean =>
+  (x / (SHELL_W / 2 + 44)) ** 2 + ((y - 40) / (SHELL_H / 2 + 52)) ** 2 <= 1;
 export const PLATES = 30;
 
 /** Half the width of a path, and that of the trodden grass beside it. */

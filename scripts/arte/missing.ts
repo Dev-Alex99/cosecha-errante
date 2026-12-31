@@ -152,7 +152,7 @@ export function looks(): Look[] {
       name,
       stages.flatMap(({ rises, stands }) => [rises, stands].flatMap(ofClip)),
     );
-  add('Caparazón', 'swarm', [SWARM.clip, SWARM.dazzled].flatMap(ofClip));
+  add('Caparazón', 'swarm', [...SWARM.clips, SWARM.dazzled].flatMap(ofClip));
   add('Caparazón', 'rich', ofClip(RICH));
   for (const [name, { motion }] of Object.entries<ScreenCard>(SCREEN_CARDS))
     add(SCREEN, name, motion === null ? null : motion === undefined ? [] : [`${SCREEN}.${name}`]);

@@ -46,6 +46,7 @@ export class View {
   /** What it would be without moving away. */
   private near = 3;
   private outing: Outing | null = null;
+  private hidden = 0;
   private readonly gazes = { x: 0, y: 0 };
   /** Where the last frame was drawn from. The same object every time. */
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
@@ -233,6 +234,7 @@ export class View {
     this.frame.height = h;
     this.beast.draw(dt, f, this.frame);
     surround(f && this.scenery.ambienceAt(f.x));
+    this.hide(this.scenery.dark);
     // Behind the menu nobody has got anywhere.
     if (f && this.scenery.begins) {
       // At a pass, it calls when it sets off: see StateSounds.
@@ -268,6 +270,12 @@ export class View {
     this.layers.crowd.sort();
     this.layers.low.sort();
     this.app.render();
+  }
+
+  private hide(dark: number): void {
+    if (dark === this.hidden) return;
+    this.hidden = dark;
+    this.app.canvas.style.opacity = String(1 - dark);
   }
 
   /** Whether whoever opened the pass falls on the screen. If it is outside, from far it is seen better. */

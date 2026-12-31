@@ -64,6 +64,11 @@ export class Scenery {
     return this.lands?.crossing.opens ?? false;
   }
 
+  /** How much of the screen is hidden while the game that somebody enters gets to its land, from 0 to 1. */
+  get dark(): number {
+    return this.lands?.arrival.dark ?? 0;
+  }
+
   /** The border between two of them is somewhere near. */
   get crosses(): boolean {
     return this.lands?.crossing.crosses ?? false;

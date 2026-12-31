@@ -7,6 +7,7 @@ import { BIOME_CARDS } from '../entities/biomes/index.ts';
 import { LAST_SKY, MEADOW, type LastSky, type Sky } from '../entities/sky.ts';
 import type { Ambience } from '../sound/airs.ts';
 import { Air } from './air.ts';
+import { Arrival } from './arrival.ts';
 import { Countries } from './countries.ts';
 import { Crossing } from './crossing.ts';
 import type { Scene } from './layers.ts';
@@ -48,11 +49,14 @@ const comes = ({ b: { phase, leg }, ahead }: FrameData): BiomeId | null =>
  */
 export class Lands {
   readonly crossing = new Crossing();
+  readonly arrival = new Arrival();
   readonly countries: Pick<Countries, 'get' | 'want' | 'tidy'>;
   private readonly props: Props;
   private readonly prints: Prints;
   private readonly air: Air;
   private readonly flown = new Set<BiomeId>();
+  /** Of the scene, in the last frame. */
+  private time = 0;
   private readonly scene: Scene;
   private readonly floor: Container;
   private readonly terrain: Terrain | null;
@@ -115,9 +119,16 @@ export class Lands {
     countries.want(wanted, f && comes(f));
     const edge = Math.abs(frame.x) + frame.width / 2;
     crossing.left = far;
-    const changes = crossing.step(dt, gone, wanted, edge, unseen, this.isReady);
+    // `dt` stops while the beast looks at the sun or lies at a village, where many journeys go on.
+    const { time } = this.scene,
+      place = this.arrival.step(time - this.time, f === null, crossing.ahead, wanted, this.isReady(wanted));
+    this.time = time;
+    const changes =
+      place === 'go'
+        ? crossing.step(dt, gone, wanted, edge, unseen, this.isReady)
+        : place !== 'wait' && crossing.settle(place);
     if (changes) this.arrange();
-    countries.tidy(this.scene.time, crossing.behind, crossing.ahead);
+    countries.tidy(time, crossing.behind, crossing.ahead);
     return changes && crossing.walks;
   }
 

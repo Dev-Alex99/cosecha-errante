@@ -270,6 +270,10 @@ describe('el amanecer con el que se gana', () => {
     expect(reach(SUNRISE.fades[0] + SUNRISE.fades[1])).toBe(0);
     // One on each side of the way out.
     expect(lit.map(({ x }) => x)).toEqual(GATE.map(([x]) => x));
+    // The shell goes over them when the beast walks between them.
+    lit = [];
+    land.draw(1, won, -300, light);
+    expect(lit.filter(({ light }) => light.color === CARVED.color)).toEqual([]);
     // Far behind, nobody sees them.
     lit = [];
     land.draw(1, won, -2000, light);

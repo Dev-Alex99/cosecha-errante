@@ -1,7 +1,7 @@
 import { Container, type Sprite } from 'pixi.js';
 import { TICK_RATE } from '@ce/shared';
 import { dice } from '../art/biomes/painting.ts';
-import { SHELL_H, SHELL_W } from '../art/land.ts';
+import { isUnderShell } from '../art/land.ts';
 import { noise } from '../art/pixels.ts';
 import { frameAt } from '../art/timeline.ts';
 import type { BiomeCard, Prop } from '../entities/biomes/biome.ts';
@@ -44,10 +44,8 @@ interface Slot {
   crown: Sprite;
 }
 
-/** Whether what stands there, with its light, is clear of the beast. */
-const isClear = (x: number, y: number): boolean =>
-  (x / (SHELL_W / 2 + 44)) ** 2 + ((y - 40) / (SHELL_H / 2 + 52)) ** 2 > 1 &&
-  !(x > 280 && x < 480 && y > -50 && y < 130);
+/** The same with its head too. */
+const isClear = (x: number, y: number): boolean => !isUnderShell(x, y) && !(x > 280 && x < 480 && y > -50 && y < 130);
 
 /** The sum of how many there are of each. */
 const total = (props: readonly Prop[]): number => props.reduce((sum, { many }) => sum + many, 0);

@@ -1,5 +1,5 @@
-import { ENEMIES, LANTERNS, LANTERN_REACH, TICK_RATE, computeShell, type ShellStats } from '@ce/shared';
-import { SWARM, WORKS, type Work } from '../entities/works.ts';
+import { Boon, ENEMIES, LANTERNS, LANTERN_REACH, TICK_RATE, computeShell, type ShellStats } from '@ce/shared';
+import { SWARM, WORKS, timesOf, type Work } from '../entities/works.ts';
 import { createStance, playOnce, pose } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
@@ -24,6 +24,8 @@ export class Works {
   private readonly dazzled: Figure[] = [];
   /** When they came to live in the lanterns, or infinity if they have not. */
   private lively = Infinity;
+  /** How many times they have been chosen. */
+  private many = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
 
@@ -45,6 +47,7 @@ export class Works {
       if (size > built.size) built.since = since;
       built.size = size;
     }
+    this.many = timesOf(Boon.LiveLanterns, 'dazzle', shell.dazzle);
     if (shell.dazzle === 0) this.lively = Infinity;
     else if (this.lively === Infinity) this.lively = since;
   }
@@ -84,7 +87,7 @@ export class Works {
       }
       const { x, y } = LANTERNS[i];
       stance.id = i;
-      pose(assets, swarm, SWARM.clip, x + 4, y, stance);
+      pose(assets, swarm, SWARM.clips[Math.min(this.many, SWARM.clips.length) - 1], x + 4, y, stance);
       swarm.depth = y + 1;
       lights.add(x, y, SWARM.light);
     }

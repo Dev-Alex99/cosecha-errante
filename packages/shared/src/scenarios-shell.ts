@@ -1,5 +1,5 @@
 import { DAY_TICKS, NIGHT_TICKS, PLOTS, SAP, Stage, sec } from './config.ts';
-import { Boon, EnemyKind } from './content/index.ts';
+import { BOONS, Boon, EnemyKind } from './content/index.ts';
 import { fallNight, fillStore, place, plantAll, startWithBeds, surround, type Scenario } from './scenario-parts.ts';
 import { gainSap } from './systems/sap.ts';
 
@@ -44,15 +44,14 @@ export const OF_SHELL = {
   },
 
   /**
-   * The shell with all that a team can get for it. Night falls in 6 seconds: until then there is something to plant with
+   * The shell with every level of all that there is for it, more than fits in one journey. Night falls in 6 seconds: until then there is something to plant with
    * compost and three plants in a row to water, and then come parasites, past the lanterns.
    */
   caparazon: {
     seed: 7,
     players: 1,
     setUp: (w) => {
-      const { ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well } = Boon;
-      w.boons = [ExtraBed, DeepBarn, LiveLanterns, StrongRoots, Compost, Well, DeepBarn, DeepBarn];
+      w.boons = Object.values(Boon).flatMap((id) => BOONS[id].levels.map(() => id));
       startWithBeds(w);
       w.clock = DAY_TICKS - sec(6);
       w.enemies = [];

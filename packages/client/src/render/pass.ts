@@ -1,5 +1,6 @@
 import type { Container, Sprite } from 'pixi.js';
 import { ARENA_RX, Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { isUnderShell } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import { CARVED, CARVED_UP, CRAGS, GATE, GILT, PASS_CLIPS, SUNRISE } from '../entities/gate.ts';
 import { DUST } from '../entities/pass.ts';
@@ -122,7 +123,8 @@ export class Pass {
         continue;
       }
       figure.draw(art, frame, x + ahead, y, this.stance);
-      if (lit) lights.add(x + ahead, y - CARVED_UP, CARVED);
+      // The rock is no longer seen then, and its sun must not shine through the shell.
+      if (lit && !isUnderShell(x + ahead, y - CARVED_UP)) lights.add(x + ahead, y - CARVED_UP, CARVED);
     }
   }
 

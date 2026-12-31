@@ -116,11 +116,20 @@ const builds = (from: number): Pose[] =>
     return pose;
   });
 
-/** Round, of stone, with its little roof. `drop`: how far down the bucket is, from 0 to 1. */
-function well(up: number, turn = 0): Pose {
+/** A trough of stone at the foot of the well, which takes its water further. */
+function trough(body: Sketch, side: number, out: number, turn: number): void {
+  const [x, y] = [X + side * (12 + 9 * out), Y - 1];
+  body.ball(x, y, 9 * out, 4.6 * out, STONE.slice(1), { edge: INK });
+  if (out < 0.8) return;
+  body.ball(x, y - 1.4, 6.6, 2.5, [WATER[0]]).rect(x - 3 + wave(turn) * 2, y - 2, 4, 1, WATER[2]);
+  body.ball(x + side * 8, y + 2, 2.4, 1.3, LEAF.slice(1), { turn: side * 0.1, edge: INK });
+}
+
+/** Round, of stone, with its little roof. `troughs`: how much of those at its sides is there, from 0 to 1. */
+function well(up: number, turn = 0, troughs = 0): Pose {
   const body = blank(),
     tall = 9 * up;
-  const ground = shadow(blank(), X, Y, 15);
+  const ground = shadow(blank(), X, Y, 15 + troughs * 12);
   body.tube(
     [
       [X, Y - 3],
@@ -138,6 +147,8 @@ function well(up: number, turn = 0): Pose {
     const row = Math.floor((Y - py) / 4);
     return (Y - py) % 4 === 0 || (px + (row % 2) * 4) % 8 === 0 ? STONE[1] : color;
   });
+  // After cutting the ring, which would take them away.
+  if (troughs > 0.2) for (const side of [-1, 1]) trough(body, side, troughs, turn);
   const mouth = Y - 3 - tall;
   body.ball(X, mouth, 12.5, 5.5, [STONE[4]]).ball(X, mouth + 0.4, 9.4, 3.7, [STONE[0]]);
   if (up >= 1) {
@@ -209,7 +220,7 @@ function heap(up: number, turn: number | null): Pose {
   body.tube(
     [
       [X + 7, Y - 8 * up],
-      [X + 15, Y - 26 * up],
+      [X + 15, Y - 8 * up - 18 * Math.min(1.15, up)],
     ],
     [1.2],
     WOOD,
@@ -242,18 +253,34 @@ function heap(up: number, turn: number | null): Pose {
   return { ground, body };
 }
 
+/** How tall it is with each load that is thrown on it. */
+const LOADS = [1, 1.35, 1.7] as const;
+/** From one height to the next one. */
+const loads = (from: number, to: number): Pose[] =>
+  [0.2, 0.7, 1.2, 0.94, 1].map((part, i) => {
+    const pose = heap(mix(from, to, part), null);
+    dust(pose.body!, 0.15 + i * 0.2);
+    return pose;
+  });
+
 /** Of one side, from the back to the front: where it leaves the ground, how it arches and where it holds the heart. */
 const GRIPS = [
   { from: [27, -7], over: [19, -15], to: [6, -8], wide: 4, front: false },
   { from: [31, 5], over: [22, -14], to: [6, 0], wide: 5.4, front: true },
   { from: [16, 12], over: [13, -3], to: [2, 4], wide: 4.6, front: true },
 ] as const;
-/** Roots with thick bark that arch over the ground and hold the heart from all sides. `grown`: how much of them is out. */
-function bark(grown: number, sprouts = 0): Pose {
+/** What opens on them when they are stronger. */
+const BLOOMS = [RAMPS.blossom.slice(1), STRAW.slice(1)] as const;
+/**
+ * Roots with thick bark that arch over the ground and hold the heart from all sides. `grown`: how much of them is out.
+ * `strong`: how many times they have grown thicker, with what there is between one and the next.
+ */
+function bark(grown: number, sprouts = 0, strong = 0): Pose {
   const ground = blank(),
     body = blank();
-  for (const [i, { from, over, to, wide, front }] of GRIPS.entries())
+  for (const [i, { from, over, to, wide: thin, front }] of GRIPS.entries())
     for (const side of [-1, 1]) {
+      const wide = thin * (1 + strong * 0.17);
       const sketch = front ? body : ground;
       const reach = (part: number, [x, y]: readonly [number, number]): [number, number] => [
         X + side * mix(from[0], x, part),
@@ -276,9 +303,29 @@ function bark(grown: number, sprouts = 0): Pose {
       if (sprouts > i / 3)
         for (const lean of [-1, 1])
           sketch.ball(kx + lean * 2.4, ky - wide - 1, 2.8, 1.5, LEAF.slice(1), { turn: lean * -0.1, edge: INK });
+      for (const [level, petals] of BLOOMS.entries()) {
+        const open = Math.min(1, strong - level);
+        if (open < 0.4) continue;
+        const [fx, fy] = [kx + side * (level ? -7 : 5), ky - wide * (level ? 0.6 : 1)];
+        for (const [dx, dy] of [
+          [-1.8, 0],
+          [1.8, 0],
+          [0, -1.6],
+          [0, 1.6],
+        ])
+          sketch.ball(fx + dx * open, fy + dy * open, 1.7 * open, 1.5 * open, petals, { edge: INK });
+        sketch.dot(fx, fy, GRAIN[3]);
+      }
     }
   return { ground: ground.contour(), body };
 }
+/** From one strength to the next one. */
+const thickens = (from: number): Pose[] =>
+  [0.2, 0.6, 1.25, 0.9, 1].map((part, i): Pose => {
+    const pose = bark(1, 1, from + part);
+    dust(pose.body!, 0.15 + i * 0.2, 34);
+    return pose;
+  });
 const grows = [0.15, 0.45, 0.8, 1.1, 1, 1].map((grown, i): Pose => {
   const pose = bark(grown, i > 3 ? (i - 3) / 2 : 0);
   if (i < 4) dust(pose.body!, 0.15 + i * 0.2, 34);
@@ -383,6 +430,18 @@ export default {
       cycle(6, (turn) => well(1, turn)),
       still,
     ),
+    wellWider: film(
+      [0.25, 0.7, 1.15, 0.94, 1].map((out, i) => {
+        const pose = well(1, 0, out);
+        dust(pose.body!, 0.15 + i * 0.2, 30);
+        return pose;
+      }),
+      { ticks: [2, 2, 3, 3, 3] },
+    ),
+    wellWide: film(
+      cycle(6, (turn) => well(1, turn, 1)),
+      still,
+    ),
     heapBuilt: film(
       [0.25, 0.7, 1.15, 0.94, 1].map((up, i) => {
         const pose = heap(up, null);
@@ -395,9 +454,25 @@ export default {
       cycle(6, (turn) => heap(1, turn)),
       { ...still, outline: false },
     ),
+    heapHigher: film(loads(LOADS[0], LOADS[1]), { ticks: [2, 2, 3, 3, 3], outline: false }),
+    heapHigh: film(
+      cycle(6, (turn) => heap(LOADS[1], turn)),
+      { ...still, outline: false },
+    ),
+    heapHighest: film(loads(LOADS[1], LOADS[2]), { ticks: [2, 2, 3, 3, 3], outline: false }),
+    heapFull: film(
+      cycle(6, (turn) => heap(LOADS[2], turn)),
+      { ...still, outline: false },
+    ),
+    barkThickens: film(thickens(0), { ticks: [3, 3, 3, 3, 3] }),
+    barkThick: film([bark(1, 1, 1)], { ticks: 1, loop: true }),
+    barkHardens: film(thickens(1), { ticks: [3, 3, 3, 3, 3] }),
+    barkHard: film([bark(1, 1, 2)], { ticks: 1, loop: true }),
     barkGrows: film(grows, { ticks: [3, 3, 3, 3, 3, 1] }),
     bark: film([bark(1, 1)], { ticks: 1, loop: true }),
     swarm: film(swarm(6, 11, 5, 19), { ticks: 4, loop: true, outline: false }),
+    swarmBig: film(swarm(10, 14, 8, 20), { ticks: 4, loop: true, outline: false }),
+    swarmBiggest: film(swarm(14, 17, 11, 21), { ticks: 4, loop: true, outline: false }),
     dazzled: film(swarm(4, 9, 2, 14), { ticks: 3, loop: true, outline: false }),
     rich: film(cycle(6, rich), { ticks: 5, loop: true, outline: false }),
     spring: film([0.08, 0.24, 0.4, 0.56, 0.74, 0.92].map(spring), { ticks: [2, 2, 2, 2, 3, 3], outline: false }),

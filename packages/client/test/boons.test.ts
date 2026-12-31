@@ -67,6 +67,13 @@ describe('lo que dice cada mejora del caparazón', () => {
       ['Pozo', 'Al regar una planta se riegan también las de al lado'],
     ]);
     expect(says(DeepBarn, [DeepBarn, DeepBarn])).toBe('En el almacén caben 16 y no 14');
+    // From the second time on, it says what there was too.
+    expect([LiveLanterns, StrongRoots, Compost, Well].map((id) => says(id, [id]))).toEqual([
+      'Junto a un farol, los parásitos van un 60% más despacio, y no un 45%',
+      'Cada mordisco al corazón le quita un 50% menos, y no un 35%',
+      'Las 8 primeras plantas de cada día crecen mucho antes, y no solo 4',
+      'Al regar una planta se riega ya todo su bancal, desde cualquiera de las tres',
+    ]);
   });
 });
 
@@ -312,12 +319,39 @@ describe('lo que queda en el caparazón', () => {
     expect(posed).toEqual([]);
   });
 
+  it('cada vez que se elige otra vez, lo construido crece', () => {
+    const { works, scene, look } = shell();
+    const chosen: BoonId[] = [];
+    for (const id of [Well, Compost, StrongRoots])
+      for (const { rises, stands } of Object.values(WORKS).find(
+        ({ size }) => size(computeShell([id]), computeShell([])) > 0,
+      )!.stages) {
+        chosen.push(id);
+        // Another list each time, as it comes from the server: what it gives is remembered for each one.
+        works.build(computeShell([...chosen]), true);
+        expect(look()).toContain(rises.clip);
+        scene.time += 2;
+        expect(look()).toContain(stands.clip);
+      }
+    expect(chosen).toHaveLength([Well, Compost, StrongRoots].flatMap((id) => BOONS[id].levels).length);
+  });
+
+  it('con cada nivel de los faroles vienen más luces', () => {
+    const { works, scene, look } = shell();
+    const levels = BOONS[LiveLanterns].levels.map((_, i) => Array.from({ length: i + 1 }, () => LiveLanterns));
+    for (const [i, boons] of levels.entries()) {
+      works.build(computeShell(boons), false);
+      scene.time += 5;
+      expect(new Set(look())).toEqual(new Set([SWARM.clips[i].clip]));
+    }
+  });
+
   it('los faroles se llenan uno a uno, alumbran también de día y rodean a los parásitos que frenan', () => {
     const { works, scene, lit, look } = shell();
     works.build(computeShell([LiveLanterns]), true);
-    expect(look()).toEqual([SWARM.clip.clip]);
+    expect(look()).toEqual([SWARM.clips[0].clip]);
     scene.time += 5;
-    expect(look()).toEqual(LANTERNS.map(() => SWARM.clip.clip));
+    expect(look()).toEqual(LANTERNS.map(() => SWARM.clips[0].clip));
     expect(lit).toHaveLength(LANTERNS.length);
     const [{ x, y }] = LANTERNS;
     const enemy = (id: number, kind: EnemyKind, away: number) => [id, { id, kind, x: x + away, y }] as const;
@@ -336,6 +370,6 @@ describe('lo que queda en el caparazón', () => {
     works.build(computeShell([]), false);
     expect(look()).toEqual([]);
     works.build(computeShell([LiveLanterns]), true);
-    expect(look()).toEqual([SWARM.clip.clip]);
+    expect(look()).toEqual([SWARM.clips[0].clip]);
   });
 });

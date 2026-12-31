@@ -107,6 +107,13 @@ async function run(phase) {
   if (status === 0) {
     notices.push(...output.split('\n').filter((line) => line.startsWith('SLOW  ')));
     const detail = DETAILS.map((pattern) => pattern.exec(output)?.[1]).find(Boolean);
+    if (process.env.CI && ['test', 'medir:ci'].includes(phase))
+      console.log(
+        output
+          .split('\n')
+          .filter((l) => /KEPT|DUMP|SAID|fuga|PROBE|WHERE/.test(l))
+          .join('\n'),
+      );
     console.log(`ok    ${phase.padEnd(16)} ${seconds}s${detail ? `  ${detail}` : ''}`);
     return;
   }

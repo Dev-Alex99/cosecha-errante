@@ -156,6 +156,14 @@ async function measureLeaks(
   const before = await count();
   for (let i = 0; i < restarts.measured; i++) await restart();
   const after = await count();
+  let last = after;
+  for (let n = 0; n < 3 && restarts.measured === 20; n++) {
+    for (let i = 0; i < 20; i++) await restart();
+    const next = await count();
+    console.log('fuga, otros 20:', keptSince(last.heap, next.heap) / 20_000);
+    last = next;
+  }
+  if (last !== after) console.log('fuga, los 80:', keptSince(before.heap, last.heap) / 80_000);
   return {
     leakedMemory: {
       value: keptSince(before.heap, after.heap) / 1000 / restarts.measured,

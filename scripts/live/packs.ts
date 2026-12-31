@@ -314,6 +314,18 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       else if (times() === 3) last = request;
       else void request.respond({ status: 404 });
     });
+    await page.evaluate(() => {
+      const said: unknown[] = ((window as never as { said: unknown }).said = []);
+      const el = document.querySelector('#banner')!;
+      new MutationObserver(() =>
+        said.push([Math.round(performance.now()), el.className, el.textContent.slice(0, 30)]),
+      ).observe(el, { childList: true, attributes: true });
+      for (const d of document.querySelectorAll('dialog'))
+        new MutationObserver(() => said.push([Math.round(performance.now()), d.id, d.open])).observe(d, {
+          attributes: true,
+          attributeFilter: ['open'],
+        });
+    });
     const banner = () => page.$eval('#banner', (el) => (el.classList.contains('show') ? el.textContent : ''));
     const menus = () => page.$$eval('dialog[open]', (all) => all.map(({ id }) => id));
     await live.hurry();
@@ -330,7 +342,25 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       expect(await banner()).toBe('');
       await page.keyboard.press('Escape');
     }
-    await expect.poll(banner).toContain('Hay una versión nueva del juego');
+    const t0 = performance.now();
+    await expect
+      .poll(banner)
+      .toContain('Hay una versión nueva del juego')
+      .catch(async (cause: unknown) => {
+        console.log(
+          'DUMP',
+          await menus(),
+          await page.evaluate(() => ({
+            log: (window as never as { said: unknown }).said,
+            now: performance.now(),
+            hidden: document.hidden,
+            latest: window.__ce!.game!.latest!.tick,
+            phase: window.__ce!.game!.latest!.phase,
+          })),
+        );
+        throw cause;
+      });
+    console.log('SAID', Math.round(performance.now() - t0));
     expect(times()).toBe(3);
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick);

@@ -51,5 +51,14 @@ export async function readHeap(cdp: CDPSession): Promise<Heap> {
  * meanwhile, and in the total that hid a leak of 1.5 kB for each restart.
  */
 export function keptSince(before: Heap, after: Heap): number {
+  console.log(
+    'KEPT',
+    Object.keys(after)
+      .map((k) => [k, after[k] - (before[k] ?? 0)] as const)
+      .filter(([, d]) => Math.abs(d) > 700)
+      .toSorted((a, b) => b[1] - a[1])
+      .map(([k, d]) => `${k} ${(d / 1000).toFixed(1)}`)
+      .join(' · '),
+  );
   return Object.keys(after).reduce((sum, key) => sum + Math.max(0, after[key] - (before[key] ?? 0)), 0);
 }

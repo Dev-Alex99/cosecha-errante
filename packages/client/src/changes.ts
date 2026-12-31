@@ -206,6 +206,11 @@ function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (a.beastHp - b.beastHp > PAIN && !b.events.some(({ type }) => type === Ev.HeartHurt)) add(beast.pain);
 }
 
+/** Seconds that the dawn waits to be said, if a boss with `quiet` has just fallen. */
+export const fallsFor = (a: Snapshot, b: Snapshot): number =>
+  // The fire or a plant kills it a tick before the dawn, and that can be another snapshot.
+  [...a.events, ...b.events].some((e) => e.type === Ev.Kill && ENEMY_CARDS[e.a as EnemyKind].words?.quiet) ? FALLS : 0;
+
 /** Where the journey is, and the next assault, which may come from a side that is not on the screen. */
 function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
   const passed = b.phase === Phase.Playing ? passedBetween(a, b, last) : null;
@@ -213,13 +218,12 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
     const boss = passed.act === pass.lastNight ? bossOf(b) : null,
       comes = boss && ENEMY_CARDS[boss.kind].words?.comes;
     const { news } = passed,
-      // The fire or a plant kills it a tick before the dawn, and that can be another snapshot.
-      falls = [...a.events, ...b.events].some((e) => e.type === Ev.Kill && ENEMY_CARDS[e.a as EnemyKind].words?.quiet);
-    if (passed.act === pass.opens && falls) {
+      falls = passed.act === pass.opens ? fallsFor(a, b) : 0;
+    if (falls > 0) {
       // Until then, not even that a new day begins.
       all.push({ ...change(passed.act), news: ['', 0] });
       const [text, seconds = 0, word] = news;
-      all.push({ ...change({ ...UNSEEN, after: FALLS * TICK_RATE }), news: [text, seconds - FALLS, word] });
+      all.push({ ...change({ ...UNSEEN, after: falls * TICK_RATE }), news: [text, seconds - falls, word] });
     } else all.push({ ...change(passed.act), news: comes ?? news });
   }
   const coming = b.events.filter(({ type }) => type === Ev.Assault),
@@ -237,12 +241,9 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
   all.push(...fronts.flatMap(climbers));
 }
 
-/** What a boss starts to do, which is a lesson the first time. */
+/** The night should be over and is not. What a boss does is explained by `bossTip`. */
 function ofBoss(a: Snapshot, b: Snapshot, all: Change[]): void {
-  const now = bossOf(b),
-    tip = now && ENEMY_CARDS[now.kind].words?.tips[now.state];
-  if (tip && bossOf(a)?.state !== now.state) all.push({ ...change(UNSEEN), tip });
-  // The night should be over and is not.
+  const now = bossOf(b);
   if (now && a.clock < 1 && b.clock === 1) all.push({ ...change(UNSEEN), news: ENEMY_CARDS[now.kind].words?.rages });
 }
 

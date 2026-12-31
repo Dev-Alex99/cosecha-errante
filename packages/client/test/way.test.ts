@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BEAST, DT, Leg, NIGHT_TICKS, World, decodeSnapshot, encodeSnapshot, type Snapshot } from '@ce/shared';
 import { ONWARD } from '../src/entities/pass.ts';
 import type { FrameData } from '../src/render/moment.ts';
-import { ARRIVED, Way } from '../src/render/way.ts';
+import { ARRIVED, Way, stepsAt } from '../src/render/way.ts';
 
 /** A beast that nobody bites, seen in every tick. `see` returns the steps it takes in one. */
 function walking() {
@@ -28,7 +28,7 @@ function walking() {
   const atThePass = (): void => {
     Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: NIGHT_TICKS - 1 });
   };
-  return { w, way, see, live, atThePass };
+  return { w, way, see, live, atThePass, now: () => decodeSnapshot(encodeSnapshot(w)) };
 }
 const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
 
@@ -38,6 +38,7 @@ describe('al abrirse un paso', () => {
     atThePass();
     see();
     expect(way.left).toBeCloseTo(0);
+    expect(way.opens).toBe(false);
     const stands = live(ONWARD.from - 0.1);
     expect(w).toMatchObject({ stretch: 1, leg: Leg.Road });
     expect(sum(stands)).toBeCloseTo(0);
@@ -109,4 +110,20 @@ it('tras el último, con la travesía ganada, mira el sol y sigue su camino', ()
   expect(way.left).toBeLessThan(0);
   expect(way.near).toBe(way.left);
   expect(way.lit).toBeGreaterThan(ONWARD.from);
+  // Nothing of it is left in the next one.
+  const other = walking();
+  way.step({ a: other.now(), b: other.now(), t: 1, anew: true, stretch: 0 }, other.now(), DT);
+  expect(way).toMatchObject({ rests: false, opens: false, lit: 0 });
+  expect(way.left).toBeCloseTo(ARRIVED, 0);
+  expect(way.steps).toBeLessThan(1);
+});
+
+it('hasta que la pantalla llega al amanecer, la bestia sigue donde estaba', () => {
+  const now = walking().now();
+  const [a, b] = [
+    { ...now, tick: 0, progress: 1 },
+    { ...now, tick: 3, progress: 0 },
+  ];
+  expect(stepsAt({ a, b, t: 0.5 })).toBeCloseTo(ARRIVED);
+  expect(stepsAt({ a, b, t: 1 })).toBeCloseTo(0);
 });

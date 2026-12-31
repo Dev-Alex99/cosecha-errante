@@ -154,7 +154,7 @@ export class Beast {
     }
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
-    this.pass?.draw(dt, now, f ? way.near * STRIDE : Infinity, f ? way.lit : 0);
+    this.pass?.draw(dt, now, way.near * STRIDE, f ? way.lit : 0);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // Until it has looked at the sun enough: then it goes on.

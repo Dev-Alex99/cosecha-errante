@@ -57,7 +57,7 @@ export class Way {
   }
   /** It has just gone over a pass, and what there is beyond it is coming. */
   get opens(): boolean {
-    return this.through && this.light > 0 && this.light < ONWARD.lasts;
+    return this.through && this.light < ONWARD.lasts;
   }
   /** Steps to the next pass. Less than 0 once it has left it behind. */
   get left(): number {
@@ -89,7 +89,6 @@ export class Way {
     } else {
       this.beyond = 0;
       if (this.through) this.light += seconds;
-      else this.light = 0;
     }
     this.walked = this.follow(all);
     this.steps = this.before + this.walked + this.beyond;
@@ -101,7 +100,7 @@ export class Way {
   }
 
   private start(stretch: number): void {
-    this.before = this.owed = this.walked = 0;
+    this.before = this.beyond = 0;
     this.through = stretch > 0;
     this.light = this.through ? LONG_AGO : 0;
   }

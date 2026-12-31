@@ -99,7 +99,9 @@ export function encodeSnapshot(w: World): Uint8Array {
   const patient = w.leg === Leg.Return && w.overtime < LAST_REIGN.patience;
   u8(Math.min(patient ? 254 : 255, Math.round((w.clock / (w.night ? NIGHT_TICKS : DAY_TICKS)) * 255)));
   u8(w.day);
-  u16(Math.ceil(w.beastHp));
+  out.put(Math.ceil(w.beastHp), 10);
+  // How long it goes on crying is seen, and nobody counts it: a step every 0.4 s.
+  out.put(Math.ceil((w.tearful / BEAST.tearfulMax) * 63), 6);
   u8(Math.round(w.food));
   u8(Math.round(w.walkSpeed() * 100));
   u8(Math.ceil((w.haste / BEAST.hasteMax) * 255));

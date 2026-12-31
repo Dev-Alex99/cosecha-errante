@@ -22,6 +22,9 @@ export const TEARS = {
   lasts: sec(5),
   pace: 0.45,
   boss: 0.6,
+  /** Whoever cries does not defend: each blow counts as so many, and its armour takes no more than `crust` from it. */
+  exposes: 1.5,
+  crust: 10,
   tires: sec(8),
   dries: sec(12),
   /** A boss that has not cried so much forgets one of those ticks for each of these without crying. */
@@ -71,7 +74,7 @@ export const onion: CropDef = {
   restless: sec(6),
   yield: 2,
   food: 6,
-  effect: { weeps: { waters: 4, grows: sec(3) } },
+  effect: { weeps: { waters: 4, grows: sec(3), lasts: sec(4) } },
   start: 2,
   looted: false,
   awakened: Awakened.Onion,

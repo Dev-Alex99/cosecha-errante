@@ -10,8 +10,11 @@ export interface BeastEffect {
   haste?: number;
   /** Life it gets back, of what it has lost. */
   heal?: number;
-  /** It cries over the farm: the dry plots it waters, those closest to its heart first, and the ticks that all that grows gains. */
-  weeps?: { waters: number; grows: number };
+  /**
+   * It cries over the farm: the dry plots it waters, those closest to its heart first, and the ticks that all that grows
+   * gains. For `lasts` ticks, added to those left, it is less hungry.
+   */
+  weeps?: { waters: number; grows: number; lasts: number };
 }
 
 /** Everything a piece of content must have. A missing part does not compile. Times are in ticks. */

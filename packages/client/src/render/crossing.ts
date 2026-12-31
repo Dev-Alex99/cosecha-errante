@@ -11,8 +11,6 @@ const LEAST = 22;
 const LATE = 420;
 /** The same when a pass opens: what there is beyond it comes in with the light. */
 const OPENS = 78;
-/** Seconds that a biome can take to be ready without it being late. */
-const PATIENCE = 4;
 /** Where the last of the shell changes. */
 const SHELL_END = SHELL_W / 2 + RAGGED.late + RAGGED.shell;
 /** The border never starts before this point: the beast is behind it, whole but for its head. */
@@ -28,8 +26,6 @@ export class Crossing {
   left = Infinity;
   /** The beast has just gone over a pass. */
   opens = false;
-  private wanted: Place = null;
-  private waited = 0;
   private pace = LEAST;
 
   get crosses(): boolean {
@@ -64,21 +60,16 @@ export class Crossing {
     unseen: boolean,
     isReady: (biome: BiomeId) => boolean,
   ): boolean {
-    if (wanted !== this.wanted) {
-      this.wanted = wanted;
-      this.waited = 0;
-    }
     const end = Math.max(edge + RAGGED.land, SHELL_END);
     if (this.crosses) this.border -= Math.max(gone, this.pace * dt, this.hurry(gone, end, LATE * dt));
     const ready = wanted === null || isReady(wanted);
-    if (!ready) this.waited += dt;
     if (unseen && ready && (this.crosses || wanted !== this.behind)) return this.settle(wanted);
     if (this.crosses) {
       return this.border < -end && this.settle(this.ahead);
     }
     if (!ready || wanted === this.behind) return false;
     this.ahead = wanted;
-    const late = this.behind === null || this.waited > PATIENCE || this.left <= 0;
+    const late = this.behind === null || this.left <= 0;
     this.pace = late ? LATE : this.opens ? OPENS : LEAST;
     this.border = Math.max(HEAD, edge + RAGGED.land);
     return true;

@@ -90,13 +90,11 @@ it('tras el menú se entra en el bosque, andando o de pie, y no se anuncia', () 
 });
 
 it('hasta que el siguiente no está listo se sigue viendo el de antes', () => {
-  let ready = false;
-  const { scenery, go } = walking((biome) => ready || biome === Biome.Forest);
+  // How it comes in then is in arrival.test.ts.
+  const { scenery, go } = walking((biome) => biome === Biome.Forest);
   go(Biome.Forest, 1, true);
   expect(go(Biome.Ice, 90)).not.toContain(true);
   expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Forest]);
-  ready = true;
-  expect(go(Biome.Ice, 1)).toEqual([true]);
 });
 
 it('los árboles y las rocas del bioma se ven, y se van con el terreno', () => {

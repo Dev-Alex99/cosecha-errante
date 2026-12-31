@@ -49,7 +49,11 @@ function resting() {
     clips.clear();
     eyes = 0;
     const now = decodeSnapshot(encodeSnapshot(w));
-    beast.draw(DT, { a: now, b: now, t: 1, anew, ghosts: [], ...runState(w, 0) } as unknown as FrameData, FRAME);
+    beast.draw(
+      DT,
+      { a: now, b: now, t: 1, anew, ghosts: [], comes: [], ...runState(w, 0) } as unknown as FrameData,
+      FRAME,
+    );
   };
   const live = (seconds: number): void => {
     for (let i = 0; i < Math.round(seconds / DT); i++) {

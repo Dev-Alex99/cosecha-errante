@@ -55,7 +55,8 @@ function journey() {
     clips.clear();
     const now = decodeSnapshot(encodeSnapshot(w)),
       { biome, ahead, stretch } = runState(w, 0);
-    const f = { a: now, b: now, t: 1, biome, ahead, stretch, anew, ghosts: [] } as unknown as FrameData;
+    const comes = ahead === null ? [] : [ahead];
+    const f = { a: now, b: now, t: 1, biome, comes, stretch, anew, ghosts: [] } as unknown as FrameData;
     beast.draw(DT, f, FRAME);
     sounds.update(f, 0);
   };

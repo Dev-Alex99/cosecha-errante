@@ -31,7 +31,7 @@ it('con la Reina que vuelve florece el caparazón aunque la bestia no esté cont
     const s = decodeSnapshot(encodeSnapshot(w));
     for (let i = 0; i < 90; i++) {
       scene.time += 1 / 30;
-      beast.draw(1 / 30, { a: s, b: s, t: 1, biome: Biome.Ice } as FrameData, FRAME);
+      beast.draw(1 / 30, { a: s, b: s, t: 1, biome: Biome.Ice, comes: [] } as unknown as FrameData, FRAME);
     }
     return (scene.layers.land.children as Sprite[]).filter((one) => one.visible && open.has(one.texture)).length;
   };

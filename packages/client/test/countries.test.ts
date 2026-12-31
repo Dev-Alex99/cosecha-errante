@@ -136,7 +136,7 @@ it('lo que se dio por perdido se vuelve a pedir cuando la partida lo dice', asyn
 
 it('la etapa que viene se trae después de la de ahora, y la que quedó atrás se suelta', async () => {
   const countries = shop();
-  countries.want(Forest, Volcano);
+  countries.want(Forest, [Volcano]);
   await vi.runAllTimersAsync();
   expect(done.filter((one) => one.startsWith('load'))).toEqual(['load forest', 'load volcano']);
   const { land, shell } = countries.get(Forest)!;
@@ -159,7 +159,7 @@ it('la etapa que viene se trae después de la de ahora, y la que quedó atrás s
   for (const time of [1e3, 2e3, 3e3]) countries.tidy(time, null, null);
   expect(here()).toEqual([false, true]);
   // Another journey starts where the first one did.
-  countries.want(Volcano, Forest);
+  countries.want(Volcano, [Forest]);
   await vi.runAllTimersAsync();
   expect(here()).toEqual([true, true]);
   expect(countries.get(Forest)!.land.destroyed).toBe(false);

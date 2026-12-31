@@ -67,9 +67,10 @@ export interface FrameData extends Moment {
   plots: readonly PlotView[];
   /** The plot they can reach, or -1. */
   hintPlot: number;
-  /** Where the beast walks, and where it will after the next pass. */
+  /** Where the beast walks. */
   biome: BiomeId;
-  ahead: BiomeId | null;
+  /** Where it may walk after the next pass, the most likely first: while the team votes, all that they can choose. */
+  comes: readonly BiomeId[];
   /** Which part of the journey this is, from 0. */
   stretch: number;
   /** What the group has rebuilt. */
@@ -93,7 +94,7 @@ export const createFrame = (moment: Moment, plots: readonly PlotView[], biome: B
   plots,
   hintPlot: -1,
   biome,
-  ahead: null,
+  comes: [],
   stretch: 0,
   village: RUINS,
   anew: true,

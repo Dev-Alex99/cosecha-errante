@@ -64,6 +64,8 @@ export class JourneyMap {
   /** What is seen in it: those lands, and the beast there. */
   private lands: readonly BiomeId[] = [];
   private at = 0;
+  /** Where it is copied, and with which lands. */
+  private copied: { place: HTMLElement; lands: readonly BiomeId[] } | null = null;
   private readonly where: Where = { lands: [], stretch: 0, village: RUINS, leg: Leg.Road, part: 0 };
   private readonly beast = document.createElement('u');
   private readonly box: HTMLElement;
@@ -85,6 +87,7 @@ export class JourneyMap {
     where.leg = leg;
     where.part = leg === Leg.Road ? progress : 1;
     if (this.isOut && where.lands !== this.lands) this.again();
+    if (this.copied && where.lands !== this.copied.lands) this.copy(this.copied.place);
   }
   /** The team has voted for another order while they look at it. */
   private again(): void {
@@ -105,11 +108,12 @@ export class JourneyMap {
     this.timer = window.setTimeout(() => this.hide(), seconds * 1000);
   }
 
-  /** The same in another place, whole: with the game stopped nothing grows. */
+  /** The same in another place, whole: with the game stopped nothing grows. In a room it goes on, and so does the vote. */
   copy(place: HTMLElement): void {
     const { where } = this,
       { lands, stretch, part, leg } = where;
     if (lands.length === 0) return;
+    this.copied = { place, lands };
     const at =
       stretch >= lands.length
         ? MAP.width - 10

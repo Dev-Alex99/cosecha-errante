@@ -128,7 +128,19 @@ it('en el pueblo con mirador llama para decir adónde va la bestia, después de 
   see();
   expect(line()).toEqual(['Q · Mejora el caparazón · 25 s', true]);
   heard.length = 0;
+  // Once they have said it for the shell, the land is what they still have to say, though the rest have not.
+  w.players.get(0)!.vote = Boon.Well;
+  see();
+  expect(line()).toEqual(['Elige adónde va la bestia', true]);
+  see('road');
+  expect(line()).toEqual(['Q · Elige adónde va la bestia', true]);
+  w.pointTo(0, other);
+  see();
+  expect(line()).toEqual(['Q · Pides pozo · 25 s', false]);
+  w.pointTo(0, next);
+  w.players.get(0)!.road = null;
   w.choice = [];
+  heard.length = 0;
   see();
   see();
   expect(line()).toEqual(['Q · Elige adónde va la bestia', true]);

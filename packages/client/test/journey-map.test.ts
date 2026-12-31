@@ -132,6 +132,8 @@ function mapped() {
       other.see(at, at);
       other.copy(box as unknown as HTMLElement);
     },
+    /** What comes in every frame to the one that is copied. */
+    late: (at: ReturnType<typeof where>): void => other.see(at, at),
     /** What comes in every frame. */
     see: (at: ReturnType<typeof where>): void => one.see(at, at),
     cross(at: ReturnType<typeof where>): boolean {
@@ -270,6 +272,19 @@ it('si se vota otro orden mientras se mira, crece el nuevo con la bestia donde e
   const [next] = box.children;
   map.see(voted(forest, ice, volcano));
   expect(box.children[0]).toBe(next);
+});
+
+it('el de la pausa sigue lo que se vota con ella abierta, y nada más', () => {
+  const { box, map, names } = mapped();
+  const voted = (...lands: BiomeId[]) => where({ stretch: 0, leg: Leg.Village, lands });
+  const [forest, ice, volcano] = LANDS;
+  const first = voted(forest, ice, volcano);
+  map.show(first);
+  const [before] = box.children;
+  map.late(first);
+  expect(box.children[0]).toBe(before);
+  map.late(voted(forest, volcano, ice));
+  expect(names().map(([name]) => name)).toEqual(['Bosque', 'Volcán', 'Tierras heladas']);
 });
 
 it('el pueblo del mapa es el que ha levantado el equipo', () => {

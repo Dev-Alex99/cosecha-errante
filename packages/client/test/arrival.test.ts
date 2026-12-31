@@ -65,3 +65,20 @@ it('a una partida en el bosque se entra sin que cambie nada, y después cada tie
   const next = frames(1, Volcano);
   expect(next[0]).toMatchObject({ says: true, crosses: true, dark: 0 });
 });
+
+it('si la tierra que gana en el último momento aún no ha llegado, entra a oscuras al llegar, sin cruzarla despacio', () => {
+  const ready: BiomeId[] = [Forest];
+  const { frames } = entering(ready);
+  frames(2, Forest);
+  // Until then there is the valley, with light.
+  const waits = frames(6, Volcano);
+  expect(waits.every(({ land, dark }) => land === Forest && dark === 0)).toBe(true);
+  ready.push(Volcano);
+  const all = frames(1, Volcano);
+  expect(all.some(({ crosses, says }) => crosses || says)).toBe(false);
+  expect(all.find(({ land }) => land === Volcano)!.dark).toBe(1);
+  expect(all.at(-1)).toMatchObject({ land: Volcano, dark: 0 });
+  // The one after that is crossed as always.
+  ready.push(Ice);
+  expect(frames(1, Ice)[0]).toMatchObject({ says: true, crosses: true, dark: 0 });
+});

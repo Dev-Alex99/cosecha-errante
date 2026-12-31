@@ -235,6 +235,16 @@ it('cada una dice su nombre, qué cambia y enseña su dibujo', () => {
   expect(painted).toEqual(['upgrade.longEmber']);
 });
 
+it('aparta lo que se puede callar donde no cabe', () => {
+  const { cards, press } = table();
+  const land = { id: 7, icon: 'upgrade.longEmber', name: 'Volcán' } as const;
+  cards.offer([hand([{ ...land, text: 'Deprisa: no esperan. Jefe: uno', aside: ': no esperan' }])]);
+  press('KeyQ');
+  const parts = (): unknown[] =>
+    box.children[0].children[3].children.map((part) => (part instanceof Fake ? { extra: part.textContent } : part));
+  expect(parts()).toEqual(['Deprisa', { extra: ': no esperan' }, '. Jefe: uno']);
+});
+
 it('solo las abre su tecla, y ninguna mientras no se juega', () => {
   for (const [listens, code] of [
     [true, 'KeyW'],

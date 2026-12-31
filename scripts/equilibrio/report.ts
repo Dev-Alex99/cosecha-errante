@@ -1,9 +1,10 @@
-import { BIOMES, STRETCHES } from '../../packages/shared/src/index.ts';
+import { BIOMES, Biome, STRETCHES } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import { compareVersions, contest, has, measureTeam, twins, type Contest, type Move, type Row } from './compare.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
 import type { Team } from './run.ts';
 import { estimate, together, type Estimate } from './stats.ts';
+import type { Gap } from './targets.ts';
 
 const half = ({ low, high }: Estimate): number => (high - low) / 2;
 
@@ -106,6 +107,42 @@ export function biomesTable(teams: readonly Team[]): string {
     ],
   ]);
   return table([['por bioma', ...strategies], ...rows]);
+}
+
+/** What each team gets in each biome, and how far apart the lowest and the highest are: ✗ if chance does not explain it. */
+export const gapsTable = (heads: readonly string[], gaps: readonly Gap[], limit = Infinity): string =>
+  table([
+    ['%', '', '', ...heads, 'diferencia'],
+    ...gaps.map(({ strategy, players, metric, shares, apart }) => [
+      strategy,
+      people(players),
+      metric,
+      ...shares.map((one) => show(one)),
+      `${apart.low > limit ? '✗ ' : ''}${show(apart)}`,
+    ]),
+  ]);
+
+/** What each team passes of the stretches that it starts, by its place in the journey and its biome. */
+export function placesTable(teams: readonly Team[]): string {
+  const places = Array.from({ length: STRETCHES }, (_, place) =>
+    Object.values(Biome)
+      .filter((biome) => (biome === Biome.Forest) === (place === 0))
+      .map((biome) => ({ place, biome })),
+  ).flat();
+  return table([
+    ['etapas superadas, %', '', ...places.map(({ place, biome }) => `${place + 1}.ª ${BIOMES[biome].name}`)],
+    ...teams.map(({ strategy, players, games }) => [
+      strategy,
+      people(players),
+      ...places.map(({ place, biome }) => {
+        const there = games
+          .flatMap(({ stretches }) => stretches[place] ?? [])
+          .filter((stretch) => stretch.biome === biome)
+          .map(({ passed }) => (passed ? 100 : 0));
+        return there.length === 0 ? '-' : `${show(estimate(there, true))} (${there.length})`;
+      }),
+    ]),
+  ]);
 }
 
 /** One table for each of the bots that have bands. */

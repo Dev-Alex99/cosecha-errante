@@ -51,6 +51,9 @@ type StrategiesModule = typeof import('../../packages/shared/test/strategies.ts'
 export const loadStrategies = async (shared = SHARED): Promise<StrategiesModule> =>
   (await import(pathToFileURL(join(shared, 'test/strategies.ts')).href)) as StrategiesModule;
 
+/** Of each game of a team, by its place among them. `other` gives other games: see `Settings.seed`. */
+export const seedOf = (game: number, other = 0): number => (game + other * 10_000) * 7919 + 1;
+
 /** The same games whatever the number of workers. */
 export async function playAll({
   games,
@@ -74,7 +77,7 @@ export async function playAll({
       index: game * teams.length + i,
       strategy: team.strategy,
       players: team.players,
-      seed: (game + seed * 10_000) * 7919 + 1,
+      seed: seedOf(game, seed),
     })),
   ).flat();
   const results: RunResult[] = [];

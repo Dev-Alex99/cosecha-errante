@@ -445,6 +445,27 @@ describe('los asaltos de la última noche', () => {
     expect(sum(all) / all.length).toBeCloseTo(1, 1);
   });
 
+  it.each([
+    ['una noche cualquiera', { leg: Leg.Road }],
+    ['la última de una etapa', { leg: Leg.Pass, distance: BEAST.journey }],
+  ])('quien vuelve al final de %s trae a los suyos esa noche: de día no sube nadie', (_, where) => {
+    const w = hard(2);
+    Object.assign(w, where, { clock: DAY_TICKS - 1, enemies: [] });
+    w.setAbsent(1, true);
+    while (!w.night || w.clock < sec(28)) live(w);
+    w.setAbsent(1, false);
+    while (w.night) live(w);
+    w.enemies = [];
+    let climbed = 0;
+    while (w.clock < DAY_TICKS - 1) {
+      live(w);
+      climbed += comers(w).length;
+      // Nor out of the nests: nobody opens them.
+      w.enemies = [];
+    }
+    expect(climbed).toBe(0);
+  });
+
   it('las demás noches no tienen ninguno, tampoco la que ya caía cuando la bestia llegó', () => {
     for (const distance of [0, nearly.distance]) {
       const w = playing(2);

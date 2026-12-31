@@ -55,6 +55,8 @@ export function stepClock(w: World, wave: Wave): void {
   }
   w.clock = 0;
   w.night = !w.night;
+  // Whoever came back at the end of the night brought some with them. Nobody climbs by day.
+  wave.budget = 0;
   if (w.night) {
     wave.budget = overTheEdge(w, wave);
     wave.timer = 0;

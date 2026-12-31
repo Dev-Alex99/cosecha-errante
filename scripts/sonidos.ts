@@ -1,9 +1,9 @@
 // `pnpm sonidos`: which things that happen in the game have no sound yet, and what those that have one are like.
 import { parseArgs } from 'node:util';
-import { RECIPES } from '../packages/client/src/sound/synth.ts';
 import { checkSounds } from './sonidos/checks.ts';
 import { measureWarnings } from './sonidos/fights.ts';
 import { SoundLab } from './sonidos/lab.ts';
+import { MADE } from './sonidos/made.ts';
 import { addLoop, listSet, problemsOf, readManifest } from './sonidos/manifest.ts';
 import { table } from './sonidos/table.ts';
 
@@ -16,7 +16,7 @@ const USAGE = `uso: pnpm sonidos                                        qué sue
 function list(): boolean {
   const recorded = readManifest();
   const sounds = recorded?.sounds ?? {};
-  const { rows, mute, unused } = table(new Set([...Object.keys(RECIPES), ...Object.keys(sounds)]));
+  const { rows, mute, unused } = table(new Set([...Object.keys(MADE), ...Object.keys(sounds)]));
   for (const row of rows) {
     const { who, what, cue } = row;
     const state = mute.includes(row) ? 'FALTA' : cue === 'silent' ? '-' : cue in sounds ? 'grabado' : 'generado';

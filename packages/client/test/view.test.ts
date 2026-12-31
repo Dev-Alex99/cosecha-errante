@@ -73,19 +73,21 @@ it('lo construido en el caparazón está cuando llega su parte del código, sin 
 
 it('la Reina cae mirando a la luz, que viene de delante, y los demás, como estaban', () => {
   const { view } = screen();
-  const fallen: unknown[] = [];
+  const fallen: unknown[] = [],
+    looked: unknown[] = [];
   Object.assign(view, {
-    enemies: { last: () => ({ feet: { x: 3, y: 9 }, lift: 0, flip: -1 }) },
+    enemies: {
+      last: () => ({ feet: { x: 3, y: 9 }, lift: 0, flip: -1 }),
+      bosses: { falls: (...at: number[]) => void looked.push(at) },
+    },
     oneShots: { add: (clip: unknown, x: number, y: number, { flip = 0 }) => void fallen.push([clip, x, y, flip]) },
   });
-  const { scene } = view as unknown as { scene: { fx: object } };
-  Object.assign(scene, { time: 7 });
-  Object.assign(scene.fx, { number() {}, puff() {}, flash() {} });
+  Object.assign((view as unknown as { scene: { fx: object } }).scene.fx, { number() {}, puff() {}, flash() {} });
   for (const kind of [EnemyKind.Tick, EnemyKind.NestQueen]) view.showDeath(kind, 0, 0);
   expect(fallen).toEqual([
     ['tick.die', 3, 9, -1],
     ['nest-queen.die', 3, 9, 1],
   ]);
   // The camera goes to where she fell.
-  expect(view).toMatchObject({ fell: { x: 3, y: 9, at: 7 } });
+  expect(looked).toEqual([[3, 9]]);
 });

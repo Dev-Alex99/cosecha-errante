@@ -1,10 +1,19 @@
-import { COMMON, type Recipe } from './recipe.ts';
+import type { Recipe } from './recipe.ts';
 import type { SoundName } from './sounds.ts';
 
 // The Queen of the nest: a shell that clicks, paper that tears and a throat of two strings that are never in tune. Her
 // times are those of her clips.
 
-const HERS = { ...COMMON, takes: 1, voices: 1, pitch: 0.3, distance: { full: 220, half: 260 } } as const;
+/** Nothing here comes from the rest of the sounds, which arrive on their own: one more file would be shared by both. */
+const HERS = {
+  group: 'effects',
+  takes: 1,
+  voices: 1,
+  pitch: 0.3,
+  gap: 80,
+  distance: { full: 220, half: 260 },
+  ducks: null,
+} as const;
 /** Two notes that beat against each other. */
 const throat = (
   { tone }: Pick<Parameters<Recipe['write']>[0], 'tone'>,

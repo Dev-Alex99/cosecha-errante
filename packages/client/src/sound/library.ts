@@ -10,6 +10,7 @@ import {
 } from './sounds.ts';
 import { RECIPES, SAMPLE_RATE, STAND_IN, SYNTH, plan, synthesize } from './synth.ts';
 import { Pressed } from './pressed.ts';
+import type { Recipes } from './recipe.ts';
 import type { Reel } from './tape.ts';
 
 /** A set of recorded sounds: what its manifest says, and the address of each file. */
@@ -34,7 +35,7 @@ export class Library {
   /** Loops, by the name of their file. */
   readonly reels = new Map<string, Reel>();
   /** What each one is like once everything has arrived. */
-  readonly sounds: Sounds;
+  readonly sounds: Partial<Record<SoundName, Sound>>;
   readonly loops: Readonly<Record<string, Loop>>;
   /** A file is here. */
   onArrive: (file: string) => void = () => {};
@@ -48,6 +49,10 @@ export class Library {
   private readonly making: Later<typeof SYNTH | typeof STAND_IN>;
   /** Those the game makes by itself, by the file they go in. */
   private readonly made: Readonly<Record<typeof SYNTH | typeof STAND_IN, readonly SoundName[]>>;
+  /** Those whose code has come apart. They are made when their moment comes, and until then they take no memory. */
+  private readonly apart = new Map<Occasion, Later<Occasion>>();
+  /** The last moments that were asked for. */
+  private occasions: readonly Occasion[] = [];
   private readonly standIns: Sounds;
   /** The recorded ones of each moment. */
   private readonly files: Readonly<Record<string, Occasion>>;
@@ -74,6 +79,15 @@ export class Library {
     void this.later.want([]);
   }
 
+  /** The game also makes these, for a moment that may have already come. A recorded one takes its place. */
+  add(occasion: Occasion, recipes: Recipes): void {
+    const names = (Object.keys(recipes) as SoundName[]).filter((name) => !this.sounds[name]);
+    Object.assign(this.sounds, plan(names, occasion, recipes).sounds);
+    const bring = async (): Promise<void> => this.press(occasion, await synthesize(names, recipes));
+    this.apart.set(occasion, new Later([occasion], bring, PATIENCE));
+    if (this.occasions.includes(occasion)) void this.make();
+  }
+
   /** What to play now: while a recorded sound is on its way, the one the game makes. */
   soundOf(name: SoundName): Sound | undefined {
     const sound = this.sounds[name];
@@ -82,15 +96,19 @@ export class Library {
 
   /** What is needed now, in that order. It can be said as often as wanted: nothing is asked for twice. */
   async prepare(occasions: readonly Occasion[]): Promise<void> {
-    await Promise.all([this.make(), this.later.want(this.filesOf(this.all ? OCCASIONS : occasions))]);
+    this.occasions = this.all ? OCCASIONS : occasions;
+    await Promise.all([this.make(), this.later.want(this.filesOf(this.occasions))]);
   }
   /** Everything, without waiting for its moment, whatever the game says from then on. For the tools. */
   async load(): Promise<void> {
     this.all = true;
+    this.occasions = OCCASIONS;
     await Promise.all([this.make(), this.later.load(this.filesOf(OCCASIONS))]);
   }
-  private make(): Promise<void> {
-    return this.making.want([SYNTH, STAND_IN]);
+  private async make(): Promise<void> {
+    await this.making.want([SYNTH, STAND_IN]);
+    // Afterwards: there is time, and one sound at a time is enough.
+    for (const occasion of this.occasions) await this.apart.get(occasion)?.want([occasion]);
   }
   private filesOf(occasions: readonly Occasion[]): string[] {
     const files = Object.keys(this.files);

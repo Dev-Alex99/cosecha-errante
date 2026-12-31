@@ -16,7 +16,7 @@ import {
 } from '@ce/shared';
 import { SWALLOWS } from '../src/entities/beast.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
-import { SUN_COMES } from '../src/entities/pass.ts';
+import { SUNRISE } from '../src/entities/gate.ts';
 import { PLAYER_CARDS, bearingOf } from '../src/entities/player.ts';
 import { CRADLE } from '../src/entities/upgrades/patience.ts';
 import { StateSounds } from '../src/sound/states.ts';
@@ -353,7 +353,7 @@ it('la música sigue a la partida, y el final suena una vez', () => {
   look({ phase: Phase.Won });
   // It comes with the sun, a moment after.
   expect(heard).not.toContain('victory');
-  w.tick += sec(SUN_COMES) + 1;
+  w.tick += sec(SUNRISE.from) + 1;
   look({ phase: Phase.Won });
   look({ phase: Phase.Lost });
   expect(scenes.filter((scene, i) => scene !== scenes[i - 1])).toEqual(['day', 'night', 'won', 'lost']);

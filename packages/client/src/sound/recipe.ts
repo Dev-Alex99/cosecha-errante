@@ -1,4 +1,4 @@
-import type { Sound } from './sounds.ts';
+import type { Sound, SoundName } from './sounds.ts';
 
 // What a sound made by the game is written with.
 
@@ -20,6 +20,8 @@ export interface Recipe extends Omit<Sound, 'pack' | 'takes'> {
   takes: number;
   write: (pen: Pen) => void;
 }
+
+export type Recipes = Readonly<Partial<Record<SoundName, Recipe>>>;
 
 /** What most of them are like. */
 export const COMMON = {

@@ -1,9 +1,8 @@
 import { MADE_OF_STONE } from './mountain.ts';
 import { OF_SHELL } from './shell.ts';
-import { OF_THE_QUEEN } from './queen.ts';
 import { OF_WAKING } from './waking.ts';
 import { MADE_OF_WOOD } from './wood.ts';
-import { COMMON, EVERYWHERE, MELODY, type Pen, type Recipe } from './recipe.ts';
+import { COMMON, EVERYWHERE, MELODY, type Pen, type Recipe, type Recipes } from './recipe.ts';
 import type { Sound, SoundName } from './sounds.ts';
 
 // The sounds the game makes by itself, with nothing to download. A recorded one with the same name takes its place.
@@ -31,12 +30,12 @@ const awaken: Recipe = {
 
 type Sounds = Partial<Record<SoundName, Sound>>;
 
-export const RECIPES: Readonly<Partial<Record<SoundName, Recipe>>> = {
+/** All but those of a boss, which come apart (parts/boss.ts). */
+export const RECIPES: Recipes = {
   ...MADE_OF_WOOD,
   ...MADE_OF_STONE,
   ...OF_WAKING,
   ...OF_SHELL,
-  ...OF_THE_QUEEN,
   shoot: {
     ...COMMON,
     gain: 1,
@@ -264,11 +263,15 @@ const SILENCE = 0.02;
 const TUNES = [1, 0.96, 1.04];
 
 /** Where each one goes in the only file with all of `names`, as if it had been downloaded. */
-export function plan(names: readonly SoundName[], pack: string): { sounds: Sounds; seconds: number } {
+export function plan(
+  names: readonly SoundName[],
+  pack: string,
+  recipes = RECIPES,
+): { sounds: Sounds; seconds: number } {
   const sounds: Sounds = {};
   let seconds = 0;
   for (const name of names) {
-    const recipe = RECIPES[name];
+    const recipe = recipes[name];
     if (!recipe) continue;
     const { seconds: long, takes, write: _, ...sound } = recipe;
     sounds[name] = {
@@ -349,13 +352,13 @@ function penOf(ctx: BaseAudioContext, noise: AudioBuffer, take: number): Pen {
  * Needs no permission from the browser: nothing is heard yet. Each take is made on its own and then put in its place.
  * All in one, every oscillator went on working for as long as the whole file lasts, and opening the game took 0.8 s more.
  */
-export async function synthesize(names: readonly SoundName[]): Promise<AudioBuffer> {
-  const { sounds, seconds } = plan(names, SYNTH);
+export async function synthesize(names: readonly SoundName[], recipes = RECIPES): Promise<AudioBuffer> {
+  const { sounds, seconds } = plan(names, SYNTH, recipes);
   const file = new AudioBuffer({ length: Math.ceil(seconds * SAMPLE_RATE), sampleRate: SAMPLE_RATE });
   const noise = hissing();
   const make = async (name: string, take: number, from: number, long: number): Promise<void> => {
     const ctx = new OfflineAudioContext(1, Math.ceil(long * SAMPLE_RATE), SAMPLE_RATE);
-    RECIPES[name as SoundName]!.write(penOf(ctx, noise, take));
+    recipes[name as SoundName]!.write(penOf(ctx, noise, take));
     const made = await ctx.startRendering();
     file.copyToChannel(made.getChannelData(0), 0, Math.round(from * SAMPLE_RATE));
   };

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Library, type RecordedSet } from '../src/sound/library.ts';
 import type { Loop, Sound } from '../src/sound/sounds.ts';
+import { COMMON } from '../src/sound/recipe.ts';
 import { STAND_IN, SYNTH } from '../src/sound/synth.ts';
 
 /** What the browser gives of any file, as far as it matters here. */
@@ -202,6 +203,21 @@ it('mientras un sonido grabado no llega se oye el que hace el juego, que luego s
   await library.load();
   expect(library.soundOf('boom')?.pack).toBe('night');
   expect(library.buffers.has(STAND_IN)).toBe(false);
+});
+
+it('los de un jefe se hacen cuando llega su momento, venga antes o después que su código', async () => {
+  const roar = { ...COMMON, gain: 0, seconds: 1, write() {} };
+  const [early, late] = [new Library(set()), new Library(set())];
+  await early.prepare(['menu', 'boss']);
+  await late.prepare(['menu']);
+  for (const library of [early, late]) library.add('boss', { queenClimb: roar, hit: roar });
+  await vi.waitFor(() => expect(early.buffers.get('boss')?.bytes).toBeGreaterThan(0));
+  expect(late.buffers.has('boss')).toBe(false);
+  await late.prepare(['menu', 'boss']);
+  expect(late.buffers.get('boss')?.bytes).toBeGreaterThan(0);
+  expect(late.soundOf('queenClimb')).toMatchObject({ pack: 'boss', takes: { length: 3 } });
+  // The recorded one stays.
+  expect(late.soundOf('hit')).toEqual(HIT);
 });
 
 it('no guarda los que hace el juego por uno grabado que no tiene sustituto', async () => {

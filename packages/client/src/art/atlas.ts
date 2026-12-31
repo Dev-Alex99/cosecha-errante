@@ -17,13 +17,17 @@ import {
   UNDERGROWTH,
 } from './land.ts';
 import type { ClipName, Pack, StartClip } from './packs.ts';
-import outlines from './packed/outlines.json' with { type: 'json' };
+import written from './packed/outlines.json' with { type: 'json' };
 import { canvas, onCanvas, paint, radial, type Img } from './paint.ts';
 import { crouched, plainBody, plainShadow } from './plain.ts';
-import { lengthen, type Outline, type Written } from './sheet.ts';
+import { lengthen, unrolled, type Outline, type Written } from './sheet.ts';
 import { timelineOf, type Timeline } from './timeline.ts';
 
 export type { ClipName, StartClip } from './packs.ts';
+
+const OUTLINES = Object.entries<Outline>(written).map(
+  ([entity, one]) => [entity, { ...one, rows: unrolled(one.rows) }] as const,
+);
 
 /** Those drawn by hand, and those that code makes below. */
 export type SpriteName = keyof typeof DRAWINGS | 'px' | 'glow' | 'ring' | `d${number}`;
@@ -126,7 +130,7 @@ const BLOW = timelineOf({ ticks: [1, 1], loop: false, impact: 1 });
 /** Whoever has not arrived yet, by the name of each of its clips. `cut` gives a picture as big as it is. */
 export function plainOnes(cut: (entity: string, part: 'body' | 'crouch' | 'ground') => Texture): Map<string, ClipArt> {
   return new Map(
-    Object.entries<Outline>(outlines).flatMap(([entity, one]) => {
+    OUTLINES.flatMap(([entity, one]) => {
       const { body, ground, clips, blows } = one;
       const frame = (part: 'body' | 'crouch' | 'ground', [left, top, width, height]: readonly number[]): Frame => ({
         texture: cut(entity, part),
@@ -243,7 +247,7 @@ export function buildAssets(first: Pack): Assets {
   images.set('ring', ring);
   const tallest = [...images].toSorted((a, b) => b[1].height - a[1].height);
   // At the end, so that one more of them moves nothing of the rest.
-  for (const [entity, one] of Object.entries<Outline>(outlines)) {
+  for (const [entity, one] of OUTLINES) {
     const { ground, color } = one;
     tallest.push([`${entity} body`, plainBody(one, color)], [`${entity} crouch`, plainBody(crouched(one), color)]);
     if (ground) tallest.push([`${entity} ground`, plainShadow(ground[2], ground[3])]);

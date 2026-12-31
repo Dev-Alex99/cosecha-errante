@@ -20,6 +20,7 @@ import {
   type PackedClip,
   type PackedFrame,
   type Size,
+  rolled,
 } from '../../packages/client/src/art/sheet.ts';
 import { createPicture, messageOf, readColor, readEntity, type DrawnClip, type Picture } from './pictures.ts';
 
@@ -274,7 +275,9 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
   // Of a biome that has not arrived nothing is seen, so nothing has to be known of it.
   const known: readonly PackName[] = PACKS.slice(1);
   const later = Object.entries(outline(clips.filter((clip) => known.includes(clip.pack))));
-  const lines = later.map(([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify(one)}`);
+  const lines = later.map(
+    ([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify({ ...one, rows: rolled(one.rows) })}`,
+  );
   files.set('outlines.json', text(`{${lines.join(',')}\n}\n`));
   return { atlases, files };
 }

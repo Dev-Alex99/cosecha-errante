@@ -7,6 +7,7 @@ import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { createStance, fromBlow, play, stride, ticksInto, toBlow } from '../src/render/clips.ts';
 import { Actors } from '../src/render/actors.ts';
+import { Bosses } from '../src/render/boss.ts';
 import { Enemies } from '../src/render/enemies.ts';
 import { Figure } from '../src/render/figure.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
@@ -35,8 +36,7 @@ const art = (ticks: number): ClipArt => ({
   height: 9,
 });
 
-let scene: Scene;
-let lit: unknown[][];
+let scene: Scene, lit: unknown[][];
 beforeEach(() => {
   lit = [];
   const lights = { add: (...light: unknown[]) => void lit.push(light) };
@@ -50,6 +50,12 @@ beforeEach(() => {
   } as unknown as Scene;
 });
 
+/** Once everything has arrived. */
+const everyone = (): Enemies => {
+  const enemies = new Enemies(scene);
+  enemies.bosses = new Bosses(scene);
+  return enemies;
+};
 /** How far down each body that is seen stands. */
 const depths = (): number[] => scene.layers.crowd.all.filter((one) => one.sprite.visible).map((one) => one.depth);
 const visible = (container: { children: unknown[] }, name?: string): Sprite[] =>
@@ -123,7 +129,7 @@ describe('un enemigo', () => {
   });
 
   it('un jefe lleva siempre una barra ancha, con lo que le falta detrás, que se va con él', () => {
-    const enemies = new Enemies(scene);
+    const enemies = everyone();
     const bars = (hp: number): Sprite[] => {
       show(enemies, [view({ kind: EnemyKind.NestQueen, x: 10, y: 20, hp })]);
       return visible(scene.layers.fx);
@@ -145,7 +151,7 @@ describe('un enemigo', () => {
     const { feet, treads } = ENEMY_CARDS[EnemyKind.NestQueen];
 
     it('pisa donde está la planta que se come, y su barra va encima de la corona, si se la puede tocar', () => {
-      const enemies = new Enemies(scene);
+      const enemies = everyone();
       show(enemies, [queen({ x: 10, y: 20 })]);
       const [body] = visible(scene.layers.bodies);
       expect([body.x, body.y]).toEqual([10, 20 + feet!]);
@@ -163,7 +169,7 @@ describe('un enemigo', () => {
     });
 
     it('se ve a través de ella mientras este jugador está detrás, y nunca de golpe', () => {
-      const enemies = new Enemies(scene);
+      const enemies = everyone();
       const alpha = (x: number, y: number, seconds: number): number => {
         scene.time += seconds;
         scene.frame++;
@@ -190,21 +196,21 @@ describe('un enemigo', () => {
     });
 
     it('cada cosa que hace se ve entera en el tiempo que dura', () => {
-      const { states } = ENEMIES[EnemyKind.NestQueen];
-      const { clips } = ENEMY_CARDS[EnemyKind.NestQueen];
+      const { states } = ENEMIES[EnemyKind.NestQueen],
+        { clips } = ENEMY_CARDS[EnemyKind.NestQueen];
       const long = (name: string): number => lengthOf(packedArt.get(name)!.timeline);
       for (const state of ['climb', 'dive', 'eat', 'swallow', 'reel'] as const)
         expect([state, long(clips[state].clip)]).toEqual([state, states[state].ticks]);
     });
 
     it('un golpe la tiñe entera, también el vestido', () => {
-      show(new Enemies(scene), [queen({ hurt: true })]);
+      show(everyone(), [queen({ hurt: true })]);
       const { tint } = ENEMY_CARDS[EnemyKind.NestQueen].hurt;
       expect(visible(scene.layers.bodies).filter((s) => s.tint === tint)).toHaveLength(2);
     });
 
     it('cuando sube por otro lado no cruza el caparazón, y mira hacia dentro', () => {
-      const enemies = new Enemies(scene);
+      const enemies = everyone();
       const from = queen({ x: -100, y: 0, state: 'dive', age: 35 }),
         to = queen({ x: 280, y: 0, state: 'climb', age: 1 });
       show(enemies, [from]);
@@ -220,8 +226,14 @@ describe('un enemigo', () => {
       expect(enemies.last(EnemyKind.NestQueen, 0, 0).flip).toBe(-1);
     });
 
+    it('mientras no llega su código se la ve igual, con la barra de los demás', () => {
+      show(new Enemies(scene), [queen({ hp: 0.5 })]);
+      expect(visible(scene.layers.bodies)).not.toEqual([]);
+      expect(visible(scene.layers.fx)).toHaveLength(1);
+    });
+
     it('cada paso levanta polvo y suena cuando cae su peso, y quieta no', () => {
-      const enemies = new Enemies(scene);
+      const enemies = everyone();
       let puffs = 0;
       Object.assign(scene.fx, { puff: () => (puffs += 1), jolt() {} });
       const walk = (dx: number, state = 'walk'): number => {
@@ -243,7 +255,7 @@ describe('un enemigo', () => {
   });
 
   it('lo que hace un rato se ve mientras lo hace, y no después', () => {
-    const enemies = new Enemies(scene);
+    const enemies = everyone();
     const puffs: number[][] = [];
     Object.assign(scene.fx, { puff: (...puff: number[]) => void puffs.push(puff) });
     const seen = (state: string): number => {

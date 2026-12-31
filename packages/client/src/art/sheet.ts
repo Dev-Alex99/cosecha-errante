@@ -17,6 +17,17 @@ export interface PackedClip {
   layers: Partial<Record<LayerName, number[]>>;
 }
 
+/**
+ * A row is almost the same as the one before, so what is written down is how much it changes: a fifth less to download.
+ * Of each pair of numbers, as in `Outline.rows`.
+ */
+export const rolled = (rows: readonly number[]): number[] => rows.map((n, i) => n - (rows[i - 2] ?? 0));
+export function unrolled(rows: readonly number[]): number[] {
+  const whole = [...rows];
+  for (let i = 2; i < whole.length; i++) whole[i] += whole[i - 2];
+  return whole;
+}
+
 /** An entity that is not in the first pack: what the game knows of it before its drawings arrive. */
 export interface Outline {
   /** Left, top, width and height of what is seen of it, from its feet. */

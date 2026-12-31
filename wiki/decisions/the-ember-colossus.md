@@ -10,4 +10,8 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-rescoldo). Aquí, qu�
 - **La furia crece con el cuadrado del tiempo.** En línea recta, o castigaba las peleas de 100 s o dejaba durar algunas 250. Así, a los 90 s sus golpes son el doble y a los tres minutos, diez veces más.
 - **Tras golpear el suelo, muerde.** Con alguien pegado a él golpeaba una y otra vez y no llegaba nunca al corazón.
 
+- **En solitario mataba la horda, no él.** Con un 40% de la noche (`takes`, como la Reina), a quien jugaba solo el jefe le quitaba 37 de vida y los de al lado 82. Con el 80% vienen la mitad. Con equipo casi no cambia nada: ahí la horda quitaba 15.
+- **La etapa se mide empezando en el volcán,** con entre dos tercios y toda la vida, para no depender de los otros dos tramos. Con los últimos números (60 partidas): `medio` la pasa el 33, 82, 68 y 75% con 1, 2, 3 y 4 personas en la normal, y `adaptativa` el 80, 88, 93 y 85% en la alta (40 partidas, con la vida de tres personas un 6% más baja que ahora). **Solo, `medio` no llega al 55%:** un tercio cae en las noches de antes, y de las peleas que juega gana la mitad.
+- **Ganar fácil y durar 1,5 minutos se pelean entre sí.** Las peleas de `medio` duran unos 100-120 s; las de `adaptativa`, 75-87 en equipo, y solo, 51. En la alta, unos 2 minutos.
+
 Relacionado: [la Reina del nido](the-nest-queen.md), [cada día, un bioma](a-biome-a-day.md).

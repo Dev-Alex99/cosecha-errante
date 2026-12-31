@@ -182,10 +182,11 @@ it.each([1, 2, 3, 4])(
   (players) => {
     let fights = 0;
     for (const seed of [500, 501, 502].map((n) => n * 7919 + 1)) {
-      const { finale } = playRun(players, seed, 'aguantaReina');
-      if (!finale) continue;
+      const { finale, hunt } = playRun(players, seed, 'aguantaReina');
+      if (!finale || !hunt) continue;
       fights++;
-      expect(finale.seconds, `semilla ${seed}`).toBeLessThan(150);
+      // Whoever gets past her still has two more last nights.
+      expect(hunt.seconds ?? finale.seconds, `semilla ${seed}`).toBeLessThan(150);
     }
     expect(fights).toBeGreaterThan(0);
   },

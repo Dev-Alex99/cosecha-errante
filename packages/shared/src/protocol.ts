@@ -63,7 +63,7 @@ export type ClientMessage =
   | { t: 'create'; name: string }
   /**
    * The code of a room, or that of a village: then, the room where it is open, or a new one with it. `seat`: the one they
-   * had there, whose upgrades are theirs, and `token`, that of then, which opens it while it waits for them.
+   * had there, whose upgrades are theirs, and `token`, that of then, which says that it is theirs.
    */
   | { t: 'join'; name: string; code: string; seat?: number; token?: string }
   | { t: 'resume'; code: string; token: string }

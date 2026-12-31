@@ -44,7 +44,13 @@ export function parseCommand(text: string): ClientMessage | 'outdated' | null {
       return typeof name === 'string' ? { t, name } : null;
     case 'join':
       if (typeof name !== 'string' || typeof code !== 'string') return null;
-      return typeof seat === 'number' && typeof token === 'string' ? { t, name, code, seat, token } : { t, name, code };
+      return {
+        t,
+        name,
+        code,
+        ...(typeof seat === 'number' && { seat }),
+        ...(typeof token === 'string' && { token }),
+      };
     case 'resume':
       return typeof code === 'string' && typeof token === 'string' ? { t, code, token } : null;
     case 'leave':

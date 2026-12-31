@@ -10,7 +10,7 @@ import {
   type ServerMessage,
 } from '@ce/shared';
 import { RemoteLink, gamesUrl, type Link } from '../src/net.ts';
-import { savedSeat } from '../src/seat.ts';
+import { keyTo, savedSeat } from '../src/seat.ts';
 import { LocalLink } from '../src/solo.ts';
 
 /** The browser's socket, handled by the test. `closed` only says that the client gave up on it. */
@@ -235,6 +235,19 @@ describe('asiento guardado', () => {
     last().welcome();
     last().say({ t: 'error', reason });
     expect(savedSeat() !== null).toBe(kept);
+  });
+
+  it('quien sale de una sala guarda la llave de lo que dejó en ella, y solo en ella', async () => {
+    expect(keyTo('ABCD')).toBeUndefined();
+    const l = link();
+    last().welcome();
+    expect(keyTo('ABCD')).toBeUndefined();
+    void l.leave();
+    await vi.advanceTimersByTimeAsync(500);
+    expect([keyTo('ABCD'), keyTo('ZZZZ')]).toEqual(['f00d', undefined]);
+    // Once more there is nothing to forget, and it is still there.
+    await l.leave();
+    expect(keyTo('ABCD')).toBe('f00d');
   });
 
   it('salir lo olvida, avisa al servidor y no espera más de medio segundo', async () => {

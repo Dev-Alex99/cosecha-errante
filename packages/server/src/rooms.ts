@@ -51,6 +51,8 @@ class Room {
   village: string | null = null;
   kept = true;
   readonly members = new Map<number, Member>();
+  /** The key of whoever left each seat free: what they had waits there. */
+  readonly left = new Map<number, string>();
   /** The last time somebody was playing, or when the room was opened. */
   playedAt: number;
 
@@ -332,6 +334,7 @@ export class RoomManager {
 
   private free(room: Room, member: Member): void {
     room.members.delete(member.id);
+    room.left.set(member.id, member.token);
     room.host.leave(member.id);
   }
 
@@ -363,10 +366,17 @@ export class RoomManager {
     for (const client of audience) refuse(client, reason);
   }
 
-  /** Their own seat, if it still waits for them: with another one, what they had would be of nobody. */
+  /**
+   * Their own seat, if it still waits for them, or the one that they left, if nobody has it now: what they had is there.
+   * Whoever only says a number does not get the seat that somebody else left.
+   */
   private welcome(client: Client, room: Room, { name, seat, token }: Extract<ClientMessage, { t: 'join' }>): void {
     const own = [...room.members.values()].find((m) => m.token === token && !m.client);
-    if (!own) return this.enter(client, room, name, seat);
+    if (!own) {
+      const theirs = [...room.left].find(([, key]) => key === token)?.[0],
+        isOfOther = seat !== undefined && room.left.has(seat);
+      return this.enter(client, room, name, theirs ?? (isOfOther ? undefined : seat));
+    }
     own.name = cleanName(name);
     this.attach(client, room, own, true);
   }
@@ -383,6 +393,7 @@ export class RoomManager {
       heardAt: 0,
     };
     room.members.set(id, member);
+    room.left.delete(id);
     this.attach(client, room, member, false);
   }
 

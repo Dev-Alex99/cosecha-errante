@@ -105,6 +105,18 @@ export function slowestOf(logs) {
 }
 
 /**
+ * The tests that came closest to their limit, from the lines that slowest.ts leaves as well.
+ *
+ * @param {string[]} logs
+ */
+export function closestOf(logs) {
+  return logs
+    .flatMap((log) => [...log.matchAll(/^\s*Closest\s+(.+)$/gm)].map(([, test]) => test))
+    .toSorted((a, b) => Number.parseFloat(b) - Number.parseFloat(a))
+    .slice(0, SLOWEST_SHOWN);
+}
+
+/**
  * What to say at the end when it took too long, or null. It does not fail: on a shared machine the clock proves nothing.
  *
  * @param {number} seconds

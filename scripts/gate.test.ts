@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
 import { BROWSER_TESTS, TEST_FILES, packageUses } from './files.mjs';
-import { LANES, MACHINES, TEST_PHASES, changedFiles, outOfReach, slowNotice, slowestOf } from './gate.mjs';
+import { LANES, MACHINES, TEST_PHASES, changedFiles, outOfReach, slowNotice } from './gate.mjs';
 import { killGroup } from './groups.mjs';
 import ListOrder from './order.ts';
 import { problems, readPushes } from './push.ts';
@@ -72,11 +72,6 @@ describe('the machines of CI', () => {
 describe('the tests that run apart', () => {
   it('exist, or their list would be out of date', () => {
     expect(BROWSER_TESTS.filter((file) => !existsSync(join(ROOT, file)))).toEqual([]);
-  });
-  it('are among the slowest, whichever part they are in', () => {
-    const logs = ['\n    Slowest  medir 5.5s, ver 3.8s\n', 'nothing slow', '    Slowest  session 10.2s, repetir 2.5s'];
-    expect(slowestOf(logs)).toBe('session 10.2s, medir 5.5s, ver 3.8s, repetir 2.5s');
-    expect(slowestOf(['nothing slow'])).toBe('');
   });
 });
 

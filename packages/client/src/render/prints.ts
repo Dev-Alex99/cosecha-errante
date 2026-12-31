@@ -3,9 +3,9 @@ import { TICK_RATE } from '@ce/shared';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
 import type { Crossing } from './crossing.ts';
-import { addSprite, crisp, type Scene } from './layers.ts';
+import { addSprite, crisp, show, type Scene } from './layers.ts';
 import type { FrameData } from './moment.ts';
-import { FAR, show } from './props.ts';
+import { FAR } from './props.ts';
 import type { Place } from './terrain.ts';
 
 /** Those of the beast that are on the screen at once, and those of all the players that last. */
@@ -56,12 +56,12 @@ export class Prints {
   private readonly walkers = new Map<number, Walker>();
   private readonly scene: Scene;
 
-  /** Those of the beast go to `floor`. */
-  constructor(scene: Scene, floor: Container) {
+  /** Those of the beast go to `floor`, and those of the players, to `shell`. */
+  constructor(scene: Scene, floor: Container, shell: Container) {
     this.scene = scene;
     floor.addChild(this.land);
     this.prints = marks(PRINTS, this.land, scene);
-    this.tracks = marks(TRACKS, scene.layers.soil, scene);
+    this.tracks = marks(TRACKS, shell, scene);
   }
 
   /** A foot of the beast has landed there. */

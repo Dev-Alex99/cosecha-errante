@@ -1,4 +1,4 @@
-import type { Sprite, Texture } from 'pixi.js';
+import { Container, type Sprite, type Texture } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -19,11 +19,10 @@ import {
 import { Blooms } from './blooms.ts';
 import { BEAT, RACE, createStance, heartbeat, pose } from './clips.ts';
 import { Figure } from './figure.ts';
-import { addSprite, crisp, type Scene } from './layers.ts';
+import { addSprite, crisp, show, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
 import { ARRIVED, Onward, arrived, moodOf, stepsAt, Swallowed, type FrameData } from './moment.ts';
-import { Pass } from './pass.ts';
-import { show } from './props.ts';
+import type { Pass } from './pass.ts';
 import type { Frame, Scenery } from './scenery.ts';
 
 /** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
@@ -75,7 +74,9 @@ export class Beast {
   private readonly fed = new Swallowed();
   private readonly blooms: Blooms;
   private readonly crown: Figure;
-  private readonly pass: Pass;
+  /** The mountains where it ends, a few minutes later, and their place. */
+  pass: Pass | null = null;
+  readonly mountains = new Container();
   private readonly onward = new Onward();
   /** How open its flowers are, from 0 to 1. */
   private glad = 0;
@@ -83,12 +84,12 @@ export class Beast {
   private readonly scene: Scene;
   private readonly scenery: Scenery;
 
-  /** Over the land that `scenery` has already put there. `calm`: for whoever asked for less motion. */
-  constructor(scene: Scene, scenery: Scenery, calm = false) {
+  /** Over the land that `scenery` has already put there. */
+  constructor(scene: Scene, scenery: Scenery) {
     this.scene = scene;
     this.scenery = scenery;
     const { assets, layers } = scene;
-    this.pass = new Pass(scene, calm);
+    layers.land.addChild(this.mountains);
     const shade = addSprite(layers.land, assets.shade);
     shade.position.set(6, LIP + 10);
     shade.alpha = 0.4;
@@ -139,7 +140,7 @@ export class Beast {
     }
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
-    this.pass.draw(dt, now, far);
+    this.pass?.draw(dt, now, far);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // It has looked at the sun enough: it goes on.

@@ -1,7 +1,8 @@
 import { defineConfig, loadEnv } from 'vite';
 import { packDrawings } from '../../scripts/arte/dev.ts';
+import { codeParts } from '../../scripts/build/parts.ts';
+import { onlyWebGL } from '../../scripts/build/pixi.ts';
 import { devPorts } from '../../scripts/dev-ports.mjs';
-import { leanPixi } from '../../scripts/lean-pixi.ts';
 import { precompress } from '../../scripts/precompress.ts';
 
 const ports = devPorts();
@@ -21,7 +22,20 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: { '/ws': { target: `ws://127.0.0.1:${ports.server}`, ws: true } },
     },
-    build: { target: 'es2023', assetsInlineLimit: 0 },
-    plugins: [leanPixi(), precompress(), packDrawings()],
+    build: {
+      target: 'es2023',
+      assetsInlineLimit: 0,
+      rolldownOptions: {
+        // What arrives with the start, together: whatever a part of the code also uses would be one more file. Not main.ts,
+        // which waits for what others bring (nor the page, which is the one that names it): if they had to wait for its
+        // file, nobody would ever end.
+        output: {
+          codeSplitting: {
+            groups: [{ name: 'game', tags: ['$initial'], test: (id) => !/\/(index\.html|src\/main\.ts)$/.test(id) }],
+          },
+        },
+      },
+    },
+    plugins: [onlyWebGL(), codeParts(), precompress(), packDrawings()],
   };
 });

@@ -17,6 +17,7 @@ import type { ClipName } from '../src/art/atlas.ts';
 import { Farm } from '../src/render/farm.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
+import { Waking } from '../src/render/waking.ts';
 import { packedClips } from './packed.ts';
 
 export const SECOND = TICK_RATE;
@@ -52,6 +53,8 @@ export function watch({ calm = false } = {}) {
     time: 50,
   } as unknown as Scene;
   const farm = new Farm(scene, { tread() {}, cardAt: () => undefined });
+  const waking = new Waking(scene);
+  farm.surround(waking);
   const all = function* (from: Container): Generator<Sprite> {
     for (const child of from.children) {
       if (!child.visible) continue;
@@ -71,6 +74,7 @@ export function watch({ calm = false } = {}) {
   const window = { left: -320, top: -180, width: 640, height: 360 };
   return {
     farm,
+    waking,
     lights,
     thrown,
     seen,
@@ -87,7 +91,7 @@ export function watch({ calm = false } = {}) {
       const news = { tick: 0, content: false, phase, players, enemies: new Map(enemies.entries()) };
       const f = { a: news, b: news, t: 1, plots, hintPlot: -1, me: 0, ...me } as unknown as FrameData;
       farm.drawPlots(f);
-      farm.waking.drawSigns(f, window);
+      waking.drawSigns(f, window);
     },
   };
 }

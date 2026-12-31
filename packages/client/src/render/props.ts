@@ -1,6 +1,5 @@
 import { Container, type Sprite } from 'pixi.js';
 import { TICK_RATE } from '@ce/shared';
-import type { Frame as Cut } from '../art/atlas.ts';
 import { dice } from '../art/biomes/painting.ts';
 import { SHELL_H, SHELL_W } from '../art/land.ts';
 import { noise } from '../art/pixels.ts';
@@ -8,7 +7,7 @@ import { frameAt } from '../art/timeline.ts';
 import type { BiomeCard, Prop } from '../entities/biomes/biome.ts';
 import { BIOME_CARDS } from '../entities/biomes/index.ts';
 import type { Crossing } from './crossing.ts';
-import { addSprite, crisp, type Scene } from './layers.ts';
+import { addSprite, crisp, show, type Scene } from './layers.ts';
 import type { Frame } from './scenery.ts';
 import type { Place } from './terrain.ts';
 
@@ -43,19 +42,6 @@ interface Slot {
   glow: Sprite;
   shine: Sprite;
   crown: Sprite;
-}
-
-/** That frame of a clip, or nothing. A sprite that is not seen costs nothing. */
-export function show(s: Sprite, frame: Cut | null | undefined): void {
-  if (!frame) {
-    if (s.visible) s.visible = false;
-    return;
-  }
-  if (!s.visible) s.visible = true;
-  if (s.texture !== frame.texture) {
-    s.texture = frame.texture;
-    s.anchor.set(frame.ax, frame.ay);
-  }
 }
 
 /** Whether what stands there, with its light, is clear of the beast. */

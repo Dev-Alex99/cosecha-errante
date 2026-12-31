@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Cards, type Card, type Hand } from '../src/cards.ts';
+import { Bloom } from '../src/growth/bloom.ts';
 import type { Icons } from '../src/icons.ts';
 
 const heard = vi.hoisted((): string[] => []);
@@ -25,6 +26,9 @@ class Fake {
   onmousedown?: (e: Event) => void;
   append(...more: Fake[]): void {
     this.children.push(...more);
+  }
+  insertBefore(one: Fake, next: Fake): void {
+    this.children.splice(this.children.indexOf(next), 0, one);
   }
   replaceChildren(...now: Fake[]): void {
     this.children = now;
@@ -134,6 +138,7 @@ it('avisa de que ocupa otro sitio al abrirse, al cambiar lo que dice y al cerrar
 
 it('sus flores salen al abrirse, y se va diciendo lo que decía', () => {
   const { cards, press } = table();
+  cards.adorn((i) => new Bloom(i));
   cards.offer([hand([card(7), card(8)])]);
   const flowers = box.children.map(({ children }) => children.at(-2)!.children);
   const painted = (): number => flowers.flat().reduce((sum, { drawn }) => sum + drawn.length, 0);
@@ -146,6 +151,19 @@ it('sus flores salen al abrirse, y se va diciendo lo que decía', () => {
     [false, '7'],
     [false, '8'],
   ]);
+});
+
+it('si las flores llegan con las cartas abiertas, salen en ese momento, y hasta entonces se elige igual', () => {
+  const { cards, taken, press } = table();
+  cards.offer([hand([card(7), card(8)])]);
+  press('KeyQ');
+  const before = box.children.map(({ children }) => children.length);
+  cards.adorn((i) => new Bloom(i));
+  expect(box.children.map(({ children }) => children.length)).toEqual(before.map((n) => n + 1));
+  const flower = box.children[0].children.at(-2)!;
+  expect(flower.children.flatMap(({ drawn }) => drawn).length).toBeGreaterThan(0);
+  box.children[1].onclick!();
+  expect(taken).toEqual([8]);
 });
 
 it('la tecla que elige no hace nada más durante un momento, y las otras sí', () => {
@@ -166,8 +184,8 @@ it('cada una dice su nombre, qué cambia y enseña su dibujo', () => {
   cards.offer([hand([{ id: 7, icon: 'upgrade.longEmber', name: 'Brasa larga', text: 'Quema más' }])]);
   press('KeyQ');
   const said = box.children[0].children.map(({ textContent }) => textContent);
-  // The last two are its flower and who has asked for it.
-  expect(said).toEqual(['1', '', 'Brasa larga', 'Quema más', '', '']);
+  // The last one is who has asked for it.
+  expect(said).toEqual(['1', '', 'Brasa larga', 'Quema más', '']);
   expect(painted).toEqual(['upgrade.longEmber']);
 });
 

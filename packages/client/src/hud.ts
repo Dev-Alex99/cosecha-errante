@@ -24,7 +24,7 @@ import { scatter } from './growth/bits.ts';
 import { Beads, Blossom, LeafBar, RootBar, Trip } from './growth/limbs.ts';
 import { adorn } from './growth/living.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
-import { Title } from './growth/title.ts';
+import type { Title } from './growth/title.ts';
 import { councilText, type Council } from './council.ts';
 import { Icons } from './icons.ts';
 import { play } from './sound/audio.ts';
@@ -86,7 +86,8 @@ export class Hud {
   private readonly trip = new Trip($('#route'), $('#route i'), $('#route em'), $('#route b'));
   private readonly mine = new LeafBar($('.bar.me i'));
   private readonly beads = new Beads($('#beads'));
-  private readonly title = new Title($('#title'));
+  /** The largest letters. Until they arrive, the banner says it all. */
+  title: Title | null = null;
   private ate = 0;
   private council: Council | null = null;
   /** Whether the key of the cards is for them. */
@@ -335,8 +336,8 @@ export class Hud {
   /** The word grows where there is room for it. Where there is not, the banner says it. Also when the window changes. */
   fit(): void {
     const el = $('#banner'),
-      grows = this.word !== '' && this.title.show(this.word);
-    if (!grows) this.title.hide();
+      grows = this.word !== '' && this.title?.show(this.word) === true;
+    if (!grows) this.title?.hide();
     el.classList.toggle('under', grows);
     this.veil.stale = true;
   }
@@ -370,7 +371,7 @@ export class Hud {
   private hideBanner(): void {
     $('#banner').classList.remove('show');
     this.word = '';
-    this.title.hide();
+    this.title?.hide();
   }
   /** The game stops, or goes on: what the banner says stays there meanwhile. */
   hold(on: boolean): void {

@@ -20,7 +20,7 @@ describe('la escena de cada planta', () => {
     for (let left = 180; left > 0; left--) {
       const wrong = left % 3 === 0 ? 0.9 : -0.9;
       on.draw((180 - left) / 30, [restless(left), restless(left + wrong, Crop.Pumpkin)]);
-      leads.push(on.farm.waking.first);
+      leads.push(on.waking.first);
     }
     expect(new Set(leads).size).toBe(1);
   });
@@ -29,7 +29,7 @@ describe('la escena de cada planta', () => {
     const on = watch();
     const first = (plots: PlotView[]): number => {
       on.draw(0, plots);
-      return on.farm.waking.first;
+      return on.waking.first;
     };
     expect(first([restless(90)])).toBe(0);
     expect(first([restless(90), restless(82)])).toBe(0);

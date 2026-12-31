@@ -10,9 +10,9 @@ const NAMES: Readonly<Record<Volume, { text: string; sample: Cue }>> = {
   interface: { text: 'Botones', sample: 'accept' },
 };
 
-/** The dialog with the volumes. It opens with its key, and the game goes on meanwhile, or from a menu. Returns what opens it. */
-export function setUpVolume(player: Player, controls: Controls): () => void {
-  const dialog = $<HTMLDialogElement>('#volume');
+/** What there is to move, once the sound has arrived. Until then, the dialog says that it has not. */
+export function showVolumes(player: Player): void {
+  $('#volumes').replaceChildren();
   for (const which of player.usedVolumes()) {
     const label = document.createElement('label'),
       slider = document.createElement('input');
@@ -23,6 +23,11 @@ export function setUpVolume(player: Player, controls: Controls): () => void {
     label.append(NAMES[which].text, slider);
     $('#volumes').append(label);
   }
+}
+
+/** The dialog with the volumes. It opens with its key, and the game goes on meanwhile, or from a menu. Returns what opens it. */
+export function setUpVolume(controls: Controls): () => void {
+  const dialog = $<HTMLDialogElement>('#volume');
   const open = (): void => {
     if (dialog.open) return;
     dialog.showModal();

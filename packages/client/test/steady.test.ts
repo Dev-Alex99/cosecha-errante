@@ -62,7 +62,7 @@ function room(hz: number) {
 describe.each([60, 144, 200, 240])('a %i Hz y con una red mala', (hz) => {
   it('el paisaje pasa entero de un bioma a otro sin saltos, y lo que se ha visto no vuelve a pasar', () => {
     const { world, scenery, frame } = room(hz);
-    const crossing = scenery['crossing'];
+    const crossing = scenery.lands!.crossing;
     for (let i = 0; i < hz * 3; i++) frame();
     world().route = world().biome = Biome.Volcano;
     let shown = frame(),
@@ -89,7 +89,7 @@ describe.each([60, 144, 200, 240])('a %i Hz y con una red mala', (hz) => {
 
 it('la partida que empieza después de otra no se cruza: se dice en su primer fotograma, y solo en ese', () => {
   const { world, host, scenery, frame, drawn } = room(60);
-  const crossing = scenery['crossing'];
+  const crossing = scenery.lands!.crossing;
   const run = (frames: number): number => {
     let told = 0;
     for (let i = 0; i < frames; i++) {

@@ -65,7 +65,7 @@ import { listenFrom, play, prepare, silence } from './sound/audio.ts';
 import { RunNews } from './run-news.ts';
 import { turned } from './sound/occasions.ts';
 import { Slip } from './slip.ts';
-import { StateSounds } from './sound/states.ts';
+import type { StateSounds } from './sound/states.ts';
 import { touched } from './touched.ts';
 
 /**
@@ -88,6 +88,8 @@ export class Game {
   /** What the server says of the run, when the screen gets to that moment and not when the news arrive. */
   onRun: (run: RunState) => void = () => {};
   latest: Snapshot | null = null;
+  /** What each one sounds like. Null until the sound arrives. */
+  states: StateSounds | null = null;
   /** Of this player. */
   stats = computeStats([]);
   /** Of the shell, with what the team has chosen. */
@@ -120,7 +122,6 @@ export class Game {
   private moving = false;
   private buttons = 0;
   private crop = 0;
-  private readonly states = new StateSounds();
   private readonly link: Link;
   private readonly view: View;
   private readonly hud: Hud;
@@ -139,7 +140,7 @@ export class Game {
     const paused = on && this.link.waits;
     if (paused !== this.paused) {
       this.hud.hold(paused);
-      if (!paused) this.states.resume();
+      if (!paused) this.states?.resume();
     }
     return (this.paused = paused);
   }
@@ -195,7 +196,7 @@ export class Game {
       this.playback.open();
       this.queued = [];
       this.started.clear();
-      this.states.forget();
+      this.states?.forget();
       this.fresh = false;
     }
     const before = first ? null : this.latest;
@@ -443,7 +444,7 @@ export class Game {
     this.showDeeds(f);
     if (this.controls.crop !== this.crop) this.hud.hand('choose', this.controls.crop);
     this.crop = this.controls.crop;
-    this.states.update(f, this.me);
+    this.states?.update(f, this.me);
     this.view.render(dt, f);
     this.hud.clear(f, this.view.sight);
     const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;

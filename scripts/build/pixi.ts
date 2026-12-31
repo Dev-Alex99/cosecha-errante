@@ -1,0 +1,52 @@
+import type { Plugin } from 'vite';
+
+const NOTHING = 'export {};';
+
+/**
+ * What Pixi brings and this game never runs, by its file: other ways of drawing, which it only asks for when there is no
+ * WebGL, the loader of its own sheets, and videos. What they share with the rest travelled with the start: 16 kB.
+ */
+const INSTEAD: Readonly<Record<string, string>> = {
+  'rendering/renderers/gpu/WebGPURenderer.mjs': 'export class WebGPURenderer {}',
+  'rendering/renderers/canvas/CanvasRenderer.mjs': 'export class CanvasRenderer {}',
+  // See `skipExtensionImports` in render/view.ts.
+  'environment-browser/browserAll.mjs': NOTHING,
+  'environment-webworker/webworkerAll.mjs': NOTHING,
+  'spritesheet/init.mjs': NOTHING,
+  // It would only be chosen for a video.
+  'rendering/renderers/shared/texture/sources/VideoSource.mjs': `
+    export class VideoSource { static extension = 'texture-source'; static test() { return false; } }`,
+  // Without the one that draws on a canvas.
+  'scene/sprite-tiling/init.mjs': `
+    import { extensions } from '../../extensions/Extensions.mjs';
+    import { TilingSpritePipe } from './TilingSpritePipe.mjs';
+    extensions.add(TilingSpritePipe);`,
+  // The names of the colours of CSS, from the library that reads them. Here a colour is a number or `#rrggbb`.
+  'plugins/names.mjs': 'export default () => {};',
+};
+
+/** Leaves those files out of the build. If another version of Pixi no longer has one of them, the build says so. */
+export function onlyWebGL(instead = INSTEAD): Plugin {
+  const left = new Set<string>();
+  return {
+    name: 'only-webgl',
+    apply: 'build',
+    enforce: 'pre',
+    buildStart() {
+      left.clear();
+      for (const file of Object.keys(instead)) left.add(file);
+    },
+    load(id) {
+      const file = /\/(?:pixi\.js\/lib|colord)\/(.+)$/.exec(id)?.[1];
+      if (!file || !(file in instead)) return null;
+      left.delete(file);
+      return { code: instead[file], moduleSideEffects: file.endsWith('init.mjs') };
+    },
+    buildEnd(error) {
+      if (!error && left.size > 0)
+        this.error(
+          `Pixi no longer has ${[...left].join(', ')}: look for what takes its place in scripts/build/pixi.ts.`,
+        );
+    },
+  };
+}

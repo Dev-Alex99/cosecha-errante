@@ -4,6 +4,7 @@ import type { Assets } from '../src/art/atlas.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
 import { growAll } from '../src/growth/living.ts';
+import { Title } from '../src/growth/title.ts';
 import { Hud } from '../src/hud.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
@@ -120,8 +121,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function table() {
+/** `letters`: whether the large ones have arrived. */
+function table(letters = true) {
   const hud = new Hud({ image: () => ({ width: 8, height: 8 }) } as unknown as Assets);
+  if (letters) hud.title = new Title(at('#title') as unknown as HTMLElement);
   const w = new World(1);
   w.addPlayer(0);
   w.start();
@@ -367,6 +370,20 @@ it('donde no caben las letras grandes, la palabra la dice el aviso, y al cambiar
   vi.stubGlobal('innerWidth', 410);
   hud.fit();
   expect(grown()).toEqual([false, false]);
+});
+
+it('si las letras grandes no han llegado, el aviso lo dice todo, y crecen con el siguiente', () => {
+  const { hud } = table(false);
+  const [title, banner] = [at('#title'), at('#banner')];
+  const grown = (): boolean[] => [title.classList.contains('show'), banner.classList.contains('under')];
+  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
+  hud.fit();
+  expect([grown(), banner.children[0].textContent]).toEqual([[false, false], 'Noche 2. ']);
+  expect(banner.classList.contains('show')).toBe(true);
+  hud.title = new Title(title as unknown as HTMLElement);
+  hud.banner('Un nuevo día', 3, '¡Amanece!');
+  expect(grown()).toEqual([true, true]);
+  hud.begin();
 });
 
 it('si las letras no se pueden dibujar, el aviso se da igual y el fallo se dice', () => {

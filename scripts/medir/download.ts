@@ -6,7 +6,7 @@ import { BIOME_PACKS, PACKS } from '../../packages/client/src/art/drawing.ts';
 import { OCCASIONS, type Occasion } from '../../packages/client/src/sound/sounds.ts';
 import { readManifest } from '../sonidos/manifest.ts';
 import { unwatched } from '../ver/browser.ts';
-import type { Measures } from './budgets.ts';
+import { PART_NAMES, type Measures, type PartName } from './budgets.ts';
 
 const ART = /^\.(png|webp|avif|jpg|svg|json)$/;
 const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
@@ -29,6 +29,11 @@ const NAMES: Readonly<Record<Occasion, string>> = {
   night: 'noche',
 };
 
+/** The code that arrives apart: a file for each part. */
+const PARTS = readdirSync(join(import.meta.dirname, '../../packages/client/src/parts')).map((file) =>
+  file.replace(/\.ts$/, ''),
+);
+
 /** Without what Vite adds to it. */
 const nameOf = (path: string): string => basename(path).replace(/-.*/, '');
 
@@ -41,6 +46,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
   /** By the name of each file. */
   const packs = new Map<string, number>(),
     sounds = new Map<string, number>();
+  const parts = new Map<PartName, number>();
   const paths = new Map<string, string>();
   const problems: string[] = [];
   const window = await browser.createBrowserContext();
@@ -57,10 +63,15 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const path = paths.get(requestId);
     if (path === undefined) return;
     const type = ART.test(extname(path)) ? 'art' : AUDIO.test(extname(path)) ? 'audio' : 'code';
-    kB[type] += bytes / 1000;
     // The drawings of a pack are two files: a picture and what is written about it.
     const file = nameOf(path),
-      sizes = type === 'art' ? packs : sounds;
+      part = PART_NAMES.find((name) => name === `part:${file}`);
+    if (type === 'code' && part) {
+      parts.set(part, (parts.get(part) ?? 0) + bytes / 1000);
+      return;
+    }
+    kB[type] += bytes / 1000;
+    const sizes = type === 'art' ? packs : sounds;
     if (type !== 'code') sizes.set(file, (sizes.get(file) ?? 0) + bytes / 1000);
   };
   // The whole size is only known at the end. A file asked for in parts counts once for each part.
@@ -74,12 +85,21 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     if (canceled) count(requestId, received.get(requestId) ?? 0);
     else if (paths.has(requestId)) problems.push(`${paths.get(requestId)}: ${errorText}`);
   });
+  const until = async (arrived: () => boolean): Promise<void> => {
+    const limit = performance.now() + PATIENCE;
+    while (!arrived() && problems.length === 0 && performance.now() < limit) await sleep(50);
+    await page.waitForNetworkIdle({ idleTime: 300 });
+  };
   try {
     await cdp.send('Network.enable');
     await page.goto(url, { waitUntil: 'networkidle0' });
     await page.waitForSelector('#stage canvas', { timeout: 10_000 });
-    const initial = kB.code + kB.art + kB.audio,
-      { art } = kB;
+    const without = PARTS.filter((name) => !PART_NAMES.some((one) => one === `part:${name}`));
+    if (without.length > 0) problems.push(`${without.join(', ')}: es una parte del código sin presupuesto`);
+    // They are asked for once the menu is seen, and the sound asks then for its first file.
+    await until(() => PARTS.every((name) => parts.has(`part:${name}` as PartName)) && kB.audio > 0);
+    const { art, code } = kB;
+    const initial = code + art + kB.audio + [...parts.values()].reduce((sum, size) => sum + size, 0);
     const requests = new Set(paths.values()).size;
     await page.click('#solo');
     // They come one after another, and a slow machine takes its time to decode each one: a quiet network is not the end.
@@ -89,9 +109,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
         ...drawings.filter((name) => !packs.has(name)),
         ...files.flatMap(([file, occasion]) => (occasions.includes(occasion) && !sounds.has(file) ? file : [])),
       ];
-      const limit = performance.now() + PATIENCE;
-      while (missing().length > 0 && problems.length === 0 && performance.now() < limit) await sleep(50);
-      await page.waitForNetworkIdle({ idleTime: 300 });
+      await until(() => missing().length === 0);
       if (missing().length > 0) problems.push(`no han llegado ${missing().join(', ')}`);
     };
     await arrive(AT_FIRST, LATER);
@@ -103,9 +121,11 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const rest = readdirSync(join(dist, 'assets')).filter(
       (name) =>
         (extname(name) === format && files.some(([file]) => file === nameOf(name) && !sounds.has(file))) ||
+        // Whoever paints apart asks for its own code, and the page does not see it.
+        /^worker-.*\.js$/.test(name) ||
         (ART.test(extname(name)) && BIOME_PACKS.some((pack) => pack === nameOf(name) && !packs.has(pack))),
     );
-    await page.evaluate((all) => all.forEach((name) => void fetch(`/assets/${name}`)), rest);
+    await page.evaluate((all) => all.forEach((name) => void fetch(`/assets/${name}`, { cache: 'reload' })), rest);
     await arrive(OCCASIONS, [...LATER, ...BIOME_PACKS]);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
     const when = new Map(files);
@@ -118,7 +138,8 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const usual = OCCASIONS.filter((occasion) => !RARE.includes(occasion));
     const later = [...LATER, ...BIOME_PACKS].map((name) => ({ name, size: packs.get(name)! }));
     return {
-      code: { value: kB.code },
+      code: { value: code },
+      ...Object.fromEntries(PART_NAMES.map((name) => [name, { value: parts.get(name) ?? NaN }])),
       art: { value: art },
       pack: {
         value: Math.max(...later.map(({ size }) => size)),

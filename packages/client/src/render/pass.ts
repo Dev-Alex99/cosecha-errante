@@ -1,4 +1,4 @@
-import type { Sprite } from 'pixi.js';
+import type { Container, Sprite } from 'pixi.js';
 import { Leg, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
 import { frameAt, lengthOf } from '../art/timeline.ts';
 import { CARVED, CARVED_UP, CRAGS, GATE, PASS_CLIPS, SUNRISE } from '../entities/pass.ts';
@@ -28,19 +28,19 @@ export class Pass {
   /** For whoever asked for less motion: the light of the dawn appears where it is, and no petals fly. */
   private readonly calm: boolean;
 
-  /** Over the land, and under the beast. */
-  constructor(scene: Scene, calm: boolean) {
+  /** In `land`: over the land, and under the beast. */
+  constructor(scene: Scene, land: Container, calm: boolean) {
     this.scene = scene;
     this.calm = calm;
     const { assets, layers } = scene;
     const nothing = assets.sprite('px');
-    const all = CRAGS.map(([x, y]) => ({ x, y, sprite: crisp(addSprite(layers.land, nothing)) }));
+    const all = CRAGS.map(([x, y]) => ({ x, y, sprite: crisp(addSprite(land, nothing)) }));
     for (const { sprite, y } of all) {
       sprite.y = y;
       sprite.visible = false;
     }
     this.rocks = all;
-    this.gates = GATE.map(([x, y]) => ({ x, y, figure: new Figure(layers, nothing, layers.land) }));
+    this.gates = GATE.map(([x, y]) => ({ x, y, figure: new Figure(layers, nothing, land) }));
     this.eyes = WATCHED.map(() => new Figure(layers, nothing));
   }
 

@@ -1,4 +1,5 @@
 import type { Ambience, AirName } from './airs.ts';
+import { GESTURES } from './audio.ts';
 import type { Library } from './library.ts';
 import { Mixer } from './mixer.ts';
 import { VOLUMES, type Cue, type Scene, type SoundName, type Volume } from './sounds.ts';
@@ -50,8 +51,7 @@ export class Player {
     };
     // Browsers only allow sound after a gesture, and not all of them take the same ones: with a finger, the one that
     // counts is lifting it. They can also take it away later, so it asks every time.
-    for (const gesture of ['pointerdown', 'pointerup', 'click', 'keydown'])
-      addEventListener(gesture, () => this.wake(), true);
+    for (const gesture of GESTURES) addEventListener(gesture, () => this.wake(), true);
     document.addEventListener('visibilitychange', () => {
       // The game stops being drawn, and the music alone would make no sense.
       if (document.hidden) void this.ctx?.suspend();
@@ -59,7 +59,8 @@ export class Player {
     });
   }
 
-  private wake(): void {
+  /** There has been a gesture, which may have come before the sound. */
+  wake(): void {
     if (!this.ctx) {
       this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE });
       const { library } = this;

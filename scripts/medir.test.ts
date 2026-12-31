@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { CDPSession } from 'puppeteer-core';
-import { BUDGETS, judge, type BudgetName } from './medir/budgets.ts';
+import { BUDGETS, PART_NAMES, judge, type BudgetName } from './medir/budgets.ts';
 import { readGarbage, type AllocationNode } from './medir/garbage.ts';
 import { keptThrough, readHeap } from './medir/heap.ts';
 import { measureCorrection, measureNetwork, measureRecovery } from './medir/net.ts';
@@ -15,8 +15,8 @@ import { sharedBrowser, sharedClient } from './ver/shared.ts';
 const WORK = resolve(import.meta.dirname, '../.verify/medir-test');
 
 /** Breaks every budget that depends on the page. It becomes a script of the game, so it cannot use anything from here. */
-function misbehave(): void {
-  for (const file of ['gordo.js', 'gordo.png', 'day-gordo.webp', 'start-gordo.webm', 'gordo.webm'])
+function misbehave(parts: string[]): void {
+  for (const file of [...parts, 'gordo.js', 'gordo.png', 'day-gordo.webp', 'start-gordo.webm', 'gordo.webm'])
     void fetch(`/assets/${file}`);
   const kept: unknown[] = [];
   let frame = 0;
@@ -44,6 +44,8 @@ function misbehave(): void {
   });
 }
 
+/** One more file of each part of the code. */
+const FAT = PART_NAMES.map((name) => `${name.slice('part:'.length)}-gordo.js`);
 function spoil(dist: string): void {
   for (const [file, bytes] of [
     ['gordo.js', 300_000],
@@ -52,10 +54,11 @@ function spoil(dist: string): void {
     // It counts as part of the file that the first night waits for.
     ['start-gordo.webm', 900_000],
     ['gordo.webm', 1000],
+    ...FAT.map((file) => [file, 30_000] as const),
   ] as const)
     writeFileSync(join(dist, 'assets', file), randomBytes(bytes));
   const index = join(dist, 'index.html');
-  const script = `<script>(${misbehave.toString()})()</script></head>`;
+  const script = `<script>(${misbehave.toString()})(${JSON.stringify(FAT)})</script></head>`;
   writeFileSync(index, readFileSync(index, 'utf8').replace('</head>', script));
   // Or the server would go on giving the page as it was.
   for (const extension of ['.br', '.gz']) rmSync(index + extension, { force: true });

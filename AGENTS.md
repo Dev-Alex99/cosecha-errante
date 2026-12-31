@@ -81,6 +81,8 @@ Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
 **Lo que ningún suceso cuenta** pero se deduce de comparar dos snapshots (nace un enemigo, el botín está a punto de caducar, un disparo se acaba sin dar a nadie o atraviesa a alguien, alguien entra o se va) está en `changes.ts`. Mira ahí antes de añadir un suceso, que ocupa sitio en cada snapshot.
 
+**Lo que se cuenta al acabar el viaje** (`Tale`: días, decisiones, qué quitó vida a la bestia y qué hizo cada uno) lo apunta `w.chronicle()` (`chronicle.ts`) y viaja una vez, en `RunState`. No es parte del estado del juego: ninguna regla lo lee. Quien quite vida a la bestia dice en `hurtBeast` quién ha sido, y un culpable nuevo entra en `Culprit` (`tale.ts`).
+
 **Dónde está el viaje** (`Leg`: camino, paso, última noche, bajada al pueblo, pueblo y, tras el falso amanecer de la última etapa, `Return`: la noche en que vuelve la Reina; `isLastNight` vale para las dos) va en cada snapshot, y en qué etapa, en `RunState`: `stretch`, `since` (el día en que empezó) y `ahead`, el bioma que viene, para tenerlo pintado antes de llegar. `day` cuenta desde el principio del viaje; el de la etapa lo da `dayOfStretch` (`journey.ts`). Lo que se ve, se oye y se dice allí está en `entities/passing.ts` y `passing.ts`, que llegan con la parte `pass`, y sus números, en `LAST_NIGHT`.
 
 **Un disparo que puede dar a más de uno** lleva en `hits` a cuántos. En `content/`, `keeps` es la parte de su golpe que queda para el siguiente; en su ficha, `through` es cómo se ve salir.

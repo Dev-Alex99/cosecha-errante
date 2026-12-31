@@ -142,7 +142,14 @@ describe('cola de inputs', () => {
 });
 
 describe('the state of the run', () => {
-  const player = (id: number, ...upgrades: UpgradeId[]) => ({ id, upgrades, offer: [], vote: null, kills: null });
+  const player = (id: number, ...upgrades: UpgradeId[]) => ({
+    id,
+    upgrades,
+    offer: [],
+    vote: null,
+    ready: false,
+    kills: null,
+  });
 
   /** What each player is told of the run with the next snapshot. */
   function told(host: GameHost): unknown[] {

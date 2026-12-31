@@ -432,7 +432,7 @@ describe('red', () => {
         buttons: seq % 40 === 0 ? Btn.Dash : 0,
       });
       host.input(0, i);
-      stepMover(local, i, computeStats([]), false);
+      stepMover(local, i, computeStats([]), false, false);
       const me = decodeSnapshot(host.step()!.get(0)!.snapshot).players[0];
       expect(Math.abs(me.x - local.x)).toBeLessThan(0.05);
       expect(Math.abs(me.y - local.y)).toBeLessThan(0.05);

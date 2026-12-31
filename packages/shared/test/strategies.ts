@@ -36,6 +36,13 @@ export interface Policy {
   upgrades: 'adapt' | UpgradeDef['family'] | 'never';
   /** What it chooses for the shell at dawn: what the moment asks for, or always the same one if it is there. */
   boon: 'adapt' | BoonId;
+  /**
+   * What it hands over in the village: what the beast and the next stretch will not miss, whatever it can before anything
+   * else, or not even the relic.
+   */
+  village: 'spare' | 'all' | 'never';
+  /** Goes on as soon as the beast has lain down beside it. */
+  hurries: boolean;
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -69,6 +76,8 @@ export const ADAPTIVE: Policy = {
   nests: 'spare',
   upgrades: 'adapt',
   boon: 'adapt',
+  village: 'spare',
+  hurries: false,
 };
 
 /**
@@ -103,6 +112,9 @@ export const STRATEGIES = {
   siempreRaices: { boon: Boon.StrongRoots },
   siempreAbono: { boon: Boon.Compost },
   siemprePozo: { boon: Boon.Well },
+  todoAlPueblo: { village: 'all' },
+  sinPueblo: { village: 'never' },
+  sinParada: { village: 'never', hurries: true },
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
   ignoraReina: { hunts: false },

@@ -313,7 +313,7 @@ describe('su final', () => {
       const told = w.events.filter(({ type }) => type === Ev.Kill);
       live(w);
       live(w);
-      expect(w).toMatchObject({ stretch: 1, night: false, phase: Phase.Playing });
+      expect(w).toMatchObject({ leg: Leg.Descent, night: false, phase: Phase.Playing });
       expect(told).toHaveLength(1);
       // The light does not find her again.
       for (let i = 0; i < sec(4); i++) {

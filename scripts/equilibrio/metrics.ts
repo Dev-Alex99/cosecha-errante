@@ -32,6 +32,19 @@ export const METRICS = {
   etapa3: passes(2),
   vidaEtapa2: { read: (r) => r.stretches[1]?.life ?? null, unit: 'de la bestia al empezar la segunda, si se empieza' },
   vidaEtapa3: { read: (r) => r.stretches[2]?.life ?? null, unit: 'de la bestia al empezar la tercera, si se empieza' },
+  parada: {
+    read: (r) => mean(r.stretches.flatMap(({ stop }) => stop || [])),
+    unit: 'segundos en cada parada en el pueblo, con el camino',
+  },
+  entregadas: {
+    read: (r) => mean(r.stretches.flatMap(({ stop, given }) => (stop > 0 ? [given] : []))),
+    unit: 'unidades que recibe el pueblo en cada parada',
+  },
+  ocioEnElPueblo: {
+    read: (r) => (r.stretches.some(({ stop }) => stop > 0) ? r.idleAtStop * 100 : null),
+    unit: '% de la parada, quietos y sin tocar nada',
+  },
+  granero: { read: (r) => r.granary, unit: 'niveles del granero del pueblo al final' },
   nocheFinal: {
     read: (r) => mean(r.stretches.flatMap(({ night }) => night ?? [])),
     unit: 'cuál es la última de cada etapa, de las que llegan a ella',

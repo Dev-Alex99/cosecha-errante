@@ -1,10 +1,15 @@
 import {
+  Biome,
   Btn,
+  Building,
+  DAY_TICKS,
   Difficulty,
   EnemyKind,
+  Leg,
   RecordedHost,
   MOUTH,
   Phase,
+  RUINS,
   Stage,
   TICK_RATE,
   decodeInput,
@@ -14,6 +19,7 @@ import {
   type Player,
   type PlayerInput,
   type Recording,
+  type Village,
   type World,
 } from '../src/index.ts';
 import { botInput } from './bot.ts';
@@ -61,6 +67,12 @@ export const GAMES: readonly GameSetup[] = [
   // The Queen gets to bite the heart, and the last night is lost.
   { style: 'chaos', players: 3, seed: 9, restarted: false },
 ];
+
+const BEFORE: Village = {
+  ...RUINS,
+  relics: [Biome.Volcano],
+  works: { [Building.Granary]: { level: 1, given: [4], relic: false } },
+};
 
 /** Ticks of play in the lobby, before the start. */
 const LOBBY = sec(2);
@@ -153,6 +165,18 @@ function chooseBoon(host: RecordedHost, style: Style): void {
   });
 }
 
+/**
+ * At the village, most of them say that they are ready halfway through the day, and the rest some seconds later. In `chaos`
+ * and in `crowd` nobody does, and they stay until nightfall.
+ */
+function goOn(host: RecordedHost, style: Style): void {
+  const { leg, clock, players } = host.world;
+  if (leg !== Leg.Village || style === 'chaos' || style === 'crowd') return;
+  const team = [...players.values()].filter((p) => !p.absent && !p.ready);
+  const says = clock === sec(35) ? team.slice(0, players.size - 1) : clock > DAY_TICKS - sec(8) ? team : [];
+  for (const { id } of says) host.command(id, { t: 'ready', ready: true });
+}
+
 /** Counts steps and not ticks: with everybody absent, the clock of the game stands still. */
 function comeAndGo(host: RecordedHost, seq: number): void {
   const players = [...host.world.players.values()];
@@ -183,6 +207,8 @@ export function recordGame(
   if (restarted) {
     host.command(0, { t: 'start' });
     while (host.world.phase === Phase.Playing) host.step();
+    // As if they had been at the village before.
+    host.world.village = BEFORE;
     host.command(0, { t: 'restart' });
   }
   const w = host.world,
@@ -210,6 +236,7 @@ export function recordGame(
     if (style === 'away') comeAndGo(host, seq);
     chooseUpgrades(host, seq);
     chooseBoon(host, style);
+    goOn(host, style);
     for (const p of w.players.values()) {
       if (p.absent) continue;
       const input = bot(w, p, seq);

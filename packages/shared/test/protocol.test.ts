@@ -318,8 +318,8 @@ describe('snapshot', () => {
     ['enemies', 64],
     ['projectiles', 54],
     ['pickups', 48],
-    ['events', 41],
-    ['hits', 46],
+    ['events', 43],
+    ['hits', 48],
     ['players', 144],
     ['plots', 16],
   ] as const)('de %s, cada uno ocupa %i bits', (what, bits) => {
@@ -328,7 +328,7 @@ describe('snapshot', () => {
   });
 
   it('el más lleno que se ha visto ocupa unos 1.070 bytes, y no crece sin que se note', () => {
-    expect(sizeWith(FULL)).toBeLessThanOrEqual(1069);
+    expect(sizeWith(FULL)).toBeLessThanOrEqual(1071);
   });
 
   it('no lleva ni un byte de más', () => {

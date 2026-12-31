@@ -4,7 +4,17 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { BIOMES, Biome, DRAWN, Difficulty, MAX_PLAYERS, ROUTE, type Route } from '../packages/shared/src/index.ts';
+import {
+  BIOMES,
+  BUILDINGS,
+  Biome,
+  Building,
+  DRAWN,
+  Difficulty,
+  MAX_PLAYERS,
+  ROUTE,
+  type Route,
+} from '../packages/shared/src/index.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
 import { alarms, judge, measureTeam } from './equilibrio/compare.ts';
@@ -28,7 +38,7 @@ import { extractBots, warnings } from './equilibrio/versions.ts';
 const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyName[];
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
-                     [--bioma bosque|volcan|tierras-heladas|sorteo]
+                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3]
      pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
@@ -39,6 +49,7 @@ Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y tod
 --semilla juega otras partidas: confirma con otra el conjunto que elijas, porque el mejor de muchos también tuvo suerte.
 --bioma juega el viaje entero en uno, y no mira las bandas, que son del viaje de siempre: el bosque y luego los otros, en
 el orden que da la semilla (sorteo).
+--granero empieza cada viaje con esos niveles en el granero del pueblo, y tampoco mira las bandas.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
 Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, una
 lista para cada dificultad), que una regla fija gane más que "adaptativa" o que ignorar la granja ("sinGranja") gane.
@@ -61,6 +72,7 @@ interface Options extends Settings {
   strategies: StrategyName[];
   difficulty: Difficulty;
   route: Route;
+  granary: number;
   hash: string | undefined;
   against: string | undefined;
   variants: Variant[];
@@ -76,6 +88,7 @@ async function read(): Promise<Options> {
       jugadores: { type: 'string', default: Array.from({ length: MAX_PLAYERS }, (_, i) => i + 1).join() },
       dificultad: { type: 'string', default: 'normal' },
       bioma: { type: 'string' },
+      granero: { type: 'string', default: '0' },
       hash: { type: 'string' },
       contra: { type: 'string' },
       semilla: { type: 'string', default: '0' },
@@ -119,6 +132,7 @@ async function read(): Promise<Options> {
       .toSorted((a, b) => a - b),
     difficulty: DIFFICULTIES[values.dificultad as keyof typeof DIFFICULTIES],
     route: values.bioma === undefined ? ROUTE : ROUTES[values.bioma],
+    granary: whole(values.granero, 0, BUILDINGS[Building.Granary].levels.length, '--granero'),
     hash: values.hash,
     against: values.contra,
     seed: whole(values.semilla, 0, 1000, '--semilla'),
@@ -184,7 +198,7 @@ async function run(options: Options): Promise<boolean> {
     return true;
   }
   // What they say is of the journeys that people make.
-  const bands = options.route === ROUTE ? BANDS[options.difficulty] : {};
+  const bands = options.route === ROUTE && options.granary === 0 ? BANDS[options.difficulty] : {};
   const before = options.against === undefined ? null : await playBefore(options.against, options);
   const teams = await playAll(options);
   if (teams.length === 0) throw new Error('ninguna de esas estrategias se juega con ese número de jugadores');

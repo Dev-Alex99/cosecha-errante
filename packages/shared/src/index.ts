@@ -4,9 +4,11 @@ export * from './movement.ts';
 export * from './entities.ts';
 export * from './stats.ts';
 export * from './shell.ts';
+export * from './village.ts';
 export { canUseCrop, helps } from './systems/players.ts';
 export {
   choreAt,
+  doorAt,
   doChore,
   eventsOf,
   reachOf,

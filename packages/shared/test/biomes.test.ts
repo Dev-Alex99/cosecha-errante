@@ -23,6 +23,7 @@ import {
   type Route,
 } from '../src/index.ts';
 import { seeded } from './random.ts';
+import { endStop } from './stop.ts';
 
 const EVERY = Object.values(Biome);
 const corn = CROPS[Crop.Corn];
@@ -40,6 +41,8 @@ const PLAIN = { food: BEAST.contentUntil - 5, content: false };
 function cross(host: GameHost): void {
   const w = host.world;
   Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [], ...PLAIN });
+  host.step();
+  endStop(w);
   host.step();
 }
 /** Where a game walks in each stretch. `live` is what happens in each one. */
@@ -114,6 +117,9 @@ describe('quién se entera', () => {
     expect(told(host)).toEqual([null, null]);
     const w = host.world;
     Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
+    // The valley of the village is a forest too.
+    expect(told(host)).toEqual([Biome.Forest, Biome.Forest]);
+    endStop(w);
     const now = told(host);
     expect(now).toEqual([w.biome, w.biome]);
     expect(w.biome).not.toBe(Biome.Forest);
@@ -212,12 +218,12 @@ describe('las plantas en cada bioma', () => {
       w.plots[0] = { stage, crop: Crop.Corn, t: half, patience: 1, compost: false };
       cross(host);
       expect(w.biome).toBe(biome);
-      // The plants grow after the clock: that tick is already of the new day.
+      // The plants grow after the clock: of the two ticks, one is in the valley and the other already in the new biome.
       const pace = 1 / BIOMES[biome][rule];
       expect(w.plots[0].stage).toBe(stage);
-      expect(w.plots[0].t).toBeCloseTo(half + pace);
+      expect(w.plots[0].t).toBeCloseTo(half + 1 + pace);
       w.enemies = [];
-      about(lasts(host) + 1, (corn[rule] - half) * BIOMES[biome][rule]);
+      about(lasts(host) + 1, (corn[rule] - half - 1) * BIOMES[biome][rule]);
     }
   });
 });

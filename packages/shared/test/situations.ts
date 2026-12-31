@@ -6,6 +6,7 @@ import {
   BOONS,
   Boon,
   BARN,
+  Building,
   LANTERNS,
   LANTERN_REACH,
   CROPS,
@@ -28,7 +29,9 @@ import {
   Shot,
   Stage,
   UPGRADES,
+  WAY,
   sec,
+  worksOf,
   type Enemy,
   type Player,
   type PlayerInput,
@@ -90,6 +93,14 @@ export const SITUATIONS: readonly string[] = [
   ...Object.keys(ENEMIES[EnemyKind.EmberColossus].states).map((state) => `the Rescoldo: ${state}`),
   'the lava wakes a plant up',
   'the light reaches an enemy',
+  'the beast lies down at the village',
+  'whoever is absent does not count to go on',
+  'the beast goes on because everybody is ready',
+  'most of them are ready, and the rest have a while',
+  'someone comes in while the beast is at the village',
+  'the beast goes on with someone still at the village',
+  'a crop is handed over for the second level',
+  'a game starts with something rebuilt',
   'the beast goes over a pass, and the light reaches an enemy while the game goes on',
   'the beast gets some of its life back when it goes over a pass',
   'the last night of a stretch without a boss',
@@ -160,6 +171,7 @@ export function situationsOf(recording: Recording): Set<string> {
   const addPlayer = w.addPlayer.bind(w);
   w.addPlayer = (id) => {
     const p = addPlayer(id);
+    saw(w.leg === Leg.Village, 'someone comes in while the beast is at the village');
     // Whoever takes no body comes in unhurt.
     saw(!p.downed && p.hp < PLAYER.hp, 'someone takes the hurt body of who left');
     saw(p.downed, 'someone takes the body of who left while down');
@@ -168,7 +180,11 @@ export function situationsOf(recording: Recording): Set<string> {
     return p;
   };
 
-  let { biome, content, leg, boons, stretch, beastHp: life } = w;
+  let { biome, content, leg, boons, beastHp: life } = w;
+  let clock = 0;
+  /** Whether somebody was at the village in the last tick. */
+  let far = false;
+  saw(Object.keys(recording.village?.works ?? {}).length > 0, 'a game starts with something rebuilt');
   let votes: (number | null)[] = [];
   let assaults = 0;
   /** All the life of the Queen in the last tick, or 0. */
@@ -261,8 +277,23 @@ export function situationsOf(recording: Recording): Set<string> {
       'a bomb that reaches further',
     );
     saw(w.leg === Leg.Pass && leg === Leg.Road, `the beast arrives at the pass by ${w.night ? 'night' : 'day'}`);
+    const went = w.leg === Leg.Descent && leg === Leg.LastNight;
+    saw(w.leg === Leg.Village && leg === Leg.Descent, 'the beast lies down at the village');
+    saw(w.leg === Leg.Road && leg === Leg.Village && far, 'the beast goes on with someone still at the village');
     ({ leg } = w);
-    const atPass = playing && leg !== Leg.Road;
+    if (leg === Leg.Village) {
+      far = players.some(({ mover }) => mover.x > WAY.from.x + 20);
+      const here = players.filter((p) => !p.absent),
+        ready = here.filter((p) => p.ready).length;
+      const jumps = w.clock > clock + 1;
+      saw(jumps && ready === here.length, 'the beast goes on because everybody is ready');
+      saw(jumps && here.length < players.length, 'whoever is absent does not count to go on');
+      saw(jumps && ready < here.length, 'most of them are ready, and the rest have a while');
+      const { level, given } = worksOf(w.village, Building.Granary);
+      saw(level === 1 && given.length > 0, 'a crop is handed over for the second level');
+    }
+    ({ clock } = w);
+    const atPass = playing && (leg === Leg.Pass || leg === Leg.LastNight);
     saw(atPass && w.food < BEAST.content, 'the beast gets hungry at the pass');
     const heard = (type: number): boolean => w.events.some((e) => e.type === type);
     saw(atPass && heard(Ev.Awaken), 'a plant wakes up at the pass');
@@ -284,13 +315,12 @@ export function situationsOf(recording: Recording): Set<string> {
     saw(heard(Ev.Awaken) && w.projectiles.some(({ kind }) => kind === Shot.Lava), 'the lava wakes a plant up');
     saw(w.phase === Phase.Won && heard(Ev.Kill), 'the light reaches an enemy');
     const { from, lasts } = LAST_NIGHT.sunrise;
-    const dawns = w.stretch > 0 && w.day === w.since && !w.night && w.clock > from && w.clock <= from + lasts;
+    const dawns = leg === Leg.Descent && w.clock > from && w.clock <= from + lasts;
     saw(
       playing && dawns && w.events.some((e) => e.type === Ev.Kill && enemies.some(({ hp }) => hp > 0)),
       'the beast goes over a pass, and the light reaches an enemy while the game goes on',
     );
-    saw(w.stretch > stretch && w.beastHp > life, 'the beast gets some of its life back when it goes over a pass');
-    ({ stretch } = w);
+    saw(went && w.beastHp > life, 'the beast gets some of its life back when it goes over a pass');
     life = w.beastHp;
     saw(leg === Leg.LastNight && BIOMES[w.biome].boss === null, 'the last night of a stretch without a boss');
     saw(playing && w.difficulty === Difficulty.Hard, 'the high difficulty');

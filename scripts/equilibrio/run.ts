@@ -30,6 +30,8 @@ export interface Settings {
   shared?: string;
   difficulty?: Difficulty;
   route?: Route;
+  /** Levels that the granary of the village already has when each game starts. */
+  granary?: number;
   /** Other games of the same: a set of numbers chosen among many has also been lucky with its own. */
   seed?: number;
   /** False leaves the bots standing still, for the test that proves the bands can fail. */
@@ -57,6 +59,7 @@ export async function playAll({
   shared = SHARED,
   difficulty = Difficulty.Normal,
   route = ROUTE,
+  granary = 0,
   seed = 0,
   ...only
 }: Settings): Promise<Team[]> {
@@ -80,7 +83,7 @@ export async function playAll({
   await Promise.all(
     Array.from({ length: Math.min(workers, jobs.length) }, async () => {
       const worker = new Worker(new URL('worker.ts', import.meta.url), {
-        workerData: { act, shared, difficulty, route },
+        workerData: { act, shared, difficulty, route, granary },
       });
       const next = (): void => worker.postMessage(pending.next().value ?? null);
       worker.on('message', ({ index, result }: { index: number; result: RunResult }) => {

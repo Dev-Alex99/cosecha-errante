@@ -12,15 +12,31 @@ export interface StretchUsage {
   night: number | null;
   /** The last night was over with the beast alive. */
   passed: boolean;
+  /** Seconds of the day of the village after it, on the way there too, and units that the team handed over. */
+  stop: number;
+  given: number;
 }
 
 /** After each tick of a game that is being played. */
 export function noteStretch(w: World, stretches: StretchUsage[]): void {
   if (w.stretch === stretches.length) {
-    if (w.stretch > 0) stretches[w.stretch - 1].passed = true;
-    stretches.push({ biome: w.biome, life: w.beastHp, seconds: 0, waited: 0, night: null, passed: false });
+    stretches.push({
+      biome: w.biome,
+      life: w.beastHp,
+      seconds: 0,
+      waited: 0,
+      night: null,
+      passed: false,
+      stop: 0,
+      given: 0,
+    });
   }
   const now = stretches[w.stretch];
+  if (w.leg === Leg.Descent || w.leg === Leg.Village) {
+    now.passed = true;
+    now.stop += DT;
+    return;
+  }
   now.seconds += DT;
   if (w.leg === Leg.Pass) now.waited += DT;
   if (w.leg === Leg.LastNight) now.night = dayOfStretch(w);

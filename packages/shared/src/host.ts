@@ -116,6 +116,9 @@ export class GameHost {
       case 'boon':
         this.world.vote(id, command.boon);
         break;
+      case 'ready':
+        this.world.setReady(id, command.ready);
+        break;
       default:
         command satisfies never;
     }
@@ -124,10 +127,12 @@ export class GameHost {
   private restart(): void {
     if (this.world.phase !== Phase.Won && this.world.phase !== Phase.Lost) return;
     // El tick sigue subiendo para no romper la interpolación de los clientes.
-    const { tick, players, difficulty, route } = this.world;
+    const { tick, players, difficulty, route, village } = this.world;
     this.world = this.newWorld(this.newSeed(), tick);
     this.world.setDifficulty(difficulty);
     this.world.setRoute(route);
+    // What was rebuilt stays, also after losing.
+    this.world.setVillage(village);
     for (const id of this.seats.keys()) {
       this.world.addPlayer(id);
       this.world.setAbsent(id, players.get(id)?.absent ?? false);

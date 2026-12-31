@@ -18,7 +18,7 @@ import type { World } from '../world.ts';
 import type { Assault } from './assaults.ts';
 import { hypot } from '../hypot.ts';
 import { offerBoons } from './boons.ts';
-import { crossPass, dayOfStretch, isLastStretch } from './stretches.ts';
+import { dayOfStretch, goDown, isLastStretch, isStop, outlive, setOff } from './stretches.ts';
 
 export type Point = Record<'x' | 'y', number>;
 
@@ -54,6 +54,12 @@ export function stepClock(w: World, wave: Wave): void {
     return;
   }
   w.clock = 0;
+  if (isStop(w)) {
+    // They sleep on the way: the night after it is not played, nor is there anything to choose for it.
+    setOff(w);
+    startDay(w, wave);
+    return;
+  }
   w.night = !w.night;
   // Whoever came back at the end of the night brought some with them. Nobody climbs by day.
   wave.budget = 0;
@@ -68,18 +74,28 @@ export function stepClock(w: World, wave: Wave): void {
       wave.budget *= lastNight(w, LAST_NIGHT.planned);
       for (const { kind } of bossesOf(w)) comeIn(w, kind, true);
     }
-  } else if (w.leg === Leg.LastNight && isLastStretch(w)) {
-    w.phase = Phase.Won;
-    // Those who have just died are already told: the light finds only the rest.
-    w.enemies = w.enemies.filter(({ hp }) => hp > 0);
-  } else {
-    if (w.leg === Leg.LastNight) crossPass(w);
-    w.day++;
-    layNests(w, wave);
+  } else if (w.leg === Leg.LastNight) {
+    outlive(w);
+    if (isLastStretch(w)) {
+      w.phase = Phase.Won;
+      return;
+    }
+    goDown(w);
+    wave.budget = 0;
     w.compost = w.shell().compost;
     offerBoons(w);
     w.emit(Ev.Dawn, 0, 0, w.day);
+  } else {
+    startDay(w, wave);
+    offerBoons(w);
   }
+}
+
+function startDay(w: World, wave: Wave): void {
+  w.day++;
+  layNests(w, wave);
+  w.compost = w.shell().compost;
+  w.emit(Ev.Dawn, 0, 0, w.day);
 }
 
 /** That of any night but the last one: they come little by little and from anywhere. */
@@ -151,7 +167,8 @@ export function changeTeam(w: World, wave: Wave, change: () => void): void {
     lives = w.enemies.filter(isBoss).map((e) => lifeOf(w, wave, ENEMIES[e.kind]));
   change();
   const now = tonight(w, wave);
-  if (w.phase !== Phase.Playing) return;
+  // Nothing comes to the village.
+  if (w.phase !== Phase.Playing || isStop(w)) return;
   if (w.night) {
     // Squared, because those of the first seconds are few and the last ones find the rest still there.
     const left = Math.max(0, 1 - (w.clock / LAST_IN) ** 2),

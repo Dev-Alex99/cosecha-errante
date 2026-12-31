@@ -28,6 +28,7 @@ import {
   type World,
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
+import { Errand } from './errand.ts';
 import { choose, chooseBoon, isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
 import { berth, hurts, isDeaf, savedFrom, toFight, urgencyOf, widthOf } from './bosses.ts';
 import { burns, isCold, isEmber, lavaAt, outOf } from './ember.ts';
@@ -127,6 +128,7 @@ class Strategist {
   private last: PlayerInput | null = null;
   private busyUntil = 0;
   private feeding = false;
+  private readonly errand = new Errand();
 
   constructor(policy: Policy, random: () => number) {
     this.policy = policy;
@@ -166,6 +168,7 @@ class Strategist {
       this.heat(w, p, foes, input) ||
       this.defend(w, p, foes, input) ||
       this.feed(w, p, foes, input) ||
+      this.handOver(w, p, input) ||
       this.collect(w, p.mover, input) ||
       this.farm(w, p, foes, input) ||
       this.breakNest(w, p, input) ||
@@ -370,6 +373,15 @@ class Strategist {
     input.buttons &= ~Btn.Use;
     input.crop = crop;
     if (go(p.mover, MOUTH, 24, input)) this.act(w, SKILL.pause / 2, input);
+    return true;
+  }
+
+  private handOver(w: World, p: Player, input: PlayerInput): boolean {
+    const crop = this.errand.takes(w, this.policy.village, nearest(w, Errand.door) === p);
+    if (crop === null) return false;
+    input.buttons &= ~Btn.Use;
+    input.crop = crop;
+    if (go(p.mover, Errand.door, 12, input)) this.act(w, SKILL.pause / 2, input);
     return true;
   }
 

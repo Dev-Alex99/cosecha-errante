@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BUILDINGS,
+  Building,
+  RUINS,
+  withRelic,
   BARN,
   BEAST,
   BOMB,
@@ -218,7 +222,7 @@ describe('what a team uses', () => {
     w.route = Biome.Volcano;
     play({}, DAY_TICKS);
     expect(usage.days).toEqual([1, 0, 0]);
-    const forest = { biome: Biome.Forest, life: BEAST.hp, waited: 0 };
+    const forest = { biome: Biome.Forest, life: BEAST.hp, waited: 0, stop: 0, given: 0 };
     expect(usage.stretches).toEqual([{ ...forest, seconds: expect.closeTo(60) as number, night: null, passed: false }]);
     // Nothing happens to the beast, nor does it get there.
     const pass = (ticks: number): void => {
@@ -233,16 +237,32 @@ describe('what a team uses', () => {
     play({}, 31);
     Object.assign(w, { clock: NIGHT_TICKS - 1, enemies: [], beastHp: 100 });
     play({});
+    w.clock = DAY_TICKS - 30;
+    Object.assign(w, { village: withRelic(RUINS, Biome.Ice), leg: Leg.Village, stock: [2, 0, 0], choice: [] });
+    const [me] = w.players.values();
+    Object.assign(me.mover, BUILDINGS[Building.Granary].at);
+    for (let i = 0; i < 3; i++) {
+      me.interactCd = 0;
+      play({ buttons: Btn.Interact });
+    }
+    w.clock = DAY_TICKS - 1;
+    play({});
     expect([w.day, usage.days]).toEqual([3, [2, 1, 0]]);
     expect(usage.stretches).toMatchObject([
-      { night: 2, waited: expect.closeTo(1) as number, passed: true },
+      {
+        night: 2,
+        waited: expect.closeTo(1) as number,
+        passed: true,
+        stop: expect.closeTo(4 / sec(1)) as number,
+        given: 2,
+      },
       { biome: Biome.Volcano, life: 100 + (BEAST.hp - 100) * BEAST.rests, waited: 0, night: null, passed: false },
     ]);
     Object.assign(w, { stretch: STRETCHES - 1 });
     play({});
     Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - 1, enemies: [] });
     play({});
-    expect(usage.stretches.map(({ passed }) => passed)).toEqual([true, true, true]);
+    expect(usage.stretches.at(-1)!.passed).toBe(true);
   });
 
   it('does not count as alone who gets up with help', () => {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  Building,
+  RUINS,
+  STOP,
   BEAST,
   ARENA_RY,
   Biome,
@@ -186,23 +189,24 @@ describe('escenarios', () => {
   );
 
   it.each(['etapa', 'etapa-4'] as const)(
-    'en %s se abre el paso con enemigos, y la bestia sigue por otro sitio',
+    'en %s se abre el paso con enemigos, y la bestia baja al pueblo y se tumba',
     (name) => {
       const w = buildWorld(SCENARIOS[name]);
       expect(w.plots.filter(({ stage }) => stage !== Stage.Empty).length).toBeGreaterThan(3);
       for (let i = 0; i <= TICK_RATE; i++) w.step();
       expect(w).toMatchObject({
         phase: Phase.Playing,
-        stretch: 1,
-        day: 4,
-        leg: Leg.Road,
+        stretch: 0,
+        day: 3,
+        leg: Leg.Descent,
         beastHp: expect.closeTo((BEAST.hp / 2) * (1 + BEAST.rests)) as number,
       });
-      expect(w.biome).not.toBe(Biome.Forest);
       const parasites = (): number => w.enemies.filter((e) => w.defOf(e).family === 'parasite').length;
       expect(parasites()).toBeGreaterThan(5);
       for (let i = 0; i < 3 * TICK_RATE; i++) w.step();
       expect(parasites()).toBe(0);
+      while (w.clock < STOP.arrives) w.step();
+      expect(w.leg).toBe(Leg.Village);
     },
   );
 
@@ -261,7 +265,7 @@ describe('escenarios', () => {
     const { x, y } = w.enemies[0];
     w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: x, ay: y, buttons: Btn.Fire, crop: 0 });
     for (let i = 0; i < TICK_RATE; i++) w.step();
-    expect([w.stretch, w.enemies.some(({ kind }) => kind === EnemyKind.NestQueen)]).toEqual([1, false]);
+    expect([w.leg, w.enemies.some(({ kind }) => kind === EnemyKind.NestQueen)]).toEqual([Leg.Descent, false]);
   });
 
   it('en savia, una piedra basta para que haya una mejora que elegir', () => {
@@ -363,15 +367,31 @@ describe('escenarios', () => {
     for (const m of players) expect(Math.hypot(m.x, m.y)).toBeLessThan(80);
   });
 
-  it('en amanecer empieza el día 4 en otro bioma, con plantas a mitad de cada fase', () => {
+  it('en amanecer se va del pueblo, y empieza el día 4 en otro bioma, con plantas a mitad de cada fase', () => {
     const w = buildWorld(SCENARIOS.amanecer);
-    expect([w.day, w.night, w.biome]).toEqual([3, true, Biome.Forest]);
+    expect([w.day, w.night, w.biome]).toEqual([3, false, Biome.Forest]);
     expect(w.room()).toBe(0);
     for (let i = 0; i < 15; i++) w.step();
     expect([w.day, w.night, w.biome]).toEqual([4, false, Biome.Volcano]);
     for (const stage of [Stage.Growing, Stage.Ripe])
       expect(w.plots.some((plot) => plot.stage === stage && plot.t > sec(2))).toBe(true);
   });
+
+  it.each(['pueblo', 'pueblo-4'] as const)(
+    'en %s está todo por entregar, y con el almacén basta para una obra',
+    (name) => {
+      const w = buildWorld(SCENARIOS[name]);
+      expect([w.leg, w.enemies]).toEqual([Leg.Village, []]);
+      expect(w.village).toEqual({ ...RUINS, relics: [Biome.Forest] });
+      const me = w.players.get(0)!;
+      for (const crop of [0, 0, 0, 0, 1, 1, 2] as const) {
+        expect(w.events.some(({ type }) => type === Ev.Built)).toBe(false);
+        me.interactCd = 0;
+        w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop });
+      }
+      expect(w.village.works[Building.Granary]?.level).toBe(1);
+    },
+  );
 
   it('en anochecer cae la noche a los quince ticks, con enemigos ya en el prado', () => {
     const w = buildWorld(SCENARIOS.anochecer);

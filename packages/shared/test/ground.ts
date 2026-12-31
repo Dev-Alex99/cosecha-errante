@@ -1,5 +1,6 @@
 import { BED_PLOTS, MOUTH, PLOTS, Stage, type Player, type PlayerInput, type World } from '../src/index.ts';
 import { rationOf } from './larder.ts';
+import { wayTo } from './walk.ts';
 
 // Where things are for the bots with a plan, how they get there and who of them goes.
 
@@ -30,7 +31,9 @@ const turnOf = ({ x, y }: Point): number => (Math.atan2(x, -y) + Math.PI * 2.1) 
 export const ORDER = [...PLOTS.keys()].sort((a, b) => turnOf(bedOf(a)) - turnOf(bedOf(b)) || a - b);
 
 /** Walks to a point. True when it is already there. */
-export function go(from: Point, to: Point, stop: number, input: PlayerInput): boolean {
+export function go(from: Point, target: Point, stop: number, input: PlayerInput): boolean {
+  const to = wayTo(from, target);
+  if (to !== target) stop = -1;
   const d = distance(from, to);
   if (d <= stop) return true;
   input.mx = Math.round(((to.x - from.x) / d) * 127);

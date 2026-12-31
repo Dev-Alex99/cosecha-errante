@@ -23,6 +23,8 @@ export interface Room {
   name: Spot & { high: number; wide: number; rows: 1 | 2 };
   /** Where the root goes along the edge, and how far down it bends. */
   edge: Spot;
+  /** In which column all that is written ends: the root goes down to the heart past it, if there is room. */
+  clear: number;
   /** In which column the shadow behind what is written ends. */
   shade: number;
   /** The middle of the flower of each thing that can be chosen. */
@@ -63,12 +65,13 @@ const SPROUTS = [
 ] as const;
 
 /** The big root, whole: it is as large as the window. */
-export function trunkOf({ width: w, height: h, heart, edge }: Room): Growth {
+export function trunkOf({ width: w, height: h, heart, edge, clear }: Room): Growth {
+  const bend = Math.min(heart.x - 30, Math.max(w * 0.42, clear + 14));
   const line = lineThrough([
     [heart.x - 7, heart.y + 1],
-    [heart.x - (heart.x - w * 0.42) * 0.3, heart.y + 7],
-    [Math.max(edge.x + 60, w * 0.42), edge.y + 14],
-    [Math.max(edge.x + 40, w * 0.3), edge.y - 1],
+    [heart.x - (heart.x - bend) * 0.3, heart.y + 7],
+    [Math.max(edge.x + 60, bend), edge.y + 14],
+    [Math.max(edge.x + 40, bend - w * 0.12), edge.y - 1],
     [edge.x + 24, edge.y - 1],
     [edge.x + 7, edge.y + 5],
     [edge.x, edge.y + 22],

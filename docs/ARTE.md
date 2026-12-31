@@ -234,6 +234,19 @@ Un ciervo de noche y huesos, con las astas de hielo y la melena de nieve. Detrá
 
 Un jefe avisa de 800 a 1200 ms, y con un gesto distinto para cada golpe.
 
+## El anochecer y el amanecer
+
+Son los dos momentos del camino en que cambia la luz, y se ven venir. No cambian ninguna regla ni quitan el control.
+
+- **Una sola idea:** una línea que cruza el caparazón de la cabeza a la cola. Al anochecer detrás de ella queda la noche; al amanecer, el día. De ella salen los faroles, las flores y el cartel del día nuevo.
+- **El sol tiene sitio:** se pone por la cola y sale por la cabeza. Las sombras largas dicen por dónde está. Si la bestia llega al paso con la última luz, se van en medio segundo, no de golpe.
+- **El borde de la noche es brasa,** de naranja a morado, y nunca rojo puro: en el suelo, ese rojo es un golpe que va a caer.
+- **Quien queda al amanecer sigue ahí.** La luz le arranca un jirón y le deja la sombra larga, para que se vea. Deshacerse, solo en el paso.
+- **Las flores del alba son dientes de león,** altos y de color marfil, que sueltan sus semillas y se van. Las flores bajas y de colores dicen que la bestia está contenta.
+- **Los ojos de fuera** son tres pares como mucho y nunca están sobre el caparazón.
+- **Cada bioma** dice en `turn` el color del sol bajo y una idea suya: en el hielo la noche trae la aurora, alrededor del caparazón y nunca sobre él, porque ahí escondía a quien llega a las personas con daltonismo; en el volcán la ceniza prende al anochecer y se apaga al amanecer.
+- **Con movimiento reducido** no cruza ninguna línea ni hay sombras largas, flores, ojos ni chispas: cambia la luz, y la bestia hace sus gestos, como siempre. `pnpm luz` mide un aviso mientras pasa la línea, y a los enemigos que quedan al amanecer.
+
 ## Biomas
 
 Un bioma son tres archivos con su nombre, su ambiente y su línea en cada registro. El motor (`render/`) no nombra a ninguno.

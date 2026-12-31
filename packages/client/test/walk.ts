@@ -27,10 +27,12 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
   const surfaces = { time: NaN };
   const draw = (_scroll: number, _border: number, time: number): void => void (surfaces.time = time);
   const terrain = { planes, between() {}, draw, tread() {} } as unknown as Terrain;
+  /** What was asked of them in the last frame. */
+  const asked = { want: [] as (BiomeId | null)[], tidy: [] as (number | null)[] };
   const countries = {
     get: (biome: BiomeId) => (isReady(biome) ? {} : null),
-    want() {},
-    tidy() {},
+    want: (...ids: (BiomeId | null)[]) => void (asked.want = ids),
+    tidy: (...of: (number | null)[]) => void (asked.tidy = of),
   } as unknown as Countries;
   const scenery = new Scenery(scene, ground);
   scenery.lands = new Lands(scene, scenery.grounds, countries, terrain);
@@ -39,5 +41,5 @@ export function walking(isReady: (biome: BiomeId) => boolean = () => true) {
       scenery.draw(1 / 30, { biome, b: { players: [] } } as unknown as FrameData, 1, unseen, FRAME, Infinity);
       return scenery.begins;
     });
-  return { scene, scenery, planes, surfaces, go };
+  return { scene, scenery, ground, planes, surfaces, asked, go };
 }

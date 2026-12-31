@@ -152,6 +152,9 @@ it('la etapa que viene se trae después de la de ahora, y la que quedó atrás s
   expect(here()).toEqual([false, true]);
   expect([land.destroyed, shell.destroyed, dropped.length]).toEqual([true, true, 1]);
   expect(countries.airs()).toHaveLength(1);
+  // Once.
+  countries.tidy(300, Volcano, Volcano);
+  expect(dropped).toHaveLength(1);
   // What is wanted stays, though it is not on the screen yet.
   for (const time of [1e3, 2e3, 3e3]) countries.tidy(time, null, null);
   expect(here()).toEqual([false, true]);
@@ -160,6 +163,11 @@ it('la etapa que viene se trae después de la de ahora, y la que quedó atrás s
   await vi.runAllTimersAsync();
   expect(here()).toEqual([true, true]);
   expect(countries.get(Forest)!.land.destroyed).toBe(false);
+  // With its drawings, which had also gone.
+  expect(done.filter((one) => one === 'load forest')).toHaveLength(2);
+  // And it waits there, however long it takes to get to it.
+  for (const time of [4e3, 5e3, 6e3]) countries.tidy(time, Volcano, Volcano);
+  expect(here()).toEqual([true, true]);
   expect(countries.get(Ice)).toBeNull();
 });
 

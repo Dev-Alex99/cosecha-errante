@@ -213,12 +213,16 @@ export class Live {
 
   /** The last of those without a browser goes away for good. */
   leaveLast(): void {
-    this.friends.pop()?.send(encodeCommand({ t: 'leave' }));
+    this.leaves(this.friends.length - 1);
+  }
+  /** The same, for any of them, from the first. */
+  leaves(which: number): void {
+    this.friends.splice(which, 1)[0]?.send(encodeCommand({ t: 'leave' }));
   }
 
   /** Joins without a browser and returns the first answer. From then on it is there, playing still. */
-  joinRoom(code: string): Promise<ServerMessage> {
-    return this.enter({ t: 'join', name: 'Bea', code });
+  joinRoom(code: string, name = 'Bea'): Promise<ServerMessage> {
+    return this.enter({ t: 'join', name, code });
   }
 
   private async enter(hello: ClientMessage): Promise<ServerMessage> {

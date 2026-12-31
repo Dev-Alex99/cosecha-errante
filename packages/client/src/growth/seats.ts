@@ -1,6 +1,6 @@
 import { INK, RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Tones } from './brush.ts';
-import { Living } from './living.ts';
+import { Living, isCalm } from './living.ts';
 import type { Spot } from './menu.ts';
 import { CREAM, GOLD, VINE } from './pieces.ts';
 
@@ -26,6 +26,8 @@ export interface Seat {
   at: Spot;
   /** Null if nobody is there. */
   who: { id: number; face: Face } | null;
+  /** What says it under the flower. */
+  name: HTMLElement;
 }
 
 export function flowerOf(who: Seat['who']): Growth {
@@ -49,10 +51,24 @@ export function flowerOf(who: Seat['who']): Growth {
   return growth;
 }
 
-/** The four of a room, over the root. Each one opens when somebody comes in. */
+interface Shown {
+  living: Living;
+  at: Spot;
+  place: number;
+}
+/** To where it already is, from that far to its right. */
+function slide(el: HTMLElement, far: number): void {
+  if (isCalm()) return;
+  const from = `translateX(calc(${far} * var(--px)))`;
+  el.animate([{ transform: from }, { transform: 'none' }], { duration: CLOSES * 1000, easing: 'ease-in-out' });
+}
+
+/** The four of a room, over the root. Each one opens when somebody comes in, and goes with them wherever they sit. */
 export class Seats {
   private readonly box: HTMLElement;
-  private shown: { who: number | null; at: Spot; living: Living }[] = [];
+  private readonly flowers = new Map<number, Shown>();
+  /** By their place. */
+  private readonly buds = new Map<number, Shown>();
 
   constructor(box: HTMLElement) {
     this.box = box;
@@ -60,29 +76,45 @@ export class Seats {
 
   clear(): void {
     this.box.replaceChildren();
-    this.shown = [];
+    this.flowers.clear();
+    this.buds.clear();
   }
 
   /** `wait`: what the root takes to get there. */
   show(seats: readonly Seat[], wait: number): void {
-    seats.forEach(({ at, who }, i) => {
-      const id = who?.id ?? null,
-        before = this.shown.at(i);
-      const isSame = before?.who === id;
-      if (before && isSame && before.at.x === at.x && before.at.y === at.y) return;
-      // Whoever leaves takes some time to be missed: their flower closes, and then there is a bud.
-      const closes = before && !isSame ? CLOSES : 0;
-      if (before && closes) {
-        before.living.turn(false, closes);
-        setTimeout(() => before.living.el.remove(), closes * 1000);
-      } else before?.living.el.remove();
-      const living = new Living(flowerOf(who));
-      const [x, y] = [at.x - MIDDLE, at.y - MIDDLE];
-      living.el.style.translate = `calc(${Math.round(x)} * var(--px)) calc(${Math.round(y)} * var(--px))`;
-      this.box.append(living.el);
-      // It opens for whoever comes in, and not because the window has changed.
-      living.turn(true, isSame ? 0.01 : 0.7, before ? closes : wait + i * 0.12);
-      this.shown[i] = { who: id, at, living };
+    const isNew = this.flowers.size + this.buds.size === 0;
+    // Whoever leaves takes some time to be missed: their flower closes, and the others move up.
+    for (const id of this.flowers.keys()) if (!seats.some(({ who }) => who?.id === id)) this.close(this.flowers, id);
+    seats.forEach(({ at, who, name }, i) => {
+      if (who) this.close(this.buds, i);
+      const [all, key] = who ? [this.flowers, who.id] : [this.buds, i],
+        before = all.get(key);
+      if (before) {
+        // With their name, and at once if it is the window that has changed.
+        if (before.place !== i) for (const el of [before.living.el, name]) slide(el, before.at.x - at.x);
+        before.place = i;
+        this.put(before, at);
+      } else {
+        const shown = { living: new Living(flowerOf(who)), at, place: i };
+        all.set(key, shown);
+        this.put(shown, at);
+        this.box.append(shown.living.el);
+        shown.living.turn(true, 0.7, isNew ? wait + i * 0.12 : CLOSES);
+      }
     });
+  }
+
+  private put(shown: Shown, at: Spot): void {
+    shown.at = at;
+    const [x, y] = [at.x - MIDDLE, at.y - MIDDLE];
+    shown.living.el.style.translate = `calc(${Math.round(x)} * var(--px)) calc(${Math.round(y)} * var(--px))`;
+  }
+
+  private close(all: Map<number, Shown>, key: number): void {
+    const shown = all.get(key);
+    if (!shown) return;
+    all.delete(key);
+    shown.living.turn(false, CLOSES);
+    setTimeout(() => shown.living.el.remove(), CLOSES * 1000);
   }
 }

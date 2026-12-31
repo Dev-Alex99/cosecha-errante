@@ -21,6 +21,8 @@ export interface Room {
   heart: Spot;
   /** What is carved at the top, a row for each one: where, how tall its letters may be and how wide all of it. */
   name: Spot & { high: number; wide: number; words: readonly string[] };
+  /** How much a unit of the world takes. */
+  unit: number;
   /** Where the root goes along the edge, and how far down it bends. */
   edge: Spot;
   /** In which column all that is written ends: the root goes down to the heart past it, if there is room. */
@@ -65,13 +67,16 @@ const SPROUTS = [
 ] as const;
 
 /** The big root, whole: it is as large as the window. */
-export function trunkOf({ width: w, height: h, heart, edge, clear }: Room): Growth {
-  const bend = Math.min(heart.x - 40, Math.max(w * 0.42, clear + 14)),
-    // When it comes nearly from above, it goes in from below, or it would cover the heart.
-    steep = heart.x - bend < 90 ? 1 : 0;
+export function trunkOf({ width: w, height: h, heart, unit, edge, clear }: Room): Growth {
+  const bend = Math.min(heart.x - 40, Math.max(w * 0.42, clear + 14));
+  /** From the heart, in units of the world. */
+  const by = (x: number, y: number): Point => [heart.x + x * unit, heart.y + y * unit];
   const line = lineThrough([
-    [heart.x - 7 - steep * 4, heart.y + 1 + steep * 8],
-    [heart.x - Math.max(26, (heart.x - bend) * 0.3), heart.y + 7 + steep * 6],
+    // Between the two who wait on that side of it: see `createPlayer`.
+    by(-7, -22),
+    by(-30, -24),
+    by(-47, -29),
+    by(-64, -45),
     [Math.max(edge.x + 60, bend), edge.y + 14],
     [Math.max(edge.x + 40, bend - w * 0.12), edge.y - 1],
     [edge.x + 24, edge.y - 1],
@@ -115,6 +120,8 @@ const FLOWER = 9.5,
 export class MenuRoots {
   private readonly box: HTMLElement;
   private flowers: Living[] = [];
+  /** When the stalks get to their flowers, in milliseconds. */
+  private reach = 0;
 
   constructor(box: HTMLElement) {
     this.box = box;
@@ -128,6 +135,7 @@ export class MenuRoots {
   /** From nothing, or at once if it was already there and only the window has changed. Returns whether the name is read. */
   grow(room: Room, again: boolean): boolean {
     this.clear();
+    if (!again) this.reach = performance.now() + 1200;
     const seconds = (first: number): number => (again ? 0.01 : first),
       wait = (first: number): number => (again ? 0 : first);
     adorn(() => {
@@ -137,6 +145,7 @@ export class MenuRoots {
       shade.style.setProperty('--w', String(image.width));
       shade.style.setProperty('--h', String(image.height));
       shade.getContext('2d')!.putImageData(image, 0, 0);
+      shade.classList.add('shade');
       this.box.append(shade);
     });
     adorn(() => this.put(trunkOf(room), { x: 0, y: 0 }).turn(true, seconds(1.1), wait(0.1)));
@@ -166,8 +175,9 @@ export class MenuRoots {
     return true;
   }
 
-  /** The flowers of those are open, and the rest are buds. `wait`: what its stalk takes to get there. */
-  open(which: (i: number) => boolean, wait = 0): void {
+  /** The flowers of those are open, and the rest are buds. None opens before its stalk is there. */
+  open(which: (i: number) => boolean): void {
+    const wait = Math.max(0, this.reach - performance.now()) / 1000;
     this.flowers.forEach((one, i) => one.turn(which(i), 0.22, wait));
   }
 

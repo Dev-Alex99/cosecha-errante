@@ -51,7 +51,7 @@ body:has(#lobby.grown[open]) #hud {
   font-size: max(0.85rem, 20 * var(--u));
   line-height: 1.05;
 }
-#lobby.grown #lobbyText {
+#lobby.grown :is(#lobbyText, #lobbyLink) {
   order: 2;
   max-width: calc(460 * var(--u));
   margin: calc(14 * var(--u)) 0 0;
@@ -59,6 +59,9 @@ body:has(#lobby.grown[open]) #hud {
   font-size: max(0.85rem, 20 * var(--u));
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+#lobby.grown #lobbyLink {
+  margin-top: 0;
 }
 #lobby.grown.shared #copies {
   order: 2;
@@ -141,6 +144,31 @@ body:has(#lobby.grown[open]) #hud {
   order: 6;
   width: auto;
   margin-top: calc(8 * var(--u));
+}
+/* With long names, and all that there can be to say of a journey under way. */
+#lobby.tight #seats li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#lobby.tight #difficulty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.8rem;
+  margin-top: calc(8 * var(--u));
+}
+/* After the difficulty that it speaks of, whose flower stays at the edge. */
+#lobby.tight #difficulty legend {
+  float: left;
+  order: 1;
+  margin: 0;
+}
+#lobby.tight :is(#lobbyText, #lobbyLink) {
+  max-width: none;
+}
+#lobby.tight .row {
+  margin-top: calc(6 * var(--u));
 }
 /* In a low window what is read keeps its size, so each thing takes only one line. */
 @media (max-height: 460px) {

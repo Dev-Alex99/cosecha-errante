@@ -1,24 +1,33 @@
 import { MAX_PLAYERS, Phase, type RosterEntry, type RunState, type Snapshot } from '@ce/shared';
 import { lostText } from './alerts.ts';
 
-const SEATS = Array.from({ length: MAX_PLAYERS });
-
 /** Their name, and what there is to know of them, on the list of players and in the room. */
 export const calledIn = ({ id, name, online }: RosterEntry, me: number): string =>
   name + (id === me ? ' (tú)' : online ? '' : ' (reconectando)');
 
-/** Each seat of a room, with whoever is in it. */
-export const seatsOf = (roster: readonly RosterEntry[], me: number): HTMLElement[] =>
-  SEATS.map((_, i) => {
-    const one = roster.at(i),
-      li = document.createElement('li');
+/** Each seat of a room, with whoever is in it. Always the same elements: they may be moving. None without `roster`. */
+export function fillSeats(list: HTMLElement, roster: readonly RosterEntry[] | null, me: number): void {
+  if (!roster) return list.replaceChildren();
+  while (list.children.length < MAX_PLAYERS) list.append(document.createElement('li'));
+  [...list.children].forEach((li, i) => {
+    const one = roster.at(i);
     li.textContent = one ? calledIn(one, me) : 'libre';
     li.classList.toggle('off', !one?.online);
-    return li;
   });
+}
 
 /** What brings somebody else to that room. */
 export const linkTo = (code: string): string => new URL(`?sala=${code}`, location.href).href;
+
+/** For whoever does not see the flowers: who has come in and who has gone, and nothing of those who were already there. */
+export function newsOfRoom(before: readonly RosterEntry[], now: readonly RosterEntry[]): string {
+  const without = (all: readonly RosterEntry[], some: readonly RosterEntry[]): string[] =>
+    all.filter(({ id, name }) => !some.some((one) => one.id === id && one.name === name)).map((one) => one.name);
+  return [
+    ...without(before, now).map((name) => `Se ha ido ${name}.`),
+    ...without(now, before).map((name) => `Ha entrado ${name}.`),
+  ].join(' ');
+}
 
 export interface Told {
   phase: number;
@@ -43,7 +52,7 @@ export function tellRoom({ phase, code, run, roster, leftBefore, latest, stretch
           `${leftBefore}${run?.resumes ? '' : 'Elige cómo quieres la travesía.'}`,
           go,
         ]
-      : [`Sala ${code}`, `${leftBefore}Comparte el código o este enlace:\n${linkTo(code)}`, go];
+      : [`Sala ${code}`, `${leftBefore}Comparte el código o este enlace:`, go];
   }
   const nameOf = (id: number): string => roster.find((one) => one.id === id)?.name ?? '?';
   const kills = (run?.players ?? [])

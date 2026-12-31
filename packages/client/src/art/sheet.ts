@@ -75,7 +75,10 @@ export interface Written {
   side: number;
   /** Each height with the widths of the pictures that have it, in the order of `arrange`. */
   pictures: number[][];
-  /** The number of its picture, and how far its middle and its bottom are from the feet. */
+  /**
+   * In three lists, the number of the picture of each one, and how far its middle and its bottom are from the feet. Of each
+   * list, how much is added to the one before.
+   */
   frames: number[][];
   /** As they are, but each number of a layer says how much is added to the one before. */
   clips: Record<string, PackedClip>;
@@ -111,14 +114,15 @@ export function shorten(
     pictures.at(-1)!.push(width);
   }
   const numbers = new Map(arrange(sizes, side)!.places.map((place, i) => [place.join(), i]));
+  const lists = [
+    frames.map(([x, y]) => numbers.get(`${x},${y}`)!),
+    frames.map(([, , width, , left]) => left + middle(width)),
+    frames.map(([, , , height, , top]) => top + height),
+  ];
   return {
     side,
     pictures,
-    frames: frames.map(([x, y, width, height, left, top]) => [
-      numbers.get(`${x},${y}`)!,
-      left + middle(width),
-      top + height,
-    ]),
+    frames: lists.map(differences),
     clips: inLayers(clips, differences),
   };
 }
@@ -129,10 +133,11 @@ export function lengthen({ side, pictures, frames, clips }: Written): {
 } {
   const sizes = pictures.flatMap(([height, ...widths]) => widths.map((width) => ({ width, height })));
   const { places } = arrange(sizes, side)!;
+  const [numbers, middles, bottoms] = frames.map(sums);
   return {
-    frames: frames.map(([n, x, bottom]) => {
+    frames: numbers.map((n, i) => {
       const { width, height } = sizes[n];
-      return [...places[n], width, height, x - middle(width), bottom - height];
+      return [...places[n], width, height, middles[i] - middle(width), bottoms[i] - height];
     }),
     clips: inLayers(clips, sums),
   };

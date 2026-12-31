@@ -125,6 +125,28 @@ export const SOUND_NAMES = [
   'emberSwell',
   'emberLava',
   'emberDeath',
+  'hungerClimb',
+  'hungerStep',
+  'hungerWarn',
+  'hungerLoom',
+  'hungerSlam',
+  'hungerGape',
+  'hungerLurk',
+  'hungerMaw',
+  'hungerInhale',
+  'hungerBlast',
+  'hungerChoke',
+  'hungerCrack',
+  'hungerScatter',
+  'hungerWind',
+  'hungerBared',
+  'hungerGust',
+  'hungerHollow',
+  'hungerCrave',
+  'hungerGorge',
+  'hungerFreeze',
+  'hungerThaw',
+  'hungerDeath',
   'lieDown',
   'give',
   'relic',
@@ -197,10 +219,10 @@ export interface Loop {
 
 /**
  * When a file is needed, in the order in which it matters. `menu`: with the page open. `game`: as soon as there is one,
- * and before its first night. `end`: near the end of the journey, good or bad. `boss` and `ember`: at the pass where that
+ * and before its first night. `end`: near the end of the journey, good or bad. `boss`, `ember` and `hunger`: at the pass where that
  * boss waits. `village`: on the way down to it. `day` and `night`: what plays then. `occasions.ts` says when each one comes.
  */
-export const OCCASIONS = ['menu', 'game', 'end', 'boss', 'ember', 'village', 'day', 'night'] as const;
+export const OCCASIONS = ['menu', 'game', 'end', 'boss', 'ember', 'hunger', 'village', 'day', 'night'] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 
 /** What `set/manifest.json` says of a set of recorded sounds. AGENTS.md explains how to add one. */

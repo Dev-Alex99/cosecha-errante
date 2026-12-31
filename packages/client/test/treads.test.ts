@@ -12,14 +12,17 @@ const heard: unknown[] = [];
 vi.mock('../src/sound/audio.ts', () => ({ play: (cue: unknown) => void heard.push(cue) }));
 beforeEach(() => void (heard.length = 0));
 
-const KIND = EnemyKind.EmberColossus;
+const KIND = EnemyKind.EmberColossus,
+  HUNGRY = EnemyKind.WhiteHunger;
 /** Alone on the field, doing one thing after another. */
-function alone(calm = false) {
+function alone(calm = false, KIND: EnemyKind = EnemyKind.EmberColossus) {
   const nothing = { tint: 0, visible: false, position: { set() {} }, scale: { set() {} }, anchor: { set() {} } };
   const light = { add: vi.fn<(...all: unknown[]) => void>() };
   const fx = { puff() {}, jolt() {}, add() {} };
-  const scene = { time: 0.01, calm, fx, lights: light } as unknown as Scene;
+  const scene = { time: 0.01, calm, fx, lights: light, assets: { clip: (name: string) => name } } as unknown as Scene;
   const bosses = new Bosses(scene);
+  const lying = { add: vi.fn<(...all: unknown[]) => void>() };
+  bosses.lying = lying;
   const strain = vi.fn<(aside: number, taller: number, tint: number) => void>();
   const actor = { id: 1, x: 0, y: 0, moving: true, figure: { height: 100, strain }, bar: nothing, frame: nothing };
   /** What its body does in each tick of that state. */
@@ -28,13 +31,13 @@ function alone(calm = false) {
     for (let age = 0; age < ticks; age++) {
       scene.time += 1 / TICK_RATE;
       const it = { kind: KIND, hp: 1 } as EnemyView;
-      const left = Math.max(0, (ENEMIES[KIND].states[state].ticks ?? 0) - age);
+      const left = Math.max(0, ((ENEMIES[KIND].states as Record<string, { ticks?: number }>)[state].ticks ?? 0) - age);
       const stance = { ...createStance(), age, left };
       bosses.draw({ b: { players: [] } } as unknown as FrameData, actor as unknown as Actor, it, state, 0, 0, stance);
     }
     return strain.mock.calls.map(([aside, taller, tint]) => ({ aside, taller, tint }));
   };
-  return { does, light };
+  return { does, light, lying };
 }
 
 it('el Rescoldo pisa igual de fuerte en sus tres fases, y no mientras avisa', () => {
@@ -120,4 +123,42 @@ it('cada golpe del Rescoldo enseña en el suelo dónde va a caer, y suena por en
   // The rest of what warns is for the heart, or calls the lava, which says by itself where it comes up.
   const warns = Object.keys(clips).filter((state) => clips[state].pace === 'toBlow' && !rings![state]);
   expect(warns).toEqual([...Object.keys(alarms!).slice(0, 1), 'stoke', ...Object.keys(alarms!).slice(1)]);
+});
+
+describe('el Hambre Blanca', () => {
+  it('deja escarcha en el suelo donde pisa, y el Rescoldo no', () => {
+    const { every, leaves } = ENEMY_CARDS[HUNGRY].treads!;
+    const prints = (kind: EnemyKind, state: string): unknown[] => {
+      const { does, lying } = alone(false, kind);
+      does(state, every * 4);
+      return lying.add.mock.calls.map((call) => call.slice(0, 3));
+    };
+    // Under its hooves, and not where it is looked at.
+    const print = [leaves, 0, ENEMY_CARDS[HUNGRY].feet ?? 0];
+    for (const state of ['walk', 'starve']) expect(prints(HUNGRY, state)).toEqual([print, print, print, print]);
+    expect(prints(HUNGRY, 'stalk')).toEqual([]);
+    expect(prints(KIND, 'walk')).toEqual([]);
+  });
+
+  it('se atenúa entero, y al Rescoldo le queda el rojo', () => {
+    const reds = (kind: EnemyKind): number[] =>
+      alone(false, kind)
+        .does('walk', 60)
+        .map(({ tint }) => tint >> 16);
+    expect(new Set(reds(KIND))).toEqual(new Set([255]));
+    expect(Math.min(...reds(HUNGRY))).toBeLessThan(230);
+  });
+
+  it('tiembla antes de cada golpe, y de todos ellos se sabe dónde caen o a quién van', () => {
+    const { clips, rings, alarms } = ENEMY_CARDS[HUNGRY];
+    const warns = Object.keys(clips).filter((state) => clips[state].pace === 'toBlow');
+    for (const state of warns) {
+      const { ticks } = (ENEMIES[HUNGRY].states as Record<string, { ticks?: number }>)[state];
+      const all = alone(false, HUNGRY).does(state, ticks!);
+      expect(Math.abs(all.at(-1)!.aside)).toBe(1);
+      expect(all.at(-1)!.taller).toBeLessThan(-4);
+    }
+    // Its breath marks the plots, or takes from the store.
+    expect(warns.filter((state) => !rings![state] && !alarms![state])).toEqual(['inhale', 'crave']);
+  });
 });

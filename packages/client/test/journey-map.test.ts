@@ -262,6 +262,7 @@ function table() {
       lands: LANDS,
       stretch: w.stretch,
       village: w.village,
+      iced: w.iced,
     });
     return isOut();
   };

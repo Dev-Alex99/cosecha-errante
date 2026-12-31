@@ -19,6 +19,7 @@ export const CODE_NAMES = [
   'pass',
   'boss',
   'ember',
+  'hunger',
   'village',
 ] as const;
 export type CodeName = (typeof CODE_NAMES)[number];
@@ -44,6 +45,7 @@ export const OF_THE_VILLAGE: Things = { code: ['village'], drawings: ['village']
 export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.NestQueen]: { code: ['boss'], drawings: ['boss'] },
   [Boss.EmberColossus]: { code: ['boss', 'ember'], drawings: ['ember', 'molten'] },
+  [Boss.WhiteHunger]: { code: ['boss', 'hunger'], drawings: ['hunger', 'blizzard', 'famine'] },
 };
 
 /** The part of a stretch from which the beast is close to its pass. There is at least a day and a night left. */

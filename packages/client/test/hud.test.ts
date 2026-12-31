@@ -105,6 +105,7 @@ function table(image: (clip: string) => unknown = () => PICTURE) {
       stretch: w.stretch,
       lands: [],
       village: w.village,
+      iced: w.iced,
     });
     return [...heard];
   };

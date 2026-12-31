@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Crop, EMBER, EnemyKind, Ev, MOUTH, type GameEvent } from '@ce/shared';
+import { Crop, EMBER, EnemyKind, Ev, HUNGER, MOUTH, type GameEvent } from '@ce/shared';
 import { clipFor, soundOf } from '../src/entities/card.ts';
 import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
+import { hungerSlam } from '../src/entities/enemies/white-hunger.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import type { Fx } from '../src/render/fx.ts';
@@ -38,7 +39,12 @@ it('el golpe de cada jefe no es el de una calabaza', () => {
   const slam = (a: number): unknown => cardOf({ type: Ev.Slam, x: 0, y: 0, a, target: 0 }).sound;
   // That of the Rescoldo says how far it gets.
   const its = [EMBER.slam, ...EMBER.chain].map(slam);
-  expect([slam(0), slam(1), ...its]).toEqual(['slam', 'queenSlam', ...its.map(() => 'emberSlam')]);
+  expect([slam(0), slam(1), slam(2), ...its]).toEqual([
+    'slam',
+    'queenSlam',
+    'hungerSlam',
+    ...its.map(() => 'emberSlam'),
+  ]);
 });
 
 it('la piedra que rebota en un nido se ve y suena distinta de lo que le hace daño', () => {
@@ -100,8 +106,12 @@ describe('lo que hacen las mejoras de la granja', () => {
   });
 });
 
-it('lo que salta con el golpe del Rescoldo dice hasta dónde ha llegado', () => {
-  for (const reach of [EMBER.slam, ...EMBER.chain]) {
+it.each([
+  ['el Rescoldo', emberSlam, [EMBER.slam, ...EMBER.chain]],
+  // It always gets as far.
+  ['el Hambre Blanca', hungerSlam, [HUNGER.slam]],
+] as const)('lo que salta con el golpe de %s dice hasta dónde ha llegado', (_, act, reaches) => {
+  for (const reach of reaches) {
     const far: number[] = [];
     const fx = {
       jolt() {},
@@ -109,7 +119,7 @@ it('lo que salta con el golpe del Rescoldo dice hasta dónde ha llegado', () => 
       add() {},
       puff: (x: number, y: number) => void far.push(Math.hypot(x - 10, y - 20)),
     };
-    emberSlam.show!(fx as unknown as Fx, 10, 20, reach);
+    act.show!(fx as unknown as Fx, 10, 20, reach);
     expect(far.length).toBeGreaterThan(8);
     for (const one of far) {
       expect(one).toBeGreaterThan(reach * 0.85);

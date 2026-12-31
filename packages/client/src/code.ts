@@ -20,6 +20,7 @@ const CODE = {
   pass: () => import('./parts/pass.ts'),
   boss: () => import('./parts/boss.ts'),
   ember: () => import('./parts/ember.ts'),
+  hunger: () => import('./parts/hunger.ts'),
   village: () => import('./parts/village.ts'),
 } satisfies Record<CodeName, () => Promise<unknown>>;
 /** What each part gives. */

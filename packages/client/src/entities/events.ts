@@ -142,7 +142,7 @@ const ENDED: ReadonlyMap<number, Readonly<Record<number, Act>>> = new Map(
 export function cardOf({ type, a, target }: GameEvent): Act {
   if (type === Ev.Kill) return ENEMY_CARDS[a as EnemyKind].death;
   if (type === Ev.Hit) return ENEMY_CARDS[target as EnemyKind].struck;
-  // Of whom: 0 is a pumpkin, and 1, the Queen. That of the Rescoldo says how far it gets.
+  // Of whom: 0 is a pumpkin; 1, the Queen, and 2, the White Hunger. That of the Rescoldo says how far it gets.
   if (type === Ev.Slam) return SLAMS[a] ?? slam;
   if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;
   return ENDED.get(type)?.[a] ?? EVENT_CARDS[type as keyof typeof EVENT_CARDS];

@@ -9,6 +9,7 @@ import {
   computeShell,
   computeStats,
   doChore,
+  isIced,
   eventsOf,
   handOver,
   reachOf,
@@ -167,7 +168,8 @@ export class OwnDeeds {
       const { x, y } = placeOf(chore);
       const now = choreAt(farm, this.village, x, y, crop);
       if (now?.deed !== chore.deed || now.relic !== chore.relic) continue;
-      const touched = reachOf(farm, chore, this.shell);
+      // What comes out from under the ice goes on as it was.
+      const touched = isIced(farm, chore) ? [] : reachOf(farm, chore, this.shell);
       doChore(farm, chore, this.stats, this.shell);
       if (chore.building !== undefined)
         this.village = handOver(this.village, chore.building, chore.relic === undefined ? crop : null);

@@ -235,9 +235,9 @@ const BOSSES: Readonly<Record<BiomeId, (ball: Paint, limb: Stroke) => { eyes: re
       eye: RAMPS.corn[3],
     };
   },
-  /** The Hunger: a stag, all bones and antlers. */
+  /** The Hunger: a stag as dark as the night, with a mane of snow, and what it ate alight behind its ribs. */
   [Biome.Ice](ball, limb) {
-    const { ice, snow, basalt } = RAMPS;
+    const { ice, snow, corn } = RAMPS;
     for (const [x, foot] of [
       [-8, -10],
       [-5, -5],
@@ -250,27 +250,36 @@ const BOSSES: Readonly<Record<BiomeId, (ball: Paint, limb: Stroke) => { eyes: re
           [foot, -1],
         ],
         [1.2, 0.7],
-        basalt[2],
+        ice[0],
       );
-    ball(-6, -11, 4, snow[1]);
-    ball(0, -11, 4, snow[2]);
-    ball(5, -12, 5, snow[3]);
+    ball(-6, -11, 4, ice[0]);
+    ball(0, -11, 4, ice[0]);
+    ball(-1, -10, 1.5, corn[3]);
+    limb(
+      [
+        [-10, -13],
+        [1, -14],
+      ],
+      [1, 1.5],
+      snow[3],
+    );
+    ball(5, -12, 5, snow[2]);
     limb(
       [
         [6, -15],
         [9, -18],
       ],
       [2, 1.8],
-      snow[2],
+      snow[3],
     );
-    ball(11, -18, 2, basalt[2]);
+    ball(11, -18, 2, ice[0]);
     limb(
       [
         [11, -18],
         [14, -17],
       ],
       [1.5, 1],
-      basalt[2],
+      ice[0],
     );
     for (const [x, tip, y] of [
       [9, 3, -28],
@@ -294,7 +303,7 @@ const BOSSES: Readonly<Record<BiomeId, (ball: Paint, limb: Stroke) => { eyes: re
         ice[3],
       );
     }
-    return { eyes: [[12, -18]], eye: RAMPS.ice[4] };
+    return { eyes: [[12, -18]], eye: corn[4] };
   },
 };
 function boss(on: Growth, biome: BiomeId, x: number, beaten: boolean, at: Span): void {

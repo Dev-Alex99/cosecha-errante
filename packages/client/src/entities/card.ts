@@ -88,13 +88,17 @@ export interface Treads<State extends PropertyKey = string> {
   from: number;
   every: number;
   show: Show | null;
+  /** What stays on the ground there. */
+  leaves?: ClipName;
   sound: Cue;
 }
 
 /** What moves in a boss while its clip holds a pose. Somebody so big has few drawings of each one: they take too much. */
 export interface Vigour<State extends PropertyKey = string> {
-  /** How much redder what shines on it gets between two of its beats, up to 127. */
+  /** How much what shines on it goes down between two of its beats, up to 127. */
   dims: number;
+  /** The colours that stay as they are then, as a tint: only with its red, fire is redder. None by default. */
+  keeps?: number;
   /** The light of what it is gathering, brighter the closer its blow is. */
   gathers: Light;
   /** How strained it is while it does that, from 0 to 1. What warns of a blow is not here: it goes from 0 to 1 by itself. */
@@ -114,9 +118,9 @@ export interface BossWords<State extends PropertyKey = string> {
   name: string;
   /**
    * It is so tall that it is where the news are written. Those who climb over the edge in its night are seen and heard,
-   * but not said, and the dawn is said once it has fallen.
+   * but not said, and the dawn is written once it has fallen: after these seconds.
    */
-  quiet?: true;
+  quiet?: number;
   /** What is good to know the first time that it does each thing. */
   tips: Readonly<Partial<Record<State, string>>>;
 }

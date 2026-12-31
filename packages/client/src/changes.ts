@@ -17,6 +17,7 @@ import { CONTENT_NEWS } from './alerts.ts';
 import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
+import { freezes, thaws } from './entities/ice.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
 import type { News } from './entities/pass.ts';
@@ -66,6 +67,7 @@ export function changesBetween(a: Snapshot, b: Snapshot): Change[] {
     loot(a, b, all);
     shots(a, b, all);
     ofBeast(a, b, all);
+    ofIce(a, b, all);
   }
   return all;
 }
@@ -182,6 +184,14 @@ function ofBeast(a: Snapshot, b: Snapshot, all: Change[]): void {
   if (b.beastHp > a.beastHp) add(beast.heal, HEART);
   // The blows against the heart have their own event.
   if (a.beastHp - b.beastHp > PAIN && !b.events.some(({ type }) => type === Ev.HeartHurt)) add(beast.pain);
+}
+
+/** What its breath reaches, and what somebody melts. */
+function ofIce(a: Snapshot, b: Snapshot, all: Change[]): void {
+  for (let i = 0; i < Math.min(a.plots.length, b.plots.length); i++) {
+    const { frozen } = b.plots[i];
+    if (a.plots[i].frozen !== frozen) all.push({ act: frozen ? freezes : thaws, ...PLOTS[i], a: 0 });
+  }
 }
 
 const happenedNear = ({ events }: Snapshot, x: number, y: number, ...types: number[]): boolean =>

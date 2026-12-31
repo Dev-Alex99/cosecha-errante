@@ -8,10 +8,11 @@ import { ENEMY_CARDS, SHOT_CARDS, SLAMS, addCards } from '../src/entities/index.
 import { bossesToCome, shotsToCome } from '../src/entities/stand-in.ts';
 import * as boss from '../src/parts/boss.ts';
 import * as ember from '../src/parts/ember.ts';
+import * as hunger from '../src/parts/hunger.ts';
 
 const BOSSES = Object.values(Boss);
 /** The part of the code that brings each boss: one more boss is one more here. */
-const PARTS: { cards: BossCards }[] = [boss, ember];
+const PARTS: { cards: BossCards }[] = [boss, ember, hunger];
 const inOrder = (ids: string[]): number[] => ids.map(Number).toSorted((a, b) => a - b);
 
 const night = (kind: EnemyKind, state: string): Snapshot =>

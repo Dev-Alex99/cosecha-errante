@@ -6,6 +6,7 @@ import type { Actor } from './actors.ts';
 import { loopTicks, type Stance } from './clips.ts';
 import { addSprite, type Scene } from './layers.ts';
 import { lerp, type FrameData } from './moment.ts';
+import type { OneShots } from './one-shots.ts';
 
 const BAR = 72;
 /** From its head to its health. */
@@ -43,6 +44,8 @@ interface Kept {
 export class Bosses {
   private readonly kept = new WeakMap<Actor, Kept>();
   private readonly fell = { x: 0, y: 0, at: -Infinity };
+  /** What stays on the ground where it has been. */
+  lying: Pick<OneShots, 'add'> | null = null;
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -66,14 +69,14 @@ export class Bosses {
     this.fade(s, kept, covers);
     this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !def.states[state].untouchable);
     if (vigour) this.stir(s, kept, vigour, clips[state].pace, state, stance);
-    if (treads) this.tread(s, kept, treads, state);
+    if (treads) this.tread(s, kept, treads, state, feet);
     kept.at = time;
   }
 
   /** It is never still: it breathes, its light beats, and before a blow it gathers itself until it lands. */
   private stir(s: Actor, kept: Kept, vigour: Vigour, pace: string, state: string, { age, left }: Stance): void {
     const { time, calm, fx, lights } = this.scene,
-      { dims, gathers, strains, lands, sheds } = vigour;
+      { dims, keeps = 0, gathers, strains, lands, sheds } = vigour;
     const warns = pace === 'toBlow',
       strain = warns ? age / Math.max(1, age + left) : (strains[state] ?? 0);
     const ticks = Math.min(3, (time - kept.at) * TICK_RATE);
@@ -81,12 +84,11 @@ export class Bosses {
     const swell = Math.sin(kept.beats * Math.PI * 2);
     const bounce = pace === 'fromBlow' || lands[state] ? (REBOUND[Math.floor(age)] ?? 0) : 0;
     const taller = bounce || (warns ? -CROUCHES * strain ** 2 : swell * BREATH);
-    // Of the green and the blue of what shines: without them, fire is red.
-    const cold = Math.round(255 - dims * (1 - swell) * (1 - strain * 0.5));
+    const low = Math.round(255 - dims * (1 - swell) * (1 - strain * 0.5));
     const side = Math.floor(time * TREMBLES) % 2 ? 1 : -1;
     // Until it is halfway, less than a pixel: nothing.
     const shakes = calm ? 0 : side * Math.max(0, Math.ceil(strain * 1.8 - 0.8));
-    s.figure.strain(shakes, Math.round(taller), 0xff0000 | (cold * 0x101));
+    s.figure.strain(shakes, Math.round(taller), keeps | (low * 0x010101));
     if (strain > 0) lights.add(s.x, s.y, gathers, 0.6 + strain * 0.4, strain);
     if (Math.random() < ticks * lerp(SHEDS.calm, SHEDS.strained, strain)) sheds(fx, s.x, s.y, strain);
   }
@@ -118,12 +120,19 @@ export class Bosses {
   }
 
   /** Each time that its weight falls, in its loop of walking. */
-  private tread(s: Actor, kept: Kept, { state: walks, every, from, show, sound }: Treads, state: string): void {
+  private tread(
+    s: Actor,
+    kept: Kept,
+    { state: walks, every, from, show, leaves, sound }: Treads,
+    state: string,
+    feet: number,
+  ): void {
     const treads = Math.floor((loopTicks(this.scene.time, s.id) - from) / every),
       falls = treads !== kept.treads;
     kept.treads = treads;
     if (!falls || !s.moving || !(typeof walks === 'string' ? walks === state : walks.includes(state))) return;
     show?.(this.scene.fx, s.x, s.y, 0);
+    if (leaves) this.lying?.add(this.scene.assets.clip(leaves), s.x, s.y + feet);
     play(sound, { x: s.x, y: s.y, maker: s.id });
   }
 

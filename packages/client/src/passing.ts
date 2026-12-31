@@ -22,9 +22,6 @@ import { assaultText, climbers, pass, passedBetween, sideOf } from './entities/p
 type Where = Pick<RunState, 'stretch'>;
 const START: Where = { stretch: 0 };
 
-/** Seconds that a boss with `quiet` has to fall apart before the dawn is written where it stands. */
-const FALLS = 1.5;
-
 /** Ticks that the light takes, and those until the next news. */
 const LIT = LAST_NIGHT.sunrise.from + LAST_NIGHT.sunrise.lasts + 4;
 /** What has changed from `a` to `b`, which came right after it, and `where` it is by then. */
@@ -43,9 +40,14 @@ const isLit = ({ phase, leg, clock }: Snapshot): boolean =>
   phase === Phase.Won || (leg === Leg.Descent && clock * DAY_TICKS <= LIT);
 
 /** Seconds that the dawn waits to be said, if a boss with `quiet` has just fallen. */
-export const fallsFor = (a: Snapshot, b: Snapshot): number =>
+export function fallsFor(a: Snapshot, b: Snapshot): number {
   // The fire or a plant kills it a tick before the dawn, and that can be another snapshot.
-  [...a.events, ...b.events].some((e) => e.type === Ev.Kill && ENEMY_CARDS[e.a as EnemyKind].words?.quiet) ? FALLS : 0;
+  for (const e of [...a.events, ...b.events]) {
+    const falls = e.type === Ev.Kill && ENEMY_CARDS[e.a as EnemyKind].words?.quiet;
+    if (falls) return falls;
+  }
+  return 0;
+}
 
 /** Where the journey is, and the next assault, which may come from a side that is not on the screen. */
 function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {

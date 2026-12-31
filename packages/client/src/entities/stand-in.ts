@@ -12,6 +12,7 @@ import { HURT, PARASITE, PARASITE_DEATH } from './enemies/common.ts';
 const WALKS: Readonly<Record<BossKind, ClipName>> = {
   [Boss.NestQueen]: 'nest-queen.walk',
   [Boss.EmberColossus]: 'ember-colossus.walk',
+  [Boss.WhiteHunger]: 'white-hunger.walk',
 };
 
 function standIn(kind: BossKind): EnemyCard {
@@ -56,4 +57,5 @@ const onTheGround = (clip: ClipName): ShotCard => ({
 export const shotsToCome = {
   [Shot.Swell]: onTheGround('lava.swell'),
   [Shot.Lava]: onTheGround('lava.pool'),
+  [Shot.Frost]: onTheGround('frost.whitens'),
 } as const;

@@ -1,6 +1,19 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { BARN, Boon, Crop, Deed, MOUTH, World, decodeSnapshot, encodeSnapshot, runState } from '@ce/shared';
+import {
+  BARN,
+  Boon,
+  Crop,
+  Deed,
+  EnemyKind,
+  Leg,
+  MOUTH,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  runState,
+} from '@ce/shared';
 import { councilOf } from '../src/council.ts';
+import { ENEMY_CARDS } from '../src/entities/index.ts';
 import { feedingText } from '../src/feeding.ts';
 import { hudOn } from './interface.ts';
 
@@ -145,4 +158,22 @@ it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más ur
   expect(says()).toBe('');
   hud.begin();
   expect(meet()).toBe(feedingText('Alba'));
+});
+
+it('lo que hay que saber de un jefe espera a que acabe el cartel de su llegada, y se dice una vez', () => {
+  const { hud, w, see } = table();
+  const kind = EnemyKind.EmberColossus,
+    { comes, tips } = ENEMY_CARDS[kind].words!;
+  const says = (): string => {
+    see();
+    return at('#banner').classes.has('show') ? at('#banner').textContent : '';
+  };
+  Object.assign(w, { leg: Leg.LastNight, night: true });
+  hud.banner(comes[0]);
+  w.spawnEnemy(kind, 0, -80)!.state = 'walk';
+  expect(says()).toBe(comes[0]);
+  hud.unsay(comes[0]);
+  expect(says()).toBe(tips.walk);
+  hud.unsay(tips.walk!);
+  expect(says()).toBe('');
 });

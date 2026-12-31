@@ -129,7 +129,7 @@ Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus cli
 
 Los tiempos van en ticks (33,3 ms). `packed/` son archivos generados: si chocan al rebasar, quédate con cualquiera y ejecuta `pnpm arte`. `verify` falla si no son los que salen de los dibujos.
 
-**Mientras una parte no llega,** el juego enseña de cada entidad su silueta en un solo color, con su sombra, y agachada mientras avisa de un golpe; las luces y los avisos del suelo ya son los suyos. Sale sola del primer fotograma de sus clips que se repiten o golpean, y del `impact` de cada uno (`packed/outlines.json`): mírala con `pnpm ver enemigos --sin-partes`. Lo que se pinta una sola vez al abrir la página (iconos, matas y piedras del caparazón) tiene que ir en `start`.
+**Mientras una parte no llega,** el juego enseña de cada entidad su silueta en un solo color, con su sombra, y agachada mientras avisa de un golpe; las luces y los avisos del suelo ya son los suyos. Sale sola del primer fotograma de sus clips que se repiten o golpean, y del `impact` de cada uno (`packed/outlines.json`): mírala con `pnpm ver enemigos --sin-partes`. Lo que se pinta una sola vez al abrir la página (iconos, matas y piedras del caparazón) tiene que ir en `start`, y se pide con `framesOf`, que no admite otra parte. Lo demás se pide en cada cuadro con `assets.clip` y puede no traer ninguna capa: `scripts/late-drawings.test.ts` juega sin cada parte y con ella a medias.
 
 ## Dibujar, iluminar o hacer sonar
 

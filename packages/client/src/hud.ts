@@ -92,6 +92,9 @@ export function* growLimbs() {
 }
 type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> ? All : never;
 
+/** Seconds that it takes to read what is said only once. It stays for twice as long. */
+const READ = 4;
+
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
@@ -116,6 +119,8 @@ export class Hud {
   feeding: FeedingNews | null = null;
   /** To say, for a while, as soon as nothing else is being said. */
   untold = '';
+  /** The last of that which has been said. */
+  private telling = '';
   /** The same with the map of the journey. `ahead`: it still has to be shown. */
   map: JourneyMap | null = null;
   private ahead = false;
@@ -269,7 +274,10 @@ export class Hud {
     this.dawns = s.leg === Leg.Return && !bossOf(s);
     const alarm = alarmText(s);
     this.text('#alarm', alarm);
-    if (this.untold && this.advise(this.untold, 8)) this.untold = '';
+    if (this.untold && this.advise(this.untold, READ * 2)) {
+      this.telling = this.untold;
+      this.untold = '';
+    }
     this.map?.see(s, journey);
     if (!isQuiet(s)) this.ahead = false;
     if (alarm || s.phase !== Phase.Playing) this.map?.hide();
@@ -389,6 +397,7 @@ export class Hud {
   /** `word`: what grows over it, in the largest letters. Whoever listens to the page hears both. */
   banner(text: string, seconds = 2.4, word = '', map = false): void {
     const el = $('#banner');
+    this.cut();
     el.textContent = text;
     this.word = word;
     this.map?.hide();
@@ -415,6 +424,7 @@ export class Hud {
   }
   /** Another game starts: nothing of the one before is left to say, and nothing that is different has just happened. */
   begin(): void {
+    this.cut();
     this.ahead = false;
     this.map?.hide();
     this.endBanner(0);
@@ -440,6 +450,11 @@ export class Hud {
   unsay(text: string): void {
     const el = $('#banner');
     if (el.textContent === text) this.endBanner(0);
+  }
+  /** Something else takes its place. If there was no time to read what nobody would say again, it waits for its moment. */
+  private cut(): void {
+    if (this.telling && this.bannerEnds - performance.now() > READ * 1000) this.untold = this.telling;
+    this.telling = '';
   }
   private endBanner(ms: number): void {
     clearTimeout(this.bannerTimer);

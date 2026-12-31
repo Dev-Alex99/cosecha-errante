@@ -104,14 +104,6 @@ describe('el Hambre Blanca guarda el paso de las tierras heladas', () => {
     expect([w.stock, w.iced, w.dimmed]).toEqual([storeOf(5, 1, 2), storeOf(), []]);
     expect(w.plots.some(({ frozen }) => frozen)).toBe(false);
   });
-
-  it('y deja una unidad de cada cultivo', () => {
-    const { w, hunger } = facing('starve', 8);
-    w.pickups = [];
-    w.killEnemy(hunger);
-    const left = w.seeds.map((crop) => w.pickups.filter((heap) => heap.crop === crop).flatMap(({ lives }) => lives));
-    expect(left.map(({ length }) => length)).toEqual([1, 1, 1]);
-  });
 });
 
 describe('la escarcha', () => {

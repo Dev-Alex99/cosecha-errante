@@ -423,6 +423,7 @@ const LEFT_OUT: Record<string, string> = {
   enemies: 'none at the village',
   projectiles: 'nobody shoots there',
   pickups: 'what is on the ground is lost',
+  spoils: 'they have already fallen on the way down to the village',
   events: 'what happened in the last step',
   iced: 'the ice melts when the White Hunger falls',
   dimmed: 'the lanterns are lit again when she falls',

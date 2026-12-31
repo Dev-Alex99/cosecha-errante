@@ -39,7 +39,7 @@ import { stepAssaults } from './systems/assaults.ts';
 import { isContent, stepBeast } from './systems/beast.ts';
 import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
-import { dropPickup, stepPickups } from './systems/pickups.ts';
+import { dropPickup, stepPickups, stepSpoils, type Spoils } from './systems/pickups.ts';
 import { act, createPlayer, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
@@ -125,6 +125,8 @@ export class World {
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
   pickups: Pickup[] = [];
+  /** What the bosses that have just died will leave, see `SPOILS`. `units`: of each crop. */
+  spoils: Spoils[] = [];
   /** Solo cosméticos: el cliente los usa para sonido y partículas. */
   events: GameEvent[] = [];
 
@@ -295,6 +297,7 @@ export class World {
     if (this.leg === Leg.LastNight) stepAssaults(this, this.wave);
     else stepSpawns(this, this.wave);
     stepEnemies(this);
+    stepSpoils(this);
     stepPickups(this);
     stepBeast(this);
   }

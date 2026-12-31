@@ -247,7 +247,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       x: pos(FAR_PLACE),
       y: pos(FAR_PLACE),
       a: u8(),
-      target: type === Ev.Hit || type === Ev.Dull ? take(KIND) : 0,
+      target: type === Ev.Hit || type === Ev.Dull || type === Ev.Spoils ? take(KIND) : 0,
     });
   }
   return s;

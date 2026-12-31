@@ -35,6 +35,7 @@ const CROP_EVENTS: ReadonlySet<number> = new Set([
   Ev.Bounty,
   Ev.Feast,
   Ev.Give,
+  Ev.Spoils,
 ]);
 
 /**

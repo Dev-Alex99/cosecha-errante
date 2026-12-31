@@ -1,4 +1,4 @@
-import { Ev, MOUTH, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
+import { Ev, MOUTH, SPOILS, TICK_RATE, spoilAt, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
 import { weep } from './crops/onion.ts';
 import { boom } from './crops/pumpkin.ts';
@@ -30,18 +30,19 @@ const EXTRA = [
 ];
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
-/** What a boss leaves where it falls: a light and a melody once its fall has been heard, and each heap leaps from the floor. */
-export const SPOILS = {
-  boss: { show: (fx, x, y) => fx.flash(x, y, SPOILS_FLASH), clip: null, sound: 'bounty', after: 14 },
-  heap: {
-    show(fx, x, y, crop) {
-      for (const vx of [-26, 0, 26]) fx.add(fruit(crop), x, y - 4, { vx, vy: -120 - Math.abs(vx), g: 420, life: 0.62 });
-    },
-    clip: 'bounty.bloom',
-    sound: 'silent',
-    after: 14,
+/** Each one leaps from the remains of a boss to where it will be on the floor, and is almost there when that is seen. */
+const LEAP = { seconds: ((SPOILS.lands - SPOILS.leaps) / TICK_RATE) * 1.25, from: 18, g: 520 };
+const SPOILED: readonly Act[] = Array.from({ length: SPOILS.slots }, (_, slot) => ({
+  show(fx, x, y, crop) {
+    const { seconds, from, g } = LEAP,
+      to = spoilAt(x, y, slot);
+    const vy = (to.y - y + from) / seconds - (g * seconds) / 2;
+    fx.add(fruit(crop), x, y - from, { vx: (to.x - x) / seconds, vy, g, life: seconds });
+    if (slot === 0) fx.flash(x, y, SPOILS_FLASH);
   },
-} as const satisfies Record<string, Act>;
+  clip: slot === 0 ? 'bounty.bloom' : null,
+  sound: slot === 0 ? 'bounty' : 'silent',
+}));
 
 /** All of them but the blows an enemy takes, its death and what the beast eats, which are in the card of each one. */
 const EVENT_CARDS: Readonly<
@@ -138,6 +139,8 @@ const EVENT_CARDS: Readonly<
     clip: null,
     sound: 'give',
   },
+  // The first one brings the light and the melody of all of them. Where each one goes, `cardOf` says.
+  [Ev.Spoils]: SPOILED[0],
   [Ev.Relic]: relicGiven,
   [Ev.Built]: BUILT,
 };
@@ -166,6 +169,7 @@ export function cardOf({ type, a, target }: GameEvent): Act {
   if (type === Ev.Dull) return dull;
   // Of whom: 0 is a pumpkin; 1, the Queen, 2, the White Hunger, and 3, an onion. That of the Rescoldo says how far it gets.
   if (type === Ev.Slam) return SLAMS[a] ?? slam;
+  if (type === Ev.Spoils) return SPOILED[target] ?? SPOILED[0];
   if (type === Ev.Feed) return CROP_CARDS[a as CropKind].given;
   return ENDED.get(type)?.[a] ?? EVENT_CARDS[type as keyof typeof EVENT_CARDS];
 }

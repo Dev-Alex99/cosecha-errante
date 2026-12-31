@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Crop, EMBER, EnemyKind, Ev, HUNGER, MOUTH, type GameEvent } from '@ce/shared';
+import { Crop, EMBER, EnemyKind, Ev, HUNGER, MOUTH, SPOILS, spoilAt, type GameEvent } from '@ce/shared';
 import { clipFor, soundOf } from '../src/entities/card.ts';
 import { emberSlam } from '../src/entities/enemies/ember-colossus.ts';
 import { hungerSlam } from '../src/entities/enemies/white-hunger.ts';
@@ -115,6 +115,28 @@ describe('lo que hacen las mejoras de la granja', () => {
     expect(fruit[0].g).toBeGreaterThan(0);
     expect(fruit.every(({ vy }) => vy < 0)).toBe(true);
   });
+});
+
+it('lo que deja un jefe vuela de sus restos a donde va a quedar, y se anuncia una vez', () => {
+  const sounds: unknown[] = [];
+  let flashes = 0;
+  for (let target = 0; target < SPOILS.slots; target++) {
+    const card = cardOf({ type: Ev.Spoils, x: 10, y: 20, a: Crop.Chili, target });
+    sounds.push(card.sound);
+    const fx = {
+      flash: () => flashes++,
+      add(clip: string, x: number, y: number, p: { vx: number; vy: number; g: number; life: number }) {
+        const to = spoilAt(10, 20, target);
+        expect(clip).toBe(CROP_CARDS[Crop.Chili].pickup.lie.clip);
+        expect(p.vy).toBeLessThan(0);
+        expect(x + p.vx * p.life).toBeCloseTo(to.x);
+        expect(y + p.vy * p.life + (p.g * p.life ** 2) / 2).toBeCloseTo(to.y);
+      },
+    };
+    card.show?.(fx as never, 10, 20, Crop.Chili);
+  }
+  expect(flashes).toBe(1);
+  expect(sounds.filter((sound) => sound !== 'silent')).toEqual(['bounty']);
 });
 
 it.each([

@@ -22,3 +22,22 @@ Issue #171. Quedaba 1 kB libre de los 200 y faltaban los jefes, el pueblo y las 
   - Fuera del inicio, lo que solo usa una parte: las piedras y la puerta del paso, y dónde van las señales de lo que despierta. También lo construido en el caparazón, 0,55, que llega con los biomas.
   - Un módulo que usan dos partes acaba en un tercer archivo, que se descarga aparte y no pertenece a ninguna. Lo compartido se queda en el inicio o se repite.
 - Lo que rodea a una planta que despierta tuvo un contenedor propio, y sus ondas pasaron por debajo del aro de quien juega: 4 puntos en un cuadro. Solo lo vio `pnpm ver --contra`.
+
+## Lo que solo hace falta jugando (#190)
+
+Con la Reina, el inicio volvía a llenar sus 160 kB, y faltaban las tres etapas, dos jefes y el pueblo.
+
+- 2026-12-31: qué pesaba, midiendo cuánto se ahorra al quitar cada grupo entero: Pixi 69; todo lo que solo usa una partida, 38 (la simulación, 6; cartas, avisos y pistas, 3,5; pausa y volumen, 0,4). Sacar solo fichas y textos no llegaba a 4.
+- Todo lo de la partida pasó a la parte `play` (31) y la simulación del modo solo a `solo` (6). El menú espera 127, y quien juega, 158. Topes: 140 y 170.
+- No se quitaron de Pixi las máscaras ni los filtros: 2,6 kB a cambio de reemplazar más archivos suyos, que cambian con cada versión.
+- **Cuándo se pide `play`.** Con `<link rel="preload">` en la página, el menú no salía antes en una red lenta: competía con sus dibujos, también con prioridad baja. Se pide cuando esos dibujos han llegado, o desde el principio si se vuelve a una partida. En ms, mediana de 5, pulsando 20 ms después de ver el menú:
+
+  | Red | | Menú | Sala abierta |
+  |---|---|---|---|
+  | 1,6 Mb/s, 150 ms | antes | 1785 | 2046 |
+  | | con precarga | 1807 | 2087 |
+  | | al llegar los dibujos | 1602 | 2124 |
+  | 10 Mb/s, 40 ms | antes | 471 | 602 |
+  | | al llegar los dibujos | 428 | 563 |
+
+- **El tirón.** Montar la partida ocupaba 60 ms seguidos con la CPU a un cuarto y 83 a un sexto, justo cuando el menú empezaba a moverse. Casi todo era dibujar las raíces y las hojas de la interfaz. `growLimbs` las da de una en una y no se pierde ningún cuadro. Con un `setTimeout` entre dos, `pnpm ver` no terminaba de cargar: para los temporizadores de la página.

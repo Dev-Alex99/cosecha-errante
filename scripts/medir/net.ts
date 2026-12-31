@@ -7,7 +7,7 @@ import type { View } from '../../packages/client/src/render/view.ts';
 import {
   BEAST,
   Btn,
-  CROP_COUNT,
+  USUAL_SEEDS,
   GameHost,
   TICK_RATE,
   Upgrade,
@@ -22,6 +22,7 @@ import {
   type Delivery,
   type Mover,
   type PlayerInput,
+  type Seeds,
 } from '../../packages/shared/src/index.ts';
 import { Wire, type Net } from '../ver/wire.ts';
 import type { QueueRule } from './rules.ts';
@@ -123,6 +124,10 @@ function travel(
   // A player who changes direction three times a second, never stops shooting, with every weapon, and dodges now and then.
   const controls = {
     crop: 0,
+    seeds: USUAL_SEEDS,
+    carry(seeds: Seeds) {
+      this.seeds = seeds;
+    },
     sample() {
       const angle = Math.floor(now / 350) * 2.4;
       const buttons = Btn.Fire | Btn.Use | (now % 1500 < 40 ? Btn.Dash : 0);
@@ -132,7 +137,7 @@ function travel(
         ax: 50,
         ay: 0,
         buttons,
-        crop: Math.floor(now / 900) % CROP_COUNT,
+        crop: this.seeds[Math.floor(now / 900) % this.seeds.length],
       };
     },
   };

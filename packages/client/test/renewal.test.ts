@@ -12,11 +12,14 @@ describe('what was asked for in a page of an older version', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each<Wish>(['solo', 'create', { room: 'ABCD' }])('is given to the next one, and only to it: %o', (wish) => {
-    leaveWish(wish);
-    expect(takeWish()).toEqual(wish);
-    expect(takeWish()).toBe(null);
-  });
+  it.each<Wish>(['solo', 'create', { room: 'ABCD' }, { room: 'ABCDEFGH' }])(
+    'is given to the next one, and only to it: %o',
+    (wish) => {
+      leaveWish(wish);
+      expect(takeWish()).toEqual(wish);
+      expect(takeWish()).toBe(null);
+    },
+  );
 });
 
 describe('a version is gone', () => {

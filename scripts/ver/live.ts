@@ -111,6 +111,17 @@ export class Live {
     http.on('request', (req, res) => meet((req.url ?? '/').split('?')[0], res, () => serve(req, res)));
   }
 
+  /** From then on the server has nothing of the version that is open, until the page is asked for again. */
+  publish(): { reloads: () => number } {
+    let reloads = 0;
+    this.meet((path, answer, give) => {
+      if (path === '/') reloads++;
+      if (reloads === 0 && path.startsWith('/assets/')) answer.writeHead(404).end();
+      else give();
+    });
+    return { reloads: () => reloads };
+  }
+
   /** From then on, the connections open at that time deliver nothing, and nobody is told. New ones work. */
   mute(): void {
     for (const wire of this.wires) wire.mute = true;

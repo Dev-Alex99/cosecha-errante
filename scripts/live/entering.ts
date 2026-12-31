@@ -238,24 +238,13 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     expect([...door.live.manager.rooms.keys()]).toEqual([code]);
   });
 
-  /** From then on the server has nothing of the version that is open, until the page is asked for again. */
-  function publish({ live }: Door): { reloads: () => number } {
-    let reloads = 0;
-    live.meet((path, answer, give) => {
-      if (path === '/') reloads++;
-      if (reloads === 0 && path.startsWith('/assets/')) answer.writeHead(404).end();
-      else give();
-    });
-    return { reloads: () => reloads };
-  }
-
   it.for(['#create', '#solo', '#join'])(
     'with a newer version since the menu was opened, %s reloads and goes on to what was asked for',
     async (button, { expect, door }) => {
       const page = await door.open('arrives');
       await opens(page);
       await page.waitForFunction(() => (window.__ce!.parts as Later<string>[]).every((one) => !one['running']));
-      const { reloads } = publish(door);
+      const { reloads } = door.live.publish();
       await page.type('#name', 'Ana');
       let code = '';
       if (button === '#join') {

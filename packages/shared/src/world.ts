@@ -86,7 +86,10 @@ export class World {
   since = 1;
   night = false;
   clock = 0;
-  /** Ticks that the last night has gone on after the length of any other, because its boss still stands. */
+  /**
+   * Ticks that the last night has gone on after the length of any other, because its boss still stands: it gets angrier
+   * with them. In the third stretch each one counts for more (`LAST_NIGHT.angrier`).
+   */
   overtime = 0;
   /**
    * At the village, the ticks that are left since most of the team is ready and since all of it is, or 0, and those that
@@ -406,7 +409,7 @@ export class World {
     }
     if (by !== NO_OWNER) e.lastHitBy = by;
     this.emit(Ev.Hit, e.x, e.y, Math.min(255, Math.round(damage)), e.kind);
-    if (def.family === 'boss') def.struck(e, damage);
+    if (def.family === 'boss') def.struck(e, damage, by);
     if (e.hp <= 0) this.killEnemy(e);
   }
 

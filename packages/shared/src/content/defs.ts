@@ -141,8 +141,8 @@ export interface BossDef<State extends string = string> extends EnemyBase<State>
   toughness?: readonly (readonly number[])[];
   /** What it takes from each blow. */
   armour: number;
-  /** A blow has just taken that much life from it. It may still live after one that takes all it had. */
-  struck(e: Enemy<State>, damage: number): void;
+  /** A blow of `by`, or of NO_OWNER, has just taken that much life from it. It may still live after one that takes all it had. */
+  struck(e: Enemy<State>, damage: number, by: number): void;
 }
 
 /** What waits by day with a part of the coming night inside. */

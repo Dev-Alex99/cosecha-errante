@@ -1,0 +1,122 @@
+import { BEAST, DAY_TICKS, NIGHT_TICKS, Stage, sec } from './config.ts';
+import { QUEEN } from './content/index.ts';
+import { Leg } from './entities.ts';
+import {
+  HORDE,
+  atThePass,
+  fillStore,
+  place,
+  plantAll,
+  plantFor,
+  queenOn,
+  startWithBeds,
+  surround,
+  type Scenario,
+} from './scenario-parts.ts';
+
+/** Those of where the journey ends. They are used by their name in `SCENARIOS`, as all the others. */
+export const PASS_SCENARIOS = {
+  /** By day, the last eight seconds of the way: the land changes, the beast arrives at the pass and stops. */
+  llegada: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      Object.assign(w, { enemies: [], food: 70, day: 4, clock: sec(15), distance: BEAST.journey - 8 });
+      fillStore(w);
+      plantAll(w, false);
+      place(w, 0, 200, 40);
+    },
+  },
+
+  /** At the pass, two seconds before the last night falls, and all of it after that. */
+  'ultima-noche': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      atThePass(w);
+      plantFor(w);
+      w.clock = DAY_TICKS - sec(2);
+    },
+  },
+
+  /** The same with a full team. */
+  'ultima-noche-4': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      startWithBeds(w);
+      atThePass(w);
+      plantFor(w);
+      w.clock = DAY_TICKS - sec(2);
+    },
+  },
+
+  /**
+   * The last night, with the Queen on her way to a bed where two plants are ripe, next to the player. After them there is
+   * only the heart. The assaults come as always.
+   */
+  reina: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      queenOn(w, -150, -110);
+      for (const plot of [0, 1]) Object.assign(w.plots[plot], { stage: Stage.Ripe, crop: plot, t: 0, patience: 1 });
+      place(w, 0, -62, -98);
+    },
+  },
+
+  /** A stone more and she hides, and comes back over another part of the edge. */
+  'reina-vuelve': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      const queen = queenOn(w, -60, -50);
+      Object.assign(queen, { hp: queen.maxHp * QUEEN.hides[0] + 1, state: 'walk' });
+      place(w, 0, 0, 40);
+    },
+  },
+
+  /** The night should have been over a minute ago, and she is at the heart. */
+  'reina-furiosa': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      queenOn(w, -30, -40);
+      Object.assign(w, { clock: NIGHT_TICKS, overtime: sec(60) });
+      place(w, 0, 90, 40);
+    },
+  },
+
+  /** She has almost no life left, and has hidden all the times she could: whoever hits her wins the game. */
+  'reina-cae': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      const queen = queenOn(w, 120, -40);
+      Object.assign(queen, { hp: 2, brood: QUEEN.hides.length });
+      plantAll(w, false);
+      surround(w, 10, 0.6, 0.95, HORDE);
+      place(w, 0, 20, 10);
+    },
+  },
+
+  /** A second before the sun comes up over the pass and the game is won, with enemies on all the shell. */
+  'ultimo-amanecer': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.start();
+      atThePass(w);
+      plantAll(w, false);
+      Object.assign(w, { leg: Leg.LastNight, night: true, clock: NIGHT_TICKS - sec(1) });
+      surround(w, 16, 0.55, 0.95, HORDE);
+      place(w, 0, 60, 30);
+    },
+  },
+} as const satisfies Record<string, Scenario>;

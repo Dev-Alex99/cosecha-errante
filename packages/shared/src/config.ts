@@ -115,21 +115,28 @@ export const LAST_NIGHT = {
   /** With 1, 2, 3 and 4 players, for each difficulty: times what comes over the edge any other night like it. */
   planned: [
     [0.5, 0.5, 0.5, 0.5],
-    [1, 1, 1, 1],
+    [1, 1, 0.42, 0.42],
   ],
   /** The same for the first assault that was not planned. The second one is twice as big, the third, three times... */
   more: [
     [0.4, 0.6, 0.6, 0.6],
-    [0.25, 0.25, 0.25, 0.25],
+    [0.25, 0.25, 0.105, 0.105],
   ],
   /**
    * The life of a boss, for each difficulty and with 1, 2, 3 and 4 players: times what its file says for each enemy whose
-   * place it takes. The enemies of the high one are so many that a shot hits several, and a boss is only one.
+   * place it takes. The enemies of the high one are so many that a shot hits several, and a boss is only one. Times
+   * those of the night (`byTeam`) it has to grow with each player, so that nobody makes it harder by leaving.
    */
   toughness: [
     [1, 1, 0.95, 0.85],
-    [1.7, 0.9, 1, 0.6],
+    [1.5, 1, 1.7, 1.4],
   ],
+  /**
+   * Of the life that a boss would have with one player for each set of beds, the part that whoever is gone still adds. The
+   * second one is for those who worked that day: hiding at nightfall must not be worth it.
+   */
+  leftBeds: 0.35,
+  justGone: 0.85,
   /** Arriving late has a price: for each night after this one, all that comes over the edge grows by `late` times. */
   expected: 4,
   late: 2.5,

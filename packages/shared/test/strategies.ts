@@ -99,6 +99,16 @@ export const STRATEGIES = {
   frena: { feed: [40, 66], gives: 'mild' },
   perdona: { spares: true },
   ignoraReina: { hunts: false },
+  // It lives on giving pumpkin to the beast, and what wakes up holds the Queen.
+  aguantaReina: {
+    hunts: false,
+    plants: [Crop.Pumpkin],
+    harvest: 'restless',
+    shoot: 'never',
+    feed: [99, 100],
+    rests: [99, 100],
+    upgrades: 'farm',
+  },
   dejaPlantas: { leaves: true },
   seEsconde: { away: 'nights' },
   parpadea: { away: 'blinks' },

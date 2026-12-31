@@ -293,12 +293,14 @@ describe('los asaltos de la última noche', () => {
     const w = hard(4);
     let most = 0,
       full = 0;
-    const told = lastNight(w, () => {
+    const each = (): void => {
       most = Math.max(most, w.enemies.length);
       if (most < MAX_ENEMIES) return;
       // Somebody dies, and another takes the place.
       if (full++ % 30 === 0) w.enemies = w.enemies.slice(1);
-    });
+    };
+    // Two nights late there are enough of them to fill it.
+    const told = lastNight(w, each, { day: LAST_NIGHT.expected + 2 });
     expect(most).toBe(MAX_ENEMIES);
     expect(told.at(-1)!.came.length).toBeGreaterThan(3);
   });

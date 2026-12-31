@@ -75,8 +75,9 @@ const shared = (w: World, damage: number): number =>
   damage * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers());
 
 export function biteHeart(w: World, damage: number): void {
-  w.hurtBeast(damage * (1 - w.shell().bark));
-  w.emit(Ev.HeartHurt, 0, 0, 0);
+  const taken = damage * (1 - w.shell().bark);
+  w.hurtBeast(taken);
+  w.emit(Ev.HeartHurt, 0, 0, Math.round(taken));
 }
 
 /** Whom somebody goes for: a player, or for an awakened plant also a boss. */

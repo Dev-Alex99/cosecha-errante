@@ -37,8 +37,10 @@ interface Hook {
       get(biome: number): unknown;
       later: Rests;
       breathe: () => Promise<void>;
-      want(biome: number): void;
+      want(biome: number, next?: readonly number[]): void;
       load(): Promise<void>;
+      /** As `later`. What each one that is here has in the graphics card. */
+      seen?: readonly { id: number; drawings: { uid: number }; painted: readonly { uid: number }[] }[];
       /** As `later`. */
       airs?(): Iterable<Ambience>;
     };

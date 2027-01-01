@@ -18,8 +18,8 @@ import { PLAY_MS, measureFrames } from './run.ts';
 
 const WORK = resolve(import.meta.dirname, '../../.verify/medir-biomas');
 const FRAME_MS = 1000 / 60;
-/** For a biome to arrive, and for the beast to walk into it. */
-const PATIENCE = { arrives: 20_000, crosses: 60_000 };
+/** For a biome to arrive, for the screen to hear that the beast walks there, and for it to walk into it. */
+const PATIENCE = { arrives: 20_000, begins: 1000, crosses: 60_000 };
 /** Longer than the one left behind stays: see `LINGERS`, in countries.ts. */
 const LEAVES_MS = 12_000;
 
@@ -81,17 +81,26 @@ async function open(tabs: OpenBrowser['tabs'], { size }: Options) {
   return { page, cdp };
 }
 
-/** The game says that the beast walks there, and its drawings arrive, are painted and go to the graphics card. */
+/**
+ * Its drawings arrive, are painted and go to the graphics card, and then the game says that the beast walks there. In a
+ * journey they are asked for at the stop before: a land that is not there by then comes in the dark, without a border.
+ */
 async function arrive(session: Session, server: ScenarioServer, to: BiomeId): Promise<void> {
-  server.sail(to);
+  await session.evaluate((id) => {
+    const countries = window.__ce!.view.countries!,
+      want = countries.want.bind(countries),
+      next = [id];
+    countries.want = (now) => want(now, next);
+  }, to);
   const limit = performance.now() + PATIENCE.arrives;
   // Who brings it and who paints it follow the real clock.
   for (;;) {
     await session.advance(FRAME_MS);
-    if (await session.evaluate((id) => window.__ce!.view.countries!.get(id) !== null, to)) return;
+    if (await session.evaluate((id) => window.__ce!.view.countries!.get(id) !== null, to)) break;
     if (performance.now() > limit) throw new Error('el bioma no llega');
     await sleep(FRAME_MS / 2);
   }
+  server.sail(to);
 }
 
 interface Picture {
@@ -112,16 +121,21 @@ const pictures = async (page: Page): Promise<Map<number, number>> =>
         .map((one): [number, number] => [one.uid, (one.pixelWidth * one.pixelHeight * 4) / 2 ** 20]);
     }),
   );
-/** MB of those that came, without those that went. That of the lights is there all the time, and grows with the view. */
-const added = (before: Map<number, number>, after: Map<number, number>): number => {
-  const only = (those: Map<number, number>, others: Map<number, number>): number =>
-    [...those].reduce((sum, [uid, size]) => sum + (others.has(uid) ? 0 : size), 0);
-  return only(after, before) - only(before, after);
+/** The pictures of that biome, by their number. */
+const picturesOf = async (page: Page, biome: BiomeId): Promise<ReadonlySet<number>> => {
+  const all = await page.evaluate((id) => {
+    const one = window.__ce!.view.countries!.seen!.find((other) => other.id === id);
+    return one ? [one.drawings, ...one.painted].map(({ uid }) => uid) : [];
+  }, biome);
+  if (all.length === 0) throw new Error('no se sabe qué imágenes son del bioma');
+  return new Set(all);
 };
 
 /**
  * Every frame from that moment until the last of the biome before is out of the screen: both are drawn at once. `kept`: MB
- * that there are of more once it is gone.
+ * of its pictures that are still there once it is gone, and of any other that has come and is not of the next one. The
+ * total says nothing: meanwhile the game lets go of the drawings of the bosses that are not of that biome, twenty times as
+ * much (`Behind`, in behind.ts).
  */
 const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<{ frames: Frame[]; kept: number }> =>
   visit(opened, from, async ({ session, server, page }) => {
@@ -131,18 +145,23 @@ const cross = (opened: OpenBrowser, from: BiomeId, to: BiomeId): Promise<{ frame
     await page.evaluate(() => window.__meter.start(true));
     await session.advance(FRAME_MS * 2);
     await page.evaluate(() => window.__meter.start(true));
-    const before = await pictures(page);
+    const before = await pictures(page),
+      behind = await picturesOf(page, from);
     await arrive(session, server, to);
     const crosses = (): Promise<boolean> => page.evaluate(() => window.__ce!.view.scenery.crosses);
-    await session.advance(FRAME_MS * 4);
-    if (!(await crosses())) throw new Error('la bestia no pasa al otro bioma');
+    for (let ms = 0; !(await crosses()); ms += FRAME_MS) {
+      if (ms > PATIENCE.begins) throw new Error('la bestia no pasa al otro bioma');
+      await session.advance(FRAME_MS);
+    }
     for (let ms = 0; await crosses(); ms += 500) {
       if (ms > PATIENCE.crosses) throw new Error('el paso no termina');
       await session.advance(500);
     }
     const frames = await page.evaluate(() => window.__meter.stop());
     await session.advance(LEAVES_MS);
-    return { frames, kept: added(before, await pictures(page)) };
+    const ahead = await picturesOf(page, to);
+    const left = [...(await pictures(page))].filter(([uid]) => behind.has(uid) || !(before.has(uid) || ahead.has(uid)));
+    return { frames, kept: left.reduce((sum, [, size]) => sum + size, 0) };
   });
 
 /**

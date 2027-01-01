@@ -93,7 +93,11 @@ export const BUDGETS = {
   /** With #102, their styles, which the menu used to wait for: with that, `playable` has room again. */
   'part:cards': { label: 'código y estilos de las cartas', unit: 'kB', max: 4, ci: 4 },
   'part:letters': { label: 'código de las letras y las flores', unit: 'kB', max: 3, ci: 3 },
-  'part:map': { label: 'código del mapa del viaje', unit: 'kB', max: 4, ci: 4 },
+  /**
+   * It was 4, and #269 left it at a few bytes from there: a build in which none of it had changed went over, only with the
+   * names of what it imports (#305).
+   */
+  'part:map': { label: 'código del mapa del viaje', unit: 'kB', max: 4.5, ci: 4.5 },
   /** From #154. It comes with the menu, and until then the room is a window. */
   'part:room': { label: 'código de la sala', unit: 'kB', max: 4, ci: 4 },
   /** From #154. What there is to read or to move in the menu and in the pause: until it arrives they are windows. */
@@ -103,7 +107,11 @@ export const BUDGETS = {
    * the room without having played. Nobody waits for it: it comes long after the first seconds.
    */
   'part:end': { label: 'código del final del viaje', unit: 'kB', max: 9, ci: 9 },
-  'part:lands': { label: 'código de los biomas', unit: 'kB', max: 12, ci: 12 },
+  /**
+   * It was 12. With #269 each biome says how its days end and begin, and that left no room: as with the map, the names of
+   * what it imports were enough for a build without changes here to go over (#305).
+   */
+  'part:lands': { label: 'código de los biomas', unit: 'kB', max: 13, ci: 13 },
   'part:waking': { label: 'código de lo que despierta', unit: 'kB', max: 3, ci: 3 },
   'part:guide': { label: 'código de la guía', unit: 'kB', max: 11, ci: 11 },
   /** It was 2: from #204 it brings also what is said there, and warns of the assaults. */

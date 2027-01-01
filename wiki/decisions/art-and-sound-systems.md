@@ -109,3 +109,17 @@ De 59,8 a 41,4 MB, y eso contando por primera vez lo que está sonando (9,8). En
 - 2026-12-30: guardar un archivo entero de una vez paraba el juego 20 ms, y 121 con el procesador seis veces más lento. Se hace toma a toma y se deja seguir al juego cada 4 a 12 ms, según lo que tarde el navegador en volver: cada 4 siempre, donde los cuadros son lentos no se acaba nunca. `Math.round` tardaba seis veces más que sumar 0,5 y cortar.
 - 2026-12-30: con ese procesador lento, el cuadro más largo al llegar los sonidos de la noche, que es en plena partida, es de 28 a 41 ms (antes, de 22 a 31) y tardan 50 ms más en estar. En el menú, de 54 a 66 ms (antes, de 26 a 100).
 - 2026-12-30: **lo que viene, unos 16 MB de los 18,6 libres:** ambientes y llamada, 2,9; un jefe con tres fases (35 s de sonidos), 3,4, y hasta 3 más por lo que suena a la vez; un bucle de más en un cambio de música, 4,4; pueblo, interfaz y entrada, 2,5. Cuenta con **un solo jefe en memoria**: con los tres a la vez faltarían 4. Hoy nada se suelta al acabar su momento; hay que hacerlo con el primer jefe grabado o generado (#161).
+
+### Las copias que esperan a que el navegador las recoja (issue #179)
+
+Cada sonido que suena se pasa a 32 bits en una copia suya, y cada parte de un bucle se descodifica en otra. Cuándo desaparecen lo decide el navegador. Medido en una partida en solitario, con el reloj real y el sonido mudo, que se mezcla igual: 60 s desde 20 s antes del anochecer, disparando sin parar y con 4 a 7 enemigos.
+
+| MB de copias sin recoger | Firefox 162 | Chrome 159 |
+|---|---|---|
+| Al entrar, los primeros 9 s | 49 y 52 (dos veces) | 45 |
+| Al anochecer | 33 y 34 | 23 |
+| De noche | 17 a 32 | 10 a 22 |
+
+- 2026-12-31: **no crecen.** En un minuto se hicieron unos 150 MB de copias y, pasada la entrada, en Firefox nunca esperaban más de 34. Con los 16,8 MB de sonidos guardados son unos 51 MB al anochecer, dentro de los 60 del límite, que cuenta lo que suena y no lo que espera.
+- 2026-12-31: lo más alto no es la pelea sino la entrada, al descodificar y generar todo a la vez: con lo guardado, unos 65 MB durante unos 9 s en Firefox. El límite de 60 no lo cuenta. El proceso de la página llegó entonces a 248 MB, y de noche se quedó entre 185 y 204.
+- 2026-12-31: se contó con un `FinalizationRegistry` sobre cada `AudioBuffer`, que avisa cuando el navegador recoge uno. No se probó una partida larga, ni con cuatro jugadores, ni la versión AAC.

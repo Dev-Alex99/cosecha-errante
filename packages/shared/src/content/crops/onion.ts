@@ -52,7 +52,7 @@ export function weepsOf({ crying, wept }: Eyes): Weeps {
 export const thrownOnion: ShotDef = { predicted: true, lands: true };
 export const tears: ShotDef = { predicted: false, stays: true };
 /** The usual ones, which also water. */
-export const waterTears: ShotDef = { predicted: false, stays: true };
+export const wateringTears: ShotDef = { predicted: false, stays: true };
 
 /** It always takes the same to land. */
 function volley(

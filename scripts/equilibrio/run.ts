@@ -40,6 +40,8 @@ export interface Settings {
   seed?: number;
   /** The first of those games: with this and `games`, they can be played in several goes. */
   from?: number;
+  /** Whether other numbers play all of their games again, also those of the teams that they do not touch. */
+  exact?: boolean;
   /** False leaves the bots standing still, for the test that proves the bands can fail. */
   act?: boolean;
 }
@@ -49,6 +51,8 @@ export interface Team {
   strategy: StrategyName;
   players: number;
   games: RunResult[];
+  /** Some of those games have not been played with these numbers: see `playTouched`. */
+  copied?: true;
 }
 
 type StrategiesModule = typeof import('../../packages/shared/test/strategies.ts');
@@ -135,6 +139,83 @@ export const deal = (teams: readonly Team[], results: ReadonlyMap<number, RunRes
     ...team,
     games: Array.from({ length: results.size / teams.length }, (_, game) => results.get(game * teams.length + i)!),
   }));
+
+/** The opposite of `deal`. */
+export const gather = (teams: readonly Team[]): Map<number, RunResult> =>
+  new Map(teams.flatMap(({ games }, i) => games.map((game, n) => [n * teams.length + i, game] as const)));
+
+/** Games of each team that say whether other numbers touch it. If none of them changes, 7% of the rest may still do. */
+export const SAMPLE = 40;
+
+/** Which ones. Neither the first ones nor one in so many, because what the seed draws could go at that same pace. */
+export function sampleOf(games: number): ReadonlySet<number> {
+  const order = (game: number): string => createHash('sha256').update(String(game)).digest('hex');
+  return new Set(
+    Array.from({ length: games }, (_, game) => ({ game, place: order(game) }))
+      .toSorted((a, b) => (a.place < b.place ? -1 : 1))
+      .slice(0, SAMPLE)
+      .map(({ game }) => game),
+  );
+}
+
+/** The strategies that do not play as in `base`, and all those that have something played. */
+function look(
+  teams: readonly Team[],
+  base: ReadonlyMap<number, RunResult>,
+  played: ReadonlyMap<number, RunResult>,
+): { seen: Set<StrategyName>; touched: Set<StrategyName> } {
+  const seen = new Set<StrategyName>(),
+    touched = new Set<StrategyName>();
+  for (const [index, { hash }] of played) {
+    const { strategy } = teams[index % teams.length];
+    seen.add(strategy);
+    if (hash !== base.get(index)?.hash) touched.add(strategy);
+  }
+  return { seen, touched };
+}
+
+/**
+ * The games of `base` again, with other numbers. Many strategies never use what has changed, and all of their games are the
+ * same ones: the sample goes first, and of those in which it changes nothing, with any number of players, no more is played.
+ */
+export async function playTouched(
+  settings: Settings,
+  base: ReadonlyMap<number, RunResult>,
+  mine: (game: number, team: number) => boolean = () => true,
+): Promise<Map<number, RunResult>> {
+  if (settings.exact || settings.games <= SAMPLE) return playGames(settings, mine);
+  const teams = await teamsOf(settings),
+    sample = sampleOf(settings.games);
+  const first = await playGames(settings, (game, team) => sample.has(game) && mine(game, team));
+  const { seen, touched } = look(teams, base, first);
+  const rest = await playGames(settings, (game, team) => {
+    const { strategy } = teams[team];
+    // A small part may have none of its sample: then it cannot tell.
+    return !sample.has(game) && mine(game, team) && (touched.has(strategy) || !seen.has(strategy));
+  });
+  return new Map([...first, ...rest]);
+}
+
+/**
+ * All the games of each team, with what `playTouched` has left. What was not played comes from `base`, and the team says so.
+ * When another machine has seen a change in that strategy, it is played now.
+ */
+export async function fillIn(
+  settings: Settings,
+  base: ReadonlyMap<number, RunResult>,
+  played: ReadonlyMap<number, RunResult>,
+): Promise<Team[]> {
+  const teams = await teamsOf(settings);
+  const { touched } = look(teams, base, played);
+  const late = await playGames(
+    settings,
+    (game, team) => touched.has(teams[team].strategy) && !played.has(game * teams.length + team),
+  );
+  const own = new Map([...played, ...late]);
+  return deal(teams, new Map([...base, ...own])).map((team, i) =>
+    team.games.every((_, game) => own.has(game * teams.length + i)) ? team : { ...team, copied: true },
+  );
+}
 
 export const playAll = async (settings: Settings): Promise<Team[]> =>
   deal(await teamsOf(settings), await playGames(settings));

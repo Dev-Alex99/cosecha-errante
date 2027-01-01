@@ -62,20 +62,29 @@ describe('the games that several machines play', { timeout: 60_000 }, () => {
   const fewer = few.replace('1,2', '1');
 
   it.each([
-    ['tables', 3, `equilibrio ${few} --dificultad alta --bioma volcan --granero 3 --mirador 1`],
+    ['tables', 3, `equilibrio ${few} --dificultad alta --bioma volcan --granero 3 --mirador 1`, /superan/],
     [
       'bands',
       3,
       'equilibrio --partidas 5 --procesos 1 --jugadores 1 --estrategias medio --etapas 1 --hash 0123456789ab',
+      /FALLO el hash/,
     ],
-    ['before', 2, `equilibrio ${fewer} --contra HEAD`],
+    ['before', 2, `equilibrio ${fewer} --contra HEAD`, /\d/],
     // The line of each set of numbers, also of the one that changes nothing.
     [
       'numbers',
       2,
       `equilibrio ${fewer} --variante "BEAST.hp=60|240; PLAYER.reviveRange=25" --cifras victorias,segundos`,
+      /BEAST\.hp=240; .*\(ninguna partida cambia\)/,
     ],
-  ])('are told as if one had played them all: %s', async (name, of, orden) => {
+    // Nobody revives anybody alone: each part plays its sample and leaves the rest. With the other one, all of them.
+    [
+      'copies',
+      2,
+      'equilibrio --partidas 42 --procesos 1 --jugadores 1 --etapas 1 --estrategias sinGranja --variante "PLAYER.reviveRange=25" --variante "BEAST.hp=60"',
+      /^\d+= .*reviveRange=25 \(no cambia ninguna de las partidas que se juegan\)\n(.*\n)*\d+\*? .*BEAST\.hp=60\n/m,
+    ],
+  ])('are told as if one had played them all: %s', async (name, of, orden, says) => {
     const here = join(LAB, name, 'here');
     mkdirSync(here, { recursive: true });
     const [command, ...args] = orders(orden);
@@ -83,7 +92,7 @@ describe('the games that several machines play', { timeout: 60_000 }, () => {
     expect(parts.map(({ status, stderr }) => [status, stderr])).toEqual(parts.map(() => [0, '']));
     // A part of the games says nothing of who wins.
     for (const { stdout } of parts) expect(stdout).not.toMatch(/±|victorias|hash/);
-    expect(alone.stdout).toMatch(/\d/);
+    expect(alone.stdout).toMatch(says);
     expect(await joined(folder, orden)).toEqual(alone);
     expect(figures(join(folder, '..'))).toEqual(figures(here));
   });

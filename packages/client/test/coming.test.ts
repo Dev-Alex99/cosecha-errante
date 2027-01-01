@@ -174,6 +174,8 @@ it('en una travesía por todos los biomas, y con cada cultivo, se pide todo lo q
   at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Onion]);
   // Nobody plays without these two: main.ts waits for them.
   const waited = ['play', 'solo'];
+  // Nobody has it here: main.ts asks for it when there is one.
+  waited.push('gamepad');
   // And this one is of the scene that opens the game, which is told out of it.
   waited.push('entrance');
   expect(new Set([...journey(...Object.values(Biome)), ...waited])).toEqual(new Set(all));

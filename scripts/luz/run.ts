@@ -24,6 +24,7 @@ import type { Options } from '../ver/options.ts';
 import { buildClient } from '../ver/run.ts';
 import { ScenarioServer } from '../ver/server.ts';
 import { Session } from '../ver/session.ts';
+import { AIMS_FROM, aimedAt } from './aimed.ts';
 import { SIGHT_NAMES, type Sight } from './color.ts';
 import {
   edgeContrast,
@@ -87,6 +88,8 @@ export interface Results {
   lane: { forest: Record<Sight, number>; volcano: Record<Sight, number> };
   /** Of the outline of each player against the floor by day: the one that is hardest to see. */
   players: Record<Sight, number>;
+  /** Of where a gamepad aims, by day: where it is hardest to see. */
+  sight: { forest: Record<Sight, number>; volcano: Record<Sight, number>; ice: Record<Sight, number> };
   /** Percentage of the floor that flickers when the camera moves alone and when the player walks. */
   shimmer: { camera: number; walking: number };
   /** Percentage of the floor around the team that looks as by day: for one player, for the four, and for them the last night. */
@@ -102,6 +105,7 @@ export const PARTS: readonly Part[] = [
   'ice',
   'lane',
   'players',
+  'sight',
   'shimmer',
   'lit',
 ];
@@ -231,7 +235,7 @@ const POSTS = [
 /** By day, each one at a post, or where they do not cover any. */
 const postedAt = (posts: typeof POSTS): Scenario => ({
   seed: 7,
-  players: POSTS.length,
+  players: posts.length,
   setUp(w) {
     w.start();
     w.enemies = [];
@@ -243,7 +247,7 @@ const ASIDE = POSTS.map(({ x }) => ({ x, y: 0 }));
 const enemiesOf = (w: World): Body[] =>
   w.enemies.map(({ kind, x, y }) => ({ x, y, radius: ENEMIES[kind].radius, lift: ENEMIES[kind].flies ? 13 : 0 }));
 
-interface Visit {
+export interface Visit {
   session: Session;
   server: ScenarioServer;
   /** Of the whole screen, or only of the part of the floor that will be looked at. */
@@ -409,6 +413,12 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
     return Object.fromEntries(
       SIGHT_NAMES.map((sight) => [sight, Math.min(...each.map((seen) => seen[sight]))]),
     ) as Results['players'];
+  },
+
+  async sight(studio) {
+    const of = (biome: BiomeId) => studio.visit(postedAt([AIMS_FROM]), aimedAt, biome);
+    const [forest, volcano, ice] = await Promise.all([Biome.Forest, Biome.Volcano, Biome.Ice].map(of));
+    return { forest, volcano, ice };
   },
 
   async shimmer(studio) {

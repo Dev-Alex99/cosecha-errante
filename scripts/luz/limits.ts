@@ -28,6 +28,8 @@ export const LIMITS = {
   ice: { warns: all(45), night: all(20), day: all(30) },
   /** The least the outline of a player may differ from the floor by day. Over a bright one it is all there is to see. */
   players: { any: all(10), bright: all(25) },
+  /** The same as a warning of the night, also by day: it has to be found at a glance. */
+  sight: all(45),
   shimmer: { camera: 0.01, walking: 0.1 },
   /** With four lights added up it was 53. */
   together: 30,
@@ -59,7 +61,7 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
 });
 
 export function judge(
-  { legibility, dawn, warning, turning, lava, ice, lane, players, shimmer, lit }: Partial<Results>,
+  { legibility, dawn, warning, turning, lava, ice, lane, players, sight, shimmer, lit }: Partial<Results>,
   bright = false,
 ): Verdict[] {
   const out: Verdict[] = [];
@@ -113,6 +115,11 @@ export function judge(
   }
   if (players)
     out.push(contrast('jugadores contra el suelo, de día', players, LIMITS.players[bright ? 'bright' : 'any']));
+  if (sight) {
+    out.push(contrast('mira del mando de día, en el bosque', sight.forest, LIMITS.sight));
+    out.push(contrast('mira del mando de día, en el volcán', sight.volcano, LIMITS.sight));
+    out.push(contrast('mira del mando de día, en el hielo', sight.ice, LIMITS.sight));
+  }
   if (shimmer) {
     out.push(percent('hormigueo, se mueve la cámara', shimmer.camera, LIMITS.shimmer.camera));
     out.push(percent('hormigueo, anda el jugador', shimmer.walking, LIMITS.shimmer.walking));

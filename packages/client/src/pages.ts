@@ -1,6 +1,6 @@
 import type { Grown } from './grown.ts';
 import { trunkFromTheEdge, trunkOverWords } from './growth/edge.ts';
-import { keyName, type Action } from './input.ts';
+import { keyOf, type Action } from './input.ts';
 import { topIn } from './menu.ts';
 import { $, mark } from './page.ts';
 
@@ -110,7 +110,7 @@ class Leaf {
 /** Returns what makes one of them grow, once it is open. `make` comes with the room, which does the same. */
 export function growPages(make: typeof Grown): (dialog: HTMLDialogElement) => void {
   for (const keys of document.querySelectorAll<HTMLElement>('#keys dt')) {
-    const names = keys.dataset.keys!.split(' ').map((action) => keyName(action as Action));
+    const names = keys.dataset.keys!.split(' ').map((action) => keyOf(action as Action));
     // There is one for each crop.
     const each = names.length > 1 ? names : names[0].split(/ (?=\d)/);
     keys.replaceChildren(...each.map((name) => Object.assign(document.createElement('kbd'), { textContent: name })));

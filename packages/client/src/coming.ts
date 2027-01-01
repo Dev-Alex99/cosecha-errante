@@ -46,10 +46,11 @@ export const CODE_NAMES = [
   'entrance',
   'twilight',
   'epilogue',
+  'gamepad',
 ] as const;
 export type CodeName = (typeof CODE_NAMES)[number];
-/** For the first two somebody waits, and the scene that opens the game is no part of any: see main.ts. */
-type LaterCode = Exclude<CodeName, 'play' | 'solo' | 'entrance'>;
+/** For the first two somebody waits, and the scene that opens the game is no part of any, nor is what only a gamepad needs: see main.ts. */
+type LaterCode = Exclude<CodeName, 'play' | 'solo' | 'entrance' | 'gamepad'>;
 
 /** The drawings of the scene that opens the game, in the order in which they are seen. Those of the end have the same ones. */
 export const OF_THE_SCENE = ['entrance', 'vistas'] as const satisfies readonly LaterPack[];

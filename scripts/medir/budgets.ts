@@ -153,6 +153,8 @@ export const BUDGETS = {
   'part:hill': { label: 'código de la bestia de lado', unit: 'kB', max: 7, ci: 7 },
   /** From #148: how a journey ends, before the tree that tells it. It comes after the first night, and nobody waits for it. */
   'part:epilogue': { label: 'código de las escenas del final', unit: 'kB', max: 5, ci: 5 },
+  /** From #105. Only whoever presses a button of a gamepad downloads it, in the menu or in the middle of a game. */
+  'part:gamepad': { label: 'código y estilos del mando', unit: 'kB', max: 9, ci: 9 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },
   /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */
   art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },

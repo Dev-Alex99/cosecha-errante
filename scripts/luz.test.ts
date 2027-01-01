@@ -2,8 +2,9 @@ import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Biome } from '../packages/shared/src/index.ts';
-import { distance, labOf, type Rgb } from './luz/color.ts';
-import { judge } from './luz/limits.ts';
+import { SIGHT_TONES } from '../packages/client/src/pad/sight.ts';
+import { SIGHT_NAMES, distance, labOf, type Rgb } from './luz/color.ts';
+import { LIMITS, judge } from './luz/limits.ts';
 import { edgeContrast, legibility, litShare, outline, shimmer, stands, type Box } from './luz/measure.ts';
 import type { Picture } from './luz/picture.ts';
 import { luz, type Lab, type Part } from './luz/run.ts';
@@ -26,6 +27,16 @@ const RED: Rgb = [170, 60, 40],
 const BOX: Box = { x: -50, y: -50, width: 100, height: 100 };
 
 describe('how colours are told apart', () => {
+  it('one of the two tones of the sight of a gamepad is far from any floor, whoever looks', () => {
+    const parse = (color: string): Rgb => [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as never;
+    const { edge, stroke } = SIGHT_TONES;
+    // It is over the night, which does not darken it. What is as far from both as it can be is halfway between them.
+    for (const sight of SIGHT_NAMES)
+      expect(distance(labOf(parse(edge), sight), labOf(parse(stroke), sight)) / 2).toBeGreaterThan(
+        LIMITS.warning.day[sight],
+      );
+  });
+
   it('as in the tables of CIELAB', () => {
     expect(labOf(WHITE)[0]).toBeCloseTo(98.27, 1);
     expect(labOf([255, 0, 0]).map(Math.round)).toEqual([53, 80, 67]);

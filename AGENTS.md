@@ -188,6 +188,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Raíces, hojas, flores y letras de la interfaz | `growth/`; qué pieza usar y cómo, en [docs/ARTE.md](docs/ARTE.md#la-interfaz) |
 | Lo que la bestia enseña: qué dice, cuándo y desde cuándo se sabe | `guide/lessons.ts`, con su nombre en `guide/names.ts`. Solo lo que nadie descubriría sin ayuda, en ocho palabras |
 | Teclas | `KEYS` en `input.ts`, de donde salen también las pistas |
+| El mando | `pad/`, que llega con la parte `gamepad`: qué hace cada botón en la partida, `hands.ts` y `play`, en `start.ts`; cómo se anda por los menús, `menus.ts`; cómo se llama y se dibuja cada uno, `buttons.ts`. Una acción nueva necesita su línea en `NAMES`. Quien escribe el nombre de una tecla en la página lo pide cada vez (`keyName`) y lo pone con `write` (`page.ts`), o con un mando dirá la tecla. Pruébalo en `scripts/live/gamepad.ts` |
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
 - **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts`, en `OTHERS`, de `guide/label.ts`, y en `PARTS`, de `scripts/live/screen.ts`.
@@ -203,6 +204,7 @@ El menú solo espera a lo que necesita para verse. Lo demás llega por partes, p
 - **`solo`,** la simulación, para quien juega sin servidor.
 - **`outlines`,** las siluetas, y luego **`cards`,** las cartas para elegir, con sus estilos, y **`choices`,** lo que dicen y lo construido.
 - **`guide`,** lo que la bestia enseña a quien empieza. Solo se pide si a ese navegador le falta algo por aprender (`learnt.ts`).
+- **`gamepad`,** el mando. Solo se pide cuando el navegador anuncia uno, que es al pulsar un botón.
 - **El resto** (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso, lo que solo tienen los jefes) llega después, y nadie lo espera.
 
 - **Va en una parte** lo que no sale en los primeros segundos y pesa más de 1 kB: un jefe, el pueblo, el final, una escena. También su ficha de `entities/`, si lo que la consulta sabe seguir sin ella.

@@ -23,6 +23,12 @@ export function openDialog(dialog: HTMLDialogElement): void {
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
 
+/** Who puts words on the page. With a gamepad there are drawings among them: see pad/buttons.ts. */
+let writer = (el: Element, text: string): void => void (el.textContent = text);
+const plain = writer;
+export const writeBy = (how: typeof writer | null): void => void (writer = how ?? plain);
+export const write = (el: Element, text: string): void => writer(el, text);
+
 export const OUTDATED = 'Hay una versión nueva del juego. Recarga la página.';
 
 /**

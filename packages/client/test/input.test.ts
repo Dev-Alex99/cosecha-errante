@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Btn, USUAL_SEEDS, type CropKind } from '@ce/shared';
-import { Controls, isPressed, keyName } from '../src/input.ts';
+import { Controls, cropName, isPressed, keyName, nameWith } from '../src/input.ts';
 
 /** The page without a browser. Everything happens on the surface of the game. */
 function desk() {
@@ -230,4 +230,21 @@ it('una tecla de un solo uso no cuenta si sigue pulsada ni si es del navegador: 
   expect(isPressed('ready', press)).toBe(true);
   for (const other of [{ code: 'KeyT' }, { repeat: true }, { ctrlKey: true }, { metaKey: true }])
     expect(isPressed('ready', { ...press, ...other })).toBe(false);
+});
+
+it('con un mando a la vez, todo cuenta, y los nombres son los suyos hasta que se suelta', () => {
+  const at = { x: 40, y: 30 };
+  d.key('keydown', 'KeyD');
+  d.key('keydown', 'KeyE');
+  d.controls.also = (intent, from) => {
+    intent.buttons |= Btn.Fire;
+    [intent.ax, intent.ay] = [from.x + 10, from.y];
+  };
+  expect(d.controls.sample(at)).toMatchObject({ mx: 127, ax: 50, ay: 30, buttons: Btn.Interact | Btn.Fire });
+  d.controls.turn(1);
+  expect(d.controls.sample(at).crop).toBe(USUAL_SEEDS[1]);
+  nameWith((action) => (action === 'interact' ? 'abajo' : action === 'choose' ? 'otro' : null));
+  expect([keyName('interact'), keyName('dash'), cropName(2)]).toEqual(['abajo', 'Espacio', 'otro']);
+  nameWith(null);
+  expect([keyName('interact'), cropName(2)]).toEqual(['E', '3']);
 });

@@ -10,6 +10,7 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  LANDINGS,
   MINDS,
   MOUTH,
   Nest,
@@ -19,8 +20,10 @@ import {
   Phase,
   RESTLESS_MULT,
   SHOTS,
+  STAYS,
   Shot,
   Stage,
+  USES,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -31,6 +34,7 @@ import {
   type CropKind,
   type ParasiteDef,
   type PlayerInput,
+  type ShotKind,
 } from '../src/index.ts';
 
 // Rules for any crop, enemy or shot. New content is tested here without writing anything.
@@ -223,6 +227,17 @@ describe('a un enemigo intocable', () => {
     const hits = [use(Crop.Corn), use(Crop.Chili), use(Crop.Pumpkin), (w: World) => act(w, Crop.Corn, Btn.Fire)];
     for (const blow of hits) expect(after('out', blow).hp).toBeLessThan(unhurt.hp);
   });
+});
+
+it('lo que dispara un cultivo, o lo que hace sin disparar, está en un solo sitio', () => {
+  const without = CROPS.flatMap((crop, id) => ('volley' in crop ? [] : String(id)));
+  expect(Object.keys(USES)).toEqual(without);
+});
+
+it('lo que hace un disparo al caer, o mientras sigue en el suelo, lo tienen los que lo dicen', () => {
+  const those = (says: 'lands' | 'stays'): string[] =>
+    Object.keys(SHOTS).filter((kind) => SHOTS[+kind as ShotKind][says]);
+  expect([Object.keys(LANDINGS), Object.keys(STAYS)]).toEqual([those('lands'), those('stays')]);
 });
 
 it('la honda sale del jugador y el cliente la enseña sin esperar', () => {

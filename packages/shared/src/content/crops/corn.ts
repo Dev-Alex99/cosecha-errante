@@ -33,8 +33,5 @@ export const corn: CropDef = {
   start: 6,
   looted: true,
   awakened: Awakened.Corn,
-  use(w, p, input) {
-    for (const shot of volley(p, input, w.statsOf(p.id))) w.launch({ owner: p.id, ...shot });
-  },
   volley,
 };

@@ -1,5 +1,6 @@
 import { DT, PLAYER, sec } from '../config.ts';
 import { CROPS, slingshot } from '../content/index.ts';
+import { USES } from '../content/minds/index.ts';
 import { canUseCrop, helps } from '../crew.ts';
 import { Deed, Ev, Leg, type Player } from '../entities.ts';
 import { Btn, Did, createMover, stepMover, type PlayerInput } from '../movement.ts';
@@ -62,7 +63,9 @@ export function act(w: World, p: Player, input: PlayerInput): void {
     w.stock[p.crop]--;
     w.chronicle().today(w).shot++;
     w.chronicle().did(p.id, 'shot');
-    CROPS[p.crop].use(w, p, input);
+    const crop = CROPS[p.crop];
+    if (crop.volley) for (const shot of crop.volley(p, input, w.statsOf(p.id))) w.launch({ owner: p.id, ...shot });
+    else USES[p.crop]!(w, p, input);
   }
   if (input.buttons & Btn.Interact && p.interactCd === 0) {
     const chore = interact(w, p);

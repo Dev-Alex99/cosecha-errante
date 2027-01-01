@@ -1,6 +1,7 @@
-import { Ev, NO_OWNER } from '../../entities.ts';
+import { Ev, NO_OWNER, type Projectile } from '../../entities.ts';
+import type { World } from '../../world.ts';
 import type { Mind } from '../defs.ts';
-import { SOB } from '../enemies/awakened-onion.ts';
+import { SOB, isInSob } from '../enemies/awakened-onion.ts';
 import { Shot, type Awakened } from '../ids.ts';
 import type { StateOf } from '../index.ts';
 import { enter, goLoose, moveTo, preyOf, recover, strikeAround } from './moves.ts';
@@ -25,3 +26,13 @@ export const awakenedOnionMind: Mind<StateOf<typeof Awakened.Onion>> = {
     else if (prey.d > SOB.from / 2) moveTo(w, e, prey.x, prey.y);
   },
 };
+
+/** What it has cried, while it stays there. */
+export function soak(w: World, s: Projectile): void {
+  if (s.life % SOB.every !== 0) return;
+  for (const p of w.players.values()) if (isInSob(s, p.mover)) w.hurtPlayer(p, s.damage);
+  for (const e of w.targets()) {
+    const { family } = w.defOf(e);
+    if ((family === 'parasite' || family === 'boss') && isInSob(s, e)) w.trample(e, SOB.soaks, 0, 0, 0);
+  }
+}

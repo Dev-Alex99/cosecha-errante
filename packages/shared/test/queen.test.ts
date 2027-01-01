@@ -28,6 +28,7 @@ import {
   nightBudget,
   sec,
   type Enemy,
+  USES,
 } from '../src/index.ts';
 
 import { eating, facing, live, queenOf, ripe, until, waiting } from './queen-scene.ts';
@@ -374,7 +375,7 @@ describe('lo que se ve de ella es lo que se golpea', () => {
       const player = w.players.get(0)!;
       Object.assign(player.mover, { x, y });
       player.aim = aim;
-      CROPS[Crop.Chili].use(w, player, { mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: Crop.Chili, seq: 0 });
+      USES[Crop.Chili]!(w, player, { mx: 0, my: 0, ax: 100, ay: 0, buttons: 0, crop: Crop.Chili, seq: 0 });
       return queen.burn > 0;
     };
     expect([-DEF.tall!, 60, -150].map((y) => burnt(-70, y, 0))).toEqual([true, false, false]);

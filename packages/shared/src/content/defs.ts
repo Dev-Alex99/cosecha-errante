@@ -1,5 +1,4 @@
-import type { Enemy, Player, Projectile } from '../entities.ts';
-import type { PlayerInput } from '../movement.ts';
+import type { Enemy, Projectile } from '../entities.ts';
 import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
@@ -34,11 +33,9 @@ export interface CropDef {
   looted: boolean;
   /** What the plant becomes if nobody harvests it. */
   awakened: AwakenedKind;
-  /** The weapon. The unit is already spent. */
-  use(w: World, p: Player, input: PlayerInput): void;
   /**
-   * What `use` fires, if it fires something: the client shows it without waiting for the server. Pure, and `use` must
-   * fire the same. The player points at (ax, ay), which is towards `aim`, and `stats` are theirs.
+   * What its weapon fires, if it fires something: the client shows it without waiting for the server. Pure. The player
+   * points at (ax, ay), which is towards `aim`, and `stats` are theirs. Without this, what it does is in `USES` (minds/).
    */
   volley?(player: Shooter, at: { ax: number; ay: number }, stats: PlayerStats): Volley;
 }
@@ -68,12 +65,15 @@ export type Volley = Omit<Projectile, 'id' | 'owner' | 'struck'>[];
 export interface ShotDef {
   /** The client of whoever fires it already shows it, so it does not draw the one from the server. */
   predicted: boolean;
-  /** For those that fly over everything until the end of their life. Without this, it hits the first one it touches. */
-  land?(w: World, s: Projectile): void;
+  /**
+   * For those that fly over everything until the end of their life. Without this, it hits the first one it touches. What
+   * it does then is in `LANDINGS` (minds/).
+   */
+  lands?: true;
   /** That of an awakened plant: besides the players it hurts a boss, whatever its armour. */
   hurtsBosses?: true;
-  /** For what stays in its place until its life ends, and touches nobody by itself: what it does in each tick. */
-  stays?(w: World, s: Projectile): void;
+  /** For what stays in its place until its life ends, and touches nobody by itself. What it does is in `STAYS` (minds/). */
+  stays?: true;
   /** For those that can go through somebody: the part of its blow, and of its push, that is left for the next one. */
   keeps?: number;
 }

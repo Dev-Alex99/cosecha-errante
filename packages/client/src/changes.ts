@@ -142,7 +142,7 @@ function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
 function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
   for (const { id, kind, x, y, life } of a.shots.values()) {
     const { spent, lands } = SHOT_CARDS[kind];
-    if (!SHOTS[kind].land && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.Dull, Ev.PlayerHurt))
+    if (!SHOTS[kind].lands && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.Dull, Ev.PlayerHurt))
       all.push({ act: spent, x, y, a: kind });
     const hit = lands && !b.shots.has(id) ? closeTo(b.events, x, y, Ev.Hit, Ev.Dull) : null;
     if (!lands || !hit) continue;

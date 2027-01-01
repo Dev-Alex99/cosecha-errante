@@ -1,5 +1,5 @@
 import { DT, sec } from '../../config.ts';
-import { NO_OWNER, type Projectile } from '../../entities.ts';
+import type { Projectile } from '../../entities.ts';
 import { hypot, isWithin } from '../../hypot.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
@@ -35,15 +35,13 @@ const stick: NonNullable<ShotDef['land']> = (w, { owner, x, y }) =>
   w.launch({ kind: Shot.Decoy, owner, x, y, vx: 0, vy: 0, life: DECOY.lasts, damage: 0, hits: 1 });
 export const thrownTurnip: ShotDef = { predicted: true, land: stick };
 
-const isSpat = ({ kind, owner }: Projectile): boolean => kind === Shot.Spit && owner === NO_OWNER;
-
 /** What those bites leave of it. */
 export const gnaw = (lure: Projectile, bites = 1): void =>
   void (lure.life = Math.max(0, lure.life - bites * DECOY.bite));
 
 /** What a wasp spits at it stays in it. */
 const catchSpit: NonNullable<ShotDef['stays']> = (w, s) => {
-  const caught = w.projectiles.filter((o) => isSpat(o) && isWithin(o.x - s.x, o.y - s.y, DECOY.radius + 3));
+  const caught = w.projectiles.filter((o) => o.kind === Shot.Spit && isWithin(o.x - s.x, o.y - s.y, DECOY.radius + 3));
   if (caught.length === 0) return;
   w.projectiles = w.projectiles.filter((o) => !caught.includes(o));
   gnaw(s, caught.length);

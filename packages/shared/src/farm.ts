@@ -165,7 +165,7 @@ const NOTHING = { patience: 1, compost: false };
 /** `biome`: times what a plant stays ripe there. One that is not ripe for long anywhere has a least. */
 function ripePace(biome: number, crop?: CropKind): number {
   const { ripe, ripeAtLeast = 0 } = CROPS[crop ?? 0];
-  return ripeAtLeast > 0 ? Math.min(1 / biome, ripe / ripeAtLeast) : 1 / biome;
+  return Math.min(1 / biome, ripe / ripeAtLeast);
 }
 
 /**

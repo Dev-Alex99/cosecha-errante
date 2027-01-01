@@ -31,7 +31,7 @@ export const awakenedTurnipMind: Mind<State> = {
     }
     const prey = preyOf(w, e);
     if (goLoose(w, e, prey) || !prey) return;
-    if (prey.d < BURROW.from && e.cooldown === 0) enter(e, 'dig');
+    if (e.cooldown === 0) enter(e, 'dig');
     else moveTo(w, e, prey.x, prey.y);
   },
 };

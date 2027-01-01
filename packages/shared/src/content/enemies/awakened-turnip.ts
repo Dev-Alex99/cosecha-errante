@@ -8,8 +8,7 @@ import { COMMON, LOOSE, type Loose } from './states.ts';
  * is left dizzy for a while, which is the moment to hit it.
  */
 export const BURROW = {
-  /** With its prey this close it digs, and under the ground it goes this fast, for these ticks at most. */
-  from: 120,
+  /** Under the ground it goes this fast, for these ticks at most. */
   speed: 85,
   lasts: sec(3),
   /** This close to its prey it comes up. */

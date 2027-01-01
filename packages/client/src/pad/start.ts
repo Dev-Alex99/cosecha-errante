@@ -19,7 +19,7 @@ export interface Desk {
   /** The game of now, once its code is here. */
   session: () => {
     controls: Controls;
-    game: { readonly drawn: FrameData | null } | null;
+    game: { readonly drawn: Pick<FrameData, 'x' | 'y' | 'aim'> | null } | null;
     /** How it gets to the game. Null: nobody has asked for one. */
     link: { readonly waits: boolean } | null;
   } | null;
@@ -86,8 +86,11 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
   body.style.setProperty('--bud', `url(${still(flowerOf(5, PINK, 5)).toDataURL()})`);
 
   const isPlaying = (): boolean => (session()?.controls.enabled ?? false) && !volume.open;
-  /** The end of a journey is still coming out: what is pressed is for that, as with the keys. See growth/end.ts. */
-  const isEnding = (): boolean => lobby.open && lobby.classList.contains('told') && !lobby.classList.contains('ready');
+  /**
+   * A scene is being told, or the tree of the end is still coming out: what is pressed is for that, as with the keys. See
+   * prologue.ts, epilogue/stage.ts and growth/end.ts.
+   */
+  const isTelling = (): boolean => prologue.isTold || (lobby.open && lobby.matches('.filmed, .told:not(.ready)'));
 
   const controls = document.createElement('dl');
   controls.className = 'keys onPad';
@@ -119,6 +122,7 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
       body.classList.toggle('pad', on);
       nameWith(on ? nameOnPad : null);
       writeBy(on ? write : null);
+      hands.forget();
       if (on) point(document.activeElement);
       else {
         menus.leave();
@@ -177,7 +181,7 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
   function press(button: number): void {
     use(true);
     // With a space they do nothing else than go on.
-    if (prologue.isTold || isEnding()) type('Space', ' ');
+    if (isTelling()) type('Space', ' ');
     else if (isPlaying()) play(button);
     else menus.press(button);
     tellOfSound();
@@ -196,7 +200,8 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
   function lost(): void {
     hands.release();
     const isAlone = session()?.link?.waits ?? false;
-    if (isPlaying() && isAlone) {
+    // Whoever plays with the keys does not notice that the one on the table has gone to sleep.
+    if (isOn && isPlaying() && isAlone) {
       // The first one closes the cards, if there are any.
       if (!cards.hidden) type('Escape');
       type('Escape');
@@ -230,6 +235,13 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
     if (way > MOVED) use(false);
   });
 
+  // Nobody is looked at with the tab hidden, and what was down is let go of, as with the keys.
+  addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    pads.look(false);
+    hands.release();
+  });
+
   const at = { x: 0, y: 0 };
   let before = performance.now(),
     /** Whether the game was listening in the last frame. */
@@ -255,15 +267,17 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
     played = plays;
     watchCards();
     const drawn = s?.game?.drawn;
-    if (plays && isOn && drawn && hands.aims) {
+    if (plays && isOn && drawn) {
+      hands.face(drawn.aim);
       sight ??= new Sight(view.scene);
       hands.reach(drawn, at);
       sight.put(at.x, at.y);
     } else sight?.hide();
-    if (!isOn) return;
-    if (plays || prologue.isTold || isEnding()) return foot.show(null, null);
-    menus.start();
     const { lx, ly } = pads.sticks;
+    menus.watch(lx, ly);
+    if (!isOn) return;
+    if (plays || isTelling()) return foot.show(null, null);
+    menus.start();
     menus.step(dt, lx, ly, isDown);
     const { page, chosen } = menus;
     foot.show(saysOf(page, chosen), page);
@@ -283,5 +297,5 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
   addEventListener('gamepadconnected', wake);
   wake();
   // It may have been pressed only to skip the scene, and let go while this was on its way.
-  if (prologue.isTold && woken.buttons.some(({ pressed }) => pressed)) type('Space', ' ');
+  if (isTelling() && woken.buttons.some(({ pressed }) => pressed)) type('Space', ' ');
 }

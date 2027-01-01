@@ -38,6 +38,8 @@ export class Menus {
   private wait = 0;
   private steps = 0;
   private isPushed = false;
+  /** The page in which the stick was looked at the last time. */
+  private over: HTMLElement | null = null;
 
   /** The last one that is open, or the menu. Null if there is neither. Nothing is made, because it is asked in each frame. */
   get page(): HTMLElement | null {
@@ -116,16 +118,28 @@ export class Menus {
     this.way = null;
   }
 
-  /** In each frame in which there is something to choose. `isDown`: of the cross. */
+  /**
+   * In each frame, also while nobody chooses. A stick that was already to one side when a page opens, as that of somebody
+   * who was running, chooses nothing there until it has gone back.
+   */
+  watch(x: number, y: number): void {
+    const { page } = this;
+    if (page !== this.over) {
+      this.over = page;
+      this.isPushed = true;
+      this.way = null;
+    }
+    if (!this.isPushed || Math.max(Math.abs(x), Math.abs(y)) >= BACK) return;
+    this.isPushed = false;
+    this.way = null;
+  }
+
+  /** In each frame in which there is something to choose, after `watch`. `isDown`: of the cross. */
   step(dt: number, x: number, y: number, isDown: (button: PadButton) => boolean): void {
-    const far = Math.max(Math.abs(x), Math.abs(y));
-    if (!this.isPushed && far > PUSHED) {
+    if (!this.isPushed && Math.max(Math.abs(x), Math.abs(y)) > PUSHED) {
       this.isPushed = true;
       const isAcross = Math.abs(x) > Math.abs(y);
       this.hold(WAYS[isAcross ? (x < 0 ? 2 : 3) : y < 0 ? 0 : 1][1]);
-    } else if (this.isPushed && far < BACK) {
-      this.isPushed = false;
-      this.way = null;
     }
     if (!this.way) return;
     if (!this.isPushed) {

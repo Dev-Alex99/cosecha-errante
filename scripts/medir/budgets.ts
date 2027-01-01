@@ -51,6 +51,9 @@ export const BUDGETS = {
    * (`Layers`) adds 2. Ours: the audit said 8.
    */
   garbage: { label: 'basura', unit: 'MB/s', max: 4, ci: 4 },
+  /** From #106: the same, with two fingers on the screen and the buttons under them. */
+  touchCpu: { label: 'con los dedos, CPU por cuadro, p95', unit: 'ms', max: 4, ci: 4 },
+  touchGarbage: { label: 'con los dedos, basura', unit: 'MB/s', max: 4, ci: 4 },
 
   /** From #120. The game gives between 0.1 and 0.4, and a leak of 2 adds as much: see `readHeap` and `keptThrough`. */
   leakedMemory: { label: 'fuga de memoria por reinicio', unit: 'kB', max: 2, ci: 2 },

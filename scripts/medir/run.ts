@@ -13,6 +13,7 @@ import { ScenarioServer } from '../ver/server.ts';
 import { Session } from '../ver/session.ts';
 import { judge, type Measures, type Verdict } from './budgets.ts';
 import { measureDownload } from './download.ts';
+import { fingersOn, type HandsDown } from './fingers.ts';
 import { readGarbage, type AllocationNode, type Garbage } from './garbage.ts';
 import { grownThrough, keptThrough, readHeap } from './heap.ts';
 import { measureCheat, measureDrift, measureNetwork, measureRecovery } from './net.ts';
@@ -22,6 +23,8 @@ import type { QueueRule } from './rules.ts';
 const ROOT = resolve(import.meta.dirname, '../..');
 /** The compiler and the memory reach their usual rhythm before anything is written down. */
 export const PLAY_MS = { before: 1500, measured: 6000 };
+/** With the fingers, what is theirs and nothing else: the compiler already knows the rest. */
+const TOUCH_MS = { before: 500, measured: 3000 };
 const LEAK_FRAME_MS = 50;
 /** The page keeps the last 24 snapshots, 1.6 s, and what jumps or burns takes less to disappear. */
 const CALM_MS = 2000;
@@ -69,9 +72,10 @@ export async function measureFrames(
   page: Page,
   cdp: CDPSession,
   session: Session,
-  { url, dist, gpu, play }: { url: string; dist: string; gpu: boolean; play: typeof PLAY_MS },
+  { url, dist, gpu, play, hands }: { url: string; dist: string; gpu: boolean; play: typeof PLAY_MS; hands?: HandsDown },
 ) {
-  await page.mouse.down();
+  const holds = hands ?? page.mouse;
+  await holds.down();
   await session.advance(play.before);
   await cdp.send('HeapProfiler.startSampling', {
     samplingInterval: 16_384,
@@ -82,7 +86,7 @@ export async function measureFrames(
   await session.advance(play.measured);
   const frames = await page.evaluate(() => window.__meter.stop());
   const { profile } = await cdp.send('HeapProfiler.stopSampling');
-  await page.mouse.up();
+  await holds.up();
 
   const garbage = readGarbage(profile.head as AllocationNode, url, dist, play.measured / 1000);
   const cpu = frames.map((f) => f.cpu),
@@ -267,12 +271,15 @@ export async function medir(ci: boolean, lab: Lab = {}, only: ScenarioName | nul
     session.music = false;
     await page.evaluateOnNewDocument(installMeter);
     await session.open(url, SCENARIOS[options.scenario], ci);
-    const { measures, garbage } = await measureFrames(page, cdp, session, {
-      url,
-      dist: bench,
-      gpu: !ci,
-      play: lab.play ?? PLAY_MS,
+    const where = { url, dist: bench, gpu: !ci };
+    const { measures, garbage } = await measureFrames(page, cdp, session, { ...where, play: lab.play ?? PLAY_MS });
+    const touched = await measureFrames(page, cdp, session, {
+      ...where,
+      play: lab.play ?? TOUCH_MS,
+      hands: fingersOn(page, session),
     });
+    measures.touchCpu = touched.measures.cpu;
+    measures.touchGarbage = touched.measures.garbage;
     // Most of the download is waiting to see that nothing else comes, and from here on nothing is timed. In a window of its
     // own: in the same one it would hide this page, which would get no frame until the other ended.
     const [leaks, download] = await Promise.all([

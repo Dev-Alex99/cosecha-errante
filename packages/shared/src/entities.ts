@@ -1,5 +1,5 @@
 import type { BiomeId, BoonId, CropKind, EnemyKind, GuestId, ShotKind, UpgradeId } from './content/ids.ts';
-import type { Mover } from './movement.ts';
+import type { Grip, Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
 /**
@@ -101,6 +101,8 @@ export interface Player {
   hp: number;
   invuln: number;
   interactCd: number;
+  /** What the interact key has done since it went down. */
+  grip: Grip;
   downed: boolean;
   downT: number;
   revive: number;

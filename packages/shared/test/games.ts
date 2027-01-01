@@ -134,6 +134,8 @@ function teamBot(seed: number): Bot {
 
 /** Seconds that whoever sings stands still, out of each so many. */
 const SINGS = { for: sec(7), every: sec(25) };
+/** And for how many whoever throws the food holds the key, which goes on after it can do something again. */
+const THROWS = { for: sec(0.4), every: sec(0.8) };
 function guestBot(seed: number): Bot {
   const plays = teamBot(seed);
   return (w, p, seq) => {
@@ -142,7 +144,10 @@ function guestBot(seed: number): Bot {
     if (p.guest === Guest.Singer && seq % SINGS.every < SINGS.for) return still(input);
     const { x, y } = p.mover,
       throws = choreAt(w, w.village, x, y, w.seeds[0], w.statsOf(p.id))?.afar;
-    return throws ? { ...input, crop: w.seeds[0], buttons: input.buttons | Btn.Interact } : input;
+    if (!throws) return input;
+    // Each one asks for a press of its own. Held, it throws nothing else.
+    const press = seq % THROWS.every < THROWS.for ? Btn.Interact : 0;
+    return { ...input, crop: w.seeds[0], buttons: (input.buttons & ~Btn.Interact) | press };
   };
 }
 

@@ -3,7 +3,7 @@ import { CROPS, Guest, slingshot } from '../content/index.ts';
 import { USES } from '../content/minds/index.ts';
 import { canUseCrop, helps } from '../crew.ts';
 import { Deed, Ev, Leg, type Player } from '../entities.ts';
-import { Btn, Did, createMover, stepMover, type PlayerInput } from '../movement.ts';
+import { Btn, Did, Grip, createMover, gripped, stepMover, type PlayerInput } from '../movement.ts';
 import { hush, stepSong } from '../song.ts';
 import { interact } from './plots.ts';
 import type { World } from '../world.ts';
@@ -19,6 +19,7 @@ export function createPlayer(id: number): Player {
     hp: PLAYER.hp,
     invuln: 0,
     interactCd: 0,
+    grip: Grip.Open,
     downed: false,
     downT: 0,
     revive: 0,
@@ -41,6 +42,7 @@ export function createPlayer(id: number): Player {
 /** What one input of a player who is there does. */
 export function act(w: World, p: Player, input: PlayerInput): void {
   p.crop = w.seeds.find((crop) => crop === input.crop) ?? w.seeds[0];
+  p.grip = gripped(p.grip, input.buttons);
   p.moving = input.mx !== 0 || input.my !== 0;
   if (p.downed) {
     p.moving = false;

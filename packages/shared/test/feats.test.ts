@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import {
   BUILDINGS,
   Boss,
+  Btn,
   Building,
   Crop,
   Feat,
@@ -17,8 +18,10 @@ import {
   mendVillage,
   readSaved,
   savedOf,
+  type CropKind,
   type DayTale,
   type Village,
+  type Works,
 } from '../src/index.ts';
 import { featsOf, remember } from '../src/feats.ts';
 
@@ -108,6 +111,35 @@ it('al sobrevivir a una etapa quedan en el pueblo, y siguen ahí otro día', () 
   const won = dawn(STRETCHES - 1, Leg.Return);
   expect(won.phase).toBe(Phase.Won);
   expect(won.village.feats).toEqual(expect.arrayContaining([Feat.Journey]));
+});
+
+it('la entrega que acaba lo último del pueblo se recuerda en el acto', () => {
+  const { levels } = BUILDINGS[Building.Inn],
+    works: Record<number, Works> = {};
+  for (const [id, def] of Object.entries(BUILDINGS)) {
+    // Of those that nobody can rebuild yet, as if it could be done.
+    if (def.levels.length === 0) {
+      const ruined = def.levels;
+      Object.assign(def, { levels });
+      onTestFinished(() => void Object.assign(def, { levels: ruined }));
+    }
+    works[Number(id)] = { level: def.levels.length, given: [], relic: false };
+  }
+  let village: Village = { ...RUINS, works: { ...works, [Building.Inn]: { level: 0, given: [], relic: true } } };
+  const units = Object.entries(levels[0].needs).flatMap(([crop, n]) => Array<number>(n).fill(Number(crop)));
+  const last = units.pop() as CropKind;
+  for (const crop of units) village = handOver(village, Building.Inn, crop as CropKind);
+
+  const w = new World(3);
+  w.addPlayer(0);
+  w.setVillage(village);
+  w.start();
+  Object.assign(w, { leg: Leg.Village, enemies: [] });
+  w.stock[last] = 1;
+  Object.assign(w.players.get(0)!.mover, BUILDINGS[Building.Inn].at);
+  expect(w.village.feats).toBeUndefined();
+  w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: last });
+  expect(w.village.feats).toEqual([Feat.Whole]);
 });
 
 it('caerse se apunta sin decir quién ha sido', () => {

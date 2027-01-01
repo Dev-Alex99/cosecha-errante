@@ -6,6 +6,7 @@ import {
   Building,
   Crop,
   Deed,
+  EnemyKind,
   Ev,
   Guest,
   MOUTH,
@@ -18,6 +19,7 @@ import {
   type GuestId,
   type RunState,
 } from '@ce/shared';
+import { DeedNews } from '../src/deeds.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { ROUND, SING } from '../src/entities/song.ts';
 import { TILL_BITE, TOSS } from '../src/entities/toss.ts';
@@ -93,6 +95,33 @@ describe('dar de comer desde lejos', () => {
     expect(heard.find(({ cue }) => cue === 'toss')!.x).toBeGreaterThan(AFAR.x + 20);
   });
 
+  it('si dos lanzan lo mismo a la vez, cada uno ve una vez el suyo y una vez el del otro', () => {
+    const { host, w, controls, deliver } = sit(Guest.Muleteer, AFAR);
+    w.players.get(1)!.mover.x += 30;
+    deliver(6);
+    controls.buttons = Btn.Interact;
+    host.input(1, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: 0 });
+    deliver(1);
+    controls.buttons = 0;
+    deliver(40);
+    expect(w.stock[Crop.Corn]).toBe(3);
+    const from = heard.filter(({ cue }) => cue === 'toss').map(({ x }) => Math.round(x! - AFAR.x));
+    expect(from).toEqual([0, 30]);
+  });
+
+  it('con la tecla abajo, ni se ve ni se gasta otra', () => {
+    const { w, controls, deliver, shown } = sit(Guest.Muleteer, AFAR);
+    const tosses = () => shown.filter((act) => act === TOSS).length;
+    controls.buttons = Btn.Interact;
+    deliver(40);
+    expect([tosses(), w.stock[Crop.Corn]]).toEqual([1, 4]);
+    controls.buttons = 0;
+    deliver(2);
+    controls.buttons = Btn.Interact;
+    deliver(40);
+    expect([tosses(), w.stock[Crop.Corn]]).toEqual([2, 3]);
+  });
+
   it('lo que el servidor no hizo no llega a la boca', () => {
     const { w, controls, deliver, shown } = sit(Guest.Muleteer, AFAR);
     w.stock.fill(0);
@@ -132,6 +161,26 @@ describe('dar de comer desde lejos', () => {
     expect(mouthAt(w, AFAR.x, AFAR.y, -1, Crop.Corn, stats)).toBeNull();
   });
 
+  it('con un nido al lado, la pista es la del nido', () => {
+    const { w, hints, deliver } = sit(Guest.Muleteer, AFAR);
+    w.spawnEnemy(EnemyKind.Nest, AFAR.x - 20, AFAR.y, true);
+    deliver(6);
+    expect(hints.at(-1)).not.toBe('');
+    expect(hints.at(-1)).not.toContain('Lanzar');
+    // At its mouth, food comes before anything else.
+    Object.assign(w.players.get(0)!.mover, { x: MOUTH.x, y: MOUTH.y });
+    deliver(12);
+    expect(hints.at(-1)).toContain('Dar maíz');
+  });
+
+  it('a su lado no se marca ninguna parcela, aunque la haya', () => {
+    const { drawn, deliver } = sit(Guest.Usual, MOUTH);
+    deliver(2);
+    expect(drawn.at(-1)!.hintPlot).toBe(-1);
+    const there = sit(Guest.Usual, PLOTS[0]);
+    expect(there.drawn.at(-1)!.hintPlot).toBe(0);
+  });
+
   it('con la bestia llena, la pista dice que no quiere más', () => {
     const { w, hints, deliver } = sit(Guest.Muleteer, MOUTH);
     w.food = BEAST.foodMax;
@@ -155,6 +204,28 @@ describe('cantar', () => {
     controls.mx = 1;
     deliver(12);
     expect(hushed).toEqual([verses()[0].maker]);
+  });
+
+  it('en otra partida nadie calla lo que se cantaba en la de antes', () => {
+    const news = new DeedNews();
+    const tell = (deed: Deed, start: number): number[] => {
+      const silent: number[] = [];
+      const p = { id: 1, aim: 0, deed, deedAge: 100 - start, deedCrop: 0 };
+      const s = { tick: 100, players: [p] };
+      const f = createFrame({ a: s, b: s, t: 1 } as unknown as FrameData, [], 0);
+      news.tell(
+        f,
+        () => {},
+        (maker) => void silent.push(maker),
+      );
+      return silent;
+    };
+    tell(Deed.None, 10);
+    tell(Deed.Sing, 20);
+    expect(tell(Deed.None, 30)).toHaveLength(1);
+    tell(Deed.Sing, 40);
+    news.forget();
+    expect(tell(Deed.None, 50)).toEqual([]);
   });
 
   const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
@@ -245,7 +316,7 @@ describe('elegir con quién se va', () => {
     const run = (): RunState =>
       ({ village: up, resumes: false, players: guests.map((guest, id) => ({ id, guest })) }) as unknown as RunState;
     const roster = ['Ana', 'Bea', 'Ciro'].map((name, id) => ({ id, name, online: true }));
-    const show = (me = 0): void => choice.show(run(), me, roster);
+    const show = (me = 0, isOpen = true): void => choice.show(run(), me, roster, isOpen);
     const all = (tag: string): Fake[] => box.children.flatMap((one) => one.children).filter((one) => one.tag === tag);
     return { box, show, all, asked, guests };
   }
@@ -276,6 +347,37 @@ describe('elegir con quién se va', () => {
     guests[0] = Guest.Muleteer;
     show();
     expect(radios.map(({ checked }) => checked)).toEqual([false, false, true]);
+  });
+
+  it('quien vuelve a entrar en la misma pestaña pide a quien llevaba, si aún se puede elegir', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, text: string) => void kept.set(key, text),
+    });
+    const first = room(Guest.Usual);
+    first.show();
+    expect(first.asked, 'nobody chosen yet').toEqual([]);
+    const pick = (of: typeof first, guest: GuestId): void => {
+      const radios = of.all('input') as unknown as (Fake & HTMLInputElement)[];
+      radios[guest].listeners.get('change')!();
+    };
+    pick(first, Guest.Muleteer);
+
+    const later = room(Guest.Usual);
+    later.show(0, false);
+    expect(later.asked, 'the journey has begun').toEqual([]);
+    later.show();
+    expect(later.asked).toEqual([Guest.Muleteer]);
+    // Whoever already goes as somebody is who the server says.
+    const other = room(Guest.Singer);
+    other.show();
+    expect(other.asked).toEqual([]);
+    // And going as always again is a choice too.
+    pick(other, Guest.Usual);
+    const last = room(Guest.Usual);
+    last.show();
+    expect(last.asked).toEqual([]);
   });
 
   it('no está donde no hay a quién llevar, ni para quien aún no tiene sitio', () => {

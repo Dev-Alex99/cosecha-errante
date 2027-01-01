@@ -265,7 +265,7 @@ export class Game {
     const me = playerOf(s, this.me);
     const input: PlayerInput = { seq: ++this.seq, ...this.controls.sample(this.mover) };
     this.moving = input.mx !== 0 || input.my !== 0;
-    this.own.tick();
+    this.own.tick(input.buttons);
 
     const m = this.mover;
     this.prev.x = m.x;

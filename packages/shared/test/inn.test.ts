@@ -158,6 +158,21 @@ describe('la cantora', () => {
     expect(w.players.get(0)!.deed).toBe(Deed.None);
   });
 
+  it('se la oye a 60 unidades, y no más allá', () => {
+    expect(SONG.radius).toBe(60);
+    const held = (far: number): boolean => {
+      const w = playing({ guest: Guest.Singer, x: PLOTS[1].x - far, y: PLOTS[1].y });
+      // The closest one, so that there is somebody to sing to wherever she is.
+      plant(w, 1, Stage.Growing);
+      for (const i of [0, 2, 3]) plant(w, i, Stage.Growing);
+      run(w, SONG.after + 1);
+      const { t } = w.plots[1];
+      run(w, 10);
+      return w.plots[1].t === t;
+    };
+    expect([59, 61].map(held)).toEqual([true, false]);
+  });
+
   it('quien no es ella no canta por estar quieto', () => {
     const w = playing({ guest: Guest.Muleteer, ...PLOTS[1] }, { guest: Guest.Usual, ...PLOTS[1] });
     plant(w, 1, Stage.Growing);
@@ -212,6 +227,68 @@ describe('el arriero', () => {
     feed(w);
     expect(w.plots[i].stage).not.toBe(Stage.Empty);
     expect(w.food).toBe(40);
+  });
+
+  it('llega a 110 unidades de la boca, y nadie más que él', () => {
+    expect(GUESTS[Guest.Muleteer].stats.mouthReach).toBe(110);
+    const fedFrom = (far: number): boolean => {
+      const w = playing({ guest: Guest.Muleteer, ...at(far) });
+      feed(w);
+      return w.food > 40;
+    };
+    expect([109, 111].map(fedFrom)).toEqual([true, false]);
+  });
+
+  it('lanzar pide una pulsación para cada vez; con la tecla abajo no sale otra, ni al acabar de regar', () => {
+    const w = playing({ guest: Guest.Muleteer, ...AFAR });
+    const hold = (ticks: number): void => {
+      for (let i = 0; i < ticks; i++) {
+        feed(w);
+        w.step();
+      }
+    };
+    hold(60);
+    expect(w.stock[Crop.Corn]).toBe(4);
+    w.applyInput(0, input());
+    w.step();
+    hold(60);
+    expect(w.stock[Crop.Corn]).toBe(3);
+
+    // From the two plots of the seventh bed, which are as close to the mouth as that.
+    for (const i of [22, 23]) {
+      const row = playing({ guest: Guest.Muleteer, ...PLOTS[i] });
+      while (row.plots.length <= i) row.plots.push({ ...row.plots[0] });
+      plant(row, i, Stage.Dry);
+      for (let n = 0; n < 60; n++) {
+        row.applyInput(0, input({ buttons: Btn.Interact }));
+        row.step();
+        // Watered, and on the way to the next one.
+        if (n === 3) Object.assign(row.players.get(0)!.mover, AFAR);
+      }
+      expect(row.plots[i].stage).toBe(Stage.Growing);
+      expect([row.stock[Crop.Corn], row.food <= 40], `${i}`).toEqual([5, true]);
+    }
+  });
+
+  it('lo que se pulsa mientras la tecla descansa sale en cuanto puede, una vez', () => {
+    const w = playing({ guest: Guest.Muleteer, ...AFAR });
+    const press = (buttons: number): void => {
+      w.applyInput(0, input({ buttons }));
+      w.step();
+    };
+    press(Btn.Interact);
+    press(0);
+    for (let i = 0; i < 30; i++) press(Btn.Interact);
+    expect(w.stock[Crop.Corn]).toBe(3);
+  });
+
+  it('en la boca, con la tecla abajo le sigue dando', () => {
+    const w = playing({ guest: Guest.Muleteer, x: MOUTH.x, y: MOUTH.y });
+    for (let i = 0; i < 30; i++) {
+      feed(w);
+      w.step();
+    }
+    expect(w.stock[Crop.Corn]).toBeLessThanOrEqual(1);
   });
 
   it('las mejoras multiplican lo suyo, no lo de todos', () => {

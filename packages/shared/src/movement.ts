@@ -6,6 +6,16 @@ import { hypot } from './hypot.ts';
 
 export const Btn = { Fire: 1, Use: 2, Dash: 4, Interact: 8 } as const;
 
+/**
+ * What the interact key has done since it went down: with `Fresh`, nothing yet. From afar each unit asks for a press of its
+ * own: whoever holds it to water a row would empty the store without seeing it.
+ */
+export const Grip = { Open: 0, Fresh: 1, Used: 2 } as const;
+export type Grip = (typeof Grip)[keyof typeof Grip];
+/** With each input, before anything else. */
+export const gripped = (before: Grip, buttons: number): Grip =>
+  (buttons & Btn.Interact) === 0 ? Grip.Open : before === Grip.Open ? Grip.Fresh : before;
+
 export interface PlayerInput {
   seq: number;
   /** Dirección -127..127 */

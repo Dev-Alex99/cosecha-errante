@@ -1,6 +1,8 @@
 import {
   BUILDINGS,
   Deed,
+  Ev,
+  Grip,
   MOUTH,
   PLAYER,
   PLOTS,
@@ -11,6 +13,7 @@ import {
   doChore,
   isIced,
   eventsOf,
+  gripped,
   handOver,
   reachOf,
   type Chore,
@@ -70,6 +73,8 @@ export class OwnDeeds {
   private waiting: Waiting[] = [];
   /** Ticks until the interact key does something again. The server counts the same. */
   private rest = 0;
+  /** What that key has done since it went down. The server counts the same. */
+  private grip: Grip = Grip.Open;
   /** When the server started the last thing it is known to have done, and whether that one was shown before. */
   private answered = -Infinity;
   private shown = false;
@@ -92,9 +97,10 @@ export class OwnDeeds {
     if (this.waiting.length === 0) this.village = village;
   }
 
-  /** Before each input. */
-  tick(): void {
+  /** Before what each input does. */
+  tick(buttons = 0): void {
     this.now.age++;
+    this.grip = gripped(this.grip, buttons);
     if (this.rest > 0) this.rest--;
   }
 
@@ -109,7 +115,9 @@ export class OwnDeeds {
 
   /** What the interact key does there, already done, as everybody will see it. Nothing if it does nothing. */
   interact(seq: number, x: number, y: number, crop: CropKind, s: Snapshot): readonly GameEvent[] {
-    const chore = this.rest > 0 ? null : choreAt(this.farm ?? s, this.village, x, y, crop, this.stats);
+    if (this.rest > 0) return [];
+    const chore = choreAt(this.farm ?? s, this.village, x, y, crop, this.grip === Grip.Fresh ? this.stats : null);
+    this.grip = Grip.Used;
     if (!chore) return [];
     this.rest = PLAYER.interactCooldown;
     this.begin(s, seq, chore.deed, chore.crop, chore);
@@ -138,7 +146,7 @@ export class OwnDeeds {
     if (!this.shown && this.waiting.length === 0) this.now.deed = Deed.None;
     if (this.shown) me.deed = Deed.None;
 
-    const undone = read.filter(({ events }, i) => i > done || !takeEvents(s, events));
+    const undone = read.filter(({ events }, i) => i > done || !takeEvents(s, events, me.id));
     for (const { plots } of read)
       for (const plot of plots) if (!this.waiting.some((w) => w.plots.includes(plot))) this.ahead.set(plot, s.tick);
     if (undone.some(({ seq }) => seq === this.last)) this.now.deed = Deed.None;
@@ -194,10 +202,15 @@ export class OwnDeeds {
   }
 }
 
-/** Takes what everybody sees of a chore out of the news. False if it is not there: it was not done. */
-function takeEvents({ events }: Snapshot, own: readonly GameEvent[]): boolean {
+/**
+ * Takes what everybody sees of a chore of `me` out of the news. False if it is not there: it was not done. What is thrown
+ * all goes to the same mouth, and says who did it: that of somebody else has still to be seen.
+ */
+function takeEvents({ events }: Snapshot, own: readonly GameEvent[], me: number): boolean {
   const found = own.map(({ type, x, y, a }) => {
-    const i = events.findIndex((e) => e.type === type && e.x === x && e.y === y && e.a === a);
+    const i = events.findIndex(
+      (e) => e.type === type && e.x === x && e.y === y && e.a === a && (type !== Ev.Toss || e.target === me),
+    );
     if (i >= 0) events.splice(i, 1);
     return i >= 0;
   });

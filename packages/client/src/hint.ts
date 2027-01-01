@@ -4,6 +4,7 @@ import {
   CROPS,
   Phase,
   RUINS,
+  canThrow,
   choreAt,
   doorAt,
   isAtMouth,
@@ -53,9 +54,7 @@ export function mouthAt(
   stats: PlayerStats,
 ): Reach['mouth'] {
   if (isAtMouth(x, y)) return 'near';
-  // Asked for in every frame, and almost nobody throws.
-  if (plot >= 0 || stats.mouthReach <= MOUTH.r) return null;
-  return choreAt(farm, RUINS, x, y, crop, stats)?.afar ? 'afar' : null;
+  return plot < 0 && canThrow(farm, x, y, crop, stats) ? 'afar' : null;
 }
 
 /** What the interact key does there, or what is happening to them. */
@@ -66,14 +65,17 @@ export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, 
       ? 'Caíste: que un compañero se acerque'
       : 'Caíste: te levantarás en unos segundos';
   if (door !== null) return doorText(village, door, crop, farm.stock);
-  const name = CROPS[crop].name.toLowerCase();
+  const name = CROPS[crop].name.toLowerCase(),
+    nest = mouth === 'near' || plot >= 0 ? '' : nestText(s, farm.stock, me, crop);
+  // It is right there, and the beast, far.
+  if (nest !== '') return nest;
   if (mouth) {
     if (farm.stock[crop] === 0) return `No queda ${name}`;
     return full
       ? 'La bestia está llena'
       : `${keyName('interact')} · ${mealText(crop, farm.food, s, stats, mouth === 'afar' ? 'Lanzar' : 'Dar')}`;
   }
-  if (plot < 0) return nestText(s, farm.stock, me, crop);
+  if (plot < 0) return '';
   return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);
 }
 

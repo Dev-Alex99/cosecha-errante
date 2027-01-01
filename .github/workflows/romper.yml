@@ -29,11 +29,11 @@ concurrency:
 
 jobs:
   part:
-    name: parte ${{ matrix.part }} de 4
+    name: parte ${{ matrix.part }} de 6
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
@@ -57,7 +57,7 @@ jobs:
           CAP: ${{ inputs.tope }}
         run: |
           read -ra lines <<< "$LINES"
-          pnpm romper --parte ${{ matrix.part }}/4 --tope "$CAP" -- "${lines[@]}"
+          pnpm romper --parte ${{ matrix.part }}/6 --tope "$CAP" -- "${lines[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: parte-${{ matrix.part }}
@@ -90,7 +90,7 @@ jobs:
           shopt -s nullglob
           parts=(partes/*/romper.json)
           {
-            echo "Han llegado los informes de ${#parts[@]} de las 4 partes."
+            echo "Han llegado los informes de ${#parts[@]} de las 6 partes."
             if [ ${#parts[@]} -gt 0 ]; then
               echo '```'
               pnpm --silent romper --juntar "${parts[@]}"

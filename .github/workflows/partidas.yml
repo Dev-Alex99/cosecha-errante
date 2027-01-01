@@ -64,8 +64,8 @@ jobs:
       max-parallel: 7
       matrix: ${{ fromJSON(needs.pin.outputs.parts) }}
     # Seven machines among all the orders, one for each line: GitHub gives this account 20 at once, and with the six of
-    # comparar.yml, or the four of romper.yml, which share another line, there are seven left for the pull requests. Without
-    # `queue`, only the last one would wait, and it would cancel whoever was waiting.
+    # comparar.yml or of romper.yml, which share another line, there are seven left for the pull requests. Without `queue`,
+    # only the last one would wait, and it would cancel whoever was waiting.
     concurrency:
       group: partidas-${{ matrix.slot }}
       queue: max

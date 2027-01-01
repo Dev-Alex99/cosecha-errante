@@ -67,9 +67,10 @@ export class El {
     return this.parent;
   }
   has(attribute: string): boolean {
-    return Boolean((this as unknown as Record<string, unknown>)[attribute]);
+    return Boolean(this.at(attribute));
   }
   at(attribute: string): unknown {
+    if (attribute.startsWith('data-')) return this.dataset[attribute.slice(5)];
     return (this as unknown as Record<string, unknown>)[attribute];
   }
 
@@ -77,6 +78,12 @@ export class El {
     for (const one of more) if (one instanceof El) one.parent = this;
     this.children.push(...more.filter((one) => one instanceof El));
   }
+  prepend(one: El): void {
+    one.parent = this;
+    this.children.unshift(one);
+  }
+  setAttribute(): void {}
+  addEventListener(): void {}
   after(one: El): void {
     this.parent!.append(one);
   }
@@ -176,7 +183,7 @@ export function pageWith(body: El) {
     createElement: (tag: string) => new El(tag),
     querySelector: (sel: string) => body.querySelector(sel),
     querySelectorAll: (sel: string) => body.querySelectorAll(sel),
-    elementFromPoint: () => null,
+    elementFromPoint: (_x: number, _y: number): El | null => null,
   };
   /** Only those with that tag are one of them. */
   const only = (...tags: string[]) => ({

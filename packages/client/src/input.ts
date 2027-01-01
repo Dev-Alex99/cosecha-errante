@@ -122,8 +122,9 @@ export class Controls {
 
     for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const)
       addEventListener(type, (e) => this.point(e, surface));
-    // The browser takes the finger for itself, or it goes off the screen: there will be no `pointerup`.
-    addEventListener('pointercancel', () => {
+    // The browser takes the pen for itself, or it goes off the screen: there will be no `pointerup`.
+    addEventListener('pointercancel', (e) => {
+      if (e.pointerType === 'touch') return;
       for (const [code] of POINTER) this.held.delete(code);
     });
     addEventListener('contextmenu', (e) => {

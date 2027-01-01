@@ -30,6 +30,8 @@ export class Thumbs {
   private readonly taps: boolean;
   /** Where the last touch went, as somewhere that goes along with them. It does not follow anybody. */
   private towards: Point = { x: 100, y: 0 };
+  /** Until then it is where they walk. */
+  private hasAimed = false;
   private next = 0;
 
   constructor(hands: Hands) {
@@ -46,8 +48,12 @@ export class Thumbs {
     if (throws || tick >= this.next) {
       this.next = tick + TAPS;
       const to = nearestInReach(enemies, throws ? CROPS[input.crop].reach.range : SLING, me);
-      if (to) this.towards = { x: to.x - me.x, y: to.y - me.y };
-      else if (throws) input.buttons &= ~Btn.Use;
+      if (to) {
+        this.hasAimed = true;
+        // On top of somebody there is no direction.
+        if (distance(to, me) > 0) this.towards = { x: to.x - me.x, y: to.y - me.y };
+      } else if (throws) input.buttons &= ~Btn.Use;
+      else if (!this.hasAimed && (input.mx !== 0 || input.my !== 0)) this.towards = { x: input.mx, y: input.my };
     }
     input.ax = Math.round(me.x + this.towards.x);
     input.ay = Math.round(me.y + this.towards.y);

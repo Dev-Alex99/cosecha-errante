@@ -6,10 +6,11 @@ const AT = { x: 100, y: 50 };
 
 /** A screen with fingers on it, and a game where things happen. */
 function screen() {
-  const world: { enemy: { x: number; y: number } | null; lands: boolean; asked: Weapon[] } = {
+  const world: { enemy: { x: number; y: number } | null; lands: boolean; asked: Weapon[]; refused: number } = {
     enemy: null,
     lands: false,
     asked: [],
+    refused: 0,
   };
   const field: Field = {
     nearest: (weapon) => {
@@ -17,6 +18,9 @@ function screen() {
       return world.enemy;
     },
     lands: () => world.lands,
+    refuse: () => {
+      world.refused++;
+    },
   };
   const fingers = new Fingers(field);
   /** What a tick hears. The mouse was pointing at (7, 7). */
@@ -147,6 +151,29 @@ describe('the crop in the hand', () => {
     expect(s.tick().buttons).toBe(0);
   });
 
+  it('with nobody within reach a touch throws nothing and says so, once', () => {
+    for (const lands of [false, true]) {
+      s = screen();
+      s.world.lands = lands;
+      s.fingers.down(1, 'use', 700, 300);
+      expect([s.tick().buttons, s.world.refused]).toEqual([0, 0]);
+      s.fingers.up(1);
+      expect([s.tick().buttons, s.tick().buttons, s.world.refused]).toEqual([0, 0, 1]);
+      // Whoever drags knows where they want it.
+      s.fingers.down(2, 'use', 700, 300);
+      s.fingers.move(2, 650, 300);
+      s.fingers.up(2);
+      expect([s.tick().buttons, s.world.refused]).toEqual([Btn.Use, 1]);
+    }
+  });
+
+  it('with the enemy on top of the farmer it is thrown', () => {
+    s.world.enemy = { ...AT };
+    s.fingers.down(1, 'use', 700, 300);
+    s.fingers.up(1);
+    expect([s.tick().buttons, s.world.refused]).toEqual([Btn.Use, 0]);
+  });
+
   it('goes on while it is dragged, and stops when the finger leaves', () => {
     s.fingers.down(1, 'use', 700, 300);
     s.fingers.move(1, 650, 300);
@@ -245,7 +272,7 @@ describe('several fingers', () => {
     s.fingers.move(1, 650, 140);
     s.fingers.move(2, 740, 100);
     expect(s.fingers.aims).toBe(false);
-    expect(s.tick()).toMatchObject({ ax: 7, ay: 7 });
+    expect(s.tick()).toMatchObject({ ax: AT.x + 170, ay: AT.y });
     s.fingers.up(1);
     s.fingers.up(2);
     expect(s.tick().buttons).toBe(0);
@@ -264,6 +291,67 @@ describe('several fingers', () => {
     expect(s.tick()).toMatchObject({ ax: 300, ay: 50, buttons: Btn.Fire });
     s.fingers.up(1);
     expect(s.tick()).toMatchObject({ ax: AT.x, ay: AT.y - 170, buttons: Btn.Fire | Btn.Use });
+  });
+});
+
+describe('where the farmer looks with no weapon under a finger', () => {
+  const walk = (dx: number, dy: number) => {
+    s.fingers.up(1);
+    s.fingers.down(1, 'walk', 100, 300);
+    s.fingers.move(1, 100 + dx, 300 + dy);
+  };
+  const looks = () => {
+    const { ax, ay } = s.tick();
+    return [ax - AT.x, ay - AT.y];
+  };
+
+  it('until somebody aims, where they walk, and there when they stop', () => {
+    expect(looks()).toEqual([170, 0]);
+    walk(-60, 0);
+    expect(looks()).toEqual([-170, 0]);
+    walk(0, 60);
+    expect(looks()).toEqual([0, 170]);
+    s.fingers.up(1);
+    expect(looks()).toEqual([0, 170]);
+    // A hand that rests trembles.
+    walk(5, 0);
+    expect(looks()).toEqual([0, 170]);
+  });
+
+  it('a stone with nobody there goes where they walk, and is not aiming', () => {
+    walk(0, -60);
+    s.fingers.down(2, 'fire', 700, 300);
+    expect(looks()).toEqual([0, -170]);
+    // That finger goes on where it began.
+    walk(-60, 0);
+    expect(looks()).toEqual([0, -170]);
+    s.fingers.up(2);
+    expect(looks()).toEqual([-170, 0]);
+  });
+
+  it('afterwards, where they aimed last: the camera looks there too, and would come and go with each shot', () => {
+    for (const aim of [() => s.fingers.move(2, 700, 200), () => void (s.world.enemy = { x: AT.x, y: 10 })]) {
+      s = screen();
+      s.fingers.down(2, 'fire', 700, 300);
+      aim();
+      const shot = looks();
+      expect(shot[0]).toBe(0);
+      expect(shot[1]).toBeLessThan(0);
+      s.fingers.up(2);
+      walk(-60, 0);
+      expect(looks()).toEqual(shot);
+    }
+  });
+
+  it('whoever had something else in their hands goes on looking where they did', () => {
+    s.fingers.down(2, 'fire', 700, 300);
+    s.fingers.move(2, 700, 200);
+    s.fingers.up(2);
+    s.fingers.face(Math.PI / 2);
+    s.fingers.release();
+    expect(looks()).toEqual([0, 170]);
+    walk(-60, 0);
+    expect(looks()).toEqual([-170, 0]);
   });
 });
 
@@ -289,10 +377,5 @@ describe('a finger that does not leave by itself', () => {
     s.fingers.move(1, 300, 300);
     s.fingers.up(1);
     expect(s.tick()).toMatchObject({ mx: 0, my: 0, buttons: 0 });
-  });
-
-  it('with no weapon under a finger, the mouse goes on aiming', () => {
-    s.fingers.down(1, 'walk', 100, 300);
-    expect(s.tick()).toMatchObject({ ax: 7, ay: 7 });
   });
 });

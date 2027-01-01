@@ -157,7 +157,7 @@ it('un toque más corto que un tick no se pierde ni se repite', () => {
 describe('el disparo no se queda pegado', () => {
   it.each([
     ['al levantar el dedo', 'pointerup', { button: 0, buttons: 0 }],
-    ['si el navegador se queda con el dedo', 'pointercancel', { button: 0, buttons: 0 }],
+    ['si el navegador se queda con el lápiz', 'pointercancel', { button: 0, buttons: 0, pointerType: 'pen' }],
     ['si la ventana pierde el foco', 'blur', {}],
   ])('%s', (_, type, data) => {
     d.pointer('pointerdown', 0, 1);
@@ -166,6 +166,13 @@ describe('el disparo no se queda pegado', () => {
     expect(d.controls.sample().buttons).toBe(Btn.Fire);
     d.send(type, data);
     expect(d.controls.sample().buttons).toBe(0);
+  });
+
+  it('un dedo que se va de la pantalla no suelta el ratón', () => {
+    d.pointer('pointerdown', 0, 1);
+    d.controls.sample();
+    d.send('pointercancel', { button: 0, buttons: 0, pointerType: 'touch' });
+    expect(d.controls.sample().buttons).toBe(Btn.Fire);
   });
 
   it('con los dos botones del ratón a la vez, cada uno cuenta mientras está pulsado', () => {

@@ -205,7 +205,7 @@ function noticeNewVersion(): void {
   if (outdated) return;
   outdated = true;
   // Whoever plays all the same is told again there.
-  if (!session?.isBusy)
+  if (!session?.link)
     $('#status').textContent = renewed ? OUTDATED : 'Hay una versión nueva del juego. Se cargará al empezar.';
   session?.noticeNewVersion();
 }
@@ -369,6 +369,16 @@ if (returns) online({ t: 'resume', ...seat }, null);
 else if (renewed) ask(renewed);
 (pressed as HTMLElement | null)?.click();
 
+/** Browsers tell of a gamepad when somebody presses one of its buttons. Until then, nothing of it travels. */
+let woken: Gamepad | null = null;
+const pad = codeLater({
+  gamepad: ({ startPads }) => startPads({ view, prologue, session: () => session, woken: woken! }),
+});
+addEventListener('gamepadconnected', (e) => {
+  woken ??= e.gamepad;
+  void pad.load();
+});
+
 let scene: Code['entrance'] | null = null;
 const entrance = codeLater({
   entrance(part) {
@@ -379,7 +389,7 @@ async function bringScene(signal: AbortSignal): Promise<Film | null> {
   if (signal.aborted) return null;
   await Promise.all([play.load(), entrance.load()]);
   // The game that has been asked for may already be on its way.
-  if (signal.aborted || !scene || !session || session.isBusy || !playPart) return null;
+  if (signal.aborted || !scene || !session || session.link || !playPart) return null;
   return scene.openScene({ view, session, play: playPart, solo: () => solo.load().then(() => soloPart), signal });
 }
 $('#openScene').onclick = () => prologue.tell(bringScene);

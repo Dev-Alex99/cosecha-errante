@@ -32,7 +32,7 @@ import { readyText } from './doors.ts';
 import { hintUnder } from './hint.ts';
 import { Icons } from './icons.ts';
 import { teamMate } from './lobby.ts';
-import { $, mark } from './page.ts';
+import { $, mark, write } from './page.ts';
 import type { Standing } from './upgrades.ts';
 import { ROUTES, ROUTE_NAMES, ROUTE_OF } from './route.ts';
 import { Slots } from './slots.ts';
@@ -153,7 +153,7 @@ export class Hud {
   }
   private text(sel: string, value: string): void {
     this.set(sel, value, (v) => {
-      $(sel).textContent = v;
+      write($(sel), v);
       this.moved();
     });
   }
@@ -388,7 +388,7 @@ export class Hud {
   banner(text: string, seconds = 2.4, word = '', map = false, danger = false): void {
     const el = $('#banner');
     this.cut();
-    el.textContent = text;
+    write(el, text);
     this.word = word;
     this.danger = danger;
     this.map?.hide();

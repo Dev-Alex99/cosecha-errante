@@ -23,8 +23,6 @@ import { doorText } from './doors.ts';
 import { keyName } from './input.ts';
 import { mealText } from './meal.ts';
 
-const E = keyName('interact');
-
 /** What this player has within reach, with what they have in the hand. */
 interface Reach {
   s: Snapshot;
@@ -55,7 +53,7 @@ export function hintText({ s, farm, me, plot, atMouth, full, door, village, crop
   const name = CROPS[crop].name.toLowerCase();
   if (atMouth) {
     if (farm.stock[crop] === 0) return `No queda ${name}`;
-    return full ? 'La bestia está llena' : `${E} · ${mealText(crop, farm.food, s, stats)}`;
+    return full ? 'La bestia está llena' : `${keyName('interact')} · ${mealText(crop, farm.food, s, stats)}`;
   }
   if (plot < 0) return nestText(s, farm.stock, me, crop);
   return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);

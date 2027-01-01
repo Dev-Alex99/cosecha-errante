@@ -1,0 +1,283 @@
+/* What changes while somebody plays with a gamepad. It comes with its part of the code: see parts/gamepad.ts. */
+.pad,
+.pad * {
+  cursor: none !important;
+}
+/* Where the mouse was left is where nobody is looking. It is heard again as soon as it moves: see start.ts. */
+.pad :is(#menu, dialog, #cards) * {
+  pointer-events: none !important;
+}
+/* A button among the words. Its sign is there as text, and what is seen is its drawing. */
+.sign {
+  display: inline-block;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  margin: -0.5em 0.1em;
+  vertical-align: middle;
+  background: var(--sign) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  font-size: inherit;
+  line-height: 0;
+  color: transparent;
+  text-shadow: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-indent: 100%;
+}
+
+/* What has the focus says it as the rest of the page does: with its flower, which it opens by itself, and in yellow. */
+.pad .pointed,
+.pad .pointed :focus-visible,
+.pad :focus-visible {
+  outline: none !important;
+}
+.pad :is(#menu button, dialog.grown button, dialog label).pointed {
+  color: var(--ripe);
+}
+.pad #play button.pointed:not(.away) {
+  translate: calc(8 * var(--u)) 0;
+}
+.pad #play input.pointed {
+  border-color: var(--ripe);
+}
+.pad #play label:has(> input.pointed) {
+  color: var(--ripe);
+}
+/* In a room a flower says what is chosen, and it stays: what is going to be pressed has beside it what presses it. */
+.pad #lobby.grown:not(.told) {
+  & :is(#go, #leave, #anew, #copies button):not(.pointed),
+  & #difficulty label:has(:checked):not(.pointed) b {
+    color: var(--cream);
+  }
+  & .pointed:is(#go, #leave, #anew, button),
+  & #difficulty .pointed b {
+    color: var(--ripe);
+  }
+  & #difficulty b {
+    position: relative;
+    justify-self: start;
+  }
+  & button.pointed::after,
+  & label.pointed b::after {
+    content: '';
+    position: absolute;
+    left: calc(100% + 2 * var(--px));
+    top: 50%;
+    width: calc(var(--south-wide) * var(--px));
+    height: calc(var(--south-high) * var(--px));
+    translate: 0 -50%;
+    background: var(--south) 0 0 / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  /* There is room for it between each two. */
+  & :is(.row, #copies) {
+    gap: max(calc(26 * var(--u)), calc(20 * var(--px)));
+  }
+}
+/* What hangs from no root has a small one of its own. */
+.pad :is(.row, #copies, #latest, #villages, dialog:not(.grown, .told)) button.pointed,
+.pad #lobby #anew.pointed,
+.pad .away.pointed {
+  position: relative;
+}
+.pad :is(#menu .row, dialog:not(.grown, .told)) button.pointed::after,
+.pad .away.pointed::after {
+  content: '';
+  position: absolute;
+  right: calc(100% + 1px);
+  top: 50%;
+  width: calc(13 * var(--px));
+  height: calc(13 * var(--px));
+  translate: 0 -50%;
+  background: var(--bud) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: bud 0.18s ease-out;
+}
+/* Over its corner: a button of a window has a colour of its own, and another one beside it. */
+.pad dialog:not(.grown, .told) button.pointed::after {
+  right: auto;
+  left: calc(-6 * var(--px));
+  top: 0;
+}
+@keyframes bud {
+  from {
+    scale: 0;
+  }
+}
+
+/* The letters that are being written, over those of the field. */
+.turned {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+.turned::placeholder {
+  color: transparent !important;
+}
+:has(> .wheel) {
+  position: relative;
+}
+.wheel {
+  position: absolute;
+  bottom: 0.1em;
+  display: flex;
+  color: var(--cream);
+  font-size: max(1.15rem, calc(34 * var(--u)));
+  line-height: 1;
+}
+.wheel span {
+  position: relative;
+  width: 0.82em;
+  text-align: center;
+}
+.wheel .now {
+  color: var(--ripe);
+}
+.wheel .now::before,
+.wheel .now::after {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 0.75em;
+  opacity: 0.6;
+  color: var(--cream);
+}
+.wheel .now::before {
+  content: attr(data-before);
+  bottom: 112%;
+}
+.wheel .now::after {
+  content: attr(data-after);
+  top: 112%;
+}
+
+/* What each button does in a page, and what there is to know of the gamepad. Over whatever is open. */
+#padFoot,
+#padNews {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cream);
+  font-size: 1.15rem;
+  line-height: 1.1;
+  text-shadow: 0 1px 0 var(--contour);
+  overflow: visible;
+}
+#padFoot {
+  right: 1rem;
+  bottom: 0.7rem;
+  white-space: nowrap;
+}
+#padFoot:popover-open {
+  display: flex;
+  gap: 1.2rem;
+}
+#padNews {
+  left: 50%;
+  top: 0.8rem;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(36rem, 92vw);
+  text-align: center;
+}
+#padFoot,
+#padNews {
+  padding: 0.45rem 1.7rem 0.5rem;
+}
+#padFoot::before,
+#padNews::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 0 solid transparent;
+  border-width: calc(9 * var(--px)) calc(20 * var(--px));
+  border-image: var(--leaf) 9 17 fill / auto / 0 round;
+  image-rendering: pixelated;
+}
+/* Nobody chooses a crop meanwhile, and that is where the foot goes. */
+.pad #hud:has(~ :is(#pause, #volume)[open]) #slots {
+  visibility: hidden;
+}
+
+/* The crop in the hand says what throws it, and the next one, what gets to it. */
+.pad .slot.on small::before,
+.pad .slot.on + .slot small::before,
+.pad #slots:has(> .slot.on:last-child) .slot:first-child small::before {
+  content: '';
+  display: inline-block;
+  width: calc(var(--rightBumper-wide) * var(--px) * 0.75);
+  height: calc(var(--rightBumper-high) * var(--px) * 0.75);
+  margin: -0.5em 0.25em -0.35em 0;
+  vertical-align: middle;
+  background: var(--rightBumper) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.pad .slot.on small::before {
+  width: calc(var(--leftTrigger-wide) * var(--px) * 0.75);
+  height: calc(var(--leftTrigger-high) * var(--px) * 0.75);
+  background-image: var(--leftTrigger);
+}
+
+/* One of the cards is in front, and says what chooses it. */
+.pad #cards kbd {
+  visibility: hidden;
+}
+.pad #cards button {
+  transition: translate 0.12s;
+}
+.pad #cards button.pointed {
+  translate: 0 calc(-5 * var(--px));
+}
+/* Whatever there is behind it, this one is being looked at. */
+.pad #hud #cards button.pointed::before {
+  border-image-source: var(--leaf-lit);
+  opacity: 1;
+}
+.pad #hud #cards button.pointed .bloom {
+  opacity: 1;
+  filter: brightness(1.2);
+}
+.pad #cards .pointed kbd {
+  visibility: visible;
+  width: calc(var(--south-wide) * var(--px));
+  height: calc(var(--south-high) * var(--px));
+  padding: 0;
+  background: var(--south) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  font-size: 0;
+}
+
+/* Its own page of the controls. */
+body:not(.pad) #keys .onPad,
+.pad #keys dl:not(.onPad) {
+  display: none;
+}
+#keys .onPad dt {
+  align-items: center;
+}
+/* The one that had the focus is no longer the one in yellow. */
+.pad dialog.grown button[autofocus]:not(.pointed) {
+  color: var(--cream);
+}
+/* Whoever has a gamepad needs no mouse. */
+.pad #needsMouse {
+  display: none;
+}
+/* The button that chooses a card is the one that it names. */
+.pad #below:has(#cards:not([hidden])) #hint {
+  visibility: hidden;
+}
+/* In its other corner: in this one is what they are for, and in that one, who wants it. */
+@media (min-width: 1280px) and (min-height: 561px) {
+  .pad #cards kbd {
+    left: auto;
+    right: 0.3rem;
+    top: -1rem;
+  }
+  .pad #cards .pointed .votes {
+    right: calc(0.9rem + 17 * var(--px));
+  }
+}

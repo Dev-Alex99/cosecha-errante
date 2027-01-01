@@ -464,9 +464,9 @@ export function openSession(menu: Menu) {
     get sound() {
       return sound;
     },
-    /** Whether the player has asked for a game, which may not have started. */
-    get isBusy() {
-      return current !== null;
+    /** Of the game that the player has asked for, which may not have started. Null if none. */
+    get link() {
+      return current;
     },
     noticeNewVersion() {
       untold = true;

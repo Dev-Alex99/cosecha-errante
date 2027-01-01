@@ -139,6 +139,31 @@ export function outline(picture: Picture, bare: Picture, x: number, y: number): 
   return Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, under(sight)])) as Record<Sight, number>;
 }
 
+/** From the middle of a sight to beyond its strokes, and from there to where the floor is still the one it goes over. */
+const MARK = { own: 10, around: 18 };
+/**
+ * How much a mark of two tones differs from the floor around it, in the one of them that is seen best. `bare` is the
+ * same place without it.
+ */
+export function mark(picture: Picture, bare: Picture, x: number, y: number): Record<Sight, number> {
+  const own: [number, number][] = [];
+  eachAround(picture, x, y, 0, MARK.own, (px, py) => {
+    if (differ(picture, bare, px, py)) own.push([px, py]);
+  });
+  if (own.length === 0) throw new Error(`no hay ninguna marca en ${x}, ${y}`);
+  const under = (sight: Sight): number => {
+    const [seen, floor] = [new Seen(picture, sight), new Seen(bare, sight)];
+    const around: Lab[] = [];
+    eachAround(bare, x, y, 0, MARK.around, (px, py) => around.push(floor.at(px, py)));
+    const colors = own.map(([px, py]) => seen.at(px, py)),
+      lights = colors.map((c) => c[0]),
+      half = (Math.min(...lights) + Math.max(...lights)) / 2;
+    const [dark, light] = [colors.filter((c) => c[0] < half), colors.filter((c) => c[0] >= half)];
+    return Math.max(...[dark, light].map((tone) => distance(middle(tone), middle(around))));
+  };
+  return Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, under(sight)])) as Record<Sight, number>;
+}
+
 /** An ellipse that lies on the floor. */
 export interface Stain {
   x: number;

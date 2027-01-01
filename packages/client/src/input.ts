@@ -29,9 +29,22 @@ const NAMES: Readonly<Record<string, string>> = {
   Escape: 'Esc',
 };
 const nameOf = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '');
-/** What the player reads. */
-export const keyName = (action: Action): string =>
+/** Of the keys and the mouse, whatever they have in their hands. */
+export const keyOf = (action: Action): string =>
   action === 'choose' ? KEYS.choose.map(nameOf).join(' ') : nameOf(KEYS[action][0]);
+/** What whatever else is in their hands calls each one. Null: as with the keys. */
+let otherName: (action: Action) => string | null = () => null;
+const renamed = new Set<() => void>();
+/** For whoever writes a name only when something else changes. What is written in each frame needs nothing. */
+export const onNames = (tell: () => void): void => void renamed.add(tell);
+export function nameWith(names: typeof otherName | null): void {
+  otherName = names ?? (() => null);
+  for (const tell of renamed) tell();
+}
+/** What the player reads. It changes when they take a gamepad or let go of it, so nobody keeps it. */
+export const keyName = (action: Action): string => otherName(action) ?? keyOf(action);
+/** Of what takes that crop, from 0. */
+export const cropName = (choice: number): string => otherName('choose') ?? String(choice + 1);
 export const isKey = (action: Action, code: string): boolean => (KEYS[action] as readonly string[]).includes(code);
 /** It has just been pressed, and by itself: with Ctrl or Cmd it is for the browser, which may reload the page. */
 export const isPressed = (
@@ -47,9 +60,14 @@ const POINTER = [
   ['Mouse0', 1],
   ['Mouse2', 2],
 ] as const;
+const HEART: Place = { x: 0, y: 0 };
 /** What fits in the message, in units of the world. */
 const FARTHEST = 2000;
 
+interface Place {
+  readonly x: number;
+  readonly y: number;
+}
 /** All that a player wants to do in a tick. */
 export type Intent = Omit<PlayerInput, 'seq'>;
 
@@ -62,6 +80,8 @@ export class Controls {
   choosesElse: (choice: number) => boolean = () => false;
   /** What is over the surface and only takes the main button: the others pass through it. */
   over: HTMLElement | null = null;
+  /** What else says what the player wants, from where they are. Null while there is nothing but these. */
+  also: ((intent: Intent, at: Place) => void) | null = null;
   private playing = false;
   private x = 0;
   private y = 0;
@@ -98,7 +118,7 @@ export class Controls {
     addEventListener(
       'wheel',
       (e) => {
-        if (this.enabled) this.crop = this.after(e.deltaY > 0 ? 1 : -1);
+        if (this.enabled) this.turn(e.deltaY > 0 ? 1 : -1);
       },
       { passive: true },
     );
@@ -109,9 +129,10 @@ export class Controls {
     this.seeds = seeds;
     if (!seeds.some((crop) => crop === this.crop)) this.crop = seeds[0];
   }
-  private after(steps: number): number {
+  /** To the next one, or to the one before. */
+  turn(steps: 1 | -1): void {
     const { seeds } = this;
-    return seeds[(seeds.findIndex((crop) => crop === this.crop) + steps + seeds.length) % seeds.length];
+    this.crop = seeds[(seeds.findIndex((crop) => crop === this.crop) + steps + seeds.length) % seeds.length];
   }
 
   /** Whether what is pressed is for the game. What was pressed before a menu does not come out after it. */
@@ -157,8 +178,8 @@ export class Controls {
     return KEYS[action].some((code) => this.held.has(code));
   }
 
-  /** What the player wants now. Every touch comes out once. */
-  sample(): Intent {
+  /** What the player wants now, from where they are. Every touch comes out once. */
+  sample(from: Place = HEART): Intent {
     const at = this.toWorld(this.x, this.y);
     const aim = (n: number): number => Math.max(-FARTHEST, Math.min(FARTHEST, Math.round(n)));
     const intent = { mx: 0, my: 0, ax: aim(at.x), ay: aim(at.y), buttons: 0, crop: this.crop };
@@ -172,6 +193,7 @@ export class Controls {
     intent.my = y * speed;
     intent.buttons = tapped;
     for (const action of HELD) if (this.isDown(action)) intent.buttons |= BUTTONS[action];
+    this.also?.(intent, from);
     return intent;
   }
 }

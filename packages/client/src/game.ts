@@ -272,7 +272,7 @@ export class Game {
     const s = this.latest;
     if (!s) return;
     const me = playerOf(s, this.me);
-    const input: PlayerInput = { seq: ++this.seq, ...this.controls.sample() };
+    const input: PlayerInput = { seq: ++this.seq, ...this.controls.sample(this.mover) };
     this.moving = input.mx !== 0 || input.my !== 0;
     this.own.tick();
 

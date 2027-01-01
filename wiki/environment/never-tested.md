@@ -14,6 +14,9 @@ Recuento de lo que los PR #30 a #52 declararon sin probar, a 26 dic 2026. Cuando
 | Cambiar la ventana de monitor | Pasar una página de densidad 1 a 2 en Chrome |
 | Los gestos de `2b70b05` en Firefox | Solo Chrome |
 | Un alojamiento de verdad: su proxy, su HTTPS y un móvil desde otra red | La imagen detrás de Caddy, con un certificado propio y en la misma máquina (issue #60, 27 dic 2026) |
+| Un mando de verdad, de cualquier marca: sus zonas muertas, su peso al apuntar, el gatillo a medias, por cable y por Bluetooth | Uno simulado en Chrome que juega una partida entera (issue #105, 1 ene 2027) |
+| Firefox y Safari con un mando: si lo reconocen con la misma disposición, y si pulsar un botón deja sonar la página | Nada. Si no lo reconocen, el juego lo dice; si no suena, pide una tecla o un clic |
+| El mando dormido a media partida, o dos personas con dos mandos en el mismo equipo | Desconexión y dos mandos simulados, de los que manda el último que se toca |
 
 - 2026-12-26: `pnpm verify` abre solo Chrome. Las pruebas de sesión en Firefox se lanzan aparte con `NAVEGADOR=firefox`, y ahí estaba el fallo de la pestaña oculta (issue #41): ninguna ejecución de la puerta lo habría enseñado.
 

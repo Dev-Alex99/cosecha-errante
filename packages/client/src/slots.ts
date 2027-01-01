@@ -3,14 +3,23 @@ import { CROP_CARDS } from './entities/index.ts';
 import { Blossom } from './growth/limbs.ts';
 import { GOLD } from './growth/pieces.ts';
 import type { Icons } from './icons.ts';
+import { cropName, onNames } from './input.ts';
 import { mark } from './page.ts';
 
 interface Slot {
   box: HTMLElement;
   count: HTMLElement;
+  label: HTMLElement;
   flower: Blossom;
   /** Null until it is said. */
   units: number | null;
+}
+
+/** With a gamepad no crop has a button of its own, and what gets to it is drawn apart: see pad/pad.css. */
+function said(crop: CropKind, at: number): string {
+  const { weapon } = CROPS[crop],
+    key = String(at + 1);
+  return cropName(at) === key ? `${key} · ${weapon}` : weapon;
 }
 
 /** The crops that the beast carries, each one with the number of its key and what is left of it. */
@@ -26,6 +35,7 @@ export class Slots {
     this.icons = icons;
     // Until somebody says otherwise, and it leaves its place in the window taken.
     this.carry(USUAL_SEEDS);
+    onNames(() => this.seeds.forEach((crop, i) => (this.slots.get(crop)!.label.textContent = said(crop, i))));
   }
 
   show(seeds: Seeds, stock: readonly number[], hand: number): void {
@@ -58,17 +68,17 @@ export class Slots {
     this.hand = null;
     this.slots.clear();
     this.box.replaceChildren();
-    seeds.forEach((crop, i) => this.slots.set(crop, this.slotOf(crop, i + 1)));
+    seeds.forEach((crop, i) => this.slots.set(crop, this.slotOf(crop, i)));
   }
 
-  private slotOf(crop: CropKind, key: number): Slot {
+  private slotOf(crop: CropKind, at: number): Slot {
     const box = document.createElement('div'),
       count = document.createElement('b'),
       label = document.createElement('small');
     box.className = 'slot';
-    label.textContent = `${key} · ${CROPS[crop].weapon}`;
+    label.textContent = said(crop, at);
     box.append(this.icons.make(CROP_CARDS[crop].pickup.lie.clip, 16), count, label);
     this.box.append(box);
-    return { box, count, flower: new Blossom(box, 0, 8, GOLD, 7), units: null };
+    return { box, count, label, flower: new Blossom(box, 0, 8, GOLD, 7), units: null };
   }
 }

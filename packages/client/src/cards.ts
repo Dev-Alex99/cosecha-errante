@@ -6,7 +6,7 @@ import type { Living } from './growth/living.ts';
 import { printed, type Backdrop, type Peoples } from './growth/print.ts';
 import { $, mark } from './page.ts';
 import type { Icons } from './icons.ts';
-import { KEYS, isKey } from './input.ts';
+import { KEYS, isKey, onNames } from './input.ts';
 
 /**
  * For so many ms the key that chose a card does nothing else: pressed twice in a hurry, the second time it would change
@@ -128,6 +128,7 @@ export class Cards<Id> {
     };
     // Before the menu of the game, which was listening long before this arrived.
     addEventListener('keydown', hears, { capture: true });
+    onNames(parts.onChange);
   }
 
   /** The flower of each card, which can arrive after them. */

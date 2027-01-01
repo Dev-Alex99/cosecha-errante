@@ -2,8 +2,8 @@ import { MOUTH, PLOTS, isAtMouth } from '@ce/shared';
 import { LESSON_CARDS } from '../entities/lesson.ts';
 import { scatter } from '../growth/bits.ts';
 import { Living, isCalm, still } from '../growth/living.ts';
-import { keyName } from '../input.ts';
-import { $ } from '../page.ts';
+import { cropName, keyName } from '../input.ts';
+import { $, write } from '../page.ts';
 import type { FrameData } from '../render/moment.ts';
 import type { Sight } from '../sight.ts';
 import { ENDS, EDGES, REACH, Stalk, budOf, leafAround } from './leaf.ts';
@@ -47,9 +47,11 @@ const PLACES = [
   [0, -3],
 ] as const;
 
-const WALK = (['up', 'left', 'down', 'right'] as const).map(keyName).join('');
-export const nameOfPress = (press: Press): string =>
-  press === 'walk' ? WALK : typeof press === 'number' ? String(press + 1) : keyName(press);
+const WALK = ['up', 'left', 'down', 'right'] as const;
+export function nameOfPress(press: Press): string {
+  if (press === 'walk') return WALK.map(keyName).join('');
+  return typeof press === 'number' ? cropName(press) : keyName(press);
+}
 /** As the rest of the interface says what a key does. */
 export const phraseOf = ({ press, text }: Pick<Asked, 'press' | 'text'>): string =>
   press === null ? text : `${nameOfPress(press)} · ${text}`;
@@ -133,7 +135,7 @@ export class Label {
     if (isNew) this.opened = asked.done;
     this.count(asked);
     if (this.words.textContent !== text || isNew) {
-      this.words.textContent = text;
+      write(this.words, text);
       this.grow(isNew);
     }
     this.wait = 0;

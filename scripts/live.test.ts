@@ -23,6 +23,7 @@ const PARTS = [
   'pages',
   'choices',
   'village',
+  'gamepad',
   'dawn',
   'ending',
 ];

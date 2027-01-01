@@ -1,9 +1,22 @@
-import { Deed, Ev, Leg, PLOTS, PLOTS_OPEN, Phase, Stage, TICK_RATE, type CropKind, type PlotView } from '@ce/shared';
+import {
+  Deed,
+  Ev,
+  Leg,
+  PLOTS,
+  PLOTS_OPEN,
+  Phase,
+  Stage,
+  TICK_RATE,
+  type CropKind,
+  type PlayerView,
+  type PlotView,
+  type Snapshot,
+} from '@ce/shared';
 import { RAMPS, colour } from '../art/palette.ts';
 import type { Act } from '../entities/card.ts';
 import { cardOf } from '../entities/events.ts';
 import type { Cast } from './cast.ts';
-import { createFrame, type FrameData } from './moment.ts';
+import { createFrame, playerOf, type FrameData } from './moment.ts';
 import type { Scene } from './layers.ts';
 
 // What grows on the shell while nobody plays: a garden with somebody who looks after it. It is no game, but what there is
@@ -51,6 +64,8 @@ const GLINTS = 1.3,
   ] as const;
 /** What they run to their place when a game starts. */
 const RUNS = 170;
+/** With more ticks than that since the room was last seen, whoever had the tab hidden finds the game already under way. */
+const MISSED = TICK_RATE;
 
 /** From the heart out. */
 const ORDER = PLOTS.slice(0, PLOTS_OPEN[0])
@@ -59,6 +74,13 @@ const ORDER = PLOTS.slice(0, PLOTS_OPEN[0])
   .reduce<number[]>((turns, { i }, turn) => ((turns[i] = turn), turns), []);
 
 type Ground = Pick<Cast, 'show' | 'isHere' | 'sown'>;
+/** What a snapshot says, but for where whoever looked after it is. The same objects in every frame. */
+interface Copy {
+  readonly s: Snapshot;
+  readonly players: PlayerView[];
+  readonly one: PlayerView;
+}
+const createCopy = (): Copy => ({ s: {} as Snapshot, players: [], one: {} as PlayerView });
 interface Bed extends PlotView {
   /** See `GARDEN`. */
   grown: number;
@@ -109,11 +131,16 @@ export class Yard {
   private isThere = false;
   /** The team waits on it. */
   private isRoom = false;
+  /** The tick in which that was last seen. */
+  private waitedAt = 0;
   private readonly gone: boolean[] = GARDEN.map(() => false);
   /** Of the way of whoever looks after it to their place in the team, from 1 to 0. */
   private left = 0;
   /** What is drawn of a game while it takes the place of this. */
   private mixed: FrameData | null = null;
+  private readonly mine = { ...createFrame({} as FrameData, [], 0).mine, moving: true };
+  private readonly before = createCopy();
+  private readonly after = createCopy();
   private readonly plots: PlotView[] = [];
   private readonly scene: Scene;
   private readonly cast: Ground;
@@ -156,12 +183,14 @@ export class Yard {
     if (isThere && !this.isThere) this.since = unseen || calm ? Infinity : 0;
     if (!isThere && this.isThere) {
       // Only whoever was in the room sees it being gathered. Of a game that had already begun, there is nothing else to see.
-      this.since = this.isRoom ? 0 : Infinity;
-      if (!this.isRoom) this.left = 0;
+      const sees = this.isRoom && f.b.tick - this.waitedAt <= MISSED;
+      this.since = sees ? 0 : Infinity;
+      if (!sees) this.left = 0;
       this.gone.fill(false);
     }
     this.isThere = isThere;
     this.isRoom = isThere && f !== null;
+    if (isThere && f) this.waitedAt = f.b.tick;
     this.since += dt;
     if (isThere) {
       if (!calm) this.grow(dt);
@@ -172,7 +201,7 @@ export class Yard {
         this.tend(dt);
         this.shine(dt);
       }
-      this.left = 1;
+      this.left = calm ? 0 : 1;
       this.cast.isHere(KEEPER);
       return this.still;
     }
@@ -323,34 +352,38 @@ export class Yard {
   }
 
   private bringHome(mixed: FrameData, f: FrameData, dt: number): void {
-    if (this.left === 0) return;
-    const there = f.b.players.find(({ id }) => id === KEEPER);
-    if (!there) {
-      this.left = 0;
-      return;
-    }
     const isMe = f.me === KEEPER,
-      to = isMe ? f : there,
+      there = playerOf(f.b, KEEPER);
+    // Whoever plays is seen where they are from the first moment, however soon they set off.
+    if (!there || (isMe && !this.isThere)) this.left = 0;
+    if (!there || this.left === 0) return;
+    const to = isMe ? f : there,
       dx = this.keeper.x - to.x,
-      dy = this.keeper.y - to.y,
-      far = Math.hypot(dx, dy) || 1;
-    this.left = Math.max(0, this.left - (RUNS * dt) / far);
-    const { left } = this,
+      dy = this.keeper.y - to.y;
+    this.left = Math.max(0, this.left - (RUNS * dt) / (Math.hypot(dx, dy) || 1));
+    const x = dx * this.left,
+      y = dy * this.left,
       aim = Math.atan2(-dy, -dx);
     if (isMe) {
-      mixed.x = f.x + dx * left;
-      mixed.y = f.y + dy * left;
+      mixed.x = f.x + x;
+      mixed.y = f.y + y;
       mixed.aim = aim;
-      mixed.mine = { ...f.mine, moving: true };
+      mixed.mine = this.mine;
+      return;
     }
-    const moved = <S extends FrameData['b']>(s: S): S => ({
-      ...s,
-      players: s.players.map((p) =>
-        p.id === KEEPER && !isMe ? { ...p, x: p.x + dx * left, y: p.y + dy * left, aim, moving: true } : p,
-      ),
-    });
-    mixed.a = moved(f.a);
-    mixed.b = moved(f.b);
+    mixed.a = this.moved(this.before, f.a, x, y, aim);
+    mixed.b = this.moved(this.after, f.b, x, y, aim);
+  }
+  private moved({ s, players, one }: Copy, now: Snapshot, x: number, y: number, aim: number): Snapshot {
+    Object.assign(s, now);
+    players.length = 0;
+    for (const p of now.players) players.push(p.id === KEEPER ? Object.assign(one, p) : p);
+    s.players = players;
+    one.x += x;
+    one.y += y;
+    one.aim = aim;
+    one.moving = true;
+    return s;
   }
 
   /** How much of the light of each lantern is left from the night, from 0 to 1. */

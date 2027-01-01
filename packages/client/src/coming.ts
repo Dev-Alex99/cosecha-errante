@@ -97,7 +97,7 @@ export const OF_THE_ROAD: Things = {
     'waking',
     'twilight',
     'end',
-    // For when whoever plays goes back to the menu.
+    // For the room of the next journey, if it did not come with the menu.
     'yard',
   ],
   drawings: ['day', 'waking', 'awakened', 'night'],

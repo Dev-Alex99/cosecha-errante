@@ -11,10 +11,12 @@ const { Tick, Wasp, Locust, Corn, Chili, Pumpkin } = EnemyKind;
 export const HORDE: readonly EnemyKind[] = [Tick, Wasp, Tick, Locust, Corn, Tick, Wasp, Chili, Locust, Pumpkin];
 /** All that comes at night: nests are of the day. */
 export const COMERS = Object.values(EnemyKind).filter((kind) => ENEMIES[kind].family !== 'nest');
+/** An awakened turnip in the place of a tick: with one more in the round, all the others would stand somewhere else. */
+const ROUND = HORDE.map((kind, i) => (i === HORDE.lastIndexOf(Tick) ? EnemyKind.Turnip : kind));
 /** Those of any night. */
 export const EVERY_KIND = [
-  ...HORDE,
-  ...COMERS.filter((kind) => !HORDE.includes(kind) && ENEMIES[kind].family !== 'boss'),
+  ...ROUND,
+  ...COMERS.filter((kind) => !ROUND.includes(kind) && ENEMIES[kind].family !== 'boss'),
 ];
 
 export function place(w: World, id: number, x: number, y: number): void {

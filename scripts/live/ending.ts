@@ -277,6 +277,23 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
       const { drawn, covered } = await page.evaluate(overText);
       expect(drawn).toBeGreaterThan(0);
       expect(covered).toEqual([]);
+      // Nobody is drawn over anybody else, nor over what is told.
+      const faces = await page.evaluate(() => {
+        const boxes = (sel: string) =>
+            [...document.querySelectorAll(sel)]
+              .map((el) => el.getBoundingClientRect())
+              .filter(({ width }) => width > 0),
+          people = boxes('#tale > canvas.said'),
+          words = boxes('#tale .stays > *, #tale .who > *');
+        const meets = (a: DOMRect, b: DOMRect): boolean =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return {
+          people: people.length,
+          met: people.flatMap((one, i) => [...people.slice(i + 1), ...words].filter((other) => meets(one, other)))
+            .length,
+        };
+      });
+      expect(faces).toEqual({ people: 4, met: 0 });
     }
   });
 

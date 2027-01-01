@@ -96,10 +96,10 @@ export class Live {
     this.context = await this.browser.createBrowserContext();
     this.page = await unwatched(await this.context.newPage());
     if (!this.isBeginner)
-      this.knows = await this.page.evaluateOnNewDocument(([key, all]) => localStorage.setItem(key, all), [
-        LEARNT,
-        ALL,
-      ] as const);
+      this.knows = await this.page.evaluateOnNewDocument(
+        ([key, all]) => location.protocol.startsWith('http') && localStorage.setItem(key, all),
+        [LEARNT, ALL] as const,
+      );
     await prepare?.(this.page);
     await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}${parts ? '#partes' : ''}`);
     await loaded(this.page);

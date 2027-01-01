@@ -124,6 +124,13 @@ export function treeOf(told: Tree): Growth {
 
 /** They do not get to what is said of each one: in a low window it goes as far as there. */
 function roots(tree: Growth): void {
+  // That of the village goes first: the thin one that it comes out of would be cut in two by its edge.
+  const up = lineThrough([
+    [VILLAGE.x + 14, TREE.foot + 15],
+    [VILLAGE.x + 5, TREE.foot - 4],
+    [VILLAGE.x, VILLAGE.y + 8],
+  ]);
+  tree.root({ line: up, wide: [2.8, 2], tones: BARK, span: during(0.1, 0.12) });
   for (const side of [-1, 1])
     for (const [reach, drop, wide] of [
       [side < 0 ? 104 : 110, 20, 4.2],
@@ -141,12 +148,6 @@ function roots(tree: Growth): void {
         tones: BARK,
         span: during(0, 0.16),
       });
-  const up = lineThrough([
-    [VILLAGE.x + 14, TREE.foot + 15],
-    [VILLAGE.x + 5, TREE.foot - 4],
-    [VILLAGE.x, VILLAGE.y + 8],
-  ]);
-  tree.root({ line: up, wide: [2.8, 2], tones: BARK, span: during(0.1, 0.12) });
   for (const { x, y } of BUDS) {
     const line = lineThrough([
       [x + 8, TREE.foot + 11],

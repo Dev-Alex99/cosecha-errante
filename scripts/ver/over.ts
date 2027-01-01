@@ -1,13 +1,15 @@
 import type { Page } from 'puppeteer-core';
 import type { ExpectStatic } from 'vitest';
 
-// Whether what grows in the room leaves what is written free.
+// Whether what grows in the room, or at the end, leaves what is written free.
 
 /** The points that have grown, and what is written under any of them. Runs in the page. */
 export const overText = (): { drawn: number; covered: string[] } => {
   const pen = document.createElement('canvas').getContext('2d')!,
     written: { says: string; left: number; right: number; top: number; bottom: number }[] = [];
-  for (const el of document.querySelectorAll('#lobbyText, #difficulty :is(legend, b, small), #guests *')) {
+  for (const el of document.querySelectorAll(
+    '#lobbyText, #difficulty :is(legend, b, small), #guests *, #tale .said :is(b, p, span, small)',
+  )) {
     if (!el.checkVisibility()) continue;
     // Over its letters the font leaves some room, where there is nothing to read.
     pen.font = getComputedStyle(el).font;
@@ -23,7 +25,9 @@ export const overText = (): { drawn: number; covered: string[] } => {
   }
   const covered = new Set<string>();
   let drawn = 0;
-  for (const el of document.querySelectorAll<HTMLCanvasElement>('#lobbyRoots canvas:not(.shade)')) {
+  for (const el of document.querySelectorAll<HTMLCanvasElement>(
+    '#lobbyRoots canvas:not(.shade), #tale > canvas:not(.said)',
+  )) {
     const box = el.getBoundingClientRect(),
       size = box.width / el.width,
       { data } = el.getContext('2d')!.getImageData(0, 0, el.width, el.height);

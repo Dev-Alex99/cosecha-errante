@@ -427,6 +427,29 @@ it('lo que se quita para decir algo que corre prisa se dice otra vez, y lo que y
   expect([isSaid(true), isSaid(false)]).toEqual([false, true]);
 });
 
+it('con la partida detenida tampoco se acaba el silencio de cuando cae la Reina', () => {
+  const { hud } = table();
+  const says = (): boolean => document.querySelector('#banner')!.classList.contains('show');
+  hud.banner('', 2);
+  hud.banner('Amanece', 3);
+  vi.advanceTimersByTime(500);
+  hud.hold(true);
+  vi.advanceTimersByTime(60_000);
+  hud.hold(false);
+  vi.advanceTimersByTime(1499);
+  expect(says()).toBe(false);
+  vi.advanceTimersByTime(1);
+  expect(says()).toBe(true);
+  // What ended before does not make anybody wait.
+  hud.says.unsay('Amanece');
+  vi.advanceTimersByTime(GOES);
+  hud.hold(true);
+  vi.advanceTimersByTime(60_000);
+  hud.hold(false);
+  hud.banner('Cae la noche', 2);
+  expect(says()).toBe(true);
+});
+
 it('con la partida detenida un cartel no caduca: después dura lo que le quedaba', () => {
   const { hud } = table();
   const shown = (): boolean => document.querySelector('#banner')!.classList.contains('show');

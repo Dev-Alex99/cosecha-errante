@@ -42,7 +42,12 @@ export function prepare(s: Snapshot, trip: { here: BiomeId; stretch: number }): 
   const where = [s, BIOMES[trip.here].boss, isLastStretch(trip)] as const;
   void library?.prepare(occasionsOf(...where), overOf(...where));
 }
-export const play = (cue: Cue, from: From = {}): void => player?.play(cue, from);
+/** What is not heard while something else is told over the game. */
+let left: Cue | null = null;
+export const leaveOut = (cue: Cue | null): void => void (left = cue);
+export function play(cue: Cue, from: From = {}): void {
+  if (cue !== left) player?.play(cue, from);
+}
 export const silence = (maker: number): void => player?.silence(maker);
 /** While the game is stopped only the interface is heard. */
 export function hush(on: boolean): void {

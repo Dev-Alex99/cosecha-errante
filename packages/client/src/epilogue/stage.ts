@@ -1,8 +1,9 @@
 import { OF_THE_SCENE } from '../coming.ts';
+import { isKey } from '../input.ts';
 import { Curtain } from '../hill/curtain.ts';
 import { ease } from '../hill/curves.ts';
 import { isForUs } from '../prologue.ts';
-import { play } from '../sound/audio.ts';
+import { leaveOut, play, silence, toggleMute } from '../sound/audio.ts';
 import { Arrives } from './arrives.ts';
 import { Falls } from './falls.ts';
 import { peopleOf } from './last.ts';
@@ -20,6 +21,9 @@ const OPENS = 0.5,
   SHUTS = 0.45;
 /** Of each still picture, seconds in which it comes out of the dark and goes back to it. */
 const FADES = 0.4;
+
+/** Whoever makes each of its sounds: numbers that nobody else has. Two of the same name may overlap. */
+const makerOf = (cue: number): number => -2e9 - cue;
 
 /** What is read at that moment. */
 export const wordsAt = ({ words }: Script, time: number): string =>
@@ -53,9 +57,8 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
 
   const since = performance.now(),
     gone = new AbortController();
-  // From above, where it was being played. Whoever has asked for less movement goes straight to the two pictures.
-  let heart = won || calm ? null : lastBeat(view, curtain.el);
-  let time = 0,
+  let heart: ReturnType<typeof lastBeat> | null = null,
+    time = 0,
     before = since,
     cue = 0,
     asked = 0;
@@ -70,9 +73,10 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
     curtain.cover(1);
     curtain.close(LEAVES);
     last.destroy();
-    for (const name of OF_THE_SCENE) view.release(name);
-    // Not again until the next journey gets there: what was wanted is asked for whenever a game starts.
-    void view.later.want([]);
+    leaveOut(null);
+    for (let i = 0; i < cue; i++) silence(makerOf(i));
+    // Not again until the next journey gets there. Another game may have begun, and what it wants is on its way.
+    void view.letGo(OF_THE_SCENE);
   };
   const leave = (): void => {
     if (gone.signal.aborted) return;
@@ -87,7 +91,8 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
     const still = calm ? stillAt(script, time) : null;
     if (calm ? !still : time >= script.lasts) return false;
     const now = still?.time ?? time;
-    for (; cue < script.cues.length && script.cues[cue][0] <= now; cue++) if (!calm) play(script.cues[cue][1]);
+    for (; cue < script.cues.length && script.cues[cue][0] <= now; cue++)
+      if (!calm) play(script.cues[cue][1], { maker: makerOf(cue) });
     curtain.say(wordsAt(script, now));
     curtain.frame(ease(time, 0, OPENS));
     if (heart && now < FALLS.seen) {
@@ -118,6 +123,8 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
   /** A press that started before it, or while whoever was fighting had not seen it yet, asks for nothing. */
   const isLate = (e: Event): boolean => e.timeStamp - since >= STILL_FIGHTING;
   const pressed = new Set<number>(),
+    /** Those that are still down. */
+    down = new Set<number>(),
     how = { signal: gone.signal, capture: true };
   const swallow = (e: Event): void => {
     e.preventDefault();
@@ -128,6 +135,10 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
     (e) => {
       if (!isForUs(e)) return;
       swallow(e);
+      if (isKey('mute', e.code)) {
+        if (!e.repeat) toggleMute();
+        return;
+      }
       // One that was already down repeats itself.
       if (!e.repeat && isLate(e)) leave();
     },
@@ -136,10 +147,16 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
   addEventListener(
     'pointerdown',
     (e) => {
-      if (isLate(e)) pressed.add(e.pointerId);
+      if (!isLate(e)) return;
+      pressed.add(e.pointerId);
+      down.add(e.pointerId);
+      // Of two fingers at once the browser makes no click.
+      if (down.size > 1) leave();
     },
     how,
   );
+  for (const type of ['pointerup', 'pointercancel'] as const)
+    addEventListener(type, (e) => void down.delete(e.pointerId), how);
   addEventListener(
     'click',
     (e) => {
@@ -150,7 +167,17 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
     how,
   );
 
-  tell(0);
+  try {
+    // From above, where it was being played. Whoever has asked for less movement goes straight to the two pictures.
+    if (!won && !calm) heart = lastBeat(view, curtain.el);
+    // The beast of the game goes on walking under this one, which may already be lying down.
+    leaveOut('beastStep');
+    tell(0);
+  } catch (cause) {
+    reportError(cause);
+    close();
+    return null;
+  }
   asked = requestAnimationFrame(frame);
   return {
     close,

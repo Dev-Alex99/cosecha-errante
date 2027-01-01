@@ -149,6 +149,13 @@ export class View {
     this.later.forget(name as (typeof LATER)[number]);
   }
 
+  /** The same of those, also if they are still on their way. What somebody else has wanted since stays. */
+  async letGo(names: readonly (typeof LATER)[number][]): Promise<void> {
+    for (const name of names) this.release(name);
+    await this.later.drop(names);
+    for (const name of names) if (!this.later.isWanted(name)) this.release(name);
+  }
+
   private build(): void {
     const { assets, layers } = this;
     const { renderer } = this.app;

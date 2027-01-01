@@ -1,6 +1,6 @@
 import { afterAll, expect, it, vi } from 'vitest';
 import { BEAST, Biome, Boss, Leg, Phase, STRETCHES, type Snapshot } from '@ce/shared';
-import { awaitGesture, hear, hush, play, prepare, toggleMute } from '../src/sound/audio.ts';
+import { awaitGesture, hear, hush, leaveOut, play, prepare, toggleMute } from '../src/sound/audio.ts';
 import type { Library } from '../src/sound/library.ts';
 import { occasionsOf, overOf } from '../src/sound/occasions.ts';
 import type { Player } from '../src/sound/player.ts';
@@ -36,8 +36,13 @@ it('lo que pasa antes de que llegue el sonido no se pierde: ni el silencio, ni l
   expect(asked).toEqual(['mute', 'hush true', 'wake']);
   expect(toggleMute()).toBe(false);
   hush(false);
+  // What is left out is not heard until nothing is.
+  leaveOut('beastStep');
+  play('beastStep');
   play('accept');
-  expect(asked.slice(3)).toEqual(['mute', 'hush false', 'accept']);
+  leaveOut(null);
+  play('beastStep');
+  expect(asked.slice(3)).toEqual(['mute', 'hush false', 'accept', 'beastStep']);
 });
 
 it('cada foto de la partida pide lo que hace falta y suelta lo que ya no, según dónde esté el viaje', () => {

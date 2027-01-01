@@ -42,7 +42,7 @@ export class Arrives extends Last {
     for (const [id, { x, stages }] of Object.entries(RAISED)) {
       const { level } = worksOf(village, Number(id) as BuildingId),
         clip = stages[Math.min(level, stages.length) - 1];
-      // Of whoever has just come back to the page its drawings may be still on their way.
+      // They are asked for before those of the scene (see coming.ts), but they may not come.
       if (!clip || !this.kit.frame(clip)) continue;
       const s = this.kit.sprite(this.crest);
       // Behind what grows there.

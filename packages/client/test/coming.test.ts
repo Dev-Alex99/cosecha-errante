@@ -1,5 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BIOMES, Biome, Boss, Crop, Leg, type BiomeId, USUAL_SEEDS, type BossKind, type Seeds } from '@ce/shared';
+import {
+  BIOMES,
+  Biome,
+  Boss,
+  Building,
+  Crop,
+  Leg,
+  RUINS,
+  STRETCHES,
+  USUAL_SEEDS,
+  type BiomeId,
+  type BossKind,
+  type Seeds,
+} from '@ce/shared';
 import { PACKS } from '../src/art/drawing.ts';
 import {
   CLOSE,
@@ -69,10 +82,31 @@ describe('lo que se pide según por dónde va la bestia', () => {
     },
   );
 
-  it('en el último paso, nada del pueblo: ya no hay otro', () => {
+  it('en la última etapa, del pueblo solo los dibujos, si hay algo levantado que enseñar al acabar', () => {
     const { code, drawings } = at(Leg.Pass, 1, NestQueen, true)!;
     expect([...code, ...drawings]).not.toContain('village');
     expect(code).not.toContain('vigil');
+
+    const run = { biome: Biome.Forest, stretch: STRETCHES - 1, seeds: USUAL_SEEDS };
+    const granary = (level: number) => ({
+      ...RUINS,
+      works: { [Building.Granary]: { level, given: [], relic: false } },
+    });
+    const follow = (leg: Leg, progress: number, level: number, stretch = run.stretch) => {
+      coming.follow({ leg, progress }, { ...run, stretch, village: granary(level) }, false);
+      return asked.at(-1)!;
+    };
+    for (const [leg, progress] of [
+      [Leg.Road, CLOSE],
+      [Leg.Pass, 1],
+    ] as const) {
+      // Something has been handed over, and nothing stands.
+      expect(follow(leg, progress, 0).drawings).not.toContain('village');
+      const last = follow(leg, progress, 1);
+      expect(last.drawings.slice(-3)).toEqual(['village', ...OF_THE_SCENE]);
+      expect(last.code).not.toContain('village');
+    }
+    expect(follow(Leg.Road, CLOSE, 1, 0).drawings).not.toContain('village');
   });
 
   it('en la última etapa, también lo de la Reina que vuelve, después de lo de su jefe', () => {

@@ -112,10 +112,11 @@ const read = (page: Page) =>
       tree: box.classList.contains('told'),
       hud: getComputedStyle(document.querySelector('#hud')!).visibility,
       kept: ['entrance', 'vistas'].some((name) => view['sources'].has(name as 'entrance')),
+      look: view.look !== null,
     };
   });
-const TELLS = { film: true, curtain: true, tree: false, hud: 'hidden', kept: true },
-  TREE = { film: false, curtain: false, tree: true, hud: 'hidden', kept: false };
+const TELLS = { film: true, curtain: true, tree: false, hud: 'hidden', kept: true, look: false },
+  TREE = { film: false, curtain: false, tree: true, hud: 'hidden', kept: false, look: false };
 const told = (page: Page): Promise<unknown> => page.waitForSelector('#epilogue', PATIENCE);
 /** Whoever was still fighting has had time to see it. */
 const settled = (page: Page): Promise<unknown> =>
@@ -142,11 +143,25 @@ describe.concurrent('how a journey ends', { timeout: 60_000 }, () => {
     await live.open();
     const { page } = live;
     const world = await far(live, 1);
+    // The beast of the game goes on walking under the scene, and there nobody sees it.
+    const steps = await page.evaluateHandle(() => {
+      const all: number[] = [],
+        player = window.__ce!.sound!.player,
+        play = player.play.bind(player);
+      player.play = (...cue) => {
+        if (cue[0] === 'beastStep') all.push(performance.now());
+        play(...cue);
+      };
+      return all;
+    });
     lose(world);
     await told(page);
     await expect.poll(() => read(page)).toEqual(TELLS);
+    const film = await page.evaluateHandle(() => (window.__ce!.view as unknown as View)['film']!);
     expect(await words(page)).toEqual(['Se quedó por el camino.']);
     await expect.poll(() => read(page)).toEqual(TREE);
+    expect(await steps.evaluate((all) => all.filter((at) => at > window.last.since))).toEqual([]);
+    expect(await film.evaluate((root) => root.destroyed)).toBe(true);
     await expect.poll(() => page.$('#epilogue')).toBeNull();
     await live.playAgain();
     const { tick } = world;
@@ -212,6 +227,132 @@ describe.concurrent('how a journey ends', { timeout: 60_000 }, () => {
       expect(world.phase).toBe(Phase.Lost);
     },
   );
+
+  it('two fingers at once skip it, from which the browser makes no click', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    lose(await far(live, 0));
+    await told(page);
+    await settled(page);
+    await page.touchscreen.touchStart(300, 300);
+    await expect.poll(() => read(page)).toEqual(TELLS);
+    await page.touchscreen.touchStart(600, 300);
+    await expect.poll(() => read(page)).toEqual(TREE);
+  });
+
+  it('the key of the sound mutes it, and does not skip it', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    lose(await far(live, 0));
+    await told(page);
+    await settled(page);
+    const isMuted = () => page.evaluate(() => window.__ce!.sound!.player['muted']);
+    await page.keyboard.press('m');
+    expect(await isMuted()).toBe(true);
+    await page.keyboard.press('m');
+    expect(await isMuted()).toBe(false);
+    await expect.poll(() => read(page)).toEqual(TELLS);
+  });
+
+  it('what sounds in it stops when it is skipped', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    const world = await far(live, 0);
+    await page.waitForFunction(() => window.__ce!.sound?.library['apart'].has('hill'), PATIENCE);
+    // Before all those that are needed until then.
+    await page.evaluate(() => window.__ce!.sound!.library.bringNow('hill'));
+    await page.waitForFunction(() => window.__ce!.sound?.library.buffers.has('hill'), PATIENCE);
+    await page.evaluate(() => (window.last.until = Infinity));
+    lose(world);
+    await told(page);
+    // All of it in one go: each one lasts for a moment.
+    const heard = await page.waitForFunction(() => {
+      const { voices, ctx } = window.__ce!.sound!.player as unknown as {
+        voices: { sounding: { name: string; until: number }[] };
+        ctx: AudioContext;
+      };
+      const names = (): string[] =>
+        voices.sounding.flatMap(({ name, until }) => (name.startsWith('hill') && until > ctx.currentTime ? name : []));
+      if (performance.now() < window.last.since + 750 || names().length === 0) return null;
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }),
+      );
+      return { left: names() };
+    }, PATIENCE);
+    expect(await heard.jsonValue()).toEqual({ left: [] });
+    await expect.poll(() => read(page)).toEqual(TREE);
+  });
+
+  it.for(['its first frame', 'one in the middle'] as const)(
+    'if %s fails, the tree comes at once, and only once',
+    async (which, { expect, live }) => {
+      const first = which === 'its first frame';
+      // Without movement, the first one is already of the scene, and not of the heart.
+      await live.open(async (page) => {
+        if (first) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      });
+      const { page } = live;
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(String(error)));
+      const world = await far(live, 0);
+      await page.evaluate(() => {
+        const view = window.__ce!.view as unknown as View,
+          show = view.show.bind(view);
+        view.show = (film) => {
+          if (film) throw new Error('broken on purpose');
+          show(film);
+        };
+      });
+      lose(world);
+      await expect.poll(() => read(page), PATIENCE).toEqual(TREE);
+      expect(errors.join()).toContain('broken on purpose');
+      expect(await page.$$eval('#tale .story', (all) => all.length)).toBe(1);
+    },
+  );
+
+  it('with the tab hidden there is only the tree, and its drawings are let go', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    const world = await far(live, 0);
+    await page.evaluate(() => {
+      window.last.since = -1;
+      Object.defineProperty(document, 'hidden', { get: () => true });
+    });
+    lose(world);
+    await expect.poll(() => read(page), PATIENCE).toEqual(TREE);
+    expect(await page.evaluate(() => window.last.since)).toBe(-1);
+  });
+
+  it('whoever reloads in the last stretch finds on the hill what the village has', async ({ expect, live }) => {
+    await live.open();
+    const { page } = live;
+    const world = await far(live, 0);
+    world.village = { v: 1, relics: [], works: { [Building.Granary]: { level: 2, given: [], relic: false } } };
+    world.stretch = STRETCHES - 1;
+    await page.reload();
+    await loaded(page);
+    await expect.poll(live.tick, PATIENCE).toBeGreaterThan(0);
+    await holds(page);
+    await page.evaluate(() => (window.last.until = 6));
+    win(world);
+    await told(page);
+    const built = () =>
+      page.evaluate(() => {
+        const view = window.__ce!.view as unknown as View,
+          village = view['sources'].get('village');
+        const count = (one: {
+          children: readonly unknown[];
+          texture?: { source: unknown };
+          visible: boolean;
+        }): number =>
+          (one.visible && village && one.texture?.source === village ? 1 : 0) +
+          one.children.reduce<number>((sum, child) => sum + count(child as typeof one), 0);
+        const film = view['film'];
+        return film ? count(film) : 0;
+      });
+    // The granary, and those who live there.
+    await expect.poll(built, PATIENCE).toBe(3);
+  });
 
   it('its button skips it too, for whoever presses it without a pointer', async ({ expect, live }) => {
     await live.open();
@@ -303,6 +444,8 @@ describe.concurrent('how a journey ends', { timeout: 60_000 }, () => {
     await page.waitForSelector('#lobby:not([open])', PATIENCE);
     await expect.poll(() => read(page)).toMatchObject({ film: false, curtain: false, tree: false, hud: 'visible' });
     await expect.poll(live.tick).toBeGreaterThan(10);
+    // What the new game wants is not what the scene leaves.
+    expect(await page.evaluate(() => (window.__ce!.view as unknown as View).later.isWanted('day'))).toBe(true);
   });
 
   it('for whoever asks for calm there are two pictures, and nothing moves in them', async ({ expect, live }) => {

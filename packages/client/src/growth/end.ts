@@ -2,6 +2,7 @@ import { BIOMES, Leg, Phase, type RosterEntry, type RunState, type Snapshot, typ
 import type { ClipName } from '../art/atlas.ts';
 import { PLAYER_COLORS } from '../art/drawings.ts';
 import { RAMPS } from '../art/palette.ts';
+import { OF_THE_SCENE } from '../coming.ts';
 import type { OfferedId } from '../entities/gifts.ts';
 import type { Icons } from '../icons.ts';
 import { END_CARDS } from '../entities/ending.ts';
@@ -123,15 +124,18 @@ export class Ending {
   private film({ biome, village }: RunState, { players }: Tale, won: boolean): typeof this.scene {
     const { lived } = this;
     this.lived = false;
-    if (!lived || document.hidden) return null;
     const colors = players.flatMap(({ id, gone }) => (gone ? [] : Number.parseInt(PLAYER_COLORS[id].slice(1), 16)));
     const over = (): void => {
       this.scene = null;
       this.grow();
     };
-    return (
-      adorn(() => this.view.epilogue?.tellLast(this.view, this.box, { won, biome, village, colors }, over)) ?? null
-    );
+    const scene =
+      lived && !document.hidden
+        ? adorn(() => this.view.epilogue?.tellLast(this.view, this.box, { won, biome, village, colors }, over))
+        : null;
+    // Nobody is going to see its drawings.
+    if (!scene) void this.view.letGo(OF_THE_SCENE);
+    return scene ?? null;
   }
 
   /** The tree, with what is known by then. */

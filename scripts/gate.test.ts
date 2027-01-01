@@ -330,14 +330,17 @@ describe('the tests that a change cannot reach', () => {
 describe('the cost of the simulation', () => {
   const again = { name: 'distance', times: LIMIT.again };
   it('is only said when it goes over, or when the same function is compiled again and again', () => {
-    expect(costNotices({ tick: LIMIT.tick, again })).toEqual([]);
+    expect(costNotices({ ...LIMIT, again })).toEqual([]);
     // What `verify` repeats at the end starts like this.
-    expect(costNotices({ tick: 13.4, again: { ...again, times: 62 } })).toEqual([
-      expect.stringMatching(/^SLOW {2}a tick of the simulation costs 13\.4, .*pnpm ritmo --contra origin\/main$/),
+    expect(costNotices({ tick: 13.4, game: 9.1, again: { ...again, times: 62 } })).toEqual([
+      expect.stringMatching(
+        /^SLOW {2}a tick of the simulation with its bots costs 13\.4, .*pnpm ritmo --contra origin\/main$/,
+      ),
+      expect.stringMatching(/^SLOW {2}a tick of the game alone costs 9\.1, /),
       expect.stringMatching(/^SLOW {2}.* compile distance again and again: 62 times/),
     ]);
     // It could not be measured.
-    expect(costNotices({ tick: NaN, again })).toHaveLength(1);
+    expect(costNotices({ tick: NaN, game: NaN, again })).toHaveLength(2);
   });
 
   it('counts each function apart, also those without a name', () => {

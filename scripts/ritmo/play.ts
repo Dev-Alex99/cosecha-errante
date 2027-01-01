@@ -1,4 +1,6 @@
 // Plays in a process of its own, whose output V8 also writes to: see cost.ts.
+//   play.ts <shared> <strategy>   whole games of those bots
+//   play.ts <shared>              what somebody already pressed, without anybody to think it: only the game
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MAX_PLAYERS, TICK_RATE } from '../../packages/shared/src/index.ts';
@@ -41,12 +43,38 @@ function reference(): number {
 }
 
 type RunModule = typeof import('../../packages/shared/test/run.ts');
+type GamesModule = typeof import('../../packages/shared/test/games.ts');
+type RecordingModule = typeof import('../../packages/shared/src/recording.ts');
 type StrategyName = import('../../packages/shared/test/strategies.ts').StrategyName;
-const [shared, strategy] = process.argv.slice(2) as [string, StrategyName];
-const { playRun } = (await import(pathToFileURL(join(shared, 'test/run.ts')).href)) as RunModule;
+const [shared, strategy] = process.argv.slice(2) as [string, StrategyName?];
+const load = async (file: string): Promise<unknown> => import(pathToFileURL(join(shared, file)).href);
 
+/** Plays one game and says how many ticks it had. */
+type Play = (players: number, seed: number) => number;
+
+async function withBots(name: StrategyName): Promise<Play> {
+  const { playRun } = (await load('test/run.ts')) as RunModule;
+  return (players, seed) => playRun(players, seed, name).seconds * TICK_RATE;
+}
+
+/** With each snapshot written and read: what a room of the server does, and the page of whoever plays alone. */
+async function withoutBots(): Promise<Play> {
+  const { recordGame } = (await load('test/games.ts')) as GamesModule;
+  const { Replay } = (await load('src/recording.ts')) as RecordingModule;
+  const games = Array.from({ length: MAX_PLAYERS }, (_, i) =>
+    recordGame({ style: 'team', players: i + 1, seed: 1, restarted: false }),
+  );
+  return (players) => {
+    const replay = new Replay(games[players - 1]);
+    let ticks = 0;
+    while (replay.next()) ticks++;
+    return ticks;
+  };
+}
+
+const play = await (strategy ? withBots(strategy) : withoutBots());
 // The first time of each one is loading and compiling.
-playRun(2, 1, strategy);
+play(2, 1);
 reference();
 let known = Infinity,
   played = 0,
@@ -56,7 +84,7 @@ for (let game = 0; game < GAMES; game++)
     const start = spent();
     reference();
     const between = spent();
-    ticks += playRun(players, game * 7919 + 1, strategy).seconds * TICK_RATE;
+    ticks += play(players, game * 7919 + 1);
     // The best one: during the others something was still being compiled.
     known = Math.min(known, between - start);
     played += spent() - between;

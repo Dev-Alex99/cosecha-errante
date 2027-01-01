@@ -38,6 +38,7 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-pueblo-lo-que-queda-d
 
 - **El granero no sube antes:** lo frena la reliquia, y no la cosecha. En equipo ya se entregaba todo lo que se podía. Ni la vida al empezar la tercera etapa ni las victorias cambian más de lo que explica el azar.
 - **Al marcharse no hay nada que ver:** la pantalla está a oscuras, porque todos duermen. Se dibujó una despedida y se quitó.
+- **Se llega a la tierra nueva por el ojo de la bestia** (1 ene 2027, #333). Antes, la interfaz seguía encendida sobre la oscuridad, la tierra aparecía de golpe y «DÍA 4» salía a medio tallar. Ahora todo se apaga a la vez, el ojo se entreabre, parpadea y de la pupila sale la tierra, en unos 2 s desde que empieza a oscurecer. El primer ojo era el de la cabeza de la bestia, pequeño y en el borde, tras un segundo entero de negro: no se veía. El título espera a que haya tierra, y lo que va debajo, al título. Con menos movimiento, un fundido.
 
 ## Guardarlo (issue #165)
 

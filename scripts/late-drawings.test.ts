@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
+import { OF_THE_SCENE } from '../packages/client/src/coming.ts';
 import type { Later } from '../packages/client/src/download.ts';
 import { Biome, type BiomeId } from '../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../packages/shared/src/scenarios.ts';
@@ -15,7 +16,9 @@ import { sharedBrowser, sharedClient } from './ver/shared.ts';
  */
 
 const ROOT = resolve(import.meta.dirname, '..');
-const [, ...LATER] = PACKS;
+const [, ...REST] = PACKS;
+/** Those of a game. Nobody plays in the scene that opens it, which has its own tests: scripts/live/entrance.ts. */
+const LATER = REST.filter((name) => !(OF_THE_SCENE as readonly string[]).includes(name));
 const packed = (pack: PackName): string[] =>
   Object.keys(
     (JSON.parse(readFileSync(join(ROOT, `packages/client/src/art/packed/${pack}.json`), 'utf8')) as { clips: object })

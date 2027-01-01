@@ -1,3 +1,4 @@
+import { CUES } from '../../packages/client/src/entrance/script.ts';
 import type { Cue } from '../../packages/client/src/sound/audio.ts';
 import { SOUND_NAMES, type SoundName } from '../../packages/client/src/sound/sounds.ts';
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP, beast } from '../../packages/client/src/entities/beast.ts';
@@ -106,6 +107,7 @@ export function rows(): Row[] {
   for (const [id, { raised }] of Object.entries(BUILDING_CARDS))
     if (raised) add('Pueblo', { [BUILDINGS[Number(id) as BuildingId].name]: raised.sound });
   add('Mejoras', { cradle: CRADLE.sound });
+  add('Entrada', Object.fromEntries(CUES.map(([at, sound]) => [`segundo ${at.toFixed(1)}`, sound])));
   add('Travesía', { ...JOURNEY_SOUNDS, newLand: NEW_LAND.sound });
   for (const [name, { sound }] of Object.entries({ ...SCREEN_CARDS, ...END_CARDS })) add('Interfaz', { [name]: sound });
   return all;

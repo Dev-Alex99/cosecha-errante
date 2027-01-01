@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BIOMES, Biome, Boss, Crop, Leg, type BiomeId, USUAL_SEEDS, type BossKind, type Seeds } from '@ce/shared';
 import { PACKS } from '../src/art/drawing.ts';
-import { CLOSE, CODE_NAMES, Coming, OF_EACH_BOSS, OF_THE_ROAD, WITH_MENU, type Things } from '../src/coming.ts';
+import {
+  CLOSE,
+  CODE_NAMES,
+  Coming,
+  OF_EACH_BOSS,
+  OF_THE_ROAD,
+  OF_THE_SCENE,
+  WITH_MENU,
+  type Things,
+} from '../src/coming.ts';
 
 let asked: Things[], coming: Coming;
 beforeEach(() => {
@@ -110,6 +119,8 @@ it('en una travesía por todos los biomas, y con cada cultivo, se pide todo lo q
   at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Onion]);
   // Nobody plays without these two: main.ts waits for them.
   const waited = ['play', 'solo'];
+  // And these are of the scene that opens the game, which is told out of it.
+  waited.push('entrance', ...OF_THE_SCENE.map((name) => `${name} (dibujos)`));
   expect(new Set([...journey(...Object.values(Biome)), ...waited])).toEqual(new Set(all));
 });
 

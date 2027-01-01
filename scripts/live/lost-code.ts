@@ -16,8 +16,8 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => opened.close());
 
-/** Nobody plays without the first one, and the second one is brought on its own. */
-const APART = ['play', 'solo'];
+/** Nobody plays without the first one, and the other two are brought on their own. Of the scene, see entrance.ts. */
+const APART = ['play', 'solo', 'entrance'];
 const PARTS = readdirSync(resolve(import.meta.dirname, '../../packages/client/src/parts'))
   .map((file) => file.replace(/\.ts$/, ''))
   .filter((name) => !APART.includes(name))

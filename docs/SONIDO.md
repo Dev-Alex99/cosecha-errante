@@ -78,6 +78,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `night` | De noche, y desde la mitad del día: 30 s antes | 558 kB |
 | `end` | Cuando a la bestia le queda menos del 90% de la vida o menos de 30 de comida, o ha andado el 90% del camino. También se generan entonces los del árbol del final (`sound/tree.ts`), que ocupan 0,7 MB de memoria | 73 kB |
 | `boss` y `fury`, `ember`, `hunger` | En el paso donde espera ese jefe: la Reina, con su vestido y sin él, el Rescoldo y el Hambre Blanca. En la última etapa, también los de ella | Nada: los genera el juego, y desde entonces ocupan 1,4, 2,7 y 2,6 MB de memoria. Los del Rescoldo se olvidan cuando llega el Hambre Blanca, y al revés: nadie los vuelve a ver en ese viaje |
+| `entrance` | Solo si se cuenta la escena de entrada, y se suelta al acabar | Nada: los genera el juego |
 | `village` | Desde que se abre el paso hacia el pueblo | Nada: los genera el juego, y ocupan 1 MB de memoria |
 
 | Qué | Límite | Hoy (Opus) |

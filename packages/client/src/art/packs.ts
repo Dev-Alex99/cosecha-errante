@@ -24,6 +24,8 @@ import type comeback from './packed/return.json' with { type: 'json' };
 import type revenge from './packed/revenge.json' with { type: 'json' };
 import type feast from './packed/feast.json' with { type: 'json' };
 import type fury from './packed/fury.json' with { type: 'json' };
+import type entrance from './packed/entrance.json' with { type: 'json' };
+import type vistas from './packed/vistas.json' with { type: 'json' };
 import type turns from './packed/turns.json' with { type: 'json' };
 import type { Written } from './sheet.ts';
 
@@ -50,6 +52,8 @@ interface Packed {
   revenge: typeof revenge;
   fury: typeof fury;
   farewell: typeof farewell;
+  entrance: typeof entrance;
+  vistas: typeof vistas;
   forest: typeof forest;
   volcano: typeof volcano;
   ice: typeof ice;

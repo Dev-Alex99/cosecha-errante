@@ -1,0 +1,20 @@
+{
+  "webp": "3fe6ac0da537dcb6",
+  "side": 1024,
+  "pictures": [[420,202],[186,492],[166,492],[154,492],[150,256,256],[90,384],[76,384]],
+  "frames": [
+    [4,1,-5,2,1,-2,6,-1],
+    [128,0,-128,16,0,0,176,0],
+    [150,0,-130,-16,0,0,6,1]
+  ],
+  "clips": {
+    "floor.cinders": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[0]}},
+    "floor.drifts": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[1]}},
+    "pillar.trunk": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[2]}},
+    "sleeper.wood": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[3]}},
+    "sleeper.fire": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[4]}},
+    "sleeper.ice": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[5]}},
+    "strip.crags": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[6]}},
+    "strip.firs": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[7]}}
+  }
+}

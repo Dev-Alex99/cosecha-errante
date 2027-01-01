@@ -1,0 +1,59 @@
+/* What goes over the scene that opens the game. It arrives with its part of the code: see parts/entrance.ts. */
+#entrance {
+  --at: calc(var(--front, 0) * 100%);
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  color: var(--cream);
+  /* The dark between two places, and the sun, which comes in from the right. */
+  background:
+    linear-gradient(rgb(15 10 36 / var(--dark, 0)) 0 0),
+    linear-gradient(
+      to left,
+      rgb(255 158 74 / calc(var(--glow, 0) * 0.28)) 0,
+      rgb(255 208 96 / calc(var(--glow, 0) * 0.5)) calc(var(--at) - 6%),
+      rgb(255 140 74 / calc(var(--glow, 0) * 0.24)) calc(var(--at) + 9%),
+      rgb(255 140 74 / 0) calc(var(--at) + 26%)
+    );
+}
+#entrance::before,
+#entrance::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(12vh * var(--bars, 0));
+  background: var(--contour);
+}
+#entrance::after {
+  inset: auto 0 0;
+}
+#entrance p {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  height: 12vh;
+  margin: 0;
+  font-size: max(1.35rem, 5.6vh);
+  line-height: 1;
+  text-align: center;
+}
+/* Over the picture and not beside what is read, which on a small screen takes all of its bar. */
+#entrance button {
+  position: absolute;
+  top: calc(12vh + 0.7rem);
+  right: 0.9rem;
+  z-index: 1;
+  padding: 0.35rem 0.9rem;
+  font-size: max(1.25rem, 3.6vh);
+  transition: opacity 0.4s;
+}
+/* For whoever only looks. They are still there, and can be read. */
+#entrance.calm:not(:focus-within) button {
+  opacity: 0.55;
+}
+#entrance .loud {
+  right: auto;
+  left: 0.9rem;
+}

@@ -306,7 +306,8 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
   });
   // Of a place that has not arrived nothing is seen, and of what the workshop makes, the usual: nothing has to be known of
   // them.
-  const known: readonly PackName[] = PACKS.slice(1).filter((name) => name !== 'village' && name !== 'crafts');
+  const unseen: readonly PackName[] = ['village', 'crafts', 'entrance', 'vistas'];
+  const known: readonly PackName[] = PACKS.slice(1).filter((name) => !unseen.includes(name));
   const outlinesOf = (packs: readonly PackName[]): Uint8Array => {
     const lines = Object.entries(outline(clips.filter((clip) => packs.includes(clip.pack)))).map(
       ([entity, one]) => `\n  ${JSON.stringify(entity)}: ${JSON.stringify({ ...one, rows: rolled(one.rows) })}`,

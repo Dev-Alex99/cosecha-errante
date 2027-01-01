@@ -3,10 +3,10 @@ import { basename, extname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Browser } from 'puppeteer-core';
 import { BIOME_PACKS, PACKS } from '../../packages/client/src/art/drawing.ts';
-import { WITH_MENU } from '../../packages/client/src/coming.ts';
+import { OF_THE_SCENE, WITH_MENU } from '../../packages/client/src/coming.ts';
 import { OCCASIONS, type Occasion } from '../../packages/client/src/sound/sounds.ts';
 import { readManifest } from '../sonidos/manifest.ts';
-import { unwatched } from '../ver/browser.ts';
+import { comesBack, unwatched } from '../ver/browser.ts';
 import { PART_NAMES, type Measures, type PartName } from './budgets.ts';
 
 const ART = /^\.(png|webp|avif|jpg|svg|json)$/;
@@ -16,13 +16,16 @@ const AUDIO = /^\.(ogg|opus|mp3|m4a|webm|wav)$/;
 const PATIENCE = 20_000;
 
 /** Those that come in a game, each one before its moment: here, all of them, because whoever plays alone keeps them. */
-const LATER = [...PACKS.slice(1), ...BIOME_PACKS];
+const LATER = [...PACKS.slice(1), ...BIOME_PACKS].filter((name) => !OF_THE_SCENE.some((one) => one === name));
+/** What no game asks for, but the scene that opens it the first time. */
+const SCENE: readonly string[] = ['entrance', ...OF_THE_SCENE];
 
 /** Files of sounds that are asked for as soon as a game starts, and those that are only for some games. */
 const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
   RARE: readonly Occasion[] = ['boss', 'fury', 'ember', 'hunger'];
 const NAMES: Readonly<Record<Occasion, string>> = {
   menu: 'menú',
+  entrance: 'escena de entrada',
   game: 'partida',
   end: 'final',
   boss: 'Reina',
@@ -57,7 +60,7 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
   const paths = new Map<string, string>();
   const problems: string[] = [];
   const window = await browser.createBrowserContext();
-  const page = await unwatched(await window.newPage());
+  const page = await comesBack(await unwatched(await window.newPage()));
   page.on('pageerror', (error) => problems.push(String(error)));
   const cdp = await page.createCDPSession();
   cdp.on('Network.responseReceived', ({ requestId, response }) => {
@@ -113,9 +116,9 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     await page.click('#solo');
     // They come one after another, and a slow machine takes its time to decode each one: a quiet network is not the end.
     const files = Object.entries(readManifest()?.files ?? {});
-    const arrive = async (occasions: readonly Occasion[], drawings: readonly string[]): Promise<void> => {
+    const arrive = async (occasions: readonly Occasion[], drawings: readonly string[], told = false): Promise<void> => {
       const missing = (): string[] => [
-        ...lacks(PARTS),
+        ...lacks(PARTS.filter((name) => told || !SCENE.includes(name))),
         ...drawings.filter((name) => !packs.has(name)),
         ...files.flatMap(([file, occasion]) => (occasions.includes(occasion) && !sounds.has(file) ? file : [])),
       ];
@@ -130,10 +133,12 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
       (name) =>
         (extname(name) === format && files.some(([file]) => file === nameOf(name) && !sounds.has(file))) ||
         // Whoever paints apart asks for its own code, and the page does not see it.
-        /^worker-.*\.js$/.test(name),
+        /^worker-.*\.js$/.test(name) ||
+        // Nor does this page tell the scene: whoever comes back has already seen it.
+        (SCENE.includes(nameOf(name)) && /\.(js|json|webp)$/.test(name)),
     );
     await page.evaluate((all) => all.forEach((name) => void fetch(`/assets/${name}`, { cache: 'reload' })), rest);
-    await arrive(OCCASIONS, LATER);
+    await arrive(OCCASIONS, [...LATER, ...OF_THE_SCENE], true);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
     const when = new Map(files);
     const weigh = (counts: (occasion: Occasion | undefined) => boolean): number =>
@@ -152,6 +157,10 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
       pack: {
         value: Math.max(...later.map(({ size }) => size)),
         note: later.map(({ name, size }) => `${name} ${size.toFixed(1)}`).join(' · '),
+      },
+      scene: {
+        value: OF_THE_SCENE.reduce((sum, name) => sum + packs.get(name)!, 0),
+        note: OF_THE_SCENE.map((name) => `${name} ${packs.get(name)!.toFixed(1)}`).join(' · '),
       },
       initial: { value: initial, note: `${requests} archivos` },
       firstNight: { value: heardIn(['menu', 'game']), note: each(['menu', 'game']) },

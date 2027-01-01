@@ -133,10 +133,14 @@ export const BUDGETS = {
    * it had changed went over (#222).
    */
   'part:hunger': { label: 'código que solo usa el Hambre Blanca', unit: 'kB', max: 5, ci: 5 },
+  /** From #155: what tells the scene that opens the game, with its sounds. Only whoever sees it downloads it. */
+  'part:entrance': { label: 'código de la escena de entrada', unit: 'kB', max: 12, ci: 12 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },
   /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */
   art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },
   pack: { label: 'arte después, la parte más grande', unit: 'kB', max: 100, ci: 100 },
+  /** From #155: they are only asked for to tell it, and the memory they take is let go at its end. */
+  scene: { label: 'arte de la escena de entrada', unit: 'kB', max: 110, ci: 110 },
   /**
    * Also what nobody waits for: `code` and `playable` are what somebody does. From #204, a boss, the village or the pass
    * are not in it: each one is asked for as the beast gets close to it (coming.ts). It was 440, and went down to 407.

@@ -24,3 +24,5 @@ export function lastSky(night: number, body: number): LastSky {
 export const LAST_SKY = lastSky(0x50346c, 0xc4a8d6);
 
 export const MEADOW: Sky = { dusk: 0x84608c, night: 0x463e84, body: 0xb8aede, seconds: 3 };
+/** The one of the scene that opens the game: the last sun and the first one are of gold. */
+export const GOLDEN: Sky = { ...MEADOW, dusk: 0xffb878 };

@@ -24,6 +24,8 @@ const hasQueen = ({ leg }: Snapshot, boss: BossKind | null, last: boolean): bool
 /** Whether its files are already needed, or soon will be. */
 const COMES: Readonly<Record<Occasion, (s: Snapshot, boss: BossKind | null, last: boolean) => boolean>> = {
   menu: () => true,
+  // It is told before there is a game: whoever tells it asks for them.
+  entrance: () => false,
   game: () => true,
   end: ({ beastHp, food, leg }) =>
     beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road,

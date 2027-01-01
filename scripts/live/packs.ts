@@ -5,7 +5,13 @@ import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Frame } from '../../packages/client/src/art/atlas.ts';
 import { PACKS } from '../../packages/client/src/art/drawing.ts';
-import { OF_EACH_BOSS, OF_THE_PASS, OF_THE_ROAD, OF_THE_VILLAGE } from '../../packages/client/src/coming.ts';
+import {
+  OF_EACH_BOSS,
+  OF_THE_PASS,
+  OF_THE_ROAD,
+  OF_THE_SCENE,
+  OF_THE_VILLAGE,
+} from '../../packages/client/src/coming.ts';
 import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
 import ofOnion from '../../packages/client/src/art/packed/outlines-onion.json' with { type: 'json' };
 import {
@@ -40,7 +46,9 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => opened.close());
 
-const [, ...LATER] = PACKS;
+const [, ...REST] = PACKS;
+/** Those of a game. The ones of the scene that opens it have their own tests: see entrance.ts. */
+const LATER = REST.filter((name) => !(OF_THE_SCENE as readonly string[]).includes(name));
 /** Those that are asked for when a game starts. */
 const ROAD = OF_THE_ROAD.drawings;
 /** After them, at the pass of the forest, of the volcano, of the ice and at the last one, where the Queen comes back too. */
@@ -151,6 +159,8 @@ const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   fury: 'last-fury.stuck',
   farewell: 'last-end.die',
   village: 'village.hill',
+  entrance: 'colossus.shell',
+  vistas: 'sleeper.fire',
 };
 
 it.concurrent('are not there with --sin-partes, and nothing else changes', async ({ expect }) => {
@@ -198,7 +208,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     await expect.poll(live.tick).toBeGreaterThan(tick + 30);
     // Each one has its time, and then it is the turn of the next.
     await expect.poll(() => asked.slice(0, ROAD.length + 1)).toEqual([...ROAD, 'day']);
-    expect(await Promise.all(Object.values(SEEN).map(drawn))).toEqual(LATER.map(() => false));
+    expect(await Promise.all(LATER.map((name) => drawn(SEEN[name])))).toEqual(LATER.map(() => false));
     expect(errors).toEqual([]);
   });
 

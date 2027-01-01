@@ -31,6 +31,12 @@ export function hear(all: Library, by: Player): void {
   if (gesture) by.wake();
 }
 
+/** There has been a gesture that whoever listens to them all may not have seen. It has to be said while it happens. */
+export function wake(): void {
+  gesture = true;
+  player?.wake();
+}
+
 /** Asks for the sounds that this moment of the game needs, or will need soon. */
 export const prepare = (s: Snapshot, trip: { here: BiomeId; stretch: number }): void =>
   void library?.prepare(occasionsOf(s, BIOMES[trip.here].boss, isLastStretch(trip)));
@@ -47,6 +53,7 @@ export function toggleMute(): boolean {
   player?.toggleMute();
   return muted;
 }
+export const isMuted = (): boolean => muted;
 export const listenFrom = (x: number, y: number): void => player?.listenFrom(x, y);
 /** What is always heard where whoever plays is. */
 export const surround = (air: Ambience | null): void => player?.surround(air);

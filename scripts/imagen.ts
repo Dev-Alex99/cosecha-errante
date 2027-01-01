@@ -9,7 +9,7 @@ import type { LogEvent } from '../packages/server/src/log.ts';
 import { MAX_ROOMS_PER_ADDRESS } from '../packages/server/src/limits.ts';
 import { Biome, DAY_TICKS, Leg, RUINS, World, savedOf } from '../packages/shared/src/index.ts';
 import { NAME, VOLUME, build, containerOf, docker, logOf, remove, removeAll, start } from './imagen/docker.ts';
-import { SOFTWARE_GPU, openBrowser } from './ver/browser.ts';
+import { comesBack, SOFTWARE_GPU, openBrowser } from './ver/browser.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, '.verify/imagen');
@@ -94,6 +94,7 @@ const NETWORK_QUIET_MS = 1500;
 /** Opens the game through the proxy and gets to the room with `open`, which presses what has to be pressed. */
 async function enter(page: Page, name: ServerName, open: string, search = ''): Promise<void> {
   const port = (await docker('port', containerOf('proxy'), String(SERVERS[name]))).split('\n')[0];
+  await comesBack(page);
   const session = await page.createCDPSession();
   // Nobody has signed the certificate of the proxy.
   await session.send('Security.setIgnoreCertificateErrors', { ignore: true });

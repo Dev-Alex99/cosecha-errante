@@ -3,7 +3,8 @@ import { dirname, join, resolve } from 'node:path';
 import { build, type Plugin } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { codeParts } from './build/parts.ts';
-import { ONLY_HEX, onlyWebGL, without } from './build/pixi.ts';
+import { ONLY_HEX, hollow, onlyWebGL, without } from './build/pixi.ts';
+import { UNNAMED, UNREACHABLE } from './build/unreachable.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/build-test');
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
@@ -120,6 +121,71 @@ it('a list of Pixi can go without some of its names, and is left as it was if on
     `import { MaskPipe } from './MaskPipe.mjs'; const all = [ MaskPipe, ]; add();`,
   );
   expect(without('Mask', 'Gone')(list)).toBe(list);
+});
+
+describe('a method of Pixi that the game never gets to', () => {
+  const file = `export class Box {
+  constructor() {
+    this.size = 1;
+  }
+  measure({ deep = 2 }, all) {
+    if (all) { return 1; }
+    return deep;
+  }
+  get mask() {
+    return 1;
+  }
+  set mask(value) {
+    this.size = value;
+  }
+  static from(one) {
+    return one;
+  }
+  remeasure() {
+    return this.measure({}, false);
+  }
+}`;
+
+  it('says its name if somebody calls it, and the others stay as they were', async () => {
+    const code = hollow(
+      'measure',
+      'mask',
+      'from',
+    )(file).replace(/^import.*/, 'const leftOut = (name) => { throw new Error(name); };');
+    const { Box } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+    const box = new Box();
+    expect(box.size).toBe(1);
+    expect(() => box.remeasure()).toThrow('measure');
+    expect(() => box.mask).toThrow('mask');
+    expect(() => (box.mask = 2)).toThrow('mask');
+    expect(() => Box.from(1)).toThrow('from');
+  });
+
+  it('leaves the file as it was if one of them is not there, and then the build stops', () => {
+    expect(hollow('measure', 'gone')(file)).toBe(file);
+  });
+
+  it('stops the build with another version of Pixi, which nobody has read', async () => {
+    const files = {
+      'src/main.ts': `import './pixi.js/lib/init.mjs';`,
+      'src/pixi.js/lib/init.mjs': `console.log('canvas');`,
+      'src/pixi.js/package.json': `{ "version": "9.0.0" }`,
+    };
+    await expect(make('newer', files, [onlyWebGL({ 'init.mjs': '' }, '8.0.0')])).rejects.toThrow(
+      /Pixi is 9\.0\.0.*read in 8\.0\.0/,
+    );
+  });
+
+  it('is one that the lint does not let the game name', () => {
+    const lint = readFileSync(resolve(import.meta.dirname, '../.oxlintrc.json'), 'utf8');
+    const said = new Set([...lint.matchAll(/"property": "(\w+)"/g)].map(([, name]) => name));
+    for (const name of UNNAMED) expect(lint).toContain(`"${name}"`);
+    const unsaid = UNREACHABLE.flatMap(({ files }) => Object.entries(files))
+      .filter(([path]) => !UNNAMED.some((name) => path.endsWith(`/${name}.mjs`)))
+      .flatMap(([, names]) => names)
+      .filter((name) => !name.startsWith('_') && !said.has(name));
+    expect(unsaid).toEqual([]);
+  });
 });
 
 it('a file of Pixi that is left out and no longer exists stops the build', async () => {

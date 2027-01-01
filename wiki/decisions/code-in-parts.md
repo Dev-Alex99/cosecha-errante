@@ -143,3 +143,13 @@ Son 2,0 kB menos antes de jugar. Lo siguiente que se podría sacar, sin probar: 
 
 - **`modulePreload: false` no vale:** quita también de la página el aviso que pide `game` y `play` pronto, y quien entra esperaría un viaje de red más. Por eso se filtra con `resolveDependencies`.
 - **El cargador traía también los estilos** de una parte que los tuviera en un archivo. Ninguna los tiene (van con `?inline`), y el build se para si una los trae.
+
+## Lo que el juego no puede pedirle a Pixi (#363)
+
+2027-01-01. Otros 6 kB menos antes de jugar, sin mover nada a una parte. Salen los métodos de funciones que el juego no tiene; la lista, con el motivo de cada grupo, es `scripts/build/unreachable.ts`.
+
+- **Que algo no se ejecute no quiere decir que sobre.** Se buscó con la cobertura del navegador, jugando 24 s con el build: 92 kB sin comprimir de Pixi no se usaron. De ahí, diez escenarios comparados daban `IGUAL` con un recorte que habría fallado al primer atardecer (`setSize`, en `render/twilight.ts`) y con cualquier `tint` dado como texto (`toBgrNumber`). Se vio leyendo quién llama a cada método, no jugando.
+- **Se queda lo que depende del equipo,** aunque aquí no se vea: WebGL 1, la pérdida del contexto, los formatos de textura y el error de un sombreador que la tarjeta rechaza.
+- **No se borran, se vacían:** otra clase puede tener un método con el mismo nombre, que se llamaría en su lugar, y una propiedad que no está se escribe sin que nadie lo note. Vacíos, dicen su nombre.
+- **Con otra versión de Pixi el build se para** hasta que alguien mire si algo nuevo llama a lo que falta.
+- **De reserva,** medido con builds: textos y estilos de Controles y Créditos en `pages`, 0,5 kB; nombres iguales en las listas de `export`, 0,5; las letras talladas que el menú no escribe, 0,4. Sin medir: juntar los dos archivos de `play`, unos 0,4, y lo que se dice del pueblo guardado (`our-village.ts`), unos 0,7.

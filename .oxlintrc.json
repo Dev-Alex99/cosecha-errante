@@ -78,6 +78,7 @@
                 "importNames": [
                   "Graphics",
                   "RenderContainer",
+                  "TexturePool",
                   "Filter",
                   "AlphaFilter",
                   "BlendModeFilter",
@@ -99,6 +100,204 @@
               },
               { "regex": "/shared/", "message": "Import from '@ce/shared', not from its files." }
             ]
+          }
+        ]
+      }
+    },
+    {
+      // Only what goes into the build, which does not have them: the tests have the whole of Pixi.
+      "files": ["packages/client/src/**"],
+      "rules": {
+        // The list of scripts/build/unreachable.ts: a test compares them.
+        "no-restricted-properties": [
+          "error",
+          { "property": "mask", "message": "The build has no masks: see scripts/build/pixi.ts." },
+          { "property": "setMask", "message": "The build has no masks: see scripts/build/pixi.ts." },
+          { "property": "filters", "message": "The build has no filters: see scripts/build/pixi.ts." },
+          {
+            "property": "copyDepthTexture",
+            "message": "The build has no copyDepthTexture of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "ensureDepthStencil",
+            "message": "The build has no ensureDepthStencil of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "ensureDepthStencilTexture",
+            "message": "The build has no ensureDepthStencilTexture of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "copyToTexture",
+            "message": "The build has no copyToTexture of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getMsaaRenderBuffer",
+            "message": "The build has no getMsaaRenderBuffer of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "generateCanvas",
+            "message": "The build has no generateCanvas of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getPixels",
+            "message": "The build has no getPixels of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "addEffect",
+            "message": "The build has no addEffect of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "removeEffect",
+            "message": "The build has no removeEffect of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "filterArea",
+            "message": "The build has no filterArea of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "cacheAsTexture",
+            "message": "The build has no cacheAsTexture of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "updateCacheTexture",
+            "message": "The build has no updateCacheTexture of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "cacheAsBitmap",
+            "message": "The build has no cacheAsBitmap of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "enableCacheAsTexture",
+            "message": "The build has no enableCacheAsTexture of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getLocalBounds",
+            "message": "The build has no getLocalBounds of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getBounds",
+            "message": "The build has no getBounds of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getFastGlobalBounds",
+            "message": "The build has no getFastGlobalBounds of Pixi: see scripts/build/unreachable.ts."
+          },
+          { "property": "addFrame", "message": "The build has no addFrame of Pixi: see scripts/build/unreachable.ts." },
+          {
+            "property": "addBoundsMask",
+            "message": "The build has no addBoundsMask of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "applyMatrix",
+            "message": "The build has no applyMatrix of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "addVertexData",
+            "message": "The build has no addVertexData of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "fitBounds",
+            "message": "The build has no fitBounds of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "containsPoint",
+            "message": "The build has no containsPoint of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "strokeContains",
+            "message": "The build has no strokeContains of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "intersects",
+            "message": "The build has no intersects of Pixi: see scripts/build/unreachable.ts."
+          },
+          { "property": "enlarge", "message": "The build has no enlarge of Pixi: see scripts/build/unreachable.ts." },
+          {
+            "property": "containsRect",
+            "message": "The build has no containsRect of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getGlobalPosition",
+            "message": "The build has no getGlobalPosition of Pixi: see scripts/build/unreachable.ts."
+          },
+          { "property": "toGlobal", "message": "The build has no toGlobal of Pixi: see scripts/build/unreachable.ts." },
+          { "property": "toLocal", "message": "The build has no toLocal of Pixi: see scripts/build/unreachable.ts." },
+          {
+            "property": "getGlobalAlpha",
+            "message": "The build has no getGlobalAlpha of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getGlobalTransform",
+            "message": "The build has no getGlobalTransform of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getGlobalTint",
+            "message": "The build has no getGlobalTint of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "updateTransform",
+            "message": "The build has no updateTransform of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "setFromMatrix",
+            "message": "The build has no setFromMatrix of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "decompose",
+            "message": "The build has no decompose of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "applyInverse",
+            "message": "The build has no applyInverse of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getChildByName",
+            "message": "The build has no getChildByName of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getChildByLabel",
+            "message": "The build has no getChildByLabel of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "getChildrenByLabel",
+            "message": "The build has no getChildrenByLabel of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "swapChildren",
+            "message": "The build has no swapChildren of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "reparentChild",
+            "message": "The build has no reparentChild of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "reparentChildAt",
+            "message": "The build has no reparentChildAt of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "replaceChild",
+            "message": "The build has no replaceChild of Pixi: see scripts/build/unreachable.ts."
+          },
+          { "property": "toHexa", "message": "The build has no toHexa of Pixi: see scripts/build/unreachable.ts." },
+          {
+            "property": "toRgbaString",
+            "message": "The build has no toRgbaString of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "premultiply",
+            "message": "The build has no premultiply of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "toPremultiplied",
+            "message": "The build has no toPremultiplied of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "toLittleEndianNumber",
+            "message": "The build has no toLittleEndianNumber of Pixi: see scripts/build/unreachable.ts."
+          },
+          {
+            "property": "bindUniformBlock",
+            "message": "The build has no bindUniformBlock of Pixi: see scripts/build/unreachable.ts."
           }
         ]
       }

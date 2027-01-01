@@ -20,7 +20,6 @@ import {
 import type { Assets, ClipArt, ClipName } from '../src/art/atlas.ts';
 import { lengthOf, timelineOf } from '../src/art/timeline.ts';
 import { FLOODED, WEEPING, Weeping, shrugs } from '../src/render/weeping.ts';
-import { tears } from '../src/entities/crops/tears.ts';
 import { ENEMY_CARDS, SHOT_CARDS } from '../src/entities/index.ts';
 import type { Actor } from '../src/render/actors.ts';
 import { Enemies } from '../src/render/enemies.ts';
@@ -75,10 +74,6 @@ function crowd(): Enemies {
   enemies.weeping = new Weeping(scene);
   return enemies;
 }
-const cloud = (w: World, life: number = TEARS.lasts): void => {
-  w.launch({ kind: Shot.Tears, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life, damage: 0, hits: 1 });
-};
-
 describe('la cebolla despierta', () => {
   it('se ve distinta con cada capa que pierde, y tiene una ficha para cada una', () => {
     expect(card.bare).toHaveLength(layers - 1);
@@ -120,7 +115,20 @@ describe('la cebolla despierta', () => {
   });
 });
 
-describe('el llanto', () => {
+describe.each([
+  ['el llanto', Shot.Tears],
+  ['el que riega', Shot.WaterTears],
+] as const)('%s', (_, water) => {
+  const tears = SHOT_CARDS[water];
+  const cloud = (w: World, life: number = TEARS.lasts): void => {
+    w.launch({ kind: water, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life, damage: 0, hits: 1 });
+  };
+
+  it('se oye y da luz', () => {
+    expect(tears.sound).toBe('onionCry');
+    expect(tears.light?.radius).toBeGreaterThan(TEARS.ry);
+  });
+
   it('hace llorar a quien está dentro, y a nadie más', () => {
     const { w } = facing(EnemyKind.Tick);
     w.spawnEnemy(EnemyKind.Tick, 100 + TEARS.rx + 30, 0, true);

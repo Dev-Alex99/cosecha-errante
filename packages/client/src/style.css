@@ -204,7 +204,7 @@ h1 em {
 /* Close to what is around it, as it is there all the time. */
 #menu.short #play > p {
   min-height: 1em;
-  margin: calc(-1 * max(3px, 14 * var(--u))) 0;
+  margin-block: calc(-1 * max(3px, 14 * var(--u)));
 }
 #menu.short .lead {
   display: none;
@@ -429,10 +429,11 @@ dialog .connection {
 #status:not(:empty) + #error:empty {
   display: none;
 }
-/* In one line, if it fits. */
+/* As far as the shadow goes, where it can be read, and without making anything else as wide as it is. */
 #play > p {
   width: max-content;
-  max-width: calc(100vw - 118 * var(--u) - 1rem);
+  max-width: min(max(21em, 480 * var(--u)), 100vw - 118 * var(--u) - 1rem);
+  margin-right: -100vw;
 }
 .keys {
   display: grid;

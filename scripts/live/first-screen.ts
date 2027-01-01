@@ -235,6 +235,24 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
       expect(Object.entries(places).filter(([, been]) => been.length > 1)).toEqual([]);
     });
 
+  it('however long what it says is, nothing else gets wider, and all of it is in the window', async ({
+    expect,
+    live: { page },
+  }) => {
+    await page.setViewport({ width: 640, height: 360 });
+    const wide = () => page.$$eval('#play input', (all) => all.map((one) => one.getBoundingClientRect().width));
+    const before = await wide();
+    // None that the page says by itself is as long as this one.
+    await page.$eval('#error', (el) => (el.textContent = 'Revisa tu red y recarga la página. '.repeat(4)));
+    expect(await wide()).toEqual(before);
+    const { right, height } = await page.$eval('#error', (el) => {
+      const box = el.getBoundingClientRect();
+      return { right: box.right, height: box.height };
+    });
+    expect(right).toBeLessThan(640);
+    expect(height).toBeGreaterThan(30);
+  });
+
   it('whoever only has a touch screen is told what is missing, and whoever also has a mouse is not', async ({
     expect,
     live: { page },

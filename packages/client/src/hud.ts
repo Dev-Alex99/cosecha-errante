@@ -66,6 +66,8 @@ const TREMBLE = 1;
 const MEAL = 3;
 /** Ticks before they leave the village in which everybody falls asleep. style.css takes a little less to cover it all. */
 const SLEEPS = 0.8 * TICK_RATE;
+/** With less than those seconds left of the day or of the night, the clock gives way to nothing. */
+const SOON = 10;
 
 /**
  * What the interface is made of. To draw it all takes a slow computer more than two frames, and the menu is moving
@@ -260,6 +262,7 @@ export class Hud {
       this.limbs.trip.arrive(v);
     });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
+    this.set('soon', left <= SOON, (v) => $('#when').classList.toggle('soon', v));
     // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
     this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => {

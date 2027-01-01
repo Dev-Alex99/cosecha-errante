@@ -456,3 +456,13 @@ it('al irse del pueblo todos se duermen, salvo si justo entonces muere la bestia
   see(() => (w.phase = Phase.Lost));
   expect(asleep()).toBe(false);
 });
+
+it('a punto de anochecer o de amanecer, el reloj no se aparta ante ningún título', () => {
+  const { w, see } = table();
+  const isSoon = (night: boolean, left: number): boolean => {
+    see(() => Object.assign(w, { night, clock: (night ? NIGHT_TICKS : DAY_TICKS) - sec(left) }));
+    return document.querySelector('#when')!.classList.contains('soon');
+  };
+  for (const night of [false, true])
+    expect([30, 12, 9, 30].map((left) => isSoon(night, left))).toEqual([false, false, true, false]);
+});

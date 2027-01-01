@@ -4,12 +4,10 @@ import {
   Building,
   CROPS,
   EnemyKind,
-  Feat,
   Grip,
   Guest,
   MOUTH,
   PLOTS,
-  Phase,
   RUINS,
   SAP,
   Shot,
@@ -17,14 +15,12 @@ import {
   Upgrade,
   type World,
 } from '../../packages/shared/src/index.ts';
-import { goesAs } from '../../packages/client/src/who-texts.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { tooSmall } from '../ver/fingertip.ts';
 import { Live, loaded } from '../ver/live.ts';
-import { overText, settled } from '../ver/over.ts';
+import { PHONES, middle, onPhone, tap, touch, worldOf } from '../ver/phone.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
-/** A game with the fingers and nothing else. They are not real ones: see wiki/environment/never-tested.md. */
+/** A game with the fingers and nothing else. The menus and the room are in touch-room.ts. They are not real ones: see wiki/environment/never-tested.md. */
 
 let opened: OpenBrowser, dist: string;
 beforeAll(async () => {
@@ -32,16 +28,6 @@ beforeAll(async () => {
   opened = await sharedBrowser();
 }, 60_000);
 afterAll(() => opened.close());
-
-const PHONES = [
-  [844, 390],
-  [667, 375],
-  [780, 300],
-  [740, 320],
-  [568, 320],
-];
-const onPhone = (page: Page, width = 844, height = 390): Promise<void> =>
-  page.setViewport({ width, height, hasTouch: true, isMobile: true });
 
 const it = test.extend<{ live: Live }>({
   live: async ({ onTestFinished }, use) => {
@@ -51,17 +37,6 @@ const it = test.extend<{ live: Live }>({
     await use(live);
   },
 });
-
-/** The middle of what there is there, in px. */
-const middle = (page: Page, sel: string): Promise<[number, number]> =>
-  page.$eval(sel, (el) => {
-    const { left, top, width, height } = el.getBoundingClientRect();
-    return [left + width / 2, top + height / 2] as [number, number];
-  });
-const touch = async (page: Page, sel: string) => page.touchscreen.touchStart(...(await middle(page, sel)));
-async function tap(page: Page, sel: string): Promise<void> {
-  await (await touch(page, sel)).end();
-}
 
 /** All of it with taps: a mouse that moves takes the buttons away. */
 async function begin(
@@ -77,8 +52,6 @@ async function begin(
   await page.waitForSelector('#lobby:not([open])');
   await page.waitForSelector('#touch');
 }
-const worldOf = ({ page, manager }: Live): World =>
-  manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host.world;
 /** `before`: what is done to the world before setting off, and `brings`, what the room has then. */
 async function play(live: Live, before?: (world: World) => void, brings?: string) {
   const { page } = live;
@@ -93,12 +66,8 @@ async function play(live: Live, before?: (world: World) => void, brings?: string
   return { world, me: world.players.get(0)! };
 }
 
-const FIRST = { level: 1, given: [], relic: false },
-  INN = { ...RUINS, works: { [Building.Inn]: FIRST } },
-  // With its hats, those that have been won and those that have not.
-  WHOLE_INN = { ...RUINS, works: { [Building.Inn]: { ...FIRST, level: 2 } }, feats: [Feat.Queen, Feat.Journey] },
-  WITH_SEEDS = { ...RUINS, works: { ...INN.works, [Building.Seedhouse]: FIRST } },
-  WITH_BOTH = { ...WHOLE_INN, works: { ...WHOLE_INN.works, [Building.Seedhouse]: FIRST } };
+/** The village with the first level of its inn. */
+const INN = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
 
 describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
   it('three fingers at once: one walks, another shoots and the third changes the crop', async ({ expect, live }) => {
@@ -368,123 +337,6 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     for (let i = 0; i < 2; i++) await page.touchscreen.tap(400, 200);
     const still = () => page.evaluate(() => [visualViewport!.scale, scrollX, scrollY, String(document.getSelection())]);
     expect(await still()).toEqual([1, 0, 0, '']);
-  });
-
-  for (const [width, height] of [
-    [844, 390],
-    [667, 375],
-  ] as const)
-    it(`out of the game nothing is smaller than a fingertip either, in ${width}x${height}`, async ({
-      expect,
-      live,
-    }) => {
-      await live.calm();
-      const { page } = live,
-        small: Record<string, string[]> = {};
-      await onPhone(page, width, height);
-      await page.waitForSelector('body.touch');
-      const look = async (name: string, box: string) => void (small[name] = await tooSmall(page, box));
-      await look('menu', '#menu');
-      expect(await page.$eval('#menu', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
-      for (const name of ['Story', 'Volume', 'Keys', 'Credits']) {
-        await page.tap(`#open${name}`);
-        const dialog = `#${name.toLowerCase()}[open]`;
-        await page.waitForSelector(dialog);
-        await look(name, dialog);
-        await page.$eval(dialog, (el) => (el as HTMLDialogElement).close());
-      }
-      await page.tap('#create');
-      await page.waitForSelector('#lobby.grown[open]');
-      await look('room', '#lobby');
-      const world = worldOf(live);
-      world.setVillage(WHOLE_INN);
-      await page.waitForSelector('#going:not([hidden])');
-      await page.waitForSelector('#lobby.tight');
-      await expect.poll(() => page.$eval('#lobby', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
-      await look('inn', '#lobby');
-      await page.tap('#whoOpen');
-      await page.waitForSelector('#who.grown[open]');
-      await look('who', '#who');
-      expect(await page.$eval('#who', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
-      await page.tap('#whoGuests label:nth-of-type(3)');
-      await expect.poll(() => world.players.get(0)!.guest).toBe(Guest.Muleteer);
-      await page.tap('#who button');
-      await page.waitForSelector('#who:not([open])');
-      await page.tap('#go');
-      await page.waitForSelector('#touch');
-      // While the camera comes down there is nothing to pause.
-      await expect
-        .poll(async () => {
-          await tap(page, '.round[data-key]');
-          return page.$eval('#pause', (el) => (el as HTMLDialogElement).open);
-        })
-        .toBe(true);
-      await look('pause', '#pause');
-      // None of those of the game looks as if it could be pressed.
-      const seen = () =>
-        page.$$eval(
-          '.round, .pick',
-          (all) => all.filter((el) => el.checkVisibility({ visibilityProperty: true })).length,
-        );
-      expect(await seen()).toBe(0);
-      await page.$eval('#pause', (el) => (el as HTMLDialogElement).close());
-      await expect.poll(seen).toBe(6);
-      world.phase = Phase.Won;
-      await page.waitForSelector('#lobby.ready');
-      await look('end', '#lobby');
-      expect(Object.entries(small).filter(([, those]) => those.length > 0)).toEqual([]);
-    });
-
-  it('with an inn, and whoever fits in the room, what sets off is seen in the lowest phones', async ({
-    expect,
-    live,
-  }) => {
-    await live.calm();
-    const { page } = live;
-    await page.waitForSelector('body.touch');
-    await page.tap('#create');
-    await page.waitForSelector('#lobby.grown[open]');
-    const code = new URL(page.url()).searchParams.get('sala')!;
-    for (const name of ['Ana', 'Sole', 'Bernardina']) await live.joinRoom(code, name);
-    /** All that can be pressed there is on the screen, and as large as a fingertip. */
-    const fits = async (box: string, where: string): Promise<void> => {
-      const hidden = () => page.$eval(box, (el) => el.scrollHeight - el.clientHeight);
-      await expect.poll(hidden, { message: `${box} ${where}` }).toBe(0);
-      const small = () => tooSmall(page, box);
-      await expect.poll(small, { message: `${box} ${where}` }).toEqual([]);
-      const out = await page.$$eval(
-        `${box} :is(button, label)`,
-        (all) => all.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > innerWidth).length,
-      );
-      expect(out, `${box} ${where}`).toBe(0);
-    };
-    // Also with what is chosen in the seedhouse, and with the guest of whom there is most to say.
-    for (const [village, chosen, guest] of [
-      [WHOLE_INN, '#going', Guest.Usual],
-      [WITH_SEEDS, '#seeds', Guest.Usual],
-      [WITH_BOTH, '#seeds', Guest.Glutton],
-    ] as const) {
-      worldOf(live).setVillage(village);
-      worldOf(live).setGuest(0, guest);
-      await page.waitForFunction((sel) => document.querySelector(sel)?.checkVisibility(), {}, chosen);
-      const going = () => page.$eval('#going', (el) => el.textContent);
-      await expect.poll(going).toContain(goesAs(guest));
-      for (const [width, height] of PHONES) {
-        await onPhone(page, width, height);
-        await fits('#lobby', `${chosen} ${guest} ${width}x${height}`);
-        if (guest === Guest.Glutton) {
-          await settled(page, expect);
-          const said = await going();
-          expect((await page.evaluate(overText)).covered.filter((one) => said.includes(one))).toEqual([]);
-        }
-        if (chosen !== '#going') continue;
-        await page.tap('#whoOpen');
-        await page.waitForSelector('#who.grown[open]');
-        await fits('#who', `${width}x${height}`);
-        await page.tap('#who button');
-        await page.waitForSelector('#who:not([open])');
-      }
-    }
   });
 
   it('whoever only has a mouse downloads nothing of it, until they touch a screen', async ({ expect, live }) => {

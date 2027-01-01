@@ -336,7 +336,7 @@ gh workflow run comparar.yml -f rama=<rama> -f orden='repetir --contra origin/ma
 **Es lo normal para `todos` y para `repetir`.** Aquí, solo los escenarios que estés arreglando. Seis máquinas se reparten los escenarios o las partidas, y el informe, el mismo que saldría aquí, está en el resumen de la ejecución y en `gh run download <id> -n comparar`, con el `distinto.png` de cada escenario que cambia. Búscala con `gh run list -w comparar.yml`.
 
 - **La rama, subida y al día con `main`.** Si no, el informe empieza con un `AVISO` y cuenta también los cambios de otros.
-- **Si falta una parte no hay veredicto:** dice qué escenarios faltan y termina en rojo, igual que con un `DISTINTO`. Lee el informe antes de decidir.
+- **Si falta una parte no hay veredicto:** dice qué escenarios faltan y termina en rojo, igual que con un `DISTINTO`. Lee el informe antes de decidir; `gh run rerun <id> --failed` repite solo esa parte.
 - **Va de una en una,** en la misma cola que `romper.yml` y aparte de las de `partidas.yml`, para que a una fusión siempre le queden máquinas. Un escenario distinto se juega dos veces, así que, si cambian todos, tarda cerca del doble.
 - **Sin tarjeta gráfica pinta Mesa,** punto por punto igual en las dos versiones. `medir` y `luz` siguen aquí: miden con la tarjeta, y sin ella `luz` da otras cifras.
 

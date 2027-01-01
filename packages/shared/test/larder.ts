@@ -208,8 +208,8 @@ const CRIES = CROPS[Crop.Onion].effect?.weeps?.lasts ?? 0;
 const isDusk = (w: World): boolean => w.leg !== Leg.Village && (w.night || w.clock > DAY_TICKS - sec(14));
 /** Onions that a team has use for in a night, and for each player: two clouds do no more than one. */
 const CLOUDS = { team: 6, each: 2, night: 8 };
-/** The same for turnips. */
-const DECOYS = { team: 4, each: 2 };
+/** The same for turnips: more of them only take the room of what feeds. */
+const DECOYS = { team: 2, each: 1 };
 /** Life of an enemy for each point of the budget of a night, and the part of it that the crops should take. */
 const LIFE_PER_COST = 24;
 const CROPS_SHARE = 0.5;
@@ -218,7 +218,7 @@ const CROPS_SHARE = 0.5;
  * What the team will lack first, counting what already grows: food for a minute, weapons for the coming night, or what
  * breaks the nests.
  */
-export function missing(w: World, { nests, gives }: Policy): CropKind {
+export function missing(w: World, { nests, gives, shuns }: Policy): CropKind {
   // What it never gives is planted to shoot it, and the chilli of whoever gives it all, only for that. The chilli that would
   // not make it arrive before is not food either: it is kept to shoot it.
   const keepsChili = gives === 'mild' || ((gives === 'adapt' || SAVES.includes(gives)) && !isLate(w));
@@ -263,5 +263,5 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
         ((lack(food) * feeds[crop]) / hunger(players) / FORESEEN + (lack(harm) * harms[crop]) / life + breaks(crop))) /
       keeps(c, crop),
   );
-  return w.seeds.reduce((best, crop) => (value[crop] > value[best] ? crop : best));
+  return w.seeds.filter((crop) => crop !== shuns).reduce((best, crop) => (value[crop] > value[best] ? crop : best));
 }

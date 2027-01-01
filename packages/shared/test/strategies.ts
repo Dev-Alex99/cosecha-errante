@@ -13,6 +13,8 @@ import {
 export interface Policy {
   /** What it plants, in turns, or what is `missing` in the store. Empty: it ignores the farm. */
   plants: readonly CropKind[] | 'missing';
+  /** Of those it carries, one that it never has: what the other two are worth on their own. */
+  shuns: CropKind | null;
   /** When it harvests. `adapt` waits for the restless plant only while nothing is missing and there is time. */
   harvest: 'adapt' | 'ripe' | 'restless' | 'awaken';
   /** When it shoots a crop: if the enemies in reach are worth it and the beast can spare the food, or at anything. */
@@ -97,6 +99,7 @@ export interface Strategy extends Partial<Policy> {
 /** Reads the situation. */
 export const ADAPTIVE: Policy = {
   plants: 'missing',
+  shuns: null,
   harvest: 'adapt',
   shoot: 'worth',
   feed: [82, 97],
@@ -236,6 +239,13 @@ export const STRATEGIES = {
   nabosConCebolla: { seeds: [Crop.Corn, Crop.Onion, Crop.Turnip] },
   nabosConCebollaYChile: { seeds: [Crop.Chili, Crop.Onion, Crop.Turnip] },
   nabosConCebollaYCalabaza: { seeds: [Crop.Pumpkin, Crop.Onion, Crop.Turnip] },
+  // Those same pairs and nothing else: a turnip that adds nothing wins as much as they do, and one that is in the way, less.
+  soloChileYCalabaza: { seeds: TURNIPS.corn, shuns: Crop.Turnip },
+  soloMaizYCalabaza: { seeds: TURNIPS.chili, shuns: Crop.Turnip },
+  soloMaizYChile: { seeds: TURNIPS.pumpkin, shuns: Crop.Turnip },
+  soloMaizYCebolla: { seeds: [Crop.Corn, Crop.Onion, Crop.Turnip], shuns: Crop.Turnip },
+  soloChileYCebolla: { seeds: [Crop.Chili, Crop.Onion, Crop.Turnip], shuns: Crop.Turnip },
+  soloCalabazaYCebolla: { seeds: [Crop.Pumpkin, Crop.Onion, Crop.Turnip], shuns: Crop.Turnip },
   mitadNaboMaiz: { seeds: TURNIPS.pumpkin, plants: [Crop.Corn, Crop.Turnip] },
   mitadNaboCalabaza: { seeds: TURNIPS.chili, plants: [Crop.Pumpkin, Crop.Turnip] },
   // All of them for one thing: thrown at whoever comes, kept for the boss or given to the beast.

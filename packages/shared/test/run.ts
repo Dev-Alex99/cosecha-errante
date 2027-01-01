@@ -81,6 +81,7 @@ export function playRun(
   if (strategy.seeds) host.world.setSeeds(strategy.seeds);
   host.command(0, { t: 'start' });
   const w = host.world;
+  if (typeof strategy.shuns === 'number') w.stock[strategy.shuns] = 0;
   const usage = measure(w);
   const bots = playersOf(strategy, seed);
   const connect = connection(strategy);

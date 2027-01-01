@@ -42,7 +42,7 @@ import {
 import { isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, soaked, inReach } from './onions.ts';
-import { luresFor } from './turnips.ts';
+import { biters, isGathering, luresFor } from './turnips.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, outOfWay } from './queen.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
@@ -69,7 +69,7 @@ const HANDS = 8;
 /** Plants waiting for one player over which some of them would wake up. */
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
-const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70, [Crop.Onion]: 60, [Crop.Turnip]: 42 };
+const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70, [Crop.Onion]: 60, [Crop.Turnip]: 100 };
 /** The two of the Rescoldo whose blow has a safe place inside. */
 const isRing = (state: string): boolean => state === 'second' || state === 'third';
 /** Farthest it shoots corn. */
@@ -206,6 +206,10 @@ export class Strategist {
       me,
       foes.map(({ e }) => e),
     );
+    const bitten = biters(
+      w,
+      foes.filter(({ d }) => d < CHILI_CONE.range).map(({ e }) => e),
+    );
     const bait = this.policy.lures && lures.find(({ worth }) => worth >= 60);
     if (bait) {
       input.crop = Crop.Turnip;
@@ -216,7 +220,7 @@ export class Strategist {
     const options: { crop: CropKind; at: Point; damage: number }[] = [
       ...lures.map(({ at, worth }) => ({ crop: Crop.Turnip, at, damage: worth })),
       ...foes
-        .filter(({ d }) => d <= BOMB.range)
+        .filter(({ e, d }) => d <= BOMB.range && !isGathering(w, e))
         .map(({ e }) => ({
           crop: Crop.Pumpkin,
           at: e,
@@ -234,7 +238,7 @@ export class Strategist {
           damage: total(Crop.Onion, hit, (foe) => soaked(w, foe)) + sum(hit.map((foe) => held(w, foe))),
         };
       }),
-      ...(lights.length > 0 ? lights.map(({ e }) => e) : [target]).map((at) => ({
+      ...(lights.length > 0 ? lights.map(({ e }) => e) : [target, ...bitten]).map((at) => ({
         crop: Crop.Chili,
         at,
         damage: total(

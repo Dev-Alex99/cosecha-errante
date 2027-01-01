@@ -3,7 +3,7 @@ import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Band, Bands, Judged } from './bands.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
 import type { Team } from './run.ts';
-import { difference, estimate, isReal, type Estimate } from './stats.ts';
+import { difference, estimate, isReal, together, type Estimate } from './stats.ts';
 
 export const measureTeam = ({ games }: Team, metric: Metric, z?: number): Estimate => {
   const { read, percentage } = metricDef(metric);
@@ -95,25 +95,76 @@ export function contest(teams: readonly Team[]): Contest[] {
  * `seEsconde` is: who does it chooses to.
  */
 const NOT_A_RULE: ReadonlySet<StrategyName> = new Set(['todosFuera', 'faltaUno', 'seQuedaSolo', 'medio', 'aLoMismo']);
+/** They play as `adaptativa` with the onion in the place of one of the usual three: see `TRIO`. */
+export const TRIOS: readonly StrategyName[] = ['sinLlevarMaiz', 'sinLlevarChile', 'sinLlevarCalabaza'];
+/**
+ * What is asked of them, in points of victory against the usual three, in the issue #236. They are a choice and not a fixed
+ * rule, so each one may be better with some number of players. Only when chance does not explain it: with a margin of 95%,
+ * because nothing that is within a limit gets over it by chance more often than that.
+ */
+const TRIO = {
+  /** Of the average of the four sizes, on both sides. */
+  apart: 8,
+  /** In how many sizes it may not win more. */
+  sizes: 3,
+  /** In any of them, or the average would hide that it sweeps there. */
+  sweeps: 15,
+};
 /** Ignoring the farm must lose more often than not. */
 const NO_FARM_WINS = 50;
 
+const list = new Intl.ListFormat('es');
+const who = (players: readonly number[]): string =>
+  `con ${list.format(players.map(String))} ${players.join() === '1' ? 'jugador' : 'jugadores'}`;
+
+/** What is wrong with the crops that are carried. */
+function triosApart(teams: readonly Team[], contests: readonly Contest[]): string[] {
+  return TRIOS.flatMap((trio) => {
+    const sizes = teams.flatMap((team) => {
+      const usual = teams.find((t) => t.strategy === 'adaptativa' && t.players === team.players);
+      if (team.strategy !== trio || !usual) return [];
+      const [before, after] = [usual, team].map((t) => measureTeam(t, 'victorias'));
+      return { players: team.players, before, after, lead: difference(before, after) };
+    });
+    const said: string[] = [];
+    if (sizes.length === 4) {
+      const { mean, low, high } = difference(
+        together(sizes.map(({ before }) => before)),
+        together(sizes.map(({ after }) => after)),
+      );
+      if (low > TRIO.apart || high < -TRIO.apart)
+        said.push(
+          `${trio} gana de media ${Math.round(Math.abs(mean))} puntos ${mean > 0 ? 'más' : 'menos'} que el trío de siempre, y el tope es ${TRIO.apart}`,
+        );
+    }
+    const more = contests.filter(({ strategy, verdict }) => strategy === trio && verdict === 'more');
+    if (more.length >= TRIO.sizes)
+      said.push(`${trio} gana más que el trío de siempre ${who(more.map(({ players }) => players))}`);
+    for (const { players, lead } of sizes)
+      if (lead.low > TRIO.sweeps)
+        said.push(
+          `${trio} gana ${Math.round(lead.mean)} puntos más que el trío de siempre ${who([players])}, y sin contar el azar el tope es ${TRIO.sweeps}`,
+        );
+    return said;
+  });
+}
+
 /**
  * What says that the farm offers no real decision: a rule that never looks at the game wins more than the one that does,
- * or ignoring the farm wins. Only when chance does not explain it.
+ * or ignoring the farm wins. Or that what to carry offers none. Only when chance does not explain it.
  */
 export function alarms(teams: readonly Team[]): string[] {
-  const who = (players: number): string => `con ${players} ${players === 1 ? 'jugador' : 'jugadores'}`;
-  const rules = contest(teams)
-    .filter(({ strategy, verdict }) => verdict === 'more' && !NOT_A_RULE.has(strategy))
+  const contests = contest(teams);
+  const rules = contests
+    .filter(({ strategy, verdict }) => verdict === 'more' && !NOT_A_RULE.has(strategy) && !TRIOS.includes(strategy))
     .map(
       ({ strategy, players, lead }) =>
-        `${strategy} gana ${Math.round(lead.mean)} puntos más que ${rivalOf(strategy)} ${who(players)}`,
+        `${strategy} gana ${Math.round(lead.mean)} puntos más que ${rivalOf(strategy)} ${who([players])}`,
     );
   const noFarm = teams
     .filter((team) => team.strategy === 'sinGranja' && measureTeam(team, 'victorias', Z_STRATEGIES).low > NO_FARM_WINS)
-    .map(({ players }) => `ignorar la granja (sinGranja) gana ${who(players)}`);
-  return [...rules, ...noFarm];
+    .map(({ players }) => `ignorar la granja (sinGranja) gana ${who([players])}`);
+  return [...rules, ...triosApart(teams, contests), ...noFarm];
 }
 
 export interface Move {

@@ -176,6 +176,45 @@ describe('the strategies against the one that adapts', () => {
     expect(alarms(teamsWinning({ adaptativa: [0], soloTaller: [90] }))).toEqual([]);
   });
 
+  describe('the three crops that are carried', () => {
+    const usual = [60, 60, 60, 60];
+    const said = (sinLlevarMaiz: number[], adaptativa = usual): string[] =>
+      alarms(teamsWinning({ adaptativa, sinLlevarMaiz }));
+
+    it('may win more with some number of players: it is not a fixed rule', () => {
+      expect(contest(teamsWinning({ adaptativa: usual, sinLlevarMaiz: [60, 60, 60, 84] })).at(-1)!.verdict).toBe(
+        'more',
+      );
+      expect(said([60, 60, 60, 84])).toEqual([]);
+      expect(said([50, 50, 60, 84])).toEqual([]);
+    });
+
+    it('win as often as the usual ones on average, neither more nor less, unless chance explains it', () => {
+      expect(said([70, 70, 70, 70])).toEqual([]);
+      expect(said([78, 78, 78, 78])).toEqual([
+        'sinLlevarMaiz gana de media 18 puntos más que el trío de siempre, y el tope es 8',
+      ]);
+      expect(said([50, 50, 50, 50])).toEqual([]);
+      expect(said([42, 42, 42, 42])).toEqual([
+        'sinLlevarMaiz gana de media 18 puntos menos que el trío de siempre, y el tope es 8',
+      ]);
+      // Without all the sizes there is no average.
+      expect(said([42, 42, 42], [60, 60, 60])).toEqual([]);
+    });
+
+    it('do not win more in three sizes', () => {
+      expect(said([84, 84, 60, 20])).toEqual([]);
+      expect(said([84, 84, 84, 10])).toEqual(['sinLlevarMaiz gana más que el trío de siempre con 1, 2 y 3 jugadores']);
+    });
+
+    it('do not sweep in any of them, which the average would hide', () => {
+      expect(said([50, 50, 50, 86])).toEqual([]);
+      expect(said([50, 50, 50, 95])).toEqual([
+        'sinLlevarMaiz gana 35 puntos más que el trío de siempre con 4 jugadores, y sin contar el azar el tope es 15',
+      ]);
+    });
+  });
+
   it('shows it in the table', () => {
     const [, , ripe, noFarm] = winsTable(teams).split('\n');
     expect(ripe).toMatch(/^madura +90 ±6 ▲ +95 ±\d\s*$/);

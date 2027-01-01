@@ -109,16 +109,19 @@ export function biomesTable(teams: readonly Team[]): string {
   return table([['por bioma', ...strategies], ...rows]);
 }
 
-/** What each team gets in each biome, and how far apart the lowest and the highest are: ✗ if chance does not explain it. */
+/**
+ * What each team gets in each biome, and how far apart the lowest and the highest are: ✗ if chance does not explain it, and
+ * how many games there are if they are too few to tell.
+ */
 export const gapsTable = (heads: readonly string[], gaps: readonly Gap[], limit = Infinity): string =>
   table([
     ['%', '', '', ...heads, 'diferencia'],
-    ...gaps.map(({ strategy, players, metric, shares, apart }) => [
+    ...gaps.map(({ strategy, players, metric, games, shares, apart }) => [
       strategy,
       people(players),
       metric,
-      ...shares.map((one) => show(one)),
-      `${apart.low > limit ? '✗ ' : ''}${show(apart)}`,
+      ...shares.map((one) => (one ? show(one) : '-')),
+      apart ? `${apart.low > limit ? '✗ ' : ''}${show(apart)}` : `sin datos suficientes (${games.join(' y ')})`,
     ]),
   ]);
 

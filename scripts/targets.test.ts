@@ -6,10 +6,11 @@ import { playInTurns, split, together } from './equilibrio/batches.ts';
 import { teamsWinning } from './equilibrio/invented.ts';
 import { gapsTable, placesTable } from './equilibrio/report.ts';
 import { playAll, type Team } from './equilibrio/run.ts';
-import { byOrder, check, playTargets, type ByBiome } from './equilibrio/targets.ts';
+import { difference, estimate } from './equilibrio/stats.ts';
+import { APART, LEAST, byOrder, check, playTargets, type ByBiome } from './equilibrio/targets.ts';
 
 describe('the targets of the journey', () => {
-  const ALIKE: ReadonlySet<StrategyName> = new Set(['adaptativa', 'medio', 'aLoMismo']);
+  const ALIKE: ReadonlySet<StrategyName> = new Set(['adaptativa', 'medio', 'aLoMismo', 'sinLlevarMaiz', 'madura']);
   const four = (won: number): number[] => [won, won, won, won];
   const good = {
     normal: { adaptativa: four(97), medio: four(92), aLoMismo: [65, 30, 30, 30] },
@@ -73,10 +74,11 @@ describe('the targets of the journey', () => {
   });
 
   /** Only that part of the games leaves the first village, half of them to each land, and those that go to the volcano win. */
-  const lucky = (leaving: number): Team[] =>
+  const lucky = (leaving: number, staying = 0): Team[] =>
     passing({ medio: [0] }).map((team) => ({
       ...team,
-      games: team.games.map((game, i) => {
+      games: Array.from({ length: leaving + staying }, (_, i) => {
+        const game = team.games[i % team.games.length];
         const second = i % 2 === 0 ? Biome.Volcano : Biome.Ice;
         const stretches = [game.stretches[0], { ...game.stretches[0], biome: second }];
         return i < leaving ? { ...game, won: second === Biome.Volcano, stretches } : game;
@@ -94,12 +96,45 @@ describe('the targets of the journey', () => {
   });
 
   it('nor hide it behind those that never leave the first village, which have no order', () => {
-    const { orders } = check(new Map([[Difficulty.Normal, lucky(20)]]), new Map([[Biome.Forest, []]]));
+    const { orders } = check(new Map([[Difficulty.Normal, lucky(100, 300)]]), new Map([[Biome.Forest, []]]));
     expect(orders.get(Difficulty.Normal)).toMatchObject([{ metric: 'desdePueblo', apart: { mean: 100 } }]);
-    expect(byOrder(lucky(20)).get(Biome.Ice)![0].games).toHaveLength(10);
+    expect(byOrder(lucky(20, 80)).get(Biome.Ice)![0].games).toHaveLength(10);
   });
 
-  it('take more games from whoever tells them apart in each difficulty', async () => {
+  it('nor judge it with a few games: that is neither good nor bad, and the table says so', () => {
+    const judged = (leaving: number) =>
+      check(new Map([[Difficulty.Hard, lucky(leaving, 100)]]), new Map([[Biome.Forest, []]]));
+    const enough = 2 * LEAST;
+    expect(judged(enough).problems).toHaveLength(1);
+    expect(judged(enough).untold).toEqual([]);
+    for (const [leaving, seen] of [
+      [enough - 1, `${LEAST} y ${LEAST - 1}`],
+      [1, '1 y 0'],
+      [0, '0 y 0'],
+    ] as const) {
+      const { problems: found, untold, orders } = judged(leaving);
+      expect(found).toEqual([]);
+      expect(untold).toEqual([
+        `alta: medio con 1 jugador, desdePueblo, un orden de los biomas contra el otro: ${seen}`,
+      ]);
+      expect(gapsTable(['volcán antes', 'hielo antes'], orders.get(Difficulty.Hard)!, 10)).toContain(
+        `sin datos suficientes (${seen})`,
+      );
+    }
+  });
+
+  it('ask for as many games as it takes for chance to explain no more than twice the limit', () => {
+    const halves = (games: number) =>
+      estimate(
+        Array.from({ length: games }, (_, i) => (i % 2) * 100),
+        true,
+      );
+    const margin = (games: number): number => difference(halves(games), halves(games)).high;
+    expect(margin(LEAST)).toBeLessThan(2 * APART);
+    expect(margin(LEAST - 6)).toBeGreaterThan(2 * APART);
+  });
+
+  it('take more games from whoever tells them apart in each difficulty, and from the crops that are carried', async () => {
     const asked: string[] = [];
     await playTargets(
       { games: 8, workers: 1 },
@@ -114,8 +149,10 @@ describe('the targets of the journey', () => {
       'aLoMismo 1 8',
       'adaptativa 0 8',
       'adaptativa 1 40',
+      'madura 1 2',
       'medio 0 8',
       'medio 1 8',
+      'sinLlevarMaiz 1 8',
     ]);
   });
 

@@ -1,7 +1,7 @@
 import { Biome, Difficulty, type BiomeId } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Bands } from './bands.ts';
-import { alarms, contest, judge, measureTeam, type Row } from './compare.ts';
+import { TRIOS, alarms, contest, judge, measureTeam, type Row } from './compare.ts';
 import { metricDef, type Metric } from './metrics.ts';
 import { loadStrategies, playAll, type Play, type Settings, type Team } from './run.ts';
 import { difference, type Estimate } from './stats.ts';
@@ -36,6 +36,11 @@ export const TARGETS: Readonly<Record<Difficulty, Bands>> = {
  * village count, because nobody has an order before it: the difference would hide behind all those that never get there.
  */
 export const APART = 10;
+/**
+ * Games that each order needs to be judged. With these, chance alone explains up to 19 points between two of them, not even
+ * twice the limit; with five against three, which is what was being judged, more than 50.
+ */
+export const LEAST = 50;
 /** Times as many games as the rest for those whose orders are looked at. With 200, chance alone explains 17 points. */
 const MORE = 5;
 /** Who tells whether an order is easier in each difficulty: in the other one, almost all of theirs end the same. */
@@ -54,10 +59,11 @@ export interface Gap {
   strategy: StrategyName;
   players: number;
   metric: Metric;
-  /** One for each biome of the map. */
-  shares: Estimate[];
-  /** Points from the lowest to the highest. */
-  apart: Estimate;
+  /** How many games tell it, and what they say, for each biome of the map. Null: there are none. */
+  games: number[];
+  shares: (Estimate | null)[];
+  /** Points from the lowest to the highest. Null if any of them has less than `LEAST` games: nothing can be said. */
+  apart: Estimate | null;
 }
 
 /**
@@ -85,15 +91,13 @@ export function gaps(biomes: ByBiome, metrics: readonly Metric[]): Gap[] {
       const same = [...biomes.values()].map((teams) =>
         teams.find((t) => t.strategy === strategy && t.players === players)!,
       );
-      // With very few games, all of them may have the same order.
-      if (same.some(({ games }) => games.length === 0)) return [];
-      return metrics.flatMap((metric) => {
-        // Nor does everybody get to the last stretch.
+      return metrics.map((metric) => {
         const { read } = metricDef(metric);
-        if (same.some(({ games }) => games.every((game) => read(game) === null))) return [];
-        const shares = same.map((team) => measureTeam(team, metric));
-        const sorted = shares.toSorted((a, b) => a.mean - b.mean);
-        return { strategy, players, metric, shares, apart: difference(sorted[0], sorted.at(-1)!) };
+        const games = same.map((team) => team.games.filter((game) => read(game) !== null).length);
+        const shares = same.map((team, i) => (games[i] === 0 ? null : measureTeam(team, metric)));
+        const sorted = shares.filter((share) => share !== null).toSorted((a, b) => a.mean - b.mean);
+        const apart = Math.min(...games) < LEAST ? null : difference(sorted[0], sorted.at(-1)!);
+        return { strategy, players, metric, games, shares, apart };
       });
     });
 }
@@ -112,6 +116,8 @@ export interface Findings {
   alone: Gap[];
   /** In words. None: the game is where it should be. */
   problems: string[];
+  /** What could not be judged, in words. It is neither good nor bad. */
+  untold: string[];
 }
 
 export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes: ByBiome): Findings {
@@ -132,10 +138,10 @@ export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes
     ...[...journeys].flatMap(([difficulty, teams]) => alarms(teams).map((text) => `${names[difficulty]}: ${text}`)),
     ...[...orders].flatMap(([difficulty, all]) =>
       all
-        .filter(({ apart }) => apart.low > APART)
+        .filter(({ apart }) => apart && apart.low > APART)
         .map(
           ({ strategy, players, metric, apart }) =>
-            `${names[difficulty]}: ${strategy} ${who(players)}, ${metric}, ${Math.round(apart.mean)} puntos entre un orden de los biomas y el otro, y el tope es ${APART}`,
+            `${names[difficulty]}: ${strategy} ${who(players)}, ${metric}, ${Math.round(apart!.mean)} puntos entre un orden de los biomas y el otro, y el tope es ${APART}`,
         ),
     ),
     ...[...journeys].flatMap(([difficulty, teams]) =>
@@ -147,13 +153,22 @@ export function check(journeys: ReadonlyMap<Difficulty, readonly Team[]>, biomes
         ),
     ),
   ];
-  return { rows, orders, alone: gaps(biomes, ['victorias', 'etapa1']), problems };
+  const untold = [...orders].flatMap(([difficulty, all]) =>
+    all
+      .filter(({ apart }) => !apart)
+      .map(
+        ({ strategy, players, metric, games }) =>
+          `${names[difficulty]}: ${strategy} ${who(players)}, ${metric}, un orden de los biomas contra el otro: ${games.join(' y ')}`,
+      ),
+  );
+  return { rows, orders, alone: gaps(biomes, ['victorias', 'etapa1']), problems, untold };
 }
 
 /**
  * All that `check` needs. Whoever tells the orders apart plays more games than anybody. The rules only play in the hard
  * difficulty, which is where they show. They are most of the teams, so they play a quarter of the games, and half of them
- * those that walk through a single biome: all of them would keep the machine busy for half an hour.
+ * those that walk through a single biome: all of them would keep the machine busy for half an hour. The crops that are
+ * carried play all of them: with a quarter, chance alone explains 13 points in one size.
  */
 export async function playTargets(
   settings: Pick<Settings, 'games' | 'workers' | 'seed' | 'shared'>,
@@ -163,7 +178,7 @@ export async function playTargets(
   const part = (share: number): number => Math.ceil(settings.games * share);
   const { STRATEGIES, ASKED } = await loadStrategies(settings.shared);
   const everybody = (Object.keys(STRATEGIES) as StrategyName[]).filter((name) => !ASKED.includes(name));
-  const rules = everybody.filter((name) => !(ALIKE as readonly StrategyName[]).includes(name));
+  const rules = everybody.filter((name) => !(ALIKE as readonly StrategyName[]).includes(name) && !TRIOS.includes(name));
   const normal = Object.keys(TARGETS[Difficulty.Normal]) as StrategyName[];
   const compared = async (of: Difficulty, strategies: readonly StrategyName[]): Promise<Team[]> => [
     ...(await play({ ...settings, difficulty: of, strategies: [TELLS[of]], games: part(MORE) })),
@@ -174,7 +189,7 @@ export async function playTargets(
     [
       difficulty,
       [
-        ...(await compared(difficulty, ALIKE)),
+        ...(await compared(difficulty, [...ALIKE, ...TRIOS])),
         ...(await play({ ...settings, difficulty, strategies: rules, games: part(1 / 4) })),
       ],
     ],

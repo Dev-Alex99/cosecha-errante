@@ -1,11 +1,38 @@
 import { expect, it } from 'vitest';
-import { BEAST, CROPS, Crop, Leg, Upgrade, computeStats, foodOf, sec, type CropKind } from '@ce/shared';
+import {
+  BEAST,
+  CROPS,
+  Crop,
+  Leg,
+  Stage,
+  Upgrade,
+  computeStats,
+  foodOf,
+  sec,
+  type CropKind,
+  type PlotView,
+} from '@ce/shared';
 import { isLost, mealText } from '../src/meal.ts';
 
 const [corn, chili, pumpkin, onion] = CROPS;
 const BASE = computeStats([]);
 const LESS = Math.round((1 - BEAST.tearfulHunger) * 100);
-const HURT = { beastHp: 100, haste: 0, tearful: 0, content: true, leg: Leg.Road as Leg };
+/** Something in one of its plots, and the other one empty. */
+const plotsWith = (stage: number, frozen = false): PlotView[] => {
+  const empty = { progress: 0, patient: false, wild: false, compost: false, waits: false, crop: Crop.Corn };
+  return [
+    { ...empty, stage: Stage.Empty, frozen: false },
+    { ...empty, stage, frozen },
+  ];
+};
+const HURT = {
+  beastHp: 100,
+  haste: 0,
+  tearful: 0,
+  content: true,
+  leg: Leg.Road as Leg,
+  plots: plotsWith(Stage.Dry),
+};
 
 it('junto a la boca dice qué hará cada cultivo', () => {
   expect(mealText(Crop.Corn, 40, HURT, BASE)).toBe(`Dar maíz: +${corn.food} de comida`);
@@ -29,6 +56,12 @@ it('no promete lo que no va a pasar', () => {
     `2\u00a0s con un ${LESS}% menos de hambre`,
   );
   expect(mealText(Crop.Onion, 40, { ...HURT, tearful: BEAST.tearfulMax }, BASE)).toContain('ya no puede llorar más');
+  // It says what the tears would find: nothing to water, nothing that grows, or nothing but ice.
+  const rain = (stage: number, frozen = false): string =>
+    mealText(Crop.Onion, 40, { ...HURT, plots: plotsWith(stage, frozen) }, BASE).split(', ')[1];
+  expect(rain(Stage.Growing)).toBe('hace crecer');
+  for (const nothing of [rain(Stage.Ripe), rain(Stage.Restless), rain(Stage.Dry, true), rain(Stage.Growing, true)])
+    expect(nothing).toMatch(/^4\u00a0s con/);
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp - 1 }, BASE)).toContain('+1 de vida');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp }, BASE)).toContain('no está herida');
 });
@@ -66,7 +99,15 @@ it('lo que no cabe en la bestia se pierde, salvo que le haga algo más', () => {
   expect(lost(Crop.Chili, full, { ...WHOLE, leg: Leg.Pass })).toBe(true);
   expect(lost(Crop.Pumpkin, full, HURT)).toBe(false);
   expect(lost(Crop.Pumpkin, full)).toBe(true);
+  // That is to say, if there is something to water or to grow, or if it does not cry yet for as long as it can.
+  const cried = { ...WHOLE, tearful: BEAST.tearfulMax - 1 };
+  const nothing = plotsWith(Stage.Ripe);
   expect(lost(Crop.Onion, full)).toBe(false);
+  expect(lost(Crop.Onion, full, cried)).toBe(false);
+  expect(lost(Crop.Onion, full, { ...cried, plots: plotsWith(Stage.Growing) })).toBe(false);
+  expect(lost(Crop.Onion, full, { ...WHOLE, plots: nothing })).toBe(false);
+  expect(lost(Crop.Onion, full, { ...cried, plots: nothing })).toBe(true);
+  expect(lost(Crop.Onion, 40, { ...cried, plots: nothing })).toBe(false);
 });
 
 it('a quien sazona le dice lo que hacen los suyos, y lo que solo alimenta o la hace llorar sigue igual', () => {

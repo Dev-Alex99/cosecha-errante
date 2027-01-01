@@ -4,6 +4,7 @@ import {
   Ev,
   Guest,
   Leg,
+  Stage,
   TICK_RATE,
   computeStats,
   foodOf,
@@ -23,7 +24,7 @@ export const decimal = (n: number): string => String(Math.round(n * 10) / 10).re
 export const seconds = (ticks: number): string => `${decimal(ticks / TICK_RATE)}\u00a0s`;
 
 /** What is known of the beast when it is given something. */
-type Fed = Pick<Snapshot, 'beastHp' | 'haste' | 'leg'>;
+type Fed = Pick<Snapshot, 'beastHp' | 'haste' | 'leg' | 'tearful' | 'plots'>;
 /** And of whoever gives it. */
 type Gives = Pick<PlayerStats, 'ration' | 'spice' | 'spicyFood'>;
 /** Seconds more that it would hurry. */
@@ -35,10 +36,20 @@ const hurries = (crop: CropKind, { haste, leg }: Fed, { spice }: Gives): number 
 const heals = (crop: CropKind, { beastHp }: Fed, { spice }: Gives): number =>
   Math.min((CROPS[crop].effect?.heal ?? 0) * spice, BEAST.hp - beastHp);
 
+/** Seconds more that it would cry. */
+const cries = (crop: CropKind, { tearful }: Fed): number =>
+  Math.round(Math.min(CROPS[crop].effect?.weeps?.lasts ?? 0, BEAST.tearfulMax - tearful) / TICK_RATE);
+/** What its tears would do to the plants: nothing to those under the ice. */
+function rains(crop: CropKind, { plots }: Fed): 'riega' | 'hace crecer' | null {
+  if (!CROPS[crop].effect?.weeps) return null;
+  const has = (stage: number): boolean => plots.some((plot) => plot.stage === stage && !plot.frozen);
+  return has(Stage.Dry) ? 'riega' : has(Stage.Growing) ? 'hace crecer' : null;
+}
+
 /** Whether most of what it is given is lost, because it does not fit, and it does nothing else to it. */
 export function isLost(crop: CropKind, food: number, s: Fed, stats: Gives): boolean {
-  if (BEAST.foodMax - food >= foodOf(crop, stats) / 2 || CROPS[crop].effect?.weeps) return false;
-  return hurries(crop, s, stats) <= 0 && heals(crop, s, stats) <= 0;
+  if (BEAST.foodMax - food >= foodOf(crop, stats) / 2) return false;
+  return hurries(crop, s, stats) <= 0 && heals(crop, s, stats) <= 0 && cries(crop, s) <= 0 && !rains(crop, s);
 }
 
 /** Rations that nobody has made bigger, nor seasoned. */
@@ -54,7 +65,7 @@ export function cardSeen(e: GameEvent, food: number, s: Fed | null, stats: Gives
   const crop = e.a as CropKind;
   const isMore = e.type === Ev.Feast || e.type === Ev.Spice;
   if (!s || (e.type !== Ev.Feed && !isMore) || !isLost(crop, food, s, stats ?? PLAIN)) return cardOf(e);
-  return isMore ? null : (CROP_CARDS[crop].refused ?? cardOf(e));
+  return isMore ? null : CROP_CARDS[crop].refused;
 }
 
 /** What is thrown, when it gets to its mouth. Judged by the `food` before the throw: it counts from then on, whatever fills it on the way. */
@@ -71,7 +82,7 @@ export function biteOf(e: GameEvent, food: number, s: Fed | null, stats: Paramet
 export function mealText(
   crop: CropKind,
   food: number,
-  s: Fed & Pick<Snapshot, 'content' | 'tearful'>,
+  s: Fed & Pick<Snapshot, 'content'>,
   stats: PlayerStats,
   verb = 'Dar',
 ): string {
@@ -88,12 +99,11 @@ export function mealText(
     parts.push(life > 0 ? `+${life} de vida` : 'no está herida');
   }
   if (effect?.weeps !== undefined) {
-    const longer = Math.min(effect.weeps.lasts, BEAST.tearfulMax - s.tearful),
-      calm = Math.round((1 - BEAST.tearfulHunger) * 100);
-    parts.push(
-      'riega',
-      longer > 0 ? `${seconds(longer)} con un ${calm}% menos de hambre` : 'ya no puede llorar más tiempo',
-    );
+    const longer = cries(crop, s),
+      calm = Math.round((1 - BEAST.tearfulHunger) * 100),
+      rain = rains(crop, s);
+    if (rain) parts.push(rain);
+    parts.push(longer > 0 ? `${longer}\u00a0s con un ${calm}% menos de hambre` : 'ya no puede llorar más tiempo');
   }
   if (!s.content && food + feeds > BEAST.content) parts.push('la pone contenta');
   return `${verb} ${name.toLowerCase()}: ${parts.join(', ')}`;

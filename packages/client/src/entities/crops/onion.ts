@@ -1,7 +1,7 @@
 import { TEARS } from '@ce/shared';
 import { play, seen } from '../../render/clips.ts';
 import type { Act, CropCard, ShotCard } from '../card.ts';
-import { QUIET_SHOT, PLANT_SOUNDS, given, plantClips } from './common.ts';
+import { QUIET_SHOT, PLANT_SOUNDS, given, plantClips, refused } from './common.ts';
 
 export const onion: CropCard = {
   ...plantClips('onion', 0xbfe6ee),
@@ -15,8 +15,7 @@ export const onion: CropCard = {
     .Yyya.`,
   sounds: { ...PLANT_SOUNDS, restless: 'restlessOnion', awaken: 'awakenOnion' },
   given: { ...given('onion', 'eatOnion', 'feedOnion'), clip: 'sobs.fall' },
-  // What it cries waters the plants.
-  refused: null,
+  refused: refused('onion'),
   use: { gesture: seen('player.pumpkin'), show: null, clip: null, sound: 'throwBomb' },
 };
 

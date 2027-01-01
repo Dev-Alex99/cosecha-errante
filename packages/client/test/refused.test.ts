@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { BEAST, Btn, Crop, MOUTH, Upgrade, runState, type CropKind } from '@ce/shared';
+import { BEAST, Btn, Crop, MOUTH, Stage, Upgrade, runState, type CropKind } from '@ce/shared';
 import { CROP_CARDS } from '../src/entities/index.ts';
 import { table } from './table.ts';
 import './all-cards.ts';
@@ -56,7 +56,7 @@ it.each([
   const before = host.world.stock[Crop.Corn];
   expect(give(who, Crop.Corn)).toEqual(['refuse']);
   const [card] = shown.filter(({ beast }) => beast === 'refuse');
-  expect(card.clip).toBe(CROP_CARDS[Crop.Corn].refused!.clip);
+  expect(card.clip).toBe(CROP_CARDS[Crop.Corn].refused.clip);
   expect(heard).toContain('beastFull');
   expect(heard).not.toContain('feed');
   // It is only how it looks: that unit is gone.
@@ -64,9 +64,8 @@ it.each([
 });
 
 it('de cada cultivo caen sus trozos', () => {
-  const crumbs = ([Crop.Corn, Crop.Chili, Crop.Pumpkin] as const).map((crop) => CROP_CARDS[crop].refused?.clip);
-  expect(crumbs).toEqual(['full-beast.cornCrumbs', 'full-beast.chiliCrumbs', 'full-beast.pumpkinCrumbs']);
-  expect(CROP_CARDS[Crop.Onion].refused).toBeNull();
+  const crumbs = Object.values(Crop).map((crop) => CROP_CARDS[crop].refused.clip);
+  expect(crumbs).toEqual(['corn', 'chili', 'pumpkin', 'onion'].map((fruit) => `full-beast.${fruit}Crumbs`));
 });
 
 it('cuenta con lo grandes que son las raciones propias, y las de los demás no se saben', () => {
@@ -80,6 +79,22 @@ it('si le cabe, o le hace algo más, se lo come', () => {
   // When it is seen, it has already filled it: what counts is how it was before.
   expect(atMouth(96).give(1, Crop.Corn)).toEqual(['eat']);
   expect(atMouth(98).give(0, Crop.Chili)).toEqual(['eatChili']);
+});
+
+it('de una cebolla no quiere más cuando ya ha llorado todo y no hay qué regar ni qué crezca', () => {
+  const given = (tearful: number, stage: number): (string | undefined)[] => {
+    const { host, game, give, deliver } = atMouth(98),
+      w = host.world;
+    w.seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
+    game.updateRun(runState(w, 0));
+    w.tearful = tearful + 2;
+    w.plots[0].stage = stage;
+    deliver(2);
+    return give(0, Crop.Onion);
+  };
+  expect(given(BEAST.tearfulMax, Stage.Empty)).toEqual(['refuse']);
+  expect(given(BEAST.tearfulMax, Stage.Dry)).toEqual(['eatOnion']);
+  expect(given(0, Stage.Empty)).toEqual(['eatOnion']);
 });
 
 it('con la tecla apretada come mientras le cabe, y después ya no', () => {
@@ -98,7 +113,7 @@ it('una ración generosa que se pierde no se ve más grande', () => {
   theirs.give(1, Crop.Corn);
   // Besides what their body does.
   expect(theirs.shown.flatMap(({ beast, clip }) => (beast ? [clip] : []))).toEqual([
-    CROP_CARDS[Crop.Corn].refused!.clip,
+    CROP_CARDS[Crop.Corn].refused.clip,
   ]);
 });
 
@@ -108,7 +123,7 @@ it.each([
 ])('sazonado, %s también se le cae, y nada lo celebra', (_, who) => {
   const { give, shown, host } = atMouth(98, Upgrade.Seasoning);
   expect(give(who, Crop.Pumpkin)).toEqual(['refuse']);
-  expect(shown.flatMap(({ beast, clip }) => (beast ? [clip] : []))).toEqual([CROP_CARDS[Crop.Pumpkin].refused!.clip]);
+  expect(shown.flatMap(({ beast, clip }) => (beast ? [clip] : []))).toEqual([CROP_CARDS[Crop.Pumpkin].refused.clip]);
   expect(shown.some(({ savours }) => savours)).toBe(false);
   expect([heard.includes('beastFull'), heard.includes('spice')]).toEqual([true, false]);
   // With a wound it is eaten, and does three times as much.

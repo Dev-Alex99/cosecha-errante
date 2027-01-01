@@ -63,6 +63,18 @@ export function gameScale(width: number, height: number, resolution: number, byT
   return byTouch ? Math.max(scale, Math.min(fit / resolution, ON_A_PHONE)) : scale;
 }
 
+/** Where a scene says that the screen looks, in the units of the world, and whether the beast keeps still under it. */
+export interface Look {
+  x: number;
+  y: number;
+  scale: number;
+  still: boolean;
+  /** From 0, by day, to 1, at night. */
+  dark: number;
+  /** What grows there while nobody plays is seen. */
+  home?: boolean;
+}
+
 /** A part of the world, in its units. */
 export interface Rect {
   left: number;

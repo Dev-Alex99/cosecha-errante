@@ -33,7 +33,7 @@ import type { Countries } from './countries.ts';
 import type { Behind } from './behind.ts';
 import { Lanterns } from './lanterns.ts';
 import { Descent } from './descent.ts';
-import { gameScale, gaze, lastSeen, MENU_MIDDLE, menuCenter, menuScale, type Rect } from './framing.ts';
+import { gameScale, gaze, lastSeen, MENU_MIDDLE, menuCenter, menuScale, type Look, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -45,18 +45,6 @@ import type { Hud } from '../hud.ts';
 import type { Sight } from '../sight.ts';
 
 const [FIRST, ...LATER] = PACKS;
-
-/** Where a scene says that the screen looks, in the units of the world, and whether the beast keeps still under it. */
-export interface Look {
-  x: number;
-  y: number;
-  scale: number;
-  still: boolean;
-  /** From 0, by day, to 1, at night. */
-  dark: number;
-  /** What grows there while nobody plays is seen. */
-  home?: boolean;
-}
 
 /** The drawings without which there is no game did not arrive. */
 export class MissingArt extends Error {}
@@ -391,8 +379,9 @@ export class View {
       if (!this.calm) this.outing?.start();
     }
     // A scene has its own garden, unless it ends in this one.
-    const shown = this.look && !this.look.home ? f : (this.yard?.step(dt, f, this.isHidden) ?? f);
-    this.lanterns.kept = this.look && !this.look.home ? 0 : (this.yard?.lit ?? 0);
+    const yard = this.look && !this.look.home ? null : this.yard,
+      shown = yard?.step(dt, f, this.isHidden) ?? f;
+    this.lanterns.kept = yard?.lit ?? 0;
     this.lanterns.draw();
     if (f) this.behind?.step(scene.time, f);
     this.cast?.draw(shown);

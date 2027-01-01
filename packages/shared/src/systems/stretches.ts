@@ -4,6 +4,7 @@ import { Leg } from '../entities.ts';
 import { isLastStretch, isStop } from '../journey.ts';
 import { clampToArena } from '../movement.ts';
 import { biomeOn } from './biomes.ts';
+import { rememberStretch } from '../feats.ts';
 import { withRelic } from '../village.ts';
 import type { World } from '../world.ts';
 
@@ -47,6 +48,7 @@ export const biomeAhead = (w: World): BiomeId | null => {
 /** The last night is over: its boss leaves a relic, and the journey ends or goes down to the village. */
 export function outlive(w: World): void {
   w.village = withRelic(w.village, w.biome);
+  rememberStretch(w, isLastStretch(w));
   // Those who have just died are already told: the light finds only the rest.
   w.enemies = w.enemies.filter(({ hp }) => hp > 0);
 }

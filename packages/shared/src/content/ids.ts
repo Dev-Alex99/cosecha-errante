@@ -76,6 +76,27 @@ export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];
 export const Building = { Granary: 0, Seedhouse: 1, Workshop: 2, Inn: 3, Lookout: 4 } as const;
 export type BuildingId = (typeof Building)[keyof typeof Building];
 
+/** What a group is remembered for: see feats.ts. */
+export const Feat = {
+  Queen: 0,
+  Ember: 1,
+  Hunger: 2,
+  /** A whole journey. */
+  Journey: 3,
+  /** A stretch without any plant waking up, and one without anybody falling. */
+  Asleep: 4,
+  Standing: 5,
+  /** Many restless plants pulled out in a journey. */
+  Late: 6,
+  /** All the village rebuilt. */
+  Whole: 7,
+} as const;
+export type FeatId = (typeof Feat)[keyof typeof Feat];
+
+/** Who a player goes as. Everybody starts as the first one, and the inn opens the rest. Reserved: 3 and 4 (issue #262). */
+export const Guest = { Usual: 0, Singer: 1, Muleteer: 2 } as const;
+export type GuestId = (typeof Guest)[keyof typeof Guest];
+
 /** What the whole team gets for the shell when it outlives a night. Free from 6. */
 export const Boon = {
   ExtraBed: 0,

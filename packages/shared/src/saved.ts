@@ -23,11 +23,14 @@ import {
   isBiome,
   isBoon,
   isBuilding,
+  Guest,
   isCrop,
+  isGuest,
   isUpgrade,
   type BiomeId,
   type BoonId,
   type BossKind,
+  type GuestId,
   type UpgradeId,
 } from './content/index.ts';
 import type { Past } from './chronicle.ts';
@@ -50,6 +53,7 @@ export interface Traveller {
   readonly hp: number;
   readonly upgrades: readonly UpgradeId[];
   readonly offer: readonly UpgradeId[];
+  readonly guest: GuestId;
 }
 
 /**
@@ -120,7 +124,9 @@ export function journeyOf(w: World): Journey | null {
       // It may still be in the air on the way down.
       ...w.spoils.flatMap((one) => spoilsOf(one, seeds)),
     ],
-    players: w.travellers().map(({ id, hp, upgrades, offer }) => ({ id, hp, upgrades, offer: [...offer] })),
+    players: w
+      .travellers()
+      .map(({ id, hp, upgrades, offer, guest }) => ({ id, hp, upgrades, offer: [...offer], guest })),
     past: w.chronicle().before,
   };
 }
@@ -191,6 +197,8 @@ function traveller(raw: unknown): Traveller {
     hp: number(raw.hp, 0, PLAYER.hp),
     upgrades: ids(raw.upgrades, isUpgrade),
     offer: ids(raw.offer, isUpgrade),
+    // Those of before the inn were all the same.
+    guest: raw.guest === undefined ? Guest.Usual : one(raw.guest, isGuest),
   };
 }
 
@@ -227,6 +235,7 @@ function page(raw: unknown): DayTale {
     harvested: count(raw.harvested),
     saved: count(raw.saved),
     awakened: count(raw.awakened),
+    ...(raw.falls !== undefined && { falls: count(raw.falls) }),
     shot: count(raw.shot),
     fed: count(raw.fed),
     given: count(raw.given),

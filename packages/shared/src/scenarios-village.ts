@@ -28,10 +28,13 @@ const REBUILT: Village = {
   ...RUINS,
   works: {
     [Building.Granary]: { level: 3, ...FINISHED },
+    [Building.Inn]: { level: 1, ...FINISHED },
     [Building.Lookout]: { level: 1, ...FINISHED },
     [Building.Workshop]: { level: 1, ...FINISHED },
   },
 };
+/** Of the inn only a corn is missing. */
+const NEARLY_INN: Village = { ...RUINS, works: { [Building.Inn]: { level: 0, given: [4, 3, 2], relic: true } } };
 /** Of the lookout only the pumpkin and the relic are missing. */
 const WATCHED: Village = { ...RUINS, works: { [Building.Lookout]: { level: 0, given: [4, 3, 0], relic: false } } };
 const TOWER = BUILDINGS[Building.Lookout].at;
@@ -130,6 +133,15 @@ export const VILLAGE_SCENARIOS = {
     setUp: (w) => {
       atTheVillage(w, FORGED);
       place(w, 0, FORGE.x, FORGE.y);
+    },
+  },
+  /** At the inn, with the last corn in the hand: its first level is finished, and the innkeeper comes. */
+  posada: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w, NEARLY_INN);
+      place(w, 0, BUILDINGS[Building.Inn].at.x, BUILDINGS[Building.Inn].at.y);
     },
   },
 

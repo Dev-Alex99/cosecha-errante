@@ -6,12 +6,14 @@ import {
   DAY_TICKS,
   Difficulty,
   EnemyKind,
+  Guest,
   Leg,
   RecordedHost,
   Phase,
   RUINS,
   Stage,
   TICK_RATE,
+  choreAt,
   decodeInput,
   encodeInput,
   isAtMouth,
@@ -39,8 +41,10 @@ import { seeded } from './random.ts';
  *   everything, with crops that do not exist. They come and go, and some take a while to send anything.
  * - `away`: like `team`, but they lose the connection: one of them, then all at once, and whoever falls. Whoever is hurt
  *   leaves for good, and someone else takes that body.
+ * - `guests`: like `team`, and each one goes as somebody of the inn. Who sings stops from time to time, and who throws the
+ *   food does it as soon as they can.
  */
-export type Style = 'team' | 'hungry' | 'crowd' | 'chaos' | 'away';
+export type Style = 'team' | 'hungry' | 'crowd' | 'chaos' | 'away' | 'guests';
 
 export interface GameSetup {
   players: number;
@@ -81,6 +85,7 @@ export const GAMES: readonly GameSetup[] = [
   ...rareLast(games('away', 3), '2 2'),
   // The first one where someone takes the body of who left while down.
   { style: 'away', players: 3, seed: 5, restarted: false },
+  ...games('guests', 1, [2, 4]),
   // The Queen gets to bite the heart.
   { style: 'team', players: 1, seed: 9, restarted: false },
   // She runs into somebody.
@@ -100,10 +105,13 @@ const BEFORE: Village = {
   works: { [Building.Granary]: { level: 1, given: [4], relic: false } },
 };
 const DONE = { level: 1, given: [], relic: false } as const;
-/** Nothing changes until the first village, but there they say where to go. */
-const SEEN: Village = { ...RUINS, works: { [Building.Lookout]: DONE } };
+/** Nothing changes until the first village, but there they say where to go. What they hand over does not go to the inn. */
+const SEEN: Village = { ...RUINS, works: { [Building.Lookout]: DONE, [Building.Inn]: DONE } };
 /** What the workshop makes is among what the sap offers. */
 const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: DONE } };
+
+/** There is somebody to go as. */
+const INN: Village = { ...RUINS, works: { [Building.Inn]: DONE } };
 
 /** Ticks of play in the lobby, before the start. */
 const LOBBY = sec(2);
@@ -121,6 +129,20 @@ function teamBot(seed: number): Bot {
     if ((seq * 7 + p.id) % 11 === 0) return null;
     const input = botInput(w, p, seq, 22);
     return (lazy && w.day > 1 && w.enemies.length === 0) || (frozen && w.night && p.id === 0) ? still(input) : input;
+  };
+}
+
+/** Seconds that whoever sings stands still, out of each so many. */
+const SINGS = { for: sec(7), every: sec(25) };
+function guestBot(seed: number): Bot {
+  const plays = teamBot(seed);
+  return (w, p, seq) => {
+    const input = plays(w, p, seq);
+    if (!input) return null;
+    if (p.guest === Guest.Singer && seq % SINGS.every < SINGS.for) return still(input);
+    const { x, y } = p.mover,
+      throws = choreAt(w, w.village, x, y, w.seeds[0], w.statsOf(p.id))?.afar;
+    return throws ? { ...input, crop: w.seeds[0], buttons: input.buttons | Btn.Interact } : input;
   };
 }
 
@@ -164,6 +186,7 @@ function chaosBot(random: () => number): Bot {
 
 function makeBot(style: Style, seed: number, random: () => number): Bot {
   if (style === 'team' || style === 'away') return teamBot(seed);
+  if (style === 'guests') return guestBot(seed);
   if (style === 'chaos') return chaosBot(random);
   return style === 'hungry' ? hungryBot : crowdBot(seed);
 }
@@ -251,6 +274,11 @@ export function recordGame(
   for (let i = 0; i < players; i++) host.join();
   if (style === 'team' || style === 'away') host.world.setVillage(SEEN);
   if (style === 'chaos') host.world.setVillage(FORGED);
+  if (style === 'guests') {
+    host.world.setVillage(INN);
+    for (let i = 0; i < players; i++)
+      host.command(i, { t: 'guest', guest: i % 2 === 0 ? Guest.Singer : Guest.Muleteer });
+  }
   if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
   if (restarted) {
     host.command(0, { t: 'start' });

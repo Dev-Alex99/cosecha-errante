@@ -79,6 +79,8 @@ export function playRun(
   for (let i = 0; i < players; i++) host.join();
   const strategy: Strategy = STRATEGIES[name];
   if (strategy.seeds) host.world.setSeeds(strategy.seeds);
+  const { guests = [] }: Strategy = STRATEGIES[name];
+  for (let i = 0; i < players && guests.length > 0; i++) host.world.setGuest(i, guests[i % guests.length]);
   host.command(0, { t: 'start' });
   const w = host.world;
   const usage = measure(w);

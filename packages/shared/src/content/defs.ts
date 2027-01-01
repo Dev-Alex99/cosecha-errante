@@ -185,6 +185,17 @@ export interface UpgradeDef {
   stats: Partial<PlayerStats>;
 }
 
+/** Somebody that a player can go as: they do something in another way, and pay for it. None is stronger than the rest. */
+export interface GuestDef {
+  name: string;
+  /** The one of the inn that opens it. With 0 it is always there. */
+  level: number;
+  /** What they have in place of what everybody has. The upgrades multiply it all the same. */
+  stats: Partial<PlayerStats>;
+  /** Sings when they stand still: see song.ts. */
+  sings?: true;
+}
+
 /** What a night that is over gives to the shell, for the whole team and until the end of the game. */
 export interface BoonDef {
   name: string;

@@ -2,7 +2,7 @@ import { BitWriter } from './bits.ts';
 import { BEAST, DAY_TICKS, NIGHT_TICKS, PICKUP, PLAYER, Stage } from './config.ts';
 import { CROPS, ENEMIES, SLOW_FIRE, weepsOf, type CropKind } from './content/index.ts';
 import { LAST_REIGN } from './content/enemies/last-queen.ts';
-import { Ev, Leg, NO_OWNER } from './entities.ts';
+import { Leg, NO_OWNER, hasTarget } from './entities.ts';
 import {
   CROP,
   FAR_PLACE,
@@ -171,7 +171,7 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(e.type, KIND);
     place(e, FAR_PLACE);
     u8(e.a);
-    if (e.type === Ev.Hit || e.type === Ev.Dull || e.type === Ev.Spoils) out.put(e.target, KIND);
+    if (hasTarget(e.type)) out.put(e.target, KIND);
   });
   return out.written();
 }

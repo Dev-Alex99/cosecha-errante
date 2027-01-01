@@ -1,4 +1,4 @@
-import type { BiomeId, BoonId, CropKind, EnemyKind, ShotKind, UpgradeId } from './content/ids.ts';
+import type { BiomeId, BoonId, CropKind, EnemyKind, GuestId, ShotKind, UpgradeId } from './content/ids.ts';
 import type { Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
@@ -51,7 +51,12 @@ export const Ev = {
   Dull: 27,
   /** From the remains of a boss, for each unit that leaps out of them. `a`: its crop. `target`: where to, see `spoilAt`. */
   Spoils: 28,
+  /** Somebody feeds the beast from afar, in place of `Feed`. `a`: the crop. `target`: who, from whose hand it goes to there. */
+  Toss: 29,
 } as const;
+/** Those whose `target` says something, and travels. */
+export const hasTarget = (type: number): boolean =>
+  type === Ev.Hit || type === Ev.Dull || type === Ev.Spoils || type === Ev.Toss;
 
 /**
  * What a player starts to do, so that everybody can see who does it and since when. The last one stays until the next:
@@ -71,6 +76,8 @@ export const Deed = {
   Rise: 9,
   /** To a building of the village. */
   Give: 10,
+  /** Again with each verse, until they do something else: see song.ts. */
+  Sing: 11,
 } as const;
 export type Deed = (typeof Deed)[keyof typeof Deed];
 
@@ -79,7 +86,10 @@ export interface GameEvent {
   x: number;
   y: number;
   a: number;
-  /** Of a `Hit`, the kind of enemy it hit. In the rest it is 0 and does not travel. */
+  /**
+   * Of a `Hit` or a `Dull`, the kind of enemy it hit; of a `Toss`, who throws; of `Spoils`, where to.
+   * In the rest it is 0 and does not travel: see `hasTarget`.
+   */
   target: number;
 }
 
@@ -102,6 +112,10 @@ export interface Player {
   /** Has a seat but no connection. Nothing touches them, and the team plays as if they were not there. */
   absent: boolean;
   kills: number;
+  /** Who they go as. It does not change until the journey is over. */
+  guest: GuestId;
+  /** Ticks without doing anything, of whoever sings: see song.ts. */
+  still: number;
   /** What they have taken. `computeStats` says what it changes. */
   upgrades: readonly UpgradeId[];
   /** What they can take now: one of these. It waits, the same, until they take one. */

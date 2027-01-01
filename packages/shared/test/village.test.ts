@@ -145,7 +145,7 @@ describe('handing over', () => {
     w.stock = storeOf(2, 1, 0);
     press(host, 0, Chili);
     expect(w.stock).toEqual(storeOf(2, 1, 0));
-    expect(w.village).toEqual({ v: 1, relics: [], works: { [Granary]: { level: 0, given: [], relic: true } } });
+    expect(w.village).toMatchObject({ relics: [], works: { [Granary]: { level: 0, given: [], relic: true } } });
     press(host, 0, Chili);
     press(host, 0, Chili);
     press(host, 0, Pumpkin);
@@ -446,7 +446,7 @@ describe('what the group has rebuilt', () => {
       granary({ level: 0, given: [0, 0, 0, 1], relic: false }),
       granary({ level: LEVELS.length, given: [1], relic: false }),
       granary({ level: LEVELS.length, given: [], relic: true }),
-      { ...RUINS, works: { [Building.Inn]: { level: 0, given: [1], relic: false } } },
+      { ...RUINS, works: { [Building.Seedhouse]: { level: 0, given: [1], relic: false } } },
       { ...RUINS, works: [works] },
       { ...RUINS, works: { '': works } },
       { ...RUINS, works: { '0.0': works } },

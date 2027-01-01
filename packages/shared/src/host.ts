@@ -1,5 +1,7 @@
 import { MAX_PLAYERS } from './config.ts';
+import { Guest } from './content/index.ts';
 import { isOver } from './journey.ts';
+import { isHosted } from './village.ts';
 import type { Saved } from './saved.ts';
 import type { PlayerInput } from './movement.ts';
 import type { GameCommand } from './protocol.ts';
@@ -128,6 +130,9 @@ export class GameHost {
       case 'seeds':
         if (id === this.leader && canAskFor(command.seeds)) this.world.setSeeds(command.seeds);
         break;
+      case 'guest':
+        if (isHosted(command.guest, this.world.village)) this.world.setGuest(id, command.guest);
+        break;
       case 'upgrade':
         this.world.takeUpgrade(id, command.upgrade);
         break;
@@ -157,6 +162,7 @@ export class GameHost {
     this.world.setVillage(village);
     for (const id of this.seats.keys()) {
       this.world.addPlayer(id);
+      this.world.setGuest(id, players.get(id)?.guest ?? Guest.Usual);
       this.world.setAbsent(id, players.get(id)?.absent ?? false);
     }
   }

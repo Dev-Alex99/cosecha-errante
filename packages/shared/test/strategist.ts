@@ -16,6 +16,7 @@ import {
   computeStats,
   isInTears,
   isStop,
+  nearestPlot,
   sec,
   type CropKind,
   type Enemy,
@@ -44,6 +45,7 @@ import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, soaked, inReach } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, isInTheWay, outOfWay } from './queen.ts';
+import { keepSilent, sing } from './singing.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import type { Policy } from './strategies.ts';
 
@@ -126,8 +128,10 @@ export class Strategist {
     if (w.tick % 10 < SKILL.decide) this.miss = (this.random() + this.random() - 1) * SKILL.aim;
 
     const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
+    if (this.policy.sings === 'always' && sing(w, p, this.policy, foes, input)) return input;
     this.attack(w, p, foes, input);
     this.work(w, p, foes, noticed, input);
+    keepSilent(w, p, this.policy, foes, input);
     return input;
   }
 
@@ -144,6 +148,7 @@ export class Strategist {
       this.handOver(w, p, input) ||
       this.linger(w, p, input) ||
       this.collect(w, p.mover, input) ||
+      sing(w, p, this.policy, foes, input) ||
       this.farm(w, p, foes, input) ||
       this.open(p, shutNest(w, this.policy), input) ||
       this.approach(p.mover, foes, input)
@@ -195,7 +200,7 @@ export class Strategist {
   /** Shoots the crop that does the most damage, if the policy finds it worth it. */
   private shootCrop(w: World, p: Player, foes: readonly Foe[], target: Enemy, input: PlayerInput): void {
     const { mover: me, upgrades } = p;
-    const { flameDamage, burnTicks, bombRadius } = computeStats(upgrades);
+    const { flameDamage, burnTicks, bombRadius } = computeStats(upgrades, p.guest);
     const price = this.price(w, foes);
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
     const ahead = (e: Enemy, halfAngle: number, to = facing): boolean =>
@@ -373,7 +378,10 @@ export class Strategist {
     if (!this.feeding || crop === null) return false;
     input.buttons &= ~Btn.Use;
     input.crop = crop;
-    if (go(p.mover, MOUTH, 24, input)) this.act(w, SKILL.pause / 2, input);
+    // At a plot the key does what there is to do there.
+    const reach = w.statsOf(p.id).mouthReach,
+      throws = reach > MOUTH.r && nearestPlot(w.plots, p.mover.x, p.mover.y) < 0;
+    if (go(p.mover, MOUTH, throws ? reach - 10 : 24, input)) this.act(w, SKILL.pause / 2, input);
     return true;
   }
 

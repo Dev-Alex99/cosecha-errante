@@ -1,9 +1,10 @@
 import { DT, PLAYER, sec } from '../config.ts';
-import { CROPS, slingshot } from '../content/index.ts';
+import { CROPS, Guest, slingshot } from '../content/index.ts';
 import { USES } from '../content/minds/index.ts';
 import { canUseCrop, helps } from '../crew.ts';
 import { Deed, Ev, Leg, type Player } from '../entities.ts';
 import { Btn, Did, createMover, stepMover, type PlayerInput } from '../movement.ts';
+import { hush, stepSong } from '../song.ts';
 import { interact } from './plots.ts';
 import type { World } from '../world.ts';
 
@@ -27,6 +28,8 @@ export function createPlayer(id: number): Player {
     deedAt: 0,
     absent: false,
     kills: 0,
+    guest: Guest.Usual,
+    still: 0,
     upgrades: [],
     offer: [],
     vote: null,
@@ -50,6 +53,7 @@ export function act(w: World, p: Player, input: PlayerInput): void {
 
   // Before the step that makes the tick go on, so they are seen from the next one. Of several at once, the last one.
   const next = w.tick + 1;
+  if (p.moving || input.buttons !== 0) hush(w, p, next);
   if (did & Did.Dash) {
     w.begin(p, Deed.Dash, p.crop, next);
     p.invuln = Math.max(p.invuln, PLAYER.dashInvuln);
@@ -73,6 +77,17 @@ export function act(w: World, p: Player, input: PlayerInput): void {
   }
 }
 
+/** Nobody dies: they lie there until somebody helps them, or they can get up alone. */
+export function fall(w: World, p: Player): void {
+  p.hp = 0;
+  p.downed = true;
+  p.downT = 0;
+  p.revive = 0;
+  w.chronicle().fell(w);
+  w.begin(p, Deed.Fall);
+  w.emit(Ev.Down, p.mover.x, p.mover.y, p.id);
+}
+
 export function stepPlayers(w: World): void {
   for (const p of w.players.values()) {
     if (p.absent) continue;
@@ -80,6 +95,7 @@ export function stepPlayers(w: World): void {
     if (p.interactCd > 0) p.interactCd--;
     if (!p.downed) {
       if (!w.night) p.hp = Math.min(PLAYER.hp, p.hp + PLAYER.dayRegenPerSec * DT);
+      stepSong(w, p);
       continue;
     }
     const helpers = [...w.players.values()].filter((o) => helps(o, o.mover, p.mover));

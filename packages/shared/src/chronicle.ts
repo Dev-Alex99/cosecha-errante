@@ -44,6 +44,7 @@ export class Chronicle {
       harvested: 0,
       saved: 0,
       awakened: 0,
+      falls: 0,
       shot: 0,
       fed: 0,
       given: 0,
@@ -71,6 +72,12 @@ export class Chronicle {
   did(id: number, deed: DeedName): void {
     const one = this.players.get(id);
     if (one) one.deeds[deed]++;
+  }
+
+  /** Nobody is told who it was. */
+  fell(w: World): void {
+    const today = this.today(w);
+    if (today.falls !== undefined) today.falls++;
   }
 
   hurt(w: World, life: number, by: EnemyKind | 'hunger' | 'alone'): void {

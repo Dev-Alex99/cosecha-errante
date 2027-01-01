@@ -6,10 +6,12 @@ import {
   CROPS,
   Crop,
   DT,
+  Deed,
   ENEMIES,
   EnemyKind,
   Ev,
   Leg,
+  MOUTH,
   isLastNight,
   Nest,
   OFFERED,
@@ -47,6 +49,10 @@ export interface Usage {
   /** Plants pulled out, by when, and units that the beast ate. */
   plants: { ripe: number; restless: number };
   meals: number;
+  /** By night: units that were shot and that the beast ate, and seconds that somebody standing was at its mouth, all together. */
+  dark: { shot: number; fed: number; atMouth: number };
+  /** Part of the time, from 0 to 1, that whoever is there sings. */
+  sung: number;
   /** Units of each crop that were shot. */
   shot: number[];
   /** Units that vanished on the ground before anyone picked them up. */
@@ -162,6 +168,8 @@ export function measure(w: World): Usage {
     harvested: { ripe: 0, restless: 0, ground: 0 },
     plants: { ripe: 0, restless: 0 },
     meals: 0,
+    dark: { shot: 0, fed: 0, atMouth: 0 },
+    sung: 0,
     shot: CROPS.map(() => 0),
     lost: 0,
     fed: CROPS.map(() => 0),
@@ -202,7 +210,7 @@ export function measure(w: World): Usage {
   const day = { all: 0, idle: 0, together: 0 };
   const night = { all: 0, idle: 0 };
   const stop = { all: 0, idle: 0 };
-  const played = { all: 0, half: 0 };
+  const played = { all: 0, half: 0, there: 0, sung: 0 };
   const active = new Map<number, number>();
 
   /** The enemies, the last time their life was counted. */
@@ -260,10 +268,15 @@ export function measure(w: World): Usage {
     // Whatever is hurt before the next tick, the crop did it.
     if (shot) {
       usage.shot[p.crop]++;
+      if (w.night) usage.dark.shot++;
       credit(() => [{ weapon: p.crop, part: 1 }]);
     }
     // Not by what leaves the store: what it eats also warms it, and what was under the ice comes back.
-    for (let i = seen; i < w.events.length; i++) if (w.events[i].type === Ev.Feed) usage.meals++;
+    for (let i = seen; i < w.events.length; i++) {
+      if (w.events[i].type !== Ev.Feed && w.events[i].type !== Ev.Toss) continue;
+      usage.meals++;
+      if (w.night) usage.dark.fed++;
+    }
     if (w.food > food) usage.fed[p!.crop] += w.food - food;
     usage.healed += w.beastHp - beastHp;
     if (stages.length === 0) return;
@@ -285,8 +298,12 @@ export function measure(w: World): Usage {
     for (const p of w.players.values()) {
       if (p.absent || p.downed) continue;
       here++;
+      if (p.deed === Deed.Sing) played.sung++;
+      if (w.night && hypot(p.mover.x - MOUTH.x, p.mover.y - MOUTH.y) < MOUTH.r) usage.dark.atMouth += DT;
       if (w.tick - (active.get(p.id) ?? 0) < STILL) busy.push(p.mover);
     }
+    played.there += here;
+    usage.sung = played.sung / Math.max(1, played.there);
     const idle = here - busy.length;
     if (w.night) {
       night.all += here;

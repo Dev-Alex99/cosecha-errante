@@ -55,8 +55,10 @@ const KEY = 0.04;
 
 export const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
 /** Whoever makes the most of what the beast is given is the one who feeds it, if they can. */
-export const rationOf = (w: World): number =>
-  Math.max(1, ...[...w.players.values()].filter((p) => !p.absent && !p.downed).map((p) => w.statsOf(p.id).ration));
+export function rationOf(w: World): number {
+  const all = [...w.players.values()].filter((p) => !p.absent && !p.downed).map((p) => w.statsOf(p.id).ration);
+  return all.length > 0 ? Math.max(...all) : 1;
+}
 export const storedFood = (w: World): number => sum(CROPS.map((c, i) => c.food * w.stock[i])) * rationOf(w);
 const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeBroken).length) + FLAMES;
 /** How long the beast lasts with what there is. Anyone sees it in the two bars. */

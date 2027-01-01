@@ -1,10 +1,11 @@
 import { BitReader } from './bits.ts';
 import { BEAST, Stage } from './config.ts';
 import { ENEMIES, Weeps, type CropKind, type EnemyKind, type ShotKind } from './content/index.ts';
-import { Deed, Ev, NO_OWNER, type GameEvent, type Leg } from './entities.ts';
+import { Deed, NO_OWNER, hasTarget, type GameEvent, type Leg } from './entities.ts';
 import { isVigil } from './journey.ts';
 import type { Mover } from './movement.ts';
 import { storeOf } from './seeds.ts';
+import { isSung } from './song.ts';
 import {
   CROP,
   FAR_PLACE,
@@ -83,7 +84,7 @@ export interface PlotView {
   compost: boolean;
   /** Under the ice, as it was. */
   frozen: boolean;
-  /** Ripe, and it waits as it is: the beast watches over it while nobody is at home. */
+  /** Ripe, and it waits as it is: the beast watches over it while nobody is at home, or somebody sings to it. */
   waits: boolean;
 }
 
@@ -194,7 +195,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       ...lastDeed(take(4), take(CROP), u8()),
     });
   }
-  const vigil = isVigil(s.leg, s.players);
+  const vigil = isVigil(s.leg, s.players),
+    singers = s.players.filter(({ deed }) => deed === Deed.Sing);
   for (let n = take(PLOT_COUNT); n > 0; n--) {
     const [written, crop, frozen, patient] = [take(STAGE), take(CROP) as CropKind, flag(), flag()];
     const compost = written > Stage.Restless,
@@ -205,7 +207,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       frozen,
       patient,
       compost,
-      waits: vigil && stage >= Stage.Ripe,
+      waits: stage >= Stage.Ripe && (vigil || isSung(singers, s.plots.length)),
       progress: u8() / 255,
     });
   }
@@ -250,7 +252,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       x: pos(FAR_PLACE),
       y: pos(FAR_PLACE),
       a: u8(),
-      target: type === Ev.Hit || type === Ev.Dull || type === Ev.Spoils ? take(KIND) : 0,
+      target: hasTarget(type) ? take(KIND) : 0,
     });
   }
   return s;

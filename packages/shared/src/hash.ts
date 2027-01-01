@@ -192,6 +192,8 @@ const world = record<World>({
       deedAt: number,
       absent: number,
       kills: number,
+      guest: number,
+      still: number,
       upgrades: list(number),
       offer: list(number),
       vote: orNone,

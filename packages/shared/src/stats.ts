@@ -1,5 +1,15 @@
-import { PEBBLE, PLAYER, RESTLESS_MULT } from './config.ts';
-import { BOMB, CHILI_CONE, CORN_SHOT, TEARS, UPGRADES, type UpgradeId } from './content/index.ts';
+import { MOUTH, PEBBLE, PLAYER, RESTLESS_MULT } from './config.ts';
+import {
+  BOMB,
+  CHILI_CONE,
+  CORN_SHOT,
+  GUESTS,
+  Guest,
+  TEARS,
+  UPGRADES,
+  type GuestId,
+  type UpgradeId,
+} from './content/index.ts';
 
 const { speed, dashSpeed, dashTicks, dashCooldown, fireCooldown, useCooldown } = PLAYER;
 /**
@@ -25,6 +35,8 @@ const BASE = {
   /** What the plants they water stay restless for, and what each unit they give to the beast feeds it: times what its crop says. */
   patience: 1,
   ration: 1,
+  /** From how far of the mouth of the beast they can feed it. */
+  mouthReach: MOUTH.r as number,
 };
 
 export type PlayerStats = Readonly<Record<keyof typeof BASE, number>>;
@@ -49,19 +61,22 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   restlessYield: true,
   patience: false,
   ration: false,
+  mouthReach: false,
 };
 const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 
-/** Each player asks for theirs in every tick, and a list of upgrades never changes: whoever takes one gets a new list. */
-const known = new WeakMap<readonly UpgradeId[], PlayerStats>();
+/** Each player asks for theirs in every tick, and a list of upgrades never changes: whoever takes one gets a new list. By guest. */
+const known = new Map<GuestId, WeakMap<readonly UpgradeId[], PlayerStats>>();
 
-/** The only place that knows what the upgrades do. The server and the client that predicts call it with the same ids. */
-export function computeStats(upgrades: readonly UpgradeId[]): PlayerStats {
-  const before = known.get(upgrades);
+/** The only place that knows what the upgrades do, and what each guest has in place of what everybody has. The server and the client that predicts call it with the same ids. */
+export function computeStats(upgrades: readonly UpgradeId[], guest: GuestId = Guest.Usual): PlayerStats {
+  let mine = known.get(guest);
+  if (!mine) known.set(guest, (mine = new WeakMap()));
+  const before = mine.get(upgrades);
   if (before) return before;
-  const stats: Record<keyof PlayerStats, number> = { ...BASE };
+  const stats: Record<keyof PlayerStats, number> = { ...BASE, ...GUESTS[guest].stats };
   for (const id of upgrades) for (const name of NAMES) stats[name] *= UPGRADES[id].stats[name] ?? 1;
   for (const name of NAMES) if (WHOLE[name]) stats[name] = Math.max(1, Math.round(stats[name]));
-  known.set(upgrades, stats);
+  mine.set(upgrades, stats);
   return stats;
 }

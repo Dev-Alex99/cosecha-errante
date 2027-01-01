@@ -155,6 +155,9 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     const { world } = await live.play(0);
     const { mover } = world.players.get(0)!,
       plant = { crop: Crop.Corn, t: 0, patience: 1, compost: false, wild: false, frozen: false };
+    // The beast asks for nothing while the land is being said, and a ripe plant does not wait for that.
+    await live.page.waitForSelector('#banner.show');
+    await live.page.waitForSelector('#banner:not(.show)');
     // Nothing else to ask for: it is full, and only one bed is empty.
     world.food = BEAST.foodMax;
     world.enemies = [];

@@ -3,7 +3,6 @@ import {
   BIOMES,
   CHILI_CONE,
   CROPS,
-  Crop,
   ENEMIES,
   EnemyKind,
   Ev,

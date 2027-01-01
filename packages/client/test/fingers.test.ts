@@ -56,12 +56,19 @@ describe('the finger that walks', () => {
     expect(s.tick().mx).toBe(127);
     s.fingers.move(1, 212, 300);
     expect(s.tick().mx).toBe(-127);
+    s.fingers.up(1);
+    s.fingers.down(2, 'walk', 100, 100);
+    s.fingers.move(2, 100, 300);
+    expect(s.tick().my).toBe(127);
+    s.fingers.move(2, 100, 212);
+    expect(s.tick().my).toBe(-127);
   });
 
   it('leaves the keys alone when there are some down', () => {
     s.fingers.down(1, 'walk', 100, 300);
     s.fingers.move(1, 200, 300);
     expect(s.tick({ my: -127 })).toMatchObject({ mx: 0, my: -127 });
+    expect(s.tick({ mx: -127 })).toMatchObject({ mx: -127, my: 0 });
   });
 });
 
@@ -106,6 +113,27 @@ describe('the sling', () => {
     expect(ax).toBeLessThan(AT.x);
     expect(ay).toBe(AT.y);
     expect(s.world.asked).toEqual([]);
+  });
+
+  it('a hand that trembles is not aiming', () => {
+    s.world.enemy = { x: 100, y: 90 };
+    s.fingers.down(1, 'fire', 700, 300);
+    s.fingers.move(1, 694, 300);
+    expect(s.tick()).toMatchObject({ buttons: Btn.Fire, ax: 100, ay: 90 });
+  });
+
+  it('fires also when the finger goes, comes back and leaves before a tick', () => {
+    s.fingers.down(1, 'fire', 700, 300);
+    s.fingers.move(1, 600, 300);
+    s.fingers.move(1, 699, 300);
+    s.fingers.up(1);
+    expect(s.tick().buttons).toBe(Btn.Fire);
+  });
+
+  it('with the enemy on top of the farmer it goes where it aimed last', () => {
+    s.world.enemy = { ...AT };
+    s.fingers.down(1, 'fire', 700, 300);
+    expect(s.tick()).toMatchObject({ buttons: Btn.Fire, ax: AT.x + 170, ay: AT.y });
   });
 });
 
@@ -191,6 +219,28 @@ describe('several fingers', () => {
     s.fingers.down(2, 'interact', 740, 200);
     expect(s.tick().buttons).toBe(Btn.Dash | Btn.Interact);
     expect(s.tick().buttons).toBe(Btn.Interact);
+  });
+
+  it('a touch shorter than a tick does something too, once', () => {
+    s.fingers.down(1, 'interact', 740, 200);
+    s.fingers.up(1);
+    expect([s.tick().buttons, s.tick().buttons]).toEqual([Btn.Interact, 0]);
+  });
+
+  it('only whoever has a weapon under the finger aims: the others slide, and nobody is looked for', () => {
+    s.fingers.down(1, 'dash', 650, 240);
+    s.fingers.down(2, 'interact', 740, 200);
+    s.fingers.move(1, 650, 140);
+    s.fingers.move(2, 740, 100);
+    expect(s.fingers.aims).toBe(false);
+    expect(s.tick()).toMatchObject({ ax: 7, ay: 7 });
+    s.fingers.up(1);
+    s.fingers.up(2);
+    expect(s.tick().buttons).toBe(0);
+    expect(s.world.asked).toEqual([]);
+    // And the sling goes on where it was.
+    s.fingers.down(3, 'fire', 700, 300);
+    expect(s.tick()).toMatchObject({ ax: AT.x + 170, ay: AT.y });
   });
 
   it('a throw decides where it falls even with the sling firing somewhere else', () => {

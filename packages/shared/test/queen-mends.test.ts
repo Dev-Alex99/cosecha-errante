@@ -117,6 +117,58 @@ describe('atacarla lo impide', () => {
   });
 });
 
+describe('el fuego que le prende alguien es un ataque: su vestido es de papel', () => {
+  const lit = (queen: Enemy, seconds: number, by = 0): void =>
+    void Object.assign(queen, { burn: sec(seconds), lastHitBy: by });
+
+  it('mientras arde no empieza a rehacerse', () => {
+    const { w, queen } = hurt();
+    lit(queen, 1);
+    while (queen.burn > 0) {
+      live(w);
+      expect(queen.state).not.toBe('mend');
+    }
+    // What has burnt sets the wait back.
+    until(w, () => queen.state === 'mend', 14);
+  });
+
+  it('si empieza a arder a mitad, se corta como con un golpe', () => {
+    const { w, queen } = hurt();
+    until(w, () => queen.state === 'mend', 1);
+    lit(queen, 1);
+    live(w);
+    expect(queen.state).toBe('torn');
+    expect(queen.alone).toBe(0);
+  });
+
+  it('lo que le quema cuenta igual que lo que le quita un golpe', () => {
+    const { w, queen } = hurt(0.5, sec(3));
+    const { alone, hp } = queen,
+      ticks = 10;
+    lit(queen, 1);
+    for (let i = 0; i < ticks; i++) live(w);
+    expect(queen.alone).toBeCloseTo(alone + ticks - ((hp - queen.hp) / queen.maxHp / mends!.minds) * mends!.alone, 3);
+  });
+
+  it('el que no es de nadie no cuenta', () => {
+    const { w, queen } = hurt();
+    lit(queen, 5, NO_OWNER);
+    until(w, () => queen.state === 'mend', 1);
+    until(w, () => queen.state !== 'mend', 3);
+    expect(queen.state).toBe('walk');
+  });
+});
+
+it('por mucho que lleve sin que la ataquen, un 6% de su vida pone la espera a cero', () => {
+  const { w, queen } = hurt(0.5, 0);
+  // Whole, she has nothing to mend.
+  Object.assign(queen, { hp: queen.maxHp, brood: 0 });
+  for (let i = 0; i < sec(30); i++) live(w);
+  expect(queen.alone).toBe(mends!.alone);
+  hit(w, queen, mends!.minds);
+  expect(queen.alone).toBe(0);
+});
+
 it('sin su vestido ya no se rehace', () => {
   const { w, queen } = bare();
   queen.alone = mends!.alone;

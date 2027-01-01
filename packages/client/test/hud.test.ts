@@ -126,8 +126,8 @@ it('lo que se explica una vez espera a que no haya nada más urgente que leer', 
   expect(says()).toBe('');
 });
 
+const NOW = 'Se rehace si nadie la ataca';
 it('lo que solo sirve en ese momento pasa delante de los avisos corrientes, pero no de un peligro ni de las letras grandes', () => {
-  const NOW = 'Se rehace si nadie la ataca';
   const { hud } = table();
   const [banner, alarm] = ['#banner', '#alarm'].map((sel) => document.querySelector(sel)!);
   const says = (): string => (banner.classList.contains('show') ? banner.textContent : '');
@@ -149,21 +149,25 @@ it('lo que solo sirve en ese momento pasa delante de los avisos corrientes, pero
   hud.tip(NOW, 4.5, true);
   expect(says()).toBe(NOW);
   // And once read, never more.
-  vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 4000);
+  const later = performance.now() + 4000;
+  vi.stubGlobal('performance', { now: () => later });
   hud.banner('¡Nido abierto!', 2);
   hud.tip(NOW, 4.5, true);
   expect(says()).toBe('¡Nido abierto!');
 });
 
-it('lo que se quita para decir algo que corre prisa se dice otra vez, si era de lo que se explica una vez', () => {
-  const { hud } = table();
-  const banner = document.querySelector('#banner')!;
-  hud.tip(CONTENT_NEWS);
-  hud.tip('Se rehace si nadie la ataca', 4.5, true);
-  expect(banner.textContent).toBe('Se rehace si nadie la ataca');
-  hud.unsay('Se rehace si nadie la ataca');
-  hud.tip(CONTENT_NEWS);
-  expect(banner.textContent).toBe(CONTENT_NEWS);
+it('lo que se quita para decir algo que corre prisa se dice otra vez, y lo que ya se leyó no', () => {
+  const isSaid = (read: boolean): boolean => {
+    const { hud } = table();
+    hud.tip(CONTENT_NEWS);
+    // It goes away by itself, and what it said is still written there.
+    if (read) hud.unsay(CONTENT_NEWS);
+    hud.tip(NOW, 4.5, true);
+    hud.unsay(NOW);
+    hud.tip(CONTENT_NEWS);
+    return document.querySelector('#banner')!.classList.contains('show');
+  };
+  expect([isSaid(true), isSaid(false)]).toEqual([false, true]);
 });
 
 it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si para entonces habrá llegado', () => {

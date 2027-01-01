@@ -286,7 +286,9 @@ describe('a heavy command', () => {
     const without = Object.keys(scripts).filter((name) => !scripts[name].startsWith('sh scripts/turn.sh '));
     // A new one that is light goes in this list. `dedos`, `objetivos` and `trailer` ask for each of their goes.
     const light =
-      'dev dedos arte arte:check letras objetivos trailer build start typecheck format format:check lint prepare'.split(' ');
+      'dev dedos arte arte:check letras objetivos trailer build start typecheck format format:check lint prepare'.split(
+        ' ',
+      );
     expect(without.toSorted()).toEqual(light.toSorted());
   });
 });

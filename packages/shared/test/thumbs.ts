@@ -5,7 +5,7 @@ import { distance, type Point } from './ground.ts';
 export type Hands = 'mouse' | 'thumb' | 'taps';
 
 /** How many times what a mouse misses by: a thumb drags over 70 px of glass, and does not see what is under it. */
-export const MISSES: Readonly<Record<Hands, number>> = { mouse: 1, thumb: 2, taps: 0 };
+const MISSES: Readonly<Record<Hands, number>> = { mouse: 1, thumb: 2, taps: 0 };
 /** Ticks between two touches of who goes on for as long as a fight lasts: three in each second. */
 const TAPS = 10;
 const SLING = PEBBLE.speed * PEBBLE.life * DT;
@@ -25,9 +25,10 @@ export function nearestInReach(enemies: Iterable<Enemy>, range: number, me: Poin
   return found;
 }
 
-/** The two thumbs of whoever plays on a phone, with what somebody with a mouse would do. */
+/** The two thumbs of whoever plays on a phone, with what somebody with a mouse would do, which they leave as it is. */
 export class Thumbs {
-  private readonly taps: boolean;
+  readonly misses: number;
+  private readonly hands: Hands;
   /** Where the last touch went, as somewhere that goes along with them. It does not follow anybody. */
   private towards: Point = { x: 100, y: 0 };
   /** Until then it is where they walk. */
@@ -35,14 +36,16 @@ export class Thumbs {
   private next = 0;
 
   constructor(hands: Hands) {
-    this.taps = hands === 'taps';
+    this.hands = hands;
+    this.misses = MISSES[hands];
   }
 
   /** The same thumb shoots, throws and works, one thing at a time. */
   put(tick: number, me: Point, enemies: Iterable<Enemy>, input: PlayerInput): void {
+    if (this.hands === 'mouse') return;
     if (input.buttons & Btn.Interact) input.buttons &= ~(Btn.Fire | Btn.Use);
     if (input.buttons & Btn.Use) input.buttons &= ~Btn.Fire;
-    if (!this.taps || !(input.buttons & (Btn.Fire | Btn.Use))) return;
+    if (this.hands !== 'taps' || !(input.buttons & (Btn.Fire | Btn.Use))) return;
     const throws = (input.buttons & Btn.Use) !== 0;
     // Each crop that is thrown is a touch of its own. The sling goes on for as long as the finger stays.
     if (throws || tick >= this.next) {

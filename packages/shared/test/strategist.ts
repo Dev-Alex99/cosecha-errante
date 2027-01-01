@@ -43,7 +43,7 @@ import {
 } from './bosses.ts';
 import { flamesFor, hasCrust, isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
-import { canCry, held, soaked, inReach } from './onions.ts';
+import { canCry, held, inReach, soaked, toDrown } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, isInTheWay, outOfWay } from './queen.ts';
 import { keepSilent, sing } from './singing.ts';
@@ -165,7 +165,8 @@ export class Strategist {
   // ------------------------------------------------------------------ fighting
 
   private attack(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): void {
-    if (!this.policy.fights && w.enemies.some(isBoss)) return;
+    const cries = toDrown(w, p.mover, this.policy, foes);
+    if (!this.policy.fights && w.enemies.some(isBoss)) return cries && this.use(Crop.Onion, p.mover, cries, input);
     let target: Enemy | null = null,
       best = Infinity;
     const flames = this.flames(w);
@@ -256,13 +257,8 @@ export class Strategist {
         ),
       },
     ];
-    const boss = this.policy.drowns && w.stock[Crop.Onion] > 0 && foes.filter(canCry(w)).find(({ e }) => isBoss(e));
-    if (boss) {
-      input.crop = Crop.Onion;
-      input.buttons |= Btn.Use;
-      this.aim(me, boss.e, input);
-      return;
-    }
+    const cries = toDrown(w, me, this.policy, foes);
+    if (cries) return this.use(Crop.Onion, me, cries, input);
     let best = null;
     for (const option of options) {
       const { crop, damage } = option;
@@ -272,10 +268,13 @@ export class Strategist {
       if (crop === Crop.Chili && (this.policy.gives === 'chili' || !this.policy.flames)) continue;
       if (!best || damage > best.damage) best = option;
     }
-    if (!best) return;
-    input.crop = best.crop;
+    if (best) this.use(best.crop, me, best.at, input);
+  }
+
+  private use(crop: CropKind, me: Point, at: Point, input: PlayerInput): void {
+    input.crop = crop;
     input.buttons |= Btn.Use;
-    this.aim(me, best.at, input);
+    this.aim(me, at, input);
   }
 
   /** How much more than usual a shot must be worth now. */

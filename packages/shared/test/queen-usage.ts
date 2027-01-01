@@ -10,6 +10,7 @@ export interface Hunt {
   healed: number;
   plants: number;
   sling: number;
+  tears: number;
   /** Plants she ate standing, and times that she dropped one. */
   eaten: number;
   dropped: number;
@@ -56,6 +57,7 @@ export function watchQueens(w: World, usage: Hunts): (seen: number) => void {
         healed: 0,
         plants: 0,
         sling: 0,
+        tears: 0,
         eaten: 0,
         dropped: 0,
         mended: 0,

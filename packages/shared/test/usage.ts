@@ -242,7 +242,8 @@ export function measure(w: World): Usage {
         if (typeof weapon === 'number') usage.damage.crops[weapon] += (lost * part) / whole;
         else usage.damage[weapon] += (lost * part) / whole;
         const hunt = huntOf(usage, enemy.kind);
-        if (hunt && (weapon === 'plants' || weapon === 'sling')) hunt[weapon] += (lost * part) / whole / enemy.maxHp;
+        const fate = weapon === Crop.Onion ? 'tears' : weapon;
+        if (hunt && typeof fate === 'string') hunt[fate] += (lost * part) / whole / enemy.maxHp;
         if (enemy.kind === EnemyKind.EmberColossus && usage.ember && weapon === 'plants')
           usage.ember.plants += (lost * part) / whole / enemy.maxHp;
         if (enemy.kind === EnemyKind.WhiteHunger && usage.hunger && weapon === 'plants')

@@ -1,4 +1,4 @@
-import { TICK_RATE } from '@ce/shared';
+import { TICK_RATE, type Seeds } from '@ce/shared';
 import type { Assets } from '../art/atlas.ts';
 import { lengthOf } from '../art/timeline.ts';
 import { Colossus, type Person } from '../hill/colossus.ts';
@@ -22,8 +22,8 @@ export abstract class Last extends Colossus {
   private readonly script: Script;
   protected readonly land: Land;
 
-  constructor(assets: Assets, calm: boolean, people: readonly Person[], script: Script, land: Land) {
-    super(assets, calm, people);
+  constructor(assets: Assets, calm: boolean, people: readonly Person[], seeds: Seeds, script: Script, land: Land) {
+    super(assets, calm, people, seeds);
     this.script = script;
     this.land = land;
     // It has not got up here: there is nothing under it to hide.

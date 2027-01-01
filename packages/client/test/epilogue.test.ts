@@ -1,6 +1,17 @@
 import { Container, Sprite, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { BUILDINGS, Biome, Building, type BiomeId, type BuildingId, type Village, type Works } from '@ce/shared';
+import {
+  BUILDINGS,
+  Biome,
+  Building,
+  Crop,
+  USUAL_SEEDS,
+  type BiomeId,
+  type BuildingId,
+  type Seeds,
+  type Village,
+  type Works,
+} from '@ce/shared';
 import { clipsOf, type Assets, type ClipArt } from '../src/art/atlas.ts';
 import { BUILDING_CARDS } from '../src/entities/buildings.ts';
 import { INN } from '../src/entities/inn.ts';
@@ -76,9 +87,9 @@ const BUILT = works({
 const COLORS = [0x86c8ff, 0xf6c85a, 0xffffff, 0x2f4fa8];
 
 const wins = (village = BUILT, biome: BiomeId = Biome.Forest, { assets } = ALL, people = 4, calm = false): Arrives =>
-  new Arrives(assets, calm, peopleOf(COLORS.slice(0, people)), biome, village);
-const loses = (biome: BiomeId = Biome.Forest, { assets } = ALL, people = 4): Falls =>
-  new Falls(assets, false, peopleOf(COLORS.slice(0, people)), biome);
+  new Arrives(assets, calm, peopleOf(COLORS.slice(0, people)), USUAL_SEEDS, biome, village);
+const loses = (biome: BiomeId = Biome.Forest, { assets } = ALL, people = 4, seeds: Seeds = USUAL_SEEDS): Falls =>
+  new Falls(assets, false, peopleOf(COLORS.slice(0, people)), seeds, biome);
 const at = (one: Arrives | Falls, time: number, name = ''): Seen[] => {
   one.draw(time, 1280, 720);
   const all = seenIn(one.root);
@@ -163,6 +174,19 @@ describe('lo que se ve cuando la bestia cae', () => {
 });
 
 describe('las dos escenas del final', () => {
+  it('encima crecen los tres cultivos que llevaron, y el brote que queda es de uno de ellos', () => {
+    // Without anybody, whose shadow is the one of the corn.
+    const grownWith = (seeds?: Seeds): string[][] =>
+      [
+        loses(Biome.Forest, ALL, 0, seeds),
+        new Arrives(ALL.assets, false, [], seeds ?? USUAL_SEEDS, Biome.Forest, BUILT),
+      ].map((one) => ['corn.', 'chili.', 'pumpkin.', 'onion.'].filter((name) => at(one, ENDS, name).length > 0));
+    const usual = ['corn.', 'chili.', 'pumpkin.'],
+      others = ['chili.', 'pumpkin.', 'onion.'];
+    expect(grownWith()).toEqual([usual, usual]);
+    expect(grownWith([Crop.Onion, Crop.Chili, Crop.Pumpkin])).toEqual([others, others]);
+  });
+
   it.each(LANDS)('en la tierra %i se ve la suya, con la que se quedó allí', (biome, ground, far) => {
     for (const one of [wins(BUILT, biome), loses(biome)]) {
       const all = at(one, 2);

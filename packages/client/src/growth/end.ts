@@ -121,7 +121,7 @@ export class Ending {
   }
 
   /** How it ends, for whoever was there and is looking. Null if it cannot be seen. */
-  private film({ biome, village }: RunState, { players }: Tale, won: boolean): typeof this.scene {
+  private film({ biome, village, seeds }: RunState, { players }: Tale, won: boolean): typeof this.scene {
     const { lived } = this;
     this.lived = false;
     const colors = players.flatMap(({ id, gone }) => (gone ? [] : Number.parseInt(PLAYER_COLORS[id].slice(1), 16)));
@@ -131,7 +131,7 @@ export class Ending {
     };
     const scene =
       lived && !document.hidden
-        ? adorn(() => this.view.epilogue?.tellLast(this.view, this.box, { won, biome, village, colors }, over))
+        ? adorn(() => this.view.epilogue?.tellLast(this.view, this.box, { won, biome, village, seeds, colors }, over))
         : null;
     // Nobody is going to see its drawings.
     if (!scene) void this.view.letGo(OF_THE_SCENE);

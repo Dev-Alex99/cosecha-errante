@@ -48,8 +48,8 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
   const script = won ? SCRIPTS.won : SCRIPTS.lost,
     people = peopleOf(ended.colors);
   const last = won
-    ? new Arrives(assets, calm, people, ended.biome, ended.village)
-    : new Falls(assets, calm, people, ended.biome);
+    ? new Arrives(assets, calm, people, ended.seeds, ended.biome, ended.village)
+    : new Falls(assets, calm, people, ended.seeds, ended.biome);
   const curtain = new Curtain('epilogue', box);
   curtain.el.classList.toggle('won', won);
   box.classList.add('filmed');

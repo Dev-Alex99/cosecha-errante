@@ -1,5 +1,5 @@
 import { Container, type Sprite, type Texture } from 'pixi.js';
-import { TICK_RATE } from '@ce/shared';
+import { TICK_RATE, USUAL_SEEDS, type CropKind, type Seeds } from '@ce/shared';
 import type { Assets, ClipName, Frame } from '../art/atlas.ts';
 import { SIDE, backAt } from '../art/entrance/profile.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -31,18 +31,21 @@ const BAR = 0.12;
 /** Where the foot is in each frame of its walk: see art/drawings/limb.ts. */
 const FEET = [31, 10, -10, -31];
 
-/** What grows on its crest. */
-const CROPS: readonly (readonly [x: number, clip: ClipName])[] = [
-  [-176, 'corn.tall'],
-  [-150, 'corn.ripe'],
-  [-124, 'corn.ripe'],
-  [-84, 'pumpkin.ripe'],
-  [-58, 'pumpkin.sprout'],
-  [62, 'chili.tall'],
-  [86, 'chili.ripe'],
-  [132, 'corn.tall'],
-  [158, 'corn.sprout'],
+const PLANTS = ['corn', 'chili', 'pumpkin', 'onion'] as const satisfies Record<CropKind, string>;
+/** What grows on its crest: which of the three that it carries, and how grown it is. */
+const CROPS: readonly (readonly [x: number, which: 0 | 1 | 2, age: 'sprout' | 'tall' | 'ripe'])[] = [
+  [-176, 0, 'tall'],
+  [-150, 0, 'ripe'],
+  [-124, 0, 'ripe'],
+  [-84, 2, 'ripe'],
+  [-58, 2, 'sprout'],
+  [62, 1, 'tall'],
+  [86, 1, 'ripe'],
+  [132, 0, 'tall'],
+  [158, 0, 'sprout'],
 ];
+/** The new plant of the first of them, for whoever has lost. */
+export const sproutOf = ([first]: Seeds): ClipName => `${PLANTS[first]}.sprout`;
 export const LANTERNS: readonly number[] = [-104, 40, 110, 186];
 
 /** Who is on its back: where, and the colour of their scarf. */
@@ -88,7 +91,7 @@ export class Colossus {
   protected rear: number = LIES;
   protected front: number = LIES;
 
-  constructor(assets: Assets, calm: boolean, people: readonly Person[]) {
+  constructor(assets: Assets, calm: boolean, people: readonly Person[], seeds: Seeds = USUAL_SEEDS) {
     const { root, body } = this,
       kit = (this.kit = new Kit(assets)),
       px = assets.sprite('px');
@@ -106,7 +109,8 @@ export class Colossus {
     // What is on its crest goes behind the edge of its back, or it would seem to float.
     body.addChild(this.crest);
     this.cutUp('colossus.shell', body, this.slices);
-    for (const [x, clip] of CROPS) this.growing.push({ s: kit.sprite(this.crest), clip, x });
+    for (const [x, which, age] of CROPS)
+      this.growing.push({ s: kit.sprite(this.crest), clip: `${PLANTS[seeds[which]]}.${age}`, x });
     for (const x of LANTERNS) this.growing.push({ s: kit.sprite(this.crest), clip: 'land.lit', x });
     this.growing.push({ s: kit.sprite(this.crest), clip: 'heart.beat', x: 0 });
     this.figures = people.map(() => new Figure({ shadows: this.crest, crowd: null as never }, px, this.crest));

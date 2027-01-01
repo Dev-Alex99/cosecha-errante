@@ -1,5 +1,5 @@
 import type { Sprite } from 'pixi.js';
-import { Building, TICK_RATE, worksOf, type BiomeId, type BuildingId, type Village } from '@ce/shared';
+import { Building, TICK_RATE, worksOf, type BiomeId, type BuildingId, type Seeds, type Village } from '@ce/shared';
 import type { Assets, ClipName } from '../art/atlas.ts';
 import type { Person } from '../hill/colossus.ts';
 import type { Sun } from '../hill/country.ts';
@@ -35,9 +35,16 @@ export class Arrives extends Last {
   private readonly built: { s: Sprite; x: number; clip: ClipName }[] = [];
   private readonly neighbours: Sprite[] = [];
 
-  constructor(assets: Assets, calm: boolean, people: readonly Person[], biome: BiomeId, village: Village) {
+  constructor(
+    assets: Assets,
+    calm: boolean,
+    people: readonly Person[],
+    seeds: Seeds,
+    biome: BiomeId,
+    village: Village,
+  ) {
     const land = dawnOf(biome);
-    super(assets, calm, people, SCRIPTS.won, land);
+    super(assets, calm, people, seeds, SCRIPTS.won, land);
     this.sun = land.sun;
     for (const [id, { x, stages }] of Object.entries(RAISED)) {
       const { level } = worksOf(village, Number(id) as BuildingId),

@@ -101,7 +101,7 @@ export const GAMES: readonly GameSetup[] = [
   // Somebody stops the Queen while she mends her gown.
   { style: 'away', players: 2, seed: 20, restarted: false },
   // And with the workshop, the tears that water.
-  { style: 'chaos', players: 1, seed: 8, restarted: false, seeds: [Crop.Corn, Crop.Chili, Crop.Onion] },
+  { style: 'chaos', players: 1, seed: 7, restarted: false, seeds: [Crop.Corn, Crop.Chili, Crop.Onion] },
 ];
 
 const BEFORE: Village = {

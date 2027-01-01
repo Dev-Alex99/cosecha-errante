@@ -75,6 +75,7 @@ describe('lo que hacen las mejoras de la granja', () => {
     vy: number;
     g: number;
     life: number;
+    whole?: boolean;
   }
   let flashes = 0;
   /** What flies off of those events, all at once. */
@@ -110,6 +111,9 @@ describe('lo que hacen las mejoras de la granja', () => {
     const lands = fruit.map(({ x, vx, life }) => x + vx * life);
     for (const x of lands) expect(x).toBeGreaterThan(MOUTH.x + 100);
     expect(Math.max(...lands) - Math.min(...lands)).toBeLessThan(20);
+    // One behind another, and not one over another. None of them fades on its way.
+    expect(new Set(lands).size).toBe(3);
+    expect(fruit.every(({ whole }) => whole)).toBe(true);
     expect(new Set(fruit.map(({ vy }) => vy)).size).toBe(3);
     expect(new Set(fruit.map(({ g }) => g))).toEqual(new Set([fruit[0].g]));
     expect(fruit[0].g).toBeGreaterThan(0);

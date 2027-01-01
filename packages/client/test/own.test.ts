@@ -83,6 +83,13 @@ describe('lo que hace este jugador', () => {
     expect(drawn.map(({ mine }) => mine.deed.age)).toEqual(drawn.map((_, i) => age + i));
   });
 
+  it('su cuerpo lleva en la mano lo que lanza', () => {
+    const far = standing();
+    far.hands.crop = Crop.Chili;
+    press(far, Btn.Use);
+    expect(far.drawn.at(-1)!.mine.deed).toMatchObject({ deed: Deed.Use, crop: Crop.Chili });
+  });
+
   it('la planta cambia al pulsar y no vuelve atrás mientras llega la respuesta', () => {
     const far = standing();
     const { drawn, pass } = far;

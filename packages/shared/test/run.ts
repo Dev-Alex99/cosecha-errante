@@ -89,7 +89,13 @@ export function playRun(
   const bots = playersOf(strategy, seed);
   const { first = null } = strategy;
   if (first === Upgrade.Trial)
-    w.statsOf = (id) => computeStats((w.players.get(id)?.upgrades ?? []).filter((one) => one !== first));
+    w.statsOf = (id) => {
+      const p = w.players.get(id);
+      return computeStats(
+        (p?.upgrades ?? []).filter((one) => one !== first),
+        p?.guest,
+      );
+    };
   const connect = connection(strategy);
   const hash = new StateHash();
   let maxBytes = 0,

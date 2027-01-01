@@ -232,7 +232,7 @@ export function openSession(menu: Menu) {
   function showDifficulty(): void {
     if (!known) return;
     choice.show(known, me, roster, code === '');
-    guests?.show(known, me, roster);
+    guests?.show(known, me, roster, game?.latest?.phase !== Phase.Playing);
   }
 
   function connect(link: Link, open: () => void, returning = false): void {

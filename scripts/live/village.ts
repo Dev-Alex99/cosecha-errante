@@ -243,7 +243,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await page.click('#create');
     await page.waitForSelector('#lobby.shared');
     expect(await page.$('#guests:not([hidden])'), 'nothing to choose').toBeNull();
-    const { host } = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!;
+    let { host } = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!;
     host.world.setVillage({ ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } });
     const told = () =>
       page.evaluate(() => {
@@ -292,6 +292,15 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       return bottom <= innerHeight;
     });
     expect(asWindow).toBe(true);
+    // Whoever goes back to the menu and comes in again is still who they had chosen.
+    await Promise.all([page.waitForNavigation(), page.click('#leave')]);
+    await loaded(page);
+    await page.click('#create');
+    await page.waitForSelector('#lobby.shared');
+    const again = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host;
+    again.world.setVillage(host.world.village);
+    await expect.poll(() => again.world.players.get(0)!.guest).toBe(Guest.Muleteer);
+    host = again;
     await page.click('#go');
     await page.waitForSelector('#lobby:not([open])');
     expect(host.world.players.get(0)!.guest).toBe(Guest.Muleteer);
@@ -304,5 +313,51 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     expect(await page.$eval('#lobby .row', (el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     await page.click('#guests label:nth-of-type(2)');
     await expect.poll(() => host.world.players.get(0)!.guest).toBe(Guest.Singer);
+  });
+
+  it('with the longest names and all four as the same one, everything is on the screen and nothing covers it', async ({
+    expect,
+    live: { page, manager },
+  }) => {
+    await page.click('#create');
+    await page.waitForSelector('#lobby.shared');
+    const room = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!,
+      { host, members } = room,
+      name = 'WMWMWMWMWMWMWM';
+    members.get(0)!.name = name;
+    for (const id of [1, 2, 3]) {
+      host.join();
+      members.set(id, { ...members.get(0)!, id, token: `${id}`, client: null, offlineSince: Date.now() });
+    }
+    host.world.setVillage({ ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } });
+    room.broadcastRoster();
+    const ends = () =>
+      page.evaluate(() => {
+        const lobby = document.querySelector('#lobby')!,
+          was = lobby.className,
+          bottom = () => document.querySelector('#go')!.getBoundingClientRect().bottom - innerHeight;
+        const grown = bottom();
+        lobby.classList.remove('grown', 'carved', 'tight');
+        const asWindow = bottom();
+        lobby.className = was;
+        return Math.max(grown, asWindow);
+      });
+    // All of them as always, and then the other two: whoever has nobody under their name takes less room.
+    for (const guest of [Guest.Usual, Guest.Singer, Guest.Muleteer]) {
+      for (const id of members.keys()) host.command(id, { t: 'guest', guest });
+      await page.waitForSelector(`#guests label:nth-of-type(${guest + 1}) i:not(:empty)`);
+      for (const [width, height] of [
+        [1280, 720],
+        [1024, 600],
+        [800, 600],
+        [640, 360],
+      ]) {
+        await page.setViewport({ width, height });
+        await settled(page, expect);
+        const where = `${guest} in ${width}x${height}`;
+        expect((await page.evaluate(overText)).covered, where).toEqual([]);
+        expect(await ends(), where).toBeLessThanOrEqual(0);
+      }
+    }
   });
 });

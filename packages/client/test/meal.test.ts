@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 import {
   BEAST,
   CROPS,
@@ -12,6 +12,7 @@ import {
   type CropKind,
   type PlotView,
 } from '@ce/shared';
+import { nameWith, unname } from '../src/input.ts';
 import { isLost, mealText } from '../src/meal.ts';
 
 const [corn, chili, pumpkin, onion] = CROPS;
@@ -41,6 +42,13 @@ it('junto a la boca dice qué hará cada cultivo', () => {
   const calm = onion.effect!.weeps!.lasts / sec(1);
   expect(mealText(Crop.Onion, 40, HURT, BASE)).toBe(
     `Dar cebolla: +${onion.food} de comida, riega, ${calm}\u00a0s con un ${LESS}% menos de hambre`,
+  );
+  // Between two thumbs there is less room.
+  const thumbs = () => null;
+  onTestFinished(() => unname(thumbs));
+  nameWith(thumbs, true);
+  expect(mealText(Crop.Onion, 40, HURT, BASE)).toBe(
+    `Dar cebolla: +${onion.food} de comida, riega, ${calm}\u00a0s con menos hambre`,
   );
   const { heal } = pumpkin.effect!;
   expect(mealText(Crop.Pumpkin, 40, HURT, BASE)).toBe(`Dar calabaza: +${pumpkin.food} de comida, +${heal} de vida`);

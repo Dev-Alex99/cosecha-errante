@@ -227,6 +227,18 @@ describe('several fingers', () => {
     expect([s.tick().buttons, s.tick().buttons]).toEqual([Btn.Interact, 0]);
   });
 
+  it('two touches are two, also when no tick has seen the finger up between them', () => {
+    s.fingers.down(1, 'interact', 740, 200);
+    s.tick();
+    s.fingers.up(1);
+    s.fingers.down(2, 'interact', 740, 200);
+    expect([s.tick().buttons, s.tick().buttons, s.tick().buttons]).toEqual([0, Btn.Interact, Btn.Interact]);
+    s.fingers.up(2);
+    s.fingers.down(3, 'interact', 740, 200);
+    s.fingers.up(3);
+    expect([s.tick().buttons, s.tick().buttons, s.tick().buttons]).toEqual([0, Btn.Interact, 0]);
+  });
+
   it('only whoever has a weapon under the finger aims: the others slide, and nobody is looked for', () => {
     s.fingers.down(1, 'dash', 650, 240);
     s.fingers.down(2, 'interact', 740, 200);

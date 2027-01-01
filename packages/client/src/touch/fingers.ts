@@ -61,6 +61,8 @@ export class Fingers {
   /** What has left and no tick has heard of yet. */
   private left: Finger[] = [];
   private tapped = 0;
+  /** What the last tick heard of those. */
+  private pressed = 0;
   /** That of the last one. It starts looking to the right, as the drawings do. */
   private aim: Aim = { x: 1, y: 0, far: FAR };
   private readonly field: Field;
@@ -110,7 +112,7 @@ export class Fingers {
   release(): void {
     this.all.clear();
     this.left = [];
-    this.tapped = 0;
+    this.tapped = this.pressed = 0;
   }
 
   private of(zone: Zone): Finger | null {
@@ -139,9 +141,7 @@ export class Fingers {
   /** Adds to `intent`, once in each tick, what the fingers ask for. `at`: where the player is. */
   add(intent: Intent, at: Place): void {
     this.walk(intent);
-    intent.buttons |= this.tapped;
-    this.tapped = 0;
-    if (this.of('interact')) intent.buttons |= Btn.Interact;
+    intent.buttons |= this.press();
     let asks = 0;
     for (const finger of this.all.values()) asks |= this.hold(finger, at);
     for (const finger of this.left) asks |= this.leave(finger, at);
@@ -151,6 +151,17 @@ export class Fingers {
     intent.buttons |= asks;
     intent.ax = Math.round(at.x + this.aim.x * this.aim.far);
     intent.ay = Math.round(at.y + this.aim.y * this.aim.far);
+  }
+
+  /**
+   * Dodging, and doing something, which goes on while the finger is there. Two touches are two: if no tick has seen the
+   * finger up between them, this one does, and the second waits for the next. Food is thrown once for each.
+   */
+  private press(): number {
+    const again = this.tapped & this.pressed & Btn.Interact;
+    this.pressed = (this.tapped | (this.of('interact') ? Btn.Interact : 0)) & ~again;
+    this.tapped = again;
+    return this.pressed;
   }
 
   private walk(intent: Intent): void {

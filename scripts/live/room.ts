@@ -1,6 +1,6 @@
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { Leg, World, savedOf } from '../../packages/shared/src/index.ts';
+import { Building, Leg, RUINS, World, savedOf } from '../../packages/shared/src/index.ts';
 import { gameScale, menuScale } from '../../packages/client/src/render/framing.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
@@ -411,6 +411,30 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       expect(await page.$eval('#go', (el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(size.height);
     },
   );
+
+  it.for([
+    { late: 'a little late', ms: 400, under: false },
+    { late: 'too late', ms: 2500, under: true },
+  ])('what sets off does not move when what is chosen comes $late', async ({ ms, under }, { expect, live }) => {
+    const { page } = live,
+      up = { level: 1, given: [], relic: false },
+      w = new World(5);
+    w.setVillage({ ...RUINS, works: { [Building.Inn]: up, [Building.Seedhouse]: up } });
+    await page.evaluate((text) => localStorage.setItem('ce:village', text), JSON.stringify(savedOf(w)));
+    live.meet((path, _, give) => void setTimeout(give, /\/assets\/(guests|seeds)-/.test(path) ? ms : 0));
+    await page.reload();
+    await loaded(page);
+    await watch(page);
+    await page.click('#solo');
+    const top = (sel: string): Promise<number> => page.$eval(sel, (el) => el.getBoundingClientRect().top);
+    await page.waitForSelector('#guests:not([hidden])');
+    await page.waitForSelector('#seeds:not([hidden])');
+    await settled(page, expect);
+    const seen = (await waysOf(page)).filter((way) => !way.includes('closed'));
+    expect(seen).toHaveLength(1);
+    const go = await top('#go');
+    expect([(await top('#guests')) > go, (await top('#seeds')) > go]).toEqual([under, under]);
+  });
 
   it('nothing that grows goes over the difficulties, one over the other or in a row', async ({
     expect,

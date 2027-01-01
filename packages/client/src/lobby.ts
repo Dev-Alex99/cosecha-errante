@@ -23,20 +23,25 @@ export function leaveMenu(): void {
   $('#hud').hidden = false;
 }
 
-/** How long a room waits for what grows around it, in ms. */
+/** How long a room waits for what grows around it and for what is chosen in it, in ms. */
 export const ROOM_WAITS = 1000;
+type Look = 'grown' | 'late' | 'window';
 /**
  * How a room is seen, which is decided before it opens: what has been shown does not move under the mouse. If what grows
- * around it takes too long, it is a window, and so it stays until another one opens.
+ * around it takes too long, it is a window, and so it stays until another one opens. If it is what is chosen in it, it
+ * goes under what sets off: see `.late`, in growth/room.css.
  */
 export class Opening {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private isLate = false;
-  private chosen: 'grown' | 'window' | null = null;
+  private chosen: Look | null = null;
 
-  /** Null if it cannot be seen yet: then `again` is called, unless it closes before. */
-  look(hasCome: boolean, again: () => void): 'grown' | 'window' | null {
-    if (this.chosen === null && !hasCome && !this.isLate) {
+  /**
+   * `grows`: whether what grows is here, and `isWhole`, all that is chosen. Null if it cannot be seen yet: then `again` is
+   * called, unless it closes before.
+   */
+  look(grows: boolean, isWhole: boolean, again: () => void): Look | null {
+    if (this.chosen === null && !(grows && isWhole) && !this.isLate) {
       this.timer ??= setTimeout(() => {
         this.isLate = true;
         again();
@@ -44,7 +49,7 @@ export class Opening {
       return null;
     }
     clearTimeout(this.timer);
-    return (this.chosen ??= hasCome ? 'grown' : 'window');
+    return (this.chosen ??= !grows ? 'window' : isWhole ? 'grown' : 'late');
   }
 
   /** There is no room any more. */

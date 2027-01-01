@@ -1,8 +1,10 @@
 import {
+  Building,
   CROPS,
   Crop,
   Stage,
   USUAL_SEEDS,
+  asked,
   inOrder,
   openedBy,
   type CropKind,
@@ -10,6 +12,7 @@ import {
   type RosterEntry,
   type RunState,
   type Seeds,
+  type Village,
 } from '@ce/shared';
 import { chooses } from './difficulty.ts';
 import { CROP_CARDS } from './entities/index.ts';
@@ -32,6 +35,14 @@ export const seedsToChoose = ({ village, resumes }: Pick<RunState, 'village' | '
   const opened = openedBy(village);
   return resumes || opened.length === 0 ? [] : [...USUAL_SEEDS, ...opened];
 };
+/** Without that one. Also what cannot be finished at the village, if there is any of it left. */
+export function whatIsLost(home: CropKind, village: Village): string {
+  const waits = Object.values(Building).some((id) => {
+    const { needs, has } = asked(village, id, home);
+    return has < needs;
+  });
+  return `${TOLD[home].without}${waits ? ` Las obras que piden ${CROPS[home].name.toLowerCase()} esperan.` : ''}`;
+}
 /** With that one at home, and whichever was there in its place. */
 export const leaving = (all: readonly CropKind[], home: CropKind): Seeds =>
   inOrder(all.filter((crop) => crop !== home));
@@ -90,7 +101,7 @@ export class SeedChoice {
     this.home = home;
     this.box.disabled = !mine;
     this.title.textContent = mine ? 'Semillas · toca la que se queda en casa' : `Semillas · las elige ${name}`;
-    this.line.textContent = home === undefined ? '' : TOLD[home].without;
+    this.line.textContent = home === undefined ? '' : whatIsLost(home, run.village);
     this.tell();
   }
 

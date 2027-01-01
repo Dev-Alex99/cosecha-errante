@@ -46,6 +46,7 @@
   outline-offset: 2px;
 }
 #seeds b {
+  color: var(--cream);
   font-weight: 400;
 }
 #seeds small {
@@ -103,12 +104,19 @@
   gap: 0 max(1rem, 20 * var(--u));
   margin-top: calc(8 * var(--u));
 }
+/* Beside the picture, its name over what the beast gets. */
 #lobby.tight #seeds label {
   grid-template-columns: auto auto;
   align-items: center;
-  gap: 0.3rem;
+  place-content: center start;
+  justify-items: start;
+  gap: 0 0.3rem;
+  white-space: nowrap;
 }
-#lobby.tight :is(#seeds, #guests) small {
+#lobby.tight #seeds canvas {
+  grid-row: span 2;
+}
+#lobby.tight :is(#seeds small:not(:last-child), #guests small) {
   display: none;
 }
 #lobby.tight #guests p {
@@ -125,13 +133,6 @@
   height: max(32px, 56 * var(--u));
   padding: 0;
 }
-/* Who else goes as each one, without making its line taller. */
-#lobby.tight #guests i {
-  overflow: hidden;
-  max-width: 10rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* In a lower one they already are in a line. Here, what is under the picture stays there, or it gets to the root. */
 @media (min-height: 601px) {
   #lobby.grown.tight #guests {
@@ -143,6 +144,10 @@
   #lobby.grown.tight #guests legend {
     float: left;
     margin: 0;
+  }
+  /* Who else goes as each one, without making its line taller. */
+  #lobby.tight #guests i {
+    max-width: 10rem;
   }
 }
 /* With so much to choose the window may be longer than the screen: what sets off is always in sight. */
@@ -160,6 +165,9 @@
   }
   #lobby.tight #seeds {
     grid-template-columns: 8.4rem repeat(4, auto);
+    column-gap: 0.7rem;
+    /* The root comes down as far as there. */
+    margin-top: 0.65rem;
   }
   #lobby.tight #seeds legend {
     float: left;

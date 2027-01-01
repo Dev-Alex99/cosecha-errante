@@ -1,4 +1,5 @@
 import { INK, RAMPS } from '../art/palette.ts';
+import type { Face } from '../face.ts';
 import { Growth, lineThrough, type Tones } from './brush.ts';
 import { Living, isCalm, withdraw } from './living.ts';
 import type { Spot } from './menu.ts';
@@ -19,8 +20,6 @@ const CLOSES = 0.35;
 /** From there to the feet of whoever is in it. */
 const FEET = 13;
 
-/** A pixel of whoever is in the flower, from their feet. */
-export type Face = readonly { x: number; y: number; color: string }[];
 export interface Seat {
   /** The middle of the flower. */
   at: Spot;
@@ -30,29 +29,33 @@ export interface Seat {
   name: HTMLElement;
 }
 
-export function flowerOf(who: Seat['who']): Growth {
-  const growth = new Growth(SIDE, SIDE);
+/** `over`: how much more there is over it, for what is taller than the flower. */
+export function flowerOf(who: Seat['who'], over = 0): Growth {
+  const growth = new Growth(SIDE, SIDE + over),
+    middle = MIDDLE + over;
   growth.root({
     line: lineThrough([
-      [MIDDLE - 9, MIDDLE + 20],
-      [MIDDLE - 6, MIDDLE + 14],
-      [MIDDLE - 1, MIDDLE + 5],
+      [MIDDLE - 9, middle + 20],
+      [MIDDLE - 6, middle + 14],
+      [MIDDLE - 1, middle + 5],
     ]),
     wide: [2, 1.4],
     tones: VINE,
     span: [0, 0.4],
   });
-  if (!who) return growth.flower(MIDDLE, MIDDLE, BUD, { petals: 5, tones: NOBODY, heart: CREAM, span: [0.4, 1] });
-  growth.flower(MIDDLE, MIDDLE, RADIUS, { petals: 8, tones: PETALS[who.id], heart: CREAM, span: [0.3, 0.8] });
-  growth.disc(MIDDLE, MIDDLE, EYE, INK, 0.6, 0.2);
-  growth.disc(MIDDLE, MIDDLE, EYE - 1, GOLD[3], 0.6, 0.2);
-  growth.disc(MIDDLE + 1, MIDDLE + 2, EYE - 4, GOLD[2], 0.6, 0.2);
-  for (const { x, y, color } of who.face) growth.dot(MIDDLE + x, MIDDLE + FEET + y, color, 0.85 - y * 0.004);
+  if (!who) return growth.flower(MIDDLE, middle, BUD, { petals: 5, tones: NOBODY, heart: CREAM, span: [0.4, 1] });
+  growth.flower(MIDDLE, middle, RADIUS, { petals: 8, tones: PETALS[who.id], heart: CREAM, span: [0.3, 0.8] });
+  growth.disc(MIDDLE, middle, EYE, INK, 0.6, 0.2);
+  growth.disc(MIDDLE, middle, EYE - 1, GOLD[3], 0.6, 0.2);
+  growth.disc(MIDDLE + 1, middle + 2, EYE - 4, GOLD[2], 0.6, 0.2);
+  for (const { x, y, color } of who.face) growth.dot(MIDDLE + x, middle + FEET + y, color, 0.85 - y * 0.004);
   return growth;
 }
 
 interface Shown {
   living: Living;
+  /** Of whoever is in it. */
+  face: Face | undefined;
   at: Spot;
   place: number;
 }
@@ -91,14 +94,23 @@ export class Seats {
     seats.forEach(({ at, who, name }, i) => {
       if (who) this.close(this.buds, i);
       const [all, key] = who ? [this.flowers, who.id] : [this.buds, i],
-        before = all.get(key);
+        before = all.get(key),
+        face = who?.face;
       if (before) {
         // With their name, and at once if it is the window that has changed.
         if (before.place !== i) for (const el of [before.living.el, name]) slide(el, before.at.x - at.x);
         before.place = i;
         this.put(before, at);
+        if (before.face === face) return;
+        // They have something else on: it is seen at once.
+        const { el } = before.living;
+        before.face = face;
+        before.living = new Living(flowerOf(who));
+        before.living.turn(true, 0.01);
+        el.replaceWith(before.living.el);
+        this.put(before, at);
       } else {
-        const shown = { living: new Living(flowerOf(who)), at, place: i };
+        const shown = { living: new Living(flowerOf(who)), face, at, place: i };
         all.set(key, shown);
         this.put(shown, at);
         this.box.append(shown.living.el);

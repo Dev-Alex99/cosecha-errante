@@ -61,8 +61,8 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   village: RUINS,
   tale: null,
   players: [
-    { id: 0, guest: 0, upgrades: [HeavyPulp], offer: [], vote: null, road: null, ready: false },
-    { id: 1, guest: 0, upgrades, offer, vote: null, road: null, ready: false },
+    { id: 0, guest: 0, hat: null, upgrades: [HeavyPulp], offer: [], vote: null, road: null, ready: false },
+    { id: 1, guest: 0, hat: null, upgrades, offer, vote: null, road: null, ready: false },
   ],
 });
 
@@ -215,6 +215,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       players: players.map(([id, count]) => ({
         id,
         guest: Guest.Usual,
+        hat: null,
         upgrades: OFFERED.slice(0, count),
         offer: [],
         vote: null,

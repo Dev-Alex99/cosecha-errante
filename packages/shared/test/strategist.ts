@@ -45,6 +45,7 @@ import {
 import { flamesFor, hasCrust, isCold, isEmber, isRing, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, inReach, soaked, toDrown } from './onions.ts';
+import { eat, lead, spared } from './guests.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, isInTheWay, outOfWay } from './queen.ts';
 import { reaches, standFor } from './reach.ts';
@@ -116,22 +117,16 @@ export class Strategist {
 
   private decide(w: World, p: Player, seq: number, noticed: readonly Enemy[]): PlayerInput {
     const { x, y } = p.mover;
-    const input: PlayerInput = {
-      seq,
-      mx: 0,
-      my: 0,
-      ax: Math.round(x + 10),
-      ay: Math.round(y),
-      buttons: 0,
-      crop: p.crop,
-    };
+    const still = { seq, mx: 0, my: 0, buttons: 0, crop: p.crop },
+      input: PlayerInput = { ...still, ax: Math.round(x + 10), ay: Math.round(y) };
     if (p.downed) return input;
     if (w.tick % 10 < SKILL.decide) this.miss = (this.random() + this.random() - 1) * SKILL.aim * this.thumbs.misses;
 
     const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
     if (this.policy.sings === 'always' && sing(w, p, this.policy, foes, input)) return input;
-    this.attack(w, p, foes, input);
+    this.attack(w, p, spared(w, p, this.policy, foes), input);
     this.work(w, p, foes, noticed, input);
+    eat(w, p, this.policy, foes, input);
     keepSilent(w, p, this.policy, foes, input);
     this.thumbs.put(w.tick, p.mover, w.enemies, input);
     return input;
@@ -147,6 +142,7 @@ export class Strategist {
       this.open(p, laidNest(w, p, this.policy, noticed), input) ||
       this.defend(w, p, foes, input) ||
       this.feed(w, p, foes, input) ||
+      lead(w, p, this.policy, foes, input) ||
       this.handOver(w, p, input) ||
       this.linger(w, p, input) ||
       this.collect(w, p.mover, input) ||

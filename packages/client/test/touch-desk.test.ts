@@ -1,4 +1,4 @@
-import { Btn, Crop, EnemyKind, Leg, PLOTS, Phase, Stage, type EnemyView } from '@ce/shared';
+import { Btn, Crop, EnemyKind, Leg, PLAYER, PLOTS, Phase, Stage, type EnemyView } from '@ce/shared';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { nameWith, type Controls, type Intent } from '../src/input.ts';
 import { writeBy } from '../src/page.ts';
@@ -47,12 +47,14 @@ function desk() {
     stock: [3, 3, 3, 3],
     plots: PLOTS.map(() => ({ stage: Stage.Empty as number, crop: Crop.Corn, frozen: false })),
     enemies: new Map<number, EnemyView>(),
+    players: [{ id: 0, hp: 40, run: 0, guarded: false }],
   };
+  const stats = { mouthReach: 0, appetite: 0 };
   const hand = vi.fn<(moment: string, crop: number) => void>(),
     hold = vi.fn<(on: boolean) => void>();
   const session = {
     controls,
-    game: { latest, drawn, own: { farm: null, village: {}, stats: { mouthReach: 0 } } },
+    game: { latest, drawn, me: 0, own: { farm: null, village: {}, stats } },
     hud: { icons: { paint() {} }, says: { fit() {} }, hand, standing: null, said: null, about: null },
     hold,
   };
@@ -70,6 +72,7 @@ function desk() {
     controls,
     drawn,
     latest,
+    stats,
     hand,
     hold,
     view,
@@ -215,6 +218,19 @@ it('with no weapon under a finger the farmer looks where they did, and then wher
   drawn.aim = 0;
   down(2, body, 700, 100);
   expect(ask()).toMatchObject({ ax: FAR_AWAY.x + 170, ay: FAR_AWAY.y });
+});
+
+it('the button says that whoever goes as the glutton can eat, and only while it does something to them', () => {
+  const { latest, stats, on, page } = desk();
+  const says = (): [string, boolean] => {
+    page.pass();
+    return [on('interact').querySelector('b')!.textContent, on('interact').classList.contains('off')];
+  };
+  expect(says()).toEqual(['', true]);
+  stats.appetite = 1;
+  expect(says()).toEqual(['Comer', false]);
+  latest.players[0].hp = PLAYER.hp;
+  expect(says()).toEqual(['', true]);
 });
 
 it('the button says what is done there, also under the ice', () => {

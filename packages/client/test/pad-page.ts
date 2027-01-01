@@ -183,6 +183,7 @@ export function pageWith(body: El) {
     createElement: (tag: string) => new El(tag),
     querySelector: (sel: string) => body.querySelector(sel),
     querySelectorAll: (sel: string) => body.querySelectorAll(sel),
+    getElementsByTagName: (tag: string) => body.querySelectorAll(tag),
     elementFromPoint: (_x: number, _y: number): El | null => null,
   };
   /** Only those with that tag are one of them. */

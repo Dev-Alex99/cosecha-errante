@@ -17,14 +17,21 @@ function asideOf(p: PlayerView, from: EnemyView, to: ShotView): number {
   return (from.x + dx * part - p.x) ** 2 + (from.y + dy * part - p.y) ** 2;
 }
 
-/** Whoever the blow it warns of is for: the enemies go for the nearest one who is standing. Null if it is not for a player. */
-export function victimOf(e: EnemyView, state: string, now: Snapshot): PlayerView | null {
+/** Who leads what has woken up, if anybody does: see `herderOf` (entities/herder.ts). */
+export type Leads = (e: EnemyView, now: Snapshot) => PlayerView | null;
+/**
+ * Whoever the blow it warns of is for: the enemies go for the nearest one who is standing, and what has woken up, for the
+ * one who leads it. Null if it is not for a player.
+ */
+export function victimOf(e: EnemyView, state: string, now: Snapshot, leads: Leads | null = null): PlayerView | null {
   const { players } = now,
     { threatens, lanes } = ENEMY_CARDS[e.kind],
     lane = laneOf(e, state, now),
     wide = lane && lanes?.[state],
     reach = wide ? Infinity : threatens[state];
   if (reach === undefined) return null;
+  const herder = leads?.(e, now);
+  if (herder) return (herder.x - e.x) ** 2 + (herder.y - e.y) ** 2 < reach * reach ? herder : null;
   let nearest: PlayerView | null = null,
     least = reach * reach;
   for (let i = 0; i < players.length; i++) {

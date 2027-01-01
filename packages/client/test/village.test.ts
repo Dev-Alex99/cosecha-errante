@@ -61,7 +61,7 @@ describe('ante la puerta de una obra', () => {
     expect(doorText(seen, Building.Lookout, Crop.Corn, [1, 1, 1])).toBe(
       'Mirador terminado: desde el primer pueblo se elige adónde ir',
     );
-    const inn = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
+    const inn = { ...RUINS, works: { [Building.Inn]: { level: 2, given: [], relic: false } } };
     expect(doorText(inn, Building.Inn, Crop.Corn, [1, 1, 1])).toMatch(/^Posada terminada: en la sala/);
     const forge = { ...RUINS, works: { [Building.Workshop]: { level: 2, given: [], relic: false } } };
     expect(doorText(forge, Building.Workshop, Crop.Corn, [1, 1, 1])).toBe(
@@ -243,17 +243,17 @@ describe('el pueblo que se ve', () => {
   });
 
   it('la posada es una ruina hasta que llega su parte del código, y entonces está como el grupo la dejó, con quien la lleva', () => {
-    const up = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
+    const up = { ...RUINS, works: { [Building.Inn]: { level: 2, given: [], relic: false } } };
     const seen = (inn: boolean, rebuilt: Rebuilt): { looks: boolean[]; counts: number[] } => {
       const { draw, drawn, counts } = standing(true, inn);
       draw(rebuilt);
-      const [ruin, first, ...keeper] = [
+      const [ruin, whole, ...keeper] = [
         'inn.ruin',
-        'inn.first',
+        'inn.second',
         'neighbour.innkeeperWalk',
         'neighbour.innkeeperStand',
       ].map((clip) => drawn(clip).length > 0);
-      return { looks: [ruin, first, keeper.includes(true)], counts: counts() };
+      return { looks: [ruin, whole, keeper.includes(true)], counts: counts() };
     };
     expect(seen(false, up).looks).toEqual([true, false, false]);
     // Nothing is asked for that nobody could see arrive.

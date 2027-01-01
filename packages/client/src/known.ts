@@ -15,6 +15,7 @@ import {
   isBoon,
   isBuilding,
   isCrop,
+  isFeat,
   isGuest,
   isSeeds,
   isUpgrade,
@@ -103,6 +104,7 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
     players: players.map((p) => ({
       ...p,
       guest: isGuest(p.guest) ? p.guest : Guest.Usual,
+      hat: isFeat(p.hat) ? p.hat : null,
       upgrades: p.upgrades.filter(isUpgrade),
       road: isBiome(p.road) ? p.road : null,
     })),

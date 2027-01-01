@@ -11,11 +11,13 @@ import {
   LANTERN_REACH,
   CROPS,
   CROP_COUNT,
+  Crop,
   Deed,
   Difficulty,
   ENEMIES,
   EnemyKind,
   Ev,
+  Guest,
   LAST_NIGHT,
   NIGHT_TICKS,
   Leg,
@@ -31,6 +33,7 @@ import {
   UPGRADES,
   WAY,
   biomeOn,
+  computeStats,
   isSung,
   singersOf,
   sec,
@@ -129,6 +132,9 @@ export const SITUATIONS: readonly string[] = [
   'an input with a crop that does not exist',
   'a song holds a restless plant',
   'whoever sings is hurt',
+  ...[Crop.Corn, Crop.Chili, Crop.Pumpkin].map((crop) => `someone eats ${CROPS[crop].name}`),
+  'what someone ate keeps a blow from them',
+  'an awakened plant goes for whoever herds it from further than for the rest',
   'someone comes in halfway and is slow to play',
   'a shot in flight of someone who left',
   'an enemy dies after the one who hit it left',
@@ -213,7 +219,8 @@ export function watch(w: World): { seen: ReadonlySet<string>; look: () => void }
   let doing = '';
   let enemies: Enemy[] = [];
   /** Who sang in the last tick. */
-  let sang = new Set<number>();
+  let sang = new Set<number>(),
+    guards = new Set<number>();
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
   const look = (): void => {
@@ -266,6 +273,24 @@ export function watch(w: World): { seen: ReadonlySet<string>; look: () => void }
       'whoever sings is hurt',
     );
     sang = new Set(players.filter(({ deed }) => deed === Deed.Sing).map(({ id }) => id));
+    for (const p of players) {
+      if (p.deed === Deed.Eat) seen.add(`someone eats ${CROPS[p.deedCrop].name}`);
+      saw(guards.has(p.id) && !p.guarded, 'what someone ate keeps a blow from them');
+      const { x, y } = p.mover;
+      saw(
+        p.guest === Guest.Goatherd &&
+          !p.downed &&
+          w.enemies.some(
+            (e) =>
+              e.state === 'walk' &&
+              w.defOf(e).family === 'awakened' &&
+              players.every(({ mover }) => Math.hypot(mover.x - e.x, mover.y - e.y) > 1.2 * computeStats([]).leash) &&
+              Math.hypot(x - e.x, y - e.y) < w.statsOf(p.id).leash,
+          ),
+        'an awakened plant goes for whoever herds it from further than for the rest',
+      );
+    }
+    guards = new Set(players.filter(({ guarded }) => guarded).map(({ id }) => id));
     saw(playing && w.food === 0, 'the beast starves');
     saw(playing && w.food > BEAST.wellFed, 'the beast is well fed');
     if (playing && w.content !== content)

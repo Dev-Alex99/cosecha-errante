@@ -109,4 +109,53 @@ export const INN_SCENARIOS = {
       place(w, 0, AFAR.x, AFAR.y);
     },
   },
+
+  /** Three plants that have woken up on the other side of the heart, and ticks between them and whoever calls them. */
+  cabrero: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      goAs(w, Guest.Goatherd);
+      startWithBeds(w);
+      fallNight(w, 2, sec(10));
+      place(w, 0, 150, 70);
+      for (const [i, kind] of [EnemyKind.Corn, EnemyKind.Chili, EnemyKind.Pumpkin].entries())
+        w.spawnEnemy(kind, -40 - i * 16, 60 + i * 26);
+      for (const i of [0, 1, 2]) w.spawnEnemy(EnemyKind.Tick, 60, 50 + i * 26);
+    },
+  },
+
+  /** The same at night with a full team: they go past the others, who are closer, for whoever calls them. */
+  'cabrero-4': {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      goAs(w, Guest.Goatherd, Guest.Usual, Guest.Singer, Guest.Glutton);
+      startWithBeds(w);
+      fallNight(w, 2, sec(10));
+      // Two of them hear the bell from the start, and the others once they are closer.
+      place(w, 0, 180, 60);
+      place(w, 1, -40, 30);
+      place(w, 2, 0, 90);
+      place(w, 3, 40, -70);
+      // Only with pebbles, so that they last.
+      w.stock.fill(0);
+      for (const [i, kind] of [EnemyKind.Pumpkin, EnemyKind.Corn, EnemyKind.Pumpkin, EnemyKind.Chili].entries())
+        w.spawnEnemy(kind, -50 - i * 8, 10 + i * 28);
+    },
+  },
+
+  /** Hurt, far from everything, and with a bit of each crop: one key, and what each of them does to her. */
+  golosa: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      goAs(w, Guest.Glutton);
+      startWithBeds(w);
+      Object.assign(w, { enemies: [], clock: sec(20) });
+      fillStore(w);
+      w.players.get(0)!.hp = 40;
+      place(w, 0, AFAR.x, AFAR.y);
+    },
+  },
 } as const satisfies Record<string, Scenario>;

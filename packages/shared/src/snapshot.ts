@@ -31,6 +31,7 @@ export interface PlayerView extends Mover {
   moving: boolean;
   invuln: boolean;
   absent: boolean;
+  guarded: boolean;
   revive: number;
   /** What they started to do, with which crop, and the ticks since then when the snapshot left. None after 255. */
   deed: Deed;
@@ -186,6 +187,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       moving: (f & 2) !== 0,
       invuln: (f & 4) !== 0,
       absent: (f & 8) !== 0,
+      guarded: (f & 16) !== 0,
+      run: (f & 32) !== 0 ? u8() : 0,
       x: pos(16),
       y: pos(16),
       dashT: u8(),

@@ -40,7 +40,7 @@ import { soundOf, type Act } from './entities/card.ts';
 import { BedNews, changesBetween, type Change } from './changes.ts';
 import { DeedNews } from './deeds.ts';
 import { aimByte } from './entities/aim.ts';
-import { UPGRADED, deedCard } from './entities/player.ts';
+import { DEED_CARDS, UPGRADED, deedCard } from './entities/player.ts';
 import { TILL_BITE } from './entities/toss.ts';
 import { JUST_IN_TIME } from './entities/waking.ts';
 import type { gainOf } from './hands.ts';
@@ -94,7 +94,7 @@ export class Game {
   private paused = false;
   /** Until the first snapshot of a connection, the screen keeps showing the last one of the previous connection. */
   private fresh = true;
-  private me = -1;
+  me = -1;
   private snapshotEvery = 2;
   private seq = 0;
   private acc = 0;
@@ -248,16 +248,15 @@ export class Game {
     const m = this.mover,
       { x: bx, y: by } = m;
     copyMover(me, m);
-    let i = 0;
-    while (i < this.pending.length && this.pending[i].seq <= s.ack) i++;
-    this.pending.splice(0, i);
+    while (this.pending.length > 0 && this.pending[0].seq <= s.ack) this.pending.shift();
     if (!me.downed)
-      for (const p of this.pending) stepMover(m, p, this.stats, canUseCrop(s, p.crop), s.leg === Leg.Village);
-    const dx = m.x - bx,
-      dy = m.y - by;
-    this.prev.x += dx;
-    this.prev.y += dy;
-    this.slip.push(-dx, -dy, unseen);
+      for (const p of this.pending) {
+        stepMover(m, p, this.stats, canUseCrop(s, p.crop), s.leg === Leg.Village);
+        this.own.ate(p.seq, m);
+      }
+    this.prev.x += m.x - bx;
+    this.prev.y += m.y - by;
+    this.slip.push(bx - m.x, by - m.y, unseen);
   }
 
   private tick(): void {
@@ -294,8 +293,9 @@ export class Game {
       // Before doing it: with the last thing it needs, there is nothing left to hand over.
       const denied = isDenied(input, this.buttons, m, farm, this.own.village);
       if (input.buttons & Btn.Interact) {
-        for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s))
+        for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s, { ...me, run: m.run }))
           this.trigger(e, farm.food, input.seq);
+        if (this.own.ate(input.seq, m)) this.perform(DEED_CARDS.Eat, m.x, m.y, aimByte(this.aim), input.seq);
       }
       if (denied) this.hud.hand('denied', input.crop);
       this.buttons = input.buttons;
@@ -329,15 +329,13 @@ export class Game {
   }
 
   /** `seq`: the input it comes from, while nobody knows whether the server agrees. */
-  private perform(act: Act, x: number, y: number, a: number, seq?: number): void {
+  private perform(act: Act, x: number, y: number, a: number, seq?: number, maker = seq && makerOf(seq)): void {
     this.cast.show(act, x, y, a, seq);
-    play(soundOf(act, a), seq === undefined ? { x, y } : { x, y, maker: makerOf(seq) });
+    play(soundOf(act, a), { x, y, maker });
   }
 
-  private readonly showDeed = (act: Act, { x, y }: PlayerView, aim: number, maker?: number): void => {
-    this.cast.show(act, x, y, aim);
-    play(soundOf(act, aim), { x, y, maker });
-  };
+  private readonly showDeed = (act: Act, { x, y }: PlayerView, aim: number, maker?: number): void =>
+    this.perform(act, x, y, aim, undefined, maker);
 
   /** The server did not do what this player started in that input. */
   private undo(seq: number): void {
@@ -451,6 +449,7 @@ export class Game {
     f.y = y;
     f.aim = this.aim;
     this.news.paint(f);
+    f.leads = this.cast.herd?.leads ?? null;
     f.anew = anew;
     f.ghosts = this.ghosts;
     this.drawOwn(f, k);

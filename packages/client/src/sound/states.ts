@@ -172,7 +172,7 @@ export class StateSounds {
     this.players.sweep();
   }
 
-  private updateEnemies(moment: Moment, now: Snapshot, me: number, seconds: number): void {
+  private updateEnemies(moment: Moment & Partial<FrameData>, now: Snapshot, me: number, seconds: number): void {
     const { b } = moment;
     for (const e of b.enemies.values()) {
       if (!present(moment, moment.a.enemies.get(e.id))) continue;
@@ -188,7 +188,7 @@ export class StateSounds {
         x: e.x,
         y: e.y,
         maker: e.id,
-        aimed: victimOf(e, state, b)?.id === me,
+        aimed: victimOf(e, state, b, moment.leads)?.id === me,
         // Against the heart: nobody else is going to deal with it.
         shared: ENEMY_CARDS[e.kind].alarms?.[state],
         // The end of a warning is the blow, so it must end on time.

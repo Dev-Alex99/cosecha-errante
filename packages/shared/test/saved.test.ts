@@ -11,6 +11,7 @@ import {
   DAY_TICKS,
   Difficulty,
   GameHost,
+  Feat,
   Guest,
   Keeper,
   Leg,
@@ -142,17 +143,16 @@ describe('a journey that waits at the village', () => {
 
   it('each one goes on as whoever they were, and those of before there was an inn, as always', () => {
     const { world: before } = atTheVillage();
-    before.players.get(1)!.guest = Guest.Singer;
+    Object.assign(before.players.get(1)!, { guest: Guest.Singer, hat: Feat.Late });
     const { world } = back(before, [0, 1]);
     for (const id of [0, 1]) world.setGuest(id, Guest.Muleteer);
-    expect([...world.players.values()].map(({ guest }) => guest)).toEqual([Guest.Usual, Guest.Singer]);
-    const old = JSON.parse(JSON.stringify(savedOf(before))) as {
-      journey: { players: { guest?: number }[]; past: { days: { falls?: number }[] } };
-    };
-    for (const one of old.journey.players) delete one.guest;
-    for (const day of old.journey.past.days) delete day.falls;
-    const { journey } = readSaved(old)!;
-    expect(journey!.players.map(({ guest }) => guest)).toEqual([Guest.Usual, Guest.Usual]);
+    const usual = [Guest.Usual, null],
+      late = [Guest.Singer, Feat.Late];
+    expect([...world.players.values()].map(({ guest, hat }) => [guest, hat])).toEqual([usual, late]);
+    const since = ['guest', 'hat', 'falls'];
+    const text = JSON.stringify(savedOf(before), (key, value: unknown) => (since.includes(key) ? undefined : value));
+    const { journey } = readSaved(JSON.parse(text))!;
+    expect(journey!.players.map(({ guest, hat }) => [guest, hat])).toEqual([usual, usual]);
     expect(journey!.past.days.length).toBeGreaterThan(0);
     expect(journey!.past.days.some((day) => 'falls' in day)).toBe(false);
   });

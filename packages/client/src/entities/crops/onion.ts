@@ -16,6 +16,7 @@ export const onion: CropCard = {
   sounds: { ...PLANT_SOUNDS, restless: 'restlessOnion', awaken: 'awakenOnion' },
   given: { ...given('onion', 'eatOnion', 'feedOnion'), clip: 'sobs.fall' },
   refused: refused('onion'),
+  eaten: { says: 'Comer cebolla: riegas', crumbs: 0x9fd6e6 },
   use: { gesture: seen('player.pumpkin'), show: null, clip: null, sound: 'throwBomb' },
 };
 

@@ -43,7 +43,13 @@ export interface Farm {
 
 /** What the interact key does in a place. `crop`: the one that is planted, given to the beast, watered or harvested. */
 export interface Chore {
-  deed: typeof Deed.Feed | typeof Deed.Plant | typeof Deed.Water | typeof Deed.Harvest | typeof Deed.Give;
+  deed:
+    | typeof Deed.Feed
+    | typeof Deed.Plant
+    | typeof Deed.Water
+    | typeof Deed.Harvest
+    | typeof Deed.Give
+    | typeof Deed.Eat;
   crop: CropKind;
   /** -1 if it is not in a plot. */
   plot: number;
@@ -80,7 +86,39 @@ export const canThrow = (
   { mouthReach }: Pick<PlayerStats, 'mouthReach'>,
 ): boolean => stock[crop] > 0 && food < BEAST.foodMax - 1 && hypot(x - MOUTH.x, y - MOUTH.y) < mouthReach;
 
-/** A single key: what it does depends on what is near. Null if it does nothing there. `thrower`: whoever can throw now. */
+/** Whoever can eat now, as they are. */
+export interface Eater {
+  hp: number;
+  run: number;
+  guarded: boolean;
+}
+const farFrom = (i: number, x: number, y: number): number => hypot(PLOTS[i].x - x, PLOTS[i].y - y);
+/** Whether what whoever eats that cries there would get to a plot. */
+const isWept = ({ plots }: Pick<Farm, 'plots'>, i: number, x: number, y: number, crop: CropKind): boolean =>
+  plots[i].stage === Stage.Dry && !plots[i].frozen && farFrom(i, x, y) < (CROPS[crop].eaten.weeps?.reach ?? 0);
+/** The dry plots that whoever cries there waters, the closest first. */
+export function weptFrom(farm: Pick<Farm, 'plots'>, x: number, y: number, crop: CropKind): number[] {
+  return [...farm.plots.keys()]
+    .filter((i) => isWept(farm, i, x, y, crop))
+    .toSorted((a, b) => farFrom(a, x, y) - farFrom(b, x, y))
+    .slice(0, CROPS[crop].eaten.weeps?.waters);
+}
+/** Whether that unit would do something to them: nobody eats for nothing. */
+export function canEat(farm: Pick<Farm, 'stock' | 'plots'>, x: number, y: number, crop: CropKind, who: Eater): boolean {
+  const { heals, runs, guards } = CROPS[crop].eaten;
+  if (farm.stock[crop] === 0) return false;
+  if (heals) return who.hp < PLAYER.hp;
+  if (runs) return who.run === 0;
+  if (guards) return !who.guarded;
+  // It is asked in each frame: no list is made.
+  for (let i = 0; i < farm.plots.length; i++) if (isWept(farm, i, x, y, crop)) return true;
+  return false;
+}
+
+/**
+ * A single key: what it does depends on what is near. Null if it does nothing there. `thrower`: whoever can throw now, and
+ * `eater`, eat.
+ */
 export function choreAt(
   farm: Farm,
   village: Village,
@@ -88,6 +126,7 @@ export function choreAt(
   y: number,
   crop: CropKind,
   thrower: Pick<PlayerStats, 'mouthReach'> | null = null,
+  eater: Eater | null = null,
 ): Chore | null {
   if (farm.phase !== Phase.Playing) return null;
   const building = doorAt(farm, x, y);
@@ -100,8 +139,10 @@ export function choreAt(
     return farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1 ? { deed: Deed.Feed, crop, plot: -1 } : null;
   const plot = nearestPlot(farm.plots, x, y);
   // What there is to do at a plot comes before what can be done from anywhere.
-  if (plot < 0)
-    return thrower && canThrow(farm, x, y, crop, thrower) ? { deed: Deed.Feed, crop, plot: -1, afar: true } : null;
+  if (plot < 0) {
+    if (thrower && canThrow(farm, x, y, crop, thrower)) return { deed: Deed.Feed, crop, plot: -1, afar: true };
+    return eater && canEat(farm, x, y, crop, eater) ? { deed: Deed.Eat, crop, plot: -1 } : null;
+  }
   const there = farm.plots[plot];
   // Water comes first: under the ice nothing is planted, watered nor harvested.
   if (there.frozen) return { deed: Deed.Water, crop: there.crop, plot };
@@ -153,6 +194,10 @@ export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: She
     farm.food = Math.min(BEAST.foodMax, farm.food + foodOf(crop, stats));
     return 0;
   }
+  if (deed === Deed.Eat) {
+    stock[crop]--;
+    return 0;
+  }
   if (deed === Deed.Give) {
     if (chore.relic === undefined) stock[crop]--;
     return 0;
@@ -180,6 +225,8 @@ export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: Sh
     const { x, y } = BUILDINGS[chore.building].at;
     return [{ type: chore.relic === undefined ? Ev.Give : Ev.Relic, x, y, a: chore.relic ?? crop, target: 0 }];
   }
+  // Everybody sees it in what they do.
+  if (deed === Deed.Eat) return [];
   const at = plot < 0 ? { x: MOUTH.x + 20, y: MOUTH.y } : PLOTS[plot];
   const event = (type: number): GameEvent => ({ type, ...at, a: crop, target: 0 });
   if (deed === Deed.Feed) {

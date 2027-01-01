@@ -33,7 +33,11 @@ import { Players } from './players.ts';
 import type { Savour } from './savour.ts';
 import type { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
+import type { Herd } from './herd.ts';
+import type { Honours } from './honours.ts';
+import type { Meals } from './meals.ts';
 import type { Songs } from './songs.ts';
+import type * as GuestsPart from '../parts/guests.ts';
 import type { Vigil } from './vigil.ts';
 import type { Waking } from './waking.ts';
 import type { Works } from './works.ts';
@@ -64,11 +68,15 @@ export class Cast {
   sown: Sown | null = null;
   /** The last that is known of it, for when they arrive. */
   private shell: { shell: ShellStats; start: ShellStats } | null = null;
-  private worn: RunState['players'] = [];
+  /** Who travels, and as whom. */
+  worn: RunState['players'] = [];
   private dimmed: readonly number[] = [];
   private readonly stage: Stage;
   /** Null until its part of the code arrives: a song is heard, and its notes go up, but how far it gets is not seen. */
   songs: Songs | null = null;
+  meals: Meals | null = null;
+  herd: Herd | null = null;
+  honours: Honours | null = null;
 
   constructor(stage: Stage) {
     this.stage = stage;
@@ -118,6 +126,19 @@ export class Cast {
   addWeeping(weeping: Weeping): void {
     this.enemies.weeping = weeping;
   }
+  addGuests({ Songs, Meals, Herd }: Pick<typeof GuestsPart, 'Songs' | 'Meals' | 'Herd'>): void {
+    const { scene } = this.stage;
+    this.songs = new Songs(scene);
+    this.meals = new Meals(scene);
+    this.herd = new Herd(scene, () => this.worn);
+  }
+  /** `say`: false if there is something else to read. */
+  addHonours(part: { Honours: typeof Honours }, say: (text: string) => boolean): void {
+    this.honours = new part.Honours(this.stage.scene, {
+      say,
+      crown: (hats, count) => this.players.gear?.crown(hats, count),
+    });
+  }
   addWaking(waking: Waking): void {
     this.farm.surround(waking);
   }
@@ -132,6 +153,9 @@ export class Cast {
       this.farm.drawPlots(f, f.b.phase === Phase.Lobby ? this.sown?.in(f.plots) : undefined);
       this.players.draw(f);
       this.songs?.draw(f);
+      this.meals?.draw(f);
+      this.herd?.draw(f);
+      this.honours?.draw(f);
       this.enemies.draw(f);
       this.shots.draw(f);
     }

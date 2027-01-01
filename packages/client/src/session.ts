@@ -117,8 +117,7 @@ export function openSession(menu: Menu) {
       };
       hud.banner('', falls); // Nothing else of the journey is left to say.
       if (falls === 0) return say();
-      sunrise = window.setTimeout(say, falls * 1000);
-      return;
+      return void (sunrise = window.setTimeout(say, falls * 1000));
     }
     const [title, text, go] = tellRoom({
       phase,
@@ -403,10 +402,11 @@ export function openSession(menu: Menu) {
     gear: (part) => view.addGear(part),
     crafts: (part) => view.addCrafts(part),
     twilight: (part) => view.addTwilight(part),
-    guests(part) {
-      view.addGuests(part);
-      const guests = new part.GuestChoice(view.assets, (guest) => current?.send({ t: 'guest', guest }));
-      choosers.set('guests', (run) => guests.show(run, me, roster, game?.latest?.phase !== Phase.Playing));
+    guests: (part) => view.addGuests(part),
+    honours: (part) => view.cast?.addHonours(part, (text) => hud.advise(text, 3)),
+    who({ Who }) {
+      const who = new Who({ assets: view.assets, send: (one) => current?.send(one), room: () => room, roomComes });
+      choosers.set('who', (run) => who.show(run, me, roster, game?.latest?.phase !== Phase.Playing));
       tellAgain();
     },
     pass(part) {

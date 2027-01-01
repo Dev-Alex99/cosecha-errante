@@ -1,5 +1,5 @@
 import { DAY_TICKS, HILL, STOP, WAY, sec } from './config.ts';
-import { BUILDINGS, Biome, Building, type BuildingId } from './content/index.ts';
+import { BUILDINGS, Biome, Building, Feat, Guest, type BuildingId } from './content/index.ts';
 import { Leg } from './entities.ts';
 import { fillStore, place, plantFor, ripenAll, type Scenario } from './scenario-parts.ts';
 import { layDown, spoilsOf } from './systems/pickups.ts';
@@ -37,6 +37,12 @@ export const REBUILT: Village = {
 };
 /** Of the inn only a corn is missing. */
 const NEARLY_INN: Village = { ...RUINS, works: { [Building.Inn]: { level: 0, given: [4, 3, 2], relic: true } } };
+/** The same of its second level: with it, what they are remembered for can be worn. */
+const NEARLY_HATS: Village = {
+  ...RUINS,
+  works: { [Building.Inn]: { level: 1, given: [7, 5, 3], relic: true } },
+  feats: [Feat.Queen, Feat.Standing],
+};
 /** Of the lookout only the pumpkin and the relic are missing. */
 const WATCHED: Village = { ...RUINS, works: { [Building.Lookout]: { level: 0, given: [4, 3, 0], relic: false } } };
 const TOWER = BUILDINGS[Building.Lookout].at;
@@ -157,6 +163,22 @@ export const VILLAGE_SCENARIOS = {
     setUp: (w) => {
       atTheVillage(w, NEARLY_INN);
       place(w, 0, BUILDINGS[Building.Inn].at.x, BUILDINGS[Building.Inn].at.y);
+    },
+  },
+
+  /** At the inn with a full team, and the last corn of its second level: two hats bloom next to them, for all four. */
+  sombreros: {
+    seed: 7,
+    players: 4,
+    setUp: (w) => {
+      const { at } = BUILDINGS[Building.Inn];
+      w.setGuest(1, Guest.Singer);
+      w.setGuest(2, Guest.Muleteer);
+      atTheVillage(w, NEARLY_HATS);
+      place(w, 0, at.x, at.y);
+      place(w, 1, at.x - 34, at.y + 14);
+      place(w, 2, at.x + 34, at.y + 20);
+      place(w, 3, at.x - 6, at.y + 36);
     },
   },
 

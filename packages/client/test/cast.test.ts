@@ -124,7 +124,7 @@ it('lo que hace el taller se ve en quien ya lo tenía cuando llega su parte del 
   const gear = { wear: (players: unknown) => void worn.push(players) } as unknown as Gear;
   const run = runState(new World(1), 0),
     players = [
-      { id: 0, upgrades: [Upgrade.SlowFire], road: null, guest: Guest.Usual },
+      { id: 0, upgrades: [Upgrade.SlowFire], road: null, guest: Guest.Usual, hat: null },
     ] as unknown as typeof run.players;
   cast.raise({ ...run, players }, true);
   const usual = SHOT_CARDS[Shot.OakStone];

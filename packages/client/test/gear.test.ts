@@ -1,6 +1,7 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  Feat,
   Guest,
   Phase,
   UPGRADES,
@@ -8,6 +9,7 @@ import {
   World,
   decodeSnapshot,
   encodeSnapshot,
+  type FeatId,
   type GuestId,
   type PlayerView,
   type RunState,
@@ -15,7 +17,7 @@ import {
 } from '@ce/shared';
 import type { BiomeCard } from '../src/entities/biomes/biome.ts';
 import { PLAYER_CARDS } from '../src/entities/player.ts';
-import { WORN } from '../src/entities/worn.ts';
+import { HATS, WORN, wornBy } from '../src/entities/worn.ts';
 import { createStance } from '../src/render/clips.ts';
 import type { Figure } from '../src/render/figure.ts';
 import { Gear } from '../src/render/gear.ts';
@@ -35,6 +37,7 @@ const has = (id: number, ...upgrades: UpgradeId[]): RunState['players'][number] 
   road: null,
   ready: false,
   guest: Guest.Usual,
+  hat: null,
 });
 const goes = (id: number, guest: GuestId, ...upgrades: UpgradeId[]): RunState['players'][number] => ({
   ...has(id, ...upgrades),
@@ -50,6 +53,10 @@ beforeEach(() => {
   gear = new Gear(scene);
   players.gear = gear;
 });
+
+/** Where somebody aims to be seen from there. */
+const FRONT = Math.PI / 2,
+  BACK = -Math.PI / 2;
 
 /** The pieces that are seen, with where they are and what they are in front of. */
 interface Piece {
@@ -76,7 +83,7 @@ function draw(changes: Partial<PlayerView>[], aim = 0, at = { x: 0, y: 0 }): Pie
   };
   const bodies = seen.filter(({ sprite }) => nameOf(sprite, 'player.') && !nameOf(sprite, 'player.mark'));
   return seen.flatMap(({ sprite, depth }) => {
-    const name = nameOf(sprite, 'gear.') ?? nameOf(sprite, 'guest.');
+    const name = nameOf(sprite, 'gear.') ?? nameOf(sprite, 'guest.') ?? nameOf(sprite, 'hat.');
     if (!name) return [];
     const under = bodies.reduce((a, b) => (Math.abs(b.sprite.x - sprite.x) < Math.abs(a.sprite.x - sprite.x) ? b : a));
     const { x, y, alpha, scale } = sprite;
@@ -166,8 +173,6 @@ describe('lo que alguien lleva encima de lo que hace el taller', () => {
 });
 
 describe('lo que lleva quien va con alguien de la posada', () => {
-  const FRONT = Math.PI / 2,
-    BACK = -Math.PI / 2;
   it.each([
     ['la cantora, su guitarra', Guest.Singer, ['guest.band', 'guest.guitar']],
     ['el arriero, su fardo', Guest.Muleteer, ['guest.load', 'guest.straps']],
@@ -187,7 +192,7 @@ describe('lo que lleva quien va con alguien de la posada', () => {
   });
 
   it('se vea por donde se vea, algo de ello es del color de quien lo lleva', () => {
-    for (const guest of [Guest.Singer, Guest.Muleteer])
+    for (const guest of [Guest.Singer, Guest.Muleteer, Guest.Goatherd, Guest.Glutton])
       for (const aim of [0, FRONT, BACK]) {
         gear.wear([has(0), goes(1, guest)]);
         draw([{ x: -80 }, { aim }]);
@@ -208,8 +213,75 @@ describe('lo que lleva quien va con alguien de la posada', () => {
     };
     expect(made(goes(0, Guest.Singer, SlowFire, HardGrain, OakSling, HardGrain))).toEqual(['gear.sling']);
     expect(made(goes(0, Guest.Usual, SlowFire, OakSling))).toHaveLength(2);
+    // Only the sling hides behind what the other two carry.
+    expect(wornBy(goes(0, Guest.Glutton, SlowFire)).at(-1)).toBe(WORN[SlowFire]);
     expect(made(goes(0, Guest.Muleteer))).toEqual([]);
   });
+});
+
+describe('los sombreros', () => {
+  const all = Object.values(Feat);
+  const only = (pieces: Piece[]): Piece[] => pieces.filter(({ name }) => name.startsWith('hat.'));
+
+  it('cada uno se ve en la cabeza de quien se lo pone, se mire por donde se mire, y en nadie más', () => {
+    for (const hat of all)
+      for (const aim of [0, FRONT, BACK]) {
+        gear.wear([{ ...goes(0, Guest.Singer), hat }, has(1)]);
+        const pieces = only(draw([{}, { x: 80 }], aim));
+        expect(pieces).toHaveLength(1);
+        expect(Math.abs(pieces[0].x)).toBeLessThan(30);
+        expect(pieces[0].isOver).toBe(true);
+      }
+  });
+
+  it('en el suelo se sigue viendo, y lo que llevaba encima no', () => {
+    gear.wear([{ ...goes(0, Guest.Glutton), hat: Feat.Asleep }]);
+    expect(names(draw([{}]))).toHaveLength(3);
+    expect(names(draw([{ downed: true }])).every((name) => name.startsWith('hat.'))).toBe(true);
+    expect(draw([{ downed: true }])).toHaveLength(1);
+  });
+
+  it('la vida de quien está herido se ve por encima del más alto, y sin sombrero, donde siempre', () => {
+    const life = (hat: FeatId | null): number => {
+      gear.wear([{ ...has(0, SlowFire), hat }]);
+      draw([{ hp: 50 }]);
+      const [bar] = scene.layers.fx.children.filter((one) => one.visible && (one as Sprite).tint === 0x7cc254);
+      return bar.y;
+    };
+    const tops = all.flatMap((hat) => {
+      gear.wear([{ ...has(0), hat }]);
+      return [0, FRONT, BACK].map((aim) => {
+        draw([{}], aim);
+        const { sprite } = scene.layers.crowd.all.find(
+          ({ sprite: one }) =>
+            one.visible &&
+            [...clips].some(
+              ([name, { layers }]) =>
+                name.startsWith('hat.') && layers.body?.some((frame) => frame?.texture === one.texture),
+            ),
+        )!;
+        return sprite.y - sprite.anchor.y * sprite.height;
+      });
+    });
+    expect(life(Feat.Journey)).toBeLessThan(Math.min(...tops));
+    expect(life(null)).toBe(-22);
+  });
+
+  it('no cambia quién es ni lo que hace: lleva lo mismo que sin él', () => {
+    const one = goes(0, Guest.Goatherd, SlowFire);
+    expect(wornBy({ ...one, hat: Feat.Late })).toEqual([...wornBy(one), HATS[Feat.Late]]);
+    expect(wornBy(one)).toHaveLength(3);
+  });
+});
+
+it('detrás de lo que llevan el cabrero y la golosa, la honda no se enseña de espaldas', () => {
+  const sling = (guest: GuestId, aim: number): boolean => {
+    gear.wear([goes(0, guest, OakSling)]);
+    return draw([{}], aim).some(({ name }) => name.startsWith('gear.sling'));
+  };
+  for (const guest of [Guest.Goatherd, Guest.Glutton])
+    expect([sling(guest, 0), sling(guest, BACK)]).toEqual([true, false]);
+  expect(sling(Guest.Singer, BACK)).toBe(true);
 });
 
 it('todas las del taller, y ninguna otra, se ven en quien las tiene', () => {

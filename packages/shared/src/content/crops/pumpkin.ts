@@ -36,6 +36,7 @@ export const pumpkin: CropDef = {
   yield: 1,
   food: 15,
   effect: { heal: 4 },
+  eaten: { guards: true },
   start: 1,
   looted: false,
   awakened: Awakened.Pumpkin,

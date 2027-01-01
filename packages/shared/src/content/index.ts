@@ -40,6 +40,8 @@ import { rush } from './enemies/queen.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import { whiteHunger } from './enemies/white-hunger.ts';
+import { glutton } from './guests/glutton.ts';
+import { goatherd } from './guests/goatherd.ts';
 import { muleteer } from './guests/muleteer.ts';
 import { singer } from './guests/singer.ts';
 import {
@@ -102,6 +104,7 @@ export { FIRST_REIGN } from './enemies/nest-queen.ts';
 export { LAST_REIGN } from './enemies/last-queen.ts';
 export { QUEEN, type Reign } from './enemies/queen.ts';
 export { DISTRACTED } from './enemies/tick.ts';
+export { RUNS } from './guests/glutton.ts';
 export { slingshot } from './sling.ts';
 
 // The registry: an id without its piece, a piece of the wrong family or two pieces with one id do not compile.
@@ -208,6 +211,8 @@ export const GUESTS: Readonly<Record<GuestId, GuestDef>> = {
   [Guest.Usual]: { name: 'De siempre', level: 0, stats: {} },
   [Guest.Singer]: singer,
   [Guest.Muleteer]: muleteer,
+  [Guest.Goatherd]: goatherd,
+  [Guest.Glutton]: glutton,
 };
 const FEATS: ReadonlySet<unknown> = new Set(Object.values(Feat));
 export const isFeat = (id: unknown): id is FeatId => FEATS.has(id);

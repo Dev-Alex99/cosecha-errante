@@ -1,6 +1,7 @@
 import { ARENA_RX, ARENA_RY, DT, FOUNTAIN, HEART_RADIUS, HILL, PLAYER, WAY } from './config.ts';
 import { BUILDINGS } from './content/buildings/index.ts';
 import type { ShotBirth } from './content/defs.ts';
+import { RUNS } from './content/guests/glutton.ts';
 import type { PlayerStats } from './stats.ts';
 import { hypot } from './hypot.ts';
 
@@ -41,12 +42,14 @@ export interface Mover {
   dashY: number;
   fireCd: number;
   useCd: number;
+  /** Ticks that they still run for, after eating: see `Meal`. */
+  run: number;
 }
 
 export const Did = { Fire: 1, Use: 2, Dash: 4 } as const;
 
 export function createMover(x = 0, y = 40): Mover {
-  return { x, y, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, fireCd: 0, useCd: 0 };
+  return { x, y, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, fireCd: 0, useCd: 0, run: 0 };
 }
 
 export function copyMover(from: Mover, to: Mover): void {
@@ -58,6 +61,7 @@ export function copyMover(from: Mover, to: Mover): void {
   to.dashY = from.dashY;
   to.fireCd = from.fireCd;
   to.useCd = from.useCd;
+  to.run = from.run;
 }
 
 export function clampToArena(p: { x: number; y: number }, margin = 0): void {
@@ -183,9 +187,11 @@ export function stepMover(
     m.x += (m.dashX / 127) * stats.dashSpeed * DT;
     m.y += (m.dashY / 127) * stats.dashSpeed * DT;
   } else {
-    m.x += dx * stats.speed * DT;
-    m.y += dy * stats.speed * DT;
+    const speed = stats.speed * (m.run > 0 ? RUNS : 1);
+    m.x += dx * speed * DT;
+    m.y += dy * speed * DT;
   }
+  if (m.run > 0) m.run--;
 
   const h = hypot(m.x, m.y),
     min = HEART_RADIUS + PLAYER.radius;

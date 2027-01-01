@@ -41,8 +41,8 @@ const FIRST = 'play';
 /** Those that come with the menu, and those that are there when a game starts. */
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
-/** Those of a journey with the usual crops, and with no workshop nor seedhouse. */
-const USUAL = PARTS.filter((name) => !['onion', 'seeds', 'gear', 'crafts'].includes(name)),
+/** Those of a journey with the usual crops, and with nothing standing at the village. */
+const USUAL = PARTS.filter((name) => !['onion', 'seeds', 'gear', 'crafts', 'honours', 'who'].includes(name)),
   /** Through the forest and the volcano: nobody asks there for whoever waits in the ice. */
   WARM = USUAL.filter((name) => name !== 'hunger'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
@@ -71,10 +71,7 @@ interface Road {
   /** The parts whose code is working. */
   here: () => Promise<string[]>;
   errors: unknown[];
-  /**
-   * Opens the menu. `meet` says what happens with each file that is asked for, by anybody. `impatient`: the page gives up
-   * soon on what does not answer.
-   */
+  /** Opens the menu. `meet`: what is done with each file asked for. `impatient`: what does not answer is soon given up. */
   open: (meet: (order: Order) => void, impatient?: boolean) => Promise<void>;
   /** All of them have arrived or were given up. */
   settled: () => Promise<unknown>;
@@ -135,6 +132,7 @@ const it = test.extend<{ road: Road }>({
             gear: game.cast?.['players'].gear,
             guests: game.cast?.['songs'],
             guide: document.querySelector('#lesson'),
+            honours: game.cast?.['honours'],
             hunger: sound?.library.sounds.hungerClimb,
             lands: game.countries,
             pass: game.beast.pass,
@@ -147,7 +145,7 @@ const it = test.extend<{ road: Road }>({
             waking: game.cast?.['farm'].waking,
             yard: game['yard'],
           };
-          const plain = 'bane cards end eye letters map outlines pages queen room seeds'.split(' ');
+          const plain = 'bane cards end eye letters map outlines pages queen room seeds who'.split(' ');
           return [
             ...Object.entries(all).flatMap(([name, one]) => (one ? [name] : [])),
             ...plain.filter((name) => !rest['missing'].has(name)),

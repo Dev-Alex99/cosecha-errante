@@ -23,8 +23,11 @@ const WAYS: readonly (readonly [PadButton, Way])[] = [
 ];
 
 const isRange = (el: Element | null): el is HTMLInputElement => el instanceof HTMLInputElement && el.type === 'range';
-/** What is seen of it: what a radio says is in its label. */
-const faceOf = (el: Element): Element => (el.matches('[type="radio"]') ? el.closest('label')! : el);
+/**
+ * Where it is, for whoever goes to it: what a radio says is in its label, and the only button of the line of who to go as
+ * is at the end of it.
+ */
+const faceOf = (el: Element): Element => el.closest(el.matches('[type="radio"]') ? 'label' : '#going') ?? el;
 
 /**
  * Everything that is pressed outside a game, without a pointer. It moves the focus of the page, so what the menus do with
@@ -32,7 +35,8 @@ const faceOf = (el: Element): Element => (el.matches('[type="radio"]') ? el.clos
  */
 export class Menus {
   readonly wheel = new Wheel();
-  private readonly dialogs = [...document.querySelectorAll('dialog')];
+  /** Also those that come later. */
+  private readonly dialogs = document.getElementsByTagName('dialog');
   private readonly menu = document.querySelector<HTMLElement>('#menu')!;
   private way: Way | null = null;
   private wait = 0;

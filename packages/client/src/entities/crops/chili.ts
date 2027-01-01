@@ -37,6 +37,7 @@ export const chili: CropCard = {
   sounds: { ...PLANT_SOUNDS, restless: 'restlessChili', awaken: 'awakenChili' },
   given: given('chili', 'eatChili', 'feedChili'),
   refused: refused('chili'),
+  eaten: { says: 'Comer chile: corres', crumbs: 0xe0503c },
   use: {
     gesture: seen('player.chili'),
     show(fx, x, y) {

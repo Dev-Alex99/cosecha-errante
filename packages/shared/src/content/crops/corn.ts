@@ -39,6 +39,7 @@ export const corn: CropDef = {
   yield: 3,
   food: 5,
   effect: null,
+  eaten: { heals: 20 },
   start: 6,
   looted: true,
   awakened: Awakened.Corn,

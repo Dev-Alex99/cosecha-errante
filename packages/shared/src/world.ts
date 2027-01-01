@@ -44,7 +44,7 @@ import { isContent, stepBeast } from './systems/beast.ts';
 import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { dropPickup, stepPickups, stepSpoils, type Spoils } from './systems/pickups.ts';
-import { act, createPlayer, hurt, stepPlayers, vulnerable } from './systems/players.ts';
+import { act, bodyOf, hurt, stepPlayers, takenBy, vulnerable } from './systems/players.ts';
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { offerUpgrade } from './systems/sap.ts';
@@ -162,11 +162,7 @@ export class World {
   // --------------------------------------------- what changes a game from outside
 
   addPlayer(id: number): Player {
-    const at = this.bodies.findIndex((body) => body.id === id),
-      [left] = at < 0 ? [] : this.bodies.splice(at, 1);
-    const p: Player = left
-      ? { ...left, id, kills: 0, moving: false, absent: false, vote: null, road: null, ready: false }
-      : createPlayer(id);
+    const p = takenBy(this.bodies, id);
     // They may have left at the village, and the beast has gone on since.
     if (this.leg !== Leg.Village) clampToArena(p.mover, PLAYER.radius);
     this.changeTeam(() => this.players.set(id, p));
@@ -225,6 +221,11 @@ export class World {
     if (p && this.phase !== Phase.Playing && !this.isResumed()) p.guest = guest;
   }
 
+  /** Whenever they want: no rule looks at it. Whoever asks has checked that the group has won it. */
+  setHat(id: number, hat: Player['hat']): void {
+    this.players.get(id)!.hat = hat;
+  }
+
   /** Before the game starts. Nobody asks for it yet: it is for the bots, the tests and whoever starts another one. */
   setRoute(route: Route): void {
     if (this.phase === Phase.Lobby) this.route = route;
@@ -239,8 +240,7 @@ export class World {
   setJourney(journey: Journey): void {
     if (this.phase !== Phase.Lobby) return;
     resume(this, journey);
-    for (const { id, hp, upgrades, offer, guest } of journey.players)
-      this.bodies.push({ ...createPlayer(id), hp, downed: hp === 0, upgrades, offer: [...offer], guest });
+    this.bodies.push(...journey.players.map(bodyOf));
   }
 
   /** It has not started, and it is not at its beginning: it goes on from the village. */

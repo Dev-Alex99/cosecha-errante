@@ -58,7 +58,7 @@ const overSeeds = (): string[] => {
       return [...inside.getClientRects()].map((box) => ({ says: el.textContent, box }));
     });
   const seeds = boxes('#seeds :is(legend, b)').filter(({ box }) => box.width > 0);
-  return boxes('#tale .said, #difficulty, #guests').flatMap(({ says, box }) =>
+  return boxes('#tale .said, #difficulty, #going').flatMap(({ says, box }) =>
     seeds.some(
       ({ box: { left, right, top, bottom } }) =>
         left < box.right && right > box.left && top < box.bottom && bottom > box.top,
@@ -197,7 +197,7 @@ describe.concurrent('the seeds', { timeout: 60_000 }, () => {
       await live.joinRoom(new URL(page.url()).searchParams.get('sala')!, name);
     // With everything raised, which is when there is more to say of the village.
     const world = withSeedhouse(live, Building.Inn, Building.Granary, Building.Workshop, Building.Lookout);
-    await page.waitForSelector('#guests:not([hidden])');
+    await page.waitForSelector('#going:not([hidden])');
     for (const [width, height] of [
       [1280, 720],
       [960, 540],

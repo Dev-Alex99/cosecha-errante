@@ -19,6 +19,17 @@ export const BUDS: readonly { x: number; y: number }[] = [
   { x: 238, y: 343 },
   { x: 366, y: 343 },
 ];
+/** Where what the group has just won blooms, in the gaps that the boughs leave: all that there is to win may come at once. */
+const HONOURS: readonly { x: number; y: number; said: 'right' | 'left' }[] = [
+  { x: 412, y: 122, said: 'right' },
+  { x: 286, y: 200, said: 'left' },
+  { x: 355, y: 249, said: 'right' },
+  { x: 268, y: 100, said: 'left' },
+  { x: 342, y: 284, said: 'right' },
+  { x: 376, y: 93, said: 'right' },
+  { x: 262, y: 282, said: 'left' },
+  { x: 350, y: 163, said: 'right' },
+];
 /** From where on the trunk each bough comes out. */
 const FORKS = [262, 212, 158] as const;
 
@@ -194,6 +205,30 @@ export function crownOf(told: Tree): { growth: Growth; x: number; y: number } {
   return { growth, x: trunkAt(top) - middle, y: top - middle };
 }
 const CROWN = 51;
+
+/** One of those flowers, on its stalk out of the trunk. `at`: its middle, and the side for its name. Null if no more fit. */
+export function honourOf(
+  i: number,
+  tones: Tones,
+): { growth: Growth; x: number; y: number; at: (typeof HONOURS)[number] } | null {
+  const at = HONOURS.at(i);
+  if (!at) return null;
+  const { x, y } = at,
+    start = trunkAt(y + 18),
+    left = Math.floor(Math.min(x, start)) - 10,
+    top = y - 10;
+  const growth = new Growth(Math.ceil(Math.abs(x - start)) + 20, 36);
+  const line = lineThrough([
+    [start - left, 28],
+    [(x * 2 + start) / 3 - left, 24],
+    [x - left, 10],
+  ]);
+  growth
+    .root({ line, wide: [2, 1.1], tones: VINE, span: [0, 0.6] })
+    .leaf((x + start) / 2 - left, 26, x < start ? -2.2 : -0.9, 8, VINE, [0.3, 0.6])
+    .flower(x - left, 10, 8, { petals: 7, tones, heart: RAMPS.straw[4], span: [0.6, 1] });
+  return { growth, x: left, y: top, at };
+}
 
 interface Shoot {
   flowers: number;

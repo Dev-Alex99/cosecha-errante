@@ -108,7 +108,7 @@ body:has(#lobby.grown[open]) #hud {
   margin-top: calc(8 * var(--u));
 }
 /* What is pressed does not move: what is chosen and comes once it has been seen goes under it. */
-#lobby.grown.late :is(#guests, #seeds) {
+#lobby.grown.late :is(#going, #seeds) {
   order: 7;
 }
 /* With long names, and all that there can be to say of a journey under way. */
@@ -175,10 +175,5 @@ body:has(#lobby.grown[open]) #hud {
   #lobby.tight.shared #lobbyText,
   #lobby.tight #difficulty :is(small, legend) {
     display: none;
-  }
-  /* As high as a fingertip is what is pressed, and not what is said of it. */
-  #lobby.tight #guests p {
-    margin-block: -4px;
-    pointer-events: none;
   }
 }

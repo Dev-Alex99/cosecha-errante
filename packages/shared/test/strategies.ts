@@ -97,6 +97,10 @@ export interface Policy {
   sings: 'need' | 'always';
   /** What it aims with. */
   hands: Hands;
+  /** When the goatherd leads what is awake over the parasites: if there are several, whenever there is one, or never. */
+  herds: 'need' | 'always' | 'never';
+  /** When the glutton eats: what she needs and can be spared, whatever does anything to her, or never. */
+  eats: 'need' | 'always' | 'never';
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -154,6 +158,8 @@ export const ADAPTIVE: Policy = {
   lingers: false,
   sings: 'need',
   hands: 'mouse',
+  herds: 'need',
+  eats: 'need',
 };
 
 const NO_CORN: Seeds = [Crop.Onion, Crop.Chili, Crop.Pumpkin];
@@ -265,6 +271,14 @@ export const STRATEGIES = {
   arriero: { guests: [Guest.Muleteer] },
   posada: { guests: [Guest.Singer, Guest.Muleteer, Guest.Usual, Guest.Usual] },
   cantaSiempre: { guests: [Guest.Singer, Guest.Usual, Guest.Usual, Guest.Usual], sings: 'always' },
+  cabrero: { guests: [Guest.Goatherd] },
+  cabreroSinMas: { guests: [Guest.Goatherd], herds: 'never' },
+  pastorea: { guests: [Guest.Goatherd], herds: 'always', harvest: 'awaken' },
+  golosa: { guests: [Guest.Glutton] },
+  noCome: { guests: [Guest.Glutton], eats: 'never' },
+  comeSiempre: { guests: [Guest.Glutton], eats: 'always' },
+  // One of each.
+  posadaLlena: { guests: [Guest.Singer, Guest.Muleteer, Guest.Goatherd, Guest.Glutton] },
   cantanTodos: { guests: [Guest.Singer], sings: 'always' },
   seEsconde: { away: 'nights' },
   parpadea: { away: 'blinks' },

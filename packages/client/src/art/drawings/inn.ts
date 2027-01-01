@@ -14,6 +14,6 @@ const drawing: EntityDrawing = {
   pack: 'village',
   size: HOUSE,
   feet: DOOR,
-  clips: { ruin: still(inn('ruin')), first: still(innFirst()) },
+  clips: { ruin: still(inn('ruin')), first: still(innFirst()), second: still(inn('done')) },
 };
 export default drawing;

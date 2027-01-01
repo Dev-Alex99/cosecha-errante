@@ -35,6 +35,8 @@ export interface Page {
 
 /** Pixels of the window for each one of a window of 1280x720. */
 const unitOf = (): number => Math.min(innerWidth / 1280, innerHeight / 720);
+/** How much one of what grows takes of the window. By halves, so that they do not come out uneven. */
+export const pixelOf = (): number => Math.max(1, Math.round(unitOf() * 4) / 2);
 /** From the top of what scrolls in that page. */
 export const topIn = (box: HTMLElement, el: Element): number =>
   el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
@@ -42,8 +44,7 @@ export const topIn = (box: HTMLElement, el: Element): number =>
 /** Where each thing of it is, in the pixels of what grows, whose size it says to style.css. */
 export function measure({ box, name, over, hangs, written, shade = SHADE }: Page): Room {
   const unit = unitOf(),
-    // By halves, so that they do not come out uneven.
-    px = Math.max(1, Math.round(unit * 4) / 2);
+    px = pixelOf();
   box.style.setProperty('--px', `${px}px`);
   const from = box.getBoundingClientRect(),
     // Where the camera is going to be: at first it is still getting there.

@@ -263,6 +263,8 @@ export interface CropCard {
   given: Act;
   /** The same when it is full, and would do nothing else to it. */
   refused: Act;
+  /** A player eats it: what the key says that it does, and the colour of the crumbs. */
+  eaten: { says: string; crumbs: number };
   /** A player uses it as a weapon. */
   use: DeedCard;
 }

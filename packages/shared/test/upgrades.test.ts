@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import {
+  AWAKENED,
   MOUTH,
   BOMB,
   Btn,
@@ -80,6 +81,9 @@ describe('the statistics of a player', () => {
       spice: 1,
       spicyFood: 1,
       wild: 1,
+      leash: AWAKENED.leash,
+      appetite: 0,
+      regen: PLAYER.dayRegenPerSec,
     });
   });
 
@@ -106,12 +110,16 @@ describe('the statistics of a player', () => {
       spicyFood,
       wild,
       mouthReach,
+      leash,
+      appetite,
+      regen,
       ...whole
     } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
     expect([patience, ration, spice, spicyFood, wild]).toEqual([0.77, 0.77, 0.77, 0.77, 0.77]);
     expect(kernelSpread).toBeCloseTo(CORN_SHOT.spread * 0.77);
     expect(mouthReach).toBeCloseTo(MOUTH.r * 0.77);
+    expect([leash, appetite, regen]).toEqual([AWAKENED.leash * 0.77, 0, PLAYER.dayRegenPerSec * 0.77]);
     const ticks = {
       dashTicks: 5,
       dashCooldown: 21,

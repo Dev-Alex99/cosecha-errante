@@ -18,6 +18,7 @@ import { createStance, pose, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Rect } from './framing.ts';
 import { addSprite, crisp, show, type Scene } from './layers.ts';
+import type { Lodgers } from './lodgers.ts';
 import { Neighbours } from './neighbours.ts';
 import { Raising } from './raising.ts';
 import { Rest } from './rest.ts';
@@ -160,6 +161,9 @@ class House {
   }
 }
 
+/** What comes with those who stay there. */
+export type Inn = typeof INN & { readonly lodgers?: Lodgers };
+
 /** The village where the beast rests. It comes with the land, and it is as the group has left it. */
 export class Village {
   private readonly land: Figure;
@@ -167,6 +171,7 @@ export class Village {
   private readonly houses: readonly House[];
   private readonly details: readonly { of: Detail; figures: readonly Figure[] }[];
   private readonly neighbours: Neighbours;
+  private readonly lodgers: Lodgers | null;
   private readonly stance = createStance();
   private readonly scene: Scene;
   /** Where it is, on the edge of the screen, while it can be reached and is not seen. */
@@ -184,7 +189,7 @@ export class Village {
   readonly rest = new Rest();
 
   /** In `land`: over the land, and under the beast. Its `inn` comes with those who stay there, and until then it is a ruin. */
-  constructor(scene: Scene, land: Container, inn: typeof INN | null) {
+  constructor(scene: Scene, land: Container, inn: Inn | null) {
     this.scene = scene;
     const { assets, layers } = scene;
     const nothing = assets.sprite('px');
@@ -197,6 +202,7 @@ export class Village {
       [Building.Inn]: { ...BUILDING_CARDS[Building.Inn], ...inn?.raised },
     }).map(([id, card]) => new House(scene, Number(id) as BuildingId, card));
     this.details = DETAILS.map((of) => ({ of, figures: of.clips.map(() => new Figure(layers, nothing)) }));
+    this.lodgers = inn?.lodgers ?? null;
     this.neighbours = new Neighbours(scene, inn ? [...NEIGHBOURS, inn.lives] : NEIGHBOURS);
   }
 
@@ -225,6 +231,7 @@ export class Village {
     this.levels = levels;
     if (isDone) this.neighbours.cheer();
     this.neighbours.draw(dt, levels, this.houses[Building.Inn].level, ahead, isBusy, rest.leaves, anew);
+    this.lodgers?.draw(this.houses[Building.Inn].level, ahead, lit > 0);
     this.walkway.draw(dt, rest.lies > 0.3, lit, stance, anew);
   }
 
@@ -235,6 +242,7 @@ export class Village {
     for (const house of this.houses) house.hide();
     for (const { figures } of this.details) for (const figure of figures) figure.hide();
     this.neighbours.hide();
+    this.lodgers?.hide();
     this.walkway.hide();
     this.sign.hide();
   }

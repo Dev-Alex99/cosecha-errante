@@ -10,7 +10,19 @@ import type { View } from '../render/view.ts';
 import { play } from '../sound/audio.ts';
 import { choicesOf, harvestOf, praiseOf, staysOf, storyOf, waitsFor, type Telling } from '../telling.ts';
 import { GROUND, dice, type Growth } from './brush.ts';
-import { BUDS, LANDS, TREE, VILLAGE, crownOf, fellIn, momentsOf, treeOf, unseen, type Tree } from './ending.ts';
+import {
+  BUDS,
+  LANDS,
+  TREE,
+  VILLAGE,
+  crownOf,
+  fellIn,
+  honourOf,
+  momentsOf,
+  treeOf,
+  unseen,
+  type Tree,
+} from './ending.ts';
 import { hamletOf, landOf, queenOf } from './apart.ts';
 import { carve } from './letters.ts';
 import { Living, adorn, isCalm, still } from './living.ts';
@@ -285,7 +297,10 @@ export class Ending {
       say(isLeft ? 'land left' : 'land', edge, y - 24, there, el('b', '', BIOMES[biome].name), ...lines(told));
     });
     const crown = crownOf(tree);
-    if (won) grow(crown.growth, crown.x, crown.y, moments.last, 0.12);
+    if (won) {
+      grow(crown.growth, crown.x, crown.y, moments.last, 0.12);
+      this.honours(run, { grow, say });
+    }
     if (tree.met) {
       const queen = queenOf(pieces, won),
         x = TREE.middle - queen.width / 2;
@@ -321,6 +336,22 @@ export class Ending {
     this.later(1, () => {
       this.stop();
       this.settle();
+    });
+  }
+
+  /** What the group is remembered for since the last village, in its flower. */
+  private honours({ village }: RunState, { grow, say }: { grow: Grow; say: Say }): void {
+    (this.view.cast?.honours?.take(village) ?? []).forEach(({ name, tones, hat }, i) => {
+      const flower = honourOf(i, tones),
+        from = 0.84 + i * 0.03;
+      if (!flower) return;
+      const { x, y, said } = flower.at;
+      grow(flower.growth, flower.x, flower.y, from, 0.08);
+      hat.className = 'grown said';
+      set(hat, { w: hat.width, h: hat.height, after: `${(from + 0.07) * GROWS}s` });
+      this.put(hat, x - hat.width / 2, y - 4 - hat.height);
+      say(`honour ${said}`, x + (said === 'left' ? -12 : 12), y - 6, from + 0.07, el('b', '', name));
+      if (!isCalm()) this.later(from + 0.07, () => play('hatOpens', { up: i * 2 }));
     });
   }
 

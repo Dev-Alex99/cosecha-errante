@@ -80,6 +80,11 @@ const ENOUGH: readonly ScenarioName[] = [
   'percances',
   'canto-4',
   'arriero',
+  'cabrero',
+  'cabrero-4',
+  'golosa',
+  'sombreros',
+  'rumbo-4',
   'ultimo-momento',
 ];
 const ALL = Object.keys(SCENARIOS) as ScenarioName[];

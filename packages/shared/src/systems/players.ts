@@ -6,6 +6,7 @@ import { Deed, Ev, Leg, type Player } from '../entities.ts';
 import { Btn, Did, Grip, createMover, gripped, stepMover, type PlayerInput } from '../movement.ts';
 import { hush, stepSong } from '../song.ts';
 import { interact } from './plots.ts';
+import type { Traveller } from '../saved.ts';
 import type { World } from '../world.ts';
 
 /** As everybody starts, around the heart. */
@@ -30,7 +31,9 @@ export function createPlayer(id: number): Player {
     absent: false,
     kills: 0,
     guest: Guest.Usual,
+    hat: null,
     still: 0,
+    guarded: false,
     upgrades: [],
     offer: [],
     vote: null,
@@ -38,6 +41,21 @@ export function createPlayer(id: number): Player {
     ready: false,
   };
 }
+
+/** Whoever sits down, in the body that they left if it is one of those, with what it has. */
+export function takenBy(bodies: Player[], id: number): Player {
+  const at = bodies.findIndex((body) => body.id === id);
+  if (at < 0) return createPlayer(id);
+  const [left] = bodies.splice(at, 1);
+  return { ...left, kills: 0, moving: false, absent: false, vote: null, road: null, ready: false };
+}
+/** The body of whoever was in a journey that was kept. */
+export const bodyOf = ({ offer, ...one }: Traveller): Player => ({
+  ...createPlayer(one.id),
+  ...one,
+  offer: [...offer],
+  downed: one.hp === 0,
+});
 
 /** What one input of a player who is there does. */
 export function act(w: World, p: Player, input: PlayerInput): void {
@@ -81,9 +99,13 @@ export function act(w: World, p: Player, input: PlayerInput): void {
 
 /** It cuts short whatever they were singing. */
 export function hurt(w: World, p: Player, damage: number): void {
-  p.hp -= damage;
   p.invuln = PLAYER.hurtInvuln;
   hush(w, p);
+  if (p.guarded) {
+    p.guarded = false;
+    return;
+  }
+  p.hp -= damage;
   w.emit(Ev.PlayerHurt, p.mover.x, p.mover.y, p.id);
   if (p.hp <= 0) fall(w, p);
 }
@@ -94,6 +116,7 @@ function fall(w: World, p: Player): void {
   p.downed = true;
   p.downT = 0;
   p.revive = 0;
+  p.mover.run = 0;
   w.chronicle().fell(w);
   w.begin(p, Deed.Fall);
   w.emit(Ev.Down, p.mover.x, p.mover.y, p.id);
@@ -105,7 +128,7 @@ export function stepPlayers(w: World): void {
     if (p.invuln > 0) p.invuln--;
     if (p.interactCd > 0) p.interactCd--;
     if (!p.downed) {
-      if (!w.night) p.hp = Math.min(PLAYER.hp, p.hp + PLAYER.dayRegenPerSec * DT);
+      if (!w.night) p.hp = Math.min(PLAYER.hp, p.hp + w.statsOf(p.id).regen * DT);
       stepSong(w, p);
       continue;
     }

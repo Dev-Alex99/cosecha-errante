@@ -25,11 +25,13 @@ import {
   isBuilding,
   Guest,
   isCrop,
+  isFeat,
   isGuest,
   isUpgrade,
   type BiomeId,
   type BoonId,
   type BossKind,
+  type FeatId,
   type GuestId,
   type UpgradeId,
 } from './content/index.ts';
@@ -54,6 +56,7 @@ export interface Traveller {
   readonly upgrades: readonly UpgradeId[];
   readonly offer: readonly UpgradeId[];
   readonly guest: GuestId;
+  readonly hat: FeatId | null;
 }
 
 /**
@@ -126,7 +129,7 @@ export function journeyOf(w: World): Journey | null {
     ],
     players: w
       .travellers()
-      .map(({ id, hp, upgrades, offer, guest }) => ({ id, hp, upgrades, offer: [...offer], guest })),
+      .map(({ id, hp, upgrades, offer, guest, hat }) => ({ id, hp, upgrades, offer: [...offer], guest, hat })),
     past: w.chronicle().before,
   };
 }
@@ -201,6 +204,8 @@ function traveller(raw: unknown): Traveller {
     offer: ids(raw.offer, isUpgrade),
     // Those of before the inn were all the same.
     guest: raw.guest === undefined ? Guest.Usual : one(raw.guest, isGuest),
+    // And nobody wore anything, or it is one that this version does not have.
+    hat: isFeat(raw.hat) ? raw.hat : null,
   };
 }
 

@@ -57,6 +57,8 @@ export const CODE_NAMES = [
   'gear',
   'crafts',
   'guests',
+  'honours',
+  'who',
   'entrance',
   'twilight',
   'epilogue',
@@ -120,11 +122,11 @@ export const OF_THE_VILLAGE: Things = { code: ['guests', 'village', 'vigil', 'ey
 export const OF_THE_END: Things = { code: ['epilogue'], drawings: OF_THE_SCENE };
 /**
  * Once it stands. Of the workshop, what its upgrades make different on whoever wears them and on whoever burns; of the inn,
- * what each guest carries and does.
+ * what each guest carries and does, and how a hat that is won comes up.
  */
 export const OF_EACH_BUILDING: Readonly<Partial<Record<BuildingId, Things>>> = {
   [Building.Workshop]: { code: ['gear', 'crafts'], drawings: ['crafts'] },
-  [Building.Inn]: { code: ['gear', 'guests'], drawings: ['guests'] },
+  [Building.Inn]: { code: ['gear', 'who', 'guests', 'honours'], drawings: ['guests'] },
 };
 /** Those that bring something and are up. */
 const standing = (village: Village): BuildingId[] =>
@@ -148,7 +150,7 @@ export const chosenOver = ({ village, resumes }: Pick<RunState, 'village' | 'res
   resumes
     ? []
     : [
-        ...(standing(village).includes(Building.Inn) ? (['guests'] as const) : []),
+        ...(standing(village).includes(Building.Inn) ? (['who'] as const) : []),
         ...(openedBy(village).length > 0 ? (['seeds'] as const) : []),
       ];
 

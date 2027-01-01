@@ -17,6 +17,18 @@ export interface BeastEffect {
   weeps?: { waters: number; grows: number; lasts: number };
 }
 
+/** What a unit does to whoever eats it: as with the beast, one thing each. Only the glutton does. */
+export interface Meal {
+  /** Life they get back. */
+  heals?: number;
+  /** Ticks they run for. */
+  runs?: number;
+  /** The next blow takes nothing from them. */
+  guards?: true;
+  /** It makes them cry: dry plots that it waters, the closest first, and how far. */
+  weeps?: { waters: number; reach: number };
+}
+
 /** Everything a piece of content must have. A missing part does not compile. Times are in ticks. */
 export interface CropDef {
   name: string;
@@ -32,6 +44,7 @@ export interface CropDef {
   food: number;
   /** Null if it only feeds it. */
   effect: BeastEffect | null;
+  eaten: Meal;
   /** Units in the store when a game starts. */
   start: number;
   /** Whether the parasites sometimes leave one. */

@@ -3,11 +3,13 @@ import { resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../../packages/client/src/game.ts';
+import { goesAs } from '../../packages/client/src/who-texts.ts';
 import { villagesIn } from '../../packages/server/src/villages.ts';
 import {
   Biome,
   Building,
   EnemyKind,
+  Feat,
   Guest,
   Leg,
   Phase,
@@ -52,6 +54,13 @@ const NEARLY = { leg: Leg.Descent, clock: STOP.arrives - 2, enemies: [], food: 9
 const text = (page: Page, sel: string): Promise<string> => page.$eval(sel, (el) => el.textContent);
 const lobby = (page: Page): Promise<unknown> => page.waitForSelector('#lobby[open]');
 
+/** With its inn whole, and one of the hats. */
+const HOSTED = {
+  ...RUINS,
+  works: { [Building.Inn]: { level: 2, given: [], relic: false } },
+  feats: [Feat.Queen],
+};
+
 /** What the tree says under who to go as, for the next one. */
 const overTale = (): string[] => {
   const boxes = (sel: string) =>
@@ -60,7 +69,7 @@ const overTale = (): string[] => {
       inside.selectNodeContents(el);
       return [...inside.getClientRects()].map((box) => ({ says: el.textContent, box }));
     });
-  const choices = boxes('#guests :is(legend, b)').filter(({ box }) => box.width > 0);
+  const choices = boxes('#going p:first-of-type').filter(({ box }) => box.width > 0);
   return boxes('#tale .said, #difficulty').flatMap(({ says, box }) =>
     choices.some(
       ({ box: { left, right, top, bottom } }) =>
@@ -242,37 +251,74 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await page.setViewport({ width: 640, height: 360 });
     await page.click('#create');
     await page.waitForSelector('#lobby.shared');
-    expect(await page.$('#guests:not([hidden])'), 'nothing to choose').toBeNull();
+    expect(await page.$('#going:not([hidden])'), 'nothing to choose').toBeNull();
     let { host } = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!;
-    host.world.setVillage({ ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } });
+    host.world.setVillage(HOSTED);
     const told = () =>
-      page.evaluate(() => {
-        const box = document.querySelector('#guests');
-        return {
-          chosen: box?.querySelector('label:has(:checked) b')?.textContent,
-          line: box?.querySelector('p')?.textContent,
-          fits: document.querySelector('#go')!.getBoundingClientRect().bottom <= innerHeight,
-          painted: [...(box?.querySelectorAll('canvas') ?? [])].map((one) =>
-            one
-              .getContext('2d')!
-              .getImageData(0, 0, one.width, one.height)
-              .data.reduce((sum, value) => sum + Number(value > 0), 0),
-          ),
-        };
-      });
-    await expect.poll(told).toMatchObject({ chosen: 'Como siempre', fits: true });
+      page.evaluate(() => ({
+        line: document.querySelector('#going')?.textContent,
+        fits: document.querySelector('#go')!.getBoundingClientRect().bottom <= innerHeight,
+      }));
+    await expect.poll(told).toMatchObject({ line: expect.stringContaining('Vas como siempre'), fits: true });
+    await page.click('#whoOpen');
+    await page.waitForSelector('#who.grown');
+    const painted = () =>
+      page.$$eval('#whoGuests canvas', (all) =>
+        (all as HTMLCanvasElement[]).map((one) =>
+          one
+            .getContext('2d')!
+            .getImageData(0, 0, one.width, one.height)
+            .data.reduce((sum, value) => sum + Number(value > 0), 0),
+        ),
+      );
     // Once their drawings are here, each of the others has more on them than whoever goes as always.
     await expect
       .poll(async () => {
-        const [usual, ...others] = (await told()).painted;
-        return usual > 0 && others.length === 2 && others.every((one) => one > usual);
+        const [usual, ...others] = await painted();
+        return usual > 0 && others.length === 4 && others.every((one) => one > usual);
       })
       .toBe(true);
-    await page.click('#guests label:nth-of-type(3)');
-    await expect
-      .poll(told)
-      .toMatchObject({ chosen: 'El arriero', line: expect.stringContaining('desde lejos'), fits: true });
+    const seen = () =>
+      page.evaluate(() => ({
+        says: document.querySelector('#who .says b')!.textContent,
+        asks: document.querySelector('#who .asks')!.textContent,
+        chosen: document.querySelector('#whoGuests label:has(:checked) b')!.textContent,
+        fits: document.querySelector('#who')!.scrollHeight <= innerHeight,
+      }));
+    // What is pointed at is told before it is chosen, and then the one that was chosen again.
+    await page.hover('#whoGuests label:nth-of-type(3)');
+    expect(await seen()).toMatchObject({ says: 'El arriero', chosen: 'Como siempre', fits: true });
+    await page.hover('#whoHats label:nth-of-type(3)');
+    expect(await seen()).toMatchObject({ says: 'Como siempre', asks: expect.stringContaining('tumbe al Rescoldo') });
+    // What is under what is told does not move with how much there is to say of each one.
+    for (const [width, height] of [
+      [1280, 720],
+      [667, 375],
+      [640, 360],
+    ]) {
+      await page.setViewport({ width, height });
+      const tops: number[] = [];
+      for (const i of [1, 2, 3, 4, 5]) {
+        await page.hover(`#whoGuests label:nth-of-type(${i})`);
+        tops.push(await page.$eval('#whoHats', (el) => el.getBoundingClientRect().top));
+      }
+      expect(Math.max(...tops) - Math.min(...tops), `${width}x${height}`).toBeLessThan(0.5);
+    }
+    // A hat that has not been won is only looked at.
+    await page.click('#whoHats label:nth-of-type(3)');
+    await page.click('#whoHats label:nth-of-type(2)');
+    await expect.poll(() => host.world.players.get(0)!.hat).toBe(Feat.Queen);
+    await page.click('#whoGuests label:nth-of-type(3)');
+    await expect.poll(seen).toMatchObject({ chosen: 'El arriero' });
     expect(host.world.players.get(0)!.guest).toBe(Guest.Muleteer);
+    // What a finger has to touch.
+    const least = await page.$$eval('#who label', (all) =>
+      Math.min(...all.flatMap((one) => [one.getBoundingClientRect().width, one.getBoundingClientRect().height])),
+    );
+    expect(least).toBeGreaterThanOrEqual(44);
+    await page.click('#who button');
+    await page.waitForSelector('#who:not([open])');
+    await expect.poll(told).toMatchObject({ line: expect.stringContaining('desde lejos'), fits: true });
     for (const [width, height] of [
       [640, 360],
       [1280, 720],
@@ -289,9 +335,9 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       lobby.classList.remove('grown', 'carved', 'tight');
       const { bottom } = document.querySelector('#go')!.getBoundingClientRect();
       lobby.className = was;
-      return bottom <= innerHeight;
+      return bottom - innerHeight;
     });
-    expect(asWindow).toBe(true);
+    expect(asWindow).toBeLessThanOrEqual(0);
     // Whoever goes back to the menu and comes in again is still who they had chosen.
     await Promise.all([page.waitForNavigation(), page.click('#leave')]);
     await loaded(page);
@@ -299,7 +345,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await page.waitForSelector('#lobby.shared');
     const again = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host;
     again.world.setVillage(host.world.village);
-    await expect.poll(() => again.world.players.get(0)!.guest).toBe(Guest.Muleteer);
+    await expect.poll(() => again.world.players.get(0)!).toMatchObject({ guest: Guest.Muleteer, hat: Feat.Queen });
     host = again;
     await page.click('#go');
     await page.waitForSelector('#lobby:not([open])');
@@ -311,8 +357,56 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     expect(await page.evaluate(overTale)).toEqual([]);
     // The buttons are in a box as large as the tree, and over it.
     expect(await page.$eval('#lobby .row', (el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-    await page.click('#guests label:nth-of-type(2)');
+    await page.click('#whoOpen');
+    // It opens with somebody under the pointer, who has not been pointed at: it tells who they go as.
+    await page.waitForSelector('#whoGuests label:hover');
+    expect(await seen()).toMatchObject({ says: 'El arriero', chosen: 'El arriero' });
+    await page.click('#whoGuests label:nth-of-type(2)');
     await expect.poll(() => host.world.players.get(0)!.guest).toBe(Guest.Singer);
+    // If somebody sets off meanwhile, the page does not stay in the way.
+    host.command(0, { t: 'restart' });
+    await page.waitForSelector('#who:not([open])');
+  });
+
+  it('whoever comes in before the drawings of what they wear is seen with it in the room once they arrive', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live;
+    // Nothing else moves, and what changes is what they wear.
+    await live.calm();
+    const held: (() => void)[] = [];
+    let isHeld = true;
+    live.meet((path, _, give) => {
+      if (isHeld && /\/guests-[^/]*\.webp$/.test(path)) held.push(give);
+      else give();
+    });
+    await page.click('#create');
+    await page.waitForSelector('#lobby.shared.grown');
+    const { world } = live.manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host;
+    world.setVillage(HOSTED);
+    world.setGuest(0, Guest.Glutton);
+    world.setHat(0, Feat.Queen);
+    await page.waitForSelector('#going:not([hidden])');
+    await expect.poll(() => text(page, '#going')).toContain(goesAs(Guest.Glutton));
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    /** The flowers of the room, and the one of the line. */
+    const painted = (): Promise<number[]> =>
+      page.$$eval('#lobbySeats canvas, #going canvas', (all) =>
+        (all as HTMLCanvasElement[]).map((one) =>
+          one
+            .getContext('2d')!
+            .getImageData(0, 0, one.width, one.height)
+            .data.reduce((sum, value) => (sum * 31 + value) % 1_000_003, 7),
+        ),
+      );
+    await settled(page, expect);
+    const bare = await painted(),
+      [flower] = bare;
+    isHeld = false;
+    for (const give of held) give();
+    await expect.poll(async () => (await painted()).at(-1), { timeout: 5000 }).not.toBe(bare.at(-1));
+    await expect.poll(async () => (await painted())[0], { timeout: 5000 }).not.toBe(flower);
   });
 
   it('with the longest names and all four as the same one, everything is on the screen and nothing covers it', async ({
@@ -329,7 +423,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       host.join();
       members.set(id, { ...members.get(0)!, id, token: `${id}`, client: null, offlineSince: Date.now() });
     }
-    host.world.setVillage({ ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } });
+    host.world.setVillage(HOSTED);
     room.broadcastRoster();
     const ends = () =>
       page.evaluate(() => {
@@ -342,22 +436,28 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
         lobby.className = was;
         return Math.max(grown, asWindow);
       });
-    // The singer says the most, and the muleteer is the last one of the row.
+    // The glutton is the one of whom there is the most to say.
     for (const [guest, width, height] of [
       [Guest.Usual, 1024, 600],
-      [Guest.Muleteer, 1024, 600],
-      [Guest.Usual, 800, 600],
+      [Guest.Glutton, 1024, 600],
+      [Guest.Glutton, 800, 600],
+      [Guest.Glutton, 640, 360],
       [Guest.Singer, 640, 360],
-      [Guest.Singer, 1280, 720],
-      [Guest.Muleteer, 1280, 720],
+      [Guest.Glutton, 1280, 720],
     ] as const) {
       for (const id of members.keys()) host.command(id, { t: 'guest', guest });
-      await page.waitForSelector(`#guests label:nth-of-type(${guest + 1}) i:not(:empty)`);
+      await expect.poll(() => text(page, '#going')).toContain(goesAs(guest));
       await page.setViewport({ width, height });
       await settled(page, expect);
       const where = `${guest} in ${width}x${height}`;
       expect((await page.evaluate(overText)).covered, where).toEqual([]);
       expect(await ends(), where).toBeLessThanOrEqual(0);
+      await page.click('#whoOpen');
+      await page.waitForSelector('#who.grown');
+      // All of them go as that one, and it is read there.
+      await page.waitForSelector(`#whoGuests label:nth-of-type(${guest + 1}) i:not(:empty)`);
+      expect(await page.$eval('#who', (el) => el.scrollHeight - innerHeight), where).toBeLessThanOrEqual(0);
+      await page.click('#who button');
     }
   });
 });

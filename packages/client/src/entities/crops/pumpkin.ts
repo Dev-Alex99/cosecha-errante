@@ -18,6 +18,7 @@ export const pumpkin: CropCard = {
   sounds: { ...PLANT_SOUNDS, restless: 'restlessPumpkin', awaken: 'awakenPumpkin' },
   given: given('pumpkin', 'eatPumpkin', 'feedPumpkin'),
   refused: refused('pumpkin'),
+  eaten: { says: 'Comer calabaza: te libra de un golpe', crumbs: 0xf08a3a },
   use: { gesture: seen('player.pumpkin'), show: null, sound: 'throwBomb' },
 };
 

@@ -4,6 +4,7 @@ import {
   CROPS,
   Phase,
   RUINS,
+  canEat,
   canThrow,
   choreAt,
   doorAt,
@@ -22,6 +23,7 @@ import {
 } from '@ce/shared';
 import { isNestTip, nestText, plotText } from './alerts.ts';
 import { doorText } from './doors.ts';
+import { CROP_CARDS } from './entities/index.ts';
 import { withName } from './input.ts';
 import { mealText } from './meal.ts';
 
@@ -78,7 +80,10 @@ export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, 
       ? 'La bestia está llena'
       : withName('interact', mealText(crop, farm.food, s, stats, mouth === 'afar' ? 'Lanzar' : 'Dar'));
   }
-  if (plot < 0) return '';
+  if (plot < 0)
+    return stats.appetite > 0 && canEat(farm, me.x, me.y, crop, me)
+      ? withName('interact', CROP_CARDS[crop].eaten.says)
+      : '';
   return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);
 }
 

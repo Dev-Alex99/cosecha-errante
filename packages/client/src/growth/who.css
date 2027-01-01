@@ -1,0 +1,343 @@
+/* Who each one goes as, for whoever has an inn: the line of the room and its page. It arrives with its part of the code: see parts/who.ts. */
+#going {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.7rem;
+  align-items: center;
+  margin: 0 0 1.2rem;
+  text-align: left;
+}
+#going[hidden] {
+  display: none;
+}
+#going canvas {
+  grid-row: span 2;
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+#going p {
+  margin: 0;
+  line-height: 1.2;
+}
+#going p:first-of-type {
+  align-self: end;
+}
+#going p:last-of-type {
+  align-self: start;
+  color: var(--dim);
+}
+#going b {
+  font-weight: 400;
+}
+/* As tall as a finger needs, without moving the line that it is in: under it there is only what is said, and over it,
+   what is pressed. */
+#whoOpen {
+  position: relative;
+  margin-left: 0.6em;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--gold);
+}
+#whoOpen::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10px auto;
+  height: 44px;
+}
+/* With this line the window may be longer than the screen: what sets off is always in sight. */
+#lobby:not(.grown, .told) .row {
+  --edge: 1.6rem;
+  position: sticky;
+  bottom: calc(-1 * var(--edge));
+  margin-bottom: calc(-1 * var(--edge));
+  padding: 0.3rem 0 var(--edge);
+  background: var(--panel);
+}
+@media (max-height: 480px) {
+  #lobby:not(.grown, .told) .row {
+    --edge: 0.8rem;
+  }
+  #lobby:not(.grown) #going {
+    margin-bottom: 0.4rem;
+  }
+  #lobby:not(.grown) #going canvas {
+    width: 40px;
+    height: 40px;
+  }
+}
+#lobby.grown #going {
+  order: 3;
+  column-gap: calc(14 * var(--u));
+  max-width: max(19rem, 560 * var(--u));
+  margin: calc(10 * var(--u)) 0 0;
+  font-size: max(0.95rem, 26 * var(--u));
+}
+#lobby.grown #going canvas {
+  width: max(40px, 80 * var(--u));
+  height: max(40px, 80 * var(--u));
+}
+#lobby.grown #going p:last-of-type {
+  color: var(--dry);
+  font-size: max(0.8rem, 18 * var(--u));
+  line-height: 1.1;
+}
+#lobby.grown #whoOpen {
+  color: var(--ripe);
+}
+#lobby.tight #going {
+  margin-top: calc(4 * var(--u));
+}
+/* Their own flower opens it too. */
+#lobby.grown #seats li.mine {
+  position: relative;
+}
+#lobby.grown #seats li.mine::before {
+  content: '';
+  position: absolute;
+  inset: calc(-92 * var(--u)) 0 0;
+  cursor: pointer;
+}
+/* For the next one, under the difficulty: only words. */
+#lobby.told > #going {
+  position: absolute;
+  top: calc(50% - 173 * var(--px) + 4.3em);
+  right: calc(50% - 312 * var(--px));
+  display: block;
+  margin: 0;
+  text-align: right;
+}
+#lobby.told > #going[hidden],
+#lobby.told > #going :is(canvas, p:last-of-type) {
+  display: none;
+}
+#lobby.told #whoOpen {
+  color: var(--ripe);
+}
+#lobby.told:not(.ready) > #going {
+  opacity: 0.4;
+}
+
+/* A fingertip is higher than a line: what is pressed in this one is not over what copies, nor the seeds. */
+@media (pointer: coarse) {
+  #lobby.grown.tight #going {
+    margin-top: 8px;
+  }
+}
+@media (pointer: coarse) and (max-height: 340px) {
+  #lobby.tight:has(#going:not([hidden])) #copies {
+    position: absolute;
+    top: 0.8rem;
+    right: 1rem;
+    margin: 0;
+  }
+}
+
+/* The page, as a window. Each picture takes a whole number of pixels for each of its own: see who.ts. */
+#who {
+  width: min(58rem, 96vw);
+}
+#who[open] {
+  display: grid;
+  grid-template:
+    'face guests' auto
+    'face says' auto
+    'face hats' auto
+    'done asks' 1fr / auto minmax(0, 1fr);
+  column-gap: max(0.8rem, 34 * var(--u));
+}
+#who h2 {
+  grid-column: 1 / -1;
+}
+#who figure {
+  grid-area: face;
+  align-self: start;
+  margin: 0;
+  text-align: center;
+}
+#who :is(figure, label) canvas {
+  display: block;
+  width: calc(var(--w) * var(--one, 2) * 1px);
+  height: calc(var(--h) * var(--one, 2) * 1px);
+  image-rendering: pixelated;
+}
+#who figure canvas {
+  --one: var(--big, 3);
+}
+#who fieldset {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#who fieldset[hidden],
+#who .asks[hidden] {
+  display: none;
+}
+#who label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 44px;
+  min-height: 44px;
+  line-height: 1.05;
+  cursor: pointer;
+}
+#who input {
+  position: absolute;
+  opacity: 0;
+}
+#whoGuests {
+  grid-area: guests;
+}
+#whoGuests b {
+  font-size: 0.95em;
+}
+#whoGuests canvas {
+  border-radius: 50%;
+  filter: brightness(0.75);
+}
+#whoGuests label:is(:hover, :has(:checked), :has(:focus-visible), .pointed) canvas {
+  filter: none;
+}
+#whoGuests label:has(:checked) canvas {
+  outline: 2px solid var(--gold);
+}
+#who label:has(:focus-visible) canvas {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+#whoGuests label:has(:disabled) {
+  cursor: default;
+  opacity: 0.45;
+}
+#who b {
+  font-weight: 400;
+}
+#who i {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--gold);
+  font-size: 0.85em;
+  font-style: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* As much room as the longest of them takes: what is under it does not move while they are looked at. */
+#who .says {
+  grid-area: says;
+  min-height: 4.6em;
+  margin: 0.4em 0;
+  line-height: 1.15;
+}
+#who .says p {
+  margin: 0;
+  color: var(--dim);
+  line-height: inherit;
+}
+#whoHats {
+  grid-area: hats;
+}
+#whoHats label {
+  overflow-x: clip;
+}
+#whoHats label:has(:checked)::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  width: calc(14px * var(--one, 2));
+  height: 2px;
+  background: var(--gold);
+}
+#who .asks {
+  grid-area: asks;
+  min-height: 2.4em;
+  margin: 0.4em 0 0;
+  line-height: 1.2;
+  color: var(--dim);
+}
+#who .asks b {
+  color: var(--cream);
+}
+#who form {
+  grid-area: done;
+  align-self: end;
+}
+/* As large as the window, with what grows around it. */
+#who.grown {
+  width: auto;
+  grid-template-rows: auto auto auto 1fr;
+  padding: calc(24 * var(--u)) max(0.6rem, 40 * var(--u)) max(0.4rem, 36 * var(--u)) calc(118 * var(--u));
+  color: var(--cream);
+  font-size: max(0.85rem, 25 * var(--u));
+}
+#who.grown figure {
+  margin-top: calc(128 * var(--u));
+}
+#who.grown :is(.says p, .asks) {
+  max-width: none;
+  color: var(--dry);
+  font-size: max(0.8rem, 23 * var(--u));
+}
+#who.grown :is(.says > b, label:is(:hover, :has(:checked)) > b) {
+  color: var(--ripe);
+}
+/* Also with the names of all four under somebody. */
+@media (max-height: 480px) {
+  /* The branch goes by there, and they know their name. */
+  #who figcaption {
+    display: none;
+  }
+  #who .says {
+    min-height: 4.5em;
+    margin: 0.1em 0;
+  }
+  #who .asks {
+    margin-top: 0;
+  }
+}
+/* In the lowest phones too, all of it is on the screen. Who is told about is the one in yellow. */
+@media (max-height: 340px) {
+  #who.grown {
+    /* What a finger finds around the last one also fits. */
+    padding-block: 2px 12px;
+  }
+  #who .says {
+    min-height: 3.5em;
+  }
+  #who .says > b {
+    display: none;
+  }
+  #whoGuests b {
+    margin-top: -6px;
+  }
+  #who .asks {
+    min-height: 0;
+  }
+}
+/* And in the narrowest, the hats begin under whoever wears them, and each one is as wide as a fingertip. */
+@media (max-width: 620px) {
+  #who #whoHats {
+    width: calc(100% + 30px);
+    margin-left: -30px;
+  }
+}
+/* With a gamepad only the one that is going to be pressed is in yellow. */
+.pad #who label {
+  &:has(:checked):not(.pointed) b {
+    color: inherit;
+  }
+  &.pointed canvas {
+    outline: 2px solid var(--ripe);
+    outline-offset: 2px;
+  }
+}
+#lobby.away > * {
+  opacity: 0;
+}

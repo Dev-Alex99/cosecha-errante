@@ -134,8 +134,26 @@ describe('salas', () => {
     steps();
     const difficulty = Difficulty.Normal;
     const players = [
-      { id: 0, upgrades: [], offer: [Upgrade.Trial], vote: null, road: null, ready: false, guest: Guest.Usual },
-      { id: 1, upgrades: [Upgrade.Trial], offer: [], vote: null, road: null, ready: false, guest: Guest.Usual },
+      {
+        id: 0,
+        upgrades: [],
+        offer: [Upgrade.Trial],
+        vote: null,
+        road: null,
+        ready: false,
+        guest: Guest.Usual,
+        hat: null,
+      },
+      {
+        id: 1,
+        upgrades: [Upgrade.Trial],
+        offer: [],
+        vote: null,
+        road: null,
+        ready: false,
+        guest: Guest.Usual,
+        hat: null,
+      },
     ];
     const where = {
       stretch: 0,

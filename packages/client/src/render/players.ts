@@ -14,9 +14,12 @@ import type { Scenery } from './scenery.ts';
 import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameData } from './moment.ts';
 
 /** From the centre of a player to their feet. */
-const FEET = 6;
+export const FEET = 6;
 /** Further down than anybody can stand. */
 const OVER_ALL = 1e4;
+/** How far over their centre their life is: over their head, and over the tallest of the hats of the group. */
+const OVER_HEAD = 22,
+  OVER_HAT = 35;
 /** How far the arrow of the aim is from their chest, and how high that is. */
 const AIM = 23,
   CHEST = 6;
@@ -151,7 +154,8 @@ export class Players {
       s.ring.tint = INK_TINT;
       s.ring.alpha = stance.outline;
     }
-    showBar(s, x, y - 22, p.hp / 100, 0x7cc254, p.hp < 100 && !body.downed);
+    const top = this.gear?.hasHat(p.id) ? OVER_HAT : OVER_HEAD;
+    showBar(s, x, y - top, p.hp / 100, 0x7cc254, p.hp < 100 && !body.downed);
     if (dashing && frame % 2 === 0) fx.puff(x, y + 4, 0xe8dcc0, 1, 8);
     lights.add(x, y, card.light);
   }

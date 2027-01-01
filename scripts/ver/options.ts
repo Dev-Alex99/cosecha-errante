@@ -223,6 +223,12 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   // What a boss left stays there until the beast goes on, twelve seconds later.
   botin: 'captura mover:d:400 captura esperar:10500 rafaga:16:250:todo captura',
   posada: 'captura interactuar rafaga:16:150:todo esperar:1500 captura',
+  // The level, and then all that blooms.
+  sombreros: 'captura interactuar esperar:3700 rafaga:24:200:todo captura',
+  cabrero: 'captura rafaga:16:200:todo captura',
+  'cabrero-4': 'captura rafaga:12:400:todo captura',
+  golosa:
+    'apuntar:252:300 captura interactuar rafaga:10:70 elegir:3 interactuar rafaga:12:150 elegir:2 interactuar mover:a rafaga:12:80 captura',
   canto: 'esperar:2500 captura rafaga:12:150 mover:d:300 rafaga:6:100',
   'canto-4': 'esperar:2500 captura rafaga:8:150:todo',
   arriero: 'captura interactuar rafaga:12:80:todo captura',

@@ -8,7 +8,7 @@ import { Arrives, RAISED } from '../src/epilogue/arrives.ts';
 import { Falls } from '../src/epilogue/falls.ts';
 import { peopleOf } from '../src/epilogue/last.ts';
 import { ARRIVES, FALLS, SCRIPTS } from '../src/epilogue/script.ts';
-import { GROUND, stretchesOf } from '../src/hill/country.ts';
+import { DEEP, GROUND, stretchesOf } from '../src/hill/country.ts';
 import { dawnOf } from '../src/epilogue/lands.ts';
 import { OF_THE_HILL } from '../src/sound/entrance.ts';
 import { PACKED } from './packed.ts';
@@ -212,7 +212,7 @@ describe('el suelo de las tierras', () => {
   const column = (at: number): number => ((at % GROUND) + GROUND) % GROUND;
 
   it.each(LANDS)('el de la %i no tiene costuras, y lo que destaca no sale siempre a la misma distancia', (biome) => {
-    const { winds } = dawnOf(biome),
+    const { winds, ends = DEEP } = dawnOf(biome),
       all = stretchesOf(winds);
     for (const [from, to] of all) {
       expect(Math.min(from, to)).toBeGreaterThanOrEqual(0);
@@ -231,6 +231,8 @@ describe('el suelo de las tierras', () => {
     const apart = new Set(inMiddle.slice(1).map((one, i) => one - inMiddle[i]));
     // Of the grass nothing stands out.
     expect(apart.size > 2).toBe(biome !== Biome.Forest);
+    // Further down it does, all in the same row, so the other two end before.
+    expect(ends < DEEP).toBe(biome !== Biome.Forest);
   });
 });
 

@@ -4,6 +4,9 @@ import {
   CHILI_CONE,
   Crop,
   EnemyKind,
+  USUAL_SEEDS,
+  type CropKind,
+  type Seeds,
   Ev,
   Leg,
   Phase,
@@ -110,17 +113,25 @@ it('junto a un nido cerrado dice qué lo abre, solo de día', () => {
     night,
     enemies: new Map([[1, { kind: EnemyKind.Nest, state: 'shut', x, y: 10, ...o } as EnemyView]]),
   });
-  const me = { x: 0, y: 10 },
-    full = [2, 2, 2];
-  expect(nestText(at(40), full, me, Crop.Chili)).toBe('Clic der. · Abrir el nido con chile');
-  expect(nestText(at(40), full, me, Crop.Pumpkin)).toBe('Clic der. · Abrir el nido con calabaza');
+  const full = [2, 2, 2];
+  const says = (one: ReturnType<typeof at>, stock: number[], crop: CropKind, seeds: Seeds = USUAL_SEEDS): string =>
+    nestText(one, stock, { x: 0, y: 10 }, crop, seeds);
+  expect(says(at(40), full, Crop.Chili)).toBe('Clic der. · Abrir el nido con chile');
+  expect(says(at(40), full, Crop.Pumpkin)).toBe('Clic der. · Abrir el nido con calabaza');
   // What bounces, and what there is none of.
-  expect(nestText(at(40), full, me, Crop.Corn)).toBe('Nido: ábrelo con chile o calabaza');
-  expect(nestText(at(40), [2, 0, 2], me, Crop.Chili)).toBe('Nido: ábrelo con chile o calabaza');
-  expect(nestText(at(CHILI_CONE.range + 1), full, me, Crop.Chili)).toBe('');
-  expect(nestText(at(40, { state: 'open' }), full, me, Crop.Chili)).toBe('');
-  expect(nestText(at(40, { kind: EnemyKind.Tick }), full, me, Crop.Chili)).toBe('');
-  expect(nestText(at(40, {}, true), full, me, Crop.Chili)).toBe('');
+  expect(says(at(40), full, Crop.Corn)).toBe('Nido: ábrelo con chile o calabaza');
+  expect(says(at(40), [2, 0, 2], Crop.Chili)).toBe('Nido: ábrelo con chile o calabaza');
+  expect(says(at(CHILI_CONE.range + 1), full, Crop.Chili)).toBe('');
+  expect(says(at(40, { state: 'open' }), full, Crop.Chili)).toBe('');
+  expect(says(at(40, { kind: EnemyKind.Tick }), full, Crop.Chili)).toBe('');
+  expect(says(at(40, {}, true), full, Crop.Chili)).toBe('');
+  // An onion does nothing to it, and it never asks for a crop that stayed at home.
+  const some = [1, 1, 1, 1];
+  expect(says(at(40), some, Crop.Onion, [Crop.Onion, Crop.Chili, Crop.Pumpkin])).toBe(
+    'Nido: ábrelo con chile o calabaza',
+  );
+  expect(says(at(40), some, Crop.Onion, [Crop.Corn, Crop.Onion, Crop.Pumpkin])).toBe('Nido: ábrelo con calabaza');
+  expect(says(at(40), some, Crop.Corn, [Crop.Corn, Crop.Chili, Crop.Onion])).toBe('Nido: ábrelo con chile');
 });
 
 it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido que se abre de día', () => {

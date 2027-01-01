@@ -1,5 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Boss, ENEMIES, EnemyKind, Ev, Leg, Phase, SHOTS, Shot, type GameEvent, type Snapshot } from '@ce/shared';
+import {
+  Boss,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  Leg,
+  Phase,
+  SHOTS,
+  Shot,
+  USUAL_SEEDS,
+  type GameEvent,
+  type Snapshot,
+} from '@ce/shared';
 import { clockText } from '../src/alerts.ts';
 import { bossTip } from '../src/facing.ts';
 import type { LateCards } from '../src/entities/card.ts';
@@ -62,7 +74,7 @@ describe('la ficha de un jefe', () => {
       expect(states.map((state) => sounds[state])).toEqual(states.map(() => 'silent'));
       expect(words!.comes).toEqual(['No amanece hasta que caiga', 4, ENEMIES[kind].name]);
       expect(clockText(night(kind, states[0]), 20)).toBe('Última noche · amanece cuando caiga el jefe');
-      expect(states.map((state) => bossTip(night(kind, state)))).toEqual(states.map(() => null));
+      expect(states.map((state) => bossTip(night(kind, state), USUAL_SEEDS))).toEqual(states.map(() => null));
     }
     expect([slamOf(1), slamOf(100)]).toEqual([slam, slam]);
   });
@@ -88,7 +100,7 @@ describe('la ficha de un jefe', () => {
   it('y desde entonces hace y dice lo suyo', () => {
     BROUGHT.forEach(addCards);
     expect(clockText(night(EnemyKind.NestQueen, 'walk'), 20)).toBe('Última noche · amanece cuando caiga la Reina');
-    expect(bossTip(night(EnemyKind.EmberColossus, 'walk'))).toMatch(/costra/);
+    expect(bossTip(night(EnemyKind.EmberColossus, 'walk'), USUAL_SEEDS)).toMatch(/costra/);
     expect(new Set([slamOf(0), slamOf(1), slamOf(72)]).size).toBe(3);
     for (const kind of BOSSES) {
       const { clips, sounds } = ENEMY_CARDS[kind];

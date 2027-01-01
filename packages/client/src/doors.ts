@@ -1,4 +1,14 @@
-import { BUILDINGS, Building, CROPS, wanted, worksOf, type BuildingId, type CropKind, type Village } from '@ce/shared';
+import {
+  BUILDINGS,
+  Building,
+  CROPS,
+  asked,
+  wanted,
+  worksOf,
+  type BuildingId,
+  type CropKind,
+  type Village,
+} from '@ce/shared';
 import { keyName } from './input.ts';
 
 /** What each one gives in every journey, once it is finished. */
@@ -22,7 +32,7 @@ export function doorText(village: Village, id: BuildingId, crop: CropKind, stock
   const wants = wanted(village, id, crop),
     what = CROPS[crop].name.toLowerCase();
   if (wants === 'relic') return `${keyName('interact')} · Entregar la reliquia`;
-  if (wants === null) return `${name}: ya no le falta ${what}`;
+  if (wants === null) return `${name}: ${asked(village, id, crop).needs > 0 ? 'ya no le falta' : 'no pide'} ${what}`;
   return stock[crop] > 0 ? `${keyName('interact')} · Entregar ${what}` : `No queda ${what}`;
 }
 

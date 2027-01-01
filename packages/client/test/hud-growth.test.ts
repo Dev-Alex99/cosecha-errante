@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { BEAST, Crop, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot, storeOf } from '@ce/shared';
-import { NEST_TIP, offerText } from '../src/alerts.ts';
+import { offerText } from '../src/alerts.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
 import { growAll } from '../src/growth/living.ts';
@@ -333,10 +333,11 @@ it('el consejo del nido espera a que se vaya lo que se dice en letras grandes, y
     hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, hint, false, 10);
     return at('#hint').textContent;
   };
+  const tip = 'Nido: ábrelo con calabaza';
   hud.banner('La bestia sigue en pie', 3, 'Día 3');
-  expect([says(NEST_TIP), says('E · Plantar maíz')]).toEqual(['', 'E · Plantar maíz']);
+  expect([says(tip), says('E · Plantar maíz')]).toEqual(['', 'E · Plantar maíz']);
   vi.advanceTimersByTime(3000);
-  expect(says(NEST_TIP)).toBe(NEST_TIP);
+  expect(says(tip)).toBe(tip);
 });
 
 it('la noche se dice en letras que crecen, y quien escucha la página la oye en el mismo aviso', () => {

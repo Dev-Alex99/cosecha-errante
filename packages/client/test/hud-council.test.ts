@@ -234,7 +234,7 @@ it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más ur
 it('lo que hay que saber de un jefe espera a que acabe el cartel de su llegada, y se dice una vez', () => {
   const { hud, w, see } = table();
   const kind = EnemyKind.EmberColossus,
-    { comes, tips } = ENEMY_CARDS[kind].words!;
+    { comes } = ENEMY_CARDS[kind].words!;
   const says = (): string => {
     see();
     return at('#banner').classes.has('show') ? at('#banner').textContent : '';
@@ -244,8 +244,9 @@ it('lo que hay que saber de un jefe espera a que acabe el cartel de su llegada, 
   w.spawnEnemy(kind, 0, -80)!.state = 'walk';
   expect(says()).toBe(comes[0]);
   hud.unsay(comes[0]);
-  expect(says()).toBe(tips.walk);
-  hud.unsay(tips.walk!);
+  const tip = says();
+  expect(tip).toMatch(/^Las piedras rebotan en su costra/);
+  hud.unsay(tip);
   expect(says()).toBe('');
 });
 

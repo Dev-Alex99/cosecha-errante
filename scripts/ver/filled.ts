@@ -11,6 +11,7 @@ import {
   Boon,
   Leg,
   Phase,
+  USUAL_SEEDS,
   Upgrade,
   World,
   runState,
@@ -33,7 +34,13 @@ export const OF_A_BOSS = {
       ),
     ),
   ),
-  tip: longest(BOSSES.flatMap(({ kind }) => Object.values(ENEMY_CARDS[kind].words!.tips).flatMap((tip) => tip ?? []))),
+  tip: longest(
+    BOSSES.flatMap(({ kind }) =>
+      Object.values(ENEMY_CARDS[kind].words!.tips).map((tip) =>
+        typeof tip === 'function' ? tip(USUAL_SEEDS) : (tip ?? ''),
+      ),
+    ),
+  ),
 };
 
 /** Every card that the game has, as it is written for somebody who has nothing yet. */

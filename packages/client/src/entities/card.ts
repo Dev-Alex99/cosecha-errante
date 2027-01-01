@@ -8,6 +8,7 @@ import {
   type ShellStats,
   type ShotKind,
   type StateOf,
+  type Seeds,
 } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import type { Clip, Overlay } from '../render/clips.ts';
@@ -126,8 +127,8 @@ export interface BossWords<State extends PropertyKey = string> {
    * but not said, and the dawn is written once it has fallen: after these seconds.
    */
   quiet?: number;
-  /** What is good to know the first time that it does each thing. */
-  tips: Readonly<Partial<Record<State, string>>>;
+  /** What is good to know the first time that it does each thing. If it names a crop, it is one that the beast carries. */
+  tips: Readonly<Partial<Record<State, string | ((seeds: Seeds) => string)>>>;
   /** Which of those are of use only while it does that: they do not wait for the usual news to go away. */
   now?: Readonly<Partial<Record<State, true>>>;
 }

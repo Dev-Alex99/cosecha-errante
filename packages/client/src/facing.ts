@@ -1,4 +1,4 @@
-import { Phase, sec, type Snapshot } from '@ce/shared';
+import { Phase, sec, type Seeds, type Snapshot } from '@ce/shared';
 import { bossOf, heapsOf } from './alerts.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import type { Hud } from './hud.ts';
@@ -10,9 +10,10 @@ import { ofBrowser } from './storage.ts';
 const BOSS_TIP = 4.5;
 
 /** What is good to know of what a boss does now. `Hud.tip` says it once, as soon as there is nothing else to read. */
-export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>): string | null {
+export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>, seeds: Seeds): string | null {
   const boss = s.phase === Phase.Playing ? bossOf(s) : null;
-  return (boss && ENEMY_CARDS[boss.kind].words?.tips[boss.state]) ?? null;
+  const tip = boss && ENEMY_CARDS[boss.kind].words?.tips[boss.state];
+  return (typeof tip === 'function' ? tip(seeds) : tip) ?? null;
 }
 
 /** Whether later it is of no use. */
@@ -74,9 +75,9 @@ export class Facing {
   private readonly fewer = new Fewer();
   private knows = ofBrowser.read(KNOWN) !== null;
 
-  explain(hud: Pick<Hud, 'tip' | 'advise'>, s: Snapshot): void {
+  explain(hud: Pick<Hud, 'tip' | 'advise'>, s: Snapshot, seeds: Seeds): void {
     // Asked for as long as it does that: the news of its arrival are longer than what it takes to climb.
-    const tip = bossTip(s),
+    const tip = bossTip(s, seeds),
       fewer = this.fewer.see(s);
     if (tip) hud.tip(tip, BOSS_TIP, isForNow(s));
     if (fewer && hud.advise(fewer, 3)) this.fewer.said();

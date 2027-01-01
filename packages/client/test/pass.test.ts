@@ -5,6 +5,7 @@ import {
   ARENA_RY,
   BEAST,
   ENEMIES,
+  USUAL_SEEDS,
   EnemyKind,
   Ev,
   LAST_REIGN,
@@ -81,11 +82,11 @@ describe('el paso', () => {
       see({ ...at(1, Leg.LastNight), night: true }, (w) => {
         w.spawnEnemy(EnemyKind.NestQueen, 0, 0)!.state = state;
       });
-    expect(bossTip(doing('eat'))).toBe(ENEMY_CARDS[EnemyKind.NestQueen].words!.tips.eat);
-    expect(bossTip(doing('swallow'))).toMatch(/recuperado vida/);
-    expect(bossTip(doing('walk'))).toBeNull();
-    expect(bossTip({ ...doing('eat'), phase: Phase.Lost })).toBeNull();
-    expect(bossTip(see(at(0.5)))).toBeNull();
+    expect(bossTip(doing('eat'), USUAL_SEEDS)).toBe(ENEMY_CARDS[EnemyKind.NestQueen].words!.tips.eat);
+    expect(bossTip(doing('swallow'), USUAL_SEEDS)).toMatch(/recuperado vida/);
+    expect(bossTip(doing('walk'), USUAL_SEEDS)).toBeNull();
+    expect(bossTip({ ...doing('eat'), phase: Phase.Lost }, USUAL_SEEDS)).toBeNull();
+    expect(bossTip(see(at(0.5)), USUAL_SEEDS)).toBeNull();
   });
 
   it('a quien llega de noche le dice que después queda otra', () => {

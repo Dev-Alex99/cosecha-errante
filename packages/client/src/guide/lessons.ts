@@ -1,7 +1,6 @@
 import {
   BEAST,
   CROPS,
-  Crop,
   Deed,
   ENEMIES,
   EnemyKind,
@@ -20,6 +19,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import { ENEMY_CARDS } from '../entities/index.ts';
+import { OPENERS } from '../entities/openers.ts';
 import type { Action } from '../input.ts';
 import type { LessonName } from './names.ts';
 
@@ -129,8 +129,6 @@ const isPest = ({ kind }: EnemyView): boolean => !['nest', 'boss'].includes(ENEM
 const CLOSE = 220;
 export const pests = ({ enemies }: Snapshot): EnemyView[] => [...enemies.values()].filter(isPest);
 
-/** Those that open a nest: see `nest` (content/enemies/). */
-const OPENERS: readonly number[] = [Crop.Chili, Crop.Pumpkin];
 const has = ({ s }: Now, crop: number): boolean => s.stock[crop] > 0;
 const keyOf = ({ seeds }: Now, crop: number): number => seeds.findIndex((one) => one === crop);
 const nameOf = (crop: number): string => CROPS[crop].name.toLowerCase();

@@ -37,6 +37,7 @@ import { Lanterns } from './lanterns.ts';
 import { Descent } from './descent.ts';
 import { follow, gameScale, interfaceScale, lastSeen, MENU_MIDDLE, menuCenter, menuScale } from './framing.ts';
 import type { Look, Rect } from './framing.ts';
+import { Fitting } from './fitting.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -81,13 +82,11 @@ export class View {
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
   /** Moves some pictures down from under the interface, once there is one. */
   below: Hud['below'] | null = null;
-  /** Whether the largest letters are on the screen, or about to be. */
-  isTitled: () => boolean = () => false;
   /** The same, as the part of the world that it is. */
   readonly window: Rect = { left: 0, top: 0, width: 0, height: 0 };
   /** Whoever plays does it with their fingers, on a screen that they hold. */
   byTouch = false;
-  private shown = { width: 0, height: 0, ratio: 0, inMenu: true, byTouch: false };
+  private readonly fitting = new Fitting();
   /** The part of the world on the screen. The same object every time. */
   private readonly frame = { x: -160, y: 0, width: 0, height: 0 };
   private readonly root = new Container();
@@ -283,24 +282,9 @@ export class View {
     Object.assign(beast.village.rest, before?.rest);
   }
 
-  /**
-   * Follows the window, the zoom and the monitor it is on. It looks in every frame because not every browser says when
-   * the last two change.
-   */
-  private fits(inMenu: boolean): boolean {
-    const { shown } = this;
-    return (
-      shown.width === innerWidth &&
-      shown.height === innerHeight &&
-      shown.ratio === devicePixelRatio &&
-      shown.inMenu === inMenu &&
-      shown.byTouch === this.byTouch
-    );
-  }
-
   private fit(inMenu: boolean): void {
-    if (this.fits(inMenu)) return;
-    this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu, byTouch: this.byTouch };
+    if (this.fitting.fits(inMenu, this.byTouch)) return;
+    this.fitting.take(inMenu, this.byTouch);
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
     enlarge(interfaceScale(innerWidth, innerHeight, resolution, this.byTouch));
@@ -347,7 +331,7 @@ export class View {
 
   /** The game is stopped: the last frame stays on the screen, unless a change of the window has taken it away. */
   keep(f: FrameData | null): void {
-    if (!this.fits(this.isFar(f))) this.render(0, f);
+    if (!this.fitting.fits(this.isFar(f), this.byTouch)) this.render(0, f);
   }
 
   /** Dibuja un cuadro. Sin datos (menú) solo camina la bestia. */
@@ -357,7 +341,7 @@ export class View {
     scene.time += dt;
     scene.frame++;
     const isFar = this.isFar(f);
-    if (scene.frame > 1 && isFar !== this.shown.inMenu && !this.look)
+    if (scene.frame > 1 && isFar !== this.fitting.inMenu && !this.look)
       this.descent.begin(this.scale, this.frame, this.waited);
     this.waited = f !== null;
     this.fit(isFar);
@@ -381,7 +365,6 @@ export class View {
     } else lights.begin(dt, this.twilight?.step(dt, f, dark) ?? dark, sky);
     this.frame.width = w;
     this.frame.height = h;
-    if (this.beast.village) this.beast.village.titled = this.isTitled();
     this.beast.draw(this.look?.still ? 0 : dt, f, this.seen);
     surround(f && this.scenery.ambienceAt(f.x));
     this.hide(Math.max(this.scenery.dark, this.descent.dark));
@@ -433,7 +416,7 @@ export class View {
   }
   /** The same, or it has not even set off: what is seen goes some instants after the news. */
   get isAway(): boolean {
-    return this.travels || this.shown.inMenu;
+    return this.travels || this.fitting.inMenu;
   }
 
   /** Nothing is seen yet: the land has not arrived. */

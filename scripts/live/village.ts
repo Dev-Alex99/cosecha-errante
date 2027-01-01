@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../../packages/client/src/game.ts';
+import type { View } from '../../packages/client/src/render/view.ts';
 import { goesAs } from '../../packages/client/src/who-texts.ts';
 import { villagesIn } from '../../packages/server/src/villages.ts';
 import {
@@ -123,8 +124,9 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       const seen = { titles: 0, both: 0, asks: 0 };
       Object.assign(window, { seen });
       const look = (): void => {
-        const { village } = window.__ce!.view.beast;
-        seen.asks = (village?.['houses'] ?? []).flatMap(({ wants }) => wants.sprites).filter((s) => s.visible).length;
+        const { village } = (window.__ce!.view as unknown as View).beast,
+          houses = village ? village['houses'] : [];
+        seen.asks = houses.flatMap(({ wants }) => wants.sprites).filter(({ visible }) => visible).length;
         const isTitled = document.querySelector('#banner.under.show') !== null;
         seen.titles += Number(isTitled);
         seen.both += Number(isTitled && seen.asks > 0);

@@ -176,7 +176,7 @@ export class Stretches {
 /** The life of whoever plays, in leaves: each one that is dry is that much less of it, and the last one withers little by little. */
 const LEAVES = 10;
 /** The stalk, in its picture, and where each leaf goes: up and down in turns. See `.bar.me`, in style.css. */
-const STALK: readonly Point[] = [
+const SPRIG: readonly Point[] = [
   [3, 33],
   [4, 18],
   [12, 11],
@@ -188,7 +188,7 @@ const SIDES = [
   { y: 11, angle: -0.8 },
   { y: 2, angle: 0.7 },
 ] as const;
-const stalk = (): Growth => new Growth(120, 33).root({ line: lineThrough(STALK), wide: [2.6, 1.2], tones: VINE });
+const sprig = (): Growth => new Growth(120, 33).root({ line: lineThrough(SPRIG), wide: [2.6, 1.2], tones: VINE });
 /** Whose it is: a bow of their colour, tied where the stalk bends, and over it their hat with their shape. */
 function tokenOf(player: number): HTMLElement {
   // It starts 2 over the stalk: see `.token`, in style.css.
@@ -223,10 +223,10 @@ export class LeafBar {
       one.append(...[VINE, HURT, DRY].map((tones) => still(inInk(new Growth(13, 13).leaf(2, y, angle, 11, tones), 1))));
       return one;
     });
-    const shade = still(inInk(stalk(), 2));
+    const shade = still(inInk(sprig(), 2));
     shade.classList.add('shade');
     this.token = tokenOf(this.mine);
-    box.append(shade, still(stalk()), ...this.leaves, this.token);
+    box.append(shade, still(sprig()), ...this.leaves, this.token);
   }
   /** It is that of this player. */
   wear(player: number): void {

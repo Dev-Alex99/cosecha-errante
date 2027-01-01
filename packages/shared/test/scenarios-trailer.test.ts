@@ -41,6 +41,7 @@ it('ultimo-momento y demasiado-tarde: es la misma mata, a dos segundos de desper
 
 it('nana: solo hay un bancal plantado, y con la canción ninguna de sus matas despierta', () => {
   const w = buildWorld(SCENARIOS.nana);
+  for (const { stage, t } of w.plots.slice(3)) expect([stage, t]).toEqual([Stage.Empty, 0]);
   for (let i = 0; i < sec(8); i++) w.step();
   expect(w.players.get(0)!.deed).toBe(Deed.Sing);
   expect(w.plots.map(({ stage }) => stage)).toEqual(w.plots.map((_, i) => (i < 3 ? Stage.Restless : Stage.Empty)));

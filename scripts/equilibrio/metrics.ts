@@ -1,4 +1,4 @@
-import { Crop, Upgrade } from '../../packages/shared/src/index.ts';
+import { Crop, UPGRADES, Upgrade, type UpgradeId } from '../../packages/shared/src/index.ts';
 import type { RunResult } from '../../packages/shared/test/run.ts';
 
 export interface MetricDef {
@@ -173,6 +173,20 @@ export const METRICS = {
   buenaMano: { read: (r) => 100 * (r.took[Upgrade.GoodHand] ?? 0), unit: '% de los jugadores que la eligen' },
   paciencia: { read: (r) => 100 * (r.took[Upgrade.Patience] ?? 0), unit: '% de los jugadores que la eligen' },
   racionGenerosa: { read: (r) => 100 * (r.took[Upgrade.BigRation] ?? 0), unit: '% de los jugadores que la eligen' },
+  armas: {
+    read: (r) => {
+      const all = Object.entries(r.took).map(([id, part]) => ({ part, ...UPGRADES[Number(id) as UpgradeId] }));
+      const taken = (some: typeof all): number => some.reduce((sum, { part }) => sum + part, 0);
+      return r.upgrades > 0 ? (100 * taken(all.filter(({ family }) => family === 'weapon'))) / taken(all) : null;
+    },
+    unit: '% de las mejoras elegidas que son de arma',
+  },
+  fuegoLento: { read: (r) => 100 * (r.took[Upgrade.SlowFire] ?? 0), unit: '% de los jugadores que la eligen' },
+  hondaDeRoble: { read: (r) => 100 * (r.took[Upgrade.OakSling] ?? 0), unit: '% de los jugadores que la eligen' },
+  mazorcaPrieta: { read: (r) => 100 * (r.took[Upgrade.TightCob] ?? 0), unit: '% de los jugadores que la eligen' },
+  calabazaDeMecha: { read: (r) => 100 * (r.took[Upgrade.WickPumpkin] ?? 0), unit: '% de los jugadores que la eligen' },
+  semillaBrava: { read: (r) => 100 * (r.took[Upgrade.WildSeed] ?? 0), unit: '% de los jugadores que la eligen' },
+  sazon: { read: (r) => 100 * (r.took[Upgrade.Seasoning] ?? 0), unit: '% de los jugadores que la eligen' },
   despertadas: { read: (r) => r.awakened, unit: 'plantas' },
   porHonda: { read: (r) => r.damage.sling, unit: 'vida quitada a enemigos' },
   porMaiz: { read: (r) => r.damage.crops[Crop.Corn], unit: 'vida quitada a enemigos' },

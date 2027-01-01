@@ -140,7 +140,7 @@ const FARM_FIRST = 2;
 /** Of those on offer, one for the farm, and a weapon if it already has some of those and the beast is bitten. Null, none. */
 export function choose(
   w: World,
-  { upgrades, crafts }: Policy,
+  { upgrades, crafts, farmFirst }: Policy,
   { offer: all, upgrades: has }: Player,
 ): UpgradeId | null {
   if (upgrades === 'never') return null;
@@ -148,7 +148,8 @@ export function choose(
   if (crafts === 'always' && crafted !== undefined) return crafted;
   const offer = crafts === 'never' ? all.filter((id) => id !== crafted) : all;
   const hungry = 1 - Math.min(1, secondsOfFood(w) / FORESEEN);
-  const family = upgrades !== 'adapt' ? upgrades : has.length >= FARM_FIRST && isBitten(w) ? 'weapon' : 'farm';
+  const armed = farmFirst === null ? has.length >= FARM_FIRST && isBitten(w) : has.length >= farmFirst;
+  const family = upgrades !== 'adapt' ? upgrades : armed ? 'weapon' : 'farm';
   const units = unitsAhead(w);
   /** That of the crop the team has most to shoot. On the farm: more food out of each unit, more units or more time. */
   const worth = (id: UpgradeId): number => {

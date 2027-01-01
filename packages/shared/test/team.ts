@@ -23,7 +23,10 @@ export class Team {
   private noticed: Enemy[] = [];
   private tick = -1;
 
-  constructor(policy: Policy, seed: number) {
+  private readonly gunners: number | null;
+
+  constructor(policy: Policy, seed: number, gunners: number | null = null) {
+    this.gunners = gunners;
     this.policy = policy;
     this.seed = seed;
   }
@@ -36,7 +39,8 @@ export class Team {
   }
 
   upgrade(w: World, p: Player): UpgradeId | null {
-    return choose(w, this.policy, p);
+    const { policy, gunners } = this;
+    return choose(w, gunners === null ? policy : { ...policy, upgrades: p.id < gunners ? 'weapon' : 'farm' }, p);
   }
 
   /** They talk: all of them say the same one. */

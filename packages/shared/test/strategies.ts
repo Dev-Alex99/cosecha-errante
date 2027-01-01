@@ -76,6 +76,8 @@ export interface Policy {
   nests: 'spare' | 'always' | 'never';
   /** Which upgrade each one takes: the one that the moment asks for, always of the same family, or none at all. */
   upgrades: 'adapt' | UpgradeDef['family'] | 'never';
+  /** Takes so many of the farm and then only weapons. Null: what `upgrades` says. */
+  farmFirst: number | null;
   /** What the workshop makes: as any other, whenever it is on offer, or never. */
   crafts: 'adapt' | 'always' | 'never';
   /** What each one takes first, even if it was not on offer: to compare them. `Trial` gives them nothing, and takes its place. */
@@ -108,6 +110,8 @@ export interface Strategy extends Partial<Policy> {
   seeds?: Seeds;
   /** Who each of them goes as, by their seat and in turns. Without it, as always. */
   guests?: readonly GuestId[];
+  /** So many of them, by their seat, only take weapons, and the rest only what is for the farm. */
+  gunners?: number;
   /**
    * Played by `botInput`, the bot that does not coordinate, instead of by a policy. They share the work without talking, or
    * all of them do the `same`.
@@ -149,6 +153,7 @@ export const ADAPTIVE: Policy = {
   careful: true,
   nests: 'spare',
   upgrades: 'adapt',
+  farmFirst: null,
   crafts: 'adapt',
   first: null,
   boon: 'adapt',
@@ -192,6 +197,10 @@ export const STRATEGIES = {
   sinMejoras: { upgrades: 'never' },
   soloArmas: { upgrades: 'weapon' },
   soloGranja: { upgrades: 'farm' },
+  unaDeArmas: { gunners: 1 },
+  dosDeArmas: { gunners: 2 },
+  trasUna: { farmFirst: 1 },
+  trasDos: { farmFirst: 2 },
   soloTaller: { crafts: 'always', keepsFlames: true, saves: true },
   sinTaller: { crafts: 'never', keepsFlames: true, saves: true },
   primeroFuego: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.SlowFire },
@@ -200,6 +209,12 @@ export const STRATEGIES = {
   primeroSemilla: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.WildSeed },
   primeroMazorca: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.TightCob },
   primeroSazon: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.Seasoning },
+  primeroGrano: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.HardGrain },
+  primeroBrasa: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.LongEmber },
+  primeroPulpa: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.HeavyPulp },
+  primeroMano: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.GoodHand },
+  primeroPaciencia: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.Patience },
+  primeroRacion: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.BigRation },
   primeroNada: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.Trial },
   cantoraNada: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.Trial, guests: [Guest.Singer] },
   cantoraFuego: { crafts: 'never', keepsFlames: true, saves: true, first: Upgrade.SlowFire, guests: [Guest.Singer] },
@@ -330,6 +345,6 @@ export const ASKED: readonly string[] = Object.entries<Strategy>(STRATEGIES).fla
   first == null ? [] : [name],
 );
 
-/** Whether a team of that size can play it: alone, whoever leaves stops the game. */
+/** Whether a team of that size can play it: alone, whoever leaves stops the game, and a mixed team needs somebody of each. */
 export const suits = (strategy: Strategy, players: number): boolean =>
-  players > 1 || strategy.away === undefined || strategy.away === 'all';
+  (players > 1 || strategy.away === undefined || strategy.away === 'all') && players > (strategy.gunners ?? 0);

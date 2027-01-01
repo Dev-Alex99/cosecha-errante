@@ -91,6 +91,60 @@
 #lobby.grown #seeds:not(:disabled) label:hover b {
   color: var(--ripe);
 }
+/* When not all of it fits, as in a low window or with an inn, one line for each choice: what the chosen ones do is read
+   under them. */
+#lobby.tight #seeds {
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  align-items: center;
+  width: auto;
+}
+#lobby.tight :is(#seeds, #guests) {
+  gap: 0 max(1rem, 20 * var(--u));
+  margin-top: calc(8 * var(--u));
+}
+#lobby.tight #seeds label {
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.3rem;
+}
+#lobby.tight :is(#seeds, #guests) small {
+  display: none;
+}
+#lobby.tight #guests p {
+  display: block;
+}
+#lobby.grown.tight :is(#seeds, #guests) canvas {
+  width: max(26px, 42 * var(--u));
+  height: max(26px, 42 * var(--u));
+  margin: 0;
+  padding: max(2px, 4 * var(--u));
+}
+#lobby.grown.tight #guests canvas {
+  width: max(32px, 56 * var(--u));
+  height: max(32px, 56 * var(--u));
+  padding: 0;
+}
+/* Who else goes as each one, without making its line taller. */
+#lobby.tight #guests i {
+  overflow: hidden;
+  max-width: 10rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* In a lower one they already are in a line. Here, what is under the picture stays there, or it gets to the root. */
+@media (min-height: 601px) {
+  #lobby.grown.tight #guests {
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+    align-items: center;
+    width: auto;
+  }
+  #lobby.grown.tight #guests legend {
+    float: left;
+    margin: 0;
+  }
+}
 /* With so much to choose the window may be longer than the screen: what sets off is always in sight. */
 #lobby:not(.grown, .told) .row {
   --edge: 1.6rem;
@@ -100,35 +154,58 @@
   padding: 0.3rem 0 var(--edge);
   background: var(--panel);
 }
-/* In a low window, one line: what each one does is said by the line below. `:is` only weighs as much as what it undoes. */
 @media (max-height: 480px) {
-  #lobby:not(.grown) #seeds {
-    margin-bottom: 0.7rem;
-  }
   #lobby:not(.grown, .told) .row {
     --edge: 0.8rem;
   }
-  #lobby.grown #seeds {
-    width: auto;
-    gap: 0.1rem 0.9rem;
-    margin-top: 0.4rem;
+  #lobby.tight #seeds {
+    grid-template-columns: 8.4rem repeat(4, auto);
   }
-  :is(#lobby, #lobby.grown) #seeds legend {
-    margin-bottom: 0.1rem;
-  }
-  :is(#lobby, #lobby.grown) #seeds label {
-    grid-template-columns: auto auto;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3rem;
-  }
-  :is(#lobby, #lobby.grown) #seeds canvas {
-    width: 26px;
-    height: 26px;
+  #lobby.tight #seeds legend {
+    float: left;
     margin: 0;
-    padding: 2px;
+    line-height: 1.1;
   }
-  :is(#lobby, #lobby.grown) #seeds small {
+  /* The buttons under it say the same, and the seeds, who chooses. */
+  #lobby.tight.shared:has(#seeds:not([hidden])) :is(#lobbyText, #difficulty legend) {
     display: none;
   }
+}
+/* For the next one, as the difficulty: only words, in the corner that is left. */
+#lobby.told > #seeds {
+  position: absolute;
+  top: calc(50% - 173 * var(--px) + 1.6em);
+  left: calc(50% - 312 * var(--px));
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 0 1em;
+  width: 11em;
+  margin: 0;
+  text-align: left;
+}
+#lobby.told > #seeds[hidden] {
+  display: none;
+}
+#lobby.told > #seeds legend {
+  float: left;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: inherit;
+}
+#lobby.told > #seeds label {
+  display: block;
+  color: inherit;
+}
+#lobby.told > #seeds :is(canvas, small, p) {
+  display: none;
+}
+#lobby.told > #seeds label:has(:checked) b {
+  text-decoration: line-through;
+}
+#lobby.told > #seeds label:has(:focus-visible) b {
+  outline: 2px solid var(--cyan);
+}
+#lobby.told:not(.ready) > #seeds {
+  opacity: 0.4;
 }

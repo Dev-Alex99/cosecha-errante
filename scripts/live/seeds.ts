@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { Building, Crop, RUINS, type World } from '../../packages/shared/src/index.ts';
+import { Building, Crop, EnemyKind, RUINS, type BuildingId, type World } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live } from '../ver/live.ts';
+import { overText, settled } from '../ver/over.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // Which three crops the beast carries, chosen in the room.
@@ -21,12 +22,34 @@ const it = test.extend<{ live: Live }>({
     await use(live);
   },
 });
-/** The only room that there is gets one in its village. */
-function withSeedhouse({ manager }: Live): World {
-  const [{ host }] = manager.rooms.values();
-  host.world.setVillage({ ...RUINS, works: { [Building.Seedhouse]: { level: 1, given: [], relic: false } } });
+/** The only room that there is gets one in its village, and those others. */
+function withSeedhouse({ manager }: Live, ...others: BuildingId[]): World {
+  const [{ host }] = manager.rooms.values(),
+    up = { level: 1, given: [], relic: false };
+  host.world.setVillage({
+    ...RUINS,
+    works: Object.fromEntries([Building.Seedhouse, ...others].map((id) => [id, up])),
+  });
   return host.world;
 }
+/** What is written in the same place as the seeds. */
+const overSeeds = (): string[] => {
+  const boxes = (sel: string) =>
+    [...document.querySelectorAll(sel)].flatMap((el) => {
+      const inside = document.createRange();
+      inside.selectNodeContents(el);
+      return [...inside.getClientRects()].map((box) => ({ says: el.textContent, box }));
+    });
+  const seeds = boxes('#seeds :is(legend, b)').filter(({ box }) => box.width > 0);
+  return boxes('#tale .said, #difficulty, #guests').flatMap(({ says, box }) =>
+    seeds.some(
+      ({ box: { left, right, top, bottom } }) =>
+        left < box.right && right > box.left && top < box.bottom && bottom > box.top,
+    )
+      ? says
+      : [],
+  );
+};
 const readSeeds = () => {
   const box = document.querySelector('#seeds');
   if (!box) return null;
@@ -91,5 +114,37 @@ describe.concurrent('the seeds', { timeout: 60_000 }, () => {
     expect(await page.$eval('#lobby', (el) => el.classList.contains('grown'))).toBe(false);
     await page.click('#seeds label:nth-of-type(3)');
     await expect.poll(() => world.seeds).toEqual([Crop.Corn, Crop.Chili, Crop.Onion]);
+  });
+  it('fit in the room with those who stay at the inn, and have a corner of their own when the journey is over', async ({
+    expect,
+    live,
+  }) => {
+    await live.open();
+    const { page } = live;
+    await page.click('#create');
+    await page.waitForSelector('#lobby.shared');
+    for (const name of ['Maximiliana Wu', 'Maximiliano Wu', 'Maximilianus'])
+      await live.joinRoom(new URL(page.url()).searchParams.get('sala')!, name);
+    const world = withSeedhouse(live, Building.Inn);
+    await page.waitForSelector('#guests:not([hidden])');
+    for (const [width, height] of [
+      [1280, 720],
+      [960, 540],
+      [640, 360],
+    ]) {
+      await page.setViewport({ width, height });
+      await expect
+        .poll(() => page.evaluate(readSeeds), { message: `${width}x${height}` })
+        .toMatchObject({ seen: true, fits: true });
+      await settled(page, expect);
+      expect((await page.evaluate(overText)).covered, `${width}x${height}`).toEqual([]);
+    }
+    await page.click('#go');
+    await page.waitForSelector('#lobby:not([open])');
+    world.hurtBeast(9999, EnemyKind.Tick);
+    await page.waitForSelector('#lobby.told.ready', { timeout: 20_000 });
+    expect(await page.evaluate(overSeeds)).toEqual([]);
+    await page.click('#seeds label:nth-of-type(1)');
+    await expect.poll(() => world.seeds).toEqual([Crop.Onion, Crop.Chili, Crop.Pumpkin]);
   });
 });

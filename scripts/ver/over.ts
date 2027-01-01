@@ -8,7 +8,7 @@ export const overText = (): { drawn: number; covered: string[] } => {
   const pen = document.createElement('canvas').getContext('2d')!,
     written: { says: string; left: number; right: number; top: number; bottom: number }[] = [];
   for (const el of document.querySelectorAll(
-    '#lobbyText, #difficulty :is(legend, b, small), #guests *, #tale .said :is(b, p, span, small)',
+    '#lobbyText, #difficulty :is(legend, b, small), #guests *, #seeds *, #tale .said :is(b, p, span, small)',
   )) {
     if (!el.checkVisibility()) continue;
     // Over its letters the font leaves some room, where there is nothing to read.

@@ -119,11 +119,13 @@ export class Enemies {
     if (e.hurt) s.figure.tint(card.hurt.tint);
     showHurt(this.scene, s, card.hurt.clip, stance);
     if (def.family === 'boss' && this.bosses) this.bosses.draw(f, s, e, state, x, y, stance);
-    else showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, e.hp < 1);
+    else if (e.hp < 1) showBar(s, x, y - s.figure.height - s.lift + 1, e.hp, 0xe5483f, true);
+    else s.bar.visible = false;
 
+    // Almost nobody is about to hit, and to be told where they are leaves garbage for each one.
     const ring = card.rings?.[state];
-    showWarning(s, x, y, typeof ring === 'object' ? ring[1] : ring);
-    showHole(this.scene, s, x, y, typeof ring === 'object' ? ring[0] : undefined);
+    if (ring !== undefined || s.ring.visible) showWarning(s, x, y, typeof ring === 'object' ? ring[1] : ring);
+    if (ring !== undefined || s.hole) showHole(this.scene, s, x, y, typeof ring === 'object' ? ring[0] : undefined);
     if (card.alarms?.[state]) showAlarm(s, x, y, def.radius, time);
     // Asked before the dice: the rest of the particles do not change because of it.
     const goesOn = card.goesOn?.[state];

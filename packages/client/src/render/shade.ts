@@ -1,4 +1,5 @@
 import type { Sky } from '../entities/sky.ts';
+import type { Standing } from './crowd.ts';
 import { lerp } from './moment.ts';
 
 /** A light that is on, as it is drawn in this frame. */
@@ -30,6 +31,8 @@ export const blend = (a: number, b: number, k: number): number =>
   (Math.round(lerp(red(a), red(b), k)) << 16) |
   (Math.round(lerp(green(a), green(b), k)) << 8) |
   Math.round(lerp(blue(a), blue(b), k));
+
+type Body = Pick<Standing, 'depth'> & { readonly sprite: { readonly x: number; readonly tint: number } };
 
 /** How dark it is and what lights it up, without drawing it. It creates nothing once it has seen the most lights. */
 export class Shade {
@@ -75,8 +78,12 @@ export class Shade {
       : blend(sky.dusk, sky.night, smooth((dark - DUSK_AT) / (1 - DUSK_AT)));
   }
 
-  /** The colour of a body with its feet there. Of all the lights that reach it, the strongest one counts, as on the floor. */
-  tint(x: number, y: number, own: number): number {
+  /**
+   * The colour of a body where it stands. Of all the lights that reach it, the strongest one counts, as on the floor. It is
+   * given whole: in each frame, two numbers with decimals for each body were the most garbage of all the lights.
+   */
+  tint({ sprite, depth: y }: Body): number {
+    const { x, tint: own } = sprite;
     if (this.dark === 0) return own;
     let r = 0,
       g = 0,

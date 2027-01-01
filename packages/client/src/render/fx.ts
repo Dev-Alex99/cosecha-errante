@@ -75,21 +75,10 @@ export class Fx {
     s.position.set(x, y);
     s.tint = o.tint ?? 0xffffff;
     s.rotation = 0;
-    const { guess } = this;
-    const p: Particle = {
-      s,
-      vx: 0,
-      vy: 0,
-      g: 0,
-      max: o.life ?? 0.4,
-      from: 1,
-      to: 1,
-      alpha: 1,
-      whole: false,
-      life: 0.4,
-      guess,
-      ...o,
-    };
+    const { guess } = this,
+      { vx = 0, vy = 0, g = 0, life = 0.4, max = life, from = 1, to = 1, alpha = 1, whole = false } = o;
+    // All of them with the same shape: with one for each way of asking, every number that changes leaves garbage.
+    const p: Particle = { s, vx, vy, g, life, max, from, to, alpha, whole, guess };
     s.scale.set(p.from);
     s.alpha = p.alpha;
     this.particles.push(p);

@@ -57,35 +57,49 @@ function limiter(ctx: BaseAudioContext): { input: AudioNode; output: AudioNode }
 }
 
 /** Turns a group down while any of what asked for it is heard: as much as the one that asked for most. */
-class Duck {
+export class Duck {
   readonly node: GainNode;
-  private holds: { id: number; db: number; until: number }[] = [];
+  /** The one that ends first, first. */
+  private readonly holds: { id: number; db: number; until: number }[] = [];
 
   constructor(ctx: BaseAudioContext) {
     this.node = ctx.createGain();
   }
 
   private depth(at: number): number {
-    return this.holds.reduce((deepest, { db, until }) => (until > at ? Math.max(deepest, db) : deepest), 0);
+    let deepest = 0;
+    for (let i = 0; i < this.holds.length; i++)
+      if (this.holds[i].until > at) deepest = Math.max(deepest, this.holds[i].db);
+    return deepest;
   }
 
   hold(id: number, db: number, at: number, seconds: number): void {
-    this.change(at, () => this.holds.push({ id, db, until: at + seconds }));
+    const before = this.depth(at),
+      until = at + seconds;
+    let place = this.holds.length;
+    while (place > 0 && this.holds[place - 1].until > until) place--;
+    this.holds.splice(place, 0, { id, db, until });
+    this.write(at, before);
   }
   release(id: number, at: number): void {
-    if (this.holds.some((h) => h.id === id && h.until > at))
-      this.change(at, () => (this.holds = this.holds.filter((h) => h.id !== id)));
+    if (!this.holds.some((h) => h.id === id && h.until > at)) return;
+    const before = this.depth(at);
+    for (let i = this.holds.length - 1; i >= 0; i--) if (this.holds[i].id === id) this.holds.splice(i, 1);
+    this.write(at, before);
   }
 
-  /** Writes down again everything from `at` on. An exponential change starts from wherever the gain is by then. */
-  private change(at: number, apply: () => void): void {
-    const { gain } = this.node;
-    let before = this.depth(at);
-    apply();
-    this.holds = this.holds.filter(({ until }) => until > at);
+  /**
+   * Writes down again everything from `at` on. An exponential change starts from wherever the gain is by then. `before`:
+   * how deep it was there.
+   */
+  private write(at: number, before: number): void {
+    const { gain } = this.node,
+      { holds } = this;
+    while (holds.length > 0 && holds[0].until <= at) holds.shift();
     gain.cancelScheduledValues(at);
-    for (const when of [at, ...this.holds.map(({ until }) => until).toSorted((a, b) => a - b)]) {
-      const depth = this.depth(when);
+    for (let i = -1; i < holds.length; i++) {
+      const when = i < 0 ? at : holds[i].until,
+        depth = this.depth(when);
       // The first one always: what was there from before has just been cancelled.
       if (when === at || depth !== before) gain.setTargetAtTime(fromDb(-depth), when, depth > before ? DOWN : UP);
       before = depth;

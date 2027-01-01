@@ -107,6 +107,14 @@ it('junto a una parcela dice qué hará la tecla allí', () => {
     'E · ¡Arrancar maíz ya! (doble y 2 más) · caben 7 de 8',
   );
   expect(says(Stage.Dry, [0, 0, 0], [Upgrade.Patience])).toBe('E · Regar maíz: inquieta 9 s');
+  // Between two thumbs there is room for one line.
+  const thumbs = () => null;
+  nameWith(thumbs, true);
+  expect(plotText(wild, [BARN - 7, 0, 0], 'chile', computeStats([]), BARN)).toBe(
+    '¡Arrancar ya! (doble y 2 más) · caben 7',
+  );
+  expect(says(Stage.Ripe, [BARN, 0, 0])).toBe('Cosechar maíz · no cabe');
+  unname(thumbs);
 });
 
 it('junto a un nido cerrado dice qué lo abre, solo de día', () => {

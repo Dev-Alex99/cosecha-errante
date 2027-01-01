@@ -143,6 +143,10 @@
 .touch .bar.food span {
   display: none;
 }
+/* What does not fit in a line goes in two, and not out of the screen. */
+.touch #trip {
+  grid-template-columns: minmax(0, 1fr);
+}
 .touch #alarm {
   padding-inline: 1.2rem;
   font-size: 0.95rem;
@@ -294,6 +298,10 @@
 }
 .touch #hud #cards.veiled button::before {
   opacity: 1;
+}
+.touch #hud #cards.veiled .takes {
+  background: none;
+  box-shadow: none;
 }
 .touch #cards kbd {
   display: none;

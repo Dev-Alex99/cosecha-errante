@@ -218,7 +218,7 @@ export class Strategist {
     // Over the embers that somebody already has, a flame only starts again.
     const fire = (e: Enemy): number => (CHILI_CONE.burnPerSec * (burnTicks - (e.embers ? e.burn : 0))) / sec(1);
     const options = [
-      ...throws(w, me, foes, stats).map(({ at, hit, sure, chipped }) => ({
+      ...throws(w, me, foes, stats, this.policy.saves).map(({ at, hit, sure, chipped }) => ({
         crop: Crop.Pumpkin,
         at,
         damage:

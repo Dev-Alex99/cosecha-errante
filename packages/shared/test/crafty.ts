@@ -6,6 +6,7 @@ import {
   PEBBLE,
   PLAYER,
   Shot,
+  Upgrade,
   computeStats,
   sec,
   type Enemy,
@@ -42,16 +43,23 @@ function later(e: Enemy, ticks: number): { at: Point; sure: number } {
   return { at: { x: e.x * left, y: e.y * left }, sure: GUESSED };
 }
 
-/** Where to throw a pumpkin, whom it will reach there and how sure that is. */
-export function throws(w: World, me: Point, foes: readonly Foe[], { wick, bombRadius }: PlayerStats) {
-  const waits = wick > 1 ? BOMB.flight + wick : 0;
+/** The wick of the workshop, for whoever throws as carefully without it. */
+const LONG_WICK = computeStats([Upgrade.WickPumpkin]).wick;
+
+/**
+ * Where to throw a pumpkin, whom it will reach there and how sure that is. `saves`: with no wick, it is as hard to
+ * convince as with one. Whoever throws fewer gives more to the beast, and alone that wins games whatever the card does.
+ */
+export function throws(w: World, me: Point, foes: readonly Foe[], { wick, bombRadius }: PlayerStats, saves: boolean) {
+  const waits = wick > 1 ? BOMB.flight + wick : 0,
+    doubts = waits > 0 || !saves ? waits : BOMB.flight + LONG_WICK;
   /** Where those that burn already are, or will be once they land. */
   const lying = (waits > 0 ? w.projectiles : [])
     .filter(({ kind }) => kind === Shot.Wick || kind === Shot.WickBomb)
     .map(({ x, y, vx, vy, life }) => ({ x: x + vx * life * DT, y: y + vy * life * DT }));
   // The others do not wait for it: meanwhile their stones share out what they do among all there are.
-  const chipped = (STONES * w.activePlayers() * waits * DT) / Math.max(1, foes.length);
-  const all = foes.map((foe) => ({ foe, ...later(foe.e, waits) }));
+  const chipped = (STONES * w.activePlayers() * doubts * DT) / Math.max(1, foes.length);
+  const all = foes.map((foe) => ({ foe, at: later(foe.e, waits).at, sure: later(foe.e, doubts).sure }));
   // Whoever walks into one that already burns does not need another.
   const free = all.filter(({ at }) => !lying.some((s) => distance(s, at) < bombRadius));
   return all

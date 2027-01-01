@@ -1,6 +1,7 @@
 import { TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
+  BEAST,
   Btn,
   Building,
   Crop,
@@ -129,6 +130,13 @@ describe('dar de comer desde lejos', () => {
     // Far from it, having nothing to give is not worth a word.
     w.stock.fill(0);
     expect(mouthAt(w, AFAR.x, AFAR.y, -1, Crop.Corn, stats)).toBeNull();
+  });
+
+  it('con la bestia llena, la pista dice que no quiere más', () => {
+    const { w, hints, deliver } = sit(Guest.Muleteer, MOUTH);
+    w.food = BEAST.foodMax;
+    deliver(6);
+    expect(hints.at(-1)).toBe('La bestia está llena');
   });
 });
 

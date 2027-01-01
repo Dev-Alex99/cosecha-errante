@@ -142,7 +142,7 @@ function roots(tree: Growth): void {
         span: during(0, 0.16),
       });
   const up = lineThrough([
-    [VILLAGE.x + 14, TREE.foot + 9],
+    [VILLAGE.x + 14, TREE.foot + 15],
     [VILLAGE.x + 5, TREE.foot - 4],
     [VILLAGE.x, VILLAGE.y + 8],
   ]);

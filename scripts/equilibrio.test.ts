@@ -180,6 +180,13 @@ describe('the strategies against the one that adapts', () => {
     );
     expect(line.split(/\s+/)).toEqual(['50', '20*', '90▲', '95▲', '-', '-', 'BARN=8']);
   });
+
+  it('and nothing is proved of those that have been copied', () => {
+    const played = teamsWinning({ adaptativa: [50, 20], madura: [90, 95] }),
+      copied = played.map((team) => (team.players === 1 ? team : { ...team, copied: true as const }));
+    const line = new VariantsTable(teams, ['victorias']).row('BARN=8', copied);
+    expect(line.split(/\s+/)).toEqual(['50', '20=', '90▲', '95=', '-', '-', 'BARN=8']);
+  });
 });
 
 /** A hundred games that go over the forest, and those that say so, over the volcano too. */
@@ -410,6 +417,7 @@ describe.concurrent('the command', SLOW, () => {
   it.each([
     [['--cifras', 'otra'], '"otra" no existe; hay victorias'],
     [['--variante', 'BARN=1', '--contra', 'HEAD'], 'no valen con --contra'],
+    [['--exacto'], '--exacto solo vale con --variante'],
     [['--partidas', '2'], 'usa un entero de 5 a 2000'],
     [['--procesos', '14'], 'usa un entero de 1 a 3'],
     [['--jugadores', '5'], 'usa un entero de 1 a 4'],

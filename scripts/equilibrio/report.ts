@@ -235,15 +235,18 @@ export class VariantsTable {
   row(name: string, teams: readonly Team[]): string {
     const verdicts = contest(teams);
     const moves = teams === this.base ? [] : compareVersions(this.base, teams);
+    const shown = (mean: number): number => Number(mean.toPrecision(mean >= 100 ? 3 : 2));
     const cell = (metric: Metric, strategy: StrategyName, players: number): string => {
       const mine = <T extends { strategy: StrategyName; players: number }>(t: T): boolean =>
         t.strategy === strategy && t.players === players;
       const team = teams.find(mine);
       if (!team || !has(team, metric)) return '-';
       const { mean } = measureTeam(team, metric);
+      // What has not been played proves nothing.
+      if (team.copied) return `${shown(mean)}=`;
       const wins = metric === 'victorias' && verdicts.find(mine)?.verdict === 'more';
       const moved = moves.some((m) => mine(m) && m.metric === metric && m.real);
-      return `${Number(mean.toPrecision(mean >= 100 ? 3 : 2))}${wins ? '▲' : ''}${moved ? '*' : ''}`;
+      return `${shown(mean)}${wins ? '▲' : ''}${moved ? '*' : ''}`;
     };
     return this.line((metric, strategy) => this.players.map((n) => cell(metric, strategy, n).padEnd(5)).join(''), name);
   }

@@ -33,7 +33,7 @@ import {
   usageTable,
   winsTable,
 } from './equilibrio/report.ts';
-import { hashAll, hashGames, playAll, loadStrategies, type Settings, type Team } from './equilibrio/run.ts';
+import { SAMPLE, hashAll, hashGames, playAll, loadStrategies, type Settings, type Team } from './equilibrio/run.ts';
 import type { Variant } from './equilibrio/variants.ts';
 import { extractBots, warnings } from './equilibrio/versions.ts';
 
@@ -42,13 +42,15 @@ const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estra
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
                      [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--mirador 0|1] [--taller 0|1]
                      [--etapas 1|2|3] [--parte 1/8 | --juntar carpeta | --repartir 1]
-     pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
+     pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [--exacto] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
 --contra juega también con las reglas y los bots de ese commit, y dice qué cifras cambian más de lo que explica el azar.
 --variante prueba otros números sin tocar tus archivos, y --variantes, un conjunto por línea. Con 5|6 se prueban los dos
 valores, combinados con los demás. Se escribe el nombre de la constante en config.ts o content/: NIGHT.byTeam[1][2]=5.
 Sale una línea por conjunto en cuanto está; --cifras elige qué enseña, y todas quedan en .verify/variantes.tsv.
+Si a una estrategia esos números no le cambian nada en ${SAMPLE} partidas con cada número de jugadores, las demás se copian y
+su casilla lleva =, sin ▲ ni *: aún podría cambiar hasta un 7% de ellas. --exacto las juega todas.
 --semilla juega otras partidas: confirma con otra el conjunto que elijas, porque el mejor de muchos también tuvo suerte.
 --bioma juega el viaje entero en uno, y no mira las bandas, que son del viaje de siempre: el bosque y luego los otros, en
 el orden que da la semilla (sorteo).
@@ -111,6 +113,7 @@ async function read(): Promise<Options> {
       variante: { type: 'string', multiple: true, default: [] },
       variantes: { type: 'string' },
       cifras: { type: 'string', default: 'victorias' },
+      exacto: { type: 'boolean', default: false },
       parte: { type: 'string' },
       juntar: { type: 'string' },
       repartir: { type: 'string' },
@@ -141,6 +144,7 @@ async function read(): Promise<Options> {
     throw new Error('las variantes se comparan con tus archivos de ahora: no valen con --contra ni con --hash');
   if (values.contra !== undefined && values.etapas !== String(STRETCHES))
     throw new Error('--etapas no vale con --contra: los bots de otro commit pueden no saber parar');
+  if (values.exacto && written.length === 0) throw new Error('--exacto solo vale con --variante o --variantes');
   const variants = written.length > 0 ? (await variantTools()).readVariants(written.join('\n')) : [];
   if (written.length > 0 && variants.length === 0) throw new Error(`${values.variantes}: no hay ninguna variante`);
   return {
@@ -161,6 +165,7 @@ async function read(): Promise<Options> {
     against: values.contra,
     seed: whole(values.semilla, 0, 1000, '--semilla'),
     player: choosePlayer(values, playAll),
+    exact: values.exacto,
     variants,
     metrics: METRIC_NAMES.filter((name) => (metrics as string[]).includes(name)),
   };
@@ -191,22 +196,33 @@ async function tryVariants({ variants, metrics, player, ...options }: Options): 
   const copies = variants.map((variant) => ({ ...variant, shared: maker.make(variant) }));
   if (player.end) {
     await player.play(options);
-    for (const { shared } of copies) await player.play({ ...options, shared });
+    for (const { shared } of copies) await player.again({ ...options, shared });
     return;
   }
-  const figures = [['números', 'estrategia', 'jugadores', 'cifra', 'media', 'desde', 'hasta'].join('\t')];
+  const figures = [['números', 'estrategia', 'jugadores', 'cifra', 'media', 'desde', 'hasta', 'copiada'].join('\t')];
   const base = await player.play(options);
   const table = new VariantsTable(base, metrics);
   const hash = hashGames(base);
+  let copied = false;
   const say = (name: string, teams: Team[]): void => {
     const useless = teams !== base && hashGames(teams) === hash;
-    console.log(table.row(useless ? `${name} (ninguna partida cambia)` : name, teams));
-    if (!useless) for (const note of twinNotes(teams)) console.log(`  AVISO: ${note}`);
+    const some = teams.some((team) => team.copied);
+    const note = some ? 'no cambia ninguna de las partidas que se juegan' : 'ninguna partida cambia';
+    console.log(table.row(useless ? `${name} (${note})` : name, teams));
+    if (!useless) for (const twin of twinNotes(teams)) console.log(`  AVISO: ${twin}`);
+    copied ||= some;
     for (const team of teams)
       for (const metric of METRIC_NAMES) {
         const { mean, low, high } = measureTeam(team, metric);
         figures.push(
-          [name, team.strategy, team.players, metric, ...[mean, low, high].map((n) => +n.toFixed(3))].join('\t'),
+          [
+            name,
+            team.strategy,
+            team.players,
+            metric,
+            ...[mean, low, high].map((n) => +n.toFixed(3)),
+            team.copied ? 'sí' : '',
+          ].join('\t'),
         );
       }
     writeFileSync(FIGURES, `${figures.join('\n')}\n`);
@@ -214,12 +230,16 @@ async function tryVariants({ variants, metrics, player, ...options }: Options): 
   console.log(table.header());
   say('los de ahora', base);
   for (const { name, shared } of copies) {
-    const teams = await player.play({ ...options, shared }).catch((cause: unknown) => {
+    const teams = await player.again({ ...options, shared }).catch((cause: unknown) => {
       throw new Error(`con ${name} no se puede jugar: ${String(cause)}`, { cause });
     });
     say(name, teams);
   }
   console.log(`▲ gana más que adaptativa · * cambia más de lo que explica el azar · las demás cifras, en ${FIGURES}`);
+  if (copied)
+    console.log(
+      `= copiada de los números de ahora, sin ▲ ni *: en ${SAMPLE} partidas de cada tamaño de equipo no cambia nada. Con --exacto se juegan todas`,
+    );
 }
 
 async function run(options: Options): Promise<boolean> {

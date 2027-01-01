@@ -5,7 +5,20 @@ import { join } from 'node:path';
 import { deserialize, serialize } from 'node:v8';
 import type { RunResult } from '../../packages/shared/test/run.ts';
 import { MOST_PARTS, closePart, openPart, readPart, readParts, type Part } from '../share/parts.ts';
-import { SHARED, deal, playGames, teamsOf, type Play, type Settings } from './run.ts';
+import {
+  SAMPLE,
+  SHARED,
+  deal,
+  fillIn,
+  gather,
+  playGames,
+  playTouched,
+  sampleOf,
+  teamsOf,
+  type Play,
+  type Settings,
+  type Team,
+} from './run.ts';
 
 // The same command runs on several machines, each one with a part of its games, and once more to tell them. Only who
 // plays changes, so what is told is what a single machine would have said, with its margins from all the games.
@@ -24,6 +37,8 @@ const GAME_SECONDS = [0.1, 0.2, 0.25, 0.4];
 
 export interface Player {
   play: Play;
+  /** The games of the first time, with other numbers. Those of whoever does not notice them may be copied. */
+  again: Play;
   /** Null if there is something to tell. If not, for when everything has been played. */
   end: (() => void) | null;
 }
@@ -47,16 +62,31 @@ export function shareOut(seconds: number, first: number): { part: number; of: nu
   return Array.from({ length: of }, (_, i) => ({ part: i + 1, of, slot: ((first + i) % SLOTS) + 1 }));
 }
 
+/** All of them, here. */
+function playHere(play: Play): Player {
+  let first: Team[] = [];
+  return {
+    play: async (settings) => (first = await play(settings)),
+    async again(settings) {
+      const base = gather(first);
+      return fillIn(settings, base, await playTouched(settings, base));
+    },
+    end: null,
+  };
+}
+
 /** Plays nothing: it leaves in `PLAN` how the games are shared out, as the matrix of a workflow. */
 function plan(run: string): Player {
   if (!/^\d+$/.test(run)) throw new Error(`--repartir: "${run}" no vale; usa el número de la ejecución`);
   let seconds = 0;
+  const count: Play = async (settings) => {
+    const teams = await teamsOf(settings);
+    for (const { players } of teams) seconds += settings.games * GAME_SECONDS[players - 1];
+    return teams;
+  };
   return {
-    async play(settings) {
-      const teams = await teamsOf(settings);
-      for (const { players } of teams) seconds += settings.games * GAME_SECONDS[players - 1];
-      return teams;
-    },
+    play: count,
+    again: count,
     end() {
       mkdirSync('.verify', { recursive: true });
       // Three apart: two orders in a row do not start side by side.
@@ -65,23 +95,29 @@ function plan(run: string): Player {
   };
 }
 
+/** Nobody else is using a machine of CI. */
+const withAllCores = (settings: Settings): Settings =>
+  process.env['CI'] ? { ...settings, workers: availableParallelism() } : settings;
+
 /** Plays a part of each round and leaves it in `folder`. */
 function playPart(part: Part, folder: string): Player {
   const place = openPart(part, folder),
     rounds: string[] = [];
+  let first = new Map<number, RunResult>();
+  // A game costs more with some teams than with others: each part has some of all of them, and of all the seeds. They are
+  // the same ones in every round, to see whether other numbers change them.
+  const mine = (game: number, team: number): boolean => (game + team) % part.of === part.n - 1;
+  const leave = (settings: Settings, played: Map<number, RunResult>): Promise<Team[]> => {
+    writeFileSync(join(place, `${rounds.length}.bin`), serialize(played));
+    rounds.push(identify(settings));
+    return teamsOf(settings);
+  };
   return {
     async play(settings) {
-      const round = rounds.push(identify(settings)) - 1;
-      // Nobody else is using a machine of CI.
-      const workers = process.env['CI'] ? availableParallelism() : settings.workers;
-      // A game costs more with some teams than with others: each part has some of all of them, and of all the seeds.
-      const played = await playGames(
-        { ...settings, workers },
-        (game, team) => (game + team + round) % part.of === part.n - 1,
-      );
-      writeFileSync(join(place, `${round}.bin`), serialize(played));
-      return teamsOf(settings);
+      first = await playGames(withAllCores(settings), mine);
+      return leave(settings, first);
     },
+    again: async (settings) => leave(settings, await playTouched(withAllCores(settings), first, mine)),
     end: () => closePart(place, part, rounds),
   };
 }
@@ -90,22 +126,38 @@ function playPart(part: Part, folder: string): Player {
 function joinGames(folder: string): Player {
   /** Of each one, what each round was about. */
   const parts = readParts<string[]>(folder, 'tabla');
-  let rounds = 0;
+  let rounds = 0,
+    first = new Map<number, RunResult>();
+  /** The games of the next round. `needed` are those without which there is no table. */
+  async function read(settings: Settings, needed: number, counts: (game: number) => boolean) {
+    const round = rounds++,
+      asked = identify(settings),
+      other = parts.find(({ about }) => about[round] !== asked);
+    if (other) throw new Error(`la parte ${other.n} jugó con otras reglas u otras opciones`);
+    const teams = await teamsOf(settings);
+    const results = new Map(
+      parts.flatMap(({ place }) => [
+        ...(deserialize(readFileSync(join(place, `${round}.bin`))) as Map<number, RunResult>),
+      ]),
+    );
+    const all = needed * teams.length,
+      here = [...results.keys()].filter((index) => counts(Math.floor(index / teams.length))).length;
+    if (here !== all) throw new Error(`han llegado ${here} partidas de ${all}: así no hay tabla`);
+    return { teams, results };
+  }
   return {
     async play(settings) {
-      const round = rounds++,
-        asked = identify(settings),
-        other = parts.find(({ about }) => about[round] !== asked);
-      if (other) throw new Error(`la parte ${other.n} jugó con otras reglas u otras opciones`);
-      const teams = await teamsOf(settings);
-      const results = new Map(
-        parts.flatMap(({ place }) => [
-          ...(deserialize(readFileSync(join(place, `${round}.bin`))) as Map<number, RunResult>),
-        ]),
-      );
-      const all = settings.games * teams.length;
-      if (results.size !== all) throw new Error(`han llegado ${results.size} partidas de ${all}: así no hay tabla`);
+      const { teams, results } = await read(settings, settings.games, () => true);
+      first = results;
       return deal(teams, results);
+    },
+    async again(settings) {
+      const sample = sampleOf(settings.games);
+      const { results } =
+        settings.exact || settings.games <= SAMPLE
+          ? await read(settings, settings.games, () => true)
+          : await read(settings, SAMPLE, (game) => sample.has(game));
+      return fillIn(withAllCores(settings), first, results);
     },
     end: null,
   };
@@ -124,5 +176,5 @@ export function choosePlayer({ parte, juntar, repartir }: Sharing, here: Play): 
     throw new Error('--parte, --juntar y --repartir no valen juntos');
   if (repartir !== undefined) return plan(repartir);
   if (juntar !== undefined) return joinGames(juntar);
-  return parte === undefined ? { play: here, end: null } : playPart(readPart(parte), PARTS);
+  return parte === undefined ? playHere(here) : playPart(readPart(parte), PARTS);
 }

@@ -19,21 +19,20 @@ on:
 permissions:
   contents: read
 
-# One at a time: the rest of the machines are for the pull requests. Those that come meanwhile wait in line; without `queue`
-# only the last one would, and it would cancel whoever was waiting.
-concurrency:
-  group: partidas
-  queue: max
-
 jobs:
-  # A branch can move while the machines start, and all of them have to play the same.
+  # A branch can move while the parts wait, and all of them have to play the same. What the order costs says how many there
+  # are, and an order that is not right stops here.
   pin:
-    name: versión
+    name: reparto
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    env:
+      # What somebody writes in a field is never part of the command.
+      ORDEN: ${{ inputs.orden }}
     outputs:
       commit: ${{ steps.pin.outputs.commit }}
       main: ${{ steps.pin.outputs.main }}
+      parts: ${{ steps.share.outputs.parts }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,14 +43,32 @@ jobs:
         run: |
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "main=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: share
+        run: |
+          node scripts/partidas.ts --repartir "$GITHUB_RUN_NUMBER"
+          echo "parts=$(cat .verify/reparto.json)" >> "$GITHUB_OUTPUT"
 
   part:
-    name: parte ${{ matrix.part }} de 8
+    name: parte ${{ matrix.part }} de ${{ matrix.of }}
     needs: pin
     strategy:
       fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+      # Those that wait in a line count too. An order asks for its next part when one of its own ends, so it goes behind those
+      # of whoever has come meanwhile.
+      max-parallel: 7
+      matrix: ${{ fromJSON(needs.pin.outputs.parts) }}
+    # Seven machines among all the orders, one for each line: GitHub gives this account 20 at once, and with the six of
+    # comparar.yml there are seven left for the pull requests. Without `queue`, only the last one would wait, and it would
+    # cancel whoever was waiting.
+    concurrency:
+      group: partidas-${{ matrix.slot }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 330
     env:
@@ -72,20 +89,21 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node scripts/partidas.ts --parte ${{ matrix.part }}/8
+      - run: node scripts/partidas.ts --parte ${{ matrix.part }}/${{ matrix.of }}
       - uses: actions/upload-artifact@v7
         with:
           name: parte-${{ matrix.part }}
           path: .verify/partidas
           include-hidden-files: true
           if-no-files-found: error
+          overwrite: true
           retention-days: 5
 
   # The table of all the games. Without one of the parts there is none, and it says which one.
   report:
     name: informe
     needs: [pin, part]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.pin.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -113,6 +131,9 @@ jobs:
       # With this shell, what fails before `tee` also counts.
       - shell: bash
         run: node scripts/partidas.ts --juntar partes 2>&1 | tee tabla.txt
+      # Only those that did not end play again, and then this.
+      - if: ${{ !cancelled() && needs.part.result != 'success' }}
+        run: echo "Repite solo lo que falta con gh run rerun $GITHUB_RUN_ID --failed" | tee -a tabla.txt
       - if: ${{ !cancelled() }}
         run: |
           {
@@ -129,3 +150,4 @@ jobs:
             tabla.txt
             .verify/variantes.tsv
           include-hidden-files: true
+          overwrite: true

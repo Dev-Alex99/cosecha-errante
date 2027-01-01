@@ -41,7 +41,7 @@ const STRATEGIES = Object.keys((await loadStrategies()).STRATEGIES) as StrategyN
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
                      [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--mirador 0|1] [--taller 0|1]
-                     [--etapas 1|2|3] [--parte 1/8 | --juntar carpeta]
+                     [--etapas 1|2|3] [--parte 1/8 | --juntar carpeta | --repartir 1]
      pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
 ${STRATEGIES.join(', ')} (packages/shared/test/strategies.ts).
@@ -56,7 +56,8 @@ el orden que da la semilla (sorteo).
 --etapas acaba cada partida al salir de esa etapa. Las bandas solo juzgan la primera: con 1 se mira lo mismo en la cuarta
 parte del tiempo, y no se enseña lo del resto del viaje.
 --parte juega solo la primera de ocho partes de esas partidas y la deja en ${PARTS}; --juntar no juega nada: con las que hay
-en esa carpeta dice lo mismo que si se hubieran jugado aquí. Lo hace la CI, para lo que aquí tarda más de un par de minutos:
+en esa carpeta dice lo mismo que si se hubieran jugado aquí; --repartir solo cuenta cuántas partes hacen falta. Lo hace la
+CI, para lo que aquí tarda más de un par de minutos:
 gh workflow run partidas.yml -f rama=<rama> -f orden='equilibrio --partidas 200'.
 --hash falla si alguna partida ya no es idéntica, bit a bit. Usa las mismas opciones que cuando copiaste el hash.
 Falla si el azar no explica que un resultado de "medio" o "aLoMismo" salga de su banda (scripts/equilibrio/bands.ts, una
@@ -112,6 +113,7 @@ async function read(): Promise<Options> {
       cifras: { type: 'string', default: 'victorias' },
       parte: { type: 'string' },
       juntar: { type: 'string' },
+      repartir: { type: 'string' },
     },
   });
   const whole = (value: string, min: number, max: number, what: string): number => {

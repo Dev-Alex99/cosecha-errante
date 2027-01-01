@@ -1,17 +1,10 @@
-import {
-  Leg,
-  Phase,
-  type ClientMessage,
-  type ErrorReason,
-  type RosterEntry,
-  type RunState,
-  type ServerMessage,
-} from '@ce/shared';
+import { Leg, Phase, type ClientMessage, type RosterEntry, type RunState, type ServerMessage } from '@ce/shared';
 import type { Cards } from './cards.ts';
 import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
 import { Coming } from './coming.ts';
 import { DifficultyChoice, askDifficulty, type Shows } from './difficulty.ts';
+import { ERRORS, SEAT_IS_GONE } from './errors.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
@@ -20,7 +13,7 @@ import { onlyKnownRun } from './known.ts';
 import { isOfUse } from './learnt.ts';
 import { Opening, fillSeats, leaveMenu, linkTo, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
-import { $, OUTDATED, growDialogs, mark } from './page.ts';
+import { $, growDialogs, mark } from './page.ts';
 import { setUpPause, tellPause } from './pause.ts';
 import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
@@ -33,24 +26,6 @@ import { DAWN_LASTS, WON_NEWS } from './entities/pass.ts';
 import { tourOf } from './tour.ts';
 import { Reserve } from './reserve.ts';
 import { stillAsked } from './upgrades.ts';
-
-const ERRORS: Record<ErrorReason, string> = {
-  full: 'La sala ya tiene 4 jugadores.',
-  'not-found': 'No existe ninguna sala con ese código.',
-  'no-village': 'Ese pueblo no está en el servidor. Revisa el código. Si nadie lo abre en un año, se borra.',
-  'villages-away': 'El servidor no puede abrir ahora los pueblos guardados. No se ha borrado nada: prueba más tarde.',
-  'strange-village': 'Ese pueblo no se puede abrir ahora, pero no se ha borrado. Prueba más tarde.',
-  busy: 'El servidor está lleno. Prueba en unos minutos.',
-  'bad-request': 'El servidor no entendió la petición.',
-  'room-failed': 'La sala falló. Recarga la página y crea otra.',
-  outdated: OUTDATED,
-  replaced: 'Seguiste la partida en otra pestaña. Recarga esta para volver aquí.',
-  restarting: 'El servidor se reinicia y la partida terminó. Recarga en un minuto.',
-  draining: 'El servidor va a reiniciarse y ya no abre salas. Prueba en unos minutos.',
-  'too-many-rooms': 'Hay demasiadas salas abiertas desde tu red. Cierra alguna o únete a una.',
-  'too-many-tries': 'Demasiados intentos seguidos. Espera un minuto y recarga la página.',
-};
-const SEAT_IS_GONE = 'Tu asiento ya no está. Prueba a entrar con el código o crea otra sala.';
 
 /** What the menu gives to whoever plays from it. */
 export interface Menu {
@@ -176,10 +151,13 @@ export function openSession(menu: Menu) {
     return game?.latest?.phase === Phase.Lobby ? showLobby(Phase.Lobby) : tellEnd();
   };
 
+  /** Something else covers the game: see `hold`. */
+  let held = false;
   /** Whether the game goes on and listens to the player, with whatever is open over it. */
   function attend(): void {
-    controls.enabled = playing && !pause.open;
-    const stopped = game?.pause(pause.open) ?? false;
+    const covered = pause.open || held;
+    controls.enabled = playing && !covered;
+    const stopped = game?.pause(covered) ?? false;
     hush(stopped && !volume.open);
     // It is said once, so it waits until no menu covers it.
     if (!untold || !controls.enabled || volume.open) return;
@@ -473,6 +451,12 @@ export function openSession(menu: Menu) {
     /** Of the game that the player has asked for, which may not have started. Null if none. */
     get link() {
       return current;
+    },
+    /** What there is over the game does not let anybody play, as with the menu of the pause. */
+    hold(on: boolean) {
+      if (on === held) return;
+      held = on;
+      attend();
     },
     noticeNewVersion() {
       untold = true;

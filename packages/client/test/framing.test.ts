@@ -40,6 +40,26 @@ describe('cuánto mundo se ve', () => {
   it('en un móvil en vertical se ve todo el ancho', () => {
     expect(390 / gameScale(390, 844, 2)).toBeGreaterThanOrEqual(MIN_VIEW.width);
   });
+
+  it('con los dedos todo es más grande en un teléfono, sin ver nunca menos de lo que toca', () => {
+    // Without the bars of the browser, and with them: then the scale gives way.
+    expect(gameScale(844, 390, 2, true)).toBeCloseTo(1.3);
+    expect(gameScale(844, 340, 2, true)).toBeCloseTo(340 / MIN_VIEW.height);
+    expect(gameScale(667, 375, 2, true)).toBeCloseTo(667 / MIN_VIEW.width);
+    // A tablet already sees it large.
+    for (const [width, height] of [
+      [1180, 820],
+      [1366, 1024],
+    ] as const)
+      expect(gameScale(width, height, 2, true)).toBe(gameScale(width, height, 2));
+    for (let width = 560; width <= 1400; width += 37)
+      for (let height = 300; height <= 1024; height += 31) {
+        const scale = gameScale(width, height, 2, true);
+        expect(scale).toBeGreaterThanOrEqual(gameScale(width, height, 2));
+        expect(width / scale).toBeGreaterThanOrEqual(MIN_VIEW.width - 1);
+        expect(height / scale).toBeGreaterThanOrEqual(MIN_VIEW.height - 1);
+      }
+  });
 });
 
 it('la cabeza de la bestia entra en la pantalla al acercarse a su boca, poco a poco', () => {

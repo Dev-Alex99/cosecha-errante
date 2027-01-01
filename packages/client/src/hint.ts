@@ -22,7 +22,7 @@ import {
 } from '@ce/shared';
 import { isNestTip, nestText, plotText } from './alerts.ts';
 import { doorText } from './doors.ts';
-import { keyName } from './input.ts';
+import { withName } from './input.ts';
 import { mealText } from './meal.ts';
 
 /** What this player has within reach, with what they have in the hand. */
@@ -76,7 +76,7 @@ export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, 
     if (farm.stock[crop] === 0) return `No queda ${name}`;
     return full
       ? 'La bestia está llena'
-      : `${keyName('interact')} · ${mealText(crop, farm.food, s, stats, mouth === 'afar' ? 'Lanzar' : 'Dar')}`;
+      : withName('interact', mealText(crop, farm.food, s, stats, mouth === 'afar' ? 'Lanzar' : 'Dar'));
   }
   if (plot < 0) return '';
   return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);

@@ -33,16 +33,30 @@ const nameOf = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digi
 export const keyOf = (action: Action): string =>
   action === 'choose' ? KEYS.choose.map(nameOf).join(' ') : nameOf(KEYS[action][0]);
 /** What whatever else is in their hands calls each one. Null: as with the keys. */
-let otherName: (action: Action) => string | null = () => null;
+const ofKeys: (action: Action) => string | null = () => null;
+let otherName = ofKeys;
 const renamed = new Set<() => void>();
 /** For whoever writes a name only when something else changes. What is written in each frame needs nothing. */
 export const onNames = (tell: () => void): void => void renamed.add(tell);
-export function nameWith(names: typeof otherName | null): void {
-  otherName = names ?? (() => null);
+/** What does each thing says it itself, on the screen: nothing goes before. */
+let isBare = false;
+function rename(names: typeof otherName, bare: boolean): void {
+  if (names === otherName && bare === isBare) return;
+  otherName = names;
+  isBare = bare;
   for (const tell of renamed) tell();
+}
+export const nameWith = (names: typeof otherName, bare = false): void => rename(names, bare);
+/** Whoever gave those names has been let go of. Somebody else may already have given theirs. */
+export function unname(names: typeof otherName): void {
+  if (names === otherName) rename(ofKeys, false);
 }
 /** What the player reads. It changes when they take a gamepad or let go of it, so nobody keeps it. */
 export const keyName = (action: Action): string => otherName(action) ?? keyOf(action);
+/** What that does, after its name. */
+export const withName = (action: Action, text: string): string => (isBare ? text : `${keyName(action)} · ${text}`);
+/** For what takes more room than there is between two thumbs. */
+export const inShort = (short: string, text: string): string => (isBare ? short : text);
 /** Of what takes that crop, from 0. */
 export const cropName = (choice: number): string => otherName('choose') ?? String(choice + 1);
 export const isKey = (action: Action, code: string): boolean => (KEYS[action] as readonly string[]).includes(code);
@@ -80,8 +94,8 @@ export class Controls {
   choosesElse: (choice: number) => boolean = () => false;
   /** What is over the surface and only takes the main button: the others pass through it. */
   over: HTMLElement | null = null;
-  /** What else says what the player wants, from where they are. Null while there is nothing but these. */
-  also: ((intent: Intent, at: Place) => void) | null = null;
+  /** What else says what the player wants, from where they are: a gamepad, or the fingers. */
+  readonly also = new Set<(intent: Intent, at: Place) => void>();
   private playing = false;
   private x = 0;
   private y = 0;
@@ -129,6 +143,10 @@ export class Controls {
     this.seeds = seeds;
     if (!seeds.some((crop) => crop === this.crop)) this.crop = seeds[0];
   }
+  /** That one, from 0. */
+  take(choice: number): void {
+    this.crop = this.seeds[choice] ?? this.crop;
+  }
   /** To the next one, or to the one before. */
   turn(steps: 1 | -1): void {
     const { seeds } = this;
@@ -159,6 +177,8 @@ export class Controls {
    * so what counts is always the list of those that are down.
    */
   private point(e: PointerEvent, surface: HTMLElement): void {
+    // A finger is no mouse: see touch/start.ts.
+    if (e.pointerType === 'touch') return;
     this.x = e.clientX;
     this.y = e.clientY;
     // It has only moved.
@@ -193,7 +213,7 @@ export class Controls {
     intent.my = y * speed;
     intent.buttons = tapped;
     for (const action of HELD) if (this.isDown(action)) intent.buttons |= BUTTONS[action];
-    this.also?.(intent, from);
+    for (const add of this.also) add(intent, from);
     return intent;
   }
 }

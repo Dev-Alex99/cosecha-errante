@@ -37,20 +37,19 @@ export function crossroadsOf(run: RunState, me: number): Crossroads | null {
   return roads.length === 0 ? null : { mine: players.find(({ id }) => id === me)?.road ?? null, roads, goes: ahead };
 }
 
+/** Until chance or the others decide. */
+export const secondsLeft = ({ clock, night }: Pick<Snapshot, 'clock' | 'night'>): number =>
+  night ? 0 : Math.max(0, Math.ceil((BOON.open - clock * DAY_TICKS) / TICK_RATE));
+
 /**
  * What waits for them, or what they have said, and the seconds until chance or the others decide. `next`: whether the key
  * is for this, and not for what waits only for them.
  */
-export function councilText(
-  { clock, night }: Pick<Snapshot, 'clock' | 'night'>,
-  council: Council | null,
-  next: boolean,
-): string {
+export function councilText(when: Pick<Snapshot, 'clock' | 'night'>, council: Council | null, next: boolean): string {
   if (!council) return '';
-  const left = night ? 0 : Math.max(0, Math.ceil((BOON.open - clock * DAY_TICKS) / TICK_RATE));
   const { mine } = council;
   return withKey(
     next,
-    `${mine === null ? 'Mejora el caparazón' : `Pides ${BOONS[mine].name.toLowerCase()}`} · ${left} s`,
+    `${mine === null ? 'Mejora el caparazón' : `Pides ${BOONS[mine].name.toLowerCase()}`} · ${secondsLeft(when)} s`,
   );
 }

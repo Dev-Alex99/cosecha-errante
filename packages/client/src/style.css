@@ -296,19 +296,10 @@ h1 em {
 #menu > .row {
   font-family: 'Jersey 15', sans-serif;
 }
-#unsupported,
-#needsMouse {
+#unsupported {
   max-width: 26em;
   line-height: 1.4;
-}
-#unsupported {
   color: #ff9a8f;
-}
-#needsMouse {
-  padding: 0.3rem 0.7rem;
-  border-radius: 3px;
-  background: rgb(29 26 43 / 0.82);
-  color: var(--gold);
 }
 form {
   display: grid;

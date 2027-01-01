@@ -4,7 +4,7 @@ import { offerText } from '../src/alerts.ts';
 import { SCREEN_CARDS } from '../src/entities/screen.ts';
 import { scatter } from '../src/growth/bits.ts';
 import { growAll } from '../src/growth/living.ts';
-import { nameWith } from '../src/input.ts';
+import { nameWith, unname } from '../src/input.ts';
 import { Title } from '../src/growth/title.ts';
 import type { Standing } from '../src/upgrades.ts';
 import { Fake } from './fake.ts';
@@ -238,10 +238,11 @@ it('hay un sitio para cada cultivo que lleva la bestia, con su tecla, y al que s
     ['1', '6'],
   ]);
   // Somebody takes a gamepad, where no crop has a button of its own, and lets go of it.
-  onTestFinished(() => nameWith(null));
-  nameWith(() => 'R1');
+  const names = () => 'R1';
+  onTestFinished(() => unname(names));
+  nameWith(names);
   expect(said('small')).toEqual(['Bomba', 'Ráfaga']);
-  nameWith(null);
+  unname(names);
   expect(said('small')).toEqual(['1 · Bomba', '2 · Ráfaga']);
   expect(slots().map((slot) => [slot.classList.contains('on'), seen(flowerOf(slot)) > 0])).toEqual([
     [false, false],

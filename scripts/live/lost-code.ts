@@ -16,8 +16,8 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => opened.close());
 
-/** Nobody plays without the first one, and the other two are brought on their own. Of the scene, see entrance.ts, and of the gamepad, gamepad.ts. */
-const APART = ['play', 'solo', 'entrance', 'gamepad'];
+/** Nobody plays without the first one, and the other two are brought on their own. Of the scene, see entrance.ts, of the gamepad, gamepad.ts, and of the fingers, touch.ts. */
+const APART = ['play', 'solo', 'entrance', 'gamepad', 'touch'];
 const PARTS = readdirSync(resolve(import.meta.dirname, '../../packages/client/src/parts'))
   .map((file) => file.replace(/\.ts$/, ''))
   .filter((name) => !APART.includes(name))

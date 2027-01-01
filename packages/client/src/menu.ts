@@ -103,7 +103,7 @@ export function setUpMenu(): () => void {
       return;
     }
     const hangs = things();
-    const fits = `${innerWidth} ${innerHeight} ${hangs.length} ${$('#needsMouse').hidden}`;
+    const fits = `${innerWidth} ${innerHeight} ${hangs.length}`;
     if (fits === fitted) return;
     const again = fitted !== '';
     fitted = fits;

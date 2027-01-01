@@ -31,7 +31,7 @@ import type { News } from './entities/pass.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import { OPENERS, openersOf } from './entities/openers.ts';
 import { TIMES } from './entities/upgrades/good-hand.ts';
-import { keyName } from './input.ts';
+import { inShort, keyName, withName } from './input.ts';
 import { once } from './once.ts';
 
 // What the rules ask the player to notice, in words.
@@ -88,7 +88,8 @@ export function storeText(
   let ice = 0;
   for (const units of iced) ice += units;
   const frozen = ice > 0 ? ` · ${ice} en el hielo` : '';
-  const more = tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : waits ? WAITS : '';
+  const falls = ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s`,
+    more = tight ? inShort(' · lo demás, al suelo', falls) : waits ? inShort('', WAITS) : '';
   return `Almacén ${barn + ice - roomIn(stock, barn)}/${barn + ice}${frozen}${more}`;
 }
 
@@ -107,21 +108,20 @@ export function plotText(
   stats: PlayerStats,
   barn: number,
 ): string {
-  const key = keyName('interact'),
-    { name, restless } = CROPS[plot.crop],
+  const { name, restless } = CROPS[plot.crop],
     crop = name.toLowerCase();
-  if (plot.frozen) return `${key} · Deshelar ${plot.stage === Stage.Empty ? 'la tierra' : crop}`;
-  if (plot.stage === Stage.Empty) return `${key} · Plantar ${inHand}`;
+  if (plot.frozen) return withName('interact', `Deshelar ${plot.stage === Stage.Empty ? 'la tierra' : crop}`);
+  if (plot.stage === Stage.Empty) return withName('interact', `Plantar ${inHand}`);
   if (plot.stage === Stage.Dry) {
     const lasts = Math.round((restless * stats.patience) / TICK_RATE);
-    return `${key} · Regar ${crop}${stats.patience > 1 ? `: inquieta ${lasts} s` : ''}`;
+    return withName('interact', `Regar ${crop}${stats.patience > 1 ? `: inquieta ${lasts} s` : ''}`);
   }
   const { restlessYield } = stats,
     what =
       plot.stage === Stage.Restless
         ? `¡Arrancar ${crop} ya! (${TIMES[restlessYield]}${plot.wild ? ` y ${WILD.more} más` : ''})`
         : `Cosechar ${crop}`;
-  return `${key} · ${what}${spillText(unitsOf(plot, stats), stock, barn)}`;
+  return withName('interact', `${what}${spillText(unitsOf(plot, stats), stock, barn)}`);
 }
 
 /** For whoever sees the first one of the game: where it came from and what it is for. */
@@ -135,13 +135,18 @@ export const offerText = (first: boolean): string =>
     : `¡Savia! Elige una mejora con ${keyName('upgrade')}`;
 
 /** Two things can wait at once, and the key is for one of them. `next`: whether it is this one. */
-export const withKey = (next: boolean, text: string): string => (next ? `${keyName('upgrade')} · ${text}` : text);
+export const withKey = (next: boolean, text: string): string => (next ? withName('upgrade', text) : text);
 
 /** Below the store: what the team has, or that this player has something to choose. Empty until there is any, and once it opens nothing more. */
 export function sapText({ sap, waiting }: { sap: number; waiting: number }, next: boolean): string {
   if (waiting > 0) return withKey(next, `Elige una mejora${waiting > 1 ? ` (${waiting})` : ''}`);
+  const all = sapLeft(sap);
+  return all && `Savia ${all}`;
+}
+/** What there is of it and what opens the next choice. Empty before the first one, and when nothing else opens. */
+export function sapLeft(sap: number): string {
   const more = SAP.opens.find((amount) => amount > sap);
-  return sap === 0 || more === undefined ? '' : `Savia ${sap}/${more}`;
+  return sap === 0 || more === undefined ? '' : `${sap}/${more}`;
 }
 
 /** It teaches, and there is no hurry to read it: see `hintUnder`. */
@@ -162,7 +167,7 @@ export function nestText(
       near = true;
   if (!near) return '';
   if (!OPENERS.includes(crop) || stock[crop] === 0) return NEST_TIP + openersOf(seeds);
-  return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
+  return withName('use', `Abrir el nido con ${CROPS[crop].name.toLowerCase()}`);
 }
 
 /** How far they got, once it is lost. */

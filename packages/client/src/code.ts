@@ -39,6 +39,7 @@ const CODE = {
   twilight: () => import('./parts/twilight.ts'),
   epilogue: () => import('./parts/epilogue.ts'),
   gamepad: () => import('./parts/gamepad.ts'),
+  touch: () => import('./parts/touch.ts'),
 } satisfies Record<CodeName, () => Promise<unknown>>;
 /** What each part gives. */
 export type Code = { [Name in CodeName]: Awaited<ReturnType<(typeof CODE)[Name]>> };

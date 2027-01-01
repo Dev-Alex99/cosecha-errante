@@ -9,7 +9,7 @@ import {
   type CropKind,
   type Village,
 } from '@ce/shared';
-import { keyName } from './input.ts';
+import { withName } from './input.ts';
 
 /** What each one gives in every journey, once it is finished. */
 const GIVES: Readonly<Partial<Record<BuildingId, string>>> = {
@@ -31,9 +31,9 @@ export function doorText(village: Village, id: BuildingId, crop: CropKind, stock
     return `${name} ${id === Building.Inn ? 'terminada' : 'terminado'}: ${GIVES[id] ?? 'no le falta nada'}`;
   const wants = wanted(village, id, crop),
     what = CROPS[crop].name.toLowerCase();
-  if (wants === 'relic') return `${keyName('interact')} · Entregar la reliquia`;
+  if (wants === 'relic') return withName('interact', 'Entregar la reliquia');
   if (wants === null) return `${name}: ${asked(village, id, crop).needs > 0 ? 'ya no le falta' : 'no pide'} ${what}`;
-  return stock[crop] > 0 ? `${keyName('interact')} · Entregar ${what}` : `No queda ${what}`;
+  return stock[crop] > 0 ? withName('interact', `Entregar ${what}`) : `No queda ${what}`;
 }
 
 /**
@@ -41,7 +41,7 @@ export function doorText(village: Village, id: BuildingId, crop: CropKind, stock
  * the team has not chosen yet what to build, and until then the beast does not get up.
  */
 export function readyText(mine: boolean, ready: number, here: number, votes: boolean): string {
-  const does = `${keyName('ready')} · ${mine ? 'Quedarse' : 'Seguir el viaje'}`,
+  const does = withName('ready', mine ? 'Quedarse' : 'Seguir el viaje'),
     text = here > 1 ? `${does} (${ready} de ${here})` : does;
   return mine && votes ? `${text}: falta votar` : text;
 }

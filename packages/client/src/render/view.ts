@@ -86,7 +86,9 @@ export class View {
   below: Hud['below'] | null = null;
   /** The same, as the part of the world that it is. */
   readonly window: Rect = { left: 0, top: 0, width: 0, height: 0 };
-  private shown = { width: 0, height: 0, ratio: 0, inMenu: true };
+  /** Whoever plays does it with their fingers, on a screen that they hold. */
+  byTouch = false;
+  private shown = { width: 0, height: 0, ratio: 0, inMenu: true, byTouch: false };
   /** The part of the world on the screen. The same object every time. */
   private readonly frame = { x: -160, y: 0, width: 0, height: 0 };
   private readonly root = new Container();
@@ -275,16 +277,19 @@ export class View {
       shown.width === innerWidth &&
       shown.height === innerHeight &&
       shown.ratio === devicePixelRatio &&
-      shown.inMenu === inMenu
+      shown.inMenu === inMenu &&
+      shown.byTouch === this.byTouch
     );
   }
 
   private fit(inMenu: boolean): void {
     if (this.fits(inMenu)) return;
-    this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu };
+    this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu, byTouch: this.byTouch };
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
-    this.near = inMenu ? menuScale(innerWidth, innerHeight) : gameScale(innerWidth, innerHeight, resolution);
+    this.near = inMenu
+      ? menuScale(innerWidth, innerHeight)
+      : gameScale(innerWidth, innerHeight, resolution, this.byTouch);
   }
 
   /** `away`: how far the camera is, from 0 to 1. */

@@ -49,3 +49,10 @@ function newTurns(): MessagePort {
   port1.onmessage = () => waiting.shift()?.(null);
   return port2;
 }
+
+/** As if somebody had pressed that key: whoever listens to it does what it has to, and it is written only once. */
+export function typeKey(code: string, key = code): void {
+  const on = document.activeElement ?? document.body;
+  for (const kind of ['keydown', 'keyup'])
+    on.dispatchEvent(new KeyboardEvent(kind, { code, key, bubbles: true, cancelable: true }));
+}

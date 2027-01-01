@@ -278,10 +278,6 @@ body:not(.pad) #keys .onPad,
 .pad dialog.grown button[autofocus]:not(.pointed) {
   color: var(--cream);
 }
-/* Whoever has a gamepad needs no mouse. */
-.pad #needsMouse {
-  display: none;
-}
 /* The button that chooses a card is the one that it names. */
 .pad #below:has(#cards:not([hidden])) #hint {
   visibility: hidden;

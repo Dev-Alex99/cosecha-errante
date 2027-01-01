@@ -8,6 +8,12 @@ export const MIN_VIEW = { width: 560, height: 300 } as const;
 /** How much more than that the tighter side may show, so that nobody ends up too small to be seen. */
 const MAX_EXTRA = 1.5;
 
+/**
+ * The same with a phone in the hands, whose pixels are tiny: at 1 a tick is 2 mm. All those of a drawing are not the same
+ * size, which there only somebody who enlarges a picture of it sees.
+ */
+const ON_A_PHONE = 1.3;
+
 /** Beyond the farm there is nothing to see, but for the head of the beast when somebody comes near its mouth. */
 const EDGE = 70,
   HEAD = 150;
@@ -46,14 +52,15 @@ export const MENU_MIDDLE = -20;
  * `resolution` in each CSS pixel, so that all those of a drawing are the same size. Between 1 and 2 a whole number
  * could show almost twice as much as another window, and then the drawing gives way.
  */
-export function gameScale(width: number, height: number, resolution: number): number {
+export function gameScale(width: number, height: number, resolution: number, byTouch = false): number {
   // Browsers round the size of the window down: with zoom, 1920 pixels can come as 1919.5.
   const fit = Math.min(
     Math.ceil(width * resolution) / MIN_VIEW.width,
     Math.ceil(height * resolution) / MIN_VIEW.height,
   );
   const whole = Math.floor(fit);
-  return (fit > whole * MAX_EXTRA ? fit : whole) / resolution;
+  const scale = (fit > whole * MAX_EXTRA ? fit : whole) / resolution;
+  return byTouch ? Math.max(scale, Math.min(fit / resolution, ON_A_PHONE)) : scale;
 }
 
 /** A part of the world, in its units. */

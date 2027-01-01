@@ -25,7 +25,6 @@ import {
   PLAYER,
   Phase,
   OFFERED,
-  Replay,
   SAP,
   Shot,
   Stage,
@@ -39,7 +38,7 @@ import {
   type Enemy,
   type Player,
   type PlayerInput,
-  type Recording,
+  type World,
 } from '../src/index.ts';
 
 const nameOf = (names: Record<string, number>, value: number): string =>
@@ -49,7 +48,7 @@ const AWAKENED = Object.entries(Awakened);
 
 /**
  * What the recorded games must go through, because two versions of a rule nobody reaches look the same. When a new rule
- * has a case of its own, add it here and to `situationsOf`.
+ * has a case of its own, add it here and to `watch`.
  */
 export const SITUATIONS: readonly string[] = [
   ...Object.keys(Ev).map((name) => `event ${name}`),
@@ -140,14 +139,16 @@ export const SITUATIONS: readonly string[] = [
   'someone takes the body of who left while down',
 ];
 
-/** The situations one recording goes through. It only reads what the world makes public. */
-export function situationsOf(recording: Recording): Set<string> {
+/**
+ * The situations that a game goes through, from before its first tick. `look` goes after each tick, with its events still
+ * there. It only reads what the world makes public.
+ */
+export function watch(w: World): { seen: ReadonlySet<string>; look: () => void } {
   const seen = new Set<string>();
   const saw = (condition: boolean, name: string): void => {
     if (condition) seen.add(name);
   };
-  const game = new Replay(recording);
-  const w = game.world;
+  const begins = w.tick;
   /** Tick each player came in, until the first input. */
   const silent = new Map<Player, number>();
   const known = new Set<Player>();
@@ -201,7 +202,7 @@ export function situationsOf(recording: Recording): Set<string> {
   let clock = 0;
   /** Whether somebody was at the village in the last tick. */
   let far = false;
-  saw(Object.keys(recording.village?.works ?? {}).length > 0, 'a game starts with something rebuilt');
+  saw(Object.keys(w.village.works).length > 0, 'a game starts with something rebuilt');
   let votes: (number | null)[] = [];
   let assaults = 0;
   /** All the life of the Queen in the last tick, or 0. */
@@ -215,7 +216,7 @@ export function situationsOf(recording: Recording): Set<string> {
   let sang = new Set<number>();
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
-  while (game.next()) {
+  const look = (): void => {
     const players = [...w.players.values()];
     const playing = w.phase === Phase.Playing;
     for (const { type } of w.events) seen.add(`event ${nameOf(Ev, type)}`);
@@ -248,8 +249,9 @@ export function situationsOf(recording: Recording): Set<string> {
       w.plots.some(({ stage, compost }) => compost && stage === Stage.Growing),
       'a plant grows with compost',
     );
+    const dazzles = w.shell().dazzle > 0;
     const isLit = ({ x, y }: Enemy): boolean =>
-      LANTERNS.some((at) => Math.hypot(at.x - x, at.y - y) < LANTERN_REACH && w.shell().dazzle > 0);
+      dazzles && LANTERNS.some((at) => Math.hypot(at.x - x, at.y - y) < LANTERN_REACH);
     saw(
       w.enemies.some((e) => w.defOf(e).family === 'parasite' && isLit(e)),
       'a parasite is slow next to a lantern',
@@ -391,7 +393,7 @@ export function situationsOf(recording: Recording): Set<string> {
     saw(w.phase === Phase.Won, 'victory');
     saw(w.phase === Phase.Lost, 'defeat');
     saw(w.phase > Phase.Playing && players.some((p) => p.moving), 'play after the end');
-    saw(playing && recording.tick > 0, 'play after a restart');
+    saw(playing && begins > 0, 'play after a restart');
 
     for (const p of players) {
       if (!known.has(p) && playing) silent.set(p, w.tick);
@@ -408,6 +410,6 @@ export function situationsOf(recording: Recording): Set<string> {
       'an enemy dies after the one who hit it left',
     );
     enemies = w.enemies;
-  }
-  return seen;
+  };
+  return { seen, look };
 }

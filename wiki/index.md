@@ -33,4 +33,5 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 ## Entorno
 
 - [La puerta de calidad y sus agujeros](environment/quality-gate.md): qué se coló en la primera versión de `pnpm verify` y por qué se revisa atacándola; puntos ciegos de cada herramienta (26 dic 2026).
+- [Lo que se espera por una orden de partidas](environment/games-in-ci.md): dónde se iba el tiempo, por qué se turnan por trozos siete máquinas y por qué no se para antes ni se juegan menos (31 dic 2026).
 - [Lo que nunca se probó](environment/never-tested.md): personas, Safari, móviles, suspender un portátil (26 dic 2026).

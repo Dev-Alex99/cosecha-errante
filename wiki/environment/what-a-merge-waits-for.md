@@ -9,6 +9,14 @@
 
 - **Después,** en tres ejecuciones, `live` tardó 207, 249 y 200 s, y la máquina de las medidas, 159, 189 y 216. Ahora la última suele ser `paint`, con 281-292.
 
+## Las pruebas que solo calculan
+
+- 2027-01-01 (issue #342): `situations.test.ts` agotó sus 60 s en `main` sin que el juego fallara. En 24 ejecuciones de ese día tardó de 27 a 59 s. En la CI nunca hay notas de una vez anterior, y sin ellas jugaba 60 de las 76 partidas, cada una dos veces: al grabarla y al mirarla.
+- Ahora se mira mientras se graba, y los estilos se reparten el tiempo y no el número de partidas. Sin notas, de 19,5 a 7,1 s en un núcleo de aquí; en una máquina lenta de la CI, 18,5. Las partidas de `chaos` cuestan unas cuatro veces menos que las de `team` y traen casi todo lo raro: antes cada una esperaba a una larga.
+- **No se guardan las notas entre ejecuciones:** solo bajaría de 6,8 a 3,5 s. Tampoco se ordena la lista a mano: ya caducó dos veces.
+- **Las órdenes de `equilibrio` van de una en una en la CI.** Cada proceso que juega gasta 2,7 s de núcleo en 1 s de reloj, casi todo V8 compilando en segundo plano. Con cuatro núcleos, ocho a la vez acababan igual de tarde que de una en una (28 s), pero la peor prueba pasaba de 3,1 a 8,7 s. Quitarle compiladores a V8 duplica el tiempo.
+- **Lo que no sirvió:** hacer a la vez las pruebas de los paquetes y las de las herramientas, que van una detrás de otra con dos núcleos libres. La máquina acababa en 195 s en vez de 225, pero todo iba más lento: `situations` subió de 18,5 a 48 s, otra vez al 80% de su límite.
+
 ## Fallos que solo salían con la máquina ocupada
 
 - **`TargetCloseError` con todas las pruebas pasadas:** un `page.evaluate` sin `await` que la página dejaba a medias al cerrarse. Repetido aparte, 25 de 25. Lo que una prueba deja en marcha va con `live.meanwhile`: se espera antes de cerrar, y si falla de verdad, falla la prueba.

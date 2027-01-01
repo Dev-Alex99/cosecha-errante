@@ -28,6 +28,9 @@ import { deedCard } from '../src/entities/player.ts';
 import { table } from './table.ts';
 import './all-cards.ts';
 
+/** What a plot says of a plant to which nothing has happened yet. */
+const SOWN = { t: 0, patience: 1, compost: false, wild: false, frozen: false };
+
 const heard = vi.hoisted((): string[] => []);
 const places = vi.hoisted((): Record<string, { x?: number; y?: number }> => ({}));
 const ears = vi.hoisted(() => ({ x: NaN, y: NaN }));
@@ -72,7 +75,7 @@ it('lo que esta versión no conoce no se ve, y la partida sigue', () => {
       { ...at, id: 903, crop: CROP, lives: [9], stays: false },
       { ...at, id: 904, crop: Crop.Chili, lives: [9], stays: false },
     ];
-    w.plots[0] = { stage: Stage.Dry, crop: CROP, t: 0, patience: 1, compost: false, wild: false, frozen: false };
+    w.plots[0] = { stage: Stage.Dry, crop: CROP, ...SOWN };
     w.players.get(1)!.crop = NEW;
     Object.assign(w.players.get(0)!.mover, PLOTS[0]);
     const more = { ...at, target: 0 };
@@ -222,11 +225,11 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   expect([f.x, f.y].map(Math.round)).toEqual([PLOTS[0].x, PLOTS[0].y]);
   expect(f.aim).toBeCloseTo(Math.atan2(-PLOTS[0].y, 50 - PLOTS[0].x));
   expect(hints.at(-1)).toBe('E · Plantar chile');
-  w.plots[0] = { stage: Stage.Dry, crop: Crop.Corn, t: 0, patience: 1, compost: false, wild: false, frozen: false };
+  w.plots[0] = { stage: Stage.Dry, crop: Crop.Corn, ...SOWN };
   deliver(4);
   expect(hints.at(-1)).toBe('E · Regar maíz');
   expect(tight.at(-1)).toBe(false);
-  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, t: 0, patience: 1, compost: false, wild: false, frozen: false };
+  w.plots[0] = { stage: Stage.Ripe, crop: Crop.Corn, ...SOWN };
   deliver(4);
   // The store starts full.
   expect(hints.at(-1)).toBe('E · Cosechar maíz · al suelo: no cabe');
@@ -238,15 +241,7 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   w.stock[Crop.Chili] = 1;
   deliver(4);
   expect(hints.at(-1)).toBe('E · Cosechar maíz');
-  w.plots[0] = {
-    stage: Stage.Restless,
-    crop: Crop.Corn,
-    t: 0,
-    patience: 1,
-    compost: false,
-    wild: false,
-    frozen: false,
-  };
+  w.plots[0] = { stage: Stage.Restless, crop: Crop.Corn, ...SOWN };
   deliver(4);
   expect(hints.at(-1)).toBe('E · ¡Arrancar maíz ya! (doble)');
   w.stock[Crop.Chili] = 6;
@@ -258,7 +253,7 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
     for (const p of w.players.values())
       p.upgrades = p.id === id ? [Upgrade.GoodHand, Upgrade.Patience, Upgrade.BigRation] : [];
     game.updateRun(runState(w, 0));
-    w.plots[0] = { stage, crop: Crop.Corn, t: 0, patience: 1, compost: false, wild: false, frozen: false };
+    w.plots[0] = { stage, crop: Crop.Corn, ...SOWN };
     w.stock.fill(0);
     w.stock[Crop.Chili] = chilli;
     deliver(4);

@@ -60,9 +60,36 @@
     {
       "files": ["packages/client/**"],
       "rules": {
+        // The build leaves out what Pixi needs for these. With `pnpm dev` they work.
+        "no-restricted-properties": [
+          "error",
+          { "property": "mask", "message": "The build has no masks: see scripts/build/pixi.ts." },
+          { "property": "setMask", "message": "The build has no masks: see scripts/build/pixi.ts." },
+          { "property": "filters", "message": "The build has no filters: see scripts/build/pixi.ts." }
+        ],
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "pixi.js",
+                "importNames": [
+                  "Graphics",
+                  "RenderContainer",
+                  "Filter",
+                  "AlphaFilter",
+                  "BlendModeFilter",
+                  "BlurFilter",
+                  "BlurFilterPass",
+                  "ColorMatrixFilter",
+                  "DisplacementFilter",
+                  "MaskFilter",
+                  "NoiseFilter",
+                  "PassthroughFilter"
+                ],
+                "message": "The game does not start with it in the build, or does not draw it: see scripts/build/pixi.ts."
+              }
+            ],
             "patterns": [
               {
                 "regex": "^@ce/server|/server/",

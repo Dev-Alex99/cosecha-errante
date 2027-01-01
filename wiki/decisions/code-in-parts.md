@@ -132,7 +132,7 @@ Son 2,0 kB menos antes de jugar. Lo siguiente que se podría sacar, sin probar: 
 | Lo que hacen los disparos al caer y el chile, que solo ejecuta quien simula | 0,9 |
 
 - **Por qué el empaquetador no lo quitaba:** Pixi apunta cada pieza en sus listas al cargarse. Se quitan de esas listas en `scripts/build/pixi.ts`, que detiene el build si Pixi cambia esos archivos. En #190 se descartó por 2,6 kB. Con lo demás de la tabla ya sale a cuenta.
-- **Una máscara** (`sprite.mask`) funciona con `pnpm dev` y falla en el build con un error que dice dónde mirar. Un filtro no tiene aviso.
+- **Lo que Pixi ya no lleva lo rechaza el lint** (`.oxlintrc.json`): máscaras, filtros, `Graphics` y `RenderContainer`. Todo funciona con `pnpm dev`. En el build, una máscara da un error, importar `Graphics` deja el juego sin arrancar (`Cannot read properties of null (reading 'contextChange')`) y `RenderContainer` no pinta nada, sin avisar. Si algún día hace falta uno, antes hay que devolver su pieza en `scripts/build/pixi.ts`.
 - `RenderGroupSystem` arranca la pieza de las máscaras de color sin preguntar si está: sin quitar también esa línea, el juego no pinta nada y el build sale bien. Solo se ve abriendo el juego.
 - **La ficha de la cebolla se queda en `play`:** pesa unas décimas, casi lo mismo que su sustituto.
 - **Lo que queda de Pixi** (69 kB) lo usa el juego. El siguiente trozo suelto es su reloj (0,7), que aún marca cuándo soltar texturas.

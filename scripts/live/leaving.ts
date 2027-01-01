@@ -47,7 +47,7 @@ const watch = (page: Page) =>
       new Promise<Frame[]>((resolve) => {
         const all: Frame[] = [],
           asleep = document.querySelector('#asleep')!;
-        let light = 0;
+        let dimmed = Infinity;
         (function look(): void {
           const { sight } = window.__ce!.view as unknown as { sight: { x: number; y: number; scale: number } },
             style = getComputedStyle(asleep),
@@ -61,8 +61,9 @@ const watch = (page: Page) =>
               scale: sight.scale,
               title: document.querySelector('#title.show') ? document.querySelector('#banner')!.textContent : '',
             });
-          light = dark ? 0 : light + 1;
-          if (all.length > 0 && light > 3) resolve(all);
+          if (dark) dimmed = performance.now();
+          // Nothing fades in a page that nobody looks at: it is light for a moment before the eye opens.
+          if (performance.now() - dimmed > 500) resolve(all);
           else requestAnimationFrame(look);
         })();
       }),
@@ -76,6 +77,9 @@ describe.concurrent('the way out of the village', { timeout: 60_000 }, () => {
     await live.open();
     const world = await leaves(live);
     await live.page.waitForFunction(() => (window.__ce!.view as unknown as { eye: object | null }).eye);
+    // What is said when a game begins, which is long gone when they leave a village.
+    await live.page.waitForSelector('#title.show');
+    await live.page.waitForSelector('#title:not(.show)');
     goes(world);
     const seen = await watch(live.page),
       opening = seen.filter(({ opens }) => opens);

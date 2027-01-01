@@ -25,10 +25,11 @@ import {
 } from '../src/index.ts';
 import { hypot, isWithin } from '../src/hypot.ts';
 import { berth, burns, dangerAt, fearsFire, isDeaf } from './bosses.ts';
-import { isEmber, isShut, outOf } from './ember.ts';
+import { isCold, isEmber, isShut, outOf } from './ember.ts';
 import { isHidden, isHunger } from './hunger.ts';
 import { isLaid, isQueen, outOfWay } from './queen.ts';
 import { nextWork } from './errand.ts';
+import { reaches, standFor } from './reach.ts';
 import { wayTo } from './walk.ts';
 
 /** Whether it is a nest that still has everything inside. */
@@ -239,9 +240,9 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     if (worth && w.tick % reaction === 0) {
       // What there is most of, of what reaches that far.
       const only = isShut(foe) || isHidden(foe) ? Crop.Chili : null,
-        fire = CHILI_CONE.range + (isEmber(foe) || isHunger(foe) ? 20 : 0);
+        burnt = reaches(Crop.Chili, foe, fd);
       const near = w.stock.map((n, crop) =>
-        fd < (crop === Crop.Chili ? fire : 130) &&
+        (crop === Crop.Chili ? burnt : fd < 130) &&
         (only === null || only === crop) &&
         // The corn bounces off a nest.
         !(crop === Crop.Corn && isLaid(foe))
@@ -309,6 +310,15 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
       go(o.mover.x, o.mover.y, 14);
       return input;
     }
+
+  // The game says what opens that crust. Whoever sees somebody already there goes on with the farm.
+  if (boss && isCold(boss) && w.stock[Crop.Chili] > 0) {
+    const stand = standFor(Crop.Chili, boss);
+    if (!isTaken(w, p, boss.x, boss.y, stand + 10)) {
+      go(boss.x, boss.y, stand);
+      return input;
+    }
+  }
 
   if (mind ? mind.hungry > 0 && units > 0 : feeder && goesOnFeeding(w, p, units)) return feed();
 

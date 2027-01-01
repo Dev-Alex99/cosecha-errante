@@ -301,4 +301,156 @@ describe('la vida de quien hay que tumbar', () => {
     const lost = box.children[0].children.find(({ tag }) => tag === 'u')!;
     expect(lost.style.clipPath).toBe('inset(0 100% 0 0)');
   });
+
+  /** From where to where that part of the root is seen, in the pixels of what tells. */
+  const seen = (box: Fake, tag: string): [number, number] => {
+    const clip = String(box.children[0].children.find((one) => one.tag === tag)!.style.clipPath),
+      [, right, left = '0'] = /inset\(0 ([\d.]+)% 0 ([\d.]+)/.exec(clip)!;
+    return [(Number(left) * 242) / 100 - 11, 242 - (Number(right) * 242) / 100 - 11].map(Math.round) as [
+      number,
+      number,
+    ];
+  };
+  const hasNone = ([from, to]: [number, number]): boolean => to <= from || to < 0;
+
+  it('se acorta con cada golpe, y lo que ha quitado uno grande se ve un momento', () => {
+    const { w, pass, box } = table();
+    const boss = w.spawnEnemy(Boss.EmberColossus, 0, 0)!;
+    pass(1);
+    expect(seen(box, 'i')).toEqual([-11, 231]);
+    expect(hasNone(seen(box, 'u'))).toBe(true);
+    boss.hp = boss.maxHp * 0.5;
+    pass(0.05);
+    // A snapshot rounds it up.
+    expect(seen(box, 'i')).toEqual([-11, 111]);
+    expect(seen(box, 'u')).toEqual([111, 231]);
+    pass(0.3);
+    expect(seen(box, 'u')[1]).toBeLessThan(200);
+    pass(1);
+    expect(hasNone(seen(box, 'u'))).toBe(true);
+    // And as much from there.
+    boss.hp = boss.maxHp * 0.4;
+    pass(0.05);
+    expect(seen(box, 'u')).toEqual([88, 111]);
+  });
+
+  it('dice cuánto queda a quien no ve la pantalla', () => {
+    const { w, pass, box } = table();
+    const boss = w.spawnEnemy(Boss.EmberColossus, 0, 0)!;
+    pass(1);
+    expect(box.attributes.get('aria-label')).toBe('Vida del Rescoldo');
+    expect(box.attributes.get('aria-valuenow')).toBe('100');
+    boss.hp = boss.maxHp * 0.2;
+    pass(0.1);
+    expect(box.attributes.get('aria-valuenow')).toBe('20');
+  });
+
+  it('a quien llega con la pelea empezada le enseña abiertos los nudos que ya pasaron, cada uno en su sitio', () => {
+    const { w, pass, box } = table();
+    const { marks } = BANES[Boss.EmberColossus];
+    const boss = w.spawnEnemy(Boss.EmberColossus, 0, 0)!;
+    boss.hp = boss.maxHp * ((marks[0] + marks[1]) / 2);
+    pass(0.5);
+    const knots = box.children[0].children.filter(({ tag }) => tag === 'b');
+    expect(knots.map(({ classList }) => classList.contains('open'))).toEqual(
+      marks.map((at) => boss.hp <= boss.maxHp * at),
+    );
+    expect(knots.map(({ style }) => style.left)).toEqual(marks.map((at) => `calc(${5 + at * 220} * var(--px))`));
+  });
+
+  it('sin letras grandes también espera un poco, y baja lo que mide su raíz en esa pantalla', () => {
+    const { w, pass, reign, isOut } = table();
+    pass(1);
+    w.spawnEnemy(Boss.NestQueen, 0, 0);
+    pass(0.3);
+    expect(isOut()).toBe(false);
+    pass(0.3);
+    expect([isOut(), reign.low]).toEqual([true, 60]);
+    Object.assign(page.get('#beast')!, { getBoundingClientRect: () => ({ right: 130, width: 112 }) });
+    vi.stubGlobal('innerHeight', 360);
+    pass(0.1);
+    expect(reign.low).toBe(32);
+  });
+
+  it('si cambia la ventana se hace otra vez, sin volver a decir quién es', () => {
+    const { w, pass, box } = table();
+    w.spawnEnemy(Boss.NestQueen, 0, 0);
+    pass(5);
+    const [root] = box.children;
+    pass(0.1);
+    expect(box.children[0]).toBe(root);
+    vi.stubGlobal('innerHeight', 600);
+    pass(0.1);
+    expect(box.children[0]).not.toBe(root);
+    expect(box.classList.contains('named')).toBe(false);
+  });
+
+  it('un botón de pausa que no se ve no le quita sitio', () => {
+    const { w, box, pass } = table();
+    vi.stubGlobal('innerWidth', 844);
+    Object.assign(page.get('#trip')!, { getBoundingClientRect: () => ({ left: 630 }) });
+    const { querySelector } = document as unknown as { querySelector: (sel: string) => Fake };
+    Object.assign(querySelector('#touch [data-key=Escape]'), { getBoundingClientRect: () => ({ left: 0, width: 0 }) });
+    page.get('body')!.classList.add('touch');
+    w.spawnEnemy(Boss.EmberColossus, 0, 0);
+    pass(1);
+    expect(Number.parseFloat(String(box.style.left))).toBe(435);
+  });
+
+  it('también florece si con ella se gana, y se retira por arriba; lo que vuelve después es otra', () => {
+    const { w, pass, see, box, isOut } = table();
+    w.spawnEnemy(Boss.LastQueen, 0, 0);
+    pass(1);
+    const [root] = box.children;
+    w.enemies = [];
+    w.tick++;
+    see('', { phase: Phase.Won });
+    const flowers = root.children.filter(({ tag }) => tag === 'em');
+    expect(flowers).toHaveLength(5);
+    expect(new Set(flowers.map(({ style }) => style.left)).size).toBe(5);
+    // Its name is not read over them.
+    expect([isOut(), box.classList.contains('named')]).toEqual([true, false]);
+    pass(0.1, '¡Amanece!');
+    expect([isOut(), root.classList.contains('gone')]).toEqual([false, true]);
+    expect(box.children).toContain(root);
+    vi.advanceTimersByTime(600);
+    expect(box.children).not.toContain(root);
+    w.spawnEnemy(Boss.EmberColossus, 0, 0);
+    pass(1);
+    expect(isOut()).toBe(true);
+    expect(box.children[0]).not.toBe(root);
+  });
+
+  it('se va si se pierde con el jefe en pie, y en otra partida no queda nada de la anterior', () => {
+    const { w, pass, see, reign, box, isOut } = table();
+    w.spawnEnemy(Boss.NestQueen, 0, 0);
+    pass(1);
+    see('', { phase: Phase.Lost });
+    expect([isOut(), reign.id, reign.low]).toEqual([false, -1, 0]);
+    pass(1);
+    expect(isOut()).toBe(true);
+    const [root] = box.children;
+    reign.begin();
+    expect([isOut(), reign.id, reign.low, box.children.includes(root)]).toEqual([false, -1, 0, false]);
+  });
+
+  it('lo que va a recuperar crece con la espera, y nada fuera de ella', () => {
+    const { w, pass, box } = table();
+    const queen = w.spawnEnemy(Boss.NestQueen, 0, 0)!;
+    queen.hp = queen.maxHp * 0.5;
+    pass(1);
+    expect(hasNone(seen(box, 'q'))).toBe(true);
+    queen.state = 'mend';
+    const at = (part: number): number => {
+      queen.age = Math.round(ENEMIES[Boss.NestQueen].states.mend.ticks! * part);
+      pass(0.04);
+      return seen(box, 'q')[1] - 110;
+    };
+    const [early, late] = [at(0.2), at(1)];
+    expect(early).toBeGreaterThan(0);
+    expect(late).toBeGreaterThan(2 * early);
+    queen.state = 'walk';
+    pass(0.1);
+    expect(hasNone(seen(box, 'q'))).toBe(true);
+  });
 });

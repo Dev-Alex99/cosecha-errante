@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Boss, EnemyKind } from '@ce/shared';
+import { Boss, EnemyKind, Leg } from '@ce/shared';
 import './all-cards.ts';
 import { Headroom } from '../src/render/headroom.ts';
 import type { FrameData } from '../src/render/moment.ts';
@@ -16,11 +16,12 @@ function play(
     kind = Boss.LastQueen as EnemyKind,
     low = 60,
     middle = -40,
+    leg = Leg.LastNight as Leg,
   } = {},
   one = new Headroom({ id: 1, low }),
 ): { lifts: number[]; one: Headroom } {
   const enemies = new Map([[1, { id: 1, kind, hp: 1, state, ...boss }]]);
-  const f = { x: 0, y: player, b: { leg: 0, enemies } } as unknown as FrameData;
+  const f = { x: 0, y: player, b: { leg, enemies } } as unknown as FrameData;
   const lifts = Array.from({ length: seconds * 60 }, () => one.step(1 / 60, f, 0, middle, W, H, 3));
   return { lifts, one };
 }
@@ -50,4 +51,5 @@ it('sin jefe a la vista, escondido o demasiado lejos, se queda donde estaba', ()
   expect(still({ boss: { x: 290, y: -110 } })).toBe(0);
   expect(still({ state: 'dive' })).toBe(0);
   expect(still({ boss: { x: 0, y: -260 } })).toBe(0);
+  expect(still({ leg: Leg.Village })).toBe(0);
 });

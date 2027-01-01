@@ -46,8 +46,24 @@ it('si su borde está lleno, al lado de lo que lo llena', () => {
   expect(settle({ x: 1400, y: 300 }, leaf, 'right', full, view)).toEqual({ left: 632, top: 280 });
 });
 
+it('se queda en su borde aunque lo que señala ya se vea, y solo se aparta de lo que tiene debajo', () => {
+  const at = { x: 500, y: 300 };
+  expect(settle(at, leaf, 'up', [], view)).toEqual({ left: 420, top: 8 });
+  expect(settle(at, leaf, 'down', [], view)).toEqual({ left: 420, top: 552 });
+  expect(settle(at, leaf, 'left', [], view)).toEqual({ left: 8, top: 280 });
+  // What is at either side does not move it.
+  expect(settle(at, leaf, 'up', [box(0, 0, 300, 600), box(700, 0, 1000, 600)], view)).toEqual({ left: 420, top: 8 });
+  // Away from the edge above, before pointing far from there; from that of a side, only if there is no other way.
+  expect(settle(at, leaf, 'up', [box(400, 0, 700, 450)], view)).toEqual({ left: 232, top: 8 });
+  expect(settle({ x: 0, y: 100 }, leaf, 'left', [box(0, 0, 60, 540)], view)).toEqual({ left: 8, top: 548 });
+  // Nor out of the screen, where there would be room.
+  expect(settle({ x: 200, y: 0 }, leaf, 'up', [box(100, 0, 500, 500)], view)).toEqual({ left: 120, top: 508 });
+});
+
 describe('lo que se dice en los bordes', () => {
   let others: Fake[];
+  /** How many times it looks at what there is around. */
+  let looks: number;
   let hud: Fake, banner: Fake, wide: number;
   const sized = (width: number, height: number, left = 0, top = 0): Fake => {
     const one = new Fake();
@@ -68,11 +84,15 @@ describe('lo que se dice en los bordes', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     others = [];
+    looks = 0;
     wide = 250.4;
     hud = new Fake();
     banner = sized(400, 40, 440);
     vi.stubGlobal('document', {
-      querySelectorAll: () => others,
+      querySelectorAll: () => {
+        looks++;
+        return others;
+      },
       createElement: () => sized(160, 40),
       createRange: () => ({ selectNodeContents() {}, getBoundingClientRect: () => ({ width: wide }) }),
     });
@@ -180,5 +200,125 @@ describe('lo que se dice en los bordes', () => {
     wide = 100;
     banner.textContent = 'Otra cosa';
     expect(said()).toBe('101px');
+  });
+
+  it('quien vuelve va por delante, diga quien diga que viene también por ahí', () => {
+    const { edges, fronts } = table();
+    edges.warn([right, { ...right, boss: Boss.EmberColossus }, right]);
+    expect(fronts().map(({ textContent }) => textContent)).toEqual(['¡El Rescoldo! por la derecha']);
+    expect(fronts().map(({ className }) => className)).toEqual(['front right']);
+    expect(fronts()[0].children[1].className).toBe('heard');
+  });
+
+  it('se ponen en cuanto salen, sin taparse, y solo después se deslizan', () => {
+    const { edges, fronts, step } = table();
+    edges.warn([right]);
+    step();
+    const at = (): unknown[] => fronts().map(({ style }) => style.translate);
+    const slides = (): boolean[] => fronts().map(({ classList }) => classList.contains('slides'));
+    expect([at(), slides()]).toEqual([['1112px 340px'], [false]]);
+    // In the same moment, and both would go to that corner.
+    edges.warn([
+      { x: 300, y: -172, side: 'right' },
+      { x: 300, y: -172, side: 'up' },
+    ]);
+    step();
+    expect([at(), slides()]).toEqual([
+      ['1112px 8px', '1112px 56px'],
+      [false, false],
+    ]);
+    vi.advanceTimersByTime(200);
+    step();
+    expect(slides()).toEqual([true, true]);
+    edges.begin();
+    expect(fronts()).toEqual([]);
+  });
+
+  it('mira alrededor de vez en cuando, y nada si no hay nada que decir', () => {
+    const { edges, step } = table();
+    step();
+    expect(looks).toBe(0);
+    edges.warn([right]);
+    for (let i = 0; i < 30; i++) {
+      step();
+      vi.advanceTimersByTime(10);
+    }
+    expect(looks).toBe(2);
+    vi.advanceTimersByTime(3000);
+    step();
+    const before = looks;
+    vi.advanceTimersByTime(1000);
+    step();
+    expect(looks).toBe(before);
+  });
+
+  it('mira otra vez en cuanto hay otra cosa que leer', () => {
+    const { step } = table();
+    for (const name of ['show', 'low']) banner.classList.add(name);
+    banner.textContent = 'Las piedras rebotan';
+    step();
+    step();
+    expect(looks).toBe(1);
+    banner.textContent = 'Otra cosa';
+    step();
+    expect(looks).toBe(2);
+  });
+
+  it('solo sube al pie lo que se está leyendo allí, y solo por lo que se ve', () => {
+    const { edges, step } = table();
+    const foot = (): string | undefined => banner.values.get('--foot');
+    banner.classList.add('low');
+    edges.warn([right]);
+    step();
+    expect(foot()).toBeUndefined();
+    banner.classList.toggle('low', false);
+    banner.classList.add('show');
+    vi.advanceTimersByTime(200);
+    step();
+    expect(foot()).toBeUndefined();
+    // One that is not seen has no size, and another stays at its right.
+    others = [sized(0, 40, 640, 660), sized(300, 90, 900, 620)];
+    banner.classList.add('low');
+    vi.advanceTimersByTime(200);
+    step();
+    expect(foot()).toBe('8px');
+  });
+
+  it('también deja ver a quien trepa por la izquierda, y a lo largo de todo el borde de arriba', () => {
+    const { edges, fronts, step } = table();
+    // In the middle of that edge there is something else, and its leaf goes to one side.
+    others = [sized(300, 700, 490)];
+    edges.warn([
+      { x: -150, y: 0, side: 'left' },
+      { x: 0, y: -80, side: 'up' },
+    ]);
+    step();
+    expect(fronts()[1].style.translate).toBe('322px 8px');
+    expect(fronts().map(({ classList }) => classList.contains('veiled'))).toEqual([true, true]);
+  });
+
+  it('la flecha señala su borde: por ahí acaba en punta, y por el otro lado no', () => {
+    const { edges, fronts } = table();
+    const sides: Side[] = ['left', 'right', 'up', 'down'];
+    let drawn: Uint32Array[] = [];
+    vi.spyOn(Fake.prototype, 'getContext').mockImplementation(() => ({
+      putImageData: ({ data }: { data: Uint8ClampedArray }) => void drawn.push(new Uint32Array(data.buffer)),
+    }));
+    edges.warn(sides.map((side) => ({ x: 0, y: 0, side })));
+    vi.restoreAllMocks();
+    expect(fronts()).toHaveLength(4);
+    const tips = drawn.map((pixels) => {
+      const lit = Array.from(pixels.keys()).filter((i) => pixels[i] !== 0);
+      const at = (on: (i: number) => boolean): number => lit.filter(on).length;
+      return [at((i) => i % 13 === 0), at((i) => i % 13 === 12), at((i) => i < 13), at((i) => i >= 156)];
+    });
+    // How many pixels touch the left, the right, the top and the bottom of its picture.
+    expect(tips).toEqual([
+      [1, 5, 1, 1],
+      [5, 1, 1, 1],
+      [1, 1, 1, 5],
+      [1, 1, 5, 1],
+    ]);
+    drawn = [];
   });
 });

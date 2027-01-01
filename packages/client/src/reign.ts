@@ -176,7 +176,10 @@ export class Reign {
     if (!this.bane || !place) return;
     name.textContent = card.name;
     box.style.left = `${Math.round(place.middle)}px`;
-    box.setAttribute('aria-label', `Vida de ${ENEMY_CARDS[this.kind!].words?.name ?? card.name}`);
+    box.setAttribute(
+      'aria-label',
+      `Vida de ${ENEMY_CARDS[this.kind!].words?.name ?? card.name}`.replace(' de el ', ' del '),
+    );
     box.replaceChildren(this.bane.el, name);
     if (anew) this.named = performance.now() + NAMED;
     this.moved();

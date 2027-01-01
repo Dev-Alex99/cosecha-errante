@@ -7,12 +7,9 @@ import {
   ENEMIES,
   EnemyKind,
   FROST,
-  LAVA,
   Leg,
   NO_OWNER,
-  PLOTS,
   SLAM_RADIUS,
-  TEARS,
   Shot,
   sec,
   type BiomeId,
@@ -38,7 +35,22 @@ import {
   type Legibility,
 } from './measure.ts';
 import { takePicture, type Picture } from './picture.ts';
-import { change, asLast, DAYBREAK, NIGHTFALL, PEELED, PUMPKIN, WASPS, warningAt, turningAt } from './scenes.ts';
+import {
+  change,
+  asLast,
+  DAYBREAK,
+  NIGHTFALL,
+  PEELED,
+  PUMPKIN,
+  WASPS,
+  warningAt,
+  turningAt,
+  weep,
+  type Cloud,
+  ASIDE_OF,
+  POOL,
+  lavaAt,
+} from './scenes.ts';
 import { ringApart } from './wick.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -79,16 +91,11 @@ export interface Results {
   turning: { falls: Record<Sight, number>; rises: Record<Sight, number> };
   /**
    * Against the floor of the volcano: the line of the lava that is about to come up, and the pool. `mist`: that line with
-   * the tears of an onion over it, against the tears alone.
+   * the tears of an onion over it, against the tears alone. `soak`: with those that water.
    */
-  lava: { warns: Record<Sight, number>; pool: Record<Sight, number>; mist: Record<Sight, number> };
+  lava: Record<'warns' | 'pool' | 'mist' | 'soak', Record<Sight, number>>;
   /** Against the floor of the lands of ice: the line of what is about to freeze, also with tears over it, and the White Hunger, also with the light of day. */
-  ice: {
-    warns: Record<Sight, number>;
-    mist: Record<Sight, number>;
-    night: Record<Sight, number>;
-    day: Record<Sight, number>;
-  };
+  ice: Record<'warns' | 'mist' | 'soak' | 'night' | 'day', Record<Sight, number>>;
   /** Against the floor of the last night, in the forest and in the volcano: the sides of the way that the Queen will run. */
   lane: { forest: Record<Sight, number>; volcano: Record<Sight, number> };
   /**
@@ -138,46 +145,7 @@ export interface Lab {
 /** Until the line has gone by, and its colours with it. */
 const CROSSES = { moments: 7, every: 200 };
 
-/** On a bed of the volcano, in its last night, which is when it is called. */
-const POOL = { ...PLOTS[1], rx: LAVA.rx, ry: LAVA.ry };
-/** What an onion leaves there, after the warning: whoever comes last goes over the rest of its layer. */
-const weep = (w: World, { x, y }: { x: number; y: number }): void => {
-  w.launch({ kind: Shot.Tears, owner: 0, x, y, vx: 0, vy: 0, life: TEARS.lasts, damage: 0, hits: 1 });
-};
-/**
- * How far from there another warning is seen through the same tears, that make way for it, and does not touch the place
- * that is measured: what the line of the first one is compared with.
- */
-const ASIDE_OF = 2 * TEARS.rx - 1;
-const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null, wet = false): Scenario => ({
-  seed: 7,
-  players: 1,
-  setUp(w) {
-    w.setRoute(Biome.Volcano);
-    w.start();
-    w.enemies = [];
-    Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: sec(5) });
-    const { x, y } = POOL;
-    // As soon as it starts: later there is more to see each time.
-    if (kind !== null) w.launch({ kind, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: LAVA.warns, damage: 0, hits: 1 });
-    if (!wet) return;
-    weep(w, POOL);
-    // In both pictures: the only difference is the line.
-    w.launch({
-      kind: Shot.Swell,
-      owner: NO_OWNER,
-      x: x + ASIDE_OF,
-      y,
-      vx: 0,
-      vy: 0,
-      life: LAVA.warns,
-      damage: 0,
-      hits: 1,
-    });
-  },
-});
-
-/** The same in the lands of ice, away from the beds: there the floor is whole. */
+/** As `POOL`, in the lands of ice, away from the beds: there the floor is whole. */
 const RIME = { x: 120, y: 60, rx: FROST.rx, ry: FROST.ry };
 /** From its mane to its ribs: the rest of it, that is thinner, has as much floor as body. */
 const TRUNK = { x: RIME.x, y: RIME.y - 34, rx: 22, ry: 12 };
@@ -372,21 +340,27 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
   },
 
   async lava(studio) {
-    const [bare, warns, pool, wet, both] = await Promise.all(
-      [lavaAt(null), lavaAt(Shot.Swell), lavaAt(Shot.Lava), lavaAt(null, true), lavaAt(Shot.Swell, true)].map(
-        (scenario) => studio.still(scenario, undefined, Biome.Volcano),
+    const { Swell, Lava, Tears, WaterTears } = Shot;
+    const over = (cloud: Cloud): Scenario[] => [lavaAt(null, cloud), lavaAt(Swell, cloud)];
+    const [bare, warns, pool, wet, both, soaked, under] = await Promise.all(
+      [lavaAt(null), lavaAt(Swell), lavaAt(Lava), ...over(Tears), ...over(WaterTears)].map((scenario) =>
+        studio.still(scenario, undefined, Biome.Volcano),
       ),
     );
     return {
       warns: stands(warns, bare, POOL, [0.9, 0.99]),
       pool: stands(pool, bare, POOL, [0, 0.85]),
       mist: stands(both, wet, POOL, [0.9, 0.99]),
+      soak: stands(under, soaked, POOL, [0.9, 0.99]),
     };
   },
 
   async ice(studio) {
-    const wept = (w: World): void => (weep(w, RIME), breath(w, ASIDE_OF));
-    const both = (w: World): void => (breath(w), wept(w));
+    /** With the tears alone, and with the line under them. */
+    const over = (cloud: Cloud): Scenario[] => {
+      const wept = (w: World): void => (weep(w, RIME, cloud), breath(w, ASIDE_OF));
+      return [iceAt(true, wept), iceAt(true, (w) => (breath(w), wept(w)))];
+    };
     const scenes = [
       iceAt(true),
       iceAt(true, (w) => breath(w)),
@@ -394,13 +368,16 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
       iceAt(false),
       iceAt(false, hunger),
     ];
-    const [dark, warns, night, light, day, wet, under] = await Promise.all(
-      [...scenes, iceAt(true, wept), iceAt(true, both)].map((scenario) => studio.still(scenario, undefined, Biome.Ice)),
+    const [dark, warns, night, light, day, wet, both, soaked, under] = await Promise.all(
+      [...scenes, ...over(Shot.Tears), ...over(Shot.WaterTears)].map((scenario) =>
+        studio.still(scenario, undefined, Biome.Ice),
+      ),
     );
     const body = [0, 1] as const;
     return {
       warns: stands(warns, dark, RIME, [0.9, 0.99]),
-      mist: stands(under, wet, RIME, [0.9, 0.99]),
+      mist: stands(both, wet, RIME, [0.9, 0.99]),
+      soak: stands(under, soaked, RIME, [0.9, 0.99]),
       night: stands(night, dark, TRUNK, body),
       day: stands(day, light, TRUNK, body),
     };

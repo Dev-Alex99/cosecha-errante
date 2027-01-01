@@ -128,10 +128,21 @@ function weep(w: World, crop: CropKind): void {
   for (const [i, plot] of w.plots.entries())
     if (plot.stage === Stage.Growing && !plot.frozen && !isSung(singers, i)) plot.t += grows;
   const dry = OUTWARDS.filter((i) => w.plots[i]?.stage === Stage.Dry && !w.plots[i].frozen);
-  for (const i of dry.slice(0, waters)) {
-    Object.assign(w.plots[i], { stage: Stage.Growing, t: 0, patience: 1 });
-    w.emit(Ev.Weep, PLOTS[i].x, PLOTS[i].y, w.plots[i].crop);
-  }
+  for (const i of dry.slice(0, waters)) rainOn(w, i, 0, 1, false);
+}
+
+/** `grown`: the part of its growth that it gains. */
+function rainOn(w: World, i: number, grown: number, patience: number, wild: boolean): void {
+  const { grow } = CROPS[w.plots[i].crop];
+  Object.assign(w.plots[i], { stage: Stage.Growing, t: Math.round(grow * grown), patience, wild });
+  w.emit(Ev.Weep, PLOTS[i].x, PLOTS[i].y, w.plots[i].crop);
+}
+
+/** Somebody waters a dry plot from afar: it is theirs, as if they had been there. */
+export function soak(w: World, i: number, by: number): void {
+  const { patience, wild, tearWater } = w.statsOf(by);
+  rainOn(w, i, tearWater - 1, patience, wild > 1);
+  w.chronicle().did(by, 'watered');
 }
 
 /** From the closest to the heart to the furthest. */

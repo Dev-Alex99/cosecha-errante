@@ -80,6 +80,7 @@ describe('the statistics of a player', () => {
       spice: 1,
       spicyFood: 1,
       wild: 1,
+      tearWater: 1,
     });
   });
 
@@ -106,10 +107,11 @@ describe('the statistics of a player', () => {
       spicyFood,
       wild,
       mouthReach,
+      tearWater,
       ...whole
     } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
-    expect([patience, ration, spice, spicyFood, wild]).toEqual([0.77, 0.77, 0.77, 0.77, 0.77]);
+    expect([patience, ration, spice, spicyFood, wild, tearWater]).toEqual([0.77, 0.77, 0.77, 0.77, 0.77, 0.77]);
     expect(kernelSpread).toBeCloseTo(CORN_SHOT.spread * 0.77);
     expect(mouthReach).toBeCloseTo(MOUTH.r * 0.77);
     const ticks = {

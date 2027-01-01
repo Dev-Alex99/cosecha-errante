@@ -1,4 +1,4 @@
-import { BEAST, Difficulty, MAX_ENEMIES, PLAYER, PLOTS_OPEN, ROUTE, roomIn, sec, type Route } from './config.ts';
+import { BEAST, Difficulty, MAX_ENEMIES, PLAYER, PLOTS_OPEN, ROUTE, roomIn, type Route } from './config.ts';
 import {
   Biome,
   CROPS,
@@ -45,7 +45,7 @@ import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { dropPickup, stepPickups, stepSpoils, type Spoils } from './systems/pickups.ts';
 import { act, createPlayer, hurt, stepPlayers, vulnerable } from './systems/players.ts';
-import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
+import { emptyPlot, scald, soak, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { offerUpgrade } from './systems/sap.ts';
 import { isSunrise, landsOf, roadsOf, stepStop } from './systems/stretches.ts';
@@ -57,7 +57,7 @@ import {
   hatch,
   layNests,
   leaves,
-  lifeOf,
+  createEnemy,
   stepClock,
   stepSpawns,
   type Wave,
@@ -384,32 +384,7 @@ export class World {
   /** Null if there are already as many as the game allows. An awakening plant comes out anyway, with `force`. */
   spawnEnemy(kind: EnemyKind, x: number, y: number, force = false): Enemy | null {
     if (this.enemies.length >= MAX_ENEMIES && !force) return null;
-    const def = ENEMIES[kind];
-    const hp = lifeOf(this, this.wave, def);
-    const e: Enemy = {
-      id: this.newId(),
-      kind,
-      x,
-      y,
-      hp,
-      maxHp: hp,
-      kx: 0,
-      ky: 0,
-      state: Object.keys(def.states)[0],
-      age: 0,
-      cooldown: sec(0.7),
-      brood: 0,
-      dx: 0,
-      dy: 0,
-      alone: 0,
-      burn: 0,
-      embers: false,
-      crying: 0,
-      wept: 0,
-      thorns: false,
-      hurt: 0,
-      lastHitBy: NO_OWNER,
-    };
+    const e = createEnemy(this, this.wave, kind, x, y);
     this.enemies.push(e);
     return e;
   }
@@ -470,6 +445,11 @@ export class World {
 
   dropPickup(crop: CropKind, x: number, y: number): void {
     dropPickup(this, crop, x, y);
+  }
+
+  /** The tears of that player reach a dry plot. */
+  water(i: number, by: number): void {
+    soak(this, i, by);
   }
 
   /** Fires in a straight line. For any other start, `launch`. */

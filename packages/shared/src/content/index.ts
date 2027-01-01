@@ -9,7 +9,7 @@ import { strongRoots } from './boons/strong-roots.ts';
 import { well } from './boons/well.ts';
 import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel, rowKernel } from './crops/corn.ts';
-import { onion, tears, thrownOnion } from './crops/onion.ts';
+import { onion, tears, thrownOnion, wateringTears } from './crops/onion.ts';
 import { bomb, pumpkin, wick, wickBomb } from './crops/pumpkin.ts';
 import type {
   AwakenedDef,
@@ -77,6 +77,7 @@ import { longEmber } from './upgrades/long-ember.ts';
 import { oakSling } from './upgrades/oak-sling.ts';
 import { seasoning } from './upgrades/seasoning.ts';
 import { tightCob } from './upgrades/tight-cob.ts';
+import { waterTears } from './upgrades/water-tears.ts';
 import { wickPumpkin } from './upgrades/wick-pumpkin.ts';
 import { wildSeed } from './upgrades/wild-seed.ts';
 import { patience } from './upgrades/patience.ts';
@@ -89,7 +90,7 @@ export { BUILDINGS, isBuilding } from './buildings/index.ts';
 export { CHILI_CONE, SLOW_FIRE } from './crops/chili.ts';
 export { WILD } from './upgrades/wild-seed.ts';
 export { CORN_SHOT } from './crops/corn.ts';
-export { TEARS, Weeps, isInTears, weepsOf } from './crops/onion.ts';
+export { TEARS, Weeps, isCloud, isInTears, weepsOf } from './crops/onion.ts';
 export { BOMB } from './crops/pumpkin.ts';
 export { EMBER_BLOWS } from './enemies/ember-colossus.ts';
 export { LAVA, isInLava } from './enemies/ember-lava.ts';
@@ -174,6 +175,7 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Rush]: rush,
   [Shot.Onion]: thrownOnion,
   [Shot.Tears]: tears,
+  [Shot.WaterTears]: wateringTears,
   [Shot.Sob]: sob,
 };
 
@@ -191,6 +193,7 @@ export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
   [Upgrade.WickPumpkin]: wickPumpkin,
   [Upgrade.WildSeed]: wildSeed,
   [Upgrade.Seasoning]: seasoning,
+  [Upgrade.WaterTears]: waterTears,
   [Upgrade.Trial]: trial,
 };
 export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {

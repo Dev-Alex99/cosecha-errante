@@ -54,6 +54,8 @@ export const Shot = {
   /** That of whoever puts a wick in it: on its way, and once it lies on the ground. */
   WickBomb: 15,
   Wick: 16,
+  /** Tears that also water. */
+  WaterTears: 17,
 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 
@@ -61,7 +63,7 @@ export type ShotKind = (typeof Shot)[keyof typeof Shot];
 export const Biome = { Forest: 0, Volcano: 1, Ice: 2 } as const;
 export type BiomeId = (typeof Biome)[keyof typeof Biome];
 
-/** What a player takes during a game. Free from 13; the last one is only for the tests. */
+/** What a player takes during a game. Free from 14; the last one is only for the tests. */
 export const Upgrade = {
   HardGrain: 0,
   LongEmber: 1,
@@ -76,6 +78,7 @@ export const Upgrade = {
   WickPumpkin: 10,
   WildSeed: 11,
   Seasoning: 12,
+  WaterTears: 13,
   Trial: 255,
 } as const;
 export type UpgradeId = (typeof Upgrade)[keyof typeof Upgrade];

@@ -6,7 +6,8 @@ import { RUINS, type Village } from './village.ts';
 import type { World } from './world.ts';
 
 const { Tick, Wasp, Pumpkin } = EnemyKind;
-const { GoodHand, SlowFire, OakSling, HardGrain, Patience, TightCob, WickPumpkin, WildSeed, Seasoning } = Upgrade;
+const { GoodHand, SlowFire, OakSling, HardGrain, Patience, TightCob, WickPumpkin, WildSeed, Seasoning, WaterTears } =
+  Upgrade;
 /** A journey that starts with the workshop on its feet. */
 const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { level: 2, given: [], relic: false } } };
 
@@ -118,6 +119,22 @@ export const CRAFT_SCENARIOS = {
     },
   },
 
+  /** By night, some go over a bed that has just been planted and is dry, and whoever plays has an onion for both things. */
+  'llanto-riega': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.setSeeds([Crop.Corn, Crop.Chili, Crop.Onion]);
+      atNight(w);
+      w.players.get(0)!.upgrades = [WaterTears];
+      for (const i of [6, 7, 8])
+        Object.assign(w.plots[i], { stage: Stage.Dry, crop: [Crop.Corn, Crop.Chili, Crop.Onion][i - 6], t: 0 });
+      place(w, 0, PLOTS[7].x + 90, PLOTS[7].y - 10);
+      for (let i = 0; i < 4; i++)
+        w.spawnEnemy(i === 1 ? Wasp : Tick, PLOTS[7].x - 24 + i * 16, PLOTS[7].y - 24 + (i % 2) * 12);
+    },
+  },
+
   /** At its mouth, with something of each kind to season. */
   sazon: {
     seed: 7,
@@ -170,7 +187,12 @@ export const CRAFT_SCENARIOS = {
       startWithBeds(w);
       w.enemies = [];
       fillStore(w);
-      const has = [[OakSling, WickPumpkin], [SlowFire, WildSeed], [TightCob, Seasoning], [HardGrain]];
+      const has = [
+        [OakSling, WickPumpkin],
+        [SlowFire, WildSeed],
+        [TightCob, Seasoning],
+        [HardGrain, WaterTears],
+      ];
       has.forEach((upgrades, id) => {
         w.players.get(id)!.upgrades = upgrades;
         place(w, id, -60 + id * 36, 88);

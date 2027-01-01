@@ -4,9 +4,12 @@ import {
   Btn,
   Building,
   Crop,
+  EnemyKind,
   MAX_ENEMIES,
   OFFERED,
+  PLOTS,
   Stage,
+  TEARS,
   UPGRADES,
   Upgrade,
   computeStats,
@@ -112,6 +115,18 @@ describe('los escenarios del taller', () => {
       fed = open('sazon');
     press(fed, Btn.Interact, { x: 0, y: 0 }, Crop.Pumpkin);
     expect(fed.beastHp).toBeCloseTo(beastHp + 12);
+  });
+
+  it('en llanto-riega hay un bancal seco con enemigos encima, al alcance de una cebolla', () => {
+    const w = open('llanto-riega'),
+      { x, y } = PLOTS[7];
+    expect([6, 7, 8].map((i) => w.plots[i].stage)).toEqual([Stage.Dry, Stage.Dry, Stage.Dry]);
+    expect(new Set([6, 7, 8].map((i) => w.plots[i].crop)).size).toBe(3);
+    expect(w.players.get(0)!.mover.x).toBeGreaterThan(x + TEARS.rx);
+    expect(new Set(w.enemies.map(({ kind }) => kind))).toEqual(new Set([EnemyKind.Tick, EnemyKind.Wasp]));
+    press(w, Btn.Use, { x, y }, Crop.Onion, TEARS.flight + 2);
+    expect([6, 7, 8].map((i) => w.plots[i].stage)).toEqual([Stage.Growing, Stage.Growing, Stage.Growing]);
+    expect(w.enemies.filter(({ crying }) => crying > 0).length).toBeGreaterThan(1);
   });
 
   it('en brasas-48 arden todos los que caben, y aguantan lo que se tarda en medir', () => {

@@ -40,7 +40,7 @@ vi.mock('../src/sound/audio.ts', () => ({
 }));
 
 const { HardGrain, LongEmber, HeavyPulp, GoodHand, Patience, BigRation, LongCry, SlowFire, OakSling } = Upgrade;
-const { TightCob, WickPumpkin, WildSeed, Seasoning } = Upgrade;
+const { TightCob, WickPumpkin, WildSeed, Seasoning, WaterTears } = Upgrade;
 const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState => ({
   difficulty: Difficulty.Normal,
   stretch: 0,
@@ -83,6 +83,7 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [WickPumpkin, 'Calabaza de mecha', 'Alcanza un 40% más y hiere 80 y no 70'],
     [WildSeed, 'Semilla brava', 'Lo que riegas, inquieto, da 2 más'],
     [Seasoning, 'Sazón', 'Chile y calabaza le hacen el triple'],
+    [WaterTears, 'Llanto que riega', 'Tu llanto riega los surcos secos que toca'],
   ]);
   // What the workshop makes also says what it takes, and nothing else does.
   expect(cards.flatMap(({ id, loses }) => (loses && 'upgrade' in id ? [[id.upgrade, loses]] : []))).toEqual([
@@ -92,6 +93,7 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [WickPumpkin, 'Revienta 0,7\u00a0s después de caer'],
     [WildSeed, 'Si despierta, 50% más de vida'],
     [Seasoning, 'Y la alimentan un 15% menos'],
+    [WaterTears, 'Dura 2,5\u00a0s y no 5'],
   ]);
   // And that nobody gets a second one: no more are offered to whoever has one.
   expect(cards.flatMap(({ id, only }) => (only && 'upgrade' in id ? [[id.upgrade, only]] : []))).toEqual(

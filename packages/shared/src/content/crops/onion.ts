@@ -3,7 +3,7 @@ import type { Enemy } from '../../entities.ts';
 import type { PlayerStats } from '../../stats.ts';
 import { hypot } from '../../hypot.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
-import { Awakened, Shot } from '../ids.ts';
+import { Awakened, Shot, type ShotKind } from '../ids.ts';
 
 /**
  * It breaks where the player aims, and whoever is there cries for a while. `pace`: what is left of their speed meanwhile;
@@ -38,6 +38,9 @@ interface Point {
 export const isInTears = (s: Point, at: Point, margin = 0): boolean =>
   ((at.x - s.x) / (TEARS.rx + margin)) ** 2 + ((at.y - s.y) / (TEARS.ry + margin)) ** 2 < 1;
 
+/** Of either kind. */
+export const isCloud = (kind: ShotKind): boolean => kind === Shot.Tears || kind === Shot.WaterTears;
+
 /** How much somebody cries, for whoever looks: the last one is a boss that has run out of tears. */
 export const Weeps = { No: 0, Less: 1, Yes: 2, Dry: 3 } as const;
 export type Weeps = (typeof Weeps)[keyof typeof Weeps];
@@ -51,6 +54,8 @@ export function weepsOf({ crying, wept }: Eyes): Weeps {
 
 export const thrownOnion: ShotDef = { predicted: true, lands: true };
 export const tears: ShotDef = { predicted: false, stays: true };
+/** The usual ones, which also water. */
+export const wateringTears: ShotDef = { predicted: false, stays: true };
 
 /** It always takes the same to land. */
 function volley(

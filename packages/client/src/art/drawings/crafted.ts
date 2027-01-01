@@ -1,4 +1,5 @@
 import type { EntityDrawing } from '../drawing.ts';
+import { bulb, tear } from '../bulb.ts';
 import { carve, gourd } from '../gourd.ts';
 import { INK, RAMPS, SIGNS } from '../palette.ts';
 import { film, star } from '../parts.ts';
@@ -169,6 +170,29 @@ for (const [x, y] of [
 ] as const)
   seasoning.dot(x, y, SIGNS.flash);
 
+/** An onion that cries over a furrow, and what comes out of it. */
+const waterTears = blank()
+  .ball(10, 18, 8.6, 2, WOOD.slice(0, 3), { edge: INK })
+  .tube(
+    [
+      [10, 18],
+      [10, 13.5],
+    ],
+    [1, 0.8],
+    LEAF.slice(1),
+    { edge: INK },
+  )
+  .ball(7.4, 13.4, 2.4, 1.4, LEAF.slice(1), { edge: INK })
+  .ball(12.8, 12.8, 2.4, 1.4, LEAF.slice(2), { edge: INK });
+bulb(waterTears, { x: 10, y: 7.6, r: 3.6, neck: 5 });
+for (const [x, y] of [
+  [3.5, 9],
+  [16.5, 9],
+  [2.6, 14.5],
+  [17.4, 14.5],
+] as const)
+  tear(waterTears, x, y, 1.5);
+
 export default {
   pack: 'crafts',
   size: { width: SIDE, height: SIDE },
@@ -181,5 +205,6 @@ export default {
     wickPumpkin: film([{ body: wickPumpkin }], { ticks: 1 }),
     wildSeed: film([{ body: wildSeed }], { ticks: 1 }),
     seasoning: film([{ body: seasoning }], { ticks: 1 }),
+    waterTears: film([{ body: waterTears }], { ticks: 1 }),
   },
 } satisfies EntityDrawing;

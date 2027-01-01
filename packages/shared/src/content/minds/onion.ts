@@ -1,4 +1,4 @@
-import { DT } from '../../config.ts';
+import { DT, PLOTS, Stage } from '../../config.ts';
 import type { Enemy, Projectile } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import { TEARS, Weeps, isInTears, weepsOf } from '../crops/onion.ts';
@@ -44,11 +44,19 @@ export function breakOpen(w: World, s: Projectile): void {
       dy = e.y - s.y;
     if (isInTears(s, e, w.defOf(e).radius)) w.hurtEnemy(e, s.damage, dx, dy, 0, s.owner);
   }
-  lie(w, Shot.Tears, s, s.leaves, 0, s);
+  const isWater = w.statsOf(s.owner).tearWater > 1;
+  lie(w, isWater ? Shot.WaterTears : Shot.Tears, s, s.leaves, 0, s);
 }
 
 export function makeWeep(w: World, s: Projectile): void {
   for (const e of w.targets()) {
     if (w.defOf(e).family !== 'nest' && isInTears(s, e)) sting(w, e, s.owner);
   }
+}
+
+/** And whoever plants under them has it watered. */
+export function waterAndWeep(w: World, s: Projectile): void {
+  makeWeep(w, s);
+  for (const [i, { stage, frozen }] of w.plots.entries())
+    if (stage === Stage.Dry && !frozen && isInTears(s, PLOTS[i])) w.water(i, s.owner);
 }

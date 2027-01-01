@@ -111,6 +111,7 @@ export const shotsToCome = {
   [Shot.OakStone]: pebble,
   [Shot.RowKernel]: kernel,
   [Shot.WickBomb]: bomb,
+  [Shot.WaterTears]: onTheGround('tears.rain'),
   // It lies there as the one that somebody throws: it is heavier than nothing.
   [Shot.Wick]: { ...bomb, arc: undefined, flat: true },
 } as const;

@@ -43,7 +43,7 @@ import {
 } from './bosses.ts';
 import { flamesFor, hasCrust, isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
-import { canCry, held, inReach, soaked, toDrown } from './onions.ts';
+import { besides, canCry, cryOver, inReach, soaked, toDrown } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, isInTheWay, outOfWay } from './queen.ts';
 import { keepSilent, sing } from './singing.ts';
@@ -131,6 +131,8 @@ export class Strategist {
     const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
     if (this.policy.sings === 'always' && sing(w, p, this.policy, foes, input)) return input;
     this.attack(w, p, foes, input);
+    const dry = this.policy.waters ? cryOver(w, p, input) : null;
+    if (dry) this.aim(p.mover, dry, input);
     this.work(w, p, foes, noticed, input);
     keepSilent(w, p, this.policy, foes, input);
     return input;
@@ -225,12 +227,9 @@ export class Strategist {
           sure * total(Crop.Pumpkin, hit, ({ e }) => Math.min(hurts(e, stats.bombDamage), Math.max(0, e.hp - chipped))),
       })),
       ...foes.filter(inReach).map(({ e }) => {
-        const hit = foes.filter((f) => isInTears(e, f.e));
-        return {
-          crop: Crop.Onion,
-          at: e,
-          damage: total(Crop.Onion, hit, (foe) => soaked(w, foe)) + sum(hit.map((foe) => held(w, foe))),
-        };
+        const hit = foes.filter((f) => isInTears(e, f.e)),
+          damage = total(Crop.Onion, hit, (foe) => soaked(w, foe)) + besides(w, e, hit, stats);
+        return { crop: Crop.Onion, at: e, damage };
       }),
       ...(crust ? [crust] : lights.length > 0 ? lights.map(({ e }) => e) : [target]).map((at) => ({
         crop: Crop.Chili,

@@ -116,6 +116,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   nidos: 'captura apuntar:-60:110 usar:1 rafaga:8:60:nest usar:2 rafaga:12:200:todo captura',
   enemigos: 'captura esperar:2000 captura esperar:2000 captura',
   derrota: 'captura esperar:2000 captura',
+  percances: 'rafaga:24:60:todo captura',
   'cuatro-jugadores': 'captura',
   estres: 'captura',
   ausente: 'captura',

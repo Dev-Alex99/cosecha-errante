@@ -1,17 +1,5 @@
-import {
-  BEAST,
-  DAY_TICKS,
-  HEART_RADIUS,
-  MAX_ENEMIES,
-  MOUTH,
-  PICKUP,
-  PLAYER,
-  PLOTS,
-  SAP,
-  Stage,
-  sec,
-} from './config.ts';
-import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index.ts';
+import { BEAST, DAY_TICKS, MAX_ENEMIES, MOUTH, PICKUP, PLAYER, PLOTS, SAP, Stage, sec } from './config.ts';
+import { Biome, CROPS, Crop, EnemyKind, Upgrade } from './content/index.ts';
 import { Deed, Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
 import { OF_ONION } from './scenarios-onion.ts';
@@ -32,6 +20,7 @@ import {
 import { CRAFT_SCENARIOS } from './scenarios-craft.ts';
 import { EMBER_SCENARIOS } from './scenarios-ember.ts';
 import { END_SCENARIOS } from './scenarios-end.ts';
+import { HARM_SCENARIOS } from './scenarios-harm.ts';
 import { HUNGER_SCENARIOS } from './scenarios-hunger.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
@@ -103,6 +92,7 @@ export const SCENARIOS = {
   ...CRAFT_SCENARIOS,
   ...QUEEN_SCENARIOS,
   ...END_SCENARIOS,
+  ...HARM_SCENARIOS,
 
   /**
    * By day, an awakened plant about to die in front of the player, whose sap is what the first choice lacks. With this
@@ -404,28 +394,6 @@ export const SCENARIOS = {
       fallNight(w, 2, 0);
       fillStore(w);
       surround(w, COMERS.length, 0.6, 0.75, COMERS);
-    },
-  },
-
-  /** The beast falls about a second later if nobody helps. */
-  derrota: {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      fallNight(w, 3, sec(30));
-      w.beastHp = ENEMIES[Tick].damage * 3;
-      Object.assign(w, { food: 12, content: false });
-      w.distance = 150;
-      w.stock.fill(0);
-      w.stock[Crop.Corn] = 1;
-      // Beyond the distance at which a tick would leave the heart for the player.
-      place(w, 0, 90, 60);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2,
-          r = HEART_RADIUS + ENEMIES[Tick].radius + 2;
-        w.spawnEnemy(Tick, Math.cos(a) * r, Math.sin(a) * r);
-      }
     },
   },
 

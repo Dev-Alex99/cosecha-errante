@@ -263,7 +263,7 @@ export class Hud {
       this.limbs.trip.arrive(v);
     });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
-    this.set('soon', left <= SOON, markSoon);
+    this.set('soon', left <= SOON && s.leg !== Leg.Village, markSoon);
     // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
     this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => {

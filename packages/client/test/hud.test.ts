@@ -473,4 +473,7 @@ it('a punto de anochecer o de amanecer, el reloj no se aparta ante ningún títu
   };
   for (const night of [false, true])
     expect([30, 12, 9, 30].map((left) => isSoon(night, left))).toEqual([false, false, true, false]);
+  // At the village nothing comes: whoever gets there late reads first where they are.
+  w.leg = Leg.Village;
+  expect(isSoon(false, 9)).toBe(false);
 });

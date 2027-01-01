@@ -44,6 +44,20 @@ it('si no cabe en ningún sitio, lo dice', () => {
   expect(settle({ x: 500, y: 0 }, leaf, 'up', [box(0, 0, 1000, 600)], view)).toBeNull();
 });
 
+it('deja sitio alrededor, porque al salir lo que se dice late y crece; si no lo hay, al menos no lo tapa', () => {
+  // Under the root there are 8 px, and they would leave it against the alarm, which is at its side a little higher.
+  const root = box(300, 0, 700, 50),
+    alarm = box(500, 20, 800, 58),
+    far = ({ left, top }: { left: number; top: number }, { left: l, top: t, right, bottom }: Box): number =>
+      Math.max(l - left - leaf.width, left - right, t - top - leaf.height, top - bottom);
+  const at = settle({ x: 480, y: -90 }, leaf, 'up', [root, alarm], view)!;
+  expect([root, alarm].map((one) => far(at, one) >= 7)).toEqual([true, true]);
+  // All the window is taken but for a hole as high as it is.
+  expect(
+    settle({ x: 480, y: -90 }, leaf, 'up', [box(0, 0, 1000, 200), box(0, 250, 1000, 600), box(0, 200, 50, 250)], view),
+  ).toEqual({ left: 400, top: 202 });
+});
+
 it('si su borde está lleno, al lado de lo que lo llena', () => {
   // The journey, and the buttons for the right hand.
   const full = [box(700, 0, 1000, 130), box(800, 160, 1000, 600)];

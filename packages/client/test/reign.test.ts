@@ -216,6 +216,19 @@ describe('la vida de quien hay que tumbar', () => {
     expect(knots.map(({ style }) => style.left)).toEqual(marks.map((at) => `calc(${5 + at * 220} * var(--px))`));
   });
 
+  it('avisa en cuanto su nombre sale o se va, porque en una ventana baja las hojas le dejan sitio', () => {
+    const { w, pass, see, moves, box } = table();
+    w.spawnEnemy(Boss.NestQueen, 0, 0);
+    pass(1);
+    const isNamed = (): boolean => box.classList.contains('named');
+    expect(isNamed()).toBe(true);
+    moves.mockClear();
+    see();
+    expect(moves).not.toHaveBeenCalled();
+    for (let i = 0; isNamed() && i < 600; i++) pass(1 / 30);
+    expect([isNamed(), moves.mock.calls.length]).toEqual([false, 1]);
+  });
+
   it('sin letras grandes también espera un poco, y baja lo que mide su raíz en esa pantalla', () => {
     const { w, pass, reign, isOut, box } = table();
     pass(1);

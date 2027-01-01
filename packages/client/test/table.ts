@@ -44,6 +44,8 @@ export function table() {
   const unsaid: string[] = [];
   /** What happens to the crop in the hand. */
   const marks: string[] = [];
+  /** The kind of everything that is seen to happen, for the interface. */
+  const told: number[] = [];
   /** Steps that the game has asked the link for, and frames that stayed as they were. */
   const asked = { updates: 0, still: 0 };
   /** Each time the interface is told to stop or to go on. */
@@ -117,7 +119,7 @@ export function table() {
       begin: () => void begun.push(host.world.tick),
       hold: (on: boolean) => void held.push(on),
       hand: (moment: string) => void marks.push(moment),
-      bite: () => void marks.push('bite'),
+      tell: (type: number) => void told.push(type),
     } as unknown as Hud,
     controls as unknown as Controls,
   );
@@ -156,6 +158,7 @@ export function table() {
     journeys,
     unsaid,
     marks,
+    told,
     deliver,
     shoot,
   };

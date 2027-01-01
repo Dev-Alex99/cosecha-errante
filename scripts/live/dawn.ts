@@ -26,11 +26,13 @@ const it = test.extend<{ live: Live }>({
 describe('the last dawn', () => {
   it.concurrent('is seen before the window with the results covers it', async ({ expect, live }) => {
     const { world } = await live.play(0);
-    // Ten times shorter: that is all that this test waits for.
+    // Until the camera arrives nothing is said, and nobody gets to the last dawn that soon.
+    await live.page.waitForFunction(() => !window.__ce!.view.travels);
+    // Shorter: that is all that this test waits for. What was being said still has to go before.
     await live.page.evaluate((lasts) => {
       const wait = window.setTimeout.bind(window);
       window.setTimeout = ((run: () => void, ms = 0, ...args: []) =>
-        wait(run, ms === lasts ? ms / 10 : ms, ...args)) as typeof window.setTimeout;
+        wait(run, ms === lasts ? ms / 4 : ms, ...args)) as typeof window.setTimeout;
     }, DAWN_LASTS);
     const last = { stretch: STRETCHES - 1, leg: Leg.Return, distance: BEAST.journey };
     Object.assign(world, { ...last, night: true, clock: NIGHT_TICKS - 2 });
@@ -50,10 +52,10 @@ describe('the last dawn', () => {
     await live.page.evaluate(() => {
       const banner = document.querySelector('#banner')!,
         seen = ((window as { said?: [string, number][] }).said = []) as [string, number][];
-      new MutationObserver(() => void seen.push([banner.textContent, performance.now()])).observe(banner, {
-        childList: true,
-      });
-      banner.textContent = 'What was being said';
+      new MutationObserver(() => {
+        const says = banner.classList.contains('show') ? banner.textContent : '';
+        if (says !== seen.at(-1)?.[0]) seen.push([says, performance.now()]);
+      }).observe(banner, { attributes: true, childList: true });
     });
     const last = { stretch: STRETCHES - 1, leg: Leg.Return, distance: BEAST.journey };
     Object.assign(world, { ...last, night: true, clock: NIGHT_TICKS });

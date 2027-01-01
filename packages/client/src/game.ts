@@ -386,7 +386,7 @@ export class Game {
     if (rescue) this.perform(rescue, e.x, e.y, e.a);
     if (e.type === Ev.Hit && e.a > 0) this.cast.enemyStruck(e.target as EnemyKind, e.x, e.y);
     if (e.type === Ev.PlayerHurt) this.cast.playerStruck(e.a, e.a === this.me);
-    if (e.type === Ev.HeartHurt) this.hud.bite();
+    this.hud.tell(e.type);
     const news = newsOf(e, this.latest?.night ?? false, this.news.offered);
     // The dawn of a pass has its own.
     if (news && !this.isOver && !(e.type === Ev.Dawn && this.latest && isStop(this.latest))) this.hud.banner(...news);
@@ -461,7 +461,7 @@ export class Game {
     this.crop = this.controls.crop;
     this.states?.update(f, this.me);
     this.view.render(dt, f);
-    this.hud.clear(f, this.view.sight);
+    this.hud.clear(f, this.view.sight, this.view.travels);
     const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;
     // What is seen on the ground: the last snapshot knows of it before it falls.
     const { barn } = this.shell;

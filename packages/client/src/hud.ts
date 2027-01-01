@@ -2,6 +2,7 @@ import {
   atNightfall,
   BEAST,
   DAY_TICKS,
+  Ev,
   Leg,
   NIGHT_TICKS,
   Phase,
@@ -22,7 +23,7 @@ import {
   bittenText,
   bossOf,
   clockText,
-  isGiving,
+  isBuilding,
   isLeft,
   offerText,
   sapText,
@@ -96,9 +97,12 @@ export class Hud {
   readonly says = new Saying($('#banner'), () => this.moved());
   /** The plants that go for the heart. */
   private loose = '';
-  /** The tick of the last bite at it, and whether there has just been another one. */
+  /** The tick of the last bite at it, and of the last thing that was handed over at the village. */
   private bitten = -Infinity;
+  private built = -Infinity;
+  /** What has just happened, until the next snapshot says when. */
   private isBitten = false;
+  private isBuilt = false;
   /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
   private dusk = 0;
   private arrives = false;
@@ -258,12 +262,13 @@ export class Hud {
     this.dawns = s.leg === Leg.Return && !bossOf(s);
     this.loose = alarmText(s, p);
     if (this.isBitten) this.bitten = s.tick;
-    this.isBitten = false;
+    if (this.isBuilt) this.built = s.tick;
+    this.isBitten = this.isBuilt = false;
     const alarm = this.loose || bittenText(s, p, this.bitten);
     this.text('#alarm', alarm);
     this.says.tell(this.loose !== '');
     this.says.map?.see(s, journey);
-    this.says.step(alarm === '' && s.phase === Phase.Playing, isQuiet(s), isGiving(s));
+    this.says.step(alarm === '' && s.phase === Phase.Playing, isQuiet(s), isBuilding(s, this.built));
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
@@ -345,8 +350,12 @@ export class Hud {
     if (this.veil) this.veil.stale = true;
   }
 
-  /** Nothing to play with stays hidden behind the interface. After drawing it, which decides where the screen is. */
-  clear(scenery: Scenery, sight: Sight): void {
+  /**
+   * Nothing to play with stays hidden behind the interface. After drawing it, which decides where the screen is, and
+   * whether it is still on its way there: the letters of the menu are still going away.
+   */
+  clear(scenery: Scenery, sight: Sight, travels = false): void {
+    this.says.wait(travels);
     this.veil?.update(scenery, sight);
   }
 
@@ -376,8 +385,10 @@ export class Hud {
     return this.says.map;
   }
 
-  /** Somebody has bitten the heart. */
-  bite(): void {
+  /** One of those has just been seen: a bite of the heart, or something handed over, also by whoever looks. */
+  tell(type: number): void {
+    if (type === Ev.Give || type === Ev.Relic || type === Ev.Built) this.isBuilt = true;
+    if (type !== Ev.HeartHurt) return;
     this.isBitten = true;
     mark('bitten', $('#beast'));
   }
@@ -390,7 +401,7 @@ export class Hud {
   begin(): void {
     this.says.begin();
     this.ate = 0;
-    this.bitten = -Infinity;
+    this.bitten = this.built = -Infinity;
     this.feeding?.begin();
     this.cache.delete('content');
   }

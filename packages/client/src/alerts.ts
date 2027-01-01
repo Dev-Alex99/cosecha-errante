@@ -4,7 +4,6 @@ import {
   CHILI_CONE,
   CROPS,
   Crop,
-  Deed,
   ENEMIES,
   EnemyKind,
   Ev,
@@ -74,9 +73,8 @@ export const bittenText = (
 
 /** Ticks that a level takes to be seen once somebody has handed over what it needed. */
 const RISES = sec(4);
-/** Whether somebody is handing something over at the village, or has just done it: nothing may cover what it does. */
-export const isGiving = ({ players }: Pick<Snapshot, 'players'>): boolean =>
-  players.some(({ deed, deedAge, absent }) => !absent && deed === Deed.Give && deedAge < RISES);
+/** Whether somebody is building at the village: nothing may cover what it does. `at`: the tick of what was last handed over. */
+export const isBuilding = ({ tick }: Pick<Snapshot, 'tick'>, at: number): boolean => tick - at < RISES;
 
 /** How many heaps there are on the ground that will run out, or that will not: what a boss left. */
 export function heapsOf(pickups: Snapshot['pickups'], stays: boolean): number {

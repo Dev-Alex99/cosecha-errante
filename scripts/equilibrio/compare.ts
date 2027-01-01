@@ -62,20 +62,27 @@ export function judge(teams: readonly Team[], bands: Bands): Row[] {
 const Z_STRATEGIES = 3.3;
 const Z_VERSIONS = 4.1;
 
+/**
+ * Whoever takes all that the workshop makes also keeps chilli for the Rescoldo, and `adaptativa` does not: against it, what
+ * that is worth would be put down to the workshop. This one plays the same but for what is judged.
+ */
+const PAIR: Readonly<Partial<Record<StrategyName, StrategyName>>> = { soloTaller: 'sinTaller' };
+export const rivalOf = (strategy: StrategyName): StrategyName => PAIR[strategy] ?? 'adaptativa';
+
 export interface Contest {
   strategy: StrategyName;
   players: number;
-  /** Points of victory over `adaptativa` with the same number of players. */
+  /** Points of victory over its rival with the same number of players. */
   lead: Estimate;
-  /** Whether it wins more or less than `adaptativa`, and chance does not explain it. */
+  /** Whether it wins more or less than its rival, and chance does not explain it. */
   verdict: 'more' | 'less' | 'same';
 }
 
-/** Every strategy against the one that adapts. */
+/** Every strategy against the one that adapts, or its pair. Who has no rival among them is not judged. */
 export function contest(teams: readonly Team[]): Contest[] {
   return teams.flatMap((team) => {
     const { strategy, players } = team;
-    const rival = teams.find((t) => t.strategy === 'adaptativa' && t.players === players);
+    const rival = teams.find((t) => t.strategy === rivalOf(strategy) && t.players === players);
     if (!rival || rival === team) return [];
     const wins = (t: Team) => measureTeam(t, 'victorias', Z_STRATEGIES);
     const lead = difference(wins(rival), wins(team));
@@ -101,7 +108,7 @@ export function alarms(teams: readonly Team[]): string[] {
     .filter(({ strategy, verdict }) => verdict === 'more' && !NOT_A_RULE.has(strategy))
     .map(
       ({ strategy, players, lead }) =>
-        `${strategy} gana ${Math.round(lead.mean)} puntos más que adaptativa ${who(players)}`,
+        `${strategy} gana ${Math.round(lead.mean)} puntos más que ${rivalOf(strategy)} ${who(players)}`,
     );
   const noFarm = teams
     .filter((team) => team.strategy === 'sinGranja' && measureTeam(team, 'victorias', Z_STRATEGIES).low > NO_FARM_WINS)

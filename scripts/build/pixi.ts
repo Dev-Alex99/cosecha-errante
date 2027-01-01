@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { UNREACHABLE } from './unreachable.ts';
 
 const NOTHING = 'export {};';
 
@@ -29,6 +31,46 @@ export const without =
           code,
         )
       : code;
+
+/** Where that bracket is closed. */
+function closing(code: string, at: number): number {
+  const pairs: Readonly<Record<string, string>> = { '(': ')', '{': '}' };
+  const open = code[at],
+    close = pairs[open];
+  for (let deep = 0, i = at; i < code.length; i++) {
+    if (code[i] === open) deep++;
+    else if (code[i] === close && --deep === 0) return i;
+  }
+  return -1;
+}
+
+const LEFT_OUT = 'pixi-left-out';
+/** What is called instead of a method that is not in the build. */
+const SAYS = `export function leftOut(name) {
+  throw new Error('The build has no ' + name + ' of Pixi: see scripts/build/unreachable.ts');
+}`;
+
+/**
+ * A file of Pixi in which those methods only say that they are not there. They are not taken away: another class may have
+ * one with the same name, which would be called instead, and a property that is not there is set without a word. As it was
+ * if it does not have one of them, and then the build stops.
+ */
+export const hollow =
+  (...names: readonly string[]) =>
+  (code: string): string => {
+    let left = code;
+    for (const name of names) {
+      // With a getter goes its setter.
+      const heads = [...left.matchAll(new RegExp(`^  (?:static )?(?:[gs]et )?${name}(?=\\()`, 'gm'))];
+      if (heads.length === 0) return code;
+      for (const { index, 0: head } of heads.reverse()) {
+        const body = left.indexOf('{', closing(left, index + head.length)),
+          takes = / set /.test(` ${head.trim()} `) ? '_' : '';
+        left = `${left.slice(0, index)}${head}(${takes}) { leftOut('${name}'); }${left.slice(closing(left, body) + 1)}`;
+      }
+    }
+    return `import { leftOut } from '${LEFT_OUT}';\n${left}`;
+  };
 
 /** A shader of Pixi is written twice, and WebGL never reads the one for WebGPU. */
 const onlyGlProgram = (code: string): string =>
@@ -73,7 +115,12 @@ const INSTEAD: Readonly<Record<string, string | ((code: string) => string)>> = {
       returnMaskEffect() {}
     }
     export const MaskEffectManager = new MaskEffectManagerClass();`,
-  'rendering/renderers/gl/WebGLRenderer.mjs': without('GlGraphicsAdaptor', 'GlColorMaskSystem', 'GlStencilSystem'),
+  'rendering/renderers/gl/WebGLRenderer.mjs': without(
+    'GlGraphicsAdaptor',
+    'GlColorMaskSystem',
+    'GlStencilSystem',
+    'GlUboSystem',
+  ),
   // The clock and the size of an `Application`: here both are of the game.
   'app/init.mjs': NOTHING,
   'rendering/batcher/shared/DefaultShader.mjs': onlyGlProgram,
@@ -85,8 +132,21 @@ const INSTEAD: Readonly<Record<string, string | ((code: string) => string)>> = {
   'colord/plugins/names.mjs': 'export default () => {};',
 };
 
-/** Leaves those files out of the build. If another version of Pixi no longer has one of them, the build says so. */
-export function onlyWebGL(instead = INSTEAD): Plugin {
+/** What the game never gets to, by its file: see unreachable.ts. */
+const HOLLOW: typeof INSTEAD = Object.fromEntries(
+  [...new Set(UNREACHABLE.flatMap(({ files }) => Object.keys(files)))].map((file) => [
+    file,
+    hollow(...UNREACHABLE.flatMap(({ files }) => files[file] ?? [])),
+  ]),
+);
+/** The one in which somebody read who calls each of those methods. */
+const READ = '8.24.0';
+
+/**
+ * Leaves those files out of the build. If another version of Pixi no longer has one of them, the build says so, and also if
+ * it is not the version that was read: something new may call what is left out.
+ */
+export function onlyWebGL(instead = { ...INSTEAD, ...HOLLOW }, read = READ): Plugin {
   const left = new Set<string>();
   return {
     name: 'only-webgl',
@@ -96,9 +156,20 @@ export function onlyWebGL(instead = INSTEAD): Plugin {
       left.clear();
       for (const file of Object.keys(instead)) left.add(file);
     },
+    resolveId: (id) => (id === LEFT_OUT ? `\0${id}` : null),
     load(id) {
+      if (id === `\0${LEFT_OUT}`) return SAYS;
       const file = /\/(?:pixi\.js\/lib\/|(?=colord\/))(.+)$/.exec(id)?.[1];
       if (!file || !(file in instead)) return null;
+      const about = join(id.slice(0, -file.length), '../package.json');
+      if (!file.startsWith('colord/') && existsSync(about)) {
+        const { version } = JSON.parse(readFileSync(about, 'utf8')) as { version: string };
+        if (version !== read)
+          this.error(
+            `Pixi is ${version}, and what the build leaves out was read in ${read}. See if something new calls it ` +
+              `(scripts/build/unreachable.ts and INSTEAD), and then change READ in scripts/build/pixi.ts.`,
+          );
+      }
       const by = instead[file];
       let code: string;
       if (typeof by === 'string') code = by;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { MAX_PLAYERS } from '@ce/shared';
 import { INK } from '../src/art/palette.ts';
 import { LeafBar } from '../src/growth/limbs.ts';
 import { TEAM } from '../src/growth/pieces.ts';
@@ -108,7 +109,7 @@ it('lleva el lazo y el sombrero de quien juega, y solo los suyos', () => {
     expect(tokens()[0]).not.toBe(before);
     looks.add(String(painted.at(-1)));
   }
-  expect(looks.size).toBe(TEAM.length);
+  expect(looks.size).toBe(MAX_PLAYERS);
   // Who already wears it, and somebody who is not there.
   const [last] = tokens();
   life.wear(TEAM.length - 1);

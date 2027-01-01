@@ -20,6 +20,7 @@ import {
 } from '@ce/shared';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { CONTENT_NEWS, SAP_NEWS, bittenText, offerText, storeText } from '../src/alerts.ts';
+import { LeafBar } from '../src/growth/limbs.ts';
 import { Pixels, element, hudOn, painted } from './interface.ts';
 import type { Standing } from '../src/upgrades.ts';
 
@@ -319,6 +320,13 @@ it('mide otra vez el equipo cuando cambia, aunque el reloj diga siempre lo mismo
   hud.team([{ id: 0, name: 'Ana', online: false }], 1);
   trip.getBoundingClientRect = () => long as DOMRect;
   expect(veiled()).toBe(true);
+});
+
+it('cuando se sabe quién juega, su vida lleva lo suyo', () => {
+  const wear = vi.spyOn(LeafBar.prototype, 'wear');
+  table().hud.team([{ id: 2, name: 'Ana', online: true }], 2);
+  expect(wear.mock.calls).toEqual([[2]]);
+  wear.mockRestore();
 });
 
 it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {

@@ -136,3 +136,10 @@ Son 2,0 kB menos antes de jugar. Lo siguiente que se podría sacar, sin probar: 
 - `RenderGroupSystem` arranca la pieza de las máscaras de color sin preguntar si está: sin quitar también esa línea, el juego no pinta nada y el build sale bien. Solo se ve abriendo el juego.
 - **La ficha de la cebolla se queda en `play`:** pesa unas décimas, casi lo mismo que su sustituto.
 - **Lo que queda de Pixi** (69 kB) lo usa el juego. El siguiente trozo suelto es su reloj (0,7), que aún marca cuándo soltar texturas.
+
+## El cargador de Vite, fuera (#362)
+
+2027-01-01. Vite envuelve cada `import()` en un cargador suyo que pide antes los archivos de la parte: 1,1 kB antes de poder jugar. `code.ts` ya los trae todos, los reintenta y sabe cuándo el servidor no los tiene, así que `scripts/build/parts.ts` lo cambia por una función que solo llama.
+
+- **`modulePreload: false` no vale:** quita también de la página el aviso que pide `game` y `play` pronto, y quien entra esperaría un viaje de red más. Por eso se filtra con `resolveDependencies`.
+- **El cargador traía también los estilos** de una parte que los tuviera en un archivo. Ninguna los tiene (van con `?inline`), y el build se para si una los trae.

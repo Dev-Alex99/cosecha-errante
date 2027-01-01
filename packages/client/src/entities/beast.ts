@@ -134,7 +134,7 @@ export const DUST = play('hurry.dust');
 /** The flowers of its moss, over its head. As those of its shell, they are open while it is content. */
 export const CROWN = play('beast.crown');
 
-/** It goes on crying after an onion, and meanwhile it is half as hungry. */
+/** It goes on crying after an onion, and meanwhile it is less hungry. */
 export const CRIES = play('sobs.drips');
 
 /** In the menu, where nobody feeds it: what it does now and then, one after another, and the seconds between them. */

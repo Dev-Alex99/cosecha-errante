@@ -1,4 +1,5 @@
 import {
+  Btn,
   Crop,
   ENEMIES,
   PLOTS,
@@ -10,6 +11,7 @@ import {
   isInTears,
   type Enemy,
   type Player,
+  type PlayerInput,
   type World,
 } from '../src/index.ts';
 import { hurts } from './bosses.ts';
@@ -46,8 +48,8 @@ export const dryUnder = (w: World, at: { x: number; y: number }): number =>
   w.plots.filter((plot, i) => plot.stage === Stage.Dry && !plot.frozen && isInTears(at, PLOTS[i])).length;
 
 /** Where to throw an onion to water the most, if it waters. */
-export function drought(w: World, { mover, upgrades }: Player): { x: number; y: number } | null {
-  if (computeStats(upgrades).tearWater <= 1 || w.stock[Crop.Onion] === 0) return null;
+function drought(w: World, { mover, upgrades, guest }: Player): { x: number; y: number } | null {
+  if (computeStats(upgrades, guest).tearWater <= 1 || w.stock[Crop.Onion] === 0) return null;
   const spots = PLOTS.slice(0, w.plots.length).filter(({ x, y }) => length(x - mover.x, y - mover.y) < TEARS.range);
   const best = spots.reduce<{ at: { x: number; y: number } | null; dry: number }>(
     (most, at) => {
@@ -58,4 +60,11 @@ export function drought(w: World, { mover, upgrades }: Player): { x: number; y: 
   );
   // One that is on its way is enough.
   return w.projectiles.some(({ kind }) => kind === Shot.Onion) ? null : best.at;
+}
+
+/** Shoots an onion for what is dry, if there was nothing better to shoot, and says where to aim. */
+export function cryOver(w: World, p: Player, input: PlayerInput): { x: number; y: number } | null {
+  const at = p.mover.useCd === 0 && !(input.buttons & Btn.Use) ? drought(w, p) : null;
+  if (at) Object.assign(input, { crop: Crop.Onion, buttons: input.buttons | Btn.Use });
+  return at;
 }

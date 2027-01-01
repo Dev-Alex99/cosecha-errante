@@ -1,4 +1,18 @@
-import { BEAST, Crop, ENEMIES, EnemyKind, Leg, sec, type World } from '../../packages/shared/src/index.ts';
+import {
+  BEAST,
+  Biome,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  LAVA,
+  Leg,
+  NO_OWNER,
+  PLOTS,
+  Shot,
+  TEARS,
+  sec,
+  type World,
+} from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type Scenario } from '../../packages/shared/src/scenarios.ts';
 
 // What `pnpm luz` looks at, when no scenario of the game is as still as it needs.
@@ -104,3 +118,44 @@ export const turningAt = (night: boolean): Scenario =>
       w.night = night;
     };
   });
+
+/** What an onion leaves there, after the warning: whoever comes last goes over the rest of its layer. */
+export type Cloud = typeof Shot.Tears | typeof Shot.WaterTears;
+export const weep = (w: World, { x, y }: { x: number; y: number }, kind: Cloud = Shot.Tears): void => {
+  w.launch({ kind, owner: 0, x, y, vx: 0, vy: 0, life: TEARS.lasts, damage: 0, hits: 1 });
+};
+
+/** On a bed of the volcano, in its last night, which is when it is called. */
+export const POOL = { ...PLOTS[1], rx: LAVA.rx, ry: LAVA.ry };
+/**
+ * How far from there another warning is seen through the same tears, that make way for it, and does not touch the place
+ * that is measured: what the line of the first one is compared with.
+ */
+export const ASIDE_OF = 2 * TEARS.rx - 1;
+export const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null, wet: Cloud | null = null): Scenario => ({
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.setRoute(Biome.Volcano);
+    w.start();
+    w.enemies = [];
+    Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: sec(5) });
+    const { x, y } = POOL;
+    // As soon as it starts: later there is more to see each time.
+    if (kind !== null) w.launch({ kind, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: LAVA.warns, damage: 0, hits: 1 });
+    if (wet === null) return;
+    weep(w, POOL, wet);
+    // In both pictures: the only difference is the line.
+    w.launch({
+      kind: Shot.Swell,
+      owner: NO_OWNER,
+      x: x + ASIDE_OF,
+      y,
+      vx: 0,
+      vy: 0,
+      life: LAVA.warns,
+      damage: 0,
+      hits: 1,
+    });
+  },
+});

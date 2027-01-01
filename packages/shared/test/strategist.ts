@@ -42,7 +42,7 @@ import {
 } from './bosses.ts';
 import { flamesFor, hasCrust, isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
-import { WATERED, canCry, drought, dryUnder, held, soaked, inReach } from './onions.ts';
+import { WATERED, canCry, cryOver, dryUnder, held, soaked, inReach } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, isInTheWay, outOfWay } from './queen.ts';
 import { keepSilent, sing } from './singing.ts';
@@ -130,7 +130,8 @@ export class Strategist {
     const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
     if (this.policy.sings === 'always' && sing(w, p, this.policy, foes, input)) return input;
     this.attack(w, p, foes, input);
-    this.cry(w, p, input);
+    const dry = this.policy.waters ? cryOver(w, p, input) : null;
+    if (dry) this.aim(p.mover, dry, input);
     this.work(w, p, foes, noticed, input);
     keepSilent(w, p, this.policy, foes, input);
     return input;
@@ -183,15 +184,6 @@ export class Strategist {
     this.aim(p.mover, target, input);
     input.buttons |= Btn.Fire;
     if (this.policy.shoot !== 'never' && p.mover.useCd === 0) this.shootCrop(w, p, foes, target, input);
-  }
-
-  /** An onion for what is dry, if it waters and there was nothing better to shoot. */
-  private cry(w: World, p: Player, input: PlayerInput): void {
-    const at = p.mover.useCd === 0 && this.policy.waters && !(input.buttons & Btn.Use) ? drought(w, p) : null;
-    if (!at) return;
-    input.crop = Crop.Onion;
-    input.buttons |= Btn.Use;
-    this.aim(p.mover, at, input);
   }
 
   /** Of the last night: with these few alive no other assault comes before its time, and none is at the heart. */

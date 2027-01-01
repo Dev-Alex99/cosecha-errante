@@ -7,12 +7,9 @@ import {
   ENEMIES,
   EnemyKind,
   FROST,
-  LAVA,
   Leg,
   NO_OWNER,
-  PLOTS,
   SLAM_RADIUS,
-  TEARS,
   Shot,
   sec,
   type BiomeId,
@@ -38,7 +35,22 @@ import {
   type Legibility,
 } from './measure.ts';
 import { takePicture, type Picture } from './picture.ts';
-import { change, asLast, DAYBREAK, NIGHTFALL, PEELED, PUMPKIN, WASPS, warningAt, turningAt } from './scenes.ts';
+import {
+  change,
+  asLast,
+  DAYBREAK,
+  NIGHTFALL,
+  PEELED,
+  PUMPKIN,
+  WASPS,
+  warningAt,
+  turningAt,
+  weep,
+  type Cloud,
+  ASIDE_OF,
+  POOL,
+  lavaAt,
+} from './scenes.ts';
 import { ringApart } from './wick.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -133,47 +145,7 @@ export interface Lab {
 /** Until the line has gone by, and its colours with it. */
 const CROSSES = { moments: 7, every: 200 };
 
-/** On a bed of the volcano, in its last night, which is when it is called. */
-const POOL = { ...PLOTS[1], rx: LAVA.rx, ry: LAVA.ry };
-/** What an onion leaves there, after the warning: whoever comes last goes over the rest of its layer. */
-type Cloud = typeof Shot.Tears | typeof Shot.WaterTears;
-const weep = (w: World, { x, y }: { x: number; y: number }, kind: Cloud = Shot.Tears): void => {
-  w.launch({ kind, owner: 0, x, y, vx: 0, vy: 0, life: TEARS.lasts, damage: 0, hits: 1 });
-};
-/**
- * How far from there another warning is seen through the same tears, that make way for it, and does not touch the place
- * that is measured: what the line of the first one is compared with.
- */
-const ASIDE_OF = 2 * TEARS.rx - 1;
-const lavaAt = (kind: typeof Shot.Swell | typeof Shot.Lava | null, wet: Cloud | null = null): Scenario => ({
-  seed: 7,
-  players: 1,
-  setUp(w) {
-    w.setRoute(Biome.Volcano);
-    w.start();
-    w.enemies = [];
-    Object.assign(w, { leg: Leg.LastNight, distance: BEAST.journey, night: true, clock: sec(5) });
-    const { x, y } = POOL;
-    // As soon as it starts: later there is more to see each time.
-    if (kind !== null) w.launch({ kind, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: LAVA.warns, damage: 0, hits: 1 });
-    if (wet === null) return;
-    weep(w, POOL, wet);
-    // In both pictures: the only difference is the line.
-    w.launch({
-      kind: Shot.Swell,
-      owner: NO_OWNER,
-      x: x + ASIDE_OF,
-      y,
-      vx: 0,
-      vy: 0,
-      life: LAVA.warns,
-      damage: 0,
-      hits: 1,
-    });
-  },
-});
-
-/** The same in the lands of ice, away from the beds: there the floor is whole. */
+/** As `POOL`, in the lands of ice, away from the beds: there the floor is whole. */
 const RIME = { x: 120, y: 60, rx: FROST.rx, ry: FROST.ry };
 /** From its mane to its ribs: the rest of it, that is thinner, has as much floor as body. */
 const TRUNK = { x: RIME.x, y: RIME.y - 34, rx: 22, ry: 12 };

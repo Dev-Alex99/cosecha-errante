@@ -31,6 +31,7 @@ export const LIVE_PARTS = {
     'gamepad',
     'touch',
     'dawn',
+    'leaving',
     'ending',
   ],
   'live-menu': ['entrance', 'entering', 'first-screen', 'arriving', 'room', 'seeds', 'pages'],

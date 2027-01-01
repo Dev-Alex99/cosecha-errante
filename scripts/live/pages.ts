@@ -115,6 +115,44 @@ describe.concurrent('the pages of the menu', { timeout: 60_000 }, () => {
       await expect.poll(() => read(page, name)).toMatchObject({ open: false, grown: false, root: false, behind: [] });
   });
 
+  it('by touch, what each volume is moved with is as high as a fingertip, and none is over the next one', async ({
+    expect,
+    live,
+  }) => {
+    await live.open((page) => page.setViewport({ width: 844, height: 390, hasTouch: true, isMobile: true }));
+    const { page } = live;
+    for (const [width, height] of [
+      [844, 390],
+      [667, 375],
+    ]) {
+      await page.setViewport({ width, height, hasTouch: true, isMobile: true });
+      await page.waitForSelector('#volumes input');
+      await page.tap('#openVolume');
+      await expect.poll(async () => (await read(page, '#volume')).grown).toBe(true);
+      const { fits } = await read(page, '#volume');
+      const rows = await page.$$eval('#volume .stalk', (all) =>
+        all.map((one) => {
+          const input = one.querySelector('input')!.getBoundingClientRect(),
+            drawn = one.querySelector('canvas')!.getBoundingClientRect();
+          return {
+            top: input.top,
+            bottom: input.bottom,
+            off: Math.abs(input.top + input.bottom - drawn.top - drawn.bottom) / 2,
+          };
+        }),
+      );
+      expect(fits).toBe(true);
+      expect(rows.length).toBeGreaterThan(2);
+      for (const [i, { top, bottom, off }] of rows.entries()) {
+        expect(bottom - top).toBeGreaterThanOrEqual(44);
+        expect(off).toBeLessThan(1);
+        expect(top).toBeGreaterThanOrEqual((rows[i - 1]?.bottom ?? 0) - 0.5);
+      }
+      await page.tap('#volume form button');
+      await page.waitForSelector('#volume:not([open])');
+    }
+  });
+
   it('until its code comes, it is a window that says the same, and stays so while it is open', async ({
     expect,
     live,

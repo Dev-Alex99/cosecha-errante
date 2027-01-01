@@ -143,12 +143,11 @@ const it = test.extend<{ road: Road }>({
             sound: sound as object | null,
             twilight: game['twilight'],
             vigil: game.cast?.['farm'].vigil,
-            eye: game['eye'],
             village: game.beast.village,
             waking: game.cast?.['farm'].waking,
             yard: game['yard'],
           };
-          const plain = ['cards', 'end', 'letters', 'map', 'outlines', 'pages', 'queen', 'room', 'seeds'];
+          const plain = ['cards', 'end', 'eye', 'letters', 'map', 'outlines', 'pages', 'queen', 'room', 'seeds'];
           return [
             ...Object.entries(all).flatMap(([name, one]) => (one ? [name] : [])),
             ...plain.filter((name) => !rest['missing'].has(name)),

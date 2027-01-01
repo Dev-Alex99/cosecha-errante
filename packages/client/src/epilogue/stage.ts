@@ -16,6 +16,8 @@ export { OF_THE_HILL as made } from '../sound/entrance.ts';
 const STILL_FIGHTING = 700;
 /** Milliseconds in which the tree takes its place. */
 const LEAVES = 350;
+/** Seconds in which the light covers it all for whoever skips it. */
+const FLOODS = 0.2;
 /** Seconds in which the bars come, and in which it goes into the light or the dark of the tree. */
 const OPENS = 0.5,
   SHUTS = 0.45;
@@ -63,7 +65,9 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
     time = calm ? -SOFTENS : won ? -SHINES : 0,
     before = since,
     cue = 0,
-    asked = 0;
+    asked = 0,
+    /** How many times faster it goes. */
+    rush = 1;
 
   const close = (): void => {
     if (gone.signal.aborted) return;
@@ -82,14 +86,20 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
   };
   const leave = (): void => {
     if (gone.signal.aborted) return;
+    // The tree is told in the light that is still coming out.
+    if (won && heart && time < 0) {
+      rush = Math.max(rush, -time / FLOODS);
+      return;
+    }
     close();
     over();
   };
 
   /** False when it is over. */
   const tell = (dt: number): boolean => {
-    time += dt;
+    time += dt * rush;
     curtain.step(dt);
+    if (rush > 1 && time >= 0) return false;
     if (calm && time < 0) {
       curtain.cover(ease(time, -SOFTENS, 0));
       return true;

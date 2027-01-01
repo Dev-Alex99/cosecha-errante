@@ -57,6 +57,10 @@ body {
   opacity: 1;
   transition: opacity 0.7s;
 }
+/* What is wrong with the connection has to be read, and also how to leave, however dark it is. */
+#hud:has(> #notice:not(:empty)) {
+  z-index: 3;
+}
 /* In it the beast opens an eye, and the land comes out of its pupil: see render/eye.ts. */
 #asleep.eye {
   opacity: 1;

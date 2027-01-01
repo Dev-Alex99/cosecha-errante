@@ -36,6 +36,7 @@ import {
   sec,
   spoilAt,
   type Saved,
+  type UpgradeId,
   type Village,
   type World,
   storeOf,
@@ -445,8 +446,8 @@ describe('reading what was written', () => {
 
   it('nobody goes on with what their team could not have been offered', () => {
     const { SlowFire, LongEmber, OakSling, HeavyPulp } = Upgrade,
-      upgrades = [HeavyPulp, SlowFire, LongEmber],
-      players = [{ id: 0, hp: 50, upgrades, offer: [OakSling, LongEmber, HeavyPulp, Upgrade.HardGrain] }];
+      one = { id: 0, hp: 50, upgrades: [HeavyPulp, SlowFire, LongEmber] as UpgradeId[] },
+      players = [{ ...one, offer: [OakSling, LongEmber, HeavyPulp, Upgrade.HardGrain] as UpgradeId[] }];
     const read = (level: number): unknown => {
       const saved = sample(),
         works = { [Building.Workshop]: { level, given: [], relic: false } },
@@ -455,7 +456,11 @@ describe('reading what was written', () => {
     };
     expect(read(0)).toMatchObject({ upgrades: [HeavyPulp, LongEmber], offer: [Upgrade.HardGrain] });
     // With the workshop, what does not go with it is what is left out.
-    expect(read(1)).toMatchObject({ upgrades: [HeavyPulp, SlowFire], offer: [OakSling, Upgrade.HardGrain] });
+    expect(read(1)).toMatchObject({ upgrades: [HeavyPulp, SlowFire], offer: [Upgrade.HardGrain] });
+    // Whoever had more of the workshop than what is offered now keeps them, but gets no more.
+    players[0].upgrades = [SlowFire, OakSling, Upgrade.WickPumpkin];
+    players[0].offer = [Upgrade.WildSeed, HeavyPulp, Upgrade.HardGrain];
+    expect(read(1)).toMatchObject({ upgrades: players[0].upgrades, offer: [Upgrade.HardGrain] });
     // Without chili, nothing that speaks of it.
     expect(canOffer(SlowFire, [], [Crop.Corn, Crop.Chili], 1)).toBe(true);
     expect(canOffer(SlowFire, [], [Crop.Corn, Crop.Pumpkin], 1)).toBe(false);

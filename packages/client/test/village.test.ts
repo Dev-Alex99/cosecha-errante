@@ -62,6 +62,10 @@ describe('ante la puerta de una obra', () => {
     );
     const inn = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
     expect(doorText(inn, Building.Inn, Crop.Corn, [1, 1, 1])).toMatch(/^Posada terminada: en la sala/);
+    const forge = { ...RUINS, works: { [Building.Workshop]: { level: 2, given: [], relic: false } } };
+    expect(doorText(forge, Building.Workshop, Crop.Corn, [1, 1, 1])).toBe(
+      'Taller terminado: cada quien lleva una sola de sus mejoras',
+    );
     expect(doorText(RUINS, Seedhouse, Crop.Corn, [1, 1, 1])).toBe('Semillero en ruinas: todavía nadie sabe levantarlo');
   });
 });

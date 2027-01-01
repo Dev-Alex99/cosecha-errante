@@ -130,7 +130,7 @@ it('lo que da y lo que quita van aparte, cada uno con su signo: nadie necesita l
   cards.offer([
     hand([
       { ...card(7), text: 'Quema más', loses: 'Hiere menos' },
-      { ...card(8), text: 'Solo da' },
+      { ...card(8), text: 'Solo da', only: '(taller: solo una)' },
     ]),
   ]);
   press('KeyQ');
@@ -139,7 +139,10 @@ it('lo que da y lo que quita van aparte, cada uno con su signo: nadie necesita l
   const [both, one] = box.children.map(read);
   expect(both).toContain('+Quema más');
   expect(both).toContain('−Hiere menos');
+  expect(both).not.toContain('taller');
   expect(one).toContain('Solo da');
+  // Next to its name, that whoever takes it gets no more of those.
+  expect(one).toContain('(taller: solo una)');
   expect(one).not.toMatch(/[+−]/);
 });
 

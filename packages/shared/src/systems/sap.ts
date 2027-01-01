@@ -12,8 +12,8 @@ export function gainSap(w: World): void {
 const isCrafted = (id: UpgradeId): boolean => UPGRADES[id].crafted !== undefined;
 const areAgainst = (a: UpgradeId, b: UpgradeId): boolean => UPGRADES[a].against === b || UPGRADES[b].against === a;
 
-/** Whether it can be offered to whoever has those, in a team that carries those crops and whose village makes so many. */
-export function canOffer(id: UpgradeId, has: readonly UpgradeId[], seeds: Seeds, crafts: number): boolean {
+/** Whether whoever has those can have it too, in a team that carries those crops and whose village makes so many. */
+export function canHave(id: UpgradeId, has: readonly UpgradeId[], seeds: Seeds, crafts: number): boolean {
   const { crop, crafted = 0 } = UPGRADES[id];
   return (
     (crop === undefined || seeds.includes(crop)) &&
@@ -21,6 +21,9 @@ export function canOffer(id: UpgradeId, has: readonly UpgradeId[], seeds: Seeds,
     !has.some((other) => other === id || areAgainst(other, id))
   );
 }
+/** Whether it can be offered to them: who already has as many of the workshop as anybody can is offered no more. */
+export const canOffer = (id: UpgradeId, has: readonly UpgradeId[], seeds: Seeds, crafts: number): boolean =>
+  canHave(id, has, seeds, crafts) && !(isCrafted(id) && has.filter(isCrafted).length >= SAP.crafted);
 
 /**
  * If the team has opened more choices than this player has made, they have one. It is called whenever either can change,

@@ -99,6 +99,28 @@ describe('what the workshop makes', () => {
     expect(new Set(all.flat())).toEqual(new Set(usual));
   });
 
+  it('stops being offered to whoever has as many as anybody can', () => {
+    const most = CRAFTED.filter((id) => id !== Upgrade.WildSeed).slice(0, SAP.crafted),
+      crafted = (has: readonly UpgradeId[]): UpgradeId[] =>
+        offers(2, has)
+          .flat()
+          .filter((id) => CRAFTED.includes(id));
+    expect(crafted(most.slice(1))).not.toEqual([]);
+    expect(crafted(most)).toEqual([]);
+    // Nor to whoever had more from before, and they still have something to choose from.
+    expect(crafted([...most, Upgrade.WildSeed])).toEqual([]);
+    expect(offers(2, most).every(({ length }) => length === SAP.choices)).toBe(true);
+    // Whoever asks for it all the same gets nothing.
+    const w = playing(2, ...most),
+      p = w.players.get(0)!;
+    w.sap = SAP.opens.at(-1)!;
+    offerUpgrade(w, p);
+    w.takeUpgrade(0, Upgrade.WildSeed);
+    expect(p.upgrades).toEqual(most);
+    w.takeUpgrade(0, p.offer[0]);
+    expect(p.upgrades).toHaveLength(most.length + 1);
+  });
+
   it('is offered next to that of the onion, to whoever carries it', () => {
     const all = offers(2, [], [Crop.Corn, Crop.Chili, Crop.Onion]);
     for (const id of CRAFTED.filter((id) => UPGRADES[id].crop !== Crop.Pumpkin))

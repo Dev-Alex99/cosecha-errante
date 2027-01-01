@@ -4,6 +4,7 @@ import { keyName } from './input.ts';
 /** What each one gives in every journey, once it is finished. */
 const GIVES: Readonly<Partial<Record<BuildingId, string>>> = {
   [Building.Granary]: `+${BUILDINGS[Building.Granary].levels.length} de almacén en cada viaje`,
+  [Building.Workshop]: 'cada quien lleva una sola de sus mejoras',
   [Building.Lookout]: 'desde el primer pueblo se elige adónde ir',
   [Building.Inn]: 'en la sala, cada quien elige con quién va',
 };

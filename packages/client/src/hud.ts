@@ -279,7 +279,7 @@ export class Hud {
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
-    this.facing?.explain(this, s);
+    this.facing?.explain(this, s, seeds);
     this.feeding?.explain(this, s, me, crop, this.roster);
     this.text('#store', storeText(s.stock, barn, tight, iced, isLeft(s, barn)));
     this.set('full', tight, (v, before) => {

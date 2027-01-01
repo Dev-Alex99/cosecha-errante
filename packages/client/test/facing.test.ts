@@ -111,7 +111,7 @@ it('lo que solo sirve mientras lo hace, como cortar a la Reina cuando se rehace,
       tip: (_text: string, _seconds?: number, hurries = false) => void now.push(hurries),
       advise: () => false,
     };
-    new Facing().explain(hud, decodeSnapshot(encodeSnapshot(w)));
+    new Facing().explain(hud, decodeSnapshot(encodeSnapshot(w)), w.seeds);
     return now;
   };
   expect([told('mend'), told('eat'), told('walk')]).toEqual([[true], [false], []]);
@@ -133,7 +133,7 @@ it('dice que lo que deja un jefe no caduca cuando hay sitio para leerlo, y una s
   const said = (change: Partial<Snapshot> = {}): string[] => {
     const all: string[] = [];
     const hud = { tip: () => {}, advise: (text: string) => isFree && all.push(text) > 0 };
-    facing.explain(hud, { ...decodeSnapshot(encodeSnapshot(w)), ...change });
+    facing.explain(hud, { ...decodeSnapshot(encodeSnapshot(w)), ...change }, w.seeds);
     return all;
   };
   w.pickups = [{ ...heap, stays: false }];

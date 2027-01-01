@@ -1,7 +1,8 @@
-import { EnemyKind, HUNGER_BLOWS, Shot, type StateOf } from '@ce/shared';
+import { Crop, EnemyKind, HUNGER_BLOWS, Shot, type StateOf } from '@ce/shared';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import type { Act, LateCards, EnemyCard, ShotCard } from '../card.ts';
 import { ICE_LIGHT } from '../ice.ts';
+import { openersOf } from '../openers.ts';
 import { BURNING, HURT } from './common.ts';
 import { dies, feeds, gale, grains, lands, shards, steps, storm } from './white-hunger-flying.ts';
 
@@ -70,10 +71,11 @@ export const whiteHunger: EnemyCard<StateOf<typeof EnemyKind.WhiteHunger>> = {
     rages: ['¡El Hambre Blanca enloquece de hambre!', 2.4],
     name: 'el Hambre Blanca',
     tips: {
-      inhale: 'Va a helar ese bancal: cosecha antes, o córtale el aliento con chile o calabaza',
-      stalk: 'Se esconde en la nieve: espérala junto a un farol encendido, o búscala con chile',
+      inhale: (seeds) => `Va a helar ese bancal: cosecha antes, o córtale el aliento con ${openersOf(seeds)}`,
+      stalk: (seeds) =>
+        `Se esconde en la nieve: espérala junto a un farol encendido${seeds.includes(Crop.Chili) ? ', o búscala con chile' : ''}`,
       bared: '¡Descubierta! Ahora todo le hace más daño',
-      crave: '¡Aspira el almacén y un bancal! Un golpe de chile o calabaza se lo corta',
+      crave: (seeds) => `¡Aspira el almacén y un bancal! Un golpe de ${openersOf(seeds)} se lo corta`,
       gorge: 'Dale de comer a la bestia: su calor deshiela el almacén',
     },
   },

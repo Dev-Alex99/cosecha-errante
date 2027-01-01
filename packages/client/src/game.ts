@@ -86,9 +86,8 @@ export class Game {
   /** What is seen and said at a pass, and when the shell gets something. Null until each part of the code arrives. */
   journey: { passing: typeof passing; fallsFor: typeof fallsFor } | null = null;
   gainOf: typeof gainOf | null = null;
-  /** Of this player. */
+  /** Of this player, and of the shell with what the team has chosen. */
   stats = computeStats([]);
-  /** Of the shell, with what the team has chosen. */
   shell = computeShell([]);
   /** Which part of the journey the last snapshot is of, and what there is in the store under the ice, of each crop. */
   where = SETS_OUT;
@@ -481,6 +480,7 @@ export class Game {
         door: doorAt(farm, x, y),
         village: this.own.village,
         crop: this.controls.crop as CropKind,
+        seeds: this.where.seeds,
         stats: this.stats,
         shell: this.shell,
       }),

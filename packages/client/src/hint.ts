@@ -15,11 +15,12 @@ import {
   type PlayerInput,
   type PlayerStats,
   type PlayerView,
+  type Seeds,
   type ShellStats,
   type Snapshot,
   type Village,
 } from '@ce/shared';
-import { NEST_TIP, nestText, plotText } from './alerts.ts';
+import { isNestTip, nestText, plotText } from './alerts.ts';
 import { doorText } from './doors.ts';
 import { keyName } from './input.ts';
 import { mealText } from './meal.ts';
@@ -40,6 +41,8 @@ interface Reach {
   door: BuildingId | null;
   village: Village;
   crop: CropKind;
+  /** Those that the beast carries. */
+  seeds: Seeds;
   stats: PlayerStats;
   shell: Pick<ShellStats, 'barn'>;
 }
@@ -58,7 +61,7 @@ export function mouthAt(
 }
 
 /** What the interact key does there, or what is happening to them. */
-export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, stats, shell }: Reach): string {
+export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, seeds, stats, shell }: Reach): string {
   if (s.phase !== Phase.Playing || !me) return '';
   if (me.downed)
     return s.players.some((p) => p.id !== me.id && !p.absent)
@@ -66,7 +69,7 @@ export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, 
       : 'Caíste: te levantarás en unos segundos';
   if (door !== null) return doorText(village, door, crop, farm.stock);
   const name = CROPS[crop].name.toLowerCase(),
-    nest = mouth === 'near' || plot >= 0 ? '' : nestText(s, farm.stock, me, crop);
+    nest = mouth === 'near' || plot >= 0 ? '' : nestText(s, farm.stock, me, crop, seeds);
   // It is right there, and the beast, far.
   if (nest !== '') return nest;
   if (mouth) {
@@ -80,7 +83,7 @@ export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, 
 }
 
 /** What of it is seen under `word`, in the largest letters: with them there is already enough to read. */
-export const hintUnder = (word: string, hint: string): string => (word && hint === NEST_TIP ? '' : hint);
+export const hintUnder = (word: string, hint: string): string => (word && isNestTip(hint) ? '' : hint);
 
 /** Whether a key that has just been pressed can do nothing there. Resting from the last time is not that. */
 export function isDenied(

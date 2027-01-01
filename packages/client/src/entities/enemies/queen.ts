@@ -3,6 +3,7 @@ import { RAMPS, colour } from '../../art/palette.ts';
 import { rnd, type Fx } from '../../render/fx.ts';
 import type { Flash } from '../../render/lights.ts';
 import type { EnemyCard } from '../card.ts';
+import { openersOf } from '../openers.ts';
 import { BURNING } from './common.ts';
 
 // What is the same in both Queens: how each thing sounds and what jumps from it. What each one is like is in its own file.
@@ -25,7 +26,7 @@ export const TIPS: NonNullable<EnemyCard<Doing>['words']>['tips'] = {
   eat: 'Comer la cura: un disparo de cultivo se lo quita de la boca, una piedra no',
   swallow: 'La Reina ha recuperado vida. Sin plantas maduras no tiene qué comer',
   gape: '¡La Reina muerde el corazón!',
-  lay: '¡Pone un nido! Ábrelo con chile o calabaza antes de que se abra solo',
+  lay: (seeds) => `¡Pone un nido! Ábrelo con ${openersOf(seeds)} antes de que se abra solo`,
   mend: 'Se rehace si nadie la ataca',
   shed: '¡Se le rompe el vestido! Ahora cada golpe le hace más daño, y embiste',
   aim: 'Embiste a quien la hirió el último: sal de su camino',

@@ -3,7 +3,6 @@ import {
   BIOMES,
   CHILI_CONE,
   CROPS,
-  Crop,
   ENEMIES,
   EnemyKind,
   Ev,
@@ -18,16 +17,19 @@ import {
   roomIn,
   unitsOf,
   type BiomeId,
+  type CropKind,
   type EnemyView,
   type GameEvent,
   type PlayerStats,
   type PlotView,
+  type Seeds,
   type Snapshot,
   isLastNight,
   WILD,
 } from '@ce/shared';
 import type { News } from './entities/pass.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
+import { OPENERS, openersOf } from './entities/openers.ts';
 import { TIMES } from './entities/upgrades/good-hand.ts';
 import { keyName } from './input.ts';
 import { once } from './once.ts';
@@ -143,13 +145,15 @@ export function sapText({ sap, waiting }: { sap: number; waiting: number }, next
 }
 
 /** It teaches, and there is no hurry to read it: see `hintUnder`. */
-export const NEST_TIP = 'Nido: ábrelo con chile o calabaza';
-/** Next to a nest by day. Stones and corn bounce off it, and nothing else on the screen would say what does not. */
+const NEST_TIP = 'Nido: ábrelo con ';
+export const isNestTip = (hint: string): boolean => hint.startsWith(NEST_TIP);
+/** Next to a nest by day. Nearly everything bounces off it, and nothing else on the screen would say what does not. */
 export function nestText(
   { night, enemies }: Pick<Snapshot, 'night' | 'enemies'>,
   stock: readonly number[],
   at: { x: number; y: number },
-  crop: number,
+  crop: CropKind,
+  seeds: Seeds,
 ): string {
   if (night) return '';
   let near = false;
@@ -157,7 +161,7 @@ export function nestText(
     if (e.kind === EnemyKind.Nest && e.state === 'shut' && Math.hypot(e.x - at.x, e.y - at.y) < CHILI_CONE.range)
       near = true;
   if (!near) return '';
-  if (crop === Crop.Corn || stock[crop] === 0) return NEST_TIP;
+  if (!OPENERS.includes(crop) || stock[crop] === 0) return NEST_TIP + openersOf(seeds);
   return `${keyName('use')} · Abrir el nido con ${CROPS[crop].name.toLowerCase()}`;
 }
 

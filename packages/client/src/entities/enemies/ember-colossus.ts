@@ -1,4 +1,4 @@
-import { EMBER_BLOWS, EnemyKind, Shot, type StateOf } from '@ce/shared';
+import { Crop, EMBER_BLOWS, EnemyKind, Shot, type StateOf } from '@ce/shared';
 import { RAMPS, colour } from '../../art/palette.ts';
 import { fromBlow, play, toBlow } from '../../render/clips.ts';
 import { rnd, type Fx } from '../../render/fx.ts';
@@ -113,8 +113,12 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
     rages: ['¡El Rescoldo se aviva!', 2.4],
     name: 'el Rescoldo',
     tips: {
-      walk: 'Las piedras rebotan en su costra. El chile la pone al rojo; las plantas despiertas la pisotean',
-      glow: '¡Al rojo! Una calabaza le arranca una placa entera',
+      walk: (seeds) =>
+        `Las piedras rebotan en su costra. ${seeds.includes(Crop.Chili) ? 'El chile la pone al rojo; las' : 'Las'} plantas despiertas la pisotean`,
+      glow: (seeds) =>
+        seeds.includes(Crop.Pumpkin)
+          ? '¡Al rojo! Una calabaza le arranca una placa entera'
+          : '¡Al rojo! Su costra ya no la protege: dispárale ahora',
       stoke: LAVA_TIP,
       pour: LAVA_TIP,
       burn: 'Tiene el corazón al aire: las plantas despiertas le hacen casi el doble, pero remátalo tú',

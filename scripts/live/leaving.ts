@@ -34,7 +34,6 @@ interface Frame {
   /** The eye is there, and the land comes out of it. */
   eye: boolean;
   opens: boolean;
-  dark: boolean;
   /** Where the camera is, in units of the world. */
   x: number;
   y: number;
@@ -56,8 +55,7 @@ const watch = (page: Page) =>
           if (dark)
             all.push({
               eye: asleep.querySelector('canvas') !== null,
-              opens: style.maskImage.includes('ellipse'),
-              dark: style.maskImage === 'none',
+              opens: parseFloat(style.maskImage.split('(')[1] ?? '') > 0,
               x: sight.x + innerWidth / sight.scale / 2,
               y: sight.y + innerHeight / sight.scale / 2,
               scale: sight.scale,

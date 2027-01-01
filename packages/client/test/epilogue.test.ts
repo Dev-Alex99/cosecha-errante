@@ -66,7 +66,13 @@ const works = (levels: Partial<Record<BuildingId, number>>): Village => ({
     Object.entries(levels).map(([id, level]): [string, Works] => [id, { level, given: [], relic: false }]),
   ),
 });
-const BUILT = works({ [Building.Granary]: 2, [Building.Workshop]: 1, [Building.Lookout]: 1, [Building.Inn]: 1 });
+const BUILT = works({
+  [Building.Granary]: 2,
+  [Building.Workshop]: 1,
+  [Building.Lookout]: 1,
+  [Building.Seedhouse]: 1,
+  [Building.Inn]: 1,
+});
 const COLORS = [0x86c8ff, 0xf6c85a, 0xffffff, 0x2f4fa8];
 
 const wins = (village = BUILT, biome: BiomeId = Biome.Forest, { assets } = ALL, people = 4, calm = false): Arrives =>
@@ -98,7 +104,14 @@ describe('lo que se ve cuando la bestia llega', () => {
   it('encima amanece lo que el grupo ha levantado en el pueblo, con el nivel de cada cosa, y quien lo habita', () => {
     const one = wins();
     expect(at(one, ARRIVES.builds - 0.1, 'granary.')).toEqual([]);
-    for (const name of ['granary.second', 'workshop.first', 'lookout.first', 'inn.first', 'neighbour.'])
+    for (const name of [
+      'granary.second',
+      'workshop.first',
+      'lookout.first',
+      'seedhouse.first',
+      'inn.first',
+      'neighbour.',
+    ])
       expect([name, at(one, ENDS, name).length > 0]).toEqual([name, true]);
     for (const name of ['granary.first', 'granary.third', 'granary.ruin'])
       expect([name, at(one, ENDS, name).length]).toEqual([name, 0]);
@@ -111,7 +124,7 @@ describe('lo que se ve cuando la bestia llega', () => {
     for (const name of ['granary.', 'workshop.', 'lookout.', 'neighbour.']) expect(at(one, ENDS, name)).toEqual([]);
   });
 
-  it('un edificio se ve igual que en el pueblo en cada nivel, también los que aún no se pueden levantar', () => {
+  it('un edificio se ve igual que en el pueblo en cada nivel', () => {
     for (const [id, { stages }] of Object.entries(RAISED)) {
       const building = Number(id) as BuildingId;
       expect(stages).toHaveLength(BUILDINGS[building].levels.length);

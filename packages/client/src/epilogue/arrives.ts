@@ -11,14 +11,14 @@ import { Last } from './last.ts';
 import { ARRIVES, SCRIPTS } from './script.ts';
 
 /**
- * What the group knows how to raise, which the new hill has too: where, and what is seen with each level. Nothing for
- * those that nobody can rebuild yet: see `BUILDING_CARDS`, which has the same drawings.
+ * What the group knows how to raise, which the new hill has too: where, and what is seen with each level. `BUILDING_CARDS`
+ * has the same drawings.
  */
 export const RAISED: Readonly<Record<BuildingId, { x: number; stages: readonly ClipName[] }>> = {
   [Building.Granary]: { x: -62, stages: ['granary.first', 'granary.second', 'granary.third'] },
   [Building.Workshop]: { x: 112, stages: ['workshop.first', 'workshop.second'] },
   [Building.Lookout]: { x: -190, stages: ['lookout.first'] },
-  [Building.Seedhouse]: { x: 0, stages: [] },
+  [Building.Seedhouse]: { x: -128, stages: ['seedhouse.first'] },
   [Building.Inn]: { x: 178, stages: ['inn.first'] },
 };
 /** Those who come to live in it, if there is where. */

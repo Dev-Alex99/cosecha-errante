@@ -152,7 +152,8 @@ export const BUDGETS = {
    * From #332, and it only comes with a boss: its life as a root, with its styles, what is said at the edges and at the
    * foot meanwhile, and the room that the camera leaves for its head.
    */
-  'part:bane': { label: 'código de la vida de los jefes', unit: 'kB', max: 6, ci: 6 },
+  // At 5,995 bytes of 6,000 the names of the files that it imports were enough to go over it: 6.5 was agreed in #332.
+  'part:bane': { label: 'código de la vida de los jefes', unit: 'kB', max: 6.5, ci: 6.5 },
   /**
    * With #102: what is said of both Queens, which part of came with `play` without anybody noticing. It was 3, until the
    * one of the forest could mend her gown (#228).

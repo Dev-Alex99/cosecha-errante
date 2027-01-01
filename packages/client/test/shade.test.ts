@@ -13,6 +13,9 @@ const SKY: Sky = { dusk: 0x806040, night: 0x201040, body: 0x8080c0, seconds: 3 }
 const WHITE = 0xffffff;
 const channels = (color: number): number[] => [color >> 16, (color >> 8) & 255, color & 255];
 
+/** Something that stands there, with its own colour. */
+const body = (x: number, depth: number, tint: number) => ({ sprite: { x, tint }, depth });
+
 /** The sky after that many seconds of night, at 60 frames per second. */
 function after(seconds: number, shade = new Shade(SKY)): Shade {
   for (let i = 0; i < Math.round(seconds * 60); i++) shade.begin(1 / 60, 1);
@@ -25,7 +28,7 @@ describe('la caída de la noche', () => {
     shade.begin(1 / 60, 0);
     shade.add(0, 0, 50, 0xff0000, 1);
     expect([shade.dark, shade.count, shade.floor]).toEqual([0, 0, WHITE]);
-    expect(shade.tint(0, 0, 0x123456)).toBe(0x123456);
+    expect(shade.tint(body(0, 0, 0x123456))).toBe(0x123456);
   });
 
   it('dura lo que dice el cielo, pasa por el atardecer y vuelve igual', () => {
@@ -122,29 +125,29 @@ describe('el color de un cuerpo de noche', () => {
   it('lejos de toda luz no baja del mínimo, y conserva el suyo', () => {
     const shade = after(3);
     shade.add(0, 0, 50, WHITE, 1);
-    expect(shade.tint(200, 0, WHITE)).toBe(SKY.body);
-    expect(shade.tint(200, 0, 0xff8000)).toBe(0x804000);
+    expect(shade.tint(body(200, 0, WHITE))).toBe(SKY.body);
+    expect(shade.tint(body(200, 0, 0xff8000))).toBe(0x804000);
   });
 
   it('bajo una luz recupera los canales de esa luz, y menos cuanto más lejos', () => {
     const shade = after(3);
     shade.add(0, 0, 50, 0xff0000, 1);
-    expect(channels(shade.tint(0, 0, WHITE))).toEqual([255, 0x80, 0xc0]);
+    expect(channels(shade.tint(body(0, 0, WHITE)))).toEqual([255, 0x80, 0xc0]);
     shade.add(200, 0, 50, 0x00ffff, 1);
-    expect(channels(shade.tint(200, 0, WHITE))).toEqual([0x80, 255, 255]);
-    const [near] = channels(shade.tint(10, 0, WHITE)),
-      [far] = channels(shade.tint(40, 0, WHITE));
+    expect(channels(shade.tint(body(200, 0, WHITE)))).toEqual([0x80, 255, 255]);
+    const [near] = channels(shade.tint(body(10, 0, WHITE))),
+      [far] = channels(shade.tint(body(40, 0, WHITE)));
     expect(near).toBeGreaterThan(far);
     expect(far).toBeGreaterThan(0x80);
     // On the floor the light is wider than tall.
-    expect(shade.tint(0, 40 / SQUASH, WHITE)).toBe(shade.tint(40, 0, WHITE));
+    expect(shade.tint(body(0, 40 / SQUASH, WHITE))).toBe(shade.tint(body(40, 0, WHITE)));
   });
 
   it('cuatro luces en el mismo sitio dan lo mismo que una', () => {
     const [one, four] = [after(3), after(3)];
     one.add(0, 0, 50, 0xffe2aa, 0.9);
     for (let i = 0; i < 4; i++) four.add(0, 0, 50, 0xffe2aa, 0.9);
-    expect(four.tint(20, 0, WHITE)).toBe(one.tint(20, 0, WHITE));
+    expect(four.tint(body(20, 0, WHITE))).toBe(one.tint(body(20, 0, WHITE)));
   });
 });
 
@@ -166,6 +169,6 @@ it('la noche oscurece el cuerpo y el color del jugador, no lo que brilla solo', 
   const shade = after(3);
   shadeBodies(shade, layers);
   const tints = layers.bodies.children.map((s) => s.tint);
-  expect(tints).toEqual([shade.tint(3, 4, WHITE), shade.tint(3, 4, 0xff8040), WHITE]);
+  expect(tints).toEqual([shade.tint(body(3, 4, WHITE)), shade.tint(body(3, 4, 0xff8040)), WHITE]);
   expect(tints[0]).not.toBe(WHITE);
 });

@@ -9,6 +9,15 @@ import { arrived, lerp, present, type FrameData } from './moment.ts';
 /** They fly at the height of the chest. */
 const HEIGHT = 5;
 
+/** Where it is, the ticks that it has left, and what it goes forward in a tick, or 0 if nobody knows yet. */
+interface Flight {
+  x: number;
+  y: number;
+  life: number;
+  dx: number;
+  dy: number;
+}
+
 export class Shots {
   private readonly figures: Figure[] = [];
   private used = 0;
@@ -22,6 +31,8 @@ export class Shots {
   private readonly fronts: Figure[] = [];
   private ahead = 0;
   private readonly stance = createStance();
+  /** The one that is being drawn: given to `drawOne` one by one, these numbers would leave garbage for each shot. */
+  private readonly now: Flight = { x: 0, y: 0, life: 0, dx: 0, dy: 0 };
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -29,7 +40,8 @@ export class Shots {
   }
 
   draw(f: FrameData): void {
-    const { a, b, t, me, ghosts } = f;
+    const { a, b, t, me, ghosts } = f,
+      { now } = this;
     this.used = this.lying = this.hazy = this.ahead = 0;
     this.stance.time = this.scene.time;
     for (const s of b.shots.values()) {
@@ -39,11 +51,28 @@ export class Shots {
       if (!present(f, o) && !SHOT_CARDS[s.kind].waits) continue;
       const { x, y } = o ?? s,
         ticks = Math.max(1, b.tick - a.tick);
-      this.drawOne(b, s.kind, lerp(x, s.x, t), lerp(y, s.y, t), s.life, (s.x - x) / ticks, (s.y - y) / ticks);
+      now.x = lerp(x, s.x, t);
+      now.y = lerp(y, s.y, t);
+      now.life = s.life;
+      now.dx = (s.x - x) / ticks;
+      now.dy = (s.y - y) / ticks;
+      this.drawOne(b, s.kind);
     }
-    for (const s of a.shots.values())
-      if (SHOT_CARDS[s.kind].waits && !b.shots.has(s.id) && !arrived(f)) this.drawOne(b, s.kind, s.x, s.y, 0, 0, 0);
-    for (const g of ghosts) this.drawOne(b, g.kind, g.x, g.y, g.life, g.vx * DT, g.vy * DT);
+    for (const s of a.shots.values()) {
+      if (!SHOT_CARDS[s.kind].waits || b.shots.has(s.id) || arrived(f)) continue;
+      now.x = s.x;
+      now.y = s.y;
+      now.life = now.dx = now.dy = 0;
+      this.drawOne(b, s.kind);
+    }
+    for (const g of ghosts) {
+      now.x = g.x;
+      now.y = g.y;
+      now.life = g.life;
+      now.dx = g.vx * DT;
+      now.dy = g.vy * DT;
+      this.drawOne(b, g.kind);
+    }
     for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();
     for (let i = this.lying; i < this.pools.length; i++) this.pools[i].hide();
     for (let i = this.hazy; i < this.mists.length; i++) this.mists[i].hide();
@@ -73,9 +102,10 @@ export class Shots {
     return false;
   }
 
-  /** `dx` and `dy`: what it goes forward in a tick, or 0 if nobody knows yet. */
-  private drawOne(b: Snapshot, kind: ShotKind, x: number, y: number, life: number, dx: number, dy: number): void {
-    const { assets, lights } = this.scene;
+  /** The one in `now`. */
+  private drawOne(b: Snapshot, kind: ShotKind): void {
+    const { assets, lights } = this.scene,
+      { x, y, life, dx, dy } = this.now;
     const { clip, ends, flat, sheer = 1, front, yields, light, arc, tail } = SHOT_CARDS[kind];
     this.stance.left = life;
     if (flat) {

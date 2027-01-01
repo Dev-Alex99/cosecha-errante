@@ -258,6 +258,8 @@ export function buildAssets(first: Pack): Assets {
   /** The picture that each clip is cut from. */
   const sheets = new Map<string, ImageBitmap>();
   const clips = new Map<string, ClipArt>();
+  /** What each picture in the graphics card brought, to let go of it without looking at all the rest. */
+  const brought = new Map<TextureSource, ReadonlyMap<string, ClipArt>>();
   const shapes = new Map<string, ClipArt>();
   let paintShapes: PaintPlain | null = null,
     unpainted: Outlines = {};
@@ -269,7 +271,9 @@ export function buildAssets(first: Pack): Assets {
   };
   const add = ({ sheet, written }: Pack): TextureSource => {
     const { source: from } = texture(sheet);
-    for (const [name, art] of clipsOf(from, written)) {
+    const own = clipsOf(from, written);
+    brought.set(from, own);
+    for (const [name, art] of own) {
       clips.set(name, art);
       sheets.set(name, sheet);
       textures.set(name, firstOf(art));
@@ -279,13 +283,17 @@ export function buildAssets(first: Pack): Assets {
   add(first);
   const clip = (name: ClipName): ClipArt => clips.get(name) ?? NOTHING;
   const drop = (gone: TextureSource): void => {
-    for (const [name, { layers }] of clips) {
-      if (!Object.values(layers).some((frames) => frames.some((frame) => frame?.texture.source === gone))) continue;
-      for (const all of [clips, sheets, textures]) all.delete(name);
+    brought.get(gone)?.forEach((art, name) => {
+      // It may have come again since then.
+      if (clips.get(name) !== art) return;
+      clips.delete(name);
+      sheets.delete(name);
+      textures.delete(name);
       // If it is needed again, until it is back its shape is seen, as at the start.
       const shape = shapes.get(name);
       if (shape) clips.set(name, shape);
-    }
+    });
+    brought.delete(gone);
     // Decoded, some of them take 8 MB.
     if (gone.resource instanceof ImageBitmap) gone.resource.close();
     gone.destroy();

@@ -117,6 +117,21 @@ it('pide cada archivo cuando hace falta, en el orden de los momentos y una sola 
   expect([...library.reels.keys()]).toEqual(['calm']);
 });
 
+it('lo que se dice igual con cada foto de la partida no se vuelve a mirar, y lo que cambia sí', async () => {
+  const library = new Library(set());
+  await library.prepare(['menu']);
+  const want = vi.spyOn(library.later, 'want');
+  await library.prepare(['menu']);
+  expect(want).not.toHaveBeenCalled();
+  await library.prepare(['menu'], ['game']);
+  await library.prepare(['menu', 'game'], ['game']);
+  expect(want).toHaveBeenCalledTimes(2);
+  // Something else may have changed what there is.
+  library.leave('game');
+  await library.prepare(['menu', 'game'], ['game']);
+  expect(want).toHaveBeenCalledTimes(3);
+});
+
 it('lo grabado no espera a que el juego fabrique los suyos, que en un equipo lento tarda segundos', async () => {
   let finish = (): void => {};
   synthesis = () => new Promise((resolve) => (finish = () => resolve(WAVE)));

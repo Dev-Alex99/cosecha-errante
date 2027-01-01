@@ -110,6 +110,15 @@
   - No sirvió: calcular una sola vez los estados de cada enemigo, que el snapshot recorre por su nombre. Ahorraba poco, y las pruebas que añaden un enemigo a `ENEMIES` dejaban de verlo.
   - Sin resolver: con la máquina llena, V8 recompila a veces sin parar una función (`stepEnemies`, 70 veces, en `main`; otra que no se llegó a ver, 1.424, con este cambio). Salió dos veces en unas 330 ejecuciones, y en ninguna encareció el tick a simple vista.
 
+## La basura que deja un cuadro
+
+- 2027-01-01 (issue #358): `medir` cruzó en `main` su tope, 4,1 de 4 MB/s con los dedos. Aquí, en `estres` a 640x360 y sin tarjeta gráfica, como lo mide la CI: con los dedos, de 3,8 a 2,9 (tres lecturas); con el ratón, de 3,65 a 3,1 (dos).
+- **Medio MB/s era una sola cosa que pasa una vez:** soltar los dibujos de los jefes, diez partes en un mismo cuadro, que caía en los tres segundos en que se miden los dedos. Por cada una se recorrían todos los clips. Ahora cada parte sabe cuáles trajo.
+- **Los sonidos se preparaban de nuevo con cada foto del servidor,** aunque se pidiera lo mismo: 0,18 MB/s.
+- **Lo que deja basura en lo que ya está compilado,** medido aparte: pasar tres números con decimales a una función grande, 28 bytes; `Object.keys` de cinco estados, 36; escribir un decimal en un campo que nació `null`, 11. Recorrer un `Map` con `for…of`, casi nada: no hace falta cambiarlo por `forEach`.
+- **El banco de pruebas no ensucia la cuenta:** sus guiones dejan 0,01-0,07 MB/s de lo que se cuenta.
+- **Mide en `estres`.** En `noche-48` la bestia muere a los 9 s, y sale en la cuenta la escena del final.
+
 ## Puntos ciegos conocidos
 
 A 26 dic 2026, según los PR #31 a #52:

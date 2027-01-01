@@ -31,6 +31,9 @@ const PROBE =
 
 type Sounds = Readonly<Partial<Record<SoundName, Sound>>>;
 
+const isSame = (a: readonly Occasion[], b: readonly Occasion[]): boolean =>
+  a.length === b.length && a.every((one, i) => one === b[i]);
+
 /** Every sound there is, and those that have already arrived. Nothing here waits for a gesture of the player. */
 export class Library {
   /** Sounds, ready to be heard, by the name of their file. */
@@ -61,6 +64,8 @@ export class Library {
   private readonly left = new Set<Occasion>();
   /** The last moments that were asked for. */
   private occasions: readonly Occasion[] = [];
+  /** The last that was said to `prepare`, until something else changes what there is. */
+  private said: { occasions: readonly Occasion[]; over: readonly Occasion[]; ready: Promise<void> } | null = null;
   private readonly standIns: Sounds;
   /** The recorded ones of each moment. */
   private readonly files: Readonly<Record<string, Occasion>>;
@@ -89,6 +94,7 @@ export class Library {
 
   /** The game also makes these, for a moment that may have already come. Said again, nothing changes. */
   add(occasion: Occasion, recipes: Recipes): void {
+    this.said = null;
     // A recorded one takes its place.
     const names = (Object.keys(recipes) as SoundName[]).filter((name) => !this.sounds[name]);
     if (names.length === 0) return;
@@ -102,10 +108,12 @@ export class Library {
 
   /** Those of a moment that no game brings. */
   bringNow(occasion: Occasion): void {
+    this.said = null;
     void this.ask(occasion);
   }
   /** That moment is over: they take no memory until it comes again. */
   leave(occasion: Occasion): void {
+    this.said = null;
     this.left.add(occasion);
     for (const [file, later] of this.apart.get(occasion) ?? []) if (this.buffers.delete(file)) later.forget(file);
   }
@@ -120,14 +128,20 @@ export class Library {
    * What is needed now, in that order, and what is over. It can be said as often as wanted: nothing is asked for twice.
    * Of what is over, only what the game makes is let go: that can be made again without asking the network for it.
    */
-  async prepare(occasions: readonly Occasion[], over: readonly Occasion[] = []): Promise<void> {
+  prepare(occasions: readonly Occasion[], over: readonly Occasion[] = []): Promise<void> {
+    // The game says it with every snapshot, and almost always the same.
+    const { said } = this;
+    if (said && isSame(said.occasions, occasions) && isSame(said.over, over)) return said.ready;
     this.occasions = this.all ? OCCASIONS : occasions;
     if (!this.all) for (const occasion of over) this.leave(occasion);
-    await Promise.all([this.make(), this.later.want(this.filesOf(this.occasions))]);
+    const ready = Promise.all([this.make(), this.later.want(this.filesOf(this.occasions))]).then(() => {});
+    this.said = { occasions, over, ready };
+    return ready;
   }
   /** Everything, without waiting for its moment, whatever the game says from then on. For the tools. */
   async load(): Promise<void> {
     this.all = true;
+    this.said = null;
     this.occasions = OCCASIONS;
     await Promise.all([this.make(), this.later.load(this.filesOf(OCCASIONS))]);
   }

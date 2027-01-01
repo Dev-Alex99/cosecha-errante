@@ -37,7 +37,7 @@ const BASE = {
   /** Ticks that it lies on the ground before it bursts. With one, it bursts as it lands. */
   wick: 1,
   tearTicks: TEARS.lasts,
-  /** With more than 1, their tears water the dry plots under them. */
+  /** With more than 1, their tears water the dry plots under them, and what goes over it is the part that they grow at once. */
   tearWater: 1,
   /** What a restless plant gives them, times what a ripe one does. */
   restlessYield: RESTLESS_MULT,

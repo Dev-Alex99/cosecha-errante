@@ -278,14 +278,8 @@ export const SCENARIOS = {
       [1, 2, 3, 5, 8, 24].forEach((units, i) => {
         for (const crop of w.seeds) {
           const lives = Array.from({ length: units }, (_, n) => (n < units / 3 ? sec(12) : PICKUP.life));
-          w.pickups.push({
-            id: w.newId(),
-            crop,
-            x: -190 + i * 76,
-            y: crop === Crop.Corn ? 60 : 30 - crop * 60,
-            lives,
-            stays: false,
-          });
+          const at = { x: -190 + i * 76, y: crop === Crop.Corn ? 60 : 30 - crop * 60 };
+          w.pickups.push({ id: w.newId(), crop, ...at, lives, stays: false });
         }
       });
       w.spawnEnemy(Chili, -38, -30)!.hp = 1;

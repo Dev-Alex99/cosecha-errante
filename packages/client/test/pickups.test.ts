@@ -126,3 +126,26 @@ it('lo que dejó un jefe no bota ni parpadea, y su corona se abre una vez, al ca
   farm.drawPickups({ a: empty, b: empty, t: 1 } as FrameData);
   expect(images(withOne(true), withOne(true), 20)).toBe(1);
 });
+
+it('la corona va detrás de lo que rodea, desaparece con ello, y todo lo que dejó un jefe está en la misma postura', () => {
+  const scene = { assets, layers: new Layers(), time: 0.4 } as unknown as Scene;
+  const farm = new Farm(scene, land, soilsOf(scene));
+  const wreath = new Set(clips.get('wreath.opens')!.layers.body!.map((frame) => frame?.texture.uid));
+  /** Of each thing that is seen, whether it is a wreath, its image and its depth. */
+  const seen = (...ids: number[]) => {
+    const pickups = new Map(
+      ids.map((id) => [id, { id, crop: Crop.Corn, x: id * 40, y: 60, units: 1, going: 0, stays: true }]),
+    );
+    const snapshot = { pickups } as Partial<Snapshot> as Snapshot;
+    farm.drawPickups({ a: snapshot, b: snapshot, t: 1 } as FrameData);
+    return scene.layers.crowd.all
+      .filter(({ sprite }) => sprite.visible)
+      .map(({ sprite, depth }) => ({ around: wreath.has(sprite.texture.uid), image: sprite.texture.uid, depth }));
+  };
+  const all = seen(1, 2, 3);
+  const [around, fruit] = [true, false].map((is) => all.filter((one) => one.around === is));
+  expect([around.length, new Set(fruit.map(({ image }) => image)).size]).toEqual([3, 1]);
+  expect(Math.max(...around.map(({ depth }) => depth))).toBeLessThan(Math.min(...fruit.map(({ depth }) => depth)));
+  expect(seen(2).filter((one) => one.around)).toHaveLength(1);
+  expect(seen()).toEqual([]);
+});

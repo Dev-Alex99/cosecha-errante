@@ -78,6 +78,16 @@ describe('lo que dejó un jefe', () => {
 });
 
 describe('lo que cae al suelo', () => {
+  it('no se junta con lo que alguien acaba de llevarse, que sigue en la lista hasta que acaba el tick', () => {
+    const w = playing();
+    w.pickups = [{ id: 900, crop: Crop.Corn, x: 87, y: 0, lives: [], stays: false }];
+    drop(w, Crop.Corn, 1);
+    expect(heaps(w)).toEqual([
+      [Crop.Corn, 0],
+      [Crop.Corn, 1],
+    ]);
+  });
+
   it('se junta con lo de su cultivo que tenga cerca, y con nada más', () => {
     const w = playing();
     drop(w, Crop.Corn, 5);

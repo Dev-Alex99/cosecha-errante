@@ -99,18 +99,30 @@ async function enter(page: Page, name: ServerName, open: string, search = ''): P
   // Nobody has signed the certificate of the proxy.
   await session.send('Security.setIgnoreCertificateErrors', { ignore: true });
   const url = `https://localhost:${port.split(':').at(-1)}/${search}`;
+  // What the last one says may be only what was left of the first one.
+  const failed: string[] = [];
   // Docker adds and removes network cards with each container, and Chrome then drops what it was loading.
   for (let tries = 1; ; tries++) {
     await sleep(NETWORK_QUIET_MS);
     try {
+      // With the same address, and something after its `#`, the page would not be loaded again.
+      await page.goto('about:blank');
       await page.goto(url);
-      await page.waitForSelector(open);
+      await page.waitForSelector(open, { visible: true });
       await page.click(open);
       await page.waitForSelector('#lobby[open]', { timeout: 10_000 });
       break;
     } catch (cause) {
-      const why = await page.$eval('#error', (el) => el.textContent).catch(() => '');
-      if (tries === 3) throw new Error(`no se pudo abrir una sala en ${name}: ${why || String(cause)}`, { cause });
+      const said = await page
+        .$$eval('#status, #error', (all) =>
+          all
+            .map((el) => el.textContent)
+            .join(' ')
+            .trim(),
+        )
+        .catch(() => '');
+      failed.push(`${tries}: ${String(cause)}${said ? ` (la página dice: ${said})` : ''}`);
+      if (tries === 3) throw new Error(`no se pudo abrir una sala en ${name}:\n${failed.join('\n')}`, { cause });
     }
   }
 }

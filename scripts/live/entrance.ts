@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { CUTS, MOMENTS } from '../../packages/client/src/entrance/script.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
+import { BETWEEN, pressAt } from '../ver/presses.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // The scene that opens the game the first time, as whoever sees it finds it: the rest of the tools open without it.
@@ -36,6 +37,8 @@ declare global {
   interface Window {
     /** The same as `__ce`. */
     told: () => Told;
+    /** When each thing was pressed or let go, and when the page got to it. */
+    pointed: [at: number, known: number][];
   }
 }
 
@@ -160,29 +163,53 @@ describe.concurrent('the scene that opens the game', { timeout: 60_000 }, () => 
     expect((await read(page)).tells).toBe(true);
   });
 
-  it.for(['a finger', 'two fingers in a row', 'two clicks in a row'] as const)(
-    'skipped with %s where the button to play is, no game starts, and a moment later it can be pressed',
-    async (how, { expect, live }) => {
+  it.for([
+    ['a finger', 1, 0],
+    ['two fingers in a row', 2, 0],
+    ['two clicks in a row', 2, 0],
+    ['two fingers in a row while the page is busy', 2, 400],
+    ['two clicks in a row while the page is busy', 2, 400],
+  ] as const)(
+    'skipped over the button to play with %s, no game starts, and a moment later it can be pressed',
+    async ([how, times, busy], { expect, live }) => {
       const { page } = live;
+      await page.evaluateOnNewDocument((ms) => {
+        window.pointed = [];
+        for (const type of ['pointerdown', 'pointerup'])
+          addEventListener(type, (e) => void window.pointed.push([e.timeStamp, performance.now()]), true);
+        // What the page does after having known that it was let go keeps it from getting to whatever comes next.
+        const works = (): void => {
+          const from = performance.now();
+          while (performance.now() - from < ms);
+        };
+        addEventListener('pointerup', works, { once: true });
+      }, busy);
       await come(page);
       await arrives(page);
       const { x, y } = await page.$eval('#solo', (el) => {
         const { left, top, width, height } = el.getBoundingClientRect();
         return { x: left + width / 2, y: top + height / 2 };
       });
-      const press = () => (how === 'two clicks in a row' ? page.mouse.click(x, y) : page.touchscreen.tap(x, y));
+      const press = (count = 1) => pressAt(page, how.includes('clicks') ? 'mouse' : 'finger', x, y, count);
       const rest = (ms: number) => new Promise((resolve) => void setTimeout(resolve, ms));
-      await press();
-      if (how !== 'a finger') {
-        await rest(120);
-        await press();
-      }
+      await press(times);
       await rest(500);
+      expect(await page.evaluate(() => window.__ce!.game !== null)).toBe(false);
       expect(await read(page)).toEqual(MENU);
       expect(await page.$eval('#status', (el) => el.textContent)).toBe('');
-      expect(await page.evaluate(() => window.__ce!.game)).toBeNull();
-      await press();
-      await expect.poll(live.tick).toBeGreaterThan(5);
+      if (times === 2) {
+        // That it was what it says: pressed right after the first one, and known as late as the page was busy.
+        const [, [lifted, known], [again, late]] = await page.evaluate(() => window.pointed);
+        expect(again - lifted).toBeCloseTo(BETWEEN, -1);
+        expect(late - known).toBeGreaterThanOrEqual(busy);
+      }
+      // A slow machine takes longer to paint the menu, and until then nothing in it is pressed.
+      const plays = async () => {
+        await press();
+        await rest(400);
+        return live.tick();
+      };
+      await expect.poll(plays).toBeGreaterThan(5);
     },
   );
 

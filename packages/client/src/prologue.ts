@@ -32,33 +32,47 @@ export interface Film {
 }
 
 /**
- * What skips it was over the picture, and at once the menu is there: the click of that same press, or the second one of
- * two, is not for the button that has appeared under it. With the keyboard there is nothing to wait for.
+ * What skips it was over the picture, and at once the menu is there: the click of that same press, or of the second one
+ * of two, is not for the button that has appeared under it. With the keyboard there is nothing to wait for.
+ *
+ * What counts is when each thing was pressed, and not when this runs: a page that is busy closing the scene gets to all
+ * of it late, and by touch the click of a press can come after the next one has already gone down.
  */
-function guardMenu(): void {
+function guardMenu(skips: PointerEvent): void {
   const over = new AbortController(),
     how = { signal: over.signal, capture: true };
-  /** When the menu can be pressed. Not while what skipped it is still down. */
-  let from = Infinity;
-  const lifts = (): void => {
-    if (from === Infinity) from = performance.now() + SAME;
+  /** When what skipped it was let go, and when the menu was there to be seen. */
+  let lifted = Infinity,
+    shown = Infinity;
+  /** When each pointer went down for the last time, and the last one of all, for browsers that do not say whose a click is. */
+  const downs = new Map([[skips.pointerId, skips.timeStamp]]);
+  let last = skips.timeStamp;
+  const lifts = (e: Event): void => {
+    lifted = Math.min(lifted, e.timeStamp);
   };
   addEventListener('pointerup', lifts, how);
   addEventListener('pointercancel', lifts, how);
-  const presses = (): void => {
-    if (performance.now() >= from) over.abort();
-  };
-  addEventListener('pointerdown', presses, how);
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      last = e.timeStamp;
+      downs.set(e.pointerId, last);
+    },
+    how,
+  );
   addEventListener(
     'click',
     (e) => {
       // The keyboard and the screen readers press without having pressed any point.
       if (e.detail === 0) return;
+      if ((downs.get((e as PointerEvent).pointerId) ?? last) >= Math.max(lifted, shown) + SAME) return over.abort();
       e.preventDefault();
       e.stopImmediatePropagation();
     },
     how,
   );
+  // By the second one, the first one has been painted.
+  requestAnimationFrame(() => requestAnimationFrame(() => (shown = performance.now())));
 }
 
 export class Prologue {
@@ -91,7 +105,7 @@ export class Prologue {
       e.stopImmediatePropagation();
       // Whoever does not want it does not want it tomorrow either.
       see();
-      if (e.type === 'pointerdown') guardMenu();
+      if (e.type === 'pointerdown') guardMenu(e as PointerEvent);
       this.leave();
     };
     for (const type of ['keydown', 'pointerdown']) addEventListener(type, skip, { signal, capture: true });

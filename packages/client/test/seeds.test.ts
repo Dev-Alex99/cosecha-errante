@@ -168,3 +168,26 @@ it('de la costra del Rescoldo se dice lo que la abre de lo que se lleva', () => 
   );
   expect(tip([Crop.Corn, Crop.Chili, Crop.Onion])).toBe(`${bounce}el chile la pone al rojo y el Llanto la ablanda`);
 });
+
+it('lo que le hace algo a un jefe se dice a quien lo lleva', () => {
+  const says = (boss: EnemyKind, state: string, seeds: Seeds): string =>
+    (ENEMY_CARDS[boss].words!.tips as unknown as Record<string, (seeds: Seeds) => string>)[state](seeds);
+  const noChili: Seeds = [Crop.Corn, Crop.Onion, Crop.Pumpkin],
+    noPumpkin: Seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
+  expect(says(EnemyKind.EmberColossus, 'glow', USUAL_SEEDS)).toBe('¡Al rojo! Una calabaza le arranca una placa entera');
+  expect(says(EnemyKind.EmberColossus, 'glow', noPumpkin)).toBe(
+    '¡Al rojo! Su costra ya no la protege: dispárale ahora',
+  );
+  const hides = 'Se esconde en la nieve: espérala junto a un farol encendido';
+  expect(says(EnemyKind.WhiteHunger, 'stalk', USUAL_SEEDS)).toBe(`${hides}, o búscala con chile`);
+  expect(says(EnemyKind.WhiteHunger, 'stalk', noChili)).toBe(hides);
+  for (const [boss, state] of [
+    [EnemyKind.WhiteHunger, 'inhale'],
+    [EnemyKind.WhiteHunger, 'crave'],
+    [EnemyKind.NestQueen, 'lay'],
+  ] as const) {
+    expect(says(boss, state, USUAL_SEEDS)).toContain('chile o calabaza');
+    expect(says(boss, state, noChili)).toContain('calabaza');
+    expect(says(boss, state, noPumpkin)).toContain('chile');
+  }
+});

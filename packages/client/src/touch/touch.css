@@ -177,6 +177,25 @@
   font-size: 0.9rem;
   white-space: nowrap;
 }
+/* Between whoever walks and the button of the crop, which starts that far from the edge. What does not fit in a line goes
+   in two. */
+.touch #hint {
+  --taken: 250px;
+  max-width: calc(100vw - 2 * var(--taken));
+  padding-inline: 0.9rem;
+  text-align: center;
+  text-wrap: balance;
+}
+@media (max-width: 740px) {
+  .touch #hint {
+    --taken: 216px;
+  }
+}
+@media (max-width: 620px) {
+  .touch #hint {
+    --taken: 186px;
+  }
+}
 /* One line at a time over the crops, and first what can be done there. */
 .touch #hud:has(#hint:not(:empty)):not(:has(#touch.plain)) #store.full {
   display: none;

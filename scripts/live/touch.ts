@@ -295,7 +295,11 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     await page.waitForSelector('.pick.waits');
     const wrong = () =>
       page.evaluate(() => {
-        const seen = '.round, .slot, .pick, #beast, #alarm:not(:empty), #trip, #cards:not([hidden]) button';
+        // The longest that there is to say.
+        document.querySelector('#touch')!.classList.remove('plain');
+        document.querySelector('#hint')!.textContent =
+          'Dar cebolla: +10 de comida, riega, 20 s con menos hambre, la pone contenta';
+        const seen = '#hint, .round, .slot, .pick, #beast, #alarm:not(:empty), #trip, #cards:not([hidden]) button';
         const all = [...document.querySelectorAll<HTMLElement>(seen)].filter((el) =>
           el.checkVisibility({ visibilityProperty: true }),
         );
@@ -304,7 +308,9 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
           box: el.getBoundingClientRect(),
         }));
         return {
-          small: boxes.filter(({ box }) => box.width < 44 || box.height < 44).map(({ name }) => name),
+          small: boxes
+            .filter(({ name, box }) => name !== 'hint' && (box.width < 44 || box.height < 44))
+            .map(({ name }) => name),
           out: [...boxes, { name: 'clock', box: document.querySelector('#clock')!.getBoundingClientRect() }]
             .filter(({ box }) => box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight)
             .map(({ name }) => name),

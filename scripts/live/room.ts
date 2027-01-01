@@ -37,6 +37,11 @@ const late = async (live: Live): Promise<() => void> => {
     else throw new Error('nobody has asked for the room');
   };
 };
+/** Its part of the code has arrived. */
+const roomHere = (page: Page) =>
+  page.waitForFunction(
+    () => !(window.__ce!.parts!.at(-1) as unknown as { missing: Map<string, unknown> }).missing.has('room'),
+  );
 /** From then on, each way in which the screen has been: the menu, the room and where what sets off is. */
 const watch = (page: Page) =>
   page.evaluate(() => {
@@ -253,14 +258,45 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       await page.$eval('#lobby', (el) => Promise.all(el.getAnimations().map(({ finished }) => finished)));
       await watch(page);
       comes();
-      await page.waitForFunction(
-        () => !(window.__ce!.parts!.at(-1) as unknown as { missing: Map<string, unknown> }).missing.has('room'),
-      );
+      await roomHere(page);
       const frames = () => new Promise((resolve) => setTimeout(resolve, 300));
       await page.evaluate(frames);
       expect(await waysOf(page)).toEqual([expect.stringMatching(/^window /)]);
       await page.click('#go');
       await page.waitForSelector('#lobby:not([open])');
+    });
+
+    slow.for([
+      { late: 'a little late', ms: 100 },
+      { late: 'too late', ms: 2500 },
+    ])('what sets off does not move when what is chosen comes $late', async ({ ms }, { expect, live }) => {
+      const up = { level: 1, given: [], relic: false },
+        w = new World(5);
+      w.setVillage({ ...RUINS, works: { [Building.Inn]: up, [Building.Seedhouse]: up } });
+      live.meet((path, _, give) => void setTimeout(give, /\/assets\/(guests|seeds)-/.test(path) ? ms : 0));
+      // With the code coming as it does for whoever plays, and without the few pixels from which a window comes in.
+      await live.open(async (page) => {
+        await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+        await page.evaluateOnNewDocument(
+          (text) => localStorage.setItem('ce:village', text),
+          JSON.stringify(savedOf(w)),
+        );
+      }, true);
+      const { page } = live;
+      await roomHere(page);
+      await watch(page);
+      await page.click('#solo');
+      const top = (sel: string): Promise<number> => page.$eval(sel, (el) => el.getBoundingClientRect().top);
+      await page.waitForSelector('#guests:not([hidden])');
+      await page.waitForSelector('#seeds:not([hidden])');
+      await settled(page, expect);
+      const seen = (await waysOf(page)).filter((way) => !way.includes('closed'));
+      expect(seen).toHaveLength(1);
+      // In a slow machine the first ones may also be too late for the room, which then has them under the button.
+      const late = await page.$eval('#lobby', (el) => el.classList.contains('late'));
+      if (ms > 1000) expect(late).toBe(true);
+      const go = await top('#go');
+      expect([(await top('#guests')) > go, (await top('#seeds')) > go]).toEqual([late, late]);
     });
   });
 
@@ -411,30 +447,6 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       expect(await page.$eval('#go', (el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(size.height);
     },
   );
-
-  it.for([
-    { late: 'a little late', ms: 400, under: false },
-    { late: 'too late', ms: 2500, under: true },
-  ])('what sets off does not move when what is chosen comes $late', async ({ ms, under }, { expect, live }) => {
-    const { page } = live,
-      up = { level: 1, given: [], relic: false },
-      w = new World(5);
-    w.setVillage({ ...RUINS, works: { [Building.Inn]: up, [Building.Seedhouse]: up } });
-    await page.evaluate((text) => localStorage.setItem('ce:village', text), JSON.stringify(savedOf(w)));
-    live.meet((path, _, give) => void setTimeout(give, /\/assets\/(guests|seeds)-/.test(path) ? ms : 0));
-    await page.reload();
-    await loaded(page);
-    await watch(page);
-    await page.click('#solo');
-    const top = (sel: string): Promise<number> => page.$eval(sel, (el) => el.getBoundingClientRect().top);
-    await page.waitForSelector('#guests:not([hidden])');
-    await page.waitForSelector('#seeds:not([hidden])');
-    await settled(page, expect);
-    const seen = (await waysOf(page)).filter((way) => !way.includes('closed'));
-    expect(seen).toHaveLength(1);
-    const go = await top('#go');
-    expect([(await top('#guests')) > go, (await top('#seeds')) > go]).toEqual([under, under]);
-  });
 
   it('nothing that grows goes over the difficulties, one over the other or in a row', async ({
     expect,

@@ -171,8 +171,7 @@ export class Strategist {
       best = Infinity;
     const flames = this.flames(w);
     for (const { e, d } of foes) {
-      const wets = isDry(e) && w.stock[Crop.Onion] > 0 && canCry(w)({ e, d });
-      if (isDeaf(e) && !(flames && fearsFire(e) && d < 100) && !wets) continue;
+      if (isDeaf(e) && !(flames && fearsFire(e) && d < 100) && !(isDry(e) && canCry(w)({ e, d }))) continue;
       if (!this.policy.crossfire && isInTheWay(w, p.mover, e, SKILL.aim)) continue;
       const urgency =
         (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) + urgencyOf(e);

@@ -135,8 +135,7 @@ describe('a journey that waits at the village', () => {
     expect(host.world.players.get(0)!.upgrades).toHaveLength(1);
     // Nobody is there, and the day ends when it was going to.
     expect(host.world.enemies).toEqual([]);
-    const left = DAY_TICKS - before.clock;
-    for (let i = 0; i < left; i++) host.step();
+    for (let i = before.clock; i < DAY_TICKS; i++) host.step();
     expect(host.world).toMatchObject({ leg: Leg.Road, stretch: 2, day: before.day + 1 });
     expect(host.world.enemies.length).toBeGreaterThan(0);
   });

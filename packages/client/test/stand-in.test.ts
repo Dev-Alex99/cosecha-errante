@@ -34,6 +34,7 @@ const night = (kind: EnemyKind, state: string): Snapshot =>
     clock: 0.5,
     food: 50,
     enemies: new Map([[1, { kind, state }]]),
+    shots: new Map(),
   }) as unknown as Snapshot;
 const slamOf = (a: number): unknown => cardOf({ type: Ev.Slam, x: 0, y: 0, a, target: 0 } as GameEvent);
 

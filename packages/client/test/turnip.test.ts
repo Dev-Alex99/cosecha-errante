@@ -5,6 +5,7 @@ import {
   DECOY,
   ENEMIES,
   EnemyKind,
+  QUEEN,
   Shot,
   World,
   decodeSnapshot,
@@ -18,6 +19,7 @@ import { timelineOf } from '../src/art/timeline.ts';
 import { changesBetween, type Change } from '../src/changes.ts';
 import { decoy } from '../src/entities/crops/decoy.ts';
 import { ENEMY_CARDS } from '../src/entities/index.ts';
+import { bossTip } from '../src/facing.ts';
 import { createStance } from '../src/render/clips.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import type { FrameData } from '../src/render/moment.ts';
@@ -97,6 +99,16 @@ describe('el señuelo', () => {
     w.step();
     expect(of(changesBetween(bitten, see(w)))).toEqual([decoy.spent]);
   });
+});
+
+it('a quien ve a la Reina comerse un señuelo no se le dice que se cura', () => {
+  const { w, lure } = planted();
+  const queen = w.spawnEnemy(EnemyKind.NestQueen, lure.x, lure.y - QUEEN.behind)!;
+  queen.state = 'eat';
+  expect(bossTip(see(w))).toBeNull();
+  // Another one, far from her mouth: what she eats is a plant.
+  lure.x += 40;
+  expect(bossTip(see(w))).toMatch(/la cura/);
 });
 
 describe('las espinas del corazón', () => {

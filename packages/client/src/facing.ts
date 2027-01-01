@@ -1,4 +1,4 @@
-import { Phase, sec, type Snapshot } from '@ce/shared';
+import { Phase, QUEEN, Shot, sec, type Snapshot } from '@ce/shared';
 import { bossOf } from './alerts.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import type { Hud } from './hud.ts';
@@ -8,10 +8,19 @@ import type { Hud } from './hud.ts';
 /** Seconds to read what a boss does: they are the longest texts, and nobody reads them in peace. */
 const BOSS_TIP = 4.5;
 
+type Seen = Pick<Snapshot, 'enemies' | 'phase' | 'shots'>;
+
+/** Whether what the Queen has under her jaws is a decoy, which cures nobody. */
+const isFooled = ({ shots }: Seen, x: number, y: number): boolean =>
+  [...shots.values()].some(
+    (s) => s.kind === Shot.Decoy && Math.hypot(s.x - x, s.y - QUEEN.behind - y) <= QUEEN.reach + 1,
+  );
+
 /** What is good to know of what a boss does now. `Hud.tip` says it once, as soon as there is nothing else to read. */
-export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>): string | null {
+export function bossTip(s: Seen): string | null {
   const boss = s.phase === Phase.Playing ? bossOf(s) : null;
-  return (boss && ENEMY_CARDS[boss.kind].words?.tips[boss.state]) ?? null;
+  if (!boss || (boss.state === 'eat' && isFooled(s, boss.x, boss.y))) return null;
+  return ENEMY_CARDS[boss.kind].words?.tips[boss.state] ?? null;
 }
 
 /** A cut in the network shorter than this is not somebody leaving. What is said of the boss at that moment also goes first. */

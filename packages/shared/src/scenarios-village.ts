@@ -1,5 +1,5 @@
 import { DAY_TICKS, HILL, STOP, WAY, sec } from './config.ts';
-import { BUILDINGS, Biome, Building } from './content/index.ts';
+import { BUILDINGS, Biome, Building, type BuildingId } from './content/index.ts';
 import { Leg } from './entities.ts';
 import { fillStore, place, plantFor, ripenAll, type Scenario } from './scenario-parts.ts';
 import { layDown, spoilsOf } from './systems/pickups.ts';
@@ -23,14 +23,15 @@ const NEARLY: Village = {
   works: { [Building.Granary]: { level: 2, given: [9, 5, 3], relic: false } },
 };
 const WITH_RELIC: Village = { ...RUINS, works: { [Building.Granary]: { level: 0, given: [], relic: true } } };
-const FINISHED = { given: [], relic: false } as const;
+/** At its last level, however many it has. */
+const finished = (id: BuildingId) => ({ level: BUILDINGS[id].levels.length, given: [], relic: false });
 const REBUILT: Village = {
   ...RUINS,
   works: {
-    [Building.Granary]: { level: 3, ...FINISHED },
-    [Building.Inn]: { level: 1, ...FINISHED },
-    [Building.Lookout]: { level: 1, ...FINISHED },
-    [Building.Workshop]: { level: 1, ...FINISHED },
+    [Building.Granary]: finished(Building.Granary),
+    [Building.Inn]: finished(Building.Inn),
+    [Building.Lookout]: finished(Building.Lookout),
+    [Building.Workshop]: finished(Building.Workshop),
   },
 };
 /** Of the inn only a corn is missing. */

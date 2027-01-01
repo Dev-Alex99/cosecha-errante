@@ -112,6 +112,42 @@ const pouch = (x: number, up: number): Pose => {
     .rect(cx + 1, cy - 5, 2, 2, RAMPS.leaf[3]);
   return { body, glow };
 };
+/** The barrow, empty and upside down on their back, as if it were a shell. */
+const shell = (x: number, up: number, half: number): Pose => {
+  const [cx, cy] = at([x, up]);
+  const body = blank().ball(cx, cy - 8, half > 5 ? 2.4 : 2, 2.4, STRAP.slice(1), { edge: INK });
+  // Its poles come out below.
+  for (const to of [-1, 1])
+    body
+      .rect(Math.round(cx + to * (half - 2)) - 1, cy + 4, 3, 5, INK)
+      .rect(Math.round(cx + to * (half - 2)), cy + 4, 1, 4, WOOD[3]);
+  body.poly(
+    [
+      [cx - half + 2, cy - 6],
+      [cx + half - 2, cy - 6],
+      [cx + half, cy + 4],
+      [cx - half, cy + 4],
+    ],
+    WOOD[2],
+    { edge: INK },
+  );
+  return {
+    body: body
+      .rect(Math.round(cx - half + 2), cy - 3, Math.round(half * 2 - 3), 1, WOOD[3])
+      .rect(Math.round(cx - half + 1), cy + 1, Math.round(half * 2 - 2), 1, WOOD[1]),
+  };
+};
+/** Its wheel: it says that they have it, whatever there is on their back. */
+const wheel = (x: number, up: number): Pose => {
+  const [cx, cy] = at([x, up]);
+  const body = blank().ball(cx, cy, 4.6, 4.6, LINEN.slice(1), { edge: INK }).ball(cx, cy, 2.6, 2.6, [INK]);
+  return {
+    body: body
+      .rect(cx - 3, cy, 6, 1, WOOD[3])
+      .rect(cx, cy - 3, 1, 6, WOOD[3])
+      .dot(cx, cy, GRAIN[3]),
+  };
+};
 const one = (pose: Pose): ReturnType<typeof film> => film([pose], { ticks: 1 });
 
 export default {
@@ -174,5 +210,11 @@ export default {
     pouch: one(pouch(-5, 3)),
     pouchFront: one(pouch(4, 3)),
     pouchBack: one(pouch(-4, 3)),
+    barrow: one(shell(-12, 10, 6)),
+    barrowFront: one(shell(0, 11, 14)),
+    barrowBack: one(shell(0, 10, 8)),
+    wheel: one(wheel(-5, 5)),
+    wheelFront: one(wheel(-8, 5)),
+    wheelBack: one(wheel(7, 5)),
   },
 } satisfies EntityDrawing;

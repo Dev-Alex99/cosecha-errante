@@ -185,7 +185,7 @@ export class World {
     if (!p || p.absent === absent) return;
     // Movement only advances with inputs, so nothing else would end these.
     p.moving = false;
-    p.mover.dashT = 0;
+    p.mover.dashT = p.mover.loadT = 0;
     hush(this, p);
     this.changeTeam(() => (p.absent = absent));
   }

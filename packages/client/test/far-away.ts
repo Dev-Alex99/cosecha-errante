@@ -51,7 +51,9 @@ export function farAway({ mates = 0 } = {}) {
   /** The enemies that a blow reached, by their kind. */
   const struck: number[] = [];
   /** How many times the link was given time: alone, that is what moves the game. */
-  const updates = { count: 0 };
+  const updates = { count: 0 },
+    /** What the last frame says that the key does, and whether something does not fit. */
+    told = { hint: '', tight: false };
   const link: Link = {
     waits: false,
     onMessage() {},
@@ -91,7 +93,7 @@ export function farAway({ mates = 0 } = {}) {
     cheer: ({ x, y }: Spot) => void cheers.push({ x, y }),
   };
   const hud = {
-    update() {},
+    update: (...[, , , hint, tight]: Parameters<Hud['update']>) => void Object.assign(told, { hint, tight }),
     clear() {},
     // Every journey starts with that one.
     banner: (text: string) => {
@@ -159,6 +161,7 @@ export function farAway({ mates = 0 } = {}) {
     undone,
     struck,
     updates,
+    told,
     reached,
     pass,
   };

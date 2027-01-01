@@ -169,6 +169,33 @@ for (const [x, y] of [
 ] as const)
   seasoning.dot(x, y, SIGNS.flash);
 
+/** Full, and on its way. */
+const barrow = blank();
+for (const [x, y] of [
+  [5.5, 7],
+  [10, 5.2],
+  [14, 7.4],
+] as const)
+  barrow.ball(x, y, 2.7, 2.7, [RAMPS.corn, RAMPS.chili, RAMPS.pumpkin][[5.5, 10, 14].indexOf(x)].slice(1), {
+    edge: INK,
+  });
+barrow
+  .ball(14.5, 16, 3.4, 3.4, STRAP.slice(1), { edge: INK })
+  .ball(14.5, 16, 1.4, 1.4, WOOD.slice(2))
+  .poly(
+    [
+      [1, 9],
+      [18.5, 9],
+      [15.5, 14.5],
+      [5, 14.5],
+    ],
+    WOOD[2],
+    { edge: INK },
+  )
+  .rect(2, 9, 16, 1, WOOD[3])
+  .rect(4, 12, 12, 1, WOOD[1])
+  .rect(5, 15, 2, 4, WOOD[1]);
+
 export default {
   pack: 'crafts',
   size: { width: SIDE, height: SIDE },
@@ -181,5 +208,6 @@ export default {
     wickPumpkin: film([{ body: wickPumpkin }], { ticks: 1 }),
     wildSeed: film([{ body: wildSeed }], { ticks: 1 }),
     seasoning: film([{ body: seasoning }], { ticks: 1 }),
+    barrow: film([{ body: barrow }], { ticks: 1 }),
   },
 } satisfies EntityDrawing;

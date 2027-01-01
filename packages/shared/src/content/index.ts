@@ -70,6 +70,7 @@ import {
   type UpgradeId,
 } from './ids.ts';
 import { oakStone, pebble } from './sling.ts';
+import { barrow } from './upgrades/barrow.ts';
 import { bigRation } from './upgrades/big-ration.ts';
 import { goodHand } from './upgrades/good-hand.ts';
 import { hardGrain } from './upgrades/hard-grain.ts';
@@ -89,6 +90,7 @@ export * from './defs.ts';
 export * from './ids.ts';
 export { BUILDINGS, isBuilding } from './buildings/index.ts';
 export { CHILI_CONE, SLOW_FIRE } from './crops/chili.ts';
+export { BARROW } from './upgrades/barrow.ts';
 export { WILD } from './upgrades/wild-seed.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { TEARS, Weeps, isInTears, weepsOf } from './crops/onion.ts';
@@ -194,6 +196,7 @@ export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {
   [Upgrade.WickPumpkin]: wickPumpkin,
   [Upgrade.WildSeed]: wildSeed,
   [Upgrade.Seasoning]: seasoning,
+  [Upgrade.Barrow]: barrow,
   [Upgrade.Trial]: trial,
 };
 export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {

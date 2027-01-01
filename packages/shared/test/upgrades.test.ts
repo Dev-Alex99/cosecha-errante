@@ -84,6 +84,7 @@ describe('the statistics of a player', () => {
       leash: AWAKENED.leash,
       appetite: 0,
       regen: PLAYER.dayRegenPerSec,
+      barrow: 1,
     });
   });
 
@@ -113,10 +114,11 @@ describe('the statistics of a player', () => {
       leash,
       appetite,
       regen,
+      barrow,
       ...whole
     } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
-    expect([patience, ration, spice, spicyFood, wild]).toEqual([0.77, 0.77, 0.77, 0.77, 0.77]);
+    expect([patience, ration, spice, spicyFood, wild, barrow]).toEqual([0.77, 0.77, 0.77, 0.77, 0.77, 0.77]);
     expect(kernelSpread).toBeCloseTo(CORN_SHOT.spread * 0.77);
     expect(mouthReach).toBeCloseTo(MOUTH.r * 0.77);
     expect([leash, appetite, regen]).toEqual([AWAKENED.leash * 0.77, 0, PLAYER.dayRegenPerSec * 0.77]);

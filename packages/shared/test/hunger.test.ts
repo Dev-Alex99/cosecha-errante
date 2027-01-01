@@ -198,7 +198,9 @@ describe('la escarcha', () => {
         plant(w, i, Stage.Dry);
         w.plots[i].frozen = frozen.includes(i);
       }
-      return reachOf(w, { deed: Deed.Water, crop: Crop.Corn, plot }, { spill: 1 }).toSorted((a, b) => a - b);
+      return reachOf(w, { deed: Deed.Water, crop: Crop.Corn, plot }, { barrow: 1 }, { spill: 1 }).toSorted(
+        (a, b) => a - b,
+      );
     };
     expect(reach([1, 2, 3], 1)).toEqual([1, 2]);
     expect(reach([1, 2, 3], 2)).toEqual([1, 2]);

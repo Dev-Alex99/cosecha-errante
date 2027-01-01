@@ -1,4 +1,16 @@
-import { CROPS, DAY_TICKS, Leg, RESTLESS_MULT, Stage, paceOf, sec, type Player, type World } from '../src/index.ts';
+import {
+  BED_PLOTS,
+  CROPS,
+  DAY_TICKS,
+  Leg,
+  RESTLESS_MULT,
+  Stage,
+  paceOf,
+  sec,
+  type Player,
+  type Plot,
+  type World,
+} from '../src/index.ts';
 import { secondsOfFood, sum } from './larder.ts';
 import type { Policy } from './strategies.ts';
 
@@ -19,6 +31,21 @@ interface Around {
   lost: boolean;
 }
 
+/**
+ * Whether it pays to leave that restless plant, which the barrow would take with all that is ready in its bed: another one is
+ * about to give twice as much, and there is time for both before this one wakes up.
+ */
+function waitsForTheBed(w: World, i: number): boolean {
+  const { crop, t, patience } = w.plots[i],
+    left = (CROPS[crop].restless - t) * patience - sec(LAST),
+    bed = i - (i % BED_PLOTS);
+  return w.plots
+    .slice(bed, bed + BED_PLOTS)
+    .some((near) => near.stage === Stage.Ripe && !near.frozen && restsIn(w, near) < left);
+}
+/** Ticks until a ripe plant is restless. */
+const restsIn = (w: World, { crop, t }: Plot): number => (CROPS[crop].ripe - t) / paceOf(w, Stage.Ripe);
+
 /** Whether to harvest that plant, ripe or restless, now. */
 export function takes(
   w: World,
@@ -34,12 +61,14 @@ export function takes(
     { stage, crop, t, patience } = plot;
   const restless = stage === Stage.Restless;
   if (harvest !== 'adapt') return restless ? harvest !== 'awaken' : harvest === 'ripe';
-  const { yield: units, ripe, restless: lasts } = CROPS[crop];
+  const { yield: units, restless: lasts } = CROPS[crop];
+  const { restlessYield, barrow } = w.statsOf(p.id);
+  if (restless && barrow > 1 && waitsForTheBed(w, i)) return false;
   // With the store full a plant is one more shelf, until it is about to wake up.
   if (restless) return w.room() >= units || (lasts - t) * patience < sec(LAST);
   if (w.room() < units) return false;
-  const wait = (ripe - t) / paceOf(w, stage),
-    better = patience > 1 || plot.wild || w.statsOf(p.id).restlessYield > RESTLESS_MULT,
+  const wait = restsIn(w, plot),
+    better = patience > 1 || plot.wild || restlessYield > RESTLESS_MULT,
     hold = sec(better ? HOLD_BETTER : HOLD);
   const dark = w.night ? foes > 2 * w.activePlayers() : DAY_TICKS - w.clock < wait + sec(5);
   const unarmed = w.night && sum(w.stock) < 3;

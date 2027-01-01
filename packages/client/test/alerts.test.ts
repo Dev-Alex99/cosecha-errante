@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import {
   BARN,
   CHILI_CONE,
+  CROPS,
   Crop,
   EnemyKind,
   USUAL_SEEDS,
@@ -119,6 +120,29 @@ it('junto a una parcela dice qué hará la tecla allí', () => {
   );
   expect(says(Stage.Ripe, [BARN, 0, 0])).toBe('Cosechar maíz · no cabe');
   unname(thumbs);
+});
+
+it('con la carretilla, cuenta todo lo que va a salir del bancal', () => {
+  const ripe = { stage: Stage.Ripe, crop: Crop.Chili, frozen: false, wild: false },
+    plots = [ripe, ripe, ripe, ripe];
+  const says = (mine: UpgradeId[], stock: number[]): string =>
+    hintText({
+      s: { phase: Phase.Playing, night: false, enemies: new Map() },
+      farm: { plots, stock },
+      me: { x: 0, y: 0, downed: false },
+      plot: 1,
+      mouth: null,
+      door: null,
+      crop: Crop.Chili,
+      seeds: USUAL_SEEDS,
+      stats: computeStats(mine),
+      shell: { barn: BARN },
+    } as unknown as Parameters<typeof hintText>[0]);
+  const one = CROPS[Crop.Chili].yield,
+    stock = [BARN - one, 0, 0];
+  expect(says([], stock)).toBe('E · Cosechar chile');
+  expect(says([Upgrade.Barrow], stock)).toBe(`E · Cosechar chile · caben ${one} de ${3 * one}`);
+  expect(says([Upgrade.Barrow], [BARN - 3 * one, 0, 0])).toBe('E · Cosechar chile');
 });
 
 it('entre una parcela y un nido, habla de la parcela', () => {

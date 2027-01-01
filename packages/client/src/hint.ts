@@ -9,6 +9,7 @@ import {
   choreAt,
   doorAt,
   isAtMouth,
+  unitsAt,
   type BuildingId,
   type CropKind,
   type Farm,
@@ -84,7 +85,7 @@ export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, 
     return stats.appetite > 0 && canEat(farm, me.x, me.y, crop, me)
       ? withName('interact', CROP_CARDS[crop].eaten.says)
       : '';
-  return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);
+  return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn, unitsAt(farm, plot, stats));
 }
 
 /** What of it is seen under `word`, in the largest letters: with them there is already enough to read. */

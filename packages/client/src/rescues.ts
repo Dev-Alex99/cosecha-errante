@@ -33,9 +33,12 @@ export class Rescues {
     this.happened = this.waiting = [];
   }
 
-  /** With each piece of news. `ack`: the last input that the server has read; `undone`: those that did nothing. */
-  settle(ack: number, undone: readonly number[]): void {
-    this.happened = this.waiting.filter(({ seq }) => seq <= ack && !undone.includes(seq));
+  /**
+   * With each piece of news. `ack`: the last input that the server has read; `undone`: those that did nothing; `missing`:
+   * what was shown and did not happen, which may be one plant of the many that came out with the same key.
+   */
+  settle(ack: number, undone: readonly number[], missing: readonly GameEvent[]): void {
+    this.happened = this.waiting.filter(({ seq, e }) => seq <= ack && !undone.includes(seq) && !missing.includes(e));
     this.waiting = this.waiting.filter(({ seq }) => seq > ack);
   }
 }

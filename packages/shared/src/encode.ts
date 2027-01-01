@@ -120,7 +120,8 @@ export function encodeSnapshot(w: World): Uint8Array {
         (p.invuln > 0 ? 4 : 0) |
         (p.absent ? 8 : 0) |
         (p.guarded ? 16 : 0) |
-        (m.run > 0 ? 32 : 0),
+        (m.run > 0 ? 32 : 0) |
+        (m.loadT > 0 ? 64 : 0),
     );
     if (m.run > 0) u8(m.run);
     pos(m.x, 16);
@@ -139,6 +140,9 @@ export function encodeSnapshot(w: World): Uint8Array {
     out.put(p.deed, 4);
     out.put(p.deedCrop, CROP);
     u8(Math.min(255, w.tick - p.deedAt));
+    if (m.loadT === 0) continue;
+    u8(m.loadT);
+    out.put(m.load, CROP);
   }
   out.put(w.plots.length, PLOT_COUNT);
   for (const pl of w.plots) {

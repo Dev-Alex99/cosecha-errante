@@ -126,13 +126,14 @@ export function spillText(units: number, stock: readonly number[], barn: number)
     : inShort(` · caben ${room}`, ` · caben ${room} de ${units}`);
 }
 
-/** Next to a plot, with that crop in the hand and for whoever has those statistics. */
+/** Next to a plot, with that crop in the hand and for whoever has those statistics. `units`: what its harvest gives. */
 export function plotText(
   plot: Pick<PlotView, 'stage' | 'crop' | 'frozen' | 'wild'>,
   stock: readonly number[],
   inHand: string,
   stats: PlayerStats,
   barn: number,
+  units = unitsOf(plot, stats),
 ): string {
   const { name, restless } = CROPS[plot.crop],
     crop = name.toLowerCase();
@@ -147,7 +148,7 @@ export function plotText(
       plot.stage === Stage.Restless
         ? `¡Arrancar ${inShort('', `${crop} `)}ya! (${TIMES[restlessYield]}${plot.wild ? ` y ${WILD.more} más` : ''})`
         : `Cosechar ${crop}`;
-  return withName('interact', `${what}${spillText(unitsOf(plot, stats), stock, barn)}`);
+  return withName('interact', `${what}${spillText(units, stock, barn)}`);
 }
 
 /** For whoever sees the first one of the game: where it came from and what it is for. */

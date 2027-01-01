@@ -30,6 +30,7 @@ export const SOUND_NAMES = [
   'wick',
   'spice',
   'thorns',
+  'barrow',
   'kill',
   'nestBreak',
   'tickWarn',

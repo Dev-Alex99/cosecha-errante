@@ -92,7 +92,7 @@
   color: var(--ripe);
 }
 /* With so much to choose the window may be longer than the screen: what sets off is always in sight. */
-#lobby:not(.grown) .row {
+#lobby:not(.grown, .told) .row {
   --edge: 1.6rem;
   position: sticky;
   bottom: calc(-1 * var(--edge));
@@ -105,7 +105,7 @@
   #lobby:not(.grown) #seeds {
     margin-bottom: 0.7rem;
   }
-  #lobby:not(.grown) .row {
+  #lobby:not(.grown, .told) .row {
     --edge: 0.8rem;
   }
   #lobby.grown #seeds {

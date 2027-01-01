@@ -159,13 +159,14 @@ async function measureLeaks(
     // The beast starves in one tick, and whoever plays presses the button.
     Object.assign(server.world, { food: 0, beastHp: 0.01 });
     await session.advance(4 * LEAK_FRAME_MS, LEAK_FRAME_MS);
-    // The first one completes the end of the journey, once it has begun to grow, and the other one starts again.
-    for (const waits of [800, 1100]) {
-      await session.advance(waits, LEAK_FRAME_MS);
-      await page.evaluate(() => document.querySelector<HTMLButtonElement>('dialog[open] #go')!.click());
-    }
+    // The first one skips how the journey ends, if its drawings are there. The next one completes the tree, once it has
+    // begun to grow, and the last one starts again.
     const { world } = server;
-    await session.advance(4 * LEAK_FRAME_MS, LEAK_FRAME_MS);
+    for (let presses = 0; presses < 3 && server.world === world; presses++) {
+      await session.advance(1100, LEAK_FRAME_MS);
+      await page.evaluate(() => document.querySelector<HTMLButtonElement>('dialog[open] #go')!.click());
+      await session.advance(4 * LEAK_FRAME_MS, LEAK_FRAME_MS);
+    }
     if (server.world === world) throw new Error('la partida no se reinicia');
     SCENARIOS.estres.setUp(server.world);
     await session.advance(6 * LEAK_FRAME_MS, LEAK_FRAME_MS);

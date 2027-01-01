@@ -157,6 +157,8 @@ export function installBench(): void {
   window.cancelAnimationFrame = (id) => void callbacks.delete(id);
   performance.now = () => now;
   Date.now = () => epoch + now;
+  // Whoever asks when something was pressed compares it with the clock.
+  Object.defineProperty(Event.prototype, 'timeStamp', { get: () => now });
   Math.random = () => {
     random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
     return random / 2 ** 32;

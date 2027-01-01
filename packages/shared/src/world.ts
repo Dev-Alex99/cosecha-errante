@@ -415,14 +415,10 @@ export class World {
   }
 
   /** The blow pushes it `knock` towards (dx, dy). One that does nothing is told with a 0. `by` is the player who gets the credit, or NO_OWNER. */
-  hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
-    this.land(e, pierces(damage, armourOf(ENEMIES[e.kind], e.state), e), dx, dy, knock, by);
-  }
-
-  /** What is left of a blow once the armour has taken its share. */
-  private land(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number): void {
+  hurtEnemy(e: Enemy, damage: number, dx: number, dy: number, knock: number, by: number, armour?: number): void {
     if (!canBeHit(e)) return;
     const def = ENEMIES[e.kind];
+    damage = pierces(damage, armour ?? armourOf(def, e.state), e);
     if (damage <= 0) {
       this.emit(Ev.Hit, e.x, e.y, 0, e.kind);
       return;
@@ -444,7 +440,8 @@ export class World {
 
   /** The blow of an awakened plant, against which no armour does anything. */
   trample(e: Enemy, damage: number, dx: number, dy: number, knock: number): void {
-    this.land(e, pierces(damage * (ENEMIES[e.kind].states[e.state].frail ?? 1), 0, e), dx, dy, knock, NO_OWNER);
+    const { frail = 1 } = ENEMIES[e.kind].states[e.state];
+    this.hurtEnemy(e, damage * frail, dx, dy, knock, NO_OWNER, 0);
   }
 
   killEnemy(e: Enemy): void {

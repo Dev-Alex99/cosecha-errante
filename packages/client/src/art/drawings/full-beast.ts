@@ -65,5 +65,6 @@ export default {
     cornCrumbs: crumbs(RAMPS.corn),
     chiliCrumbs: crumbs(RAMPS.chili),
     pumpkinCrumbs: crumbs(RAMPS.pumpkin),
+    onionCrumbs: { ...crumbs(RAMPS.linen), pack: 'onion' },
   },
 } satisfies EntityDrawing;

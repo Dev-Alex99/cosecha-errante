@@ -89,7 +89,7 @@ export const given = (fruit: Fruit, beast: Reaction, sound: Cue): Act => ({
 });
 
 /** It lands on its shut mouth, higher and further out, and falls to pieces there. */
-export const refused = (fruit: 'corn' | 'chili' | 'pumpkin'): Act => ({
+export const refused = (fruit: Fruit): Act => ({
   show: (fx) => toss(fx, `${fruit}.lie`, { vx: 284, g: 2548 }),
   clip: `full-beast.${fruit}Crumbs`,
   beast: 'refuse',

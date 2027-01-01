@@ -69,7 +69,7 @@ Actúa sobre la partida con los métodos del `World` que recibe; no importa el r
 
 Un arma busca a quién dar con `w.targets()`, nunca en `w.enemies`.
 
-**Un cultivo** declara en `effect` qué le hace a la bestia que se lo come, además de alimentarla, o `null`. Lo que dura (`haste`, `tearful`) viaja en el snapshot, y `atNightfall` (`journey.ts`) cuenta con ello. Su ficha dice en `given` cómo reacciona ella; en `refused`, cómo lo rechaza cuando está llena (`null` si siempre le hace algo; `pnpm ver harta`), y en `bead`, cómo es de pequeño en el almacén de la interfaz.
+**Un cultivo** declara en `effect` qué le hace a la bestia que se lo come, además de alimentarla, o `null`. Lo que dura (`haste`, `tearful`) viaja en el snapshot, y `atNightfall` (`journey.ts`) cuenta con ello. Su ficha dice en `given` cómo reacciona ella; en `refused`, cómo lo rechaza cuando está llena y no le haría nada más (`pnpm ver harta`), y en `bead`, cómo es de pequeño en el almacén de la interfaz.
 
 **Antes de despertar,** su ficha dice en `waking` lo que hace la planta (`rises`, `bursts`, `gathers`), su cara (`face`) y su color; los dibujos salen de `waker` (`art/waking.ts`), y su llamada es el sonido de `restless`. Lo común (latidos, grietas, raíces y flor) está en `entities/waking.ts` y `render/waking.ts`. Míralo con `pnpm ver aviso` y `pnpm ver avisos`. Dormida, mientras la bestia la vela, es un clip con tres posturas (`asleep` en su ficha), que sale de `sleeper` (`art/plants.ts`) y que mueve `render/vigil.ts`: `pnpm ver vela`.
 

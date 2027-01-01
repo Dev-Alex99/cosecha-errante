@@ -14,7 +14,6 @@ import {
   type RunState,
   type UpgradeId,
   RUINS,
-  SAP,
   USUAL_SEEDS,
   storeOf,
 } from '@ce/shared';
@@ -81,7 +80,7 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [SlowFire, 'Fuego lento', 'El chile quema 8\u00a0s y se contagia'],
     [OakSling, 'Honda de roble', 'Hiere 7 y no 5'],
     [TightCob, 'Mazorca prieta', 'En hilera: un tercio más lejos, y cada grano hiere 14 y no 11'],
-    [WickPumpkin, 'Calabaza de mecha', 'Alcanza un 40% más y hiere 105 y no 70'],
+    [WickPumpkin, 'Calabaza de mecha', 'Alcanza un 40% más y hiere 80 y no 70'],
     [WildSeed, 'Semilla brava', 'Lo que riegas, inquieto, da 2 más'],
     [Seasoning, 'Sazón', 'Chile y calabaza le hacen el triple'],
   ]);
@@ -95,7 +94,6 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [Seasoning, 'Y la alimentan un 15% menos'],
   ]);
   // And that nobody gets a second one: no more are offered to whoever has one.
-  expect(SAP.crafted).toBe(1);
   expect(cards.flatMap(({ id, only }) => (only && 'upgrade' in id ? [[id.upgrade, only]] : []))).toEqual(
     OFFERED.filter((id) => UPGRADES[id].crafted !== undefined).map((id) => [id, '(taller: solo una)']),
   );

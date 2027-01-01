@@ -59,18 +59,33 @@ describe('el señuelo', () => {
   it('está de pie entre los cuerpos, y se ve cuánto le queda', () => {
     const { w, lure } = planted();
     const shots = new Shots(scene);
-    const looks = [1, 0.7, 0.45, 0.2, 0.01].map((left) => {
-      lure.life = Math.round(DECOY.lasts * left);
+    const { lasts, swells } = DECOY;
+    const looks = [lasts, lasts * 0.7, lasts * 0.45, swells + 1, swells, 1].map((left) => {
+      lure.life = Math.round(left);
       const b = see(w);
       shots.draw({ a: b, b, t: 1, me: 0, ghosts: [] } as unknown as FrameData);
       return seen();
     });
-    expect(looks).toEqual([['decoy.whole'], ['decoy.bitten'], ['decoy.gnawed'], ['decoy.rind'], ['decoy.rind']]);
+    expect(looks).toEqual(['whole', 'bitten', 'gnawed', 'rind', 'swells', 'swells'].map((name) => [`decoy.${name}`]));
     expect(scene.layers.crowd.all.find(({ sprite }) => sprite.visible)!.depth).toBe(40 + decoy.stands!.over);
     w.projectiles = [];
     const b = see(w);
     shots.draw({ a: b, b, t: 1, me: 0, ghosts: [] } as unknown as FrameData);
     expect(seen()).toEqual([]);
+  });
+
+  it('sigue ahí hasta el momento en que revienta', () => {
+    const { w, lure } = planted();
+    const shots = new Shots(scene);
+    lure.life = 1;
+    const before = see(w);
+    w.step();
+    const after = see(w);
+    const looks = [0, 0.9, 1].map((t) => {
+      shots.draw({ a: before, b: after, t, me: 0, ghosts: [] } as unknown as FrameData);
+      return seen();
+    });
+    expect(looks).toEqual([['decoy.swells'], ['decoy.swells'], []]);
   });
 
   it('no lo tapan los que lo muerden, tampoco desde delante', () => {
@@ -98,6 +113,21 @@ describe('el señuelo', () => {
     w.projectiles = [];
     w.step();
     expect(of(changesBetween(bitten, see(w)))).toEqual([decoy.spent]);
+  });
+
+  it('se hincha justo antes de reventar, y solo revienta si se le acaba el tiempo', () => {
+    const { w, lure } = planted();
+    const { swells, bursts } = decoy.stands!;
+    lure.life = DECOY.swells + 1;
+    const told = Array.from({ length: DECOY.swells + 1 }, () => {
+      const before = see(w);
+      w.step();
+      return changesBetween(before, see(w)).flatMap(({ a, act }) => (a === Shot.Decoy ? [act] : []));
+    });
+    expect(told).toEqual([[swells], ...Array.from({ length: DECOY.swells - 1 }, () => []), [bursts]]);
+    // It is as big as it can be when it bursts.
+    expect(decoy.ends).toMatchObject({ clip: { pace: 'toBlow' }, ticks: DECOY.swells });
+    expect(timelineOf(PACKED.turnip.clips['decoy.swells']).blow).toBe(DECOY.swells);
   });
 });
 

@@ -8,10 +8,10 @@ import { lantern } from '../taproot.ts';
 
 const { fire: FIRE, soil: SOIL, linen: PALE, leaf: LEAF } = RAMPS;
 
-function stuck(eaten: number, late: number, lean = 0): Pose {
+function stuck(eaten: number, late: number, lean = 0, swollen = 0): Pose {
   const body = blank(),
     glow = blank();
-  lantern(body, glow, { x: X, y: Y, eaten, late, lean, long: 4 });
+  lantern(body, glow, { x: X, y: Y, eaten, late, lean, long: 4, swollen });
   // The soil that it has lifted.
   around(5, 0.06).forEach((turn, i) => {
     const a = turn * Math.PI * 2;
@@ -47,6 +47,11 @@ export default {
     bitten: left(1, 4),
     gnawed: left(2, 4),
     rind: left(4, 3),
+    /** Its last half second: it swells, and shivers from side to side. */
+    swells: film(
+      [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1, 1].map((t, i) => stuck(4, i / 4, (i % 2 ? 1 : -1) * (0.6 + t), t)),
+      { ticks: [3, 2, 2, 2, 2, 2, 2, 2], impact: 7 },
+    ),
     /** It sticks in the ground. */
     lands: film(
       [0.15, 0.4, 0.65, 0.9].map((t) => ({

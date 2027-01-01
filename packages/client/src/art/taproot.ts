@@ -172,17 +172,35 @@ interface Lantern {
   /** In its turn, from 0 to 1, for its leaves and its flame. */
   late: number;
   long: number;
+  /** About to burst, from 0 to 1: rounder, and its thorns push from inside. */
+  swollen?: number;
 }
 /**
  * Carved with a light inside, and scared to death: two round eyes that look everywhere, its brows up and a mouth that
  * shakes, with two teeth of root. The more it has been bitten, the lower its flame and the fewer its leaves.
  */
-export function lantern(body: Sketch, glow: Sketch, { x: foot, y: floor, eaten, lean = 0, late, long }: Lantern): void {
+export function lantern(body: Sketch, glow: Sketch, how: Lantern): void {
+  const { x: foot, y: floor, eaten, lean = 0, late, long, swollen = 0 } = how;
   const x = Math.round(foot + lean),
-    y = floor - 12,
+    y = floor - 12 - Math.round(swollen * 3),
+    r = 12 + swollen * 4,
     shakes = Math.round(wave(late));
   crown(body, x, y - 8, 0.72 - eaten * 0.06, { lean: lean * 2, late, droop: eaten * 0.2, left: 5 - eaten });
-  root(body, { x, y, r: 12, long, stretch: 1.02 }, (one) => {
+  for (let i = 0; swollen > 0 && i < 9; i++) {
+    const a = (i / 8) * Math.PI,
+      far = r + swollen * (i % 2 ? 5 : 7);
+    const [dx, dy] = [Math.cos(a), -Math.sin(a) * 0.9];
+    body.tube(
+      [
+        [x + dx * (r - 3), y + dy * (r - 3)],
+        [x + dx * far, y + dy * far],
+      ],
+      [2.2, 0.5],
+      PALE.slice(1),
+      { edge: INK },
+    );
+  }
+  root(body, { x, y, r, long, stretch: 1.02 }, (one) => {
     for (const side of [-1, 1])
       one.tube(
         [
@@ -206,7 +224,8 @@ export function lantern(body: Sketch, glow: Sketch, { x: foot, y: floor, eaten, 
     // Each eye looks where the last bite came from.
     looks = eaten === 0 ? shakes : eaten % 2 ? 1 : -1;
   for (const side of [-1, 1]) {
-    glow.ball(x + side * 4.6, y, 2.5 - eaten * 0.15, 2.5 - eaten * 0.15, [flame]);
+    const wide = 2.5 - eaten * 0.15 + swollen;
+    glow.ball(x + side * 4.6, y, wide, wide, [flame]);
     glow.rect(x + side * 4.6 - 0.5 + looks, y - 0.5, 1, 1, INK);
   }
   glow.rect(x - 2 + shakes, y + 8, 4, 1, flame);

@@ -190,6 +190,8 @@ export const SOUND_NAMES = [
   'decoyLands',
   'decoyBitten',
   'decoyGone',
+  'decoySwells',
+  'decoyBursts',
   'feedTurnip',
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];

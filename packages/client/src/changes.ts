@@ -142,10 +142,12 @@ function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
 function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
   const passed = b.tick - a.tick;
   for (const { id, kind, x, y, life } of a.shots.values()) {
-    const { stands, spent, lands } = SHOT_CARDS[kind],
+    const { stands, ends, spent, lands } = SHOT_CARDS[kind],
       now = b.shots.get(id);
     if (stands) {
-      if (!now) all.push({ act: spent, x, y, a: kind });
+      const ending = ends?.ticks ?? 0;
+      if (!now) all.push({ act: life <= passed ? stands.bursts : spent, x, y, a: kind });
+      else if (life > ending && now.life <= ending) all.push({ act: stands.swells, x, y, a: kind });
       else if (life - now.life > passed) all.push({ act: stands.bitten, x, y, a: kind });
     } else if (!SHOTS[kind].land && life <= passed && !happenedNear(b, x, y, Ev.Hit, Ev.Dull, Ev.PlayerHurt))
       all.push({ act: spent, x, y, a: kind });

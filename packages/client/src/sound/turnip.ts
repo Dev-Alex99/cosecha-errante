@@ -141,6 +141,34 @@ export const OF_TURNIP = {
       hiss(2600, 0.4, 0.2, 700, 0.12);
     },
   },
+  /** Its skin creaks, higher and higher. */
+  decoySwells: {
+    ...COMMON,
+    takes: 1,
+    gain: -2,
+    seconds: 0.5,
+    gap: 100,
+    write({ tone, hiss }) {
+      for (let i = 0; i < 6; i++) tone('triangle', 262 * 1.12 ** i, 330 * 1.12 ** i, 0.07, 0.24 + i * 0.03, i * 0.08);
+      hiss(500, 0.46, 0.16, 2600);
+    },
+  },
+  decoyBursts: {
+    ...COMMON,
+    takes: 2,
+    priority: 4,
+    gap: 80,
+    ducks: 'soft',
+    gain: 0,
+    seconds: 0.5,
+    write({ knock, hiss, tone }) {
+      knock(140, 0.6);
+      hiss(1800, 0.2, 0.5, 420);
+      tone('triangle', 392, 98, 0.16, 0.34);
+      // Thorns that stick all around.
+      [0.1, 0.15, 0.19, 0.25, 0.32].forEach((at, i) => knock(900 + (i % 3) * 240, 0.26 - i * 0.03, at));
+    },
+  },
   /** It bites something too hard: its teeth grind, and something grows with a creak. */
   feedTurnip: {
     ...COMMON,

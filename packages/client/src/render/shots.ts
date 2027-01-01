@@ -44,6 +44,9 @@ export class Shots {
         ticks = Math.max(1, b.tick - a.tick);
       this.drawOne(b, s.kind, lerp(x, s.x, t), lerp(y, s.y, t), s.life, (s.x - x) / ticks, (s.y - y) / ticks);
     }
+    // One that stands is there until the moment in which its end is told.
+    for (const s of a.shots.values())
+      if (t < 1 && SHOT_CARDS[s.kind].stands && !b.shots.has(s.id)) this.drawOne(b, s.kind, s.x, s.y, s.life, 0, 0);
     for (const g of ghosts) this.drawOne(b, g.kind, g.x, g.y, g.life, g.vx * DT, g.vy * DT);
     for (let i = this.used; i < this.figures.length; i++) this.figures[i].hide();
     for (let i = this.lying; i < this.pools.length; i++) this.pools[i].hide();
@@ -104,7 +107,8 @@ export class Shots {
       const { worn } = stands,
         gone = Math.floor((1 - life / stands.life) * worn.length);
       const post = (this.posts[this.standing++] ??= new Figure(this.scene.layers, assets.sprite('px')));
-      pose(assets, post, worn[Math.max(0, Math.min(worn.length - 1, gone))], x, y, this.stance);
+      const look = ends && life <= ends.ticks ? ends.clip : worn[Math.max(0, Math.min(worn.length - 1, gone))];
+      pose(assets, post, look, x, y, this.stance);
       post.depth = y + stands.over;
       if (light) lights.add(x, y, light);
       return;

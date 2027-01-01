@@ -197,8 +197,10 @@ function connection({ away }: Strategy): (host: GameHost, seq: number) => void {
       for (const id of ids.slice(1)) host.setAbsent(id, isTurning(host.world));
       return;
     }
-    if (away === 'end') {
-      if (host.world.leg === Leg.Return) for (const id of ids.slice(1)) host.setAbsent(id, true);
+    if (away === 'end' || away === 'third') {
+      const { leg, stretch } = host.world;
+      if (away === 'end' ? leg === Leg.Return : stretch === STRETCHES - 1)
+        for (const id of ids.slice(1)) host.setAbsent(id, true);
       return;
     }
     if (left === 0 && night && day === (away === 'all' ? 2 : 1)) {

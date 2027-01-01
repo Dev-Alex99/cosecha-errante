@@ -19,6 +19,7 @@ import {
   Upgrade,
   Weeps,
   World,
+  armourOf,
   computeStats,
   decodeSnapshot,
   encodeSnapshot,
@@ -81,7 +82,9 @@ describe('the tears of an onion', () => {
   it('do nothing to a nest', () => {
     const w = playing();
     const nest = born(w, EnemyKind.Nest, 100);
-    w.launch({ kind: Shot.Onion, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life: 1, damage: TEARS.damage, hits: 1 });
+    // More than its armour takes away.
+    const damage = armourOf(ENEMIES[EnemyKind.Nest], nest.state) + TEARS.damage;
+    w.launch({ kind: Shot.Onion, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life: 1, damage, hits: 1 });
     run(w, 20);
     expect([nest.hp, nest.state, nest.crying]).toEqual([nest.maxHp, 'shut', 0]);
   });
@@ -144,6 +147,17 @@ describe('the tears of an onion', () => {
     expect(lost(0)).toBe(0);
     expect(lost(1)).toBeCloseTo(TEARS.stings, 0);
     expect(lost(2)).toBeCloseTo(lost(1));
+  });
+
+  it('only tire a boss: the rest cry as long as they are in them', () => {
+    const w = playing();
+    const e = born(w, EnemyKind.Pumpkin, 100);
+    run(w, TEARS.tires + 10, () => {
+      w.projectiles = [];
+      cry(w, e.x, e.y);
+      e.hp = e.maxHp;
+    });
+    expect([e.wept, weepsOf(e)]).toEqual([0, Weeps.Yes]);
   });
 
   it('can finish somebody, for whoever threw them, and do nothing to a nest', () => {
@@ -385,7 +399,8 @@ describe('the awakened onion', () => {
       w.projectiles = [];
       w.launch({ kind: Shot.Sob, owner: 15, x: 100, y: 0, vx: 0, vy: 0, life: SOB.every, damage: SOB.damage, hits: 1 });
       const me = w.players.get(0)!;
-      me.hp = 100;
+      // Whoever has just been hurt is not hurt again for a while, which would say that nothing is done to them.
+      Object.assign(me, { hp: 100, invuln: 0 });
       for (const e of all) e.hp = e.maxHp;
       // As they are when its turn comes: nobody has moved.
       Object.assign(mover, { x, y: 0 });
@@ -397,6 +412,23 @@ describe('the awakened onion', () => {
     };
     expect(lost(100).map((life) => life > 0)).toEqual([true, true, false, false, true]);
     expect(lost(100 + SOB.rx + 1)).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('what it has cried hurts again from time to time, and not in every tick', () => {
+    const w = playing(),
+      me = w.players.get(0)!;
+    Object.assign(me.mover, { x: 100, y: 0 });
+    const tick = born(w, EnemyKind.Tick, 100);
+    w.launch({ kind: Shot.Sob, owner: 15, x: 100, y: 0, vx: 0, vy: 0, life: 0, damage: SOB.damage, hits: 1 });
+    const [puddle] = w.projectiles;
+    const hurts: number[][] = [];
+    for (puddle.life = SOB.every * 2; puddle.life > 0; puddle.life--) {
+      Object.assign(me, { hp: 100, invuln: 0 });
+      tick.hp = tick.maxHp;
+      STAYS[Shot.Sob]!(w, puddle);
+      if (me.hp < 100 || tick.hp < tick.maxHp) hurts.push([puddle.life, 100 - me.hp, tick.maxHp - tick.hp]);
+    }
+    expect(hurts).toEqual([SOB.every * 2, SOB.every].map((life) => [life, SOB.damage, SOB.soaks]));
   });
 
   it('what it cries is not what the players throw: it does not slow them nor anybody', () => {

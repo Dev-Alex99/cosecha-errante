@@ -48,6 +48,8 @@ export class Saying {
   private news: Said | null = null;
   private ahead = false;
   private timer = 0;
+  /** The screen is not where it is going to stay yet. Only what warns of a danger is said meanwhile. */
+  private waits = false;
   /** When the game stopped, or 0. */
   private held = 0;
   /** What it says, if it is the last of `untold`, or if it was of use only now. */
@@ -99,6 +101,13 @@ export class Saying {
     this.free = 0;
   }
 
+  /** In every frame: whether there is something else on the screen that has to end before. What is already said stays. */
+  wait(on: boolean): void {
+    if (on === this.waits) return;
+    this.waits = on;
+    this.turn();
+  }
+
   /**
    * In every frame: whether the map may be over the game, whether it may still come out later, and whether it would cover
    * what somebody is building, who sees it afterwards.
@@ -110,7 +119,7 @@ export class Saying {
       this.leave();
     }
     const isNext = this.ahead && clear && !building && this.now === null && this.words === null && this.news === null;
-    if (!isNext || performance.now() < this.free) return;
+    if (!isNext || this.waits || performance.now() < this.free) return;
     this.ahead = false;
     if (!this.map?.cross()) return;
     this.now = 'map';
@@ -138,7 +147,7 @@ export class Saying {
   }
   /** The same, as many times as it is asked for. Returns whether it has been said. */
   advise(text: string, seconds = 2.4, alarm = false): boolean {
-    const isBusy = this.now !== null || this.words !== null || this.news !== null || this.held > 0;
+    const isBusy = this.now !== null || this.words !== null || this.news !== null || this.held > 0 || this.waits;
     if (alarm || isBusy || performance.now() < this.free) return false;
     this.put({ text, lasts: seconds * 1000, word: '', danger: false, tip: true });
     return true;
@@ -189,18 +198,18 @@ export class Saying {
     const at = performance.now();
     if (this.now !== null) {
       const until = this.until(this.now);
-      if (at < until) return this.wait(until - at);
+      if (at < until) return this.later(until - at);
       return this.leave();
     }
     const next = this.words ?? this.news;
     // The map comes out after all of it: see `step`.
-    if (next === null) return;
-    if (at < this.free) return this.wait(this.free - at);
+    if (next === null || this.waits) return;
+    if (at < this.free) return this.later(this.free - at);
     if (next === this.words) this.words = null;
     else this.news = null;
     this.put(next);
   }
-  private wait(ms: number): void {
+  private later(ms: number): void {
     if (ms < Infinity) this.timer = window.setTimeout(() => this.turn(), ms);
   }
   /** When that one goes: sooner if somebody waits, but for what warns of a danger. The map goes by itself. */

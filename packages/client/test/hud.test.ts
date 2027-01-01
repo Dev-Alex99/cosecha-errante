@@ -6,6 +6,7 @@ import {
   DAY_TICKS,
   DT,
   EnemyKind,
+  Ev,
   NIGHT_TICKS,
   Leg,
   TICK_RATE,
@@ -254,7 +255,7 @@ it('un mordisco al corazón hace temblar su vida, y se dice a quien está lejos 
   const alarm = (): string => document.querySelector('#alarm')!.textContent;
   const go = (x: number): void => void (player.mover.x = x);
   see(() => go(200));
-  expect(see(() => hud.bite())).toEqual(['bitten', 'alarm']);
+  expect(see(() => hud.tell(Ev.HeartHurt))).toEqual(['bitten', 'alarm']);
   expect(alarm()).toBe('¡Muerden el corazón!');
   // Whoever comes back sees it. And something that can wait is said all the same.
   see(() => go(60));
@@ -268,7 +269,7 @@ it('un mordisco al corazón hace temblar su vida, y se dice a quien está lejos 
   see(() => Object.assign(w, { enemies: [], tick: w.tick + sec(2.5) }));
   expect(alarm()).toBe('');
   // One of the game before is no news.
-  see(() => hud.bite());
+  see(() => hud.tell(Ev.HeartHurt));
   hud.begin();
   see();
   expect(alarm()).toBe('');

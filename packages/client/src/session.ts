@@ -112,8 +112,8 @@ export function openSession(menu: Menu) {
         hud.banner(...WON_NEWS);
         sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
       };
+      hud.banner('', falls); // Nothing else of the journey is left to say.
       if (falls === 0) return say();
-      hud.banner('', falls);
       sunrise = window.setTimeout(say, falls * 1000);
       return;
     }

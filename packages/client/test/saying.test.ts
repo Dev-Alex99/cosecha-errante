@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   Biome,
   Crop,
-  Deed,
   EnemyKind,
   Leg,
   Phase,
@@ -156,9 +155,9 @@ it('con una alarma espera a que acabe, y otra partida no enseña el de la anteri
 });
 
 it('no tapa lo que alguien levanta en el pueblo: se aparta, y sale entero cuando acaba', () => {
-  const { w, see, tell } = table();
+  const { hud, w, see, tell } = table();
   Object.assign(w, { leg: Leg.Village, night: false });
-  const give = (): void => w.begin(w.players.get(0)!, Deed.Give, Crop.Corn);
+  const give = (type: number = Ev.Give): void => hud.tell(type);
   const wait = (seconds: number): void => {
     w.tick += sec(seconds);
     vi.advanceTimersByTime(seconds * 1000);
@@ -166,10 +165,14 @@ it('no tapa lo que alguien levanta en el pueblo: se aparta, y sale entero cuando
   give();
   tell();
   expect(see()).toBe(false);
+  hud.tell(Ev.Dawn);
   wait(4);
   expect(see()).toBe(true);
   wait(1);
-  give();
+  give(Ev.Relic);
+  expect(see()).toBe(false);
+  // That completes it.
+  give(Ev.Built);
   expect(see()).toBe(false);
   wait(3.9);
   expect(see()).toBe(false);
@@ -328,6 +331,28 @@ it('nada entra hasta que se ha ido lo anterior, y solo un peligro pasa delante, 
   expect(says()).toBe('¡Maíz despierta!');
   vi.advanceTimersByTime(1600 + 400);
   expect(says()).toBe('¡Nido abierto!');
+});
+
+it('mientras la cámara llega a la partida no se dice nada más que los peligros, y después, todo lo que esperaba', () => {
+  const { hud, says } = room();
+  const travels = (on: boolean): void => {
+    const b = decodeSnapshot(encodeSnapshot(new World(1)));
+    hud.clear({ me: 0, x: 0, y: 0, b }, { x: 0, y: 0, scale: 1 }, on);
+  };
+  travels(true);
+  hud.banner('Etapa 1 de 3', 5, 'Bosque');
+  hud.tip(CONTENT_NEWS);
+  vi.advanceTimersByTime(9000);
+  expect(says()).toBe('');
+  hud.banner(...AWAKES);
+  expect(says()).toBe('¡Maíz despierta!');
+  vi.advanceTimersByTime(9000);
+  expect(says()).toBe('');
+  travels(false);
+  expect(says()).toMatch(/Etapa 1/);
+  // And then it has all of its time.
+  vi.advanceTimersByTime(4900);
+  expect(says()).toMatch(/Etapa 1/);
 });
 
 it('mientras cae un jefe no se dice nada más que los peligros', () => {

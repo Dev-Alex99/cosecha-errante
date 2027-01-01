@@ -19,6 +19,7 @@ export const BROWSER_TESTS = ['live', 'medir', 'sound', 'contra', 'live-menu', '
 export const LIVE_PARTS = {
   live: [
     'screen',
+    'window',
     'session',
     'moments',
     'packs',

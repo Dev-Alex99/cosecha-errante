@@ -191,6 +191,19 @@ export class Growth {
     return this;
   }
 
+  /** Over itself in ink, which goes out of it that much, in a picture with as much more at each side. */
+  inInk(out: number): Growth {
+    const more = Math.ceil(out),
+      all = new Growth(this.width + 2 * more, this.height + 2 * more);
+    const each = (put: (x: number, y: number, i: number) => void): void =>
+      this.pixels.forEach((pixel, i) => {
+        if (pixel !== 0) put((i % this.width) + more, Math.floor(i / this.width) + more, i);
+      });
+    each((x, y) => all.disc(x, y, out, INK));
+    each((x, y, i) => (all.pixels[y * all.width + x] = this.pixels[i]));
+    return all;
+  }
+
   /** What is out at that moment, from 0 to 1, as the pixels of a canvas of its size. */
   show(t: number, on: Uint32Array): void {
     const until = t * 255,

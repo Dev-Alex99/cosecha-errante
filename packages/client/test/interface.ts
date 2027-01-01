@@ -29,6 +29,7 @@ export function element() {
     },
     setAttribute() {},
     replaceChildren() {},
+    replaceWith() {},
     /** As wide as what it says. */
     getBoundingClientRect(this: { textContent: string }) {
       return { left: 0, top: 0, right: this.textContent.length * 10, bottom: 20 };

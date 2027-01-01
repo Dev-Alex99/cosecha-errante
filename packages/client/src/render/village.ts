@@ -37,6 +37,11 @@ const LIT_FROM = 0.2,
   KINDLES = 0.15;
 /** Of its green, in a second. */
 const GROWS = 0.25;
+/**
+ * What is asked for comes in when the largest letters have gone from over it, building by building from the left: seconds
+ * until the first one, from each one to the next and that each one takes, and how far it rises.
+ */
+const ASKS = { from: 0.5, every: 0.12, takes: 0.25, rises: 5 } as const;
 const EARTH = colour(RAMPS.soil[4]);
 
 /** Of the next level of a building, from 0 to 1. */
@@ -66,12 +71,12 @@ class Wants {
     this.id = id;
   }
 
-  /** `y`: that of its roof. */
-  draw(village: Rebuilt | null, x: number, y: number): void {
+  /** `y`: that of its roof. `here`: how much of it has come in, from 0 to 1. */
+  draw(village: Rebuilt | null, x: number, y: number, here: number): void {
     const { id } = this;
     for (const one of this.sprites) one.visible = false;
-    if (!village || !BUILDINGS[id].levels[worksOf(village, id).level]) return;
-    const top = Math.round(y - WANTS.up);
+    if (!village || here <= 0 || !BUILDINGS[id].levels[worksOf(village, id).level]) return;
+    const top = Math.round(y - WANTS.up + (this.scene.calm ? 0 : (1 - here) * ASKS.rises));
     let at = x,
       i = 0;
     for (const crop of KINDS) if (asked(village, id, crop).needs) at -= WANTS.apart / 2;
@@ -84,6 +89,7 @@ class Wants {
       at += WANTS.apart;
     }
     this.put(i, WANTS.relic, Number(!worksOf(village, id).relic), at, top);
+    for (const one of this.sprites) one.alpha = here;
   }
 
   private put(i: number, clip: ClipName, missing: number, x: number, y: number): void {
@@ -112,8 +118,11 @@ class House {
   private readonly scene: Scene;
   private readonly id: BuildingId;
   private readonly card: BuildingCard;
+  /** How many there are to its left. */
+  private readonly turn: number;
 
-  constructor(scene: Scene, id: BuildingId, card: BuildingCard) {
+  constructor(scene: Scene, id: BuildingId, card: BuildingCard, turn: number) {
+    this.turn = turn;
     this.scene = scene;
     this.id = id;
     this.card = card;
@@ -131,11 +140,22 @@ class House {
   hide(): void {
     this.raising.hide();
     this.sign.hide();
-    this.wants.draw(null, 0, 0);
+    this.wants.draw(null, 0, 0, 0);
   }
 
-  /** `lit`: how much its light shines, from 0 to 1. True when a level has just been finished. */
-  draw(dt: number, village: Rebuilt, ahead: number, stance: Stance, lit: number, anew: boolean): boolean {
+  /**
+   * `lit`: how much its light shines, from 0 to 1. `clear`: for how many seconds nothing has been said over them all. True
+   * when a level has just been finished.
+   */
+  draw(
+    dt: number,
+    village: Rebuilt,
+    ahead: number,
+    stance: Stance,
+    lit: number,
+    anew: boolean,
+    clear: number,
+  ): boolean {
     const { assets, lights } = this.scene,
       { sign, light, raised } = this.card,
       { raising } = this,
@@ -156,7 +176,8 @@ class House {
       pose(assets, this.sign, sign.clip, sign.at.x + ahead, sign.at.y, stance);
       this.sign.depth = sign.at.y;
     }
-    this.wants.draw(raised && !raising.ends ? village : null, x, y - raising.top);
+    const here = Math.min(1, (clear - ASKS.from - this.turn * ASKS.every) / ASKS.takes);
+    this.wants.draw(raised && !raising.ends ? village : null, x, y - raising.top, here);
     return isDone;
   }
 }
@@ -184,6 +205,11 @@ export class Village {
   private levels = 0;
   /** It was already there in the last frame. */
   private isSeen = false;
+  /** The largest letters of the screen are over it, or are about to be. */
+  titled = false;
+  /** Seconds since they went, once the beast has got there. */
+  private clear = 0;
+  private isReached = false;
 
   /** Of the beast, while it is there. */
   readonly rest = new Rest();
@@ -197,13 +223,24 @@ export class Village {
     this.green = new Figure(layers, nothing, land);
     this.sign = new Figure(layers, nothing, layers.signs);
     this.walkway = new Walkway(scene, land);
-    this.houses = Object.entries({
+    const cards = Object.entries({
       ...BUILDING_CARDS,
       [Building.Inn]: { ...BUILDING_CARDS[Building.Inn], ...inn?.raised },
-    }).map(([id, card]) => new House(scene, Number(id) as BuildingId, card));
+    });
+    this.houses = cards.map(
+      ([id, card]) =>
+        new House(scene, Number(id) as BuildingId, card, cards.filter(([, { at }]) => at.x < card.at.x).length),
+    );
     this.details = DETAILS.map((of) => ({ of, figures: of.clips.map(() => new Figure(layers, nothing)) }));
     this.lodgers = inn?.lodgers ?? null;
     this.neighbours = new Neighbours(scene, inn ? [...NEIGHBOURS, inn.lives] : NEIGHBOURS);
+  }
+
+  /** It takes the place of that one, where the beast is the same as it was and so is what has been said. */
+  follow({ rest, clear, isReached }: Village): void {
+    Object.assign(this.rest, rest);
+    this.clear = clear;
+    this.isReached = isReached;
   }
 
   /** `ahead`: units of land until the beast is beside it. */
@@ -212,9 +249,14 @@ export class Village {
     this.isBeside = village !== null && Math.abs(ahead) < 1;
     if (!village || ahead > SEEN) {
       if (this.isSeen) this.hide();
+      this.isReached = false;
       return;
     }
     const anew = isNew || !this.isSeen;
+    // Whoever has just come in finds it all there, unless they have still to be told where they are.
+    if (isNew) this.clear = Infinity;
+    this.isReached ||= isNew || this.isBeside;
+    this.clear = this.titled || !this.isReached ? 0 : this.clear + dt;
     this.isSeen = true;
     stance.time = scene.time;
     const lit = Math.max(0, Math.min(1, (scene.lights.dark - LIT_FROM) / KINDLES));
@@ -222,7 +264,7 @@ export class Village {
       isBusy = false,
       isDone = false;
     for (const house of this.houses) {
-      if (house.draw(dt, village, ahead, stance, lit, anew)) isDone = true;
+      if (house.draw(dt, village, ahead, stance, lit, anew, this.clear)) isDone = true;
       levels += house.level;
       isBusy ||= house.isBusy;
     }

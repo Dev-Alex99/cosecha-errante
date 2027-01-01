@@ -1,3 +1,4 @@
+import type { Page } from 'puppeteer-core';
 import { clockText } from '../../packages/client/src/alerts.ts';
 import type { Hand } from '../../packages/client/src/cards.ts';
 import type { Standing } from '../../packages/client/src/upgrades.ts';
@@ -105,6 +106,14 @@ export const fillScreen = (store: string, hand: (typeof LONGEST_HANDS)[number]):
   document.querySelector('#team')!.replaceChildren(...team);
 };
 
+/** The game sees the new size of its window in the next frame, and then the interface gets its own. */
+export const resize = async (page: Page, width: number, height: number): Promise<void> => {
+  await page.setViewport({ width, height });
+  await page.evaluate(async () => {
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+  });
+};
+
 export const findCollisions = (ids: string[]): string[] => {
   const boxes = ids.map((id) => ({ id, box: document.querySelector(`#${id}`)!.getBoundingClientRect() }));
   return boxes.flatMap(({ id, box: a }, i) => [
@@ -117,3 +126,20 @@ export const findCollisions = (ids: string[]): string[] => {
       .map((other) => `${id} over ${other.id}`),
   ]);
 };
+
+/** The camera gets there little by little, in frames: a busy machine draws few of them in a given time. */
+export const settled = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    const { view } = window.__ce!;
+    const frame = () => new Promise(requestAnimationFrame);
+    // The first one that knows the new size.
+    await frame();
+    await frame();
+    // It moves in whole pixels: near the end some frames go by without any.
+    for (let still = 0, before = { x: NaN, y: NaN }; still < 10;) {
+      await frame();
+      const now = view.screenToWorld(0, 0);
+      still = now.x === before.x && now.y === before.y ? still + 1 : 0;
+      before = now;
+    }
+  });

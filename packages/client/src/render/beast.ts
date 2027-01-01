@@ -109,6 +109,8 @@ export class Beast {
   readonly mountains = new Container();
   /** The village where it rests the day after, and its place. */
   village: Village | null = null;
+  /** Whether the largest letters are on the screen, or about to be: some things of the village wait for them. */
+  isTitled: () => boolean = () => false;
   readonly valley = new Container();
   /** What seasoning does to it. Null until its part of the code arrives. */
   savour: Savour | null = null;
@@ -245,6 +247,7 @@ export class Beast {
     // Content, it wags it too.
     this.tail.y = Math.round(Math.sin(steps * Math.PI) * 5 + Math.sin(steps * Math.PI * 3) * 4 * this.glad);
     this.pass?.draw(dt, now, way.near * STRIDE, f ? way.lit : 0, way.shut);
+    if (village) village.titled = this.isTitled();
     village?.draw(dt, f && way.stops ? f.village : null, way.toVillage * STRIDE, anew);
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',

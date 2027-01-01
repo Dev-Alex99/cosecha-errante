@@ -1,6 +1,6 @@
 import { asleepFor } from '../asleep.ts';
 import { carve } from './letters.ts';
-import { CORNER, Living, adorn } from './living.ts';
+import { cornerOf, Living, adorn } from './living.ts';
 import { PALE, PINK, VINE } from './pieces.ts';
 
 /** How large the letters may be, as a part of the window. */
@@ -20,10 +20,14 @@ export class Title {
 
   /** Whether it can be read there. The same word does not grow twice: in another window it only changes its size. */
   show(word: string): boolean {
-    const room = `${innerWidth} ${innerHeight}`,
+    return adorn(() => this.grow(word)) === true;
+  }
+  private grow(word: string): boolean {
+    const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2,
+      room = `${innerWidth} ${innerHeight} ${pixel}`,
       again = this.shown?.word === word;
     if (again && this.shown?.room === room) return true;
-    const living = adorn(() => this.make(word));
+    const living = this.make(word, pixel);
     if (!living) return false;
     this.shown = { word, room, living };
     this.box.replaceChildren(living.el);
@@ -31,9 +35,8 @@ export class Title {
     living.turn(true, again ? 0.01 : GROWS, again ? 0 : asleepFor() / 1000);
     return true;
   }
-  private make(word: string): Living | null {
-    const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
-    const wide = Math.min(innerWidth * WIDEST, innerWidth - 2 * CORNER);
+  private make(word: string, pixel: number): Living | null {
+    const wide = Math.min(innerWidth * WIDEST, innerWidth - 2 * cornerOf(pixel));
     const wood = { tones: PALE, leaves: VINE, petals: PINK };
     const letters = carve(word, wood, (innerHeight * HIGH) / pixel, wide / pixel);
     return letters && new Living(letters);

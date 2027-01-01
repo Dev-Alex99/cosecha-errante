@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { mark, turn } from '../src/page.ts';
+import { enlarge, mark, onSized, turn } from '../src/page.ts';
+import { Fake } from './fake.ts';
 
 const cards = SCREEN_CARDS as Record<ScreenMoment, ScreenCard>;
 const before = { ...cards };
@@ -38,6 +39,26 @@ it('ningún movimiento quita de su sitio lo que mueve, ni esconde lo que dice', 
   expect(frames.length).toBeGreaterThan(10);
   // style.css centres some of them with `translate`, and a page that is not being painted stays in the first frame.
   expect(frames.filter((frame) => 'translate' in frame || 'opacity' in frame)).toEqual([]);
+});
+
+it('todo crece a la vez, y al volver a su tamaño manda otra vez la hoja de estilos', () => {
+  const root = new Fake();
+  vi.stubGlobal('document', { documentElement: root });
+  enlarge(1);
+  expect(root.values).toEqual(new Map());
+  enlarge(1.5);
+  expect(Object.fromEntries(root.values)).toEqual({ '--unit': '1.5px', '--px': '3px', 'font-size': '28.5px' });
+  enlarge(1);
+  expect(root.values).toEqual(new Map());
+});
+
+it('quien ha medido algo lo mide otra vez cuando ya ha cambiado de tamaño, también si solo cambia la ventana', () => {
+  const root = new Fake(),
+    seen: (string | undefined)[] = [];
+  vi.stubGlobal('document', { documentElement: root });
+  onSized(() => seen.push(root.values.get('--px')));
+  for (const by of [1.5, 1.5, 1]) enlarge(by);
+  expect(seen).toEqual(['3px', '3px', undefined]);
 });
 
 it('ceder el turno mil veces no deja nada que recoger, y cada cual vuelve cuando le toca', async () => {

@@ -88,7 +88,6 @@ export function startTouch({ view, session, isPhone }: Desk): void {
       sight?.hide();
       askToTurn(false);
     }
-    session()?.hud.says.fit();
   }
 
   /** What each finger that does not play has gone down on: it is pressed if it also leaves there. */

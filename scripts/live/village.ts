@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../../packages/client/src/game.ts';
+import type { View } from '../../packages/client/src/render/view.ts';
 import { goesAs } from '../../packages/client/src/who-texts.ts';
 import { villagesIn } from '../../packages/server/src/villages.ts';
 import {
@@ -111,6 +112,35 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     expect(again.code).not.toBe(room);
     expect(again.host.world).toMatchObject({ phase: Phase.Playing, leg: Leg.Village });
     expect(again.host.world.players.get(0)!.upgrades).toEqual([Upgrade.HeavyPulp]);
+  });
+
+  it('what each building asks for waits until the letters that say where they are have gone', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live;
+    const { world } = await live.play(0);
+    await page.evaluate(() => {
+      const seen = { titles: 0, both: 0, asks: 0 };
+      Object.assign(window, { seen });
+      const look = (): void => {
+        const { village } = (window.__ce!.view as unknown as View).beast,
+          houses = village ? village['houses'] : [];
+        seen.asks = houses.flatMap(({ wants }) => wants.sprites).filter(({ visible }) => visible).length;
+        const isTitled = document.querySelector('#banner.under.show') !== null;
+        seen.titles += Number(isTitled);
+        seen.both += Number(isTitled && seen.asks > 0);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const seen = () => page.evaluate(() => (window as unknown as { seen: Record<string, number> }).seen);
+    Object.assign(world, NEARLY);
+    await page.waitForSelector('#banner.under.show');
+    await expect.poll(async () => (await seen()).asks, { timeout: 20_000 }).toBeGreaterThan(20);
+    const { titles, both } = await seen();
+    expect(titles).toBeGreaterThan(0);
+    expect(both).toBe(0);
   });
 
   it.for(['.village button', '#join'])(

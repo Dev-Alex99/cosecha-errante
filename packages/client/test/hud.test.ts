@@ -20,6 +20,7 @@ import {
 } from '@ce/shared';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
 import { CONTENT_NEWS, SAP_NEWS, bittenText, offerText, storeText } from '../src/alerts.ts';
+import { LeafBar } from '../src/growth/limbs.ts';
 import { Pixels, element, hudOn, painted } from './interface.ts';
 import type { Standing } from '../src/upgrades.ts';
 
@@ -321,6 +322,13 @@ it('mide otra vez el equipo cuando cambia, aunque el reloj diga siempre lo mismo
   expect(veiled()).toBe(true);
 });
 
+it('cuando se sabe quién juega, su vida lleva lo suyo', () => {
+  const wear = vi.spyOn(LeafBar.prototype, 'wear');
+  table().hud.team([{ id: 2, name: 'Ana', online: true }], 2);
+  expect(wear.mock.calls).toEqual([[2]]);
+  wear.mockRestore();
+});
+
 it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {
   const { hud } = table();
   hud.notice('');
@@ -455,4 +463,17 @@ it('al irse del pueblo todos se duermen, salvo si justo entonces muere la bestia
   expect(asleep()).toBe(true);
   see(() => (w.phase = Phase.Lost));
   expect(asleep()).toBe(false);
+});
+
+it('a punto de anochecer o de amanecer, el reloj no se aparta ante ningún título', () => {
+  const { w, see } = table();
+  const isSoon = (night: boolean, left: number): boolean => {
+    see(() => Object.assign(w, { night, clock: (night ? NIGHT_TICKS : DAY_TICKS) - sec(left) }));
+    return document.querySelector('#when')!.classList.contains('soon');
+  };
+  for (const night of [false, true])
+    expect([30, 12, 9, 30].map((left) => isSoon(night, left))).toEqual([false, false, true, false]);
+  // At the village nothing comes: whoever gets there late reads first where they are.
+  w.leg = Leg.Village;
+  expect(isSoon(false, 9)).toBe(false);
 });

@@ -3,7 +3,22 @@ import { CROP_CARDS } from '../entities/index.ts';
 import { RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Point, type Tones } from './brush.ts';
 import { Living, isCalm, pixelsOf, still } from './living.ts';
-import { CREAM, DRY, GOLD, HURT, PINK, RED, VINE, bead, flowerOf, lightOf, moon, walker } from './pieces.ts';
+import {
+  CREAM,
+  DRY,
+  GOLD,
+  HURT,
+  PINK,
+  RED,
+  TEAM,
+  VINE,
+  bead,
+  flowerOf,
+  lightOf,
+  moon,
+  token,
+  walker,
+} from './pieces.ts';
 
 // Each thing that the interface tells, as something that grows. Nothing here moves by itself in the frames of the game:
 // they are painted when what they say changes, and style.css moves them.
@@ -157,29 +172,54 @@ export class Stretches {
   }
 }
 
-/** The life of whoever plays, in leaves: each one that falls is that much of it, and the last one withers little by little. */
+/** The life of whoever plays, in leaves: each one that is dry is that much less of it, and the last one withers little by little. */
 const LEAVES = 10;
+/** The stalk, in its picture, and where each leaf goes: up and down in turns. See `.bar.me`, in style.css. */
+const SPRIG: readonly Point[] = [
+  [3, 33],
+  [4, 18],
+  [12, 11],
+  [60, 9],
+  [118, 11],
+];
+/** Where it comes out of the stalk, in the picture of each leaf. */
+const SIDES = [
+  { y: 11, angle: -0.8 },
+  { y: 2, angle: 0.7 },
+] as const;
+const sprig = (): Growth => new Growth(120, 33).root({ line: lineThrough(SPRIG), wide: [2.6, 1.2], tones: VINE });
+const tokenOf = (player: number): HTMLElement => {
+  const one = still(token(player));
+  one.classList.add('token');
+  return one;
+};
 export class LeafBar {
   private readonly leaves: HTMLElement[];
+  private token: HTMLElement;
+  private mine = 0;
   private life = 0;
 
   constructor(box: HTMLElement) {
-    const line = lineThrough([
-      [3, 33],
-      [4, 18],
-      [12, 11],
-      [60, 9],
-      [118, 11],
-    ]);
     // Those of whoever is about to fall are red, and the one that withers is dry: style.css shows one of the three.
     this.leaves = Array.from({ length: LEAVES }, (_, i) => {
       const one = document.createElement('b'),
-        [y, angle] = i % 2 ? [2, 0.7] : [11, -0.8];
+        { y, angle } = SIDES[i % 2];
       one.style.setProperty('--at', String(i));
-      one.append(...[VINE, HURT, DRY].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, 11, tones))));
+      one.append(...[VINE, HURT, DRY].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, 11, tones).inInk(1))));
       return one;
     });
-    box.append(still(new Growth(120, 33).root({ line, wide: [2.6, 1.2], tones: VINE })), ...this.leaves);
+    const shade = still(sprig().inInk(2));
+    shade.classList.add('shade');
+    this.token = tokenOf(this.mine);
+    box.append(shade, still(sprig()), ...this.leaves, this.token);
+  }
+  /** It is that of this player. */
+  wear(player: number): void {
+    if (player === this.mine || !TEAM[player]) return;
+    this.mine = player;
+    const before = this.token;
+    this.token = tokenOf(player);
+    before.replaceWith(this.token);
   }
   /** From 0 to 1. Returns the leaf that has lost something, if any. */
   set(life: number): HTMLElement | null {

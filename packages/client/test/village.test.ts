@@ -139,7 +139,7 @@ describe('quien entrega', () => {
 });
 
 describe('el pueblo que se ve', () => {
-  function standing(here = true, inn = true) {
+  function standing(here = true, inn = true, calm = false) {
     const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
     const layers = new Layers();
     const nothing = { timeline: { ends: [0], loop: false, impact: null, length: 0 }, layers: {}, height: 0 };
@@ -149,6 +149,7 @@ describe('el pueblo que se ve', () => {
       fx: { puff() {}, jolt() {}, flash() {} },
       layers,
       time: 0,
+      calm,
     } as unknown as Scene;
     const village = new Village(scene, layers.land, inn ? INN : null);
     /** As whoever has just come in finds it. */
@@ -178,7 +179,7 @@ describe('el pueblo que se ve', () => {
         (s): s is Sprite => s instanceof Sprite && s.visible && boards.includes(s.texture),
       );
     };
-    return { village, draw, drawn, counts, sign, layers };
+    return { village, draw, drawn, counts, sign, layers, scene };
   }
 
   it('un cartel en el borde dice hacia dónde está, solo si se puede ir y no se ve', () => {
@@ -227,6 +228,83 @@ describe('el pueblo que se ve', () => {
     expect(says(RUINS, 5000)).toEqual([]);
     says(RUINS);
     expect(says(null)).toEqual([]);
+  });
+
+  it('lo que pide cada obra espera a que se vayan las letras grandes, y sale obra a obra, de izquierda a derecha', () => {
+    const { village, layers, draw } = standing(),
+      step = (dt: number, ahead = 0): void => village.draw(dt, RUINS, ahead, false);
+    /** Across, the middle of what each building asks for, and how much of it is seen. */
+    const asks = (): { at: number; alpha: number }[] =>
+      layers.signs.children.filter(({ visible }) => visible).map(({ x, alpha }) => ({ at: x, alpha }));
+    // On the way there they would go as soon as they had come.
+    for (let i = 0; i < 30; i++) step(0.1, 300 - i * 10);
+    expect(asks()).toEqual([]);
+    village.titled = true;
+    for (let i = 0; i < 50; i++) step(0.1);
+    expect(asks()).toEqual([]);
+    village.titled = false;
+    step(0.4);
+    expect(asks()).toEqual([]);
+    step(0.2);
+    // The first one, which is still coming.
+    const first = asks();
+    expect(first).toHaveLength(8);
+    for (const { alpha } of first) expect(alpha).toBeCloseTo(0.4);
+    const counts = [0.12, 0.12, 0.12, 0.12].map((dt) => {
+      step(dt);
+      return asks().length;
+    });
+    expect(counts).toEqual([16, 24, 32, 40]);
+    expect(Math.max(...first.map(({ at }) => at))).toBeLessThan(Math.max(...asks().map(({ at }) => at)));
+    step(1);
+    expect(asks().every(({ alpha }) => alpha === 1)).toBe(true);
+    // They stay when the beast sets off, and give way to any other large letters.
+    step(0.1, -60);
+    expect(asks()).toHaveLength(40);
+    village.titled = true;
+    step(0.1);
+    expect(asks()).toEqual([]);
+    // And at the next village they wait again.
+    village.titled = false;
+    draw(null);
+    for (let i = 0; i < 20; i++) step(0.1, 300 - i * 10);
+    expect(asks()).toEqual([]);
+  });
+
+  it('si la posada llega con el pueblo ya puesto, lo que piden las obras sigue donde estaba', () => {
+    const { village, counts, scene, layers } = standing();
+    for (let i = 0; i < 20; i++) village.draw(0.1, RUINS, 0, false);
+    const all = counts();
+    expect(all).toHaveLength(20);
+    const late = new Village(scene, layers.land, INN);
+    village.hide();
+    expect(counts()).toEqual([]);
+    late.follow(village);
+    late.draw(0.1, RUINS, -3, false);
+    expect(counts()).toEqual(all);
+  });
+
+  it('quien llega cuando la bestia aún baja los encuentra ya puestos, y no se quitan después', () => {
+    const { village, draw, counts } = standing();
+    draw(RUINS, 200);
+    const all = counts();
+    expect(all).toHaveLength(20);
+    village.draw(0.1, RUINS, 190, false);
+    expect(counts()).toEqual(all);
+  });
+
+  it('suben un poco al salir, y a quien pide menos movimiento, no', () => {
+    /** How far from its place the first one is while it comes. */
+    const rises = (calm: boolean): number => {
+      const { village, layers, draw } = standing(true, true, calm),
+        y = (): number => layers.signs.children.find(({ visible }) => visible)!.y;
+      for (const dt of [0, 0.6]) village.draw(dt, RUINS, 0, false);
+      const from = y();
+      draw(RUINS);
+      return from - y();
+    };
+    expect(rises(false)).toBeGreaterThan(0);
+    expect(rises(true)).toBe(0);
   });
 
   it('cada obra está como el grupo la dejó, y su cartel se quita cuando ya se tiene en pie', () => {

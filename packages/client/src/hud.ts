@@ -66,6 +66,9 @@ const TREMBLE = 1;
 const MEAL = 3;
 /** Ticks before they leave the village in which everybody falls asleep. style.css takes a little less to cover it all. */
 const SLEEPS = 0.8 * TICK_RATE;
+/** With less than those seconds left of the day or of the night, the clock gives way to nothing. At the village it can wait. */
+const SOON = 10;
+const markSoon = (isSoon: boolean): void => void $('#when').classList.toggle('soon', isSoon);
 
 /**
  * What the interface is made of. To draw it all takes a slow computer more than two frames, and the menu is moving
@@ -260,6 +263,7 @@ export class Hud {
       this.limbs.trip.arrive(v);
     });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
+    this.set('soon', left <= SOON && s.leg !== Leg.Village, markSoon);
     // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
     this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => {
@@ -357,6 +361,13 @@ export class Hud {
     if (!this.says.word && !this.dawns) this.banner(text, seconds);
   }
 
+  /** All of it has another size, or the window has. */
+  fit(): void {
+    this.says.fit();
+    this.reign?.fit();
+    this.edges?.fit();
+    this.moved();
+  }
   /** Something of the interface has another size or another place. */
   moved(): void {
     this.edges?.look();
@@ -395,11 +406,13 @@ export class Hud {
       ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
       [$('#journey')],
       [$('#bane')],
+      [$('#cards')],
     );
   }
 
   team(players: readonly RosterEntry[], me: number): void {
     this.roster = players;
+    this.limbs.mine.wear(me);
     this.moved();
     $('#team').replaceChildren(...players.map((one) => teamMate(one, me)));
   }

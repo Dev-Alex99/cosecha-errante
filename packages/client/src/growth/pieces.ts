@@ -5,7 +5,7 @@ import { still } from './living.ts';
 // What everything that comes out of the beast is made of: the colours of each thing, its flowers and the leaves on which
 // it is written.
 
-const { chili, corn, heart, hide, leaf, linen, locust, locustWing, pumpkin, root, shell, straw, tick } = RAMPS;
+const { chili, corn, heart, hide, leaf, linen, locust, locustWing, pumpkin, root, shell, snow, straw, tick } = RAMPS;
 
 export const BARK: Tones = root;
 export const VINE: Tones = leaf;
@@ -16,6 +16,13 @@ export const DRY: Tones = [shell[0], shell[1], linen[1], linen[2]];
 export const LIFE: Tones = heart;
 export const FOOD: Tones = corn;
 export const HURT: Tones = [pumpkin[0], pumpkin[1], pumpkin[2], pumpkin[3]];
+/** The colour of each player, as `PLAYER_COLORS`. */
+export const TEAM: readonly Tones[] = [
+  [snow[0], snow[1], snow[2], snow[3]],
+  [straw[1], straw[2], straw[3], straw[4]],
+  [linen[1], linen[3], linen[4], linen[4]],
+  [locust[0], locust[1], locust[2], locust[3]],
+];
 /** A light over a root: all of it is the same. */
 export const lightOf = (color: string): Tones => [color, color, color, color];
 
@@ -69,6 +76,55 @@ export const walker = (): Growth =>
       e: straw[4],
     },
   );
+
+/** As on the hat of each player: see `mark`, in art/drawings/player.ts. */
+const SHAPES = [
+  '.kkk. kkkkk kkkkk kkkkk .kkk.',
+  '..k.. ..k.. .kkk. .kkk. kkkkk',
+  'kkkkk kkkkk kkkkk kkkkk kkkkk',
+  '..k.. .kkk. kkkkk .kkk. ..k..',
+];
+/** Whose it is: a bow of their colour, tied where the stalk bends, and over it their hat with their shape. */
+export function token(player: number): Growth {
+  const [dark, middle, light, shine] = TEAM[player];
+  // It starts 2 over the stalk: see `.token`, in style.css.
+  return new Growth(19, 25)
+    .stamp(
+      `..kkk...kkk..
+     .kwllk.kwllk.
+     .kldllkllmlk.
+     .kldmkwkmdlk.
+     .kmmmklkmmmk.
+     ..kkkmlmkkk..
+     ..klmkkklmk..
+     .klmk...klmk.
+     .klmk...klmk.
+     klmk.....klmk
+     kmkmk...kmkmk
+     .k.k.....k.k.`,
+      0,
+      13,
+      { k: INK, d: dark, m: middle, l: light, w: shine },
+    )
+    .stamp(
+      `.....kkkkkkk.....
+       ....khhllllsk....
+       ...khhllllllsk...
+       ...khllllllssk...
+       ...khllllllssk...
+       ...khllllllssk...
+       ...kllllllssdk...
+       ...kbbbbbbbBBk...
+       .kkkBBBBBBBBBkkk.
+       khhhlllllllllsssk
+       ksssssssssssddddk
+       .kkkkkkkkkkkkkkk.`,
+      1,
+      0,
+      { k: INK, h: straw[4], l: straw[3], s: straw[2], d: straw[1], b: light, B: dark },
+    )
+    .stamp(SHAPES[player], 7, 2, { k: INK });
+}
 
 /** The colour of each letter of the small drawing of a crop. See `CropCard`. */
 export const BEAD_COLORS = {

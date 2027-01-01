@@ -76,6 +76,11 @@ export class Saying {
     return this.now === null || isMap(this.now) ? '' : this.now.word;
   }
 
+  /** There is one, or it waits for its turn. */
+  get isTitled(): boolean {
+    return this.word !== '' || this.words !== null;
+  }
+
   /** What warns of a danger takes the place of anything else at once. The rest wait for their turn. Nothing to say: silence. */
   say([text, seconds = 2.4, word = '', map = false, danger = false]: News): void {
     if (text === '') return this.hush(seconds);
@@ -213,7 +218,8 @@ export class Saying {
   /** The word grows where there is room for it. Where there is not, the rest says it. Also when the window changes. */
   fit(): void {
     // On its way out it stays as it was.
-    if (this.now === null || isMap(this.now)) return;
+    if (this.now === null) return;
+    if (isMap(this.now)) return this.map?.fit();
     const { word } = this.now,
       grows = word !== '' && this.title?.show(word) === true;
     if (!grows) this.title?.hide();

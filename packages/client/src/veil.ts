@@ -45,25 +45,37 @@ interface Panel {
   box: Pick<DOMRect, keyof Area>;
   seen: boolean;
   hides: typeof isBusy;
+  /** Whether somebody, or what comes, is there too. Null: it does not matter. */
+  over: boolean | null;
 }
 
 /** Marks the parts of the interface that have something to play with behind: style.css lets it be seen through them. */
 export class Veil {
-  /** Something on them has changed, and with it perhaps their size. */
+  /** Something on them has changed, or the window has, and with it perhaps their size. */
   stale = true;
   private latest: Scenery['b'] | null = null;
-  private width = 0;
-  private height = 0;
   private readonly area: Area = { left: 0, top: 0, right: 0, bottom: 0 };
   private readonly panels: Panel[];
 
   /**
    * `brief`: those that go away soon. Behind them, only what is urgent is seen. `bane`: the life of a boss, which is always
-   * looked at, so behind it only its head and whoever plays.
+   * looked at, so behind it only its head and whoever plays. `read`: of the first ones, those with so much to read that
+   * they are seen through as the rest only over what is urgent.
    */
-  constructor(els: readonly HTMLElement[], brief: readonly HTMLElement[] = [], bane: readonly HTMLElement[] = []) {
+  constructor(
+    els: readonly HTMLElement[],
+    brief: readonly HTMLElement[] = [],
+    bane: readonly HTMLElement[] = [],
+    read: readonly HTMLElement[] = [],
+  ) {
     const over = (some: readonly HTMLElement[], hides: typeof isBusy): Panel[] =>
-      some.map((el) => ({ el, box: { left: 0, top: 0, right: 0, bottom: 0 }, seen: false, hides }));
+      some.map((el) => ({
+        el,
+        box: { left: 0, top: 0, right: 0, bottom: 0 },
+        seen: false,
+        hides,
+        over: read.includes(el) ? false : null,
+      }));
     this.panels = [...over(els, isBusy), ...over(brief, isUrgent), ...over(bane, hasHead)];
   }
 
@@ -81,6 +93,10 @@ export class Veil {
       area.bottom = y + bottom / scale;
       // What is empty is not on the screen.
       const seen = right > left && panel.hides(area, scenery);
+      if (panel.over !== null) {
+        const isOver = seen && isUrgent(area, scenery);
+        if (isOver !== panel.over) panel.el.classList.toggle('peopled', (panel.over = isOver));
+      }
       if (seen === panel.seen) continue;
       panel.seen = seen;
       panel.el.classList.toggle('veiled', seen);
@@ -114,10 +130,8 @@ export class Veil {
 
   /** Asking the browser is slow, so only when it may answer something else. */
   private measure(): void {
-    if (!this.stale && this.width === innerWidth && this.height === innerHeight) return;
+    if (!this.stale) return;
     this.stale = false;
-    this.width = innerWidth;
-    this.height = innerHeight;
     for (const panel of this.panels) panel.box = panel.el.getBoundingClientRect();
   }
 }

@@ -73,7 +73,9 @@ async function play(live: Live, before?: (world: World) => void) {
   return { world, me: world.players.get(0)! };
 }
 
-const INN = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
+const FIRST = { level: 1, given: [], relic: false },
+  INN = { ...RUINS, works: { [Building.Inn]: FIRST } },
+  WITH_SEEDS = { ...RUINS, works: { ...INN.works, [Building.Seedhouse]: FIRST } };
 
 /** What can be pressed in what is open and a fingertip, of 44 px, would not find: how wide and high it is for a finger. */
 const tooSmall = (page: Page, box: string): Promise<string[]> =>
@@ -419,18 +421,28 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     await page.waitForSelector('#lobby.grown[open]');
     const code = new URL(page.url()).searchParams.get('sala')!;
     for (const name of ['Ana', 'Sole', 'Bernardina']) await live.joinRoom(code, name);
-    worldOf(live).setVillage(INN);
-    await page.waitForSelector('#guests:not([hidden])');
-    for (const [width, height] of [
-      [780, 300],
-      [740, 320],
-      [568, 320],
-    ]) {
-      await onPhone(page, width, height);
-      const hidden = () =>
-        page.$eval('#go', (el) => Math.max(0, Math.round(el.getBoundingClientRect().bottom) - innerHeight));
-      await expect.poll(hidden, { message: `${width}x${height}` }).toBe(0);
-      expect(await tooSmall(page, '#lobby'), `${width}x${height}`).toEqual([]);
+    // Also with what is chosen in the seedhouse.
+    for (const [village, chosen] of [
+      [INN, '#guests'],
+      [WITH_SEEDS, '#seeds'],
+    ] as const) {
+      worldOf(live).setVillage(village);
+      await page.waitForFunction((sel) => document.querySelector(sel)?.checkVisibility(), {}, chosen);
+      for (const [width, height] of [
+        [780, 300],
+        [740, 320],
+        [568, 320],
+      ]) {
+        await onPhone(page, width, height);
+        const hidden = () => page.$eval('#lobby', (el) => el.scrollHeight - el.clientHeight);
+        await expect.poll(hidden, { message: `${chosen} ${width}x${height}` }).toBe(0);
+        expect(await tooSmall(page, '#lobby'), `${chosen} ${width}x${height}`).toEqual([]);
+        const out = await page.$$eval(
+          '#lobby :is(button, label)',
+          (all) => all.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > innerWidth).length,
+        );
+        expect(out, `${chosen} ${width}x${height}`).toBe(0);
+      }
     }
   });
 

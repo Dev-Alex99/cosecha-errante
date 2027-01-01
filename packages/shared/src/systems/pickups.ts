@@ -72,14 +72,15 @@ export function stepSpoils(w: World): void {
 }
 
 export function stepPickups(w: World): void {
+  let room = w.room();
   w.pickups = walk(w.pickups, (pk) => {
-    const { lives } = pk,
-      room = w.room();
+    const { lives } = pk;
     // With the store full it stays where it is, so that whoever runs through does not drag it along.
     const { p, d } = room > 0 ? w.nearestPlayer(pk.x, pk.y) : NOBODY;
     if (p && d < PICKUP.touch) {
       // Those that would be lost first.
       w.stock[pk.crop] += lives.splice(0, room).length;
+      room = w.room();
       w.emit(Ev.Pickup, pk.x, pk.y, pk.crop);
     } else if (p && d < PICKUP.pull) {
       const v = (PICKUP.speed * DT) / d;

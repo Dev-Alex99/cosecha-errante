@@ -17,9 +17,11 @@ import {
   Upgrade,
   type World,
 } from '../../packages/shared/src/index.ts';
+import { goesAs } from '../../packages/client/src/who-texts.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { tooSmall } from '../ver/fingertip.ts';
 import { Live, loaded } from '../ver/live.ts';
+import { overText, settled } from '../ver/over.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** A game with the fingers and nothing else. They are not real ones: see wiki/environment/never-tested.md. */
@@ -31,6 +33,13 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => opened.close());
 
+const PHONES = [
+  [844, 390],
+  [667, 375],
+  [780, 300],
+  [740, 320],
+  [568, 320],
+];
 const onPhone = (page: Page, width = 844, height = 390): Promise<void> =>
   page.setViewport({ width, height, hasTouch: true, isMobile: true });
 
@@ -88,7 +97,8 @@ const FIRST = { level: 1, given: [], relic: false },
   INN = { ...RUINS, works: { [Building.Inn]: FIRST } },
   // With its hats, those that have been won and those that have not.
   WHOLE_INN = { ...RUINS, works: { [Building.Inn]: { ...FIRST, level: 2 } }, feats: [Feat.Queen, Feat.Journey] },
-  WITH_SEEDS = { ...RUINS, works: { ...INN.works, [Building.Seedhouse]: FIRST } };
+  WITH_SEEDS = { ...RUINS, works: { ...INN.works, [Building.Seedhouse]: FIRST } },
+  WITH_BOTH = { ...WHOLE_INN, works: { ...WHOLE_INN.works, [Building.Seedhouse]: FIRST } };
 
 describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
   it('three fingers at once: one walks, another shoots and the third changes the crop', async ({ expect, live }) => {
@@ -334,15 +344,8 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
         };
       });
     const everywhere = async (): Promise<void> => {
-      for (const [width, height] of [
-        [844, 390],
-        [780, 300],
-        [740, 320],
-        [667, 375],
-        [568, 320],
-        // Upright and wide enough for nobody to be asked to turn it.
-        [600, 960],
-      ]) {
+      // The last one is upright, and wide enough for nobody to be asked to turn it.
+      for (const [width, height] of [...PHONES, [600, 960]]) {
         await onPhone(page, width, height);
         await expect.poll(wrong, { message: `${width}x${height}` }).toEqual({ small: [], over: [], out: [] });
       }
@@ -455,22 +458,25 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
       );
       expect(out, `${box} ${where}`).toBe(0);
     };
-    // Also with what is chosen in the seedhouse.
-    for (const [village, chosen] of [
-      [WHOLE_INN, '#going'],
-      [WITH_SEEDS, '#seeds'],
+    // Also with what is chosen in the seedhouse, and with the guest of whom there is most to say.
+    for (const [village, chosen, guest] of [
+      [WHOLE_INN, '#going', Guest.Usual],
+      [WITH_SEEDS, '#seeds', Guest.Usual],
+      [WITH_BOTH, '#seeds', Guest.Glutton],
     ] as const) {
       worldOf(live).setVillage(village);
+      worldOf(live).setGuest(0, guest);
       await page.waitForFunction((sel) => document.querySelector(sel)?.checkVisibility(), {}, chosen);
-      for (const [width, height] of [
-        [844, 390],
-        [667, 375],
-        [780, 300],
-        [740, 320],
-        [568, 320],
-      ]) {
+      const going = () => page.$eval('#going', (el) => el.textContent);
+      await expect.poll(going).toContain(goesAs(guest));
+      for (const [width, height] of PHONES) {
         await onPhone(page, width, height);
-        await fits('#lobby', `${chosen} ${width}x${height}`);
+        await fits('#lobby', `${chosen} ${guest} ${width}x${height}`);
+        if (guest === Guest.Glutton) {
+          await settled(page, expect);
+          const said = await going();
+          expect((await page.evaluate(overText)).covered.filter((one) => said.includes(one))).toEqual([]);
+        }
         if (chosen !== '#going') continue;
         await page.tap('#whoOpen');
         await page.waitForSelector('#who.grown[open]');

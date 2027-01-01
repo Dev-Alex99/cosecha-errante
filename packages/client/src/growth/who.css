@@ -126,6 +126,12 @@
     margin-top: 8px;
   }
 }
+/* In a phone what is said of any guest takes two lines at most: with three, what sets off would be out of the screen. */
+@media (pointer: coarse) and (max-height: 480px) {
+  #lobby.tight #going {
+    max-width: 28rem;
+  }
+}
 @media (pointer: coarse) and (max-height: 340px) {
   #lobby.tight:has(#going:not([hidden])) #copies {
     position: absolute;

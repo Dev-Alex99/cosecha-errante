@@ -1,5 +1,6 @@
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
+import { Leg, World, savedOf } from '../../packages/shared/src/index.ts';
 import { gameScale, menuScale } from '../../packages/client/src/render/framing.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
@@ -122,6 +123,33 @@ const measureRoom = () => {
     scrolls: [box.scrollHeight - box.clientHeight, box.scrollWidth - box.clientWidth],
     behind: document.elementFromPoint(innerWidth - 5, 5) === box,
   };
+};
+/** The points that have grown, and how many of them are over what the room says. */
+const overText = () => {
+  const range = document.createRange();
+  const said = document.querySelector('#lobbyText')!,
+    pen = document.createElement('canvas').getContext('2d')!;
+  range.selectNodeContents(said);
+  const text = range.getBoundingClientRect();
+  // Over its letters the font leaves some room, where there is nothing to read.
+  pen.font = getComputedStyle(said).font;
+  const { fontBoundingBoxAscent, actualBoundingBoxAscent } = pen.measureText(said.textContent),
+    top = text.top + fontBoundingBoxAscent - actualBoundingBoxAscent;
+  let drawn = 0,
+    covered = 0;
+  for (const el of document.querySelectorAll<HTMLCanvasElement>('#lobbyRoots canvas:not(.shade)')) {
+    const box = el.getBoundingClientRect(),
+      size = box.width / el.width,
+      { data } = el.getContext('2d')!.getImageData(0, 0, el.width, el.height);
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] === 0) continue;
+      drawn++;
+      const x = box.left + ((i >> 2) % el.width) * size,
+        y = box.top + Math.floor((i >> 2) / el.width) * size;
+      if (x >= text.left && x < text.right && y >= top && y < text.bottom) covered++;
+    }
+  }
+  return { drawn, covered };
 };
 const scaleOf = (page: Page) => page.evaluate(() => (window.__ce!.view as unknown as { scale: number }).scale);
 
@@ -386,6 +414,41 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
     await page.click('#go');
     await expect.poll(() => page.evaluate(readRoom)).toMatchObject({ open: false, grows: false, hud: true });
   });
+
+  it.for([
+    { width: 1280, height: 720 },
+    { width: 640, height: 360 },
+  ])(
+    'nothing that grows goes over what is said of a journey that waits, at $width x $height',
+    async (size, { expect, live: { page } }) => {
+      const w = new World(5);
+      w.addPlayer(0);
+      w.start();
+      w.leg = Leg.Village;
+      await page.evaluate((text) => localStorage.setItem('ce:village', text), JSON.stringify(savedOf(w)));
+      await page.setViewport(size);
+      await page.reload();
+      await loaded(page);
+      await page.click('#solo');
+      await page.waitForSelector('#lobby.carved');
+      expect(await page.$eval('#lobbyTitle', (el) => el.textContent)).toBe('Tu viaje te espera');
+      let before = 0;
+      // Until nothing grows any more.
+      await expect
+        .poll(
+          async () => {
+            const { drawn } = await page.evaluate(overText),
+              still = drawn > 0 && drawn === before;
+            before = drawn;
+            return still;
+          },
+          { interval: 400, timeout: 20_000 },
+        )
+        .toBe(true);
+      expect((await page.evaluate(overText)).covered).toBe(0);
+      expect(await page.$eval('#go', (el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(size.height);
+    },
+  );
 
   it('what could not be is whole on the screen, also in a low window full of villages', async ({
     expect,

@@ -117,6 +117,7 @@ export class RoomPage {
     // Whoever has just opened it hears the whole of it, and other changes take nothing away.
     if (isNew || news !== '') $('#lobbyNews').textContent = news;
     this.box.classList.toggle('shared', waiting.code !== '');
+    this.box.style.setProperty('--rows', String(waiting.code ? 1 : waiting.words.length));
     this.grown.show();
   }
 

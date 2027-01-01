@@ -43,7 +43,7 @@ export const canCry =
 /** What a dry plot under the tears of whoever waters with them adds to those who cry. */
 export const WATERED = 15;
 /** From here on it throws one only for them: on foot, one at a time, they take longer. */
-const WORTH_A_TRIP = 2;
+const WORTH_A_TRIP = 9;
 export const dryUnder = (w: World, at: { x: number; y: number }): number =>
   w.plots.filter((plot, i) => plot.stage === Stage.Dry && !plot.frozen && isInTears(at, PLOTS[i])).length;
 

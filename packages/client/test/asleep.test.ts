@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { asleepFor, isAsleep, shutEyes, sleepFor, waitFor } from '../src/asleep.ts';
 import type { JourneyMap } from '../src/growth/map.ts';
 import { Saying } from '../src/saying.ts';
@@ -8,6 +8,8 @@ vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 
 const asleep = element();
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', globalThis);
   vi.stubGlobal('document', { querySelector: () => asleep, createElement: () => element() });
   asleep.checkVisibility = () => true;
   shutEyes(false);
@@ -15,6 +17,7 @@ beforeEach(() => {
   return () => {
     shutEyes(false);
     sleepFor(0);
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   };
 });
@@ -58,8 +61,6 @@ it('lo que va debajo del título sale después que él, y solo si se dice al des
 });
 
 it('lo que se dice a oscuras está a la vista tanto como siempre, desde que se puede leer', () => {
-  vi.useFakeTimers();
-  vi.stubGlobal('window', globalThis);
   const banner = element(),
     says = new Saying(banner as unknown as HTMLElement, () => {});
   const isSaid = (text: string): boolean => banner.textContent === text && banner.classList.contains('show');
@@ -86,13 +87,9 @@ it('lo que se dice a oscuras está a la vista tanto como siempre, desde que se p
   expect(isSaid('Volcán')).toBe(true);
   vi.advanceTimersByTime(1);
   expect(banner.classList.contains('show')).toBe(false);
-  vi.useRealTimers();
 });
 
 it('a la tierra nueva no llega nada de lo que se veía en el pueblo, y su mapa sale después de sus letras', () => {
-  vi.useFakeTimers();
-  vi.stubGlobal('window', globalThis);
-  onTestFinished(() => void vi.useRealTimers());
   const banner = element(),
     says = new Saying(banner as unknown as HTMLElement, () => {});
   let isOut = false;
@@ -108,13 +105,16 @@ it('a la tierra nueva no llega nada de lo que se veía en el pueblo, y su mapa s
   vi.advanceTimersByTime(2400);
   expect(step()).toBe(true);
 
-  // It gets dark with the map there. What is said then waits, and nobody sees the map go.
+  // It gets dark with the map there, which nobody sees go. What was waiting is of the village too.
+  says.sleep();
   says.wait(true);
-  says.say(['La bestia sigue en pie', 3.5, 'Día 4']);
+  says.say(['Entrega cosecha para reconstruirlo', 5, 'El pueblo', true]);
   expect([step(), banner.textContent]).toEqual([true, 'Un pueblo en ruinas']);
   says.wake();
   expect([step(), drop.mock.calls.length]).toEqual([false, 1]);
   says.wait(false);
+  expect([step(), banner.textContent]).toEqual([false, 'Un pueblo en ruinas']);
+  says.say(['La bestia sigue en pie', 3.5, 'Día 4']);
   expect(banner.textContent).toBe('La bestia sigue en pie');
 
   says.say(['Etapa 2 de 3', 5, 'Hielo', true]);
@@ -124,15 +124,29 @@ it('a la tierra nueva no llega nada de lo que se veía en el pueblo, y su mapa s
   expect(step()).toBe(true);
 });
 
-it('el mapa del pueblo que no llegó a salir tampoco sale en la tierra nueva', () => {
-  const says = new Saying(element() as unknown as HTMLElement, () => {}),
-    cross = vi.fn<() => boolean>(() => true);
-  says.map = { cross } as unknown as JourneyMap;
+it('el día no se pierde si se cuenta antes de que se sepa que han despertado', () => {
+  const banner = element(),
+    says = new Saying(banner as unknown as HTMLElement, () => {});
+  says.sleep();
   says.wait(true);
-  says.say(['Un pueblo en ruinas', 2, '', true]);
-  says.unsay('Un pueblo en ruinas');
+  says.say(['Entrega cosecha para reconstruirlo', 5, 'El pueblo']);
   says.wake();
+  says.say(['La bestia sigue en pie', 3.5, 'Día 4']);
+  says.wake();
+  expect(banner.classList.contains('show')).toBe(false);
   says.wait(false);
-  says.step(true, true, false);
-  expect(cross).not.toHaveBeenCalled();
+  expect(banner.textContent).toBe('La bestia sigue en pie');
+  // And without having slept, nothing goes.
+  says.wake();
+  expect(banner.classList.contains('show')).toBe(true);
+});
+
+it('si empieza otra partida a oscuras, lo primero que dice se queda', () => {
+  const banner = element(),
+    says = new Saying(banner as unknown as HTMLElement, () => {});
+  says.sleep();
+  says.begin();
+  says.say(['Alguien guarda el paso', 5, 'Bosque']);
+  says.wake();
+  expect([banner.textContent, banner.classList.contains('show')]).toEqual(['Alguien guarda el paso', true]);
 });

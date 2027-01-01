@@ -257,10 +257,10 @@ export class Hud {
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
     // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
-    this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v, before) => {
+    this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => {
       shutEyes(v);
-      // They wake up in another place, and it is still dark.
-      if (before) this.says.wake();
+      if (v) this.says.sleep();
+      else this.says.wake();
     });
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
     this.text('#hint', hintUnder(this.says.word, hint));
@@ -393,6 +393,8 @@ export class Hud {
   /** One of those has just been seen: a bite of the heart, or something handed over, also by whoever looks. */
   tell(type: number): void {
     if (type === Ev.Give || type === Ev.Relic || type === Ev.Built) this.isBuilt = true;
+    // What the day brings is said right after this.
+    if (type === Ev.Dawn) this.says.wake();
     if (type !== Ev.HeartHurt) return;
     this.isBitten = true;
     mark('bitten', $('#beast'));

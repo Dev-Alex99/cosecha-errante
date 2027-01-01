@@ -1,4 +1,5 @@
 import { DT, ENEMIES, PLOTS, Phase, type EnemyView, type PlotView, type Snapshot } from '@ce/shared';
+import { bossOf } from '../alerts.ts';
 import { BEAST_SOUNDS, JOURNEY_SOUNDS, NEW_LAND, STEP } from '../entities/beast.ts';
 import { growthOf, soundOf } from '../entities/card.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from '../entities/index.ts';
@@ -242,6 +243,7 @@ export class StateSounds {
 
   /** The night changes with a boss, and also while it is under the shell. */
   private nightOf(moment: Moment): Scene {
+    if (!bossOf(moment.b)) return 'night';
     for (const e of moment.b.enemies.values()) {
       if (ENEMIES[e.kind].family !== 'boss' || !present(moment, moment.a.enemies.get(e.id))) continue;
       const { state, age } = stateAt(moment, e, this.doing);

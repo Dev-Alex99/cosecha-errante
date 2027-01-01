@@ -89,9 +89,12 @@ export class Enemies {
     s.y = y;
     s.lift = def.flies ? 13 + Math.sin(time * 5 + e.id) * 2 : 0;
 
-    this.weeping?.look(f, e, s);
-    x += this.weeping?.shaking(s) ?? 0;
-    stance.time = time - (this.weeping?.lagOf(s) ?? 0);
+    // Not even a sum without it: each number that changes leaves garbage, once for each enemy.
+    if (this.weeping) {
+      this.weeping.look(f, e, s);
+      x += this.weeping.shaking(s);
+      stance.time = time - this.weeping.lagOf(s);
+    }
     stance.id = e.id;
     stance.flip = s.flip;
     // Of the one that is gone there is only one place: it goes on as it was.

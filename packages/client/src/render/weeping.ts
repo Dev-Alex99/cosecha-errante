@@ -13,6 +13,7 @@ import {
 } from '@ce/shared';
 import { frameAt } from '../art/timeline.ts';
 import type { Change } from '../changes.ts';
+import { once } from '../once.ts';
 import type { Act } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import type { Actor } from './actors.ts';
@@ -38,6 +39,8 @@ export const shrugs: Act = {
 const SHAKES = { seconds: 0.6, far: 3 };
 /** How far over its place the drawing of the tears has the eyes. */
 const EYES = 13;
+/** What onions have left on the ground: most of the time nothing, and then nobody is looked at. */
+const puddlesOf = once((shots: Snapshot['shots']) => [...shots.values()].filter(({ kind }) => kind === Shot.Tears));
 const cries = (weeps: Weeps): boolean => weeps === Weeps.Yes || weeps === Weeps.Less;
 
 export class Weeping {
@@ -88,7 +91,8 @@ export class Weeping {
     const { family } = ENEMIES[kind];
     if (family === 'boss') return weeps;
     if (family === 'nest') return Weeps.No;
-    for (const s of b.shots.values()) if (s.kind === Shot.Tears && isInTears(s, at)) return Weeps.Yes;
+    const puddles = puddlesOf(b.shots);
+    for (let i = 0; i < puddles.length; i++) if (isInTears(puddles[i], at)) return Weeps.Yes;
     return Weeps.No;
   }
 

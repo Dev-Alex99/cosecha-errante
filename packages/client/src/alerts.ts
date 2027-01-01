@@ -29,12 +29,11 @@ import type { News } from './entities/pass.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import { TIMES } from './entities/upgrades/good-hand.ts';
 import { keyName } from './input.ts';
+import { once } from './once.ts';
 
 // What the rules ask the player to notice, in words.
 
-/** Names the plant that nobody attends, or says how many. Empty if there are none. */
-export function alarmText({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'>): string {
-  if (phase !== Phase.Playing) return '';
+const loosePlants = once((enemies: Snapshot['enemies']) => {
   let loose = 0,
     name = '';
   for (const { kind, state } of enemies.values()) {
@@ -45,7 +44,10 @@ export function alarmText({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'
   }
   if (loose === 0) return '';
   return loose === 1 ? `¡${name} va al corazón! Acércate` : `¡${loose} plantas van al corazón! Acércate`;
-}
+});
+/** Names the plant that nobody attends, or says how many. Empty if there are none. */
+export const alarmText = ({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'>): string =>
+  phase === Phase.Playing ? loosePlants(enemies) : '';
 
 /** How many heaps there are on the ground that will run out, or that will not: what a boss left. */
 export function heapsOf(pickups: Snapshot['pickups'], stays: boolean): number {
@@ -166,11 +168,12 @@ export function lostText(s: Pick<Snapshot, 'leg' | 'progress' | 'day'> | null, s
   return `${got} y al ${Math.round(s.progress * 100)}% de su camino, el día ${s.day}.`;
 }
 
-/** Whoever has to fall before the last night ends. With several, the first one that came. */
-export function bossOf({ enemies }: Pick<Snapshot, 'enemies'>): EnemyView | null {
+const firstBoss = once((enemies: Snapshot['enemies']): EnemyView | null => {
   for (const e of enemies.values()) if (ENEMIES[e.kind].family === 'boss') return e;
   return null;
-}
+});
+/** Whoever has to fall before the last night ends. With several, the first one that came. */
+export const bossOf = ({ enemies }: Pick<Snapshot, 'enemies'>): EnemyView | null => firstBoss(enemies);
 
 /** The last night does not end with the clock but when its boss falls: how much of it is done. Eating takes it back. */
 export const beaten = (s: Pick<Snapshot, 'enemies' | 'clock'>): number => 1 - (bossOf(s)?.hp ?? 1 - s.clock);

@@ -33,10 +33,16 @@ const FLIGHT = 15;
 export const touches = (a: Area, x: number, y: number, half: number, up: number, down: number): boolean =>
   x + half > a.left && x - half < a.right && y + down > a.top && y - up < a.bottom;
 
-/** Whether a player, fallen or not, or an enemy is seen in that part of the world. */
-export function hasSomeone(a: Area, { me, x, y, b }: Scenery): boolean {
+/** Whether a player, fallen or not, is seen in that part of the world. */
+export function hasPlayer(a: Area, { me, x, y, b }: Scenery): boolean {
   if (touches(a, x, y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
   for (const p of b.players) if (p.id !== me && touches(a, p.x, p.y, PLAYER.half, PLAYER.up, PLAYER.down)) return true;
+  return false;
+}
+/** The same, or an enemy. */
+export function hasSomeone(a: Area, scenery: Scenery): boolean {
+  if (hasPlayer(a, scenery)) return true;
+  const { b } = scenery;
   for (const e of b.enemies.values()) {
     const { radius, flies } = ENEMIES[e.kind];
     if (touches(a, e.x, e.y, radius * ENEMY.half, radius * ENEMY.up + (flies ? FLIGHT : 0), ENEMY.down)) return true;

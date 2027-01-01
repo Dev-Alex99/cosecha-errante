@@ -95,6 +95,7 @@ describe('the table of what is missing', () => {
       'Paso sunned',
       'Interfaz close',
       'Interfaz bloom',
+      'Interfaz falls',
       'Interfaz online',
       'Sucesos Night',
       'Sucesos Dawn',

@@ -1,5 +1,6 @@
 import { ARENA_RX, ARENA_RY, LAST_NIGHT, Leg, PLOTS, Stage, type GameEvent, type Snapshot } from '@ce/shared';
 import { RAMPS, colour } from '../art/palette.ts';
+import type { Side } from '../edges.ts';
 import type { Flash } from '../render/lights.ts';
 import type { Act } from './card.ts';
 import { FOREST, forestAt } from './land.ts';
@@ -135,11 +136,18 @@ export function climbers({ x, y }: GameEvent): { act: Act; x: number; y: number;
   });
 }
 
-export const sideOf = ({ x, y }: GameEvent): string => {
+export const edgeOf = ({ x, y }: Pick<GameEvent, 'x' | 'y'>): Side => {
   const [across, down] = [x / ARENA_RX, y / ARENA_RY];
-  if (Math.abs(across) > Math.abs(down)) return across > 0 ? 'la derecha' : 'la izquierda';
-  return down > 0 ? 'abajo' : 'arriba';
+  if (Math.abs(across) > Math.abs(down)) return across > 0 ? 'right' : 'left';
+  return down > 0 ? 'down' : 'up';
 };
+const SIDES: Readonly<Record<Side, string>> = {
+  left: 'la izquierda',
+  right: 'la derecha',
+  up: 'arriba',
+  down: 'abajo',
+};
+export const sideOf = (at: Pick<GameEvent, 'x' | 'y'>): string => SIDES[edgeOf(at)];
 /** Where they are about to come from, for whoever does not see that edge. With more than two, there is no side to look at. */
 export function assaultText(fronts: readonly GameEvent[]): string {
   if (fronts.length > 2) return '¡Vienen por todas partes!';

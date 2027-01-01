@@ -46,6 +46,7 @@ export const CODE_NAMES = [
   'guide',
   'pass',
   'boss',
+  'bane',
   'queen',
   'fury',
   'ember',
@@ -130,10 +131,13 @@ const standing = (village: Village): BuildingId[] =>
   ([Building.Workshop, Building.Inn] as const).filter((id) => worksOf(village, id).level > 0);
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
 export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
-  [Boss.NestQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['boss', 'turns', 'freed'] },
-  [Boss.EmberColossus]: { code: ['boss', 'ember'], drawings: ['ember', 'molten'] },
-  [Boss.WhiteHunger]: { code: ['boss', 'hunger'], drawings: ['hunger', 'blizzard', 'famine'] },
-  [Boss.LastQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
+  [Boss.NestQueen]: { code: ['boss', 'queen', 'bane', 'fury'], drawings: ['boss', 'turns', 'freed'] },
+  [Boss.EmberColossus]: { code: ['boss', 'ember', 'bane'], drawings: ['ember', 'molten'] },
+  [Boss.WhiteHunger]: { code: ['boss', 'hunger', 'bane'], drawings: ['hunger', 'blizzard', 'famine'] },
+  [Boss.LastQueen]: {
+    code: ['boss', 'queen', 'bane', 'fury'],
+    drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'],
+  },
 };
 
 /**

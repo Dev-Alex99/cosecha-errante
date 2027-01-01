@@ -11,6 +11,8 @@ import {
   type PlayerView,
   type ShotView,
 } from '@ce/shared';
+import './all-cards.ts';
+import { hasHead } from '../src/alerts.ts';
 import type { Scenery } from '../src/sight.ts';
 import { Veil, isBusy } from '../src/veil.ts';
 
@@ -48,6 +50,19 @@ const scene = (o: {
   }) satisfies Scenery;
 /** A square of 20 units around a point. */
 const around = (x: number, y: number) => ({ left: x - 10, right: x + 10, top: y - 10, bottom: y + 10 });
+
+it('por la vida de un jefe se ve a quien juega y la cabeza del jefe, pero no al resto', () => {
+  const middle = around(0, 0);
+  expect(hasHead(middle, scene({}))).toBe(false);
+  expect(hasHead(middle, scene({ x: 0 }))).toBe(true);
+  expect(hasHead(middle, scene({ team: [{ id: 1, x: 5, y: 5 }] }))).toBe(true);
+  expect(hasHead(middle, scene({ enemies: [{ kind: EnemyKind.Nest, x: 5, y: 5 }] }))).toBe(false);
+  const queen = (x: number, y: number): boolean =>
+    hasHead(middle, scene({ enemies: [{ kind: EnemyKind.LastQueen, x, y }] }));
+  // Its feet and its gown do not count, and it can look to both sides.
+  expect([queen(0, 5), queen(0, 50), queen(30, 60), queen(-30, 60)]).toEqual([false, true, true, true]);
+  expect([queen(60, 60), queen(0, 110)]).toEqual([false, false]);
+});
 
 it('ve lo que hay detrás: jugadores, enemigos, parcelas y botín, y nada más', () => {
   const middle = around(0, 0);

@@ -103,6 +103,21 @@ it('el reloj de otra partida empieza de nuevo, y lo que se abrió en la anterior
   expect(said).toEqual([BED_NEWS, CONTENT_NEWS]);
 });
 
+it('por dónde vienen se dice en los bordes, aunque se abra un bancal, y en el centro si eso no ha llegado', () => {
+  const said: unknown[] = [];
+  const told = (here: boolean): unknown[] => {
+    said.length = 0;
+    const warn = (fronts: unknown): boolean => here && said.push(fronts) > 0;
+    const hud = { banner: (text: string) => said.push(text), warn, unsay() {} } as unknown as Hud;
+    const news = new BedNews();
+    news.tell({ bedsOpen: () => {} }, hud, { beds: 4 }, 100);
+    news.tell({ bedsOpen: () => {} }, hud, { fronts: [], news: ['¡Vienen!'] }, here ? 101 : 900);
+    return [...said];
+  };
+  expect(told(true)).toEqual([[]]);
+  expect(told(false)).toEqual(['¡Vienen!']);
+});
+
 it('otra travesía con menos gente solo enseña los bancales de quienes la juegan', () => {
   const { host, game, drawn, begun, deliver } = table();
   game.welcome(0, 2);

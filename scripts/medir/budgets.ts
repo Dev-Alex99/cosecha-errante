@@ -149,6 +149,11 @@ export const BUDGETS = {
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
   /**
+   * From #332, and it only comes with a boss: its life as a root, with its styles, what is said at the edges and at the
+   * foot meanwhile, and the room that the camera leaves for its head.
+   */
+  'part:bane': { label: 'código de la vida de los jefes', unit: 'kB', max: 6, ci: 6 },
+  /**
    * With #102: what is said of both Queens, which part of came with `play` without anybody noticing. It was 3, until the
    * one of the forest could mend her gown (#228).
    */

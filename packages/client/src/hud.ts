@@ -30,6 +30,7 @@ import {
   storeText,
 } from './alerts.ts';
 import { isAsleep, shutEyes } from './asleep.ts';
+import type { Edges, Front } from './edges.ts';
 import type { Facing } from './facing.ts';
 import type { FeedingNews } from './feeding.ts';
 import { RAMPS } from './art/palette.ts';
@@ -49,6 +50,7 @@ import { Icons } from './icons.ts';
 import { teamMate } from './lobby.ts';
 import { $, mark, write } from './page.ts';
 import type { Standing } from './upgrades.ts';
+import type { Reign } from './reign.ts';
 import { ROUTES, ROUTE_NAMES, ROUTE_OF } from './route.ts';
 import { Saying } from './saying.ts';
 import { Slots } from './slots.ts';
@@ -112,6 +114,9 @@ export class Hud {
   /** What is explained in front of a boss, and when somebody else already feeds the beast. */
   facing: Facing | null = null;
   feeding: FeedingNews | null = null;
+  /** While there is one: its life, and what is said at the edges of the screen. */
+  private reign: Reign | null = null;
+  private edges: Edges | null = null;
   private dawns = false;
   private ate = 0;
   /** What there is to choose from: what is only theirs, what the team does and what it is for. */
@@ -271,6 +276,8 @@ export class Hud {
     this.isBitten = this.isBuilt = false;
     const alarm = this.loose || bittenText(s, p, this.bitten);
     this.text('#alarm', alarm);
+    this.says.low = this.edges !== null && bossOf(s) !== null;
+    this.reign?.see(s, this.says.word);
     this.says.tell(this.loose !== '');
     this.says.map?.see(s, journey);
     this.says.step(alarm === '' && s.phase === Phase.Playing, isQuiet(s), isBuilding(s, this.built));
@@ -361,6 +368,7 @@ export class Hud {
    */
   clear(scenery: Scenery, sight: Sight, travels = false): void {
     this.says.wait(travels || isAsleep());
+    this.edges?.step(scenery, sight);
     this.veil?.update(scenery, sight);
   }
 
@@ -373,10 +381,16 @@ export class Hud {
     this.says.title = new part.Title($('#title'));
     this.feeding = new part.FeedingNews();
   }
+  /** What parts/bane.ts brings for it. Returns the life of the boss, for the camera to leave it room. */
+  addBane(part: { Reign: typeof Reign; Edges: typeof Edges }): Reign {
+    this.edges = new part.Edges($('#hud'), $('#banner'));
+    return (this.reign = new part.Reign($('#bane'), () => this.moved()));
+  }
   addVeil(Made: typeof Veil): void {
     this.veil = new Made(
       ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
       [$('#journey')],
+      [$('#bane')],
     );
   }
 
@@ -400,6 +414,11 @@ export class Hud {
     mark('bitten', $('#beast'));
   }
 
+  /** From there come the next ones. Returns whether it can be said at that edge. */
+  warn(fronts: readonly Front[]): boolean {
+    this.edges?.warn(fronts);
+    return this.edges !== null;
+  }
   /** See `News`. */
   banner(...news: News): void {
     this.says.say(news);
@@ -412,6 +431,8 @@ export class Hud {
     this.ate = 0;
     this.bitten = this.built = -Infinity;
     this.feeding?.begin();
+    this.reign?.begin();
+    this.edges?.begin();
     this.cache.delete('content');
   }
   unsay(text: string): void {

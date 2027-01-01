@@ -123,8 +123,8 @@ export interface BossWords<State extends PropertyKey = string> {
   /** Next to the clock, after "amanece cuando caiga". */
   name: string;
   /**
-   * It is so tall that it is where the news are written. Those who climb over the edge in its night are seen and heard,
-   * but not said, and the dawn is written once it has fallen: after these seconds.
+   * It is so tall that it is where the news are written. Those who climb over in its night are said only beside their
+   * edge (edges.ts), and the dawn is written once it has fallen: after these seconds.
    */
   quiet?: number;
   /** What is good to know the first time that it does each thing. If it names a crop, it is one that the beast carries. */

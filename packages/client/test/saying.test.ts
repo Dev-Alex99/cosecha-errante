@@ -411,6 +411,17 @@ it('lo que solo sirve en ese momento pasa delante de los avisos corrientes, pero
   expect(says()).toBe('¡Nido abierto!');
 });
 
+it('delante de un jefe lo que hay que leer va al pie, y las letras grandes no', () => {
+  const { hud } = table();
+  const isLow = (): boolean => at('#banner').classList.contains('low');
+  hud.says.low = true;
+  hud.banner('¡Nido abierto!');
+  expect(isLow()).toBe(true);
+  hud.banner('Amanece', 2, 'Día 2');
+  vi.advanceTimersByTime(GOES);
+  expect(isLow()).toBe(false);
+});
+
 it('lo que se quita para decir algo que corre prisa se dice otra vez, y lo que ya se leyó no', () => {
   const isSaid = (read: boolean): boolean => {
     const { hud, says } = room();

@@ -162,6 +162,25 @@ describe('las oleadas de la última noche', () => {
     expect(said(EnemyKind.NestQueen)).toContain('¡Vienen por la derecha!');
   });
 
+  it('en los bordes se dice por dónde vienen, también con el Rescoldo, y quién vuelve', () => {
+    const fronts = (kind: EnemyKind, by: EnemyKind): unknown[] => {
+      const boss = (w: World): void => void w.spawnEnemy(kind, 0, 0);
+      const night = { ...at(1, Leg.LastNight), night: true };
+      const coming = see(night, (w) => {
+        boss(w);
+        w.events.push({ ...front(ARENA_RX, 0), a: by }, { ...front(0, -ARENA_RY), a: by });
+      });
+      return changesBetween(see(night, boss), coming).flatMap((one) => one.fronts ?? []);
+    };
+    expect(fronts(EnemyKind.EmberColossus, EnemyKind.Tick)).toEqual([
+      { x: ARENA_RX, y: 0, side: 'right' },
+      { x: 0, y: -ARENA_RY, side: 'up' },
+    ]);
+    expect(fronts(EnemyKind.NestQueen, EnemyKind.NestQueen)).toEqual([
+      { x: ARENA_RX, y: 0, side: 'right', boss: EnemyKind.NestQueen },
+    ]);
+  });
+
   it('el amanecer se dice cuando el jefe que tapa los avisos ya ha caído, y la luz no lo espera', () => {
     const dawn = (kind: EnemyKind, sooner: boolean): object[] => {
       const dies = (w: World): void => w.emit(Ev.Kill, 0, 0, kind);

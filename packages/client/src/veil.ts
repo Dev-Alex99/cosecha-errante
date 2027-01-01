@@ -1,5 +1,6 @@
 import type { Sprite } from 'pixi.js';
 import { NO_OWNER, PLOTS, Stage } from '@ce/shared';
+import { hasHead } from './alerts.ts';
 import { hasSomeone, touches, type Area, type Scenery, type Sight } from './sight.ts';
 
 // How much each thing takes around its place, in units, as in sight.ts.
@@ -39,6 +40,13 @@ type Picture = Pick<Sprite, 'x' | 'y' | 'width' | 'height' | 'visible'> & { anch
 /** The first panels are those of the upper corners, which are always there. */
 const CORNERS = 2;
 
+interface Panel {
+  el: HTMLElement;
+  box: Pick<DOMRect, keyof Area>;
+  seen: boolean;
+  hides: typeof isBusy;
+}
+
 /** Marks the parts of the interface that have something to play with behind: style.css lets it be seen through them. */
 export class Veil {
   /** Something on them has changed, and with it perhaps their size. */
@@ -47,16 +55,16 @@ export class Veil {
   private width = 0;
   private height = 0;
   private readonly area: Area = { left: 0, top: 0, right: 0, bottom: 0 };
-  private readonly panels: { el: HTMLElement; box: Pick<DOMRect, keyof Area>; seen: boolean; hides: typeof isBusy }[];
+  private readonly panels: Panel[];
 
-  /** `brief`: those that go away soon. Behind them, only what is urgent is seen. */
-  constructor(els: readonly HTMLElement[], brief: readonly HTMLElement[] = []) {
-    this.panels = [...els, ...brief].map((el) => ({
-      el,
-      box: { left: 0, top: 0, right: 0, bottom: 0 },
-      seen: false,
-      hides: brief.includes(el) ? isUrgent : isBusy,
-    }));
+  /**
+   * `brief`: those that go away soon. Behind them, only what is urgent is seen. `bane`: the life of a boss, which is always
+   * looked at, so behind it only its head and whoever plays.
+   */
+  constructor(els: readonly HTMLElement[], brief: readonly HTMLElement[] = [], bane: readonly HTMLElement[] = []) {
+    const over = (some: readonly HTMLElement[], hides: typeof isBusy): Panel[] =>
+      some.map((el) => ({ el, box: { left: 0, top: 0, right: 0, bottom: 0 }, seen: false, hides }));
+    this.panels = [...over(els, isBusy), ...over(brief, isUrgent), ...over(bane, hasHead)];
   }
 
   /** Once for each piece of news from the game: nothing goes far in less, and looking in every frame leaves garbage. */

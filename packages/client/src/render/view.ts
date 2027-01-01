@@ -1,6 +1,6 @@
 import { RAMPS } from '../art/palette.ts';
 import { Application, Container, type Sprite, type TextureSource, Ticker } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, Leg, Phase, isLastNight } from '@ce/shared';
+import { ARENA_RX, Leg, Phase, isLastNight } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
 import { PACKS, type PackName } from '../art/drawing.ts';
 import { loadPack } from '../art/packs.ts';
@@ -29,12 +29,13 @@ import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as YardPart from '../parts/yard.ts';
 import type * as WakingPart from '../parts/waking.ts';
+import type { Headroom } from './headroom.ts';
 import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
 import type { Behind } from './behind.ts';
 import { Lanterns } from './lanterns.ts';
 import { Descent } from './descent.ts';
-import { gameScale, gaze, lastSeen, MENU_MIDDLE, menuCenter, menuScale, type Look, type Rect } from './framing.ts';
+import { follow, gameScale, lastSeen, MENU_MIDDLE, menuCenter, menuScale, type Look, type Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -108,6 +109,7 @@ export class View {
   });
   private readonly sources = new Map<PackName, TextureSource>();
   private bosses: Bosses | null = null;
+  private headroom: Headroom | null = null;
   private fury: typeof FuryPart | null = null;
   private behind: Behind | null = null;
   /** It may come before the village. */
@@ -242,8 +244,13 @@ export class View {
       forget: (name) => this.later.forget(name),
     });
     this.bosses = new Bosses(this.scene);
+    this.bosses.reign = this.headroom?.reign ?? null;
     this.cast?.addBosses(this.bosses);
     this.enrage();
+  }
+  addBane(headroom: Headroom): void {
+    this.headroom = headroom;
+    if (this.bosses) this.bosses.reign = headroom.reign;
   }
   addFury(part: typeof FuryPart): void {
     this.fury = part;
@@ -448,17 +455,10 @@ export class View {
       ty: number = MENU_MIDDLE,
       follows = 7;
     if (f && !this.isFar(f)) {
-      const { gazes } = this,
-        atVillage = f.b.leg === Leg.Village;
-      gazes.x = f.x;
-      gazes.y = f.y;
-      if (atVillage) gaze(f.x, f.y, gazes);
-      tx = gazes.x + Math.cos(f.aim) * 16;
-      ty = gazes.y + Math.sin(f.aim) * 10;
-      const { left, right } = lastSeen(f.x, atVillage),
-        my = Math.max(0, ARENA_RY + 48 - h / 2);
-      tx = Math.max(Math.min(0, left + w / 2), Math.min(Math.max(0, right - w / 2), tx));
-      ty = Math.max(-my, Math.min(my, ty));
+      const { gazes } = this;
+      follow(f, f.b.leg === Leg.Village, w, h, gazes);
+      tx = gazes.x;
+      ty = gazes.y - (this.headroom?.step(dt, f, tx, gazes.y, w, h, this.scale) ?? 0);
       tx += ((this.outing?.middle ?? tx) - tx) * away;
       ty -= ty * away;
       // First at the one that falls. Then the sun comes up ahead of the beast, and everybody looks at it.

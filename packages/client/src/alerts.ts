@@ -35,6 +35,7 @@ import { OPENERS, openersOf } from './entities/openers.ts';
 import { TIMES } from './entities/upgrades/good-hand.ts';
 import { inShort, keyName, withName } from './input.ts';
 import { once } from './once.ts';
+import { hasPlayer, touches, type Area, type Scenery } from './sight.ts';
 
 // What the rules ask the player to notice, in words.
 
@@ -212,6 +213,22 @@ const firstBoss = once((enemies: Snapshot['enemies']): EnemyView | null => {
 });
 /** Whoever has to fall before the last night ends. With several, the first one that came. */
 export const bossOf = ({ enemies }: Pick<Snapshot, 'enemies'>): EnemyView | null => firstBoss(enemies);
+
+/** From the eyes of a boss to the top of its head, with its horns, and down to its mouth and to each side. */
+const HEAD = { up: 34, down: 18, half: 16 } as const;
+/** Where its head starts. */
+export const topOf = ({ kind, y }: Pick<EnemyView, 'kind' | 'y'>): number => {
+  const { feet = 0, eyes } = ENEMY_CARDS[kind];
+  return y + feet - (eyes?.up ?? 0) - HEAD.up;
+};
+/** Whether that part of the world has a player, or the head of the boss, to whichever side it looks. */
+export function hasHead(a: Area, scenery: Scenery): boolean {
+  if (hasPlayer(a, scenery)) return true;
+  const boss = bossOf(scenery.b);
+  if (!boss) return false;
+  const { eyes } = ENEMY_CARDS[boss.kind];
+  return touches(a, boss.x, topOf(boss), (eyes?.ahead ?? 0) + HEAD.half, 0, HEAD.up + HEAD.down);
+}
 
 /** The last night does not end with the clock but when its boss falls: how much of it is done. Eating takes it back. */
 export const beaten = (s: Pick<Snapshot, 'enemies' | 'clock'>): number => 1 - (bossOf(s)?.hp ?? 1 - s.clock);

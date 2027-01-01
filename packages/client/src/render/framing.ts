@@ -1,4 +1,4 @@
-import { ARENA_RX, HILL, WAY } from '@ce/shared';
+import { ARENA_RX, ARENA_RY, HILL, WAY } from '@ce/shared';
 
 /**
  * Enemies, warnings and shots are designed for a screen that shows at least this much of the world, in units. It is a
@@ -39,6 +39,22 @@ export function gaze(x: number, y: number, out: { x: number; y: number }): void 
   const among = between(x, WAY.to.x - 60, WAY.to.x + 40);
   out.x = x + (HILL.x - x) * LEANS.x * among;
   out.y = y + (HILL.y - y) * LEANS.y * among;
+}
+/** The same, looking a little towards where they aim, on a screen of that size that does not leave the beast. */
+export function follow(
+  { x, y, aim }: { x: number; y: number; aim: number },
+  atVillage: boolean,
+  width: number,
+  height: number,
+  out: { x: number; y: number },
+): void {
+  out.x = x;
+  out.y = y;
+  if (atVillage) gaze(x, y, out);
+  const { left, right } = lastSeen(x, atVillage),
+    most = Math.max(0, ARENA_RY + 48 - height / 2);
+  out.x = Math.max(Math.min(0, left + width / 2), Math.min(Math.max(0, right - width / 2), out.x + Math.cos(aim) * 16));
+  out.y = Math.max(-most, Math.min(most, out.y + Math.sin(aim) * 10));
 }
 
 /** The menu shows the whole beast, as far to the right as it goes: on the left there are the buttons. */

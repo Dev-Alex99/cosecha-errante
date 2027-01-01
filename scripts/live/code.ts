@@ -147,7 +147,7 @@ const it = test.extend<{ road: Road }>({
             waking: game.cast?.['farm'].waking,
             yard: game['yard'],
           };
-          const plain = ['cards', 'end', 'eye', 'letters', 'map', 'outlines', 'pages', 'queen', 'room', 'seeds'];
+          const plain = 'bane cards end eye letters map outlines pages queen room seeds'.split(' ');
           return [
             ...Object.entries(all).flatMap(([name, one]) => (one ? [name] : [])),
             ...plain.filter((name) => !rest['missing'].has(name)),
@@ -181,7 +181,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(live.tick).toBeGreaterThan(world.tick + 10);
     expect(parts()).toEqual(ROAD);
     world.distance = BEAST.journey * CLOSE;
-    const near = [...ROAD, 'boss', 'epilogue', 'fury', 'pass', 'queen'];
+    const near = [...ROAD, 'bane', 'boss', 'epilogue', 'fury', 'pass', 'queen'];
     await expect.poll(here).toEqual(near.toSorted());
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
     await expect.poll(here).toEqual([...near, 'guests', 'vigil', 'eye', 'village'].toSorted());
@@ -479,7 +479,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(banner).toContain(NEWER);
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick);
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'epilogue', 'pass'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'bane', 'boss', 'epilogue', 'pass'].toSorted());
     expect(errors).toEqual([]);
   });
 

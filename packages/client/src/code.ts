@@ -27,6 +27,7 @@ const CODE = {
   pass: () => import('./parts/pass.ts'),
   onion: () => import('./parts/onion.ts'),
   boss: () => import('./parts/boss.ts'),
+  bane: () => import('./parts/bane.ts'),
   queen: () => import('./parts/queen.ts'),
   fury: () => import('./parts/fury.ts'),
   ember: () => import('./parts/ember.ts'),

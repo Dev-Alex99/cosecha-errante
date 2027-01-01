@@ -26,7 +26,7 @@ type Where = Pick<RunState, 'stretch'>;
 const START: Where = { stretch: 0 };
 
 /** Seconds that one that flees is seen before the dawn is written where it stands. */
-const FLEES = 1.5;
+const FLEES = 2.2;
 
 /** Ticks that the light takes, and those until the next news. */
 const LIT = LAST_NIGHT.sunrise.from + LAST_NIGHT.sunrise.lasts + 4;
@@ -69,7 +69,7 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
       falls = passed.act === pass.opens ? fallsFor(a, b) : 0;
     if (falls > 0) {
       // Until then, not even that a new day begins.
-      all.push({ ...change(passed.act), news: ['', 0] });
+      all.push({ ...change(passed.act), news: ['', falls] });
       const [text, seconds = 0, word] = news;
       all.push({
         ...change({ ...UNSEEN, after: falls * TICK_RATE }),
@@ -87,13 +87,13 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
     fronts = coming.filter(({ a: kind }) => kind !== boss?.kind),
     back = coming.find(({ a: kind }) => kind === boss?.kind);
   if (fronts.length > 0 && !(boss && ENEMY_CARDS[boss.kind].words?.quiet))
-    all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2] });
+    all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2, '', false, true] });
   // Said last, which is what stays: it matters more than who else comes.
   if (boss && back) {
     const { words, returns = UNSEEN, feet = 0 } = ENEMY_CARDS[boss.kind],
       name = words?.name ?? '',
       // The one that ends the journey is said as the rest when they come.
-      news: News = (!bossOf(a) && words?.comes) || [`¡Vuelve ${name} por ${sideOf(back)}!`, 2];
+      news: News = (!bossOf(a) && words?.comes) || [`¡Vuelve ${name} por ${sideOf(back)}!`, 2, '', false, true];
     all.push({ act: returns, x: back.x, y: back.y + feet, a: 0, news });
   }
   all.push(...fronts.flatMap(climbers));

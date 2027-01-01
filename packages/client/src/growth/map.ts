@@ -46,9 +46,7 @@ interface Where extends Journey {
 const GROWS = 0.9,
   SETS_OFF = 0.8,
   WALK = 2.6,
-  LASTS = 6.9,
-  /** What was said before has gone. The same as in the styles. */
-  AFTER = 0.4,
+  LASTS = 6.5,
   GOES = 0.4;
 
 /** Only what can be rebuilt today counts. */
@@ -125,7 +123,7 @@ export class JourneyMap {
         [, flowers] = this.growing;
       this.growing = [map, flowers];
       this.put(where, this.at, [map.el, flowers.el]);
-      this.leaveIn(LASTS - AFTER);
+      this.leaveIn(LASTS);
       map.sprout(GROWS);
     });
   }
@@ -173,12 +171,12 @@ export class JourneyMap {
         this.growing = [map, flowers];
         this.put(where, to, [map.el, flowers.el]);
         this.leaveIn(LASTS);
-        map.sprout(GROWS, AFTER);
-        flowers.sprout(WALK, AFTER + SETS_OFF);
+        map.sprout(GROWS);
+        flowers.sprout(WALK, SETS_OFF);
         if (!isCalm())
           this.beast.animate([{ translate: `calc(${from - to} * var(--px)) 0` }, { translate: '0 0' }], {
             duration: WALK * 1000,
-            delay: (AFTER + SETS_OFF) * 1000,
+            delay: SETS_OFF * 1000,
             // As the flowers come out: see `Living`.
             easing: 'cubic-bezier(0.5, 1, 0.89, 1)',
             fill: 'backwards',
@@ -199,6 +197,12 @@ export class JourneyMap {
     for (const one of this.growing) one.turn(false, GOES);
     this.growing = [];
     this.box.classList.remove('show');
+  }
+  /** At once. */
+  drop(): void {
+    if (!this.isOut) return;
+    this.hide();
+    this.box.replaceChildren();
   }
 
   private put(where: Where, at: number, pictures: readonly HTMLCanvasElement[]): void {

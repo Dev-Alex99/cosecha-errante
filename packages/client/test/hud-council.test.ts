@@ -80,9 +80,18 @@ beforeEach(() => {
   vi.stubGlobal('document', document);
   vi.stubGlobal('ImageData', Pixels);
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  vi.stubGlobal('window', { setTimeout: () => 0 });
+  vi.useFakeTimers();
+  vi.stubGlobal('window', { setTimeout });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+/** What is being said goes, and there is room for the next. */
+function unsay(hud: ReturnType<typeof hudOn>, text: string): void {
+  hud.unsay(text);
+  vi.advanceTimersByTime(400);
+}
 
 function table() {
   const hud = hudOn();
@@ -222,10 +231,10 @@ it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más ur
   };
   hud.banner('¡Maíz despierta!');
   expect(meet()).toBe('¡Maíz despierta!');
-  hud.unsay('¡Maíz despierta!');
+  unsay(hud, '¡Maíz despierta!');
   expect(says()).toBe(feedingText('Alba'));
   // It has already been said: once it goes away, it does not come back while they are still there.
-  hud.unsay(feedingText('Alba'));
+  unsay(hud, feedingText('Alba'));
   expect(says()).toBe('');
   hud.begin();
   expect(meet()).toBe(feedingText('Alba'));
@@ -243,10 +252,10 @@ it('lo que hay que saber de un jefe espera a que acabe el cartel de su llegada, 
   hud.banner(comes[0]);
   w.spawnEnemy(kind, 0, -80)!.state = 'walk';
   expect(says()).toBe(comes[0]);
-  hud.unsay(comes[0]);
+  unsay(hud, comes[0]);
   const tip = says();
   expect(tip).toMatch(/^Las piedras rebotan en su costra/);
-  hud.unsay(tip);
+  unsay(hud, tip);
   expect(says()).toBe('');
 });
 
@@ -265,15 +274,15 @@ it('que un jefe vaya a perder fuerza espera a que se lea el peligro, y le deja e
   w.tick += sec(2);
   see();
   expect(says()).toBe('¡La Reina se enfurece!');
-  hud.unsay('¡La Reina se enfurece!');
+  unsay(hud, '¡La Reina se enfurece!');
   w.tick++;
   see();
   expect(says()).toBe(fewer);
-  hud.banner('¡Vuelve la Reina por la derecha!');
+  hud.banner('¡Vuelve la Reina por la derecha!', 2, '', false, true);
   w.tick++;
   see();
   expect(says()).toBe('¡Vuelve la Reina por la derecha!');
-  hud.unsay('¡Vuelve la Reina por la derecha!');
+  unsay(hud, '¡Vuelve la Reina por la derecha!');
   w.tick++;
   see();
   expect(says()).toBe('');

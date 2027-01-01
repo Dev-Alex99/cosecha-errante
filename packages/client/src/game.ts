@@ -385,8 +385,8 @@ export class Game {
     const rescue = this.own.rescues.see(this.plots, e, seq);
     if (rescue) this.perform(rescue, e.x, e.y, e.a);
     if (e.type === Ev.Hit && e.a > 0) this.cast.enemyStruck(e.target as EnemyKind, e.x, e.y);
-    if (e.type === Ev.PlayerHurt) this.cast.playerStruck(e.a);
-    if (e.type === Ev.PlayerHurt && e.a === this.me) this.cast.hurtShake();
+    if (e.type === Ev.PlayerHurt) this.cast.playerStruck(e.a, e.a === this.me);
+    if (e.type === Ev.HeartHurt) this.hud.bite();
     const news = newsOf(e, this.latest?.night ?? false, this.news.offered);
     // The dawn of a pass has its own.
     if (news && !this.isOver && !(e.type === Ev.Dawn && this.latest && isStop(this.latest))) this.hud.banner(...news);

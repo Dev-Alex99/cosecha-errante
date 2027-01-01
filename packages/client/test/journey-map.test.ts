@@ -3,16 +3,11 @@ import {
   Biome,
   BUILDINGS,
   Building,
-  Crop,
   DAY_TICKS,
-  EnemyKind,
   Leg,
   Phase,
   RUINS,
   TICK_RATE,
-  World,
-  decodeSnapshot,
-  encodeSnapshot,
   type BiomeId,
   type Snapshot,
   type Village,
@@ -23,7 +18,7 @@ import { JourneyMap } from '../src/growth/map.ts';
 import { ALL, recall } from '../src/learnt.ts';
 import type { Growth } from '../src/growth/brush.ts';
 import { Fake } from './fake.ts';
-import { Pixels, hudOn } from './interface.ts';
+import { Pixels } from './interface.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 
@@ -240,14 +235,12 @@ it('la bestia llega andando desde donde estaba, y con menos movimiento ya está 
   expect(walks({ stretch: 2 })).toBeNull();
 });
 
-it('crece cuando se ha ido lo de antes, la bestia anda y florece lo que deja atrás; al irse, vuelve por donde vino', () => {
+it('crece, la bestia anda y florece lo que deja atrás; al irse, vuelve por donde vino', () => {
   const { box, map } = mapped();
   map.cross(where());
   const [land, flowers] = box.children;
   const seen = (one: Fake): number => one.painted.at(-1)!;
   const old = seen(flowers);
-  growAll(0.4);
-  expect([seen(land), seen(flowers)]).toEqual([0, old]);
   growAll(0.45);
   growAll(0.45);
   const whole = seen(land);
@@ -255,7 +248,7 @@ it('crece cuando se ha ido lo de antes, la bestia anda y florece lo que deja atr
   for (let i = 0; i < 40; i++) growAll(0.1);
   expect(seen(land)).toBe(whole);
   expect(seen(flowers)).toBeGreaterThan(old);
-  vi.advanceTimersByTime(6900);
+  vi.advanceTimersByTime(6500);
   growAll(0.2);
   growAll(0.2);
   expect(seen(land)).toBeLessThan(whole);
@@ -326,175 +319,4 @@ it('el pueblo del mapa es el que ha levantado el equipo', () => {
   expect(new Set([painted(RUINS), painted(level(0)), painted(level(1)), painted(whole)]).size).toBe(3);
   // With one of them still to be raised, it is not whole.
   expect(painted(level(3))).toBe(painted(level(1)));
-});
-
-/** The interface over a game. `see`: whether the map is over it after the next news. */
-function table() {
-  const hud = hudOn();
-  hud.map = new JourneyMap(at('#journey') as unknown as HTMLElement);
-  const w = new World(1);
-  w.addPlayer(0);
-  w.start();
-  w.enemies = [];
-  const isOut = (): boolean => at('#journey').classList.contains('show');
-  const see = (): boolean => {
-    hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false, w.shell().barn, {
-      lands: LANDS,
-      stretch: w.stretch,
-      village: w.village,
-      iced: w.iced,
-      seeds: w.seeds,
-    });
-    return isOut();
-  };
-  const alarm = (): void => {
-    w.spawnEnemy(EnemyKind.Corn, 60, 0)!.state = 'loose';
-  };
-  /** The land is said, and then nothing more is. */
-  const tell = (): void => {
-    hud.banner('Etapa 1 de 3', 5, 'Bosque', true);
-    vi.advanceTimersByTime(5000);
-  };
-  return { hud, w, see, isOut, alarm, tell };
-}
-
-it('el mapa sale cuando se va lo que se dice de la tierra, una vez, y se va solo', () => {
-  const { hud, see, isOut } = table();
-  hud.banner('Etapa 1 de 3', 5, 'Bosque', true);
-  expect(see()).toBe(false);
-  vi.advanceTimersByTime(4999);
-  expect(see()).toBe(false);
-  vi.advanceTimersByTime(1);
-  expect(see()).toBe(true);
-  vi.advanceTimersByTime(6899);
-  expect([see(), hud.map!.isOut]).toEqual([true, true]);
-  vi.advanceTimersByTime(1);
-  expect([isOut(), hud.map!.isOut]).toEqual([false, false]);
-  expect(see()).toBe(false);
-  hud.banner('Último maíz', 1);
-  vi.advanceTimersByTime(1000);
-  expect(see()).toBe(false);
-});
-
-it.each<[string, (t: ReturnType<typeof table>) => void]>([
-  ['otra cosa que decir', ({ hud }) => hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 1')],
-  ['la pausa', ({ hud }) => hud.hold(true)],
-  ['otra partida', ({ hud }) => hud.begin()],
-  [
-    'una alarma',
-    ({ alarm, see }) => {
-      alarm();
-      see();
-    },
-  ],
-  [
-    'el final',
-    ({ w, see }) => {
-      w.phase = Phase.Lost;
-      see();
-    },
-  ],
-])('el mapa deja sitio a %s, y no vuelve', (_, happens) => {
-  const t = table();
-  t.tell();
-  expect(t.see()).toBe(true);
-  happens(t);
-  expect(t.isOut()).toBe(false);
-  t.hud.hold(false);
-  vi.advanceTimersByTime(9000);
-  t.w.enemies = [];
-  t.w.phase = Phase.Playing;
-  expect(t.see()).toBe(false);
-});
-
-it('con una alarma espera a que acabe, y otra partida no enseña el de la anterior', () => {
-  const { hud, w, see, alarm, tell } = table();
-  tell();
-  alarm();
-  expect(see()).toBe(false);
-  w.enemies = [];
-  expect(see()).toBe(true);
-  tell();
-  hud.begin();
-  expect(see()).toBe(false);
-});
-
-// Who comes in, or loads the page again, is told of the land where the fight is.
-it.each<[string, Leg, boolean, boolean]>([
-  ['de día por el camino', Leg.Road, false, true],
-  ['bajando al pueblo', Leg.Descent, false, true],
-  ['en el pueblo', Leg.Village, false, true],
-  ['de noche por el camino', Leg.Road, true, false],
-  ['en el paso, antes de la última noche', Leg.Pass, false, false],
-  ['en la última noche', Leg.LastNight, true, false],
-  ['cuando vuelve la Reina', Leg.Return, true, false],
-])('quien entra %s', (_, leg, night, comes) => {
-  const { hud, w, see, alarm, tell } = table();
-  Object.assign(w, { leg, night });
-  tell();
-  expect(see()).toBe(comes);
-  if (comes) return;
-  expect(hud.advise('Dispárale al cuello')).toBe(true);
-  // Not when it dawns either, and in the pause as always.
-  vi.advanceTimersByTime(9000);
-  Object.assign(w, { leg: Leg.Road, night: false });
-  expect(see()).toBe(false);
-  hud.map!.copy(at('#pauseMap') as unknown as HTMLElement);
-  expect(at('#pauseMap').classList.contains('show')).toBe(true);
-  // With an alarm in the middle, the same.
-  Object.assign(w, { leg, night });
-  tell();
-  alarm();
-  see();
-  w.enemies = [];
-  Object.assign(w, { leg: Leg.Road, night: false });
-  expect(see()).toBe(false);
-});
-
-it('mientras se ve no se dice nada que pueda esperar; donde no cabe, no quita el sitio a nadie', () => {
-  const { hud, see, tell } = table();
-  tell();
-  expect([see(), hud.advise('Alba ya le da de comer')]).toEqual([true, false]);
-  vi.stubGlobal('innerWidth', 700);
-  tell();
-  expect([see(), hud.advise('Alba ya le da de comer')]).toEqual([false, true]);
-});
-
-it('lo que falta por decir espera a que acabe lo que se dice, y pasa antes que el mapa', () => {
-  const { hud, see } = table();
-  hud.banner('Etapa 1 de 3', 5, 'Bosque', true);
-  hud.untold = 'Hay una versión nueva del juego';
-  see();
-  expect(at('#banner').textContent).toContain('Etapa 1 de 3');
-  vi.advanceTimersByTime(5000);
-  expect(see()).toBe(false);
-  expect([at('#banner').textContent, hud.untold]).toEqual(['Hay una versión nueva del juego', '']);
-  vi.advanceTimersByTime(7999);
-  expect(see()).toBe(false);
-  vi.advanceTimersByTime(1);
-  expect(see()).toBe(true);
-});
-
-it('lo que falta por decir se dice otra vez si algo lo quita antes de que dé tiempo a leerlo', () => {
-  const { hud, see } = table(),
-    newer = 'Hay una versión nueva del juego';
-  const said = (): string | null => {
-    see();
-    return at('#banner').textContent;
-  };
-  hud.untold = newer;
-  expect(said()).toBe(newer);
-  vi.advanceTimersByTime(1000);
-  hud.banner('Vienen a por el calor de la bestia', 2);
-  expect(said()).toBe('Vienen a por el calor de la bestia');
-  vi.advanceTimersByTime(2000);
-  expect(said()).toBe(newer);
-  // Another game.
-  hud.begin();
-  expect(said()).toBe(newer);
-  // It has been read.
-  vi.advanceTimersByTime(5000);
-  hud.banner('¡Maíz despierta!', 2);
-  vi.advanceTimersByTime(2000);
-  expect([said(), hud.untold]).toEqual(['¡Maíz despierta!', '']);
 });

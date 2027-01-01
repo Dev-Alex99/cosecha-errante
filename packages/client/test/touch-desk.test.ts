@@ -53,7 +53,7 @@ function desk() {
   const session = {
     controls,
     game: { latest, drawn, own: { farm: null, village: {}, stats: { mouthReach: 0 } } },
-    hud: { icons: { paint() {} }, fit() {}, hand, standing: null, said: null, about: null },
+    hud: { icons: { paint() {} }, says: { fit() {} }, hand, standing: null, said: null, about: null },
     hold,
   };
   const view = { byTouch: false, scene: {} };

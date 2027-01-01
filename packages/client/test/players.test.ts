@@ -221,6 +221,25 @@ describe('el cuerpo de un jugador', () => {
     expect(puffs).toHaveLength(2);
   });
 
+  it('a quien ha caído no lo tapa nadie, y su contorno se ve también de noche y sobre cualquier suelo', () => {
+    (scene.lights as { dark: number }).dark = 1;
+    const inks = (): number =>
+      scene.layers.bodies.children.filter((one) => one.visible && (one as Sprite).tint === INK_TINT).length;
+    const lowest = (): number => {
+      const standing = scene.layers.crowd.all.filter(({ sprite }) => sprite.visible);
+      return standing.reduce((low, one) => (one.depth > low.depth ? one : low)).sprite.x;
+    };
+    // Somebody else is further down.
+    const mate = { x: 5, y: 60 };
+    drawn({}, { x: 90, mate });
+    expect([lowest(), inks()]).toEqual([5, 0]);
+    drawn({ downed: true }, { x: 90, mate });
+    expect([lowest(), inks()]).toEqual([90, 4]);
+    // On their feet again, they stand where they are.
+    drawn({}, { x: 90, mate });
+    expect([lowest(), inks()]).toEqual([5, 0]);
+  });
+
   it('la flecha está delante de quien juega, y no sale si está en el suelo', () => {
     const [, arrow] = scene.layers.shots.children;
     drawn({}, { x: 10, y: 20, aim: 0 });

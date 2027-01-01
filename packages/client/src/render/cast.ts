@@ -234,11 +234,9 @@ export class Cast {
     this.farm.open(first);
   }
 
-  playerStruck(id: number): void {
+  /** `mine`: it is whoever looks. */
+  playerStruck(id: number, mine: boolean): void {
     this.players.struck(id);
-  }
-
-  hurtShake(): void {
-    this.stage.scene.fx.jolt(4);
+    if (mine) this.stage.scene.fx.jolt(4);
   }
 }

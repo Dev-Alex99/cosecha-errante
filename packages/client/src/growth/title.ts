@@ -42,4 +42,9 @@ export class Title {
     this.box.classList.remove('show');
     this.shown = null;
   }
+  /** At once. */
+  drop(): void {
+    this.hide();
+    this.box.replaceChildren();
+  }
 }

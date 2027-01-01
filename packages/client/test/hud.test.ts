@@ -6,7 +6,6 @@ import {
   DAY_TICKS,
   DT,
   EnemyKind,
-  Ev,
   NIGHT_TICKS,
   Leg,
   TICK_RATE,
@@ -17,10 +16,9 @@ import {
   encodeSnapshot,
   sec,
   Phase,
-  type GameEvent,
 } from '@ce/shared';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { CONTENT_NEWS, SAP_NEWS, newsOf, offerText, storeText } from '../src/alerts.ts';
+import { CONTENT_NEWS, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
 import { Pixels, element, hudOn, painted } from './interface.ts';
 import type { Standing } from '../src/upgrades.ts';
 
@@ -38,9 +36,11 @@ beforeEach(() => {
   vi.stubGlobal('document', { querySelector, createElement: element, documentElement: element() });
   vi.stubGlobal('ImageData', Pixels);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
-  vi.stubGlobal('window', { setTimeout: () => 0 });
+  vi.useFakeTimers();
+  vi.stubGlobal('window', { setTimeout });
 });
 afterEach(() => {
+  vi.useRealTimers();
   Object.assign(cards, before);
   vi.unstubAllGlobals();
 });
@@ -102,72 +102,6 @@ it('la barra de la comida enseña qué da cada marca, y su flor se abre y se cie
   expect(document.querySelector('#banner')!.textContent).toBe('');
   // It no longer matters once the game is over.
   expect(see(() => Object.assign(w, { content: false, phase: Phase.Lost }))).toEqual([]);
-});
-
-it('lo que se explica una vez espera a que no haya nada más urgente que leer', () => {
-  const { hud } = table();
-  const [banner, alarm] = ['#banner', '#alarm'].map((sel) => document.querySelector(sel)!);
-  const says = (): string => (banner.classList.contains('show') ? banner.textContent : '');
-  hud.banner('¡Calabaza despierta!');
-  hud.tip(CONTENT_NEWS);
-  expect(says()).toBe('¡Calabaza despierta!');
-  hud.unsay('¡Calabaza despierta!');
-  alarm.textContent = '¡Calabaza va al corazón! Acércate';
-  hud.tip(CONTENT_NEWS);
-  expect(says()).toBe('');
-  alarm.textContent = '';
-  hud.tip(CONTENT_NEWS);
-  expect([says(), banner.classList.contains('tip')]).toEqual([CONTENT_NEWS, true]);
-  // Whatever warns of something takes its place at once.
-  hud.banner('¡Maíz despierta!');
-  expect([says(), banner.classList.contains('tip')]).toEqual(['¡Maíz despierta!', false]);
-  hud.unsay('¡Maíz despierta!');
-  hud.tip(CONTENT_NEWS);
-  expect(says()).toBe('');
-});
-
-const NOW = 'Se rehace si nadie la ataca';
-it('lo que solo sirve en ese momento pasa delante de los avisos corrientes, pero no de un peligro ni de las letras grandes', () => {
-  const { hud } = table();
-  const [banner, alarm] = ['#banner', '#alarm'].map((sel) => document.querySelector(sel)!);
-  const says = (): string => (banner.classList.contains('show') ? banner.textContent : '');
-  hud.banner(...newsOf({ type: Ev.Awaken, x: 0, y: 0, a: Crop.Corn } as GameEvent, true, false)!);
-  hud.tip(NOW, 4.5, true);
-  expect(says()).toBe('¡Maíz despierta!');
-  hud.banner('Vienen a por el calor de la bestia', 2.4, 'Noche 3');
-  hud.tip(NOW, 4.5, true);
-  expect(says()).toMatch(/Vienen/);
-  hud.banner('¡Vuelve la Reina por la derecha!', 2);
-  alarm.textContent = '¡Calabaza va al corazón! Acércate';
-  hud.tip(NOW, 4.5, true);
-  expect(says()).toBe('¡Vuelve la Reina por la derecha!');
-  alarm.textContent = '';
-  hud.tip(NOW, 4.5, true);
-  expect(says()).toBe(NOW);
-  // Something else takes its place before anybody can read it: it is told again.
-  hud.banner('¡Nido abierto!', 2);
-  hud.tip(NOW, 4.5, true);
-  expect(says()).toBe(NOW);
-  // And once read, never more.
-  const later = performance.now() + 4000;
-  vi.stubGlobal('performance', { now: () => later });
-  hud.banner('¡Nido abierto!', 2);
-  hud.tip(NOW, 4.5, true);
-  expect(says()).toBe('¡Nido abierto!');
-});
-
-it('lo que se quita para decir algo que corre prisa se dice otra vez, y lo que ya se leyó no', () => {
-  const isSaid = (read: boolean): boolean => {
-    const { hud } = table();
-    hud.tip(CONTENT_NEWS);
-    // It goes away by itself, and what it said is still written there.
-    if (read) hud.unsay(CONTENT_NEWS);
-    hud.tip(NOW, 4.5, true);
-    hud.unsay(NOW);
-    hud.tip(CONTENT_NEWS);
-    return document.querySelector('#banner')!.classList.contains('show');
-  };
-  expect([isSaid(true), isSaid(false)]).toEqual([false, true]);
 });
 
 it('la barra del viaje marca dónde estará la bestia cuando anochezca, y si para entonces habrá llegado', () => {
@@ -314,6 +248,32 @@ it('lo que se explica en plena pelea deja ver lo que tiene detrás, también cua
   expect(veiled()).toBe(true);
 });
 
+it('un mordisco al corazón hace temblar su vida, y se dice a quien está lejos mientras dura', () => {
+  const { hud, w, player, see } = table();
+  w.enemies = [];
+  const alarm = (): string => document.querySelector('#alarm')!.textContent;
+  const go = (x: number): void => void (player.mover.x = x);
+  see(() => go(200));
+  expect(see(() => hud.bite())).toEqual(['bitten', 'alarm']);
+  expect(alarm()).toBe('¡Muerden el corazón!');
+  // Whoever comes back sees it. And something that can wait is said all the same.
+  see(() => go(60));
+  expect(alarm()).toBe('');
+  see(() => go(200));
+  hud.tip(CONTENT_NEWS);
+  expect(document.querySelector('#banner')!.textContent).toBe(CONTENT_NEWS);
+  // The plant comes first: there is something to do about it.
+  see(() => (w.spawnEnemy(EnemyKind.Corn, 20, 0)!.state = 'loose'));
+  expect(alarm()).toBe('¡Maíz va al corazón! Acércate');
+  see(() => Object.assign(w, { enemies: [], tick: w.tick + sec(2.5) }));
+  expect(alarm()).toBe('');
+  // One of the game before is no news.
+  see(() => hud.bite());
+  hud.begin();
+  see();
+  expect(alarm()).toBe('');
+});
+
 it('mide otra vez el equipo cuando cambia, aunque el reloj diga siempre lo mismo', () => {
   const { hud, w, see } = table();
   vi.stubGlobal('innerWidth', 1280);
@@ -343,42 +303,12 @@ it('perder la conexión y recuperarla se notan, y cambiar de aviso no', () => {
   expect(heard).toEqual(['offline', 'online']);
 });
 
-it('con la partida detenida un cartel no caduca: después dura lo que le quedaba', () => {
-  vi.useFakeTimers();
-  vi.stubGlobal('window', globalThis);
-  try {
-    const { hud } = table();
-    const shown = (): boolean => document.querySelector('#banner')!.classList.contains('show');
-    hud.banner('Cae la noche 1', 2);
-    vi.advanceTimersByTime(1500);
-    hud.hold(true);
-    vi.advanceTimersByTime(60_000);
-    expect(shown()).toBe(true);
-    hud.hold(false);
-    vi.advanceTimersByTime(499);
-    expect(shown()).toBe(true);
-    vi.advanceTimersByTime(1);
-    expect(shown()).toBe(false);
-    // One that had already gone does not come back, nor makes the next one shorter.
-    hud.hold(true);
-    hud.hold(false);
-    hud.banner('Amanece', 2);
-    vi.advanceTimersByTime(1999);
-    expect(shown()).toBe(true);
-    // Only what it says now can be taken back.
-    hud.unsay('Cae la noche 1');
-    expect(shown()).toBe(true);
-    hud.unsay('Amanece');
-    expect(shown()).toBe(false);
-  } finally {
-    vi.useRealTimers();
-  }
-});
-
 it('una savia más y una mejora que espera se notan al llegar, y la que ya esperaba al entrar, una vez', () => {
   const { hud, w, see } = table();
   const says = (): string => document.querySelector('#banner')!.textContent;
   const hears = (standing: Partial<Standing>): string[] => {
+    // Whatever was being said has gone.
+    hud.says.begin();
     heard.length = 0;
     hud.sap({ sap: 0, waiting: 0, taken: [], offer: [], ...standing });
     return [...heard];
@@ -416,6 +346,7 @@ it('si la primera savia llega de golpe con una mejora, el cartel dice también d
   let lasts = 0;
   vi.stubGlobal('window', { setTimeout: (_: unknown, ms: number) => (lasts = ms) });
   const says = (standing: Partial<Standing>): [string, number] => {
+    hud.says.begin();
     hud.sap({ sap: 0, waiting: 0, taken: [], offer: [], ...standing });
     return [document.querySelector('#banner')!.textContent, lasts];
   };

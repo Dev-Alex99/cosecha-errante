@@ -72,13 +72,12 @@ export function table() {
     showDeath: (kind: number, x: number, y: number) => void deaths.push([kind, x, y]),
     enemyBorn: (id: number) => void born.push(id),
     enemyStruck: (kind: number) => void struck.push(`enemy ${kind}`),
-    playerStruck: (id: number) => void struck.push(`player ${id}`),
+    playerStruck: (id: number, mine: boolean) => void struck.push(`player ${id}`, ...(mine ? ['shake'] : [])),
     raise: (shell: ShellStats, now: boolean) => void raised.push([shell, now]),
     dim() {},
     bedsOpen: (first: number) => void beds.push(first),
     undo() {},
     changesOf: () => [],
-    hurtShake: () => void struck.push('shake'),
   };
   const controls = {
     crop: 0,
@@ -118,6 +117,7 @@ export function table() {
       begin: () => void begun.push(host.world.tick),
       hold: (on: boolean) => void held.push(on),
       hand: (moment: string) => void marks.push(moment),
+      bite: () => void marks.push('bite'),
     } as unknown as Hud,
     controls as unknown as Controls,
   );

@@ -113,7 +113,7 @@ export function openSession(menu: Menu) {
         sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
       };
       if (falls === 0) return say();
-      hud.banner('', 0);
+      hud.banner('', falls);
       sunrise = window.setTimeout(say, falls * 1000);
       return;
     }
@@ -162,7 +162,7 @@ export function openSession(menu: Menu) {
     // It is said once, so it waits until no menu covers it.
     if (!untold || !controls.enabled || volume.open) return;
     untold = false;
-    hud.untold = 'Hay una versión nueva del juego. Recarga la página al terminar la partida.';
+    hud.says.untold = 'Hay una versión nueva del juego. Recarga la página al terminar la partida.';
   }
 
   /** What has been asked for and the server has not given yet. */
@@ -379,7 +379,7 @@ export function openSession(menu: Menu) {
       choosers.push(openSeeds(view, hud.icons, (seeds) => current?.send({ t: 'seeds', seeds })));
       tellAgain();
     },
-    map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
+    map: ({ JourneyMap }) => void (hud.says.map = new JourneyMap($('#journey'))),
     end: withSounds('end', ({ Ending }) => {
       ending = new Ending(lobby, view, hud);
       tellEnd();
@@ -436,7 +436,7 @@ export function openSession(menu: Menu) {
     onGuide: () => coming.again(),
     onChange: attend,
   });
-  addEventListener('resize', () => hud.fit());
+  addEventListener('resize', () => hud.says.fit());
 
   return {
     hud,

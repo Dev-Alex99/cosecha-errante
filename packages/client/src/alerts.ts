@@ -3,6 +3,8 @@ import {
   BIOMES,
   CHILI_CONE,
   CROPS,
+  Crop,
+  Deed,
   ENEMIES,
   EnemyKind,
   Ev,
@@ -15,12 +17,14 @@ import {
   TICK_RATE,
   isStop,
   roomIn,
+  sec,
   unitsOf,
   type BiomeId,
   type CropKind,
   type EnemyView,
   type GameEvent,
   type PlayerStats,
+  type PlayerView,
   type PlotView,
   type Seeds,
   type Snapshot,
@@ -46,11 +50,33 @@ const loosePlants = once((enemies: Snapshot['enemies']) => {
     name = CROPS[def.crop].name;
   }
   if (loose === 0) return '';
-  return loose === 1 ? `¡${name} va al corazón! Acércate` : `¡${loose} plantas van al corazón! Acércate`;
+  return loose === 1 ? `¡${name} va al corazón!` : `¡${loose} plantas van al corazón!`;
 });
-/** Names the plant that nobody attends, or says how many. Empty if there are none. */
-export const alarmText = ({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'>): string =>
-  phase === Phase.Playing ? loosePlants(enemies) : '';
+/** Names the plant that nobody attends, or says how many. Whoever lies on the ground is not asked to go. Empty if there are none. */
+export function alarmText(
+  { phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'>,
+  me?: Pick<PlayerView, 'downed'>,
+): string {
+  const loose = phase === Phase.Playing ? loosePlants(enemies) : '';
+  return loose && !me?.downed ? `${loose} Acércate` : loose;
+}
+
+/** From how far the heart is not seen well, in units, and for how many ticks after a bite it is said. */
+const FAR = 150,
+  BITTEN = sec(2.5);
+/** That it is being bitten, for whoever is not there to see it. `at`: the tick of the last bite. */
+export const bittenText = (
+  { phase, tick }: Pick<Snapshot, 'phase' | 'tick'>,
+  me: Pick<PlayerView, 'x' | 'y'> | undefined,
+  at: number,
+): string =>
+  phase === Phase.Playing && tick - at < BITTEN && me && Math.hypot(me.x, me.y) > FAR ? '¡Muerden el corazón!' : '';
+
+/** Ticks that a level takes to be seen once somebody has handed over what it needed. */
+const RISES = sec(4);
+/** Whether somebody is handing something over at the village, or has just done it: nothing may cover what it does. */
+export const isGiving = ({ players }: Pick<Snapshot, 'players'>): boolean =>
+  players.some(({ deed, deedAge, absent }) => !absent && deed === Deed.Give && deedAge < RISES);
 
 /** How many heaps there are on the ground that will run out, or that will not: what a boss left. */
 export function heapsOf(pickups: Snapshot['pickups'], stays: boolean): number {
@@ -233,7 +259,7 @@ export const SETS_OFF = biomeNews(Biome.Forest, 0, 'alguien guarda el paso');
  * something to choose for the shell, which one day has it all.
  */
 export function newsOf({ type, a }: GameEvent, night: boolean, offered: boolean): News | null {
-  if (type === Ev.Night) return ['Vienen a por el calor de la bestia', 2.4, `Noche ${a}`];
+  if (type === Ev.Night) return ['Vienen por el calor de la bestia', 2.4, `Noche ${a}`];
   if (type === Ev.Dawn)
     return [
       `La bestia sigue en pie${offered ? `: mejora su caparazón con ${keyName('upgrade')}` : ''}`,

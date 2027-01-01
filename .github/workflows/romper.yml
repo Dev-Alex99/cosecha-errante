@@ -21,10 +21,10 @@ on:
 permissions:
   contents: read
 
-# One at a time: the rest of the machines are for the pull requests. Those that come meanwhile wait in line; without `queue`
-# only the last one would, and it would cancel whoever was waiting.
+# One at a time, and in the same line as comparar.yml, which says how many machines are left for the pull requests. Those that
+# come meanwhile wait; without `queue` only the last one would, and it would cancel whoever was waiting.
 concurrency:
-  group: romper
+  group: comparar-romper
   queue: max
 
 jobs:

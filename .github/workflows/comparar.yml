@@ -19,10 +19,11 @@ on:
 permissions:
   contents: read
 
-# One at a time, and in line. It is not the line of partidas.yml, so neither waits for the other. GitHub gives this account
-# 20 machines at once: with the seven of partidas.yml, these six leave seven, and a pull request needs six.
+# One at a time, and in line, which is also the line of romper.yml: a group belongs to the whole repository. GitHub gives this
+# account 20 machines at once: with the seven of partidas.yml, which has its own lines, these six leave seven, and a pull
+# request needs six. With `queue` in both, nobody cancels whoever is waiting.
 concurrency:
-  group: comparar
+  group: comparar-romper
   queue: max
 
 jobs:

@@ -44,7 +44,7 @@ import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { dropPickup, stepPickups, stepSpoils, type Spoils } from './systems/pickups.ts';
 import { act, createPlayer, hurt, stepPlayers, vulnerable } from './systems/players.ts';
-import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
+import { emptyPlot, scald, soak, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { offerUpgrade } from './systems/sap.ts';
 import { isSunrise, landsOf, roadsOf, stepStop } from './systems/stretches.ts';
@@ -469,6 +469,11 @@ export class World {
 
   dropPickup(crop: CropKind, x: number, y: number): void {
     dropPickup(this, crop, x, y);
+  }
+
+  /** The tears of that player reach a dry plot. */
+  water(i: number, by: number): void {
+    soak(this, i, by);
   }
 
   /** Fires in a straight line. For any other start, `launch`. */

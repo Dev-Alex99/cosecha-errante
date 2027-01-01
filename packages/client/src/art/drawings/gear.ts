@@ -8,6 +8,7 @@ import { Sketch } from '../sketch.ts';
 // they are. With their feet in the same place as them, and it follows their hat (render/gear.ts).
 
 const { root: WOOD, pumpkin: CLAY, leather: STRAP, ash: SMOKE, fire: FIRE } = RAMPS;
+const { snow: TIN, stream: WATER } = RAMPS;
 const { corn: GRAIN, straw: STRAW, tick: THORN, linen: LINEN } = RAMPS;
 type Point = readonly [x: number, y: number];
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
@@ -112,6 +113,47 @@ const pouch = (x: number, up: number): Pose => {
     .rect(cx + 1, cy - 5, 2, 2, RAMPS.leaf[3]);
   return { body, glow };
 };
+/** A watering can that drips. `side`: to where it pours. */
+const can = (x: number, up: number, side: number): Pose[] =>
+  cycle(4, (turn) => {
+    const [cx, cy] = at([x, up]);
+    const body = blank()
+      // Its handle, over it and behind.
+      .tube(
+        [
+          [cx + side * 2, cy - 3],
+          [cx - side * 1, cy - 6],
+          [cx - side * 4, cy - 3],
+          [cx - side * 3, cy + 1],
+        ],
+        [0.7],
+        TIN.slice(1),
+        { edge: INK },
+      )
+      .tube(
+        [
+          [cx + side * 2, cy + 2],
+          [cx + side * 6, cy - 4],
+        ],
+        [1.2, 0.8],
+        TIN.slice(1),
+        { edge: INK },
+      )
+      .rect(cx - 3, cy - 3, 6, 7, INK)
+      .rect(cx - 2, cy - 2, 5, 5, TIN[1])
+      .rect(cx - 2, cy - 2, 2, 5, TIN[2])
+      .rect(cx - 2, cy - 2, 5, 1, TIN[3])
+      .rect(cx - 2, cy + 1, 5, 1, TIN[0])
+      .rect(Math.round(cx + side * 7) - 1, cy - 6, 3, 2, TIN[3]);
+    const glow = blank().rect(
+      Math.round(cx + side * 8),
+      Math.round(cy - 3 + turn * 9),
+      1,
+      turn < 0.3 ? 1 : 2,
+      WATER[3],
+    );
+    return { body, glow };
+  });
 const one = (pose: Pose): ReturnType<typeof film> => film([pose], { ticks: 1 });
 
 export default {
@@ -174,5 +216,8 @@ export default {
     pouch: one(pouch(-5, 3)),
     pouchFront: one(pouch(4, 3)),
     pouchBack: one(pouch(-4, 3)),
+    can: film(can(6, 4, 1), { ticks: 4, loop: true }),
+    canFront: film(can(-8, 4, -1), { ticks: 4, loop: true }),
+    canBack: film(can(8, 4, 1), { ticks: 4, loop: true }),
   },
 } satisfies EntityDrawing;

@@ -15,6 +15,7 @@ export const WORN: Readonly<Partial<Record<UpgradeId, Worn>>> = {
   [Upgrade.WickPumpkin]: { clip: seen('gear.lantern'), at: 'hip' },
   [Upgrade.WildSeed]: { clip: seen('gear.sprig'), at: 'back' },
   [Upgrade.Seasoning]: { clip: seen('gear.pouch'), at: 'hip' },
+  [Upgrade.WaterTears]: { clip: seen('gear.can'), at: 'hip' },
 };
 /** Who each one goes as. All of it has a piece of the colour of the player, because it covers part of the one they had. */
 export const CARRIED: Readonly<Record<GuestId, readonly Worn[]>> = {

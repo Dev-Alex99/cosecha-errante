@@ -20,6 +20,7 @@ import { patience } from './upgrades/patience.ts';
 import { seasoning } from './upgrades/seasoning.ts';
 import { slowFire } from './upgrades/slow-fire.ts';
 import { tightCob } from './upgrades/tight-cob.ts';
+import { waterTears } from './upgrades/water-tears.ts';
 import { wickPumpkin } from './upgrades/wick-pumpkin.ts';
 import { wildSeed } from './upgrades/wild-seed.ts';
 
@@ -42,6 +43,7 @@ export const UPGRADE_CARDS: Readonly<Record<OfferedId, UpgradeCard>> = {
   [Upgrade.WickPumpkin]: wickPumpkin,
   [Upgrade.WildSeed]: wildSeed,
   [Upgrade.Seasoning]: seasoning,
+  [Upgrade.WaterTears]: waterTears,
 };
 
 export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {

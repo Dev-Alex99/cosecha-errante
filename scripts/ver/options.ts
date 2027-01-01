@@ -204,6 +204,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'mazorca-prieta': 'apuntar:100:40 usar:1 rafaga:16:33:jugador captura usar:1 rafaga:12:40:tick captura',
   'calabaza-mecha': 'apuntar:-10:44 usar:3 rafaga:20:33:mira captura rafaga:24:33:mira',
   'semilla-brava': 'captura rafaga:12:120:todo interactuar rafaga:12:60:jugador captura',
+  'llanto-riega': 'captura apuntar:-112:74 usar:3 rafaga:24:140:todo captura',
   sazon:
     'esperar:2600 apuntar:345:-12 elegir:2 interactuar rafaga:16:90:mira captura esperar:1800 elegir:3 interactuar rafaga:16:90:mira captura',
   espinas: 'captura rafaga:12:100:todo captura',

@@ -68,7 +68,7 @@ describe('la ficha de un jefe', () => {
   });
 
   it('y lo que hay en el suelo se ve igual: nadie pisa lava invisible, ni un camino que no se avisa', () => {
-    const ofOnions: number[] = [Shot.Tears, Shot.Sob];
+    const ofOnions: number[] = [Shot.Tears, Shot.WaterTears, Shot.Sob];
     const onTheGround = Object.values(Shot).filter((kind) => 'stays' in SHOTS[kind] && !ofOnions.includes(kind));
     expect(onTheGround).not.toEqual([]);
     for (const kind of onTheGround) {
@@ -80,6 +80,8 @@ describe('la ficha de un jefe', () => {
   it('lo que avisa una cebolla despierta no espera a su parte: ni hasta dónde llega su golpe ni su charco', () => {
     const { rings, threatens, alarms } = ENEMY_CARDS[EnemyKind.Onion];
     expect(SHOT_CARDS[Shot.Sob]).toMatchObject({ flat: true, clip: { clip: 'tears.threat' } });
+    // That of the workshop is as the usual one until its part arrives.
+    expect(SHOT_CARDS[Shot.WaterTears]).toMatchObject({ flat: true, clip: { clip: 'tears.rain' } });
     addCards(onion.cards);
     expect(ENEMY_CARDS[EnemyKind.Onion]).toMatchObject({ rings, threatens, alarms });
     expect(SHOT_CARDS[Shot.Sob].clip.clip).toBe('tears.threat');

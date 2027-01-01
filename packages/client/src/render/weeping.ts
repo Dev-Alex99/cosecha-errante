@@ -1,9 +1,9 @@
 import {
   ENEMIES,
-  Shot,
   TEARS,
   TICK_RATE,
   Weeps,
+  isCloud,
   isInTears,
   layersLeft,
   layersOf,
@@ -40,7 +40,7 @@ const SHAKES = { seconds: 0.6, far: 3 };
 /** How far over its place the drawing of the tears has the eyes. */
 const EYES = 13;
 /** What onions have left on the ground: most of the time nothing, and then nobody is looked at. */
-const puddlesOf = once((shots: Snapshot['shots']) => [...shots.values()].filter(({ kind }) => kind === Shot.Tears));
+const puddlesOf = once((shots: Snapshot['shots']) => [...shots.values()].filter(({ kind }) => isCloud(kind)));
 const cries = (weeps: Weeps): boolean => weeps === Weeps.Yes || weeps === Weeps.Less;
 
 export class Weeping {

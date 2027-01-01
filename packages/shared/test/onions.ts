@@ -1,4 +1,17 @@
-import { ENEMIES, Shot, TEARS, isInTears, type Enemy, type World } from '../src/index.ts';
+import {
+  Crop,
+  ENEMIES,
+  PLOTS,
+  Shot,
+  Stage,
+  TEARS,
+  computeStats,
+  isCloud,
+  isInTears,
+  type Enemy,
+  type Player,
+  type World,
+} from '../src/index.ts';
 import { hurts } from './bosses.ts';
 import { length } from './ground.ts';
 
@@ -23,4 +36,26 @@ export const inReach = ({ d }: Foe): boolean => d <= TEARS.range;
 export const canCry =
   (w: World) =>
   ({ e, d }: Foe): boolean =>
-    d <= TEARS.range && e.crying === 0 && !w.projectiles.some((s) => s.kind === Shot.Tears && isInTears(s, e));
+    d <= TEARS.range && e.crying === 0 && !w.projectiles.some((s) => isCloud(s.kind) && isInTears(s, e));
+
+/** What a dry plot under the tears of whoever waters with them adds to those who cry. */
+export const WATERED = 15;
+/** From here on it throws one only for them: on foot, one at a time, they take longer. */
+const WORTH_A_TRIP = 2;
+export const dryUnder = (w: World, at: { x: number; y: number }): number =>
+  w.plots.filter((plot, i) => plot.stage === Stage.Dry && !plot.frozen && isInTears(at, PLOTS[i])).length;
+
+/** Where to throw an onion to water the most, if it waters. */
+export function drought(w: World, { mover, upgrades }: Player): { x: number; y: number } | null {
+  if (computeStats(upgrades).tearWater <= 1 || w.stock[Crop.Onion] === 0) return null;
+  const spots = PLOTS.slice(0, w.plots.length).filter(({ x, y }) => length(x - mover.x, y - mover.y) < TEARS.range);
+  const best = spots.reduce<{ at: { x: number; y: number } | null; dry: number }>(
+    (most, at) => {
+      const dry = dryUnder(w, at);
+      return dry > most.dry ? { at, dry } : most;
+    },
+    { at: null, dry: WORTH_A_TRIP - 1 },
+  );
+  // One that is on its way is enough.
+  return w.projectiles.some(({ kind }) => kind === Shot.Onion) ? null : best.at;
+}

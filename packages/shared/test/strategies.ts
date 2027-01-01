@@ -179,6 +179,9 @@ export const STRATEGIES = {
   primeroSemilla: { crafts: 'never', keepsFlames: true, first: Upgrade.WildSeed },
   primeroMazorca: { crafts: 'never', keepsFlames: true, first: Upgrade.TightCob },
   primeroSazon: { crafts: 'never', keepsFlames: true, first: Upgrade.Seasoning },
+  /** Only for whoever carries onions: it is compared with the empty one of those. */
+  primeroRiego: { crafts: 'never', keepsFlames: true, first: Upgrade.WaterTears, seeds: NO_PUMPKIN },
+  nadaConCebolla: { crafts: 'never', keepsFlames: true, first: Upgrade.Trial, seeds: NO_PUMPKIN },
   primeroNada: { crafts: 'never', keepsFlames: true, first: Upgrade.Trial },
   siempreHuerto: { boon: Boon.ExtraBed },
   siempreGranero: { boon: Boon.DeepBarn },

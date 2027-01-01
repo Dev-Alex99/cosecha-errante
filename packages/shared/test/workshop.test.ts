@@ -103,9 +103,9 @@ describe('what the workshop makes', () => {
     ).toEqual([]);
     const levelled = (level: number): UpgradeId[] => CRAFTED.filter((id) => UPGRADES[id].crafted! <= level);
     expect(levelled(1)).toHaveLength(4);
-    expect(levelled(2)).toHaveLength(6);
+    expect(levelled(2)).toHaveLength(7);
     // Nobody carries onions here.
-    const usual = OFFERED.filter((id) => id !== Upgrade.LongCry);
+    const usual = OFFERED.filter((id) => UPGRADES[id].crop !== Crop.Onion);
     expect(new Set(offers(1).flat())).toEqual(new Set(usual.filter((id) => (UPGRADES[id].crafted ?? 0) <= 1)));
     const all = offers(2),
       many = all.map((offer) => offer.filter((id) => CRAFTED.includes(id)).length);

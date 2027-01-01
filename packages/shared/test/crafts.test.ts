@@ -14,6 +14,7 @@ import {
   RUINS,
   Shot,
   Stage,
+  TEARS,
   UPGRADES,
   Upgrade,
   World,
@@ -28,9 +29,9 @@ import {
   foodOf,
 } from '../src/index.ts';
 
-// The second batch of the workshop: the row, the wick, what grows wild and what is seasoned.
+// The second batch of the workshop: the row, the wick, what grows wild, what is seasoned and what the tears water.
 
-const { TightCob, WickPumpkin, WildSeed, Seasoning, HardGrain, HeavyPulp, GoodHand, Patience } = Upgrade;
+const { TightCob, WickPumpkin, WildSeed, Seasoning, WaterTears, Patience, HardGrain, HeavyPulp, GoodHand } = Upgrade;
 
 function playing(...upgrades: UpgradeId[]): World {
   const w = new World(3);
@@ -251,4 +252,61 @@ it('those that change the same number say so, and nobody has both', () => {
   expect([UPGRADES[WickPumpkin].against, UPGRADES[WildSeed].against]).toEqual([HeavyPulp, GoodHand]);
   expect(UPGRADES[WickPumpkin].crop).toBe(Crop.Pumpkin);
   expect(computeStats([WickPumpkin]).bombRadius).toBeCloseTo(BOMB.radius * 1.4);
+});
+
+describe('tears that water', () => {
+  const BED = [6, 7, 8] as const;
+  /** An onion thrown at a bed that is dry, and what is in it once the tears have gone. */
+  function cry(...upgrades: UpgradeId[]): { w: World; ticks: number; rained: number } {
+    const w = playing(...upgrades);
+    w.seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
+    for (const i of [...BED, 0]) Object.assign(w.plots[i], { stage: Stage.Dry, crop: Crop.Corn, t: 0 });
+    Object.assign(w.players.get(0)!.mover, { x: PLOTS[7].x + 60, y: PLOTS[7].y });
+    w.applyInput(0, { seq: ++seq, mx: 0, my: 0, ax: PLOTS[7].x, ay: PLOTS[7].y, buttons: Btn.Use, crop: Crop.Onion });
+    let ticks = 0;
+    for (let i = 0; i < TEARS.flight + TEARS.lasts + 5; i++) {
+      w.step();
+      if (w.projectiles.some(({ kind }) => kind === Shot.Tears || kind === Shot.WaterTears)) ticks++;
+    }
+    return { w, ticks, rained: w.events.filter(({ type }) => type === Ev.Weep).length };
+  }
+
+  it('water every dry plot of the bed under them, once, and are gone in half the time', () => {
+    const { w, ticks, rained } = cry(WaterTears);
+    expect(BED.map((i) => w.plots[i].stage)).toEqual(BED.map(() => Stage.Growing));
+    // Since they fell.
+    expect(new Set(BED.map((i) => w.plots[i].t)).size).toBe(1);
+    expect(w.plots[6].t).toBeGreaterThan(TEARS.lasts * 0.9);
+    expect([rained, w.plots[0].stage]).toEqual([3, Stage.Dry]);
+    expect(ticks).toBe(TEARS.lasts / 2);
+    expect(w.tale().players[0].deeds.watered).toBe(3);
+
+    const usual = cry();
+    expect(usual.w.plots[7].stage).toBe(Stage.Dry);
+    expect([usual.ticks, usual.rained]).toEqual([TEARS.lasts, 0]);
+  });
+
+  it('water as whoever throws them: it waits for longer, or grows wild', () => {
+    expect(cry(WaterTears).w.plots[7]).toMatchObject({ patience: 1, wild: false });
+    expect(cry(WaterTears, Patience).w.plots[7].patience).toBe(computeStats([Patience]).patience);
+    expect(cry(WaterTears, WildSeed).w.plots[7].wild).toBe(true);
+  });
+
+  it('do nothing to a plot under the ice', () => {
+    const w = playing(WaterTears);
+    Object.assign(w.plots[7], { stage: Stage.Dry, frozen: true });
+    const { x, y } = PLOTS[7];
+    w.launch({ kind: Shot.WaterTears, owner: 0, x, y, vx: 0, vy: 0, life: 30, damage: 0, hits: 1 });
+    w.step();
+    expect(w.plots[7]).toMatchObject({ stage: Stage.Dry, frozen: true });
+  });
+
+  it('hold whoever is in them as the usual ones', () => {
+    const w = playing(WaterTears),
+      e = still(w, EnemyKind.Tick, 100);
+    w.launch({ kind: Shot.WaterTears, owner: 0, x: 100, y: 60, vx: 0, vy: 0, life: 30, damage: 0, hits: 1 });
+    w.step();
+    expect(e.crying).toBeGreaterThan(0);
+    expect(e.hp).toBeLessThan(900);
+  });
 });

@@ -37,6 +37,8 @@ const BASE = {
   /** Ticks that it lies on the ground before it bursts. With one, it bursts as it lands. */
   wick: 1,
   tearTicks: TEARS.lasts,
+  /** With more than 1, their tears water the dry plots under them. */
+  tearWater: 1,
   /** What a restless plant gives them, times what a ripe one does. */
   restlessYield: RESTLESS_MULT,
   /** What the plants they water stay restless for, and what each unit they give to the beast feeds it: times what its crop says. */
@@ -75,6 +77,7 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   bombDamage: true,
   wick: true,
   tearTicks: true,
+  tearWater: false,
   restlessYield: true,
   patience: false,
   ration: false,

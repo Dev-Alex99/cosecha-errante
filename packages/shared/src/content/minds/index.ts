@@ -30,7 +30,7 @@ import { lastQueenMind } from './last-queen.ts';
 import { locustMind } from './locust.ts';
 import { nestQueenMind } from './nest-queen.ts';
 import { nestMind } from './nest.ts';
-import { breakOpen, makeWeep } from './onion.ts';
+import { breakOpen, makeWeep, waterAndWeep } from './onion.ts';
 import { burst, lightWick } from './pumpkin.ts';
 import { broodMind } from './queen-brood.ts';
 import { tickMind } from './tick.ts';
@@ -84,5 +84,6 @@ export const STAYS: ShotRules = {
   // The one that hurts there is her.
   [Shot.Rush]: () => {},
   [Shot.Tears]: makeWeep,
+  [Shot.WaterTears]: waterAndWeep,
   [Shot.Sob]: soak,
 };

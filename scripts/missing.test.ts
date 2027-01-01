@@ -78,6 +78,7 @@ describe('the table of what is missing', () => {
       'Disparos Sob.spent',
       'Disparos WickBomb.spent',
       'Disparos Wick.spent',
+      'Disparos WaterTears.spent',
       'Bestia step',
       'Bestia go.effect',
       'Bestia pain.effect',

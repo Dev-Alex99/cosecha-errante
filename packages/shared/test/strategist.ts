@@ -42,7 +42,7 @@ import {
 } from './bosses.ts';
 import { flamesFor, hasCrust, isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
-import { canCry, held, soaked, inReach } from './onions.ts';
+import { WATERED, canCry, drought, dryUnder, held, soaked, inReach } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, isInTheWay, outOfWay } from './queen.ts';
 import { keepSilent, sing } from './singing.ts';
@@ -130,6 +130,7 @@ export class Strategist {
     const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
     if (this.policy.sings === 'always' && sing(w, p, this.policy, foes, input)) return input;
     this.attack(w, p, foes, input);
+    this.cry(w, p, input);
     this.work(w, p, foes, noticed, input);
     keepSilent(w, p, this.policy, foes, input);
     return input;
@@ -184,6 +185,15 @@ export class Strategist {
     if (this.policy.shoot !== 'never' && p.mover.useCd === 0) this.shootCrop(w, p, foes, target, input);
   }
 
+  /** An onion for what is dry, if it waters and there was nothing better to shoot. */
+  private cry(w: World, p: Player, input: PlayerInput): void {
+    const at = p.mover.useCd === 0 && this.policy.waters && !(input.buttons & Btn.Use) ? drought(w, p) : null;
+    if (!at) return;
+    input.crop = Crop.Onion;
+    input.buttons |= Btn.Use;
+    this.aim(p.mover, at, input);
+  }
+
   /** Of the last night: with these few alive no other assault comes before its time, and none is at the heart. */
   private isCalm(w: World, target: Enemy): boolean {
     const few = w.enemies.length <= (LAST_NIGHT.clear + 1) * w.activePlayers();
@@ -223,8 +233,9 @@ export class Strategist {
           sure * total(Crop.Pumpkin, hit, ({ e }) => Math.min(hurts(e, stats.bombDamage), Math.max(0, e.hp - chipped))),
       })),
       ...foes.filter(inReach).map(({ e }) => {
-        const hit = foes.filter((f) => isInTears(e, f.e));
-        return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) };
+        const hit = foes.filter((f) => isInTears(e, f.e)),
+          rain = stats.tearWater > 1 ? WATERED * dryUnder(w, e) : 0;
+        return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) + rain };
       }),
       ...(crust ? [crust] : lights.length > 0 ? lights.map(({ e }) => e) : [target]).map((at) => ({
         crop: Crop.Chili,

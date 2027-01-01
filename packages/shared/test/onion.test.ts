@@ -79,10 +79,18 @@ describe('the tears of an onion', () => {
     expect(w.projectiles[0].x).toBeCloseTo(TEARS.range, 0);
   });
 
+  it('can be let go at the feet of whoever throws it', () => {
+    const w = playing();
+    w.stock[Crop.Onion] = 1;
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: -200, ay: 0, buttons: Btn.Use, crop: Crop.Onion });
+    run(w, TEARS.flight);
+    expect(w.projectiles).toMatchObject([{ kind: Shot.Tears, x: -200, y: 0 }]);
+  });
+
   it('do nothing to a nest', () => {
     const w = playing();
     const nest = born(w, EnemyKind.Nest, 100);
-    w.launch({ kind: Shot.Onion, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life: 1, damage: TEARS.damage, hits: 1 });
+    w.launch({ kind: Shot.Onion, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life: 1, damage: 50, hits: 1 });
     run(w, 20);
     expect([nest.hp, nest.state, nest.crying]).toEqual([nest.maxHp, 'shut', 0]);
   });
@@ -229,7 +237,7 @@ describe('the tears of an onion', () => {
       const { w, boss } = facing(EnemyKind.EmberColossus);
       drown(w, boss, 60);
       w.projectiles = [];
-      run(w, 60 * TEARS.forgets + 5);
+      run(w, 70 * TEARS.forgets);
       expect(boss.wept).toBe(0);
     });
 
@@ -439,6 +447,29 @@ describe('the awakened onion', () => {
     };
     expect(lost(100).map((life) => life > 0)).toEqual([true, true, false, false, true]);
     expect(lost(100 + SOB.rx + 1)).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('does not warn until somebody is close', () => {
+    const w = playing();
+    const e = born(w, EnemyKind.Onion, 100);
+    e.cooldown = 0;
+    Object.assign(w.players.get(0)!.mover, { x: 100 + SOB.from + 10, y: 0 });
+    run(w, 1);
+    expect(e.state).toBe('walk');
+  });
+
+  it('its puddle hurts from time to time, and not in each tick', () => {
+    const w = playing(),
+      p = w.players.get(0)!;
+    w.launch({ kind: Shot.Sob, owner: 15, x: 100, y: 0, vx: 0, vy: 0, life: SOB.lasts, damage: 1, hits: 1 });
+    Object.assign(p.mover, { x: 100, y: 0 });
+    let blows = 0,
+      { hp } = p;
+    run(w, SOB.lasts, () => {
+      if (p.hp < hp) blows++;
+      ({ hp } = p);
+    });
+    expect(blows).toBe(SOB.lasts / SOB.every);
   });
 
   it('what it cries is not what the players throw: it does not slow them nor anybody', () => {

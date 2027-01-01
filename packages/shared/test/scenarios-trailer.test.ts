@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CHILI_CONE, CROPS, Crop, Stage, sec, type World } from '../src/index.ts';
+import { CHILI_CONE, CROPS, Crop, Deed, Stage, sec, type World } from '../src/index.ts';
 import { BOMB } from '../src/content/crops/pumpkin.ts';
 import { hypot } from '../src/hypot.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
@@ -37,4 +37,11 @@ it('ultimo-momento y demasiado-tarde: es la misma mata, a dos segundos de desper
     for (let i = 0; i < sec(0.2); i++) w.step();
     expect(w.plots[7].stage).toBe(Stage.Empty);
   }
+});
+
+it('nana: solo hay un bancal plantado, y con la canción ninguna de sus matas despierta', () => {
+  const w = buildWorld(SCENARIOS.nana);
+  for (let i = 0; i < sec(8); i++) w.step();
+  expect(w.players.get(0)!.deed).toBe(Deed.Sing);
+  expect(w.plots.map(({ stage }) => stage)).toEqual(w.plots.map((_, i) => (i < 3 ? Stage.Restless : Stage.Empty)));
 });

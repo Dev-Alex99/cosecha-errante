@@ -62,14 +62,16 @@ export const GAMES: readonly GameSetup[] = [
   ...games('chaos', 1, [1, 2, 3, 4], true),
   ...games('crowd', 8, [3, 4]),
   // The first one where a plant wakes up over the limit of enemies.
-  { style: 'crowd', players: 4, seed: 10, restarted: false },
+  { style: 'crowd', players: 4, seed: 23, restarted: false },
   ...games('chaos', 5),
   ...games('team', 2),
   ...games('away', 3),
   // The first one where someone takes the body of who left while down.
   { style: 'away', players: 3, seed: 5, restarted: false },
   // The Queen gets to bite the heart.
-  { style: 'team', players: 3, seed: 3, restarted: false },
+  { style: 'team', players: 1, seed: 9, restarted: false },
+  // She runs into somebody.
+  { style: 'team', players: 1, seed: 6, restarted: false },
   // The White Hunger comes out of its storm to strike whoever is near.
   { style: 'team', players: 2, seed: 7, restarted: false },
   // With onions: whoever uses them, those that wake up and the upgrade that only they have.

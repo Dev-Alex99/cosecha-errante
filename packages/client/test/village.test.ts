@@ -55,6 +55,7 @@ describe('ante la puerta de una obra', () => {
     // There is none of it in the store, or it already has enough.
     expect(at(RUINS, Crop.Corn, [0, 1, 1])).toBe('No queda maíz');
     expect(at(having(0, [3]), Crop.Corn)).toBe('Granero: ya no le falta maíz');
+    expect(at(RUINS, Crop.Onion, [1, 1, 1, 1])).toBe('Granero: no pide cebolla');
     expect(at(having(3))).toBe('Granero terminado: +3 de almacén en cada viaje');
     const seen = { ...RUINS, works: { [Building.Lookout]: { level: 1, given: [], relic: false } } };
     expect(doorText(seen, Building.Lookout, Crop.Corn, [1, 1, 1])).toBe(

@@ -1,5 +1,13 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { Building, Crop, EnemyKind, RUINS, type BuildingId, type World } from '../../packages/shared/src/index.ts';
+import {
+  Building,
+  Crop,
+  EnemyKind,
+  RUINS,
+  type BuildingId,
+  type Village,
+  type World,
+} from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live } from '../ver/live.ts';
 import { overText, settled } from '../ver/over.ts';
@@ -24,13 +32,22 @@ const it = test.extend<{ live: Live }>({
 });
 /** The only room that there is gets one in its village, and those others. */
 function withSeedhouse({ manager }: Live, ...others: BuildingId[]): World {
-  const [{ host }] = manager.rooms.values(),
-    up = { level: 1, given: [], relic: false };
-  host.world.setVillage({
-    ...RUINS,
-    works: Object.fromEntries([Building.Seedhouse, ...others].map((id) => [id, up])),
-  });
+  const [{ host }] = manager.rooms.values();
+  host.world.setVillage(raised(...others));
   return host.world;
+}
+const raised = (...others: BuildingId[]): Village => ({
+  ...RUINS,
+  works: Object.fromEntries([Building.Seedhouse, ...others].map((id) => [id, { level: 1, given: [], relic: false }])),
+});
+/** In the page: whoever plays alone has that village from the next tick, and loses. */
+function endsAlone(village: Village): void {
+  const { link } = window.__ce!.game as unknown as { link: { guide: ((world: World) => void) | null } };
+  link.guide = (world) => {
+    link.guide = null;
+    world.village = village;
+    world.hurtBeast(9999);
+  };
 }
 /** What is written in the same place as the seeds. */
 const overSeeds = (): string[] => {
@@ -96,6 +113,59 @@ describe.concurrent('the seeds', { timeout: 60_000 }, () => {
       .poll(() => page.$$eval('#slots .slot small', (all) => all.map((one) => one.textContent)))
       .toEqual(['1 · Ráfaga', '2 · Llanto', '3 · Bomba']);
   });
+
+  it.for([
+    [1280, 720],
+    [640, 360],
+  ])(
+    'push nothing out of the screen when they come with the room already there, at %ix%i',
+    async ([width, height], { expect, live }) => {
+      let bring: (() => void) | undefined;
+      live.meet((path, _answer, give) => {
+        if (/\/assets\/seeds-/.test(path)) bring = give;
+        else give();
+      });
+      await live.open(undefined, true);
+      const { page } = live;
+      await page.setViewport({ width, height });
+      await page.click('#create');
+      await page.waitForSelector('#lobby.shared');
+      withSeedhouse(live);
+      await expect.poll(() => bring).toBeDefined();
+      await settled(page, expect);
+      bring!();
+      await expect.poll(() => page.evaluate(readSeeds)).toMatchObject({ seen: true, fits: true });
+    },
+  );
+
+  it.for(['#create', '#solo'])(
+    'of a seedhouse that is finished on the way are there when the journey is over: %s',
+    async (button, { expect, live }) => {
+      const asked: string[] = [];
+      live.meet((path, _answer, give) => {
+        if (/\/assets\/seeds-/.test(path)) asked.push(path);
+        give();
+      });
+      await live.open(undefined, true);
+      const { page } = live;
+      await page.click(button);
+      await page.waitForSelector('#lobby[open]');
+      await page.click('#go');
+      await page.waitForSelector('#lobby:not([open])');
+      await expect.poll(live.tick).toBeGreaterThan(0);
+      if (button === '#create') {
+        const [{ host }] = live.manager.rooms.values();
+        host.world.village = raised();
+        // Whoever reloads on the way finds them too.
+        await page.reload();
+        await expect.poll(live.tick).toBeGreaterThan(0);
+        expect(asked, 'nobody chooses while they play').toEqual([]);
+        host.world.hurtBeast(9999, EnemyKind.Tick);
+      } else await page.evaluate(endsAlone, raised());
+      await page.waitForSelector('#lobby.told.ready', { timeout: 20_000 });
+      await expect.poll(() => page.evaluate(readSeeds)).toMatchObject({ seen: true, home: 'Cebolla' });
+    },
+  );
 
   it('are also chosen in the window that the room is when what grows around it never comes', async ({
     expect,

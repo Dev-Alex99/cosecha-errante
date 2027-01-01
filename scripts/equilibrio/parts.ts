@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { existsSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { deserialize, serialize } from 'node:v8';
 import type { RunResult } from '../../packages/shared/test/run.ts';
+import { closePart, openPart, readPart, readParts, type Part } from '../share/parts.ts';
 import { SHARED, deal, playGames, teamsOf, type Play, type Settings } from './run.ts';
 
 // The same command runs on several machines, each one with a part of its games, and once more to tell them. Only who
@@ -11,17 +12,6 @@ import { SHARED, deal, playGames, teamsOf, type Play, type Settings } from './ru
 
 /** Where each part is left. */
 export const PARTS = '.verify/partidas';
-
-interface Part {
-  n: number;
-  of: number;
-}
-/** What a part says of itself, once it has played all of it. */
-interface Label extends Part {
-  /** What each round was about. */
-  rounds: string[];
-}
-const LABEL = 'parte.json';
 
 export interface Player {
   play: Play;
@@ -40,42 +30,36 @@ function identify(settings: Settings): string {
 }
 
 /** Plays a part of each round and leaves it in `folder`. */
-function playPart({ n, of }: Part, folder: string): Player {
-  const place = join(folder, `parte-${n}-de-${of}`),
+function playPart(part: Part, folder: string): Player {
+  const place = openPart(part, folder),
     rounds: string[] = [];
-  rmSync(place, { recursive: true, force: true });
-  mkdirSync(place, { recursive: true });
   return {
     async play(settings) {
       const round = rounds.push(identify(settings)) - 1;
       // Nobody else is using a machine of CI.
       const workers = process.env['CI'] ? availableParallelism() : settings.workers;
       // A game costs more with some teams than with others: each part has some of all of them, and of all the seeds.
-      const played = await playGames({ ...settings, workers }, (game, team) => (game + team + round) % of === n - 1);
+      const played = await playGames(
+        { ...settings, workers },
+        (game, team) => (game + team + round) % part.of === part.n - 1,
+      );
       writeFileSync(join(place, `${round}.bin`), serialize(played));
       return teamsOf(settings);
     },
-    end: () => writeFileSync(join(place, LABEL), JSON.stringify({ n, of, rounds } satisfies Label)),
+    end: () => closePart(place, part, rounds),
   };
 }
 
 /** Plays nothing: the games are those of the parts that are in `folder`. Without all of them there is nothing to tell. */
-function joinParts(folder: string): Player {
-  const parts = (existsSync(folder) ? readdirSync(folder) : [])
-    .map((name) => join(folder, name))
-    .filter((place) => existsSync(join(place, LABEL)))
-    .map((place) => ({ place, ...(JSON.parse(readFileSync(join(place, LABEL), 'utf8')) as Label) }));
-  if (parts.length === 0) throw new Error(`no ha llegado ninguna parte a ${folder}: sin ellas no hay tabla`);
-  const [{ of }] = parts;
-  if (parts.some((part) => part.of !== of)) throw new Error(`en ${folder} hay partes de repartos distintos`);
-  const missing = Array.from({ length: of }, (_, i) => i + 1).filter((n) => parts.every((part) => part.n !== n));
-  if (missing.length > 0) throw new Error(`de las ${of} partes faltan: ${missing.join(', ')}. Sin ellas no hay tabla`);
+function joinGames(folder: string): Player {
+  /** Of each one, what each round was about. */
+  const parts = readParts<string[]>(folder, 'tabla');
   let rounds = 0;
   return {
     async play(settings) {
       const round = rounds++,
         asked = identify(settings),
-        other = parts.find((part) => part.rounds[round] !== asked);
+        other = parts.find(({ about }) => about[round] !== asked);
       if (other) throw new Error(`la parte ${other.n} jugó con otras reglas u otras opciones`);
       const teams = await teamsOf(settings);
       const results = new Map(
@@ -95,29 +79,7 @@ function joinParts(folder: string): Player {
 export function choosePlayer({ parte, juntar }: { parte?: string; juntar?: string }, here: Play): Player {
   if (juntar !== undefined) {
     if (parte !== undefined) throw new Error('--parte no vale con --juntar');
-    return joinParts(juntar);
+    return joinGames(juntar);
   }
-  if (parte === undefined) return { play: here, end: null };
-  const [, n, of] = (/^([1-9]\d?)\/([1-9]\d?)$/.exec(parte) ?? []).map(Number);
-  if (!(n <= of)) throw new Error(`--parte: "${parte}" no vale; usa, por ejemplo, 1/8`);
-  return playPart({ n, of }, PARTS);
-}
-
-const COMMANDS = ['equilibrio', 'objetivos'];
-
-/**
- * An order as somebody writes it in a field, in the words that a shell would make of it: "a; b" is a single one. No shell
- * ever reads it.
- */
-export function readOrder(text: string): string[] {
-  const words = (text.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) ?? []).map((word) =>
-    word.replaceAll(/"([^"]*)"|'([^']*)'/g, (_, double?: string, single?: string) => double ?? single ?? ''),
-  );
-  if (/["']/.test(text.replaceAll(/"[^"]*"|'[^']*'/g, ''))) throw new Error('la orden tiene unas comillas sin cerrar');
-  if (!COMMANDS.includes(words[0]))
-    throw new Error(`"${words[0] ?? ''}" no vale; la orden empieza por ${COMMANDS.join(' o ')}, sin pnpm`);
-  // Here they are what each machine is told, not what somebody asks for.
-  const own = words.find((word) => /^--(parte|juntar)(=|$)/.test(word));
-  if (own) throw new Error(`${own} lo pone el flujo: en la orden no vale`);
-  return words;
+  return parte === undefined ? { play: here, end: null } : playPart(readPart(parte), PARTS);
 }

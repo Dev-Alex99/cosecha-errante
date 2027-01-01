@@ -1,20 +1,30 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
+import { deserialize, serialize } from 'node:v8';
 import { readRecording, writeRecording, type RecordingFile } from '../../packages/server/src/recordings.ts';
 import { TICK_RATE } from '../../packages/shared/src/index.ts';
+import { closePart, isMine, openPart, readPart, readParts, type Part } from '../share/parts.ts';
 import { compare, play, type Comparison } from './compare.ts';
 import { OUT, ROOT, extract, findCommit, isBehind, loadVersion, type Version } from './versions.ts';
 
+/** Where each part is left. */
+export const PARTS = join(ROOT, '.verify/partes');
+
 const USAGE = `uso: pnpm repetir --contra <commit>            ¿juega esta copia igual que ese commit?
+                    [--parte 1/4 | --juntar <carpeta>]
      pnpm repetir <archivo> [--contra <commit>]  repite una partida grabada
 
 --contra graba partidas de bots con el código de ese commit, las repite con el de esta copia, con sus cambios sin
 guardar, y tras cada tick compara el estado y lo que el cliente lee del snapshot. Si difieren, dice el primer tick y los
 campos, y termina con 1.
 Con un archivo, compara solo esa partida. Sin --contra, la repite con esta copia y muestra el hash del estado.
-Para demostrar que reorganizar el código no cambia el juego: pnpm repetir --contra origin/main`;
+Para demostrar que reorganizar el código no cambia el juego: pnpm repetir --contra origin/main
+--parte juega solo la primera de cuatro partes de esas partidas y la deja en .verify/partes; --juntar no juega nada: dice lo
+que han visto todas las que hay en esa carpeta. Lo hace la CI, sin ocupar esta máquina:
+gh workflow run comparar.yml -f rama=<rama> -f orden='repetir --contra origin/main'`;
 
 const SHOWN = 6;
 
@@ -39,6 +49,7 @@ function readGame(path: string): Game {
 export interface Lab {
   /** Plays only the first games of the list. */
   games?: number;
+  parts?: string;
 }
 
 export interface Report {
@@ -78,8 +89,13 @@ function report(game: Game, { tick, ticks, differences, onlyBase, error }: Compa
   } else if (onlyBase.size === 0 && error !== null) say(`las dos versiones fallan igual: ${error}`);
 }
 
-function compareAll(games: Game[], base: Version, here: Version, commit: string, say: Say): boolean {
-  const results = games.map((game) => ({ game, result: compare(base, here, game.recording) }));
+/** A game that both versions have played. */
+interface Played {
+  game: Game;
+  result: Comparison;
+}
+
+function conclude(results: Played[], commit: string, say: Say): boolean {
   const parted = results.filter(({ result }) => result.differences.length > 0);
   // The one that parts first is the shortest to study.
   const first = parted.toSorted((a, b) => a.result.ticks - b.result.ticks)[0] ?? results[0];
@@ -90,9 +106,9 @@ function compareAll(games: Game[], base: Version, here: Version, commit: string,
   if (gone.size > 0) say(`campos que esta copia ya no tiene, sin comparar: ${[...gone].join(', ')}`);
   if (added.size > 0) say(`campos nuevos, sin comparar: ${[...added].join(', ')}`);
 
-  const total = plural(games.length, 'partida');
+  const total = plural(results.length, 'partida');
   if (parted.length > 0) {
-    if (games.length > 1) {
+    if (results.length > 1) {
       mkdirSync(OUT, { recursive: true });
       const path = join(OUT, 'diferencia.json');
       writeRecording(path, first.game);
@@ -117,14 +133,42 @@ function compareAll(games: Game[], base: Version, here: Version, commit: string,
 const nameOf = ({ players, seed, style, restarted, seeds }: Version['GAMES'][number]): string =>
   `${style}, ${players === 1 ? '1 jugador' : `${players} jugadores`}, semilla ${seed}${restarted ? ', tras reiniciar' : ''}${seeds ? `, con los cultivos ${seeds.join(', ')}` : ''}`;
 
+/** What a part says of itself: with the same `asked`, any machine plays and compares the same. */
+interface About {
+  asked: string;
+}
+const RESULTS = 'partidas.bin';
+
+const identify = (commit: string, names: readonly string[]): string =>
+  JSON.stringify({ base: commit, here: findCommit('HEAD'), names });
+
+/** What all the parts have seen, in the order in which a single machine would have played. */
+function joinResults(folder: string, commit: string, names: readonly string[]): Played[] {
+  const parts = readParts<About>(folder, 'veredicto', (part) => `${part.n} (${names.filter(isMine(part)).join('; ')})`);
+  const asked = identify(commit, names),
+    other = parts.find(({ about }) => about.asked !== asked);
+  if (other) throw new Error(`la parte ${other.n} comparó otras versiones u otras partidas`);
+  const all = parts.flatMap(({ place }) => deserialize(readFileSync(join(place, RESULTS))) as Played[]);
+  return names.map((name) => {
+    const seen = all.filter(({ game }) => game.name === name);
+    if (seen.length !== 1) throw new Error(`${name}: ha llegado ${seen.length} veces, así que no hay veredicto`);
+    return seen[0];
+  });
+}
+
 async function run(argv: string[], lab: Lab, say: Say): Promise<boolean> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { contra: { type: 'string' } },
+    options: { contra: { type: 'string' }, parte: { type: 'string' }, juntar: { type: 'string' } },
   });
   if (positionals.length > 1 || (positionals.length === 0 && values.contra === undefined))
     throw new Error(`hace falta un archivo o --contra\n\n${USAGE}`);
+  const { parte, juntar } = values;
+  if (parte !== undefined && juntar !== undefined) throw new Error('--parte no vale con --juntar');
+  if ((parte ?? juntar) !== undefined && (positionals.length > 0 || values.contra === undefined))
+    throw new Error('--parte y --juntar solo valen con --contra, y sin archivo');
+  const part: Part | null = parte === undefined ? null : readPart(parte);
   const file = positionals.length === 1 ? readGame(positionals[0]) : null;
   const here = await loadVersion(join(ROOT, 'packages/shared'));
   if (values.contra === undefined) return replay(file!, here, say);
@@ -135,14 +179,25 @@ async function run(argv: string[], lab: Lab, say: Say): Promise<boolean> {
     say(`AVISO: a esta rama le faltan cambios de ${values.contra}; una diferencia puede venir de ellos`);
   if (file) {
     describe(file, say);
-    return compareAll([file], base, here, commit, say);
+    return conclude([{ game: file, result: compare(base, here, file.recording) }], commit, say);
   }
-  const games = base.GAMES.slice(0, lab.games).map((setup) => ({
-    name: nameOf(setup),
-    code: commit,
-    recording: base.recordGame(setup),
-  }));
-  return compareAll(games, base, here, commit, say);
+  const setups = base.GAMES.slice(0, lab.games),
+    names = setups.map(nameOf);
+  if (juntar !== undefined) return conclude(joinResults(juntar, commit, names), commit, say);
+  const played = (part ? setups.filter(isMine(part)) : setups).map((setup): Played => {
+    const since = performance.now();
+    const game = { name: nameOf(setup), code: commit, recording: base.recordGame(setup) };
+    const result = compare(base, here, game.recording);
+    // How long each one takes is how they should be shared out.
+    if (part) say(`${game.name} · ${((performance.now() - since) / 1000).toFixed(1)} s`);
+    return { game, result };
+  });
+  if (!part) return conclude(played, commit, say);
+  const place = openPart(part, lab.parts ?? PARTS);
+  writeFileSync(join(place, RESULTS), serialize(played));
+  closePart<About>(place, part, { asked: identify(commit, names) });
+  say(`parte ${part.n} de ${part.of}: ${plural(played.length, 'partida')}`);
+  return true;
 }
 
 /** Plays recorded games again. With --contra, says the first tick and the fields where another version differs. */

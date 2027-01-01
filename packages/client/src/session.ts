@@ -1,6 +1,5 @@
 import {
   BIOMES,
-  Difficulty,
   Leg,
   Phase,
   isLastStretch,
@@ -14,7 +13,7 @@ import type { Cards } from './cards.ts';
 import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
 import { Coming } from './coming.ts';
-import { DifficultyChoice } from './difficulty.ts';
+import { DifficultyChoice, askDifficulty } from './difficulty.ts';
 import { Game } from './game.ts';
 import type { Hud } from './hud.ts';
 import { Controls, isKey, isPressed } from './input.ts';
@@ -232,12 +231,6 @@ export function openSession(menu: Menu) {
     const who = run.resumes ? 'la de este viaje' : code === '' ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
     choice.show(run.difficulty, mine, who);
     $('#difficulty').classList.toggle('fixed', run.resumes);
-  }
-
-  /** With `?dificultad=alta`: whoever makes a room, or plays alone, finds it already chosen. */
-  function askDifficulty(link: Link): void {
-    if (new URLSearchParams(location.search).get('dificultad') === 'alta')
-      link.send({ t: 'difficulty', difficulty: Difficulty.Hard });
   }
 
   function connect(link: Link, open: () => void, returning = false): void {

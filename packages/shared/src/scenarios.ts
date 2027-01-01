@@ -29,6 +29,7 @@ import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
 import { QUEEN_SCENARIOS } from './scenarios-queen.ts';
 import { storeOf } from './seeds.ts';
+import { emptyPlot } from './systems/plots.ts';
 import { gainSap } from './systems/sap.ts';
 
 export { buildWorld, type Scenario } from './scenario-parts.ts';
@@ -114,7 +115,7 @@ export const SCENARIOS = {
       ] as const;
       restless.forEach(([plot, crop], i) => {
         const t = CROPS[crop].ripe - sec(0.5 + i * 8);
-        w.plots[plot] = { stage: Stage.Ripe, crop, t, patience: 1, compost: false, wild: false, frozen: false };
+        w.plots[plot] = { ...emptyPlot(), stage: Stage.Ripe, crop, t };
       });
       place(w, 0, -84, 100);
     },
@@ -149,13 +150,11 @@ export const SCENARIOS = {
         [10, Crop.Corn, 8.5, patience],
       ] as const)
         w.plots[plot] = {
+          ...emptyPlot(),
           stage: Stage.Restless,
           crop,
           t: CROPS[crop].restless - sec(left) / own,
           patience: own,
-          compost: false,
-          wild: false,
-          frozen: false,
         };
       place(w, 0, 262, 20);
       place(w, 1, -40, -60);
@@ -196,7 +195,7 @@ export const SCENARIOS = {
       ] as const) {
         const { grow, ripe, restless } = CROPS[crop];
         const t = Math.round((stage === Growing ? grow : stage === Ripe ? ripe : restless) * age);
-        w.plots[plot] = { stage, crop, t, patience: own, compost: false, wild: false, frozen: false };
+        w.plots[plot] = { ...emptyPlot(), stage, crop, t, patience: own };
       }
       place(w, 0, PLOTS[4].x + 2, PLOTS[4].y + 14);
     },
@@ -215,15 +214,7 @@ export const SCENARIOS = {
       fillStore(w);
       const [ripe] = PLOTS;
       place(w, 0, ripe.x, ripe.y + 14);
-      w.plots[0] = {
-        stage: Stage.Ripe,
-        crop: Crop.Corn,
-        t: 0,
-        patience: 1,
-        compost: false,
-        wild: false,
-        frozen: false,
-      };
+      w.plots[0] = { ...emptyPlot(), stage: Stage.Ripe, crop: Crop.Corn };
       for (let i = 0; i < 6; i++) {
         // Half of them fell long ago.
         if (i === 3) for (const { lives } of w.pickups) lives.fill(sec(4));

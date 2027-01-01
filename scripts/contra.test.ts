@@ -8,11 +8,13 @@ import { createPicture, type DrawnClip } from './arte/pictures.ts';
 import { ROOT, findCommit, unpackGame } from './repetir/versions.ts';
 import { BIOME_PACKS, PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
 import { OF_EACH_BOSS } from '../packages/client/src/coming.ts';
+import type { Scenario } from '../packages/shared/src/scenarios.ts';
 import { closePart, openPart } from './share/parts.ts';
-import { contra, showStill, type Report } from './ver/contra.ts';
+import { contra, showStill } from './ver/contra.ts';
 import { changeBetween, type Still } from './ver/film.ts';
 import { parseContest } from './ver/options.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
+import { asNew, type Report } from './ver/verdict.ts';
 
 const OUT = resolve(import.meta.dirname, '../.verify/contra-test');
 afterAll(() => rmSync(OUT, { recursive: true, force: true }));
@@ -84,6 +86,26 @@ describe('what several machines have seen', () => {
     expect((await joinAll(folder)).text).toContain('la parte 2 comparó otras versiones u otros escenarios');
     leave(folder, 2);
     expect((await joinAll(folder, [...ORDER, '--red', '50'])).text).toContain('la parte 1 comparó otras versiones');
+  });
+});
+
+describe('a scenario that the base does not have', () => {
+  const tell = (how: 'same' | 'other' | 'failed', ...lines: string[]) =>
+    asNew({ scenario: 'granja', how, frames: 5, lines }, 'base');
+
+  it('is new, and says what came of it, with its pictures', () => {
+    expect(tell('same', 'igual     granja · 5 cuadros')).toMatchObject({
+      how: 'new',
+      lines: ['NUEVO     granja · la base no lo tiene; si juega el de esta copia, se ve igual'],
+    });
+    const { how, lines } = tell('other', 'DISTINTO  granja · desde el cuadro 4', '          distinto.png');
+    expect([how, lines[0]]).toEqual(['new', expect.stringContaining('se ve distinto, desde el cuadro 4')]);
+    expect(lines[1]).toBe('          distinto.png');
+  });
+
+  it('still fails when it is this copy that breaks', () => {
+    const line = 'FALLO     granja · aqui: roto';
+    expect(tell('failed', line)).toMatchObject({ how: 'failed', lines: [line] });
   });
 });
 
@@ -183,6 +205,8 @@ interface Change {
   argv?: string[];
   /** Something more that is different, in the files of the first version. */
   prepare?: (dist: string) => void;
+  /** What the base can play. */
+  scenarios?: Record<string, Scenario>;
   /** Before they play for the second time. */
   again?: (index: string) => void;
 }
@@ -196,7 +220,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
 
   /** Plays the same client twice, one of them with something more in its page. */
   async function play(name: string, more: string, how: Change = {}): Promise<Report> {
-    const { argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'], prepare, again } = how;
+    const { argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'], prepare, again, scenarios } = how;
     const dist = await sharedClient();
     const base = mkdtempSync(join(ROOT, '.verify/contra-cliente-'));
     cpSync(dist, base, { recursive: true });
@@ -223,6 +247,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
         out: join(OUT, name),
         parts: join(OUT, `${name}-partes`),
         dist: { base, here: dist },
+        scenarios,
         open,
       });
     } finally {
@@ -320,6 +345,17 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     expect(text).toContain('FALLO     granja · base: roto');
     expect(text).toContain('FALLO: sin comparar 1 de 1 escenario');
     expect(ok).toBe(false);
+  });
+
+  it.concurrent('what the base does not have is new, and it is not wrong that the base cannot play it', async ({
+    expect,
+  }) => {
+    const { ok, text } = await play('new', '<script>console.error("roto")</script>', { scenarios: {} });
+    expect(text.split('\n')).toEqual([
+      'NUEVO     granja · la base no lo tiene; si juega el de esta copia, falla: roto',
+      'sin contar 1 escenario que la base no tiene',
+    ]);
+    expect(ok).toBe(true);
   });
 });
 

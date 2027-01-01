@@ -19,11 +19,12 @@ on:
 permissions:
   contents: read
 
-# One at a time, and in line, which is also the line of romper.yml: a group belongs to the whole repository. GitHub gives this
-# account 20 machines at once: with the seven of partidas.yml, which has its own lines, these six leave seven, and a pull
-# request needs six. With `queue` in both, nobody cancels whoever is waiting.
+# One at a time, and in line, which is also the line of romper.yml: a group belongs to the whole repository. `repetir` plays
+# for a few minutes on one machine and has a line of its own: behind the others it waited for up to an hour. GitHub gives this
+# account 20 machines at once: with the seven of partidas.yml, which has its own lines, these six and that one leave six, and
+# a pull request needs six. With `queue` in both, nobody cancels whoever is waiting.
 concurrency:
-  group: comparar-romper
+  group: ${{ startsWith(inputs.orden, 'repetir') && 'comparar-repetir' || 'comparar-romper' }}
   queue: max
 
 jobs:
@@ -32,9 +33,14 @@ jobs:
     name: versión
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      # What somebody writes in a field is never part of the command.
+      ORDEN: ${{ inputs.orden }}
     outputs:
       commit: ${{ steps.pin.outputs.commit }}
       main: ${{ steps.pin.outputs.main }}
+      of: ${{ steps.pin.outputs.of }}
+      parts: ${{ steps.pin.outputs.parts }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,14 +51,18 @@ jobs:
         run: |
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "main=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+          of=6
+          case "$ORDEN" in repetir*) of=1 ;; esac
+          echo "of=$of" >> "$GITHUB_OUTPUT"
+          echo "parts=[$(seq -s, "$of")]" >> "$GITHUB_OUTPUT"
 
   part:
-    name: parte ${{ matrix.part }} de 6
+    name: parte ${{ matrix.part }} de ${{ needs.pin.outputs.of }}
     needs: pin
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: ${{ fromJSON(needs.pin.outputs.parts) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -84,7 +94,7 @@ jobs:
             echo "::error::Mesa no se ha podido instalar en la parte ${{ matrix.part }}. Sin ella tardaría seis veces más"
             exit 1
           }
-      - run: node scripts/comparar.ts --parte ${{ matrix.part }}/6
+      - run: node scripts/comparar.ts --parte ${{ matrix.part }}/${{ needs.pin.outputs.of }}
       - uses: actions/upload-artifact@v7
         with:
           name: parte-${{ matrix.part }}

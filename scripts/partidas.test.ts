@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -206,7 +206,7 @@ describe('the order that somebody writes in a field', () => {
     for (const file of globSync('.github/workflows/*.yml', { cwd: ROOT })) {
       const lines = readFileSync(join(ROOT, file), 'utf8').split('\n');
       const places = lines.filter((line) => /\$\{\{[^}]*(inputs|github\.event)\b/.test(line));
-      expect(places.filter((line) => !/^\s*(run-name|ref|[A-Z]+): /.test(line))).toEqual([]);
+      expect(places.filter((line) => !/^\s*(run-name|ref|group|[A-Z]+): /.test(line))).toEqual([]);
     }
   });
 });
@@ -222,14 +222,30 @@ describe.each(['partidas', 'comparar'])('the workflow %s', (name) => {
 });
 
 describe('the machines at once', () => {
-  it.each(['comparar', 'romper'])('are as many as parts there are in %s, and both share their line', (name) => {
-    const text = flow(name);
+  it('are as many as parts there are in romper', () => {
+    const text = flow('romper');
     const [, list] = /part: \[([\d, ]+)\]/.exec(text)!;
     const parts = list.split(', ').map(Number);
     expect(parts).toEqual([1, 2, 3, 4, 5, 6]);
     expect(text).toContain(`name: parte \${{ matrix.part }} de ${parts.length}\n`);
     expect(text).toContain(`--parte \${{ matrix.part }}/${parts.length}`);
     expect(text).toContain('\nconcurrency:\n  group: comparar-romper\n  queue: max\n');
+  });
+
+  it('are six in comparar, in the line of romper, and only one for repetir, in its own', () => {
+    const text = flow('comparar');
+    const group = "${{ startsWith(inputs.orden, 'repetir') && 'comparar-repetir' || 'comparar-romper' }}";
+    expect(text).toContain(`\nconcurrency:\n  group: ${group}\n  queue: max\n`);
+    expect(text).toContain('part: ${{ fromJSON(needs.pin.outputs.parts) }}\n');
+    expect(text).toContain('--parte ${{ matrix.part }}/${{ needs.pin.outputs.of }}\n');
+    const [count] = / +of=6\n(?: +.*\n)*? +echo "parts=.*\n/.exec(text)!;
+    const share = (ORDEN: string): string => {
+      const file = join(LAB, `${ORDEN.slice(0, 3)}.txt`);
+      execFileSync('bash', ['-c', count], { env: { ...process.env, ORDEN, GITHUB_OUTPUT: file } });
+      return readFileSync(file, 'utf8');
+    };
+    expect(share('repetir --contra origin/main')).toBe('of=1\nparts=[1]\n');
+    expect(share('ver todos --contra origin/main')).toBe('of=6\nparts=[1,2,3,4,5,6]\n');
   });
 
   it('are one for each line in partidas, whatever the orders there are', () => {

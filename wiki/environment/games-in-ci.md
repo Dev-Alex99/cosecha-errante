@@ -16,3 +16,15 @@
 - **La medida dio menos que la estimación.** La misma rama (`feat/148-endings`, 1070 roturas), sin cola y con el mismo resultado: 15,0 min con cuatro máquinas y 14,0 con seis. La parte más lenta bajó de 14,4 a 11,3 min, pero con seis una empezó 67 s tarde y el informe esperó máquina 77 s. Con lo medido, la espera media simulada queda entre 30 y 50 min.
 - Lo que no se reparte: cada máquina pasa antes todas las pruebas sin romper nada, entre 67 y 120 s, y unas tardan casi el doble que otras.
 - 2027-01-01 (issue #316): **una parte de `comparar` que no acaba puede no estar colgada.** A una máquina no le dio tiempo a bajar Mesa y siguió sin ella: 291 s por escenario (mediana), cuando las otras cinco tardaban entre 32 y 49. Ese día no se colgó ningún escenario: con Mesa, el más lento tardó 112 s. Desde entonces, sin Mesa la parte falla en unos minutos, y `gh run rerun <id> --failed` repite solo esa.
+- 2027-01-01 (issue #354): **`repetir` tiene su propia cola, con una máquina.** En las 41 órdenes de `comparar` y `romper` que acabaron ese día se esperaban 22,8 min de media, y un `repetir`, que trabaja 2,3, llegó a esperar 64. Simulado con esas llegadas, minutos hasta el informe (media / peor):
+
+  | | `ver todos` | `repetir` | `romper` | todas |
+  |---|---|---|---|---|
+  | Como estaba | 23,9 / 59 | 19,8 / 60 | 21,1 / 39 | 22,1 |
+  | `repetir` aparte, una máquina | 22,0 / 57 | 5,8 / 7 | 20,0 / 38 | 17,5 |
+  | Además, lo largo por turnos, con `ver todos` en 12 trozos | 20,9 / 44 | 5,8 / 7 | 14,2 / 25 | 15,2 |
+  | Lo mismo, en 18 trozos | 23,7 / 51 | 5,8 / 7 | 14,0 / 27 | 16,5 |
+
+- Se eligió la segunda fila. La primera ejecución de verdad tardó 3,1 min de principio a fin, 2,2 de ellos jugando las 76 partidas: la simulación contaba de más. Los turnos por trozos ganan dos minutos más a cambio de bastante más flujo que mantener.
+- **Lo que pesa en esa cola es cuántos `ver todos` se piden,** no cómo se reparten. Instalar cuesta unos 25-35 s por máquina; las partes acaban muy desiguales (de 346 a 611 s en una ejecución).
+- **Jugar por segunda vez lo que sale distinto** es un 13-15% del trabajo cuando cambian 17-20 escenarios. En 12 informes de la CI no descartó ninguno, pero es la que deja `distinto.png`.

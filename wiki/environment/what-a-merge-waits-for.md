@@ -9,6 +9,14 @@
 
 - **Después,** en tres ejecuciones, `live` tardó 207, 249 y 200 s, y la máquina de las medidas, 159, 189 y 216. Ahora la última suele ser `paint`, con 281-292.
 
+## La máquina que solo pinta
+
+- 2027-01-01 (issue #352): en once ejecuciones de `main`, `paint` tardó de 180 a 334 s, con una mediana de 256, y solía ser la última. `luz` y `late-drawings` acababan a la vez porque se quitaban los núcleos una a la otra.
+- **`late-drawings` es unas cuatro quintas partes de ese trabajo:** una página por cada uno de los ~117 escenarios. Lo que cuesta cada una está muy repartido: abrir, jugar 4 s, traer las 22 partes de una en una y pintar el bioma.
+- **Lo único que sobraba eran los nodos de los sonidos.** Ya no se calculaba la onda, pero se creaban todos. En lo que hace una página, aquí, de 1406 a 1216 ms; hasta el menú, de 386 a 242. `live` también lo aprovecha.
+- **`luz` va en la máquina de `pages`, detrás de lo demás,** que acababa en 78-116 s. Al lado no: `medir` se queda sin tiempo.
+- **Lo que no sirvió:** quitar las ondas también en `pnpm ver --contra`. Abrir una página baja de 1,6 a 0,7 s, pero con cuatro núcleos y sin tarjeta gráfica tres escenarios tardaron 142 s en vez de 144: casi todo es pintar.
+
 ## Las pruebas que solo calculan
 
 - 2027-01-01 (issue #342): `situations.test.ts` agotó sus 60 s en `main` sin que el juego fallara. En 24 ejecuciones de ese día tardó de 27 a 59 s. En la CI nunca hay notas de una vez anterior, y sin ellas jugaba 60 de las 76 partidas, cada una dos veces: al grabarla y al mirarla.

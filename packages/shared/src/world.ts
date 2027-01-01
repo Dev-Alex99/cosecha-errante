@@ -82,10 +82,7 @@ export class World {
    * with them. In the third stretch each one counts for more (`LAST_NIGHT.angrier`).
    */
   overtime = 0;
-  /**
-   * At the village, the ticks that are left since most of the team is ready and since all of it is, or 0, and those that
-   * the clock has jumped because of it.
-   */
+  /** At the village, the ticks left since most of the team is ready and since all of it is, or 0, and those skipped. */
   hurry = { most: 0, all: 0, jumped: 0 };
   difficulty: Difficulty = Difficulty.Normal;
   route: Route = ROUTE;
@@ -99,8 +96,9 @@ export class World {
   content = isContent(BEAST.foodStart, false);
   /** Ticks that the beast will still hurry for. */
   haste = 0;
-  /** Those that the beast goes on crying for, without hunger. */
+  /** Those that the beast goes on crying for, without hunger, and those that its heart bristles for. */
   tearful = 0;
+  bristling = 0;
   distance = 0;
   leg: Leg = Leg.Road;
   /** Collected by the team since the start: see `SAP`. */
@@ -404,6 +402,7 @@ export class World {
       embers: false,
       crying: 0,
       wept: 0,
+      wary: 0,
       hurt: 0,
       lastHitBy: NO_OWNER,
     };

@@ -5,8 +5,8 @@
  * for ids up to 31, and up to 15 for the crops.
  */
 
-/** Also the place of the crop in the store, so there are no gaps. Reserved: 4 to 9. Up to 7 they fit in what a recording keeps (seeds.ts). */
-export const Crop = { Corn: 0, Chili: 1, Pumpkin: 2, Onion: 3 } as const;
+/** Also the place of the crop in the store, so there are no gaps. Reserved: 5 to 9. Up to 7 they fit in what a recording keeps (seeds.ts). */
+export const Crop = { Corn: 0, Chili: 1, Pumpkin: 2, Onion: 3, Turnip: 4 } as const;
 export type CropKind = (typeof Crop)[keyof typeof Crop];
 
 /** Reserved: 6 to 10. */
@@ -14,7 +14,7 @@ export const Parasite = { Tick: 0, Wasp: 1, Locust: 2 } as const;
 export type ParasiteKind = (typeof Parasite)[keyof typeof Parasite];
 
 /** One for each crop. Reserved: 11 to 17, the id of the crop plus 8. */
-export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5, Onion: 11 } as const satisfies Record<
+export const Awakened = { Corn: 3, Chili: 4, Pumpkin: 5, Onion: 11, Turnip: 12 } as const satisfies Record<
   keyof typeof Crop,
   number
 >;
@@ -32,7 +32,7 @@ export type NestKind = (typeof Nest)[keyof typeof Nest];
 export const EnemyKind = { ...Parasite, ...Awakened, ...Boss, ...Nest } as const;
 export type EnemyKind = (typeof EnemyKind)[keyof typeof EnemyKind];
 
-/** What flies, and what somebody leaves on the ground for a while. Free from 13. */
+/** What flies, and what somebody leaves on the ground for a while. Free from 15. */
 export const Shot = {
   Pebble: 0,
   Kernel: 1,
@@ -50,6 +50,9 @@ export const Shot = {
   Tears: 11,
   Sob: 12,
   OakStone: 13,
+  /** In the air, and stuck in the ground where it falls. */
+  Turnip: 14,
+  Decoy: 15,
 } as const;
 export type ShotKind = (typeof Shot)[keyof typeof Shot];
 

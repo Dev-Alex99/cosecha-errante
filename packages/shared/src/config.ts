@@ -71,7 +71,9 @@ export const BEAST = {
   hasteMax: sec(12),
   /** And its tears, up to these. */
   tearfulMax: sec(24),
-  /** What is left of its hunger meanwhile. */
+  /** And what bites it hurts itself, up to these. */
+  bristlingMax: sec(16),
+  /** What is left of its hunger while it cries. */
   tearfulHunger: 0.5,
   /** What it walks in each stretch of the journey, up to the pass. */
   journey: 300,

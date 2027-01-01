@@ -125,6 +125,7 @@ function sample(): World {
     embers: true,
     crying: 0,
     wept: 0,
+    wary: 0,
   };
   const rest = { cooldown: 0, brood: 0, kx: 0, ky: 0, dx: 0, dy: 0, lastHitBy: 0 };
   w.enemies = [

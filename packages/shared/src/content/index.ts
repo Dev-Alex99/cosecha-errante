@@ -11,6 +11,7 @@ import { chili } from './crops/chili.ts';
 import { corn, hardKernel, kernel } from './crops/corn.ts';
 import { onion, tears, thrownOnion } from './crops/onion.ts';
 import { bomb, pumpkin } from './crops/pumpkin.ts';
+import { decoy, thrownTurnip, turnip } from './crops/turnip.ts';
 import type {
   AwakenedDef,
   BiomeDef,
@@ -27,6 +28,7 @@ import { awakenedChili } from './enemies/awakened-chili.ts';
 import { awakenedCorn, enemyKernel } from './enemies/awakened-corn.ts';
 import { awakenedOnion, sob } from './enemies/awakened-onion.ts';
 import { awakenedPumpkin } from './enemies/awakened-pumpkin.ts';
+import { awakenedTurnip } from './enemies/awakened-turnip.ts';
 import { emberColossus } from './enemies/ember-colossus.ts';
 import { lava, swell } from './enemies/ember-lava.ts';
 import { frost } from './enemies/hunger-ice.ts';
@@ -79,12 +81,14 @@ export { CHILI_CONE, SLOW_FIRE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { TEARS, Weeps, bossPace, dry, isInTears, pierces, weepsOf } from './crops/onion.ts';
 export { BOMB } from './crops/pumpkin.ts';
+export { BRISTLES, DECOY } from './crops/turnip.ts';
 export { EMBER_BLOWS } from './enemies/ember-colossus.ts';
 export { LAVA, isInLava } from './enemies/ember-lava.ts';
 export { FROST, isInFrost } from './enemies/hunger-ice.ts';
 export { HUNGER_BLOWS } from './enemies/white-hunger.ts';
 export { SOB, isInSob } from './enemies/awakened-onion.ts';
 export { SLAM_RADIUS } from './enemies/awakened-pumpkin.ts';
+export { BURROW } from './enemies/awakened-turnip.ts';
 export { BROOD } from './enemies/queen-brood.ts';
 export { FIRST_REIGN } from './enemies/nest-queen.ts';
 export { LAST_REIGN } from './enemies/last-queen.ts';
@@ -99,6 +103,7 @@ const crops: Readonly<Record<CropKind, CropDef>> = {
   [Crop.Chili]: chili,
   [Crop.Pumpkin]: pumpkin,
   [Crop.Onion]: onion,
+  [Crop.Turnip]: turnip,
 };
 /** In the order of the store, that is, by id. */
 export const CROPS: readonly CropDef[] = Object.values(crops);
@@ -117,6 +122,7 @@ const awakened = {
   [Awakened.Chili]: awakenedChili,
   [Awakened.Pumpkin]: awakenedPumpkin,
   [Awakened.Onion]: awakenedOnion,
+  [Awakened.Turnip]: awakenedTurnip,
 } as const satisfies Record<AwakenedKind, AwakenedDef>;
 const bosses = {
   [Boss.NestQueen]: nestQueen,
@@ -160,6 +166,8 @@ export const SHOTS: Readonly<Record<ShotKind, ShotDef>> = {
   [Shot.Onion]: thrownOnion,
   [Shot.Tears]: tears,
   [Shot.Sob]: sob,
+  [Shot.Turnip]: thrownTurnip,
+  [Shot.Decoy]: decoy,
 };
 
 export const UPGRADES: Readonly<Record<UpgradeId, UpgradeDef>> = {

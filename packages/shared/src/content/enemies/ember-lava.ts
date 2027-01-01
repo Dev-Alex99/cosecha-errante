@@ -36,6 +36,7 @@ export const swell: ShotDef = {
     if (!isAlive(w)) return;
     for (let i = 0; i < w.plots.length; i++)
       if (w.plots[i].stage !== Stage.Empty && isInLava(PLOTS[i], x, y)) w.scald(i);
+    for (const s of w.projectiles) if (s.kind === Shot.Decoy && isInLava(s, x, y)) s.life = 0;
     lie(w, Shot.Lava, x, y, LAVA.lasts);
   },
 };

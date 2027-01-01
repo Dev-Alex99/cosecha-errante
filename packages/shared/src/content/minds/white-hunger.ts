@@ -15,6 +15,7 @@ import {
   thawStore,
   unitsOf,
 } from './hunger-ice.ts';
+import { swallow, temptOf } from './lure.ts';
 import {
   biteHeart,
   crushAround,
@@ -39,6 +40,8 @@ export const HUNGER = {
   drops: [7, 9, 13, 16],
   /** Any blow stronger than this, armour already taken, cuts its breath short: a flame or a pumpkin, and neither corn nor stones. */
   grip: 12,
+  /** And so does a turnip stuck in the ground as close as it blows, which it breathes in. Ticks that it takes to get to it. */
+  gulps: sec(0.5),
   /** With somebody this close it warns and strikes the ground, as far as `slam`. */
   near: 54,
   /** Life that each blow, also at the heart, takes from the plants and the parasites that are as close as that. */
@@ -75,6 +78,12 @@ type Way = 'walk' | 'stalk' | 'starve';
 const BREAKS: readonly State[] = ['crack', 'crack', 'scatter', 'gust', 'gust', 'hollow', 'crave', 'crave'];
 /** Its breath, while it is still coming in: a blow cuts it short, and what comes then. */
 const CHOKES: Partial<Record<State, State>> = { inhale: 'choke', crave: 'retch' };
+
+/** Nothing comes of that breath. */
+function choke(w: World, e: Enemy<State>, how: State): void {
+  callOff(w);
+  enter(e, how);
+}
 
 /** What comes once each of these has lasted what it lasts. */
 const NEXT: Partial<Record<State, State>> = {
@@ -160,6 +169,9 @@ function isFound(w: World, e: Enemy): boolean {
 
 /** In the snow it goes by turns for somebody, and for the heart: `dy` says whom, and 0 is the heart. */
 function stalk(w: World, e: Enemy<State>): void {
+  // So does a turnip, which it swallows.
+  const lure = e.age < HUNGER.settles ? null : temptOf(w, e, HUNGER.lit);
+  if (lure) return swallow(w, e, lure, 'bared');
   if (isFound(w, e)) return enter(e, 'bared');
   const prey = w.players.get(e.dy - 1);
   if (!prey || prey.downed || prey.absent || e.age > HUNGER.stalks) e.dy = 0;
@@ -181,10 +193,7 @@ export const whiteHungerMind: BossMind<State> = {
   struck(e, damage, by, w) {
     if (by === NO_OWNER) wearOut(e, damage, HUNGER.steps[e.brood]);
     const cut = CHOKES[e.state];
-    if (cut && damage > HUNGER.grip) {
-      callOff(w);
-      enter(e, cut);
-    }
+    if (cut && damage > HUNGER.grip) choke(w, e, cut);
     // Only what finds it hurts it there.
     if (e.state === 'stalk') enter(e, 'bared');
     breaks(w, e);
@@ -196,6 +205,12 @@ export const whiteHungerMind: BossMind<State> = {
     if (w.tick % LARDER.melts === 0) thawStore(w, 1);
     if (e.dx > 0) e.dx--;
     if (e.state === 'crave' && e.age === 1) blow(w, e);
+    const cut = CHOKES[e.state],
+      lure = cut && e.age >= HUNGER.gulps ? temptOf(w, e, HUNGER.blows) : null;
+    if (cut && lure) {
+      callOff(w);
+      return swallow(w, e, lure, cut);
+    }
     const { ticks = 0 }: EnemyState = STATES[e.state];
     if (e.age < ticks) return;
     switch (e.state) {

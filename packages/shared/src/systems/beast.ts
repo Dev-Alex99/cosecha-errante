@@ -9,9 +9,10 @@ export const isContent = (food: number, was: boolean): boolean => food > (was ? 
 
 /** What a crop does to it besides feeding it. */
 export function feel(w: World, crop: CropKind): void {
-  const { haste = 0, heal = 0, weeps } = CROPS[crop].effect ?? {};
+  const { haste = 0, heal = 0, weeps, bristles = 0 } = CROPS[crop].effect ?? {};
   w.haste = Math.min(BEAST.hasteMax, w.haste + haste);
   w.tearful = Math.min(BEAST.tearfulMax, w.tearful + (weeps?.lasts ?? 0));
+  w.bristling = Math.min(BEAST.bristlingMax, w.bristling + bristles);
   const healed = Math.min(BEAST.hp, w.beastHp + heal);
   w.chronicle().heals(healed - w.beastHp);
   w.beastHp = healed;
@@ -27,6 +28,7 @@ export function stepBeast(w: World): void {
   if (w.haste > 0 && speed > 0) w.chronicle().runs();
   if (w.haste > 0) w.haste--;
   if (w.tearful > 0) w.tearful--;
+  if (w.bristling > 0) w.bristling--;
   if (w.leg === Leg.Road && w.distance >= BEAST.journey) {
     w.leg = Leg.Pass;
     w.distance = BEAST.journey;

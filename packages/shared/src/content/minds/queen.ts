@@ -5,7 +5,9 @@ import { clampToArena } from '../../movement.ts';
 import type { World } from '../../world.ts';
 import type { BossMind, EnemyState } from '../defs.ts';
 import { QUEEN, statesOf, type QueenState, type Reign } from '../enemies/queen.ts';
+import { DECOY } from '../crops/turnip.ts';
 import { Nest, Shot } from '../ids.ts';
+import { lureOf, swallow, temptOf } from './lure.ts';
 import { biteHeart, enter, isAtHeart, isCrowded, losesPart, moveTo, strikeAround, wearOut } from './moves.ts';
 import { lay } from './queen-brood.ts';
 
@@ -71,6 +73,12 @@ function devour(w: World, e: Enemy, i: number, heals: number): void {
 }
 
 function eat(w: World, e: Enemy<State>, lasts: number, heals: number, done: boolean): void {
+  const lure = done ? null : lureOf(w, { x: e.x, y: e.y + QUEEN.behind }, QUEEN.reach);
+  if (lure) {
+    if (e.age < lasts) return;
+    // It is not what it looked like: she chokes, and gets nothing out of it.
+    return swallow(w, e, lure, 'reel');
+  }
   const at = w.plots.findIndex((plot, i) => canEat(plot) && isAt(e, i));
   // Somebody took it from her mouth, or it woke up in it.
   if (at < 0 || done) return enter(e, 'reel');
@@ -241,6 +249,13 @@ export function queenMind(reign: Reign): BossMind<State> {
       // Once she has lost her patience, nobody stops her.
       if (e.cooldown === 0 && !isDone(w) && isCrowded(w, e, QUEEN.near)) return enter(e, 'raise');
       if (e.brood > 0 && e.dx === 0) return enter(e, 'lay');
+      // She likes what shines more than any plant.
+      const lure = isDone(w) ? null : temptOf(w, e, DECOY.calls);
+      if (lure) {
+        if (hypot(lure.x - e.x, lure.y - QUEEN.behind - e.y) < QUEEN.reach) enter(e, 'eat');
+        else moveTo(w, e, lure.x, lure.y - QUEEN.behind);
+        return;
+      }
       if (plot < 0) {
         if (!isAtHeart(w, e)) moveTo(w, e, 0, 0);
         else if (e.cooldown === 0) enter(e, 'gape');

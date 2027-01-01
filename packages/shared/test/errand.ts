@@ -14,11 +14,13 @@ import {
   worksOf,
   type BuildingId,
   USUAL_SEEDS,
+  type Player,
   type CropKind,
   type Seeds,
   type Village,
   type World,
 } from '../src/index.ts';
+import { nearest } from './ground.ts';
 import { storedFood, sum } from './larder.ts';
 import type { Policy } from './strategies.ts';
 
@@ -86,12 +88,13 @@ export class Errand {
 
   private isOn = false;
 
-  /** What whoever plays takes there now, or null if they do not go. `isClosest`: nobody else is closer to the door. */
-  takes(w: World, village: Policy['village'], isClosest: boolean): CropKind | null {
+  /** What that player takes there now, or null if they do not go: only whoever is closest to the door sets off. */
+  takes(w: World, village: Policy['village'], p: Player): CropKind | null {
     if (w.leg !== Leg.Village || village === 'never') return null;
     const id = nextWork(w.village, w.seeds),
       crop = parcel(w, id),
-      extra = village === 'all' ? sum(w.stock) : spare(w);
+      extra = village === 'all' ? sum(w.stock) : spare(w),
+      isClosest = nearest(w, BUILDINGS[id].at) === p;
     if (crop === null || extra < 1) this.isOn = false;
     else if (extra >= PARCEL && isClosest) this.isOn = true;
     if (this.isOn) return crop;

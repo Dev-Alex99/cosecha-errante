@@ -391,7 +391,7 @@ export class Strategist {
   }
 
   private handOver(w: World, p: Player, input: PlayerInput): boolean {
-    const crop = this.errand.takes(w, this.policy.village, nearest(w, Errand.door(w)) === p);
+    const crop = this.errand.takes(w, this.policy.village, p);
     if (crop === null) return false;
     input.buttons &= ~Btn.Use;
     input.crop = crop;

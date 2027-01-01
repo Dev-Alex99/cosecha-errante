@@ -6,11 +6,14 @@ export interface SpoilsUsage {
   taken: number;
 }
 
+const NOTHING = (): void => {};
+
 /** To be called before each tick. What it returns, after it. */
 export function watchSpoils(w: World, usage: { spoils: SpoilsUsage | null }): () => () => void {
   /** The heaps that they fell in. Others of their crop may have joined them, but the first ones to go are theirs. */
   const heaps = new Map<number, number>();
   return () => {
+    if (heaps.size === 0 && !w.spoils.some(({ left }) => left === 1)) return NOTHING;
     const falls = w.spoils
         .filter(({ left }) => left === 1)
         .reduce((sum, { yields }) => sum + yields * w.seeds.length, 0),

@@ -179,6 +179,41 @@
     display: none;
   }
 }
+/* As high as a fingertip: see room.css. */
+@media (pointer: coarse) {
+  #lobby.grown #seeds label {
+    min-height: 44px;
+  }
+  /* What is said of them is not pressed. */
+  #lobby.tight #seeds p {
+    margin-block: -4px;
+    pointer-events: none;
+  }
+}
+/* In the lowest phones, two things in each line where there is only one: what copies, by the code, and what sets off, by
+   the difficulty. */
+@media (pointer: coarse) and (max-height: 340px) {
+  #lobby.tight:has(#seeds:not([hidden])) {
+    #copies {
+      position: absolute;
+      top: 0.8rem;
+      right: 1rem;
+      margin: 0;
+    }
+    .row {
+      margin: -40px 0 0 13rem;
+    }
+  }
+  #lobby.tight #seeds {
+    margin-top: 0.5rem;
+  }
+}
+@media (pointer: coarse) and (max-width: 620px) {
+  #lobby.tight #seeds {
+    grid-template-columns: 6.6rem repeat(4, auto);
+    column-gap: 0.35rem;
+  }
+}
 /* For the next one, as the difficulty: only words, in the corner that is left. */
 #lobby.told > #seeds {
   position: absolute;

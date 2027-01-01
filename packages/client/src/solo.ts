@@ -13,7 +13,7 @@ import {
   type World,
 } from '@ce/shared';
 import type { Link } from './net.ts';
-import { store, stored } from './villages.ts';
+import { ofBrowser } from './storage.ts';
 
 const noop = (): void => {};
 
@@ -29,7 +29,7 @@ function savedIn(text: string | null): Saved | null {
     // It is broken.
   }
   // Another one is going to take its place, and somebody could still need this one.
-  store(`${VILLAGE_KEY}:strange`, text);
+  ofBrowser.write(`${VILLAGE_KEY}:strange`, text);
   return null;
 }
 /** Modo solo: la misma partida autoritativa, sin servidor. */
@@ -39,7 +39,7 @@ export class LocalLink implements Link {
   onSnapshot: Link['onSnapshot'] = noop;
   onStatus: Link['onStatus'] = noop;
   /** What the browser has, as far as this page knows. */
-  private text = stored(VILLAGE_KEY);
+  private text = ofBrowser.read(VILLAGE_KEY);
   private readonly before = savedIn(this.text);
   private readonly host = new GameHost(1, () => (Math.random() * 2 ** 32) >>> 0, this.before);
   private readonly keeper = new Keeper();
@@ -57,7 +57,7 @@ export class LocalLink implements Link {
     if (!saved) return;
     const text = JSON.stringify(saved);
     // Another tab may have kept something since: it stays with the first one that did.
-    const isKept = stored(VILLAGE_KEY) === this.text && store(VILLAGE_KEY, text);
+    const isKept = ofBrowser.read(VILLAGE_KEY) === this.text && ofBrowser.write(VILLAGE_KEY, text);
     if (isKept) this.text = text;
     this.tell(isKept);
   }

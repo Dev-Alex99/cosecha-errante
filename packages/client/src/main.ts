@@ -14,6 +14,7 @@ import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
 import { keyTo, savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
 import { awaitGesture } from './sound/audio.ts';
+import { ofBrowser, ofTab } from './storage.ts';
 import { describeVillage, forgetVillage, knownVillages, plainCode, spelled, type KnownVillage } from './villages.ts';
 import { setUpVolume } from './volume.ts';
 
@@ -88,11 +89,11 @@ let outdated = false;
 
 const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
-nameInput.value = localStorage.getItem('ce:name') ?? '';
+nameInput.value = ofBrowser.read('ce:name') ?? '';
 // What was written, so that it is still there after a reload.
 const WRITTEN = 'ce:code';
-codeInput.value = invitation || (sessionStorage.getItem(WRITTEN) ?? '');
-codeInput.oninput = () => sessionStorage.setItem(WRITTEN, codeInput.value);
+codeInput.value = invitation || (ofTab.read(WRITTEN) ?? '');
+codeInput.oninput = () => ofTab.write(WRITTEN, codeInput.value);
 
 function setBusy(busy: boolean): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#play button')) b.disabled = busy;
@@ -273,7 +274,7 @@ function start(
 }
 function online(first: ClientMessage, wish: Wish | null): void {
   const enter = (): void => {
-    sessionStorage.removeItem(WRITTEN);
+    ofTab.erase(WRITTEN);
     session!.online(first);
   };
   start([play], enter, wish);
@@ -281,7 +282,7 @@ function online(first: ClientMessage, wish: Wish | null): void {
 
 function playerName(): string {
   const name = nameInput.value.trim() || 'Pastor';
-  localStorage.setItem('ce:name', name);
+  ofBrowser.write('ce:name', name);
   return name;
 }
 function ask(wish: Wish): void {

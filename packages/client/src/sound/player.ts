@@ -3,6 +3,7 @@ import { GESTURES } from './audio.ts';
 import type { Library } from './library.ts';
 import { Mixer } from './mixer.ts';
 import { VOLUMES, type Cue, type Scene, type SoundName, type Volume } from './sounds.ts';
+import { ofBrowser } from '../storage.ts';
 import { SAMPLE_RATE } from './synth.ts';
 import { Voices, type Ask, type Refusal, type Voice } from './voices.ts';
 
@@ -160,7 +161,7 @@ export class Player {
   setVolume(which: Volume, value: number): void {
     this.volumes[which] = value;
     this.mixer?.setVolume(which, value);
-    localStorage.setItem(VOLUMES_KEY, JSON.stringify(this.volumes));
+    ofBrowser.write(VOLUMES_KEY, JSON.stringify(this.volumes));
   }
 
   /** The volumes that change something: those of what there is. */
@@ -177,7 +178,7 @@ export class Player {
 function savedVolumes(): Record<Volume, number> {
   const volumes: Record<Volume, number> = { music: 1, effects: 1, interface: 1 };
   try {
-    const saved = JSON.parse(localStorage.getItem(VOLUMES_KEY) ?? '{}') as Partial<Record<string, unknown>> | null;
+    const saved = JSON.parse(ofBrowser.read(VOLUMES_KEY) ?? '{}') as Partial<Record<string, unknown>> | null;
     for (const which of VOLUMES) {
       const value = saved?.[which];
       if (typeof value === 'number' && value >= 0 && value <= 1) volumes[which] = value;

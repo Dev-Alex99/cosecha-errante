@@ -1,3 +1,5 @@
+import { ofTab } from './storage.ts';
+
 /** What was asked for in the menu, for the next page to go on with it: a game alone, a room of one's own, or that room or village. */
 export type Wish = 'solo' | 'create' | { room: string };
 
@@ -6,12 +8,12 @@ const WISH_KEY = 'ce:wish';
 
 /** What the page before this one, of an older version, was asked for. It is given once. */
 export function takeWish(): Wish | null {
-  const wish = sessionStorage.getItem(WISH_KEY);
-  sessionStorage.removeItem(WISH_KEY);
+  const wish = ofTab.read(WISH_KEY);
+  ofTab.erase(WISH_KEY);
   return wish === null || wish === 'solo' || wish === 'create' ? wish : { room: wish };
 }
 export function leaveWish(wish: Wish): void {
-  sessionStorage.setItem(WISH_KEY, typeof wish === 'string' ? wish : wish.room);
+  ofTab.write(WISH_KEY, typeof wish === 'string' ? wish : wish.room);
 }
 
 /** What the answer may take, in ms. After it, the game starts with what there is. */

@@ -53,6 +53,7 @@ it('se queda en su borde aunque lo que señala ya se vea, y solo se aparta de lo
   expect(settle(at, leaf, 'left', [], view)).toEqual({ left: 8, top: 280 });
   // What is at either side does not move it.
   expect(settle(at, leaf, 'up', [box(0, 0, 300, 600), box(700, 0, 1000, 600)], view)).toEqual({ left: 420, top: 8 });
+  expect(settle(at, leaf, 'up', [box(0, 0, 300, 300)], view)).toEqual({ left: 420, top: 8 });
   // Away from the edge above, before pointing far from there; from that of a side, only if there is no other way.
   expect(settle(at, leaf, 'up', [box(400, 0, 700, 450)], view)).toEqual({ left: 232, top: 8 });
   expect(settle({ x: 0, y: 100 }, leaf, 'left', [box(0, 0, 60, 540)], view)).toEqual({ left: 8, top: 548 });
@@ -238,6 +239,8 @@ describe('lo que se dice en los bordes', () => {
     const { edges, step } = table();
     step();
     expect(looks).toBe(0);
+    // Somewhere else than at the foot.
+    banner.textContent = '¡Maíz despierta!';
     edges.warn([right]);
     for (let i = 0; i < 30; i++) {
       step();
@@ -250,6 +253,26 @@ describe('lo que se dice en los bordes', () => {
     vi.advanceTimersByTime(1000);
     step();
     expect(looks).toBe(before);
+  });
+
+  it('cada hoja late al salir, y quien escucha la página se entera', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const { edges, fronts } = table();
+    edges.warn([right]);
+    expect(fronts()[0].animated).toHaveLength(1);
+    expect(hud.children[0]).toMatchObject({ id: 'fronts', role: 'status' });
+  });
+
+  it('también deja ver a quien trepa lejos del centro de los lados', () => {
+    const { edges, fronts, step } = table();
+    others = [sized(1280, 400, 0, 160)];
+    edges.warn([
+      { x: -150, y: 0, side: 'left' },
+      { x: 150, y: 0, side: 'right' },
+    ]);
+    step();
+    expect(fronts().map(({ style }) => style.translate)).toEqual(['8px 112px', '1112px 112px']);
+    expect(fronts().map(({ classList }) => classList.contains('veiled'))).toEqual([true, true]);
   });
 
   it('mira otra vez en cuanto hay otra cosa que leer', () => {

@@ -58,6 +58,9 @@ export class Fake {
   prepend(...more: Fake[]): void {
     this.children.unshift(...more);
   }
+  get firstChild(): Fake | null {
+    return this.children[0] ?? null;
+  }
   replaceChildren(...all: Fake[]): void {
     this.children = [];
     this.append(...all);

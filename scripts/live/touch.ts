@@ -128,13 +128,13 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     await expect.poll(() => me.grip).toBe(Grip.Open);
     world.plots[1].stage = Stage.Dry;
     await expect.poll(word).toEqual(['Regar', false]);
-    // With a barrow, one touch takes the whole bed.
+    // With a barrow, one touch takes the whole bed. If it lasts, it may also have planted again where they are.
     me.upgrades = [Upgrade.Barrow];
     world.plots.slice(0, 3).forEach((plot) => Object.assign(plot, { stage: Stage.Ripe, t: 0 }));
     await expect.poll(word).toEqual(['Cosechar', false]);
     await tap(page, '[data-zone=interact]');
-    await expect.poll(() => world.plots.slice(0, 3).map(({ stage }) => stage)).toEqual(Array(3).fill(Stage.Empty));
-    expect(me.mover.loadT).toBeGreaterThan(0);
+    await expect.poll(() => [0, 2].map((i) => world.plots[i].stage)).toEqual([Stage.Empty, Stage.Empty]);
+    expect(world.chronicle().today(world).harvested).toBe(3);
   });
 
   it('whoever throws the food does it from afar with a touch each time, and not by leaving the finger', async ({

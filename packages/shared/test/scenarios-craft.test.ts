@@ -46,6 +46,13 @@ describe('los escenarios del taller', () => {
     expect(offer.some((id) => open('mejoras-taller').players.get(0)!.offer.includes(id))).toBe(false);
   });
 
+  it('mejoras-taller-4 ofrece una sola de las suyas, como en una partida, con el equipo entero', () => {
+    const { players } = open('mejoras-taller-4');
+    expect([players.size, players.get(0)!.offer.filter((id) => UPGRADES[id].crafted !== undefined).length]).toEqual([
+      4, 1,
+    ]);
+  });
+
   it('en fuego-lento una llamarada prende a dos, y ellos se lo pasan a otros antes de apagarse', () => {
     const w = open('fuego-lento');
     expect([w.night, w.players.get(0)!.upgrades]).toEqual([true, [SlowFire]]);

@@ -174,6 +174,10 @@ export class Cards<Id> {
     this.hand = hand;
     this.box.ariaLabel = hand.title;
     this.box.dataset.hand = hand.key;
+    // In a small window it is said next to the title, which leaves the cards a line lower.
+    const limited = hand.cards.filter(({ only }) => only);
+    const names = limited.map(({ name }) => name).join(', ');
+    this.box.dataset.only = names && ` · ${names} ${limited[0].only}`;
     this.buttons.forEach((button, i) => {
       const card = hand.cards.at(i);
       button.hidden = !card;

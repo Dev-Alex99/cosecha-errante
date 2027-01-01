@@ -113,3 +113,19 @@ dialog.page.grown button:is([autofocus], :hover, :focus-visible) {
   align-items: center;
   font-size: max(0.95rem, 30 * var(--u));
 }
+/* As high as a fingertip: see that of the menu, in style.css. */
+@media (pointer: coarse) {
+  #volumes {
+    gap: 0;
+  }
+  #pause.grown form {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 0 calc(60 * var(--u));
+  }
+  #pause.grown button {
+    min-height: 44px;
+    text-align: left;
+  }
+}

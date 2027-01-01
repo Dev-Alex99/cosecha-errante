@@ -305,6 +305,10 @@
   .touch #hud:has(#cards:not([hidden])) :is(#route, #stages) {
     visibility: hidden;
   }
+  /* Between the names of who plays and as much on the other side. */
+  .touch #banner {
+    max-width: calc(100vw - 220px);
+  }
   /* The alarm does not fit beside the life, and nothing may cover it. */
   .touch #hud:has(#alarm:not(:empty)) #cards {
     top: max(84px, env(safe-area-inset-top) + 38px);
@@ -323,4 +327,8 @@
   font-size: 1.6rem;
   text-align: center;
   text-wrap: balance;
+}
+/* With a page over the game none of them does anything, so none is seen. */
+body:has(dialog[open]) :is(#touch, .pick) {
+  visibility: hidden;
 }

@@ -36,7 +36,8 @@ export const shrugs: Act = {
   sound: 'onionShake',
 };
 /** Seconds that it shakes its head, and how far to each side. */
-const SHAKES = { seconds: 0.6, far: 3 };
+const SHAKES = 0.6;
+const ASIDE = 3;
 /** How far over its place the drawing of the tears has the eyes. */
 const EYES = 13;
 /** What onions have left on the ground: most of the time nothing, and then nobody is looked at. */
@@ -65,7 +66,7 @@ export class Weeping {
   /** How far to one side its head is. */
   shaking({ shookAt }: Actor): number {
     const since = this.scene.time - shookAt;
-    return since < SHAKES.seconds ? Math.round(Math.sin(since * 40) * SHAKES.far * (1 - since / SHAKES.seconds)) : 0;
+    return since < SHAKES ? Math.round(Math.sin(since * 40) * ASIDE * (1 - since / SHAKES)) : 0;
   }
 
   /**
@@ -91,11 +92,10 @@ export class Weeping {
     s.tears.depth = s.y + 0.02;
   }
 
-  /** A boss says it. The rest cry if they are where the tears are, and nests have no eyes. */
+  /** A boss says it, and a nest, that it has no eyes. The rest cry if they are where the tears are. */
   private weepsOf(b: Snapshot, { kind, weeps }: EnemyView, at: Actor): Weeps {
     const { family } = ENEMIES[kind];
-    if (family === 'boss') return weeps;
-    if (family === 'nest') return Weeps.No;
+    if (family === 'boss' || family === 'nest') return weeps;
     const puddles = puddlesOf(b.shots);
     for (let i = 0; i < puddles.length; i++) if (isInTears(puddles[i], at)) return Weeps.Yes;
     return Weeps.No;
@@ -113,7 +113,7 @@ export class Weeping {
       const def = ENEMIES[kind],
         { peels, eyes, feet = 0 } = ENEMY_CARDS[kind];
       // One of them flies. That of its death is in the card of its end.
-      const had = peels ? layersLeft(def, before.hp) : 0;
+      const had = layersLeft(def, before.hp);
       if (peels && layersLeft(def, hp) < had) all.push({ act: peels[had === layersOf(def) ? 0 : 1], x, y, a: kind });
       if (eyes && weeps === Weeps.Dry && before.weeps !== Weeps.Dry)
         all.push({ act: shrugs, x: x + eyes.ahead * enemies.last(kind, x, y).flip, y: y + feet - eyes.up, a: kind });

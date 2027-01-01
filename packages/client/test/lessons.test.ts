@@ -165,6 +165,19 @@ describe('cuándo pide cada cosa, y dónde', () => {
     expect(hungry(Stage.Ripe, PLOTS[4], between)[0]).toBe(PLOTS[4]);
   });
 
+  it('quien ya va a cosechar para ella sigue, aunque otro traiga algo, y con lo que sale se lo da', () => {
+    const now = moment((s) => void (s.food = 5));
+    const going = { ...now, kept: PLOTS[4] };
+    for (const stage of [Stage.Ripe, Stage.Restless]) {
+      plots(stage, 4)(now.s);
+      expect(at('hungry', now)).toBe(MOUTH);
+      expect(at('hungry', going)).toBe(PLOTS[4]);
+      expect(say('hungry', going)).toBe('Cosecha algo, que tengo hambre');
+    }
+    now.s.plots[4].stage = Stage.Empty;
+    expect(at('hungry', going)).toBe(MOUTH);
+  });
+
   it('defender el corazón, de noche y con alguien de quien defenderlo', () => {
     const heart = (night: boolean, kind?: number) =>
       at(

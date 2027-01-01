@@ -1,6 +1,7 @@
 import type { HTTPRequest, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Later } from '../../packages/client/src/download.ts';
+import type { Game } from '../../packages/client/src/game.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, hurryParts, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -255,6 +256,15 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
       expect(await page.$eval('#team', (el) => el.textContent)).toContain('Ana');
       await page.click('#go');
       await expect.poll(live.tick).toBeGreaterThan(0);
+      // What the page cannot keep holds while it is open.
+      await page.waitForFunction(() => (window.__ce!.game as unknown as Game)['controls'].enabled);
+      await page.keyboard.press('Escape');
+      const said = new Set<string | null>();
+      for (let i = 0; i < 2; i++) {
+        await page.click('#pauseGuide');
+        said.add(await page.$eval('#pauseGuide', (el) => el.textContent));
+      }
+      expect(said).toEqual(new Set(['Quitar la guía', 'Repetir la guía']));
       expect(failed).toEqual([]);
     },
   );

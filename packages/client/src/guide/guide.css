@@ -69,8 +69,8 @@
 #lesson .opens {
   animation: opens 0.5s cubic-bezier(0.2, 1.8, 0.4, 1);
 }
-/* One voice only: the hint would say the same. */
-#hud:has(#lesson.on.same) #hint {
+/* One voice only: the hint would say the same. But with the store full it also says what is not going to fit. */
+#hud:has(#lesson.on.same):not(:has(#store.full)) #hint {
   visibility: hidden;
 }
 @keyframes opens {

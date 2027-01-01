@@ -19,7 +19,11 @@ const TURNS = 0.5 * TICK_RATE;
 /** Ticks without any until it speaks again, and from when something is learnt until it asks for something else. */
 const CALM = 1 * TICK_RATE,
   REST = 0.7 * TICK_RATE;
+/** Ticks that something is said for at least, while there is still an occasion for it: less than that nobody reads. */
+const HOLDS = 1.5 * TICK_RATE;
 
+/** A danger, and a plant that is about to wake up. */
+const isUrgent = (name: LessonName): boolean => name === 'restless' || TEACHES[name].brave === true;
 /** Whether there is something that matters more than learning. The alarm says it by itself, and so does a boss. */
 const isGrave = (s: Snapshot): boolean => alarmText(s) !== '' || bossOf(s) !== null;
 
@@ -48,6 +52,8 @@ export class Tutor {
   /** What this player did last, and for how many ticks what is said can be read. */
   private last: Deed = Deed.None;
   private read = 0;
+  /** Until when nothing else takes its place. */
+  private holds = 0;
   /** Until when the letters of another day or night are on their way: the news comes before them. */
   private turns = 0;
   /** Until when it says nothing. */
@@ -113,14 +119,20 @@ export class Tutor {
       return null;
     }
     const inDanger = pests(s).some((e) => Math.hypot(e.x - x, e.y - y) < DANGER);
-    for (const name of orderOf(now)) {
+    const order = orderOf(now),
+      held = this.asked && s.tick < this.holds ? [this.asked.name] : [];
+    // What cannot wait goes before it all the same.
+    for (const name of [...order.filter(isUrgent), ...held, ...order]) {
       const lesson = TEACHES[name];
       if ((now.waits || s.tick < this.turns) && this.asked?.name !== name) continue;
       if (this.known.has(name) || (!lesson.brave && (inDanger || s.tick < this.quiet))) continue;
       now.kept = this.asked?.name === name ? this.asked.at : null;
       const at = lesson.at(now);
       if (!at) continue;
-      if (this.asked?.name !== name) this.read = 0;
+      if (this.asked?.name !== name) {
+        this.read = 0;
+        this.holds = s.tick + HOLDS;
+      }
       now.kept = at;
       return { name, lesson, at, done: this.times.get(name) ?? 0, ...lesson.say(now) };
     }

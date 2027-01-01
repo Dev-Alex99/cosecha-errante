@@ -39,6 +39,8 @@ describe.concurrent('a part of the code that fails', { timeout: 60_000 }, () => 
       const live = new Live(opened.browser, dist),
         errors: unknown[] = [],
         refused: string[] = [];
+      // Nobody else asks for the guide.
+      live.isBeginner = true;
       onTestFinished(() => live.close());
       live.meet((path, answer, give) => {
         const part = lost.find((name) => path.endsWith('.js') && path.startsWith(`/assets/${name}-`));

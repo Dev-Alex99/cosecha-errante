@@ -1,7 +1,7 @@
 import { ARENA_RX, Deed, MOUTH, PLOTS, Stage, type Snapshot } from '@ce/shared';
 import type { Reaction } from '../entities/beast.ts';
 import { LESSON_CARDS } from '../entities/lesson.ts';
-import { LESSONS, learn, learnt } from './names.ts';
+import { LESSONS, isLeft, learn, learnt } from './names.ts';
 import type { Game } from '../game.ts';
 import { playerOf, type FrameData } from '../render/moment.ts';
 import type { View } from '../render/view.ts';
@@ -9,7 +9,7 @@ import { play } from '../sound/audio.ts';
 import { OF_THE_GUIDE } from '../sound/lesson.ts';
 import type { Library } from '../sound/library.ts';
 import { $ } from '../page.ts';
-import { Label, type Spot } from './label.ts';
+import { Label, isHinted, type Spot } from './label.ts';
 import type { Place } from './lessons.ts';
 import { Trail } from './trail.ts';
 import { Tutor, Watch, type Asked } from './tutor.ts';
@@ -46,6 +46,8 @@ const SIZES = {
 const LARGE = '#banner.show > span';
 /** What it takes to go away once there is nothing left to teach, in ms. */
 const ENDS = 3000;
+/** Whoever plays alone may have company in the next game: how often it looks, in ms. */
+const RETURNS = 2000;
 
 /** The beast teaches whoever plays, one thing at a time and where it is done. What it says is up to `Tutor`. */
 export function startGuide({ view, game, controls, addSounds }: Pupil): void {
@@ -67,7 +69,7 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
     /** The last one that there was: it goes away from where it is. */
     last: Asked | null = null,
     before = performance.now(),
-    ends = Infinity;
+    ends = 0;
   /** What the beast has to do as soon as it is not doing something else, and since when. */
   let due: Reaction | null = null,
     dueAt = 0;
@@ -76,8 +78,8 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
     due = reaction;
     dueAt = performance.now();
   };
-  tutor.onLearn = (_, wasAsked) => {
-    learn(known);
+  tutor.onLearn = (name, wasAsked) => {
+    for (const one of learn(name)) known.add(one);
     if (!wasAsked || !asked) return;
     label.bloom(asked);
     play(LESSON_CARDS.bud.sound);
@@ -154,18 +156,27 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
     called.clear();
     tutor.forget();
     asked = null;
-    if (performance.now() >= ends) requestAnimationFrame(frame);
+    wake();
   });
+
+  let next = 0,
+    rest: ReturnType<typeof setTimeout> | undefined;
+  function wake(): void {
+    clearTimeout(rest);
+    cancelAnimationFrame(next);
+    next = requestAnimationFrame(frame);
+  }
 
   function frame(now: number): void {
     // What it has taught goes back into the ground, and then there is nothing else to do.
-    if (known.size < LESSONS.length) ends = now + ENDS;
-    if (now < ends) requestAnimationFrame(frame);
+    const g = game(),
+      s = g?.latest;
+    if (isLeft(known, s?.players.length ?? 1)) ends = now + ENDS;
+    if (now < ends) next = requestAnimationFrame(frame);
+    else if (known.size < LESSONS.length) rest = setTimeout(wake, RETURNS);
     const dt = Math.min(0.1, (now - before) / 1000);
     before = now;
-    const g = game(),
-      s = g?.latest,
-      seen = g?.drawn;
+    const seen = g?.drawn;
     if (!s || !seen || document.hidden) return;
     if (!trail && !view.travels) {
       trail = new Trail(view.scene);
@@ -180,12 +191,12 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
       else aim(at, name !== last?.name, dt);
       last = asked;
     }
-    const { reach = 0, up = 0, wide = 0, moves = false } = last?.lesson ?? {};
+    const { up = 0, wide = 0, moves = false } = last?.lesson ?? {};
     const isMine = last !== null && (last.at === MOUTH || wide === 0);
     if (!isMine) [named.x, named.y] = [goal.x, goal.y - OVER];
-    label.say(asked, Math.hypot(goal.x - seen.x, goal.y - seen.y) <= reach + 8);
+    label.say(asked, asked !== null && isHinted(asked, seen));
     label.follow(dt, goal, up, isMine ? LIPS : named, spots, view.sight);
     trail?.draw(dt, seen.x, seen.y, asked && wide > 0 ? goal : null, wide, !moves);
   }
-  requestAnimationFrame(frame);
+  wake();
 }

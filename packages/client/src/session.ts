@@ -459,6 +459,7 @@ export function openSession(menu: Menu) {
     onChange: attend,
   });
   addEventListener('resize', () => hud.fit());
+
   return {
     hud,
     controls,

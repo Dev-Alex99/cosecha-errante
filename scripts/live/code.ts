@@ -98,8 +98,7 @@ const it = test.extend<{ road: Road }>({
         live.meet((path, answer, give) => {
           if (lost && path.startsWith('/assets/')) {
             lost.push(path);
-            answer.writeHead(404).end();
-            return;
+            return void answer.writeHead(404).end();
           }
           const [, file, part] = FILE.exec(path) ?? [];
           if (!file || !PARTS.includes(part)) return give();

@@ -1,8 +1,10 @@
+import { MOUTH, PLOTS } from '@ce/shared';
 import { LESSON_CARDS } from '../entities/lesson.ts';
 import { scatter } from '../growth/bits.ts';
 import { Living, isCalm, still } from '../growth/living.ts';
 import { keyName } from '../input.ts';
 import { $ } from '../page.ts';
+import type { FrameData } from '../render/moment.ts';
 import type { Sight } from '../sight.ts';
 import { ENDS, EDGES, REACH, Stalk, budOf, leafAround } from './leaf.ts';
 import type { Place, Press } from './lessons.ts';
@@ -54,6 +56,19 @@ export const phraseOf = ({ press, text }: Pick<Asked, 'press' | 'text'>): string
 
 const clamp = (n: number, low: number, high: number): number => Math.max(low, Math.min(high, n));
 
+/**
+ * Whether what the interact key does where this player is, or the nest that they have beside them, is what is being asked
+ * for: then the hint says the same. Over a ripe plant it says that it is harvested, whatever is asked for farther away.
+ */
+export function isHinted(
+  { name, at, lesson }: Asked,
+  { x, y, hintPlot }: Pick<FrameData, 'x' | 'y' | 'hintPlot'>,
+): boolean {
+  if (Math.hypot(MOUTH.x - x, MOUTH.y - y) < MOUTH.r) return at === MOUTH;
+  if (hintPlot >= 0) return at === PLOTS[hintPlot];
+  return name === 'nest' && Math.hypot(at.x - x, at.y - y) <= lesson.reach + 8;
+}
+
 /** Something that is never covered, in units of the world. */
 export interface Spot extends Place {
   half: number;
@@ -102,9 +117,9 @@ export class Label {
     $('#hud').append(this.el);
   }
 
-  /** Null: nothing. `isHere`: whoever plays is already where it is done, and the hint says the same. */
-  say(asked: Asked | null, isHere: boolean): void {
-    this.el.classList.toggle('same', asked !== null && (isHere || asked.press === 'interact'));
+  /** Null: nothing. `isHinted`: the hint says the same. */
+  say(asked: Asked | null, isHinted: boolean): void {
+    this.el.classList.toggle('same', isHinted);
     const text = asked ? phraseOf(asked) : '',
       now = `${asked?.name} ${text} ${asked?.done}`;
     if (now === this.said) return;

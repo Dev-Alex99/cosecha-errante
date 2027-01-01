@@ -85,6 +85,20 @@ Con #268 dentro y el taller en 2, la misma medida:
 
 Los tres cumplen la regla de abajo, pero alguno sí gana al de siempre fuera del azar en una o dos casillas: sin calabaza, con dos y tres jugadores, y sin chile, con tres. Ahí el que flojea es el trío de siempre (#307).
 
+### Con los bots que llegan (#307)
+
+El 1 de enero de 2027, con los bots que ya saben hasta dónde llega su llama, en la alta y con 200 partidas por casilla:
+
+| Trío | 1 | 2 | 3 | 4 | media |
+|---|---|---|---|---|---|
+| El de siempre | 80 | 64 | 68 | 71 | 71 |
+| Sin maíz | 82 | 70 | 67 | 79 | 75 |
+| Sin chile | 84 | 67 | 85 | 65 | 75 |
+| Sin calabaza | 72 | 82 | 81 | 71 | 77 |
+
+- **Con cuatro y sin maíz la ventaja baja de 18 puntos a 8,** con las mismas semillas. En parte puede ser azar: cada casilla tiene un margen de unos 6.
+- **Con tres y sin chile sigue en 17.** Se creía que ahí el trío de siempre flojeaba por la llama, y no era eso: sin ese fallo la distancia es la misma. Por qué pasa no se sabe.
+
 ## Qué se le pide a un trío, y quién lo cambió
 
 El 1 de enero de 2027, quien coordina el trabajo cambió lo que `pnpm equilibrio` y `pnpm objetivos` piden a los tríos. Hasta entonces fallaban en cuanto uno ganaba a `adaptativa` en una sola casilla, como cualquier regla fija. Pero llevar cebolla es una elección, no una regla: que a un equipo de cuatro le vaya mejor sin maíz y a una pareja peor es lo que se buscaba.

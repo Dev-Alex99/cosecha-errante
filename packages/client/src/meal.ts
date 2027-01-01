@@ -13,7 +13,7 @@ import {
   type Snapshot,
 } from '@ce/shared';
 import type { Act } from './entities/card.ts';
-import { cardOf } from './entities/events.ts';
+import { SPICE_THROWN, cardOf } from './entities/events.ts';
 import { CROP_CARDS } from './entities/index.ts';
 
 /** With one decimal at most, and none if it is not needed. */
@@ -58,10 +58,11 @@ export function cardSeen(e: GameEvent, food: number, s: Fed | null, stats: Gives
 }
 
 /** What is thrown, when it gets to its mouth. Judged by the `food` before the throw: it counts from then on, whatever fills it on the way. */
-export const biteOf = (e: GameEvent, food: number, s: Fed | null, stats: Parameters<typeof cardSeen>[3]): Act => ({
-  ...cardSeen({ ...e, type: Ev.Feed }, food, s, stats ?? THROWS)!,
-  show: null,
-});
+export function biteOf(e: GameEvent, food: number, s: Fed | null, stats: Parameters<typeof cardSeen>[3]): Act | null {
+  const isSpice = e.type === Ev.Spice,
+    act = cardSeen(isSpice ? e : { ...e, type: Ev.Feed }, food, s, stats ?? THROWS);
+  return act && { ...act, ...(isSpice ? SPICE_THROWN : { show: null }) };
+}
 
 /**
  * What a crop would do to the beast now, for whoever can feed it from there with those statistics. Nothing it would not do: it is never

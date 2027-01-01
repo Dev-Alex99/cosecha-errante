@@ -53,7 +53,7 @@ export const Ev = {
   Spoils: 28,
   /** Somebody feeds the beast from afar, in place of `Feed`. `a`: the crop. `target`: who, from whose hand it goes to there. */
   Toss: 29,
-  /** Right after a meal, if whoever gave it had seasoned it. `a`: the crop. */
+  /** Right after `Feed` or `Toss`, if whoever gave it had seasoned it. `a`: the crop. */
   Spice: 30,
 } as const;
 /** Those whose `target` says something, and travels. */

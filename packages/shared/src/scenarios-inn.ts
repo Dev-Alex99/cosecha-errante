@@ -1,5 +1,5 @@
 import { ARENA_RX, BARN, BEAST, BED_PLOTS, MOUTH, PLOTS, Stage, sec } from './config.ts';
-import { CROPS, Crop, EnemyKind, Guest, type GuestId } from './content/index.ts';
+import { CROPS, Crop, EnemyKind, Guest, Upgrade, type GuestId } from './content/index.ts';
 import { fallNight, fillStore, place, startWithBeds, type Scenario } from './scenario-parts.ts';
 import { storeOf } from './seeds.ts';
 import type { World } from './world.ts';
@@ -93,6 +93,20 @@ export const INN_SCENARIOS = {
       fillStore(w);
       place(w, 0, AFAR.x, AFAR.y);
       comeFromTheRight(w, 4);
+    },
+  },
+
+  /** The same with what the workshop seasons: it is tasted when it gets to its mouth, and not before. */
+  'arriero-sazon': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      goAs(w, Guest.Muleteer);
+      w.start();
+      Object.assign(w, { enemies: [], clock: sec(20), food: 30, beastHp: 60, content: false });
+      fillStore(w);
+      w.players.get(0)!.upgrades = [Upgrade.Seasoning];
+      place(w, 0, AFAR.x, AFAR.y);
     },
   },
 } as const satisfies Record<string, Scenario>;

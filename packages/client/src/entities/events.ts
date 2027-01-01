@@ -31,6 +31,10 @@ const EXTRA = [
   { back: 9, vy: -552 },
   { back: -7, vy: -494 },
 ];
+/** Of the seasoning of what is thrown from afar: it does not go up from where it is given by hand. */
+export const SPICE_THROWN: Pick<Act, 'clip'> = {
+  clip: (crop) => (crop === Crop.Chili ? 'savour.chiliThrown' : 'savour.pumpkinThrown'),
+};
 const SPICED: Flash = { radius: 60, color: 0xffb0d0, night: 0.7, halo: 0.4, up: 6, seconds: 0.45 };
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 

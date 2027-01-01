@@ -75,6 +75,9 @@ it('lo que sale de su boca es de su cultivo y empieza cuando la cierra', () => {
     const { timeline } = clips.get(clip)!;
     // The first four are on their way up.
     expect([SWALLOWS - 1, SWALLOWS].map((tick) => frameAt(timeline, tick))).toEqual([3, 4]);
+    // Thrown from afar, it comes out at the same time, and nothing is seen until then.
+    const thrown = clips.get(`${clip}Thrown`)!.timeline;
+    expect([0, SWALLOWS - 1, SWALLOWS].map((tick) => frameAt(thrown, tick))).toEqual([0, 0, 1]);
   }
 });
 

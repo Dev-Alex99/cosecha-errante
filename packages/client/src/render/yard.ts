@@ -58,6 +58,7 @@ const ORDER = PLOTS.slice(0, PLOTS_OPEN[0])
   .toSorted((a, b) => a.far - b.far)
   .reduce<number[]>((turns, { i }, turn) => ((turns[i] = turn), turns), []);
 
+type Ground = Pick<Cast, 'show' | 'isHere' | 'sown'>;
 interface Bed extends PlotView {
   /** See `GARDEN`. */
   grown: number;
@@ -115,9 +116,9 @@ export class Yard {
   private mixed: FrameData | null = null;
   private readonly plots: PlotView[] = [];
   private readonly scene: Scene;
-  private readonly cast: Pick<Cast, 'show' | 'isHere'>;
+  private readonly cast: Ground;
 
-  constructor(scene: Scene, cast: Pick<Cast, 'show' | 'isHere'>) {
+  constructor(scene: Scene, cast: Ground) {
     this.scene = scene;
     this.cast = cast;
     const s = {
@@ -307,8 +308,18 @@ export class Yard {
       plots.push(isLeft ? beds[i] : (f.plots[i] ?? beds[i]));
     }
     mixed.plots = plots;
+    if (this.isRoom) this.sow(this.cast.sown?.in(plots) ?? plots);
     this.bringHome(mixed, f, dt);
     return mixed;
+  }
+
+  /** The crops that the team chooses to carry are seen in its beds: they are the ones that will be gathered. */
+  private sow(chosen: readonly PlotView[]): void {
+    if (chosen === this.plots) return;
+    for (let i = 0; i < this.beds.length; i++) {
+      this.beds[i].crop = chosen[i].crop;
+      this.beds[i].grown = 1;
+    }
   }
 
   private bringHome(mixed: FrameData, f: FrameData, dt: number): void {

@@ -17,8 +17,8 @@ const PATIENCE = 20_000;
 
 /** Those that come in a game, each one before its moment: here, all of them, because whoever plays alone keeps them. */
 const LATER = [...PACKS.slice(1), ...BIOME_PACKS].filter((name) => !OF_THE_SCENE.some((one) => one === name));
-/** What no game asks for, but the scene that opens it the first time. */
-const SCENE: readonly string[] = ['entrance', ...OF_THE_SCENE];
+/** The code that no game asks for, but the scene that opens it the first time. */
+const SCENE = 'entrance';
 
 /** Files of sounds that are asked for as soon as a game starts, and those that are only for some games. */
 const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
@@ -26,6 +26,7 @@ const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
 const NAMES: Readonly<Record<Occasion, string>> = {
   menu: 'menú',
   entrance: 'escena de entrada',
+  hill: 'colina',
   game: 'partida',
   end: 'final',
   boss: 'Reina',
@@ -119,14 +120,14 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
     const files = Object.entries(readManifest()?.files ?? {});
     const arrive = async (occasions: readonly Occasion[], drawings: readonly string[], told = false): Promise<void> => {
       const missing = (): string[] => [
-        ...lacks(PARTS.filter((name) => told || !SCENE.includes(name))),
+        ...lacks(PARTS.filter((name) => told || name !== SCENE)),
         ...drawings.filter((name) => !packs.has(name)),
         ...files.flatMap(([file, occasion]) => (occasions.includes(occasion) && !sounds.has(file) ? file : [])),
       ];
       await until(() => missing().length === 0);
       if (missing().length > 0) problems.push(`no han llegado ${missing().join(', ')}`);
     };
-    await arrive(AT_FIRST, LATER);
+    await arrive(AT_FIRST, [...LATER, ...OF_THE_SCENE]);
     // Nobody plays here until the night falls or the boss comes. What would be heard then is asked for now, in the same
     // format.
     const format = extname([...paths.values()].find((path) => AUDIO.test(extname(path))) ?? '');
@@ -136,10 +137,10 @@ export async function measureDownload(browser: Browser, url: string, dist: strin
         // Whoever paints apart asks for its own code, and the page does not see it.
         /^worker-.*\.js$/.test(name) ||
         // Nor does this page tell the scene: whoever comes back has already seen it.
-        (SCENE.includes(nameOf(name)) && /\.(js|json|webp)$/.test(name)),
+        (nameOf(name) === SCENE && name.endsWith('.js')),
     );
     await page.evaluate((all) => all.forEach((name) => void fetch(`/assets/${name}`, { cache: 'reload' })), rest);
-    await arrive(OCCASIONS, [...LATER, ...OF_THE_SCENE], true);
+    await arrive(OCCASIONS, LATER, true);
     if (problems.length > 0) throw new Error(`el build de producción falla: ${problems[0]}`);
     const when = new Map(files);
     const weigh = (counts: (occasion: Occasion | undefined) => boolean): number =>

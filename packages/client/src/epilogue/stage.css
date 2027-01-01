@@ -1,0 +1,46 @@
+/* The end of a journey, before the tree that tells it: see stage.ts. All of the window is for the picture. */
+#lobby.filmed {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: hidden;
+}
+#lobby.filmed::backdrop {
+  background: none;
+}
+#lobby.filmed > :not(#epilogue) {
+  display: none;
+}
+body:has(#lobby.filmed[open]) #hud {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+/* On a tall screen the bar is high and narrow. */
+#epilogue p {
+  font-size: max(1.35rem, min(5.6vh, 9.6vw));
+}
+/* The heart of the beast, and the dark that closes over it: `--wide` is how far from it there is still light. */
+#epilogue i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--x) var(--y),
+    rgb(15 10 36 / var(--core, 0)) calc(var(--wide) * 0.5),
+    rgb(15 10 36 / var(--rim, 0)) var(--wide)
+  );
+}
+/* Into the light in which the tree is told when it gets there, and into the dark when it does not. */
+#epilogue.won {
+  --shut: 254 236 186;
+}

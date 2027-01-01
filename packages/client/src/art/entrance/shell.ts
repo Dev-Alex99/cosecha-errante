@@ -175,12 +175,14 @@ export function slope(): Sketch {
     const at = Math.abs(x / wide),
       bare = 26 * Math.max(0, 1 - Math.abs(x / (SIDE.rx - 24)) ** 6),
       back = Math.abs(x) < SIDE.rx - 4 ? backAt(x) + 5 - bare : 0,
-      foot = 104 * (1 - at ** 6) - 42;
-    const top = -Math.max(back, foot) + (noise(x + 640, 5, 30) - 0.5) * 9,
+      foot = 104 * (1 - at ** 6) - 42,
+      // Its two ends are round: on the ash and on the snow there is no grass around them.
+      ends = 22 * clamp((at - 0.84) / 0.16) ** 2;
+    const top = ends - Math.max(back, foot) + (noise(x + 640, 5, 30) - 0.5) * 9,
       from = y - top;
     // It ends in tufts, over the grass of the land.
     const low =
-      84 - 46 * at ** 4 + (noise(x + 210, 3, 28) - 0.5) * 22 + (dice(Math.floor((x + 800) / 2), 15) - 0.5) * 9;
+      84 - ends - 46 * at ** 4 + (noise(x + 210, 3, 28) - 0.5) * 22 + (dice(Math.floor((x + 800) / 2), 15) - 0.5) * 9;
     if (from < 0 || y > low) return null;
     if (from < 1.2) return GRASS[4];
     // In the shade towards its foot, where it takes the light of the land again.

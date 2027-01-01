@@ -6,6 +6,7 @@ import {
   CODE_NAMES,
   Coming,
   OF_EACH_BOSS,
+  OF_THE_END,
   OF_THE_ROAD,
   OF_THE_SCENE,
   WITH_MENU,
@@ -52,10 +53,10 @@ describe('lo que se pide según por dónde va la bestia', () => {
 
   it('cerca, después de eso, el paso y su jefe, y nada de los demás jefes ni del pueblo', () => {
     expect(at(Leg.Road, CLOSE)).toEqual({
-      code: [...OF_THE_ROAD.code, 'pass', 'boss', 'queen', 'fury'],
-      drawings: [...OF_THE_ROAD.drawings, 'pass', 'boss', 'turns', 'freed'],
+      code: [...OF_THE_ROAD.code, 'pass', 'boss', 'queen', 'fury', ...OF_THE_END.code],
+      drawings: [...OF_THE_ROAD.drawings, 'pass', 'boss', 'turns', 'freed', ...OF_THE_SCENE],
     });
-    expect(at(Leg.Road, CLOSE, EmberColossus)!.drawings.slice(-3)).toEqual(['pass', 'ember', 'molten']);
+    expect(at(Leg.Road, CLOSE, EmberColossus)!.drawings.slice(-5, -2)).toEqual(['pass', 'ember', 'molten']);
   });
 
   it.each([Leg.Pass, Leg.LastNight])(
@@ -64,7 +65,7 @@ describe('lo que se pide según por dónde va la bestia', () => {
       const { code, drawings } = at(leg, 1, EmberColossus)!;
       expect(code.slice(0, 3)).toEqual(['pass', 'boss', 'ember']);
       expect(drawings.slice(0, 3)).toEqual(['pass', 'ember', 'molten']);
-      expect([code.at(-2), code.at(-1), drawings.at(-1)]).toEqual(['village', 'vigil', 'village']);
+      expect([code.at(-3), code.at(-2), drawings.at(-3)]).toEqual(['village', 'vigil', 'village']);
     },
   );
 
@@ -80,7 +81,7 @@ describe('lo que se pide según por dónde va la bestia', () => {
       expect(at(Leg.Road, 0, boss, true)).toEqual(OF_THE_ROAD);
       const { code, drawings } = at(Leg.Road, CLOSE, boss, true)!;
       expect(code).toEqual(expect.arrayContaining([...hers.code]));
-      expect(drawings.slice(-hers.drawings.length)).toEqual(hers.drawings);
+      expect(drawings.slice(-hers.drawings.length - 2)).toEqual([...hers.drawings, ...OF_THE_SCENE]);
       // Whoever comes in when the light has gone out finds the same. The one of the forest does not come there.
       expect(at(Leg.Return, 0, boss, true)!.drawings).toEqual(expect.arrayContaining([...hers.drawings]));
       expect(drawings.includes('boss')).toBe(false);
@@ -93,8 +94,21 @@ describe('lo que se pide según por dónde va la bestia', () => {
     expect(code).toEqual(expect.arrayContaining([...OF_THE_ROAD.code]));
   });
 
+  it('lo que cuenta cómo acaba el viaje, después de todo lo demás y nunca antes de la primera noche', () => {
+    for (const [leg, progress] of [
+      [Leg.Road, CLOSE],
+      [Leg.Pass, 1],
+      [Leg.Village, 1],
+    ] as const) {
+      const { code, drawings } = at(leg, progress)!;
+      expect([code.at(-1), ...drawings.slice(-2)]).toEqual(['epilogue', ...OF_THE_SCENE]);
+    }
+    for (const all of [OF_THE_ROAD.code, OF_THE_ROAD.drawings])
+      for (const name of ['epilogue', ...OF_THE_SCENE]) expect(all).not.toContain(name);
+  });
+
   it('donde no espera nadie, el paso y nada más', () => {
-    expect(at(Leg.Road, CLOSE, null)!.drawings).toEqual([...OF_THE_ROAD.drawings, 'pass']);
+    expect(at(Leg.Road, CLOSE, null)!.drawings).toEqual([...OF_THE_ROAD.drawings, 'pass', ...OF_THE_SCENE]);
   });
 
   it('cada cosa se dice una vez, y otra vez si cambia el jefe', () => {
@@ -126,8 +140,8 @@ it('en una travesía por todos los biomas, y con cada cultivo, se pide todo lo q
   at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Onion]);
   // Nobody plays without these two: main.ts waits for them.
   const waited = ['play', 'solo'];
-  // And these are of the scene that opens the game, which is told out of it.
-  waited.push('entrance', ...OF_THE_SCENE.map((name) => `${name} (dibujos)`));
+  // And this one is of the scene that opens the game, which is told out of it.
+  waited.push('entrance');
   expect(new Set([...journey(...Object.values(Biome)), ...waited])).toEqual(new Set(all));
 });
 

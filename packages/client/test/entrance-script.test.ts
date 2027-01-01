@@ -11,7 +11,10 @@ import {
   through,
   wordsAt,
 } from '../src/entrance/script.ts';
-import { OF_THE_ENTRANCE } from '../src/sound/entrance.ts';
+import { OF_THE_ENTRANCE, OF_THE_HILL } from '../src/sound/entrance.ts';
+
+/** Everything that it sounds like, also what it has in common with the end of a journey. */
+const MADE = { ...OF_THE_HILL, ...OF_THE_ENTRANCE };
 
 describe('el guion de la escena de entrada', () => {
   it('cada plano empieza en su segundo y acaba donde empieza el siguiente', () => {
@@ -52,7 +55,7 @@ describe('el guion de la escena de entrada', () => {
     const times = CUES.map(([at]) => at);
     expect(times).toEqual(times.toSorted((a, b) => a - b));
     const heard = new Set<string>(CUES.map(([, sound]) => sound));
-    expect(Object.keys(OF_THE_ENTRANCE).filter((name) => !heard.has(name))).toEqual([]);
+    expect(Object.keys(MADE).filter((name) => !heard.has(name))).toEqual([]);
   });
 
   it('cada golpe suena cuando da, y cada paso a otra tierra, justo antes', () => {
@@ -69,12 +72,12 @@ describe('el guion de la escena de entrada', () => {
     expect(heardAt('dawn')).toEqual([CUTS.dawn - 0.2]);
     // Whatever is of the hill has its recipe here, also in the still version.
     const asked = [...CUES, ...STILLS].map((one) => one.at(-1) as string | null);
-    expect(asked.filter((name) => name?.startsWith('hill') && !(name in OF_THE_ENTRANCE))).toEqual([]);
+    expect(asked.filter((name) => name?.startsWith('hill') && !(name in MADE))).toEqual([]);
   });
 
   it('los golpes y su voz callan lo demás; los pájaros, los pasos y los cortes, no', () => {
-    const hushes = Object.entries(OF_THE_ENTRANCE).flatMap(([name, { ducks }]) => (ducks === 'hard' ? [name] : []));
-    expect(hushes).toEqual(['hillBeats', 'hillStrains', 'hillBreaks', 'hillLands', 'hillRises', 'hillCalls']);
+    const hushes = Object.entries(MADE).flatMap(([name, { ducks }]) => (ducks === 'hard' ? [name] : []));
+    expect(hushes).toEqual(['hillBeats', 'hillLands', 'hillRises', 'hillStrains', 'hillBreaks', 'hillCalls']);
   });
 
   it('cuenta la historia con estas palabras', () => {

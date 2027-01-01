@@ -2,7 +2,7 @@ import type { View } from '../render/view.ts';
 import { MENU_MIDDLE, menuCenter, menuScale } from '../render/framing.ts';
 import { FIRST } from '../prologue.ts';
 import { play, surround } from '../sound/audio.ts';
-import { ease, mix } from './curves.ts';
+import { ease, mix } from '../hill/curves.ts';
 import { Night, type Tools } from './night.ts';
 import {
   CUES,

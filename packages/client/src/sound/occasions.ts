@@ -31,14 +31,17 @@ const waits = (s: Snapshot, here: BossKind | null, boss: BossKind): boolean =>
 /** The one of the forest, or the one that ends the journey, wherever that is. */
 const hasQueen = (s: Snapshot, here: BossKind | null): boolean => isHers(s) || waits(s, here, Boss.NestQueen);
 
+const isNearTheEnd = ({ beastHp, food, leg }: Snapshot): boolean =>
+  beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road;
+
 /** Whether its files are already needed, or soon will be. */
 const COMES: Readonly<Record<Occasion, (s: Snapshot, boss: BossKind | null, last: boolean) => boolean>> = {
   menu: () => true,
-  // It is told before there is a game: whoever tells it asks for them.
+  // It is told before there is a game: whoever tells it asks for them, and for those of the hill.
   entrance: () => false,
+  hill: isNearTheEnd,
   game: () => true,
-  end: ({ beastHp, food, leg }) =>
-    beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road,
+  end: isNearTheEnd,
   // Each boss comes when the last night of its biome falls.
   boss: hasQueen,
   fury: hasQueen,

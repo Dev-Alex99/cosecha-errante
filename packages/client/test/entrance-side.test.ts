@@ -2,7 +2,7 @@ import { Container, Sprite, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { Assets } from '../src/art/atlas.ts';
 import { CUTS, MOMENTS, shotAt } from '../src/entrance/script.ts';
-import { DEEP } from '../src/entrance/country.ts';
+import { DEEP } from '../src/hill/country.ts';
 import { Side } from '../src/entrance/side.ts';
 import { packedClips } from './packed.ts';
 

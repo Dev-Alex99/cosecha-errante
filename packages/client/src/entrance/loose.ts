@@ -1,16 +1,16 @@
 import type { Container, Sprite } from 'pixi.js';
 import { TICK_RATE } from '@ce/shared';
 import { SIDE, backAt } from '../art/entrance/profile.ts';
-import { lengthOf } from '../art/timeline.ts';
-import { chance, mix } from './curves.ts';
-import type { Kit } from './kit.ts';
-import { LEGS, LIES, NECK, fallsAt, lift } from './poise.ts';
+import { chance, mix } from '../hill/curves.ts';
+import type { Kit } from '../hill/kit.ts';
+import { LEGS, LIES, NECK } from '../hill/poise.ts';
+import type { Puffs } from '../hill/puffs.ts';
+import { fallsAt, lift } from './poise.ts';
 import { CUTS, MOMENTS, type Shot } from './script.ts';
 
 // What gets loose when the beast moves: earth, dust and the birds that lived on it.
 
 const CLODS = 72,
-  PUFFS = 22,
   BIRDS = 11;
 /** Seconds after which the same clod falls again from another place. */
 const RUNS = 0.95;
@@ -19,42 +19,27 @@ const PERCHES = [6, 0, 5, 22];
 
 export class Loose {
   private readonly clods: Sprite[];
-  private readonly puffs: Sprite[];
+  private readonly puffs: Puffs;
   private readonly birds: Sprite[];
   private readonly kit: Kit;
-  /** How many clouds of dust this frame has. */
-  private used = 0;
 
-  constructor(kit: Kit, parent: Container) {
+  constructor(kit: Kit, puffs: Puffs, parent: Container) {
     this.kit = kit;
-    this.puffs = kit.many(PUFFS, parent);
+    this.puffs = puffs;
     this.clods = kit.many(CLODS, parent);
     this.birds = kit.many(BIRDS, parent);
   }
 
-  begin(): void {
-    this.used = 0;
-  }
   /** After it has got up there is only what its steps raise. */
   rest(): void {
     for (const s of this.clods) s.visible = false;
-    while (this.used < PUFFS) this.puffs[this.used++].visible = false;
-  }
-
-  puff(x: number, y: number, ticks: number, tint: number): void {
-    if (this.used === PUFFS) return;
-    const { kit } = this,
-      s = this.puffs[this.used++],
-      art = kit.assets.clip('smoke.earth');
-    kit.wear(s, ticks >= 0 && ticks < lengthOf(art.timeline) ? kit.at(art, ticks) : null);
-    s.position.set(Math.round(x), y);
-    s.tint = tint;
   }
 
   /** Where the leg lands, where each piece of the slope does, and where it all does. */
   raise(time: number, dust: number): void {
-    const { slams, stands } = MOMENTS;
-    for (let i = 0; this.used < PUFFS; i++) {
+    const { slams, stands } = MOMENTS,
+      { puffs } = this;
+    for (let i = 0; !puffs.isFull; i++) {
       const again = i >= 5 && time > stands;
       const x = again
           ? LEGS[i % 4].x + (chance(i, 5) - 0.4) * 90
@@ -62,7 +47,7 @@ export class Loose {
             ? 210 + i * 16
             : -300 + (i - 5) * 35 + chance(i, 5) * 20,
         from = again ? stands + chance(i, 9) * 0.2 : i < 5 ? slams + i * 0.03 : fallsAt(x) + 0.35;
-      this.puff(x, 4 + chance(i, 6) * 10, (time - from) * TICK_RATE, dust);
+      puffs.raise(x, 4 + chance(i, 6) * 10, (time - from) * TICK_RATE, dust);
     }
   }
 

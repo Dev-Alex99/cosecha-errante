@@ -18,7 +18,7 @@ const PATIENCE = 8;
 /** Milliseconds, since the finger or the button is lifted, in which another press is still part of the one that skipped it. */
 const SAME = 350;
 /** Not what is pressed for something else: to go to another window, to load the page again or to change the volume. */
-const isForUs = (e: Event): boolean =>
+export const isForUs = (e: Event): boolean =>
   !(e instanceof KeyboardEvent) ||
   (!e.ctrlKey && !e.metaKey && !e.altKey && /^(.|Enter|Escape|Backspace|Delete|Arrow.*)$/.test(e.key));
 

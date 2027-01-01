@@ -130,6 +130,7 @@ const it = test.extend<{ road: Road }>({
             choices: game.cast?.['works'],
             crafts: game.cast?.['players'].gear,
             ember: sound?.library.sounds.emberClimb,
+            epilogue: game.epilogue,
             fury: sound?.library.sounds.queenShed,
             guide: document.querySelector('#lesson'),
             hunger: sound?.library.sounds.hungerClimb,
@@ -168,17 +169,15 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     expect(parts()).toEqual(MENU);
     const { world } = await live.play(0);
     await expect.poll(here).toEqual(ROAD);
-    const { tick } = world;
-    await expect.poll(live.tick).toBeGreaterThan(tick + 30);
+    await expect.poll(live.tick).toBeGreaterThan(world.tick + 30);
     // In the forest, and with the volcano next, nothing of whoever waits in it.
     Object.assign(world, { distance: BEAST.journey * (CLOSE - 0.02) });
-    const before = world.tick;
-    await expect.poll(live.tick).toBeGreaterThan(before + 10);
+    await expect.poll(live.tick).toBeGreaterThan(world.tick + 10);
     expect(parts()).toEqual(ROAD);
     world.distance = BEAST.journey * CLOSE;
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'epilogue', 'fury', 'pass', 'queen'].toSorted());
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen', 'vigil', 'village'].toSorted());
+    await expect.poll(here).toEqual(USUAL.filter((name) => name !== 'ember' && name !== 'hunger'));
     expect(asked.map(partOf)).not.toContain('ember');
     Object.assign(walks(world, CLOSE), { leg: Leg.Road });
     await expect.poll(here).toEqual(WARM);
@@ -474,7 +473,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(banner).toContain(NEWER);
     const { tick } = world;
     await expect.poll(live.tick).toBeGreaterThan(tick);
-    expect(await here()).toEqual([...ROAD, 'boss', 'pass'].toSorted());
+    await expect.poll(here).toEqual([...ROAD, 'boss', 'epilogue', 'pass'].toSorted());
     expect(errors).toEqual([]);
   });
 

@@ -28,7 +28,7 @@ const STORY = [
   'La tuya se enfría. Por eso acompañas a otra que aún anda, a través de tres tierras.',
   'Come lo que plantas en su lomo. Lo que espera de más se cree bestia y se levanta.',
   'La última noche abrirá el corazón. Alguien lleva todo el viaje esperándolo.',
-  'Si llega al amanecer, habrá una colina nueva, y ya tendrás casa.',
+  'Si llega al amanecer, tendrás casa: una colina nueva, con lo que sabes levantar.',
 ];
 
 /** The pages that are open, the last one over the others. Behind the first one, the menu or the game. */

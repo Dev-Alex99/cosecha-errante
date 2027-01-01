@@ -1,5 +1,5 @@
 import type { SoundName } from '../sound/sounds.ts';
-import { clamp } from './curves.ts';
+import { clamp } from '../hill/curves.ts';
 
 // The scene that opens the game, second by second. What is seen in each moment depends only on that moment, so that it
 // can be started, skipped or held at any of them.

@@ -2,7 +2,7 @@ import { Sprite, Texture, TextureSource, type Container } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RAMPS } from '../src/art/palette.ts';
 import { clipsOf, type Assets, type ClipArt } from '../src/art/atlas.ts';
-import { LEGS, LIES, NECK, STANDS } from '../src/entrance/poise.ts';
+import { LEGS, LIES, NECK, STANDS } from '../src/hill/poise.ts';
 import { CUTS, MOMENTS, shotAt } from '../src/entrance/script.ts';
 import { Side } from '../src/entrance/side.ts';
 import { Figure } from '../src/render/figure.ts';

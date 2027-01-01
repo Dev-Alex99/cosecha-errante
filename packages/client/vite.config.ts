@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => {
               },
               // With all that it uses, also what another part uses too: that one comes after it.
               { name: 'play', test: /\/src\/parts\/play\.ts$/ },
+              // What the scene that opens the game and those of its end have in common: whichever comes first brings it.
+              { name: 'hill', test: /\/src\/(hill\/|sound\/entrance\.ts)/ },
             ],
           },
         },

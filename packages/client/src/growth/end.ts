@@ -1,10 +1,11 @@
 import { BIOMES, Leg, Phase, type RosterEntry, type RunState, type Snapshot, type Tale } from '@ce/shared';
-import type { Assets, ClipName } from '../art/atlas.ts';
+import type { ClipName } from '../art/atlas.ts';
 import { PLAYER_COLORS } from '../art/drawings.ts';
 import { RAMPS } from '../art/palette.ts';
 import type { OfferedId } from '../entities/gifts.ts';
 import type { Icons } from '../icons.ts';
 import { END_CARDS } from '../entities/ending.ts';
+import type { View } from '../render/view.ts';
 import { play } from '../sound/audio.ts';
 import { choicesOf, harvestOf, praiseOf, staysOf, storyOf, waitsFor, type Telling } from '../telling.ts';
 import { GROUND, dice, type Growth } from './brush.ts';
@@ -63,8 +64,13 @@ const lines = (all: readonly string[]): HTMLElement[] => all.map((line) => el('s
 export class Ending {
   private readonly box: HTMLElement;
   private readonly place: HTMLElement;
-  private readonly assets: Assets;
+  private readonly view: View;
   private readonly parts: Parts;
+  /** Whether this page was there while it was played: whoever comes later finds the tree. */
+  private lived: boolean;
+  /** How it ends, while it is seen. The tree comes after it. */
+  private scene: ReturnType<NonNullable<View['epilogue']>['tellLast']> = null;
+  private ended!: Ended;
   /** The days that have been told, to know whether this is the same journey. Empty: none. */
   private told = '';
   /** Those who played it, with where their name goes, and what is said of whoever has come since. */
@@ -79,12 +85,14 @@ export class Ending {
   /** Keys that did nothing when they went down, so neither when they go up. */
   private readonly held = new Set<string>();
 
-  constructor(box: HTMLElement, assets: Assets, parts: Parts) {
+  constructor(box: HTMLDialogElement, view: View, parts: Parts) {
     this.box = box;
+    // It comes in the middle of a game, or to somebody who already has the results in front.
+    this.lived = !box.open;
     this.place = el('div', '');
     this.place.id = 'tale';
     box.querySelector('h2')!.after(this.place);
-    this.assets = assets;
+    this.view = view;
     this.parts = parts;
     addEventListener('resize', () => this.fit());
     addEventListener('keydown', (e) => this.press(e), true);
@@ -98,24 +106,67 @@ export class Ending {
     const { latest: at, run } = ended;
     const tale = run?.tale,
       won = at?.phase === Phase.Won;
-    const pieces = this.parts.map?.pieces;
     // Without the drawings of the map there is no tree: the window says it with words.
-    if (at?.phase === Phase.Lobby) return this.hide();
-    if (!run || !tale || !at || !pieces || !(won || at.phase === Phase.Lost)) return;
+    if (at?.phase === Phase.Lobby) return this.clear();
+    if (!run || !tale || !at || !this.parts.map || !(won || at.phase === Phase.Lost)) return;
+    this.ended = ended;
     const days = JSON.stringify(tale.days);
     if (this.told !== days) {
-      this.hide();
+      this.clear();
       this.told = days;
-      this.since = performance.now();
-      adorn(() => this.draw({ tale, won, solo: tale.players.length === 1, at, run }, run, pieces));
-      sound('tree');
-    }
-    this.name(ended, tale);
+      this.scene = this.film(run, tale, won);
+      if (!this.scene) this.grow();
+    } else if (!this.scene) this.name(ended, tale);
   }
 
+  /** How it ends, for whoever was there and is looking. Null if it cannot be seen. */
+  private film({ biome, village }: RunState, { players }: Tale, won: boolean): typeof this.scene {
+    const { lived } = this;
+    this.lived = false;
+    if (!lived || document.hidden) return null;
+    const colors = players.flatMap(({ id, gone }) => (gone ? [] : Number.parseInt(PLAYER_COLORS[id].slice(1), 16)));
+    const over = (): void => {
+      this.scene = null;
+      this.grow();
+    };
+    return (
+      adorn(() => this.view.epilogue?.tellLast(this.view, this.box, { won, biome, village, colors }, over)) ?? null
+    );
+  }
+
+  /** The tree, with what is known by then. */
+  private grow(): void {
+    const { latest, run } = this.ended,
+      at = latest!,
+      tale = run!.tale!;
+    this.since = performance.now();
+    adorn(() =>
+      this.draw(
+        { tale, won: at.phase === Phase.Won, solo: tale.players.length === 1, at, run: run! },
+        run!,
+        this.parts.map!.pieces,
+      ),
+    );
+    sound('tree');
+    this.name(this.ended, tale);
+  }
+
+  /** It ended while this page was away: it goes straight to the tree. */
+  miss(): void {
+    this.lived = false;
+  }
+
+  /** A game is being played. */
   hide(): void {
+    this.lived = true;
+    this.clear();
+  }
+
+  private clear(): void {
     if (!this.told) return;
     this.told = '';
+    this.scene?.close();
+    this.scene = null;
     this.stop();
     clearTimeout(this.opens);
     this.box.classList.remove('told', 'won', 'calm', 'ready');
@@ -289,7 +340,7 @@ export class Ending {
       const flower = flowerOf(15, PETALS[id], 8);
       grow(flower, x - flower.width / 2, y - flower.height / 2, from, 0.1);
       adorn(() => {
-        const who = portrait(this.assets, won ? 'player.cheer' : 'player.grieve', 1, PLAYER_COLORS[id]);
+        const who = portrait(this.view.assets, won ? 'player.cheer' : 'player.grieve', 1, PLAYER_COLORS[id]);
         who.className = 'grown said';
         set(who, { w: who.width, h: who.height, after: `${from * GROWS}s` });
         this.put(who, x - who.width / 2, y + 12 - who.height);

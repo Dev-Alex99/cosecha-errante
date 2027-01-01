@@ -33,12 +33,13 @@ export const CODE_NAMES = [
   'crafts',
   'entrance',
   'twilight',
+  'epilogue',
 ] as const;
 export type CodeName = (typeof CODE_NAMES)[number];
 /** For the first two somebody waits, and the scene that opens the game is no part of any: see main.ts. */
 type LaterCode = Exclude<CodeName, 'play' | 'solo' | 'entrance'>;
 
-/** The drawings of the scene that opens the game, in the order in which they are seen. */
+/** The drawings of the scene that opens the game, in the order in which they are seen. Those of the end have the same ones. */
 export const OF_THE_SCENE = ['entrance', 'vistas'] as const satisfies readonly LaterPack[];
 
 /** Each list, in the order in which it is needed. */
@@ -79,6 +80,11 @@ export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
 };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 export const OF_THE_VILLAGE: Things = { code: ['village', 'vigil'], drawings: ['village'] };
+/**
+ * What tells how the journey ends. After the first night, and after everything else: whoever gets to the end before it
+ * comes goes straight to the tree.
+ */
+export const OF_THE_END: Things = { code: ['epilogue'], drawings: OF_THE_SCENE };
 /** Once the workshop stands: what its upgrades make different on whoever wears them and on whoever burns. */
 export const OF_THE_WORKSHOP: Things = { code: ['crafts'], drawings: ['crafts'] };
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
@@ -109,11 +115,11 @@ function thingsOf(
   const end = [OF_THE_PASS, ...waiting(boss, isLast).map((one) => OF_EACH_BOSS[one])];
   const all = {
     road: [OF_THE_ROAD],
-    close: [OF_THE_ROAD, ...end],
+    close: [OF_THE_ROAD, ...end, OF_THE_END],
     // After the last one there is no village.
-    pass: [...end, OF_THE_ROAD, ...(isLast ? [] : [OF_THE_VILLAGE])],
+    pass: [...end, OF_THE_ROAD, ...(isLast ? [] : [OF_THE_VILLAGE]), OF_THE_END],
     // The light of the pass goes on over the shell while the beast goes down.
-    village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD],
+    village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD, OF_THE_END],
   }[chapter];
   const wanted = [
     ...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []),

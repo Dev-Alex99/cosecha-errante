@@ -5,7 +5,6 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
-  BIOMES,
   BUILDINGS,
   Biome,
   Building,
@@ -16,6 +15,7 @@ import {
   STRETCHES,
   type Route,
 } from '../packages/shared/src/index.ts';
+import { BIOMES_BY_NAME } from '../packages/client/src/tour.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
 import { alarms, judge, measureTeam, ofStretches, rivalOf } from './equilibrio/compare.ts';
@@ -41,7 +41,7 @@ const { ASKED, ...strategies } = await loadStrategies();
 const STRATEGIES = Object.keys(strategies.STRATEGIES) as StrategyName[];
 const USAGE = `uso: pnpm equilibrio [--contra <commit>] [--partidas 15] [--estrategias a,b] [--jugadores 1,4]
                      [--dificultad normal|alta] [--procesos 3] [--semilla 0] [--hash <uno anterior>]
-                     [--bioma bosque|volcan|tierras-heladas|sorteo] [--granero 0|1|2|3] [--mirador 0|1] [--taller 0|1|2]
+                     [--bioma bosque|volcan|hielo|sorteo] [--granero 0|1|2|3] [--mirador 0|1] [--taller 0|1|2]
                      [--etapas 1|2|3] [--parte 1/8 | --juntar carpeta | --repartir 1]
      pnpm equilibrio --variante "NIGHT.perDay=20; corn.food=5|6" [--variante ...] [--variantes archivo] [--cifras a,b] [--exacto] [...]
 Cada equipo de bots juega esas partidas (de 5 a 2000), siempre con las mismas semillas y con una sola estrategia:
@@ -73,13 +73,8 @@ Con más partidas, detecta cambios más pequeños.`;
 /** Only for those who ask for other numbers: it brings Vite, which takes longer to load than everything else. */
 const variantTools = () => import('./equilibrio/variants.ts');
 
-/** `volcan`, `tierras-heladas`... */
-const optionOf = ({ name }: { name: string }): string =>
-  name.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase().replaceAll(' ', '-');
-const ROUTES: Record<string, Route> = {
-  ...Object.fromEntries(Object.values(Biome).map((id) => [optionOf(BIOMES[id]), id])),
-  sorteo: DRAWN,
-};
+/** By the same names as in `pnpm ver` and in the address of the game. */
+const ROUTES: Readonly<Record<string, Route>> = { ...BIOMES_BY_NAME, sorteo: DRAWN };
 const DIFFICULTIES = { normal: Difficulty.Normal, alta: Difficulty.Hard };
 
 interface Options extends Settings {

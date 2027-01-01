@@ -22,7 +22,15 @@ import { channelsOf, loudest, loudness, toDb, truePeak, wav } from '../sonidos/m
 import { renderMix } from '../sonidos/page.ts';
 import { isSoftware } from './browser.ts';
 import type { Direction, Focus, Options, Step } from './options.ts';
-import { installBench, joinPictures, readRenderer, type Paint, type Reply, type Subject } from './page.ts';
+import {
+  installBench,
+  joinPictures,
+  readRenderer,
+  stopSynthesizing,
+  type Paint,
+  type Reply,
+  type Subject,
+} from './page.ts';
 import type { ScenarioServer } from './server.ts';
 
 const FRAME_MS = 1000 / 60;
@@ -71,7 +79,7 @@ export class Session {
   renderer = '';
   /** For all the frames. Null: the last one before each step. */
   paint: Paint | null = null;
-  /** Nothing waits for its sounds, which are then not heard. */
+  /** Nothing waits for its sounds, which are then not heard, and no wave is worked out. */
   silent = false;
   /** Whether the music and the ambience play. They follow the real clock, and not the one of the game. */
   music = true;
@@ -110,6 +118,7 @@ export class Session {
   async open(url: string, scenario: Scenario, acceptSoftware: boolean): Promise<void> {
     const { page, server } = this;
     await page.evaluateOnNewDocument(installBench);
+    if (this.silent) await page.evaluateOnNewDocument(stopSynthesizing);
     const { lessons = [] } = this.options;
     const learnt = written(new Set(LESSONS.filter((name) => !lessons.includes(name))));
     await page.evaluateOnNewDocument(([key, names]) => localStorage.setItem(key, names), [LEARNT, learnt] as const);

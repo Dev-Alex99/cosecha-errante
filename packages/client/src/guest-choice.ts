@@ -4,6 +4,7 @@ import type { LayerName } from './art/drawing.ts';
 import { PLAYER_COLORS } from './art/drawings.ts';
 import { CARRIED } from './entities/worn.ts';
 import { $, mark } from './page.ts';
+import { ofTab } from './storage.ts';
 
 // Who each player goes as, for whoever has an inn. Each one chooses their own, and sees what the others have chosen: there
 // can be two of the same, and nobody is left without theirs because somebody else was faster.
@@ -34,6 +35,8 @@ const SIDE = 36,
   FEET = { x: 16, y: 33 };
 /** Milliseconds until it looks again for the drawings that had not arrived. */
 const LOOKS_AGAIN = 400;
+/** What this tab chose last: whoever goes back to the menu and comes in again is somebody new for the game. */
+const CHOSEN = 'ce:guest';
 const SOMEBODY: ClipName = 'player.restFront';
 const LAYERS: readonly LayerName[] = ['legs', 'body', 'team'];
 
@@ -102,7 +105,8 @@ export class GuestChoice {
     $('#difficulty').before(this.box);
   }
 
-  show(run: RunState, me: number, roster: readonly RosterEntry[]): void {
+  /** `isOpen`: whether it can be chosen now. */
+  show(run: RunState, me: number, roster: readonly RosterEntry[], isOpen = true): void {
     const all = guestsToChoose(run);
     this.box.hidden = all.length === 0 || me < 0;
     if (this.box.hidden) return;
@@ -110,6 +114,8 @@ export class GuestChoice {
     const mine = run.players.find(({ id }) => id === me)?.guest ?? Guest.Usual;
     if (this.mine !== undefined && mine !== this.mine) mark('bloom');
     this.mine = mine;
+    const before = all.find((guest) => String(guest) === ofTab.read(CHOSEN));
+    if (isOpen && mine === Guest.Usual && before !== undefined && before !== mine) this.choose(before);
     for (const [guest, { others }] of this.options)
       others.textContent = run.players
         .flatMap((one) =>
@@ -138,6 +144,7 @@ export class GuestChoice {
       radio.addEventListener('change', () => {
         // As with the difficulty: only the server knows whether it could still be changed.
         this.tell();
+        ofTab.write(CHOSEN, String(guest));
         this.choose(guest);
       });
       picture.width = picture.height = SIDE;

@@ -126,6 +126,14 @@ export const METRICS = {
   chileDado: { read: (r) => r.fed[Crop.Chili], unit: 'puntos de comida' },
   calabazaDada: { read: (r) => r.fed[Crop.Pumpkin], unit: 'puntos de comida' },
   cebollaDada: { read: (r) => r.fed[Crop.Onion], unit: 'puntos de comida' },
+  naboDado: { read: (r) => r.fed[Crop.Turnip], unit: 'puntos de comida' },
+  senuelos: { read: (r) => r.turnip.decoys, unit: 'clavados en el suelo' },
+  atraidos: {
+    read: (r) => (r.turnip.stood > 0 ? r.turnip.called : null),
+    unit: 'parásitos al alcance de un señuelo, de media',
+  },
+  conEspinas: { read: (r) => r.turnip.bristled, unit: 'segundos con espinas en el corazón' },
+  pinchados: { read: (r) => r.turnip.pricked, unit: 'mordiscos al corazón con espinas' },
   riegaAMano: { read: (r) => r.onion.byHand, unit: 'parcelas que riegan los jugadores' },
   riegaLaBestia: { read: (r) => r.onion.byBeast, unit: 'parcelas que riega la bestia al llorar' },
   jefeLlora: {

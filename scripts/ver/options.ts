@@ -117,7 +117,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   senuelo: 'apuntar:144:0 usar:3 rafaga:24:100:mira rafaga:24:100:mira captura',
   'senuelo-reina': 'apuntar:-90:10 usar:3 rafaga:24:150:nestqueen rafaga:24:150:nestqueen',
   'nabo-despierto': 'rafaga:24:100:turnip rafaga:24:100:turnip',
-  'nabo-boca': 'elegir:3 apuntar:390:0 interactuar rafaga:24:120:todo rafaga:24:120:todo',
+  'nabo-boca': 'elegir:3 apuntar:0:0 interactuar rafaga:24:120:mira rafaga:24:120:mira',
   reina: 'rafaga:24:250:nestqueen rafaga:24:250:nestqueen rafaga:24:250:nestqueen',
   'reina-vuelve': 'apuntar:-60:-50 disparar:400 rafaga:12:150:todo',
   'reina-furiosa': 'esperar:600 rafaga:12:150:todo',

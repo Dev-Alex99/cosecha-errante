@@ -50,6 +50,7 @@ export const GAME: RunResult = {
   maxBytes: 0,
   hash: '',
   onion: { byHand: 0, byBeast: 0, faced: 0, cried: 0, longest: 0 },
+  turnip: { decoys: 0, stood: 0, called: 0, pricked: 0, bristled: 0 },
 };
 
 /** Teams that win as many games out of a hundred as given, in order, for each number of players. */

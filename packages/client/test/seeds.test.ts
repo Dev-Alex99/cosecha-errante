@@ -5,6 +5,7 @@ import {
   Building,
   CROPS,
   Crop,
+  EnemyKind,
   Phase,
   RUINS,
   Stage,
@@ -130,7 +131,9 @@ describe('qué semillas se llevan', () => {
     expect(whatIsLost(Crop.Corn, sown)).toBe(
       'Sin maíz no hay ráfagas de granos, ni comida fácil para la bestia. Las obras que piden maíz esperan.',
     );
-    expect(whatIsLost(Crop.Onion, sown)).toBe('Sin cebolla no hay nube que los frene, ni lluvia para los bancales.');
+    expect(whatIsLost(Crop.Onion, sown)).toBe(
+      'Sin cebolla no hay nube que los frene, ni llanto que riegue los bancales.',
+    );
     const works = Object.entries(BUILDINGS).map(([id, { levels }]) => [
       id,
       { level: levels.length, given: [], relic: false },
@@ -149,8 +152,19 @@ it('lo que se dice de un jefe no nombra nunca un cultivo que se quedó en casa',
       for (const tip of Object.values(ENEMY_CARDS[kind].words!.tips)) {
         const text = typeof tip === 'function' ? tip(seeds) : tip;
         expect(text).not.toContain(name);
+        expect(text).not.toContain(CROPS[home].weapon);
         said++;
       }
   }
   expect(said).toBeGreaterThan(40);
+});
+
+it('de la costra del Rescoldo se dice lo que la abre de lo que se lleva', () => {
+  const tip = ENEMY_CARDS[EnemyKind.EmberColossus].words!.tips.walk as (seeds: Seeds) => string;
+  const bounce = 'Las piedras rebotan en su costra: ';
+  expect(tip(USUAL_SEEDS)).toBe(`${bounce}el chile la pone al rojo, y las plantas despiertas la pisotean`);
+  expect(tip([Crop.Corn, Crop.Onion, Crop.Pumpkin])).toBe(
+    `${bounce}el Llanto la ablanda, y las plantas despiertas la pisotean`,
+  );
+  expect(tip([Crop.Corn, Crop.Chili, Crop.Onion])).toBe(`${bounce}el chile la pone al rojo y el Llanto la ablanda`);
 });

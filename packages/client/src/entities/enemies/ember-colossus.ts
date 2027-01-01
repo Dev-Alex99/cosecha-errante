@@ -113,8 +113,14 @@ export const emberColossus: EnemyCard<StateOf<typeof EnemyKind.EmberColossus>> =
     rages: ['¡El Rescoldo se aviva!', 2.4],
     name: 'el Rescoldo',
     tips: {
-      walk: (seeds) =>
-        `Las piedras rebotan en su costra. ${seeds.includes(Crop.Chili) ? 'El chile la pone al rojo; las' : 'Las'} plantas despiertas la pisotean`,
+      walk(seeds) {
+        const opens = [
+          ...(seeds.includes(Crop.Chili) ? ['el chile la pone al rojo'] : []),
+          ...(seeds.includes(Crop.Onion) ? ['el Llanto la ablanda'] : []),
+        ];
+        // At least one of them goes along. With both there is enough to remember.
+        return `Las piedras rebotan en su costra: ${opens.join(' y ')}${opens.length > 1 ? '' : ', y las plantas despiertas la pisotean'}`;
+      },
       glow: (seeds) =>
         seeds.includes(Crop.Pumpkin)
           ? '¡Al rojo! Una calabaza le arranca una placa entera'

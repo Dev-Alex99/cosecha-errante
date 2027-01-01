@@ -165,7 +165,7 @@
   }
   #lobby.tight #seeds {
     grid-template-columns: 8.4rem repeat(4, auto);
-    column-gap: 0.7rem;
+    column-gap: 0.45rem;
     /* The root comes down as far as there. */
     margin-top: 0.65rem;
   }

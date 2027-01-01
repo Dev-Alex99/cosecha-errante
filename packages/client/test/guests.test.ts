@@ -18,6 +18,7 @@ import {
   runState,
   type GuestId,
   type RunState,
+  type World,
 } from '@ce/shared';
 import { DeedNews } from '../src/deeds.ts';
 import { cardOf } from '../src/entities/events.ts';
@@ -65,6 +66,13 @@ function sit(guest: GuestId, at: { x: number; y: number }) {
   t.deliver(6);
   heard.length = t.shown.length = 0;
   return { ...t, w };
+}
+
+/** A beast that is whole and content, for only what it is given to change it, with that food. */
+function full(w: World, food: number, deliver: (ticks: number) => void): void {
+  Object.assign(w, { food: 90, content: true, beastHp: BEAST.hp });
+  deliver(30);
+  w.food = food;
 }
 
 describe('dar de comer desde lejos', () => {
@@ -132,6 +140,43 @@ describe('dar de comer desde lejos', () => {
     deliver(TILL_BITE + 30);
     expect(cues()).not.toContain('feed');
     expect(hushed).toContain(heard.find(({ cue }) => cue === 'toss')!.maker);
+  });
+
+  it('lo que no le cabe lo rechaza cuando le llega, y no al lanzarlo', () => {
+    for (const who of [0, 1]) {
+      const { w, host, controls, deliver, shown } = sit(Guest.Muleteer, AFAR);
+      full(w, 99.1, deliver);
+      deliver(4);
+      heard.length = shown.length = 0;
+      const press = (buttons: number): void => {
+        if (who === 0) controls.buttons = buttons;
+        else host.input(1, { seq: w.tick, mx: 0, my: 0, ax: 0, ay: 0, buttons, crop: Crop.Corn });
+      };
+      const beast = (): unknown[] => shown.flatMap((act) => act.beast ?? []);
+      press(Btn.Interact);
+      while (!cues().includes('toss')) deliver(1);
+      press(0);
+      deliver(TILL_BITE - 1);
+      expect(beast()).toEqual([]);
+      deliver(20);
+      expect(beast()).toEqual(['refuse']);
+      expect(shown.find((act) => act.beast)).toMatchObject({ show: null, clip: 'full-beast.cornCrumbs' });
+      expect(cues()).toContain('beastFull');
+      expect(cues()).not.toContain('feed');
+    }
+  });
+
+  it('lo que le cabía se lo come, aunque al llegarle ya esté llena con eso', () => {
+    const { w, controls, deliver, shown } = sit(Guest.Muleteer, AFAR);
+    full(w, 96, deliver);
+    deliver(4);
+    shown.length = 0;
+    controls.buttons = Btn.Interact;
+    deliver(2);
+    expect(w.food).toBeGreaterThan(98.5);
+    controls.buttons = 0;
+    deliver(30);
+    expect(shown.flatMap((act) => act.beast ?? [])).toEqual(['eat']);
   });
 
   it('la fruta acaba en la boca, salga de donde salga', () => {

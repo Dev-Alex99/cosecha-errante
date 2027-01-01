@@ -170,10 +170,9 @@ export function openSession(menu: Menu) {
   /** Null until its part of the code arrives: until then the window says how it ended, with nothing else. */
   let ending: InstanceType<Code['end']['Ending']> | null = null;
   const tellEnd = (): unknown => lobby.open && ending?.tell({ latest: game?.latest ?? null, run: known, roster, me });
-  const tellAgain = (): void => {
+  const tellAgain = (): unknown => {
     showDifficulty();
-    if (game?.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
-    else tellEnd();
+    return game?.latest?.phase === Phase.Lobby ? showLobby(Phase.Lobby) : tellEnd();
   };
 
   /** Whether the game goes on and listens to the player, with whatever is open over it. */

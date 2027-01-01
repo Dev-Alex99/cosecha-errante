@@ -9,7 +9,7 @@ import { APART, check, playTargets } from './equilibrio/targets.ts';
 const USAGE = `uso: pnpm objetivos [--partidas 200] [--semilla 0] [--parte 1/8 | --juntar carpeta | --repartir 1]
 Todo lo que debe cumplir el viaje (scripts/equilibrio/targets.ts): lo que gana cada bot en las dos dificultades, que no
 dependa del orden de los biomas y que irse no compense. Enseña además cada bioma de principio a fin, que nadie juega así.
-Falla si algo no se cumple. Con 200 partidas tarda alrededor de un cuarto de hora, en tandas de unos dos minutos que
+Falla si algo no se cumple. De lo que tiene pocas partidas dice «sin datos suficientes», que no es ni bueno ni malo. Con 200 partidas tarda alrededor de un cuarto de hora, en tandas de unos dos minutos que
 sueltan el turno entre una y otra.
 --parte juega solo la primera de ocho partes y la deja en ${PARTS}; --juntar no juega nada: lo dice todo con las que hay en
 esa carpeta; --repartir cuenta cuántas partes hacen falta. Lo hace la CI: gh workflow run partidas.yml -f rama=<rama> -f orden=objetivos.`;
@@ -21,7 +21,7 @@ async function measure(games: number, seed: number, { play, end }: Player): Prom
     end();
     return true;
   }
-  const { rows, orders, alone, problems } = check(journeys, biomes);
+  const { rows, orders, alone, problems, untold } = check(journeys, biomes);
   const names = [...biomes.keys()].map((biome) => BIOMES[biome].name);
   for (const [name, difficulty] of Object.entries(DIFFICULTIES)) {
     const teams = journeys.get(difficulty)!;
@@ -37,6 +37,7 @@ async function measure(games: number, seed: number, { play, end }: Player): Prom
     );
   }
   console.log(`diagnóstico: cada bioma de principio a fin, en la alta\n\n${gapsTable(names, alone)}\n`);
+  for (const what of untold) console.log(`SIN DATOS SUFICIENTES ${what}`);
   for (const problem of problems) console.log(`FALLO ${problem}`);
   console.log(`${problems.length === 0 ? 'ok ' : ''}${games} partidas por equipo · media ±margen del 95%`);
   return problems.length === 0;

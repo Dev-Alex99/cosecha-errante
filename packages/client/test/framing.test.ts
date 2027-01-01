@@ -46,6 +46,8 @@ describe('cuánto mundo se ve', () => {
     expect(gameScale(844, 390, 2, true)).toBeCloseTo(1.3);
     expect(gameScale(844, 340, 2, true)).toBeCloseTo(340 / MIN_VIEW.height);
     expect(gameScale(667, 375, 2, true)).toBeCloseTo(667 / MIN_VIEW.width);
+    // With a mouse, a window of that size stays as it was.
+    expect(gameScale(844, 390, 2)).toBeCloseTo(1);
     // A tablet already sees it large.
     for (const [width, height] of [
       [1180, 820],

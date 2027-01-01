@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Btn, USUAL_SEEDS, type CropKind } from '@ce/shared';
-import { Controls, cropName, isPressed, keyName, nameWith, unname, withName } from '../src/input.ts';
+import { Controls, cropName, isPressed, keyName, nameWith, onNames, unname, withName } from '../src/input.ts';
 
 /** The page without a browser. Everything happens on the surface of the game. */
 function desk() {
@@ -251,10 +251,25 @@ it('con un mando a la vez, todo cuenta, y los nombres son los suyos hasta que se
   expect([keyName('interact'), cropName(2)]).toEqual(['E', '3']);
   // With the fingers it is the button that says it, and nothing goes before.
   expect(withName('interact', 'Regar')).toBe('E · Regar');
+  let told = 0;
+  onNames(() => told++);
+  nameWith(names, true);
   nameWith(names, true);
   expect(withName('interact', 'Regar')).toBe('Regar');
+  // Whoever writes them is told once, also when only that changes.
+  nameWith(names);
+  expect([withName('interact', 'Regar'), told]).toEqual(['abajo · Regar', 2]);
+  nameWith(names, true);
   unname(() => null);
   expect(withName('interact', 'Regar')).toBe('Regar');
   unname(names);
   expect(withName('interact', 'Regar')).toBe('E · Regar');
+});
+
+it('un dedo no es un ratón: ni dispara ni mueve la mira', () => {
+  d.pointer('pointerdown', 0, 1, { clientX: 100, clientY: -60 });
+  d.pointer('pointerup', 0, 0, { clientX: 100, clientY: -60 });
+  d.controls.sample();
+  d.send('pointerdown', { button: 0, buttons: 1, clientX: 20, clientY: 20, pointerType: 'touch' });
+  expect(d.controls.sample()).toMatchObject({ buttons: 0, ax: 50, ay: -30 });
 });

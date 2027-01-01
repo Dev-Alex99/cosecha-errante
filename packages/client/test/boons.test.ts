@@ -208,6 +208,8 @@ describe('lo que se elige entre todos', () => {
       'Q · Mejora el caparazón · 0 s',
     ]);
     expect(at(5, 1)).toBe('Q · Pides pozo · 20 s');
+    // By night there is no time left.
+    expect(at(5, 1, true)).toBe('Q · Pides pozo · 0 s');
     // The key is for what waits only for them.
     expect(at(5, 1, false, false)).toBe('Pides pozo · 20 s');
     expect(councilText({ clock: 0, night: false }, null, true)).toBe('');

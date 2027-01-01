@@ -18,6 +18,11 @@ it('a touch goes for the nearest one that the weapon reaches', () => {
   expect(at()).toBeNull();
 });
 
+it('nobody goes for what nothing can hit', () => {
+  expect(at([EnemyKind.EmberColossus, 60, 'climb'], [EnemyKind.Tick, 150])).toBe(150);
+  expect(at([EnemyKind.EmberColossus, 60, 'climb'])).toBeNull();
+});
+
 it('each crop has its own reach', () => {
   const with_ = (crop: (typeof Crop)[keyof typeof Crop]) => nearest(of([EnemyKind.Tick, 120]), 'use', crop, HERE)?.x;
   expect(with_(Crop.Chili)).toBeUndefined();

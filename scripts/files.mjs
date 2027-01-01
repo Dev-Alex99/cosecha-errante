@@ -30,6 +30,7 @@ export const LIVE_PARTS = {
     'village',
     'gamepad',
     'touch',
+    'touch-room',
     'dawn',
     'leaving',
     'reign',

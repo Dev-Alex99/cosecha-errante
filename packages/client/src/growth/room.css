@@ -1,7 +1,8 @@
 @import './grown.css';
 /* What only the room has. The rest, in grown.css. It arrives with its part of the code: see parts/room.ts, and room.ts. */
 #lobby.grown {
-  padding: calc(146 * var(--u)) 1rem 0.4rem calc(118 * var(--u));
+  /* What is read goes under each row that is carved: see `ROW`, in growth/menu.ts. */
+  padding: calc((62 + 84 * var(--rows, 1)) * var(--u)) 1rem 0.4rem calc(118 * var(--u));
 }
 /* Nobody plays yet. */
 body:has(#lobby.grown[open]) #hud {

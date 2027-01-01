@@ -33,6 +33,8 @@ export interface Room {
   buds: readonly Spot[];
 }
 
+/** From one row of what is carved to the next, in heights of its letters. */
+const ROW = 1.36;
 /** How much its slope waves, and how dark each of its steps is. */
 const WAVE = 0.07,
   DARK = 44;
@@ -212,11 +214,7 @@ export class MenuRoots {
     if (carved.includes(null)) return false;
     carved.forEach((word, i) =>
       // The second one starts farther in, as a branch.
-      this.put(word!, { x: x + i * high * 0.2, y: y + i * high * 1.36 }).turn(
-        true,
-        seconds(1.1),
-        wait(0.35 + i * 0.25),
-      ),
+      this.put(word!, { x: x + i * high * 0.2, y: y + i * high * ROW }).turn(true, seconds(1.1), wait(0.35 + i * 0.25)),
     );
     return true;
   }

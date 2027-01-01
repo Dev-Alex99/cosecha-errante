@@ -8,7 +8,11 @@ beforeEach(() => {
   asleep.checkVisibility = () => true;
   shutEyes(false);
   sleepFor(0);
-  return () => vi.unstubAllGlobals();
+  return () => {
+    shutEyes(false);
+    sleepFor(0);
+    vi.unstubAllGlobals();
+  };
 });
 
 it('todos cierran los ojos, y lo que se dice entonces espera a que se abran', () => {

@@ -34,6 +34,7 @@ export function element() {
       return { left: 0, top: 0, right: this.textContent.length * 10, bottom: 20 };
     },
     append() {},
+    remove() {},
     prepend() {},
     getContext: () => ({
       clearRect() {},

@@ -137,6 +137,26 @@ describe('las espinas del corazón', () => {
       ),
     );
   });
+
+  it('se mueven mientras duran, y no esperan a acabar la vuelta para avisar', () => {
+    const frame = (label: string) => ({ texture: new Texture({ source, label }), ax: 0.5, ay: 1 });
+    const clip = (name: ClipName): ClipArt => ({
+      timeline: timelineOf({ ticks: [30, 30], loop: name !== 'spiky-heart.grows', impact: null }),
+      layers: { body: [frame(`${name} 1`), frame(`${name} 2`)] },
+      height: 9,
+    });
+    scene.assets = { clip, sprite: () => Texture.EMPTY } as Partial<Assets> as Assets;
+    const thorns = new Thorns(scene),
+      stance = createStance();
+    const at = (seconds: number, left: number): string | undefined => {
+      scene.time = seconds;
+      thorns.draw(left, stance);
+      return seen()[0];
+    };
+    expect([at(1, sec(8)), at(2.5, sec(6.5)), at(3.1, sec(6)), at(4.2, sec(4.9)), at(4.5, sec(1))]).toEqual(
+      ['grows 1', 'grows 2', 'stays 1', 'stays 2', 'thin 1'].map((name) => `spiky-heart.${name}`),
+    );
+  });
 });
 
 it('el nabo despierto sale en el fotograma del golpe, y bajo tierra solo se ven sus hojas', () => {

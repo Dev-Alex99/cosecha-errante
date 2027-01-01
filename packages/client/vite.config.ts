@@ -29,7 +29,11 @@ export default defineConfig(({ mode }) => {
       target: 'es2023',
       assetsInlineLimit: 0,
       // Every browser of today asks early by itself for what the start needs. In an older one it only comes a little later.
-      modulePreload: { polyfill: false },
+      // Of each part, code.ts brings all its files: here nothing has to be said of them.
+      modulePreload: {
+        polyfill: false,
+        resolveDependencies: (_file, files, { hostType }) => (hostType === 'html' ? files : []),
+      },
       rolldownOptions: {
         // What arrives with the start, together: whatever a part of the code also uses would be one more file. Not main.ts,
         // which waits for what others bring (nor the page, which is the one that names it): if they had to wait for its

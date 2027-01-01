@@ -3,6 +3,18 @@ import type { Plugin, Rolldown } from 'vite';
 
 const isChunk = (one: Rolldown.OutputAsset | Rolldown.OutputChunk): one is Rolldown.OutputChunk => one.type === 'chunk';
 
+/**
+ * Vite puts a loader of its own around each part, which asks for its files before: code.ts already brings them all, tries
+ * again and knows when the server no longer has them. It was 1 kB before anybody could play.
+ */
+const LOADER = '\0vite/preload-helper.js';
+/** The second one is for whoever takes only some things of a part. If Vite wants another, the build stops. */
+const ONLY_LOADS = `
+  export const __vitePreload = (load) => load();
+  export const __vitePreloadThunk = (load) => load().then((take) => take?.());`;
+/** Something that is in the one of Vite, and in no other place. */
+const OF_THE_LOADER = 'vite:preloadError';
+
 const chunksOf = (bundle: Rolldown.OutputBundle): Map<string, Rolldown.OutputChunk> =>
   new Map(
     Object.values(bundle)
@@ -31,25 +43,41 @@ export function codeParts(only: Readonly<Record<string, RegExp>> = {}): Plugin {
   return {
     name: 'code-parts',
     apply: 'build',
+    // Or Vite would give its own.
+    enforce: 'pre',
     configResolved(config) {
       root = resolve(config.root);
       folder = join(root, 'src/parts') + sep;
     },
+    load: (id) => (id === LOADER ? ONLY_LOADS : null),
     generateBundle(_options, bundle) {
+      const all = chunksOf(bundle),
+        start = closure(
+          [...all.values()].filter(({ isEntry }) => isEntry).map(({ fileName }) => fileName),
+          all,
+        );
+      for (const chunk of all.values()) {
+        if (chunk.code.includes(OF_THE_LOADER))
+          this.error(
+            `Vite has changed its loader, which is back in ${chunk.fileName}: see LOADER in scripts/build/parts.ts.`,
+          );
+        const styles = [...(chunk.viteMetadata?.importedCss ?? [])];
+        if (styles.length > 0 && !start.has(chunk.fileName))
+          this.error(
+            `Nobody would bring ${styles.join(', ')}, which a part needs: import it with ?inline, as parts/cards.ts.`,
+          );
+      }
       const home = new Map(
         Object.values(bundle)
           .filter(isChunk)
           .flatMap((chunk) => chunk.moduleIds.map((id) => [id, chunk] as const)),
       );
       const show = (path: string): string => relative(root, path);
-      const chunks = chunksOf(bundle);
       const partOf = ({ facadeModuleId }: Rolldown.OutputChunk): string | null =>
         facadeModuleId?.startsWith(folder) ? basename(facadeModuleId, '.ts') : null;
       const waited = closure(
-        [...chunks.values()]
-          .filter((chunk) => chunk.isEntry || partOf(chunk) === 'play')
-          .map((chunk) => chunk.fileName),
-        chunks,
+        [...all.values()].filter((chunk) => chunk.isEntry || partOf(chunk) === 'play').map((chunk) => chunk.fileName),
+        all,
       );
       for (const [id, { fileName }] of home) {
         const part = Object.keys(only).find((name) => only[name].test(show(id)));

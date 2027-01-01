@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { build, type Plugin } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -52,6 +52,24 @@ describe('the parts of the code', () => {
     await expect(make('leak', leak, [codeParts()])).rejects.toThrow(
       /src\/queen\.ts belongs to the part "boss".*because of src\/shared\.ts/,
     );
+  });
+
+  it('come without the loader of Vite, and whoever takes only something of one still gets it', async () => {
+    await make('loader', {}, [codeParts()]);
+    const folder = join(WORK, 'loader/dist/assets');
+    const code = readdirSync(folder)
+      .map((name) => readFileSync(join(folder, name), 'utf8'))
+      .join('');
+    expect(code).toMatch(/import\([^)]*\)\.then/);
+    expect(code).not.toContain('preloadError');
+  });
+
+  it('stop the build if one has its styles in a file, which nobody would bring', async () => {
+    const files = {
+      'src/parts/boss.ts': `import '../boss.css'; export { fight } from '../queen.ts';`,
+      'src/boss.css': 'b { top: 0 }',
+    };
+    await expect(make('styles', files, [codeParts()])).rejects.toThrow(/Nobody would bring .*boss.*\.css/);
   });
 
   describe('of what is only for one of them', () => {

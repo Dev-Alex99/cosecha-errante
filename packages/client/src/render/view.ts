@@ -287,6 +287,10 @@ export class View {
     this.fitting.take(inMenu, this.byTouch);
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
+    // With the zoom of the browser it has as many pixels as before, and then Pixi leaves it as large as it was.
+    const { style } = this.app.canvas;
+    style.width = `${innerWidth}px`;
+    style.height = `${innerHeight}px`;
     enlarge(interfaceScale(innerWidth, innerHeight, resolution, this.byTouch));
     this.near = inMenu
       ? menuScale(innerWidth, innerHeight)

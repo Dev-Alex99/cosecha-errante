@@ -208,6 +208,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   canto: 'esperar:2500 captura rafaga:12:150 mover:d:300 rafaga:6:100',
   'canto-4': 'esperar:2500 captura rafaga:8:150:todo',
   arriero: 'captura interactuar rafaga:12:80:todo captura',
+  'arriero-harta': 'interactuar rafaga:14:80:todo captura interactuar rafaga:12:80:todo',
   'arriero-noche': 'esperar:500 interactuar esperar:250 captura rafaga:9:100:todo',
   partida: 'captura esperar:3500 rafaga:24:200:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',

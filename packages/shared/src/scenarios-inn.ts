@@ -1,6 +1,7 @@
-import { ARENA_RX, BARN, BED_PLOTS, MOUTH, PLOTS, Stage, sec } from './config.ts';
+import { ARENA_RX, BARN, BEAST, BED_PLOTS, MOUTH, PLOTS, Stage, sec } from './config.ts';
 import { CROPS, Crop, EnemyKind, Guest, type GuestId } from './content/index.ts';
 import { fallNight, fillStore, place, startWithBeds, type Scenario } from './scenario-parts.ts';
+import { storeOf } from './seeds.ts';
 import type { World } from './world.ts';
 
 // Those who stay at the inn, doing what only they do.
@@ -64,6 +65,18 @@ export const INN_SCENARIOS = {
       w.start();
       Object.assign(w, { enemies: [], clock: sec(20), food: 30, content: false });
       fillStore(w);
+      place(w, 0, AFAR.x, AFAR.y);
+    },
+  },
+
+  /** The same with a beast that is full: what is thrown at once is lost, and a second later it fits. */
+  'arriero-harta': {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      goAs(w, Guest.Muleteer);
+      w.start();
+      Object.assign(w, { enemies: [], clock: sec(20), food: 98.9, beastHp: BEAST.hp, stock: storeOf(20, 1, 3) });
       place(w, 0, AFAR.x, AFAR.y);
     },
   },

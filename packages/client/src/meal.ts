@@ -2,8 +2,10 @@ import {
   BEAST,
   CROPS,
   Ev,
+  Guest,
   Leg,
   TICK_RATE,
+  computeStats,
   foodOf,
   type CropKind,
   type GameEvent,
@@ -36,6 +38,8 @@ export function isLost(crop: CropKind, food: number, s: Fed, stats: Pick<PlayerS
 
 /** Rations that nobody has made bigger. */
 const PLAIN = { ration: 1 };
+/** And those of who throws them. */
+const THROWS = computeStats([], Guest.Muleteer);
 /**
  * What is seen of an event, when the beast had that food. What it does not want falls off its mouth, once, however big
  * it is: of the rest of it nothing is seen. Without `stats`, somebody else gives it, and nobody knows here how big their
@@ -51,6 +55,12 @@ export function cardSeen(
   if (!s || (e.type !== Ev.Feed && e.type !== Ev.Feast) || !isLost(crop, food, s, stats ?? PLAIN)) return cardOf(e);
   return e.type === Ev.Feast ? null : (CROP_CARDS[crop].refused ?? cardOf(e));
 }
+
+/** What is thrown, when it gets to its mouth. Judged by the `food` before the throw: it counts from then on, whatever fills it on the way. */
+export const biteOf = (e: GameEvent, food: number, s: Fed | null, stats: Parameters<typeof cardSeen>[3]): Act => ({
+  ...cardSeen({ ...e, type: Ev.Feed }, food, s, stats ?? THROWS)!,
+  show: null,
+});
 
 /**
  * What a crop would do to the beast now, for whoever can feed it from there with those statistics. Nothing it would not do: it is never

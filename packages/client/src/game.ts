@@ -37,18 +37,18 @@ import {
 } from '@ce/shared';
 import { isTight, newsOf } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
-import { BedNews, change, changesBetween, type Change } from './changes.ts';
+import { BedNews, changesBetween, type Change } from './changes.ts';
 import { DeedNews } from './deeds.ts';
 import { aimByte } from './entities/aim.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
-import { TILL_BITE, bite } from './entities/toss.ts';
+import { TILL_BITE } from './entities/toss.ts';
 import { JUST_IN_TIME } from './entities/waking.ts';
 import type { gainOf } from './hands.ts';
 import { hintText, isDenied, mouthAt } from './hint.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
 import { SETS_OUT, onlyKnown, onlyKnownRun } from './known.ts';
-import { cardSeen } from './meal.ts';
+import { biteOf, cardSeen } from './meal.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { Playback } from './playback.ts';
@@ -347,10 +347,12 @@ export class Game {
   }
 
   /** From the hand of whoever throws it to the beast, which eats it when it gets there. */
-  private toss({ a, target }: GameEvent, card: Act, seq?: number): void {
-    const from = seq === undefined && target !== this.me ? this.latest && playerOf(this.latest, target) : this.mover;
-    if (from) this.perform(card, from.x, from.y, a, seq);
-    this.queued.push({ tick: this.playback.now + TILL_BITE, e: { ...change(bite(a)), a }, seq });
+  private toss(e: GameEvent, card: Act, food: number, seq?: number): void {
+    const isMine = seq !== undefined || e.target === this.me,
+      from = isMine ? this.mover : this.latest && playerOf(this.latest, e.target);
+    if (from) this.perform(card, from.x, from.y, e.a, seq);
+    const act = biteOf(e, food, this.latest, isMine ? this.stats : null);
+    this.queued.push({ tick: this.playback.now + TILL_BITE, e: { act, x: e.x, y: e.y, a: e.a }, seq });
     this.queued.sort((x, y) => x.tick - y.tick);
   }
 
@@ -370,7 +372,7 @@ export class Game {
   private trigger(e: GameEvent, foodBefore = 0, seq?: number): void {
     const card = cardSeen(e, foodBefore, this.latest, seq === undefined ? null : this.stats);
     if (!card) return;
-    if (e.type === Ev.Toss) return this.toss(e, card, seq);
+    if (e.type === Ev.Toss) return this.toss(e, card, foodBefore, seq);
     if (e.type === Ev.Kill) {
       this.cast.showDeath(e.a as EnemyKind, e.x, e.y);
       play(soundOf(card, e.a), e);

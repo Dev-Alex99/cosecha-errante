@@ -25,11 +25,9 @@ export const TOSS: Act = {
       vy: (JAWS.y - from) / FLIGHT - (WEIGHT * FLIGHT) / 2,
       g: WEIGHT,
       life: FLIGHT,
+      whole: true,
     });
   },
   clip: null,
   sound: 'toss',
 };
-
-/** The same as from the hand, but it is already on its way. */
-export const bite = (crop: number): Act => ({ ...CROP_CARDS[crop as CropKind].given, show: null });

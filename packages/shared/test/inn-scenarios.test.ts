@@ -1,14 +1,18 @@
 import { expect, it } from 'vitest';
 import {
+  BEAST,
   BUILDINGS,
   Btn,
   Building,
+  Crop,
   Deed,
   Ev,
   Guest,
   MOUTH,
   SONG,
   Stage,
+  computeStats,
+  foodOf,
   isHosted,
   nearestPlot,
   sec,
@@ -16,6 +20,7 @@ import {
 } from '../src/index.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
+const CARRIES = computeStats([], Guest.Muleteer);
 const run = (w: World, ticks: number): void => {
   for (let i = 0; i < ticks; i++) w.step();
 };
@@ -30,13 +35,28 @@ it.each(['canto', 'canto-4'] as const)('en %s, lo que oye la canción no despier
   expect(w.plots.some(({ stage }) => stage === Stage.Empty)).toBe(true);
 });
 
-it.each(['arriero', 'arriero-noche'] as const)('en %s se da de comer desde lejos, a la primera', (name) => {
-  const w = buildWorld(SCENARIOS[name]),
-    { x, y } = w.players.get(0)!.mover;
-  expect(Math.hypot(x - MOUTH.x, y - MOUTH.y)).toBeGreaterThan(MOUTH.r * 3);
-  expect(nearestPlot(w.plots, x, y)).toBe(-1);
+it.each(['arriero', 'arriero-noche', 'arriero-harta'] as const)(
+  'en %s se da de comer desde lejos, a la primera',
+  (name) => {
+    const w = buildWorld(SCENARIOS[name]),
+      { x, y } = w.players.get(0)!.mover;
+    expect(Math.hypot(x - MOUTH.x, y - MOUTH.y)).toBeGreaterThan(MOUTH.r * 3);
+    expect(nearestPlot(w.plots, x, y)).toBe(-1);
+    press(w);
+    expect(w.events.map(({ type }) => type)).toContain(Ev.Toss);
+  },
+);
+
+it('en arriero-harta, lo que se lanza en el acto se pierde, y un segundo después le cabe', () => {
+  const w = buildWorld(SCENARIOS['arriero-harta']);
+  const fits = (): boolean => BEAST.foodMax - w.food >= foodOf(Crop.Corn, CARRIES) / 2;
+  run(w, 2);
+  expect(fits()).toBe(false);
   press(w);
   expect(w.events.map(({ type }) => type)).toContain(Ev.Toss);
+  run(w, sec(1));
+  expect(fits()).toBe(true);
+  expect(w.stock[Crop.Corn]).toBeGreaterThan(5);
 });
 
 it('en posada, lo último que falta la acaba', () => {

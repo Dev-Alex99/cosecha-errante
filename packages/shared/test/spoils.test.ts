@@ -12,8 +12,10 @@ import {
   clampToArena,
   decodeSnapshot,
   encodeSnapshot,
+  sec,
   spoilAt,
 } from '../src/index.ts';
+import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
 type Leaves = typeof EnemyKind.EmberColossus | typeof EnemyKind.WhiteHunger;
 
@@ -121,4 +123,16 @@ describe('lo que deja un jefe', () => {
     // What had just fallen goes on, as always.
     expect(w.pickups.map(({ stays }) => stays)).toEqual([false]);
   });
+});
+
+it('en la escena botin, lo que dejó el Rescoldo espera en el pueblo con el almacén lleno, y se va con la bestia a los doce segundos', () => {
+  const w = buildWorld(SCENARIOS.botin);
+  expect([w.leg, w.biome, w.room()]).toEqual([Leg.Village, Biome.Volcano, 0]);
+  expect(units(w)).toEqual([4, 4, 4]);
+  const { x } = w.players.get(0)!.mover;
+  expect(w.pickups.every((heap) => heap.stays && Math.abs(heap.x - x) < ARENA_RX)).toBe(true);
+  run(w, sec(12) - 1);
+  expect(units(w)).toEqual([4, 4, 4]);
+  run(w, 2);
+  expect([w.leg, units(w)]).toEqual([Leg.Road, [0, 0, 0]]);
 });

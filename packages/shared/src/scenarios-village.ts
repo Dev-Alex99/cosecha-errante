@@ -154,7 +154,7 @@ export const VILLAGE_SCENARIOS = {
     players: 1,
     setUp: (w) => {
       atTheVillage(w);
-      Object.assign(w, { clock: DAY_TICKS - sec(12), route: Biome.Volcano });
+      Object.assign(w, { clock: DAY_TICKS - sec(12), route: Biome.Volcano, biome: Biome.Volcano });
       for (const spoil of spoilsOf({ x: 80, y: -20, yields: 4 }, w.seeds)) layDown(w, spoil);
       place(w, 0, 30, 60);
     },

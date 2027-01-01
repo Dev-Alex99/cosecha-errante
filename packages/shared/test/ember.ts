@@ -1,8 +1,10 @@
 import {
+  Biome,
   Crop,
   EMBER,
   ENEMIES,
   EnemyKind,
+  Leg,
   Shot,
   armourOf,
   isInLava,
@@ -22,6 +24,15 @@ export const isEmber = ({ kind }: Enemy): boolean => kind === EnemyKind.EmberCol
 export const isShut = (e: Enemy): boolean => isEmber(e) && armourOf(ENEMIES[e.kind], e.state) > 100;
 /** Whether a flame would get its crust red hot. */
 export const isCold = (e: Enemy): boolean => isEmber(e) && ['walk', 'raise', 'slam', 'gape', 'bite'].includes(e.state);
+/** Flames that its crust still takes: one for each plate. */
+const PLATES = 3;
+export const hasCrust = (e: Enemy): boolean => isEmber(e) && e.brood < PLATES;
+/** Of the chilli of the team, how much is for it: all that it takes, since the beast lies down in its land. */
+export function flamesFor(w: World): number {
+  const e = w.enemies.find(isEmber);
+  if (e) return Math.max(0, PLATES - e.brood);
+  return w.biome === Biome.Volcano && (w.leg === Leg.Pass || w.leg === Leg.LastNight) ? PLATES : 0;
+}
 export const isRed = (e: Enemy): boolean => isEmber(e) && e.state === 'glow';
 
 /** What is left of the plate that would come off now. */

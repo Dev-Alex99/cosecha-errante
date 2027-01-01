@@ -207,7 +207,9 @@ export const BIOMES: Readonly<Record<BiomeId, BiomeDef>> = {
 export const isBiome = (id: unknown): id is BiomeId => typeof id === 'number' && id in BIOMES;
 
 /** Those of a real game, by id: in the order they are offered. */
-export const OFFERED: readonly UpgradeId[] = Object.values(Upgrade).filter((id) => id !== Upgrade.Trial);
+export const OFFERED: readonly UpgradeId[] = Object.values(Upgrade).filter(
+  (id) => id !== Upgrade.Trial && id !== Upgrade.Barrow,
+);
 export const isUpgrade = (id: unknown): id is UpgradeId => typeof id === 'number' && id in UPGRADES;
 
 export const GUESTS: Readonly<Record<GuestId, GuestDef>> = {

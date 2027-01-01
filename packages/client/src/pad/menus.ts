@@ -204,6 +204,12 @@ export class Menus {
       const far = Math.max(0, along) + ASIDE * across;
       if (far < least) [best, least] = [one, far];
     }
-    return best;
+    if (x !== 0) return best;
+    // Whoever comes from above or below to some buttons gets to the one that goes on, and not to the one that leaves beside it.
+    const row = best?.parentElement;
+    return (
+      this.things().find((one) => one.matches('[autofocus]') && one.parentElement === row && !row?.contains(from)) ??
+      best
+    );
   }
 }

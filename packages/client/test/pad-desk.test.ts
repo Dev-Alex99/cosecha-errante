@@ -295,6 +295,24 @@ it('en la sala, el de volver señala «Salir» y no sale', () => {
   expect(lobby.querySelector('#leave')!.told).toEqual(['click']);
 });
 
+it('al bajar a la fila de «Zarpar» se llega a él, aunque «Salir» quede más cerca', () => {
+  const { opens, tap, lobby, page } = desk();
+  const go = new El('button', { id: 'sail', rect: [0, 400, 100, 20], autofocus: true });
+  lobby.replaceChildren(
+    new El('input', { id: 'high', rect: [300, 340, 100, 20] }),
+    new El('div', {}, [go, button('away', 400, 120)]),
+  );
+  opens(lobby);
+  lobby.querySelector('#high')!.focus();
+  tap(Pad.Down);
+  expect(page.focused).toBe('sail');
+  // Inside it, each one is where it is.
+  tap(Pad.Right);
+  expect(page.focused).toBe('away');
+  tap(Pad.Left, Pad.Right, Pad.Up);
+  expect(page.focused).toBe('high');
+});
+
 it('un volumen se mueve a los lados y se deja arriba o abajo', () => {
   const { opens, tap, volume, page } = desk();
   opens(volume);

@@ -58,6 +58,7 @@ it('lo que va debajo del título sale después que él, y solo si se dice al des
 
 it('lo que se dice a oscuras está a la vista tanto como siempre, desde que se puede leer', () => {
   vi.useFakeTimers();
+  vi.stubGlobal('window', globalThis);
   vi.stubGlobal('document', { querySelector: () => asleep, createElement: () => element() });
   const banner = element(),
     says = new Saying(banner as unknown as HTMLElement, () => {});
@@ -75,6 +76,13 @@ it('lo que se dice a oscuras está a la vista tanto como siempre, desde que se p
   expect(isSaid('Volcán')).toBe(true);
   expect(banner.classList.contains('late')).toBe(false);
   vi.advanceTimersByTime(4999);
+  expect(isSaid('Volcán')).toBe(true);
+  // While the game is stopped, neither what is said nor what has not come out yet goes on.
+  says.hold(true);
+  expect(banner.classList.contains('held')).toBe(true);
+  vi.advanceTimersByTime(3000);
+  says.hold(false);
+  expect(banner.classList.contains('held')).toBe(false);
   expect(isSaid('Volcán')).toBe(true);
   vi.advanceTimersByTime(1);
   expect(banner.classList.contains('show')).toBe(false);

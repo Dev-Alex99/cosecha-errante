@@ -14,11 +14,12 @@ const COMES = 15_000;
 /** A thumb walks and the other one drags the sling, which are those that change something in each frame. */
 export const fingersOn = (page: Page, session: Session): HandsDown => ({
   async down() {
-    await page.evaluate(() =>
-      document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })),
-    );
     for (const limit = performance.now() + COMES; (await page.$('#touch')) === null; await sleep(10)) {
       if (performance.now() > limit) throw new Error('los botones de la pantalla no llegan');
+      // The first one asks for them, and with another they are seen.
+      await page.evaluate(() =>
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })),
+      );
       await session.advance(20);
     }
     await page.evaluate(() => {

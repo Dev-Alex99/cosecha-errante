@@ -40,6 +40,7 @@ interface Road {
 const it = test.extend<{ road: Road }>({
   road: async ({ onTestFinished }, use) => {
     const live = new Live(opened.browser, dist);
+    live.isHeard = true;
     onTestFinished(() => live.close());
     const asked: string[] = [];
     let handle = (_: string, request: HTTPRequest): void => void request.continue();

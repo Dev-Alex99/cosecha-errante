@@ -361,6 +361,13 @@ export function stopPainting(): void {
   document.adoptedStyleSheets.push(still);
 }
 
+/** For pages nobody listens to: every sound is asked for, kept and played as always, but nobody works out its wave. */
+export function stopSynthesizing(): void {
+  OfflineAudioContext.prototype.startRendering = function () {
+    return Promise.resolve(new AudioBuffer({ length: this.length, sampleRate: this.sampleRate }));
+  };
+}
+
 /** The graphics driver behind the game, or null when it does not draw with WebGL. */
 export function readRenderer(): string | null {
   const gl = window.__ce?.view.app.renderer.gl;

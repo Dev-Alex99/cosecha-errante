@@ -19,6 +19,7 @@ import {
   type World,
 } from '../../packages/shared/src/index.ts';
 import { unwatched } from './browser.ts';
+import { stopSynthesizing } from './page.ts';
 
 const STILL: PlayerInput = { seq: 0, mx: 0, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 };
 
@@ -48,6 +49,8 @@ export class Live {
    * root are drawn in each frame, and in CI the processor draws all the pages that are open at once. See `forget`.
    */
   isBeginner = false;
+  /** The test listens to what sounds. If not, no wave is worked out: in CI that was one fifth of all their time. */
+  isHeard = false;
   private knows: NewDocumentScriptEvaluation | null = null;
   private readonly stopClock = startClock(() => this.manager.step());
   private readonly friends: WebSocket[] = [];
@@ -103,6 +106,7 @@ export class Live {
         ([key, all]) => location.protocol.startsWith('http') && localStorage.setItem(key, all),
         [LEARNT, ALL] as const,
       );
+    if (!this.isHeard) await this.page.evaluateOnNewDocument(stopSynthesizing);
     await prepare?.(this.page);
     await this.page.goto(`http://127.0.0.1:${portOf(this.proxy)}${parts ? '#partes' : ''}`);
     await loaded(this.page);

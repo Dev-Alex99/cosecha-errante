@@ -300,7 +300,8 @@ Todo lo que se lee en pantalla sale de la bestia: raíces, hojas, flores y letra
 - **Nada verde tapa una tilde ni un número** de las letras de madera (`CLEAR`, en `letters.ts`), y una cifra sale entera, no a trozos.
 - **Un adorno que falla no para el juego:** lo que se dibuja con algo que no se sabe antes (una palabra, el tamaño de la ventana) va dentro de `adorn` (`living.ts`), que dice el error y sigue.
 - **La interfaz crece con la ventana,** como el mundo: a 1920x1080, la mitad más (`interfaceScale`, en `render/framing.ts`). Por eso sus medidas se escriben en `rem`, en `--px` (un píxel de sus dibujos) o en `--unit` (lo demás), y no en `px`, que solo valen donde nunca crece: ventanas pequeñas y dedos. Para otro tamaño se cambia eso, no el dibujo.
-- **De quién es la vida** lo dicen un lazo y un sombrero en el tallo (`bow` y `hat`, en `growth/pieces.ts`), con el color y la forma del jugador. El tallo es verde para todos.
+- **Lo que mide algo** de la interfaz o de la ventana, y lo guarda, lo vuelve a medir cuando avisa `onSized` (`page.ts`), y no con `resize`, que llega antes de que la interfaz tenga su tamaño nuevo.
+- **De quién es la vida** lo dicen un lazo y un sombrero en el tallo (`token`, en `growth/pieces.ts`), con el color y la forma del jugador. El tallo es verde para todos.
 - **Lo que se lee va sobre una hoja,** también el reloj. En una ventana pequeña el reloj deja sitio a las letras grandes, salvo cuando quedan menos de 10 s para que anochezca o amanezca.
 
 ## Antes de darlo por terminado

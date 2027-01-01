@@ -38,6 +38,11 @@ async function command(...args: string[]): Promise<{ status: number; stdout: str
 
 /** Whole games in new processes: half a second here, and several on the machine of the CI. */
 const SLOW = { timeout: 30_000 };
+/**
+ * For those that do nothing but play. Not in CI: with four cores they end no sooner together, and each one would be charged
+ * for the time of the others.
+ */
+const TOGETHER = { concurrent: !process.env['CI'] };
 
 describe('the balance report', () => {
   // With five, chance alone still explains that none is won.
@@ -336,12 +341,12 @@ describe('before and after', SLOW, () => {
   afterAll(() => rmSync(`${LAB}-games`, { recursive: true, force: true }));
 
   // They moved nothing when the only bots were those of `medio`. All of it is already seen in the first stretch.
-  it.concurrent.for<[string, StrategyName, string, number]>([
+  it.for<[string, StrategyName, string, number]>([
     // With half of what each plant gave, less of it is left lying until it is lost. Not always seen with 6 games.
     ['RESTLESS_MULT=1', 'inquieta', 'perdidas', 24],
     ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre', 6],
     ['BOMB.damage=0', 'calabaza', 'porCalabaza', 6],
-  ])('sees %s', async ([change, strategy, metric, games], { expect }) => {
+  ])('sees %s', TOGETHER, async ([change, strategy, metric, games], { expect }) => {
     const settings = { games, workers: 1, strategies: [strategy], players: [1], stretches: 1 };
     const before = await playAll(settings);
     const after = await playAll({ ...settings, shared: maker.make(readVariants(change)[0]) });
@@ -411,9 +416,8 @@ describe('before and after', SLOW, () => {
   });
 });
 
-// Together: most of what each one takes is starting. Not in CI: with four cores they end no sooner, and each one would be
-// charged for the time of the others.
-describe('the command', { ...SLOW, concurrent: !process.env['CI'] }, () => {
+// Most of what each one takes is starting.
+describe('the command', { ...SLOW, ...TOGETHER }, () => {
   const few = ['--partidas', '5', '--procesos', '1', '--jugadores', '1'];
 
   it('ends with 1 when the hash is another one, and names both', async ({ expect }) => {

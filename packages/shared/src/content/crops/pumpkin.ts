@@ -29,6 +29,7 @@ function volley(
 export const pumpkin: CropDef = {
   name: 'Calabaza',
   weapon: 'Bomba',
+  reach: { range: BOMB.range, lands: true },
   grow: sec(32),
   ripe: sec(14),
   restless: sec(6),

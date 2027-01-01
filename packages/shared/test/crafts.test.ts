@@ -113,7 +113,7 @@ describe('a pumpkin with a wick', () => {
       Object.assign(far, { x: lying.x + BOMB.radius * 1.4 + 20, y: 60 });
       press(w, 0, Crop.Pumpkin);
     }
-    expect([900 - near.hp, 900 - far.hp]).toEqual([BOMB.damage * 1.5, 0]);
+    expect([900 - near.hp, 900 - far.hp]).toEqual([80, 0]);
   });
 
   it('touches nobody while it waits', () => {

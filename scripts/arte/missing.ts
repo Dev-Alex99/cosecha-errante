@@ -105,7 +105,7 @@ export function looks(): Look[] {
   add(ENEMIES[EnemyKind.EmberColossus].name, 'lands', ofAct(emberSlam));
   add(ENEMIES[EnemyKind.WhiteHunger].name, 'lands', ofAct(hungerSlam));
   for (const crop of Object.values(Crop)) {
-    const { clips, waking, endings, pickup, given, use } = CROP_CARDS[crop],
+    const { clips, waking, endings, pickup, given, refused, use } = CROP_CARDS[crop],
       { name } = CROPS[crop];
     each(name, clips);
     for (const what of ['rises', 'bursts', 'gathers'] as const) add(name, what, ofClip(waking[what]));
@@ -115,6 +115,7 @@ export function looks(): Look[] {
     add(name, 'last', ofClip(pickup.last));
     for (const what of ['drop', 'joins', 'expiring', 'lost'] as const) add(name, what, ofAct(pickup[what]));
     add(name, 'given', given.beast === undefined ? [] : ofClip(BEAST_GESTURES[given.beast]));
+    if (refused?.beast) add(name, 'refused', [...(ofAct(refused) ?? []), ...ofClip(BEAST_GESTURES[refused.beast])]);
     deed(`Use.${name}`, use, name);
   }
   for (const [name, shot] of Object.entries(Shot)) {

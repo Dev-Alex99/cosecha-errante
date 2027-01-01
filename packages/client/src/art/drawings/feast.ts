@@ -5,9 +5,9 @@ import { Sketch } from '../sketch.ts';
 
 // A generous ration: what is given shines on its way up, and when the mouth shuts on it the juice comes out at both sides.
 
-const SIZE = { width: 190, height: 104 };
+const SIZE = { width: 190, height: 116 };
 /** Where it is given from, and the mouth, as far away as what is thrown gets. */
-const [X, Y] = [20, 54];
+const [X, Y] = [20, 66];
 const MOUTH = { x: X + 126, y: Y + 20 };
 const { corn: GRAIN, leaf: SAP, pumpkin: PULP } = RAMPS;
 const blank = (): Sketch => new Sketch(SIZE.width, SIZE.height);
@@ -19,7 +19,7 @@ const toss = (t: number): Pose => ({
     if (at < 0) return glow;
     // The same way as the fruit, which goes up and comes down.
     const x = X + 6 + 116 * at,
-      y = Y - 6 - 159 * at * (1 - at * 1.15);
+      y = Y - 6 - 224 * at * (1 - at * 1.107);
     return star(glow, x, y + wave(i * 0.3) * 4, [3, 1, 2, 1, 1, 0][i], i % 2 ? GRAIN[3] : SIGNS.spark);
   }, blank()),
 });

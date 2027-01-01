@@ -70,7 +70,15 @@ export function rows(): Row[] {
     const card = CROP_CARDS[crop as CropKind];
     const { drop, joins, expiring, lost } = card.pickup;
     add(name, card.sounds);
-    acts(name, { given: card.given, use: card.use, drop, joins, expiring, lost });
+    acts(name, {
+      given: card.given,
+      ...(card.refused && { refused: card.refused }),
+      use: card.use,
+      drop,
+      joins,
+      expiring,
+      lost,
+    });
   });
   for (const [name, kind] of Object.entries(Shot)) {
     const { sound, spent, through, lands } = SHOT_CARDS[kind];

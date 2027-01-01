@@ -26,8 +26,8 @@ export const ENDINGS: Readonly<Partial<Record<EventKind, Ending>>> = {
 };
 /** Those that a generous ration throws besides the usual one, which `given` throws: a bit before and after it. */
 const EXTRA = [
-  { back: 9, vy: -402 },
-  { back: -7, vy: -344 },
+  { back: 9, vy: -552 },
+  { back: -7, vy: -494 },
 ];
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 

@@ -77,6 +77,7 @@ const ENOUGH: readonly ScenarioName[] = [
   'botin',
   'cebollas',
   'cebolla-despierta',
+  'llanto-riega',
   'percances',
   'canto-4',
   'arriero',

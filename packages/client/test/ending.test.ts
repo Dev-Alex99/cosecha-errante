@@ -84,14 +84,14 @@ describe('el árbol del viaje', () => {
     expect(dark[3]).toBe(0);
   });
 
-  it('el tronco acaba donde se paró el viaje, y las raíces dejan sitio a lo que se dice al ganar', () => {
+  it('el tronco acaba donde se paró el viaje, y las raíces dejan sitio a lo que se dice de cada quien', () => {
     const top = (tree: Tree): number =>
       Math.min(...placesOf(treeOf(tree), ...BARK).flatMap(({ x, y }) => (Math.abs(x - TREE.middle) < 6 ? [y] : [])));
     expect(top(after(2))).toBeGreaterThan(top(after(5)));
     expect(top(after(5))).toBeGreaterThan(top(after(9, true)));
     const reach = (tree: Tree): number =>
       Math.min(...placesOf(treeOf(tree), ...BARK).flatMap(({ x, y }) => (y > TREE.foot ? [x] : [])));
-    expect(reach(after(9))).toBeLessThan(reach(after(9, true)));
+    for (const tree of [after(9), after(9, true)]) expect(reach(tree)).toBeGreaterThan(210);
   });
 
   it('abre los días en su orden, cada tierra antes que los suyos, y lo último al final', () => {

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, test } from 'vitest';
 import { Building, Difficulty, EnemyKind, Phase, Upgrade, type World } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
+import { overText } from '../ver/over.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The window that tells a journey when it ends: who sees it, how it is used and what is there without its code. */
@@ -267,6 +268,16 @@ describe.concurrent('the end of a journey', { timeout: 60_000 }, () => {
     );
     expect(icons).toEqual([1, 1, 1, 1]);
     expect(await text(page, '#tale .choices > b')).toBe('9999 disparados, 9999 para la bestia');
+    // And the tree does not go over any of it, however it ended.
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    for (const phase of [Phase.Lost, Phase.Won]) {
+      world.phase = phase;
+      await page.reload();
+      await page.waitForSelector(phase === Phase.Won ? '#lobby.won.ready' : '#lobby.told.ready');
+      const { drawn, covered } = await page.evaluate(overText);
+      expect(drawn).toBeGreaterThan(0);
+      expect(covered).toEqual([]);
+    }
   });
 
   it('whoever reloads reads the same', async ({ expect, live }) => {

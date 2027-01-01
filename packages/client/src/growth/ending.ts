@@ -92,7 +92,7 @@ export function treeOf(told: Tree): Growth {
   const last = lastOf(told);
   const best = Math.max(1, ...days.map(({ harvested, saved }) => harvested + saved));
 
-  roots(tree, told.won);
+  roots(tree);
   lands.forEach((biome, i) => {
     const isSeen = i <= last,
       { x, y } = LANDS[i],
@@ -122,12 +122,12 @@ export function treeOf(told: Tree): Growth {
   return tree;
 }
 
-/** By day what is said is written in ink, so that they do not get to it. */
-function roots(tree: Growth, won: boolean): void {
+/** They do not get to what is said of each one: in a low window it goes as far as there. */
+function roots(tree: Growth): void {
   for (const side of [-1, 1])
     for (const [reach, drop, wide] of [
-      won ? [side < 0 ? 128 : 110, 20, 4.2] : [250, 26, 4.2],
-      [120, 16, 3.4],
+      [side < 0 ? 104 : 110, 20, 4.2],
+      [90, 16, 3.4],
       [44, 20, 2.6],
     ] as const)
       tree.root({

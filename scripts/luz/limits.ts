@@ -116,10 +116,12 @@ export function judge(
     out.push(contrast('lava que va a salir, contra el suelo', lava.warns, LIMITS.lava.warns));
     out.push(contrast('lava contra el suelo', lava.pool, LIMITS.lava.pool));
     out.push(contrast('lava que va a salir, con llanto encima', lava.mist, LIMITS.mist));
+    out.push(contrast('lava que va a salir, bajo llanto que riega', lava.soak, LIMITS.mist));
   }
   if (ice) {
     out.push(contrast('bancal que se va a helar, contra la nieve', ice.warns, LIMITS.ice.warns));
     out.push(contrast('bancal que se va a helar, con llanto encima', ice.mist, LIMITS.mist));
+    out.push(contrast('bancal que se va a helar, bajo llanto que riega', ice.soak, LIMITS.mist));
     out.push(contrast('el Hambre Blanca contra la nieve, de noche', ice.night, LIMITS.ice.night));
     out.push(contrast('el Hambre Blanca contra la nieve, a plena luz', ice.day, LIMITS.ice.day));
   }

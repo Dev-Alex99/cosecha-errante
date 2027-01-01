@@ -33,7 +33,7 @@ const waterTears: ShotCard = {
   clip: play('soak.rain'),
   ends: { clip: toBlow('soak.lifts'), ticks: TICK_RATE * 0.8 },
   flat: true,
-  sheer: 0.72,
+  sheer: 0.6,
   front: { clip: play('tears.veil'), ends: toBlow('tears.parts') },
   yields: { rx: TEARS.rx, ry: TEARS.ry, body: 0.35, front: 0.1 },
   light: { radius: 64, color: 0x9fd8ff, night: 0.55, halo: 0.05, up: 0 },
